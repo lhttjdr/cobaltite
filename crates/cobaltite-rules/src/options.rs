@@ -41,7 +41,7 @@ pub(crate) use reading::{APOSTROPHES, CALL_CONVENTION_1024_CAME_WITH_2_1, CALL_C
 pub(crate) use settings::{CicsEcm, Effect, Family};
 
 #[allow(unused_imports)]
-pub use mf::{ANS74, COMP5_PORTABLE, IDXFORMAT_2, ISO2002, ODOOSVS, dbspace_by, dbspace_by_mf_alone, mapped_name, mf_alone, micro_focus_dialect_at};
+pub use mf::{StatementFile, ANS74, COMP5_PORTABLE, IDXFORMAT_2, ISO2002, ODOOSVS, dbspace_by, dbspace_by_mf_alone, mapped_name, mf_alone, micro_focus_dialect_at};
 #[allow(unused_imports)]
 pub use openesql::{Concurrency, CursorType, DateFormat, OpenEsqlOptions, PicxBinding, Primitive, SqlOption, TimeFormat};
 #[allow(unused_imports)]
@@ -645,7 +645,7 @@ mod tests {
         assert!(osvs.has_host_arithmetic() && osvs.rules.run.precision == Some(crate::Precision::OsVs) && osvs.rules.run.max_digits == Some(18));
         let plain = Settings::new(Rules::of(Dialect::MicroFocus));
         assert!(!plain.has_host_arithmetic() && plain.ignores_trace() && plain.longest_report_line() == Some(256));
-        assert!(!Settings::new(Rules::of(Dialect::Ibm)).ignores_trace() && Settings::new(Rules::of(Dialect::Ibm)).longest_report_line().is_none());
+        assert!(Settings::new(Rules::of(Dialect::Ibm)).ignores_trace() && Settings::new(Rules::of(Dialect::Ibm)).longest_report_line().is_none());
         assert!(set("RTNCODE-TYPE\"COMP5\"").return_code_comp5 && !set("RTNCODETYPE\"COMP5\" RTNCODETYPE\"COMP\"").return_code_comp5);
         assert_eq!((plain.comma_in_xml, plain.comma_in_json), (true, false));
         assert_eq!((set("DPCINDATA\"JSON\"").comma_in_xml, set("DPCINDATA\"JSON\"").comma_in_json), (false, true));
@@ -1086,7 +1086,7 @@ mod tests {
             ("OBJLITE", "when CANCEL"),
             ("ISO2000", "which behaviours it changes"),
             ("OLDSTRSUB", "each subscript is evaluated"),
-            ("SYSIN", "SYSIN and SYSOUT"),
+            ("SYSIN", "at the end of the file SYSIN, nor what becomes of a line of SYSOUT which no DISPLAY ended"),
             ("EARLY-RELEASE", "which syntax it adds"),
             ("TRUNCALLNAME\"0\"", ""),
         ] {
@@ -2891,6 +2891,41 @@ mod tests {
         }
     }
 
+    /// INDD and OUTDD came with Object COBOL 4.1 (cyadir): the list of the directives of COBOL 3.2 has only SYSIN (system-reference-2-30 and
+    /// system-reference-2-44 of COBOL for UNIX, MPE/iX 5.0). So the only release which cuts longer records is that whose page says so.
+    #[test]
+    fn indd_and_outdd_came_with_object_cobol_4_1_cyadir_system_reference_2_44() {
+        let why = why("indd-came-with-object-cobol-4.1");
+        for syntax in ["MF:LEVEL-1", "MF:LEVEL-5", "MF:LEVEL-9", "MF:COBOL-3.2", "MF:OC-4.1", "MF:LEVEL-10", "MF:NE-3.0", "MF:SX-2.0", "MF:SX-4.0-SP2", "MF:VC-2.1", "MF"] {
+            let is_before = matches!(syntax, "MF:LEVEL-1" | "MF:LEVEL-5" | "MF:LEVEL-9" | "MF:COBOL-3.2");
+            for line in ["INDD", "INDD\"F\"", "NOINDD", "OUTDD", "OUTDD\"F\"", "NOOUTDD"] {
+                let mut s = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+                let out = s.apply(&Line::Set(line.into()), Place::BeforeAll);
+                assert_eq!(out, if is_before { vec![format!("not supported: the option {line}, {why}")] } else { vec![] }, "{syntax} {line}");
+            }
+            let rules = Rules::of(Dialect::MicroFocus).with_syntax(syntax);
+            assert_eq!(rules.run.cuts_directive_records, Some(matches!(syntax, "MF:OC-4.1" | "MF:LEVEL-10")), "{syntax}");
+        }
+    }
+
+    /// What INDD and OUTDD tell of their file (HRCDRHCDIR3O, 4Z), and A or E up to level 12 (cyadir).
+    #[test]
+    fn files_of_indd_and_outdd_hrcdrhcdir3o_hrcdrhcdir4z() {
+        let at = |syntax: &str, directive: &str| {
+            let f = StatementFile::of(directive, "SYSIN", &Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            (f.name, f.size, f.is_lines, f.characters)
+        };
+        let of = |directive: &str| at("MF", directive);
+        for plain in ["INDD", "INDD\"\"", "INDD()"] {
+            assert_eq!(of(plain), ("SYSIN".into(), None, true, None), "{plain}");
+        }
+        assert_eq!(of("INDD\"in/Cards.txt\""), ("in/Cards.txt".into(), None, true, None));
+        assert_eq!(of("INDD(CARDS 72)"), ("CARDS".into(), Some(72), true, None));
+        assert_eq!(of("INDD\"SYSIN 80 R\""), ("SYSIN".into(), Some(80), false, None));
+        assert_eq!(at("MF:LEVEL-12", "INDD 'SYSIN 80 l e'"), ("SYSIN".into(), Some(80), true, Some('E')));
+        assert_eq!(at("MF:LEVEL-12", "INDD"), ("SYSIN".into(), None, true, Some('A')));
+    }
+
     /// DISPSIGN (GUID-D16C5A95) counts with the dialects of the IBM mainframe only, wherever it stands, and is there from 4.0 on
     /// (Cumulative Changes from Server Express to Visual COBOL 12.0, p. 63); its values are COMPAT, the default, and SEP.
     #[test]
@@ -2951,7 +2986,28 @@ mod tests {
             assert_eq!(applied(line).0, shown, "{line}");
         }
         assert_eq!(applied("TRUNC").1, ProgramNames::LowerCase);
-        assert_eq!(applied("FOLD-CALL-NAME\"LOWER\" FOLD-CALL-NAME\"UPPER\"").1, ProgramNames::AnyCase);
+        // Also the names of programs, with FOLD-CALL-NAME (HRCDRHCDIR3F): "LOWER" is what the file has, and what goes with it is not the file's.
+        for line in ["FOLD-CALL-NAME\"UPPER\"", "FOLD-CALL-NAME\"LOWER\"", "FOLD-CALL-NAME\"LOWER\" FOLD-CALL-NAME\"UPPER\"", "FOLD-CALL-NAME\"LOWER\" NOFOLD-CALL-NAME"] {
+            assert_eq!(applied(line).1, ProgramNames::LowerCase, "{line}");
+        }
+        let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+        assert_eq!(s.apply(&Line::Set("FOLD-CALL-NAME\"LOWER\"".into()), Place::BeforeAll), [""; 0]);
+        assert_eq!(s.rules.run.program_names, Some(ProgramNames::LowerCase));
+        assert_eq!(s.apply(&Line::Set("FOLD-CALL-NAME\"UPPER\"".into()), Place::BeforeAll), [""; 0]);
+        assert_eq!(s.rules.run.program_names, Some(ProgramNames::AnyCase));
+    }
+
+    /// Where `run.display-numbers` is from after a dialect of the mainframe is gone: the place which had it before, not DIALECT"MF".
+    #[test]
+    fn origin_of_the_signs_after_a_dialect_guid_d16c5a95() {
+        let known = |s: &Settings| s.rules.known.get("run.display-numbers").cloned();
+        let mut s = Settings::new(Rules::of(Dialect::MicroFocus));
+        let before = known(&s);
+        assert!(before.is_some());
+        assert_eq!(s.apply(&Line::Set("DIALECT\"ENTCOBOL\"".into()), Place::BeforeAll), [""; 0]);
+        assert!(known(&s).is_some_and(|k| k.file.contains("DIALECT") && k.value.contains("compat")), "{:?}", known(&s));
+        assert_eq!(s.apply(&Line::Set("DIALECT\"MF\"".into()), Place::BeforeAll), [""; 0]);
+        assert_eq!(known(&s), before);
     }
 
     /// DEFAULTCALLS (HRCDRHCDIR2M) by the bits of the call convention (HHMXCHMIXL19, rmz1742952253454): each bit alone and

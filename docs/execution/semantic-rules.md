@@ -705,7 +705,7 @@ The manuals searched:
   4.2, Net Express 5.0 WrapPack 3 and 5.1 WrapPack 1, and Enterprise Developer 2.1 in English: they tell
   nothing more ([evidence.md](../evidence/micro-focus.md#mf-old-manuals-download)).
 
-Twelve rules have values which are only for Micro Focus:
+Thirteen rules have values which are only for Micro Focus:
 
 - `arithmetic = "40-digits"`: it calculates in decimal floating point with 40 digits.
   - One older book has another number: `ARITHMETIC"MF"` "evaluates each intermediate result using an internal
@@ -722,6 +722,10 @@ Twelve rules have values which are only for Micro Focus:
   - `"group-except-lines"`: the same, but by the rules of `MOVE` for line sequential files, where the clause has no effect
     (Micro Focus, HRLHLHPDFB04, HRLHLHPDF40I).
   - `"move"`: as from a file without the clause (GnuCOBOL, measured with cobc 3.2).
+- `files.longer-in-indd-outdd`: what becomes of more characters than a record of the files of `INDD` and `OUTDD` has.
+  - `"cut"`: they are dropped (Object COBOL 4.1, cyadir, `SYSIN`).
+  - `"as-statement"`: `ACCEPT` stops as `READ` does, and `DISPLAY` goes on in the next record (from Net Express 3.0 and Server Express 2.0 on,
+    HRCDRHCDIR3O, HRCDRHCDIR4Z, HRLHLHPDF80D). See [ACCEPT from the file of INDD](../dialects/compatibility/option-effects.md#accept-from-the-file-of-indd).
 - `files.advancing-names = "as-after-1"`: `ADVANCING` with `C01` to `C12`, `S01` to `S05` or `CSP` acts as
   `AFTER ADVANCING 1 LINE`, also where the statement says `BEFORE`, as on DOS, Windows and OS/2 of Object
   COBOL 4.1 (its Programmer's Guide, `prdevc.htm`).

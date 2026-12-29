@@ -288,7 +288,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI027` | `unspecified.directives.earlyrelease` | unknown | MF | refuse |
 | `UDI028` | `unspecified.directives.rm-file-errors-plain` | unknown | MF | refuse |
 | `UDI029` | `unspecified.directives.sorttype-syncsort` | unknown | MF | refuse |
-| `UDI030` | `unspecified.directives.indd-outdd` | unknown | MF | refuse |
+| `UDI030` | `unspecified.directives.outdd` | unknown | MF | refuse, unguaranteed |
 | `UDI031` | `unspecified.directives.oldcopy` | unknown | MF | refuse |
 | `UDI032` | `unspecified.directives.cmpr2` | unknown | MF | refuse |
 | `UDI033` | `unspecified.directives.de-edit` | unknown | MF | refuse |
@@ -317,6 +317,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI075` | `unspecified.directives.sticky-linkage-without-value` | unknown | MF | refuse |
 | `UDI076` | `unspecified.directives.dispsign-compat-ascii-signs` | unknown | MF | refuse |
 | `UDI077` | `unspecified.directives.dispsign-sep-trailing-separate` | unknown | MF | refuse |
+| `UDI078` | `unspecified.directives.indd-end-of-file` | unknown | MF | refuse, unguaranteed |
+| `UDI079` | `unspecified.directives.outdd-unended-line` | unknown | MF | refuse, unguaranteed |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -366,6 +368,12 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI038` | `unspecified.files.read-next-before-first-record` | unknown | MF | refuse, unguaranteed |
 | `UFI039` | `unspecified.files.hostfd-file-not-open` | unknown | MF | refuse, unguaranteed |
 | `UFI040` | `unspecified.files.hostfd-after-open` | unknown | MF | refuse, unguaranteed |
+| `UFI045` | `unspecified.files.indexed-record-sizes` | unknown | MF | refuse, unguaranteed |
+| `UFI046` | `unspecified.files.line-sequential-open-of-indexed` | unknown | MF | refuse, unguaranteed |
+| `UFI047` | `unspecified.files.mf-indexed-file-gc` | unknown | GC | refuse |
+| `UFI049` | `unspecified.files.sequential-open-of-mf-indexed-gc` | unknown | GC | refuse, measured |
+| `UFI050` | `unspecified.files.idxformat-of-directive-and-handler` | unknown | MF | refuse, unguaranteed |
+| `UFI051` | `unspecified.files.nokeycheck-and-handler` | unknown | MF | refuse, unguaranteed |
 | `UFI052` | `unspecified.files.external-advancing-in-one-program` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
@@ -728,10 +736,15 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UDI073`：3.0 より前の `SSRANGE"2"`（HRCDRHCDIR6Q）。`SSRANGE` と同じに実行します。
   - `UDI074`：2.2 Update 2 より前の `COMP-6"3"`（HRCDRHCDIR21、GUID-338E190E）。ここでは効果がありません。
   - テスト：`values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a`（`crates/cobaltite-rules/src/options.rs`）、`values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21` と `values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuchcomp09`（`apps/cobaltite-cli/tests/guide_directives.rs`）。
-- `UDI030` と `UDI075` から `UDI077`（MF）：メインフレームの方言が行き着く点です。どれにも採れる値がないので、すべてのレベルで何も実行する前に拒否します。対処は[ガイド](using/directives.md#メインフレーム方言)、調べた記録は[根拠](evidence/micro-focus.md#mf-entcobol-directives)にあります。
-  - `UDI030`：`INDD` または `OUTDD` のファイルを使う `ACCEPT` と `DISPLAY`（HRCDRHCDIR3O、4Z）。文の箇所で拒否します。
+- `UDI030`（MF）：`R` の `OUTDD` のレコードの並び（HRCDRHCDIR4Z）で、メインフレームの方言が設定します。既定と `measured` では、これを書く `DISPLAY` を何も実行する前に拒否します。`unguaranteed` では、長さ 121 のレコードにはテキストが 120 文字、ほかの長さのレコードには入るだけ入り、その後は空白で、警告を出します。設計は `design/mf-outdd.md` にあります。
+  - テスト：`records_of_r_hrcdrhcdir4z_udi030`（`apps/cobaltite-cli/tests/mf_outdd.rs`）、`display_with_outdd_hrcdrhcdir4z`（`crates/cobaltite-interp/tests/micro_focus_dialects.rs`）、`display_with_outdd_hrcdrhcdir4z_udi079_udi030`（`crates/cobaltite-java/tests/micro_focus.rs`）。
+- `UDI079`（MF）：`OUTDD` のファイルへの `DISPLAY WITH NO ADVANCING` の後で実行が終わる場合です。既定と `measured` では、そこで、そのテキストを示すエラーになって実行が終わり、それより前の行はファイルにあります。実行時エラーのときは、そのメッセージの前に示します。`unguaranteed` では、そのテキストが最後の行になり、警告を出します。
+  - テスト：`an_unended_line_at_the_end_of_the_run_hrcdrhcdir4z_udi079`（`apps/cobaltite-cli/tests/mf_outdd.rs`）、`display_with_outdd_hrcdrhcdir4z_udi079_udi030`（`crates/cobaltite-java/tests/micro_focus.rs`）。
+- `UDI075` から `UDI077`（MF）：メインフレームの方言が行き着く点です。どれにも採れる値がないので、すべてのレベルで何も実行する前に拒否します。対処は[ガイド](using/directives.md#メインフレーム方言)、調べた記録は[根拠](evidence/micro-focus.md#mf-entcobol-directives)にあります。
   - `UDI075`：値のない `STICKY-LINKAGE`（HRCDRHCDIR6S）でパラメーターのあるプログラム。`VSC23`、`VSC24`、`COBOL370` から `COBOL372` が 2.1 から 2.2 Update 1 で設定します。
   - `UDI076` と `UDI077`：`SIGN"ASCII"` での符号付きの数（独立した符号を除く）の `DISPSIGN"COMPAT"` での `DISPLAY` と、`SIGN TRAILING SEPARATE` の `DISPSIGN"SEP"` での `DISPLAY`（GUID-D16C5A95）。
+- `UDI078`（MF）：`INDD` のファイルの終わりでの `ACCEPT`（HRCDRHCDIR3O）です。ファイルが空の場合、すべて読み終えた場合、長い項目の途中で終わる場合があります。既定と `measured` では、その `ACCEPT` で実行を止めます。`unguaranteed` では、レコードから得られなかった文字は元の値のままで、警告を出します。ファイルの終わりまで読むプログラムがこの点に達します。調べた記録は[根拠](evidence/micro-focus.md#mf-entcobol-directives)、設計は `design/mf-indd.md` にあります。
+  - テスト：`the_end_of_the_file_hrcdrhcdir3o_udi078`（`apps/cobaltite-cli/tests/mf_indd.rs`）、`accept_with_indd_hrcdrhcdir3o_udi078`（`crates/cobaltite-java/tests/micro_focus.rs`）。
 - `UAR013`（MF）：PICTURE が数字の 2 進項目の値が PICTURE より多い桁を持つとき、文字への `MOVE` や文字との比較でどの桁を使うか。`COMP-5`、`COMP-X`、`NOTRUNC` の `COMP` で起こり、既定の `TRUNC` の `COMP` でも、集団項目を通してバイトを入れると起こります。38 桁を超える `PIC X(16)` の `COMP-X` と `COMP-5` も同じです。対処：[使い方](using/numbers.md)。項目が何を保持するかを述べるページはあります（HRLHLHCLANU940、HRLHLHCLANU943）が、文字への `MOVE` での扱いを述べるページはありません（HRLHLHPDFA02、[証拠](../evidence/micro-focus.md#mf-binary-beyond-picture)）。
   - 値の桁が多いときだけ、その文で拒否します。`unguaranteed` は PICTURE の桁数だけ末尾の桁を使い、警告を出します。`measured` は拒否します。
   - この点に当たらないもの：`COMP-5` と `COMP-X` の `PIC X(n)`。桁数を述べるページがあります（HRLHLHPDF40Q）。
@@ -859,9 +872,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `URR052`、`URR053`：`screen_cols` と `screen_lines`、どの値でも。ここでの画面は端末のもの、または入力の記述のもので、ページは 0 が何か、コンソールがその大きさを取れないときどうなるかを述べていません（HRRTRHRTCF0F、HRRTRHRTCF0G）。
   - `acu_library=TRUE` と `ansi_input_mode=TRUE` は点ではありません。ページが TRUE の働き（ACUCOBOL-GT のライブラリ aculibs、Windows の ANSI 文字セットでのキー入力）を述べており、それがここでは未実装なので、未実装として拒否します（GUID-DD639017、HRRTRHRTCF03）。
   - テスト：`cobaltite-runtime` の `points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11` と `cobaltite-interp` の `tuners_no_manual_settles_when_run_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11`、既定のレベルと `unguaranteed` で。
-- `URR054`、`URR055`：キーがプログラムのキーと合わない索引ファイルの OPEN で、OPEN 時にキーを検査しない場合。ページは検査したときの結果（39）や、そのようなキーを指定する入出力が何を得るかだけを述べ、OPEN と他の入出力がどうなるかは述べていません。どちらも選択を記録していないので、どのレベルも受け入れません。その OPEN は起きた時点で拒否され、それまでに何も表示しません。レコードがキーと矛盾しない場合は未対応で、その OPEN は 00 を返します。
+- `URR054`、`URR055`：キーがプログラムのキーと合わない索引ファイルで、`OPEN` がキーを検査しない場合。ページは検査したときの結果（39）と、そのようなキーを指定する入出力が何を得るかを述べ、それ以外は述べていません。どちらも選択を記録していないので、どのレベルも受け入れません。キーの記録がなく、レコードがプログラムと矛盾しないファイルは 00 になります。キーが違うことをファイルから知ることができないためです。
   - `URR054`：COBOL 3.2 のプログラムで、`isam_open_key_check=FALSE`（既定値）（System Reference Vol 2 第 26 章 p. 19、B2433-90046、Language Reference pp. 58、80、85）。レベル 10 だけの場合と、後のレベルが読んだ構成の場合は普通の拒否のままで、製品の指定を求めるか、チューナーが読まれなかったことを述べます。
-  - `URR055`：指令 NOKEYCHECK（HRCDRHCDIR3Z）。OPEN でも、SORT や MERGE の `USING` が行うオープンでも、`run` でもコンパイルしたプログラムでも同じです。Java はそのようなプログラムを実行前に拒否します。
+  - `URR055`：指令 `NOKEYCHECK`（HRCDRHCDIR3Z）。`run`、コンパイルしたプログラム、Java で同じです。キーの記録があるファイルでは、プログラムのレコードキーがファイルのレコードキーでないとき、それを指定せずに使う最初の文で拒否します。SORT と MERGE の `USING` も同じです。記録がないファイルでは、レコードがキーと矛盾するとき `OPEN` で拒否します。
   - テスト：`cobaltite-interp` の `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`（micro_focus_3_2_files）、`key_check_hrcdrhcdir3z` と `key_check_sort_using_hrcdrhcdir3z`（mf_run_time_directives）、`cobaltite-cli` の `sort_using_a_file_with_unchecked_keys_is_not_supported`（compile）、既定のレベルと `unguaranteed` で。
 - `USC003` から `USC046`：Micro Focus の画面、30 点（`USC025` は廃止：`DISPLAY WINDOW` のどの句もその場所に届かないため）。どれにも測定元も記録された選択もないので、どのレベルでも拒否します。拒否は元の文にコードを加えます。一覧の GnuCOBOL の行は代わりに測りました（次の項目）。`USC026`（`BACK` と `FORE`）は点ではありません。どのマニュアルにもない語だからです。
 - GnuCOBOL の 14 行（`USC001`、`USC002`、`USC006` から `USC014`、`USC027` から `USC029`）は cobc 3.2 で測りました（`tools/screens`、ケース `u01a` から `u28e`）。GnuCOBOL では測定がそのまま根拠なので、これらはレジストリの点ではなくルールです。
@@ -888,10 +901,17 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UFI034`：`LOCK MODE IS AUTOMATIC` のファイルで、`READ WITH IGNORE LOCK` がレコードをロックするか。これと次の 2 つは、別のファイルまたは実行がそのレコードに来たときに決めます。
   - `UFI035`：1 つのレコードをロックするファイルが、そのファイルに対する別の文の失敗の後もロックを持っているか。
   - `UFI036`：`UNLOCK` が、実行単位の別の `SELECT` が同じパスでロックしたレコードも解除するか。
-- `UFI037`（MF）：`READ NEXT` または `PREVIOUS` が 9/068 になった後、`RELATIVE KEY` がそのレコードの番号になるか。既定ではその `READ` で拒否します。項目がすでにその番号の場合は拒否しません。`unguaranteed` では項目は元のままです。上の 2 か所を参照。
+- `UFI037`（MF）：`READ NEXT` または `PREVIOUS` が 9/068 になった後、`RELATIVE KEY` がそのレコードの番号になるか。既定では、項目に何かが入る前に最初にそれを使う文で拒否します。項目がすでにその番号の場合は拒否しません。項目の使用を追跡できない場合は `READ` で拒否します。`unguaranteed` では項目は元のままです。上の 2 か所を参照。
 - `UFI038`（MF）：`READ PREVIOUS` で最初のレコードより前にレコードが見つからなかった後、`READ NEXT` がどのレコードを読むか。ファイルにレコードがあれば、既定ではその `READ NEXT` で拒否します。`unguaranteed` では最初のレコードを読みます。[Micro Focus の READ PREVIOUS](dialects/compatibility/execution.md#micro-focus-の-read-previous) と[証拠](evidence/README.md#mf-read-previous)を参照。テスト：`cobaltite-interp` と `cobaltite-java` の `read_next_after_read_previous_at_the_start_ufi038_hrlhlhpdfb03`、`cobaltite-cli` の `locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409`。
 - `UFI039`（MF）：`HOSTFD` でコンパイルしたファイルのレコード領域の項目を、ファイルが開いていないときに使うこと。ページは、`OPEN` の前または `CLOSE` の後にアクセスすると COBRT203 または COBRT114 が「発生することがある」と述べ（HRCDRHCDIR8S、HRERRHRERR4D、2B）、それらは存在しないレコード領域を考えられる原因の一つとして挙げるだけです。エラーが必ず起きることを述べたページはありません。既定では文の実行前に拒否し、`unguaranteed` では `HOSTFD` が無いときと同じように領域を使います。開いていないファイルに対する `READ`、`WRITE` などの文は状態 47、48、49 のままです。[証拠](evidence/micro-focus.md#mf-entcobol-directives)と[利用ガイド](using/input/README.md#record-areas-of-files-while-open-micro-focus)を参照。
 - `UFI040`（MF）：`HOSTFD` でコンパイルしたファイルのレコード領域で、成功した `OPEN` 以来何も書き込んでいないバイトを使うこと。`OPEN` の後に領域に何があるかを述べたページはありません（HRCDRHCDIR8S）。既定では文の実行前に拒否し、`unguaranteed` では `HOSTFD` が無いときと同じく、そのままのバイトを使います。`INITIALIZE` は `FILLER` のバイトを埋めません。上の 2 か所を参照。テスト：`cobaltite-interp` と `cobaltite-java` の `area_outside_open_is_ufi039_hrcdrhcdir8s`、`area_after_open_is_ufi040_hrcdrhcdir8s`、`what_other_statements_read_is_ufi040_hrcdrhcdir8s`、`what_allocate_and_free_read_is_ufi040_hrcdrhcdir8s`、`what_set_reads_is_ufi040_hrcdrhcdir8s`、`external_and_same_record_area_are_not_affected_hrcdrhcdir8s`、`statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`、`initialize_leaves_filler_undefined_hrcdrhcdir8s`、`hostfd_refuses_what_is_not_followed_hrcdrhcdir8s`。
+- `UFI045`（MF）：長さがまちまちなレコードの索引ファイルの `OPEN` で、ファイルの最短または最長のレコードがプログラムのものと違う場合。どちらも固定ファイル属性ですが（HRLHLHGLOS01）、`OPEN` がどれを調べるかはシステムに任されています（HRLHLHPDFA07）。既定では `OPEN` で拒否します。`unguaranteed` ではファイルを開き、プログラムに合わないレコードは 39、ファイルに合わないレコードの `WRITE` は 44 になります。
+- `UFI046`（MF）：索引ファイルとして作られたファイルを `LINE SEQUENTIAL` として `OPEN` すること。HRLHLPDF613U907 は他の編成にだけ 39 を挙げています。既定では `OPEN` で拒否し、`unguaranteed` では 39 を返します。
+- `UFI047`（GC）：Micro Focus のプログラムが作った索引ファイルを GnuCOBOL のプログラムが `OPEN` すること。ファイルのキーまたはレコード長が違う場合、ファイルが壊れている場合、プログラムがそれを `RELATIVE` としている場合です。どのレベルでも `OPEN` で拒否し、ファイルはそのまま残します。
+- `UFI049`（GC）：Micro Focus のプログラムが作った索引ファイルを GnuCOBOL のプログラムが `SEQUENTIAL` または `LINE SEQUENTIAL` として `OPEN` すること。既定では `OPEN` で拒否します。`measured` ではファイルを開き、`cobc` 3.2 と同じくヘッダーを含むバイトを読みます。
+- `UFI050`（MF）：COBOL 3.2 以前とレベル 13 から 15 で、`IDXFORMAT` 指令とファイル ハンドラー構成ファイルの別の `IDXFORMAT` のどちらに従うか。既定では実行の開始時に拒否します。`unguaranteed` では、Enterprise Developer 2.1 以降と同じく指令に従います。
+- `UFI051`（MF）：Server Express と Net Express 以外のすべてのリリースで、`NOKEYCHECK` 指令とファイル ハンドラー構成ファイルに書いた `KEYCHECK=ON` のどちらに従うか。既定では実行の開始時に拒否します。`unguaranteed` では指令に従い、`OPEN` はキーを検査しません。
+  - 4 つとも[索引ファイルとそのキー](using/indexed-files.md)と[根拠](../evidence/micro-focus.md#mf-keys-of-an-indexed-file)を参照。テスト：`cobaltite-cli` の `file_cases`（プログラムは `indexed_cases.txt`）。
   - テスト：`cobaltite-interp` の `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209`、`extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（それぞれ既定と `unguaranteed` で）、`cobaltite-rules` の `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`、`cobaltite-java` の `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
 - `UFI052`（MF）：実行単位の別のプログラムが `ADVANCING` 付きで書く `EXTERNAL` のレコード順ファイルに、`ADVANCING` のない `WRITE` で書くこと。禁じるページはなく、何が書かれるかを述べたページもありません。一致が必要なのは名前とレコードの長さだけで（HRLHLHPDF409）、句のない `WRITE` の動作は行順ファイルとリスト装置についてだけ述べられています（HRLHLHPDFC0E）。既定では `WRITE` で拒否し、Java は実行前に拒否します。`unguaranteed` では `AFTER ADVANCING 1 LINE` としてレコードを書きます。`ASSIGN TO PRINTER` のファイルはこれに当たりません。テスト：`apps/cobaltite-cli/tests/compile` の `external-advancing-mf`、`external-advancing-level-mf`、`external-advancing-printer-mf`、`cobaltite-java` の `external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e`。
 - `UFI026`（MF）：`ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）のとき、`ASSIGN TO PRINTER N OF G` のように `ASSIGN` 句の名前が修飾されている場合のファイル名。このとき名前は外部ファイル参照、つまり 1 つの COBOL の語です（BKFHFHNAMES006）。修飾語が何をするかはどのページにもありません。どのレベルも拒否します。[evidence](evidence/README.md#mf-assign-qualified-external) を参照。テスト：`cobaltite-interp` の `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
@@ -1443,10 +1463,10 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | `UAR` | 16 | undefined 4、unknown 12 | なし |
 | `UDT` | 64 | undefined 6、unknown 58 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
-| `UFI` | 40 | undefined 6、unknown 34 | GnuCOBOL 1 |
+| `UFI` | 46 | undefined 6、unknown 40 | GnuCOBOL 1 |
 | `UCA` | 35 | undefined 5、unspecified 1、unknown 29 | なし |
 | `UCB` | 15 | unknown 15 | なし |
-| `UDI` | 76 | undefined 5、unknown 71 | なし |
+| `UDI` | 78 | undefined 5、unknown 73 | なし |
 | `USC` | 47 | unknown 47 | GnuCOBOL 14 |
 | `UXJ` | 28 | unknown 28 | なし |
 | `UOO` | 133 | undefined 14、unknown 119 | なし |
@@ -1460,7 +1480,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 
 一覧からわかること：
 
-- 登録簿の 16 の点が測った値を持ちます。`UCA001`、`UCA002`、`UDT044`、`UDT045`、`UFI030` は GnuCOBOL で、`USQ006` から `USQ008`、`USQ051`、`USQ056`、`USQ060` から `USQ062`、`USQ068`、`USQ120`、`UPL001` は Oracle Database Free で測りました。
+- 登録簿の 17 の点が測った値を持ちます。`UCA001`、`UCA002`、`UDT044`、`UDT045`、`UFI030`、`UFI049` は GnuCOBOL で、`USQ006` から `USQ008`、`USQ051`、`USQ056`、`USQ060` から `USQ062`、`USQ068`、`USQ120`、`UPL001` は Oracle Database Free で測りました。
 - 測定元が GnuCOBOL の画面の 14 の点（`USC`）は、まだ測れます。
 - SQL の 52 の点のうち、Micro Focus OpenESQL の点には測定元がありません。Pro*COBOL の点は、データベースと SQLLIB のどちらが決めるかをそれぞれ確かめる必要があり、測れるのは前者だけです。
 - MQ：プログラムが 2 進項目を宣言していないときの MQLONG フィールドのバイト順と、C の宣言と異なる MQSD の COBOL 宣言。

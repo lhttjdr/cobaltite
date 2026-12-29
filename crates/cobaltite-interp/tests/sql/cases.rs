@@ -13346,6 +13346,35 @@ fn undefined_bytes_in_input_host_variables() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// [MF] The RELATIVE KEY after READ NEXT came to a locked record, 9/068: no page tells which number it has (HRLHLHPDFB03), the
+/// point UFI037. As an input host variable it is refused, and nothing is sent; as an output one it gets a number, and can be used.
+#[test]
+fn relative_key_in_doubt_as_a_host_variable_ufi037_hrlhlhpdfb03() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-sql-{}-relative-key", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let program = |procedure: &str| {
+        let procedure = procedure.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        let select = |file: &str| format!("SELECT {file} ASSIGN TO '{}/r' ORGANIZATION RELATIVE ACCESS DYNAMIC RELATIVE KEY {file}N LOCK MODE IS AUTOMATIC FILE STATUS S.\n", folder.display());
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n{}{}DATA DIVISION.\nFILE SECTION.\n\
+             FD F.\n01 FR PIC X(3).\nFD G.\n01 GR PIC X(3).\nWORKING-STORAGE SECTION.\n{SQLCA}\n01 S PIC XX.\n01 FN PIC 9(4).\n01 GN PIC S9(9) COMP VALUE 7.\n\
+             PROCEDURE DIVISION.\nOPEN OUTPUT F MOVE 1 TO FN MOVE 'one' TO FR WRITE FR CLOSE F OPEN I-O F OPEN I-O G READ F READ G NEXT.\nDISPLAY S(1:1).\n{procedure}\nSTOP RUN.\n",
+            select("F"),
+            select("G")
+        )
+    };
+    MICRO_FOCUS.with(|m| m.set(true));
+    let toml = "other-files = 'environment'\nother-sql = { sqlcode = 0 }";
+    let (out, result, _) = outcome_for(toml, &program("SQL{INSERT INTO T VALUES (:GN)}. DISPLAY 'no'."), true);
+    let start = cobaltite_runtime::undefined::locked_text("GN", "G");
+    assert!(out == "9\n" && result.as_ref().is_err_and(|e| e.starts_with(&start) && e.contains("(UFI037 ")), "{out}{result:?}");
+    let select = format!("other-files = 'environment'\n{}", answer("SELECT N INTO ...", "rows = [[5]]"));
+    let (out, result, _) = outcome_for(&select, &program("SQL{SELECT N INTO :GN FROM T}. IF GN = 5 DISPLAY 'five'."), true);
+    assert_eq!((out.as_str(), result), ("9\nfive\n", Ok(0)));
+    MICRO_FOCUS.with(|m| m.set(false));
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
 /// What EXEC SQL puts into storage defines only those bytes, and a statement which puts nothing
 /// there, as COMMIT, forgets no marks: "You use output host variables to pass data and status
 /// information from the database to your program" (Pro*COBOL Programmer's Guide 10.2, 2-5). So an

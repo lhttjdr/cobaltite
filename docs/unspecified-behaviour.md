@@ -288,7 +288,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDI027` | `unspecified.directives.earlyrelease` | unknown | MF | refuse |
 | `UDI028` | `unspecified.directives.rm-file-errors-plain` | unknown | MF | refuse |
 | `UDI029` | `unspecified.directives.sorttype-syncsort` | unknown | MF | refuse |
-| `UDI030` | `unspecified.directives.indd-outdd` | unknown | MF | refuse |
+| `UDI030` | `unspecified.directives.outdd` | unknown | MF | refuse, unguaranteed |
 | `UDI031` | `unspecified.directives.oldcopy` | unknown | MF | refuse |
 | `UDI032` | `unspecified.directives.cmpr2` | unknown | MF | refuse |
 | `UDI033` | `unspecified.directives.de-edit` | unknown | MF | refuse |
@@ -317,6 +317,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDI075` | `unspecified.directives.sticky-linkage-without-value` | unknown | MF | refuse |
 | `UDI076` | `unspecified.directives.dispsign-compat-ascii-signs` | unknown | MF | refuse |
 | `UDI077` | `unspecified.directives.dispsign-sep-trailing-separate` | unknown | MF | refuse |
+| `UDI078` | `unspecified.directives.indd-end-of-file` | unknown | MF | refuse, unguaranteed |
+| `UDI079` | `unspecified.directives.outdd-unended-line` | unknown | MF | refuse, unguaranteed |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -366,6 +368,12 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UFI038` | `unspecified.files.read-next-before-first-record` | unknown | MF | refuse, unguaranteed |
 | `UFI039` | `unspecified.files.hostfd-file-not-open` | unknown | MF | refuse, unguaranteed |
 | `UFI040` | `unspecified.files.hostfd-after-open` | unknown | MF | refuse, unguaranteed |
+| `UFI045` | `unspecified.files.indexed-record-sizes` | unknown | MF | refuse, unguaranteed |
+| `UFI046` | `unspecified.files.line-sequential-open-of-indexed` | unknown | MF | refuse, unguaranteed |
+| `UFI047` | `unspecified.files.mf-indexed-file-gc` | unknown | GC | refuse |
+| `UFI049` | `unspecified.files.sequential-open-of-mf-indexed-gc` | unknown | GC | refuse, measured |
+| `UFI050` | `unspecified.files.idxformat-of-directive-and-handler` | unknown | MF | refuse, unguaranteed |
+| `UFI051` | `unspecified.files.nokeycheck-and-handler` | unknown | MF | refuse, unguaranteed |
 | `UFI052` | `unspecified.files.external-advancing-in-one-program` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
@@ -728,10 +736,15 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UDI073`: `SSRANGE"2"` before 3.0 (HRCDRHCDIR6Q). It is carried out as `SSRANGE`.
   - `UDI074`: `COMP-6"3"` before 2.2 Update 2 (HRCDRHCDIR21, GUID-338E190E). It has no effect here.
   - Tests: `values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a` (`crates/cobaltite-rules/src/options.rs`), `values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21` and `values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuchcomp09` (`apps/cobaltite-cli/tests/guide_directives.rs`).
-- `UDI030` and `UDI075` to `UDI077` (MF): what the dialects of the mainframe reach. None has a value to take, so every level refuses them before anything runs. What to do is in the [guide](using/directives.md#dialects-of-the-mainframe), the search in [evidence](evidence/micro-focus.md#mf-entcobol-directives).
-  - `UDI030`: `ACCEPT` and `DISPLAY` which use the file of `INDD` or `OUTDD` (HRCDRHCDIR3O, 4Z), refused at the statement.
+- `UDI030` (MF): the layout of the records of `OUTDD` with `R` (HRCDRHCDIR4Z), which the dialects of the mainframe set. By default, and with `measured`, a `DISPLAY` which writes them is refused before anything runs. With `unguaranteed` a record of 121 has 120 characters of the text and one of another length all it can, with spaces after them, and there is a warning. The design is in `design/mf-outdd.md`.
+  - Tests: `records_of_r_hrcdrhcdir4z_udi030` (`apps/cobaltite-cli/tests/mf_outdd.rs`), `display_with_outdd_hrcdrhcdir4z` (`crates/cobaltite-interp/tests/micro_focus_dialects.rs`), `display_with_outdd_hrcdrhcdir4z_udi079_udi030` (`crates/cobaltite-java/tests/micro_focus.rs`).
+- `UDI079` (MF): a `DISPLAY WITH NO ADVANCING` to the file of `OUTDD`, after which the run ends. By default, and with `measured`, the run ends there with an error which tells the text, also before the message of a run-time error, and the lines before are in the file. With `unguaranteed` the text is a last line, with a warning.
+  - Tests: `an_unended_line_at_the_end_of_the_run_hrcdrhcdir4z_udi079` (`apps/cobaltite-cli/tests/mf_outdd.rs`), `display_with_outdd_hrcdrhcdir4z_udi079_udi030` (`crates/cobaltite-java/tests/micro_focus.rs`).
+- `UDI075` to `UDI077` (MF): what the dialects of the mainframe reach. None has a value to take, so every level refuses them before anything runs. What to do is in the [guide](using/directives.md#dialects-of-the-mainframe), the search in [evidence](evidence/micro-focus.md#mf-entcobol-directives).
   - `UDI075`: a program with parameters with `STICKY-LINKAGE` without a value (HRCDRHCDIR6S), which `VSC23`, `VSC24` and `COBOL370` to `COBOL372` set from 2.1 to 2.2 Update 1.
   - `UDI076` and `UDI077`: `DISPLAY` with `DISPSIGN"COMPAT"` of a number with a sign, not a separate one, with `SIGN"ASCII"`, and with `DISPSIGN"SEP"` of `SIGN TRAILING SEPARATE` (GUID-D16C5A95).
+- `UDI078` (MF): `ACCEPT` at the end of the file of `INDD` (HRCDRHCDIR3O): the file is empty, all of it was read, or it ends within a long item. By default, and with `measured`, the run stops at that `ACCEPT`. With `unguaranteed` the characters which no record gave keep their value, and there is a warning. Programs which read to the end of the file reach it. The search is in [evidence](evidence/micro-focus.md#mf-entcobol-directives), the design in `design/mf-indd.md`.
+  - Tests: `the_end_of_the_file_hrcdrhcdir3o_udi078` (`apps/cobaltite-cli/tests/mf_indd.rs`), `accept_with_indd_hrcdrhcdir3o_udi078` (`crates/cobaltite-java/tests/micro_focus.rs`).
 - `UAR013` (MF): which digits characters get of a binary item with a numeric picture whose value has more digits than the picture, in a `MOVE` or a comparison. `COMP-5`, `COMP-X` and `COMP` with `NOTRUNC` can have one, and so can `COMP` with the default `TRUNC` when its bytes were filled through a group. The same holds for `PIC X(16) COMP-X` and `COMP-5` with more than 38 digits. What to do: [the user guide](using/numbers.md). The pages tell what the item holds (HRLHLHCLANU940, HRLHLHCLANU943), not what `MOVE` to characters does with it (HRLHLHPDFA02, [evidence](evidence/micro-focus.md#mf-binary-beyond-picture)).
   - Refused at the statement, and only when the value has more digits. `unguaranteed` takes the last digits, as many as the picture has, with a warning. `measured` refuses.
   - No point: `PIC X(n)` of `COMP-5` and `COMP-X`, whose digits are told (HRLHLHPDF40Q).
@@ -859,9 +872,9 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `URR052`, `URR053`: `screen_cols` and `screen_lines`, any value; the screen here is the terminal's or that of the description of the input, and the pages do not tell what 0 is or what happens when the console cannot have that size (HRRTRHRTCF0F, HRRTRHRTCF0G).
   - `acu_library=TRUE` and `ansi_input_mode=TRUE` are no points: their pages tell what TRUE does (the ACUCOBOL-GT library aculibs; keystrokes in the ANSI character set of Windows), which is not done here, so they are refused as such (GUID-DD639017, HRRTRHRTCF03).
   - Tests: `points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11` of `cobaltite-runtime` and `tuners_no_manual_settles_when_run_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11` of `cobaltite-interp`, at the default level and at `unguaranteed`.
-- `URR054`, `URR055`: an OPEN of an indexed file whose keys do not match those of the program, where the keys are not checked at OPEN. The pages tell only what checked keys give (39) or what I/O which names such a key gets, not what the OPEN and other I/O do. Neither records a choice, so no level accepts them; that OPEN is refused when it happens, before it shows anything. Not yet where the records do not contradict the keys: that OPEN gives 00.
+- `URR054`, `URR055`: an indexed file whose keys do not match those of the program, where `OPEN` does not check the keys. The pages tell what checked keys give (39) and what I/O which names such a key gets, not the rest. Neither records a choice, so no level accepts them. A file which has no record of its keys and whose records do not contradict the program gives 00: it cannot tell that its keys are others.
   - `URR054`: a program of COBOL 3.2 with `isam_open_key_check=FALSE`, its default (p. 19 of ch 26 of the System Reference Vol 2, B2433-90046; Language Reference pp. 58, 80, 85). Level 10 alone and a configuration read by a later level stay plain refusals, which ask for the product or say that the tunable was not read.
-  - `URR055`: the directive NOKEYCHECK (HRCDRHCDIR3Z), by OPEN and by the open which SORT or MERGE `USING` does, in `run` and in compiled programs. Java refuses such a program before it runs.
+  - `URR055`: the directive `NOKEYCHECK` (HRCDRHCDIR3Z), in `run`, compiled programs and Java. For a file with the record of its keys: the first statement which uses the record key without naming it, if that is not the record key of the file, also in SORT and MERGE `USING`. For a file without it: the `OPEN`, if the records contradict the keys.
   - Tests: `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85` of `cobaltite-interp` (micro_focus_3_2_files), `key_check_hrcdrhcdir3z` and `key_check_sort_using_hrcdrhcdir3z` of `cobaltite-interp` (mf_run_time_directives), `sort_using_a_file_with_unchecked_keys_is_not_supported` of `cobaltite-cli` (compile), at the default level and at `unguaranteed`.
 - `USC003` to `USC046`: the screen of Micro Focus, 30 points (`USC025` retired, as no phrase of `DISPLAY WINDOW` reaches its place). None has a source or a choice, so every level refuses them; the refusal keeps its text and adds the code. The rows of GnuCOBOL are measured instead (next item); `USC026` (`BACK` and `FORE`) is no point, as the words are in no manual.
 - The 14 rows of GnuCOBOL (`USC001`, `USC002`, `USC006` to `USC014`, `USC027` to `USC029`) were measured with cobc 3.2 (`tools/screens`, cases `u01a` to `u28e`). For GnuCOBOL the measurement is the evidence, so they are rules, not points of the registry.
@@ -888,10 +901,17 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UFI034`: whether `READ WITH IGNORE LOCK` locks the record in a file with `LOCK MODE IS AUTOMATIC`. This and the next two are decided when another file or run reaches the record.
   - `UFI035`: whether a file which locks one record still has it after another statement for the file failed.
   - `UFI036`: whether `UNLOCK` frees the records too which another `SELECT` of the run unit has locked on the same path.
-- `UFI037` (MF): whether the `RELATIVE KEY` has the number of the record after `READ NEXT` or `PREVIOUS` with 9/068. Refused by default at the `READ`, unless the item has that number already. `unguaranteed` leaves the item as it was. See the same two places.
+- `UFI037` (MF): whether the `RELATIVE KEY` has the number of the record after `READ NEXT` or `PREVIOUS` with 9/068. Refused by default at the first statement which uses the item before something is put into it, unless the item has that number already. The `READ` itself is refused where the uses of the item are not followed. `unguaranteed` leaves the item as it was. See the same two places.
 - `UFI038` (MF): which record `READ NEXT` reads after `READ PREVIOUS` found no record before the first one. Refused by default at the `READ NEXT`, if the file has a record. `unguaranteed` reads the first one. See [READ PREVIOUS of Micro Focus](dialects/compatibility/execution.md#read-previous-of-micro-focus) and [evidence](evidence/README.md#mf-read-previous). Tests: `read_next_after_read_previous_at_the_start_ufi038_hrlhlhpdfb03` of `cobaltite-interp` and `cobaltite-java`, `locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409` of `cobaltite-cli`.
 - `UFI039` (MF): an item of the record area of a file compiled with `HOSTFD` used while the file is not open. The page tells that access before `OPEN` or after `CLOSE` "may" give COBRT203 or COBRT114 (HRCDRHCDIR8S, HRERRHRERR4D, 2B), which name a record area which is not there only among their possible causes, and no page tells that the error always comes. Refused by default before the statement; `unguaranteed` uses the area as without `HOSTFD`. `READ`, `WRITE` and the other statements for a file which is not open keep their status 47, 48 or 49. See [evidence](evidence/micro-focus.md#mf-entcobol-directives) and [the guide](using/input/README.md#record-areas-of-files-while-open-micro-focus).
 - `UFI040` (MF): bytes of the record area of a file compiled with `HOSTFD` used which nothing has filled since a successful `OPEN`. No page tells what the area holds after `OPEN` (HRCDRHCDIR8S). Refused by default before the statement; `unguaranteed` uses the bytes as they are, as without `HOSTFD`. `INITIALIZE` leaves `FILLER` bytes unfilled. See the same two places. Tests: `area_outside_open_is_ufi039_hrcdrhcdir8s`, `area_after_open_is_ufi040_hrcdrhcdir8s`, `what_other_statements_read_is_ufi040_hrcdrhcdir8s`, `what_allocate_and_free_read_is_ufi040_hrcdrhcdir8s`, `what_set_reads_is_ufi040_hrcdrhcdir8s`, `external_and_same_record_area_are_not_affected_hrcdrhcdir8s`, `statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`, `initialize_leaves_filler_undefined_hrcdrhcdir8s` and `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s` of `cobaltite-interp` and `cobaltite-java`.
+- `UFI045` (MF): an `OPEN` of an indexed file with records of several lengths whose shortest or longest record is another one than the program has. They are fixed attributes (HRLHLHGLOS01), but which of them `OPEN` looks at is left to the system (HRLHLHPDFA07). Refused by default at the `OPEN`; `unguaranteed` opens the file, a record which does not fit the program gives 39, and a `WRITE` of one which does not fit the file 44.
+- `UFI046` (MF): an `OPEN` as `LINE SEQUENTIAL` of a file which was made as an indexed one. HRLHLPDF613U907 has 39 for the other organizations only. Refused by default at the `OPEN`; `unguaranteed` gives 39.
+- `UFI047` (GC): an `OPEN` by a program of GnuCOBOL of an indexed file which a program of Micro Focus made, where the file has other keys or record lengths or is damaged, or the program has it `RELATIVE`. Refused at every level at the `OPEN`; the file is left as it is.
+- `UFI049` (GC): an `OPEN` by a program of GnuCOBOL as `SEQUENTIAL` or `LINE SEQUENTIAL` of an indexed file which a program of Micro Focus made. Refused by default at the `OPEN`; `measured` opens it and reads its bytes, with the header, as `cobc` 3.2 does.
+- `UFI050` (MF): the directive `IDXFORMAT` and another `IDXFORMAT` in the file handler configuration file, in COBOL 3.2 and earlier and in the levels 13 to 15. Refused by default when the run starts; `unguaranteed` lets the directive count, as from Enterprise Developer 2.1 on.
+- `UFI051` (MF): the directive `NOKEYCHECK` and a written `KEYCHECK=ON` in the file handler configuration file, in all releases but Server Express and Net Express. Refused by default when the run starts; `unguaranteed` lets the directive count, so that `OPEN` does not check the keys.
+  - All four: [indexed files and their keys](using/indexed-files.md) and [evidence](evidence/micro-focus.md#mf-keys-of-an-indexed-file). Tests: `file_cases` of `cobaltite-cli`, with the programs of `indexed_cases.txt`.
   - Tests: `letter_case_of_the_name_ufi016_hrcdrhcdir1e`, `hyphens_with_external_ufi017_hrlhlhpdf209` and `extensions_which_no_page_tells_ufi018_hrcdrhcdir58` of `cobaltite-interp` (each at the default and at `unguaranteed`), `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58` of `cobaltite-rules`, `assign_printer_unspecified_ufi016_hrcdrhcdir1e` of `cobaltite-java`.
 - `UFI052` (MF): a `WRITE` without `ADVANCING` to an `EXTERNAL` record sequential file which another program of the run unit writes with `ADVANCING`. No page forbids it, and none tells what is written: only names and record sizes have to agree (HRLHLHPDF409), and what a `WRITE` without the phrase does is told for a line sequential file and a list device only (HRLHLHPDFC0E). Refused by default at the `WRITE`, by Java before the run. `unguaranteed` writes the record as with `AFTER ADVANCING 1 LINE`. A file with `ASSIGN TO PRINTER` is no such point. Tests: `external-advancing-mf`, `external-advancing-level-mf` and `external-advancing-printer-mf` of `apps/cobaltite-cli/tests/compile`, `external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e` of `cobaltite-java`.
 - `UFI026` (MF): the name of the file of an `ASSIGN` clause whose name is qualified, as `ASSIGN TO PRINTER N OF G`, with `ASSIGN"EXTERNAL"` (HRCDRHCDIR1D). The name is then an external-file-reference, a COBOL word (BKFHFHNAMES006), and no page tells what a qualifier does with it. No level accepts it. See [evidence](evidence/README.md#mf-assign-qualified-external). Test: `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209` of `cobaltite-interp`.
@@ -1443,10 +1463,10 @@ The three must do the same at every level.
 | `UAR` | 16 | 4 undefined, 12 unknown | none |
 | `UDT` | 64 | 6 undefined, 58 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
-| `UFI` | 40 | 6 undefined, 34 unknown | 1 GnuCOBOL |
+| `UFI` | 46 | 6 undefined, 40 unknown | 1 GnuCOBOL |
 | `UCA` | 35 | 5 undefined, 1 unspecified, 29 unknown | none |
 | `UCB` | 15 | 15 unknown | none |
-| `UDI` | 76 | 5 undefined, 71 unknown | none |
+| `UDI` | 78 | 5 undefined, 73 unknown | none |
 | `USC` | 47 | 47 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
@@ -1460,7 +1480,7 @@ The three must do the same at every level.
 
 What the inventory shows:
 
-- 16 points of the registry have a measured value: `UCA001`, `UCA002`, `UDT044`, `UDT045` and `UFI030` on GnuCOBOL; `USQ006` to `USQ008`, `USQ051`, `USQ056`, `USQ060` to `USQ062`, `USQ068`, `USQ120` and `UPL001` on Oracle Database Free.
+- 17 points of the registry have a measured value: `UCA001`, `UCA002`, `UDT044`, `UDT045`, `UFI030` and `UFI049` on GnuCOBOL; `USQ006` to `USQ008`, `USQ051`, `USQ056`, `USQ060` to `USQ062`, `USQ068`, `USQ120` and `UPL001` on Oracle Database Free.
 - The 14 points of screens (`USC`) with a GnuCOBOL source can still be measured.
 - Of the 52 SQL points, those of Micro Focus OpenESQL have no source. Each Pro*COBOL point needs a check of whether the database or SQLLIB decides it; only the first can be measured.
 - MQ: the byte order of an MQLONG field where the program declares no binary item, and the COBOL declaration of MQSD, which differs from the C one.

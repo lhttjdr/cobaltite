@@ -32,6 +32,7 @@
 - [directives](using/directives.md)：Micro Focus 的指令或指令的值被拒绝时，应该修改或设置什么。
 - [严格模式](using/strict.md)：`--strict` 报告较晚版本的 Micro Focus 语法时，应改写或设置什么。
 - [版本的名字](using/versions.md)：设置中 Micro Focus 各版本的写法，附新旧名字对照表。
+- [索引文件及其键](using/indexed-files.md)：键与文件不同时的状态 39（Micro Focus）、谁会受影响，以及怎样重新创建文件。
 - [Java 写出的索引文件](using/java-files.md)：如何转换旧的 Java 运行时写出的、记录长度不同的索引文件。
 - [编译后的程序](using/compiled.md)：用 `cobaltite compile` 生成的程序为什么停止或显示的内容与旧版不同，以及怎么办。
 - [带 `RECORD VARYING` 的 `READ INTO`](using/read-into.md)：结果为什么与旧版不同，以及应写什么或设置什么。

@@ -176,5 +176,5 @@ searched = "isam_open_key_check, ch 26, p. 19 of the System Reference Vol 2 of C
 name = "unspecified.run.nokeycheck-open-mf"
 class = "unknown"
 scope = "MF"
-what = "an OPEN with the directive NOKEYCHECK of an indexed file whose keys do not match those of the program: what I/O which names no such key does with the file"
-searched = "NOKEYCHECK, HRCDRHCDIR3Z of Visual COBOL 11.0 (the file handler does not check the key definitions when it opens the file; I/O which names a key that does not match gets 3/9) and mgfile of Server Express 4.0 SP2 (a program may name only some of the alternate keys); neither tells what OPEN and other I/O do with a file whose keys do not match (docs/evidence/README.md#mf-cobconfig-defaults)"
+what = "with the directive NOKEYCHECK, an indexed file whose keys do not match those of the program: what I/O does which uses the record key without naming it, and what OPEN does where the file has no record of its keys and its records contradict those of the program"
+searched = "HRCDRHCDIR3Z of Visual COBOL 11.0 and cyadir of Server Express 4.0 SP2 (the keys are not checked at OPEN; I/O which explicitly names a key that does not match, such as READ or START with KEY, gets 3/9); neither tells what I/O does which uses the record key and does not name it (docs/evidence/micro-focus.md#mf-keys-of-an-indexed-file)"

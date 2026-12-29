@@ -84,6 +84,7 @@ mf	(none) is_initial	b447d6738631ab38	-	-
 mf	(none) iso_switches	b447d6738631ab38	-	-
 mf	(none) keeps_all_links	b447d6738631ab38	-	-
 mf	(none) keeps_links	7fe82d2660d282c8	-	-
+mf	(none) key_check_given	b447d6738631ab38	-	-
 mf	(none) length_from_catalog	b447d6738631ab38	-	-
 mf	(none) links_untold	b447d6738631ab38	-	-
 mf	(none) literal_value_size	af02599116823642	-	-
@@ -92,6 +93,7 @@ mf	(none) maps_names	b447d6738631ab38	-	-
 mf	(none) mf_dialect	b3eb7e8dd7e5ee12	-	-
 mf	(none) ms	b447d6738631ab38	-	-
 mf	(none) n_is_dbcs	b2f32228ac65b3f8	-	-
+mf	(none) names_folded_by_directive	b447d6738631ab38	-	-
 mf	(none) names_printer_files	b447d6738631ab38	-	-
 mf	(none) native_ebcdic	b447d6738631ab38	-	-
 mf	(none) native_floats	b447d6738631ab38	-	-
@@ -783,6 +785,9 @@ mf	(none) rules.known.run.files.line-sequential.value	0612ccea9fcf111c	-	-
 mf	(none) rules.known.run.files.lines-of-page.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.files.lines-of-page.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.files.lines-of-page.value	25093d635d46e1c4	-	-
+mf	(none) rules.known.run.files.longer-in-indd-outdd.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.run.files.longer-in-indd-outdd.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.files.longer-in-indd-outdd.value	7ed84c96488dbc84	-	-
 mf	(none) rules.known.run.files.missing-for-update.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.files.missing-for-update.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.files.missing-for-update.value	d97424de10362458	-	-
@@ -1158,6 +1163,7 @@ mf	(none) rules.run.checks_string_operands	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.closed_files_have_modes	af02599116823642	-	-
 mf	(none) rules.run.cuts_binaries	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.cuts_comp_5_moves	7fe82d2660d282c8	-	-
+mf	(none) rules.run.cuts_directive_records	0e776079a6cce756	-	-
 mf	(none) rules.run.cuts_lengths	7fe82d2660d282c8	-	-
 mf	(none) rules.run.dbcs_environment	243c6db54e99325c	-	-
 mf	(none) rules.run.debugs_all	b2f32228ac65b3f8	-	-
@@ -1627,7 +1633,7 @@ mf	CANCELLBR"256"	107928518c79c3cd	dbf35c36b915a7e5	ea2117103dac1725
 mf	CANCELLBR"X"	f9300e06593bf609	8fd0b2745ca11e25	7a35fbb02fbfd325
 mf	CASE	4377b267122ebfaf	d7ae8a6af7d015cd	60ff5e7642eeee35
 mf	CASE FOLDCALLNAME"UPPER"	398e2c1eed451745	4cb64572041609ff	b6e167edb3440a85
-mf	CASE NOCASE FOLDCALLNAME"LOWER"	a5f1bbd593e330a5	6a537c3caca94045	705becceac14885d
+mf	CASE NOCASE FOLDCALLNAME"LOWER"	23149b5be6f04543	112bdd511e1cba45	671c41c350502845
 mf	CASE"1"	898e0d1069facaf9	71ba000cd2cafc4d	4889242508effca5
 mf	CASE"256"	5ae4a5b3849a584d	d4e20842422b1c6d	3e1fc289480895a5
 mf	CASE"X"	f370cc72d81061c7	51cf9c81a7e2f825	69d47c2172347325
@@ -2039,41 +2045,41 @@ mf	DG"X"	a9fcf00c07eaa525	5cb544996ad02195	d2fc9ccc38c84425
 mf	DIALECT	680055cd4be3f01f	01b9cd84f4cb1de5	88f9d73679005725
 mf	DIALECT"1"	19854eaad2844271	7120e69b6835a225	1b56e431be23f325
 mf	DIALECT"256"	7b3867e4a587d32d	ec8e69b96bc71c35	0e6f347f8c7acc25
-mf	DIALECT"ACU"	4ac73ce64eb762eb	d76cd2b75536ed95	45734aae614ce799
-mf	DIALECT"ANS85"	39f0a0d00493c053	0e51da56ac446f71	48c74b1485a71b32
-mf	DIALECT"ANS85" DIALECT"MF"	f290420922380dfd	3d32296ed23bf229	41d2cdcfff27be36
-mf	DIALECT"ANS85" DIALECT"ROCKET"	96d31ce04d7c9da3	c97eacbe565f4811	62ad7779cd9301a6
-mf	DIALECT"ANS85" TRUNCCALLNAME"10"	a571cb38b6093c68	add32bd1472d412d	6eae6d4d9f395fb6
+mf	DIALECT"ACU"	4ac73ce64eb762eb	d76cd2b75536ed95	bdc370a7a4d20869
+mf	DIALECT"ANS85"	39f0a0d00493c053	0e51da56ac446f71	fd61f5ab313e766a
+mf	DIALECT"ANS85" DIALECT"MF"	f290420922380dfd	3d32296ed23bf229	c5325115dd174d46
+mf	DIALECT"ANS85" DIALECT"ROCKET"	96d31ce04d7c9da3	c97eacbe565f4811	67b8e9b6ffffe4fe
+mf	DIALECT"ANS85" TRUNCCALLNAME"10"	a571cb38b6093c68	add32bd1472d412d	9fedc641b9f7053e
 mf	DIALECT"BS2000"	22b166ce17ef19c1	d1f30c78c89c250d	658eb20d597c04a5
 mf	DIALECT"BS2000-OFFLOAD"	839825d0f30fb3b1	ee1184a114d6ce0d	afeb110459b3b4a5
 mf	DIALECT"COB370"	222162e007aa773b	35a661b0360cf835	4554364e3f0857cd
 mf	DIALECT"COB371"	c7fb60ae96c309c1	1ddee3bfb835c98d	5e7b6b81a715e765
 mf	DIALECT"COB372"	5a8d78420919e8f7	d41618938a79240d	9b9913868836d6dd
-mf	DIALECT"COBOL370"	25b2e02965f0a8d4	c2dc95778166a031	5fc807a795b1a7a5
-mf	DIALECT"COBOL371"	6f89fb12201e763c	467ae7605085f93d	dd32330215b8b05b
-mf	DIALECT"COBOL372"	4e636118ea6fae20	8f2536fd05f21851	d87bf13e63b549dd
+mf	DIALECT"COBOL370"	aafc6e0192d96e34	e9c318507ce40351	b8deb77e427de30d
+mf	DIALECT"COBOL371"	c29bcbe1b0118778	143fde59d1c3956d	0b6bd4a055a2d39b
+mf	DIALECT"COBOL372"	615fcdbb800aab88	a7d2549a63667e51	8f7d44a7d8dc8ad5
 mf	DIALECT"DOSVS"	07cda23d5b47bd4d	3ef6fb4c4600b13d	ebb627c914cb7ba5
-mf	DIALECT"ENTCOBOL"	34f940e9f4b77d34	a06d4d1641d91b8d	6599375dfdb1df7b
-mf	DIALECT"ENTCOBOL" DISPSIGN"SEP"	90250584e007741f	4a0dda71df6702cd	4c65d58b57c291c9
-mf	DIALECT"ENTCOBOL" NOINDD NOOUTDD	024db6ab30976d2e	60b70e15fb56c385	0d96c9630c6d9859
+mf	DIALECT"ENTCOBOL"	0d81c531fcdf0708	f9342f89b9758fc9	437e490dff73272d
+mf	DIALECT"ENTCOBOL" DISPSIGN"SEP"	f51eca2b5786fac1	1010ed5978288bc1	1079bdfe2c357783
+mf	DIALECT"ENTCOBOL" NOINDD NOOUTDD	f83c1e30ad6eb9d8	1fd331124fe9c7c1	cc97d1fb50a1214f
 mf	DIALECT"ISO2000"	eb1e71256e78dedd	d510d550764da165	42b913322482a725
 mf	DIALECT"ISO2002"	de9c669d0363ed15	00d8b9237bd34815	dad467a3682c2425
-mf	DIALECT"MF"	c82d5647e3fced45	30fd7b1a08806465	2ac086b187687249
+mf	DIALECT"MF"	c82d5647e3fced45	30fd7b1a08806465	f2932aa20922f639
 mf	DIALECT"MVS"	ac3e34c36ef97a42	d2e6dda138ddf306	be3b6f56ca0d580d
 mf	DIALECT"NOSUCH"	275a55158a96bd67	cebd8b6a34fffe35	3c39af2c10c8ea25
-mf	DIALECT"OS390"	f6db846d20f6fb5a	3249eb84b814b7ad	6940567c086a82fd
+mf	DIALECT"OS390"	0f6a384600ff9b4a	a49f043d5b32dc71	90089042006e6a2b
 mf	DIALECT"OSVS"	6053688585792213	61df1c6cdda9e6c5	a82646d13d0dc5a5
-mf	DIALECT"RM"	66220b265c9de7eb	5af543efb3d48e85	c5eff623cfc8eedf
-mf	DIALECT"ROCKET"	8917e479366ad7ad	ae79fd3bc760b39d	86bb2fab66c130f5
+mf	DIALECT"RM"	66220b265c9de7eb	5af543efb3d48e85	1296031268a686a7
+mf	DIALECT"ROCKET"	8917e479366ad7ad	ae79fd3bc760b39d	d35e5b8ccc44ac7d
 mf	DIALECT"SAA1"	dbe7cff3c422762b	83bd554448629ac5	e230d60893ebd125
 mf	DIALECT"SAA2"	121731d5d6e12725	f4d73f6f12162025	b49ed2f615cff325
 mf	DIALECT"VSC21"	22066ea10dc63c2f	3b6c3ebdfe210055	8832ff459c2eb325
 mf	DIALECT"VSC22"	35a30cc11cad2e53	5083388a34d0fb95	a66a8a430ae6c825
-mf	DIALECT"VSC23"	0dec7ce8a94c0904	8ff017e01ce38e75	0e795e1075ae4a65
-mf	DIALECT"VSC24"	09cb2757ed26aa26	067152a459e8c939	ddf3b867db70ddf3
+mf	DIALECT"VSC23"	d173e474a4d63924	449b776f6125ecb5	25f1fa3c9a96afdd
+mf	DIALECT"VSC24"	f89f4c2366a0f226	27c554caee6b4ef9	0c56362226e66d3b
 mf	DIALECT"X"	4ae24b8d6109ff55	18a40872ad493a05	c83313191e1ddd25
-mf	DIALECT"mf"	c808f9e5f5bdd945	0ba1861be384eba5	c792f7b67cc3de09
-mf	DIALECT"rm"	32469a8362f1e4eb	db316077dd971f85	286307ef22e02a93
+mf	DIALECT"mf"	c808f9e5f5bdd945	0ba1861be384eba5	f62f0034f2ae7579
+mf	DIALECT"rm"	32469a8362f1e4eb	db316077dd971f85	d2a9f0dc5297cd2b
 mf	DIR	f62b54aaf6911f65	82cb2653a7517615	48905b450014b425
 mf	DIR"1"	c2aaf12bef317845	4e6083b50cfd1f0d	1d3b0f1f605d4fa5
 mf	DIR"256"	eab905aed8f4f421	1d468e12430d049d	c7e3abbbfec068a5
@@ -2225,7 +2231,7 @@ mf	FASTCALL"1"	cb3a5a1773e6d0e5	3679a988f3c521bd	d71cec83b6bfaea5
 mf	FASTCALL"256"	49fbbdb281b75e95	d25e34f0346581dd	e987fc9ada8df3a5
 mf	FASTCALL"X"	9631c551ee75fb97	f6ae42f8bb22ede5	7c16682205d81725
 mf	FASTINIT	6900a6143093bbbd	eafa5d6394c46bbd	511fb48d555c9a0d
-mf	FASTINIT DIALECT"MF"	95b80e77a647c6b9	ffe9b03c67d0a6c9	c5e29d36238dcc99
+mf	FASTINIT DIALECT"MF"	95b80e77a647c6b9	ffe9b03c67d0a6c9	6feb456f3005e4f9
 mf	FASTINIT"1"	694b0a4111184df8	0e8237b5c0afa4c9	0899cd089e7e4c65
 mf	FASTINIT"256"	9c7fe08bc155b080	b0a4631fdd40bee1	ee6ffaec6fc04365
 mf	FASTINIT"X"	1b87d1ff0ba54e02	bfa18002b3168cd9	2b4d69a68049e4e5
@@ -2372,13 +2378,13 @@ mf	FLAGSTD"M" NOFLAGSTD FLAGAS"S"	f467369639e5e1b1	5b05413ddc4b9785	8aebd64a7bdf
 mf	FLAGSTD"R"	a9e2e63d1dccc775	2d5f2aa42a8f6fe5	c3563d6fe672c725
 mf	FLAGSTD"X"	e5c8e64ff60932d9	cb1938532afcf425	b6ca7af591793325
 mf	FOLD-CALL-NAME	71af9c15ade34631	423bf1a0fd593e45	bbd449b86c64d525
-mf	FOLD-CALL-NAME"LOWER"	91f5c695bef51989	dec40288632bab05	abd510764952f5e5
+mf	FOLD-CALL-NAME"LOWER"	6c7710410160ffb1	3f19385e9b32b7c5	d9ddbf1ddf92830d
 mf	FOLD-CALL-NAME"UPPER"	196b13876e24e205	c838597291f3f20d	83ac3aaf1c9f1fcd
 mf	FOLDCALLNAME	638a622e9f3cb7a5	99d16b5f5d80b745	5704bcb57ff71125
 mf	FOLDCALLNAME"1"	b8866caf2abca973	bd7223e7c8ffc755	98ab10e2831a5025
 mf	FOLDCALLNAME"256"	ad18e2a1af8c6b5f	827ca84e0fe6c825	f40909fc490f7325
-mf	FOLDCALLNAME"LOWER"	9833b4971eb645dd	6a537c3caca94045	c2f917ecfda1b9a5
-mf	FOLDCALLNAME"LOWER" CASE	d66e9b75759be1bd	3317c7d080693953	873b0b03fea0693d
+mf	FOLDCALLNAME"LOWER"	d10b37e621a04825	112bdd511e1cba45	59683df30eb2d7c5
+mf	FOLDCALLNAME"LOWER" CASE	1fbd51ea82b7dcad	28ec048337131783	a5ea99e3c0375da5
 mf	FOLDCALLNAME"LOWER" FOLDCALLNAME"UPPER"	5ece74fbfd215cc5	5f83be787064b125	0871e586ac60e43d
 mf	FOLDCALLNAME"LOWER" NOFOLDCALLNAME	10140632befc3fe9	4f3979e9b95f28a5	61ba4618c287f2c5
 mf	FOLDCALLNAME"UPPER"	78aae0b1c92c1695	c838597291f3f20d	83ac3aaf1c9f1fcd
@@ -2750,12 +2756,12 @@ mf	INCLUDEFILLER	9e27084262627785	91bb6550af30b4e1	d5b863fbd9324ee5
 mf	INCLUDEFILLER"1"	41a19942364eb107	128b9e38788450b5	76d8235b96b24da5
 mf	INCLUDEFILLER"256"	fed01fdf5a57bb3f	1a051c5d871d7ee5	4fe4f1ee8f954525
 mf	INCLUDEFILLER"X"	41ecd901298432f1	f61564791a288841	d5fa1e204e6389e5
-mf	INDD	d9f60c2c13e6b64b	f875e8d9b049e195	2dacbbdb8bf30f05
-mf	INDD"1"	f22b723e2ce42469	8bed4d6293ad8785	b91b1ec2e1d2e925
-mf	INDD"256"	416e91824136d0f5	6574529a04b70675	0f459ba3c3b91425
-mf	INDD"SYSIN 80 R"	705bac374be695df	26f30dc758b5406d	a0955d3e4b4af925
-mf	INDD"SYSIN"	b1bb7ee68fbab401	83ba94985a4a5605	eb7b4c9c99a8d525
-mf	INDD"X"	9b54982b36d8b205	19b7c66d5a4695a5	794bfa1547d34b25
+mf	INDD	8691889565cce8f1	520c89d5b49677fd	3c726e20af56c185
+mf	INDD"1"	79fbd9aae9a96181	4b9012857d7445e5	5f8498cfe822f725
+mf	INDD"256"	02f9b8610495c121	6e51da80b59944e5	a9b88ee85f6ed725
+mf	INDD"SYSIN 80 R"	435bcac2e84d92a5	0bc4994da64d0ad5	5f6d0e1a1acccba5
+mf	INDD"SYSIN"	a2a6d5cf1e31bca5	3bea3c1364f57585	118a8390fe5d3525
+mf	INDD"X"	aee183ef143bae21	4a2a43e70a0ad4b5	3c8975747c023625
 mf	INFORETURN	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	INFORETURN"1"	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	INFORETURN"256"	94411afe7066919d	b081060096526095	06ed48e65e37ec25
@@ -2878,7 +2884,7 @@ mf	KEEPINT	2c6f0275ac390142	fdbcc78c97328cc9	5f4e550e3e613a65
 mf	KEEPINT"1"	516b4b17e5d371df	fd2686b7f3a4ed89	26299e5b186d2665
 mf	KEEPINT"256"	61a5b2ee58672125	1b2fda38d0bc1ed9	89eeab47cedf7ae5
 mf	KEEPINT"X"	1c320411d884f352	2e3d95c572c026b9	575356f807a9e5e5
-mf	KEYCHECK	94411afe7066919d	b081060096526095	06ed48e65e37ec25
+mf	KEYCHECK	ca764930b00b3165	028785fd23d9a5d5	76c9e911d885e625
 mf	KEYCHECK"1"	7faef86814475557	de9a5176760c58c5	310f67c6d3fb9125
 mf	KEYCHECK"256"	888502db70ff7407	de70946c3659fb65	49c69e8b4d656f25
 mf	KEYCHECK"X"	c7bb3dcabf200921	f89a4d805c1a8fed	3092dbb6e3b402a5
@@ -3184,7 +3190,7 @@ mf	NOCANCEL	9ed877904f08e33b	dc9fde6cf08d2715	8c64d66530131c25
 mf	NOCANCELLBR	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	NOCANCELLBR NODETECT-LOCK NOCONVSPACE	7f716bf17f8f0435	04102ae6959b2d3d	e4e94693f426e2a5
 mf	NOCASE	4720a9be4ecb91c1	7f961a2efaddb6a5	a21bbca5c0ae5b25
-mf	NOCASE FOLD-CALL-NAME"LOWER"	ea114bdd5556e7fd	dec40288632bab05	abd510764952f5e5
+mf	NOCASE FOLD-CALL-NAME"LOWER"	c828000cb44dfa4d	3f19385e9b32b7c5	d9ddbf1ddf92830d
 mf	NOCHANGEMESSAGE	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	NOCHARSET	c3ac9e5d462ab465	09d5d7463c91984d	26c069f2d769c8a5
 mf	NOCHECK	dd0b4ab9628a5691	b081060096526095	06ed48e65e37ec25
@@ -3292,7 +3298,7 @@ mf	NOEXPANDDATA	83e37ae75160495f	4472666516348dd5	2b9aaca790e4ec25
 mf	NOEXTINDEX	0de8ffca1b60ad89	53be4ebb636d2c69	3d035e298b023c65
 mf	NOFASTCALL	1de78ec203ed3905	b081060096526095	06ed48e65e37ec25
 mf	NOFASTINIT	13d0d902a4c9eef0	44de21f3d804c109	fda19439ad4da081
-mf	NOFASTINIT DIALECT"MF"	6e8f77be9a4cad26	f91df205dec47369	1d6ce1001fd8ac09
+mf	NOFASTINIT DIALECT"MF"	6e8f77be9a4cad26	f91df205dec47369	779e1b3dc87ca979
 mf	NOFASTLINK	46e79165cee27805	b081060096526095	06ed48e65e37ec25
 mf	NOFASTSORT	f8c7016ae793c3f5	a4f44be5fe12159d	9d7d67765ae045a5
 mf	NOFAULTFIND	59b67dec25be9646	3adcc473d1e2779d	19b4addec65b1f25
@@ -3397,7 +3403,7 @@ mf	NOILVERSION	69795f3e94c3e3ab	fb6b87199ac2f019	c40193406b6684e5
 mf	NOIMPLICITSCOPE	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	NOINCFORMAT	30cdf75171124625	6f288f496fc7bb09	80379db19c693ae5
 mf	NOINCLUDEFILLER	a33c05c521dc4805	3109f3a5581b9c35	4077005347be5025
-mf	NOINDD	e576907c21e711b5	b081060096526095	791a1f2dddfa7751
+mf	NOINDD	22cb1c398f022f6b	6bea9a8d536c87c5	fab2b73228887851
 mf	NOINFORETURN	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	NOINITBYTYPE	2a5a90b84cc37c45	ec9d2ebdf520b075	d7b810a7fa298625
 mf	NOINITCALL	97ef8124c6414885	b081060096526095	06ed48e65e37ec25
@@ -3426,7 +3432,7 @@ mf	NOJVMSOURCEBASE	b5912cd70807be41	b2409dcc80841605	3ddb445aae64c325
 mf	NOJVMTARGET	49752c259f46ca80	060e20b5199e3fdd	3301424d69c608a5
 mf	NOKEEPINT	f4c3cf96ea19cea5	afdcce33e99fa44d	874f23f4fb3690a5
 mf	NOKEYCHECK	cc03634af2bcece7	6ef5cbe5ed9ca5a5	9acc934d1a85cb25
-mf	NOKEYCHECK KEYCHECK	4ee604f7eaab988b	b081060096526095	06ed48e65e37ec25
+mf	NOKEYCHECK KEYCHECK	a260cd6843b1c08b	028785fd23d9a5d5	76c9e911d885e625
 mf	NOKEYCOMPRESS	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	NOLANGLEVEL	c5e0d743487574b3	a2bfa0712367e995	9aa7e58089ba14c5
 mf	NOLANGLEVEL LANGLEVEL	a749731e01dc019e	ae20c7ff6b4edd6d	f358d55fe0c7ee03
@@ -3504,7 +3510,7 @@ mf	NOOPTSPEED	4fa5099c83c519db	1d8bcdc1c3c1b1b5	cdf3fbde49988ba5
 mf	NOOS390	45c6aa60367e028d	b081060096526095	06ed48e65e37ec25
 mf	NOOSEXT	04b4e6adb30ebb2b	8fe9df9af9fd8a05	e0773f581625c925
 mf	NOOSVS	404c7ea99841c6f5	b081060096526095	06ed48e65e37ec25
-mf	NOOUTDD	7a9e597a55ff5515	b081060096526095	9c2f7acbb2f1b1a1
+mf	NOOUTDD	3f6ee5b6655fc909	526c60a31f57a265	62007f6b58ea50a1
 mf	NOOVERRIDE	cb2cb7cc117df1b5	d9b41233bef9b5c5	bb5a3fcf96913525
 mf	NOP	da903691381fbcc8	a64f30382452c66d	8f6f072725ee31a5
 mf	NOP64	47683e1802d3d459	b8cf61d39b84dd85	082cb394c1f8e75d
@@ -3763,12 +3769,12 @@ mf	OSVS	6cc2ac72eaa6c57f	39f909d0215c8a05	2bdd4a6de7a21d25
 mf	OSVS"1"	df885c1518fd9fef	1b88e7557232a465	d808a8c75b0fff25
 mf	OSVS"256"	f49d089b0f1d0007	f6a385f11e65ac25	e6b0c49e744db325
 mf	OSVS"X"	29f13e4f447a9449	a1691f1057f3be2d	f4e46cb6ea74f2a5
-mf	OUTDD	d0b0b850bc19c8c3	4f547a7490234c75	35c1fb5ed1deb705
-mf	OUTDD"1"	9c1e3d05fb3fa2e5	e8fdd7cf0dda3b55	ac15fea6dbcb7a25
-mf	OUTDD"256"	305b7590cd4b7169	a6ba48ed9381f365	2a37e3ec0e5e3f25
-mf	OUTDD"SYSOUT 121 R"	84bc62d7088cdba1	f29d83b40d2c6bbd	641c0f31c862d123
-mf	OUTDD"SYSOUT"	ec82426b1731f071	e520ee4013c2161d	dd143024388d49a5
-mf	OUTDD"X"	0e88686b5bf9291d	adca71a026845b45	0e94ed0fe0a81525
+mf	OUTDD	2ce90d24de54b705	05f0223b5c339c45	de9615a1dcd08a05
+mf	OUTDD"1"	90370d3806921df5	dffe9dd5e2fdc91d	7b0a8e87710938a5
+mf	OUTDD"256"	7e596116e57d23bd	1f97f0848580b68d	5a35672f99ca03a5
+mf	OUTDD"SYSOUT 121 R"	275f1f801b8e7795	8e0cfa0713f51ca5	37ef4119e5f320a3
+mf	OUTDD"SYSOUT"	eb4e57140d4202c5	2ced6e4253c6f8f5	f77bdde79ef8ce25
+mf	OUTDD"X"	8b65e19c3c04d89b	aabc7e746a7c6de5	81e6a6413ca61725
 mf	OVERRIDE	b12d451e8acb4da5	b081060096526095	06ed48e65e37ec25
 mf	OVERRIDE"1"	24d77039ce0d4461	b081060096526095	06ed48e65e37ec25
 mf	OVERRIDE"256"	561207bd04735101	b081060096526095	06ed48e65e37ec25
@@ -4179,7 +4185,7 @@ mf	SIGN"LEADING-SEPARATE"	00c3bedd7f8d2fdd	66354b5e6b5717ad	201d33173ba7d6a5
 mf	SIGN"LEADINGSEPARATE"	c29226010b30e0bd	ffedb5a5f970ca95	2e6e205490493025
 mf	SIGN"MBP"	d4eab8ff311216f9	b1112aa3a8f3ee65	fa7a351eb7fcef25
 mf	SIGN"MF"	7be9291d17d41d2b	879f66075e537f55	fb2c5f04d9ea76b7
-mf	SIGN"MF" DIALECT"MF" ARITHMETIC"MF" PERFORM-TYPE"MF" FLAG"MF"	6fe7afef8994141a	608ae058f101f751	3a1bea8faf6279ca
+mf	SIGN"MF" DIALECT"MF" ARITHMETIC"MF" PERFORM-TYPE"MF" FLAG"MF"	6fe7afef8994141a	608ae058f101f751	c4fd5865d78f3e3a
 mf	SIGN"NCR"	8fd3db44935b26d9	d8dbfa73b1803045	58735668bb206125
 mf	SIGN"REALIA"	fc53429305a7dba1	90778c96b4973cfd	2dd9f6b241a65ea5
 mf	SIGN"ROCKET"	38439e723bde9c19	750e8cd9bff3a165	a3321a58bf4f65cd
@@ -4237,7 +4243,7 @@ mf	SOURCETABSTOP"4"	1a65305b60e48e4f	1a38744896fda355	d5085057ac82d825
 mf	SOURCETABSTOP"5"	da08620da587dcf5	7f13b3903c5c6ce5	230d3b911bc40b25
 mf	SOURCETABSTOP"X"	fb2bac42c433d1fc	afd2bfce2e10b925	d3f9adb622240325
 mf	SPZERO	207d0e3e054835a9	3ae9f453f1119da5	627ef032e978cb25
-mf	SPZERO DIALECT"MF"	8ce07fe81588f707	558803999d5bd5fd	aaad7a8af5e96e3d
+mf	SPZERO DIALECT"MF"	8ce07fe81588f707	558803999d5bd5fd	22c5f8805b85a11d
 mf	SPZERO NOSPZERO	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	SPZERO RM	19426836d580be85	9a0e12711a785d75	ae82377e2362e4cd
 mf	SPZERO"1"	66324bd617b164db	f26976988adbb765	56c2294c9c8ef725
@@ -4553,10 +4559,10 @@ mf	SYNC"256"	3036066e410c95ef	cc184aa637a5c395	c9963d1e11766225
 mf	SYNC"4"	c02a9998b8256c65	33d7513da2f9f0c5	404a84a3e9453db5
 mf	SYNC"8"	84fb0dcd941692c5	33d7513da2f9f0c5	404a84a3e9453db5
 mf	SYNC"X"	8de86630a62395a5	fdb34f55d22d810d	c4ebea2673604aa5
-mf	SYSIN	84aebea35617e8d1	cad40e29f4455811	6fc790e455401e65
-mf	SYSIN"1"	7a8d5a098b561c67	957ac0736bd97985	8348d29cc2ea3e25
-mf	SYSIN"256"	546c76f28ea42b4f	f3456c1884a30235	396f5c209db50ba5
-mf	SYSIN"X"	fea74f5b5fa76507	e2d8f0c61782de09	09532b60c92441e5
+mf	SYSIN	38f8c681549924af	83a7bb208d8923a1	0066364a780fbf65
+mf	SYSIN"1"	fcae54241beb78e1	0ac809e090c66c65	9f38754312296e25
+mf	SYSIN"256"	c5fcd4eb90b85fa1	b1d4ad6b19c048b5	f9cf2313685a8fa5
+mf	SYSIN"X"	c3f129594256fc59	4fedd6855be40849	e45e0fbd3289f9e5
 mf	SYSPUNCH	111b247801a26d8d	4ea1055d0dc06225	581d57acd41a1325
 mf	SYSPUNCH"0"	ec3e0d2e46915405	f46c8257dead75bd	e1413c9c529c4fa5
 mf	SYSPUNCH"1"	94411afe7066919d	b081060096526095	06ed48e65e37ec25
@@ -4870,6 +4876,7 @@ ibm	(none) is_initial	9f16d48883a23ad5	-	-
 ibm	(none) iso_switches	9f16d48883a23ad5	-	-
 ibm	(none) keeps_all_links	9f16d48883a23ad5	-	-
 ibm	(none) keeps_links	9c4837a4e989bbb5	-	-
+ibm	(none) key_check_given	9f16d48883a23ad5	-	-
 ibm	(none) length_from_catalog	9f16d48883a23ad5	-	-
 ibm	(none) links_untold	9f16d48883a23ad5	-	-
 ibm	(none) literal_value_size	9c4837a4e989bbb5	-	-
@@ -4878,6 +4885,7 @@ ibm	(none) maps_names	9f16d48883a23ad5	-	-
 ibm	(none) mf_dialect	621b9f6e7c82bec5	-	-
 ibm	(none) ms	9f16d48883a23ad5	-	-
 ibm	(none) n_is_dbcs	9c4837a4e989bbb5	-	-
+ibm	(none) names_folded_by_directive	9f16d48883a23ad5	-	-
 ibm	(none) names_printer_files	9f16d48883a23ad5	-	-
 ibm	(none) native_ebcdic	9f16d48883a23ad5	-	-
 ibm	(none) native_floats	9f16d48883a23ad5	-	-
@@ -5806,6 +5814,9 @@ ibm	(none) rules.known.run.files.line-sequential.value	87bac1752d9beae5	-	-
 ibm	(none) rules.known.run.files.lines-of-page.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.files.lines-of-page.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.files.lines-of-page.value	e1e0d6fc2feb7f35	-	-
+ibm	(none) rules.known.run.files.longer-in-indd-outdd.evidence	b223499543dc03b5	-	-
+ibm	(none) rules.known.run.files.longer-in-indd-outdd.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.files.longer-in-indd-outdd.value	d72cf38de2cedec5	-	-
 ibm	(none) rules.known.run.files.missing-for-update.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.files.missing-for-update.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.files.missing-for-update.value	28a62101c1f5317d	-	-
@@ -6148,6 +6159,7 @@ ibm	(none) rules.run.checks_string_operands	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.closed_files_have_modes	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.cuts_binaries	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.cuts_comp_5_moves	c6abd1d5ee5a6e75	-	-
+ibm	(none) rules.run.cuts_directive_records	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.cuts_lengths	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.dbcs_environment	63ac4cd9719d7a6d	-	-
 ibm	(none) rules.run.debugs_all	c6abd1d5ee5a6e75	-	-
@@ -7627,6 +7639,7 @@ gc	(none) is_initial	dd9fa6fbe4afc75e	-	-
 gc	(none) iso_switches	dd9fa6fbe4afc75e	-	-
 gc	(none) keeps_all_links	dd9fa6fbe4afc75e	-	-
 gc	(none) keeps_links	09c20305f21caadb	-	-
+gc	(none) key_check_given	dd9fa6fbe4afc75e	-	-
 gc	(none) length_from_catalog	dd9fa6fbe4afc75e	-	-
 gc	(none) links_untold	dd9fa6fbe4afc75e	-	-
 gc	(none) literal_value_size	09c20305f21caadb	-	-
@@ -7635,6 +7648,7 @@ gc	(none) maps_names	dd9fa6fbe4afc75e	-	-
 gc	(none) mf_dialect	1d7b8d76dde48945	-	-
 gc	(none) ms	dd9fa6fbe4afc75e	-	-
 gc	(none) n_is_dbcs	09c20305f21caadb	-	-
+gc	(none) names_folded_by_directive	dd9fa6fbe4afc75e	-	-
 gc	(none) names_printer_files	dd9fa6fbe4afc75e	-	-
 gc	(none) native_ebcdic	dd9fa6fbe4afc75e	-	-
 gc	(none) native_floats	dd9fa6fbe4afc75e	-	-
@@ -8599,6 +8613,9 @@ gc	(none) rules.known.run.files.line-sequential.value	ef78064d701b2eab	-	-
 gc	(none) rules.known.run.files.lines-of-page.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.files.lines-of-page.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.files.lines-of-page.value	a92fb16495884610	-	-
+gc	(none) rules.known.run.files.longer-in-indd-outdd.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.run.files.longer-in-indd-outdd.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.files.longer-in-indd-outdd.value	d9145da6a61bb189	-	-
 gc	(none) rules.known.run.files.missing-for-update.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.files.missing-for-update.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.files.missing-for-update.value	3535b1a4132af08d	-	-
@@ -8965,6 +8982,7 @@ gc	(none) rules.run.checks_string_operands	9697c4fe52570ad1	-	-
 gc	(none) rules.run.closed_files_have_modes	1c838d37962d7bc8	-	-
 gc	(none) rules.run.cuts_binaries	1c838d37962d7bc8	-	-
 gc	(none) rules.run.cuts_comp_5_moves	9697c4fe52570ad1	-	-
+gc	(none) rules.run.cuts_directive_records	9697c4fe52570ad1	-	-
 gc	(none) rules.run.cuts_lengths	1c838d37962d7bc8	-	-
 gc	(none) rules.run.dbcs_environment	838ebca25ce7defa	-	-
 gc	(none) rules.run.debugs_all	1c838d37962d7bc8	-	-
@@ -9315,6 +9333,7 @@ iso	(none) is_initial	7a9f4c0bd82d4bf5	-	-
 iso	(none) iso_switches	7a9f4c0bd82d4bf5	-	-
 iso	(none) keeps_all_links	7a9f4c0bd82d4bf5	-	-
 iso	(none) keeps_links	70a8df3be9975209	-	-
+iso	(none) key_check_given	7a9f4c0bd82d4bf5	-	-
 iso	(none) length_from_catalog	7a9f4c0bd82d4bf5	-	-
 iso	(none) links_untold	7a9f4c0bd82d4bf5	-	-
 iso	(none) literal_value_size	70a8df3be9975209	-	-
@@ -9323,6 +9342,7 @@ iso	(none) maps_names	7a9f4c0bd82d4bf5	-	-
 iso	(none) mf_dialect	49cc337dd5b03675	-	-
 iso	(none) ms	7a9f4c0bd82d4bf5	-	-
 iso	(none) n_is_dbcs	70a8df3be9975209	-	-
+iso	(none) names_folded_by_directive	7a9f4c0bd82d4bf5	-	-
 iso	(none) names_printer_files	7a9f4c0bd82d4bf5	-	-
 iso	(none) native_ebcdic	7a9f4c0bd82d4bf5	-	-
 iso	(none) native_floats	7a9f4c0bd82d4bf5	-	-
@@ -10287,6 +10307,9 @@ iso	(none) rules.known.run.files.line-sequential.value	4a77f31f47aae791	-	-
 iso	(none) rules.known.run.files.lines-of-page.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.files.lines-of-page.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.files.lines-of-page.value	bad57d707d0d7905	-	-
+iso	(none) rules.known.run.files.longer-in-indd-outdd.evidence	47a84aa10136c641	-	-
+iso	(none) rules.known.run.files.longer-in-indd-outdd.file	46ac724f2072994d	-	-
+iso	(none) rules.known.run.files.longer-in-indd-outdd.value	dad9325e3bd86b25	-	-
 iso	(none) rules.known.run.files.missing-for-update.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.files.missing-for-update.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.files.missing-for-update.value	b9622c20849110b9	-	-
@@ -10653,6 +10676,7 @@ iso	(none) rules.run.checks_string_operands	b2ca184bc4398399	-	-
 iso	(none) rules.run.closed_files_have_modes	b2ca184bc4398399	-	-
 iso	(none) rules.run.cuts_binaries	0072fde69a35dad5	-	-
 iso	(none) rules.run.cuts_comp_5_moves	b2ca184bc4398399	-	-
+iso	(none) rules.run.cuts_directive_records	b2ca184bc4398399	-	-
 iso	(none) rules.run.cuts_lengths	b2ca184bc4398399	-	-
 iso	(none) rules.run.dbcs_environment	24c921276df37751	-	-
 iso	(none) rules.run.debugs_all	0072fde69a35dad5	-	-

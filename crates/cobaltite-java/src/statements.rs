@@ -281,6 +281,8 @@ impl<'a> Translator<'a> {
             "searchStatement" => return self.search(s),
             "exitStatement" => return self.exit(s),
             "continueStatement" | "useStatement" => {}
+            // Nothing where they are ignored (Settings::ignores_trace, ignores_enter); all else is refused when it is lowered.
+            "readyTraceStatement" | "resetTraceStatement" | "enterStatement" => {}
             // Of Micro Focus: they free the locks for records.
             "commitStatement" | "rollbackStatement" => {
                 if self.operations(s).iter().any(|o| matches!(o, Operation::FreeRecordLocks)) {
@@ -461,7 +463,7 @@ impl<'a> Translator<'a> {
             return self.no("NOT ON EXCEPTION of a DISPLAY");
         }
         for o in self.operations(s) {
-            let Operation::Display { items, newline, to_errors } = o else {
+            let Operation::Display { items, newline, to_errors, file } = o else {
                 // [MF] The record at the address in a pointer which the DISPLAY dereferences.
                 if let Operation::Point { to, at } = o {
                     self.point(to, at)?;
@@ -491,6 +493,13 @@ impl<'a> Translator<'a> {
             }
             if !text.is_empty() {
                 parts.push(self.displayed(&Operand::Text(text))?);
+            }
+            // [MF] OUTDD (HRCDRHCDIR4Z).
+            if let Some((file, width)) = file {
+                let field = self.to_open(*file)?;
+                let text = if parts.is_empty() { "\"\"".to_string() } else { parts.join(" + ") };
+                self.method.line(format!("{field}.display({text}, {newline}, {width}, {}, {});", self.ir.files[*file].cuts_longer, self.decided_point("UDI079")));
+                continue;
             }
             let method = match (*to_errors, *newline) {
                 (false, true) => "outPrintln",

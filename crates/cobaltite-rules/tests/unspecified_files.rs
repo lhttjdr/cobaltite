@@ -4,13 +4,14 @@
 //! `cobaltite_runtime::files`; those for UFI016 to UFI018, UFI023, UFI026, UFI027, UFI029 and UFI032 in
 //! crates/cobaltite-interp/tests/mf_assign_printer.rs,
 //! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, those for UFI024, UFI025, UFI028 and UFI030 in mf_one_path.rs, and
-//! those for UFI033 to UFI038 in mf_record_locks.rs there, and those for UFI039 and UFI040 in mf_hostfd.rs. UFI052 is in
+//! those for UFI033 to UFI038 in mf_record_locks.rs there, those for UFI039 and UFI040 in mf_hostfd.rs, and those for UFI045 to UFI051 in
+//! apps/cobaltite-cli/tests/indexed_cases.txt, which `file_cases` runs. UFI052 is in
 //! apps/cobaltite-cli/tests/compile (external-advancing-mf, external-advancing-level-mf) and crates/cobaltite-java/tests/files_and_calls.rs.
 
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 
 /// The points of files.
-const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038", "UFI039", "UFI040", "UFI052"];
+const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038", "UFI039", "UFI040", "UFI045", "UFI046", "UFI047", "UFI049", "UFI050", "UFI051", "UFI052"];
 
 #[test]
 fn file_points_are_those_of_the_list() {
@@ -303,6 +304,69 @@ fn record_lock_points_hrlhlhpdfb03_bkfhfhshafs008_hrlhlhpdfc0a() {
             match registry().decide(code, &policy) {
                 Decision::Accept { value: v, .. } => assert!(accepted && v == value, "{code} {level}: {v}"),
                 Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+            }
+        }
+    }
+}
+
+/// UFI049, an indexed file of Micro Focus in a program of GnuCOBOL which has it SEQUENTIAL or LINE SEQUENTIAL: the manual of GnuCOBOL 3.2 is silent, and
+/// cobc 3.2 reads its bytes.
+#[test]
+fn sequential_open_of_an_indexed_file_in_gnucobol_ufi049() {
+    let p = registry().point("UFI049").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.values.as_slice()), ("GC", "unspecified.files.sequential-open-of-mf-indexed-gc", ["bytes".to_string()].as_slice()));
+    assert!(p.searched.contains("GnuCOBOL Manual 3.2"));
+    for level in [Level::Refuse, Level::Measured, Level::Unguaranteed] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI049={}", level.name())).unwrap();
+        match registry().decide("UFI049", &policy) {
+            Decision::Accept { value, notice } => assert!(level == Level::Measured && value == "bytes" && notice.text.contains("measured on GnuCOBOL cobc 3.2"), "{level}: {value}"),
+            Decision::Refuse(r) => assert!(level != Level::Measured && r.level == level && r.text.ends_with("accepts it with measured"), "{}", r.text),
+        }
+    }
+}
+
+/// UFI045 to UFI047, what the pages leave open of the fixed attributes of an indexed file (HRLHLPDF613U907, HRLHLHGLOS01, HRLHLHPDFA07): nothing may be
+/// measured for Micro Focus, and what cobc does with its own files is no value for one of ours.
+#[test]
+fn indexed_file_points_hrlhlpdf613u907_hrlhlhglos01_hrlhlhpdfa07() {
+    for (code, scope, name, page, value) in [
+        ("UFI045", "MF", "indexed-record-sizes", "HRLHLHGLOS01", Some("open")),
+        ("UFI046", "MF", "line-sequential-open-of-indexed", "HRLHLPDF613U907", Some("39")),
+        ("UFI047", "GC", "mf-indexed-file-gc", "GnuCOBOL Manual 3.2", None),
+    ] {
+        let p = registry().point(code).unwrap();
+        assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), (scope, format!("unspecified.files.{name}").as_str(), true));
+        assert!(p.searched.contains(page) && p.searched.contains("docs/evidence/micro-focus.md#mf-keys-of-an-indexed-file"), "{code}");
+        for level in [Level::Refuse, Level::Measured, Level::Unguaranteed] {
+            let mut policy = Policy::default();
+            policy.take(&format!("{code}={}", level.name())).unwrap();
+            match registry().decide(code, &policy) {
+                Decision::Accept { value: v, .. } => assert!(level == Level::Unguaranteed && Some(v) == value, "{code} {level}: {v}"),
+                Decision::Refuse(r) => {
+                    let way = if value.is_some() { "accepts it with unguaranteed" } else { "no level accepts it" };
+                    assert!((level != Level::Unguaranteed || value.is_none()) && r.level == level && r.text.ends_with(way), "{}", r.text);
+                }
+            }
+        }
+    }
+}
+
+/// UFI050 and UFI051, a directive and the entry of the file handler configuration file where no page tells which one counts: Server Express has the file
+/// win (mgdirs), Enterprise Developer the directive IDXFORMAT (HRCDRHCDIR3N), and for KEYCHECK two pages contradict each other (HRCDRHCDIR3Z,
+/// HRFLRHEXFH1C). Nothing may be measured for Micro Focus.
+#[test]
+fn directive_and_handler_file_ufi050_ufi051_hrcdrhcdir3n_hrcdrhcdir3z_hrflrhexfh1c() {
+    for (code, name, page) in [("UFI050", "idxformat-of-directive-and-handler", "HRCDRHCDIR3N"), ("UFI051", "nokeycheck-and-handler", "HRFLRHEXFH1C")] {
+        let p = registry().point(code).unwrap();
+        assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("MF", format!("unspecified.files.{name}").as_str(), true));
+        assert!(p.searched.contains(page) && p.searched.contains("docs/evidence/micro-focus.md#mf-directives-and-the-file-handler-configuration"), "{code}");
+        for level in [Level::Refuse, Level::Measured, Level::Unguaranteed] {
+            let mut policy = Policy::default();
+            policy.take(&format!("{code}={}", level.name())).unwrap();
+            match registry().decide(code, &policy) {
+                Decision::Accept { value, .. } => assert!(level == Level::Unguaranteed && value == "directive", "{code} {level}: {value}"),
+                Decision::Refuse(r) => assert!(level != Level::Unguaranteed && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
             }
         }
     }

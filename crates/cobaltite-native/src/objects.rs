@@ -995,7 +995,7 @@ impl Ctx {
             return self.print_on_screen(program as u32, &text);
         }
         if let Err(e) = self.out.write_all(&text) {
-            let _ = self.close_all();
+            self.close_after_failure();
             eprintln!("{e}");
             self.exit(3);
         }

@@ -2162,6 +2162,7 @@ Question: the byte layout of RM/COBOL sequential, line sequential, relative and 
 - liant.com (web.archive.org): FAQ datafiles and fileversions, Conversion Guide, guide 7.0 for Windows, rmcobv7.pdf, newsletters of 1996 and 1999 (searched by words): no layout; all rights reserved, cited only. rminfo.pdf and q498_news.pdf could not be fetched.
 - Tek-Tips (web.archive.org, as the live site has a browser check): 791856 and 898701 (Tom Morrison of Liant: 4-byte length before and after a variable record), 1829121 (header, dump); terms not known, cited only. 30395 and 630417 are not archived.
 - comp.lang.cobol: d71wioRLM_w, v9uGyYCMvvA, 8qAhy2lHaUk, 2jFZDjNuo_k: "proprietary" (Liant, 1996); `RMKF` is also of Fujitsu. Cited only.
+- **The mark `RMKF` at offset 6** of an indexed file: the layout of wotsit.org (S. Williamson, May 1996) and the hexadecimal dump in Tek-Tips 1829121 agree. It is used here only to refuse such a file with `IDXFORMAT"21"`. Whether indexed versions 3 and 4 have it is not known, and files of Fujitsu are said to have the same mark.
 - janes.demon.co.uk, rm-decode (1998): GPL-2, source not read and not stored.
 - archive.org, titles only: a user's guide of RM/COBOL-85 5.24 and three books; not opened. bitsavers index: nothing of RM/COBOL.
 - WebSearch, about 19 queries in English and Japanese: the hits above. Yahoo! JAPAN, one query: GUID-54FA2946. Bing through a browser, 8 queries (one Chinese, one Japanese): nothing of use.

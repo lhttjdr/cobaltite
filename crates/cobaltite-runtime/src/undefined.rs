@@ -1,7 +1,8 @@
 //! Bytes of record areas which READ left undefined, items which ACCEPT ... FROM ENVIRONMENT of
 //! Micro Focus left undefined, and bytes of a record area which nothing has filled since OPEN with
 //! HOSTFD (HRCDRHCDIR8S), as the interpreter and compiled programs keep them;
-//! `cobaltite_ir::undefined` has the rules.
+//! `cobaltite_ir::undefined` has the rules. Kept with them: a RELATIVE KEY of which no page tells what
+//! it has, after READ NEXT or PREVIOUS came to a locked record (UFI037).
 
 use std::ops::Range;
 
@@ -16,6 +17,9 @@ enum Cause {
     Accept,
     /// [MF] HOSTFD: nothing has filled them since the file of this name was opened (HRCDRHCDIR8S).
     Opened(String),
+    /// [MF] The RELATIVE KEY of the file of this name, whose READ NEXT or PREVIOUS came to a locked record with
+    /// another number (9/068): whether it has that number no page tells (HRLHLHPDFB03).
+    Locked(String),
 }
 
 /// Ranges of addresses, each with what left it undefined.
@@ -56,16 +60,26 @@ impl Marks {
         }
     }
 
+    /// [MF] READ NEXT or PREVIOUS of the relative file `file` came to a locked record, and its RELATIVE KEY, which is
+    /// there, has another number than that record: what it has is not known until something is put there (UFI037).
+    pub fn locked(&mut self, range: Range<usize>, file: &str) {
+        if !range.is_empty() {
+            self.defines(range.clone());
+            self.marks.push((range, Cause::Locked(file.to_string())));
+        }
+    }
+
     /// The marks of READ and ACCEPT ... FROM ENVIRONMENT there are forgotten: what a statement which
     /// is not followed can change does not tell which of its bytes it changed. The marks of HOSTFD,
-    /// which nothing has filled since OPEN, stay: they say what the statement did not fill.
+    /// which nothing has filled since OPEN, stay: they say what the statement did not fill. So do those of a
+    /// RELATIVE KEY after a locked record, whose uses would be let through else.
     pub fn forget_reads(&mut self, range: Range<usize>) {
         if self.marks.is_empty() {
             return;
         }
         let mut rest = Vec::new();
         for (r, cause) in std::mem::take(&mut self.marks) {
-            if matches!(cause, Cause::Opened(_)) || r.end <= range.start || range.end <= r.start {
+            if matches!(cause, Cause::Opened(_) | Cause::Locked(_)) || r.end <= range.start || range.end <= r.start {
                 rest.push((r, cause));
                 continue;
             }
@@ -135,7 +149,8 @@ impl Marks {
     }
 
     /// The bytes of `name` are used: the message if some of them are undefined. For a mark of HOSTFD
-    /// (nothing filled since OPEN) the point UFI040 is asked (HRCDRHCDIR8S) with `policy`.
+    /// (nothing filled since OPEN) the point UFI040 is asked (HRCDRHCDIR8S) with `policy`, and for
+    /// one of a RELATIVE KEY after a locked record UFI037 (HRLHLHPDFB03).
     pub fn check(&self, range: Range<usize>, name: &str, policy: &Policy) -> Result<(), String> {
         for (r, cause) in &self.marks {
             if r.start >= range.end || range.start >= r.end {
@@ -147,6 +162,11 @@ impl Marks {
                 Cause::Opened(file) => {
                     if let Err(r) = registry().decide("UFI040", policy).noted() {
                         return Err(r.with(&opened_text(name, file)));
+                    }
+                }
+                Cause::Locked(file) => {
+                    if let Err(r) = registry().decide("UFI037", policy).noted() {
+                        return Err(r.with(&locked_text(name, file)));
                     }
                 }
             }
@@ -187,9 +207,35 @@ pub fn opened_text(name: &str, file: &str) -> String {
     format!("not supported: {name} is used, but nothing has filled it since the file {file} was opened (HOSTFD, HRCDRHCDIR8S)")
 }
 
+/// The place of UFI037, before the text of the point: `name` is used, which is or has the RELATIVE KEY of the file
+/// `file` after READ NEXT or PREVIOUS of it came to a locked record with another number (HRLHLHPDFB03).
+pub fn locked_text(name: &str, file: &str) -> String {
+    format!("not supported: {name} is used, but READ NEXT or PREVIOUS of the file {file} came to a locked record (9/068), and no page tells whether its RELATIVE KEY has the number of that record")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// UFI037 (HRLHLHPDFB03): the RELATIVE KEY after a locked record is refused where it is used; a statement
+    /// which is not followed does not take the mark away, a value put there does; with `unguaranteed` its use is accepted.
+    #[test]
+    fn relative_key_after_a_locked_record_ufi037_hrlhlhpdfb03() {
+        let refused = |m: &Marks, r: Range<usize>| m.check(r, "GN", &Policy::default()).err();
+        let mut m = Marks::default();
+        m.locked(10..14, "G");
+        m.locked(10..14, "G");
+        assert_eq!(m.marks.len(), 1);
+        m.forget_reads(0..20);
+        let text = refused(&m, 13..15).expect("a part of it is used");
+        assert!(text.starts_with(&locked_text("GN", "G")) && text.contains("UFI037"), "{text}");
+        assert_eq!(refused(&m, 14..18), None);
+        let mut policy = Policy::default();
+        assert!(policy.set("UFI037", "unguaranteed").is_ok());
+        assert_eq!(m.check(10..14, "GN", &policy).err(), None);
+        m.defines(10..14);
+        assert_eq!(refused(&m, 8..16), None);
+    }
 
     /// Marks go where the bytes go: from the left, truncated or padded on the right ("Alignment
     /// rules", p. 174 of the Language Reference of 6.4), or JUSTIFIED from the right ("JUSTIFIED

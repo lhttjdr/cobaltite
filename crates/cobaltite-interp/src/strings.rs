@@ -123,19 +123,20 @@ impl Machine<'_> {
                     return Err(Problem::Text(cobaltite_runtime::unknown::text(name, &taken[0].1)));
                 }
                 took?;
-                self.unknown.put(&taken, range);
+                self.unknown.put(&taken, range.clone());
             } else {
                 took?;
             }
+            self.undefined.defines(range);
             if let Some(d) = &field.delimiter {
                 let range = self.range(d)?;
                 u.delimiter_in(&d.kind, &mut self.memory[range.clone()], &d.name)?;
-                self.unknown.knows(range);
+                self.defines(&range);
             }
             if let Some(c) = &field.count {
                 let range = self.range(c)?;
                 u.count_in(&c.kind, &mut self.memory[range.clone()], &c.name)?;
-                self.unknown.knows(range);
+                self.defines(&range);
             }
         }
         if u.is_done() {

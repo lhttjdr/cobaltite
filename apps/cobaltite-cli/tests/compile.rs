@@ -18,6 +18,8 @@
 mod limit;
 mod native;
 mod parallel;
+#[path = "../../../crates/cobaltite-interp/tests/mf_record_locks/relative_key.rs"]
+mod relative_key;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -800,8 +802,8 @@ fn locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf4
             programs.push((format!("{name}-{level}-{kind}"), locking_program("T", head, kind, *clauses, procedure), *level, *displayed, *refusal));
         }
     }
-    let number = "not supported: READ NEXT or PREVIOUS of the file G, whose next record another file of the run unit has locked, as its RELATIVE KEY has another number (UFI037 ";
-    for (level, displayed, refusal) in [("", "00", number), ("unguaranteed", "00 9/068 0077", "")] {
+    let number = "not supported: GN is used, but READ NEXT or PREVIOUS of the file G came to a locked record (9/068), and no page tells whether its RELATIVE KEY has the number of that record (UFI037 ";
+    for (level, displayed, refusal) in [("", "00 9/068", number), ("unguaranteed", "00 9/068 0077", "")] {
         programs.push((format!("ufi037-{level}"), locking_program("T", "", "RELATIVE", MODES, &format!("{both} <F1> READ F ~ MOVE 77 TO GN READ G NEXT ~ DISPLAY GN")), level, displayed, refusal));
     }
     let external = |name: &str, clause: &str, procedure: &str| locking_program(name, "", "INDEXED", [clause, MODES[1], MODES[2]], procedure).replace("FD F.", "FD F IS EXTERNAL.");
@@ -849,6 +851,54 @@ fn locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf4
             files.push(fs::read(data.join("path.dat")).unwrap());
         }
         assert!(files[0] == files[1], "{name}: the file is not the same");
+    });
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The RELATIVE KEY after READ NEXT came to a locked record, 9/068, which no page settles (UFI037, HRLHLHPDFB03): compiled programs refuse its next use, or
+/// the READ, where `run` does, with the same text, and display the same before.
+#[test]
+fn relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("relative-key-{}", std::process::id()));
+    let cases = [relative_key::statements(), relative_key::files(), relative_key::calls(), relative_key::without_use(), relative_key::not_followed(), relative_key::not_followed_nor_in_java(), relative_key::host_variables()];
+    let cases: Vec<(relative_key::Case, bool)> = cases.into_iter().flatten().map(|c| (c, false)).collect();
+    let accepted = [relative_key::statements(), relative_key::files(), relative_key::calls(), relative_key::not_followed(), relative_key::not_followed_nor_in_java(), relative_key::host_variables()];
+    let cases: Vec<(relative_key::Case, bool)> = cases.into_iter().chain(accepted.into_iter().flatten().map(|c| (c, true))).collect();
+    parallel::each(&cases, || (), |_, (case, is_accepted)| {
+        let name = format!("{}{}", case.name, if *is_accepted { "-accepted" } else { "" });
+        let folder = work.join(&name);
+        let (source, program) = (folder.join("t.cbl"), folder.join("t"));
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(&source, case.source.replace("@/", "")).unwrap();
+        let mut given = vec!["--format", "FREE", "--dialect", "MF"];
+        if *is_accepted {
+            given.extend(["--unspecified", "UFI037=unguaranteed"]);
+        }
+        let compiled = cobaltite().arg("compile").args(options).args(&given).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert!(compiled.status.success(), "{name}: {}\n{}", shown(&compiled), case.source);
+        let mut run = cobaltite();
+        run.arg("run").args(&given).arg(&source);
+        let mut made = Command::new(&program);
+        if !case.input.is_empty() {
+            let input = folder.join("input.toml");
+            fs::write(&input, case.input).unwrap();
+            run.arg("--input").arg(&input);
+            made.env("COBALTITE_INPUT", &input);
+        }
+        let refusal = if *is_accepted { "" } else { case.refusal.as_str() };
+        let (code, displayed) = if refusal.is_empty() { (0, case.all) } else { (3, case.before) };
+        for (way, mut command) in [("run", run), ("compiled", made)] {
+            let data = folder.join(way);
+            fs::create_dir_all(&data).unwrap();
+            let o = limit::output_of(command.current_dir(&data).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap());
+            let out = String::from_utf8_lossy(&o.stdout).lines().map(str::trim_end).collect::<Vec<_>>().join(" ");
+            assert_eq!((o.status.code(), out.as_str()), (Some(code), displayed), "{name}, {way}: {}\n{}", shown(&o), case.source);
+            assert!(String::from_utf8_lossy(&o.stderr).contains(refusal), "{name}, {way}: {refusal}: {}", shown(&o));
+        }
     });
     fs::remove_dir_all(&work).unwrap();
 }
@@ -1226,11 +1276,11 @@ fn switches_of_each_program_are_not_supported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// The dialects of the mainframe of Micro Focus: a statement which uses the file of `OUTDD` (HRCDRHCDIR4Z) or `INDD` (HRCDRHCDIR3O), in code
+/// The dialects of the mainframe of Micro Focus: a statement which uses the file of `OUTDD` (HRCDRHCDIR4Z), in code
 /// which is not reached, and what `STICKY-LINKAGE` without a value keeps (HRCDRHCDIR6S) are refused before anything runs, and not compiled,
 /// with the same message. What runs is compiled in `entcobol-mf.cbl` and `entcobol-sep-mf.cbl`.
 #[test]
-fn mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s() {
+fn mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir6s() {
     let options = match native::options() {
         Ok(o) => o,
         Err(why) => return eprintln!("Skipped: {why}."),
@@ -1245,8 +1295,12 @@ fn mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir
     let (own, plain) = ("WORKING-STORAGE SECTION.", "PROCEDURE DIVISION.");
     let cases = [
         ("MF", source(own, plain, "    DISPLAY N."), "not supported: DISPLAY without UPON with OUTDD\"SYSOUT 121 R\""),
-        ("MF", source(own, plain, "    ACCEPT N."), "not supported: ACCEPT without FROM with INDD\"SYSIN 80 R\""),
         ("MF:VC-2.2", source("LINKAGE SECTION.", "PROCEDURE DIVISION USING N.", "    CONTINUE.").replace("ENTCOBOL", "COBOL370"), "UDI075"),
+        // The signs which DISPSIGN does not settle (GUID-D16C5A95).
+        ("MF", source(own, plain, "    DISPLAY N.").replace("ENTCOBOL\"", "ENTCOBOL\" NOOUTDD CHARSET\"ASCII\"").replace("PIC 9.", "PIC S9 COMP."), "UDI076"),
+        ("MF", source(own, plain, "    DISPLAY N.").replace("ENTCOBOL\"", "ENTCOBOL\" NOOUTDD DISPSIGN\"SEP\"").replace("PIC 9.", "PIC S9 SIGN TRAILING SEPARATE."), "UDI077"),
+        ("MF", source(own, plain, "    EXHIBIT NAMED N."), "not supported"),
+        ("MF", source(own, plain, "    READY TRACE\n           DISPLAY N UPON CONSOLE.").replace("ENTCOBOL\"", "ENTCOBOL\" TRACE"), "not supported"),
     ];
     for (i, (dialect, text, expected)) in cases.iter().enumerate() {
         let (file, program) = (work.join(format!("m{i}.cbl")), work.join(format!("m{i}")));
@@ -1262,11 +1316,165 @@ fn mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir
     let _ = fs::remove_dir_all(&work);
 }
 
-/// FILETYPE"21" and DIALECT"RM" of Micro Focus: what `run` refuses before anything is executed is not compiled, with the same message:
-/// opening an indexed file (HRCDRHCDIR37, nip1742952235334), FILE STATUS (BKCGCGRMSCS003), and the dialect (sjz1742952238557).
-/// What runs is compiled in `filetype-21-mf.cbl`.
+/// READY TRACE and RESET TRACE with OUTDD and NOTRACE do nothing (HRCDRHCDIR4Z, HRCDRHCDIR71), and `run.display-numbers` of a rule file holds after
+/// other directives, but not while a dialect of the mainframe is set (GUID-D16C5A95): compiled as run.
 #[test]
-fn filetype_21_refused_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003() {
+fn traces_and_signs_of_a_rule_file_compiled_as_run_hrcdrhcdir4z_hrcdrhcdir71_guid_d16c5a95() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("signs-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let rules = work.join("signs.toml");
+    fs::write(&rules, "format = 1\nname = \"signs\"\nextends = [\"MF\"]\n\n[run]\ndisplay-numbers = \"micro-focus-sep\"\n").unwrap();
+    let source = |set: &str, statements: &str| {
+        let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 N PIC S9(3) VALUE -12.", "PROCEDURE DIVISION.", statements, "    DISPLAY N UPON CONSOLE", "    STOP RUN."];
+        format!("      $SET {set}\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let cases = [
+        (source("OUTDD", "    READY TRACE"), false, "012-\n"),
+        (source("OUTDD", "    RESET TRACE"), false, "012-\n"),
+        (source("DIALECT\"ENTCOBOL\"", "    READY TRACE"), false, "01K\n"),
+        (source("TRUNC", "    CONTINUE"), true, "-012\n"),
+        (source("DIALECT\"ENTCOBOL\"", "    CONTINUE"), true, "01K\n"),
+        (source("DIALECT\"ENTCOBOL\" DIALECT\"MF\"", "    CONTINUE"), true, "-012\n"),
+    ];
+    for (i, (text, has_rules, expected)) in cases.iter().enumerate() {
+        let (file, program) = (work.join(format!("t{i}.cbl")), work.join(format!("t{i}")));
+        fs::write(&file, text).unwrap();
+        let given: Vec<&std::ffi::OsStr> = if *has_rules { vec!["--rules".as_ref(), rules.as_ref()] } else { Vec::new() };
+        let ran = cobaltite().args(["run", "--dialect", "MF"]).args(&given).arg(&file).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let made = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).args(&given).arg(&file).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{i}: {}", shown(&made));
+        let compiled = Command::new(&program).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        for o in [&ran, &compiled] {
+            assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).as_ref()), (Some(0), *expected), "{i}: {}", shown(o));
+        }
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// READY TRACE, RESET TRACE and ENTER with their full stop alone on a line are statements: the full stop ends the sentence, so an IF
+/// before the line ends there, as it does after them within a line. Micro Focus: HRLHLHDEBU08, HRLHLHDEBU09 and, for ENTER, HRLHLHPDF901,
+/// and nothing is done with NOTRACE (HRCDRHCDIR71); with TRACE they are refused. IBM: Enterprise COBOL 6.4 Language Reference, pp. 698 and 699.
+/// cobc 3.2 ends the IF too, and refuses ENTER (measured with -std default, mf and ibm).
+#[test]
+fn trace_and_enter_on_a_line_of_their_own_hrlhlhdebu08_hrlhlhdebu09_hrlhlhpdf901_hrcdrhcdir71() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("trace-lines-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let (file, program) = (work.join("t.cbl"), work.join("t"));
+    let one = |dialect: &str, free: bool, set: &str, lines: &str, refused: Option<&str>| {
+        let text = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 2.\nPROCEDURE DIVISION.\n    IF N = 1\n    DISPLAY 'IN'\n{lines}\n    DISPLAY 'OUT'.\n    STOP RUN.\n");
+        let margin = if free { "" } else { "       " };
+        let set = if set.is_empty() { String::new() } else { format!("{}$SET {set}\n", if free { "" } else { "      " }) };
+        fs::write(&file, set + &text.lines().map(|l| format!("{margin}{l}\n")).collect::<String>()).unwrap();
+        let format = if free { "FREE" } else { "FIXED" };
+        let given = ["--dialect", dialect, "--format", format];
+        let ran = cobaltite().arg("run").args(given).arg(&file).stdin(Stdio::null()).output().unwrap();
+        let what = format!("{dialect} {format} {lines}");
+        // Compiled in one format, as the compiler gets the same tree from both.
+        if free {
+            let out = if refused.is_none() { "OUT\n" } else { "" };
+            assert!(String::from_utf8_lossy(&ran.stdout) == out && ran.status.success() == refused.is_none() && refused.is_none_or(|why| String::from_utf8_lossy(&ran.stderr).contains(why)), "{what}: {}", shown(&ran));
+            return;
+        }
+        let made = cobaltite().arg("compile").args(options).args(given).arg(&file).arg("-o").arg(&program).output().unwrap();
+        match refused {
+            None => {
+                assert!(made.status.success(), "{what}: {}", shown(&made));
+                let compiled = Command::new(&program).stdin(Stdio::null()).output().unwrap();
+                for o in [&ran, &compiled] {
+                    assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).as_ref()), (Some(0), "OUT\n"), "{what}: {}", shown(o));
+                }
+                fs::remove_file(&program).unwrap();
+            }
+            Some(why) => {
+                for o in [&ran, &made] {
+                    assert!(o.status.code() == Some(1) && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(why), "{what}: {}", shown(o));
+                }
+                assert!(!program.exists(), "{what}");
+            }
+        }
+    };
+    for free in [false, true] {
+        for (dialect, statements) in [("MF", &["READY TRACE.", "RESET TRACE.", "ENTER COBOL.", "ENTER ASSEMBLER SUB."][..]), ("IBM", &["READY TRACE.", "RESET TRACE.", "ENTER COBOL."]), ("GC", &["READY TRACE.", "RESET TRACE."])] {
+            // Within a line, and alone on one.
+            for statement in statements {
+                one(dialect, free, "", &format!("    CONTINUE {statement}"), None);
+                one(dialect, free, "", &format!("    {statement}"), None);
+            }
+        }
+        for statement in ["READY TRACE", "RESET TRACE"] {
+            for lines in [format!("    {statement}."), format!("    {statement}"), format!("    CONTINUE {statement}.")] {
+                one("MF", free, "TRACE", &lines, Some(&format!("not supported: {statement}")));
+            }
+        }
+        one("GC", free, "", "    ENTER COBOL.", Some("not supported: ENTER COBOL"));
+    }
+    // A comment stays one.
+    one("MF", false, "TRACE", "    CONTINUE.\n    *> READY TRACE.", None);
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// A line `READY TRACE.` is a statement in each PROCEDURE DIVISION (HRLHLHDEBU08, HRLHLHDEBU09), also where the header is behind a tab, which IBM
+/// and GnuCOBOL keep and Micro Focus pads, where it is over two lines, and where the line is in a copybook; with TRACE it is refused
+/// (HRCDRHCDIR71). cobc 3.2 ends the IF in each of them (measured with -std default, mf and ibm).
+#[test]
+fn trace_behind_other_headers_hrlhlhdebu08_hrlhlhdebu09_hrcdrhcdir71() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("trace-headers-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let (file, program) = (work.join("t.cbl"), work.join("t"));
+    fs::write(work.join("tr.cpy"), "           READY TRACE.\n").unwrap();
+    let spaces = "       ";
+    let cases = [
+        ("tab", "\t", "PROCEDURE DIVISION.", "    READY TRACE."),
+        ("tab before all", "\t", "PROCEDURE DIVISION.", "READY TRACE."),
+        ("two lines", spaces, "PROCEDURE\n    DIVISION.", "    READY TRACE."),
+        ("two lines and a comment", spaces, "PROCEDURE\n*> DATA DIVISION.\n\n    DIVISION.", "    READY TRACE."),
+        ("behind a full stop", spaces, "01 M PIC X. PROCEDURE DIVISION.", "    READY TRACE."),
+        ("literal", spaces, "PROCEDURE DIVISION.\n    IF N = 3 DISPLAY 'A. END PROGRAM T.'.", "    READY TRACE."),
+        ("copybook", spaces, "PROCEDURE DIVISION.", "    COPY 'tr.cpy'."),
+    ];
+    for (what, margin, header, line) in cases {
+        let text = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 9 VALUE 2.\n{header}\n    IF N = 1\n    DISPLAY 'IN'\n{line}\n    DISPLAY 'OUT'.\n    STOP RUN.\n");
+        let text: String = text.lines().map(|l| format!("{margin}{l}\n")).collect();
+        for (dialect, traces) in [("MF", false), ("IBM", false), ("GC", false), ("MF", true)] {
+            fs::write(&file, if traces { format!("      $SET TRACE\n{text}") } else { text.clone() }).unwrap();
+            let given = ["--dialect", dialect, "--format", "FIXED", "--preprocess"];
+            let ran = cobaltite().current_dir(&work).arg("run").args(given).arg(&file).stdin(Stdio::null()).output().unwrap();
+            let made = cobaltite().current_dir(&work).arg("compile").args(options).args(given).arg(&file).arg("-o").arg(&program).output().unwrap();
+            if traces {
+                for o in [&ran, &made] {
+                    assert!(o.status.code() == Some(1) && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains("not supported: READY TRACE"), "{what}: {}", shown(o));
+                }
+                assert!(!program.exists(), "{what}");
+                continue;
+            }
+            assert!(made.status.success(), "{what} {dialect}: {}", shown(&made));
+            let compiled = Command::new(&program).stdin(Stdio::null()).output().unwrap();
+            for o in [&ran, &compiled] {
+                assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).as_ref()), (Some(0), "OUT\n"), "{what} {dialect}: {}", shown(o));
+            }
+            fs::remove_file(&program).unwrap();
+        }
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// FILETYPE"21" and DIALECT"RM" of Micro Focus: what `run` refuses before anything is executed is not compiled, with the same message:
+/// opening an indexed file before 2.2 Update 2, where the value 21 is reserved (HRCDRHCDIR3N, HRCDRHCDIR37, nip1742952235334), FILE STATUS
+/// (BKCGCGRMSCS003), and the dialect (sjz1742952238557). What runs is compiled in `filetype-21-mf.cbl`.
+#[test]
+fn filetype_21_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003() {
     let options = match native::options() {
         Ok(o) => o,
         Err(why) => return eprintln!("Skipped: {why}."),
@@ -1280,15 +1488,15 @@ fn filetype_21_refused_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs00
         format!("      $SET {set}\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
     };
     let cases = [
-        ("FILETYPE\"21\"", "    ORGANIZATION INDEXED RECORD KEY K.", "not supported: opening F, an indexed file, with IDXFORMAT\"21\", the format of RM/COBOL"),
-        ("FILETYPE\"21\"", "    FILE STATUS ST.", "not supported: FILE STATUS of F with FILETYPE\"21\""),
-        ("DIALECT\"RM\"", "    .", "not supported: running a program with DIALECT\"RM\""),
+        ("MF:VC-2.2-U1", "IDXFORMAT\"21\"", "    ORGANIZATION INDEXED RECORD KEY K.", "not supported: opening F, an indexed file, with IDXFORMAT\"21\": the values from 16 on are reserved"),
+        ("MF", "FILETYPE\"21\"", "    FILE STATUS ST.", "not supported: FILE STATUS of F with FILETYPE\"21\""),
+        ("MF", "DIALECT\"RM\"", "    .", "not supported: running a program with DIALECT\"RM\""),
     ];
-    for (i, (set, clauses, expected)) in cases.iter().enumerate() {
+    for (i, (dialect, set, clauses, expected)) in cases.iter().enumerate() {
         let (file, program) = (work.join(format!("f{i}.cbl")), work.join(format!("f{i}")));
         fs::write(&file, source(set, clauses)).unwrap();
-        let ran = cobaltite().args(["run", "--dialect", "MF"]).arg(&file).current_dir(&work).stdin(Stdio::null()).output().unwrap();
-        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&file).arg("-o").arg(&program).output().unwrap();
+        let ran = cobaltite().args(["run", "--dialect", dialect]).arg(&file).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", dialect]).arg(&file).arg("-o").arg(&program).output().unwrap();
         for o in [&ran, &compiled] {
             assert_eq!(o.status.code(), Some(1), "{i}: {}", shown(o));
             assert!(String::from_utf8_lossy(&o.stderr).contains(expected) && o.stdout.is_empty(), "{i}: {}", shown(o));
@@ -1982,8 +2190,8 @@ fn addresses_kept_of_passed_records_are_not_supported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// [MF] NOKEYCHECK (HRCDRHCDIR3Z): the compiled program refuses the open which SORT USING does of a file whose keys do
-/// not match, as OPEN and `run` do (tests/compile/nokeycheck-sort-mf.cbl), instead of ending with the 39 which only
+/// [MF] NOKEYCHECK (HRCDRHCDIR3Z): the compiled program refuses the READ which SORT USING does of a file whose record key is
+/// another one, as READ and `run` do (tests/compile/nokeycheck-sort-mf.cbl), instead of ending with the 39 which only
 /// KEYCHECK gives; the SORT of the file whose keys match is done first.
 #[test]
 fn sort_using_a_file_with_unchecked_keys_is_not_supported() {
@@ -2007,7 +2215,7 @@ fn sort_using_a_file_with_unchecked_keys_is_not_supported() {
         let executed = Command::new(&program).current_dir(&work).stdin(Stdio::null()).output().unwrap();
         let out = shown(&executed);
         assert!(String::from_utf8_lossy(&executed.stdout).starts_with("BBX\nAAX\nF1 SORTED\n"), "{out}");
-        assert!(out.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")), "{out}");
+        assert!(out.contains("of a record of the file F2 with NOKEYCHECK, which uses the record key without naming it"), "{out}");
         assert!(out.contains("URR055") && said.map_or(!out.contains(" was asked, but "), |s| out.contains(s)), "{level:?}: {out}");
         assert!(!out.contains("F2 SORTED") && !out.contains("status 39"), "{out}");
         assert_ne!(executed.status.code(), Some(0), "{out}");

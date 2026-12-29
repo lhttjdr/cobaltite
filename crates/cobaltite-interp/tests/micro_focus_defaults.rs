@@ -179,7 +179,7 @@ fn checkrefmod_of_2_3_is_udi008_guid_874f9c72() {
 /// HRDBRHSQLO0S; UDI013 GUID-9EF40673; UDI014 HRCDRHCDIR8Z; UDI015 HRCDRHCDIR2B,
 /// UzGKIpm87v9hkZzljl_NVA; UDI017 and UDI018 HRCDRHCDIR35; UDI019 HRCDRHCDIR5R; UDI020 to UDI027
 /// the cyadir of Object COBOL 4.1 and the directives of Server Express (at level 12, where they are); UDI028 GUID-E8684D0C;
-/// UDI029 GUID-F509BF2B; UDI030 HRCDRHCDIR3O; UDI031 HRCDRHCDIR90; UDI032 HRCDRHCDIR8K; UDI033 HRCDRHCDIR2K; UDI034
+/// UDI029 GUID-F509BF2B; UDI030 HRCDRHCDIR4Z; UDI031 HRCDRHCDIR90; UDI032 HRCDRHCDIR8K; UDI033 HRCDRHCDIR2K; UDI034
 /// HRCDRHCDIR30; UDI035 HRCDRHCDIR3Q; UDI036 GUID-757FB533; UDI037 HRCDRHCDIR0Z; UDI038 HRCDRHCDIR47, HRLHLHPDF804;
 /// UDI039 HRCDRHCDIR4R; UDI040 HRCDRHCDIR5A.
 #[test]
@@ -202,7 +202,7 @@ fn directives_no_page_tells_are_refused_at_every_level_udi_hrcdrhcdir90_hrcdrhcd
         ("MF:LEVEL-12", "OBJLITE", "UDI023", "when CANCEL does not give the data its first values again"),
         ("MF:LEVEL-12", "ISO2000", "UDI024", "which behaviours it changes"),
         ("MF:LEVEL-12", "OLDSTRSUB", "UDI025", "each subscript is evaluated"),
-        ("MF:LEVEL-12", "SYSIN", "UDI026", "SYSIN and SYSOUT"),
+        ("MF:LEVEL-12", "SYSIN", "UDI026", "at the end of the file SYSIN, nor what becomes of a line of SYSOUT which no DISPLAY ended"),
         ("MF:LEVEL-12", "EARLY-RELEASE", "UDI027", "which syntax it adds"),
         ("MF", "RM-FILE-ERRORS", "UDI028", "what it does without a number"),
         ("MF", "SORTTYPE\"SYNCSORT\"", "UDI029", "what differs from DFSORT"),

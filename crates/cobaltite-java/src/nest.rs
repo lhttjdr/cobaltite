@@ -168,6 +168,10 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
             };
             let outer = |up: usize| (0..up).fold(m, |i, _| all[i].parent.expect("there are as many"));
             let files = own.files.iter().enumerate().map(|(i, f)| {
+                // [MF] Those of INDD and OUTDD are not in the source.
+                if f.by_directive {
+                    return File { name_node: p.node.clone(), select: None, description: None, records: Vec::new() };
+                }
                 let (up, file) = f.outer.unwrap_or((0, i));
                 own_file(&all[outer(up)].files[file], before[outer(up)])
             });

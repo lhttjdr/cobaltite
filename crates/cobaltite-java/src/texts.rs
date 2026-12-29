@@ -851,10 +851,6 @@ impl Translator<'_> {
                 format!("\"{}{}{point}{}\"", if n.signed { "+" } else { "" }, nines(width.saturating_sub(scale)), nines(scale))
             }
         };
-        // DISPSIGN"COMPAT": the sign is in the last digit, and only if it is less than zero.
-        if style(&self.ir.rules) == Style::MicroFocusCompat && n.signed {
-            return Ok(format!("Cobol.displayBinary({}, {})", self.path(p)?, picture.replacen('+', "S", 1)));
-        }
         Ok(format!("Cobol.displayDigits({}, {picture})", self.path(p)?))
     }
 

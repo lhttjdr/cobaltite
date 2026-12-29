@@ -228,6 +228,8 @@ pub struct Settings {
     /// FOLD-CALL-NAME"LOWER": the same in lower case, which makes [`ProgramNames::LowerCase`](crate::ProgramNames)
     /// of `AnyCase`.
     pub folds_to_lower: bool,
+    /// The rule `run.program-names` is "lower-case" by FOLD-CALL-NAME"LOWER", not by a rule file, so it goes with the directive.
+    pub names_folded_by_directive: bool,
     /// FDCLEAR of Micro Focus, or FDCLEAR"1", before the first SELECT: after each WRITE the
     /// record area of its file has the value of DEFAULTBYTE, unless the file has SAME RECORD AREA
     /// (HRCDRHCDIR35). Where it is set between SELECT clauses it is refused.
@@ -321,8 +323,9 @@ pub struct Settings {
     /// DISPSIGN"SEP" of Micro Focus, not "COMPAT", its default. It counts with the dialects of the IBM mainframe only
     /// (GUID-D16C5A95), see `Settings::show_signs`.
     pub display_sign_separate: bool,
-    /// The rule `run.display-numbers` without a dialect of the IBM mainframe, while there is one: a rule file may have it.
-    pub shown_before_dialect: Option<crate::run::Shown>,
+    /// The rule `run.display-numbers` without a dialect of the IBM mainframe, while there is one, and where it is from: a rule file may
+    /// have it.
+    pub shown_before_dialect: Option<(crate::run::Shown, Option<Known>)>,
     /// TRACE of Micro Focus: READY TRACE shows the names of the paragraphs and sections as they are
     /// executed, in a way which is not told, so that it is refused. With NOTRACE, its default, READY
     /// TRACE and RESET TRACE do nothing (HRCDRHCDIR71).
@@ -394,6 +397,8 @@ pub struct Settings {
     /// of the program, and only I/O which names a key that does not match gets 3/9 (HRCDRHCDIR3Z); see
     /// `Keyed::checks_keys` in cobaltite-ir. KEYCHECK, the default, gives 3/9 at OPEN.
     pub checks_keys: bool,
+    /// KEYCHECK was written: a file which does not tell its keys is told when it is opened.
+    pub key_check_given: bool,
     /// AUTOLOCK of Micro Focus, or FILESHARE, which is AUTOLOCK with WRITELOCK: files opened INPUT, I-O or EXTEND are shared
     /// with all others (HRCDRHCDIR1F, HRCDRHCDIR36), see `one_path` in cobaltite-runtime.
     pub shares_files: bool,
@@ -855,6 +860,7 @@ impl Settings {
             given_mf_level: None,
             folds_call_names: false,
             folds_to_lower: false,
+            names_folded_by_directive: false,
             clears_after_write: false,
             acu: false,
             displays_on_crt: false,
@@ -907,6 +913,7 @@ impl Settings {
             locks_files: is_micro_focus,
             iso_switches: false,
             checks_keys: true,
+            key_check_given: false,
             shares_files: false,
             write_locks: false,
             writes_through: false,
@@ -958,9 +965,25 @@ impl Settings {
         Family::of(&self.rules) == Some(Family::MicroFocus) && matches!(self.rules.run.precision, Some(crate::Precision::Limited | crate::Precision::Limited31 | crate::Precision::OsVs))
     }
 
-    /// READY TRACE and RESET TRACE do nothing: Micro Focus with NOTRACE.
+    /// READY TRACE and RESET TRACE do nothing: Micro Focus with NOTRACE (HRCDRHCDIR71), IBM, where the statement "has no effect on
+    /// your program" (Enterprise COBOL 6.4 Language Reference, p. 699), and GnuCOBOL (measured with cobc 3.2 without -ftrace).
     pub fn ignores_trace(&self) -> bool {
-        Family::of(&self.rules) == Some(Family::MicroFocus) && !self.traces
+        match Family::of(&self.rules) {
+            Some(Family::MicroFocus) => !self.traces,
+            Some(Family::Ibm | Family::GnuCobol) => true,
+            _ => false,
+        }
+    }
+
+    /// ENTER is a comment: Micro Focus, in all its dialects (HRLHLHPDF901), and IBM, where it has "no effect" (Enterprise COBOL 6.4
+    /// Language Reference, p. 698).
+    pub fn ignores_enter(&self) -> bool {
+        matches!(Family::of(&self.rules), Some(Family::MicroFocus | Family::Ibm))
+    }
+
+    /// ORGANIZATION RECORD SEQUENTIAL: Micro Focus, in all releases (from 1.2 by its Compatibility Guide), and GnuCOBOL (measured with cobc 3.2).
+    pub fn has_record_sequential(&self) -> bool {
+        matches!(Family::of(&self.rules), Some(Family::MicroFocus | Family::GnuCobol))
     }
 
     /// How long a line of a report can be: REPORT-LINE of Micro Focus. What Micro Focus does with longer
@@ -1042,19 +1065,23 @@ impl Settings {
             return;
         }
         if old.is_none() {
-            self.shown_before_dialect = before.rules.run.shown;
+            let known = before.rules.known.get("run.display-numbers").cloned();
+            self.shown_before_dialect = before.rules.run.shown.map(|shown| (shown, known));
         }
-        let (shown, evidence) = match new {
-            Some(shown) => (Some(shown), Evidence::Manual),
-            // That of rules/MF-run.toml, or of the rule file.
-            None => (self.shown_before_dialect.take(), Evidence::Assumed),
-        };
-        let value = match shown {
-            Some(Shown::MicroFocusCompat) => "\"micro-focus-compat\"",
-            Some(Shown::MicroFocusSep) => "\"micro-focus-sep\"",
-            _ => "\"micro-focus\"",
-        };
-        self.change(&[("run.display-numbers", value)], evidence, &s.text);
+        if let Some(shown) = new {
+            let value = if shown == Shown::MicroFocusSep { "\"micro-focus-sep\"" } else { "\"micro-focus-compat\"" };
+            return self.change(&[("run.display-numbers", value)], Evidence::Manual, &s.text);
+        }
+        // That of rules/MF-run.toml, or of the rule file, which is told as its place again.
+        if let Some((shown, known)) = self.shown_before_dialect.take() {
+            let mut rules = Rules::clone(&self.rules);
+            rules.run.shown = Some(shown);
+            match known {
+                Some(known) => rules.known.insert("run.display-numbers".into(), known),
+                None => rules.known.remove("run.display-numbers"),
+            };
+            self.rules = Arc::new(rules);
+        }
     }
 
     pub fn start_anew(&self) -> bool {
@@ -1435,7 +1462,9 @@ impl Settings {
             Effect::KeepLinks(keeps) => (self.keeps_links, self.keeps_all_links, self.links_untold) = (Some(keeps), false, false),
             Effect::KeepAllLinks => (self.keeps_links, self.keeps_all_links, self.links_untold) = (Some(true), true, false),
             Effect::IsoSwitches(iso) => (self.own_switches, self.iso_switches) = (!iso, iso),
-            Effect::KeyCheck(checks) => self.checks_keys = checks,
+            // The settings of a program are those before it: what is asked for in it is what it has.
+            Effect::KeyCheck(true) if place == Place::InProgram && self.checks_keys => {}
+            Effect::KeyCheck(checks) => (self.checks_keys, self.key_check_given) = (checks, checks),
             Effect::SharesFiles(shares) => self.shares_files = shares,
             Effect::FileShare(shares) => (self.shares_files, self.write_locks) = (shares, shares),
             Effect::WriteLocks(locks) => self.write_locks = locks,
@@ -1623,9 +1652,15 @@ impl Settings {
         self.show_signs(&before, s);
         // NOCASE and FOLD-CALL-NAME"LOWER" together, in any order.
         match (self.folds_to_lower, self.rules.run.program_names) {
-            (true, Some(ProgramNames::AnyCase)) => self.change(&[("run.program-names", "\"lower-case\"")], Evidence::Manual, &s.text),
+            (true, Some(ProgramNames::AnyCase)) => {
+                self.change(&[("run.program-names", "\"lower-case\"")], Evidence::Manual, &s.text);
+                self.names_folded_by_directive = true;
+            }
             // Not where a rule file has it.
-            (false, Some(ProgramNames::LowerCase)) if before.folds_to_lower => self.change(&[("run.program-names", "\"any-case\"")], Evidence::Manual, &s.text),
+            (false, Some(ProgramNames::LowerCase)) if self.names_folded_by_directive => {
+                self.change(&[("run.program-names", "\"any-case\"")], Evidence::Manual, &s.text);
+                self.names_folded_by_directive = false;
+            }
             _ => {}
         }
         if self.folds_call_names && self.rules.run.program_names == Some(ProgramNames::SameCase) {
@@ -1942,6 +1977,7 @@ impl Settings {
             // What DISPLAY does by it is in the rules.
             display_sign_separate: false,
             shown_before_dialect: None,
+            names_folded_by_directive: false,
             ..s.clone()
         };
         plain(self) == plain(other)

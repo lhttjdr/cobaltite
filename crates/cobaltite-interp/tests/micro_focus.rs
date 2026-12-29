@@ -3081,6 +3081,23 @@ fn trace() {
     assert!(lowered("TRACE").is_err());
 }
 
+/// ORGANIZATION BINARY SEQUENTIAL is SEQUENTIAL, but LINE SEQUENTIAL with RM"ANSI" (HRLHLHDRMF01U904): not executed yet. RECORD SEQUENTIAL runs, see
+/// file_cases.txt of cobaltite-cli (fhform of Object COBOL 4.1, BKFHFHORGSS004).
+#[test]
+fn binary_sequential_hrlhlhdrmf01u904() {
+    for (organization, runs) in [("BINARY", false), ("RECORD", true)] {
+        let text = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO \"f.dat\"\n    ORGANIZATION IS {organization} SEQUENTIAL.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\nPROCEDURE DIVISION.\n    STOP RUN."
+        );
+        let source: String = text.lines().map(|l| format!("       {l}\n")).collect();
+        match lowered_as(&source, SourceFormat::FIXED, None) {
+            Ok(_) => assert!(runs, "{organization}"),
+            Err(e) => assert!(!runs && e.iter().any(|e| e.contains("not supported: ORGANIZATION IS BINARY SEQUENTIAL")), "{organization}: {e:?}"),
+        }
+    }
+}
+
 /// REPORT-LINE (HRCDRHCDIR5M): how long a line of a report can be, 256 by default. What happens to
 /// longer ones is not told.
 #[test]

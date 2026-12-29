@@ -77,7 +77,7 @@ pub use markup::{Element, Flag, Generate, Indicator, Markup, ParseJson, ParseXml
 pub use objects::{check_classes, ClassFaults, Invoke, Invoked, Java, Method, Sent, Unit, BASE, ROOT};
 pub use outside::Outside;
 pub use pointers::{Address, Based};
-pub use rules::{file_rules, shape, style, DivisionByZero, FirstValue, IntoWithVarying, MissingForUpdate, Precision, RestOfArea, Rules};
+pub use rules::{file_rules, handled_files, HandledFile, shape, style, DivisionByZero, FirstValue, IntoWithVarying, MissingForUpdate, Precision, RestOfArea, Rules};
 pub use screens::{Blank, Colours, Corner, Erase, Form as ScreenForm, Input as ScreenInput, Piece, ScreenCall, Showing, Spot, Step, What};
 pub use sql::{declared_uses, declared_uses_among, occurrence, AreasUse, ArrayLen, Cursor, Descriptor, FetchFrom, Host, HostValue, Query, Sql, SqlAction, SqlArea, SqlNumber, SqlOutcome, SqlRows, SqlText};
 pub use dli::{Dli, DliCommand, DliCondition, DliSegment, DliValue, DIB_FIELDS, DIB_SIZE};
@@ -320,6 +320,9 @@ pub struct Program {
     /// Whether a statement of it takes or sets the address of a LINKAGE item, see
     /// [`undefined::refused_calls`].
     pub addresses_linkage: bool,
+    /// [MF] The relative files whose RELATIVE KEY is followed after READ NEXT or PREVIOUS came to a locked record, see
+    /// [`undefined::followed_numbers`].
+    pub followed_numbers: Vec<FileId>,
     /// The points of behaviour no manual settles which the policy accepted when the program was lowered,
     /// each with its warning (docs/unspecified-behaviour.md): those of run-time rules without a value.
     pub unspecified_notices: Vec<cobaltite_rules::unspecified::Notice>,
@@ -477,7 +480,16 @@ pub struct File {
     pub fits: Option<(usize, usize)>,
     /// Those which can be for it. The first one for its mode is taken.
     pub declaratives: Vec<Declarative>,
+    /// [MF] It is that of INDD or OUTDD, which the source does not describe: it has no SELECT, and comes after the files which have one.
+    pub by_directive: bool,
+    /// [MF] Of such a file: what does not fit into a record is dropped (`run.files.longer-in-indd-outdd`).
+    pub cuts_longer: bool,
 }
+
+/// [MF] The characters in a line of the file of OUTDD, where the directive does not tell them (HRCDRHCDIR4Z).
+pub(crate) const OUTPUT_LINE: usize = 132;
+/// [MF] The length of the records of OUTDD in the dialects of the mainframe (HRCDRHCDIR4Z).
+pub(crate) const CONTROLLED: usize = 121;
 
 /// LINAGE: what can be written on a page, all numbers of lines.
 #[derive(Clone, Debug)]
@@ -515,9 +527,11 @@ pub struct Keyed {
     /// OPEN. With NOKEYCHECK such an OPEN is refused when it happens (HRCDRHCDIR3Z), see
     /// [`Settings::checks_keys`](cobaltite_rules::options::Settings::checks_keys).
     pub checks_keys: bool,
+    /// [MF] KEYCHECK was written: a file which does not tell its keys is told then.
+    pub asks_for_key_check: bool,
     /// [MF] IDXFORMAT, if it is given, for an indexed file (HRCDRHCDIR3N); see
     /// [`Settings::index_format`](cobaltite_rules::options::Settings::index_format). With "0" or "8" the format of the
-    /// file handler configuration file does not count for it (HRFLRHEXFH15); with another value an OPEN of it is
+    /// file handler configuration file does not count for it (HRFLRHEXFH15); with "21" an OPEN of it warns; with another value it is
     /// refused where it is (`Lowerer::open` and SORT and MERGE with USING and GIVING).
     pub index_format: Option<u8>,
     /// Some statement opens it: OPEN, or SORT or MERGE with USING or GIVING. The run is refused when it starts if
@@ -528,6 +542,11 @@ pub struct Keyed {
     /// only with the run-time tunable isam_open_key_check TRUE (BB243390046.15153/19), see
     /// `cobaltite_runtime::connection::KeyedShape::unchecked`.
     pub edition: cobaltite_runtime::configuration::Edition,
+    /// [MF] What its IDXFORMAT is against that of the file handler configuration file, and what KEYCHECK=ON of that file is for it, by the release.
+    pub against_handler: cobaltite_runtime::handler::Directive,
+    pub key_check_of_handler: cobaltite_runtime::handler::KeyCheck,
+    /// [MF] What NOKEYCHECK does with a file which has the record of its keys, by the release.
+    pub unchecked_as: cobaltite_runtime::keyed::UncheckedKeys,
 }
 
 /// How READ finds a record: by one of [`Keyed::keys`] for a key.
@@ -582,7 +601,8 @@ pub enum Operation {
     Divide { dividend: Expression, divisor: Expression, quotient: Store, remainder: Place, checked: bool, unchecked: Unchecked },
     /// Goes to the standard input for a line, or gets the date or time.
     Accept { to: Place, from: Input },
-    Display { items: Vec<Operand>, newline: bool, to_errors: bool },
+    /// With `file` it writes to that of OUTDD, as many characters in a record as the number tells ([MF], HRCDRHCDIR4Z).
+    Display { items: Vec<Operand>, newline: bool, to_errors: bool, file: Option<(FileId, usize)> },
     /// STOP with a literal: displays it, and waits for the operator.
     Pause { text: Operand },
     /// Sets the FILE STATUS, and frees the locks for records of Micro Focus. With `open_needed` (Micro Focus) a file which is not
@@ -644,7 +664,8 @@ pub enum Operation {
     Close { file: FileId, how: Closing },
     /// Fails at the end of the file, or if there is no such record. `handled`:
     /// there is a phrase for it, AT END or INVALID KEY; so in what follows. `lock`: the phrase for locks, of Micro Focus.
-    Read { file: FileId, by: Reading, handled: bool, lock: cobaltite_runtime::record_locks::ReadLock },
+    /// `is_named`: KEY names the key.
+    Read { file: FileId, by: Reading, handled: bool, lock: cobaltite_runtime::record_locks::ReadLock, is_named: bool },
     /// `before`: advances after the line is written, not before.
     Write { file: FileId, record: Place, advance: Option<Advance>, before: bool, handled: bool },
     /// For a report: goes so many lines on from the one which was printed last,
@@ -664,7 +685,8 @@ pub enum Operation {
     Rewrite { file: FileId, record: Place, handled: bool },
     Delete { file: FileId, handled: bool },
     /// Compares the first `length` bytes of a key.
-    Start { file: FileId, key: usize, length: usize, relation: Start, handled: bool },
+    /// `is_named`: it has KEY.
+    Start { file: FileId, key: usize, length: usize, relation: Start, handled: bool, is_named: bool },
     /// SORT and MERGE: from here on records can be added to the work file.
     /// `after` is where the program goes on after the statement.
     SortBegin { file: FileId, after: BlockId },
@@ -983,6 +1005,8 @@ pub enum Input {
     Time,
     /// For GnuCOBOL: the CRT STATUS of the last ACCEPT on the screen.
     EscapeKey,
+    /// [MF] INDD: the next records of this file, one of [`File::by_directive`], until all of the item is filled (HRCDRHCDIR3O).
+    File(FileId),
 }
 
 impl Input {
@@ -999,7 +1023,7 @@ impl Input {
             Input::LongDay => Clock::LongDay,
             Input::DayOfWeek => Clock::DayOfWeek,
             Input::Time => Clock::Time,
-            Input::Line | Input::Records | Input::EscapeKey => return None,
+            Input::Line | Input::Records | Input::EscapeKey | Input::File(_) => return None,
         })
     }
 }

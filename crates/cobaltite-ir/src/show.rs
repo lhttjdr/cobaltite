@@ -100,8 +100,11 @@ impl Display for Operation {
             Operation::ForgetException => write!(f, "forget the last exception"),
             Operation::Pause { text } => write!(f, "pause {text}"),
             Operation::Accept { to, from } => write!(f, "accept {to} from {from:?}"),
-            Operation::Display { items, newline, to_errors } => {
+            Operation::Display { items, newline, to_errors, file } => {
                 write!(f, "display{}{} ", if *to_errors { " error" } else { "" }, if *newline { "" } else { " part" })?;
+                if let Some((file, _)) = file {
+                    write!(f, "to file {file} ")?;
+                }
                 list(f, items)
             }
             Operation::Point { to, at } => {

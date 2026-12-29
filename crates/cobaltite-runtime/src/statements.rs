@@ -56,12 +56,18 @@ pub fn put_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounde
 /// whether there was a size error is still given, as ON SIZE ERROR would find it, though the target
 /// gets what it gets without the phrase.
 pub fn store_result(kind: &Kind, bytes: &mut [u8], number: impl Arithmetic, rounded: bool, checked: bool, unchecked: Unchecked) -> Result<bool, Fault> {
-    if checked || unchecked.stores_as_checked(kind) {
+    if keeps_value(kind, checked, unchecked) {
         return put_number(&checked_kind(kind, unchecked), bytes, number, rounded, true);
     }
     let fits = if unchecked.reports() { put_number(&checked_kind(kind, unchecked), &mut bytes.to_vec(), number.clone(), rounded, true)? } else { true };
     let stored = stored_kind(kind, unchecked);
     Ok(put_number(&stored, bytes, number, rounded, false)? && fits)
+}
+
+/// Whether [`store_result`] and [`put_result`] leave the item as it was when they give false: with ON SIZE ERROR. Without it a
+/// number which is cut off is stored.
+pub fn keeps_value(kind: &Kind, checked: bool, unchecked: Unchecked) -> bool {
+    checked || unchecked.stores_as_checked(kind)
 }
 
 /// The kind by which a size error is found: [MF] a NOTRUNC binary item as one which holds the digits of its picture, whose
@@ -481,6 +487,77 @@ pub fn more_records(input: &mut dyn std::io::BufRead, text: &mut Vec<u8>, wanted
         start = text.len();
         if start >= wanted || input.read_until(b'\n', text)? == 0 {
             return Ok(());
+        }
+    }
+}
+
+/// [MF] ACCEPT with INDD (HRCDRHCDIR3O): fills `target` with the first characters of the next records of a file, each of `size`
+/// characters: "additional data is requested" until all of it is filled, and what is left of the last record is dropped (HRLHLHPDF801).
+/// `read` reads one into the area which it gets, and tells whether there was one. False if the file ended before: the rest of
+/// `target` is as it was.
+pub fn accept_from_file<E>(target: &mut [u8], size: usize, mut read: impl FnMut(&mut [u8]) -> Result<bool, E>) -> Result<bool, E> {
+    for part in target.chunks_mut(size) {
+        let mut record = vec![charset::local(b' '); size];
+        if !read(&mut record)? {
+            return Ok(false);
+        }
+        part.copy_from_slice(&record[..part.len()]);
+    }
+    Ok(true)
+}
+
+/// [MF] After ACCEPT for the item `name` found the end of the file `file` of INDD: UDI078, or why the run is refused there. `CobolFile.accept` has
+/// the same text.
+pub fn accept_at_end(name: &str, file: &str, policy: &cobaltite_rules::unspecified::Policy) -> Result<(), String> {
+    match cobaltite_rules::unspecified::registry().decide("UDI078", policy).noted() {
+        Ok(_) => Ok(()),
+        Err(r) => Err(r.with(&format!("not supported: ACCEPT {name} at the end of the file {file}, which it reads by INDD (HRCDRHCDIR3O)"))),
+    }
+}
+
+/// [MF] What DISPLAY WITH NO ADVANCING showed with OUTDD (HRCDRHCDIR4Z) and is not in a record yet: the text goes on behind it.
+#[derive(Clone, Debug, Default)]
+pub struct Displayed {
+    text: Vec<u8>,
+    /// The program which showed it last, whose policy counts at the end of the run.
+    program: usize,
+    width: usize,
+    size: usize,
+    cuts: bool,
+}
+
+impl Displayed {
+    /// The records which a DISPLAY of `shown` writes, each of `size` characters with up to `width` of the text: what is longer "goes on in the
+    /// following lines" (HRLHLHPDF80D), or is dropped if the file `cuts` it. None before a DISPLAY ends the line.
+    pub fn records(&mut self, program: usize, shown: &[u8], ends_line: bool, width: usize, size: usize, cuts: bool) -> Vec<Vec<u8>> {
+        self.text.extend(shown);
+        (self.program, self.width, self.size, self.cuts) = (program, width, size, cuts);
+        if ends_line { self.rest() } else { Vec::new() }
+    }
+
+    fn rest(&mut self) -> Vec<Vec<u8>> {
+        let text = std::mem::take(&mut self.text);
+        // One without characters is a line, too.
+        let count = if self.cuts { 1 } else { text.len().div_ceil(self.width).max(1) };
+        let record = |i: usize| {
+            let mut record = text[i * self.width..text.len().min((i + 1) * self.width)].to_vec();
+            record.resize(self.size, charset::local(b' '));
+            record
+        };
+        (0..count).map(record).collect()
+    }
+
+    /// At the end of the run, with text which no DISPLAY ended: the point UDI079 for the file `name`, by the policy of the program. The records if
+    /// it is accepted, or a refusal which tells the text. `CobolFile.endDisplayed` has the same.
+    pub fn at_end<'p>(&mut self, name: &str, policy: impl FnOnce(usize) -> &'p cobaltite_rules::unspecified::Policy) -> Result<Vec<Vec<u8>>, String> {
+        if self.text.is_empty() {
+            return Ok(Vec::new());
+        }
+        let text = String::from_utf8_lossy(&written(&self.text)).into_owned();
+        let records = self.rest();
+        match cobaltite_rules::unspecified::registry().decide("UDI079", policy(self.program)).noted() {
+            Ok(_) => Ok(records),
+            Err(r) => Err(r.with(&format!("not supported: the end of the run after a DISPLAY WITH NO ADVANCING to the file {name} of OUTDD (HRCDRHCDIR4Z), whose text \"{text}\" is not written"))),
         }
     }
 }

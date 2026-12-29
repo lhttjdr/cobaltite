@@ -242,7 +242,27 @@ impl Machine<'_> {
         Ok(())
     }
 
+    /// [MF] ACCEPT with INDD (HRCDRHCDIR3O). The first one opens the file.
+    fn accept_from_file(&mut self, to: &Place, id: cobaltite_ir::FileId) -> Result1<()> {
+        let range = self.range(to)?;
+        if !self.file(id).is_open() {
+            self.open(id, cobaltite_runtime::files::OpenMode::Input, false, None)?;
+        }
+        let programs = self.programs;
+        let file = &programs[self.current.program].files[id];
+        let mut target = self.memory[range.clone()].to_vec();
+        let is_whole = statements::accept_from_file(&mut target, file.record.size, |record| self.next_record(id, record))?;
+        self.memory[range].copy_from_slice(&target);
+        if is_whole {
+            return Ok(());
+        }
+        statements::accept_at_end(&to.name, &file.name, &programs[self.current.program].unspecified).map_err(Problem::Text)
+    }
+
     pub(crate) fn accept(&mut self, to: &Place, from: Input) -> Result1<()> {
+        if let Input::File(id) = from {
+            return self.accept_from_file(to, id);
+        }
         if matches!(from, Input::Line | Input::Records) && self.uses_screen() && self.has_screens_of_gnucobol() {
             return self.accept_plain(to);
         }

@@ -538,7 +538,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
 - 这里已有的 Net Express 5.1 和 6.0、Server Express 5.1 和 6.0、Enterprise Developer 2.1、REUZE Developer 6.0 以及 UNIX 版 Studio Enterprise Edition 6.0 的页面；
 - Mainframe Express 2.5 SP1 和 3.0、Server Express 2.0.11 SP1、4.0 和英文的 4.0 SP1、Object COBOL Developer Suite 4.1.40 和 4.2、Net Express 5.0 WrapPack 3 和 5.1 WrapPack 1，以及英文的 Enterprise Developer 2.1：都没有更多说明（[evidence.md](../evidence/micro-focus.md#mf-old-manuals-download)）。
 
-有十二条规则具有仅用于 Micro Focus 的值：
+有十三条规则具有仅用于 Micro Focus 的值：
 
 - `arithmetic = "40-digits"`：它用 40 位的十进制浮点数进行计算。
   - 有一本较旧的书写的数字不同：Server Express 2.0.11 SP1（`lrpdf6.htm`）写 `ARITHMETIC"MF"` "evaluates each intermediate result using an internal floating-point register of 38 decimal digits"。这里这句话的其他 24 个副本（Net Express 4.0 至 5.1 WrapPack 1，Server Express 2.2 SP1 至 5.1 WrapPack 2，Mainframe Express 3.0，Enterprise Developer 2.1 HRLHLPDF603S005，Visual COBOL 11.0 和 12.0）都写 40。这只是事实记录：规则针对 3.0 及以后，仍为 40。
@@ -549,6 +549,9 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - `"group"`：按组项传送，不作转换（标准，X3.23-1985 VII-45；IBM，Enterprise COBOL 4.2 和 6.5）。
   - `"group-except-lines"`：同上，但行顺序文件按 `MOVE` 的规则传送，因为该子句对它不起作用（Micro Focus，HRLHLHPDFB04、HRLHLHPDF40I）。
   - `"move"`：与没有该子句的文件相同（GnuCOBOL，用 cobc 3.2 实测）。
+- `files.longer-in-indd-outdd`：比 `INDD` 和 `OUTDD` 的文件的一条记录多出的字符会怎样。
+  - `"cut"`：丢弃（Object COBOL 4.1，cyadir 的 `SYSIN`）。
+  - `"as-statement"`：`ACCEPT` 与 `READ` 一样停止，`DISPLAY` 在下一条记录继续（从 Net Express 3.0 和 Server Express 2.0 起，HRCDRHCDIR3O、HRCDRHCDIR4Z、HRLHLHPDF80D）。见[从 INDD 的文件 ACCEPT](../dialects/compatibility/option-effects.md#从-indd-的文件-accept)。
 - `files.advancing-names = "as-after-1"`：带 `C01` 至 `C12`、`S01` 至 `S05` 或 `CSP` 的 `ADVANCING` 相当于 `AFTER ADVANCING 1 LINE`，即使语句写的是 `BEFORE` 也是如此，这是 Object COBOL 4.1 在 DOS、Windows 和 OS/2 上的做法（其程序员指南 `prdevc.htm`）。
 - `files.same-area = "storage"`：`SAME AREA` 中的文件共享其全部存储，因而也共享其记录，无论其组织方式如何。
 - `reports = "micro-focus"`：与 COBOL 85 相同，但一页以直到 `PAGE LIMIT` 的空行结束，而不是换页符，并且第一页之前什么也没有。

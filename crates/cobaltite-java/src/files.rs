@@ -27,8 +27,9 @@ use crate::{comments, Translator};
 /// The field with what the policy of the program decides at the points of its files.
 const POINTS: &str = "POINTS_OF_FILES";
 /// Every point which an object of CobolFile or KeyedFile asks for, in the order of the codes.
-const POINTS_OF_OBJECTS: [&str; 14] = [
+const POINTS_OF_OBJECTS: [&str; 20] = [
     "UFI019", "UFI020", "UFI021", "UFI022", "UFI024", "UFI025", "UFI028", "UFI030", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038",
+    "UFI045", "UFI046", "UFI047", "UFI049", "URR054", "URR055",
 ];
 /// [MF] The fields with what is decided at UFI039 and UFI040, of HOSTFD (HRCDRHCDIR8S).
 pub(crate) const HOSTFD_NOT_OPEN: &str = "POINT_OF_HOSTFD_NOT_OPEN";
@@ -228,11 +229,16 @@ impl Translator<'_> {
                 self.fields.file_records.push(records[there]);
                 continue;
             }
-            let name = self.fields.top.add_item(&file.name);
+            // [MF] Those of INDD and OUTDD have no name in the source.
+            let named = match &file.external {
+                Some(e) if file.by_directive => if e.starts_with("INDD ") { "accepted-file" } else { "displayed-file" },
+                _ => &file.name,
+            };
+            let name = self.fields.top.add_item(named);
             self.fields.file_fields.push(name.clone());
             // An EXTERNAL file is one object for all programs: each statement asks for it with the points of its program.
             let is_shared = cobaltite_ir::externals::external_name(file).is_some() && !file.is_for_sort;
-            let used_as = if is_shared { format!("{}()", self.fields.methods.add_method(&file.name, false)) } else { name };
+            let used_as = if is_shared { format!("{}()", self.fields.methods.add_method(named, false)) } else { name };
             self.fields.files.push(used_as);
             let records: Vec<ItemId> = f.records.iter().copied().filter(|r| used.contains(r)).collect();
             // SAME RECORD AREA: what is read is also in the records of the other files, which may be the only ones that are named.
@@ -254,11 +260,23 @@ impl Translator<'_> {
     /// The code of a point, whether it is accepted, and the text, as the policy of the program decides it when it is
     /// translated: three strings of Java.
     pub fn decided_point(&self, code: &str) -> String {
-        let (is_accepted, text) = match registry().decide(code, &self.ir.unspecified) {
-            Decision::Accept { notice, .. } => ("accept", notice.text),
-            Decision::Refuse(r) => ("refuse", r.text),
-        };
-        format!("\"{code}\", \"{is_accepted}\", {}", crate::encoded::quoted_text(&text))
+        decided_by(code, &self.ir.unspecified)
+    }
+
+    /// [MF] The most that KEYCHECK=ON of the file handler configuration file is for the programs which describe the file: an EXTERNAL one is one
+    /// object for all of them.
+    pub fn key_check_of_handler(&self, id: FileId) -> cobaltite_runtime::handler::KeyCheck {
+        let (ir, file) = (self.ir, &self.ir.files[id]);
+        let others = self.world.all.iter().flat_map(|(_, l)| l.files.iter()).filter(|g| cobaltite_ir::externals::is_same_file(ir, file, g));
+        let all = others.chain([file]).filter_map(|g| g.keyed.as_ref().map(|k| k.key_check_of_handler));
+        all.max().unwrap_or_default()
+    }
+
+    /// [MF] An indexed file begins with the record of its keys, which only a line sequential file is not told to find with 39.
+    fn is_lines_of_micro_focus(&self, id: FileId) -> bool {
+        let file = &self.ir.files[id];
+        let is_text = matches!(file.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing);
+        is_text && file.keyed.is_none() && matches!(file.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. })
     }
 
     /// The points which a statement of this program can reach at a file, in the order of their codes.
@@ -281,6 +299,12 @@ impl Translator<'_> {
             codes.extend(["UFI024", "UFI025"]);
         }
         codes.extend(self.points_of_keys(id));
+        if self.is_lines_of_micro_focus(id) {
+            codes.push("UFI046");
+        }
+        if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses {
+            codes.push("UFI049");
+        }
         if self.can_lock(id) {
             codes.extend(["UFI033", "UFI034", "UFI035", "UFI036", "UFI037"]);
         }
@@ -397,6 +421,16 @@ impl Translator<'_> {
             let modes = if has_modes || (external.is_some() && self.ir.rules.closed_files_have_modes) { ".keepsModes()" } else { "" };
             let needs_lengths = file.smallest < size && (file.length.is_some() || file.length_read.is_some() || self.is_sorted(id));
             let mut lengths = if needs_lengths { format!(".lengthsFrom({})", file.smallest) } else { String::new() };
+            // [MF] IDXFORMAT"21" (HRCDRHCDIR3N), see `rm_cobol` of cobaltite-runtime.
+            if file.keyed.as_ref().is_some_and(|k| k.index_format == Some(cobaltite_runtime::connection::RM_COBOL)) {
+                lengths.push_str(".ofRmCobol()");
+            }
+            if self.is_lines_of_micro_focus(id) {
+                lengths.push_str(".onIndexedFile(false)");
+            }
+            if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses {
+                lengths.push_str(".onIndexedFile(true)");
+            }
             if let Some((from, to)) = file.fits {
                 lengths.push_str(&format!(".fits({from}, {to})"));
             }
@@ -706,7 +740,7 @@ impl Translator<'_> {
     pub fn read(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let operations = self.operations(s);
         let (file, by, handled, lock, of_sort) = match operations.first().copied() {
-            Some(&Operation::Read { file, by, handled, lock }) => (file, by, handled, lock, false),
+            Some(&Operation::Read { file, by, handled, lock, .. }) => (file, by, handled, lock, false),
             // That there are no more is not an error.
             Some(&Operation::Return { file }) => (file, Reading::Next, true, ReadLock::None, true),
             _ => return unsupported(s),
@@ -745,7 +779,8 @@ impl Translator<'_> {
             Reading::Next => (format!("{name}.{declaring}{over}read()"), format!("{name}.{over}next()")),
             Reading::Previous => (format!("{name}.{declaring}{over}readPrevious()"), format!("{name}.{over}previous()")),
             Reading::Key(key) => {
-                let at = self.at_key(file, key, None)?;
+                let is_named = matches!(operations.first(), Some(&Operation::Read { is_named: true, .. }));
+                let at = self.unnamed_key(file, is_named).to_string() + &self.at_key(file, key, None)?;
                 (format!("{name}.{declaring}{over}{at}find()"), format!("{name}.{over}{at}get()"))
             }
         };
@@ -854,7 +889,8 @@ impl Translator<'_> {
         let mut out = lock.map_or(String::new(), |l| format!("reading(CobolFile.ReadLock.{l})."));
         if !matches!(by, Reading::Key(_)) {
             if let Some(number) = self.relative_key(file)? {
-                out += &format!("relativeKey(() -> {number}).");
+                let followed = self.followed_number(file, by)?.map_or(String::new(), |f| format!(", {f}"));
+                out += &format!("relativeKey(() -> {number}{followed}).");
             }
         }
         Ok(out)
@@ -906,6 +942,9 @@ impl Translator<'_> {
         }
         after.iter().for_each(|n| self.method.line(n));
         if let Some((from, to)) = into {
+            for line in self.into_checks(to)? {
+                self.method.line(line);
+            }
             let has_length = self.ir.files[file].length_read.is_some();
             // The record has its characters by now. One which is a number or edited is moved as that, not as characters.
             let has_value = |p: &Place| p.cut.is_none() && !matches!(&*p.kind, Kind::Text | Kind::RightText);
@@ -1105,13 +1144,106 @@ impl Translator<'_> {
     }
 }
 
+/// The code of a point, whether it is accepted, and the text, as `policy` decides it when the program is translated: three strings of Java.
+fn decided_by(code: &str, policy: &cobaltite_rules::unspecified::Policy) -> String {
+    use cobaltite_rules::unspecified::{registry, Decision};
+    let (is_accepted, text) = match registry().decide(code, policy) {
+        Decision::Accept { notice, .. } => ("accept", notice.text),
+        Decision::Refuse(r) => ("refuse", r.text),
+    };
+    format!("\"{code}\", \"{is_accepted}\", {}", crate::encoded::quoted_text(&text))
+}
+
+/// The method which reads the file handler configuration file, see [`handler_method`].
+pub(crate) const READ_HANDLER_FILE: &str = "readHandlerFile";
+
+/// The first program which is in no other: its class has [`handler_method`] for all.
+fn has_handler_method(world: &crate::calls::World, id: usize) -> bool {
+    let is_program = |i: usize| world.parents[i].is_none() && matches!(world.all[i].1.unit, cobaltite_ir::Unit::Program);
+    is_program(id) && !(0..id).any(is_program)
+}
+
+/// The class with that method, if `id` is a program and some program of the run has the rules for the file.
+fn handler_class<'w>(world: &'w crate::calls::World, id: usize) -> Option<&'w str> {
+    let reads = world.all.iter().any(|(_, l)| l.rules.reads_configuration) && matches!(world.all[id].1.unit, cobaltite_ir::Unit::Program);
+    (0..world.all.len()).find(|&i| reads && has_handler_method(world, i)).map(|i| world.classes[i].as_str())
+}
+
+/// [MF] The call of that method for the program `id`, if its rules have the file: with `starts` where a run surely starts with it, which reads the
+/// file anew.
+pub(crate) fn reads_handler_file(world: &crate::calls::World, id: usize, starts: bool) -> Option<String> {
+    let first = &world.all[id].1;
+    let class = handler_class(world, id).filter(|_| first.rules.reads_configuration)?;
+    Some(format!("{class}.{READ_HANDLER_FILE}({}, {starts});", crate::procedures::on_windows(first.windows)))
+}
+
+/// A run which starts with the program `id`, of other rules, does not read the file, nor do the programs which it calls: the statement before
+/// those of its `run`, and the end of the block around them.
+pub(crate) fn reads_no_handler_file(world: &crate::calls::World, id: usize) -> Option<(String, [String; 3])> {
+    let class = handler_class(world, id).filter(|_| !world.all[id].1.rules.reads_configuration)?;
+    let after = ["        } finally {".into(), format!("            if (isFirst$) Cobol.HANDLED.remove(\"{class}\");"), "        }".into()];
+    Some((format!("        boolean isFirst$ = Cobol.HANDLED.add(\"{class}\");"), after))
+}
+
+/// [MF] The method which reads the file handler configuration file when the run starts, and refuses it for the indexed files which some statement
+/// of the programs opens, before anything runs (HRFLRHEXFH15, HRFLRHEXFH1C, HRFLRHEXFH26). A program which Java code starts without a main
+/// calls it too, and one which another program called finds that the files were checked. It is once in the classes, with the files of all programs:
+/// those of another translation have their own.
+pub(crate) fn handler_method(world: &crate::calls::World, id: usize) -> Vec<String> {
+    use cobaltite_runtime::handler::{Directive, KeyCheck};
+    if !has_handler_method(world, id) || !world.all.iter().any(|(_, l)| l.rules.reads_configuration) {
+        return Vec::new();
+    }
+    let mut out = vec![
+        String::new(),
+        "    /** [MF] Reads the file handler configuration file and checks the files of these programs, before the first statement of a run. */".into(),
+        format!("    static void {READ_HANDLER_FILE}(Boolean onWindows, boolean starts) {{"),
+        format!("        if (!starts && Cobol.HANDLED.contains(\"{}\")) {{", world.classes[id]),
+        "            return;".into(),
+        "        }".into(),
+        "        Cobol.handlerConfiguration(onWindows);".into(),
+    ];
+    // `Program::parent` counts from the first program of its source, `parents` from that of all.
+    let programs: Vec<&cobaltite_ir::Program> = world.all.iter().map(|(_, l)| *l).collect();
+    let files = cobaltite_ir::handled_files(&programs, &world.parents);
+    if !files.is_empty() {
+        out.push("        KeyedFile.refusedByHandler(".into());
+    }
+    for (i, f) in files.iter().enumerate() {
+        let p = programs[f.program];
+        let directive = match f.directive {
+            Directive::None => "NONE",
+            Directive::Loses => "LOSES",
+            Directive::IsZero => "IS_ZERO",
+            Directive::Untold => "UNTOLD",
+            Directive::Wins => "WINS",
+        };
+        let key_check = match f.key_check {
+            KeyCheck::Same => "SAME",
+            KeyCheck::Untold => "UNTOLD",
+            KeyCheck::Wins => "WINS",
+        };
+        let point = |is_asked: bool, code: &str| if is_asked { format!("new String[] {{{}}}", decided_by(code, &p.unspecified)) } else { "null".into() };
+        out.push(format!(
+            "            new KeyedFile.Handled({}, KeyedFile.Directive.{directive}, {}, KeyedFile.KeyCheck.{key_check}, {}){}",
+            crate::encoded::quoted_text(&p.files[f.file].name),
+            point(f.directive == Directive::Untold, "UFI050"),
+            point(f.key_check == KeyCheck::Untold, "UFI051"),
+            if i + 1 < files.len() { "," } else { ");" }
+        ));
+    }
+    out.push(format!("        Cobol.HANDLED.add(\"{}\");", world.classes[id]));
+    out.push("    }".into());
+    out
+}
+
 #[cfg(test)]
 mod tests {
     /// A program with an EXTERNAL file decides all that its object can ask for: a code which is asked and not here would end the run.
     #[test]
     fn points_of_objects_are_those_which_the_runtime_asks_for() {
         let sources = [include_str!("CobolFile.java"), include_str!("KeyedFile.java")].concat();
-        let asked: std::collections::BTreeSet<&str> = sources.match_indices("\"UFI").map(|(at, _)| &sources[at + 1..at + 7]).collect();
+        let asked: std::collections::BTreeSet<&str> = sources.match_indices("\"U").filter(|(at, _)| ["UFI", "URR"].contains(&&sources[at + 1..at + 4])).map(|(at, _)| &sources[at + 1..at + 7]).collect();
         assert_eq!(asked.into_iter().collect::<Vec<_>>(), super::POINTS_OF_OBJECTS);
     }
 }

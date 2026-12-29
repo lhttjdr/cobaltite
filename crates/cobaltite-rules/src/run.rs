@@ -592,6 +592,8 @@ const SELDOM_NEEDED: Run = Run {
     has_gnucobol_statuses: Some(false),
     record_lengths: Some(RecordLengths::AsDescribed),
     into_with_varying: Some(IntoWithVarying::Group),
+    // Only Micro Focus has the directives.
+    cuts_directive_records: Some(false),
     // SORT of a table.
     sorts_tables_by_collation: Some(false),
     // SORT-RETURN, which RM/COBOL does not have (LRM p. 410).
@@ -1099,6 +1101,9 @@ run_rules! {
         ("fixed", RecordLengths::Fixed),
         ("variable", RecordLengths::Variable),
     ]);
+    /// [MF] What does not fit into a record of the files of INDD and OUTDD is dropped, as Object COBOL 4.1 tells of SYSIN, whose
+    /// settings are their defaults. Otherwise ACCEPT has what READ makes of such a line, and DISPLAY goes on in the next record.
+    cuts_directive_records: bool = "files.longer-in-indd-outdd", |v| choice(v, &[("as-statement", false), ("cut", true)]);
     /// See [`IntoWithVarying`].
     into_with_varying: IntoWithVarying = "files.into-with-varying", |v| choice(v, &[
         ("move", IntoWithVarying::Move),

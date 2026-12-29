@@ -207,7 +207,7 @@ const PROBES: &[(&str, &str, Expected, &str)] = &[
     ("PROBE66", "run.set-condition", Shown("RULE run.set-condition as-value\n"), "HRLHLHPDFC03, HRLHLHPDF40R"),
 ];
 
-/// The rules which no probe is for, with the test in `tests/` which pins each and its page.
+/// The rules which no probe is for, with the test which pins each, its file from `tests/` on, and its page.
 const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.performs-left", "micro_focus", "performs_stay_active_hrlhlhpdfb01", "HRLHLHPDFB01, HRLHLHDRMF01U919, error 154 of emrunt, Server Express 2.0"),
     ("run.remainder", "micro_focus", "remainders", "REMAINDER\"1\" (HRCDRHCDIR96, HRLHLHPDF80E)"),
@@ -230,6 +230,7 @@ const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.communication", "micro_focus", "no_communication", "NOCOMS85 (HRCDRHCDIRB7), COBCH1895"),
     ("run.configuration", "micro_focus", "run_time_configuration", "HRRTRHRTCF01, HRRTRHRTCF02, HRRTRHRTCF04, HRERRHRERR1T; 14.2 of cyconf, Server Express 4.0 SP2"),
     ("run.files.line-sequential", "micro_focus", "lines_of_micro_focus", "HRRTRHRTSW0N, BKFHFHORGSS005, HRLHLHPDFA07"),
+    ("run.files.longer-in-indd-outdd", "../../../apps/cobaltite-cli/tests/mf_outdd", "long_text_is_cut_in_object_cobol_4_1_cyadir_hrlhlhpdf80d", "cyadir of Object COBOL 4.1; HRLHLHPDF80D"),
     ("run.json-and-xml", "markup/micro_focus", "json_of_micro_focus", "GUID-EA039140, GUID-B0078DBA, GUID-199F7690"),
     ("run.fractional-position", "micro_focus", "positions_with_decimals_hrlhlhclanu045f005", "HRLHLHCLANU045F005"),
     ("run.unstring", "micro_focus", "unstring_into_any_usage_hrlhlhpdfc0b_hrlhlhpdf792", "HRLHLHPDFC0B, HRLHLHPDF792"),

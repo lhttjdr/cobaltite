@@ -68,8 +68,10 @@ declare void @cbl_move_to(ptr, i32, ptr, i64)
 declare void @cbl_move_to_mf(ptr, i32, ptr, i64, i1)
 declare void @cbl_display_item(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_display_constant(ptr, i32)
+declare void @cbl_display_file(ptr, i32, i32, ptr, i1 zeroext, i64)
 declare void @cbl_display_end(ptr, i32, i1 zeroext, i1 zeroext)
 declare void @cbl_accept(ptr, i32, i32, ptr, i64, i32, i64)
+declare void @cbl_accept_file(ptr, i32, i32, ptr, ptr, i64, i32)
 declare zeroext i1 @cbl_open(ptr, i32, ptr, i32, i1 zeroext, i32)
 declare void @cbl_open_page(ptr, i32, ptr)
 declare void @cbl_page(ptr, i32, i32, i32, i32)
@@ -89,6 +91,7 @@ declare void @cbl_write_begin(ptr, i32, i32, i32, i1 zeroext, i32, i32)
 declare void @cbl_write(ptr, i32, ptr, ptr, i64, i1 zeroext)
 declare void @cbl_rewrite(ptr, i32, ptr, ptr, i64, i1 zeroext)
 declare void @cbl_delete(ptr, i32, ptr, i1 zeroext)
+declare void @cbl_unnamed_key(ptr, i32)
 declare void @cbl_start_key(ptr, i32, ptr, i32, i64, i32, i1 zeroext)
 declare void @cbl_unlock(ptr, i32, ptr, i1)
 declare i32 @cbl_declared(ptr)
@@ -2050,14 +2053,26 @@ impl<'a> Gen<'a> {
                     }
                 }
             }
-            Operation::Display { items, newline, to_errors } => {
+            Operation::Display { items, newline, to_errors, file } => {
                 items.iter().for_each(|i| self.display(i));
+                if let Some((file, width)) = file {
+                    let Some((index, areas)) = self.file_areas(*file) else { return };
+                    self.line(format!("call void @cbl_display_file(ptr %ctx, i32 {program}, i32 {index}, ptr {areas}, i1 {newline}, i64 {width})"));
+                    return;
+                }
                 self.line(format!("call void @cbl_display_end(ptr %ctx, i32 {program}, i1 {newline}, i1 {to_errors})"));
             }
             Operation::Accept { to, from } => {
                 let record = match from {
                     Input::Line => 0,
                     Input::Records => Input::RECORD,
+                    Input::File(file) => {
+                        let a = self.place(to);
+                        let name = self.text(&to.name);
+                        let Some((index, areas)) = self.file_areas(*file) else { return };
+                        self.line(format!("call void @cbl_accept_file(ptr %ctx, i32 {program}, i32 {index}, ptr {areas}, ptr {}, i64 {}, i32 {name})", a.ptr, a.len));
+                        return;
+                    }
                     Input::EscapeKey => {
                         let a = self.place(to);
                         let kind = self.t.kind(&to.kind);
@@ -2148,7 +2163,8 @@ impl<'a> Gen<'a> {
                 };
                 self.line(format!("call void @cbl_close(ptr %ctx, i32 {index}, ptr {areas}, i32 {how})"));
             }
-            Operation::Read { file, by, handled, lock } => {
+            Operation::Read { file, by, handled, lock, is_named } => {
+                let is_unnamed = !is_named && matches!(by, Reading::Key(_));
                 let (by, key) = match by {
                     Reading::Next => (cobaltite_native::NEXT, 0),
                     Reading::Previous => (cobaltite_native::PREVIOUS, 0),
@@ -2156,6 +2172,7 @@ impl<'a> Gen<'a> {
                 };
                 let Some((index, areas)) = self.file_areas(*file) else { return };
                 let lock = *lock as u32;
+                self.unnamed_key(*file, index, is_unnamed);
                 self.line(format!("call void @cbl_read(ptr %ctx, i32 {index}, ptr {areas}, i32 {by}, i32 {key}, i1 {handled}, i32 {lock})"));
             }
             Operation::Write { file, record, advance, before, handled } => {
@@ -2193,7 +2210,7 @@ impl<'a> Gen<'a> {
                 let Some((index, areas)) = self.file_areas(*file) else { return };
                 self.line(format!("call void @cbl_delete(ptr %ctx, i32 {index}, ptr {areas}, i1 {handled})"));
             }
-            Operation::Start { file, key, length, relation, handled } => {
+            Operation::Start { file, key, length, relation, handled, is_named } => {
                 let relation = match relation {
                     Start::Less => 0,
                     Start::LessOrEqual => 1,
@@ -2202,6 +2219,7 @@ impl<'a> Gen<'a> {
                     Start::Greater => 4,
                 };
                 let Some((index, areas)) = self.file_areas(*file) else { return };
+                self.unnamed_key(*file, index, !is_named);
                 self.line(format!("call void @cbl_start_key(ptr %ctx, i32 {index}, ptr {areas}, i32 {key}, i64 {length}, i32 {relation}, i1 {handled})"));
             }
             Operation::Unlock { file, open_needed } => {
@@ -2853,6 +2871,14 @@ impl<'a> Gen<'a> {
             Search::First => 3,
         };
         self.line(format!("call void @cbl_inspect_phrase(ptr %ctx, i32 {search})"));
+    }
+
+    /// [MF] Before a READ by a key or a START: with NOKEYCHECK one which has no KEY is another case than one which names the record key.
+    fn unnamed_key(&mut self, file: FileId, index: u32, is_unnamed: bool) {
+        let checks = self.programs[self.program].files[file].keyed.as_ref().is_none_or(|k| k.checks_keys);
+        if is_unnamed && !checks {
+            self.line(format!("call void @cbl_unnamed_key(ptr %ctx, i32 {index})"));
+        }
     }
 
     /// The index of a file and the areas which the runtime gets with each operation.
@@ -4110,6 +4136,9 @@ impl<'a> Gen<'a> {
         self.line(format!("call void @cbl_leave(ptr %ctx, i32 {id})"));
         if let Some((to, ptr)) = settled {
             self.returned_to(to, &ptr);
+            if self.program_tracks() && cobaltite_ir::undefined::is_watched(&programs[program], to) {
+                self.line(format!("call void @cbl_defines(ptr %ctx, ptr {ptr}, i64 {})", to.size));
+            }
         }
         self.line(format!("br label %{then}"));
     }
@@ -4448,7 +4477,8 @@ impl<'a> Gen<'a> {
 fn opened(meta: &mut FileMeta, f: &cobaltite_ir::File) {
     if let (Some(k), Some(theirs)) = (meta.shape.keyed.as_mut(), f.keyed.as_ref()) {
         k.is_opened |= theirs.is_opened;
-        k.index_format_given &= theirs.index_format.is_some();
+        k.index_format_directive = k.index_format_directive.min(theirs.against_handler);
+        k.key_check_of_handler = k.key_check_of_handler.max(theirs.key_check_of_handler);
     }
 }
 

@@ -124,6 +124,8 @@ record-contains = "all-records"
 # "If the file description entry contains a RECORD IS VARYING clause, the implied move is a group move" (READ and RETURN
 # in the Language References of Enterprise COBOL 4.2 and 6.5).
 into-with-varying = "group"
+# The directives INDD and OUTDD are of Micro Focus alone: no program asks this.
+longer-in-indd-outdd = "as-statement"
 
 [run.sort]
 missing-files = "error"
@@ -154,6 +156,7 @@ tables = "native"
 "run.files.lines-of-page" = "manual"
 "run.files.record-contains" = "manual"
 "run.files.into-with-varying" = "manual"
+"run.files.longer-in-indd-outdd" = "manual"
 "run.length-digits" = "manual"
 "run.floating-point" = "manual"
 "run.display-numbers" = "manual"

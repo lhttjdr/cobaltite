@@ -97,6 +97,7 @@ since."VC-11.0" = false
 "dialect-not-first" = "which is not before the first line of COBOL code (HRCDRHCDIR2P)"
 "dialect-rm-came-with-2.3-u1" = "which came with Enterprise Developer and Visual COBOL 2.3 Update 1 (GUID-FFB75D4D): the list of DIALECT of Enterprise Developer 2.1 to 2.3 has no RM (HRCDRHCDIR2P), nor have those of Server Express and Net Express"
 "filetype-21-came-with-2.2-u2" = "which came with Visual COBOL and Enterprise Developer 2.2 Update 2: the page of FILETYPE of 2.1 to 2.2 Update 1 (HRCDRHCDIR37 of Enterprise Developer) has 12 to 255 as reserved, and those of the products before it (cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1) do not have it either"
+"indd-came-with-object-cobol-4.1" = "which came with Object COBOL 4.1: the list of the directives of COBOL 3.2 (System Reference, Volume 2, Appendix E, as HP printed it for MPE/iX 5.0) has only SYSIN, and no book of the directives of the levels before 10 is here"
 "intlevel-not-in-set" = "its page does not let it be in $SET (HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2 Update 1, cyadir of Server Express 1.0 to 5.1)"
 "no-sourcetabstop-came-with-2.3-u1" = 'which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SOURCETABSTOP of 2.3 (HRCDRHCDIRCE of Enterprise Developer 2.3) has only SOURCETABSTOP"number", as those of the products before it have'
 "noprint-ext-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of PRINT-EXT of 2.3 (HRCDRHCDIR58 of Enterprise Developer 2.3) has no NO form, as those of the products before it have none"
@@ -2836,11 +2837,14 @@ no = true
 any = true
 nothing = true
 
+# COBOL 3.2 has only SYSIN (system-reference-2-44 of COBOL for UNIX, MPE/iX 5.0; the list is in 2-30). So with OUTDD.
 [INDD]
+has = false
+why = "indd-came-with-object-cobol-4.1"
+since."OC-4.1" = { has = true }
 page = "HRCDRHCDIR3O"
 set = "first-line"
 
-# Refused at the ACCEPT which reads the file (cobaltite-ir), the point UDI030; so is OUTDD at the DISPLAY.
 [[INDD.form]]
 any = true
 code = "file-of-accept"
@@ -3714,7 +3718,11 @@ no = true
 plain = true
 setting = { "osvs" = false }
 
+# DISPLAY writes the file. Records of R are refused at the DISPLAY (cobaltite-ir), the point UDI030.
 [OUTDD]
+has = false
+why = "indd-came-with-object-cobol-4.1"
+since."OC-4.1" = { has = true }
 page = "HRCDRHCDIR4Z"
 set = "first-line"
 
@@ -4807,7 +4815,7 @@ nothing = true
 [[SYSIN.form]]
 any = true
 unsettled = "UDI026"
-unsettled-why = "as the manuals do not tell when the files SYSIN and SYSOUT are opened and closed, nor what happens at the end of the file (OC 0276)"
+unsettled-why = "as the manuals do not tell what an ACCEPT does at the end of the file SYSIN, nor what becomes of a line of SYSOUT which no DISPLAY ended (cyadir of Object COBOL 4.1); INDD and OUTDD run up to these two"
 
 [TABLESEGCROSS]
 since."LEVEL-13" = { has = false }
