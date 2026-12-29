@@ -12,7 +12,7 @@ branch:
 depends: [T0980]
 claims: [crates/cobaltite-java]
 progress: 0
-batch: 298
+batch: 299
 ---
 
 ## Brief
@@ -26,3 +26,4 @@ The rows of design/cases/tables-sort.tsv with Java not yet: do what run does, co
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:28 pm: takes over T0729 (tasks/done): read in batch297b: not_yet.tsv: SORT-RETURN, the omitted-argument condition, STRING into; T1050 has the same rows

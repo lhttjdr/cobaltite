@@ -126,12 +126,17 @@ fn description_without_the_name_and_a_phrase_hrcdrhcdir1r() {
 #[test]
 fn check_tells_before_the_run_hrcdrhcdir1r_hrlhlhclanu005() {
     let f = Folder::with("check", &["second.cbl", "set.cbl", "plain-then-other.cbl", "plain-small.cbl", "cancel-first.cbl", "short-argument.cbl", "prototype-word-program-quoted.cbl", "fold-lower-set-capitals.cbl", "fold-lower-set-small.cbl", "unreached.cbl"]);
-    let told = |options: &[&str], program: &str| {
+    let two = |phrase: &str| format!("       program-id. M.\n       procedure division.\n           call \"sub\"{phrase}\n           stop run.\n       end program M.\n{0}{0}", "       program-id. sub.\n       procedure division.\n           goback.\n       end program sub.\n");
+    std::fs::write(f.0.join("two.cbl"), format!("      $set case\n{}", two(""))).unwrap();
+    std::fs::write(f.0.join("two-phrase.cbl"), format!("      $set case\n{}", two(" on exception display \"none\" end-call"))).unwrap();
+    std::fs::write(f.0.join("cancel-only.cbl"), "      $set case\n       program-id. M.\n       procedure division.\n           cancel \"sub\"\n           stop run.\n       end program M.\n       program-id. sub.\n       procedure division.\n           goback.\n       end program sub.\n").unwrap();
+    let of = |id: &str, options: &[&str], program: &str| {
         let o = f.cobaltite(&[&["check", "--json", "--for", "run,compile", "--dialect", "MF"], options, &[program]].concat());
         let document: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&o.stderr)));
-        let all = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "run.program.letters").cloned();
+        let all = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == id).cloned();
         all.collect::<Vec<_>>()
     };
+    let told = |options: &[&str], program: &str| of("run.program.letters", options, program);
     let lines = |all: &[serde_json::Value]| all.iter().map(|d| d["position"]["line"].as_u64().unwrap()).collect::<Vec<_>>();
     // Its CALLs and its CANCEL.
     let all = told(&[], "second.cbl");
@@ -144,6 +149,11 @@ fn check_tells_before_the_run_hrcdrhcdir1r_hrlhlhclanu005() {
     assert_eq!(told(&[], "plain-then-other.cbl").len(), 1);
     for (program, count) in [("set.cbl", 1), ("plain-small.cbl", 0), ("prototype-word-program-quoted.cbl", 1), ("fold-lower-set-capitals.cbl", 1), ("fold-lower-set-small.cbl", 0), ("unreached.cbl", 1)] {
         assert_eq!(told(&[], program).len(), count, "{program}");
+    }
+    // A CALL without a phrase of a name which two programs have ends the run by both readings: it is told as a shared name. With the phrase it is
+    // the point.
+    for (program, shared, letters) in [("two.cbl", 1, 0), ("two-phrase.cbl", 0, 1), ("cancel-only.cbl", 0, 0), ("cancel-first.cbl", 0, 1)] {
+        assert_eq!((of("run.program.shared-name", &[], program).len(), told(&[], program).len()), (shared, letters), "{program}");
     }
     let o = f.cobaltite(&["check", "--json", "--dialect", "MF", "short-argument.cbl"]);
     assert!(String::from_utf8_lossy(&o.stdout).contains("check.calls.size"), "{}", String::from_utf8_lossy(&o.stdout));

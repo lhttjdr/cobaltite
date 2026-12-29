@@ -353,6 +353,13 @@ impl Translator<'_> {
         self.check_given_steps(&steps)
     }
 
+    /// The same for an operand which is copied.
+    pub(crate) fn check_given_operand(&mut self, o: &Operand) -> Result<()> {
+        let mut steps = Vec::new();
+        all_found(|out| crate::data::operand(o, out), &mut steps);
+        self.check_given_steps(&steps)
+    }
+
     /// The same for an address, which a parameter without an argument has too.
     pub(crate) fn check_given_address(&mut self, a: &Address) -> Result<()> {
         let mut steps = Vec::new();

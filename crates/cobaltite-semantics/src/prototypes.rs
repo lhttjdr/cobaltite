@@ -530,8 +530,9 @@ pub(crate) fn check(model: &mut Model) {
                 }
             }
             let (mut prototyped, findings, is_other) = checker.compare(&call, signature);
-            let [as_written, in_capitals] = signature.is_of(&name, None);
-            if let Some(capitals) = signature.in_capitals.as_ref().filter(|_| is_other && as_written != in_capitals) {
+            // Of a prototype with two names the CALL has just one, as they differ.
+            let [_, in_capitals] = signature.is_of(&name, None);
+            if let Some(capitals) = signature.in_capitals.as_ref().filter(|_| is_other) {
                 prototyped.letters = Some(OneReading { name: signature.name.clone(), capitals: capitals.clone(), in_capitals });
             }
             let mut is_followed = true;

@@ -2049,9 +2049,9 @@ pub fn letters_of_name(p: &Program) -> String {
 pub fn open_capitals(p: &Program) -> Option<String> {
     let has_case = p.settings.rules.run.program_names == Some(cobaltite_rules::ProgramNames::OuterCase);
     let paragraph = ["programIdParagraph", "programPrototypeIdParagraph", "callPrototypeIdParagraph"].iter().find_map(|n| crate::build::part(&p.node, n));
-    let paragraph = paragraph.filter(|_| has_case && p.parent.is_none() && !p.is_object)?;
+    let paragraph = paragraph.filter(|_| has_case && p.parent.is_none())?;
     let name = paragraph.child_named("programName").or_else(|| paragraph.child_named("name"))?;
-    let is_word = letters_in(p, &text_of(&name)).is_none() && !first_below(&name, "alphanumericLiteral").is_some() && !paragraph.has_child("literal");
+    let is_word = letters_in(p, &text_of(&name)).is_none() && first_below(&name, "alphanumericLiteral").is_none() && !paragraph.has_child("literal");
     let letters = letters_of_name(p);
     let capitals = letters.to_ascii_uppercase();
     (is_word && capitals != letters).then_some(capitals)

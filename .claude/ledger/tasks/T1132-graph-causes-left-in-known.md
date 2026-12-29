@@ -2,17 +2,19 @@
 id: T1132
 title: Graph - data flow causes which tests/flow/known.tsv still lists
 short: 数据流图：清单里剩下的缺失
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 4
+actual_min: 160
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1132-uses
-branch: t1132-uses
+worktree: ../koopa-rs-c-t1132-uses
+branch: t1132-uses-code
 depends: [T0880, T1017, T0886]
 claims: []
-progress: 30
+progress: 90
 batch: 298
+commits: [dbc994650, ff40a3be0, 95cdf1a81]
 ---
 
 ## Brief
@@ -35,12 +37,27 @@ apps/cobaltite-cli/tests/flow/known.tsv lists defects of the graph as known: sql
 
 - 2026-12-30 01:10 internal-designer: review 2 corrected, f80191b6a: only the excused side of a pair is replaced, `path` and `named_by` in place of `own` (FLT-037, 040 to 043). Prototype again over all programs: no new finding.
 
+- 2026-12-30 04:15 runtime-engineer: started the code; merging t1132-uses into t1132-uses-code first.
+
+- 2026-12-30 04:22 runtime-engineer: merge committed, dbc994650 (rows of both sides; the row of index-names is FLT-044, as FLT-022 is that of T1138 on main). First draft of semantics, handles.rs, recorder and record in the worktree, not committed, not compiled; the comparison is not begun. Waiting for selfcheck/T1132-points.md, meanwhile the list of readers.
+
+- 2026-12-30 04:23 runtime-engineer: readers listed in selfcheck/T1132-code.tsv (no other place answers these questions; run, compile and Java do not see the new accesses). To try once compiled: a redefinition of a locator, and a group with one, filled only by INTO (DAT003).
+
+- 2026-12-30 05:07 runtime-engineer: code, tests, rows, design pages and guide written; everything run is green but NIST at full size (DB105A, IC233A, IC234A): three questions to the design, see Result. Not committed beyond dbc994650. Progress 75 %: left are the answers, their rows, precheck and the commit.
+
+- 2026-12-30 05:12 runtime-engineer: answers of the design read (~/.cobaltite/patches/T1132/design-answers.md); into the design pages and rows first, then the code.
+
+- 2026-12-30 05:42 runtime-engineer: answers of the design coded, FLT-045 to 053, DFL-890 to 892; ff40a3be0, main merged 95cdf1a81; NIST full green, precheck ok, 0 results of run changed. To the code review.
+
 ## Time
 
 - 2026-12-29 23:43 → 2026-12-29 23:59 task-investigator (study)
 - 2026-12-30 00:00 → 2026-12-30 00:09 feasibility-checker
 - 2026-12-30 00:09 → 2026-12-30 00:49 internal-designer (design; with a pause by the usage limit)
 - 2026-12-30 00:54 → 2026-12-30 01:05 internal-designer (design, round 2)
+- 2026-12-30 04:15 → 2026-12-30 05:07 runtime-engineer (code; 52 min, with waits for the points and the pool)
+- 2026-12-30 05:10 → 2026-12-30 05:42 runtime-engineer (code, answers of the design; 32 min)
+- 2026-12-30 05:45 → (open) runtime-engineer (code, return of the reviews of 95cdf1a81)
 
 ## Design
 
@@ -86,7 +103,32 @@ flow_trace, reads, graph cases, check_for, and `nist` (report and CD programs, w
 
 ## Result
 
+Commits: dbc994650 (design merged), ff40a3be0 (code, tests, rows, guide), 95cdf1a81 (main d7647f1db merged; ODC-035). Self-check: selfcheck/T1132-code.tsv and T1132-design.tsv, both whole.
+
+The three questions are answered (~/.cobaltite/patches/T1132/design-answers.md) and in the code: `use-global`, `use-reporting`, a line of its own for DB105A, and a number for each execution of a report statement. known.tsv has 25 lines: 15 went, 2 are new, and the line `reports` has four programs more.
+
+Row ids taken without a range, free in all branches: FLT-044 to 053, DFL-890 to 892. To be entered in row-ids.md.
+
+### Where the code or a row is not as the design had it (for its review)
+
+- DFL-857: `reach 3:CL<1,2`, not `<2`: a block can end before its INTO (6-6; as DFL-043, 239, 340). DFL-880: the third statement has `linkage-memory` too, G1 being a part of G (T1017, HRLHLHEXAM04). DFL-868, 875: with STOP RUN, else a second call has the value.
+- OpenESQL: "the colon is optional" in DESCRIBE, FETCH, EXECUTE and OPEN (ELF1742952514882, WYI1742952484157, XHP1742952515067, XTH1742952515813, ED 11.0 en), so DA without a colon is of the page there; and `describeOracle` (SELECT LIST FOR, BIND VARIABLES FOR) is a fifth place of an SQLDA. The test describe_cursor_in_check_lint_and_graph of graph.rs has `update` for `any` by the first of these pages.
+- `named_by`: an index-name and the record area of a GLOBAL file have no item and are the same by program and name (undefined-global-read-ibm). RESET: declarative sections are entries of the walk (P7).
+- FLT-022 of this task is FLT-044: T1138 has FLT-022 on main. Range in row-ids.md to be entered.
+- tests/flow/controls has programs for one test each, outside of the comparison of all programs.
+
+### Tests (95cdf1a81)
+
+- precheck against d7647f1db: commit, text, check, clippy, rules, results, tests ok; 0 of 45734 results of run changed.
+- Merged tree before its commit: 615 passed, 0 failed: graph_cases, flow_trace, reads, check_for, graph, three_ways whole, cobaltite-semantics, recording, design_cases, manual_pages, docs_contents, and NIST at full size in IBM, GC and ISO1985 (384, 395, 395 programs).
+- The other commands of tests-for.py: green on the tree of ff40a3be0, without main.
+- Not run: ArcadeDB (2 ignored), Oracle, the whole workspace.
+
 ## Notes for others
+
+- unlisted.tsv has no lines for SEND, PURGE and ENABLE of a CD (`storage`), only for RECEIVE: seen when such a program is compared.
+- With two reports of which the source names the LINE-COUNTER of one, the comparison takes both for one register, by the name.
+- The new edges of batch 296 in docs/using: T1123, by the decision of 2026-12-29.
 
 - FREE of a locator or SQL-ROWID stays `any`; DESCRIBE TABLE, DESCRIBE PROCEDURE and CALL ... USING DESCRIPTOR are not in the grammar (known limits of design/dataflow.md). No task yet.
 

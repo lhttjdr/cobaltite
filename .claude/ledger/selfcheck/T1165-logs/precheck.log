@@ -1,0 +1,410 @@
+pool-run: took i-0a6b7f36b5ba4dcc1 (2 other runs there)
+commit   ok        1 s
+text     ok        7 s
+check    ok       47 s
+clippy   ok       37 s
+rules    ok       14 s
+results  FAILED  153 s
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/micro_focus.rs::eof_1a (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/micro_focus.rs::eof_1a (MF)
+  run gives another result, as told: 8 programs of crates/cobaltite-parser/tests/micro_focus.rs::replace_a_part_of_a_prefixed_name_hrlhlhcomp02 (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/micro_focus.rs::replace_a_part_of_a_prefixed_name_hrlhlhcomp02 (MF), 8 programs
+  run gives another result, as told: 11 programs of crates/cobaltite-parser/tests/micro_focus.rs::places_of_a_changed_name_hrlhlhcomp02 (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/micro_focus.rs::places_of_a_changed_name_hrlhlhcomp02 (MF), 11 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/micro_focus.rs::mf_dollar_column (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/micro_focus.rs::mf_dollar_column (MF)
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/micro_focus.rs::directives_in_comments_hrcdrhcdir2s (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/micro_focus.rs::directives_in_comments_hrcdrhcdir2s (MF)
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/source_bytes.rs::program_with_a_byte_order_mark_is_utf8_guid_8d8bb85b (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/source_bytes.rs::program_with_a_byte_order_mark_is_utf8_guid_8d8bb85b (IBM)
+  run gives another result, as told: 1 programs of calls.rs::unknown_ends_of_returning_hhmxchmixl19_hrlhlhpdf804 (556a1b725, before this branch)
+    crates/cobaltite-semantics/tests/calls.rs::unknown_ends_of_returning_hhmxchmixl19_hrlhlhpdf804 (MF)
+  run gives another result, as told: 2 programs of crates/cobaltite-semantics/tests/dataflow.rs::way_of_an_argument_into_a_program_hrlhlhdpf602 (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/dataflow.rs::way_of_an_argument_into_a_program_hrlhlhdpf602 (IBM)
+    crates/cobaltite-semantics/tests/dataflow.rs::way_of_an_argument_into_a_program_hrlhlhdpf602 (MF)
+  run gives another result, as told: 1 programs of crates/cobaltite-semantics/tests/flow.rs::not_complete (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/flow.rs::not_complete (IBM)
+  run gives another result, as told: 2 programs of crates/cobaltite-semantics/tests/model.rs::what_is_not_known_is_not_guessed (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/model.rs::what_is_not_known_is_not_guessed (IBM), 2 programs
+  run gives another result, as told: 2 programs of crates/cobaltite-semantics/tests/model.rs::only_missing_copybooks_are_gaps (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/model.rs::only_missing_copybooks_are_gaps (IBM), 2 programs
+  run gives another result, as told: 2 programs of crates/cobaltite-semantics/tests/prototypes.rs::arguments_of_a_copybook_hrlhlhdpf602 (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/prototypes.rs::arguments_of_a_copybook_hrlhlhdpf602 (MF), 2 programs
+  run gives another result, as told: 2 programs of types.rs::functions_of_the_user_named_as_intrinsic_ones_hrlhlhpdf71a_guid_9de0bf67 (e25facb3b, before this branch)
+    crates/cobaltite-semantics/tests/types.rs::functions_of_the_user_named_as_intrinsic_ones_hrlhlhpdf71a_guid_9de0bf67 (MF), 2 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-semantics/tests/understood.rs::ibm_and_iso (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/understood.rs::ibm_and_iso (IBM)
+  run gives another result, as told: 3 programs of crates/cobaltite-semantics/tests/understood.rs::gnucobol (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/understood.rs::gnucobol (IBM), 3 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-semantics/tests/understood.rs::micro_focus_and_managed (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/understood.rs::micro_focus_and_managed (IBM)
+  run gives another result, as told: 1 programs of crates/cobaltite-semantics/tests/uses.rs::incomplete (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/uses.rs::incomplete (IBM)
+  run gives another result, as told: 1 programs of dfl601.cbl (556a1b725, before this branch)
+    apps/cobaltite-cli/tests/graph/cases/rm/src/dfl601.cbl (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph/copybooks/src/main.cbl (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/graph/copybooks/src/main.cbl (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph/incremental/src/a.cbl (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/graph/incremental/src/a.cbl (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph/incremental/src/b.cbl (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/graph/incremental/src/b.cbl (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph/layout/src/lay.cbl (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/graph/layout/src/lay.cbl (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph/structure/src/main.cbl (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/graph/structure/src/main.cbl (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph/text/src/names.cbl (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/graph/text/src/names.cbl (IBM)
+  run gives another result, as told: 1 programs of call_cases.txt::calls-012 (556a1b725, before this branch)
+    apps/cobaltite-cli/tests/call_cases.txt::calls-012 (MF)
+  run gives another result, as told: 1 programs of call_cases.txt::calls-072 (556a1b725, before this branch)
+    apps/cobaltite-cli/tests/call_cases.txt::calls-072 (MF)
+  run gives another result, as told: 1 programs of call_cases.txt::calls-073 (556a1b725, before this branch)
+    apps/cobaltite-cli/tests/call_cases.txt::calls-073 (MF)
+  run gives another result, as told: 1 programs of call_cases.txt::calls-444 (556a1b725, before this branch)
+    apps/cobaltite-cli/tests/call_cases.txt::calls-444 (MF)
+  crates/cobaltite-interp/tests/gnucobol.rs::corresponding#cac2f001 (IBM): output changed: 0 5b4d91 - - -> 0 c12a45 - -
+  crates/cobaltite-semantics/tests/options.rs::blank_when_zero_of_no_number_hrlhlhpdf404#f1bccd39 (MF) and 2 more of it: messages changed: refused - bd4d0b - -> refused - daeb64 -
+  run gives another result for 4 programs. If it is meant, tell in the guide who is affected, and in a commit message in one line: Changed-results: <dialect, file or file::test>, ...: <why, or the page of the guide>
+tests    ok       39 s
+
+precheck of 1f4f41bad against 260b00775: FAILED: results (298 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results FAILED, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  run results: 45715 programs, 42184 of them in the list, 688 changed, 1 vary by the list, in 146 s
+  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 32 GC, 3 HITACHI, 1 HITACHI64, 3621 IBM, 1000 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
+  run results: left out, a dialect which is not known: 1 IBM:6.5, 6 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
+  run results: left out, a dialect without rules: 137 ISO, 252 ISO:1985, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
+  run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 3 IBM:6.3, 666 MF:COBOL-3.2, 14 MF:LEVEL-1, 644 MF:LEVEL-10, 111 MF:LEVEL-11, 183 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 65 MF:LEVEL-15, 166 MF:LEVEL-19, 8 MF:LEVEL-2, 68 MF:LEVEL-20, 57 MF:LEVEL-21, 47 MF:LEVEL-22, 17 MF:LEVEL-23, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 2 MF:LEVEL-5, 3 MF:LEVEL-6, 42 MF:LEVEL-7, 13 MF:LEVEL-8, 598 MF:LEVEL-9, 50 MF:NE-3.0, 93 MF:NE-3.1, 37 MF:NE-4.0, 42 MF:NE-5.0, 67 MF:NE-5.1, 174 MF:OC-4.1, 167 MF:SX-2.0, 195 MF:SX-2.2, 29 MF:SX-4.0-SP1, 189 MF:SX-4.0-SP2, 133 MF:SX-5.0, 110 MF:VC-10.0, 259 MF:VC-3.0, 170 MF:VC-4.0, 177 MF:VC-5.0, 75 MF:VC-6.0, 8 MF:VC-7.0, 15 MF:VC-8.0, 141 MF:VC-9.0
+  run results: 58 programs of the list are in no test any more
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/check_for.rs::on_threads_as_one_after_the_other (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/check_for.rs::on_threads_as_one_after_the_other (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/check_for.rs::what_only_java_reads_hrlhlhcomp0n (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/check_for.rs::what_only_java_reads_hrlhlhcomp0n (IBM)
+  run gives another result, as told: 6 programs of apps/cobaltite-cli/tests/compile.rs::trace_behind_other_headers_hrlhlhdebu08_hrlhlhdebu09_hrcdrhcdir71 (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/compile.rs::trace_behind_other_headers_hrlhlhdebu08_hrlhlhdebu09_hrcdrhcdir71 (GC), 2 programs
+    apps/cobaltite-cli/tests/compile.rs::trace_behind_other_headers_hrlhlhdebu08_hrlhlhdebu09_hrcdrhcdir71 (IBM), 2 programs
+    apps/cobaltite-cli/tests/compile.rs::trace_behind_other_headers_hrlhlhdebu08_hrlhlhdebu09_hrcdrhcdir71 (MF), 2 programs
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/conditions.rs::check_tells_what_run_refuses (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/conditions.rs::check_tells_what_run_refuses (MF)
+  run gives another result, as told: 10 programs of apps/cobaltite-cli/tests/conditions.rs::text_words_of_gnucobol_and_ibm_measured (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/conditions.rs::text_words_of_gnucobol_and_ibm_measured (GC), 5 programs
+    apps/cobaltite-cli/tests/conditions.rs::text_words_of_gnucobol_and_ibm_measured (IBM), 5 programs
+  run gives another result, as told: 4 programs of apps/cobaltite-cli/tests/conditions.rs::parts_of_words_with_colons_of_rm (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/conditions.rs::parts_of_words_with_colons_of_rm (RM), 4 programs
+  run gives another result, as told: 8 programs of apps/cobaltite-cli/tests/copybooks.rs::ibm_library_from_the_environment (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/copybooks.rs::ibm_library_from_the_environment (IBM), 8 programs
+  run gives another result, as told: 3 programs of apps/cobaltite-cli/tests/copybooks.rs::ibm_copybook_named_by_the_environment (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/copybooks.rs::ibm_copybook_named_by_the_environment (IBM), 3 programs
+  run gives another result, as told: 4 programs of apps/cobaltite-cli/tests/copybooks.rs::next_to_a_program_named_without_its_folder (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/copybooks.rs::next_to_a_program_named_without_its_folder (GC), 2 programs
+    apps/cobaltite-cli/tests/copybooks.rs::next_to_a_program_named_without_its_folder (MF), 2 programs
+  run gives another result, as told: 63 programs of apps/cobaltite-cli/tests/copybooks.rs::cobcpy_copypath_and_the_order_hhbuchcomp0d (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/copybooks.rs::cobcpy_copypath_and_the_order_hhbuchcomp0d (GC), 9 programs
+    apps/cobaltite-cli/tests/copybooks.rs::cobcpy_copypath_and_the_order_hhbuchcomp0d (IBM), 9 programs
+    apps/cobaltite-cli/tests/copybooks.rs::cobcpy_copypath_and_the_order_hhbuchcomp0d (MF), 9 programs
+    apps/cobaltite-cli/tests/copybooks.rs::cobcpy_copypath_and_the_order_hhbuchcomp0d (MF:LEVEL-18), 9 programs
+    apps/cobaltite-cli/tests/copybooks.rs::cobcpy_copypath_and_the_order_hhbuchcomp0d (MF:VC-2.1), 9 programs
+    apps/cobaltite-cli/tests/copybooks.rs::cobcpy_copypath_and_the_order_hhbuchcomp0d (MF:VC-2.3-U1), 9 programs
+    apps/cobaltite-cli/tests/copybooks.rs::cobcpy_copypath_and_the_order_hhbuchcomp0d (MF:VC-2.3-U2), 9 programs
+  run gives another result, as told: 2 programs of apps/cobaltite-cli/tests/copybooks.rs::names_with_folders_and_cobcpy_by_version_hhbuchcomp0d (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/copybooks.rs::names_with_folders_and_cobcpy_by_version_hhbuchcomp0d (MF)
+    apps/cobaltite-cli/tests/copybooks.rs::names_with_folders_and_cobcpy_by_version_hhbuchcomp0d (MF:VC-2.3-U2)
+  run gives another result, as told: 80 programs of apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033 (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033 (GC), 15 programs
+    apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033 (IBM), 15 programs
+    apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033 (MF), 19 programs
+    apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033 (MF:VC-11.0), 16 programs
+    apps/cobaltite-cli/tests/copybooks.rs::copydir_before_copypath_nge1742953117033 (MF:VC-2.1), 15 programs
+  run gives another result, as told: 4 programs of apps/cobaltite-cli/tests/copybooks.rs::copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq1742953117195_1_system_reference_1_39 (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/copybooks.rs::copybooks_by_directives_mf_and_cobopt_chw1776857187575_avm1743378378012_1_mtq1742953117195_1_system_reference_1_39 (MF), 4 programs
+  run gives another result, as told: 4 programs of apps/cobaltite-cli/tests/copybooks.rs::foldcopyname_from_every_place_hrcdrhcdir3g (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/copybooks.rs::foldcopyname_from_every_place_hrcdrhcdir3g (MF), 4 programs
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/copybooks.rs::foldcopyname_of_a_project_in_every_command_hrcdrhcdir3g (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/copybooks.rs::foldcopyname_of_a_project_in_every_command_hrcdrhcdir3g (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/coverage.rs::counts_of_runs_are_added (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/coverage.rs::counts_of_runs_are_added (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph.rs::incremental_folders_of_copydir_nge1742953117033 (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/graph.rs::incremental_folders_of_copydir_nge1742953117033 (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph.rs::copybook_problems_are_told_with_their_code_place_and_message_hrlhlhcomp02_hrcdrhcdir27_hhbuchcomp0d (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/graph.rs::copybook_problems_are_told_with_their_code_place_and_message_hrlhlhcomp02_hrcdrhcdir27_hhbuchcomp0d (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph.rs::refused_directive_that_stops_a_copy_is_told_10_2_2_1_2 (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/graph.rs::refused_directive_that_stops_a_copy_is_told_10_2_2_1_2 (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph_warnings.rs::strict_mode_is_told_at_its_word_in_a_copybook_too (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/graph_warnings.rs::strict_mode_is_told_at_its_word_in_a_copybook_too (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/guide_copybooks.rs::foldcopyname_in_each_place_hrcdrhcdir3g_hrcdrhcdirb7 (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/guide_copybooks.rs::foldcopyname_in_each_place_hrcdrhcdir3g_hrcdrhcdirb7 (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/guide_copybooks.rs::foldcopyname_for_some_folders_hrcdrhcdir3g (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/guide_copybooks.rs::foldcopyname_for_some_folders_hrcdrhcdir3g (IBM)
+  run gives another result, as told: 2 programs of apps/cobaltite-cli/tests/guide_copybooks.rs::extensions_and_the_complete_project_hrcdrhcdir27 (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/guide_copybooks.rs::extensions_and_the_complete_project_hrcdrhcdir27 (MF), 2 programs
+  run gives another result, as told: 5 programs of apps/cobaltite-cli/tests/guide_copybooks.rs::the_messages_of_the_table_hrlhlhcomp02_hrcdrhcdir3g_hhbuchcomp0d (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/guide_copybooks.rs::the_messages_of_the_table_hrlhlhcomp02_hrcdrhcdir3g_hhbuchcomp0d (MF), 5 programs
+  run gives another result, as told: 2 programs of apps/cobaltite-cli/tests/guide_directives.rs::if_and_end_in_two_texts_hrlhlhcomp02_hrlhlhcomp0m_hrlhlhcomp0n (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/guide_directives.rs::if_and_end_in_two_texts_hrlhlhcomp02_hrlhlhcomp0m_hrlhlhcomp0n (IBM), 2 programs
+  run gives another result, as told: 3 programs of apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc (MF)
+    apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc (MF:VC-12.0)
+    apps/cobaltite-cli/tests/guide_directives.rs::files_of_directives_by_version_hhbuchcomp09_cycobc (MF:VC-2.3)
+  run gives another result, as told: 4 programs of apps/cobaltite-cli/tests/guide_replace.rs::forms_refused_hrlhlhcomp02_hrlhlhcomp03_hrlhlhcpro01u070_hrlhlhintr01u008 (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/guide_replace.rs::forms_refused_hrlhlhcomp02_hrlhlhcomp03_hrlhlhcpro01u070_hrlhlhintr01u008 (IBM), 4 programs
+  run gives another result, as told: 2 programs of apps/cobaltite-cli/tests/guide_replace.rs::signs_of_a_word_hrlhlhclanu005_maifin4xy6ipjgwv_m5oza (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/guide_replace.rs::signs_of_a_word_hrlhlhclanu005_maifin4xy6ipjgwv_m5oza (IBM), 2 programs
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/json.rs::a_problem_in_a_nested_copybook (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/json.rs::a_problem_in_a_nested_copybook (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/json.rs::run_a_program_which_fails (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/json.rs::run_a_program_which_fails (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/json.rs::a_lowering_error_in_a_copybook (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/json.rs::a_lowering_error_in_a_copybook (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/line_endings.rs::a_copybook_with_mixed_endings_usr002 (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/line_endings.rs::a_copybook_with_mixed_endings_usr002 (IBM)
+  run gives another result, as told: 3 programs of apps/cobaltite-cli/tests/lint.rs::copy_replacing_clash (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/lint.rs::copy_replacing_clash (IBM), 3 programs
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/policy_of_file.rs::omitted_parameter_passed_on_uca001 (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/policy_of_file.rs::omitted_parameter_passed_on_uca001 (IBM)
+  run gives another result, as told: 2 programs of apps/cobaltite-cli/tests/project.rs::export_and_find (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/project.rs::export_and_find (IBM), 2 programs
+  run gives another result, as told: 2 programs of apps/cobaltite-cli/tests/project.rs::what_a_project_tells_is_refused_beside_it (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/project.rs::what_a_project_tells_is_refused_beside_it (MF), 2 programs
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/project_encoding.rs::shift_jis_copybook_under_a_utf8_program_guid_8d8bb85b (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/project_encoding.rs::shift_jis_copybook_under_a_utf8_program_guid_8d8bb85b (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/project_encoding.rs::cobaltite_encoding_and_the_encoding_of_the_project (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/project_encoding.rs::cobaltite_encoding_and_the_encoding_of_the_project (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/project_encoding.rs::currency_string_counts_bytes_of_its_file_hrlhlhpdf205_guid_8d8bb85b (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/project_encoding.rs::currency_string_counts_bytes_of_its_file_hrlhlhpdf205_guid_8d8bb85b (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/scan.rs::check_of_a_repository_is_the_same_with_any_number_of_threads (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/scan.rs::check_of_a_repository_is_the_same_with_any_number_of_threads (MF)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/terminal.rs::settings_of_the_project (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/terminal.rs::settings_of_the_project (IBM)
+  run gives another result, as told: 4 programs of apps/cobaltite-cli/tests/unspecified.rs::a_word_which_only_assign_has_ufi027_with_copy_hrcdrhcdir1d_hrlhlhpdf209 (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/unspecified.rs::a_word_which_only_assign_has_ufi027_with_copy_hrcdrhcdir1d_hrlhlhpdf209 (IBM), 4 programs
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/written_files.rs::sql_does_not_write_over_a_copybook (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/written_files.rs::sql_does_not_write_over_a_copybook (MF)
+  run gives another result, as told: 1 programs of apps/cobaltite-lsp/tests/server.rs::diagnostics_are_at_names_and_copy_statements (a05e0c86f, before this branch)
+    apps/cobaltite-lsp/tests/server.rs::diagnostics_are_at_names_and_copy_statements (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-lsp/tests/server.rs::definitions_after_euc_half_width_katakana_are_at_the_name (a05e0c86f, before this branch)
+    apps/cobaltite-lsp/tests/server.rs::definitions_after_euc_half_width_katakana_are_at_the_name (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-lsp/tests/server.rs::definitions_after_utf8_characters_are_at_the_name (a05e0c86f, before this branch)
+    apps/cobaltite-lsp/tests/server.rs::definitions_after_utf8_characters_are_at_the_name (IBM)
+  run gives another result, as told: 2 programs of apps/cobaltite-lsp/tests/server.rs::follows_changes_in_the_editor_and_on_disk (a05e0c86f, before this branch)
+    apps/cobaltite-lsp/tests/server.rs::follows_changes_in_the_editor_and_on_disk (IBM), 2 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-backend/tests/backend.rs::preprocessing_expands_copybooks (a05e0c86f, before this branch)
+    crates/cobaltite-backend/tests/backend.rs::preprocessing_expands_copybooks (IBM)
+  run gives another result, as told: 1 programs of crates/cobaltite-backend/tests/backend.rs::semantics_of_a_program_with_a_copybook (a05e0c86f, before this branch)
+    crates/cobaltite-backend/tests/backend.rs::semantics_of_a_program_with_a_copybook (IBM)
+  run gives another result, as told: 1 programs of crates/cobaltite-backend/tests/backend.rs::directives_and_copy_statements_have_tokens (a05e0c86f, before this branch)
+    crates/cobaltite-backend/tests/backend.rs::directives_and_copy_statements_have_tokens (IBM)
+  run gives another result, as told: 1 programs of crates/cobaltite-backend/tests/dialog.rs::control_block (a05e0c86f, before this branch)
+    crates/cobaltite-backend/tests/dialog.rs::control_block (IBM)
+  run gives another result, as told: 1 programs of crates/cobaltite-backend/tests/dialog.rs::character_mode (a05e0c86f, before this branch)
+    crates/cobaltite-backend/tests/dialog.rs::character_mode (IBM)
+  run gives another result, as told: 1 programs of crates/cobaltite-backend/tests/dialog.rs::not_for_other_names (a05e0c86f, before this branch)
+    crates/cobaltite-backend/tests/dialog.rs::not_for_other_names (IBM)
+  run gives another result, as told: 1 programs of crates/cobaltite-backend/tests/project.rs::strict_warns_about_the_syntax_of_others (a05e0c86f, before this branch)
+    crates/cobaltite-backend/tests/project.rs::strict_warns_about_the_syntax_of_others (IBM)
+  run gives another result, as told: 1 programs of crates/cobaltite-interp/tests/coverage.rs::places_of_statements_and_procedures (a05e0c86f, before this branch)
+    crates/cobaltite-interp/tests/coverage.rs::places_of_statements_and_procedures (IBM)
+  run gives another result, as told: 1 programs of entries.rs::entry_statements_which_are_refused (556a1b725, before this branch)
+    crates/cobaltite-interp/tests/entries.rs::entry_statements_which_are_refused (MF)
+  run gives another result, as told: 1 programs of crates/cobaltite-interp/tests/micro_focus.rs::xml_of_micro_focus_is_refused (a05e0c86f, before this branch)
+    crates/cobaltite-interp/tests/micro_focus.rs::xml_of_micro_focus_is_refused (MF)
+  run gives another result, as told: 1 programs of micro_focus_prototypes.rs::a_program_other_than_its_prototype_is_uca031_hrlhlhdpf602 (556a1b725, before this branch)
+    crates/cobaltite-interp/tests/micro_focus_prototypes.rs::a_program_other_than_its_prototype_is_uca031_hrlhlhdpf602 (MF)
+  run gives another result, as told: 1 programs of crates/cobaltite-interp/tests/micro_focus_prototypes.rs::what_is_not_followed_yet_is_not_supported_hrlhlhdpf602_hrlhlhpdf902 (a05e0c86f, before this branch)
+    crates/cobaltite-interp/tests/micro_focus_prototypes.rs::what_is_not_followed_yet_is_not_supported_hrlhlhdpf602_hrlhlhpdf902 (MF)
+  run gives another result, as told: 7 programs of crates/cobaltite-interp/tests/programs.rs::copybooks (a05e0c86f, before this branch)
+    crates/cobaltite-interp/tests/programs.rs::copybooks (IBM), 7 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-interp/tests/programs.rs::a_hyphen_before_a_parenthesis_is_the_minus_sign_8_3_1_1 (a05e0c86f, before this branch)
+    crates/cobaltite-interp/tests/programs.rs::a_hyphen_before_a_parenthesis_is_the_minus_sign_8_3_1_1 (IBM)
+  run gives another result, as told: 4 programs of micro_focus.rs::return_code_given_to_a_contained_program_hrlhlhpdf804_hrlhlhclanu020 (556a1b725, before this branch)
+    crates/cobaltite-java/tests/micro_focus.rs::return_code_given_to_a_contained_program_hrlhlhpdf804_hrlhlhclanu020 (MF), 4 programs
+  run gives another result, as told: 2 programs of crates/cobaltite-java/tests/programs.rs::copybooks (a05e0c86f, before this branch)
+    crates/cobaltite-java/tests/programs.rs::copybooks (IBM), 2 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-java/tests/programs.rs::same_copybook_several_times_hrlhlhcomp02 (a05e0c86f, before this branch)
+    crates/cobaltite-java/tests/programs.rs::same_copybook_several_times_hrlhlhcomp02 (IBM)
+  run gives another result, as told: 2 programs of crates/cobaltite-parser/tests/basis.rs::edit_control_file_inserts_and_deletes_vxx5ldb2l5 (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/basis.rs::edit_control_file_inserts_and_deletes_vxx5ldb2l5 (MF)
+    crates/cobaltite-parser/tests/basis.rs::edit_control_file_inserts_and_deletes_vxx5ldb2l5 (MF:VC-12.0)
+  run gives another result, as told: 2 programs of crates/cobaltite-parser/tests/basis.rs::basis_before_5_is_a_point_udi069 (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/basis.rs::basis_before_5_is_a_point_udi069 (MF:VC-2.1)
+    crates/cobaltite-parser/tests/basis.rs::basis_before_5_is_a_point_udi069 (MF:VC-2.3-U2)
+  run gives another result, as told: 2 programs of crates/cobaltite-parser/tests/basis.rs::subject_out_of_order_usr006_hrlhlhcpro01u979 (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/basis.rs::subject_out_of_order_usr006_hrlhlhcpro01u979 (MF), 2 programs
+  run gives another result, as told: 2 programs of detect.rs::what_only_rm_and_acucobol_have (556a1b725, before this branch)
+    crates/cobaltite-parser/tests/detect.rs::what_only_rm_and_acucobol_have (MF)
+    crates/cobaltite-parser/tests/detect.rs::what_only_rm_and_acucobol_have (RM)
+  run gives another result, as told: 2 programs of crates/cobaltite-parser/tests/dialects.rs::the_decimal_point_from_a_copybook (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/dialects.rs::the_decimal_point_from_a_copybook (IBM), 2 programs
+  run gives another result, as told: 20 programs of crates/cobaltite-parser/tests/dialects.rs::the_decimal_point_of_copy_and_directives_is_the_period (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/dialects.rs::the_decimal_point_of_copy_and_directives_is_the_period (GC), 6 programs
+    crates/cobaltite-parser/tests/dialects.rs::the_decimal_point_of_copy_and_directives_is_the_period (IBM), 6 programs
+    crates/cobaltite-parser/tests/dialects.rs::the_decimal_point_of_copy_and_directives_is_the_period (MF), 6 programs
+    crates/cobaltite-parser/tests/dialects.rs::the_decimal_point_of_copy_and_directives_is_the_period (RM), 2 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/dialects.rs::micro_focus_has_these (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/dialects.rs::micro_focus_has_these (MF)
+  run gives another result, as told: 2 programs of crates/cobaltite-parser/tests/dialects.rs::directives_and_copy_statements_are_checked (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/dialects.rs::directives_and_copy_statements_are_checked (IBM)
+    crates/cobaltite-parser/tests/dialects.rs::directives_and_copy_statements_are_checked (MF)
+  run gives another result, as told: 4 programs of crates/cobaltite-parser/tests/dialects.rs::micro_focus_library_includes (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/dialects.rs::micro_focus_library_includes (MF), 4 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/dialects.rs::micro_focus_include_column_of_visual_cobol_12_hete0en8 (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/dialects.rs::micro_focus_include_column_of_visual_cobol_12_hete0en8 (MF)
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/dialects.rs::copy_after_a_note_with_a_quote (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/dialects.rs::copy_after_a_note_with_a_quote (MF)
+  run gives another result, as told: 2 programs of crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985 (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_the_standard_of_1985 (MF), 2 programs
+  run gives another result, as told: 3 programs of crates/cobaltite-parser/tests/dialects.rs::headers_left_out_before_copy (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/dialects.rs::headers_left_out_before_copy (MF), 3 programs
+  run gives another result, as told: 8 programs of dialects.rs::micro_focus_with_dg_and_bs2000 (556a1b725, before this branch)
+    crates/cobaltite-parser/tests/dialects.rs::micro_focus_with_dg_and_bs2000 (MF), 8 programs
+  run gives another result, as told: 4 programs of crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_icons_on_boxes_of_their_own (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/dialects.rs::flags_of_micro_focus_by_icons_on_boxes_of_their_own (MF), 4 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/issues.rs::recursive_copybooks_do_not_expand_forever (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::recursive_copybooks_do_not_expand_forever (IBM)
+  run gives another result, as told: 9 programs of crates/cobaltite-parser/tests/issues.rs::names_of_copybooks_with_dots (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::names_of_copybooks_with_dots (IBM), 9 programs
+  run gives another result, as told: 3 programs of crates/cobaltite-parser/tests/issues.rs::formats_of_copybooks_end_with_them (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::formats_of_copybooks_end_with_them (IBM), 3 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/issues.rs::formats_of_copybooks_of_micro_focus (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::formats_of_copybooks_of_micro_focus (MF)
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/issues.rs::literals_within_words_are_replaced (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::literals_within_words_are_replaced (IBM)
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/issues.rs::a_placeholder_of_digits_after_a_hyphen_hrlhlhcomp02 (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::a_placeholder_of_digits_after_a_hyphen_hrlhlhcomp02 (IBM)
+  run gives another result, as told: 2 programs of crates/cobaltite-parser/tests/issues.rs::replacing_compares_words_with_their_last_hyphen_hrlhlhcomp02 (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::replacing_compares_words_with_their_last_hyphen_hrlhlhcomp02 (IBM), 2 programs
+  run gives another result, as told: 5 programs of crates/cobaltite-parser/tests/issues.rs::issue_66_and_54_replacing (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::issue_66_and_54_replacing (IBM), 5 programs
+  run gives another result, as told: 6 programs of crates/cobaltite-parser/tests/issues.rs::micro_focus_replaces_parts_of_words_between_separators (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::micro_focus_replaces_parts_of_words_between_separators (IBM), 6 programs
+  run gives another result, as told: 8 programs of crates/cobaltite-parser/tests/issues.rs::a_word_continued_after_its_hyphen_is_one_text_word_for_replacing (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::a_word_continued_after_its_hyphen_is_one_text_word_for_replacing (IBM), 8 programs
+  run gives another result, as told: 2 programs of crates/cobaltite-parser/tests/issues.rs::ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694 (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694 (IBM), 2 programs
+  run gives another result, as told: 18 programs of crates/cobaltite-parser/tests/issues.rs::extensions_of_copybooks_in_order (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::extensions_of_copybooks_in_order (GC), 9 programs
+    crates/cobaltite-parser/tests/issues.rs::extensions_of_copybooks_in_order (MF), 9 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/issues.rs::nested_copybooks_from_the_folder_of_the_main_source (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::nested_copybooks_from_the_folder_of_the_main_source (MF)
+  run gives another result, as told: 35 programs of crates/cobaltite-parser/tests/issues.rs::copybooks_from_the_current_folder_of_the_compiler (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::copybooks_from_the_current_folder_of_the_compiler (GC), 9 programs
+    crates/cobaltite-parser/tests/issues.rs::copybooks_from_the_current_folder_of_the_compiler (IBM), 9 programs
+    crates/cobaltite-parser/tests/issues.rs::copybooks_from_the_current_folder_of_the_compiler (MF), 17 programs
+  run gives another result, as told: 6 programs of crates/cobaltite-parser/tests/issues.rs::gnucobol_copybook_extensions (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::gnucobol_copybook_extensions (GC), 6 programs
+  run gives another result, as told: 6 programs of crates/cobaltite-parser/tests/issues.rs::gnucobol_copybook_names_by_platform (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::gnucobol_copybook_names_by_platform (IBM), 6 programs
+  run gives another result, as told: 3 programs of crates/cobaltite-parser/tests/issues.rs::micro_focus_copybook_names_by_platform (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::micro_focus_copybook_names_by_platform (IBM), 3 programs
+  run gives another result, as told: 38 programs of crates/cobaltite-parser/tests/issues.rs::micro_focus_fold_copy_name (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::micro_focus_fold_copy_name (MF), 15 programs
+    crates/cobaltite-parser/tests/issues.rs::micro_focus_fold_copy_name (RM), 23 programs
+  run gives another result, as told: 3 programs of crates/cobaltite-parser/tests/issues.rs::libraries_of_copybooks_by_platform_hrlhlhcomp02_hrcdrhcdir3g (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::libraries_of_copybooks_by_platform_hrlhlhcomp02_hrcdrhcdir3g (GC)
+    crates/cobaltite-parser/tests/issues.rs::libraries_of_copybooks_by_platform_hrlhlhcomp02_hrcdrhcdir3g (IBM)
+    crates/cobaltite-parser/tests/issues.rs::libraries_of_copybooks_by_platform_hrlhlhcomp02_hrcdrhcdir3g (MF)
+  run gives another result, as told: 30 programs of crates/cobaltite-parser/tests/issues.rs::micro_focus_copybook_names_with_folders_hhbuchcomp0d (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::micro_focus_copybook_names_with_folders_hhbuchcomp0d (IBM), 30 programs
+  run gives another result, as told: 28 programs of crates/cobaltite-parser/tests/issues.rs::micro_focus_names_with_folders_and_cobcpy_hhbuchcomp0d (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::micro_focus_names_with_folders_and_cobcpy_hhbuchcomp0d (MF), 7 programs
+    crates/cobaltite-parser/tests/issues.rs::micro_focus_names_with_folders_and_cobcpy_hhbuchcomp0d (MF:VC-11.0), 7 programs
+    crates/cobaltite-parser/tests/issues.rs::micro_focus_names_with_folders_and_cobcpy_hhbuchcomp0d (MF:VC-2.1), 7 programs
+    crates/cobaltite-parser/tests/issues.rs::micro_focus_names_with_folders_and_cobcpy_hhbuchcomp0d (MF:VC-2.3-U2), 7 programs
+  run gives another result, as told: 17 programs of crates/cobaltite-parser/tests/issues.rs::micro_focus_words_of_copy_in_upper_case_hrlhlhcomp02 (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::micro_focus_words_of_copy_in_upper_case_hrlhlhcomp02 (IBM), 17 programs
+  run gives another result, as told: 13 programs of crates/cobaltite-parser/tests/issues.rs::ibm_copybook_names (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::ibm_copybook_names (IBM), 13 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/issues.rs::statements_which_can_not_be_handled_are_kept (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::statements_which_can_not_be_handled_are_kept (IBM)
+  run gives another result, as told: 12 programs of crates/cobaltite-parser/tests/issues.rs::words_continued_on_the_next_line_are_replaced_as_one (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::words_continued_on_the_next_line_are_replaced_as_one (GC), 6 programs
+    crates/cobaltite-parser/tests/issues.rs::words_continued_on_the_next_line_are_replaced_as_one (IBM), 6 programs
+  run gives another result, as told: 14 programs of crates/cobaltite-parser/tests/issues.rs::replacing_in_debugging_lines (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::replacing_in_debugging_lines (GC), 4 programs
+    crates/cobaltite-parser/tests/issues.rs::replacing_in_debugging_lines (IBM), 10 programs
+  run gives another result, as told: 2 programs of crates/cobaltite-parser/tests/issues.rs::github_8_using_a_copybook (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::github_8_using_a_copybook (IBM), 2 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/issues.rs::github_27_copy_statements_are_in_the_tree (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::github_27_copy_statements_are_in_the_tree (IBM)
+  run gives another result, as told: 2 programs of crates/cobaltite-parser/tests/issues.rs::copy_joining (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::copy_joining (IBM), 2 programs
+  run gives another result, as told: 5 programs of crates/cobaltite-parser/tests/issues.rs::parts_of_words (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::parts_of_words (IBM), 5 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/issues.rs::exec_sql_include_on_several_lines (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::exec_sql_include_on_several_lines (IBM)
+  run gives another result, as told: 3 programs of crates/cobaltite-parser/tests/issues.rs::copybooks_which_are_not_in_their_library (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::copybooks_which_are_not_in_their_library (GC), 2 programs
+    crates/cobaltite-parser/tests/issues.rs::copybooks_which_are_not_in_their_library (IBM)
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/issues.rs::preprocessing_problems_have_places_hrlhlhcomp02_hrcdrhcdir93 (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/issues.rs::preprocessing_problems_have_places_hrlhlhcomp02_hrcdrhcdir93 (MF)
+  run gives another result, as told: 3 programs of crates/cobaltite-parser/tests/micro_focus.rs::copy_prefixing (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/micro_focus.rs::copy_prefixing (MF), 3 programs
+  run gives another result, as told: 13 programs of crates/cobaltite-parser/tests/micro_focus.rs::copy_formats_need_their_words (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/micro_focus.rs::copy_formats_need_their_words (MF), 11 programs
+    crates/cobaltite-parser/tests/micro_focus.rs::copy_formats_need_their_words (MF:VC-2.1)
+    crates/cobaltite-parser/tests/micro_focus.rs::copy_formats_need_their_words (MF:VC-2.3)
+  run gives another result, as told: 7 programs of crates/cobaltite-parser/tests/micro_focus.rs::copy_names_cut (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/micro_focus.rs::copy_names_cut (IBM), 7 programs
+  run gives another result, as told: 3 programs of crates/cobaltite-parser/tests/micro_focus.rs::copy_joining_names (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/micro_focus.rs::copy_joining_names (MF), 3 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/micro_focus.rs::eof_1a (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/micro_focus.rs::eof_1a (MF)
+  run gives another result, as told: 8 programs of crates/cobaltite-parser/tests/micro_focus.rs::replace_a_part_of_a_prefixed_name_hrlhlhcomp02 (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/micro_focus.rs::replace_a_part_of_a_prefixed_name_hrlhlhcomp02 (MF), 8 programs
+  run gives another result, as told: 11 programs of crates/cobaltite-parser/tests/micro_focus.rs::places_of_a_changed_name_hrlhlhcomp02 (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/micro_focus.rs::places_of_a_changed_name_hrlhlhcomp02 (MF), 11 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/micro_focus.rs::mf_dollar_column (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/micro_focus.rs::mf_dollar_column (MF)
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/micro_focus.rs::directives_in_comments_hrcdrhcdir2s (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/micro_focus.rs::directives_in_comments_hrcdrhcdir2s (MF)
+  run gives another result, as told: 1 programs of crates/cobaltite-parser/tests/source_bytes.rs::program_with_a_byte_order_mark_is_utf8_guid_8d8bb85b (a05e0c86f, before this branch)
+    crates/cobaltite-parser/tests/source_bytes.rs::program_with_a_byte_order_mark_is_utf8_guid_8d8bb85b (IBM)
+  run gives another result, as told: 1 programs of calls.rs::unknown_ends_of_returning_hhmxchmixl19_hrlhlhpdf804 (556a1b725, before this branch)
+    crates/cobaltite-semantics/tests/calls.rs::unknown_ends_of_returning_hhmxchmixl19_hrlhlhpdf804 (MF)
+  run gives another result, as told: 2 programs of crates/cobaltite-semantics/tests/dataflow.rs::way_of_an_argument_into_a_program_hrlhlhdpf602 (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/dataflow.rs::way_of_an_argument_into_a_program_hrlhlhdpf602 (IBM)
+    crates/cobaltite-semantics/tests/dataflow.rs::way_of_an_argument_into_a_program_hrlhlhdpf602 (MF)
+  run gives another result, as told: 1 programs of crates/cobaltite-semantics/tests/flow.rs::not_complete (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/flow.rs::not_complete (IBM)
+  run gives another result, as told: 2 programs of crates/cobaltite-semantics/tests/model.rs::what_is_not_known_is_not_guessed (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/model.rs::what_is_not_known_is_not_guessed (IBM), 2 programs
+  run gives another result, as told: 2 programs of crates/cobaltite-semantics/tests/model.rs::only_missing_copybooks_are_gaps (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/model.rs::only_missing_copybooks_are_gaps (IBM), 2 programs
+  run gives another result, as told: 2 programs of crates/cobaltite-semantics/tests/prototypes.rs::arguments_of_a_copybook_hrlhlhdpf602 (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/prototypes.rs::arguments_of_a_copybook_hrlhlhdpf602 (MF), 2 programs
+  run gives another result, as told: 2 programs of types.rs::functions_of_the_user_named_as_intrinsic_ones_hrlhlhpdf71a_guid_9de0bf67 (e25facb3b, before this branch)
+    crates/cobaltite-semantics/tests/types.rs::functions_of_the_user_named_as_intrinsic_ones_hrlhlhpdf71a_guid_9de0bf67 (MF), 2 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-semantics/tests/understood.rs::ibm_and_iso (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/understood.rs::ibm_and_iso (IBM)
+  run gives another result, as told: 3 programs of crates/cobaltite-semantics/tests/understood.rs::gnucobol (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/understood.rs::gnucobol (IBM), 3 programs
+  run gives another result, as told: 1 programs of crates/cobaltite-semantics/tests/understood.rs::micro_focus_and_managed (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/understood.rs::micro_focus_and_managed (IBM)
+  run gives another result, as told: 1 programs of crates/cobaltite-semantics/tests/uses.rs::incomplete (a05e0c86f, before this branch)
+    crates/cobaltite-semantics/tests/uses.rs::incomplete (IBM)
+  run gives another result, as told: 1 programs of dfl601.cbl (556a1b725, before this branch)
+    apps/cobaltite-cli/tests/graph/cases/rm/src/dfl601.cbl (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph/copybooks/src/main.cbl (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/graph/copybooks/src/main.cbl (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph/incremental/src/a.cbl (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/graph/incremental/src/a.cbl (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph/incremental/src/b.cbl (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/graph/incremental/src/b.cbl (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph/layout/src/lay.cbl (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/graph/layout/src/lay.cbl (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph/structure/src/main.cbl (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/graph/structure/src/main.cbl (IBM)
+  run gives another result, as told: 1 programs of apps/cobaltite-cli/tests/graph/text/src/names.cbl (a05e0c86f, before this branch)
+    apps/cobaltite-cli/tests/graph/text/src/names.cbl (IBM)
+  run gives another result, as told: 1 programs of call_cases.txt::calls-012 (556a1b725, before this branch)
+    apps/cobaltite-cli/tests/call_cases.txt::calls-012 (MF)
+  run gives another result, as told: 1 programs of call_cases.txt::calls-072 (556a1b725, before this branch)
+    apps/cobaltite-cli/tests/call_cases.txt::calls-072 (MF)
+  run gives another result, as told: 1 programs of call_cases.txt::calls-073 (556a1b725, before this branch)
+    apps/cobaltite-cli/tests/call_cases.txt::calls-073 (MF)
+  run gives another result, as told: 1 programs of call_cases.txt::calls-444 (556a1b725, before this branch)
+    apps/cobaltite-cli/tests/call_cases.txt::calls-444 (MF)
+  cargo test -p cobaltite-cli --test scan --test source_cases: 10 passed, 0 failed, 0 ignored (2 binaries)
+  cargo test -p cobaltite-core --lib: 71 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-parser --lib: 13 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-semantics --lib: 44 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 390 Cache hits 0 Cache misses 21 Non-cacheable calls 369 

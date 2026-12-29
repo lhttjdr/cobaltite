@@ -1,0 +1,79 @@
+# T1132 code. Files are those of ../koopa-rs-c-t1132-uses. P1 to P15 are the points of T1132-points.md.
+reader	who reads Use::in_out (INVOKE ... AS)	grep in_out: crates/cobaltite-graph/src/data.rs:498 and 777 (update), crates/cobaltite-graph/src/shared.rs:116 (alias, DFL-880, 881), crates/cobaltite-graph/src/sql.rs:862, crates/cobaltite-semantics/src/texts.rs:273 and 681 (CALL of the item, DFL-845, 873), crates/cobaltite-semantics/src/given.rs:160 (lint, linkage-memory, LKP-165, 166), crates/cobaltite-semantics/src/uses.rs:1842 and 2627
+reader	who looks for AS of INVOKE in the tree again	grep is_sent_to: only crates/cobaltite-semantics/src/uses.rs after the change; the copy in crates/cobaltite-semantics/src/given.rs is taken out; crates/cobaltite-ir/src/objects.rs:1277 lowers the form itself and refuses an object reference (1281)
+reader	T1017 relies on in_out for INVOKE ... AS; with an object reference the use is now Read	crates/cobaltite-semantics/src/given.rs:160: Read has no in_out, so nothing is told of it, as is_refused_object did before (design/mf-linkage-parts.md:77)
+reader	who takes the name of an SQLDA from embedded::names	grep embedded::names: crates/cobaltite-semantics/src/resolve.rs:209 (names, DFL-877), crates/cobaltite-semantics/src/uses.rs, crates/cobaltite-semantics/src/flow.rs:463 and 853 (only procedures)
+reader	how run finds an SQLDA without a colon	crates/cobaltite-ir/src/sql.rs:1856 looks the name up itself and does not ask for the reference or the access
+reader	who reads READS and WRITES from the uses of EXEC SQL	crates/cobaltite-graph/src/sql.rs:857 - Update is from and into; implicit ones, as locators in a group, are left out (DFL-853, 856)
+reader	who counts implicit uses outside of the graph (new: locators in a group)	crates/cobaltite-java/src/data.rs:849 excludes them from the locals of loops, which are never items with a parent (is_alone); crates/cobaltite-lint/src/rules/data.rs:19 has the group named already; crates/cobaltite-semantics/src/uses.rs own() leaves them out
+reader	which programs run add_areas (SQLDA, address)	grep add_areas: only crates/cobaltite-backend/src/lib.rs:338 (graph) and apps/cobaltite-cli/src/flow_trace.rs; run, compile, Java, check and lint do not
+reader	who reads what the flow has for HANDLE ABEND RESET	crates/cobaltite-graph/src/handles.rs (edges to labels, unchanged), crates/cobaltite-graph/src/cics.rs unknowns (new)
+reader	who makes positions with their COPY	crates/cobaltite-ir/src/statements.rs source_place now calls crates/cobaltite-ir/src/syntax.rs source_place, which flow_trace.rs uses too: one rule, by the token, so a copybook copied twice has two places
+valid	P1 host variable of INTO: target, bare name, indicator, WHERE, RETURNING; block of PL/SQL as EXECUTE BEGIN and DECLARE, CALL, EXECUTE, GET DESCRIPTOR	crates/cobaltite-semantics/tests/uses.rs locators_which_into_fills_13_5
+claim	P1 the target is the nearest node around the name, not any above it: an indicator or an index ends the walk	crates/cobaltite-semantics/src/embedded.rs is_filled_by_into
+valid	P2 a group with locators under a redefined and a redefining item, a FILLER, a cursor variable and a table: one implicit update for each locator, none for the others	crates/cobaltite-semantics/tests/uses.rs locators_which_into_fills_13_5
+claim	P2 a name with two possible targets gets Any and no implicit use	crates/cobaltite-semantics/src/uses.rs embedded(): the pattern takes exactly one target
+valid	P3 DAT001 and DAT003 with ALLOCATE and without, INTO only, a redefinition of the locator, the group read and not read	crates/cobaltite-semantics/tests/uses.rs remarks_beside_locators_13_5
+valid	P4 INVOKE X, E(I), OB, OT(I) AS C, OB AS OBJECT, comment and empty line before AS, BY VALUE beside it	crates/cobaltite-semantics/tests/uses.rs what_stands_before_as_of_invoke_hrlhlhpdf90d
+claim	P4 alias once for USING, RETURNING and a part of the group, not for BY VALUE and another occurrence	apps/cobaltite-cli/tests/graph_cases.rs cases_of_the_table (DFL-880, 881)
+claim	P5 no linkage-memory for an object reference before AS; LKP-165, 166 and 200 as before	apps/cobaltite-cli/tests/graph_cases.rs data_of_invoke_as_server_express_2_0_opfwin_18_2_2_hrlhlhpdf90d
+reader	P5 T1063 (constants) reads the same uses: a constant is no object reference, so its Any with in_out of INVOKE ... AS is that of the base	crates/cobaltite-semantics/src/uses.rs is_object_sent asks for Usage::ObjectReference
+valid	P6 each statement with an SQLDA, :DA and DA, for Db2 and OpenESQL: uses, words, address once	apps/cobaltite-cli/tests/graph_cases.rs an_sqlda_in_each_statement_sc27_8859_p1985
+claim	P6 the same words of check and run for DA which is not described, and with a copybook which was not read	~/.cobaltite/scratch-moved/T1132/words.log
+claim	P6 Pro*COBOL is as before: DFL-674 to 680 and descriptors_of_pro_cobol	crates/cobaltite-semantics/tests/uses.rs descriptors_of_pro_cobol
+claim	P6 without EXEC SQL nothing is looked for: sql_statements returns before its walk	crates/cobaltite-semantics/src/areas.rs sql_statements
+claim	OpenESQL: the colon is optional in DESCRIBE, FETCH, EXECUTE and OPEN, also behind SELECT LIST FOR and BIND VARIABLES FOR (not in the design; corrected there)	reference/micro-focus/enterprise-developer-11.0-en/elf1742952514882.html
+valid	P7 RESET behind labels of HANDLE CONDITION and AID, fall through, GO TO DEPENDING, out of PERFORM THRU, behind a PERFORM which ends in STOP RUN, behind its own LABEL, in a declarative	apps/cobaltite-cli/tests/graph_cases.rs ways_to_handle_abend_reset_sc34_7401_p372
+claim	P8 the lost line is back; each removed line of the diff was read, no other is lost	crates/cobaltite-interp/src/memory.rs:351
+claim	P9 a statement of a USE BEFORE REPORTING procedure is by itself, the entry behind it by TERMINATE	apps/cobaltite-cli/tests/flow_trace.rs the_record_has_the_way_to_the_statement
+claim	P10 each entry has the GENERATE of its own report; the last statement for reports is kept for each activation, so a new call has none	apps/cobaltite-cli/tests/flow_trace.rs two_reports_are_told_apart
+valid	P11 uppermost for inside, innermost for later-call; OUTR/S/INNR and SUBG with GIVING, GLOBAL and EXTERNAL, each with its lost edge	apps/cobaltite-cli/tests/flow_trace.rs only_the_excused_side_of_a_pair_is_replaced; apps/cobaltite-cli/tests/flow_trace.rs a_call_which_passes_the_item_on_is_asked
+valid	P12 passes: ON EXCEPTION, an element in a loop, a group whose part is changed, BY CONTENT, BY VALUE, GIVING, INVOKE, LINK; the lost USES of each is a finding	apps/cobaltite-cli/tests/flow_trace.rs the_record_has_what_is_passed
+claim	P12 the copy for BY CONTENT is a place without an item, so it is left out	crates/cobaltite-ir/src/calls.rs:1284
+valid	P13 external: passed to a parameter and to an own description; xctl: LINK, LINKAGE, without the read; control: other item, other report, other entry; fields: INPUT, OUTPUT, I-O, one field each	apps/cobaltite-cli/tests/flow_trace.rs an_external_item_is_excused_only_where_it_is_not_passed; apps/cobaltite-cli/tests/flow_trace.rs the_commarea_of_xctl_is_a_copy; apps/cobaltite-cli/tests/flow_trace.rs only_a_control_is_put_back_at_the_first_entry; apps/cobaltite-cli/tests/flow_trace.rs each_field_of_a_cd_is_asked_for
+when	xctl: without WORKING-STORAGE, XCTL or the read of the item it is a finding	row FLT-026
+when	control: only an item of CONTROL of this report, at its first entry, reads only by TERMINATE and there also at footings	row FLT-030
+when	later-call: only an item of LINKAGE in the area of a parameter, and only with the pair of the caller in the record	row FLT-023
+when	an implicit update of locators: only Pro*COBOL, only outside of a block	rows DFL-856, 857
+when	INVOKE ... AS: the form is of Micro Focus, with an object reference also of NetCOBOL	rows DFL-836, 844
+when	bare SQLDA: not behind SQL, GLOBAL, LOCAL nor in the statements of ANSI dynamic SQL	row DFL-878
+question	copybook twice, contained programs, classes: a statement is found by program, place and COPY chain; two sources of one name	row FLT-028; apps/cobaltite-cli/tests/flow/mod.rs graph()
+question	incremental: abend-program, address and the accesses come from one program and its tree alone, so no other unit has to be made again	crates/cobaltite-graph/src/handles.rs resets_of_outside(flow)
+claim	the record area of a GLOBAL file has no item; the CALL and the READ below name it by the file: the same one by name (undefined-global-read-ibm). Without the USES of the READ it is a finding	apps/cobaltite-cli/tests/flow_trace.rs a_global_item_is_asked_for_below_the_call
+claim	a pair with the area of a CD whose bytes have no field which the statement uses has no edge to ask for	apps/cobaltite-cli/tests/flow_trace.rs each_field_of_a_cd_is_asked_for
+claim	P15 the edges of batch 296 in the guide are T1123 by the decision of 2026-12-29	.claude/ledger/tasks/T1132-graph-causes-left-in-known.md
+refusal	none: no program is refused by this change; run, compile and Java are the same	none: grep of the diff has no new message
+claim	P9 by is the GENERATE only in entries of the REPORT SECTION, also in path and writer_path: the recorder itself has the places (ReportPlaces, Kind::Entry), the repair behind it is gone; the end of a program is Kind::Other and by itself	crates/cobaltite-interp/src/memory.rs at()
+claim	a line is printed at its LINE clause, which is in the entry	apps/cobaltite-cli/tests/flow_trace.rs a_line_clause_is_in_its_entry
+claim	use-global tells the OPEN itself, the CALL above it, and the next execution of the procedure; not an edge inside of the procedure, not where a way is open	apps/cobaltite-cli/tests/flow_trace.rs through_a_use_global_procedure_no_edge_is_asked_for
+claim	use-reporting tells only no-path, a side in the section, and the word at a statement for that report	apps/cobaltite-cli/tests/flow_trace.rs through_a_use_before_reporting_procedure_no_edge_is_asked_for
+claim	a GENERATE does not reach itself at its second entry; executed again it does, and its USES stay	apps/cobaltite-cli/tests/flow_trace.rs a_generate_does_not_reach_itself
+reader	who else asks which statements are in a USE BEFORE REPORTING section: grep beforeReportingDeclarative	crates/cobaltite-semantics/src/report_groups.rs with_procedures (graph) and facts (record), by the same clause and target
+reader	who calls run_recording, which has a parameter more	apps/cobaltite-cli/src/run.rs and crates/cobaltite-interp/tests/recording.rs, by grep
+when	use-global for a later pair: also the statement which entered the activation; for one execution never	rows FLT-047, 048
+when	the number of a report statement ends with another statement outside of a USE BEFORE REPORTING section, with the end of a program and with a new activation	row FLT-051
+question	what the comparison does not see: a value set before the CALL and read by the USE GLOBAL procedure	design/flow-trace.md, Known limits
+claim	P14 25 lines: 24 and one of its own for the index-name of DB105A; no other line was changed	apps/cobaltite-cli/tests/flow/known.tsv
+valid	rule index-name: excused index-names. Just outside, a finding: the same without the USES of IX: 5 findings	apps/cobaltite-cli/tests/flow_trace.rs
+valid	rule inside: excused global-inside; giving-global, where a CALL passes the item on; global-index and a GLOBAL record area. Just outside, a finding: without the USES of the statement below; an argument which is passed (argument)	apps/cobaltite-cli/tests/flow_trace.rs
+valid	rule inside, pairs: excused global-and-passed: the CALL which passes G stands for itself, a correct graph. Just outside, a finding: the same without the edge 9 to 15; global-inside without 15 to 21, though the IF beside it has one	apps/cobaltite-cli/tests/flow_trace.rs
+valid	rule external: excused invoke-returning-asked-mf. Just outside, a finding: external-passed: the USES of a passed item lost, for SPAR and SOWN	apps/cobaltite-cli/tests/flow_trace.rs
+valid	rule report: excused report-mf; line-counter, at a LINE clause. Just outside, a finding: two-reports: GENERATE D2 loses A, GENERATE D1 has it	apps/cobaltite-cli/tests/flow_trace.rs
+valid	rule control: excused report-mf. Just outside, a finding: another item, the control of another report, another entry, a read at the page heading	apps/cobaltite-cli/tests/flow_trace.rs
+valid	rule xctl: excused cics-link-described-ebcdic-mf. Just outside, a finding: LINK; an item of LINKAGE; without the read	apps/cobaltite-cli/tests/flow_trace.rs
+valid	rule later-call: excused calls. Just outside, a finding: without the edge from CALL to CALL; without that pair in the record	apps/cobaltite-cli/tests/flow_trace.rs
+valid	rule fields: excused mcs, cd-kinds; MOVE to the source before ENABLE, a correct graph. Just outside, a finding: one lost field of each kind of CD; the queue which MOVE gave to ENABLE	apps/cobaltite-cli/tests/flow_trace.rs
+valid	rule told: abend-program: excused cics-abend-exit-reset-ibm. Just outside, a finding: without the word; a RESET to which the writer has no way	apps/cobaltite-cli/tests/flow_trace.rs
+valid	rule told: SQLVAR: excused sql-ibm. Just outside, a finding: without address at the statement	apps/cobaltite-cli/tests/flow_trace.rs
+valid	rule told: use-global: excused use-global: CALL, OPEN and the next execution, correct graphs. Just outside, a finding: without the word; an edge inside of the procedure; one with an open way	apps/cobaltite-cli/tests/flow_trace.rs
+valid	rule told: use-reporting: excused use-reporting. Just outside, a finding: without the word; with it only at a GENERATE of another report	apps/cobaltite-cli/tests/flow_trace.rs
+valid	rule left out: a report statement to itself: excused lines-twice, the first GENERATE. Just outside, a finding: lines-twice, the GENERATE in the loop: the pair is there, and a finding without its edge	apps/cobaltite-cli/tests/flow_trace.rs
+told	design/cases/openesql-describe-cursor.tsv ODC-035 said "the access any" for the SQLDA: corrected to update, with the same test	grep SQLDA in docs and design; design/cases/openesql-describe-cursor.tsv
+told	graph-export: the lines on INVOKE, SQLDA, locators, alias, address and abend-program, and the table format 24 to 25: corrected in en, zh and ja	grep INVOKE, SQLDA, abend-program; docs/ai/graph-export/README.md
+told	graph-export, storage which is given away by INVOKE A AS C: still true, by the same use with in_out	docs/ai/graph-export/README.md:1023
+told	unused-values: rows for INVOKE ... AS and the SQLDA without a colon in en, zh and ja; the rest of the page is still true	docs/using/unused-values.md
+told	lint.md, what DAT001 to 003, CAL001 and CAL002 mean, and the counts of the Pro*COBOL descriptors: still true, the rules are the same	docs/using/lint.md:65
+told	compatibility: INVOKE ... AS and SQLDA there tell what run does, which is the same; no row tells of the graph	docs/dialects/compatibility/oo-micro-focus.md:948
+told	mf-linkage-parts LKP-165, 166, 184 and 200: still true; its text on INVOKE ... AS has the object reference now	design/mf-linkage-parts.md:175
+told	dataflow rows with the access any: DFL-677, 679 (REF), 680 (Pro*COBOL) and those of CICS and files are other statements, still true; USE GLOBAL and USE BEFORE REPORTING of the known limits are still told and not edges	design/cases/dataflow.tsv
+told	flow-trace.md and reads.md: causes and lines of known.tsv which went are out of the table of causes	design/flow-trace.md

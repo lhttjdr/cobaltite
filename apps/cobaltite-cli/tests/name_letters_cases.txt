@@ -1842,3 +1842,152 @@ end program "f".
 --- out
 --- told
 CALL of f, whose call prototype f counts only if its name is f and not F
+=== calls-1354-settled just outside: the other half of the name does not count once the run has settled that names are as they are written (HRCDRHCDIR1R, HRCDRHCDIR3F of VC 11.0)
+--- status stops dialect MF compiled yes java yes
+$set foldcallname"LOWER"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "OTHER"
+set p to entry "sub"
+call p
+stop run.
+end program M.
+*>file two.cbl
+$set case
+program-id. Sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program Sub.
+program-id. other.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "other" n
+exit program.
+end program other.
+--- out
+other1
+--- told
+there was no program "sub" when SET gave it the address (HRLHLHPDFC03)
+=== calls-1354-not-settled the same before: the name finds SUB only in capitals (HRCDRHCDIR1R, HRCDRHCDIR3F of VC 11.0)
+--- status stops dialect MF compiled yes java yes
+$set foldcallname"LOWER"
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+set p to entry "sub"
+call p
+stop run.
+end program M.
+*>file two.cbl
+$set case
+program-id. Sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program Sub.
+--- out
+--- told
+SET ... TO ENTRY sub with FOLD-CALL-NAME"LOWER" and without CASE
+=== calls-1318-prototype just outside: a contained program is that of a prototype in any letters, and is described otherwise (HRLHLHPDFX02 of ED 2.1, HRLHLHDPF602)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. "in1" is external.
+data division.
+linkage section.
+01 a pic 9(4) comp-5.
+procedure division using by value a.
+end program "in1".
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+display "no"
+stop run.
+program-id. IN1.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "in" n
+exit program.
+end program IN1.
+end program M.
+--- out
+--- told
+which describes it otherwise
+=== calls-1299-convention just outside: a routine has the name of a program with another call convention: not refused before the run, as by the other reading the routine answers (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDF804)
+--- status stops dialect MF compiled yes java no
+--- not yet not supported in Java: the call convention 1024
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+display "start"
+call "cbl_or"
+stop run.
+end program M.
+program-id. cbl_or.
+environment division.
+configuration section.
+special-names.
+    call-convention 1024 is rmconv.
+procedure division rmconv.
+display "cbl_or"
+goback.
+end program cbl_or.
+--- out
+start
+--- told
+CALL of cbl_or, which finds the program cbl_or only if its name is cbl_or and not CBL_OR: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "cbl_or" or PROGRAM-ID "CBL_OR" does
+=== calls-1349-as just outside: AS in the REPOSITORY has the name of the prototype in capitals, as it can be (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHPDF206)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. pp is prototype.
+procedure division.
+end program pp.
+program-id. M.
+environment division.
+configuration section.
+repository.
+    program pp as "PP".
+data division.
+working-storage section.
+01 x pic x(8).
+procedure division.
+call pp
+stop run.
+end program M.
+program-id. pp.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "pp" n
+exit program.
+end program pp.
+--- out
+pp1

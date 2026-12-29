@@ -289,6 +289,19 @@ fn first_of_two_errors_with_a_parameter_hrlhlhpdf620s001() {
     }
 }
 
+/// How many occurrences a group has (HRLHLHPDF40F) is found before a part of it which can end behind it (HRLHLHEXAM04): a count which is no
+/// number is told, and not that the argument is too short. CALLS-1387.
+#[test]
+fn occurrences_before_a_part_behind_the_argument_hrlhlhpdf40f_hrlhlhexam04() {
+    let called = |part: &str| program("BEHINDS", "", "01 L.\n 03 C PIC 9.\n 03 E PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON C.", " USING L", &format!("DISPLAY 'in' DISPLAY L{part} GOBACK."));
+    let main = |value: &str| program("BEHINDM", &format!("01 R PIC XX VALUE '{value}'."), "", "", "CALL 'BEHINDS' USING R STOP RUN.");
+    let is_no_number = ("C does not have a valid number in it", "is not a number");
+    ends_with_texts("behind-count", &[main("bx"), called("(5:4)")], Dialect::MicroFocus, "in\n", is_no_number.0, is_no_number.1);
+    ends_with("behind-end", &[main("1x"), called("(5:4)")], Dialect::MicroFocus, "in\n", "L goes up to byte 8, but the program was called with something of 2 bytes");
+    assert_eq!(interpreted_by(&[main("1x"), called("(2:1)")], Dialect::MicroFocus), "in\nx\n");
+    check_groups_by("behind-within", &[vec![main("1x"), called("(2:1)")]], &[], Dialect::MicroFocus);
+}
+
 /// A subscript which the statement itself sets is looked at when its receiver has its turn, so that only the missing parameter is told
 /// (HRLHLHPDF620S001), as docs/using/calls.md has it.
 #[test]

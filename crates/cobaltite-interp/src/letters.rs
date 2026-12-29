@@ -34,7 +34,8 @@ impl Machine<'_> {
         let goes = match letters::look(self.programs, &program.rules, self.current.program, wanted, settled) {
             Err(doubt) => Goes::Point(doubt),
             Ok(look) => {
-                let is_entered = |id| self.is_active(id) || self.has_available_entries(id);
+                // One which is running was not cancelled either.
+                let is_entered = |id| self.has_available_entries(id);
                 // With a description of the input a name of which it does not tell ends the run in spite of the phrase (`Calls::next`).
                 let goes_on = has_phrase && self.described.is_none() || self.answers(wanted.name);
                 letters::judge(&look, wanted.by, goes_on, is_entered, &mut settled)

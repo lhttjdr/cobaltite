@@ -613,3 +613,14 @@ batch	task	first review	cause of each return
 298	T1166	return	a rule read by --dialect in the parser and by the rules' syntax in semantics
 297	T1126	return	a flag set from "a copy was made" hides a stop when storage only might be shared
 297	T1118	return	places of phrases in a coverage report: text from a copybook inside the statement, a copybook copied twice
+297	T1017	return	a table of routines asked without the condition under which the run has them (SQLLIB only with Pro*COBOL)
+297	join	return	a task relies on a check which another task of the batch moved elsewhere (Cobol.reach to Cobol.there)
+297	T1126	return	a copy of the sender hides what a rule does with the original (GnuCOBOL: sign corrected in the sender, overlap refused)
+297	IT case 23	return	two tasks read the sender of a MOVE by their own path (T1133 half byte, T1126 held copy)
+298	T1165	return	a place that holds names of another kind (parameters of DO CALL) under one rule for all names; a refusal taken as certain without a page
+298	T1063	return	an exemption or condition wider than the sentence it rests on; one question (which K) answered in five places in two ways
+298	T1137	return	other pages and rows which tell the state before the task (calls.md, calls.tsv) not looked for; a row claims dialects its test does not have
+298	T1063	return	round 2: a decision of the PM took the word CONSTANT for the clause although the pages lean to the name; parameters narrower than the page
+298	T1137	return	code: P1 to P14 hold; an expected value of a new test taken from our own output, not from the page (DEBUG-SUB-1)
+298	T1132	return	a condition of a rule without a control: no test fails when the condition is dropped
+298	T1132	return	code: product code right; an excuse of the comparison wider than its table (second destination), names compared over all programs

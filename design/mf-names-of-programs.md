@@ -220,7 +220,7 @@ If no program of the run is open, no `CALL` has a mark and no program has `lower
 | "Is there such a program": `library.rs`, `ir/programs.rs` (`missing_routines` and `keep_links_to_copies`), `untold_arguments`, `refused_call` of `mq.rs` and `opentp1.rs`, `can_miss_program` of Java | a name which either half finds is there |
 | "Can it be missing": what `ON EXCEPTION` can meet, `described_data` of `emit.rs`, the statuses which follow a `CALL` | a name which one half does not find can be missing |
 | `refused_calls`: conventions, `RETURNING` first, two storages for one parameter | the program or entry point of each half that finds one. It refuses before the run only if no reading lets the `CALL` go on: each half finds what is refused, or finds nothing and the `CALL` has no phrase and no routine has the name. With a phrase, a half which finds nothing goes on, as another `CALL` can have settled it. Else the check at the statement refuses, for the program which is called then |
-| `shared_names` | as today where the halves agree; it skips the others |
+| `shared_names` | what both halves find; also a `CALL` without a phrase where one finds several programs and the other nothing, as the run ends by both. It skips the others, which `open_letters` has |
 | `called_by_literal`, `seen_from` of Java | every program which one of the halves finds |
 
 ### 9. TRUNCCALLNAME

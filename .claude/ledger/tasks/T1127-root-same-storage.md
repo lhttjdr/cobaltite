@@ -12,7 +12,7 @@ branch: t1127-shared-storage
 depends: [T1045, T1126, T1017]
 claims: [design/shared-storage.md, design/cases/shared-storage.tsv, design/probes/shared-storage]
 progress: 30
-batch: 298
+batch: 299
 ---
 
 ## Brief

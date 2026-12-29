@@ -1866,6 +1866,12 @@ impl<'a> Translator<'a> {
                 return self.no(format!("CALL of {name} with {} after RETURNING, which is an object reference", a.name));
             }
         }
+        // What BY CONTENT and BY VALUE copy has to be there, also if the program which is called does not use it: Java makes no copy then.
+        let is_used = |a: &Place| call.arguments.iter().zip(&to.parameters).any(|(x, p)| std::ptr::eq(&x.place, a) && p.name.is_some());
+        let copied: Vec<&Place> = call.arguments.iter().map(|a| &a.place).filter(|a| call.copy_of(a).is_some()).collect();
+        if copied.iter().any(|a| !is_used(a)) {
+            copied.into_iter().filter_map(|a| call.copy_of(a)).try_for_each(|from| self.check_given_operand(from))?;
+        }
         // [MF] The program starts with a MOVE of what each parameter which is not in its LINKAGE SECTION is called with.
         let missing = to.ir.copied_parameters.iter().find(|c| entering.is_none() && !c.is_overwritten && c.number >= call.arguments.len());
         if let Some(c) = missing {

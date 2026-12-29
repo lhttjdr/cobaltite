@@ -968,8 +968,7 @@ impl Lowerer<'_> {
                 let Operand::Text(bytes) = self.cut_name(mapped, node)? else { unreachable!("a literal stays one") };
                 self.name_of(&bytes, "CALL", node)
             };
-            let in_capitals = InCapitals { name: name_of(capitals)?, program_id: name.clone() };
-            name_in_capitals = Some(in_capitals).filter(|c| name_of(name).is_ok_and(|n| n != c.name));
+            name_in_capitals = Some(InCapitals { name: name_of(capitals)?, program_id: name.clone() });
         }
         let prototype = p.letters.as_ref().map(|l| CallPrototype {
             counts: if l.in_capitals { cobaltite_runtime::letters::Reading::InCapitals } else { cobaltite_runtime::letters::Reading::AsWritten },

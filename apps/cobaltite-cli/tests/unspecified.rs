@@ -849,6 +849,13 @@ fn settings_and_commands_of_the_guide_on_calls_hrcdrhcdir7k_hrlhlhdpf602() {
 /// with bytes which are not known, and does the same as `run` with all of them.
 #[test]
 fn a_compiled_program_refuses_bytes_which_are_not_known() {
+    let options = match native::options() {
+        Ok(options) => options,
+        Err(why) => {
+            eprintln!("Skipped: {why}");
+            return;
+        }
+    };
     for of in ["docs", "docs/zh", "docs/ja"] {
         let page = std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("../../{of}/using/calls.md"))).unwrap().replace('\r', "");
         let part = &page[page.find("program-id. LOOKS.").unwrap()..];
@@ -857,7 +864,9 @@ fn a_compiled_program_refuses_bytes_which_are_not_known() {
         assert!(page.contains("not supported in compiled programs: "), "{of}");
         let dir = folder(&format!("guide-looks-{}", of.replace('/', "-")), None);
         std::fs::write(dir.join("LOOKS.cbl"), &source).unwrap();
-        let made = cobaltite(&dir, &["compile", "--dialect", "MF", "--format", "FREE", "-o", "looks", "LOOKS.cbl"]);
+        let mut args = vec!["compile", "--dialect", "MF", "--format", "FREE", "-o", "looks", "LOOKS.cbl"];
+        args.extend(options.iter().map(String::as_str));
+        let made = cobaltite(&dir, &args);
         assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
         let ran = |toml: &str| {
             std::fs::write(dir.join("input.toml"), toml).unwrap();
