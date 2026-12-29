@@ -9146,3 +9146,71 @@ END PROGRAM M.
 04
 --- items
 X1=3 X2=4
+=== DAT-663 ISO:2002 with the rules ISO1985, fixed format: the comma in column 72 and the period of the entry in a continued line, `-    .`: `PIC 99,` (ISO/IEC FCD 1989:2001, 13.16.38 rule 8 (p. 321): the period follows immediately)
+--- options --dialect iso:2002 --rules ISO1985 --format FIXED
+--- status 0 run yes compiled yes java yes check yes graph n/a
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 X PIC                                                      99,
+      -    .
+       PROCEDURE DIVISION.
+       MOVE 5 TO X
+       DISPLAY X
+       STOP RUN.
+       END PROGRAM M.
+--- out
+05,
+=== DAT-664 ISO:2002 with the rules IBM: `01 X PIC 99, .` `DISPLAY "RAN" DISPLAY X`; the dialect of the source counts (ISO/IEC FCD 1989:2001, 13.16.38 rule 8 (p. 321) against item 101 (p. 837))
+--- options --dialect iso:2002 --rules IBM
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 99, .
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the picture 99, with a space between its last symbol and the period of the entry
+=== DAT-665 IBM with the rules MF: `01 X PIC 99, . 01 Y PIC 99. .` `MOVE 5 TO X MOVE 5 TO Y DISPLAY X DISPLAY Y`; the dialect of the source counts (Enterprise COBOL 6.4 Language Reference, p. 794)
+--- options --dialect ibm --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC 99, .
+01 Y PIC 99. .
+PROCEDURE DIVISION.
+MOVE 5 TO X
+MOVE 5 TO Y
+DISPLAY X
+DISPLAY Y
+STOP RUN.
+END PROGRAM M.
+--- out
+05,
+05.
+=== DAT-666 ISO:2002 with the rules ISO1985, a constant in the picture: `78 N VALUE 3. 01 X PIC -(N), .` `DISPLAY "RAN" DISPLAY X`: the sign is a floating one (ISO/IEC FCD 1989:2001, 13.16.38 rule 8 (p. 321) against item 101 (p. 837))
+--- options --dialect iso:2002 --rules ISO1985
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 N VALUE 3.
+01 X PIC -(N), .
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+DISPLAY X
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the picture -(N), with a space between its last symbol and the period of the entry

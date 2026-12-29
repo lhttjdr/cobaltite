@@ -576,7 +576,7 @@ impl Checker<'_> {
         }
         for entry in all_below(&p.node, "reportGroupDescriptionEntry") {
             let picture = entry.child_named("pictureClause").and_then(|c| c.children().into_iter().find(|c| c.is_node()));
-            let picture = picture.and_then(|n| crate::Picture::parse(&crate::picture::string_of(&n, &p.pictures), &p.pictures).ok());
+            let picture = picture.and_then(|n| crate::Picture::parse(&crate::picture::string_of(&n, &p.pictures, &|_| None), &p.pictures).ok());
             let literal = entry.child_named("reportSectionValueClause").and_then(|c| c.child_named("literal"));
             if let (Some(node), true) = (literal, picture.is_some_and(|p| p.category == Category::NumericEdited)) {
                 self.signed_edited_value(&node, &text_of(&node), &Kind::NumericEdited);

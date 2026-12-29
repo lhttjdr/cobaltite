@@ -41,7 +41,7 @@ Nothing is written when a step refuses.
 - The comparison is the last guard and not the reason why a layout is right: each place which moves text keeps it by itself.
 - **A space next to punctuation stays where taking it away would give a picture another end** ([data-descriptions.md](data-descriptions.md#where-a-picture-ends)): `PIC 99, .` is not `PIC 99,.`. `space_between` goes by the text alone, for all code, before its other rules: there is a space if the two tokens were apart and
   - the one before is `,` or `.`, and the next one is `,`, `;` or `.`; or
-  - the next one is `,` or `.`, and anything but a blank stands right behind it: a word, as in `PIC 99 ,VALUE 5`, a digit, or punctuation. Both callers have to find this out from the tokens which follow, as they do for `begins_digits`.
+  - the next one is `,` or `.`, and anything but a blank stands right behind it: a word, as in `PIC 99 ,VALUE 5`, a digit, or punctuation. Both callers have to find this out from the tokens which follow, with `behind`.
 - A file whose tokens do not have all of its text is refused (`written_back`), as writing the tokens would lose the rest. So a new thing which the reader takes away is found and not lost.
 - What follows `::` is the name of a member, never a reserved word, also where the grammar has no node for it.
 - A tab is spaces for the reader, so a tab behind x"00", which `NULL-ESCAPE` escapes (GUID-4B78F3D5), cannot be written back and is refused.

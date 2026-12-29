@@ -599,7 +599,7 @@ fn a_space_before_the_period_of_a_picture_udt076() {
         format!("not supported: the picture {picture} with a space between its last symbol and the period of the entry: write PIC {picture}. for an item which shows the {what}, or PIC {without}. for one without it (UDT076 ")
     };
     for (name, dialect) in [("ISO:2002", Dialect::Iso1985), ("ISO:2014", Dialect::Iso1985), ("HITACHI", Dialect::Hitachi)] {
-        for (picture, what) in [("99,", "comma"), ("99.", "period"), ("9.99,", "comma"), ("--,", "comma"), ("9(N),", "comma")] {
+        for (picture, what) in [("99,", "comma"), ("99.", "period"), ("9.99,", "comma"), ("--,", "comma"), ("9(N),", "comma"), ("-(N),", "comma"), ("+(N).", "period")] {
             let item = picture.replace('N', "3");
             for (data, item) in [
                 (format!("78 N VALUE 3.\n01 X PIC {picture} ."), Some(item.as_str())),
@@ -620,6 +620,16 @@ fn a_space_before_the_period_of_a_picture_udt076() {
             let (told, pictures) = of(name, dialect, &format!("01 X {data}"), false);
             assert!(told.is_empty() && pictures == [expected], "{name} {data}: {told:?} {pictures:?}");
         }
+    }
+    // The constant has its value: with 1 the sign is a fixed one, with nothing behind it.
+    let (told, pictures) = of("ISO:2002", Dialect::Iso1985, "78 N VALUE 1.\n01 X PIC 9-(N), .", false);
+    assert!(told.is_empty() && pictures == ["9-(1)"], "{told:?} {pictures:?}");
+    let (told, pictures) = of("IBM", Dialect::Ibm, "78 N VALUE 3.\n01 X PIC -(N), .", false);
+    assert!(told.is_empty() && pictures == ["-(3),"], "{told:?} {pictures:?}");
+    // By the dialect of the source, and not by that of the rules.
+    for (name, dialect, is_told) in [("ISO:2002", Dialect::Ibm, true), ("ISO:2002", Dialect::MicroFocus, true), ("HITACHI", Dialect::Ibm, true), ("IBM", Dialect::MicroFocus, false), ("IBM", Dialect::Iso1985, false), ("IBM:6.4", Dialect::MicroFocus, false), ("MF", Dialect::Ibm, false)] {
+        let (told, _) = of(name, dialect, "01 X PIC 99, .", false);
+        assert_eq!(told.iter().filter(|t| t.1.contains("(UDT076 ")).count(), usize::from(is_told), "{name} {dialect:?}: {told:?}");
     }
     for (name, dialect, expected) in [("IBM", Dialect::Ibm, ["99,", "99.", "-(3),", "PP99,"]), ("MF", Dialect::MicroFocus, ["99", "99", "-(3)", "PP99"]), ("ISO:1985", Dialect::Iso1985, ["99", "99", "-(3)", "PP99"])] {
         let (told, pictures) = of(name, dialect, "01 X PIC 99, .\n01 Y PIC 99. .\n01 Z PIC -(3), .\n01 W PIC PP99, .", false);

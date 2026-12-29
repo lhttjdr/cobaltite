@@ -303,10 +303,11 @@ fn program(
     }
     if let Some(d) = part(unit, "dataDivision") {
         let (section, file, open, last) = (Section::Other, None, Vec::new(), None);
-        DataBuilder { p: &mut p, precompiler, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false }.walk(&d);
-        p.blank_when_zero_with_star(&d);
-        p.space_before_the_period(&d);
-        p.pictures_of_groups();
+        let mut builder = DataBuilder { p: &mut p, precompiler, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false };
+        builder.walk(&d);
+        builder.p.blank_when_zero_with_star(&d);
+        builder.space_before_the_period(&d);
+        builder.p.pictures_of_groups();
     }
     // [MF] The entries of a call prototype without the header of the data division or of a section:
     // the TYPEDEFs of sample.cpy, the example of call prototypes (HRLHLHEXAM02 of 3.0 to 11.0,
@@ -430,36 +431,6 @@ impl Program {
                 self.issue(Certainty::Sure, ids::DATA_BWZ_STAR, &clause, format!(
                     "BLANK WHEN ZERO cannot be given for the picture {string}, which has *, with NOBWZSTAR{which}"
                 ));
-            }
-        }
-    }
-
-    /// The point UDT076: a picture with a comma or a period as its last symbol, spaces, and the period of the entry. By ISO/IEC FCD
-    /// 1989:2001, 13.16.38, rule 8 (p. 321), the separator period follows immediately; by its list of changes, item 101 (p. 837),
-    /// spaces may precede it. The parser leaves such a string for the standard from 2002 on, for Hitachi, which has its functions, and
-    /// for IBM, whose page settles it (Enterprise COBOL 6.4 Language Reference, p. 794).
-    fn space_before_the_period(&mut self, division: &Rc<Tree>) {
-        if self.settings.rules.space_before_period_of_picture_is_told() {
-            return;
-        }
-        for string in all_below(division, "pictureString") {
-            let text = crate::picture::string_of(&string, &self.pictures);
-            let (what, without) = match (text.strip_suffix(','), text.strip_suffix('.')) {
-                (Some(without), _) => ("comma", without),
-                (_, Some(without)) => ("period", without),
-                _ => continue,
-            };
-            if !crate::picture::is_before_a_space(&string) {
-                continue;
-            }
-            let place = format!(
-                "not supported: the picture {text} with a space between its last symbol and the period of the entry: write PIC {text}. for an item which shows the {what}, or PIC {without}. for one without it"
-            );
-            match cobaltite_rules::unspecified::registry().decide("UDT076", &self.settings.rules.unspecified).noted() {
-                Err(refusal) => self.issue(Certainty::Sure, ids::DATA_PICTURE, &string, refusal.with(&place)),
-                // It belongs to the picture, as the parser and `string_of` have left it.
-                Ok("symbol") => {}
-                Ok(value) => unreachable!("UDT076 has the value symbol alone: {value}"),
             }
         }
     }
@@ -2139,8 +2110,8 @@ impl DataBuilder<'_> {
         let clause = |n: &str| node.child_named(n);
         let mut picture = None;
         if let Some(s) = clause("pictureClause").and_then(|c| first_below(&c, "pictureString")) {
-            let text = crate::picture::string_of(&s, &self.p.pictures);
-            self.with_lengths_of_items(&text);
+            self.with_lengths_of_items(&text_of(&s));
+            let text = crate::picture::string_of(&s, &self.p.pictures, &|n| self.number(n));
             match Picture::parse(&self.with_constants(&text), &self.p.pictures) {
                 Ok(pic) => picture = Some(pic),
                 Err(e) => {
@@ -2378,6 +2349,36 @@ impl DataBuilder<'_> {
             incomplete: false,
             after_gap: std::mem::take(&mut self.after_gap) && parent.is_some(),
             layout: None,
+        }
+    }
+
+    /// The point UDT076: a picture with a comma or a period as its last symbol, spaces, and the period of the entry. By ISO/IEC FCD
+    /// 1989:2001, 13.16.38, rule 8 (p. 321), the separator period follows immediately; by its list of changes, item 101 (p. 837),
+    /// spaces may precede it. The parser leaves such a string for the standard from 2002 on, for Hitachi, which has its functions, and
+    /// for IBM, whose page settles it (Enterprise COBOL 6.4 Language Reference, p. 794).
+    fn space_before_the_period(&mut self, division: &Rc<Tree>) {
+        if self.p.settings.rules.space_before_period_of_picture_is_told() {
+            return;
+        }
+        for string in all_below(division, "pictureString") {
+            let text = crate::picture::string_of(&string, &self.p.pictures, &|n| self.number(n));
+            let (what, without) = match (text.strip_suffix(','), text.strip_suffix('.')) {
+                (Some(without), _) => ("comma", without),
+                (_, Some(without)) => ("period", without),
+                _ => continue,
+            };
+            if !crate::picture::is_before_a_space(&string) {
+                continue;
+            }
+            let place = format!(
+                "not supported: the picture {text} with a space between its last symbol and the period of the entry: write PIC {text}. for an item which shows the {what}, or PIC {without}. for one without it"
+            );
+            match cobaltite_rules::unspecified::registry().decide("UDT076", &self.p.settings.rules.unspecified).noted() {
+                Err(refusal) => self.p.issue(Certainty::Sure, ids::DATA_PICTURE, &string, refusal.with(&place)),
+                // It belongs to the picture, as the parser and `string_of` have left it.
+                Ok("symbol") => {}
+                Ok(value) => unreachable!("UDT076 has the value symbol alone: {value}"),
+            }
         }
     }
 

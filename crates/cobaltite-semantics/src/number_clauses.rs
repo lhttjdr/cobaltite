@@ -155,7 +155,7 @@ impl Program {
         let level = |e: &Rc<Tree>| e.child_named("levelNumber").and_then(|n| text_of(&n).parse::<u32>().ok()).unwrap_or_default();
         let string = |e: &Rc<Tree>| e.child_named("pictureClause").and_then(|c| first_below(&c, "pictureString"));
         // One which cannot be read is told where the entries are lowered.
-        let picture = |e: &Rc<Tree>| string(e).and_then(|s| Picture::parse(&string_of(&s, &self.pictures), &self.pictures).ok());
+        let picture = |e: &Rc<Tree>| string(e).and_then(|s| Picture::parse(&string_of(&s, &self.pictures, &|_| None), &self.pictures).ok());
         let clause = |e: &Rc<Tree>| ["blankWhenZeroClause", "blankWhenZero"].iter().find_map(|c| first_below(e, c));
         for (i, entry) in entries.iter().enumerate() {
             let name = entry.child_named(name_of_entry).map_or_else(|| "FILLER".to_string(), |n| name_of(&n));
