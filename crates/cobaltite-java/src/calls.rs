@@ -22,7 +22,7 @@ use crate::nest::Program;
 use crate::numbers::{is_scaled, Num, Type, ADDITIVE, PRIMARY, UNARY};
 use crate::places::{floating_of, number_of};
 use crate::sharing::{parameter_of, Sharing};
-use crate::statements::Reach;
+use crate::statements::{overlaps, Reach};
 use crate::stored::Format;
 use crate::syntax::{all_named, body, error, position, unsupported, Result};
 use crate::texts::Text;
@@ -63,7 +63,8 @@ pub(crate) struct World<'a> {
     /// Programs of IBM which are not in others and are called with a literal and NODYNAM:
     /// see `Program::calls_statically`.
     called_statically: BTreeSet<usize>,
-    /// All which each calls, also through others.
+    /// All which each calls, also through others, without INVOKE and the GLOBAL declaratives which are performed for its
+    /// files: one which is called again by these alone is found when it happens (`executed::Running`).
     pub reached: Vec<BTreeSet<usize>>,
     /// Those which each can call by a name in an item.
     by_item: Vec<Vec<usize>>,
@@ -173,18 +174,7 @@ impl<'a> World<'a> {
         }
         out.all = all;
         let calls = |i: usize| -> BTreeSet<usize> {
-            let called = out.all[i].1.blocks.iter().filter_map(|b| match &b.end {
-                End::Call { program: Operand::Text(name), .. } => {
-                    let is_dynamic = !out.all[i].1.calls_statically;
-                    // A name of bytes which are no characters is refused where the CALL is translated.
-                    let name = crate::encoded::literal_name(out.all[i].1, name).ok()?;
-                    let name = name.as_str();
-                    // [MF] Or the program of an entry point of an ENTRY statement.
-                    out.find(i, name, is_dynamic).or_else(|| out.find_entry(name, is_dynamic).ok().flatten().map(|e| e.0))
-                }
-                _ => None,
-            });
-            called.collect()
+            out.all[i].1.blocks.iter().filter_map(|b| out.called_by_literal(i, &b.end)).collect()
         };
         let mut direct: Vec<BTreeSet<usize>> = (0..out.all.len()).map(calls).collect();
         // An item can have the name of any program, but those which called
@@ -287,6 +277,32 @@ impl<'a> World<'a> {
         cobaltite_runtime::programs::find_entry(&programs, name, is_dynamic)
     }
 
+    /// The program which a CALL with a literal in a program finds, [MF] or that of an entry point of an ENTRY statement.
+    pub(crate) fn called_by_literal(&self, program: usize, end: &End) -> Option<usize> {
+        let End::Call { program: Operand::Text(name), .. } = end else { return None };
+        let lowered = self.all[program].1;
+        // A name of bytes which are no characters is refused where the CALL is translated.
+        let name = crate::encoded::literal_name(lowered, name).ok()?;
+        let is_dynamic = !lowered.calls_statically;
+        self.find(program, &name, is_dynamic).or_else(|| self.find_entry(&name, is_dynamic).ok().flatten().map(|e| e.0))
+    }
+
+    /// Those which a CALL by a name in an item can be for.
+    pub(crate) fn called_by_item(&self, program: usize) -> &[usize] {
+        &self.by_item[program]
+    }
+
+    /// The programs which a CANCEL in a program can be for.
+    pub(crate) fn cancelled_by(&self, program: usize, name: &Operand) -> Vec<usize> {
+        match name {
+            Operand::Text(name) => {
+                let name = crate::encoded::literal_name(self.all[program].1, name).ok();
+                name.and_then(|name| self.find(program, &name, true)).into_iter().collect()
+            }
+            _ => self.seen_from(program).into_iter().filter(|&i| self.is_called(i)).collect(),
+        }
+    }
+
     /// Which program a name stands for in another one: one in that, a COMMON
     /// one in those around it, or one which is not in another.
     /// `is_dynamic`: for a CALL which loads the program, or a CANCEL.
@@ -315,6 +331,39 @@ impl<'a> World<'a> {
         (0..self.all.len()).filter(|&i| self.find(program, &self.names[i], true) == Some(i) || is_hidden(i)).collect()
     }
 
+    /// Whether what is executed for a CALL or INVOKE can tell a copy of a place without an item, such as RETURN-CODE, from it. That
+    /// is one storage for an outermost program and those in it (CALLS-012). It can where one of them changes it and the parameter
+    /// is used, or the parameter is changed (`changes`) and one of them reads it. RETURN-CODE is so also without its name: a CALL
+    /// without RETURNING or GIVING changes it, and STOP RUN, and the end of a program which another one in there calls, read it.
+    /// LINAGE-COUNTER is changed by WRITE and OPEN (`changed_in`).
+    fn tells_register(&self, caller: usize, id: usize, a: &Place, changes: bool) -> bool {
+        let outermost = |i: usize| std::iter::successors(Some(i), |&i| self.parents[i]).last();
+        let is_code = is_return_code(a);
+        let is_it = |i: usize, q: &Place| {
+            let is_one = is_code || crate::markup::register(a).is_some() || self.owner(i, q.area) == self.owner(caller, a.area);
+            // Each file has a LINAGE-COUNTER, all with the same name.
+            let is_same = !is_linage_counter(a) || q.address == a.address;
+            q.item.is_none() && q.name == a.name && is_one && is_same
+        };
+        let reached = self.sharing.reached(id);
+        // The caller too, where it is called again.
+        reached.iter().chain([&id]).any(|&i| {
+            let piece = self.sharing.piece(i);
+            if outermost(piece.program) != outermost(caller) {
+                return false;
+            }
+            let (p, blocks) = (self.all[piece.program].1, self.blocks_of(piece));
+            let sets = blocks.iter().any(|b| matches!(b.end, End::Call { returning: None, .. }));
+            let reads = blocks.iter().any(|b| match &b.end {
+                End::Stop { given } => given.is_none(),
+                End::Leave { given, .. } => given.is_none() && (i != id || reached.contains(&id)),
+                _ => false,
+            });
+            let is_changed = is_code && sets || changed_in(p, &blocks).into_iter().any(|q| is_it(piece.program, q));
+            is_changed || changes && (is_code && reads || crate::data::places_in(p, &blocks).into_iter().any(|q| is_it(piece.program, q)))
+        })
+    }
+
     /// Those which a CALL in a program can be for.
     pub fn programs_called(&self, program: usize, name: &Operand) -> Vec<usize> {
         match name {
@@ -329,7 +378,7 @@ impl<'a> World<'a> {
 }
 
 /// All programs which this one calls, also through others.
-fn reached_from(i: usize, direct: &[BTreeSet<usize>]) -> BTreeSet<usize> {
+pub(crate) fn reached_from(i: usize, direct: &[BTreeSet<usize>]) -> BTreeSet<usize> {
     let (mut reached, mut stack) = (BTreeSet::new(), vec![i]);
     while let Some(j) = stack.pop() {
         stack.extend(direct[j].iter().filter(|&&k| reached.insert(k)));
@@ -350,13 +399,14 @@ impl<'a> Translator<'a> {
     }
 
     pub fn calls_others(&self) -> bool {
-        !self.world.reached[self.id].is_empty() || self.invokes()
+        !self.world.sharing.reached(self.id).is_empty() || self.invokes()
     }
 
     /// Whether it uses files, or a program does which it calls.
     pub fn has_files(&self) -> bool {
-        let all = self.world.reached[self.id].iter().chain([&self.id]);
-        all.into_iter().any(|&i| !self.interfaces[i].ir.files.is_empty())
+        let sharing = &self.world.sharing;
+        let all = sharing.reached(self.id).iter().chain([&self.id]);
+        all.into_iter().any(|&i| !self.interfaces[sharing.piece(i).program].ir.files.is_empty())
     }
 
     pub fn interface(&self) -> Interface<'a> {
@@ -872,7 +922,10 @@ impl<'a> Translator<'a> {
             if !is_pointer {
                 self.called_as(id, true);
             }
-            self.call_one(id, call)?;
+            self.by_item = true;
+            let called = self.call_one(id, call);
+            self.by_item = false;
+            called?;
             self.method.names = names;
             self.method.close("");
         }
@@ -1008,6 +1061,10 @@ impl<'a> Translator<'a> {
     /// one, was not called dynamically: see the CANCEL statement in its Language Reference.
     /// Its address is not good any more, but for GnuCOBOL it is.
     fn cancel_one(&mut self, id: usize) {
+        if self.world.sharing.running.is_cancelled(self.id, id) {
+            let text = cobaltite_runtime::programs::cancelled_before_it_came_back(&self.world.all[id].1.name);
+            self.method.line(format!("Cobol.checkNotRunning(\"{}\", {});", self.world.classes[id], crate::encoded::quoted_text(&text)));
+        }
         let forgets = !self.ir.rules.has_gnucobol_pointers() && self.world.all.iter().any(|(_, l)| program_names(l).next().is_some() || has_program_addresses(l));
         // A program which is not in another and was not called yet has nothing to cancel, as in the interpreter:
         // its class is not touched, which would make its object, and so its EXTERNAL records (T0312).
@@ -1126,8 +1183,31 @@ impl<'a> Translator<'a> {
             }
         }
         let passed = call.arguments.iter().zip(&to.parameters).filter(|(_, p)| p.name.is_some());
-        let passed: Vec<(Place, &Passing, &Parameter)> =
+        let mut passed: Vec<(Place, &Passing, &Parameter)> =
             passed.map(|(a, p)| (Place { cut: None, ..a.place.clone() }, &a.passing, p)).collect();
+        if let Some((_, a)) = call.arguments.iter().enumerate().find(|(n, _)| self.world.cannot_share(self.id, id, *n)) {
+            return self.no_call(format!("{name} gets {}, an object reference which something else there is too, and Java copies it", a.place.name));
+        }
+        // RETURN-CODE and other registers are no items, and so no `Cobol.Area` which is shared.
+        let registers: Vec<(&Place, bool)> =
+            passed.iter().filter(|(a, _, _)| a.item.is_none() && copy_of(a).is_none() && call.address_of(a).is_none()).map(|(a, _, p)| (a, p.changes)).collect();
+        if let Some((a, _)) = registers.iter().find(|(a, changes)| self.world.tells_register(self.id, id, a, *changes)) {
+            return self.no_call(format!("{name} gets {} BY REFERENCE, which is used or set there other than by the parameter, and Java copies it", a.name));
+        }
+        if registers.iter().any(|(a, changes)| *changes && is_linage_counter(a)) {
+            return self.no_call(format!("{name} gets LINAGE-COUNTER BY REFERENCE and changes it, and Java cannot set it"));
+        }
+        let is_twice = |(i, (a, changes)): (usize, &(&Place, bool))| registers[i + 1..].iter().any(|(b, other)| (*changes || *other) && a.area == b.area && overlaps(a, b));
+        if let Some((_, (a, _))) = registers.iter().enumerate().find(|&(i, r)| is_twice((i, r))) {
+            return self.no_call(format!("{name} gets {} BY REFERENCE twice, and Java copies it", a.name));
+        }
+        // An argument is the occurrence which it is when the CALL is made, whatever happens to its subscripts there.
+        for (a, _, p) in &mut passed {
+            let comes_back = p.changes && copy_of(&*a).is_none() && call.address_of(a).is_none();
+            if comes_back && self.can_move(id, call, a) && self.shared_storage(p, a)?.is_none() {
+                *a = self.held_place(a)?;
+            }
+        }
 
         let class = self.world.classes[id].clone();
         let mut object = self.object_of(id);
@@ -1140,9 +1220,17 @@ impl<'a> Translator<'a> {
             self.method.line(format!("{class} {object} = {class}.program;"));
         }
         // A call of a recursive program which can be running: it gets a frame of its own.
-        let is_again = self.invoked.is_none() && to.ir.is_recursive && (id == self.id || self.world.reached[id].contains(&self.id));
+        let is_known = id == self.id || self.world.reached[id].contains(&self.id);
+        let is_found = is_known || self.world.sharing.running.called.contains(&(self.id, id));
+        let has_addresses = crate::executed::has_addresses(to.ir);
+        let is_again = self.invoked.is_none() && to.ir.is_recursive && is_found && (is_known || !has_addresses);
+        // Only through a GLOBAL declarative or a method: whether it is running is known when the CALL is made.
+        let is_counted = self.invoked.is_none() && self.world.sharing.running.is_counted(id);
+        if is_counted && is_found && !is_again {
+            self.method.line(not_running(&class, to.ir));
+        }
         // As in the interpreter, whose storage for such a call has no addresses.
-        if is_again && (to.ir.uses_pointers || !to.ir.based.is_empty()) {
+        if is_again && has_addresses {
             return self.no(format!("a CALL of {name}, which can be running and uses pointers or parameters BY REFERENCE of sections"));
         }
         let frame = self.method.names.add("frame");
@@ -1250,9 +1338,14 @@ impl<'a> Translator<'a> {
         if let Some(given) = &given {
             self.method.line(format!("{given} = {};", call.arguments.len()));
         }
-        match entering {
-            Some(k) => self.method.line(format!("{object}.enterAt({k});")),
-            None => self.method.line(format!("{object}.run();")),
+        let run = match entering {
+            Some(k) => format!("{object}.enterAt({k});"),
+            None => format!("{object}.run();"),
+        };
+        if is_counted {
+            self.method.line(counted(&class, &run));
+        } else {
+            self.method.line(run);
         }
         if let (Some(given), Some(before)) = (&given, &given_before) {
             self.method.line(format!("{given} = {before};"));
@@ -1289,6 +1382,14 @@ impl<'a> Translator<'a> {
         }
         if self.world.forgets(id).0 {
             self.method.line(format!("{object}.forgetLocalStorage();"));
+        }
+        // What it did to its parameters comes back first: what it gives back is stored after its end, also into an item which
+        // is, or is in, one of the arguments, or into RETURN-CODE as one (HRLHLHPDF804).
+        for (a, _, p) in &passed {
+            if p.changes && !is_based(p) && copy_of(a).is_none() && call.address_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
+                let code = self.take_back(id, p, a, &object, backs.get(&p.item).cloned())?;
+                self.method.line(code + ";");
+            }
         }
         // For Micro Focus: the system area, which GIVING of GOBACK or EXIT PROGRAM, or else
         // the RETURN-CODE of the program, put there (HRLHLHPDF804, HRLHLHPDF907).
@@ -1404,12 +1505,6 @@ impl<'a> Translator<'a> {
         if self.world.uses_return_code && is_outer && call.returning.is_none() && !gives {
             self.uses_return_code = true;
             self.method.line(format!("returnCode = {};", return_code_in_area(to.ir, &format!("{object}.returnCode"))));
-        }
-        for (a, _, p) in &passed {
-            if p.changes && !is_based(p) && copy_of(a).is_none() && call.address_of(a).is_none() && self.shared_storage(p, a)?.is_none() {
-                let code = self.take_back(id, p, a, &object, backs.get(&p.item).cloned())?;
-                self.method.line(code + ";");
-            }
         }
         if let (Some(Returning::Item(a)), Some(p)) = (returning, &to.returning) {
             if p.name.is_some() {
@@ -1565,6 +1660,30 @@ impl<'a> Translator<'a> {
         let name = self.method.names.add("view");
         self.method.line(format!("Cobol.Area {name} = {area}.shifted(0);"));
         name
+    }
+
+    /// Refuses a CALL. An INVOKE, and a CALL of a name in an item, end the run when they are made, as the method or program
+    /// is only one which they can be for; for the CALL a note tells it.
+    fn no_call(&mut self, text: String) -> Result<()> {
+        let statement = match (self.invoked.is_some(), self.by_item) {
+            (true, _) => "INVOKE",
+            (false, true) => {
+                self.note(format!("the run ends here if it is this program: {text}"));
+                "CALL"
+            }
+            (false, false) => return self.no(format!("CALL: {text}")),
+        };
+        let text = crate::encoded::quoted_text(&format!("not supported in Java: {statement}: {text}"));
+        self.method.line(format!("if (true) {{\n    throw new IllegalStateException({text});\n}}"));
+        Ok(())
+    }
+
+    /// Whether the program or method which is called can change a subscript of a place.
+    fn can_move(&self, id: usize, call: &Call, a: &Place) -> bool {
+        let mut subscripts = Vec::new();
+        a.subscripts.iter().for_each(|s| crate::data::expression(&s.value, &mut subscripts));
+        let given = |q: &Place| call.arguments.iter().any(|x| call.copy_of(&x.place).is_none() && self.can_overlap(q, &x.place));
+        subscripts.into_iter().any(|q| is_return_code(q) || is_linage_counter(q) || given(q) || self.world.has_aliases(self.id, q) || self.world.is_changed_in(self.id, &[id], q))
     }
 
     /// The place with each subscript which is no literal in a local variable, declared here: the occurrence which it is
@@ -2016,7 +2135,8 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    /// Whether a program can be one which is executed while this one is.
+    /// Whether a program is one which is executed while this one is, or can be so by CALL alone: its CANCEL is refused. For
+    /// others see `executed::Running`.
     fn can_be_active(&self, id: usize) -> bool {
         let world = self.world;
         let is_around = |i: usize| world.is_in(self.id, i) || world.reached[i].contains(&self.id);
@@ -2036,6 +2156,30 @@ fn program_names(p: &ir::Program) -> impl Iterator<Item = &[u8]> {
         Operation::Point { at: Address::Program(Operand::Text(name)), .. } => Some(name.as_slice()),
         _ => None,
     })
+}
+
+/// Whether a place is the special register RETURN-CODE, which is no item.
+fn is_return_code(p: &Place) -> bool {
+    p.item.is_none() && p.name == "RETURN-CODE"
+}
+
+/// Before a program is called which can be running: ends the run as the interpreter does.
+pub(crate) fn not_running(class: &str, program: &ir::Program) -> String {
+    let text = match program.is_recursive {
+        true => cobaltite_runtime::statements::called_again_with_pointers(&program.name),
+        false => cobaltite_runtime::statements::called_again(&program.name),
+    };
+    format!("Cobol.checkNotRunning(\"{class}\", {});", crate::encoded::quoted_text(&text))
+}
+
+/// `run`, which starts a program that is counted while it is running.
+pub(crate) fn counted(class: &str, run: &str) -> String {
+    format!("Cobol.enters(\"{class}\");\ntry {{\n    {run}\n}} finally {{\n    Cobol.leaves(\"{class}\");\n}}")
+}
+
+/// Whether a place is the special register LINAGE-COUNTER of a file.
+fn is_linage_counter(p: &Place) -> bool {
+    p.item.is_none() && p.name == "LINAGE-COUNTER"
 }
 
 /// Whether a program uses the addresses of programs.
@@ -2065,10 +2209,36 @@ fn as_type(code: String, from: &str, to: &str) -> Option<String> {
     }
 }
 
-/// What the program sets, or what others can set for it.
-pub(crate) fn changed_places(p: &ir::Program) -> Vec<&Place> {
+/// What the program sets, or what others can set for it, also EXEC SQL: its host variables, and the SQLCA and other areas
+/// of its statements. LINAGE-COUNTER is set by OPEN and WRITE, which do not name it.
+pub(crate) fn changed_in<'p>(p: &'p ir::Program, blocks: &[&'p ir::Block]) -> Vec<&'p Place> {
+    let mut out = set_in(p, blocks);
+    let mut has_sql = false;
+    for (o, _) in blocks.iter().flat_map(|b| &b.operations) {
+        match o {
+            Operation::Sql(s) => {
+                s.each_changed(&mut |p| out.push(p));
+                has_sql = true;
+            }
+            Operation::Open { file, .. } | Operation::Write { file, .. } => out.extend(p.files[*file].linage.iter().map(|l| &l.counter)),
+            _ => {}
+        }
+    }
+    if has_sql {
+        p.sql_area.each_place(&mut |p| out.push(p));
+    }
+    out
+}
+
+/// The same without EXEC SQL, which puts bytes into the areas and needs no method for that.
+pub(crate) fn set_places(p: &ir::Program) -> Vec<&Place> {
+    set_in(p, &p.blocks.iter().collect::<Vec<_>>())
+}
+
+/// [`set_places`] of only these blocks of the program.
+fn set_in<'p>(p: &'p ir::Program, blocks: &[&'p ir::Block]) -> Vec<&'p Place> {
     let mut out: Vec<&Place> = p.files.iter().flat_map(crate::data::places_of_file).collect();
-    for b in &p.blocks {
+    for b in blocks {
         for (o, _) in &b.operations {
             out.extend(changed_by(o));
         }

@@ -53,9 +53,13 @@ fn model_with(source: &str, oracle: Option<OracleOptions>) -> cobaltite_semantic
     thread_local! {
         static PARSER: CobolParser =
             CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
+        /// The trees of the test: a node knows what is around it, as the WHENEVER before a program in the same source, only while
+        /// the whole tree is there, as it is for the command.
+        static TREES: std::cell::RefCell<Vec<std::rc::Rc<cobaltite_core::trees::Tree>>> = const { std::cell::RefCell::new(Vec::new()) };
     }
     let results = PARSER.with(|p| p.parse_string(source));
     assert!(results.valid, "{:?}\n{source}", results.errors);
+    TREES.with(|t| t.borrow_mut().extend(results.tree.clone()));
     // DISPLAY shows numbers so that they can be read.
     let dialect = if MICRO_FOCUS.with(|m| m.get()) {
         cobaltite_semantics::Dialect::MicroFocus
@@ -533,6 +537,59 @@ fn several_programs() {
         END PROGRAM I. END PROGRAM M.";
     let (out, result, d) = outcome(&answer("SELECT ...", "rows = [['x']]\nsqlcode = 5"), text);
     assert_eq!((out.as_str(), result, d.statements()[0].program), ("+000000005x \n", Ok(0), 1));
+}
+
+/// What EXEC SQL sets of a parameter is in the argument after the CALL, as they are one storage (HRLHLHPDF804; Enterprise COBOL 6.4 Language
+/// Reference, CALL): SELECT INTO with an indicator, FETCH, a block of PL/SQL, and an argument which is passed twice. A host variable
+/// which is only used is not changed.
+#[test]
+fn parameters_set_by_sql_come_back_hrlhlhpdf804() {
+    let main = |using: &str| format!("IDENTIFICATION DIVISION. PROGRAM-ID. M. DATA DIVISION. WORKING-STORAGE SECTION. 01 X PIC X(5) VALUE 'old'. 01 I PIC S9(4) COMP VALUE 5.
+        PROCEDURE DIVISION. CALL 'B' USING {using}. DISPLAY X I. STOP RUN. END PROGRAM M.");
+    let called = |text: &str| {
+        let own = if text.contains(":LOC") { "01 LOC SQL-CLOB. 01 AMT PIC S9(9) COMP VALUE 5." } else if text.contains(":T1") { "01 T1 PIC S9(9) COMP VALUE 1. 01 L5 PIC S9(9) COMP VALUE 5." } else { "" };
+        let text = text.replace("SQL{", "EXEC SQL ").replace('}', " END-EXEC");
+        format!("IDENTIFICATION DIVISION. PROGRAM-ID. B. DATA DIVISION. WORKING-STORAGE SECTION. {SQLCA} {own}
+        LINKAGE SECTION. 01 A PIC X(5). 01 N PIC S9(4) COMP. 01 Z PIC X(5). PROCEDURE DIVISION USING A N Z. {text} GOBACK. END PROGRAM B.")
+    };
+    let row = "rows = [['new']]";
+    let cursor = "SQL{DECLARE C1 CURSOR FOR SELECT X FROM T}. SQL{OPEN C1}. SQL{FETCH C1 INTO :A}.";
+    let other = "other-sql = { sqlcode = 0 }\n".to_string();
+    let cases = [
+        ("X I", "SQL{SELECT X INTO :A:N FROM T}.", answer("SELECT ...", row), false, "new  +0000\n"),
+        ("X I", cursor, answer("SELECT ...", row), false, "new  +0005\n"),
+        ("X I", "SQL{UPDATE T SET X = :A}.", answer("UPDATE ...", "sqlcode = 0"), false, "old  +0005\n"),
+        ("X I X", "SQL{SELECT X INTO :A FROM T}. DISPLAY Z.", answer("SELECT ...", row), false, "new  \nnew  +0005\n"),
+        ("X I", "SQL{EXECUTE BEGIN :A := 'new'; END;}.", answer("EXECUTE BEGIN ...", "sqlcode = 0\nsets = { A = 'new' }"), true, "new  +0005\n"),
+        ("X I", "SQL{CALL P1 (:A)}.", answer("CALL P1 ...", "sqlcode = 0\nsets = { A = 'new' }"), false, "new  +0005\n"),
+        ("X I", "SQL{PREPARE S1 FROM 'BEGIN :V := 1; END;'}. SQL{EXECUTE S1 USING :A}.", other.clone() + &answer("BEGIN :V := 1; END;", "sqlcode = 0\nsets = { V = 'new' }"), true, "new  +0005\n"),
+        ("X I", "SQL{ALLOCATE DESCRIPTOR 'D'}. SQL{PREPARE S1 FROM 'SELECT ENAME FROM EMP'}. SQL{DESCRIBE OUTPUT S1 USING DESCRIPTOR 'D'}.
+            SQL{GET DESCRIPTOR 'D' :N = COUNT}. SQL{GET DESCRIPTOR 'D' VALUE 1 :A = NAME}.",
+            other.clone() + &answer("DESCRIBE OUTPUT S1 ...", "columns = [{ name = 'ENAME', oracle-type = 1, oracle-length = 10, nullable = 1 }]"), true, "ENAME+0001\n"),
+        ("X I", "SQL{ALLOCATE DESCRIPTOR 'O'}. SQL{PREPARE S1 FROM 'SELECT X FROM T'}. SQL{DECLARE C CURSOR FOR S1}. SQL{OPEN C}. SQL{SET DESCRIPTOR 'O' COUNT = 1}.
+            SQL{SET DESCRIPTOR 'O' VALUE 1 TYPE = :T1, LENGTH = :L5, REF DATA = :A, REF INDICATOR = :N}. SQL{FETCH C INTO DESCRIPTOR 'O'}.",
+            other.clone() + &answer("SELECT X FROM T", row), true, "new  +0000\n"),
+        ("X I", "SQL{ALLOCATE :LOC}. SQL{PREPARE S1 FROM 'BEGIN GET_DOC(:D); END;'}. SQL{EXECUTE S1 USING :LOC}. SQL{LOB READ :AMT FROM :LOC INTO :A}.",
+            other + &answer("BEGIN GET_DOC(:D); END;", "sqlcode = 0\nsets = { D = 'HELLO' }"), true, "HELLO+0005\n"),
+    ];
+    for (using, text, toml, pro_cobol, expected) in cases {
+        for together in [true, false] {
+            let sources = if together { vec![format!("{}\n{}", main(using), called(text))] } else { vec![main(using), called(text)] };
+            let models: Vec<_> = sources.iter().map(|s| model_with(s, pro_cobol.then(|| OracleOptions { dynamic_ansi: text.contains("DESCRIPTOR"), ..Default::default() }))).collect();
+            let (out, result, _) = ran(&models, true, Some(&description(&toml)));
+            assert_eq!((out.as_str(), result), (expected, Ok(0)), "{text}");
+        }
+    }
+}
+
+/// WHENEVER counts in its own program only, also in the second of two programs in one source (Pro*COBOL Programmer's Guide 10.2, 8-14).
+#[test]
+fn whenever_in_the_second_program_of_a_source_8_14() {
+    let called = source("SQL{WHENEVER SQLERROR STOP}. MOVE 4 TO RETURN-CODE. SQL{DELETE FROM T1}. DISPLAY 'NOT HERE'.").replace("PROGRAM-ID. P.", "PROGRAM-ID. B.");
+    let main = source("MOVE 9 TO RETURN-CODE. CALL 'B'. DISPLAY 'NOT HERE'. STOP RUN.");
+    let model = model_with(&format!("{main} END PROGRAM P.\n{called} END PROGRAM B."), Some(OracleOptions::default()));
+    let (out, result, _) = ran(&[model], true, Some(&description(&answer("DELETE FROM T1", "sqlcode = -1"))));
+    assert_eq!((out.as_str(), result), ("", Ok(4)));
 }
 
 /// FETCH of one row, which is not only the next one.

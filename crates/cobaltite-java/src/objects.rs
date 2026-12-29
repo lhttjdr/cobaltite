@@ -182,6 +182,24 @@ impl<'a> Translator<'a> {
         let name = quoted(self.ir.name.as_bytes());
         let mut lines = vec![String::new(), "    @Override".to_string(), "    public Object enter(Cobol.Objects.Arg[] arguments) {".to_string()];
         lines.push(format!("        Cobol.Objects.count(arguments, {}, {name});", interface.parameters.len()));
+        // One which can be running: it is not called again, or gets a frame of its own, as with a CALL (`call_one`).
+        let is_program = matches!(self.ir.unit, ir::Unit::Program);
+        let is_met = is_program && self.world.sharing.running.is_entered(self.id);
+        let is_again = is_met && self.ir.is_recursive && !crate::executed::has_addresses(self.ir);
+        if is_met && !is_again {
+            lines.push(format!("        {}", crate::calls::not_running(&self.class, self.ir)));
+        }
+        // What it gets can be what the call which is running has: all of it is read before any is changed.
+        if is_again {
+            for (i, p) in interface.parameters.iter().enumerate().filter(|(_, p)| p.name.is_some()) {
+                let item = &self.program.items[p.item];
+                lines.push(match item.usage == cobaltite_semantics::Usage::ObjectReference {
+                    true => format!("        long given{i} = arguments[{i}].current();"),
+                    false => format!("        String given{i} = arguments[{i}].textFor({}, {});", p.size, quoted_text(item.name.as_deref().unwrap_or_default())),
+                });
+            }
+            lines.push("        Object[] frame = saveFrame();".into());
+        }
         let mut backs = Vec::new();
         let mut refused = None;
         for (i, p) in interface.parameters.iter().enumerate() {
@@ -189,13 +207,20 @@ impl<'a> Translator<'a> {
             let item = &self.program.items[p.item];
             let cobol = item.name.clone().unwrap_or_default();
             if item.usage == cobaltite_semantics::Usage::ObjectReference {
-                lines.push(format!("        this.{field} = arguments[{i}].current();"));
+                lines.push(match is_again {
+                    true => format!("        this.{field} = given{i};"),
+                    false => format!("        this.{field} = arguments[{i}].current();"),
+                });
                 if p.changes {
-                    backs.push(format!("        arguments[{i}].setObject(this.{field});"));
+                    backs.push((i, "setObject", format!("this.{field}")));
                 }
                 continue;
             }
-            let text = crate::texts::Text::known(format!("arguments[{i}].textFor({}, {})", p.size, quoted_text(&cobol)), p.size);
+            let given = match is_again {
+                true => format!("given{i}"),
+                false => format!("arguments[{i}].textFor({}, {})", p.size, quoted_text(&cobol)),
+            };
+            let text = crate::texts::Text::known(given, p.size);
             match self.give(self.id, p, &cobol, text, "this") {
                 Ok(code) => lines.push(format!("        {code};")),
                 Err(_) => refused = Some(cobol.clone()),
@@ -214,7 +239,7 @@ impl<'a> Translator<'a> {
                     }
                 };
                 match code {
-                    Some(code) => backs.push(format!("        arguments[{i}].setText({code});")),
+                    Some(code) => backs.push((i, "setText", code)),
                     None => refused = Some(cobol.clone()),
                 }
             }
@@ -222,6 +247,11 @@ impl<'a> Translator<'a> {
         // What it gives back: an object reference or a number.
         let back = match &interface.returning {
             None => Ok("null".to_string()),
+            // It is the storage of the one of INVOKE, which would keep what it has (HRLHLHDPF602): the class library is not told.
+            Some(r) if r.name.is_none() || !self.world.sharing.sets_returning(self.id) => {
+                let item = self.program.items[r.item].name.clone().unwrap_or_default();
+                Err(format!("not supported in Java: {} gives {item} back to the class library, but never sets it", self.ir.name))
+            }
             Some(r) => {
                 let item = &self.program.items[r.item];
                 let is_number = crate::stored::Format::of_item(&self.ir.rules, self.program, r.item).is_some();
@@ -249,13 +279,30 @@ impl<'a> Translator<'a> {
             lines.push("    }".into());
         } else {
             lines.push("        Cobol.Objects.running(this, receiver());".into());
-            lines.push("        run();".into());
+            let run = match is_program && self.world.sharing.running.is_counted(self.id) {
+                true => crate::calls::counted(&self.class, "run();"),
+                false => "run();".into(),
+            };
+            lines.extend(run.lines().map(|l| format!("        {l}")));
             lines.push("        Cobol.Objects.ranOut();".into());
+            let mut back = back.expect("it is not refused");
+            // What it gives back is taken before its frame is given back.
+            if is_again {
+                for (i, _, code) in &mut backs {
+                    lines.push(format!("        var back{i} = {code};"));
+                    *code = format!("back{i}");
+                }
+                if interface.returning.is_some() {
+                    lines.push(format!("        Object result = {back};"));
+                    back = "result".into();
+                }
+                lines.push("        restoreFrame(frame);".into());
+            }
             if self.world.forgets(self.id).0 {
                 lines.push("        forgetLocalStorage();".into());
             }
-            lines.extend(backs);
-            lines.push(format!("        return {};", back.as_ref().expect("it is not refused")));
+            lines.extend(backs.into_iter().map(|(i, set, code)| format!("        arguments[{i}].{set}({code});")));
+            lines.push(format!("        return {back};"));
             lines.push("    }".into());
         }
         let receiver = match (&self.ir.unit, self.program.parent) {

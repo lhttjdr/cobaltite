@@ -92,6 +92,8 @@ java	storing a large number in	COMP-5 items of more than 18 digits
 java	the EXTERNAL file 	EXTERNAL files which the programs describe otherwise
 java	the LIKE condition	RM/COBOL
 java	the PICTURE of 	ON SIZE ERROR with P in the picture
+java	BY REFERENCE and changes it, and Java cannot set it	LINAGE-COUNTER as a parameter which is changed
+java	, and Java copies it	arguments which would have to be one storage with something else
 java	the address of 	ENTRY of a program which is not given
 java	the arguments, the command line	the command line and the environment
 java	the call convention 1024	native COBOL only

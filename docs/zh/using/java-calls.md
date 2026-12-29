@@ -1,0 +1,147 @@
+# 翻译成 Java 后 CALL 带回什么
+
+哪些程序重新翻译成 Java 后结果会不同，以及 `cobaltite java` 拒绝以前接受的 `CALL`、`INVOKE` 或 `GOBACK` 时应该修改什么。
+
+相关：[Java 中的程序与调用](../translation/java.md#程序和调用) · [CALL 因原型被拒绝时](calls.md) · [全部文档](../README.md)
+
+**如果您的程序属于下表，请重新翻译。早先版本的 Cobaltite 生成的 Java 会保留错误的值，并且没有任何提示。** 正确的值是 `cobaltite run` 的值。运行时的类（`Cobol.java` 等）要与程序的类一起替换。
+
+```sh
+cobaltite java --dialect MF MAIN.cbl -o generated
+```
+
+| 程序中有 | 早先版本生成的 Java | 现在的 Java，与 `cobaltite run` 相同 |
+| --- | --- | --- |
+| 被调用的程序读取 `EXTERNAL` 文件，但不提到其记录 | 调用者得到 `CALL` 之前的记录 | 读到的记录 |
+| `EXTERNAL` 数据项作为实参，被调用的程序又用其名字修改它，或者相反 | 两处修改丢失一处 | 两者是同一存储 |
+| 数据项作为实参，被调用程序的外层程序的 `GLOBAL` 声明部分（或它调用的程序）又修改它 | 两处修改丢失一处 | 两者是同一存储 |
+| `GLOBAL` 声明部分、方法或 entryCallback 调用或取消（`CANCEL`）还在运行的程序 | 该程序重新开始，数据丢失 | 运行以 `cobaltite run` 的消息结束；`RECURSIVE` 程序可以再次调用，每次调用有自己的形参 |
+| 带下标的实参 `USING I T(I)`，被调用的程序修改 `I` | 值进入另一个元素 | `CALL` 时的那个元素 |
+| 同一数据项或其所在的组同时在 `USING` 和 `GIVING` 之后 | 形参的值 | 程序返回的值 |
+| `RETURN-CODE` 作为实参 | 形参的值 | 程序结束时的 `RETURN-CODE` |
+| 只由 `EXEC SQL`（如 `SELECT INTO`、`FETCH`）设置的形参 | `CALL` 之前的值 | 该语句给出的值 |
+| 被调用的程序中的 `STOP RUN`，或 `GOBACK`、`EXIT PROGRAM` 的 `GIVING` | 退出码可能是 0 或调用者的值 | `cobaltite run` 的退出码 |
+
+最后一行关系到检查退出码的脚本：以前以 0 结束的运行现在可能以别的数结束。
+
+## 示例
+
+`NEXTLINE` 读取文件，但不提到其记录：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT NEWS ASSIGN TO "NEWS.DAT"
+               ORGANIZATION SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD NEWS EXTERNAL.
+       01 LINE-OF-NEWS PIC X(6).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT NEWS
+           MOVE "line 1" TO LINE-OF-NEWS WRITE LINE-OF-NEWS
+           MOVE "line 2" TO LINE-OF-NEWS WRITE LINE-OF-NEWS
+           CLOSE NEWS
+           OPEN INPUT NEWS
+           READ NEWS
+           DISPLAY LINE-OF-NEWS
+           CALL "NEXTLINE"
+           DISPLAY LINE-OF-NEWS
+           CLOSE NEWS
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NEXTLINE.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT NEWS ASSIGN TO "NEWS.DAT"
+               ORGANIZATION SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD NEWS EXTERNAL.
+       01 LINE-OF-NEWS PIC X(6).
+       PROCEDURE DIVISION.
+           READ NEWS
+           GOBACK.
+       END PROGRAM NEXTLINE.
+```
+
+两个程序的记录是同一个，所以显示如下。早先版本生成的 Java 会显示两次 `line 1`：
+
+```
+line 1
+line 2
+```
+
+## 现在拒绝的程序
+
+这些程序以前能翻译。其中多数可能显示错误的值，[有些原本是对的](#right-before)。解决办法是修改源程序。
+
+如果 `CALL` 的程序名在数据项中，翻译会继续，并用一条说明指出这一点。只有真正调用到那个程序时，运行才以该消息结束。
+
+| 消息 | 怎么做 |
+| --- | --- |
+| `not supported in Java: CALL: … gets …, an object reference which something else there is too, and Java copies it` | 对象引用只传递一次。程序需要两个时，用 `SET` 让第二个数据项等于第一个，再传递它 |
+| `not supported in Java: INVOKE: … gets …, an object reference which something else there is too, and Java copies it`，在执行该 `INVOKE` 时出现 | 同上 |
+| `not supported in Java: CALL: … gets … BY REFERENCE, which is used or set there other than by the parameter, and Java copies it` | [传递副本](#return-code-for-a-contained-program) |
+| `not supported in Java: CALL: … gets … BY REFERENCE twice, and Java copies it` | 两个中有一个按下文传递副本 |
+| `not supported in Java: CALL: … gets LINAGE-COUNTER BY REFERENCE and changes it, and Java cannot set it` | [传递副本](#return-code-for-a-contained-program) |
+| `not supported in Java: GIVING of …, an object reference, which has no bytes in Java` | 用方法首部的 `RETURNING` 或用形参返回对象 |
+
+<a id="return-code-for-a-contained-program"></a>
+### 被包含的程序与 RETURN-CODE
+
+被包含的程序使用外层程序的 `RETURN-CODE`，在这里又把它作为实参得到。两者中有一个被改变而另一个被使用时，拒绝该 `CALL`。没有写出 `RETURN-CODE` 这个名称时也是如此：被包含的程序中不带 `RETURNING` 或 `GIVING` 的 `CALL` 会设置它，那里的 `STOP RUN` 会读它。
+
+`CALL` 期间执行的一切都算在内：被包含的程序调用的每个程序，以及那里的文件语句失败时执行的 `GLOBAL` 声明部分。再下一层被包含程序的结束也会读 `RETURN-CODE`，`CALL … GIVING` 之后也是如此。
+
+其他不是数据项的实参同样如此：
+
+| 实参 | 那里不写其名称而设置它的语句 |
+| --- | --- |
+| `GLOBAL` 索引名 | 无 |
+| `JSON-CODE`、`JSON-STATUS`、`XML-CODE` | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` |
+| `LINAGE-COUNTER` | 其文件的 `OPEN` 和 `WRITE` |
+
+如果被调用的程序修改其形参，`LINAGE-COUNTER` 也会被拒绝。
+
+<a id="right-before"></a>
+**被拒绝的程序中，有些以前的结果是对的。** Cobaltite 不看语句的先后顺序：被包含的程序只显示其形参，然后才执行不带 `GIVING` 的 `CALL`，也会被拒绝。这时同样传递副本。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CODE-NOW PIC S9(9) COMP-5.
+       PROCEDURE DIVISION.
+           MOVE 3 TO RETURN-CODE
+           CALL "ADDONE" USING RETURN-CODE
+           STOP RUN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ADDONE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 N PIC S9(9) COMP-5.
+       PROCEDURE DIVISION USING N.
+           ADD 1 TO N
+           DISPLAY RETURN-CODE
+           GOBACK.
+       END PROGRAM ADDONE.
+       END PROGRAM MAIN.
+```
+
+如果该程序只需要值，把 `CALL` 改写为：
+
+```
+           MOVE RETURN-CODE TO CODE-NOW
+           CALL "ADDONE" USING CODE-NOW
+```
+
+索引名的副本用 `SET CODE-NOW TO IX` 生成。

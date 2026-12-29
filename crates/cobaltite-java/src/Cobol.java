@@ -142,9 +142,19 @@ final class Cobol {
                     place = line.substring(space + 1);
                 }
             }
+            // The class library starts a program or method through this one, which has no statement: the one which called the library.
+            if (place.equals("-") && frame.getMethodName().equals("enter") && isEntered(name)) continue;
             return place.equals("-") ? "" : place + ": ";
         }
         return "";
+    }
+
+    private static boolean isEntered(String name) {
+        try {
+            return Objects.Entered.class.isAssignableFrom(Class.forName(name));
+        } catch (ClassNotFoundException | LinkageError notThere) {
+            return false;
+        }
     }
 
     /**
@@ -194,6 +204,16 @@ final class Cobol {
             throw e;
         }
         failed(cause);
+    }
+
+    /** False, for a loop which is never entered: Java refuses the statements in one with the constant. */
+    static boolean never() {
+        return false;
+    }
+
+    /** The same value, of which Java does not know that it is a constant: it refuses the statements after a loop without an end. */
+    static boolean holds(boolean value) {
+        return value;
     }
 
     /**
@@ -248,6 +268,34 @@ final class Cobol {
      */
     static boolean isLoaded(String program) {
         return LOADED.contains(program);
+    }
+
+    /** How often each program is running, of those which a CALL, a CANCEL or the class library can meet while they are. */
+    private static final java.util.Map<String, Integer> RUNNING = new java.util.HashMap<>();
+
+    /** A CALL or the class library starts such a program. */
+    static void enters(String program) {
+        RUNNING.merge(program, 1, Integer::sum);
+    }
+
+    /** And it has come back, or ended with an error. */
+    static void leaves(String program) {
+        RUNNING.merge(program, -1, Integer::sum);
+    }
+
+    /** The first program of the run, or what the test runner calls. */
+    static void counted(String program, Runnable run) {
+        enters(program);
+        try {
+            run.run();
+        } finally {
+            leaves(program);
+        }
+    }
+
+    /** Before a CALL or CANCEL of such a program, which ends the run with this text if it is running, as in the interpreter. */
+    static void checkNotRunning(String program, String text) {
+        if (RUNNING.getOrDefault(program, 0) > 0) throw new IllegalStateException(text);
     }
 
     /** The bytes of a text: a character of it is a byte, as COBOL data are. */

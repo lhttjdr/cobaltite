@@ -968,6 +968,40 @@ fn a_text_cut_by_a_block_stops_a_compiled_program_which_looks_at_sqlwarn_6_1_3_2
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// A parameter which only EXEC SQL sets is the argument (HRLHLHPDF804; Enterprise COBOL 6.4 Language Reference, CALL): SELECT INTO, FETCH and a block of
+/// PL/SQL in a compiled program, as with `run`. calls-437.
+#[test]
+fn parameters_set_by_sql_come_back_in_compiled_programs_hrlhlhpdf804() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("set-by-sql-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let input = work.join("input.toml");
+    let rows = ["one", "two"].map(|r| format!("[[sql]]\nstatement = \"SELECT {} ...\"\nrows = [[\"{r}\"]]\n", r.to_uppercase())).concat();
+    fs::write(&input, format!("format = 1\n{rows}[[sql]]\nstatement = \"EXECUTE BEGIN :A := 'three'; END;\"\nsqlcode = 0\nsets = {{ A = \"three\" }}\n")).unwrap();
+    let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 X PIC X(5) VALUE \"old\".", "01 HOW PIC 9 VALUE 0.",
+        "PROCEDURE DIVISION.", "    PERFORM 3 TIMES", "        ADD 1 TO HOW", "        CALL \"GETS\" USING X HOW", "        DISPLAY X", "    END-PERFORM.", "    STOP RUN.", "END PROGRAM T.",
+        "IDENTIFICATION DIVISION.", "PROGRAM-ID. GETS.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.", "LINKAGE SECTION.",
+        "    EXEC SQL BEGIN DECLARE SECTION END-EXEC.", "01 A PIC X(5).", "    EXEC SQL END DECLARE SECTION END-EXEC.", "01 HOW PIC 9.", "PROCEDURE DIVISION USING A HOW.",
+        "    EXEC SQL DECLARE C1 CURSOR FOR SELECT TWO FROM T END-EXEC.",
+        "    IF HOW = 1", "        EXEC SQL SELECT ONE INTO :A FROM T END-EXEC", "    END-IF.",
+        "    IF HOW = 2", "        EXEC SQL OPEN C1 END-EXEC", "        EXEC SQL FETCH C1 INTO :A END-EXEC", "    END-IF.",
+        "    IF HOW = 3", "        EXEC SQL EXECUTE BEGIN :A := 'three'; END; END-EXEC", "    END-IF.", "    GOBACK.", "END PROGRAM GETS."];
+    let (source, program) = (work.join("t.cbl"), work.join("t"));
+    fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+    let language = ["--dialect", "ibm", "--sql", "oracle", "--preprocess"];
+    let made = cobaltite().arg("compile").args(options).args(language).arg(&source).arg("-o").arg(&program).output().unwrap();
+    assert!(made.status.success(), "{}", shown(&made));
+    let run = cobaltite().arg("run").args(language).arg("--input").arg(&input).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    let compiled = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    for executed in [run, compiled] {
+        assert_eq!((executed.status.code(), String::from_utf8_lossy(&executed.stdout).as_ref()), (Some(0), "one  \ntwo  \nthree\n"), "{}", shown(&executed));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// A compiled program which only moves the SQLCA as a whole or passes it goes on after a statement after which a field of it is not known: ORA-01405, after
 /// which SQLERRD(3) is not (Pro*COBOL Programmer's Guide 10.2, 8-9), and an error of OpenESQL itself, -19701, which has no SQLSTATE (hqm1742952528237 of
 /// Visual COBOL 12.0). It cannot mark bytes, so the field keeps what it had, of which compile warns.

@@ -1193,3 +1193,62 @@ fn external_numbers_without_a_value_hrlhlhpdf409() {
         assert!(failures.contains("is not a number"), "{name}: {failures}");
     }
 }
+
+/// The examples and messages of docs/using/java-calls.md, which are the same in the three languages: the record of an EXTERNAL file
+/// (HRLHLHPDF409), and RETURN-CODE as an argument of a contained program (HRLHLHPDF804) with its remedy.
+#[test]
+fn examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804() {
+    let blocks = |page: &str| -> Vec<String> { page.replace('\r', "").split("```").skip(1).step_by(2).map(str::to_string).collect() };
+    let page = include_str!("../../../docs/using/java-calls.md");
+    let messages = |page: &str| -> Vec<String> { page.split("| `not supported in Java: ").skip(1).map(|m| m.split('`').next().unwrap().to_string()).collect() };
+    let (all, told) = (blocks(page), messages(page));
+    for other in [include_str!("../../../docs/zh/using/java-calls.md"), include_str!("../../../docs/ja/using/java-calls.md")] {
+        assert_eq!((&all, &told), (&blocks(other), &messages(other)));
+    }
+    let [_, record, shown, code, remedy] = &all[..] else { panic!("{} blocks", all.len()) };
+    // The sources in fixed format, without the columns before the text.
+    let text = |b: &str| b.lines().skip(1).map(|l| format!("{}\n", l.get(7..).unwrap_or_default())).collect::<String>();
+    let record = [vec![text(record).replace("NEWS.DAT", "@/NEWS.DAT")]];
+    check_groups_by("guide-java-calls", &record, &[], Dialect::MicroFocus);
+    assert_eq!(common::java_shown("guide-java-calls", &record, Dialect::MicroFocus), [shown.trim_start().to_string()]);
+
+    let refused = |source: String| translated_together(&[source], Dialect::MicroFocus).map(|_| ()).unwrap_err().join("\n");
+    let is_told = |errors: &str, message: &str| {
+        let mut rest = errors;
+        message.split('…').all(|part| rest.find(part).map(|at| rest = &rest[at + part.len()..]).is_some())
+    };
+    let [twice, invoked, contained, again, linage, given] = &told[..] else { panic!("{told:?}") };
+    let errors = refused(text(code));
+    assert!(is_told(&errors, contained), "{errors}");
+    let both = text(code).replace("USING RETURN-CODE", "USING RETURN-CODE RETURN-CODE").replace("USING N.", "USING N O.").replace("DISPLAY RETURN-CODE", "DISPLAY O");
+    let errors = refused(both.replace("01 N PIC S9(9) COMP-5.", "01 N PIC S9(9) COMP-5. 01 O PIC S9(9) COMP-5."));
+    assert!(is_told(&errors, again), "{errors}");
+    let call = "    CALL \"ADDONE\" USING RETURN-CODE\n";
+    assert!(text(code).contains(call));
+    check_groups_by("guide-java-calls-copy", &[vec![text(code).replace(call, &text(remedy))]], &[], Dialect::MicroFocus);
+    // An index-name is refused by the same message, and its copy made with SET.
+    let index = |call: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. MAIN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 CODE-NOW PIC S9(9) COMP-5.\n01 T GLOBAL.\n05 E PIC X OCCURS 4 INDEXED BY IX.\nPROCEDURE DIVISION.\nSET IX TO 2 {call} STOP RUN.\n\
+                 IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC S9(9) COMP-5.\nPROCEDURE DIVISION USING A.\nSET IX TO 3 DISPLAY A GOBACK.\nEND PROGRAM S.\nEND PROGRAM MAIN.\n")
+    };
+    let errors = refused(index("CALL 'S' USING IX"));
+    assert!(is_told(&errors, contained) && errors.contains("S gets IX BY REFERENCE"), "{errors}");
+    check_groups_by("guide-java-calls-index", &[vec![index("SET CODE-NOW TO IX CALL 'S' USING CODE-NOW")]], &[], Dialect::MicroFocus);
+    let counter = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO \"lin.dat\" ORGANIZATION SEQUENTIAL.\nDATA DIVISION.\nFILE SECTION.\n\
+                   FD F LINAGE 20.\n01 R PIC X(6).\nPROCEDURE DIVISION.\nOPEN OUTPUT F CALL 'S' USING LINAGE-COUNTER CLOSE F STOP RUN.\nEND PROGRAM M.\n\
+                   IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\nLINKAGE SECTION.\n01 A PIC X(2).\nPROCEDURE DIVISION USING A.\nMOVE X'0009' TO A GOBACK.\nEND PROGRAM S.\n";
+    let errors = refused(counter.to_string());
+    assert!(is_told(&errors, linage), "{errors}");
+    let object = |main: &str, sub: &str| {
+        format!("$SET OOCTRL(+P)\nIDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X OBJECT REFERENCE.\n01 Y OBJECT REFERENCE.\nPROCEDURE DIVISION.\n{main} STOP RUN.\nEND PROGRAM M.\n\
+                 IDENTIFICATION DIVISION.\nPROGRAM-ID. S.\nDATA DIVISION.\n{sub} GOBACK.\nEND PROGRAM S.\n")
+    };
+    let two = "LINKAGE SECTION.\n01 A OBJECT REFERENCE.\n01 B OBJECT REFERENCE.\nPROCEDURE DIVISION USING A B.\nSET A TO NULL IF B = NULL DISPLAY 'null' END-IF";
+    let errors = refused(object("CALL 'S' USING X X", two));
+    assert!(is_told(&errors, twice), "{errors}");
+    check_groups_by("guide-java-calls-object", &[vec![object("SET Y TO X CALL 'S' USING X Y", two)]], &[], Dialect::MicroFocus);
+    // That of INVOKE has the same words; it is seen in `object_references_given_twice_are_refused_hrlhlhpdf804`.
+    assert_eq!(invoked, &twice.replace("CALL", "INVOKE"));
+    let errors = refused(object("CALL 'S'", "WORKING-STORAGE SECTION.\n01 T OBJECT REFERENCE.\nPROCEDURE DIVISION.\nGOBACK GIVING T."));
+    assert!(is_told(&errors, given), "{errors}");
+}

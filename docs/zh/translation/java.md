@@ -294,7 +294,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 在 UNIX 上系统只保留低 8 位：300 变成 44。
   - 退出码不是 0 时，测试把它写在程序显示的内容之后（`tests/common/mod.rs` 的 `with_code`），所以与解释器的每次比较都会比较它。用例在 `design/cases/calls.tsv` 中。
 - **带字面量的 STOP** 是 `Cobol.pause(text)`：与解释器一样，显示该文本并等待标准输入的一行（IBM SC27-8713-03 第 457 页：字面量传给操作员，操作员介入后程序继续）。有输入描述（`COBALTITE_INPUT`）时立即继续，与解释器中没有 `accept = "standard-input"` 的描述相同。`main` 在程序开始之前读取描述，Java 在那里拒绝该键，此时什么都还没有执行。单独翻译、不经过那个 `main` 启动的程序（例如由 Java 代码启动）在第一条语句之前读取描述（`Cobol.describe`；测试 `stop_with_a_literal`）。使用屏幕的运行中带字面量的 STOP 会被拒绝：Java 没有屏幕。
-- **运行时错误** 像解释器那样说明出错的位置，在标准错误上输出 `<文件>:<行>:<列>: <文本>`，程序以 3 结束。每个类都有字段 `COBOL_LINES`，对 Java 源码的每一行给出它所翻译自的 COBOL 语句的位置（文件名与传给 `cobaltite java` 的相同，副本文件相对于程序所在的文件夹）；`main` 捕获异常，由 `Cobol.failed` 在其中查找第一个属于翻译出的类的栈帧。
+- **运行时错误** 像解释器那样说明出错的位置，在标准错误上输出 `<文件>:<行>:<列>: <文本>`，程序以 3 结束。每个类都有字段 `COBOL_LINES`，对 Java 源码的每一行给出它所翻译自的 COBOL 语句的位置（文件名与传给 `cobaltite java` 的相同，副本文件相对于程序所在的文件夹）；`main` 捕获异常，由 `Cobol.failed` 在其中查找第一个属于翻译出的类的栈帧。类库启动的程序或方法如果在第一条语句之前失败，则说明调用类库的那条语句。
 
 ### 程序和调用
 
@@ -306,7 +306,16 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 没有一起翻译的程序开始其运行的程序保留自己的规则，因为开始其运行的程序未知；其中能到达另一个规则不同的程序的会被拒绝，因为没有一个运行能同时有两者；
   - 测试：`crates/cobaltite-java/tests/mixed_sources.rs`，每个用例都用解释器和 Java 各运行一次。
 - **CALL：** 被调用的类有一个对象 `program`，因为它在调用之间保存其数据。参数是它的字段：调用方设置它们，调用 `run()`，并取回可能在那里被改变的参数。这是一个副本，只要没有别的东西能看到它，就与存储本身一样好。
-- **共享存储的参数：** 如果同一存储被传递两次，或者对被调用的程序也是 GLOBAL，而其中一个改变了它，那么两者都是 `Cobol.Area`，参数用 `shareWith` 得到另一个的位置。
+- **共享存储的参数：** 如果调用期间还有别的名称能看到实参的存储，而其中一个改变了它，那么两者都是 `Cobol.Area`，参数用 `shareWith` 得到另一个的位置（`sharing.rs`）。`CALL` 和 `INVOKE` 都是如此，也包括经由它们所调用的程序：
+  - 同一存储被传递两次，也包括 SAME RECORD AREA 中各文件的记录；
+  - 程序或方法以自己的名称使用的 `GLOBAL` 和 `EXTERNAL` 数据项，以及对象的数据；
+  - 递归程序再次被调用时的 `WORKING-STORAGE`。
+- **调用带回的内容：** 先带回作为副本的参数，再带回程序返回的值，所以既是实参又在 `GIVING` 之后的数据项，或者作为实参的 `RETURN-CODE`，得到的是返回的值。
+  - EXEC SQL 在参数中设置的值也会带回。
+  - 带下标的实参是 `CALL` 时的那个元素：调用可能改变的下标保存在局部变量中。
+  - `CALL` 期间可能执行的内容在一处求出（`executed.rs`）：直接或间接调用的程序和方法，以及那里执行的 `GLOBAL` 声明部分和它们调用的程序。
+  - 这样的声明部分、方法或类库的 entryCallback 可能在程序运行期间调用或取消它，对这种程序会计数（`Cobol.enters`），第一个程序和 `cobaltite test` 的测试套件也是如此：运行与解释器一样结束。仅用 `CALL` 就能再次调用的程序，如果不是 `RECURSIVE`，则被拒绝。
+  - 以下情况被拒绝：需要共享的对象引用，以及 `RETURN-CODE` 作为实参时，它被传递两次，或者内含程序也使用它：用它的名称，用设置它的不带 `RETURNING` 或 `GIVING` 的 `CALL`，或用读它的 `STOP RUN` 或再下一层内含程序的结束。`GLOBAL` 索引名、`JSON-CODE`、`JSON-STATUS`、`XML-CODE` 和 `LINAGE-COUNTER` 同样被拒绝。对于 `INVOKE` 和程序名在数据项中的 `CALL`，运行到该处时才结束（[怎么做](../using/java-calls.md#return-code-for-a-contained-program)）。
 - **含区位数的参数**（单独的或在组项中）是 `Cobol.Area`，因为程序被调用时实参中不一定是数，`BY CONTENT` 的副本也可能只填满其中一部分。只有在程序读参数的地方才读它的字节，所以不是数的数在那里按 `run.invalid-zoned` 结束程序，与解释器相同。
 - **含压缩十进制数的参数**出于同样的原因也是 `Cobol.Area`：传给 `CALL` 的无 `VALUE` 数据项的字节由 `run.data-without-value` 决定，Micro Focus 下是空格（`DEFAULTBYTE"32"`，HRCDRHCDIR2L），不是压缩十进制数。只有当程序在每条路径上、在可能读它们或结束之前都把数存入它们的全部时（`assigned.rs` 中的 `sets_parameter_first`），它们才保持为字段：这时 `CALL` 根本不把实参的字节交给它们，只取回程序存入的值。调用方的这种数据项本身也在区域中，像区位数一样原样交出它的字节。测试：`tests/micro_focus.rs` 中的 `packed_without_value`。
 - **实参少于形参的 CALL**（`missing.rs`）：程序运行，在使用没有实参的形参处结束运行，消息与解释器相同（HRLHLHPDF620S001、HRLHLHPDF804）。

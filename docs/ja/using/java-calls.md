@@ -1,0 +1,147 @@
+# Java への変換で CALL から戻るもの
+
+Java へ変換し直すと結果が変わるプログラムと、以前は受け付けた `CALL`、`INVOKE`、`GOBACK` を `cobaltite java` が拒否するときに直すこと。
+
+関連：[Java でのプログラムと呼び出し](../translation/java.md#プログラムと呼び出し) · [プロトタイプのために CALL が拒否されるとき](calls.md) · [すべての文書](../README.md)
+
+**次の表に当てはまるプログラムがあれば、変換し直してください。以前の版の Cobaltite が作った Java は、誤った値をメッセージなしで持ち続けます。** 正しい値は `cobaltite run` の値です。ランタイムのクラス（`Cobol.java` など）も、プログラムのクラスと一緒に置き換えてください。
+
+```sh
+cobaltite java --dialect MF MAIN.cbl -o generated
+```
+
+| プログラムにあるもの | 以前の版が作った Java | 現在の Java（`cobaltite run` と同じ） |
+| --- | --- | --- |
+| 呼ばれたプログラムが、レコードの名前を書かずに読む `EXTERNAL` ファイル | 呼び出し側は `CALL` の前のレコードを持つ | 読んだレコード |
+| 引数の `EXTERNAL` 項目を、呼ばれたプログラムがその名前で変える（またはその逆） | 二つの変更の一方が失われる | 両方が一つの記憶域 |
+| 引数の項目を、呼ばれたプログラムの外側のプログラムの `GLOBAL` 宣言部分（またはそれが呼ぶプログラム）が変える | 二つの変更の一方が失われる | 両方が一つの記憶域 |
+| `GLOBAL` 宣言部分、メソッド、または entryCallback が、まだ実行中のプログラムを呼ぶか取り消す（`CANCEL`） | プログラムが始めからやり直され、データが失われる | `cobaltite run` のメッセージで実行が終わる。`RECURSIVE` のプログラムは呼ぶことができ、呼び出しごとに自分のパラメータを持つ |
+| 添字付きの引数 `USING I T(I)` で、呼ばれたプログラムが `I` を変える | 値が別の要素に入る | `CALL` の時点の要素 |
+| `USING` と `GIVING` の両方の後にある項目、またはその集団項目 | パラメータの値 | プログラムが返す値 |
+| 引数としての `RETURN-CODE` | パラメータの値 | プログラムが終わるときの `RETURN-CODE` |
+| `SELECT INTO` や `FETCH` など、`EXEC SQL` だけが設定するパラメータ | `CALL` の前の値 | その文が与えた値 |
+| 呼ばれたプログラムの `STOP RUN`、または `GOBACK` や `EXIT PROGRAM` の `GIVING` | 終了コードが 0 か呼び出し側の値になることがある | `cobaltite run` の終了コード |
+
+最後の行は、終了コードを調べるスクリプトに関係します。0 で終わっていた実行が、別の数で終わることがあります。
+
+## 例
+
+`NEXTLINE` はファイルを読みますが、レコードの名前は書いていません。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT NEWS ASSIGN TO "NEWS.DAT"
+               ORGANIZATION SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD NEWS EXTERNAL.
+       01 LINE-OF-NEWS PIC X(6).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT NEWS
+           MOVE "line 1" TO LINE-OF-NEWS WRITE LINE-OF-NEWS
+           MOVE "line 2" TO LINE-OF-NEWS WRITE LINE-OF-NEWS
+           CLOSE NEWS
+           OPEN INPUT NEWS
+           READ NEWS
+           DISPLAY LINE-OF-NEWS
+           CALL "NEXTLINE"
+           DISPLAY LINE-OF-NEWS
+           CLOSE NEWS
+           STOP RUN.
+       END PROGRAM MAIN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NEXTLINE.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT NEWS ASSIGN TO "NEWS.DAT"
+               ORGANIZATION SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD NEWS EXTERNAL.
+       01 LINE-OF-NEWS PIC X(6).
+       PROCEDURE DIVISION.
+           READ NEWS
+           GOBACK.
+       END PROGRAM NEXTLINE.
+```
+
+二つのプログラムのレコードは同じものなので、次のように表示されます。以前の版が作った Java は `line 1` を 2 回表示します。
+
+```
+line 1
+line 2
+```
+
+## 現在は拒否するもの
+
+以前は変換できたプログラムです。多くは誤った値を表示することがありましたが、[正しかったものもあります](#right-before)。ソースを直してください。
+
+`CALL` のプログラム名が項目にあるときは、変換は続き、注記がそれを知らせます。そのプログラムが実際に呼ばれたときにだけ、実行がこのメッセージで終わります。
+
+| メッセージ | すること |
+| --- | --- |
+| `not supported in Java: CALL: … gets …, an object reference which something else there is too, and Java copies it` | オブジェクト参照を一度だけ渡します。二つ必要なら、二つ目の項目を `SET` で一つ目と同じにして、それを渡します |
+| `not supported in Java: INVOKE: … gets …, an object reference which something else there is too, and Java copies it`（その `INVOKE` の実行時） | 同じ |
+| `not supported in Java: CALL: … gets … BY REFERENCE, which is used or set there other than by the parameter, and Java copies it` | [写しを渡す](#return-code-for-a-contained-program) |
+| `not supported in Java: CALL: … gets … BY REFERENCE twice, and Java copies it` | 二つのうち一つを、下のように写しにして渡します |
+| `not supported in Java: CALL: … gets LINAGE-COUNTER BY REFERENCE and changes it, and Java cannot set it` | [写しを渡す](#return-code-for-a-contained-program) |
+| `not supported in Java: GIVING of …, an object reference, which has no bytes in Java` | メソッドの見出しの `RETURNING` か、パラメータでオブジェクトを返します |
+
+<a id="return-code-for-a-contained-program"></a>
+### 含まれるプログラムと RETURN-CODE
+
+含まれるプログラムは外側のプログラムの `RETURN-CODE` を使い、ここではそれを引数としても受け取ります。二つのうち一方が変わり、もう一方が使われるとき、その `CALL` を拒否します。`RETURN-CODE` という名前を書いていなくても同じです。含まれるプログラムの、`RETURNING` も `GIVING` もない `CALL` はそれを設定し、そこの `STOP RUN` はそれを読みます。
+
+`CALL` の間に実行されるものはすべて数えます。含まれるプログラムが呼ぶすべてのプログラムと、そこでファイルの文が失敗したときに実行される `GLOBAL` 宣言部分です。さらに内側のプログラムの終わりも `RETURN-CODE` を読みます。`CALL … GIVING` の後でも同じです。
+
+項目ではないほかの引数も同じです。
+
+| 引数 | 名前を書かずにそれを設定する文 |
+| --- | --- |
+| `GLOBAL` の指標名 | なし |
+| `JSON-CODE`、`JSON-STATUS`、`XML-CODE` | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` |
+| `LINAGE-COUNTER` | そのファイルの `OPEN` と `WRITE` |
+
+呼ばれたプログラムがパラメータを変えるときも、`LINAGE-COUNTER` は拒否します。
+
+<a id="right-before"></a>
+**拒否されるプログラムには、以前は結果が正しかったものもあります。** Cobaltite は文の順序を見ません。含まれるプログラムがパラメータを表示するだけで、その後に `GIVING` のない `CALL` を行うものも拒否します。その場合も写しを渡してください。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CODE-NOW PIC S9(9) COMP-5.
+       PROCEDURE DIVISION.
+           MOVE 3 TO RETURN-CODE
+           CALL "ADDONE" USING RETURN-CODE
+           STOP RUN.
+
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ADDONE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 N PIC S9(9) COMP-5.
+       PROCEDURE DIVISION USING N.
+           ADD 1 TO N
+           DISPLAY RETURN-CODE
+           GOBACK.
+       END PROGRAM ADDONE.
+       END PROGRAM MAIN.
+```
+
+プログラムに値だけが必要なら、`CALL` を次のように書き換えます。
+
+```
+           MOVE RETURN-CODE TO CODE-NOW
+           CALL "ADDONE" USING CODE-NOW
+```
+
+指標名の写しは `SET CODE-NOW TO IX` で作ります。

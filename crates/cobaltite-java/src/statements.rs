@@ -7,7 +7,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_ir::{
     Area, Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store,
 };
-use cobaltite_runtime::{Floating, Kind};
+use cobaltite_runtime::{Decimal, Floating, Kind};
 use cobaltite_semantics::ItemId;
 
 use crate::areas::assigned;
@@ -1929,7 +1929,7 @@ impl<'a> Translator<'a> {
             }
             "until" => {
                 let condition = self.condition(&phrase)?;
-                let go_on = self.test(condition, true)?.code;
+                let go_on = self.go_on(condition)?;
                 if test_after {
                     self.method.open("do");
                     let (reach, l) = self.round(s, false, false, true)?;
@@ -1992,7 +1992,19 @@ impl<'a> Translator<'a> {
             self.method.close("");
         }
         self.label(at, &l);
-        Ok(Reach::Yes)
+        Ok(if codes.iter().any(|v| v.go_on == "true") && !l.was_left { Reach::No } else { Reach::Yes })
+    }
+
+    /// Whether a loop goes on, which ends when `until` holds. With numeric literals alone Java would know the value too, and
+    /// refuse the statements after a loop without an end, or those in one which is never entered.
+    fn go_on(&mut self, until: &'a Condition) -> Result<String> {
+        Ok(match constant(until) {
+            Some(false) => "true".into(),
+            Some(true) => "Cobol.never()".into(),
+            // What Java could compute, but `constant` does not.
+            None if is_without_items(until) => format!("Cobol.holds({})", self.test(until, true)?.code),
+            None => self.test(until, true)?.code,
+        })
     }
 
     /// WITH TEST AFTER and AFTER phrases: after each round the innermost item is
@@ -2075,7 +2087,7 @@ impl<'a> Translator<'a> {
         self.limit = limit.map(|l| (path, l));
         let step = self.assignment(target, step, false);
         self.limit = None;
-        let go_on = self.test(until, true)?.code;
+        let go_on = self.go_on(until)?;
         Ok((Varying { reset, assigned, step: step?, go_on }, is_local))
     }
 
@@ -2099,6 +2111,13 @@ impl<'a> Translator<'a> {
                         let number = file.keyed.as_ref().filter(|_| sets_number).and_then(|k| k.number.as_ref());
                         file.status.iter().chain(&file.length).chain(number).any(|t| overlaps(t, item) || is_it(t))
                     }
+                    Operation::Sql(q) => {
+                        let mut is_set = false;
+                        let mut look = |t: &Place| is_set |= overlaps(t, item) || is_it(t);
+                        q.each_changed(&mut look);
+                        self.ir.sql_area.each_place(&mut look);
+                        is_set
+                    }
                     _ => crate::calls::changed_by(o).into_iter().any(|t| overlaps(t, item) || is_it(t)),
                 })
             })
@@ -2108,6 +2127,10 @@ impl<'a> Translator<'a> {
                     End::Call { program, arguments, returning, .. } => {
                         let returned = if let Some(cobaltite_ir::Returning::Item(to)) = returning { Some(to) } else { None };
                         arguments.iter().map(|a| &a.place).chain(returned).any(|p| overlaps(p, item)) || self.world.is_changed_by_call(self.id, program, item)
+                    }
+                    End::Invoke(i) => {
+                        let returned = if let cobaltite_ir::Returning::Item(to) = &i.returning { Some(to) } else { None };
+                        i.cobol.iter().flatten().map(|a| &a.place).chain(returned).any(|p| overlaps(p, item)) || self.world.is_changed_by_invoke(self.id, i, item)
                     }
                     _ => false,
                 };
@@ -2148,6 +2171,87 @@ pub(crate) fn overlaps(a: &Place, b: &Place) -> bool {
     !a.subscripts.is_empty()
         || !b.subscripts.is_empty()
         || (a.address < b.address + b.size && b.address < a.address + a.size)
+}
+
+/// The value of a condition which has only numeric literals.
+fn constant(c: &Condition) -> Option<bool> {
+    match c {
+        Condition::Always(b) => Some(*b),
+        Condition::Not(c) => constant(c).map(|b| !b),
+        Condition::And(a, b) => Some(constant(a)? && constant(b)?),
+        Condition::Or(a, b) => Some(constant(a)? || constant(b)?),
+        Condition::Numbers(a, relation, b) => Some(relation.holds(constant_number(a)?.compare(constant_number(b)?))),
+        Condition::Texts(..)
+        | Condition::MixedTexts(..)
+        | Condition::Addresses(..)
+        | Condition::Same(..)
+        | Condition::Class(..)
+        | Condition::Characters(..)
+        | Condition::Switch(..)
+        | Condition::Debugging
+        | Condition::Failed
+        | Condition::Succeeded
+        | Condition::Sql(_)
+        | Condition::Fail(_)
+        | Condition::Like(..)
+        | Condition::Omitted(_)
+        | Condition::Called
+        | Condition::InstanceOf { .. }
+        | Condition::Observed { .. } => None,
+    }
+}
+
+/// The value of an expression which has only literals, computed as the run does. `None` also in floating point, and for `**`.
+fn constant_number(e: &Expression) -> Option<Decimal> {
+    use cobaltite_ir::Operator;
+    if e.is_float() {
+        return None;
+    }
+    match e {
+        Expression::Number(n) => Some(*n),
+        Expression::Negate(e) => Some(constant_number(e)?.negated()),
+        Expression::Binary { operator, left, right, form } => {
+            let (a, b) = (constant_number(left)?, constant_number(right)?);
+            match operator {
+                Operator::Add => a.plus(b, *form).ok(),
+                Operator::Subtract => a.plus(b.negated(), *form).ok(),
+                Operator::Multiply => a.times(b, *form).ok(),
+                Operator::Divide | Operator::Power => None,
+            }
+        }
+        Expression::Float(_) | Expression::Item(_) | Expression::Value(_) | Expression::Function(_) => None,
+    }
+}
+
+/// Whether a condition compares numbers without any item.
+fn is_without_items(c: &Condition) -> bool {
+    match c {
+        Condition::Not(c) => is_without_items(c),
+        Condition::And(a, b) | Condition::Or(a, b) => is_without_items(a) && is_without_items(b),
+        Condition::Always(_) => true,
+        Condition::Numbers(a, _, b) => {
+            let mut places = Vec::new();
+            [a, b].into_iter().for_each(|e| crate::data::expression(e, &mut places));
+            places.is_empty()
+        }
+        Condition::Texts(..)
+        | Condition::MixedTexts(..)
+        | Condition::Addresses(..)
+        | Condition::Same(..)
+        | Condition::Class(..)
+        | Condition::Characters(..)
+        | Condition::Switch(..)
+        | Condition::Debugging
+        | Condition::Failed
+        | Condition::Succeeded
+        | Condition::Sql(_)
+        | Condition::Fail(_)
+        | Condition::Like(..)
+        | Condition::Omitted(_)
+        | Condition::Called
+        | Condition::InstanceOf { .. }
+        | Condition::Observed { .. } => false,
+    }
 }
 
 /// What can be zero. `in_functions`: also in MOD and REM.

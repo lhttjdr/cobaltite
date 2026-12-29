@@ -12,7 +12,7 @@ use cobaltite_ir::{Condition, End, Operand, Operation, Place, Returning};
 use cobaltite_runtime::{figurative_bytes, Class, Repr, SignPlace};
 use cobaltite_semantics::{ItemId, Section};
 
-use crate::calls::changed_places;
+use crate::calls::set_places;
 use crate::data::{is_text, number_of_item, size_of};
 use crate::nest::Program;
 use crate::places::number_of;
@@ -379,7 +379,7 @@ impl Translator<'_> {
             let a = self.fields.areas.by_member.remove(&i).expect("a member");
             self.fields.areas.all[a].members.clear();
         }
-        self.fields.areas.set = self.lowered_below().flat_map(changed_places).filter_map(|p| p.item).collect();
+        self.fields.areas.set = self.lowered_below().flat_map(set_places).filter_map(|p| p.item).collect();
     }
 
     fn add_views(&mut self, first: ItemId, members: Vec<ItemId>) {

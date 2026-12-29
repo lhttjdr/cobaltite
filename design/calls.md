@@ -15,19 +15,23 @@ Cases: [cases/calls.tsv](cases/calls.tsv). The programs are in `apps/cobaltite-c
 | `crates/cobaltite-interp/src/lib.rs` | `call`, `leave`, `cancel` | run |
 | `crates/cobaltite-llvm/src/emit.rs` | `call_program`, `call_found_to` | compiled |
 | `crates/cobaltite-java/src/calls.rs` | `call_one`: what is given, the call, what comes back; `moves_of_given`: the MOVE to RETURN-CODE | Java |
+| `crates/cobaltite-java/src/sharing.rs` | Which arguments something else can see during the call (`find_held`), and which of these have to be a `Cobol.Area` | Java |
 | `crates/cobaltite-java/src/procedures.rs`, `Cobol.java` | `main` of a translated program, `StopRun`, `Cobol.ends` | Java |
 
 ## Data and states
 
 - RETURN-CODE is an item of each outermost program. It is zero when the program is first entered (HRLHLHCLANU020). A contained program uses that of its container; the page does not tell the two apart (CALLS-012).
 - The system area takes what a program gives back; it is described in [giving.md](giving.md).
-- In Java a program is an object with fields. An argument is copied into a field and back, unless both are known to be one storage: then they share a `Cobol.Area`.
+- In Java a program is an object with fields. An argument is copied into a field and back, unless both are known to be one storage: then they share a `Cobol.Area`. They are when two names of the storage can be used during the call and one of them changes it. `sharing.rs` follows the storage of each argument through all `CALL` and `INVOKE` of the run until nothing is added: the same item twice, records in SAME RECORD AREA, GLOBAL and EXTERNAL items, data of an object, and WORKING-STORAGE of a program which is called again. READ of an EXTERNAL file fills the record which the programs share, also in a program which does not name it (CALLS-438).
 
 ## Steps
 
 1. The arguments are passed, then the program runs from its start or its ENTRY.
-2. When it comes back, the item after GIVING gets the system area. Without GIVING, RETURN-CODE of the caller gets it as a MOVE.
-3. The end of the first program or STOP RUN in any program ends the run: files are closed, and the system gets the exit status.
+2. When it comes back, the item after GIVING gets the system area. Without GIVING, RETURN-CODE of the caller gets it as a MOVE. In Java the parameters which are copies are stored back before that, so that an argument which also is after GIVING, or RETURN-CODE as an argument, has what was given back. A parameter which only EXEC SQL sets comes back too (`changed_in`, `Sql::each_changed`).
+3. In Java an argument with a subscript which the call can change (`can_move`) is found before the call, and its subscript kept in a local variable (`held_place`), as the parameter is the occurrence of the time of the CALL.
+   What can be executed during a CALL is found in one place, `executed.rs`: what is called and invoked, and the GLOBAL declaratives of the programs around, each a piece of its own with what it performs and calls (CALLS-448 to 451). `can_move`, `tells_register`, what decides on sharing, the rules of a run and `Running` all use it.
+   `Running` has what can be called or cancelled while it is running. By CALL alone that is refused before the run (`World::reached`); through a declarative, a method or the class library it is only known then, so Java counts these programs (`Cobol.enters`) and ends the run with the words of the interpreter (CALLS-464, 465, 470 to 472, 499 to 501). All which starts a program counts it: a CALL, `enter` for an entryCallback, `main` (CALLS-503) and the test runner (CALLS-504). A RECURSIVE one gets a frame of its own (CALLS-467, 502).
+4. The end of the first program or STOP RUN in any program ends the run: files are closed, and the system gets the exit status.
 
 ## The exit status
 
@@ -49,11 +53,13 @@ In Java, `StopRun` carries the status through the programs which are still activ
 - **What a run needs of the description is looked at before the first program starts**, in the order of the interpreter: EXEC CICS and EXEC DLI program by program, then EXEC SQL (`needs` of the metadata), then the EIB of the first program (`first_needs_cics`). Ruled out: to end at the first EXEC, which runs what is before it.
 - **The storage of a call of a recursive program is forgotten where that call has it** (`forget_local`): in the program's memory for the first call, else in the last of its `activations`.
 - **An INVOKE which goes on after a method has its own position.** After the initialization of a class, and after each method in COBOL which the class library calls, the run goes back to the block of the INVOKE (`Frame::again`, `Machine::repeats`) and executes only its end again; compiled programs tell the position anew at the label `again`. Ruled out: to go on within the end of the method, whose position the message then had.
-- **Nothing is written in Java behind a CALL which cannot come back**, as `javac` refuses statements which are never reached.
+- **Nothing is written in Java behind a CALL which cannot come back**, as `javac` refuses statements which are never reached. The same holds behind a loop whose condition has only numeric literals and never ends it (`go_on`, CALLS-425); one which `constant` does not compute goes through `Cobol.holds`, whose value `javac` does not know (CALLS-445).
 
 ## Refusals
 
 What a CALL refuses before the run is in `check_parameter_count`, `check_returning` and `check_return_codes` of `crates/cobaltite-ir/src/calls.rs`.
+
+Java alone refuses a CALL which gives an object reference that would have to be shared, as it is no `Cobol.Area` (CALLS-433). For INVOKE, and for a CALL of a name in an item, the run stops there, as the method or program is only known then (CALLS-434, CALLS-455, CALLS-463). It also refuses RETURN-CODE BY REFERENCE where the copy can be told (`tells_register`): a contained program changes one of the two and uses the other, by the name (CALLS-436), by a CALL without RETURNING or GIVING, which sets it (CALLS-440, CALLS-441), by STOP RUN, which reads it (CALLS-443), or by the end of a further contained program or of itself called again, which reads it (CALLS-452, CALLS-453); or it is given twice (CALLS-442, CALLS-447). The other registers and index-names are refused by the same check (CALLS-457 to 459, 473, 474). Each file has a LINAGE-COUNTER of its own (CALLS-468), which Java cannot set by a parameter (CALLS-469). The order of the statements does not count, so that some programs which would be right are refused too (CALLS-456).
 
 ## Known limits
 
