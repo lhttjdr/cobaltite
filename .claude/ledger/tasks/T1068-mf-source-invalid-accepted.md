@@ -2,7 +2,7 @@
 id: T1068
 title: COPY, REPLACE and directives - invalid code accepted, check silent
 short: COPY/REPLACE：非法写法未报
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 4
@@ -30,19 +30,162 @@ From the audit T0895 (tasks/T0895-*.md, defects by severity; its case table in t
 - `crates/cobaltite-parser/tests/micro_focus.rs`: the test of the `$` lines expected no message; it now expects the text of `$DISPLAY`, which is told (HRLHLHCOMP0K).
 
 From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source) is accepted without a word (unsettled); `at_dummy_operand` (replacing.rs, the colon of `(1:2)`) is not limited to MF: GC by cobc 3.2, others by golden; RPL-019 to 021 and SRF-043 to 045 are defects.
+- 2026-12-29 11:43 The points of review 1 and T1073, T1096 are written in this one tree (uncommitted, not built, only the syntax check of rustfmt):
+  - `_` and `#` (Micro Focus) are parts of a word where text-words are counted, split and matched: `is_sign_of_name` in both `replacing.rs`. Rows CPR-058 to 065, RPL-028 to 031.
+  - 322 characters in REPLACE (RPL-032 to 035, CPR-066); free format by release, an indented `*>` exempt (SRF-052 to 058).
+  - MIF-037 `ok`, with MIF-045 to 048 for cases 2 to 5; the message on a COPY which is left out; search in docs/evidence/micro-focus.md.
+  - `>>WHEN` and AS PARAMETER with BINLIT (ISC-050 to 053), kof1742953057980 cited.
+  - T1073 rows are CPR-056 and 057, T1096 rows MIF-042 to 044; `name` in Directives.kg takes `_` and `-`.
+  - Guides (en, zh, ja) with tests: `signs_of_a_word_…`, `lengths_…` (guide_replace.rs), `if_and_end_in_two_texts_…` and `booleans_…` (guide_directives.rs).
+  - No row yet for `#1st`: a name since batch 294, not in this base; add it after the join.
 
 ## Time
 
 - 2026-12-29 11:11 to 11:26
+- 2026-12-29 11:27 to 11:31 (paper only: common run, three open points)
+- 2026-12-29 11:32 to 11:32 (paper only: programs for MIF-037)
+- 2026-12-29 11:35 to 11:43
 
 ## Result
 
-Not finished. To do on a machine: build; tests of cobol, parser, grammars, rules (manual_pages, design_cases), semantics, backend, interp; cli source_cases, conditions, guide_replace, guide_directives, input; golden full (parser change); workspace check for warnings; correct the table from the run; commit; precheck. Then T1073 and T1096, on top.
+Not finished: code written, nothing built. The common run below stands for 103031575, c0e4fd871, T1068, T1073 and T1096.
+
+### The common run
+
+One tree: the worktree `koopa-rs-t1068-invalid-forms` (it stands on c0e4fd871, which stands on 103031575). None of the commands below has been tried in this form.
+
+T1073 and T1096 are in this tree, rows with new ids included; nothing is left to join.
+
+The run (W = `/home/demo/Workspaces/koopa-rs-t1068-invalid-forms`, R = `/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh <machine> $W`; each output into a file of its own):
+
+```
+E='export KOOPA_JAVA=$HOME/koopa COBALTITE_COBC=$HOME/standard-85/cobc/usr/bin/cobc LD_LIBRARY_PATH=$HOME/standard-85/cobc/usr/lib:$LD_LIBRARY_PATH;'
+# 1 check: ends the run if it is red
+$R "$E cargo check --locked --workspace --tests --examples"
+# 2 the related suites
+$R "$E cargo test --locked --no-fail-fast -p cobaltite-core -p cobaltite-cobol -p cobaltite-grammars -p cobaltite-parser -p cobaltite-rules -p cobaltite-semantics -p cobaltite-backend -p cobaltite-interp;
+    cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases --test conditions --test copybooks --test copy_positions --test guide_replace --test guide_directives --test guide_copybooks --test input --test json --test unspecified;
+    cargo test --locked --no-fail-fast -p cobaltite-java --test unspecified --test micro_focus --test programs"
+# 3 golden full (grammar and parser changed)
+$R "$E export COBALTITE_GOLDEN=full CARGO_TARGET_DIR=\$HOME/t/release;
+    cargo test --locked --release --no-fail-fast -p cobaltite-cli --test golden -- --nocapture"
+# 4 the programs of the changed tests in the three ways
+$R "$E COBALTITE_THREE_WAYS=/conditions.rs::,/guide_replace.rs::,/guide_directives.rs::,/copybooks.rs:: cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- --nocapture"
+# 5 after the commits
+$R 'tools/dev/precheck.sh 6392beb6e'
+```
+
+- Read each output with `grep -nE 'test result|FAILED|panicked|^error|^warning|overflow|signal|Skipped|_exit='`; the exit code is that of the last command only.
+- Order: 1, then 2; the table is corrected from 2; then 3 and 4; commits (T1068, T1073, T1096); 5 last, as its first step fails with uncommitted files.
+- NIST and the full three_ways run on the merged tree of the batch, not here.
+- 4 takes programs from the Rust code of the tests; those of `source_cases.json` are not among them and run with `run` only.
+
+### The three open points, settled on paper
+
+Written in the code, with rows, guides and design; not built.
+
+| Point | Conclusion | Pages |
+| --- | --- | --- |
+| A text-word over 322 characters in REPLACE | Refuse it, in both operands: "A text-word within pseudo-text must be between 1 and 322 characters long". Said for REPLACE only: the page of COPY has no such rule, so COPY REPLACING stays as it is | HRLHLHCOMP03 (Enterprise Developer 2.1 en; 14 Japanese editions up to 11.0), lhcomp03 (Server Express 4.0 SP1 to 5.1), COBOL for UNIX HP MPE/iX 5.0 (`language-reference-71.htm`). All 36 local copies of the page have the number |
+| The 250 characters | Variable format: done already (`VARIABLE_LAST_COLUMN`, refused for MF), and right for every release, 12.0 too. Free format: "250 single-byte or 125 double-byte characters" up to 2.3, "256 bytes ... UTF8" from 3.0 on. So `check_long_line` needs the release: before 3.0 (level 19) 250, a single-byte character counted as 1 and a double-byte one as 2; from 3.0 on and without a release 256, as now | HRLHLHINTR01U999, OBGYGeKWSP4ZyaeXvNcpBQ (12.0); HRLHLHINTR01U008 (2.1 en: 250; 3.0 to 11.0 ja: 256), qEqyn_rdUHZxTI1S~ofKyA (12.0) |
+| MIF-037: `$IF` in a copybook, `$END` in the source | Accepted, as it is now. My reading of two rules together, not a sentence about this case: the compilation "is logically equivalent to the processing of all COPY statements before the processing of the resultant compilation group", the text "logically replacing the entire COPY statement"; and `$END` ends "the innermost $IF". The rule that all parts are in one text is on the pages of `>>IF` and `>>EVALUATE` only | HRLHLHCOMP02 (Enterprise Developer 2.1 en, Visual COBOL 7.0 en), HRLHLHCOMP0M, HRLHLHCOMP0N, GUID-FA468BC8 |
+
+As planned before the review (all written now):
+
+- 322: `refused_operand` in `replacing.rs`, for `PhrasesOf::Replace`; rows at 322 (taken) and 323 (refused) for each operand, and 323 in COPY REPLACING (taken); guide row; the limit goes out of "Known limits". The quotation marks of a literal count: a text-word is a literal "with the quotation marks at both ends" (HRLHLHGLOS01 of Visual COBOL 11.0 ja, translated).
+- 250: rows for free format at 250 and 251 with `MF:VC-2.3` and at 256 and 257 with `MF:VC-3.0`, one with a double-byte character; the line on 2.1 in `design/copy-replace.md` and the guide row change.
+- MIF-037: the four programs below.
+
+#### Programs for MIF-037
+
+On paper: not run. "Expected" follows from the pages; the last column is what I read in `check_block` and `open` of `conditional_compilation.rs` (one stack of blocks for all texts; the rule of one text leaves out `$` directives).
+
+`a.cbl`, for 1 and 2 (1 has the `$SET` line, 2 has not):
+
+```
+      $SET CONSTANT V"1"
+       PROGRAM-ID. A.
+       PROCEDURE DIVISION.
+           COPY D.
+           DISPLAY "a".
+      $else
+           DISPLAY "e".
+      $end
+           DISPLAY "b".
+           GOBACK.
+```
+
+`D.cpy`: `      $if V DEFINED`
+
+`a.cbl`, for 3 and 4 (3 has the `$SET` line, 4 has not):
+
+```
+      $SET CONSTANT V"1"
+       PROGRAM-ID. A.
+       PROCEDURE DIVISION.
+      $if V DEFINED
+           DISPLAY "a".
+           COPY E.
+           DISPLAY "b".
+           GOBACK.
+```
+
+`E.cpy`: `      $end`
+
+| | Case | Expected | Why | The code, as read |
+| --- | --- | --- | --- | --- |
+| 1 | `$IF` in the copybook holds, `$ELSE` and `$END` in the source | `a`, `b` | the copied line stands in the place of COPY (HRLHLHCOMP02), `$END` ends the innermost `$IF` (HRLHLHCOMP0M) | the same |
+| 2 | the same, `$IF` does not hold | `e`, `b` | the same; the lines after the COPY are left out up to `$ELSE` (HRLHLHCOMP0N, HRLHLHCOMP0L) | the same |
+| 3 | `$IF` in the source holds, `$END` in the copybook | `a`, `b` | as 1 | the same |
+| 4 | the same, `$IF` does not hold | refused, "it has no $END" | the COPY is itself a line which is ignored (HRLHLHCOMP0N), so its `$END` is not read | the same |
+
+Case 4 shows the limit of the reading: with "all COPY statements before" taken word for word, `$END` would be seen there and `b` shown, and the missing copybook of a branch not taken (MIF-020) would be an error. The page of `$IF` ("COBOL source lines are ignored") is taken for the lines which are left out, that of COPY for the others. No page settles 4 by itself; refusing executes nothing. For the reviewer.
+
+What was searched for MIF-037 (for `docs/evidence`):
+
+- Local: the pages of COPY, `$IF`, `$ELSE`, `$END` in all editions with them; the messages of Visual COBOL 12.0 (COBCH0650 "No matching $IF - ignored", COBCH0767 "$END-IF expected"), which name no copybook.
+- Examples: `$IF` in the pages of Visual COBOL 12.0, Server Express 4.0 SP2 and Net Express 5.1 (jrs1742953058751, elf1742952514882, fnw1742952544182, pvx1742953323680, scs1742952179007, dijaco, mgnewf, opparw and others), and `copybooks/c2.cpy` of Personal COBOL 1.1: each block shown begins and ends in one text, so none settles it.
+- Web, English, Japanese and Chinese: Yahoo! JAPAN answered, with hits that lead to pages held here or say nothing of it. Bing gave no usable hits, DuckDuckGo an error page, Google no results page (not gone around). So the web part rests on one engine.
 
 ## Notes for others
 
-- Not done: a text-word over 322 characters in pseudo-text of REPLACE is taken (known limit in design/copy-replace.md); the limit of 250 characters of a line of release 2.1 is not looked at.
-- MIF-037 ($IF in a copybook, $END in the source) stays unsettled.
-
+- `_` is a part of the word in every dialect, GnuCOBOL too, where it is not measured with cobc.
+- An unmatched `:TAG:` in library text is copied character by character, so `REPLACING ==TAG==` still changes the TAG in it (from reading the code, not run): a "Known limit" of design/copy-replace.md, a wrong result, wants a task.
 
 The corrected rows count: last review of tasks/T0895-*.md (points 1 to 7, 13 to 17, 21 add or change defects).
+
+## Review 1 (RETURN)
+
+**T1068: RETURN. T1073: RETURN. T1096: RETURN.** By reading, plus small trials with main's older binary. Nothing here has been built. I saw no compile error in either diff.
+
+**T1068, holds it up**
+1. **Valid code refused: `LEADING ==WS_== BY ==LS_==`.** `_` is a SEPARATOR token (cobaltite-core separation.rs; cobaltite-grammars/src/base.rs `is_cobol_word_part`), so `count_of_text_words` (replacing.rs) counts `WS` and `_` as two text-words. It joins only `-`. Main runs this program and shows `w`. The same goes for `==WS_A==`, `==_X==` and an underscore in partial-word-2. Underscore is a letter of a COBOL word (HRLHLHCLANU005). Correct the splitting itself, see 2; rows for `WS_`, `_X`, `WS_A` in COPY and REPLACE.
+2. **Same cause, wrong text without a word (on main; missed before, T0895/T1067):** `COPY W REPLACING ==W== BY ==V==` changes `W_A` to `V_A`. `W_A` is one text-word and must not match. T1068 does not touch it. Correct it here, or make it a task at high priority.
+3. **Guide says something false.** replace.md (en, zh, ja) exempts comments from the 256 bytes, but `check_long_line` exempts only a `*` or `/` in column 1. An indented `*> ...` line over 256 bytes, which runs on main, would be refused. Exempt it, or change the guide; add a row.
+
+**T1068, the three points settled on paper**
+- **MIF-037: settled, no point to register.** `$END` ends "the innermost $IF" (HRLHLHCOMP0M), and copied text replaces the COPY (HRLHLHCOMP02). The one-text rule is only on the pages of `>>IF` and `>>EVALUATE`. Cases 1 to 3 follow.
+- **Case 4 is settled too, with no conflict.** `$IF` leaves parts of the source "not included in the compilation" and its lines "are ignored" (HRLHLHCOMP0N). A COPY there is not part of what is compiled, so its `$END` is never read. MIF-020 rests on the same rule.
+  - Its message should add that a COPY in the text left out is not read, else "has no $END" misleads.
+  - Add case 5: as 4, with a second `$end` in the source. That one closes the block, and nothing is told.
+  - Change the row from `unsettled`, call it our reading of these pages, and put the search into docs/evidence.
+- **322 characters:** agreed, REPLACE only (HRLHLHCOMP03).
+- **250 characters:** agreed. I checked 2.1 en (250) and 3.0 ja (256), not 2.3.
+
+**T1068, notes**
+- BINLIT: the page says it for 11.0 en (YG_KLQcp4_rj44fxtt1Gug) and 12.0 (kof1742953057980; cite it). `>>EVALUATE TRUE` with `>>WHEN V`, and `DEFINE V(TRUE)` with `AS PARAMETER`, stop too: no row, not in the guide.
+- Pages checked and right: area A, `X"` `N"` `G"` `H"` on one line, operands of COPY and REPLACE, one REPLACING in nested COPY, `$DISPLAY`, SITE-2 (Pro*COBOL 18 ja: digit first or a dash is an error, underscore allowed).
+- `not_done` in parser.rs works for every dialect, not only MF. Read golden full for that.
+- The changed rows say `ok` or `refused` and `yes` though none has run. Do not commit the table before the run.
+
+**T1073, holds it up**
+4. **`REPLACING pid BY "z"` still changes `#pid`.** Main gives `#"z" "z"`, "not understood", so a valid program is refused. The patch changes only the grammar of the operand, not the matching. CPR-046 hides it: `#pid BY pid` comes first and takes the word, so its text "# is a part of the word" is not shown. Make `#` part of the text-word for MF, and add a row with `pid BY ...` alone, also for `==pid==` and REPLACE.
+- Note: `#1st`, a name since T1057 (batch294), is not in this base. Add a row after the join.
+
+**T1096, holds it up**
+5. **MIF-040 cannot hold.** It expects 2024 from `$set CONSTANT EXP_DATE (2024)`, the page's own example. The rule `name` in Directives.kg:682 takes no `_`, and the patch leaves it so. Main says "EXP_DATE is not defined". Take `_` into the name.
+- HRCDRHCDIR24 (11.0 ja) does say that name and value can be in parentheses together, and refusing it for DEFINE is right. The correction in build.rs for names whose letters are in CONSTANT is right: main fails on `CONSTANT A(5)`.
+
+**Not checked:** zh and ja texts in full; Java; all tests, golden full, precheck. The ids MIF-039 to 041 and CPR-045, 046 need a check against T1068 at the join, as its author says.
+
+**Proposed line for cases.md:** "Words with `_`, `#` or a digit first, in every rule that counts, splits or matches words: they are several tokens here."

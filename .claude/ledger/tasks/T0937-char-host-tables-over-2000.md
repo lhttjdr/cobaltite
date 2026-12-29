@@ -2,14 +2,18 @@
 id: T0937
 title: Pro*COBOL - host tables bound as CHAR over 2000 characters come short where the sets differ
 short: CHAR 宿主表超 2000 字符
-state: running
+state: blocked
 priority: high
 size: M
 estimate_h: 2
 owner: procobol-engineer
 depends: [T0906]
 claims: []
-progress: 0
+progress: 85
+worktree: ../koopa-rs-t0908-binds
+branch: t0908-t0937-binds (58f190ae9)
+actual_min: 14
+updated: 2026-12-29
 ---
 
 ## Brief
@@ -17,10 +21,17 @@ progress: 0
 Possible silent wrong result, seen by T0906: a host table of `EXEC SQL VAR ... IS STRING/CHARZ` over 2000 characters, with NLS_LANG in another set than the database and `plsql = "database"`; Oracle Free gave LENGTH 2976 for 3000 characters. Find the page (OCI, bind of CHAR in PL/SQL, the 2000 bytes of CHAR), measure at both databases, for scalars and tables, CHARF, CHARZ and STRING, SQL statements and blocks; then the right value or a refusal before the block runs, alike in run, compiled and Java.
 
 ## Time
+- 2026-12-29 11:14 → 11:42 procobol-engineer (T0907, T0908 and T0937 together)
 
 ## Log
+- 2026-12-29 11:42 Code, Java, tests, tables, guide and evidence written; not compiled in Rust (javac without errors, precheck text ok): waits for a machine. Patch ~/.cobaltite/patches/batch295/t0937-t0908/0002-*.patch, on 1deb5a6a5.
 
 ## Result
+A host table of STRING, VARCHAR and LONG VARCHAR goes as a PL/SQL table of VARCHAR2 (Table 6-1), PLB-072 and 073. Where the block does not compile so, it goes again with a table of CHAR, so that a program with a parameter TABLE OF CHAR still runs (PLB-074); the error is that of the first (PLB-075). An element of a table of CHAR which Oracle gives too small a LENGTH is refused before the block (PLB-076). The research rows PLB-040 to 048 of 7f4556d9d are answered by these; PLB-049 is right up to 8001 bytes and refused above.
+
+Affected: programs with such tables, by the table in docs/using/input/interpreters.md, "Host tables" (en, zh, ja): no blanks behind a value which the block gives; Java now runs them.
+
+To run: T0907, "Commands for the Oracle run". Not tested yet: everything in Rust and with a database.
 
 ## Notes for others
 
@@ -35,3 +46,6 @@ Rows PLB-040 to 052 (7f4556d9d); evidence docs/evidence/sql.md#procobol-text-tab
 - Table of CHAR (now STRING): short from 2001 with US7ASCII (3000 gives 2844 or 2980), from 8000 with UTF8, at 8001 with AL32UTF8 at a JA16SJIS database. LENGTHB stays right.
 - CHARF, bound by bytes: right up to 8001; a table of 32767 given to a TABLE OF CHAR parameter is short in five of eight combinations.
 - A table of VARCHAR2 given to a parameter TABLE OF CHAR is ORA-06550, and so is CHAR to TABLE OF VARCHAR2: the change for STRING stops programs which pass it to a TABLE OF CHAR.
+- Not measured: CHARF of 8002 to 32766 bytes in another set (refused); a CHARF element which the block gives its full length, which was ORA-06502 at 2000, 2001, 3000 and 8001 bytes in the measurement but not at 8000 and 32767: a possible defect, for a task.
+- PICX=VARCHAR2 still makes a host table of EXEC SQL VAR CHARF or CHARZ one of VARCHAR2, where Table 6-1 has CHAR. Not changed, as programs may rest on it.
+

@@ -27,6 +27,7 @@ In the worktree, design/cases/opentp1-openesql.tsv: OES-001 to OES-012, OES-034,
 
 - 2026-12-29 08:56 Code (Rust, Java), tests, compiled case, tables, design page and guide written; nothing compiled or run (no machine). Patch: ~/.cobaltite/patches/batch294/t1051.patch on 6392beb6e.
 - 2026-12-29 11:10 Review 1 answered, compiled and run without ODBC; time in T0907.
+- 2026-12-29 11:42 The commands for the ODBC run are in T0907, "Commands for the Oracle run", 5.
 
 ## Time
 
@@ -54,9 +55,22 @@ Affected: docs/using/input/openesql.md, "Connections, cursors and other-sql" (en
 
 ## Notes for others
 
-- For a task: Db2 with the answers of a description. CONNECT RESET and RELEASE end a connection; whether its cursors stay open in the run was not looked at (`connections_after` is for OpenESQL only).
-- For a task: HiRDB with the answers of a description. DISCONNECT, the same question, not looked at.
+- For T1102: "Brief for T1102" below.
 - Known limit: CLOSE of a cursor which COMMIT or ROLLBACK may have closed still gets `other-sql` (design/opentp1-openesql.md).
+
+## Brief for T1102
+
+title: SQL with the answers of a description - cursors, statements and the current connection after CONNECT RESET and RELEASE of Db2 and DISCONNECT of HiRDB
+short: Db2/HiRDB 断开后的游标 · priority: high if a wrong result shows, else medium · size: S · estimate_h: 2 · depends: T1051
+claims: crates/cobaltite-description/src/sql.rs, crates/cobaltite-description/src/sql/connections.rs, crates/cobaltite-java/src/CobolSql.java
+
+T1051 did this for OpenESQL only (`connections_after`). Not looked at for Db2 and HiRDB, so whether there is a defect is not known. First run each case, then read the pages, then correct.
+
+- Cases, Db2: CONNECT RESET; RELEASE of a name, CURRENT and ALL, which ends the connection only at the next COMMIT; DISCONNECT of a name, CURRENT and ALL. HiRDB: DISCONNECT, and COMMIT or ROLLBACK with RELEASE.
+- After each: FETCH and CLOSE of a cursor which was open; OPEN again; EXECUTE of a statement prepared before; INSERT without a connection; SET CONNECTION to the ended one; a second connection whose cursors stay open.
+- Defect: a row or SQLCODE 0 from `other-sql` where the page has an error. An error whose number no page tells is a point.
+- Pages: Db2 for LUW SQL Reference and Db2 for z/OS SQL Reference, CONNECT, RELEASE, DISCONNECT, SET CONNECTION; HiRDB SQL Reference, DISCONNECT, COMMIT, ROLLBACK, and the UAP Development Guide.
+- Ways: run, compiled, Java. Rows in design/cases, Affected in the guide of each product (en, zh, ja).
 
 ## Review 1 (RETURN)
 

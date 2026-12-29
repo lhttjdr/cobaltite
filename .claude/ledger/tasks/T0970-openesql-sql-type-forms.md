@@ -2,17 +2,17 @@
 id: T0970
 title: OpenESQL - SQL TYPE IS CHAR, CHAR-VARYING, LONG-VARCHAR, DATE, TIME, TIMESTAMP and the -RECORD forms are refused
 short: OpenESQL 的 SQL TYPE 各形式
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 4
-owner: procobol-engineer
-worktree:
-branch:
+owner: docs-writer
+worktree: /home/demo/Workspaces/koopa-rs-t0970-openesql-forms
+branch: t0970-openesql-forms
 depends: []
 claims: [sql_type in crates/cobaltite-sql or ir]
 progress: 0
-batch: 294
+batch: 295
 ---
 
 ## Brief
@@ -22,6 +22,7 @@ NEW-SQLTYPE-OPENESQL: copybooks of MDCLGEN use these forms; we say "something is
 ## Log
 
 ## Time
+- 2026-12-29 11:36 → (open) docs-writer
 
 ## Result
 

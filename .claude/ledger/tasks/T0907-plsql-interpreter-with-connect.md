@@ -2,16 +2,16 @@
 id: T0907
 title: PL/SQL interpreter with a database - failed blocks, territory, time zones, DDL, procedures of the database
 short: PL/SQL 解释器连数据库
-state: running
+state: blocked
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-openesql-layers
-branch: t0907-t1051-on-join (aaa3f319a), on tree 077e8fc8 (join-sql 01 to 11)
+branch: t0907-t1051-on-join (1deb5a6a5)
 depends: [T0659, T0906]
 claims: [cobaltite-plsql, cobaltite-plsql-base, crates/cobaltite-description/src/sql/interpreted.rs]
 size: M
 estimate_h: 4
-actual_min: 249
+actual_min: 268
 progress: 95
 updated: 2026-12-29
 ---
@@ -25,6 +25,7 @@ Defects 5, 6, 7, 8 and 11 of T0873 (task file, by number, with programs), all wi
 - 2026-12-29 03:28 → 05:32 procobol-engineer (T0906 beside it until 03:50)
 - 2026-12-29 09:00 → 09:23 procobol-engineer (review 1, points 2 to 9; no machine)
 - 2026-12-29 09:23 → 11:16 procobol-engineer (reviews of T0907, T1051, T1053; machine from about 10:00 to 11:10)
+- 2026-12-29 11:16 → 11:42 procobol-engineer (the last run read; review 3; with T0908 and T0937)
 
 ## Cases
 
@@ -77,6 +78,8 @@ Java: the interpreter is not there; does not apply.
 - 2026-12-29 09:23 Points 2 to 9 of review 1 written on tree 1b40d86ae in koopa-rs-t0907-on-join. Nothing compiled or run: only rustfmt as a parse check and `precheck.py text` (clean).
 - 2026-12-29 11:10 Machine i-00fed5add32d3fd2d, Oracle in both sets. The five red tests pass, each alone. The comparisons with Oracle then found five defects, corrected: static SELECT INTO of a column with a time zone refused always; such a column into DATE or TIMESTAMP was ORA-01830 with a whole format; the width of L counted characters; FM left zeros in years; ORA-24344 was told for the next CREATE or DROP too (only where nobody took the warnings).
 - 2026-12-29 11:10 Measured (docs/evidence/plsql.md, plsql-host-variable-in-out): a host variable in USING IN OUT keeps its old value in the program. Refused.
+- 2026-12-29 11:20 Last run on 1221a18fc: `_as_in_the_database` with Oracle, both sets, 4 of 4; plsql 85 of 85; interp sql 387 of 388 and java sql 420 of 421, the one red in each `returning_into_descriptor_10_17_10_18` of the base; guide_sqlerrd 6 of 6; java unspecified 2 of 2.
+- 2026-12-29 11:42 Review 3 answered in 1deb5a6a5, not compiled: patch ~/.cobaltite/patches/batch294/join-sql/18-t0907-upl005.patch.
 
 ## Result
 
@@ -108,6 +111,9 @@ At the merge: copy `~/.cobaltite/patches/batch294/reference/oracle/` (five pages
 Affected: programs with `plsql = "interpreter"`: docs/using/input/interpreters.md (en, zh, ja), "Who is affected". New: a host variable in USING IN OUT is refused.
 
 Open: which SQLCODE Pro*COBOL gives for a CALL ended by NO_DATA_FOUND (UPL003). ORA-06512 has no name of the unit. USER_ERRORS lacks the errors of units of the interpreter. Other Java messages still have task ids (T0605, T0551, T0526).
+Review 3: a bind variable of a block of EXECUTE IMMEDIATE is no host variable and is not refused (PID-054). For one of the program it is the point UPL005: refused by default, `measured` keeps the old value, `unguaranteed` gives the new one of the manual, both with a warning (PID-051). `USING IN OUT :1(2)` runs by the page (PID-055). The Oracle test compares 15 blocks; the nested form and the element are not measured yet.
+
+Affected by it: docs/using/input/interpreters.md, the row of USING IN OUT (en, zh, ja).
 
 ## Added by the PM
 
@@ -224,3 +230,27 @@ Notes on T0907:
 - `returning_into_descriptor_10_17_10_18` was the one failure left in interp and in java. Its Result says the join tree corrects it; confirm it there.
 
 Proposed line for cases.md: "A rule for a host variable in a PL/SQL block: does it also catch the binds of a nested EXECUTE IMMEDIATE, which are variables of the outer block?"
+
+## Commands for the Oracle run (T0907, T1051, T1053, T0908, T0937, in one go)
+
+One tree has all: /home/demo/Workspaces/koopa-rs-t0908-binds at 58f190ae9 (branch t0908-t0937-binds). `M` is a machine with both databases. In this order, one at a time; stop at a compile error of 1.
+
+```
+# 1. compile, warnings, the tests without a database, Unspecified.java and the diagram pages
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'cargo check --locked --workspace --tests --features cobaltite-description/oracle 2>&1 | tail -40; export KOOPA_JAVA=$HOME/koopa; cargo test --locked --no-fail-fast -p cobaltite-plsql -p cobaltite-rules -p cobaltite-description; cargo test --locked --no-fail-fast -p cobaltite-interp --test sql; cargo test --locked --no-fail-fast -p cobaltite-java --test sql --test unspecified; cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_sqlerrd --test compile'
+# 2. the new points and sizes, with both databases (description library)
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'until [ -e /run/oracle-ready ]; do sleep 2; done; export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES=plsql RUST_TEST_NOCAPTURE=1 bash tools/oracle-test.sh _upl00'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES=plsql bash tools/oracle-test.sh _t0570'
+# 3. the changed programs of the command line, run and Java
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh in_a_block'
+# 4. everything, once 1 to 3 are green
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES="plsql oracle sjis settings" bash tools/oracle-test.sh --no-fail-fast'
+# 5. ODBC (T1051, T1053): the script installs unixODBC and PostgreSQL with sudo; "Skipped" in the output is not a pass
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'bash tools/odbc-test.sh'
+# 6. before the review
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-t0908-binds 'tools/dev/precheck.sh 6bb293871'
+```
+
+- 1: if only the Java unspecified test is red, `COBALTITE_WRITE_UNSPECIFIED=1 cargo test --locked -p cobaltite-java --test unspecified` writes the rows of UPL005; copy crates/cobaltite-java/src/Unspecified.java back.
+- 2: `a_host_variable_in_using_in_out_upl005` prints Oracle and the interpreter for each block. What differs in the nested form or in `:1(2)` is refused or given as measured then; PID-054, PID-055 and docs/evidence/plsql.md get the result.
+- 3: `host_tables_of_string_varchar_and_charz_in_a_block_6_11` shows what the JDBC driver does with a parameter TABLE OF CHAR (case `char` in Java); it may run there, and the refusal goes then.

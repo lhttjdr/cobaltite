@@ -2,7 +2,7 @@
 id: T0987
 title: Micro Focus: with platform unix P64 is the default (pointers and RETURN-CODE of 8 bytes)
 short: MF：UNIX 上按 64 位处理指针和 RETURN-CODE
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 6
@@ -26,6 +26,7 @@ Evidence and rule proposal: tasks/T0985 and docs/evidence/micro-focus.md#mf-p64-
 - 2026-12-29 11:10 Return 1 worked in, still never compiled. Every sender to RETURN-CODE is compared or refused (a temporary of 31 digits for characters, edited items, functions, SET, PERFORM VARYING, STOP RUN with RM); groups to and from it refused; INITIALIZE of what redefines a pointer refused. Rows MDR-556 to 559. Existing tests which count 4 bytes changed to NOP64 or a rule file with 4: micro_focus.rs (interp, java), micro_focus_prototypes.rs, sql.rs, files_and_calls.rs, call_cases.rs, compile/hostfd-set-mf.cbl. Patch new; t1029.patch applies on it.
 - 2026-12-29 11:14 The stack of T0987 and T1029 on ae628e5c8 (worktree ../koopa-rs-t0987-stack) compiles: `cargo check --locked --workspace --tests`, 0 warnings (dump.rs needed the two new settings). No test ran.
 - 2026-12-29 11:22 Return 2 worked in after that check, so not compiled: RETURN-CODE BY CONTENT and BY VALUE refused (MDR-560); the guide names long characters and character functions with a remedy (through PIC S9(18) COMP-5, as S9(9) would cut before the comparison); compile programs return-code-untold-{,function-,set-}mf. Patch new.
+- 2026-12-29 11:41 Line of review 3 done: NOP64 in `code` of java/tests/objects.rs, unused V removed from return-code-untold-set-mf.cbl; patch and stack refreshed, still never compiled. Existing tests searched by script for a pointer in a group, one redefining or redefined, and LENGTH OF one: every place which would now refuse already has NOP64, a rule with 4 bytes or a platform (mf_hostfd runs with platform unix; cics.rs and sql/cases.rs run them with the IBM dialect; statements which only set, compare or INITIALIZE pointers are not refused). To do after the run: MDR-556 names return-code-untold-mf, -function-mf, -set-mf and return_code_of_a_size_not_told_hrcdrhcdir5s, compiled and java `yes`. The common run includes `-p cobaltite-java --test objects`.
 
 ## Time
 
@@ -131,3 +132,32 @@ Note: `cut_comp_5` is applied before the temporary for functions; run the functi
 - Note: the row in docs/using/input/databases.md:469 (en, zh, ja) names tests up to PST347; add PST360 and PST361.
 
 Proposed line for cases.md: "A limit asked from the greatest number of occurrences: what does it do where there is none (UNBOUNDED)?"
+
+## Review 3 (PASS)
+
+T0987, second round (t0987.patch): **RETURN**, for one existing test that will be red. Both points of review 2 are answered correctly.
+
+By reading only: nothing was compiled and none of its tests ran. I ran small programs with the old main binary. The patch applies on ae628e5c8, and t1029.patch applies on top. The result is the same as the files in `koopa-rs-t0987-stack`.
+
+**Holds up**
+1. `crates/cobaltite-java/tests/objects.rs:2185`, the program `code`, which the patch does not touch.
+   - It has `$set ooctrl(-w)` and `move 3 to return-code invoke C "two" using return-code return-code`, with `Dialect::MicroFocus` and no platform.
+   - INVOKE passes its arguments through `argument_of` (`ir/src/objects.rs:1301`), which now refuses with "RETURN-CODE as an argument BY REFERENCE". So `interpreted_by` panics at `unwrap`; the test expects `+0000000005` and then "gets RETURN-CODE BY REFERENCE twice, and Java copies it".
+   - The refusal itself is right. Fix: add `NOP64` to the `$set` of that program, as was done in `micro_focus.rs`.
+   - Missed before: BY REFERENCE was already refused in round 1.
+   - I found no other existing test that passes RETURN-CODE as an argument without a platform or `NOP64`. `call_cases` now has `address = 4`; the ones in `files_and_calls.rs` and `micro_focus.rs` are set. I did not search in the same way for tests with a pointer in a group.
+
+**Points of review 2, checked**
+- **BY CONTENT and BY VALUE:** both are refused before anything runs, in the shared lowering, so for run, compiled and Java alike. Both are tested at their place (`micro_focus_p64.rs:103-104`, MDR-560). `RETURN-CODE(1:4)` gives no way round it: the old binary already refuses it.
+- **Guide:** en, zh and ja name characters which can be more than 31 (`PIC X(80)`) and character functions (`FUNCTION TRIM(X)`), with the remedy through `PIC S9(18) COMP-5`. The remedy has a test for a value that fits and one that does not. The old binary also runs its first step, `MOVE FUNCTION TRIM(...)` to `PIC S9(18) COMP-5`.
+- **MDR-556 and the function case in compiled:** the numeric function goes to the 31-digit temporary, then through `move_to`, which compares it. `return-code-untold-{,function-,set-}mf` cover characters, a function and SET in run and compiled. Their expected lines agree with the messages in the code, and the harness accepts the new warning.
+- **Compile errors:** none found in what was added after the check of 11:14 (`argument_of`, `value_argument`, the new tests). That check does not cover these lines, so it has to be repeated.
+
+**Notes**
+- MDR-556 still has `read` for compiled and Java and names only the interpreter test. Name the three compile programs and `return_code_of_a_size_not_told_hrcdrhcdir5s` (Java) there once they have run.
+- `return-code-untold-set-mf.cbl` declares `V`, which it does not use.
+- MDR-556 to 560 are not used in batch294, main or the other `koopa-rs-t*` worktrees.
+
+With the `NOP64` in `objects.rs` I have no objection left. That one line needs no third review, only the compile and test counts, which must include `-p cobaltite-java --test objects`.
+
+Proposed line for `cases.md`: "A new refusal in a shared function (`argument_of`): search the existing tests of every statement which uses it (INVOKE beside CALL), not only those of the statement of the task."

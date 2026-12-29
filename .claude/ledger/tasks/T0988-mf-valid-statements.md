@@ -2,7 +2,7 @@
 id: T0988
 title: Micro Focus - valid statements of vendor examples which are refused
 short: MF 有效语句被拒绝
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 5
@@ -53,6 +53,7 @@ EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04), EXHIBIT NAMED, also qualified (
 - 2026-12-29 11:25 `cargo check --workspace --tests` on i-07b21e4471a5edd82, two runs: every crate but cobaltite-java got through or was not reached behind it; its one error (data.rs, numeric_editing with the nest's program) and one warning are corrected. The third run was cut when the machine ended at 11:22:45, so cobaltite-java, and what depends on it, is still NOT known to compile.
 - UDT067 is now refused where the pictures are read (semantics): the analysis has no length for the item and its groups, and check tells the point (MFS-143). Written after the last compile.
 - batch294 has moved from 0c0a57342 to 569d9b11d; the patches are for 0c0a57342. A trial merge has 13 conflicts, to be settled when batch294 is final.
+- 2026-12-29 11:33 Return worked in, one commit of T0988 and T0991: fa5b72cb1 on 0c0a57342 (branch t0988-t0991). NOT compiled since 11:22 (java and what is behind it never), no test run; precheck text rc=0. UDT066 has the level unguaranteed (bytes) and marks layout/graph as assumed; UCA050 quotes both MOVE rules; docs/using/exhibit.md with guide_exhibit.rs; constant of level 78 as its literal. To run: `cargo check --locked --workspace --tests`; interp (mf_statements, currency_signs, micro_focus, micro_focus_dialects, screens_time_out, unspecified_screens, screens, screens_gnucobol); java (mf_statements, micro_focus, unspecified); semantics, runtime, console, description, parser, rules; cli (compile, mf_outdd, check_for, graph_cases, guide_exhibit); golden full; diagram overview; precheck. Merge with the tip of batch294 (569d9b11d) had 13 conflicts in a trial.
 
 ## Time
 

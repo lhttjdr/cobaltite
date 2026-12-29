@@ -2,17 +2,17 @@
 id: T1033
 title: Micro Focus: a SETTER after a GETTER with its own PROCEDURE DIVISION, and x(1)::y(2) in some statements, do not parse
 short: MF：SETTER 与成员操作数不能解析
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: grammar-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1033-setter
+branch: t1033-setter-members
 depends: [T0965]
 claims: [crates/cobaltite-grammars/kg]
 progress: 0
-batch: 294
+batch: 295
 ---
 
 ## Brief
@@ -22,6 +22,7 @@ Found by T1026: a SETTER after a GETTER with a PROCEDURE DIVISION of its own doe
 ## Log
 
 ## Time
+- 2026-12-29 11:41 → (open) runtime-engineer
 
 ## Result
 

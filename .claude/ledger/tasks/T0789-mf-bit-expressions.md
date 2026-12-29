@@ -2,7 +2,7 @@
 id: T0789
 title: Micro Focus - USAGE BIT at level 14, part 3: boolean expressions, COMPUTE, EVALUATE, INSPECT, functions
 short: USAGE BIT 其余部分
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
 size: M

@@ -2,12 +2,14 @@
 id: T0691
 title: Rules as data - questions for the dialect's name outside the rules become rules
 short: 方言判断改成规则
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
 size: M
 estimate_h: 2.1
 actual_min: 0
+worktree: /home/demo/Workspaces/koopa-rs-t0691-dialect-questions
+branch: t0691-dialect-questions
 progress: 0
 depends: [T0688, T0853]
 ---
@@ -18,7 +20,72 @@ About 40 places in cobaltite-ir, -semantics, -java, -parser and others ask wheth
 
 Raised by the user on 2026-12-26: flaws of the design are fixed early, before more is built on them. No behaviour changes: every message, value and refusal stays the same, proved by the existing tests and by a comparison of the tables before and after.
 
+## Cases
+
+Decisions: a new section `[dialect]` of the rule files holds what follows from whose source it is (syntax and release), not from storage or execution, which can be borrowed (`run` of IBM with the syntax of MF). A file of a user which names another `syntax` than it inherits (`extends = ["MF"]`, `syntax = "IBM"`; tested today in cobaltite-project) gets the section of that dialect, and a syntax without a rule file (ACU, ILE, TANDEM) that of `other`: today's questions read only the syntax, so nothing changes. By release: `since`. Texts which only cite a page ask `Rules::family()`, which the guard counts apart.
+
+"now" is the question of today; the proof of each row is `values_are_those_of_the_old_questions` (new, crates/cobaltite-rules/tests/dialect_rules.rs): the old question, written in the test, against the new value at every release of MF and ISO, at each built-in dialect, and at ACU, ILE, TANDEM and no syntax. The behaviour behind it keeps its tests, unchanged. No page is new: each value has the page which stands at its place in the code.
+
+| # | Key of `[dialect]` | Values (no syntax = first) | now, at |
+| --- | --- | --- | --- |
+| 1 | entry-points | false; MF true | is MF: ir entries.rs 19 |
+| 2 | call-conventions | false; MF true | is MF: ir conventions.rs 161, 195, calls.rs 589 |
+| 3 | omitted-arguments | refused; MF micro-focus; GC gnucobol | family: ir conditions.rs 214, lower.rs 764, 771, calls.rs 938 |
+| 4 | commas-in-subscripts | separate; MF separate; every other syntax decimal | None or MF: ir operands.rs 72 |
+| 5 | concatenation | any; MF up-to-160; GC same-category; ISO any | ir operands.rs 430, 453 |
+| 6 | z-and-h-literals | false; MF true (with ACU, H"" stays that of `acu`) | ir operands.rs 555, semantics build.rs 2140 |
+| 7 | arith-extend-in-floating-point | false; IBM true | ir operands.rs 864 |
+| 8 | currency-sign | other; MF, IBM, GC their own | semantics build.rs 292-316, 567-609, 2566, 2575 |
+| 9 | floating-pictures | false; MF, IBM true | semantics build.rs 293 |
+| 10 | level-78-lengths-and-dates | false; MF true (`acu` still switches it off) | semantics build.rs 1296, constant_expressions.rs 364, 556, 582 |
+| 11 | open-esql-types | false; MF true | semantics build.rs 1772 |
+| 12 | ms-comp-0-digits | 5; MF 4, since level 19 5 | level < 19: semantics build.rs 1998 |
+| 13 | long-numbers-need-intlevel | false; MF since level 11 true, since level 18 false | level 11 to 17: semantics storage.rs 255 |
+| 14 | colons | names-and-pointers; MF none, since VC-9.0 names, since level 23 names-and-pointers; FUJITSU in-line-methods | semantics resolve.rs 434, 443, 472, 740 |
+| 15 | line-endings | other; MF, GC their own | semantics line_endings.rs 65, 78 |
+| 16 | dbcs-items | false; MF true | is MF: ir national.rs 459, 466, 544, 677, environment.rs 156 |
+| 17 | quoted-nchar-literals | false; MF true, since level 16 false | level <= 15: ir national.rs 242 |
+| 18 | nchar-figurative-constants | false; MF true, since level 19 false | level <= 18: ir national.rs 288 |
+| 19 | rm-file-statuses-told | true; MF false, since level 19 true | level <= 18: ir files.rs 350 |
+| 20 | unlock-statement | false; MF true | ir files.rs 1274 |
+| 21 | cics-options-of-enterprise-developer | false; MF true | ir cics.rs 769 |
+| 22 | fill-character | false; RM true | ir lower.rs 1496 |
+| 23 | index-bytes-untold | false; RM true | ir lower.rs 2234 |
+| 24 | when-compiled-register | false; RM true | ir registers.rs 32 |
+| 25 | picture-symbol-in-numval | not-told; MF string; IBM symbol | ir functions.rs 920, 921 |
+| 26 | length-of-dbcs | true; MF true, since COBOL-3.2 false, since OC-4.1 true (LEVEL-10 stands for OC-4.1: true, as today) | exactly MF:COBOL-3.2: ir functions.rs 976 |
+| 27 | trim | sides; ACU characters | ir functions.rs 617, 620 |
+| 28 | condition-names-as-operands | refused; GC gnucobol | ir conditions.rs 268, 346 |
+| 29 | operands-in-parentheses | numeric; MF point (UDT042); GC any | ir conditions.rs 655 |
+| 30 | string-receivers | other; MF point (UDT043); ISO:1985 display, since 2002 display-or-national; IBM, GC display-or-national | ir strings.rs 579, 888 |
+
+Not keys, but moved to the rules, where a table is data:
+
+| # | What | now |
+| --- | --- | --- |
+| 31 | Which intrinsic functions a release has: tables and answers to `cobaltite_rules::intrinsics` | ir functions.rs 23-470; its tests move along |
+| 32 | `MappingVersion::of`, `Edition::of`: `Rules::file_name_mapping`, `Rules::configuration_edition`. No `since`: LEVEL-18 and VC-2.3-U2, for which it stands, differ today | runtime files.rs 4344, configuration.rs 422; ir files.rs 489, 566, 680, lower.rs 819 |
+| 33 | BASIS before 5.0, and what only sources of MF have in COPY and `$SET`: asked of the `Dialect` of the grammars | parser basis.rs, copy_include.rs, sql_include.rs |
+| 34 | Texts alone: `Rules::family()` | national.rs 85, 110, conditions.rs, strings.rs, calls.rs 822, lower.rs 1950, functions.rs, resolve.rs 477 |
+
+Cases of the files:
+
+| # | Case | Expected |
+| --- | --- | --- |
+| F1 | `[dialect]` with an unknown key or value | error with its line, as in other sections |
+| F2 | a value `"unknown"` | that of no syntax; the key is told as missing |
+| F3 | user file `extends = ["MF"]`, `syntax = "IBM"` | values of IBM; with `syntax = "MF:VC-8.0"` those of MF at 8.0 |
+| F4 | the same with a value of its own in `[dialect]` | its own value counts |
+| F5 | user file `extends = ["GC"]`, `syntax = "ISO:2014"` | `string-receivers` of 2002 |
+| F6 | rules of IBM for execution under the syntax of MF (`extends = ["MF", "IBM-run"]`) | values of MF |
+| F7 | `rules --why dialect.colons` | file, line, release and comment |
+| F8 | the options dump before and after | differs only by the lines `rules.dialect.*` and `rules.known.dialect.*` |
+
+Left out, and why: the 21 questions of markup.rs with lower.rs 2557 and description/markup.rs, as batch 294 makes half of them a rule already (`json-and-xml`): step 10 follows when it is on main. `is_exact` outside arithmetic: T0376, which waits for T0375. The names which cli, project and the detection compare are what the user typed (design, section 3).
+
 ## Time
+
+- 2026-12-29 11:33 → (open) runtime-engineer
 
 ## Log
 

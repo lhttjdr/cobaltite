@@ -2,7 +2,7 @@
 id: T1091
 title: Pro*COBOL - EXECUTE and EXECUTE IMMEDIATE of a query, which the guides forbid (point USQ130)
 short: Pro*COBOL：EXECUTE 查询语句
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-join-sql4-295
 branch: join-sql4-295
 depends: [T1040]
 claims: [crates/cobaltite-description/src/sql.rs]
-progress: 90
+progress: 92
 batch: 295
 ---
 
@@ -31,8 +31,10 @@ Two findings of T1024/T1040. (1) The guide 9-8 says a statement of EXECUTE canno
 
 - 2026-12-29 11:16 Commit f954b0efc on 1c0b92299. 97 points. Notes of the review done: doc comment of `decide` back, executed_by_open uses is_query (Java too), cases for FOR n, for USQ129 before USQ133, and for a query after COMMIT with MODE=ANSI, of which USQ127 is not asked. Web search of the PM entered. javac and precheck.py text clean; cargo and Oracle NOT run.
 
+- 2026-12-29 11:36 f954b0efc on i-072d09db42d0c121b: `cargo check --workspace --tests` has 1 error, an unused closure `ok` of T1040 in sql/cases.rs (line 15402). With it corrected: no error; rules, interp and java all pass but 2 tests of `sql`, the same two in interp (380 of 382) and java (414 of 416): ansi_dynamic_sql and errors_of_descriptors_sql_02145_to_02150, which executed a query with a descriptor (USQ133). Both now use an OPEN or a DELETE. This and the names PST360 and PST361 in databases.md (en, zh, ja) are NOT committed, as the machine ended before the rerun: patch /home/demo/.cobaltite/patches/batch295/t1091/followup-on-f954b0efc.patch, also uncommitted in koopa-rs-join-sql4-295.
+
 ## Time
-- 2026-12-29 11:17 → (open) docs-writer
+- 2026-12-29 11:17 → 11:36 docs-writer (in T1039)
 - 2026-12-29 11:07 → 11:17 docs-writer (10 min, join with T1039)
 - 2026-12-29 10:44 → 11:06 docs-writer (22 min, with the rebase of T1024, T1036 and T1040 in it)
 
@@ -76,3 +78,44 @@ Notes:
 - The PST numbers do not clash: 332 to 342, 346 and 347 in T1039, 348 to 355 in T1091.
 
 Proposed line for cases.md: "A mark kept with an open cursor (option, statement, connection): go through every place which removes the cursor, also the settled CLOSE after COMMIT and the OPEN which fails."
+
+## Review 2 (PASS)
+
+**T1091 follow-up (followup-on-f954b0efc.patch): PASS. T0971 (t0971-on-followup.patch): RETURN, small.** By reading only. I found no compile error in either patch. The one thing I ran was main's older binary, for point 1.
+
+Follow-up of T1091: PASS
+- The two changed tests no longer EXECUTE a query, so they reach their own message again and not USQ133. The unused closure `ok` is gone.
+- PST-360 and PST-361 exist on f954b0efc and are added in en, zh and ja.
+
+T0971: RETURN
+1. **A valid form is still refused, and the guide now says it is not valid.**
+   - Program: `EXEC SQL EXECUTE IMMEDIATE BEGIN DELETE FROM T; END; END-EXEC`.
+   - E-32 (10.2) describes the text as "a text literal containing the SQL statement **or PL/SQL block** to be executed. The quotes may be omitted." The limit to DELETE, INSERT and UPDATE is for the SQL statement, not for the block.
+   - `SQL.kg:2355` takes only those three, and the patch does not change that. Main's binary answers "not supported: EXECUTE IMMEDIATE BEGIN DELETE FROM T; END".
+   - Case 15 of the task read the page too narrowly. `docs/using/input/databases.md:450` and its zh and ja copies state "an INSERT, UPDATE or DELETE only (E-32)".
+   - Needed: take `DECLARE` and `BEGIN` there as in PREPARE, with a test and a PST row, and correct the sentence in three languages. The comment at `SQL.kg:2348` also needs it.
+
+2. **One new assertion will probably fail** (`prepare_without_colon_or_quotes_9_14_e_55`, sql/cases.rs).
+   - It expects the text of the unquoted block to end in `END;`.
+   - The last `;` before END-EXEC is not part of the SQL statement: `execSQLStatement` ends it `%before { END-EXEC }`, and the COBOL grammar skips `;`. Main's `parse` of the program in point 1 shows that `;` outside `sqlStatement`. So the text should be `… END`.
+   - At a database this does no harm: `bound_text` (`database.rs:1368`) and `CobolDatabase.java:729` add the `;` to a block.
+   - Run the test first. If it fails, expect `END` there and say in the design page that the last `;` is added for the database. Do not change the grammar for it.
+
+3. **USQ134: the point is right, but its text gives only one reading of 9-11.**
+   - Really unsettled: yes. E-30 forbids the mix, and no page I read names the element. 7-10 names "the first element", but for static INSERT, UPDATE and DELETE only. Refused by default and `first-elements` with `unguaranteed` is right.
+   - "If one … is an array, all must be arrays. Otherwise, only one record is then processed" can also mean: if none is an array, one record is processed. Then 9-11 says nothing about the mix. The task's brief names both readings.
+   - The message, `sql.toml`, evidence, guide and unspecified-behaviour (three languages) state the first reading as a fact ("and with others 'only one record is then processed'"). Name both in the evidence. In the message, let E-30 carry the refusal.
+   - The evidence says "The web, without a browser". The evidence rule asks for a real browser before a point is registered. The same gap is in T0990, so one decision by the PM can cover both.
+
+4. **Case 13 has no test of the run.** A block with tables beside single items and `unguaranteed` is only lowered (`Ok(())`), as the author says. Add the run: executed once, with the first element.
+
+**Your questions**
+- **Rust and Java:** equal by reading.
+  - DESCRIBE BIND VARIABLES sets the same three fields from the first unused element up to SQLDNUM in both. Nothing is touched where more variables are found than SQLDNUM.
+  - PREPARE, GRANT and USQ134 are decided in the grammar and the IR, which all ways share. PST-362 to 369 are listed for run, compiled and Java, but have not run.
+- **Pages:** 9-14 (`PREPARE S FROM MY-STMT`), E-55, Figure 11-5 (types 0 0 0, name lengths 5 0 0, indicator lengths 0 0 0) and the GRANT in ch. 13 all say what the tests expect.
+- **Other valid forms:** `CREATE OR REPLACE DIRECTORY` and `DROP DIRECTORY` (ch. 13) are not refused for their form by main's binary. Items named `SELECT-TEXT`, `UPDATE-1` or `DELETE-T` stay host variables, with a test. I found no other form of the guide that is refused.
+
+**To run:** the commands in the task file. `sql` of interp comes first, because the message "X is not an item", the internal error of USQ134 and the corrected assertions were never compiled. Then golden full (`SQL.kg` changed) and PST-362 to 369 at Oracle.
+
+**Proposed line for `cases.md`:** "A parameter table that allows two things ('statement or PL/SQL block') and limits only one of them: test both."

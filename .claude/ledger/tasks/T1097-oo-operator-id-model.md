@@ -2,16 +2,16 @@
 id: T1097
 title: check says the operands of OPERATOR-ID are not defined: an operator is no unit in the model
 short: MF 类：OPERATOR-ID 的操作数误报未定义
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 2
 owner: java-engineer
 worktree: ../koopa-rs-t1097-operator-unit
-branch:
+branch: t1097-operator-unit
 depends: [T1077]
 claims: [crates/cobaltite-semantics, crates/cobaltite-graph]
-progress: 70
+progress: 90
 batch: 295
 ---
 
@@ -26,11 +26,21 @@ Row MFC-017 (T1077). Make OPERATOR-ID a unit like a method; the graph gets units
   - run, compile and java refuse a class with an operator, naming the symbol. A class for native code with one ran before, with the operator ignored without a word: docs/using/methods.md#operator-id.
   - Rows MFC-017 to 022; the forms of OPERATORIDEXT2010IMG left design/open-forms/objects.txt.
 
+- 2026-12-29 11:34 java-engineer: cargo check and the tests of the command line on 569d9b11d; machine ended 11:33. Joined with T1058, T1077, T0994.
+
 ## Time
 
 - 2026-12-29 10:57 → 11:08 java-engineer (code only)
 
 ## Result
+
+Not committed. In /home/demo/Workspaces/koopa-rs-join-java-294 (branch join-java-294 on 569d9b11d, staged, not committed); both alone: /home/demo/.cobaltite/patches/batch294/t1097-operator-unit-on-569d9b11d.patch.
+
+- On 30f00e16d: the whole list of T1097/t.sh green but for lint flow fall_through, which fails there without the change and passes on the batch.
+- On 605297e07: the list green, but probe.rs of cobaltite-rules does not compile there (a fault of that commit, corrected in 569d9b11d).
+- On 569d9b11d, cut off at 11:33: cargo check clean; analyze_sources, graph, graph_cases, lint, with_data passed, check_for 21 of 22: json_after_a_variable_table_hrlhlhpdf40f fails, which is of the batch (see T0994, Notes). interp and rules had not run.
+
+The common run is in T0994.
 
 ## Notes for others
 

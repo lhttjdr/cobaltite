@@ -2,7 +2,7 @@
 id: T1074
 title: Graph and check: CALL of a literal with a prefix (c"SUB", X"..", Z"..") has no program name
 short: 图：带前缀字面量的 CALL 没有程序名
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1

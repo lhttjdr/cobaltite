@@ -50,8 +50,10 @@ G = Pro*COBOL Programmer's Guide 10.2. Point USQ129 `unspecified.sql.prepared-ex
 
 - 2026-12-29 11:16 Commit 1c0b92299 on 610d76537 (T0912). Return corrected: `no_longer_open` (Rust), `noLongerOpen` (Java) is the only removal of an open cursor, so CLOSE after a COMMIT or ROLLBACK which closed it, and an OPEN which fails on a row fetched ahead, keep the release. Cases in a_prepared_statement_executed_with_release_cursor_usq129_9_4 (MODE=ORACLE with FOR UPDATE, MODE=ANSI, COMMIT and ROLLBACK), PST-360, PST-361. Test lists of USQ129 complete in en, zh, ja. javac and precheck.py text clean; cargo and Oracle NOT run.
 
+- 2026-12-29 11:36 f954b0efc on i-072d09db42d0c121b: `cargo check --workspace --tests` has 1 error, an unused closure `ok` of T1040 in sql/cases.rs (line 15402). With it corrected: no error; rules, interp and java all pass but 2 tests of `sql`, the same two in interp (380 of 382) and java (414 of 416): ansi_dynamic_sql and errors_of_descriptors_sql_02145_to_02150, which executed a query with a descriptor (USQ133). Both now use an OPEN or a DELETE. This and the names PST360 and PST361 in databases.md (en, zh, ja) are NOT committed, as the machine ended before the rerun: patch /home/demo/.cobaltite/patches/batch295/t1091/followup-on-f954b0efc.patch, also uncommitted in koopa-rs-join-sql4-295.
+
 ## Time
-- 2026-12-29 11:17 → (open) docs-writer
+- 2026-12-29 11:17 → 11:36 docs-writer (19 min, with T1091 and T0971)
 
 ## Result
 

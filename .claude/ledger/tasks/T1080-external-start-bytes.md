@@ -2,7 +2,7 @@
 id: T1080
 title: Start bytes of EXTERNAL records are our own choice and no registered point; Java does not warn about this in DECLARATIVES
 short: EXTERNAL 记录的初始内容未登记
-state: review
+state: blocked
 priority: medium
 size: S
 estimate_h: 1.5
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1065-external-start
 branch: t1065-external-start
 depends: [T1034]
 claims: [docs/unspecified-behaviour.md]
-progress: 85 (code, tests and docs written, cargo check of the workspace clean; no test run)
+progress: 90 (waits for a machine: the joined tree is not compiled and no test has run)
 batch: 295
 ---
 
@@ -28,6 +28,7 @@ First half: T1065. Second half: a called program with DECLARATIVES gives a class
 - 2026-12-29 11:20 Patch ~/.cobaltite/patches/batch295/T1065-T1080-T1099-v2.patch (whole, on 01b71fc74; replaces T1065-T1080.patch and T1099-on-T1065-T1080.patch). The IBM half is T1100.
 
 - 2026-12-29 11:05 In the worktree and patch of T1065. The class of a program with DECLARATIVES is `final`: javac warns of this-escape only where a class can be extended. The devbox has javac 17 without that lint, so the warning was not reproduced; only three_ways on a pool machine shows whether it is gone.
+- 2026-12-29 11:41 joined with T1065.
 
 ## Time
 
@@ -38,6 +39,7 @@ First half: T1065. Second half: a called program with DECLARATIVES gives a class
 cargo check: as T1065. The line taken out of three_ways/differences.tsv is unproven until three_ways has run.
 
 Waits for a machine, with T1065.
+- Joined tree: /home/demo/Workspaces/koopa-rs-t1065-joined (branch t1065-t1078-t1075-joined on batch294 569d9b11d, uncommitted; patch ~/.cobaltite/patches/batch295/T1065-T1080-T1099-T1078-T1075a-joined.patch)
 
 ## Notes for others
 

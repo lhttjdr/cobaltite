@@ -35,10 +35,12 @@ On a machine:
 
 - 11:17: patch made anew (9ee507ef0), not compiled. NUM-474 confirmed by the PM: section of its own in the guide, told by check, tested. INTO whose element the record numbers was asked before the READ, a defect of the first patch: corrected (FILES-548 to 551, HRLHLHPDFB02 "after the record has been read"). Rows NUM-484 to 495: `MOVE X TO I T(I)`, ADD GIVING, REMAINDER (484, 485, 488 to 491 `wrong`, the point has to be asked right before that receiver), UNSTRING (492 to 495, found once at the start).
 - For the rebase on T1046: 492 to 495 need his rule. He puts the kept values before the statement; `Operation::Shares` is inserted at the start of the statement and has to stand after them, as its places read them.
+- 11:27: review 1 corrected, patch 7013f42ce, not compiled. (1) UNSTRING: INTO, DELIMITER IN and COUNT IN are no pairs among themselves (NUM-426, 458 run now; 506, 507). (2) check: two counters of INSPECT are not told (508, 509). (3) `ADD 1 TO N NR`: IBM a pair, p. 326 names all operands (500, 502, 503); MF none, each result is a statement of its own (HRLHLHDPF60RU032; 501); check and run say the same. (4) IBM: to a JUSTIFIED item it is the point (505). Notes: functions as sender (498, 499); guide names MOVE of a number to its redefinition and the table fill (511 to 513); SET, ACCEPT, JSON, XML told as not checked; LINKAGE arithmetic CALLS-650, 651. Java `shares_now`: by reading sharing.rs, two records with several names are always in areas, so ordinary LINKAGE items are not refused; a group with OCCURS DEPENDING ON and an item in it were, corrected but for IBM's MOVE to an item later in the group.
+- 11:27: new point URR068, MF STRING of a part of an item into itself whose delimiter the moved characters cover or make (NUM-496, 497, 514; evidence #string-delimiter-in-itself, web not searched).
 
 ## Time
 
-- 2026-12-29 10:52 → 11:12 runtime-engineer (T1045, T1081 and T1082 together)
+- 2026-12-29 10:52 → 11:12 runtime-engineer (T1045, T1081 and T1082 together); review 1 until 11:27, start not noted
 
 ## Result
 
@@ -95,3 +97,46 @@ Second part, e7420372d: rows NUM-446 to 448 new, NUM-431, 441 and 443 changed. B
 - IBM: filling a table by its first element (more than one character) is refused, as no source settles it. The guide should name this common form.
 
 Proposed line for cases.md: "Two operands which only receive are no sender and receiver; one item named twice in a statement (two counters, a dummy item) is no overlap."
+
+## Review 2 (RETURN)
+
+**T1045 RETURN (small), T1081 PASS, T1082 RETURN (one point), T0922 case table: correct 6 rows first, T0912 RETURN (one word in three guides).**
+I read everything and compiled nothing. I ran only cobc 3.2, main's old binary and a Python copy of the Oracle rule. T1045/T1081/T1082 is patch 7013f42ce.
+
+**T1045: all four points of review 1 are answered, with rows** (NUM-426, 458, 500 to 509). URR068 does not stop the usual STRING forms: append at the same byte (NUM-514), other items, parts without a shared byte, BY SIZE. It is tested at both levels in the three ways. The guide says the same in en, zh and ja. Three small corrections:
+1. The guide says that a shared byte "by a subscript" stops the program. `MOVE X TO I T(I)` (also ADD GIVING and REMAINDER; NUM-484, 485, 488 to 491) goes on without a word. Only `design/` tells this limit. Add it to `docs/using/overlapping-operands.md` in the three languages.
+2. URR068 refuses, but its evidence says "Not searched: the web". `evidence.md` asks for that search first.
+3. `crates/cobaltite-native/src/strings.rs:97-98`: `ctx.fail` returns `!`, so `return false` after it is an "unreachable statement" warning. Remove that line. I saw no compile error.
+- Note: URR068 stops when that item's turn comes, after earlier items were moved. The guide's headline says "before the statement changes anything".
+
+**T1082: the subscript point is answered (NUM-510), but a function as delimiter is still evaluated again, in run only.** Missed before.
+- `crates/cobaltite-interp/src/strings.rs`, in the loop: `None => self.text_of(d, …)`.
+- Program (GC): X=`b,cbd,e `, D=`,`: `UNSTRING X DELIMITED BY FUNCTION LOWER-CASE(D) INTO D Z Y`, with Z and Y PIC X(4).
+- cobc 3.2 and main give `[b/cbd /e   ]`. By reading, run with the patch splits again at `b` and gives Z=`c`. Compiled keeps the first value, and so does Java here. Java evaluates the function again when an INTO item can touch X or a delimiter item (`held` in java `strings.rs`).
+- Keep the text of a delimiter which is no item, and add a row.
+
+**T0922 case table: the other pages I opened support their rows, but these are called open and a page settles them** (all Enterprise Developer 2.1 unless named):
+- 782 and 784: HRLHLHPDF40S (VALUE OF). HRLHLHPDF405 is BLOCK CONTAINS. The item's content is the external name, and the item must be in WORKING-STORAGE. FILE-ID "cannot be used" when ASSIGN has a name, so 784 is a refusal.
+- 739: READ of a sequential file has no PREVIOUS (diagram of HRLHLHPDFB02), and START is "not available" for it (HRLHLHPDFC05). Refused.
+- 781: the diagram of HRLHLHPDF209 does not underline FILE, so it is an optional word: same as 219.
+- 773: HRCDRHCDIR3Z: 39 by default. FILES-040 to 042, 284 and 285 already have this for other key differences; add only the split key.
+- 779: `fhorgs` SE says "the OPEN statement causes a x"0D" to be written", without excepting EXTEND. Use it, or say why not.
+- 744: `fhscod` SE also has RT210 "File is closed with lock" = 38, not tied to OPEN. That is the same kind of inference as 743 (35), so treat both alike.
+- 761: supported by the diagram, as only the indexed format has WITH SIZE.
+- Open as stated: 738, 759, 760 and 783. I did not check 746, 748, 749, 750 or the six rows accepted without a word.
+
+**T0912: the conversion is right; one false statement in the guide.**
+- Must: `docs/using/input/sqlca.md:152` (zh and ja :154) says that 12 / 7 is 20 units **above** the nearest number. It is 20 **below**: `oci-9.txt:48-50` has `c7 b6 …` against the nearest `db b6 …`. 1.9, .35 and .7 are above, as told. With that word changed it is a PASS; I need not see it again.
+- My own copy of the rule gives all 10194 values of `oci-16.txt`, and all 49 FLOAT values I could parse from oci-4, 9, 10, 13 and 14.
+- Outside the measured set:
+  - 39/40 digits: only the first 9 pairs count, so the cut to 38 digits changes nothing. Tested by each way a value comes.
+  - Negative: the sign is put on at the end.
+  - Near 0 and large: measured from 1E-130 to 9.9E125 for COMP-2.
+  - COMP-1: 1.2E-38 and 3.4E38 fit, and 1E-38 is -1426. The exact borders between are assumed, the same in Rust and Java.
+- Rust and Java: same steps, same order of additions, same limits, by reading.
+- USQ132: no mention is left in the worktree, whose diff is the patch.
+- Change table: old and new value and what to do are there, with a tested example (1.89 to 1.90). I read en in full, and ja and zh only in part.
+- Note: the comment of `asOracle` in `Cobol.java` names `design/probes/procobol-sqlca/floating.py`, which does not exist; it should be `m16.py` and `oci-16.txt`.
+- Not run here: the new Oracle program hostfloat-digits, the changed long-comp1, long-comp2 and long-second, and the Java `sql` tests.
+
+Proposed line for `cases.md`: "An operand which is read again in a loop: also as a function, whose argument the loop changes."

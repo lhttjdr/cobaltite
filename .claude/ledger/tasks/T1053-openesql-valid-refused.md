@@ -29,6 +29,7 @@ design/cases/opentp1-openesql.tsv: OES-014, 015, 017, 024 to 027, 033, 049.
 - ODBCV3 (07005) is refused as an option already, so it needs nothing.
 - Worktree is detached at a scratch commit of T1051's diff; the patch is the diff to it.
 - 2026-12-29 11:10 Points of the review corrected, compiled and run without ODBC; time in T0907.
+- 2026-12-29 11:42 Run on 1221a18fc: see the log of T0907, 11:20. ODBC is still to run: commands in T0907, 5.
 
 ## Time
 

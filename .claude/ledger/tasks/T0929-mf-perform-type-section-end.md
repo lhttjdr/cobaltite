@@ -69,3 +69,42 @@ Reviewed by reading. Nothing was built or run by me; the counts in the task file
 - The comment above `perform_type_ends_of_sections_hrcdrhcdir53` still names Visual COBOL 5.0 to 11.0 only; `lib.rs` now names 3.0 too.
 
 Proposed line for cases.md: "A value taken because another directive sets it: look at the lists of all releases, also those before the first product named, and treat equal evidence equally."
+
+## Review 2 (PASS)
+
+T0929 PASS, T1002 RETURN, T1061 RETURN. All by reading; T1002 and T1061 are uncommitted and no test run is recorded for either, so nothing below says that their tests pass.
+
+**T0929, 7410454ae: PASS.** Review 1 is answered. `PERFORM-TYPE"OS390"` is taken from level 12 on and refused below, with tests on both sides and the guide in en, zh and ja. Affected: only a value that was refused before. The two failing tests in its log (`design_cases` TABLE-436, `dialect_questions`) fail on the base too, according to the log.
+
+**T1002, uncommitted in /home/demo/Workspaces/koopa-rs-t0929-perform-type: RETURN**
+1. **UDI080 is asked only within one source** (by reading, not run). `cut_programs` comes from `model.programs` of that source (`crates/cobaltite-ir/src/lower.rs:457`), and `run` lowers each file separately, then joins them (`apps/cobaltite-cli/src/run.rs` ~340-385).
+   - Failing case: both files have `$SET IDENTIFIERLEN"30"`. SUB.cbl has `PROGRAM-ID. CUSTOMER-BALANCE-OF-LAST-MONTH-2024`, MAIN.cbl has `CALL "CUSTOMER-BALANCE-OF-LAST-MONTH-2024" ON EXCEPTION ...`. `cobaltite run MAIN.cbl SUB.cbl` executes ON EXCEPTION (without it: "there is no program") and never tells UDI080. In one file it is refused.
+   - The guide, `docs/unspecified-behaviour.md:723` and MDV-177 say it is refused before the run (HRCDRHCDIR99, HRLHLHPDF902).
+   - Ask it after the join too, or limit the three texts to one source; add a case with two files either way.
+2. **UDI080 has no test at a non-default level.** Its place is reached only at the default (`apps/cobaltite-cli/tests/directive_cases.txt:9961`, `guide_directives.rs:888`). Add one with `unguaranteed`, which must still refuse.
+- Doubt: METHOD-ID words are cut too, but the literal of `INVOKE obj "whole-long-name"` is not, so the method would not be found. No row and nothing in the guide. Add a case.
+- Note: `$IF`/CONSTANT names and host variables in EXEC HTML seem not to be treated (rare, not proved).
+
+**T1061, uncommitted in /home/demo/Workspaces/koopa-rs-t1061-data: RETURN**
+
+Compile: I found no error by reading. Its log says the check was not cut in the end: the workspace check of 11:22 finished without errors or warnings, after two corrections.
+1. **The index loses what a program with AS calls** (confirmed in the code). `crates/cobaltite-backend/src/index.rs:45` names the program by its outside name, but `Owners::program_of` (:126) still gives the name before AS as `caller` and as the program of a table.
+   - Failing case: A calls "OTHER"; `PROGRAM-ID. S AS "OTHER"` calls "C". `find path A C` finds no chain and `find callees OTHER` is empty (`apps/cobaltite-cli/src/project.rs:271`, `:327`). In `export`, the callers in the calls and graph tables, and the program of a table, match no row of the programs table.
+   - The test `programs_with_a_name_after_as_hrlhlhpdfx02` does not see it, as its AS program only has CONTINUE. Use the outside name in `program_of`, and let the test's AS program call another one and use a table.
+2. **The Java class changes its name and nobody is told.** `Program.name` is now the outside name (`crates/cobaltite-ir/src/lower.rs` ~757).
+   - `PROGRAM-ID. S AS "OTHER"` gave `S.java` (run with the old binary). By reading it now gives `Other.java`, so `java S` and Java code using class S stop.
+   - "Who is affected" in `docs/using/calls.md:219` (and zh, ja) names only CALL by the old name. Add the class, old and new, and a tested example; I found no guide test for this section.
+- Checked right: HRLHLHPDFX02 supports the outside name. cobc 3.2 refuses PICTURE of a group with all nine `-std` values tried. `FUNCTION MODULE-ID` gives `OTHER` in cobc too, as the new name does by reading.
+
+**For the merge**
+- T1002 with T1061: `cut_programs` must leave out programs with an `outside_name`. Otherwise CALL of the whole word of `PROGRAM-ID. long-word AS "EXT"` is told "cut to ...", which is false.
+- CALLS-615 to 618 of T1061 are also used by T1058 and T1078: renumber.
+- T1061's rows DAT-186, DAT-054, DAT-108, STR-015 and STR-016 are in T0917's tree and need their update there.
+- MDV-175 to 185 leave `rules-to-code.tsv`.
+- T1002 still has the machine list in its task file open (Unspecified.java, options hashes, golden full, design_cases).
+
+**Needs a task** (found by T1061's author): NOBWZSTAR is the default in Object COBOL 4.1 and Server Express 1.0 to 5.1; ours has BWZSTAR on for every release. It may already be T1103; I did not open that file.
+
+**Proposed for cases.md**
+- A refusal that looks at the programs of one source: the same programs in two files of one run.
+- A program whose outside name changes: callers in the index, the Java class, MODULE-ID and messages, not only CALL.

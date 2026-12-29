@@ -27,6 +27,7 @@ From the audit T0917 (tasks/T0917-*.md, defects with pages; rows in design/cases
   - On a machine: hashes.tsv, the diagram overview (Cobol.kg changed), golden full, semantics, interp, cli data_cases.
 
 ## Time
+- 2026-12-29 11:26 → (open) runtime-engineer, code only
 - 2026-12-29 11:12 → 11:25 runtime-engineer (13 min), code only, T1003 and T0917 corrections among it
 
 ## Result

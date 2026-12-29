@@ -2,7 +2,7 @@
 id: T1006
 title: Micro Focus - BINLIT NUMERIC, ACUSYNC and the forms of CURRENT-DATE: the page gives the result, we refuse
 short: MF：3 个指令的结果未实现
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -24,10 +24,12 @@ Defects 27 to 29 of T0896: MDR-149 BINLIT"NUMERIC", the default, b"101" is the n
 - 2026-12-29 10:41 runtime-engineer: started without a machine; one worktree and branch for T1004 and T1006
 - 2026-12-29 10:54 codes UDI080 (numeric b"" as text or over 64 digits), UDI081 (ACUSYNC with MFSYNC"2"/"4" and an item of 8 bytes), UDI082 (CURRENT-DATE with four digits of the year) taken. Worktree koopa-rs-t1006-directives (branch t1006-directives, on 920245bf0 of koopa-rs-join-directives-294 with t0997-mf-research), as the table and runner of the directives are only there.
 - 2026-12-29 11:08 runtime-engineer: code, cases, tests, docs (3 languages), design and evidence written, all staged in koopa-rs-t1006-directives, nothing compiled or tested; waits for a machine
+- 2026-12-29 11:36 runtime-engineer: UDI080 is now UDI083 (UDI080 belongs to T0929). Findings corrected: number_value in INITIALIZE REPLACING NUMERIC, GIVING and BY VALUE; ACUSYNC with REDEFINES beside the boundary refused (UDI081); -Dl4 recorded; guide for CURRENT-DATE"MMDDYY" with Server Express; SET TO FALSE with b"101"; cases MDR-556 to 563. T1004 and T1006 are one stack in koopa-rs-t1006-directives, uncommitted; koopa-rs-t1004-t1006 is superseded. Nothing compiled or tested; to be rebased on batch294
 
 ## Time
 
 - 2026-12-29 10:53 → 11:08 runtime-engineer
+- 2026-12-29 11:31 → 11:36 runtime-engineer: findings of the review
 
 ## Result
 

@@ -35,6 +35,18 @@ PST-274: the scalar form runs, the table form is refused, and the message says t
 
 Asked, not only worded: with host tables the database gets the same bind variables and the block in a branch which is not taken, with the bind variable in parentheses (`table_reads`, `not_reached`; Java `tableReads`, `notReached`). Assumption to measure: Oracle refuses `(:1)` for an OUT parameter (Table 8-2 says it must be a variable); PST-277 and PST-278 show it. Where it cannot tell, the message says that the block may have given the value which came back as sent. PST-274 is ok now, PST-264 uses the program of PST-277.
 
+## Commands for the Oracle run
+
+Worktree /home/demo/Workspaces/koopa-rs-join-sql-294-pre at 1700184de; `M` is a machine of the pool. In this order:
+
+```
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-join-sql-294-pre 'cargo check --locked --workspace --tests && cargo test --locked --no-fail-fast -p cobaltite-interp --test sql; cargo test --locked --no-fail-fast -p cobaltite-java --test sql'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-join-sql-294-pre 'until [ -e /run/oracle-ready ]; do sleep 2; done; export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_SUITES=oracle COBALTITE_STATEMENTS=PST2 bash tools/oracle-test.sh statements_of_pro_cobol'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh M /home/demo/Workspaces/koopa-rs-join-sql-294-pre 'export LD_LIBRARY_PATH=$HOME/oracle/instantclient; COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_JA16SJIS=start COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh a_raw_in_a_block_or_call_t0526'
+```
+
+Expected: PST-264, 274, 277, 278 and 279 as in the table, in run, compiled and Java. If the batch runs the whole suite `oracle`, the last two are in it.
+
 ## Notes for others
 
 ## Review 1 (RETURN)

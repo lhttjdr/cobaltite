@@ -2,7 +2,7 @@
 id: T1086
 title: What IBM, ISO, RM and GnuCOBOL say about fractional positions, UNSTRING phrases, commas of NUMVAL and operands of STRING
 short: IBM 等方言：4 条字符串规则未查手册
-state: running
+state: review
 priority: medium
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1086-b295
 branch:
 depends: [T0892]
 claims: [crates/cobaltite-rules/rules]
-progress: 0
+progress: 85
 batch: 295
 ---
 
@@ -23,13 +23,16 @@ run.fractional-position, run.unstring, run.numval-comma and run.string-operands 
 
 - 2026-12-29 11:06 runtime-engineer: started, code only. Worktree is the stack T1046, T1054, T1084 merged with 1d73ae95a (T0892), where the four rules are; cobc 3.2 measured (~/.cobaltite/scratch-moved/t1086/).
 
+2026-12-29 11:32 runtime-engineer: code, tests, rows, points UAR023/UAR024, guide and compatibility tables (en, zh, ja) written; nothing compiled or tested. Patch `~/.cobaltite/patches/batch295/4-t1086.patch`, onto the three of the stack merged with 1d73ae95a and the research files of 53a7b067f (commit f9bea585f, worktree koopa-rs-t1086-b295). On a machine: `COBALTITE_WRITE_OPTIONS_DUMP=1` and `COBALTITE_WRITE_UNSPECIFIED=1`, then cli `strings_dialects`, `strings_cases`, `string_subscripts`, interp, semantics, rules, java, native, NIST.
+
 ## Time
 
-- 2026-12-29 11:06 →  runtime-engineer
+- 2026-12-29 11:06 → 11:32 runtime-engineer
 
 ## Result
 
 ## Notes for others
+- STF-360: GnuCOBOL keeps the last digits of a POINTER which gets too small; the run stops here with "P is too small for 11".
 
 ### Research, 2026-12-29
 

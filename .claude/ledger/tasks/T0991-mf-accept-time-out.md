@@ -2,7 +2,7 @@
 id: T0991
 title: Micro Focus - ACCEPT with TIME-OUT AFTER
 short: MF：ACCEPT 的 TIME-OUT
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -31,6 +31,7 @@ TIME-OUT AFTER of ACCEPT; docs/using/screens.md says not yet. Evidence and expec
 - 2026-12-29 08:41 Points 1, 2, 8 and 9 of review 2 corrected; ~/.cobaltite/patches/T0991.patch renewed (on 13ddc242c, applied with the same tree); `precheck.py text` finds nothing. Not compiled. 84 rows: 66 ok, 16 refused, 2 no-test (half a kanji, with its reason; ACCEPT FROM ESCAPE KEY, which does not apply). To run besides the list above: `-p cobaltite-semantics --test uses --test flow`, `-p cobaltite-interp --test screens_gnucobol`, `-p cobaltite-parser --test dialects`.
 
 - 2026-12-29 11:18 Applied on top of T0988 on batch294, uncommitted, NOT compiled; ten files conflicted, all with both sides kept. `precheck.py text` finds nothing. Saved: ~/.cobaltite/patches/T0991-on-T0988.patch, to apply after T0988-rest-on-batch294.patch.
+- 2026-12-29 11:33 Return worked in, one commit of T0988 and T0991: fa5b72cb1 on 0c0a57342 (branch t0988-t0991). NOT compiled since 11:22 (java and what is behind it never), no test run; precheck text rc=0. Runs: see T0988.
 
 ## Time
 

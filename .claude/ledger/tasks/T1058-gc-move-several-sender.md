@@ -2,16 +2,16 @@
 id: T1058
 title: GnuCOBOL - MOVE to several items reads a plain sender again for each
 short: GC：多目标 MOVE 每次重读发送项
-state: running
+state: blocked
 priority: medium
 size: S
 estimate_h: 2
 owner: java-engineer
 worktree: ../koopa-rs-t1058-gc-move-again
-branch:
+branch: t1058-gc-move-again
 depends: [T1030]
 claims: [crates/cobaltite-interp (MOVE), crates/cobaltite-native]
-progress: 85
+progress: 90
 batch: 294
 ---
 
@@ -28,6 +28,8 @@ Found by T1030 (tasks/T1030-*.md, Found 1), measured with cobc 3.2: MOVE x TO b 
 
 - 2026-12-29 11:08 Review 1 answered, code only, nothing compiled: a sender whose length an OCCURS DEPENDING ON tells is read again too, with its place and length found again, in run, compiled and Java. Measured with cobc 3.2 (default, -std=ibm, -std=mf): CALLS-616, 617, and a subscripted sender taken once, CALLS-618. An item after a variable table is refused for GC before, so it cannot reach this. CALLS-615 names the right file. Guide: the length, the Java row, a third example. Patch `/home/demo/.cobaltite/patches/batch294/t1058-on-t1030.patch`, run `/home/demo/.cobaltite/scratch-moved/T1058/t.sh`. Waits for a machine.
 
+- 2026-12-29 11:34 java-engineer: machine ended 11:33 before the run on 569d9b11d had a test result; cargo check --workspace --tests of it is clean. Joined with T1077, T1097, T0994.
+
 ## Time
 
 - 2026-12-29 09:38 → 10:29 java-engineer (in the waiting times of T1030; stopped, not finished)
@@ -36,6 +38,14 @@ Found by T1030 (tasks/T1030-*.md, Found 1), measured with cobc 3.2: MOVE x TO b 
 - 2026-12-29 11:01 → 11:08 java-engineer (with T1077, T1097; code only)
 
 ## Result
+
+Not committed: no test result on the batch tip. In /home/demo/Workspaces/koopa-rs-join-java-294 (branch join-java-294 on 569d9b11d, staged, not committed); alone: /home/demo/.cobaltite/patches/batch294/t1058-gc-move-again-on-569d9b11d.patch.
+
+- Run on the scratch base 6c7d08453, before CALLS-619 was added: arithmetic_cases 4, call_cases 2, compile 45, java gnucobol 40 and the rest without a failure; three_ways failed there with 31 lines, those seen all about library routines, the system area and arguments. Whether they come from the scratch base is to be seen in the common run.
+- On 569d9b11d the compiled program also takes the marks of unset contents again for each item, as run does (conflict with the batch in emit.rs). No test: it needs EXEC SQL with a GnuCOBOL dialect.
+- CALLS-619 was never run.
+
+The common run is in T0994.
 
 ## Notes for others
 

@@ -11,8 +11,8 @@ depends: [T0670, T0675]
 claims: [crates/cobaltite-description/src/opentp1/data.rs, crates/cobaltite-interp/src/files.rs, crates/cobaltite-runtime/src/keyed.rs, design/opentp1-files.md]
 size: S
 estimate_h: 2
-actual_min: 7
-commits: [2c0ce5f78]
+actual_min: 8
+commits: [2c0ce5f78, 1d051d3fa]
 progress: 95
 ---
 
@@ -28,11 +28,13 @@ Done: tests, precheck, committed.
 ## Time
 
 - 2026-12-29 11:01 → 11:05 procobol-engineer (code)
+- 2026-12-29 11:27 → 11:28 procobol-engineer
 
 ## Log
 
 - 2026-12-29 11:05 procobol-engineer: code of all five points in bf049e5f4, detached in the worktree, not compiled (javac of the runtime and precheck text pass). Waits for a machine.
 - 2026-12-29 11:22 procobol-engineer: 2c0ce5f78 replaces bf049e5f4, whose test of UFI037 made a program while the file was held (red). Run at the tip ca5b7b30b: rules, runtime, description, opentp1, two_runs, two_runs_sequences, 0 failed (of two_runs the corrected test again). Not run: cobaltite-java, cobaltite-interp.
+- 2026-12-29 11:28 procobol-engineer: 1d051d3fa, the note of review 1: `copy_beside` removes a left .new first, with a test. Not compiled: to run cobaltite-description files_beside_a_table_have_its_mode, cobaltite-cli opentp1.
 
 ## Result
 

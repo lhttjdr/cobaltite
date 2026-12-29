@@ -358,3 +358,24 @@ batch	task	first review	cause of each return
 295	T1099	return	EXTERNAL file and SD record have no case; java yes without a test
 295	T1003	pass	a text correction
 295	T0917	return	refused rows rest on the message of another rule
+295	T0941	pass	9 points answered; full three_ways to run
+295	T0942	pass	too long records and VSC2 to be named in the guide; full three_ways to run
+295	T1076	pass	STRING is a wrong example in the guide; full three_ways to run
+295	T0929	pass	review 1 answered
+295	T1002	return	UDI080 asked only within one source; no test at a non-default level
+295	T1061	return	index loses callers of a program with AS; Java class renamed without telling
+295	T0758	return	a test expects 00007, the helper shows +0007
+295	T1087	pass	row ids clash; graph name of X literals in GC to follow
+295	T1068	return	valid WS_ refused; W_A changed silently; guide on comments false
+295	T1073	return	#pid still changed by pid BY
+295	T1096	return	name with _ not taken in Directives.kg
+295	T0921	pass	review 2 answered
+295	T0990	return	run and Java differ under NOKEYCHECK; UFI059 is settled as 00; cases missing
+295	T1045	return	a limit not in the guide; no web search for URR068; a warning
+295	T1082	return	a function as delimiter still evaluated again in run
+295	T1081	pass	read
+295	T0912	pass	one word in the guide (below, not above)
+295	T0987	pass	one existing test needs NOP64 (objects.rs)
+295	T1069	return	Java does not compile, reads the whole laid-out group; CICS/DLI INTO not asked
+295	T0971	return	EXECUTE IMMEDIATE of an unquoted block refused though the page allows it
+295	T1091	pass	with its follow-up patch

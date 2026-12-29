@@ -2,7 +2,7 @@
 id: T0947
 title: Micro Focus files - OPEN I-O of a read-only file, of a missing folder, a part record at the end, REWRITE of a line by a shorter one; GnuCOBOL READ INTO with decimals
 short: MF 文件状态遗留
-state: running
+state: blocked
 priority: high
 size: M
 estimate_h: 4
@@ -19,6 +19,7 @@ Rows of design/cases/files.tsv which are `defect` and in no other task: files-30
 ## Time
 
 - 2026-12-29 10:04 → 10:36 runtime-engineer
+- 2026-12-29 11:17 → 11:31 runtime-engineer: findings of review 2
 
 ## Log
 
@@ -32,6 +33,7 @@ Rows of design/cases/files.tsv which are `defect` and in no other task: files-30
 - 2026-12-29 10:34 runtime-engineer: code, points, cases and docs written in the worktree, not committed: nothing has been compiled or tested (no runs until the PM says so). GnuCOBOL READ INTO measured again with cobc 3.2 (default, ibm, mf): the characters of every record, also COMP-3 and COMP-5
 
 - 2026-12-29 10:36 runtime-engineer: blocked: waits for the pool. Worktree koopa-rs-t0945-numbers-files: T0945 is staged, T0947 unstaged beside it; keep them apart for one commit each. Next: run /tmp/claude-1000/s/124976812947/scratchpad/t0945/run_all.sh on the machine, correct, commit T0945, then T0947, precheck
+- 2026-12-29 11:31 runtime-engineer: findings of review 2 corrected: a GnuCOBOL MOVE of characters into a number follows cobc 3.2 (measured; new characters_moved.rs in the runtime, the same in Java), cases FILES-770 to 779, guide page docs/using/characters-to-numbers.md in three languages; the record area after 9/018 is told to be open (FILES-779). Every GnuCOBOL MOVE of characters into a number is affected, not only READ INTO. Nothing compiled or tested; waits for a machine
 
 ## Cases
 

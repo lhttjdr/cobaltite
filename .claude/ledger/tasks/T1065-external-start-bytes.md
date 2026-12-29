@@ -2,7 +2,7 @@
 id: T1065
 title: Start bytes of EXTERNAL records are a point
 short: EXTERNAL 初值未定义
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1065-external-start
 branch: t1065-external-start
 depends: [T1034]
 claims: [crates/cobaltite-runtime (external), crates/cobaltite-java]
-progress: 85 (code, tests and docs written, cargo check of the workspace clean; no test run)
+progress: 90 (waits for a machine: the joined tree is not compiled and no test has run)
 batch: 294
 ---
 
@@ -30,6 +30,7 @@ CALLS-623 to 625: object references and pointers of an EXTERNAL record; EXTINDEX
 - 2026-12-29 11:20 Review 1 answered: object references of EXTERNAL records are null in the three ways (`External::nulls`, `ExternalStart` in cobaltite-native, format 41 of the compiled programs; `Cobol.external(…, nulls...)`), kept rather than refused; guide says it for pointers; java.md and national-dbcs.md corrected; `but X"202020"` back; design/calls.md says that the first program decides. Patch ~/.cobaltite/patches/batch295/T1065-T1080-T1099-v2.patch (whole, on 01b71fc74; replaces T1065-T1080.patch and T1099-on-T1065-T1080.patch).
 
 - 2026-12-29 11:05 The search changed the task: for Micro Focus it is no point. DEFAULTBYTE sets "each otherwise undefined byte of the Working-Storage Section" (xjs1742953131426 of VC 12.0), normally "all data items" (wal1742951264133), and EXTERNAL data are as at first when the run unit is activated (HRLHLHCPRO01U961). So bytes 0 were a wrong value; it is the byte of DEFAULTBYTE, 32 by default. `External::first` in cobaltite-ir, used by run, compiled programs and Java. Not compiled, no test run. Patch ~/.cobaltite/patches/batch295/T1065-T1080.patch, on 01b71fc74.
+- 2026-12-29 11:41 CALLS-624 java `no`; joined, CALLS-600 has the text of T1065, native VERSION 46.
 
 ## Time
 
@@ -42,6 +43,7 @@ CALLS-623 to 625: object references and pointers of an EXTERNAL record; EXTINDEX
 cargo check --workspace --tests: finished, no warnings. No test run.
 
 Waits for a machine: check, cobaltite-java, cobaltite-interp, call_cases, file_cases, compile, three_ways, rules, precheck. The texts of external-numbers-without-value-mf.shows are expected from the rule and were not seen from a run.
+- Joined tree: /home/demo/Workspaces/koopa-rs-t1065-joined (branch t1065-t1078-t1075-joined on batch294 569d9b11d, uncommitted; patch ~/.cobaltite/patches/batch295/T1065-T1080-T1099-T1078-T1075a-joined.patch)
 
 ## Notes for others
 

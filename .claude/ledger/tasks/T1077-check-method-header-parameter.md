@@ -2,16 +2,16 @@
 id: T1077
 title: Micro Focus classes: check says that a parameter described in the header of a method or indexer is not defined
 short: MF 类：方法头里的参数被报未定义
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 1
 owner: java-engineer
 worktree: ../koopa-rs-t1077-header-parameters
-branch: t1077-header-parameters
+branch: t1097-operator-unit (with T1097)
 depends: [T1027]
 claims: [crates/cobaltite-semantics (check of classes)]
-progress: 75
+progress: 90
 batch: 295
 ---
 
@@ -29,6 +29,8 @@ MFC-012 in design/cases/mf-classes.tsv (state defect): USING BY VALUE i AS BINAR
 
 - 2026-12-29 11:08 Review 1 answered in T1097, whose operator unit is the remedy; a class and its paragraphs have no described items at all. An item in the linkage section and with AS is one item (MFC-022). The refusal is run with `compile` too. One patch for both, on 30f00e16d: `/home/demo/.cobaltite/patches/batch294/t1077-t1097-on-t1027.patch`; it replaces `t1077-on-t1027.patch`. Nothing compiled.
 
+- 2026-12-29 11:34 java-engineer: cargo check and the tests of the command line on 569d9b11d; machine ended 11:33. Joined with T1058, T1097, T0994.
+
 ## Time
 
 - 2026-12-29 10:53 → 10:57 java-engineer (code only)
@@ -36,6 +38,14 @@ MFC-012 in design/cases/mf-classes.tsv (state defect): USING BY VALUE i AS BINAR
 - 2026-12-29 11:01 → 11:08 java-engineer (with T1058, T1097)
 
 ## Result
+
+Not committed. In /home/demo/Workspaces/koopa-rs-join-java-294 (branch join-java-294 on 569d9b11d, staged, not committed); both alone: /home/demo/.cobaltite/patches/batch294/t1097-operator-unit-on-569d9b11d.patch.
+
+- On 30f00e16d: the whole list of T1097/t.sh green but for lint flow fall_through, which fails there without the change and passes on the batch.
+- On 605297e07: the list green, but probe.rs of cobaltite-rules does not compile there (a fault of that commit, corrected in 569d9b11d).
+- On 569d9b11d, cut off at 11:33: cargo check clean; analyze_sources, graph, graph_cases, lint, with_data passed, check_for 21 of 22: json_after_a_variable_table_hrlhlhpdf40f fails, which is of the batch (see T0994, Notes). interp and rules had not run.
+
+The common run is in T0994.
 
 ## Notes for others
 

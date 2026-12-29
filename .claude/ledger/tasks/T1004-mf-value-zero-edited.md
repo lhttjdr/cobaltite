@@ -2,13 +2,13 @@
 id: T1004
 title: Micro Focus - VALUE ZERO of an edited item and of its level 88: IF is false after SET
 short: MF：编辑项的 VALUE ZERO
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 1
 owner: runtime-engineer
-worktree: ../koopa-rs-t1004-t1006
-branch: t1004-t1006
+worktree: ../koopa-rs-t1006-directives
+branch: t1006-directives
 depends: [T0916]
 claims: [VALUE and level 88 in cobaltite-ir, java]
 progress: 75
@@ -23,10 +23,12 @@ SET of a level 88 with VALUE ZERO (the word) of a numeric-edited item puts the e
 
 - 2026-12-29 10:41 runtime-engineer: started without a machine; one worktree and branch for T1004 and T1006
 - 2026-12-29 11:08 runtime-engineer: code, cases, tests and docs written, all staged in koopa-rs-t1004-t1006, nothing compiled or tested; waits for a machine
+- 2026-12-29 11:37 runtime-engineer: findings corrected: INITIALIZE TO VALUE no longer told as not executed (NUM-413 right), tests of SET TO FALSE for PIC 1 and for BLANK WHEN ZERO (UDT061 at each level), RM/COBOL tested (Language Reference 12, pp. 147, 408). Now one stack with T1006. Nothing compiled or tested
 
 ## Time
 
 - 2026-12-29 10:47 → 10:53 runtime-engineer
+- 2026-12-29 11:36 → 11:37 runtime-engineer: findings of the review
 
 ## Result
 

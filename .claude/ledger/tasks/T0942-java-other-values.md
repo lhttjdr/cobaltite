@@ -9,8 +9,8 @@ estimate_h: 8
 owner: runtime-engineer
 depends: [T0887]
 claims: [crates/cobaltite-java/src, crates/cobaltite-java/tests, apps/cobaltite-cli/tests/three_ways/differences.tsv, crates/cobaltite-runtime/src/decimal.rs, crates/cobaltite-runtime/src/functions.rs, crates/cobaltite-runtime/src/connection.rs, crates/cobaltite-runtime/src/files.rs, crates/cobaltite-runtime/src/keyed.rs, apps/cobaltite-cli/tests/arithmetic_cases.rs, apps/cobaltite-cli/tests/arithmetic_cases.txt, apps/cobaltite-cli/tests/file_cases.txt, design/cases/move-arithmetic.tsv, design/cases/files.tsv, docs/using/other-results.md]
-worktree: ../koopa-rs-t0942-java-values
-branch: t0942-java-values
+worktree: ../koopa-rs-java-295
+branch: java-values-295
 progress: 97
 ---
 
@@ -21,6 +21,7 @@ Defects 4, 5, 6, 8 to 12, 15 of the list "## Defects" in `tasks/T0887-*.md` (pro
 Done: each has a row in the case table of its area (form: design/README.md) with a program run in every way that supports it; the line of T0887's list of known differences is removed with each correction; docs in en, zh and ja where they say otherwise.
 
 ## Time
+- 2026-12-29 11:27 → 11:33 runtime-engineer (corrections after Review 2, joined with T0941 and T1076)
 - 2026-12-29 11:11 → 11:22 runtime-engineer (with T1076)
 - 2026-12-29 10:37 → 11:10 runtime-engineer
 - 2026-12-29 09:15 → 09:47 runtime-engineer
@@ -39,8 +40,22 @@ Programs in `arithmetic_cases.txt` (NUM) and `file_cases.txt` (FILES), each in r
 - 11:10: patches ~/.cobaltite/patches/batch295/t0942.patch and t1076.patch (commit objects refs/copies/t0942-patch2 and t1076-patch2), base refs/copies/t0942-calls. Not committed on the branch: three_ways in full, cobaltite-interp, docs_contents and precheck are not run on this tree.
 - 11:22: committed baec77194 (T0942) and 2c10dc610 (T1076) on 564441760. cobaltite-interp, cobaltite-java, docs_contents, manual_pages, unspecified_files, dialect_questions and the guide tests: 93 results, 0 failed. baec77194 by itself: check 0 warnings, guide, java lib and unspecified passed. precheck --no-tests of the tree before the last correction: commit, text, check, clippy ok; rules failed on one label (NUM-349 named the wrong edition), corrected, design_cases not run again. three_ways in full is open.
 
+- 11:33: Review 2 answered on one tree with T0941 and T1076: branch java-values-295 on 06c4c4e13, 8209fb2bb (T0941), b1b4cc1d9 (T0942), 8b440b694 (T1076); patches ~/.cobaltite/patches/batch295/java-295/. **Not compiled and not run since the join.** Rows FILES-456 to 458 (too long), the guide test has TOOLONG and VSC2, the line #438e886c is out, X3.23-1985 (pp. VII-3, VIII-3, IX-3, XVII-90) is in the evidence, calls.md limits "the same reason" with a test. Against batch294 (569d9b11d) T0960 conflicts in 15 files, T0941 in 11 and T0942 in 26, mostly tables and docs.
+
+## The one common run (T0941, T0942, T1076; about 25 minutes on 32 cores with a seed)
+
+`R=/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh; W=/home/demo/Workspaces/koopa-rs-java-295; M=<machine>`, one after the other:
+
+1. `$R $M $W 'cargo check --locked --workspace --tests 2>&1 | grep -E "^(warning|error)|-->|Finished"'` (0 warnings)
+2. `$R $M $W 'cargo test --locked --no-fail-fast -p cobaltite-java -p cobaltite-interp -p cobaltite-runtime 2>&1 | grep -E "test result|FAILED|panicked|error:|overflow|signal"'`
+3. `$R $M $W 'cargo test --locked --no-fail-fast -p cobaltite-rules --test unspecified_files --test design_cases --test manual_pages --test docs_contents --test dialect_questions 2>&1 | grep -E "test result|FAILED|panicked|error"'`
+4. `$R $M $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases --test file_cases --test java_names --test control_cases --test call_cases --test compile 2>&1 | grep -E "test result|FAILED|panicked|error:|signal|FILES-|NUM-"'`
+5. `$R $M $W 'COBALTITE_GOLDEN=full cargo test --locked -p cobaltite-cli --test three_ways -- --nocapture > ~/t/three_ways.log 2>&1; grep -E "test result|FAILED|panicked|does not differ|Skipped|#" ~/t/three_ways.log | head -60'`. It has to be green without the lines #438e886c, #72069a8f and #76d03cee.
+6. `$R $M $W 'tools/dev/precheck.sh 06c4c4e13'`
+7. With cobc 3.2 there: the program TOOLONG of docs/using/other-results.md, `cobc -x -free`. Expected 48, 49, 00: the table says that of GnuCOBOL a too long record changes only for REWRITE. If not, correct row 2 of the table.
+
 ## Result
-baec77194: defects 4, 5, 6, 8 to 12 and 15, and UFI056.
+baec77194, now b1b4cc1d9: defects 4, 5, 6, 8 to 12 and 15, and UFI056.
 
 ## Notes for others
 - REWRITE of a relative file opened I-O with a record shorter than the shortest one: cobc 3.2 gives 00, here 44 in all ways. Not changed.
@@ -93,3 +108,44 @@ Proposed lines for cases.md:
 - "A name or class which changes: did some programs with the old name work before? The guide names them."
 
 My test programs are in /tmp/claude-1000/s/124976812947/scratchpad/t0942 (p1, p2, q1 to q4, v1, w `.cbl`; `n/` for the names). No repository file was changed.
+
+## Review 2 (PASS)
+
+Verdicts: **T0941 PASS, T0942 PASS, T1076 PASS.** Three guide corrections (A to C) are due in the docs check before the push. One merge point (D) will turn three_ways red.
+Basis: I read 5185d8ada, and t0942.patch and t1076.patch, whose changed lines equal those of 4f4934504 and 866eed936. I built nothing. "Ran" means main's older binary, so the old behaviour. three_ways in full is open for all three tasks.
+
+**UFI056: the pages do leave it open, and the point is right.**
+- ANSI X3.23-1985 says for sequential, relative and indexed files: "If more than one value applies, the implementor determines …" (sequential: about VII-3, I-O status). ISO FCD 2010, 9.1.12 says the same.
+- IBM LR 6.4 p. 302 and ED 2.1 HRLHLPDF613U908, HRLHLHPDFC0E and HRLHLHPDFB05 give one condition for each status and no order. APAR PQ29656 has only one of the two reasons.
+- The stop fires only if the length is wrong and the file is not open for the statement, or has no READ before the REWRITE. 44 alone, and 48, 49 or 43 with a valid length, do not change.
+- It is tested at the default and at `unguaranteed`, in run, compiled and Java (FILES-443, 448 to 455).
+- Note: add X3.23-1985 to docs/evidence/README.md#state-before-length. It is the base standard of both vendors and is not named there.
+
+**To correct before the push (en, zh, ja)**
+- A. T0942, docs/using/other-results.md, table rows 2 and 3 and the section "A record which is too short": a record which is too **long** is affected too, and the guide does not say so.
+  - Example: `RECORD VARYING FROM 3 TO 5 DEPENDING ON N`, N = 9, `WRITE R` with the file closed. MF and IBM gave 44 (ran); by reading they now stop with UFI056. GnuCOBOL gave 48 already.
+  - Write "too short or too long". No UFI056 case has a length above the maximum; add one.
+- B. T1076, same file, last table row: `STRING` is a wrong example for "javac refused the classes".
+  - `STRING`, `MATH`, `OBJECT` and `ARRAYS` already compiled, as `String2` and so on (ran), and nothing changes for them. I did not see a result for `SYSTEM`; the other 35 names were refused.
+  - Take `STRING` out of the row, for example for `INTEGER`.
+- C. T0942, same file, `REMAINDER` with P: the row and the section say only the IBM mainframe keeps 002. Micro Focus with `ARITHMETIC"VSC2"` also gives 002 (NUM-354). Name it.
+
+**Merge of T0941 with T0942**
+- D. T0941 adds the line `first_program_which_is_called_has_no_main…#438e886c` to three_ways/differences.tsv. T0942's `with_start_first` puts CALLSFIRST first, so by reading that program no longer differs. The harness then fails with "this does not differ any more". Remove the line at the merge; `#0c5c8b98` (AGAINFIRST) stays.
+- E. `#72069a8f` and `#76d03cee` are still only presumed to be explained (T0942 log). The full three_ways run has to confirm them.
+
+**Review 1**
+- T0941: points 1 to 9 are answered. The order of two errors is tested both ways, for a statement and for a CALL. Doubts 7 to 9 are told in the guide as "not yet", with tests.
+- T0942: points 1 to 5 are answered. Point 6 is E. Point 7: run and compiled reset the warning at each start. In Java it stays once per JVM, which matters only if one JVM runs several programs.
+- T1076: both points are answered. The names javac took before keep their class, and the test holds the list equal to what the runtime uses. I found no generated code which uses a freed name simply.
+
+**Notes, not holding**
+1. T0941, missing.rs `given_checks`: what comes before the missing parameter is evaluated with the values from before the statement.
+   - `MOVE 1 TO I E(I) T`, I = 0, T not given: run says "T is used, but …" (ran). By reading, Java says "Index -1 out of bounds".
+   - `MOVE 5 TO I E(I) T`, I = 1: run names the subscript 5 (ran), Java names T.
+   - Both ways stop at the same statement, but docs/using/calls.md promises "the same reason". This needs a small follow-up task or a limit in that sentence.
+2. T0942, NUM-354 (VSC2 remainder) is "accepted without a word", though no page tells it. It is older than this patch. By the house rule it needs a search and a registered point, so a task.
+
+Proposed line for cases.md: "A statement which changes an item and uses it as a subscript later in the same statement (`MOVE 1 TO I E(I)`): a check put before the statement sees the old value."
+
+My test programs are in /tmp/claude-1000/s/124976812947/scratchpad (t0941b/, t0942b/, t1076b/). I changed no repository file.

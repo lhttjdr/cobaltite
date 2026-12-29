@@ -1,0 +1,30 @@
+---
+id: T1107
+title: MF: data of a class inherited WITH DATA is not found (picx.cbl, STORAGEREQUIREMENTS)
+short: INHERITS WITH DATA 找不到数据
+state: running
+priority: high
+size: S
+estimate_h: 2
+owner: grammar-engineer
+worktree: /home/demo/Workspaces/koopa-rs-t1107
+branch: t1107-class-data
+depends: []
+claims: []
+progress: 0
+batch: 295
+---
+
+## Brief
+
+The class library source of PCW 1.1: intrnsic.cbl declares STORAGEREQUIREMENTS, picx.cbl inherits from it WITH DATA, yet run says 'STORAGEREQUIREMENTS is not defined' (test class_library_refusals_pcw, line 79 of its expectations). Pages of INHERITS WITH DATA first; then resolve the inherited data (run, compiled, Java, graph) or register what is open. Then the expectations of pcw.
+
+## Log
+
+## Time
+
+- 2026-12-29 11:41 → (open) grammar-engineer
+
+## Result
+
+## Notes for others

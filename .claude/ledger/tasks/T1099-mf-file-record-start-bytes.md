@@ -2,7 +2,7 @@
 id: T1099
 title: Micro Focus - record areas of the FILE SECTION start with the byte of DEFAULTBYTE
 short: MF 文件记录区初始值
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1065-external-start
 branch: t1065-external-start
 depends: [T1065]
 claims: [crates/cobaltite-ir/src/lower.rs]
-progress: 85 (code, tests and docs written, cargo check of the workspace clean; no test run)
+progress: 90 (waits for a machine: the joined tree is not compiled and no test has run)
 batch: 295
 ---
 
@@ -31,18 +31,21 @@ The rows are FILES-730 to 734 now (T0921 has 700 to 712). FILES-734: object refe
 - 2026-12-29 11:20 Object references in the record area of a file are null at first (HRLHLHPDF40R); pointers as own ones. Patch ~/.cobaltite/patches/batch295/T1065-T1080-T1099-v2.patch (whole, on 01b71fc74; replaces T1065-T1080.patch and T1099-on-T1065-T1080.patch).
 
 - 2026-12-29 11:09 Page checked: the sentence is in HRLHLHCPRO01U052 of ED 2.1 and 3.0 to 11.0, hii1742953030835 of VC 12.0 and lhcpro of SE 4.0 SP2; cyadir of OC 4.1 and SE 2.0 has DEFAULTBYTE for the whole Data Division. READ which fails leaves the area undefined, OPEN tells nothing. One change in `cleared` (cobaltite-ir/src/lower.rs): run, compiled programs and Java all start from that memory. Not compiled, no test run. Patch ~/.cobaltite/patches/batch295/T1099-on-T1065-T1080.patch.
+- 2026-12-29 11:41 the five points of review 1 done in v3 (EXTERNAL files, FILES-733 names three_ways, SD row, status.md, comment in MF-run.toml); joined on batch294. Found at the join: batch294 sets the null byte of COMP-6"1" only outside files; with record areas of spaces it was a space there. Now set in file and EXTERNAL records, FILES-739.
 
 ## Time
 
 - 2026-12-29 11:11 → 11:20 grammar-engineer
 
 - 2026-12-29 11:06 → 11:09 grammar-engineer
+- 11:26 to 11:41 (with the join)
 
 ## Result
 
 cargo check: as T1065. No test run.
 
 Waits for a machine: check, cobaltite-interp, cobaltite-java, file_cases, call_cases, compile, three_ways, rules, precheck. Expect other tests of Micro Focus files to show spaces where they showed X"00": each is to be explained, not only changed.
+- FILES-730 to 739. Joined tree: /home/demo/Workspaces/koopa-rs-t1065-joined (branch t1065-t1078-t1075-joined on batch294 569d9b11d, uncommitted; patch ~/.cobaltite/patches/batch295/T1065-T1080-T1099-T1078-T1075a-joined.patch)
 
 ## Notes for others
 

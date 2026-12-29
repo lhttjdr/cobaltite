@@ -11,7 +11,7 @@ depends: [T0894, T0919, T0921]
 claims: []
 size: M
 estimate_h: 7
-progress: 0
+progress: 15
 ---
 
 ## Brief
@@ -20,8 +20,89 @@ Every corrected row changes from `defect` to `ok` in the three ways, with neighb
 
 ## Cases
 
+Rows and pages only; no code, nothing run. Numbers from FILES-800 on (T0921 uses 636 to 712, T1099 730 to 739, T0990 740 to 762, T1045 520 to 551). Each row in run, compiled and Java. "ED" = Enterprise Developer 2.1 en, "SE" = Server Express 2.0. Existing rows which turn from `defect` to `ok` stand first in each group.
+
+**OPEN INPUT REVERSED** (HRLHLHPDFA07 ED: only fixed-length record sequential files; positioned at the end; READ gives the last record first)
+- 033, 034 (exist): cccc/bbbb/aaaa/end; an empty file: 00, then 10.
+- 800: records of the file longer than one buffer, 3000 records: all of them, last first.
+- 801: missing file: 35 (HRLHLPDF613U907); 802: OPTIONAL and missing: 05, the first READ at end (HRLHLHPDFA07, general rule of INPUT).
+- 803: CLOSE, then OPEN INPUT without REVERSED: first record first.
+- 804: `OPEN INPUT f REVERSED g`: only f is reversed (general format).
+- 805 refused: ORGANIZATION LINE SEQUENTIAL; 806 refused: RECORD VARYING, or records of two lengths with RECORDMODE"V"; 807 refused: relative and indexed. The page says "can be used only for". `fhexfh` SE lists operation 08 for L and S; the rule of the language is the narrower one and holds.
+- 808: a last part record (`aaaabb`): no page tells where the reversed reading starts. Unsettled: refuse at the READ, new point.
+- 809: READ PREVIOUS / START in a reversed file: not searched yet.
+
+**DELETE FILE** (HRLHLHPDF80C; format `DELETE FILE file-name ...`)
+- 051 (exists): the file is gone, OPEN INPUT gives 35.
+- 810: status after success 00 (`fhexfh` SE, operation F8 has a file status as output).
+- 811: two files in one statement, both gone.
+- 812: open file: 9/029, "Attempt to delete open file" (HRERRHRERR0V ED 7.0 en, `fhscod` SE); the file stays and can still be read.
+- 813: missing file: 9/013 "File not found" is 35 in the table (`fhscod` SE). That table is not about DELETE FILE by name, so this is an inference: register if the reviewer does not accept it.
+- 814: after CLOSE WITH LOCK: the page forbids it; no page gives the status (38 is told of OPEN only). Unsettled: refuse at the statement, new point.
+- 815: allowed after CLOSE without a new OPEN (HRLHLHPDF807).
+- 816: open file with a USE procedure. Only the IL page says that it is not performed (`sjz1742952238557` ED 12.0), which implies that native code performs it; no page says so directly. Depends on T0921's rule for USE.
+- 817: indexed file: data and index are both gone, as OPEN INPUT 35 and as no file is left in the folder.
+- 818: a file whose name is an item (ASSIGN dynamic): the name at the time of the statement. By analogy with OPEN; to be searched.
+- 819: a file with a second SELECT which is open: not told. Same question as 028.
+- 820 refused: a sort file (SD). To be searched.
+
+**START WITH SIZE** (HRLHLHPDFC05: number of characters of the key used; identifier-1 an elementary integer item. `fhexfh` SE, fcd-key-length: the leading part, "greater than zero and no bigger than the key being used")
+- 158 (exists): SIZE 1, 00/ba3333.
+- 821: SIZE in an item; 822: SIZE equal to the length of the key: as without SIZE.
+- 823, 824: `>` and `>=` with SIZE 1 on aa, ba, bb with `bz`: `>` invalid key 23; `>=` ba3333.
+- 825, 826: `<` and `<=` with SIZE 1: `<` aa1111; `<=` the last record that satisfies it, bb4444.
+- 827: ALTERNATE key with SIZE, then READ NEXT goes on by that key.
+- 828: split key with SIZE that ends inside its second part.
+- 829: SIZE 0 and 830: SIZE larger than the key, by an item: outside the range of `fhexfh`, no result told. Unsettled: refuse at the statement, new point; as a literal `check` tells it.
+- 831 refused: SIZE with a relative file (fcd-key-length is for indexed files); 832 refused: SIZE item with decimals or a group.
+
+**Split keys** (HRLHLHPDF209: only in START and READ; items in a record of the file, none of variable size, within the minimum record size; joined in the order given. HRLHLHPDFB02, HRLHLHPDFC05. Example: HP COBOL 5.0 `additional-topics-51`, `fullname = surname forename`)
+- 165 (exists): order of the parts, READ KEY, START.
+- 833: ALTERNATE RECORD KEY split, with and without DUPLICATES (22 without).
+- 834: WRITE of the same split key: 22; 835: REWRITE and DELETE find the record by it.
+- 836: a part that is a table item: all its occurrences (general rule of format 4).
+- 837: REWRITE that changes a part of an alternate split key: the new order.
+- 838: the name qualified by the file, two files with the same split-key-name.
+- 839: a record shorter than the key's last part, RECORD VARYING: refused by the minimum-size rule.
+- 840 refused: the split-key-name in MOVE, DISPLAY or IF; one message, not "KEY is only for reading by a key" beside it.
+- 841 refused: a part in WORKING-STORAGE; 842 refused: a part with OCCURS DEPENDING ON in it.
+- 843: the same file opened with a single key where a split key was written: the key check is "configurable" (HRLHLHPDF209, KEYCHECK). To be searched.
+- 844: the graph and `check` name the parts as read by READ KEY and START.
+
+**ASSIGN TO LINE ADVANCING FILE** (HRLHLHPDF209: carriage return first, AFTER ADVANCING 1 LINE by default; `fhorgs` SE: trailing spaces removed, x"0D" ends each record, "should not be opened for INPUT or I/O")
+- 219 (exists): `\r\nab\r\ncd\r`. The code has `Organization::LineAdvancing` for SEQUENTIAL"ADVANCING", so this form may only need the way to it.
+- 845: the same bytes as SEQUENTIAL"ADVANCING" gives for the same program.
+- 846: BEFORE 2, AFTER PAGE; 847: trailing spaces removed, a record of spaces is x"0D" alone.
+- 848: name in an item; 849: OPEN EXTEND: whether x"0D" comes again is not told. To be searched.
+- 850 refused: OPEN INPUT and I-O (exists in `crates/cobaltite-ir/src/files.rs:51`; a test at its place).
+- 851: `LINE ADVANCING "f.dat"` without FILE: the grammar takes it; no page draws it yet.
+
+**ASSIGN TO DISK** (HRLHLHPDF209)
+- 224, 225 (exist): the name of the SELECT; VALUE OF FILE-ID.
+- 852: VALUE OF FILE-ID with an item: its value at OPEN. To be searched (HRLHLHPDF405 or its neighbours).
+- 853: the letters of the name in the folder: "the same as file-name-1", upper or lower case not told. As UFI016 for ASSIGN TO PRINTER: one point for both, or a new one.
+- 854: `DISK "f.dat"` with VALUE OF FILE-ID "v.dat": DISK is ignored; which name wins is not told.
+- DISK FROM an item belongs to T0988.
+
+**SUPPRESS** (166) belongs to T0990 (`docs/evidence/micro-focus.md#mf-sparse-keys`).
+
+**Accepted without a word** (defect 12 of T0894)
+- 065: settled, 9/018 (RT018, `emrunt` and `fhscod` SE): correct it. The row says so already.
+- 016: pages contradict each other (HRLHLHPDFA07 rule: created; its table and HRLHLPDF613U907: 35): register, value 35.
+- 127: 45 (HRLHLPDF613U908) against 44 (`fhscod`): register, value 44, as now.
+- 103: 21 and 22 both fit: register, value 21, as now.
+- 107: record 0; a search for "record number 0/zero" in all Micro Focus manuals here gave nothing: register, value 24, as now.
+- 028: CLOSE WITH LOCK and another SELECT of the path; HRLHLHPDF807 speaks of the file, HRLHLPDF613U907 of "a file previously closed with lock": register, value 00, as now.
+- For these five the web and the Japanese manuals are still to be searched (skill evidence-search) before they are registered. A default refusal stops programs that run today: each needs its line in docs/using.
+
 ## Time
 
+- 2026-12-29 11:27 → 11:30 runtime-engineer
+- 2026-12-29 11:31 → (open) runtime-engineer
+
 ## Log
+
+- 2026-12-29 11:31: rows moved to FILES-800 to 854.
+- 2026-12-29 11:32: case table written from the pages and a search of reference/micro-focus (REVERSED, DELETE FILE, key length, part record, record 0, CLOSE WITH LOCK). No code, no program run. Code waits for T0921.
 
 ## Result

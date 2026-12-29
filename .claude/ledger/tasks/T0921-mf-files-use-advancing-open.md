@@ -2,7 +2,7 @@
 id: T0921
 title: Micro Focus - USE ON INPUT/OUTPUT/I-O/EXTEND, WRITE ADVANCING of line sequential files, status of OPEN OUTPUT of a folder, compiled RELATIVE KEY without VALUE
 short: MF 文件声明部分与写入
-state: blocked
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0921-mf-file-declaratives
@@ -47,6 +47,8 @@ Claims to correct with the code: design/files.md, compatibility (README, executi
 - 2026-12-29 11:15 → 2026-12-29 11:19 runtime-engineer (review 2, written, not compiled)
 
 ## Log
+
+- 2026-12-29 11:29 runtime-engineer: states of the rows 705 and 706 are `unsettled`, as `every_row_has_its_program` wants for `status any`; in the worktree, throwaway 0837c2af9.
 
 - 2026-12-29 04:46 runtime-engineer: branch at e195c1028; 8d9ca8c77 is still to be merged in. L2 switch read (Visual COBOL Hub 7.0, Visual Studio 2019 7.0, Server Express 5.1 WP2): files "written using a WRITE ... AFTER ADVANCING statement" are read rightly with +L2, whose terminator is x"0A" on UNIX and x"0D0A" on Windows; the bytes written are not given. Examples: no program with WRITE ... AFTER or BEFORE in the kept pages, in personal-cobol-1.1 (95 files) or in oracle/procobol-samples (searched as text). Still to read: public samples of the vendor, COBSOFT. Then rows and code.
 
@@ -196,3 +198,47 @@ T0921, second round (06bba9aa7 against cc1a57c89): **RETURN**. One must-fix (BEF
 **Still to run after the fix:** the author's list in the task file. `hashes.tsv` already has the new rows, but still has to be regenerated and compared.
 
 **Line for cases.md:** (Files) Bytes that depend on the platform: does the page settle them for Windows as well as UNIX, and is there a row with rules for Windows? Compare what a READ gives back under each reading.
+
+## Review 3 (PASS)
+
+**T0921 second round (0837c2af9): PASS. T0990 (d71e71e8d): RETURN.** By reading only. I found no compile error in either; nothing was compiled or run.
+
+T0921: PASS
+- Every point of Review 2 is answered: the literal is refused before the run and the item at the WRITE, in run, compiled and Java. Rows 708 to 712 cover the default and `unguaranteed`. Evidence, guide and en/zh/ja agree.
+- Still to do on a machine: regenerate `Unspecified.java`. Line 612 still has the value `as-printer` and the old text of UFI042.
+- Note: FILES-705, 706 (and 761) are settled by a page, but their state is `unsettled`. `every_row_has_its_program` (`file_cases.rs:287`) forces this for every `status any` case. This belongs in a task of its own.
+
+T0990: RETURN
+1. **Run and Java differ without a word, with NOKEYCHECK** (found by reading, not run).
+   - Program: `NOKEYCHECK`, a `FILE STATUS`, and the alternate key without `SUPPRESS` or left out. It opens a file made with `SUPPRESS` for I-O and WRITEs a second record with the suppressed value.
+   - run and compiled take the keys of the file (`keyed.rs`, `take_keys`), and `tells_status` is set for every file with a status (`ir/rules.rs:142`). So they stop with UFI059.
+   - Java takes the file's keys too (`KeyedFile.java:839`), but `.tellsStatus()` and the point are emitted only if the program's own key has `SUPPRESS` (`java/keyed.rs`, `has_untold_status`). So it writes the record and gives 00.
+   - No row has NOKEYCHECK with a sparse file. Add one for the key without `SUPPRESS` and one for the key left out, in three ways.
+
+2. **UFI059 should be settled as 00, not refused by default.** No page states it in one sentence, so this is my judgment, but the pages carry it as well as they carry the other inferences:
+   - Status 02 is "the record just written created a duplicate key value for at least one alternate record key" (HRLHLPDF613U903/U904, ED 2.1 en). fhmisc 12.7.1: for the sparse value "the key is not stored".
+   - The 23 of READ and START and the effect of REWRITE are derived from that same sentence and are executed. Only the WRITE status is refused.
+   - The vendor's own example (fhmisc 12.7.1.1, system-reference-1-30) has `FILE STATUS`, writes ten records of all "A", and only has `INVALID KEY` on the WRITE. Here it stops at its second WRITE by default.
+   - Proposed: give 00, marked in docs and evidence as an inference like the others, and retire UFI059 with its Java and `tells_status` parts. That also removes point 1. Make the fhmisc program a test case.
+   - If the PM keeps the point: correct point 1, and do the search with a real browser. `micro-focus.md#mf-sparse-keys` says "no browser", which the evidence rule does not accept before registering. That also applies to UFI057 and UFI058.
+
+3. **Claims and branches without a case:**
+   - `READ PREVIOUS` passes over suppressed records (`sparse-keys.md`, three languages): no row.
+   - A file without the record of its keys (made by an older version), opened with `SUPPRESS`: no row for the plain file or for one with orders (`cobaltite indexed file 1`). By the code, a suppressed record that has a place there gives 39 at OPEN.
+   - UFI057 for a DBCS key and for a numeric literal (`SUPPRESS WHEN 0`): the code refuses both, and only `ALL "AB"` and a national key are tested.
+
+**Your three questions**
+- (1) Inferences: READ, START, READ NEXT/PREVIOUS and REWRITE are told as inferences in the guide (en/zh/ja) and the evidence ("no page writes them out"). That is enough. The compatibility pages state only the rule of the manual.
+- (2) UFI059: see point 2.
+- (3) Header 3 and two runs: no fault found.
+  - Rust and Java write and read the same layout. The number and the keys have to agree, else the file is taken as damaged. Builds that know only number 2 refuse it as a later version.
+  - A program without `SUPPRESS` gets 39. The side file carries the character, so two descriptions do not match.
+  - FBR-105 to 107 cover open before, open after, and a killed run, for every pair of ways. FBR-106 has to change if UFI059 goes.
+
+**Doubt, not a must-fix:** the docs say "executed in every version". The change lists of COBOL 3.2 (Sun) and 4.0.5 (DG/UX) say the file handler "now supports sparse keys for variable record length files", so before that release such files did not have them. Name this limit or refuse it there.
+
+**Checked, no fault:** C-ISAM (fhmisc excludes it on UNIX) cannot be reached, as `IDXFORMAT` other than 0, 8 and 21 is refused at OPEN. Orders with place 0, SORT GIVING, and EXTERNAL files whose programs differ in `SUPPRESS` also hold.
+
+**On a machine:** regenerate `Unspecified.java` (it lacks UFI057 to 059; `KeyedFile` asks for UFI059), then run `file_cases`, `two_runs`, `run_records`, `unspecified_files`, `design_cases` and `manual_pages`.
+
+**Proposed line for `cases.md`:** "A flag set from the program's own description, while the run uses the description recorded in the file (NOKEYCHECK, EXTERNAL): test a program whose description lacks the clause."

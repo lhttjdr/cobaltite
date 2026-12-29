@@ -2,7 +2,7 @@
 id: T1078
 title: Java: a subscript out of range in an argument of CALL that the called program does not use
 short: Java：CALL 参数下标越界未检查
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 1.5
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1078-argument-subscripts
 branch: t1078-java-argument-subscripts
 depends: [T1041]
 claims: [crates/cobaltite-java]
-progress: 85 (code, tests and docs written, cargo check of the workspace clean; no test run)
+progress: 90 (waits for a machine: the joined tree is not compiled and no test has run)
 batch: 295
 ---
 
@@ -32,6 +32,7 @@ The rows are CALLS-640 to 646 now (615 to 618 → 640 to 643, 623 to 625 → 644
 - 2026-12-29 11:09 Tests for BY VALUE, INVOKE and WHENEVER ... DO CALL written (CALLS-623 to 625), not compiled. Patch T1078-more-tests-on-T1078.patch, on top of T1078.patch.
 
 - 2026-12-29 11:05 run and compiled programs end at the CALL (`parameters_for`/`argument_range`, `call_found_to`; copies are made before the program is looked for); Java checked only what it passes. `check_copied` and `check_occurrence` in crates/cobaltite-java/src/calls.rs. Not compiled, no test run. Patch ~/.cobaltite/patches/batch295/T1078.patch, on 01b71fc74.
+- 2026-12-29 11:41 joined on batch294, where the number of occurrences has a least value and the point URR060: check_occurrence now uses check_counts and length_after of that tree instead of its own Cobol.occurrences. This is new since review 2.
 
 ## Time
 
@@ -46,6 +47,7 @@ The rows are CALLS-640 to 646 now (615 to 618 → 640 to 643, 623 to 625 → 644
 cargo check --workspace --tests: finished, no warnings. No test run.
 
 Waits for a machine: cobaltite-java, compile (argument-subscript-*), three_ways, rules design_cases/docs_contents/manual_pages, precheck. T1030 has the rows up to CALLS-614, T1065 takes 619 to 622.
+- Joined tree: /home/demo/Workspaces/koopa-rs-t1065-joined (branch t1065-t1078-t1075-joined on batch294 569d9b11d, uncommitted; patch ~/.cobaltite/patches/batch295/T1065-T1080-T1099-T1078-T1075a-joined.patch)
 
 ## Notes for others
 
