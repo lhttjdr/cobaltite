@@ -380,7 +380,7 @@ impl Resolver<'_> {
                 // If it is not known whether it can be an item, it can.
                 "name" if is("assignToClause") => {
                     let qualifiers = qualifier_after(node, &c).map(|q| q.children_named("dataName").to_vec()).unwrap_or_default();
-                    let can_be_item = self.model.programs[self.id].rules_of_assigned(&c).assign_to_items != Some(false) || self.has_dynamic_item(node);
+                    let can_be_item = self.model.programs[self.id].rules_of_assigned(&c).assign_to_items != Some(false) || has_dynamic(node);
                     if can_be_item && (!qualifiers.is_empty() || !self.candidates(&name_of(&c), &[]).is_empty()) {
                         self.data(&c, &qualifiers, None);
                     }
@@ -1028,7 +1028,7 @@ impl Resolver<'_> {
     /// clause without it (HRCDRHCDIR1D).
     fn has_dynamic_item(&self, clause: &Rc<Tree>) -> bool {
         self.rules.run.variable_contents == Some(cobaltite_rules::VariableContents::MicroFocus)
-            && clause.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("DYNAMIC"))
+            && has_dynamic(clause)
     }
 
     /// [MF] Whether `name`, in the `diskClause` `device`, is the word after DISK, KEYBOARD, DISPLAY, PRINTER or PRINTER-1 which names
@@ -1753,4 +1753,10 @@ fn unfilled_after(node: &Rc<Tree>) -> Option<String> {
 pub(crate) fn qualifies(chain: &[&str], qualifiers: &[String]) -> bool {
     let mut chain = chain.iter();
     qualifiers.iter().all(|q| chain.any(|c| c == q))
+}
+
+/// Whether an `assignToClause` has the word DYNAMIC, behind which the name of an item is written, in whatever dialect
+/// has the word (HRLHLHPDF209).
+fn has_dynamic(clause: &Rc<Tree>) -> bool {
+    clause.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("DYNAMIC"))
 }

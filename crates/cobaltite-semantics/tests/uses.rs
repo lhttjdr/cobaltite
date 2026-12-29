@@ -618,3 +618,57 @@ fn names_after_a_group_hrlhlhclanu045f001() {
         assert_eq!(issues(&statement.replace('#', "E(I 2)")), expected, "{statement}");
     }
 }
+
+/// The uses of the items `names` of a program in free form, in the order of the program.
+fn uses_of(source: &str, dialect: Option<&str>, options: Options, names: &[&str]) -> Vec<String> {
+    let dialect = dialect.map(|d| cobaltite_parser::Dialect::from_name(d).unwrap());
+    let config = ParserConfig { format: SourceFormat::FREE, dialect, ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let m = analyze(&results.tree.unwrap(), options);
+    let p = &m.programs[0];
+    let name = |u: &Use| p.items[u.item].name.clone().unwrap_or_default();
+    p.uses.iter().filter(|u| names.contains(&name(u).as_str())).map(|u| format!("{} {:?}", name(u), u.access)).collect()
+}
+
+/// START of a thread gives the handle and the return code, and reads what USING names (fku0q6E4gsbdnxs7LoAIHg, VC 11.0 en).
+#[test]
+fn start_of_a_thread_writes_its_status_and_handle_fku0q6e4gsbdnxs7loaihg() {
+    for (phrases, expected) in [
+        ("USING A RETURNING H STATUS S", ["A Read", "H Write", "S Write"]),
+        ("USING A IDENTIFIED BY H STATUS IS S", ["A Read", "H Write", "S Write"]),
+    ] {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\n01 H USAGE POINTER.\n01 S PIC S9(9) COMP-5.\nPROCEDURE DIVISION.\n    START \"SUB\" {phrases}.\n    STOP RUN.\n");
+        let mut uses = uses_of(&source, Some("MF"), Options::of(Dialect::MicroFocus), &["A", "H", "S"]);
+        uses.sort();
+        assert_eq!(uses, expected, "{phrases}");
+    }
+}
+
+/// The run-time library of Pro*COBOL reads the flags of the ORACA at each SQL statement which runs, not at a declaration
+/// (Programmer's Guide 10.2, 8-18, 8-19).
+#[test]
+fn sql_statements_read_the_flags_of_the_oraca_8_18_8_19() {
+    let of = |sql: &str| {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 ORACA.\n   05 ORACCHF PIC S9(9) COMP.\n   05 ORASTXTF PIC S9(9) COMP.\nPROCEDURE DIVISION.\n    {sql}\n    STOP RUN.\n");
+        let mut uses = uses_of(&source, None, Options::default(), &["ORACCHF", "ORASTXTF"]);
+        uses.sort();
+        uses
+    };
+    assert_eq!(of("EXEC SQL COMMIT END-EXEC. EXEC SQL DELETE FROM T END-EXEC."), ["ORACCHF Read", "ORACCHF Read", "ORASTXTF Read", "ORASTXTF Read"]);
+    assert_eq!(of("EXEC SQL DECLARE C CURSOR FOR SELECT X FROM T END-EXEC."), [""; 0]);
+}
+
+/// Behind DYNAMIC in ASSIGN the name is that of an item in every dialect, which OPEN reads (HRLHLHPDF209, VC 11.0 ja); without
+/// the word it is none for IBM.
+#[test]
+fn assign_to_dynamic_reads_the_item_hrlhlhpdf209() {
+    let of = |to: &str, options: Options| {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO {to}.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(9).\nWORKING-STORAGE SECTION.\n01 F-NAME PIC X(9).\nPROCEDURE DIVISION.\n    OPEN INPUT F.\n    STOP RUN.\n");
+        uses_of(&source, None, options, &["F-NAME"])
+    };
+    for options in [Options::default(), Options::of(Dialect::MicroFocus), Options::of(Dialect::Ibm)] {
+        assert_eq!(of("DYNAMIC F-NAME", options), ["F-NAME Read"]);
+    }
+    assert_eq!(of("F-NAME", Options::of(Dialect::Ibm)), [""; 0]);
+}

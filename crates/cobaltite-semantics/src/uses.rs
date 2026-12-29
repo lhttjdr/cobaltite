@@ -112,6 +112,8 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
 struct Behind {
     /// By SQL statements.
     sqlcode: Vec<Named>,
+    /// The flags of the ORACA, which the run-time library of Pro*COBOL reads at SQL statements.
+    flags: Vec<Named>,
     /// By ACCEPT: the CRT STATUS, and the CURSOR.
     accept: Vec<(Named, Access)>,
 }
@@ -247,6 +249,10 @@ impl<'a> Finder<'a> {
         let sizes: Vec<usize> = self.found.iter().map(|f| f.len()).collect();
         for name in ["SQLCA", "SQLCODE", "SQLSTATE", "ORACA"] {
             self.behind.sqlcode.extend(self.named(name));
+        }
+        // Pro*COBOL Programmer's Guide 10.2, 8-18 and 8-19.
+        for name in ["ORACCHF", "ORADBGF", "ORAHCHF", "ORASTXTF"] {
+            self.behind.flags.extend(self.named(name));
         }
         let unit = self.model.programs[self.id].node.clone();
         self.walk(&unit, Place::default());
@@ -723,6 +729,9 @@ impl<'a> Finder<'a> {
             }
         }
         if embedded::sets_sqlcode(exec) {
+            let flags = std::mem::take(&mut self.behind.flags);
+            self.implicit(&flags, Access::Read, place.step);
+            self.behind.flags = flags;
             let items = std::mem::take(&mut self.behind.sqlcode);
             self.implicit(&items, Access::Write, place.step);
             self.behind.sqlcode = items;
@@ -1037,7 +1046,13 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
             }
         }
         ("readStatement", "identifier_format2") | ("returnStatement", "into") => Write,
-        ("readStatement", "qualifiedDataName") | ("startStatement", _) => Read,
+        ("readStatement", "qualifiedDataName") => Read,
+        // [MF] START of a thread gives the handle and the return code (fku0q6E4gsbdnxs7LoAIHg, VC 11.0 en).
+        ("startStatement", "startThread") => match path.get(2).map(|n| keywords_before(&path[1], n)) {
+            Some(k) if [" RETURNING", " IDENTIFIED", " STATUS"].iter().any(|w| k.contains(w)) => Write,
+            _ => Read,
+        },
+        ("startStatement", _) => Read,
         // The value FROM the other item is moved to the record first.
         ("writeStatement" | "rewriteStatement" | "releaseStatement", "recordName") if has_keyword(s, "FROM") => Write,
         ("writeStatement" | "rewriteStatement" | "releaseStatement", "recordName") => Read,
@@ -1100,6 +1115,9 @@ pub(crate) fn measures(node: &Rc<Tree>) -> bool {
         match parent.name().unwrap_or_default() {
             "subscript" | "referenceModifier" => return false,
             "lengthOf" | "byteLengthOf" => return true,
+            // [RM] COUNT OF, MAX-VALUE OF and the like tell of the description of the item, not of its value
+            // (RM/COBOL Language Reference Manual, second edition, pp. 14-21).
+            "rmSpecialRegister" => return true,
             _ => {}
         }
         let words = keywords_before(&parent, &at);

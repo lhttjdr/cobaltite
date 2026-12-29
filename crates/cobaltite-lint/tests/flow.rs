@@ -3,6 +3,17 @@
 mod common;
 use common::*;
 use cobaltite_lint::*;
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_semantics::{analyze, Options};
+
+/// The messages of the findings of `rule` in a program in free form.
+fn messages(source: &str, rule: &str) -> Vec<String> {
+    let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(source);
+    let tree = results.tree.unwrap();
+    let model = analyze(&tree, Options::default());
+    let found = model_rules(&model, &Settings::default(), &mut Suppressions::of(&tree, &model));
+    found.into_iter().filter(|f| f.rule == rule).map(|f| f.text).collect()
+}
 
 /// `lint.flow.alter`: ANSI X3.23-1985 lists ALTER among the obsolete elements (Appendix C), and
 /// ISO/IEC 1989:2002 has none; GnuCOBOL 3.2 says the same in config/cobol85.conf
@@ -19,13 +30,20 @@ fn alter_and_go_to() {
 
 
 /// `lint.flow.fall-through`: a paragraph which a PERFORM which can run performs, and from whose end
-/// control can go on to the next one. A PERFORM of one paragraph alone returns at its end; a range
-/// PERFORM P1 THRU P2 falls through P1 into P2.
+/// control can go on to the next one. A PERFORM of one paragraph alone returns at its end; that P1
+/// falls into P2 inside PERFORM P1 THRU P2 is what the PERFORM asks for.
 #[test]
 fn fall_through() {
     let ours = |source: &str| lint(source).into_iter().filter(|f| f.1 == FALL_THROUGH).map(|f| (f.0, f.2)).collect::<Vec<_>>();
     let range = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    PERFORM P1 THRU P2.\n    STOP RUN.\nP1.\n    DISPLAY 'P1'.\nP2.\n    DISPLAY 'P2'.\n    EXIT.\n";
-    assert_eq!(ours(range), [(7, Severity::Info)]);
+    assert_eq!(ours(range), []);
+    // Performed alone too, or reached from the main line as well: out of the range only the latter falls through.
+    assert_eq!(ours(&range.replace("    STOP RUN.", "    PERFORM P1. STOP RUN.")), []);
+    let both = format!("{}P3.\n    STOP RUN.\n", range.replace("    STOP RUN.\n", ""));
+    assert_eq!(ours(&both), [(6, Severity::Info), (8, Severity::Info)]);
+    // The last paragraph of the range, which falls into the next one from the main line only.
+    let exits = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    PERFORM P1 THRU P1-EXIT.\n    GO TO P1-EXIT.\nP1.\n    DISPLAY 'P1'.\nP1-EXIT.\n    EXIT.\nP2.\n    STOP RUN.\n";
+    assert_eq!(ours(exits), [(9, Severity::Info)]);
     let alone = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    PERFORM P2.\n    STOP RUN.\nP1.\n    DISPLAY 'P1'.\nP2.\n    DISPLAY 'P2'.\n    EXIT.\n";
     assert_eq!(ours(alone), []);
     // Main line after PERFORM P1 falls into P1, which is also performed: its end goes on to P2.
@@ -37,6 +55,11 @@ fn fall_through() {
     assert_eq!(xml("P1"), []);
     assert_eq!(xml("P1 THRU P2"), [(10, Severity::Info)]);
     assert_eq!(lint_with(range, &[(FALL_THROUGH, "off")]).into_iter().filter(|f| f.1 == FALL_THROUGH).count(), 0);
+    // FML-106: the last paragraph has no next one.
+    let last = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    PERFORM P1.\nP1.\n    DISPLAY 'P1'.\n";
+    assert_eq!(messages(last, FALL_THROUGH), ["paragraph P1 is performed, and also falls through to the end of the program"]);
+    assert_eq!(messages(mainline, FALL_THROUGH), ["paragraph P1 is performed, and also falls through to the next one"]);
+    assert_eq!(lint_with(mainline, &[(FALL_THROUGH, "off")]).into_iter().filter(|f| f.1 == FALL_THROUGH).count(), 0);
 }
 
 
@@ -70,4 +93,50 @@ fn repeated_when() {
     assert_eq!(ours(lint_with(source, &[(REPEATED_WHEN, "off")])), []);
     let quiet = source.replace("        WHEN 1 DISPLAY 'B'", "        WHEN 1 DISPLAY 'B' *> cobaltite-lint: allow FLW006");
     assert_eq!(ours(lint(&quiet)), [(15, Severity::Warning), (20, Severity::Warning)]);
+}
+
+/// FML-043 and FML-044: literals which differ in their spaces, and a name and an expression, are two values; the same
+/// expression with more spaces is one.
+#[test]
+fn repeated_when_with_spaces() {
+    let evaluate = |a: &str, b: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X(3).\n01 N PIC 9.\n01 N-1 PIC 9.\nPROCEDURE DIVISION.\n    EVALUATE A\n        WHEN {a} DISPLAY 'A'\n        WHEN {b} DISPLAY 'B'\n    END-EVALUATE.\n    STOP RUN.\n")
+    };
+    for (a, b) in [("'a b'", "'ab'"), ("N-1", "N - 1")] {
+        assert_eq!(lines(&evaluate(a, b), REPEATED_WHEN), [0; 0], "{a} {b}");
+    }
+    for (a, b) in [("'a b'", "'a b'"), ("N - 1", "N  -   1"), ("n-1", "N-1"), ("1 THRU 3", "1  thru 3")] {
+        assert_eq!(lines(&evaluate(a, b), REPEATED_WHEN), [11], "{a} {b}");
+    }
+}
+
+/// `lint.flow.never-executed`: a paragraph and a statement which no path reaches, behind GO TO and STOP RUN.
+#[test]
+fn never_executed_behind_go_to_and_stop_run() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\n    DISPLAY 'a'.\n    GO TO FIN.\nNX.\n    DISPLAY 'never'.\nFIN.\n    STOP RUN.\n    DISPLAY 'b'.\n";
+    assert_eq!(lines(source, "lint.flow.never-executed"), [6, 10]);
+}
+
+/// FML-093: a paragraph of a section which falls into the next one while one PERFORM executes both: the section alone, or as the
+/// last one of a THRU. The end of the section, and the fall from the main line, are others.
+#[test]
+fn fall_through_in_a_section_which_a_perform_executes() {
+    let of = |main: &str| {
+        lines(&format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN-S SECTION.\nM1.\n    {main}\nA-S SECTION.\nA1.\n    DISPLAY 'A'.\nB-S SECTION.\nP1.\n    DISPLAY 'B'.\nP2.\n    DISPLAY 'C'.\nC-S SECTION.\nC1.\n    STOP RUN.\n"), FALL_THROUGH)
+    };
+    assert_eq!(of("PERFORM P1. PERFORM A-S THRU B-S. STOP RUN."), [0; 0]);
+    assert_eq!(of("PERFORM P1. PERFORM B-S. STOP RUN."), [0; 0]);
+    assert_eq!(of("PERFORM P2. PERFORM B-S. STOP RUN."), [0; 0]);
+    // The main line goes through P1 and P2 too, out of the range of any PERFORM.
+    assert_eq!(of("PERFORM P1. PERFORM P2. PERFORM B-S. GO TO P1."), [11, 13]);
+    // Of A-S THRU P1 the end is that of P1, and its GO TO brings control to P2 in no range which has it.
+    assert_eq!(of("PERFORM P2. PERFORM A-S THRU P1. GO TO P2."), [13]);
+}
+
+/// FML-044: the values of a WHEN over several lines, with sequence numbers and a comment line in it, in fixed format.
+#[test]
+fn repeated_when_over_lines() {
+    let source = "000100 IDENTIFICATION DIVISION.\n000200 PROGRAM-ID. T.\n000300 DATA DIVISION.\n000400 WORKING-STORAGE SECTION.\n000500 01 N PIC 99 VALUE 1.\n000600 PROCEDURE DIVISION.\n000700     EVALUATE TRUE\n000800         WHEN N = 1 DISPLAY 'A'\n000900         WHEN N =\n001000*    a comment\n001100             1 DISPLAY 'B'\n001200     END-EVALUATE.\n001300     STOP RUN.\n";
+    let found = lint_in(source, SourceFormat::FIXED, &[]);
+    assert_eq!(found.iter().filter(|f| f.1 == REPEATED_WHEN).map(|f| f.0).collect::<Vec<_>>(), [9]);
 }

@@ -175,3 +175,15 @@ fn codes_and_sources() {
     assert_eq!(s.severity(NO_WHERE), Severity::Error);
     assert!(s.set_source("taste", "off").unwrap_err().contains("taste is not a source of rules"));
 }
+
+/// FML-082: a comment for a rule which the settings have off is not stale; once the rule is on, it is, if it turns off
+/// nothing.
+#[test]
+fn suppression_of_a_rule_which_is_off() {
+    let source = |statement: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nP1.\n*> cobaltite-lint: allow-next FLW003\n    {statement}.\nP2.\n    STOP RUN.\n");
+    let of_comment = |statement: &str, set: &[(&str, &str)]| lint_with(&source(statement), set).into_iter().filter(|f| f.1 == UNUSED_ALLOW || f.1 == GO_TO).map(|f| (f.0, f.1)).collect::<Vec<_>>();
+    assert_eq!(of_comment("GO TO P2", &[]), []);
+    assert_eq!(of_comment("GO TO P2", &[(GO_TO, "warning")]), []);
+    assert_eq!(of_comment("DISPLAY 'A'", &[]), []);
+    assert_eq!(of_comment("DISPLAY 'A'", &[(GO_TO, "warning")]), [(5, UNUSED_ALLOW)]);
+}

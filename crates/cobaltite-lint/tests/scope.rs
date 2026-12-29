@@ -3,6 +3,7 @@
 mod common;
 use common::*;
 use cobaltite_lint::*;
+use cobaltite_parser::SourceFormat;
 
 /// `lint.scope.implicit-end`: a statement which ANSI X3.23-1985 gives a scope terminator, without it.
 /// A PERFORM of a procedure has none; SQL DELETE is not COBOL DELETE.
@@ -116,4 +117,14 @@ fn main_no_stop_run() {
     // A comment turns it off, and the rule can be off.
     assert_eq!(ours(&format!("{plain}*> cobaltite-lint: allow-file SCP004\n")), []);
     assert_eq!(lint_with(plain, &[(MAIN_NO_STOP_RUN, "off")]).into_iter().filter(|f| f.1 == MAIN_NO_STOP_RUN).count(), 0);
+}
+
+/// FML-094: END PROGRAM and STOP RUN over two lines, with sequence numbers and a comment line between, in fixed format.
+#[test]
+fn words_over_lines() {
+    let source = "000100 IDENTIFICATION DIVISION.\n000200 PROGRAM-ID. T.\n000300 PROCEDURE DIVISION.\n000400     STOP\n000500*    a comment\n000600     RUN.\n000700 END\n000750*    a comment\n000800     PROGRAM T.\n000900 IDENTIFICATION DIVISION.\n001000 PROGRAM-ID. U.\n001100 PROCEDURE DIVISION.\n001200     GOBACK.\n001300 END PROGRAM U.\n";
+    let found = lint_in(source, SourceFormat::FIXED, &[]);
+    assert_eq!(found.iter().filter(|f| [MISSING_END_PROGRAM, MAIN_NO_STOP_RUN].contains(&f.1)).count(), 0, "{found:?}");
+    let without = source.replace("000700 END\n000750*    a comment\n000800     PROGRAM T.\n", "");
+    assert_eq!(lint_in(&without, SourceFormat::FIXED, &[]).iter().filter(|f| f.1 == MISSING_END_PROGRAM).count(), 1);
 }

@@ -46,7 +46,16 @@ pub fn cobol_tokens(
     dialect: Option<Dialect>,
     executing: bool,
 ) -> Box<dyn Source> {
-    cobol_tokens_with_codes(file, text, project, grammars, dialect, executing, SharedCodes::default())
+    cobol_tokens_with_codes(file, text, project, grammars, dialect, Reading { executing, as_written: false }, SharedCodes::default())
+}
+
+/// What the tokens are for.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Reading {
+    /// See [`crate::ParserConfig::executing`].
+    pub executing: bool,
+    /// See [`crate::CobolParser::parse_as_written`].
+    pub as_written: bool,
 }
 
 /// [`cobol_tokens`], where `codes` has those of the file as it was read, if it was, and gets those
@@ -58,7 +67,7 @@ pub fn cobol_tokens_with_codes(
     project: &Rc<dyn CobolProject>,
     grammars: &Arc<Grammars>,
     dialect: Option<Dialect>,
-    executing: bool,
+    reading: Reading,
     codes: SharedCodes,
 ) -> Box<dyn Source> {
     let mut input_stack = StackOfSources::new();
@@ -74,7 +83,9 @@ pub fn cobol_tokens_with_codes(
         None => Box::new(input_stack),
     };
     // What some characters are, as the directives say.
-    let characters = Rc::new(std::cell::Cell::new(dialect.map(|d| d.characters()).unwrap_or_default()));
+    let mut first = dialect.map(|d| d.characters()).unwrap_or_default();
+    first.as_written = reading.as_written;
+    let characters = Rc::new(std::cell::Cell::new(first));
     let read = SourceCharacters::new(input, characters.clone());
 
     // Compiler directives, source format and source listing statements.
@@ -102,7 +113,7 @@ pub fn cobol_tokens_with_codes(
     let comments: Box<dyn Source> = Box::new(InlineComments::new(Box::new(tokens)));
     // Where debugging lines start, for strict mode.
     let comments: Box<dyn Source> = Box::new(DebuggingIndicators::new(comments));
-    let comments = if executing { Box::new(DebuggingMode::new(comments)) } else { comments };
+    let comments = if reading.executing { Box::new(DebuggingMode::new(comments)) } else { comments };
     // The text of NOTE has no literals, also for COPY and REPLACE.
     let comments: Box<dyn Source> = match dialect {
         Some(d) => Box::new(cobaltite_grammars::notes::NoteText::new(comments, d)),

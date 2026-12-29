@@ -22,6 +22,7 @@ mod boolean_tables;
 mod build;
 pub mod class_body;
 pub use build::oracle_option;
+pub use embedded::sets_sqlcode;
 mod constant_expressions;
 pub use constant_expressions::{compile_date, why_constant_has_no_value};
 pub mod calls;

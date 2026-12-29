@@ -10,7 +10,7 @@ use crate::Settings;
 pub const MAGIC_NUMBER: &str = "lint.style.magic-number";
 
 fn node_text(node: &Rc<Tree>) -> String {
-    node.tokens().iter().map(|t| t.text()).collect::<String>().chars().filter(|c| !c.is_whitespace()).collect()
+    cobaltite_semantics::text_of(node).chars().filter(|c| !c.is_whitespace()).collect()
 }
 
 /// Numeric literals of the procedure division, but for those in SQL.

@@ -1106,10 +1106,14 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
         // Something is there which was not understood.
         if out.is_empty() { None } else { Some(out) }
     });
+    // The translator of CICS gives a program without USING the header USING DFHEIBLK DFHCOMMAREA (CICS TS 5.3
+    // Application Programming Guide SC34-7401-00, pp. 34, 89), and these are not declared in the source.
+    let by_translator = p.parent.is_none() && p.settings.cics_linkage && parameters.as_ref().is_some_and(Vec::is_empty) && cics::is_used(&p.node);
     let has_returning = result.is_some();
     if let Some(step) = start {
         let name = unquoted(&p.name).unwrap_or_else(|| p.name.clone());
         let by_cics = p.parent.is_none().then(|| commarea_parameter(p, parameters.as_deref()));
+        let parameters = parameters.filter(|_| !by_translator);
         out.push(Header { name: name.clone(), by_cics: false, step, parameters, returned: result, returns_unknown, is_unsettled: false });
         if let Some(parameters) = by_cics {
             out.push(Header { name, by_cics: true, step, parameters, returned: None, returns_unknown: false, is_unsettled: false });

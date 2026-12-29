@@ -20,7 +20,10 @@ design, built in the steps at the end, each with its tests; all the steps are do
   it is. Refused:
   - text the parser did not understand (`unknown` nodes, skipped tokens; `not_understood`);
   - a source format it cannot tell;
-  - characters which the encoding of the file cannot hold.
+  - characters which the encoding of the file cannot hold;
+  - a tab behind a character x"00" (see [what is not touched](#what-is-not-touched)): the reader makes spaces
+    of a tab, so the result would not have it;
+  - x"00" from column 8 on which is in no literal and no comment: it is no COBOL.
 
 ## Source formats
 
@@ -44,7 +47,8 @@ area B with a blank sequence area.
 
 Tokens are separated by one space, with none before `.`, `,`, `;`, `)` or after `(`;
 tokens which were adjacent stay adjacent (`X"41"`, `A(1:2)`, `PIC $(3)9`, `:TAG:`), and a space before
-a colon stays (`INTO :W`).
+a colon stays (`INTO :W`), as does one between a number and a comma with a digit right behind it
+(`1 ,2`).
 
 Statements are laid out by the syntax tree: each statement on its own line, nested statements one
 `--indent` further, and `ELSE`, `WHEN` and the scope terminators (`END-IF`, `END-EVALUATE`, ...)
@@ -56,7 +60,8 @@ areas.
 
 Free format: no areas, and no columns to keep. Headers, data entries and statements begin at
 column 1; nested statements are indented by `--indent`, and a line broken at the margin continues
-one level deeper. There is no right margin unless `--width N` gives one. `$SET SOURCEFORMAT` and
+one level deeper. A line which would begin with `*`, `/` or `D` and a space begins at column 2, as
+these make a comment or a debugging line in column 1. There is no right margin unless `--width N` gives one. `$SET SOURCEFORMAT` and
 `>>SOURCE FORMAT` switch the format within a file: each line is laid out in the format the parser
 gave it, and the directive lines stay as they were.
 
@@ -66,6 +71,12 @@ gave it, and the directive lines stay as they were.
 - The text inside EXEC blocks (see below).
 - Literals, also continued ones, and the pseudo-text of COPY REPLACING and REPLACE.
 - Compiler directive lines.
+- Names of members, those behind `::`, also when the name is a reserved word: `--case` leaves `S::Close()`.
+- Characters which a compiler does not take as text. They stay in the file as they are:
+  - x"00" before the character which it escapes in a literal (`NULL-ESCAPE` of Micro Focus,
+    GUID-4B78F3D5), and x"00" in a comment, in columns 1 to 7 or from column 73 on;
+  - x"1A" which ends the source (`EOF-1A`, GUID-F58A04C3), and everything behind it;
+  - a double-byte space, also with `NODBSPACE`, and a form feed, in comments and `EXEC` blocks and at the end of a line too.
 - A sentence with a continued literal, a comment line or another line kept as it was is laid out
   line by line.
 
@@ -83,7 +94,8 @@ its own:
   `--width`.
 - In fixed format, if moving a block would put a line before column 8 or past column 72, every
   line of it stays at its column.
-- A block with a continuation line, or in a sentence kept line by line, stays as it was.
+- A block with a continuation line, or in a sentence kept line by line, stays as it was. If it begins
+  on the line of another sentence, it gets a line of its own, at its column.
 
 ## Encodings and widths
 
@@ -143,7 +155,10 @@ Few at first, more later:
    comments are copied.
 4. Parse the result and compare the two trees, node for node and token for token, ignoring
    whitespace, line ends, the sequence and identification areas and positions. A difference is a defect of the formatter: the file is not
-   written, and the difference is reported.
+   written, and the difference is reported. Compared too, as the words of a tree do not show them:
+   - the lines of EXEC blocks with the spaces inside them;
+   - the case of every word but the reserved words which `--case` changes;
+   - control characters and double-byte spaces, and that the tokens have all of the text.
 5. Write the file, or with `--check` print the difference.
 
 ## Steps

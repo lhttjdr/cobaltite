@@ -252,12 +252,20 @@ fn copied(name: &str, book: &str, copy: &str, dialect: &str) -> (Vec<String>, Ve
 
 /// As [`copied`], with the COPY statement where `source` has it.
 fn copied_into(name: &str, book: &str, source: &str, dialect: &str) -> (Vec<String>, Vec<String>) {
+    let r = parsed_with(name, book, source, dialect);
     fn walk(t: &Rc<Tree>, out: &mut Vec<String>) {
         if t.is_node_named("dataDescriptionEntry") {
             out.push(t.program_text().split_whitespace().collect::<Vec<_>>().join(" "));
         }
         t.children().iter().for_each(|c| walk(c, out));
     }
+    let mut out = Vec::new();
+    walk(r.tree.as_ref().unwrap(), &mut out);
+    (out, r.preprocessing_problems)
+}
+
+/// `source` in free format, with `book` as its copybook BOOK.
+fn parsed_with(name: &str, book: &str, source: &str, dialect: &str) -> ParseResults {
     let dir = std::env::temp_dir().join(format!("cobaltite-micro-focus-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("BOOK.CPY"), book).unwrap();
@@ -274,9 +282,7 @@ fn copied_into(name: &str, book: &str, source: &str, dialect: &str) -> (Vec<Stri
     let r = parse(&source, settings);
     let _ = std::fs::remove_dir_all(&dir);
     assert!(r.valid, "{:?}", r.errors);
-    let mut out = Vec::new();
-    walk(r.tree.as_ref().unwrap(), &mut out);
-    (out, r.preprocessing_problems)
+    r
 }
 
 /// Format 2 of COPY (HRLHLHCOMP02 of Visual COBOL 11.0, the syntax of Hitachi): PREFIXING and
@@ -612,6 +618,149 @@ fn null_escape() {
     // Others have the characters as they are.
     let r = parse(&source.replace("STOP RUN.\0", "DISPLAY \"A\0\x01B\""), config("GC", SourceFormat::FIXED));
     assert!(r.tree.unwrap().program_text().contains("A\0\x01B"));
+}
+
+/// Read to be written back, a source keeps what is taken away for a compiler: the x"00" of NULL-ESCAPE
+/// (GUID-4B78F3D5). An escaped x"1A" still does not end it.
+#[test]
+fn as_written_keeps_what_a_compiler_takes_away_guid_4b78f3d5() {
+    let source = "      $SET EOF-1A\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n           DISPLAY \"A\0\x1AB\0\x01\"\n           STOP RUN.\n";
+    let parser = GRAMMARS.with(|g| CobolParser::with_grammars(config("MF", SourceFormat::FIXED), g.clone()).unwrap());
+    let text = |r: ParseResults| r.tree.unwrap().all_text();
+    assert_eq!(text(parser.parse_as_written(None, source)), source);
+    assert_eq!(text(parser.parse_text(None, source)), source.replace('\0', ""));
+    // One which is not escaped ends it, as for a compiler.
+    let ended = source.replace("STOP RUN.", "STOP RUN.\x1A NOT COBOL");
+    assert!(!text(parser.parse_as_written(None, &ended)).contains("NOT COBOL"));
+}
+
+/// A x"00" at any place of a line, alone or before text, a control character or a tab (NULL-ESCAPE, GUID-4B78F3D5): the line is
+/// told with its number, or read without the x"00"; a line with only that is an empty one. In fixed, variable and free format,
+/// also as the first and the last line, before CR LF and with EOF-1A.
+#[test]
+fn null_at_each_place_of_a_line_guid_4b78f3d5() {
+    const HEAD: &str = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n";
+    const REST: &str = "           STOP RUN.\n";
+    let read = |source: &str, format: SourceFormat, executing: bool| parse(source, ParserConfig { executing, ..config("MF", format) });
+    let why = |line: usize, what: &str| {
+        format!("line {line}: not supported: a NUL character before {what} with NULL-ESCAPE, as GUID-4B78F3D5 only tells that it escapes other characters which cannot be printed")
+    };
+    let texts = |all: &[cobaltite_parser::Message]| all.iter().map(|m| m.text.clone()).collect::<Vec<_>>();
+    let end = "the end of a line";
+    for format in [SourceFormat::FIXED, SourceFormat::VARIABLE, SourceFormat::FREE] {
+        for column in [1, 7, 8, 73] {
+            for (behind, what) in [("", Some(end)), ("\tX", Some("a tab")), ("*> x", Some("a character which can be printed")), ("\x01", None)] {
+                let line = format!("{}\0{behind}", " ".repeat(column - 1));
+                let source = format!("{HEAD}{line}\n{REST}");
+                let expected: Vec<String> = what.map(|w| why(4, w)).into_iter().collect();
+                let r = read(&source, format, false);
+                assert_eq!(texts(&r.warnings).into_iter().filter(|t| t.contains("NUL")).collect::<Vec<_>>(), expected, "{format:?} {column} {behind:?}");
+                let r = read(&source, format, true);
+                assert_eq!(texts(&r.errors).into_iter().filter(|t| t.contains("NUL")).collect::<Vec<_>>(), expected, "{format:?} {column} {behind:?}");
+                assert!(what.is_none() || !r.valid);
+            }
+        }
+        // Alone on its line there is an empty line, and those after it keep their numbers.
+        for ending in ["\n", "\r\n"] {
+            let source = format!("{HEAD}\0\n{REST}").replace('\n', ending);
+            let r = read(&source, format, false);
+            assert!(r.valid, "{format:?}: {:?}", texts(&r.errors));
+            assert_eq!(texts(&r.warnings), [why(4, end)], "{format:?}");
+            let tree = r.tree.unwrap();
+            assert_eq!(count(&tree, "stopStatement"), 1);
+            let stop = tree.tokens().into_iter().find(|t| t.text() == "STOP").unwrap();
+            assert_eq!((stop.start().linenumber, stop.start().column()), (5, 12), "{format:?}");
+        }
+        // The first line and the last one, with and without its end, and two of them.
+        for (source, lines) in [(format!("\0\n{HEAD}{REST}"), vec![1]), (format!("{HEAD}{REST}\0"), vec![5]), (format!("{HEAD}{REST}\0\n"), vec![5]), (format!("{HEAD}\0\n\0\n{REST}"), vec![4, 5])] {
+            let r = read(&source, format, false);
+            assert!(r.valid, "{format:?} {source:?}: {:?}", texts(&r.errors));
+            assert_eq!(texts(&r.warnings), lines.iter().map(|&l| why(l, end)).collect::<Vec<_>>(), "{format:?} {source:?}");
+        }
+        // Only that: there is no program, and nothing stops.
+        assert_eq!(texts(&read("\0", format, true).errors).iter().filter(|t| **t == why(1, end)).count(), 1, "{format:?}");
+    }
+    // Before the x"1A" which ends the source, and inside a literal continued on the next line.
+    let r = read(&format!("      $SET EOF-1A\n{HEAD}{REST}\0\n\x1A NOT COBOL\n"), SourceFormat::FIXED, false);
+    assert!(r.valid, "{:?}", texts(&r.errors));
+    assert_eq!(texts(&r.warnings), [why(6, end)]);
+    let continued = |between: &str| read(&format!("{HEAD}           DISPLAY \"AB\n{between}      -    \"CD\".\n{REST}"), SourceFormat::FIXED, false);
+    let r = continued("\0\n");
+    assert_eq!(texts(&r.warnings).iter().filter(|t| **t == why(5, end)).count(), 1);
+    // The literal is that without the line.
+    let literal = |r: &ParseResults| {
+        let tokens = r.tree.as_ref().unwrap().tokens();
+        tokens.iter().filter(|t| t.has_tag(cobaltite_core::Tag::STRING) || t.text().contains(['"'])).map(|t| t.text().to_string()).collect::<String>()
+    };
+    assert!(literal(&r).contains("AB") && literal(&r).contains("CD"), "{}", literal(&r));
+    assert_eq!(literal(&r), literal(&continued("")));
+    // With NONULL-ESCAPE, and for others, it is a character as others.
+    for (set, dialect) in [("      $SET NONULL-ESCAPE\n", "MF"), ("", "GC")] {
+        let r = parse(&format!("{set}{HEAD}\0\n{REST}"), config(dialect, SourceFormat::FIXED));
+        assert!(!texts(&r.warnings).iter().any(|t| t.contains("NUL")), "{dialect}");
+    }
+}
+
+/// REPLACE LEADING and TRAILING on a name which COPY PREFIXING made (HRLHLHCOMP02), whose text is longer than its place in the
+/// copybook: cut before, at and behind the length of the name there.
+#[test]
+fn replace_a_part_of_a_prefixed_name_hrlhlhcomp02() {
+    for (i, (how, expected)) in [
+        ("LEADING ==L== BY ==X==", "XONGPREFAB"),
+        ("LEADING ==LO== BY ==X==", "XNGPREFAB"),
+        ("LEADING ==LON== BY ==XA==", "XAGPREFAB"),
+        ("LEADING ==LONGPREFA== BY ==XA==", "XAB"),
+        ("LEADING ==LONGPREFAB== BY ==XA==", "XA"),
+        ("TRAILING ==B== BY ==CD==", "LONGPREFACD"),
+        ("TRAILING ==PREFAB== BY ==CD==", "LONGCD"),
+        ("TRAILING ==LONGPREFAB== BY ==CD==", "CD"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (entries, problems) = copied(&format!("prefixed-part-{i}"), "01 AB PIC X.\n", &format!("REPLACE {how}.\nCOPY BOOK PREFIXING LONGPREF.\nREPLACE OFF."), "MF");
+        assert_eq!((entries, problems), (vec![format!("01 {expected} PIC X.")], vec![]), "{how}");
+    }
+}
+
+/// The places of the characters of a name which COPY PREFIXING, SUFFIXING or JOINING made (HRLHLHCOMP02), alone and after REPLACE:
+/// those of the name in the copybook (AB, columns 4 and 5) are where they were, those put before and after it where its first and
+/// its last one are, and those of REPLACE are not in the copybook.
+#[test]
+fn places_of_a_changed_name_hrlhlhcomp02() {
+    for (i, (how, replace, name, columns)) in [
+        ("PREFIXING PRE", "", "PREAB", &[Some(4), Some(4), Some(4), Some(4), Some(5)][..]),
+        ("PREFIXING PRE", "LEADING ==PR== BY ==XY==", "XYEAB", &[None, None, Some(4), Some(4), Some(5)]),
+        ("PREFIXING PRE", "LEADING ==PREA== BY ==X==", "XB", &[None, Some(5)]),
+        ("PREFIXING PRE", "TRAILING ==B== BY ==X==", "PREAX", &[Some(4), Some(4), Some(4), Some(4), None]),
+        ("SUFFIXING SUF", "", "ABSUF", &[Some(4), Some(5), Some(5), Some(5), Some(5)]),
+        ("SUFFIXING SUF", "LEADING ==A== BY ==X==", "XBSUF", &[None, Some(5), Some(5), Some(5), Some(5)]),
+        ("SUFFIXING SUF", "TRAILING ==BSUF== BY ==X==", "AX", &[Some(4), None]),
+        ("PREFIXING Q SUFFIXING S", "LEADING ==Q== BY ==X==", "XABS", &[None, Some(4), Some(5), Some(5)]),
+        ("JOINING JJ AS PREFIX", "", "JJ-AB", &[Some(4), Some(4), Some(4), Some(4), Some(5)]),
+        ("JOINING JJ AS PREFIX", "LEADING ==JJ== BY ==X==", "X-AB", &[None, Some(4), Some(4), Some(5)]),
+        ("JOINING JJ AS SUFFIX", "", "AB-JJ", &[Some(4), Some(5), Some(5), Some(5), Some(5)]),
+        ("JOINING JJ AS SUFFIX", "TRAILING ==JJ== BY ==X==", "AB-X", &[Some(4), Some(5), Some(5), None]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let copy = if replace.is_empty() { format!("COPY BOOK {how}.") } else { format!("REPLACE {replace}.\nCOPY BOOK {how}.\nREPLACE OFF.") };
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{copy}\nPROCEDURE DIVISION.\n    STOP RUN.\n");
+        let r = parsed_with(&format!("changed-name-{i}"), "01 AB PIC X.\n", &source, "MF");
+        fn entry(t: &Rc<Tree>) -> Option<Rc<Tree>> {
+            if t.is_node_named("dataDescriptionEntry") { Some(t.clone()) } else { t.children().iter().find_map(entry) }
+        }
+        let tokens = entry(r.tree.as_ref().unwrap()).unwrap().tokens();
+        let own: Vec<_> = tokens.iter().filter(|t| !t.text().trim().is_empty()).skip(1).take_while(|t| t.text() != "PIC").collect();
+        assert_eq!(own.iter().map(|t| t.text()).collect::<String>(), name, "{how} {replace}");
+        let places: Vec<Option<i32>> = own
+            .iter()
+            .flat_map(|t| (0..t.len()).map(|i| cobaltite_core::data::tokens::subtoken(t, i, i + 1)).collect::<Vec<_>>())
+            .map(|c| c.start().resource_name().is_some().then(|| c.start().position_in_line))
+            .collect();
+        assert_eq!(places, columns, "{how} {replace}");
+    }
 }
 
 /// A file which ends with NUL and x"1A" after its last line, as programs from practice do: the NUL escapes the

@@ -982,3 +982,19 @@ fn wrong_calls_of_library_routines_which_are_executed() {
     let files = [units_of(&program("MAIN", P, "", "CALL 'CBL_TOUPPER' USING V."), Dialect::MicroFocus), units_of(&program("CBL_TOUPPER", P, " USING P", "DISPLAY P."), Dialect::MicroFocus)];
     assert_eq!(link(&files)[0].iter().map(|f| f.text.as_str()).collect::<Vec<_>>(), [] as [&str; 0]);
 }
+
+/// The translator of CICS gives a program without USING the parameters DFHEIBLK and DFHCOMMAREA, which its source does not show
+/// (CICS TS 5.3 Application Programming Guide, SC34-7401-00, pp. 34, 89): what it does with the arguments is not known, so they
+/// may be read and written. A program without CICS commands has no parameters.
+#[test]
+fn a_program_with_cics_has_unknown_parameters_sc34_7401() {
+    let of = |caller: &str, sub: &str| findings(caller, P, "", sub);
+    let cics = "EXEC CICS ASKTIME END-EXEC. GOBACK.";
+    assert_eq!(of("MOVE 1 TO A. CALL 'SUB' USING A.", cics), [""; 0]);
+    assert_eq!(of("CALL 'SUB' USING A. DISPLAY A.", cics), [""; 0]);
+    let without = of("MOVE 1 TO A. CALL 'SUB' USING A.", "GOBACK.");
+    assert!(without.iter().any(|t| t.contains("SUB has only 0 parameters, but gets 1 argument")), "{without:?}");
+    // With USING the source shows them.
+    let with_using = findings("MOVE 1 TO A. CALL 'SUB' USING A B.", P, " USING P", cics);
+    assert!(with_using.iter().any(|t| t.contains("SUB has only 1 parameter, but gets 2 arguments")), "{with_using:?}");
+}
