@@ -635,7 +635,7 @@ impl Lowerer<'_> {
     pub fn picture(&self, entry: &Rc<Tree>) -> Result<Option<Picture>> {
         let Some(clause) = entry.child_named("pictureClause") else { return Ok(None) };
         let [text] = &nodes(&clause)[..] else { return unsupported(&clause) };
-        match Picture::parse(&text_of(text), &self.program.pictures) {
+        match Picture::parse(&cobaltite_semantics::picture::string_of(text, &self.program.pictures, &|_| None), &self.program.pictures) {
             Ok(p) if p.variable => unsupported(&clause),
             Ok(p) => Ok(Some(p)),
             Err(e) => error(&clause, e),

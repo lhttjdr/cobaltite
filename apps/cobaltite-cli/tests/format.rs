@@ -660,6 +660,36 @@ fn statements_one_per_line_with_indent() {
     assert_eq!(format_text(&parser, None, &got).as_deref(), Ok(got.as_str()));
 }
 
+/// A space beside the comma or the period behind a picture stays where the picture would get another end without it, else it goes: a
+/// comma with a space behind it is a separator, and one without is a symbol of the picture (HRLHLHCLANU904).
+#[test]
+fn a_space_beside_the_end_of_a_picture_hrlhlhclanu904() {
+    let mf = parser(ParserConfig { format: SourceFormat::FREE, dialect: Dialect::from_name("MF"), ..ParserConfig::default() });
+    let source = |entry: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X {entry}\nPROCEDURE DIVISION.\n    STOP RUN.\n");
+    for (entry, expected) in [
+        ("PIC 99, .", "PIC 99, ."),
+        ("PIC 99, , VALUE 5.", "PIC 99, , VALUE 5."),
+        ("PIC 99, ; VALUE 5.", "PIC 99, ; VALUE 5."),
+        ("PIC 99. .", "PIC 99. ."),
+        ("PIC 99 ,VALUE 5.", "PIC 99 ,VALUE 5."),
+        ("PIC 99 ,; VALUE 5.", "PIC 99 ,; VALUE 5."),
+        ("PIC 99 ,.", "PIC 99 ,."),
+        ("PIC 99 , VALUE 5.", "PIC 99, VALUE 5."),
+        ("PIC 99 ; VALUE 5.", "PIC 99; VALUE 5."),
+        ("PIC 99 .", "PIC 99."),
+        ("PIC 9,999, VALUE \"1,234\".", "PIC 9,999, VALUE \"1,234\"."),
+        ("PIC 9,999,, VALUE \"1,234,\".", "PIC 9,999,, VALUE \"1,234,\"."),
+        ("PIC 99,.", "PIC 99,."),
+    ] {
+        let got = format_text(&mf, None, &source(entry)).unwrap_or_else(|e| panic!("{entry}: {e:?}"));
+        assert!(got.lines().any(|l| l.trim() == format!("01 X {expected}")), "{entry}: {got}");
+        assert_eq!(format_text(&mf, None, &got).as_deref(), Ok(got.as_str()), "{entry}");
+    }
+    // An entry keeps its lines.
+    let two_lines = source("PIC 99,\n    VALUE 5.");
+    assert!(format_text(&mf, None, &two_lines).unwrap().contains("01 X PIC 99,\n"));
+}
+
 /// A statement spread over several source lines is joined when it fits, and keeps the sequence
 /// number and identification area of the line where it begins.
 #[test]

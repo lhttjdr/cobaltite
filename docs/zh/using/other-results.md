@@ -35,6 +35,7 @@
 | Java：[类名会与翻译所用的 Java 类同名的程序](#java-的类名)，例如 `SHORT`、`INTEGER` 或 `LOCAL-DATE` | javac 拒绝这些类 | 类名带数字，如 `Short2` 或 `LocalDate2` | 启动带数字的类 |
 | Java：没有 `FILE STATUS` 和 `USE` 过程的[文件语句失败](files.md)，文件名在数据项中（`ASSIGN TO DYNAMIC`），而文件从未打开，或该项后来改变了 | 消息中没有文件名，`reading F () failed with the status 47`，或是上次 `OPEN` 时的文件名 | 消息中是该项当时的文件名，`reading F (f.dat) failed with the status 47`，与 `run` 相同 | 无需处理。重新翻译后消息才会改变 |
 | Java：[对数据项的一部分执行 `INITIALIZE`](#对数据项的一部分执行-initialize)，如 `INITIALIZE A(3:2)` | 翻译被拒绝 | 该部分变成空格，与 `run` 相同；数值项的一部分尚不支持 | 重新翻译 |
+| 所有方言：[PICTURE 后面跟着逗号和空格](#picture-后面的逗号)，例如 `PIC 99, VALUE 5` | 逗号被当成图形的一部分：该项成为编辑项并多出一个字节，或者程序被拒绝 | 逗号是分隔符 | 重新编译和翻译；记录中含有这种项的文件要重新写出 |
 
 ## 中间结果超过 30 位
 
@@ -419,6 +420,40 @@ N is used, but READ left it undefined
 ```
 
 使用这样的数据项之前先检查记录的长度，如程序中对 `L` 的检查，或者在 `READ` 之后向该数据项写入内容。
+
+## PICTURE 后面的逗号
+
+**逗号后面是空格或行尾时，图形到逗号之前结束，逗号不属于图形。** 所以 `PIC 99, VALUE 5` 是两位数字。以前的 Cobaltite 把逗号算进图形，该项就成了编辑项，多出一个字节，它所在的组和记录也随之变长。这条规则适用于每种方言（Micro Focus：HRLHLHCLANU904；Enterprise COBOL 6.4 Language Reference，第 50 页）。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PARTS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PART.
+          05 PART-COUNT PIC 99, VALUE 5.
+          05 PART-PRICE PIC 9,999, VALUE "1,234".
+          05 PART-SHELF PIC 99,.
+       PROCEDURE DIVISION.
+           MOVE 7 TO PART-SHELF.
+           DISPLAY PART "/".
+           GOBACK.
+```
+
+程序显示如下。以前的 Cobaltite 在 Micro Focus 下显示 `05,1,234 07,/`，在其他方言下拒绝该程序：
+
+```text
+051,23407,/
+```
+
+- **文件：** 含有这种项的记录现在变短了。请重新写出文件，或者在描述旧文件时把逗号写进图形。
+- **要在项中保留逗号，** 请把该子句放在描述项的末尾，逗号后面紧跟句点，如 `PART-SHELF`。
+- **现在会被拒绝：**
+  - `PIC 99, VALUE "05,"`，消息是 `a number needs a numeric VALUE`。请写 `VALUE 5`。
+  - `PIC 9,999, VALUE "1,234,"`，消息是 `the VALUE is longer than the item`。请写 `VALUE "1,234"`。
+- **逗号与描述项末尾的句点之间有空格时，** 例如 `PIC 99, .`，逗号是分隔符。在 IBM 方言下它属于图形，`PIC 99. .` 的第一个句点也是如此（Language Reference，第 794 页），前提是图形带上该符号仍然有效。因此在 IBM 方言下，`PIC 99. .` 的项及其记录现在多一个字节：请重新写出文件，或者去掉一个句点。在 ISO 2002 及以后的标准和 Hitachi 方言下，程序被拒绝（`UDT076`）：请写 `PIC 99,.` 或 `PIC 99.`
+- **没有空格时，** 例如 `PIC 99,VALUE 5`，逗号属于图形，程序被拒绝。
+- **GnuCOBOL** 最多去掉两个逗号（`PIC 99,, VALUE 5`），与 cobc 3.2 相同，并拒绝 `PIC 99., VALUE "12."` 以及紧跟在图形后面的全角空格。
 
 ## 描述没有说明的数字和名称
 

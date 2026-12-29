@@ -13,6 +13,7 @@ What an entry of the Data Division of a Micro Focus program makes: which storage
 | File | What it has | Used by |
 | --- | --- | --- |
 | `crates/cobaltite-semantics/src/build.rs` | The entries as a tree of items with their clauses; types put in where they are used; which clauses exclude each other | all |
+| `crates/cobaltite-grammars/src/base.rs`, rule `pictureString` | Where a PICTURE ends: [below](#where-a-picture-ends) | all, and the formatter |
 | `crates/cobaltite-semantics/src/picture.rs` | A picture as its category, digits, scale and size | all |
 | `crates/cobaltite-semantics/src/storage.rs`, `layout.rs` | The bytes of a usage by the rules of the dialect; offsets, slack bytes, redefinitions | all, and `layout` and the graph |
 | `crates/cobaltite-semantics/src/constant_expressions.rs` | Values of level 78 | all |
@@ -85,7 +86,6 @@ The first values are computed in the lowering (`cleared_value`, `initial_value_o
 | 5 | Its USAGE, whether its size is known or not, is neither `Display` nor `National`, or it is `National` and the page does not allow that | the same | with a picture, COMP-1 or COMP-2: `X cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group around it, is not DISPLAY: show the number through an item with an edited picture, such as ZZ9 BLANK WHEN ZERO`; any other USAGE, as INDEX or POINTER: `… is not DISPLAY: leave the clause out` |
 | 6 | Its picture is `Numeric` and `signed`: it has S | the same | `X cannot have BLANK WHEN ZERO, as its picture S99 has the sign S: write a picture which shows the sign, such as -99 or +99` |
 
-- **A comma at the end of the picture.** `PIC S99, COMP` and `PIC S99, .` have a separator comma, which the parser puts into the picture string. One `,` at the end is always left out before the picture is asked, for orders 0, 4 and 6, also where nothing follows in the entry. The item itself is still read with the comma, see Known limits.
 - **The USAGE of a group is known.** `DataItem::usage` has it from the making of the entry (`own_usage`, that of GROUP-USAGE, the inherited one, in this order), through any number of groups; what the settings change is in it too: `COMP"DISPLAY"` is `Display`, so the clause is allowed, and a numeric-edited item in a COMP group of Micro Focus is `Display` (HRLHLHPDF40Q).
 - **NATIONAL** is order 5 only for ILE and TANDEM. Among the dialects which run, only IBM executes such items, and its page allows them; the others refuse the item itself. S with NATIONAL is order 6.
 - **Micro Focus and S**: the page of the clause does not name S. Message 0212 (`emsynt` of Server Express 4.0 SP2) has S taken away, and the picture of a numeric-edited item, which the clause makes of a numeric one, has no S among its symbols (HRLHLHPDF40G). The message names P and V too; `9V99` is numeric, which HRLHLHPDF404 allows, so both are taken.
@@ -132,6 +132,92 @@ The page comes from `Rules::page_of_blank_when_zero(which)` beside `page_of_one_
 | TANDEM | `HPE NonStop COBOL Manual, p. 229`; NATIONAL is told too | none, unsure: the page does not name S | `HPE NonStop COBOL Manual, p. 206` |
 | Hitachi, and without a dialect | none, unsure: the book with the rule is not in `reference/` | none, unsure | none, unsure |
 
+## Where a PICTURE ends
+
+**A comma with a space behind it is a separator and no symbol of the picture.** `PIC 99, VALUE 5` is the picture `99`, as with a semicolon. One place decides it, the native rule `pictureString` of `crates/cobaltite-grammars/src/base.rs`. Everything else asks its node: items, reports, screens, the Linkage Section and prototypes, the window section of Hitachi, `check`, `lint`, the graph, `layout`, `run`, compiled programs and Java. None of them takes a comma off by itself; the one case which needs the meaning of the picture is decided by one function of semantics, `picture::string_of`.
+
+### Steps
+
+1. The tokens are read as far as the first blank, semicolon or end. The rule keeps in mind whether a semicolon or a blank ended it. A blank is:
+   - a token which is empty when trimmed: spaces, tabs and, but for `GC`, the ideographic space U+3000 ([below](#blanks-and-semicolons)). Of a token with both kinds of space the first character decides with `GC`;
+   - the end of a line, what is behind column 72, a comment, and the end of the text.
+
+   A token skipped by the continuation of a line is no blank, so a picture goes on in a continued line, also behind a comma in column 72.
+2. **IBM, ISO from 2002 on, and Hitachi:** if a blank ended it and the last token is `,` or `.`, the rule looks past all blanks. Is the next token a `.` with a blank behind it, then nothing is taken off: `PIC 99, .` is `99,`, and `PIC 99. .` is `99.`. The next `.` ends the entry. The look is between `bookmark` and `rewind`, which give everything back. The parser does not know which pictures are valid, so semantics decides whether the symbol stays ([below](#a-space-before-the-period)).
+3. Else the end is taken off and given back to the source, one token at a time, the last one first, with `rewind_data`, as it loses what is behind the token it is given:
+
+| The last token | A blank ended it | A semicolon ended it |
+| --- | --- | --- |
+| `.` | the period | nothing: `99.;` is the picture `99.` |
+| `,` | one comma: `9,999,,` is the picture `9,999,`, and `99, .` is `99` | nothing: `99,;` is the picture `99,` |
+| another | nothing | nothing |
+
+4. GnuCOBOL (`GC`) has another table, measured with cobc 3.2 ([cobc-3.2.txt](probes/comma-after-picture/cobc-3.2.txt)):
+
+| The last token | A blank ended it | A semicolon ended it |
+| --- | --- | --- |
+| `.` | the period, and nothing before it: `99,,.` is `99,,` | the period |
+| `,` | up to two commas: `9,999,,` is `9,999`, `9,999,,,` is `9,999,` | one comma: `99,;` is `99` |
+| `,`, and a `.` is the last one when the commas are off | the period too, so the entry ends there: `99., VALUE "12."` is refused, as by cobc | nothing more: `99.,;` is `99.` |
+
+The dialect comes with `Parse::with_picture_end`, which both parsers call with `picture_end_of(dialect)` of `crates/cobaltite-grammars/src/decimal_comma.rs`, also for a copybook parsed by itself, whose decimal point is not known. A source which is no program is read again as a copybook, so without it `99., VALUE "12."` of `GC` would be taken. It is an `enum PictureEnd { Separator, BeforePeriod, TwoCommas }`, `Separator` being the default. `TwoCommas` is for `GC`, and `BeforePeriod` for `IBM` (each version), `HITACHI` and `ISO` with another version than 1985. Without a dialect it is `Separator`.
+
+What is given back needs no new code: commas and semicolons are skipped between clauses (`CobolBehavior::can_be_skipped`), and a period ends the entry. The first token of a picture is never a comma, as those before it are skipped (`PIC, 99`), so no picture becomes empty.
+
+### Pages
+
+| Dialect | The rule |
+| --- | --- |
+| Micro Focus | Comma and semicolon "immediately followed by a space, are separators"; "PICTURE character-strings are delimited only by the separators space, comma, semicolon, or period" (HRLHLHCLANU904). The insertion character `,` or `.` can be the last one of the picture, marked ANS85 (HRLHLHPDF40G) |
+| ISO 1985 | X3.23-1985, 4.2.1, pp. IV-4 and IV-5. With an insertion character at the end the clause is the last one of the entry, and a separator period follows at once (p. VI-33) |
+| IBM | Enterprise COBOL 6.4 Language Reference, p. 50. "When the last symbol of a PICTURE character-string is a period or a comma, one or more spaces can precede the following separator period" (p. 794, among what COBOL 3 and later versions have; 6.5, p. 814). A comma or period at the end of the picture can have a separator comma or semicolon behind it, and other clauses then (p. 736): `99,, VALUE`, `99., VALUE` |
+| ILE COBOL | Language Reference 7.5, p. 183: as ISO 1985 |
+| RM/COBOL | Language Reference 12, pp. 6 and 27: a comma, period or semicolon followed by a space "delimits the PICTURE character-string and is not part of" it |
+| ACUCOBOL-GT | Reference Manual 8.1.3, 2.1.4 (p. 2-8), and p. 5-57 |
+| Fujitsu | NetCOBOL V11.1 Language Reference, separators, and p. 171. BS2000: COBOL85 V2.3 Reference Manual, p. 47, rule 11 |
+| HP NonStop | COBOL Manual 862332-003, PICTURE clause: `999.,` "is '999.' followed by a comma separator" |
+| ISO from 2002 on | ISO/IEC FCD 1989:2001, 8.3.2: the same separators. Of a space between the last symbol and the period the texts speak against each other: [UDT076](#a-space-before-the-period) |
+| Hitachi | COBOL2002 has the functions of ISO/IEC 1989:2002, so as there |
+| GnuCOBOL | measured, as above |
+
+### What follows from it
+
+- **DECIMAL-POINT IS COMMA** exchanges comma and period within the picture and in numeric literals (HRLHLHPDF205), not the separators: `PIC 9,99, VALUE 1,5` is `9,99`.
+- **`PIC 99, .` and `PIC 99. .`** are `99` with Micro Focus, ISO 1985, RM/COBOL, ILE, ACUCOBOL-GT, Fujitsu and NonStop: the period has to follow the insertion character at once, so with a space the comma is a separator, and the second period is empty. GnuCOBOL has the same, measured. IBM has the comma or the period in the item, where the picture is valid with it.
+- **A comma without a space behind it is a symbol**, so `PIC 99,VALUE 5` has the picture `99,VALUE` and is refused with the message of a wrong picture. cobc 3.2 refuses it too.
+- **COPY and REPLACE** come before the rule, which sees their result: with `==:P:== BY ==99==`, `PIC :P:, VALUE 5` is `99`. A comma at an end of pseudo-text gets lost there, see Known limits.
+- **A picture with a comma or period at its end** is written `PIC 99,.` or `PIC 99..` at the end of an entry, or with a second separator before other clauses.
+- `long_words.rs` and `conditional_compilation.rs` follow a PICTURE by themselves, for the length of names and for `PICTURE 1`. They look at where it ends by a space and how it begins, so a comma at its end does not matter, and they stay.
+
+### A space before the period
+
+**Where the parser left a last `,` or `.` with spaces and the period of the entry behind it (step 2), the symbol belongs to the picture only if the picture is valid with it. Else it is the separator and is taken off, for IBM as for ISO and Hitachi:** `PIC X(3). .`, `PIC X(3), .`, `PIC S99, .`, `PIC S99. .` and `PIC 9.99. .` have one reading and run.
+
+- `pub fn string_of(string: &Rc<Tree>, settings: &PictureSettings, constant: &dyn Fn(&str) -> Option<u64>) -> String` in `crates/cobaltite-semantics/src/picture.rs` gives the text of a `pictureString`. It takes the last symbol off if
+  - the string ends with `,` or `.`, and the next token of its entry which is no blank and no comment is the `.` which ends the entry and does not stand right behind the string; what the continuation of a line skips is no blank (`fn is_before_a_space(string) -> bool`); and
+  - the text with the symbol is not valid: `Picture::parse` refuses it, its category is not `NumericEdited`, it begins with S, the last symbol is the decimal point (`.`, or `,` with DECIMAL-POINT IS COMMA) and a `P` stands anywhere in the string, as in `99P.` and `PP99.`, or one of these stands right before the last symbol, `-(3)` counting as `---`:
+    - `CR` or `DB`, which have to be the rightmost characters (Enterprise COBOL 6.4 Language Reference, p. 221);
+    - a fixed `+` or `-`, which is the first or the last character (the same page): `ZZ9-,`. The sign is a floating one, and the picture valid, if there is another of the same sign before it and before it stand only that sign, a currency symbol and `,` `.` `B` `0` `/`: `--,`, `-,--.`;
+    - `P`, where the last symbol is not the decimal point: `99P,`. The figure on p. 211 lets no P stand before the decimal point, and before a comma only the P to the left of the digits, so `PP99,` is valid. ISO/IEC FCD 1989:2001 has the same (13.16.38, rule 13, and table 11); in Micro Focus P and `.` "cannot both occur" (HRLHLHPDF40G).
+
+    For this test a constant in parentheses has its value: with N = 3, `-(N),` is `---,`, whose sign is floating.
+- All who read a picture take the text from there, before constants are put in: `item()` in `build.rs`, `types.rs`, `number_clauses.rs`, and `Lowerer::picture` in `crates/cobaltite-ir/src/reports.rs`, which reports and screens both use. `PIC S99,.` without a space keeps its comma and is refused for its S.
+- The other clauses do not take part: `COMP PIC 99, .` is the picture `99,`, which COMP refuses.
+
+**For ISO from 2002 on, and Hitachi, a picture with `,` or `.` as its last symbol, spaces, and the period of the entry is the point `UDT076`, refused by default.**
+
+- ISO/IEC FCD 1989:2001 has both: 13.16.38, rule 8 (p. 321), wants the picture "followed immediately by the separator period"; its list of changes, item 101 (p. 837), says that "one or more spaces may precede the following separator period". The draft of 2009 has the rule. That of 2010 adds "without an intervening separator space" (p. 341; 8.3.2, rule 8 d, p. 85), so there the comma could only be a separator.
+- `DataBuilder::space_before_the_period(&division)` in `build.rs`, called behind `blank_when_zero_with_star`, looks at each `pictureString` below the data division. It asks the point if `is_before_a_space` holds, `string_of` still ends with the symbol, and `Rules::space_before_period_of_picture_is_told` does not hold. That goes by the dialect of the source, as the parser does, and not by that of the rules: `--dialect ibm --rules MF` runs, and `--dialect iso:2002 --rules IBM` asks the point (`Rules::read_as`, set by `with_syntax`). The parser leaves such a string for the dialects of step 2 alone, so no other is asked. A string which is followed by `,` or `;` is not meant.
+- The issue is `check.data.picture`, `Sure`, at the string, so nothing runs before it. Words, with what the registry adds: `not supported: the picture 99, with a space between its last symbol and the period of the entry: write PIC 99,. for an item which shows the comma, or PIC 99. for one without it`; for a period `… write PIC 99.. for an item which shows the period, or PIC 99. for one without it`.
+- `unguaranteed` accepts it with the value `symbol`: it belongs to the picture, as item 101 has it, and there is no other text which gives the space a meaning. No `measured`: cobc 3.2 is evidence for GC alone.
+
+### Blanks and semicolons
+
+- **A tab is a space** in the source of every dialect; cobc has the same (measured).
+- **U+3000 is taken as a space** between words by the reader of the source, for every dialect and not only behind a picture. A page has it for Hitachi (日本語空白 "as a separator", COBOL2002 拡張仕様編, 3021-3-605-60, p. 545), and for Micro Focus with `NODBSPACE` and `CONVSPACE`, which make spaces of it (HRCDRHCDIR26, HRCDRHCDIR2J). For Micro Focus with `DBSPACE`, the default, and for IBM no page was found: HRLHLHCLANU904 and p. 50 say "space", and the pages on double-byte spaces are about data. The rule does not change what is taken there.
+- **GnuCOBOL refuses U+3000 right behind a picture or its comma** (`invalid PICTURE character`, measured). So with `GC` it is a symbol of the string, and `picture.rs` refuses it. Elsewhere in a source `GC` still takes it as a space, also behind `99;`.
+- **A semicolon without a space behind it**, as in `PIC 99;VALUE 5`, ends the picture too. The pages make it a separator only before a space. But a semicolon is no symbol of a picture in any dialect, so the text has one reading; cobc takes it as well (measured).
+
 ## Refusals
 
 | What | Where |
@@ -142,16 +228,21 @@ The page comes from `Rules::page_of_blank_when_zero(which)` beside `page_of_one_
 | USAGE NATIONAL and literals `N""` and `NX""` with Micro Focus | `crates/cobaltite-ir/src/national.rs`: the manuals do not tell how the items are shown and compared |
 | START and NEXT of level 78 outside of the Linkage Section and EXTERNAL records | where the constant is used: no page tells how far apart the records are. NEXT less START OF an item before it in the same record, or in one which it redefines, does not depend on that and has a value |
 | A group with a table DEPENDING ON within another table, as a whole, with NOODOSLIDE | where a statement uses the group: it needs ODOSLIDE (GUID-C0AA0079) |
+| A space between a last `,` or `.` of a picture and the period of the entry, where the picture is valid with it, ISO from 2002 on and Hitachi: `UDT076` | `build.rs`, [above](#a-space-before-the-period) |
+| A letter which is no symbol, as in `PIC 99,VALUE 5` | `picture.rs`, told at the picture: `unsupported symbol L in picture 99,VALUE`. The three ways refuse the program where the item is used |
 | Offsets behind COMP-1, COMP-2 or a pointer with SYNCHRONIZED and IBMCOMP | where the item is used: the pages tell that bytes can be added, not how many (HRLHLHCLANU941, HRLHLHCLANU944) |
 
 ## Known limits
 
+- A comma at an end of pseudo-text is dropped by `REPLACE` and `COPY … REPLACING`: `==:P:== BY ==99,==` with `PIC :P:.` gives the picture `99`, where cobc 3.2 has `99,`. Not yet: it is the reading of pseudo-text, not that of the picture (DAT-654, 655).
+- U+3000 as a space with Micro Focus and `DBSPACE`, and with IBM, has no page ([above](#blanks-and-semicolons)).
+- `Picture::parse` takes `99CR,`, `99CR.`, `99-,`, `99-.` and `99P,`, which the pages forbid, where the period of the entry or another separator follows at once: such an item has the symbol. `string_of` leaves it so.
+- Not told: a picture with an insertion comma or period at its end which is not the last clause of its entry, where the page asks for that (ISO 1985, ILE, ACUCOBOL-GT, Fujitsu), and one at a level of Micro Focus without ANS85. The program runs, as the picture has one meaning.
 - Unsettled, as the pages do not agree or do not say it: whether an external floating-point item can have a VALUE (HRLHLHPDF40R) or not (HRLHLHPDF40G). It is refused.
 - Not yet: UTF-8 items, DYNAMIC LENGTH, ANY LENGTH, external floating-point items, pointers to events, monitors, mutexes and semaphores. They are refused.
 - `*` with BLANK WHEN ZERO is refused only for Micro Focus with NOBWZSTAR. IBM (SC27-8713-03, p. 195), RM/COBOL (p. 117), ILE (p. 164) and ACUCOBOL-GT forbid it as they forbid S, and cobc 3.2 refuses it; here the program runs, and the item is blank when it is zero.
 - Not yet: the compile option S of RM/COBOL, with which S beside BLANK WHEN ZERO is a trailing `+` (RM/COBOL Language Reference 12, p. 117). It is refused.
 - Not yet: BLANK WHEN ZERO of a group of the Screen Section of Micro Focus with a number in it, which counts for that number (HRLHLHPDF501), and of a screen item of GnuCOBOL which shows a number by FROM or USING and has no PICTURE. They are refused.
-- A comma behind a picture, as in `PIC S99, COMP`, is a separator (HRLHLHCLANU904), but is read as a symbol of the picture: the item becomes numeric-edited and one byte longer, or is refused.
 - An older level of the dialect takes what later editions added to level 78, to USAGE and with CONSTANT; the rows with `MF:VC-2.1` say which.
 - The rows of state `defect` in the table: valid entries which are refused, and entries which the pages forbid and which are executed.
 - PROPERTY, CUSTOM-ATTRIBUTE, VOLATILE, the class forms of USAGE and the entries of classes are on the list of open forms.

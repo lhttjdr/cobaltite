@@ -9383,3 +9383,109 @@ fn time_out_as_a_name_language_reference_83() {
         }
     }
 }
+
+/// A comma with a space behind it is a separator and ends a picture (HRLHLHCLANU904; Enterprise COBOL 6.4 Language Reference, pp. 50 and
+/// 736); for GnuCOBOL as measured with cobc 3.2 (design/probes/comma-after-picture/cobc-3.2.txt). Before the period of the entry the
+/// symbol stays for IBM (p. 794), ISO from 2002 on and Hitachi.
+#[test]
+fn a_comma_ends_a_picture_hrlhlhclanu904() {
+    fn all(tree: &Rc<Tree>, name: &str, out: &mut Vec<Rc<Tree>>) {
+        for c in tree.children() {
+            if c.is_node_named(name) {
+                out.push(c.clone());
+            }
+            all(&c, name, out);
+        }
+    }
+    let text = |n: &Rc<Tree>| n.tokens_after_preprocessing().iter().map(|t| t.text()).collect::<String>().trim().to_string();
+    let below = |r: &ParseResults, name: &str| {
+        let mut found = Vec::new();
+        all(r.tree.as_ref().unwrap(), name, &mut found);
+        found.iter().map(text).collect::<Vec<_>>()
+    };
+    let read = |source: &str, dialect: &str, config: ParserConfig| {
+        let d = (!dialect.is_empty()).then(|| Dialect::from_name(dialect).unwrap());
+        let results = CobolParser::new(ParserConfig { dialect: d, ..config }).unwrap().parse_string(source);
+        assert!(results.valid, "{dialect}: {:?}\n{source}", results.errors);
+        results
+    };
+    let free = || ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+    let picture = |entry: &str, dialect: &str| below(&read(&program(&format!("01 X PIC {entry}\n01 Y PIC A."), "STOP RUN."), dialect, free()), "pictureString").remove(0);
+
+    let every = ["", "MF", "IBM", "ILE", "GC", "ISO:1985", "ISO:2002", "ISO:2014", "RM", "ACU", "FUJITSU", "HITACHI", "TANDEM"];
+    for dialect in every {
+        for entry in ["99, VALUE 5.", "99; VALUE 5.", "99;VALUE 5.", "99,\tVALUE 5.", "99,\nVALUE 5.", "99,*> text\nVALUE 5.", "99 , VALUE 5.", "99 VALUE 5.", "99."] {
+            assert_eq!(picture(entry, dialect), "99", "{dialect} {entry:?}");
+        }
+        assert_eq!([picture("99,.", dialect), picture("99..", dialect), picture("9,999.", dialect), picture("99,,.", dialect)], ["99,", "99.", "9,999", "99,,"], "{dialect}");
+        // Spaces, the end of a line or a comment before the period of the entry.
+        let stays = matches!(dialect, "IBM" | "HITACHI" | "ISO:2002" | "ISO:2014");
+        for behind in [" .", "\n.", " *> text\n."] {
+            let expected = if stays { ["99,", "99."] } else { ["99", "99"] };
+            assert_eq!([picture(&format!("99,{behind}"), dialect), picture(&format!("99.{behind}"), dialect)], expected, "{dialect} {behind:?}");
+        }
+    }
+    for dialect in ["", "MF", "IBM", "TANDEM", "GC"] {
+        let of = |others: &'static str, gnucobol: &'static str| if dialect == "GC" { gnucobol } else { others };
+        for (entry, expected) in [
+            ("9,999,, VALUE ZERO.", of("9,999,", "9,999")),
+            ("9,999,,, VALUE ZERO.", of("9,999,,", "9,999,")),
+            ("99,; VALUE \"12,\".", of("99,", "99")),
+            ("9,999,,; VALUE ZERO.", of("9,999,,", "9,999,")),
+            ("99.,; VALUE \"12.\".", of("99.,", "99.")),
+        ] {
+            assert_eq!(picture(entry, dialect), expected, "{dialect} {entry}");
+        }
+        // The period behind the picture ends the entry for GnuCOBOL.
+        let rest = if dialect == "GC" { "" } else { " VALUE \"12.\"." };
+        assert_eq!([picture(&format!("99.;{rest}"), dialect), picture(&format!("99.,{rest}"), dialect)], [of("99.", "99"), of("99.", "99")], "{dialect}");
+    }
+    for dialect in ["MF", "IBM"] {
+        assert_eq!([picture("99\u{3000}VALUE 5.", dialect), picture("99,\u{3000}VALUE 5.", dialect)], ["99", "99"], "{dialect}");
+    }
+    assert!(picture("99,\u{3000}VALUE 5.", "GC").starts_with("99,\u{3000}"));
+
+    // Fixed format: the comma in column 72.
+    let fixed = |lines: &[&str]| {
+        let entry = "       01 X PIC";
+        let first = format!("{entry}{}9(1),{}", " ".repeat(72 - entry.len() - 5), lines[0]);
+        let source = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n{first}\n{}\n       PROCEDURE DIVISION.\n           STOP RUN.\n", lines[1]);
+        below(&read(&source, "MF", ParserConfig { format: SourceFormat::FIXED, ..Default::default() }), "pictureString").remove(0)
+    };
+    assert_eq!(fixed(&["", "           VALUE 5."]), "9(1)");
+    assert_eq!(fixed(&["XYZ", "           VALUE 5."]), "9(1)");
+    assert!(fixed(&["", "      -    999 VALUE \"1,234\"."]).replace(['\n', ' ', '-'], "").ends_with("9(1),999"));
+
+    // The words behind it stay in the clause, and a comma before it is none of it.
+    let clause = |entry: &str, dialect: &str| below(&read(&program(entry, "STOP RUN."), dialect, free()), "pictureClause").remove(0);
+    assert_eq!(clause("01 X PIC X(5), VARYING.", ""), "PIC X(5), VARYING");
+    assert_eq!(clause("01 N PIC IS, 99, VALUE 5.", "MF"), "PIC IS, 99");
+    let results = read(&program("01 X PIC L(10), DEPENDING ON N.\n01 N PIC 99.", "STOP RUN."), "GC", free());
+    assert_eq!(below(&results, "pictureClause")[0], "PIC L(10), DEPENDING ON N");
+
+    // The other sections, and a call prototype.
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. Q IS EXTERNAL.\nDATA DIVISION. LINKAGE SECTION.\n01 A PIC 9(1), DISPLAY.\nPROCEDURE DIVISION USING A.\nEND PROGRAM Q.\n\
+                  IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. INPUT-OUTPUT SECTION. FILE-CONTROL. SELECT F ASSIGN TO 'f'.\n\
+                  DATA DIVISION.\nFILE SECTION. FD F REPORT IS R. FD G. 01 B PIC 9(2), DISPLAY.\nWORKING-STORAGE SECTION. 01 N PIC 99.\nLOCAL-STORAGE SECTION. 01 C PIC 9(3), VALUE 5.\n\
+                  LINKAGE SECTION. 01 D PIC 9(4), DISPLAY.\nREPORT SECTION. RD R. 01 L TYPE DE LINE 1. 02 COLUMN 1 PIC Z(5), SOURCE N.\n\
+                  SCREEN SECTION. 01 S. 02 LINE 1 COL 1 PIC 9(6), FROM N. 02 LINE 2 COL 1 PIC X(7), USING N, HIGHLIGHT.\nPROCEDURE DIVISION. STOP RUN.\nEND PROGRAM P.\n";
+    assert_eq!(below(&read(source, "MF", free()), "pictureString"), ["9(1)", "9(2)", "99", "9(3)", "9(4)", "Z(5)", "9(6)", "X(7)"]);
+
+    // COPY and REPLACE come before it.
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("comma-ends-a-picture-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("ITEM.cpy"), "01 X PIC :P:, :V:.\n").unwrap();
+    let preprocessed = || ParserConfig { format: SourceFormat::FREE, preprocessing: true, copybook_paths: vec![folder.clone()], ..Default::default() };
+    let copied = program("COPY ITEM REPLACING ==:P:== BY ==99== ==:V:== BY ==VALUE 5==.", "STOP RUN.");
+    assert_eq!(below(&read(&copied, "MF", preprocessed()), "pictureString"), ["99"]);
+    let replaced = format!("REPLACE ==99== BY ==9(3)==.\n{}", program("01 X PIC 99, VALUE 5.", "STOP RUN."));
+    assert_eq!(below(&read(&replaced, "MF", preprocessed()), "pictureString"), ["9(3)"]);
+    // A copybook read by itself: its decimal point is not known, but where a picture ends is.
+    std::fs::write(folder.join("ALONE.cpy"), "01 X PIC 99,, VALUE 5.\n01 Y PIC 99, .\n").unwrap();
+    for (dialect, expected) in [("GC", ["99", "99"]), ("IBM", ["99,", "99,"]), ("MF", ["99,", "99"])] {
+        let config = ParserConfig { format: SourceFormat::FREE, dialect: Dialect::from_name(dialect), ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_file(&folder.join("ALONE.cpy")).unwrap();
+        assert!(results.valid && below(&results, "pictureString") == expected, "{dialect}: {:?}", results.errors);
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}

@@ -31,6 +31,20 @@ pub enum CommaBetweenDigits {
     Separates,
 }
 
+/// Where a PICTURE character-string ends if its last symbol is a comma or a period with a space behind it. A comma with a space behind
+/// it is a separator and no symbol of the picture (HRLHLHCLANU904; Enterprise COBOL 6.4 Language Reference, p. 50).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PictureEnd {
+    /// The comma or the period is a separator.
+    #[default]
+    Separator,
+    /// The same, but where only spaces and the period of the entry follow it stays: whether it belongs to the picture
+    /// depends on the picture (p. 794 there).
+    BeforePeriod,
+    /// Up to two commas are separators (cobc 3.2, measured).
+    TwoCommas,
+}
+
 /// The decimal point of each token, by its programs. A token outside of all of them has a period.
 #[derive(Default)]
 pub struct DecimalComma {

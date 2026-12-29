@@ -9,7 +9,7 @@ use cobaltite_rules::unspecified::registry;
 use cobaltite_rules::{BlankWhenZero, Screens};
 
 use crate::build::{name_of_item, part};
-use crate::picture::{Category, Picture, PictureSettings};
+use crate::picture::{string_of, Category, Picture};
 use crate::syntax::{all_below, first_below, name_of, says, text_of};
 use crate::{ids, Certainty, DataItem, Issue, Program, Usage};
 
@@ -26,12 +26,6 @@ enum Page {
     Of(BlankWhenZero),
     /// It is in the text already, as with a point of the registry.
     InText,
-}
-
-/// The picture without the separator comma which the parser puts into the string, as in `PIC S99, COMP` (HRLHLHCLANU904).
-fn without_comma(picture: &Picture, settings: &PictureSettings) -> Picture {
-    let stripped = picture.text.strip_suffix(',').and_then(|t| Picture::parse(t, settings).ok());
-    stripped.unwrap_or_else(|| picture.clone())
 }
 
 /// S beside other symbols than 9, V and P.
@@ -114,7 +108,7 @@ impl Program {
             return None;
         }
         let name = name_of_item(item);
-        let picture = item.picture.as_ref().map(|x| without_comma(x, &self.pictures));
+        let picture = item.picture.clone();
         let own = node.child_named("pictureClause");
         if let Some(own) = &own {
             // That of `PIC X(n) VARYING` is at NAME-ARR.
@@ -161,8 +155,7 @@ impl Program {
         let level = |e: &Rc<Tree>| e.child_named("levelNumber").and_then(|n| text_of(&n).parse::<u32>().ok()).unwrap_or_default();
         let string = |e: &Rc<Tree>| e.child_named("pictureClause").and_then(|c| first_below(&c, "pictureString"));
         // One which cannot be read is told where the entries are lowered.
-        let read = |s: Rc<Tree>| Picture::parse(&text_of(&s), &self.pictures).ok();
-        let picture = |e: &Rc<Tree>| string(e).and_then(read).map(|x| without_comma(&x, &self.pictures));
+        let picture = |e: &Rc<Tree>| string(e).and_then(|s| Picture::parse(&string_of(&s, &self.pictures, &|_| None), &self.pictures).ok());
         let clause = |e: &Rc<Tree>| ["blankWhenZeroClause", "blankWhenZero"].iter().find_map(|c| first_below(e, c));
         for (i, entry) in entries.iter().enumerate() {
             let name = entry.child_named(name_of_entry).map_or_else(|| "FILLER".to_string(), |n| name_of(&n));

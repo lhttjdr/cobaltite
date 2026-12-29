@@ -10,7 +10,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::rc::Rc;
 
-use crate::decimal_comma::{DecimalComma, DecimalPoint};
+use crate::decimal_comma::{DecimalComma, DecimalPoint, PictureEnd};
 use crate::data::{same_opt, Data, DataKey, DialectMark, DialectUse, Mark, NodeName, Position, Tag, Tags, TokenRef};
 use crate::grammar::{Gid, Grammars, Node, Opt, Visibility, P};
 pub use crate::kept::Kept;
@@ -495,6 +495,8 @@ pub struct Parse<'g> {
     statements: Rc<BTreeSet<Rc<str>>>,
     /// See [`Parse::with_decimal_comma`]; `None` where the source was not read for it.
     decimal_comma: Option<Rc<DecimalComma>>,
+    /// See [`Parse::with_picture_end`].
+    picture_end: PictureEnd,
     /// See [`Parse::with_placeholders`].
     placeholders: bool,
     /// The whole source, as the first of [`Parse::with_names`], [`Parse::with_statements`] and
@@ -615,6 +617,7 @@ impl<'g> Parse<'g> {
             names: None,
             statements: Rc::default(),
             decimal_comma: None,
+            picture_end: PictureEnd::default(),
             placeholders: true,
             read: None,
             nowhere: Position::zero(),
@@ -698,6 +701,18 @@ impl<'g> Parse<'g> {
         self.decimal_comma.as_ref().is_some_and(|d| d.sign_starts_literal)
     }
 
+    /// Where a picture with a comma or a period as its last symbol ends, which is up to the dialect. Apart from
+    /// [`Parse::with_decimal_comma`], as it is known in a copybook parsed by itself too.
+    pub fn with_picture_end(mut self, end: PictureEnd) -> Self {
+        self.picture_end = end;
+        self
+    }
+
+    /// See [`Parse::with_picture_end`].
+    pub fn picture_end(&self) -> PictureEnd {
+        self.picture_end
+    }
+
     /// Whether there can be placeholders which COPY REPLACING or REPLACE has still to fill in, without this true. `find` is given the whole source,
     /// which this reads. To be called before anything gets parsed. A rule asks for it with [`Parse::has_placeholders`].
     pub fn with_placeholders(mut self, find: impl FnOnce(&[Data]) -> bool) -> Self {
@@ -763,11 +778,12 @@ impl<'g> Parse<'g> {
             (Some(a), Some(b)) => a.is_same(b),
             _ => false,
         };
-        let is_same = |k: &Kept| is_same(k) && k.statements == self.statements && k.placeholders == self.placeholders && k.decimal_comma.is_some() == self.decimal_comma.is_some();
+        let is_same = |k: &Kept| is_same(k) && k.statements == self.statements && k.placeholders == self.placeholders && k.picture_end == self.picture_end && k.decimal_comma.is_some() == self.decimal_comma.is_some();
         let mut kept = before.filter(is_same).unwrap_or_default().moved_to(items.clone(), self.decimal_comma.clone());
         kept.names = self.names.clone();
         kept.statements = self.statements.clone();
         kept.placeholders = self.placeholders;
+        kept.picture_end = self.picture_end;
         let items = Rc::new(items);
         self.source = Box::new(Items::new(items.clone(), source));
         self.keeper = Some(Keeper { kept, items, repeated, stack: Rc::from([]) });

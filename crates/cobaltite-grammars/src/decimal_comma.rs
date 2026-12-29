@@ -19,7 +19,7 @@
 //!   the clause is in the source.
 
 use cobaltite_core::data::{Data, Tag};
-use cobaltite_core::decimal_comma::{CommaBetweenDigits, DecimalComma, DecimalPoint};
+use cobaltite_core::decimal_comma::{CommaBetweenDigits, DecimalComma, DecimalPoint, PictureEnd};
 
 use crate::dialects::Dialect;
 
@@ -54,6 +54,18 @@ pub fn decimal_comma_of(dialect: Option<Dialect>) -> impl FnOnce(&[Data]) -> Dec
         found.comma_between_digits = comma_between_digits;
         found.sign_starts_literal = sign_starts_literal;
         found
+    }
+}
+
+/// Where a picture ends in the dialect ([`cobaltite_core::parse::Parse::with_picture_end`]): spaces can stand between its last symbol, a
+/// comma or a period, and the period of the entry for IBM (Enterprise COBOL 6.4 Language Reference, p. 794), and by one of two texts of
+/// the standard from 2002 on (ISO/IEC FCD 1989:2001, p. 837, item 101), whose functions COBOL2002 of Hitachi has.
+pub fn picture_end_of(dialect: Option<Dialect>) -> PictureEnd {
+    match dialect.map(|d| (d.name, d.version)) {
+        Some(("GC", _)) => PictureEnd::TwoCommas,
+        Some(("IBM" | "HITACHI", _)) => PictureEnd::BeforePeriod,
+        Some(("ISO", version)) if version != Some("1985") => PictureEnd::BeforePeriod,
+        _ => PictureEnd::Separator,
     }
 }
 

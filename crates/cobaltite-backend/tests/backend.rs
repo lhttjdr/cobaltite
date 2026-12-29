@@ -1138,3 +1138,23 @@ fn conditions_are_told_without_preprocessing_hrlhlhcomp0l_ngz1742953186086() {
         std::fs::remove_file(&file).unwrap();
     }
 }
+
+/// The desktop reads with a parser of its own, which has to end a picture as that of the command line does, also in a copybook, whose
+/// decimal point is not known: cobc 3.2 takes off two commas (measured: design/probes/comma-after-picture/cobc-3.2.txt), IBM keeps the
+/// comma before a space and the period (Enterprise COBOL 6.4 Language Reference, p. 794), Micro Focus does not (HRLHLHCLANU904).
+#[test]
+fn a_comma_ends_a_picture_hrlhlhclanu904() {
+    let entries = "01 A PIC 99, VALUE 5.\n01 B PIC 9,999,, VALUE ZERO.\n01 C PIC 99, .\n";
+    let program = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{entries}PROCEDURE DIVISION.\n    STOP RUN.\n");
+    for (dialect, expected) in [(Dialect::Gc, ["99", "9,999", "99"]), (Dialect::Ibm, ["99", "9,999,", "99,"]), (Dialect::Mf, ["99", "9,999,", "99"])] {
+        let settings = ParserSettings { format: SourceFormat::Free, preprocessing: false, dialect, ..Default::default() };
+        for (file, text) in [("m.cbl", program.as_str()), ("m.cpy", entries)] {
+            let r = CobaltiteBackend::new().parse_text(file, text.to_string(), &settings).unwrap();
+            assert!(r.valid_input, "{dialect:?} {file}: {:?}", r.messages);
+            let mut nodes = Vec::new();
+            walk(r.tree.as_ref().unwrap(), &mut nodes);
+            let pictures: Vec<String> = nodes.iter().filter(|n| n.name == "pictureString").map(|n| n.children.iter().map(|c| c.name.as_str()).collect()).collect();
+            assert_eq!(pictures, expected, "{dialect:?} {file}");
+        }
+    }
+}

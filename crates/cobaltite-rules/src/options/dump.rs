@@ -216,7 +216,7 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         null_arguments moves comparisons move_decimal_literals move_spaces_to_edited numbers_for_edited moved_edited_values texts_as_integers
         string_computational constant_logic constant_powers_and_bits hp_octal_literals odd_hexadecimal_digits empty_literal_is_space stop_run_number computed_subscripts sort_table_by_indexes restricts_sort_places sort_registers composite_subscripts
         initialize_phrases inspect_trailing constant_signs_are_numbers sort_by_ebcdic_alphabet functions_by_repository optional_procedure_division programs_named_by_file table_values texts_in_binary_groups renames_of_renames unbounded_receiver has_occurs_unbounded byte_length_takes_unbounded length_of_element_alone unspecified
-        ; without syntax own_release stands_in_for layers storage words provided run known
+        ; without syntax own_release read_as stands_in_for layers storage words provided run known
     );
     write_parts!(
         out, "rules.storage.", Storage, before.map(|b| &b.storage), &after.storage;

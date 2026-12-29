@@ -56,6 +56,9 @@ pub struct Rules {
     /// The release which a rule file of a user adds (`[release]`), as `VC-2.3-U2-OURS`, where these rules are for one: `syntax`
     /// then names the release of `releases/*.toml` from which it comes.
     pub own_release: Option<String>,
+    /// The dialect by which the source is read, where it is another one than that of `syntax`, as with `--dialect iso:2002 --rules IBM`
+    /// ([`Rules::with_syntax`]).
+    pub read_as: Option<String>,
     /// The dialect of the source, as `ACU`, where nobody named the rules and there are none for it, so that these of another
     /// compiler stand in for it in what only reads a program. The library is then that of the dialect ([`Rules::library`]).
     pub stands_in_for: Option<String>,
@@ -843,6 +846,13 @@ impl Rules {
         matches!(self.syntax.as_deref().unwrap_or_default().split(':').next(), Some("ILE" | "TANDEM"))
     }
 
+    /// Whether a page tells what a comma or a period at the end of a picture is which has spaces and the period of the entry behind it:
+    /// that of IBM (Enterprise COBOL 6.4 Language Reference, p. 794). Else it is the point UDT076 where the parser leaves it. As the parser
+    /// does, this goes by the dialect of the source, and not by that of the rules.
+    pub fn space_before_period_of_picture_is_told(&self) -> bool {
+        self.read_as.as_deref().or(self.syntax.as_deref()).is_some_and(|s| s.split(':').next().is_some_and(|name| name.eq_ignore_ascii_case("IBM")))
+    }
+
     /// Micro Focus up to level 12 has the communication module of the standard of 1974, and with
     /// COMS85 what the standard of 1985 added to it (atcomm of Server Express 4.0 SP2, cyadir);
     /// later levels do not support it (COBCH1895).
@@ -1065,11 +1075,15 @@ impl Rules {
     /// These rules with the version of `syntax`, as `--dialect MF:LEVEL-12` tells it, if they are for
     /// the syntax of that dialect: the options in the source and the intrinsic functions depend
     /// on it, and the rules which the built-in files have by release (`since`), where they are those of the release before:
-    /// what an option gave is left as it is, and what a rule file gives without `since` holds at every release. Otherwise, or without a version, they are left as they are.
+    /// what an option gave is left as it is, and what a rule file gives without `since` holds at every release. Otherwise, or without a version, they are left as they are, but for `read_as`.
     pub fn with_syntax(self: &Arc<Rules>, syntax: &str) -> Arc<Rules> {
         let name = |s: &str| s.split(':').next().unwrap_or_default().to_ascii_uppercase();
         let own = self.syntax.as_deref().unwrap_or_default();
-        if !syntax.contains(':') || name(syntax) != name(own) {
+        let read_as = (!syntax.is_empty() && name(syntax) != name(own)).then(|| syntax.to_string());
+        if read_as != self.read_as {
+            return Arc::new(Rules { read_as, ..(**self).clone() }).with_syntax(syntax);
+        }
+        if !syntax.contains(':') || read_as.is_some() {
             return self.clone();
         }
         let (syntax, own_release) = match self.named_release(syntax) {

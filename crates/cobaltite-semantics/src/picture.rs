@@ -1,5 +1,12 @@
 //! PICTURE character-strings.
 
+use std::rc::Rc;
+
+use cobaltite_core::data::{Tag, TokenRef};
+use cobaltite_core::trees::Tree;
+
+use crate::syntax::{counts, text_of};
+
 /// What a picture says an item can hold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Category {
@@ -110,6 +117,74 @@ impl Default for PictureSettings {
     }
 }
 
+/// The ideographic space, which the parser leaves in a picture for GnuCOBOL alone: no symbol, so that the picture is refused, as by cobc
+/// 3.2 (measured: design/probes/comma-after-picture/cobc-3.2.txt).
+const IDEOGRAPHIC_SPACE: char = '\u{3000}';
+
+/// Whether only blanks and comments stand between a picture and the period which ends its entry, and at least one of them does. The
+/// parser leaves a comma or a period at the end of such a picture only for the dialects where it can belong to it.
+pub fn is_before_a_space(string: &Rc<Tree>) -> bool {
+    let entry = std::iter::successors(string.parent(), |n| n.parent()).find(|n| n.name().is_some_and(|n| n.ends_with("DescriptionEntry")));
+    let (Some(entry), Some(last)) = (entry, string.tokens_after_preprocessing().last().cloned()) else { return false };
+    let tokens = entry.tokens_after_preprocessing();
+    let Some(at) = tokens.iter().position(|t| Rc::ptr_eq(t, &last)) else { return false };
+    let behind = &tokens[at + 1..];
+    // What the continuation of a line skips is no blank.
+    let is_apart = behind.iter().take_while(|t| !counts(t)).any(|t| !t.has_tag(Tag::SKIPPED));
+    let mut rest = behind.iter().filter(|t| counts(t));
+    is_apart && rest.next().is_some_and(|t| t.text() == ".") && rest.next().is_none()
+}
+
+/// The text of a `pictureString`: all who read a picture take it from here. A comma or a period at its end with spaces and the period
+/// of the entry behind it belongs to the picture only if the picture is valid with it, else it is the separator
+/// (design/data-descriptions.md, "A space before the period"). `constant` gives the value of a name in it, as in `-(N)`; where constants
+/// have no place, as in reports and screens, there is none.
+pub fn string_of(string: &Rc<Tree>, settings: &PictureSettings, constant: &dyn Fn(&str) -> Option<u64>) -> String {
+    let has_ideographic_space = |t: &TokenRef| t.text().contains(IDEOGRAPHIC_SPACE);
+    let tokens = string.tokens_after_preprocessing();
+    if tokens.iter().any(has_ideographic_space) {
+        return tokens.iter().filter(|t| counts(t) || has_ideographic_space(t)).map(|t| t.text()).collect();
+    }
+    let text = text_of(string);
+    match text.strip_suffix([',', '.']) {
+        Some(without) if is_before_a_space(string) && !can_end_with_symbol(&text, settings, constant) => without.trim_end().to_string(),
+        _ => text,
+    }
+}
+
+/// Whether a picture is valid with the insertion character `,` or `.` at its end.
+fn can_end_with_symbol(text: &str, settings: &PictureSettings, constant: &dyn Fn(&str) -> Option<u64>) -> bool {
+    // A name whose value is not known counts as 1: the picture is refused for it.
+    let mut plain = String::new();
+    let mut rest = text;
+    while let Some((before, (count, after))) = rest.split_once('(').and_then(|(before, rest)| Some((before, rest.split_once(')')?))) {
+        let count = count.trim().parse::<u64>().ok().or_else(|| constant(count.trim())).unwrap_or(1);
+        plain.push_str(&format!("{before}({count})"));
+        rest = after;
+    }
+    let plain = (plain + rest).to_uppercase();
+    let is_edited = Picture::parse(&plain, settings).is_ok_and(|p| p.category == Category::NumericEdited);
+    if !is_edited || plain.starts_with('S') {
+        return false;
+    }
+    let is_point = plain.ends_with(if settings.decimal_point_is_comma { ',' } else { '.' });
+    let currency = |c: char| settings.currency.iter().any(|s| s.to_ascii_uppercase() == c);
+    let Ok(before) = runs(&plain[..plain.len() - 1], &currency) else { return false };
+    match before.split_last() {
+        // P is on the other side of the decimal point than the digits, so none is beside it (Enterprise COBOL 6.4 Language Reference,
+        // p. 211; HRLHLHPDF40G; ISO/IEC FCD 1989:2001, 13.16.38, rule 13).
+        _ if is_point && before.iter().any(|r| r.0 == 'P') => false,
+        // CR and DB are the rightmost characters (p. 221 there).
+        Some((('C' | 'D' | 'P', _), _)) => false,
+        // A fixed sign is the first or the last character; a floating one has another before it.
+        Some((&(sign @ ('+' | '-'), n), first)) => {
+            let others = first.iter().any(|r| r.0 == sign);
+            (n > 1 || others) && first.iter().all(|r| r.0 == sign || matches!(r.0, '$' | ',' | '.' | 'B' | '0' | '/'))
+        }
+        _ => true,
+    }
+}
+
 /// Longest string we are willing to expand; far beyond any compiler limit.
 const MAX_POSITIONS: usize = 999_999_999;
 
@@ -126,7 +201,7 @@ impl Picture {
                 ));
             }
         }
-        let text: String = text.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_uppercase();
+        let text: String = text.chars().filter(|&c| !c.is_whitespace() || c == IDEOGRAPHIC_SPACE).collect::<String>().to_uppercase();
         let currency = |c: char| settings.currency.iter().any(|s| s.to_ascii_uppercase() == c);
         let (point, comma) = if settings.decimal_point_is_comma { (',', '.') } else { ('.', ',') };
 
