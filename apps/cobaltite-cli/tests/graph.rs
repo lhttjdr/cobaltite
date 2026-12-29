@@ -1691,7 +1691,8 @@ fn units_plain_and_gzip_graph() {
 /// nor those of indexers and iterators their parameters (format 19); and format 19, without the items which a class gets of
 /// another one by WITH DATA (HRLHLHOOXT02, format 20); format 20, without PASSES for the item of RETURNING (HRLHLHDPF602,
 /// format 21); format 21, whose programs and items did not tell `next-call` and `external` (HRLHLHPDF804, HRLHLHPDF409, format 22);
-/// and format 22, whose arguments of `OB::M(A)` were only read, and which did not tell `alias` for `USING A A` (HRLHLHCLANU045F009, HRLHLHPDF804, format 23).
+/// and format 22, whose arguments of `OB::M(A)` were only read, and which did not tell `alias` for `USING A A` (HRLHLHCLANU045F009, HRLHLHPDF804), and whose ways to the labels of HANDLE
+/// came from the HANDLE, without `abend` (SC34-7401-00, p. 372, format 23).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -3162,6 +3163,48 @@ fn project_of(test: &str, files: &[(&str, &str)]) -> PathBuf {
         std::fs::write(root.join("src").join(name), text).unwrap();
     }
     root
+}
+
+/// Comment lines in a command of CICS, in fixed format: their words are no options, and an apostrophe opens no literal
+/// (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 319, 428).
+#[test]
+fn comments_in_commands_of_cics() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COMMS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 B PIC S9(8) COMP.
+       01 X PIC X(8).
+       PROCEDURE DIVISION.
+           EXEC CICS HANDLE CONDITION NOTFND(P8) END-EXEC.
+       P1.
+           EXEC CICS READ FILE('F')
+      * NO RESP HERE
+             INTO(X) RIDFLD(X) END-EXEC.
+       P2.
+           EXEC CICS READ FILE('F')
+      * DON'T
+             INTO(X) RIDFLD(X) RESP(B) END-EXEC.
+       P3.
+           EXEC CICS PUT CONTAINER('C')
+      * CHANNEL('D')
+             FROM(X) END-EXEC.
+           STOP RUN.
+       P8.
+           DISPLAY X.
+           STOP RUN.
+";
+    let root = project_of("cics-comments", &[("comms.cbl", program)]);
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"ibm\"\n").unwrap();
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let to_label: Vec<&str> = graph.iter().filter(|v| v["properties"]["case"] == "cics:NOTFND").map(|v| v["start"]["id"].as_str().unwrap()).collect();
+    assert_eq!(to_label, ["block:COMMS//P1#1"]);
+    assert!(graph.iter().any(|v| v["id"] == "container:/C"));
+    assert!(!graph.iter().any(|v| v["id"] == "container:D/C"));
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
 }
 
 /// `--program PAY` of `x.cbl`, which also has `UTIL`, which `y.cbl` has too: the drill writes

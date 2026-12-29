@@ -20,6 +20,7 @@ mod calls;
 mod cics;
 mod control;
 mod data;
+mod handles;
 mod shared;
 pub mod mq;
 mod returns;

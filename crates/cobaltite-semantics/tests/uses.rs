@@ -301,6 +301,19 @@ fn what_a_loop_evaluates_later() {
     check("PERFORM P WITH TEST AFTER UNTIL B = 5. MOVE 5 TO B. STOP RUN.\nP. CONTINUE.", &[B]);
 }
 
+/// XML PARSE performs its procedure for each event, so what one event leaves is there for the next one (Enterprise COBOL 6.4
+/// Language Reference SC27-8713-03, pp. 491, 493). A PERFORM does it once.
+#[test]
+fn a_value_left_for_the_next_event_of_xml_parse() {
+    const P: &str = "STOP RUN.\nP. DISPLAY A. MOVE 1 TO A.\nQ. STOP RUN.";
+    check(&format!("XML PARSE V PROCESSING PROCEDURE P. {P}"), &[]);
+    check(&format!("PERFORM P. {P}"), &[EARLY]);
+    // Nothing gives it a value.
+    check("XML PARSE V PROCESSING PROCEDURE P. STOP RUN.\nP. DISPLAY A.", &[NEVER]);
+    // A procedure which ends the run has no next event.
+    check("XML PARSE V PROCESSING PROCEDURE P. STOP RUN.\nP. DISPLAY A. MOVE 1 TO A. STOP RUN.", &[EARLY]);
+}
+
 #[test]
 fn corresponding_items() {
     const GROUPS: &str = "01 G.\n 02 A PIC 9.\n 02 B PIC 9.\n 02 N PIC X.\n01 H.\n 02 A PIC 9.\n 02 C PIC 9.\n 02 N PIC X.";

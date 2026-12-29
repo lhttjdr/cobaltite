@@ -146,8 +146,7 @@ A unit of an incremental run is in one of these states:
 
 - `analyze -o` removes the output folder whatever it holds, also the project itself or the base: a row of state `defect`.
 - An upper layer given as `--base` is not refused, though its folder has neither the files of the units which it reused nor the links: a row of state `defect`.
-- XML PARSE goes into its processing procedure once, not once for each event, so a value which one event leaves for the next is not seen: a row of state `defect`.
-- HANDLE CONDITION: the edge goes from the command which sets the label, not from the later one which raises the condition.
+- HANDLE ABEND: a program check at a statement which is no command of CICS has no edge to the label; the HANDLE ABEND tells it (`abend`).
 - USE procedures of an outer program (GLOBAL), USE FOR DEBUGGING and USE BEFORE REPORTING have no edges.
 - A CALL carries no data flow into the program called: `PASSES` joins the items, and the reader goes on from there.
 - A file changed in the first milliseconds of its parse can have an earlier time and is then not seen.

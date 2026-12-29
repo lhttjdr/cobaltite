@@ -73,7 +73,6 @@ The causes of `known.tsv`, each not yet right in the graph:
 
 | Cause | What the graph lacks |
 | --- | --- |
-| `handlers` | That the procedure of XML PARSE is executed again for the next event; that the label of HANDLE CONDITION goes on from the command which failed |
 | `index-names` | Index-names |
 | `registers` | Special registers, the EIB and the fields of DEBUG-ITEM, also at the end of a program without a statement |
 | `later-call` | What one call of a program leaves for the next: in its parameters. The program that calls it has these edges, from CALL to CALL |

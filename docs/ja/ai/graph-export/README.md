@@ -271,7 +271,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 | `return` | 実行される手続きの最後のブロックから、PERFORM の後のブロックへ |
 | `loop`、`loop-exit` | PERFORM TIMES、UNTIL、VARYING の判定。ループへ戻る辺と、ループから出る辺 |
 | `sqlerror`、`sqlwarning`、`notfound` | EXEC SQL。そのとき有効な WHENEVER による |
-| `cics:<condition>` | EXEC CICS。HANDLE CONDITION または RESP による |
+| `cics:<condition>` | EXEC CICS。HANDLE CONDITION、AID、ABEND のラベルへ |
 | `declarative` | 文から、その文のために実行されうる USE 手続きへ |
 
 `FLOWS_TO` の出る辺がないブロックは、実行単位かプログラムを終える。その最後の文は `ends` を持つ。
@@ -289,16 +289,20 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - ループのあるインライン PERFORM は `loop` で文に入り、`loop-exit` で出る。最後の文は `next` で PERFORM に戻る。
 - 手続きの終わりは次の手続きへも進む（`next`）。PERFORM されないときの流れである。
 - EXEC SQL は、手続きを実行する（DO PERFORM）ときも WHENEVER の case を保つ。
-- EXEC CICS：HANDLE CONDITION、AID、ABEND を設定するコマンドから、そのラベルへ。case は書かれたとおりの `cics:<条件>`（`cics:NOTFND`。HANDLE ABEND LABEL は `cics:ABEND`）。CICS が実際に飛ぶのは後のいずれかのコマンドであり、この辺はそれを表す。
+- EXEC CICS：HANDLE CONDITION、AID、ABEND が有効でありえ、かつそのように失敗しうる各コマンドから、そのラベルへ。case は書かれたとおりの `cics:<条件>`（`cics:NOTFND`。`cics:PF3`。HANDLE ABEND LABEL は `cics:ABEND`）。HANDLE からは出ない（CICS TS 5.3 Application Programming Reference SC34-7402-00、pp. 314 to 320, 418, 424）：
+  - 同じ条件の後の HANDLE や IGNORE CONDITION、PUSH HANDLE と POP HANDLE は、制御フローに沿って追う。
+  - RESP または NOHANDLE のあるコマンドは、HANDLE CONDITION と AID のどのラベルへも行かない。
+  - コマンドがラベルへ行くのは、マニュアルのそのコマンドの節が挙げる条件に限る。名前が挙げられておらず、既定でタスクを終わらせる条件は ERROR のラベルへ行く。マニュアルにないコマンド（INQUIRE FILE など）は、どの条件もありうる。
+  - 古い条件のうち、DSIDERR は FILENOTFOUND であり、case も `cics:FILENOTFOUND` になる。INVTSREQ は RETRIEVE の条件である（CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1、pp. 98, 283）。どのコマンドにもない条件は[不明](#不明)を参照。
+  - HANDLE AID：RECEIVE と RECEIVE MAP から。
+  - HANDLE ABEND：CANCEL のない ABEND と、条件を持つ各コマンドから。LINK が始めるプログラムが異常終了しうるので、RESP があっても同じである。他の文でのプログラム検査もラベルへ行く。その経路には辺がなく、HANDLE ABEND が `unknown: ["abend"]` を持つ。
+- XML PARSE はイベントごとに処理手続きを実行する：手続きの終わりは `loop` で XML PARSE へ戻り、`return` でその後へ進む（Enterprise COBOL 6.4 Language Reference SC27-8713-03、pp. 491, 493）。
 - `declarative`：OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK から、そのプログラムの USE AFTER ERROR の節へ。節が文のいずれかのファイルを指すとき、またはモード（INPUT、OUTPUT、I-O、EXTEND）を指し、プログラムの OPEN がそのモードでいずれかのファイルを開くときに限る。節の終わりは `return` で文の後へ戻る。USE 自体は実行されず（HRLHLHPDFC0C）、FILE STATUS を設定しない。外側のプログラムの宣言部分（GLOBAL）、USE FOR DEBUGGING、USE BEFORE REPORTING にはまだ辺がない。
 - SORT（HRLHLHPDFC04）と MERGE（HRLHLHPDFA01）は自分でファイルを開き、読み、書き、閉じ、そこでそのファイルの USE 手続きを実行する。USING のファイルは INPUT、GIVING のファイルは OUTPUT で開く。プログラムの OPEN がどのモードで開くかは関係しない。
   - USING：SORT または MERGE からの `declarative`。出力手続きがあれば、節の終わりから `perform` で出力手続きへ行く。MERGE は出力手続きがレコードを求める間にファイルを読み、その後で閉じる：そのファイルの各 RETURN と出力手続きの終わりからも `declarative` がある。
   - GIVING：入力手続きの終わりからの `declarative`。入力手続きがなければ文から。
   - 節の終わりは `declarative` で節の始めへも行き、USING の節からは GIVING の節へも行く：これらの操作は 2 つ以上失敗しうる。
 - `declarative`：OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK から、そのプログラムの USE AFTER ERROR の節へ。節が文のいずれかのファイルを指すとき、またはモード（INPUT、OUTPUT、I-O、EXTEND）を指し、プログラムの OPEN がそのモードでいずれかのファイルを開くときに限る。節の終わりは `return` で文の後へ戻る。外側のプログラムの宣言部分（GLOBAL）、USE FOR DEBUGGING、USE BEFORE REPORTING にはまだ辺がない。
-- 次の 2 つの経路にもまだ辺がなく、その上の書き込みは後の読み取りに届かない：
-  - XML PARSE：処理手続きの終わりから、次のイベントのためにその始めへ戻る経路。
-  - HANDLE CONDITION、AID、ABEND：CICS が実際に飛ぶコマンドからラベルへの経路。HANDLE とそのコマンドの間の書き込みはラベルに届かない。
 
 ## データフロー
 
@@ -544,6 +548,10 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `sql-text`：SQL 文、または PREPARE や EXECUTE IMMEDIATE のリテラル文字列に、文法が読めない部分があり（全体のこともある）、その中の表や列が欠けている可能性がある（残りの部分の辺はある）
   - `sql-name`：列がどの表のものか、またはどの表を変更するかがテキストからわからない（ほかの名前の辺はある）
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER、TRANSID の名前がデータ項目
+  - `abend`：HANDLE ABEND LABEL。どの文でのプログラム検査もラベルへ行くが、辺があるのは CICS のコマンドだけ
+  - `abend-program`：HANDLE ABEND PROGRAM。どの文でもタスクが異常終了すると、そのプログラムに制御が移る。そこへの辺はない
+  - `handle-label`：HANDLE が、プログラムにない段落や節を指す（その登録集がないときなど）。そこへの辺はない
+  - `handle-condition`：HANDLE または IGNORE CONDITION が、マニュアルのどのコマンドにもない条件を指す。その後の RESP も NOHANDLE もない各コマンドから、そのラベルへの辺がある
   - `alter`：知られていない手続きへの ALTER
   - `file`：入出力文、SORT、MERGE、GENERATE、TERMINATE が、宣言のないファイル、レコード、レポート（その COPY 原文がないときなど）、または複数のファイルが持つレコード名を書いている。その `READS`、`WRITES`、`declarative` の辺と、そのファイルの項目の `USES` は欠ける
   - `not-found`：呼ばれるプログラムがプロジェクトにない CALL
@@ -591,6 +599,8 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | `C::N`、`N OF C`、`TYPE C::N`：クラス C の中や同じファイルのほかの場所でその `STATIC` の項目を指すもの（Micro Focus） | `USES` なし | N の `USES` と `REACHES`。N が見つからない、非公開である、または C が別のファイルにあるときは `unknown` に `member` |
 | `VALUETYPE-ID`（Micro Focus） | `program:PROGRAM` | id にその名前が入る |
 | 項目にアドレスを与える EXEC CICS（`GETMAIN SET(ADDRESS OF LK)` など） | 何も示さない | `unknown` に `address` |
+| ラベルのある HANDLE CONDITION、AID、ABEND | ラベルへの辺が HANDLE から出る | HANDLE が有効かもしれない間に、そのように失敗しうる各コマンドから出る。行き先が分からないときは `unknown` に `abend`、`abend-program`、`handle-label`、`handle-condition` |
+| 処理手続きのある XML PARSE | 次のイベントのために戻る辺がない | 手続きの終わりから XML PARSE への `loop` と、それを通る `REACHES` がある |
 
 形式 21 や 22 を読むプログラムは、`Program` と `DataItem` の `unknown` を見ていないことがある（`external`、`next-call`、`address` は 22 から、`member`、`alias`、`inherited-data` は 23 から）：見なければ、分からない辺が、ない辺と同じに見える。
 

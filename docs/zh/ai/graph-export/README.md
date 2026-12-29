@@ -271,7 +271,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `return` | 从被执行过程的最后一个块回到 PERFORM 之后的块 |
 | `loop`、`loop-exit` | PERFORM TIMES、UNTIL、VARYING 的判断：回到循环里，和出循环 |
 | `sqlerror`、`sqlwarning`、`notfound` | EXEC SQL，按当时生效的 WHENEVER |
-| `cics:<condition>` | EXEC CICS，按 HANDLE CONDITION 或 RESP |
+| `cics:<condition>` | EXEC CICS，到 HANDLE CONDITION、AID 或 ABEND 的标签 |
 | `declarative` | 从语句到可能因它执行的 USE 过程 |
 
 没有 `FLOWS_TO` 出边的块结束运行单元或程序，其最后一个语句带 `ends`。
@@ -289,16 +289,20 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 有循环的内联 PERFORM 以 `loop` 进入其语句，以 `loop-exit` 出去；最后一个语句以 `next` 回到它。
 - 过程的末尾也走到下一个过程（`next`），即没有被 PERFORM 时的情形。
 - EXEC SQL 在执行过程（DO PERFORM）时也保留其 WHENEVER 的 case。
-- EXEC CICS：从设置 HANDLE CONDITION、AID、ABEND 的命令到其标签，case 为按原文书写的 `cics:<条件>`（`cics:NOTFND`；HANDLE ABEND LABEL 为 `cics:ABEND`）。CICS 实际在之后的某个命令处跳转，这条边代表那次跳转。
+- EXEC CICS：从每个可能处于其作用之下、并且会以此方式失败的命令，到 HANDLE CONDITION、AID 或 ABEND 的标签，case 为按原文书写的 `cics:<条件>`（`cics:NOTFND`；`cics:PF3`；HANDLE ABEND LABEL 为 `cics:ABEND`），而不是从 HANDLE 出发（CICS TS 5.3 Application Programming Reference SC34-7402-00，pp. 314 to 320, 418, 424）：
+  - 沿控制流跟踪之后对同一条件的 HANDLE 或 IGNORE CONDITION，以及 PUSH HANDLE 和 POP HANDLE；
+  - 带 RESP 或 NOHANDLE 的命令不到 HANDLE CONDITION 和 AID 的任何标签；
+  - 只有手册中该命令一节列出的条件才到其标签；没有被点名、且默认结束任务的条件到 ERROR 的标签。手册里没有的命令（如 INQUIRE FILE）可能有任何条件；
+  - 旧版本的条件中，DSIDERR 就是 FILENOTFOUND，case 也写作 `cics:FILENOTFOUND`；INVTSREQ 是 RETRIEVE 的条件（CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1，pp. 98, 283）。任何命令都没有的条件：见[未知](#未知)；
+  - HANDLE AID：从 RECEIVE 和 RECEIVE MAP；
+  - HANDLE ABEND：从不带 CANCEL 的 ABEND，以及每个有条件的命令，带 RESP 时也一样，因为 LINK 启动的程序可能异常终止。其他语句处的程序检查也会到该标签：这些路径没有边，HANDLE ABEND 带 `unknown: ["abend"]`。
+- XML PARSE 为每个事件执行一次处理过程：过程的末尾以 `loop` 回到 XML PARSE，以 `return` 到其后（Enterprise COBOL 6.4 Language Reference SC27-8713-03，pp. 491, 493）。
 - `declarative`：从 OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK 到本程序的 USE AFTER ERROR 节。条件是该节点名了语句的某个文件，或点名了一个模式（INPUT、OUTPUT、I-O、EXTEND），而本程序有 OPEN 以该模式打开其中某个文件。节的末尾以 `return` 回到该语句之后。USE 本身从不执行（HRLHLHPDFC0C），不设置 FILE STATUS。外层程序的 declarative（GLOBAL）、USE FOR DEBUGGING 和 USE BEFORE REPORTING 暂时没有边。
 - SORT（HRLHLHPDFC04）和 MERGE（HRLHLHPDFA01）自己打开、读、写和关闭文件，并在那里执行这些文件的 USE 过程。USING 文件以 INPUT 打开，GIVING 文件以 OUTPUT 打开；程序中的 OPEN 以什么模式打开它们不影响这里。
   - USING：从 SORT 或 MERGE 出发的 `declarative`；有输出过程时，从节的末尾以 `perform` 到输出过程。MERGE 在输出过程取记录时读这些文件，在它之后关闭它们：所以从其文件的每个 RETURN 和从输出过程的末尾也有 `declarative`。
   - GIVING：从输入过程的末尾出发的 `declarative`；没有输入过程时从该语句出发。
   - 节的末尾还以 `declarative` 回到节的开头，并从 USING 的节到 GIVING 的节：这些操作可能不止一个失败。
 - `declarative`：从 OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK 到本程序的 USE AFTER ERROR 节。条件是该节点名了语句的某个文件，或点名了一个模式（INPUT、OUTPUT、I-O、EXTEND），而本程序有 OPEN 以该模式打开其中某个文件。节的末尾以 `return` 回到该语句之后。外层程序的 declarative（GLOBAL）、USE FOR DEBUGGING 和 USE BEFORE REPORTING 暂时没有边。
-- 还有两种路径暂时没有边，因此其上的写到达不了后面的读：
-  - XML PARSE：从处理过程的末尾回到其开头，处理下一个事件；
-  - HANDLE CONDITION、AID 和 ABEND：从 CICS 实际跳转的那个命令到标签。HANDLE 与该命令之间的写到达不了标签。
 
 ## 数据流
 
@@ -544,6 +548,10 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `sql-text`：SQL 语句（或 PREPARE、EXECUTE IMMEDIATE 的字面量字符串）有一部分或全部没有被语法读懂，其中的表或列可能缺失；其余部分的边照常；
   - `sql-name`：从文本看不出某列属于哪个表，或修改的是哪个表；其他名字的边照常；
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER 或 TRANSID 的名字是数据项；
+  - `abend`：HANDLE ABEND LABEL。任何语句处的程序检查都会到该标签，而只有 CICS 命令有到它的边；
+  - `abend-program`：HANDLE ABEND PROGRAM。任务在任何语句处异常终止时，控制交给该程序；没有到它的边；
+  - `handle-label`：HANDLE 点名了程序中没有的段落或节，例如缺少它的 COPY 库：没有到那里的边；
+  - `handle-condition`：HANDLE 或 IGNORE CONDITION 点名了手册中任何命令都没有的条件。其后每个不带 RESP 或 NOHANDLE 的命令都有到其标签的边；
   - `alter`：ALTER 了未知的过程；
   - `file`：输入输出语句、SORT、MERGE、GENERATE 或 TERMINATE 点名的文件、记录或报表没有声明（例如缺少其 copybook），或点名的记录名为多个文件所有。它的 `READS`、`WRITES`、`declarative` 边和该文件各项的 `USES` 缺失；
   - `not-found`：被调程序不在项目里的 CALL；
@@ -591,6 +599,8 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | `C::N`、`N OF C`、`TYPE C::N`：在类 C 中或同一文件的别处指它的 `STATIC` 项（Micro Focus） | 没有 `USES` | 有 N 的 `USES` 和 `REACHES`；找不到 N、N 为私有或 C 在另一个文件中时，`unknown` 中有 `member` |
 | `VALUETYPE-ID`（Micro Focus） | `program:PROGRAM` | id 中有它的名字 |
 | 给某项地址的 EXEC CICS，如 `GETMAIN SET(ADDRESS OF LK)` | 不说明 | `unknown` 中有 `address` |
+| 带标签的 HANDLE CONDITION、AID 或 ABEND | 到标签的边从 HANDLE 出发 | 从 HANDLE 可能有效时每个会这样失败的命令出发；去向未知时，`unknown` 中有 `abend`、`abend-program`、`handle-label` 或 `handle-condition` |
+| 带处理过程的 XML PARSE | 没有为下一个事件返回的边 | 从过程末尾到 XML PARSE 有 `loop`，并有经过它的 `REACHES` |
 
 格式 21 或 22 的读取程序可能不看 `Program` 和 `DataItem` 的 `unknown`（`external`、`next-call`、`address` 从 22 起有，`member`、`alias`、`inherited-data` 从 23 起有）：不看它，不可知的边就像不存在的边。
 

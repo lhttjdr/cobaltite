@@ -113,8 +113,8 @@ ok	DFL047	uses 1=w:HV-ENO r:HV-NAME
 ok	DFL047	rw 1=W:EMP W:EMP.ENAME R:EMP R:EMP.EMPNO
 ok	DFL048	uses 1=r:X r:Y r:A
 defect	DFL048	uses 2=r:Y r:A w:B
-defect	DFL049	reach P8.1:A<2
-defect	DFL049	reach P9.1:A<2
+ok	DFL049	reach P8.1:A<2
+ok	DFL049	reach P9.1:A<2
 defect	DFL050	uses 1=a:LK r:Y r:A w:B
 defect	DFL051	uses 1=w:X w:A r:B
 defect	DFL052	uses 1=r:X r:A w:Y u:B
@@ -772,7 +772,7 @@ ok	DFL322	flow P2.1>2[return] P3.1[return]
 ok	DFL322	reach 2:A<P2.1
 ok	DFL323	flow P3.1>3[return] P3.1[return]
 ok	DFL323	reach 3:A<P1.1,P3.1
-ok	DFL324	flow P2.1>2[return] P2.1[return]
+ok	DFL324	flow P2.1>2[return] P1.2[loop] P2.1[return]
 ok	DFL324	reach 2:A<P2.1
 ok	DFL383	reach M1.4:A<
 ok	DFL384	reach M1.4:A<P1.1
@@ -1021,3 +1021,96 @@ ok	DFL575	uses SHOW().1=w:CLASS-OBJECT/SHOW()/K
 ok	DFL575	uses SHOW().2=w:CLASS-OBJECT/SHOW()/K
 ok	DFL575	uses SHOW().3=r:N w:CLASS-OBJECT/SHOW()/K
 ok	DFL575	unknown SHOW().1:member SHOW().2:member
+ok	DFL462	flow 1>2[next]
+ok	DFL462	flow 3>4[next] P8.1[cics:NOTFND]
+ok	DFL462	reach P8.1:A<2
+ok	DFL463	flow 1>2[next]
+ok	DFL463	flow 2>3[next]
+ok	DFL464	flow 2>3[next]
+ok	DFL464	flow 3>4[next]
+ok	DFL464	flow 4>5[next] P8.1[cics:NOTFND]
+ok	DFL404	flow 2>3[next]
+ok	DFL404	flow 3>4[next] P9.1[cics:NOTFND]
+ok	DFL405	flow 2>3[next]
+ok	DFL405	flow 3>4[next] P9.1[cics:ERROR]
+ok	DFL406	flow 2>3[next] P9.1[cics:ERROR]
+ok	DFL406	flow 4>5[next]
+ok	DFL407	flow 2>3[next]
+ok	DFL407	flow 3>4[next]
+ok	DFL408	flow 3>4[next] P8.1[cics:NOTFND] P9.1[cics:ERROR]
+ok	DFL408	reach P8.1:A<2
+ok	DFL408	reach P9.1:A<2
+ok	DFL409	flow 3>4[next]
+ok	DFL409	flow 5>6[next] P8.1[cics:NOTFND]
+ok	DFL410	flow 5>6[next]
+ok	DFL410	flow 7>8[next] P9.1[cics:NOTFND]
+ok	DFL410	flow 9>10[next] P8.1[cics:NOTFND]
+ok	DFL411	flow 3>4[next] P8.1[cics:NOTFND]
+ok	DFL411	flow 5>6[next] P9.1[cics:NOTFND]
+ok	DFL412	flow P8.2>P8.1[cics:NOTFND] P8.3[next]
+ok	DFL412	reach P8.1:A<P8.1
+ok	DFL413	flow 1>2[next]
+ok	DFL413	flow 2>3[next]
+ok	DFL413	flow 3>4[next] P8.1[cics:PF3] P9.1[cics:ANYKEY]
+ok	DFL413	reach P8.1:A<3
+ok	DFL414	flow 3>4[next] P9.1[cics:CLEAR]
+ok	DFL414	flow 4>5[next]
+ok	DFL415	unknown 1:abend
+ok	DFL415	flow 4>
+ok	DFL415	flow 5>P8.1[cics:ABEND]
+ok	DFL415	reach P8.1:A<2
+ok	DFL416	unknown 1:abend 3:not-found
+ok	DFL416	flow 1>2[next]
+ok	DFL416	flow 2>3[next]
+ok	DFL416	flow 3>4[next] P8.1[cics:ABEND]
+ok	DFL416	flow 4>5[next] P8.1[cics:ABEND]
+ok	DFL417	flow 3>4[next]
+ok	DFL417	flow 5>6[next] P8.1[cics:ABEND]
+ok	DFL418	unknown 1:abend 2:abend-program
+ok	DFL418	flow 3>4[next]
+ok	DFL419	flow P8.2>P8.3[next]
+ok	DFL419	flow P8.4>P8.1[cics:ABEND] P8.5[next]
+ok	DFL420	flow 3>P8.1[cics:INVREQ]
+ok	DFL420	reach P8.1:A<2
+ok	DFL421	flow 2>3[next] P8.1[cics:NOTFND]
+ok	DFL422	flow 2>P1.1[perform]
+ok	DFL422	flow P1.2>2[loop] 3[return]
+ok	DFL422	reach P1.1:A<1,P1.2
+ok	DFL422	reach 3:A<P1.2
+ok	DFL423	flow P2.1>1[loop] 2[return]
+ok	DFL423	reach P1.1:A<P2.1
+ok	DFL423	reach P2.1:A<P1.4,P2.1
+ok	DFL424	reach 2:I<1,P1.1
+ok	DFL425	flow P1.2>
+ok	DFL425	reach P1.1:A<1
+ok	DFL425	reach 3:A<
+ok	DFL426	flow 2>3[next] P8.1[cics:NOTFND]
+ok	DFL426	flow P8.2>P8.3[next]
+ok	DFL426	flow P9.1>
+ok	DFL438	flow 2>3[next] P8.1[cics:NOTFND]
+ok	DFL439	flow 2>3[next]
+ok	DFL440	rw 1=W:/C
+ok	DFL441	unknown 1:abend
+ok	DFL441	flow 5>6[next] P2.1[cics:NOTFND] P8.1[cics:ABEND]
+ok	DFL441	flow P8.1>P8.2[next] P1.1[cics:NOTFND] P2.1[cics:NOTFND]
+ok	DFL442	flow P2.1>P2.2[next] P8.1[cics:NOTFND]
+ok	DFL443	flow P2.1>P2.2[next] P8.1[cics:NOTFND]
+ok	DFL444	flow 3>P8.1[cics:PGMIDERR]
+ok	DFL444	reach P8.1:A<2
+ok	DFL445	unknown 1:handle-label
+ok	DFL445	flow 2>3[next]
+ok	DFL446	flow 3>4[next]
+ok	DFL447	flow 2>3[next]
+ok	DFL447	flow 3>4[next] P8.1[cics:NOTFND]
+ok	DFL448	flow 2>3[next] P8.1[cics:NOTFND]
+ok	DFL449	flow 2>3[next]
+ok	DFL450	flow 2>3[next] P9.1[cics:ERROR]
+ok	DFL451	flow 2>3[next] P8.1[cics:FILENOTFOUND] P9.1[cics:ERROR]
+ok	DFL452	flow 3>4[next] P9.1[cics:FILENOTFOUND]
+ok	DFL453	flow 2>3[next] P8.1[cics:INVTSREQ]
+ok	DFL453	flow 3>4[next]
+ok	DFL454	unknown 1:handle-condition
+ok	DFL454	flow 2>3[next] P8.1[cics:NOSUCH]
+ok	DFL454	flow 3>4[next] P8.1[cics:NOSUCH]
+ok	DFL455	unknown 1:abend
+ok	DFL456	flow 2>3[next]

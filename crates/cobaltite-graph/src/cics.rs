@@ -5,8 +5,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_semantics::flow::StepKind;
-use cobaltite_semantics::Program;
+use cobaltite_semantics::flow::{Case, StepKind};
+use cobaltite_semantics::{text_of, Program};
 use serde_json::json;
 
 use super::{Graph, Places};
@@ -42,7 +42,8 @@ pub(crate) fn parse(exec: &Rc<Tree>) -> Option<Cics> {
         node.children().iter().find_map(|c| below(c, name))
     }
     let s = below(exec, "cicsStatement")?;
-    let chars: Vec<char> = s.all_text().chars().collect();
+    // Without comments: their words are no options.
+    let chars: Vec<char> = text_of(&*s).chars().collect();
     let word_char = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
     let mut i = 0;
     while i < chars.len() && chars[i].is_whitespace() {
@@ -193,14 +194,34 @@ pub(crate) fn analyze_program(p: &Program) -> Vec<(usize, Cics, Used)> {
     out
 }
 
-/// The reasons `cics-dynamic` of the statements of a program, by their node.
+/// The reasons `cics-dynamic`, `abend`, `abend-program`, `handle-label` and `handle-condition` of the statements of a program, by their node.
 pub(crate) fn unknowns(p: &Program) -> HashMap<*const Tree, Vec<&'static str>> {
     let mut out: HashMap<*const Tree, Vec<&'static str>> = HashMap::new();
-    for (step, _, used) in analyze_program(p) {
+    for (step, cics, used) in analyze_program(p) {
+        let StepKind::Statement(t) = &p.flow.steps[step].kind else { continue };
+        let mut tell = |why| out.entry(Rc::as_ptr(t)).or_default().push(why);
         if used.dynamic {
-            if let StepKind::Statement(t) = &p.flow.steps[step].kind {
-                out.entry(Rc::as_ptr(t)).or_default().push("cics-dynamic");
+            tell("cics-dynamic");
+        }
+        if cics.command == "HANDLE" {
+            // The program gets control after an abend, at any statement.
+            if cics.option("PROGRAM").is_some() {
+                tell("abend-program");
             }
+            let is_there = |label: &str| p.procedures.iter().any(|x| x.name.eq_ignore_ascii_case(label));
+            if cics.options.iter().any(|(name, label)| !["PROGRAM", "RESP", "RESP2"].contains(&&name[..]) && !is_there(label)) {
+                tell("handle-label");
+            }
+        }
+        if super::handles::names_unknown_condition(t) {
+            tell("handle-condition");
+        }
+    }
+    // HANDLE ABEND LABEL: any statement may end with a program check (SC34-7401-00, p. 372), and only
+    // the commands have an edge to the label.
+    for s in &p.flow.steps {
+        if let (StepKind::Statement(t), true) = (&s.kind, s.cases.iter().any(|c| matches!(&c.1, Case::Cics(n) if n == "ABEND"))) {
+            out.entry(Rc::as_ptr(t)).or_default().push("abend");
         }
     }
     out

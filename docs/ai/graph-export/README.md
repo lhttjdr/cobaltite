@@ -375,7 +375,7 @@ Each `FLOWS_TO` edge has a `case`:
 | `return` | from the last block of the procedure performed back to the block after the PERFORM |
 | `loop`, `loop-exit` | the test of PERFORM TIMES, UNTIL and VARYING: back into the loop, and out |
 | `sqlerror`, `sqlwarning`, `notfound` | EXEC SQL, through the WHENEVER in force |
-| `cics:<condition>` | EXEC CICS, through HANDLE CONDITION or RESP |
+| `cics:<condition>` | EXEC CICS, to a label of HANDLE CONDITION, AID or ABEND |
 | `declarative` | from a statement to a USE procedure which can run for it |
 
 A block with no `FLOWS_TO` edge out ends the run unit or the program. Its last statement has `ends`.
@@ -408,9 +408,21 @@ How the edges are made:
   last statement goes back to it with `next`.
 - The end of a procedure also goes on to the next procedure (`next`), as when it is not performed.
 - EXEC SQL keeps the case of its WHENEVER also when it performs (DO PERFORM).
-- EXEC CICS goes to the labels of HANDLE CONDITION, AID and ABEND from the command that sets them,
-  `cics:<condition>` as written (`cics:NOTFND`; `cics:ABEND` for HANDLE ABEND LABEL). CICS goes there
-  at some later command; the edge stands for that.
+- EXEC CICS goes to a label of HANDLE CONDITION, AID or ABEND from each command at which that may be active and which
+  can fail so, `cics:<condition>` as written (`cics:NOTFND`; `cics:PF3`; `cics:ABEND` for HANDLE ABEND LABEL), not
+  from the HANDLE (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 314 to 320, 418, 424):
+  - a later HANDLE or IGNORE CONDITION of the same condition, PUSH HANDLE and POP HANDLE are followed along the control flow;
+  - with RESP or NOHANDLE a command goes to no label of HANDLE CONDITION or AID;
+  - a command goes to the label only for a condition which its section of the reference lists, and to that of ERROR for one which
+    nothing names and which ends the task by default. A command which the reference does not have, such as INQUIRE FILE, can have any;
+  - of the older conditions, DSIDERR is FILENOTFOUND, also in the case (`cics:FILENOTFOUND`), and INVTSREQ is one of RETRIEVE
+    (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, pp. 98, 283). One which no command has: [Unknown](#unknown);
+  - HANDLE AID: from RECEIVE and RECEIVE MAP;
+  - HANDLE ABEND: from ABEND without CANCEL, and from each command that has conditions, with RESP too, since the program which LINK
+    starts may abend. A program check at another statement goes to the label too: these ways have no edges, and the HANDLE ABEND
+    has `unknown: ["abend"]`.
+- XML PARSE performs its processing procedure for each event: the end of the procedure goes back to the XML PARSE with `loop`,
+  and to what follows it with `return` (Enterprise COBOL 6.4 Language Reference SC27-8713-03, pp. 491, 493).
 - `declarative`: from an OPEN, CLOSE, READ, WRITE, REWRITE, DELETE, START or UNLOCK to a USE AFTER
   ERROR section of the program, when the section names one of the files of the statement, or names
   a mode (INPUT, OUTPUT, I-O, EXTEND) that an OPEN of the program opens one of them in. The end of
@@ -426,10 +438,6 @@ How the edges are made:
   - GIVING: `declarative` from the end of the input procedure, or from the statement if there is none.
   - The end of the section also goes to its start, and from USING to a section for GIVING, `declarative`: more than one of
     these operations can fail.
-- Two more ways have no edges yet, so writes on them do not reach the reads behind them:
-  - XML PARSE: from the end of the processing procedure back to its start, for the next event;
-  - HANDLE CONDITION, AID and ABEND: from the command at which CICS goes to the label. A write between
-    the HANDLE and that command does not reach the label.
 
 ## Data flow
 
@@ -865,6 +873,11 @@ What the analysis cannot know is said so, never guessed.
   - `sql-name`: the text does not tell which table a column is of, or which table is changed. The edges of the
     other names are there;
   - `cics-dynamic`: PROGRAM, CHANNEL, CONTAINER or TRANSID names that are data items;
+  - `abend`: HANDLE ABEND LABEL. A program check at any statement goes to the label, and only commands of CICS have an edge to it;
+  - `abend-program`: HANDLE ABEND PROGRAM. That program gets control when the task ends abnormally, at any statement; there is no edge to it;
+  - `handle-label`: a HANDLE names a paragraph or section which the program does not have, as when its copybook is missing: no edge goes there;
+  - `handle-condition`: HANDLE or IGNORE CONDITION names a condition which no command of the reference has. Each command after it
+    without RESP or NOHANDLE has an edge to its label;
   - `alter`: ALTER of a procedure that is not known;
   - `file`: an input-output statement, SORT, MERGE, GENERATE or TERMINATE that names a file, a record or a report which is
     not declared, as when its copybook is missing, or a record name which more than one file has. Its `READS`, `WRITES`,
@@ -927,6 +940,8 @@ What the analysis cannot know is said so, never guessed.
 | `C::N`, `N OF C`, `TYPE C::N`: a `STATIC` item of the class C, in it or elsewhere in its file (Micro Focus) | no `USES` | `USES` and `REACHES` of N; `member` in `unknown` where N is not found, is private or C is in another file |
 | a `VALUETYPE-ID` (Micro Focus) | `program:PROGRAM` | the id has its name |
 | an EXEC CICS which gives an item an address, as `GETMAIN SET(ADDRESS OF LK)` | nothing told | `address` in `unknown` |
+| HANDLE CONDITION, AID or ABEND with a label | the way to the label starts at the HANDLE | it starts at each command which can fail so while the HANDLE may be active; `abend`, `abend-program`, `handle-label` or `handle-condition` in `unknown` where a way is not known |
+| XML PARSE with a processing procedure | no way back for the next event | `loop` from its end to the XML PARSE, and the `REACHES` through it |
 
 The `unknown` of a `Program` and of a `DataItem` is what a reader of format 21 or 22 may not look at, as `external`, `next-call` and `address` came with 22, and `member`, `alias` and `inherited-data` with 23: without it an edge which is not known looks like one that is not there.
 

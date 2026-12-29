@@ -1,6 +1,4 @@
 cause	edge	has	verbs	writers	kinds	in	shown by
-handlers	reaches	no-path	XML	ADD	working-storage	markup-xml-ibm	markup-xml-ibm
-handlers	reaches	no-path	ADD	ADD	working-storage	cics-handle-ibm	cics-handle-ibm
 debugging	reaches	no-path	*	*	working-storage	debugging|DB101A|DB104A|DB105A|DB201A|DB202A|DB203A|DB204A|DB205A	debugging
 debugging	reaches	no-path	MOVE	WRITE	file	DB202A	DB202A
 index-names	read	-	*	-	index|below:index	*	index-names

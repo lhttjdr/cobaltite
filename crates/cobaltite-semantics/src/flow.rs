@@ -784,6 +784,11 @@ impl Builder<'_> {
                     }
                 }
                 self.link(at, after, if at == step { Case::Next } else { Case::Return });
+                // The parser performs the procedure for each event, and may read its item again
+                // (Enterprise COBOL 6.4 Language Reference SC27-8713-03, pp. 491, 493).
+                if at != step && s.is_node_named("xmlParseStatement") {
+                    self.link(at, step, Case::Loop);
+                }
                 self.branches(&s, at, after, context, &Case::Next);
             }
             "exitStatement" => self.exit(&s, step, after, context),
