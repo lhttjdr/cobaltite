@@ -918,6 +918,7 @@ fn program<'a>(
         uses_pointers: l.uses_pointers.get(),
         holds_host_variables: l.holds_host_variables.get(),
         comma_is_point: p.pictures.decimal_point_is_comma,
+        unused_half: p.settings.rules.dialect().unused_half,
         ebcdic: p.settings.rules.storage.ebcdic == Some(true),
         source_encoding: l.source_encoding(),
         local: std::mem::take(&mut l.local),
@@ -1184,7 +1185,7 @@ impl<'a> Lowerer<'a> {
             | Operation::SetClass { .. } | Operation::Point { .. } | Operation::PointBy { .. } | Operation::Allocate { .. }
             | Operation::Free { .. } | Operation::Fill { .. } | Operation::String { .. } | Operation::Tally { .. }
             | Operation::Replace { .. } | Operation::Convert { .. } | Operation::Alter { .. } | Operation::Open { .. }
-            | Operation::Close { .. } | Operation::Read { .. } | Operation::Write { .. } | Operation::Print { .. }
+            | Operation::Close { .. } | Operation::DeleteFile { .. } | Operation::Read { .. } | Operation::Write { .. } | Operation::Print { .. }
             | Operation::PrintPage { .. } | Operation::Fail(_) | Operation::SaveFrame(_) | Operation::RestoreFrame(_)
             | Operation::Rewrite { .. } | Operation::Delete { .. } | Operation::Start { .. } | Operation::SortBegin { .. }
             | Operation::SortUsing { .. } | Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortDeclared { .. }
@@ -3180,6 +3181,9 @@ impl<'a> Lowerer<'a> {
             None if self.debug_item(&text).is_some() => return alone(self.debug_item(&text).expect("it is there")),
             Some(Definition::Other(i)) => match self.sum_counter(i, name)? {
                 Some(counter) => return alone(counter),
+                None if self.program.others[i].kind == "record key" => {
+                    return error(name, format!("{text} is the name of a split key, which only the KEY phrase of a READ and START can have (HRLHLHPDF209)"));
+                }
                 None => return error(name, format!("not supported: {text} here")),
             },
             _ => return error(name, format!("not supported: {text} here")),

@@ -237,9 +237,15 @@ impl Translator<'_> {
         let sixteen: Vec<ItemId> = p.own_items.clone().filter(is_sixteen).collect();
         let wide: Vec<ItemId> = sixteen.iter().copied().filter(is_wide).collect();
         self.fields.areas.tested.extend(sixteen.into_iter().filter(|i| used.contains(i)));
+        let halves = self.items_with_halves(used, in_use);
+        self.fields.areas.tested.extend(&halves);
         for item in others.into_iter().chain(self.items_with_any_characters()).chain(wide) {
             let first = first_of(p, item);
             self.add_views(first, in_use.get(&first).filter(|m| !m.is_empty()).cloned().unwrap_or(vec![item]));
+        }
+        for item in halves {
+            let first = first_of(p, item);
+            self.add_own_views(first, in_use.get(&first).filter(|m| !m.is_empty()).cloned().unwrap_or(vec![item]));
         }
         // Characters which a program called puts there stay as they are, and are looked at only where a number is used.
         for record in p.own_items.clone().filter(|r| p.items[*r].parent.is_none() && used.contains(r)) {

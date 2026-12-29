@@ -459,13 +459,14 @@ fn leaves_of(walk: &Walk, frames: &Frames, nodes: &[Node]) -> Vec<Node> {
 
 /// The statements for which a USE procedure can be executed when they are. SORT and MERGE have it in the flow:
 /// [`with_uses_of_sort`].
-const IO: [&str; 8] = [
+const IO: [&str; 9] = [
     "openStatement",
     "closeStatement",
     "readStatement",
     "writeStatement",
     "rewriteStatement",
     "deleteStatement",
+    "deleteFileStatement",
     "startStatement",
     "unlockStatement",
 ];

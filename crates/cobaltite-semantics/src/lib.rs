@@ -92,7 +92,7 @@ pub use index_items::with_index_names;
 pub use initialize::initialized;
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
 pub use uses::{correspond, first_there, leaves_its_table, share_storage, undecided, Access, Use};
-pub use syntax::{at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, word_count, whole_word_of};
+pub use syntax::{at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -655,7 +655,7 @@ pub struct OtherName {
     pub name_node: Rc<Tree>,
     /// E.g. "mnemonic name".
     pub kind: &'static str,
-    /// For the condition of a switch, the name of that, which can qualify it.
+    /// For the condition of a switch, the name of that, which can qualify it; for a split key, that of its file.
     pub switch: Option<String>,
     /// Whether the contained programs can use it.
     pub global: bool,
@@ -754,6 +754,8 @@ pub mod remarks {
     pub const ORACLE_IFDEF: &str = "lint.sql.oracle-ifdef";
     /// Host tables and scalars together in VALUES, of which only the first element is used.
     pub const VALUES_FIRST_ELEMENT: &str = "lint.sql.values-first-element";
+    /// Pro*COBOL: a literal in FOR, which one page calls illegal and others have in the syntax (10.2, 7-13, E-40).
+    pub const FOR_LITERAL: &str = "lint.sql.for-literal";
     /// A wrong value of the last COBSQLTYPE of PREPROCESS(cobsql), for which COBSQL uses Oracle (CSQL-I-003).
     pub const COBSQL_TYPE: &str = "lint.sql.cobsql-type";
     /// A directive of cobol.dir which the compiler of the chosen level does not have, and goes on without.
@@ -792,6 +794,7 @@ pub mod remarks {
         COMMAREA,
         ORACLE_IFDEF,
         VALUES_FIRST_ELEMENT,
+        FOR_LITERAL,
         COBSQL_TYPE,
         COBOL_DIR_REJECTED,
         NOT_IN_SET,
@@ -1166,6 +1169,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         pro_cobol::refuse_host_variables_in_copybooks(&mut model);
         pro_cobol::refuse_q_quotes(&mut model);
         pro_cobol::warn_of_mixed_values(&mut model);
+        pro_cobol::warn_of_literals_in_for(&mut model, options.oracle.release);
     }
     uses::analyze(&mut model, options);
     overlaps::check(&mut model);

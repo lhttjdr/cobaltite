@@ -1,8 +1,10 @@
 //! Helpers for reading the syntax tree.
 
+use std::collections::HashMap;
+use std::ops::Range;
 use std::rc::Rc;
 
-use cobaltite_core::data::{Tag, TokenRef};
+use cobaltite_core::data::{Tag, Token, TokenRef};
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::unspecified::{registry, Decision};
 
@@ -16,7 +18,23 @@ pub(crate) fn counts(t: &TokenRef) -> bool {
 /// The program text of a node, with comments and runs of whitespace as
 /// single spaces. Words and literals continued on a next line are put together.
 pub fn text_of(node: &Tree) -> String {
-    join(&node.tokens_after_preprocessing())
+    join(&node.tokens_after_preprocessing(), &mut |_, _| {})
+}
+
+/// [`text_of`] a node, and where in it the text of each of `parts` is, nodes in it; `None` for one without text.
+pub fn text_with_places(node: &Tree, parts: &[Rc<Tree>]) -> (String, Vec<Option<Range<usize>>>) {
+    let mut places: HashMap<*const Token, Range<usize>> = HashMap::new();
+    let text = join(&node.tokens_after_preprocessing(), &mut |t, place| {
+        places.insert(Rc::as_ptr(t), place);
+    });
+    let place_of = |part: &Rc<Tree>| {
+        let tokens = part.tokens_after_preprocessing();
+        let mut all = tokens.iter().filter_map(|t| places.get(&Rc::as_ptr(t)));
+        let first = all.next()?;
+        Some(first.start..all.next_back().unwrap_or(first).end)
+    };
+    let places = parts.iter().map(place_of).collect();
+    (text, places)
 }
 
 /// [MF] The word of a node as it is written, where IDENTIFIERLEN has cut it (GUID-E0DE015B); `None` where it has not.
@@ -26,7 +44,8 @@ pub fn whole_word_of(node: &Tree) -> Option<String> {
     is_cut.then(|| tokens.iter().filter(|t| counts(t) || t.has_tag(Tag::CUT_OFF)).map(|t| t.text()).collect())
 }
 
-fn join(tokens: &[TokenRef]) -> String {
+/// `placed` gets each token which is in the text, with its place there.
+fn join(tokens: &[TokenRef], placed: &mut dyn FnMut(&TokenRef, Range<usize>)) -> String {
     let mut s = String::new();
     let mut space = false;
     let mut continued = false;
@@ -65,7 +84,9 @@ fn join(tokens: &[TokenRef]) -> String {
         }
         space = false;
         continued = false;
+        let start = s.len();
         s.push_str(t.text());
+        placed(t, start..s.len());
     }
     s
 }
@@ -429,7 +450,7 @@ impl NotUnderstood {
         if self.within.is_node_named("connectStatement") || self.within.ancestor("connectStatement").is_some() {
             return "***".into();
         }
-        let text = join(&self.tokens);
+        let text = join(&self.tokens, &mut |_, _| {});
         if self.within.is_node_named("execSQLStatement") || self.within.ancestor("execSQLStatement").is_some() {
             return cobaltite_core::password::in_statement(&text).into_owned();
         }

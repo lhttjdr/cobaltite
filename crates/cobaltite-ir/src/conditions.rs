@@ -1304,6 +1304,12 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
         lowerer.shaped(&mut b, wanted, node)?;
         lowerer.host_arithmetic(&a, node)?;
         lowerer.host_arithmetic(&b, node)?;
+        // [GC] Not yet: the unused half bytes of a whole table.
+        if lowerer.dialect().unused_half == cobaltite_runtime::UnusedHalf::LeftOut {
+            if let Some(why) = crate::unused_half::refused(&a, &b) {
+                return error(node, why);
+            }
+        }
         return Ok(Condition::Numbers(a, relation, b));
     }
     // [MF] "Numeric and nonnumeric operands can be compared when their usage is not the same. The numeric operand is treated

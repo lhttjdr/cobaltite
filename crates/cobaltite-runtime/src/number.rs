@@ -8,7 +8,8 @@ use num_traits::{Signed, ToPrimitive};
 use crate::charset;
 use crate::decimal::power;
 use crate::national::{narrow, widen};
-use crate::{Arithmetic, Decimal, Fault, Form};
+use crate::{Arithmetic, Decimal, Exact, Fault, Form};
+pub use cobaltite_rules::of_dialect::UnusedHalf;
 pub use cobaltite_rules::{InvalidZoned, ZonedMoves};
 
 thread_local! {
@@ -17,6 +18,7 @@ thread_local! {
     static ZONED_MOVES: std::cell::Cell<ZonedMoves> = const { std::cell::Cell::new(ZonedMoves::ByValue) };
     static MICRO_FOCUS_NUMBERS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static NEAREST_FLOATS: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static UNUSED_HALF: std::cell::Cell<UnusedHalf> = const { std::cell::Cell::new(UnusedHalf::LeftOut) };
 }
 
 /// [MF] What [`Fault::Unpacked`] says: a COMP item with COMP"UNPACKED" has a digit byte other than 00h to 09h, or a sign
@@ -112,8 +114,7 @@ pub(crate) fn without_spaces_zero<T>(f: impl FnOnce() -> T) -> T {
 /// - a text which is moved to a number counts with 38 digits, the most a number has (HRLHLHPDF40G); 31 for the others;
 /// - the sign of a negative number stays when its digits are cut to zero: "the sign is moved into the receiving item
 ///   independently of any truncation of the absolute numeric data. It is possible, therefore, for the numeric value to be
-///   zero but for the sign to be negative" (HRLHLHDPF60RS005);
-/// - COMP-3 with an unused half byte which is not zero is the point UAR020.
+///   zero but for the sign to be negative" (HRLHLHDPF60RS005).
 pub fn set_micro_focus_numbers(on: bool) {
     MICRO_FOCUS_NUMBERS.with(|b| b.set(on));
 }
@@ -133,28 +134,57 @@ pub(crate) fn is_below_zero<A: Arithmetic>(number: &A) -> bool {
     number.order(&A::from(Decimal::ZERO)).is_lt()
 }
 
-/// [MF] COMP-3 has an unused half byte, `half`, which is not zero: decided with the policy of the running program (UAR020), `Err` with
-/// the refusal. Where it is accepted, the half byte is no digit of the number.
-fn unused_half(half: u8) -> Result<(), Fault> {
-    use cobaltite_rules::unspecified::Policy;
-    match crate::running::decide("UAR020", &Policy::default()).noted() {
+/// What the run unit does with the half byte which no digit of a packed item uses, before it starts (`unused-half-byte` of
+/// dialects/*.toml).
+pub fn set_unused_half(rule: UnusedHalf) {
+    UNUSED_HALF.with(|r| r.set(rule));
+}
+
+fn unused_half_rule() -> UnusedHalf {
+    UNUSED_HALF.with(|r| r.get())
+}
+
+/// What is decided on the unused half byte of a packed item with the policy of the running program, and at which point, if it is one.
+fn decided_on_unused_half() -> Option<(&'static str, cobaltite_rules::unspecified::Decision<'static>)> {
+    use crate::running::decide;
+    let policy = cobaltite_rules::unspecified::Policy::default();
+    match unused_half_rule() {
+        UnusedHalf::LeftOut => None,
+        UnusedHalf::MicroFocus => Some(("UAR020", decide("UAR020", &policy))),
+        UnusedHalf::NotTold | UnusedHalf::Numeric => Some(("UAR027", decide("UAR027", &policy))),
+    }
+}
+
+/// A packed item has an unused half byte, `half`, which is a digit but not zero: decided with the policy of the running program where
+/// it is a point, `Err` with the refusal. Where it is accepted, and for GnuCOBOL, the half byte is no digit of the number.
+fn unused_half(half: u8, is_comp_6: bool) -> Result<(), Fault> {
+    let Some((_, decision)) = decided_on_unused_half() else { return Ok(()) };
+    match decision.noted() {
         Ok(_left_out) => Ok(()),
-        Err(_) => Err(Fault::UnusedHalf(half)),
+        Err(_) => Err(Fault::UnusedHalf { half, is_comp_6 }),
     }
 }
 
 /// What [`Fault::UnusedHalf`] says; the Java translation throws the same text.
-pub fn unused_half_text(half: u8) -> String {
-    use cobaltite_rules::unspecified::{Decision, Policy};
-    let place = format!(
-        "not supported: reading a COMP-3 item whose first half byte, which none of its digits uses, is {half:X} and not zero \
-         (HRLHLHCLANU942, HRLHLHDPF60RU033)"
-    );
-    match crate::running::decide("UAR020", &Policy::default()) {
+pub fn unused_half_text(half: u8, is_comp_6: bool) -> String {
+    use cobaltite_rules::unspecified::Decision;
+    let (code, decision) = decided_on_unused_half().expect("a point");
+    let (usage, pages) = match (code, is_comp_6) {
+        ("UAR020", false) => ("COMP-3", "HRLHLHCLANU942, HRLHLHDPF60RU033"),
+        ("UAR020", true) => ("COMP-6", "HRCDRHCDIR21, HRLHLHCLANU942, HRLHLHDPF60RU033"),
+        (_, false) => ("COMP-3", UNUSED_HALF_PAGES),
+        (_, true) => ("COMP-6", UNUSED_HALF_PAGES),
+    };
+    let place = format!("not supported: reading a {usage} item whose first half byte, which none of its digits uses, is {half:X} and not zero ({pages})");
+    match decision {
         Decision::Refuse(r) => r.with(&place),
-        Decision::Accept { .. } => unreachable!("internal error: UAR020 is accepted here"),
+        Decision::Accept { .. } => unreachable!("internal error: {code} is accepted here"),
     }
 }
+
+/// The pages of UAR027.
+const UNUSED_HALF_PAGES: &str = "Enterprise COBOL 6.5 Programming Guide, PDF pp. 451 and 464; RM/COBOL 12 Language Reference, COMPUTATIONAL-3 Usage \
+                                 and COMPUTATIONAL-6 Usage; ANSI X3.23-1985, VI-47";
 
 /// [MF] Zero with the sign of a negative number is moved to or from a numeric-edited item which shows signs: decided with
 /// the policy of the running program (UAR022), `Err` with the refusal. Where it is accepted, it is zero without a sign.
@@ -504,26 +534,21 @@ impl Number {
             Repr::Packed => {
                 let mut value = Some(0i128);
                 let (last, rest) = bytes.split_last().ok_or(Fault::NotNumeric)?;
-                for n in rest.iter().flat_map(|b| [b >> 4, b & 15]).chain([last >> 4]) {
+                let unused = self.unused_half_of(bytes);
+                for n in rest.iter().flat_map(|b| [b >> 4, b & 15]).chain([last >> 4]).skip(unused.is_some() as usize) {
                     if n > 9 {
                         return Err(Fault::NotNumeric);
                     }
                     value = value.and_then(|v| v.checked_mul(10)?.checked_add(n as i128));
                 }
-                // With 38 digits the half byte which no digit uses can make 39 of them, more than a number has.
                 let value = value.filter(|v| *v < power(38)).ok_or(Fault::NotNumeric)?;
-                // [MF] "Any unused half bytes are set to zero" (HRLHLHCLANU942); with another one the contents are not
-                // valid, and no page tells what becomes of them.
-                let value = match bytes[0] >> 4 {
-                    half @ 1.. if self.digits % 2 == 0 && bytes.len() == self.digits as usize / 2 + 1 && zero_keeps_its_sign() => {
-                        if last & 15 <= 9 {
-                            return Err(Fault::NotNumeric);
-                        }
-                        unused_half(half)?;
-                        value % power(self.digits)
+                if let Some(half @ 1..) = unused {
+                    // With 38 digits another half byte makes 39 of them, more than a number has.
+                    if unused_half_rule() != UnusedHalf::LeftOut && (half > 9 || last & 15 <= 9 || self.digits == 38) {
+                        return Err(Fault::NotNumeric);
                     }
-                    _ => value,
-                };
+                    unused_half(half, false)?;
+                }
                 match last & 15 {
                     0..=9 => return Err(Fault::NotNumeric),
                     half if self.signed && self.signs.packed_negative(half) => -value,
@@ -531,12 +556,17 @@ impl Number {
                 }
             }
             Repr::UnsignedPacked => {
-                // Each half byte is a digit, also the one at the left which an odd number of digits does not use.
+                // Each half byte is a digit, also the one at the left which an odd number of digits does not use; for GnuCOBOL that one
+                // need not be.
                 let halves: Vec<u8> = bytes.iter().flat_map(|b| [b >> 4, b & 15]).collect();
-                if halves.iter().any(|n| *n > 9) {
+                let unused = halves.len().saturating_sub(self.digits as usize);
+                let checked = if unused_half_rule() == UnusedHalf::LeftOut { unused } else { 0 };
+                if halves[checked..].iter().any(|n| *n > 9) {
                     return Err(Fault::NotNumeric);
                 }
-                let unused = halves.len().saturating_sub(self.digits as usize);
+                if let Some(half @ 1..) = self.unused_half_of(bytes) {
+                    unused_half(half, true)?;
+                }
                 halves[unused..].iter().fold(0i128, |value, n| value * 10 + *n as i128)
             }
             Repr::Decimal => {
@@ -810,11 +840,14 @@ impl Number {
                 sign_ok && digits.iter().enumerate().all(digit)
             }
             Repr::Packed => {
-                let sign = bytes.last().map_or(0, |b| b & 15);
-                self.get(bytes).is_ok() && self.signs.packed_valid(self.signed, sign)
+                // Each half byte but the sign is a digit, also the one which no digit of the picture uses.
+                let Some((last, rest)) = bytes.split_last() else { return false };
+                let all_digits = last >> 4 <= 9 && rest.iter().all(|b| b >> 4 <= 9 && b & 15 <= 9);
+                let is_too_long = self.digits == 38 && unused_half_rule() != UnusedHalf::LeftOut && self.unused_half_of(bytes).is_some_and(|half| half != 0);
+                all_digits && !is_too_long && self.signs.packed_valid(self.signed, last & 15)
             }
             // Each byte has two digits (p. 219 of the Language Reference Manual of RM/COBOL).
-            Repr::UnsignedPacked => self.get(bytes).is_ok(),
+            Repr::UnsignedPacked => bytes.iter().all(|b| b >> 4 <= 9 && b & 15 <= 9),
             Repr::Decimal => {
                 let sign = bytes.last().copied();
                 let sign_ok = !self.signed || sign.is_some() && (sign == self.signs.decimal(true) || sign == self.signs.decimal(false));
@@ -913,12 +946,176 @@ impl Number {
         (!valid).then_some((at, new))
     }
 
-    /// [MF] The class test NUMERIC of a COMP-3 item with an unused half byte which is not zero is the point UAR020 too.
+    /// The class test NUMERIC of a packed item with an unused half byte which is not zero is the point UAR020 or UAR027 too, but
+    /// where the manual tells what is NUMERIC (RM/COBOL 12 Language Reference, Class Condition).
     pub fn refuses_unused_half(&self, bytes: &[u8]) -> Result<(), Fault> {
         match self.repr {
-            Repr::Packed => self.get(bytes).err().filter(|f| matches!(f, Fault::UnusedHalf(_))).map_or(Ok(()), Err),
+            Repr::Packed | Repr::UnsignedPacked if unused_half_rule() != UnusedHalf::Numeric => {
+                self.get(bytes).err().filter(|f| matches!(f, Fault::UnusedHalf { .. })).map_or(Ok(()), Err)
+            }
             _ => Ok(()),
         }
+    }
+
+    /// The first half byte of a packed item, where none of its digits uses it.
+    pub fn unused_half_of(&self, bytes: &[u8]) -> Option<u8> {
+        let has_one = match self.repr {
+            Repr::Packed => self.digits % 2 == 0,
+            Repr::UnsignedPacked => self.digits % 2 == 1,
+            _ => false,
+        };
+        (has_one && bytes.len() == self.digits as usize / 2 + 1).then(|| bytes[0] >> 4)
+    }
+
+    /// Whether the number is packed and has a half byte which none of its digits uses.
+    pub fn has_unused_half(&self) -> bool {
+        match self.repr {
+            Repr::Packed => self.digits % 2 == 0,
+            Repr::UnsignedPacked => self.digits % 2 == 1,
+            _ => false,
+        }
+    }
+
+    /// Of two packed numbers, whether a comparison of them can end the run with [`Self::refuses_compared`]: one has an unused half byte,
+    /// and they are not two for which cobc 3.2 always leaves it out. It does for integers of up to 18 digits, but not for COMP-6 with
+    /// COMP-6 of the same number of digits (measured for all pairs).
+    pub fn can_be_refused_compared(&self, other: &Number) -> bool {
+        let is_small_integer = |n: &Number| n.scale == 0 && n.digits <= 18;
+        let is_same_comp_6 = self.repr == Repr::UnsignedPacked && other.repr == Repr::UnsignedPacked && self.digits == other.digits;
+        let is_left_out = is_small_integer(self) && is_small_integer(other) && !is_same_comp_6;
+        (self.has_unused_half() || other.has_unused_half()) && !is_left_out
+    }
+
+    /// [GC] An item of a comparison in which cobc 3.2 may count the unused half byte, by the descriptions of both (measured;
+    /// `unused_half::compared` of cobaltite-ir): one which is not zero ends the run.
+    pub fn refuses_compared(&self, bytes: &[u8]) -> Result<(), Fault> {
+        if unused_half_rule() == UnusedHalf::LeftOut && self.unused_half_of(bytes).is_some_and(|half| half != 0) {
+            return Err(Fault::UnusedHalfCompared);
+        }
+        Ok(())
+    }
+
+    /// The order of two numbers of this description as keys of SORT and MERGE, each with its bytes. [GC] An unused half byte which is not
+    /// zero counts there as one more digit, 10 to 15 for A to F, as in cobc 3.2 (measured).
+    pub(crate) fn order_of_keys(&self, (a, x): (&[u8], Decimal), (b, y): (&[u8], Decimal)) -> std::cmp::Ordering {
+        let half = |bytes: &[u8]| self.unused_half_of(bytes).filter(|_| unused_half_rule() == UnusedHalf::LeftOut).unwrap_or(0) as i128;
+        let (p, q) = (half(a), half(b));
+        if p == 0 && q == 0 {
+            return x.compare(y);
+        }
+        let whole = |bytes: &[u8], half: i128, number: Decimal| {
+            let is_negative = self.repr == Repr::Packed && self.signed && bytes.last().is_some_and(|b| self.signs.packed_negative(b & 15));
+            if is_negative { (-half, -number.value.abs()) } else { (half, number.value.abs()) }
+        };
+        whole(a, p, x).cmp(&whole(b, q, y))
+    }
+
+    /// [GC] MOVE of a packed item whose unused half byte is not zero to a packed item, as cobc 3.2 does it (measured): the bytes as they
+    /// are to one of the same description; else its half bytes, that one too, aligned by the point and cut to the digits of the
+    /// receiver, so that the half byte is a digit of one with more digits before the point. `false` if it is no such MOVE.
+    pub(crate) fn moved_with_half(&self, bytes: &[u8], to: &Number, target: &mut [u8]) -> Result<bool, Fault> {
+        let is_packed = |n: &Number| matches!(n.repr, Repr::Packed | Repr::UnsignedPacked);
+        if unused_half_rule() != UnusedHalf::LeftOut || !is_packed(self) || !is_packed(to) || self.unused_half_of(bytes).is_none_or(|half| half == 0) {
+            return Ok(false);
+        }
+        let is_negative = self.get(bytes)?.value < 0 || self.repr == Repr::Packed && self.signed && bytes.last().is_some_and(|b| self.signs.packed_negative(b & 15));
+        if self == to {
+            target.copy_from_slice(bytes);
+            return Ok(true);
+        }
+        let halves = |bytes: &[u8]| bytes.iter().flat_map(|b| [b >> 4, b & 15]).collect::<Vec<u8>>();
+        let mut from = halves(bytes);
+        let mut out = vec![0; 2 * target.len()];
+        let signs = |n: &Number| (n.repr == Repr::Packed) as usize;
+        from.truncate(from.len() - signs(self));
+        // The place of a digit is counted from the point: 0 is that of the units.
+        let (from_end, to_end) = (from.len() as i64 - 1, (out.len() - signs(to)) as i64 - 1);
+        for place in -(to.scale as i64)..(to.digits as i64 - to.scale as i64) {
+            let at = from_end - (place + self.scale as i64);
+            if let Some(half) = usize::try_from(at).ok().and_then(|at| from.get(at)) {
+                out[(to_end - (place + to.scale as i64)) as usize] = *half;
+            }
+        }
+        if to.repr == Repr::Packed {
+            *out.last_mut().expect("a sign") = to.signs.packed(to.signed, is_negative);
+        }
+        for (b, two) in target.iter_mut().zip(out.chunks_exact(2)) {
+            *b = two[0] << 4 | two[1];
+        }
+        Ok(true)
+    }
+
+    /// [GC] What ADD, SUBTRACT and the step of PERFORM VARYING with a single number do with the unused half byte of a packed
+    /// item, as cobc 3.2 does it (measured). `number` is the sum, computed with the digits of the picture.
+    ///
+    /// - With a phrase for size errors, a half byte which is not zero is a digit too many: a size error, and the item stays.
+    /// - Without one, a `small` number and COMP-3 without decimals of up to 18 digits, not ROUNDED: where the amount grows, the
+    ///   half byte is one more digit of the sum, whose own carry is lost; where it shrinks, it becomes zero. Zero changes nothing,
+    ///   in any packed item.
+    /// - Otherwise `None`: the item is stored as by the other statements, with a half byte of zero.
+    ///
+    /// With P at the end of the PICTURE it depends on the amount whether the half byte counts, and with a phrase a carry goes into it: a
+    /// fault.
+    ///
+    /// A half byte which is no digit gives numbers without a meaning but in the second case: it is not a valid number.
+    pub fn add_with_half(&self, bytes: &mut [u8], number: &impl Arithmetic, rounded: bool, has_phrase: bool, small: bool) -> Result<Option<bool>, Fault> {
+        if unused_half_rule() != UnusedHalf::LeftOut {
+            return Ok(None);
+        }
+        let Some(half) = self.unused_half_of(bytes) else { return Ok(None) };
+        if self.scale < 0 {
+            let is_carried = || has_phrase && !self.put(&mut bytes.to_vec(), number.clone(), rounded, true);
+            return if half != 0 || is_carried() { Err(Fault::UnusedHalfWithP) } else { Ok(None) };
+        }
+        let is_small = small && !rounded && !has_phrase;
+        if !is_small {
+            return match half {
+                0 => Ok(None),
+                1..=9 => Ok(has_phrase.then_some(false)),
+                _ => Err(Fault::NotNumeric),
+            };
+        }
+        let present = self.get(bytes)?;
+        let added = Exact::from(present).opposite().sum(&number.exact(), Form { integer: 38, decimals: 0 })?;
+        if added.order(&Decimal::new(0, 0).into()).is_eq() {
+            return Ok(Some(true));
+        }
+        if self.repr != Repr::Packed || self.scale != 0 || self.digits > 18 {
+            return if half > 9 { Err(Fault::NotNumeric) } else { Ok(None) };
+        }
+        let mut added = added.decimal().and_then(|d| d.to_integer()).ok_or(Fault::NotNumeric)?;
+        // Only BINARY-LONG UNSIGNED is as large. cobc takes it as a signed number: SUBTRACT always, ADD to fewer than ten digits.
+        if added.abs() > i32::MAX as i128 && (added < 0 || self.digits < 10) {
+            if half == 0 {
+                // As any other receiver, with the number which the item has.
+                return Ok(None);
+            }
+            added -= added.signum() << 32;
+        }
+        let is_negative = self.signed && self.signs.packed_negative(bytes[bytes.len() - 1] & 15);
+        let (digits, amount, all) = (present.value.abs(), added.abs(), power(self.digits));
+        if (added < 0) != is_negative {
+            // It is stored with the sign of the difference, and without the half byte.
+            let left = present.value + added;
+            return Ok(Some(self.put(bytes, Decimal::new(left, 0), false, false)));
+        }
+        let sum = digits + amount;
+        let below = power(self.digits - 1);
+        let is_reached = amount >= below || digits % below + amount % below >= below;
+        let half = if half <= 9 || is_reached { (half as i128 + sum / all).rem_euclid(10) as u8 } else { half };
+        let sign = bytes[bytes.len() - 1] & 15;
+        let mut rest = sum % all;
+        for (i, b) in bytes.iter_mut().enumerate().rev() {
+            let mut next = || {
+                let digit = (rest % 10) as u8;
+                rest /= 10;
+                digit
+            };
+            let low = if i == self.digits as usize / 2 { sign } else { next() };
+            *b = next() << 4 | low;
+        }
+        bytes[0] |= half << 4;
+        Ok(Some(true))
     }
 
     /// [MF] Whether an item like this has the sign of a negative number whose digits are cut to zero (HRLHLHDPF60RS005):
@@ -1430,6 +1627,7 @@ mod tests {
     #[test]
     fn packed_38_digits_hrlhlhpdf40g() {
         let n = Number { repr: Repr::Packed, digits: 38, scale: 0, signed: false, signs: Signs::Ascii };
+        set_unused_half(UnusedHalf::MicroFocus);
         let mut bytes = [0x99; 20];
         bytes[19] = 0x9F;
         assert!(matches!(n.get(&bytes), Err(Fault::NotNumeric)));
@@ -1437,6 +1635,9 @@ mod tests {
         let mut least = [0; 20];
         (least[0], least[19]) = (0x10, 0x0F);
         assert!(matches!(n.get(&least), Err(Fault::NotNumeric)));
+        // [GC] The last 38 digits (cobc 3.2, measured).
+        set_unused_half(UnusedHalf::LeftOut);
+        assert_eq!((n.get(&least).unwrap().value, n.get(&bytes).unwrap().value), (0, 10i128.pow(38) - 1));
         bytes[0] = 0x09;
         assert_eq!(n.get(&bytes).unwrap().value, 10i128.pow(38) - 1);
     }
@@ -1469,17 +1670,96 @@ mod tests {
         assert_eq!(kept(of(Repr::Packed, true), 1, "-0.04", false), (false, vec![0x0C]));
     }
 
-    /// [MF] The unused half byte of COMP-3 is the point UAR020 where it is not zero, refused by default; other dialects read
-    /// it as before (HRLHLHCLANU942, HRLHLHDPF60RU033). An odd number of digits has none.
+    /// The unused half byte of COMP-3 where it is not zero: the point UAR020 for Micro Focus (HRLHLHCLANU942, HRLHLHDPF60RU033) and
+    /// UAR027 for IBM, RM/COBOL and ISO 1985, refused by default; GnuCOBOL leaves it out (cobc 3.2, measured). An odd number of
+    /// digits has none. COMP-6 has one with an odd number.
     #[test]
     fn the_unused_half_byte_hrlhlhclanu942_hrlhlhdpf60ru033() {
-        let n = |digits| Number { repr: Repr::Packed, digits, scale: 0, signed: false, signs: Signs::Ascii };
-        set_micro_focus_numbers(true);
-        assert!(matches!(n(4).get(&[0x12, 0x34, 0x5F]), Err(Fault::UnusedHalf(1))));
-        assert!(n(4).refuses_unused_half(&[0x12, 0x34, 0x5F]).is_err() && n(4).refuses_unused_half(&[0x02, 0x34, 0x5F]).is_ok());
-        assert_eq!(n(4).get(&[0x02, 0x34, 0x5F]).unwrap().value, 2345);
-        assert_eq!(n(5).get(&[0x12, 0x34, 0x5F]).unwrap().value, 12345);
-        set_micro_focus_numbers(false);
-        assert_eq!(n(4).get(&[0x12, 0x34, 0x5F]).unwrap().value, 12345);
+        let n = |repr, digits| Number { repr, digits, scale: 0, signed: false, signs: Signs::Ascii };
+        let (four, three) = (n(Repr::Packed, 4), n(Repr::UnsignedPacked, 3));
+        for rule in [UnusedHalf::MicroFocus, UnusedHalf::NotTold, UnusedHalf::Numeric] {
+            set_unused_half(rule);
+            assert!(matches!(four.get(&[0x12, 0x34, 0x5F]), Err(Fault::UnusedHalf { half: 1, is_comp_6: false })), "{rule:?}");
+            assert!(matches!(three.get(&[0x12, 0x34]), Err(Fault::UnusedHalf { half: 1, is_comp_6: true })), "{rule:?}");
+            let is_told = rule == UnusedHalf::Numeric;
+            assert_eq!((four.refuses_unused_half(&[0x12, 0x34, 0x5F]).is_ok(), three.refuses_unused_half(&[0x12, 0x34]).is_ok()), (is_told, is_told), "{rule:?}");
+            assert!(four.refuses_unused_half(&[0x02, 0x34, 0x5F]).is_ok(), "{rule:?}");
+            // A to F is no digit there either, and no point.
+            assert!(matches!(four.get(&[0xA2, 0x34, 0x5F]), Err(Fault::NotNumeric)) && matches!(three.get(&[0xA2, 0x34]), Err(Fault::NotNumeric)), "{rule:?}");
+            assert!(four.is_valid(&[0x12, 0x34, 0x5F]) && !four.is_valid(&[0xA2, 0x34, 0x5F]), "{rule:?}");
+        }
+        set_unused_half(UnusedHalf::LeftOut);
+        for (number, bytes) in [(four, vec![0x02, 0x34, 0x5F]), (four, vec![0x12, 0x34, 0x5F]), (four, vec![0xA2, 0x34, 0x5F])] {
+            assert_eq!(number.get(&bytes).unwrap().value, 2345, "{bytes:?}");
+        }
+        assert_eq!((three.get(&[0x12, 0x34]).unwrap().value, three.get(&[0xA2, 0x34]).unwrap().value), (234, 234));
+        assert_eq!(n(Repr::Packed, 5).get(&[0x12, 0x34, 0x5F]).unwrap().value, 12345);
+        assert!(four.is_valid(&[0x12, 0x34, 0x5F]) && !four.is_valid(&[0xA2, 0x34, 0x5F]) && !three.is_valid(&[0xA2, 0x34]));
+    }
+
+    /// ADD and SUBTRACT of a single number to a packed item, as cobc 3.2 does it (measured, NUM-601, 602, 606, 617 to 624, 626).
+    #[test]
+    fn adds_with_the_unused_half_byte_of_gnucobol() {
+        set_unused_half(UnusedHalf::LeftOut);
+        let item = |digits, signed| Number { repr: Repr::Packed, digits, scale: 0, signed, signs: Signs::Ascii };
+        // (what is stored or None, the bytes) after the amount is added to them.
+        let added = |signed, bytes: [u8; 3], amount: i128, phrase, small| {
+            let (n, mut bytes) = (item(4, signed), bytes);
+            let sum = Decimal::new(n.get(&bytes).unwrap().value + amount, 0);
+            let fits = n.add_with_half(&mut bytes, &sum, false, phrase, small);
+            (fits, bytes)
+        };
+        for (signed, bytes, amount, after) in [
+            (false, [0x12, 0x34, 0x5F], 1, [0x12, 0x34, 0x6F]),
+            (false, [0x12, 0x34, 0x5F], 0, [0x12, 0x34, 0x5F]),
+            (false, [0x12, 0x34, 0x5F], 9000, [0x21, 0x34, 0x5F]),
+            (true, [0x12, 0x34, 0x5D], -1, [0x12, 0x34, 0x6D]),
+            (true, [0x12, 0x34, 0x5D], 9000, [0x06, 0x65, 0x5C]),
+            (true, [0x10, 0x00, 0x0D], 1, [0x00, 0x00, 0x1C]),
+            (false, [0x12, 0x34, 0x5F], -9000, [0x06, 0x65, 0x5F]),
+            (false, [0x09, 0x99, 0x9F], 1, [0x10, 0x00, 0x0F]),
+            (false, [0x02, 0x34, 0x5F], 123_456, [0x25, 0x80, 0x1F]),
+            (false, [0x99, 0x99, 0x9F], 1, [0x00, 0x00, 0x0F]),
+            (false, [0x95, 0x00, 0x0F], 9000, [0x04, 0x00, 0x0F]),
+            (false, [0xA2, 0x34, 0x5F], 1, [0xA2, 0x34, 0x6F]),
+            (false, [0xA9, 0x99, 0x9F], 1, [0x10, 0x00, 0x0F]),
+            // BINARY-LONG UNSIGNED of 4294967295.
+            (false, [0x12, 0x34, 0x5F], 4_294_967_295, [0x02, 0x34, 0x4F]),
+            (false, [0x12, 0x34, 0x5F], -4_294_967_295, [0x12, 0x34, 0x6F]),
+        ] {
+            assert_eq!(added(signed, bytes, amount, false, true), (Ok(Some(true)), after), "{bytes:02X?} {amount}");
+        }
+        // With a phrase for size errors, and an addend which is not small.
+        assert_eq!(added(false, [0x12, 0x34, 0x5F], 1, true, true), (Ok(Some(false)), [0x12, 0x34, 0x5F]));
+        assert_eq!(added(false, [0x02, 0x34, 0x5F], 1, true, true).0, Ok(None));
+        assert_eq!(added(false, [0x12, 0x34, 0x5F], 1, false, false).0, Ok(None));
+        assert!(matches!(added(false, [0xA2, 0x34, 0x5F], 1, true, true).0, Err(Fault::NotNumeric)));
+    }
+
+    /// MOVE between packed items with an unused half byte which is not zero, as cobc 3.2 does it (measured).
+    #[test]
+    fn moves_with_the_unused_half_byte_of_gnucobol() {
+        let n = |repr, digits, scale, signed| Number { repr, digits, scale, signed, signs: Signs::Ascii };
+        let packed = |digits, scale, signed| n(Repr::Packed, digits, scale, signed);
+        let moved = |from: Number, bytes: &[u8], to: Number| {
+            let mut target = vec![0xEE; if to.repr == Repr::Packed { to.digits / 2 + 1 } else { to.digits.div_ceil(2) } as usize];
+            assert!(from.moved_with_half(bytes, &to, &mut target).unwrap());
+            target
+        };
+        set_unused_half(UnusedHalf::LeftOut);
+        let (four, bytes) = (packed(4, 0, false), [0x12, 0x34, 0x5F]);
+        assert_eq!(moved(four, &bytes, four), bytes);
+        assert_eq!(moved(four, &bytes, packed(5, 0, false)), bytes);
+        assert_eq!(moved(four, &bytes, packed(6, 0, true)), [0x00, 0x12, 0x34, 0x5C]);
+        assert_eq!(moved(four, &bytes, packed(4, 0, true)), [0x02, 0x34, 0x5C]);
+        assert_eq!(moved(four, &bytes, packed(3, 0, false)), [0x34, 0x5F]);
+        assert_eq!(moved(four, &bytes, packed(8, 4, false)), [0x02, 0x34, 0x50, 0x00, 0x0F]);
+        assert_eq!(moved(four, &bytes, n(Repr::UnsignedPacked, 5, 0, false)), [0x01, 0x23, 0x45]);
+        assert_eq!(moved(four, &bytes, n(Repr::UnsignedPacked, 4, 0, false)), [0x23, 0x45]);
+        assert_eq!(moved(four, &[0xA2, 0x34, 0x5F], packed(6, 0, false)), [0x00, 0xA2, 0x34, 0x5F]);
+        let three = n(Repr::UnsignedPacked, 3, 0, false);
+        assert_eq!(moved(three, &[0x12, 0x34], packed(5, 0, false)), [0x01, 0x23, 0x4F]);
+        assert_eq!(moved(three, &[0x12, 0x34], n(Repr::UnsignedPacked, 5, 2, false)), [0x02, 0x34, 0x00]);
+        assert!(!four.moved_with_half(&[0x02, 0x34, 0x5F], &four, &mut [0; 3]).unwrap());
     }
 }

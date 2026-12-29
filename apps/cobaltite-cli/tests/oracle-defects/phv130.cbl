@@ -48,7 +48,7 @@
            EXEC SQL DELETE FROM (SELECT K, V FROM (SELECT 1 K, 1 V
              FROM DUAL) MODEL DIMENSION BY (K) MEASURES (V)
              RULES (V[2] = V[1])) END-EXEC.
-      * m17: FOR with a literal (10.2 7-13: illegal).
+      * m17: FOR with a literal (10.2 7-13, E-40).
            EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
              'DROP TABLE CBL_M17'; EXCEPTION WHEN OTHERS THEN NULL; END;
              END-EXEC.

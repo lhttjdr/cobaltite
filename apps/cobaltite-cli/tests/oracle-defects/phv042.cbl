@@ -37,10 +37,10 @@
        01 ROW-TEXT PIC X(80).
        01 ROW-IND PIC S9(4) COMP.
        01 C20-G1.
-           05 C20-X PIC C20-X(2) VALUE "a1".
+           05 C20-X PIC X(2) VALUE "a1".
            05 C20-Y PIC S9(4) COMP VALUE 1.
        01 C20-G2.
-           05 C20-X PIC C20-X(2) VALUE "a2".
+           05 C20-X PIC X(2) VALUE "a2".
            05 C20-Y PIC S9(4) COMP VALUE 2.
        PROCEDURE DIVISION.
        MAIN-P.

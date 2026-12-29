@@ -1368,6 +1368,11 @@ fn bound_text(text: &str, block: bool, into_stays: bool, each: bool) -> Result<(
         while chars.get(j).is_some_and(|c| c.is_whitespace()) {
             j += 1;
         }
+        // :X :I, of a static statement: the indicator is "prefixed with a colon and appended to its associated host variable" (2-5), and
+        // the parts of a statement can have blanks between them. In the text of dynamic SQL each is a place-holder.
+        if !each && chars.get(j) == Some(&':') && chars.get(j + 1).is_some_and(|&c| is_name(c) && c != '-') {
+            return name(j + 1);
+        }
         let word: String = chars[j..].iter().take_while(|&&c| is_name(c)).collect();
         if word.eq_ignore_ascii_case("INDICATOR") {
             let mut k = j + word.len();
@@ -1807,6 +1812,15 @@ mod tests {
         let (text, names) = bound("BEGIN :A := q'[it's :X]'; :B := Nq'!it's :Y!'; :C := SQ'it'; :D := q'(')'; END;").unwrap();
         assert_eq!(text, "BEGIN :1 := q'[it's :X]'; :2 := Nq'!it's :Y!'; :3 := SQ'it'; :4 := q'(')'; END;");
         assert_eq!(names, ["A", "B", "C", "D"]);
+        // The indicator after a blank or a new line (Pro*COBOL Programmer's Guide 10.2, 2-5, 4-19), also in a block, where `:A := :B` has none.
+        let (text, names) = bound("INSERT INTO T VALUES (:K :K-I, :V\n:V-I, :W INDICATOR:W-I)").unwrap();
+        assert_eq!((text.as_str(), names), ("INSERT INTO T VALUES (:1, :2, :3)", ["K", "V", "W"].map(String::from).to_vec()));
+        let (text, names) = bound("BEGIN P(:V :I); :A := :B; :A:=:B; FOR J IN :N..:K LOOP NULL; END LOOP; END;").unwrap();
+        assert_eq!(text, "BEGIN P(:1); :2 := :3; :2:=:3; FOR J IN :4 ..:5 LOOP NULL; END LOOP; END;");
+        assert_eq!(names, ["V", "A", "B", "N", "K"]);
+        // The text of dynamic SQL is the program's own: each is a place-holder.
+        let (text, names) = bound_dynamic("INSERT INTO T VALUES (:A :B)").unwrap();
+        assert_eq!((text.as_str(), names), ("INSERT INTO T VALUES (:1 :2)", ["A", "B"].map(String::from).to_vec()));
         // INTO of INSERT is not that of a query.
         let (text, _) = bound("INSERT INTO EMP (EMPNO) VALUES (:ID)").unwrap();
         assert_eq!(text, "INSERT INTO EMP (EMPNO) VALUES (:1)");

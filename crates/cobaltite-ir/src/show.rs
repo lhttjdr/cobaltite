@@ -22,7 +22,10 @@ impl Display for Program {
             x.outer.iter().try_for_each(|(up, id)| writeln!(f, "    file {id} of the program {up} further out"))?;
             if let Some(k) = &x.keyed {
                 writeln!(f, "    {:?} by {}", k.access, if k.keys.is_empty() { "number" } else { "keys" })?;
-                k.keys.iter().try_for_each(|k| writeln!(f, "    key {}..{}", k.place.start, k.place.end))?;
+                k.keys.iter().try_for_each(|k| {
+                    let parts: Vec<String> = k.parts().map(|p| format!("{}..{}", p.start, p.end)).collect();
+                    writeln!(f, "    key {}", parts.join(" "))
+                })?;
             }
             if let Some(l) = &x.linage {
                 write!(f, "    pages of {} lines, {} above and {} below", l.lines, l.top, l.bottom)?;
@@ -172,19 +175,22 @@ impl Display for Operation {
                 phrases.iter().try_for_each(|(p, by)| write!(f, " replace {p} by {by}"))
             }
             Operation::Convert { item, from, to, region } => write!(f, "inspect {item} convert {from} to {to}{region}"),
-            Operation::Open { file, mode, no_rewind, locking } => {
+            Operation::Open { file, mode, no_rewind, locking, reversed } => {
                 let locking = locking.map(|l| format!(" locking {}", format!("{l:?}").to_lowercase())).unwrap_or_default();
-                write!(f, "open {file} {}{}{locking}", format!("{mode:?}").to_lowercase(), if *no_rewind { " without rewinding" } else { "" })
+                let how = if *no_rewind { " without rewinding" } else if *reversed { " reversed" } else { "" };
+                write!(f, "open {file} {}{how}{locking}", format!("{mode:?}").to_lowercase())
             }
             Operation::Alter { paragraph, to } => write!(f, "alter #{paragraph} to go to {to}"),
             Operation::Close { file, how: Closing::Simple } => write!(f, "close {file}"),
             Operation::Close { file, how } => write!(f, "close {file} {how:?}"),
+            Operation::DeleteFile { file } => write!(f, "delete the file {file}"),
             Operation::Read { file, by: Reading::Next, .. } => write!(f, "read {file}"),
             Operation::Read { file, by: Reading::Previous, .. } => write!(f, "read {file} backwards"),
             Operation::Read { file, by: Reading::Key(k), .. } => write!(f, "read {file} by key {k}"),
             Operation::Delete { file, .. } => write!(f, "delete from {file}"),
-            Operation::Start { file, key, length, relation, .. } => {
-                write!(f, "start {file} with key {key}, {length} bytes, {relation:?}")
+            Operation::Start { file, key, length, size, relation, .. } => {
+                write!(f, "start {file} with key {key}, {length} bytes, {relation:?}")?;
+                size.iter().try_for_each(|s| write!(f, ", size {s}"))
             }
             Operation::SortBegin { file, .. } => write!(f, "begin to sort {file}"),
             Operation::SortUsing { file, from, .. } => write!(f, "release all of {from} to {file}"),

@@ -29,7 +29,7 @@ const NONE: &str = include_str!("../dialects/none.toml");
 macro_rules! named {
     ($(#[$doc:meta])* $type:ident { $($(#[$of:meta])* $value:ident = $name:literal,)* }) => {
         $(#[$doc])*
-        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
         pub enum $type { $($(#[$of])* $value,)* }
 
         impl $type {
@@ -92,6 +92,20 @@ named! {
 named! {
     /// What NUMVAL-C takes where the program has PICTURE SYMBOL and the function no argument for it.
     PictureSymbol { NotTold = "not-told", String = "string", Symbol = "symbol", }
+}
+named! {
+    /// The half byte which no digit of a packed item uses, COMP-3 with an even number of digits or COMP-6 with an odd one, where it
+    /// is a digit but not zero.
+    UnusedHalf {
+        /// It is left out where the number is read, and goes along where a MOVE or an ADD to a packed item has a place for it.
+        LeftOut = "left-out",
+        /// The point UAR020 decides, also on the class test NUMERIC.
+        MicroFocus = "micro-focus",
+        /// The point UAR027 decides, also on the class test NUMERIC.
+        NotTold = "not-told",
+        /// The point UAR027 decides, and the item is NUMERIC.
+        Numeric = "numeric",
+    }
 }
 named! {
     /// What can follow the first argument of TRIM.
@@ -190,6 +204,8 @@ of_dialect! {
     operands_in_parentheses: InParentheses = "operands-in-parentheses", InParentheses::read;
     json_and_xml_of_micro_focus: bool = "json-and-xml-of-micro-focus", yes_or_no;
     string_receivers: StringReceivers = "string-receivers", StringReceivers::read;
+    file_forms_of_micro_focus: bool = "file-forms-of-micro-focus", yes_or_no;
+    unused_half: UnusedHalf = "unused-half-byte", UnusedHalf::read;
 }
 
 /// The values of a file, or of an entry of its `since`, by their keys.

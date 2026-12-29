@@ -203,7 +203,7 @@ bytes of UTF-8.
     counts them (7-6, 8-6). Test: tests/oracle/sqlrows.
 - An error of a row comes with the statement which fetches it: [rows fetched ahead](#rows-fetched-ahead).
 - `INSERT`, `UPDATE`, `DELETE` and `MERGE` with host tables, also of `USING` in dynamic SQL, are one execution
-  for all elements, or for those of `FOR :n` (G 7-9 to 7-12).
+  for all elements, or for those of `FOR :n` (G 7-9 to 7-12). A group in `VALUES` goes as its items ([groups and FOR](sql.md#procobol-groups-and-for)).
   - `SQLERRD(3)` has the rows processed, of all elements together. An error stops at its row, and
     `SQLERRD(3)` then has the rows before it (7-6): Oracle Free gave 1 for a duplicate key in the second row.
   - `UPDATE` and `DELETE` which find no row for any element are NOT FOUND, as without tables (8-7, 8-15).

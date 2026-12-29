@@ -1079,7 +1079,7 @@ fn disk_for_undeclared_items_and_relative_files_bkfhfhnames005_hrlhlhpdf209() {
 /// What stays refused of the devices: KEYBOARD, DISPLAY and FILE for a relative or indexed file, whose formats 3 and 4 have only DISK
 /// (HRLHLHPDF208IMG, HRLHLHPDF209IMG), and any for a sort file, whose format 5 has names alone after TO (HRLHLHPDF210IMG: the
 /// drawings of HRLHLHPDF209); a qualifier after EXTERNAL (BKFHFHNAMES006: a COBOL word) or with ASSIGN"EXTERNAL" (UFI026), a literal after
-/// DYNAMIC, and a device without a name (HRLHLHPDF209).
+/// DYNAMIC, and a device without a name, but DISK, also with EXTERNAL or DYNAMIC (HRLHLHPDF209; FILES-224, 994, 995).
 #[test]
 fn devices_which_are_refused_hrlhlhpdf209_bkfhfhnames006() {
     let groups = |source: &str| source.replace("01 S PIC XX.", "01 S PIC XX.\n01 G.\n  05 N PIC X(20) VALUE 'n.txt'.");
@@ -1098,9 +1098,10 @@ fn devices_which_are_refused_hrlhlhpdf209_bkfhfhnames006() {
             refused(lowered_at(&source("$SET ASSIGN\"EXTERNAL\"", to), "MF", levels), &["not supported: a file assigned to N OF G with ASSIGN\"EXTERNAL\"", "(UFI026 ", "; no level accepts it)"]);
         }
     }
-    for to in ["DISK", "KEYBOARD", "DISPLAY", "DYNAMIC DISK"] {
+    for to in ["KEYBOARD", "DISPLAY"] {
         refused(lowered(&source("", to)), &["not supported: ASSIGN TO"]);
     }
+    refused(lowered(&source("", "DISK FILE")), &["not understood: SELECT DATAF ASSIGN TO DISK FILE"]);
 }
 
 /// UFI017: with ASSIGN"EXTERNAL" only what is after the last hyphen of a word counts (HRLHLHPDF209), but ASSIGN-PRINTER()

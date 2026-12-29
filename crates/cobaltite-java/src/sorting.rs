@@ -48,7 +48,7 @@ impl Translator<'_> {
         let code = match &*k.kind {
             // As the interpreter reads it, also if it is not a number.
             Kind::Number(n) => match decimal(n, length, &x, &k.name) {
-                Some(value) => format!("CobolSort.number({position}, {length}, {x} -> {value})"),
+                Some(value) => format!("CobolSort.number({position}, {length}, {x} -> {})", self.key_with_half(n, &x, value)),
                 None => return self.no(format!("SORT by {}", k.name)),
             },
             // By the value (HRLHLHPDFC04 of Micro Focus, the only one for which the lowering takes such a key).

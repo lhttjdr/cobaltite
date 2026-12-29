@@ -26,7 +26,7 @@ use std::time::{Duration, SystemTime};
 use crate::charset;
 use crate::file_keys::{self, FileKeys};
 use crate::headed::{Headed, FILE_HEADER};
-use crate::files::{self, FileRules, OpenMode, Organization, Status, AT_END, BROKEN_INDEX, OK, RECORD_LOCKED, WAS_MISSING};
+use crate::files::{self, FileRules, OpenMode, Organization, Status, AT_END, BROKEN_INDEX, OK, RECORD_LOCKED, RECORD_ZERO, WAS_MISSING};
 use crate::one_path::{KeyedLayout, LockedBy};
 use crate::record_locks::{Doubt, ReadLock, RecordLocks, Table};
 use crate::run_records::{self, Area, Entry, RunRecords};
@@ -48,12 +48,36 @@ pub struct Key {
     /// [MF] SUPPRESS of an alternate key: a record whose key has only this character is not in the index of the key (fhmisc, fhexfh).
     #[serde(default)]
     pub sparse: Option<u8>,
+    /// [MF] The parts of a split key after `place`, "in the order specified" (HRLHLHPDF209): its value is all of them, one after the other.
+    #[serde(default)]
+    pub more: Vec<Range<usize>>,
 }
 
 impl Key {
+    /// Where it is, part for part.
+    pub fn parts(&self) -> impl Iterator<Item = &Range<usize>> {
+        std::iter::once(&self.place).chain(&self.more)
+    }
+
+    /// How many bytes its value has.
+    pub fn length(&self) -> usize {
+        self.parts().map(|p| p.len()).sum()
+    }
+
+    /// The byte after the last one which it has in a record.
+    pub fn end(&self) -> usize {
+        self.parts().map(|p| p.end).max().unwrap_or(0)
+    }
+
+    /// The value in a record, which is long enough.
+    fn value(&self, record: &[u8]) -> Vec<u8> {
+        self.parts().flat_map(|p| &record[p.clone()]).copied().collect()
+    }
+
+
     /// The value which a record has in the index of this key, or none for one which is suppressed there.
-    fn value_of<'a>(&self, record: &'a [u8]) -> Option<&'a [u8]> {
-        let value = &record[self.place.clone()];
+    fn value_of(&self, record: &[u8]) -> Option<Vec<u8>> {
+        let value = self.value(record);
         (!self.sparse.is_some_and(|c| value.iter().all(|&b| b == c))).then_some(value)
     }
 }
@@ -245,6 +269,8 @@ pub(crate) enum Stopped {
     First(cobaltite_rules::unspecified::Refusal),
     /// [MF] REWRITE of a line by a shorter one: UFI009.
     ShorterLine(cobaltite_rules::unspecified::Refusal),
+    /// [MF] A point which no page settles, and what the file or the record is: UFI066 and UFI067.
+    Unknown(cobaltite_rules::unspecified::Refusal, &'static str),
     /// The changes beside the data file cannot be read while the file is open.
     Side(String),
     /// [MF] With NOKEYCHECK the record key of the program is not that of the file, and the statement uses it without naming it: URR055.
@@ -260,6 +286,7 @@ impl Stopped {
             Stopped::Lock(r, true) => r.with(&format!("{of_record}, as it is not known whether another run still has it locked")),
             Stopped::Lock(r, false) => r.with(&format!("{of_record}, as it is not known whether another file of the run unit still has it locked")),
             Stopped::First(r) => r.with(&format!("not supported: READ NEXT of the file {name} after READ PREVIOUS found no record before the first one")),
+            Stopped::Unknown(r, what) => r.with(&format!("not supported: {statement} of the file {name}, {what}")),
             Stopped::OtherKey(why) => format!("{of_record} {why}"),
             Stopped::ShorterLine(r) => r.with(&format!("not supported: {statement} by a shorter one of the line of the file {name} which was read last")),
             Stopped::Side(why) => format!("not supported: {statement} of a record of the file {name}: {why}"),
@@ -599,6 +626,7 @@ pub struct KeyedFile {
     rules: FileRules,
     is_optional: bool,
     is_optional_for_update: bool,
+    is_not_optional: bool,
     open: Option<Open>,
     /// See [`KeyedFile::with_fits`].
     fits: Option<(usize, usize)>,
@@ -700,6 +728,7 @@ impl KeyedFile {
             rules,
             is_optional: false,
             is_optional_for_update: false,
+            is_not_optional: false,
             open: None,
             fits: None,
             unchecked: None,
@@ -818,6 +847,15 @@ impl KeyedFile {
     /// See [`SequentialFile::optional_for_update`](crate::files::SequentialFile::optional_for_update).
     pub fn optional_for_update(self, is_optional_for_update: bool) -> KeyedFile {
         KeyedFile { is_optional_for_update, ..self }
+    }
+
+    /// See [`SequentialFile::not_optional`](crate::files::SequentialFile::not_optional).
+    pub fn not_optional(self, is_not_optional: bool) -> KeyedFile {
+        KeyedFile { is_not_optional, ..self }
+    }
+
+    fn makes(&self, mode: OpenMode) -> bool {
+        self.is_optional || self.is_optional_for_update && files::is_made_for_update(mode, self.is_not_optional)
     }
 
     /// It is open, but not there.
@@ -1029,7 +1067,7 @@ impl KeyedFile {
 
     /// [MF] Before an OPEN: why it is refused, if it is. UFI055 as in [`files::decide_folder`].
     pub(crate) fn refused_before(&self, name: &str, path: &Path, mode: OpenMode) -> Result<(), String> {
-        let makes = self.is_optional || self.is_optional_for_update && matches!(mode, OpenMode::Both | OpenMode::Extend);
+        let makes = self.makes(mode);
         if !self.rules.has_micro_focus_statuses || mode == OpenMode::Output {
             return Ok(());
         }
@@ -1666,8 +1704,10 @@ impl KeyedFile {
         }
         match entry.kind {
             run_records::WRITE => {
-                let Some(first) = record.bytes.get(self.keys[0].place.clone()) else { return };
-                let key = first.to_vec();
+                if record.bytes.len() < self.keys[0].end() {
+                    return;
+                }
+                let key = self.keys[0].value(&record.bytes);
                 if ledger.ordinals.len() <= entry.number as usize {
                     ledger.ordinals.resize(entry.number as usize + 1, None);
                 }
@@ -1888,7 +1928,7 @@ impl KeyedFile {
         if self.rules.has_micro_focus_statuses && matches!(mode, OpenMode::Both | OpenMode::Extend) && files::is_write_protected(path) {
             return *b"37";
         }
-        let is_optional = self.is_optional || self.is_optional_for_update && matches!(mode, OpenMode::Both | OpenMode::Extend);
+        let is_optional = self.makes(mode);
         let was_missing = is_optional && mode != OpenMode::Output && matches!(path.try_exists(), Ok(false));
         let is_missing = was_missing && mode == OpenMode::Input;
         let gnucobol_relative = self.rules.has_gnucobol_statuses && self.keys.is_empty();
@@ -2018,7 +2058,7 @@ impl KeyedFile {
                 for ((k, others), place) in self.keys.iter().skip(1).zip(&mut open.others).zip(&places) {
                     // A suppressed one has no place.
                     match k.value_of(&record.bytes) {
-                        Some(value) if place[i] > 0 => _ = others.insert([value, &place[i].to_be_bytes()].concat(), key.clone()),
+                        Some(value) if place[i] > 0 => _ = others.insert([&value[..], &place[i].to_be_bytes()].concat(), key.clone()),
                         None if place[i] == 0 => {}
                         _ => {
                             self.keys_differ = self.recorded.is_none();
@@ -2143,7 +2183,7 @@ impl KeyedFile {
         if content.get(12..16) == Some(&[0x62, 0x31, 5, 0]) {
             return None;
         }
-        let key_of = |r: &[u8]| r.get(self.keys[0].place.clone()).map(<[u8]>::to_vec);
+        let key_of = |r: &[u8]| (r.len() >= self.keys[0].end()).then(|| self.keys[0].value(r));
         let mut rest = content;
         let mut places = Vec::new();
         if orders {
@@ -2178,7 +2218,7 @@ impl KeyedFile {
                 }
             };
             let record = rest.get(header..header + length).filter(|r| r.len() <= self.largest)?;
-            if self.keys.iter().any(|k| k.place.end > length) {
+            if self.keys.iter().any(|k| k.end() > length) {
                 return None;
             }
             out.push((key_of(record)?, Record { bytes: record.to_vec(), length }));
@@ -2563,7 +2603,7 @@ impl KeyedFile {
     /// Whether another record has the value of a key which has no duplicates.
     fn conflict(&self, open: &Open, key: &[u8], record: &[u8]) -> bool {
         self.keys.iter().skip(1).zip(&open.others).any(|(k, others)| {
-            !k.duplicates && k.value_of(record).is_some_and(|value| same(others, value).any(|(_, first)| first != key))
+            !k.duplicates && k.value_of(record).is_some_and(|value| same(others, &value).any(|(_, first)| first != key))
         })
     }
 
@@ -2571,10 +2611,10 @@ impl KeyedFile {
         open.written += 1;
         for (k, others) in self.keys.iter().skip(1).zip(&mut open.others) {
             let Some(value) = k.value_of(record) else { continue };
-            let old = same(others, value).any(|(_, first)| *first == key);
+            let old = same(others, &value).any(|(_, first)| *first == key);
             // It keeps its place among those with the same value.
             if !old {
-                others.insert([value, &open.written.to_be_bytes()].concat(), key.to_vec());
+                others.insert([&value[..], &open.written.to_be_bytes()].concat(), key.to_vec());
             }
         }
     }
@@ -2583,10 +2623,10 @@ impl KeyedFile {
     fn remove_others(&self, open: &mut Open, key: &[u8], record: &[u8], except: Option<&[u8]>) {
         for (k, others) in self.keys.iter().skip(1).zip(&mut open.others) {
             let Some(value) = k.value_of(record) else { continue };
-            if except.is_some_and(|e| &e[k.place.clone()] == value) {
+            if except.is_some_and(|e| k.value(e) == value) {
                 continue;
             }
-            let old = same(others, value).find(|(_, first)| *first == key).map(|(k, _)| k.clone());
+            let old = same(others, &value).find(|(_, first)| *first == key).map(|(k, _)| k.clone());
             old.map(|k| others.remove(&k));
         }
     }
@@ -2595,7 +2635,7 @@ impl KeyedFile {
     /// of it, and the status is 00: 02 is for a write which "created a duplicate key value" (HRLHLPDF613U903, HRLHLPDF613U904).
     fn has_duplicates(&self, open: &Open, record: &[u8]) -> bool {
         !self.rules.has_gnucobol_statuses
-            && self.keys.iter().skip(1).zip(&open.others).any(|(k, o)| k.value_of(record).is_some_and(|value| same(o, value).nth(1).is_some()))
+            && self.keys.iter().skip(1).zip(&open.others).any(|(k, o)| k.value_of(record).is_some_and(|value| same(o, &value).nth(1).is_some()))
     }
 
     // -- statements ----------------------------------------------------------
@@ -2662,13 +2702,17 @@ impl KeyedFile {
             };
             let next = || last() + 1;
             let n = if is_sequential { next() } else { number.unwrap_or(0) };
+            if n == 0 && self.rules.has_micro_focus_statuses {
+                return (RECORD_ZERO, None);
+            }
             if n == 0 || n > MAX_NUMBER || (n > self.last_number && !self.rules.has_gnucobol_statuses) {
                 return (NO_SUCH_NUMBER, None);
             }
             (number_key(n), Some(n))
         } else {
-            (record[self.keys[0].place.clone()].to_vec(), None)
+            (self.keys[0].value(record), None)
         };
+        // [MF] An equal key is one out of order too: each has to be greater than those before it (NOSEQCHECK, HRFLRHEXFH1N).
         if is_sequential && !self.keys.is_empty() && open.last_written.as_ref().is_some_and(|last| *last >= key) {
             return (OUT_OF_ORDER, None);
         }
@@ -2799,7 +2843,7 @@ impl KeyedFile {
             return (AT_END, 0, None);
         }
         let value = match self.keys.get(index) {
-            Some(k) => area[k.place.clone()].to_vec(),
+            Some(k) => k.value(area),
             None => number_key(number.unwrap_or(0)),
         };
         if index == 0 {
@@ -2933,7 +2977,11 @@ impl KeyedFile {
         };
         let open = self.open.as_mut().expect("is open");
         let value = match self.keys.get(index) {
-            Some(k) => area[k.place.start..k.place.start + length].to_vec(),
+            Some(k) => {
+                let mut value = k.value(area);
+                value.truncate(length);
+                value
+            }
             None => number_key(number.unwrap_or(0)),
         };
         let found = match index {
@@ -2977,10 +3025,13 @@ impl KeyedFile {
             return Err(status);
         }
         let key = match self.keys.first() {
-            Some(k) => area[k.place.clone()].to_vec(),
+            Some(k) => k.value(area),
             None => number_key(number.unwrap_or(0)),
         };
-        if open.records.contains_key(&key) { Ok(key) } else { Err(NOT_FOUND) }
+        if open.records.contains_key(&key) {
+            return Ok(key);
+        }
+        Err(NOT_FOUND)
     }
 
     /// The record is at the start of the area.
@@ -2995,7 +3046,7 @@ impl KeyedFile {
         let record = &whole.bytes[..];
         let key = match self.current(open, record, number) {
             Ok(key) => key,
-            Err(NOT_FOUND) if self.knows_position() && self.conflict(open, &record[self.keys[0].place.clone()], record) => return EXISTS,
+            Err(NOT_FOUND) if self.knows_position() && self.conflict(open, &self.keys[0].value(record), record) => return EXISTS,
             Err(NOT_FOUND) if self.knows_position() => return OUT_OF_ORDER,
             Err(NOT_FOUND) if self.has_room(open, number) => return OK,
             Err(NOT_FOUND) if self.keeps_room() && number.unwrap_or(0) == 0 => return NO_SUCH_NUMBER,
@@ -3007,7 +3058,7 @@ impl KeyedFile {
         if self.is_locked(open, &key) {
             return RECORD_LOCKED;
         }
-        if self.keys.first().is_some_and(|k| record[k.place.clone()] != key[..]) {
+        if self.keys.first().is_some_and(|k| k.value(record) != key) {
             return OUT_OF_ORDER;
         }
         if self.conflict(open, &key, record) {
@@ -3105,7 +3156,7 @@ mod tests {
     fn directories() {
         let directory = std::env::temp_dir();
         let gnucobol = FileRules { has_gnucobol_statuses: true, ..FileRules::default() };
-        let keys = vec![Key { place: 0..2, duplicates: false, sparse: None }];
+        let keys = vec![Key { place: 0..2, duplicates: false, sparse: None, more: Vec::new() }];
         for mode in [OpenMode::Input, OpenMode::Output, OpenMode::Both, OpenMode::Extend] {
             let indexed = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys.clone(), 4, gnucobol).open(&directory, mode);
             assert_eq!(indexed, *b"30", "{mode:?}");
@@ -3222,7 +3273,7 @@ mod tests {
     #[test]
     fn indexed() {
         let path = path("indexed");
-        let keys = vec![Key { place: 0..2, duplicates: false, sparse: None }, Key { place: 2..3, duplicates: true, sparse: None }];
+        let keys = vec![Key { place: 0..2, duplicates: false, sparse: None, more: Vec::new() }, Key { place: 2..3, duplicates: true, sparse: None, more: Vec::new() }];
         let file = || KeyedFile::new(Organization::Fixed, Access::Dynamic, keys.clone(), 4, FileRules::default());
         let mut f = file();
         assert_eq!(f.open(&path, OpenMode::Both), *b"35");
@@ -3264,7 +3315,7 @@ mod tests {
     #[test]
     fn backwards() {
         let path = path("backwards");
-        let keys = vec![Key { place: 0..1, duplicates: false, sparse: None }, Key { place: 1..2, duplicates: true, sparse: None }];
+        let keys = vec![Key { place: 0..1, duplicates: false, sparse: None, more: Vec::new() }, Key { place: 1..2, duplicates: true, sparse: None, more: Vec::new() }];
         let rules = FileRules { has_gnucobol_statuses: true, ..FileRules::default() };
         let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys, 2, rules);
         f.open(&path, OpenMode::Output);
@@ -3305,7 +3356,7 @@ mod tests {
     #[test]
     fn backwards_for_micro_focus_ufi038_hrlhlhpdfb03_hrlhlpdf613u904_hrlhlpdf613u908() {
         let path = path("backwards-mf");
-        let keys = vec![Key { place: 0..1, duplicates: false, sparse: None }, Key { place: 1..2, duplicates: true, sparse: None }];
+        let keys = vec![Key { place: 0..1, duplicates: false, sparse: None, more: Vec::new() }, Key { place: 1..2, duplicates: true, sparse: None, more: Vec::new() }];
         let mut policy = cobaltite_rules::unspecified::Policy::default();
         policy.take("UFI038=unguaranteed").unwrap();
         let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys.clone(), 2, FileRules::default()).under(policy);
@@ -3358,8 +3409,8 @@ mod tests {
     #[test]
     fn orders() {
         let path = path("orders");
-        let key = |place| Key { place, duplicates: true, sparse: None };
-        let keys = vec![Key { place: 0..1, duplicates: false, sparse: None }, key(1..2), key(2..3)];
+        let key = |place| Key { place, duplicates: true, sparse: None, more: Vec::new() };
+        let keys = vec![Key { place: 0..1, duplicates: false, sparse: None, more: Vec::new() }, key(1..2), key(2..3)];
         let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys, 3, FileRules { keeps_rest_of_area: true, writes_without_line: true, has_gnucobol_statuses: true, ..FileRules::default() });
         let order = |f: &mut KeyedFile, index: usize| {
             let mut out = String::new();
@@ -3429,7 +3480,7 @@ mod tests {
     /// An indexed file with the first two bytes as its key and the third one as another key, as the versions of Micro Focus open it which look at one
     /// path.
     fn told() -> KeyedFile {
-        let keys = vec![Key { place: 0..2, duplicates: false, sparse: None }, Key { place: 2..3, duplicates: true, sparse: None }];
+        let keys = vec![Key { place: 0..2, duplicates: false, sparse: None, more: Vec::new() }, Key { place: 2..3, duplicates: true, sparse: None, more: Vec::new() }];
         let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, keys, 4, FileRules::default());
         f.with_one_store(true);
         f
@@ -3545,7 +3596,7 @@ mod tests {
             f.with_one_store(true);
             f
         };
-        let one_key = || with(vec![Key { place: 0..2, duplicates: false, sparse: None }], 4);
+        let one_key = || with(vec![Key { place: 0..2, duplicates: false, sparse: None, more: Vec::new() }], 4);
         let shorter = || with(told().keys.clone(), 3);
         // 12 bytes are 3 records of 4 and 4 of 3, so that each description fits the file.
         std::fs::write(&path, b"011213141516").unwrap();
@@ -3685,7 +3736,7 @@ mod tests {
     fn unchecked_keys_hrcdrhcdir3z() {
         let path = path("unchecked-keys");
         let file = |place, unchecked| {
-            KeyedFile::new(Organization::Fixed, Access::Dynamic, vec![Key { place, duplicates: false, sparse: None }], 3, FileRules::default())
+            KeyedFile::new(Organization::Fixed, Access::Dynamic, vec![Key { place, duplicates: false, sparse: None, more: Vec::new() }], 3, FileRules::default())
                 .without_key_check(unchecked)
         };
         let mut f = file(0..2, false);
@@ -3720,7 +3771,7 @@ mod tests {
     fn unchecked_keys_of_cobol_3_2_bb243390046_15153_19() {
         let path = path("unchecked-keys-32");
         let file = |place, why| {
-            KeyedFile::new(Organization::Fixed, Access::Dynamic, vec![Key { place, duplicates: false, sparse: None }], 3, FileRules::default())
+            KeyedFile::new(Organization::Fixed, Access::Dynamic, vec![Key { place, duplicates: false, sparse: None, more: Vec::new() }], 3, FileRules::default())
                 .unchecked_by(why)
         };
         let mut f = file(0..2, None);
@@ -3758,8 +3809,8 @@ mod tests {
     fn unchecked_keys_of_a_subset_hrcdrhcdir3z() {
         let path = path("unchecked-subset");
         let rules = FileRules { keeps_rest_of_area: true, writes_without_line: true, has_gnucobol_statuses: true, ..FileRules::default() };
-        let key = |place| Key { place, duplicates: true, sparse: None };
-        let all = vec![Key { place: 0..1, duplicates: false, sparse: None }, key(1..2), key(2..3)];
+        let key = |place| Key { place, duplicates: true, sparse: None, more: Vec::new() };
+        let all = vec![Key { place: 0..1, duplicates: false, sparse: None, more: Vec::new() }, key(1..2), key(2..3)];
         let mut f = KeyedFile::new(Organization::Fixed, Access::Dynamic, all, 3, rules);
         f.open(&path, OpenMode::Output);
         for record in [b"cxx", b"axx", b"bxx"] {
@@ -3771,7 +3822,7 @@ mod tests {
         f.rewrite(b"cxx", 3, None);
         f.close();
         assert!(std::fs::read(&path).unwrap().starts_with(ORDERS));
-        let primary = |unchecked| KeyedFile::new(Organization::Fixed, Access::Dynamic, vec![Key { place: 0..1, duplicates: false, sparse: None }], 3, rules).without_key_check(unchecked);
+        let primary = |unchecked| KeyedFile::new(Organization::Fixed, Access::Dynamic, vec![Key { place: 0..1, duplicates: false, sparse: None, more: Vec::new() }], 3, rules).without_key_check(unchecked);
         let mut checked = primary(false);
         assert_eq!((checked.open(&path, OpenMode::Input), checked.refused_open("F")), (*b"39", None));
         let mut unchecked = primary(true);

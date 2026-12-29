@@ -1305,3 +1305,132 @@ fn literals_with_items_between_them_longer_than_a_constant_of_java() {
     );
     check_all("long-with-items", &[source("LONGITEMS", data, &procedure)]);
 }
+
+/// A packed item whose unused half byte is not zero, in a program which Java code starts without the main of a translated one: `run`
+/// tells the runtime what becomes of it, as main does. It is a point for IBM (UAR027, Enterprise COBOL 6.5 Programming Guide, PDF pp. 451
+/// and 464) and Micro Focus (UAR020, HRLHLHCLANU942), and left out for GnuCOBOL (cobc 3.2, measured). A half byte of zero is no point.
+#[test]
+fn unused_half_byte_without_main_uar020_uar027() {
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("half-without-main-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let data = "01 G.\n    05 N PIC 9(4) COMP-3.\n01 Z PIC 9(5).";
+    let procedure = "MOVE X'02345F' TO G. MOVE N TO Z. DISPLAY Z. MOVE X'12345F' TO G. MOVE N TO Z. DISPLAY Z. GOBACK.";
+    let all = [("HALFIBM", Dialect::Ibm, Some("UAR027")), ("HALFMF", Dialect::MicroFocus, Some("UAR020")), ("HALFGC", Dialect::GnuCobol, None)];
+    let mut names = Vec::new();
+    for (name, dialect, _) in all {
+        let classes = translated_together(&[source(name, data, procedure)], dialect).unwrap();
+        let class = classes[0].name.as_str();
+        let driver = format!(
+            "public class {class}Driver {{\n    public static void main(String[] args) {{\n        try {{\n            new {class}().run();\n        }} catch (Cobol.StopRun stop) {{\n        }} catch (RuntimeException e) {{\n            System.out.flush();\n            System.err.println(e.getMessage());\n            System.exit(3);\n        }}\n    }}\n}}\n"
+        );
+        // Each class of the runtime has the same text for all.
+        for (name, text) in classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain(cobaltite_java::runtime(&classes)) {
+            std::fs::write(folder.join(format!("{name}.java")), text).unwrap();
+        }
+        std::fs::write(folder.join(format!("{class}Driver.java")), driver).unwrap();
+        names.push(class.to_string());
+    }
+    let files: Vec<_> = std::fs::read_dir(&folder).unwrap().map(|e| e.unwrap().file_name()).collect();
+    let made = std::process::Command::new("javac").args(common::JAVAC_FLAGS).args(["-encoding", "UTF-8"]).args(&files).current_dir(&folder).output().unwrap();
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    for (class, (_, _, point)) in names.iter().zip(all) {
+        for class in [class.clone(), format!("{class}Driver")] {
+            let out = std::process::Command::new("java").args(common::JAVA_FLAGS).args(["-cp", "."]).arg(&class).current_dir(&folder).env_remove("COBALTITE_INPUT").output().unwrap();
+            let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+            let errors = String::from_utf8_lossy(&out.stderr);
+            match point {
+                Some(code) => assert!(
+                    out.status.code().is_some_and(|c| c != 0) && shown == "02345\n" && errors.contains(&format!("({code} ")) && !errors.contains("nothing tells"),
+                    "{class}: {:?} {shown} {errors}",
+                    out.status
+                ),
+                None => assert!(out.status.success() && shown == "02345\n02345\n" && errors.is_empty(), "{class}: {:?} {shown} {errors}", out.status),
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// The rules of RM/COBOL, but with the signs in digits which Java has; none of the items here has such a sign.
+fn rm_with_ascii_signs() -> cobaltite_semantics::Rules {
+    let mut rules = (*cobaltite_semantics::Options::of(Dialect::Rm).rules).clone();
+    rules.storage.embedded_sign = Some(cobaltite_semantics::EmbeddedSign::Ascii);
+    rules
+}
+
+/// The `main` of a translated program tells all that becomes of the unused half byte, whatever an earlier one told in the same JVM: a class
+/// condition is true for RM/COBOL (RM/COBOL 12 Language Reference, Class Condition) and a point for Micro Focus (UAR020, HRLHLHCLANU942)
+/// and IBM (UAR027, Enterprise COBOL 6.5 Programming Guide, PDF pp. 451 and 464); GnuCOBOL leaves the half byte out (cobc 3.2, measured).
+#[test]
+fn each_main_tells_its_rule_of_the_unused_half_byte() {
+    let folder = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("half-of-each-main-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let class_data = "01 G.\n    05 N PIC 9(4) COMP-3.";
+    let class = "MOVE X'12345F' TO G. IF N IS NUMERIC DISPLAY 'NUMERIC' ELSE DISPLAY 'NOT' END-IF. STOP RUN.";
+    let unsigned_data = "01 G.\n    05 N PIC 9(3) COMP-6.";
+    let unsigned = "MOVE X'1234' TO G. IF N IS NUMERIC DISPLAY 'NUMERIC' ELSE DISPLAY 'NOT' END-IF. STOP RUN.";
+    let moved_data = "01 G.\n    05 N PIC 9(4) COMP-3.\n01 Z PIC 9(5).";
+    let moved = "MOVE X'12345F' TO G. MOVE N TO Z. DISPLAY Z. STOP RUN.";
+    for (name, dialect, data, procedure) in [
+        ("CLASSRM", Dialect::Rm, class_data, class),
+        ("CLASSMF", Dialect::MicroFocus, class_data, class),
+        ("CLASSIBM", Dialect::Ibm, class_data, class),
+        ("SIXMF", Dialect::MicroFocus, unsigned_data, unsigned),
+        ("MOVEIBM", Dialect::Ibm, moved_data, moved),
+        ("MOVEMF", Dialect::MicroFocus, moved_data, moved),
+        ("MOVEGC", Dialect::GnuCobol, moved_data, moved),
+    ] {
+        let translated = || translated_together(&[source(name, data, procedure)], dialect).unwrap();
+        // Java has only the signs of SIGN"ASCII" in digits.
+        let classes = if dialect == Dialect::Rm { common::with_rules(rm_with_ascii_signs(), translated) } else { translated() };
+        // So that the driver knows its name.
+        std::fs::write(folder.join(format!("{name}.txt")), &classes[0].name).unwrap();
+        for (class, text) in classes.iter().map(|c| (c.name.as_str(), c.source.as_str())).chain(cobaltite_java::runtime(&classes)) {
+            std::fs::write(folder.join(format!("{class}.java")), text).unwrap();
+        }
+    }
+    let driver = r#"
+public class EachMain {
+    public static void main(String[] names) throws Exception {
+        Cobol.exits = false;
+        for (String name : names) {
+            Cobol.ended = 0;
+            try {
+                Class.forName(name).getMethod("main", String[].class).invoke(null, (Object) new String[0]);
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                System.out.println(e.getCause());
+            }
+        }
+    }
+}
+"#;
+    std::fs::write(folder.join("EachMain.java"), driver).unwrap();
+    let files: Vec<_> = std::fs::read_dir(&folder).unwrap().map(|e| e.unwrap().file_name()).filter(|n| n.to_string_lossy().ends_with(".java")).collect();
+    let made = std::process::Command::new("javac").args(common::JAVAC_FLAGS).args(["-encoding", "UTF-8"]).args(&files).current_dir(&folder).output().unwrap();
+    assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+    let steps = [
+        ("CLASSRM", "NUMERIC"),
+        ("CLASSMF", "(UAR020 "),
+        ("CLASSRM", "NUMERIC"),
+        ("SIXMF", "(UAR020 "),
+        ("CLASSRM", "NUMERIC"),
+        ("CLASSIBM", "(UAR027 "),
+        ("MOVEIBM", "(UAR027 "),
+        ("MOVEGC", "02345"),
+        ("MOVEIBM", "(UAR027 "),
+        ("MOVEGC", "02345"),
+        ("MOVEMF", "(UAR020 "),
+    ];
+    let names: Vec<String> = steps.iter().map(|(name, _)| std::fs::read_to_string(folder.join(format!("{name}.txt"))).unwrap()).collect();
+    let out = std::process::Command::new("java").args(common::JAVA_FLAGS).args(["-cp", ".", "EachMain"]).args(&names).current_dir(&folder).env_remove("COBALTITE_INPUT").output().unwrap();
+    let shown = String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n");
+    // One line or refusal for each: what a program shows, or the text with its point.
+    let results: Vec<&str> = shown.lines().filter(|l| ["NUMERIC", "NOT", "02345"].contains(l) || l.contains("(UAR0")).collect();
+    assert!(out.status.success() && results.len() == steps.len(), "{shown}{}", String::from_utf8_lossy(&out.stderr));
+    for (result, (name, expected)) in results.iter().zip(steps) {
+        assert!(result.contains(expected), "{name}: {result}, not {expected}\n{shown}");
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}

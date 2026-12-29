@@ -216,7 +216,9 @@ impl KeyedLayout {
             _ if self.organization == Organization::Counted => 3,
             _ => 4,
         };
-        let keys = self.keys.iter().map(|k| (k.place.start as u64, k.place.end as u64, k.duplicates, k.sparse)).collect();
+        let part = |p: &std::ops::Range<usize>| (p.start as u64, p.end as u64);
+        let keys = self.keys.iter().map(|k| run_records::KeyPlace { place: part(&k.place), duplicates: k.duplicates, sparse: k.sparse, more: k.more.iter().map(part).collect() });
+        let keys = keys.collect();
         Description { kind, largest: self.largest as u64, keys }
     }
 
@@ -371,6 +373,7 @@ struct Holders {
 thread_local! {
     /// The files which are open. A run is on one thread.
     static OPEN: RefCell<Holders> = RefCell::default();
+    static CLOSED_WITH_LOCK: RefCell<Vec<Rc<(usize, PathBuf)>>> = RefCell::default();
     /// Where no lock could be had: it is not waited for again there at each OPEN.
     static UNAVAILABLE: RefCell<HashSet<PathBuf>> = RefCell::default();
     /// Those of them which were told. An OPEN INPUT is not, so that a later one which writes still is.
@@ -861,6 +864,33 @@ impl Apart {
     pub fn is_held(&self) -> bool {
         self.lock.is_held()
     }
+}
+
+/// A file of the run unit which CLOSE WITH LOCK closed, as long as this is there.
+pub(crate) struct ClosedWithLock(Rc<(usize, PathBuf)>);
+
+impl Drop for ClosedWithLock {
+    fn drop(&mut self) {
+        CLOSED_WITH_LOCK.with_borrow_mut(|all| all.retain(|c| !Rc::ptr_eq(c, &self.0)));
+    }
+}
+
+/// Notes that the file at `path` was closed WITH LOCK.
+pub(crate) fn closed_with_lock(path: &Path) -> ClosedWithLock {
+    let closed = Rc::new((run_unit(), std::fs::canonicalize(path).unwrap_or_else(|_| path.into())));
+    CLOSED_WITH_LOCK.with_borrow_mut(|all| all.push(closed.clone()));
+    ClosedWithLock(closed)
+}
+
+/// Whether a file of this run unit was closed WITH LOCK at this path.
+pub(crate) fn is_closed_with_lock(path: &Path) -> bool {
+    let is_it = |c: &Rc<(usize, PathBuf)>| c.0 == run_unit() && (c.1 == path || is_same(&c.1, path) == Some(true));
+    CLOSED_WITH_LOCK.with_borrow(|all| all.iter().any(is_it))
+}
+
+/// Whether this run has the file at `path` open.
+pub(crate) fn is_open_here(path: &Path) -> bool {
+    OPEN.with_borrow(|open| open.all.iter().any(|h| is_same(&h.path, path) != Some(false)))
 }
 
 fn refused_beside_a_run(name: &str, path: &Path, mode: OpenMode) -> String {

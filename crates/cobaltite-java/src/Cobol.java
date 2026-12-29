@@ -2129,8 +2129,8 @@ final class Cobol {
         boolean hasSign = sign == 0xF || (picture.startsWith("S") && (sign == 0xC || sign == 0xD));
         boolean hasDigits = field.charAt(last) >> 4 <= 9 && field.substring(0, last).chars().allMatch(c -> c >> 4 <= 9 && (c & 15) <= 9);
         int count = expand(picture.replace("S", "")).replace("V", "").length();
-        if (unusedHalf != null && hasDigits && sign > 9 && count % 2 == 0 && count < 38 && field.charAt(0) >> 4 != 0) {
-            refuseUnusedHalf(Character.forDigit(field.charAt(0) >> 4, 16));
+        if (hasDigits && sign > 9 && count % 2 == 0 && count < 38 && field.charAt(0) >> 4 != 0 && !unusedHalfIsNumeric) {
+            unusedHalf(field.charAt(0) >> 4, false);
         }
         return hasSign && hasDigits;
     }
@@ -4240,8 +4240,28 @@ final class Cobol {
     /** Whether such a number is run-time error 163, as for Micro Focus (run.invalid-zoned). */
     static boolean stopsWith163;
 
-    /** [MF] What is decided at the points UAR020 and UAR022, as for `digitsOfPicture`; null for other dialects. */
+    /**
+     * What is decided at the point for the half byte of a packed number which no digit uses, as for `digitsOfPicture`: UAR020 of
+     * Micro Focus, UAR027 of IBM, RM/COBOL and ISO 1985. Null as long as nobody told it: such a number then ends the run, unless
+     * `leavesOutUnusedHalf` is set.
+     */
     private static String[] unusedHalf;
+
+    /**
+     * [GC] Whether that half byte is left out whatever it is, also where it is no digit (cobc 3.2, measured). The main method sets it, or
+     * the first program of a run without one.
+     */
+    static boolean leavesOutUnusedHalf;
+
+    /** Whether the main method, or a program before, told what becomes of that half byte. */
+    static boolean knowsUnusedHalf() {
+        return unusedHalf != null || leavesOutUnusedHalf;
+    }
+
+    /** [RM] Whether a number with such a half byte is NUMERIC without the point (Language Reference, Class Condition). */
+    private static boolean unusedHalfIsNumeric;
+
+    /** [MF] What is decided at the point UAR022; null for other dialects. */
     private static String[] negativeZeroEdited;
 
     /**
@@ -4249,26 +4269,43 @@ final class Cobol {
      * (HRLHLHDPF60RS005), and an unused half byte of COMP-3 which is not zero is UAR020. The main method sets it.
      */
     static void microFocusNumbers(String[] half, String[] zero) {
+        decideNumbers(half, zero);
+        unusedHalfIsNumeric = false;
+        leavesOutUnusedHalf = false;
+    }
+
+    /** Only what is decided at the points; how the numbers of the run are read stays as the main method told it. */
+    private static void decideNumbers(String[] half, String[] zero) {
         unusedHalf = half;
         negativeZeroEdited = zero;
     }
 
     /**
-     * [MF] What a program of another source file decides at these points, from now on; what was decided before is given, for
-     * when the program comes back. Null where the numbers of the run are not those of Micro Focus.
+     * What the main method tells of the unused half byte for the other dialects, where the run has an item with one: see
+     * `unusedHalf` and `unusedHalfIsNumeric`.
+     */
+    static void unusedHalfByte(String[] half, boolean isNumeric) {
+        unusedHalf = half;
+        unusedHalfIsNumeric = isNumeric;
+        leavesOutUnusedHalf = false;
+    }
+
+    /**
+     * What a program of another source file decides at these points, from now on; what was decided before is given, for
+     * when the program comes back. Null where the numbers of the run have no such points.
      */
     static String[][] pointsOfNumbers(String[] half, String[] zero) {
         if (unusedHalf == null) {
             return null;
         }
         String[][] before = {unusedHalf, negativeZeroEdited};
-        microFocusNumbers(half, zero);
+        decideNumbers(half, zero);
         return before;
     }
 
     static void pointsOfNumbersAgain(String[][] before) {
         if (before != null) {
-            microFocusNumbers(before[0], before[1]);
+            decideNumbers(before[0], before[1]);
         }
     }
 
@@ -4462,26 +4499,210 @@ final class Cobol {
         }
         char sign = all.charAt(all.length() - 1);
         String digits = all.substring(0, all.length() - 1);
-        if (!isNumeric(digits) || Character.isDigit(sign)) {
-            throw notPacked(name, all.toString());
-        }
-        // [MF] The half byte which no digit uses. With 38 digits another one makes 39, more than a number has.
-        if (unusedHalf != null && count % 2 == 0 && count < 38 && digits.charAt(0) != '0') {
-            refuseUnusedHalf(digits.charAt(0));
+        // The half byte which no digit uses. With 38 digits another one makes 39, more than a number has, but for GnuCOBOL.
+        char half = count % 2 == 0 ? digits.charAt(0) : '0';
+        if (half != '0' && (leavesOutUnusedHalf || count < 38)) {
             digits = digits.substring(1);
         }
-        if (unusedHalf != null && count == 38 && digits.length() == 39 && digits.charAt(0) != '0') {
+        if (!isNumeric(digits) || Character.isDigit(sign) || half != '0' && !leavesOutUnusedHalf && (half > '9' || count == 38)) {
             throw notPacked(name, all.toString());
+        }
+        if (half != '0') {
+            unusedHalf(Character.digit(half, 16), false);
         }
         BigInteger number = checked(new BigInteger(digits), count);
         boolean isNegative = !plain.equals(picture) && (sign == 'd' || sign == 'b');
         return signed(number, isNegative, decimals(plain));
     }
 
-    /** [MF] The point UAR020. */
-    private static void refuseUnusedHalf(char half) {
-        decide(unusedHalf, "not supported: reading a COMP-3 item whose first half byte, which none of its digits uses, is " + half
-                + " and not zero (HRLHLHCLANU942, HRLHLHDPF60RU033)");
+    /**
+     * The half byte which no digit of a packed number uses is a digit, `half`, but not zero: the point UAR020 or UAR027. Where it is
+     * accepted, and for GnuCOBOL, it is no digit of the number.
+     */
+    static void unusedHalf(int half, boolean isComp6) {
+        if (leavesOutUnusedHalf) {
+            return;
+        }
+        if (unusedHalf == null) {
+            throw new IllegalStateException("not supported: reading a " + (isComp6 ? "COMP-6" : "COMP-3") + " item whose first half byte, which "
+                    + "none of its digits uses, is " + half + " and not zero, in a class which was started neither by its main nor by run: "
+                    + "nothing tells the dialect");
+        }
+        String pages = !unusedHalf[0].equals("UAR020")
+                ? "Enterprise COBOL 6.5 Programming Guide, PDF pp. 451 and 464; RM/COBOL 12 Language Reference, COMPUTATIONAL-3 Usage "
+                        + "and COMPUTATIONAL-6 Usage; ANSI X3.23-1985, VI-47"
+                : (isComp6 ? "HRCDRHCDIR21, " : "") + "HRLHLHCLANU942, HRLHLHDPF60RU033";
+        decide(unusedHalf, "not supported: reading a " + (isComp6 ? "COMP-6" : "COMP-3") + " item whose first half byte, which none of its "
+                + "digits uses, is " + half + " and not zero (" + pages + ")");
+    }
+
+    /**
+     * [GC] MOVE of a packed number to a packed one, as cobc 3.2 does it (measured), `moved_with_half` of cobaltite-runtime: the unused
+     * half byte of the first one, if it is not zero, is moved as the others, aligned by the point; between two of one description
+     * the bytes stay as they are. A picture of COMP-6 ends with that word.
+     */
+    static String movedPacked(String text, String from, String to) {
+        return movedPacked(text, from, to, 0);
+    }
+
+    /** The same with P in a picture: `shift` is how many decimals the second one has more than its picture and the first one tell. */
+    static String movedPacked(String text, String from, String to, int shift) {
+        String fromDigits = from.replace(" COMP-6", "").replace("S", "");
+        String toDigits = to.replace(" COMP-6", "").replace("S", "");
+        boolean hasSign = from.equals(from.replace(" COMP-6", ""));
+        boolean givesSign = to.equals(to.replace(" COMP-6", ""));
+        if (from.equals(to) && shift == 0) {
+            return text;
+        }
+        String halves = halves(text);
+        char sign = hasSign ? halves.charAt(halves.length() - 1) : 'f';
+        String all = hasSign ? halves.substring(0, halves.length() - 1) : halves;
+        int count = expand(toDigits).replace("V", "").length();
+        int decimals = decimals(toDigits) - decimals(fromDigits) + shift;
+        // The digits of the second one, the units last: with more decimals zeros follow, with fewer the last ones are cut off.
+        String moved = decimals >= 0 ? all + "0".repeat(decimals) : all.substring(0, Math.max(all.length() + decimals, 0));
+        moved = "0".repeat(Math.max(count - moved.length(), 0)) + moved;
+        moved = moved.substring(moved.length() - count);
+        boolean isNegative = from.startsWith("S") && (sign == 'd' || sign == 'b');
+        return ofHalves(moved + (!givesSign ? "" : !to.startsWith("S") ? "f" : isNegative ? "d" : "c"));
+    }
+
+    /**
+     * [GC] What ADD, SUBTRACT and the step of PERFORM VARYING with a single number leave in a packed number whose sum, computed with
+     * the digits of the picture, is `sum`, as cobc 3.2 does it (measured), `add_with_half` of cobaltite-runtime. `isSmall`: the amount
+     * is an integer of nine digits or four bytes at most, and the sum is not ROUNDED. Where it then grows COMP-3 without decimals
+     * of up to 18 digits, the unused half byte is one more digit of the sum; otherwise it becomes zero.
+     */
+    static String addedPacked(String text, String picture, BigDecimal sum, boolean isRounded, boolean isSmall) {
+        boolean isComp6 = picture.endsWith(" COMP-6");
+        String digits = picture.replace(" COMP-6", "");
+        String halves = halves(text);
+        char half = halves.charAt(0);
+        BigDecimal rounded = isRounded ? sum.setScale(decimals(digits.replace("S", "")), RoundingMode.HALF_UP) : sum;
+        String usual = isComp6 ? unsignedPacked(rounded, digits) : packed(rounded, digits);
+        if (!isSmall) {
+            if (half > '9') {
+                throw new NumberFormatException(NO_NUMBER);
+            }
+            return usual;
+        }
+        BigDecimal present = isComp6 ? fromUnsignedPacked(text, digits, "") : fromPacked(text, digits, "");
+        BigDecimal added = sum.subtract(present);
+        if (added.signum() == 0) {
+            return text;
+        }
+        String plain = digits.replace("S", "");
+        int count = expand(plain).replace("V", "").length();
+        if (isComp6 || decimals(plain) > 0 || count > 18) {
+            if (half > '9') {
+                throw new NumberFormatException(NO_NUMBER);
+            }
+            return usual;
+        }
+        BigInteger amount = added.toBigInteger();
+        // Only BINARY-LONG UNSIGNED is as large. cobc takes it as a signed number: SUBTRACT always, ADD to fewer than ten digits.
+        if (amount.abs().bitLength() > 31 && (amount.signum() < 0 || count < 10)) {
+            if (half == '0') {
+                return usual;
+            }
+            BigInteger all = BigInteger.ONE.shiftLeft(32);
+            amount = amount.signum() < 0 ? amount.add(all) : amount.subtract(all);
+        }
+        char sign = halves.charAt(halves.length() - 1);
+        boolean isNegative = digits.startsWith("S") && (sign == 'd' || sign == 'b');
+        if (amount.signum() < 0 != isNegative) {
+            return packed(new BigDecimal(present.toBigInteger().add(amount)), digits);
+        }
+        BigInteger value = present.toBigInteger().abs();
+        BigInteger limit = BigInteger.TEN.pow(count);
+        BigInteger below = BigInteger.TEN.pow(count - 1);
+        BigInteger grown = value.add(amount.abs());
+        // A half byte which is no digit stays unless the first digit changes.
+        boolean isReached = amount.abs().compareTo(below) >= 0 || value.mod(below).add(amount.abs().mod(below)).compareTo(below) >= 0;
+        if (half <= '9' || isReached) {
+            BigInteger next = grown.divide(limit).add(BigInteger.valueOf(Character.digit(half, 16)));
+            half = Character.forDigit(next.mod(BigInteger.TEN).intValue(), 10);
+        }
+        return ofHalves(half + digits(grown.mod(limit), plain) + sign);
+    }
+
+    /**
+     * [GC] The sum of ADD, SUBTRACT or the step of PERFORM VARYING for a packed number with P at the end of its PICTURE, whose
+     * characters are `text`: the run ends if its unused half byte is not zero (UnusedHalfWithP of cobaltite-runtime).
+     */
+    static BigDecimal addedWithP(String text, BigDecimal sum) {
+        fitsWithP(text, true);
+        return sum;
+    }
+
+    /** The same with ON SIZE ERROR or NOT ON SIZE ERROR, where a sum which does not fit goes into that half byte: also an end. */
+    static boolean fitsWithP(String text, boolean fits) {
+        if (!fits || !text.isEmpty() && text.charAt(0) >> 4 != 0) {
+            throw new IllegalStateException("not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE, whose "
+                    + "unused half byte has or gets a digit: cobc 3.2 counts it for some amounts and not for others");
+        }
+        return true;
+    }
+
+    /**
+     * [GC] What a comparison gives, in which cobc 3.2 may count the unused half byte of the packed numbers with the characters `texts`:
+     * the run ends if one of these is not zero (UnusedHalfCompared of cobaltite-runtime).
+     */
+    static boolean compared(boolean holds, String... texts) {
+        for (String text : texts) {
+            if ((text.charAt(0) >> 4 & 15) != 0) {
+                throw new IllegalStateException("not supported: a comparison of two packed numbers (COMP-3 or COMP-6), of which one has a "
+                        + "digit in its unused half byte: whether cobc 3.2 counts it depends on the descriptions of both");
+            }
+        }
+        return holds;
+    }
+
+    /**
+     * [GC] The value of a packed number with these characters as a key of SORT or MERGE: an unused half byte counts as one more digit
+     * before its `digits` ones, 10 to 15 for A to F, as in cobc 3.2 (measured), `order_of_keys` of cobaltite-runtime.
+     */
+    static BigDecimal keyWithHalf(String text, BigDecimal value, int digits, boolean hasSign) {
+        int half = text.charAt(0) >> 4 & 15;
+        if (half == 0) {
+            return value;
+        }
+        int sign = text.charAt(text.length() - 1) & 15;
+        BigDecimal all = value.abs().add(BigDecimal.valueOf(half).scaleByPowerOfTen(digits));
+        return hasSign && (sign == 0xD || sign == 0xB) ? all.negate() : all;
+    }
+
+    /**
+     * [GC] Whether the unused half byte of a packed number is zero: with ON SIZE ERROR or NOT ON SIZE ERROR, ADD and SUBTRACT of a
+     * single number take one which is not as a size error (cobc 3.2, measured). One which is no digit ends the run.
+     */
+    static boolean hasNoUnusedHalf(String text) {
+        int half = text.charAt(0) >> 4 & 15;
+        if (half > 9) {
+            throw new NumberFormatException(NO_NUMBER);
+        }
+        return half == 0;
+    }
+
+    /** `Fault::NotNumeric` of cobaltite-runtime, where a store finds it. */
+    private static final String NO_NUMBER = "this is not a valid number";
+
+    /** The half bytes of a packed number, as digits of 16. */
+    private static String halves(String text) {
+        StringBuilder all = new StringBuilder();
+        for (char c : text.toCharArray()) {
+            all.append(Character.forDigit(c >> 4 & 15, 16)).append(Character.forDigit(c & 15, 16));
+        }
+        return all.toString();
+    }
+
+    private static String ofHalves(String halves) {
+        String all = halves.length() % 2 == 0 ? halves : "0" + halves;
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < all.length(); i += 2) {
+            out.append((char) Integer.parseInt(all.substring(i, i + 2), 16));
+        }
+        return out.toString();
     }
 
     /**
@@ -4508,15 +4729,24 @@ final class Cobol {
         for (char c : text.toCharArray()) {
             all.append(Character.forDigit(c >> 4 & 15, 16)).append(Character.forDigit(c & 15, 16));
         }
-        if (!isNumeric(all.toString())) {
+        String digits = all.substring(all.length() - count);
+        if (!isNumeric(leavesOutUnusedHalf ? digits : all.toString())) {
             throw notPacked(name, all.toString());
         }
-        return new BigDecimal(new BigInteger(all.substring(all.length() - count)), decimals(picture));
+        if (all.length() == count + 1 && all.charAt(0) != '0' && Character.isDigit(all.charAt(0))) {
+            unusedHalf(all.charAt(0) - '0', true);
+        }
+        return new BigDecimal(new BigInteger(digits), decimals(picture));
     }
 
     /** Whether each half byte is a digit, also the one which holds none (p. 219 of that manual). */
     static boolean isUnsignedPacked(String field, String picture) {
-        return field.chars().allMatch(c -> c >> 4 <= 9 && (c & 15) <= 9);
+        boolean hasDigits = field.chars().allMatch(c -> c >> 4 <= 9 && (c & 15) <= 9);
+        int count = expand(picture).replace("V", "").length();
+        if (hasDigits && 2 * field.length() == count + 1 && field.charAt(0) >> 4 != 0 && !unusedHalfIsNumeric) {
+            unusedHalf(field.charAt(0) >> 4, true);
+        }
+        return hasDigits;
     }
 
     /**

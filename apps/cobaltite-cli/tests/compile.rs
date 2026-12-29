@@ -10,9 +10,9 @@
 //! names more sources, in this folder, which both get after `<name>.cbl`, in that order. `<name>.env` has
 //! environment variables for both, a `NAME=value` on each line, `@` in the value being the folder where it runs and
 //! `{programs}` this folder of the programs. Each line of `<name>.shows` is in what `run` shows (its exit
-//! code, output and messages); with `!` before it, it is not; with `unix:` before either, the line holds only on
-//! UNIX. On UNIX each line of `<name>.disk`, hexadecimal bytes, is the name of a file which it writes, as the system
-//! has it.
+//! code, output and messages); with `!` before it, it is not; with `unix:` or `windows:` before either, the line holds only
+//! there. Each line of `<name>.disk` is the name of a file which it writes, as the system has it: hexadecimal bytes for
+//! UNIX, and characters behind `windows:` for Windows.
 //! Needs clang, as `tests/native` tells; without it the tests are skipped.
 
 mod limit;
@@ -82,16 +82,17 @@ fn shown(o: &Output) -> String {
     format!("exit {:?}\n--- out\n{}--- errors\n{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
 }
 
-/// On UNIX, the first name in `<name>.disk`, hexadecimal bytes on each line, which no file in `folder` has: the names
-/// of files go to the system as the bytes of the program (docs/using/input/README.md, "The encoding of the source").
+/// The first line of `<name>.disk` for this system whose file is not in `folder`: the names of files go to UNIX as the bytes of the
+/// program, hexadecimal there, and to Windows as its characters, behind `windows:` (docs/using/input/README.md, "The encoding of the source").
 fn names_on_disk(name: &str, folder: &Path) -> Option<String> {
     let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.disk"))).ok()?;
-    if !cfg!(unix) {
-        return None;
-    }
     let there: Vec<Vec<u8>> = fs::read_dir(folder).unwrap().flatten().map(|e| e.file_name().as_encoded_bytes().to_vec()).collect();
     let hex = |line: &str| (0..line.len()).step_by(2).map(|i| u8::from_str_radix(&line[i..i + 2], 16).unwrap()).collect::<Vec<u8>>();
-    text.lines().map(str::trim).filter(|l| !l.is_empty()).find(|l| !there.contains(&hex(l))).map(String::from)
+    let is_missing = |line: &str| match line.strip_prefix("windows:") {
+        Some(characters) => cfg!(windows) && !there.iter().any(|n| n == characters.as_bytes()),
+        None => cfg!(unix) && !there.contains(&hex(line)),
+    };
+    text.lines().map(str::trim).filter(|l| !l.is_empty()).find(|l| is_missing(l)).map(String::from)
 }
 
 /// The files in a folder, with what they have.
@@ -139,11 +140,12 @@ fn compiled_differs(name: &str, work: &Path, options: &[String]) -> Option<Strin
     let text = fs::read_to_string(Path::new(PROGRAMS).join(format!("{name}.shows"))).unwrap_or_default();
     let shows = shown(&ran);
     for line in text.lines().filter(|l| !l.is_empty()) {
-        // A line with `unix:` before it holds only on UNIX.
-        let line = match line.strip_prefix("unix:") {
-            Some(_) if !cfg!(unix) => continue,
-            Some(rest) => rest,
-            None => line,
+        // A line with `unix:` or `windows:` before it holds only there.
+        let line = match (line.strip_prefix("unix:"), line.strip_prefix("windows:")) {
+            (Some(rest), _) if cfg!(unix) => rest,
+            (_, Some(rest)) if cfg!(windows) => rest,
+            (None, None) => line,
+            _ => continue,
         };
         let is_wrong = match line.strip_prefix('!') {
             Some(not) => shows.contains(not),
@@ -209,7 +211,7 @@ fn compiled_differs(name: &str, work: &Path, options: &[String]) -> Option<Strin
     } else if files(&folders[0]) != files(&folders[1]) {
         return Some(format!("{name}: the files which it wrote differ, in {}", work.join(name).display()));
     } else if let Some(missing) = names_on_disk(name, &folders[0]) {
-        return Some(format!("{name}: there is no file whose name has the bytes {missing}"));
+        return Some(format!("{name}: there is no file with the name which {name}.disk has: {missing}"));
     }
     None
 }
@@ -804,6 +806,76 @@ fn rows_processed_not_known_stop_a_compiled_program_8_9_usq118_usq119() {
     // `run` accepts it with a warning.
     let warned = ran(&source("warned", delete, look), &["--unspecified", "USQ118=unguaranteed"]);
     assert!(String::from_utf8_lossy(&warned.stderr).contains("USQ118"), "{}", shown(&warned));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// Pro*COBOL: with FOR of 0 "no rows are processed" (Programmer's Guide 8.0.5, 10-12), and no page tells what the SQLCA has then (USQ138). A
+/// compiled program goes on after the statement and ends where it looks at the SQLCA, or at the statement if WHENEVER does, as `run` does, also
+/// where it looks at SQLCODE alone. At `unguaranteed` it has 0. PHV-344 to PHV-346 of design/cases/procobol-host-variables.tsv; in Java
+/// `for_of_zero_in_pro_cobol_usq138` of sql.rs.
+#[test]
+fn for_of_zero_stops_a_compiled_program_at_the_look_10_12_usq138() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("usq138-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let input = work.join("input.toml");
+    fs::write(&input, "format = 1\nother-sql = { sqlcode = 0, row-count = 1 }\n").unwrap();
+    let source = |name: &str, statement: &str, then: &str| {
+        let mut lines = vec!["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.",
+            "01 N PIC S9(4) COMP VALUE 0.", "01 TAB.", "   05 A PIC X(2) OCCURS 3 VALUE \"aa\".", "01 SHOWN PIC -(8)9.", "01 SAVED PIC X(136).",
+            "PROCEDURE DIVISION.", "    DISPLAY \"STARTED\"."];
+        lines.extend(statement.lines().chain(then.lines()));
+        lines.extend(["    DISPLAY \"DONE\".", "    STOP RUN."]);
+        let path = work.join(format!("{name}.cbl"));
+        fs::write(&path, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        path
+    };
+    let language = ["--dialect", "ibm", "--sql", "oracle", "--preprocess"];
+    let compiled = |source: &Path, level: &[&str]| {
+        let program = work.join(source.file_stem().unwrap());
+        let made = cobaltite().arg("compile").args(options).args(language).args(level).arg(source).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{level:?}: {}", shown(&made));
+        Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap()
+    };
+    let ran = |source: &Path, level: &[&str]| {
+        cobaltite().arg("run").arg("--input").arg(&input).args(language).args(level).arg(source).current_dir(&work).stdin(Stdio::null()).output().unwrap()
+    };
+    let insert = "    EXEC SQL FOR :N INSERT INTO T VALUES (:A) END-EXEC.";
+    let literal = "    EXEC SQL FOR 0 INSERT INTO T VALUES (:A) END-EXEC.";
+    let whenever = format!("    EXEC SQL WHENEVER SQLERROR STOP END-EXEC.\n{insert}");
+    let code = "    DISPLAY \"HERE\".\n    IF SQLCODE = 0 DISPLAY \"ZERO\".";
+    let again = format!("    MOVE 2 TO N.\n{insert}\n    IF SQLCODE = 0 DISPLAY \"ZERO\".");
+    // What is after the statement, what is displayed at the default and at `unguaranteed`, and what the message begins with if it ends at the default.
+    let cases: [(&str, &str, &str, &str, &str, Option<&str>); 9] = [
+        ("code", insert, code, "HERE\n", "HERE\nZERO\nDONE\n", Some("is used, but what is in it is not known")),
+        ("code-literal", literal, code, "HERE\n", "HERE\nZERO\nDONE\n", Some("is used, but what is in it is not known")),
+        ("rows", insert, "    DISPLAY \"HERE\".\n    MOVE SQLERRD(3) TO SHOWN. DISPLAY SHOWN.", "HERE\n", "HERE\n        0\nDONE\n", Some("is used, but what is in it is not known")),
+        ("whole", insert, "    DISPLAY \"HERE\".\n    IF SQLCA = SPACES DISPLAY \"SPACES\".", "HERE\n", "HERE\nDONE\n", Some("is used, but what is in it is not known")),
+        ("whenever", &whenever, "    DISPLAY \"HERE\".", "", "HERE\nDONE\n", Some("WHENEVER looks at how the last SQL statement ended")),
+        ("none", insert, "    DISPLAY \"HERE\".", "HERE\nDONE\n", "HERE\nDONE\n", None),
+        ("none-literal", literal, "    DISPLAY \"HERE\".", "HERE\nDONE\n", "HERE\nDONE\n", None),
+        ("again", insert, &again, "ZERO\nDONE\n", "ZERO\nDONE\n", None),
+        ("moved", insert, "    MOVE SQLCA TO SAVED.\n    DISPLAY \"MOVED\".", "MOVED\nDONE\n", "MOVED\nDONE\n", None),
+    ];
+    for (name, statement, then, out, accepted, why) in cases {
+        let source = source(name, statement, then);
+        for level in [&[] as &[&str], &["--unspecified", "USQ138=measured"]] {
+            for (way, o) in [("run", ran(&source, level)), ("compiled", compiled(&source, level))] {
+                let expected = (Some(if why.is_some() { 3 } else { 0 }), format!("STARTED\n{out}"));
+                assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned()), expected, "{name} {way} {level:?}: {}", shown(&o));
+                let errors = String::from_utf8_lossy(&o.stderr);
+                let told = why.is_some_and(|w| errors.contains(w)) && errors.contains("which was not executed, as FOR has the value 0") && errors.contains("USQ138");
+                assert!(told == why.is_some(), "{name} {way} {level:?}: {errors}");
+            }
+        }
+        let level = ["--unspecified", "USQ138=unguaranteed"];
+        for (way, o) in [("run", ran(&source, &level)), ("compiled", compiled(&source, &level))] {
+            assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned()), (Some(0), format!("STARTED\n{accepted}")), "{name} {way}: {}", shown(&o));
+        }
+    }
     fs::remove_dir_all(&work).unwrap();
 }
 

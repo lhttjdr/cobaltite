@@ -77,3 +77,8 @@ json-and-xml-of-micro-focus = false
 # Numbers which STRING can have after INTO: "none", "point" (UDT043), "display" or "display-or-national"; or "characters", which
 # are the last and the edited and JUSTIFIED items.
 string-receivers = "none"
+# OPEN INPUT REVERSED, DELETE FILE, START WITH SIZE, split keys, and the name of the SELECT as that of a file ASSIGN TO DISK.
+file-forms-of-micro-focus = false
+# A digit other than zero in the half byte which no digit of a packed item uses: "left-out", "micro-focus" (UAR020), "not-told" (UAR027),
+# or "numeric", which is the last with an item that is NUMERIC.
+unused-half-byte = "not-told"

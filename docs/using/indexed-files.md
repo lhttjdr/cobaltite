@@ -10,7 +10,7 @@ Related: [compatibility](../dialects/compatibility/README.md) · [indexed files 
 - **An existing file is never changed into one with the record**, also not by `OPEN I-O` or `EXTEND`. So nothing below happens to a file until it is made anew.
 - `run`, compiled programs and programs translated to Java write and read the same file.
 - Programs of other dialects make files without the record. They read one with it, and keep it.
-- A file has the record if its first line is `cobaltite indexed file 2`, or `cobaltite indexed file 3` where a key has [`SUPPRESS`](sparse-keys.md); `head -c 24 <file>` shows it.
+- A file has the record if its first line is `cobaltite indexed file 2`, or `cobaltite indexed file 3` where a key has [`SUPPRESS`](sparse-keys.md), or `cobaltite indexed file 4` where a key has several parts; `head -c 24 <file>` shows it.
 
 ## Who is affected
 

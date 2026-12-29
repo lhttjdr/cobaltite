@@ -15,6 +15,11 @@ pub trait Occurrence: Sized {
 pub struct Sql<P> {
     /// As it is written, without EXEC SQL and AT, and with single spaces.
     pub text: String,
+    /// Pro*COBOL: the same text with the items of a group in place of the group, `:G.K, :G.V` for `:G`, if it has one: "the
+    /// semantics of substituting the group item with elementary items" (Pro*COBOL Programmer's Guide 10.2, 4-17). It is what a
+    /// database gets; messages and answers have the text of the program.
+    #[serde(default)]
+    pub substituted: Option<String>,
     pub action: SqlAction<P>,
     /// What it uses. Not the text of a dynamic statement, nor what is in the
     /// declaration of a cursor.
@@ -456,6 +461,10 @@ pub struct Host<P> {
     /// What its SQL TYPE of OpenESQL has it sent and received as, if not as an item of its picture.
     #[serde(default)]
     pub form: Option<SqlForm>,
+    /// Pro*COBOL: its indicator is the one elementary table of a table of groups, which has an element for each row and
+    /// not for each column (Pro*COBOL Programmer's Guide 10.2, 7-16): the point USQ139.
+    #[serde(default)]
+    pub shares_indicator: bool,
 }
 
 /// See [`Host::form`]. The pages are those of Visual COBOL 12.0.
@@ -504,6 +513,7 @@ impl<P: Occurrence> Host<P> {
             handle: self.handle,
             binary: self.binary,
             form: self.form,
+            shares_indicator: self.shares_indicator,
         }
     }
 }
@@ -778,7 +788,13 @@ pub struct Cursor<P> {
 pub enum Query<P> {
     /// What is used by it gets its value when the cursor is opened. It is only opened in
     /// another program than the one which declares it if it does not use anything.
-    Text { text: String, uses: Vec<Host<P>> },
+    Text {
+        text: String,
+        /// Pro*COBOL: the text for a database, with each name of a host variable in one piece, as [`Sql::substituted`].
+        #[serde(default)]
+        substituted: Option<String>,
+        uses: Vec<Host<P>>,
+    },
     /// The name of a prepared statement.
     Prepared(String),
 }
@@ -984,6 +1000,11 @@ impl<P> Sql<P> {
         }
     }
 
+    /// The text for a database: [`Sql::substituted`], or that of the program.
+    pub fn sent(&self) -> &str {
+        self.substituted.as_deref().unwrap_or(&self.text)
+    }
+
     /// Whether the host variables which are not after INTO can be set: not those of a plain statement of SQL, nor of OPEN.
     fn can_set_what_it_uses(&self) -> bool {
         const PLAIN: [&str; 13] = ["SELECT", "WITH", "VALUES", "INSERT", "UPDATE", "DELETE", "MERGE", "SET", "LOCK", "CONNECT", "COMMIT", "ROLLBACK", "SAVEPOINT"];
@@ -999,6 +1020,7 @@ impl<P> Sql<P> {
     pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> Sql<Q> {
         Sql {
             text: self.text.clone(),
+            substituted: self.substituted.clone(),
             action: self.action.map(f),
             uses: self.uses.iter().map(|h| h.map(f)).collect(),
             into: self.into.iter().map(|h| h.map(f)).collect(),
@@ -1188,6 +1210,7 @@ impl<P> Host<P> {
             handle: self.handle,
             binary: self.binary,
             form: self.form,
+            shares_indicator: self.shares_indicator,
         }
     }
 }
@@ -1201,6 +1224,16 @@ impl<P> HostValue<P> {
     }
 }
 
+impl<P> Query<P> {
+    /// The text for a database, as [`Sql::sent`]; `None` for a prepared statement.
+    pub fn sent(&self) -> Option<&str> {
+        match self {
+            Query::Text { text, substituted, .. } => Some(substituted.as_deref().unwrap_or(text)),
+            Query::Prepared(_) => None,
+        }
+    }
+}
+
 impl<P> Cursor<P> {
     /// Each of the places of the cursor, in the order of the fields.
     pub fn each_place<'a>(&'a self, f: &mut impl FnMut(&'a P)) {
@@ -1209,7 +1242,7 @@ impl<P> Cursor<P> {
 
     pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> Cursor<Q> {
         let query = match &self.query {
-            Query::Text { text, uses } => Query::Text { text: text.clone(), uses: uses.iter().map(|h| h.map(f)).collect() },
+            Query::Text { text, substituted, uses } => Query::Text { text: text.clone(), substituted: substituted.clone(), uses: uses.iter().map(|h| h.map(f)).collect() },
             Query::Prepared(name) => Query::Prepared(name.clone()),
         };
         let Cursor { holds, scrolls, counts_rows, has_rowsets, is_foreign, current_of, row_fetches, table_fetches, .. } = *self;

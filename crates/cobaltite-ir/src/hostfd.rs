@@ -305,6 +305,7 @@ fn own_files(operation: &Operation) -> Vec<FileId> {
     match operation {
         Operation::Open { file, .. }
         | Operation::Close { file, .. }
+        | Operation::DeleteFile { file }
         | Operation::Read { file, .. }
         | Operation::Write { file, .. }
         | Operation::Rewrite { file, .. }

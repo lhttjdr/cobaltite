@@ -207,6 +207,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UAR024` | `unspecified.arithmetic.position-with-decimals-rm` | unknown | RM | refuse |
 | `UAR025` | `unspecified.arithmetic.remainder-quotient-with-p-mf` | unknown | MF | refuse, unguaranteed |
 | `UAR026` | `unspecified.arithmetic.remainder-quotient-with-p-ibm` | unknown | IBM | refuse, unguaranteed |
+| `UAR027` | `unspecified.arithmetic.unused-half-byte` | undefined | IBM, RM, ISO | refuse, unguaranteed |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -423,6 +424,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI060` | `unspecified.files.sort-stopped-at-its-end` | unknown | MF | refuse, unguaranteed |
 | `UFI061` | `unspecified.files.status-without-rm-counterpart` | unknown | MF | refuse, unguaranteed |
 | `UFI062` | `unspecified.files.line-sequential-with-interop-rm` | unknown | MF | refuse |
+| `UFI064` | `unspecified.files.lock-and-another-select` | unknown | MF | refuse, unguaranteed |
+| `UFI065` | `unspecified.files.start-size-out-of-range` | unknown | MF | refuse |
+| `UFI066` | `unspecified.files.reversed-part-record` | unknown | MF | refuse |
+| `UFI067` | `unspecified.files.rewrite-other-length` | unknown | MF | refuse, unguaranteed |
+| `UFI069` | `unspecified.files.delete-file-open-elsewhere` | unknown | MF | refuse |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -676,6 +682,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ134` | `unspecified.sql.execute-using-tables-and-items` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ135` | `unspecified.sql.openesql-record-fraction` | unknown | MF | refuse, unguaranteed |
 | `USQ136` | `unspecified.sql.openesql-record-offset-minutes` | unknown | MF | refuse, unguaranteed |
+| `USQ137` | `unspecified.sql.group-outside-select-and-insert` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ138` | `unspecified.sql.for-of-zero` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ139` | `unspecified.sql.one-indicator-table-for-a-table-of-groups` | unknown | ORACLE | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -896,10 +905,15 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UAR024`：带小数的数。页面写的是 "The evaluation must result in a positive integer"（Language Reference 12，PDF 第 199 页），没有页面说明其他数会怎样。
   - 测试：`positions_ending_in_half_uar023_sc27_8714_p110` 和 `positions_with_decimals_uar024_rm_p199`（`apps/cobaltite-cli/tests/strings_dialects.rs`）
 - `UAR020` 到 `UAR022`（MF）：没有页面说明位数或符号的数字。`measured` 拒绝，因为 MF 没有允许实测的来源。应该怎么做：[使用说明](using/numbers.md#带负号的零)。查找记录见[证据](../evidence/micro-focus.md#mf-numbers-left-over)。
-  - `UAR020`：位数为偶数的 `COMP-3`，第一个半字节不为零，例如 `PIC 9(4)` 中的 `X"12345F"`。未使用的半字节应为零（HRLHLHCLANU942），所以内容无效，结果未定义（HRLHLHDPF60RU033）。在读取该数字或对其做 `NUMERIC` 测试的语句处拒绝；`unguaranteed` 忽略该半字节，并给出警告。
+  - `UAR020`：位数为偶数的 `COMP-3` 或位数为奇数的 `COMP-6`，第一个半字节不为零，例如 `PIC 9(4) COMP-3` 中的 `X"12345F"`（[应该怎么做](using/numbers.md#不为零的未使用半字节)）。未使用的半字节应为零（HRLHLHCLANU942），所以内容无效，结果未定义（HRLHLHDPF60RU033）。在读取该数字或对其做 `NUMERIC` 测试的语句处拒绝；`unguaranteed` 忽略该半字节，并给出警告。
   - `UAR021`：从 4.0 起，`PIC X(8)` 的 `COMP-X` 或 `COMP-5` 在 `MOVE` 到字符项或与字符比较时有 18 位还是 19 位。HRLHLHPDF40Q 对 8 字节同时列出两者。在运行之前拒绝；`unguaranteed` 取 18 位，并给出警告。3.0 及以前的页面写明 18 位，不是未定点。
   - `UAR022`：带负号的零 `MOVE` 到显示符号的数字编辑项，或从这种项 `MOVE` 出来时，是否算作负数（HRLHLHPDF40G、HRLHLHDPF60RS005）。在该语句处拒绝；`unguaranteed` 取不带符号的零，并给出警告。
   - 测试：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`，NUM-372、NUM-373、NUM-375、NUM-379 到 NUM-381）和 `eight_bytes_by_version_hrlhlhpdf40q`。
+- `UAR027`（IBM、RM/COBOL、ISO 1985）：压缩项的第一个半字节不属于任何一位数字，却是零以外的数字，例如 `PIC 9(4) COMP-3` 中的 `X"12345F"`，或 `PIC 9(3) COMP-6` 中的 `X"1234"`。没有页面说明它的值；查找记录见[证据](../evidence/README.md#unused-half-byte-of-packed-items)。在读取该数字的语句处拒绝；`unguaranteed` 忽略该半字节，并给出警告。[应该怎么做](using/numbers.md#不为零的未使用半字节)。
+  - `NUMERIC`：IBM 和 ISO 1985 中是同一个点。RM/COBOL 的类条件有说明，这样的项是 `NUMERIC`。
+  - 该处的 `A` 到 `F` 不是数字：该项不是 `NUMERIC`，程序在读取该数字处停止，各级别都如此。
+  - GnuCOBOL 没有这个点：该半字节与 cobc 3.2 相同（实测）；该处有数字时，[两个压缩项的比较](dialects/compatibility/execution.md#压缩数字中未使用的半字节)对某些描述尚不支持。
+  - 测试：`arithmetic_cases`，NUM-607 到 NUM-611、NUM-613、NUM-636 到 NUM-639 以及 NUM-664 到 NUM-667。
 - `UAR002` 到 `UAR007`（MF）：Visual COBOL 没有页面说明其结果的算术和 DISPLAY 位置。它们都没有可采用的值，所以所有级别都在降低程序时拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。
   - `UAR002`：DISPLAY 带符号或小数位的数字文字（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" 和 SIGN"VAX" 下的 COMP-2（GUID-01D331BD；ACUCOBOL-GT 8.1.3 参考手册 5-70）。
@@ -1093,8 +1107,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UFI057`：值不是一个字母数字字符（重复书写也算一个），或者键含有 DBCS 字符。每个级别都拒绝，因为文件处理器只为它保存一个字符（fhexfh）。
   - `UFI058`：没有 `DUPLICATES` 的键。fhmisc 说只有带 `DUPLICATES` 的键可以这样，HRLHLHPDF209 的语法图没有这个要求。每个级别都拒绝，因为这种键的值不得出现在文件的两个记录中，而且没有为 `SUPPRESS` 规定例外（HRLHLHPDF209）。
 - `UFI060`（MF）：程序在已没有 `RELEASE` 或 `RETURN` 时把 `SORT-RETURN` 设为 16，即在 `GIVING` 最后一个文件的 `USE` 过程中，或在 `OUTPUT PROCEDURE` 的最后一次 `RETURN` 之后。手册说 `SORT` 和 `MERGE` 在下一条这样的语句处结束（HRLHLHPDFC04、HRLHLHPDFA01），没有说明不再有这种语句时如何。默认在该语句结束时拒绝。`unguaranteed` 时语句照常结束，所有记录都已处理，`SORT-RETURN` 保持 16。检索记录见[证据](../evidence/README.md#mf-sort-return-at-the-end)。测试：`file_cases`（`apps/cobaltite-cli`）、`sort_return_when_none_is_left_hrlhlhpdfc04`（`cobaltite-runtime`）、`use_procedures_of_sort_and_of_a_second_open_hrlhlhpdfc04`（`cobaltite-rules`）。
-- `UFI061`（MF）：带有 `FILETYPE"21"` 和 `FILE STATUS` 的程序遇到磁盘已满（9/007）、文件夹不存在（9/009）、文件末尾的记录不完整（9/018）、把文件夹当作文件打开（9/021）、索引文件损坏（9/041）或管道断开（9/042）。RM/COBOL 状态的列表中没有这些（BKCGCGRMSCS003）。默认在发生处拒绝，运行在那里结束；`unguaranteed` 时该项得到 RM/COBOL 自身的状态（User's Guide 12，附录 A）：磁盘已满时顺序文件为 34，相对文件或索引文件为 24，索引文件损坏和记录不完整为 98，文件夹不存在为 35。管道断开和把文件夹当作文件打开的 30 是我们的推断。见 [evidence](../evidence/micro-focus.md#mf-rm-statuses) 和[指南](using/rm-files.md)。
+- `UFI061`（MF）：带有 `FILETYPE"21"` 和 `FILE STATUS` 的程序遇到磁盘已满（9/007）、文件夹不存在（9/009）、文件末尾的记录不完整（9/018）、把文件夹当作文件打开（9/021）、对打开的文件执行 `DELETE FILE`（9/029）、索引文件损坏（9/041）、管道断开（9/042）或对相对记录 0 执行 `WRITE`（9/129）。RM/COBOL 状态的列表中没有这些（BKCGCGRMSCS003）。默认在发生处拒绝，运行在那里结束；`unguaranteed` 时该项得到 RM/COBOL 自身的状态（User's Guide 12，附录 A）：磁盘已满时顺序文件为 34，相对文件或索引文件为 24，索引文件损坏和记录不完整为 98，文件夹不存在为 35，`DELETE FILE` 为 41，记录 0 为 24。管道断开和把文件夹当作文件打开的 30 是我们的推断。见 [evidence](../evidence/micro-focus.md#mf-rm-statuses) 和[指南](using/rm-files.md)。
 - `UFI062`（MF）：`extfh.cfg` 中有 `INTEROP=RM` 时，程序打开行顺序文件或打印机文件。在 RM/COBOL 中，`ASSIGN` 的设备决定如何处理行尾空格，而没有页面说明 Micro Focus 的程序传递哪个设备（GUID-D5474B13）。运行开始时拒绝，没有任何级别接受。见 [evidence](../evidence/micro-focus.md#mf-interop-rm) 和[指南](using/rm-files.md)。
+- `UFI064` 到 `UFI067` 和 `UFI069`（MF）：文件语句中页面没有给出结果或给出两种结果的写法。检索记录见 [evidence](../evidence/micro-focus.md#mf-refused-file-forms)，改写方法见[文件](using/files.md#使运行结束的文件语句)。测试：`file_cases`（`apps/cobaltite-cli`）、`points_of_the_file_statements_ufi064_to_ufi069_hrlhlhpdfa07_hrlhlhpdf80c_hrlhlhpdfc05`（`cobaltite-rules`）。
+  - `UFI064`：对同一运行单元中另一个 `SELECT` 以 `WITH LOCK` 关闭的文件执行 `OPEN` 或 `DELETE FILE`。默认拒绝；`unguaranteed` 时执行该语句。
+  - `UFI065`：`START WITH SIZE` 的长度小于 1 或大于键的长度。每个级别都拒绝。
+  - `UFI066`：以 `OPEN INPUT REVERSED` 打开末尾有不完整记录的文件。每个级别都在 `READ` 处拒绝。
+  - `UFI067`：对顺序文件 `REWRITE` 与所读记录长度不同的记录。默认拒绝；`unguaranteed` 时为 44。
+  - `UFI069`：`DELETE FILE` 的文件正由另一个 `SELECT` 或另一次运行打开。每个级别都拒绝，文件保留。
 - `UFI026`（MF）：带 `ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）时，`ASSIGN` 子句中的名称带限定词，例如 `ASSIGN TO PRINTER N OF G`，此时的文件名。这时名称是外部文件引用，即一个 COBOL 单词（BKFHFHNAMES006），没有页面说明限定词对它的作用。每一级都拒绝。见 [evidence](evidence/README.md#mf-assign-qualified-external)。测试：`cobaltite-interp` 的 `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
 - `UFI027`（MF）：不带 `EXTERNAL` 和 `ASSIGN"EXTERNAL"` 的 `ASSIGN TO` 单词，程序既没有声明它，其他地方也没有它；适用于 2.3 Update 1、2.3 Update 2 和 6.0 以外的版本。该单词是程序从不赋值的数据项（HRLHLHPDF209、BKFHFHNAMES005），没有页面说明此时 `OPEN` 会怎样。默认在执行任何内容之前拒绝。`unguaranteed` 打开以所写单词为名的文件。改写方法见 [ASSIGN](using/input/README.md#assign)。另见 [execution.md](dialects/compatibility/execution.md) 和 [evidence](evidence/README.md#mf-assign-undeclared-word)。测试：`cobaltite-interp` 的 `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209`。
 - `UFI029`（MF）：Object COBOL 4.1 和 Server Express 2.0 到 5.1（也包括级别 10 和 11）中带文件名的 `ASSIGN TO KEYBOARD` 或 `DISPLAY`。设备一章说文件是行顺序文件（prdevc），语言参考说该词被忽略（lrpdf2、lhpdf209）。默认拒绝；`unguaranteed` 时为行顺序文件。文件本来就是行顺序文件时不涉及此点；在其他版本中该词被忽略，也不涉及。见 [evidence](evidence/README.md#mf-assign-console-with-name)。测试：`cobaltite-interp` 的 `keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209`。
@@ -1124,7 +1144,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记为 `USQ001` 到 `USQ047` 之间的点；`USQ013` 和 `USQ027` 已退役。`USQ123`（`USING` 中宿主变量的个数不同）也没有值；`USQ124`（大于 WITH MAX 的 GET DESCRIPTOR）和 `USQ125`（一个宿主变量对应块的两个占位符）只有 `unguaranteed` 的值。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（见下）。后来加入的 `USQ051` 和 `USQ052` 也有 `values`（见下）；更晚加入的 `USQ053` 没有，`USQ054` 只有 `unguaranteed` 的值；`USQ055`（经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（经 ODBC 的 OpenESQL 动态 SQL；`USQ065` 没有值）以及 `USQ072`（SET CONNECTION 指定不是任何连接的名称）以及 `USQ074` 和 `USQ075`（经 ODBC 的 OpenESQL 的 DESCRIBE）以及 `USQ076`（Pro\*COBOL 的 SQLERRD(5)，解析错误的偏移）以及 `USQ079`（OpenESQL 的 SCROLL 或 OPTIMISTIC 选择的驱动程序选项）同样如此；`USQ056`（PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062` 有在 Oracle Database Free 上实测的值（见下），`USQ068`（数据库截断的国家字符绑定）也是。`USQ070`（比定长 RAW 宿主变量短的 RAW）和 `USQ078`（VARRAW 得到较少字节后其数据的其余部分）没有值，`USQ081` 到 `USQ088`（经 ODBC 的 OpenESQL）、`USQ089`（OpenESQL 放进宿主表的 FETCH）、`USQ090`（OpenESQL 的 OPEN 的 USING 中的宿主表）以及 `USQ091` 和 `USQ092`（OpenESQL 的宿主变量 SET OPTION 和 GET DIAGNOSTICS）也没有。`USQ094`（正常结束的语句之后 GET DIAGNOSTICS 的消息）在 `unguaranteed` 时取空格。`USQ095`（不是 2 字节二进制的 Method 4 指示变量）、`USQ096`（块中长度字段过短的 VARCHAR）和 `USQ097`（超出 COMP 宿主变量 PICTURE 的数字）只有 `unguaranteed` 的值。`USQ098`、`USQ099` 和 `USQ101`（日期和时间的 SET OPTION，以及 GET DIAGNOSTICS 的 ROW_NUMBER）以及 `USQ103`（0 或更小的 FOR）、`USQ113`（参数类型未知的 49 级集团项）只有 `unguaranteed` 的值；`USQ100` 和 `USQ102` 没有值，`USQ110`（字节不是文本的 49 级集团项）以及 `USQ111` 和 `USQ112`（后启动的程序的 `INIT`，以及没有游标的结果集）和 `USQ114`（给出的不是恰好一行的调用的 `CLOSE`）也没有。`USQ118` 和 `USQ119`（Pro\*COBOL 的 SQLERRD(3)）只有 `unguaranteed` 的值。`USQ135` 和 `USQ136`（OpenESQL 记录的小数秒，以及其偏移的分钟）只有 `unguaranteed` 的值。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记为 `USQ001` 到 `USQ047` 之间的点；`USQ013` 和 `USQ027` 已退役。`USQ123`（`USING` 中宿主变量的个数不同）也没有值；`USQ124`（大于 WITH MAX 的 GET DESCRIPTOR）和 `USQ125`（一个宿主变量对应块的两个占位符）只有 `unguaranteed` 的值。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（见下）。后来加入的 `USQ051` 和 `USQ052` 也有 `values`（见下）；更晚加入的 `USQ053` 没有，`USQ054` 只有 `unguaranteed` 的值；`USQ055`（经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（经 ODBC 的 OpenESQL 动态 SQL；`USQ065` 没有值）以及 `USQ072`（SET CONNECTION 指定不是任何连接的名称）以及 `USQ074` 和 `USQ075`（经 ODBC 的 OpenESQL 的 DESCRIBE）以及 `USQ076`（Pro\*COBOL 的 SQLERRD(5)，解析错误的偏移）以及 `USQ079`（OpenESQL 的 SCROLL 或 OPTIMISTIC 选择的驱动程序选项）同样如此；`USQ056`（PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062` 有在 Oracle Database Free 上实测的值（见下），`USQ068`（数据库截断的国家字符绑定）也是。`USQ070`（比定长 RAW 宿主变量短的 RAW）和 `USQ078`（VARRAW 得到较少字节后其数据的其余部分）没有值，`USQ081` 到 `USQ088`（经 ODBC 的 OpenESQL）、`USQ089`（OpenESQL 放进宿主表的 FETCH）、`USQ090`（OpenESQL 的 OPEN 的 USING 中的宿主表）以及 `USQ091` 和 `USQ092`（OpenESQL 的宿主变量 SET OPTION 和 GET DIAGNOSTICS）也没有。`USQ094`（正常结束的语句之后 GET DIAGNOSTICS 的消息）在 `unguaranteed` 时取空格。`USQ095`（不是 2 字节二进制的 Method 4 指示变量）、`USQ096`（块中长度字段过短的 VARCHAR）和 `USQ097`（超出 COMP 宿主变量 PICTURE 的数字）只有 `unguaranteed` 的值。`USQ098`、`USQ099` 和 `USQ101`（日期和时间的 SET OPTION，以及 GET DIAGNOSTICS 的 ROW_NUMBER）以及 `USQ103`（0 或更小的 FOR）、`USQ113`（参数类型未知的 49 级集团项）只有 `unguaranteed` 的值；`USQ100` 和 `USQ102` 没有值，`USQ110`（字节不是文本的 49 级集团项）以及 `USQ111` 和 `USQ112`（后启动的程序的 `INIT`，以及没有游标的结果集）和 `USQ114`（给出的不是恰好一行的调用的 `CLOSE`）也没有。`USQ118` 和 `USQ119`（Pro\*COBOL 的 SQLERRD(3)）只有 `unguaranteed` 的值。`USQ135` 和 `USQ136`（OpenESQL 记录的小数秒，以及其偏移的分钟）只有 `unguaranteed` 的值。`USQ137` 到 `USQ139`（Pro\*COBOL 的集团项和 `FOR`）只有 `unguaranteed` 的值。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
@@ -1598,10 +1618,35 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 - 检索记录见 [evidence/sql.md](../evidence/sql.md)。
 
 
+`USQ137`：Pro\*COBOL 的集团项作为宿主变量出现在 `RETURNING` 的 `INTO`、`MERGE` 的 `VALUES` 或 PL/SQL 块的语句中。手册只在 `SELECT` 和 `FETCH` 的 `INTO` 以及 `INSERT` 的 `VALUES` 中列出集团项（Pro\*COBOL Programmer's Guide 10.2，4-17），没有页面说明可以用在这些位置。
+
+- 默认时在运行之前拒绝程序。
+- `unguaranteed`：集团项代表其各个数据项，并给出此点的警告。在块中，含有两个同名数据项（如两个 `FILLER`）的集团项仍被拒绝。
+- 处理办法：写出各个数据项，`RETURNING K, V INTO :G.K, :G.V`。
+- 测试：`groups_and_for_of_pro_cobol_4_17_7_13_7_16`（crates/cobaltite-rules），`groups_outside_select_and_insert_usq137`（sql/cases.rs）。
+- 检索记录见 [evidence/sql.md](../evidence/sql.md#procobol-groups-and-for)。
+
+`USQ138`：Pro\*COBOL 的语句的 `FOR` 为 0（在 8.0 版中也包括小于 0）之后的 SQLCA。此时 "no rows are processed"（Pro\*COBOL Programmer's Guide 8.0.5，10-12），没有页面说明 SQLCODE、SQLSTATE 和 SQLERRD(3) 的值。
+
+- 默认时不发送任何内容，程序继续运行，在查看 SQLCA 的地方结束；如果 `WHENEVER` 的动作不是 `CONTINUE`，则在该语句处结束。
+- `unguaranteed`：SQLCODE 为 0，SQLSTATE 为 00000，SQLERRD(3) 为 0，并给出此点的警告。
+- `FOR` 为 0 的 `OPEN` 在每个级别都被拒绝，因为没有页面说明游标是否打开。从 8.1 版起，小于 0 的数在每个级别都被拒绝："will result in unpredictable behavior"（10.2，7-13）。
+- 处理办法：只在该数大于 0 时执行语句。
+- 测试：`groups_and_for_of_pro_cobol_4_17_7_13_7_16`（crates/cobaltite-rules），`for_of_zero_in_pro_cobol_usq138`（sql/cases.rs）。
+- 检索记录见 [evidence/sql.md](../evidence/sql.md#procobol-groups-and-for)。
+
+`USQ139`：Pro\*COBOL 的集团项表只带一个指示变量表，即 `:TG:TI`。这种写法是允许的（Pro\*COBOL Programmer's Guide 10.2，7-16），但没有页面说明其元素对应该行的哪一列。
+
+- 默认时，如果某行发送时的指示变量小于 0，或某行的各列给出不同的指示值，则在该行拒绝语句。没有这种指示值的行照常运行。
+- `unguaranteed`：元素对应该行的每一列，并给出此点的警告。值为 -1 时所有列都作为 NULL 发送；读取之后它是最后一列的指示值。
+- 处理办法：使用集团项表，为每个数据项各设一个指示变量（7-15）。
+- 测试：`groups_and_for_of_pro_cobol_4_17_7_13_7_16`（crates/cobaltite-rules），`one_indicator_table_for_a_table_of_groups_usq139`（sql/cases.rs）。
+- 检索记录见 [evidence/sql.md](../evidence/sql.md#procobol-groups-and-for)。
+
 `USQ134`：Pro\*COBOL 的 `EXECUTE` 的 `USING` 中宿主表与单个数据项并列，且没有 `ARRAYLEN ... EXECUTE`。它们 "must be either all scalars or all arrays"（Pro\*COBOL Programmer's Guide 10.2，E-30），没有页面说明两者并列时 `EXECUTE` 做什么。
 
 - 默认时在运行之前拒绝程序。
-- `unguaranteed`：处理一条记录，由单个数据项和每个表的第一个元素组成，并给出此点的警告。此时 `FOR n` 只能是 1（7-10、7-12）。
+- `unguaranteed`：处理一条记录，由单个数据项和每个表的第一个元素组成，并给出此点的警告。`FOR n` 大于 1 时也是如此（9-11）。
 - 处理办法：每个宿主变量都使用表，或者都使用单个数据项。
 - 测试：`a_prepared_statement_elsewhere_after_commit_or_released_3_6_9_4_9_10`（crates/cobaltite-rules），`execute_using_tables_and_items_usq134_9_11_e_30`（sql/cases.rs），`statements_of_pro_cobol` 的 PST-369，`programs_which_are_refused` 的 PST-368。
 - 检索记录见 [evidence/sql.md](../evidence/sql.md)。

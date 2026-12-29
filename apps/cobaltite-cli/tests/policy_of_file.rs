@@ -354,28 +354,29 @@ fn the_caller_again_after_a_call_uar013_hrlhlhpdfa02() {
     }
 }
 
-/// UAR020, the half byte of COMP-3 which no digit uses, and UAR022, zero with a minus sign to an edited item: in `sub`, and in A.cbl
-/// after `sub` came back, in `run`, compiled and in Java (HRLHLHCLANU942, HRLHLHDPF60RU033, HRLHLHPDF40G, HRLHLHDPF60RS005).
+/// UAR020 and UAR027 (IBM), the half byte of COMP-3 which no digit uses, and UAR022, zero with a minus sign to an edited item: in `sub`, and in A.cbl
+/// after `sub` came back, in `run`, compiled and in Java (HRLHLHCLANU942, HRLHLHDPF60RU033, HRLHLHPDF40G, HRLHLHDPF60RS005; Enterprise
+/// COBOL 6.5 Programming Guide, PDF pp. 451 and 464).
 #[test]
 fn numbers_uar020_uar022_hrlhlhclanu942_hrlhlhdpf60rs005() {
     let half = ("01 G.\n    05 N PIC 9(4) COMP-3.\n01 E PIC 9(5).\n", "MOVE X'12345F' TO G", "MOVE N TO E\n    DISPLAY E", "02345");
     let zero = ("01 N PIC S9(3).\n01 E PIC ---9.\n", "MOVE -0.04 TO N", "MOVE N TO E\n    DISPLAY E", "   0");
-    for (code, (items, before, statement, shown_there)) in [("UAR020", half), ("UAR022", zero)] {
+    for (code, dialect, (items, before, statement, shown_there)) in [("UAR020", "mf", half), ("UAR022", "mf", zero), ("UAR027", "ibm", half)] {
         let program = |name: &str, call: &str, end: &str| {
             format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{items}PROCEDURE DIVISION.\n    {before}\n{call}    {statement}\n    {end}.\n")
         };
         let start = "IDENTIFICATION DIVISION.\nPROGRAM-ID. M.\nPROCEDURE DIVISION.\n    DISPLAY 'START'\n    CALL 'P'\n    STOP RUN.\n";
         let below = program("P", "    DISPLAY 'P'\n", "GOBACK");
         let files = [("A.cbl", start), ("sub/B.cbl", &*below)];
-        decided_below(&code.to_lowercase(), "mf", code, "unguaranteed", true, Compiled::Same, &files);
-        decided_below_in_java(&code.to_lowercase(), "mf", code, "unguaranteed", true, &files);
+        decided_below(&code.to_lowercase(), dialect, code, "unguaranteed", true, Compiled::Same, &files);
+        decided_below_in_java(&code.to_lowercase(), dialect, code, "unguaranteed", true, &files);
 
         let main = program("M", "    CALL 'P'\n", "STOP RUN");
         let called = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    DISPLAY 'P'\n    GOBACK.\n";
         let f = Folder::new(&format!("back-{}", code.to_lowercase()), &[("A.cbl", &main), ("sub/B.cbl", called)]);
         let sources = ["A.cbl", "sub/B.cbl"];
         for (first, other) in [("refuse", "unguaranteed"), ("unguaranteed", "refuse")] {
-            f.levels("mf", code, first, other);
+            f.levels(dialect, code, first, other);
             let mut all = vec![f.cobaltite(&[&["run", "--project", "."], &sources[..]].concat()), f.java(&sources, "M")];
             match compile_options() {
                 Ok(options) => {
@@ -391,6 +392,45 @@ fn numbers_uar020_uar022_hrlhlhclanu942_hrlhlhdpf60rs005() {
                 let expected = if accepts { format!("P\n{shown_there}\n") } else { "P\n".into() };
                 assert_eq!((o.status.success(), text(&o.stdout)), (accepts, expected), "{code} {first}: {}", shown(&o));
                 assert_eq!((errors.contains(&format!("({code} unspecified.")), errors.contains(&format!("warning: {code} "))), (!accepts, accepts), "{code} {first}: {}", shown(&o));
+            }
+        }
+    }
+}
+
+/// UAR027 for RM/COBOL decides only what becomes of the half byte when the number is read: NUMERIC is true in each file, whatever level it
+/// has (RM/COBOL 12 Language Reference, Class Condition). Each program is the first of a run, as no CALL of RM/COBOL is executed (URR042).
+/// With the signs of SIGN"ASCII" in digits, as Java has no others; the items have none.
+#[test]
+fn numeric_of_rm_with_another_level_uar027() {
+    let program = |name: &str| {
+        format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n    05 N PIC 9(4) COMP-3.\n01 E PIC 9(5).\nPROCEDURE DIVISION.\n    MOVE X'12345F' TO G\n    \
+             IF N IS NUMERIC DISPLAY '{name} NUMERIC' ELSE DISPLAY '{name} NOT' END-IF\n    MOVE N TO E\n    DISPLAY E\n    STOP RUN.\n"
+        )
+    };
+    let f = Folder::new("rm-uar027", &[("A.cbl", &program("M")), ("sub/B.cbl", &program("P"))]);
+    for (first, below) in [("refuse", "unguaranteed"), ("unguaranteed", "refuse")] {
+        f.levels("rm", "UAR027", first, below);
+        let toml = std::fs::read_to_string(f.0.join("cobaltite.toml")).unwrap().replace("dialect = \"rm\"\n", "dialect = \"rm\"\nrules = [\"rm_ascii_signs.toml\"]\n");
+        assert!(toml.contains("rm_ascii_signs"));
+        f.write("cobaltite.toml", &toml);
+        f.write("rm_ascii_signs.toml", include_str!("rm_ascii_signs.toml"));
+        for (name, level, sources) in [("M", first, ["A.cbl", "sub/B.cbl"]), ("P", below, ["sub/B.cbl", "A.cbl"])] {
+            let mut all = vec![f.cobaltite(&[&["run", "--project", "."], &sources[..]].concat()), f.java(&sources, name)];
+            match compile_options() {
+                Ok(options) => {
+                    let o = f.cobaltite(&[&["compile", "--project", ".", "-o", "program"], &sources[..], &options[..]].concat());
+                    assert!(o.status.success(), "{name} {level}: {}", shown(&o));
+                    all.push(f.output(&mut Command::new(f.0.join("program"))));
+                }
+                Err(why) => eprintln!("Skipped: {why}."),
+            }
+            let accepts = level == "unguaranteed";
+            let expected = format!("{name} NUMERIC\n{}", if accepts { "02345\n" } else { "" });
+            for o in all {
+                let errors = text(&o.stderr);
+                assert_eq!((o.status.success(), text(&o.stdout)), (accepts, expected.clone()), "{name} {level}: {}", shown(&o));
+                assert_eq!((errors.contains("(UAR027 unspecified."), errors.contains("warning: UAR027 ")), (!accepts, accepts), "{name} {level}: {}", shown(&o));
             }
         }
     }

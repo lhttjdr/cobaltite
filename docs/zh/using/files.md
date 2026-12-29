@@ -204,3 +204,91 @@ not supported: OPEN OUTPUT of the file F, which is open INPUT, where there is a 
 ## 编译后的程序中没有值的 `RELATIVE KEY`
 
 顺序访问时，只有 `READ` 和 `WRITE` 设置 `RELATIVE KEY` 数据项，它之前的值不被使用。旧版编译出的程序会读取它；数据项没有 `VALUE` 时，`WRITE` 以错误 163 结束运行。现在这类程序会写出记录，与 `cobaltite run` 相同。无需修改任何内容。
+
+## `WRITE` 相对文件的记录 0 得到 9/129
+
+**对此判断 24 或使用 `INVALID KEY` 的程序需要改为判断新状态。** `RELATIVE KEY` 为 0 时，`WRITE` 得到 9/129，即相对文件的记录 0（emrunt），其字节为 `X"3981"`。旧版得到 24，并执行 `INVALID KEY`。适用于 Micro Focus 的方言。
+
+既没有 `FILE STATUS` 也没有 `USE` 过程时，运行在该 `WRITE` 处结束。下面的程序显示 `there is no record 0`，不显示 `invalid key`：
+
+```cobol
+       identification division.
+       program-id. record0.
+       environment division.
+       input-output section.
+       file-control.
+           select out-file assign to "out.dat" organization relative
+               access random relative key record-number
+               file status is file-state.
+       data division.
+       file section.
+       fd  out-file.
+       01  r pic x(4).
+       working-storage section.
+       01  record-number pic 9(4) value 0.
+       01  file-state.
+           03  state-1 pic x.
+           03  state-2 pic x comp-x.
+       procedure division.
+           open output out-file
+           write r from "aaaa"
+               invalid key display "invalid key"
+           end-write
+           if state-1 = "9" and state-2 = 129
+               display "there is no record 0"
+           end-if
+           close out-file
+           stop run.
+```
+
+## `OPEN EXTEND` 会创建带 `NOT OPTIONAL` 的文件
+
+**在 `OPEN EXTEND` 之后用 35 判断文件不存在的程序，需要改为判断 05。** `NOT OPTIONAL` 只对 `OPEN I-O` 起作用（HRLHLHPDF209），所以 `EXTEND` 会创建不存在的文件，状态为 05。旧版得到 35，不创建文件。适用于 Micro Focus 的方言。`OPEN I-O` 仍然得到 35；使用 `NOOPTIONAL-FILE` 时，`EXTEND` 也是 35。
+
+如果不希望创建文件，请先用 `OPEN INPUT`，文件不存在时得到 35。下面的程序显示 `the file was not there`：
+
+```cobol
+       identification division.
+       program-id. extends.
+       environment division.
+       input-output section.
+       file-control.
+           select not optional log-file assign to "log.dat"
+               file status is file-state.
+       data division.
+       file section.
+       fd  log-file.
+       01  r pic x(4).
+       working-storage section.
+       01  file-state pic xx.
+       procedure division.
+           open extend log-file
+           if file-state = "05"
+               display "the file was not there"
+           end-if
+           write r from "aaaa"
+           close log-file
+           stop run.
+```
+
+## 使运行结束的文件语句
+
+这些语句在旧版本的 Cobaltite 中可以运行。手册对它们给出两种结果，或者没有给出结果，所以现在默认在该处结束运行：
+
+| 消息 | 改写方法 | 或者接受它 |
+| --- | --- | --- |
+| `not supported: OPEN of the file G (f.dat), which another SELECT of the run unit closed WITH LOCK` | `CLOSE` 时不写 `WITH LOCK` | `UFI064=unguaranteed`：打开文件，与以前相同 |
+| `not supported: REWRITE of the file F, whose length is not that of the record which was read` | 保持记录的长度不变 | `UFI067=unguaranteed`：44，与以前相同 |
+
+设置方法是 `--unspecified <编号>=unguaranteed`。在项目中写在 `cobaltite.toml` 里，由 `cobaltite run --project . program.cbl` 读取：
+
+```toml
+[project]
+sources = ["."]
+
+[source]
+dialect = "mf"
+
+[unspecified]
+rules = { UFI067 = "unguaranteed" }
+```

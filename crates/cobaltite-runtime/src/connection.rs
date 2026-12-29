@@ -47,6 +47,9 @@ pub struct Shape {
     pub is_optional: bool,
     /// I-O and EXTEND take it as OPTIONAL.
     pub is_optional_for_update: bool,
+    /// [MF] NOT OPTIONAL, which counts for I-O only (HRLHLHPDF209).
+    #[serde(default)]
+    pub is_not_optional: bool,
     pub rules: FileRules,
     pub keyed: Option<KeyedShape>,
     /// [MF] Some statement of the run opens it.
@@ -175,6 +178,7 @@ impl<S> Opened<S> {
                     .with_fits(shape.fits)
                     .optional(shape.is_optional)
                     .optional_for_update(shape.is_optional_for_update)
+                    .not_optional(shape.is_not_optional)
                     .unchecked_by({
                         let c = crate::configuration::current();
                         k.unchecked(c.isam_open_key_check, c.read_by)
@@ -195,7 +199,8 @@ impl<S> Opened<S> {
                     .with_shortest(shape.smallest)
                     .with_fits(shape.fits)
                     .optional(shape.is_optional)
-                    .optional_for_update(shape.is_optional_for_update),
+                    .optional_for_update(shape.is_optional_for_update)
+                    .not_optional(shape.is_not_optional),
             ),
         }
     }
@@ -558,6 +563,10 @@ pub struct Connection<S> {
     pub sorting: Option<(&'static str, Status)>,
     /// CLOSE WITH LOCK was executed for it.
     pub is_locked: bool,
+    /// [MF] The same, for the other files of the run unit at its path.
+    locked: Option<one_path::ClosedWithLock>,
+    /// [MF] The path of the last OPEN which opened it.
+    path: Option<std::path::PathBuf>,
     /// [MF] For the file of OUTDD.
     pub displayed: crate::statements::Displayed,
     one_path: Option<OnePath>,
@@ -582,6 +591,8 @@ impl<S> Connection<S> {
             opening: None,
             sorting: None,
             is_locked: false,
+            locked: None,
+            path: None,
             displayed: Default::default(),
             one_path: shape.one_path.clone(),
             gnucobol: shape.gnucobol.clone(),
@@ -635,7 +646,78 @@ impl<S> Connection<S> {
     /// it is refused.
     pub fn open(&mut self, name: &str, path: &Path, mode: OpenMode, locking: Option<Locking>) -> Result<Status, String> {
         self.opened.forget_broken();
-        self.open_at(name, path, mode, locking, false)
+        self.refused_open(name, path)?;
+        let was_open = self.opened.is_open();
+        let status = self.open_at(name, path, mode, locking, false)?;
+        if !was_open && self.opened.is_open() && self.one_path.is_some() {
+            self.path = Some(path.into());
+        }
+        Ok(status)
+    }
+
+    /// [MF] The next OPEN has REVERSED, or not: see [`SequentialFile::reversed`].
+    pub fn reversed(&mut self, is_reversed: bool) {
+        if let Opened::Sequential(f) = &mut self.opened {
+            f.reversed(is_reversed);
+        }
+    }
+
+    /// The program with the file has left the memory: a CLOSE WITH LOCK does not last longer.
+    pub fn forget_lock(&mut self) {
+        (self.is_locked, self.locked) = (false, None);
+    }
+
+    /// [MF] What no page tells of an OPEN: that of a file which another SELECT of the run unit closed WITH LOCK (UFI064).
+    fn refused_open(&self, name: &str, path: &Path) -> Result<(), String> {
+        match self.opened.is_open() || self.is_locked || path.as_os_str().is_empty() {
+            true => Ok(()),
+            false => self.refused_after_lock(name, path, "OPEN"),
+        }
+    }
+
+    fn refused_after_lock(&self, name: &str, path: &Path, statement: &str) -> Result<(), String> {
+        let Some(one_path) = self.one_path.as_ref().filter(|_| one_path::is_closed_with_lock(path)) else { return Ok(()) };
+        let place = format!("not supported: {statement} of the file {name} ({}), which another SELECT of the run unit closed WITH LOCK", path.display());
+        crate::running::decide("UFI064", &one_path.policy).noted().map(drop).map_err(|r| r.with(&place))
+    }
+
+    /// [MF] DELETE FILE of the file `name` at `path` (HRLHLHPDF80C): the file is removed, with what is kept beside it. "Attempt to delete open file" is
+    /// 9/029 (HRERRHRERR0V). `Err`: why the run is refused.
+    pub fn delete_file(&mut self, name: &str, path: &Path) -> Result<Status, String> {
+        if self.opened.is_open() {
+            return Ok(files::DELETES_OPEN);
+        }
+        if self.is_locked {
+            return Ok(*b"38");
+        }
+        if path.as_os_str().is_empty() {
+            return Ok(files::without_name(&files::FileRules::default()));
+        }
+        self.refused_after_lock(name, path, "DELETE FILE")?;
+        let rules = files::FileRules { has_micro_focus_statuses: true, ..Default::default() };
+        match std::fs::metadata(path) {
+            Ok(m) if m.is_dir() => return Ok(rules.is_folder(OpenMode::Output)),
+            Ok(_) => {}
+            Err(e) => return Ok(rules.not_opened(&e, OpenMode::Input, false)),
+        }
+        let policy = self.one_path.as_ref().map(|o| o.policy.clone()).unwrap_or_default();
+        // Before the lock is asked for, as closing its file would free the one which this run has.
+        let is_here = one_path::is_open_here(path);
+        let lock = if is_here { Ok(None) } else { one_path::Apart::take(path, true) };
+        if matches!(lock, Ok(None)) {
+            let place = format!("not supported: DELETE FILE of the file {name} ({}), which another SELECT or another run has open", path.display());
+            crate::running::decide("UFI069", &policy).noted().map_err(|r| r.with(&place))?;
+        }
+        // Of a symbolic link only the link goes, as for the system, and what is kept beside the file itself stays.
+        let is_link = std::fs::symlink_metadata(path).is_ok_and(|m| m.is_symlink());
+        let beside = (!is_link).then(|| crate::run_lock::beside(path, one_path::RECORDS));
+        if let Err(e) = std::fs::remove_file(path) {
+            return Ok(rules.not_opened(&e, OpenMode::Input, false));
+        }
+        if let Some(beside) = beside {
+            let _ = std::fs::remove_file(beside);
+        }
+        Ok(OK)
     }
 
     /// The same for a file of USING or GIVING. [`Connection::mode`] is for the USE procedures for a mode as long as SORT has the file; it
@@ -644,6 +726,8 @@ impl<S> Connection<S> {
         if !self.opened.is_open() {
             self.mode = Some(mode);
         }
+        self.reversed(false);
+        self.refused_open(name, path)?;
         self.open_at(name, path, mode, None, true)
     }
 
@@ -804,6 +888,10 @@ impl<S> Connection<S> {
     /// behaviour no manual settles.
     pub fn open_device(&mut self, name: &str, device: files::Device, mode: OpenMode, policy: &cobaltite_rules::unspecified::Policy) -> Result<Status, String> {
         self.opened.forget_broken();
+        if !self.opened.is_open() {
+            // A device is at no path.
+            self.path = None;
+        }
         let (organization, keyed) = match &self.opened {
             Opened::Sequential(f) => (f.organization(), false),
             Opened::Keyed(_) => (Organization::Fixed, true),
@@ -811,6 +899,9 @@ impl<S> Connection<S> {
         };
         if let Some(why) = files::device_refused(name, &device, organization, keyed, mode) {
             return Err(why);
+        }
+        if matches!(&self.opened, Opened::Sequential(f) if f.opens_reversed()) {
+            return Err(format!("not supported: OPEN INPUT REVERSED of the file {name}, which is a device or a process and no file on disk (HRLHLHPDFA07)"));
         }
         if let files::Device::Pipe(pipe) = &device {
             // Nothing is started then; the status says so.
@@ -858,6 +949,7 @@ impl<S> Connection<S> {
         };
         if closed == OK && how != Closing::Reel {
             self.is_locked = how == Closing::Lock;
+            self.locked = self.path.as_deref().filter(|_| self.is_locked).map(one_path::closed_with_lock);
         }
         let is_tape_only = closed == OK && matches!(how, Closing::NoRewind | Closing::Reel);
         (if is_tape_only { NO_TAPE } else { closed }, how)
@@ -983,6 +1075,25 @@ pub fn page(lines: Option<i128>, footing: Option<Option<i128>>, top: Option<i128
     let page = Page { lines, footing, top: number(top), bottom: number(bottom) };
     // A page without lines is not valid either.
     if is_negative { Page { lines: 0, ..page } } else { page }
+}
+
+/// [MF] Why DELETE FILE of the file `name` is refused, which is on a device, or a process.
+pub fn delete_device(name: &str) -> String {
+    format!("not supported: DELETE FILE of the file {name}, which is a device or a process and no file on disk")
+}
+
+/// [MF] WITH SIZE of a START of the file `name`: the first `size` of the `length` bytes of the key are compared (HRLHLHPDFC05). `Err`: no page tells what
+/// another size does, UFI065.
+pub fn key_size(size: Option<i128>, length: usize, name: &str, policy: &cobaltite_rules::unspecified::Policy) -> Result<usize, String> {
+    if let Some(n) = size.and_then(|n| usize::try_from(n).ok()).filter(|n| (1..=length).contains(n)) {
+        return Ok(n);
+    }
+    let given = size.map_or("a number which is no integer".to_string(), |n| n.to_string());
+    let place = format!("not supported: START of the file {name} WITH SIZE {given}, where the key has {length} bytes");
+    match cobaltite_rules::unspecified::registry().decide("UFI065", policy).noted() {
+        Ok(_) => Ok(length),
+        Err(r) => Err(r.with(&place)),
+    }
 }
 
 /// The number in a RELATIVE KEY. Those which are not valid are for no record, as 0.

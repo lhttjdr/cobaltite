@@ -9,7 +9,8 @@
 //! - `refused`: the translation is refused, not yet done, with nothing written and the words of `--- not yet` (`not_yet/mod.rs`).
 //!
 //! After them the line can have `dialect IBM` or `dialect GC`, instead of MF. The pages of such a case are told with their book in full,
-//! and those of GC can be a measurement with cobc 3.2.
+//! and those of GC can be a measurement, `cobc 3.2, measured`, with more after a colon or a word. `dialect RM+rm_ascii_signs.toml`
+//! is the dialect with a rule file of this folder.
 //!
 //! What the case has is `--- out`, what is shown, and `--- told`, words of the message where the program stops (with
 //! `--- out` before it) or is refused (without). A case with `--- unsettled` is one which no page
@@ -170,7 +171,12 @@ fn row(case: &Case) -> String {
     };
     // Where none can do it yet, the test runs the refusal of `run`.
     let [run, compiled, java] = [0, 1, 2].map(|way| if case.ways[way] == "refused" && (way > 0 || state != "refused") { "no" } else { "yes" });
-    let (id, source) = (&case.id, if case.dialect == "MF" { source(pages) } else { pages.to_string() });
+    let source = match pages.strip_prefix("cobc 3.2, measured") {
+        Some(more) => format!("measured: apps/cobaltite-cli/tests/arithmetic_cases.txt (cobc 3.2{more})"),
+        None if case.dialect == "MF" => source(pages),
+        None => pages.to_string(),
+    };
+    let id = &case.id;
     format!("{id}\t{title}\t{}\t{source}\t{run}\t{compiled}\t{java}\tapps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases\t{state}", expected.trim_end())
 }
 
@@ -236,7 +242,12 @@ impl Runtimes {
 /// `level`: a point which is accepted, `UAR013=unguaranteed`.
 fn cobaltite(command: &str, dialect: &str, folder: &Path, level: Option<&str>) -> Command {
     let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+    // With a rule file: Java has only the signs of SIGN"ASCII" in digits.
+    let (dialect, rules) = dialect.split_once('+').map_or((dialect, None), |(dialect, rules)| (dialect, Some(rules)));
     c.arg(command).args(["--format", "FREE", "--dialect", dialect, "../m.cbl"]).current_dir(folder).stdin(Stdio::null());
+    if let Some(rules) = rules {
+        c.arg("--rules").arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(rules));
+    }
     if let Some(level) = level {
         level.split(' ').for_each(|l| {
             c.args(["--unspecified", l]);
@@ -549,7 +560,7 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
         GUIDE.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [program, message, remedy, command, settings, index, index_message, set, literal, warning, signed, signed_message, all, all_message, edited, condition, signs, no_sign, unsigned, digits] = &english[..] else { panic!("{english:?}") };
+    let [program, message, remedy, command, settings, index, index_message, set, literal, warning, signed, signed_message, all, all_message, edited, condition, signs, no_sign, unsigned, digits, half, half_message, whole_number, half_of_gc, compared, with_p] = &english[..] else { panic!("{english:?}") };
     let message = message.trim();
 
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-numbers-{}", std::process::id()));
@@ -558,19 +569,20 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
     folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
     let runtimes = Runtimes::default();
     // What each way which can be used here does with this program.
-    let every = |source: &str, level: Option<&str>, is_java: bool| -> Vec<Output> {
-        fs::write(work.join("m.cbl"), source.replace("PROGRAM-ID. CODES.", "PROGRAM-ID. M.")).unwrap();
-        let mut all = vec![cobaltite("run", "MF", &folders[0], level).output().unwrap()];
+    let every_of = |dialect: &str, source: &str, level: Option<&str>, is_java: bool| -> Vec<Output> {
+        fs::write(work.join("m.cbl"), source.replace("PROGRAM-ID. CODES.", "PROGRAM-ID. M.").replace("PROGRAM-ID. HALVES.", "PROGRAM-ID. M.")).unwrap();
+        let mut all = vec![cobaltite("run", dialect, &folders[0], level).output().unwrap()];
         if let Ok(options) = native::options() {
-            let made = cobaltite("compile", "MF", &folders[1], level).args(options).args(["-o", "program"]).output().unwrap();
+            let made = cobaltite("compile", dialect, &folders[1], level).args(options).args(["-o", "program"]).output().unwrap();
             assert!(made.status.success(), "{}", shown(&made));
             all.push(Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap());
         }
         if is_java {
-            all.push(in_java("MF", &folders[2], &work, &runtimes, level).output);
+            all.push(in_java(dialect, &folders[2], &work, &runtimes, level).output);
         }
         all
     };
+    let every = |source: &str, level: Option<&str>, is_java: bool| every_of("MF", source, level, is_java);
     let changed = |text: &str, old: &str, new: &str| {
         assert!(text.contains(old), "{old}: {text}");
         text.replace(old, new)
@@ -709,14 +721,60 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
         }
     }
 
-    // The command and the settings as they are in the guide.
-    fs::write(work.join("CODES.cbl"), program).unwrap();
     // A command within the text, the same in the three languages.
     let in_the_text = |start: &str| {
         let [english, chinese, japanese] = GUIDE.map(|page| page.split_once(start).unwrap().1.split('`').next().unwrap());
         assert!(english == chinese && english == japanese);
         format!("{}{english}", start.trim_start_matches('`'))
     };
+
+    // An unused half byte which is not zero: the point of IBM (Enterprise COBOL 6.5 Programming Guide, PDF pp. 451 and 464) and of Micro
+    // Focus (HRLHLHCLANU942, HRCDRHCDIR21), and GnuCOBOL (cobc 3.2, measured).
+    let stops = |dialect: &str, source: &str, message: &str, before: &str| {
+        for o in every_of(dialect, source, None, true) {
+            let errors = String::from_utf8_lossy(&o.stderr);
+            let shown_before = String::from_utf8_lossy(&o.stdout);
+            assert!(o.status.code().is_some_and(|c| c != 0) && shown_before.trim_end() == before && errors.contains(message.trim()), "{dialect}: {}", shown(&o));
+        }
+    };
+    let comp_6 = format!("$SET COMP-6\"2\"\n{}", changed(&changed(half, "PIC 9(4) COMP-3", "PIC 9(3) COMP-6"), "X\"12345F\"", "X\"1234\""));
+    let tested = changed(&comp_6, "MOVE AMOUNT TO SHOWN", "IF AMOUNT IS NUMERIC MOVE 1 TO SHOWN END-IF");
+    stops("IBM", half, half_message, "");
+    for (dialect, source, code, accepted) in [("IBM", half, "UAR027", "02345"), ("MF", half, "UAR020", "02345"), ("MF", &comp_6, "UAR020", "00234"), ("MF", &tested, "UAR020", "00001")] {
+        stops(dialect, source, &format!("({code} "), "");
+        for o in every_of(dialect, source, Some(&format!("{code}=unguaranteed")), true) {
+            shows(&o, accepted);
+            assert!(String::from_utf8_lossy(&o.stderr).contains(code), "{}", shown(&o));
+        }
+    }
+    let of_group = changed(&changed(half, "MOVE AMOUNT TO SHOWN", "MOVE REC TO SHOWN(1:3)"), "DISPLAY SHOWN", "DISPLAY \"MOVED\"");
+    let of_group = changed(&of_group, "SHOWN PIC 9(5)", "SHOWN PIC X(5)");
+    for dialect in ["IBM", "MF"] {
+        every_of(dialect, whole_number, None, true).iter().for_each(|o| shows(o, "12345"));
+        every_of(dialect, &of_group, None, true).iter().for_each(|o| shows(o, "MOVED"));
+    }
+    every_of("GC", half_of_gc, None, true).iter().for_each(|o| shows(o, "0000/10000"));
+    let with = |statement: &str| changed(half_of_gc, "MOVE N TO P", &format!("MOVE 0 TO P DISPLAY \"IN\" {statement}"));
+    every_of("GC", &with("IF N = P DISPLAY \"SAME\" END-IF"), None, true).iter().for_each(|o| shows(o, "IN\nSAME\n0000/00000"));
+    let with_decimals = |condition: &str| {
+        let source = with(&format!("MOVE P TO D IF {condition} DISPLAY \"SAME\" END-IF"));
+        changed(&source, "PIC 9(5) COMP-3.", "PIC 9(5)V99 COMP-3.\n       01 D PIC 9(5)V99.").replace(" \"/\" P", "")
+    };
+    stops("GC", &with_decimals("N = P"), compared, "IN");
+    every_of("GC", &with_decimals("N = D"), None, true).iter().for_each(|o| shows(o, "IN\nSAME\n0000"));
+    // With P: the statements which stop, and each remedy.
+    let p_with = |statement: &str| changed(&changed(&changed(half, "9(4) COMP-3", "9(4)P COMP-3"), "MOVE AMOUNT TO SHOWN", statement), "DISPLAY SHOWN", "DISPLAY \"DONE\"");
+    stops("GC", &p_with("ADD 10 TO AMOUNT"), with_p, "");
+    every_of("GC", &p_with("COMPUTE AMOUNT = AMOUNT + 10"), None, true).iter().for_each(|o| shows(o, "DONE"));
+    let step = p_with("PERFORM VARYING AMOUNT FROM 100 BY 10 UNTIL AMOUNT > 200\n           MOVE X\"12345F\" TO REC\n           END-PERFORM");
+    stops("GC", &step, with_p, "");
+    for remedy in [changed(&step, "X\"12345F\"", "X\"02345F\""), changed(&step, "9(4)P", "9(5)")] {
+        every_of("GC", &remedy, None, true).iter().for_each(|o| shows(o, "DONE"));
+    }
+    assert_eq!(in_the_text("`--unspecified UAR027="), "--unspecified UAR027=unguaranteed");
+
+    // The command and the settings as they are in the guide.
+    fs::write(work.join("CODES.cbl"), program).unwrap();
     let run = |words: &str| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(words.split_whitespace().skip(1)).current_dir(&work).stdin(Stdio::null()).output().unwrap();
     shows(&run(command), "5535");
     let plain = changed(command, " --unspecified UAR013=unguaranteed", "");

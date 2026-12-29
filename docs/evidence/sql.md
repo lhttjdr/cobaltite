@@ -894,6 +894,7 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
 - **`USQ127`, searched 2026-12-29**: what they give after a COMMIT or ROLLBACK with MODE=ANSI without another `PREPARE`. No page settles it: [record](README.md), "EXECUTE after COMMIT without a new PREPARE, with MODE=ANSI".
 - **`USQ129`, searched 2026-12-29**: what they give for a statement which was executed with RELEASE_CURSOR=YES, without another `PREPARE`. No page settles it: [record](README.md), "EXECUTE without a new PREPARE, with RELEASE_CURSOR=YES".
 - **`USQ133`, searched 2026-12-29**: what `EXECUTE` and `EXECUTE IMMEDIATE` of a query give. No page settles it: [record](README.md), "EXECUTE and EXECUTE IMMEDIATE of a query".
+- **`USQ137`, `USQ138` and `USQ139`, searched 2026-12-29**: a group outside of `SELECT`, `FETCH` and `INSERT`, the SQLCA after `FOR` of 0, and one table of indicators for a table of groups. No page settles them: [record](#procobol-groups-and-for).
 - **`USQ134`, searched 2026-12-29**: what `EXECUTE ... USING` does with host tables beside single items, and which element it takes. No page settles it: [record](README.md), "EXECUTE with tables and single items in USING".
 - **The directions of `EXECSP`, searched 2026-12-26**: whether its `OUT` may stand for an `INOUT` parameter. It may, as that of `CALL`.
   - `dbesql.htm` of Net Express 5.1 and BKDBDBESQL of Enterprise Developer 2.2 Update 2 give the words which "indicate the parameter type: IN, INPUT, INOUT, OUT, OUTPUT" for the parameters of both statements. The page of `EXECSP` (gmc1742952483983) has only `OUT` and `OUTPUT`, and the grammar takes only these.
@@ -1255,6 +1256,22 @@ With a count of 0 no rows are processed. The older guides of Pro\*COBOL tell it,
   - Binary items: "scaled binary numbers are not supported" (Programmer's Guide 8.0, 9.0.1 and 26, "Datatypes and Host Variables"), and PCB-00209 "Scale is not supported for host variable" for COMP, COMP-4, COMP-5 and BINARY (Error Messages 8.0.5 to 10.2). That P is such a scale is an inference.
   - COMP-3 and DISPLAY: nothing.
 - **Searched**: `reference/oracle/`, all guides of Pro\*COBOL and of the Precompilers there, and Pro\*C/C++ 19; the web in English, Japanese and Chinese, without a browser.
+
+<a id="procobol-groups-and-for"></a>
+
+## Pro\*COBOL: where a group may be used, and FOR above the smallest table
+
+A group is for INTO and VALUES clauses only, and FOR above the smallest table processes as many rows as that table has.
+
+- **Groups**: "Group items cannot be used except in INTO or VALUES clause" (PCB-00204, Database Error Messages 10.2, 55-5). 8.0.5 has it as "nested group item", with the same cause. The Programmer's Guide 10.2, 4-17, names INTO of SELECT and FETCH and VALUES of INSERT, as every edition from 8.0.5 to 26. RETURNING, MERGE and USING are named nowhere. The message is older than RETURNING, which 8.0.5 does not have, so it forbids other clauses and does not grant these.
+- **Neighbours in the same chapter**: PCB-00201 and PCB-00202 (indicators of groups), PCB-00203 (a group in a group), PCB-00208, PCB-00209, PCB-00234 (the variable of FOR), PCB-00238 to PCB-00240 (tables of groups), PCB-00553 (FOR before SELECT, LOB and DEALLOCATE DESCRIPTOR).
+- **The messages are not always those of the guide**: PCB-00217 refuses OCCURS INDEXED, while the guide has an example with INDEXED BY (chapter 7, all editions). The guide holds where both speak.
+- **FOR above the table**: "determined by the smaller of" the smallest array and FOR (10.2, E-24, E-35, E-42, E-65). 7-13 only asks to make sure. EXECUTE (E-30) and OPEN (E-52) do not have the sentence. For INSERT, E-42 speaks of arrays in the WHERE clause, and E-41 of a limit, so it is inferred. PCB-00233 ("too small for the number of rows processed") may speak against it for a literal; its words do not say of which statement.
+- **FOR of OPEN**: "can only be used when the OPEN is equivalent to EXECUTE" (E-52), so not for a query.
+- **An elementary indicator table for a table of groups** (7-16): the form only, no example of its values.
+- **Examples read**: the sample programs of Oracle (14 has INTO a table of groups; none has a group in VALUES or USING, a FOR clause or a subscripted host variable), and the examples of chapters 4, 7, 9 and 10.
+- **Searched without a result for USING, FOR of 0 and the elementary indicator**: the readme files and release notes of 8.0.5 to 23, Pro\*C/C++ 19 and 26, the Precompilers 19. On the web, with a headless browser in English, Japanese and Chinese: Yahoo! JAPAN gave the guides and error messages of Oracle only; Google and DuckDuckGo refused the browser; the hits of Bing had nothing to do with the question.
+- **Searched for a group in RETURNING, MERGE and a block**: Yahoo! JAPAN in English, Japanese and Chinese, over HTTP without a browser, gave the guides and error messages of Oracle and pages on other databases, none with the answer. Bing gave no result which could be read that way.
 
 <a id="procobol-ref-data-address"></a>
 

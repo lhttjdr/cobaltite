@@ -27,5 +27,5 @@ What the four rules for strings of `run.` have for each dialect. Micro Focus: [s
 
 ## Known limits
 
-- A POINTER of GnuCOBOL which gets too small stops the run, where cobc 3.2 keeps its last digits (STF-360).
+- A POINTER of GnuCOBOL which gets too small stops the run, where cobc 3.2 keeps its last digits (STF-360). So does a counter of INSPECT TALLYING (NUM-691).
 - Not yet in Java: `UNSTRING` into floating point, `STRING` into an edited or JUSTIFIED item, and `TEST-NUMVAL`, `TEST-NUMVAL-C`, `TEST-NUMVAL-F`.

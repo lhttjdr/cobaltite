@@ -1708,3 +1708,54 @@ goback.
     }
     fs::remove_dir_all(&work).unwrap();
 }
+
+/// `docs/using/files.md`: `WRITE` of the relative record 0, 9/129 (RT129, emrunt), `OPEN EXTEND` with NOT OPTIONAL (HRLHLHPDF209), and the messages and
+/// settings of the statements which end the run (HRLHLHPDF807, HRLHLPDF613U908), which the rows FILES-028 and 127 have.
+#[test]
+fn record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrlhlhpdf209() {
+    let pages = ["", "zh/", "ja/"].map(|l| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{l}using/files.md"))).unwrap().replace("\r\n", "\n"));
+    let block = |kind: &str, what: &str| {
+        let block = pages[0].split(&format!("```{kind}\n")).skip(1).map(|p| p.split("```").next().unwrap()).find(|p| p.contains(what)).unwrap().to_string();
+        assert!(pages.iter().all(|p| p.contains(&block)), "{what}");
+        block
+    };
+    let (program, extends, project) = (block("cobol", "program-id. record0."), block("cobol", "program-id. extends."), block("toml", "UFI067"));
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("record-zero-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let rules = work.join("unix-mf.toml");
+    fs::write(&rules, RULES).unwrap();
+    let args = ["--dialect", "MF", "--rules", rules.to_str().unwrap()];
+    for (o, _) in in_the_ways(&work.join("p"), "record0.cbl", &program, &args, &[]) {
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == "there is no record 0\n", "{}", shown(&o));
+    }
+    for (o, left) in in_the_ways(&work.join("e"), "extends.cbl", &extends, &args, &[]) {
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == "the file was not there\n", "{}", shown(&o));
+        assert_eq!(left.get("log.dat").map(Vec::as_slice), Some(b"aaaa".as_slice()));
+    }
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/file_cases.txt")).unwrap().replace("\r\n", "\n");
+    for (row, code) in [("FILES-028", "UFI064"), ("FILES-127", "UFI067")] {
+        let case = table.split("\n=== ").find(|c| c.starts_with(row)).unwrap();
+        let source = case.split_once("--- source\n").unwrap().1.split_once("--- out\n").unwrap().0;
+        fs::write(work.join("a.cbl"), format!("      $set sourceformat\"free\"\n{source}")).unwrap();
+        let run = |more: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").args(args).args(more).arg("a.cbl").current_dir(&work).output().unwrap();
+        let refused = run(&[]);
+        for page in &pages {
+            let line = page.lines().find(|l| l.contains(&format!("{code}=unguaranteed"))).unwrap();
+            let message = line.split('`').nth(1).unwrap();
+            assert!(!refused.status.success() && String::from_utf8_lossy(&refused.stderr).contains(message), "{row}: {message}: {}", shown(&refused));
+        }
+        let _ = fs::remove_file(work.join("f.dat"));
+        let accepted = run(&["--unspecified", &format!("{code}=unguaranteed")]);
+        assert!(accepted.status.success(), "{row}: {}", shown(&accepted));
+        let _ = fs::remove_file(work.join("f.dat"));
+        // The setting of a project, which the page has for one of the points.
+        fs::write(work.join("cobaltite.toml"), project.replace("UFI067", code)).unwrap();
+        let of_project = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--project", ".", "a.cbl"]).current_dir(&work).output().unwrap();
+        fs::remove_file(work.join("cobaltite.toml")).unwrap();
+        assert!(of_project.status.success() && of_project.stdout == accepted.stdout, "{row}: {}", shown(&of_project));
+        assert!(String::from_utf8_lossy(&of_project.stderr).contains(&format!("warning: {code} ")), "{row}: {}", shown(&of_project));
+        let _ = fs::remove_file(work.join("f.dat"));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}

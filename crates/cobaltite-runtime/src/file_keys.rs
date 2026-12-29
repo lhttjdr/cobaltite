@@ -15,6 +15,19 @@ const NAME: &[u8] = b"cobaltite indexed file ";
 const RECORDED: &[u8; 32] = b"cobaltite indexed file 2\n\0\0\0\0\0\0\0";
 /// The same where a key has SUPPRESS, whose records can have no place in the orders: a version which does not know this refuses the file as a later one.
 const RECORDED_SPARSE: &[u8; 32] = b"cobaltite indexed file 3\n\0\0\0\0\0\0\0";
+/// The same where a key has several parts, with SUPPRESS or not.
+const RECORDED_SPLIT: &[u8; 32] = b"cobaltite indexed file 4\n\0\0\0\0\0\0\0";
+/// The three, and what each is for.
+const ALL_RECORDED: [&[u8; 32]; 3] = [RECORDED, RECORDED_SPARSE, RECORDED_SPLIT];
+
+/// The beginning of a file with these keys.
+fn recorded(description: &Description) -> &'static [u8; 32] {
+    match () {
+        _ if description.is_split() => RECORDED_SPLIT,
+        _ if description.is_sparse() => RECORDED_SPARSE,
+        _ => RECORDED,
+    }
+}
 /// So many letters of the beginning are the word `cobaltite`: a shorter file can be a record of a file without the record.
 const FEWEST: usize = 9;
 /// Where the description of the keys is: after the text, the length of all in 4 bytes, whether the orders follow, and the smallest record in 8.
@@ -52,7 +65,7 @@ impl FileKeys {
     /// What comes before the records: `orders` are those of the alternate keys, if the records alone do not tell them.
     pub(crate) fn beginning(&self, orders: Option<&[u8]>) -> Vec<u8> {
         let description = self.description();
-        let name = if description.is_sparse() { RECORDED_SPARSE } else { RECORDED };
+        let name = recorded(&description);
         let description = description.bytes();
         let length = DESCRIPTION + description.len();
         let orders_length = orders.map_or(0, <[u8]>::len);
@@ -90,12 +103,15 @@ impl FileKeys {
         if pad > 1 || content.get(length - pad..length)?.iter().any(|&b| b != 0) {
             return None;
         }
-        if description.is_sparse() != content.starts_with(RECORDED_SPARSE) {
+        if !content.starts_with(recorded(&description)) {
             return None;
         }
-        let keys = description.keys.iter().map(|&(start, end, duplicates, sparse)| {
-            let (start, end) = (usize::try_from(start).ok()?, usize::try_from(end).ok()?);
-            (start < end && end <= smallest).then_some(Key { place: start..end, duplicates, sparse })
+        let keys = description.keys.iter().map(|k| {
+            let part = |&(start, end): &(u64, u64)| {
+                let (start, end) = (usize::try_from(start).ok()?, usize::try_from(end).ok()?);
+                (start < end && end <= smallest).then_some(start..end)
+            };
+            Some(Key { place: part(&k.place)?, duplicates: k.duplicates, sparse: k.sparse, more: k.more.iter().map(part).collect::<Option<_>>()? })
         });
         let keys = keys.collect::<Option<Vec<Key>>>()?;
         let has_sizes = if organization == Organization::Fixed { smallest == largest } else { smallest <= largest };
@@ -106,10 +122,10 @@ impl FileKeys {
 
 pub(crate) fn start(content: &[u8]) -> Start<'_> {
     if content.len() < RECORDED.len() {
-        let is_cut = content.len() >= FEWEST && ([RECORDED, RECORDED_SPARSE].iter().any(|r| r.starts_with(content)) || crate::keyed::ORDERS.starts_with(content));
+        let is_cut = content.len() >= FEWEST && (ALL_RECORDED.iter().any(|r| r.starts_with(content)) || crate::keyed::ORDERS.starts_with(content));
         return if is_cut { Start::Broken } else { Start::Without };
     }
-    if content.starts_with(RECORDED) || content.starts_with(RECORDED_SPARSE) {
+    if ALL_RECORDED.iter().any(|r| content.starts_with(&r[..])) {
         return match FileKeys::read(content) {
             Some((keys, has_orders, length)) => Start::With { keys, has_orders, rest: &content[length..] },
             None => Start::Broken,
@@ -213,7 +229,7 @@ mod tests {
     use super::*;
 
     fn keys(organization: Organization, smallest: usize, largest: usize) -> FileKeys {
-        let keys = vec![Key { place: 0..1, duplicates: false, sparse: None }, Key { place: 1..3, duplicates: true, sparse: None }];
+        let keys = vec![Key { place: 0..1, duplicates: false, sparse: None, more: Vec::new() }, Key { place: 1..3, duplicates: true, sparse: None, more: Vec::new() }];
         FileKeys { smallest, largest, organization, keys }
     }
 

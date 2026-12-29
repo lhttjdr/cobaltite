@@ -12,3 +12,5 @@ index-bytes-untold = true
 when-compiled-register = true
 # Language Reference 12, p. 441 (PDF).
 string-receivers = "display"
+# Language Reference 12, Class Condition: "each character position, except the rightmost, contains two packed decimal digits".
+unused-half-byte = "numeric"

@@ -3,3 +3,5 @@ unix:not supported: the file 渥.dat, a character of whose name has the byte X'2
 unix:(UFI015 
 unix:; no level accepts it)
 unix:!OPENED
+windows:exit Some(0)
+windows:OPENED

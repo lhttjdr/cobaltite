@@ -22,6 +22,7 @@ pub enum AssignedTo {
     Printer(Rc<Tree>),
     /// [RM] A device without the name of a file (`ASSIGN TO DISC`, `ASSIGN TO SORT-WORK`, ...): the file has the name of its
     /// SELECT, when VALUE OF FILE-ID gives no name either (RM/COBOL Language Reference 12, p. 79): [`Program::named_by_file_id`].
+    /// [MF] So DISK without a name: "the name of the disk file is assumed to be the same as file-name-1" (HRLHLHPDF209).
     Internal,
     /// [MF] A name and its qualifier, also after a device or DYNAMIC, which is a data item: "All data-names can be qualified"
     /// (HRLHLHPDF209). [RM] RM/COBOL too: "data-name-1 may be qualified" (Language Reference 12, p. 80).
@@ -59,6 +60,8 @@ pub enum Device {
     Console,
     /// PRINTER or PRINTER-1.
     Printer,
+    /// LINE ADVANCING FILE, or LINE ADVANCING alone, whose names of files count as after ASSIGN TO: a file suitable for a printer (HRLHLHPDF209).
+    LineAdvancing,
     /// [MF] A device type of RM/COBOL: with DIALECT"RM" SORT-WORK, CARD-PUNCH, CARD-READER, CASSETTE and DISC
     /// (sjz1742952238557); with RM/COBOL itself the five and PRINTER or PRINTER-1 (Language Reference 12, p. 79).
     Rm(RmDevice),
@@ -72,6 +75,7 @@ impl Device {
             Device::Disk => Some("DISK"),
             Device::DiskFile => Some("DISK FILE"),
             Device::Console => Some("KEYBOARD or DISPLAY"),
+            Device::LineAdvancing => Some("LINE ADVANCING FILE"),
             Device::Printer | Device::Rm(_) => None,
         }
     }
@@ -199,6 +203,8 @@ impl Program {
                 return AssignedTo::Printer(printer);
             }
             Some((Device::Rm(_), names, _)) if names.is_empty() && word.is_empty() => return AssignedTo::Internal,
+            // The drawings of HRLHLHPDF209 have EXTERNAL and DYNAMIC before DISK alone too, where there is no name to which they can apply.
+            Some((Device::Disk, names, _)) if names.is_empty() => return AssignedTo::Internal,
             Some((_, names, _)) if !names.is_empty() => names,
             // The device itself, which is refused, if it has no name.
             _ => nodes(&to),
@@ -259,7 +265,7 @@ impl Program {
     }
 
     /// [MF] The device in an ASSIGN clause and its `diskClause`, with names of files after it or without (HRLHLHPDF209). `None`
-    /// for LINE ADVANCING, MULTIPLE REEL or UNIT, and DISK FROM, which say something else.
+    /// for MULTIPLE REEL or UNIT, and DISK FROM, which say something else.
     pub fn device(&self, clause: &Rc<Tree>) -> Option<(Device, Rc<Tree>)> {
         let to = clause.child_named("assignToClause")?;
         if let Some((device, _, _)) = self.rm_assigned_device(&to) {
@@ -283,6 +289,7 @@ impl Program {
             "DISKFILE" | "FILE" => Device::DiskFile,
             "KEYBOARD" | "DISPLAY" => Device::Console,
             "PRINTER" | "PRINTER-1" => Device::Printer,
+            "LINEADVANCINGFILE" | "LINEADVANCING" => Device::LineAdvancing,
             other => rm_assigned_device_word(&self.settings, other)?,
         };
         Some((device, words))
@@ -321,7 +328,6 @@ impl Program {
         Some(match self.assigned_to(&assign) {
             AssignedTo::Internal | AssignedTo::External(_) | AssignedTo::Dynamic(_) | AssignedTo::Qualified { .. } | AssignedTo::ExternalQualified(..) => id,
             AssignedTo::Named(name) if !name.is_node_named("diskClause") => id,
-            AssignedTo::Named(words) if self.device(&assign).is_some_and(|(device, _)| device == Device::Disk) && nodes(&words).is_empty() => id,
             AssignedTo::Printer(_) => FileIdClause::Printer(clause),
             AssignedTo::Named(_) | AssignedTo::DiskFrom { .. } | AssignedTo::Other(_) => return None,
         })
@@ -406,11 +412,13 @@ impl Program {
             AssignedTo::External(name) => external(&name),
             AssignedTo::Internal => {
                 // [RM] The file has the name of its SELECT when no other file access name is given (RM/COBOL Language
-                // Reference 12, p. 79).
+                // Reference 12, p. 79). [MF] So has one ASSIGN TO DISK (HRLHLHPDF209).
                 let mut around = clause.parent();
                 while let Some(node) = around {
                     if let Some(file) = node.child_named("selectClause").and_then(|s| s.child_named("fileName")) {
-                        return FileName::Word(text_of(&file));
+                        let word = text_of(&file);
+                        // [MF] In upper case (fhname of Object COBOL 4.1).
+                        return FileName::Word(if self.has_rm_assign() { word } else { word.to_uppercase() });
                     }
                     around = node.parent();
                 }

@@ -160,6 +160,5 @@ java errors	generated::GC call-reference packed-unsigned Field with T spaces	a m
 java errors	generated::GC call-content packed Field with T letters	a message has another name: Java names the packed item which was passed, not the parameter, and has no position
 java errors	generated::GC call-name-in-item packed ElementByItem with T spaces	a message has another name: Java names the packed item which was passed, not the parameter, and has no position
 java errors	generated::GC call-name-in-item packed-unsigned ElementByItem with T spaces	a message has another name: Java names the packed item which was passed, not the parameter, and has no position
-java status+out+errors	apps/cobaltite-cli/tests/policy_of_file.rs::numbers_uar020_uar022_hrlhlhclanu942_hrlhlhdpf60rs005#d2c66c63	a COMP-3 item with an even number of digits whose spare half byte has a digit: Java stops, not yet
 java errors	apps/cobaltite-cli/tests/compile.rs::relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03#61aa04bb	a message has another position: Java names the PERFORM, not its VARYING phrase
 java errors	crates/cobaltite-interp/tests/mf_assign_printer.rs::print_ext_adds_the_extension_hrcdrhcdir58#27424095	a message has other words: Java tells the error of the operating system for a lock file as its own exception does

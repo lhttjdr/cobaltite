@@ -9,6 +9,7 @@ use cobaltite_rules::oracle::{Mode, OracleOptions};
 use cobaltite_rules::unspecified::{registry, Decision};
 
 use crate::storage::Usage;
+use crate::syntax::all_below;
 use crate::{Certainty, Definition, ItemId, Model, Outcome, Program};
 
 /// The items of the program which are in a Declare Section: after `EXEC SQL BEGIN DECLARE
@@ -685,6 +686,31 @@ pub(crate) fn warn_of_mixed_values(model: &mut Model) {
             let clause = if values.is_node_named("insertSet") { "SET" } else { "VALUES" };
             let text = format!("only the first element of the host tables in {clause} is used, as the host variables which are not tables count as tables of one element (Pro*COBOL Programmer's Guide 10.2, 7-10)");
             model.programs[id].issue(crate::Certainty::Remark, crate::remarks::VALUES_FIRST_ELEMENT, &values, text);
+        }
+    }
+}
+
+/// A literal in FOR, `FOR 25 INSERT`: "the following statement is illegal" (Pro*COBOL Programmer's Guide 10.2, 7-13), and the
+/// syntax of each statement has "FOR { :host_integer | integer }" from 8.1 on (E-23, E-30, E-34, E-40, E-53, E-64). It is executed. The
+/// release 8.0 has it nowhere, and its FOR with a literal is refused where the statement is executed. FOR with a descriptor has a literal
+/// in 10-7, and nothing against it.
+pub(crate) fn warn_of_literals_in_for(model: &mut Model, release: u16) {
+    if release < 801 {
+        return;
+    }
+    const OF_ROWS: [&str; 6] = ["insertStatement", "updateStatement", "deleteStatement", "executeStatement", "fetchStatement", "openStatement"];
+    // A nested program is in the node of the one around it, which comes before it: each statement is of the innermost.
+    let mut seen = HashSet::new();
+    for program in model.programs.iter_mut().rev() {
+        let mut found = Vec::new();
+        for exec in all_below(&program.node, "execSQLStatement").into_iter().filter(|e| seen.insert(Rc::as_ptr(e))) {
+            let of_rows = OF_ROWS.iter().flat_map(|n| all_below(&exec, n)).filter(|s| all_below(s, "descriptorName").is_empty());
+            found.extend(of_rows.filter_map(|s| s.child_named("arrayRows")?.child_named("numericLiteral")));
+        }
+        for literal in found {
+            let number = crate::syntax::text_of(&literal);
+            let text = format!("FOR {number} has a literal, which the guide calls illegal in one place and has in the syntax of the statement in another (Pro*COBOL Programmer's Guide 10.2, 7-13, E-40); a host variable is right by both");
+            program.issue(Certainty::Remark, crate::remarks::FOR_LITERAL, &literal, text);
         }
     }
 }

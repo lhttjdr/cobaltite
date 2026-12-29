@@ -60,7 +60,7 @@ pub fn order(keys: &[SortKey], a: &[u8], b: &[u8]) -> Result<Ordering, String> {
         let by_key = match &*k.kind {
             Kind::Number(n) => {
                 let value = |bytes| n.get(bytes).map_err(|f| statements::why_not_read(f, &k.name, bytes));
-                value(x)?.compare(value(y)?)
+                n.order_of_keys((x, value(x)?), (y, value(y)?))
             }
             // By the exact values (HRLHLHPDFC04 of Micro Focus).
             Kind::Floating(f) => {

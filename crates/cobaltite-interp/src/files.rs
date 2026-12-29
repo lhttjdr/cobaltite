@@ -600,6 +600,27 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
+    /// [MF] DELETE FILE (HRLHLHPDF80C).
+    pub(crate) fn delete_file(&mut self, id: FileId) -> Result1<()> {
+        self.pass_displayed(id)?;
+        let programs = self.programs;
+        let file = &programs[self.current.program].files[id];
+        let status = match self.located(file, false)? {
+            Ok(Ok(path)) => self.home(id).connection.delete_file(&file.name, &path).map_err(Problem::Text)?,
+            Ok(Err(_)) => return Err(Problem::Text(connection::delete_device(&file.name))),
+            Err(status) => status,
+        };
+        self.done("deleting", id, status, false)
+    }
+
+    /// [MF] The value of WITH SIZE of a START.
+    pub(crate) fn key_size(&self, id: FileId, key: usize, size: &Expression) -> Result1<usize> {
+        let program = &self.programs[self.current.program];
+        let file = &program.files[id];
+        let length = file.keyed.as_ref().and_then(|k| k.keys.get(key)).map_or(0, |k| k.length());
+        connection::key_size(self.evaluate(size)?.to_integer(), length, &file.name, &program.unspecified).map_err(Problem::Text)
+    }
+
     pub(crate) fn read(&mut self, id: FileId, by: Reading, handled: bool, lock: ReadLock) -> Result1<()> {
         let file = &self.programs[self.current.program].files[id];
         let range = self.range(&file.record)?;
@@ -910,8 +931,13 @@ impl<'a> Machine<'a> {
     fn uses_key(&self, id: FileId, key: usize, length: Option<usize>) -> Result1<()> {
         let file = &self.programs[self.current.program].files[id];
         if let Some(key) = file.keyed.as_ref().and_then(|k| k.keys.get(key)) {
-            let start = self.range(&file.record)?.start + key.place.start;
-            self.memory.read(start..start + length.unwrap_or(key.place.len()).min(key.place.len()));
+            let start = self.range(&file.record)?.start;
+            let mut rest = length.unwrap_or(usize::MAX);
+            for part in key.parts() {
+                let n = part.len().min(rest);
+                self.memory.read(start + part.start..start + part.start + n);
+                rest -= n;
+            }
         }
         Ok(())
     }
@@ -966,7 +992,7 @@ impl<'a> Machine<'a> {
         let own = self.loaded[program].iter().flat_map(|l| &l.files);
         let own = own.filter(|&&f| closes_externals || self.files[f].file.external.is_none()).copied().collect::<Vec<_>>();
         // A lock does not last longer than they do.
-        own.iter().for_each(|&f| self.files[f].connection.is_locked = false);
+        own.iter().for_each(|&f| self.files[f].connection.forget_lock());
         let mut result: io::Result<()> = Ok(());
         {
             let (out, errors) = (&mut *self.out, &mut *self.errors);

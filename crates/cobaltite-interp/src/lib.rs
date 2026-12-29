@@ -296,8 +296,10 @@ fn start<'a>(programs: &'a [Program], world: World<'a>) -> Result<Machine<'a>, F
     cobaltite_runtime::set_commas(programs.iter().map(|p| p.comma_is_point).collect());
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016) is decided with this policy.
     cobaltite_runtime::set_unspecified(programs.iter().map(|p| p.unspecified.clone()).collect());
-    // [MF] The sign of a number which is cut to zero, COMP-3 with an unused half byte which is not zero, and the digits of characters.
+    // [MF] The sign of a number which is cut to zero, and the digits of characters.
     cobaltite_runtime::set_micro_focus_numbers(programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
+    // A packed item with an unused half byte which is not zero.
+    cobaltite_runtime::set_unused_half(programs.first().map_or(cobaltite_runtime::UnusedHalf::NotTold, |p| p.unused_half));
     cobaltite_runtime::set_cuts_digits(programs.first().is_none_or(|p| p.rules.cuts_digits()));
     cobaltite_runtime::set_nearest_floats(programs.first().is_some_and(|p| p.rules.rounds_moved_floats));
     cobaltite_runtime::set_spaces_zero(false);
@@ -2223,11 +2225,15 @@ impl<'a> Machine<'a> {
             Operation::Tally { item, phrases } => self.tally(item, phrases)?,
             Operation::Replace { item, phrases } => self.replace(item, phrases)?,
             Operation::Convert { item, from, to, region } => self.convert(item, from, to, region)?,
-            Operation::Open { file, mode, no_rewind, locking } => self.open(*file, *mode, *no_rewind, *locking)?,
+            Operation::Open { file, mode, no_rewind, locking, reversed } => {
+                self.home(*file).connection.reversed(*reversed);
+                self.open(*file, *mode, *no_rewind, *locking)?;
+            }
             Operation::Alter { paragraph, to } => {
                 self.current_program().altered.insert(*paragraph, *to);
             }
             Operation::Close { file, how } => self.close(*file, *how)?,
+            Operation::DeleteFile { file } => self.delete_file(*file)?,
             Operation::Read { file, by, handled, lock, is_named } => {
                 if !is_named && matches!(by, cobaltite_ir::Reading::Key(_)) {
                     self.file(*file).by_unnamed_key();
@@ -2255,11 +2261,15 @@ impl<'a> Machine<'a> {
             Operation::RestoreFrame(n) => self.restore_frame(*n),
             Operation::Rewrite { file, record, handled } => self.rewrite(*file, record, *handled)?,
             Operation::Delete { file, handled } => self.delete(*file, *handled)?,
-            Operation::Start { file, key, length, relation, handled, is_named } => {
+            Operation::Start { file, key, length, size, relation, handled, is_named } => {
+                let length = match size {
+                    Some(size) => self.key_size(*file, *key, size)?,
+                    None => *length,
+                };
                 if !is_named {
                     self.file(*file).by_unnamed_key();
                 }
-                self.start_reading(*file, *key, *length, *relation, *handled)?;
+                self.start_reading(*file, *key, length, *relation, *handled)?;
             }
             Operation::SortBegin { file, after } => self.sort_begin(*file, *after)?,
             Operation::SortUsing { file, from, merges } => self.sort_using(*file, *from, merges.as_deref())?,
@@ -2751,7 +2761,17 @@ impl<'a> Machine<'a> {
             }
             Condition::And(a, b) => self.condition(a)? && self.condition(b)?,
             Condition::Or(a, b) => self.condition(a)? || self.condition(b)?,
-            Condition::Numbers(a, relation, b) => relation.holds(self.order(a, b)?),
+            Condition::Numbers(a, relation, b) => {
+                let order = self.order(a, b)?;
+                if self.programs[self.current.program].unused_half == cobaltite_runtime::UnusedHalf::LeftOut {
+                    for p in cobaltite_ir::unused_half::compared(a, b) {
+                        if let Kind::Number(n) = &*p.kind {
+                            n.refuses_compared(&self.memory[self.range(p)?])?;
+                        }
+                    }
+                }
+                relation.holds(order)
+            }
             Condition::Texts(a, relation, b) => {
                 let (x, y) = (self.settled(a)?, self.settled(b)?);
                 let (a, b) = (x.as_ref().unwrap_or(a), y.as_ref().unwrap_or(b));

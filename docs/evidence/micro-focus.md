@@ -2379,6 +2379,26 @@ A record whose alternate key consists only of the suppressed character has no en
   - No post in the Rocket community, tek-tips or Stack Overflow; the help of Microsoft COBOL and Bing have nothing on the subject. DuckDuckGo asked for a captcha, Mojeek and Brave refused, www.microfocus.com answers 403.
   - Not opened: the fix lists of Net Express 5.1 WrapPack 6 and Visual COBOL 3.0 Patch Update 13 on amc.rocketsoftware.co.jp, whose certificate could not be verified.
 
+<a id="mf-refused-file-forms"></a>
+
+## Micro Focus: REVERSED, DELETE FILE, START WITH SIZE and statuses without one page
+
+What the pages settle is executed; the points `UFI064` to `UFI067` and `UFI069` are what they leave open.
+
+- **`OPEN INPUT REVERSED`** (HRLHLHPDFA07): fixed-length record sequential files only, read from the last record to the first. Not told: a file which ends with a part of a record (`UFI066`).
+- **`DELETE FILE`** (HRLHLHPDF80C): the file is removed. A file which is open gives run-time error 029, "Attempt to delete open file" (HRERRHRERR0V, fhscod). Inferences: 35 for a file which is not there (RT013, "File not found") and 38 after `CLOSE WITH LOCK` (RT210, fhscod), as no page ties them to the statement. Not told: a file which another `SELECT` or run has open (`UFI069`).
+- **`START WITH SIZE`** (HRLHLHPDFC05): as many characters of the key are compared. fhexfh has a length "greater than zero and no bigger than the key being used"; the result of another one is not told (`UFI065`).
+- **`NOT OPTIONAL` with `OPEN EXTEND`:** the file is made, 05. The phrase "has effect only when the file is opened input-output" (HRLHLHPDF209), so `EXTEND` does as without it. The table of HRLHLHPDFA07 has no row for the phrase: its "unsuccessful" is for any file which is not optional, where the directive `OPTIONAL-FILE` decides. Article 3002 of the knowledge base tells of that directive, not of the phrase.
+- **`CLOSE WITH LOCK` and another `SELECT` of the file** (`UFI064`): HRLHLHPDF807, HRLHLPDF613U907, COBRT138 and COBRT210 have one `SELECT` only.
+- **`REWRITE` of another length** (`UFI067`): Visual COBOL 12.0 has both for "not the same size as the record being replaced": 44 in gse1742952093956, 45 in xvg1742953048987, as HRLHLPDF613U908 has it. fhscod has 44; HRLHLPDF613U910 only leaves 45 out.
+- **Relative record 0:** `WRITE` gives 9/129, "Attempt to access record zero of relative file" (emrunt of Server Express 2.0, system-reference-2-58). `READ`, `REWRITE` and `DELETE` have a rule of their own: a file which "does not contain such a record" gives the `INVALID KEY` condition (HRLHLHPDFB02, HRLHLHPDFB05, HRLHLHPDF80B), so 23 (HRLHLPDF613U906).
+- **A part record at the end of a fixed-length file:** 9/018 at the `READ` (emrunt, fhscod).
+- **The same prime key again in sequential `OUTPUT` or `EXTEND`:** 21. Each key has to be greater than those before it (HRFLRHEXFH1N, NOSEQCHECK, Visual COBOL 2.3 Update 2). fhcnfg of Server Express 1.0 and 2.0 has only "in ascending order"; the later page counts.
+- **Searched:**
+  - all of `reference/micro-focus`, each version, for the statements, part records, record zero, `CLOSE WITH LOCK` and `KEYCHECK`;
+  - the samples of Personal COBOL 1.1, the community, Dialog System and Pro*COBOL: none uses one of the forms;
+  - the web in English, Japanese and Chinese: Yahoo! JAPAN and the Rocket community have nothing on the points, Bing gave no useful answer, Google and DuckDuckGo asked for a proof that no robot searches, www.microfocus.com answered 403.
+
 <a id="mf-accept-time-out"></a>
 
 ## Micro Focus: TIME-OUT of ACCEPT
@@ -3117,7 +3137,7 @@ None: they have to end at the last character.
 
 ## Micro Focus: the file statuses with FILETYPE"21"
 
-Settled for the 19 statuses of the table; 9/007, 9/009, 9/018, 9/021, 9/041 and 9/042 are the point `UFI061`.
+Settled for the 19 statuses of the table; 9/007, 9/009, 9/018, 9/021, 9/029, 9/041, 9/042 and 9/129 are the point `UFI061`.
 
 - **The table:** BKCGCGRMSCS003 of Enterprise Developer 2.3 Update 1 to 11.0 and uxs1742952241456 of 12.0: 35 (9/013, 9/188), 37 (9/035, 9/037), 38 (9/138, 9/210), 41, 42, 43, 46 to 49 (9/141 to 9/149), 93 (9/065), 98 (9/071, 9/139), 99 (9/068).
 - **When it counts:** always with `FILETYPE"21"`, from 2.3 on (HRLHLHDRMF01U923). That page of 2.2 Update 2 names only the directive `RM`, and has no table. BKCGCGRMSCS003 of 2.2 Update 2 and 2.3 is not in `reference/`, and the mirror did not answer.
@@ -3126,6 +3146,7 @@ Settled for the 19 statuses of the table; 9/007, 9/009, 9/018, 9/021, 9/041 and 
 - **Statuses with two digits which the table does not have:** our reading is that they stay. Appendix A of the RM/COBOL User's Guide 12 (pp. 419 to 427) has 00, 02, 04, 05, 07, 10, 14, 21 to 24, 30 and 34 with the same meaning.
 - **A full disk, a corrupt index file, a broken pipe:** the appendix has 34 for a full disk with a sequential file, 24 with a relative or indexed one, and 98 for an invalid structure (pp. 423, 424, 436); no page of Micro Focus takes these over. A broken pipe has none: Table 39 (p. 439) names it as an error of the C library, and errors of the operating system are 30 (p. 424), so 30 is an inference. A moderator of the vendor (2012, community.rocketsoftware.com, thread 15987) says that the file handler of RM/COBOL gives the statuses which RM/COBOL programs return; the question was on 35. The table for `CONVERTSTATUS` in fhscod of Server Express 2.0 and 4.0 (16.1.1), of the statuses of ANSI'74, does not have the three either.
 - **A folder which is not there (9/009), a part record (9/018), a folder opened as a file (9/021):** neither table has them. The appendix has 35 for a file which cannot be found by its path (p. 424), and 98 for a sequential or relative file whose description does not match the record length (p. 436). It names no folder in place of a file; as an error of the operating system it is 30 (p. 424), an inference.
+- **`DELETE FILE` of an open file (9/029), `WRITE` of the relative record 0 (9/129):** the table has neither. The appendix has 41 (41, 03) for the first (p. 427), and 24 for the second, where the relative key is less than one (p. 423).
 
 Searched for `UFI061` and `UFI062`:
 

@@ -60,7 +60,7 @@ rows = [["SMITH"]]
 
 `with` 中的名字按语句中的写法书写；表中的一个写作 `"NAMES(2)"`，结构中的一个写作 `"REC.ID"`。如果语句没有使用它，就是错误。
 
-在 `OPEN ... USING` 中，`with` 里的名字是游标查询的宿主变量的名字。`USING` 中的表为它的每个元素给出一个值，即 `NAME(1)` 到 `NAME(n)`：`n` 是 `FOR :n OPEN` 中的数目，没有它时为最小那张表的全部元素。答案写不写 `FOR :n` 都可以。标量是只有一个元素的表，起作用的是最小的那张表（G 7-10、7-7）：`USING` 中还有标量时只给出 `NAME(1)`，而 `FOR :n` 不能超过最小的表（G 7-12），所以只能是 1。没有表的 `FOR :n OPEN` 也是这样。`VALUES` 中同时有表和标量的 INSERT 也一样：Pro*COBOL 只对表的第一个元素执行，并给出警告（G 7-10），Cobaltite 也是如此。
+在 `OPEN ... USING` 中，`with` 里的名字是游标查询的宿主变量的名字。`USING` 中的表为它的每个元素给出一个值，即 `NAME(1)` 到 `NAME(n)`：`n` 是 `FOR :n OPEN` 中的数目，没有它时为最小那张表的全部元素。答案写不写 `FOR :n` 都可以。标量是只有一个元素的表，起作用的是最小的那张表（G 7-10、7-7）：`USING` 中还有标量时只给出 `NAME(1)`。在 Pro*COBOL 中，查询的 `OPEN` 没有 `FOR`（[集团项和 FOR](#procobol-groups-and-for)）。`VALUES` 中同时有表和标量的 INSERT 也一样：Pro*COBOL 只对表的第一个元素执行，并给出警告（G 7-10），Cobaltite 也是如此。
 
 ## 多行，以及非下一行
 
@@ -435,8 +435,6 @@ PROCEDURE DIVISION.
 
 Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作 VARCHAR；默认 `VARCHAR=NO` 时它是两个宿主变量组成的组。`PIC N` 或 `PIC G` 的 VARCHAR 会被拒绝（G 4-21、14-31）。
 
-宿主变量是组时，其指示变量可以是组（可以比数据项少，对应前面的数据项），也可以是基本指示变量表；宿主表是组时，可以是一个基本指示变量表（G 4-20、7-15）。基本宿主表的更短基本指示变量表仍会被拒绝。
-
 `EXPLAIN PLAN`、`AUDIT`、`NOAUDIT`、`ANALYZE` 和 `COMMENT ON` 都会被解析；其中 AUDIT、NOAUDIT、ANALYZE 和 COMMENT 是数据定义语句，像其他数据定义语句一样在前后提交事务（SQL Language Reference 23，第 10 章）。
 
 解释器和编译路径都有 `CALL "SQLGLM"` 和 `CALL "SQLGLS"` 这两个例程：
@@ -473,6 +471,64 @@ Pro*COBOL 只在 `VARCHAR=YES` 时把两个第 49 层数据项组成的组当作
 - 文本出自 Oracle Database Error Messages 8.0.5（15-111）、11.2（3-39）、12.2（68-47）和 21（72-59），各版相同。
 
 以 `BEGIN` 或 `DECLARE` 开头的动态 SQL 文本是 PL/SQL 块：在 `PREPARE` 和 `EXECUTE ... USING` 中，宿主变量都在 USING 中，回答用 `sets` 传回输出宿主变量，名字可以用 USING 的宿主变量名或块中的占位符名；块中的表由其中的语句找出（G 9-22）。
+
+<a id="procobol-groups-and-for"></a>
+
+## Pro*COBOL 的集团项、指示变量和 FOR
+
+集团项可以在 `SELECT` 和 `FETCH` 的 `INTO` 以及 `INSERT` 的 `VALUES` 中作为宿主变量，代表它的各个数据项（G 4-17）。`FOR :n` 限制处理宿主表的多少个元素（G 7-12、7-13）。
+
+```cobol
+01 EMP.
+   05 EMP-ID     PIC S9(4) COMP.
+   05 EMP-NAME   PIC X(10).
+01 EMP-IND.
+   05 EMP-ID-I   PIC S9(4) COMP.
+   05 EMP-NAME-I PIC S9(4) COMP.
+01 NAME-TAB.
+   05 NAME-T     PIC X(10) OCCURS 3.
+01 ONE-NAME      PIC X(10).
+PROCEDURE DIVISION.
+    MOVE 1 TO EMP-ID. MOVE "SMITH" TO EMP-NAME NAME-T(2).
+    MOVE 0 TO EMP-ID-I EMP-NAME-I.
+    EXEC SQL INSERT INTO STAFF VALUES (:EMP:EMP-IND) END-EXEC.
+    EXEC SQL DELETE FROM STAFF WHERE ID = :EMP.EMP-ID END-EXEC.
+    MOVE NAME-T(2) TO ONE-NAME.
+    EXEC SQL UPDATE STAFF SET NAME = :ONE-NAME END-EXEC.
+```
+
+可以运行的写法：
+
+- 集团项的指示变量是一个集团项（其数据项可以更少，对应前面的数据项），或一个基本指示变量表（G 4-20）。含有表的集团项，其指示变量是由指示变量表组成的集团项（G 7-4）。集团项表的指示变量是一个集团项表，或一个基本指示变量表（G 7-15、7-16）；后者在需要知道它属于哪一列的行是 [`USQ139`](../../unspecified-behaviour.md) 点。基本宿主表的更短基本指示变量表仍会被拒绝。
+- `:V :I` 与 `:V:I` 相同，中间可以有空格或换行（G 2-5、4-19）。
+- `FOR` 大于最小的表时，处理的元素数与该表相同（G E-24、E-35、E-42、E-65；`EXECUTE` 由 E-30 推断）。只有单个数据项时，只要该数大于 0，语句就执行一次（G E-30、E-34、E-41）。
+- `FOR` 为 0 时什么也不执行（G 8.0.5，10-12）。此时 SQLCA 的内容是 `USQ138` 点：程序在查看它的地方结束。
+- 字面量 `FOR 25 INSERT` 从 8.1 版起可以运行，并给出 [`lint.sql.for-literal`](../lint.md)：7-13 称它不合法，而每个语句的语法中都有它（E-23、E-30、E-34、E-40）。在 8.0 版中被拒绝（8.0.5，10-12）。
+
+下列写法以前用描述文件的应答可以运行，其中一些用数据库也可以；现在在程序运行之前被拒绝。消息中写明页码。
+
+| 写法 | 消息中有 | 改写为 |
+| --- | --- | --- |
+| `WHERE`、`SET`、表达式、`USING`、`CALL`、`CONNECT`、`PREPARE FROM` 或块内调用中的集团项 | `a group is a host variable only in INTO of SELECT and FETCH and in VALUES of INSERT` | 它的数据项 `:G.K, :G.V`；集团项表则为每个数据项各用一个表；两个 49 级数据项则用选项 `VARCHAR=YES` |
+| `RETURNING` 的 `INTO`、`MERGE` 的 `VALUES` 或块的语句中的集团项 | `USQ137` | 它的数据项，或 `--unspecified USQ137=unguaranteed` |
+| `:G:I`，用单个数据项作集团项的指示变量 | `the indicator of a group is a group or a table of indicators` | 由指示变量组成的集团项 |
+| 不是 `PIC S9(4) COMP`、`COMP-5` 或 `BINARY` 的指示变量 | `one is a signed integer of 2 bytes` | `PIC S9(4) COMP` |
+| 块之外的 `:T(1)`、`:T(J)` 和 `:V(1:2)` | `has a subscript or is a part of an item` | 用 `MOVE` 移到没有 `OCCURS` 的数据项 |
+| 单独使用集团项表中的数据项 `:TG.K` | `is an item of the table` | 整个表 `:TG`，或为每个数据项各用一个表 |
+| `PIC A` 数据项 | `a PIC A item cannot be a host variable` | `PIC X` |
+| 编辑数据项 | `an edited item cannot be a host variable` | 与非编辑数据项之间用 `MOVE` 传送 |
+| 带小数的二进制数据项 `PIC S9(4)V99 COMP` | `is an integer, without a scale` | `COMP-3` |
+| `SELECT`、`CALL`、`EXECUTE IMMEDIATE` 或静态块之前的 `FOR` | `FOR cannot be used in a SELECT statement`、`FOR stands before`、`has no FOR` | 游标加 `FOR :n FETCH`；`PREPARE` 加 `FOR :n EXECUTE` |
+| 查询的 `FOR :n OPEN`；预编译的查询在 `OPEN` 时拒绝 | `not for a query` | 不带 `FOR` 的 `OPEN` |
+| 8.0 版：集团项表；`VALUES` 中与表并列的单个数据项 | `the release 8.0` | 为每个数据项各用一个表 |
+
+有一种写法在使用数据库时结果不同：同一个宿主变量在一个语句中出现两次，其中一次带指示变量，例如 `UPDATE T SET A = :V:I, B = :V`，且 `I` 为 -1。
+
+- 以前：`A` 和 `B` 都是 NULL，没有消息。
+- 现在：`A` 是 NULL，`B` 是 `V` 的值，因为每次使用都有自己的指示变量（G 4-19）。
+- 处理：如果两者都应为 NULL，两处都写指示变量，即 `A = :V:I, B = :V:I`。请检查这类语句已经存入的行。
+
+测试：`groups_in_values_4_17_4_20`、`groups_and_indicators_which_are_refused_4_20_7_4_7_16`、`groups_elsewhere_4_17_pcb_00204`、`for_of_pro_cobol_7_12_7_13_e_30_e_42`、`for_of_pro_cobol_refused_7_12_7_13`、`no_host_variables_of_pro_cobol_4_13_4_16_7_3`、`indicators_after_a_blank_4_19`、`the_guide_of_groups_and_for`；使用数据库的是 tests/oracle/hostgroups 和 hostfor。
 
 ## 块给出的文本
 
@@ -861,7 +917,7 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 | `EXECUTE IMMEDIATE` | 文本可以不带引号，也可以是不带冒号的宿主变量 | G E-32、10-17 | `execute_immediate_of_pro_cobol` |
 | `WHENEVER ... DO PERFORM`、`DO CALL ... USING`、`STOP`、`NOTFOUND` | 按 Guide 所说（[WHENEVER](#procobol-的-whenever)） | G E-68、8-11 至 8-13 | `whenever_of_pro_cobol` |
 | INSERT、UPDATE 和 DELETE 的 `RETURNING ... INTO` | 像 `SELECT ... INTO` 一样返回一行，没有行时为 NOT FOUND | G 5-7、E-23、E-40、E-64、8-15 | `returning_of_pro_cobol` |
-| `FOR :n OPEN` | 指定处理 `USING` 中的表的多少个元素（[SQL](#sql)） | G 7-12、E-51、9-21 | `for_of_open`、`open_with_scalars_of_pro_cobol` |
+| `FOR :n OPEN` | 对由 `OPEN` 执行的预编译语句：处理 `USING` 中的表的多少个元素。对查询则拒绝（[集团项和 FOR](#procobol-groups-and-for)） | G 7-12、E-51、E-52、9-21 | `for_of_pro_cobol_7_12_7_13_e_30_e_42`、`open_with_scalars_of_pro_cobol` |
 | `CALL ... INTO` | 接收函数返回的值及其指示变量 | G E-9、6-16 | `call_into_of_pro_cobol` |
 | `COMMIT ... COMMENT`、`COMMIT ... FORCE` | COMMENT 像 `COMMIT` 一样结束当前事务；FORCE 只提交有疑问的事务，保留当前事务（[COMMIT](#procobol-的-commit)） | G E-11、3-17 | `commit_of_pro_cobol` |
 | INSERT、UPDATE 和 DELETE 的表的 `PARTITION (p)` | 修改表的该分区中的行 | G E-23、E-40、E-64 | `partition_of_pro_cobol` |

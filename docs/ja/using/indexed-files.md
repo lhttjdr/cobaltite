@@ -10,7 +10,7 @@
 - **既存のファイルが記録付きのファイルに変わることはありません**。`OPEN I-O` や `EXTEND` でも同じです。したがって、ファイルを作り直すまで、以下のことは起こりません。
 - `run`、コンパイルしたプログラム、Java に変換したプログラムは、同じファイルを読み書きします。
 - ほかの方言のプログラムが作成するファイルには記録がありません。記録付きのファイルは読むことができ、記録を保ちます。
-- 最初の行が `cobaltite indexed file 2`（[`SUPPRESS`](sparse-keys.md) のあるキーがあれば `cobaltite indexed file 3`）なら、記録付きのファイルです。`head -c 24 <ファイル>` で確認できます。
+- 最初の行が `cobaltite indexed file 2`（[`SUPPRESS`](sparse-keys.md) のあるキーがあれば `cobaltite indexed file 3`、複数の部分からなるキーがあれば `cobaltite indexed file 4`）なら、記録付きのファイルです。`head -c 24 <ファイル>` で確認できます。
 
 ## 影響を受けるプログラム
 

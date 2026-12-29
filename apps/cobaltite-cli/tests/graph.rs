@@ -1286,7 +1286,10 @@ fn files_assigned_to_words_hrlhlhpdf209_hrcdrhcdir1d() {
         ("mf", "", "DISK dataf", None),
         ("mf", "", "DYNAMIC DISK dataf", None),
         ("mf", "", "EXTERNAL DISK UT-S-MASTER", Some("MASTER")),
-        ("mf", "", "DISK", None),
+        // The file-name of the SELECT (HRLHLHPDF209).
+        ("mf", "", "DISK", Some("F")),
+        ("mf", "", "DYNAMIC DISK", Some("F")),
+        ("mf", "", "EXTERNAL DISK", Some("F")),
         ("mf:vc-2.3-u2", "", "DISK dataf", Some("dataf")),
         ("mf", "", "\"Mixed.dat\"", Some("Mixed.dat")),
         ("mf", "", "PRINTER \"out.txt\"", Some("out.txt")),

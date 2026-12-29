@@ -376,6 +376,30 @@ GnuCOBOL では、文字を数へ `MOVE` すると cobc 3.2 と同じ数にな�
 - 負のゼロを符号付きの zoned の項目へ転記するときは Java 独自の文で拒否します。cobc と `run` では負のまま残ります（`-000` は `00p`）。
 - 上で拒否する場合は同じ文で拒否します。
 
+## パック数字の使わない半バイト
+
+桁数が偶数の `COMP-3` 項目と、桁数が奇数の `COMP-6` 項目には、どの桁も使わない半バイトが先頭にあります。それがゼロでないとき：
+
+| コンパイラ | 数の読み取り | `NUMERIC` |
+| --- | --- | --- |
+| Micro Focus | ◐ 点 [UAR020](../../unspecified-behaviour.md#登録済みの点)：拒否、またはその半バイトを除く | 同じ点 |
+| IBM、ISO 1985 | ◐ 点 [UAR027](../../unspecified-behaviour.md#登録済みの点)：同上 | 同じ点 |
+| RM/COBOL | ◐ 点 UAR027 | ✔ 真（Language Reference 12、Class Condition） |
+| GnuCOBOL | ✔ その半バイトを除く（cobc 3.2 で実測）。二つのパック項目の一部の比較と、`SORT` や `MERGE` のキーは別で、下を参照 | ✔ 真 |
+
+そこが `A` ～ `F` の項目は `NUMERIC` ではありません。それを読むと、GnuCOBOL 以外では実行が終わります。
+
+GnuCOBOL の場合（cobc 3.2 で実測）：
+
+- 絶対値が増えるとき、`ADD`、`SUBTRACT`、`PERFORM VARYING` の増分はその半バイトも含めて計算します。条件は、小数のない 18 桁までの `COMP-3` で、加える数が 9 桁または 4 バイトまでの整数 1 つであり、`ROUNDED` も句もないことです。絶対値が減るときは、その半バイトがゼロになります。
+- `ON SIZE ERROR` または `NOT ON SIZE ERROR` があり、加える数が 1 つのとき、ゼロでない半バイトは桁あふれです。
+- 未対応：`PIC 9(4)P` のように `PICTURE` の末尾に `P` がある項目への、一つの数の `ADD`、`SUBTRACT`、`PERFORM VARYING` の増分で、その半バイトが 0 でないとき、または上の句があって `PICTURE` を超えた和の数字が半バイトに入るとき。cobc 3.2 は加える数によって半バイトを数えたり数えなかったりします。実行はその文で止まります。
+- 同じ記述のパック項目への `MOVE` はバイトをそのまま写します。整数部の桁数がより多いパック項目へは、その半バイトも 1 桁として移します。
+- 数を格納するほかの文は、その半バイトをゼロにします。
+- `SORT` や `MERGE` のキーでは、その半バイトをもう 1 桁として数えます。`A` ～ `F` は 10 ～ 15 です。
+- 比較では除きます。ゾーン項目、2 進項目、定数、式との比較と、小数がなく 18 桁までの二つのパック項目の比較です。
+- 未対応：二つのパック項目の比較で一方のそこに数字があり、一方に小数か `P` がある、18 桁を超える、または両方が桁数の同じ奇数の `COMP-6` であるとき。パック項目と、パック項目の `ABS`、`MAX`、`MIN`、`MEAN`、`MEDIAN` との比較も同じです。`P * 1` と `P + 0` は `P` と見なします。cobc 3.2 はその一部で数えます。実行はその比較で止まります。`MAX(T(ALL))` のように、このような関数がそのような半バイトを持つ項目の表を添字 `ALL` で受け取るときは、実行の前に拒否します（[対処](../../using/numbers.md#gnucobol-の場合)）。
+
 ## ポインタ
 
 規則 `run.pointers` は、プログラムがどのポインタを持つかを示します：`ibm` は Enterprise COBOL 6.4 の Language Reference によるもの、`gnucobol` は cobc 3.2 の動作、`micro-focus` は Visual COBOL 8.0 の Language Reference によるものです。そのバイトの順序は `COMP-5` のものです（上記を参照）。
@@ -613,7 +637,7 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 
 ## Micro Focus で存在しないファイル
 
-既定の指令 `OPTIONAL-FILE`（HRCDRHCDIR4W）では、`OPEN I-O` と `OPEN EXTEND` は、`NOT OPTIONAL` でない限りファイルを `OPTIONAL` として扱います（HRLHLHPDFA07 の `OPEN`）。存在しないファイルは作られ、状態は 05 になります。これは存在しなかった `OPTIONAL` ファイルの状態です。順ファイル、行順ファイル、相対ファイル、索引ファイルのどれでもそうです。IBM と GnuCOBOL では `OPTIONAL` の付いたファイルだけが作られ、それ以外は 35 になります。`NOOPTIONAL-FILE` ではどちらも 35 になります。`RM` がこの指令を設定する場合も同じです（BKCGCGRMCIS002F015、Enterprise Developer 2.3 Update 1）。
+既定の指令 `OPTIONAL-FILE`（HRCDRHCDIR4W）では、`OPEN I-O` と `OPEN EXTEND` はファイルを `OPTIONAL` として扱います（HRLHLHPDFA07 の `OPEN`）。存在しないファイルは作られ、状態は 05 になります。これは存在しなかった `OPTIONAL` ファイルの状態です。`NOT OPTIONAL` があると、`OPEN I-O` は 35 です。`EXTEND` にはこの指定は効きません（HRLHLHPDF209）。順ファイル、行順ファイル、相対ファイル、索引ファイルのどれでもそうです。IBM と GnuCOBOL では `OPTIONAL` の付いたファイルだけが作られ、それ以外は 35 になります。`NOOPTIONAL-FILE` ではどちらも 35 になります。`RM` がこの指令を設定する場合も同じです（BKCGCGRMCIS002F015、Enterprise Developer 2.3 Update 1）。
 
 ## 開かれていないファイルへの長さが有効でないレコード
 
@@ -1173,6 +1197,7 @@ COBOL 3.2（`MF:COBOL-3.2`）には上の 53 のチューナーではなく、�
   - レベル 10 だけでは、TRUE なら 3.2 も Object COBOL 4.1 も 39 なので 39 です。FALSE ではそのような OPEN を、製品の指定を求めて拒否します。それより後のレベルは、このファイルの内容にかかわらずキーを検査します（KEYCHECK、HRCDRHCDIR3Z）。
   - Micro Focus のプログラムが作成する索引ファイルは自分のキーを記録し、違うキーのプログラムは 39 になります（HRLHLHPDF209、HRLHLPDF613U907）。`run`、コンパイルしたプログラム、Java のどれでも同じです。記録のないファイルは、レコードがキーと矛盾するときだけ 39 で、それ以外は 00 です：[索引ファイルとそのキー](../../using/indexed-files.md)。
   - `ALTERNATE RECORD KEY` の `SUPPRESS` は、どの版でも、`run`、コンパイルしたプログラム、Java で実行します（fhmisc、HRLHLHPDF209）。可変長レコードでも同じで、COBOL/2 1.2 からの機能です（COBOL 3.2 の changes.1）。キーが抑制する文字だけからなるレコードは、そのキーの索引に入らず、2 つ目の `WRITE` の状態は 00 です。異なる文字からなる値は拒否します（`UFI057`）。`DUPLICATES` のないキーも拒否します（`UFI058`）：[副キーの抑制される値](../../using/sparse-keys.md)。
+  - `OPEN INPUT REVERSED`、`DELETE FILE`、`START WITH SIZE`、複数の部分からなるキー、`ASSIGN TO LINE ADVANCING FILE`、`ASSIGN TO DISK` は、`run`、コンパイルしたプログラム、Java で実行します（HRLHLHPDFA07、HRLHLHPDF80C、HRLHLHPDFC05、HRLHLHPDF209）。`REVERSED` は固定長レコードのレコード順ファイル、`SIZE` は索引ファイルのためのものです。相対レコード 0 の `WRITE` は 9/129 です。ページにないことは、既定で、またはどのレベルでも拒否します（`UFI064` から `UFI067`、`UFI069`）：[ファイル](../../using/files.md#実行が終わるファイルの文)。
   - 最初のプログラムが後のレベルの実行では、ファイルはそのレベルの規則で読まれ、その規則に `isam_open_key_check` はありません。そこでの 3.2 のプログラムはファイルの設定がわからないので、そのような OPEN は拒否し、メッセージはどのレベルがファイルを読んだかを示します。
   - Java は 3.2 とレベル 10 のすべてのファイルを実行前に拒否するので（上のファイル名マッピング）、そのような OPEN には至りません。コンパイルしたプログラムは `run` と同じです。
 - 既定値だけを受け入れ、他の値は点 `URR044`（未規定の動作）です。ページが実行の結果を述べていないためです：`command_line_linkage=FALSE`（p. 19、User Guide p. 18 の Passing the Command Line）と `long_filenames=FALSE`（p. 19。Vol 1 p. 59 は長すぎる名前に "a file status error" とだけ述べ、コードはありません）。

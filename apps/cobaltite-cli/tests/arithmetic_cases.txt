@@ -7303,3 +7303,2061 @@ end-perform
 --- out
 X
 E
+=== NUM-594 COMP-3 of 4 digits with X"12345F": DISPLAY and MOVE to a zoned, binary, edited, COMP-2 and alphanumeric item take the 4 digits (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 z pic 9(5).
+01 b pic s9(9) comp.
+01 e pic z(6)9.99.
+01 f comp-2.
+01 x pic x(5).
+procedure division.
+move x"12345F" to g
+display n
+move n to z b e f x
+display z "/" b "/" e "/" f "/" x "/"
+--- out
+2345
+02345/+000002345/   2345.00/2345/2345 /
+=== NUM-595 The same item in COMPUTE, MULTIPLY, DIVIDE and ADD with GIVING, and as the argument of functions (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 r pic 9(9).
+procedure division.
+move x"12345F" to g
+compute r = n + 1 display r
+multiply n by 2 giving r display r
+divide n by 5 giving r display r
+add 1 n giving r display r
+move function max(n 7) to r display r
+move function sum(n 1) to r display r
+move function mod(n 1000) to r display r
+--- out
+000002346
+000004690
+000000469
+000002346
+000002345
+000002346
+000000345
+=== NUM-596 The same item compared with zoned and binary items, literals, ZERO and in EVALUATE; X"10000F" is zero (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 z pic 9(4) value 2345.
+01 b pic 9(9) comp value 2345.
+procedure division.
+move x"12345F" to g
+if n = z display "zoned" end-if
+if n = b display "binary" end-if
+if n = 2345 display "literal" end-if
+if n < 10000 display "less" end-if
+evaluate n when 12345 display "wrong" when 2345 display "evaluate" end-evaluate
+move x"10000F" to g
+if n = zero display "zero" end-if
+if n is positive display "wrong" else display "not positive" end-if
+--- out
+zoned
+binary
+literal
+less
+evaluate
+zero
+not positive
+=== NUM-597 COMP-3 of 2 digits with X"103F" as a subscript and in PERFORM TIMES (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 99 comp-3.
+01 t.
+   02 o pic x occurs 5 value "x".
+01 c pic 9(3) value 0.
+procedure division.
+move "abcde" to t
+move x"103F" to g
+display o(n)
+perform n times add 1 to c end-perform
+display c
+--- out
+c
+003
+=== NUM-598 MOVE of X"12345F" to COMP-3 with more digits before the point: the half byte is moved as a digit (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 a pic 9(5) comp-3.
+01 b pic 9(6) comp-3.
+01 c pic 9(8) comp-3.
+01 d pic s9(18) comp-3.
+procedure division.
+move x"12345F" to g
+move n to a b c d
+display a "/" b "/" c "/" d
+--- out
+12345/012345/00012345/+000000000000012345
+=== NUM-599 MOVE of X"12345F" to COMP-3 with as many digits before the point or fewer: only digits of the picture arrive (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 r1.
+   02 a pic 9(3) comp-3.
+01 r2.
+   02 b pic s9(4) comp-3.
+01 v2 redefines r2 pic s9(5) comp-3.
+01 r3.
+   02 c pic 99 comp-3.
+01 v3 redefines r3 pic 9(3) comp-3.
+01 r4.
+   02 d pic s99v99 comp-3.
+01 v4 redefines r4 pic s9(5) comp-3.
+01 r5.
+   02 e pic 9(4)v9(4) comp-3.
+01 v5 redefines r5 pic 9(9) comp-3.
+procedure division.
+move x"12345F" to g
+move n to a b c d e
+display a "/" v2 "/" v3 "/" v4 "/" v5
+--- out
+345/+02345/045/+04500/023450000
+=== NUM-600 MOVE of X"12345F" to COMP-3 of the same description: the bytes stay as they are (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 h.
+   02 m pic 9(4) comp-3.
+01 w redefines h pic 9(5) comp-3.
+procedure division.
+move x"12345F" to g
+move n to m
+display w "/" m
+--- out
+12345/2345
+=== NUM-601 ADD and SUBTRACT of an integer without a phrase to X"12345F", where the amount grows: the half byte is counted with (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 h.
+   02 s pic s9(4) comp-3.
+01 w redefines h pic s9(5) comp-3.
+procedure division.
+move x"12345F" to g
+add 1 to n display v
+move x"12345F" to g
+add 0 to n display v
+move x"12345F" to g
+add 5000 to n display v
+move x"12345F" to g
+add 9000 to n display v
+move x"12345F" to g
+add 1 2 to n display v
+move x"12345D" to h
+add -1 to s display w
+subtract 1 from s display w
+move x"12345C" to h
+add 1 to s display w
+--- out
+12346
+12345
+17345
+21345
+12348
+-12346
+-12347
++12346
+=== NUM-602 With ON SIZE ERROR or NOT ON SIZE ERROR such a half byte is a size error of ADD and SUBTRACT, not of COMPUTE or a sum with an item (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 i pic 9 value 1.
+procedure division.
+move x"12345F" to g
+add 1 to n on size error display "size" end-add
+display v
+subtract 1 from n not on size error display "wrong" end-subtract
+display v
+add 1.5 to n on size error display "size" end-add
+display v
+compute n = n + 1 on size error display "wrong" end-compute
+display v
+move x"12345F" to g
+add i 1 to n on size error display "wrong" end-add
+display v
+add 1 to n on size error display "wrong" not on size error display "added" end-add
+display v
+--- out
+size
+12345
+12345
+size
+12345
+02346
+02347
+added
+02348
+=== NUM-603 COMP-3 of 18 digits with a digit in the unused half byte (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(18) comp-3.
+01 b pic 9(18) comp-5.
+procedure division.
+move x"1234567890123456789F" to g
+display n
+move n to b
+display b
+if n = 234567890123456789 display "same" end-if
+--- out
+234567890123456789
+00234567890123456789
+same
+=== NUM-604 COMP-3 of 38 digits with a digit in the unused half byte: MOVE takes the last 38 digits (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(38) comp-3.
+01 z pic 9(38).
+procedure division.
+move x"123456789012345678901234567890123456789F" to g
+move n to z
+display z
+--- out
+23456789012345678901234567890123456789
+=== NUM-605 IS NUMERIC of COMP-3 with a digit in the unused half byte (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+procedure division.
+move x"12345F" to g
+if n is numeric display "numeric" else display "not" end-if
+--- out
+numeric
+=== NUM-606 The unused half byte is A: the digits are read, the item is not NUMERIC, MOVE and ADD keep the A until a carry reaches it (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 h.
+   02 s pic s9(4) comp-3.
+01 w redefines h pic s9(5) comp-3.
+01 k.
+   02 b pic 9(6) comp-3.
+01 l.
+   02 c pic s9(6) comp-3.
+01 m.
+   02 d pic 9(4) comp-3.
+procedure division.
+move x"A2345F" to g
+display n
+if n is numeric display "wrong" else display "not numeric" end-if
+move n to b c d s
+if k = x"00A2345F" display "b" end-if
+if l(1:3) = x"00A234" display "c" end-if
+if m = x"A2345F" display "d" end-if
+display w
+add 1 to n
+if g = x"A2346F" display "add 1" end-if
+add n to n
+display v
+move x"A9999F" to g
+add 1 to n
+display v
+--- out
+2345
+not numeric
+b
+c
+d
++02345
+add 1
+04692
+10000
+=== NUM-607 IBM: COMP-3 of 4 digits with X"12345F" is read: no page tells its value (Enterprise COBOL 6.5 Programming Guide, PDF pp. 451 and 464, docs/evidence/README.md#unused-half-byte-of-packed-items)
+--- run right compiled right java right dialect IBM
+01 g.
+   02 n pic 9(4) comp-3.
+01 z pic 9(5).
+01 t.
+   02 o pic x occurs 3000.
+procedure division.
+move x"02345F" to g
+display n
+move x"12345F" to g
+move n to z display z
+compute z = n + 1 display z
+if n = 2345 display "same" end-if
+move "A" to o(n)
+if t(2345:1) = "A" display "subscript" end-if
+add 1 to n
+if g = x"02346F" display "zero" end-if
+--- told
+(UAR027 
+--- out
+2345
+--- unguaranteed UAR027
+2345
+02345
+02346
+same
+subscript
+zero
+=== NUM-608 IBM: IS NUMERIC of it: no page tells (Enterprise COBOL 6.5 Programming Guide, PDF pp. 451 and 464, docs/evidence/README.md#unused-half-byte-of-packed-items)
+--- run right compiled right java right dialect IBM
+01 g.
+   02 n pic 9(4) comp-3.
+procedure division.
+display "S"
+move x"12345F" to g
+if n is numeric display "numeric" else display "not" end-if
+--- told
+(UAR027 
+--- out
+S
+--- unguaranteed UAR027
+S
+numeric
+=== NUM-609 IBM: such an item is moved with its group, compared as a group and passed on: its bytes stay (Enterprise COBOL 6.5 Programming Guide, PDF pp. 451 and 464)
+--- run right compiled right java right dialect IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 m pic 9(4) comp-3.
+procedure division.
+move x"12345F" to g
+move g to h
+if g = h display "group" end-if
+call "P" using n
+if g = x"12345F" display "bytes" end-if
+goback.
+program-id. P.
+data division.
+linkage section.
+01 x pic x(3).
+procedure division using x.
+if x = x"12345F" display "passed" end-if
+goback.
+end program P.
+end program M.
+--- out
+group
+passed
+bytes
+=== NUM-610 RM/COBOL: COMP-3 with X"12345F" and COMP-6 with X"1234" are read: no page tells their value (RM/COBOL 12 Language Reference, COMPUTATIONAL-3 Usage and COMPUTATIONAL-6 Usage, docs/evidence/README.md#unused-half-byte-of-packed-items)
+--- run right compiled right java refused dialect RM
+--- not yet (java) signs in digits other than those of SIGN"ASCII"
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 m pic 9(3) comp-6.
+01 z pic 9(5).
+procedure division.
+display "S"
+move x"1234" to h
+move m to z display z
+move x"12345F" to g
+move n to z display z
+if n = 2345 display "same" end-if
+--- told
+(UAR027 
+--- out
+S
+--- unguaranteed UAR027
+S
+00234
+02345
+same
+=== NUM-611 ISO 1985: PACKED-DECIMAL of 4 digits with X"12345F" is read (ANSI X3.23-1985, VI-47 and VI-70, docs/evidence/README.md#unused-half-byte-of-packed-items)
+--- run right compiled right java right dialect ISO:1985
+01 g.
+   02 n pic 9(4) packed-decimal.
+01 v redefines g pic 9(5) packed-decimal.
+01 z pic 9(5).
+procedure division.
+display "S"
+move 12345 to v
+move n to z
+display z
+if n is numeric display "numeric" end-if
+--- told
+(UAR027 
+--- out
+S
+--- unguaranteed UAR027
+S
+02345
+numeric
+=== NUM-613 IBM: JSON GENERATE of such an item reads it as the other statements do (Enterprise COBOL 6.5 Programming Guide, PDF pp. 451 and 464)
+--- run right compiled right java right dialect IBM
+01 g.
+   02 n pic 9(4) comp-3.
+01 x pic x(40).
+01 c pic 9(4) comp.
+procedure division.
+display "S"
+move x"12345F" to g
+json generate x from g count in c
+display x(1:c)
+--- told
+(UAR027 
+--- out
+S
+--- unguaranteed UAR027
+S
+{"g":{"n":2345}}
+=== NUM-614 Each way to such bytes: MOVE to the group, REDEFINES, STRING and INSPECT on the group, CALL with a longer item (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+   02 n pic 9(4) comp-3.
+01 x redefines g pic x(3).
+01 v redefines g pic 9(5) comp-3.
+01 y pic x(3).
+procedure division.
+move x"12345F" to g display n
+move x"13456F" to x display n
+move 14567 to v display n
+move x"15678F" to y
+string y delimited by size into g display n
+inspect g replacing first x"15" by x"16" display n
+move 17890 to v
+call "P" using v
+goback.
+program-id. P.
+data division.
+linkage section.
+01 m pic 9(4) comp-3.
+procedure division using m.
+display m
+add 1 to m
+goback.
+end program P.
+end program M.
+--- out
+2345
+3456
+4567
+5678
+6678
+7890
+=== NUM-615 COMP-3 with an odd number of digits, and with a half byte of zero, as before (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 o pic 9(5) comp-3.
+   02 n pic 9(4) comp-3.
+01 m pic 9(6) comp-3.
+procedure division.
+move x"12345F02345F" to g
+display o "/" n
+move n to m display m
+add 1 to o n
+display o "/" n
+if g = x"12346F02346F" display "bytes" end-if
+--- out
+12345/2345
+002345
+12346/2346
+bytes
+=== NUM-616 MOVE of a literal, INITIALIZE, COMPUTE, MULTIPLY, DIVIDE, ADD GIVING and REMAINDER set the unused half byte to zero (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 q pic 9(4).
+procedure division.
+move x"12345F" to g
+move 7 to n display v
+move x"12345F" to g
+initialize n display v
+move x"12345F" to g
+compute n = n display v
+move x"12345F" to g
+multiply 1 by n display v
+move x"12345F" to g
+divide 1 into n display v
+move x"12345F" to g
+add 1 to n giving n display v
+move x"12345F" to g
+divide 17 by 5 giving q remainder n display v
+--- out
+00007
+00000
+02345
+02345
+02345
+02346
+00002
+=== NUM-617 A valid ADD or SUBTRACT past the picture without a phrase sets the half byte: the item shows its last 4 digits (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+procedure division.
+move 9999 to n add 1 to n display v "/" n
+move 2345 to n add 9000 to n display v "/" n
+move 9000 to n add n to n display v "/" n
+move 2345 to n add 123456 to n display v "/" n
+move 9999 to n subtract -1 from n display v "/" n
+--- out
+10000/0000
+11345/1345
+18000/8000
+25801/5801
+10000/0000
+=== NUM-618 The same for items with a sign and of 2, 10 and 18 digits (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 h.
+   02 s pic s9(4) comp-3.
+01 w redefines h pic s9(5) comp-3.
+01 g2.
+   02 a pic 99 comp-3.
+01 v2 redefines g2 pic 9(3) comp-3.
+01 g3.
+   02 b pic 9(10) comp-3.
+01 v3 redefines g3 pic 9(11) comp-3.
+01 g4.
+   02 c pic 9(18) comp-3.
+01 v4 redefines g4 pic 9(19) comp-3.
+procedure division.
+move -9999 to s subtract 1 from s display w
+move 9999 to s add 1 to s display w
+move 99 to a move 9999999999 to b move 999999999999999999 to c
+add 1 to a b c
+display v2 "/" v3 "/" v4
+--- out
+-10000
++10000
+100/10000000000/1000000000000000000
+=== NUM-619 The step of PERFORM VARYING past the picture sets the half byte, and the condition sees the digits (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 h.
+   02 s pic s9(4) comp-3.
+01 w redefines h pic s9(5) comp-3.
+01 i pic 9 value 1.
+01 c pic 99 value 0.
+procedure division.
+perform varying n from 9998 by 1 until n < 5 or c > 9 add 1 to c end-perform
+display v "/" c
+move 0 to c
+perform varying s from 9998 by i until s < 5 or c > 9 add 1 to c end-perform
+display w "/" c
+--- out
+10000/02
++10000/02
+=== NUM-620 After ADD past the picture: DISPLAY, a comparison and MOVE see 0, a MOVE to longer COMP-3 has the half byte (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 9999.
+01 z pic 9(5).
+01 p pic 9(5) comp-3.
+procedure division.
+add 1 to n
+display n
+if n > 5 display "wrong" else display "not greater" end-if
+move n to z p
+display z "/" p
+--- out
+0000
+not greater
+00000/10000
+=== NUM-621 COMPUTE, GIVING, ROUNDED and ON SIZE ERROR past the picture leave the half byte zero (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+procedure division.
+move 9999 to n compute n = n + 1 display v
+move 9999 to n add 1 n giving n display v
+move 9999 to n add 1 to n rounded display v
+move 9999 to n add 1 to n on size error display "size" end-add display v
+--- out
+00000
+00000
+00000
+size
+09999
+=== NUM-622 Where the amount shrinks ADD and SUBTRACT compute with the digits of the picture, and the half byte is zero (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 h.
+   02 s pic s9(4) comp-3.
+01 w redefines h pic s9(5) comp-3.
+procedure division.
+move x"12345F" to g
+subtract 1 from n display v
+move x"12345F" to g
+subtract 9000 from n display v
+move x"12345F" to g
+add -1 to n display v
+move x"12345F" to g
+add -9000 to n display v
+move x"12345D" to h add 1 to s display w
+move x"12345D" to h add 9000 to s display w
+move x"12345D" to h add 2345 to s display w
+move x"10000D" to h add 1 to s display w
+move x"10000C" to h subtract 1 from s display w
+--- out
+02344
+06655
+02344
+06655
+-02344
++06655
++00000
++00001
+-00001
+=== NUM-623 A carry out of the half byte is lost (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+procedure division.
+move x"99999F" to g add 1 to n display v
+move x"99999F" to g add 9000 to n display v
+move x"95000F" to g add 9000 to n display v
+move x"95000F" to g add 5000 to n display v
+move x"19999F" to g add 1 to n display v
+--- out
+00000
+08999
+04000
+00000
+20000
+=== NUM-624 ADD of a number with decimals or to an item with decimals does not count with the half byte (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 k.
+   02 d pic 99v99 comp-3.
+01 u redefines k pic 9(5) comp-3.
+01 t pic 99v99 value 10.
+procedure division.
+move x"12345F" to g
+add 1.5 to n display v
+move x"12345F" to g
+add 1.0 to n display v
+move x"12345F" to g
+add t to n display v
+move x"12345F" to k add 1 to d display u
+move x"12345F" to k add 0.01 to d display u
+move 99.99 to d add 0.01 to d display u
+--- out
+02346
+02346
+02355
+02445
+02346
+00000
+=== NUM-625 ADD B TO A, both with a digit in the half byte: that of A counts, that of B does not (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 h.
+   02 b4 pic 9(4) comp-3.
+01 h5 redefines h pic 9(5) comp-3.
+01 h6.
+   02 b6 pic 9(6) comp-3.
+01 c6 pic 9(3) comp-6.
+01 z pic 9(4) value 2345.
+01 b pic 9(4) comp value 2345.
+01 c pic 9(4) comp-5 value 2345.
+procedure division.
+move x"12345F" to h
+move x"1234567F" to h6
+move x"12345F" to g
+add b4 to n display v
+move x"12345F" to g
+add h5 to n display v
+move x"12345F" to g
+add b6 to n display v
+move 234 to c6
+move x"12345F" to g
+add c6 to n display v
+move x"12345F" to g
+add z to n display v
+move x"12345F" to g
+add b to n display v
+move x"12345F" to g
+add c to n display v
+--- out
+14690
+24690
+46912
+12579
+14690
+14690
+14690
+=== NUM-626 The addend decides: items without decimals of 9 digits or 4 bytes at most, literals up to 2147483647 and lengths keep the half byte (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 i9 pic 9(9) value 1.
+01 i10 pic 9(10) value 1.
+01 bl binary-long value 1.
+01 bd binary-double value 1.
+01 bu binary-long unsigned value 2147483647.
+01 f2 comp-2 value 1.
+01 x pic x(5).
+procedure division.
+move x"12345F" to g
+add i9 to n display v
+move x"12345F" to g
+add bl to n display v
+move x"12345F" to g
+add 2147483647 to n display v
+move x"12345F" to g
+add bu to n display v
+move x"12345F" to g
+add length of x to n display v
+move x"12345F" to g
+add function length(x) to n display v
+display "not kept"
+move x"12345F" to g
+add i10 to n display v
+move x"12345F" to g
+add bd to n display v
+move x"12345F" to g
+add 2147483648 to n display v
+move x"12345F" to g
+add f2 to n display v
+move x"12345F" to g
+add function max(i9 0) to n display v
+--- out
+12346
+12346
+95992
+95992
+12350
+12350
+not kept
+02346
+02346
+05993
+02346
+02346
+=== NUM-627 A sum with an item in it does not count with the half byte; of several receivers each has its own rule (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 h.
+   02 m pic 9(4) comp-3.
+01 w redefines h pic 9(5) comp-3.
+01 i pic 9 value 1.
+01 j pic 9 value 1.
+procedure division.
+move x"12345F" to g
+add i 1 to n display v
+move x"12345F" to g
+add i j to n display v
+move x"12345F" to g
+subtract i j from n display v
+move x"12345F" to g
+move x"12345F" to h
+add 1 to n m display v "/" w
+move x"12345F" to g
+move x"12345F" to h
+add 1 to n rounded m display v "/" w
+--- out
+02347
+02347
+02343
+12346/12346
+02346/12346
+=== NUM-628 COMP-3 of 20 digits does not keep a digit in the half byte, nor gets one (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(20) comp-3.
+01 v redefines g pic 9(21) comp-3.
+procedure division.
+move 123456789012345678901 to v
+add 1 to n display v
+move 99999999999999999999 to n
+add 1 to n display v
+--- out
+023456789012345678902
+000000000000000000000
+=== NUM-629 INSPECT TALLYING and STRING with a counter of 2 digits set the half byte to zero (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 99 comp-3.
+01 v redefines g pic 9(3) comp-3.
+01 x pic x(4) value "aaaa".
+01 y pic x(200) value spaces.
+procedure division.
+move x"123F" to g
+inspect x tallying n for all "a"
+display v
+move x"103F" to g
+string x delimited by size into y with pointer n
+display v
+--- out
+027
+007
+=== NUM-630 MOVE of the item to itself, and INITIALIZE REPLACING by an item of the same description, keep the bytes (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 h.
+   02 m pic 9(4) comp-3.
+01 w redefines h pic 9(5) comp-3.
+procedure division.
+move x"12345F" to g
+move n to n display v
+initialize m replacing numeric by n display w
+--- out
+12345
+12345
+=== NUM-631 COMP-6 of 3 digits with X"1234" and X"A234": the 3 digits are read (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(3) comp-6.
+01 r pic 9(5).
+procedure division.
+move x"1234" to g
+display n
+compute r = n + 1 display r
+if n = 234 display "same" end-if
+if n is numeric display "numeric" end-if
+move x"A234" to g
+display n
+if n is numeric display "wrong" else display "not numeric" end-if
+--- out
+234
+00235
+same
+numeric
+234
+not numeric
+=== NUM-632 MOVE of COMP-6 with X"1234" to packed items with more digits has the half byte, to others it has not (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(3) comp-6.
+01 a pic 9(5) comp-3.
+01 b pic 9(5) comp-6.
+01 c pic 9(4) comp-6.
+01 d pic s9(6) comp-3.
+01 e pic 99 comp-6.
+01 f pic 9(3)v99 comp-6.
+01 z pic 9(5).
+01 i pic 9(5) comp-5.
+01 h.
+   02 m pic 9(3) comp-6.
+procedure division.
+move x"1234" to g
+move n to a b c d e f z i m
+display a "/" b "/" c "/" d "/" e "/" f "/" z "/" i
+if h = x"1234" display "same bytes" end-if
+--- out
+01234/01234/1234/+001234/34/234.00/00234/0000000234
+same bytes
+=== NUM-633 MOVE of COMP-3 with X"12345F" to COMP-6 with more digits has the half byte (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 a pic 9(5) comp-6.
+01 b pic 9(6) comp-6.
+01 c pic 9(4) comp-6.
+procedure division.
+move x"12345F" to g
+move n to a b c
+display a "/" b "/" c
+--- out
+12345/012345/2345
+=== NUM-634 ADD to COMP-6 with a digit in the half byte sets it to zero; with ON SIZE ERROR it is a size error (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(3) comp-6.
+01 v redefines g pic 9(4) comp-6.
+procedure division.
+move x"1234" to g add 1 to n display v
+move x"1234" to g add 900 to n display v
+move 999 to n add 1 to n display v
+move x"1234" to g
+add 1 to n on size error display "size" end-add
+display v
+--- out
+0235
+0134
+0000
+size
+1234
+=== NUM-635 PACKED-DECIMAL as COMP-3 (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) packed-decimal.
+01 v redefines g pic 9(5) packed-decimal.
+procedure division.
+move x"12345F" to g
+display n
+add 1 to n display v
+--- out
+2345
+12346
+=== NUM-636 RM/COBOL: IS NUMERIC of COMP-3 with X"12345F" and of COMP-6 with X"1234" is told, without the point (RM/COBOL 12 Language Reference, Class Condition)
+--- run right compiled right java refused dialect RM
+--- not yet (java) signs in digits other than those of SIGN"ASCII"
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 m pic 9(3) comp-6.
+procedure division.
+move x"12345F" to g
+move x"1234" to h
+if n is numeric display "comp-3" end-if
+if m is numeric display "comp-6" end-if
+--- out
+comp-3
+comp-6
+=== NUM-637 RM/COBOL: with the half byte A they are not NUMERIC (RM/COBOL 12 Language Reference, Class Condition)
+--- run right compiled right java refused dialect RM
+--- not yet (java) signs in digits other than those of SIGN"ASCII"
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 m pic 9(3) comp-6.
+procedure division.
+move x"A2345F" to g
+move x"A234" to h
+if n is not numeric display "comp-3" end-if
+if m is not numeric display "comp-6" end-if
+--- out
+comp-3
+comp-6
+=== NUM-638 IBM: DISPLAY, ADD and MOVE to COMP-3 with UAR027 accepted: the digits of the picture, a store sets the half byte to zero (Enterprise COBOL 6.5 Programming Guide, PDF pp. 451 and 464)
+--- run right compiled right java right dialect IBM
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 m pic 9(6) comp-3.
+procedure division.
+display "S"
+move x"12345F" to g
+display n
+move n to m
+if h = x"0002345F" display "moved" end-if
+move 9999 to n
+add 1 to n
+if g = x"00000F" display "past" end-if
+--- told
+(UAR027 
+--- out
+S
+--- unguaranteed UAR027
+S
+2345
+moved
+past
+=== NUM-639 IBM: the unused half byte is A: the item is not NUMERIC, and reading it ends the run (Enterprise COBOL 6.5 Programming Guide, PDF p. 451, for the class test; the end of the run is ours)
+--- run right compiled right java right dialect IBM
+01 g.
+   02 n pic 9(4) comp-3.
+01 z pic 9(5).
+procedure division.
+move x"A2345F" to g
+if n is numeric display "wrong" else display "not numeric" end-if
+move n to z
+display z
+--- told
+does not have a valid number in it, but X"A2345F"
+--- out
+not numeric
+=== NUM-640 COMP-6 of 3 digits whose unused half byte is not zero: no page tells its value (HRCDRHCDIR21 HRLHLHCLANU942 HRLHLHDPF60RU033)
+--- run right compiled right java right
+$set comp-6"2"
+01 g.
+   02 n pic 9(3) comp-6.
+01 z pic 9(5).
+procedure division.
+display "S"
+move x"1234" to g
+move n to z
+display z
+--- told
+(UAR020 
+--- out
+S
+--- unguaranteed UAR020
+S
+00234
+=== NUM-641 A half byte of zero in COMP-3 and COMP-6 stays zero (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 h.
+   02 m pic 9(3) comp-6.
+01 w redefines h pic 9(4) comp-6.
+procedure division.
+move 2345 to n
+move 234 to m
+add 1 to n m
+display v "/" w
+if n is numeric and m is numeric display "numeric" end-if
+--- out
+02346/0235
+numeric
+=== NUM-642 BINARY-LONG UNSIGNED above 2147483647: cobc adds the number which its bytes are with a sign (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 bu binary-long unsigned value 4294967295.
+procedure division.
+move x"12345F" to g
+add bu to n display v
+move x"12345F" to g
+subtract bu from n display v
+--- out
+02344
+12346
+=== NUM-643 ISO 1985: a half byte of zero is no point, and stays zero (ANSI X3.23-1985, VI-47)
+--- run right compiled right java right dialect ISO:1985
+01 g.
+   02 n pic 9(4) packed-decimal.
+01 v redefines g pic 9(5) packed-decimal.
+01 m pic 9(6) packed-decimal.
+procedure division.
+move 2345 to n
+add 1 to n
+move n to m
+display v "/" m
+if n is numeric display "numeric" end-if
+--- out
+02346/002346
+numeric
+=== NUM-644 ADD and SUBTRACT to COMP-3 with P whose half byte is zero and stays so; with P at the front a digit there is a size error (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4)p comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 h.
+   02 m pic vp9(4) comp-3.
+01 w redefines h pic 9(5) comp-3.
+procedure division.
+move x"02345F" to g
+add 10 to n display v
+add 90 to n on size error display "size" end-add display v
+subtract 100 from n display v
+move x"09999F" to g add 10 to n display v
+move x"12345F" to h
+add 0.0001 to m on size error display "size" end-add display w
+move x"12345F" to h
+add 0.0001 to m display w
+--- out
+02346
+02355
+02345
+00000
+size
+12345
+02355
+=== NUM-645 ADD to COMP-3 with P at the end, whose half byte has a digit, cobc: 02346: not yet, as it depends on the amount (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4)p comp-3.
+01 v redefines g pic 9(5) comp-3.
+procedure division.
+move x"12345F" to g
+display "in"
+add 10 to n display v
+--- told
+not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE
+--- out
+in
+=== NUM-646 The same with ON SIZE ERROR, cobc: 12346: not yet, as it depends on the amount (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4)p comp-3.
+01 v redefines g pic 9(5) comp-3.
+procedure division.
+move x"12345F" to g
+display "in"
+add 10 to n on size error display "size" end-add display v
+--- told
+not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE
+--- out
+in
+=== NUM-647 ADD with ON SIZE ERROR which goes past the digits, cobc: 10000 and no size error: not yet, as it depends on the amount (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4)p comp-3.
+01 v redefines g pic 9(5) comp-3.
+procedure division.
+move x"09999F" to g
+display "in"
+add 10 to n on size error display "size" end-add display v
+--- told
+not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE
+--- out
+in
+=== NUM-648 The step of PERFORM VARYING of an item with P at the end, whose half byte got a digit, cobc: 02346: not yet, as it depends on the amount (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4)p comp-3.
+01 v redefines g pic 9(5) comp-3.
+procedure division.
+display "in"
+perform varying n from 100 by 10 until n > 200 display v move x"12345F" to g end-perform
+display v
+--- told
+not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE
+--- out
+in
+00010
+=== NUM-649 ADD to COMP-6 with P at the end, whose half byte has a digit, cobc: 0235: not yet, as it depends on the amount (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(3)p comp-6.
+01 v redefines g pic 9(4) comp-6.
+procedure division.
+move x"1234" to g
+display "in"
+add 10 to n display v
+--- told
+not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE
+--- out
+in
+=== NUM-650 X"12345F" compared with COMP-3 of the same description: the half byte is left out (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 p pic 9(4) comp-3 value 2345.
+procedure division.
+move x"12345F" to g
+display "in"
+if n = p display "same" else display "other" end-if
+--- out
+in
+same
+=== NUM-651 The same as the second item, compared with COMP-3 with decimals, cobc: 12345: not yet, as it depends on the descriptions (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 p pic 9(4)v9 comp-3 value 2345.
+procedure division.
+move x"12345F" to g
+display "in"
+if p < n display "less" else display "not less" end-if
+--- told
+not supported: a comparison of two packed numbers (COMP-3 or COMP-6)
+--- out
+in
+=== NUM-652 COMP-6 with X"1234" compared with COMP-6 of the same description, cobc: not equal to 234: not yet, as it depends on the descriptions (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(3) comp-6.
+01 p pic 9(3) comp-6 value 234.
+procedure division.
+move x"1234" to g
+display "in"
+if n = p display "same" else display "other" end-if
+--- told
+not supported: a comparison of two packed numbers (COMP-3 or COMP-6)
+--- out
+in
+=== NUM-653 A valid ADD past the picture, and the item compared with longer COMP-3: the half byte is left out (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 9998.
+01 p pic 9(5) comp-3 value 0.
+procedure division.
+perform 2 times
+add 1 to n
+display "in"
+if n = p display "same" else display "other" end-if
+end-perform
+--- out
+in
+other
+in
+same
+=== NUM-654 EVALUATE of such an item with a packed item in WHEN: the half byte is left out (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 p pic 9(7) comp-3 value 2345.
+procedure division.
+move x"12345F" to g
+display "in"
+evaluate n when p display "same" when other display "other" end-evaluate
+--- out
+in
+same
+=== NUM-655 PERFORM UNTIL with such an item and a packed item: the half byte is left out (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 p pic 9(7) comp-3 value 2345.
+01 c pic 9 value 0.
+procedure division.
+move 1 to n
+perform until n = p or c > 3 add 1 to c display "in" move x"12345F" to g end-perform
+--- out
+in
+=== NUM-656 X"12345F" compared with zoned and binary items with decimals, a literal with decimals and expressions; and packed items whose half byte is zero, with each other (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 m pic 9(3) comp-6.
+01 z pic 9(4)v9 value 2345.
+01 b pic 9(4)v9 comp value 2345.
+01 p pic 9(4) comp-3 value 2345.
+01 q pic 9(6)v99 comp-3 value 2345.
+01 r pic 9(3) comp-6 value 234.
+procedure division.
+move x"12345F" to g
+move x"1234" to h
+if n = z display "zoned" end-if
+if n = b display "binary" end-if
+if n < 2345.5 display "literal" end-if
+if n + 0 = p display "expression" end-if
+if m = 234 display "comp-6" end-if
+if p = q display "comp-3 and comp-3" end-if
+if r < p display "comp-6 and comp-3" end-if
+move x"02345F" to g
+move x"0234" to h
+if n = p and n = q and n > r display "zero" end-if
+if m = r and m < n display "zero in comp-6" end-if
+--- out
+zoned
+binary
+literal
+expression
+comp-6
+comp-3 and comp-3
+comp-6 and comp-3
+zero
+zero in comp-6
+=== NUM-657 SORT by COMP-3 of 4 digits: the half byte counts as one more digit of the key (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+data division.
+file section.
+sd s.
+01 r.
+   02 kx pic x(3).
+   02 k redefines kx pic 9(4) comp-3.
+   02 t pic x.
+working-storage section.
+01 e pic 9.
+procedure division.
+a.
+sort s on ascending key k input procedure i output procedure o
+sort s on descending key k input procedure i output procedure o
+goback.
+i.
+move x"12345F" to kx move "A" to t release r
+move x"02346F" to kx move "B" to t release r
+move x"02344F" to kx move "C" to t release r
+move x"10000F" to kx move "D" to t release r
+move x"00001F" to kx move "E" to t release r
+continue.
+o.
+move 0 to e
+perform until e = 1
+return s at end move 1 to e not at end display t no advancing end-return
+end-perform
+display ".".
+--- out
+ECBDA.
+ADBCE.
+=== NUM-658 SORT of a number which valid ADDs bring past its picture: 9999, 0000, 0001, as the half byte counts (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+data division.
+file section.
+sd s.
+01 r.
+   02 k pic 9(4) comp-3.
+   02 t pic x.
+working-storage section.
+01 w.
+   02 n pic 9(4) comp-3 value 9999.
+   02 u pic x value "A".
+01 e pic 9 value 0.
+procedure division.
+a.
+sort s on ascending key k input procedure i output procedure o
+goback.
+i.
+release r from w
+add 1 to n move "B" to u release r from w
+add 1 to n move "C" to u release r from w.
+o.
+perform until e = 1
+return s at end move 1 to e not at end display t k end-return
+end-perform.
+--- out
+A9999
+B0000
+C0001
+=== NUM-659 SORT by COMP-3 with a sign: it counts with the half byte (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+data division.
+file section.
+sd s.
+01 r.
+   02 kx pic x(3).
+   02 k redefines kx pic s9(4) comp-3.
+   02 t pic x.
+working-storage section.
+01 e pic 9.
+procedure division.
+a.
+sort s on ascending key k input procedure i output procedure o
+sort s on descending key k input procedure i output procedure o
+goback.
+i.
+move x"10000D" to kx move "A" to t release r
+move x"00005D" to kx move "B" to t release r
+move x"12345D" to kx move "C" to t release r
+move x"A0001D" to kx move "D" to t release r
+move x"00000C" to kx move "E" to t release r
+continue.
+o.
+move 0 to e
+perform until e = 1
+return s at end move 1 to e not at end display t no advancing end-return
+end-perform
+display ".".
+--- out
+DCABE.
+EBACD.
+=== NUM-660 SORT by COMP-3 with A to F in the half byte: they count as 10 to 15 (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+data division.
+file section.
+sd s.
+01 r.
+   02 kx pic x(3).
+   02 k redefines kx pic 9(4) comp-3.
+   02 t pic x.
+working-storage section.
+01 e pic 9.
+procedure division.
+a.
+sort s on ascending key k input procedure i output procedure o
+sort s on descending key k input procedure i output procedure o
+goback.
+i.
+move x"A2345F" to kx move "A" to t release r
+move x"99999F" to kx move "B" to t release r
+move x"B0001F" to kx move "C" to t release r
+move x"02344F" to kx move "D" to t release r
+move x"F0000F" to kx move "E" to t release r
+continue.
+o.
+move 0 to e
+perform until e = 1
+return s at end move 1 to e not at end display t no advancing end-return
+end-perform
+display ".".
+--- out
+DBACE.
+ECABD.
+=== NUM-661 SORT by COMP-6 of 3 digits: the half byte counts as one more digit of the key (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+data division.
+file section.
+sd s.
+01 r.
+   02 kx pic x(2).
+   02 k redefines kx pic 9(3) comp-6.
+   02 t pic x.
+working-storage section.
+01 e pic 9.
+procedure division.
+a.
+sort s on ascending key k input procedure i output procedure o
+sort s on descending key k input procedure i output procedure o
+goback.
+i.
+move x"1234" to kx move "A" to t release r
+move x"0235" to kx move "B" to t release r
+move x"0233" to kx move "C" to t release r
+move x"1000" to kx move "D" to t release r
+move x"0001" to kx move "E" to t release r
+continue.
+o.
+move 0 to e
+perform until e = 1
+return s at end move 1 to e not at end display t no advancing end-return
+end-perform
+display ".".
+--- out
+ECBDA.
+ADBCE.
+=== NUM-662 MERGE by COMP-3 of 4 digits: the half byte counts as one more digit of the key (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+select f1 assign to "i1.dat".
+select f2 assign to "i2.dat".
+data division.
+file section.
+fd f1.
+01 r1 pic x(4).
+fd f2.
+01 r2 pic x(4).
+sd s.
+01 r.
+   02 k pic 9(4) comp-3.
+   02 t pic x.
+working-storage section.
+01 w.
+   02 kx pic x(3).
+   02 u pic x.
+01 e pic 9 value 0.
+procedure division.
+a.
+open output f1
+move x"12345F" to kx move "A" to u write r1 from w
+close f1
+open output f2
+move x"02344F" to kx move "C" to u write r2 from w
+move x"02346F" to kx move "B" to u write r2 from w
+close f2
+merge s on ascending key k using f1 f2 output procedure o
+goback.
+o.
+perform until e = 1
+return s at end move 1 to e not at end display t no advancing end-return
+end-perform
+display ".".
+--- out
+CBA.
+=== NUM-663 SORT of a table by COMP-3 of 4 digits: the half byte counts as one more digit of the key (cobc 3.2, measured)
+--- run right compiled right java refused dialect GC
+--- not yet (java) not supported in Java: sort o on ascending key k
+01 tb.
+   02 o occurs 3.
+      03 k pic 9(4) comp-3.
+      03 t pic x.
+01 x redefines tb.
+   02 y occurs 3 pic x(4).
+01 i pic 9.
+procedure division.
+move x"12345F41" to y(1)
+move x"02346F42" to y(2)
+move x"02344F43" to y(3)
+sort o on ascending key k
+perform varying i from 1 by 1 until i > 3 display t(i) no advancing end-perform
+display "."
+--- out
+CBA.
+=== NUM-664 IBM: such a number comes from a file with READ and a MOVE of the group; it ends the run where it is used (Enterprise COBOL 6.5 Programming Guide, PDF pp. 451 and 464)
+--- run right compiled right java right dialect IBM
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r.
+   02 k pic 9(4) comp-3.
+working-storage section.
+01 g.
+   02 n pic 9(4) comp-3.
+01 w pic x(3).
+01 z pic 9(5).
+procedure division.
+open output f
+move x"12345F" to w
+write r from w
+close f
+open input f
+read f end-read
+move r to g
+display "read"
+add n 1 giving z
+display z
+close f
+goback.
+--- told
+(UAR027 
+--- out
+read
+--- unguaranteed UAR027
+read
+02346
+=== NUM-665 IBM: SORT by such a number reads the key (Enterprise COBOL 6.5 Programming Guide, PDF pp. 451 and 464)
+--- run right compiled right java right dialect IBM
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+data division.
+file section.
+sd s.
+01 r.
+   02 kx pic x(3).
+   02 k redefines kx pic 9(4) comp-3.
+   02 t pic x.
+working-storage section.
+01 e pic 9.
+procedure division.
+a.
+sort s on ascending key k input procedure i output procedure o
+goback.
+i.
+move x"12345F" to kx move "A" to t release r
+move x"02346F" to kx move "B" to t release r
+move x"02344F" to kx move "C" to t release r
+continue.
+o.
+move 0 to e
+perform until e = 1
+return s at end move 1 to e not at end display t no advancing end-return
+end-perform
+display ".".
+--- told
+(UAR027 
+--- out
+
+--- unguaranteed UAR027
+CAB.
+=== NUM-666 IBM: the same with a half byte of zero, from a file: no point (Enterprise COBOL 6.5 Programming Guide, PDF pp. 451 and 464)
+--- run right compiled right java right dialect IBM
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat".
+data division.
+file section.
+fd f.
+01 r.
+   02 k pic 9(4) comp-3.
+working-storage section.
+01 g.
+   02 n pic 9(4) comp-3.
+01 w pic x(3).
+01 z pic 9(5).
+procedure division.
+open output f
+move x"02345F" to w
+write r from w
+close f
+open input f
+read f end-read
+move r to g
+display "read"
+add n 1 giving z
+display z
+close f
+goback.
+--- out
+read
+02346
+=== NUM-667 IBM: SORT by COMP-3 of 4 digits whose half byte is zero: no point (Enterprise COBOL 6.5 Programming Guide, PDF pp. 451 and 464)
+--- run right compiled right java right dialect IBM
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select s assign to "s.tmp".
+data division.
+file section.
+sd s.
+01 r.
+   02 kx pic x(3).
+   02 k redefines kx pic 9(4) comp-3.
+   02 t pic x.
+working-storage section.
+01 e pic 9.
+procedure division.
+a.
+sort s on ascending key k input procedure i output procedure o
+sort s on descending key k input procedure i output procedure o
+goback.
+i.
+move x"02345F" to kx move "A" to t release r
+move x"02346F" to kx move "B" to t release r
+move x"02344F" to kx move "C" to t release r
+continue.
+o.
+move 0 to e
+perform until e = 1
+return s at end move 1 to e not at end display t no advancing end-return
+end-perform
+display ".".
+--- out
+CAB.
+BAC.
+=== NUM-668 IS NUMERIC of COMP-6 of 3 digits whose unused half byte is not zero: no page tells (HRCDRHCDIR21 HRLHLHCLANU942 HRLHLHDPF60RU033)
+--- run right compiled right java right
+$set comp-6"2"
+01 g.
+   02 n pic 9(3) comp-6.
+procedure division.
+display "S"
+move x"1234" to g
+if n is numeric display "numeric" else display "not" end-if
+--- told
+(UAR020 
+--- out
+S
+--- unguaranteed UAR020
+S
+numeric
+=== NUM-669 The same with a half byte of zero is NUMERIC and read (HRCDRHCDIR21 HRLHLHCLANU942)
+--- run right compiled right java right
+$set comp-6"2"
+01 g.
+   02 n pic 9(3) comp-6.
+procedure division.
+move x"0234" to g
+if n is numeric display "numeric" else display "not" end-if
+display n
+--- out
+numeric
+234
+=== NUM-670 X"12345F" compared with COMP-3 with P in its PICTURE: not yet, as it depends on the descriptions (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 p pic 9(4)p comp-3 value 2340.
+procedure division.
+move x"12345F" to g
+display "in"
+if n > p display "greater" else display "not greater" end-if
+--- told
+not supported: a comparison of two packed numbers (COMP-3 or COMP-6)
+--- out
+in
+=== NUM-671 X"12345F" compared with COMP-3 of 20 digits, cobc: 12345: not yet, as it depends on the descriptions (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 p pic 9(20) comp-3 value 2345.
+procedure division.
+move x"12345F" to g
+display "in"
+if n = p display "same" else display "other" end-if
+--- told
+not supported: a comparison of two packed numbers (COMP-3 or COMP-6)
+--- out
+in
+=== NUM-672 A valid ADD past the picture, and EVALUATE of the item with COMP-3 with decimals in WHEN: not yet, as it depends on the descriptions (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 9999.
+01 p pic 9(5)v99 comp-3 value 0.
+procedure division.
+add 1 to n
+display "in"
+evaluate n when p display "same" when other display "other" end-evaluate
+--- told
+not supported: a comparison of two packed numbers (COMP-3 or COMP-6)
+--- out
+in
+=== NUM-673 PERFORM UNTIL with such an item and COMP-3 with decimals: not yet, as it depends on the descriptions (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 p pic 9(5)v99 comp-3 value 2345.
+01 c pic 9 value 0.
+procedure division.
+move 1 to n
+perform until n = p or c > 3 add 1 to c display "in" move x"12345F" to g end-perform
+--- told
+not supported: a comparison of two packed numbers (COMP-3 or COMP-6)
+--- out
+in
+=== NUM-674 Packed integers of up to 18 digits with a digit or A in the half byte, compared with each other in either order: it is left out (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 m pic s9(18) comp-3.
+01 i.
+   02 a pic 9(3) comp-6.
+01 j.
+   02 b pic 9(5) comp-6.
+01 k.
+   02 c pic s9(4) comp-3.
+procedure division.
+move x"12345F" to g
+move x"1000000000000002345D" to h
+move x"1234" to i
+move x"100234" to j
+move x"A2345D" to k
+if n > m display "comp-3 and longer comp-3" end-if
+if m = c display "both with one" end-if
+if c < n display "with a sign and without" end-if
+if a = b display "comp-6 of 3 and 5 digits" end-if
+if a < n display "comp-6 and comp-3" end-if
+if n > a display "comp-3 and comp-6" end-if
+--- out
+comp-3 and longer comp-3
+both with one
+with a sign and without
+comp-6 of 3 and 5 digits
+comp-6 and comp-3
+comp-3 and comp-6
+=== NUM-675 X"12345F" compared with COMP-3 with decimals times 1, which cobc drops, cobc: 12345: not yet, as it depends on the descriptions (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 p pic 9(5)v99 comp-3 value 2345.
+procedure division.
+move x"12345F" to g
+display "in"
+if n = p * 1 display "same" else display "other" end-if
+--- told
+not supported: a comparison of two packed numbers (COMP-3 or COMP-6)
+--- out
+in
+=== NUM-676 X"12345F" compared with ABS of a packed integer, cobc: 12345: not yet, as it depends on the descriptions (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 p pic 9(5) comp-3 value 2345.
+procedure division.
+move x"12345F" to g
+display "in"
+if n = function abs(p) display "same" else display "other" end-if
+--- told
+not supported: a comparison of two packed numbers (COMP-3 or COMP-6)
+--- out
+in
+=== NUM-677 X"12345F" compared with expressions of COMP-3 with decimals and with other functions, and MAX of it with a zoned item: the half byte is left out (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4) comp-3.
+01 p pic 9(5)v99 comp-3 value 2345.
+01 d pic 9(5)v99 value 2345.
+01 z pic 9 value 0.
+procedure division.
+move x"12345F" to g
+if n = p + z display "sum" end-if
+if n + 1 = p + 1 display "sums" end-if
+if n = function integer(p) display "integer" end-if
+if n = function sum(p 0) display "sum function" end-if
+if n = function abs(d) display "abs of a zoned item" end-if
+if function max(n 1) = d display "max" end-if
+if n = d display "zoned" end-if
+--- out
+sum
+sums
+integer
+sum function
+abs of a zoned item
+max
+zoned
+=== NUM-678 COMP-3 compared with MAX of a COMP-3 table of 4 digits with the subscript ALL: refused before the run, as cobc does not compile it (cobc 3.2, measured: it does not compile the subscript ALL)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 5.
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 5.
+procedure division.
+display "in"
+if n = function max(t(all)) display "same" else display "other" end-if
+--- told
+not supported: comparing a packed number with ABS, MAX, MIN, MEAN or MEDIAN of T with the subscript ALL
+=== NUM-679 The same with a zoned item, with a table of 5 digits, and with SUM: these run (GnuCOBOL 3.2 does not compile the subscript ALL; Enterprise COBOL 6.5 Language Reference, MAX and SUM, for the values)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 5.
+01 d pic 9(4) value 5.
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 5.
+01 h.
+   02 u pic 9(5) comp-3 occurs 3 value 5.
+procedure division.
+if d = function max(t(all)) display "zoned" end-if
+if n = function max(u(all)) display "5 digits" end-if
+if n < function sum(t(all)) display "sum" end-if
+--- out
+zoned
+5 digits
+sum
+=== NUM-680 MAX with SUM of one COMP-3 table and then a second table, both with the subscript ALL, compared with COMP-3: refused before the run for the second one, which MAX copies (cobc 3.2, measured: it does not compile the subscript ALL)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 5.
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 1.
+01 h.
+   02 u pic 9(4) comp-3 occurs 3 value 5.
+procedure division.
+display "in"
+if n = function max(function sum(t(all)) u(all)) display "same" else display "other" end-if
+--- told
+not supported: comparing a packed number with ABS, MAX, MIN, MEAN or MEDIAN of U with the subscript ALL
+=== NUM-681 The table with ALL as the second argument of MAX, after a zoned item: refused before the run (cobc 3.2, measured: it does not compile the subscript ALL)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 5.
+01 d pic 9(4) value 5.
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 1.
+01 h.
+   02 u pic 9(4) comp-3 occurs 3 value 5.
+procedure division.
+display "in"
+if n = function max(d u(all)) display "same" else display "other" end-if
+--- told
+not supported: comparing a packed number with ABS, MAX, MIN, MEAN or MEDIAN of U with the subscript ALL
+=== NUM-682 MAX, on the left, of a table of 5 digits and then one of 4, both with ALL: refused before the run for the one of 4 digits (cobc 3.2, measured: it does not compile the subscript ALL)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 5.
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 1.
+01 h.
+   02 u pic 9(4) comp-3 occurs 3 value 5.
+01 i.
+   02 v pic 9(5) comp-3 occurs 3 value 5.
+procedure division.
+display "in"
+if function max(v(all) u(all)) = n display "same" else display "other" end-if
+--- told
+not supported: comparing a packed number with ABS, MAX, MIN, MEAN or MEDIAN of U with the subscript ALL
+=== NUM-683 MIN of MAX of the table with ALL: refused before the run, as MIN copies the copy (cobc 3.2, measured: it does not compile the subscript ALL)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 5.
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 1.
+01 h.
+   02 u pic 9(4) comp-3 occurs 3 value 5.
+procedure division.
+display "in"
+if n = function min(function max(u(all)) 9) display "same" else display "other" end-if
+--- told
+not supported: comparing a packed number with ABS, MAX, MIN, MEAN or MEDIAN of U with the subscript ALL
+=== NUM-684 MAX of a COMP-3 item compared with MAX of the table with ALL: refused before the run (cobc 3.2, measured: it does not compile the subscript ALL)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 5.
+01 d pic 9(4) value 5.
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 1.
+01 h.
+   02 u pic 9(4) comp-3 occurs 3 value 5.
+procedure division.
+display "in"
+if function max(d n) = function max(d u(all)) display "same" else display "other" end-if
+--- told
+not supported: comparing a packed number with ABS, MAX, MIN, MEAN or MEDIAN of U with the subscript ALL
+=== NUM-685 EVALUATE of COMP-3 with MEDIAN of the table with ALL in WHEN: refused before the run (cobc 3.2, measured: it does not compile the subscript ALL)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 5.
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 1.
+01 h.
+   02 u pic 9(4) comp-3 occurs 3 value 5.
+procedure division.
+display "in"
+evaluate n when function median(u(all)) display "same" when other display "other" end-evaluate
+--- told
+not supported: comparing a packed number with ABS, MAX, MIN, MEAN or MEDIAN of U with the subscript ALL
+=== NUM-686 The table with ALL only where its items are computed with, in SUM within MAX and in MAX within INTEGER: these run (GnuCOBOL 3.2 does not compile the subscript ALL; Enterprise COBOL 6.5 Language Reference, INTEGER, MAX and SUM, for the values)
+--- run right compiled right java right dialect GC
+01 n pic 9(4) comp-3 value 5.
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 1.
+01 h.
+   02 u pic 9(4) comp-3 occurs 3 value 5.
+procedure division.
+if n = function max(function sum(t(all)) 5) display "sum in max" end-if
+if n = function integer(function max(u(all))) display "max in integer" end-if
+--- out
+sum in max
+max in integer
+=== NUM-687 COMP-3 with a digit in the half byte compared with MAX of SUM of a table with ALL and a COMP-3 item: the run stops at the comparison, as for MAX of the item alone (cobc 3.2, measured with MAX of the item alone: it does not compile the subscript ALL)
+--- run right compiled right java right dialect GC
+01 g.
+   02 t pic 9(4) comp-3 occurs 3 value 1.
+01 h.
+   02 u pic 9(4) comp-3 occurs 3 value 5.
+01 i.
+   02 v pic 9(5) comp-3 occurs 3 value 5.
+procedure division.
+display "in"
+if t(1) = function max(function sum(u(all)) v(1)) display "same" else display "other" end-if
+move x"12345F" to g(1:3)
+if t(1) = function max(function sum(u(all)) v(1)) display "same" else display "other" end-if
+--- told
+not supported: a comparison of two packed numbers (COMP-3 or COMP-6)
+--- out
+in
+other
+=== NUM-688 RM/COBOL with the signs of SIGN"ASCII", by a rule file: COMP-3 with X"12345F" and COMP-6 with X"1234" are read: no page tells their value (RM/COBOL 12 Language Reference, COMPUTATIONAL-3 Usage and COMPUTATIONAL-6 Usage, docs/evidence/README.md#unused-half-byte-of-packed-items)
+--- run right compiled right java right dialect RM+rm_ascii_signs.toml
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 m pic 9(3) comp-6.
+01 z pic 9(5).
+procedure division.
+display "S"
+move x"1234" to h
+move m to z display z
+move x"12345F" to g
+move n to z display z
+if n = 2345 display "same" end-if
+--- told
+(UAR027 
+--- out
+S
+--- unguaranteed UAR027
+S
+00234
+02345
+same
+=== NUM-689 RM/COBOL with the signs of SIGN"ASCII", by a rule file: IS NUMERIC of COMP-3 with X"12345F" and of COMP-6 with X"1234" is told, without the point (RM/COBOL 12 Language Reference, Class Condition)
+--- run right compiled right java right dialect RM+rm_ascii_signs.toml
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 m pic 9(3) comp-6.
+procedure division.
+move x"12345F" to g
+move x"1234" to h
+if n is numeric display "comp-3" end-if
+if m is numeric display "comp-6" end-if
+--- out
+comp-3
+comp-6
+=== NUM-690 RM/COBOL with the signs of SIGN"ASCII", by a rule file: with the half byte A they are not NUMERIC (RM/COBOL 12 Language Reference, Class Condition)
+--- run right compiled right java right dialect RM+rm_ascii_signs.toml
+01 g.
+   02 n pic 9(4) comp-3.
+01 h.
+   02 m pic 9(3) comp-6.
+procedure division.
+move x"A2345F" to g
+move x"A234" to h
+if n is not numeric display "comp-3" end-if
+if m is not numeric display "comp-6" end-if
+--- out
+comp-3
+comp-6
+=== NUM-691 INSPECT TALLYING past the 2 digits of its counter keeps the last digits (cobc 3.2, measured)
+--- run wrong compiled wrong java wrong dialect GC
+01 g.
+   02 n pic 99 comp-3.
+01 v redefines g pic 9(3) comp-3.
+01 x pic x(4) value "aaaa".
+procedure division.
+move 98 to n
+inspect x tallying n for all "a"
+display v
+--- out
+002
+=== NUM-692 SUBTRACT from COMP-3 with P at the end, whose half byte has a digit, cobc: 02344: not yet, as it depends on the amount (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4)p comp-3.
+01 v redefines g pic 9(5) comp-3.
+procedure division.
+move x"12345F" to g
+display "in"
+subtract 10 from n display v
+--- told
+not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE
+--- out
+in
+=== NUM-693 ADD CORRESPONDING to a group with such an item, cobc: 02346: not yet, as it depends on the amount (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4)p comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 a.
+   02 n pic 99 value 10.
+procedure division.
+move x"12345F" to g
+display "in"
+add corresponding a to g display v
+--- told
+not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE
+--- out
+in
+=== NUM-694 SUBTRACT CORRESPONDING from a group with such an item, cobc: 02344: not yet, as it depends on the amount (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4)p comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 a.
+   02 n pic 99 value 10.
+procedure division.
+move x"12345F" to g
+display "in"
+subtract corresponding a from g display v
+--- told
+not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE
+--- out
+in
+=== NUM-695 COMPUTE, MULTIPLY and DIVIDE with COMP-3 with P at the end leave out a digit in the half byte (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4)p comp-3.
+01 v redefines g pic 9(5) comp-3.
+procedure division.
+move x"12345F" to g
+compute n = n + 10 display v
+move x"12345F" to g
+multiply 1 by n display v
+move x"12345F" to g
+divide 1 into n display v
+--- out
+02346
+02345
+02345

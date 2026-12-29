@@ -5,7 +5,7 @@ use std::rc::Rc;
 use cobaltite_core::data::TokenRef;
 use cobaltite_core::trees::Tree;
 pub(crate) use cobaltite_semantics::assigned::{parts, Part};
-pub(crate) use cobaltite_semantics::text_of;
+pub(crate) use cobaltite_semantics::{text_of, text_with_places};
 
 use crate::{Error, Position};
 

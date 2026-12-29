@@ -65,6 +65,7 @@ declare i32 @cbl_order_floating(ptr, i32, i32, i1 zeroext)
 declare i32 @cbl_compare(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64, i32)
 declare i32 @cbl_compare_mixed(ptr, i32, i32, i32, ptr, i64, i32, i32, ptr, i64, i32, i32, i32)
 declare zeroext i1 @cbl_class(ptr, i32, ptr, i64, i32)
+declare void @cbl_half_compared(ptr, i32, ptr, i64)
 declare void @cbl_move_from(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_move_rewrites(ptr, i1)
 declare void @cbl_move_to(ptr, i32, ptr, i64)
@@ -92,6 +93,8 @@ declare void @cbl_release(ptr, i32, ptr, ptr, i64)
 declare void @cbl_return_record(ptr, i32, ptr, ptr, i64)
 declare i32 @cbl_stop_sort(ptr, ptr, i32, ptr, i1 zeroext)
 declare void @cbl_close(ptr, i32, ptr, i32)
+declare void @cbl_delete_file(ptr, i32, ptr)
+declare i64 @cbl_key_size(ptr, i32, i32, i32, i32)
 declare void @cbl_read(ptr, i32, ptr, i32, i32, i1 zeroext, i32)
 declare void @cbl_free_record_locks(ptr)
 declare void @cbl_write_begin(ptr, i32, i32, i32, i1 zeroext, i32, i32)
@@ -657,6 +660,7 @@ impl<'a> Gen<'a> {
                 converts_file_status: p.converts_file_status,
                 configuration_edition: p.configuration_edition,
                 comma_is_point: p.comma_is_point,
+                unused_half: p.unused_half,
                 ebcdic: p.ebcdic,
                 collation: p.collation.as_deref().cloned(),
                 parent: p.parent.map(|p| p as u32),
@@ -1801,6 +1805,19 @@ impl<'a> Gen<'a> {
 
     // -- conditions ---------------------------------------------------------------
 
+    /// [GC] After the order of two numbers is known: the run ends if the unused half byte of an item of them is not zero, where cobc may
+    /// count it (`cobaltite_ir::unused_half`). Those which are compared in the code have none.
+    fn halves_compared(&mut self, a: &Expression, b: &Expression) {
+        if self.programs[self.program].unused_half != cobaltite_runtime::UnusedHalf::LeftOut {
+            return;
+        }
+        for p in cobaltite_ir::unused_half::compared(a, b) {
+            let x = self.place(p);
+            let kind = self.t.kind(&p.kind);
+            self.line(format!("call void @cbl_half_compared(ptr %ctx, i32 {kind}, ptr {}, i64 {})", x.ptr, x.len));
+        }
+    }
+
     fn condition(&mut self, c: &Condition, yes: &str, no: &str) {
         self.before_condition(c);
         let holds = match c {
@@ -1858,6 +1875,7 @@ impl<'a> Gen<'a> {
                         self.call("i32", "cbl_order", &format!("ptr %ctx, i32 {x}, i32 {y}"))
                     }
                 };
+                self.halves_compared(a, b);
                 self.relation(&order, *relation)
             }
             Condition::Texts(a, relation, b) => {
@@ -2297,9 +2315,10 @@ impl<'a> Gen<'a> {
             Operation::RestoreFrame(n) => self.line(format!("call void @cbl_restore_frame(ptr %perf, ptr @m{program}, i32 {n})")),
             Operation::ForgetException => {}
             Operation::FreeRecordLocks => self.line("call void @cbl_free_record_locks(ptr %ctx)"),
-            Operation::Open { file, mode, no_rewind, locking } => {
+            Operation::Open { file, mode, no_rewind, locking, reversed } => {
                 let Some((index, areas)) = self.file_areas(*file) else { return };
                 let mode = match mode {
+                    OpenMode::Input if *reversed => cobaltite_native::INPUT_REVERSED,
                     OpenMode::Input => cobaltite_native::INPUT,
                     OpenMode::Output => cobaltite_native::OUTPUT,
                     OpenMode::Both => cobaltite_native::BOTH,
@@ -2334,6 +2353,10 @@ impl<'a> Gen<'a> {
                     Closing::Reel => cobaltite_native::REEL,
                 };
                 self.line(format!("call void @cbl_close(ptr %ctx, i32 {index}, ptr {areas}, i32 {how})"));
+            }
+            Operation::DeleteFile { file } => {
+                let Some((index, areas)) = self.file_areas(*file) else { return };
+                self.line(format!("call void @cbl_delete_file(ptr %ctx, i32 {index}, ptr {areas})"));
             }
             Operation::Read { file, by, handled, lock, is_named } => {
                 let is_unnamed = !is_named && matches!(by, Reading::Key(_));
@@ -2390,7 +2413,7 @@ impl<'a> Gen<'a> {
                 let Some((index, areas)) = self.file_areas(*file) else { return };
                 self.line(format!("call void @cbl_delete(ptr %ctx, i32 {index}, ptr {areas}, i1 {handled})"));
             }
-            Operation::Start { file, key, length, relation, handled, is_named } => {
+            Operation::Start { file, key, length, size, relation, handled, is_named } => {
                 let relation = match relation {
                     Start::Less => 0,
                     Start::LessOrEqual => 1,
@@ -2398,7 +2421,12 @@ impl<'a> Gen<'a> {
                     Start::GreaterOrEqual => 3,
                     Start::Greater => 4,
                 };
+                let size = size.as_ref().map(|s| self.evaluate(s));
                 let Some((index, areas)) = self.file_areas(*file) else { return };
+                let length = match size {
+                    Some(size) => self.call("i64", "cbl_key_size", &format!("ptr %ctx, i32 {index}, i32 {key}, i32 {size}, i32 {program}")),
+                    None => length.to_string(),
+                };
                 self.unnamed_key(*file, index, !is_named);
                 self.line(format!("call void @cbl_start_key(ptr %ctx, i32 {index}, ptr {areas}, i32 {key}, i64 {length}, i32 {relation}, i1 {handled})"));
             }

@@ -448,8 +448,13 @@ fn operation(o: &mut Operation, f: Change) {
         Operation::Rewrite { record, .. } | Operation::Release { record, .. } => place(record, f),
         Operation::SortTable { table, .. } => place(table, f),
         Operation::Alter { .. } => {}
-        Operation::Open { .. } | Operation::Close { .. } | Operation::Read { .. } | Operation::Delete { .. } => {}
-        Operation::Start { .. } | Operation::SortBegin { .. } | Operation::SortUsing { .. } => {}
+        Operation::Open { .. } | Operation::Close { .. } | Operation::DeleteFile { .. } | Operation::Read { .. } | Operation::Delete { .. } => {}
+        Operation::Start { size, .. } => {
+            if let Some(size) = size {
+                expression(size, f);
+            }
+        }
+        Operation::SortBegin { .. } | Operation::SortUsing { .. } => {}
         Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortDeclared { .. } | Operation::SortEnd { .. } => {}
         Operation::Return { .. } => {}
         Operation::Sql(s) => {

@@ -12,7 +12,7 @@ use cobaltite_rules::PerformsLeft;
 use cobaltite_runtime::files::{OpenMode, Organization};
 use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::record_locks::{Locks, ReadLock};
-use cobaltite_runtime::Kind;
+use cobaltite_runtime::{Kind, UnusedHalf};
 use cobaltite_semantics::{Category, Definition, ItemId};
 
 use crate::data::{is_inside, is_national, is_text, size_of};
@@ -28,9 +28,9 @@ use crate::{comments, Translator};
 /// The field with what the policy of the program decides at the points of its files.
 const POINTS: &str = "POINTS_OF_FILES";
 /// Every point which an object of CobolFile or KeyedFile asks for, in the order of the codes.
-const POINTS_OF_OBJECTS: [&str; 24] = [
+const POINTS_OF_OBJECTS: [&str; 28] = [
     "UFI009", "UFI019", "UFI020", "UFI021", "UFI022", "UFI024", "UFI025", "UFI028", "UFI030", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038",
-    "UFI045", "UFI046", "UFI047", "UFI049", "UFI055", "UFI056", "UFI061", "URR054", "URR055",
+    "UFI045", "UFI046", "UFI047", "UFI049", "UFI055", "UFI056", "UFI061", "UFI064", "UFI066", "UFI067", "UFI069", "URR054", "URR055",
 ];
 /// [MF] The fields with what is decided at UFI039, UFI040 and UFI041, of HOSTFD (HRCDRHCDIR8S, HRLHLHPDFB02).
 pub(crate) const HOSTFD_NOT_OPEN: &str = "POINT_OF_HOSTFD_NOT_OPEN";
@@ -278,6 +278,28 @@ impl<'a> Translator<'a> {
         decided_by(code, &self.ir.unspecified)
     }
 
+    /// The statement with which `main` tells the runtime what is decided about the numbers of the run: `micro_focus_numbers`, and
+    /// for the others, if the run has an item with one, what becomes of the unused half byte of packed numbers: the point UAR027, or that
+    /// it is left out, for GnuCOBOL.
+    pub(crate) fn rules_of_numbers(world: &crate::calls::World, id: usize) -> Option<String> {
+        let program = world.all[id].1;
+        let of_others = || {
+            if program.unused_half == UnusedHalf::LeftOut {
+                return "        Cobol.leavesOutUnusedHalf = true;".to_string();
+            }
+            let half = decided_by("UAR027", &program.unspecified);
+            format!("        Cobol.unusedHalfByte(new String[] {{{half}}}, {});", program.unused_half == UnusedHalf::Numeric)
+        };
+        Self::micro_focus_numbers(program).or_else(|| has_unused_half(world).then(of_others))
+    }
+
+    /// The same for a program which is started without the `main` of a translated one, as by Java code: before its first statement, if
+    /// nobody told the runtime what becomes of an unused half byte. Only if the run has an item with one.
+    pub(crate) fn rules_without_main(world: &crate::calls::World, id: usize) -> Option<String> {
+        let rules = Self::rules_of_numbers(world, id).filter(|_| has_unused_half(world))?;
+        Some(format!("        if (!Cobol.knowsUnusedHalf()) {}", rules.trim_start()))
+    }
+
     /// [MF] The statement with which `main` tells the runtime the rules of the numbers of Micro Focus
     /// (HRLHLHDPF60RS005), with what is decided at the points UAR020 and UAR022.
     pub(crate) fn micro_focus_numbers(program: &cobaltite_ir::Program) -> Option<String> {
@@ -320,7 +342,23 @@ impl<'a> Translator<'a> {
         }
         // The other file which has the path can be of another program, whose description asks for them.
         if matches!(file.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
-            codes.extend(["UFI024", "UFI025"]);
+            // Another SELECT, which can be of another program too, can have closed the file WITH LOCK.
+            codes.extend(["UFI024", "UFI025", "UFI064"]);
+            if file.keyed.is_none() && matches!(file.organization, Organization::Varying | Organization::Counted | Organization::Headed) {
+                codes.push("UFI067");
+            }
+            if self.has_operation_on(id, |o| match *o {
+                Operation::Open { file, reversed: true, .. } => Some(file),
+                _ => None,
+            }) {
+                codes.push("UFI066");
+            }
+            if self.has_operation_on(id, |o| match *o {
+                Operation::DeleteFile { file } => Some(file),
+                _ => None,
+            }) {
+                codes.push("UFI069");
+            }
             // OPEN in a folder which is not there.
             codes.push("UFI055");
         }
@@ -343,6 +381,14 @@ impl<'a> Translator<'a> {
         }
         codes.sort_unstable();
         codes
+    }
+
+    /// Whether some program has an operation of which `file_of` gives this file.
+    fn has_operation_on(&self, id: FileId, file_of: impl Fn(&Operation) -> Option<FileId>) -> bool {
+        self.world.all.iter().enumerate().any(|(program, (_, l))| {
+            let all = l.blocks.iter().flat_map(|b| &b.operations);
+            all.filter_map(|(o, _)| file_of(o)).any(|f| self.home_of(program, f) == (self.id, id))
+        })
     }
 
     /// The constant with those of all its files: for each its code, whether it is accepted, and the text, as the policy
@@ -457,8 +503,9 @@ impl<'a> Translator<'a> {
             let directories = if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses { ".opensDirectories()" } else { "" };
             let optional = match () {
                 _ if file.is_optional => ".optional()",
-                _ if self.ir.rules.missing_for_update == cobaltite_ir::MissingForUpdate::Created && !file.is_not_optional => ".optionalForUpdate()",
-                _ => "",
+                _ if self.ir.rules.missing_for_update != cobaltite_ir::MissingForUpdate::Created => "",
+                _ if file.is_not_optional => ".optionalForUpdate().notOptional()",
+                _ => ".optionalForUpdate()",
             };
             let pages = match () {
                 _ if file.linage.is_some() && self.ir.rules.pages_have_whole_lines => ".wholeLines()",
@@ -698,11 +745,18 @@ impl<'a> Translator<'a> {
                     Closing::NoRewind => "closeNoRewind",
                     Closing::Reel => "closeReel",
                 }),
+                Operation::DeleteFile { file } => (*file, "deleteFile"),
                 _ => return unsupported(s),
             };
             let is_open = matches!(o, Operation::Open { .. });
-            let file_code = if is_open { self.to_open(file)? } else { self.fields.files[file].clone() };
-            let no_rewind = if matches!(o, Operation::Open { no_rewind: true, .. }) { "noRewind()." } else { "" };
+            let is_deletion = matches!(o, Operation::DeleteFile { .. });
+            // DELETE FILE looks for the file by its name too.
+            let file_code = if is_open || is_deletion { self.to_open(file)? } else { self.fields.files[file].clone() };
+            let no_rewind = match o {
+                Operation::Open { no_rewind: true, .. } => "noRewind().",
+                Operation::Open { reversed: true, .. } => "reversed().",
+                _ => "",
+            };
             // [MF] LOCKING of the OPEN itself, with MS, SHARING or WITH LOCK.
             let locking = match o {
                 Operation::Open { locking: Some(Locking::Records { is_manual }), .. } => format!("lockingRecords({is_manual})."),
@@ -729,7 +783,7 @@ impl<'a> Translator<'a> {
             }
             // [MF] HOSTFD (HRCDRHCDIR8S): with a successful OPEN, nothing has filled the record area since; after CLOSE it
             // is no longer there.
-            if self.ir.files[file].area_while_open {
+            if self.ir.files[file].area_while_open && !is_deletion {
                 if let Some((area, _)) = self.record_area(file) {
                     let field = self.fields.files[file].clone();
                     let mark = if is_open {
@@ -1284,18 +1338,28 @@ fn decided_by(code: &str, policy: &cobaltite_rules::unspecified::Policy) -> Stri
     format!("\"{code}\", \"{is_accepted}\", {}", crate::encoded::quoted_text(&text))
 }
 
-/// [MF] What the program decides at the points UAR020 and UAR022, as two arrays of Java.
+/// Whether some program of the run has a packed item with a half byte which no digit uses.
+fn has_unused_half(world: &crate::calls::World) -> bool {
+    world.all.iter().any(|(p, _)| crate::unused_half::has_item(p))
+}
+
+/// What the program decides at the points of its numbers, as two arrays of Java: UAR020 and UAR022 for Micro Focus; UAR027 and null
+/// for the others.
 fn points_of_numbers(program: &cobaltite_ir::Program) -> String {
     let decided = |code| decided_by(code, &program.unspecified);
+    if program.rules.surroundings != cobaltite_rules::Surroundings::MicroFocus {
+        return format!("new String[] {{{}}}, null", decided("UAR027"));
+    }
     format!("new String[] {{{}}}, new String[] {{{}}}", decided("UAR020"), decided("UAR022"))
 }
 
-/// [MF] The statement with which a program takes its own decisions at those points, and the end of the block around the
+/// The statement with which a program takes its own decisions at those points, and the end of the block around the
 /// others, if some program of the run decides otherwise: the policy is that of the source file of the statement.
 pub(crate) fn takes_points_of_numbers(world: &crate::calls::World, id: usize) -> Option<(String, [String; 3])> {
     let is_mf = world.all.iter().any(|(_, l)| l.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus);
-    let own = points_of_numbers(&world.all[id].1);
-    if !is_mf || world.all.iter().all(|(_, l)| points_of_numbers(l) == own) {
+    let has_point = is_mf || world.all.iter().any(|(p, l)| matches!(l.unused_half, UnusedHalf::NotTold | UnusedHalf::Numeric) && crate::unused_half::has_item(p));
+    let own = points_of_numbers(world.all[id].1);
+    if !has_point || world.all.iter().all(|(_, l)| points_of_numbers(l) == own) {
         return None;
     }
     let after = ["        } finally {".into(), "            Cobol.pointsOfNumbersAgain(numbers$);".into(), "        }".into()];

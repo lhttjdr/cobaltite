@@ -204,3 +204,91 @@ not supported: OPEN OUTPUT of the file F, which is open INPUT, where there is a 
 ## コンパイルしたプログラムでの、値のない `RELATIVE KEY`
 
 順アクセスでは、`RELATIVE KEY` の項目を設定するのは `READ` と `WRITE` だけで、その前の値は使いません。古い版でコンパイルしたプログラムはこれを読み、項目に `VALUE` がないと `WRITE` がエラー 163 で実行を終えました。今は `cobaltite run` と同じくレコードを書きます。直すところはありません。
+
+## 相対ファイルのレコード 0 の `WRITE` は 9/129
+
+**これについて 24 を調べるプログラムや `INVALID KEY` を使うプログラムは、新しい状態を調べるように直してください。** `RELATIVE KEY` が 0 の `WRITE` は 9/129、相対ファイルのレコード 0（emrunt）になります。バイトは `X"3981"` です。古い版では 24 で、`INVALID KEY` を実行しました。Micro Focus の方言が対象です。
+
+`FILE STATUS` も `USE` の手続きもなければ、実行はこの `WRITE` で終わります。次のプログラムは `there is no record 0` を表示し、`invalid key` は表示しません：
+
+```cobol
+       identification division.
+       program-id. record0.
+       environment division.
+       input-output section.
+       file-control.
+           select out-file assign to "out.dat" organization relative
+               access random relative key record-number
+               file status is file-state.
+       data division.
+       file section.
+       fd  out-file.
+       01  r pic x(4).
+       working-storage section.
+       01  record-number pic 9(4) value 0.
+       01  file-state.
+           03  state-1 pic x.
+           03  state-2 pic x comp-x.
+       procedure division.
+           open output out-file
+           write r from "aaaa"
+               invalid key display "invalid key"
+           end-write
+           if state-1 = "9" and state-2 = 129
+               display "there is no record 0"
+           end-if
+           close out-file
+           stop run.
+```
+
+## `OPEN EXTEND` は `NOT OPTIONAL` のファイルを作る
+
+**`OPEN EXTEND` の後に 35 を調べてファイルがないことを知るプログラムは、05 を調べるように直してください。** `NOT OPTIONAL` は `OPEN I-O` にだけ効くので（HRLHLHPDF209）、`EXTEND` は存在しないファイルを作り、状態は 05 です。古い版では 35 で、ファイルを作りませんでした。Micro Focus の方言が対象です。`OPEN I-O` は今までどおり 35 で、`NOOPTIONAL-FILE` では `EXTEND` も 35 です。
+
+ファイルを作りたくないときは、先に `OPEN INPUT` を使います。ファイルがなければ 35 になります。次のプログラムは `the file was not there` を表示します：
+
+```cobol
+       identification division.
+       program-id. extends.
+       environment division.
+       input-output section.
+       file-control.
+           select not optional log-file assign to "log.dat"
+               file status is file-state.
+       data division.
+       file section.
+       fd  log-file.
+       01  r pic x(4).
+       working-storage section.
+       01  file-state pic xx.
+       procedure division.
+           open extend log-file
+           if file-state = "05"
+               display "the file was not there"
+           end-if
+           write r from "aaaa"
+           close log-file
+           stop run.
+```
+
+## 実行が終わるファイルの文
+
+これらの文は、古い版の Cobaltite では実行できました。マニュアルに 2 つの結果があるか、結果がないため、既定ではそこで実行を終えます：
+
+| メッセージ | 書き換え方 | 受け入れる場合 |
+| --- | --- | --- |
+| `not supported: OPEN of the file G (f.dat), which another SELECT of the run unit closed WITH LOCK` | `WITH LOCK` のない `CLOSE` にします | `UFI064=unguaranteed`：以前と同じくファイルを開きます |
+| `not supported: REWRITE of the file F, whose length is not that of the record which was read` | レコードの長さを変えません | `UFI067=unguaranteed`：以前と同じ 44 |
+
+設定は `--unspecified <番号>=unguaranteed` です。プロジェクトでは `cobaltite.toml` に書き、`cobaltite run --project . program.cbl` がそれを読みます：
+
+```toml
+[project]
+sources = ["."]
+
+[source]
+dialect = "mf"
+
+[unspecified]
+rules = { UFI067 = "unguaranteed" }
+```

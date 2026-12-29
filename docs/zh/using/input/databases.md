@@ -101,7 +101,7 @@ Oracle 客户端可能需要的 ORACLE_HOME，也会使其中 `pcbcfg.cfg` 的�
 - `FETCH` 到宿主表时，取得的行数等于表的元素数，或 `ARRAYLEN` 所说的数；最后一批行数较少，以 NOT FOUND 结束，`SQLERRD(3)` 计入至今的全部行（G 7-4 到 7-7）。测试：tests/oracle/fetchvar。
   - 某一行出错时，`SELECT INTO` 和游标变量也一样，它之前的行留在表中，`SQLERRD(3)` 计入这些行（7-6、8-6）。测试：tests/oracle/sqlrows。
 - 某一行的错误在取得该行的语句处出现：[预取的行](#预取的行)。
-- 带宿主表的 `INSERT`、`UPDATE`、`DELETE` 和 `MERGE`（动态 SQL 中 `USING` 的宿主表也一样）对全部元素或 `FOR :n` 所说的元素只执行一次（G 7-9 到 7-12）。
+- 带宿主表的 `INSERT`、`UPDATE`、`DELETE` 和 `MERGE`（动态 SQL 中 `USING` 的宿主表也一样）对全部元素或 `FOR :n` 所说的元素只执行一次（G 7-9 到 7-12）。`VALUES` 中的集团项按其数据项发送（[集团项和 FOR](sql.md#procobol-groups-and-for)）。
   - `SQLERRD(3)` 是全部元素一共处理的行数。错误在其所在的行停下，此时 `SQLERRD(3)` 是它之前的行数（7-6）：第二行主键重复时，Oracle Free 给出 1。
   - 对任何元素都没有找到行的 `UPDATE` 和 `DELETE` 为 NOT FOUND，与没有宿主表时相同（8-7、8-15）。
   - 宿主表不能与 `CURRENT OF` 一起使用（7-5、7-11），`FOR` 也不能，即使宿主变量不是表：当前行只有一行（7-13）。程序在执行之前就被拒绝（`PST321` 到 `PST324`）；请去掉 `FOR`。字面量中的 `WHERE CURRENT OF` 不算 `CURRENT OF`（`PST325`）：以前的版本会拒绝带有宿主表的这种语句。

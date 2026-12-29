@@ -336,6 +336,12 @@ To have zero without a sign, compute with the item first: the result of `ADD 0` 
 | `MOVE` of `BINARY-CHAR`, `BINARY-SHORT`, `BINARY-LONG` or `BINARY-DOUBLE` to characters or a group | the last 2, 4, 9 or 18 digits without the sign: -12 of a `BINARY-LONG` gave `000000012`, 2147483647 gave `147483647`. To a group: its bytes | refused before the run, as the receiver has to be numeric or numeric-edited (HRLHLHPDFA02) | `MOVE` to an edited item first, as below |
 | `MOVE` of `PIC X(8) COMP-X` or `COMP-5` to characters, or a comparison with them, from 4.0 on | ran with 18 digits, and the `MOVE` of still older ones with 20 | refused before the run: 18 or 19 digits ([UAR021](../unspecified-behaviour.md#registered-points)); with `unguaranteed` 18 | `MOVE` to a `DISPLAY` item with 20 digits first |
 | `COMP-3` with an even number of digits whose first half byte is not zero, as `X"12345F"` in a `PIC 9(4)` | `run` had 12345, and Java stopped | the program stops where it reads the number ([UAR020](../unspecified-behaviour.md#registered-points)); with `unguaranteed` it is 2345 | correct the data, or describe the item with one more digit |
+| The same for IBM and ISO 1985, and for RM/COBOL also `COMP-6` with an odd number of digits | `run` had 12345; Java stopped for IBM and ISO 1985, and does not translate RM/COBOL with the signs of the dialect; `COMP-6` gave its digits without a word | the program stops where it reads the number, and for IBM and ISO 1985 also where it tests it for `NUMERIC` ([UAR027](../unspecified-behaviour.md#registered-points)); with `unguaranteed` it is 2345 | correct the data, or describe the item with one more digit, [as below](#an-unused-half-byte-which-is-not-zero) |
+| The same for GnuCOBOL, as in the example below | `run` had 12345 and set the half byte to zero in an `ADD`; Java stopped | 2345, as cobc 3.2 has it. `ADD` and `SUBTRACT` past the picture leave the digit in the half byte, and `MOVE` to a longer `COMP-3` takes it along | for a sum which can be too large: `ON SIZE ERROR`, or an item with one more digit |
+| The same for GnuCOBOL in a comparison of two packed items | `run` compared 12345, and for `COMP-6` the digits of the picture; Java stopped | 2345 is compared, as in cobc 3.2. With decimals, `P`, more than 18 digits or two `COMP-6` items of the same odd number of digits the program stops at the comparison, as cobc 3.2 does it differently there | compare with a `DISPLAY` item, [as below](#with-gnucobol) |
+| The same for GnuCOBOL in a key of `SORT` or `MERGE` | the half byte counted in `COMP-3`, but not after an `ADD` past the picture, and not in `COMP-6`; with `A` to `F` the program stopped | it counts as one more digit of the key, 10 to 15 for `A` to `F`, as in cobc 3.2: 9999 plus 1 comes after 9999 | for another order, take a key with one more digit, or a `DISPLAY` item |
+| The same for GnuCOBOL with `P` at the end of the `PICTURE`, as `9(4)P`, in an `ADD` or `SUBTRACT` of one number or the step of `PERFORM VARYING`, also where a sum past the picture has `ON SIZE ERROR` | `run` counted with the half byte or set it to zero, or found a size error | the run stops at the statement: `not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE …`, as cobc 3.2 does it differently for each amount | correct the data, use `COMPUTE` instead of `ADD` or `SUBTRACT`, or describe the item without `P` |
+| `COMP-6` of Micro Focus with an odd number of digits and a half byte which is not zero | gave its digits without a word | the program stops where it reads the number or tests it for `NUMERIC` ([UAR020](../unspecified-behaviour.md#registered-points)) | correct the data, [as below](#an-unused-half-byte-which-is-not-zero) |
 | A `COMP-1` or `COMP-2` item as an exponent, as `4 ** F`, with `UAR001=unguaranteed` | the exponent was taken without its decimal point: 1.5 as 15 | refused before the run, as the item may not hold an integer ([UAR004](../unspecified-behaviour.md#registered-points)); no level accepts it | where it holds an integer, `MOVE` it to an item such as `PIC 9(4)` first and use that as the exponent: with 2, `4 ** E` is 16 |
 
 **The first item has to be large enough, or digits or the sign are lost without a word:**
@@ -364,3 +370,94 @@ This program shows `-2147483647` and `00000000000000000012`:
            DISPLAY TEXT-X
            GOBACK.
 ```
+
+## An unused half byte which is not zero
+
+**A `COMP-3` item with an even number of digits has a half byte at the front which no digit uses, and so has a `COMP-6` item with an odd number.** Where it is not zero, no page of IBM, Micro Focus, RM/COBOL or ISO 1985 tells which number the item has. The program stops where it reads the number: in a `MOVE` of the item, arithmetic, a comparison, a key of `SORT`. A `MOVE` of its group or of the record goes on.
+
+This program stops with the rules of IBM:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HALVES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 REC.
+          05 AMOUNT PIC 9(4) COMP-3.
+       01 SHOWN PIC 9(5).
+       PROCEDURE DIVISION.
+           MOVE X"12345F" TO REC
+           MOVE AMOUNT TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+with the message:
+
+```text
+not supported: reading a COMP-3 item whose first half byte, which none of its digits uses, is 1 and not zero (Enterprise COBOL 6.5 Programming Guide, PDF pp. 451 and 464; RM/COBOL 12 Language Reference, COMPUTATIONAL-3 Usage and COMPUTATIONAL-6 Usage; ANSI X3.23-1985, VI-47)
+```
+
+- **The digit belongs to the number:** describe the item with one more digit. The storage stays the same. This shows `12345`:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HALVES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 REC.
+          05 AMOUNT PIC 9(5) COMP-3.
+       01 SHOWN PIC 9(5).
+       PROCEDURE DIVISION.
+           MOVE X"12345F" TO REC
+           MOVE AMOUNT TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+- **The digit is garbage:** correct the data, or take the digits of the picture with `--unspecified UAR027=unguaranteed`. The first program then shows `02345`, with a warning.
+- **Micro Focus:** the same, with `UAR020` instead of `UAR027`. Also `COMP-6` with an odd number of digits stops there, as `X"1234"` in a `PIC 9(3) COMP-6`, where it is read and where it is tested for `NUMERIC`.
+
+### With GnuCOBOL
+
+**A sum past the picture stays in the half byte:** the item shows 0000, and the longer item gets 10000 (NUM-620).
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HALVES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9(4) COMP-3 VALUE 9999.
+       01 P PIC 9(5) COMP-3.
+       PROCEDURE DIVISION.
+           ADD 1 TO N
+           MOVE N TO P
+           DISPLAY N "/" P
+           GOBACK.
+```
+
+**A comparison of two packed items without decimals and of up to 18 digits leaves the half byte out**, so that a counter can go past its picture and be compared (NUM-650, NUM-653 to NUM-655, NUM-674).
+
+It stops where one of the items has a digit there, and one of these holds (NUM-651, NUM-652, NUM-670 to NUM-673, NUM-675, NUM-676):
+
+- one of them has decimals or `P` in its `PICTURE`, as `N` and a `PIC 9(5)V99 COMP-3`;
+- one of them has more than 18 digits;
+- both are `COMP-6` with the same odd number of digits;
+- a packed item is compared with `FUNCTION ABS`, `MAX`, `MIN`, `MEAN` or `MEDIAN` of a packed item. With the subscript `ALL` of a table whose items have such a half byte, as in `FUNCTION MAX(T(ALL))`, it is refused before the run, whatever is in it (NUM-678, 680 to 685): `MOVE` the result to a `DISPLAY` item first.
+
+The message:
+
+```text
+not supported: a comparison of two packed numbers (COMP-3 or COMP-6), of which one has a digit in its unused half byte: whether cobc 3.2 counts it depends on the descriptions of both
+```
+
+`MOVE` one of them to a `DISPLAY` item first and compare with that: cobc 3.2 then leaves the half byte out (NUM-656, NUM-677). An expression such as `P * 1` is no remedy, as cobc 3.2 takes it as `P`.
+
+**With `P` at the end of the `PICTURE`**, as in `PIC 9(4)P COMP-3`, an `ADD` or `SUBTRACT` of one number stops, with `CORRESPONDING` too, and so does the step of `PERFORM VARYING` (NUM-645 to NUM-649, NUM-692 to NUM-694):
+
+```text
+not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE, whose unused half byte has or gets a digit: cobc 3.2 counts it for some amounts and not for others
+```
+
+- **`ADD` or `SUBTRACT`:** use `COMPUTE`, which leaves the half byte out (NUM-695), or describe the item without `P`.
+- **`PERFORM VARYING`:** correct the data, so that the half byte is zero, or take an item without `P`.

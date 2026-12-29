@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::{
-    Area, Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store,
+    Area, Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store, Unchecked,
 };
 use cobaltite_rules::PerformsLeft;
 use cobaltite_runtime::{Decimal, Floating, Kind, Repr};
@@ -341,7 +341,7 @@ impl<'a> Translator<'a> {
                 self.method.line("break sentence;");
                 return Ok(Reach::No);
             }
-            "openStatement" | "closeStatement" => self.open_or_close(s)?,
+            "openStatement" | "closeStatement" | "deleteFileStatement" => self.open_or_close(s)?,
             "unlockStatement" => self.unlock(s)?,
             "readStatement" => return self.read(s),
             "returnStatement" => return self.read(s),
@@ -438,6 +438,7 @@ impl<'a> Translator<'a> {
             | Operation::Alter { .. }
             | Operation::Open { .. }
             | Operation::Close { .. }
+            | Operation::DeleteFile { .. }
             | Operation::Read { .. }
             | Operation::Write { .. }
             | Operation::Print { .. }
@@ -848,8 +849,10 @@ impl<'a> Translator<'a> {
                     reach = self.undefined_by(*unchecked, |t| t.compute_checked(value, stores, s, None, succeeded.as_ref(), shared))?;
                 }
                 Operation::Compute { value, stores, checked: false, unchecked, .. } => self.undefined_by(*unchecked, |t| t.compute(value, stores))?,
-                Operation::Compute { value, stores, checked: true, .. } => {
-                    reach = self.compute_checked(value, stores, s, failed.as_ref(), succeeded.as_ref(), shared.as_deref())?;
+                Operation::Compute { value, stores, checked: true, unchecked, .. } => {
+                    let adds = crate::unused_half::only_adds(*unchecked);
+                    let shared = shared.as_deref();
+                    reach = self.undefined_by(adds, |t| t.compute_checked(value, stores, s, failed.as_ref(), succeeded.as_ref(), shared))?;
                 }
                 Operation::Divide { dividend, divisor, quotient, remainder, checked: false, unchecked } if !quotient.rounded => {
                     self.undefined_by(*unchecked, |t| t.unless_zero(&[dividend, divisor], |t| t.divide(dividend, divisor, &quotient.to, remainder)))?;
@@ -1255,7 +1258,14 @@ impl<'a> Translator<'a> {
     fn unchecked_store(&mut self, t: &'a Store) -> Result<String> {
         let scale = self.value.as_ref().map(|n| n.scale).expect("set by set_value");
         let same = Expression::Value(cobaltite_runtime::Form { integer: 0, decimals: scale });
-        Ok(self.assignment(&t.to, t.with.as_ref().unwrap_or(&same), t.rounded)? + ";")
+        let half = self.has_no_half(&t.to)?;
+        // The half byte is zero there, so that the store is the usual one.
+        let unchecked = Unchecked::new(self.unchecked.bits() & !(Unchecked::ADDS_SINGLE | Unchecked::ADDS_SMALL));
+        let store = self.undefined_by(unchecked, |c| c.assignment(&t.to, t.with.as_ref().unwrap_or(&same), t.rounded))? + ";";
+        Ok(match half {
+            Some(half) => format!("if ({half}) {store}"),
+            None => store,
+        })
     }
 
     /// The same if a function in it is computed in floating point of IBM, which can
@@ -1335,7 +1345,8 @@ impl<'a> Translator<'a> {
         } + t.rounded as u32;
         let keeps_sign = self.keeps_sign(&t.to);
         let value = self.computed_for(t.with.as_ref().unwrap_or(same), decimals, keeps_sign)?;
-        self.checked_value(value, &t.to, t.rounded, s)
+        let (test, store) = self.checked_value(value, &t.to, t.rounded, s)?;
+        Ok((self.fits_with_half(test, &t.to)?, store))
     }
 
     /// The test whether a number fits into a target, which has to be a number
@@ -1967,7 +1978,7 @@ impl<'a> Translator<'a> {
         let own = self.fields.files.iter().zip(&self.ir.files).filter(|(_, f)| f.outer.is_none() && !f.is_for_sort);
         let names: Vec<String> = own.map(|(name, _)| name.clone()).collect();
         for name in names {
-            self.method.line(format!("if ({name}.isOpen()) {{\n    {name}.closeLeft();\n}}"));
+            self.method.line(format!("if ({name}.isOpen()) {{\n    {name}.closeLeft();\n}}\n{name}.forgetLock();"));
         }
     }
 
@@ -2292,11 +2303,11 @@ impl<'a> Translator<'a> {
             _ => None,
         });
         let mut operations = self.operations(v).into_iter().filter_map(|o| match o {
-            Operation::Compute { value, stores, .. } => Some((value, stores.first()?)),
+            Operation::Compute { value, stores, unchecked, .. } => Some((value, stores.first()?, *unchecked)),
             _ => None,
         });
         let is_step = |e: &Expression| matches!(e, Expression::Binary { .. });
-        let (Some((from, target)), Some((step, _))) = (operations.next(), operations.find(|o| is_step(o.0))) else {
+        let (Some((from, target, _)), Some((step, _, adds))) = (operations.next(), operations.find(|o| is_step(o.0))) else {
             return unsupported(v);
         };
         let target = return_code.unwrap_or(&target.to);
@@ -2338,7 +2349,7 @@ impl<'a> Translator<'a> {
         self.limit = limit.map(|l| (path, l));
         let step = match &untold {
             Some(why) => self.checked_return_code(target, step, why),
-            None => self.assignment(target, step, false),
+            None => self.undefined_by(adds, |t| t.assignment(target, step, false)),
         };
         self.limit = None;
         let go_on = self.go_on(until)?;

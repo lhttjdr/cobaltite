@@ -376,6 +376,30 @@ COBOL2002（Hitachi）：
 - 负零移动到带符号的 zoned 数据项，以 Java 自己的文本拒绝：cobc 和 `run` 保留负号（`-000` 得 `00p`）。
 - 上述拒绝的情况以相同的文本拒绝。
 
+## 压缩数字中未使用的半字节
+
+位数为偶数的 `COMP-3` 项和位数为奇数的 `COMP-6` 项，最前面有一个不属于任何一位数字的半字节。它不为零时：
+
+| 编译器 | 读取该数字 | `NUMERIC` |
+| --- | --- | --- |
+| Micro Focus | ◐ 点 [UAR020](../../unspecified-behaviour.md#已登记的点)：拒绝，或忽略该半字节 | 同一个点 |
+| IBM、ISO 1985 | ◐ 点 [UAR027](../../unspecified-behaviour.md#已登记的点)：同上 | 同一个点 |
+| RM/COBOL | ◐ 点 UAR027 | ✔ 为真（Language Reference 12，Class Condition） |
+| GnuCOBOL | ✔ 忽略该半字节（用 cobc 3.2 实测），两个压缩项的某些比较以及 `SORT` 或 `MERGE` 的键除外，见下文 | ✔ 为真 |
+
+其中是 `A` 到 `F` 时，该项不是 `NUMERIC`。读取它会结束运行，GnuCOBOL 除外。
+
+GnuCOBOL 的情况（用 cobc 3.2 实测）：
+
+- 数值的绝对值增大时，`ADD`、`SUBTRACT` 和 `PERFORM VARYING` 的步进把该半字节一起计算。条件是：不带小数、不超过 18 位的 `COMP-3`，只加一个不超过 9 位或 4 字节的整数，没有 `ROUNDED`，也没有短语。绝对值减小时，该半字节变为零。
+- 有 `ON SIZE ERROR` 或 `NOT ON SIZE ERROR` 且只加一个数时，不为零的半字节是溢出错误。
+- 尚不支持：把单个数用 `ADD`、`SUBTRACT` 或 `PERFORM VARYING` 的步进加到 `PICTURE` 以 `P` 结尾的数据项（如 `PIC 9(4)P`），而该半字节不为零，或在使用上述短语时得到超出 `PICTURE` 的和的一位数字。cobc 3.2 对有些加数计入该半字节，对有些则不计。运行在该语句处停止。
+- `MOVE` 到描述相同的压缩项时复制各字节；到整数位数更多的压缩项时，该半字节作为一位数字移动。
+- 其他存入数字的语句把该半字节置零。
+- 在 `SORT` 或 `MERGE` 的键中，该半字节作为多一位数字计入，`A` 到 `F` 为 10 到 15。
+- 比较时忽略它：与区位项、二进制项、字面量或表达式比较，以及比较两个不带小数、不超过 18 位的压缩项。
+- 尚不支持：比较两个压缩项，其中一个在该处有数字，并且其中一个带小数或 `P`、超过 18 位，或两者都是位数相同且为奇数的 `COMP-6`；以及压缩项与某个压缩项的 `ABS`、`MAX`、`MIN`、`MEAN` 或 `MEDIAN` 比较。`P * 1` 和 `P + 0` 视为 `P`。cobc 3.2 在其中一些情况下计入它。运行在比较处停止；如果这样的函数以下标 `ALL` 使用其各项有这样半字节的表，例如 `MAX(T(ALL))`，则在运行之前拒绝（[应该怎么做](../../using/numbers.md#使用-gnucobol-时)）。
+
 ## 指针
 
 规则 `run.pointers` 指定程序使用谁的指针：`ibm`，依据 Enterprise COBOL 6.4 的 Language Reference；`gnucobol`，按 cobc 3.2 的做法；或 `micro-focus`，依据 Visual COBOL 8.0 的 Language Reference。其字节顺序与 `COMP-5` 相同（见上文）。
@@ -613,7 +637,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 
 ## Micro Focus 中不存在的文件
 
-使用指令 `OPTIONAL-FILE`（默认，HRCDRHCDIR4W）时，`OPEN I-O` 和 `OPEN EXTEND` 把文件当作 `OPTIONAL`，除非它是 `NOT OPTIONAL`（HRLHLHPDFA07 中的 `OPEN`）：不存在的文件会被创建，状态为 05，即 `OPTIONAL` 文件原本不存在时的状态。顺序文件、行顺序文件、相对文件和索引文件都是如此。对 IBM 和 GnuCOBOL，只有带 `OPTIONAL` 的文件会被创建，其他文件给出 35。使用 `NOOPTIONAL-FILE` 时，两者都给出 35，由 `RM` 设定该指令时也一样（BKCGCGRMCIS002F015，Enterprise Developer 2.3 Update 1）。
+使用指令 `OPTIONAL-FILE`（默认，HRCDRHCDIR4W）时，`OPEN I-O` 和 `OPEN EXTEND` 把文件当作 `OPTIONAL`（HRLHLHPDFA07 中的 `OPEN`）：不存在的文件会被创建，状态为 05，即 `OPTIONAL` 文件原本不存在时的状态。带 `NOT OPTIONAL` 时，`OPEN I-O` 给出 35；该短语对 `EXTEND` 不起作用（HRLHLHPDF209）。顺序文件、行顺序文件、相对文件和索引文件都是如此。对 IBM 和 GnuCOBOL，只有带 `OPTIONAL` 的文件会被创建，其他文件给出 35。使用 `NOOPTIONAL-FILE` 时，两者都给出 35，由 `RM` 设定该指令时也一样（BKCGCGRMCIS002F015，Enterprise Developer 2.3 Update 1）。
 
 ## 文件未打开时长度无效的记录
 
@@ -1173,6 +1197,7 @@ COBOL 3.2（`MF:COBOL-3.2`）有自己的 14 个运行时可调参数，而不�
   - 只有级别 10 时，TRUE 给出 39，因为 3.2 和 Object COBOL 4.1 都如此；FALSE 时这样的 OPEN 被拒绝，并要求指明产品。更晚的级别不论该文件写了什么都检查键（KEYCHECK，HRCDRHCDIR3Z）。
   - Micro Focus 程序创建的索引文件记录自己的键，键不同的程序得到 39（HRLHLHPDF209、HRLHLPDF613U907），`run`、编译后的程序和 Java 都是如此。没有这份记录的文件只在记录与键矛盾时得到 39，否则得到 00：[索引文件及其键](../../using/indexed-files.md)。
   - `ALTERNATE RECORD KEY` 的 `SUPPRESS` 在每个版本中都执行，`run`、编译后的程序和 Java 都是如此（fhmisc、HRLHLHPDF209），变长记录也一样，COBOL/2 1.2 起支持（COBOL 3.2 的 changes.1）：键全部由被抑制的字符组成的记录不进入该键的索引，第二个这样的记录的 `WRITE` 得到 00。由不同字符组成的值被拒绝（`UFI057`），没有 `DUPLICATES` 的键也被拒绝（`UFI058`）：[副键中被抑制的值](../../using/sparse-keys.md)。
+  - `OPEN INPUT REVERSED`、`DELETE FILE`、`START WITH SIZE`、由几部分组成的键、`ASSIGN TO LINE ADVANCING FILE` 和 `ASSIGN TO DISK` 在 `run`、编译后的程序和 Java 中都执行（HRLHLHPDFA07、HRLHLHPDF80C、HRLHLHPDFC05、HRLHLHPDF209）。`REVERSED` 用于定长记录的记录顺序文件，`SIZE` 用于索引文件。`WRITE` 相对记录 0 时为 9/129。页面没有说明的情况默认拒绝，或在每个级别都拒绝（`UFI064` 到 `UFI067`、`UFI069`）：[文件](../../using/files.md#使运行结束的文件语句)。
   - 第一个程序属于更晚级别的运行按该级别的规则读取文件，而那些规则没有 `isam_open_key_check`。其中的 3.2 程序不知道文件设置了什么，所以这样的 OPEN 被拒绝，信息会说明是哪个级别读取了文件。
   - Java 在运行前拒绝 3.2 和级别 10 的每个文件（见上文的文件名映射），所以到不了这样的 OPEN；编译后的程序与 `run` 相同。
 - 只接受默认值，其他值是点 `URR044`（未规定行为），因为各页没有说明运行结果：`command_line_linkage=FALSE`（p. 19；User Guide p. 18 的 Passing the Command Line）和 `long_filenames=FALSE`（p. 19；Vol 1 p. 59 对过长的名字只说 "a file status error"，没有代码）。

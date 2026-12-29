@@ -23,7 +23,7 @@ Which policy counts for a point of [docs/unspecified-behaviour.md](../docs/unspe
 
 - The running program changes with each block in the interpreter (`run_at`), and when a program is entered or comes back in a compiled one (`cbl_performs`, `cbl_performs_end`). What executes programs within a statement names the earlier one again (`RunningAgain`).
 - A file keeps the policy of the program which describes it. It counts only where no run gave the policies, as in the tests of the runtime.
-- The runtime of Java keeps what is decided at UAR020 and UAR022, the points of numbers. Where programs which are translated together decide them differently, each takes its own when it starts, and the earlier ones count again when it comes back (`takes_points_of_numbers`).
+- The runtime of Java keeps what is decided at UAR020 and UAR022, or UAR027, the points of numbers. Where programs which are translated together decide them differently, each takes its own when it starts, and the earlier ones count again when it comes back (`takes_points_of_numbers`).
 - In Java a file has the decided points of one program (`decidedBy`). An EXTERNAL file is one object for all programs, so each program reaches it only through a method of its own, which gives it the points of that program before each statement. The object asks by the dialect and the clauses of the program which made it, which can be another one: so each program decides every point that such an object can ask for (`POINTS_OF_OBJECTS`). Programs translated separately need nothing else.
 
 ## Decisions
@@ -40,5 +40,8 @@ The text of a refusal is that of the point. With a level that no value supports 
 
 ## Known limits
 
-- Java programs which are translated separately take UAR020 and UAR022 as the program with `main` decides them.
+- Java programs which are translated separately take UAR020, UAR022 and UAR027 as the program with `main` decides them. Without a `main`, as when Java code starts a program with `run`, the first program with a packed item that has an unused half byte decides UAR020 and UAR027 (`rules_without_main`); where nobody told, such a number ends the run and is never taken as accepted. What the first program told stays for the JVM: `run` cannot tell a new run from a CALL by a program translated separately. So a program of another dialect or level which Java code starts after it with `run` takes the rule of the first one, without a word (PRT-039).
+- What `main` tells of UAR020 and UAR027 replaces all that an earlier program in the same JVM told: the decision, whether such a number is NUMERIC (RM/COBOL only), and whether the half byte is left out (GnuCOBOL only) (PRT-036 to 038). A program which takes its own decision when it begins (`pointsOfNumbers`) changes the decision only, as the dialect of the run stays: RM/COBOL has NUMERIC as before (PRT-041). RM/COBOL gets to Java only with a rule file which has the signs of SIGN"ASCII": with those of the dialect it is refused before anything is written (NUM-610).
+- Check, lint and graph read no contents, so none of these rows is told by them: they say the same whether the half byte is zero or not (`check_for.rs::contents_of_an_unused_half_byte_are_not_told_uar020_uar027`).
+- UAR022 stays in the JVM after a program of Micro Focus, also for one of another dialect which starts with its `main` (PRT-040).
 - Compiled programs do not follow UCA001 and UCA018 where a level accepts them, whichever file has it.

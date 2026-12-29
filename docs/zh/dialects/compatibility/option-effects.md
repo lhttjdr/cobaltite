@@ -316,7 +316,9 @@
     - 两种页面都没有的版本，按有页面的最近版本处理：3.2 之前的版本按 3.2（其页面是 1994 年的 COBOL for UNIX），级别 15 按 14。在这些版本中该词被忽略。级别 13 和 14 有 REUZE Developer 6.0d 的页面（lhpdf209），它同样忽略该词。单独的级别 12 代表 Net Express 5.1。
     - 被拒绝的：相对或索引文件的 `KEYBOARD`、`DISPLAY` 和 `FILE`，以及排序文件的任何设备，因为它们的格式中没有这个词（HRLHLHPDF209 的图；排序文件的格式 5 没有设备）；`EXTERNAL` 之后的限定名称，那里只能是一个 COBOL 单词（BKFHFHNAMES006）。
     - `DISK FROM` 数据项：每次 `OPEN` 时，文件的名称是该数据项中的值，与 `ASSIGN` 指令无关；数据项全为空格时，是 `SELECT` 之后的名称（HRLHLHPDF209）。数据项必须已声明。运行之前被拒绝的：同时写有 `VALUE OF FILE-ID`（HRLHLHPDF40S），以及排序文件。
-    - 尚未支持：没有名称的这些词、`LINE ADVANCING FILE` 和 `MULTIPLE REEL`。
+    - 没有名称的 `DISK` 使用 [`VALUE OF FILE-ID`](../../using/file-id.md) 中的名称（HRLHLHPDF209）；没有该子句时，文件以其 `SELECT` 的名称命名，字母为大写（Object COBOL 4.1 的 fhname）。没有名称的 `EXTERNAL DISK` 和 `DYNAMIC DISK` 与此相同。
+    - `LINE ADVANCING FILE` 使文件成为行推进文件，与 `SEQUENTIAL"ADVANCING"` 相同（HRLHLHPDF209）。
+    - 尚未支持：没有名称的 `DISK FILE`、`FILE`、`KEYBOARD` 和 `DISPLAY`，以及 `MULTIPLE REEL`。
   - `ASSIGN-PRINTER"filename"` 写入它所指定的文件，名称可以带路径和扩展名，适用于每个版本和每个平台。名称按原样使用，与写在 `PRINTER` 之后的文字相同，文件名映射也适用于它。这时两个没有名称的文件是同一个文件，与下文的 `LPT1` 一样。
   - 文件名映射（`dd_`、`COBDATA`）适用于这个名称（BKCGCGRMCIS002F004），包括其扩展名：带 `PRINT-EXT"PRN"` 的 `PRTOUT` 由 `dd_PRTOUT.PRN` 映射，而不是 `dd_PRTOUT`（HRCDRHCDIR58、BKFHFHNAMEU002）。
   - 两个指令都从其 `$SET` 起生效，也可以写在两个 `SELECT` 之间。

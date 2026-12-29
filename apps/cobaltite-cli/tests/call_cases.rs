@@ -26,6 +26,8 @@ const RULES: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 
 struct Case {
     title: String,
     status: Option<i32>,
+    /// Both statuses as the row tells them, where that of Windows is another one: `status 7 (Windows: 263)`.
+    on_both: Option<String>,
     dialect: String,
     run: String,
     compiled: String,
@@ -58,6 +60,7 @@ fn cases() -> Vec<Case> {
                 Some(at) => Some(facts[at + 1].parse().unwrap()),
                 None => fact("status").parse().ok(),
             },
+            on_both: facts.contains(&"windows").then(|| format!("status {} (Windows: {})", fact("status"), fact("windows"))),
             dialect: fact("dialect"),
             run: if facts.contains(&"run") { fact("run") } else { "yes".to_string() },
             compiled: fact("compiled"),
@@ -91,6 +94,10 @@ fn table_and_cases() {
             }
             continue;
         };
+        // Seen on every system, as the status of the other one is compared only there.
+        if row[2].contains("(Windows: ") != case.on_both.is_some() || case.on_both.as_ref().is_some_and(|both| !row[2].contains(both.as_str())) {
+            wrong.push(format!("{} has \"{}\", and its case {:?}", row[0], row[2], case.on_both));
+        }
         let marks = [&case.run, &case.compiled, &case.java];
         let state = match () {
             _ if marks.iter().any(|m| *m == "open") => "unsettled",
