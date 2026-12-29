@@ -352,16 +352,89 @@ fn jacoco_report_maps_to_the_cobol() {
     assert!(t["decisions"].as_array().unwrap().is_empty());
 }
 
+/// What the interpreter counts of a program, what `coverage jacoco` tells of its Java translation, and that; none without JaCoCo.
+fn counted_by_both(name: &str, program: &str, files: &[(&str, &str)]) -> Option<(Value, Value, String)> {
+    let (Some(lib), Ok(_)) = (jacoco(), Command::new("javac").arg("-version").output()) else {
+        eprintln!("Skipped: javac, or JaCoCo in JACOCO_LIB or ~/jacoco/lib, is not there.");
+        return None;
+    };
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let source = &format!("{name}.cbl");
+    std::fs::write(folder.join(source), program).unwrap();
+    files.iter().for_each(|(name, text)| std::fs::write(folder.join(name), text).unwrap());
+    let run = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(args).output().unwrap();
+        assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+        String::from_utf8_lossy(&out.stdout).into_owned()
+    };
+    let shown = run(&["run", "--free-format", "--preprocess", "-I", ".", "--coverage=run.json", source]);
+    run(&["java", "--free-format", "--preprocess", "-I", ".", "--classes", "-o", "classes", source]);
+    let class = format!("{}{}", name[..1].to_uppercase(), &name[1..]);
+    let agent = format!("-javaagent:{}=destfile=jacoco.exec", lib.join("jacocoagent.jar").display());
+    let java = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).args([agent.as_str(), "-Xss64m", "-cp", "classes", &class]).output().unwrap();
+    assert_eq!(String::from_utf8_lossy(&java.stdout), shown, "{}", String::from_utf8_lossy(&java.stderr));
+    let report = ["report", "jacoco.exec", "--classfiles", "classes", "--xml", "jacoco.xml"];
+    let report = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).arg("-jar").arg(lib.join("jacococli.jar")).args(report).output().unwrap();
+    assert!(report.status.success(), "{}", String::from_utf8_lossy(&report.stderr));
+    run(&["coverage", "jacoco", "jacoco.xml", "classes", "-o", "java.json", "--free-format", "--preprocess", "-I", ".", source]);
+    let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
+    let out = (read("run.json"), read("java.json"), std::fs::read_to_string(folder.join(format!("classes/{class}.java"))).unwrap());
+    let _ = std::fs::remove_dir_all(&folder);
+    Some(out)
+}
+
+/// A place names a line of a copybook and not which copy of it: what a phrase tells of its statement is never what is true of another copy.
+#[test]
+fn jacoco_report_tells_nothing_false_of_loops_in_copybooks() {
+    let after = |paragraph: &str, book: &str| format!("{paragraph}.\n    PERFORM WITH TEST AFTER\n        UNTIL N > 9\n        COPY {book}.\n    END-PERFORM.\n");
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. copies.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 99 VALUE 1.\nPROCEDURE DIVISION.\nMAIN.\n\
+                   \x20   PERFORM LEAVES-LOOP\n    PERFORM SHARES\n    PERFORM COPIED\n    PERFORM SECOND-RUNS\n    CALL 'COPIESB'\n    PERFORM ENDS\n    STOP RUN.\n"
+        .to_string()
+        + &after("LEAVES-LOOP", "LEAVES")
+        + &after("SHARES", "SHARED")
+        + &after("NEVER-SHARES", "SHARED")
+        + &after("NEVER-LEAVES", "LEAVES2")
+        + "COPIED.\n    MOVE 0 TO N.\n    COPY LOOP.\n    COPY LOOP2.\nNEVER-COPIED.\n    COPY LOOP.\n"
+        + &after("NEVER-FIRST", "SHARED2")
+        + &after("SECOND-RUNS", "SHARED2")
+        + &after("ENDS", "ENDS")
+        + "END PROGRAM copies.\nIDENTIFICATION DIVISION.\nPROGRAM-ID. copiesb.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 N PIC 99 VALUE 1.\nPROCEDURE DIVISION.\nMAIN.\n    GOBACK.\n"
+        + &after("NEVER-IN-B", "SHARED")
+        + "NEVER-COPIED-IN-B.\n    COPY LOOP2.\nEND PROGRAM copiesb.\n";
+    let books = [
+        ("LEAVES.cpy", "IF N > 0 EXIT PERFORM END-IF\n"),
+        ("LEAVES2.cpy", "IF N > 0 EXIT PERFORM END-IF\n"),
+        ("SHARED.cpy", "IF N > 0 EXIT PERFORM END-IF\n"),
+        ("SHARED2.cpy", "IF N > 0 EXIT PERFORM END-IF\n"),
+        ("LOOP2.cpy", "PERFORM\n    UNTIL N > 3\n    ADD 1 TO N\nEND-PERFORM.\n"),
+        ("LOOP.cpy", "PERFORM\n    UNTIL N > 1\n    ADD 1 TO N\nEND-PERFORM.\n"),
+        ("ENDS.cpy", "IF N > 0 GOBACK END-IF\n"),
+    ];
+    let Some((interpreted, translated, java)) = counted_by_both("copies", &program, &books) else { return };
+    // The loops by their paragraph.
+    let loops = |v: &Value| -> Vec<(String, bool)> {
+        let all = v["programs"].as_array().unwrap().iter().flat_map(|p| p["statements"].as_array().unwrap());
+        let of_loop = all.filter(|s| s["kind"] == "performStatement" && !s["id"].as_str().unwrap().contains("/MAIN#"));
+        of_loop.map(|s| (s["id"].as_str().unwrap().rsplit('/').next().unwrap().split('#').next().unwrap().to_string(), s["count"] != 0)).collect()
+    };
+    let (ours, theirs) = (loops(&interpreted), loops(&translated));
+    // The copies of LOOP in one program are one statement.
+    let all = [
+        ("LEAVES-LOOP", true), ("SHARES", true), ("NEVER-SHARES", false), ("NEVER-LEAVES", false), ("COPIED", true), ("COPIED", true),
+        ("NEVER-FIRST", false), ("SECOND-RUNS", true), ("ENDS", true), ("NEVER-IN-B", false), ("NEVER-COPIED-IN-B", false),
+    ];
+    assert_eq!(ours, all.map(|(p, is)| (p.to_string(), is)));
+    // Not known are those with a copybook in them which another loop has too, those of which nothing tells that they were not executed, and
+    // LOOP2, which both programs have.
+    assert_eq!(theirs, [("LEAVES-LOOP", true), ("COPIED", true), ("ENDS", true)].map(|(p, is)| (p.to_string(), is)), "{java}");
+}
+
 /// The phrases which have a place of their own in Java, as in the messages of errors: UNTIL, VARYING and AFTER, WHEN, and a file of SORT. Each
 /// statement is known, also one whose only Java code is that of a phrase: as the interpreter counts it, executed or not.
 #[test]
 fn jacoco_report_maps_phrases_to_their_statements() {
-    let (Some(lib), Ok(_)) = (jacoco(), Command::new("javac").arg("-version").output()) else {
-        return eprintln!("Skipped: javac, or JaCoCo in JACOCO_LIB or ~/jacoco/lib, is not there.");
-    };
-    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-phrases-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&folder);
-    std::fs::create_dir_all(&folder).unwrap();
     // The statement begins with this, in a paragraph of its own. Not SEARCH ALL: `--coverage` does not take a program with one.
     let kinds = [
         ("performStatement", "PERFORM\n        UNTIL N > 1\n        ADD 1 TO N\n    END-PERFORM"),
@@ -385,26 +458,7 @@ fn jacoco_report_maps_phrases_to_their_statements() {
     for of in ["DONE", "NEVER"] {
         kinds.iter().enumerate().for_each(|(n, (_, statement))| program += &format!("{of}-{n}.\n    {statement}.\n"));
     }
-    std::fs::write(folder.join("phrases.cbl"), &program).unwrap();
-    std::fs::write(folder.join("f.txt"), "bbb\naaa\n").unwrap();
-    let run = |args: &[&str]| {
-        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).current_dir(&folder).args(args).output().unwrap();
-        assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
-        String::from_utf8_lossy(&out.stdout).into_owned()
-    };
-    let shown = run(&["run", "--free-format", "--coverage=run.json", "phrases.cbl"]);
-    run(&["java", "--free-format", "--classes", "-o", "classes", "phrases.cbl"]);
-    let agent = format!("-javaagent:{}=destfile=jacoco.exec", lib.join("jacocoagent.jar").display());
-    let java = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).args([agent.as_str(), "-Xss64m", "-cp", "classes", "Phrases"]).output().unwrap();
-    assert_eq!(String::from_utf8_lossy(&java.stdout), shown, "{}", String::from_utf8_lossy(&java.stderr));
-    let report = ["report", "jacoco.exec", "--classfiles", "classes", "--xml", "jacoco.xml"];
-    let report = Command::new("java").arg("-XX:-UsePerfData").current_dir(&folder).arg("-jar").arg(lib.join("jacococli.jar")).args(report).output().unwrap();
-    assert!(report.status.success(), "{}", String::from_utf8_lossy(&report.stderr));
-    run(&["coverage", "jacoco", "jacoco.xml", "classes", "-o", "java.json", "--free-format", "phrases.cbl"]);
-    let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
-    let (interpreted, translated) = (read("run.json"), read("java.json"));
-    let java_source = std::fs::read_to_string(folder.join("classes/Phrases.java")).unwrap();
-    let _ = std::fs::remove_dir_all(&folder);
+    let Some((interpreted, translated, java_source)) = counted_by_both("phrases", &program, &[("f.txt", "bbb\naaa\n")]) else { return };
     // The messages of errors and the SMAP for debuggers name the phrase, as `run` does.
     let line_of = |text: &str| 1 + program.lines().position(|l| l.trim() == text).unwrap();
     for phrase in ["UNTIL N > 1", "WHEN E (IX) = 7 DISPLAY 'seven'", "WHEN N = 0 DISPLAY 'zero'", "USING F"] {
@@ -415,11 +469,16 @@ fn jacoco_report_maps_phrases_to_their_statements() {
         let all = v["programs"][0]["statements"].as_array().unwrap();
         all.iter().map(|s| (s["position"]["line"].as_u64().unwrap(), s["kind"].as_str().unwrap().to_string(), s["count"] != 0)).collect()
     };
-    let (ours, theirs) = (statements(&interpreted), statements(&translated));
+    let (mut ours, theirs) = (statements(&interpreted), statements(&translated));
     assert!(theirs.iter().all(|s| ours.contains(s)), "{theirs:?}\n{ours:?}\n{java_source}");
     let of_kinds = |all: &[(u64, String, bool)]| -> Vec<(u64, String, bool)> { all.iter().filter(|s| s.1 != "stopStatement" && kinds.iter().any(|k| k.0 == s.1)).cloned().collect() };
+    // Of a loop with TEST AFTER whose Java code is only that of its test nothing tells that it was not executed.
+    let is_not_told = |s: &(u64, String, bool)| !s.2 && program.lines().nth(s.0 as usize - 1).unwrap().trim() == "PERFORM WITH TEST AFTER" && program.lines().nth(s.0 as usize).unwrap().trim().starts_with("UNTIL");
+    let count_of_all = ours.len();
+    ours.retain(|s| !is_not_told(s));
+    assert_eq!(count_of_all - ours.len(), 2, "{ours:?}");
     assert_eq!(of_kinds(&theirs), of_kinds(&ours), "{java_source}");
-    for (executed, count) in [(true, 2 * kinds.len()), (false, kinds.len())] {
+    for (executed, count) in [(true, 2 * kinds.len()), (false, kinds.len() - 2)] {
         assert_eq!(of_kinds(&ours).iter().filter(|s| s.2 == executed).count(), count, "{ours:?}");
     }
 }

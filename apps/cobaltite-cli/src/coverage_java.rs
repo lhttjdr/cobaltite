@@ -111,17 +111,24 @@ fn successors(end: &End) -> Option<Vec<BlockId>> {
     })
 }
 
-/// The places in the Java code which are of a phrase and not of a statement, by the statement which has the phrase.
+/// What the places of phrases in the Java code tell of the statements which have them. A place names no copy of a copybook: what is executed
+/// at one which several statements or programs share tells nothing of a single one.
 struct Phrases<'a> {
     covered: &'a Covered,
-    of: HashMap<usize, Vec<&'a String>>,
-    /// The places of the statements in those statements.
-    inner: HashMap<usize, Vec<String>>,
+    of: HashMap<usize, Phrased<'a>>,
+}
+
+struct Phrased<'a> {
+    places: Vec<&'a String>,
+    /// The places of the statements in this one, also of those which a COPY in it brought, and whether each is of nothing elsewhere.
+    inner: Vec<(String, bool)>,
+    /// Whether control comes to a phrase first, before the statements in it: not so with TEST AFTER.
+    begins: bool,
 }
 
 impl<'a> Phrases<'a> {
     /// `place`: of a position, as the Java translation names it.
-    fn of(p: &Program, covered: &'a Covered, place: &dyn Fn(&Position) -> String) -> Phrases<'a> {
+    fn of(p: &Program, covered: &'a Covered, shared: &HashSet<String>, place: &dyn Fn(&Position) -> String) -> Phrases<'a> {
         let parsed = |at: &str| -> Option<(String, (u32, u32))> {
             let mut parts = at.rsplitn(3, ':');
             let (column, line) = (parts.next()?.parse().ok()?, parts.next()?.parse().ok()?);
@@ -129,39 +136,114 @@ impl<'a> Phrases<'a> {
         };
         let own: Vec<String> = p.statements.iter().map(|s| place(&s.position)).collect();
         let is_own: HashSet<&String> = own.iter().collect();
+        // A statement of a copybook which is copied several times is there once, as the first copy has it, and is counted in each.
+        let mut counted: HashMap<usize, usize> = HashMap::new();
+        for (o, _) in p.blocks.iter().flat_map(|b| &b.operations) {
+            if let Operation::Count(k) = o {
+                if let Probe::Statement(s) = p.probes[*k] {
+                    *counted.entry(s).or_default() += 1;
+                }
+            }
+        }
+        let is_once = |s: usize| counted.get(&s).is_none_or(|n| *n < 2) && !shared.contains(&own[s]);
         // Where each statement begins and ends, if that is in one file.
         let extent = |s: &cobaltite_ir::Statement| {
             let ((file, from), (file_of_end, to)) = (parsed(&place(&s.position))?, parsed(&place(&s.end))?);
             (file == file_of_end).then_some((file, from, to))
         };
         let extents: Vec<_> = p.statements.iter().map(extent).collect();
-        let is_in = |s: usize, file: &String, at: (u32, u32)| extents[s].as_ref().is_some_and(|(f, from, to)| f == file && *from < at && at < *to);
-        let mut of: HashMap<usize, Vec<&String>> = HashMap::new();
-        for at in covered.seen.iter().filter(|at| !is_own.contains(at)) {
-            let Some((file, here)) = parsed(at) else { continue };
+        let is_in = |s: usize, at: &str| {
+            let (Some((file, from, to)), Some((of, here))) = (&extents[s], parsed(at)) else { return false };
+            *file == of && *from < here && here < *to
+        };
+        // Whether statement `i` is in `s`: it, or the COPY which brought it, is in the same copy of the same text.
+        let is_inner = |s: usize, i: usize| {
+            let mut at = Some(&p.statements[i].position);
+            while let Some(here) = at {
+                if here.copied_at == p.statements[s].position.copied_at && is_in(s, &place(here)) {
+                    return true;
+                }
+                at = here.copied_at.as_deref();
+            }
+            false
+        };
+        let mut places: HashMap<usize, Vec<&String>> = HashMap::new();
+        for at in covered.seen.iter().filter(|at| !is_own.contains(at) && !shared.contains(*at)) {
             // The innermost one: that which begins last.
-            let around = (0..extents.len()).filter(|&s| is_in(s, &file, here)).max_by_key(|&s| extents[s].as_ref().map(|e| e.1));
+            let around = (0..own.len()).filter(|&s| is_in(s, at)).max_by_key(|&s| extents[s].as_ref().map(|e| e.1));
             if let Some(s) = around {
-                of.entry(s).or_default().push(at);
+                places.entry(s).or_default().push(at);
             }
         }
-        let inner_of = |&s: &usize| (s, (0..extents.len()).filter(|&i| extents[i].as_ref().is_some_and(|(f, from, _)| is_in(s, f, *from))).map(|i| own[i].clone()).collect());
-        let inner = of.keys().map(inner_of).collect();
-        Phrases { covered, of, inner }
+        let of = places.into_iter().map(|(s, places)| {
+            let begins = Self::begins(p, s, &places, place);
+            let inner = (0..own.len()).filter(|&i| i != s && is_inner(s, i)).map(|i| (own[i].clone(), is_once(i))).collect();
+            (s, Phrased { places, inner, begins })
+        });
+        Phrases { covered, of: of.collect() }
+    }
+
+    /// Whether control comes from where statement `s` is counted to one of these places, before another statement is counted.
+    fn begins(p: &Program, s: usize, places: &[&String], place: &dyn Fn(&Position) -> String) -> bool {
+        let counted = |b: BlockId| {
+            p.blocks[b].operations.iter().filter_map(|(o, _)| if let Operation::Count(k) = o { Some(&p.probes[*k]) } else { None }).filter_map(|probe| if let Probe::Statement(s) = probe { Some(*s) } else { None })
+        };
+        let from: Vec<BlockId> = (0..p.blocks.len()).filter(|&b| counted(b).any(|c| c == s)).collect();
+        let comes_to_one = |&start: &BlockId| {
+            let (mut b, mut seen) = (start, HashSet::new());
+            while seen.insert(b) {
+                let block = &p.blocks[b];
+                let operations = block.operations.iter().filter(|(o, _)| !matches!(o, Operation::Count(_))).map(|(_, at)| at);
+                let end = (!matches!(block.end, End::Jump(_))).then_some(&block.end_position);
+                if operations.chain(end).any(|at| places.contains(&&place(at))) {
+                    return true;
+                }
+                match block.end {
+                    End::Jump(next) if counted(next).all(|c| c == s) => b = next,
+                    _ => return false,
+                }
+            }
+            false
+        };
+        !from.is_empty() && from.iter().all(comes_to_one)
     }
 
     /// Whether a statement was executed, as far as its phrases tell: it was if one of them was, or a statement in it. That none was tells that
-    /// it was not, also with TEST AFTER, where the statements in the loop come first.
+    /// it was not only if control comes to a phrase first.
     fn executed(&self, s: usize) -> Option<u64> {
+        let of = self.of.get(&s)?;
         let covered = |at: &String| self.covered.covered.contains(at);
-        let phrases = self.of.get(&s)?;
-        Some((phrases.iter().any(|at| covered(at)) || self.inner[&s].iter().any(covered)) as u64)
+        if of.places.iter().any(|at| covered(at)) || of.inner.iter().any(|(at, is_only_here)| *is_only_here && covered(at)) {
+            return Some(1);
+        }
+        (of.begins && !of.inner.iter().any(|(at, _)| covered(at))).then_some(0)
     }
 }
 
+/// A place as the Java translation names it, of a program whose source is `file`.
+fn place_in(file: &str, at: &Position) -> String {
+    let f = at.file.as_deref().map_or_else(|| file.to_string(), crate::run::from_here);
+    format!("{f}:{}:{}", at.line, at.column)
+}
+
+/// The places which more than one of these programs has, as in a copybook.
+fn shared(programs: &[Program], files: &[String]) -> HashSet<String> {
+    let (mut all, mut out) = (HashSet::new(), HashSet::new());
+    for (p, file) in programs.iter().zip(files) {
+        let blocks = p.blocks.iter().flat_map(|b| b.operations.iter().map(|(_, at)| at).chain([&b.end_position]));
+        let own: HashSet<String> = p.statements.iter().map(|s| &s.position).chain(blocks).map(|at| place_in(file, at)).collect();
+        for at in own {
+            if !all.insert(at.clone()) {
+                out.insert(at);
+            }
+        }
+    }
+    out
+}
+
 /// What the probes of a program counted, as far as `covered` tells: 1 or 0, `None` if not known.
-/// `file` is the source of the program, as the Java translation names it.
-pub fn probes(p: &Program, file: &str, covered: &Covered) -> Vec<Option<u64>> {
+/// `file` is the source of the program, as the Java translation names it. `shared`: the places which another program has too.
+pub fn probes(p: &Program, file: &str, covered: &Covered, shared: &HashSet<String>) -> Vec<Option<u64>> {
     let n = p.blocks.len();
     // The group of each block.
     let mut group: Vec<usize> = (0..n).collect();
@@ -194,10 +276,7 @@ pub fn probes(p: &Program, file: &str, covered: &Covered) -> Vec<Option<u64>> {
     }
     // The places of each group: of its operations and of the ends which execute something, not of
     // the counting itself.
-    let place = |at: &Position| {
-        let f = at.file.as_deref().map_or_else(|| file.to_string(), crate::run::from_here);
-        format!("{f}:{}:{}", at.line, at.column)
-    };
+    let place = |at: &Position| place_in(file, at);
     let mut places: HashMap<String, HashSet<usize>> = HashMap::new();
     for (b, block) in p.blocks.iter().enumerate() {
         let operations = block.operations.iter().filter(|(o, _)| !matches!(o, Operation::Count(_))).map(|(_, at)| at);
@@ -233,7 +312,7 @@ pub fn probes(p: &Program, file: &str, covered: &Covered) -> Vec<Option<u64>> {
     // A statement whose own place has Java code: executed if an instruction of it was. Its
     // counting, in each block which has it, was executed as the block was: the group of the block
     // was not if it was not, and was if it was the only group which counts it.
-    let phrases = Phrases::of(p, covered, &place);
+    let phrases = Phrases::of(p, covered, shared, &place);
     let own: Vec<Option<u64>> = p
         .probes
         .iter()
@@ -327,7 +406,9 @@ pub fn probes(p: &Program, file: &str, covered: &Covered) -> Vec<Option<u64>> {
 /// The file of coverage for these programs, from what JaCoCo covered: as [`crate::coverage::counted`]
 /// writes it, without the probes of which nothing is known, and without decisions.
 pub fn mapped(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], program_ids: &[String], covered: &Covered) -> Value {
-    let known: Vec<Vec<Option<u64>>> = programs.iter().enumerate().map(|(i, p)| probes(p, &files[i].display().to_string(), covered)).collect();
+    let names: Vec<String> = files.iter().map(|f| f.display().to_string()).collect();
+    let shared = shared(programs, &names);
+    let known: Vec<Vec<Option<u64>>> = programs.iter().zip(&names).map(|(p, file)| probes(p, file, covered, &shared)).collect();
     let coverage = cobaltite_interp::Coverage { counts: known.iter().map(|k| k.iter().map(|c| c.unwrap_or(0)).collect()).collect(), vectors: Vec::new() };
     let mut all = crate::coverage::counted(programs, files, texts, program_ids, &coverage, None);
     for (i, program) in all["programs"].as_array_mut().into_iter().flatten().enumerate() {
