@@ -2,7 +2,7 @@
 id: T1004
 title: Micro Focus - VALUE ZERO of an edited item and of its level 88: IF is false after SET
 short: MF：编辑项的 VALUE ZERO
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1
@@ -11,8 +11,8 @@ worktree: ../koopa-rs-numbers-directives-295
 branch: t0945-t1006-295
 depends: [T0916]
 claims: [VALUE and level 88 in cobaltite-ir, java]
-progress: 75
-batch: 295
+progress: 95
+batch: 296
 ---
 
 ## Brief
@@ -31,8 +31,11 @@ SET of a level 88 with VALUE ZERO (the word) of a numeric-edited item puts the e
 - 2026-12-29 10:47 → 10:53 runtime-engineer
 - 2026-12-29 11:36 → 11:37 runtime-engineer: findings of the review
 - 2026-12-29 11:45 → 12:10 runtime-engineer: the four tasks moved onto 569d9b11d (one time for all four)
+- 2026-12-29 12:17 → 13:59 runtime-engineer: common run and corrections (one time for all four)
 
 ## Result
+
+2026-12-29 13:46: compiled and tested on 569d9b11d in koopa-rs-numbers-directives-295 (branch t0945-t1006-295): ba2f8b3b2, with the corrections of the four tasks in b384862e9. Only the tip compiles; the four commits before it do not each.
 
 SET of a level 88 VALUE ZERO on an edited item gave `000` in batch 294 already; tests pin it. New: `SET ... TO FALSE` with `WHEN SET TO FALSE` puts in the same as VALUE. NUM-400 to 411 and 413 are cases; NUM-412 (`check` tells of `INITIALIZE REPLACING` what `run` tells) is in the test check_tells_what_run_does_hrlhlhpdfa02_hrlhlhpdf40r. `design/cases/move-arithmetic.tsv` is generated on the machine (`COBALTITE_WRITE_CASES=1`). Touches also SET TO FALSE of T0886 (CALLS-216, 427, 428) and T0928.
 
@@ -137,3 +140,15 @@ Notes, not holding
 
 Proposed line for `cases.md`
 "A directive the guide tells people to write (also its NO form, and a DIALECT which sets it): look it up in `directives/*.toml`, and try the guide's own program with each one named, as a DIALECT sets other directives too."
+
+## Review 3 (PASS)
+
+b384862e9: PASS. By reading; nothing built. The two programs named "main" ran on the old main debug binary.
+1. CURRENT-DATE by release: carried. The directive's own page in the online help of Net Express 5.0 (rhcdir2c, as recorded in docs/evidence/micro-focus.md:2252; I did not reopen the Wayback copy) says DDMMYY or MMDDYY, default MMDDYY, so it agrees with the DIALECT"MF" list. Only cyadir of 4.0 SP2 to 5.1 says MMDDYYYY, and the same books are already set aside for the DIALECT lists. The register page (lhclan_20, NE 5.1) has X(8), MM/DD/YY. Defaults, all four values and UDI082 are tested on both sides of 4.0; en, zh and ja agree.
+2. `b""`: GIVING (MDR-558, 559), level 88 of an edited item (MDR-564) and EVALUATE of a level 78 (MDR-565) are in the case table for the three ways. Reference modification and LENGTH OF are tested in interp only (micro_focus_binlit.rs, LENGTH OF at each level). The three points of my second T1006 review are answered.
+3. Powers: NUM-223, 590 and 591 are right. An exponent that is a power counts as an integer only if its own exponent cannot be negative; otherwise UAR004.
+4. Subscript `b""` and `b"" TIMES`: refused before anything runs, pinned in micro_focus_binlit.rs, told in the guide in en, zh and ja with what to write instead.
+Notes:
+- N1, older than this commit, but in the function it adds; worth correcting now. `is_integer` (crates/cobaltite-ir/src/operands.rs:1344) takes a COMP-1/COMP-2 item as an integer, because `decimals` gives 0 for it. `01 F COMP-2 VALUE 1.5`, `COMPUTE N = 4 ** F` with `--unspecified UAR001=unguaranteed`: main panics at forty.rs:64. That check is a `debug_assert`, so by reading a release build computes 4 ** 15, with only the UAR001 warning. At the default level UAR001 refuses it. Correction: a floating item is no integer, so UAR004, with a test at UAR001=unguaranteed. C10 M0 R4 G0 U6.
+- N2: NUM-413 is now `no` for Java (INITIALIZE ... ALL TO VALUE of an edited item) with state `ok`, and I found no reason in design/*.md or the docs. Main's `java` refuses the statement too, so nothing is lost. Add the "not yet" reason. C2 M0 R4 G0 U6.
+- N3: rhcdir2c of Net Express 5.0, which now carries the default, is not in reference/; only the Reuze 6.0D copy is. C0 M2 R2 G0 U4.

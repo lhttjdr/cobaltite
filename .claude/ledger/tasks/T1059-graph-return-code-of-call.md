@@ -2,7 +2,7 @@
 id: T1059
 title: Data flow - a CALL sets RETURN-CODE
 short: 数据流：CALL 设置 RETURN-CODE
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1059-t1031
 branch: t1059-t1031
 depends: [T1021]
 claims: [crates/cobaltite-semantics (data flow), crates/cobaltite-graph]
-progress: 75
+progress: 95
 batch: 295
 ---
 
@@ -89,3 +89,56 @@ The guide says who, the message and the remedy for both tasks. The `NOP64` asked
 **Proposed lines for cases.md**
 - "A helper that asks for the statement around a name: try it with that statement nested in ON SIZE ERROR, AT END or WHEN of another one."
 - "A write of a group ends earlier writes only for the occurrences that DEPENDING ON counts at that time."
+
+## Review 2 (PASS)
+
+dee7a0a71:
+- **T0880, T1059, T1031, T1029: PASS.**
+- **T0987: RETURN, docs only.** The guide leaves out programs with `platform = "unix"` which now silently get another result.
+
+I read the code and tried a few programs with main's older binary. I did not compile or run the new commit. The task file says golden, three_ways, NIST and whole crates were not run.
+
+**1. Points of the last return: all five answered**
+- **DEPENDING ON (DFL-768, 769):** a write of the group ends earlier writes only up to the least number of occurrences. With the count item in the group it ends all. Both follow HRLHLHPDF40F.
+- **MOVE nested in ON SIZE ERROR, AT END or WHEN (DFL-770, 771):** only the statement of the use itself is looked at. By reading, `ADD T(1) TO T(2)` keeps its read of T(1), but it has no row.
+- **CEE… with OMITTED (DFL-772, 773):** the earlier value stays possible. The PDF of the 6.4 Programming Guide has the sentence ("not altered if the service is…").
+- **EXEC SQL for IBM (DFL-774 to 776) and an unknown where the register is not named (DFL-775, 777):** both are in the code and in the English graph docs.
+- **MDR-570 to 574:** the double ids are gone.
+
+**2. Changed expectations: each rests on its page, not on our output**
+- **DFL-082, 360, 361 and `literal_dynamic_sql`:** p. 509, "After execution of SQL statements, the content of the RETURN-CODE special register might not be valid". I found that sentence in the PDF.
+- **DFL-637, 764 (`update`):** HRLHLHDPF602 (ED 2.1 en) says the storage of the returning item "is allocated in the activating source unit". DFL-076 has the same for INVOKE.
+- **Tests in graph.rs:**
+  - `mq_calls`: the code cites the MQ reference, p. 201. I did not open that page.
+  - `json_after_a_variable_table`: "at the start of the operation", HRLHLHPDF40F.
+  - `tables_and_columns_left_out` only filters `return-code` out; DFL-774 to 777 cover it.
+- **The two REACHES:** both were false. In data.cbl elements 1 and 2 are different bytes. In kills.cbl `MOVE … TO BUF` writes all 8 bytes in between.
+
+**3. T0987 and T1029: what the guide tells**
+
+Without `platform`, docs/using/directives.md:733-736 tells who, the message and the remedy. T1029 is told too, and a guide test runs its remedies.
+
+**Point 1 (holds up): `platform = "unix"` without `P64`.** Line 733 names only longer groups, 18 digits in `DISPLAY` and `LITVAL-SIZE`. Two silent changes are missing in en, zh and ja:
+- **`CALL "S" USING RETURN-CODE` with a parameter `PIC S9(9) COMP`:** the called program now gets 0 for a small value. With 4 bytes it got the value. The author's own row MDR-531 says so ("the high 4 bytes, 0 for a small value").
+  - The result is right by HRCDRHCDIR5S.
+  - To do: describe the parameter as `PIC S9(18) COMP`, or set `NOP64` or `RTNCODE-SIZE"4"`.
+- **`MOVE RETURN-CODE TO` a `PIC X(9)`:** gives `000000000` where it gave `000000012`. I tried value 12 on the older binary, with and without `$SET P64`. Line 735 tells this only for programs without `platform`, and there is no warning with one.
+  - To do: move it to a numeric item first.
+- **Correction:** add both to "Who gets another result" with old, new and remedy, each with a tested example.
+- **Marks:** C 4 (the guide leaves out a silent change), M 0, R 6 (special MF form), G 0, U 6 = 30. The score is low, but the rule on `Affected` sends such a report back. It is a few lines.
+
+**Point 2 (does not hold up): `cobaltite java` refuses every PERFORM VARYING RETURN-CODE without a platform** (java/src/statements.rs:2095).
+- Yes, this is valid code refused. `PERFORM B VARYING RETURN-CODE FROM 1 BY 1 UNTIL RETURN-CODE > 3` was translated before to a plain, right loop. `run` still executes it and stops only beyond 4 bytes.
+- It is refused at translation, with a clear message and a test, and the guide names it. It says "set the platform" only for the MOVE before it, so put the remedy behind this sentence too.
+- **Better later:** compare in each round, as `run` does.
+- **Marks:** C 6, M 0, R 6, G 0, U 6 = 36.
+
+**Point 3 (note): MDR-570 claims too much.** It lists PERFORM VARYING with `yes` for Java, which refuses it. It also has `yes` for compiled, but the three compile programs named cover characters, a function and SET. Give PERFORM VARYING a row of its own.
+- **Marks:** C 0, M 0, R 6, G 0, U 6 = 18.
+
+**Point 4 (note): `LITVAL-SIZE` "is refused" has no remedy of its own in line 733.** Say: take it out, or `NOP64` for 32-bit programs.
+- **Marks:** C 0, M 0, R 6, G 0, U 6 = 18.
+
+**Proposed line for cases.md:** "A default that changes with the platform: list what changes silently for those who have set the platform (arguments by reference, moves to shorter items), not only what is refused for those who have not."
+
+No older defects for found.md. I changed no project file.

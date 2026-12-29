@@ -2,17 +2,18 @@
 id: T1105
 title: MF JSON and XML: URR060 at unguaranteed, and what UXJ031 rests on
 short: JSON/XML 与可变表的未定点
-state: running
+state: review
 priority: medium
 size: S
 estimate_h: 1.5
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1105-json-count-point
-branch: t1105-json-count-point
+worktree: /home/demo/Workspaces/koopa-rs-t1065-t1105-joined
+branch: t1065-t1105-joined
 depends: [T1078]
 claims: []
-progress: 75
-batch: 295
+progress: 95
+batch: 296
+commits: [65bfe80e8]
 ---
 
 ## Brief
@@ -26,12 +27,15 @@ design/cases/json-after-odo.tsv: JOD-008, 014, 068, 069 changed, JOD-073 new (UR
 ## Log
 
 - 2026-12-29 12:18 written on b294-fix-rest (f206bc639); rustfmt syntax and javac clean, not compiled, no test run.
+- 2026-12-29 14:24 the two lines of found.md (subscript outside its table in JSON and XML under NOBOUND and NOBOUNDOPT) written by reading, NOT compiled and not in the commit: ~/.cobaltite/patches/batch296/json-xml-subscripts-outside.patch (TABLE-618 to 622; also under BOUND for a table of tables, run and compiled). The clippy finding of the precheck of 65bfe80e8 (`_` in hostfd.rs and unknown.rs) is corrected in ir-named-variants.patch there, not compiled either. Both lie uncommitted in the worktree. To run: check, precheck, cobaltite-ir, table_cases, compile, interp markup, mf_hostfd.
 
 ## Time
 
 - up to 2026-12-29 12:18 runtime-engineer, together with T1106
 
 ## Result
+
+- 2026-12-29 14:05 Committed as 65bfe80e8 on t1065-t1105-joined (base f8c6d4dc7), with T0921, T1065, T1075, T1078, T1080, T1099, T1105, T1106, T1119. Pool runs: cargo check without warnings; every named test and changed table green (file_cases, table_cases, call_cases, arithmetic_cases, compile, interp, java and rules whole once and then what was red, lint, three_ways for the changed programs). Review points 1 and 2 and the small notes done.
 
 1. JSON and XML follow URR060: one check, `statements::occurrences_of_table`, for run, compiled programs and Java.
 2. UXJ031 is settled and retired: with NOODOSLIDE a group with something behind the table has all of its room (HRLHLHPDF40F), so an item there overlaps it: the message for overlapping items.

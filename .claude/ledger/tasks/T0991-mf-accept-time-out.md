@@ -2,7 +2,7 @@
 id: T0991
 title: Micro Focus - ACCEPT with TIME-OUT AFTER
 short: MF：ACCEPT 的 TIME-OUT
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 3
@@ -11,8 +11,10 @@ worktree: /home/demo/Workspaces/koopa-rs-t0988-on-b294
 branch: t0988-t0991-b294
 depends: []
 claims: [crates/cobaltite-ir screens, runtime screens, docs/using/screens.md]
-progress: 80
+progress: 100
 batch: 295
+commits: [0d2555c09]
+updated: 2026-12-29 13:52
 ---
 
 ## Brief
@@ -40,17 +42,18 @@ TIME-OUT AFTER of ACCEPT; docs/using/screens.md says not yet. Evidence and expec
 - 2026-12-29 07:42 → 2026-12-29 07:50 runtime-engineer
 - 2026-12-29 08:05 → 2026-12-29 08:26 runtime-engineer (with T0989)
 - 2026-12-29 08:37 → 2026-12-29 08:41 runtime-engineer
+- 2026-12-29 12:23 → 2026-12-29 13:52 runtime-engineer (in the time of T0988)
 
 ## Result
 
-Written, not compiled, no test run. Waits for a machine.
+In one commit with T0988: 0d2555c09 on 45afa2fad (branch t0988-t0991-b294). Precheck ok.
 
 Affected (docs/using/screens.md, en, zh, ja):
 - Programs with TIME-OUT were refused as a whole and now run; they stop at a time-out with CRT STATUS (USC049) and, with a new start at each character, at a key which enters none (USC050).
 - `BEFORE TIME 0` of the window syntax: a key which was typed before is now read; the ACCEPT ended without a look at it. No setting for the old way.
 - `check --strict`: no message any more for TIME-OUT without WITH, a new one for TIMEOUT without AFTER.
 
-Open: BEFORE TIME given twice still takes the last one without a word (as before; no page looked up for it). No test: half a kanji at the time-out (reason in ATO-044).
+Open: BEFORE TIME given twice still takes the last one without a word (no page looked up for it). No test: half a kanji at the time-out (reason in ATO-044).
 
 ## Notes for others
 
@@ -151,3 +154,18 @@ Basis: patches on 0c0a57342, never compiled when I read them. The worktree /home
 **Proposed line for cases.md:** "A search for a point also covers other words for the same thing (currency string, symbol, sign), the directives about it, and general rules with 'as if a MOVE'."
 - 2026-12-29 12:23 Common run of e600f23b1 on i-0d52693e7ee1cfb95 started; log ~/.cobaltite/logs/t0988-common.log
 - 2026-12-29 12:25 Moved to i-001a82d76178da5dc before anything was compiled (first machine overloaded)
+- 2026-12-29 13:52 Tested in the run of T0988, see there.
+
+## Review 4 (PASS)
+
+T0988 and T0991, 0d2555c09: **PASS**, nothing holds up. I read what changed since e600f23b1 and the author's logs; I built and ran nothing. (The worktree is /home/demo/Workspaces/koopa-rs-t0988-on-b294.)
+- **10 three_ways lines: position only.** I compared the message pairs in the logs by script: all ten are the same text once `file:line:column` is removed. The kind `java errors` means that only the messages differ, not output, status or files. run names the GOBACK or EXIT in the called program, Java the CALL. The last three_ways run of the named programs is green (t0988-w2.log).
+- **NUMVAL-C (MFS-119):** right. runtime/src/functions.rs:218 now compares bytes, and Java is tested with UTF-8, Shift_JIS and windows-1252.
+- **TIME-OUT without WITH:** right. Only this phrase is taken without WITH in MF from level 7 on; IBM, ILE, NonStop, ISO and Fujitsu are left out (Cobol.kg:5212).
+- **USC049/USC050:** the levels now reach the run (runtime/src/screen/program.rs, `RUNNING`). Both are tested at every level where they stop (interp/tests/unspecified_screens.rs:159-168).
+- **UXJ025:** names JSON or XML, in run and Java, tested at `refuse` and `unguaranteed`.
+- **Java `PERFORM UNTIL P = NULL`:** right. The relation itself is turned round (texts.rs, `Condition::Addresses`), and `NOT … AND NOT …` is tested too.
+- **`BEFORE TIME 0`:** a waiting key is read, a release or a resize is not taken for one (console/src/lib.rs, `first_key`). docs/using/screens.md:67 tells old and new. The page is silent on 0, and the test comment says so.
+- **Note 1:** a Java user is sent to the CALL, not to the statement which gives the item back; the message does name program and item. C0 M0 R6 G0 U6 = 18.
+- **Note 2:** MFS-119 has `read` for compiled; `NUMVAL-C` is in none of the `currency-*.cbl` programs. Add it to one. C0 M0 R6 G0 U6 = 18.
+- **Not run, by the task file:** NIST and the full three_ways. The grammar changed, so the batch needs golden full.

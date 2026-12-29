@@ -2,19 +2,19 @@
 id: T0921
 title: Micro Focus - USE ON INPUT/OUTPUT/I-O/EXTEND, WRITE ADVANCING of line sequential files, status of OPEN OUTPUT of a folder, compiled RELATIVE KEY without VALUE
 short: MF 文件声明部分与写入
-state: review
+state: blocked
 priority: high
 owner: runtime-engineer
-worktree: ../koopa-rs-t0921-mf-file-declaratives
-branch: t0921-mf-file-declaratives
+worktree: /home/demo/Workspaces/koopa-rs-t1065-t1105-joined
+branch: t1065-t1105-joined
 depends: [T0894, T0920]
 claims: []
 size: M
 estimate_h: 6
-progress: 90
+progress: 95
 started: 2026-12-29 04:17
-updated: 2026-12-29 11:19
-commits: [c2f7b4ab8, 02ff8ca15]
+updated: 2026-12-29 14:26
+commits: [c2f7b4ab8, 02ff8ca15, 65bfe80e8]
 actual_min: 149
 ---
 
@@ -59,8 +59,11 @@ Claims to correct with the code: design/files.md, compatibility (README, executi
 - 2026-12-29 06:41 runtime-engineer: c2f7b4ab8 (code, tests, docs) and 02ff8ca15 (merge of batch292 at 3f53c385f). On i-08c0835d41f384824, merged tree: rules, interp and java whole, cli file_cases, compile, unspecified, rules: 3059 passed, 0 failed; runtime 221 passed. `cargo check --workspace --tests` without warnings. Precheck of 02ff8ca15 against 3f53c385f: ok (all six steps).
 
 - 2026-12-29 07:08 Review 1: all eight points written in the worktree, uncommitted, never compiled. Next, on a pool machine: regenerate Unspecified.java (COBALTITE_WRITE_UNSPECIFIED=1, cobaltite-java --test unspecified) and hashes.tsv (COBALTITE_WRITE_OPTIONS_DUMP=1, cobaltite-rules --lib options::dump); check --workspace --tests; rules, runtime, interp, java whole; cli file_cases, compile, unspecified, rules; commit; precheck 3f53c385f.
+- 2026-12-29 14:26 Part of the joined tree for batch 296: a throwaway commit 2b7951927, not green. What ran, what was corrected and what still has to run: Log of tasks/T0990-mf-suppress-when-all.md.
 
 ## Result
+
+- 2026-12-29 14:05 Committed as 65bfe80e8 on t1065-t1105-joined (base f8c6d4dc7), with T0921, T1065, T1075, T1078, T1080, T1099, T1105, T1106, T1119. Pool runs: cargo check without warnings; every named test and changed table green (file_cases, table_cases, call_cases, arithmetic_cases, compile, interp, java and rules whole once and then what was red, lint, three_ways for the changed programs). Joined because part 2 of T1075 needs it. Java now says "opening G for SORT failed", as run does.
 
 - Defect 5: OPEN OUTPUT of a Micro Focus program in a folder which is not there gives 9/009 (before: 30), of a folder 9/021 (before: 37); run, compiled, Java. OPEN I-O and EXTEND in a missing folder are rows 282 and 283 (T0947).
 - Defect 6: compiled programs do not read the RELATIVE KEY item in sequential access.

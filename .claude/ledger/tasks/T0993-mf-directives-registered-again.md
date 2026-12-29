@@ -2,7 +2,7 @@
 id: T0993
 title: Micro Focus - FP-ROUNDING and DE-EDIT 1; case table of five directives
 short: MF：FP-ROUNDING、DE-EDIT 与案例表
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 4
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t0993-294
 branch: t0993-294
 depends: [T0968]
 claims: [rules of these directives, UAR001, UDI033, UDI014]
-progress: 65
+progress: 95
 batch: 295
 ---
 
@@ -25,8 +25,11 @@ Defects 21 to 23 of T0896 (table there): FP-ROUNDING with floating items (UAR001
 - 07:05 grammar-engineer: stores into COMP-1/COMP-2 decided (PM: the example of the page runs at the default): MDV-001, 002, 004 changed, MDV-041 to 047 new, section "Stores into COMP-1 and COMP-2" of the design page. Integer digits checked by a script for values up to 6 digits (nearest and cut, COMP-1): no difference; with one decimal there are (1.10). Table ready for review, uncommitted, design_cases not run. Found: MOVE through a floating-point item is not under UAR001; main shows 8.6 for 8.7 -> COMP-1 or COMP-2 -> PIC 9V9.
 - 07:10 grammar-engineer: review 1 worked in, all 14 findings and the missing rows: 153 rows (MDV-001 to 153: 130 defect, 15 no-test, 5 ok, 3 refused), design page, evidence (NATIVE order, [ ] ^, IDENTIFIERLEN in UTF-8, DE-EDIT receivers, ODOOSVS sorting), NUM-286 narrowed to contents with a point. Store rules 1 to 4 kept. Read besides: SC28-6483-2 pp. 374-376: RETURN INTO "should never be used", RETURN computes as READ (figure 152). Uncommitted, design_cases not run. For the code of T1002: option-effects (en/zh/ja) and lower.rs count characters for 30 and 31 also in UTF-8. For T0993: MF.toml takes FP-ROUNDING "COBOL370" and "ISO2002" at every release and not "COB370" (2.1 to 4.0).
 - 11:57 runtime-engineer: FP-ROUNDING and DE-EDIT"1" written in koopa-rs-t0993-294 (base batch294, 569d9b11d), uncommitted, NEVER COMPILED: no machine today. Only rustfmt syntax and field counts of the tables checked. The old worktree koopa-rs-t0993-mf-points is superseded. ODOOSVS, NATIVE and IDENTIFIERLEN are T1000 to T1002. Row MDV-041 had a wrong example: 1.1 + 1 is stored alike in COMP-1; now 0.2 + 1. New rows MDV-154, 155.
+- 13:50 runtime-engineer: the two points of the review answered, commit 3dee48d22 on 2c0303c23 (T1122). 1: FROM/USING of the SCREEN SECTION and ACCEPTREFRESH follow DE-EDIT"1"; ACCEPT of an edited screen item into a number is UDI033 (MDV-157, 158; de_edit_1_on_the_screen_udi033_hrlhlhpdf50c_hrlhlhpdf501). 2: FP-ROUNDING"COB370" from level 11 to 4.0 (MDV-066, 155, 156). Found on the way: a use of a COMP-1 item whose name ends in digits (`J2`, `K22`) was not seen, so UAR001 was not asked: names of several tokens are joined now (floating_stores.rs, with_name). Refusal of an edited item after GIVING is at GOBACK, EXIT PROGRAM and STOP RUN, not CALL (MDV-154 and docs corrected). interp + ir: 1835 passed; precheck ok, 26 changed results told in the commit. three_ways of the directive, arithmetic and guide cases: 1260 programs, only mdr-450 (T1116). A whole three_ways run is left to the batch.
+- 2026-12-29 14:05 rebased on ef52c13c6: 0f878ccb8. The guide names `"VSC2"` for ENTCOBOL, MVS and OS390 before level 12 (en, zh, ja), run by fp_rounding_by_version_hrcdrhcdir8r at LEVEL-11 and LEVEL-12. 26 programs changed, told under 17 whole names; the message says both. Precheck against ef52c13c6 ok.
 
 ## Time
+- 2026-12-29 12:47 → 13:50 runtime-engineer (with T1122 in between)
 - 2026-12-29 06:48 → 06:55 manual-researcher (research, worktree koopa-rs-t0993-mf-points)
 - 2026-12-29 06:58 → 06:59 grammar-engineer (table and page, no machine)
 - 2026-12-29 07:01 → 07:05 grammar-engineer (stores into COMP-1/COMP-2, no machine)
@@ -281,3 +284,17 @@ The points of the last review are answered:
 The runs in the task file are still needed before the commit.
 
 Proposed line for cases.md: "A check put before a whole statement: which operands does the statement not reach (UNSTRING with few fields, STRING overflow, SIZE ERROR, ADDRESS OF), and which uses have no place in the list (FILE STATUS, keys)?"
+
+## Review 3 (PASS)
+
+T0993, 3dee48d22 on 2c0303c23: **PASS** by reading (nothing built; I did not see the author's test counts). Nothing holds it up. Paths under /home/demo/Workspaces/koopa-rs-t0993-294.
+1. **DE-EDIT"1" on the screen: answered.** FROM and USING go through `move_to` (crates/cobaltite-ir/src/screens.rs:676): 30456, or UDI033. ACCEPT of an edited item into a number is refused before the run (:1089), to PIC X it runs. Compiled uses the same IR but has no screen test of it (MDV-157/158 say `read`); Java has no screens. SOURCE of a report also uses `move_to` (reports.rs:1530).
+2. **FP-ROUNDING"COB370": answered.** I compared the values with every HRCDRHCDIR8R here (ED 2.1 to 11.0), cyadir and mcdire. COB370 from level 11 to 4.0, COBOL370 from 5.0 and ISO2002 from 2.2 U2 all fit; en, zh and ja say the same.
+3. **Names ending in digits: right.** `with_name` (floating_stores.rs) joins the tokens and errs only towards asking UAR001; K-1, K22 and K-22 are tested.
+4. **Who gets another result: complete**, one remedy missing. docs/using/directives.md:113 (ENTCOBOL, MVS, OS390 before level 12) says only "refused". Add: write `"VSC2"`, which rounds the same. The guide test does not run this row; only options.rs does.
+5. **Changed results: the samples hold.** The message names 17, not 26. MDR-065 to 072, 272 and 274 give the values of the pages. The three generated ones are integers within 7 or 15 digits, so exact. NUM-286 stays refused.
+
+Notes for later (my marks):
+- COBOL370 is refused at 2.1 to 4.0 on Japanese pages only. For PERFORM-TYPE the English 3.0 PU12 page has COBOL370 where the Japanese has COB370 (docs/evidence/micro-focus.md:575), so valid code may be refused; PERFORM-TYPE has the same doubt. C6 M2 R6 G0 U6.
+- ENTCOBOL, MVS and OS390 at level 12 rest on REUZE 6.0d; cyadir of Server Express 4.0 SP2 to 5.1 lacks them (told in MF.toml). C2 M1 R4 G0 U6.
+- No test of DE-EDIT"1" with a report SOURCE, nor of the screen in a compiled program. C2 M1 R4 G0 U6.

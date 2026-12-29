@@ -2,7 +2,7 @@
 id: T1090
 title: Level 88 VALUE 1 -1 is read as a subtraction: valid code refused, and check says nothing
 short: 条件名 VALUE 1 -1 被读成减法
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 1.5
@@ -11,8 +11,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t1046-joined
 branch: t1046-joined
 depends: [T0916]
 claims: [crates/cobaltite-grammars/kg/Cobol.kg, crates/cobaltite-semantics]
-progress: 85
-batch: 295
+progress: 90
+batch: 296
 ---
 
 ## Brief
@@ -29,6 +29,11 @@ Found in T0916: two literals 1 and -1 after VALUE of a level 88 are read as the 
 - 2026-12-29 11:32 → 11:37 runtime-engineer
 
 ## Result
+
+2026-12-29 14:23 Level 88 `VALUE 1 -1` is two literals in all dialects; MF refuses `78 K VALUE 10 -1` (new rule `types.constant-signs`). CTL-200 to 211.
+
+Tree koopa-rs-t1046-joined, all staged, NOT committed: after the last run three points were corrected by reading only (ISO1985.toml has no TRAILING, CTL-211 a program of its own, hashes.tsv to be regenerated for ISO). Copy: ~/.cobaltite/patches/batch296/strings-tree.patch on f8c6d4dc7.
+Still to run: ~/.cobaltite/scratch-moved/t1086/run4.sh (check, options dump written anew, rules, ir, runtime, interp, native, llvm, java, 8 test files of cli), then commit, then precheck.sh. Golden full was green in run 2; the grammar did not change after it.
 
 ## Notes for others
 - `01 N PIC S9 VALUE 1 1.` (two literals for a data item) is read as the VALUE of BS2000 in every dialect: only --strict tells it, and `run` starts without the value. cobc 3.2 refuses it.

@@ -2,7 +2,7 @@
 id: T1086
 title: What IBM, ISO, RM and GnuCOBOL say about fractional positions, UNSTRING phrases, commas of NUMVAL and operands of STRING
 short: IBM 等方言：4 条字符串规则未查手册
-state: running
+state: blocked
 priority: medium
 size: S
 estimate_h: 2
@@ -11,8 +11,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t1046-joined
 branch: t1046-joined
 depends: [T0892]
 claims: [crates/cobaltite-rules/rules]
-progress: 85
-batch: 295
+progress: 90
+batch: 296
 ---
 
 ## Brief
@@ -30,9 +30,14 @@ run.fractional-position, run.unstring, run.numval-comma and run.string-operands 
 ## Time
 
 - 2026-12-29 11:06 → 11:32 runtime-engineer
-- 2026-12-29 12:19 → running runtime-engineer
+- 2026-12-29 12:19 → 14:23 runtime-engineer (joined tree, with T1046, T1054, T1084, T1086, T1090, T1121)
 
 ## Result
+
+2026-12-29 14:23 Four rules for strings of IBM, ISO 1985, RM and GnuCOBOL. Rows STF-320 to 363 are in design/cases/strings-dialects.tsv with design/strings-dialects.md, not in rules-to-code. When t0997-mf-research is merged, its STF-320 to 362 have to go, or the ids are there twice. Correction: ISO `K / 2 * 2` with K 5 gives 5 as before, it does not stop.
+
+Tree koopa-rs-t1046-joined, all staged, NOT committed: after the last run three points were corrected by reading only (ISO1985.toml has no TRAILING, CTL-211 a program of its own, hashes.tsv to be regenerated for ISO). Copy: ~/.cobaltite/patches/batch296/strings-tree.patch on f8c6d4dc7.
+Still to run: ~/.cobaltite/scratch-moved/t1086/run4.sh (check, options dump written anew, rules, ir, runtime, interp, native, llvm, java, 8 test files of cli), then commit, then precheck.sh. Golden full was green in run 2; the grammar did not change after it.
 
 ## Notes for others
 - STF-360: GnuCOBOL keeps the last digits of a POINTER which gets too small; the run stops here with "P is too small for 11".

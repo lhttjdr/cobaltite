@@ -2,7 +2,7 @@
 id: T1003
 title: Micro Focus - MOVE of a floating item to a fixed-point one cuts 8.7 to 8.6
 short: MF：浮点项 MOVE 到定点项
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1003-295
 branch: t1003-295
 depends: [T0993]
 claims: [moves of cobaltite-ir, runtime number.rs, Number.java]
-progress: 85
+progress: 95
 batch: 295
 ---
 

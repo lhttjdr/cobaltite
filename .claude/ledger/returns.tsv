@@ -461,3 +461,42 @@ batch	task	first review	cause of each return
 295	T0691	pass	by reading: no pair of dialect and level differs; three_ways and golden with the batch
 295	T1107	return	code moved into another unit: SORT and LINAGE of the class now refused; same name in class and class object without evidence; graph ids not told
 295	T0928	pass	second look: points answered, no test lost; a way marked no hides a crash (harness), being corrected
+295	T1101	return	Java loses the count of PERFORM TIMES around a declarative when the PERFORM can also come to itself
+295	T1068	pass	second look: no dialect gets another answer
+295	T1073	pass	second look: no dialect gets another answer
+295	T1096	pass	second look: no dialect gets another answer
+295	T1101	pass	point of the second look corrected in fbbbf2381 with CTL-249 and 250, table green
+295	T1062	return	renames-of-renames true for SX-2.0 against its own book; two rules without since; the rest is right
+295	T1116	return	Java goes on in CALL RETURNING where run ends; guide says java does the same though tables of records are left out; checkPassed without a test
+295	T0789	pass	points answered; packed bytes right
+295	T0994	pass	the changes since the last review are right
+295	T1094	pass	by reading; four small points in a commit on top
+295	T1012	pass	by reading; four small points in a commit on top
+295	T0987	return	guide leaves out two silent changes for platform unix without P64: CALL USING RETURN-CODE and MOVE to a shorter item; Java refuses PERFORM VARYING RETURN-CODE
+295	T0880	pass	second look: points answered, expectations rest on their pages
+295	T1059	pass	second look: points answered, expectations rest on their pages
+295	T1031	pass	second look: points answered, expectations rest on their pages
+295	T1029	pass	second look: points answered, expectations rest on their pages
+295	T1116	pass	three points answered; reachInTable is the rule of statements::reached; guide true for arrays
+295	T1122	return	a branch can silence itself by committing the list; programs that no longer run are not told; the joined batch is not judged
+295	T0988	pass	changes after the first pass: ten three_ways lines are positions only
+295	T0991	pass	changes after the first pass: ten three_ways lines are positions only
+295	T0993	pass	both points answered; one remedy to add with the rebase
+295	T1045	return	check tells that valid READ and WRITE stop: ADVANCING and FILE STATUS taken for operands
+295	T1081	return	check tells that valid READ and WRITE stop: ADVANCING and FILE STATUS taken for operands
+295	T1082	return	check tells that valid READ and WRITE stop: ADVANCING and FILE STATUS taken for operands
+296	T0945	pass	changes of the common run carried by their pages; a floating exponent goes into the merge commit
+296	T0947	pass	changes of the common run carried by their pages; a floating exponent goes into the merge commit
+296	T1004	pass	changes of the common run carried by their pages; a floating exponent goes into the merge commit
+296	T1006	pass	changes of the common run carried by their pages; a floating exponent goes into the merge commit
+295	T0598	pass	FBR-051 points 1 to 4 answered; three small notes corrected with the merge
+295	T0694	pass	FBR-051 points 1 to 4 answered; three small notes corrected with the merge
+295	T0928	pass	the rows really stop in Java; three former crashes refused with a true reason
+296	T1125	return	design: checks for the end of the storage and composite subscripts missing; the proof only at the end
+295	T1122	return	a hand-made varies line and the batch marker still silence the check; the advice to take the list back breaks it
+296	T1107	return	LOCAL-STORAGE of a class with CLASS-OBJECT (format 1) may be used by its methods; the rule belongs to format 2 only
+295	T1118	pass	ADDRESS OF part passed; u1 to u5b wait for T1125
+295	T1128	pass	a constant is right by the diagram of level 88; check gets weaker for a data item, corrected with the merge
+295	T1116	pass	part 3: no write beyond the record, no other dialect
+295	T1109	pass	rows follow their pages, measured with cobc
+296	T1124	return	table: IBM takes the actual length when an item follows the group; SQL host variables and exact bytes behind the group missing

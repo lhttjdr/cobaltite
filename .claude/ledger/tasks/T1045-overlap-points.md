@@ -2,17 +2,18 @@
 id: T1045
 title: Overlapping storage in STRING, UNSTRING, INSPECT, INITIALIZE and IBM MOVE: both vendors call the result undefined, run gives one without a word
 short: 重叠存储：结果未定义的语句
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 5
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1045-on-295
-branch: t1045-overlap-on-295
+worktree: /home/demo/Workspaces/koopa-rs-t0922-t1045-joined
+branch: t0922-t1045-joined
 depends: [T1030, T1046]
 claims: [crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-java, crates/cobaltite-llvm]
-progress: 90
+progress: 95
 batch: 295
+commits: [44ca0a65b]
 ---
 
 ## Brief
@@ -38,6 +39,8 @@ On a machine:
 - 11:27: review 1 corrected, patch 7013f42ce, not compiled. (1) UNSTRING: INTO, DELIMITER IN and COUNT IN are no pairs among themselves (NUM-426, 458 run now; 506, 507). (2) check: two counters of INSPECT are not told (508, 509). (3) `ADD 1 TO N NR`: IBM a pair, p. 326 names all operands (500, 502, 503); MF none, each result is a statement of its own (HRLHLHDPF60RU032; 501); check and run say the same. (4) IBM: to a JUSTIFIED item it is the point (505). Notes: functions as sender (498, 499); guide names MOVE of a number to its redefinition and the table fill (511 to 513); SET, ACCEPT, JSON, XML told as not checked; LINKAGE arithmetic CALLS-650, 651. Java `shares_now`: by reading sharing.rs, two records with several names are always in areas, so ordinary LINKAGE items are not refused; a group with OCCURS DEPENDING ON and an item in it were, corrected but for IBM's MOVE to an item later in the group.
 - 11:27: new point URR068, MF STRING of a part of an item into itself whose delimiter the moved characters cover or make (NUM-496, 497, 514; evidence #string-delimiter-in-itself, web not searched).
 - 2026-12-29 11:44: review 2 corrected in draft 4 (snapshot f3263017f, same patch file): headline of the guide, web search of URR068 in the evidence, unreachable `return` in native. Second patch `t1045-late-receivers-on-f3263017f.patch` (snapshot f6f7000a2): a receiver which an earlier receiver numbers is asked when its turn comes, in run, compiled and Java; NUM-484, 485, 488 to 491 are `right`, NUM-516 to 523 are new. Values at `unguaranteed` computed by hand, and the same from main's older binary. Not compiled.
+
+- 2026-12-29 13:52: commit 44ca0a65b on f8c6d4dc7, precheck ok (501 s). Results and what was corrected: T1045, "On f8c6d4dc7".
 
 ## Time
 
@@ -196,12 +199,28 @@ On a machine, in this order (`tools/dev/pool-run.sh <machine> <worktree> '<comma
 3. `cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases --test call_cases --test file_cases --test guide_sqlerrd --test three_ways`
 4. `cargo test --locked --no-fail-fast -p cobaltite-rules -p cobaltite-runtime -p cobaltite-ir -p cobaltite-semantics -p cobaltite-interp -p cobaltite-java`
 
-## On f8c6d4dc7 (2026-12-29 13:01, tests running, not committed)
+## On f8c6d4dc7 (2026-12-29 13:52, committed as 44ca0a65b)
 
-- Worktree `../koopa-rs-t0922-t1045-joined`, branch `t0922-t1045-joined` (a temporary commit, to be amended when green). Machine i-0cf62056fb373ce80. This replaces the tree `../koopa-rs-t1045-on-295`.
+- Worktree `../koopa-rs-t0922-t1045-joined`, branch `t0922-t1045-joined` (one commit). This replaces the tree `../koopa-rs-t1045-on-295`.
 - Compiles without a warning. Arithmetic table: 458 of 463 rows were right at the first run in which programs ran.
 - **Found by running, corrected:**
   - the registry took one scope for a point, URR061 has two (`MF, IBM`): every program ended. A point can have several scopes now, each known; tests in crates/cobaltite-rules/tests/unspecified.rs.
   - `check.storage.shared` was never told: overlaps.rs compared the name of the verb with the `statement` node around it.
   - NUM-478 expected 1258, which does not fit PIC 99 (size error, refused as undefined): now `a / 100 + a1`, 1224.
 - **For T1046:** NUM-492 to 495 (UNSTRING into an item and the element it numbers) are marked `wrong`, as places are found once at the start only with T1046. The test fails when they become right: whoever joins T1046 writes `right` and runs COBALTITE_WRITE_CASES=1. The held values have to stand before `Operation::Shares`.
+- **Also found and corrected:** neighbouring bit items in one byte were refused (NUM-581, 582); Java refused IBM READ INTO (FILES-531, 532, 550, 551); calls-497 and calls-700 rest on URR061; tests of older rules which now get URR061 expect the refusal and, at `unguaranteed`, the old value (micro_focus_bits.rs, types.rs).
+- **Green:** `cargo check --workspace --tests` without warnings; arithmetic_cases, call_cases, file_cases, guide_sqlerrd, three_ways, micro_focus_bits; crates rules, ir, semantics, java, runtime. file_cases and the whole crates ran before the last corrections (test expectations, two `_` arms named); the rest after, or in the precheck. Not run: the full suite, golden, NIST.
+- **Open:** three lines in found.md (SCREEN without a dialect, bit item with a variable subscript, race in three_ways).
+
+## Review 4 (RETURN)
+
+**44ca0a65b (T1045, T1081, T1082): RETURN, small.** One defect, in `check` only. I found nothing to correct in run, compiled or Java. By reading; no build and no run of the new code.
+1. **`check` says of valid file statements that the run stops, and it does not.** `crates/cobaltite-semantics/src/overlaps.rs`, `shared`. Missed before: until this commit the check never told anything. C 6, M 2, R 5, G 1, U 8.
+   - **WRITE** (REWRITE and RELEASE share the arm): `read` and `changed` are both all named items, so ADVANCING counts as an operand. `WRITE R FROM LINE-AREA AFTER ADVANCING SPACING-N LINES`, with SPACING-N in LINE-AREA, is told as "WRITE with … the run stops here by default (URR061)". So is `WRITE R AFTER ADVANCING RN`, with RN in R and no FROM. The run only pairs the FROM item with the record (`crates/cobaltite-ir/src/shared.rs`, `is_file`). The graph of main's older binary has SPACING-N as a read of that WRITE.
+   - **READ, RETURN**: `read` is every implicit write, so FILE STATUS counts too (`tests/uses.rs:217` lists `FS Write`). `READ F INTO WS`, with FS in WS, is told; the run has no such pair.
+   - **Correction**: compare only the FROM item with the record, and only the records of the file with the INTO item. `operands_which_share_storage_hrlhlhdpf60ru031` has no file statement: add READ, RETURN, WRITE, REWRITE and RELEASE, each told and not told, with these three programs. With that done and green I need not see it again.
+**In order:** review 3 is answered (a receiver is not paired with itself, both hexadecimal loops ask, rows NUM-524 to 529 and 580). I found no valid program settled by a page that stops in the run: MF excepts one data description entry, but not for UNSTRING, INSPECT and INITIALIZE, whose pages say so; IBM keeps the same first byte and the one-character fill. The three ways ask before the statement; the late receivers and URR068 are told in the guide. The message names `[unspecified]` and `--unspecified URR061=<level>`. The guide (en in full, zh and ja in part) says who stops and what to do. NUM-492 to 495 are left for T1046.
+**Notes (do not hold)**
+- `check` is silent where literals settle it, as IBM `MOVE X(3:6) TO X(1:6)`, and for `WRITE R FROM R`, which the run refuses. The guide says "where the descriptions of the items alone tell it", so nothing false is told. C 3, M 1, R 4, G 0, U 7.
+- Bit items with a variable subscript can be refused without a common bit; already in found.md. C 4, M 0, R 1, G 0, U 4.
+**Proposed line for cases.md:** "A check built on the list of uses: which uses are operands of the rule, and which are only named (ADVANCING, FILE STATUS, keys, lengths)?"

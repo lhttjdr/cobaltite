@@ -2,7 +2,7 @@
 id: T1006
 title: Micro Focus - BINLIT NUMERIC, ACUSYNC and the forms of CURRENT-DATE: the page gives the result, we refuse
 short: MF：3 个指令的结果未实现
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 3
@@ -11,8 +11,8 @@ worktree: ../koopa-rs-numbers-directives-295
 branch: t0945-t1006-295
 depends: [T0967, T0968]
 claims: [rules of BINLIT, ACUSYNC, CURRENT-DATE; layouts]
-progress: 75
-batch: 295
+progress: 95
+batch: 296
 ---
 
 ## Brief
@@ -32,8 +32,12 @@ Defects 27 to 29 of T0896: MDR-149 BINLIT"NUMERIC", the default, b"101" is the n
 - 2026-12-29 10:53 → 11:08 runtime-engineer
 - 2026-12-29 11:31 → 11:36 runtime-engineer: findings of the review
 - 2026-12-29 11:45 → 12:10 runtime-engineer: the four tasks moved onto 569d9b11d (one time for all four)
+- 2026-12-29 12:17 → 13:59 runtime-engineer: common run and corrections (one time for all four)
+- 2026-12-29 14:00 → 14:06 runtime-engineer: N1 and N2 of review 3, without a machine
 
 ## Result
+
+2026-12-29 13:46: compiled and tested on 569d9b11d in koopa-rs-numbers-directives-295 (branch t0945-t1006-295): 8a2a0a3ae, with the corrections of the four tasks in b384862e9. Only the tip compiles; the four commits before it do not each.
 
 `b""` is a number by default, `ACUSYNC` aligns by the boundaries of ACUCOBOL-GT, `MOVE CURRENT-DATE` works with both forms. UDI081 to UDI083 are refused at every level (no value is known). `UDI081` also has items of more than 8 bytes and groups with `OCCURS DEPENDING ON`, which the rows did not name. Server Express 2.0 to 5.1 refuse `"MMDDYY"` and `"DDMMYY"`, which their page does not have; `"MMDDYY"` was taken there before. Two entries of MF.toml are changed, not only added (`ACUSYNC`, `CURRENTDATE`). To generate on the machine: `Unspecified.java`, `tests/options_dump`.
 
@@ -161,3 +165,33 @@ Notes, not holding
 
 Proposed line for `cases.md`
 "A directive the guide tells people to write (also its NO form, and a DIALECT which sets it): look it up in `directives/*.toml`, and try the guide's own program with each one named, as a DIALECT sets other directives too."
+
+### Result of the common run (2026-12-29 13:46)
+
+- Green at b384862e9: cargo check of the workspace without warnings; rules (lib and all tests), interp micro_focus, micro_focus_binlit, micro_focus_bits, java unspecified, all directive cases, the number cases and file cases which were red, the guide tests of the changes, policy_of_file `folder_and` and `pipes_of`. In the first run, not run again since: runtime, semantics model, interp programs and gnucobol, java gnucobol, control_cases, and the other number, file and policy cases.
+- Precheck (base 569d9b11d) on 9bd8cff2e: commit, text, check, clippy, rules ok; tests 1167 passed, 4 failed: the three below, and `every_row_has_its_program` (state of FILES-776), corrected in b384862e9 and run again green. The precheck ran the number, file, guide and policy tests whole.
+- Red on 569d9b11d already, corrected in batch295 by others: `return_code_given_to_a_contained_program_hrlhlhpdf804`, `lines_of_trace_and_enter_…`, `directives_in_the_middle_of_a_program_…`.
+- CURRENT-DATE changed after the review: years of four digits are the default only in Server Express 2.0 and 2.2. From 4.0 on the online help counts for the lists of DIALECT, and DIALECT"MF" has "MMDDYY" there; so the register runs with MF:SX-4.0-SP1 to 5.0, and all four values are taken.
+- NUM-223 (T0916): `2 ** (3 ** 2)` runs, in the three ways; NUM-590, 591 are new. It was a refusal (UAR004), not a wrong result.
+- NUM-139 (T0916): the run ends at the division by zero in all ways, as the page has it; only the number 048 is missing in the message. Not small: `Fault::DivisionByZero` is also that of functions and powers, which CHECKDIV does not name, and Java shows its own words. No wrong result.
+- Not yet: a b"" literal as a subscript (`C(b"11")`, read as a function without its keyword) and before TIMES (not read): both need the grammar; refused, pinned in micro_focus_binlit.rs, told in the guide.
+
+## Review 3 (PASS)
+
+b384862e9: PASS. By reading; nothing built. The two programs named "main" ran on the old main debug binary.
+1. CURRENT-DATE by release: carried. The directive's own page in the online help of Net Express 5.0 (rhcdir2c, as recorded in docs/evidence/micro-focus.md:2252; I did not reopen the Wayback copy) says DDMMYY or MMDDYY, default MMDDYY, so it agrees with the DIALECT"MF" list. Only cyadir of 4.0 SP2 to 5.1 says MMDDYYYY, and the same books are already set aside for the DIALECT lists. The register page (lhclan_20, NE 5.1) has X(8), MM/DD/YY. Defaults, all four values and UDI082 are tested on both sides of 4.0; en, zh and ja agree.
+2. `b""`: GIVING (MDR-558, 559), level 88 of an edited item (MDR-564) and EVALUATE of a level 78 (MDR-565) are in the case table for the three ways. Reference modification and LENGTH OF are tested in interp only (micro_focus_binlit.rs, LENGTH OF at each level). The three points of my second T1006 review are answered.
+3. Powers: NUM-223, 590 and 591 are right. An exponent that is a power counts as an integer only if its own exponent cannot be negative; otherwise UAR004.
+4. Subscript `b""` and `b"" TIMES`: refused before anything runs, pinned in micro_focus_binlit.rs, told in the guide in en, zh and ja with what to write instead.
+Notes:
+- N1, older than this commit, but in the function it adds; worth correcting now. `is_integer` (crates/cobaltite-ir/src/operands.rs:1344) takes a COMP-1/COMP-2 item as an integer, because `decimals` gives 0 for it. `01 F COMP-2 VALUE 1.5`, `COMPUTE N = 4 ** F` with `--unspecified UAR001=unguaranteed`: main panics at forty.rs:64. That check is a `debug_assert`, so by reading a release build computes 4 ** 15, with only the UAR001 warning. At the default level UAR001 refuses it. Correction: a floating item is no integer, so UAR004, with a test at UAR001=unguaranteed. C10 M0 R4 G0 U6.
+- N2: NUM-413 is now `no` for Java (INITIALIZE ... ALL TO VALUE of an edited item) with state `ok`, and I found no reason in design/*.md or the docs. Main's `java` refuses the statement too, so nothing is lost. Add the "not yet" reason. C2 M0 R4 G0 U6.
+- N3: rhcdir2c of Net Express 5.0, which now carries the default, is not in reference/; only the Reuze 6.0D copy is. C0 M2 R2 G0 U4.
+
+### N1 and N2 of review 3 (2026-12-29 14:06): written, uncommitted, not compiled, not run
+
+In koopa-rs-numbers-directives-295 on b384862e9; copy: ~/.cobaltite/scratch-moved/t1006/after-b384862e9.patch.
+- N1: `is_integer` takes no COMP-1 or COMP-2 item for an integer: UAR004. NUM-592 (UAR001 by default, UAR004 at UAR001=unguaranteed, a new part `--- unguaranteed <code> refused` of the number cases), NUM-593 (what to do), six powers in `floating_items_unguaranteed_uar001_hrlhlpdf603s005`. Guide numbers.md, unspecified-behaviour.md, design.
+- N2: Java refuses INITIALIZE with FILLER, VALUE or DEFAULT as a whole (`initialize` in cobaltite-java/src/statements.rs): it only sets zero and spaces. Told in design/move-arithmetic.md and compatibility/execution.md.
+- `--- not yet` for NUM-413, mdr-534, 542, 543 and FILES-776: only the runners of batch295 read them, so these three tables do not run on this branch before the merge.
+- To run after the merge: `COBALTITE_CASES=NUM-592,NUM-593,NUM-413,NUM-160,NUM-591`, `the_table_has_the_cases`, `COBALTITE_CASES=mdr-534,mdr-542,mdr-543`, `COBALTITE_CASES=FILES-776`, interp micro_focus `uar001`, manual_pages, docs_contents.

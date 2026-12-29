@@ -2,17 +2,18 @@
 id: T1078
 title: Java: a subscript out of range in an argument of CALL that the called program does not use
 short: Java：CALL 参数下标越界未检查
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 1.5
 owner: grammar-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1078-argument-subscripts
-branch: t1078-java-argument-subscripts
+worktree: /home/demo/Workspaces/koopa-rs-t1065-t1105-joined
+branch: t1065-t1105-joined
 depends: [T1041]
 claims: [crates/cobaltite-java]
-progress: 90 (waits for a machine: the joined tree is not compiled and no test has run)
+progress: 95
 batch: 295
+commits: [65bfe80e8]
 ---
 
 ## Brief
@@ -43,6 +44,8 @@ The rows are CALLS-640 to 646 now (615 to 618 → 640 to 643, 623 to 625 → 644
 - 2026-12-29 10:50 → 11:05 grammar-engineer
 
 ## Result
+
+- 2026-12-29 14:05 Committed as 65bfe80e8 on t1065-t1105-joined (base f8c6d4dc7), with T0921, T1065, T1075, T1078, T1080, T1099, T1105, T1106, T1119. Pool runs: cargo check without warnings; every named test and changed table green (file_cases, table_cases, call_cases, arithmetic_cases, compile, interp, java and rules whole once and then what was red, lint, three_ways for the changed programs). A group BY REFERENCE with OCCURS DEPENDING ON above its maximum is not looked at (passed_whole on main, HRLHLHPDF804), so CALLS-647 and 652 are changed and 668 is new. DO CALL takes names only (8-13): a subscript is refused (CALLS-646).
 
 cargo check --workspace --tests: finished, no warnings. No test run.
 

@@ -2,7 +2,7 @@
 id: T1058
 title: GnuCOBOL - MOVE to several items reads a plain sender again for each
 short: GC：多目标 MOVE 每次重读发送项
-state: review
+state: ready-to-merge
 priority: medium
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1058-gc-move-again
 branch: t1058-gc-move-again
 depends: [T1030]
 claims: [crates/cobaltite-interp (MOVE), crates/cobaltite-native]
-progress: 100
+progress: 95
 batch: 295
 ---
 

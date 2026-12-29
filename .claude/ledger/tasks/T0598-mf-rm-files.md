@@ -6,9 +6,10 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 2.4
-actual_min: 0
-progress: 80
-state: running
+actual_min: 122
+progress: 100
+state: ready-to-merge
+commits: [79cb532f3]
 worktree: ../koopa-rs-t0598-rm
 branch: t0598-t0694-rm
 depends: T0693 T0672
@@ -23,10 +24,15 @@ RM status codes (BKCGCGRMSCS003), LOCK MODE AUTOMATIC/RETRYLOCK, RECORD DELIMITE
 
 - 2026-12-29 12:00 → 12:08 runtime-engineer: pages, programs tried with the binary of main, case table (with T0694)
 - 2026-12-29 12:09 → 12:38 runtime-engineer: code, tests, rows and docs, with T0694 and FBR-051
-- 2026-12-29 12:39 → (open) runtime-engineer: compile and test on i-0cf62056fb373ce80
+- 2026-12-29 12:39 → 14:04 runtime-engineer: compile and test on i-0cf62056fb373ce80
 
 ## Log
 
+- 2026-12-29 14:11 runtime-engineer: decision of the PM on notes of another user in /var/tmp written (Rust, Java, FBR-110 to 112, design, guide), uncommitted, not compiled and not tested; same patch file, which now has N1 to N3 too. To run besides the list of 14:08: two_runs `a_note_of_another_user_hrlhlhpdfa07` (a preloaded library tells the owner, so all three ways).
+- 2026-12-29 14:08 runtime-engineer: N1 to N3 of the review written on 79cb532f3, uncommitted, not compiled and not tested (patch: ~/.cobaltite/patches/batch295/t0598-n1-n2-n3-untested.patch). To run: cargo check --tests; two_runs `a_copy_in_the_folder_of_all_follows_no_link_hrlhlhpdfa07` (new, FBR-109), `marks_of_hard_links_which_cannot_be_used_hrlhlhpdfa07`, `a_file_written_in_place_is_broken_off_hrlhlhpdfa07`, `a_full_disk_leaves_a_file_with_two_names_bkfhfhfstas008`; rules design_cases, docs_contents, manual_pages; then precheck. Waits for batch 295 on main, to resolve the conflicts once.
+- 2026-12-29 14:04 runtime-engineer: committed as 79cb532f3 (base f8c6d4dc7, one commit with T0694 and FBR-051); precheck ok in 422 s. The last red test was its own expectation: Micro Focus refuses national items earlier, so SHARING in the OPEN (HRLHLHPDFA07) is now the sign of a line sequential file.
+- 2026-12-29 13:30 runtime-engineer: review a605: points 1 to 5 of FBR-051 written with tests (kill and I/O error in the middle, in run, compiled and Java: green), UFI061 with a corrupt index, UFI062 at `unguaranteed`. Merged b294-fix-rest f8c6d4dc7.
+- 2026-12-29 13:30 runtime-engineer: the first runs found: Java programs with only sequential files named KeyedFile without its source; FIL002 crashed on CLOSE of a window or a cursor; 2.2 Update 2 is of level 18, so the statuses are asked for by product. Corrected. Golden full runs now.
 - 2026-12-29 12:38 runtime-engineer: blocked: waits for a machine. The answers to the three questions are done as told; UFI061 `unguaranteed` gives the statuses of RM/COBOL.
 
 - 2026-12-26 17:26 pm: narrowed to split b of T0687: status codes (BKCGCGRMSCS003), locks, RECORD DELIMITER, CODE-SET in SELECT, NO REWIND. The formats are T0693 to T0696.
@@ -82,22 +88,15 @@ Not in the table: what else only DIALECT"RM" changes for files (OPEN waits only 
 
 ## Result
 
-Written, nothing compiled or tested: no machine. All in `../koopa-rs-t0598-rm` (uncommitted, base 183f1c474), as `~/.cobaltite/patches/batch295/t0598-t0694-fbr051-untested.patch` (T0598, T0694 and FBR-051 together; `t0598-t0694-untested.patch` is the state before FBR-051). Checked here: rustfmt reads each changed Rust file, `precheck.py text`. Java was not compiled.
+Commit 79cb532f3 in t0598-t0694-rm, base f8c6d4dc7 (b294-fix-rest).
 
-- T0598: statuses of RM/COBOL with FILETYPE"21" (`rm_statuses.rs`, `CobolFile.java`); UFI061 (`unguaranteed`: 34 or 24, 98, 30); RECORD DELIMITER and CODE-SET with DIALECT"RM"; FIL002. RM with FILE STATUS runs from level 18.
-- T0694: INTEROP=RM: record sequential of one length runs, line sequential and printer are UFI062, the others are refused at the start.
-- FBR-051: `apart_by_names` (marks in /var/tmp by device and number) and CLOSE in place for a file with several names, Rust and Java; row FBR-051 and IXF-126, test `hard_links_are_one_file_between_runs_hrlhlhpdfa07`.
-- Rows FILES-830 to 859, FML-107, IXF-101, IXF-130.
-
-To run, in this order:
-
-1. `cargo check --locked --workspace --tests` (warnings).
-2. `COBALTITE_WRITE_UNSPECIFIED=1` with the test `unspecified` of cobaltite-java, copy `Unspecified.java` back; `COBALTITE_WRITE_OVERVIEW=1 cargo test -p cobaltite-parser --test diagrams`, copy `docs/{,zh/,ja/}dialects/syntax-diagrams*` back (the diagram GUID-4D853FB7 lost two `known` lines).
-3. cobaltite-rules (`unspecified_files`, `manual_pages`, `mf_directives`), cobaltite-runtime, cobaltite-lint, cobaltite-semantics, cobaltite-interp, cobaltite-java `micro_focus`.
-4. cobaltite-cli: `file_cases`, `two_runs`, `compile`, `lint_file`, `docs_contents`, `three_ways` (its lists name programs of `mf_run_time_directives` by hash).
-5. The grammar changed: `COBALTITE_GOLDEN=full` golden.
-
-Where a first run is most likely red: the programs with DIALECT"RM" in `mf_organization.rs` (the national record as sign of the organization), and `apart_by_names` in Java.
+- T0598: statuses of RM/COBOL with FILETYPE"21" by product (from 2.3 on), UFI061 (`unguaranteed`: 34 or 24, 98, 30; 30 for a broken pipe is an inference); RECORD DELIMITER and CODE-SET with DIALECT"RM"; FIL002.
+- T0694: INTEROP=RM: record sequential of one length runs, line sequential and printer are UFI062, refused at each level; Java refuses INTEROP=ACU.
+- FBR-051: marks in /var/tmp by device and number; a file with several names, or in a closed folder, is written in place with a complete copy, which is kept and named when the writing breaks off; the next OPEN refuses until the copy is used or deleted (`in_place.rs`, `InPlace` in `KeyedFile.java`).
+- Tests of the review: `two_runs.rs` (`a_file_written_in_place_is_broken_off_hrlhlhpdfa07`, `a_full_disk_leaves_a_file_with_two_names_bkfhfhfstas008`, `marks_of_hard_links_which_cannot_be_used_hrlhlhpdfa07`, `a_corrupt_index_with_statuses_of_rm_cobol_ufi061_bkcgcgrmscs003`), FILES-860.
+- Run before the commit, same product code: golden full (cobol85 510/510, cobol85_pp 459/459, koopa 1/1, koopa_free 1/1, 0 differ), three_ways 11 (1 ignored), file_cases 17, two_runs 98.
+- Limits, told in the guide: containers, PrivateTmp and NFS hosts have a /var/tmp of their own.
+- Not shown: the page BKCGCGRMSCS003 of 2.2 Update 2 and 2.3 (not in reference/, the mirror did not answer); the texts cite HRLHLHDRMF01U923 and 2.3 Update 1.
 
 ## Notes for others
 - 2026-12-26 00:46 pm: note (T0594 review): the RM tests pin exact refusal messages; when you clear a refused directive of the list, do not just update the expected text: implement or refuse the IBMCOMP subset / CALL flag effects first.
@@ -217,3 +216,14 @@ Notes:
 **Proposed for cases.md:** "A replacement in one step becomes a write in place: kill, I/O error and full disk in the middle; is the complete copy kept, and does the next OPEN see it?"
 
 **Join:** `meta.rs` VERSION is 46 here; take the highest of the batch plus 1.
+
+## Review 3 (PASS)
+
+FBR-051, 79cb532f3: PASS. By reading; nothing built or run here (your counts: two_runs 98, file_cases 17, three_ways 11).
+1. Broken-off write: answered. A complete, synced `.whole` exists before the first old byte changes, stays once old bytes were touched, and the message names it. OPEN by each name, INPUT and OUTPUT, is refused. FBR-105, with a kill and an I/O error, in run, compiled and Java, for MF indexed and relative and GC indexed. A full disk leaves both names as they were (FBR-107).
+2. Closed folder: the same with the copy in /var/tmp (FBR-106). If no copy can be made, a warning says so before the write. Guide in English: old, new, what to do; its message is compared with the program in all three languages.
+3. Marks and hard links: the marks of others count without an own mark, and one that cannot be opened is warned about (FBR-108). Containers, PrivateTmp and NFS are told.
+Notes, none holds it up:
+- N1, one line, worth taking along: a failed own mark is warned about only if the run writes (`one_path.rs:1133`, `CobolFile.java:5388`), but `execution.md:1491` says a warning always tells it. With OPEN INPUT and no mark, a writer by the other name gets 00 instead of 9/065, without a word. Drop the condition in both; FBR-108 also does not check the text of this warning. C4 M0 R2 G0 U6.
+- N2: the copy in /var/tmp has a predictable name and is opened with create and truncate (`in_place.rs`, `made`; Java `copied`). A file or link another user put there first is written through, so "only the user can read it" can be false. Delete it first, then create it as new only. C4 M0 R2 G0 U4.
+- N3: many systems clear /var/tmp by age (systemd: 30 days by default). For a closed folder, copy and note then go, and the mixed file opens without a word. Add a line to the guide. C4 M0 R2 G0 U4.

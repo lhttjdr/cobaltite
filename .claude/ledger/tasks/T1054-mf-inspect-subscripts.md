@@ -2,17 +2,17 @@
 id: T1054
 title: INSPECT - subscripts once and before, TRAILING, functions
 short: INSPECT 下标求值与 TRAILING
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 5
 owner: runtime-engineer
-worktree: ../koopa-rs-t1046-b295
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1046-joined
+branch: t1046-joined
 depends: [T0892, T1046]
 claims: [crates/cobaltite-interp (INSPECT), crates/cobaltite-ir, crates/cobaltite-java (INSPECT)]
-progress: 70
-batch: 295
+progress: 90
+batch: 296
 ---
 
 ## Brief
@@ -30,6 +30,11 @@ From the audit T0892 (tasks/T0892-*.md, section Defects, with causes and lines; 
 - 2026-12-29 09:10 → 2026-12-29 10:33 runtime-engineer (between T0963 and T0983)
 
 ## Result
+
+2026-12-29 14:23 INSPECT evaluates subscripts once; TRAILING by the new rule `types.inspect-trailing`; TALLYING of a function runs (it was refused in the joined tree until run 2). STF-096, 098, 099, 106 are right.
+
+Tree koopa-rs-t1046-joined, all staged, NOT committed: after the last run three points were corrected by reading only (ISO1985.toml has no TRAILING, CTL-211 a program of its own, hashes.tsv to be regenerated for ISO). Copy: ~/.cobaltite/patches/batch296/strings-tree.patch on f8c6d4dc7.
+Still to run: ~/.cobaltite/scratch-moved/t1086/run4.sh (check, options dump written anew, rules, ir, runtime, interp, native, llvm, java, 8 test files of cli), then commit, then precheck.sh. Golden full was green in run 2; the grammar did not change after it.
 
 ## Notes for others
 

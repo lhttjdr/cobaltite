@@ -12,7 +12,7 @@ branch: t1069-occurs-unbounded
 depends: [T1049]
 claims: [crates/cobaltite-semantics (layout), crates/cobaltite-ir, crates/cobaltite-java]
 progress: 95
-commits: [025c897e3]
+commits: [025c897e3, e5f8d9735, fecba4e4a]
 batch: 295
 ---
 
@@ -25,6 +25,9 @@ Rows 190 and 191 of the table of tables and SORT (tasks/T1049-*.md): valid by th
 `design/cases/tables-sort.tsv` of the worktree: TABLE-190, 191 (now run and compiled; Java `no`) and TABLE-454 to 492, each with page and version; the programs are in `apps/cobaltite-cli/tests/table_cases.txt`. Pages: HRLHLHPDF40F (3.0 to 12.0), GUID-4336DCA4 (syntax; not in 2.3), GUID-EE81BF4C (ALLOCATE), GUID-B0078DBA (JSON PARSE), HRCDRHCDIR6Q (SSRANGE), Enterprise COBOL 6.5 LR pp. 208-210, 321, 324, 330, 360, 394, 547 and PG p. 96, cobc 3.2 measured.
 
 ## Log
+
+- 2026-12-29 14:03 Merge fecba4e4a: batch295 at 82e4e6451. Check 0 warnings; cobaltite-rules, table_cases (527 cases), strings_cases, micro_focus_prototypes/conventions, prototypes, messages_in_source_encoding, java unspecified green. One red came from batch295: the guide test in strings_cases.rs expected six code blocks, the guide has nine; corrected in the merge. Not run: call_cases, data_cases, directive_cases, three_ways, golden, NIST, precheck.
+- 2026-12-29 13:41 Merge e5f8d9735: batch295 at 4876a5bf6 (with T0691) into the branch; check 0 warnings, all that tests-for.py names for 025c897e3 green but three_ways with a selection (not run: the tree has no COBALTITE_THREE_WAYS). New by the merge: JSON/XML GENERATE of such a group works, TABLE-517 to 519; TABLE-486 and 497 have `graph unknown` (address from ALLOCATE). batch295 from 735ab9190 to 524dc5ba6 does not compile: crates/cobaltite-ir/src/functions.rs lines 193-194 are left over. Its conflicts with e5f8d9735 are five small unions; the answers are in ~/.cobaltite/patches/batch295/t1069/res3.py.
 
 - 2026-12-29 13:08 Compiled and tested. Found by the run and corrected: Java put a MOVE to a part of a record at an address into the whole record (texts.rs, `based_part` in `moved`; TABLE-486); the RETURNING refusal came after URR069 (calls.rs, TABLE-495); two lines of the guide passed column 72 and its STRING example was refused for MF (UDT043); OCCX/OCCY need STICKY-LINKAGE"2" in Java. New: TABLE-516 (SSRANGE"3", Java no).
 
@@ -47,7 +50,8 @@ Rows 190 and 191 of the table of tables and SORT (tasks/T1049-*.md): valid by th
 - 2026-12-29 11:11 → 2026-12-29 11:35 runtime-engineer
 - 2026-12-29 12:00 → 2026-12-29 12:02 runtime-engineer
 - 2026-12-29 12:10 → 2026-12-29 13:08 runtime-engineer (with T0691; much of it waiting for places on the machines)
-- 2026-12-29 13:09 → (open) runtime-engineer (merge of batch295)
+- 2026-12-29 13:09 → 2026-12-29 13:41 runtime-engineer (merge of batch295)
+- 2026-12-29 13:56 → 2026-12-29 14:03 runtime-engineer (merge of batch295 at 82e4e6451)
 
 ## Result
 
@@ -182,3 +186,4 @@ Notes:
 **Not checked:** anything that needs the new Rust code compiled, such as the generated Java of T1069 and all of T0789. I also did not open the manual pages again for T0789.
 
 **Proposed line for `cases.md`:** "A guard (`%not`) added to a grammar rule: which words does the helper take in the dialects where they are ordinary names? One case with such a name for IBM."
+- 2026-12-29 13:43 pm: e5f8d9735 (merge of 4876a5bf6) green; the second merge waits for a tip of batch295 that compiles.

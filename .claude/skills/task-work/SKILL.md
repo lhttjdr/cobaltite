@@ -21,6 +21,7 @@ The ledger is `/home/demo/Workspaces/koopa-rs/.claude/ledger/`, always at this a
 - Never edit another task file or `board.md`, and never commit `.claude/` in a task branch.
 - An open point you find goes into your report; the PM makes it a task.
 - Scratch files and scripts go into a subfolder of the scratchpad named after the task. The scratchpad is shared by all agents. It lies in memory (/tmp, 7.7 GB for everybody): what is larger than about 50 MB (browsers, unpacked manuals, page images, Java classes of many runs) goes to `~/.cobaltite/scratch-moved/<task>`, and old runs are deleted by their author. No script lies directly in the scratchpad, and none is imported by a common name (`ed`, `util`): `import ed` once ran the script of another task and changed 12 files.
+- Delete only by a literal absolute path inside your own scratch folder or worktree, never `../x`, never by a name another agent chose. A command that writes or deletes after a `cd` joins them with `&&` (`cd <folder> && …`): with `;` a failed `cd` lets the rest run in the wrong folder. A mistake is reported at once, as with every deletion you are not sure of.
 
 ## Case table before the code
 

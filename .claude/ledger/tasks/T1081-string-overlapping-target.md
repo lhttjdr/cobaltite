@@ -2,17 +2,18 @@
 id: T1081
 title: STRING whose sender overlaps the target takes bytes that were already changed (MF, NUM-422)
 short: MF：STRING 源与目标重叠时结果错
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 2
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1045-on-295
-branch: t1045-overlap-on-295
+worktree: /home/demo/Workspaces/koopa-rs-t0922-t1045-joined
+branch: t0922-t1045-joined
 depends: [T1045]
 claims: [crates/cobaltite-interp]
-progress: 90
+progress: 95
 batch: 295
+commits: [44ca0a65b]
 ---
 
 ## Brief
@@ -22,6 +23,7 @@ Row NUM-422 of design/cases/rules-to-code.tsv (branch t0997-mf-research), HRLHLH
 ## Log
 
 - 10:52 to 11:12: written with T1045, not compiled; same worktree, patch and commands, see T1045. `Stringing::one_by_one` in run and compiled, `putOneByOne` in Java; case NUM-422.
+- 2026-12-29 13:52: commit 44ca0a65b on f8c6d4dc7, precheck ok (501 s). Results and what was corrected: T1045, "On f8c6d4dc7".
 
 ## Time
 
@@ -112,3 +114,16 @@ I read everything and compiled nothing. I ran only cobc 3.2, main's old binary a
 Proposed line for `cases.md`: "An operand which is read again in a loop: also as a function, whose argument the loop changes."
 
 - 12:06: on 569d9b11d, see the last section of T1045. Waits for a machine.
+
+## Review 3 (RETURN)
+
+**44ca0a65b (T1045, T1081, T1082): RETURN, small.** One defect, in `check` only. I found nothing to correct in run, compiled or Java. By reading; no build and no run of the new code.
+1. **`check` says of valid file statements that the run stops, and it does not.** `crates/cobaltite-semantics/src/overlaps.rs`, `shared`. Missed before: until this commit the check never told anything. C 6, M 2, R 5, G 1, U 8.
+   - **WRITE** (REWRITE and RELEASE share the arm): `read` and `changed` are both all named items, so ADVANCING counts as an operand. `WRITE R FROM LINE-AREA AFTER ADVANCING SPACING-N LINES`, with SPACING-N in LINE-AREA, is told as "WRITE with … the run stops here by default (URR061)". So is `WRITE R AFTER ADVANCING RN`, with RN in R and no FROM. The run only pairs the FROM item with the record (`crates/cobaltite-ir/src/shared.rs`, `is_file`). The graph of main's older binary has SPACING-N as a read of that WRITE.
+   - **READ, RETURN**: `read` is every implicit write, so FILE STATUS counts too (`tests/uses.rs:217` lists `FS Write`). `READ F INTO WS`, with FS in WS, is told; the run has no such pair.
+   - **Correction**: compare only the FROM item with the record, and only the records of the file with the INTO item. `operands_which_share_storage_hrlhlhdpf60ru031` has no file statement: add READ, RETURN, WRITE, REWRITE and RELEASE, each told and not told, with these three programs. With that done and green I need not see it again.
+**In order:** review 3 is answered (a receiver is not paired with itself, both hexadecimal loops ask, rows NUM-524 to 529 and 580). I found no valid program settled by a page that stops in the run: MF excepts one data description entry, but not for UNSTRING, INSPECT and INITIALIZE, whose pages say so; IBM keeps the same first byte and the one-character fill. The three ways ask before the statement; the late receivers and URR068 are told in the guide. The message names `[unspecified]` and `--unspecified URR061=<level>`. The guide (en in full, zh and ja in part) says who stops and what to do. NUM-492 to 495 are left for T1046.
+**Notes (do not hold)**
+- `check` is silent where literals settle it, as IBM `MOVE X(3:6) TO X(1:6)`, and for `WRITE R FROM R`, which the run refuses. The guide says "where the descriptions of the items alone tell it", so nothing false is told. C 3, M 1, R 4, G 0, U 7.
+- Bit items with a variable subscript can be refused without a common bit; already in found.md. C 4, M 0, R 1, G 0, U 4.
+**Proposed line for cases.md:** "A check built on the list of uses: which uses are operands of the rule, and which are only named (ADVANCING, FILE STATUS, keys, lengths)?"

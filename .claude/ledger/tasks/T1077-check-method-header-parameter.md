@@ -2,7 +2,7 @@
 id: T1077
 title: Micro Focus classes: check says that a parameter described in the header of a method or indexer is not defined
 short: MF 类：方法头里的参数被报未定义
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1077-header-parameters
 branch: t1097-operator-unit (with T1097)
 depends: [T1027]
 claims: [crates/cobaltite-semantics (check of classes)]
-progress: 100
+progress: 95
 batch: 295
 ---
 

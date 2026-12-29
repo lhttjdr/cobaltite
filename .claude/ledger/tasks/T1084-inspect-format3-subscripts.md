@@ -2,17 +2,17 @@
 id: T1084
 title: INSPECT TALLYING ... REPLACING evaluates its subscripts late
 short: INSPECT 第三格式下标求值过晚
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 1.5
 owner: runtime-engineer
-worktree: ../koopa-rs-t1046-b295
-branch: t1046-b295
+worktree: /home/demo/Workspaces/koopa-rs-t1046-joined
+branch: t1046-joined
 depends: [T1054]
 claims: [crates/cobaltite-interp]
-progress: 60
-batch: 295
+progress: 90
+batch: 296
 ---
 
 ## Brief
@@ -29,6 +29,11 @@ Found in T1054: X3.23-1985 VI-99 rule 15 (and RM/COBOL) say once, before the for
 - 2026-12-29 10:34 → 10:39 runtime-engineer (writing; tests to come)
 
 ## Result
+
+2026-12-29 14:23 Format 3 of INSPECT evaluates once at the start (MF, IBM, ISO, RM). STF-242 to 244 are settled and right.
+
+Tree koopa-rs-t1046-joined, all staged, NOT committed: after the last run three points were corrected by reading only (ISO1985.toml has no TRAILING, CTL-211 a program of its own, hashes.tsv to be regenerated for ISO). Copy: ~/.cobaltite/patches/batch296/strings-tree.patch on f8c6d4dc7.
+Still to run: ~/.cobaltite/scratch-moved/t1086/run4.sh (check, options dump written anew, rules, ir, runtime, interp, native, llvm, java, 8 test files of cli), then commit, then precheck.sh. Golden full was green in run 2; the grammar did not change after it.
 
 ## Notes for others
 
