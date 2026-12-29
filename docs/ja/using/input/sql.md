@@ -515,6 +515,7 @@ PROCEDURE DIVISION.
 | `PIC S9(4) COMP`、`COMP-5`、`BINARY` でない標識変数 | `one is a signed integer of 2 bytes` | `PIC S9(4) COMP` |
 | ブロックの外の `:T(1)`、`:T(J)`、`:V(1:2)` | `has a subscript or is a part of an item` | `OCCURS` のない項目に `MOVE` |
 | 集団項目の表の項目だけを書いた `:TG.K` | `is an item of the table` | 表全体 `:TG`、または項目ごとの表 |
+| 同じ項目で、その表の中に表か集団項目があるもの | `which has a table or a group in it` | 要素を、他の表の中にない表へ `MOVE` し、それを使う |
 | `PIC A` の項目 | `a PIC A item cannot be a host variable` | `PIC X` |
 | 編集項目 | `an edited item cannot be a host variable` | 編集でない項目との間で `MOVE` |
 | 小数のある 2 進項目 `PIC S9(4)V99 COMP` | `is an integer, without a scale` | `COMP-3` |

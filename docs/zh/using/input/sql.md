@@ -515,6 +515,7 @@ PROCEDURE DIVISION.
 | 不是 `PIC S9(4) COMP`、`COMP-5` 或 `BINARY` 的指示变量 | `one is a signed integer of 2 bytes` | `PIC S9(4) COMP` |
 | 块之外的 `:T(1)`、`:T(J)` 和 `:V(1:2)` | `has a subscript or is a part of an item` | 用 `MOVE` 移到没有 `OCCURS` 的数据项 |
 | 单独使用集团项表中的数据项 `:TG.K` | `is an item of the table` | 整个表 `:TG`，或为每个数据项各用一个表 |
+| 同上，而该表中还有表或集团项 | `which has a table or a group in it` | 用 `MOVE` 把元素送到不在其他表中的表，再使用它 |
 | `PIC A` 数据项 | `a PIC A item cannot be a host variable` | `PIC X` |
 | 编辑数据项 | `an edited item cannot be a host variable` | 与非编辑数据项之间用 `MOVE` 传送 |
 | 带小数的二进制数据项 `PIC S9(4)V99 COMP` | `is an integer, without a scale` | `COMP-3` |

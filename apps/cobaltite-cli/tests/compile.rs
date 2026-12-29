@@ -3008,18 +3008,19 @@ fn comp_and_iso_switches_are_not_supported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// An item in a table of tables is no host table of SQL, which has one subscript: `run`, `compile` and `java` refuse it before
-/// anything runs, however many subscripts it has.
+/// Pro*COBOL: an item in a table of tables is no host variable (Programmer's Guide 10.2, 7-16; Database Error Messages 10.2, PCB-00240),
+/// an element of it neither (7-3), nor the table with it and the group around that (4-17, 7-16). `run`, `compile` and `java` refuse
+/// each before anything runs, with a remedy which is allowed. PHV-315, 373, 408 and 409 of design/cases/procobol-host-variables.tsv.
 #[test]
 fn a_table_of_tables_is_no_host_table() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("host-table-of-tables-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
     for (host, told) in [
-        ("O", "O needs 2 subscripts, not 1"),
-        ("O(1)", "O needs 2 subscripts, not 1"),
-        ("O(1, 1)", "O needs 2 subscripts, not 1"),
-        ("R", "not supported: :R, as it has groups in it, or a table in a table"),
-        ("T", "not supported: :T, as it has groups in it, or a table in a table"),
+        ("O", ":O, as it is an item of the table R, which has a table or a group in it, or is in a table, and so is no host variable either"),
+        ("O(1)", "the host variable :O(1) has a subscript or is a part of an item, which Pro*COBOL takes only in a block of PL/SQL (Programmer's Guide 10.2, 7-3); MOVE it to an item without OCCURS"),
+        ("O(1, 1)", "the host variable :O(1, 1) has a subscript or is a part of an item, which Pro*COBOL takes only in a block of PL/SQL (Programmer's Guide 10.2, 7-3); MOVE it to an item without OCCURS"),
+        ("R", "not supported: :R, as it has groups in it, or a table in a table: a table of groups has no table and no group in it (Pro*COBOL Programmer's Guide 10.2, 7-16); use a table for each item"),
+        ("T", "write the items, and MOVE those of a table which has a table or a group in it to a table which is in no other"),
     ] {
         let source = work.join("a.cbl");
         let lines = [

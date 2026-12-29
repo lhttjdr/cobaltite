@@ -3046,6 +3046,23 @@ impl Lowerer<'_> {
         }
     }
 
+    /// Whether Pro*COBOL takes a group as a host variable, by the items in it: it is in no table and has no group in it but a VARCHAR, and a
+    /// table of groups has no table either (Programmer's Guide 10.2, 4-17, 7-16).
+    fn is_whole_host(&self, name: &Rc<Tree>, group: Target) -> bool {
+        let Definition::Item(id) = group.definition else { return false };
+        let Some((_, l)) = self.around(group.program) else { return false };
+        let items = &l.program.items;
+        if std::iter::successors(items[id].parent, |&i| items[i].parent).any(|i| items[i].occurs.is_some()) {
+            return false;
+        }
+        let is_table = items[id].occurs.is_some();
+        let is_one_value = |c: ItemId| {
+            let is_in_table = is_table || items[c].occurs.is_some();
+            !items[c].is_group() || self.external_for(group.program, c).is_some() || matches!(self.varchar(name, Target { definition: Definition::Item(c), ..group }, is_in_table), Ok(Some(_)))
+        };
+        items[id].children.iter().filter(|&&c| items[c].redefines.is_none()).all(|&c| !(is_table && items[c].occurs.is_some()) && is_one_value(c))
+    }
+
     /// The host variables which a `hostParameterSpecification` stands for. There
     /// are several if it is a group: a host structure.
     fn host(&self, spec: &Rc<Tree>) -> Result<Vec<Host>> {
@@ -3062,10 +3079,13 @@ impl Lowerer<'_> {
         if self.oracle.is_some() {
             let items = &main_l.program.items;
             let table = std::iter::successors(items[main_id].parent, |&i| items[i].parent).find(|&i| items[i].occurs.is_some());
-            if let Some(table) = table {
-                let table = items[table].name.as_deref().unwrap_or("FILLER");
-                let why = format!("as it is an item of the table {table}, and a table of groups is a host variable only as a whole (Pro*COBOL Programmer's Guide 10.2, 7-16); write :{table}, or use a table for each item");
-                return error(spec, format!("not allowed: {}, {why}", host_name(spec)));
+            if let Some(id) = table {
+                let table = items[id].name.as_deref().unwrap_or("FILLER");
+                let why = match self.is_whole_host(&node, Target { definition: Definition::Item(id), ..target }) {
+                    true => format!("and a table of groups is a host variable only as a whole (Pro*COBOL Programmer's Guide 10.2, 7-16); write :{table}, or use a table for each item"),
+                    false => "which has a table or a group in it, or is in a table, and so is no host variable either (Pro*COBOL Programmer's Guide 10.2, 7-16); MOVE its elements to a table which is in no other, and use that".into(),
+                };
+                return error(spec, format!("not allowed: {}, as it is an item of the table {table}, {why}", host_name(spec)));
             }
         }
         let out = self.expanded(spec, &node, target, &host_name(spec))?;
@@ -3341,9 +3361,19 @@ impl Lowerer<'_> {
                     continue;
                 }
                 if self.oracle.is_some() {
+                    let mut groups = items[id].children.iter().filter(|&&c| items[c].redefines.is_none() && items[c].is_group());
+                    let has_table = groups.clone().any(|&c| items[c].occurs.is_some());
+                    let are_whole = groups.all(|&c| self.is_whole_host(node, Target { definition: Definition::Item(c), ..target }));
                     let why = match all.is_some() {
-                        true => "a table of groups has no table and no group in it (Pro*COBOL Programmer's Guide 10.2, 7-16); use a table for each item",
-                        false => "a host variable which is a group has no group in it, but for a VARCHAR (Pro*COBOL Programmer's Guide 10.2, 4-17); write the groups in it, or the items",
+                        true => "a table of groups has no table and no group in it (Pro*COBOL Programmer's Guide 10.2, 7-16); use a table for each item".to_string(),
+                        false => {
+                            let remedy = match (are_whole, has_table) {
+                                (true, false) => "write the groups in it, or the items",
+                                (true, true) => "write the groups in it, and the items beside them",
+                                (false, _) => "write the items, and MOVE those of a table which has a table or a group in it to a table which is in no other",
+                            };
+                            format!("a host variable which is a group has no group in it, but for a VARCHAR (Pro*COBOL Programmer's Guide 10.2, 4-17); {remedy}")
+                        }
                     };
                     return error(spec, format!("not supported: {written}, as it has groups in it, or a table in a table: {why}"));
                 }

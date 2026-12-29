@@ -97,7 +97,7 @@ The rules for PHV-268 to PHV-404, PHV-406 and PHV-407. "PCB-" is a message of th
   - The query of a cursor has the same: DECLARE makes `substituted` of `Query::Text`, which `Query::sent` gives to the database at OPEN (PHV-406). A group is refused there, so only names are put together.
   - The check for characters other than ASCII (`text_in_nls_lang`) reads the sent text, of a statement and of a query, so a name on two lines which is not ASCII is no text for the database (PHV-407).
   - The n-th use of a name in the text takes the n-th host variable of that name, as two FILLERs have one name, and one item can have an indicator at one place only (PHV-400).
-- **Which items it has**: those one level below, without what redefines another (2-13), with FILLER (2-12, inferred). A VARYING item and, with VARCHAR=YES, a group of two items of level 49 are one value (4-17, 4-21). Any other group in it is refused (PCB-00203), a table in a table of groups too (PCB-00238).
+- **Which items it has**: those one level below, without what redefines another (2-13), with FILLER (2-12, inferred). A VARYING item and, with VARCHAR=YES, a group of two items of level 49 are one value (4-17, 4-21). Any other group in it is refused (PCB-00203), a table in a table of groups too (PCB-00238). The remedy in the message is a host variable: the whole table only where `is_whole_host` takes it, else a table which is in no other (PHV-408, 409).
 - **Its indicators**: a group, or a table of half-words, for the first items (4-20, PCB-00202); for a group with tables only a group of tables (7-4, PCB-00201); for a table of groups a table of groups, or one elementary table (7-16). With that one, a row which is sent with an indicator below 0, or whose columns give different ones, is the point USQ139 (`Host::shares_indicator`), as no page tells which column the element is of. An indicator is a signed integer of 2 bytes (4-18, PCB-00229). A single item (4-20) or, for tables, one table (7-4) is refused.
 - **`:V :I`** is an indicator wherever `:V:I` is (4-19), with blanks, a new line or a comment between them. In a prepared text nothing is joined: it is the program's own.
 - **FOR**: its host variable is no place-holder of the statement. `for_of_pro_cobol` of the runtime takes its number once, at the start of the statement, and the rest of the code has a constant. It stands before INSERT, UPDATE, DELETE, EXECUTE, FETCH and OPEN (7-12) and statements of descriptors (10-7).
@@ -110,7 +110,7 @@ The rules for PHV-268 to PHV-404, PHV-406 and PHV-407. "PCB-" is a message of th
 - **No host variable of Pro\*COBOL**: an item with a subscript outside a block (7-3), an item of a table of groups by itself (PCB-00240), PIC A and an edited item (4-16), a binary item with decimals (4-13, PCB-00209). Refused when the program is read, with the page and the remedy, so also in a paragraph which is never reached.
 - **check, lint and graph** go by the same rules for all rows of this section, which PHV-401 stands for:
   - `check --for run`, `compile` and `java` tell each form that is refused when the program is read, at its line, with the text of the run or the code of its point; a program of accepted forms has none (`groups_and_for_of_pro_cobol_4_17_7_13_usq137`). What is only known at the statement, is told by the run: FOR of 0 (USQ138) and below 0, `FOR :n OPEN` of a prepared query, and the value of an indicator (USQ139).
-  - The graph has a `USES` edge with access `read` to each item of a group in VALUES and of its indicators, and to the host variable of FOR (the same test).
+  - The graph has a `USES` edge with access `read` to a group in VALUES and to its group of indicators, as the statement names them, and to the host variable of FOR. A write of an item of the group reaches the statement, as the graph counts storage (the same test).
   - lint has one rule here, the literal in FOR (`a_literal_in_for_is_a_remark_7_13_e_40`).
 
 ### Valid programs which look like a refused one
@@ -151,6 +151,5 @@ They go on running; each has a row "must go on".
 
 ## Known limits
 
-- The rows with the state `defect` are not right yet. Each has a program in `apps/cobaltite-cli/tests/oracle-defects`, and `defects_with_the_database` fails when one is right, so that its row is changed.
-- `FOR :n` of 0 is refused, though 8.0.5 (10-12) says that no rows are processed.
+- A row with the state `defect` is not right yet; there is none now. Each has a program in `apps/cobaltite-cli/tests/oracle-defects`, and `defects_with_the_database` fails when one is right, so that its row is changed.
 - Rows of Java through DBMS_SQL (a JA16SJIS database) tell no warnings.

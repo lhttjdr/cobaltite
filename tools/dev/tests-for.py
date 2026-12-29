@@ -552,15 +552,19 @@ class Needed:
             if crate not in self.crates and not (crate == "cobaltite-rules" and target in documents):
                 targets[crate].append((target, why))
         for crate, all_ in targets.items():
-            yield f"{CARGO} -p {crate} " + " ".join(f"--test {t}" for t, _ in all_), short([w for _, why in all_ for w in why])
+            by_features = defaultdict(list)
+            for target, why in all_:
+                by_features[self.features(crate, target)].append((target, why))
+            for features, some in by_features.items():
+                yield f"{CARGO} -p {crate}{features} " + " ".join(f"--test {t}" for t, _ in some), short([w for _, why in some for w in why])
         is_whole = lambda crate, target: crate in self.crates or (crate, target) in whole or crate == "cobaltite-rules" and target in documents
         for (crate, target), tests in self.some.items():
             if not is_whole(crate, target):
                 where = target if target == "--lib" else f"--test {target}"
-                yield f"{CARGO} -p {crate} {where} -- {' '.join(tests)}", short([w for why in tests.values() for w in why])
+                yield f"{CARGO} -p {crate}{self.features(crate, target)} {where} -- {' '.join(tests)}", short([w for why in tests.values() for w in why])
         for (crate, target, test), ids in self.cases.items():
             if not is_whole(crate, target) and test not in self.some.get((crate, target), {}):
-                yield f"COBALTITE_CASES={','.join(ids)} {CARGO} -p {crate} --test {target} -- {test}", f"{len(ids)} changed cases"
+                yield f"COBALTITE_CASES={','.join(ids)} {CARGO} -p {crate}{self.features(crate, target)} --test {target} -- {test}", f"{len(ids)} changed cases"
         for command, why in self.others.items():
             yield command, short(why)
         if self.ways:
@@ -568,6 +572,14 @@ class Needed:
         for test, why in self.databases.items():
             only = f"COBALTITE_STATEMENTS={os.path.commonprefix(sorted(self.statements))} " if self.statements and test == "statements_of_pro_cobol" else ""
             yield f"{only}COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh {test}", f"needs a database: {short(why)}"
+
+    def features(self, crate, target):
+        """The option for a file of tests which is empty without a feature: cargo runs none of its tests then, and says ok."""
+        for root in self.tree.roots:
+            if (package(root), root.rsplit("/", 1)[1][:-3]) == (crate, target):
+                found = re.search(r'^#!\[cfg\(feature = "([\w-]+)"\)\]', self.tree.read(root), re.M)
+                return f" --features {found[1]}" if found else ""
+        return ""
 
     def told(self):
         out = [f"{len(self.files)} files differ from {self.base[:9]}"]

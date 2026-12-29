@@ -549,6 +549,7 @@ These forms ran before with the answers of a description, some with a database t
 | an indicator which is not `PIC S9(4) COMP`, `COMP-5` or `BINARY` | `one is a signed integer of 2 bytes` | `PIC S9(4) COMP` |
 | `:T(1)`, `:T(J)` and `:V(1:2)` outside of a block | `has a subscript or is a part of an item` | `MOVE` it to an item without `OCCURS` |
 | an item of a table of groups by itself, `:TG.K` | `is an item of the table` | the whole table, `:TG`, or a table for each item |
+| the same where the table has a table or a group in it | `which has a table or a group in it` | `MOVE` the elements to a table which is in no other, and use that |
 | a `PIC A` item | `a PIC A item cannot be a host variable` | `PIC X` |
 | an edited item | `an edited item cannot be a host variable` | `MOVE` it to or from an item which is not edited |
 | a binary item with decimals, `PIC S9(4)V99 COMP` | `is an integer, without a scale` | `COMP-3` |

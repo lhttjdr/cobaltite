@@ -1,11 +1,10 @@
        IDENTIFICATION DIVISION.
-       PROGRAM-ID. ORAPHV042.
-      * Pro*COBOL with a database: group items, and items of the same
-      * name qualified with a point. Rows of design/cases/procobol-
-      * host-variables.tsv. The rows are read back by queries of the
-      * database, as text. Only the database decides whether it can
-      * delete from the first query: without it the program is refused
-      * there.
+       PROGRAM-ID. ORAPHV129.
+      * Pro*COBOL with a database: subscripted host tables. Rows of
+      * design/cases/procobol-host-variables.tsv. The rows are read
+      * back by queries of the database, as text. Only the database
+      * decides whether it can delete from the first query: without it
+      * the program is refused there.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -36,46 +35,47 @@
        01 I-ED PIC -(19)9.
        01 ROW-TEXT PIC X(80).
        01 ROW-IND PIC S9(4) COMP.
-       01 C20-G1.
-           05 C20-X PIC X(2) VALUE "a1".
-           05 C20-Y PIC S9(4) COMP VALUE 1.
-       01 C20-G2.
-           05 C20-X PIC X(2) VALUE "a2".
-           05 C20-Y PIC S9(4) COMP VALUE 2.
+       01 M16-TT.
+           05 M16-TK PIC S9(4) COMP OCCURS 3 TIMES.
+           05 M16-TV PIC X(3) OCCURS 3 TIMES.
+           05 M16-TI PIC S9(4) COMP OCCURS 3 TIMES.
+           05 M16-TK2 PIC S9(4) COMP OCCURS 2 TIMES.
+       01 M16-N PIC S9(4) COMP.
+       01 M16-J PIC S9(4) COMP.
        PROCEDURE DIVISION.
        MAIN-P.
            EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
            EXEC SQL DELETE FROM (SELECT K, V FROM (SELECT 1 K, 1 V
              FROM DUAL) MODEL DIMENSION BY (K) MEASURES (V)
              RULES (V[2] = V[1])) END-EXEC.
-      * c20: group items, and items of the same name qualified with a
-      * point (10.2 4-17, 4-18).
+      * m16: subscripted host tables (10.2 7-3, 7-10: invalid; 4-17).
            EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
-             'DROP TABLE CBL_C20'; EXCEPTION WHEN OTHERS THEN NULL; END;
+             'DROP TABLE CBL_M16'; EXCEPTION WHEN OTHERS THEN NULL; END;
              END-EXEC.
-           EXEC SQL CREATE TABLE CBL_C20 (X VARCHAR2(2), Y NUMBER)
-             END-EXEC.
+           EXEC SQL CREATE TABLE CBL_M16 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
            EXEC SQL COMMIT WORK END-EXEC.
-           EXEC SQL INSERT INTO CBL_C20 VALUES (:C20-G1) END-EXEC.
+           MOVE 11 TO M16-TK(1). MOVE 12 TO M16-TK(2). MOVE 13 TO
+               M16-TK(3).
+           MOVE "aaa" TO M16-TV(1). MOVE "bbb" TO M16-TV(2). MOVE "ccc"
+               TO M16-TV(3).
+           MOVE 0 TO M16-TI(1) M16-TI(2) M16-TI(3).
+           MOVE 1 TO M16-TK2(1). MOVE 2 TO M16-TK2(2).
+           MOVE 2 TO M16-N.
+           EXEC SQL INSERT INTO CBL_M16 VALUES (:M16-TK(M16-N),
+             :M16-TV(M16-N)) END-EXEC.
            PERFORM SHOW.
-           EXEC SQL INSERT INTO CBL_C20 VALUES (:C20-G2.X, :C20-G1.Y)
-             END-EXEC.
-           PERFORM SHOW.
-           EXEC SQL SELECT 'zz', 9 INTO :C20-G2 FROM DUAL END-EXEC.
-           PERFORM SHOW.
-           DISPLAY C20-X OF C20-G2 C20-X OF C20-G1.
-           MOVE C20-Y OF C20-G2 TO I-ED. DISPLAY "#" I-ED.
-           EXEC SQL DECLARE C20-R CURSOR FOR SELECT X||' '||Y FROM
-             CBL_C20 ORDER BY X END-EXEC.
-           EXEC SQL OPEN C20-R END-EXEC.
+           EXEC SQL DECLARE M16-R CURSOR FOR SELECT K||' ['||V||']' FROM
+             CBL_M16 ORDER BY K END-EXEC.
+           EXEC SQL OPEN M16-R END-EXEC.
            MOVE 0 TO SQLCODE.
            PERFORM UNTIL SQLCODE NOT = 0
              MOVE SPACES TO ROW-TEXT
-             EXEC SQL FETCH C20-R INTO :ROW-TEXT:ROW-IND END-EXEC
+             EXEC SQL FETCH M16-R INTO :ROW-TEXT:ROW-IND END-EXEC
              IF SQLCODE = 0 DISPLAY "db: " ROW-TEXT END-IF
            END-PERFORM.
-           EXEC SQL CLOSE C20-R END-EXEC.
-           EXEC SQL DROP TABLE CBL_C20 END-EXEC.
+           EXEC SQL CLOSE M16-R END-EXEC.
+           EXEC SQL DROP TABLE CBL_M16 END-EXEC.
            EXEC SQL COMMIT WORK RELEASE END-EXEC.
            STOP RUN.
        SHOW.
