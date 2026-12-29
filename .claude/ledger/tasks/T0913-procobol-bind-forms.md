@@ -90,3 +90,5 @@ To run at Oracle, in the one run of T0912 ("To run"): the suite `oracle` with th
 
 ## Notes for others
 - A group in VALUES for OpenESQL through ODBC (`bound_odbc`) has the same gap as R1: a task of its own.
+
+- 2026-12-29 12:20 pm: case table reviewed, usable after points 1 to 4: `~/.cobaltite/patches/batch295/t0913/table-review.md`. Decided: FOR with a literal accepted with a warning naming 7-13; EXECUTE/OPEN USING :G kept (row says inferred); FOR of 0 = no row, stop at the look, registered point as proposed there.

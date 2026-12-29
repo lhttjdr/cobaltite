@@ -8,7 +8,7 @@ size: M
 estimate_h: 2.5
 actual_min: 0
 progress: 0
-state: running
+state: planned
 worktree: /home/demo/Workspaces/koopa-rs-t0504-file-names
 branch: t0504-file-names (from b294-fix-rest)
 depends: T0243, T0499
@@ -24,6 +24,8 @@ The T0243 review (tasks/T0243-mf-3-2-file-name-mapping.md, Log 12:30) lists the 
 - 2026-12-29 12:06 - start, runtime-engineer
 
 ## Log
+
+- 2026-12-29 paused by the coordinator (written work goes to main first). Uncommitted in the worktree and never compiled: the mapping in crates/cobaltite-runtime/src/files.rs (`Points`, codes UFI061 to 075, lists and `$` of 4.1, COBDATA). Still missing: unspecified/files.toml, `unnoted`, configuration.rs, the unit tests of files.rs, Java, case file, docs, design rows.
 
 - 2026-12-25 pm: created from T0243 review item 3.
 

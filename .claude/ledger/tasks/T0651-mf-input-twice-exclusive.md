@@ -2,7 +2,7 @@
 id: T0651
 title: Micro Focus - two OPEN INPUT of one path with LOCKING IS EXCLUSIVE
 short: 同一文件打开两次
-state: running
+state: planned
 priority: high
 owner: manual-researcher
 size: S

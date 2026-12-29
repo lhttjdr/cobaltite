@@ -67,6 +67,7 @@ $R <machine> $W tools/dev/precheck.sh      # after the commit
 
 ## Result
 2026-12-29 12:06 USQ132: this tree still has it, from its committed base (610d76537 of T0912); the diff of T0971 adds nothing of it. Without it, on f954b0efc in this order, all in ~/.cobaltite/patches/batch295/: t0971/t0912-floating-on-f954b0efc.patch (T0912's withdrawal, the conflicts with USQ129 and USQ133 resolved), t0971/t1091-followup-after-floating.patch, t0971/t0971-after-floating.patch. The three applied: worktree ../koopa-rs-t0971-check, 97 points, registry, lists of the test, Java and docs (en, zh, ja) agree; javac clean; not compiled with cargo.
+2026-12-29 12:22 The web search for USQ134 and USQ128 as evidence: t0971/evidence-web-after-t0971.patch, after those three. USQ132 is withdrawn, so its line of the search is not needed. Without the three (tree with USQ132) it does not apply.
 
 
 ## Notes for others

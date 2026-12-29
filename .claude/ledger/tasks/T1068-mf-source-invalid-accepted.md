@@ -2,7 +2,7 @@
 id: T1068
 title: COPY, REPLACE and directives - invalid code accepted, check silent
 short: COPY/REPLACE：非法写法未报
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 4
@@ -44,6 +44,8 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
   - `refused_operand` is called for MF only. `LEADING ==:TAG:==` has to stop in the others too (IBM: "partial-word-1 consists of one text word", 6.5 pdf pp. 733, 743; cobc: syntax error), so its rule on the count needs a call and a page for each dialect.
   - Tests which must stay green: `ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694`, `micro_focus_replaces_parts_of_words_between_separators` (parser issues.rs), DIFFERENCES_COPIED (interp, Java programs.rs), `a_tag_between_colons_is_one_text_word_hrlhlhglos01` (guide_replace.rs: its name is wrong then).
 - 2026-12-29 12:06 Review 2 and the colon written, not built. 145452925 is merged into the tree without a commit (MERGE_HEAD), T1068, T1073 and T1096 on top, all in the index. Patch: `~/.cobaltite/scratch-moved/t1068/after-join.patch` (against 145452925). rustfmt reads each changed file; the table and its programs agree (322 rows, 317 programs); `precheck.py text` on an unreferenced commit of the index tells one thing, see Result.
+- 2026-12-29 12:22 The two points of the last review are written, not built. (1) `ReplaceTrailing` takes a part with colons over its text-words (`reads_rest_of_part`, replacing.rs); rows CPR-089, CPR-090, RPL-057, RPL-058, tests `parts_of_words_with_colons_of_rm` (conditions.rs) and `leading_and_trailing_with_colons` (replacing.rs). The old binary gives the expected results of the four rows and of the five programs of the first test. (2) execution.md en, zh, ja: `:TAG:` is compared as three text-words; the table names the dialects which take such a part. 326 rows and 321 programs agree; rustfmt reads both files; the text part of precheck has the one known finding (program_area.rs:892). Patch written anew: `~/.cobaltite/scratch-moved/t1068/after-join.patch` (against 145452925).
+- Notes: `TRAILING ==(TAG)==` is not replaced in RM, as before, while `LEADING ==(TAG)==` is. The COPY pages of the RM/COBOL 12 Language Reference (pdf 60 on) have neither LEADING nor TRAILING; we take them for RM.
 
 ## Time
 
@@ -54,6 +56,7 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
 - 2026-12-29 11:44 to 11:46
 - 2026-12-29 11:47 to 11:50 (rows for the colon)
 - 2026-12-29 11:51 to 12:06 (review 2, colon, join)
+- 2026-12-29 12:07 to 12:22 (two points of the last review; part of it reading for T1114)
 
 ## Result
 

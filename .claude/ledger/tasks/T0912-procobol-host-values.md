@@ -2,7 +2,7 @@
 id: T0912
 title: Pro*COBOL - values in host variables: NULL, floating point, STRING, JUSTIFIED, conversions
 short: Pro*COBOL 变量取值与转换
-state: review
+state: running
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0912-procobol-values
@@ -345,3 +345,38 @@ T0912 step 3, change alone (step3-alone-after-floating.patch): **RETURN, short: 
 - PHV-146 (5-4 "undefined" against 4-8 "blanks"): refusing at the look is sound, and the row names both pages.
 
 **Proposed line for cases.md:** "A rule on the characters of a text, written twice: also with bytes which are not ASCII (SJIS trail bytes, U+3000, UTF-8), given as the database gives them, not as a Java String."
+
+## Review 7 (RETURN)
+
+T0912 step 3, second review (only my four points), by reading. Verdict: RETURN, small. The four points are answered in the code and Rust and Java agree. Two corrections are left, in docs, rows, a message and tests; no change of the design. They need no third look from me if the PM checks them.
+
+**To correct**
+1. The guide tells the cursor case as if it was measured (rest of my point 3).
+   - m17.py defines the columns before the execute, so ORA-00932 was measured for that order only. For a Pro*COBOL cursor (OPEN without defines, then FETCH) it is inferred. m18.py has this case and was never run. Only design/probes/procobol-sqlca/README.md:33 says so.
+   - docs/using/input/sqlca.md (en, zh, ja), the bullet "A DATE, TIMESTAMP, … is SQLCODE -932 … measured with 23.26.4", and "it is so for a NULL and for a query without a row too": add that this was measured for a query whose columns are defined before it is executed, and that a FETCH of a cursor is taken to be alike and is not measured yet.
+   - PHV-261 says "by SELECT INTO and FETCH" and cites oci-17.txt. FETCH is not in that file, and hosttextnum.cbl fetches only a DATE with a value (cursor E), no NULL and no query without a row. Split the FETCH part off as inferred and test it, or remove it. The probes README should name PHV-261 beside m18.py.
+   - docs/evidence/sql.md, "ORA-00932 comes when the query is executed", needs the same limit.
+2. The FETCH after one which ended with -3400 or -932 is refused as USQ117, and this is neither told nor tested (missed before for -3400; for -932 it is new).
+   - Scenario: a loop fetches '1', 'x', '3' into a number, tests SQLCODE, skips the bad row and goes on. The program ends at the next FETCH.
+   - The message (crates/cobaltite-description/src/sql.rs:6402, CobolSql.java:12051) says "ended at a row whose number its host variable cannot hold", which is false here. `what` of USQ117 in crates/cobaltite-rules/unspecified/sql.toml:852 has the same words.
+   - The guide has the USQ117 line (sqlca.md:127, zh and ja 129) only under numbers too large. Add it to the new bullets for texts and dates and to the two rows of the change table: CLOSE and OPEN again, or `TO_NUMBER` in the query.
+   - The only database test is fetch-after-too-large.cbl (PHV-174). Add one program for each code and a row.
+
+**The four points**
+1. Not ASCII: answered. I compiled the Java runtime with javac 17 and ran the probe of texts_into_numbers.rs: all 62 lines of texts-into-numbers.tsv give the expected column. The Rust side I only read.
+2. hostmanyrows.out: answered, `#  -2112` has two spaces.
+3. -932 for NULL, without a row and in `SELECT 5, SYSDATE`, and the array of PHV-250: the code, hosttextnum.out and oci-17.txt agree. Open only for the cursor, see 1 above.
+4. Change table: answered in en, zh and ja. All types are named, `TO_NUMBER` is there, UNSAFE_NULL has its row, and the heading says when the program stopped.
+
+**Rust and Java alike**
+- Both check the types before the first fetch at the same three places: SELECT INTO, FETCH of a cursor (after the end of a FOR UPDATE cursor), and FETCH of a cursor variable. The texts are the same, and both mark the cursor as stopped.
+- One difference: where the first row has an error of its own beside a DATE column, Java gives that error and Rust -932. The design page tells it; the guide does not. A note, no hold.
+
+**Not checked**
+- No cargo and no database: the Rust table test, hosttextnum*.cbl and text-number-*.cbl were not run by me. All rows for the database are `(ignored)` tests, so they need the Oracle run of the batch.
+- The staged tree equals step3-with-floating-on-610d76537.patch apart from its `index` lines. The guide_sqlerrd.rs change is in the floating patch, not in step3-alone, so step3-alone needs that one first.
+
+**Proposed line for cases.md**
+"A new error of a FETCH: what the next FETCH of that cursor does (refused, or which row), its message, guide line and test; and whether the measurement defined the columns before or after the execute."
+
+Trial files: /tmp/claude-1000/s/124976812947/scratchpad/t0912r4/. Nothing in the repositories was changed.

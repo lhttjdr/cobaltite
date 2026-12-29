@@ -2,7 +2,7 @@
 id: T1117
 title: Java goes on with 0 where run stops because an item holds no valid number (the check Java leaves out)
 short: Java 缺少“无有效数字”检查，结果错误
-state: running
+state: planned
 priority: high
 size: S
 estimate_h: 6

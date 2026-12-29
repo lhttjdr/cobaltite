@@ -52,10 +52,10 @@ Pages of Visual COBOL 12.0: szi1742952543271 CHAR, vae1742952543366 CHAR-VARYING
 - 2026-12-29 11:36 → 12:03 docs-writer
 
 ## Result
-Patch: /home/demo/.cobaltite/patches/batch295/t0970/t0970-t0972-on-569d9b11d-2.patch (T0972 included). Blocked: needs a machine.
+Patch: /home/demo/.cobaltite/patches/batch295/t0970/t0970-t0972-on-569d9b11d-3.patch (T0972 included; replaces -2). Blocked: needs a machine.
 
 - The types of OpenESQL of text, dates and times make their items and are host variables with OpenESQL (run, compiled, Java; through ODBC run and compiled). Design: design/openesql-sql-types.md, rows OST-001 to OST-032.
-- New points USQ135 (fraction of a record; unguaranteed: digits-of-the-value) and USQ136 (minutes of an offset before UTC; no value).
+- New points USQ135 (fraction of a record; unguaranteed: digits-of-the-value) and USQ136 (minutes of an offset before UTC; unguaranteed: sign-of-the-hour, after SQL_SS_TIMESTAMPOFFSET_STRUCT). The web search is in docs/evidence/sql.md.
 - Affected: none, as these declarations were reported as not understood.
 
 Tests, in this order (pool):

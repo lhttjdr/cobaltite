@@ -8,7 +8,7 @@ size: S
 estimate_h: 0.6
 actual_min: 0
 progress: 0
-state: running
+state: planned
 worktree: ../koopa-rs-t1007-sql
 branch: t1007-t0627-t0665
 depends: T0622

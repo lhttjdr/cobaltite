@@ -8,7 +8,7 @@ size: L
 estimate_h: 8
 actual_min: 0
 progress: 0
-state: running
+state: planned
 worktree: /home/demo/Workspaces/koopa-rs-t0614-hitachi
 branch: detached, from b294-fix-rest 183f1c474
 depends: T0589 T0607 T0608 T0609 T0610 T0611

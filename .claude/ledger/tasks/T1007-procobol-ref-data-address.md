@@ -2,7 +2,7 @@
 id: T1007
 title: Pro*COBOL - REF DATA of a parameter is not kept as an address
 short: Pro*COBOL：REF DATA 参数地址
-state: running
+state: planned
 priority: high
 size: S
 estimate_h: 3

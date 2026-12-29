@@ -95,6 +95,15 @@ Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.
 - (e) Before the fast-forward of a batch, merge-tester commits the ledger changes of the main checkout; if it did not,
   the board owner commits them right after the push.
 
+## Convergence (user, 2026-12-29: tasks were added faster than closed)
+
+- In work (`running` + `review` + `blocked` with code written) at most 40 tasks. Above it nobody starts new code or a new audit; agents finish, compile, commit. `new-task.py` refuses above the limit.
+- A finding is corrected in the task where it was found, when that task touches the place. Otherwise it is one line in `found.md` (place, what is wrong, page, found by). It becomes a task only when a program gives a wrong result, crashes, or valid code is refused in Micro Focus or Pro*COBOL, or when the user names it; lines on one place become one task.
+- A wrong result is never closed as a note only: it stays open in `found.md` or a task, and is counted in the reports.
+- A review has two rounds. The second looks only at the points of the first and at what the corrections changed. What it finds beyond them goes to `found.md`, unless the change itself brought a wrong result.
+- A batch has at most about 25 tasks of one or two areas, and closes when its trees are green. Written code waits for a compile at most half a day: new code is not written while older code has never been compiled.
+- After each batch: added, closed and in work are reported to the user. When more were added than closed, no new work is given out until it is turned round.
+
 ## EC2 time (user decision 2026-12-22)
 
 - Batches are collected for about 2–3 hours, or until a dependency chain needs one; not merged as soon as two or three tips are ready.
@@ -106,7 +115,7 @@ Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.
 
 - The box is started only for a round with tests due, and stopped as soon as the batch is done; never kept up to reach the 3 h limit. A round that finishes early ends early.
 - Collect first, then one round (user, 2026-12-26: "利用率很关键，要攒够任务，集中处理"): tasks are written, self-checked and reviewed without the box; a round is proposed only when about 8 tasks or more wait for tests (or the user asks), all tests start at once, and the batch merge test follows directly. Never for one or two tasks.
-- Before a task moves to `done/`, every follow-up its report names ("needs a task", "possible task", Open, Notes for others) is a task of its own or is settled in one line of its Log. No finished task keeps open work.
+- Before a task moves to `done/`, every follow-up its report names is settled in one line of its Log, by the section "Convergence": corrected in the task, a line in `found.md`, or (a wrong result only) a task.
 - A task made from a note in an old report or a doc is checked against the current code first (2026-12-26: 6 of 19 were done already).
 - Low load is a reason to stop (user, 2026-12-26): when the merge test is done and only one or two small test runs are left (CPU mostly idle), the PM stops the box at once and moves the rest to the next round. New tasks are not sent to the box near the end of a round; tests are collected so that they run together.
 - Only the PM runs `box.sh down` (2026-12-23: an agent took the box down while two other tasks still needed it). Agents leave the box up and remove their own line from `ec2.md`.

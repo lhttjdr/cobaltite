@@ -2,13 +2,13 @@
 id: T1120
 title: Endless recursion of a program or function with LOCAL-STORAGE aborts with a core dump instead of a message
 short: 无限递归时崩溃而不是报错
-state: running
+state: planned
 priority: high
 size: S
 estimate_h: 1.5
 owner: runtime-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t1120-recursion-limit
+branch: t1120-recursion-limit
 depends: []
 claims: []
 progress: 0
@@ -21,7 +21,11 @@ Seen in the built binary of t0870-audit-hostvars (2026-12-29), to be checked on 
 
 ## Log
 
+- 2026-12-29 12:22 stopped by the coordinator before anything was read.
+
 ## Time
+
+- 2026-12-29 12:19 → 2026-12-29 12:22 runtime-engineer (reading only)
 
 ## Result
 

@@ -434,3 +434,4 @@ batch	task	first review	cause of each return
 295	T0880	return	an earlier element is lost after MOVE to a group with DEPENDING ON; a read is lost in a MOVE nested in ON SIZE ERROR
 295	T1059	return	CEE services with OMITTED, EXEC SQL for IBM and an unnamed register are not told as unknown
 295	T1031	pass	by reading
+295	T0912	return	cursor case told as measured; FETCH after -3400/-932 refused as USQ117 neither told nor tested, message false there
