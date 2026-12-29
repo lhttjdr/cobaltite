@@ -1,11 +1,15 @@
 //! STRING, UNSTRING and INSPECT, step by step with `cobaltite_runtime::strings`, as the
 //! interpreter does them. The program finds each item right before the step which needs it.
 
+use std::cell::Cell;
+
 use cobaltite_runtime::statements::{self, Wrong};
 use cobaltite_runtime::strings::{self, Inspecting, Stringing, Unstringing};
 use cobaltite_runtime::text::Search;
+use cobaltite_runtime::unknown::{self, Symbol};
+use cobaltite_runtime::Kind;
 
-use crate::{bytes, bytes_mut, Ctx, Outcome};
+use crate::{bytes, bytes_mut, Ctx, Outcome, ITEM, RESULT};
 
 /// No delimiter, no POINTER and the like.
 pub const NONE: u32 = u32::MAX;
@@ -32,6 +36,7 @@ impl Ctx {
     }
 
     unsafe fn put_integer_in(&mut self, kind: u32, ptr: *mut u8, len: u64, name: u32, value: i128) {
+        self.undefined.knows(ptr, len);
         let r = statements::put_integer(self.kind(kind), bytes_mut(ptr, len), value, self.text(name));
         self.checked(r.map_err(Wrong::Text));
     }
@@ -68,7 +73,7 @@ pub unsafe extern "C" fn cbl_string_start(ctx: *mut Ctx, national: bool, len: u6
     ctx.stringing.is_some()
 }
 
-/// Adds an item, up to a delimiter if `dtag` is not [`NONE`]. Gives whether it goes on.
+/// Adds the item `name`, up to a delimiter if `dtag` is not [`NONE`]. Gives whether it goes on.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_string_item(
     ctx: *mut Ctx,
@@ -82,13 +87,35 @@ pub unsafe extern "C" fn cbl_string_item(
     dlen: u64,
     target: *mut u8,
     tlen: u64,
+    name: u32,
 ) -> bool {
     let ctx = &mut *ctx;
     let national = ctx.stringing.as_ref().expect("STRING started").national();
     let item = ctx.characters_of(tag, id, ptr, len, national);
     let delimiter = (dtag != NONE).then(|| ctx.characters_of(dtag, did, dptr, dlen, national));
+    // What is not known of the characters it moves (`cobaltite_ir::unknown::moved_on`).
+    let taken = match tag {
+        ITEM => ctx.undefined.taken(ptr, len),
+        RESULT => ctx.undefined.of_result(id),
+        _ => Vec::new(),
+    };
+    // Where the delimiter is has to be known, whatever the characters which are not.
+    if let (Some(d), Some((_, why))) = (&delimiter, taken.first()) {
+        let seen = Cell::new(false);
+        let parts: Vec<_> = taken.iter().map(|(r, why)| (r.clone(), why.as_str())).collect();
+        let text = Symbol::text(&item, &unknown::positions(&parts, item.len()), &seen);
+        cobaltite_runtime::text::before(&text, &Symbol::known(d, &seen));
+        if seen.get() {
+            let of = if tag == ITEM { ctx.text(name) } else { "the result of the function" };
+            let text = unknown::text(of, why);
+            ctx.fail(&text);
+        }
+    }
     let s = ctx.stringing.as_mut().expect("STRING started");
+    let at = s.at;
     let fits = s.item(bytes_mut(target, tlen), &item, delimiter.as_deref());
+    let (width, end) = (if national { 2 } else { 1 }, s.at);
+    ctx.undefined.puts(target.add(at * width), ((end - at) * width) as u64, &taken);
     if !fits {
         ctx.outcome = Outcome::Failed;
     }
@@ -106,10 +133,12 @@ pub unsafe extern "C" fn cbl_string_pointer(ctx: *mut Ctx, kind: u32, ptr: *mut 
 // -- UNSTRING -----------------------------------------------------------------
 
 /// Starts UNSTRING of the operand `id`, with POINTER if `pkind` is not [`NONE`]. Gives whether it
-/// goes on.
+/// goes on. `name` is that of the item.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_unstring_start(ctx: *mut Ctx, national: bool, tag: u32, id: u32, ptr: *const u8, len: u64, pkind: u32, pptr: *const u8, plen: u64, pname: u32) -> bool {
+#[allow(clippy::too_many_arguments)]
+pub unsafe extern "C" fn cbl_unstring_start(ctx: *mut Ctx, national: bool, tag: u32, id: u32, ptr: *const u8, len: u64, pkind: u32, pptr: *const u8, plen: u64, pname: u32, name: u32) -> bool {
     let ctx = &mut *ctx;
+    ctx.undefined.looks_at(ptr, len, name);
     ctx.outcome = Outcome::Failed;
     let text = strings::write(&ctx.characters_of(tag, id, ptr, len, national), national);
     let pointer = ctx.integer_in(pkind, pptr, plen, pname);
@@ -139,6 +168,10 @@ pub unsafe extern "C" fn cbl_unstring_more(ctx: *mut Ctx) -> bool {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_unstring_field(ctx: *mut Ctx, what: u32, kind: u32, ptr: *mut u8, len: u64, name: u32) {
     let ctx = &mut *ctx;
+    // Where each piece ends has to be known.
+    if what == 0 {
+        ctx.has_to_know(|ctx, positions| ctx.unstringing.as_ref().expect("UNSTRING started").next_is_known(positions));
+    }
     let u = ctx.unstringing.as_mut().expect("UNSTRING started");
     let (kind, name, to) = (&ctx.meta.kinds[kind as usize], &ctx.meta.texts[name as usize], bytes_mut(ptr, len));
     let r = match what {
@@ -146,8 +179,16 @@ pub unsafe extern "C" fn cbl_unstring_field(ctx: *mut Ctx, what: u32, kind: u32,
         1 => u.delimiter_in(kind, to, name),
         _ => u.count_in(kind, to, name),
     };
+    // That what is not known goes into a number is told before what it is not.
+    match what {
+        0 => {
+            let (piece, is_text) = (u.piece(), matches!(kind, Kind::Text));
+            ctx.unstrung(piece, ptr, len, is_text);
+        }
+        _ => ctx.undefined.knows(ptr, len),
+    }
     ctx.checked(r);
-    ctx.undefined.defines(ptr, len);
+    ctx.undefined.is_defined(ptr, len);
 }
 
 /// After the fields: whether all was taken.
@@ -175,10 +216,11 @@ pub unsafe extern "C" fn cbl_unstring_count(ctx: *mut Ctx, what: u32, kind: u32,
 
 // -- INSPECT ------------------------------------------------------------------
 
-/// Starts INSPECT of an item.
+/// Starts INSPECT of the item `name`.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_inspect_start(ctx: *mut Ctx, kind: u32, ptr: *const u8, len: u64) {
+pub unsafe extern "C" fn cbl_inspect_start(ctx: *mut Ctx, kind: u32, ptr: *const u8, len: u64, name: u32) {
     let ctx = &mut *ctx;
+    ctx.undefined.looks_at(ptr, len, name);
     let kind = &ctx.meta.kinds[kind as usize];
     let r = Inspecting::start(kind, bytes(ptr, len), kind.is_wide());
     ctx.inspecting = Some(ctx.checked(r));
@@ -215,11 +257,16 @@ pub unsafe extern "C" fn cbl_inspect_phrase(ctx: *mut Ctx, search: u32) {
     (*ctx).inspecting().phrase(search);
 }
 
-/// Finds what the phrases are for.
+/// Finds what the phrases are for, of REPLACING or TALLYING. A count is only known if it is the same whatever the characters
+/// which are not known.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_inspect_search(ctx: *mut Ctx, program: u32) {
+pub unsafe extern "C" fn cbl_inspect_search(ctx: *mut Ctx, program: u32, replaces: bool) {
     let ctx = &mut *ctx;
     let by_phrase = ctx.rules(program).inspects_by_phrase;
+    match replaces {
+        true => ctx.has_to_find(by_phrase),
+        false => ctx.has_to_know(|ctx, positions| ctx.inspecting.as_ref().expect("INSPECT started").finds_the_same(positions, by_phrase)),
+    }
     ctx.inspecting().search(by_phrase);
 }
 
@@ -236,10 +283,17 @@ pub unsafe extern "C" fn cbl_inspect_tallied(ctx: *mut Ctx, i: u32, kind: u32, p
 pub unsafe extern "C" fn cbl_inspect_put(ctx: *mut Ctx, converts: bool, kind: u32, ptr: *mut u8, len: u64, name: u32) {
     let ctx = &mut *ctx;
     match converts {
-        true => ctx.inspecting().convert(),
+        true => {
+            // Each character becomes what it is converted to, so those which are not known stay so; only where it converts
+            // has to be known.
+            ctx.has_to_know(|ctx, positions| ctx.inspecting.as_ref().expect("INSPECT started").region_is_known(positions));
+            ctx.inspecting().convert()
+        }
         false => ctx.inspecting().replace(),
     }
     let i = ctx.inspecting.as_ref().expect("INSPECT started");
     let r = i.put(&ctx.meta.kinds[kind as usize], bytes_mut(ptr, len), &ctx.meta.texts[name as usize]);
+    let replaced = if converts { Vec::new() } else { i.replaced() };
     ctx.checked(r);
+    ctx.replaced(&replaced);
 }

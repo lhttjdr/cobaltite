@@ -18,7 +18,7 @@ With ORACA=YES the ORACA is filled after each statement (8-17 to 8-21); it then 
 - ORASTXTC holds the bytes which `CALL "SQLGLS"` gives, at most 70, and ORASTXTL the number of bytes of the whole text (19, 8.4.5.8, 8-22: "At most, the first 70 characters of text are saved" into the PIC X(70) of Figure 8-3).
   - So a character which the encoding has at two codes keeps the code of the source, and the text is cut before a character, in the interpreter, compiled programs and Java alike.
   - Where those bytes are not known, or a character is not in the set of NLS_LANG, the fields are not known instead of refused as SQLGLS is: the statement runs, and a program which reads them stops. Only ORASTXTL is not known when such a character lies after the 70 bytes. ORASTXT and the ORACA, which have them, are not known either (test `oraca_groups_with_orastxtc_not_known_8_22`); Java stops there too, but names the field, not the group (not yet in Java).
-  - Tests: `orastxtc_holds_the_bytes_which_sqlgls_gives_8_22` and `statement_bytes_with_a_host_name_not_in_nls_lang_8_16_8_22` (cobaltite-interp tests/sql/cases.rs, also in Java); tests/compile/sql-oracle-orastxtc-sjis.cbl (cobaltite-cli, compiled as with `run`); `oraca_text_not_known_stops_a_compiled_program_8_22` (cobaltite-cli tests/compile.rs: a compiled program stops at the statement).
+  - Tests: `orastxtc_holds_the_bytes_which_sqlgls_gives_8_22` and `statement_bytes_with_a_host_name_not_in_nls_lang_8_16_8_22` (cobaltite-interp tests/sql/cases.rs, also in Java); tests/compile/sql-oracle-orastxtc-sjis.cbl (cobaltite-cli, compiled as with `run`); `oraca_text_not_known_stops_a_compiled_program_8_22` (cobaltite-cli tests/compile.rs: a compiled program goes on and ends at the look).
 - CONNECT, FETCH, COMMIT and ROLLBACK are parsed by Pro\*COBOL, so their text is not saved (8-20). EXECUTE IMMEDIATE, PREPARE, EXECUTE, OPEN and the other statements sent to Oracle save theirs; the samples of methods 2 and 3 show the text of a prepared statement after a failed EXECUTE or OPEN (9-11 to 9-17). For CLOSE, DESCRIBE and the like the manual does not tell whether Oracle parses them, so the text fields are not known after them.
 - ORASFNMC has the name of the source file without its folder, at most 70 bytes, and ORASFNML the number of bytes stored (19, 8.4.5.9, 8-23: "At most, the first 70 characters are stored"). ORASLNR has the line where `EXEC SQL` starts (the manual says "at (or near)", 8-20).
   - The bytes are those of the name in the encoding of the source, as a literal has them, cut before a character; NLS_LANG plays no part, as only the program which Pro\*COBOL generated has the name when SQLLIB fills the ORACA. The Guide does not say which bytes; the interpreter, compiled programs and Java do the same.
@@ -28,7 +28,7 @@ With ORACA=YES the ORACA is filled after each statement (8-17 to 8-21); it then 
 - ORACCHF, ORADBGF and ORAHCHF only make SQLLIB check itself, which does nothing here.
 - ORACAID and ORACABC are left as the program has them, as the manual does not say when SQLLIB sets them.
 
-In a compiled program bytes cannot be marked as not known, so a program which reads such a field there stops, with the reason, where the field becomes not known.
+`run`, a compiled program and Java do the same with a field which is not known: the program goes on after the statement and ends, with the reason, where it looks at the field ([The SQLCA as a whole](sql.md#the-sqlca-as-a-whole)).
 
 ## Warnings and cut text
 

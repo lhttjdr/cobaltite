@@ -53,14 +53,14 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                 directives.extend(all_below(&c, "directive").into_iter().filter(|d| constant_of_directive(d).is_some()));
             }
             // Those in it are for the programs in it as well.
-            let (settings, assigned, spaces_zero, dbcs_space_turned, boolean_literals, normal_order, old_next_sentences) = match parent {
+            let (settings, assigned, spaces_zero, dbcs_space_turned, boolean_literals, normal_order, turned) = match parent {
                 Some(p) => {
                     let parent = &model.programs[p];
-                    (parent.settings.clone(), parent.assigned.clone(), parent.spaces_zero.clone(), parent.dbcs_space_turned.clone(), parent.boolean_literals.clone(), parent.normal_order.clone(), parent.old_next_sentences.clone())
+                    (parent.settings.clone(), parent.assigned.clone(), parent.spaces_zero.clone(), parent.dbcs_space_turned.clone(), parent.boolean_literals.clone(), parent.normal_order.clone(), parent.turned.clone())
                 }
                 None => {
-                    let (settings, assigned, changes, dbcs_space, binary_literals, order, next_sentence) = options.of_unit(&c);
-                    let old_next_sentences = crate::options::old_next_sentences(&c, settings.next_sentence_continues, &next_sentence);
+                    let (settings, assigned, changes, dbcs_space, binary_literals, order, turned) = options.of_unit(&c);
+                    let turned = crate::options::settings_by_place(&c, &turned);
                     let spaces_zero = crate::options::statements_with_spaces_zero(&c, settings.spaces_zero, &changes);
                     let dbcs_space_turned = crate::options::turned_dbcs_space(&c, settings.dbcs_space, &dbcs_space);
                     let boolean_literals = match settings.rules.has_micro_focus_bits() {
@@ -68,14 +68,13 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
                         false => Default::default(),
                     };
                     let normal_order = crate::options::constants_in_normal_order(&c, settings.constants_in_normal_order, &order);
-                    (settings, Rc::new(assigned), Rc::new(spaces_zero), Rc::new(dbcs_space_turned), Rc::new(boolean_literals), Rc::new(normal_order), Rc::new(old_next_sentences))
+                    (settings, Rc::new(assigned), Rc::new(spaces_zero), Rc::new(dbcs_space_turned), Rc::new(boolean_literals), Rc::new(normal_order), Rc::new(turned))
                 }
             };
-            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, assigned, normal_order, encodings, Precompiler { open_esql: model.open_esql, pro_cobol: model.pro_cobol });
+            let mut p = program(&c, parent, if parent.is_none() { directives } else { &[] }, &model.programs, settings, turned, assigned, normal_order, encodings, Precompiler { open_esql: model.open_esql, pro_cobol: model.pro_cobol });
             p.spaces_zero = spaces_zero;
             p.dbcs_space_turned = dbcs_space_turned;
             p.boolean_literals = boolean_literals;
-            p.old_next_sentences = old_next_sentences;
             p.refused.extend(options.refused());
             (p.refused_options, p.may_clear) = match parent {
                 Some(p) => (model.programs[p].refused_options.clone(), model.programs[p].may_clear),
@@ -113,11 +112,7 @@ fn units(tree: &Rc<Tree>, parent: Option<ProgramId>, directives: &mut Vec<Rc<Tre
 fn constant_of_directive(directive: &Rc<Tree>) -> Option<(Rc<Tree>, String)> {
     let set = first_below(directive, "set").or_else(|| first_below(directive, "define"))?;
     if let Some(constant) = set.child_named("constant") {
-        let name = constant.child_named("name")?;
-        let text = constant.all_text();
-        let value = text.split_once(name.all_text().as_str())?.1.trim();
-        let value = value.strip_prefix('(').and_then(|v| v.strip_suffix(')')).unwrap_or(value).trim();
-        return Some((name, value.to_string()));
+        return cobaltite_core::trees::constant_of_directive(&constant);
     }
     let is_constant = set.all_text().split_whitespace().nth(1).is_some_and(|w| w.eq_ignore_ascii_case("CONSTANT"));
     let name = set.child_named("cdfVariable").filter(|_| is_constant)?;
@@ -151,6 +146,7 @@ fn program(
     directives: &[Rc<Tree>],
     before: &[Program],
     settings: Arc<Settings>,
+    turned: Rc<HashMap<usize, Arc<Settings>>>,
     assigned: Rc<Vec<(Rc<Tree>, Arc<Settings>)>>,
     normal_order: Rc<std::collections::HashSet<usize>>,
     encodings: &FileEncodings,
@@ -179,7 +175,7 @@ fn program(
         settings,
         assigned,
         spaces_zero: Rc::default(),
-        old_next_sentences: Rc::default(),
+        turned,
         dbcs_space_turned: Rc::default(),
         boolean_literals: Rc::default(),
         normal_order,
@@ -373,10 +369,7 @@ impl Program {
     /// program is wrong, whichever section of the data division the item is in. With BWZSTAR, the default, the item
     /// is blank when it is zero.
     fn blank_when_zero_with_star(&mut self, division: &Rc<Tree>) {
-        if self.settings.flags.bwz_star {
-            return;
-        }
-        for clause in all_below(division, "blankWhenZeroClause") {
+        for clause in all_below(division, "blankWhenZeroClause").into_iter().filter(|c| !self.settings_at(c).flags.bwz_star).collect::<Vec<_>>() {
             let mut entry = clause.parent();
             while let Some(e) = entry.clone().filter(|e| !e.name().unwrap_or_default().ends_with("DescriptionEntry")) {
                 entry = e.parent();
@@ -820,6 +813,11 @@ fn collect_rm_implicit(node: &Rc<Tree>, in_assign: bool, out: &mut Vec<(Rc<Tree>
                     if let Some(n) = first_below(&dep, "qualifiedDataName").and_then(|q| unqualified_qualified(&q)) {
                         out.push((n, "9(9)", true));
                     }
+                }
+            }
+            "valueOfFileId" => {
+                if let Some(n) = c.child_named("dataName").filter(|_| !c.has_child("qualifier")) {
+                    out.push((n, "X(256)", false));
                 }
             }
             "valueOf" => {
@@ -2001,7 +1999,7 @@ impl DataBuilder<'_> {
             own_usage = Some(Usage::Display);
         }
         // COMP"PACKED" of Micro Focus: packed decimal, with a sign nibble after the digits if the item is signed,
-        // which is COMP-3; an unsigned one has none, the form of COMP-6, which is not supported for Micro Focus
+        // which is COMP-3; an unsigned one has none, the form of COMP-6, which is not done for COMP
         // (HRCDRHCDIR1Z).
         if is_comp && self.p.settings.rules.storage.comp == Some(cobaltite_rules::Comp::Packed) {
             match picture.as_ref().map(|p| p.signed) {
@@ -2011,7 +2009,7 @@ impl DataBuilder<'_> {
                         let what = if signed.is_some() { "an unsigned COMP item" } else { "USAGE COMP of a group" };
                         self.p.refused.push((c, format!(
                             "not supported: {what} with COMP\"PACKED\": an unsigned packed item has no sign nibble, the form of \
-                             COMP-6, which is not supported for Micro Focus (HRCDRHCDIR1Z)"
+                             COMP-6, which is not done for COMP here (HRCDRHCDIR1Z)"
                         )));
                     }
                 }
@@ -2020,7 +2018,7 @@ impl DataBuilder<'_> {
         // NOPRESERVECASE of Micro Focus: the external name of a PROPERTY without AS is then upper case (HRCDRHCDIRC9),
         // which the names of properties here do not follow. With AS its literal is the external name, as written: the page
         // names only "the name of a PROPERTY specified without an AS clause".
-        if !self.p.settings.preserves_case {
+        if !self.p.settings_at(node).preserves_case {
             if let Some(c) = clause("propertyClause").filter(|c| !c.children().iter().any(|t| t.is_node_named("literal"))) {
                 self.p.refused.push((c, "not supported: PROPERTY with NOPRESERVECASE, as the external name of the property, \
                     which is then upper case, is not made so here (HRCDRHCDIRC9)".to_string()));
@@ -2100,6 +2098,18 @@ impl DataBuilder<'_> {
             Some(Category::Dbcs) => Usage::Display1,
             _ => Usage::Display,
         });
+        // COMP-6"2" of Micro Focus: for signed items the format of COMP-3 (HRCDRHCDIR21).
+        let usage = match usage {
+            Usage::Other(u) => {
+                let rules = &self.p.settings.rules;
+                let is_signed = picture.as_ref().is_some_and(|p| p.signed && p.is_numeric());
+                match rules.storage.usage(&u) {
+                    Some(cobaltite_rules::UsageSize::PackedBySign) if is_signed => Usage::Packed,
+                    _ => Usage::Other(u),
+                }
+            }
+            usage => usage,
+        };
         let sign = clause("signClause")
             .map(|c| Sign { leading: c.has_child("leading"), separate: c.has_child("separate") })
             .or_else(|| parent.and_then(|i| self.p.items[i].sign))
@@ -2412,6 +2422,8 @@ fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, releas
             _ if ONLY_HOW.contains(&name.as_str()) => only_how(&name, &value, release).err().map(|why| format!("EXEC ORACLE OPTION ({option}): {why}")),
             "ORACA" if matches!(value.as_str(), "YES" | "NO") => None,
             "ORACA" => Some(format!("EXEC ORACLE OPTION ({option}): ORACA={value} is neither YES nor NO (10.2, 14-24)")),
+            "SELECT_ERROR" if matches!(value.as_str(), "YES" | "NO") => None,
+            "SELECT_ERROR" => Some(format!("EXEC ORACLE OPTION ({option}): SELECT_ERROR={value} is neither YES nor NO (10.2, 14-27)")),
             "COMP5" => Some(format!("EXEC ORACLE OPTION ({option}): {}", cobaltite_rules::oracle::COMP5_INLINE)),
             _ if not_inline(&name).is_some() => {
                 let page = not_inline(&name).unwrap_or_default();
@@ -2429,11 +2441,11 @@ fn oracle_options(node: &Rc<Tree>, refused: &mut Vec<(Rc<Tree>, String)>, releas
                     // INCLUDE statements after it, which were copied in before the options are read.
                     "INCLUDE" if value.is_empty() => None,
                     "INCLUDE" => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as an inline INCLUDE holds for the EXEC SQL INCLUDE statements after it in the source (Programmer's Guide 26, 14.6; {}), which Cobaltite does not follow: give it on the command line or in the precompiler-options of a cobaltite.toml", cobaltite_rules::oracle::INCLUDE_PAGES)),
-                    "SELECT_ERROR" | "DEFINE" => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as an inline option holds for the SQL statements after it in the source, \"positional, not logical\" (Programmer's Guide 26, 14.6; 10.2, 14-7), which Cobaltite follows only for ORACA; give it on the command line{}", if name == "DEFINE" { ", or use EXEC ORACLE DEFINE on a line of its own" } else { "" })),
+                    "DEFINE" => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as an inline option holds for the SQL statements after it in the source, \"positional, not logical\" (Programmer's Guide 26, 14.6; 10.2, 14-7), which Cobaltite follows only for ORACA and SELECT_ERROR; give it on the command line, or use EXEC ORACLE DEFINE on a line of its own")),
                     _ => match other_option(&name, &value) {
                         Some(Ok(())) => None,
                         Some(Err(why)) => Some(format!("EXEC ORACLE OPTION ({option}): {why}")),
-                        None if OPTIONS.contains(&name.as_str()) => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as of the options which change what a program does only ORACA is followed where it stands in the source (Programmer's Guide 26, 14.6; 10.2, 14-7)")),
+                        None if OPTIONS.contains(&name.as_str()) => Some(format!("not supported: EXEC ORACLE OPTION ({option}), as of the options which change what a program does only ORACA and SELECT_ERROR are followed where they stand in the source (Programmer's Guide 26, 14.6; 10.2, 14-7)")),
                         None => Some(format!("EXEC ORACLE OPTION ({option}): {}", unknown_option(&name))),
                     },
                 },

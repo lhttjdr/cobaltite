@@ -8,7 +8,7 @@ use cobaltite_rules::{AfterTable, Bits, Boundaries, Placing, Rules};
 use crate::calls::text_in;
 use crate::picture::PictureSettings;
 use crate::picture::Category;
-use crate::storage::{has_untold_boundary, size_of, sync_alignment, NoSize, MOST_BITS};
+use crate::storage::{has_untold_boundary, null_byte_before, size_of, sync_alignment, NoSize, MOST_BITS};
 use crate::syntax::{has_text, name_of};
 use crate::*;
 use crate::ids;
@@ -75,6 +75,11 @@ impl Layouter<'_> {
             let node = self.p.items[id].node.clone();
             let certainty = if id_of_issue == ids::LAYOUT_LENGTH && self.p.gaps.is_empty() { Certainty::Sure } else { Certainty::Unsure };
             self.p.issue(certainty, id_of_issue, &node, text);
+            return None;
+        }
+        if let Some(text) = self.null_byte_problem(id) {
+            let node = self.p.items[id].node.clone();
+            self.p.issue(Certainty::Unsure, ids::LAYOUT_LENGTH, &node, text);
             return None;
         }
         if let Some(length) = self.packed_bits(id, 0).filter(|_| self.is_table_of_bits(id) && self.p.items[id].parent.is_none()) {
@@ -170,15 +175,30 @@ impl Layouter<'_> {
             return None;
         }
         if self.boundary(id).is_none() {
-            let text = format!("where {name} is aligned depends on compiler settings (SYNCHRONIZED)");
+            let text = self.untold_boundary(id, &name);
             self.p.issue(Certainty::Unsure, ids::LAYOUT_ALIGNMENT, &node, text);
             return None;
         }
         let item = &self.p.items[id];
+        // [MF] The page has the null byte before one item in a group.
+        let is_record = item.parent.is_none() && item.file.is_some();
+        if (item.occurs.is_some() || is_record) && null_byte_before(item, self.rules) {
+            let what = if is_record { "as the record of a file" } else { "with OCCURS" };
+            let text = format!("not supported: {name}, a COMP-6 item of 11 digits or more with COMP-6\"1\" {what}, as no page tells whether its null byte counts there (compatibility-guide-32 of COBOL for UNIX, HP MPE/iX 5.0)");
+            self.p.issue(Certainty::Unsure, ids::LAYOUT_LENGTH, &node, text);
+            return None;
+        }
         match size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules) {
             Ok(n) if item.utf32 && item.picture.as_ref().is_some_and(|p| p.is_national()) => Some(2 * n),
             Ok(n) => Some(n),
             Err(e) => {
+                // [MF] COMP-6"1" with more digits than its page has.
+                let is_as_comp = matches!(&item.usage, Usage::Other(u) if self.rules.storage.usage(u) == Some(&cobaltite_rules::UsageSize::AsComp));
+                if let (NoSize::Unknown(text), true) = (&e, is_as_comp) {
+                    let text = format!("not supported: {name}, {text}");
+                    self.p.issue(Certainty::Unsure, ids::LAYOUT_LENGTH, &node, text);
+                    return None;
+                }
                 let (is_wrong, text) = match e {
                     NoSize::Wrong(t) => (true, t),
                     NoSize::Unknown(t) => (false, t),
@@ -328,7 +348,7 @@ impl Layouter<'_> {
                     at = None;
                 }
             }
-            at = at.map(|a| a + self.filler_before(c));
+            at = at.map(|a| a + self.filler_before(c) + self.null_bytes_before(c));
             self.place(c, at, moved);
             let end = self.p.items[c].layout.map(|l| l.offset + l.total()).map(|e| if goes_on_even_byte { e.next_multiple_of(2) } else { e });
             // A redefinition which is shorter changes nothing.
@@ -344,6 +364,36 @@ impl Layouter<'_> {
             return None;
         }
         Some(next? - start?)
+    }
+
+    /// [MF] The null byte which COMP-6"1" puts before an item of a group. A redefinition of such an item starts where the item
+    /// does, without that byte, and has none of its own (compatibility-guide-32 of COBOL for UNIX, HP MPE/iX 5.0).
+    fn null_bytes_before(&self, id: ItemId) -> u64 {
+        let item = &self.p.items[id];
+        u64::from(item.redefines.is_none() && null_byte_before(item, self.rules))
+    }
+
+    /// [MF] Why it is not told where the bytes of a redefinition are which starts with an item with a null byte of COMP-6"1". The
+    /// page has a redefinition of such an item alone, without the byte, and one of its group, with it. An item with the byte which
+    /// redefines something else, or a group with the byte inside which redefines such an item alone, would read shifted bytes.
+    fn null_byte_problem(&self, id: ItemId) -> Option<String> {
+        let target = self.p.items[id].redefines?;
+        let mut first = id;
+        while let Some(&c) = self.p.items[first].children.first() {
+            first = c;
+        }
+        let is_of_item_alone = null_byte_before(&self.p.items[target], self.rules);
+        if !null_byte_before(&self.p.items[first], self.rules) || is_of_item_alone != self.p.items[id].is_group() {
+            return None;
+        }
+        let name = |i: ItemId| self.p.items[i].name.clone().unwrap_or_else(|| "FILLER".into());
+        let (item, target) = (name(id), name(target));
+        let what = if first == id {
+            format!("{item}, a COMP-6 item of 11 digits or more with COMP-6\"1\", redefines {target}, which is not such an item")
+        } else {
+            format!("{item}, which starts with {}, a COMP-6 item of 11 digits or more with COMP-6\"1\", redefines {target}, such an item alone", name(first))
+        };
+        Some(format!("not supported: {what}, as no page tells where its null byte is then (compatibility-guide-32 of COBOL for UNIX, HP MPE/iX 5.0)"))
     }
 
     fn group(&mut self, id: ItemId, start: Option<u64>, moves: bool) -> Option<u64> {
@@ -418,6 +468,7 @@ impl Layouter<'_> {
                 None if self.p.items[c].after_gap => (None, moves),
                 None => (next.map(|n| n.next_multiple_of(self.leading_alignment(c))), moves),
             };
+            let at = at.map(|a| a + self.null_bytes_before(c));
             self.place(c, at, moved);
             let end = self.p.items[c].layout.map(|l| l.offset + l.total());
             if next.zip(end).is_some_and(|(n, e)| e >= n) {
@@ -709,9 +760,55 @@ impl Layouter<'_> {
         self.boundary(id).unwrap_or(1)
     }
 
+    /// Why the boundary of this item with SYNCHRONIZED is not known: the directive which leaves it open.
+    fn untold_boundary(&self, id: ItemId, name: &str) -> String {
+        let item = &self.p.items[id];
+        if self.rules.micro_focus_types == Some(true) {
+            let most = self.p.settings.synchronizes_up_to;
+            if self.rules.storage.sync.groups_unchanged.is_none() {
+                return format!("not supported: {name}, with SYNCHRONIZED and ACUSYNC, as its page does not tell in full where the groups with such an item go and how they are filled (GUID-363C40C7)");
+            }
+            if most != 0 && self.goes_by_mfsync(&item.usage) {
+                let size = size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules).unwrap_or(0);
+                let why = match size {
+                    2 | 4 | 8 => "as no page tells which boundary it has with IBMCOMP or a dialect which aligns by other rules".to_string(),
+                    _ => format!("as its page has only the boundaries of items of 2, 4 and 8 bytes, and this one has {size}"),
+                };
+                return format!("not supported: {name}, with SYNCHRONIZED and MFSYNC\"{most}\", {why} (HRCDRHCDIR83)");
+            }
+        }
+        format!("where {name} is aligned depends on compiler settings (SYNCHRONIZED)")
+    }
+
+    /// [MF] Whether MFSYNC tells the boundary of an item of this usage: "comp/comp-x/comp-5 sync" (HRCDRHCDIR83).
+    fn goes_by_mfsync(&self, usage: &Usage) -> bool {
+        matches!(usage, Usage::Binary | Usage::NativeBinary | Usage::CompX) || usage.given_bytes().is_some()
+    }
+
+    /// [MF] The boundary of an item with SYNCHRONIZED by MFSYNC, which puts one of 2, 4 or 8 bytes on a boundary of its size, up to
+    /// `most` (HRCDRHCDIR83). With IBMCOMP it is that of its size too, so that both agree for 8 only. `None` if no page tells it.
+    fn boundary_by_mfsync(&self, id: ItemId, most: u64) -> Option<u64> {
+        let (item, sync) = (&self.p.items[id], &self.rules.storage.sync);
+        sync.groups_unchanged?;
+        let is_by_ibmcomp = sync.binary == Some(cobaltite_rules::Alignment::Size) && item.usage != Usage::CompX;
+        if sync.boundaries != Some(Boundaries::ByUsage) || is_by_ibmcomp && most != 8 {
+            return None;
+        }
+        match size_of(item.picture.as_ref(), &item.usage, item.sign, self.rules) {
+            Ok(1) => Some(1),
+            Ok(size @ (2 | 4 | 8)) => Some(size.min(most)),
+            Ok(_) => None,
+            Err(_) => Some(1), // That is reported by itself.
+        }
+    }
+
     /// What the item is aligned to; `None` if the rules do not tell.
     fn boundary(&self, id: ItemId) -> Option<u64> {
         let item = &self.p.items[id];
+        let most = self.p.settings.synchronizes_up_to;
+        if most != 0 && item.synchronized && !item.is_group() && self.goes_by_mfsync(&item.usage) {
+            return self.boundary_by_mfsync(id, most);
+        }
         match self.rules.storage.sync.boundaries {
             Some(Boundaries::ByUsage) => {}
             Some(Boundaries::Even) if !self.goes_on_even_byte(id) => return Some(1),

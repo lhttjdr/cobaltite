@@ -161,7 +161,7 @@ pub struct Ctx {
     /// With STICKY-PERFORM, for each program the PERFORMs which had not come back when it did.
     sticky: Vec<Vec<Performed>>,
     /// The arguments of the run, without the name of the program, what programs have done to
-    /// them and to the environment, and the operands of the next `cbl_outside`.
+    /// them and to the environment, and the operands of the next `cbl_beside_table`.
     arguments: Vec<Vec<u8>>,
     changed: cobaltite_runtime::outside::Changed,
     /// [MF] What took the command line with `command_line_accept` (HRRTRHRTCF0R).
@@ -543,6 +543,7 @@ pub unsafe extern "C" fn cbl_at(ctx: *mut Ctx, position: u32) {
     ctx.position = position;
     ctx.nums.clear();
     ctx.results.clear();
+    ctx.undefined.forgets_results();
 }
 
 /// Ends the run with one of [`Meta::texts`].
@@ -988,14 +989,56 @@ pub unsafe extern "C" fn cbl_bad_occurrence(ctx: *mut Ctx, lo: u64, hi: u64, max
     ctx.fail(&text)
 }
 
-/// How many occurrences a table has which OCCURS DEPENDING ON, with the count `h`.
+/// The same as `cbl_occurrence`, but a number which is not from 1 to `max` is noted in `noted`, if it is the first one, and the
+/// result is what `statements::outside` makes of it. `cbl_reached` decides about it.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_occurrences(ctx: *mut Ctx, h: u32, max: u64, name: u32) -> u64 {
+pub unsafe extern "C" fn cbl_occurrence_or_outside(ctx: *mut Ctx, h: u32, max: u64, name: u32, noted: *mut [i64; 2]) -> i64 {
     let ctx = &mut *ctx;
     if ctx.skips() {
         return 0;
     }
-    match statements::occurrences(integer(ctx, h), max, ctx.text(name)) {
+    match integer(ctx, h) {
+        Some(n) if n < 1 || n > max as i128 => note_outside(n, max, &mut *noted),
+        n => match statements::occurrence(n, max, ctx.text(name)) {
+            Ok(n) => n as i64,
+            Err(text) => ctx.fail(&text),
+        },
+    }
+}
+
+/// The same for a number which the code computed, of 128 bits in two halves, and which is not from 1 to `max`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_beside_table(_ctx: *mut Ctx, lo: u64, hi: u64, max: u64, noted: *mut [i64; 2]) -> i64 {
+    note_outside(((hi as u128) << 64 | lo as u128) as i128, max, &mut *noted)
+}
+
+fn note_outside(n: i128, max: u64, noted: &mut [i64; 2]) -> i64 {
+    if noted[1] == 0 {
+        *noted = [n.clamp(i64::MIN as i128, i64::MAX as i128) as i64, max as i64];
+    }
+    statements::outside(n)
+}
+
+/// Ends the run if a place of `size` bytes at `at` in its area is not in what its subscripts reach: see [`statements::reached`].
+#[no_mangle]
+pub unsafe extern "C" fn cbl_reached(ctx: *mut Ctx, at: i64, size: u64, from: u64, to: u64, reach: u32, name: u32, noted: *const [i64; 2]) {
+    let ctx = &mut *ctx;
+    let [n, max] = *noted;
+    let within = statements::Within { from: from as usize, to: to as usize, reach: statements::Reach::of_code(reach) };
+    if let Err(text) = statements::reached(at as i128, size as usize, within, n as i128, max as u64, ctx.text(name)) {
+        ctx.fail(&text);
+    }
+}
+
+/// How many occurrences a table has which OCCURS DEPENDING ON, with the count `h`, from `least` to `max`: see
+/// [`statements::occurrences`].
+#[no_mangle]
+pub unsafe extern "C" fn cbl_occurrences(ctx: *mut Ctx, h: u32, least: u64, max: u64, is_point: bool, name: u32) -> u64 {
+    let ctx = &mut *ctx;
+    if ctx.skips() {
+        return 0;
+    }
+    match statements::occurrences(integer(ctx, h), least, max, is_point, ctx.text(name)) {
         Ok(n) => n as u64,
         Err(text) => ctx.fail(&text),
     }
@@ -1368,6 +1411,7 @@ pub unsafe extern "C" fn cbl_accept(ctx: *mut Ctx, program: u32, kind: u32, ptr:
         }
     };
     let kind = ctx.kind(kind).clone();
+    ctx.undefined.knows(ptr, len);
     match statements::accept_line(&kind, bytes_mut(ptr, len), &line, converts, ctx.text(name)) {
         Ok(()) => {}
         Err(NotAccepted::Fault(fault)) => ctx.fault(fault),
@@ -1428,6 +1472,7 @@ pub const NUMBER: u32 = 3;
 pub const LENGTH: u32 = 4;
 pub const LENGTH_READ: u32 = 5;
 pub const COUNTER: u32 = 6;
+pub const RECORD_WORD: u32 = 7;
 
 /// A function of the program which finds where an item of a file is, as the interpreter does
 /// when it uses it: it gets [`Areas::env`] and which item it is, and puts where it is and its
@@ -1452,6 +1497,8 @@ pub struct Areas {
     /// The item of RECORD VARYING DEPENDING ON, and the one which is only set by READ.
     pub length: Item,
     pub length_read: Item,
+    /// [MF] The length before the record area of RDW.
+    pub record_word: Item,
     /// LINAGE-COUNTER.
     pub counter: Item,
     /// The modes of the declaratives of the description of the file, in [`Meta::declaratives`].
@@ -1925,6 +1972,10 @@ pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas,
     if status[0] == b'0' {
         if areas.length.is_there() {
             ctx.set_integer(areas, &areas.length, length as i128);
+        }
+        if areas.record_word.is_there() {
+            // As `RECORD_WORD` of cobaltite-ir.
+            ctx.set_integer(areas, &areas.record_word, length as i128 + 4);
         }
         if areas.length_read.is_there() {
             ctx.set_integer(areas, &areas.length_read, length.min(size) as i128);
@@ -2418,6 +2469,7 @@ impl Ctx {
         if item.ptr.is_null() {
             return;
         }
+        self.undefined.knows(item.ptr, item.len);
         // SAFETY: the program gives the item with its length.
         let target = unsafe { bytes_mut(item.ptr, item.len) };
         let kind = self.kind(item.kind).clone();
@@ -2450,15 +2502,27 @@ impl Ctx {
         self.sort_failed(added);
     }
 
-    /// For what SORT does with a file of USING or GIVING itself. There is no phrase for errors.
-    fn sort_file_done(&mut self, what: &str, file: u32, areas: &Areas, status: Status) {
+    /// For what SORT does with a file of USING or GIVING itself. There is no phrase for errors. `false`: a USE procedure is performed for it, and
+    /// the rest of what is done with the file is left out.
+    fn sort_file_done(&mut self, what: &str, file: u32, areas: &Areas, status: Status) -> bool {
         if self.rules_of(file).sort_sets_status {
             self.done(what, file, areas, status, false);
         }
-        if status[0] != b'0' {
-            let text = sorting::failed_text(what, &self.meta.files[file as usize].name, status);
-            self.fail(&text);
+        if status[0] == b'0' {
+            return true;
         }
+        if self.rules_of(file).sort_performs_use() && self.declared.is_some() {
+            return false;
+        }
+        let text = sorting::failed_text(what, &self.meta.files[file as usize].name, status);
+        self.fail(&text)
+    }
+
+    /// Closes a file of USING or GIVING whose reading or writing failed. What counts is that status.
+    fn sort_leaves(&mut self, file: u32) {
+        self.pass_displayed(file);
+        self.files[file as usize].opened.close();
+        self.pass_output(file);
     }
 
     /// Opens a file of USING or GIVING. `false` if it is left out.
@@ -2485,8 +2549,70 @@ impl Ctx {
             self.set_sort_return(sort_return, sorting::FAILED);
             return false;
         }
-        self.sort_file_done("opening", file, areas, status);
-        true
+        self.sort_file_done("opening", file, areas, status)
+    }
+
+    /// USING.
+    fn used_by_sort(&mut self, file: u32, from: u32, areas: &Areas, merges: i32, sort_return: &Item) {
+        let (lengths, to) = (self.lengths(from), self.lengths(file));
+        if !self.sort_open(from, areas, OpenMode::Input, sort_return) {
+            return;
+        }
+        let keys = usize::try_from(merges).ok().map(|i| self.meta.sort_keys[i].clone());
+        let name = self.meta.files[from as usize].name.clone();
+        let mut last: Option<Vec<u8>> = None;
+        loop {
+            let mut record = vec![cobaltite_runtime::charset::local(b' '); lengths.size];
+            self.feed(from);
+            let (status, length, _) = self.files[from as usize].opened.read_next(&mut record);
+            if status == files::AT_END {
+                break;
+            }
+            refuse_change(self, from, "READ");
+            if !self.sort_file_done("reading", from, areas, status) {
+                return self.sort_leaves(from);
+            }
+            match sorting::used(record, length, &lengths, &to, keys.as_deref(), &mut last, &name) {
+                Ok(record) => self.add(file, record),
+                Err(text) => self.fail(&text),
+            }
+        }
+        self.pass_displayed(from);
+        let status = self.files[from as usize].opened.close();
+        self.pass_output(from);
+        self.sort_file_done("closing", from, areas, status);
+    }
+
+    /// GIVING, the same.
+    fn given_by_sort(&mut self, file: u32, to: u32, areas: &Areas, sort_return: &Item) {
+        let lengths = self.lengths(to);
+        self.not_stopped(file, sort_return, "and GIVING");
+        if !self.sort_open(to, areas, OpenMode::Output, sort_return) {
+            return;
+        }
+        let records = self.work(file).as_mut().map(Work::take_records).unwrap_or_default();
+        let whole = self.rules_of(to).sorts_whole_area;
+        let mut is_written = true;
+        for (i, record) in records.iter().enumerate() {
+            let given = (areas.length.is_there() && whole).then(|| self.integer_of(Some(areas), &areas.length));
+            self.pass_displayed(to);
+            let status = sorting::give(&mut self.files[to as usize].opened, record, i, &lengths, given);
+            self.pass_output(to);
+            is_written = self.sort_file_done("writing", to, areas, status);
+            if !is_written {
+                break;
+            }
+        }
+        if let Some(work) = self.work(file) {
+            work.put_back(records);
+        }
+        if !is_written {
+            return self.sort_leaves(to);
+        }
+        self.pass_displayed(to);
+        let status = self.files[to as usize].opened.close();
+        self.pass_output(to);
+        self.sort_file_done("closing", to, areas, status);
     }
 }
 
@@ -2495,6 +2621,15 @@ impl Ctx {
 pub unsafe extern "C" fn cbl_sort_begin(ctx: *mut Ctx, p: *mut Performs, file: u32, after: u32, sort_return: *const Item) {
     let (ctx, sort_return) = (&mut *ctx, &*sort_return);
     ctx.not_stopped(file, sort_return, "from before");
+    if !ctx.rules_of(file).sorts_without_files {
+        let all = &ctx.meta.files;
+        let of_program = all[file as usize].program;
+        let is_sorted = |i: usize| i != file as usize && all[i].program == of_program && matches!(ctx.files[i].opened, Opened::Sort(Some(_)));
+        if let Some(other) = (0..all.len()).find(|&i| is_sorted(i)) {
+            let text = sorting::nested_text(&all[file as usize].name, &all[other].name);
+            ctx.fail(&text);
+        }
+    }
     let work = Work::new(after as usize, (*p).all.len());
     if ctx.work(file).replace(work).is_some() {
         let text = sorting::sorted_again_text(&ctx.meta.files[file as usize].name);
@@ -2509,31 +2644,10 @@ pub unsafe extern "C" fn cbl_sort_begin(ctx: *mut Ctx, p: *mut Performs, file: u
 #[no_mangle]
 pub unsafe extern "C" fn cbl_sort_using(ctx: *mut Ctx, file: u32, from: u32, areas: *const Areas, merges: i32, sort_return: *const Item) {
     let (ctx, areas, sort_return) = (&mut *ctx, &*areas, &*sort_return);
-    let (lengths, to) = (ctx.lengths(from), ctx.lengths(file));
-    if !ctx.sort_open(from, areas, OpenMode::Input, sort_return) {
-        return;
-    }
-    let keys = usize::try_from(merges).ok().map(|i| ctx.meta.sort_keys[i].clone());
-    let name = ctx.meta.files[from as usize].name.clone();
-    let mut last: Option<Vec<u8>> = None;
-    loop {
-        let mut record = vec![cobaltite_runtime::charset::local(b' '); lengths.size];
-        ctx.feed(from);
-        let (status, length, _) = ctx.files[from as usize].opened.read_next(&mut record);
-        if status == files::AT_END {
-            break;
-        }
-        refuse_change(ctx, from, "READ");
-        ctx.sort_file_done("reading", from, areas, status);
-        match sorting::used(record, length, &lengths, &to, keys.as_deref(), &mut last, &name) {
-            Ok(record) => ctx.add(file, record),
-            Err(text) => ctx.fail(&text),
-        }
-    }
-    ctx.pass_displayed(from);
-    let status = ctx.files[from as usize].opened.close();
-    ctx.pass_output(from);
-    ctx.sort_file_done("closing", from, areas, status);
+    let before = ctx.files[from as usize].mode;
+    ctx.used_by_sort(file, from, areas, merges, sort_return);
+    let has_modes = ctx.meta.files[from as usize].closed_files_have_modes;
+    ctx.files[from as usize].sorted(before, has_modes);
 }
 
 /// All records are there: puts them in the order of the keys `keys`.
@@ -2550,27 +2664,10 @@ pub unsafe extern "C" fn cbl_sort_records(ctx: *mut Ctx, file: u32, keys: u32) {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_sort_giving(ctx: *mut Ctx, file: u32, to: u32, areas: *const Areas, sort_return: *const Item) {
     let (ctx, areas, sort_return) = (&mut *ctx, &*areas, &*sort_return);
-    let lengths = ctx.lengths(to);
-    ctx.not_stopped(file, sort_return, "and GIVING");
-    if !ctx.sort_open(to, areas, OpenMode::Output, sort_return) {
-        return;
-    }
-    let records = ctx.work(file).as_mut().map(Work::take_records).unwrap_or_default();
-    let whole = ctx.rules_of(to).sorts_whole_area;
-    for (i, record) in records.iter().enumerate() {
-        let given = (areas.length.is_there() && whole).then(|| ctx.integer_of(Some(areas), &areas.length));
-        ctx.pass_displayed(to);
-        let status = sorting::give(&mut ctx.files[to as usize].opened, record, i, &lengths, given);
-        ctx.pass_output(to);
-        ctx.sort_file_done("writing", to, areas, status);
-    }
-    if let Some(work) = ctx.work(file) {
-        work.put_back(records);
-    }
-    ctx.pass_displayed(to);
-    let status = ctx.files[to as usize].opened.close();
-    ctx.pass_output(to);
-    ctx.sort_file_done("closing", to, areas, status);
+    let before = ctx.files[to as usize].mode;
+    ctx.given_by_sort(file, to, areas, sort_return);
+    let has_modes = ctx.meta.files[to as usize].closed_files_have_modes;
+    ctx.files[to as usize].sorted(before, has_modes);
 }
 
 #[no_mangle]
@@ -2594,16 +2691,27 @@ pub unsafe extern "C" fn cbl_sort_table(ctx: *mut Ctx, ptr: *mut u8, len: u64, s
     table.copy_from_slice(&all.concat());
 }
 
-/// RELEASE of the bytes at `ptr`: the record, or the record area, as the rules say.
+/// RELEASE of the bytes at `ptr`: the record, or the record area, as the rules say. `areas` is null if the file has no RECORD VARYING DEPENDING
+/// ON, whose item gives the length of the record.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_release(ctx: *mut Ctx, file: u32, ptr: *const u8, len: u64) {
+pub unsafe extern "C" fn cbl_release(ctx: *mut Ctx, file: u32, areas: *const Areas, ptr: *const u8, len: u64) {
     let ctx = &mut *ctx;
-    ctx.add(file, bytes(ptr, len).to_vec());
+    let record = match areas.as_ref() {
+        Some(areas) => ctx.record_bytes(file, areas, ptr, len, false),
+        None => Some(bytes(ptr, len).to_vec()),
+    };
+    match record {
+        Some(record) => ctx.add(file, record),
+        None => {
+            let text = sorting::no_length_text(&ctx.meta.files[file as usize].name);
+            ctx.fail(&text)
+        }
+    }
 }
 
-/// RETURN into the record area at `ptr`. Fails at the end.
+/// RETURN into the record area at `ptr`. Fails at the end. With `areas` the item of RECORD VARYING DEPENDING ON gets the length of the record.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_return_record(ctx: *mut Ctx, file: u32, ptr: *mut u8, len: u64) {
+pub unsafe extern "C" fn cbl_return_record(ctx: *mut Ctx, file: u32, areas: *const Areas, ptr: *mut u8, len: u64) {
     let ctx = &mut *ctx;
     let again = ctx.rules_of(file).returns_after_end;
     let name = ctx.meta.files[file as usize].name.clone();
@@ -2613,8 +2721,13 @@ pub unsafe extern "C" fn cbl_return_record(ctx: *mut Ctx, file: u32, ptr: *mut u
     };
     ctx.outcome = if record.is_some() { Outcome::Succeeded } else { Outcome::Failed };
     if let Some(mut record) = record {
+        let length = record.len();
         record.resize(len as usize, cobaltite_runtime::charset::local(b' '));
+        ctx.undefined.knows(ptr, len);
         bytes_mut(ptr, len).copy_from_slice(&record);
+        if let Some(areas) = areas.as_ref() {
+            ctx.set_integer(areas, &areas.length, length as i128);
+        }
     }
 }
 
@@ -2660,6 +2773,7 @@ pub unsafe extern "C" fn cbl_accept_clock(ctx: *mut Ctx, what: u32, kind: u32, p
     let clock = [Clock::Date, Clock::LongDate, Clock::Day, Clock::LongDay, Clock::DayOfWeek, Clock::Time][what as usize];
     let now = ctx.time().unwrap_or_else(|text| ctx.fail(&text));
     let (number, digits) = clock.of(&now);
+    ctx.undefined.knows(ptr, len);
     if let Err(fault) = move_to(ctx.kind(kind), bytes_mut(ptr, len), Source::Literal(Decimal::new(number, 0), digits)) {
         ctx.fault(fault);
     }

@@ -31,6 +31,7 @@
 - [位运算符](using/bitwise.md)：Micro Focus 的 `B-AND`、`B-OR`、`B-XOR` 或 `B-NOT` 的操作数被拒绝时，应该修改什么。
 - [strings and functions](using/strings-functions.md)：Micro Focus 的函数或字符串语句被拒绝或使程序停止时，应该修改什么。
 - [directives](using/directives.md)：Micro Focus 的指令或指令的值被拒绝时，应该修改或设置什么。
+- [指令与结果](using/directive-results.md)：Micro Focus 的哪些程序因指令而得到与旧版 Cobaltite 不同的结果，以及应该怎么做。
 - [严格模式](using/strict.md)：`--strict` 报告较晚版本的 Micro Focus 语法时，应改写或设置什么。
 - [版本的名字](using/versions.md)：设置中 Micro Focus 各版本的写法，附新旧名字对照表。
 - [索引文件及其键](using/indexed-files.md)：键与文件不同时的状态 39（Micro Focus）、谁会受影响，以及怎样重新创建文件。
@@ -39,6 +40,12 @@
 - [带 `RECORD VARYING` 的 `READ INTO`](using/read-into.md)：结果为什么与旧版不同，以及应写什么或设置什么。
 - [Micro Focus 的 `RECORD DELIMITER`](using/record-delimiter.md)：程序为什么因 `UFI053` 停止，以及应写什么或设置什么。
 - [未使用的值](using/unused-values.md)：`check` 和 `lint` 对它们的提示为什么与旧版不同。
+- [对含 `OCCURS DEPENDING ON` 的组项执行 `INITIALIZE`](using/initialize-depending.md)：哪些方言拒绝它、其他方言设置多少次出现，以及应写什么或设置什么。
+- [程序在带 `OCCURS DEPENDING ON` 的表处停止](using/occurs-count.md)：每种方言允许哪些出现次数、含该表的组项有多长，以及应写什么或设置什么。
+- [程序在对文件的 `SORT` 或 `MERGE` 处停止](using/sort-files.md)：它们不能写在哪里、`USING` 或 `GIVING` 的文件出错时会怎样，以及应写什么。
+- [Micro Focus：下标超出表的范围](using/table-bounds.md)：`BOUND`、`NOBOUND` 和 `BOUNDOPT` 的作用，以及哪些程序现在会继续执行。
+- [翻译成 Java 的程序中的 `GO TO`](using/java-go-to.md)：为什么翻译后的程序会在旧版 Java 代码结束的地方继续执行。
+- [带 `VALUE OF FILE-ID` 的文件](using/file-id.md)：程序打开的文件为什么与旧版不同，以及应写什么。
 - [JSON 和 XML 中带 `#` 的数据名](using/json-names.md)：Micro Focus 程序读写的名字为什么与以前不同，以及如何保留 `#`。
 - [JSON 中的 null](using/json-null.md)：Micro Focus 和 IBM 的 `JSON GENERATE` 和 `JSON PARSE` 如何处理 `null`，以及 IBM 程序为什么现在停在读取 `JSON-STATUS` 的地方。
 - [JSON 和 XML 中表的元素个数](using/json-tables.md)：Micro Focus 程序为什么现在停在 `JSON GENERATE`、`JSON PARSE` 或 `XML GENERATE`，以及应写什么。

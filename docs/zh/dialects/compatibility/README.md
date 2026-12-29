@@ -117,7 +117,7 @@
 - `HOST-NUMMOVE` 和 `HOST-NUMCOMPARE` 的 `"1"` 和 `"2"` 是 level 11 及以下的值（Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir），在每个版本中都按不带值的形式处理（[option-effects.md](option-effects.md)）。
 - `DIALECT"ANS85"` 从级别 12 起在每个版本中都被接受；它到 4.0 为止设定的 `COMS85`（HRCDRHCDIRB0）从级别 13 起不改变任何东西，那里带通信模块的程序被拒绝（[communication.md](../../execution/communication.md)）。
 - `COBFSTATCONV`（HRCDRHCDIR1W）在每个版本中都被接受；由于不调用转换文件状态的模块，当环境变量 `COBFSTATCONV` 或文件处理程序的 `CONVERTSTATUS` 指定了模块时，运行被拒绝（[option-effects.md](option-effects.md#cobfstatconv)）。
-- `HOSTFD`（HRCDRHCDIR8S）在每个版本中都被接受：文件的记录区只在文件打开期间存在，EXTERNAL 文件、SORT 文件和 `SAME RECORD AREA` 的文件除外。在文件未打开时使用其中的数据项默认被拒绝（`UFI039`），使用自 `OPEN` 以来没有任何内容填入的字节也是如此（`UFI040`）；`unguaranteed` 按没有 `HOSTFD` 一样使用记录区。见[指令效果](option-effects.md#hostfd)和[文件打开期间的记录区](../../using/input/README.md#record-areas-of-files-while-open-micro-focus)。
+- `HOSTFD`（HRCDRHCDIR8S）在每个版本中都被接受：文件的记录区只在文件打开期间存在，EXTERNAL 文件、SORT 文件和 `SAME RECORD AREA` 的文件除外。在文件未打开时使用其中的数据项默认被拒绝（`UFI039`），使用自 `OPEN` 以来没有任何内容填入的字节（`UFI040`）和 `READ` 得到较短记录时其后的字节（`UFI041`）也是如此；`unguaranteed` 按没有 `HOSTFD` 一样使用记录区。见[指令效果](option-effects.md#hostfd)和[文件打开期间的记录区](../../using/input/README.md#record-areas-of-files-while-open-micro-focus)。
 - UNIX 上启动进程的文件名（`>`、`<`、`|`；BKFHFHNAMES012）从 Net Express 3.0 和 Server Express 1.0 起执行，包括 2.3 Update 2 和 11.0；12.0 是由此推断的。COBOL 3.2、Object COBOL 4.1 和级别 10 及以前会拒绝它们。没有名称的 `ASSIGN TO PRINTER-1` 在 UNIX 上的每个版本中都是文件 `LPT2`。`ASSIGN-PRINTER"filename"` 在每个版本中都为 `ASSIGN TO PRINTER` 的文件命名（HRCDRHCDIR1E、cyadir）。见 [Micro Focus 的管道](execution.md#micro-focus-的管道)。
 - 在最早有这两个指令的 Object COBOL 4.1 中，超出 `INDD` 和 `OUTDD` 的文件的记录长度的部分被丢弃（cyadir 的 `SYSIN`）。从 Net Express 3.0 和 Server Express 2.0 起，`DISPLAY` 在下一行继续（HRLHLHPDF80D），过长的行则使 `ACCEPT` 停止。见[从 INDD 的文件 ACCEPT](option-effects.md#从-indd-的文件-accept) 和 [DISPLAY 写到 OUTDD 的文件](option-effects.md#display-写到-outdd-的文件)。
 - 一个运行单元中同时打开同一路径的两个文件，除非都以 `INPUT` 打开，否则状态为 9/065，从 Net Express 3.0 和 Server Express 1.0 起（HRLHLHCPRO01U019、BKFHFHSHAFS012）。COBOL 3.2、Object COBOL 4.1 和级别 10 及以前在 `OPEN` 处拒绝（`UFI024`）。使用 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE` 或 `SHARING` 时，两者可以同时打开该路径，从 Server Express 5.0 和级别 13 起带有记录锁和状态 9/068（HRFLRHEXFH1W、BKFHFHSHAFS012）；`cobaltite run` 中 OpenTP1 的两个进程也是如此，每个进程是一个单独的运行单元（PCBL0114）。顺序文件用 `EXTEND` 时不需要锁，行顺序文件从不需要（HRLHLHPDF611）。对记录的描述不同的两个文件、同一文件的两个硬链接、其间在磁盘上被改动的索引文件、更早的版本在 `OPEN` 处拒绝。见 [Micro Focus 的记录锁](execution.md#micro-focus-的记录锁)。对另一个文件已删除的记录执行顺序存取的 `REWRITE` 或 `DELETE` 默认会被拒绝（`UFI028`、`UFI030`）。见 [同一路径上打开的两个 Micro Focus 文件](execution.md#同一路径上打开的两个-micro-focus-文件)。
@@ -196,23 +196,23 @@ IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语�
 
 | 版本 | 级别 | 语法 | 没有缺口的语法图 | 被接受的句子 | 有出处的例外 | 缺口 | 缺失的图 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2.1 | `MF:VC-2.1` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
-| 2.2 | `MF:LEVEL-16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
-| 2.2 Update 1 | `MF:LEVEL-17` | ✔ | 555 / 555 | 4234 / 4318 (98.1%) | 84 | 0 | 0 |
-| 2.2 Update 2 | `MF:VC-2.2-U2` | ✔ | 561 / 561 | 4240 / 4324 (98.1%) | 84 | 0 | 0 |
-| 2.3 | `MF:VC-2.3` | ◐ | 568 / 568 | 4373 / 4457 (98.1%) | 84 | 0 | 1 |
-| 2.3 Update 1 | `MF:VC-2.3-U1` | ✔ | 570 / 570 | 4385 / 4469 (98.1%) | 84 | 0 | 0 |
-| 2.3 Update 2 | `MF:LEVEL-18` | ✔ | 572 / 572 | 4388 / 4472 (98.1%) | 84 | 0 | 0 |
-| 3.0 | `MF:VC-3.0` | ◐ | 588 / 588 | 4484 / 4568 (98.2%) | 84 | 0 | 1 |
-| 4.0 | `MF:LEVEL-19` | ◐ | 510 / 510 | 4050 / 4106 (98.6%) | 56 | 0 | 3 |
-| 5.0 | `MF:LEVEL-20` | ◐ | 601 / 601 | 4539 / 4622 (98.2%) | 83 | 0 | 6 |
-| 6.0 | `MF:VC-6.0` | ✔ | 614 / 614 | 4637 / 4719 (98.3%) | 82 | 0 | 0 |
-| 7.0 | `MF:LEVEL-21` | ✔ | 618 / 618 | 4677 / 4759 (98.3%) | 82 | 0 | 0 |
-| 8.0 | `MF:VC-8.0` | ✔ | 625 / 625 | 4779 / 4861 (98.3%) | 82 | 0 | 0 |
-| 9.0 | `MF:LEVEL-22` | ✔ | 631 / 631 | 4792 / 4873 (98.3%) | 81 | 0 | 0 |
-| 10.0 | `MF:VC-10.0` | ✔ | 629 / 629 | 4794 / 4876 (98.3%) | 82 | 0 | 0 |
-| 11.0 | `MF:VC-11.0` | ✔ | 687 / 687 | 5557 / 5646 (98.4%) | 89 | 0 | 0 |
-| 12.0 | `MF` | ✔ | 647 / 647 | 4914 / 4996 (98.4%) | 82 | 0 | 0 |
+| 2.1 | `MF:VC-2.1` | ✔ | 544 / 544 | 4056 / 4136 (98.1%) | 80 | 0 | 0 |
+| 2.2 | `MF:LEVEL-16` | ✔ | 544 / 544 | 4056 / 4136 (98.1%) | 80 | 0 | 0 |
+| 2.2 Update 1 | `MF:LEVEL-17` | ✔ | 555 / 555 | 4235 / 4319 (98.1%) | 84 | 0 | 0 |
+| 2.2 Update 2 | `MF:VC-2.2-U2` | ✔ | 561 / 561 | 4241 / 4325 (98.1%) | 84 | 0 | 0 |
+| 2.3 | `MF:VC-2.3` | ◐ | 568 / 568 | 4374 / 4458 (98.1%) | 84 | 0 | 1 |
+| 2.3 Update 1 | `MF:VC-2.3-U1` | ✔ | 570 / 570 | 4386 / 4470 (98.1%) | 84 | 0 | 0 |
+| 2.3 Update 2 | `MF:LEVEL-18` | ✔ | 572 / 572 | 4389 / 4473 (98.1%) | 84 | 0 | 0 |
+| 3.0 | `MF:VC-3.0` | ◐ | 588 / 588 | 4485 / 4569 (98.2%) | 84 | 0 | 1 |
+| 4.0 | `MF:LEVEL-19` | ◐ | 510 / 510 | 4051 / 4107 (98.6%) | 56 | 0 | 3 |
+| 5.0 | `MF:LEVEL-20` | ◐ | 601 / 601 | 4540 / 4623 (98.2%) | 83 | 0 | 6 |
+| 6.0 | `MF:VC-6.0` | ✔ | 614 / 614 | 4638 / 4720 (98.3%) | 82 | 0 | 0 |
+| 7.0 | `MF:LEVEL-21` | ✔ | 618 / 618 | 4678 / 4760 (98.3%) | 82 | 0 | 0 |
+| 8.0 | `MF:VC-8.0` | ✔ | 625 / 625 | 4780 / 4862 (98.3%) | 82 | 0 | 0 |
+| 9.0 | `MF:LEVEL-22` | ✔ | 631 / 631 | 4793 / 4874 (98.3%) | 81 | 0 | 0 |
+| 10.0 | `MF:VC-10.0` | ✔ | 629 / 629 | 4795 / 4877 (98.3%) | 82 | 0 | 0 |
+| 11.0 | `MF:VC-11.0` | ✔ | 687 / 687 | 5558 / 5647 (98.4%) | 89 | 0 | 0 |
+| 12.0 | `MF` | ✔ | 647 / 647 | 4915 / 4997 (98.4%) | 82 | 0 | 0 |
 
 - 每个版本有 36 个句子被拒绝而不计入，即 RM/COBOL 一章中带屏幕短语但没有 `WITH` 的句子（`ACCEPT ID1 AUTO`、`DISPLAY ID1 BLINK`；GUID-279929B9、HRLHLHDRMF07IMG），因为 Micro Focus 的 `WITH` 带下划线（HRLHLHPDF80D、HRLHLHPDF801），而 `DIALECT"RM"` 被拒绝。
 - 有出处的例外是级别有意不接受的句子，其 `known:` 行写明说明原因的页面：
@@ -348,6 +348,7 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 - 对行未加锁的表的 LOB 执行 OPEN READ WRITE，在尚未开始事务时给出 ORA-22292，应答与数据库相同（Database Error Messages 19，84-11；[LOB](../../using/input/sql.md#procobol-的-lob)）；在可能锁了行的语句之后，应答在所有级别拒绝。
 - 从源末尾之后的偏移量执行 COPY 和 LOAD FROM FILE 给出 ORA-22994，应答与数据库相同（Database Error Messages 19，84-38；[LOB](../../using/input/sql.md#procobol-的-lob)）；从空源的偏移量 1 执行 COPY 不复制任何内容，也不写填充。
 - SQLERRD(1)、(2)、(4)、(6) 在各版手册中都保留给将来使用；程序查看其中任何一个时，在运行前拒绝（`USQ057`）；使用 `--unspecified unguaranteed`（或 `USQ057=unguaranteed`）时每条语句在其中留下 0，并给出警告（19 与 23，8.3.4.5，p. 8-9；[手册没有确定的行为](../../unspecified-behaviour.md#exec-sql-的点)）。
+- 语句失败之后的 SQLERRD(3) 是 "undefined"，只有宿主表出错时是出错行之前的行数（10.2，8-9；23，8-9）；CALL、CREATE MATERIALIZED VIEW ... AS SELECT 和 EXPLAIN PLAN 之后，各版手册都没有说明。CREATE TABLE ... AS SELECT 之后它是处理的行数（10.1 和 11.1 的 README，bug 414298），只有应答能给出。其他情况下它的值未知，程序在查看它的地方结束，编译后的程序也一样（`USQ118`、`USQ119`）；`--unspecified USQ118=unguaranteed` 取 0，并给出警告（[出错之后的 SQLERRD(3)](../../using/input/sql.md#出错之后的-sqlerrd3)）。
 - SQLERRD(5)（解析错误的偏移）：Oracle 解析且正常结束的语句之后为 0；出错后取应答的 `parse-offset`，有数据库时，若文本按程序中的原样发送则取数据库给出的偏移；手册未确定的地方（CONNECT、FETCH、COMMIT 等；在带绑定变量的文本中的偏移；没有偏移的错误），该语句之后它的值未知，程序在查看它的地方结束，在 SQLCA 的副本中查看时也一样（`USQ076`），使用 `--unspecified unguaranteed`（或 `USQ076=unguaranteed`）时取数据库的偏移或 0，并给出警告（19，8.3.3.4，p. 8-7、8-8；10.2，8-20；[手册没有确定的行为](../../unspecified-behaviour.md#exec-sql-的点)）。
 - 指南第 14 章的每个选项各有决定：只影响列表、生成的代码、预编译时检查或速度的选项不起作用；AUTO_CONNECT、CHARSET_PICX、CHARSET_PICN、DATE_FORMAT、DB2_ARRAY、HOST、MAX_ROW_INSERT、NLS_LOCAL 和 PICN_ENDIAN 只接受默认值；INCLUDE 给出 `EXEC SQL INCLUDE` 的文件夹（[INCLUDE](../../using/input/procobol-options.md#procobol-include-option)）；其他取值以及 INAME、CONFIG 都附理由和页码被拒绝，不是选项的名称和有歧义的缩写也一样，没有歧义的缩写则是它所代表的选项，取 YES 或 NO 的选项也接受 TRUE、FALSE、1 和 0（26，14.3、14.7、14.8；[表](../../using/input/procobol-options.md#procobol-的选项)）。不起作用的选项只接受其页面上的值（19c，14.7；测试 `values_of_the_options_which_do_nothing`）。
 - 或由 Oracle Database 执行：CONNECT、逐行取的查询和游标、DML、COMMIT 和 ROLLBACK、PL/SQL 块及其游标变量、方法 1 到 4 的动态 SQL 以及 ANSI 动态 SQL 的描述符，解释器和编译后的程序都可以（[Pro\*COBOL 的数据库](../../using/input/databases.md#procobol-的数据库)）。
@@ -370,6 +371,10 @@ Oracle 的 Pro\*COBOL 用 `--sql oracle`（`sql = "oracle"`）处理。`--sql or
 - 数字按字节而不是按 PICTURE 放入 COMP-5 宿主变量，Micro Focus 的规则下也是如此：32767 可以放入 `PIC S9(4) COMP-5`（10.2，4-5、4-31；HRLHLHCLANU943），解释器、编译后的程序和 Java 都是如此；NOTRUNC 下的 COMP 也一样（HRCDRHCDIR73），但 Java 除外；按 PICTURE 截断的 COMP 是点 `USQ097`：默认拒绝，`unguaranteed` 时得到完整的数字并给出警告。没有符号的数据项在 2 字节中接受 0 到 65535，在 4 字节中接受 0 到 4294967295（Pro*COBOL 8.0.5 的 readme，w28.htm）（[输入](../../using/input/sql.md#procobol-的二进制宿主变量中的数字)）。
 - Oracle 动态 SQL 方法 4 的 FETCH 截断文本时设置 SQLWARN0、SQLWARN1 和 SQLSTATE 01004（10.2，8-9），解释器、编译后的程序和 Java 都是如此；SELDI 没有地址时，与没有指示变量的宿主变量一样拒绝或截断（4-20、5-5、7-4）；NUMBER 写成较短的形式，不截断（12.2，4-8）（[输入](../../using/input/sql.md)）。
 - PL/SQL 块或 CALL（包括 INTO）给 VARCHAR 的值比语句之前的长度字段长、但在声明长度之内时，是点 `USQ096`（10.2，6-1、6-8、6-16）：默认拒绝，`unguaranteed` 时得到完整的值并给出警告，解释器、编译后的程序和 Java 都一样。请按指南所说，在语句之前把声明长度放入长度字段（[输入](../../using/input/interpreters.md)）。
+- `PREPARE` 让数据库解析文本：-900、-942 等错误由 `PREPARE` 给出，其后的 EXECUTE 和 OPEN 得到 -1003，没有占位符的数据定义语句在 `PREPARE` 时执行，第二个 EXECUTE 是 `USQ122` 点（10.2，9-4、9-14；Database Error Messages 19，72-14；Precompilers 1.8，第 10 章）。解释器、编译后的程序和 Java 相同，Java 需要包 DBMS_SQL 和 DBMS_UTILITY：[PREPARE](../../using/input/databases.md#prepare)。
+- 动态 SQL：`EXECUTE` 和 `OPEN` 的 `INTO DESCRIPTOR` 通过 `REF DATA` 得到 `RETURNING` 给出的一行（10.2，10-14、10-17、10-18），尚不支持 `FOR n`；描述符的错误是 SQL-02145 至 SQL-02150（Database Error Messages 19，154-7）；动态块中占位符每次出现都使用自己的宿主变量（10.2，9-22），个数不同时是 `USQ123` 点，块给对应同一个宿主变量的两个占位符赋了不同的值时是 `USQ125`；大于 WITH MAX 的 GET DESCRIPTOR 是 `USQ124` 点；用于 `CURRENT OF` 的游标不能带 `WITH HOLD`（10.2，3-16、3-11）；解释器、编译后的程序和 Java 相同：[描述符](../../using/input/sql.md#procobol-的描述符)。
+- 内联的 `SELECT_ERROR` 作用于其后的语句（10.2，14-7、14-27）。运行前拒绝：在 `DECLARE` 之前使用游标（5-10）、前 31 个字符相同的游标名（5-9）、`WITH HOLD` 与 `FOR UPDATE`（3-11）、没有 `DECLARE DATABASE` 的 `AT` 名字（3-5）、带 `RELEASE` 的 `ROLLBACK TO` 或 `FORCE`（3-14、E-57）：[必须先声明的内容](../../using/input/sql.md#procobol-中必须先声明的内容)。
+- 游标的预备语句不是查询时，`OPEN` 执行该语句，如示例程序 10 和 12（10.2，11-22），解释器、编译后的程序和 Java 相同；之后的 FETCH 会被拒绝：[OPEN](../../using/input/databases.md#对非查询语句执行-open)。
 - `CREATE PROCEDURE`、`FUNCTION`、`PACKAGE`、`TRIGGER`、`TYPE` 以及它们的主体，静态和动态 SQL 都可执行，解释器、编译后的程序和 Java 相同。静态的 `CREATE PROCEDURE`、`FUNCTION`、`PACKAGE` 或 `PACKAGE BODY` 编译不通过时，SQLWARN0 和 SQLWARN5 为 'W'，SQLSTATE 为 01000，SQLCODE 为 0（10.2，6-16、8-9）。其他语句（包括动态语句）得到数据库的这一警告时，除非设置 `USQ120=measured`，否则程序停止。触发器的 `:NEW` 和 `:OLD` 只能用 EXECUTE IMMEDIATE 和 PREPARE：[存储子程序](../../using/input/sql.md)。
 - ◐：PL/SQL 块由数据库或其回答执行，`plsql = "interpreter"` 时由 Oracle 19、21、23 或 26 的 [PL/SQL 解释器](../../using/input/interpreters.md#plsql-解释器)执行，它目前只做了语言的一部分；块内的 SQL 语句交给数据库，或取描述中的回答。有些语句[被拒绝](../../using/input/sql.md#被拒绝的-procobol-语句)。解释器按数据库字符集计算 CHAR 和 VARCHAR2 的字节数：AL32UTF8、UTF8、US7ASCII、JA16SJIS、JA16EUC 及其 TILDE 形式；其他字符集的数据库在块执行前拒绝（PL/SQL Language Reference 23，3-1，4-23）。文本绑定变量和宿主表的元素按其值和声明长度，具有 Oracle Database Free 在 AL32UTF8 或 JA16SJIS 的数据库下对每种 NLS_LANG 给 PL/SQL 的字节数；超过 32767 字节的值对 Oracle 是 LONG，在块之前拒绝；在其他字符集的数据库下，可能给它赋值的块拒绝，Oracle 会无错截断的值是 USQ056 这一点。`plsql = "database"` 时，返回的值与截断后的值一样长也是这一点，在块之后判断，Java 也一样。使用数据库时，文本绑定按其值确定大小，所以超过 8191 个字符的宿主变量值会送到数据库，只剩下 Oracle 自己的限制，run 和 Java 相同；块或 CALL 中超过 32767 字节的文本和超过 32764 字节 UTF-8 的 PIC N，Java 作为尚不支持拒绝；超过 16383 个字符的 PIC N 也是，其 JDBC 结果取决于 Oracle 是否共享游标，而 run 的结果不取决于此；块或 CALL 中超过 32767 字节的 CHARF，以及在数据库字符集中增长到超过 32767 字节的文本也是。含文本绑定的表达式在 Java 中与 run 有同样的上限，在块内也是，只有少数由 Java 拒绝。得到超过 PL/SQL 所有字节数的值的 CALL，作为不支持拒绝并说明原因，run 和 Java 相同。块中 VARCHAR2 宿主表的元素在 run 和 Java 中最多以 32767 字节传送，更长的在块之前拒绝。返回的长度与截断后一样的 VARCHAR2 宿主表元素同样是 USQ056，同样长的国家字符绑定变量在所有字符集下是 USQ068 这一点；Java 块中文本局部变量的大小与经由 OCI 时 PL/SQL 的一样，字符集相同时也是。
 
@@ -465,7 +470,7 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 
 ²⁰ 使用 `$SET P64` 或 `--directives P64` 时：`POINTER`、`PROCEDURE-POINTER` 和 `PROGRAM-POINTER` 占 8 字节（HRCDRHCDIR92；8.0 至 11.0 的 HRLHLHCLANU945），`OBJECT REFERENCE` 和 `INDEX` 仍为 4 字节（HRLHLHPDF40Q）。`P64` 设定 `RTNCODE-SIZE"8"`，即 8 字节的 `RETURN-CODE`：从级别 20 起只在 UNIX 上（HRCDRHCDIR5S），所以规则中有 `platform = "unix"` 时程序可以运行，在 Windows 上或没有 `platform` 时只有布局；级别 16 至 19 在任何平台上；级别 15 及以下只有布局。在 64 位 UNIX 上默认的是 `P64`（[证据](../../../evidence/micro-focus.md#mf-p64-default)）。尚未实现：除非同时设置 `directives = ['P64']` 和 `platform = "unix"`，Cobaltite 在那里也按 4 字节计算（[设置方法](option-effects.md)）。测试：`crates/cobaltite-semantics/tests/model.rs` 中的 `micro_focus_64_bits` 和 `crates/cobaltite-rules/src/options.rs` 中的 `micro_focus_run_time_directives`。
 
-²¹ 默认（`NOIBMCOMP`）时该子句仅起说明作用（HRLHLHPDF40N）；使用 `IBMCOMP` 时，`COMP` 和 `COMP-5` 按其大小对齐。页面没有给出填充的（`IBMCOMP` 下的指针、`INDEX`、`COMP-1`、`COMP-2`；`MFSYNC`；`ACUSYNC`）为不确定，没有偏移。详情：[compatibility-notes.md](../compatibility-notes/README.md#note-21)。
+²¹ 默认（`NOIBMCOMP`）时该子句仅起说明作用（HRLHLHPDF40N）；使用 `IBMCOMP` 时，`COMP` 和 `COMP-5` 按其大小对齐。页面没有给出填充的（`IBMCOMP` 下的指针、`INDEX`、`COMP-1`、`COMP-2`；`MFSYNC` 下不是 1、2、4 或 8 字节的项；`ACUSYNC`）为不确定，没有偏移。`MFSYNC` 把 2、4、8 字节的 `COMP`、`COMP-X` 和 `COMP-5` 按其大小对齐，最多到它的值（HRCDRHCDIR83）。详情：[compatibility-notes.md](../compatibility-notes/README.md#note-21)。
 
 ²² 这类数据项被报告为不确定，且没有偏移量。
 
@@ -888,7 +893,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | `WITH DEBUGGING MODE` 程序的调试行 | ✔ |
 | `USE FOR DEBUGGING` | ◐ 略去，与 `cobaltite run` 不带 `--debugging` 时相同：Java 中没有调试开关 |
 | `INDEXED` 和 `RELATIVE` 文件 | ✔ 与 `cobaltite run` 使用相同的文件；对 GnuCOBOL 和 Micro Focus 有 `READ PREVIOUS` 和 `UNLOCK` |
-| 用于文件的 `SORT` 和 `MERGE`、`RELEASE`、`RETURN` | ✔ |
+| 用于文件的 `SORT` 和 `MERGE`、`RELEASE`、`RETURN` | ✔ [不能写在哪里](../../using/sort-files.md) |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | 长度与记录不同的 `RECORD CONTAINS` | ✔ 与 `cobaltite run` 相同：记录区与该子句一样长；所有记录都是该长度时，`WRITE` 较短的记录会把记录区的其余部分也交给文件。`SORT` 文件除外，带它时会被拒绝（IBM：SC27-8713-03，第 186-187 页；Micro Focus：HRLHLHPDF40J、HRCDRHCDIR5H） |
 | 用于文件错误的说明性过程：`USE AFTER ERROR` | ◐ 与 `cobaltite run` 相同，也包括文件所在程序的外层程序中的 `USE GLOBAL` 说明性过程。说明性过程在执行到结束之前再次被需要，只在它因错误而被执行时才能发现，`PERFORM` 执行它时发现不了 |
@@ -907,8 +912,8 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | 下标 `ALL` | ✔ 在 `SUM`、`MAX`、`MIN`、`RANGE`、`ORD-MAX`、`ORD-MIN`、`MEAN`、`MEDIAN`、`MIDRANGE`、`VARIANCE` 和 `STANDARD-DEVIATION` 中，对 GnuCOBOL 还可以在 `PRESENT-VALUE` 中，对 IBM 还可以用于浮点以及有计算得出的实参的情况 |
 | 给出数字的函数的 `DISPLAY` | ◐ 对 GnuCOBOL，也可以带下标 `ALL`；不包括 `RANDOM` 的 `MEDIAN` |
 | 其他内部函数 | ✘ |
-| 作为整体使用的组项的 `OCCURS DEPENDING ON` | ◐ 只在数据项不带符号时 |
-| 带 `OCCURS DEPENDING ON` 的表之后的数据项，以及内含这种表的表 | ✘ 随元素个数移动时；✔ 位置不变的数据项（使用 `NOODOSLIDE` 的 Micro Focus），以及 `JSON GENERATE`、`JSON PARSE` 和 `XML GENERATE` 中它们所在的组项 |
+| 作为整体使用的组项的 `OCCURS DEPENDING ON` | ◐ 不包括与象征常量的比较、出现次数在组项之外时对该组项的 `STRING INTO` 和 `ACCEPT`，以及用组项的一部分执行 `CALL` |
+| 带 `OCCURS DEPENDING ON` 的表之后的数据项，以及内含这种表的表 | ✘ 随元素个数移动时；✔ 位置不变的数据项（使用 `NOODOSLIDE` 的 Micro Focus），以及它们所在的组项，该组项具有[所有出现](../../using/occurs-count.md) |
 | `EXEC SQL` | ◐ 使用输入描述，与 `run --input` 相同，不使用数据库：宿主变量和指示符（也包括 `COMP-1` 和 `COMP-2`：IBM 规则下为十六进制浮点，Micro Focus 规则下为二进制浮点）、SQLCA 和 SQLSTATE、`WHENEVER`、单行语句、游标、动态 SQL、Db2 和 Oracle 方式 4 的 SQLDA、ANSI 动态 SQL 的描述符、LOB 和 BFILE 语句、SQLLIB 的例程，以及大多数 Pro*COBOL 和 OpenESQL 的回答；通过 Oracle JDBC 驱动的 Pro*COBOL `[database]`（ojdbc11，用 23.26.4.0.0 和 Oracle Database Free 23.26.4 测试），驱动与 OCI 做法不同之处被拒绝（[java.md](../../translation/java.md#通过-jdbc-的数据库)）；DATE、RAW、BINARY_FLOAT 和 BINARY_DOUBLE（游标变量的也一样）取得数据库生成的文本，与 `run` 相同，而 RAW 和 LONG RAW 放入 EXEC SQL VAR RAW、VARRAW、LONG RAW 和 LONG VARRAW 的宿主变量时取得其字节，也与 `run` 相同；在字符集与 NLS_LANG 相同的数据库上，宿主变量的字节按原样发送（作为 oracle.sql.CHAR），CHAR 数据的文本也按原样取回（用 `getBytes`，见[证据](../../evidence/sql.md#jdbc-bytes)），这在 AL32UTF8 数据库上成立，在驱动会转换字节的 JA16SJIS 数据库上，文本按字符发送，但字符保不住字节的宿主变量文本在 SQL 语句中作为 RAW 放进 UTL_RAW.CAST_TO_VARCHAR2 发送（在块中（其宿主表除外）、CALL 中以及超过 2000 字节时拒绝，没有 orai18n.jar 时第二个连接也拒绝，ORA-17056），查询的 CHAR 和 VARCHAR2 列由服务器按存储的字节给出（UTL_RAW.CAST_TO_RAW；在那里拒绝连接的 FOR UPDATE 和 WITH 中的函数），RETURNING 的文本和块在宿主变量或宿主表中返回的值也按其字节取得（DUMP、UTL_RAW.CAST_TO_RAW），LONG 列和游标变量通过 DBMS_SQL 取得，会与 `run` 不同的情况被拒绝：超过 32767 字节的 LONG、可滚动游标的 LONG 或与 CHAR、VARCHAR2、LONG、NUMBER 以外类型的列并列的 LONG、与这种列并列的游标变量的 CHAR 数据、块整体使用的宿主表和带文本的 CALL，驱动只按字符给出它们，服务器会丢掉末尾的 JA16SJIS 首字节（GUID-B53EF51C），以及字节会改变时的 CLOB 和语句文本中的码位。尚未支持：`crates/cobaltite-java/tests/sql.rs` 的 `NOT_YET` 中列出的内容（经 MOVE 传递的描述中没有的参数所占的字节，PL/SQL 解释器的块，以及 OpenESQL 的 GEN-SQLCA 生成的 SQLCA，它不是程序的数据项）。规则是第二套实现，纯 Java（`CobolSql.java`）；与解释器共享的测试使两者保持一致（[java.md](../../translation/java.md#exec-sql)） |
 
 有两件事在 COBOL 中未作定义，可能与 `cobaltite run` 不同：没有 `VALUE` 的数据项中有什么，以及（Micro Focus 以外的方言）在返回之前再次被执行的 `PERFORM`。对于后者会有一条注释说明。

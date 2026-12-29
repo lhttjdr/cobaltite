@@ -872,9 +872,23 @@ impl<'a> Translator<'a> {
         Ok(self.end_run())
     }
 
-    pub fn is_call_by_item(&self, s: &Rc<Tree>) -> bool {
+    /// Whether ON EXCEPTION of a CALL can be done: the name of the program is in an item, or nothing given has the name in the
+    /// literal, as `call` finds it, which then does the phrase (`not_given`).
+    pub(crate) fn can_miss_program(&self, s: &Rc<Tree>) -> bool {
+        let is_dynamic = !self.ir.calls_statically;
+        let is_given = |called: &str| {
+            self.world.find(self.id, called, is_dynamic).is_some()
+                || !matches!(self.world.find_entry(called, is_dynamic), Ok(None))
+                || self.extension_called(called).is_some()
+                || cobaltite_runtime::unit_test::routine(called).is_some()
+                || crate::sql::sqllib_named(self.ir, called).is_some()
+        };
         let ends = self.ends.get(&key(&position(s)));
-        ends.into_iter().flatten().any(|e| matches!(e, End::Call { program: Operand::Item(_), .. }))
+        ends.into_iter().flatten().any(|e| match e {
+            End::Call { program: Operand::Item(_), .. } => true,
+            End::Call { program: Operand::Text(called), .. } => self.name_of_literal(called, "CALL").is_ok_and(|called| !is_given(&called)),
+            _ => false,
+        })
     }
 
     /// Up to which parameter a program uses them: a CALL with fewer arguments gives it less than it uses. Without an
@@ -1237,6 +1251,10 @@ impl<'a> Translator<'a> {
             if may_be_empty(&x.place) || copied {
                 return self.no(format!("CALL with a part of {} whose length can be 0 at run time (SSRANGE(ZLEN) of IBM, SSRANGE\"3\" of Micro Focus)", x.place.name));
             }
+            // All of the storage is passed, and the number of occurrences has to be one which the table can have.
+            if let Some(cut) = &x.place.cut {
+                self.check_counts(&x.place.name, cut)?;
+            }
         }
         let passed = call.arguments.iter().zip(&to.parameters).filter(|(_, p)| p.name.is_some());
         let mut passed: Vec<(Place, &Passing, &Parameter)> =
@@ -1372,7 +1390,7 @@ impl<'a> Translator<'a> {
         for code in later.into_iter().chain(returned) {
             self.method.line(code + ";");
         }
-        let mut copies = self.tell_addresses(id, call, &object)?;
+        let mut copies = self.tell_addresses(id, call, &object, entering.is_some())?;
         // A copy for a parameter whose address is used is gone after the call, as in the
         // interpreter, and has the address of a piece of its own.
         for (a, _, p) in &passed {
@@ -1867,7 +1885,8 @@ impl<'a> Translator<'a> {
 
     /// A parameter whose address the program uses is where the argument is, and has its address,
     /// as the interpreter gives them when the program starts: in the order of the records.
-    fn tell_addresses(&mut self, id: usize, call: &Call, object: &str) -> Result<Vec<String>> {
+    /// `is_entry`: an entry point of an ENTRY statement is called.
+    fn tell_addresses(&mut self, id: usize, call: &Call, object: &str, is_entry: bool) -> Result<Vec<String>> {
         let mut copies = Vec::new();
         let interfaces = self.interfaces.clone();
         let to = &interfaces[id];
@@ -1877,7 +1896,8 @@ impl<'a> Translator<'a> {
             let address = match call.arguments.get(n) {
                 // [MF] STICKY-LINKAGE"2": a parameter which the call does not pass keeps its link (HRCDRHCDIR6S), which
                 // the field of the class keeps from the call before, and NULL at the first call and after CANCEL.
-                None if b.kept => continue,
+                // With "1" so do those of the program when an ENTRY is called, which has no USING here.
+                None if b.kept || is_entry && b.kept_at_entry => continue,
                 None => "0L".to_string(),
                 // A copy BY CONTENT or BY VALUE is a piece of storage of its own, until the
                 // program comes back.
@@ -2539,8 +2559,12 @@ pub(crate) fn never_given(program: &ir::Program, is_called: bool) -> HashSet<ir:
 }
 
 /// Whether an item is COMP-5 of this machine, an integer, which so has the bytes of the
-/// system area as they are. Only these get it here, and are given back with GIVING.
+/// system area as they are. Only these get it here, and are given back with GIVING. RETURN-CODE is a number here,
+/// whatever the order of its bytes.
 fn is_comp_5(p: &Place, is_little_endian: bool) -> bool {
+    if cobaltite_ir::is_register_code(p) {
+        return true;
+    }
     number_of(p).is_some_and(|n| {
         n.scale == 0
             && matches!(n.repr, Repr::Native { is_little } | Repr::Integer { is_little } | Repr::Wrapped { is_little } if is_little == is_little_endian)

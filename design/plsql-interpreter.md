@@ -110,14 +110,15 @@ CREATE compiles the subprogram and keeps it in the session; nothing goes to the 
 
 - Everything `NotYet` ends with "not supported yet in PL/SQL: …" and is found before the block runs where the types show it.
 - A refusal which depends on a value comes while the block runs. What the block sent to the database before it stays.
-- Points: `UPL001` (length of a CHAR parameter OUT), `USQ051` (CHARF binds), `USQ056` (texts cut to the bind), `USQ096` (a VARCHAR longer than its length field).
+- Points: `UPL001` (length of a CHAR parameter OUT), `UPL002` (variables of INTO after an exception), `USQ051` (CHARF binds), `USQ056` (texts cut to the bind), `USQ096` (a VARCHAR longer than its length field).
 - Settings are refused when the description is read: no version in `kind`, a version not listed, `[database.session]` where nobody reads it.
 
 ## Known limits
 
 - Formats of dates and numbers are those of the territory AMERICA, whatever NLS_LANG or ALTER SESSION says: a row of state `defect`.
 - CREATE and DROP of a stored subprogram do not commit: a row of state `defect`.
-- The targets of SELECT INTO after NO_DATA_FOUND and TOO_MANY_ROWS are those Oracle Database Free gives. The manual calls them undefined (LR 23, 7-2), and the user is not told.
+- The variables of INTO after a SELECT or FETCH that raised an exception, but not after a SELECT INTO without a row (`after_into`, by `no_row` and not by SQL%ROWCOUNT or the code, which a subscript in FETCH could give too; Example 12-3, LR 23, 12-8), and after a DML statement of no row, are `Value::Undefined`, with what Oracle Database Free leaves there inside (LR 23, 7-2). After TOO_MANY_ROWS a bind variable gets back what it had (`bind_targets`, `put_back`), as measured. `Machine::look` stands before each read of a variable: it ends the block (`UPL002`), or takes what was left. An assignment replaces the mark; an OUT parameter hands it on (`passed_on`); a host variable that has it at the end goes to the caller (`Session::undefined_binds`). A new read of `Variable::value` needs `look` before it.
+- An actual parameter OUT or IN OUT after a subprogram that ended with an exception keeps its value. The manual calls it undefined (LR 23, ch. 9), and the user is not told: a row of state `defect`.
 - An unhandled exception does not undo the changes of the block, nor those of a FORALL before its missing element: rows of state `defect`.
 - A dynamic block without time zones takes them away from the block around it: a row of state `defect`.
 - Not yet: `q'...'`, NOCOPY, AUTHID, locators and cursor variables of the program as binds, an exception raised in a handler inside another handler.

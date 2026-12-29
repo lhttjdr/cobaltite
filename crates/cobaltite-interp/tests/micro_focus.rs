@@ -174,7 +174,7 @@ const UNDEFINED: &str = "not supported: a size error without ON SIZE ERROR, ";
 /// NOHOSTARITHMETIC, its default, "the value of those resultant-identifier(s) affected is undefined"
 /// (yaGIFm~isanvDJYFRzN45g of Visual COBOL 11.0, HRLHLHPDF60TU902), so the program ends at the first size error, before
 /// it shows anything. A $SET anywhere counts for the whole program, here for the whole source, the last one counting.
-/// COMP-6 items, the third kind of target of the page, stay refused for Micro Focus.
+/// COMP-6 items, with ADDRSV"COMP-6", are the third kind of target of the page.
 #[test]
 fn host_arithmetic_hrcdrhcdir8c() {
     let data = "01 D PIC 9(3) VALUE 999.\n01 S PIC S9(3) VALUE -999.\n01 P PIC 9(3) COMP-3 VALUE 999.\n\
@@ -210,9 +210,9 @@ fn host_arithmetic_hrcdrhcdir8c() {
     // NOT ON SIZE ERROR alone: as without a phrase, which a size error skips (yaGIFm~isanvDJYFRzN45g).
     let alone = "    ADD 2 TO D NOT ON SIZE ERROR DISPLAY 'NOT'\n    END-ADD DISPLAY D";
     assert_eq!(execute(&fixed("HOSTARITHMETIC", data, alone)), "001\n");
-    let errors = lowered_as(&fixed("HOSTARITHMETIC", "01 C PIC 9(3) COMP-6 VALUE 999.", "    ADD 2 TO C"), SourceFormat::FIXED, None).unwrap_err();
-    // The rules of Micro Focus have no size for COMP-6, so the item is refused before any arithmetic.
-    assert!(errors.iter().any(|e| e.starts_with("the length of C is not known: ") && e.contains("COMP-6")), "{errors:?}");
+    let comp_6 = |set: &str| execute(&fixed(&format!("ADDRSV\"COMP-6\" {set}"), "01 C PIC 9(3) COMP-6 VALUE 999.", "    ADD 2 TO C DISPLAY C"));
+    assert_eq!(comp_6("HOSTARITHMETIC"), "001\n");
+    assert_eq!(comp_6(""), undefined);
 }
 
 /// HOSTARITHMETIC cuts only "when no source item is in floating point, no exponentiation or intrinsic function is
@@ -586,8 +586,8 @@ fn lines_without_platform_refused_bkfhfhorgss005() {
 }
 
 /// OPTIONAL-FILE, the default (HRCDRHCDIR4W): OPEN I-O and EXTEND make a file which is not
-/// there, as if it were OPTIONAL, with 05; not with NOT OPTIONAL (HRLHLHPDFA07). NOOPTIONAL-FILE
-/// makes I-O an error; with it, the manual does not tell what EXTEND does.
+/// there, as if it were OPTIONAL, with 05; not with NOT OPTIONAL (HRLHLHPDFA07). With
+/// NOOPTIONAL-FILE both are an error (BKCGCGRMCIS002F015 of Enterprise Developer 2.3 Update 1).
 #[test]
 fn optional_files() {
     let folder = std::env::temp_dir().join(format!("cobaltite-mf-{}-optional", std::process::id()));
@@ -640,8 +640,7 @@ fn optional_files() {
     assert_eq!(execute("", "", "    OPEN INPUT F DISPLAY S").unwrap(), "35\n");
     assert_eq!(execute("NOOPTIONALFILE", "", each).unwrap(), "35\n35\n");
     assert_eq!(execute("NOOPTIONAL-FILE", "OPTIONAL", each).unwrap(), "05\n05\n");
-    let extend = execute("NOOPTIONALFILE", "", "    OPEN EXTEND F").unwrap_err();
-    assert!(extend[0].contains("not supported: EXTEND of F, which is not OPTIONAL"), "{extend:?}");
+    assert_eq!(execute("NOOPTIONALFILE", "", "    OPEN EXTEND F DISPLAY S").unwrap(), "35\n");
     let _ = std::fs::remove_dir_all(&folder);
 }
 
@@ -1507,27 +1506,23 @@ fn name_of_a_function_is_told_in_the_guide_hrlhlhpdf206() {
     }
 }
 
-/// The point UDT069 (HRLHLHPDF40F): with NOODOSLIDE, how long a group is which has items after a table with OCCURS DEPENDING
-/// ON has two rules on the page, so each statement which uses it as a whole is refused at every level; its items are not. A
-/// table with DEPENDING ON in another one needs ODOSLIDE (GUID-C0AA0079), and is no such point.
+/// With NOODOSLIDE a group which has items after a table with OCCURS DEPENDING ON is "considered as always having the maximum
+/// number of occurrences" (HRLHLHPDF40F) in each statement which uses it as a whole, as a sender, a receiver and in a relation.
+/// A table with DEPENDING ON in another one needs ODOSLIDE (GUID-C0AA0079).
 #[test]
-fn group_with_items_after_a_variable_table_is_the_point_udt069_hrlhlhpdf40f() {
+fn group_with_items_after_a_variable_table_has_all_occurrences_hrlhlhpdf40f() {
     let data = "01 N PIC 9 VALUE 5.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n 05 Z PIC X.\n01 B PIC X(9).";
-    for levels in [&[][..], &["unguaranteed"], &["measured"], &["UDT069=unguaranteed"]] {
-        for statement in ["DISPLAY G.", "MOVE G TO B.", "MOVE B TO G.", "IF G = B DISPLAY 'X'."] {
-            let errors = lowered_policy(&fixed("", data, statement), levels).map(|_| ()).unwrap_err();
-            let place = "not supported: G, as there is something after an OCCURS DEPENDING ON";
-            assert!(
-                errors.iter().any(|e| e.starts_with(place) && e.contains("(UDT069 unspecified.data.group-with-items-after-odo-mf, unknown:") && e.ends_with("no level accepts it)")),
-                "{levels:?} {statement}: {errors:?}"
-            );
-        }
+    for (procedure, expected) in [
+        ("MOVE '12345Z' TO G MOVE 2 TO N MOVE G TO B DISPLAY B(6:1) IF LENGTH OF G = 6 DISPLAY 'SIX'.", "Z\nSIX\n"),
+        ("MOVE 2 TO N MOVE 'ABCDEFGHI' TO B MOVE B TO G DISPLAY T(2) Z.", "BF\n"),
+        ("MOVE 'ABCDEF' TO G MOVE 2 TO N MOVE 'Y' TO Z MOVE 'ABCDEF' TO B IF G = B DISPLAY 'SAME' ELSE DISPLAY 'OTHER'.", "OTHER\n"),
+        ("MOVE 'Z' TO Z MOVE 'A' TO T(2) MOVE 2 TO N DISPLAY T(2) Z.", "AZ\n"),
+    ] {
+        assert_eq!(shown(lowered_policy(&fixed("", data, procedure), &[])), expected, "{procedure}");
     }
-    let items = fixed("", data, "MOVE 'Z' TO Z MOVE 'A' TO T(2) MOVE 2 TO N DISPLAY T(2) Z.");
-    assert_eq!(shown(lowered_policy(&items, &[])), "AZ\n");
     let nested = "01 N PIC 9 VALUE 3.\n01 K PIC 9 VALUE 4.\n01 G.\n 05 T OCCURS 1 TO 3 DEPENDING ON N.\n  10 U PIC X OCCURS 1 TO 4 DEPENDING ON K.";
     let errors = lowered_policy(&fixed("", nested, "DISPLAY G."), &[]).map(|_| ()).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains("G, as an OCCURS DEPENDING ON is in another table, which needs ODOSLIDE") && !e.contains("UDT")), "{errors:?}");
+    assert!(errors.iter().any(|e| e.contains("G, as an OCCURS DEPENDING ON is in another one, which needs ODOSLIDE (GUID-C0AA0079")), "{errors:?}");
 }
 
 /// The points UDT047 and UDT048 (HRLHLHPDF40R, HRLHLHCLANU020): a level 78 constant with NEXT or START OF an item
@@ -5841,7 +5836,7 @@ fn parameter_count_check_hrcdrhcdir51() {
 
 /// HRCDRHCDIR1Z: with COMP"PACKED" a signed COMP item is packed decimal, two digits a byte and a sign nibble after them,
 /// as COMP-3; COMP"BINARY" gives the binary item back. An unsigned one has no sign nibble, the form of COMP-6, which is
-/// refused for Micro Focus, so it is refused, also USAGE COMP of a group (T0205).
+/// not done for COMP, so it is refused, also USAGE COMP of a group (T0205).
 #[test]
 fn comp_packed_hrcdrhcdir1z() {
     let data = "01 G.\n   05 S PIC S9(3) COMP VALUE -12.\n   05 T PIC S9(4) COMP VALUE 5.\n01 L PIC 9.";

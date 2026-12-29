@@ -51,7 +51,8 @@ All the docs are listed by chapter in [docs/README.md](docs/README.md): using Co
   instead of EBCDIC characters: arithmetic, `STRING`, `UNSTRING`, `INSPECT`,
   `ACCEPT`, common intrinsic functions, tables of variable length, sequential,
   indexed and relative files, `SORT`, reports, `CALL` between the given sources, and for IBM and Micro Focus classes and methods written in COBOL. What is [missing](#in-progress) is
-  reported, and then nothing is executed. The input can be
+  reported, and then nothing is executed; only a `CALL` of a [routine of the compiler's library](docs/using/library-routines.md)
+  which is missing is told as a warning, and ends the run where it is reached. The input can be
   [described in a file](docs/using/input/README.md): `ACCEPT`, files, parameters, the date, what
   programs return which are not there, and what `EXEC SQL` gives.
 - Executes the [communication module](docs/execution/communication.md) of COBOL 85, not for IBM: `RECEIVE`,

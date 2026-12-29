@@ -31,6 +31,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [bitwise operators](using/bitwise.md): what to change when an operand of `B-AND`, `B-OR`, `B-XOR` or `B-NOT` of Micro Focus is refused.
 - [strings and functions](using/strings-functions.md): what to change when a function or a string statement of Micro Focus is refused or stops a program.
 - [directives](using/directives.md): what to change or set when a directive of Micro Focus, or a value of one, is refused.
+- [results with directives](using/directive-results.md): which programs of Micro Focus give another result than with an older Cobaltite because of their directives, and what to do.
 - [strict mode](using/strict.md): what to write or set when `--strict` reports syntax of a later version of Micro Focus.
 - [names of versions](using/versions.md): how the versions of Micro Focus are named in settings, with a table from the old names to the new ones.
 - [indexed files and their keys](using/indexed-files.md): the status 39 for other keys than those of the file (Micro Focus), who is affected, and how to make a file anew.
@@ -39,6 +40,12 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [`READ INTO` with `RECORD VARYING`](using/read-into.md): why the result differs from older versions, and what to write or set.
 - [`RECORD DELIMITER` of Micro Focus](using/record-delimiter.md): why a program stops with `UFI053`, and what to write or set.
 - [unused values](using/unused-values.md): why `check` and `lint` have other remarks about them than older versions.
+- [`INITIALIZE` of a group with `OCCURS DEPENDING ON`](using/initialize-depending.md): which dialects refuse it, how many occurrences the others set, and what to write or set.
+- [A run which stops at a table with `OCCURS DEPENDING ON`](using/occurs-count.md): which numbers of occurrences each dialect allows, how long the group of the table is, and what to write or set.
+- [A program which stops at `SORT` or `MERGE` of files](using/sort-files.md): where they cannot be, what an error in a file of `USING` or `GIVING` does, and what to write.
+- [A subscript outside its table, for Micro Focus](using/table-bounds.md): what `BOUND`, `NOBOUND` and `BOUNDOPT` do, and which programs go on now.
+- [`GO TO` in programs translated to Java](using/java-go-to.md): why a translated program goes on where the Java code of older versions ended.
+- [A file with `VALUE OF FILE-ID`](using/file-id.md): why a program opens another file than in older versions, and what to write.
 - [data names with `#` in JSON and XML](using/json-names.md): why a Micro Focus program reads or writes other names than before, and how to keep the `#`.
 - [null in JSON](using/json-null.md): what `JSON GENERATE` and `JSON PARSE` do with `null` for Micro Focus and IBM, and why an IBM program now stops where it reads `JSON-STATUS`.
 - [the number of occurrences in JSON and XML](using/json-tables.md): why a Micro Focus program now stops at `JSON GENERATE`, `JSON PARSE` or `XML GENERATE`, and what to write.

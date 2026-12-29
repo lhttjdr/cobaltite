@@ -563,8 +563,9 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `alias`：CALL 把 GLOBAL 或 EXTERNAL 项传给一个也用自己的名字使用它的程序，或 CALL、INVOKE 在两处传递同一存储：可能用一个名字写、用另一个名字读，而 `REACHES` 中没有（[数据流](#数据流)）；
   - `inherited-data`：类带 WITH DATA，而得不到那份数据（例如另一个类的源程序不在项目里），语句中的名字可能就在那份数据里：该语句没有这个名字的 `USES` 和 `REACHES`；
   - `member`：`TYPE C::` 或 `C::`（Micro Focus）之后的类成员名，而找不到这样的 STATIC 项、常量、方法或属性：它可能是别处某个类的项，该语句没有它的 `USES`；
-  - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符。
-  本应生成的边不输出；`mq-arguments` 例外：它的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`。
+  - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符；
+  - `subscript`：Micro Focus 指定 `NOBOUND` 和 `NOBOUNDOPT`，且下标不是字面量：它可能指到表外，即记录中的另一个项。对这种记录中各项的值，`check` 和 `lint` 不作提示。其他设置下，认为每个下标都在自己的范围内；嵌套在另一个表中的表也是如此，虽然 `BOUND` 在那里只看整个表。
+  本应生成的边不输出；`mq-arguments` 和 `subscript` 例外：前者的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`，后者保留带下标的项自己的边。
 - 不在任何单元里的被调程序是 `found: false` 的 `Program`，运行时例程（`Routine`）除外。
 - 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
 - 找不到的 copybook 带 `found: false`；原因在清单中该单元的 `warnings` 里（[单元](units.md#单元键与清单)）。
@@ -578,18 +579,6 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 ## 旧版本写出的图
 
 **旧格式的基础层会被拒绝，请用 `analyze -o` 重新写并重新导入。** 源程序中有下表所列内容时，同样的源程序得到不同的图（由 `apps/cobaltite-cli/tests/graph/cases` 和 `apps/cobaltite-cli/tests/graph_warnings.rs` 的用例测试）。
-
-| 源程序中 | 格式 21 的图 | 格式 22 的图 |
-| --- | --- | --- |
-| `EXEC SQL CALL` 或 PL/SQL 块中的 `:A` | 一律是 `any` 的 `USES` | `read`、`write` 或 `update`，并有 `REACHES` |
-| Db2 的 `SELECT ... FROM FINAL TABLE (...)` | 缺少内层语句的宿主变量 | 宿主变量被读，表被写 |
-| INVOKE 的 BY REFERENCE 实参；INVOKE 的 RETURNING 之后的项（Micro Focus）和 CALL 的 GIVING 之后的项（RM/COBOL） | `any`，或只是写 | `update`：之前的值到达该语句 |
-| GLOBAL 和 EXTERNAL 项，文件内的 CALL | `REACHES` 不跨 CALL | 程序之间有 `REACHES`；被调程序必定写时，CALL 之前的写终止 |
-| EXTERNAL | 不说明 | 记录的 `unknown` 中有 `external` |
-| SET ADDRESS OF、指针 | 只有连接节的项 | 两个名字之间有 `REACHES`；`unknown` 中有 `address` |
-| 会被再次调用的程序，或调用自身的程序 | 没有从结尾到开头的 `REACHES` | 有 `REACHES`，或 `Program` 的 `unknown` 中有 `next-call` |
-| 被执行的过程以 PERFORM、SORT、MERGE 或其他会执行过程的语句结尾 | 可能缺少回到外层 PERFORM 之后的 `return`，以及经过它的 `REACHES` | 两者都有 |
-| PERFORM VARYING | 循环之前的写到达 BY 和以后各轮的条件 | FROM 和每一轮终止它 |
 
 | 源程序中 | 格式 22 的图 | 格式 23 的图 |
 | --- | --- | --- |
@@ -618,7 +607,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 十六进制字面量的 `CALL` | 没有程序 | 它所指的程序或例程 |
 | 每个对象或每次调用各有一份的数据项上的 `STATIC`（Micro Focus） | 不说明 | `unknown` 中有 `static` |
 
-格式 21 或 22 的读取程序可能不看 `Program` 和 `DataItem` 的 `unknown`（`external`、`next-call`、`address` 从 22 起有，`member`、`alias`、`inherited-data`、`static` 从 23 起有）：不看它，不可知的边就像不存在的边。
+格式 22 的读取程序不认识 `unknown` 的这些值：语句的 `abend`、`abend-program`、`handle-condition`、`handle-label`、`inherited-data`、`member`、`option`、`pointer`、`subscript`，以及 `DataItem` 的 `static`。不看它们，不可知的边就像不存在的边。
 
 - [单元、键与清单](units.md#单元键与清单)
 - [上层](units.md#上层)

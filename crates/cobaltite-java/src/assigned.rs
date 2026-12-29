@@ -602,6 +602,7 @@ fn by_value<'p>(o: &'p Operation, reads: &mut Vec<&'p Place>, writes: &mut Vec<&
             }
             subscripts_by_value(to, reads);
         }
+        Operation::CheckOccurrences { cut, .. } => value_expression(&cut.count, reads),
         Operation::Accept { to, from } if from.clock().is_some() => {
             if is_whole(to) && is_number(to) {
                 writes.push(to);
@@ -708,7 +709,7 @@ impl Translator<'_> {
                 if all.iter().any(|q| touches(q) && !fine(q)) {
                     return Some(operation_name(o));
                 }
-                if !matches!(o, Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Tally { .. } | Operation::Accept { .. } | Operation::Display { .. } | Operation::Fill { .. } | Operation::String { .. } | Operation::Unstring { .. } | Operation::Replace { .. } | Operation::Convert { .. } | Operation::Write { .. } | Operation::Rewrite { .. } | Operation::Release { .. } | Operation::Open { .. } | Operation::Close { .. } | Operation::Read { .. } | Operation::Return { .. } | Operation::Delete { .. } | Operation::Start { .. } | Operation::Pause { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException | Operation::Switch { .. } | Operation::Alter { .. } | Operation::SortBegin { .. } | Operation::SortUsing { .. } | Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortEnd { .. } | Operation::Cancel { .. } | Operation::Print { .. } | Operation::PrintPage { .. }) {
+                if !matches!(o, Operation::Move { .. } | Operation::Compute { .. } | Operation::Divide { .. } | Operation::Tally { .. } | Operation::Accept { .. } | Operation::Display { .. } | Operation::Fill { .. } | Operation::String { .. } | Operation::Unstring { .. } | Operation::Replace { .. } | Operation::Convert { .. } | Operation::Write { .. } | Operation::Rewrite { .. } | Operation::Release { .. } | Operation::Open { .. } | Operation::Close { .. } | Operation::Read { .. } | Operation::Return { .. } | Operation::Delete { .. } | Operation::Start { .. } | Operation::Pause { .. } | Operation::CheckOccurrences { .. } | Operation::Unlock { .. } | Operation::FreeRecordLocks | Operation::ForgetException | Operation::Switch { .. } | Operation::Alter { .. } | Operation::SortBegin { .. } | Operation::SortUsing { .. } | Operation::SortRecords { .. } | Operation::SortGiving { .. } | Operation::SortEnd { .. } | Operation::Cancel { .. } | Operation::Print { .. } | Operation::PrintPage { .. }) {
                     // Places which `operation_places` does not list.
                     return Some("a statement which is not followed");
                 }

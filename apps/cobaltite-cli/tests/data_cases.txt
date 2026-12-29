@@ -7235,24 +7235,29 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-G, as an OCCURS DEPENDING ON is in another table, which needs ODOSLIDE
-=== DAT-362 a group with an item after a variable table, without ODOSLIDE: the page has two rules for its length (HRLHLHPDF40F (ED 2.1 en))
---- status stops run yes compiled yes java yes check yes graph n/a
+G, as an OCCURS DEPENDING ON is in another one, which needs ODOSLIDE
+=== DAT-362 without ODOSLIDE a group with an item after a variable table has all occurrences (HRLHLHPDF40F (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
 WORKING-STORAGE SECTION.
+01 L PIC 9(4).
 01 N PIC 9 VALUE 5.
 01 G.
  02 T PIC X OCCURS 1 TO 5 DEPENDING ON N.
  02 Z PIC X.
+01 B PIC X(6).
 PROCEDURE DIVISION.
-MOVE "Z" TO Z MOVE 2 TO N DISPLAY G
+MOVE "12345Z" TO G MOVE 2 TO N MOVE G TO B DISPLAY B(6:1)
+MOVE LENGTH OF G TO L DISPLAY L
 STOP RUN.
 END PROGRAM M.
 --- out
---- told
-G, as there is something after an OCCURS DEPENDING ON (UDT069
+Z
+0006
+--- items
+N G T Z
 === DAT-363 level 78: LENGTH of an element which the table does not have is refused (HRLHLHPDF40R (ED 7.0 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.

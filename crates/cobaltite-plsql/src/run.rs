@@ -68,15 +68,32 @@ pub struct Options {
     /// (docs/evidence/plsql.md, plsql-char-parameters): `Some` with why such a call is refused, `None` to take that of the argument, as
     /// Oracle Database Free 23.26.4 does. The caller decides it (cobaltite-description, UPL001).
     pub out_char: Option<String>,
+    /// What a read of a variable of INTO does whose value the pages call undefined ([`UNDEFINED_INTO`]): `Some` with why it is refused,
+    /// `None` to take what the statement left, as Oracle Database Free 23.26.4 does. The caller decides it (cobaltite-description, UPL002).
+    pub undefined_into: Option<String>,
 }
+
+/// Why a variable of INTO is not read.
+pub const UNDEFINED_INTO: &str = "a variable of INTO has no defined value after a SELECT or FETCH which raised an exception, nor after an INSERT, UPDATE, DELETE or MERGE of no row (PL/SQL Language Reference 23, 7-2)";
 
 /// Why a call with such a parameter is refused.
 pub const OUT_CHAR: &str = "an OUT or IN OUT parameter of CHAR or NCHAR whose argument is of another type, as no manual tells its length";
 
 impl Default for Options {
     fn default() -> Options {
-        Options { version: "26".into(), charset: None, text_bind: 32764, bind_sizes: Vec::new(), out_char: Some(OUT_CHAR.into()) }
+        Options { version: "26".into(), charset: None, text_bind: 32764, bind_sizes: Vec::new(), out_char: Some(OUT_CHAR.into()), undefined_into: Some(UNDEFINED_INTO.into()) }
     }
+}
+
+/// The value of an OUT or IN OUT parameter on its way, by `convert`. An undefined one stays so: handing it over is no look at it.
+fn passed_on(mut v: Value, convert: impl FnOnce(Value) -> Done<Value>) -> Done<Value> {
+    let undefined = v.has_undefined();
+    v.define();
+    let mut v = convert(v)?;
+    if undefined {
+        v.undefine();
+    }
+    Ok(v)
 }
 
 /// An error of the compilation: where, PLS-n with its message, and what Oracle says after it.
@@ -516,6 +533,8 @@ struct Machine<'s> {
     sql_scope: u32,
     /// SQL%ROWCOUNT: `None` before the first statement of SQL (measured: NULL).
     rowcount: Option<u64>,
+    /// The SELECT INTO or EXECUTE IMMEDIATE ... INTO being executed found no row, see [`Machine::after_into`].
+    no_row: bool,
     /// SQL%BULK_ROWCOUNT of the last FORALL: the rows of each index (measured: `None` before
     /// any FORALL, ORA-06531 when it is read, and a new FORALL replaces it).
     bulk_rowcount: Option<BTreeMap<i32, u64>>,
@@ -8364,6 +8383,8 @@ fn as_text(v: &Value, at: Pos) -> Done<String> {
         Value::Boolean(_) => return Err(Stop::Refused("a BOOLEAN as text, which the compilation refuses".into())),
         Value::Lob(_) => return Err(not_yet("a LOB as text")),
         Value::Record(_) | Value::Collection(_) | Value::Cursor(_) => return Err(Stop::Refused("a record or a collection as text, which the compilation refuses".into())),
+        // An internal error: `Machine::look` comes before each read.
+        Value::Undefined(_) => return Err(Stop::Refused("an undefined value as text, which was not looked at".into())),
     })
 }
 
@@ -8885,7 +8906,10 @@ impl Machine<'_> {
                 return Err(Stop::Refused("a component, an element or an association which the compilation lets through".into()))
             }
             ExprKind::Name(n) => match self.find(n) {
-                Some(p) => self.variable(p).value.clone(),
+                Some(p) => {
+                    self.look(p)?;
+                    self.variable(p).value.clone()
+                }
                 None => match sql_function(self, n) {
                     // SQLCODE and SQLERRM: of the exception which the innermost running handler
                     // handles, and outside handlers 0 and "ORA-0000: normal, successful
@@ -8930,7 +8954,11 @@ impl Machine<'_> {
                 Some((f, _)) => self.sql_function_value(f)?,
                 None => unreachable!(),
             },
-            ExprKind::Bind(b) => self.variable(self.bind(b)).value.clone(),
+            ExprKind::Bind(b) => {
+                let p = self.bind(b);
+                self.look(p)?;
+                self.variable(p).value.clone()
+            }
             // Before the first statement of SQL, NULL but ISOPEN, which is FALSE, as the implicit
             // cursor is closed after each statement (LR 23, 7.2.1; measured).
             ExprKind::SqlBulkRowcount(index) => {
@@ -9456,6 +9484,8 @@ impl Machine<'_> {
                     }
                     Value::Lob(_) => Err(not_yet("TO_CHAR of a LOB")),
                     Value::Null => Ok(Value::Null),
+                    // An internal error: `Machine::look` comes before each read.
+                    Value::Undefined(_) => Err(Stop::Refused("TO_CHAR of an undefined value, which was not looked at".into())),
                 }
             }
             "TO_NUMBER" => {
@@ -9741,11 +9771,14 @@ impl Machine<'_> {
         for slot in &r.slots {
             let (name, data_type, value) = match slot {
                 Slot::Bind(b) => {
-                    let v = self.variable(self.bind(b.as_str()));
+                    let p = self.bind(b.as_str());
+                    self.look(p)?;
+                    let v = self.variable(p);
                     (b.clone(), v.data_type.clone(), v.value.clone())
                 }
                 Slot::Variable(n) => {
                     let p = self.find(n.as_slice()).ok_or_else(|| not_yet("a name of a statement of SQL which is no variable"))?;
+                    self.look(p)?;
                     let v = self.variable(p);
                     (n.iter().map(|n| n.text.as_str()).collect::<Vec<_>>().join("."), v.data_type.clone(), v.value.clone())
                 }
@@ -9777,6 +9810,7 @@ impl Machine<'_> {
                     if !matches!(self.variable(p).data_type, Type::Collection(_)) {
                         return Err(not_yet("FORALL of a variable which is no collection"));
                     }
+                    self.look_at(p)?;
                     let idx = Expr { kind: ExprKind::Name(vec![Name { text: index.clone(), at: Pos::default() }]), at: Pos::default(), parentheses: Vec::new() };
                     let Value::Integer(i, _) = self.value(&idx)? else {
                         return Err(Stop::Refused("an index of FORALL which is no integer".into()));
@@ -9866,9 +9900,31 @@ impl Machine<'_> {
         Ok(())
     }
 
+    /// The bind variables among the targets of a SELECT INTO which found `rows` rows, with what they have: after TOO_MANY_ROWS they
+    /// are as they were, where a variable has the first row (measured: cases/sql.toml; the value is undefined, UPL002). After a
+    /// target which cannot take its value, and after TOO_MANY_ROWS of RETURNING INTO, they have the new one.
+    fn bind_targets(&mut self, targets: &[Expr], rows: usize) -> Done<Vec<(Place, Value)>> {
+        let mut out = Vec::new();
+        for t in targets.iter().filter(|_| rows > 1) {
+            if let ExprKind::Bind(b) = &t.kind {
+                let p = self.bind(b);
+                out.push((p, self.variable(p).value.clone()));
+            } else if self.options.undefined_into.is_none() && self.is_of_bind(t) {
+                return Err(not_yet("TOO_MANY_ROWS of a SELECT INTO an element of a bind variable, whose value after it was not measured"));
+            }
+        }
+        Ok(out)
+    }
+
+    fn put_back(&mut self, binds: Vec<(Place, Value)>) {
+        for (p, v) in binds {
+            self.variable_mut(p).value = v;
+        }
+    }
+
     /// A statement of SQL, which the database executes, with the values of its bind variables
     /// (LR 23, 7.1). SELECT INTO without a row raises NO_DATA_FOUND, and with more than one
-    /// TOO_MANY_ROWS, after the first row went into the targets (measured); SQL%ROWCOUNT is then 0
+    /// TOO_MANY_ROWS, after the first row went into the variables (measured); SQL%ROWCOUNT is then 0
     /// and 1 (measured), and that of INSERT, UPDATE, DELETE and MERGE the rows which they
     /// processed, of COMMIT, ROLLBACK and SAVEPOINT 0 (measured). An error of the database raises
     /// its exception, after which SQL%ROWCOUNT is 0 (measured: ORA-00001).
@@ -9945,6 +10001,11 @@ impl Machine<'_> {
                 return Err(Stop::Raised(r));
             }
             self.returning_into(q, &rows, at)?;
+            // "After a DML statement that affects zero rows, the values of the OUT bind variables are undefined, unless the DML
+            // statement is a BULK or multiple-row operation" (LR 23, 7-2).
+            if returned == 0 && self.forall_ordinal.is_none() {
+                self.undefine(&ret.targets);
+            }
             return Ok(());
         }
         let executed = if q.bulk { self.sql.borrow_mut().execute_bulk(&call) } else { self.sql.borrow_mut().execute(&call) };
@@ -9968,9 +10029,11 @@ impl Machine<'_> {
             SqlKind::Select => {
                 let Some(row) = done.rows.first() else {
                     self.rowcount = Some(0);
+                    self.no_row = true;
                     return Err(raised(1403, "ORA-01403: no data found", at));
                 };
                 self.rowcount = Some(1);
+                let binds = self.bind_targets(&q.targets, done.rows.len())?;
                 if let Some(Type::Record(rec)) = q.targets.first().filter(|_| q.targets.len() == 1).and_then(|t| self.target_type(t)) {
                     if row.len() != rec.fields.len() {
                         return Err(not_yet("a row whose columns are not one for each field of the record of INTO"));
@@ -9991,6 +10054,7 @@ impl Machine<'_> {
                     }
                 }
                 if done.rows.len() > 1 {
+                    self.put_back(binds);
                     let mut r = Raised::new(1422, message_of(1422).expect("it has its message"));
                     r.exact = true;
                     return Err(Stop::Raised(r));
@@ -10480,9 +10544,11 @@ impl Machine<'_> {
             };
             let Some(row) = done.rows.first() else {
                 self.rowcount = Some(0);
+                self.no_row = true;
                 return Err(raised(1403, "ORA-01403: no data found", at));
             };
             self.rowcount = Some(1);
+            let binds = self.bind_targets(into, done.rows.len())?;
             if let Some(Type::Record(rec)) = into.first().filter(|_| into.len() == 1).and_then(|t| self.target_type(t)) {
                 if row.len() != rec.fields.len() {
                     return Err(not_yet("a row whose columns are not one for each field of the record of INTO"));
@@ -10503,6 +10569,7 @@ impl Machine<'_> {
                 }
             }
             if done.rows.len() > 1 {
+                self.put_back(binds);
                 let mut r = Raised::new(1422, message_of(1422).expect("it has its message"));
                 r.exact = true;
                 return Err(Stop::Raised(r));
@@ -10631,6 +10698,11 @@ impl Machine<'_> {
                 let v = bind_value(b)?;
                 self.assign_value(target, v, at)?;
             }
+        }
+        if count == 0 && rows.is_empty() {
+            // As of static SQL: undefined (LR 23, 7-2).
+            let targets: Vec<Expr> = out_targets.iter().map(|t| t.0.clone()).collect();
+            self.undefine(&targets);
         }
         if count > 1 || rows.len() > 1 {
             // As of static SQL (see `sql`): SQL%ROWCOUNT counts two rows of UPDATE and DELETE,
@@ -10938,7 +11010,7 @@ impl Machine<'_> {
                     };
                     let v = if p.mode == ParameterMode::InOut {
                         let x = self.variable(place).value.clone();
-                        fitted(x, &ty, not_null, a.at)?
+                        passed_on(x, |x| fitted(x, &ty, not_null, a.at))?
                     } else {
                         // A record with its fields, an associative array without elements, else NULL.
                         self.initial(&ty)?
@@ -11005,7 +11077,7 @@ impl Machine<'_> {
             for (o, v) in outs.iter().zip(values) {
                 let ty = self.variable(o.place).data_type.clone();
                 let not_null = self.variable(o.place).not_null;
-                match fitted(v, &ty, not_null, o.at) {
+                match passed_on(v, |v| fitted(v, &ty, not_null, o.at)) {
                     Ok(v) => self.variable_mut(o.place).value = v,
                     Err(e) => {
                         result = Err(e);
@@ -11514,6 +11586,7 @@ impl Machine<'_> {
             // step, in the arithmetic of its type; the range is tested before the value is
             // converted to the type (measured: 2147483645..2147483647 BY 2 ends without
             // ORA-01426).
+            self.look(place)?;
             let current = self.variable(place).value.clone();
             let base = numeric(&current).ok_or_else(|| Stop::Refused("a value of a FOR iterand which is no number".into()))?;
             let next = if rev { base.sub(&step_n) } else { base.add(&step_n) };
@@ -11605,6 +11678,7 @@ impl Machine<'_> {
     fn next_key(&mut self, e: &Expr, current: Option<&collections::Key>, reverse: bool) -> Done<Option<collections::Key>> {
         if let ExprKind::Name(n) = &e.kind {
             if let Some(p) = self.find(n) {
+                self.look_at(p)?;
                 return match &self.variable(p).value {
                     Value::Collection(c) => Ok(next_in(c, current, reverse)),
                     Value::Null => Ok(None),
@@ -11624,7 +11698,10 @@ impl Machine<'_> {
     fn element_of(&mut self, e: &Expr, coll: &CollectionType, key: &collections::Key, at: Pos) -> Done<Value> {
         if let ExprKind::Name(n) = &e.kind {
             if let Some(p) = self.find(n) {
-                return collections::element(coll, &self.variable(p).value, key, at).cloned();
+                self.look_at(p)?;
+                let v = collections::element(coll, &self.variable(p).value, key, at).cloned()?;
+                let name = self.variable(p).name.clone();
+                return self.known(v, &name);
             }
         }
         let value = self.value(e)?;
@@ -11648,16 +11725,45 @@ impl Machine<'_> {
         })
     }
 
+    /// "After a FETCH or SELECT statement raises an exception, the values of the define variables after that statement are
+    /// undefined" (LR 23, 7-2). Not after a SELECT INTO without a row: Example 12-3 (12-8; the same in 11.2 to 26) gives a
+    /// variable a value "for error message if next SELECT fails", and the handler of NO_DATA_FOUND displays that value in
+    /// the result which the page prints. A bind variable and the INTO of EXECUTE IMMEDIATE, of which the page has no example,
+    /// keep their value by measurement: Oracle Database Free 23.26.4 (cases/sql.toml). A NO_DATA_FOUND which a subscript
+    /// raises, of a target or in FETCH, is not that of a SELECT without a row (`no_row`), and leaves the point.
+    fn after_into(&mut self, done: Done<()>, targets: &[Expr]) -> Done<()> {
+        let no_row = std::mem::take(&mut self.no_row);
+        if matches!(done, Err(Stop::Raised(_))) && !targets.is_empty() && !no_row {
+            self.undefine(targets);
+        }
+        done
+    }
+
+    /// [`Machine::look`] of a collection as a whole, not of its elements.
+    fn look_at(&mut self, p: Place) -> Done<()> {
+        match &self.variable(p).value {
+            Value::Undefined(_) => self.look(p),
+            _ => Ok(()),
+        }
+    }
+
     fn statement_at(&mut self, s: &Statement) -> Done<()> {
         match &s.kind {
             StatementKind::Null => Ok(()),
-            StatementKind::Sql(q) => self.sql(q, s.at),
+            StatementKind::Sql(q) => {
+                let done = self.sql(q, s.at);
+                self.after_into(done, &q.targets)
+            }
             StatementKind::Open { cursor, arguments } => self.open_cursor(cursor, arguments, s.at),
             StatementKind::OpenFor { cursor, query, using } => self.open_reference_for(cursor, query, using, s.at),
-            StatementKind::Fetch { cursor, targets, bulk, limit } => self.fetch_cursor(cursor, targets, *bulk, limit.as_ref(), s.at),
+            StatementKind::Fetch { cursor, targets, bulk, limit } => {
+                let done = self.fetch_cursor(cursor, targets, *bulk, limit.as_ref(), s.at);
+                self.after_into(done, targets)
+            }
             StatementKind::Close { cursor } => self.close_cursor(cursor, s.at),
             StatementKind::ExecuteImmediate { sql, into, using, returning, bulk, returning_bulk } => {
-                self.execute_immediate(sql, into, using, returning, *bulk, *returning_bulk, s.at)
+                let done = self.execute_immediate(sql, into, using, returning, *bulk, *returning_bulk, s.at);
+                self.after_into(done, into)
             }
             StatementKind::Block(b) => self.block(b),
             StatementKind::If { branches, otherwise } => {
@@ -11747,6 +11853,7 @@ impl Machine<'_> {
                     }
                     ForallBounds::IndicesOf { collection, low, high, .. } => {
                         let p = self.find(collection).ok_or_else(|| Stop::Refused("a name of FORALL which is not declared".into()))?;
+                        self.look(p)?;
                         let v = self.variable(p).value.clone();
                         let (lo, hi) = match (low, high) {
                             (Some(l), Some(h)) => (Some(self.forall_bound(l)?), Some(self.forall_bound(h)?)),
@@ -11766,6 +11873,7 @@ impl Machine<'_> {
                     }
                     ForallBounds::ValuesOf { collection, .. } => {
                         let p = self.find(collection).ok_or_else(|| Stop::Refused("a name of FORALL which is not declared".into()))?;
+                        self.look(p)?;
                         let v = self.variable(p).value.clone();
                         let values: Vec<Value> = match v {
                             Value::Collection(Collection::ByInteger(map)) => map.values().cloned().collect(),
@@ -12366,6 +12474,7 @@ fn created(text: &str, sql: &mut dyn Sql, session: &mut Session, options: &Optio
                 resolved: HashMap::new(),
                 sql_scope: scope,
                 rowcount: None,
+                no_row: false,
                 bulk_rowcount: None,
                 bulk_exceptions: None,
                 next_type: 0,
@@ -12515,6 +12624,7 @@ fn build_package_state(combined: &[Declaration], sql: &mut dyn Sql, session: &mu
         resolved: HashMap::new(),
         sql_scope: scope,
         rowcount: None,
+        no_row: false,
         bulk_rowcount: None,
                 bulk_exceptions: None,
         next_type: 0,
@@ -12789,6 +12899,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
         resolved: HashMap::new(),
         sql_scope: 0,
         rowcount: None,
+        no_row: false,
         bulk_rowcount: None,
                 bulk_exceptions: None,
         next_type,
@@ -12852,6 +12963,15 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
         // The compilation lets none of these out of their loops and sequences.
         Err(Stop::Exit { .. } | Stop::Goto(_)) => return Err(Failed::Refused("an EXIT, CONTINUE or GOTO which no loop or label takes".into())),
     }
+    // The host variables which are undefined at the end, which the caller marks (UPL002).
+    let mut undefined = Vec::new();
+    for (i, v) in m.binds.iter_mut().enumerate() {
+        if v.value.has_undefined() {
+            v.value.define();
+            undefined.push(i);
+        }
+    }
+    m.session.undefined_binds = undefined;
     // What a host table is given back: the elements of its PL/SQL table from 1 to the last which it
     // has, NULL for one which it does not have; the elements of the host table after them stay, as OCI
     // gives back only so many. So where the block only gives values, those before the last which gets
@@ -12924,6 +13044,7 @@ fn executed<'s>(text: &str, binds: &mut [BlockBind], sql: &'s mut dyn Sql, sessi
             v @ (Value::Float(_) | Value::Double(_)) => binary::text_form(v),
             Value::Record(_) | Value::Collection(_) | Value::Cursor(_) => return Err(Failed::Refused("a record or a collection in a bind variable, which the compilation refuses".into())),
             Value::Lob(_) => return Err(Failed::Refused("a LOB in a bind variable, which the compilation refuses".into())),
+            Value::Undefined(_) => return Err(Failed::Refused("an undefined value in a bind variable, which was taken as it was left before".into())),
         };
     }
     Ok(1)

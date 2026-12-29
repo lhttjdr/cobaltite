@@ -1222,10 +1222,10 @@ After `READ NEXT` came to the end of the file, `READ PREVIOUS` has the status 46
 <a id="record-areas-of-files-while-open-micro-focus"></a>
 ## Record areas of files while open (Micro Focus)
 
-With `HOSTFD` the record area of a file is there only while the file is open (HRCDRHCDIR8S); EXTERNAL and SORT files and files of `SAME RECORD AREA` are not affected. Using the area before `OPEN` or after `CLOSE` stops a run with exit code 3 and `not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)`, and bytes of it which nothing has filled since `OPEN` stop it with `not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)`: no page tells that COBRT203 or COBRT114 always come, nor what the area holds after `OPEN`. There are two ways to go on:
+With `HOSTFD` the record area of a file is there only while the file is open (HRCDRHCDIR8S); EXTERNAL and SORT files and files of `SAME RECORD AREA` are not affected. Using the area before `OPEN` or after `CLOSE` stops a run with exit code 3 and `not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)`, and bytes of it which nothing has filled since `OPEN` stop it with `not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)`: no page tells that COBRT203 or COBRT114 always come, nor what the area holds after `OPEN`. After a `READ` which gives a record shorter than the area, using what is after the record stops it with `not supported: FB is used, but READ left it undefined, as the record of F was shorter (HOSTFD, HRLHLHPDFB02)`, as `READ` calls it undefined; `READ INTO` moves only the record. There are two ways to go on:
 
 - Compile the program without the directive: put `$SET NOHOSTFD` in the first line of the source.
-- Without a change of the program: add `--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed`. Both points are then accepted with a warning, and the area is used as without `HOSTFD`.
+- Without a change of the program: add `--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed --unspecified UFI041=unguaranteed`. The points are then accepted with a warning, and the area is used as without `HOSTFD`.
 
 ```cobol
            MOVE 'XYZ' TO FR
@@ -1233,6 +1233,8 @@ With `HOSTFD` the record area of a file is there only while the file is open (HR
            DISPLAY '[' FB ']'
            CLOSE F
 ```
+
+Without `HOSTFD`, the default, what is after a record shorter than the area is spaces, and no message tells of it. `READ` calls these bytes undefined there too (HRLHLHPDFB02 of Enterprise Developer 2.1), so a program should not rely on the spaces.
 
 The rules are in [the directive HOSTFD](../../dialects/compatibility/option-effects.md#hostfd).
 

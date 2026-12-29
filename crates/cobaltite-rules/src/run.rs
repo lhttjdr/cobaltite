@@ -94,6 +94,49 @@ pub enum IntoWithVarying {
     GroupExceptLines,
 }
 
+/// Which numbers of occurrences the item after DEPENDING ON can have where a group with the table is used.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum OccursCount {
+    /// Those which OCCURS has, from its first number to its second. What one below them does is told nowhere: URR060.
+    InRange,
+    /// The same, and the manual says that any other ends the run.
+    InRangeOrEnds,
+    /// The same, and 0 where the first number is 1.
+    ZeroForOne,
+    /// Any up to the second number: the first is not looked at.
+    UpToMaximum,
+}
+
+impl OccursCount {
+    /// Whether a number below [`least`](Self::least) is the point URR060. A negative one never is, nor one above the second
+    /// number: the table has no such occurrences.
+    pub fn below_is_point(self) -> bool {
+        matches!(self, OccursCount::InRange | OccursCount::ZeroForOne)
+    }
+
+    /// The least number of occurrences, where OCCURS has `min` before TO.
+    pub fn least(self, min: u64) -> u64 {
+        match self {
+            OccursCount::InRange | OccursCount::InRangeOrEnds => min,
+            OccursCount::ZeroForOne if min > 1 => min,
+            OccursCount::ZeroForOne | OccursCount::UpToMaximum => 0,
+        }
+    }
+}
+
+/// What INITIALIZE of an item with OCCURS DEPENDING ON, or with one in it, sets.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum InitializeDepending {
+    /// As many occurrences as a MOVE to the group: up to the number if that is outside the group, else all there can be.
+    AsReceiver,
+    /// All occurrences there can be, wherever their number is.
+    All,
+    /// The manual forbids DEPENDING in the description of the item and of those in it.
+    Forbidden,
+    /// It forbids a group with such a table in it, but not an occurrence of the table.
+    ForbiddenForGroups,
+}
+
 /// Which records have different lengths.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum RecordLengths {
@@ -170,6 +213,11 @@ impl RunRules {
     /// A record which is shorter leaves the rest of the area as it was.
     pub fn keeps_rest_of_area(&self) -> bool {
         self.rest_of_area == RestOfArea::Kept
+    }
+
+    /// Whether SORT and MERGE perform the USE procedure for a file of USING or GIVING, as they get its status and do not leave it out.
+    pub fn sort_performs_use(&self) -> bool {
+        self.sort_sets_status && !self.sorts_without_files
     }
 
     pub fn takes_longest_record(&self) -> bool {
@@ -520,8 +568,6 @@ pub enum MissingForUpdate {
     Error,
     /// It is taken as OPTIONAL: it is made, with the status 05.
     Created,
-    /// It is an error for I-O. For EXTEND it is not known, and such an OPEN is refused.
-    ErrorForInputOutput,
 }
 
 /// How programs get at the command line and at environment variables.
@@ -593,6 +639,10 @@ const SELDOM_NEEDED: Run = Run {
     has_gnucobol_statuses: Some(false),
     record_lengths: Some(RecordLengths::AsDescribed),
     into_with_varying: Some(IntoWithVarying::Group),
+    // The number of occurrences of a table with OCCURS DEPENDING ON.
+    occurs_count: Some(OccursCount::InRange),
+    // INITIALIZE of an item with OCCURS DEPENDING ON.
+    initialize_depending: Some(InitializeDepending::AsReceiver),
     // Only Micro Focus has the directives.
     cuts_directive_records: Some(false),
     // SORT of a table.
@@ -948,6 +998,17 @@ run_rules! {
     /// so a procedure can perform itself, and only the end of the last one is looked for. Otherwise the same PERFORM
     /// executed again ends the one before and all since then.
     performs_stay: bool = "performs-left", |v| choice(v, &[("end-when-repeated", false), ("stay-active", true)]);
+    /// See [`OccursCount`].
+    occurs_count: OccursCount = "occurs-count", |v| {
+        choice(v, &[("in-range", OccursCount::InRange), ("in-range-or-ends", OccursCount::InRangeOrEnds), ("zero-for-one", OccursCount::ZeroForOne), ("up-to-maximum", OccursCount::UpToMaximum)])
+    };
+    /// See [`InitializeDepending`].
+    initialize_depending: InitializeDepending = "initialize-depending", |v| choice(v, &[
+        ("as-receiver", InitializeDepending::AsReceiver),
+        ("all", InitializeDepending::All),
+        ("forbidden", InitializeDepending::Forbidden),
+        ("forbidden-for-groups", InitializeDepending::ForbiddenForGroups),
+    ]);
     /// ACCEPT from the console converts numbers, and gets nothing at the end
     /// of the input. Otherwise the characters are taken as they are.
     accepts_numbers: bool = "accept", |v| choice(v, &[("characters", false), ("numbers", true)]);
@@ -1062,7 +1123,6 @@ run_rules! {
     missing_for_update: MissingForUpdate = "files.missing-for-update", |v| choice(v, &[
         ("error", MissingForUpdate::Error),
         ("created", MissingForUpdate::Created),
-        ("error-for-i-o", MissingForUpdate::ErrorForInputOutput),
     ]);
     /// If the length for WRITE in an item is more than that of the area, all of
     /// the area is written. Otherwise this is an error with a FILE STATUS.

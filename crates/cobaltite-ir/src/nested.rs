@@ -180,6 +180,7 @@ impl<'a> Lowerer<'a> {
                 record: see(f.record),
                 length: f.length.map(see),
                 length_read: f.length_read.map(see),
+                record_word: f.record_word.map(see),
                 status: f.status.map(see),
                 linage: f.linage.map(|l| Linage {
                     lines: seen(l.lines),
@@ -195,7 +196,7 @@ impl<'a> Lowerer<'a> {
             // whether the file is open is tracked there; which this program does with it is not followed.
             if let Some(f) = seen.as_ref().filter(|f| f.area_while_open && !crate::hostfd::accepted_as_without(&self.program.settings.rules.unspecified)) {
                 let text = format!(
-                    "not supported: the GLOBAL file {} of {}, whose record area is there only while it is open (HOSTFD, HRCDRHCDIR8S), used in the program {} inside it, which is not followed; --unspecified UFI039=unguaranteed UFI040=unguaranteed accepts it, as without HOSTFD",
+                    "not supported: the GLOBAL file {} of {}, whose record area is there only while it is open (HOSTFD, HRCDRHCDIR8S), used in the program {} inside it, which is not followed; --unspecified UFI039=unguaranteed UFI040=unguaranteed UFI041=unguaranteed accepts it, as without HOSTFD",
                     f.name, l.program.name, self.program.name
                 );
                 let e = Error { position: crate::syntax::position(&r.node), text };

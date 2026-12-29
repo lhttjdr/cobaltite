@@ -102,6 +102,23 @@ fn constants_of_directives() {
     assert_eq!(issues_of(&twice, Dialect::GnuCobol), Vec::<String>::new());
 }
 
+/// The name of a constant of `$SET CONSTANT` is any data-name, with an underscore too, and may be in parentheses with its
+/// value, after a slash too (HRCDRHCDIR24 of Visual COBOL 11.0, whose example is EXP_DATE).
+#[test]
+fn constants_of_micro_focus_directives_hrcdrhcdir24() {
+    for name in ["EXP_DATE", "EXP-DATE", "A", "N", "LEN2"] {
+        for directive in [format!("CONSTANT {name} (2024)"), format!("/CONSTANT {name}(2024)"), format!("CONSTANT({name}(2024))")] {
+            let data = "WORKING-STORAGE SECTION.\n01 B PIC 9(4).";
+            let s = format!("$SET {directive}\n{}", source("", data, &format!("MOVE {name} TO B.")));
+            assert_eq!(issues_of(&s, Dialect::MicroFocus), Vec::<String>::new(), "{s}");
+            let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(&s);
+            let model = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+            let constants: Vec<_> = model.programs[0].constants.iter().map(|c| (c.name.as_str(), c.value.as_str())).collect();
+            assert_eq!(constants, [(name, "2024")], "{s}");
+        }
+    }
+}
+
 /// The special registers of the directive MS of Micro Focus (HRLHLHDMSO01U902).
 #[test]
 fn lin_and_col_of_ms() {

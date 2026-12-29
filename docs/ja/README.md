@@ -31,6 +31,7 @@
 - [ビット演算子](using/bitwise.md)：Micro Focus の `B-AND`、`B-OR`、`B-XOR`、`B-NOT` の作用対象が拒否されるとき、何を直すか。
 - [strings and functions](using/strings-functions.md)：Micro Focus の関数や文字列の文が拒否されるとき、プログラムを止めるとき、何を直すか。
 - [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。
+- [指令と結果](using/directive-results.md)：指令のために以前の Cobaltite と結果が変わる Micro Focus のプログラムと、その対処。
 - [厳格モード](using/strict.md)：`--strict` が Micro Focus の後の版の構文を報告したときに、何を書き、何を設定するか。
 - [バージョンの名前](using/versions.md)：設定での Micro Focus のバージョンの書き方と、古い名前と新しい名前の対照表。
 - [索引ファイルとそのキー](using/indexed-files.md)：ファイルと違うキーでの状態 39（Micro Focus）、影響を受けるプログラム、ファイルを作り直す方法。
@@ -39,6 +40,12 @@
 - [`RECORD VARYING` があるときの `READ INTO`](using/read-into.md)：結果が古い版と違う理由と、書き方や設定。
 - [Micro Focus の `RECORD DELIMITER`](using/record-delimiter.md)：プログラムが `UFI053` で止まる理由と、書き方や設定。
 - [使われない値](using/unused-values.md)：`check` と `lint` の指摘が古い版と違う理由。
+- [`OCCURS DEPENDING ON` のある集団項目の `INITIALIZE`](using/initialize-depending.md)：どの方言が拒否するか、ほかの方言がいくつの反復を設定するか、書き方や設定。
+- [`OCCURS DEPENDING ON` のある表でプログラムが止まる場合](using/occurs-count.md)：各方言がどの回数を許すか、表を持つ集団項目の長さ、書き方や設定。
+- [ファイルの `SORT` や `MERGE` でプログラムが止まる場合](using/sort-files.md)：どこに書けないか、`USING` や `GIVING` のファイルのエラーで何が起きるか、書き方。
+- [Micro Focus：添え字が表の外にある場合](using/table-bounds.md)：`BOUND`、`NOBOUND`、`BOUNDOPT` の働きと、先へ進むようになるプログラム。
+- [Java に変換したプログラムの `GO TO`](using/java-go-to.md)：古い版の Java コードが終わっていた所で、変換したプログラムが先へ進む理由。
+- [`VALUE OF FILE-ID` のあるファイル](using/file-id.md)：古い版と違うファイルを開く理由と、書き方。
 - [JSON と XML での `#` 付きのデータ名](using/json-names.md)：Micro Focus のプログラムが読み書きする名前が以前と違う理由と、`#` を残す方法。
 - [JSON の null](using/json-null.md)：Micro Focus と IBM の `JSON GENERATE` と `JSON PARSE` が `null` をどう扱うか、また IBM のプログラムが `JSON-STATUS` を読むところで止まるようになった理由。
 - [JSON と XML での表の出現の数](using/json-tables.md)：Micro Focus のプログラムが `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` で止まるようになった理由と、書き方。

@@ -58,6 +58,10 @@ pub enum Value {
     /// A locator of a LOB which holds its whole value here: BLOB bytes or CLOB and NCLOB
     /// characters. An uninitialized locator is [`Value::Null`].
     Lob(Lob),
+    /// What a variable of INTO has where the pages call its value undefined: after a FETCH or SELECT which raised an exception,
+    /// and after a DML statement of no row (LR 23, 7-2). With what Oracle Database Free leaves there. A part of a record or a
+    /// collection can be so. `Machine::look` takes it away before anything reads the variable.
+    Undefined(Box<Value>),
 }
 
 /// A value of TIMESTAMP, of TIMESTAMP WITH TIME ZONE or of TIMESTAMP WITH LOCAL TIME ZONE: the
@@ -327,8 +331,46 @@ impl Value {
             Value::DaySecond(_) => Some(Family::DaySecond),
             Value::Cursor(_) => Some(Family::Cursor),
             Value::Lob(l) => Some(Family::Lob(l.kind)),
+            Value::Undefined(v) => v.family(),
             // Of the type of the variable which has it, which the value does not tell.
             Value::Record(_) | Value::Collection(_) => None,
+        }
+    }
+
+    /// Whether it, or a part of it, is [`Value::Undefined`].
+    pub(crate) fn has_undefined(&self) -> bool {
+        match self {
+            Value::Undefined(_) => true,
+            Value::Record(fields) => fields.iter().any(Value::has_undefined),
+            Value::Collection(Collection::Array(items)) => items.iter().flatten().any(Value::has_undefined),
+            Value::Collection(Collection::ByInteger(items)) => items.values().any(Value::has_undefined),
+            Value::Collection(Collection::ByText(items)) => items.values().any(Value::has_undefined),
+            _ => false,
+        }
+    }
+
+    /// Makes it undefined, a record field by field, as one of them can get a value alone.
+    pub(crate) fn undefine(&mut self) {
+        match self {
+            Value::Undefined(_) => {}
+            Value::Record(fields) => fields.iter_mut().for_each(Value::undefine),
+            v => *v = Value::Undefined(Box::new(std::mem::replace(v, Value::Null))),
+        }
+    }
+
+    /// Takes what was left as its value.
+    pub(crate) fn define(&mut self) {
+        match self {
+            Value::Undefined(v) => {
+                let mut left = std::mem::replace(&mut **v, Value::Null);
+                left.define();
+                *self = left;
+            }
+            Value::Record(fields) => fields.iter_mut().for_each(Value::define),
+            Value::Collection(Collection::Array(items)) => items.iter_mut().flatten().for_each(Value::define),
+            Value::Collection(Collection::ByInteger(items)) => items.values_mut().for_each(Value::define),
+            Value::Collection(Collection::ByText(items)) => items.values_mut().for_each(Value::define),
+            _ => {}
         }
     }
 

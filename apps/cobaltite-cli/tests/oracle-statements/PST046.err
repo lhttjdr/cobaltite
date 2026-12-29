@@ -1,1 +1,0 @@
-EXEC ORACLE OPTION (SELECT_ERROR=NO), as an inline option holds for the SQL statements after it

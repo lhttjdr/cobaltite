@@ -903,9 +903,12 @@ What the analysis cannot know is said so, never guessed.
     in the project: the name may be in that data, and the statement has no `USES` and `REACHES` for it;
   - `member`: a name of a class after `TYPE C::` or `C::` (Micro Focus) which is no STATIC item, constant, method or property that
     is found: it may be an item of a class elsewhere, and the statement has no `USES` for it;
-  - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page.
-  The edges of what is not known are left out, except for `mq-arguments`: its arguments keep
-  the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE.
+  - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page;
+  - `subscript`: Micro Focus with `NOBOUND` and `NOBOUNDOPT`, and a subscript which is not a literal: it can lead outside its table, to
+    another item of the record. `check` and `lint` tell nothing of the values of the items of such a record. With other settings each subscript is
+    taken to be in its own range, also in a table in another one, where `BOUND` looks only at the whole table.
+  The edges of what is not known are left out, except for `mq-arguments` and `subscript`: the arguments keep
+  the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE, and the item with the subscript has its own.
 - A `Program` with options which are refused has `refused_options`, the text of `check` for each: the graph is without what they
   would change, such as the length of an item. Those before an earlier program of the source are there too.
 - A `DataItem` whose place in its record cannot be told has `unknown: ["layout"]` and no `offset`
@@ -928,18 +931,6 @@ What the analysis cannot know is said so, never guessed.
 ## A graph written by an older version
 
 **A base layer of an older format is refused, so write a new one with `analyze -o` and load it anew.** The same sources give another graph where they have what this table names (tested by the cases of `apps/cobaltite-cli/tests/graph/cases` and `apps/cobaltite-cli/tests/graph_warnings.rs`).
-
-| In the source | Graph of format 21 | Graph of format 22 |
-| --- | --- | --- |
-| `:A` in `EXEC SQL CALL` or a block of PL/SQL | `USES` with `any` for each | `read`, `write` or `update`, and `REACHES` |
-| `SELECT ... FROM FINAL TABLE (...)` of Db2 | host variables of the inner statement missing | they are read, and the table is written |
-| INVOKE with an argument BY REFERENCE; the item after RETURNING of INVOKE (Micro Focus) and after GIVING of CALL (RM/COBOL) | `any`, or only written | `update`: a value before it reaches the statement |
-| GLOBAL and EXTERNAL items, CALL within the file | no `REACHES` across the CALL | `REACHES` between the programs; a write before the CALL ends where the called program always writes |
-| EXTERNAL | nothing told | `external` in `unknown` of the record |
-| SET ADDRESS OF, pointers | the linkage item alone | `REACHES` between the two names; `address` in `unknown` |
-| a program which is called again, or calls itself | no `REACHES` from its end to its start | `REACHES`, or `next-call` in `unknown` of the `Program` |
-| a performed procedure which ends with a PERFORM, SORT, MERGE or another statement that executes procedures | the `return` to what follows the outer PERFORM can be missing, and the `REACHES` through it | both are there |
-| PERFORM VARYING | a write before the loop reaches BY and the condition of later rounds | FROM and each round end it |
 
 | In the source | Graph of format 22 | Graph of format 23 |
 | --- | --- | --- |
@@ -968,7 +959,7 @@ What the analysis cannot know is said so, never guessed.
 | `CALL` of a hexadecimal literal | no program | the program or routine it names |
 | `STATIC` on an item of which each object or call has a copy (Micro Focus) | nothing told | `static` in `unknown` |
 
-The `unknown` of a `Program` and of a `DataItem` is what a reader of format 21 or 22 may not look at, as `external`, `next-call` and `address` came with 22, and `member`, `alias`, `inherited-data` and `static` with 23: without it an edge which is not known looks like one that is not there.
+A reader of format 22 does not know these values of `unknown`: `abend`, `abend-program`, `handle-condition`, `handle-label`, `inherited-data`, `member`, `option`, `pointer` and `subscript` of a statement, and `static` of a `DataItem`. If it does not look at them, an edge which is not known looks like one that is not there.
 
 - [Units, keys and the manifest](units.md#units-keys-and-the-manifest)
 - [The upper layer](units.md#the-upper-layer)

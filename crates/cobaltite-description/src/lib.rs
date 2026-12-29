@@ -196,6 +196,9 @@ pub struct Answer {
     /// The host variables which a CALL or a block of PL/SQL sets; `None` is NULL, which sets the
     /// indicator to -1 (Pro*COBOL Programmer's Guide 10.2, 6-2).
     pub sets: Vec<(ItemName, Option<Value>)>,
+    /// Those of `sets` whose value the pages call undefined, by the name of the host variable: after a block of the interpreter of PL/SQL
+    /// (UPL002, [`sql::database::Database::undefined_binds`]).
+    pub undefined: Vec<String>,
     /// Pro*COBOL: the cursor variables which a block of PL/SQL opens, with the rows of their
     /// queries (Pro*COBOL Programmer's Guide 10.2, 6-23 to 6-25).
     pub opens: Vec<(ItemName, Rc<[Vec<Cell>]>)>,
@@ -595,7 +598,7 @@ impl Answer {
     /// What a database gave to a statement.
     pub fn of_database(rows: Option<Vec<Vec<Cell>>>, sets: Vec<(ItemName, Option<Value>)>, ending: Ending) -> Answer {
         let rows = rows.map(Rc::from);
-        Answer { statement: Vec::new(), with: Vec::new(), line: 0, repeats: false, rows, columns: None, tells_code: true, sets, opens: Vec::new(), result_sets: Vec::new(), ending: Ending { from_database: true, ..ending } }
+        Answer { statement: Vec::new(), with: Vec::new(), line: 0, repeats: false, rows, columns: None, tells_code: true, sets, undefined: Vec::new(), opens: Vec::new(), result_sets: Vec::new(), ending: Ending { from_database: true, ..ending } }
     }
 
     /// Whether it is for a statement with these words.
@@ -1275,13 +1278,14 @@ fn answer((table, span): Entry, source: &str) -> Read<Answer> {
     if columns.is_some() && (rows.is_some() || !sets.is_empty() || ending.code < 0) {
         return Err(("columns are only for DESCRIBE, which does not have rows or sets, nor an error".into(), span));
     }
-    if rows.is_some() && ending.code < 0 {
+    // Rows before the error are of host tables of Pro*COBOL (`Executing::answered`).
+    if rows.as_ref().is_some_and(|r| r.is_empty()) && ending.code < 0 {
         return Err(("there are no rows after an error, but sqlcode is negative".into(), span));
     }
     if !result_sets.is_empty() && rows.is_none() {
         return Err(("result-sets are those after the first one, which rows has".into(), span));
     }
-    Ok(Answer { statement, line: span.map_or(0, |s| line_at(source, &s)), repeats, with, rows, columns, tells_code: has_code, sets, opens, result_sets, ending })
+    Ok(Answer { statement, line: span.map_or(0, |s| line_at(source, &s)), repeats, with, rows, columns, tells_code: has_code, sets, undefined: Vec::new(), opens, result_sets, ending })
 }
 
 /// `{ NAME = "A", N = 1, I = { null = true } }`

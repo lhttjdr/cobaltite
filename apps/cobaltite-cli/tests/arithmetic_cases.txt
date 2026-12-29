@@ -4700,7 +4700,7 @@ display "S"
 compute r = p b-and 2
 --- unsettled
 (UAR018 
-=== NUM-362 A bitwise operator in a subscript, where each arithmetic expression but a name + or - a number is refused (HRLHLHCLANU045F002)
+=== NUM-362 A bitwise operator in a subscript is read as one more subscript and refused (HRLHLHCLANU045F002)
 --- run refused compiled refused java refused
 01 n2 pic xx comp-5 value 2.
 01 x pic x(4) value "abcd".

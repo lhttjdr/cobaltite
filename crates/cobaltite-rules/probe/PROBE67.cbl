@@ -2,15 +2,19 @@
        PROGRAM-ID. PROBE67.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
-       01  D COMP-2.
-       01  X REDEFINES D PIC X(8).
+       01  N PIC 9 VALUE 5.
+       01  T.
+           03  E PIC 9 OCCURS 1 TO 5 TIMES DEPENDING ON N.
        PROCEDURE DIVISION.
        MAIN-PARAGRAPH.
-           MOVE 0.1 TO D.
-           IF X (1:1) = X'9A' OR X (8:1) = X'9A'
-               DISPLAY 'RULE run.moved-floats nearest'
-           ELSE IF X (1:1) = X'99' OR X (8:1) = X'99'
-               DISPLAY 'RULE run.moved-floats toward-zero'
+           MOVE '12345' TO T.
+           MOVE 2 TO N.
+           INITIALIZE T.
+           MOVE 5 TO N.
+           IF T = '00345'
+               DISPLAY 'RULE run.initialize-depending as-receiver'
+           ELSE IF T = '00000'
+               DISPLAY 'RULE run.initialize-depending all'
            ELSE
-               DISPLAY 'RULE run.moved-floats other'.
+               DISPLAY 'RULE run.initialize-depending other'.
            STOP RUN.

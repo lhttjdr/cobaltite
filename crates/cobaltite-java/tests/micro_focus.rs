@@ -105,6 +105,20 @@ fn program(name: &str, data: &str, linkage: &str, header: &str, procedure: &str)
     )
 }
 
+/// TRUNC"ACU", which DIALECT"ACU" sets (GUID-04C1CFF2; the notes of Visual COBOL 12.0): a MOVE to COMP-5 cuts the number to the digits of the
+/// picture, which Java does not do yet. The refusal tells the item, the rule and the directive. Without the directive the same program is translated.
+#[test]
+fn moves_to_comp_5_with_trunc_acu_refused_guid_04c1cff2() {
+    let data = "01 C PIC 9(3) COMP-5 VALUE 1.\n01 GA.\n  05 G1 PIC 9(3) COMP-5.\n01 HA.\n  05 G1 PIC 9(5).\n01 E PIC -9(5).";
+    for (name, statement) in [("C", "MOVE 12345 TO C"), ("C", "MOVE FUNCTION ABS(-12345) TO C"), ("G1", "MOVE CORRESPONDING HA TO GA")] {
+        let source = program("ACUMOVE", data, "", "", &format!("MOVE 345 TO G1 OF HA {statement} MOVE C TO E STOP RUN."));
+        let errors = translated_together(&[format!("$SET TRUNC\"ACU\"\n{source}")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        let expected = format!("not supported in Java: MOVE to {name}, which is COMP-5, by the rule run.comp-5-moves = \"picture\", which TRUNC\"ACU\" sets");
+        assert!(!errors.is_empty() && errors.iter().all(|e| e.contains(&expected)), "{statement}: {errors:?}");
+        translated_together(&[source], Dialect::MicroFocus).map(|_| ()).unwrap_or_else(|e| panic!("{statement}: {e:?}"));
+    }
+}
+
 /// Packed numbers without a VALUE are spaces (run.data-without-value = 32, HRCDRHCDIR2L), also
 /// those given to a CALL, in a group of LINKAGE and in a table: MOVE and COMPUTE store into them
 /// without reading what was there, and a program which is called reads the bytes of its parameter
@@ -1504,6 +1518,16 @@ fn run_time_directives_t0216() {
     let by_content = caller.replace("USING PARAM", "USING BY CONTENT PARAM");
     let errors = errors_of(&[by_content, called.to_string()]);
     assert!(errors.iter().any(|e| e == cobaltite_java::KEPT_COPY), "{errors:?}");
+    // The same with STICKY-LINKAGE"1" and an ENTRY, which leaves the link of the parameter of the header.
+    let caller = caller.replace("LINKAGE\"2\"", "LINKAGE\"1\"").replace("CALL 'SL2'\n", "CALL 'ENT'\n");
+    let called = called.replace("LINKAGE\"2\"", "LINKAGE\"1\"") + "ENTRY 'ENT'\nDISPLAY 'ENT ' LINK-1\nEXIT PROGRAM.\n";
+    let errors = errors_of(&[caller.replace("USING PARAM", "USING BY CONTENT PARAM"), called.clone()]);
+    assert!(errors.iter().any(|e| e == cobaltite_java::KEPT_COPY_AT_ENTRY), "{errors:?}");
+    // A copy which only another program gets is no reason to refuse it.
+    let other_copy = caller.replace("STOP RUN", "CALL 'SL3' USING BY CONTENT PARAM\nSTOP RUN");
+    let shows = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SL3.\nDATA DIVISION.\nLINKAGE SECTION.\n01 P PIC X.\n\
+                 PROCEDURE DIVISION USING P.\nDISPLAY 'SL3 ' P\nEXIT PROGRAM.\n";
+    check_groups_by("mf-sticky-linkage-1", &[vec![other_copy, called, shows.to_string()]], &[], Dialect::MicroFocus);
     let expected = format!("not supported in Java: {}", cobaltite_java::ISO_SWITCHES);
     let errors = errors_of(&[set.to_string(), other.to_string()]);
     assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
@@ -2677,19 +2701,6 @@ fn at_level<T>(level: Option<&str>, f: impl FnOnce() -> T) -> T {
     out
 }
 
-/// The point UDT069 (HRLHLHPDF40F): Java refuses a group with items after a table with OCCURS DEPENDING ON as `run` does, at the
-/// default and at `unguaranteed`, before anything is translated.
-#[test]
-fn group_with_items_after_a_variable_table_is_refused_as_by_run_udt069_hrlhlhpdf40f() {
-    let data = "01 N PIC 9 VALUE 5.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n 05 Z PIC X.";
-    for level in [None, Some("unguaranteed")] {
-        let program = source("MFPROG", data, "DISPLAY G. STOP RUN.");
-        let errors = at_level(level, || translated_together(&[program], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
-        let place = "not supported: G, as there is something after an OCCURS DEPENDING ON";
-        assert!(errors.iter().any(|e| e.starts_with(place) && e.contains("(UDT069 ") && e.ends_with("no level accepts it)")), "{level:?}: {errors:?}");
-    }
-}
-
 /// The points UDT047 and UDT048 (HRLHLHPDF40R): Java refuses a level 78 constant with NEXT or START OF an item outside
 /// the LINKAGE SECTION and EXTERNAL records, and one with LENGTH OF an item with OCCURS, before anything is translated,
 /// with the refusals `run` gives (`crates/cobaltite-interp/tests/micro_focus.rs`): where the procedure division uses it
@@ -3811,7 +3822,7 @@ fn return_code_given_to_a_contained_program_hrlhlhpdf804() {
     // By a name in an item the program is only one which can be called: the run ends when it is, and a note tells it. calls-454
     // is one which finds another program; this is calls-455.
     let by_item = nested("ADD 1 TO A DISPLAY RETURN-CODE").replace("RCN.\nPROCEDURE", "RCN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P PIC X(8) VALUE 'RCS'.\nPROCEDURE");
-    let by_item = by_item.replace("CALL 'RCS' USING RETURN-CODE DISPLAY RETURN-CODE", "CALL P USING RETURN-CODE").replace("S9(9) COMP.", "S9(9) COMP-5.");
+    let by_item = by_item.replace("CALL 'RCS' USING RETURN-CODE DISPLAY RETURN-CODE", "CALL P USING RETURN-CODE");
     assert_eq!(common::interpreted_by(&[by_item.clone()], Dialect::MicroFocus), "+000000004\nENDED WITH 4");
     let classes = translated_together(&[by_item.clone()], Dialect::MicroFocus).unwrap();
     let notes: Vec<String> = classes.iter().flat_map(|c| &c.notes).map(|n| n.text.clone()).collect();

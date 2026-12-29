@@ -117,7 +117,7 @@ Micro Focus では、文法はここにある言語リファレンスに従い�
 - `HOST-NUMMOVE` と `HOST-NUMCOMPARE` の `"1"` と `"2"` は level 11 までの値で（Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir）、どの版でも値のない形として受け付けます（[option-effects.md](option-effects.md)）。
 - `DIALECT"ANS85"` はレベル 12 からどのバージョンでも受け付けます。4.0 まで設定する `COMS85`（HRCDRHCDIRB0）は、レベル 13 からは何も変えません。そこでは通信モジュールのあるプログラムを拒否します（[communication.md](../../execution/communication.md)）。
 - `COBFSTATCONV`（HRCDRHCDIR1W）はどのバージョンでも受け付けます。ファイル状態を変換するモジュールは呼び出さないので、環境変数 `COBFSTATCONV` またはファイル ハンドラーの `CONVERTSTATUS` がモジュールを指定しているとき、実行を拒否します（[option-effects.md](option-effects.md#cobfstatconv)）。
-- `HOSTFD`（HRCDRHCDIR8S）はどのバージョンでも受け付けます。ファイルのレコード領域はファイルを開いている間だけ存在し、EXTERNAL ファイル、SORT ファイル、`SAME RECORD AREA` のファイルには影響しません。ファイルが開いていないときにその項目を使うことは既定で拒否し（`UFI039`）、`OPEN` 以来何も書き込んでいないバイトを使うことも同様です（`UFI040`）。`unguaranteed` では `HOSTFD` がないときと同じように領域を使います。[指令の効果](option-effects.md#hostfd)と[ファイルを開いている間のレコード領域](../../using/input/README.md#record-areas-of-files-while-open-micro-focus)を参照。
+- `HOSTFD`（HRCDRHCDIR8S）はどのバージョンでも受け付けます。ファイルのレコード領域はファイルを開いている間だけ存在し、EXTERNAL ファイル、SORT ファイル、`SAME RECORD AREA` のファイルには影響しません。ファイルが開いていないときにその項目を使うことは既定で拒否し（`UFI039`）、`OPEN` 以来何も書き込んでいないバイト（`UFI040`）や、`READ` が読んだ短いレコードの後ろのバイト（`UFI041`）を使うことも同様です。`unguaranteed` では `HOSTFD` がないときと同じように領域を使います。[指令の効果](option-effects.md#hostfd)と[ファイルを開いている間のレコード領域](../../using/input/README.md#record-areas-of-files-while-open-micro-focus)を参照。
 - UNIX でプロセスを起動するファイル名（`>`、`<`、`|`。BKFHFHNAMES012）は、Net Express 3.0 と Server Express 1.0 から実行します。2.3 Update 2 と 11.0 も含みます。12.0 は推定です。COBOL 3.2、Object COBOL 4.1、レベル 10 以前では拒否します。名前のない `ASSIGN TO PRINTER-1` は、UNIX ではどの版でもファイル `LPT2` です。`ASSIGN-PRINTER"filename"` は、どの版でも `ASSIGN TO PRINTER` のファイルに名前を与えます（HRCDRHCDIR1E、cyadir）。[Micro Focus のパイプ](execution.md#micro-focus-のパイプ)を参照してください。
 - この二つの指令が加わった Object COBOL 4.1 では、`INDD` と `OUTDD` のファイルのレコードに入りきらない部分を捨てます（cyadir の `SYSIN`）。Net Express 3.0 と Server Express 2.0 以降では、`DISPLAY` は次の行に続き（HRLHLHPDF80D）、長すぎる行は `ACCEPT` を止めます。[INDD のファイルからの ACCEPT](option-effects.md#indd-のファイルからの-accept) と [OUTDD のファイルへの DISPLAY](option-effects.md#outdd-のファイルへの-display) を参照してください。
 - 1 つの実行単位で同じパスを同時に開いた 2 つのファイルは、両方が `INPUT` でなければ状態が 9/065 になります。Net Express 3.0 と Server Express 1.0 からです（HRLHLHCPRO01U019、BKFHFHSHAFS012）。COBOL 3.2、Object COBOL 4.1、レベル 10 以前では `OPEN` で拒否します（`UFI024`）。`AUTOLOCK`、`FILESHARE`、`MS`、`RM`、`LOCK MODE`、`SHARING` では、両方がパスを開けます。Server Express 5.0 とレベル 13 以降では、レコードのロックと状態 9/068 があります（HRFLRHEXFH1W、BKFHFHSHAFS012）。`cobaltite run` での OpenTP1 の 2 つのプロセスも同じで、それぞれが独立した実行単位です（PCBL0114）。順ファイルの `EXTEND` にはロックがいらず、行順ファイルにはまったくいりません（HRLHLHPDF611）。レコードの記述が違う 2 つのファイル、1 つのファイルの 2 つのハード リンク、その間にディスク上で変更された索引ファイル、それより前の版では `OPEN` で拒否します。[Micro Focus のレコードのロック](execution.md#micro-focus-のレコードのロック)を参照。もう一方のファイルが削除したレコードに対する順アクセスの `REWRITE` と `DELETE` は既定で拒否します（`UFI028`、`UFI030`）。[1 つのパスで開いた 2 つの Micro Focus ファイル](execution.md#1-つのパスで開いた-2-つの-micro-focus-ファイル)を参照。
@@ -196,23 +196,23 @@ IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）
 
 | バージョン | レベル | 構文 | 欠けのない構文図 | 受け付ける文 | 出典のある例外 | 欠け | 欠けている画像 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2.1 | `MF:VC-2.1` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
-| 2.2 | `MF:LEVEL-16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
-| 2.2 Update 1 | `MF:LEVEL-17` | ✔ | 555 / 555 | 4234 / 4318 (98.1%) | 84 | 0 | 0 |
-| 2.2 Update 2 | `MF:VC-2.2-U2` | ✔ | 561 / 561 | 4240 / 4324 (98.1%) | 84 | 0 | 0 |
-| 2.3 | `MF:VC-2.3` | ◐ | 568 / 568 | 4373 / 4457 (98.1%) | 84 | 0 | 1 |
-| 2.3 Update 1 | `MF:VC-2.3-U1` | ✔ | 570 / 570 | 4385 / 4469 (98.1%) | 84 | 0 | 0 |
-| 2.3 Update 2 | `MF:LEVEL-18` | ✔ | 572 / 572 | 4388 / 4472 (98.1%) | 84 | 0 | 0 |
-| 3.0 | `MF:VC-3.0` | ◐ | 588 / 588 | 4484 / 4568 (98.2%) | 84 | 0 | 1 |
-| 4.0 | `MF:LEVEL-19` | ◐ | 510 / 510 | 4050 / 4106 (98.6%) | 56 | 0 | 3 |
-| 5.0 | `MF:LEVEL-20` | ◐ | 601 / 601 | 4539 / 4622 (98.2%) | 83 | 0 | 6 |
-| 6.0 | `MF:VC-6.0` | ✔ | 614 / 614 | 4637 / 4719 (98.3%) | 82 | 0 | 0 |
-| 7.0 | `MF:LEVEL-21` | ✔ | 618 / 618 | 4677 / 4759 (98.3%) | 82 | 0 | 0 |
-| 8.0 | `MF:VC-8.0` | ✔ | 625 / 625 | 4779 / 4861 (98.3%) | 82 | 0 | 0 |
-| 9.0 | `MF:LEVEL-22` | ✔ | 631 / 631 | 4792 / 4873 (98.3%) | 81 | 0 | 0 |
-| 10.0 | `MF:VC-10.0` | ✔ | 629 / 629 | 4794 / 4876 (98.3%) | 82 | 0 | 0 |
-| 11.0 | `MF:VC-11.0` | ✔ | 687 / 687 | 5557 / 5646 (98.4%) | 89 | 0 | 0 |
-| 12.0 | `MF` | ✔ | 647 / 647 | 4914 / 4996 (98.4%) | 82 | 0 | 0 |
+| 2.1 | `MF:VC-2.1` | ✔ | 544 / 544 | 4056 / 4136 (98.1%) | 80 | 0 | 0 |
+| 2.2 | `MF:LEVEL-16` | ✔ | 544 / 544 | 4056 / 4136 (98.1%) | 80 | 0 | 0 |
+| 2.2 Update 1 | `MF:LEVEL-17` | ✔ | 555 / 555 | 4235 / 4319 (98.1%) | 84 | 0 | 0 |
+| 2.2 Update 2 | `MF:VC-2.2-U2` | ✔ | 561 / 561 | 4241 / 4325 (98.1%) | 84 | 0 | 0 |
+| 2.3 | `MF:VC-2.3` | ◐ | 568 / 568 | 4374 / 4458 (98.1%) | 84 | 0 | 1 |
+| 2.3 Update 1 | `MF:VC-2.3-U1` | ✔ | 570 / 570 | 4386 / 4470 (98.1%) | 84 | 0 | 0 |
+| 2.3 Update 2 | `MF:LEVEL-18` | ✔ | 572 / 572 | 4389 / 4473 (98.1%) | 84 | 0 | 0 |
+| 3.0 | `MF:VC-3.0` | ◐ | 588 / 588 | 4485 / 4569 (98.2%) | 84 | 0 | 1 |
+| 4.0 | `MF:LEVEL-19` | ◐ | 510 / 510 | 4051 / 4107 (98.6%) | 56 | 0 | 3 |
+| 5.0 | `MF:LEVEL-20` | ◐ | 601 / 601 | 4540 / 4623 (98.2%) | 83 | 0 | 6 |
+| 6.0 | `MF:VC-6.0` | ✔ | 614 / 614 | 4638 / 4720 (98.3%) | 82 | 0 | 0 |
+| 7.0 | `MF:LEVEL-21` | ✔ | 618 / 618 | 4678 / 4760 (98.3%) | 82 | 0 | 0 |
+| 8.0 | `MF:VC-8.0` | ✔ | 625 / 625 | 4780 / 4862 (98.3%) | 82 | 0 | 0 |
+| 9.0 | `MF:LEVEL-22` | ✔ | 631 / 631 | 4793 / 4874 (98.3%) | 81 | 0 | 0 |
+| 10.0 | `MF:VC-10.0` | ✔ | 629 / 629 | 4795 / 4877 (98.3%) | 82 | 0 | 0 |
+| 11.0 | `MF:VC-11.0` | ✔ | 687 / 687 | 5558 / 5647 (98.4%) | 89 | 0 | 0 |
+| 12.0 | `MF` | ✔ | 647 / 647 | 4915 / 4997 (98.4%) | 82 | 0 | 0 |
 
 - 各バージョンの 36 個の文は拒否し、数に入れません。RM/COBOL の章で画面の指定があり `WITH` のない文（`ACCEPT ID1 AUTO`、`DISPLAY ID1 BLINK`。GUID-279929B9、HRLHLHDRMF07IMG）です。Micro Focus では `WITH` に下線があり（HRLHLHPDF80D、HRLHLHPDF801）、`DIALECT"RM"` は拒否するためです。
 - 出典のある例外は、レベルがわざと受け付けない文で、その `known:` 行に理由を述べるページを添えています。
@@ -348,6 +348,7 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 - 行をロックしていない表の LOB の OPEN READ WRITE は、トランザクションが始まっていなければ ORA-22292 を返し、応答もデータベースと同じです（Database Error Messages 19、84-11；[LOB](../../using/input/sql.md#procobol-の-lob)）。行をロックしたかもしれない文の後は、応答はどのレベルでも拒否します。
 - 元の末尾より後のオフセットからの COPY と LOAD FROM FILE は ORA-22994 を返し、応答もデータベースと同じです（Database Error Messages 19、84-38；[LOB](../../using/input/sql.md#procobol-の-lob)）。空の元のオフセット 1 からの COPY は何もコピーせず、埋め字も書きません。
 - SQLERRD(1)、(2)、(4)、(6) はどのガイドでも将来の使用のために確保されています。そのどれかを参照するプログラムは実行前に拒否します（`USQ057`）。`--unspecified unguaranteed`（または `USQ057=unguaranteed`）では各文がそこに 0 を残し、警告を出します（19 と 23、8.3.4.5、p. 8-9；[マニュアルが定めていない動作](../../unspecified-behaviour.md#exec-sql-の点)）。
+- 失敗した文の後の SQLERRD(3) は、ホスト表のエラーより前の行数を除いて "undefined" です（10.2、8-9；23、8-9）。CALL、CREATE MATERIALIZED VIEW ... AS SELECT、EXPLAIN PLAN の後は、どのガイドも述べていません。CREATE TABLE ... AS SELECT の後は処理した行数で（10.1 と 11.1 の README、bug 414298）、応答だけが与えます。それ以外では値は不明で、プログラムは参照するところで終わり、コンパイルしたプログラムも同じです（`USQ118`、`USQ119`）。`--unspecified USQ118=unguaranteed` では 0 を取り、警告を出します（[エラーの後の SQLERRD(3)](../../using/input/sql.md#エラーの後の-sqlerrd3)）。
 - SQLERRD(5)（解析エラーのオフセット）：Oracle が解析して正常に終わった文の後は 0、エラーの後は応答の `parse-offset`、データベースではテキストがプログラムにあるとおりに送られたときにデータベースが返すオフセットです。ガイドが決めていないところ（CONNECT、FETCH、COMMIT など。バインド変数のあるテキストでのオフセット。オフセットのないエラー）では、その文の後の値は不明で、プログラムはそれを参照するところで終わります。SQLCA のコピーの中で参照する場合も同じです（`USQ076`）。`--unspecified unguaranteed`（または `USQ076=unguaranteed`）ではデータベースのオフセットか 0 を取り、警告を出します（19、8.3.3.4、p. 8-7、8-8；10.2、8-20；[マニュアルが定めていない動作](../../unspecified-behaviour.md#exec-sql-の点)）。
 - ガイド第 14 章の各オプションにはそれぞれの決定があります。リスト、生成されるコード、プリコンパイル時の検査、速度だけに関わるものは何もしません。AUTO_CONNECT、CHARSET_PICX、CHARSET_PICN、DATE_FORMAT、DB2_ARRAY、HOST、MAX_ROW_INSERT、NLS_LOCAL、PICN_ENDIAN は既定値だけを受け付けます。INCLUDE は `EXEC SQL INCLUDE` のフォルダーを与えます（[INCLUDE](../../using/input/procobol-options.md#procobol-include-option)）。ほかの値と INAME、CONFIG は理由とページを付けて拒否し、オプションでない名前とあいまいな省略形も同じで、あいまいでない省略形はそれが表すオプションで、YES か NO をとるオプションは TRUE、FALSE、1、0 も受け付けます（26、14.3、14.7、14.8；[表](../../using/input/procobol-options.md#procobol-のオプション)）。何もしないオプションはそのページの値だけを受け付けます（19c、14.7、テスト `values_of_the_options_which_do_nothing`）。
 - または Oracle Database で実行します。データベースでは CONNECT、1 行ずつ取り出す問合せとカーソル、DML、COMMIT と ROLLBACK、PL/SQL ブロックとそのカーソル変数、方法 1 から 4 の動的 SQL、ANSI 動的 SQL の記述子を、インタプリタでもコンパイルしたプログラムでも実行します（[Pro\*COBOL のデータベース](../../using/input/databases.md#procobol-のデータベース)）。
@@ -370,6 +371,10 @@ Oracle の Pro\*COBOL は `--sql oracle`（`sql = "oracle"`）で扱います。
 - 数値は PICTURE ではなくバイトに従って COMP-5 のホスト変数に入り、Micro Focus の規則でも同じです。32767 は `PIC S9(4) COMP-5` に入ります（10.2、4-5、4-31。HRLHLHCLANU943）。インタープリタ、コンパイルしたプログラム、Java とも同じです。NOTRUNC のもとの COMP も同様ですが（HRCDRHCDIR73）、Java は除きます。PICTURE で切られる COMP では点 `USQ097` で、既定では拒否し、`unguaranteed` では警告を出して数値の全部を受け取ります。符号のない項目は、2 バイトで 0 から 65535、4 バイトで 0 から 4294967295 を受け取ります（Pro*COBOL 8.0.5 の readme、w28.htm）（[入力](../../using/input/sql.md#procobol-の-2-進ホスト変数の数値)）。
 - Oracle 動的 SQL 方法 4 の FETCH は、テキストを切り詰めると SQLWARN0、SQLWARN1、SQLSTATE 01004 を設定します（10.2、8-9）。インタープリタ、コンパイルしたプログラム、Java とも同じです。SELDI にアドレスがないときは、標識変数のないホスト変数と同じく拒否するか切り詰めます（4-20、5-5、7-4）。NUMBER は切り詰めず、短い形で書きます（12.2、4-8）（[入力](../../using/input/sql.md)）。
 - PL/SQL のブロックか CALL（INTO を含む）が、文の前の長さフィールドより長く宣言の長さに収まる値を VARCHAR に与えると、点 `USQ096` です（10.2、6-1、6-8、6-16）。既定では拒否し、`unguaranteed` では警告を出して値の全部を受け取ります。インタープリター、コンパイル済みプログラム、Java とも同じです。ガイドのとおり、文の前に宣言の長さを長さフィールドに入れてください（[入力](../../using/input/interpreters.md)）。
+- `PREPARE` はデータベースにテキストを解析させます。-900 や -942 などのエラーは `PREPARE` で返り、その後の EXECUTE と OPEN は -1003 になり、プレースホルダーのないデータ定義文は `PREPARE` で実行され、2 回目の EXECUTE は点 `USQ122` です（10.2、9-4、9-14、Database Error Messages 19、72-14、Precompilers 1.8、第 10 章）。インタプリタ、コンパイルしたプログラム、Java で同じです。Java ではパッケージ DBMS_SQL と DBMS_UTILITY が必要です。[PREPARE](../../using/input/databases.md#prepare) を参照してください。
+- 動的 SQL：`EXECUTE` と `OPEN` の `INTO DESCRIPTOR` は、`RETURNING` の 1 行を `REF DATA` で受け取ります（10.2、10-14、10-17、10-18）。`FOR n` はまだです。記述子のエラーは SQL-02145 から SQL-02150 です（Database Error Messages 19、154-7）。動的ブロックのプレースホルダーは現れるたびに自分のホスト変数を取り（10.2、9-22）、数が違えば点 `USQ123`、同じホスト変数を与えた 2 つにブロックが違う値を与えれば `USQ125` です。WITH MAX を超える GET DESCRIPTOR は点 `USQ124` です。`CURRENT OF` に使うカーソルの `WITH HOLD` は拒否します（10.2、3-16、3-11）。インタプリタ、コンパイルしたプログラム、Java で同じです。[記述子](../../using/input/sql.md#procobol-の記述子) を参照してください。
+- インラインの `SELECT_ERROR` はその後の文に効きます（10.2、14-7、14-27）。実行の前に拒否するもの：`DECLARE` より前のカーソルの使用（5-10）、先頭 31 文字が同じカーソル名（5-9）、`WITH HOLD` と `FOR UPDATE`（3-11）、`DECLARE DATABASE` のない名前の `AT`（3-5）、`RELEASE` を付けた `ROLLBACK TO` と `FORCE`（3-14、E-57）。[先に宣言するもの](../../using/input/sql.md#procobol-で先に宣言するもの) を参照してください。
+- カーソルの準備済みの文が問合せでないとき、`OPEN` はサンプル・プログラム 10 と 12 のようにその文を実行します（10.2、11-22）。インタプリタ、コンパイルしたプログラム、Java で同じです。その後の FETCH は拒否します。[OPEN](../../using/input/databases.md#問合せでない文の-open) を参照してください。
 - `CREATE PROCEDURE`、`FUNCTION`、`PACKAGE`、`TRIGGER`、`TYPE` とその本体は、静的 SQL でも動的 SQL でも実行でき、インタプリタ、コンパイルしたプログラム、Java で同じです。静的な `CREATE PROCEDURE`、`FUNCTION`、`PACKAGE`、`PACKAGE BODY` がコンパイルできないと、SQLWARN0 と SQLWARN5 が 'W'、SQLSTATE が 01000、SQLCODE が 0 になります（10.2、6-16、8-9）。ほかの文（動的なものを含む）がデータベースのこの警告を受けると、`USQ120=measured` でないかぎりプログラムは止まります。トリガーの `:NEW` と `:OLD` は EXECUTE IMMEDIATE と PREPARE でだけ使えます。[ストアドサブプログラム](../../using/input/sql.md)を参照してください。
 - ◐：PL/SQL のブロックはデータベースか答えで実行し、`plsql = "interpreter"` なら Oracle 19、21、23、26 の [PL/SQL インタープリター](../../using/input/interpreters.md#plsql-インタープリター)が実行します。インタープリターが実装しているのは、まだ言語の一部です。ブロック内の SQL 文はデータベースに渡すか、記述の答えを受け取ります。一部の文は[拒否します](../../using/input/sql.md#拒否する-procobol-の文)。インタープリターは CHAR と VARCHAR2 のバイト数をデータベース文字セットで数えます：AL32UTF8、UTF8、US7ASCII、JA16SJIS、JA16EUC とその TILDE 形式。ほかの文字セットのデータベースはブロックの実行前に拒否します（PL/SQL Language Reference 23、3-1、4-23）。テキストのバインド変数とホスト表の要素は、その値と宣言の長さに応じて、AL32UTF8 か JA16SJIS のデータベースで NLS_LANG ごとに Oracle Database Free が PL/SQL に与えるバイト数を持ちます。32767 バイトを超える値は Oracle では LONG で、ブロックの前に拒否します。ほかの文字セットのデータベースでは、それに値を与えうるブロックを拒否し、Oracle がエラーなしに切る値は点 USQ056 です。`plsql = "database"` では、切られた値と同じ長さで戻った値もブロックの後でこの点になり、Java も同じです。データベースを使うとき、テキストのバインドはその値に合わせた大きさなので、8191 文字より長いホスト変数の値もデータベースに送り、残るのは Oracle 自身の制限だけで、run と Java で同じです。ブロックか CALL の 32767 バイトを超えるテキストと、UTF-8 で 32764 バイトを超える PIC N は、Java では未対応として拒否します。16383 文字を超える PIC N も同じで、その JDBC の結果は Oracle がカーソルを共有するかどうかに左右されますが、run の結果は左右されません。ブロックか CALL の 32767 バイトを超える CHARF と、データベースの文字集合で 32767 バイトを超えるテキストも同じく拒否します。テキストのバインドを含む式の上限は、ブロックの中でも Java と run で同じです。いくつかは Java が拒否します。PL/SQL の持つバイト数より長い値を受け取る CALL は、未対応として理由を示して拒否し、run と Java で同じです。ブロックの VARCHAR2 のホスト表の要素は、run でも Java でも最大 32767 バイトで送り、それより長いものはブロックの前に拒否します。切られた値と同じ長さで戻った VARCHAR2 のホスト表の要素も USQ056 で、それだけ長い各国語のバインド変数はどの文字セットでも点 USQ068 です。Java はブロック内のテキストのローカル変数を、同じ文字セットでも、OCI を通したときの PL/SQL と同じ大きさにします。
 
@@ -465,7 +470,7 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 
 ²⁰ `$SET P64` または `--directives P64` で：`POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER` は 8 バイト（HRCDRHCDIR92、8.0 から 11.0 の HRLHLHCLANU945）、`OBJECT REFERENCE` と `INDEX` は 4 バイトのまま（HRLHLHPDF40Q）。`P64` は `RTNCODE-SIZE"8"`、つまり 8 バイトの `RETURN-CODE` を設定します。レベル 20 以降は UNIX でのみなので（HRCDRHCDIR5S）、規則に `platform = "unix"` があればプログラムは実行され、Windows または `platform` がなければレイアウトのみです。レベル 16 から 19 ではどのプラットフォームでも、レベル 15 以下ではレイアウトのみです。64 ビットの UNIX でのデフォルトは `P64` です（[証拠](../../../evidence/micro-focus.md#mf-p64-default)）。未対応：`directives = ['P64']` と `platform = "unix"` を両方設定しないかぎり、Cobaltite はそこでも 4 バイトで計算します（[設定方法](option-effects.md)）。テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_64_bits` と `crates/cobaltite-rules/src/options.rs` の `micro_focus_run_time_directives`。
 
-²¹ 既定（`NOIBMCOMP`）ではこの句は注記にすぎません（HRLHLHPDF40N）。`IBMCOMP` では `COMP` と `COMP-5` がその大きさに整列されます。ページが埋め草を示さないもの（`IBMCOMP` でのポインタ、`INDEX`、`COMP-1`、`COMP-2`、`MFSYNC`、`ACUSYNC`）は不確かで、オフセットを持ちません。詳細：[compatibility-notes.md](../compatibility-notes/README.md#note-21)。
+²¹ 既定（`NOIBMCOMP`）ではこの句は注記にすぎません（HRLHLHPDF40N）。`IBMCOMP` では `COMP` と `COMP-5` がその大きさに整列されます。ページが埋め草を示さないもの（`IBMCOMP` でのポインタ、`INDEX`、`COMP-1`、`COMP-2`、`MFSYNC` で 1、2、4、8 バイト以外の項目、`ACUSYNC`）は不確かで、オフセットを持ちません。`MFSYNC` は 2、4、8 バイトの `COMP`、`COMP-X`、`COMP-5` を、その値まで、大きさに整列します（HRCDRHCDIR83）。詳細：[compatibility-notes.md](../compatibility-notes/README.md#note-21)。
 
 ²² そのような項目は不確かなものとして報告され、オフセットを持ちません。
 
@@ -897,7 +902,7 @@ Micro Focus では次のものも含みます：
 | `WITH DEBUGGING MODE` のプログラムのデバッグ行 | ✔ |
 | `USE FOR DEBUGGING` | ◐ 省かれます。`--debugging` なしの `cobaltite run` と同じです。Java にはデバッグのスイッチがありません |
 | `INDEXED` と `RELATIVE` ファイル | ✔ `cobaltite run` と同じファイル；GnuCOBOL と Micro Focus について `READ PREVIOUS` と `UNLOCK` |
-| ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ |
+| ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ [書けない場所](../../using/sort-files.md) |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
 | レコードと異なる長さの `RECORD CONTAINS` | ✔ `cobaltite run` と同じ：レコード領域は句の長さになり、すべてのレコードがその長さのとき、短いレコードの `WRITE` は領域の残りもファイルに書きます。`SORT` ファイルは除き、これがあると拒否します（IBM：SC27-8713-03、186-187 ページ；Micro Focus：HRLHLHPDF40J、HRCDRHCDIR5H） |
 | ファイルのエラーの宣言部分：`USE AFTER ERROR` | ◐ `cobaltite run` と同じ。ファイルを持つプログラムを囲むプログラムの `USE GLOBAL` のものも。宣言部分が終わりに達する前に再び必要になることは、エラーの後に実行されている間にだけ見つかり、`PERFORM` が実行している間には見つからない |
@@ -916,8 +921,8 @@ Micro Focus では次のものも含みます：
 | 添字 `ALL` | ✔ `SUM`、`MAX`、`MIN`、`RANGE`、`ORD-MAX`、`ORD-MIN`、`MEAN`、`MEDIAN`、`MIDRANGE`、`VARIANCE`、`STANDARD-DEVIATION` の中で。GnuCOBOL では `PRESENT-VALUE` の中でも、IBM では浮動小数点でも、計算される引数を伴う場合も |
 | 数値を返す関数の `DISPLAY` | ◐ GnuCOBOL について、添字 `ALL` を伴うものも；`RANDOM` の `MEDIAN` は不可 |
 | その他の組込み関数 | ✘ |
-| 全体として使われる集団項目に対する `OCCURS DEPENDING ON` | ◐ 項目が符号を持たない場合のみ |
-| `OCCURS DEPENDING ON` を持つ表の後にある項目、およびそれを中に持つ表 | ✘ 出現の数とともに動く場合。✔ 動かない項目（`NOODOSLIDE` の Micro Focus）と、`JSON GENERATE`、`JSON PARSE`、`XML GENERATE` でのその集団項目 |
+| 全体として使われる集団項目に対する `OCCURS DEPENDING ON` | ◐ 表意定数との比較、反復の回数が集団項目の外にある場合の `STRING INTO` と `ACCEPT`、集団項目の一部での `CALL` は未対応 |
+| `OCCURS DEPENDING ON` を持つ表の後にある項目、およびそれを中に持つ表 | ✘ 出現の数とともに動く場合。✔ 動かない項目（`NOODOSLIDE` の Micro Focus）と、その集団項目（[すべての反復](../../using/occurs-count.md)を持つ） |
 | `EXEC SQL` | ◐ 入力の記述を使って `run --input` と同じく実行し、データベースなし：ホスト変数と指示変数（`COMP-1` と `COMP-2` も。IBM の規則では 16 進浮動小数点、Micro Focus の規則では 2 進浮動小数点）、SQLCA と SQLSTATE、`WHENEVER`、1 行の文、カーソル、動的 SQL、Db2 と Oracle 方式 4 の SQLDA、ANSI 動的 SQL の記述子、LOB と BFILE の文、SQLLIB のルーチン、および Pro*COBOL と OpenESQL の答えのほとんど。Oracle JDBC ドライバによる Pro*COBOL の `[database]`（ojdbc11、23.26.4.0.0 と Oracle Database Free 23.26.4 でテスト）。ドライバが OCI と違うことをするところは拒否（[java.md](../../translation/java.md#jdbc-によるデータベース)）。DATE、RAW、BINARY_FLOAT、BINARY_DOUBLE は、カーソル変数のものも、データベースが作るテキストとして受け取り、`run` と同じ。RAW と LONG RAW は、EXEC SQL VAR RAW、VARRAW、LONG RAW、LONG VARRAW のホスト変数にはそのバイトとして入り、これも `run` と同じ。NLS_LANG と同じ文字セットのデータベースでは、ホスト変数のバイトはそのまま送り（oracle.sql.CHAR として）、CHAR データのテキストもそのまま受け取ります（`getBytes` で、[根拠](../../evidence/sql.md#jdbc-bytes)）。これは AL32UTF8 のデータベースでのことで、ドライバがバイトを変換する JA16SJIS のデータベースでは、テキストを文字として送り（ただし文字ではバイトが保たれないホスト変数のテキストは、SQL 文では RAW として UTL_RAW.CAST_TO_VARCHAR2 に入れて送る。ブロック（そのホスト表を除く）、CALL、2000 バイト超では拒否し、orai18n.jar がなければ 2 つ目の接続も拒否、ORA-17056）、問い合わせの CHAR と VARCHAR2 の列は格納されたバイトとしてサーバーから受け取り（UTL_RAW.CAST_TO_RAW。そこでは結合の FOR UPDATE と WITH の関数は拒否します）、RETURNING のテキストとブロックがホスト変数やホスト表に返す値もそのバイトとして受け取り（DUMP、UTL_RAW.CAST_TO_RAW）、LONG の列とカーソル変数は DBMS_SQL で受け取り、`run` と異なる結果になるものを拒否します。32767 バイトを超える LONG、スクロール可能なカーソルの LONG や CHAR、VARCHAR2、LONG、NUMBER 以外の型の列と並ぶ LONG、そのような列と並ぶカーソル変数の CHAR データ、ブロックが全体として使うホスト表、テキストを持つ CALL はドライバが文字としてしか返さず、サーバーが末尾の JA16SJIS の第 1 バイトを落とすので拒否します（GUID-B53EF51C）。CLOB と文のテキストのコードは、バイトが変わってしまう場合は拒否します。未対応：`crates/cobaltite-java/tests/sql.rs` の `NOT_YET` に挙げるもの（MOVE を通した、記述にないパラメータのバイト、PL/SQL インタプリタのブロック、および OpenESQL の GEN-SQLCA が加える、プログラムの項目ではない SQLCA）。規則は第二の実装で、純粋な Java（`CobolSql.java`）；インタプリタと共有するテストが両者を同じに保つ（[java.md](../../translation/java.md#exec-sql)） |
 
 ²⁸ Java でのポインタ：

@@ -2191,8 +2191,8 @@ class-control.
 class-object.
 method-id. "two".
 linkage section.
-01 a pic s9(9) comp-5.
-01 b pic s9(9) comp-5.
+01 a pic s9(9) comp.
+01 b pic s9(9) comp.
 procedure division using a b.
 move 5 to a display b exit method.
 end method "two".
@@ -2201,7 +2201,7 @@ end class C.
 "#;
     for (source, shown, words) in [
         (further, "null\n", "gets D, an object reference which something else there is too, and Java copies it"),
-        (code, "+0000000005\nENDED WITH 5", "gets RETURN-CODE BY REFERENCE twice, and Java copies it"),
+        (code, "+000000005\nENDED WITH 5", "gets RETURN-CODE BY REFERENCE twice, and Java copies it"),
     ] {
         assert_eq!(common::interpreted_by(&[source.to_string()], Dialect::MicroFocus), shown);
         let failures = common::java_failures("oo-given-further", &[vec![source.to_string()]], Dialect::MicroFocus);

@@ -1180,7 +1180,8 @@ final class CobolDescription {
         if (a.columns != null && (a.rows != null || !a.sets.isEmpty() || a.ending.code < 0)) {
             throw new Problem("columns are only for DESCRIBE, which does not have rows or sets, nor an error", table.line);
         }
-        if (a.rows != null && a.ending.code < 0) {
+        // Rows before the error are of host tables of Pro*COBOL (`CobolSql.answered`).
+        if (a.rows != null && a.rows.isEmpty() && a.ending.code < 0) {
             throw new Problem("there are no rows after an error, but sqlcode is negative", table.line);
         }
         if (!a.resultSets.isEmpty() && a.rows == null) {

@@ -68,6 +68,15 @@ fn fails(data: &str, procedure: &str, expected: &str) {
     }
 }
 
+/// The same where a number of occurrences below the first of OCCURS is the point URR060; one which is none has the bare text.
+#[track_caller]
+fn fails_at_first_count(data: &str, procedure: &str, expected: &str) {
+    match run(&lowered(data, procedure).unwrap(), &mut Vec::new(), &mut Vec::new()) {
+        Err(Failure::Program { text, .. }) => assert!(text.starts_with(&format!("{expected} (URR060 unspecified.run.occurs-count-below-first, undefined:")), "{text}"),
+        other => panic!("{other:?}"),
+    }
+}
+
 #[track_caller]
 fn refused(data: &str, procedure: &str, expected: &str) {
     let errors = lowered(data, procedure).map(|p| p[0].to_string()).unwrap_err();
@@ -1302,18 +1311,22 @@ fn sorting() {
          MOVE 1 TO WK MOVE 'a' TO WV RELEASE WR MOVE -2 TO WK MOVE 'b' TO WV RELEASE WR MOVE 1 TO WK MOVE 'c' TO WV RELEASE WR\n\
          RELEASE WR FROM '0d'.\nOUTP SECTION.\nMOVE 'N' TO E PERFORM UNTIL E = 'Y' RETURN W INTO C AT END MOVE 'Y' TO E\n\
          NOT AT END DISPLAY WV C(2:1) END-RETURN END-PERFORM.\n";
+    // P is the file of Q under another name, as MERGE cannot name one twice, and O another one.
+    let keyed = KEYED
+        .replace("SELECT Q ASSIGN TO '@/q'.", "SELECT Q ASSIGN TO '@/q'. SELECT P ASSIGN TO '@/q'. SELECT O ASSIGN TO '@/o'.")
+        .replace("01 QR PIC X(4).", "01 QR PIC X(4). FD P. 01 PR PIC X(4). FD O. 01 PO PIC X(4).");
     let text = format!(
-        "{KEYED} SORT W ON ASCENDING KEY WK INPUT PROCEDURE INP OUTPUT PROCEDURE IS OUTP\n\
+        "{keyed} SORT W ON ASCENDING KEY WK INPUT PROCEDURE INP OUTPUT PROCEDURE IS OUTP\n\
          SORT W DESCENDING WK WV INPUT PROCEDURE IS INP GIVING Q\n\
          SORT W ASCENDING WV USING Q OUTPUT PROCEDURE OUTP\n\
-         MERGE W DESCENDING WK USING Q Q OUTPUT PROCEDURE OUTP {procedures} DONE SECTION. STOP RUN."
+         MERGE W DESCENDING WK USING Q P OUTPUT PROCEDURE OUTP {procedures} DONE SECTION. STOP RUN."
     );
     let expected = "b  b\nd  d\na  a\nc  c\na  a\nb  b\nc  c\nd  d\nc  c\na  a\nc  c\na  a\nd  d\nd  d\nb  b\nb  b\n";
     check_files("sort", &text, expected, &[("q", b"1c  1a  0d  rb  ")]);
     let fails = |name: &str, statements: &str, expected: &str| {
-        check_files(name, &format!("{KEYED} {statements} {procedures} DONE SECTION. STOP RUN."), expected, &[]);
+        check_files(name, &format!("{keyed} {statements} {procedures} DONE SECTION. STOP RUN."), expected, &[]);
     };
-    fails("sort-order", "SORT W DESCENDING WK INPUT PROCEDURE INP GIVING Q MERGE W ASCENDING WK USING Q Q GIVING Q.",
+    fails("sort-order", "SORT W DESCENDING WK INPUT PROCEDURE INP GIVING Q MERGE W ASCENDING WK USING Q P GIVING O.",
         "28:79: the records of Q are not in the order of the keys of MERGE");
     fails("sort-none", "SORT W ASCENDING WK USING Q GIVING Q.", "28:28: opening Q");
     fails("sort-return", "RETURN W AT END STOP RUN.",
@@ -1394,7 +1407,7 @@ fn sorting_tables() {
 #[test]
 fn searching() {
     let data = "01 T VALUE 'abcde'.\n 02 E PIC X OCCURS 5 INDEXED BY I J.\n01 N PIC 99 VALUE 5.\n\
-                01 D VALUE 'abcdefgh'.\n 02 G PIC X OCCURS 1 TO 8 DEPENDING ON N INDEXED BY L.\n01 C PIC 99.\n01 F. 02 H PIC X OCCURS 3.";
+                01 D VALUE 'abcdefgh'.\n 02 G PIC X OCCURS 0 TO 8 DEPENDING ON N INDEXED BY L.\n01 C PIC 99.\n01 F. 02 H PIC X OCCURS 3.";
     let search = |statements: &str, expected: &str| {
         check(data, &format!("SET I J L TO 1 {statements} SET C TO I DISPLAY C."), expected);
     };
@@ -1413,6 +1426,11 @@ fn searching() {
     search("SEARCH G AT END DISPLAY 'END' WHEN G(L) = 'f' DISPLAY 'f' END-SEARCH", "END\n01\n");
     search("SEARCH G AT END DISPLAY 'END' WHEN G(L) = 'e' DISPLAY 'e' END-SEARCH", "e\n01\n");
     search("MOVE 0 TO N SEARCH G AT END DISPLAY 'END' WHEN G(L) = 'a' DISPLAY 'a' END-SEARCH", "END\n01\n");
+    // The number of occurrences has to be from integer-1 to integer-2 (Enterprise COBOL 6.4 Language Reference, p. 205).
+    let from_two = data.replace("OCCURS 0 TO 8", "OCCURS 2 TO 8");
+    let statements = |n: u8| format!("MOVE {n} TO N SET L TO 1 SEARCH G WHEN G(L) = 'a' DISPLAY 'a'.");
+    fails_at_first_count(&from_two, &statements(1), "the number of occurrences in G is 1, and has to be from 2 to 8");
+    fails(&from_two, &statements(9), "the number of occurrences in G is 9, and has to be from 2 to 8");
     // cobc looks at what is before the table.
     fails(data, "SET I TO 1 SET I DOWN BY 1 SEARCH E WHEN E(I) = 'b' DISPLAY 'b'.", "a subscript of E is 0, and has to be from 1 to 5");
     refused(data, "SEARCH H WHEN H(1) = 'b' DISPLAY 'b'.", "H has no index, which SEARCH needs");
@@ -1757,6 +1775,8 @@ fn subscript_all() {
     check_gnucobol(data, &filled("DISPLAY FUNCTION CONCATENATE(X(ALL ALL) '|' X(ALL 2)(2:1))."), "aabbccddeeff|be\n");
     fails(data, "MOVE 0 TO N COMPUTE R = FUNCTION SUM(V(ALL) 1).", "V has 0 occurrences for ALL, and has to have 1 to 5");
     fails(data, "MOVE 6 TO N COMPUTE R = FUNCTION SUM(V(ALL)).", "V has 6 occurrences for ALL, and has to have 1 to 5");
+    let from_two = data.replace("OCCURS 1 TO 5", "OCCURS 2 TO 5");
+    fails_at_first_count(&from_two, "MOVE 1 TO N COMPUTE R = FUNCTION SUM(V(ALL)).", "V has 1 occurrences for ALL, and has to have 2 to 5");
     let no = "the subscript ALL is only for arguments of functions";
     for wrong in ["FUNCTION ABS(T(ALL))", "FUNCTION SUM(T(ALL) + 1)", "FUNCTION PRESENT-VALUE(T(ALL))", "T(ALL)", "FUNCTION LENGTH(X(1 ALL))"] {
         refused(data, &format!("COMPUTE R = {wrong}."), no);
@@ -2274,14 +2294,25 @@ fn variable_tables() {
                 01 Z PIC X(9).";
     // Only the occurrences which there are get something.
     let outside = "MOVE 5 TO C MOVE 'abcde' TO T MOVE 2 TO C DISPLAY T MOVE 'XYZW' TO T MOVE 5 TO C DISPLAY T\n\
-                   MOVE 3 TO C INITIALIZE T MOVE 4 TO C DISPLAY '[' T '][' T(3:) ']' DISPLAY LENGTH OF U.";
-    check(data, &outside.replace(" DISPLAY LENGTH OF U", ""), "ab\nXYcde\n[   d][ d]\n");
+                   MOVE 3 TO C MOVE SPACES TO T MOVE 4 TO C DISPLAY '[' T '][' T(3:) ']'.";
+    check(data, outside, "ab\nXYcde\n[   d][ d]\n");
+    // INITIALIZE is not for a "variable-length item", a group with the table in it (Enterprise COBOL 6.4 Language Reference, p. 351,
+    // and its glossary, p. 843), wherever the number is; it is for an occurrence.
+    for group in ["T", "U"] {
+        refused(data, &format!("INITIALIZE {group}."), &format!("INITIALIZE cannot be used for {group}, a group with an OCCURS DEPENDING ON (Enterprise COBOL"));
+    }
+    check(data, "MOVE 3 TO C MOVE 'abc' TO T INITIALIZE E(2) DISPLAY T.", "a c\n");
+    check_gnucobol(data, "MOVE 5 TO C MOVE 'abcde' TO T MOVE 3 TO C INITIALIZE T MOVE 4 TO C DISPLAY '[' T ']'.", "[   d]\n");
     // There are all if the number is in the group. With -std=ibm cobc takes as
     // many as there were, but that is not what the manual of IBM says.
     check(data, "MOVE 1 TO N MOVE '2aabbccdd' TO U DISPLAY U MOVE U TO Z MOVE 4 TO N DISPLAY U Z.", "2aabb\n4aabbccdd2aabb    \n");
     check(data, "MOVE 3 TO N COMPUTE C = FUNCTION LENGTH(U) DISPLAY C MOVE 'xx' TO F(4) DISPLAY F(4).", "7\nxx\n");
     fails(data, "MOVE 9 TO N DISPLAY U.", "the number of occurrences in U is 9, and has to be from 0 to 4");
     fails(data, "MOVE 6 TO C DISPLAY E(C).", "a subscript of E is 6, and has to be from 1 to 5");
+    // "The behavior is undefined if the value of the object is outside of the range" (Enterprise COBOL 6.4 Language Reference, p. 205).
+    fails_at_first_count(data, "MOVE 0 TO C DISPLAY T.", "the number of occurrences in T is 0, and has to be from 1 to 5");
+    check(data, "MOVE 0 TO N DISPLAY U '|'.", "0|\n");
+    check_gnucobol(data, "MOVE 0 TO C DISPLAY T '|'.", "|\n");
 }
 
 /// By the manual of IBM, items after a table with OCCURS DEPENDING ON follow the last
@@ -2301,7 +2332,7 @@ fn items_after_variable_tables() {
     let lengths = "COMPUTE C = FUNCTION LENGTH(G) DISPLAY C COMPUTE C = FUNCTION LENGTH(R(1)) DISPLAY C";
     check(data, &format!("MOVE 1 TO N MOVE 3 TO M {lengths}."), "17\n04\n");
     check(data, &format!("{fill} SET X TO 1 SEARCH R WHEN H(X) = 'i' DISPLAY U(X 1)."), "w\n");
-    fails(data, "MOVE 4 TO N MOVE 1 TO M DISPLAY E.", "the number of occurrences in E is 4, and has to be from 0 to 3");
+    fails(data, "MOVE 4 TO N MOVE 1 TO M DISPLAY E.", "the number of occurrences in E is 4, and has to be from 1 to 3");
     // A VALUE is where the item is with all occurrences.
     let values = "01 G.\n 02 N PIC 9 VALUE 2.\n 02 T PIC X OCCURS 1 TO 3 DEPENDING ON N VALUE 't'.\n 02 E PIC XX VALUE 'ef'.";
     check(values, "DISPLAY G MOVE 3 TO N DISPLAY G.", "2ttte\n3tttef\n");

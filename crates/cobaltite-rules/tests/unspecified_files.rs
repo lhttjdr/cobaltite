@@ -4,7 +4,7 @@
 //! `cobaltite_runtime::files`; those for UFI016 to UFI018, UFI023, UFI026, UFI027, UFI029 and UFI032 in
 //! crates/cobaltite-interp/tests/mf_assign_printer.rs,
 //! those for UFI019 to UFI022 in crates/cobaltite-interp/tests/mf_pipes.rs, those for UFI024, UFI025, UFI028 and UFI030 in mf_one_path.rs, and
-//! those for UFI033 to UFI038 in mf_record_locks.rs there, those for UFI039 and UFI040 in mf_hostfd.rs, those for UFI053 in mf_organization.rs, that for
+//! those for UFI033 to UFI038 in mf_record_locks.rs there, those for UFI039 to UFI041 in mf_hostfd.rs, those for UFI053 in mf_organization.rs, that for
 //! UFI054 in apps/cobaltite-cli/tests/file_cases.txt, and those for UFI045 to UFI051 in
 //! apps/cobaltite-cli/tests/indexed_cases.txt, which `file_cases` runs. UFI052 is in
 //! apps/cobaltite-cli/tests/compile (external-advancing-mf, external-advancing-level-mf) and crates/cobaltite-java/tests/files_and_calls.rs.
@@ -12,7 +12,7 @@
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 
 /// The points of files.
-const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038", "UFI039", "UFI040", "UFI045", "UFI046", "UFI047", "UFI049", "UFI050", "UFI051", "UFI052", "UFI053", "UFI054"];
+const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038", "UFI039", "UFI040", "UFI041", "UFI045", "UFI046", "UFI047", "UFI049", "UFI050", "UFI051", "UFI052", "UFI053", "UFI054"];
 
 #[test]
 fn file_points_are_those_of_the_list() {
@@ -279,6 +279,24 @@ fn external_advancing_point_hrlhlhpdfc0e_hrlhlhpdf409() {
         match registry().decide("UFI052", &policy) {
             Decision::Accept { value, .. } => assert!(accepted && value == "as-after-1", "{level}: {value}"),
             Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
+        }
+    }
+}
+
+/// UFI041, the rest of the record area after a shorter record with HOSTFD, which READ calls undefined (HRLHLHPDFB02 of
+/// Enterprise Developer 2.1, HRLHLHPDFB03 of Visual COBOL 2.3 Update 2): `unguaranteed` has the spaces of
+/// run.files.rest-of-area.
+#[test]
+fn rest_of_area_point_hrlhlhpdfb02_hrlhlhpdfb03() {
+    let p = registry().point("UFI041").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.class, p.measured.is_empty()), ("MF", "unspecified.files.rest-of-area", cobaltite_rules::unspecified::Class::Undefined, true));
+    assert!(["HRLHLHPDFB02", "HRLHLHPDFB03", "docs/evidence/micro-focus.md#mf-rest-of-area"].iter().all(|s| p.searched.contains(s)), "{}", p.searched);
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI041={}", level.name())).unwrap();
+        match registry().decide("UFI041", &policy) {
+            Decision::Accept { value, .. } => assert!(accepted && value == "spaces", "{level}: {value}"),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{level}: {}", r.text),
         }
     }
 }

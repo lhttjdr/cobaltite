@@ -21,7 +21,10 @@ fn examples() -> Vec<String> {
 
 /// The one example which starts with this text.
 fn starting(text: &str) -> String {
-    let found: Vec<String> = examples().into_iter().filter(|e| e.starts_with(text)).collect();
+    let mut found: Vec<String> = examples().into_iter().filter(|e| e.starts_with(text)).collect();
+    // The same command can stand below two programs.
+    found.sort();
+    found.dedup();
     let [one] = &found[..] else { panic!("{text}: {found:?}") };
     one.clone()
 }
@@ -469,7 +472,7 @@ fn files_of_directives_by_version_hhbuchcomp09_cycobc() {
 #[test]
 fn lines_of_trace_and_enter_hrlhlhdebu08_hrlhlhdebu09_hrlhlhpdf901_hrcdrhcdir71() {
     let f = Folder::new("trace-lines");
-    let (program, command) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. ORDERS."), starting("cobaltite run --dialect MF ORDERS.cbl"));
+    let (program, command) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. ORDERS.\n       DATA DIVISION."), starting("cobaltite run --dialect MF ORDERS.cbl"));
     for statement in ["READY TRACE.", "RESET TRACE.", "ENTER COBOL."] {
         for dialect in ["MF", "IBM", "GC"] {
             let command = command.replace("MF", dialect);
@@ -904,4 +907,70 @@ fn dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a9
         let (code, out, errors) = f.command(&checked);
         assert!(!out.contains("not supported") && !errors.contains("not supported"), "{value}: {code:?} {out} {errors}");
     }
+}
+
+/// Directives in the middle of a program (HRCDRHCDIR3N, HRCDRHCDIR37): the message for the file whose SELECT and OPEN differ, and
+/// its remedies.
+#[test]
+fn directives_in_the_middle_of_a_program_hrcdrhcdir3n_hrcdrhcdir37() {
+    let f = Folder::new("middle");
+    let (program, command) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. ORDERS.\n       ENVIRONMENT DIVISION."), starting("cobaltite run --dialect MF ORDERS.cbl"));
+    f.write("ORDERS.cbl", &program);
+    f.tells(&command, starting("not supported: opening ORDERS").trim());
+    f.tells(&command, quoted().iter().find(|m| m.contains("whose SELECT has")).unwrap());
+    let set = "      $SET IDXFORMAT\"3\"\n";
+    f.write("ORDERS.cbl", &format!("{set}{}", changed(&program, set, "")));
+    f.tells(&command, "not supported: opening ORDERS, an indexed file, with IDXFORMAT\"3\"");
+    f.write("ORDERS.cbl", &changed(&program, set, &format!("{set}{}", starting("      $SET IDXFORMAT\"0\"\n"))));
+    f.shows(&command, "done");
+
+    // KEYCHECK (HRCDRHCDIR3Z), REMAINDER (HRCDRHCDIR96) and CASE (HRCDRHCDIR1R): the messages of the table, and what it advises.
+    let (rows, plain) = (quoted(), changed(&program, set, ""));
+    let (keys, late, case) = ("      $SET NOKEYCHECK\n", "      $SET REMAINDER\"2\"\n", "      $SET CASE\n");
+    let before_stop = "           STOP RUN.\n";
+    for (row, wrong, right) in [
+        ("NOKEYCHECK", changed(&program, set, keys), format!("{keys}{plain}")),
+        ("behind the first statement", changed(&plain, before_stop, &format!("{late}{before_stop}")), changed(&program, set, late)),
+        ("which is not before a program", changed(&program, set, case), format!("{case}{plain}")),
+    ] {
+        f.write("ORDERS.cbl", &wrong);
+        f.tells(&command, rows.iter().find(|m| m.contains(row)).unwrap());
+        f.write("ORDERS.cbl", &right);
+        f.shows(&command, "done");
+    }
+}
+
+/// COMP-6"1" (HRCDRHCDIR21) and MFSYNC with an item of 3 bytes (HRCDRHCDIR83): the messages of the table, and the program with what
+/// it advises.
+#[test]
+fn comp_6_and_mfsync_hrcdrhcdir21_hrcdrhcdir83() {
+    let f = Folder::new("layouts");
+    let rows = quoted();
+    let command = "cobaltite run --dialect MF LAYOUT.cbl";
+    let program = |set: &str, item: &str| {
+        format!("      $SET {set}\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. LAYOUT.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 R.\n          05 A PIC X.\n          05 B {item}.\n       PROCEDURE DIVISION.\n           DISPLAY \"done\"\n           STOP RUN.\n")
+    };
+    for (row, wrong, right) in [
+        ("COMP-6 item of 11", ("ADDRSV\"COMP-6\" COMP-6\"1\"", "PIC 9(11) COMP-6 OCCURS 2"), ("ADDRSV\"COMP-6\"", "PIC 9(11) COMP-6 OCCURS 2")),
+        ("COMP-6 item of 11", ("ADDRSV\"COMP-6\" COMP-6\"1\"", "PIC 9(11) COMP-6 OCCURS 2"), ("ADDRSV\"COMP-6\" COMP-6\"1\"", "OCCURS 2.\n             10 C PIC 9(11) COMP-6")),
+        ("MFSYNC\"4\"", ("MFSYNC", "PIC 9(6) COMP SYNC"), ("MFSYNC NOMFSYNC", "PIC 9(6) COMP SYNC")),
+    ] {
+        f.write("LAYOUT.cbl", &program(wrong.0, wrong.1));
+        f.tells(command, rows.iter().find(|m| m.contains(row)).unwrap());
+        f.write("LAYOUT.cbl", &program(right.0, right.1));
+        f.shows(command, "done");
+    }
+}
+
+/// A constant of $SET CONSTANT in $IF (HRLHLHCOMP0N, HRCDRHCDIR24): the lines of its value, those of another one, and DEFINED.
+#[test]
+fn constants_in_if_hrlhlhcomp0n_hrcdrhcdir24() {
+    let f = Folder::new("constant");
+    let (program, command) = (starting("      $SET CONSTANT RELEASE (2)"), starting("cobaltite run --dialect MF BUILD.cbl"));
+    f.write("BUILD.cbl", &program);
+    f.shows(&command, starting("release 2").trim());
+    f.write("BUILD.cbl", &changed(&program, "RELEASE (2)", "RELEASE (3)"));
+    f.shows(&command, "another release");
+    f.write("BUILD.cbl", &changed(&program, "RELEASE = 2", "RELEASE DEFINED"));
+    f.shows(&command, "release 2");
 }

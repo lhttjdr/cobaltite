@@ -23,7 +23,8 @@ other dialects.
 Where IBM and GnuCOBOL differ is listed in
 [run.rs](../../../crates/cobaltite-rules/src/run.rs). Invalid numbers and subscripts out
 of range end the program with an error for both, and so does a file of `USING` or
-`GIVING` which cannot be read or written. Only if it cannot be opened, GnuCOBOL
+`GIVING` which cannot be read or written, unless a `USE` procedure for it is there
+(not for GnuCOBOL, see [sort-files.md](../../using/sort-files.md)). Only if it cannot be opened, GnuCOBOL
 leaves it out, and puts 16 in `SORT-RETURN`.
 
 With `--input` the input comes from a file which describes it, see [input.md](../../using/input/README.md). What
@@ -665,8 +666,8 @@ these differences:
 - Items after a table with `OCCURS DEPENDING ON`:
   - With `NOODOSLIDE`, the default, `JSON GENERATE`, `JSON PARSE` and `XML GENERATE` take a group with such items. The table has the occurrences which there are, and the items after it stay behind the room for all of them (HRLHLHPDF40F of Enterprise Developer 2.1). With `ODOSLIDE` they are directly behind the occurrences; Java does not have that yet.
   - The number of occurrences has to be from integer-1 to integer-2 of `OCCURS` (general rule 4b there), and can be 0 for `1 TO`, as in the tutorial (abk1742952287635). Any other number ends the run at the statement. [What changes for programs](../../using/json-tables.md).
-  - A table with `DEPENDING ON` inside another table is refused without `ODOSLIDE` (GUID-C0AA0079). Such a group is refused as a whole in every statement for that reason.
-  - A group with items after a table which is in no other table is refused as a whole in other statements, such as `MOVE`: HRLHLHPDF40F has two rules for its length ([UDT069](../../unspecified-behaviour.md#registered-points)).
+  - A table with `DEPENDING ON` inside another table is refused without `ODOSLIDE` (GUID-C0AA0079).
+  - In other statements, such as `MOVE`, a group with `NOODOSLIDE` and items after the table has all occurrences ([who is affected](../../using/occurs-count.md)).
   - A receiver, an item of `COUNT` or a text in the room for occurrences which the table does not have now ends the run, as no page settles whether that room is a part of the group (`UXJ031`).
 - `JSON PARSE` refuses characters other than ASCII for an alphanumeric item when the program runs, as no page tells their code page there (`UXJ029`); `--unspecified UXJ029=unguaranteed` puts them in the encoding of the source.
 - `JSON GENERATE` refuses when the program runs: a `SUPPRESS` which leaves nothing, which
@@ -857,8 +858,8 @@ whose rest the next `READ` gets, and a control character without a NUL before it
 With the directive `OPTIONAL-FILE`, the default (HRCDRHCDIR4W), `OPEN I-O` and `OPEN EXTEND` take a file as `OPTIONAL`
 unless it is `NOT OPTIONAL` (`OPEN` in HRLHLHPDFA07): one which is not there is made, and the status is 05, which is for
 an `OPTIONAL` file that was not there. This is so for sequential, line sequential, relative and indexed files. For IBM
-and GnuCOBOL only a file with `OPTIONAL` is made, and the others give 35. With `NOOPTIONAL-FILE`, `I-O` gives
-35. `EXTEND` of such a file is refused then, as `OPEN` tells that it is made and the directive that it is an error.
+and GnuCOBOL only a file with `OPTIONAL` is made, and the others give 35. With `NOOPTIONAL-FILE` both give
+35, also where `RM` sets the directive (BKCGCGRMCIS002F015, Enterprise Developer 2.3 Update 1).
 
 ## Environment variables of files, for IBM
 
@@ -1752,7 +1753,7 @@ code) pin it.
 
 | | State |
 | --- | --- |
-| `MOVE`, `INITIALIZE`, `SET` | ✔ `INITIALIZE REPLACING` with an item after `BY` not for a group with `OCCURS DEPENDING ON` |
+| `MOVE`, `INITIALIZE`, `SET` | ✔ `INITIALIZE` of a group with `OCCURS DEPENDING ON`: Micro Focus from 7.0 on sets all occurrences there can be, and refuses it with `ODOSLIDE` (HRLHLHPDF90B); from Net Express 4.0 to 6.0 it sets those up to the count, and with `ODOSLIDE` it is `URR059`; before that, and for IBM and X3.23-1985, it is refused ([who is affected](../../using/initialize-depending.md)). `INITIALIZE REPLACING` with an item after `BY` for such a group is only for Micro Focus from 7.0 on. For Micro Focus also with `FILLER`, `VALUE` and `DEFAULT` (HRLHLHPDF90B), not yet for a group with pointers, object references or bit data items, nor in Java; for the other dialects not yet. |
 | `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` with `ROUNDED`, `ON SIZE ERROR` | ✔ for Micro Focus (and RM/COBOL), a size error without `ON SIZE ERROR` whose value the manual leaves undefined ends the program; `HOSTARITHMETIC`, `TRUNC` and items which hold their bytes are executed as their pages say ([semantic-rules.md](../../execution/semantic-rules.md#micro-focus)) |
 | `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `CONTINUE`, `STOP RUN`, `STOP` with a literal, `GOBACK` | ✔ |
 | `CORRESPONDING` for `MOVE`, `ADD` and `SUBTRACT` | ✔ not if one of the items has a name which is there more than once, nor if one of the moves is not permitted |
@@ -1769,13 +1770,14 @@ code) pin it.
 | Sequential and `LINE SEQUENTIAL` files, records of different lengths, `FILE STATUS` | ✔ for Micro Focus with the headers which its manual describes, but without the time when the file was made. Short records take 8 bytes with their header, as we read it. On a full disk `CLOSE` can fail after each `WRITE` had 00: [how it is told](#a-full-disk-and-sequential-files) |
 | Indexed files, with alternate keys | ✔ kept as sequential files; those of other products are not read |
 | Relative files | ✔ kept as GnuCOBOL does it |
-| `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ |
+| `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ `SD` with `RECORD VARYING DEPENDING ON` too (HRLHLHPDF40I), except for GnuCOBOL. Not in the declaratives nor in a procedure of `SORT` or `MERGE`, and no file twice in `MERGE`, except for GnuCOBOL ([who is affected](../../using/sort-files.md)) |
 | `SORT` for tables | ✔ |
 | `SORT-RETURN` | ✔ for IBM not with 16 in it where the manual does not tell what happens |
 | `COLLATING SEQUENCE` of the program, `SORT` and `MERGE` | ✔ not `EBCDIC`, and not for indexed files |
 | `LINAGE`, `LINAGE-COUNTER`, `WRITE` with `END-OF-PAGE` | ✔ not for `EXTERNAL` files, nor can such a file be read, or the program change `LINAGE-COUNTER` |
 | `RECORD CONTAINS`, also with other lengths than the records have | ✔ |
 | `RECORD DELIMITER`, `PADDING CHARACTER`, `VALUE OF`, `LABEL RECORDS` | ✔ `RECORD DELIMITER` of Micro Focus from 4.0 on is refused where it names another kind of file: [`UFI053`](../../using/record-delimiter.md) |
+| `VALUE OF FILE-ID` | ✔ [names the file](../../using/file-id.md) for Micro Focus, and for RM/COBOL beside a device alone; elsewhere the name in `ASSIGN` counts. Not with `ASSIGN TO PRINTER` alone |
 | `CODE-SET` | ✔ only for an alphabet with the characters of ASCII |
 | `SAME RECORD AREA` | ✔ |
 | `CLOSE` with `LOCK`, `REEL`, `UNIT` and `NO REWIND`, `OPEN` with `NO REWIND` | ✔ there are no tapes, so `REEL` and `UNIT` leave the file open, and the `FILE STATUS` is 07 |
@@ -1810,8 +1812,9 @@ code) pin it.
 | `PIC U` | ✘ refused with the pages of its three forms (IBM: always UTF-8, see [there](#national-and-dbcs-items-of-other-dialects)); Micro Focus from 6.0 (level 21) with its pages, below that as not in the version, see [there](national-dbcs.md#utf-8-items-of-micro-focus) |
 | `DYNAMIC LENGTH`, for `PIC X` and `PIC U` | ✘ refused in every dialect, with the page: the length of such an item varies at run time, from zero to its `LIMIT`, and so does that of a group which holds one (IBM: Enterprise COBOL 6.4 Language Reference, pp. 177, 195–196; Micro Focus: GUID-281996F7 of Visual COBOL 7.0 to 12.0; Hitachi: COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435; others: ISO/IEC 1989:2014, 13.18.19). They have no layout, and `check` reports `check.layout.length`. cobc 3.2 has no such clause (a syntax error with every `-std`). Test: `crates/cobaltite-interp/tests/dynamic_length.rs` |
 | Pointers, `ADDRESS OF`, `ALLOCATE`, `FREE`, `BASED` | ◐ see [above](#pointers) |
-| `OCCURS DEPENDING ON` at the end of a group | ✔ A table outside of the `LINKAGE SECTION` whose number is a group which has that table is refused before the run, also if no statement uses it: `A is not an integer` (HRLHLHPDF40F) |
-| `OCCURS DEPENDING ON` with something after it or within a table | ✔ for Micro Focus with `ODOSLIDE`; with `NOODOSLIDE`, the default, for the items after it, and for the whole group only in `JSON GENERATE`, `JSON PARSE` and `XML GENERATE`. ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. Not for GnuCOBOL otherwise: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
+| Subscripts of Micro Focus with `BOUND`, `NOBOUND` and `BOUNDOPT` | ✔ by the whole table, or as far as the record or parameter goes ([who is affected](../../using/table-bounds.md)); in Java only the digits which `BOUNDOPT` ignores |
+| `OCCURS DEPENDING ON` at the end of a group | ✔ with a value from the first number of `OCCURS` to the second; for Micro Focus also 0 for `1 TO`, for GnuCOBOL any from 0. Any other ends the run; a smaller one from 0 on can be accepted (`URR060`) ([who is affected](../../using/occurs-count.md)). A table outside of the `LINKAGE SECTION` whose number is a group which has that table is refused before the run, also if no statement uses it: `A is not an integer` (HRLHLHPDF40F) |
+| `OCCURS DEPENDING ON` with something after it or within a table | ✔ for IBM: what is after it moves with the number of occurrences, and occurrences are as long as what is in them. With `-std=ibm` of GnuCOBOL only with something after it, and not with `REDEFINES` in the record, as cobc 3.2 does not find the items then. For Micro Focus with `NOODOSLIDE` each group with the table has all occurrences where something follows the table in the record (HRLHLHPDF40F, [who is affected](../../using/occurs-count.md)), and a table with `DEPENDING` in another one needs `ODOSLIDE`. Not for the others: cobc refuses it with `-std=default`, and is not consistent with `-std=mf`. Not where the record also has `SYNCHRONIZED` binary items, nor in `RENAMES`, as keys of a file, in reports, or with the subscript `ALL`. `INITIALIZE` of such items is an error for IBM |
 | `GLOBAL` data, files and declaratives | ✔ |
 | `EXTERNAL` data | ✔ for IBM not with a `VALUE` |
 | `EXTERNAL` files | ✔ if all programs describe them in the same way (how they [share their path](#two-files-of-micro-focus-open-on-one-path) can differ), and the items with their names, keys and lengths are `EXTERNAL` as well |

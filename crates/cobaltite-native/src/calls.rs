@@ -164,9 +164,9 @@ pub unsafe extern "C" fn cbl_every_begin(ctx: *mut Ctx) {
 
 /// A table with the subscript ALL, from the outermost, whose count is `h`.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_every_table(ctx: *mut Ctx, h: u32, max: u64, stride: u64, name: u32) {
+pub unsafe extern "C" fn cbl_every_table(ctx: *mut Ctx, h: u32, least: u64, max: u64, is_point: bool, stride: u64, name: u32) {
     let ctx = &mut *ctx;
-    match statements::all_occurrences(integer(ctx, h), max, ctx.text(name)) {
+    match statements::all_occurrences(integer(ctx, h), least, max, is_point, ctx.text(name)) {
         Ok(n) => ctx.every = statements::every_offset(&ctx.every, n, stride as usize),
         Err(text) => ctx.fail(&text),
     }
@@ -211,6 +211,7 @@ pub unsafe extern "C" fn cbl_text_function(ctx: *mut Ctx, program: u32, call: u3
     let frame = ctx.frames.pop().expect("a call started");
     let CallMeta::Text { function, is_national, inner } = ctx.meta.calls[call as usize].clone() else { unreachable!("gives characters") };
     if ctx.skips() {
+        ctx.undefined.gives_nothing();
         return ctx.result(Vec::new(), is_national);
     }
     let around = Around { ctx: &*ctx, program: program as usize };
@@ -225,8 +226,13 @@ pub unsafe extern "C" fn cbl_text_function(ctx: *mut Ctx, program: u32, call: u3
         }
     };
     match result {
-        Ok(text) => ctx.result(text, is_national),
+        Ok(text) => {
+            let id = ctx.result(text, is_national);
+            ctx.gave(function, id);
+            id
+        }
         Err(Wrong::Fault(f)) => {
+            ctx.undefined.gives_nothing();
             ctx.arithmetic_fault(f);
             ctx.result(Vec::new(), is_national)
         }

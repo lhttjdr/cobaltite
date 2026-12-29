@@ -93,16 +93,21 @@ pub unsafe extern "C" fn cbl_library_call(
     let e = executed(program.library, &name).expect("cbl_library_is came before");
     let arguments = std::slice::from_raw_parts(arguments, count as usize);
     let mut at = Vec::new();
+    let mut names = Vec::new();
     let mut length = Ok(None);
     for (p, a) in e.parameters.iter().zip(arguments) {
         if p.usage == Usage::Length {
             length = statements::integer_of(ctx.kind(a.kind), bytes(a.ptr, a.size), ctx.text(a.name)).map(Some);
         } else {
             at.push(At { start: a.ptr as usize, size: a.size as usize, room: a.room as usize });
+            names.push(ctx.text(a.name));
         }
     }
     // SAFETY: only what is within the storage of the argument is read, which `execute` checks before.
-    let read = |which: usize, n: usize| Ok::<Vec<u8>, String>(bytes(at[which].start as *const u8, n as u64).to_vec());
+    let read = |which: usize, n: usize| {
+        ctx.undefined.check_known(at[which].start as *const u8, n, names[which])?;
+        Ok::<Vec<u8>, String>(bytes(at[which].start as *const u8, n as u64).to_vec())
+    };
     let encoding = ctx.meta.source_encoding.as_deref();
     let changed = length.and_then(|length| execute(e, &at, length, &read, &|| leads(encoding), ctx.policy()));
     let changed = match changed {

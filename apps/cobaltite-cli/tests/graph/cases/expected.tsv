@@ -1144,9 +1144,8 @@ ok	DFL457	uses 2=r:P1
 ok	DFL457	reach 2:P1<1
 ok	DFL458	unknown DFL458I.2:pointer
 ok	DFL458	uses DFL458I.2=r:P1
-ok	DFL459	unknown 2:option
 ok	DFL459	uses 2=r:RA iw:RA iw:RB
-ok	DFL459	reach 3:RB<1,2
+ok	DFL459	reach 3:RB<2
 ok	DFL460	unknown 2:option 3:option
 ok	DFL460	reach 3:RA<1,2
 ok	DFL460	reach 4:RB<1,2,3
@@ -1161,3 +1160,4 @@ ok	DFL582	reach 3:RB<1,2
 ok	DFL583	reach DP.1:RB<M1.1,M1.2
 ok	DFL583	reach M1.3:RB<M1.1,M1.2
 ok	DFL584	reach 3:RB<2
+ok	DFL585	uses 1=r:E r:J w:X

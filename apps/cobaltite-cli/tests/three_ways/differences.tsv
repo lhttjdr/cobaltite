@@ -44,7 +44,6 @@ java out	crates/cobaltite-interp/tests/national.rs::comparisons#84a510c9	a compa
 java status+out+errors	apps/cobaltite-cli/tests/compile/calls.cbl#b2d60bbe	a numeric item as argument for a parameter with characters: Java stops, as what comes back is no number
 java status+out+errors	crates/cobaltite-interp/tests/national.rs::reference_modification#f9249a2f	a part of a national item which goes beyond its end: Java does not see it
 java out	crates/cobaltite-interp/tests/gnucobol.rs::lengths_by_record_contains#0fe002ab	a record too short for the file by its OCCURS DEPENDING ON, when the file is not open: Java has the status 48 for 44
-java out	crates/cobaltite-interp/tests/gnucobol.rs::lengths_by_record_contains#89c8f8d1	a record too short for the file by its OCCURS DEPENDING ON, when the file is not open: Java has the status 48 for 44
 java status+out+errors	crates/cobaltite-interp/tests/micro_focus_prototypes.rs::arguments_of_variable_length_hrlhlhdpf602_hrlhlhexam02_hrlhlhclanu045f005#74a21437	an argument of variable length: Java stops, as the item in it is no number
 java not made	crates/cobaltite-interp/tests/programs.rs::searching_elsewhere#76ea2bf9	an index-name in a table of a type which is used twice: the Java does not compile
 java not made	crates/cobaltite-semantics/tests/typedef.rs::names_of_a_type_are_those_of_its_copies#1920ee3d	an index-name in a table of a type which is used twice: the Java does not compile
@@ -242,8 +241,6 @@ java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_w
 java status+errors	apps/cobaltite-cli/tests/graph/cases/ibm/src/dfl399.cbl#542eede2	the first program was called without its parameters: Java goes on with empty ones
 java status+errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl371.cbl#6f3e6a92	the first program was called without its parameters: Java goes on with empty ones
 java status+errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl372.cbl#e062184e	the first program was called without its parameters: Java goes on with empty ones
-java out	crates/cobaltite-interp/tests/micro_focus.rs::init_by_type#7aa365ca	the first value of an index-name with INIT-BY-TYPE
-java out	crates/cobaltite-interp/tests/micro_focus.rs::init_by_type#e5098721	the first value of an index-name with INIT-BY-TYPE
 java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#72069a8f	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
 java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#76d03cee	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
 java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#fa325558	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
@@ -298,20 +295,6 @@ java errors	crates/cobaltite-interp/tests/mf_one_path.rs::sort_using_and_giving_
 java errors	crates/cobaltite-interp/tests/mf_one_path.rs::sort_using_and_giving_hrlhlhcpro01u019#941fee0a	a message has another position: Java names the statement, not the file or operand in it
 java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::index_format_hrcdrhcdir3n#584fcea0	a message has another position: Java names the statement, not the file or operand in it
 java errors	crates/cobaltite-interp/tests/micro_focus.rs::devices_of_micro_focus#20d9e117	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-interp/tests/programs.rs::searching#a932449f	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-interp/tests/programs.rs::sorting#2e5f8e3c	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-interp/tests/programs.rs::sorting#de6ccd2b	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#0f7ee832	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#2d6a2473	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#48c1d5b9	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#492e5a9d	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#4a338085	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#4ba768a0	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#54757073	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#8657d62d	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#9191dd88	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#9ef9151d	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#c273c6e8	a message has another position: Java names the statement, not the file or operand in it
 java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted_by_an_alphabet#36fb7286	a message has another position: Java names the statement, not the file or operand in it
 java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted_by_an_alphabet#79dcccd7	a message has another position: Java names the statement, not the file or operand in it
 java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted_by_an_alphabet#8481b091	a message has another position: Java names the statement, not the file or operand in it
@@ -330,7 +313,6 @@ java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl213.cbl#32dd861b	a me
 java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl026.cbl#a208344e	a message has another position: Java names the statement, not the file or operand in it
 java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl027.cbl#fe03d3e1	a message has another position: Java names the statement, not the file or operand in it
 java errors	apps/cobaltite-cli/tests/graph_cases.rs::use_procedures_of_sort_and_merge_hrlhlhpdfc04#1a9a4c64	a message has another position: Java names the statement, not the file or operand in it
-java errors	apps/cobaltite-cli/tests/graph_cases.rs::use_procedures_of_sort_and_merge_hrlhlhpdfc04#4a7427ad	a message has another position: Java names the statement, not the file or operand in it
 java errors	apps/cobaltite-cli/tests/graph_cases.rs::use_procedures_of_sort_and_merge_hrlhlhpdfc04#628ed45e	a message has another position: Java names the statement, not the file or operand in it
 java errors	apps/cobaltite-cli/tests/graph_cases.rs::use_procedures_of_sort_and_merge_hrlhlhpdfc04#9c5c7350	a message has another position: Java names the statement, not the file or operand in it
 java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#23a46770	a message has another position: Java names the statement, not the file or operand in it
@@ -379,6 +361,30 @@ java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21
 java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#7161eb06	a message has another position: Java names the statement, not the file or operand in it
 java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#c81d6d2f	a message has another position: Java names the statement, not the file or operand in it
 java errors	apps/cobaltite-cli/tests/compile/nokeycheck-sort-mf.cbl#b4b5db58	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#11a15604	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#7d495b61	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#a5e0885f	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#77360d04	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#39f997a6	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#abf972eb	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#f5163754	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#2b2aae24	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#abc5f9e4	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#777e93aa	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#03667ddc	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_organization.rs::binary_sequential_in_a_sort_hrlhlhdrmf01u904#c8686138	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_organization.rs::binary_sequential_in_a_sort_hrlhlhdrmf01u904#bd26c0f0	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_organization.rs::binary_sequential_in_a_sort_hrlhlhdrmf01u904#1de9c224	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_organization.rs::binary_sequential_in_a_sort_hrlhlhdrmf01u904#e1d5133e	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_organization.rs::binary_sequential_in_a_sort_hrlhlhdrmf01u904#b6f52bce	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_organization.rs::binary_sequential_in_a_sort_hrlhlhdrmf01u904#872cbd14	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/programs.rs::sorting#82855b8d	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/programs.rs::sorting#0ad1a1de	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/programs.rs::sorting#46085e2e	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/programs.rs::searching#edda8d23	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/compile.rs::relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03#61aa04bb	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/compile.rs::relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03#d070d267	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/graph_cases.rs::subscripts_outside_their_table_hrcdrhcdir1i#f5b9ca17	with NOBOUND and NOBOUNDOPT a subscript beyond the table reaches what is behind it in the record; Java stops there
 run no end	apps/cobaltite-cli/tests/terminal.rs::stops#0829951f	the program has a loop without an end
 run no end	apps/cobaltite-cli/tests/terminal.rs::waits_until_it_was_shown#e29cb2cf	the program has a loop without an end
 run no end	apps/cobaltite-lsp/tests/server.rs::files_without_a_project_or_not_saved_yet#fb7b9191	the program has a loop without an end
@@ -439,11 +445,11 @@ compiled	crates/cobaltite-java/tests/files_and_calls.rs::description_without_sql
 java	crates/cobaltite-java/tests/files_and_calls.rs::description_without_sql_files_or_stop_docs_using_input#4695636d	sometimes: the program shows the time
 java not made	apps/cobaltite-cli/tests/policy_of_file.rs::omitted_parameter_passed_on_uca001#ddfd8042	a section of the DECLARATIVES in a class which other classes call: Java warns of "this" in its field, which only the option -Werror makes an error
 run no end	crates/cobaltite-java/tests/micro_focus.rs::return_code_given_to_a_contained_program_hrlhlhpdf804#660e5b8d	the program calls itself without an end
-java status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::return_code_given_to_a_contained_program_hrlhlhpdf804#2e6b11ee	RETURN-CODE is used beside the parameter: Java refuses it when it comes to the statement: docs/using/java-calls.md
+java status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::return_code_given_to_a_contained_program_hrlhlhpdf804#9b915f6b	RETURN-CODE is used beside the parameter: Java refuses it when it comes to the statement: docs/using/java-calls.md
 java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#f925d141	one object reference for two parameters: Java refuses it when it comes to the statement: docs/using/java-calls.md
 java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#d3365d38	one object reference for two parameters: Java refuses it when it comes to the statement: docs/using/java-calls.md
 java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#95f99f02	an object reference which is changed beside the parameter: Java refuses it when it comes to the statement: docs/using/java-calls.md
-java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#8fc5efb4	RETURN-CODE for two parameters: Java refuses it when it comes to the statement: docs/using/java-calls.md
+java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#e1d3321e	RETURN-CODE for two parameters: Java refuses it when it comes to the statement: docs/using/java-calls.md
 java status+out+errors	crates/cobaltite-java/tests/objects.rs::returning_never_set_for_the_class_library_hrlhlhdpf602#6de9e472	a method which gives an item back to the class library and never sets it: Java refuses it when the library calls it
 java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#c6cb33f5	a message has another position: Java names the CALL, not the GOBACK GIVING
 java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#f18913ee	a message has another position: Java names the CALL, not the GOBACK GIVING
@@ -452,3 +458,12 @@ java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_givin
 java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#de194b76	a message has another position: Java names the CALL, not the GOBACK GIVING
 java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#f5e6c71e	a message has another position: Java names the CALL, not the GOBACK GIVING
 java errors	apps/cobaltite-cli/tests/compile/returning-part-type-mf.cbl#cbbc2624	a message has another position: Java names the CALL, not the GOBACK GIVING
+java out+errors	crates/cobaltite-semantics/tests/calls.rs::value_of_the_system_area_comes_after_the_program_hrlhlhpdf804#fdda8712	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-semantics/tests/calls.rs::value_of_the_system_area_comes_after_the_program_hrlhlhpdf804#6aa99cbd	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::value_of_the_system_area_comes_after_the_program_hrlhlhpdf804#c4548d22	the first program was called without its parameters: Java goes on with empty ones
+java out+errors	crates/cobaltite-semantics/tests/calls.rs::value_of_the_system_area_comes_after_the_program_hrlhlhpdf804#e36244bf	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::wrong_calls_of_library_routines_which_are_executed#57d6acca	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	apps/cobaltite-cli/tests/flow/programs/other/address-passed.cbl#6e2cc646	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	apps/cobaltite-cli/tests/compile.rs::relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03#7f245ef6	USE FOR DEBUGGING, whose uses of a RELATIVE KEY run does not follow: Java leaves it out, and the key is known: not a defect
+java out	apps/cobaltite-cli/tests/graph_warnings.rs::error_in_a_program_marks_it_as_cut#91bffaa9	the first program is called by another one, so that its class has no main in Java, and the run starts with the only class which has: not a defect
+java status+errors	crates/cobaltite-semantics/tests/dataflow.rs::way_of_an_argument_into_a_program_hrlhlhdpf602#03e209bc	the check that an item has a number, which Java leaves out here

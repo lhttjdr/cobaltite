@@ -61,7 +61,6 @@ Working-Storage gets its first values once and keeps them between calls. Local-S
 | --- | --- |
 | USAGE NATIONAL and literals `N""` and `NX""` with Micro Focus | `crates/cobaltite-ir/src/national.rs`: the manuals do not tell how the items are shown and compared |
 | START and NEXT of level 78 outside of the Linkage Section and EXTERNAL records | where the constant is used: no page tells how far apart the records are. NEXT less START OF an item before it in the same record, or in one which it redefines, does not depend on that and has a value |
-| A group with items after a table with DEPENDING ON, as a whole, with NOODOSLIDE | where a statement uses the group: HRLHLHPDF40F has two rules for its length, [UDT069](../docs/unspecified-behaviour.md#registered-points), at every level |
 | A group with a table DEPENDING ON within another table, as a whole, with NOODOSLIDE | where a statement uses the group: it needs ODOSLIDE (GUID-C0AA0079) |
 | Offsets behind COMP-1, COMP-2 or a pointer with SYNCHRONIZED and IBMCOMP | where the item is used: the pages tell that bytes can be added, not how many (HRLHLHCLANU941, HRLHLHCLANU944) |
 

@@ -43,6 +43,9 @@ THREAD-POINTER = 4
 # 5.0), with no exception for 64 bits, where addresses have 8.
 OBJECT-REFERENCE = 4
 NCHAR = "two-bytes-each"
+# COMP-6"2", the default: packed decimal, for a signed item in the form of COMP-3, for an unsigned one without the half byte
+# of the sign: PIC 99 has 1 byte, PIC S99 2 (HRCDRHCDIR21). COMP-6 is reserved with ADDRSV"COMP-6" or by a dialect.
+COMP-6 = "packed-by-sign"
 JAPANESE = "two-bytes-each"
 
 # The byte-storage mode of COMP and COMP-5 with up to 38 digits (HRLHLHCLANU935, the same from 2.1 to 11.0). COMP-X is
@@ -127,6 +130,21 @@ micro-focus = true
 constant-logic = "bits"
 # From 11.0 on, see `since`.
 constant-powers-and-bits = false
+# "If arithmetic-expression-1 is specified, and the final result of the arithmetic expression is not an integer, the final result is
+# truncated. Intermediate results are not truncated" (HRLHLHCLANU045F002; the format is GUID-651DDF89).
+computed-subscripts = "truncated"
+# SORT of a table: "an index-name must be associated with each data item containing an OCCURS clause to which the data item referenced
+# by data-name-2 is subordinate" (HRLHLHPDFC04).
+sort-table-by-indexes = true
+# Not in the declaratives, nor in a procedure of a SORT or MERGE (HRLHLHPDFC04, HRLHLHPDFA01).
+sort-places = "restricted"
+# "Only the composite subscript is checked. If any of the individual subscripts or indices is beyond its limit, but the reference remains
+# within the table, no error is produced" (HRCDRHCDIR1H).
+composite-subscripts = true
+# INITIALIZE WITH FILLER, TO VALUE and TO DEFAULT (HRLHLHPDF90B).
+initialize-phrases = true
+# COLLATING SEQUENCE of SORT and MERGE with an alphabet which IS EBCDIC (HRLHLHPDF205).
+sort-by-ebcdic-alphabet = true
 # "The number of hexadecimal digits may be odd" (HRLHLHCLANU014F001 of Enterprise Developer 2.1, lrclan of Object COBOL
 # 4.1 on), with one zero before them (message 1080, emsynt of Server Express 4.0 SP2).
 odd-hexadecimal-digits = true
@@ -183,12 +201,19 @@ constant-powers-and-bits = true
 "types.moved-edited-values" = "manual"
 "types.texts-as-integers" = "manual"
 "move" = "manual"
+"types.computed-subscripts" = "manual"
+"types.sort-table-by-indexes" = "manual"
+"types.sort-places" = "manual"
+"types.composite-subscripts" = "manual"
+"types.initialize-phrases" = "manual"
+"types.sort-by-ebcdic-alphabet" = "manual"
 "storage.binary.given-bytes" = "manual"
 "storage.embedded-sign" = "manual"
 "storage.default-sign" = "manual"
 "storage.charset" = "manual"
 "storage.usage.PROGRAM-POINTER" = "manual"
 "storage.usage.NCHAR" = "manual"
+"storage.usage.COMP-6" = "manual"
 "storage.usage.JAPANESE" = "manual"
 "storage.usage.OBJECT-REFERENCE" = "manual"
 "storage.sync" = "manual"

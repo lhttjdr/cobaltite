@@ -82,6 +82,8 @@ numbers-for-edited = true
 string-computational = false
 # %377 is an octal literal of HP COBOL only with -fhp-octal-literals.
 hp-octal-literals = false
+# E(I / 2) and E(I / 2 * 2) with 7 in I are E(3) and E(7), and an item with decimals in a subscript is an error.
+computed-subscripts = "of-integers"
 
 [calls]
 # COMP-5 of 4 bytes if it fits, else of 8; always 8 with a decimal point, which
@@ -144,6 +146,7 @@ storage = "measured"
 "types.string-computational" = "measured"
 "types.constant-logic" = "measured"
 "types.hp-octal-literals" = "measured"
+"types.computed-subscripts" = "measured"
 "calls.null-arguments" = "measured"
 run = "measured"
 # Not what was measured, see GC-run.toml.

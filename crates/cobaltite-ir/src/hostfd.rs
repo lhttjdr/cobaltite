@@ -10,7 +10,7 @@
 //!
 //! The module lists the files whose record area each operation, end and leaf condition reaches, so that the
 //! interpreter, compiled programs and Java ask before a statement whether the file is open. Statements which would
-//! reach the area in ways which are not followed are refused at lowering, unless both points are accepted as
+//! reach the area in ways which are not followed are refused at lowering, unless the points are all accepted as
 //! `unguaranteed` (then HOSTFD is taken as without it):
 //!
 //! - ADDRESS OF (or the address of) an item in it;
@@ -21,7 +21,6 @@
 //!   item which ASSIGN names), which the statements for files read and set without a statement which names them;
 //! - host variables of DECLARE CURSOR in it.
 
-use std::ops::Range;
 
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
 
@@ -42,10 +41,10 @@ pub fn any(program: &Program) -> bool {
     program.files.iter().any(|f| f.area_while_open)
 }
 
-/// Whether both points of HOSTFD, UFI039 and UFI040, are accepted by `policy` (as `unguaranteed`, as no source may be
+/// Whether the points of HOSTFD, UFI039, UFI040 and UFI041, are all accepted by `policy` (as `unguaranteed`, as no source may be
 /// measured for Micro Focus): then what the tracking of the record area does not reach is taken as without HOSTFD.
 pub fn accepted_as_without(policy: &Policy) -> bool {
-    ["UFI039", "UFI040"].iter().all(|code| matches!(registry().decide(code, policy), Decision::Accept { .. }))
+    ["UFI039", "UFI040", "UFI041"].iter().all(|code| matches!(registry().decide(code, policy), Decision::Accept { .. }))
 }
 
 /// The place of UFI039, before the text of the point: an item of the record area of `file` used while it is not open.
@@ -58,15 +57,9 @@ pub fn after_open_text(place: &str, file: &str) -> String {
     format!("not supported: {place} is used, but nothing has filled it since the file {file} was opened (HOSTFD, HRCDRHCDIR8S)")
 }
 
-/// The bytes which a place can have: with all occurrences of the tables it is in.
-fn extent(p: &Place) -> Range<usize> {
-    let tables: usize = p.subscripts.iter().map(|s| s.stride * (s.max.max(1) as usize - 1)).sum();
-    p.address..p.address + p.size.max(1) + tables
-}
-
 /// Whether a place reaches the record area of the file.
 fn overlaps(p: &Place, f: &File) -> bool {
-    let e = extent(p);
+    let e = p.extent();
     let r = &f.record;
     p.area == r.area && r.address < e.end && e.start < r.address + r.size
 }
@@ -413,7 +406,7 @@ pub(crate) fn host_places<'a>(h: &'a crate::Host, out: &mut Vec<&'a Place>) {
 }
 
 fn without_points() -> &'static str {
-    "--unspecified UFI039=unguaranteed UFI040=unguaranteed accepts it, as without HOSTFD"
+    "--unspecified UFI039=unguaranteed UFI040=unguaranteed UFI041=unguaranteed accepts it, as without HOSTFD"
 }
 
 fn refuse(l: &mut Lowerer<'_>, position: Position, text: String) {
@@ -423,7 +416,7 @@ fn refuse(l: &mut Lowerer<'_>, position: Position, text: String) {
     }
 }
 
-/// Refuses at lowering, unless both points of HOSTFD are accepted as `unguaranteed`, the statements which reach a
+/// Refuses at lowering, unless the points of HOSTFD are all accepted as `unguaranteed`, the statements which reach a
 /// record area which is there only while its file is open in ways which are not followed (see the module).
 pub(crate) fn refuse_in_blocks(l: &mut Lowerer<'_>) {
     if accepted_as_without(&l.program.settings.rules.unspecified) || !l.files.iter().flatten().any(|f| f.area_while_open) {
@@ -531,7 +524,7 @@ pub(crate) fn refuse_in_blocks(l: &mut Lowerer<'_>) {
 }
 
 /// Refuses at lowering the SELECT and FD items which are in a record area which is there only while its file is open,
-/// unless both points of HOSTFD are accepted as `unguaranteed`: the statements for files read and set them without a
+/// unless the points of HOSTFD are all accepted as `unguaranteed`: the statements for files read and set them without a
 /// statement which names them.
 pub(crate) fn refuse_select_items(l: &mut Lowerer<'_>) {
     if accepted_as_without(&l.program.settings.rules.unspecified) || !l.files.iter().flatten().any(|f| f.area_while_open) {
@@ -619,7 +612,7 @@ fn refuse_condition_addresses(files: &[Option<File>], c: &Condition, position: &
 }
 
 /// Refuses at lowering the cursor whose host variables are in a record area which is there only while its file is
-/// open, unless both points of HOSTFD are accepted as `unguaranteed`.
+/// open, unless the points of HOSTFD are all accepted as `unguaranteed`.
 pub(crate) fn refuse_cursor(l: &mut Lowerer<'_>, cursor: &str, node: &cobaltite_core::trees::Tree, uses: &[crate::Host]) {
     if accepted_as_without(&l.program.settings.rules.unspecified) || !l.files.iter().flatten().any(|f| f.area_while_open) {
         return;

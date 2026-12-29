@@ -1,0 +1,301 @@
+//! The directives of Micro Focus which change what a program does, each with its values: the rows of
+//! `design/cases/mf-directives.tsv`, each a program in `directive_cases.txt` with the page it rests on. `run`, the compiled
+//! program and Java have to show the same, end with the same status of the process, tell the same where the run stops or is
+//! refused, and leave the same files.
+//!
+//! A case starts with `=== <id> <what it is> (<pages>)`; `mdr-012` is the row MDR-012 of the table. The line after it has the
+//! status (`stops`: any but that of a program which ended well), and for `run`, compiled programs and Java `yes`, `no`
+//! (refused there, not yet) or `wrong` (a known defect, `defect` in the table: not run here; who corrects it writes `yes`).
+//! For Java also `stops`: the program is translated, and its run stops where the others go on, not yet.
+//! Then the source, and lines which start with `--- `:
+//! - `directives`, `arguments`: options of the command, and arguments of the program;
+//! - `encoding`: that of the source and the data (`--encoding`);
+//! - `environment <name>=<value>`: a variable of the environment of the command;
+//! - `given <name>`: another file, which is there before; one ending in `.cbl` is a source of the same run;
+//! - `out`: what is shown; `told`: a part of the messages, which a case with `stops` has to have; `told-java`: that of Java,
+//!   where it stops with words of its own;
+//! - `wrote <name> <contents>`: a file afterwards, its bytes as `escape_ascii` of Rust writes them, or `there`, `absent` or `varying`, a file of
+//!   records of varying length.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+
+mod native;
+mod parallel;
+
+const RULES: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
+
+#[derive(Default)]
+struct Case {
+    title: String,
+    status: Option<i32>,
+    run: String,
+    compiled: String,
+    java: String,
+    source: String,
+    directives: Option<String>,
+    encoding: Option<String>,
+    arguments: Vec<String>,
+    environment: Vec<(String, String)>,
+    given: Vec<(String, String)>,
+    out: String,
+    told: Option<String>,
+    told_java: Option<String>,
+    wrote: Vec<(String, String)>,
+}
+
+fn cases() -> Vec<Case> {
+    let text = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/directive_cases.txt")).unwrap().replace("\r\n", "\n");
+    let mut all = Vec::new();
+    for case in text.split("=== ").skip(1) {
+        let mut parts = case.split("\n--- ");
+        let mut c = Case { title: parts.next().unwrap().to_string(), ..Case::default() };
+        let (facts, source) = parts.next().unwrap().split_once('\n').unwrap();
+        let facts: Vec<&str> = facts.split(' ').collect();
+        let fact = |name: &str| facts[facts.iter().position(|f| *f == name).unwrap_or_else(|| panic!("{}: no {name}", c.title)) + 1].to_string();
+        (c.status, c.run, c.compiled, c.java) = (fact("status").parse().ok(), fact("run"), fact("compiled"), fact("java"));
+        c.source = format!("{}\n", source.trim_end_matches('\n'));
+        for part in parts {
+            let (head, body) = part.split_once('\n').unwrap_or((part, ""));
+            let (what, rest) = head.split_once(' ').unwrap_or((head, ""));
+            match what {
+                "directives" => c.directives = Some(rest.to_string()),
+                "arguments" => c.arguments = rest.split(' ').map(str::to_string).collect(),
+                "encoding" => c.encoding = Some(rest.to_string()),
+                "environment" => {
+                    let (name, value) = rest.split_once('=').unwrap_or_else(|| panic!("{}: --- {head}: no `=`", c.title));
+                    c.environment.push((name.to_string(), value.to_string()));
+                }
+                "given" => c.given.push((rest.to_string(), format!("{}\n", body.trim_end_matches('\n')))),
+                "out" => c.out = body.trim_end_matches('\n').to_string(),
+                "told" => c.told = Some(rest.to_string()),
+                "told-java" => c.told_java = Some(rest.to_string()),
+                "wrote" => {
+                    let (name, contents) = rest.split_once(' ').unwrap();
+                    c.wrote.push((name.to_string(), contents.to_string()));
+                }
+                other => panic!("{}: --- {other}", c.title),
+            }
+        }
+        // A program can stop for another reason than the one of the case.
+        assert!(c.status.is_some() || c.told.as_ref().is_some_and(|t| !t.is_empty()), "{}: `status stops` without `--- told`", c.title);
+        all.push(c);
+    }
+    all
+}
+
+fn shown(o: &Output) -> String {
+    format!("{:?}\n{}{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
+}
+
+/// What differs from the case after a run in this folder, `None` if nothing does. `told`: a part of the messages.
+fn differs(case: &Case, told: Option<&String>, o: &Output, folder: &Path) -> Option<String> {
+    let is_status = match case.status {
+        Some(status) => o.status.code() == Some(status),
+        None => !o.status.success(),
+    };
+    let out = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
+    let is_told = told.is_none_or(|t| String::from_utf8_lossy(&o.stderr).contains(t.as_str()));
+    let files: Vec<String> = case
+        .wrote
+        .iter()
+        .filter_map(|(name, wanted)| {
+            let found = fs::read(folder.join(name)).ok();
+            let fits = match wanted.as_str() {
+                "there" => found.is_some(),
+                "absent" => found.is_none(),
+                // The header of the files of Micro Focus with records of varying length.
+                "varying" => found.as_ref().is_some_and(|f| f.starts_with(b"0~")),
+                text => found.as_ref().is_some_and(|f| format!("\"{}\"", f.escape_ascii()) == *text),
+            };
+            (!fits).then(|| format!("the file {name}: {:?}", found.map(|f| f.escape_ascii().to_string())))
+        })
+        .collect();
+    (!is_status || !is_told || out.trim_end_matches('\n') != case.out || !files.is_empty()).then(|| format!("{}{}", shown(o), files.join("\n")))
+}
+
+fn javac(folder: &Path, classes: Option<&Path>, files: &[String]) -> Output {
+    let mut c = Command::new("javac");
+    c.args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "."]);
+    if let Some(classes) = classes {
+        c.arg("-cp").arg(classes);
+    }
+    c.args(files).current_dir(folder).output().expect("javac has to be on the PATH")
+}
+
+/// The files of Java in a folder.
+fn java_files(folder: &Path) -> Vec<String> {
+    fs::read_dir(folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect()
+}
+
+#[test]
+fn directive_cases() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("directive-cases-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let runtime = work.join("runtime").join("j");
+    fs::create_dir_all(&runtime).unwrap();
+    let rules = work.join("unix-mf.toml");
+    fs::write(&rules, RULES).unwrap();
+    let cases = cases();
+    assert!(cases.len() > 350, "{} cases", cases.len());
+    let cobaltite = |command: &str, case: &Case, folder: &Path| {
+        fs::write(folder.join("m.cbl"), &case.source).unwrap();
+        for (name, text) in &case.given {
+            let path = folder.join(name);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        }
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        c.arg(command).args(["--format", "FREE", "--dialect", "MF", "--rules"]).arg(&rules);
+        if let Some(directives) = &case.directives {
+            c.arg("--directives").arg(directives);
+        }
+        if let Some(encoding) = &case.encoding {
+            c.arg("--encoding").arg(encoding);
+        }
+        c.arg("m.cbl").args(case.given.iter().map(|g| &g.0).filter(|n| n.ends_with(".cbl")));
+        c.envs(case.environment.iter().map(|(name, value)| (name, value)));
+        c.current_dir(folder).stdin(Stdio::null());
+        c
+    };
+    // The runtime of Java is the same for all: it is compiled once, from the first case which writes files. A part which
+    // that case has no use for is compiled with the case which has it.
+    let is_runtime = |name: &str| ["Cobol", "Functions.java", "HexFloat.java", "Unspecified.java"].iter().any(|r| name.starts_with(r));
+    let with_files = cases.iter().find(|c| c.java == "yes" && c.source.contains("file-control")).expect("a case with files");
+    let made = cobaltite("java", with_files, &runtime).args(["-o", "."]).output().unwrap();
+    assert!(made.status.success(), "{}", shown(&made));
+    let files: Vec<String> = java_files(&runtime).into_iter().filter(|n| is_runtime(n)).collect();
+    let made = javac(&runtime, None, &files);
+    assert!(made.status.success(), "{}", shown(&made));
+    let options = native::options();
+    if let Err(why) = options {
+        eprintln!("Skipped: compiled programs: {why}.");
+    }
+
+    let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
+        let mut wrong = Vec::new();
+        let here = work.join(case.title.split(' ').next().unwrap());
+        let [run, compiled, java] = ["r", "c", "j"].map(|f| here.join(f));
+        [&run, &compiled, &java].iter().for_each(|f| fs::create_dir_all(f).unwrap());
+        if case.run == "yes" {
+            let mut c = cobaltite("run", case, &run);
+            if !case.arguments.is_empty() {
+                c.arg("--").args(&case.arguments);
+            }
+            wrong.extend(differs(case, case.told.as_ref(), &c.output().unwrap(), &run).map(|d| format!("run: {d}")));
+        }
+        if let (Ok(options), true) = (options, case.compiled != "wrong") {
+            let made = cobaltite("compile", case, &compiled).args(options).args(["-o", "program"]).output().unwrap();
+            if case.compiled == "no" {
+                if made.status.success() {
+                    wrong.push("compiled, which is no in the case".to_string());
+                }
+            } else {
+                // What run refuses before anything is executed, compile refuses too.
+                let ran = match made.status.success() {
+                    true => Command::new(compiled.join("program")).args(&case.arguments).current_dir(&compiled).stdin(Stdio::null()).output().unwrap(),
+                    false => made,
+                };
+                wrong.extend(differs(case, case.told.as_ref(), &ran, &compiled).map(|d| format!("compiled: {d}")));
+            }
+        }
+        if case.java != "wrong" {
+            let made = cobaltite("java", case, &java).args(["-o", "."]).output().unwrap();
+            if case.java == "no" {
+                if made.status.success() {
+                    wrong.push("java, which is no in the case".to_string());
+                }
+            } else if !made.status.success() {
+                // What run refuses before anything is executed, java refuses too.
+                wrong.extend(differs(case, case.told.as_ref(), &made, &java).map(|d| format!("java: {d}")));
+            } else {
+                let files: Vec<String> = java_files(&java).into_iter().filter(|n| !runtime.join(n).with_extension("class").exists()).collect();
+                let made = javac(&java, Some(&runtime), &files);
+                let ran = if made.status.success() {
+                    let classes = std::env::join_paths([java.as_path(), runtime.as_path()]).unwrap();
+                    let mut c = Command::new("java");
+                    c.args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes).arg("M").args(&case.arguments);
+                    c.current_dir(&java).stdin(Stdio::null()).output().unwrap()
+                } else {
+                    made
+                };
+                if case.java == "stops" {
+                    // Not one which does not compile or does not start.
+                    let is_stopped = ran.status.code() == Some(3) && !ran.stderr.is_empty() && java.join("M.class").exists();
+                    if !is_stopped {
+                        wrong.push(format!("java does not stop: {}", shown(&ran)));
+                    }
+                } else {
+                    wrong.extend(differs(case, case.told_java.as_ref().or(case.told.as_ref()), &ran, &java).map(|d| format!("java: {d}")));
+                }
+            }
+        }
+        (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))
+    })
+    .into_iter()
+    .flatten()
+    .collect();
+    assert!(wrong.is_empty(), "{} of {} cases differ:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+const GUIDE: [&str; 3] = [
+    include_str!("../../../docs/using/directive-results.md"),
+    include_str!("../../../docs/zh/using/directive-results.md"),
+    include_str!("../../../docs/ja/using/directive-results.md"),
+];
+
+/// The examples of docs/using/directive-results.md, the same in the three languages, and what the page tells to do: each shows
+/// what is behind it, in run, compiled programs and Java (HRCDRHCDIR5S, GUID-A34A0AD2, GUID-FC6FFD2F, HRCDRHCDIR6S).
+#[test]
+fn the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s() {
+    let [english, chinese, japanese] =
+        GUIDE.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
+    assert_eq!(english, chinese);
+    assert_eq!(english, japanese);
+    let [code, code_out, by_type, by_type_out, entry, entry_out] = &english[..] else { panic!("{english:?}") };
+    let changed = |text: &str, old: &str, new: &str| {
+        assert!(text.contains(old), "{old}: {text}");
+        text.replace(old, new)
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-directive-results-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    // The status, the text and a part of the messages in run and in a compiled program; `java`: those of Java, `None`
+    // where it refuses the program.
+    let does = |name: &str, source: &str, status: i32, out: &str, java: Option<(i32, &str)>| {
+        let command = |command: &str, folder: &Path| {
+            fs::create_dir_all(folder).unwrap();
+            fs::write(folder.join("m.cbl"), source).unwrap();
+            let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+            c.args([command, "--dialect", "MF", "m.cbl"]).current_dir(folder).stdin(Stdio::null());
+            c
+        };
+        let fits = |way: &str, o: &Output, status: i32, out: &str| {
+            let shows = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
+            assert!(o.status.code() == Some(status) && shows.trim_end() == out.trim_end(), "{name}, {way}: {}\n{source}", shown(o));
+        };
+        let here = work.join(name);
+        fits("run", &command("run", &here.join("r")).output().unwrap(), status, out);
+        if let Ok(options) = native::options() {
+            let folder = here.join("c");
+            let made = command("compile", &folder).args(options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{name}: {}", shown(&made));
+            fits("compiled", &Command::new(folder.join("program")).current_dir(&folder).stdin(Stdio::null()).output().unwrap(), status, out);
+        }
+        let folder = here.join("j");
+        let made = command("java", &folder).args(["-o", "."]).output().unwrap();
+        assert_eq!(made.status.success(), java.is_some(), "{name}: {}", shown(&made));
+        if let Some((status, out)) = java {
+            let made = javac(&folder, None, &java_files(&folder));
+            assert!(made.status.success(), "{name}: {}", shown(&made));
+            fits("java", &Command::new("java").args(["-XX:-UsePerfData", "-cp", ".", "Main"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap(), status, out);
+        }
+    };
+    let same = |name: &str, source: &str, out: &str| does(name, source, 0, out, Some((0, out)));
+    same("code", code, code_out);
+    same("code-comp", &changed(code, "COMP-5", "COMP"), "+000000001");
+    does("code-comp5", &format!("      $SET RTNCODE-TYPE\"COMP5\"\n{code}"), 0, "+0000000001", None);
+    same("by-type", by_type, by_type_out);
+    same("entry", entry, entry_out);
+}

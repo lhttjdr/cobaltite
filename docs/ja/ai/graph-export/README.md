@@ -564,7 +564,8 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `inherited-data`：WITH DATA のあるクラスで、そのデータがわからない（もう一方のクラスのソースがプロジェクトにないときなど）ため、そのデータにあるかもしれない名前。その文には、この名前の `USES` と `REACHES` がない
   - `member`：`TYPE C::` または `C::`（Micro Focus）の後のクラスのメンバー名で、そのような STATIC の項目、定数、メソッド、プロパティが見つからないもの。別のところにあるクラスの項目かもしれず、その文にはこの名前の `USES` がない
   - `mq-arguments`：実引数がページのパラメーターと合わない IBM MQ の CALL
-  作られるはずだった辺は出力しない。ただし `mq-arguments` は例外で、その実引数は普通の CALL BY REFERENCE の `USES`（`update`）と `REACHES` を保つ。
+  - `subscript`：Micro Focus で `NOBOUND` と `NOBOUNDOPT` を指定し、添え字がリテラルでないもの。表の外、つまりレコードの別の項目を指すことがある。このようなレコードの項目の値について、`check` と `lint` は何も示さない。ほかの設定では、添え字はそれぞれの範囲内にあるものとする。別の表の中の表でも同じで、`BOUND` はそこでは表全体だけを見る
+  作られるはずだった辺は出力しない。ただし `mq-arguments` と `subscript` は例外で、前者の実引数は普通の CALL BY REFERENCE の `USES`（`update`）と `REACHES` を、後者は添え字のある項目自身の辺を保つ。
 - どの単位にもない呼び先のプログラムは `found: false` の `Program` である。ただし実行時のルーチン（`Routine`）は除く。
 - 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
 - 見つからなかった copybook は `found: false` を持つ。理由は、マニフェストのその単位の `warnings` にある（[単位](units.md#単位キーマニフェスト)）。
@@ -578,18 +579,6 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 ## 古い版が書いたグラフ
 
 **古い形式の下層は拒否するので、`analyze -o` で新しく書き、取り込み直すこと。** 次の表のものがソースにあれば、同じソースから違うグラフができる（`apps/cobaltite-cli/tests/graph/cases` と `apps/cobaltite-cli/tests/graph_warnings.rs` の事例でテストする）。
-
-| ソースにあるもの | 形式 21 のグラフ | 形式 22 のグラフ |
-| --- | --- | --- |
-| `EXEC SQL CALL` や PL/SQL ブロックの `:A` | どれも `any` の `USES` | `read`、`write` または `update` で、`REACHES` もある |
-| Db2 の `SELECT ... FROM FINAL TABLE (...)` | 内側の文のホスト変数がない | ホスト変数を読み、表を書く |
-| INVOKE の BY REFERENCE の引数、INVOKE の RETURNING の後の項目（Micro Focus）、CALL の GIVING の後の項目（RM/COBOL） | `any`、または書き込みだけ | `update`：前の値がその文に届く |
-| GLOBAL と EXTERNAL の項目、ファイル内の CALL | CALL を越える `REACHES` がない | プログラム間に `REACHES` がある。呼ばれるプログラムが必ず書くとき、CALL の前の書き込みは終わる |
-| EXTERNAL | 何も示さない | レコードの `unknown` に `external` |
-| SET ADDRESS OF、ポインター | 連絡節の項目だけ | 2 つの名前の間に `REACHES`。`unknown` に `address` |
-| 再び呼び出されるプログラム、自身を呼び出すプログラム | 終わりから始めへの `REACHES` がない | `REACHES` がある。または `Program` の `unknown` に `next-call` |
-| 実行される手続きが PERFORM、SORT、MERGE、または手続きを実行する他の文で終わる | 外側の PERFORM の後への `return` と、それを通る `REACHES` がないことがある | どちらもある |
-| PERFORM VARYING | ループの前の書き込みが BY と後の回の条件に届く | FROM と各回がそれを終わらせる |
 
 | ソースにあるもの | 形式 22 のグラフ | 形式 23 のグラフ |
 | --- | --- | --- |
@@ -618,7 +607,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | 16 進リテラルの `CALL` | プログラムがない | それが指すプログラムまたはルーチン |
 | オブジェクトや呼び出しごとにコピーがある項目の `STATIC`（Micro Focus） | 何も示さない | `unknown` に `static` |
 
-形式 21 や 22 を読むプログラムは、`Program` と `DataItem` の `unknown` を見ていないことがある（`external`、`next-call`、`address` は 22 から、`member`、`alias`、`inherited-data`、`static` は 23 から）：見なければ、分からない辺が、ない辺と同じに見える。
+形式 22 を読むプログラムは、`unknown` の次の値を知らない：文の `abend`、`abend-program`、`handle-condition`、`handle-label`、`inherited-data`、`member`、`option`、`pointer`、`subscript` と、`DataItem` の `static`。見なければ、分からない辺が、ない辺と同じに見える。
 
 - [単位、キー、マニフェスト](units.md#単位キーマニフェスト)
 - [上層](units.md#上層)

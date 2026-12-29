@@ -63,9 +63,10 @@ fn probing_ourselves() {
     programs.sort();
     // COMP-X; then for IBM PIC X with COMP-5, numbers which are too long, and
     // USE FOR DEBUGGING for an item, and the rest of the area after a shorter record,
-    // which is undefined (PROBE35); and for GC what is after an OCCURS DEPENDING ON.
+    // which is undefined (PROBE35), and INITIALIZE of a group whose length varies (PROBE67); and for
+    // GC what is after an OCCURS DEPENDING ON.
     let programs_not_supported = ["PROBE04", "PROBE05"];
-    for (dialect, refused) in [("GC", vec!["PROBE59"]), ("IBM", vec!["PROBE03", "PROBE17", "PROBE18", "PROBE35", "PROBE58"])] {
+    for (dialect, refused) in [("GC", vec!["PROBE59"]), ("IBM", vec!["PROBE03", "PROBE17", "PROBE18", "PROBE35", "PROBE58", "PROBE67"])] {
         let (mut displayed, mut not_executed) = (String::new(), Vec::new());
         // Some make files where they are executed, and one reads a line: each program has a folder
         // of its own now that they run at once, and the results are taken in the order of their names.

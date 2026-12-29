@@ -132,6 +132,11 @@ bytes of UTF-8.
 - `CURRENT OF` is the row which the cursor fetched last (G 4-6, 5-12).
   - A cursor which `CURRENT OF` names gets `FOR UPDATE` if it has none, as Pro*COBOL adds it (3-16).
     Its query brings the ROWID of each row with it.
+  - After a `FETCH` into host tables it is the last row which that `FETCH` returned, also with `FOR n`
+    and in a last batch with fewer rows, which is NOT FOUND: CURRENT OF refers "to the latest row
+    returned by a FETCH statement" (7-13). It is one row, never the whole batch: host tables in the
+    `UPDATE` or `DELETE` itself are refused (7-5). For each row of a batch the guide selects the ROWID
+    into a host table (7-14). Test: `current_of_after_a_fetch_of_host_tables_7_13`.
   - A `FETCH` from a cursor `FOR UPDATE` after `COMMIT` or `ROLLBACK` gets what the database gives:
     ORA-01002 "fetch out of sequence" (3-16).
   - `CURRENT OF` a cursor which is not open, or which has no current row, is SQL-02118 "Invalid row for
@@ -152,8 +157,8 @@ bytes of UTF-8.
   with `RELEASE`, `ROLLBACK TO SAVEPOINT`, and `COMMIT` and `ROLLBACK FORCE`, which end an in-doubt
   distributed transaction and leave the current one (G E-11, E-56), are given to the database as they are. Oracle
   Database Free 23 gives ORA-00922 to `FORCE 'text', integer`, which its SQL Language Reference 23 has
-  (COMMIT, FORCE Clause). Dynamic SQL of methods 1 to 3 is executed as well; `PREPARE` only keeps the
-  text, which the database parses when it is executed.
+  (COMMIT, FORCE Clause). Dynamic SQL of methods 1 to 3 is executed as well; the
+  database parses the text at [`PREPARE`](#prepare).
 
 - `FETCH` into host variables of `EXEC SQL VAR`: what it gets goes through the external datatype, as with an
   answer (G 4-34 to 4-38). This also holds for the host variables of the query of a cursor.
@@ -378,10 +383,12 @@ makes. It then compares what each program displays with `tests/oracle-samples/<n
 
 - Run, doing what Oracle does with the rows of the guide: 1, 2, 3, 6, 7, 8, 9, 10, 11 and 14. Sample 2 stops
   with ORA-01405 at TURNER, whose COMM is NULL in the guide and which it fetches without an indicator.
+- 10 and 12 also with an INSERT, an UPDATE, a DELETE and a CREATE TABLE typed, compiled and in Java too: `OPEN`
+  [executes them](#open-of-a-statement-which-is-no-query).
 - Run up to what is refused:
   - 4, up to the display of an image. A LONG RAW longer than the host variable without an indicator is an
     error on 4-20 of the guide and not on 5-5.
-  - 12, refused at `GET DESCRIPTOR` of PRECISION, which no `SET DESCRIPTOR` gave.
+  - 12 with a query, refused at `GET DESCRIPTOR` of PRECISION, which no `SET DESCRIPTOR` gave.
 - One correction of the text: the guide sets the first comment lines of 1 and 4 without the six columns of the
   sequence area, so `*` is in column 1; the test puts them in column 7, as in the other samples.
 - Refused: ORACON, with ORATHRD2, THREAD-1 and THREAD-2 of chapter 12, as they need `START` of a thread of
@@ -391,6 +398,93 @@ makes. It then compares what each program displays with `tests/oracle-samples/<n
   have no Sample Program 5), and Sample Program 13, of which the guide gives only "See SAMPLE13.PCO in the demo
   directory" (2.4.1.2 "Nested Program Example", 2-20 of 12.2), no text.
 
+### PREPARE
+
+`PREPARE` has the database parse the text, so an error of the text is the error of `PREPARE`, before `EXECUTE` or `OPEN` (Pro\*COBOL Programmer's Guide 10.2, 9-4, 9-14, E-55).
+
+| Text | `PREPARE` | `EXECUTE`, `OPEN`, `DESCRIBE` |
+| --- | --- | --- |
+| A query, INSERT, UPDATE, DELETE, MERGE | Its errors, such as -900, -904 or -942, with the offset in SQLERRD(5) | Executes, opens or describes it |
+| A block of PL/SQL or `CALL` | Its errors, such as -6550. With place-holders only errors of syntax, as the database cannot tell the others without their values | The errors of names then |
+| A data definition statement without place-holders, such as CREATE, DROP, GRANT or TRUNCATE | Executes it and commits, or gives its error (Precompilers 1.8, ch. 10; Pro\*COBOL 8.0.3, ch. 11) | The first `EXECUTE` or `OPEN` gives 0 and does nothing; a second one, or with MODE=ANSI the first one after `COMMIT` or `ROLLBACK`, is refused (`USQ122`, [unspecified](../../unspecified-behaviour.md)) |
+| ALTER SESSION, ALTER SYSTEM, COMMIT, ROLLBACK and others | Only parses it | Executes it |
+| Any, without a connection | -1012 | -1012 |
+| After a `PREPARE` with an error | | -1003, "no statement parsed", SQLSTATE 24000 (Database Error Messages 19, 72-14), also where an earlier `PREPARE` of the same name was good |
+
+- With `plsql = "mock"` or `"interpreter"`, a block of PL/SQL and CREATE or DROP of a PROCEDURE, FUNCTION or PACKAGE, and with `"interpreter"` also `CALL`, are not parsed at `PREPARE`: their errors come at `EXECUTE`. Without a connection they are -1012 too.
+- `PREPARE` of the statement of a cursor which is open at another connection, and `OPEN` of such a cursor at another one, are SQL-02122, SQLSTATE 82117 (Database Error Messages 19, 154-3). With MODE=ANSI, ANSI14 and ANSI13 that `OPEN` is refused, as SQL-02117 fits too.
+- `EXECUTE` or `OPEN` of a data definition statement at another connection than that of its `PREPARE` is refused: nothing executed it there (3-6). Prepare it at that connection.
+- `FETCH` and `WHERE CURRENT OF` of an open cursor are refused after its statement was prepared again, until an `OPEN` is good: the program has to open the cursor again (C-6). That holds for a `PREPARE` of the same text too.
+- After an `OPEN` which ended with an error the cursor is not open, also where it was open before: `FETCH` and `CLOSE` are the point `USQ077`, and `CURRENT OF` is SQL-02118 (5-12).
+- In Java, `PREPARE` uses the packages DBMS_SQL and DBMS_UTILITY, as JDBC cannot parse alone. It is refused where the user of the connection cannot call them.
+
+**Programs this changes.** In earlier versions `PREPARE` only kept the text and gave 0. The examples are programs of `apps/cobaltite-cli/tests/oracle-statements/`, which show the new result.
+
+| A program which | Old result | New result | What to do | Example |
+| --- | --- | --- | --- | --- |
+| looks at SQLCODE only after `EXECUTE` or `OPEN` | the error of the text there | -1003 there; the error of the text at `PREPARE` | Test SQLCODE after `PREPARE`, or have WHENEVER SQLERROR in force there | `PST194` |
+| prepares a data definition statement and executes it later, or not at all | it ran at `EXECUTE`, or never | it runs at `PREPARE`, which commits the transaction | Prepare it where it is to run, or use `EXECUTE IMMEDIATE` | `PST187` |
+| prepares a data definition statement once and executes it several times, such as a TRUNCATE in a loop | it ran each time | it runs once, at `PREPARE`; the program stops at the second `EXECUTE` (`USQ122`) | Prepare it each time, or use `EXECUTE IMMEDIATE` | `PST213`, `PST201` |
+| prepares a text before the table it names is there, or before CONNECT | 0 | -942, or -1012 | Move the `PREPARE` after them | `PST184` |
+| declares a cursor with `AT` for a statement which has no `DECLARE STATEMENT` with `AT` | the text ran at the connection of the cursor | the text is parsed at the default connection: -1012 or -942 there, and -1003 at `OPEN` | Add `EXEC SQL AT ... DECLARE ... STATEMENT`, which 9-21 requires | `PST214` |
+| opens a cursor `AT` a host variable at another connection without `CLOSE` | 0 with MODE=ORACLE; -2117 with MODE=ANSI | -2122 with MODE=ORACLE; the program stops with MODE=ANSI | `CLOSE` the cursor first (3-6) | `PST212` |
+| fetches a NULL into an ANSI descriptor | -1405 at `FETCH` | 0 at `FETCH`; -1405 at `GET DESCRIPTOR` without INDICATOR | Ask for INDICATOR in `GET DESCRIPTOR` ([descriptors](sql.md)) | `PST215` |
+| fetches from an open cursor after its statement was prepared again | the rows of the old text | the program stops at the `FETCH` | `OPEN` the cursor again after `PREPARE` | `PST205` |
+| changes a row by `WHERE CURRENT OF` a cursor whose statement was prepared again | the row of the old text | the program stops at the `UPDATE` or `DELETE` | `OPEN` the cursor and `FETCH` again after `PREPARE` | `PST217` |
+| goes on after a second `OPEN` of an open cursor, also one with its own query, which ended with an error | `FETCH` gave the rows of the first `OPEN`; `CLOSE` gave 0 | the program stops at the `FETCH` or `CLOSE` (`USQ077`); `CURRENT OF` is -2118 | Test SQLCODE after `OPEN`; go on only after a good one | `PST219`, `PST218` |
+| executes or opens a prepared data definition statement at another connection than its `PREPARE` | it ran there | the program stops at the `EXECUTE` or `OPEN` | Prepare it at that connection, or use `EXECUTE IMMEDIATE` with `AT` | `PST202`, `PST203` |
+| prepares, at another connection, the statement of a cursor which is open | 0 | -2122; the cursor and its statement stay as they are | `CLOSE` the cursor first, or use another statement name | `PST191` |
+| executes a prepared data definition statement after `COMMIT` or `ROLLBACK`, with MODE=ANSI | it ran at `EXECUTE` | it runs at `PREPARE`; the program stops at the `EXECUTE` (`USQ122`) | Prepare it again after the `COMMIT` (9-10), or use `EXECUTE IMMEDIATE` | `PST210` |
+| opens a cursor for a prepared statement which is no query | the program stopped at a database; with answers it took one with `rows` | the statement runs ([below](#open-of-a-statement-which-is-no-query)); with answers it takes the one for the statement | Nothing at a database; with answers give `row-count` for the statement | `PST195` |
+
+`PST194` shows `not prepared`:
+
+```cobol
+           EXEC SQL PREPARE S1 FROM
+             'DELETE FROM NO_SUCH_TABLE' END-EXEC.
+           IF SQLCODE < 0
+             DISPLAY "not prepared"
+           ELSE
+             EXEC SQL EXECUTE S1 END-EXEC
+           END-IF.
+```
+
+`PST213` empties the table each time:
+
+```cobol
+           PERFORM 2 TIMES
+             EXEC SQL INSERT INTO CBL_PS213 VALUES (1, 'a')
+               END-EXEC
+             EXEC SQL PREPARE S1 FROM 'TRUNCATE TABLE CBL_PS213'
+               END-EXEC
+           END-PERFORM.
+```
+
+`PST212` opens the same cursor at two connections:
+
+```cobol
+           MOVE "DB1" TO DBN.
+           EXEC SQL AT :DBN DECLARE C1 CURSOR FOR SELECT 1 FROM DUAL
+             END-EXEC.
+           EXEC SQL OPEN C1 END-EXEC.
+           EXEC SQL CLOSE C1 END-EXEC.
+           MOVE "DB2" TO DBN.
+           EXEC SQL OPEN C1 END-EXEC.
+```
+
+### OPEN of a statement which is no query
+
+`OPEN` of a cursor for a prepared statement which is no query executes that statement, as `EXECUTE` does (Pro\*COBOL Programmer's Guide 10.2, 11-22, 11-25). Sample Programs 10 and 12 of the guide use it for any statement typed.
+
+- The host variables or the descriptor of `USING` are those of the statement.
+- SQLCODE and `SQLERRD(3)`, the rows processed, are those of the statement; `DESCRIBE SELECT LIST` finds 0 items (11-25).
+- Each `OPEN` executes it again; `CLOSE` gives 0.
+- After `PREPARE` of a data definition statement, which executes it, the first `OPEN` does nothing more, and a second one is refused as a second `EXECUTE` is.
+- `FETCH` of such a cursor is refused, as no page says what it gives.
+- With the answers of a description it takes the answer for the statement, with `row-count`, not one with `rows`.
+
+### The tests with a database
+
 The interpreter and compiled programs need the cargo feature `oracle`, and Oracle Instant Client when they
 run. `tools/oracle-test.sh` starts Oracle Database Free in a container and runs the programs of
 `apps/cobaltite-cli/tests/oracle` with it, interpreted and compiled, and with their answers instead of it:
@@ -398,7 +492,7 @@ each does the same. A program without answers is of what only the database decid
 it. The container is one of that run, on a free port; with `COBALTITE_ORACLE_KEEP=1` it is `cobaltite-oracle`, which stays for the next run. It also runs the cases of the
 interpreter of PL/SQL with Oracle. `tools/oracle-db.sh` alone starts the database and keeps it (container
 `cobaltite-oracle`): Oracle Database Free 23.26.4, by a fixed image, as the cases were measured with it. The
-merge test runs `tools/oracle-test.sh` as well.
+full merge test runs the same tests with the same databases, but starts `cargo` itself and not this script.
 
 A database in JA16SJIS is a second container, for `tests/oracle_sjis.rs`: `COBALTITE_ORACLE_CHARSET=JA16SJIS
 bash tools/oracle-db.sh` builds its image from oracle/docker-images the first time on a machine (some 30 to 40
