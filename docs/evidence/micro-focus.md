@@ -1779,6 +1779,28 @@ With `COMP-6"1"` an item of n digits has n/2 bytes, rounded up. It is a binary n
 - **Examples** (`compatibility-guide-37`): 1234 in `PIC 9(5)` is `00 04 D2`; 123456 in `PIC S9(6)` is `01 E2 40`. So 1 in `PIC 9(7)` is `00 00 00 01`.
 - **Unsigned packed** (`COMP-6"2"`): an odd number of digits gets a zero on the left, "桁数が奇数の場合、パックする前に数値の左端にゼロを追加する"; 123 is `01 23` (BKRTRFDATAS043 of 11.0, Japanese). With a sign in the picture, `"2"` is COMP-3 (HRCDRHCDIR21).
 
+<a id="mf-odoosvs-native-guides"></a>
+
+## Micro Focus: ODOOSVS and NATIVE"EBCDIC" in the guides and on the web
+
+Four points beside the pages of the directives. `SORT` with `USING` or `GIVING` keeps the size of each record; a subscript is checked against the maximum only; `VALUE` behind a sliding table is an error from 6.0 on; `HIGH-VALUE` is `X"FF"` in ASCII data.
+
+- **`SORT` with `USING` or `GIVING`:** a record of variable length keeps "the size of that record when it was read", "regardless of the contents of the data item referenced by a RECORD VARYING DEPENDING ON or OCCURS DEPENDING ON clause" (HRLHLHPDFC04 for `GIVING`; language-reference-63 of HP MPE/iX 5.0 for both). So the warning of IBM's guide (SC28-6483-2, page 374) does not apply here.
+- **Subscripts:** "Bound checking on a variable length table checks only if the subscript or index points outside the maximum length of the table, it does not take account of the table's current length" (prwrit of Object COBOL 4.1, user-guide-15 of HP MPE/iX 5.0).
+- **`ALL` as a subscript of an argument:** "the range of values is determined by the object of the OCCURS DEPENDING ON clause" (language-reference-47 of HP MPE/iX 5.0), so by its present value.
+- **`VALUE` behind such a table:** with `ODOSLIDE`, which `ODOOSVS` sets, "any subsequent data items at the same or higher level must not contain a VALUE clause. If they do, an error (COBCH1962) is now generated", among the changes of release 6.0 (`yxh1768308603529`, Visual COBOL 12.0 and 13.0). What such an item holds before 6.0 is not told.
+- **`HIGH-VALUE` with `NATIVE"EBCDIC"`:**
+  - "By default, the definition of the figurative constant HIGH-VALUES is hex FF"; it is changed by `OVERRIDE` and `SYMBOLIC CHARACTERS` (article 33342 of the Micro Focus knowledge base, on the Rocket community forum: `how-to-change-the-definition-of-high-values-15850`; its products are Visual COBOL, Net Express, Server Express and Studio Enterprise Edition). It has no exception for `NATIVE`, and does not name it.
+  - `x"FF"` "for the extended ASCII character set" (HRLHLHCLANU014F004); `NATIVE"EBCDIC"` leaves the character set as it is.
+  - By its definition this byte is above every other one. The places of the other bytes above `X"7F"` stay open.
+
+Searched:
+
+- **Guides:** all pages of `reference/micro-focus/`, by the effect and not by the name: variable-length tables and groups, current and maximum length, collating sequence and sort order, `HIGH-VALUES` with a byte. The chapters on writing programs, performance, compatibility and conversion are among them.
+- **Web, in English, Japanese and Chinese:** searched with WebSearch/WebFetch, no browser.
+  - `ODOOSVS`: only the pages of the directives and of IBM. A thread of comp.lang.cobol (`vL24hkoXFAI`) compares IBM with `ODOSLIDE` and does not name `ODOOSVS`.
+  - `NATIVE"EBCDIC"`: the community posts 18060 (sorting) and 15850 (`HIGH-VALUES`). Post 14840 has `HIGH-VALUE` as `X"FF"` in a program with `CHARSET"ASCII"`; post 10603 is about `CHARSET"EBCDIC"`.
+
 <a id="mf-directive-values-searched"></a>
 
 ## Micro Focus: searches for FP-ROUNDING, DE-EDIT, ODOOSVS, NATIVE, IDENTIFIERLEN and COMP-6
