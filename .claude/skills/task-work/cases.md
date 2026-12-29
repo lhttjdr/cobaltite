@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- a rule for edited items is tried with alphanumeric-, numeric- and national-edited ones, each with valid and invalid contents
+- an item which gets its value in two steps (store, then edit or convert) evaluates its subscripts once, also when the first step changes them
 - A rule of one directive's page is tried with that directive, not with its neighbour (>>EVALUATE, >>IF); compare the English and Japanese pages of one release.
 - An item or level 88 declared in a case program and never used: was its check dropped because the result was wrong?
 - A sentence 'told by check' needs a test of check for each item it lists.
@@ -129,6 +131,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- a WRITE that fails (invalid key) leaves the record area as it was; ask of every effect of a file statement whether it also holds on the path where the statement fails
 - A procedure of SORT left by GO TO or GOBACK, then another SORT.
 - A refusal shared by several dialects: a page or a reason of its own for each, in the message and in the guide.
 - A status that only one vendor has is not given to programs of other dialects which read the same file.
@@ -164,6 +167,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- each statement which names a connection is tried with a live, an ended and an unknown name, with and without another connection left
+- a scan of a select list that stops at the first FROM must also look for UNION, INTERSECT, MINUS and a WITH clause
 - A point about the source text (tabs, columns): search the vendor's samples for the bytes themselves, in every edition, not only for the word.
 - A refusal for one item of a row: also with an item before it, and in the second row of a host table.
 - The formats of the session can change by a comment before ALTER SESSION, EXECUTE IMMEDIATE or a database procedure.

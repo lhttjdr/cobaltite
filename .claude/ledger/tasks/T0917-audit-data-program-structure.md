@@ -11,7 +11,7 @@ depends: [T0889]
 claims: [apps/cobaltite-cli/tests/data_cases.rs, apps/cobaltite-cli/tests/data_cases.txt, design/cases/data-descriptions.tsv, design/data-descriptions.md, design/open-forms/data-description.txt, apps/cobaltite-cli/tests/structure_cases.rs, apps/cobaltite-cli/tests/structure_cases.txt, design/cases/program-structure.tsv, design/program-structure.md, design/open-forms/program-structure.txt]
 size: M
 estimate_h: 3
-progress: 50
+progress: 85
 ---
 
 ## Brief
@@ -38,9 +38,21 @@ Seen with the binary of main of 00:53. The diff from it to batch293 (6392beb6e) 
 10. **F, found by review 1**: 329 to 335, 337, 356 to 358. On `MF:VC-2.1`, what later editions added: 338 to 343, 345 to 347, 349 (level 78 with parentheses, SIZE OF, LENGTH OF a literal, EXCLUSIVE OR, AND NOT, DATE-COMPILED; BINARY (n); POINTER-32; POINTER TO; CONSTANT).
 11. **S, `analyze --dialect MF` with sources and no project** (not a row): lengths by other rules, S9(1) COMP 2 bytes, page and `layout` 1; right with a cobaltite.toml. The cause was not looked for in batch293.
 
+### Second half: structure of programs (2026-12-29 09:50)
+Table design/cases/program-structure.tsv, STR-001 to STR-203: 107 ok, 56 defect, 38 refused, 2 unsettled (022, 023). 291 of 357 forms named, 66 on the open list (classes, constraints, attributes, XML-SCHEMA, screens, reports). Page design/program-structure.md. Seen with the binary of main of 00:53. Rows are made by /home/demo/.cobaltite/t0917/st (gen2.py write): change them there.
+
+Older tests which hold a part of it: prototypes 040 to 043 (interp micro_focus_prototypes.rs), currency 109 to 122 (interp currency_signs.rs, java micro_focus.rs), switches 084 to 088 and 201 (interp and java micro_focus.rs, mf_run_time_directives.rs, cli compile.rs), SYMBOLIC 093 to 096 (interp micro_focus.rs, rm_cobol.rs, semantics model.rs), RECURSIVE 202 (java recursion.rs, interp micro_focus.rs), CALL-CONVENTION 127 (micro_focus_conventions.rs), CURSOR 203 (unspecified_screens.rs). No older test by name for the others.
+
+Lines for the lists:
+- **T1061, silent wrong or stops:** STR-015, 016: PROGRAM-ID ... AS: the outside name is not found by CALL, the inside one is (HRLHLHPDFX02).
+- **T1062, valid but refused:** 002, 003 (no Identification Division; no graph either); 039 (no Procedure Division); 044, 045 (functions of the user, T0966); 046, 047 (no header before the Environment Division or Configuration Section as the first one); 059, 060, 095 (EBCDIC as collating sequence and in SYMBOLIC); 062 (Java: SORT of a table with the sequence of the program); 088, 134, 201 (switches with several programs, compiled and Java); 110 to 112 (Java: currency strings); 129 (CURSOR and CRT STATUS qualified); 137, 138 (REPOSITORY); 165, 166 (ADDRESS OF PROGRAM); 189 (CHAIN with CHAINING); 197, 198 (EXEC of a text-name).
+- **T1063, forbidden but executed:** 017, 024, 027 (AS, COMMON, two programs of one name); 032, 033, 036 (end markers); 055, 056 (SEGMENT-LIMIT); 090; 097 to 102 (SYMBOLIC); 108 (CLASS); 122 (one PICTURE SYMBOL twice); 128 (CALL-CONVENTION 65536); 130, 131 (CRT STATUS, CURSOR sizes); 136 (Configuration Section in a contained program); 149, 152 (names); 177, 181 to 183 (segments); 194 (Local-Storage in a contained program); 200 (section with a parameter on MF:VC-2.1).
+- **Messages which mislead:** 004, 025, 035, 037, 158.
+
 ## Time
 - 2026-12-29 08:16 → 2026-12-29 09:05 runtime-engineer (49 min)
 - 2026-12-29 09:06 → 2026-12-29 09:32 runtime-engineer (26 min)
+- 2026-12-29 09:46 → (open) runtime-engineer, T0916, T1003 and T0917 in one tree
 
 ## Log
 - 2026-12-29 09:05: list data-description.txt from 331 to 65 forms; the 65 are classes, screens, reports, communication, sort files, PROPERTY and like. program-structure.txt (357 forms) is not begun. Test file, table and page written; nothing compiled, no test run, nothing committed.

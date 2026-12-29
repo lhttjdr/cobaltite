@@ -211,3 +211,16 @@ batch	task	first review	cause of each return
 294	T0998	return	message cites a page the release lacks; rows only in run
 294	T1055	return	float functions as start of a reference modification are cut, not rounded; unregistered refusal; NUMVAL-F over 16 digits
 294	T1056	pass	a590a9906d74e9161	by reading; name the editions read; user function named TRIM or REVERSE needs a test
+294	T0907	return	clock column stops at the first FROM, UNION gives a wrong century; five red Oracle tests without a cause; measured territory formats without a point
+294	T1051	return	names of connections after DISCONNECT get 0; expected result no page supports; CLOSE after SYNCPOINT
+294	T1053	pass	a590a9906d74e9161	by reading; explicit sqlcode = 0, evidence, two cases missing
+294	T1021	pass	a590a9906d74e9161	web search of UCA042-044 in ja and zh missing
+294	T0978	return	FDCLEAR clears as a sure write also on the INVALID KEY path: an edge is lost without unknown
+294	T1026	pass	a590a9906d74e9161	by reading, in the graph tree
+294	T1032	pass	a590a9906d74e9161	by reading, in the graph tree
+294	T1038	pass	a590a9906d74e9161	by reading, in the graph tree
+294	T0914	pass	a590a9906d74e9161	by reading, in the graph tree
+294	T0999	pass	a590a9906d74e9161	by reading, in the graph tree
+294	T0959	pass	a590a9906d74e9161	by reading, in the graph tree
+294	T0977	pass	a590a9906d74e9161	by reading, in the graph tree
+294	T0960	return	RETURNING into an edited item evaluates its subscript twice; numeric- and national-edited items stop or are refused without a test

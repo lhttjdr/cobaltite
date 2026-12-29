@@ -2,17 +2,17 @@
 id: T1026
 title: Graph: uses through SELF::N, a subscripted object, and the statements of GETTER and SETTER
 short: 图：属性读写遗漏与多报
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 3
 actual_min: 14
 owner: runtime-engineer
-worktree: ../koopa-rs-t1026-graph-members
-branch: t1026-graph-members
+worktree: ../koopa-rs-join-graph-294
+branch: join-graph-294
 depends: [T1019]
 claims: [crates/cobaltite-graph, crates/cobaltite-semantics (resolve.rs, uses.rs, flow.rs)]
-progress: 75
+progress: 95
 batch: 294
 ---
 
@@ -52,6 +52,11 @@ To run:
 - `cargo check --locked --workspace --tests`, then `tools/dev/precheck.sh` on the committed branch.
 
 Affected: no program runs otherwise. Remarks of `check` and `lint` change for Micro Focus: `T(1)::E(2)` as `E(1 2)` (new DAT001, DAT003), statements after GETTER and SETTER (new DAT001, DAT003), SELF::N (no DAT010). docs/using/unused-values.md (en, zh, ja), its programs run by unused_values_as_the_guide_tells.
+
+Joined (2026-12-29): commit b9ecbef1f in `join-graph-294` (tip 563a19c93).
+
+- alone: 25 binaries, 538 passed, 1 failed: `graph_cases` in DFL-535, whose expectation has the notation of T1032 only from 3b73a92e7 on (the edges are right); green on the tip (semantics, graph, rules, interp objects, CLI graph_cases, graph, check_for; `cargo check` clean).
+- Tip of the 11 commits: precheck passed with its tests; the listed CLI, compile, three_ways CLASS-ID, interp, ir and java tests green.
 
 ## Notes for others
 

@@ -2,13 +2,13 @@
 id: T0976
 title: Lint: wrong findings of SQL005, DAT003 and the other rows of the audit
 short: lint 误报与漏报
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 6
 owner: runtime-engineer
-worktree: ../koopa-rs-t0903-audit-format-lint
-branch: t0903-audit-format-lint
+worktree: /home/demo/Workspaces/koopa-rs-t0996-on-293
+branch: t0996-on-293
 depends: [T0903, T0975]
 claims: [crates/cobaltite-lint, design/cases/format-lint.tsv]
 progress: 95
@@ -205,3 +205,7 @@ I reviewed the commit, not the worktree. The worktree now has uncommitted edits 
 
 Test inputs are in /tmp/claude-1000/s/124976812947/scratchpad/t0903rev/: `wide1.cbl`, `ex.cbl` (already formatted in place, U+3000 gone), `w.cbl`, `w2.cbl`, `c88.cbl`, `perf.cbl`, `thr.cbl`, `cg.cbl`.
 - 2026-12-29 06:49 pm: blocked: review 1 written in full, waits for a machine.
+
+## State on 2026-12-29 09:30
+
+T0903, T0975, T0976 and T0996 are one commit, 832f1be6c on 6392beb6e, in ../koopa-rs-t0996-on-293. precheck ok.

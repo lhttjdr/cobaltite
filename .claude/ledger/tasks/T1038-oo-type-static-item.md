@@ -2,16 +2,16 @@
 id: T1038
 title: Micro Focus classes: run refuses TYPE C::N and C::T(2)
 short: MF 类：带 TYPE 或下标的静态项
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: ../koopa-rs-t1038-type-static
-branch: t1038-type-static
+worktree: ../koopa-rs-join-graph-294
+branch: join-graph-294
 depends: [T1032]
 claims: [crates/cobaltite-ir, crates/cobaltite-java]
-progress: 90
+progress: 95
 actual_min: 13
 batch: 294
 ---
@@ -69,6 +69,11 @@ Waits for a machine. Never compiled, no test run; only the syntax check of rustf
 To run: `cargo test --locked --no-fail-fast -p cobaltite-semantics --test names --test uses`, `-p cobaltite-interp --test objects`, `-p cobaltite-java --test objects`, `-p cobaltite-cli --test graph_cases --test graph --test with_data`, `-p cobaltite-cli --test compile` (with clang), `-p cobaltite-rules --test manual_pages`; each new test once against the old code; precheck.sh.
 
 Affected (Micro Focus): programs with `TYPE C::N`, `C::T(2)`, `SELF::N` or `SELF::"N"`, which were refused, run (docs/using/methods.md, en, zh, ja). Graph: `USES` of a STATIC item of another class of the file instead of `member`.
+
+Joined (2026-12-29): commit 1c0275231 in `join-graph-294` (tip 563a19c93).
+
+- alone: 25 binaries, 549 passed, 0 failed (semantics, graph, rules, interp objects, CLI graph_cases, graph, check_for; `cargo check` clean).
+- Tip of the 11 commits: precheck passed with its tests; the listed CLI, compile, three_ways CLASS-ID, interp, ir and java tests green.
 
 ## Notes for others
 

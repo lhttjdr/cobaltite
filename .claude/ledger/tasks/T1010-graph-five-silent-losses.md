@@ -2,16 +2,16 @@
 id: T1010
 title: Graph - five reads and writes lost without unknown (EXECUTE USING, ADDRESS OF as receiver, called again, two parameters with one storage)
 short: 图：5 处读写遗漏未提示
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 4
 owner: runtime-engineer
-worktree: ../koopa-rs-t1010-graph-losses
-branch: t1010-graph-losses
+worktree: ../koopa-rs-join-graph-294
+branch: join-graph-294
 depends: [T0879]
 claims: [crates/cobaltite-graph/src/{address,again,shared,data}.rs, crates/cobaltite-semantics/src/embedded.rs]
-progress: 70
+progress: 95
 actual_min: 9
 batch: 294
 ---
@@ -73,6 +73,11 @@ Waits for a machine. To run, then commit:
 - `cargo check --locked --workspace --tests`, then `tools/dev/precheck.sh` on the committed branch.
 
 Affected: Pro*COBOL `EXECUTE ... USING`: DAT003 is gone where the block gives the value (docs/using/unused-values.md, with an example); the graph has more `update`, `address`, `alias`, `next-call` (docs/ai/graph-export, the table of older graphs). `run` is not changed.
+
+Joined (2026-12-29): commit 8baee1b66 in `join-graph-294` (tip 563a19c93).
+
+- alone: 25 binaries, 535 passed, 0 failed (semantics, graph, rules, interp objects, CLI graph_cases, graph, check_for; `cargo check` clean).
+- Tip of the 11 commits: precheck passed with its tests; the listed CLI, compile, three_ways CLASS-ID, interp, ir and java tests green.
 
 ## Notes for others
 

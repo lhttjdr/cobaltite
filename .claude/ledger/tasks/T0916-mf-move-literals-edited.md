@@ -2,7 +2,7 @@
 id: T0916
 title: Micro Focus - VALUE of edited items, MOVE ALL, de-editing and MOVE of text to a number, index names
 short: MF 编辑项与 MOVE 字面值
-state: blocked
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0916-mf-edited-values

@@ -7,11 +7,11 @@ priority: high
 size: S
 estimate_h: 2
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1043-static-object
+branch: t1043-static-object
 depends: [T1038]
 claims: [crates/cobaltite-semantics, crates/cobaltite-interp]
-progress: 75
+progress: 95
 actual_min: 15
 batch: 294
 ---
@@ -69,5 +69,9 @@ Other places of the same mistake: STATIC below level 01, and the other words of 
 - 2026-12-29 09:05: second session, still running (shared with the test of the joined tree)
 
 ## Result
+
+Commit 229070ae9 on 563a19c93; patch `~/.cobaltite/patches/batch294/t1043.patch`. UDT065 `unspecified.data.static-in-copies-mf`; also covers items of programs with INITIAL. 54 binaries, 1076 passed, 0 failed, check clean, three_ways STATIC green.
+
+Affected (Micro Focus): programs with STATIC on such an item ran and are now refused, or run with a warning at `unguaranteed` (docs/using/methods.md, "STATIC on an item").
 
 ## Notes for others

@@ -2,7 +2,7 @@
 id: T1021
 title: Micro Focus library: CBL_TOUPPER, CBL_TOLOWER and the logic routines
 short: MF 库例程：大小写与位运算
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 4
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-join-library-294
 branch: join-library-294
 depends: [T1020]
 claims: [crates/cobaltite-runtime, crates/cobaltite-java, crates/cobaltite-rules, crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-native, crates/cobaltite-llvm, crates/cobaltite-semantics, crates/cobaltite-description, crates/cobaltite-graph, apps/cobaltite-cli]
-progress: 95
+progress: 100
 actual_min: 64
 batch: 294
 commits: [57a1e0f24, 6d62cb777]

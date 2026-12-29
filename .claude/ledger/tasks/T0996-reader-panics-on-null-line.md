@@ -2,16 +2,16 @@
 id: T0996
 title: A line with only x"00" in column 1 makes the reader panic
 short: 读取含空字节的行时崩溃
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 1
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0996-on-293
-branch: t0996-null-line
+branch: t0996-on-293
 depends: []
 claims: [crates/cobaltite-core/src/data.rs, crates/cobaltite-cobol/src/sources/source_characters.rs, crates/cobaltite-cobol/src/sources/tokens.rs, tests of both]
-progress: 90
+progress: 95
 batch: 294
 ---
 
@@ -56,3 +56,7 @@ crates/cobaltite-core/src/data.rs:393 panics for a line with only x"00" in colum
 ## Review 1
 
 Return by reading; points under **T0996** in `tasks/T0983-cics-handle-abend-reset.md`, last review.
+
+## State on 2026-12-29 09:30
+
+T0903, T0975, T0976 and T0996 are one commit, 832f1be6c on 6392beb6e, in ../koopa-rs-t0996-on-293. precheck ok.

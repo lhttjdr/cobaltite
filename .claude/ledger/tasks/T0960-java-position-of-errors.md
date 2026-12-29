@@ -3,15 +3,17 @@ id: T0960
 title: Java - the message of a run-time error names another statement than run
 short: Java 错误位置与 run 不同
 state: running
+updated: 2026-12-29 09:56
+actual_min: 125
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t0953-crashes
-branch: t0953-crashes
+worktree: /home/demo/Workspaces/koopa-rs-t0960-position
+branch: t0960-position
 depends: [T0887]
 claims: [crates/cobaltite-java]
-progress: 0
+progress: 95
 batch: 294
 ---
 
@@ -32,12 +34,23 @@ A misleading message, so high. Done when the lines of both are gone from `differ
 
 - 2026-12-29 09:22 runtime-engineer: on main (a964a2ebd), machine i-072d09db42d0c121b. Minor points 2 and 3 of the second review of T0953 taken in (TLK-012, TLK-014).
 
+- 2026-12-29 09:56 runtime-engineer: committed, tip 2871c11e6 on a964a2ebd. Full three_ways green on 187fc7184 (38366 programs, 588 s), java suite 0 failed there; precheck of the tip ok.
+
 ## Time
 
 - 2026-12-29 06:29 → 2026-12-29 07:55 runtime-engineer (beside T0953)
-- 2026-12-29 09:16 → (open) runtime-engineer
+- 2026-12-29 09:16 → 2026-12-29 09:56 runtime-engineer
 
 ## Result
+
+Commits in t0960-position on a964a2ebd: aba5c5566 (T0887 texts), 617760a25 (points 2 and 3 of the second review of T0953), 07aca54e7 (defect 44), 187fc7184 (places of messages), 2871c11e6 (guide).
+
+- Java tells the place of the WHEN of SEARCH and EVALUATE, of the file of SORT and MERGE, and of the GOBACK or EXIT PROGRAM of what a CALL cannot take. All lines of both causes, and the 3 of defect 44, are gone from differences.tsv; 4 new lines are new tests of the known compiled defect "GOBACK GIVING of characters".
+- Only the tip and 187fc7184 were tested, not each commit by itself.
+
+**Affected:** Java for IBM with an edited item after RETURNING of a CALL: PIC XXBX gave `ab c`, gives `ab` and two spaces, as run and compiled do. docs/using/calls.md#an-edited-item-after-returning-for-ibm, tested in files_and_calls.rs. Else only the place and words of Java's error messages.
+
+Found, not done: a statement which uses only one element of a circular table (`DISPLAY B(1)`) is not refused in run or Java, as its place does not depend on the length. TLK-012 says so now ("uses the group").
 
 ## Notes for others
 
@@ -45,3 +58,28 @@ For the merge with the calls tree (join-calls-294, its uncommitted state of 2026
 
 - The Java sources merge without a conflict in text, but both change `calls.rs` (`call_one`), `data.rs`, `procedures.rs`, `sharing.rs`, `statements.rs` and `Cobol.java`. To look at by hand: in `call_one` the calls tree works with `returning` (subscripts held, settled part); the block here for an edited item (IBM, "the rules for the MOVE statement") moves the item `a` once more and must come after its copy, with the held item, not `call.returning`. The new refusals there (`IllegalStateException` after the CALL) could name the GOBACK with `Cobol.at(<object>.leftAt, ...)` as the others do.
 - Conflicts in text: files_and_calls.rs, differences.tsv, design/calls.md, design/cases/calls.tsv and files.tsv, compatibility/execution.md (en, zh, ja): both sides stay. No row id is used twice.
+
+## Review 1 (RETURN)
+
+T0960: **RETURN** (a964a2ebd..2871c11e6). Points 1-4 are wrong results, refusals or places that neither tests nor docs tell.
+How checked: no cargo. I ran the `run` and `java` of main's existing `target/debug/cobaltite` on small programs. What the branch does in Java is read from its code.
+Programs: /tmp/claude-1000/s/124976812947/scratchpad/T0960-review/{sub,num,natl2,fall}.cbl
+
+Confirmed:
+1. **Wrong result without a word: the subscript is evaluated twice.** crates/cobaltite-java/src/calls.rs:1456-1462 stores into `a`, then moves `a` to `a` and evaluates its subscripts again. Program sub.cbl (IBM): `CALL 'SUBS' RETURNING T(I)`, T `PIC XXBX OCCURS 2`, I redefines the first byte of T(1), '2bc' comes back. `run` shows `2b  xy z`. On the branch the first store makes I 2, so T(2) is edited and T(1) is not: `2b cxy  `. If I becomes 0 or no digit, Java stops. Hold the place once (`held_place`), as for MF. Page: Enterprise COBOL 6.5 Language Reference, p. 332.
+2. **Numeric-edited item, IBM: wrong place, words and name; an effect not told.** Program num.cbl: `PIC ZZ9` on both sides, the called program leaves `abc` through a REDEFINES. `run`: `num.cbl:19:12: L does not have a valid number in it, but X"616263"` (the GOBACK). Main's Java shows `abc|` and ends with 0. The branch goes through `de_edited` and stops at the CALL (7:12) with `'abc' is not what its picture shows`. `find_told` (calls.rs:246) covers only SystemArea.
+   - docs/translation/java.md:720 (en, zh, ja) promises the GOBACK for every program.
+   - The guide tells only of another DISPLAY, not that a program which ran now stops.
+   - The only test uses `PIC XXBX`; numeric-edited, valid and invalid, has none.
+3. **New refusal without a test, not told.** calls.rs:1458 includes `NationalEdited`, but `moved` refuses that (crates/cobaltite-java/src/texts.rs:470). Program natl2.cbl (IBM, `PIC NNBN USAGE NATIONAL`): main translates it, the branch refuses it with "MOVE to the national-edited item R". Main's result was not edited again, so refusing can be right. It needs a test at its place, a row, the guide (en, zh, ja) and `Affected`.
+4. **End of the text: `run` and Java still differ.** Program fall.cbl (MF): `CALL 'POSS' GIVING R`, POSS ends without GOBACK. `run` tells `fall.cbl:0:0:`, Java `fall.cbl:7:12`. java.md:721 describes Java's place but not that `run` differs; there is no test and no row, and design/calls.md:48 says "as `run` finds it there". `0:0` is a defect of `run` (`End::Leave` without a position, crates/cobaltite-ir/src/statements.rs:333). Correct it here, or make it a task and name the difference.
+5. **SEARCH ALL has no test.** searching.rs:61 was changed (place of the WHEN), but error_positions.rs has only SEARCH and EVALUATE, and CTL-187 does not name it. Example: `WHEN E(I) = X(J)` with J = 0.
+6. **Compiled is claimed, not shown.** The guide says "what `run` and compiled programs give", but CALLS-381 has "not looked at" for compiled. Add a case in apps/cobaltite-cli/tests/compile, or name the three_ways run in the row.
+
+Doubts:
+7. `leftAt` belongs to the object and is cleared only at the start (procedures.rs:554, 692). MF, recursive with LOCAL-STORAGE: the inner call leaves by GOBACK, the outer one reaches the end of the text; Java then names the inner GOBACK. Read only, not run.
+8. zh and ja intro of docs/using/calls.md word it as history ("结果不同了", "変わりました"); en says "gives another result".
+9. By the task file only 187fc7184 and the tip were tested, so aba5c5566, 617760a25 and 07aca54e7 are not known to be green.
+
+Nothing wrong found in: places and order of errors of SORT and MERGE against the interpreter, EVALUATE, MF GOBACK/EXIT PROGRAM with GIVING, the TLK-012/014 tests. No task ids in the docs; en, zh and ja otherwise say the same.
+Proposed for cases.md: "An item which gets a value in two steps (store, then edit or convert): its subscripts are evaluated once, also when the first step changes them"; "A rule for edited items: alphanumeric-, numeric- and national-edited each, valid and invalid contents".

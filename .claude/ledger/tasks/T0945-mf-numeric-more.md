@@ -2,7 +2,7 @@
 id: T0945
 title: Micro Focus numbers - unused half byte not zero, BINARY-LONG to PIC X, false remark of check, rows accepted without a registered point
 short: MF 数值遗留 4 项
-state: planned
+state: running
 priority: high
 size: M
 estimate_h: 3
@@ -18,8 +18,22 @@ From the review of T0915 (its Review section, "Later"): run accepts a non-zero u
 
 ## Time
 
+- 2026-12-29 10:04 → (open) runtime-engineer
+
 ## Log
+
+- 2026-12-29 10:04 runtime-engineer: started; read brief, Research and the decided rows
+
+- 2026-12-29 10:04 runtime-engineer: codes taken: UAR020 (COMP-3 with an unused half byte which is not zero), UAR021 (X(8) COMP-X to characters with 18 or 19 digits), UAR022 (a negative zero moved on). Rows new-1 to new-6 become NUM-370 to NUM-375
 
 ## Result
 
 ## Notes for others
+
+## Research (manual-researcher, 2026-12-29, 09:32 to 10:02 for T1000, T1001, T0929, T0947 and T0945 together)
+
+- Evidence `#mf-numbers-left-over`: 5121af182, t0997-mf-research. Rows: ~/.cobaltite/patches/batch294/t0945-numbers-rows.tsv (new-1 to new-6 need ids).
+- Wrong without a word: NUM-103 is settled, the sign of a number cut to zero stays ("Signed Receiving Items", HRLHLHDPF60RS005), also for S9, COMP-3 and arithmetic; BINARY-LONG and the like to PIC X have to be refused (HRLHLHPDFA02).
+- NUM-228, 272, 291: run is right by the pages, no point needed.
+- Points: COMP-3 with a half byte not zero (run, compiled and java have to agree), X(8) COMP-X with 18 or 19 digits, a negative zero moved on.
+- Not researched, code only: 262, 264, 265 (whole message), the remark of check, the item names in messages of Java.

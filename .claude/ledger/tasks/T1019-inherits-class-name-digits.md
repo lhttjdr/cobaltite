@@ -2,17 +2,17 @@
 id: T1019
 title: analyze: a class name with digits is cut in INHERITS FROM, uses of inherited data are lost
 short: analyze：带数字的类名被截断
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2
 actual_min: 12
 owner: runtime-engineer
-worktree: ../koopa-rs-t0981-graph-object-data
-branch: t0981-graph-object-data
+worktree: ../koopa-rs-join-graph-294
+branch: join-graph-294
 depends: [T0981]
 claims: [crates/cobaltite-graph (inherited.rs)]
-progress: 75
+progress: 95
 batch: 294
 ---
 
@@ -87,6 +87,11 @@ To run:
 - `cargo check --locked --workspace --tests`, then `tools/dev/precheck.sh` on the committed branch.
 
 Affected: programs with WITH DATA and a digit in the names of the classes. `run` and `compile` could take the data of another class without a message; now that of the class named. Refused ones run. docs/using/with-data.md (en, zh, ja), with a tested example.
+
+Joined (2026-12-29): commit 3cf6d69bf in `join-graph-294` (tip 563a19c93).
+
+- alone: 25 binaries, 537 passed, 0 failed (semantics, graph, rules, interp objects, CLI graph_cases, graph, check_for; `cargo check` clean).
+- Tip of the 11 commits: precheck passed with its tests; the listed CLI, compile, three_ways CLASS-ID, interp, ir and java tests green.
 
 ## Notes for others
 

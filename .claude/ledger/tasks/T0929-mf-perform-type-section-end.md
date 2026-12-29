@@ -24,3 +24,9 @@ progress: 0
 ## Log
 
 ## Result
+
+## Research (manual-researcher, 2026-12-29, 09:32 to 10:02 for T1000, T1001, T0929, T0947 and T0945 together)
+
+- design/cases/mf-perform-type.tsv (MPT-001 to 024) and evidence `#mf-perform-type-section-ends`: 23de7b54c, t0997-mf-research.
+- The rule of today (separate places from Server Express 4.0 SP2 on) is right by the English pages of 3.0 PU12 and 5.0.
+- Defects: COBOL370 and OS390 are refused at 3.0 and 4.0 (MPT-014, 015); OS390 at 2.1 to 2.3, though DIALECT"OS390" sets it (MPT-016). The test perform_type_cob370_up_to_4_0_hrcdrhcdir53 pins the wrong refusal.

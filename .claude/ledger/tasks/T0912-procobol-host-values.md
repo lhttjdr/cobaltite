@@ -77,6 +77,8 @@ Places in the code: put_row, set_host, set_external_host, give_as, host_text, wi
 - 2026-12-29 08:16 Cases C22 to C32 for a NUMBER of 39 or 40 digits, with the form proposed and three questions. No code. Stopped for the review of the case table
 - 2026-12-29 08:55 Table corrected (C18 to C38), first step written: PHV-009, PHV-217 to PHV-227. Not built, not run, not committed: no machine. Patch ~/.cobaltite/patches/batch294/t0912/t0912-step1-on-t0911-review3.patch, on T0911's tree
 - 2026-12-29 09:20 Points of the last review for step 1 done (all rows checked before anything is set, USQ128). m8 to m11 ran at Oracle (oci-8 to oci-11.txt): PHV-214, 221, 222 settled, a block rounds where a fetch cuts (PHV-232), new defect PHV-231. Step 1 joined on tree 1d1f51ee9: join-sql/11-t0912.patch, commands3.txt. No Rust compiled, no COBOL program run at a database
+- 2026-12-29 09:52 Step 2 written in Rust and Java: DISPLAY rounded or cut by its type, ORA-24353, 24355, 1426, the sign of 0, NULL into VARCHAR2, STRING, JUSTIFIED, floating point, PIC N of blanks, USQ038 in the check pass. Measured first: oci-13, oci-14 (only the DISPLAY of type 91 had been measured before, and the other four are rounded)
+- 2026-12-29 10:03 Pages en, zh, ja, design and probes of step 2 written; tests without a database green but for 7 of the join (the same 7 in Java). Patches in join-sql: 12-t0911-points-and-fixes (needed by 11, which does not compile alone), 13-t0912-step2, 14-t0912-step3a (PHV-016 .5 without a 0; PHV-149 a text cut in a host table from 8.1 on)
 
 ## Result
 
@@ -88,7 +90,7 @@ First step (C18, C22, C23, C27, C28, C30 to C36), only checked by javac, a rustf
 
 Changed results: a DECIMAL of an SQLDA whose format has fewer decimals than the number stops with USQ128 (PHV-228); a block rounds COMP-3 and DISPLAY.
 Step 4 is done. Measured and used by step 2 (oci-9, oci-10): a double is sent with 15 digits, half away from zero; a double fetched is not always the nearest; STRING has X'00' right after its text; texts into numbers have their codes.
-Left: C01 to C17, C19 to C21, C24 to C26, C29, PHV-231, and points 6 to 8 of T0911 (last review).
+Left, step 3: C05 to C07 (UNSAFE_NULL and SQL-02112 in compiled programs: PHV-048, 067, 146, 150), C13 to C16 (texts and dates into numbers: PHV-015, 142, 143; ORA-00932 needs the type of the column at `column_define` and in Java), and ORA-01406 of the release 8.0 for a host table.
 
 - From T0906: UPDATE or DELETE without WHERE sets SQLWARN(5) by chapter 5 of the guide; the table of chapters 8 and 9 calls SQLWARN4 "no longer in use". Settle which field it is (count from 0 or 1), correct or register it, with a row.
 

@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1003-mf-move-floating
 branch: t1003-mf-move-floating
 depends: [T0993]
 claims: [moves of cobaltite-ir, runtime number.rs, Number.java]
-progress: 25
+progress: 70
 batch: 294
 ---
 
@@ -22,6 +22,7 @@ batch: 294
 ## Log
 
 - 2026-12-29 07:12 Research done: commit 9b7a7919d in t0997-mf-research, docs/evidence/micro-focus.md#mf-move-floating.
+- 09:45 runtime-engineer: code, tests, guide and docs written, nothing compiled. Waits for a machine and for the corrected table.
 - 09:31 manual-researcher: case table and design page, 9fc868cae in t0997-mf-research. No code.
 
 ## Decision of the PM, 2026-12-29 09:40 (replaces the earlier ones on the digits and on the registered point)
@@ -37,9 +38,25 @@ A MOVE of COMP-1 or COMP-2 to a fixed-point item cuts the **exact binary value**
 ## Time
 - 2026-12-29 07:05 → 2026-12-29 07:12 manual-researcher (research, worktree koopa-rs-t0997-mf-research)
 - 2026-12-29 09:15 → 09:31 manual-researcher (T1003, T1001 and T1000 together, search and tables)
-- 2026-12-29 09:33 → (open) runtime-engineer
+- 2026-12-29 09:33 → 09:45 runtime-engineer
 
 ## Result
+
+### Code (runtime-engineer, 09:45), not compiled, not tested, not committed
+
+Patch: ~/.cobaltite/patches/batch294/t1003.patch, on 7847065f3 (6392beb6e with 9fc868cae of t0997-mf-research merged).
+
+- A MOVE from COMP-1/COMP-2 already cut the exact binary value in run, compiled and Java; no code changed there. The point was taken out again.
+- Changed (MFL-020): for Micro Focus a number stored in COMP-1/COMP-2 by MOVE, VALUE, INITIALIZE or a description is the nearest binary one. It was the next one towards zero, so 1.1 in COMP-2 gave 1.0 to PIC 9V9.
+- Tests: `floating_moves`, `data_inaccuracies_prwrit` (2.29 and 2.30) and `the_guide_on_floating_moves_hrlhlhpdfa02` in arithmetic_cases.rs; programs in floating_moves.txt. Older expectations for 0.1 in COMP-2 changed in interp and java micro_focus.rs, sql/cases.rs and compile/floats-uar001-mf.
+- Docs in three languages: using/floating-moves.md (new), semantic-rules.md, compatibility/README.md, index.
+
+Left:
+1. The table and the design page still describe the point, until the researcher's correction is in t0997-mf-research. Then merge it and set run, compiled, java, test and state. `floating_moves` fails before that: it compares the rows with the programs.
+2. On a machine: cargo check --tests; runtime, ir, interp, java, llvm, native, description; cli arithmetic_cases, compile, unspecified; rules design_cases, manual_pages, docs_contents; precheck; commit.
+3. T0916 also changes number.rs, moves.rs and arithmetic_cases.rs: small conflicts are possible.
+
+### Research
 
 Research only, no code.
 

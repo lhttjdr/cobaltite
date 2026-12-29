@@ -2,13 +2,13 @@
 id: T0975
 title: Formatter: member names after ::, text of EXEC blocks, x"00" in literals and text behind x"1A" are kept
 short: 格式化工具改变程序含义的 4 处
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 4
 owner: runtime-engineer
-worktree: ../koopa-rs-t0903-audit-format-lint
-branch: t0903-audit-format-lint
+worktree: /home/demo/Workspaces/koopa-rs-t0996-on-293
+branch: t0996-on-293
 depends: [T0903]
 claims: [crates/cobaltite-format, design/cases/format-lint.tsv]
 progress: 95
@@ -118,3 +118,7 @@ I reviewed the commit, not the worktree. The worktree now has uncommitted edits 
 - "A rule on a range of procedures: a THRU whose last name is a section with paragraphs."
 
 Test inputs are in /tmp/claude-1000/s/124976812947/scratchpad/t0903rev/: `wide1.cbl`, `ex.cbl` (already formatted in place, U+3000 gone), `w.cbl`, `w2.cbl`, `c88.cbl`, `perf.cbl`, `thr.cbl`, `cg.cbl`.
+
+## State on 2026-12-29 09:30
+
+T0903, T0975, T0976 and T0996 are one commit, 832f1be6c on 6392beb6e, in ../koopa-rs-t0996-on-293. precheck ok.

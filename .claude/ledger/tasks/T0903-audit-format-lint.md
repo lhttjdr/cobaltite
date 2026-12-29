@@ -2,11 +2,11 @@
 id: T0903
 title: Audit of finished work - Formatter keeps the meaning; lint and check without false hits
 short: 补查：格式化和 lint
-state: blocked
+state: review
 priority: high
 owner: grammar-engineer
-worktree: ../koopa-rs-t0903-audit-format-lint
-branch: t0903-audit-format-lint
+worktree: /home/demo/Workspaces/koopa-rs-t0996-on-293
+branch: t0996-on-293
 depends: []
 claims: [design/cases/format-lint.tsv]
 size: M
@@ -138,3 +138,7 @@ I reviewed the commit, not the worktree. The worktree now has uncommitted edits 
 - "A rule on a range of procedures: a THRU whose last name is a section with paragraphs."
 
 Test inputs are in /tmp/claude-1000/s/124976812947/scratchpad/t0903rev/: `wide1.cbl`, `ex.cbl` (already formatted in place, U+3000 gone), `w.cbl`, `w2.cbl`, `c88.cbl`, `perf.cbl`, `thr.cbl`, `cg.cbl`.
+
+## State on 2026-12-29 09:30
+
+T0903, T0975, T0976 and T0996 are one commit, 832f1be6c on 6392beb6e, in ../koopa-rs-t0996-on-293. precheck ok.

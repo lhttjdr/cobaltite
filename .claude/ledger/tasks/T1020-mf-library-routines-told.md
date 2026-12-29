@@ -2,7 +2,7 @@
 id: T1020
 title: Micro Focus library routines we do not have: refused before the run, told by check and lint
 short: MF 库例程缺失时未提示
-state: review
+state: ready-to-merge
 priority: high
 size: M
 estimate_h: 5
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1020-library-told
 branch: t1020-library-told
 depends: []
 claims: [crates/cobaltite-rules, crates/cobaltite-ir, crates/cobaltite-native, crates/cobaltite-llvm, crates/cobaltite-java, crates/cobaltite-graph, crates/cobaltite-interp, crates/cobaltite-lint, apps/cobaltite-cli]
-progress: 95
+progress: 100
 actual_min: 49
 started: 2026-12-29 07:36
 updated: 2026-12-29 09:42

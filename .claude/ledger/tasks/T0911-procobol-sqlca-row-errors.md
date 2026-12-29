@@ -66,6 +66,7 @@ Also answers without a database
 - 2026-12-29 07:59 Round 2 done, main bdf588081 merged, 0845060c4 and 369fc56a9. All 78 Oracle tests green, precheck ok
 - 2026-12-29 08:16 Review 2, all points and the minor ones written, nothing built with cargo or run at a database, nothing committed: `~/.cobaltite/patches/batch294/t0911/t0911-review2-on-369fc56a9.patch` (also the work tree). Checked here only: javac of the runtime, rustfmt parses the Rust, `cobaltite check` of two of the new COBOL programs, the table (208 rows, 0 faults). See "To run after review 2".
 - 2026-12-29 08:33 Point 2 of the third look, as the PM decided: nothing fetched ahead for FOR UPDATE and CURRENT OF, the database answers each FETCH; `out_of_sequence` is gone from Rust and Java. In Java executeQuery fetches row 1 itself, so such a cursor opens as a REF CURSOR of a block (`openedForUpdate`). Test `a_cursor_for_update_is_answered_by_the_database_3_16`, PHV-209 to 216. Patch `~/.cobaltite/patches/batch294/t0911/t0911-review3-on-369fc56a9.patch` (tree d7d481a89), nothing committed. Checked here only: javac, rustfmt parses, `cobaltite check` of the five new programs, 216 rows and 0 faults, the text step of precheck. The rest of precheck started a `cargo check` on the devbox by my mistake; stopped after about a minute and its target removed.
+- 2026-12-29 10:03 Points 6 to 8 of the last review done, in join-sql/12-t0911-points-and-fixes.patch (on 11)
 
 ## To run after review 2
 Machine with Oracle; user of its own for the probe (`m1lib.py`/`ocilib.py` have T0911).

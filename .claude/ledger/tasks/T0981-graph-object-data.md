@@ -2,16 +2,16 @@
 id: T0981
 title: Graph: object data written in one method and read in another
 short: 数据流：对象数据跨方法
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: ../koopa-rs-t0981-graph-object-data
-branch: t0981-graph-object-data
+worktree: ../koopa-rs-join-graph-294
+branch: join-graph-294
 depends: [T0879]
 claims: [crates/cobaltite-graph (shared.rs)]
-progress: 70
+progress: 95
 actual_min: 7
 batch: 294
 ---
@@ -69,6 +69,11 @@ Waits for a machine; after T1010, which this tree contains:
 - `cargo check --locked --workspace --tests`, then `tools/dev/precheck.sh` on the committed branch.
 
 Affected: only the graph of sources with classes (more `REACHES`, `external`, `alias`), told in docs/ai/graph-export with the table of older graphs. `run`, `check` and `lint` are not touched.
+
+Joined (2026-12-29): commit 97aba9bb9 in `join-graph-294` (tip 563a19c93).
+
+- alone: 25 binaries, 535 passed, 0 failed (semantics, graph, rules, interp objects, CLI graph_cases, graph, check_for; `cargo check` clean).
+- Tip of the 11 commits: precheck passed with its tests; the listed CLI, compile, three_ways CLASS-ID, interp, ir and java tests green.
 
 ## Notes for others
 

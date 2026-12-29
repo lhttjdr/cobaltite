@@ -2,7 +2,7 @@
 id: T0978
 title: Graph: WRITE clears the record area with FDCLEAR
 short: 数据流：FDCLEAR 时 WRITE 清空记录
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 2
@@ -100,3 +100,38 @@ Lines for `cases.md`
 - An analysis which relies on what the resolver or the options accept: try each form that `check` refuses. The graph still exports it, so it needs `unknown`.
 - Code that takes every option with a value as one kind (label, file, item): try it with RESP and RESP2.
 - A directive which counts from its place on: try it between the SELECT clauses, as on its page.
+
+## Review 2 (RETURN)
+
+**Graph tree, 6392beb6e..205c9d0c9 (11 commits): RETURN for one wrong edge (point 1). The rest passes by reading. The merge with the library tree needs points 2 to 4.**
+I ran no build and no test. I found no test counts for these 11 commits, so whether they compile, with warnings, precheck and golden, is open.
+
+Open review points
+| Task | Result |
+| --- | --- |
+| T1010, T0981 | passed before, nothing open |
+| T1026, T1032 | the two tests asked for are there: DFL-573, DFL-574; DFL-558 now tells `member` |
+| T1038 | points 3 and 4 answered: `C::T(2)` and `SELF::"N"` have their pages; `C::"N"`, `C::S(2:3)` and level 88 are refused. The guide gives the messages for a private item in en, zh, ja |
+| T0914 | all three answered: RIF-048 to 050 with measured gc rows, guide with a tested example, RIF-052 |
+| T0999 | points 4 and 5 answered: `cut`, `kept`, GRF-074 to 078. The base's whole program stays |
+| T0959, T0977, T0978 | all seven points of review 2 are in the code and have rows, except point 1 below |
+
+T0977 and T0978 do not change `check` for the pointers or the record areas: `is_own` in `uses.rs` leaves out pointers and the FILE SECTION. So nothing is missing in `docs/using` there.
+
+To correct
+1. **Bug, T0978: a value is lost without `unknown` after a WRITE that fails.** With FDCLEAR, `uses.rs` (the `writeStatement` branch) makes the clearing a sure write, also on the INVALID KEY path.
+   - Case: `MOVE 'X' TO RB. WRITE RA INVALID KEY DISPLAY RB`. The edge from the MOVE to the DISPLAY is missing.
+   - HRLHLHPDFC0E, relative and indexed files: at an invalid key the WRITE fails and the record area is not affected. HRCDRHCDIR35 says only "at each write operation".
+   - `design/dataflow.md` says itself that a write that may fail ends no earlier write. Use `may_set`, at least where the WRITE can fail, and add a row.
+   - `run` has the same question: `clear_after_write` in `crates/cobaltite-ir/src/files.rs` clears "also one which fails", and `record_cleared_after_write` pins it for status 48. No page I read supports that for an invalid key. Older code, needs a task (possible wrong data in Micro Focus).
+2. **Merge, `crates/cobaltite-semantics/src/calls.rs`: conflict, and one place git does not mark.** Keep both sides in `effect`: `of_routine(...).unwrap_or(UNKNOWN)` and `takes: false`. The last `Does { … }` in the library's `of_routine` has no `takes`, so it will not compile. Set `takes: reads`; `false` would lose the way of an argument into the routine.
+3. **Merge, format table told twice.** `docs/ai/graph-export/README.md` merges without a conflict in en, zh and ja, but then has two tables "22 | 23": the library's three rows stand before the table "21 | 22", the 20 graph rows after it. Move the three rows into the second table.
+4. Other conflicts: `apps/cobaltite-cli/tests/graph.rs` (keep `cobaltite_graph::FORMAT` and both halves of the comment on format 22), `docs/evidence/README.md`, `docs/evidence/micro-focus.md`.
+5. Evidence, minor: "FDCLEAR and REWRITE" says "The web was not searched". The rule asks for that before a reading of our own stands.
+
+Format 23
+- **Graph tree: yes.** `FORMAT` is 23 once, a base of 22 is refused by a test, and README, units, speed and arcadedb say 23 in all three languages, with one table of 20 rows each.
+- **Library tree: agrees on the number.** LIB-071 expects "23; a base layer of 22 is refused", but its state is `no-test`. `graph.rs::old_base_format_is_refused` covers it: name it and set `ok`.
+- **Correction to my PASS of T1021 (missed before):** in 6d62cb777 alone, `apps/cobaltite-cli/tests/with_data.rs:262` still expects format 22 while `FORMAT` is 23, so that test must fail there. `units.md` also still shows 22 in en, zh and ja. The graph tree has both right, and git reports no conflict there. So do not batch 6d62cb777 without the graph tree, or correct these four places first.
+
+**Not verified:** zh and ja sentence by sentence; T0959's condition table beyond the points of review 2; whether each of the 11 commits compiles alone.

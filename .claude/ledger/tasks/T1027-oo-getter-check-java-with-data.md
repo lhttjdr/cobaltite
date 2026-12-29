@@ -2,7 +2,7 @@
 id: T1027
 title: Micro Focus classes: check refuses PROPERTY-VALUE in a GETTER, Java refuses a WITH DATA class which run accepts
 short: MF 类：check 与 Java 误拒
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,8 @@ worktree: ../koopa-rs-t1027-mf-classes
 branch:
 depends: [T1019]
 claims: [crates/cobaltite-semantics, crates/cobaltite-java]
-progress: 80
+progress: 90
+actual_min: 25
 batch: 294
 ---
 
@@ -29,8 +30,14 @@ Found by T1019: check says PROPERTY-VALUE is not defined in a valid GETTER; java
 
 ## Time
 
-- 2026-12-29 09:26 → (open) java-engineer (in the waiting times of T1030)
+- 2026-12-29 09:26 → 10:01 java-engineer (in the waiting times of T1030; about 25 minutes of work)
 
 ## Result
+
+Patch `/home/demo/.cobaltite/patches/batch294/t1027-on-join-graph.patch`, on the state of koopa-rs-join-graph-294 (apply check done). Not committed: it lies on uncommitted patches. Precheck not run yet.
+
+Tests on i-07b21e4471a5edd82, cargo check of the workspace without warnings:
+- with_data 19/19, check_for 20/20, lint 11/11, analyze_sources 13/13, unit_test 17/17, compile 41/41, graph and graph_cases and flow_trace ok, cobaltite-semantics, cobaltite-graph, cobaltite-lint and objects of cobaltite-java ok, manual_pages, docs_contents and design_cases ok.
+- three_ways (full): 7 differences, all in programs of the join-graph tree without a class: calls.rs `value_of_the_system_area_*` (4), dataflow.rs `way_of_an_argument_*` (1, and 4 programs refused with "setting some of the digits of L"), flow/programs/other/address-passed.cbl. Not compared with the tree without T1027. Log ~/.cobaltite/scratch-moved/T1027/test3.log.
 
 ## Notes for others

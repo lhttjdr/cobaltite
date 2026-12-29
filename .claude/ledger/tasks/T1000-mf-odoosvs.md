@@ -49,3 +49,9 @@ New rows MDV-154 to 163 in `~/.cobaltite/patches/batch294/mdv-odoosvs-native.tsv
 ## Decisions of the PM (2026-12-29)
 
 - MDV-022 and 079 to 084 count as a change of the item ("when the item is modified"), no UDI014.
+
+## Research (manual-researcher, 2026-12-29, 09:32 to 10:02 for T1000, T1001, T0929, T0947 and T0945 together)
+
+- Evidence `#mf-odoosvs-native-guides` (8a6fee193, t0997-mf-research); rows in ~/.cobaltite/patches/batch294/mdv-odoosvs-native.tsv, last column = class.
+- Changed: MDV-108 runs (was refused by the warning of IBM), MDV-163 replaces 022 and 079 to 084. New: MDV-174, 175, and 176 (VALUE behind a sliding table: COBCH1962 from 6.0 on; before a point; our run shows a space without a word).
+- The list "Not told" (ACCEPT, STRING, ...) of the evidence of t0993 has to go.

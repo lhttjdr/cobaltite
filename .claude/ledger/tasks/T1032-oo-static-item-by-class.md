@@ -2,16 +2,16 @@
 id: T1032
 title: Micro Focus: C::N, a STATIC item named by its class, is not defined for check and has no uses
 short: MF：C::N 静态项 check 误报
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 2
 owner: runtime-engineer
-worktree: ../koopa-rs-t1032-static-item
-branch: t1032-static-item
+worktree: ../koopa-rs-join-graph-294
+branch: join-graph-294
 depends: [T1026]
 claims: [crates/cobaltite-semantics, crates/cobaltite-graph]
-progress: 90
+progress: 95
 actual_min: 21
 batch: 294
 ---
@@ -68,6 +68,11 @@ To run: the commands of T1026, and
 - each new test once against the old code; then commits one by one, `tools/dev/precheck.sh`.
 
 Affected (Micro Focus): programs with `C::N` or `N OF C`, which `run`, `compile` and `java` refused, run (docs/using/methods.md, tested example). `check`: no false "not defined" for them, no false DAT003 for A of `OB::M(A)`, new "gets no COMMAREA" for a name as EIBCALEN2 (docs/using/unused-values.md, with-data.md; en, zh, ja). Bases of graph format 22 are refused: write a new one.
+
+Joined (2026-12-29): commit 3b73a92e7 in `join-graph-294` (tip 563a19c93).
+
+- alone: 25 binaries, 547 passed, 0 failed (semantics, graph, rules, interp objects, CLI graph_cases, graph, check_for; `cargo check` clean).
+- Tip of the 11 commits: precheck passed with its tests; the listed CLI, compile, three_ways CLASS-ID, interp, ir and java tests green.
 
 ## Notes for others
 

@@ -2,16 +2,16 @@
 id: T0974
 title: Micro Focus JSON and XML: a data name with # is written and read with the #, silently
 short: JSON/XML：带 # 的数据名结果错
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 2
 owner: runtime-engineer
-worktree: ../koopa-rs-t0974-json-name-hash
-branch: t0974-json-name-hash
+worktree: /home/demo/Workspaces/koopa-rs-t0965-t0974
+branch: t0965-t0974
 depends: []
 claims: [crates/cobaltite-runtime (JSON, XML), crates/cobaltite-java]
-progress: 85
+progress: 95
 batch: 294
 ---
 
@@ -25,13 +25,15 @@ design/cases/json-xml-names.tsv in the worktree, 13 rows (JXN-001 to JXN-013), o
 ## Log
 - 2026-12-29 06:25 The name is made at one place for run, compiled and Java (`element` in crates/cobaltite-ir/src/markup.rs): one # at the start goes for MF, all levels. ##a in XML is refused, pid beside #pid and #xml-a fall under the refusals which are there. Code, tests, guide json-names.md (en, zh, ja), design page written. NOT compiled, not committed: no machine.
 - 2026-12-29 09:03 Review 1 done, not compiled: record linked, `##a` marked as our own reading (design, JXN-003, JXN-012). Patch: ~/.cobaltite/patches/batch294/t0974.patch on 6392beb6e; precheck.py text: nothing found. To run: interp markup, java markup, cli compile, rules (design_cases, docs_contents, manual_pages).
+- 2026-12-29 10:02 Compiled and tested. Commit a057594a2 in t0965-t0974 on 6392beb6e. golden full, core, parser, semantics, interp, ir, lint, rules; java markup, micro_focus, unspecified; cli compile, lint: pass; precheck of 6413924f5 against 6392beb6e: ok (NIST not run).
 
 ## Time
 - 2026-12-29 06:12 → 06:26 runtime-engineer (with T0927 in between)
+- 2026-12-29 09:26 → 2026-12-29 10:02 runtime-engineer (with the other tasks of the tree)
 
 ## Result
 
-One `#` at the start of a data name is left out in JSON and XML of Micro Focus. Written, not compiled, not tested.
+One `#` at the start of a data name is left out in JSON and XML of Micro Focus. Commit a057594a2, tested.
 
 Affected: Micro Focus programs with such names: GENERATE writes `pid` for `#pid`, PARSE fills it from `pid` and not from `#pid`; `pid` beside `#pid`, and `#xml-a` and `##a` in XML, are refused. docs/using/json-names.md (en, zh, ja) has old, new and the remedy (`NAME`), with a tested example.
 

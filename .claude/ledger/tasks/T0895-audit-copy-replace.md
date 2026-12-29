@@ -2,7 +2,7 @@
 id: T0895
 title: Audit of finished work - COPY, REPLACE, conditional compilation, source formats
 short: 补查：COPY、REPLACE
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0895-audit-copy-replace
@@ -12,7 +12,7 @@ claims: [design/cases/copy-replace.tsv]
 size: M
 estimate_h: 2
 actual_min: 0
-progress: 85
+progress: 100
 updated: 2026-12-29
 ---
 
@@ -111,3 +111,7 @@ T0895 review by reading: **RETURN**. I read all 151 rows with their programs aga
 Not checked: the test file was not compiled, and the English VC 12.0 COPY page was not compared line by line with 7.0.
 Trials: /tmp/claude-1000/s/124976812947/scratchpad/t0895-review/try (run.py to run4.py).
 Proposed line for cases.md: "a rule cited from one directive's page (`>>EVALUATE`) is tried with that directive, not with its neighbour (`>>IF`), and the English and Japanese pages of one release are compared."
+
+## Answer to the last review (22 points)
+
+Commit cf6c13f8f (on 6392beb6e): 178 rows, 169 programs in `apps/cobaltite-cli/tests/source_cases.json`; 107 hold, 62 give another result and are `defect` rows. All 22 points are in the rows. Rows: 89 ok, 18 refused, 63 defect, 8 unsettled. precheck ok. `forms`, `check` and `graph` were not looked at for all rows and say so.

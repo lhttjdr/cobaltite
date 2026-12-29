@@ -46,3 +46,8 @@ New rows MDV-164 to 173 in `~/.cobaltite/patches/batch294/mdv-odoosvs-native.tsv
 - **FS, GS, RS, US** are IFS, IGS, IRS and IUS at X"1C" to X"1F"; the "FS" at X"22" is another character (170).
 - **Missing before:** SYMBOLIC CHARACTERS and CLASS with THRU or a number take the native order too (164 to 167).
 - **Groups with COMP or COMP-3 as sort keys (171)** are common and stop by the point where such a byte decides.
+
+## Research (manual-researcher, 2026-12-29, 09:32 to 10:02 for T1000, T1001, T0929, T0947 and T0945 together)
+
+- Evidence `#mf-odoosvs-native-guides` (8a6fee193, t0997-mf-research); rows in ~/.cobaltite/patches/batch294/mdv-odoosvs-native.tsv.
+- Changed: MDV-122 and 172: HIGH-VALUES is X"FF" (article 33342 of the vendor; HRLHLHCLANU014F004), no longer the new point. The author of t0993's evidence drops "which byte HIGH-VALUE is".
