@@ -218,11 +218,13 @@ final class CobolMarkup {
     private static final class Table {
         final BigDecimal count;
         final int which;
+        final BigInteger min;
         final BigInteger max;
 
         Table(Map<String, Object> o) {
             count = (BigDecimal) o.get("count");
             which = (int) CobolSql.integer(o.get("which"));
+            min = ((BigDecimal) o.get("min")).toBigIntegerExact();
             max = ((BigDecimal) o.get("max")).toBigIntegerExact();
         }
     }
@@ -326,6 +328,8 @@ final class CobolMarkup {
         private final boolean isOmitted;
         private final char point;
         private final boolean isMicroFocus;
+        /** The name of the group, or of the item. */
+        private final String group;
         private final Unsettled unsettled;
 
         private Generate(Map<String, Object> statement) {
@@ -342,6 +346,7 @@ final class CobolMarkup {
             Map<String, Object> shape = CobolSql.object(o.get("from"));
             from = new Element(shape.get("element"));
             isOmitted = CobolSql.bool(shape.get("is_omitted"));
+            group = Item.of(shape.get("place")).name;
             point = ((String) o.get("point")).charAt(0);
             isMicroFocus = CobolSql.bool(o.get("micro_focus"));
             unsettled = new Unsettled(o.get("unsettled"));
@@ -372,6 +377,8 @@ final class CobolMarkup {
         private final Element into;
         private final boolean isOmitted;
         private final boolean isMicroFocus;
+        /** `ParseJson::encoding`; null where characters other than ASCII are refused. */
+        private final String encoding;
         private final Unsettled unsettled;
 
         private Parse(Map<String, Object> o) {
@@ -381,6 +388,7 @@ final class CobolMarkup {
             into = new Element(shape.get("element"));
             isOmitted = CobolSql.bool(shape.get("is_omitted"));
             isMicroFocus = CobolSql.bool(o.get("micro_focus"));
+            encoding = (String) o.get("encoding");
             unsettled = new Unsettled(o.get("unsettled"));
         }
     }
@@ -469,11 +477,31 @@ final class CobolMarkup {
         return wrong(fault.getMessage().equals(CobolDescription.NOT_NUMERIC) ? CobolSql.notANumber(name, bytes) : fault.getMessage());
     }
 
+    /** `unused_room`: the place of UXJ031. */
+    private static String unusedRoom(String item, String group) {
+        return item + " in the room of " + group + " for occurrences which its table does not have now";
+    }
+
+    /** `is_in_unused_room`; Java has no items which move into that room. */
+    private static boolean isInUnusedRoom(Element e, Cobol.Area root, Cobol.Area area, IntFunction<BigDecimal> counts) {
+        if (e.occurs == null) {
+            return e.itemsOrNone().stream().anyMatch(i -> isInUnusedRoom(i, root, area, counts));
+        }
+        BigInteger n = CobolDescription.toInteger(e.occurs.count != null ? e.occurs.count : counts.apply(e.occurs.which));
+        if (n == null || n.compareTo(e.occurs.min) < 0 || n.compareTo(e.occurs.max) > 0) {
+            return false;
+        }
+        int first = e.place.offset + n.intValueExact() * e.place.size;
+        int size = (e.occurs.max.intValueExact() - n.intValueExact()) * e.place.size;
+        int at = area.placeIn(root);
+        return first <= at && at + area.size() <= first + size;
+    }
+
     /** `occurrences`: the number of occurrences of a table, which has to be one it can have. */
     private static int occurrences(String name, Table table, IntFunction<BigDecimal> counts) {
         BigInteger n = CobolDescription.toInteger(table.count != null ? table.count : counts.apply(table.which));
-        if (n == null || n.signum() < 0 || n.compareTo(table.max) > 0) {
-            throw wrong("the number of occurrences of " + name + " is " + (n == null ? "not an integer" : n) + ", and has to be from 0 to " + table.max);
+        if (n == null || n.compareTo(table.min) < 0 || n.compareTo(table.max) > 0) {
+            throw wrong("the number of occurrences of " + name + " is " + (n == null ? "not an integer" : n) + ", and has to be from " + table.min + " to " + table.max);
         }
         return n.intValueExact();
     }
@@ -622,9 +650,9 @@ final class CobolMarkup {
                 return Found.none(Why.NEVER);
             }
             int count = occurrences(e.name, e.occurs, counts);
-            if (count == 0 && g.isMicroFocus && !hasAll) {
-                // JSON: "{"table-name":[]}" in the statement, left out or null in its Appendix B. XML: not told.
-                throw g.unsettled.refusal("UXJ002", e.name + " without occurrences, as the manuals of Micro Focus do not agree on or do not tell what is written then");
+            if (count == 0 && g.isMicroFocus && g.isXml && !hasAll) {
+                // JSON has "{"table-name":[]}" (c5hUvFM3~REdTprn24lLIg of Visual COBOL 11.0, general rule 8).
+                throw g.unsettled.refusal("UXJ002", e.name + " without occurrences, as the manuals of Micro Focus do not tell what XML has then");
             }
             List<Node> all = new ArrayList<>();
             int missing = 0;
@@ -1071,8 +1099,21 @@ final class CobolMarkup {
 
     private static int generated(Generate g, Cobol.Order order, Cobol.Area into, Cobol.Area from, Cobol.Area count, IntFunction<BigDecimal> counts,
             IntFunction<Cobol.Area> names) {
-        if (Cobol.Area.overlap(into, from) || count != null && (Cobol.Area.overlap(count, into) || Cobol.Area.overlap(count, from))) {
+        Item inRoom = null;
+        for (Cobol.Area area : count == null ? List.of(into) : List.of(into, count)) {
+            if (!Cobol.Area.overlap(area, from)) {
+                continue;
+            }
+            if (!g.isMicroFocus || !isInUnusedRoom(g.from, from, area, counts)) {
+                throw wrong(g.into.name + " overlaps another item of the same statement");
+            }
+            inRoom = inRoom != null ? inRoom : area == into ? g.into : g.count;
+        }
+        if (count != null && Cobol.Area.overlap(count, into)) {
             throw wrong(g.into.name + " overlaps another item of the same statement");
+        }
+        if (inRoom != null) {
+            throw g.unsettled.refusal("UXJ031", unusedRoom(inRoom.name, g.group));
         }
         Generated text = generatedText(g, order, from, counts, names, false);
         if (text.bytes == null) {
@@ -1471,6 +1512,9 @@ final class CobolMarkup {
 
     private static int parsed(Parse p, Cobol.Area text, Cobol.Area into, IntFunction<BigDecimal> counts) {
         if (Cobol.Area.overlap(text, into)) {
+            if (p.isMicroFocus && isInUnusedRoom(p.into, into, text, counts)) {
+                throw p.unsettled.refusal("UXJ031", unusedRoom(p.text.name, p.place.name));
+            }
             throw wrong(p.text.name + " overlaps " + p.place.name);
         }
         status = 0;
@@ -1739,7 +1783,13 @@ final class CobolMarkup {
             boolean isNational = e.place.kind.isNational();
             byte[] source = text.getBytes(StandardCharsets.UTF_8);
             if (!isAscii(source) && !isNational) {
-                throw unsupported("characters other than ASCII for " + e.name + " in JSON");
+                String place = "characters other than ASCII for " + e.name + " in JSON";
+                if (p.encoding == null) {
+                    throw p.isMicroFocus ? p.unsettled.refusal("UXJ029", place) : unsupported(place);
+                }
+                if (!p.encoding.equals("UTF-8")) {
+                    throw unsupported(place + " in " + p.encoding + ", the encoding of the source: Java has only UTF-8 here yet");
+                }
             }
             int width = isNational ? 2 : 1;
             source = isNational ? CobolDescription.national(source) : source;

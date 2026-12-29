@@ -267,6 +267,7 @@ impl<'a> Lowerer<'a> {
     }
 
     pub fn generate_markup(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let is_micro_focus = self.is_micro_focus();
         self.knows_markup(s, false)?;
         let is_xml = s.is_node_named("xmlGenerateStatement");
         let verb = if is_xml { Verb::XmlGenerate } else { Verb::JsonGenerate };
@@ -302,13 +303,13 @@ impl<'a> Lowerer<'a> {
         }
         let (Some(into), Some(from)) = (into, from) else { return unsupported(s) };
         // For XML it is only documentary there (HRLHLHPDFC0G).
-        if self.is_micro_focus() && is_xml {
+        if is_micro_focus && is_xml {
             encoding = None;
             if has_declaration {
                 return unsettled(s, decide("UXJ008", self), "XML-DECLARATION of Micro Focus for a receiver which is not national, as its manuals do not tell which encoding it declares");
             }
         }
-        if let Some(n) = encoding.as_ref().filter(|_| self.is_micro_focus()) {
+        if let Some(n) = encoding.as_ref().filter(|_| is_micro_focus) {
             return error(n, "JSON GENERATE of Micro Focus has no ENCODING: its text is in UTF-8, or in UTF-16 for a national receiver");
         }
         let target = self.receiver_of_markup(&into)?;
@@ -333,13 +334,13 @@ impl<'a> Lowerer<'a> {
         }
         let has_attributes = shape.element.items.iter().flatten().any(|e| e.role == Role::Attribute);
         if namespace.is_some() && has_attributes && !is_gnucobol {
-            let point = if self.is_micro_focus() { decide("UXJ017", self) } else { decide("UXJ009", self) };
+            let point = if is_micro_focus { decide("UXJ017", self) } else { decide("UXJ009", self) };
             return unsettled(s, point, "NAMESPACE and attributes of the first element, as it is not known which of them is first");
         }
         if is_xml && !is_unicode && has_national(&shape.element) {
             return error(s, "this needs a national receiver or ENCODING 1208, as there are national items");
         }
-        if let Some(why) = refused_by_micro_focus(&shape.element).filter(|_| self.is_micro_focus()) {
+        if let Some(why) = refused_by_micro_focus(&shape.element).filter(|_| is_micro_focus) {
             return unsettled(s, decide("UXJ016", self), why);
         }
         let count = match count {
@@ -357,7 +358,7 @@ impl<'a> Lowerer<'a> {
         // for both (GUID-CBAA6E54 of Visual COBOL 11.0). Enterprise COBOL writes a period in JSON
         // "regardless of" the clause (Language Reference of 6.4), and so does GnuCOBOL here.
         let settings = &self.program.settings;
-        let counts = match (is_xml, self.is_micro_focus()) {
+        let counts = match (is_xml, is_micro_focus) {
             (true, true) => settings.comma_in_xml,
             (false, true) => settings.comma_in_json,
             (is_xml, false) => is_xml,
@@ -365,7 +366,7 @@ impl<'a> Lowerer<'a> {
         let point = if counts && self.program.pictures.decimal_point_is_comma { ',' } else { '.' };
         let xml = match is_xml {
             true => {
-                if point == ',' && !is_gnucobol && !self.is_micro_focus() && has_decimals(&shape.element) {
+                if point == ',' && !is_gnucobol && !is_micro_focus && has_decimals(&shape.element) {
                     return unsettled(s, decide("UXJ010", self), "numbers with decimals in XML with DECIMAL-POINT IS COMMA, as it is not known how they are written");
                 }
                 Some(XmlForm { has_declaration, namespace: text(self, namespace, false)?, prefix: text(self, prefix, true)?, suppresses })
@@ -373,11 +374,12 @@ impl<'a> Lowerer<'a> {
             false => None,
         };
         let code = self.needed_register(if is_xml { "XML-CODE" } else { "JSON-CODE" }, s)?;
-        self.add(Operation::Markup(Box::new(Markup::Generate(Generate { xml, into: target, count, code, from: shape, point, micro_focus: self.is_micro_focus(), unsettled: run_time_points(self) }))), s);
+        self.add(Operation::Markup(Box::new(Markup::Generate(Generate { xml, into: target, count, code, from: shape, point, micro_focus: is_micro_focus, unsettled: run_time_points(self) }))), s);
         self.markup_phrases(s, context)
     }
 
     pub fn parse_json(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let is_micro_focus = self.is_micro_focus();
         self.knows_markup(s, true)?;
         let (mut text, mut into, mut encoding) = (None, None, None);
         let mut word = String::new();
@@ -386,7 +388,7 @@ impl<'a> Lowerer<'a> {
             match p {
                 Part::Word(w) if w == "DETAIL" => return error(s, "not supported: WITH DETAIL, which issues messages of the runtime of IBM"),
                 // Micro Focus counts it (Appendix E of JSON PARSE).
-                Part::Word(w) if w == "SUPPRESS" && self.uses("JSON-STATUS") && !self.is_micro_focus() => {
+                Part::Word(w) if w == "SUPPRESS" && self.uses("JSON-STATUS") && !is_micro_focus => {
                     return unsettled(s, decide("UXJ011", self), "SUPPRESS and JSON-STATUS, as it is not known whether what is suppressed counts for that");
                 }
                 Part::Word(w) if !matches!(w.as_str(), "WITH" | "OF" | "ALSO") => word = w,
@@ -401,7 +403,7 @@ impl<'a> Lowerer<'a> {
             }
         }
         let (Some(text), Some(into)) = (text, into) else { return unsupported(s) };
-        if let Some(n) = encoding.as_ref().filter(|_| self.is_micro_focus()) {
+        if let Some(n) = encoding.as_ref().filter(|_| is_micro_focus) {
             return error(n, "JSON PARSE of Micro Focus has no ENCODING: its text is in UTF-8");
         }
         let text = self.document(&text)?;
@@ -414,11 +416,20 @@ impl<'a> Lowerer<'a> {
             return error(&into, "OMITTED is only for groups and tables here");
         }
         let (code, status) = (self.needed_register("JSON-CODE", s)?, self.needed_register("JSON-STATUS", s)?);
-        self.add(Operation::Markup(Box::new(Markup::ParseJson(ParseJson { text, into: shape, code, status, micro_focus: self.is_micro_focus(), unsettled: run_time_points(self) }))), s);
+        self.add(Operation::Markup(Box::new(Markup::ParseJson(ParseJson { text, into: shape, code, status, micro_focus: is_micro_focus, encoding: self.encoding_of_json(), unsettled: run_time_points(self) }))), s);
         self.markup_phrases(s, context)
     }
 
+    /// The encoding in which JSON PARSE of Micro Focus puts characters other than ASCII into an alphanumeric item: that of
+    /// the source, if the policy accepts the point UXJ029. `None` refuses them.
+    /// With CHARSET"EBCDIC" no statement for JSON is executed (`ebcdic::refused`).
+    fn encoding_of_json(&self) -> Option<String> {
+        let accepted = self.is_micro_focus() && self.decide("UXJ029", "").is_ok();
+        accepted.then(|| self.source_encoding().unwrap_or_else(|| "UTF-8".into()))
+    }
+
     pub fn parse_xml(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        let is_micro_focus = self.is_micro_focus();
         self.knows_markup(s, true)?;
         if self.debugging.is_some() {
             return error(s, "not supported: XML PARSE in a program with USE FOR DEBUGGING");
@@ -445,7 +456,7 @@ impl<'a> Lowerer<'a> {
         }
         let from = self.document(&from)?;
         let is_unicode = self.is_unicode(encoding.as_ref(), &from)?;
-        if returns_national && self.is_micro_focus() {
+        if returns_national && is_micro_focus {
             return error(s, "not supported: RETURNING NATIONAL, as national items are refused for Micro Focus");
         }
         if from.kind.is_national() && returns_national {
@@ -466,7 +477,7 @@ impl<'a> Lowerer<'a> {
         let empty = others.map(|o| o.1);
         let (code, event, information) = (register("XML-CODE")?, register("XML-EVENT")?, register("XML-INFORMATION")?);
         let (ask, done) = (self.block(), self.block());
-        let parse = Rc::new(ParseXml { items: XmlItems { from, is_unicode, code, event, information, texts, empty, micro_focus: self.is_micro_focus(), unsettled: run_time_points(self) }, first: self.starts[first], last, ask, done });
+        let parse = Rc::new(ParseXml { items: XmlItems { from, is_unicode, code, event, information, texts, empty, micro_focus: is_micro_focus, unsettled: run_time_points(self) }, first: self.starts[first], last, ask, done });
         self.add(Operation::Markup(Box::new(Markup::StartXml(parse.clone()))), s);
         self.end(End::Jump(ask), s, ask);
         self.end(End::XmlEvent(parse), s, done);
@@ -869,7 +880,7 @@ impl<'a> Lowerer<'a> {
         let subscripts = self.subscripts(&name.subscripts)?;
         let place = match root.is_whole_table {
             true => root.owner.whole_table(root.id, &name.node, subscripts.clone())?.0,
-            false => root.owner.place_of(Some(Definition::Item(root.id)), &name.node, subscripts.clone())?,
+            false => root.owner.place_by_items(root.id, &name.node, subscripts.clone())?,
         };
         let place = self.seen(place, root.up);
         let mut names = Vec::new();
@@ -1005,7 +1016,22 @@ impl<'a> Lowerer<'a> {
                         return error(node, format!("{} cannot be in what JSON PARSE changes", p.name));
                     }
                 }
-                Some(Table { count, max: layout.occurrences, stride: layout.size as usize })
+                if let (Expression::Item(p), true) = (&count, is_micro_focus) {
+                    // [MF] "Data-name-1 … must not follow an item that contains an OCCURS DEPENDING ON clause" (HRLHLHPDF40F
+                    // of Enterprise Developer 2.1, general rule 3). Only in the group of the statement: elsewhere no statement
+                    // checks it.
+                    if p.item.is_some_and(|i| std::ptr::eq(self.owner(p), owner) && owner.is_below(i, root.id) && owner.follows_variable_table(i)) {
+                        return error(node, format!("{} cannot have a number of occurrences, as it is after an OCCURS DEPENDING ON itself", p.name));
+                    }
+                }
+                // [MF] "The value of the data item referenced by data-name-1 must fall within the range of integer-1 through
+                // integer-2" (HRLHLHPDF40F of Enterprise Developer 2.1, general rule 4b). The tutorial on JSON GENERATE has
+                // 0 for `1 to 5` and shows [] (abk1742952287635, cpb1742952288102 of Enterprise Developer 12.0).
+                let min = match o.min.filter(|_| o.variable && is_micro_focus) {
+                    Some(least) if least > 1 => least,
+                    _ => 0,
+                };
+                Some(Table { count, min, max: layout.occurrences, stride: layout.size as usize })
             }
             _ => None,
         };
@@ -1044,6 +1070,7 @@ impl<'a> Lowerer<'a> {
     /// Whether SUPPRESS is for an item, and for which values. `about`: whether it is a
     /// group, a number, and what it is in XML.
     fn suppressed(&self, root: &Root, id: ItemId, phrases: &Phrases, about: (bool, bool, Role)) -> Result<(bool, Vec<Figurative>)> {
+        let is_micro_focus = self.is_micro_focus();
         let (is_group, is_numeric, role) = about;
         let is_gnucobol = self.rules.markup_is_gnucobol;
         let fits = |s: &&Suppression| s.is_numeric.is_none_or(|n| n == is_numeric) && s.role.is_none_or(|r| r == role);
@@ -1057,11 +1084,11 @@ impl<'a> Lowerer<'a> {
         }
         let is_index = root.owner.program.items[id].usage == Usage::Index;
         if let Some(s) = all.iter().find(|s| s.item.is_none() && s.is_numeric.is_some() && is_index) {
-            let point = if self.is_micro_focus() { decide("UXJ019", self) } else { decide("UXJ014", self) };
+            let point = if is_micro_focus { decide("UXJ019", self) } else { decide("UXJ014", self) };
             return unsettled(&s.node, point, format!("this for {}, as it is not known whether an index counts as numeric", root.name(id)));
         }
         if root.verb == Verb::JsonGenerate && !explicit.is_empty() && all.len() > 1 && all.iter().any(|s| !s.when.is_empty()) {
-            let point = if self.is_micro_focus() { decide("UXJ020", self) } else { decide("UXJ015", self) };
+            let point = if is_micro_focus { decide("UXJ020", self) } else { decide("UXJ015", self) };
             return unsettled(&explicit[0].node, point, format!("{} in SUPPRESS more than once, as it is not known which one counts", root.name(id)));
         }
         if let Some(last) = explicit.last() {
@@ -1077,7 +1104,7 @@ impl<'a> Lowerer<'a> {
         // The machine has its own values for these.
         subscripts.resize(root.owner.tables(id)?.len(), Expression::Number(Decimal::new(1, 0)));
         let name = item.name_node.as_ref().unwrap_or(&item.node);
-        Ok(self.seen(root.owner.place_of(Some(Definition::Item(id)), name, subscripts)?, root.up))
+        Ok(self.seen(root.owner.place_by_items(id, name, subscripts)?, root.up))
     }
 
     fn check_for_markup(&self, root: &Root, id: ItemId) -> Result<()> {
@@ -1122,9 +1149,9 @@ impl Root<'_, '_> {
 // -- behaviour no manual settles ---------------------------------------------
 
 /// The decision at the point `code` of the area `UXJ` (docs/unspecified-behaviour.md), under the policy
-/// of the program, as the text of a refusal. No point of XML and JSON has a value which the statements
-/// could take, so every level refuses it; a value which a policy could choose is refused with its code
-/// ("The interpreter, Java and compiled programs" there).
+/// of the program, as the text of a refusal. Only UXJ029 has a value which the statements could take
+/// (`Lowerer::encoding_of_json`), and every level refuses the others; a value which a policy could choose
+/// is refused with its code ("The interpreter, Java and compiled programs" there).
 fn decide(code: &str, l: &Lowerer) -> (String, String) {
     use cobaltite_rules::unspecified::{registry, Decision};
     let text = match registry().decide(code, &l.program.settings.rules.unspecified) {
@@ -1156,6 +1183,8 @@ fn run_time_points(l: &Lowerer) -> generic::Unsettled {
         decide("UXJ025", l),
         decide("UXJ027", l),
         decide("UXJ028", l),
+        decide("UXJ029", l),
+        decide("UXJ031", l),
     ])
 }
 

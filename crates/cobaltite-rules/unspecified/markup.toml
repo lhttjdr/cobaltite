@@ -2,7 +2,7 @@
 # Format and rules: docs/unspecified-behaviour.md, "The registry". A code is never reused: a point
 # which goes away moves to [retired] with the reason.
 
-# Each point offers no level but refuse: none has a value which the statements could take. Where a
+# Each point but UXJ029 offers no level but refuse: none has a value which the statements could take. Where a
 # place is reached for IBM and for Micro Focus, which uses the implementation of IBM, each has a
 # point of its own, as the manuals searched differ. Tests: crates/cobaltite-interp/tests/unspecified_markup.rs.
 
@@ -21,8 +21,8 @@ searched = "GUID-958A71F1 (XMLPARSE: references are told for COMPAT in native co
 name = "unspecified.markup.table-without-occurrences-mf"
 class = "unknown"
 scope = "MF"
-what = "JSON GENERATE or XML GENERATE of Micro Focus of a table which has no occurrences"
-searched = "GUID-EA039140 of Visual COBOL 11.0 (JSON GENERATE: [] in the statement, the table left out or null in its Appendix B) and HRLHLHPDFC0G (XML GENERATE: not told); docs/dialects/compatibility/execution.md, JSON of Micro Focus"
+what = "XML GENERATE of Micro Focus of a table which has no occurrences"
+searched = "HRLHLHPDFC0G of Visual COBOL and Enterprise Developer 3.0 to 11.0: not told; JSON GENERATE has [] (GUID-EA039140 and c5hUvFM3~REdTprn24lLIg of Visual COBOL 11.0; cpb1742952288102 of Enterprise Developer 12.0); docs/dialects/compatibility/execution.md, JSON of Micro Focus"
 
 [UXJ003]
 name = "unspecified.markup.xml-illegal-characters-mf"
@@ -191,3 +191,22 @@ class = "unknown"
 scope = "MF"
 what = "XML PARSE of Micro Focus of a namespace prefix which is not declared, for which IBM gives a warning"
 searched = "HRLHLHAXME01 (the return codes of XMLSS: 0, C, 10 and 18) and GUID-DC36414C of Visual COBOL 11.0; docs/dialects/compatibility/execution.md, XML of Micro Focus"
+
+[UXJ029]
+name = "unspecified.markup.json-parse-characters-mf"
+class = "unknown"
+scope = "MF"
+what = "JSON PARSE of Micro Focus of characters other than ASCII into an alphanumeric item: to which code page they come from the UTF-8 of the text"
+searched = "rO5PKRtYxXpyRfrc_2cbqw, Te7r39ko5rMv~XQbY~dwAg and GUID-B0078DBA of Visual COBOL 11.0 (the text is UTF-8); the tutorial of Enterprise Developer 12.0 has \"€40,000\" for PIC X(7) and does not show the item (omh1742952288002, urd1742952287901, cpb1742952288102); docs/evidence/micro-focus.md#mf-json-parse-characters"
+values = ["source-encoding"]
+
+[UXJ029.unguaranteed]
+value = "source-encoding"
+why = "the item gets the characters in the encoding of the source, as a literal has them; what does not fit is cut off, with JSON-STATUS 256"
+
+[UXJ031]
+name = "unspecified.markup.unused-occurrences-mf"
+class = "unknown"
+scope = "MF"
+what = "JSON GENERATE, XML GENERATE and JSON PARSE of Micro Focus with NOODOSLIDE where the receiver, the item of COUNT or the text is in the room of a table for occurrences which it does not have: whether that room is a part of the group, which must not overlap them"
+searched = "HRLHLHPDF40F of Enterprise Developer 2.1 (with NOODOSLIDE a group is considered to have the most occurrences, by its general rules a sending group only those which there are); c5hUvFM3~REdTprn24lLIg and rO5PKRtYxXpyRfrc_2cbqw of Visual COBOL 11.0 and HRLHLHPDFC0G of Enterprise Developer 2.1 (the items must not overlap); docs/evidence/micro-focus.md#mf-json-unused-occurrences"

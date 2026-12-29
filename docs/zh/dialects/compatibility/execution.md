@@ -442,10 +442,10 @@ Micro Focus 的 `USAGE EVENT-POINTER`、`MONITOR-POINTER`、`MUTEX-POINTER` 和 
   - 查找记录：[evidence.md](../../evidence/micro-focus.md#mf-xml-extensions)，以及[对这些 copybook 的查找](../../../evidence/README.md#micro-focus-the-copybooks-of-the-xml-extensions-searched-again)。
 - 对 GnuCOBOL：作为属性的 `COMP` 和 `COMP-3` 数据项（cobc 会按原样写出其字节）、`COMP-1` 和 `COMP-2`，以及无效的数字。还有 `SUPPRESS` 中 `WHEN` 与 `TYPE` `ATTRIBUTE` 或 `CONTENT` 一起使用的情况：此时 cobc 3.2 可能一直写到磁盘写满。
 
-依据的手册页什么也没写的拒绝，是“手册未规定的行为”登记表中的点：`UXJ001` 至 `UXJ028`（[unspecified-behaviour.md](../../unspecified-behaviour.md#已登记的点)）。
+依据的手册页什么也没写的拒绝，是“手册未规定的行为”登记表中的点：`UXJ001` 至 `UXJ029` 以及 `UXJ031`（[unspecified-behaviour.md](../../unspecified-behaviour.md#已登记的点)）。
 
 - 消息在程序在该处做的事之后，写出代码、点和查过的内容。
-- `[unspecified]` 和 `--unspecified` 的任何级别都不接受它们，因为这些语句没有可取的值。
+- `[unspecified]` 和 `--unspecified` 的任何级别都不接受它们，因为这些语句没有可取的值；只有 `UXJ029` 在 `unguaranteed` 级别有值。
 - 运行时才遇到的点在运行前就已决定，所以编译后的程序以同样的文本拒绝。
 - 测试：`crates/cobaltite-interp/tests/unspecified_markup.rs` 中的 `markup_points_are_refused_at_every_level`，以及 `apps/cobaltite-cli/tests/compile` 中的 `markup-unspecified-mf`。
 
@@ -456,7 +456,14 @@ Visual COBOL 和 Enterprise Developer 关于 `JSON GENERATE`（GUID-EA039140，3
 - 文本为 UTF-8，国家字符接收项则为 UTF-16；没有 `ENCODING`、`INDICATING`、`IGNORING` 和 `CONVERTING … NULL`，它们是错误。国家字符数据项[被拒绝](national-dbcs.md#micro-focus-的国家字符和-dbcs-数据项)。
 - 对没有 `CONVERTING` 的 `true` 或 `false`，`JSON PARSE` 给出 `JSON-CODE` 105（IBM：107）；对 `SUPPRESS` 排除的数据项的名字给出 `JSON-STATUS` 2（其附录 E），如同没有该数据项。
 - `JSON-CODE` 没有 102、103、107 和 108，也没有 `JSON-STATUS` 4。因此程序运行时拒绝：JSON 值之后还有文本、一个对象中出现两次同一名字、以及为数组的 JSON 文本。对非数字数据项的 JSON 数字（IBM 将其作为整数移动），以及其名字不在文本中的数据项的 `SUPPRESS`（唯一的例子是有名字的）也会被拒绝。
-- `JSON GENERATE` 在程序运行时拒绝：没有出现次数的表，对此语句页面写 `[]`，而其附录 B 省略该表或写 `null`；什么都不剩的 `SUPPRESS`，3.0 和 4.0 写 `null`，5.0 起写 `{}`；以及字母数字数据项中 ASCII 以外的字符，因为没有页面说明它们从哪个代码页变成 UTF-8。程序运行前拒绝 `COMP-1` 和 `COMP-2`，因为附录 C 给 `COMP-2` 的图形被它自己称为无效，也没有说明 `COMP-1` 如何舍入。`NAME` 中 ASCII 以外的名字出于与字符相同的理由被拒绝。
+- 对没有元素的表，`JSON GENERATE` 写 `[]`（Visual COBOL 11.0 的 c5hUvFM3~REdTprn24lLIg 一般规则 8；Enterprise Developer 12.0 教程的输出 cpb1742952288102）。JSON GENERATE 的附录 B（GUID-6466D4E3）对只含有这种表的组项给出 `null`；这一点不起决定作用，因为教程把这种组项写成 `"children":{"child":[]}`。
+- 带 `OCCURS DEPENDING ON` 的表后面的数据项：
+  - 使用默认的 `NOODOSLIDE` 时，`JSON GENERATE`、`JSON PARSE` 和 `XML GENERATE` 接受含有这种数据项的组项。表只有实际存在的元素，后面的数据项仍在全部元素的空间之后（Enterprise Developer 2.1 的 HRLHLHPDF40F）。使用 `ODOSLIDE` 时它们紧接在元素之后；Java 尚不支持。
+  - 元素个数必须在 `OCCURS` 的 integer-1 到 integer-2 之间（同页一般规则 4b）；对 `1 TO` 也可以是 0，教程就是这样（abk1742952287635）。其他个数使运行在该语句处结束。[对程序的影响](../../using/json-tables.md)。
+  - 没有 `ODOSLIDE` 时，表中含有另一个带 `DEPENDING ON` 的表会被拒绝（GUID-C0AA0079）。`MOVE` 等其他语句中的整个组项也被拒绝，因为 HRLHLHPDF40F 对其长度有两条规则。
+  - 接收项、`COUNT` 的数据项或文本位于表当前没有的元素的空间内时，运行结束，因为没有页面说明这部分空间是否属于组项（`UXJ031`）。
+- `JSON PARSE` 在程序运行时拒绝把 ASCII 以外的字符放入字母数字数据项，因为没有页面说明它们在那里的代码页（`UXJ029`）；`--unspecified UXJ029=unguaranteed` 按源程序的编码放入。
+- `JSON GENERATE` 在程序运行时拒绝：什么都不剩的 `SUPPRESS`，3.0 和 4.0 写 `null`，5.0 起写 `{}`；以及字母数字数据项中 ASCII 以外的字符，因为没有页面说明它们从哪个代码页变成 UTF-8。程序运行前拒绝 `COMP-1` 和 `COMP-2`，因为附录 C 给 `COMP-2` 的图形被它自己称为无效，也没有说明 `COMP-1` 如何舍入。`NAME` 中 ASCII 以外的名字出于与字符相同的理由被拒绝。
 - `WITH DETAIL` 与 IBM 一样被拒绝：它写出运行时的消息。
 - 数据名开头的 `#` 在 JSON 中不属于名字（Visual COBOL 11.0 的 AseJ0ppO6JrB4gBS5rE5FA、c5hUvFM3~REdTprn24lLIg），只去掉一个，`XML GENERATE` 也是如此（Su1UnFQnEH6nn8hS27gU_Q）。`NAME` 给出的名字保留它。更早的版本没有提到，这里按同一规则。[对程序的影响](../../using/json-names.md)。
 
@@ -467,7 +474,7 @@ Visual COBOL 和 Enterprise Developer 关于 `JSON GENERATE`（GUID-EA039140，3
 - `XML PARSE` 在程序运行时拒绝含 `&` 的文档：关于引用，`XMLPARSE` 的页面只说本机代码中的 `COMPAT` 把它们作为单独的事件给出，JVM 中的 `XMLSS` 把它们与文本合并，没有说本机代码中的 `XMLSS` 怎么做。未声明的前缀也被拒绝：IBM 对它给出警告，但 XMLSS 的代码（HRLHLHAXME01）只有返回码 0、`C`、10 和 18。不匹配的结束标签给出 `000C3035`，与 IBM 相同。
 - `XML GENERATE` 把 XML 不能包含的字符写成名为 `hex.` 加名字的元素，其中是字节的十六进制，与 IBM 相同，但 `XML-CODE` 保持为 0，因为 400 是它唯一的代码。只有十六进制数字都在 0 到 9 之间的字节才这样写出，因为页面没有说字母是大写还是小写，也没有说属性和内容怎么处理；其他情况在程序运行时被拒绝。
 - `ENCODING` 只是说明性的，文本为 UTF-8。国家字符数据项、`RETURNING NATIONAL` 以及 `XML-NTEXT`、`XML-NNAMESPACE` 和 `XML-NNAMESPACE-PREFIX` 被[拒绝](national-dbcs.md#micro-focus-的国家字符和-dbcs-数据项)。
-- 因页面没有讲而被拒绝的有：`WITH XML-DECLARATION`，页面只讲了国家字符接收项的编码；没有内容的元素（`XML GENERATE` 在程序运行时拒绝它）；以 `xml` 开头的名字，因为页面只说以数字开头的名字加 `_`；ASCII 以外的字符；`COMP-1`、`COMP-2` 和没有出现次数的表，与 JSON 相同。
+- 因页面没有讲而被拒绝的有：`WITH XML-DECLARATION`，页面只讲了国家字符接收项的编码；没有内容的元素（`XML GENERATE` 在程序运行时拒绝它）；以 `xml` 开头的名字，因为页面只说以数字开头的名字加 `_`；ASCII 以外的字符；`COMP-1` 和 `COMP-2`，与 JSON 相同；以及没有元素的表（`UXJ002`）。
 
 阅读了 Enterprise Developer 和 Visual COBOL 3.0 到 11.0 的页面（`XML GENERATE`，HRLHLHPDFC0G；`XML PARSE`，HRLHLHPDFC0F；`XMLPARSE`，GUID-958A71F1；特殊寄存器，HRLHLHCLANU020），它们在这些方面一致。四个未决点都没有写：
 
@@ -1218,7 +1225,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `PIC X` 和 `PIC U` 的 `DYNAMIC LENGTH` | ✘ 在所有方言中拒绝，并给出页码：这种数据项的长度在运行时变化，从零到它的 `LIMIT`，包含它的组项也是如此（IBM：Enterprise COBOL 6.4 Language Reference，pp. 177、195–196；Micro Focus：Visual COBOL 7.0 到 12.0 的 GUID-281996F7；Hitachi：COBOL2002 言語 拡張仕様編 3021-3-605-60，22.5.1，p. 435；其他：ISO/IEC 1989:2014，13.18.19）。它们没有布局，`check` 报告 `check.layout.length`。cobc 3.2 没有这个子句（任何 `-std` 都是语法错误）。测试：`crates/cobaltite-interp/tests/dynamic_length.rs` |
 | 指针、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ 参见[上文](#指针) |
 | 位于组项末尾的 `OCCURS DEPENDING ON` | ✔ `LINKAGE SECTION` 之外的表，如果其个数是含有该表的组，则在运行之前被拒绝，即使没有语句使用它：`A is not an integer`（HRLHLHPDF40F） |
-| 其后还有内容或位于表内的 `OCCURS DEPENDING ON` | ✔ 对 IBM：其后的内容随元素个数移动，元素的长度与其中的内容一致。对 GnuCOBOL 的 `-std=ibm`，只适用于其后还有内容的情况，且记录中不能有 `REDEFINES`，因为此时 cobc 3.2 找不到这些数据项。不适用于其他方言：cobc 在 `-std=default` 下拒绝它，在 `-std=mf` 下行为不一致。记录中还有 `SYNCHRONIZED` 二进制数据项时不行，在 `RENAMES` 中、作为文件的键、在报表中或与下标 `ALL` 一起使用时也不行。对 IBM，对这类数据项 `INITIALIZE` 是错误 |
+| 其后还有内容或位于表内的 `OCCURS DEPENDING ON` | ✔ 对使用 `ODOSLIDE` 的 Micro Focus；使用默认的 `NOODOSLIDE` 时，对其后的数据项，而整个组项只在 `JSON GENERATE`、`JSON PARSE` 和 `XML GENERATE` 中。✔ 对 IBM：其后的内容随元素个数移动，元素的长度与其中的内容一致。对 GnuCOBOL 的 `-std=ibm`，只适用于其后还有内容的情况，且记录中不能有 `REDEFINES`，因为此时 cobc 3.2 找不到这些数据项。GnuCOBOL 的其他情况不适用：cobc 在 `-std=default` 下拒绝它，在 `-std=mf` 下行为不一致。记录中还有 `SYNCHRONIZED` 二进制数据项时不行，在 `RENAMES` 中、作为文件的键、在报表中或与下标 `ALL` 一起使用时也不行。对 IBM，对这类数据项 `INITIALIZE` 是错误 |
 | `GLOBAL` 数据、文件和说明性过程 | ✔ |
 | `EXTERNAL` 数据 | ✔ 对 IBM 不能带 `VALUE` |
 | `EXTERNAL` 文件 | ✔ 前提是所有程序以同样方式描述它们（[如何共享路径](#同一路径上打开的两个-micro-focus-文件)可以不同），且含有其名称、键和长度的数据项也是 `EXTERNAL` |

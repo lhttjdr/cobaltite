@@ -645,6 +645,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UXJ025` | `unspecified.markup.characters-other-than-ascii-mf` | unknown | MF | refuse |
 | `UXJ027` | `unspecified.markup.json-text-after-value-mf` | unknown | MF | refuse |
 | `UXJ028` | `unspecified.markup.xml-undeclared-prefix-mf` | unknown | MF | refuse |
+| `UXJ029` | `unspecified.markup.json-parse-characters-mf` | unknown | MF | refuse, unguaranteed |
+| `UXJ031` | `unspecified.markup.unused-occurrences-mf` | unknown | MF | refuse |
 
 - `UCA001`, `UCA002` (GC): the omitted-argument condition (`IS OMITTED`) of a parameter which got no storage in a way the OpenCOBOL 1.1 Programmers Guide (6.1.4.2.2, note 6, p. 6-6) does not name; the GnuCOBOL Manual 3.2 has no such condition.
   - `UCA001`: a formal parameter which is omitted itself, passed on whole `BY REFERENCE` in a `CALL`. Refused by default where the `CALL` passes it; `measured` passes it on as omitted, as cobc 3.2 does, with a warning. Micro Focus passes it on as omitted by its page (HRLHLHPDF60L, general rule 1c).
@@ -877,7 +879,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `USR001`: Micro Focus settles only `SOURCEFORMAT"TERMINAL"`, whose lines end at a CR or a new-line (GUID-69AC447D); there it is no point (the format itself is refused as not read, HRCDRHCDIR63). For the other formats `unguaranteed` reads as that page does, a CR, an LF and CR LF each ending a line, with a warning naming the page.
   - `USR002`: `unguaranteed` reads as GnuCOBOL 3.2 does (measured): each LF ends a line, with a CR before it or not, and a lone CR none. For GC that reading is the rule.
   - Tests: `mixed_endings_are_refused_by_default_usr001_usr002`, `mixed_endings_unguaranteed_usr002`, `every_command_decides_the_line_endings_usr001_usr002`, `a_project_decides_each_file_with_its_dialect_usr001_usr002`, `micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`, `terminal_format_ends_lines_at_a_cr_guid_69ac447d` and `gnucobol_reads_mixed_endings_as_measured` (apps/cobaltite-cli/tests/line_endings.rs).
-- `UXJ001` to `UXJ028`: XML and JSON, where the pages of IBM and Micro Focus are silent (searches in [compatibility.md](dialects/compatibility/execution.md#xml-and-json) and [evidence.md](evidence/micro-focus.md#mf-xml-four-points)). No level accepts them, as none has a value the statements could take.
+- `UXJ001` to `UXJ029` and `UXJ031`: XML and JSON, where the pages of IBM and Micro Focus are silent (searches in [compatibility.md](dialects/compatibility/execution.md#xml-and-json) and [evidence.md](evidence/micro-focus.md#mf-xml-four-points)). No level accepts them, as none has a value the statements could take, but `UXJ029`: characters other than ASCII which `JSON PARSE` of Micro Focus puts into an alphanumeric item, of which no page tells the code page. `unguaranteed` puts them in the encoding of the source, with a warning; The warning comes for each `JSON PARSE` of the program, also where the text has only ASCII, as the text is known only at run time. Java does so only for UTF-8 yet.
   - Where a place is reached for IBM and for Micro Focus, each dialect has a point of its own, as the pages searched differ.
   - The points met while a program runs are decided when it is lowered and go with the statement, so a compiled program refuses them with the text of the interpreter. Java does the same for `JSON GENERATE`, `JSON PARSE` and `XML GENERATE`; the translation refuses `XML PARSE`.
   - `UXJ007` and `UXJ026` are retired: other dialects are not researched yet, and `SUPPRESS` which leaves nothing in `JSON GENERATE` of Micro Focus differs by version (GUID-EA039140), which is for the rule files.
@@ -1422,7 +1424,7 @@ The three must do the same at every level.
 | `UCB` | 15 | 15 unknown | none |
 | `UDI` | 76 | 5 undefined, 71 unknown | none |
 | `USC` | 47 | 47 unknown | 14 GnuCOBOL |
-| `UXJ` | 28 | 28 unknown | none |
+| `UXJ` | 29 | 29 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
 | `USQ` | 106 | 4 undefined, 102 unknown | 52 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |

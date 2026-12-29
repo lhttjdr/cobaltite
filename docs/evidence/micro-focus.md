@@ -2052,3 +2052,25 @@ No Micro Focus page tells where the messages go. The best hint is the standard e
 - **Searched without more:**
   - local: every page of `reference/micro-focus/` with `JSON` and `DETAIL`, stderr, standard error, SYSOUT or run-time message;
   - web, in English, Japanese and Chinese, with WebSearch/WebFetch, no browser. docs.rocketsoftware.com answered 404 for the tutorial page, microfocus.com 403, and amc.rocketsoftware.co.jp did not answer.
+
+<a id="mf-json-parse-characters"></a>
+## Micro Focus: characters other than ASCII which JSON PARSE puts into an alphanumeric item
+
+The text is UTF-8, and no page tells to which code page its characters come in `PIC X`. Conclusion: the point UXJ029 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- JSON PARSE (rO5PKRtYxXpyRfrc_2cbqw of Visual COBOL 11.0, 5REaL_eZtlBY1RU2381z3w of 12.0): the text "is assumed to be encoded in UTF-8", in UTF-16 for a national item, and in EBCDIC with `ENCODING` or `FROM CODEPAGE`. That is the text; nothing on the receiving items.
+- The parsing of data into items (Te7r39ko5rMv~XQbY~dwAg, GUID-B0078DBA and its appendices of 11.0): cutting, padding and `JSON-STATUS`, no code page.
+- The other way, JSON GENERATE (c5hUvFM3~REdTprn24lLIg of 11.0, bo4qNheOXKz7ZQdSPlaI1g of 12.0): "The generated JSON text is encoded in UTF-8", without the code page from which `PIC X` comes.
+- JSON-CODE and JSON-STATUS (fuBtLnZ~pzGPW_x~V7aQ5g, XFDxownIyb4srCaYz71Jpw): no code for a character which cannot be converted.
+- The tutorial of Enterprise Developer 12.0 (omh1742952288002, urd1742952287901, cpb1742952288102) has `€40,000` for `PIC X(7)`. The picture of its output does not show the item.
+- All HTML pages of `reference/micro-focus` with JSON and one of UTF-8, code page, ANSI or CCSID: no other page on the statement. The folders `community` and `web` have no page on it.
+- The web in English, Japanese and Chinese: Yahoo! JAPAN gave the pages of IBM and the pages of Micro Focus above, and two white papers of the vendor in Japanese on Unicode and locales (white_paper_059, white_paper_086), whose files could not be loaded. DuckDuckGo gave no results.
+
+<a id="mf-json-unused-occurrences"></a>
+## Micro Focus: whether the unused room of a table is a part of the group
+
+With `NOODOSLIDE` a group keeps the room for all occurrences of a table with `DEPENDING ON`. No page settles whether the room of those which it does not have now is a part of the group which JSON GENERATE, XML GENERATE and JSON PARSE must not find overlapped. Conclusion: the point UXJ031 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- HRLHLHPDF40F of Enterprise Developer 2.1 for the group as a whole: with `NOODOSLIDE` it is "considered as always having the maximum number of occurrences".
+- The general rules of the same page for the operation: of a sending group "only that part of the table area that is specified by the value of the data item referenced by data-name-1 at the start of the operation is used".
+- The statements (c5hUvFM3~REdTprn24lLIg and rO5PKRtYxXpyRfrc_2cbqw of Visual COBOL 11.0, HRLHLHPDFC0G of Enterprise Developer 2.1): the items must not overlap, without a word on such tables.

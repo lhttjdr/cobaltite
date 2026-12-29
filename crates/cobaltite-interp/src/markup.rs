@@ -69,9 +69,9 @@ impl<'m> Executes for Machine<'m> {
         Ok(())
     }
 
-    fn occurrences(&mut self, t: &Table) -> Result1<(Option<i128>, u64)> {
+    fn occurrences(&mut self, t: &Table) -> Result1<(Option<i128>, u64, u64)> {
         self.check_known(&unknown::expression_uses(&t.count))?;
-        Ok((self.memory.counting(|| self.evaluate(&t.count))?.to_integer(), t.max))
+        Ok((self.memory.counting(|| self.evaluate(&t.count))?.to_integer(), t.min, t.max))
     }
 
     fn text(&mut self, t: &Operand) -> Result1<(Vec<u8>, bool)> {

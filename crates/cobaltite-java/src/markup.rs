@@ -73,6 +73,7 @@ struct NameOf {
 struct TableOf {
     count: Option<u64>,
     which: usize,
+    min: u64,
     max: u64,
 }
 
@@ -120,7 +121,7 @@ impl<'a> Maker<'a> {
         if count.is_none() {
             self.counts.push(&t.count);
         }
-        TableOf { count, which: self.counts.len().saturating_sub(1), max: t.max }
+        TableOf { count, which: self.counts.len().saturating_sub(1), min: t.min, max: t.max }
     }
 
     fn element(&mut self, e: &'a Element<InProgram>, root: &Place) -> Element<InJava> {
@@ -178,7 +179,7 @@ impl<'a> Maker<'a> {
     }
 
     fn parse(&mut self, p: &'a ParseJson<InProgram>) -> ParseJson<InJava> {
-        ParseJson { text: item(&p.text), into: self.shape(&p.into), code: None, status: None, micro_focus: p.micro_focus, unsettled: p.unsettled.clone() }
+        ParseJson { text: item(&p.text), into: self.shape(&p.into), code: None, status: None, micro_focus: p.micro_focus, encoding: p.encoding.clone(), unsettled: p.unsettled.clone() }
     }
 }
 

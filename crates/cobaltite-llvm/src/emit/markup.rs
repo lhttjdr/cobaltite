@@ -69,7 +69,7 @@ impl Entries {
     }
 
     fn table(&mut self, t: &Table) -> MarkupTable {
-        MarkupTable { count: self.number(&t.count), max: t.max }
+        MarkupTable { count: self.number(&t.count), min: t.min, max: t.max }
     }
 
     fn element(&mut self, e: &Element<InProgram>) -> Element<Located> {
@@ -117,7 +117,7 @@ impl Entries {
     }
 
     fn parse_json(&mut self, p: &ParseJson<InProgram>) -> ParseJson<Located> {
-        ParseJson { text: self.item(&p.text), into: self.shape(&p.into), code: self.item(&p.code), status: self.item(&p.status), micro_focus: p.micro_focus, unsettled: p.unsettled.clone() }
+        ParseJson { text: self.item(&p.text), into: self.shape(&p.into), code: self.item(&p.code), status: self.item(&p.status), micro_focus: p.micro_focus, encoding: p.encoding.clone(), unsettled: p.unsettled.clone() }
     }
 
     fn parse_xml(&mut self, p: &XmlItems<InProgram>) -> XmlItems<Located> {

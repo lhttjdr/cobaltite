@@ -49,7 +49,7 @@ pub trait Executes {
         self.change(i, &[], |all| all[..bytes.len()].copy_from_slice(bytes))
     }
     /// How many occurrences a table has now, if that is an integer, and at most.
-    fn occurrences(&mut self, t: &Table<Self>) -> Done<(Option<i128>, u64)>;
+    fn occurrences(&mut self, t: &Table<Self>) -> Done<(Option<i128>, u64, u64)>;
     /// The characters of a literal or an item, and whether they are national ones.
     fn text(&mut self, t: &Text<Self>) -> Done<(Vec<u8>, bool)>;
     /// The value of an item which is a number.
@@ -158,14 +158,19 @@ fn dialect_of<E: Executes + ?Sized>(e: &E) -> Dialect {
     if e.is_gnucobol() { Dialect::GnuCobol } else { Dialect::Ibm }
 }
 
+/// The place of UXJ031.
+fn unused_room(item: &str, group: &str) -> String {
+    format!("{item} in the room of {group} for occurrences which its table does not have now")
+}
+
 /// The number of occurrences of a table, which has to be one it can have.
 fn occurrences<E: Executes + ?Sized>(machine: &mut E, name: &str, table: &Table<E>) -> Done<usize> {
-    let (n, max) = machine.occurrences(table)?;
-    match n.filter(|n| (0..=max as i128).contains(n)) {
+    let (n, min, max) = machine.occurrences(table)?;
+    match n.filter(|n| (min as i128..=max as i128).contains(n)) {
         Some(n) => Ok(n as usize),
         None => {
             let n = n.map_or("not an integer".to_string(), |n| n.to_string());
-            Err(Problem::Text(format!("the number of occurrences of {name} is {n}, and has to be from 0 to {max}")))
+            Err(Problem::Text(format!("the number of occurrences of {name} is {n}, and has to be from {min} to {max}")))
         }
     }
 }
@@ -201,9 +206,9 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
             return Ok(Found::Never);
         }
         let count = occurrences(self.machine, &e.name, table)?;
-        if count == 0 && self.micro_focus && !self.has_all {
-            // JSON: "{"table-name":[]}" in the statement, left out or null in its Appendix B. XML: not told.
-            return Err(Problem::Text(self.unsettled.refusal("UXJ002", format_args!("{} without occurrences, as the manuals of Micro Focus do not agree on or do not tell what is written then", e.name))));
+        if count == 0 && self.micro_focus && self.xml.is_some() && !self.has_all {
+            // JSON has "{"table-name":[]}" (c5hUvFM3~REdTprn24lLIg of Visual COBOL 11.0, general rule 8), as the output of the tutorial (cpb1742952288102).
+            return Err(Problem::Text(self.unsettled.refusal("UXJ002", format_args!("{} without occurrences, as the manuals of Micro Focus do not tell what XML has then", e.name))));
         }
         let mut all = Vec::new();
         let mut missing = 0;
@@ -448,6 +453,36 @@ trait Shared: Executes {
         Ok(if self.kind(i).is_national() { characters_of_national(&bytes)? } else { bytes })
     }
 
+    /// Whether `span` is all in the room of one table of `e` for occurrences which it does not have now, and in no item:
+    /// no page of Micro Focus tells whether that room is a part of the group (UXJ031). A table with a number of
+    /// occurrences which it cannot have has no such room here.
+    fn is_in_unused_room(&mut self, e: &Element<Self::Parts>, span: &Range<usize>) -> Done<bool> {
+        let mut ranges = (Vec::new(), Vec::new());
+        self.used_and_unused(e, &mut ranges)?;
+        let (used, unused) = ranges;
+        // With ODOSLIDE the items after the table are in its room.
+        let is_used = used.iter().any(|r: &Range<usize>| r.start < span.end && span.start < r.end);
+        Ok(!is_used && unused.iter().any(|r: &Range<usize>| r.start <= span.start && span.end <= r.end))
+    }
+
+    /// Where the items of `e` are, a table as a whole, and the room of the tables for more occurrences.
+    fn used_and_unused(&mut self, e: &Element<Self::Parts>, ranges: &mut (Vec<Range<usize>>, Vec<Range<usize>>)) -> Done<()> {
+        if let (None, Some(items)) = (&e.occurs, &e.items) {
+            return items.iter().try_for_each(|i| self.used_and_unused(i, ranges));
+        }
+        let first = self.span(&e.place)?;
+        let (mut now, mut most) = (1, 1);
+        if let Some(table) = &e.occurs {
+            let (n, min, max) = self.occurrences(table)?;
+            most = max as usize;
+            now = n.filter(|n| (min as i128..=max as i128).contains(n)).map_or(most, |n| n as usize);
+        }
+        let end = first.start + now * first.len();
+        ranges.0.push(first.start..end);
+        ranges.1.push(end..first.start + most * first.len());
+        Ok(())
+    }
+
     // -- GENERATE ------------------------------------------------------------
 
     fn generate(&mut self, g: &Generate<Self::Parts>) -> Done<()> {
@@ -455,8 +490,19 @@ trait Shared: Executes {
         let from = self.span(&g.from.place)?;
         let overlaps = |a: &Range<usize>, b: &Range<usize>| a.start < b.end && b.start < a.end;
         let count = g.count.as_ref().map(|c| self.span(c)).transpose()?;
-        if overlaps(&into, &from) || count.as_ref().is_some_and(|c| overlaps(c, &into) || overlaps(c, &from)) {
+        let mut in_room = None;
+        for (item, span) in std::iter::once((&g.into, &into)).chain(g.count.iter().zip(&count)) {
+            if overlaps(span, &from) && g.micro_focus && self.is_in_unused_room(&g.from.element, span)? {
+                in_room.get_or_insert(item);
+            } else if overlaps(span, &from) {
+                return Err(Problem::Text(format!("{} overlaps another item of the same statement", self.name(&g.into))));
+            }
+        }
+        if count.as_ref().is_some_and(|c| overlaps(c, &into)) {
             return Err(Problem::Text(format!("{} overlaps another item of the same statement", self.name(&g.into))));
+        }
+        if let Some(item) = in_room {
+            return Err(Problem::Text(g.unsettled.refusal("UXJ031", unused_room(self.name(item), self.name(&g.from.place)))));
         }
         let is_gnucobol = self.is_gnucobol();
         let text = match self.generated_text(g, false)? {
@@ -589,6 +635,9 @@ trait Shared: Executes {
         let text = self.span(&p.text)?;
         let into = self.span(&p.into.place)?;
         if text.start < into.end && into.start < text.end {
+            if p.micro_focus && self.is_in_unused_room(&p.into.element, &text)? {
+                return Err(Problem::Text(p.unsettled.refusal("UXJ031", unused_room(self.name(&p.text), self.name(&p.into.place)))));
+            }
             return Err(Problem::Text(format!("{} overlaps {}", self.name(&p.text), self.name(&p.into.place))));
         }
         let mut status = 0;
@@ -600,7 +649,7 @@ trait Shared: Executes {
             Err(JsonError::Rest) => 102,
             Err(JsonError::TooDeep) => return unsupported("JSON with so many objects and arrays in each other"),
             Ok(json) => {
-                let mut filler = Filler { machine: self, status: 0, has_matches: false, micro_focus: p.micro_focus, unsettled: &p.unsettled };
+                let mut filler = Filler { machine: self, status: 0, has_matches: false, micro_focus: p.micro_focus, encoding: p.encoding.as_deref(), unsettled: &p.unsettled };
                 let done = filler.whole(&p.into, &json, &mut numbers);
                 status = filler.status;
                 match done {
@@ -748,6 +797,8 @@ struct Filler<'m, 'u, E: Executes + ?Sized> {
     /// As the manuals of Micro Focus have it, which do not have the codes 102, 103, 107 and 108,
     /// nor JSON-STATUS 4.
     micro_focus: bool,
+    /// [`ParseJson::encoding`]
+    encoding: Option<&'u str>,
     /// At least one item has a value.
     has_matches: bool,
     /// The decisions at the points of behaviour no manual settles.
@@ -967,12 +1018,23 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
         Ok(())
     }
 
+    /// Characters other than ASCII for an alphanumeric item, which are UTF-8 in the text (UXJ029).
+    fn encoded(&self, e: &Element<E::Parts>, text: &[u8]) -> Result<Vec<u8>, Wrong> {
+        let place = format!("characters other than ASCII for {} in JSON", e.name);
+        let Some(encoding) = self.encoding else {
+            let text = if self.micro_focus { self.unsettled.refusal("UXJ029", place) } else { format!("not supported: {place}") };
+            return Err(Wrong::Problem(Problem::Text(text)));
+        };
+        let characters = String::from_utf8_lossy(text);
+        cobaltite_core::util::encode_with(&characters, Some(encoding))
+            .map_err(|c| Wrong::Problem(Problem::Text(format!("not supported: the character {c} (U+{:04X}) for {} in JSON, which has no code of its own in {encoding}, the encoding of the source", u32::from(c), e.name))))
+    }
+
     fn characters(&mut self, e: &Element<E::Parts>, text: &[u8], numbers: &[usize]) -> Filled {
         let kind = self.machine.kind(&e.place).clone();
         let is_national = kind.is_national();
-        if !text.is_ascii() && !is_national {
-            return Err(Wrong::Problem(Problem::Text(format!("not supported: characters other than ASCII for {} in JSON", e.name))));
-        }
+        let encoded = if text.is_ascii() || is_national { Vec::new() } else { self.encoded(e, text)? };
+        let text = if encoded.is_empty() { text } else { &encoded };
         let wide = if is_national { national(text)? } else { Vec::new() };
         let (source, length) = match is_national {
             true => (Source::National(&wide), wide.len() / 2),

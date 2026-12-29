@@ -45,6 +45,7 @@ pub enum MarkupText {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MarkupTable {
     pub count: u32,
+    pub min: u64,
     pub max: u64,
 }
 
@@ -158,8 +159,8 @@ impl Executes for MarkupRun<'_> {
         Ok(f(unsafe { bytes_mut(ptr, len) }))
     }
 
-    fn occurrences(&mut self, t: &MarkupTable) -> Result<(Option<i128>, u64), Problem> {
-        Ok((self.value(t.count).to_integer(), t.max))
+    fn occurrences(&mut self, t: &MarkupTable) -> Result<(Option<i128>, u64, u64), Problem> {
+        Ok((self.value(t.count).to_integer(), t.min, t.max))
     }
 
     fn text(&mut self, t: &MarkupText) -> Result<(Vec<u8>, bool), Problem> {

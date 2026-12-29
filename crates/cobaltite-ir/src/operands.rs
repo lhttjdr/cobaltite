@@ -239,7 +239,7 @@ impl Lowerer<'_> {
                 Some(o) if o.variable => Expression::Item(self.seen(owner.depending_on(table, &node)?, up)),
                 _ => Expression::Number(Decimal::new(max as i128, 0)),
             };
-            tables.push(Table { count, max, stride });
+            tables.push(Table { count, min: 0, max, stride });
         }
         Ok(Every { place, tables, all })
     }

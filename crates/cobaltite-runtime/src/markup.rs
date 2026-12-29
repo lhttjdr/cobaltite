@@ -23,7 +23,7 @@ pub trait Parts {
 /// The points of behaviour no manual settles (docs/unspecified-behaviour.md, area `UXJ`) which a
 /// statement can reach while it runs, each with the text of its refusal. They are decided when the
 /// statement is lowered, with the policy of the program, so that the interpreter and compiled
-/// programs refuse them with the same text. None of them has a value which the statements could take.
+/// programs refuse them with the same text. Only UXJ029 has a value which a statement could take ([`ParseJson::encoding`]).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Unsettled(pub Vec<(String, String)>);
 
@@ -78,6 +78,9 @@ pub struct ParseJson<P: Parts> {
     pub status: P::Item,
     /// As the manuals of Micro Focus have it: other codes, and more is refused.
     pub micro_focus: bool,
+    /// The encoding of characters other than ASCII in an alphanumeric item, if the policy accepts the
+    /// point UXJ029.
+    pub encoding: Option<String>,
     /// The points of behaviour no manual settles which it can reach while it runs.
     pub unsettled: Unsettled,
 }
