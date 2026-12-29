@@ -93,7 +93,9 @@ psqlODBC tells a declared precision from none only by the attribute `SQL_ATTR_PG
 1. SQLGetConnectAttr of 65542 and of 65538 (`SQL_ATTR_PGOPT_PARSE`), each an `i32`.
 2. SQLSetConnectAttr of 65542 to 1, the integer passed as the pointer, with the length SQL_IS_INTEGER (-6).
 3. SQLDescribeCol for each column of SQLNumResultCols, with a buffer for the size only: null pointers for the name, the type, the digits and nullability.
-4. SQLSetConnectAttr of 65542 to the value of step 1, also after an error in step 3.
+4. SQLSetConnectAttr of 65542 to the value of step 1, also after an error in step 3, that of SQLNumResultCols included.
+
+Steps 2 to 4 are one function without an early return (no `?` and no `return` between set and restore): it keeps the result of step 3, restores, and only then looks at the result.
 
 `FirstSizes { sizes: Option<Vec<usize>>, unknown_sizes: Option<i32>, parses: bool }` is kept in `Cursor`, anew for each result set. An error in step 1, 2 or 3 makes `sizes` `None`, and is no error of `OPEN`. An error in step 4 is one of `OPEN`, as the connection would go on with another setting. `parses` is true if 65538 is not 0 or cannot be read, or if the cursor was opened with a concurrency (`Opening::concurrency`): the driver may then have described the columns itself before step 3. Nothing goes to the server.
 
@@ -110,14 +112,14 @@ psqlODBC tells a declared precision from none only by the attribute `SQL_ATTR_PG
 
 ### First step of the coder: a trial
 
-The table above rests on reading the source of psqlODBC. Before anything else a test with the feature `odbc`, run by `tools/odbc-test.sh` and not committed, prints the size and the digits of `first_sizes` and then of the usual SQLDescribeCol, for the columns X NUMERIC, D NUMERIC(7,2), E NUMERIC(28,2), F NUMERIC(40,2) and SUM(D):
+The table above rests on reading the source of psqlODBC. Before anything else a test with the feature `odbc`, run by `tools/odbc-test.sh` and not committed, prints the size and the digits of `first_sizes` and then of the usual SQLDescribeCol, for the columns X NUMERIC, X + 0, D NUMERIC(7,2), E NUMERIC(28,2), F NUMERIC(40,2) and SUM(D):
 
 - at `OPEN`, after the first and the second `FETCH`, and after 100;
 - with the connection string as it is, and with each of `UseDeclareFetch=1;Fetch=1`, `UnknownSizes=1`, `UnknownSizes=2` and `Parse=1` added;
 - for a cursor with a concurrency, and for the second of two result sets;
 - with `DESCRIBE S1` of X on the same connection afterwards, which has to give what it gives without the trial (28 and 6 with the string as it is).
 
-Expected: the first sizes are 0, 7, 28, 40 and 0, in every case but those of `parses`, where X may be 28.
+Expected: the first sizes are 0, 0, 7, 28, 40 and 0, in every case but those of `parses`, where X may be 28. The usual SQLDescribeCol gives 28 and 6 for X at every moment with the string as it is, and for X + 0 digits which follow the rows read.
 
 If a declared column and one without a precision cannot be told apart so, or the attribute cannot be set or restored through the driver manager, the fallback is the last three lines of the table alone: `first_sizes` only reads 65542, and `sizes` is always `None`. A declared NUMERIC of 28 or more digits is then refused with those without a precision, ODC-053 and ODC-068 expect that, and the guide says it. Neither way lets a column without a precision through without the point.
 
@@ -126,7 +128,7 @@ If a declared column and one without a precision cannot be told apart so, or the
 - **The handle of the cursor, not the prepared statement.** A program can prepare the same name again after `OPEN`, and `FETCH` still gives the rows of the old text. The handle also has the columns after `GET NEXT RESULT SET`, and works when another connection is the current one.
 - **At any time while the cursor is open**: before the first `FETCH`, after one, and after the `FETCH` which gave 100. ODBC allows SQLDescribeCol in all of them, and the page asks only for an open cursor.
 - **A cursor which is not open is refused, with ANSI92ENTRY too.** The page asks for an open cursor, and the page of ANSI92ENTRY is about `FETCH`.
-- **A NUMERIC without a declared precision of PostgreSQL is part of USQ074, for `DESCRIBE CURSOR` only.** The page wants the precision and the scale of the result. The driver gives, for such a column, the scale of the rows it has read so far, so two `DESCRIBE CURSOR` of one cursor can differ.
+- **A NUMERIC without a declared precision of PostgreSQL is part of USQ074, for `DESCRIBE CURSOR` only.** The page wants the precision and the scale of the result. The driver gives neither for such a column: for one of a table its default, 28 and 6, at every moment; for an expression, or with `UnknownSizes=2`, what the rows read so far have, so that two `DESCRIBE CURSOR` of one cursor can differ.
   - A declared precision is certain, however large, so such a column is described, whatever `UnknownSizes` the connection string has. Above 255 it stays refused, as for `DESCRIBE S1`: it does not go into a byte.
   - Refused by default. At `unguaranteed` the program gets what the driver gives at that moment, with the notice of the point.
   - Ruled out: to prepare the text again and compare, as it sends another statement within the transaction of the program; and to take the values of `DESCRIBE S1`, which are a default of the driver (28 and 6) and not of the result.
@@ -156,7 +158,7 @@ When it runs, with the SQLDA and the SQLCA untouched. `{text}` is the short text
 | These three with answers | behind it: `; the description of the input needs an answer for {text}` |
 | No result set, ODBC | `not supported: DESCRIBE CURSOR of the cursor C1, which has no result set, as the page describes the result set of an open cursor (elf1742952514882): {text}` |
 | The row of a call at PostgreSQL, ODBC | `not supported with a database through ODBC yet: DESCRIBE CURSOR of the cursor C1 of a stored procedure whose OUT parameters PostgreSQL gives as its row: {text}` |
-| A NUMERIC without a precision, ODBC | in the list of USQ074: `the precision and the scale of the NUMERIC column X, which has none declared, as the driver gives those of the rows read so far and SQLLEN has those of the result (BKDBDBDATAS022); a CAST in the query to a NUMERIC with a precision and a scale which hold its values settles it` |
+| A NUMERIC without a precision, ODBC | in the list of USQ074: `the precision and the scale of the NUMERIC column X, which has none declared, as the driver gives its default or that of the rows read so far and SQLLEN has those of the result (BKDBDBDATAS022); a CAST in the query to a NUMERIC with a precision and a scale which hold its values settles it` |
 | The same, `NotKnown` | the same with `of which the driver does not tell whether they are declared` for `which has none declared`, and at the end `a CAST in the query to a NUMERIC with a precision below 28, without UnknownSizes in the connection string, settles it` |
 
 One function makes the first four, for both ways; Java has the same.
@@ -176,11 +178,11 @@ No program which runs today stops or gives another result.
 - `connect_through_odbc_bcj1764777205979` keeps its USQ130 of `DELETE` and `CONNECT RESET`.
 - The rows with "PostgreSQL:" in front need a real PostgreSQL, by the model of `describe_through_odbc_hrdbrhesql0c`, run by `tools/odbc-test.sh`; without one they say that they were skipped. The trial of ODC-050 and ODC-051 uses the table `T (K INTEGER NOT NULL, C CHAR(5), D NUMERIC(7,2), X NUMERIC)` with the rows `(1, 'a', 1.25, 5)` and `(2, 'b', 2.5, 1.125)`.
 
-The values for X at `unguaranteed` come from the trial: the row gets what it printed.
+The values for X and X + 0 at `unguaranteed` (ODC-051) are confirmed by the trial; the row gets what it printed if that differs.
 
 ## Docs which change with the code
 
-In English, Chinese and Japanese: `docs/using/input/openesql.md` (the two places which say that it is refused; the answer with columns; the NUMERIC and its CAST; that through ODBC with AUTOCOMMIT every `DESCRIBE CURSOR` is refused, and what to do: `NOAUTOCOMMIT`; and where it says that a statement is refused after `RESET` of the current connection, that `FETCH`, `CLOSE`, `GET NEXT RESULT SET` and `DESCRIBE CURSOR` of a cursor at another connection run), `docs/dialects/compatibility-notes/procobol.md` (the list of what is refused of OpenESQL), `docs/dialects/compatibility/README.md` (the row of OpenESQL). Also in the three languages `docs/unspecified-behaviour.md`: USQ074, and at USQ130 the same four statements. In English: the texts of USQ074 in `crates/cobaltite-rules/unspecified/sql.toml`, `Unspecified.java` and `docs/unspecified-inventory.tsv`; the search in `docs/evidence/sql.md` under USQ074, with the pages above and the source files `results.c` and `pgtypes.c` of psqlODBC (`getNumericColumnSizeX`, `getNumericDecimalDigitsX`). The form `openesql/HRDBRHESQL0Cb` leaves [its list](open-forms/openesql.txt).
+In English, Chinese and Japanese: `docs/using/input/openesql.md` (the two places which say that it is refused; the answer with columns; the NUMERIC and its CAST, with the reason that the driver gives its default or that of the rows read so far; that through ODBC with AUTOCOMMIT every `DESCRIBE CURSOR` is refused, and what to do: `NOAUTOCOMMIT`; and where it says that a statement is refused after `RESET` of the current connection, that `FETCH`, `CLOSE`, `GET NEXT RESULT SET` and `DESCRIBE CURSOR` of a cursor at another connection run), `docs/dialects/compatibility-notes/procobol.md` (the list of what is refused of OpenESQL), `docs/dialects/compatibility/README.md` (the row of OpenESQL). Also in the three languages `docs/unspecified-behaviour.md`: USQ074, and at USQ130 the same four statements. In English: the texts of USQ074 in `crates/cobaltite-rules/unspecified/sql.toml`, `Unspecified.java` and `docs/unspecified-inventory.tsv`; the search in `docs/evidence/sql.md` under USQ074, with the pages above and the source files `results.c` and `pgtypes.c` of psqlODBC (`getNumericColumnSizeX`, `getNumericDecimalDigitsX`). The form `openesql/HRDBRHESQL0Cb` leaves [its list](open-forms/openesql.txt).
 
 ## Known limits
 
