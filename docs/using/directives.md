@@ -198,7 +198,7 @@ cobaltite run --dialect MF:VC-3.0 --rules MF PART.cbl
       $SET SSRANGE
 ```
 
-  Only `SSRANGE"3"` lets a part have the length 0 when the program runs; with the others the program stops there. What else the values check: [SSRANGE](#ssrange).
+  Only `SSRANGE"3"` lets a part have the length 0 when the program runs; with the others the program stops there. What else the values check: [SSRANGE](#ssrange). For Micro Focus a statement which needs a copy of a part behind the end of its `LINKAGE` item stops too: [what to write](move-subscripts.md#a-part-behind-the-end-of-its-item).
 - **For `SSRANGE"2"` and `COMP-6"3"` in an earlier version** no page tells whether the compiler has the value. Cobaltite does with `SSRANGE"2"` what it does from 3.0 on, and takes `COMP-6"3"` as 2.2 Update 2 does: packed decimal without a sign. So leave the value or the directive out, or accept the point for one command or for the project:
 
 ```

@@ -83,6 +83,8 @@ not supported: STRING with FIRST-NAME and NAME-FIELD, which share storage, as th
 
 要不改程序就运行，可以接受这一点。语句于是依次执行各个步骤，每一步都使用当时存储中的内容：这里是 `YUMI YUMI`，因为读取 `LAST-NAME` 时其中已经是名字。会有警告，并且不保证厂商的编译器行为相同。
 
+有一种语句例外：向多个种类的数据项（例如一个数字项和一个组）`MOVE`，并且其中一个可能改变发送项。所有接收项都得到语句执行前的发送项（[详情](move-subscripts.md)）。
+
 ```sh
 cobaltite run --dialect MF --unspecified URR061=unguaranteed NAMES.cbl
 ```

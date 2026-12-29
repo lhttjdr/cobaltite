@@ -122,7 +122,6 @@ With `IBM`, `ISO:1985`, `MF` and `RM` it shows `3 AAPB`, with `GC` `3 AARB`. For
 | `GC` | `STRING` with several items before one `DELIMITED BY` whose place the statement can change | `STRING with several items before DELIMITED BY A, whose place this STRING can change` |
 | `GC` | the same with a function after `DELIMITED BY` whose value the statement can change | `STRING with several items before DELIMITED BY a function, whose value this STRING can change` |
 | `RM` | `STRING` or `UNSTRING` which changes what the place of one of its operands depends on | `there is no rule for run.string-subscripts` |
-| `IBM`, `ISO:1985`, `MF` | a function which can have decimals, such as `NUMVAL`, in a subscript, if the statement changes the text it is given | `a function which can have decimals in a subscript, with an argument which this statement can change` |
 | `IBM`, `ISO:1985`, `MF`, `RM` | `INSPECT` with `TALLYING` and `REPLACING` where a function after `REPLACING` depends on a counter | `INSPECT with TALLYING and REPLACING, with a function after REPLACING which depends on a counter` |
 
 Only the translation to Java refuses these; `run` and compiled programs execute them:

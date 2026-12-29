@@ -22,6 +22,7 @@ use cobaltite_ir::{Area, Condition, End, Operand, Operation, Place};
 use cobaltite_runtime::Kind;
 
 use crate::encoded::quoted_text;
+use crate::held::Looks;
 use crate::syntax::Result;
 use crate::Translator;
 
@@ -137,17 +138,16 @@ impl Translator<'_> {
 
     /// Before a statement: checks what its operations use, except what they move as characters,
     /// as `check_known_in` of the interpreter does.
-    pub fn unknown_before(&mut self, s: &Rc<Tree>) -> Result<()> {
+    pub fn unknown_before(&mut self, looks: &Looks<'_>) -> Result<()> {
         if !self.tracks_unknown() {
             return Ok(());
         }
-        let operations = self.operations(s);
         let mut lines: Vec<String> = Vec::new();
         let ir = self.ir;
         // The targets of the MOVEs before, with what each moved as characters, and the numbers which the statement keeps for itself, as how
         // often a PERFORM still goes: they are computed from what is checked.
         let mut written: Vec<(&Place, Option<&Place>)> = Vec::new();
-        for o in operations {
+        for o in looks.operations.iter().copied() {
             // The statements for files check what they read of the storage of their file, and
             // `CobolMarkup` the items which XML and JSON read. The screen and messages are not
             // translated.
@@ -219,7 +219,7 @@ impl Translator<'_> {
         }
         // The end of the statement: the number of GO TO ... DEPENDING ON and the name of what is called. An INVOKE is looked at by
         // `check_known_for_invoke`, and GIVING where the program which called gets it.
-        for e in self.ends.get(&crate::key(&crate::syntax::position(s))).cloned().unwrap_or_default() {
+        for e in looks.ends.iter().copied() {
             if matches!(e, End::Switch { .. } | End::Call { .. } | End::Debug { .. }) {
                 for line in self.check_known_places(&unknown::end_places(e, ir))? {
                     self.method.line(line);
@@ -363,15 +363,15 @@ impl Translator<'_> {
 
     /// Before a statement: what it always uses of records with OCCURS UNBOUNDED. A place to which control need not get is found by
     /// `Cobol.Area` where it is used, without its name.
-    pub(crate) fn unbounded_before(&mut self, s: &Rc<Tree>) -> Result<()> {
+    pub(crate) fn unbounded_before(&mut self, looks: &Looks<'_>) -> Result<()> {
         if !(0..self.program.items.len()).any(|i| self.program.items[i].parent.is_none() && self.program.is_unbounded_group(i)) {
             return Ok(());
         }
         let mut places: Vec<&Place> = Vec::new();
-        for o in self.operations(s).into_iter().filter(|o| crate::missing::is_always_used(o)) {
+        for o in looks.operations.iter().copied().filter(|o| crate::missing::is_always_used(o)) {
             crate::data::operation_places(o, &mut places);
         }
-        for e in self.ends.get(&crate::key(&crate::syntax::position(s))).cloned().unwrap_or_default() {
+        for e in looks.ends.iter().copied() {
             match e {
                 End::Branch { .. } => {}
                 // The arguments of a CALL are not looked for if there is no such program.

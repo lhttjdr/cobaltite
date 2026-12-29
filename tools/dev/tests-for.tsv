@@ -138,7 +138,7 @@ crates/cobaltite-ir/src/externals.rs	@calls
 crates/cobaltite-ir/src/files.rs	@files interp:mf_assign_printer
 crates/cobaltite-ir/src/floating_stores.rs	@arithmetic cli:directive_cases
 crates/cobaltite-ir/src/functions.rs	@strings @prototypes
-crates/cobaltite-ir/src/held.rs	@strings cli:string_subscripts
+crates/cobaltite-ir/src/held.rs	@strings cli:string_subscripts cli:evaluate_when
 crates/cobaltite-ir/src/hostfd.rs	interp:mf_hostfd java:mf_hostfd
 crates/cobaltite-ir/src/length.rs	@tables @calls @strings interp:dli interp:cics interp:communication interp:debugging interp:pcw java:sql
 crates/cobaltite-ir/src/lib.rs	@language @languagejava @compiled
@@ -172,6 +172,7 @@ crates/cobaltite-ir/src/checks.rs	@unknown cli:file_cases cli:flow_trace
 crates/cobaltite-ir/src/undefined.rs	@unknown
 crates/cobaltite-ir/src/unknown.rs	@unknown
 crates/cobaltite-ir/src/unused_half.rs	@arithmetic
+crates/cobaltite-ir/src/when.rs	cli:evaluate_when cli:string_subscripts
 crates/cobaltite-java/src/areas.rs	java:pointers java:files_and_calls java:starting_values
 crates/cobaltite-java/src/assigned.rs	@languagejava
 crates/cobaltite-java/src/calls.rs	@calls cli:library_routines_java
@@ -193,6 +194,7 @@ crates/cobaltite-java/src/executed.rs	@languagejava cli:library_routines_java
 crates/cobaltite-java/src/files.rs	@files java:files_and_calls
 crates/cobaltite-java/src/filled.rs	java:filled_binaries
 crates/cobaltite-java/src/functions.rs	cli:strings_cases java:random
+crates/cobaltite-java/src/held.rs	cli:evaluate_when cli:string_subscripts
 crates/cobaltite-java/src/Functions.java	cli:strings_cases java:random cli:java_names
 crates/cobaltite-java/src/hexadecimal.rs	java:hexadecimal
 crates/cobaltite-java/src/HexFloat.java	java:hexadecimal cli:java_names

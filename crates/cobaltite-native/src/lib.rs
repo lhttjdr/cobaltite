@@ -116,6 +116,9 @@ pub struct Ctx {
     moved_at: usize,
     /// Whether a target of the MOVE started within its source, see `cobaltite_runtime::moved_over`.
     moved_over: bool,
+    /// [IBM] How far behind the start of what is moved the next target starts, if the characters up to there fill it, see
+    /// `cobaltite_runtime::shared::fills_from_copy`.
+    moved_fills: Option<usize>,
     /// Set by `cbl_move_rewrites`: whether the source of a MOVE statement may be rewritten where it is.
     moved_rewrites: Option<bool>,
     /// What a DISPLAY has so far.
@@ -311,6 +314,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         moved_from: (0, 0, 0),
         moved_at: 0,
         moved_over: false,
+        moved_fills: None,
         moved_rewrites: None,
         shown: Vec::new(),
         files,
@@ -1326,7 +1330,20 @@ pub unsafe extern "C" fn cbl_move_from(ctx: *mut Ctx, tag: u32, id: u32, ptr: *c
     ctx.moved_from = (tag, id, name);
     ctx.moved_at = ptr as usize;
     ctx.moved_over = false;
+    ctx.moved_fills = None;
     ctx.moved_rewrites = None;
+}
+
+/// After [`cbl_move_from`] of a part of the item at `item`, of which a copy of `size` bytes is made: that has to have room for it.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_copy_fits(ctx: *mut Ctx, name: u32, item: *const u8, width: u64, size: u64) {
+    let ctx = &mut *ctx;
+    let (width, size) = (width as usize, size as usize);
+    if ctx.moved.len() > size {
+        let start = (ctx.moved_at - item as usize) / width + 1;
+        let text = cobaltite_runtime::shared::copy_too_short(ctx.text(name), start, ctx.moved.len() / width, size / width);
+        ctx.fail(&text)
+    }
 }
 
 /// [GC] run.zoned-moves: after [`cbl_move_from`] of a MOVE statement, as the interpreter does it there: the sign of the
@@ -1367,6 +1384,14 @@ pub unsafe extern "C" fn cbl_move_to_ibm(ctx: *mut Ctx, kind: u32, ptr: *mut u8,
     let c = &mut *ctx;
     let (tag, id, name) = c.moved_from;
     let (at, size) = (c.moved_at, c.moved.len());
+    if let Some(distance) = c.moved_fills.take() {
+        let fill = vec![c.moved[0]; size];
+        c.undefined.moves_over(at, size, distance);
+        let moved = std::mem::replace(&mut c.moved, fill);
+        cbl_move_to(ctx, kind, ptr, len);
+        (*ctx).moved = moved;
+        return;
+    }
     let overlap = if tag == ITEM && matches!(c.kind(kind), Kind::Text) { forward_overlap(c.kind(id), at..at + size, c.kind(kind), ptr as usize) } else { None };
     let Some(distance) = overlap else { return cbl_move_to(ctx, kind, ptr, len) };
     c.undefined.defines(ptr, len);
@@ -1381,17 +1406,25 @@ pub unsafe extern "C" fn cbl_move_to_ibm(ctx: *mut Ctx, kind: u32, ptr: *mut u8,
 /// `cobaltite_runtime::shared::Allows`. `statement`, `a` and `b` are the texts of their names.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_shares(ctx: *mut Ctx, allows: u32, statement: u32, a: u32, a_ptr: *const u8, a_len: u64, b: u32, b_ptr: *const u8, b_len: u64) {
-    use cobaltite_runtime::shared::{is_undefined, undefined, Allows};
+    use cobaltite_runtime::shared::{fills_from_copy, is_undefined, refused_copy, undefined, Allows};
     let ctx = &mut *ctx;
+    let is_copy = Allows::ALL[allows as usize] == Allows::Fill;
     let range = |ptr: *const u8, len: u64| ptr as usize..ptr as usize + len as usize;
     let (from, to) = (range(a_ptr, a_len), range(b_ptr, b_len));
-    // [IBM] Whether the characters before the receiver are all the same has to be known; one is.
-    if Allows::ALL[allows as usize] == Allows::Characters && from.start + 1 < to.start && to.start < from.end && to.len() <= from.len() {
-        if let Err(text) = ctx.undefined.check_known(a_ptr, to.start - from.start, ctx.text(a)) {
+    // [IBM] Whether the characters before the receiver are all the same has to be known; one is. Those of a copy are what is moved.
+    if (is_copy || Allows::ALL[allows as usize] == Allows::Characters) && from.start + 1 < to.start && to.start < from.end && to.len() <= from.len() {
+        if let Err(text) = ctx.undefined.check_known(if is_copy { ctx.moved_at as *const u8 } else { a_ptr }, to.start - from.start, ctx.text(a)) {
             ctx.fail(&text)
         }
     }
-    if is_undefined(Allows::ALL[allows as usize], &from, &to, |n| bytes(a_ptr, n as u64).to_vec()) {
+    if let Err(text) = refused_copy(Allows::ALL[allows as usize], &from, &to, ctx.text(a)) {
+        ctx.fail(&text)
+    }
+    if is_copy {
+        ctx.moved_fills = fills_from_copy(Allows::Fill, &from, &to, &ctx.moved);
+    }
+    let sent = |n: usize| if is_copy { ctx.moved[..n].to_vec() } else { bytes(a_ptr, n as u64).to_vec() };
+    if is_undefined(Allows::ALL[allows as usize], &from, &to, sent) {
         if let Err(text) = undefined(ctx.text(statement), ctx.text(a), ctx.text(b), ctx.policy()) {
             ctx.fail(&text)
         }

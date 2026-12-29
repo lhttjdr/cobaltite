@@ -124,7 +124,6 @@
 | `GC` | 一个 `DELIMITED BY` 之前有多个数据项，而语句可能改变该分隔符位置的 `STRING` | `STRING with several items before DELIMITED BY A, whose place this STRING can change` |
 | `GC` | 同上，但 `DELIMITED BY` 之后是函数，而语句可能改变其值 | `STRING with several items before DELIMITED BY a function, whose value this STRING can change` |
 | `RM` | 改变了某个操作数的位置所依赖的内容的 `STRING` 或 `UNSTRING` | `there is no rule for run.string-subscripts` |
-| `IBM`、`ISO:1985`、`MF` | 下标中有可能带小数的函数（如 `NUMVAL`），而语句改变了传给它的文本 | `a function which can have decimals in a subscript, with an argument which this statement can change` |
 | `IBM`、`ISO:1985`、`MF`、`RM` | 同时带 `TALLYING` 和 `REPLACING`，且 `REPLACING` 之后的函数依赖于计数器的 `INSPECT` | `INSPECT with TALLYING and REPLACING, with a function after REPLACING which depends on a counter` |
 
 以下情况只有转换为 Java 时才拒绝，`run` 和编译后的程序可以执行：

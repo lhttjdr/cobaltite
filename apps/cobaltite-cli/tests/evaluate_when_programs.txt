@@ -1,0 +1,2707 @@
+=== WHN-001 MF IBM ISO:1985
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 i pic 9 value 2.
+01 j pic 9 value 1.
+01 k pic 9 value 1.
+01 g.
+   02 g1 pic x.
+procedure division.
+move c(i) to i g
+display i g
+--- out
+33
+=== WHN-002 GC
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 i pic 9 value 2.
+01 j pic 9 value 1.
+01 k pic 9 value 1.
+01 g.
+   02 g1 pic x.
+procedure division.
+move c(i) to i g
+display i g
+--- out
+33
+=== WHN-003 MF IBM ISO:1985 GC
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 i pic 9 value 2.
+01 j pic 9 value 1.
+01 k pic 9 value 1.
+01 g.
+   02 g1 pic x.
+01 e pic x(3).
+01 f pic z9.
+procedure division.
+move c(i) to i g e f
+display i g e f
+--- out
+333   3
+=== WHN-004 MF IBM ISO:1985 GC
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 i pic 9 value 2.
+01 j pic 9 value 1.
+01 k pic 9 value 1.
+01 g.
+   02 g1 pic x(3).
+01 h.
+   02 h1 pic 9.
+procedure division.
+move c(i) to h i g
+display h i g "."
+--- out
+333  .
+=== WHN-005 MF IBM ISO:1985 GC
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 i pic 9 value 2.
+01 j pic 9 value 1.
+01 k pic 9 value 1.
+01 g.
+   02 g1 pic x.
+01 h.
+   02 h1 pic x.
+procedure division.
+move c(i) to g i h j
+display g i h j
+--- out
+3333
+=== WHN-006 IBM
+--- java defect
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 st.
+   02 s1 pic n usage national occurs 5.
+01 i pic 9 value 2.
+01 g.
+   02 g1 pic n usage national.
+01 x pic 9.
+procedure division.
+move 3 to s1(2)
+move 5 to s1(3)
+move s1(i) to i g
+move g1 to x
+display i x
+--- out
+33
+=== WHN-007 MF
+--- java TRUNC"ACU"
+$set trunc"acu"
+01 b pic 9(4) comp-5 value 1.
+01 t value "00000".
+   02 c pic 9 occurs 5.
+procedure division.
+move 4 to b c(b)
+display t
+--- out
+00040
+=== WHN-008 MF
+--- java TRUNC"ACU"
+$set trunc"acu"
+01 b pic 9(4) comp-5 value 1.
+01 t value "00000".
+   02 c pic 9 occurs 5.
+procedure division.
+move function integer(4.5) to b c(b)
+display t
+--- out
+00040
+=== WHN-009 MF
+01 t value "00000".
+   02 c pic 9 occurs 5.
+procedure division.
+move 1 to return-code
+move 4 to return-code c(return-code)
+display t
+move 0 to return-code
+--- out
+00040
+=== WHN-010 MF IBM ISO:1985 GC
+01 r value "135422".
+   02 c pic 9 occurs 5.
+   02 i pic 9.
+01 g.
+   02 g1 pic x.
+procedure division.
+move c(i) to i g
+display i g
+move 2 to i
+move i to i g
+display i g
+--- out
+33
+22
+=== WHN-011 MF IBM ISO:1985 GC
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 i pic 9 value 2.
+01 j pic 9 value 1.
+01 k pic 9 value 1.
+procedure division.
+move c(i) to i j k
+display i j k
+--- out
+333
+=== WHN-012 MF IBM ISO:1985 GC
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 i pic 9 value 2.
+01 j pic 9 value 1.
+01 k pic 9 value 1.
+01 s pic x(5) value "13542".
+01 g.
+   02 g1 pic x.
+procedure division.
+move s(i:1) to i g j
+display i g j
+--- out
+333
+=== WHN-013 MF IBM ISO:1985 GC
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 i pic 9 value 2.
+01 j pic 9 value 1.
+01 k pic 9 value 1.
+01 g value "00000".
+   02 g1 occurs 5.
+      03 g2 pic x.
+procedure division.
+move 3 to j
+move j to i g1(i)
+display i g
+--- out
+300300
+=== WHN-014 MF IBM ISO:1985 GC
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 i pic 9 value 2.
+01 j pic 9 value 1.
+01 k pic 9 value 1.
+01 s pic x(5) value "00000".
+procedure division.
+move 4 to i s(i:1)
+display i s
+--- out
+400040
+=== WHN-015 MF IBM
+01 m pic 9 value 5.
+01 g value "2bcde".
+   02 g1 pic x occurs 1 to 5 depending on m.
+01 s pic x(5).
+procedure division.
+move g to m s
+display m s "."
+--- out
+22bcde.
+=== WHN-016 GC
+01 m pic 9 value 5.
+01 g value "2bcde".
+   02 g1 pic x occurs 1 to 5 depending on m.
+01 s pic x(5).
+procedure division.
+move g to m s
+display m s "."
+--- out
+22b   .
+=== WHN-017 MF
+--- compiled BB has USAGE BIT (HRLHLHPDF40Q)
+--- java BB has USAGE BIT (HRLHLHPDF40Q)
+01 v pic x(5) value "13542".
+01 t redefines v.
+   02 b1 pic 1(8) usage bit occurs 5.
+01 bb pic 1(8) usage bit value b"00110010".
+01 i redefines bb pic 9.
+01 b2 pic 1(8) usage bit.
+01 x redefines b2 pic x.
+procedure division.
+move b1(i) to bb b2
+display i x
+--- out
+33
+=== WHN-018 MF IBM
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 i pic 9 value 2.
+01 j pic 9 value 1.
+01 k pic 9 value 1.
+01 d redefines t.
+   02 d1 pic 9 occurs 5.
+01 g.
+   02 g1 pic x.
+procedure division.
+move 2 to c(2)
+move c(i) to i g d1(i)
+display i g t
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+2212542
+=== WHN-019 MF IBM
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 i pic 9 value 2.
+01 j pic 9 value 1.
+01 k pic 9 value 1.
+01 d redefines t.
+   02 d1 pic 9 occurs 5.
+01 g.
+   02 g1 pic x.
+procedure division.
+move c(i) to i g d1(i)
+display i g t
+--- out
+3313342
+=== WHN-020 MF IBM ISO:1985 RM
+01 t value "123456".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 r redefines t.
+   02 i pic 9.
+01 a.
+   02 x pic 9 value 2.
+   02 y pic 9 value 7.
+procedure division.
+move corresponding a to he(i)
+display t
+--- out
+273456
+=== WHN-021 MF IBM ISO:1985 RM
+01 t value "112213".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 b.
+   02 x pic 9 value 3.
+   02 y pic 9 value 0.
+procedure division.
+move corresponding he(x of b) to b
+display b
+--- out
+13
+=== WHN-022 MF RM GC
+01 t value "112233".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 a.
+   02 x pic 9 value 2.
+   02 y pic 9 value 8.
+01 b.
+   02 x pic 9 value 3.
+   02 y pic 9 value 0.
+procedure division.
+move corresponding a to b he(x of b)
+display b t
+--- out
+28112833
+=== WHN-023 MF IBM ISO:1985 RM
+01 t value "111111".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 r redefines t.
+   02 i pic 9.
+01 a.
+   02 x pic 9 value 2.
+   02 y pic 9 value 3.
+procedure division.
+add corresponding a to he(i)
+display t
+--- out
+341111
+=== WHN-024 MF IBM ISO:1985 RM
+01 t value "121314".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 a.
+   02 x pic 9 value 2.
+   02 y pic 9 value 0.
+procedure division.
+add corresponding he(x of a) to a
+display a
+--- out
+33
+=== WHN-025 MF IBM ISO:1985 RM
+01 t value "122222".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 r redefines t.
+   02 i pic 9.
+01 a.
+   02 x pic s9 value -2.
+   02 y pic s9 value 1.
+procedure division.
+subtract corresponding a from he(i)
+display t
+--- out
+312222
+=== WHN-026a GC
+01 t value "111111".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 r redefines t.
+   02 i pic 9.
+01 a.
+   02 x pic 9 value 2.
+   02 y pic 9 value 3.
+procedure division.
+add corresponding a to he(i)
+display t
+--- out
+311114
+=== WHN-026b GC
+01 t value "121314".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 a.
+   02 x pic 9 value 2.
+   02 y pic 9 value 0.
+procedure division.
+add corresponding he(x of a) to a
+display a
+--- out
+34
+=== WHN-027 GC
+01 t value "122222".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 r redefines t.
+   02 i pic 9.
+01 a.
+   02 x pic s9 value -2.
+   02 y pic s9 value 1.
+procedure division.
+subtract corresponding a from he(i)
+display t
+--- out
+322221
+=== WHN-090 ISO:1985
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 i pic 9 value 2.
+01 j pic 9 value 1.
+01 k pic 9 value 1.
+01 d redefines t.
+   02 x pic 9.
+01 g.
+   02 g1 pic x.
+procedure division.
+move x to i g c(i)
+display i g t
+--- out
+1113542
+=== WHN-091 MF IBM
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 i pic 9 value 2.
+01 j pic 9 value 1.
+01 k pic 9 value 1.
+01 d redefines t.
+   02 x pic 9.
+01 g.
+   02 g1 pic x.
+procedure division.
+move x to i g c(i)
+display i g t
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+1113542
+=== WHN-092 MF IBM ISO:1985 GC
+01 a pic s9(3) value -123.
+01 g1.
+   02 filler pic x(4).
+01 g2.
+   02 filler pic x(4).
+procedure division.
+move a to g1
+move a to a g2
+if g1 = g2 display "same" end-if
+display g2(1:2)
+--- out
+same
+12
+=== WHN-093 MF IBM ISO:1985 GC
+01 a pic s9(3) comp-3 value -123.
+01 g1.
+   02 filler pic x(4).
+01 g2.
+   02 filler pic x(4).
+procedure division.
+move a to g1
+move a to a g2
+if g1 = g2 display "same" end-if
+--- out
+same
+=== WHN-094 MF IBM ISO:1985
+01 a pic z,zz9.
+01 g2.
+   02 filler pic x(6).
+01 n pic 9(4).
+procedure division.
+move 1234 to a
+move a to a g2 n
+display g2 n
+--- out
+1,234 1234
+=== WHN-095 IBM
+01 n pic n(300) usage national value all n"ab".
+01 g1.
+   02 g11 pic n(300) usage national.
+01 g2.
+   02 g21 pic n(300) usage national.
+procedure division.
+move n to g1
+move n to n g2
+if g1 = g2 display "same" end-if
+--- out
+same
+=== WHN-096 GC
+--- java not supported in Java: a MOVE of C, a numeric item of USAGE DISPLAY whose characters are not all digits
+01 r value "1 x456".
+   02 c pic 9(3) occurs 2.
+01 g2.
+   02 filler pic x(4).
+procedure division.
+move c(1) to c(1) g2
+display g2 "."
+--- out
+1 x .
+=== WHN-097 ISO:1985 GC
+01 a pic 9(3).
+01 g2.
+   02 filler pic x(4).
+procedure division.
+move a to a g2
+display g2 "."
+--- out
+000 .
+=== WHN-098 MF IBM
+--- java stops is not a number
+01 a pic 9(3).
+01 g2 value "----".
+   02 filler pic x(4).
+procedure division.
+display g2
+move a to a g2
+display g2
+--- told
+A does not have a valid number in it
+--- out
+----
+=== WHN-099 MF IBM
+01 w pic 9 value 3.
+01 v pic 9 value 1.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 l pic 9.
+01 m pic 9.
+procedure division.
+set address of l to address of w
+set address of m to address of v
+move l to m g
+display w v g
+--- out
+333
+=== WHN-100 MF
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 r.
+      03 filler pic x(5).
+procedure division.
+display "no"
+move a to a r
+display rec
+--- told
+not supported: moving A to itself or to what is in the same record, and then its characters to R, which can start within it
+--- out
+=== WHN-101 MF
+--- java TRUNC"ACU"
+$set trunc"acu"
+01 b pic 9(4) comp-5 value 1.
+01 s pic x(5) value "23456".
+01 t value "00000".
+   02 c pic 9 occurs 5.
+procedure division.
+move function upper-case(s(b:1)) to b c(b)
+display t
+--- out
+02000
+=== WHN-102 MF IBM ISO:1985 GC
+01 r value "135422".
+   02 c pic 9 occurs 5.
+   02 i pic 9.
+01 g.
+   02 g1 pic x.
+01 e pic z9.
+procedure division.
+move c(i) to i g e c(i)
+display r g e
+--- out
+1334233 3
+=== WHN-103 MF
+--- java TRUNC"ACU"
+$set trunc"acu"
+01 b pic 9(4) comp-5 value 2.
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 g.
+   02 g1 pic x.
+procedure division.
+move c(b) to b c(b) g
+display t g
+--- out
+133423
+=== WHN-114 MF IBM GC
+01 v value "13542".
+   02 filler pic x(5).
+01 w pic 9 value 2.
+01 j pic 9 value 1.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 l.
+   02 lc pic 9 occurs 5.
+01 i pic 9.
+procedure division.
+set address of l to address of v
+set address of i to address of w
+move lc(i) to i j g
+display w j g
+--- out
+333
+=== WHN-126 MF IBM
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 i pic 9 value 2.
+01 j pic 9 value 1.
+01 k pic 9 value 1.
+01 d redefines t.
+   02 x pic x.
+01 g.
+   02 g1 pic x.
+procedure division.
+move x to i g c(i)
+display i g t
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+1113542
+=== WHN-127 IBM ISO:1985 GC
+01 r.
+   02 a pic 99 value 12.
+   02 e pic x value "z".
+procedure division.
+move a to a r
+display r "."
+--- out
+12 .
+=== WHN-128 MF
+01 r.
+   02 a pic 99 value 12.
+   02 e pic x value "z".
+procedure division.
+move a to a r
+display r "."
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+12 .
+=== WHN-129 MF ISO:1985
+--- java not supported in Java: setting some of the digits of A
+01 a pic 9(4) value 1234.
+procedure division.
+move a to a a(2:3)
+display a
+--- out
+1123
+=== WHN-130 GC
+01 s pic x(5) value "13542".
+01 g5.
+   02 filler pic x(5).
+procedure division.
+move s to s(2:3) g5
+display s g5
+--- out
+1135211352
+=== WHN-131 IBM ISO:1985
+01 s pic x(5) value "13542".
+01 g5.
+   02 filler pic x(5).
+procedure division.
+move s to s(2:3) g5
+display g5
+--- out
+13542
+=== WHN-132 MF
+01 s pic x(5) value "13542".
+01 g5.
+   02 filler pic x(5).
+procedure division.
+move s to s(2:3) g5
+display g5
+--- told
+to an item which starts within it, without BYTE-MODE-MOVE
+--- out
+=== WHN-133 ISO:1985
+01 s pic 9(5) value 13542.
+01 r redefines s.
+   02 a pic 9.
+01 g5.
+   02 filler pic x(5).
+procedure division.
+move s to a g5
+display s g5
+--- out
+2354213542
+=== WHN-134 MF
+--- java TRUNC"ACU"
+$set trunc"acu"
+01 b pic 9(4) comp-5 value 1.
+01 t value "00000".
+   02 c pic 9 occurs 5.
+procedure division.
+move function current-date(4:1) to b c(b)
+display t
+--- input
+format = 1
+now = 2024-02-29T13:05:09.07+01:00
+--- out
+00040
+=== WHN-135 MF IBM ISO:1985 GC
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value "23542".
+   02 c pic 9 occurs 5.
+procedure division.
+call "S" using t t
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 a.
+   02 ac pic 9 occurs 5.
+01 b.
+   02 bi pic 9.
+procedure division using a b.
+move ac(bi) to bi g
+display a g
+goback.
+end program S.
+--- out
+335423
+=== WHN-136 MF IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value "13542".
+   02 c pic 9 occurs 5.
+procedure division.
+call "S" using t t
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 a.
+   02 ac pic 9 occurs 5.
+01 b.
+   02 bi pic 9.
+procedure division using a b.
+move ac(bi) to bi g
+display a g
+goback.
+end program S.
+--- told
+(URR061 
+--- out
+=== WHN-137 ISO:1985 GC
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value "13542".
+   02 c pic 9 occurs 5.
+procedure division.
+call "S" using t t
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 a.
+   02 ac pic 9 occurs 5.
+01 b.
+   02 bi pic 9.
+procedure division using a b.
+move ac(bi) to bi g
+display a g
+goback.
+end program S.
+--- out
+135421
+=== WHN-138 MF IBM ISO:1985 GC
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 qq pic xx value " 2".
+01 mm pic 9 value 1.
+procedure division.
+call "S" using t qq mm
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 l.
+   02 lc pic 9 occurs 5.
+01 q pic xx.
+01 m pic 9.
+procedure division using l q m.
+move lc(function numval(q)) to m g
+display m g
+goback.
+end program S.
+--- out
+33
+=== WHN-139 MF IBM ISO:1985 GC
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 qq pic xx value " 2".
+procedure division.
+call "S" using t qq qq
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 l.
+   02 lc pic 9 occurs 5.
+01 q pic xx.
+01 mr.
+   02 filler pic x.
+   02 m pic 9.
+procedure division using l q mr.
+move lc(function numval(q)) to m g
+display m g
+goback.
+end program S.
+--- out
+33
+=== WHN-140 MF IBM GC
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value "13212".
+   02 c pic 9 occurs 5.
+01 mm pic 9 value 1.
+procedure division.
+call "S" using t mm
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 l.
+   02 lc pic 9 occurs 5.
+01 m pic 9.
+procedure division using l m.
+move lc(function max(lc(all))) to m g
+display m g
+goback.
+end program S.
+--- out
+22
+=== WHN-141 MF IBM ISO:1985
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 qq pic xx value " 2".
+01 mm pic x value "1".
+procedure division.
+call "S" using t qq mm
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x.
+linkage section.
+01 l.
+   02 lc pic 9 occurs 5.
+01 q pic xx.
+01 m pic x.
+procedure division using l q m.
+string lc(function numval(q)) delimited by size into m
+display m
+goback.
+end program S.
+--- out
+3
+=== WHN-142 GC
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 qq pic xx value " 2".
+01 mm pic x value "1".
+procedure division.
+call "S" using t qq mm
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x.
+linkage section.
+01 l.
+   02 lc pic 9 occurs 5.
+01 q pic xx.
+01 m pic x.
+procedure division using l q m.
+string lc(function numval(q)) delimited by size into m
+display m
+goback.
+end program S.
+--- out
+3
+=== WHN-143 ISO:1985 GC
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 r.
+      03 filler pic x(5).
+procedure division.
+move a to a r
+display rec "."
+--- out
+11234 .
+=== WHN-144 IBM
+01 s pic x(5) value "13542".
+01 n pic 9(5).
+procedure division.
+move s to s n s(2:3)
+display s n
+--- out
+1111213542
+=== WHN-145 GC
+01 s pic x(5) value "13542".
+01 n pic 9(5).
+procedure division.
+move s to s(2:3) n
+display s n
+--- out
+1135211352
+=== WHN-146a IBM
+01 s pic x(5) value "13542".
+01 n pic 9(5).
+procedure division.
+move s to s(2:3) n
+display s n
+--- out
+1111213542
+=== WHN-146b ISO:1985
+01 s pic x(5) value "13542".
+01 n pic 9(5).
+procedure division.
+move s to s(2:3) n
+display s n
+--- out
+1135213542
+=== WHN-147 MF IBM ISO:1985 GC
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 i pic 9 value 2.
+01 g.
+   02 g1 pic x.
+procedure division.
+move c(function mod(i 3)) to i g
+display i g
+--- out
+33
+=== WHN-150 MF IBM
+--- java defect
+01 i pic 9 value 0.
+linkage section.
+01 t.
+   02 c pic 9 occurs 5.
+procedure division using t.
+move 4 to i c(i)
+display i t
+--- input
+format = 1
+[[parameters]]
+name = 'T'
+value = '13542'
+--- out
+413542
+=== WHN-151 MF IBM
+--- compiled not supported in compiled programs: `rest = "unknown"` for the parameter T
+--- java defect
+01 i pic 9 value 0.
+linkage section.
+01 t.
+   02 c pic 9 occurs 5.
+procedure division using t.
+move 4 to i c(i)
+display i c(4)
+--- input
+format = 1
+[[parameters]]
+name = 'T'
+rest = 'unknown'
+[parameters.values]
+'C(1)' = 1
+--- out
+44
+=== WHN-152 MF IBM
+--- java defect
+01 i pic 9 value 2.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 se pic 9 occurs 5.
+   02 sn pic 9 occurs 5.
+procedure division using p.
+move 4 to i se(i)
+display i
+--- input
+format = 1
+parm = '13'
+--- told
+SE goes up to byte 6, but the program was called with something of 4 bytes
+--- out
+=== WHN-153 MF IBM
+--- java defect
+01 i pic 9 value 5.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 se pic 9 occurs 5.
+   02 sn pic 9 occurs 5.
+procedure division using p.
+move 1 to i se(i)
+display i se(1)
+--- input
+format = 1
+parm = '13'
+--- out
+11
+=== WHN-154 MF IBM
+01 i pic 9 value 4.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 se pic 9 occurs 5.
+   02 sn pic 9 occurs 5.
+procedure division using p.
+move se(i) to i g
+display i g
+--- input
+format = 1
+parm = '13'
+--- told
+SE goes up to byte 6, but the program was called with something of 4 bytes
+--- out
+=== WHN-155 MF IBM
+01 i pic 9 value 2.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 se pic 9 occurs 5.
+   02 sn pic 9 occurs 5.
+procedure division using p.
+move se(i) to i g
+display i g
+--- input
+format = 1
+parm = '13'
+--- out
+33
+=== WHN-156 MF IBM
+--- compiled not supported in compiled programs: `rest = "unknown"` for the parameter T
+01 i pic 9 value 2.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 t.
+   02 c pic 9 occurs 5.
+procedure division using t.
+move c(i) to i g
+display i g
+--- input
+format = 1
+[[parameters]]
+name = 'T'
+rest = 'unknown'
+[parameters.values]
+'C(1)' = 1
+'C(2)' = 3
+--- out
+33
+=== WHN-157 MF IBM
+--- compiled not supported in compiled programs: `rest = "unknown"` for the parameter T
+01 i pic 9 value 3.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 t.
+   02 c pic 9 occurs 5.
+procedure division using t.
+move c(i) to i g
+display i g
+--- input
+format = 1
+[[parameters]]
+name = 'T'
+rest = 'unknown'
+[parameters.values]
+'C(1)' = 1
+'C(2)' = 3
+--- told
+C is used, but what is in it is not known
+--- out
+=== WHN-158 IBM
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 5 depending on n.
+01 r.
+   02 e pic 9 occurs 5.
+working-storage section.
+01 s pic xx.
+01 n pic 9.
+01 i pic 9 value 1.
+01 g.
+   02 g1 pic x.
+procedure division.
+open output f move "3" to r move 1 to n write r close f
+open input f read f
+move e(i) to i g
+display i g
+goback.
+--- out
+33
+=== WHN-159 IBM
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 5 depending on n.
+01 r.
+   02 e pic 9 occurs 5.
+working-storage section.
+01 s pic xx.
+01 n pic 9.
+01 i pic 9 value 4.
+01 g.
+   02 g1 pic x.
+procedure division.
+open output f move "3" to r move 1 to n write r close f
+open input f read f
+move e(i) to i g
+display i g
+goback.
+--- told
+E is used, but READ left it undefined
+--- out
+=== WHN-160 IBM
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 5 depending on n.
+01 r.
+   02 e pic 9 occurs 5.
+working-storage section.
+01 s pic xx.
+01 n pic 9.
+01 i pic 9 value 5.
+procedure division.
+open output f move "3" to r move 1 to n write r close f
+open input f read f
+move 1 to i e(i)
+display i e(1)
+move 0 to i
+move 1 to i e(i)
+display i e(1)
+goback.
+--- out
+11
+11
+=== WHN-161 MF IBM
+01 i pic 9 value 0.
+linkage section.
+01 t.
+   02 c pic 9 occurs 5.
+procedure division using t.
+move 4 to i c(i)
+display i
+--- told
+T is used, but the program was called without it
+--- out
+=== WHN-162 MF IBM
+01 i pic 9 value 1.
+01 w pic x(3) value "2,7".
+linkage section.
+01 t.
+   02 c pic 9 occurs 5.
+procedure division using t.
+unstring w delimited by "," into i c(i)
+display i t
+--- input
+format = 1
+[[parameters]]
+name = 'T'
+value = '13542'
+--- out
+273542
+=== WHN-167 MF IBM ISO:1985 GC
+01 t value "13542".
+   02 n pic 9 occurs 5 indexed by ia ib.
+01 j pic 9.
+01 k pic 9.
+procedure division.
+set ia to 2
+set ia ib to n(ia)
+set j to ia set k to ib
+display j k
+--- out
+35
+=== WHN-168 MF
+--- waits calls of user functions
+function-id. F.
+data division.
+linkage section.
+01 p pic 9.
+01 q pic 9.
+procedure division using p returning q.
+move 2 to p
+move 7 to q.
+end function F.
+identification division.
+program-id. M.
+environment division.
+configuration section.
+repository.
+function F.
+data division.
+working-storage section.
+01 v value "00000".
+   02 t pic 9 occurs 5.
+01 i pic 9 value 1.
+procedure division.
+display "no"
+move F(i) to t(i)
+display v
+stop run.
+end program M.
+--- told
+the function F can change I, which tells where the receiver T (I) is
+--- out
+=== WHN-169 MF IBM
+01 i pic 9 value 4.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 se pic 9 occurs 5.
+   02 sn pic 9 occurs 5.
+procedure division using p.
+move se(i) to i g sn(5)
+display i g
+--- input
+format = 1
+parm = '13'
+--- told
+SE goes up to byte 6, but the program was called with something of 4 bytes
+--- out
+=== WHN-170 MF IBM
+--- java defect
+01 i pic 9 value 2.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 se pic 9 occurs 5.
+   02 sn pic 9 occurs 5.
+procedure division using p.
+move 7 to i se(i) sn(5)
+display i
+--- input
+format = 1
+parm = '13'
+--- told
+a subscript of SE is 7
+--- out
+=== WHN-171 MF IBM
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 g.
+   02 g1 pic x.
+procedure division.
+move c(function max(c(all))) to c(3) g
+display t g
+--- out
+132422
+=== WHN-172 MF GC
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 i pic 9(19) value 2.
+01 g.
+   02 g1 pic x.
+procedure division.
+move c(i) to i g
+display i g
+--- out
+00000000000000000033
+=== WHN-173 MF
+--- java MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it
+01 t value "0000000000".
+   02 e pic z9 occurs 5.
+procedure division.
+move 1 to return-code
+move function integer(4.5) to return-code e(return-code)
+display t
+move 0 to return-code
+--- out
+000000 400
+=== WHN-174 MF
+01 g.
+   02 g1 pic x.
+linkage section.
+01 p.
+   02 se pic 9 occurs 5.
+01 j pic 9.
+01 m pic 9.
+procedure division using p j m.
+move se(j) to m g
+display m g
+--- input
+format = 1
+[[parameters]]
+name = 'P'
+value = '13542'
+[[parameters]]
+name = 'J'
+value = 2
+[[parameters]]
+name = 'M'
+value = 0
+--- out
+33
+=== WHN-175 GC
+--- java defect
+01 m pic 9 value 2.
+01 x pic x(5).
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 g.
+      03 gc pic x occurs 1 to 5 depending on m.
+procedure division using p.
+move g to m x
+display m x
+--- input
+format = 1
+parm = '5b'
+--- told
+G goes up to byte 7, but the program was called with something of 4 bytes
+--- out
+=== WHN-176 MF IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 r.
+      03 filler pic x(5).
+01 m1 pic 9(4) value 0.
+01 g1.
+   02 filler pic x(5) value "-----".
+procedure division.
+call "S" using a m1 g1
+display m1 g1 "."
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x.
+linkage section.
+01 p pic 9(4).
+01 m pic 9(4).
+01 g.
+   02 filler pic x(5).
+procedure division using p m g.
+move p to m g
+goback.
+end program S.
+--- out
+12341234 .
+=== WHN-177 IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 r.
+      03 filler pic x(5).
+01 m1 pic 9(4) value 0.
+01 g1.
+   02 filler pic x(5) value "-----".
+procedure division.
+call "S" using a m1 r
+display rec "."
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x.
+linkage section.
+01 p pic 9(4).
+01 m pic 9(4).
+01 g.
+   02 filler pic x(5).
+procedure division using p m g.
+move p to m g
+goback.
+end program S.
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+11234 .
+=== WHN-178 ISO:1985 GC
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 r.
+      03 filler pic x(5).
+01 m1 pic 9(4) value 0.
+01 g1.
+   02 filler pic x(5) value "-----".
+procedure division.
+call "S" using a m1 r
+display rec "."
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x.
+linkage section.
+01 p pic 9(4).
+01 m pic 9(4).
+01 g.
+   02 filler pic x(5).
+procedure division using p m g.
+move p to m g
+goback.
+end program S.
+--- out
+11234 .
+=== WHN-179 MF
+--- java TRUNC"ACU"
+$set trunc"acu"
+01 x pic x(4) value "0003".
+01 b pic 9(4) comp-5 value 1.
+01 t1 value "---------".
+   02 r1 pic x(3) justified occurs 3.
+01 t2 value "---------------".
+   02 r2 pic x(5) justified occurs 3.
+procedure division.
+move function upper-case(x) to b r1(b) r2(b)
+display t1 t2
+--- out
+------003---------- 0003
+=== WHN-180a MF
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 r.
+      03 filler pic x(5).
+01 m1 pic 9(4) value 0.
+01 g1.
+   02 filler pic x(5) value "-----".
+procedure division.
+call "S" using a m1 r
+display rec "."
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x.
+linkage section.
+01 p pic 9(4).
+01 m pic 9(4).
+01 g.
+   02 filler pic x(5).
+procedure division using p m g.
+move p to m g
+goback.
+end program S.
+--- told
+a MOVE from P, of which a copy is sent, to an item which starts within it
+--- out
+=== WHN-180b MF
+$set byte-mode-move
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 r.
+      03 filler pic x(5).
+01 m1 pic 9(4) value 0.
+01 g1.
+   02 filler pic x(5) value "-----".
+procedure division.
+call "S" using a m1 r
+display rec "."
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x.
+linkage section.
+01 p pic 9(4).
+01 m pic 9(4).
+01 g.
+   02 filler pic x(5).
+procedure division using p m g.
+move p to m g
+goback.
+end program S.
+--- told
+a MOVE from P, of which a copy is sent, to an item which starts within it
+--- out
+=== WHN-181 MF
+--- waits parts which can go behind the end of their item in LINKAGE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 b1 pic x value "2".
+   02 filler pic x(9) value "234567890".
+01 m1 pic 9 value 0.
+01 g1.
+   02 filler pic x(4) value "----".
+procedure division.
+call "S" using b1 m1 g1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 99 value 4.
+linkage section.
+01 l pic x.
+01 m pic 9.
+01 g.
+   02 filler pic x(4).
+procedure division using l m g.
+move l(1:n) to m g
+display m g
+goback.
+end program S.
+--- told
+not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it
+--- out
+=== WHN-182a MF
+--- waits parts which can go behind the end of their item in LINKAGE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 b1 pic x value "2".
+   02 filler pic x(9) value "234567890".
+01 m1 pic 9 value 0.
+01 g1.
+   02 filler pic x(4) value "----".
+procedure division.
+call "S" using b1 m1 g1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 99 value 1.
+linkage section.
+01 l pic x.
+01 m pic 9.
+01 g.
+   02 filler pic x(4).
+procedure division using l m g.
+move l(1:n) to m g
+display m g "."
+goback.
+end program S.
+--- out
+22   .
+=== WHN-182b MF
+--- waits parts which can go behind the end of their item in LINKAGE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 b1 pic x value "2".
+   02 filler pic x(9) value "234567890".
+01 m1 pic 9 value 0.
+01 g1.
+   02 filler pic x(4) value "----".
+procedure division.
+call "S" using b1 m1 g1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 99 value 1.
+linkage section.
+01 l pic x.
+01 m pic 9.
+01 g.
+   02 filler pic x(4).
+procedure division using l m g.
+move l(1:4) to m g
+display m g
+goback.
+end program S.
+--- out
+42234
+=== WHN-183 MF
+--- waits parts which can go behind the end of their item in LINKAGE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 b1 pic x value "2".
+   02 filler pic x(9) value "234567890".
+01 m1 pic 9 value 0.
+01 g1.
+   02 filler pic x(4) value "----".
+procedure division.
+call "S" using b1 m1 g1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 99 value 11.
+linkage section.
+01 l pic x.
+01 m pic 9.
+01 g.
+   02 filler pic x(4).
+procedure division using l m g.
+move l(1:n) to m g
+display m g
+goback.
+end program S.
+--- told
+L goes up to byte 11
+--- out
+=== WHN-184a MF
+--- waits parts which can go behind the end of their item in LINKAGE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 b1 pic x value "2".
+   02 filler pic x(9) value "234567890".
+01 m1 pic 9 value 0.
+01 g1.
+   02 filler pic x(4) value "----".
+procedure division.
+call "S" using b1 m1 g1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 99 value 4.
+01 h.
+   02 filler pic x(4).
+linkage section.
+01 l pic x.
+01 m pic 9.
+01 g.
+   02 filler pic x(4).
+procedure division using l m g.
+move l(1:n) to g h
+display g h
+goback.
+end program S.
+--- out
+22342234
+=== WHN-184b MF
+--- waits parts which can go behind the end of their item in LINKAGE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 b1 pic x value "2".
+   02 filler pic x(9) value "234567890".
+01 m1 pic 9 value 0.
+01 g1.
+   02 filler pic x(4) value "----".
+procedure division.
+call "S" using b1 m1 g1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 99 value 4.
+linkage section.
+01 l pic x.
+01 m pic 9.
+01 g.
+   02 filler pic x(4).
+procedure division using l m g.
+move l(1:n) to m
+move l(1:n) to g
+display m g
+goback.
+end program S.
+--- out
+42234
+=== WHN-185 MF
+--- waits parts which can go behind the end of their item in LINKAGE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 q0.
+   02 q1 pic x value "0".
+   02 filler pic x(9) value "234567890".
+01 m1 pic 9 value 0.
+01 g1.
+   02 filler pic x(4) value "----".
+procedure division.
+call "S" using t q1 m1 g1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 99 value 2.
+linkage section.
+01 l.
+   02 lc pic 9 occurs 5.
+01 q pic x.
+01 m pic 9.
+01 g.
+   02 filler pic x(4).
+procedure division using l q m g.
+move lc(function numval(q(1:n))) to m g
+display m g
+goback.
+end program S.
+--- told
+not supported yet: Q(1:2) is longer than the copy of 1 characters which this statement needs of it
+--- out
+=== WHN-186a MF
+--- waits parts which can go behind the end of their item in LINKAGE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 b1 pic x value "2".
+   02 filler pic x(9) value "231567890".
+01 m1 pic 9 value 0.
+01 g1.
+   02 filler pic x(4) value "----".
+procedure division.
+call "S" using b1 g1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 9 value 4.
+linkage section.
+01 l pic x.
+01 g.
+   02 filler pic x(4).
+procedure division using l g.
+move l(1:n) to n g
+display n g
+goback.
+end program S.
+--- told
+not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it
+--- out
+=== WHN-186b MF
+--- waits parts which can go behind the end of their item in LINKAGE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 b1 pic x value "2".
+   02 filler pic x(9) value "231567890".
+01 m1 pic 9 value 0.
+01 g1.
+   02 filler pic x(4) value "----".
+procedure division.
+call "S" using b1 g1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 9 value 4.
+01 k pic 9.
+linkage section.
+01 l pic x.
+01 g.
+   02 filler pic x(4).
+procedure division using l g.
+move n to k
+move l(1:k) to n
+move l(1:k) to g
+display n g
+goback.
+end program S.
+--- out
+12231
+=== WHN-187a MF
+--- waits parts which can go behind the end of their item in LINKAGE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 b1 pic x value "2".
+   02 filler pic x(9) value "234567890".
+01 m1 pic 9 value 0.
+01 g1.
+   02 filler pic x(4) value "----".
+procedure division.
+call "S" using b1 b1 g1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 99 value 4.
+linkage section.
+01 l pic x.
+01 m pic 9.
+01 g.
+   02 filler pic x(4).
+procedure division using l m g.
+move l(1:n) to m g
+display m g
+goback.
+end program S.
+--- told
+not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it
+--- out
+=== WHN-187b MF
+--- waits parts which can go behind the end of their item in LINKAGE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 b1 pic x value "2".
+   02 filler pic x(9) value "234567890".
+01 m1 pic 9 value 0.
+01 g1.
+   02 filler pic x(4) value "----".
+procedure division.
+call "S" using b1 b1 g1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 99 value 4.
+01 k pic 99.
+01 w pic x(10).
+linkage section.
+01 l pic x.
+01 m pic 9.
+01 g.
+   02 filler pic x(4).
+procedure division using l m g.
+move n to k
+move l(1:k) to w
+move w(1:k) to m g
+display m g
+goback.
+end program S.
+--- out
+42234
+=== WHN-188a MF
+--- waits parts which can go behind the end of their item in LINKAGE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value "-----".
+   02 c pic x occurs 5.
+01 q0.
+   02 q1 pic x value "0".
+   02 filler pic x(9) value "3--------".
+procedure division.
+call "S" using t q1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 99 value 2.
+linkage section.
+01 l.
+   02 tc pic x occurs 5.
+01 q pic x.
+procedure division using l q.
+string "x" delimited by size into tc(function numval(q(1:n)))
+display l
+goback.
+end program S.
+--- told
+not supported yet: Q(1:2) is longer than the copy of 1 characters which this statement needs of it
+--- out
+=== WHN-188b MF
+--- waits parts which can go behind the end of their item in LINKAGE
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value "-----".
+   02 c pic x occurs 5.
+01 q0.
+   02 q1 pic x value "0".
+   02 filler pic x(9) value "3--------".
+procedure division.
+call "S" using t q1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 n pic 99 value 2.
+01 v pic 9.
+linkage section.
+01 l.
+   02 tc pic x occurs 5.
+01 q pic x.
+procedure division using l q.
+compute v = function numval(q(1:n))
+string "x" delimited by size into tc(v)
+display l
+goback.
+end program S.
+--- out
+--x--
+=== WHN-189a GC
+01 t value "123456".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 r redefines t.
+   02 i pic 9.
+01 a.
+   02 x pic 9 value 2.
+   02 y pic 9 value 7.
+procedure division.
+move corresponding a to he(i)
+display t
+--- out
+223756
+=== WHN-189b GC
+01 t value "112213".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 b.
+   02 x pic 9 value 3.
+   02 y pic 9 value 0.
+procedure division.
+move corresponding he(x of b) to b
+display b
+--- out
+11
+=== WHN-190 MF
+01 t value "192827".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 b.
+   02 x pic 9 value 3.
+   02 y pic 9 value 0.
+01 c.
+   02 x pic 9 value 0.
+   02 y pic 9 value 0.
+procedure division.
+move corresponding he(x of b) to b c
+display b c
+--- out
+2727
+=== WHN-191a RM
+01 t value "192827".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 b.
+   02 x pic 9 value 3.
+   02 y pic 9 value 0.
+01 c.
+   02 x pic 9 value 0.
+   02 y pic 9 value 0.
+procedure division.
+move corresponding he(x of b) to b c
+display b c
+--- out
+2728
+=== WHN-191b GC
+01 t value "192827".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 b.
+   02 x pic 9 value 3.
+   02 y pic 9 value 0.
+01 c.
+   02 x pic 9 value 0.
+   02 y pic 9 value 0.
+procedure division.
+move corresponding he(x of b) to b c
+display b c
+--- out
+2828
+=== WHN-192a ISO:1985 RM
+01 g value "213456".
+   02 ge occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 r redefines g.
+   02 x pic 9.
+   02 filler pic xx.
+   02 y pic 99.
+   02 filler pic x.
+procedure division.
+move corresponding ge(x of r) to r
+display g
+--- out
+313046
+=== WHN-192b MF IBM
+01 g value "213456".
+   02 ge occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 r redefines g.
+   02 x pic 9.
+   02 filler pic xx.
+   02 y pic 99.
+   02 filler pic x.
+procedure division.
+move corresponding ge(x of r) to r
+display g
+--- told
+(URR061 
+--- out
+=== WHN-193 MF IBM ISO:1985 GC RM
+01 v value "1234".
+   02 s.
+      03 x pic 9.
+      03 y pic 9.
+   02 filler pic xx.
+01 w redefines v.
+   02 filler pic x.
+   02 d.
+      03 x pic 9.
+      03 y pic 9.
+   02 filler pic x.
+procedure division.
+move corresponding s to d
+display v
+--- out
+1114
+=== WHN-194 MF IBM ISO:1985 GC RM
+01 a value "1abc".
+   02 n pic 9.
+   02 e.
+      03 c pic x occurs 1 to 3 depending on n of b.
+01 b value "3---".
+   02 n pic 9.
+   02 e pic x(3).
+procedure division.
+move corresponding a to b
+display b "."
+--- out
+1a  .
+=== WHN-195a IBM
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 r.
+      03 filler pic x(3).
+01 m pic 9(4) value 0.
+procedure division.
+move a to m r
+display rec m
+--- out
+1111zz1234
+=== WHN-195b IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 r.
+      03 filler pic x(3).
+01 m1 pic 9(4) value 0.
+01 g1.
+   02 filler pic x(5) value "-----".
+procedure division.
+call "S" using a m1 r
+display rec m1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic x.
+linkage section.
+01 p pic 9(4).
+01 m pic 9(4).
+01 g.
+   02 filler pic x(3).
+procedure division using p m g.
+move p to m g
+goback.
+end program S.
+--- out
+1111zz1234
+=== WHN-196a IBM
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 r.
+      03 filler pic x(5).
+01 m pic 9(4) value 0.
+procedure division.
+move a to m r
+display rec m
+--- told
+(URR061 
+--- out
+=== WHN-196b IBM
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic xx.
+   02 r.
+      03 filler pic x(2).
+01 m pic 9(4) value 0.
+procedure division.
+move a to m r
+display rec m
+--- told
+(URR061 
+--- out
+=== WHN-197a IBM
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 r.
+      03 filler pic x(3).
+procedure division.
+move a to a r
+display rec
+--- out
+1111zz
+=== WHN-197b IBM
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 r.
+      03 filler pic x(5).
+procedure division.
+move a to a r
+display rec "."
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+11234 .
+=== WHN-198 MF IBM ISO:1985 RM
+01 t value "123456".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic 9.
+01 r redefines t.
+   02 i pic 9.
+01 a.
+   02 x pic 9 value 7.
+   02 y pic 9 value 7.
+procedure division.
+move corresponding a to he(i)
+display t
+--- out
+773456
+=== WHN-270a MF IBM GC
+--- java defect
+01 k pic 9 value 0.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 sn pic 9 occurs 9.
+procedure division using p.
+add 1 to k sn(k)
+display k sn(1) sn(2) sn(3) sn(4)
+--- input
+format = 1
+parm = '1234'
+--- out
+12234
+=== WHN-270b MF IBM GC
+--- java defect
+01 k pic 9 value 1.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 sn pic 9 occurs 9.
+procedure division using p.
+add 5 to k sn(k)
+display k sn(1) sn(2) sn(3) sn(4)
+--- input
+format = 1
+parm = '1234'
+--- told
+SN goes up to byte 8, but the program was called with something of 6 bytes
+--- out
+=== WHN-271a MF IBM GC
+--- java defect
+01 i pic 9 value 0.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 sn pic 9 occurs 9.
+procedure division using p.
+compute i sn(i) = 5
+display i sn(1) sn(2) sn(3) sn(4)
+--- input
+format = 1
+parm = '1234'
+--- told
+SN goes up to byte 7, but the program was called with something of 6 bytes
+--- out
+=== WHN-271b MF IBM GC
+--- java defect
+01 i pic 9 value 0.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 sn pic 9 occurs 9.
+procedure division using p.
+compute i sn(i) = 3
+display i sn(1) sn(2) sn(3) sn(4)
+--- input
+format = 1
+parm = '1234'
+--- out
+31234
+=== WHN-272 MF IBM GC
+--- java defect
+01 q pic 9 value 0.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 sn pic 9 occurs 9.
+procedure division using p.
+divide 7 by 2 giving q remainder sn(q)
+display q sn(1) sn(2) sn(3) sn(4)
+--- input
+format = 1
+parm = '1234'
+--- out
+31214
+=== WHN-273a MF
+--- java defect
+$set checkdiv"acos"
+01 q pic 9 value 0.
+01 k pic 9 value 2.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 sn pic 9 occurs 9.
+procedure division using p.
+divide 7 by k giving q remainder sn(q)
+display q sn(1) sn(2) sn(3) sn(4)
+--- input
+format = 1
+parm = '1234'
+--- out
+31214
+=== WHN-273b MF
+--- java defect
+$set checkdiv"acos"
+01 q pic 9 value 0.
+01 k pic 9 value 0.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 sn pic 9 occurs 9.
+procedure division using p.
+divide 7 by k giving q remainder sn(q)
+display q sn(1) sn(2) sn(3) sn(4)
+--- input
+format = 1
+parm = '1234'
+--- told
+SN goes up to byte 9, but the program was called with something of 6 bytes
+--- out
+=== WHN-274 GC
+--- java defect
+01 a.
+   02 x pic 9 value 1.
+   02 y pic 9 value 1.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 he occurs 4.
+      03 x pic 9.
+      03 y pic 9.
+procedure division using p.
+add corresponding a to he(x of he(1))
+display he(1)
+--- input
+format = 1
+parm = '12'
+--- told
+Y goes up to byte 6, but the program was called with something of 4 bytes
+--- out
+=== WHN-275 MF IBM ISO:1985 RM
+01 a.
+   02 x pic 9 value 1.
+   02 y pic 9 value 1.
+linkage section.
+01 p.
+   02 l pic s9(4) binary.
+   02 he occurs 4.
+      03 x pic 9.
+      03 y pic 9.
+procedure division using p.
+add corresponding a to he(x of he(1))
+display he(1)
+--- input
+format = 1
+parm = '12'
+--- out
+23
+=== WHN-276a GC
+--- java defect
+01 ga.
+   02 x pic 9 value 1.
+   02 y pic 9 value 0.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 he occurs 4.
+      03 x pic 9.
+      03 y pic 9.
+procedure division using p.
+add corresponding he(x of ga) to ga
+display ga
+--- input
+format = 1
+parm = '12'
+--- told
+Y goes up to byte 6, but the program was called with something of 4 bytes
+--- out
+=== WHN-276b GC
+--- java defect
+01 ga.
+   02 x pic 9 value 1.
+   02 y pic 9 value 0.
+linkage section.
+01 p.
+   02 l pic s9(4) comp.
+   02 he occurs 4.
+      03 x pic 9.
+      03 y pic 9.
+procedure division using p.
+move corresponding he(x of ga) to ga
+display ga
+--- input
+format = 1
+parm = '22'
+--- told
+Y goes up to byte 6, but the program was called with something of 4 bytes
+--- out
+=== WHN-277a MF IBM ISO:1985 RM
+01 ga.
+   02 x pic 9 value 1.
+   02 y pic 9 value 0.
+linkage section.
+01 p.
+   02 l pic s9(4) binary.
+   02 he occurs 4.
+      03 x pic 9.
+      03 y pic 9.
+procedure division using p.
+add corresponding he(x of ga) to ga
+display ga
+--- input
+format = 1
+parm = '12'
+--- out
+22
+=== WHN-277b MF IBM ISO:1985 RM
+01 ga.
+   02 x pic 9 value 1.
+   02 y pic 9 value 0.
+linkage section.
+01 p.
+   02 l pic s9(4) binary.
+   02 he occurs 4.
+      03 x pic 9.
+      03 y pic 9.
+procedure division using p.
+move corresponding he(x of ga) to ga
+display ga
+--- input
+format = 1
+parm = '22'
+--- out
+22
+=== WHN-278a MF IBM GC
+--- java defect
+--- compiled not supported in compiled programs: `rest = "unknown"` for the parameter T
+01 k pic 9 value 2.
+linkage section.
+01 t.
+   02 tn pic 9 occurs 3.
+procedure division using t.
+set k tn(k) down by 1
+display k tn(1)
+--- input
+format = 1
+[[parameters]]
+name = 'T'
+rest = 'unknown'
+[parameters.values]
+'TN(1)' = 1
+--- out
+10
+=== WHN-278b MF IBM GC
+--- java defect
+--- compiled not supported in compiled programs: `rest = "unknown"` for the parameter T
+01 k pic 9 value 2.
+01 v value "123".
+   02 e pic 9 occurs 3 indexed by ix.
+linkage section.
+01 t.
+   02 tn pic 9 occurs 3.
+procedure division using t.
+set ix to 1
+set k e(tn(k)) to ix
+display k v
+--- input
+format = 1
+[[parameters]]
+name = 'T'
+rest = 'unknown'
+[parameters.values]
+'TN(1)' = 1
+--- out
+1123
+=== WHN-290a IBM
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 2 depending on n.
+01 r.
+   02 x pic 9.
+   02 y pic x.
+working-storage section.
+01 s pic xx.
+01 n pic 9.
+01 b.
+   02 x pic 9 value 3.
+   02 y pic x value "0".
+01 t value "112233".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic x.
+procedure division.
+open output f move "28" to r move 2 to n write r close f
+open input f read f
+move corresponding r to b he(x of b)
+display x of b x of he(2)
+display t
+goback.
+--- out
+22
+112833
+=== WHN-290b IBM
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to 'f.dat' status s.
+data division.
+file section.
+fd f record varying from 1 to 2 depending on n.
+01 r.
+   02 x pic 9.
+   02 y pic x.
+working-storage section.
+01 s pic xx.
+01 n pic 9.
+01 b.
+   02 x pic 9 value 3.
+   02 y pic x value "0".
+01 t value "112233".
+   02 he occurs 3.
+      03 x pic 9.
+      03 y pic x.
+procedure division.
+open output f move "28" to r move 1 to n write r close f
+open input f read f
+move corresponding r to b he(x of b)
+display x of b x of he(2)
+display t
+goback.
+--- told
+is used, but READ left it undefined
+--- out
+22
+=== WHN-291a MF
+--- java not supported in Java: the same function in the subscripts of two operands which are found at different times, whose argument the statement changes
+01 t value "10203040".
+   02 he occurs 4.
+      03 x pic 9.
+      03 y pic 9.
+01 q redefines t pic x.
+01 t2 redefines t.
+   02 hf occurs 4.
+      03 x pic 9.
+      03 y pic 9.
+01 a.
+   02 x pic 9 value 2.
+   02 y pic 9 value 7.
+procedure division.
+move corresponding a to he(function numval(q)) hf(function numval(q))
+display t
+--- out
+27273040
+=== WHN-291b MF IBM GC
+--- java not supported in Java: the same function in the subscripts of two operands which are found at different times, whose argument the statement changes
+01 q pic x value "1".
+01 c-of value "257".
+   02 c pic 9 occurs 3.
+01 g.
+   02 g1 pic x.
+01 d-of value "11111".
+   02 d pic 9 occurs 5.
+procedure division.
+move c(function numval(q)) to q g d(function numval(q))
+display q g d-of
+--- out
+2212111
+=== WHN-291c MF IBM GC
+01 v pic 9.
+01 q pic x value "1".
+01 c-of value "257".
+   02 c pic 9 occurs 3.
+01 g.
+   02 g1 pic x.
+01 d-of value "11111".
+   02 d pic 9 occurs 5.
+procedure division.
+compute v = function numval(q)
+move c(v) to q g d(function numval(q))
+display q g d-of
+--- out
+2212111
+=== WHN-292 MF
+--- java not supported in Java: DIVIDE into an item, into one which that item numbers and into another kind of item: whether the second one shares storage
+$set checkdiv"acos"
+01 i pic 9 value 1.
+01 t value "010203".
+   02 te pic 99 occurs 3.
+01 tr redefines t.
+   02 filler pic x(4).
+   02 n pic 99.
+01 k pic 9 value 1.
+procedure division.
+divide n by k giving i remainder te(i)
+display i "/" t
+--- told
+(URR061 
+--- out
+=== WHN-293 MF IBM
+01 t value "10203040".
+   02 he occurs 4.
+      03 x pic 9.
+      03 y pic 9.
+01 q redefines t pic x.
+01 a.
+   02 x pic 9 value 2.
+   02 y pic 9 value 7.
+procedure division.
+move corresponding a to he(function numval(q))
+display t
+--- out
+27203040

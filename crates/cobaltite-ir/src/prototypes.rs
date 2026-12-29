@@ -280,7 +280,7 @@ impl Lowerer<'_> {
             return;
         }
         let kind = Rc::new(Kind::Number(self.native(18)));
-        let now = Place { kind, ..self.temporary("a subscript", 8) };
+        let now = Place { kind, ..self.temporary(crate::held::NUMBER_HELD, 8) };
         self.for_the_call(&now);
         let then = std::mem::replace(value, Expression::Item(now.clone()));
         self.assign(now, then, s);

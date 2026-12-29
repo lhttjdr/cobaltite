@@ -81,6 +81,8 @@ Let the statement change an item which shares no storage, and move that one. Thi
 
 To run the program as it is, accept the point. The statement then does its steps one after the other, each with what is in the storage at that time: `YUMI YUMI` here, as the first name is already in `LAST-NAME` when that is read. A warning tells it, and the compiler of the vendor is not guaranteed to do the same.
 
+One statement is different: a `MOVE` to items of several kinds, such as a number and a group, one of which can change the sender. All of them get what the sender was before the statement ([more](move-subscripts.md)).
+
 ```sh
 cobaltite run --dialect MF --unspecified URR061=unguaranteed NAMES.cbl
 ```

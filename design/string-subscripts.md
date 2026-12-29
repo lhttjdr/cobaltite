@@ -40,7 +40,6 @@ A statement which changes, by itself, what its operands depend on: a subscript, 
 | --- | --- |
 | A dialect without a value for the rule (RM/COBOL), if an operand depends on what is changed | before the run |
 | `in-turn`: several items before one DELIMITED BY whose place can change, after the first phrase, or which is a function whose value can change | before the run |
-| `once`: a function which can have decimals, with a text or an ALL which the statement changes, in a subscript | before the run |
 | `in-turn`: INSPECT TALLYING whose pattern, BEFORE or AFTER depends on a counter of an earlier phrase | before the run |
 | `once`: a function after REPLACING which depends on a counter of the same INSPECT | before the run |
 | `once` in Java: a subscript, a position or a length which the statement changes, of an item with P or with more than 18 digits | at the translation |
@@ -48,7 +47,6 @@ A statement which changes, by itself, what its operands depend on: a subscript, 
 
 ## Known limits
 
-- A function which can have decimals, with a text or an ALL which only might be what the statement changes (a parameter, or an item at an address): it is not kept, and is evaluated in its turn.
 - Two parameters are taken for two items where it decides on a refusal: if a CALL gives the same item for both, GnuCOBOL's order is not followed where the table above would refuse. The same for a parameter and a GLOBAL item of the program around, given to it.
 - Whether two places overlap is asked for the addresses with all occurrences. Behind a table with OCCURS DEPENDING ON whose length moves what follows (ODOSLIDE), a redefinition can overlap elsewhere; and NOBOUND lets a receiver reach beyond its table. Neither is seen.
 - The address of a based item which the statement itself changes, through the pointer which holds it, is not kept.

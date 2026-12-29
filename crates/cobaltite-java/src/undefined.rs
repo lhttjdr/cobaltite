@@ -15,9 +15,10 @@ use cobaltite_core::trees::Tree;
 use cobaltite_ir::undefined;
 use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place, Reading};
 
+use crate::held::Looks;
 use crate::syntax::{position, unsupported, Result};
 use crate::texts::quoted;
-use crate::{key, Translator};
+use crate::Translator;
 
 /// What Java does not have of ACCEPT and DISPLAY for the environment.
 pub const NOT_OUTSIDE: &str = "the arguments, the command line and the values of environment variables (ACCEPT FROM ARGUMENT-VALUE, ENVIRONMENT and the like)";
@@ -61,20 +62,19 @@ impl Translator<'_> {
 
     /// [MF] HOSTFD (HRCDRHCDIR8S): before a statement, the files whose record area is there only while
     /// they are open, and which it reaches, must be open: UFI039.
-    pub fn hostfd_before(&mut self, s: &Rc<Tree>) -> Result<()> {
+    pub fn hostfd_before(&mut self, s: &Rc<Tree>, looks: &Looks<'_>) -> Result<()> {
         if !cobaltite_ir::hostfd::any(self.ir) {
             return Ok(());
         }
-        let operations = self.operations(s);
+        let (operations, ends) = (&looks.operations, &looks.ends);
         let at = position(s);
-        let ends = self.ends.get(&key(&at)).cloned().unwrap_or_default();
         let mut reached: Vec<(FileId, String)> = Vec::new();
-        for o in &operations {
+        for o in operations {
             for (f, p) in cobaltite_ir::hostfd::operation_files(self.ir, o, &at) {
                 reached.push((f, p));
             }
         }
-        for e in &ends {
+        for e in ends {
             for (f, p) in cobaltite_ir::hostfd::end_files(self.ir, e) {
                 reached.push((f, p));
             }
@@ -240,13 +240,12 @@ impl Translator<'_> {
     /// ([`Translator::undefined_after`], or [`Translator::carry`] right after the move of WRITE or
     /// REWRITE FROM, before the record is written). In other statements such an item is checked as
     /// used, which is stricter than the interpreter.
-    pub fn undefined_before(&mut self, s: &Rc<Tree>) -> Result<()> {
-        self.hostfd_before(s)?;
+    pub fn undefined_before(&mut self, s: &Rc<Tree>, looks: &Looks<'_>) -> Result<()> {
+        self.hostfd_before(s, looks)?;
         if !self.tracks_undefined() {
             return Ok(());
         }
-        let operations = self.operations(s);
-        let ends = self.ends.get(&key(&position(s))).cloned().unwrap_or_default();
+        let (operations, ends) = (looks.operations.clone(), looks.ends.clone());
         // What Java does not have is refused before the marks of its items are looked for, which need not have an area.
         if operations.iter().any(|o| matches!(o, Operation::Outside(what) if what.to().is_some())) {
             return self.no(NOT_OUTSIDE);
@@ -428,8 +427,18 @@ impl Translator<'_> {
         if !carries_in(s) || is_write(s) || !is_followed {
             return Ok(());
         }
+        // Those of the parts before the last one are carried already ([`Translator::carry_part`]).
+        let last = self.statement_parts(s).pop().unwrap_or_default();
+        self.carry_part(&last)
+    }
+
+    /// After a part of a statement (`held.rs`): the receiving items of its moves get the marks which were taken before it.
+    pub(crate) fn carry_part(&mut self, part: &[&Operation]) -> Result<()> {
+        if !self.tracks_undefined() {
+            return Ok(());
+        }
         let mut taken = 0;
-        for o in &operations {
+        for o in part.iter().filter(|o| !crate::held::is_mark(o)) {
             if self.carry(o, taken)? {
                 taken += 1;
             }

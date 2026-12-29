@@ -27,6 +27,7 @@ mod executed;
 mod files;
 mod filled;
 mod functions;
+mod held;
 mod hexadecimal;
 mod keyed;
 mod library;
@@ -886,9 +887,16 @@ struct Translator<'a> {
     sent: Option<sent::Sent<'a>>,
     /// The pairs which the statement asks when the turn of a receiver comes.
     late_shares: Vec<sent::LateShares<'a>>,
+    /// While a MOVE is written: the operation which is.
+    moving: Option<&'a ir::Operation>,
+    /// While a MOVE sends what one of its receivers can change.
+    kept: Option<held::Kept<'a>>,
+    /// The variables with the values of functions which the statement computes before it changes one of their arguments, by
+    /// [`held::function_key`].
+    held_values: HashMap<String, held::HeldValue>,
     /// The places of parameters which are looked at when the turn of the receiver with this number comes (`reach.rs`).
     late_reach: Vec<(usize, cobaltite_ir::Place)>,
-    /// The statement whose `held` is declared already, for the check of its operands, and how many operations that are.
+    /// The statement of which the variables of what it keeps are declared already, and of how many of its parts.
     held: Option<(At, usize)>,
     /// The decimals which are needed of the next quotient, if it is the whole
     /// of what is stored and has more of them than that.
@@ -1006,6 +1014,9 @@ impl<'a> Translator<'a> {
             occurrence: None,
             sent: None,
             late_shares: Vec::new(),
+            moving: None,
+            kept: None,
+            held_values: HashMap::new(),
             late_reach: Vec::new(),
             held: None,
             catches_zero: false,

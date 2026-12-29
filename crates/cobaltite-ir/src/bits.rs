@@ -394,12 +394,7 @@ impl Lowerer<'_> {
                     false => (place, node),
                 });
             }
-            let (all, after) = self.cut_comp_5(all, s)?;
-            self.move_to(from, all, s)?;
-            for (cut, place, node) in after {
-                self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
-            }
-            return Ok(());
+            return self.move_to_all(from, all, s);
         }
         let (mut characters, mut groups) = (Vec::new(), Vec::new());
         for (place, node) in to {
@@ -463,7 +458,7 @@ impl Lowerer<'_> {
         }
     }
 
-    fn is_group_of(&self, place: &Place) -> bool {
+    pub(crate) fn is_group_of(&self, place: &Place) -> bool {
         place.item.is_some() && self.is_plain_group(place)
     }
 

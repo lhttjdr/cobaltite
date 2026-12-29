@@ -6428,9 +6428,8 @@ if te(1) = 2 and te(2) = 4 and te(3) = 2 display i end-if
 --- out
 --- unguaranteed URR061
 2
-=== NUM-529 MOVE of a number to an item, to the element which it numbers and to a group, where that element is the one with the sender: not in Java yet (HRLHLHPDFA02 HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
---- run right compiled right java refused
---- not yet into one which that item numbers and into another kind of item: whether the second one shares storage
+=== NUM-529 MOVE of a number to an item, to the element which it numbers and to a group, where that element is the one with the sender (HRLHLHPDFA02 HRLHLHDPF60RU031 docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right
 01 i pic 9 value 1.
 01 t value "010203".
    02 te pic 99 occurs 3.
@@ -6447,9 +6446,8 @@ display i "/" t "/" h "]"
 --- out
 --- unguaranteed URR061
 3/010203/03 ]
-=== NUM-580 IBM: MOVE of a number to an item, to the element which it numbers and to a group, where that element is the one with the sender: not in Java yet (docs/evidence/micro-focus.md#overlapping-operands)
---- run right compiled right java refused dialect IBM
---- not yet into one which that item numbers and into another kind of item: whether the second one shares storage
+=== NUM-580 IBM: MOVE of a number to an item, to the element which it numbers and to a group, where that element is the one with the sender (docs/evidence/micro-focus.md#overlapping-operands)
+--- run right compiled right java right dialect IBM
 01 i pic 9 value 1.
 01 t value "010203".
    02 te pic 99 occurs 3.

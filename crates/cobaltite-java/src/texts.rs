@@ -524,7 +524,9 @@ impl Translator<'_> {
     /// (`zoned_move_refused` of cobaltite-runtime); where the interpreter moves the characters or makes the sign of the
     /// source valid, which Java does not, with a text of Java. Binary items get the value, and items of characters the
     /// characters, as in the interpreter.
-    pub fn zoned_move_guard(&mut self, from: &Operand, to: &Place) -> Result<Option<String>> {
+    ///
+    /// `is_copy`: a copy of its characters is sent, which shares nothing with the target.
+    pub fn zoned_move_guard(&mut self, from: &Operand, to: &Place, is_copy: bool) -> Result<Option<String>> {
         let Operand::Item(p) = from else { return Ok(None) };
         let Some(n) = number_of(p).filter(|n| matches!(n.repr, Repr::Zoned(_))) else { return Ok(None) };
         // As the run moves them: by the rule of the program it starts with (`run_unit.rs`).
@@ -543,7 +545,7 @@ impl Translator<'_> {
         // cobc 3.2 gives zeros or bytes of the source where the target shares bytes with it (ZONED_OVERLAP), also with
         // digits: where both places are known, and where they can be the same storage, which Java does not tell apart.
         let known = |q: &Place| q.subscripts.is_empty() && q.slides.is_none() && q.cut.is_none() && q.part.is_none();
-        if !by_value && p.kind != to.kind {
+        if !by_value && p.kind != to.kind && !is_copy {
             let text = if known(p) && known(to) && p.area == to.area {
                 (p.address < to.address + to.size && to.address < p.address + p.size).then(|| cobaltite_runtime::ZONED_OVERLAP.to_string())
             } else {

@@ -124,7 +124,6 @@
 | `GC` | 1 つの `DELIMITED BY` の前に項目が複数あり、その区切りの位置を文が変え得る `STRING` | `STRING with several items before DELIMITED BY A, whose place this STRING can change` |
 | `GC` | 同じ形で、`DELIMITED BY` の後が関数であり、その値を文が変え得る場合 | `STRING with several items before DELIMITED BY a function, whose value this STRING can change` |
 | `RM` | 作用対象の位置が依存するものを変える `STRING` と `UNSTRING` | `there is no rule for run.string-subscripts` |
-| `IBM`、`ISO:1985`、`MF` | 添字に `NUMVAL` のような小数を持ち得る関数があり、それに渡す文字列を文が変える場合 | `a function which can have decimals in a subscript, with an argument which this statement can change` |
 | `IBM`、`ISO:1985`、`MF`、`RM` | `TALLYING` と `REPLACING` のある `INSPECT` で、`REPLACING` の後の関数がカウンタに依存する場合 | `INSPECT with TALLYING and REPLACING, with a function after REPLACING which depends on a counter` |
 
 次のものは Java への変換だけが拒否します。`run` とコンパイルしたプログラムは実行します。

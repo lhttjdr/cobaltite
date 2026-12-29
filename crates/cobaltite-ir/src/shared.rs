@@ -49,7 +49,9 @@ fn receivers(o: &Operation) -> Vec<&Place> {
 }
 
 /// The pairs of the operands of an operation of the statement with this name.
-fn pairs(family: Overlapping, statement: &str, operation: &Operation) -> Vec<Pair> {
+///
+/// `is_copy`: a MOVE of what is held in a copy of its bytes, see `held.rs`. The place of the sender is that of the item.
+fn pairs(family: Overlapping, statement: &str, operation: &Operation, is_copy: bool) -> Vec<Pair> {
     let mut out = Pairs { family, all: Vec::new(), late: None };
     let is_file = matches!(statement, "readStatement" | "returnStatement" | "writeStatement" | "rewriteStatement" | "releaseStatement");
     match operation {
@@ -73,6 +75,17 @@ fn pairs(family: Overlapping, statement: &str, operation: &Operation) -> Vec<Pai
             for (n, t) in to.iter().enumerate() {
                 out.late = Some(Late { first: None, second: n });
                 let is_text = |p: &Place| matches!(&*p.kind, Kind::Text | Kind::RightText);
+                // A copy does not have what is there when characters go one by one.
+                if is_copy && is_text(from) && is_text(t) {
+                    match family {
+                        Overlapping::Ibm => out.add(from, t, Allows::Fill, true),
+                        Overlapping::MicroFocus => {
+                            out.add(from, t, Allows::ByteMode, true);
+                            out.add(from, t, Allows::Copy, false);
+                        }
+                    }
+                    continue;
+                }
                 let allows = match family {
                     _ if !is_text(from) || !is_text(t) => itself(from, t),
                     // Not to a justified item, whose characters go to its end.
@@ -407,7 +420,18 @@ impl Lowerer<'_> {
     pub(crate) fn check_shared(&mut self, operation: &Operation, node: &Tree) {
         let (Some(family), Some((block, at))) = (self.program.settings.overlapping_operands(), self.shared_at) else { return };
         let Some(statement) = node.name().filter(|n| n.ends_with("Statement")) else { return };
-        let mut pairs = pairs(family, statement, operation);
+        // What a MOVE sends from a copy of its bytes is looked at where it is in the program.
+        let sent = match operation {
+            Operation::Move { from: Operand::Item(from), to } => {
+                self.item_of_sender(from).map(|item| Operation::Move { from: Operand::Item(Place { kind: from.kind.clone(), ..item.clone() }), to: to.clone() })
+            }
+            _ => None,
+        };
+        let is_copy = sent.is_some();
+        let operation = sent.as_ref().unwrap_or(operation);
+        // The receivers of its operations before this one, as those of one operation.
+        let before: Vec<Place> = self.turn.as_ref().map(|t| t.changed_by_move()).unwrap_or_default();
+        let mut pairs = pairs(family, statement, operation, is_copy);
         // STRING, UNSTRING and INSPECT find all their operands before they change anything (HRLHLHPDFC0B, HRLHLHPDF90C; pp. 387, 487 and
         // 498 of the Language Reference of Enterprise COBOL 6.4), MOVE and arithmetic each receiver when its turn comes.
         let receivers = receivers(operation);
@@ -427,12 +451,15 @@ impl Lowerer<'_> {
                 }
                 return !on.iter().any(|d| can_share(d, &p.a) || self.files.iter().flatten().any(|f| gets(f).iter().any(|g| can_share(d, g))));
             }
-            if let Some(late) = late {
+            // Who moves the copy has to know whether it fills this receiver.
+            if p.allows == Allows::Fill {
+                p.late = late;
+            } else if let Some(late) = late {
                 // What an earlier receiver, as a first operand, is numbered by.
-                if late.first.is_some() {
+                if late.first.is_some() || !before.is_empty() {
                     inside(&p.a, &mut on);
                 }
-                if receivers[..late.second].iter().any(|c| on.iter().any(|d| can_share(d, c))) {
+                if before.iter().chain(receivers[..late.second].iter().copied()).any(|c| on.iter().any(|d| can_share(d, c))) {
                     p.late = Some(late);
                 }
             }

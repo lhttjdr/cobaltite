@@ -2020,6 +2020,14 @@ impl<'a> Machine<'a> {
                     Operand::Item(p) => Some(self.range(p)?),
                     _ => None,
                 };
+                if let (Some((p, size)), Some(at)) = (cobaltite_ir::held::copied_part(operation), &source_at) {
+                    let width = p.part.as_ref().map_or(1, |part| part.width);
+                    let start = self.range(&Place { part: None, ..p.clone() })?.start;
+                    if at.len() > size {
+                        let text = cobaltite_runtime::shared::copy_too_short(&p.name, (at.start - start) / width + 1, at.len() / width, size / width);
+                        return Err(Problem::Text(text));
+                    }
+                }
                 let mut copy = source_at.clone().map_or_else(Vec::new, |at| self.memory[at].to_vec());
                 // Whether no target can change where the source is.
                 let fixed = to.len() <= 1 || matches!(from, Operand::Item(p) if p.subscripts.is_empty() && p.slides.is_none() && p.cut.is_none() && p.part.is_none());
@@ -2037,7 +2045,8 @@ impl<'a> Machine<'a> {
                 };
                 let mut moved_over = false;
                 for (i, t) in to.iter().enumerate() {
-                    self.shares_late(&mut late, i)?;
+                    let sent_at = source_at.as_ref().map(|at| (&copy[..], at.start));
+                    let filled = self.shares_late(&mut late, i, sent_at)?;
                     // [GC] What is there now, as an earlier target can have changed it, or the number of occurrences which tells
                     // how long it is and where.
                     if let (Operand::Item(p), true) = (from, again && i > 0) {
@@ -2051,8 +2060,10 @@ impl<'a> Machine<'a> {
                         }
                         source_at = Some(at);
                     }
+                    // [IBM] One character fills it, with what is not known of the first ones.
+                    let fill = filled.map(|_| vec![copy[0]; copy.len()]);
                     let source = match from {
-                        Operand::Item(p) => Source::Item(&p.kind, &copy),
+                        Operand::Item(p) => Source::Item(&p.kind, fill.as_ref().unwrap_or(&copy)),
                         other => constant(other),
                     };
                     let range = self.range(t)?;
@@ -2086,7 +2097,7 @@ impl<'a> Machine<'a> {
                         _ => None,
                     };
                     // What is not known of characters which go one by one.
-                    let mut over = None;
+                    let mut over = filled.filter(|_| !taken.is_empty()).map(|distance| cobaltite_runtime::unknown::moved_over(&taken, distance, copy.len()));
                     if let Some((at, distance, p)) = overlap {
                         let by_bytes = byte_moves.unwrap_or(fills);
                         // What is there now: an earlier target can have changed it.
@@ -2154,10 +2165,10 @@ impl<'a> Machine<'a> {
                 let stored = self.rules().remainder_of_stored_quotient().then(|| statements::stored_quotient(&quotient.to.kind));
                 let result = self.arithmetic(*checked, |_| Ok(statements::limited_division(a, b, scale, quotient.rounded, most, stored)?))?;
                 let Some((rounding, rest)) = result else { return Ok(()) };
-                self.shares_late(&mut late, 0)?;
+                self.shares_late(&mut late, 0, None)?;
                 self.store(quotient, rounding, *checked, *unchecked)?;
                 if self.outcome == Outcome::Succeeded {
-                    self.shares_late(&mut late, 1)?;
+                    self.shares_late(&mut late, 1, None)?;
                     self.put_result(remainder, rest, false, *checked, *unchecked)?;
                 }
             }
@@ -2263,7 +2274,7 @@ impl<'a> Machine<'a> {
                         continue;
                     }
                     let (a, b) = (self.range(&p.a)?, self.range(&p.b)?);
-                    self.shares(statement, p, &a, &b)?;
+                    self.shares(statement, p, &a, &b, None)?;
                 }
             }
             Operation::Fail(text) => return Err(Problem::Text(text.clone())),
@@ -2315,31 +2326,49 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
-    /// Asks the point URR061 if two operands which start and end there share a byte.
-    fn shares(&self, statement: &str, p: &cobaltite_ir::shared::Pair, a: &Range<usize>, b: &Range<usize>) -> Result1<()> {
+    /// Asks the point URR061 if two operands which start and end there share a byte. [IBM] Gives how far behind the start of what is sent the
+    /// receiver starts, if its first characters up to there fill it, which the copy that is sent does not have
+    /// (`cobaltite_runtime::shared::fills_from_copy`).
+    fn shares(&self, statement: &str, p: &cobaltite_ir::shared::Pair, a: &Range<usize>, b: &Range<usize>, copy: Option<(&[u8], usize)>) -> Result1<Option<usize>> {
+        use cobaltite_runtime::shared::Allows;
         // [IBM] Whether they are all the same has to be known; one is.
-        if p.allows == cobaltite_runtime::shared::Allows::Characters && a.start + 1 < b.start && b.start < a.end && b.len() <= a.len() {
+        if p.allows == Allows::Characters && a.start + 1 < b.start && b.start < a.end && b.len() <= a.len() {
             self.check_known_at(&(a.start..b.start), &p.a.name)?;
         }
-        let sent = |n: usize| self.memory.peek(a.start..a.start + n).to_vec();
+        cobaltite_runtime::shared::refused_copy(p.allows, a, b, &p.a.name).map_err(Problem::Text)?;
+        // [IBM] What is sent is in the copy, not where it was.
+        if let (Allows::Fill, Some((bytes, at))) = (p.allows, copy) {
+            if a.start + 1 < b.start && b.start < a.end && b.len() <= a.len() {
+                self.check_known_at(&(at..at + b.start - a.start), &p.a.name)?;
+            }
+            if let Some(distance) = cobaltite_runtime::shared::fills_from_copy(p.allows, a, b, bytes) {
+                return Ok(Some(distance));
+            }
+        }
+        let sent = |n: usize| match copy {
+            Some((bytes, _)) if p.allows == Allows::Fill => bytes[..n].to_vec(),
+            _ => self.memory.peek(a.start..a.start + n).to_vec(),
+        };
         if cobaltite_runtime::shared::is_undefined(p.allows, a, b, sent) {
             cobaltite_runtime::shared::undefined(statement, &p.a.name, &p.b.name, self.policy()).map_err(Problem::Text)?;
         }
-        Ok(())
+        Ok(None)
     }
 
-    /// Before the receiver `n` of an operation is changed: the pairs which are asked then, see `cobaltite_ir::shared::Late`.
-    fn shares_late(&self, late: &mut [LateShares], n: usize) -> Result1<()> {
+    /// Before the receiver `n` of an operation is changed: the pairs which are asked then, see `cobaltite_ir::shared::Late`. `copy`: what
+    /// the operation sends, and where it is. Gives what [`Self::shares`] does.
+    fn shares_late(&self, late: &mut [LateShares], n: usize, copy: Option<(&[u8], usize)>) -> Result1<Option<usize>> {
+        let mut fills = None;
         for (statement, p, first) in late {
             let when = p.late.expect("asked late");
             if when.first == Some(n) {
                 *first = Some(self.range(&p.a)?);
             }
             if let (true, Some(a)) = (when.second == n, &*first) {
-                self.shares(statement, p, a, &self.range(&p.b)?)?;
+                fills = self.shares(statement, p, a, &self.range(&p.b)?, copy)?.or(fills);
             }
         }
-        Ok(())
+        Ok(fills)
     }
 
     /// Evaluates the value of an arithmetic statement, and sets the receivers in turn.
@@ -2347,7 +2376,7 @@ impl<'a> Machine<'a> {
         let mut late = std::mem::take(&mut self.late_shares);
         let Some(value) = self.arithmetic(checked, |m| m.value_of::<N>(value, None))? else { return Ok(()) };
         for (n, s) in stores.iter().enumerate() {
-            self.shares_late(&mut late, n)?;
+            self.shares_late(&mut late, n, None)?;
             let number = match &s.with {
                 None => Some(value.clone()),
                 Some(e) => self.arithmetic(checked, |m| m.value_of(e, Some(&value)))?,
@@ -2372,12 +2401,12 @@ impl<'a> Machine<'a> {
         let stored = self.rules().remainder_of_stored_quotient().then(|| statements::stored_quotient(&quotient.to.kind));
         let remainder = statements::remainder_after(&a, &b, &all, scale, stored)?;
         // GnuCOBOL sets the remainder even if the quotient is too large.
-        self.shares_late(&mut late, 0)?;
+        self.shares_late(&mut late, 0, None)?;
         self.store(quotient, all, checked, unchecked)?;
         if self.outcome == Outcome::Failed && !self.rules().is_exact() {
             return Ok(());
         }
-        self.shares_late(&mut late, 1)?;
+        self.shares_late(&mut late, 1, None)?;
         self.put_result(rest, remainder, false, checked, unchecked)
     }
 

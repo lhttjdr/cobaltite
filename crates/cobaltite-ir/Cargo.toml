@@ -12,3 +12,7 @@ cobaltite-rules = { path = "../cobaltite-rules" }
 cobaltite-runtime = { path = "../cobaltite-runtime" }
 cobaltite-semantics = { path = "../cobaltite-semantics" }
 num-bigint = "0.4"
+
+[dev-dependencies]
+# The programs of the tests of when.rs.
+cobaltite-parser = { path = "../cobaltite-parser" }

@@ -936,7 +936,7 @@ Micro Focus では次のものも含みます：
 
 | | 状態 |
 | --- | --- |
-| `MOVE`、`INITIALIZE`、`SET`、`ROUNDED` と `ON SIZE ERROR` を伴う算術 | ◐ 指数は 1 から 100 の整数定数だけ、IBM では -100 から -1 も、また浮動小数点では任意。GnuCOBOL では任意の指数、Micro Focus では任意の整数。Micro Focus で値が未定義になる `ON SIZE ERROR` なしのサイズエラーは、`run` と同じくプログラムを終えます（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)）。Micro Focus では `MOVE` の指標は拒否し、整数でない文字定数は警告とともにゼロになります（[numbers](../../using/numbers.md)） |
+| `MOVE`、`INITIALIZE`、`SET`、`ROUNDED` と `ON SIZE ERROR` を伴う算術 | ◐ 指数は 1 から 100 の整数定数だけ、IBM では -100 から -1 も、また浮動小数点では任意。GnuCOBOL では任意の指数、Micro Focus では任意の整数。Micro Focus で値が未定義になる `ON SIZE ERROR` なしのサイズエラーは、`run` と同じくプログラムを終えます（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)）。Micro Focus では `MOVE` の指標は拒否し、整数でない文字定数は警告とともにゼロになります（[numbers](../../using/numbers.md)）。未対応：二つの作用対象の添字に同じ関数があり、その間に `MOVE` が引数を変える場合。Micro Focus では、関数を `RETURN-CODE` と、それを添字とする編集項目に `MOVE` する場合も未対応（[書き換え方](../../using/move-subscripts.md#what-stops-now)） |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、リテラル付きの `STOP`、`DISPLAY`、`SEARCH` | ◐ Micro Focus では、`WHEN` と `PERFORM-TYPE` の一部の形に未対応（[一覧](#micro-focus-の-perform略記した条件set-to-true)）。リテラル付きの `STOP` は SC27-8713-03 の 457 ページのとおり。画面を使う実行では拒否します |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` と `MERGE` の `COLLATING SEQUENCE` | ✔ 文字の比較、キー、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`、方言の規則が求める場合は `ORD` と `CHAR` にも |
 | Micro Focus の `NATIVE"EBCDIC"`（`CHARSET"EBCDIC"` なし） | ◐ `cobaltite run` と同じ（[ガイド](../../using/directives.md#nativeebcdic-での文字の順序)） |

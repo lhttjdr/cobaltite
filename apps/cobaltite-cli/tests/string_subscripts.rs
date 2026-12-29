@@ -319,18 +319,17 @@ fn subscripts_which_are_computed_sc27_8713_p498_iso_xvii_69_mf_hrlhlhpdfc0b() {
         }
     }
 
-    // A position is made an integer, which is kept; the text of NUMVAL and its result with decimals, as a subscript, are not.
+    // A position is made an integer, which is kept.
     let data = data.replace("X PIC X VALUE \"2\"", "X PIC X VALUE \"3\"") + ". 01 T. 02 E PIC X OCCURS 4";
     let source = program(&data, &[split, "    X L(FUNCTION NUMVAL(X):1)", "DISPLAY X L"]);
     for dialect in ["IBM", "ISO:1985", "MF"] {
         f.all_show(dialect, &source, "2--x-\n");
     }
-    let source = program(&data, &["DISPLAY \"NO\"", split, "    X E(FUNCTION NUMVAL(X))"]);
-    let message = "not supported: a function which can have decimals in a subscript, with an argument which this statement can change";
+
+    // The text which NUMVAL gets is kept: E(3) is that of before the statement (design/cases/evaluate-when.tsv, WHN-141).
+    let source = program(&data, &["MOVE \"----\" TO T", split, "    X E(FUNCTION NUMVAL(X))", "DISPLAY X T"]);
     for dialect in ["IBM", "ISO:1985", "MF"] {
-        f.refused(&f.cobaltite("run", dialect, &source, &[]), message);
-        f.refused(&f.cobaltite("compile", dialect, &source, &["--emit-llvm".into(), "-o".into(), "x".into()]), message);
-        f.refused(&f.java(dialect, &source), message);
+        f.all_show(dialect, &source, "2--x-\n");
     }
 }
 

@@ -7,23 +7,24 @@ use std::ops::Range;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_runtime::{Kind, Number};
+use cobaltite_rules::options::Overlapping;
+use cobaltite_runtime::{Decimal, Kind, Number};
 
 use crate::lower::Lowerer;
 use crate::syntax::{error, Result};
-use crate::checks::operand;
-use crate::unknown::{expression_uses, place_uses, places};
-use crate::{Area, Cut, Expression, Given, Operand, Operation, Phrase, Place, Region};
+use crate::checks::{expression, inside, operand, place};
+use crate::unknown::places;
+use crate::{Area, Cut, Every, Expression, Given, NumberCall, Operand, Operation, Part, Phrase, Place, Region, Slides, TextCall};
 
 /// Whether two places of one area have bytes in common.
-fn overlap(a: &Place, b: &Place) -> bool {
+pub(crate) fn overlap(a: &Place, b: &Place) -> bool {
     let (x, y): (Range<usize>, Range<usize>) = (a.extent(), b.extent());
     a.area == b.area && x.start < y.end && y.start < x.end
 }
 
 /// Whether two places can have bytes in common. A parameter, and what a pointer says, can be any storage which has a
 /// name in the program. For what is only held: it is right also where they do not. A refusal asks [`Lowerer::shares`].
-fn can_share(a: &Place, b: &Place) -> bool {
+pub(crate) fn can_share(a: &Place, b: &Place) -> bool {
     if a.area == b.area {
         return overlap(a, b);
     }
@@ -33,7 +34,239 @@ fn can_share(a: &Place, b: &Place) -> bool {
 
 /// Whether where a place is, or how long, depends on what `changed` has.
 fn moves_with(p: &Place, changed: &[Place]) -> bool {
-    place_uses(p).into_iter().filter(|u| !std::ptr::eq(*u, p)).any(|u| changed.iter().any(|c| can_share(u, c)))
+    tells_where(p).iter().any(|u| changed.iter().any(|c| can_share(u, c)))
+}
+
+// The names of the hidden items: they have no item of the program and lie in its own storage. `when.rs` and Java find them by these.
+
+/// A number which tells where an operand is, or how long, as it was before the statement changed it.
+pub const NUMBER_HELD: &str = "a subscript";
+/// The bytes which a MOVE sends, as they were before the first receiver got them.
+pub const SENDER_HELD: &str = "(what a MOVE sends)";
+/// The bytes of an argument of a function which tells where an operand is.
+pub const ARGUMENT_HELD: &str = "(an argument)";
+/// The result of a function which a MOVE sends, for one of its receivers.
+pub const RESULT_HELD: &str = "(the result of a function)";
+
+/// Whether a place is all of a hidden item, as the operation has it which fills it.
+pub fn is_held_item(p: &Place) -> bool {
+    p.item.is_none() && p.area == Area::Own && [NUMBER_HELD, SENDER_HELD, ARGUMENT_HELD, RESULT_HELD].contains(&p.name.as_str())
+}
+
+/// The item whose bytes this operation copies, and the hidden item which has them then, if it is one of the kind `name`.
+pub fn copied<'a>(o: &'a Operation, name: &str) -> Option<(&'a Place, &'a Place)> {
+    let Operation::Move { from: Operand::Item(from), to } = o else { return None };
+    let [to] = &to[..] else { return None };
+    (is_held_item(to) && to.name == name).then_some((from, to))
+}
+
+/// Where a place starts in its area, if the source tells that.
+fn first_byte(p: &Place) -> Option<usize> {
+    let number = |e: &Expression| match e {
+        Expression::Number(n) if n.scale == 0 => usize::try_from(n.value - 1).ok(),
+        _ => None,
+    };
+    let mut at = p.address;
+    for s in &p.subscripts {
+        at += number(&s.value)? * s.stride;
+    }
+    if let Some(part) = &p.part {
+        at += number(&part.start)? * part.width;
+    }
+    p.slides.is_none().then_some(at)
+}
+
+/// What a MOVE sends and one of its receivers can change.
+#[derive(Clone, Debug)]
+pub(crate) struct Sender {
+    /// The item in the program.
+    item: Place,
+    /// Where it is taken from for the receivers after the first one: the item with what tells where it is held, or its bytes in
+    /// [`SENDER_HELD`].
+    held: Place,
+}
+
+/// The item of a table with the subscript ALL, as long as all its occurrences: `checks.rs` has only the first one.
+fn all_of(e: &Every) -> Place {
+    let more: usize = e.tables.iter().map(|t| t.stride * (t.max.max(1) as usize - 1)).sum();
+    Place { size: e.place.size + more, ..e.place.clone() }
+}
+
+/// All occurrences of each table with the subscript ALL which an expression uses.
+fn tables_of(e: &Expression, out: &mut Vec<Place>) {
+    match e {
+        Expression::Item(p) => tables_inside(p, out),
+        Expression::Function(f) => {
+            let NumberCall { function: _, text, numbers, texts, form: _ } = &**f;
+            text.iter().for_each(|o| tables_of_operand(o, out));
+            for n in numbers {
+                match n {
+                    Given::One(e) => tables_of(e, out),
+                    Given::Every(e) => tables_of_every(e, out),
+                }
+            }
+            texts.iter().for_each(|t| tables_of_text(t, out));
+        }
+        Expression::Negate(e) => tables_of(e, out),
+        Expression::Binary { left, right, .. } => {
+            tables_of(left, out);
+            tables_of(right, out);
+        }
+        Expression::Number(_) | Expression::Float(_) | Expression::Value(_) => {}
+    }
+}
+
+fn tables_of_text(t: &Given<Operand>, out: &mut Vec<Place>) {
+    match t {
+        Given::One(o) => tables_of_operand(o, out),
+        Given::Every(e) => tables_of_every(e, out),
+    }
+}
+
+fn tables_of_every(e: &Every, out: &mut Vec<Place>) {
+    out.push(all_of(e));
+    e.tables.iter().for_each(|t| tables_of(&t.count, out));
+    tables_inside(&e.place, out);
+}
+
+fn tables_of_operand(o: &Operand, out: &mut Vec<Place>) {
+    match o {
+        Operand::Item(p) => tables_inside(p, out),
+        Operand::Function(f) => {
+            let TextCall { function: _, arguments, numbers, part, is_national: _ } = &**f;
+            arguments.iter().for_each(|a| tables_of_text(a, out));
+            numbers.iter().for_each(|e| tables_of(e, out));
+            part.iter().for_each(|p| tables_of_part(p, out));
+        }
+        Operand::Text(_) | Operand::National(_) | Operand::Number(..) | Operand::Figurative(_) => {}
+    }
+}
+
+fn tables_of_part(p: &Part, out: &mut Vec<Place>) {
+    tables_of(&p.start, out);
+    p.length.iter().for_each(|e| tables_of(e, out));
+}
+
+fn tables_inside(p: &Place, out: &mut Vec<Place>) {
+    fn of_cut(c: &Cut, out: &mut Vec<Place>) {
+        tables_of(&c.count, out);
+        c.within.iter().for_each(|c| of_cut(c, out));
+    }
+    p.subscripts.iter().for_each(|s| tables_of(&s.value, out));
+    if let Some(slides) = &p.slides {
+        slides.before.iter().chain(slides.strides.iter().flatten()).chain(&slides.size).for_each(|c| of_cut(c, out));
+    }
+    p.cut.iter().for_each(|c| of_cut(c, out));
+    p.part.iter().for_each(|p| tables_of_part(p, out));
+}
+
+/// What `checks.rs` lists of an operand, and `tables` with all occurrences.
+fn with_tables(used: Vec<&Place>, mut tables: Vec<Place>) -> Vec<Place> {
+    tables.extend(used.into_iter().cloned());
+    tables
+}
+
+/// What tells where a place is, and how long.
+pub(crate) fn tells_where(p: &Place) -> Vec<Place> {
+    let (mut used, mut tables) = (Vec::new(), Vec::new());
+    inside(p, &mut used);
+    tables_inside(p, &mut tables);
+    with_tables(used, tables)
+}
+
+/// What the subscripts of a place use, without what else tells where it is.
+pub(crate) fn subscripts_of(p: &Place) -> Vec<Place> {
+    p.subscripts.iter().flat_map(|s| of_expression(&s.value)).collect()
+}
+
+/// The functions with decimals in what tells where a place is. One in the argument of another one is not here.
+fn functions_of<'a>(p: &'a Place, out: &mut Vec<&'a NumberCall>) {
+    fn of<'a>(e: &'a Expression, out: &mut Vec<&'a NumberCall>) {
+        match e {
+            Expression::Function(f) => out.push(f),
+            Expression::Negate(e) => of(e, out),
+            Expression::Binary { left, right, .. } => {
+                of(left, out);
+                of(right, out);
+            }
+            Expression::Item(_) | Expression::Number(_) | Expression::Float(_) | Expression::Value(_) => {}
+        }
+    }
+    fn of_cut<'a>(c: &'a Cut, out: &mut Vec<&'a NumberCall>) {
+        of(&c.count, out);
+        c.within.iter().for_each(|c| of_cut(c, out));
+    }
+    p.subscripts.iter().for_each(|s| of(&s.value, out));
+    if let Some(slides) = &p.slides {
+        slides.before.iter().chain(slides.strides.iter().flatten()).chain(&slides.size).for_each(|c| of_cut(c, out));
+    }
+    p.cut.iter().for_each(|c| of_cut(c, out));
+    p.part.iter().flat_map(|p| std::iter::once(&p.start).chain(&p.length)).for_each(|e| of(e, out));
+}
+
+/// The functions with decimals in what tells where the operands of an operation are, those which it only changes too: the functions whose
+/// arguments can be held.
+pub fn located_functions(o: &Operation) -> Vec<&NumberCall> {
+    let mut out = Vec::new();
+    // `places` has what is read, and so no receiver of a MOVE.
+    places(o, None).unwrap_or_default().into_iter().chain(crate::when::operands(o).changed).for_each(|p| functions_of(p, &mut out));
+    out
+}
+
+/// The functions in what tells where a receiver is which is found at its turn, after an earlier one has changed an argument: they do not have
+/// the value which they had before the statement. `operations`: those of a statement, in their order.
+pub fn late_functions<'a>(operations: &[&'a Operation]) -> Vec<&'a NumberCall> {
+    let (mut late, mut changed) = (Vec::new(), Vec::<&Place>::new());
+    for p in operations.iter().flat_map(|o| crate::when::operands(o).changed) {
+        let mut functions = Vec::new();
+        functions_of(p, &mut functions);
+        late.extend(functions.into_iter().filter(|f| uses_of_function(f).iter().any(|u| changed.iter().any(|c| can_share(u, c)))));
+        changed.push(p);
+    }
+    late
+}
+
+/// The part of an item in LINKAGE whose bytes an operation copies, and the size of the copy, where only the run knows how long the part is:
+/// it can be longer than its item, and then the run ends before anything is changed (`cobaltite_runtime::shared::copy_too_short`).
+pub fn copied_part(o: &Operation) -> Option<(&Place, usize)> {
+    let (from, to) = copied(o, SENDER_HELD).or_else(|| copied(o, ARGUMENT_HELD))?;
+    let is_told = from.part.as_ref()?.length.as_ref().is_none_or(|e| matches!(e, Expression::Number(_)));
+    let is_in_linkage = matches!(from.area, Area::Parameter(_) | Area::OuterParameter(..) | Area::Based(_) | Area::OuterBased(..) | Area::Address(_));
+    (!is_told && is_in_linkage).then_some((from, to.size))
+}
+
+/// Whether an operation copies what a MOVE sends.
+pub fn is_sender_copy(o: &Operation) -> bool {
+    matches!(o, Operation::Move { to, .. } if matches!(&to[..], [to] if is_held_item(to) && to.name == SENDER_HELD))
+}
+
+/// What the arguments of a function use.
+pub fn uses_of_function(f: &NumberCall) -> Vec<Place> {
+    of_expression(&Expression::Function(Box::new(f.clone())))
+}
+
+/// A place, with what tells where it is.
+pub(crate) fn of_place(p: &Place) -> Vec<Place> {
+    let (mut used, mut tables) = (Vec::new(), Vec::new());
+    place(p, &mut used);
+    tables_inside(p, &mut tables);
+    with_tables(used, tables)
+}
+
+/// What an operand uses.
+pub(crate) fn of_operand(o: &Operand) -> Vec<Place> {
+    let (mut used, mut tables) = (Vec::new(), Vec::new());
+    operand(o, &mut used);
+    tables_of_operand(o, &mut tables);
+    with_tables(used, tables)
+}
+
+/// What a number uses.
+pub(crate) fn of_expression(e: &Expression) -> Vec<Place> {
+    let (mut used, mut tables) = (Vec::new(), Vec::new());
+    expression(e, &mut used);
+    tables_of(e, &mut tables);
+    with_tables(used, tables)
 }
 
 /// The places which STRING and UNSTRING change while they go on.
@@ -196,14 +429,198 @@ impl Lowerer<'_> {
 
     /// [`moves_with`] for a refusal.
     fn moves(&self, p: &Place, changed: &[Place]) -> bool {
-        place_uses(p).into_iter().filter(|u| !std::ptr::eq(*u, p)).any(|u| changed.iter().any(|c| self.shares(u, c)))
+        tells_where(p).iter().any(|u| changed.iter().any(|c| self.shares(u, c)))
     }
 
     /// Whether an operand uses something of what is changed, for a refusal.
     fn depends(&self, o: &Operand, changed: &[Place]) -> bool {
-        let mut used = Vec::new();
-        operand(o, &mut used);
-        used.iter().any(|u| changed.iter().any(|c| self.shares(u, c)))
+        of_operand(o).iter().any(|u| changed.iter().any(|c| self.shares(u, c)))
+    }
+
+    /// Whether the receivers of a MOVE have to get their values one after the other, each before the next one is found: where one of them
+    /// goes through a number of its own ([`Self::goes_through_number`]), and what is in one of two tells where the other one is. Else
+    /// those come after the others, in fewer operations.
+    pub(crate) fn needs_turns(&self, to: &[(Place, Rc<Tree>)]) -> bool {
+        to.iter().enumerate().filter(|(_, (a, _))| self.goes_through_number(a)).any(|(i, (a, _))| {
+            let others = to.iter().enumerate().filter(|(j, _)| *j != i);
+            others.into_iter().any(|(_, (b, _))| moves_with(b, std::slice::from_ref(a)) || moves_with(a, std::slice::from_ref(b)))
+        })
+    }
+
+    /// Whether an operand uses something which `changed` can have, for what is held.
+    pub(crate) fn can_depend(o: &Operand, changed: &[Place]) -> bool {
+        of_operand(o).iter().any(|u| changed.iter().any(|c| can_share(u, c)))
+    }
+
+    /// Keeps the item which a MOVE sends, if it is found once and one of `changed` can change it or what tells where it is: from here on
+    /// [`Self::sent_now`] has it.
+    pub(crate) fn hold_sender(&mut self, from: &Operand, changed: &[Place], s: &Tree) -> Result<()> {
+        let p = match from {
+            Operand::Item(p) if self.is_sent_once(p) => p,
+            // A function is computed once (`results_in_turns`), and the others are always the same.
+            Operand::Item(_) | Operand::Function(_) | Operand::Text(_) | Operand::National(_) | Operand::Number(..) | Operand::Figurative(_) => return Ok(()),
+        };
+        if !Self::can_depend(from, changed) {
+            return Ok(());
+        }
+        let mut held = p.clone();
+        self.hold_item(&mut held, SENDER_HELD, changed, s)?;
+        self.sender = Some(Sender { item: p.clone(), held });
+        // The operands are looked at where they are then, and nothing of the program is changed yet.
+        self.check_after_held();
+        Ok(())
+    }
+
+    /// The place from which the item `p`, or another view of it, is sent to the receivers after the first one.
+    pub(crate) fn sent_now(&self, p: Place) -> Place {
+        match &self.sender {
+            Some(Sender { item, held }) if (item.area, item.address, item.item, item.size) == (p.area, p.address, p.item, p.size) => Place { kind: p.kind, ..held.clone() },
+            _ => p,
+        }
+    }
+
+    /// The item of which this place is a copy, for the check of operands which share storage: they are looked at where they are in
+    /// the program.
+    pub(crate) fn item_of_sender(&self, p: &Place) -> Option<&Place> {
+        self.sender_items.iter().find(|(address, _)| p.item.is_none() && p.area == Area::Own && p.address == *address).map(|(_, item)| item)
+    }
+
+    /// [MF] Characters go one by one to an item which starts within them, and what is there then is sent: no copy has that. So refuses a MOVE of the characters of `p` to `later`, if one of `changed` before it is in the same storage and it can start behind the
+    /// first byte of `p`. Two items which only might be one storage are looked at when the program runs (`shared.rs`).
+    pub(crate) fn check_within_sender(&self, p: &Place, changed: &[Place], later: &Place, s: &Tree) -> Result<()> {
+        let is_text = matches!(&*later.kind, Kind::Text | Kind::RightText);
+        if self.program.settings.overlapping_operands() != Some(Overlapping::MicroFocus) || !is_text || !changed.iter().any(|c| overlap(p, c)) || !overlap(p, later) {
+            return Ok(());
+        }
+        let can_start_behind = match (first_byte(p), first_byte(later)) {
+            (Some(a), Some(b)) => a < b,
+            _ => true,
+        };
+        match can_start_behind {
+            true => error(s, format!("not supported: moving {} to itself or to what is in the same record, and then its characters to {}, which can start within it", p.name, later.name)),
+            false => Ok(()),
+        }
+    }
+
+    /// Makes an item the one which it is now, whatever happens to `changed`. What only tells where it is goes into numbers, and the item is
+    /// read where it is. One which can get other contents is copied, all its bytes as they are, so that a group gets signs and digits
+    /// which are not valid too.
+    fn hold_item(&mut self, p: &mut Place, name: &str, changed: &[Place], s: &Tree) -> Result<()> {
+        let is_changed = changed.iter().any(|c| can_share(p, c));
+        self.hold(p, changed, s)?;
+        if is_changed {
+            *p = self.bytes_held(p.clone(), name, s);
+        }
+        Ok(())
+    }
+
+    /// Copies the bytes which `held` finds, and gives the place which has them, with its name, its kind, its length and its part.
+    fn bytes_held(&mut self, held: Place, name: &str, s: &Tree) -> Place {
+        let bytes = Rc::new(Kind::Text);
+        // A part with a length is copied alone, as the whole item of a parameter can be longer than what was passed.
+        let (from, part) = match &held.part {
+            Some(part) if part.length.is_some() => {
+                let first = Part { start: Expression::Number(Decimal::new(1, 0)), ..(**part).clone() };
+                (Place { kind: bytes, ..held.clone() }, Some(Box::new(first)))
+            }
+            part => (Place { kind: bytes, part: None, ..held.clone() }, part.clone()),
+        };
+        // A part can go on behind its item: what a literal says of its length has room.
+        let literal = held.part.as_ref().and_then(|part| match part.length.as_ref()? {
+            Expression::Number(n) => Some(usize::try_from(n.to_integer()?).ok()? * part.width),
+            _ => None,
+        });
+        let to = self.temporary(name, held.size.max(literal.unwrap_or(0)));
+        self.for_the_call(&to);
+        if name == SENDER_HELD {
+            self.sender_items.push((to.address, held.clone()));
+        }
+        self.add(Operation::Move { from: Operand::Item(from), to: vec![to.clone()] }, s);
+        let slides = held.slides.map(|of| Box::new(Slides { before: Vec::new(), strides: Vec::new(), ..*of }));
+        Place { name: held.name, kind: held.kind, cut: held.cut, slides, part, ..to }
+    }
+
+    /// A hidden item for what a function gives to this receiver, with its kind and its longest size.
+    pub(crate) fn result_for(&mut self, to: &Place) -> Place {
+        let result = Place { kind: to.kind.clone(), ..self.temporary(RESULT_HELD, to.size) };
+        self.for_the_call(&result);
+        result
+    }
+
+    /// Holds the arguments of a function which can have decimals, so that it gives the same later: numbers as numbers, characters and tables
+    /// as their bytes.
+    fn hold_arguments(&mut self, f: &mut NumberCall, changed: &[Place], s: &Tree) -> Result<()> {
+        let NumberCall { function: _, text, numbers, texts, form: _ } = f;
+        text.iter_mut().try_for_each(|o| self.hold_operand(o, changed, s))?;
+        for n in numbers {
+            match n {
+                Given::One(e) => self.hold_value(e, changed, s)?,
+                Given::Every(e) => self.hold_every(e, changed, s)?,
+            }
+        }
+        texts.iter_mut().try_for_each(|t| self.hold_text(t, changed, s))
+    }
+
+    fn hold_text(&mut self, t: &mut Given<Operand>, changed: &[Place], s: &Tree) -> Result<()> {
+        match t {
+            Given::One(o) => self.hold_operand(o, changed, s),
+            Given::Every(e) => self.hold_every(e, changed, s),
+        }
+    }
+
+    fn hold_operand(&mut self, o: &mut Operand, changed: &[Place], s: &Tree) -> Result<()> {
+        match o {
+            Operand::Item(p) => self.hold_item(p, ARGUMENT_HELD, changed, s),
+            Operand::Function(f) => {
+                let TextCall { function: _, arguments, numbers, part, is_national: _ } = &mut **f;
+                arguments.iter_mut().try_for_each(|a| self.hold_text(a, changed, s))?;
+                numbers.iter_mut().try_for_each(|e| self.hold_value(e, changed, s))?;
+                part.iter_mut().flat_map(|p| std::iter::once(&mut p.start).chain(&mut p.length)).try_for_each(|e| self.hold_value(e, changed, s))
+            }
+            Operand::Text(_) | Operand::National(_) | Operand::Number(..) | Operand::Figurative(_) => Ok(()),
+        }
+    }
+
+    /// The same for a table with the subscript ALL: its copy starts where the first occurrence does and has the whole range, and the argument
+    /// points into it with its own subscripts and strides.
+    fn hold_every(&mut self, e: &mut Every, changed: &[Place], s: &Tree) -> Result<()> {
+        let all = all_of(e);
+        let is_changed = changed.iter().any(|c| can_share(&all, c));
+        for t in &mut e.tables {
+            self.hold_value(&mut t.count, changed, s)?;
+        }
+        self.hold(&mut e.place, changed, s)?;
+        if !is_changed {
+            return Ok(());
+        }
+        let own: usize = e.place.subscripts.iter().map(|s| s.stride * (s.max.max(1) as usize - 1)).sum();
+        // As long as the count says, as a parameter can be shorter than its description. The bytes behind the last occurrence are none of the
+        // argument's.
+        let cut = match (&e.tables[..], &e.place.subscripts[..]) {
+            ([t], []) if !matches!(t.count, Expression::Number(_)) => Some(Box::new(Cut {
+                count: t.count.clone(),
+                max: t.max,
+                min: t.min,
+                least: t.least,
+                is_point: t.is_point,
+                stride: t.stride,
+                is_inside: false,
+                within: Vec::new(),
+            })),
+            _ => None,
+        };
+        let from = Place { size: all.size + own, kind: Rc::new(Kind::Text), subscripts: Vec::new(), cut, slides: None, part: None, ..e.place.clone() };
+        let to = self.temporary(ARGUMENT_HELD, from.size);
+        self.for_the_call(&to);
+        self.add(Operation::Move { from: Operand::Item(from), to: vec![to.clone()] }, s);
+        for subscript in &mut e.place.subscripts {
+            // [MF] Where it may lead to with NOBOUND: only what was copied is there.
+            if let Some(within) = &mut subscript.within {
+                (within.from, within.to) = (to.address, to.address + to.size);
+            }
+        }
+        (e.place.area, e.place.address, e.place.item) = (to.area, to.address, None);
+        Ok(())
     }
 
     /// Makes the place the one which it is now, whatever happens to `changed`.
@@ -230,6 +647,52 @@ impl Lowerer<'_> {
         Ok(())
     }
 
+    /// Before the pairs of a group which CORRESPONDING gives its items, the number `n` of `groups`: the subscripts of the groups which an
+    /// earlier pair can change are held, each in one hidden item for all pairs. What is sent is found once for all groups, or in RM/COBOL
+    /// once for each; what tells how long an item is stays that of the turn of its pair (design/evaluate-when.md).
+    pub(crate) fn hold_groups(&mut self, groups: &mut [Vec<(Place, Place)>], n: usize, s: &Tree) -> Result<()> {
+        if !self.finds_groups_once() {
+            return Ok(());
+        }
+        // The last pair changes nothing which one of them uses later.
+        let but_last = |pairs: &[Vec<(Place, Place)>]| -> Vec<Place> {
+            let all: Vec<Place> = pairs.iter().flatten().map(|(_, to)| to.clone()).collect();
+            all[..all.len().saturating_sub(1)].to_vec()
+        };
+        let before = (self.current, self.blocks[self.current].operations.len());
+        let sent = match (self.moves_to_each_group(), n) {
+            (true, n) => n..n + 1,
+            (false, 0) => 0..groups.len(),
+            (false, n) => n..n,
+        };
+        let changed = but_last(&groups[sent.clone()]);
+        self.hold_subscripts(groups[sent].iter_mut().flatten().map(|(from, _)| from), &changed, s)?;
+        let changed = but_last(&groups[n..n + 1]);
+        self.hold_subscripts(groups[n].iter_mut().map(|(_, to)| to), &changed, s)?;
+        let earlier: Vec<Place> = groups[..n].iter().flatten().map(|(_, to)| to.clone()).collect();
+        // The operands are looked at where they are then: where a group before this one tells that, not before it has its items.
+        let is_moved = groups[n].iter().any(|(from, to)| [from, to].into_iter().any(|p| subscripts_of(p).iter().any(|u| earlier.iter().any(|c| can_share(u, c)))));
+        if is_moved || before != (self.current, self.blocks[self.current].operations.len()) {
+            self.check_after_held();
+        }
+        Ok(())
+    }
+
+    /// Holds the subscripts of these places alone, the same one once.
+    fn hold_subscripts<'p>(&mut self, places: impl Iterator<Item = &'p mut Place>, changed: &[Place], s: &Tree) -> Result<()> {
+        let mut held: Vec<(String, Expression)> = Vec::new();
+        for subscript in places.flat_map(|p| &mut p.subscripts) {
+            let then = format!("{:?}", subscript.value);
+            if let Some((_, now)) = held.iter().find(|(of, _)| *of == then) {
+                subscript.value = now.clone();
+                continue;
+            }
+            self.hold_value(&mut subscript.value, changed, s)?;
+            held.push((then, subscript.value.clone()));
+        }
+        Ok(())
+    }
+
     fn hold_cut(&mut self, cut: &mut Cut, changed: &[Place], s: &Tree) -> Result<()> {
         self.hold_value(&mut cut.count, changed, s)?;
         cut.within.iter_mut().try_for_each(|c| self.hold_cut(c, changed, s))
@@ -238,10 +701,9 @@ impl Lowerer<'_> {
     /// Holds the items which an expression uses, not its result: one with decimals is no subscript, and is told as such where
     /// the operand is used.
     fn hold_value(&mut self, e: &mut Expression, changed: &[Place], s: &Tree) -> Result<()> {
-        if !expression_uses(e).into_iter().any(|u| changed.iter().any(|c| can_share(u, c))) {
+        if !of_expression(e).iter().any(|u| changed.iter().any(|c| can_share(u, c))) {
             return Ok(());
         }
-        let is_shared = expression_uses(e).into_iter().any(|u| changed.iter().any(|c| self.shares(u, c)));
         match e {
             Expression::Item(p) => {
                 let now = self.item_held(p);
@@ -255,20 +717,7 @@ impl Lowerer<'_> {
                 self.hold_value(right, changed, s)?;
             }
             Expression::Function(f) if f.form.decimals == 0 && !f.is_float() => self.settle(e, s),
-            Expression::Function(f) => {
-                if f.text.is_some() || !f.texts.is_empty() || f.numbers.iter().any(|n| matches!(n, Given::Every(_))) {
-                    // Where the two only might be the same, as with a parameter, it stays as it is.
-                    if !is_shared {
-                        return Ok(());
-                    }
-                    return error(s, "not supported: a function which can have decimals in a subscript, with an argument which this statement can change");
-                }
-                for n in &mut f.numbers {
-                    if let Given::One(e) = n {
-                        self.hold_value(e, changed, s)?;
-                    }
-                }
-            }
+            Expression::Function(f) => self.hold_arguments(f, changed, s)?,
             Expression::Number(_) | Expression::Float(_) | Expression::Value(_) => {}
         }
         Ok(())
@@ -279,9 +728,9 @@ impl Lowerer<'_> {
         match &*p.kind {
             Kind::Number(n) if n.digits <= 18 && (0..=n.digits as i32).contains(&n.scale) => {
                 let kind = Rc::new(Kind::Number(Number { scale: n.scale, ..self.native(18) }));
-                Place { kind, ..self.temporary("a subscript", 8) }
+                Place { kind, ..self.temporary(NUMBER_HELD, 8) }
             }
-            _ => Place { kind: p.kind.clone(), ..self.temporary("a subscript", p.size) },
+            _ => Place { kind: p.kind.clone(), ..self.temporary(NUMBER_HELD, p.size) },
         }
     }
 }

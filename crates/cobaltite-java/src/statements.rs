@@ -14,6 +14,7 @@ use cobaltite_semantics::ItemId;
 use crate::areas::assigned;
 use crate::data::{description_of, expression};
 use crate::functions::has_function_to_call_once;
+use crate::held::{is_mark, is_number_held, Kept, Looks};
 use crate::hexadecimal::divides_in_fixed_point;
 use crate::names::Scope;
 use crate::numbers::{decimals_of, is_native, is_scaled, largest_stored, shifted, storage, without, Num, Type, PRIMARY};
@@ -219,8 +220,13 @@ impl<'a> Translator<'a> {
         let mut all = self.operations.get(&key(&position(node))).cloned().unwrap_or_default();
         // The checks of the operands are written before the statement (`check_shared`). [MF] DE-EDIT"1": `de_edited` checks the
         // characters with the MOVE.
-        all.retain(|o| !matches!(o, Operation::Shares { .. }) && !cobaltite_ir::is_not_all_digits(o));
+        all.retain(|o| !matches!(o, Operation::Shares { .. }) && !cobaltite_ir::is_not_all_digits(o) && !crate::held::is_mark(o));
         all
+    }
+
+    /// What ends the statement.
+    pub(crate) fn ends_of(&self, node: &Rc<Tree>) -> Vec<&'a End> {
+        self.ends.get(&key(&position(node))).cloned().unwrap_or_default()
     }
 
     pub fn condition(&self, node: &Rc<Tree>) -> Result<&'a Condition> {
@@ -257,22 +263,69 @@ impl<'a> Translator<'a> {
         if self.goes_on(s) {
             return self.statement_itself(s);
         }
+        if s.is_node_named("moveStatement") {
+            self.refuse_unheld(&self.operations(s))?;
+        }
         // A phrase of the statement can have statements with receivers and pairs of their own.
         let outer_reach = std::mem::take(&mut self.late_reach);
-        self.given_before(s)?;
-        self.reach_before(s)?;
-        self.unbounded_before(s)?;
-        self.undefined_before(s)?;
-        self.unknown_before(s)?;
+        let outer_values = std::mem::take(&mut self.held_values);
+        self.held = None;
+        let first = self.statement_parts(s).swap_remove(0);
+        self.begin_part(s, 0, &first, self.ends_of(s))?;
         self.section_functions(s)?;
         self.one_pointer_per_record(s)?;
         let outer = std::mem::take(&mut self.late_shares);
         let reach = self.check_shared(s).and_then(|()| self.statement_itself(s)).and_then(|reach| self.all_shares_asked().map(|()| reach));
         self.late_shares = outer;
+        self.held_values = outer_values;
         self.late_reach = outer_reach;
         let reach = reach?;
         self.undefined_after(s)?;
         Ok(reach)
+    }
+
+    /// Looks at the places which these operations use, in the order of the interpreter: is it given, does it reach too far, and then is
+    /// what is in it defined and known.
+    pub(crate) fn looks_before(&mut self, s: &Rc<Tree>, looks: &Looks<'a>) -> Result<()> {
+        self.given_before(looks)?;
+        self.reach_before(s, looks)?;
+        self.unbounded_before(looks)?;
+        self.undefined_before(s, looks)?;
+        self.unknown_before(looks)
+    }
+
+    /// The operations of a MOVE, part by part (`held.rs`).
+    fn move_statement(&mut self, s: &Rc<Tree>) -> Result<()> {
+        let parts = self.statement_parts(s);
+        for (n, part) in parts.iter().cloned().enumerate() {
+            if n > 0 {
+                self.carry_part(&parts[n - 1])?;
+                self.begin_part(s, n, &part, Vec::new())?;
+                self.check_shared_in(&part, s)?;
+            }
+            self.declare_part(s, n)?;
+            for o in part {
+                // [MF] HOST-NUMMOVE: `check_moved` of the IR guards a MOVE of a numeric item of USAGE DISPLAY with a
+                // branch that fails when its characters are not a valid number (HRCDRHCDIR8U). A statement is
+                // translated from its syntax tree here, so the guard is written with the MOVE (`host_num_move_guard`).
+                let is_guard = self.program.settings_at(s).host_num_move && matches!(o, Operation::Fail(text) if !text.starts_with(cobaltite_ir::RETURN_CODE_BEYOND));
+                // The checks and the variables are written before.
+                if is_guard || matches!(o, Operation::Shares { .. }) || cobaltite_ir::is_not_all_digits(o) || is_number_held(o) {
+                    continue;
+                }
+                if is_mark(o) {
+                    // The copy of an argument is used by a function whose value has its variable already.
+                    if cobaltite_ir::held::is_sender_copy(o) {
+                        self.kept = Some(Kept { first: self.method.lines.len(), from: None });
+                    }
+                    continue;
+                }
+                self.moving = Some(o);
+                self.declare_number_for_return_code(o)?;
+                self.operation(o, s)?;
+            }
+        }
+        Ok(())
     }
 
     /// [MF] The end of a run where a number beyond 4 bytes goes to RETURN-CODE and its size is not told (HRCDRHCDIR5S), with the
@@ -287,6 +340,13 @@ impl<'a> Translator<'a> {
         });
         let text = crate::encoded::quoted_text(text);
         let line = match condition {
+            // What is sent can be another one now: that is asked where the copy was made.
+            Some(condition) if self.kept.as_ref().is_some_and(|k| k.from.is_some()) => {
+                let test = self.test(condition, false)?.code;
+                let name = self.method.names.add("beyond");
+                self.line_at_copy(format!("boolean {name} = {test};"));
+                format!("if ({name}) Cobol.fail({text});")
+            }
             Some(condition) => format!("if ({}) Cobol.fail({text});", self.test(condition, false)?.code),
             None => format!("Cobol.fail({text});"),
         };
@@ -297,16 +357,9 @@ impl<'a> Translator<'a> {
     fn statement_itself(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         match s.name().unwrap_or_default() {
             "moveStatement" => {
-                for o in self.operations(s) {
-                    // [MF] HOST-NUMMOVE: `check_moved` of the IR guards a MOVE of a numeric item of USAGE DISPLAY with a
-                    // branch that fails when its characters are not a valid number (HRCDRHCDIR8U). A statement is
-                    // translated from its syntax tree here, so the guard is written with the MOVE (`host_num_move_guard`).
-                    if self.program.settings_at(s).host_num_move && matches!(o, Operation::Fail(text) if !text.starts_with(cobaltite_ir::RETURN_CODE_BEYOND)) {
-                        continue;
-                    }
-                    self.declare_number_for_return_code(o)?;
-                    self.operation(o, s)?;
-                }
+                let done = self.move_statement(s);
+                (self.moving, self.kept) = (None, None);
+                done?;
             }
             "setStatement" | "declareStatement" | "allocateStatement" | "freeStatement" => {
                 for o in self.operations(s) {
@@ -391,9 +444,11 @@ impl<'a> Translator<'a> {
         self.reach_of_operation(o, s)?;
         match o {
             Operation::Move { from, to } => {
-                let taken = self.take_not_known_for(from, to)?;
+                // A copy was looked at when it was made, and has no marks.
+                let is_kept = self.is_kept(from);
+                let taken = if is_kept { None } else { self.take_not_known_for(from, to)? };
                 // [MF] HOST-NUMMOVE (HRCDRHCDIR8U): the guard of `check_moved` of the IR, written with the MOVE.
-                if s.is_node_named("moveStatement") {
+                if !is_kept && s.is_node_named("moveStatement") {
                     if let Some(guard) = self.host_num_move_guard(from, s)? {
                         self.method.line(guard);
                     }
@@ -846,7 +901,7 @@ impl<'a> Translator<'a> {
             return self.divide_of_acos(s);
         }
         let mut reach = Reach::Yes;
-        let operations = self.operations(s);
+        let operations = self.after_held(s)?;
         // NOT ON SIZE ERROR alone, where that is as without the phrase (`Unchecked::REPORTS`): the targets get what they
         // get without it, and a size error skips the phrase. `compute_checked` does that; DIVIDE does not yet.
         let reports = |o: &&Operation| matches!(o, Operation::Divide { unchecked, .. } if unchecked.reports());

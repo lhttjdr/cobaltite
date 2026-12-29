@@ -214,6 +214,7 @@ impl Lowerer<'_> {
         }
         self.with_spaces_zero(node);
         self.check_shared(&operation, node);
+        self.note_turn(&operation);
         let at = self.source_place(node);
         self.blocks[self.current].operations.push((operation, at));
     }
@@ -512,8 +513,16 @@ impl Lowerer<'_> {
 
     fn lower_statement(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let outer = self.shared_at.replace((self.current, self.blocks[self.current].operations.len()));
+        let turn = self.turn.replace(crate::when::Turn::of(s, self.size()));
+        let sender = self.sender.take();
+        let errors = self.errors.len();
         let done = self.lower_statement_itself(s, context);
         self.shared_at = outer;
+        // One which is refused keeps its own message.
+        if done.is_ok() && self.errors.len() == errors {
+            self.check_turns(s);
+        }
+        (self.turn, self.sender) = (turn, sender);
         done
     }
 
@@ -713,14 +722,19 @@ impl Lowerer<'_> {
             return unsupported(s);
         }
         if from.is_node_named("corresponding") {
-            for to in all {
-                for (a, b) in self.corresponding(&only(&from)?, &to, s)? {
+            let receivers = all.collect::<Vec<_>>();
+            let from = only(&from)?;
+            let mut groups = receivers.iter().map(|to| self.corresponding(&from, to, s)).collect::<Result<Vec<_>>>()?;
+            for (n, to) in receivers.iter().enumerate() {
+                self.hold_groups(&mut groups, n, s)?;
+                self.begin_group();
+                for (a, b) in groups[n].clone() {
                     if [&a, &b].iter().any(|p| matches!(*p.kind, Kind::Bits(_))) {
                         self.move_bits(Operand::Item(a), false, vec![(b, to.clone())], s)?;
                         continue;
                     }
                     if let (Kind::Pointer(_), Kind::Pointer(_)) = (&*a.kind, &*b.kind) {
-                        self.point(vec![b], Address::In(a), &to, s)?;
+                        self.point(vec![b], Address::In(a), to, s)?;
                         continue;
                     }
                     let (b, after) = self.cut_comp_5(vec![(b, to.clone())], s)?;
@@ -764,6 +778,9 @@ impl Lowerer<'_> {
             Value::Expression(mut value) => {
                 let mut stores = Vec::new();
                 let targets = all.map(|n| Ok((self.target(&n)?, n))).collect::<Result<Vec<_>>>()?;
+                if self.needs_turns(&targets) {
+                    return self.function_in_turns(value, targets, s);
+                }
                 let (targets, mut after) = self.cut_comp_5(targets, s)?;
                 for (mut to, n) in targets {
                     if !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) && to.kind.numeric_editing().is_none() {
@@ -792,14 +809,121 @@ impl Lowerer<'_> {
                 return self.binary_size_untold(&sent, &format!("it is moved to {}, which has characters, and no page tells how many digits the number has", place.name));
             }
         }
-        let (to, after) = self.cut_comp_5(to, s)?;
         self.check_moved(&from, s);
         self.moved_dbcs_literal.set(is_dbcs_literal.is());
-        let moved = self.move_to(from, to, s);
+        let moved = self.move_to_all(from, to, s);
         self.moved_dbcs_literal.set(false);
-        moved?;
-        for (cut, place, node) in after {
-            self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
+        moved
+    }
+
+    /// Adds a MOVE to several receivers, each of which is found "immediately before the data is moved" to it (HRLHLHPDFA02). Those which go
+    /// through a number of their own ([`Self::goes_through_number`]) come after the others, unless what is in one receiver tells where
+    /// another is: then there is one operation for each, in the order of the statement.
+    pub(crate) fn move_to_all(&mut self, from: Operand, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<()> {
+        if !self.needs_turns(&to) {
+            let (to, after) = self.cut_comp_5(to, s)?;
+            self.move_to(from, to, s)?;
+            for (cut, place, node) in after {
+                self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
+            }
+            return Ok(());
+        }
+        if let Operand::Function(_) = &from {
+            return self.characters_in_turns(from, to, s);
+        }
+        let changed: Vec<Place> = to[..to.len() - 1].iter().map(|(p, _)| p.clone()).collect();
+        if let Operand::Item(p) = &from {
+            let is_text = |k: &Kind| matches!(k, Kind::Text | Kind::RightText);
+            for (n, (later, _)) in to.iter().enumerate().skip(1) {
+                if is_text(&p.kind) || self.is_group_of(later) {
+                    self.check_within_sender(p, &changed[..n], later, s)?;
+                }
+            }
+        }
+        self.hold_sender(&from, &changed, s)?;
+        // The first one takes it where it is.
+        let mut sender = self.sender.take();
+        for receiver in to {
+            let (one, after) = self.cut_numbers(vec![receiver]);
+            self.move_to(from.clone(), one, s)?;
+            for (cut, place, node) in after {
+                self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
+            }
+            self.sender = self.sender.take().or(sender.take());
+        }
+        Ok(())
+    }
+
+    /// Adds a MOVE of the number of a function where each receiver has to have its value before the next one is found: the function is
+    /// computed once, into a hidden item for each of the receivers, and these get them in turn.
+    fn function_in_turns(&mut self, mut value: Expression, targets: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<()> {
+        let (mut stores, mut turns) = (Vec::new(), Vec::new());
+        for (to, n) in targets {
+            if !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) && to.kind.numeric_editing().is_none() {
+                return error(&n, format!("not supported: moving the number from a function to {}", to.name));
+            }
+            let (result, to, n) = self.result_in_turn(to, n);
+            stores.push(Store { to: result.clone(), rounded: false, with: None });
+            turns.push((result, to, n));
+        }
+        let wanted = decimals(&value);
+        self.shaped(&mut value, wanted, s)?;
+        self.host_arithmetic(&value, s)?;
+        self.add(Operation::Compute { value, stores, checked: false, continues: false, unchecked: Unchecked::CUT }, s);
+        self.move_results(turns, s)
+    }
+
+    /// The same for the characters of a function.
+    fn characters_in_turns(&mut self, from: Operand, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<()> {
+        let (mut results, mut turns) = (Vec::new(), Vec::new());
+        for (to, n) in to {
+            if self.program.settings.return_code_untold && self.is_return_code(&to) {
+                // How many digits it gives is not known, which is an error there.
+                self.check_untold_return_code(&from, false, &n, s)?;
+            }
+            // Where the length of the receiver can be another one, it gets as many of the characters from the left as it then has.
+            let (result, to, n) = self.result_in_turn(to, n);
+            let (name, node) = (to.name.clone(), n.clone());
+            results.push((Place { name, ..result.clone() }, node));
+            turns.push((result, to, n));
+        }
+        self.move_to(from, results, s)?;
+        // The rules of MOVE were asked with the names of the receivers; what is filled has its own.
+        let filled = match self.blocks[self.current].operations.last_mut() {
+            Some((Operation::Move { from: Operand::Function(_), to }, _)) if to.len() == turns.len() => to,
+            _ => return error(s, "internal error: a MOVE of a function to several receivers which was not one operation"),
+        };
+        for (place, (result, ..)) in filled.iter_mut().zip(&mut turns) {
+            place.name = result.name.clone();
+            // As characters to a number with RM.
+            result.kind = place.kind.clone();
+        }
+        self.move_results(turns, s)
+    }
+
+    /// The hidden item in which a receiver gets the result of a function: the number through which it goes, or one of its kind and size.
+    fn result_in_turn(&mut self, to: Place, n: Rc<Tree>) -> (Place, Place, Rc<Tree>) {
+        if self.program.settings.return_code_untold && self.is_return_code(&to) {
+            return (self.untold_return_code(), to, n);
+        }
+        let (mut one, mut after) = self.cut_numbers(vec![(to, n)]);
+        match (after.pop(), one.pop()) {
+            (Some(cut), _) => cut,
+            (None, Some((to, n))) => (self.result_for(&to), to, n),
+            (None, None) => unreachable!("there was one receiver"),
+        }
+    }
+
+    /// The receivers get their results in turn: a number as a number, and all else as the bytes which it has, so that nothing is edited or
+    /// aligned twice.
+    fn move_results(&mut self, turns: Vec<(Place, Place, Rc<Tree>)>, s: &Tree) -> Result<()> {
+        let as_bytes = |p: Place| Place { kind: Rc::new(Kind::Text), ..p };
+        for (result, to, node) in turns {
+            let is_number = |p: &Place| matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_));
+            match is_number(&result) && is_number(&to) {
+                true => self.move_to(Operand::Item(result), vec![(to, node)], s)?,
+                false => self.add(Operation::Move { from: Operand::Item(as_bytes(result)), to: vec![as_bytes(to)] }, s),
+            }
         }
         Ok(())
     }
@@ -1090,25 +1214,23 @@ impl Lowerer<'_> {
     /// the way, as it would get it even with an unsigned picture.
     #[allow(clippy::type_complexity)]
     pub(crate) fn cut_comp_5(&mut self, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<(Vec<(Place, Rc<Tree>)>, Vec<(Place, Place, Rc<Tree>)>)> {
-        if !self.rules.cuts_comp_5_moves {
-            return Ok((to, Vec::new()));
-        }
-        let is_comp_5 = |l: &Self, p: &Place| {
-            let item = p.item.filter(|_| p.part.is_none()).map(|i| &l.owner(p).program.items[i]);
-            let numeric = item.and_then(|i| i.picture.as_ref()).is_some_and(|p| p.category == sem::Category::Numeric);
-            item.is_some_and(|i| i.usage == sem::Usage::NativeBinary) && numeric && matches!(&*p.kind, Kind::Number(_))
-        };
-        let cut: Vec<bool> = to.iter().map(|(p, _)| is_comp_5(self, p)).collect();
-        if !cut.contains(&true) {
-            return Ok((to, Vec::new()));
-        }
         // The others get their numbers first, so they cannot share a record with these.
         let record = |l: &Self, p: &Place| p.item.map(|i| (p.area, l.owner(p).program.record_of(i)));
-        for (i, (a, _)) in to.iter().enumerate().filter(|(i, _)| cut[*i]) {
+        for (i, (a, _)) in to.iter().enumerate().filter(|(_, (a, _))| self.is_cut_comp_5(a)) {
             if to.iter().enumerate().any(|(j, (b, _))| j != i && (record(self, b).is_none() || record(self, b) == record(self, a))) {
                 let text = "as with TRUNC\"ACU\" it gets its number after them";
                 return error(s, format!("not supported: moving to {} and to what is in the same record, {text}", a.name));
             }
+        }
+        Ok(self.cut_numbers(to))
+    }
+
+    /// The same for receivers which get their values one after the other, whatever they share.
+    #[allow(clippy::type_complexity)]
+    fn cut_numbers(&mut self, to: Vec<(Place, Rc<Tree>)>) -> (Vec<(Place, Rc<Tree>)>, Vec<(Place, Place, Rc<Tree>)>) {
+        let cut: Vec<bool> = to.iter().map(|(p, _)| self.is_cut_comp_5(p)).collect();
+        if !cut.contains(&true) {
+            return (to, Vec::new());
         }
         let (mut before, mut after) = (Vec::new(), Vec::new());
         for ((place, node), cut) in to.into_iter().zip(cut) {
@@ -1126,7 +1248,19 @@ impl Lowerer<'_> {
             before.push((temporary.clone(), node.clone()));
             after.push((temporary, place, node));
         }
-        Ok((before, after))
+        (before, after)
+    }
+
+    /// Whether a MOVE to it goes through a packed number: [`Self::cut_comp_5`].
+    fn is_cut_comp_5(&self, p: &Place) -> bool {
+        let item = p.item.filter(|_| self.rules.cuts_comp_5_moves && p.part.is_none()).map(|i| &self.owner(p).program.items[i]);
+        let numeric = item.and_then(|i| i.picture.as_ref()).is_some_and(|p| p.category == sem::Category::Numeric);
+        item.is_some_and(|i| i.usage == sem::Usage::NativeBinary) && numeric && matches!(&*p.kind, Kind::Number(_))
+    }
+
+    /// Whether a receiver of MOVE gets its value from a number of its own, which comes after the operation for the others.
+    pub(crate) fn goes_through_number(&self, p: &Place) -> bool {
+        self.is_cut_comp_5(p) || self.program.settings.return_code_untold && self.is_return_code(p)
     }
 
     /// [MF] "If identifier-1 is a data item described with USAGE BINARY-CHAR, USAGE BINARY-SHORT, USAGE BINARY-LONG or USAGE
@@ -1177,6 +1311,7 @@ impl Lowerer<'_> {
     /// are, even if the other one is a number. Only JUSTIFIED still counts. A
     /// national group is like an item with its characters.
     pub fn move_to(&mut self, from: Operand, to: Vec<(Place, Rc<Tree>)>, s: &Tree) -> Result<()> {
+        crate::when::has_one_receiver(self.turn.as_ref(), to.len(), s)?;
         let is_group = |l: &Self, p: &Place| {
             *p.kind == Kind::Text && p.part.is_none() && p.item.is_some_and(|i| l.owner(p).program.items[i].is_group())
         };
@@ -1285,17 +1420,33 @@ impl Lowerer<'_> {
                 None => moves.push((from, vec![place])),
             }
         }
-        // The sending item is only taken once.
-        if let (Operand::Item(p), Some((_, before))) = (&from, moves.split_last()) {
-            let record = |l: &Self, p: &Place| Some((p.area, l.owner(p).program.record_of(p.item?)));
-            if before.iter().flat_map(|m| &m.1).any(|t| record(self, t).is_none() || record(self, t) == record(self, p)) {
-                return error(s, format!("not supported: moving {} to itself or to what is in the same record, and to groups as well", p.name));
+        // The sending item is found once, before the first of them (`when.rs`).
+        let first = usize::from(moves.len() > 1);
+        if let (Operand::Item(p), true) = (&from, moves.len() > 1) {
+            let is_text = |o: &Operand| matches!(o, Operand::Item(q) if matches!(&*q.kind, Kind::Text | Kind::RightText));
+            let mut changed: Vec<Place> = Vec::new();
+            for (n, (from, to)) in moves.iter().enumerate() {
+                if n > 0 && is_text(from) && self.is_sent_once(p) {
+                    to.iter().try_for_each(|t| self.check_within_sender(p, &changed, t, s))?;
+                }
+                if n + 1 < moves.len() {
+                    changed.extend(to.iter().cloned());
+                }
+            }
+            if self.sender.is_none() {
+                self.hold_sender(&from, &changed, s)?;
+            }
+        }
+        // The first one takes it where it is.
+        for (from, _) in moves.iter_mut().skip(first) {
+            if let Operand::Item(p) = from {
+                *p = self.sent_now(p.clone());
             }
         }
         if let Some(p) = as_it_stands.filter(|_| has_digits_only) {
             let text = not_all_digits(&p.name, &self.program.settings.rules.unspecified);
             let digits: Vec<u8> = (b'0'..=b'9').map(cobaltite_runtime::charset::local).collect();
-            let place = Place { kind: Rc::new(Kind::Text), ..p };
+            let place = Place { kind: Rc::new(Kind::Text), ..self.sent_now(p) };
             self.when(Condition::Not(Box::new(Condition::Characters(place, digits.into()))), s, |l| l.add(Operation::Fail(text), s));
         }
         for (from, to) in moves {
@@ -1330,7 +1481,8 @@ impl Lowerer<'_> {
             Operand::Item(p) if matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)) => {
                 // Fewer digits always fit.
                 if p.size > 1 {
-                    let is = |relation, limit| Condition::Numbers(Expression::Item(p.clone()), relation, Expression::Number(limit));
+                    let sent = self.sent_now(p.clone());
+                    let is = |relation, limit| Condition::Numbers(Expression::Item(sent.clone()), relation, Expression::Number(limit));
                     let is_beyond = Condition::Or(Box::new(is(Relation::LessOrEqual, low)), Box::new(is(Relation::GreaterOrEqual, high)));
                     self.when(is_beyond, s, |l| l.add(Operation::Fail(beyond()), s));
                 }
@@ -1816,8 +1968,8 @@ impl Lowerer<'_> {
         nodes(node).iter().filter(|n| is_operand(n)).map(|n| self.computed_of(self.number_value(n)?, n)).collect()
     }
 
-    /// The items of two groups which have the same names, as the program sees
-    /// them. Their subscripts count each time, as if each had its own statement.
+    /// The items of two groups which have the same names, as the program sees them. All have the subscripts of their group, which
+    /// [`Self::hold_groups`] keeps.
     fn corresponding(&self, from: &Rc<Tree>, to: &Rc<Tree>, s: &Tree) -> Result<Vec<(Place, Place)>> {
         let group = |node: &Rc<Tree>| {
             let name = self.name(node)?;
@@ -1883,7 +2035,10 @@ impl Lowerer<'_> {
         let (from, to) = (part(s, "corresponding")?, part(s, if operator == Operator::Add { "to" } else { "from" })?);
         let Some(group) = nodes(&to).into_iter().next() else { return unsupported(s) };
         let rounded = parts(&to).iter().any(|p| matches!(p, Part::Word(w) if w == "ROUNDED"));
-        let pairs = self.corresponding(&only(&from)?, &group, s)?;
+        let mut groups = [self.corresponding(&only(&from)?, &group, s)?];
+        self.hold_groups(&mut groups, 0, s)?;
+        self.begin_group();
+        let [pairs] = groups;
         // [MF] FP-ROUNDING but "ISO2002": all receivers are rounded if one of the sending items is in floating point, and but
         // "ISO2002" and "OSVS" also if one of the receivers is (HRCDRHCDIR8R), whichever pair it is in.
         let settings = self.program.settings_at(s);

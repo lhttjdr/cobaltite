@@ -10,7 +10,7 @@ use cobaltite_runtime::{figurative_bytes, Kind, Repr, SignPlace};
 
 use crate::areas::{assigned, characters_setter};
 use crate::data::{operand, phrase, place};
-use crate::numbers::{counting_range, is_scaled, power, storage, Num, Type, ADDITIVE, PRIMARY, UNARY};
+use crate::numbers::{counting_range, power, storage, Num, Type, ADDITIVE, PRIMARY, UNARY};
 use crate::places::number_of;
 use crate::statements::Reach;
 use crate::syntax::{body, unsupported, Result};
@@ -235,48 +235,11 @@ impl<'a> Translator<'a> {
     // -- STRING --------------------------------------------------------------
 
     /// The operations of a statement without those before, which keep the subscripts and the like that the statement
-    /// evaluates once (`held.rs` of cobaltite-ir): each is a local variable, declared here.
-    fn after_held(&mut self, s: &Rc<Tree>) -> Result<Vec<&'a Operation>> {
-        let at = crate::key(&crate::syntax::position(s));
-        let held = match self.held.take() {
-            Some((statement, held)) if statement == at => held,
-            _ => self.declare_held(s)?,
-        };
-        Ok(self.operations(s)[held..].to_vec())
-    }
-
-    /// For the check of the operands of such a statement, which looks where they are: declares these variables before it.
-    pub(crate) fn hold_for_check(&mut self, s: &Rc<Tree>) -> Result<()> {
+    /// evaluates once (`held.rs`): each is a local variable, declared here.
+    pub(crate) fn after_held(&mut self, s: &Rc<Tree>) -> Result<Vec<&'a Operation>> {
+        self.declare_part(s, 0)?;
         self.held = None;
-        let is_such = |o: &&Operation| matches!(o, Operation::String { .. } | Operation::Unstring { .. } | Operation::Tally { .. } | Operation::Replace { .. });
-        if self.operations(s).iter().any(is_such) {
-            self.held = Some((crate::key(&crate::syntax::position(s)), self.declare_held(s)?));
-        }
-        Ok(())
-    }
-
-    /// Declares the variables, and tells how many operations they are.
-    fn declare_held(&mut self, s: &Rc<Tree>) -> Result<usize> {
-        let all = self.operations(s);
-        let mut held = 0;
-        for o in &all {
-            let Operation::Compute { value, stores, .. } = o else { break };
-            let [store] = &stores[..] else { break };
-            // As `item_held` of cobaltite-ir makes them where the number has room there.
-            if !number_of(&store.to).is_some_and(|n| matches!(n.repr, Repr::Native { .. }) && !is_scaled(&n)) {
-                return self.no("a subscript, a position or a length which the statement changes, of an item with P in its PICTURE or with more than 18 digits");
-            }
-            // One which can be more than its PICTURE is told if it is no `int`, as everywhere where an `int` is needed.
-            let value = match self.number(value)? {
-                n if n.scale == 0 && (n.kind == Type::Big || matches!(value, Expression::Function(_)) || self.has_filled(value)) => self.integer(value)?,
-                n => n,
-            };
-            let name = self.method.names.add("at");
-            self.method.line(format!("{} {name} = {};", value.kind.name(), value.code));
-            self.temporaries.insert(store.to.address, name);
-            held += 1;
-        }
-        Ok(held)
+        Ok(self.operations(s).into_iter().filter(|o| !crate::held::is_number_held(o)).collect())
     }
 
     /// For GnuCOBOL, which evaluates subscripts and the like in the course of the statement (`run.string-subscripts`):

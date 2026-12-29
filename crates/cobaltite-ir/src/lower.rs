@@ -253,6 +253,11 @@ pub(crate) struct Lowerer<'a> {
     pub spaces_zero: Option<bool>,
     /// Where the checks of the operands of the statement which is lowered go, see `shared.rs`: a block, and before which operation.
     pub shared_at: Option<(BlockId, usize)>,
+    /// What the statement which is lowered has changed so far, see `when.rs`.
+    pub(crate) turn: Option<crate::when::Turn>,
+    /// What the MOVE which is lowered sends, if it is kept, and the items of all which were, by the addresses of their bytes: `held.rs`.
+    pub(crate) sender: Option<crate::held::Sender>,
+    pub(crate) sender_items: Vec<(usize, Place)>,
     /// For each token which a COPY statement brought in, where that statement is: see [`crate::syntax::copies`].
     pub copies: crate::syntax::Copies,
     /// The statements so far, see [`crate::Program::statements`].
@@ -616,6 +621,9 @@ fn program<'a>(
         segment: None,
         spaces_zero: None,
         shared_at: None,
+        turn: None,
+        sender: None,
+        sender_items: Vec::new(),
         copies: crate::syntax::copies(&p.node.root()),
         statements: Vec::new(),
         taken: Vec::new(),

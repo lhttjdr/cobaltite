@@ -6911,6 +6911,30 @@ final class Cobol {
         return a.root() == b.root() && isUndefined(allows, b.offset() - a.offset(), a.size(), b.size(), sent);
     }
 
+    /** [IBM] Whether the first character of a copy fills an item which starts within what was copied: those before it are all the same. */
+    static boolean fillsFromCopy(int distance, int size, int size2, String copy) {
+        return isWithin(distance, size) && size2 > 0 && size2 <= size && copy.substring(0, distance).chars().allMatch(c -> c == copy.charAt(0));
+    }
+
+    static String filled(boolean fills, String copy) {
+        return fills ? copy.substring(0, 1).repeat(copy.length()) : copy;
+    }
+
+    /** A part which can go on behind its item: the interpreter copies it, and stops where the copy is too short. */
+    static void copyFits(String name, int start, int length, int size) {
+        if (length > size) {
+            throw new IllegalStateException("not supported yet: " + name + "(" + start + ":" + length + ") is longer than the copy of " + size
+                + " characters which this statement needs of it");
+        }
+    }
+
+    /** [MF] A copy does not have what is there when characters go one by one. */
+    static void notWithinCopy(int distance, int size, int size2, String name) {
+        if (isWithin(distance, size) && size2 > 0) {
+            throw new IllegalStateException("not supported: a MOVE from " + name + ", of which a copy is sent, to an item which starts within it");
+        }
+    }
+
     /** Without BYTE-MODE-MOVE such a MOVE ends the program. */
     static void notWithin(int distance, int size, String name) {
         if (isWithin(distance, size)) {

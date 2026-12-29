@@ -1479,9 +1479,9 @@ fn corresponding() {
     let expected = "  123abc  560*p wxyz ***  -12.3\n";
     check(data, "MOVE ALL '*' TO B MOVE CORRESPONDING A TO B DISPLAY B.", expected, expected);
 
-    // Subscripts count again for each of them.
+    // GnuCOBOL finds the subscripts again for each of them, IBM once before the first (Enterprise COBOL 6.4 Language Reference, p. 787).
     let data = "01 T.\n03 V OCCURS 3.\n05 J PIC 9.\n05 P PIC X.\n01 K.\n05 J PIC 9 VALUE 1.\n05 P PIC X.";
-    check(data, "MOVE '3a2b1c' TO T MOVE CORR V(J OF K) TO K DISPLAY K.", "3c\n", "3c\n");
+    check(data, "MOVE '3a2b1c' TO T MOVE CORR V(J OF K) TO K DISPLAY K.", "3c\n", "3a\n");
 
     // All are computed, whether one has a size error or not. Edited items are not numbers.
     let data = "01 A.\n05 P PIC 9(3) VALUE 500.\n05 Q PIC 9V9 VALUE 1.5.\n05 R PIC 9 VALUE 3.\n05 S PIC X VALUE '5'.\n05 E PIC Z9.\n\

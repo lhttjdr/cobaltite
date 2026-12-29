@@ -39,7 +39,7 @@ pub mod line_endings;
 mod files;
 mod floating_stores;
 mod functions;
-mod held;
+pub mod held;
 pub mod library;
 mod length;
 mod lower;
@@ -67,6 +67,7 @@ mod statements;
 mod strings;
 mod syntax;
 mod taking;
+pub mod when;
 
 use std::fmt;
 use std::ops::Range;

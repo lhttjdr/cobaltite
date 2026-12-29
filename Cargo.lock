@@ -726,6 +726,7 @@ version = "0.1.0"
 dependencies = [
  "cobaltite-core",
  "cobaltite-mcs",
+ "cobaltite-parser",
  "cobaltite-rules",
  "cobaltite-runtime",
  "cobaltite-semantics",

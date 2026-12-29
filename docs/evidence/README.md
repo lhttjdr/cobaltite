@@ -2188,6 +2188,25 @@ No family of routines gives a value back for the item after `RETURNING` or `GIVI
 - RM/COBOL passes the item as an argument, so it is found before the program runs.
 - The page of ANSI names subscripting and reference modification only. For the address of an item of the `LINKAGE SECTION` which the program changes, none has a rule for Micro Focus where the value comes from the system area. With `RETURNING` in the header of the program the storage of the item is that of the `CALL`: it "is allocated in the activating source unit" (HRLHLHDPF602).
 
+<a id="subscripts-by-the-general-rule"></a>
+
+## When the subscripts of MOVE, ADD and SUBTRACT CORRESPONDING and of SEARCH VARYING are evaluated
+
+`MOVE CORRESPONDING A TO H(I)` or `ADD CORRESPONDING A TO H(I)`, where the first pair changes I, and `SEARCH T VARYING N(N(1))`: once, by the general rule of ANSI X3.23-1985, IV-18.
+
+- The general rule, and that Micro Focus does not repeat it: [the item after RETURNING](#subscript-of-returning).
+- For CORRESPONDING it is said outright: "the evaluation of subscripts for the implied statements is done only once, at the start of the execution of the actual ADD, MOVE, or SUBTRACT statement. The previous COBOL standard implied this, but was not specific."
+  - Enterprise COBOL 6.4 Language Reference, p. 787; 5.2, p. 619.
+  - FCD 2001, D.1 (16), p. 824, says the same of the standard of 1985; its rule is on pp. 408 and 486.
+- "The results are the same as if" each pair had a statement of its own (Enterprise COBOL 6.4 Language Reference, p. 401; ANSI X3.23-1985, VI-103) is so no time of its own for the subscripts.
+- MOVE CORRESPONDING, Micro Focus: HRLHLHPDFA02 has the subscript of what is sent evaluated "only once" for all formats, and nothing of its own for CORRESPONDING; HRLHLHPDF60U (ED 2.1 en) neither.
+- MOVE CORRESPONDING to several groups: RM/COBOL 12 Language Reference, p. 354, has one MOVE CORRESPONDING for each of them.
+- ADD and SUBTRACT CORRESPONDING have no exception from it:
+  - Micro Focus: HRLHLHPDF802, HRLHLHPDFC08 and HRLHLHPDF60U (ED 2.1 en). "Separately for each corresponding pair of data items" is said only of the composite of operands.
+  - Enterprise COBOL 6.4 Language Reference, p. 295, and the pages of ADD and SUBTRACT.
+- SEARCH VARYING has none: HRLHLHPDFC01 (ED 2.1 en); Enterprise COBOL 6.4 Language Reference, p. 437; ANSI X3.23-1985, VI-124 and VI-125. They say when the item is incremented, and nothing of its subscript.
+- GnuCOBOL, cobc 3.2.0, measured: MOVE, ADD and SUBTRACT CORRESPONDING and SEARCH VARYING find the subscript again each time.
+
 <a id="part-after-returning"></a>
 
 ## A part of an item after RETURNING or GIVING of a CALL or INVOKE

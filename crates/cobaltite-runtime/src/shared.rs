@@ -17,11 +17,17 @@ pub enum Allows {
     /// [MF] A MOVE of characters to an item which starts within them: BYTE-MODE-MOVE tells what it does (HRCDRHCDIR8G), see
     /// [`crate::forward_overlap`].
     ByteMode,
+    /// [IBM] The same for a MOVE of a copy of the characters. The copy does not have what is there when they go one by one, so an item
+    /// which gets one character all over is filled with it: [`fills_from_copy`].
+    Fill,
+    /// [MF] A MOVE of a copy of characters, to an item which does not start within them. BYTE-MODE-MOVE tells what is moved there, so it is
+    /// not the point, but a refusal of its own: [`refused_copy`].
+    Copy,
 }
 
 /// The codes by which compiled programs name them.
 impl Allows {
-    pub const ALL: [Allows; 4] = [Allows::Nothing, Allows::Itself, Allows::Characters, Allows::ByteMode];
+    pub const ALL: [Allows; 6] = [Allows::Nothing, Allows::Itself, Allows::Characters, Allows::ByteMode, Allows::Fill, Allows::Copy];
 
     pub fn code(self) -> u32 {
         Allows::ALL.iter().position(|a| *a == self).expect("is one of all") as u32
@@ -37,9 +43,35 @@ pub fn is_undefined(allows: Allows, a: &Range<usize>, b: &Range<usize>, sent: im
     match allows {
         Allows::Nothing => true,
         Allows::Itself => a != b,
-        Allows::Characters => a.start != b.start && !(a.start < b.start && b.len() <= a.len() && fills(&sent(b.start - a.start))),
+        Allows::Characters | Allows::Fill => a.start != b.start && !(a.start < b.start && b.len() <= a.len() && fills(&sent(b.start - a.start))),
         Allows::ByteMode => a.start >= b.start,
+        Allows::Copy => false,
     }
+}
+
+/// [IBM] How far behind the start of the characters at `a`, of which a copy is sent, the item at `b` starts which one character fills: the
+/// first ones of the copy, `sent`, up to there are all the same.
+pub fn fills_from_copy(allows: Allows, a: &Range<usize>, b: &Range<usize>, sent: &[u8]) -> Option<usize> {
+    let is_within = allows == Allows::Fill && !b.is_empty() && a.start < b.start && b.start < a.end;
+    (is_within && b.len() <= a.len() && fills(&sent[..b.start - a.start])).then(|| b.start - a.start)
+}
+
+/// [MF] Why a copy of the bytes of `name`, which are at `a`, cannot be moved to an item at `b`: that starts within them, and gets them one
+/// by one, with what is there then. No level accepts it.
+pub fn refused_copy(allows: Allows, a: &Range<usize>, b: &Range<usize>, name: &str) -> Result<(), String> {
+    match allows == Allows::Copy && a.start < b.start && b.start < a.end && !b.is_empty() {
+        true => Err(copy_text(name)),
+        false => Ok(()),
+    }
+}
+
+pub fn copy_text(name: &str) -> String {
+    format!("not supported: a MOVE from {name}, of which a copy is sent, to an item which starts within it")
+}
+
+/// Why a copy of `size` characters does not do for the part of an item `name` which starts at `start` and is `length` long: nothing is cut.
+pub fn copy_too_short(name: &str, start: usize, length: usize, size: usize) -> String {
+    format!("not supported yet: {name}({start}:{length}) is longer than the copy of {size} characters which this statement needs of it")
 }
 
 /// [IBM] Whether a MOVE of characters to an item which starts right after these first ones of them fills it with one character: they
@@ -82,6 +114,19 @@ mod tests {
         assert!(!is(Allows::Characters, 0..8, 2..8) && is(Allows::Characters, 0..8, 3..8));
         // Longer than the sender: blanks from elsewhere fill the rest.
         assert!(is(Allows::Characters, 0..6, 2..9));
+        // A copy: the same, and then it is filled.
+        assert!(!is(Allows::Fill, 0..3, 0..8) && !is(Allows::Fill, 0..8, 2..8) && is(Allows::Fill, 0..8, 3..8) && is(Allows::Fill, 2..8, 0..8));
+        assert_eq!(fills_from_copy(Allows::Fill, &(0..4), &(1..4), b"1234"), Some(1));
+        assert_eq!(fills_from_copy(Allows::Fill, &(0..4), &(2..4), b"1134"), Some(2));
+        assert_eq!(fills_from_copy(Allows::Fill, &(0..4), &(2..4), b"1234"), None);
+        assert_eq!(fills_from_copy(Allows::Fill, &(0..4), &(1..6), b"1234"), None);
+        assert_eq!(fills_from_copy(Allows::Fill, &(0..4), &(0..4), b"1234"), None);
+        assert_eq!(fills_from_copy(Allows::Characters, &(0..4), &(1..4), b"1234"), None);
+        assert!(!is(Allows::Copy, 0..8, 2..8));
+        assert_eq!(copy_too_short("L", 1, 4, 1), "not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it");
+        let refused = |allows, a, b| refused_copy(allows, &a, &b, "P").is_err();
+        assert!(refused(Allows::Copy, 0..4, 1..6) && !refused(Allows::Copy, 0..4, 0..6) && !refused(Allows::Copy, 1..4, 0..6));
+        assert!(!refused(Allows::Copy, 0..4, 4..6) && !refused(Allows::Copy, 0..4, 1..1) && !refused(Allows::ByteMode, 0..4, 1..6));
         assert!(!is(Allows::ByteMode, 0..8, 2..8) && is(Allows::ByteMode, 2..8, 0..8) && is(Allows::ByteMode, 0..6, 0..8));
     }
 }

@@ -161,9 +161,10 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    /// The local variable for the number which goes to a RETURN-CODE whose size is not told.
+    /// The local variables for the number which goes to a RETURN-CODE whose size is not told, and for the results of a function which its
+    /// receivers get one by one.
     pub(crate) fn declare_number_for_return_code(&mut self, o: &Operation) -> Result<()> {
-        let is_it = |p: &Place| p.name == cobaltite_ir::RETURN_CODE_NUMBER;
+        let is_it = |p: &Place| p.name == cobaltite_ir::RETURN_CODE_NUMBER || p.name == cobaltite_ir::held::RESULT_HELD;
         let is_set = match o {
             Operation::Move { to, .. } => to.iter().any(is_it),
             Operation::Compute { stores, .. } => stores.iter().any(|s| is_it(&s.to)),
@@ -191,7 +192,7 @@ impl<'a> Translator<'a> {
                     Some((kind, _)) => (kind.name().to_string(), "0".to_string()),
                     None => return self.no(format!("the PICTURE of {}", p.name)),
                 },
-                None if matches!(&*p.kind, Kind::Text) => ("String".to_string(), format!("\" \".repeat({})", p.size)),
+                None if matches!(&*p.kind, Kind::Text | Kind::RightText) => ("String".to_string(), format!("\" \".repeat({})", p.size)),
                 None => return self.no(format!("an argument of this kind for {}", p.name)),
             };
             let name = self.method.names.add(&java_name(&p.name));

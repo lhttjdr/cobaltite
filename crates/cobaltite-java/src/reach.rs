@@ -15,9 +15,10 @@ use cobaltite_ir::{Area, Condition, End, Expression, Operand, Operation, Place};
 use cobaltite_runtime::Kind;
 
 use crate::encoded::quoted_text;
+use crate::held::Looks;
 use crate::missing::{found, Step};
-use crate::syntax::{position, Result};
-use crate::{key, Translator};
+use crate::syntax::Result;
+use crate::Translator;
 
 /// What is looked for.
 #[derive(Clone, Copy, PartialEq)]
@@ -37,7 +38,7 @@ enum Code {
 
 /// What a statement does up to the last place which is looked for.
 #[derive(Default)]
-struct Looks {
+struct Chain {
     codes: Vec<Code>,
     /// The areas of the parameters which are looked at.
     areas: Vec<String>,
@@ -45,7 +46,7 @@ struct Looks {
     is_plain: bool,
 }
 
-impl Looks {
+impl Chain {
     /// An expression which is true, or ends the run.
     fn chain(&self) -> String {
         let mut out: Vec<String> = Vec::new();
@@ -137,7 +138,7 @@ impl Translator<'_> {
     }
 
     /// What these steps do, up to the last place which is looked for.
-    fn looks(&mut self, steps: &[Step], look: Look) -> Result<Looks> {
+    fn looks(&mut self, steps: &[Step], look: Look) -> Result<Chain> {
         let mut all = Vec::new();
         {
             let is_asked = |p: &Place| match look {
@@ -146,7 +147,7 @@ impl Translator<'_> {
             };
             steps.iter().for_each(|s| s.in_parts(&is_asked, &mut all));
         }
-        let mut out = Looks { is_plain: true, ..Looks::default() };
+        let mut out = Chain { is_plain: true, ..Chain::default() };
         let mut last = 0;
         let mut seen: Vec<String> = Vec::new();
         for step in all {
@@ -254,12 +255,11 @@ impl Translator<'_> {
     }
 
     /// Before a statement: the places of parameters which it gets to in any case. The others are looked at where they are evaluated.
-    pub(crate) fn reach_before(&mut self, s: &Rc<Tree>) -> Result<()> {
-        self.late_reach.clear();
+    pub(crate) fn reach_before(&mut self, s: &Rc<Tree>, looks: &Looks<'_>) -> Result<()> {
         if !self.checks_reach() {
             return Ok(());
         }
-        let operations = self.operations(s);
+        let operations = &looks.operations;
         let has_several = |o: &&&Operation| match o {
             Operation::Move { to, .. } => to.len() > 1,
             Operation::Compute { stores, .. } => stores.len() > 1,
@@ -269,7 +269,7 @@ impl Translator<'_> {
         // Which receiver it is is only known by its number.
         let can_wait = operations.iter().filter(has_several).count() == 1;
         let mut steps: Vec<Step> = Vec::new();
-        for &o in &operations {
+        for &o in operations {
             // Where they are evaluated (`string`, `unstring`).
             if matches!(o, Operation::String { .. } | Operation::Unstring { .. }) {
                 continue;
@@ -287,7 +287,7 @@ impl Translator<'_> {
                 }
             }
         }
-        for e in self.ends.get(&key(&position(s))).cloned().unwrap_or_default() {
+        for e in looks.ends.iter().copied() {
             match e {
                 // Where its comparisons are evaluated.
                 End::Branch { .. } => {}
@@ -385,10 +385,10 @@ impl Translator<'_> {
 
     /// Before a statement: the parameters which it gets to in any case, but which Java need not read there, as those of a computation
     /// which it does not begin if the divisor is zero. If one is not there, what the statement evaluates before it comes first.
-    pub(crate) fn there_before(&mut self, s: &Rc<Tree>) -> Result<()> {
+    pub(crate) fn there_before(&mut self, looks: &Looks<'_>) -> Result<()> {
         let mut steps = Vec::new();
         let mut is_needed = false;
-        for o in self.operations(s) {
+        for o in looks.operations.iter().copied() {
             if !self.world.missing.is_first(o) {
                 continue;
             }

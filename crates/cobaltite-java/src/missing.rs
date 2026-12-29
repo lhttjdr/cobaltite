@@ -25,6 +25,7 @@ use cobaltite_ir::{Address, Area, Condition, End, Expression, Operand, Operation
 
 use crate::calls::World;
 use crate::encoded::quoted_text;
+use crate::held::Looks;
 use crate::nest::Program;
 use crate::syntax::{all_named, position, Result};
 use crate::{key, Translator};
@@ -430,16 +431,16 @@ impl Translator<'_> {
     }
 
     /// Before a statement: what its operations use has an argument, else the run ends.
-    pub(crate) fn given_before(&mut self, s: &Rc<Tree>) -> Result<()> {
+    pub(crate) fn given_before(&mut self, looks: &Looks<'_>) -> Result<()> {
         self.arguments_checked = false;
         if self.arguments_given.is_none() {
             return Ok(());
         }
         let mut steps = Vec::new();
-        for o in self.operations(s).into_iter().filter(|o| self.is_checked_before(o)) {
+        for o in looks.operations.iter().copied().filter(|o| self.is_checked_before(o)) {
             operation_steps(o, &mut steps);
         }
-        for e in self.ends.get(&key(&position(s))).cloned().unwrap_or_default() {
+        for e in looks.ends.iter().copied() {
             if !self.is_end_checked_before(e) {
                 continue;
             }
@@ -449,7 +450,7 @@ impl Translator<'_> {
         for check in self.given_checks(&steps)? {
             self.method.line(check.statement());
         }
-        self.there_before(s)
+        self.there_before(looks)
     }
 
     /// The steps for the end of a block to which control gets with the statement.

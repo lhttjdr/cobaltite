@@ -566,6 +566,11 @@ impl Translator<'_> {
     pub fn number(&mut self, e: &Expression) -> Result<Num> {
         let quotient = self.quotient.take();
         let keeps_sign = std::mem::take(&mut self.quotient_keeps_sign);
+        if let (Expression::Function(f), false) = (e, self.held_values.is_empty()) {
+            if let Some((_, held)) = self.held_values.get(&crate::held::function_key(f)) {
+                return Ok(held.clone());
+            }
+        }
         let is_function = matches!(e, Expression::Function(f) if f.computes_float());
         if has_hexadecimal_floats(&self.ir.rules) && (e.is_float() || is_function) {
             return self.hexadecimal_number(e);
