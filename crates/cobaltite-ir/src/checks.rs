@@ -619,7 +619,7 @@ pub(crate) fn expression<'a>(e: &'a Expression, out: &mut Vec<&'a Place>) {
     match e {
         Expression::Item(p) => place(p, out),
         Expression::Function(f) => {
-            let NumberCall { function: _, text, numbers, texts, form: _ } = &**f;
+            let NumberCall { function: _, text, numbers, texts, form: _, copies: _ } = &**f;
             text.iter().for_each(|o| operand(o, out));
             for n in numbers {
                 match n {

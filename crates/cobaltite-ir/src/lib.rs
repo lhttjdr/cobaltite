@@ -1093,6 +1093,9 @@ pub struct NumberCall {
     pub texts: Vec<Given<Operand>>,
     /// The digits it can have, for the precision of what is computed with it.
     pub form: Form,
+    /// The addresses of the copies which its arguments are read from, if the statement evaluates it once and can change them (`held.rs`).
+    /// Java, which has no such copies, tells it by this from the same function evaluated at the turn of a receiver.
+    pub copies: Vec<usize>,
 }
 
 impl NumberCall {

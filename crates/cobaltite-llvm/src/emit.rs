@@ -69,7 +69,7 @@ declare zeroext i1 @cbl_class(ptr, i32, ptr, i64, i32)
 declare void @cbl_half_compared(ptr, i32, ptr, i64)
 declare void @cbl_move_from(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_move_rewrites(ptr, i1)
-declare void @cbl_copy_fits(ptr, i32, ptr, i64, i64)
+declare void @cbl_copy_fits(ptr, i32, i32, i64, i64)
 declare void @cbl_move_to(ptr, i32, ptr, i64)
 declare void @cbl_move_to_mf(ptr, i32, ptr, i64, i1)
 declare void @cbl_move_to_ibm(ptr, i32, ptr, i64)
@@ -2137,9 +2137,9 @@ impl<'a> Gen<'a> {
                 let (tag, id, ptr, len, name) = self.source(from);
                 self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {tag}, i32 {id}, ptr {ptr}, i64 {len}, i32 {name})"));
                 if let Some((p, size)) = cobaltite_ir::held::copied_part(operation) {
-                    let width = p.part.as_ref().map_or(1, |part| part.width);
-                    let item = self.place(&cobaltite_ir::Place { part: None, ..p.clone() });
-                    self.line(format!("call void @cbl_copy_fits(ptr %ctx, i32 {name}, ptr {}, i64 {width}, i64 {size})", item.ptr));
+                    let part = p.part.as_ref().expect("it is a part");
+                    let start = self.evaluate(&part.start);
+                    self.line(format!("call void @cbl_copy_fits(ptr %ctx, i32 {name}, i32 {start}, i64 {}, i64 {size})", part.width));
                 }
                 // [GC] run.zoned-moves, as the interpreter: the source may be rewritten where it is if no target can move it.
                 let fixed = to.len() <= 1 || matches!(from, Operand::Item(p) if p.subscripts.is_empty() && p.slides.is_none() && p.cut.is_none() && p.part.is_none());

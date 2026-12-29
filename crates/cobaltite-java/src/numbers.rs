@@ -567,7 +567,7 @@ impl Translator<'_> {
         let quotient = self.quotient.take();
         let keeps_sign = std::mem::take(&mut self.quotient_keeps_sign);
         if let (Expression::Function(f), false) = (e, self.held_values.is_empty()) {
-            if let Some((_, held)) = self.held_values.get(&crate::held::function_key(f)) {
+            if let Some(held) = self.held_values.get(&crate::held::function_key(f)) {
                 return Ok(held.clone());
             }
         }

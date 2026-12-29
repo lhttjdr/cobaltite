@@ -7165,11 +7165,18 @@ final class Cobol {
         }
     }
 
-    /** [MF] A copy does not have what is there when characters go one by one. */
-    static void notWithinCopy(int distance, int size, int size2, String name) {
-        if (isWithin(distance, size) && size2 > 0) {
+    /**
+     * [MF] How far an item starts within the characters of which a copy is sent, as they go there one by one, or 0. The copy does not have
+     * what is there if an earlier item really shares their storage: `now` is what they are now.
+     */
+    static int withinCopy(int distance, int size, int size2, String copy, String now, String name) {
+        if (!isWithin(distance, size) || size2 <= 0) {
+            return 0;
+        }
+        if (!copy.equals(now)) {
             throw new IllegalStateException("not supported: a MOVE from " + name + ", of which a copy is sent, to an item which starts within it");
         }
+        return distance;
     }
 
     /** Without BYTE-MODE-MOVE such a MOVE ends the program. */

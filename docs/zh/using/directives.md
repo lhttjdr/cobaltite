@@ -200,7 +200,7 @@ cobaltite run --dialect MF:VC-3.0 --rules MF PART.cbl
       $SET SSRANGE
 ```
 
-  只有 `SSRANGE"3"` 允许运行时长度为 0；取其他值时，程序在该处停止。这些值还检查什么：[SSRANGE](#ssrange)。对 Micro Focus，如果语句需要延伸到 `LINKAGE` 数据项之后的部分的副本，也会停止：[应该怎么写](move-subscripts.md#a-part-behind-the-end-of-its-item)。
+  只有 `SSRANGE"3"` 允许运行时长度为 0；取其他值时，程序在该处停止。这些值还检查什么：[SSRANGE](#ssrange)。对 Micro Focus，如果下标中函数的参数是延伸到 `LINKAGE` 数据项之后的部分，并且语句可能改变它，也会停止：[应该怎么写](move-subscripts.md#a-part-behind-the-end-of-its-item)。
 - **对于更早版本中的 `SSRANGE"2"` 和 `COMP-6"3"`，** 没有页面说明编译器是否有该值。在 Cobaltite 中，`SSRANGE"2"` 的效果与从 3.0 起相同，`COMP-6"3"` 按 2.2 Update 2 处理：没有符号的压缩十进制。所以请去掉该值或该指令，或者为一条命令或整个项目接受该点：
 
 ```

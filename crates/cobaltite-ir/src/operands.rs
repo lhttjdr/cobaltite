@@ -575,7 +575,7 @@ impl Lowerer<'_> {
             return Ok(e);
         }
         let form = Form { decimals: 0, ..form };
-        let call = NumberCall { function: NumberFunction::IntegerPart, text: None, numbers: vec![Given::One(e)], texts: Vec::new(), form };
+        let call = NumberCall { function: NumberFunction::IntegerPart, text: None, numbers: vec![Given::One(e)], texts: Vec::new(), form, copies: Vec::new() };
         Ok(Expression::Function(Box::new(call)))
     }
 
@@ -1496,7 +1496,7 @@ fn has_approximate(e: &Expression, mixed: &mut Vec<Expression>) -> bool {
 /// `function` of these numbers.
 fn called(function: NumberFunction, numbers: Vec<Expression>, form: Form) -> Expression {
     let numbers = numbers.into_iter().map(Given::One).collect();
-    Expression::Function(Box::new(NumberCall { function, text: None, numbers, texts: Vec::new(), form }))
+    Expression::Function(Box::new(NumberCall { function, text: None, numbers, texts: Vec::new(), form, copies: Vec::new() }))
 }
 
 /// [`shape`] for what functions which [`called`] made have as arguments.

@@ -124,21 +124,16 @@ These stop too:
 
 | Dialect | What | Message | What to do |
 | --- | --- | --- | --- |
-| `MF` with `BYTE-MODE-MOVE` | `MOVE P TO M G`, where a `CALL` or an address puts `G` within `P`, behind its first byte, and `M` could be `P` | `not supported: a MOVE from P, of which a copy is sent, to an item which starts within it` | Move `P` to an item of its own, and send that |
-| `MF`, in Java only | `MOVE` of a function to `RETURN-CODE` and to an edited item whose subscript is `RETURN-CODE`. Not yet, as Java has no variable for such a result; it gave a wrong result before | `not supported in Java: MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it` | Move the function to an item of its own first |
-| `MF`, `IBM`, `ISO:1985` and `GC`, in Java only | One function in the subscripts of two operands, where the statement changes its argument between them, as in `MOVE C(FUNCTION NUMVAL(Q)) TO Q G D(FUNCTION NUMVAL(Q))`. Not yet, as Java has one variable for a function in a statement; it gave a wrong result before | `not supported in Java: the same function in the subscripts of two operands which are found at different times, whose argument the statement changes` | `COMPUTE V = FUNCTION NUMVAL(Q)`, then `MOVE C(V) TO Q G D(FUNCTION NUMVAL(Q))` |
-| `MF` | a part of a `LINKAGE` item which goes on behind that item, with a length which only the run knows, where a copy of it is needed | `not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it` | [Below](#a-part-behind-the-end-of-its-item) |
+| `MF` with `BYTE-MODE-MOVE` | `MOVE P TO G1 N G2`, where a `CALL` or an address puts the groups `G1` and `G2` within `P`, behind its first byte. It ran before, and `N` and `G2` got what `G1` had left in `P` | `not supported: a MOVE from P, of which a copy is sent, to an item which starts within it` | For the result of before: `MOVE P TO G1`, then `MOVE P TO N G2`. For the old `P` in all: `MOVE P TO W`, then `MOVE W TO G1 N G2` |
+| `MF`, in Java only | `MOVE` of a function to `RETURN-CODE` and to an edited item whose subscript is `RETURN-CODE`, as in `MOVE FUNCTION INTEGER(X) TO RETURN-CODE E(RETURN-CODE)`. Not yet, as Java has no variable for such a result. It ran before and changed the wrong element | `not supported in Java: MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it` | Move the function to a number `V` first, then `MOVE V TO RETURN-CODE E(RETURN-CODE)` |
+| `MF` | The argument of a function in a subscript is a part of a `LINKAGE` item which goes on behind that item, with a length which only the run knows, and the statement could change it | `not supported yet: Q(1:2) is longer than the copy of 1 characters which this statement needs of it` | [Below](#a-part-behind-the-end-of-its-item) |
 
 <a id="a-part-behind-the-end-of-its-item"></a>
 ### A part behind the end of its item
 
-`MOVE L(1:N) TO M G` stops before `M` is changed, if `L` is an item of `LINKAGE` which is shorter than `N`, and `M` could change `L` or `N`. The same holds for such a part in the argument of a function in a subscript, also in `STRING`, `UNSTRING` and `INSPECT`. A `MOVE` to one kind of receivers needs no copy, and goes on.
+`MOVE C(FUNCTION NUMVAL(Q(1:N))) TO M G` stops before `M` is changed, if `Q` is an item of `LINKAGE` which is shorter than `N`, and `M` could be `Q`. The same holds for such a function in `STRING`, `UNSTRING` and `INSPECT`. Compute the function first: `COMPUTE V = FUNCTION NUMVAL(Q(1:N))`, then `MOVE C(V) TO M G`.
 
-| Which statement | What to write |
-| --- | --- |
-| No receiver changes the part, as in `MOVE L(1:N) TO N G` | `MOVE N TO K`, then `MOVE L(1:K) TO N` and `MOVE L(1:K) TO G`, with `K` in `WORKING-STORAGE`. With `L(1:N)` in both, the second one would have the new `N` |
-| A receiver can change the part | `MOVE N TO K`, `MOVE L(1:K) TO W`, then `MOVE W(1:K) TO M G`, with `K` and `W` in `WORKING-STORAGE`, and `W` as long as the longest part |
-| The part is the argument of a function, as in `STRING … INTO C(FUNCTION NUMVAL(Q(1:N)))` | `COMPUTE V = FUNCTION NUMVAL(Q(1:N))`, then `STRING … INTO C(V)` |
+A `MOVE` which sends such a part itself to numbers, groups and edited items, as `MOVE L(1:N) TO M G`, needs no copy and goes on.
 
 ## What runs now
 

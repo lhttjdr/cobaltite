@@ -126,21 +126,16 @@
 
 | 方言 | 内容 | メッセージ | 対処 |
 | --- | --- | --- | --- |
-| `BYTE-MODE-MOVE` を指定した `MF` | `MOVE P TO M G` で、`CALL` またはアドレスにより `G` が `P` の中の先頭バイトより後にあり、`M` が `P` かもしれない場合 | `not supported: a MOVE from P, of which a copy is sent, to an item which starts within it` | `P` を別の項目に移し、それを送る |
-| `MF`、Java だけ | 関数を `RETURN-CODE` と、`RETURN-CODE` を添字とする編集項目に `MOVE` する場合。Java にその結果を入れる変数がないため未対応。以前は誤った結果になった | `not supported in Java: MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it` | 先に関数を別の項目に移す |
-| `MF`、`IBM`、`ISO:1985`、`GC`、Java だけ | 二つの作用対象の添字に同じ関数があり、その間に文が関数の引数を変える場合。例：`MOVE C(FUNCTION NUMVAL(Q)) TO Q G D(FUNCTION NUMVAL(Q))`。Java は一つの文で関数ごとに変数を一つしか持たないため未対応。以前は誤った結果になった | `not supported in Java: the same function in the subscripts of two operands which are found at different times, whose argument the statement changes` | `COMPUTE V = FUNCTION NUMVAL(Q)` の後に `MOVE C(V) TO Q G D(FUNCTION NUMVAL(Q))` と書く |
-| `MF` | `LINKAGE` の項目の後ろまで続く部分で、長さが実行時にしか分からず、その写しが必要な場合 | `not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it` | [下記](#a-part-behind-the-end-of-its-item) |
+| `BYTE-MODE-MOVE` を指定した `MF` | `MOVE P TO G1 N G2` で、`CALL` またはアドレスにより集団項目 `G1` と `G2` が `P` の中の先頭バイトより後にある場合。以前は動き、`N` と `G2` には `G1` が変えた後の `P` が入った | `not supported: a MOVE from P, of which a copy is sent, to an item which starts within it` | 以前の結果が必要なら、`MOVE P TO G1` の後に `MOVE P TO N G2`。すべてに元の `P` が必要なら、`MOVE P TO W` の後に `MOVE W TO G1 N G2` |
+| `MF`、Java だけ | 関数を `RETURN-CODE` と、`RETURN-CODE` を添字とする編集項目に `MOVE` する場合。例：`MOVE FUNCTION INTEGER(X) TO RETURN-CODE E(RETURN-CODE)`。Java にその結果を入れる変数がないため未対応。以前は動いたが、誤った要素を変えた | `not supported in Java: MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it` | 先に関数を数字項目 `V` に移し、`MOVE V TO RETURN-CODE E(RETURN-CODE)` と書く |
+| `MF` | 添字の中の関数の引数が、`LINKAGE` の項目の後ろまで続く部分で、長さが実行時にしか分からず、文がそれを変えるかもしれない場合 | `not supported yet: Q(1:2) is longer than the copy of 1 characters which this statement needs of it` | [下記](#a-part-behind-the-end-of-its-item) |
 
 <a id="a-part-behind-the-end-of-its-item"></a>
 ### 項目の後ろまで続く部分
 
-`L` が `N` より短い `LINKAGE` の項目で、`M` が `L` または `N` を変えるかもしれないとき、`MOVE L(1:N) TO M G` は `M` を変える前に止まります。添字の中の関数の引数がこのような部分である場合も同じで、`STRING`、`UNSTRING`、`INSPECT` でも同じです。受取り側が 1 種類だけの `MOVE` は写しが要らないので、続きます。
+`Q` が `N` より短い `LINKAGE` の項目で、`M` が `Q` かもしれないとき、`MOVE C(FUNCTION NUMVAL(Q(1:N))) TO M G` は `M` を変える前に止まります。`STRING`、`UNSTRING`、`INSPECT` の中のこのような関数でも同じです。先に関数を計算してください：`COMPUTE V = FUNCTION NUMVAL(Q(1:N))` の後に `MOVE C(V) TO M G`。
 
-| どの文か | 書き方 |
-| --- | --- |
-| `MOVE L(1:N) TO N G` のように、受取り側がその部分を変えない | `MOVE N TO K` の後に `MOVE L(1:K) TO N` と `MOVE L(1:K) TO G`。`K` は `WORKING-STORAGE` に置く。両方を `L(1:N)` と書くと、2 番目は新しい `N` を使う |
-| 受取り側がその部分を変えるかもしれない | `MOVE N TO K`、`MOVE L(1:K) TO W` の後に `MOVE W(1:K) TO M G`。`K` と `W` は `WORKING-STORAGE` に置き、`W` は最も長い部分以上の長さにする |
-| `STRING … INTO C(FUNCTION NUMVAL(Q(1:N)))` のように、その部分が関数の引数である | `COMPUTE V = FUNCTION NUMVAL(Q(1:N))` の後に `STRING … INTO C(V)` |
+このような部分そのものを数字項目、集団項目、編集項目に送る `MOVE`、たとえば `MOVE L(1:N) TO M G` は、写しが要らないので続きます。
 
 ## 動くようになったもの
 

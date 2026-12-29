@@ -451,8 +451,8 @@ impl Lowerer<'_> {
                 }
                 return !on.iter().any(|d| can_share(d, &p.a) || self.files.iter().flatten().any(|f| gets(f).iter().any(|g| can_share(d, g))));
             }
-            // Who moves the copy has to know whether it fills this receiver.
-            if p.allows == Allows::Fill {
+            // Who moves the copy has to know whether it fills this receiver, or goes there byte by byte.
+            if matches!(p.allows, Allows::Fill | Allows::Copy) {
                 p.late = late;
             } else if let Some(late) = late {
                 // What an earlier receiver, as a first operand, is numbered by.

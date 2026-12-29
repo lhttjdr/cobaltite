@@ -20,8 +20,9 @@ pub enum Allows {
     /// [IBM] The same for a MOVE of a copy of the characters. The copy does not have what is there when they go one by one, so an item
     /// which gets one character all over is filled with it: [`fills_from_copy`].
     Fill,
-    /// [MF] A MOVE of a copy of characters, to an item which does not start within them. BYTE-MODE-MOVE tells what is moved there, so it is
-    /// not the point, but a refusal of its own: [`refused_copy`].
+    /// [MF] A MOVE of a copy of characters, to an item which starts within them: as a MOVE of the characters themselves if they are still
+    /// those of the copy, and else a refusal of its own, as BYTE-MODE-MOVE tells what is moved there, so that it is not the point:
+    /// [`within_copy`].
     Copy,
 }
 
@@ -56,12 +57,14 @@ pub fn fills_from_copy(allows: Allows, a: &Range<usize>, b: &Range<usize>, sent:
     (is_within && b.len() <= a.len() && fills(&sent[..b.start - a.start])).then(|| b.start - a.start)
 }
 
-/// [MF] Why a copy of the bytes of `name`, which are at `a`, cannot be moved to an item at `b`: that starts within them, and gets them one
-/// by one, with what is there then. No level accepts it.
-pub fn refused_copy(allows: Allows, a: &Range<usize>, b: &Range<usize>, name: &str) -> Result<(), String> {
+/// [MF] How far behind the start of the bytes of `name` at `a`, of which a copy is sent, the item at `b` starts within them: it gets them
+/// one by one, with what is there then. `is_changed`: whether they are no longer those of the copy, as an earlier receiver really shares
+/// their storage. Then a copy does not have what is there, and the text why no level accepts it is the error.
+pub fn within_copy(allows: Allows, a: &Range<usize>, b: &Range<usize>, name: &str, is_changed: impl FnOnce() -> bool) -> Result<Option<usize>, String> {
     match allows == Allows::Copy && a.start < b.start && b.start < a.end && !b.is_empty() {
-        true => Err(copy_text(name)),
-        false => Ok(()),
+        true if is_changed() => Err(copy_text(name)),
+        true => Ok(Some(b.start - a.start)),
+        false => Ok(None),
     }
 }
 
@@ -70,7 +73,7 @@ pub fn copy_text(name: &str) -> String {
 }
 
 /// Why a copy of `size` characters does not do for the part of an item `name` which starts at `start` and is `length` long: nothing is cut.
-pub fn copy_too_short(name: &str, start: usize, length: usize, size: usize) -> String {
+pub fn copy_too_short(name: &str, start: i128, length: usize, size: usize) -> String {
     format!("not supported yet: {name}({start}:{length}) is longer than the copy of {size} characters which this statement needs of it")
 }
 
@@ -124,9 +127,12 @@ mod tests {
         assert_eq!(fills_from_copy(Allows::Characters, &(0..4), &(1..4), b"1234"), None);
         assert!(!is(Allows::Copy, 0..8, 2..8));
         assert_eq!(copy_too_short("L", 1, 4, 1), "not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it");
-        let refused = |allows, a, b| refused_copy(allows, &a, &b, "P").is_err();
+        let refused = |allows, a, b| within_copy(allows, &a, &b, "P", || true).is_err();
         assert!(refused(Allows::Copy, 0..4, 1..6) && !refused(Allows::Copy, 0..4, 0..6) && !refused(Allows::Copy, 1..4, 0..6));
         assert!(!refused(Allows::Copy, 0..4, 4..6) && !refused(Allows::Copy, 0..4, 1..1) && !refused(Allows::ByteMode, 0..4, 1..6));
+        // That they might be one storage is no reason to stop: only what was really changed is.
+        assert_eq!(within_copy(Allows::Copy, &(0..4), &(1..6), "P", || false), Ok(Some(1)));
+        assert_eq!(within_copy(Allows::Copy, &(0..4), &(0..6), "P", || false), Ok(None));
         assert!(!is(Allows::ByteMode, 0..8, 2..8) && is(Allows::ByteMode, 2..8, 0..8) && is(Allows::ByteMode, 0..6, 0..8));
     }
 }

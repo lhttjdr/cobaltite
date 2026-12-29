@@ -390,6 +390,6 @@ impl Lowerer<'_> {
         }
         let digits = ((1u128 << n) - 1).to_string().len() as u32;
         let form = Form { integer: digits.min(most_digits(&self.rules)), decimals: 0 };
-        Ok(Value::Expression(Expression::Function(Box::new(NumberCall { function: NumberFunction::OfBoolean, text: Some(operand), numbers: Vec::new(), texts: Vec::new(), form }))))
+        Ok(Value::Expression(Expression::Function(Box::new(NumberCall { function: NumberFunction::OfBoolean, text: Some(operand), numbers: Vec::new(), texts: Vec::new(), form, copies: Vec::new() }))))
     }
 }

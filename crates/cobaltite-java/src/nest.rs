@@ -71,13 +71,8 @@ pub(crate) struct Program {
     pub locals: Vec<sem::BlockLocal>,
     /// [MF] The parameters of the programs of the source unit which are not in a LINKAGE SECTION, see `ir::CopiedParameter`.
     pub copied: Rc<HashSet<sem::ItemId>>,
-    /// The functions, by `held::function_key`, which are computed before the first receiver of their statement is changed, with the copies
-    /// of their arguments: `held.rs`.
-    pub held_functions: HashMap<String, Vec<Vec<usize>>>,
     /// By the address of its copy: a part which can be longer than that, and the size of the copy.
     pub held_parts: HashMap<usize, (Place, usize)>,
-    /// The functions which a statement evaluates again for a receiver, after it has changed one of their arguments.
-    pub late_functions: HashSet<(crate::At, String)>,
 }
 
 impl Program {
@@ -255,9 +250,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                 implicit: p.uses.iter().filter(|u| u.implicit).map(|u| u.item + start.items).collect(),
                 filled: filled.clone(),
                 copied: copied.clone(),
-                held_functions: HashMap::new(),
                 held_parts: HashMap::new(),
-                late_functions: HashSet::new(),
                 pictures: p.pictures.clone(),
                 is_little_endian: own.rules.is_little_endian,
                 cuts_binaries: own.rules.cuts_binaries,
@@ -299,7 +292,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
             }
         });
         let program = &mut out[places[m].expect("it has a place")];
-        (program.held_functions, program.held_parts, program.late_functions) = crate::held::read_originals(l, |l, f| for_each_place(l, f), |e, f| expression(e, f));
+        program.held_parts = crate::held::read_originals(l, |l, f| for_each_place(l, f), |e, f| expression(e, f));
     }
     out
 }

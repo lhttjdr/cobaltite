@@ -97,7 +97,7 @@ fn tables_of(e: &Expression, out: &mut Vec<Place>) {
     match e {
         Expression::Item(p) => tables_inside(p, out),
         Expression::Function(f) => {
-            let NumberCall { function: _, text, numbers, texts, form: _ } = &**f;
+            let NumberCall { function: _, text, numbers, texts, form: _, copies: _ } = &**f;
             text.iter().for_each(|o| tables_of_operand(o, out));
             for n in numbers {
                 match n {
@@ -213,19 +213,6 @@ pub fn located_functions(o: &Operation) -> Vec<&NumberCall> {
     out
 }
 
-/// The functions in what tells where a receiver is which is found at its turn, after an earlier one has changed an argument: they do not have
-/// the value which they had before the statement. `operations`: those of a statement, in their order.
-pub fn late_functions<'a>(operations: &[&'a Operation]) -> Vec<&'a NumberCall> {
-    let (mut late, mut changed) = (Vec::new(), Vec::<&Place>::new());
-    for p in operations.iter().flat_map(|o| crate::when::operands(o).changed) {
-        let mut functions = Vec::new();
-        functions_of(p, &mut functions);
-        late.extend(functions.into_iter().filter(|f| uses_of_function(f).iter().any(|u| changed.iter().any(|c| can_share(u, c)))));
-        changed.push(p);
-    }
-    late
-}
-
 /// The part of an item in LINKAGE whose bytes an operation copies, and the size of the copy, where only the run knows how long the part is:
 /// it can be longer than its item, and then the run ends before anything is changed (`cobaltite_runtime::shared::copy_too_short`).
 pub fn copied_part(o: &Operation) -> Option<(&Place, usize)> {
@@ -238,11 +225,6 @@ pub fn copied_part(o: &Operation) -> Option<(&Place, usize)> {
 /// Whether an operation copies what a MOVE sends.
 pub fn is_sender_copy(o: &Operation) -> bool {
     matches!(o, Operation::Move { to, .. } if matches!(&to[..], [to] if is_held_item(to) && to.name == SENDER_HELD))
-}
-
-/// What the arguments of a function use.
-pub fn uses_of_function(f: &NumberCall) -> Vec<Place> {
-    of_expression(&Expression::Function(Box::new(f.clone())))
 }
 
 /// A place, with what tells where it is.
@@ -534,6 +516,8 @@ impl Lowerer<'_> {
         self.for_the_call(&to);
         if name == SENDER_HELD {
             self.sender_items.push((to.address, held.clone()));
+        } else {
+            self.argument_copies.push(to.address);
         }
         self.add(Operation::Move { from: Operand::Item(from), to: vec![to.clone()] }, s);
         let slides = held.slides.map(|of| Box::new(Slides { before: Vec::new(), strides: Vec::new(), ..*of }));
@@ -550,7 +534,8 @@ impl Lowerer<'_> {
     /// Holds the arguments of a function which can have decimals, so that it gives the same later: numbers as numbers, characters and tables
     /// as their bytes.
     fn hold_arguments(&mut self, f: &mut NumberCall, changed: &[Place], s: &Tree) -> Result<()> {
-        let NumberCall { function: _, text, numbers, texts, form: _ } = f;
+        let made_before = self.argument_copies.len();
+        let NumberCall { function: _, text, numbers, texts, form: _, copies } = f;
         text.iter_mut().try_for_each(|o| self.hold_operand(o, changed, s))?;
         for n in numbers {
             match n {
@@ -558,7 +543,9 @@ impl Lowerer<'_> {
                 Given::Every(e) => self.hold_every(e, changed, s)?,
             }
         }
-        texts.iter_mut().try_for_each(|t| self.hold_text(t, changed, s))
+        texts.iter_mut().try_for_each(|t| self.hold_text(t, changed, s))?;
+        *copies = self.argument_copies[made_before..].to_vec();
+        Ok(())
     }
 
     fn hold_text(&mut self, t: &mut Given<Operand>, changed: &[Place], s: &Tree) -> Result<()> {
@@ -611,6 +598,7 @@ impl Lowerer<'_> {
         };
         let from = Place { size: all.size + own, kind: Rc::new(Kind::Text), subscripts: Vec::new(), cut, slides: None, part: None, ..e.place.clone() };
         let to = self.temporary(ARGUMENT_HELD, from.size);
+        self.argument_copies.push(to.address);
         self.for_the_call(&to);
         self.add(Operation::Move { from: Operand::Item(from), to: vec![to.clone()] }, s);
         for subscript in &mut e.place.subscripts {

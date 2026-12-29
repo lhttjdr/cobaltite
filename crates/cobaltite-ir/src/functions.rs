@@ -364,7 +364,7 @@ impl Lowerer<'_> {
             }
             let text = Some(self.characters(&arguments[1])?);
             let form = Form { integer: digits.0, decimals: digits.1 };
-            let call = NumberCall { function, text, numbers: Vec::new(), texts: Vec::new(), form };
+            let call = NumberCall { function, text, numbers: Vec::new(), texts: Vec::new(), form, copies: Vec::new() };
             let call = Expression::Function(Box::new(call));
             let is_day = matches!(function, NumberFunction::IntegerOfFormatted(_));
             return Ok(Value::Expression(if is_day { self.day(call, Operator::Add, node) } else { call }));
@@ -450,7 +450,7 @@ impl Lowerer<'_> {
                     }
                 }
             };
-            let call = NumberCall { function, text: Some(operand), numbers: Vec::new(), texts, form };
+            let call = NumberCall { function, text: Some(operand), numbers: Vec::new(), texts, form, copies: Vec::new() };
             return Ok(Value::Expression(Expression::Function(Box::new(call))));
         }
         let of_texts = match name.as_str() {
@@ -469,7 +469,7 @@ impl Lowerer<'_> {
                 None => Value::Operand(Operand::Function(call)),
                 Some(function) => {
                     let form = Form { integer: 9, decimals: 0 };
-                    let call = NumberCall { function, text: None, numbers: Vec::new(), texts: call.arguments, form };
+                    let call = NumberCall { function, text: None, numbers: Vec::new(), texts: call.arguments, form, copies: Vec::new() };
                     Value::Expression(Expression::Function(Box::new(call)))
                 }
             });
@@ -614,7 +614,7 @@ impl Lowerer<'_> {
         if let (true, true, [Given::One(day)]) = (self.has_lilian_dates(node), takes_day, &mut numbers[..]) {
             *day = self.day(std::mem::replace(day, Expression::Number(Decimal::ZERO)), Operator::Subtract, node);
         }
-        let call = Expression::Function(Box::new(NumberCall { function, text: None, numbers, texts: Vec::new(), form }));
+        let call = Expression::Function(Box::new(NumberCall { function, text: None, numbers, texts: Vec::new(), form, copies: Vec::new() }));
         Ok(Value::Expression(match function {
             NumberFunction::IntegerOfDate | NumberFunction::IntegerOfDay => self.day(call, Operator::Add, node),
             _ => call,
@@ -845,7 +845,7 @@ impl Lowerer<'_> {
             Operand::Text(t) | Operand::National(t) => t.len(),
             Operand::Item(_) | Operand::Function(_) => {
                 let form = Form { integer: 9, decimals: 0 };
-                let call = NumberCall { function: NumberFunction::Length, text: Some(of), numbers: Vec::new(), texts: Vec::new(), form };
+                let call = NumberCall { function: NumberFunction::Length, text: Some(of), numbers: Vec::new(), texts: Vec::new(), form, copies: Vec::new() };
                 return Ok(Expression::Function(Box::new(call)));
             }
             Operand::Number(..) | Operand::Figurative(_) => return unsupported(node),

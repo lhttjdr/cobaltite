@@ -200,7 +200,7 @@ cobaltite run --dialect MF:VC-3.0 --rules MF PART.cbl
       $SET SSRANGE
 ```
 
-  実行時に長さ 0 を許すのは `SSRANGE"3"` だけで、ほかの値ではプログラムがそこで止まります。値ごとのほかの検査：[SSRANGE](#ssrange)。Micro Focus では、`LINKAGE` の項目の後ろまで続く部分の写しが要る文も止まります：[書き方](move-subscripts.md#a-part-behind-the-end-of-its-item)。
+  実行時に長さ 0 を許すのは `SSRANGE"3"` だけで、ほかの値ではプログラムがそこで止まります。値ごとのほかの検査：[SSRANGE](#ssrange)。Micro Focus では、添字の中の関数の引数が `LINKAGE` の項目の後ろまで続く部分で、文がそれを変えるかもしれないときも止まります：[書き方](move-subscripts.md#a-part-behind-the-end-of-its-item)。
 - **それより前のバージョンの `SSRANGE"2"` と `COMP-6"3"`** については、コンパイラーにその値があるかどうかを述べるページがありません。Cobaltite では `SSRANGE"2"` は 3.0 以降と同じ動作で、`COMP-6"3"` は 2.2 Update 2 と同じく、符号のないパック 10 進数として扱います。値または指令を外すか、一つのコマンドまたはプロジェクト全体で点を受け入れてください：
 
 ```

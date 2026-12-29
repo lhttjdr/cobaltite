@@ -1328,13 +1328,25 @@ move c(i) to i g
 display i g
 --- out
 00000000000000000033
-=== WHN-173 MF
+=== WHN-173a MF
 --- java MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it
 01 t value "0000000000".
    02 e pic z9 occurs 5.
 procedure division.
 move 1 to return-code
 move function integer(4.5) to return-code e(return-code)
+display t
+move 0 to return-code
+--- out
+000000 400
+=== WHN-173b MF
+01 v pic 9.
+01 t value "0000000000".
+   02 e pic z9 occurs 5.
+procedure division.
+move 1 to return-code
+move function integer(4.5) to v
+move v to return-code e(return-code)
 display t
 move 0 to return-code
 --- out
@@ -1540,7 +1552,7 @@ move p to m g
 goback.
 end program S.
 --- told
-a MOVE from P, of which a copy is sent, to an item which starts within it
+a MOVE from P to an item which starts within it, without BYTE-MODE-MOVE
 --- out
 === WHN-180b MF
 $set byte-mode-move
@@ -1577,9 +1589,8 @@ procedure division using p m g.
 move p to m g
 goback.
 end program S.
---- told
-a MOVE from P, of which a copy is sent, to an item which starts within it
 --- out
+11111 .
 === WHN-181 MF
 identification division.
 program-id. M.
@@ -1610,9 +1621,8 @@ move l(1:n) to m g
 display m g
 goback.
 end program S.
---- told
-not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it
 --- out
+42234
 === WHN-182a MF
 identification division.
 program-id. M.
@@ -1843,9 +1853,8 @@ move l(1:n) to n g
 display n g
 goback.
 end program S.
---- told
-not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it
 --- out
+12231
 === WHN-186b MF
 identification division.
 program-id. M.
@@ -1911,7 +1920,7 @@ display m g
 goback.
 end program S.
 --- told
-not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it
+(URR061 
 --- out
 === WHN-187b MF
 identification division.
@@ -2596,7 +2605,6 @@ is used, but READ left it undefined
 --- out
 22
 === WHN-291a MF
---- java not supported in Java: the same function in the subscripts of two operands which are found at different times, whose argument the statement changes
 01 t value "10203040".
    02 he occurs 4.
       03 x pic 9.
@@ -2615,7 +2623,6 @@ display t
 --- out
 27273040
 === WHN-291b MF IBM ISO:1985 GC
---- java not supported in Java: the same function in the subscripts of two operands which are found at different times, whose argument the statement changes
 01 q pic x value "1".
 01 c-of value "257".
    02 c pic 9 occurs 3.
@@ -2625,21 +2632,6 @@ display t
    02 d pic 9 occurs 5.
 procedure division.
 move c(function numval(q)) to q g d(function numval(q))
-display q g d-of
---- out
-2212111
-=== WHN-291c MF IBM ISO:1985 GC
-01 v pic 9.
-01 q pic x value "1".
-01 c-of value "257".
-   02 c pic 9 occurs 3.
-01 g.
-   02 g1 pic x.
-01 d-of value "11111".
-   02 d pic 9 occurs 5.
-procedure division.
-compute v = function numval(q)
-move c(v) to q g d(function numval(q))
 display q g d-of
 --- out
 2212111
@@ -2673,3 +2665,266 @@ move corresponding a to he(function numval(q))
 display t
 --- out
 27203040
+=== WHN-294 MF IBM ISO:1985
+--- java not supported in Java: CALL with Q2, which is shorter than Q
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t value "13542".
+   02 c pic 9 occurs 5.
+01 q2 pic xx value " 2".
+01 mm pic 9 value 1.
+01 nn pic 99 value 2.
+procedure division.
+call "S" using t q2 mm nn
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 l.
+   02 lc pic 9 occurs 5.
+01 q pic x(10).
+01 m pic 9.
+01 n pic 99.
+procedure division using l q m n.
+move lc(function numval(q(1:n))) to m g
+display m g
+goback.
+end program S.
+--- out
+33
+=== WHN-295 MF
+$set byte-mode-move
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 m1 pic 9(4) value 0.
+procedure division.
+call "S" using m1
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 rec.
+   02 p pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 g.
+      03 filler pic x(3).
+linkage section.
+01 m pic 9(4).
+procedure division using m.
+move p to m g
+display rec m
+goback.
+end program S.
+--- out
+1111zz1234
+=== WHN-296 MF
+$set byte-mode-move
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec2 redefines rec.
+   02 filler pic x.
+   02 r.
+      03 filler pic x(3).
+procedure division.
+call "S" using a r
+display rec
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 m pic 9(4).
+linkage section.
+01 p pic 9(4).
+01 g.
+   02 filler pic x(3).
+procedure division using p g.
+move p to m g
+display m
+goback.
+end program S.
+--- out
+1234
+1111zz
+=== WHN-297 MF IBM ISO:1985 GC
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 q pic x value "1".
+01 m pic 9 value 1.
+01 c-of value "257".
+   02 c pic 9 occurs 3.
+01 d-of value "11111".
+   02 d pic 9 occurs 5.
+procedure division.
+call "S" using q m c-of d-of
+display q m d-of
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 g.
+   02 g1 pic x.
+linkage section.
+01 q pic x.
+01 m pic 9.
+01 c-of.
+   02 c pic 9 occurs 3.
+01 d-of.
+   02 d pic 9 occurs 5.
+procedure division using q m c-of d-of.
+move c(function numval(q)) to m g d(function numval(q))
+goback.
+end program S.
+--- out
+1221111
+=== WHN-298a MF
+$set byte-mode-move
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec1 redefines rec.
+   02 filler pic x.
+   02 r1.
+      03 filler pic x(3).
+01 rec2 redefines rec.
+   02 filler pic xx.
+   02 r2.
+      03 filler pic x(3).
+procedure division.
+call "S" using a r1 r2
+display rec "."
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic 9(4).
+01 n pic 9(4).
+linkage section.
+01 p pic 9(4).
+01 g1.
+   02 filler pic x(3).
+01 g2.
+   02 filler pic x(3).
+procedure division using p g1 g2.
+move p to g1 n g2
+display n
+goback.
+end program S.
+--- told
+not supported: a MOVE from P, of which a copy is sent, to an item which starts within it
+--- out
+=== WHN-298b MF
+$set byte-mode-move
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec1 redefines rec.
+   02 filler pic x.
+   02 r1.
+      03 filler pic x(3).
+01 rec2 redefines rec.
+   02 filler pic xx.
+   02 r2.
+      03 filler pic x(3).
+procedure division.
+call "S" using a r1 r2
+display rec "."
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic 9(4).
+01 n pic 9(4).
+linkage section.
+01 p pic 9(4).
+01 g1.
+   02 filler pic x(3).
+01 g2.
+   02 filler pic x(3).
+procedure division using p g1 g2.
+move p to g1
+move p to n g2
+display n
+goback.
+end program S.
+--- out
+1111
+11111z.
+=== WHN-298c MF
+$set byte-mode-move
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec1 redefines rec.
+   02 filler pic x.
+   02 r1.
+      03 filler pic x(3).
+01 rec2 redefines rec.
+   02 filler pic xx.
+   02 r2.
+      03 filler pic x(3).
+procedure division.
+call "S" using a r1 r2
+display rec "."
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic 9(4).
+01 n pic 9(4).
+linkage section.
+01 p pic 9(4).
+01 g1.
+   02 filler pic x(3).
+01 g2.
+   02 filler pic x(3).
+procedure division using p g1 g2.
+move p to w
+move w to g1 n g2
+display n
+goback.
+end program S.
+--- out
+1234
+11123z.

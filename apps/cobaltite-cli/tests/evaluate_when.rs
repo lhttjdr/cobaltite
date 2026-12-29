@@ -336,3 +336,23 @@ fn the_guide() {
         }
     }
 }
+
+/// The messages which the guide quotes are those of the cases, whose programs run what the guide says to write too: WHN-298, 173 and 185.
+#[test]
+fn the_messages_of_the_guide() {
+    let cases = cases();
+    let of = |id: &str| cases.iter().find(|c| c.id == id).unwrap();
+    let words = [
+        of("WHN-298a").told.clone().unwrap(),
+        format!("not supported in Java: {}", of("WHN-173a").java.clone().unwrap()),
+        of("WHN-185").told.clone().unwrap(),
+    ];
+    for page in [
+        include_str!("../../../docs/using/move-subscripts.md"),
+        include_str!("../../../docs/zh/using/move-subscripts.md"),
+        include_str!("../../../docs/ja/using/move-subscripts.md"),
+    ] {
+        let quoted: Vec<&str> = page.lines().filter(|l| l.starts_with('|')).flat_map(|l| l.split('`')).filter(|w| w.starts_with("not supported")).collect();
+        assert_eq!(quoted, words.iter().map(|w| w.trim()).collect::<Vec<_>>());
+    }
+}

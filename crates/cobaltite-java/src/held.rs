@@ -8,11 +8,11 @@
 //! - What a MOVE sends is taken into variables at that mark, as each kind of receiver needs it (`move_kept` in `sent.rs`).
 //! - A function whose argument was copied gets one variable with its value ([`Translator::declare_part`]).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_ir::held::{copied, copied_part, is_held_item, is_sender_copy, late_functions, located_functions, uses_of_function, ARGUMENT_HELD, NUMBER_HELD, RESULT_HELD, SENDER_HELD};
+use cobaltite_ir::held::{copied, copied_part, is_held_item, is_sender_copy, located_functions, ARGUMENT_HELD, NUMBER_HELD, RESULT_HELD, SENDER_HELD};
 use cobaltite_ir::when::{known, Known, Look, Which};
 use cobaltite_ir::{self as ir, Area, End, Expression, Operand, Operation, Part, Place};
 use cobaltite_runtime::{Figurative, Kind};
@@ -22,7 +22,7 @@ use crate::looks::has_own_looks;
 use crate::numbers::{is_scaled, storage, Num, Type, PRIMARY};
 use crate::places::{floating_of, number_of};
 use crate::syntax::{position, Result};
-use crate::{At, Translator};
+use crate::Translator;
 
 /// A copy of the bytes of an item.
 struct Copied {
@@ -58,14 +58,10 @@ impl Copied {
     }
 }
 
-/// What [`read_originals`] gives.
-pub(crate) type Originals = (HashMap<String, Vec<Vec<usize>>>, HashMap<usize, (Place, usize)>, HashSet<(At, String)>);
-
 /// Lets each reading of a copy of bytes read the item itself. The operation which makes a copy only marks the place: it sends spaces, so
-/// that nothing takes the item for one whose characters are used. Gives the functions, as they are then, one of whose arguments was
-/// copied, each with the addresses of its copies for each statement which has it; and by the address of its copy each part which can be
-/// longer than that, with the size of the copy. The third are the functions which a statement evaluates again after it has changed an argument.
-pub(crate) fn read_originals(l: &mut ir::Program, for_each_place: impl Fn(&mut ir::Program, &mut dyn FnMut(&mut Place)), of_call: impl Fn(&mut Expression, &mut dyn FnMut(&mut Place))) -> Originals {
+/// that nothing takes the item for one whose characters are used. Gives, by the address of its copy, each part
+/// which can be longer than that, with the size of the copy. A function keeps in `copies` that its arguments were copied.
+pub(crate) fn read_originals(l: &mut ir::Program, for_each_place: impl Fn(&mut ir::Program, &mut dyn FnMut(&mut Place)), of_call: impl Fn(&mut Expression, &mut dyn FnMut(&mut Place))) -> HashMap<usize, (Place, usize)> {
     let (mut copies, mut parts) = (Vec::new(), HashMap::new());
     for (o, _) in l.blocks.iter_mut().flat_map(|b| &mut b.operations) {
         for (name, is_sender) in [(SENDER_HELD, true), (ARGUMENT_HELD, false)] {
@@ -83,7 +79,7 @@ pub(crate) fn read_originals(l: &mut ir::Program, for_each_place: impl Fn(&mut i
         }
     }
     if copies.is_empty() {
-        return (HashMap::new(), parts, HashSet::new());
+        return parts;
     }
     let mut read = |p: &mut Place| {
         // What a copy was made of can be found by the copy of an argument.
@@ -91,27 +87,6 @@ pub(crate) fn read_originals(l: &mut ir::Program, for_each_place: impl Fn(&mut i
             *p = copy.original(p);
         }
     };
-    let mut functions: HashMap<String, Vec<Vec<usize>>> = HashMap::new();
-    for (o, _) in l.blocks.iter().flat_map(|b| &b.operations) {
-        for f in located_functions(o) {
-            let uses = uses_of_function(f);
-            let of: Vec<usize> = copies.iter().filter(|c| !c.is_sender && uses.iter().any(|p| c.has(p))).map(|c| c.address).collect();
-            if of.is_empty() {
-                continue;
-            }
-            let mut original = Expression::Function(Box::new(f.clone()));
-            of_call(&mut original, &mut read);
-            let all = functions.entry(format!("{original:?}")).or_default();
-            if !all.contains(&of) {
-                all.push(of);
-            }
-        }
-    }
-    let mut statements: HashMap<At, Vec<&Operation>> = HashMap::new();
-    for (o, at) in l.blocks.iter().flat_map(|b| &b.operations) {
-        statements.entry(crate::key(at)).or_default().push(o);
-    }
-    let late = statements.iter().flat_map(|(at, all)| late_functions(all).into_iter().map(move |f| (at.clone(), function_key(f)))).collect();
     for_each_place(l, &mut read);
     for (part, _) in parts.values_mut() {
         let mut now = Expression::Item(part.clone());
@@ -120,7 +95,7 @@ pub(crate) fn read_originals(l: &mut ir::Program, for_each_place: impl Fn(&mut i
             *part = now;
         }
     }
-    (functions, parts, late)
+    parts
 }
 
 /// Whether a place is the hidden item with a copy of bytes.
@@ -172,9 +147,6 @@ pub(crate) struct Looks<'a> {
     pub operations: Vec<&'a Operation>,
     pub ends: Vec<&'a End>,
 }
-
-/// The variable with the value of a function, and the copies of its arguments.
-pub(crate) type HeldValue = (Vec<usize>, Num);
 
 impl<'a> Translator<'a> {
     /// All operations of a statement, in parts. After the first part, which is all of it for most, a new one begins where an earlier one has
@@ -245,7 +217,7 @@ impl<'a> Translator<'a> {
         if is_done || !Self::holds(s) {
             return Ok(());
         }
-        self.held = Some((at.clone(), n + 1));
+        self.held = Some((at, n + 1));
         let parts = self.statement_parts(s);
         let Some(part) = parts.get(n) else { return Ok(()) };
         for &o in part.iter().filter(|o| is_number_held(o)) {
@@ -267,19 +239,14 @@ impl<'a> Translator<'a> {
         }
         for f in parts[n..].iter().flatten().copied().flat_map(located_functions) {
             let key = function_key(f);
-            let Some(copies) = self.program.held_functions.get(&key) else { continue };
-            // The copies of its arguments which this part makes.
-            let Some(of) = copies.iter().find(|c| c.iter().any(|a| made.contains(a))).cloned() else { continue };
-            let is_late = self.program.late_functions.contains(&(at.clone(), key.clone()));
-            match self.held_values.get(&key) {
-                Some((copy, _)) if *copy == of && !is_late => continue,
-                None if !is_late => {}
-                _ => return self.no("the same function in the subscripts of two operands which are found at different times, whose argument the statement changes"),
+            // Another part makes the copies of the others.
+            if !f.copies.iter().any(|a| made.contains(a)) || self.held_values.contains_key(&key) {
+                continue;
             }
             let n = self.number(&Expression::Function(Box::new(f.clone())))?;
             let name = self.method.names.add("value");
             self.method.line(format!("{} {name} = {};", n.kind.name(), n.code));
-            self.held_values.insert(key, (of, Num { code: name, precedence: PRIMARY, literal: None, ..n }));
+            self.held_values.insert(key, Num { code: name, precedence: PRIMARY, literal: None, ..n });
         }
         Ok(())
     }
@@ -380,7 +347,7 @@ impl<'a> Translator<'a> {
     }
 }
 
-/// What a function is known by, with its arguments.
+/// What a function is known by, with its arguments and the copies of them: one which is evaluated at the turn of a receiver has none.
 pub(crate) fn function_key(f: &ir::NumberCall) -> String {
     format!("{:?}", Expression::Function(Box::new(f.clone())))
 }

@@ -902,7 +902,7 @@ struct Translator<'a> {
     kept: Option<held::Kept<'a>>,
     /// The variables with the values of functions which the statement computes before it changes one of their arguments, by
     /// [`held::function_key`].
-    held_values: HashMap<String, held::HeldValue>,
+    held_values: HashMap<String, numbers::Num>,
     /// The receivers of the statement which are looked at when their turn comes (`looks.rs`).
     turns: Vec<looks::Turn<'a>>,
     /// The operations of the statement whose looks are written.

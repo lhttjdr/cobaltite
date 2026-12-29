@@ -126,21 +126,16 @@
 
 | 方言 | 情况 | 消息 | 怎么办 |
 | --- | --- | --- | --- |
-| 使用 `BYTE-MODE-MOVE` 的 `MF` | `MOVE P TO M G`，其中 `CALL` 或地址使 `G` 位于 `P` 之内、第一个字节之后，而 `M` 可能就是 `P` | `not supported: a MOVE from P, of which a copy is sent, to an item which starts within it` | 把 `P` 送入单独的数据项，再发送它 |
-| `MF`，仅限 Java | 把函数 `MOVE` 到 `RETURN-CODE` 和一个以 `RETURN-CODE` 为下标的编辑项。尚不支持，因为 Java 没有保存这种结果的变量；以前结果是错的 | `not supported in Java: MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it` | 先把函数送入单独的数据项 |
-| `MF`、`IBM`、`ISO:1985` 和 `GC`，仅限 Java | 两个操作数的下标中有同一个函数，而语句在两者之间改变该函数的参数，例如 `MOVE C(FUNCTION NUMVAL(Q)) TO Q G D(FUNCTION NUMVAL(Q))`。尚不支持，因为 Java 在一条语句中对一个函数只有一个变量；以前结果是错的 | `not supported in Java: the same function in the subscripts of two operands which are found at different times, whose argument the statement changes` | 先写 `COMPUTE V = FUNCTION NUMVAL(Q)`，再写 `MOVE C(V) TO Q G D(FUNCTION NUMVAL(Q))` |
-| `MF` | `LINKAGE` 数据项的一部分延伸到该项之后，其长度只有运行时才知道，并且需要它的副本 | `not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it` | 见[下文](#a-part-behind-the-end-of-its-item) |
+| 使用 `BYTE-MODE-MOVE` 的 `MF` | `MOVE P TO G1 N G2`，其中 `CALL` 或地址使组 `G1` 和 `G2` 位于 `P` 之内、第一个字节之后。以前可以运行，`N` 和 `G2` 得到 `G1` 改变后的 `P` | `not supported: a MOVE from P, of which a copy is sent, to an item which starts within it` | 需要以前的结果：先 `MOVE P TO G1`，再 `MOVE P TO N G2`。全部需要原来的 `P`：先 `MOVE P TO W`，再 `MOVE W TO G1 N G2` |
+| `MF`，仅限 Java | 把函数 `MOVE` 到 `RETURN-CODE` 和一个以 `RETURN-CODE` 为下标的编辑项，例如 `MOVE FUNCTION INTEGER(X) TO RETURN-CODE E(RETURN-CODE)`。尚不支持，因为 Java 没有保存这种结果的变量。以前可以运行，但改变了错误的元素 | `not supported in Java: MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it` | 先把函数送入数字项 `V`，再写 `MOVE V TO RETURN-CODE E(RETURN-CODE)` |
+| `MF` | 下标中函数的参数是 `LINKAGE` 数据项的一部分，它延伸到该项之后，其长度只有运行时才知道，并且语句可能改变它 | `not supported yet: Q(1:2) is longer than the copy of 1 characters which this statement needs of it` | 见[下文](#a-part-behind-the-end-of-its-item) |
 
 <a id="a-part-behind-the-end-of-its-item"></a>
 ### 延伸到数据项之后的部分
 
-如果 `L` 是比 `N` 短的 `LINKAGE` 数据项，并且 `M` 可能改变 `L` 或 `N`，则 `MOVE L(1:N) TO M G` 在改变 `M` 之前停止。下标中的函数以这样的部分为参数时也一样，`STRING`、`UNSTRING` 和 `INSPECT` 也是如此。接收项只有一个种类的 `MOVE` 不需要副本，会继续运行。
+如果 `Q` 是比 `N` 短的 `LINKAGE` 数据项，并且 `M` 可能就是 `Q`，则 `MOVE C(FUNCTION NUMVAL(Q(1:N))) TO M G` 在改变 `M` 之前停止。`STRING`、`UNSTRING` 和 `INSPECT` 中的这种函数也一样。请先计算函数：`COMPUTE V = FUNCTION NUMVAL(Q(1:N))`，然后 `MOVE C(V) TO M G`。
 
-| 哪种语句 | 应该写成 |
-| --- | --- |
-| 没有接收项改变该部分，如 `MOVE L(1:N) TO N G` | `MOVE N TO K`，然后 `MOVE L(1:K) TO N` 和 `MOVE L(1:K) TO G`，`K` 在 `WORKING-STORAGE` 中。如果两条都写 `L(1:N)`，第二条会使用新的 `N` |
-| 接收项可能改变该部分 | `MOVE N TO K`、`MOVE L(1:K) TO W`，然后 `MOVE W(1:K) TO M G`，`K` 和 `W` 在 `WORKING-STORAGE` 中，`W` 的长度不小于最长的部分 |
-| 该部分是函数的参数，如 `STRING … INTO C(FUNCTION NUMVAL(Q(1:N)))` | `COMPUTE V = FUNCTION NUMVAL(Q(1:N))`，然后 `STRING … INTO C(V)` |
+把这样的部分本身送入数字项、组和编辑项的 `MOVE`，如 `MOVE L(1:N) TO M G`，不需要副本，会继续运行。
 
 ## 现在可以运行的程序
 

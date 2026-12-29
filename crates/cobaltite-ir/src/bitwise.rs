@@ -167,7 +167,7 @@ impl Lowerer<'_> {
         let form = Form { integer: (most.to_string().len() as u32).min(most_digits(&self.rules)), decimals: 0 };
         let room = room.map(|room| Expression::Number(Decimal::new(room as i128, 0)));
         let numbers = [Some(left), Some(right), room].into_iter().flatten().map(Given::One).collect();
-        Expression::Function(Box::new(NumberCall { function: NumberFunction::Bits(operator), text: None, numbers, texts: Vec::new(), form }))
+        Expression::Function(Box::new(NumberCall { function: NumberFunction::Bits(operator), text: None, numbers, texts: Vec::new(), form, copies: Vec::new() }))
     }
 
     /// An operand, if its bits are told: an integer without a sign. One which is computed can still be below zero, which is found

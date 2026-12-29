@@ -167,7 +167,7 @@ impl<'a> Translator<'a> {
             self.give_marks(t, marks);
             self.give_not_known(from, t, not_known);
             if let Some(sent) = &mut self.sent {
-                sent.fills = None;
+                (sent.fills, sent.distance) = (None, None);
             }
         }
         if let (Some(kept), Some(sent)) = (&mut self.kept, self.sent.take()) {
@@ -269,9 +269,9 @@ impl<'a> Translator<'a> {
     /// The variable with the characters of the copy which is sent.
     fn copied_text(&mut self) -> Result<Option<String>> {
         let Some(mut sent) = self.sent.take_if(|s| s.is_taken) else { return Ok(None) };
-        let fills = sent.fills.take();
+        let (fills, distance) = (sent.fills.take(), sent.distance.take());
         let text = self.text_of_sent(&mut sent, 0);
-        sent.fills = fills;
+        (sent.fills, sent.distance) = (fills, distance);
         self.sent = Some(sent);
         text.map(|t| Some(t.full))
     }
@@ -505,10 +505,21 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    /// [MF] The run ends before a copy goes to an item which starts within what was copied ([`shared::refused_copy`]).
+    /// [MF] A copy goes to an item which starts within what was copied as the characters themselves do, if those are still there; else the
+    /// run ends ([`shared::within_copy`]).
     fn check_copy(&mut self, p: &Pair) -> Result<()> {
         if let Some((distance, size, size2)) = self.distance_now(&p.a, &p.b)? {
-            self.method.line(format!("Cobol.notWithinCopy({distance}, {size}, {size2}, {});", quoted_text(&p.a.name)));
+            let Some(copy) = self.copied_text()? else { return self.no(format!("internal error: a copy of {}, which is not kept", p.a.name)) };
+            let (now, name) = (self.text_of(&p.a)?.full, quoted_text(&p.a.name));
+            let within = self.method.names.add("distance");
+            self.method.line(format!("int {within} = Cobol.withinCopy({distance}, {size}, {size2}, {copy}, {now}, {name});"));
+            if !self.moves_forward() {
+                self.method.line(format!("Cobol.notWithin({within}, {size}, {name});"));
+            } else if !matches!(&*p.b.kind, Kind::Text) {
+                self.method.line(format!("Cobol.notJustifiedWithin({within}, {size}, {name});"));
+            } else {
+                self.sent.as_mut().expect("it was copied").distance = Some(within);
+            }
         }
         Ok(())
     }

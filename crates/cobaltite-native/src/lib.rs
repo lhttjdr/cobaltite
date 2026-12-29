@@ -1337,13 +1337,13 @@ pub unsafe extern "C" fn cbl_move_from(ctx: *mut Ctx, tag: u32, id: u32, ptr: *c
     ctx.moved_rewrites = None;
 }
 
-/// After [`cbl_move_from`] of a part of the item at `item`, of which a copy of `size` bytes is made: that has to have room for it.
+/// After [`cbl_move_from`] of a part of an item which starts at the character `start`, of which a copy of `size` bytes is made: that has to have room for it.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_copy_fits(ctx: *mut Ctx, name: u32, item: *const u8, width: u64, size: u64) {
+pub unsafe extern "C" fn cbl_copy_fits(ctx: *mut Ctx, name: u32, start: u32, width: u64, size: u64) {
     let ctx = &mut *ctx;
     let (width, size) = (width as usize, size as usize);
     if ctx.moved.len() > size {
-        let start = (ctx.moved_at - item as usize) / width + 1;
+        let start = integer(ctx, start).unwrap_or(1);
         let text = cobaltite_runtime::shared::copy_too_short(ctx.text(name), start, ctx.moved.len() / width, size / width);
         ctx.fail(&text)
     }
@@ -1369,12 +1369,14 @@ pub unsafe extern "C" fn cbl_move_to_mf(ctx: *mut Ctx, kind: u32, ptr: *mut u8, 
         c.fail(&text)
     }
     let overlap = if tag == ITEM { forward_overlap(c.kind(id), at..at + size, c.kind(kind), ptr as usize) } else { None };
-    let Some(distance) = overlap else { return cbl_move_to(ctx, kind, ptr, len) };
+    // A copy of what is still there has the same characters.
+    let of_copy = c.moved_fills.take();
+    let Some(distance) = of_copy.or(overlap) else { return cbl_move_to(ctx, kind, ptr, len) };
     c.undefined.defines(ptr, len);
     // What is there now: an earlier target can have changed it.
     let now = bytes(at as *const u8, size as u64).to_vec();
     c.undefined.moves_over(at, size, distance);
-    c.moved_over = true;
+    c.moved_over = of_copy.is_none();
     if let Err(text) = move_overlapping(by_bytes, &now, distance, c.kind(kind), bytes_mut(ptr, len), c.text(name)) {
         c.fail(&text)
     }
@@ -1409,7 +1411,7 @@ pub unsafe extern "C" fn cbl_move_to_ibm(ctx: *mut Ctx, kind: u32, ptr: *mut u8,
 /// `cobaltite_runtime::shared::Allows`. `statement`, `a` and `b` are the texts of their names.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_shares(ctx: *mut Ctx, allows: u32, statement: u32, a: u32, a_ptr: *const u8, a_len: u64, b: u32, b_ptr: *const u8, b_len: u64) {
-    use cobaltite_runtime::shared::{fills_from_copy, is_undefined, refused_copy, undefined, Allows};
+    use cobaltite_runtime::shared::{fills_from_copy, is_undefined, undefined, within_copy, Allows};
     let ctx = &mut *ctx;
     let is_copy = Allows::ALL[allows as usize] == Allows::Fill;
     let range = |ptr: *const u8, len: u64| ptr as usize..ptr as usize + len as usize;
@@ -1420,8 +1422,13 @@ pub unsafe extern "C" fn cbl_shares(ctx: *mut Ctx, allows: u32, statement: u32, 
             ctx.fail(&text)
         }
     }
-    if let Err(text) = refused_copy(Allows::ALL[allows as usize], &from, &to, ctx.text(a)) {
-        ctx.fail(&text)
+    match within_copy(Allows::ALL[allows as usize], &from, &to, ctx.text(a), || bytes(a_ptr, a_len) != &ctx.moved[..]) {
+        Err(text) => ctx.fail(&text),
+        Ok(Some(distance)) => {
+            ctx.moved_fills = Some(distance);
+            return;
+        }
+        Ok(None) => {}
     }
     if is_copy {
         ctx.moved_fills = fills_from_copy(Allows::Fill, &from, &to, &ctx.moved);
