@@ -30,13 +30,14 @@ const REFUSED: &[(&str, &str)] = &[
 ];
 
 /// The classes of the runtime which the programs here need.
-fn runtime_classes() -> [(&'static str, &'static str); 12] {
+fn runtime_classes() -> [(&'static str, &'static str); 13] {
     [
         ("Cobol", cobaltite_java::RUNTIME),
         ("CobolFile", cobaltite_java::FILES),
         ("KeyedFile", cobaltite_java::KEYED_FILES),
         ("CobolByteFiles", cobaltite_java::byte_files()),
         ("CobolWholeFiles", cobaltite_java::WHOLE_FILES),
+        ("CobolLibrary", cobaltite_java::library()),
         ("CobolSql", cobaltite_java::SQL),
         ("CobolMarkup", cobaltite_java::MARKUP),
         ("CobolDescription", cobaltite_java::DESCRIPTION),
