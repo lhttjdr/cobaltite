@@ -159,6 +159,14 @@ fn fits(case: &Case, way: &str, o: &Output, accepts: bool) -> bool {
     is_status && out.trim_end_matches('\n') == case.out && case.told.as_ref().is_none_or(is_told)
 }
 
+/// The class of the first program, which starts the run where none is called M: `Sub` for `PROGRAM-ID. "sub"`.
+fn first_class(source: &str) -> String {
+    let source = source.to_ascii_lowercase();
+    let name = source.split_once("program-id.").map_or("m", |(_, rest)| rest.trim_start().trim_start_matches(['"', '\'']));
+    let name = name.split(|c: char| !c.is_ascii_alphanumeric()).next().unwrap();
+    name[..1].to_ascii_uppercase() + &name[1..]
+}
+
 fn javac(folder: &Path, classes: Option<&Path>, files: &[String]) -> Output {
     let mut c = Command::new("javac");
     c.args(["-J-XX:TieredStopAtLevel=1", "-J-XX:+UseSerialGC", "-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "."]);
@@ -307,7 +315,7 @@ fn all_ways(file: &str, least: usize) {
                 let made = javac(&java, Some(&folder), &files);
                 let ran = if made.status.success() {
                     let classes = std::env::join_paths([java.as_path(), folder.as_path()]).unwrap();
-                    Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes).arg("M").current_dir(&java).stdin(Stdio::null()).output().unwrap()
+                    Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes).arg(if java.join("M.class").exists() { "M".to_string() } else { first_class(&case.source) }).current_dir(&java).stdin(Stdio::null()).output().unwrap()
                 } else {
                     made
                 };

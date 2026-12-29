@@ -727,7 +727,7 @@ impl<'a> Translator<'a> {
             let programs: Vec<&ir::Program> = world.all.iter().map(|(_, l)| *l).collect();
             let find = |reading| letters::find_by(&programs, &self.ir.rules, self.id, &wanted, reading, Way::First);
             let look = Look { written: find(Reading::AsWritten), capitals: find(Reading::InCapitals) };
-            let doubt = if look.agrees() { String::new() } else { world.doubt(self.id, &wanted, doubt_of(&look), None, "\u{1}") };
+            let doubt = if look.agrees() { String::new() } else { world.doubt(self.id, &wanted, look.doubt().expect("they do not agree"), None, "\u{1}") };
             (label(&look.written, &key), label(&look.capitals, &key), doubt, key)
         };
         keys.into_iter().map(of).map(|(w, c, doubt, key)| (key, w, c, doubt)).collect()
@@ -862,7 +862,7 @@ impl<'a> Translator<'a> {
     /// [MF] What the name in a literal finds, as the run tells it: "w" as it is written, "c" in capitals, or "" for nothing.
     fn found_label(&self, look: &Look, wanted: &Wanted, goes_on: &str) -> String {
         let label = |f: &Finding, own: &str| if *f == Finding::Nothing { String::new() } else { own.to_string() };
-        let of = [String::new(), label(&look.written, "w"), label(&look.capitals, "c"), self.world.doubt(self.id, wanted, doubt_of(look), None, "\u{1}")];
+        let of = [String::new(), label(&look.written, "w"), label(&look.capitals, "c"), self.world.doubt(self.id, wanted, look.doubt().expect("they do not agree"), None, "\u{1}")];
         let of: String = of.iter().map(|t| format!(", {}", crate::encoded::quoted_text(t))).collect();
         format!("Cobol.Letters.find(\"\", {}, {goes_on}{of})", crate::encoded::quoted_text(wanted.name))
     }
@@ -3170,7 +3170,7 @@ impl<'a> Translator<'a> {
             Finding::Program(_) => own.to_string(),
             _ => format!("!{}", several_programs("")),
         };
-        let of = [String::new(), label(&look.written, "w"), label(&look.capitals, "c"), self.world.doubt(self.id, wanted, doubt_of(look), None, "\u{1}")];
+        let of = [String::new(), label(&look.written, "w"), label(&look.capitals, "c"), self.world.doubt(self.id, wanted, look.doubt().expect("they do not agree"), None, "\u{1}")];
         let of: String = of.iter().map(|t| format!(", {}", crate::encoded::quoted_text(t))).collect();
         let found = [("w", &look.written), ("c", &look.capitals)].into_iter().filter_map(|(l, f)| if let Finding::Program(id) = f { Some((l, *id)) } else { None });
         let found: Vec<(&str, usize)> = found.collect();
@@ -3223,15 +3223,6 @@ fn goes_on(is_answered: bool, has_phrase: bool) -> &'static str {
 /// The label of a program whose name is open, for the names of an item: no name of a program has this character.
 fn open_label(id: usize) -> String {
     format!("#{id}")
-}
-
-/// Why the readings of a name do not agree.
-fn doubt_of(look: &Look) -> Doubt {
-    match (&look.written, &look.capitals) {
-        (Finding::Nothing, _) => Doubt::OnlyOne(Reading::InCapitals),
-        (_, Finding::Nothing) => Doubt::OnlyOne(Reading::AsWritten),
-        _ => Doubt::Different,
-    }
 }
 
 fn programs_of(findings: Vec<Finding>) -> Vec<usize> {

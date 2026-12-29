@@ -81,6 +81,14 @@ impl Look {
         }
     }
 
+    /// Why the readings do not agree, if they do not.
+    pub fn doubt(&self) -> Option<Doubt> {
+        match self.only() {
+            Some(reading) => Some(Doubt::OnlyOne(reading)),
+            None => (!self.agrees()).then_some(Doubt::Different),
+        }
+    }
+
     /// What both readings find, or the only one which finds something; `None` for two different things.
     pub fn one(&self) -> Option<&Finding> {
         match self.only() {
@@ -243,7 +251,6 @@ pub fn text<P: Named>(programs: &[P], rules: &RunRules, current: usize, wanted: 
 /// The same with another name for the one in the statement: for Java, which has the texts before the run has the name in an item.
 pub fn text_shown<P: Named>(programs: &[P], rules: &RunRules, current: usize, wanted: &Wanted, doubt: Doubt, prototype: Option<(&str, &InCapitals)>, name: &str) -> String {
     let x = statement(wanted.by);
-    let remedy = |id: &str| format!("PROGRAM-ID \"{id}\" or PROGRAM-ID \"{}\" does", id.to_ascii_uppercase());
     // The first open program which has the name by one of its two names alone: only the name of such a one is in doubt.
     let referenced = rules.program_names.referenced(wanted.name, true, wanted.is_dynamic);
     let is_pointed = |stored: &str, p: &P| match wanted.by {
@@ -259,6 +266,13 @@ pub fn text_shown<P: Named>(programs: &[P], rules: &RunRules, current: usize, wa
         // Without an open name there is no doubt but that of the name in SET.
         _ => return of_set(programs, rules, current, wanted),
     };
+    // In capitals it would have the name of another program, where one has that already.
+    let has_capitals = |p: &&P| p.parent().is_none() && p.is_program() && p.name() != own && (p.name() == capitals || p.name_in_capitals().is_some_and(|c| c.name == *capitals));
+    let is_taken = what == "program" && programs.iter().any(|p| has_capitals(&p));
+    let remedy = |id: &str| match is_taken {
+        true => format!("PROGRAM-ID \"{id}\" does"),
+        false => format!("PROGRAM-ID \"{id}\" or PROGRAM-ID \"{}\" does", id.to_ascii_uppercase()),
+    };
     let only = |reading| if reading == Reading::AsWritten { (own, capitals.as_str()) } else { (capitals.as_str(), own) };
     match doubt {
         Doubt::NameOfSet => of_set(programs, rules, current, wanted),
@@ -272,6 +286,31 @@ pub fn text_shown<P: Named>(programs: &[P], rules: &RunRules, current: usize, wa
         }
         _ => format!("{x} {name}, which does not find the same if the name of the {what} {id} is {own} and if it is {capitals}: {SETTLES}; {}", remedy(id)),
     }
+}
+
+/// [MF] Whether a program of the name which an entryCallback has is executing, which "active" and "finalize" ask (clentr01, clentr05): `Ok` where
+/// both readings give the same answer, or the settled one its own; `None` in it where several programs have the name. `Err`: they differ.
+pub fn is_executing<P: Named>(programs: &[P], rules: &RunRules, current: usize, wanted: &Wanted, settled: Option<Reading>, is_active: impl Fn(usize) -> bool) -> Result<Option<bool>, Doubt> {
+    let find = |reading| find_by(programs, rules, current, wanted, reading, Way::First);
+    let answer = |finding: &Finding| match *finding {
+        Finding::Program(id) => Some(is_active(id)),
+        Finding::SeveralPrograms => None,
+        Finding::Nothing | Finding::Entry(..) | Finding::SeveralEntries => Some(false),
+    };
+    if let Some(reading) = settled {
+        return Ok(answer(&find(reading)));
+    }
+    let look = Look { written: find(Reading::AsWritten), capitals: find(Reading::InCapitals) };
+    let (written, capitals) = (answer(&look.written), answer(&look.capitals));
+    match look.doubt() {
+        Some(doubt) if written != capitals => Err(doubt),
+        _ => Ok(written),
+    }
+}
+
+/// The text of the point for the message `method` of an entryCallback, from that of a CALL.
+pub fn text_of_message(method: &str, text: &str) -> String {
+    text.replacen("CALL of", &format!("\"{method}\" of an entryCallback for"), 1)
 }
 
 /// The same for the name in a SET ... TO ENTRY which is compared in two ways.

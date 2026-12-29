@@ -1072,7 +1072,7 @@ exit program.
 end program "SUB".
 --- out
 --- told
-CALL of SUB, which does not find the same if the name of the program sub is sub and if it is SUB: without quotation marks and with CASE no page settles which it is
+CALL of SUB, which does not find the same if the name of the program sub is sub and if it is SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" does (
 === calls-1280-remedy remedy: PROGRAM-ID "SUB", as the message has it (HRCDRHCDIR1R, HRLHLHCLANU005)
 --- status 0 dialect MF compiled yes java yes
 $set case
@@ -1991,3 +1991,255 @@ exit program.
 end program pp.
 --- out
 pp1
+=== calls-1296-remedy remedy: quotation marks for the one with small letters, beside SUB (HRCDRHCDIR1R, HRLHLHCLANU005)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8).
+01 p procedure-pointer.
+procedure division.
+call "SUB"
+call "sub"
+stop run.
+end program M.
+program-id. "sub".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program "sub".
+program-id. SUB.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "capitals" n
+exit program.
+end program SUB.
+--- out
+capitals1
+sub1
+=== calls-1282-active "active" of an entryCallback whose program is executing by one reading alone (HRCDRHCDIR1R, clentr01 of Server Express 4.0 SP2)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. sub.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "SUB".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "active" returning f
+display f
+stop run.
+end program sub.
+--- out
+--- told
+"active" of an entryCallback for SUB, which finds the program sub only if its name is SUB and not sub: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does
+=== calls-1282-active-same where both readings give the same answer it is no point, and settles nothing (HRCDRHCDIR1R, clentr01 of Server Express 4.0 SP2)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. M.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "SUB".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "active" returning f
+display f
+call "sub"
+invoke c "active" returning f
+display f
+call "SUB" on exception display "none" end-call
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+--- out
+000
+sub1
+000
+none
+=== calls-1282-active-settled once a CALL has settled the names the answer is that of its reading (HRCDRHCDIR1R, clentr01 of Server Express 4.0 SP2)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. sub.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "SUB".
+procedure division.
+invoke entryCallback "new" using n returning c
+call "other"
+invoke c "active" returning f
+display f
+stop run.
+end program sub.
+program-id. other.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "other" n
+exit program.
+end program other.
+--- out
+other1
+000
+=== calls-1282-active-certain just outside: a name in quotation marks: certain, and executing (HRCDRHCDIR1R, clentr01 of Server Express 4.0 SP2)
+--- status 0 dialect MF compiled yes java yes
+$set case
+program-id. "sub".
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "sub".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "active" returning f
+display f
+stop run.
+end program "sub".
+--- out
+001
+=== calls-1282-active-two two programs of the name by two readings, one of them executing (HRCDRHCDIR1R, clentr01 of Server Express 4.0 SP2)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. sub.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "SUB".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "active" returning f
+display f
+stop run.
+end program sub.
+program-id. "SUB".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "quoted" n
+exit program.
+end program "SUB".
+--- out
+--- told
+"active" of an entryCallback for SUB, which does not find the same if the name of the program sub is sub and if it is SUB
+=== calls-1282-finalize "finalize" asks the same (HRCDRHCDIR1R, clentr05 of Server Express 4.0 SP2)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. sub.
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "SUB".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "finalize" returning c
+display "gone"
+stop run.
+end program sub.
+--- out
+--- told
+"finalize" of an entryCallback for SUB, which finds the program sub only if its name is SUB and not sub: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does
+=== calls-1323-two just outside the remedy FOLDCALLNAME"UPPER": two names which differ only in their letters are one name then (HRCDRHCDIR3F, HRLHLHCLANU008)
+--- status stops dialect MF compiled yes java yes
+$set case foldcallname"UPPER"
+program-id. M.
+data division.
+working-storage section.
+procedure division.
+call "sub"
+stop run.
+end program M.
+program-id. sub.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "sub" n
+exit program.
+end program sub.
+program-id. "SUB".
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+add 1 to n
+display "quoted" n
+exit program.
+end program "SUB".
+--- out
+--- told
+there are several programs sub
+=== calls-1282-finalize-certain just outside: a name in quotation marks: certain, and executing, so it is not destroyed (HRCDRHCDIR1R, clentr05 of Server Express 4.0 SP2)
+--- status stops dialect MF compiled yes java yes
+$set case
+program-id. "sub".
+environment division.
+object section.
+class-control.
+entryCallback is class "entrycll".
+data division.
+working-storage section.
+01 c object reference.
+01 f pic 99 comp-5.
+01 n pic x(80) value "sub".
+procedure division.
+invoke entryCallback "new" using n returning c
+invoke c "finalize" returning c
+display "gone"
+stop run.
+end program "sub".
+--- out
+--- told
+"finalize" of an entryCallback for "sub", which is executing

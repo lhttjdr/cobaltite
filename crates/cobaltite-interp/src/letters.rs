@@ -2,7 +2,7 @@
 //! (design/mf-names-of-programs.md).
 
 use cobaltite_ir::{CallLetters, Operand};
-use cobaltite_runtime::letters::{self, Finding, Goes, Reading, Wanted};
+use cobaltite_runtime::letters::{self, Goes, Reading, Wanted};
 use cobaltite_runtime::programs::By;
 use cobaltite_runtime::Kind;
 
@@ -121,18 +121,23 @@ impl Machine<'_> {
             .map_err(|()| Problem::Text(letters::without_prototype(&name, &prototype.name, &prototype.in_capitals, prototype.counts)))
     }
 
-    /// The program which a CALL of the name finds by both readings, or by the only one which finds something. Settles nothing.
-    pub(crate) fn found_alone(&self, name: &str) -> Option<usize> {
+    /// Whether the program of this name is executing, for the message `method` of an entryCallback: the point where the answer depends on the
+    /// reading.
+    pub(crate) fn is_name_executing(&self, method: &str, name: &str) -> Result1<bool> {
         let current = self.current.program;
+        let rules = &self.programs[current].rules;
         let wanted = Wanted { name, in_capitals: None, by: By::Call, is_dynamic: true };
-        let look = letters::look(self.programs, &self.programs[current].rules, current, &wanted, self.letters.get()).ok()?;
-        let finding = match self.letters.get() {
-            Some(reading) => Some(look.by(reading)),
-            None => look.one(),
+        let ask = |settled| letters::is_executing(self.programs, rules, current, &wanted, settled, |id| self.is_active(id));
+        let answer = match ask(self.letters.get()) {
+            Ok(answer) => answer,
+            Err(doubt) => {
+                let text = letters::text_of_message(method, &letters::text(self.programs, rules, current, &wanted, doubt, None));
+                let mut settled = None;
+                letters::accepted(doubt, &text, self.policy(), &mut settled).map_err(Problem::Text)?;
+                self.letters.set(settled);
+                ask(settled).expect("it is settled")
+            }
         };
-        match finding {
-            Some(&Finding::Program(id)) => Some(id),
-            _ => None,
-        }
+        answer.ok_or_else(|| Problem::Text(cobaltite_runtime::programs::several_programs(name)))
     }
 }

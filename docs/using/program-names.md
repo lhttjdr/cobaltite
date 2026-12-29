@@ -20,6 +20,7 @@ Related: [CALL refused because of a prototype](calls.md) · [your own rule files
 | An `INITIAL` program that an `entryCallback` calls | Micro Focus, in Java | each call found the values of the call before | as with `cobaltite run`, each call starts with the first values (HRLHLHPDFX02) | Nothing. To keep the values, remove `INITIAL` |
 | `CASE`, `PROGRAM-ID. sub.` without quotation marks, and `CALL "sub"` or `CALL "SUB"` with `ON EXCEPTION`, `CANCEL` or `SET … TO ENTRY` of it | Micro Focus | the name was taken as it is written | refused at the statement, with `UCA082`, unless a `CALL` without `ON EXCEPTION` found a program of this kind before | [Put the name in quotation marks](#small-letters-with-case) |
 | `CASE`, `PROGRAM-ID. sub.` without quotation marks beside another program `SUB`, a library routine or an answer in the description of the input with that name | Micro Focus | the name was taken as it is written | refused at the statement, with `UCA082` | [Put the name in quotation marks](#small-letters-with-case) |
+| `CASE`, `PROGRAM-ID. sub.` without quotation marks, which is executing, and `active` or `finalize` of an `entryCallback` with the name `sub` or `SUB` | Micro Focus | the name was taken as it is written | refused at the `INVOKE`, with `UCA082`, unless a `CALL` without `ON EXCEPTION` found a program of this kind before | [Put the name in quotation marks](#small-letters-with-case) |
 | `CASE`, `PROGRAM-ID. sub.` without quotation marks, and `CALL "SUB"` without `ON EXCEPTION` | Micro Focus | `there is no program "SUB"` | the program is called | Nothing |
 | `CASE`, and a call prototype `f` without quotation marks beside a program `"f"` or `"F"` | Micro Focus | the prototype counted | refused at the `CALL`, with `UCA082` | [Put the name of the prototype in quotation marks](#small-letters-with-case) |
 | A `CALL` with `ON EXCEPTION` in a file with `NOCASE`, of `PROGRAM-ID. sub.` in a file with `CASE` | Micro Focus | `ON EXCEPTION` was executed | refused at the statement, with `UCA082` | Write `PROGRAM-ID. "SUB".`, or set the same directive in both files |
@@ -238,7 +239,7 @@ CALL of sub, which finds the program sub only if its name is sub and not SUB: wi
 ```
 
 - **Remedy:** `PROGRAM-ID. "sub".` and `END PROGRAM "sub".`, also in a call prototype. `SMALL.cbl` then shows `sub` and `none`.
-- Or set `FOLDCALLNAME"UPPER"` for all files. Names in `CALL`, `CANCEL`, `ENTRY` and `PROGRAM-ID` are then in capitals; write the name in `SET … TO ENTRY` in capitals yourself.
+- Or set `FOLDCALLNAME"UPPER"` for all files, if no two names differ only in their letters. Names in `CALL`, `CANCEL`, `ENTRY` and `PROGRAM-ID` are then in capitals; write the name in `SET … TO ENTRY` in capitals yourself.
 - Or set `NOCASE` for all files, if no two names differ only in their letters.
 - A `CALL` without `ON EXCEPTION` which finds the program runs: if the program had the other name, the run would end there. All statements after it go by the same name, so a `CALL` in other letters finds no program.
 - `cobaltite check --json --for run,compile` tells of these statements before the run, with the ID `run.program.letters`.

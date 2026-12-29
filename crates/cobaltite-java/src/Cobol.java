@@ -2100,6 +2100,9 @@ final class Cobol {
         /** Whether such names are in capitals; null while no CALL has settled it for the run. */
         static Boolean capitals;
 
+        /** The name of a program is only asked for the point: nothing is settled by it. */
+        private static boolean asks;
+
         /** The programs without quotation marks which the run has entered, and not cancelled since. */
         private static final java.util.Set<String> ENTERED = new java.util.HashSet<>();
 
@@ -2148,7 +2151,7 @@ final class Cobol {
                     if (isOne && classes != null && classes.containsKey(only) && !ENTERED.contains(classes.get(only))) {
                         return "";
                     }
-                    if (goesOn || !isOne) {
+                    if (goesOn || !isOne || asks) {
                         throw new IllegalStateException(open[i + 3].replace("\u0001", shown));
                     }
                     capitals = written.isEmpty();
@@ -2182,6 +2185,42 @@ final class Cobol {
                 }
             }
             return name;
+        }
+
+        /**
+         * Whether the program of this name is executing, for "active" and "finalize" of an entryCallback (clentr01, clentr05), as `is_executing` of
+         * `cobaltite_runtime::letters`: the point where the answer depends on the reading, which it does not settle.
+         */
+        static <T> boolean isExecuting(String method, String name, java.util.function.Function<String, T> programs, java.util.function.Predicate<T> isRunning) {
+            if (capitals != null) {
+                return isRunning.test(programs.apply(name));
+            }
+            Boolean written = isExecuting(name, programs, isRunning, false);
+            Boolean other = isExecuting(name, programs, isRunning, true);
+            if (written != null && written.equals(other)) {
+                return written;
+            }
+            asks = true;
+            try {
+                // Several programs by both readings, or the point.
+                return isRunning.test(programs.apply(name));
+            } catch (IllegalStateException e) {
+                throw new IllegalStateException(e.getMessage().replaceFirst("^CALL of ", "\"" + method + "\" of an entryCallback for "));
+            } finally {
+                asks = false;
+            }
+        }
+
+        /** By one reading; null where several programs have the name. */
+        private static <T> Boolean isExecuting(String name, java.util.function.Function<String, T> programs, java.util.function.Predicate<T> isRunning, boolean reading) {
+            capitals = reading;
+            try {
+                return isRunning.test(programs.apply(name));
+            } catch (IllegalStateException several) {
+                return null;
+            } finally {
+                capitals = null;
+            }
         }
 
         /** Before a CALL whose prototype has its name by one reading alone. */
@@ -14244,7 +14283,7 @@ final class Cobol {
             running.remove(running.size() - 1);
         }
 
-        /** The programs which an entryCallback can call by its name, as the INVOKE which sends "invoke" finds them. */
+        /** The programs which an entryCallback can call by its name, as the INVOKE which sends "invoke", "active" or "finalize" finds them. */
         static java.util.function.Function<String, Entered> entries = name -> null;
 
         /** The byte order of COMP-5 of the program which sends a message to a SortedCollection or with INVOKE ... AS. */
@@ -14576,12 +14615,12 @@ final class Cobol {
             if (name.equalsIgnoreCase("active")) {
                 // "Return true if this bound method is executing in the current call chain" (clentr01).
                 noArguments("active", arguments);
-                return giveBoolean("active", gives, given, isCallbackActive(c), "PIC 99 COMP-5");
+                return giveBoolean("active", gives, given, isCallbackActive("active", c), "PIC 99 COMP-5");
             }
             if (name.equalsIgnoreCase("finalize")) {
                 // (clcalb03, clentr05)
                 noArguments("finalize", arguments);
-                if (!isCallback && isCallbackActive(c)) {
+                if (!isCallback && isCallbackActive("finalize", c)) {
                     throw fail("not supported: \"finalize\" of an entryCallback for " + q(c.message)
                             + ", which is executing, as the page tells only that it destroys one \"if it is not on the stack\" (clentr05)");
                 }
@@ -14591,8 +14630,8 @@ final class Cobol {
             throw fail(callbackRefused(which, name));
         }
 
-        /** [MF] Whether the method of a Callback for its receiver, or the program of an entryCallback, is executing. */
-        private static boolean isCallbackActive(CallbackOf c) {
+        /** [MF] Whether the method of a Callback for its receiver, or the program of an entryCallback, is executing, for this message. */
+        private static boolean isCallbackActive(String method, CallbackOf c) {
             Object m;
             long object = c.receiver;
             if (object != 0 && all.get((int) object - 1).library != null) {
@@ -14602,8 +14641,13 @@ final class Cobol {
                 Instance r = all.get((int) object - 1);
                 m = methodOf(object, r, hierarchy(r.kind), c.message);
             } else {
-                m = entries.apply(c.message);
+                return Letters.isExecuting(method, c.message, entries, e -> isRunning(e, 0));
             }
+            return isRunning(m, object);
+        }
+
+        /** Whether this method of the object, or this program, is executing. */
+        private static boolean isRunning(Object m, long object) {
             if (m == null) {
                 return false;
             }
@@ -15100,7 +15144,7 @@ final class Cobol {
                     throw fail("not supported: the exception " + id + " of " + objectForPeople(target) + ", whose system exception handler is no Callback, to which the ExceptionManager sends \"invoke\"");
                 }
             }
-            if (handler == 0 || isDefaultHandler(handler) || isCallbackActive((CallbackOf) libraryOf(handler))) {
+            if (handler == 0 || isDefaultHandler(handler) || isCallbackActive("active", (CallbackOf) libraryOf(handler))) {
                 return defaultHandler(target, id);
             }
             CallbackOf c = (CallbackOf) libraryOf(handler);

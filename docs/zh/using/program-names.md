@@ -20,6 +20,7 @@
 | `entryCallback` 调用的 `INITIAL` 程序 | Micro Focus，在 Java 中 | 每次调用都保留上一次调用的值 | 与 `cobaltite run` 一样，每次调用都从初始值开始（HRLHLHPDFX02） | 无需修改。要保留这些值，请去掉 `INITIAL` |
 | 有 `CASE`，`PROGRAM-ID. sub.` 不带引号，并且有带 `ON EXCEPTION` 的 `CALL "sub"` 或 `CALL "SUB"`，或者对它的 `CANCEL`、`SET … TO ENTRY` | Micro Focus | 名字按原样使用 | 在该语句处拒绝，编号 `UCA082`；如果之前有不带 `ON EXCEPTION` 的 `CALL` 找到过这类程序，则不拒绝 | [给程序名加引号](#small-letters-with-case) |
 | 有 `CASE`，`PROGRAM-ID. sub.` 不带引号，同时另有同名的程序 `SUB`、库例程，或者输入描述中对该名字的应答 | Micro Focus | 名字按原样使用 | 在该语句处拒绝，编号 `UCA082` | [给程序名加引号](#small-letters-with-case) |
+| 有 `CASE`，正在执行的 `PROGRAM-ID. sub.` 不带引号，并且对名字为 `sub` 或 `SUB` 的 `entryCallback` 使用 `active` 或 `finalize` | Micro Focus | 名字按原样使用 | 在该 `INVOKE` 处拒绝，编号 `UCA082`；如果之前有不带 `ON EXCEPTION` 的 `CALL` 找到过这类程序，则不拒绝 | [给程序名加引号](#small-letters-with-case) |
 | 有 `CASE`，`PROGRAM-ID. sub.` 不带引号，并且有不带 `ON EXCEPTION` 的 `CALL "SUB"` | Micro Focus | `there is no program "SUB"` | 调用该程序 | 无需修改 |
 | 有 `CASE`，调用原型 `f` 不带引号，同时有程序 `"f"` 或 `"F"` | Micro Focus | 原型有效 | 在 `CALL` 处拒绝，编号 `UCA082` | [给原型的名字加引号](#small-letters-with-case) |
 | 使用 `NOCASE` 的文件中有带 `ON EXCEPTION` 的 `CALL`，被调用的 `PROGRAM-ID. sub.` 在使用 `CASE` 的文件中 | Micro Focus | 执行 `ON EXCEPTION` | 在该语句处拒绝，编号 `UCA082` | 写成 `PROGRAM-ID. "SUB".`，或者两个文件使用相同的指令 |
@@ -238,7 +239,7 @@ CALL of sub, which finds the program sub only if its name is sub and not SUB: wi
 ```
 
 - **解决办法：**写成 `PROGRAM-ID. "sub".` 和 `END PROGRAM "sub".`，调用原型也一样。这时 `SMALL.cbl` 显示 `sub` 和 `none`。
-- 或者对所有文件设置 `FOLDCALLNAME"UPPER"`。`CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 中的名字都会变成大写；`SET … TO ENTRY` 中的名字需要自己写成大写。
+- 或者对所有文件设置 `FOLDCALLNAME"UPPER"`，前提是没有两个名字只差大小写。`CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 中的名字都会变成大写；`SET … TO ENTRY` 中的名字需要自己写成大写。
 - 或者对所有文件设置 `NOCASE`，前提是没有两个名字只差大小写。
 - 不带 `ON EXCEPTION` 的 `CALL` 如果找到程序就会运行：假如程序是另一个名字，运行本来就会在那里结束。之后的语句都采用同一个名字，因此大小写不同的 `CALL` 找不到程序。
 - `cobaltite check --json --for run,compile` 会在运行之前指出这些语句，ID 为 `run.program.letters`。

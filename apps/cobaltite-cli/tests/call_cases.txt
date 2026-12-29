@@ -20633,7 +20633,7 @@ exit program.
 end program "SUB".
 --- out
 --- told
-CALL of SUB, which does not find the same if the name of the program sub is sub and if it is SUB: without quotation marks and with CASE no page settles which it is
+CALL of SUB, which does not find the same if the name of the program sub is sub and if it is SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" does (
 === calls-1295 two-programs-small: CASE: sub beside "SUB", CALL "sub" (HRCDRHCDIR1R, HRLHLHCLANU005)
 --- status 0 dialect MF compiled yes java yes
 $set case
@@ -20692,7 +20692,7 @@ exit program.
 end program SUB.
 --- out
 --- told
-CALL of SUB, which does not find the same if the name of the program sub is sub and if it is SUB: without quotation marks and with CASE no page settles which it is
+CALL of SUB, which does not find the same if the name of the program sub is sub and if it is SUB: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" does (
 === calls-1297 two-small: CASE: sub beside Sub, CALL "SUB" (HRCDRHCDIR1R, HRLHLHCLANU005, HRLHLHCLANU008)
 --- status stops dialect MF compiled yes java yes
 $set case
@@ -21155,7 +21155,7 @@ goback
 end program Sub.
 --- out
 --- told
-CANCEL of SUB, which finds the program sub only if its name is SUB and not sub: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" or PROGRAM-ID "SUB" does
+CANCEL of SUB, which finds the program sub only if its name is SUB and not sub: without quotation marks and with CASE no page settles which it is (HRCDRHCDIR1R, HRLHLHCLANU005); PROGRAM-ID "sub" does (
 === calls-1342 prototype-word-program-quoted: CASE: call prototype f, program "f" (HRLHLHDPF602, HRLHLHPDFX02, HRCDRHCDIR1R)
 --- status stops dialect MF compiled yes java no
 --- not yet not supported in Java yet: a copy which the call prototype of a CALL asks for

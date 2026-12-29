@@ -82,6 +82,17 @@ fn accepted_names_are_as_they_are_written_hrcdrhcdir1r() {
     f.java_refuses("plain-then-other.cbl");
 }
 
+/// "active" of an entryCallback with the point accepted: the name is as it is written, so no program is SUB (clentr01 of Server Express 4.0 SP2).
+#[test]
+fn active_with_the_point_accepted_clentr01() {
+    let f = Folder::with("active", &[]);
+    let source = "      $set case\n       program-id. sub.\n       environment division.\n       object section.\n       class-control.\n           entryCallback is class \"entrycll\".\n       data division.\n       working-storage section.\n       01 c object reference.\n       01 f pic 99 comp-5.\n       01 n pic x(80) value \"SUB\".\n       procedure division.\n           invoke entryCallback \"new\" using n returning c\n           invoke c \"active\" returning f\n           display f\n           stop run.\n";
+    std::fs::write(f.0.join("active.cbl"), source).unwrap();
+    let (ended, out, errors) = f.both(ACCEPTED, "active.cbl");
+    assert_eq!((ended, out.as_str()), (true, "000\n"), "{errors}");
+    assert_eq!(errors.lines().filter(|l| l.contains("UCA082")).count(), 1, "{errors}");
+}
+
 /// CALLS-1310: Micro Focus has no source which may be measured.
 #[test]
 fn measured_has_no_source_hrlhlhclanu005() {

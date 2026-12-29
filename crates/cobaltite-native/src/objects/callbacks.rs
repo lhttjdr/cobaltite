@@ -196,14 +196,14 @@ impl Ctx {
             // "Return true if this bound method is executing in the current call chain"
             // (clentr01).
             no_arguments("active")?;
-            let is_active = self.is_callback_active(program, receiver, &message)?;
+            let is_active = self.is_callback_active(program, receiver, "active", &message)?;
             Call { ctx: self, program, given }.give_boolean("active", is_active, "PIC 99 COMP-5")?;
         } else if is("finalize") {
             // Of Callback: "Destroys the object to which this message is sent. The result is
             // always set to null" (clcalb03); of entryCallback: "Destroy this callback if it is
             // not on the stack" (clentr05), and what it does if it is, the page does not tell.
             no_arguments("finalize")?;
-            if receiver.is_none() && self.is_callback_active(program, None, &message)? {
+            if receiver.is_none() && self.is_callback_active(program, None, "finalize", &message)? {
                 return wrong(format!("not supported: \"finalize\" of an entryCallback for {message:?}, which is executing, as the page tells only that it destroys one \"if it is not on the stack\" (clentr05)"));
             }
             self.objects.all[object].is_gone = true;
@@ -216,7 +216,7 @@ impl Ctx {
 
     /// Whether the method of a Callback for its receiver, or the program of an entryCallback,
     /// is executing.
-    fn is_callback_active(&mut self, program: usize, receiver: Option<usize>, message: &str) -> Result<bool, String> {
+    fn is_callback_active(&mut self, program: usize, receiver: Option<usize>, method: &str, message: &str) -> Result<bool, String> {
         match receiver {
             // The system exception handler of the class library ends the run.
             Some(r) if self.objects.all[r].library.is_some() => Ok(false),
@@ -225,7 +225,7 @@ impl Ctx {
                 let Some(method) = self.method_named(&self.hierarchy_of(class)?, self.objects.all[r].is_class, message)? else { return Ok(false) };
                 Ok(self.objects.methods.iter().zip(&self.objects.current).any(|(&m, &o)| m == method && o == r))
             }
-            None => Ok(self.found_alone(program as u32, message).is_some_and(|id| self.active[id] > 0)),
+            None => Ok(self.is_name_executing(program as u32, method, message)),
         }
     }
 
@@ -548,7 +548,7 @@ impl Ctx {
         }
         let handler = match handler.map(|h| (h, self.objects.all[h].library.clone())) {
             Some((h, _)) if is_default_handler(self, h) => None,
-            Some((_, Some(Library::Callback { receiver, message, .. }))) if self.is_callback_active(program, Some(receiver), &message)? => None,
+            Some((_, Some(Library::Callback { receiver, message, .. }))) if self.is_callback_active(program, Some(receiver), "active", &message)? => None,
             Some((h, Some(Library::Callback { .. }))) => Some(h),
             Some((_, Some(Library::EntryCallback { .. }))) => {
                 return wrong("not supported: an entryCallback as the system exception handler, as an exception handler is \"a CallBack pointing to a method\" (clexpt06)".into());

@@ -1362,6 +1362,10 @@ impl Translator<'_> {
             .map(|(id, l)| format!(", \"{}\", {}", class_of(id), crate::encoded::quoted_text(&l.name)))
             .collect();
         let nests = (nests || !recursive.is_empty()).then(|| recursive.concat());
+        // [MF] For "active" of an entryCallback with the name of the first program (clentr01).
+        if self.world.calls_back {
+            out.push(format!("        Cobol.Objects.running({instance}, 0);"));
+        }
         if !stops && !self.uses_return_code && !has_files && !gives && parameters.is_none() && self.arguments_given.is_none() {
             out.push(format!("        {instance}.run();"));
             return catch_failure(out, start, nests);

@@ -1,7 +1,7 @@
 //! [MF] The two readings of a program name without quotation marks with CASE: the point UCA082, `cobaltite_runtime::letters`, as
 //! `letters.rs` of the interpreter has it (design/mf-names-of-programs.md).
 
-use cobaltite_runtime::letters::{self, Finding, Goes, Reading, Wanted};
+use cobaltite_runtime::letters::{self, Goes, Reading, Wanted};
 use cobaltite_runtime::programs::By;
 
 use crate::{bytes, Ctx};
@@ -70,17 +70,30 @@ impl Ctx {
         is_extension || answering.answers(name)
     }
 
-    /// The program which a CALL of the name finds by both readings, or by the only one which finds something. Settles nothing.
-    pub(crate) fn found_alone(&self, caller: u32, name: &str) -> Option<usize> {
+    /// Whether the program of this name is executing, for the message `method` of an entryCallback: the point where the answer depends on the
+    /// reading.
+    pub(crate) fn is_name_executing(&mut self, caller: u32, method: &str, name: &str) -> bool {
         let wanted = Wanted { name, in_capitals: None, by: By::Call, is_dynamic: true };
-        let look = letters::look(&self.meta.programs, &self.meta.programs[caller as usize].rules, caller as usize, &wanted, self.letters).ok()?;
-        let finding = match self.letters {
-            Some(reading) => Some(look.by(reading)),
-            None => look.one(),
+        let ask = |ctx: &Ctx, settled| {
+            let programs = &ctx.meta.programs;
+            letters::is_executing(programs, &programs[caller as usize].rules, caller as usize, &wanted, settled, |id| ctx.active[id] > 0)
         };
-        match finding {
-            Some(&Finding::Program(id)) => Some(id),
-            _ => None,
+        let answer = match ask(self, self.letters) {
+            Ok(answer) => answer,
+            Err(doubt) => {
+                let program = &self.meta.programs[caller as usize];
+                let text = letters::text_of_message(method, &letters::text(&self.meta.programs, &program.rules, caller as usize, &wanted, doubt, None));
+                let mut settled = None;
+                if let Err(text) = letters::accepted(doubt, &text, &program.unspecified, &mut settled) {
+                    self.fail(&text);
+                }
+                self.letters = settled;
+                ask(self, settled).expect("it is settled")
+            }
+        };
+        match answer {
+            Some(is) => is,
+            None => self.fail(&cobaltite_runtime::programs::several_programs(name)),
         }
     }
 }

@@ -190,7 +190,7 @@ If no program of the run is open, no `CALL` has a mark and no program has `lower
 
 - `find_program`, `find_entry` and `is_program` of `lib.rs` and `entries.rs` ask through one method which has steps 1 and 2.
 - The check of the header (`returning_first`) and of the arguments (`arguments_for`) is made with the program that was found, at every level. So an accepted point does not get past them (CALLS-1352).
-- An `entryCallback` calls its program as a `CALL` without a phrase does. `is_callback_active` and the service programs of OpenTP1 use `one()` and settle nothing.
+- An `entryCallback` calls its program as a `CALL` without a phrase does. Its "active" and "finalize" (clentr01, clentr05 of Server Express 4.0 SP2) ask whether the program is executing: where both readings give the same answer it is that one and nothing is settled, else it is the point, with `"active" of an entryCallback for` in place of `CALL of` (`is_executing`). Java counts the first program as executing too, as run does. A service program of OpenTP1 is the one which any reading finds.
 - `Machine::policy` gives the policy, that of the file with the statement.
 
 ### 6. Compiled programs
@@ -256,7 +256,7 @@ If no program of the run is open, no `CALL` has a mark and no program has `lower
 
 A program which the default runs to its end has the same result with `unguaranteed`.
 
-One function in `programs.rs` makes the words for all three ways. `X` is `CALL of`, `CANCEL of`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM`, `sub` after it the name in the statement, and `sub` as the program its PROGRAM-ID; `SUB` is its name in capitals:
+One function in `programs.rs` makes the words for all three ways. A remedy in capitals is left out where another program has that name already (CALLS-1294, 1296, 1338). `X` is `CALL of`, `CANCEL of`, `SET ... TO ENTRY` or `ADDRESS OF PROGRAM`, `sub` after it the name in the statement, and `sub` as the program its PROGRAM-ID; `SUB` is its name in capitals:
 
 | Doubt | Text (the usual end of a point follows) |
 | --- | --- |
@@ -323,7 +323,7 @@ In Java a name in an item with `FOLD-CALL-NAME"LOWER"` now finds its program (CA
 The ways out:
 
 - `PROGRAM-ID. "sub".` (and `END PROGRAM "sub".`): the name is the literal. This is the one to prefer.
-- `FOLDCALLNAME"UPPER"` in all files of the run: names of `PROGRAM-ID`, `CALL`, `CANCEL` and `ENTRY` are in capitals. The name in a `SET … TO ENTRY` has to be written in capitals.
+- `FOLDCALLNAME"UPPER"` in all files of the run, if no two names differ only in their letters (calls-1323-two): names of `PROGRAM-ID`, `CALL`, `CANCEL` and `ENTRY` are in capitals. The name in a `SET … TO ENTRY` has to be written in capitals.
 - `NOCASE` in all files: letters do not count.
 
 ### Text for the guide
@@ -353,7 +353,7 @@ Section `small-letters-with-case`:
 > **With `CASE`, write a program name with small letters in quotation marks.** Without them one page has the name as it is written (HRCDRHCDIR1R) and another has it in capitals (HRLHLHCLANU005). A statement whose result depends on it stops the run.
 >
 > - **Remedy:** `PROGRAM-ID. "sub".` and `END PROGRAM "sub".`, also in a call prototype.
-> - Or set `FOLDCALLNAME"UPPER"` for all files. Names in `CALL`, `CANCEL`, `ENTRY` and `PROGRAM-ID` are then in capitals; write the name in `SET … TO ENTRY` in capitals yourself.
+> - Or set `FOLDCALLNAME"UPPER"` for all files, if no two names differ only in their letters. Names in `CALL`, `CANCEL`, `ENTRY` and `PROGRAM-ID` are then in capitals; write the name in `SET … TO ENTRY` in capitals yourself.
 > - Or set `NOCASE` for all files, if no two names differ only in their letters.
 > - A `CALL` without `ON EXCEPTION` which finds the program runs: if the program had the other name, the run would end there. All statements after it go by the same name, so a `CALL` in other letters finds no program.
 > - `cobaltite check --json --for run,compile` tells of these statements before the run, with the ID `run.program.letters`.

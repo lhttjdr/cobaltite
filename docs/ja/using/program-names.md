@@ -20,6 +20,7 @@
 | `entryCallback` が呼び出す `INITIAL` のプログラム | Micro Focus、Java で | 呼び出しごとに前の呼び出しの値が残っていた | `cobaltite run` と同じく、呼び出しごとに初期値から始まる（HRLHLHPDFX02） | 直すものはない。値を残すには `INITIAL` を取り除く |
 | `CASE` があり、`PROGRAM-ID. sub.` に引用符がなく、`ON EXCEPTION` 付きの `CALL "sub"` か `CALL "SUB"`、またはそのプログラムの `CANCEL` か `SET … TO ENTRY` がある | Micro Focus | 名前を書いたとおりに扱った | その文で `UCA082` として拒否する。それより前に `ON EXCEPTION` のない `CALL` がこの種のプログラムを見つけていれば拒否しない | [名前を引用符で囲む](#small-letters-with-case) |
 | `CASE` があり、引用符のない `PROGRAM-ID. sub.` のほかに、その名前のプログラム `SUB`、ライブラリルーチン、または入力の記述の応答がある | Micro Focus | 名前を書いたとおりに扱った | その文で `UCA082` として拒否する | [名前を引用符で囲む](#small-letters-with-case) |
+| `CASE` があり、実行中の `PROGRAM-ID. sub.` に引用符がなく、名前が `sub` か `SUB` の `entryCallback` に `active` か `finalize` を使う | Micro Focus | 名前を書いたとおりに扱った | その `INVOKE` で `UCA082` として拒否する。それより前に `ON EXCEPTION` のない `CALL` がこの種のプログラムを見つけていれば拒否しない | [名前を引用符で囲む](#small-letters-with-case) |
 | `CASE` があり、`PROGRAM-ID. sub.` に引用符がなく、`ON EXCEPTION` のない `CALL "SUB"` がある | Micro Focus | `there is no program "SUB"` | そのプログラムを呼ぶ | 変更は不要 |
 | `CASE` があり、引用符のない呼び出しプロトタイプ `f` のほかにプログラム `"f"` か `"F"` がある | Micro Focus | プロトタイプが効いた | `CALL` で `UCA082` として拒否する | [プロトタイプの名前を引用符で囲む](#small-letters-with-case) |
 | `NOCASE` のファイルに `ON EXCEPTION` 付きの `CALL` があり、呼ばれる `PROGRAM-ID. sub.` が `CASE` のファイルにある | Micro Focus | `ON EXCEPTION` を実行した | その文で `UCA082` として拒否する | `PROGRAM-ID. "SUB".` と書くか、両方のファイルに同じ指令を指定する |
@@ -238,7 +239,7 @@ CALL of sub, which finds the program sub only if its name is sub and not SUB: wi
 ```
 
 - **対処：**`PROGRAM-ID. "sub".` と `END PROGRAM "sub".` と書きます。呼び出しプロトタイプも同じです。すると `SMALL.cbl` は `sub` と `none` を表示します。
-- または、すべてのファイルに `FOLDCALLNAME"UPPER"` を指定します。`CALL`、`CANCEL`、`ENTRY`、`PROGRAM-ID` の名前は大文字になります。`SET … TO ENTRY` の名前は自分で大文字で書きます。
+- または、大文字と小文字だけが違う名前がなければ、すべてのファイルに `FOLDCALLNAME"UPPER"` を指定します。`CALL`、`CANCEL`、`ENTRY`、`PROGRAM-ID` の名前は大文字になります。`SET … TO ENTRY` の名前は自分で大文字で書きます。
 - または、大文字と小文字だけが違う名前がなければ、すべてのファイルに `NOCASE` を指定します。
 - `ON EXCEPTION` のない `CALL` は、プログラムが見つかれば実行されます。もう一方の名前なら、実行はそこで終わるはずだからです。その後の文も同じ名前を使うので、大文字と小文字の違う `CALL` ではプログラムが見つかりません。
 - `cobaltite check --json --for run,compile` は、これらの文を実行前に ID `run.program.letters` で知らせます。
