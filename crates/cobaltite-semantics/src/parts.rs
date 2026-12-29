@@ -23,7 +23,12 @@ pub(crate) fn beyond(by: &Program, owner: &Program, item: ItemId, modifier: &Rc<
     let [start, length] = bounds.as_slice() else { return None };
     // With an OCCURS DEPENDING ON the item is as long as all occurrences which there can be: each of these bytes has a name. One which is
     // unbounded has no end.
-    let varies = || owner.items[item].layout.filter(|_| !owner.items[item].children.is_empty()).map(|l| if owner.is_unbounded(item) { u64::MAX - 1 } else { l.size });
+    let varies = || {
+        let of = &owner.items[item];
+        // Those of a national group are characters of two bytes.
+        let width = if of.national_group { 2 } else { 1 };
+        of.layout.filter(|_| !of.children.is_empty()).map(|l| if owner.is_unbounded(item) { u64::MAX - 1 } else { l.size / width })
+    };
     match (integer(start), integer(length), characters_in(owner, item).or_else(varies)) {
         (Some(start), Some(length), Some(size)) => (start.saturating_add(length) > size + 1).then_some(true),
         _ => Some(false),

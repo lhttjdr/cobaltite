@@ -475,4 +475,11 @@ fn literal_parts_of_a_group_of_variable_length_hrlhlhpdf40f_hrlhlhexam04() {
     for (most, part) in [("5", "(5:3)"), ("5", "(2:C)"), ("UNBOUNDED", "(2:C)")] {
         assert_eq!(of(most, part), unless(UNUSED, "B, which T gets"), "{most} {part}");
     }
+    // Of a national group the characters count, which have two bytes: there are 5.
+    let national = |part: &str| {
+        let data = "WORKING-STORAGE SECTION.\n01 C PIC 9 VALUE 5.\nLINKAGE SECTION.\n01 L GROUP-USAGE NATIONAL.\n 03 E PIC N USAGE NATIONAL OCCURS 1 TO 5 DEPENDING ON C.";
+        told(&["D"], &[&caller("MOVE 'x' TO D CALL 'T' USING B STOP RUN."), &program("T", data, " USING L", &format!("DISPLAY L{part} GOBACK."))])
+    };
+    assert_eq!(national("(3:3)"), [UNUSED]);
+    assert_eq!(national("(4:5)"), unless(UNUSED, "B, which T gets"));
 }
