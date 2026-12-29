@@ -12,7 +12,7 @@ branch: t0997-names
 depends: [T0967, T0987]
 claims: [rules of CASE and FOLD-CALL-NAME, names of programs]
 progress: 0
-actual_min: 25
+actual_min: 26
 batch: 298
 ---
 
@@ -21,6 +21,7 @@ batch: 298
 HRCDRHCDIR1R says that CASE is the default on UNIX; Server Express 4.0 SP2 has NOCASE, and HRCDRHCDIR3F speaks of upper-case names. Research by version and platform: the default, what CASE does to PROGRAM-ID, CALL literal, ENTRY and CANCEL, and how FOLD-CALL-NAME goes with it. Then implement for platform = unix with the versions whose page says it. Affected: CALL "s" no longer finds S (calls-128); the guide says who, old, new and what to set.
 
 ## Log
+- 2026-12-30 00:33 internal-designer: second review corrected, 66ef2c9f3: CALLS-1336 runs, 1335 is UCA079, new rows 1353 and 1354.
 - 2026-12-30 00:30 internal-designer: the seven points of the design review corrected, a5a1cbee9; rows CALLS-1280 to 1352; row-ids up to 1359. Not yet by design: CALLS-1345 (prototype by one reading, run settled the other way).
 - 2026-12-30 PM: both refinements of D1 are confirmed: CANCEL of a program not yet entered is no point; a CALL without a phrase is the point too where a description of the input or a library routine answers the name. Before the code registers UCA079 the web search is done by manual-researcher (WebSearch).
 - 2026-12-30 00:21 internal-designer: design committed, a4561589f in t0997-names: design/mf-names-of-programs.md, rows CALLS-1280 to 1334, 55 programs in design/probes/names-of-programs. Compiled programs only read, not tried (the native library on the devbox is stale). Guide lines in zh and ja below.
@@ -31,6 +32,7 @@ HRCDRHCDIR1R says that CASE is the default on UNIX; Server Express 4.0 SP2 has N
 - 2026-12-29 23:44 task-investigator: study written, studies/T0997.md. Three slices, about 9 h instead of 3. calls-128 does not change; calls-251 and MDR-095 do. State set back to planned: the feasibility check is next.
 
 ## Time
+- 2026-12-30 00:32 → 2026-12-30 00:33 internal-designer (design, third round, 1 min)
 - 2026-12-30 00:24 → 2026-12-30 00:30 internal-designer (design, second round, 6 min)
 - 2026-12-29 06:56 → 07:04 manual-researcher (research, worktree koopa-rs-t0997-mf-research)
 - 2026-12-29 23:36 → 2026-12-29 23:44 task-investigator (study, 8 min)
@@ -56,7 +58,7 @@ zh, rows of the table:
 | 有 `CASE`，用大小写不同的名字指内含程序 | Micro Focus | 找不到，或者调用了独立程序 | 调用内含程序（HRLHLHPDFX02） | 给独立程序换一个名字 |
 | 有 `CASE`，调用原型是 `"f"`，而语句是 `CALL "F"` | Micro Focus | 原型有效 | 原型无效 | 使用相同的大小写 |
 | 不同文件分别使用 `CASE` 和 `NOCASE`，并且 `CALL` 一个 `ENTRY` | Micro Focus | 按 `ENTRY` 所在文件的规则查找 | 按 `CALL` 所在文件的规则查找 | 两个文件使用相同的指令 |
-| `FOLD-CALL-NAME"LOWER"` 和 `SET … TO ENTRY` | Micro Focus | 转换名字的大小写 | 不转换（HRCDRHCDIR3F）：大写的名字找不到，小写的名字以 `UCA079` 拒绝 | 设置 `FOLDCALLNAME"UPPER"` |
+| 不使用 `CASE` 的 `FOLD-CALL-NAME"LOWER"`，并且 `SET … TO ENTRY` 的名字中有大写字母 | Micro Focus | 找到该程序 | 在该语句处拒绝，编号 `UCA079`：该指令不影响这个名字（HRCDRHCDIR3F） | 名字写成小写 |
 | `CASE` 与 `FOLD-CALL-NAME` 同时使用 | Micro Focus | 以 `UDI005` 拒绝 | 按指令转换名字的大小写（HRCDRHCDIR3F） | 无需修改 |
 
 zh, section:
@@ -78,7 +80,7 @@ ja, rows of the table:
 | `CASE` があり、内部プログラムを大文字と小文字の違う名前で指す | Micro Focus | 見つからないか、独立したプログラムを呼んだ | 内部プログラムを呼ぶ（HRLHLHPDFX02） | 独立したプログラムの名前を変える |
 | `CASE` があり、呼び出しプロトタイプが `"f"` で、文が `CALL "F"` である | Micro Focus | プロトタイプが効いた | 効かない | 大文字と小文字をそろえる |
 | ファイルごとに `CASE` と `NOCASE` が違い、`ENTRY` を `CALL` する | Micro Focus | `ENTRY` のあるファイルの規則で探した | `CALL` のあるファイルの規則で探す | 両方のファイルに同じ指令を指定する |
-| `FOLD-CALL-NAME"LOWER"` と `SET … TO ENTRY` | Micro Focus | 名前を小文字にそろえた | そろえない（HRCDRHCDIR3F）。大文字の名前は見つからず、小文字の名前は `UCA079` として拒否する | `FOLDCALLNAME"UPPER"` を指定する |
+| `CASE` のない `FOLD-CALL-NAME"LOWER"` で、`SET … TO ENTRY` の名前に大文字がある | Micro Focus | プログラムが見つかった | その文で `UCA079` として拒否する。この指令はその名前に影響しない（HRCDRHCDIR3F） | 名前を小文字で書く |
 | `CASE` と `FOLD-CALL-NAME` を一緒に使う | Micro Focus | `UDI005` として拒否した | 指令のとおりに名前の大文字と小文字をそろえる（HRCDRHCDIR3F） | 変更は不要 |
 
 ja, section:
@@ -107,3 +109,20 @@ T0997 design review (a4561589f): **RETURN**. Nothing was run compiled or as Java
 7. **Coder would guess:** which half's text and program `Both` names when a half finds several programs or an entry; and `CANCEL` when a half finds several programs (row 5 or 6), which has no case row.
 Checked and right: the pages for CASE, folding of unquoted names, contained programs and CANCEL; ENTRY by the caller's rules (names are stored by their own file's rules); Java's `isEntered` (an ENTRY needs its program called first, Java refuses CICS); one reading per run; no clash of row numbers or UCA079 in the T0886 and T1108 worktrees. Size: two commits are fine; put prototypes with quoted names in the first.
 Outside the task: none.
+
+## Review 2 (RETURN)
+
+T0997 design, round 2 (a5a1cbee9): **RETURN**, for one point: `SET … TO ENTRY` under NOCASE with FOLDCALLNAME"LOWER". Probes run with the old `target/debug/cobaltite`; compiled and Java only read.
+1. **CALLS-1335 and 1336: the page does not carry them.** HRCDRHCDIR3F (VC 11.0 ja; 12.0 en `lnj1742953131779_2`) says only that FOLD-CALL-NAME does not affect the name in the SET. The design then lets NOCASE put that name in capitals, but not the PROGRAM-ID of the same source. HRCDRHCDIR1R (VC 11.0 ja) has NOCASE convert external symbols, Program-IDs named among them, in the later phase (generate; FOLD is syntax check). The FOLD page also says that .obj code needs CASE. So there are two consistent readings:
+
+| Reading | Program | SET "sub" | SET "SUB" |
+| --- | --- | --- | --- |
+| NOCASE has no effect (as in .int, study A4) | `sub` | found | not found |
+| NOCASE converts last | `SUB` | found | found |
+
+   - **1336** is found by both readings: it must run as today (`sub N=1`, tried). UCA079 there refuses a certain result, in a source without CASE.
+   - **1335** is the open one: found or not found. "Not found" is no page's answer, and with ON EXCEPTION at the `CALL P` it would be a wrong result without a word. Make it the point (or keep today's result with a reason, if the PM decides so).
+   - **To change:** the `lower-case` line and `pointed` (compare "both folded to capitals" with "SET as written against the folded program"), the `NameOfSet` text, `what` and `unguaranteed` of UCA079, the second open point under "What the pages say", the NOCASE table, the guide row, and the commit split (1335 moves to the second commit, 1336 to the first). `ENTRY` names and `ADDRESS OF PROGRAM` follow the same comparison. Add a row for `"SUB"` with ON EXCEPTION at the `CALL P`.
+2. **Minor:** CALLS-1351 (`CALL pp` with ON EXCEPTION, "none" today, then UCA079) is not in "Programs which change"; the `CALL pp` line there says only "no program → called".
+**My seven points:** 1 to 5 and 7 are answered: prototypes, the settled reading (`judge` line 1), the list of changed programs (but for item 2), the check at the statement for `unguaranteed` (CALLS-1352), `By::Address`, and the words and the CANCEL of several programs (CALLS-1338). Of point 6 the citation is right now; the rest is item 1. CALLS-1345 as "not yet" is accepted as decided; its message should also name the remedy (quotation marks in the prototype), which it lacks.
+The next round needs only item 1 and these two lines.

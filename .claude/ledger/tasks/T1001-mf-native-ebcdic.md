@@ -2,7 +2,7 @@
 id: T1001
 title: Micro Focus - NATIVE EBCDIC alone: comparisons and sort keys in the order of EBCDIC
 short: MF：NATIVE EBCDIC 比较顺序
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 7
@@ -76,4 +76,14 @@ T1001 slice 1 (d2ad2a80b): **RETURN**. Two findings block, the rest are small. T
 5. **To guess in Java:** `Order.position` lets characters above 255 through; `lowest` and `highest` have 256 characters, so `charAt` would throw. Say what `inOrder` and `ord` do there.
 6. **Indexed files (small):** ASCII keys are right by HRCDRHCDIR4I. But prnals 7.9.3, which the design cites, lists "writing data to indexed files" among the areas affected. Record why the later page wins.
 Checked and right: the list of 124 against HRLHLHACHA01 (11.0 ja) and 256 different places, by script; the neighbour check (ranges are intervals, so it finds exactly the undecided sorts); HIGH/LOW-VALUES, unequal lengths, MAX/MIN, NOT, SEARCH ALL, SUPPRESS; results of the new rows recalculated, MDV-226's count of 5 too. UDI084 is free in the worktrees. Size is fine for one reading.
+Outside the task: none.
+
+## Review 2 (RETURN)
+
+T1001 design, round 2 (141135cf9): **RETURN**. Points 1, 2, 4, 5 and 6 are answered. The remaining faults are in the THRU part. Read, plus trials with run and `ir` on main's binary; compiled and Java by reading.
+1. **MDV-253 contradicts the design and MDV-228.** `may_be_between` says yes, then `X >= SPACES` goes through `compare_mixed`. A `>=` is never `defined` (`conditions.rs:1444`), and X"81" against X"20" is undecided, so UDI084 stops it, as 228 expects. Correct the row, or give the rule that makes it run. `Order.mayBeBetween(subject, low, subject, high)` also has no place for the DBCS space or for SPACE as `null`, so Java cannot do this row.
+2. **`NOT a THRU b` as `not(and(…))` changes `ZEROLENGTHFALSE`.** For a group of length 0, `EVALUATE G WHEN NOT LOW-VALUES THRU HIGH-VALUES` takes OTHER today (tried): `ir` puts `not Length = 0 and` before each half, and every such comparison is false (HRCDRHCDIR7G). With step 3 the WHEN would be taken. Step 2 names only HOST-NUMCOMPARE as what stands in front. Keep today's `or` behind the question, or keep the length test outside the `not`; add a row.
+3. **Row 242: its way out is not in the message**, which was the PM's condition. The text names only STANDARD-1; "the single value first" stands only under Decisions. **For single values one question is as cheap:** with the native order, `named_condition` puts the values without THRU before the ranges. They are literals asked by `=`, so only the order of the `or` changes; row 242 then runs and needs no way out. Several ranges (`"[" THRU "5" "1" THRU "3"` for `"2"`) would need a second leaf, "certainly between": not as cheap, so keep the PM's decision there, with the way out in the message and a row.
+4. **To guess for `MayBeBetween`:** (a) how `cbl_may_be_between` is told that `high` is absent, and gets the DBCS space of each half; (b) an invalid number is now met first in the leaf, so say that it names the item as `Texts` does (`not_valid` in the interpreter, `name` in `cbl_compare`); (c) `condition` in Java's `data.rs` ends in `_ => {}`, so a forgotten leaf gives no compiler error and the checks for missing arguments and unbounded tables vanish: add a row with a LINKAGE parameter that was not passed.
+Checked and right: steps 1 to 5 and the table of "A range"; constant folding (`constant` and `is_without_items` list every leaf, so the compiler asks for the new one); check, lint and graph need nothing. `leaves` = false is right. Every way out in the alphabet table, the class, the symbolic character and STANDARD-1 has a row that runs it (206, 245 to 249, 251, 252). Rows 131, 166, 230, 238 to 241, 243, 244 and 250 recalculated.
 Outside the task: none.

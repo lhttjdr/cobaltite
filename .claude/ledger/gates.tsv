@@ -188,3 +188,15 @@ time	task	verb	gate	who	what	back to
 2026-12-30 00:31	T0997	submit	design	aaa37767816567a7e	a5a1cbee9: seven points, CALLS-1335 to 1352	
 2026-12-30 00:31	T0739	submit	design	aa90be12ebbc72c87	1dbcbb534, ODC-068 to 075	
 2026-12-30 00:31	T1153	submit	design	aa90be12ebbc72c87	small: 0eb0148d1; evidence searched again in branch t1153-disconnect	
+2026-12-30 00:31	T1017	submit	design	a0b3be8e0af3100eb	design-after-code-review.diff again, LKP-165 to 181	
+2026-12-30 00:31	T1001	submit	design	a95aef37d8f53d4f0	141135cf9: six points	
+2026-12-30 00:32	T1157	return	design	aed1a63fac1ef9b5c	panic comes before the refusal ends the lowering; groups of reports and screens; remedies	
+2026-12-30 00:32	T1017	pass	design	a9d3ad5529121b558	design-after-code-review.diff, LKP-165 to 181	
+2026-12-30 00:32	T0997	return	design	aabe03d91e56a6248	CALLS-1335/1336: a certain result refused, an open one settled without a page	
+2026-12-30 00:32	T1108	submit	design	abab55dee6c3f1ea8	1660ec04e, 3c063f6ad: PGA-001 to 106	
+2026-12-30 00:33	T0739	return	design	a17ed7ae529ca077e	the reason in one message is wrong	
+2026-12-30 00:33	T1153	submit	study	pm	evidence searched again: 4018877d1 (t1153-disconnect)	
+2026-12-30 00:33	T1001	return	design	ad4fd79cebf756402	THRU: MDV-253 contradicts the rule; NOT THRU changes ZEROLENGTHFALSE; way out missing	
+2026-12-30 00:33	T0997	submit	design	aaa37767816567a7e	66ef2c9f3: CALLS-1335, 1336, 1353, 1354	
+2026-12-30 00:33	T1108	return	design	a1575db4e3a5343fc	two rows: PGA-106, PGA-101	
+2026-12-30 00:33	T0739	submit	design	aa90be12ebbc72c87	6928c252c	

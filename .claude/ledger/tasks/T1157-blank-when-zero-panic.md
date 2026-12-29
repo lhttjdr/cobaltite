@@ -121,3 +121,17 @@ AMOUNT cannot have BLANK WHEN ZERO, as its USAGE, its own or that of a group aro
 ## Result
 
 ## Notes for others
+
+## Review 1 (RETURN)
+
+T1157 design ea752cbf4: **RETURN**. S and USAGE are grounded on the pages read (MF 404/40Q/40G/0212, IBM 6.4 p. 195 and 6.5, RM 12, X3.23, FCD 2001, Fujitsu, ACU; cobc measured). Points, most severe first:
+1. **The refusal does not stop the panic.** The first values are computed inside the lowering, which goes on after a Sure issue. Tried with another Sure issue in front (`01 Q PIC X. 05 Q1 PIC X.`): S99 with the clause still panics in GC and ISO:1985 (`cleared_value`; `java` in GC too), MF with `VALUE 7` or COMP `VALUE 7` (`initial_value_of`), a GC screen (`describe_screens`). DAT-432 and 434 would stay red with "nothing in ir". Say where the lowering stops or skips; add rows MF S99 VALUE, MF COMP VALUE, GC screen S99.
+2. **Groups of reports and screens still pass without a word.** `01 D TYPE DETAIL … BLANK WHEN ZERO` runs in MF, IBM and ISO:1985; a screen group runs in GC. cobc refuses both ("group item … cannot have"), yet the Refusals table says groups are refused in every dialect. Only the MF screen group differs (HRLHLHPDF501, in found.md); it needs at least a word.
+3. **An item without PICTURE is not always told by the layout.** `01 X VALUE "ABC" BLANK WHEN ZERO` runs in MF, GC and ISO:1985, and `check` is silent in MF and GC. MF implies PIC X(3) (HRLHLHPDF402), so order 4 should count. Row missing; cobc refuses it too.
+4. **Remedies.** Orders 3, 4 and 5 name none in the message, only order 6 does. The guide has none for X pictures, COMP-1, INDEX and POINTER.
+5. **The guide row is wrong about what ran.** It says other USAGEs crashed or showed `S05`, and ran only where nothing was stored. With a value stored, COMP-1 (MF, IBM, ISO:1985), INDEX and POINTER (MF, IBM, ISO:1985), 99 COMP (IBM, RM) and 9(4) COMP (RM) ran. Reports and screens are not named as places.
+6. **Two messages for one item.** MF screen S99 without SEPARATE also gets "not supported: a number with a sign on the screen, unless the sign is SEPARATE" (`screens.rs:997`), whose remedy the new rule refuses. By reading, IBM TYPE with the clause gives two as well (your test list says "both"), against "told once".
+7. **ISO:1985 with S** is unsettled by the page's own words (FCD 2001, PDF 851), and the study made no web search. `design.md` and `evidence.md` ask for the search, then a registered point. Do that, or record the PM's exception in the design.
+8. **Page table has gaps.** ILE and TANDEM are dialects of `check` without a line; Hitachi is told as Sure though the study found no page. Say Sure, Unsure or nothing for each.
+Outside the task: `PIC SZZ9` panics even without the clause (GC at start; with the clause MF and IBM at MOVE); cobc: "Z … cannot follow S".
+Not tried: compiled programs, the valid rows DAT-446 to 450. My `find /` for cobc was blocked by the auto mode check (it would have reached the excluded private folder); I used the mise cobc instead. Trials: /tmp/claude-1000/s/124976812947/scratchpad/t1157rev/ (d/sure.cbl, d/surev.cbl, d/surec.cbl, d/sures.cbl, b/s6.cbl, b/r2.cbl, d/val.cbl).

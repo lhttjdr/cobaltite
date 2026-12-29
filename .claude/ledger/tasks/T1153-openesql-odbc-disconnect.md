@@ -9,7 +9,7 @@ estimate_h: 1
 owner: procobol-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0739-describe
 branch: t0739-describe
-depends: []
+depends: [T0913]
 claims: []
 progress: 0
 batch: 298

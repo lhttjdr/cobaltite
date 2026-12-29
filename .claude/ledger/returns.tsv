@@ -574,3 +574,8 @@ batch	task	first review	cause of each return
 298	T1108	return	a mark of the grammar was taken for a refusal; a rule of another task copied
 298	T1127	return	a mechanism no program reaches; effect on programs outside the topic not told
 298	T0964	return	another reader of the copybook text (host variables) not looked at; refusals without a remedy; a page that decides was not applied
+297	T1157	return	the refusal does not end the lowering, so the crash stays; other places (reports, screens, no PICTURE); refusals without a remedy
+298	T0997	return	SET TO ENTRY under NOCASE LOWER: certain result refused, open one decided
+298	T0739	return	a wrong reason in a message (missed in round 1)
+298	T1001	return	a correction changes another rule (length 0); a row contradicts the rule
+298	T1108	return	a row fixes the result of another task's rule; words of a warning not tried

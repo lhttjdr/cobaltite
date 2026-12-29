@@ -12,7 +12,7 @@ branch: t1108-address-of-program
 depends: [T1062, T1049, T0997]
 claims: []
 progress: 20
-actual_min: 36
+actual_min: 41
 batch: 298
 ---
 
@@ -32,6 +32,7 @@ The rows left by T1062 (its task file, rows left): ADDRESS OF PROGRAM, CHAIN wit
 - 2026-12-29 23:59 internal-designer: design of cause A started
 - 2026-12-30 00:15 internal-designer: design committed (1718df9c9), 72 rows PGA-001 to 072; for the design review. No code.
 - 2026-12-30 00:25 internal-designer: the seven points of review 1 are in the design (05bd46ca8); 99 rows PGA-001 to 099, all tried with `run` of cobaltite.296. The code comes after T0997 (UCA079, rows CALLS-1280 on).
+- 2026-12-30 00:32 internal-designer: review 2 answered (1660ec04e, 3c063f6ad); refusal below level 12 in lowering, By::Address/look/judge of T0997 (a5a1cbee9), warning of the run in diagnostics; rows PGA-100 to 106, range now to 119.
 
 ## Time
 
@@ -39,7 +40,7 @@ The rows left by T1062 (its task file, rows left): ADDRESS OF PROGRAM, CHAIN wit
 - 2026-12-29 23:44 → 2026-12-29 23:52 feasibility-checker (study check, start from the first scratch file) (9 min)
 - 2026-12-29 23:59 → 2026-12-30 00:15 internal-designer (16 min)
 - 2026-12-30 00:20 → 2026-12-30 00:25 internal-designer (return 1 of the design) (5 min)
-- 2026-12-30 00:27 → (open) internal-designer (return 2 of the design)
+- 2026-12-30 00:27 → 2026-12-30 00:32 internal-designer (return 2 of the design) (5 min)
 
 ## Result
 
@@ -61,3 +62,12 @@ Closed from round 1: 2 (HOSTFD), 3 (list form, AS, Java `case`), 5 (HRLHLHPDF804
 3. **Warning in the run (R7): `--json` is not specified.** R7 writes to the standard error at once. `run --json` keeps notices out of the text and puts them into the document, and the warning for a literal has the id `run.program.not-given` there. Say where the item's warning goes with `--json` (same id, position of the statement), and add a row. Also say why it does not use the way which exists for things reached in a run (told at the end, "(reached n times)", in all three ways), or use it.
 Small, not for the verdict: "as an argument of INVOKE the grammar does not parse it" holds for BY VALUE only; `INVOKE O "m" USING ADDRESS OF PROGRAM "S"` is parsed and refused with `not supported: INVOKE …` (tried). PGA-086 is refused, so its graph column is `n/a`.
 Outside the task: none. For the PM: T1108's code has to come after T0997's (`pointed`, `look`, `judge`), and T0997 is now in batch 298 while T1108 is in 297.
+
+## Review 2 (RETURN)
+
+T1108 design review, round 3 (1660ec04e, 3c063f6ad): **RETURN**, for two rows only; the page itself is sound. Only what changed was read; no new trials.
+Closed: the refusal below level 12 (own field, `before_net_express_4`, value and receiver, words). The letters now go by `By::Address`, `pointed`, `look` and `judge`, which fits a5a1cbee9; PGA-079, 080 and 102 agree with it. The warning at the end works with its count, `--json` and first position (`tell`/`take_told`, since `note` counts by the code alone). INVOKE and the graph column of PGA-086 are right.
+1. **PGA-106 fixes the result which T0997 is giving up.** It has NULL with a warning for "SUB" and UCA079 for "sub". By the changed rule "SUB" is the point and "sub" is found. Make it two programs, as the run ends at "SUB": the address of "sub" with `CALL P` runs, and that of "SUB" stops with UCA079 and has no NULL warning. CALLS-1335 and 1336 change too, so take their ids after T0997's commit. The sentence on `"LOWER"` in "Letters of the name" can stay: it fixes no result, as long as `pointed` still gives two names there.
+2. **PGA-101 has the wrong words.** The tool splits the name of the rule: the trial of round 2 (IBM, `--strict`) printed "does not have this address of, only Micro Focus". So expect "… (MFLEVEL 11) does not have this address of, which came with 12", not "this addressOf".
+No other sentence or row contradicts the new rule. With these two rows corrected as written, a check of the two lines is enough; no further reading of the page is needed.
+Outside the task: none.
