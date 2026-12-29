@@ -17,7 +17,7 @@
 | `GC` 以及 GnuCOBOL 的其他标准 | 允许 | 允许 | cobc 3.2，不带 `-debug` 实测 |
 
 - 语句需要组项的长度，或把表作为整体使用时，才看这个值：`MOVE`、`DISPLAY`、比较、把它作为来源的 `STRING`、`UNSTRING` 和 `INSPECT`、`FUNCTION LENGTH`、`INITIALIZE`、`CALL BY CONTENT`、不带 `FROM` 的 `WRITE`、`REWRITE` 和 `RELEASE`、`SEARCH`、对表的 `SORT`，以及下标 `ALL`。
-- `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` 和 `XML PARSE` 以同样的方式检查其组项的长度。组项中不在末尾的表尚未按 `OCCURS` 的第一个数检查，只按第二个数检查。
+- `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` 和 `XML PARSE` 以同样的方式检查其组项的长度。对 `MF`，前三个语句检查它们用到的每个表，不在组项末尾的表也检查（[JSON 和 XML](json-tables.md)）。
 - 以下语句执行之前不需要有效的次数：
   - 用该组项执行 `CALL BY REFERENCE`：被调用的程序得到整个存储区，并可以设置次数（HRLHLHPDF804；Enterprise COBOL 6.4 Language Reference，第 206 页）。对 `IBM`，仅当记录中该组项后面没有其他项时如此。对 `MF`，使用 `ODOSLIDE` 且组项后面有其他项时也是如此；但使用 `ODOSLIDE` 时，本身位于表后面的参数需要有效的次数，因为它的位置由次数决定。
   - 该组项的 `ADDRESS OF`。

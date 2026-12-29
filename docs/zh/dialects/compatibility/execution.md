@@ -468,7 +468,8 @@ Visual COBOL 和 Enterprise Developer 关于 `JSON GENERATE`（GUID-EA039140，3
 - 带 `OCCURS DEPENDING ON` 的表后面的数据项：
   - 使用默认的 `NOODOSLIDE` 时，`JSON GENERATE`、`JSON PARSE` 和 `XML GENERATE` 接受含有这种数据项的组项。表只有实际存在的元素，后面的数据项仍在全部元素的空间之后（Enterprise Developer 2.1 的 HRLHLHPDF40F）。使用 `ODOSLIDE` 时它们紧接在元素之后；Java 尚不支持。
   - 元素个数必须在 `OCCURS` 的 integer-1 到 integer-2 之间（同页一般规则 4b）；对 `1 TO` 也可以是 0，教程就是这样（abk1742952287635）。其他个数使运行在该语句处结束。[对程序的影响](../../using/json-tables.md)。
-  - 没有 `ODOSLIDE` 时，表中含有另一个带 `DEPENDING ON` 的表会被拒绝（GUID-C0AA0079）。`MOVE` 等其他语句中的整个组项也被拒绝，因为 HRLHLHPDF40F 对其长度有两条规则。
+  - 没有 `ODOSLIDE` 时，表中含有另一个带 `DEPENDING ON` 的表会被拒绝（GUID-C0AA0079）。
+  - 在 `MOVE` 等其他语句中，使用 `NOODOSLIDE` 且表之后还有数据项的组项具有所有出现（[哪些程序受影响](../../using/occurs-count.md)）。
   - 接收项、`COUNT` 的数据项或文本位于表当前没有的元素的空间内时，运行结束，因为没有页面说明这部分空间是否属于组项（`UXJ031`）。
 - `JSON PARSE` 在程序运行时拒绝把 ASCII 以外的字符放入字母数字数据项，因为没有页面说明它们在那里的代码页（`UXJ029`）；`--unspecified UXJ029=unguaranteed` 按源程序的编码放入。
 - `JSON GENERATE` 在程序运行时拒绝：什么都不剩的 `SUPPRESS`，3.0 和 4.0 写 `null`，5.0 起写 `{}`；以及字母数字数据项中 ASCII 以外的字符，因为没有页面说明它们从哪个代码页变成 UTF-8。程序运行前拒绝 `COMP-1` 和 `COMP-2`，因为附录 C 给 `COMP-2` 的图形被它自己称为无效，也没有说明 `COMP-1` 如何舍入。`NAME` 中 ASCII 以外的名字出于与字符相同的理由被拒绝。

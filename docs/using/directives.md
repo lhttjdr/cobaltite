@@ -2,13 +2,15 @@
 
 What to change or set when Cobaltite refuses a program because of a directive, because of a value which the directive does not have in the version which is set, because a directive is missing whose default the manuals do not settle, or because of a file of directives which may count.
 
-Also here: a record which gets another length by a directive, [`COMP-1` groups with `DIALECT"ACU"`](#comp-1-groups-with-dialectacu), and [the record after a `WRITE` with `FDCLEAR`](#the-record-after-a-write-with-fdclear).
+Also here:
 
-Also here: a record which gets another length by a directive, [`COMP-1` groups with `DIALECT"ACU"`](#comp-1-groups-with-dialectacu), and an `IF` which ends at [`READY TRACE.` on a line of its own](#ready-trace-reset-trace-and-enter-on-a-line-of-their-own).
+- a record which gets another length by a directive: [`COMP-1` groups with `DIALECT"ACU"`](#comp-1-groups-with-dialectacu);
+- [the record after a `WRITE` with `FDCLEAR`](#the-record-after-a-write-with-fdclear);
+- an `IF` which ends at [`READY TRACE.` on a line of its own](#ready-trace-reset-trace-and-enter-on-a-line-of-their-own).
 
 Related: [effects of the directives](../dialects/compatibility/option-effects.md) · [differences between the versions](../dialects/dialect-versions.md) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [all docs](../README.md)
 
-**The program is refused before it runs, and nothing of it is executed.** A message with a code, [`UDI007`](#pic-n-and-pic-g-without-dbcs), [`UDI073` or `UDI074`](#values-which-came-with-a-later-version), can be accepted, and the program then runs with a warning. No level of `--unspecified` accepts the others: the manuals settle them, no page tells what happens ([dialects of the mainframe](#dialects-of-the-mainframe)), or you choose the file ([several folders](#cobdir-with-several-folders), [the version](#cobol-dir-and-cobopt-by-version), [`directives.mf`](#directives-mf)).
+**The program is refused before it runs, and nothing of it is executed.** A message with a code, [`UDI007`](#pic-n-and-pic-g-without-dbcs), [`UDI073` or `UDI074`](#values-which-came-with-a-later-version), can be accepted, and the program then runs with a warning; so can `UDI030`, `UDI078` and `UDI079` of the files of [`INDD` and `OUTDD`](#dialects-of-the-mainframe), the last two of which come up only while the program runs. No level of `--unspecified` accepts the others: the manuals settle them, no page tells what happens ([dialects of the mainframe](#dialects-of-the-mainframe)), or you choose the file ([several folders](#cobdir-with-several-folders), [the version](#cobol-dir-and-cobopt-by-version), [`directives.mf`](#directives-mf)).
 
 ## From the message to the remedy
 
@@ -579,7 +581,7 @@ release 2
 
 ## The record after a WRITE with FDCLEAR
 
-**A program is affected if it has `FDCLEAR` or `DIALECT"ENTCOBOL"`, and uses the record after a `WRITE` which failed. After an invalid key the record is still there. Older versions of Cobaltite cleared it.** After any other `WRITE` the record area holds the byte of `DEFAULTBYTE`: a space by default, x"00" with `DIALECT"ENTCOBOL"`. The page of `WRITE` says that a `WRITE` which fails so leaves the record area unaffected (HRLHLHPDFC0E). This program is not refused:
+**A program is affected if it has `FDCLEAR` or `DIALECT"ENTCOBOL"`, and uses the record after a `WRITE` which failed. After an invalid key, or beyond the boundaries of a sequential file (status 34), the record is still there. Older versions of Cobaltite cleared it.** After any other `WRITE` the record area holds the byte of `DEFAULTBYTE`: a space by default, x"00" with `DIALECT"ENTCOBOL"`. The page of `WRITE` says that a `WRITE` which fails so leaves the record area unaffected (HRLHLHPDFC0E). This program is not refused:
 
 ```cobol
       $SET FDCLEAR

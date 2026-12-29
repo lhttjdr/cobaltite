@@ -4,13 +4,15 @@
 
 Cobaltite 因某个指令、因所设版本的指令没有某个值，因缺少一个手册未能确定其默认值的指令，或因有一个可能起作用的指令文件而拒绝程序时，应该修改或设置什么。
 
-本文还说明因指令而改变长度的记录：[使用 `DIALECT"ACU"` 时的 `COMP-1` 组](#使用-dialectacu-时的-comp-1-组)；以及[使用 `FDCLEAR` 时 `WRITE` 之后的记录](#使用-fdclear-时-write-之后的记录)。
+本文还说明：
 
-本文还说明因指令而改变长度的记录：[使用 `DIALECT"ACU"` 时的 `COMP-1` 组](#使用-dialectacu-时的-comp-1-组)，以及在[单独占一行的 `READY TRACE.`](#单独占一行的-ready-tracereset-trace-和-enter) 处结束的 `IF`。
+- 因指令而改变长度的记录：[使用 `DIALECT"ACU"` 时的 `COMP-1` 组](#使用-dialectacu-时的-comp-1-组)；
+- [使用 `FDCLEAR` 时 `WRITE` 之后的记录](#使用-fdclear-时-write-之后的记录)；
+- 在[单独占一行的 `READY TRACE.`](#单独占一行的-ready-tracereset-trace-和-enter) 处结束的 `IF`。
 
 相关：[指令的效果](../dialects/compatibility/option-effects.md) · [各版本之间的差异](../dialects/dialect-versions.md) · [Micro Focus 的指令](input/README.md#micro-focus-的指令) · [文档目录](../README.md#文档目录)
 
-**程序在运行之前被拒绝，其中任何部分都不会执行。** 带有代码 [`UDI007`](#没有-dbcs-的-pic-n-和-pic-g)、[`UDI073` 或 `UDI074`](#较晚版本才有的值) 的消息可以接受，程序随后带警告运行。其他情形不能用 `--unspecified` 的任何级别接受：手册对它们已有规定，或没有页面说明结果（[大型机方言](#大型机方言)），或者由你来选定文件（[多个文件夹](#含有多个文件夹的-cobdir)、[版本](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）。
+**程序在运行之前被拒绝，其中任何部分都不会执行。** 带有代码 [`UDI007`](#没有-dbcs-的-pic-n-和-pic-g)、[`UDI073` 或 `UDI074`](#较晚版本才有的值) 的消息可以接受，程序随后带警告运行；[`INDD` 和 `OUTDD`](#大型机方言) 的文件的 `UDI030`、`UDI078` 和 `UDI079` 也可以接受，其中后两个在程序运行时才出现。其他情形不能用 `--unspecified` 的任何级别接受：手册对它们已有规定，或没有页面说明结果（[大型机方言](#大型机方言)），或者由你来选定文件（[多个文件夹](#含有多个文件夹的-cobdir)、[版本](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）。
 
 ## 从消息到办法
 
@@ -581,7 +583,7 @@ release 2
 
 ## 使用 FDCLEAR 时 WRITE 之后的记录
 
-**如果程序有 `FDCLEAR` 或 `DIALECT"ENTCOBOL"`，并且在 `WRITE` 失败之后使用记录，就会受影响。键无效时，记录仍然保留。旧版本的 Cobaltite 会清空它。** 其他任何 `WRITE` 之后，记录区都是 `DEFAULTBYTE` 的字节：默认是空格，使用 `DIALECT"ENTCOBOL"` 时是 x"00"。`WRITE` 的页面说，这样失败的 `WRITE` 不影响记录区（HRLHLHPDFC0E）。下面的程序不会被拒绝：
+**如果程序有 `FDCLEAR` 或 `DIALECT"ENTCOBOL"`，并且在 `WRITE` 失败之后使用记录，就会受影响。键无效时，或超出顺序文件的边界时（状态 34），记录仍然保留。旧版本的 Cobaltite 会清空它。** 其他任何 `WRITE` 之后，记录区都是 `DEFAULTBYTE` 的字节：默认是空格，使用 `DIALECT"ENTCOBOL"` 时是 x"00"。`WRITE` 的页面说，这样失败的 `WRITE` 不影响记录区（HRLHLHPDFC0E）。下面的程序不会被拒绝：
 
 ```cobol
       $SET FDCLEAR

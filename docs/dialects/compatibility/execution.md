@@ -666,7 +666,8 @@ these differences:
 - Items after a table with `OCCURS DEPENDING ON`:
   - With `NOODOSLIDE`, the default, `JSON GENERATE`, `JSON PARSE` and `XML GENERATE` take a group with such items. The table has the occurrences which there are, and the items after it stay behind the room for all of them (HRLHLHPDF40F of Enterprise Developer 2.1). With `ODOSLIDE` they are directly behind the occurrences; Java does not have that yet.
   - The number of occurrences has to be from integer-1 to integer-2 of `OCCURS` (general rule 4b there), and can be 0 for `1 TO`, as in the tutorial (abk1742952287635). Any other number ends the run at the statement. [What changes for programs](../../using/json-tables.md).
-  - A table with `DEPENDING ON` inside another table is refused without `ODOSLIDE` (GUID-C0AA0079). So is the whole group in other statements, such as `MOVE`: HRLHLHPDF40F has two rules for its length.
+  - A table with `DEPENDING ON` inside another table is refused without `ODOSLIDE` (GUID-C0AA0079).
+  - In other statements, such as `MOVE`, a group with `NOODOSLIDE` and items after the table has all occurrences ([who is affected](../../using/occurs-count.md)).
   - A receiver, an item of `COUNT` or a text in the room for occurrences which the table does not have now ends the run, as no page settles whether that room is a part of the group (`UXJ031`).
 - `JSON PARSE` refuses characters other than ASCII for an alphanumeric item when the program runs, as no page tells their code page there (`UXJ029`); `--unspecified UXJ029=unguaranteed` puts them in the encoding of the source.
 - `JSON GENERATE` refuses when the program runs: a `SUPPRESS` which leaves nothing, which

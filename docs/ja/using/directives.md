@@ -4,13 +4,15 @@
 
 指令のために、設定したバージョンの指令にない値のために、省略値をマニュアルから決められない指令がないために、または使われるかもしれない指令ファイルがあるために Cobaltite がプログラムを拒否したとき、何を直し、何を設定するかを説明します。
 
-指令によって長さが変わるレコードについても説明します：[`DIALECT"ACU"` での `COMP-1` の集団項目](#dialectacu-での-comp-1-の集団項目)。また、[`FDCLEAR` での `WRITE` の後のレコード](#fdclear-での-write-の後のレコード)についても説明します。
+次のことも説明します。
 
-指令によって長さが変わるレコードについても説明します：[`DIALECT"ACU"` での `COMP-1` の集団項目](#dialectacu-での-comp-1-の集団項目)。[単独の行にある `READY TRACE.`](#単独の行にある-ready-tracereset-traceenter) で終わる `IF` についても説明します。
+- 指令によって長さが変わるレコード：[`DIALECT"ACU"` での `COMP-1` の集団項目](#dialectacu-での-comp-1-の集団項目)
+- [`FDCLEAR` での `WRITE` の後のレコード](#fdclear-での-write-の後のレコード)
+- [単独の行にある `READY TRACE.`](#単独の行にある-ready-tracereset-traceenter) で終わる `IF`
 
 関連：[指令の効果](../dialects/compatibility/option-effects.md) · [バージョンごとの違い](../dialects/dialect-versions.md) · [Micro Focus の指令](input/README.md#micro-focus-の指令) · [文書の目次](../README.md#文書の目次)
 
-**プログラムは実行の前に拒否され、何も実行されません。** コード [`UDI007`](#dbcs-のない-pic-n-と-pic-g)、[`UDI073` または `UDI074`](#後のバージョンで加わった値) の付いたメッセージは受け入れることができ、プログラムは警告付きで実行されます。ほかの場合は、`--unspecified` のどのレベルでも受け入れられません。マニュアルに定めがあるか、結果を述べたページがないか（[メインフレーム方言](#メインフレーム方言)）、使うファイルを利用者が選ぶもの（[複数のフォルダ](#複数のフォルダがある-cobdir)、[バージョン](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）だからです。
+**プログラムは実行の前に拒否され、何も実行されません。** コード [`UDI007`](#dbcs-のない-pic-n-と-pic-g)、[`UDI073` または `UDI074`](#後のバージョンで加わった値) の付いたメッセージは受け入れることができ、プログラムは警告付きで実行されます。[`INDD` と `OUTDD`](#メインフレーム方言) のファイルの `UDI030`、`UDI078`、`UDI079` も受け入れることができ、このうち後の 2 つはプログラムの実行中に初めて出ます。ほかの場合は、`--unspecified` のどのレベルでも受け入れられません。マニュアルに定めがあるか、結果を述べたページがないか（[メインフレーム方言](#メインフレーム方言)）、使うファイルを利用者が選ぶもの（[複数のフォルダ](#複数のフォルダがある-cobdir)、[バージョン](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）だからです。
 
 ## メッセージから対処へ
 
@@ -581,7 +583,7 @@ release 2
 
 ## FDCLEAR での WRITE の後のレコード
 
-**プログラムに `FDCLEAR` または `DIALECT"ENTCOBOL"` があり、失敗した `WRITE` の後でレコードを使っていれば、影響を受けます。キーが無効なとき、レコードはそのまま残ります。以前のバージョンの Cobaltite はレコードをクリアしていました。** それ以外の `WRITE` の後では、レコード領域は `DEFAULTBYTE` のバイトになります。既定は空白で、`DIALECT"ENTCOBOL"` では x"00" です。`WRITE` のページは、このように失敗した `WRITE` はレコード領域に影響しないと述べています（HRLHLHPDFC0E）。次のプログラムは拒否されません：
+**プログラムに `FDCLEAR` または `DIALECT"ENTCOBOL"` があり、失敗した `WRITE` の後でレコードを使っていれば、影響を受けます。キーが無効なとき、または順ファイルの境界を越えたとき（状態 34）、レコードはそのまま残ります。以前のバージョンの Cobaltite はレコードをクリアしていました。** それ以外の `WRITE` の後では、レコード領域は `DEFAULTBYTE` のバイトになります。既定は空白で、`DIALECT"ENTCOBOL"` では x"00" です。`WRITE` のページは、このように失敗した `WRITE` はレコード領域に影響しないと述べています（HRLHLHPDFC0E）。次のプログラムは拒否されません：
 
 ```cobol
       $SET FDCLEAR
