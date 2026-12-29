@@ -271,7 +271,7 @@ Defaults and reasons:
   - Java and compiled programs refuse `SET` of a switch with it where the run has more than one program. `"3"` stays refused; `DIALECT"BS2000-OFFLOAD"`, which sets `"2"`, stays refused for its other directives.
 - `STICKY-LINKAGE"2"` (HRCDRHCDIR6S): a call keeps the links of all records of the `LINKAGE SECTION`, also of parameters which it does not pass, unless the program is in its initial state (its first call, or after `CANCEL`), when they have none.
   - The example of the page "runs to its end": `run` and compiled programs do so. Java keeps the links in the fields of its classes, tested with a call without the parameter.
-  - A link kept from a call which passed the parameter `BY CONTENT` is to the copy made for that call, which the page does not describe after it: `run` refuses the call which would keep it, and Java and compiled programs refuse such a program in a run which passes copies.
+  - A link kept from a call which passed the parameter `BY CONTENT` is to the copy made for that call, which the page does not describe after it: `run` refuses the call which would keep it, and Java and compiled programs refuse such a program before the run where a copy can reach it.
   - `$SET` only before the first program ("Initial").
 - Tests:
   - `micro_focus_run_time_directives_t0216` in options.rs and the rows of mf_directives.rs;

@@ -1236,7 +1236,7 @@ impl<'a> Translator<'a> {
         for code in later.into_iter().chain(returned) {
             self.method.line(code + ";");
         }
-        let mut copies = self.tell_addresses(id, call, &object)?;
+        let mut copies = self.tell_addresses(id, call, &object, entering.is_some())?;
         // A copy for a parameter whose address is used is gone after the call, as in the
         // interpreter, and has the address of a piece of its own.
         for (a, _, p) in &passed {
@@ -1587,7 +1587,8 @@ impl<'a> Translator<'a> {
 
     /// A parameter whose address the program uses is where the argument is, and has its address,
     /// as the interpreter gives them when the program starts: in the order of the records.
-    fn tell_addresses(&mut self, id: usize, call: &Call, object: &str) -> Result<Vec<String>> {
+    /// `is_entry`: an entry point of an ENTRY statement is called.
+    fn tell_addresses(&mut self, id: usize, call: &Call, object: &str, is_entry: bool) -> Result<Vec<String>> {
         let mut copies = Vec::new();
         let interfaces = self.interfaces.clone();
         let to = &interfaces[id];
@@ -1597,7 +1598,8 @@ impl<'a> Translator<'a> {
             let address = match call.arguments.get(n) {
                 // [MF] STICKY-LINKAGE"2": a parameter which the call does not pass keeps its link (HRCDRHCDIR6S), which
                 // the field of the class keeps from the call before, and NULL at the first call and after CANCEL.
-                None if b.kept => continue,
+                // With "1" so do those of the program when an ENTRY is called, which has no USING here.
+                None if b.kept || is_entry && b.kept_at_entry => continue,
                 None => "0L".to_string(),
                 // A copy BY CONTENT or BY VALUE is a piece of storage of its own, until the
                 // program comes back.
@@ -2190,8 +2192,12 @@ pub(crate) fn never_given(program: &ir::Program, is_called: bool) -> HashSet<ir:
 }
 
 /// Whether an item is COMP-5 of this machine, an integer, which so has the bytes of the
-/// system area as they are. Only these get it here, and are given back with GIVING.
+/// system area as they are. Only these get it here, and are given back with GIVING. RETURN-CODE is a number here,
+/// whatever the order of its bytes.
 fn is_comp_5(p: &Place, is_little_endian: bool) -> bool {
+    if cobaltite_ir::is_register_code(p) {
+        return true;
+    }
     number_of(p).is_some_and(|n| {
         n.scale == 0
             && matches!(n.repr, Repr::Native { is_little } | Repr::Integer { is_little } | Repr::Wrapped { is_little } if is_little == is_little_endian)

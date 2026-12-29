@@ -478,7 +478,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `return-code-8-mf` and `return-code-8-area-4-mf` in `apps/cobaltite-cli/tests/compile`.
 - `RTNCODE-TYPE"COMP5"` of Micro Focus (GUID-A34A0AD2 of Visual COBOL 11.0) makes `RETURN-CODE` `COMP-5` in the size
   which `RTNCODE-SIZE` gives, so that with `RTNCODE-SIZE"2"` it holds what 2 bytes do with `TRUNC` too; `"COMP"` is
-  the default. The page says it is for native COBOL only, so Java refuses `"COMP5"`.
+  the default. A program which gets `RETURN-CODE` `BY REFERENCE` sees the bytes: the highest one first with `"COMP"`,
+  the order of the machine with `"COMP5"` ([what to do](../../using/directive-results.md#return-code-as-a-parameter)).
+  The page says it is for native COBOL only, so Java refuses `"COMP5"`.
 - `SORT-RETURN` of Micro Focus is `PIC S9(4) COMP` whatever size `RETURN-CODE` has: with `TRUNC` it holds 4 digits, without `TRUNC` what its 2 bytes do. This holds in the interpreter and in compiled programs; Java refuses `SORT-RETURN`.
   - Sources: HRLHLHCLANU020 of Visual COBOL 3.0 to 11.0 and Enterprise Developer 2.1 to 11.0, and lrclan of Net Express 3.0 to 4.0, Mainframe Express 2.5 SP1 and 3.0 and Object COBOL 4.1.
   - Note 5 of that page, on `XOPEN`, `RTNCODE-SIZE` and `RTNCODE-TYPE`, is on `RETURN-CODE` alone.
@@ -750,8 +752,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   clears them. With `PERFORM-TYPE"MF"` it has no effect.
 - `STICKY-LINKAGE` of Micro Focus (HRCDRHCDIR6S): without it each call unlinks the records of the linkage section which
   are not parameters, so that what `SET ADDRESS` gave them is gone in the next call. `STICKY-LINKAGE"1"` unlinks only the
-  parameters of the entry point which is called, and the others keep their address; as `ENTRY` with `USING` is refused,
-  those are the parameters of the header. `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
+  parameters of the entry point which is called, and the others keep their address: a call of an `ENTRY` without `USING`
+  leaves the parameters of the header linked, unless the call before passed them `BY CONTENT`, which `run` refuses at the
+  `CALL`, and compiled programs and Java before the run, where a copy can reach that program. `ENTRY` with `USING` is refused. `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
   not pass either, keeps all links but in the initial state (see "Run-time directives, second batch"). Java refuses records which are
   unlinked in a program which is called.
 - `BYTE-MODE-MOVE` of Micro Focus (HRCDRHCDIR8G): a `MOVE` from an alphanumeric item or group to one which starts
@@ -781,7 +784,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - `INIT-BY-TYPE` of Micro Focus (GUID-FC6FFD2F): the items of the working-storage section without a `VALUE`, not
   `EXTERNAL` and not in a `REDEFINES`, get a value by their type: alphabetic, alphanumeric and edited items spaces,
   numeric edited ones zero with `OSVS` (which `DIALECT"OSVS"` sets), numeric items zero, pointers and object
-  references null, and the index names of its tables 1. `USAGE INDEX` items without a `VALUE` are refused with it, as
+  references null, and the index names of its tables 1, whatever `DEFAULTBYTE` is. `USAGE INDEX` items without a `VALUE` are refused with it, as
   the page ("index items are initialized to the value 1", the same in Visual COBOL 2.3 and 4.0) does not tell whether
   they are meant.
 - `RM-FILE-ERRORS"1"` of Micro Focus (GUID-E8684D0C): a file status whose first digit is greater than 2 ends the

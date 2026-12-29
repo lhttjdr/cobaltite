@@ -832,7 +832,10 @@ impl<'a> Translator<'a> {
             if let Some(name) = self.fields.indexes.get(&(self.id, self.program.indexes[i].name.clone())) {
                 if !self.fields.locals.contains(&Definition::Index(i)) {
                     // With spaces, the four bytes, or two with OLDINDEX of Micro Focus, are 0x20 in any order.
+                    // [MF] With INIT-BY-TYPE those of the tables of the WORKING-STORAGE SECTION are 1 (GUID-FC6FFD2F).
+                    let is_working = self.program.items[self.record_of(self.program.indexes[i].item)].section == Section::WorkingStorage;
                     let first = match self.ir.rules.first_value {
+                        _ if self.program.init_by_type && is_working => " = 1".to_string(),
                         FirstValue::Initialized => " = 1".to_string(),
                         FirstValue::Spaces if self.program.index_bytes == Some(2) => " = 0x2020".to_string(),
                         FirstValue::Spaces => " = 0x20202020".to_string(),

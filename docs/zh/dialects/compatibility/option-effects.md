@@ -150,7 +150,7 @@
   - Java 与解释器一样，在 `RETURN-CODE` 大小不同的程序之间的 `CALL` 或 `INVOKE` 执行时才拒绝，所以从不执行的调用不会让运行停止。
   - 系统从 8 字节中得到什么：见 [semantic-rules.md](../../execution/semantic-rules.md) 中的运行状态。
   - 测试：`crates/cobaltite-interp/tests/micro_focus.rs` 和 `crates/cobaltite-java/tests/micro_focus.rs` 中的 `return_code_of_eight_bytes_hrcdrhcdir5s`，后者中的 `return_codes_of_other_sizes_hrcdrhcdir5s`，以及 `apps/cobaltite-cli/tests/compile` 中的 `return-code-8-mf` 和 `return-code-8-area-4-mf`。
-- Micro Focus 的 `RTNCODE-TYPE"COMP5"`（Visual COBOL 11.0 的 GUID-A34A0AD2）使 `RETURN-CODE` 成为 `RTNCODE-SIZE` 所给大小的 `COMP-5`，因此用 `RTNCODE-SIZE"2"` 时，即使有 `TRUNC` 它也容纳 2 个字节所能容纳的值；`"COMP"` 是默认值。页面说它只用于原生 COBOL，所以 Java 拒绝 `"COMP5"`。
+- Micro Focus 的 `RTNCODE-TYPE"COMP5"`（Visual COBOL 11.0 的 GUID-A34A0AD2）使 `RETURN-CODE` 成为 `RTNCODE-SIZE` 所给大小的 `COMP-5`，因此用 `RTNCODE-SIZE"2"` 时，即使有 `TRUNC` 它也容纳 2 个字节所能容纳的值；`"COMP"` 是默认值。以 `BY REFERENCE` 得到 `RETURN-CODE` 的程序看到它的字节：`"COMP"` 时最高字节在前，`"COMP5"` 时按机器的顺序（[应该怎么做](../../using/directive-results.md#return-code-作为参数)）。页面说它只用于原生 COBOL，所以 Java 拒绝 `"COMP5"`。
 - Micro Focus 的 `SORT-RETURN` 不论 `RETURN-CODE` 多大都是 `PIC S9(4) COMP`：有 `TRUNC` 时容纳 4 位数字，没有 `TRUNC` 时容纳 2 个字节所能容纳的值。解释器和编译后的程序都如此；Java 拒绝 `SORT-RETURN`。
   - 来源：Visual COBOL 3.0 至 11.0 和 Enterprise Developer 2.1 至 11.0 的 HRLHLHCLANU020，以及 Net Express 3.0 至 4.0、Mainframe Express 2.5 SP1 和 3.0、Object COBOL 4.1 的 lrclan。
   - 该页关于 `XOPEN`、`RTNCODE-SIZE` 和 `RTNCODE-TYPE` 的注 5 只针对 `RETURN-CODE`。
@@ -235,7 +235,7 @@
   - 从 5.0 起，这样的表在布尔数据项之后（HRCDRHCDIR4N，4.0 及以前的页面没有这个注释）。
   - 2.1 之前的版本没有页面谈到 `ODOSLIDE` 与布尔数据项。前两条规则在那里也按成立处理。
 - Micro Focus 的 `STICKY-PERFORM`（HRCDRHCDIR6T）：带 `PERFORM-TYPE"OSVS"` 或与之类似的值，或带 `"RM"` 时，`EXIT PROGRAM` 和 `GOBACK` 不清空桶，所以程序尚未返回的内容在下一次调用中仍在；`CANCEL` 清空它们。带 `PERFORM-TYPE"MF"` 时不起作用。
-- Micro Focus 的 `STICKY-LINKAGE`（HRCDRHCDIR6S）：不带它时，每次调用都解除连接节中不是参数的记录的链接，所以 `SET ADDRESS` 给它们的地址在下一次调用中消失。`STICKY-LINKAGE"1"` 只解除被调用的入口点的参数的链接，其他记录保留地址；由于带 `USING` 的 `ENTRY` 会被拒绝，这些就是首部的参数。`STICKY-LINKAGE"2"` 下调用也不解除未传递的参数的链接，除初始状态外保留所有链接（见“运行时指令，第二批”）。Java 拒绝被调用的程序中会被解除链接的记录。
+- Micro Focus 的 `STICKY-LINKAGE`（HRCDRHCDIR6S）：不带它时，每次调用都解除连接节中不是参数的记录的链接，所以 `SET ADDRESS` 给它们的地址在下一次调用中消失。`STICKY-LINKAGE"1"` 只解除被调用的入口点的参数的链接，其他记录保留地址：调用不带 `USING` 的 `ENTRY` 时，首部的参数保持链接；如果前一次调用以 `BY CONTENT` 传递它们，`run` 在 `CALL` 处拒绝，编译后的程序和 Java 则在副本可能到达该程序时于运行之前拒绝。带 `USING` 的 `ENTRY` 会被拒绝。`STICKY-LINKAGE"2"` 下调用也不解除未传递的参数的链接，除初始状态外保留所有链接（见“运行时指令，第二批”）。Java 拒绝被调用的程序中会被解除链接的记录。
 - Micro Focus 的 `BYTE-MODE-MOVE`（HRCDRHCDIR8G）：从字母数字项或组 `MOVE` 到一个在其内部、起点在其起点之后的项时，逐字节移动，所以已移动的内容会再次被移动：`MOVE X(1:5) TO X(2:5)` 使整个 `X` 都成为它的第一个字符。不带它时（默认），一次移动多个字节，个数取决于系统，所以这样的 `MOVE` 会使程序停止；移动到右对齐项的，以及在这样一个目标之后还有更多目标的，也会停止，因为不知道它们得到的是源原来的内容还是当时的内容。其他方言在移动前先取得源。Java 拒绝各项可能重叠的这种移动。
 - Micro Focus 的 `NODYNAM`（HRCDRHCDIR8O）：`CANCEL` 什么也不做，无论程序是用文字还是用数据项调用的。
 - Micro Focus 的 `MAPNAME`（HRCDRHCDIR8X）：最外层程序的名字和用文字的 `CALL` 的名字截为 8 个字符，开头的数字变为字母（`0` 变为 `J`，`1` 到 `9` 变为 `A` 到 `I`），每个连字符变为 `0`。包含在其他程序中的程序的名字不变，所以名字被它改变、而又是这样一个程序的名字的 `CALL` 会被拒绝；名字被它改变的 `CANCEL` 和 `SET ... TO ENTRY` 也会被拒绝（该页面没有提到它们），被它赋予相同名字的两个最外层程序也是如此。它也改变 `ENTRY` 的名字，`ENTRY` 只在最外层程序中。`cobaltite java` 拒绝它，因为该页面说它只支持本机 COBOL。
@@ -243,7 +243,7 @@
 - Micro Focus 的 `RDW`（HRCDRHCDIR95）：文件记录区之前的 4 个字节存放 `READ` 得到的记录的长度。这里不保留它们：到达它们的下标（0 或更小）像任何越界的下标一样结束程序，带它时指针不能上移或下移，因为指针可能指向它们。
 - Micro Focus 的 `EXITPROGRAM"GOBACK"`（GUID-4C982429）：`EXIT PROGRAM` 如同 `GOBACK`，而 `GOBACK` 在被调用的程序中如同 `EXIT PROGRAM`（HRLHLHPDF908），所以只有主程序不同：在那里它结束运行（带 `RETURNING` 时也一样），而不是继续执行下一条语句；`run`、编译后的程序和 Java 都如此。带 `RM` 时被调用的程序仍像以前一样关闭它的文件。
 - Micro Focus 的 `RESTRICT-GOTO`（GUID-52D8FC04）：`GO TO` 到它所在节之外的段落或节是错误。
-- Micro Focus 的 `INIT-BY-TYPE`（GUID-FC6FFD2F）：工作存储节中没有 `VALUE`、不是 `EXTERNAL`、也不在 `REDEFINES` 之下的项，按类型得到值：字母、字母数字和编辑项为空格，数字编辑项在 `OSVS`（`DIALECT"OSVS"` 设置它）下为零，数字项为零，指针和对象引用为空，其表的索引名为 1。带它时拒绝没有 `VALUE` 的 `USAGE INDEX` 项，因为页面（"index items are initialized to the value 1"，Visual COBOL 2.3 和 4.0 相同）没有说是否指这些项。
+- Micro Focus 的 `INIT-BY-TYPE`（GUID-FC6FFD2F）：工作存储节中没有 `VALUE`、不是 `EXTERNAL`、也不在 `REDEFINES` 之下的项，按类型得到值：字母、字母数字和编辑项为空格，数字编辑项在 `OSVS`（`DIALECT"OSVS"` 设置它）下为零，数字项为零，指针和对象引用为空，其表的索引名为 1，与 `DEFAULTBYTE` 的值无关。带它时拒绝没有 `VALUE` 的 `USAGE INDEX` 项，因为页面（"index items are initialized to the value 1"，Visual COBOL 2.3 和 4.0 相同）没有说是否指这些项。
 - Micro Focus 的 `RM-FILE-ERRORS"1"`（GUID-E8684D0C）：文件状态的第一位大于 2 时，即使文件有 `FILE STATUS` 也结束运行，除非为它执行了声明过程；`"2"` 对无效键（状态 `2x`）也如此，除非语句有 `INVALID KEY` 短语。两者下文件结束都不是错误。`EXTERNAL` 文件必须在这一点上一致。默认的 `NORM-FILE-ERRORS` 取消它；不带数字的 `RM-FILE-ERRORS` 被拒绝，因为页面没有说那时做什么。
 - Micro Focus 的 `SIGNDISCARD`（GUID-FC4EC52A，Visual COBOL 8.0 相同；网上没有更多内容）：把 `USAGE DISPLAY` 的有符号数字项 `MOVE` 到组项时，把组项当作字母数字项，因此数字不带符号、左对齐、以空格填充；带小数的数与字母数字项一样被拒绝。没有它时按字节原样移动，包括符号。
 - Micro Focus 的 `COMMAND-LINE-LINKAGE`（GUID-5C6BEF2F；运行时调优参数 `command_line_linkage`，HRRTRHRTCF05，指令优先于它）：运行的第一个程序把命令行作为唯一的参数得到，与那里的示例一样。

@@ -3050,7 +3050,7 @@ impl Lowerer<'_> {
         let first = self.rules.first_value;
         let mut bytes = vec![first.byte(charset::local).unwrap_or(0); size];
         let by_type = first == FirstValue::Initialized || p.settings.init_by_type;
-        if by_type && !(first == FirstValue::LowValues && !self.rules.separate_signs_are_zero) {
+        if by_type {
             for (f, at, n) in spans.iter().filter(|(f, _, _)| f.value.is_none() && !f.redefines) {
                 let fill = if f.binary { 0 } else { charset::local(b' ') };
                 bytes[at - start..at - start + n].fill(fill);

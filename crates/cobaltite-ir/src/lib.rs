@@ -66,7 +66,7 @@ use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, F
 
 pub use communication::{Communication, Direction, Ending, PathKind};
 pub use conventions::{check_called_by_system, refused_calls, returning_first, Convention, ReturningFirst};
-pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, is_little, is_of_type, misplaced, not_of_type, passed, returns_bytes, system_area, with_giving, Passed};
+pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, is_little, is_of_type, is_register_code, misplaced, not_of_type, passed, returns_bytes, system_area, with_giving, Passed};
 pub use syntax::{copies, Copies};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, lower_suite, Options};
@@ -361,15 +361,11 @@ impl Program {
         cobaltite_core::util::decode_strict_with(bytes, self.source_encoding.as_deref())
     }
 
-    /// [MF] Whether it has STICKY-LINKAGE"2", with which a parameter which a call does not pass keeps the link of the
-    /// call before (HRCDRHCDIR6S).
-    pub fn keeps_all_links(&self) -> bool {
-        self.based.iter().any(|b| b.kept)
-    }
-
-    /// Whether a CALL of it passes a copy, BY CONTENT or of a literal, which is gone after the call.
-    pub fn passes_copies(&self) -> bool {
-        self.blocks.iter().any(|b| matches!(&b.end, End::Call { arguments, .. } if arguments.iter().any(|a| a.is_copy)))
+    /// [MF] The value of STICKY-LINKAGE with which a parameter which a call does not pass can keep the link of the call
+    /// before (HRCDRHCDIR6S): "2", or "1" if the program has an ENTRY statement.
+    pub fn keeps_links(&self) -> Option<&'static str> {
+        let has = |f: fn(&Based) -> bool| self.based.iter().any(f);
+        has(|b| b.kept).then_some("2").or(has(|b| b.kept_at_entry).then_some("1"))
     }
 
     /// The name of parameter `n`, which can be the one of RETURNING, see [`Program::returning_storage`].

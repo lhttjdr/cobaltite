@@ -23,6 +23,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [control flow](using/control-flow.md): what to change when `PERFORM`, `NOT` or `SET … TO TRUE` of Micro Focus does something unexpected or stops the run.
 - [numbers](using/numbers.md): what to change or set when a `MOVE` or a comparison of a number stops a program of Micro Focus.
 - [directives](using/directives.md): what to change or set when a directive of Micro Focus, or a value of one, is refused.
+- [results with directives](using/directive-results.md): which programs of Micro Focus give another result than with an older Cobaltite because of their directives, and what to do.
 - [strict mode](using/strict.md): what to write or set when `--strict` reports syntax of a later version of Micro Focus.
 - [names of versions](using/versions.md): how the versions of Micro Focus are named in settings, with a table from the old names to the new ones.
 - [indexed files written by Java](using/java-files.md): how to convert an indexed file with records of several lengths which an older Java runtime wrote.

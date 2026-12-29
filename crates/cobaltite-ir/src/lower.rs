@@ -1322,6 +1322,7 @@ impl<'a> Lowerer<'a> {
         self.added_sqlca(model);
         let mut file_records: HashMap<FileId, (Area, usize)> = HashMap::new();
         let is_method = self.is_method();
+        let keeps_at_entries = self.keeps_links_at_entries();
         for (i, item) in p.items.iter().enumerate() {
             if item.parent.is_some() || item.section == Section::Other {
                 continue;
@@ -1337,11 +1338,12 @@ impl<'a> Lowerer<'a> {
             let place = match (item.section, shared) {
                 (_, Some(place)) => place,
                 // [MF] With STICKY-LINKAGE"2" a parameter which a call does not pass keeps its link from the call before
-                // (HRCDRHCDIR6S), which the address of a based record keeps (`Based::kept`).
+                // (HRCDRHCDIR6S), which the address of a based record keeps (`Based::kept`), and with "1" at a CALL of an ENTRY.
                 _ if self.is_based(i)
                     || self.is_by_reference_local(i)
                     || item.section == Section::Linkage
-                        && (self.unknown.addressed.contains(&(self.id, i)) || self.program.settings.keeps_all_links && self.parameters.contains(&i))
+                        && (self.unknown.addressed.contains(&(self.id, i))
+                            || (self.program.settings.keeps_all_links || keeps_at_entries) && self.parameters.contains(&i))
                         && self.returning != Some(i) =>
                 {
                     match self.based_record(i, self.parameters.iter().position(|&x| x == i)) {
@@ -1567,7 +1569,7 @@ impl<'a> Lowerer<'a> {
         let p = self.program;
         let mut out = Vec::new();
         match self.rules.first_value {
-            FirstValue::LowValues if !self.rules.separate_signs_are_zero => return out,
+            FirstValue::LowValues if !self.rules.separate_signs_are_zero && !p.settings.init_by_type => return out,
             FirstValue::LowValues | FirstValue::Initialized => {}
             FirstValue::Spaces | FirstValue::Byte(_) => {
                 let byte = self.rules.first_value.byte(charset::local).unwrap_or_default();

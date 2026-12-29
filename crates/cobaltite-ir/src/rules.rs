@@ -5,19 +5,22 @@ use cobaltite_runtime::{Number, Repr};
 
 pub use cobaltite_rules::{DivisionByZero, FirstValue, IntoWithVarying, MissingForUpdate, Precision, RestOfArea, RunRules as Rules};
 
-/// How RETURN-CODE is kept. `is_comp5`: RTNCODE-TYPE"COMP5" of Micro Focus (GUID-A34A0AD2 of
-/// Visual COBOL 11.0), with which it is COMP-5 in the size of RTNCODE-SIZE: in 2 bytes it then holds
-/// what they do, with TRUNC too. In 4 it is kept as an integer of the machine anyway.
+/// How RETURN-CODE is kept. For Micro Focus it is COMP in the size of RTNCODE-SIZE, with the highest byte
+/// first (HRCDRHCDIR5S), and COMP-5 with RTNCODE-TYPE"COMP5" (`is_comp5`; GUID-A34A0AD2 of Visual COBOL
+/// 11.0), in the order of the machine: a program which gets it BY REFERENCE sees its bytes. As COMP-5 it
+/// holds in 2 bytes what they do, with TRUNC too. In 4 and 8 bytes it holds that in either case.
 pub(crate) fn return_code(rules: &Rules, is_comp5: bool) -> Number {
+    let is_micro_focus = rules.surroundings == Surroundings::MicroFocus;
+    let is_little = rules.is_little_endian && (is_comp5 || !is_micro_focus);
     let (repr, digits) = match rules.return_code {
-        ReturnCode::Binary4 if rules.surroundings == Surroundings::MicroFocus && is_comp5 => (Repr::WholeBinary, 4),
+        ReturnCode::Binary4 if is_micro_focus && is_comp5 => (Repr::Native { is_little }, 4),
         // For Micro Focus it is S9(4) COMP with RTNCODE-SIZE"2" (HRCDRHCDIR5S), which holds what its
         // bytes do without TRUNC.
-        ReturnCode::Binary4 if rules.surroundings == Surroundings::MicroFocus && !rules.cuts_binaries => (Repr::WholeBinary, 4),
+        ReturnCode::Binary4 if is_micro_focus && !rules.cuts_binaries => (Repr::WholeBinary, 4),
         ReturnCode::Binary4 => (Repr::Binary, 4),
-        ReturnCode::Integer9 => (Repr::Integer { is_little: rules.is_little_endian }, 9),
-        // RTNCODE-SIZE"8": PIC S9(18) COMP in 8 bytes (HRCDRHCDIR5S), kept as the 4 bytes of "4" are.
-        ReturnCode::Integer18 => (Repr::Integer { is_little: rules.is_little_endian }, 18),
+        ReturnCode::Integer9 => (Repr::Integer { is_little }, 9),
+        // RTNCODE-SIZE"8": PIC S9(18) COMP in 8 bytes (HRCDRHCDIR5S).
+        ReturnCode::Integer18 => (Repr::Integer { is_little }, 18),
     };
     Number { repr, ..Number::counter(digits) }
 }

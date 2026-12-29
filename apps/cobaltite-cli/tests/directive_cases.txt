@@ -1545,7 +1545,7 @@ aa
 1
 --- told has no address
 === mdr-090 STICKY-LINKAGE"1": it stops in the third CALL (HRCDRHCDIR6S)
---- status stops run wrong compiled wrong java wrong
+--- status stops run yes compiled yes java yes
 $set sticky-linkage"1"
 identification division.
 program-id. M.
@@ -2041,7 +2041,7 @@ goback.
 C
 B
 === mdr-113 INIT-BY-TYPE: items without VALUE by their type (GUID-FC6FFD2F)
---- status 0 run yes compiled yes java wrong
+--- status 0 run yes compiled yes java yes
 $set init-by-type
 identification division.
 program-id. M.
@@ -2070,7 +2070,7 @@ M
 P
 112
 === mdr-114 INITBYTYPE: items without VALUE by their type (GUID-FC6FFD2F)
---- status 0 run yes compiled yes java wrong
+--- status 0 run yes compiled yes java yes
 $set initbytype
 identification division.
 program-id. M.
@@ -2113,7 +2113,7 @@ goback.
 --- out
 >  <
 === mdr-116 INIT-BY-TYPE and DEFAULTBYTE (GUID-FC6FFD2F)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set init-by-type defaultbyte"0"
 identification division.
 program-id. M.
@@ -2396,23 +2396,6 @@ goback.
 A
 --- told Z(4:1) is not within its 3 characters
 --- told-java (4:1) is not within 3 characters
-=== mdr-131 BOUND: only the composite subscript is checked (HRCDRHCDIR1H)
---- status 0 run wrong compiled wrong java wrong
-$set bound
-identification division.
-program-id. M.
-data division.
-working-storage section.
-01 t value "abcdef".
- 02 r occurs 2.
-  03 o pic x occurs 3.
-01 i pic 9 value 1.
-01 j pic 9 value 5.
-procedure division.
-display o(i j)
-goback.
---- out
-e
 === mdr-132 SSRANGE after NOBOUND sets BOUND at once (HRCDRHCDIR6Q)
 --- status stops run yes compiled yes java yes
 $set nobound ssrange"1"
@@ -4604,7 +4587,7 @@ goback.
 >07    <
 --- wrote o "07  "
 === mdr-223 NOIOCONV: WRITE FROM and READ INTO are group moves (HRCDRHCDIR3U)
---- status 0 run yes compiled yes java wrong
+--- status 0 run yes compiled yes java yes
 $set noioconv
 identification division.
 program-id. M.
@@ -5231,22 +5214,6 @@ end program M.
 A
 I
 B
-=== mdr-250 NOBOUND: a subscript outside (HRCDRHCDIR1H HRCDRHCDIR1I HRLHLHCLANU045F002)
---- status 0 run wrong compiled wrong java wrong
-$set nobound noboundopt
-identification division.
-program-id. M.
-data division.
-working-storage section.
-01 t.
- 02 o pic x occurs 3.
- 02 z pic x value "Z".
-01 i pic 9 value 4.
-procedure division.
-display o(i)
-goback.
---- out
-Z
 === mdr-251 DYNAM: CANCEL works (HRCDRHCDIR8O)
 --- status 0 run yes compiled yes java yes
 $set dynam
@@ -6690,7 +6657,7 @@ goback.
 --- out
 --- told the option noans85
 === mdr-326 RETURN-CODE by reference: the default with NOP64, as S9(9) COMP (HRCDRHCDIR5S GUID-A34A0AD2)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set nop64
 identification division.
 program-id. M.
@@ -6736,7 +6703,7 @@ end program S.
 --- out
 +0001
 === mdr-328 RETURN-CODE by reference: size 2 comp5 as S9(4) COMP-5 (HRCDRHCDIR5S GUID-A34A0AD2)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java no
 $set rtncode-size"2" rtncode-type"comp5"
 identification division.
 program-id. M.
@@ -6762,7 +6729,7 @@ end program S.
 --- out
 0001
 === mdr-329 RETURN-CODE by reference: size 8 as S9(18) COMP (HRCDRHCDIR5S GUID-A34A0AD2)
---- status 0 run wrong compiled wrong java wrong
+--- status 0 run yes compiled yes java yes
 $set rtncode-size"8"
 identification division.
 program-id. M.
@@ -7285,3 +7252,153 @@ goback.
 --- out
 00
 39
+=== mdr-445 STICKY-LINKAGE"1": a copy which another program gets (HRCDRHCDIR6S)
+--- status 0 run yes compiled yes java yes
+$set sticky-linkage"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 param pic x value "a".
+procedure division.
+call "sub" using param
+call "ent"
+call "prt" using "hello"
+call "prt" using by content "again"
+stop run.
+end program M.
+identification division.
+program-id. sub.
+data division.
+linkage section.
+01 link-1 pic x.
+procedure division using link-1.
+display "sub " link-1
+exit program.
+entry "ent"
+display "ent " link-1
+exit program.
+end program sub.
+identification division.
+program-id. prt.
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+display "prt " p
+exit program.
+end program prt.
+--- out
+sub a
+ent a
+prt hello
+prt again
+=== mdr-446 STICKY-LINKAGE"1": the ENTRY after a call BY CONTENT of the same program (HRCDRHCDIR6S)
+--- status stops run yes compiled no java no
+$set sticky-linkage"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 param pic x value "a".
+procedure division.
+call "sub" using by content param
+call "ent"
+display "2"
+stop run.
+end program M.
+identification division.
+program-id. sub.
+data division.
+linkage section.
+01 link-1 pic x.
+procedure division using link-1.
+display "sub " link-1
+exit program.
+entry "ent"
+display "ent " link-1
+exit program.
+end program sub.
+--- out
+sub a
+--- told LINK-1 is not passed, and with STICKY-LINKAGE"1"
+=== mdr-447 STICKY-LINKAGE"1": a copy which a program in between passes on BY REFERENCE (HRCDRHCDIR6S)
+--- status stops run yes compiled no java no
+$set sticky-linkage"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 param pic x value "a".
+procedure division.
+call "mid" using by content param
+display "1"
+call "ent"
+display "2"
+stop run.
+end program M.
+identification division.
+program-id. mid.
+data division.
+linkage section.
+01 p pic x.
+procedure division using p.
+call "sub" using p
+exit program.
+end program mid.
+identification division.
+program-id. sub.
+data division.
+linkage section.
+01 link-1 pic x.
+procedure division using link-1.
+display "sub " link-1
+exit program.
+entry "ent"
+display "ent " link-1
+exit program.
+end program sub.
+--- out
+sub a
+1
+--- told LINK-1 is used, but its address
+=== mdr-448 STICKY-LINKAGE"1": a copy for a program whose name is in an item (HRCDRHCDIR6S)
+--- status 0 run yes compiled no java no
+$set sticky-linkage"1"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 param pic x value "a".
+01 nm pic x(3) value "prt".
+procedure division.
+call "sub" using param
+call "ent"
+call nm using "hello"
+stop run.
+end program M.
+identification division.
+program-id. sub.
+data division.
+linkage section.
+01 link-1 pic x.
+procedure division using link-1.
+display "sub " link-1
+exit program.
+entry "ent"
+display "ent " link-1
+exit program.
+end program sub.
+identification division.
+program-id. prt.
+data division.
+linkage section.
+01 p pic x(5).
+procedure division using p.
+display "prt " p
+exit program.
+end program prt.
+--- out
+sub a
+ent a
+prt hello

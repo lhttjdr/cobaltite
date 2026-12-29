@@ -177,6 +177,12 @@ pub fn check_return_codes(caller: &Program, called: &Program, returning: Option<
     Ok(())
 }
 
+/// Whether it is the special register RETURN-CODE. In the system area of Micro Focus it is COMP-5 (HRLHLHPDF907), whatever
+/// RTNCODE-TYPE makes of the register itself.
+pub fn is_register_code(p: &Place) -> bool {
+    p.item.is_none() && p.part.is_none() && p.name == "RETURN-CODE"
+}
+
 /// Both programs need RETURNING, with the same description. For GnuCOBOL programs do not have
 /// it, and give their RETURN-CODE. For Micro Focus a program without it gives what is in the
 /// system area, which has the size of an address, to an item of the same size (HRLHLHPDF804).

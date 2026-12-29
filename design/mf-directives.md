@@ -33,6 +33,8 @@ Each directive which changes what a program does, with each of its values: what 
 
 - A directive whose page has it before the first line of code is refused behind it, also between two programs of a source (HRCDRHCDIR0X).
 - `RECURSECHECK` and its `NO` are the same here: a program which is not recursive is not called again while it runs, as only a `LOCAL-STORAGE SECTION` allows it (HRLHLHPDF306). HRCDRHCDIR9I (VC 11.0 ja) has the error 166 only with `RECURSECHECK`, so without it this is a refusal of ours, not the error of the page. The message does not have the number 166.
+- Subscripts with `BOUND`, `NOBOUND`, `BOUNDOPT` and `CHECK`: [tables-sort.md](tables-sort.md).
+- `STICKY-LINKAGE"1"` unlinks the parameters of the entry point which is called: a call of an `ENTRY` without `USING` leaves those of the header (HRCDRHCDIR6S). A link to a copy, from `BY CONTENT`, is not kept: `run` refuses the call which would use it, compiled code and Java refuse a program which a copy can reach (`keep_links_to_copies`: through programs which pass it on, and by any `CALL` whose name is in an item).
 - `BLANK WHEN ZERO` in a PICTURE with `*` is an error with `NOBWZSTAR`: the page of VC 11.0 says that the clause is not valid, and COBOL for UNIX 5.0 that it is rejected (system-reference-2-33).
 
 ## Refusals
@@ -51,7 +53,7 @@ Each directive which changes what a program does, with each of its values: what 
 - `COMP-6`, `MFSYNC` and `ACUSYNC`: not yet, as the layout of their items is not made.
 - What a page gives a result for and is refused here is a `defect` in the table: `FP-ROUNDING` with a floating-point receiver or sender (HRCDRHCDIR8R), `DE-EDIT` (HRCDRHCDIR2K), `NATIVE"EBCDIC"` alone, `ODOOSVS`, `IDENTIFIERLEN"30"`, and `OPEN EXTEND` of a missing file with `NOOPTIONAL-FILE` (BKCGCGRMCIS002F015, ED 2.3 U1 ja).
 - `RETURN-CODE` has 4 bytes without `RTNCODE-SIZE`, as with `NOP64`. `P64` is not the default here on any system.
-- The rows with the state `defect` are what differs from the page. Those with `yes` for `run` are wrong only in Java: `OLDNEXTSENTENCE` has no effect there, an index is not set to 1 by `INIT-BY-TYPE`, and the Java of `WRITE FROM` a number with `NOIOCONV` does not compile.
+- The rows with the state `defect` are what differs from the page. Those with `yes` for `run` are wrong only in Java: `OLDNEXTSENTENCE` has no effect there.
 - `BINLIT"NUMERIC"`, the default (GUID-9B910ADC, VC 11.0 ja), `ACUSYNC` (GUID-363C40C7, VC 11.0 ja) and `CURRENT-DATE` as `DDMMYY` or, by default, `MMDDYY` (HRCDRHCDIR2C, VC 11.0 ja): the page gives the result, and it is refused here, so `defect`.
 - The message of a division by zero does not have the error number 048 of `CHECKDIV`, and that of a record used before `OPEN` with `HOSTFD` names both numbers of its page, 203 and 114.
 - Java stops with words of its own at a division by zero, at a subscript outside its table and at a reference modification outside its item (`told-java` in the cases); the place and the status are the same.

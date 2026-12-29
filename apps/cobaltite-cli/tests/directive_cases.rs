@@ -230,3 +230,63 @@ fn directive_cases() {
     assert!(wrong.is_empty(), "{} of {} cases differ:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();
 }
+
+const GUIDE: [&str; 3] = [
+    include_str!("../../../docs/using/directive-results.md"),
+    include_str!("../../../docs/zh/using/directive-results.md"),
+    include_str!("../../../docs/ja/using/directive-results.md"),
+];
+
+/// The examples of docs/using/directive-results.md, the same in the three languages, and what the page tells to do: each shows
+/// what is behind it, in run, compiled programs and Java (HRCDRHCDIR5S, GUID-A34A0AD2, GUID-FC6FFD2F, HRCDRHCDIR6S).
+#[test]
+fn the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s() {
+    let [english, chinese, japanese] =
+        GUIDE.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
+    assert_eq!(english, chinese);
+    assert_eq!(english, japanese);
+    let [code, code_out, by_type, by_type_out, entry, entry_out] = &english[..] else { panic!("{english:?}") };
+    let changed = |text: &str, old: &str, new: &str| {
+        assert!(text.contains(old), "{old}: {text}");
+        text.replace(old, new)
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-directive-results-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    // The status, the text and a part of the messages in run and in a compiled program; `java`: those of Java, `None`
+    // where it refuses the program.
+    let does = |name: &str, source: &str, status: i32, out: &str, java: Option<(i32, &str)>| {
+        let command = |command: &str, folder: &Path| {
+            fs::create_dir_all(folder).unwrap();
+            fs::write(folder.join("m.cbl"), source).unwrap();
+            let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+            c.args([command, "--dialect", "MF", "m.cbl"]).current_dir(folder).stdin(Stdio::null());
+            c
+        };
+        let fits = |way: &str, o: &Output, status: i32, out: &str| {
+            let shows = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
+            assert!(o.status.code() == Some(status) && shows.trim_end() == out.trim_end(), "{name}, {way}: {}\n{source}", shown(o));
+        };
+        let here = work.join(name);
+        fits("run", &command("run", &here.join("r")).output().unwrap(), status, out);
+        if let Ok(options) = native::options() {
+            let folder = here.join("c");
+            let made = command("compile", &folder).args(options).args(["-o", "program"]).output().unwrap();
+            assert!(made.status.success(), "{name}: {}", shown(&made));
+            fits("compiled", &Command::new(folder.join("program")).current_dir(&folder).stdin(Stdio::null()).output().unwrap(), status, out);
+        }
+        let folder = here.join("j");
+        let made = command("java", &folder).args(["-o", "."]).output().unwrap();
+        assert_eq!(made.status.success(), java.is_some(), "{name}: {}", shown(&made));
+        if let Some((status, out)) = java {
+            let made = javac(&folder, None, &java_files(&folder));
+            assert!(made.status.success(), "{name}: {}", shown(&made));
+            fits("java", &Command::new("java").args(["-cp", ".", "Main"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap(), status, out);
+        }
+    };
+    let same = |name: &str, source: &str, out: &str| does(name, source, 0, out, Some((0, out)));
+    same("code", code, code_out);
+    same("code-comp", &changed(code, "COMP-5", "COMP"), "+000000001");
+    does("code-comp5", &format!("      $SET RTNCODE-TYPE\"COMP5\"\n{code}"), 0, "+0000000001", None);
+    same("by-type", by_type, by_type_out);
+    same("entry", entry, entry_out);
+}

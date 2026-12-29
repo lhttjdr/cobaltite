@@ -211,6 +211,10 @@ fn sticky_linkage_2_hrcdrhcdir6s() {
     let out = shown(&sticky_example("STICKY-LINKAGE\"2\"", false).replace("USING PARAM", "USING BY CONTENT PARAM"));
     assert!(out.starts_with("aa\n") && !out.starts_with("aa\naa"), "{out}");
     assert!(out.contains("not supported: LINK-1 is not passed") && out.contains("BY CONTENT") && out.contains("(HRCDRHCDIR6S)"), "{out}");
+    // So it is with "1" at the call of an ENTRY, which leaves the parameter of the header linked.
+    let out = shown(&sticky_example("STICKY-LINKAGE\"1\"", false).replace("USING PARAM", "USING BY CONTENT PARAM"));
+    assert!(out.starts_with("aa\n") && !out.starts_with("aa\naa"), "{out}");
+    assert!(out.contains("not supported: LINK-1 is not passed, and with STICKY-LINKAGE\"1\"") && out.contains("(HRCDRHCDIR6S)"), "{out}");
 }
 
 /// The levels other than the default, each with what the refusal of a point which records no value says at it for Micro

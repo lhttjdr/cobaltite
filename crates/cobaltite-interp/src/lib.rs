@@ -1229,7 +1229,7 @@ impl<'a> Machine<'a> {
         };
         let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), first_returned: self.pending_returned.take() };
         self.callers.push(std::mem::replace(&mut self.current, frame));
-        self.tell_addresses()?;
+        self.tell_addresses_at(start != self.programs[id].entry)?;
         Ok(start)
     }
 
@@ -1446,7 +1446,12 @@ impl<'a> Machine<'a> {
             // The bytes of the system area, as the item is described as what is given.
             Some(Returning::Item(to)) if is_area => {
                 let range = self.range(to)?;
-                self.memory[range].copy_from_slice(&given);
+                // RETURN-CODE is COMP, and gets it as without GIVING, by a MOVE.
+                if cobaltite_ir::is_register_code(to) {
+                    move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &Operand::Item(from.clone()), &given))?;
+                } else {
+                    self.memory[range].copy_from_slice(&given);
+                }
             }
             Some(Returning::Item(to)) if cobaltite_ir::returns_bytes(program.rules.by_value, &to.kind) => {
                 let range = self.range(to)?;

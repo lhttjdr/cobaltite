@@ -144,9 +144,13 @@ byte is not one of those of RM/COBOL, which the interpreter refuses then (UDI016
 pub const ISO_SWITCHES: &str = "SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE\"2\" of Micro Focus) and the run \
 has more than one program: what a program changed is lost when it ends before another is called, which only the interpreter checks (HRCDRHCDIR6V)";
 
-/// Why a program with STICKY-LINKAGE"2" of Micro Focus is not translated where the run passes copies.
-pub const KEPT_COPY: &str = "not supported in Java: STICKY-LINKAGE\"2\" in a run which passes copies (BY CONTENT or of literals), as Java does \
+/// Why a program with STICKY-LINKAGE"2" of Micro Focus is not translated where it can be called with a copy.
+pub const KEPT_COPY: &str = "not supported in Java: STICKY-LINKAGE\"2\" in a program which is called with copies (BY CONTENT or of literals), as Java does \
 not refuse a link kept to such a copy after its call, which the interpreter refuses then (HRCDRHCDIR6S)";
+
+/// The same for STICKY-LINKAGE"1", with which a call of an ENTRY statement keeps the links of the parameters.
+pub const KEPT_COPY_AT_ENTRY: &str = "not supported in Java: STICKY-LINKAGE\"1\" and ENTRY in a program which is called with copies (BY CONTENT or of \
+literals), as Java does not refuse a link kept to such a copy after its call, which the interpreter refuses then (HRCDRHCDIR6S)";
 
 /// Why a program with XML PARSE is not translated.
 pub const XML_PARSE: &str = "not supported in Java: XML PARSE";
@@ -561,14 +565,14 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     let comp = translators.iter().filter(|t| t.ir.comp_overflow_undefined);
     // [MF] COMP"UNPACKED": reading an item with a byte which is neither a digit nor a sign of RM/COBOL is refused (UDI016).
     let unpacked = translators.iter().filter(|t| t.program.items.iter().any(|i| i.usage == cobaltite_semantics::Usage::Unpacked));
-    // [MF] STICKY-LINKAGE"2": a link kept to a copy of a call before, which the interpreter refuses (HRCDRHCDIR6S).
-    let passes_copies = translators.iter().any(|t| t.ir.passes_copies());
-    let kept = translators.iter().filter(|t| passes_copies && t.ir.keeps_all_links());
+    // [MF] STICKY-LINKAGE: a link kept to a copy of a call before, which the interpreter refuses (HRCDRHCDIR6S).
+    let lowered: Vec<&ir::Program> = translators.iter().map(|t| t.ir).collect();
+    let kept = ir::programs::keep_links_to_copies(&lowered);
     let errors: Vec<Error> = unchecked_keys
         .flat_map(|t| t.refused(NO_KEY_CHECK))
         .chain(comp.flat_map(|t| t.refused(COMP_OVERFLOW)))
         .chain(unpacked.flat_map(|t| t.refused(COMP_UNPACKED)))
-        .chain(kept.flat_map(|t| t.refused(KEPT_COPY)))
+        .chain(kept.iter().flat_map(|&(i, value)| translators[i].refused(if value == "1" { KEPT_COPY_AT_ENTRY } else { KEPT_COPY })))
         .collect();
     if !errors.is_empty() {
         return Err(errors);

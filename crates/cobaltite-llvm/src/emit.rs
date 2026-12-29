@@ -576,15 +576,12 @@ impl<'a> Gen<'a> {
             self.refuse(format_args!("{} with the directive COMP without a value, as compiled code does not refuse a store of a number which does not fit a binary item (HRCDRHCDIR1Z)", p.name));
             self.program = before;
         }
-        // [MF] STICKY-LINKAGE"2" (HRCDRHCDIR6S): a link kept from a call which passed a copy BY CONTENT is to what was made
+        // [MF] STICKY-LINKAGE"2", or "1" with an ENTRY (HRCDRHCDIR6S): a link kept from a call which passed a copy BY CONTENT is to what was made
         // for that call; the interpreter refuses the call which would use it, compiled code would read the old copy.
-        if programs.iter().any(|p| p.passes_copies()) {
-            for (i, p) in programs.iter().enumerate().filter(|(_, p)| p.keeps_all_links()) {
-                let before = self.program;
-                self.program = i;
-                self.refuse(format_args!("{} with STICKY-LINKAGE\"2\" in a run which passes copies (BY CONTENT or of literals), as compiled code does not refuse a link kept to such a copy (HRCDRHCDIR6S)", p.name));
-                self.program = before;
-            }
+        for (i, value) in cobaltite_ir::programs::keep_links_to_copies(&programs.iter().collect::<Vec<_>>()) {
+            let before = std::mem::replace(&mut self.program, i);
+            self.refuse(format_args!("{} with STICKY-LINKAGE\"{value}\" which is called with copies (BY CONTENT or of literals), as compiled code does not refuse a link kept to such a copy (HRCDRHCDIR6S)", programs[i].name));
+            self.program = before;
         }
         // The names which items give at run time are read in it, as in the interpreter.
         self.t.meta.source_encoding = programs[0].source_encoding.clone();
@@ -1431,6 +1428,15 @@ impl<'a> Gen<'a> {
                 self.start(&join);
                 continue;
             }
+            // [MF] STICKY-LINKAGE"1": a call of an ENTRY, which has no USING here, keeps it (HRCDRHCDIR6S).
+            let entered = based.kept_at_entry.then(|| {
+                let (called, on) = (self.label(), self.label());
+                let is_entry = self.value();
+                self.line(format!("{is_entry} = icmp sle i32 %declarative, {}", entries::entering_value(0)));
+                self.line(format!("br i1 {is_entry}, label %{on}, label %{called}"));
+                self.start(&called);
+                on
+            });
             let (have, none, join) = (self.label(), self.label(), self.label());
             self.line(format!("br i1 {present}, label %{have}, label %{none}"));
             self.start(&have);
@@ -1445,6 +1451,10 @@ impl<'a> Gen<'a> {
             let v = self.value();
             self.line(format!("{v} = phi i64 [ {address}, %{from} ], [ 0, %{none} ]"));
             self.put_address(&based.pointer, &v);
+            if let Some(on) = entered {
+                self.line(format!("br label %{on}"));
+                self.start(&on);
+            }
         }
     }
 
@@ -3993,6 +4003,16 @@ impl<'a> Gen<'a> {
         }
         match returning {
             // The bytes of the system area, which has the size of `to`, as check_returning wants.
+            // RETURN-CODE is COMP, and gets it as without GIVING, by a MOVE.
+            Some(Returning::Item(to)) if is_area && cobaltite_ir::is_register_code(to) => {
+                let Some(area) = area_of(callee) else { return };
+                let a = self.place(to);
+                let (kind, name) = (self.t.kind(&area.kind), self.text(&area.name));
+                self.line(format!("call void @cbl_move_from(ptr %ctx, i32 {}, i32 {kind}, ptr @sa{id}, i64 {}, i32 {name})", cobaltite_native::ITEM, area.size));
+                let kind = self.t.kind(&to.kind);
+                self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
+                settled = Some((to, a.ptr));
+            }
             Some(Returning::Item(to)) if is_area => {
                 let a = self.place(to);
                 self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr @sa{id}, i64 {}, i1 false)", a.ptr, to.size));

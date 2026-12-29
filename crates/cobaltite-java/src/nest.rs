@@ -56,6 +56,8 @@ pub(crate) struct Program {
     pub initializes_pointers: bool,
     /// How many bytes an index has: 2 with OLDINDEX of Micro Focus, see `index` in cobaltite-ir.
     pub index_bytes: Option<u64>,
+    /// [MF] INIT-BY-TYPE (GUID-FC6FFD2F): the indexes of the tables of the WORKING-STORAGE SECTION start with 1.
+    pub init_by_type: bool,
     /// [MF] HOST-NUMMOVE (HRCDRHCDIR8U): a MOVE of a numeric item of USAGE DISPLAY stops the program when its
     /// characters are not a valid number, see `Translator::host_num_move_guard`.
     pub host_num_move: bool,
@@ -221,6 +223,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                 wraps_binaries: own.rules.wraps_binaries,
                 initializes_pointers: p.settings.initializes_pointers(),
                 index_bytes: p.settings.rules.storage.index,
+                init_by_type: p.settings.init_by_type,
                 host_num_move: p.settings.host_num_move,
                 exit_program_goes_back: p.settings.exit_program_goes_back,
                 old_next_sentences: p.old_next_sentences.clone(),
