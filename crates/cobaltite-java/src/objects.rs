@@ -363,7 +363,13 @@ impl<'a> Translator<'a> {
                 self.set_class(to, class)?;
             }
         }
-        let (gives, given, given_area) = match &invoke.returning {
+        // Where the item after RETURNING is counts as before any method runs: those which the class library asks, and the
+        // initialization of a class, can change its subscripts.
+        let returned = match &invoke.returning {
+            Returning::Item(to) => Returning::Item(self.held_for_invoke(to)?),
+            Returning::Nothing => Returning::Nothing,
+        };
+        let (gives, given, given_area) = match &returned {
             Returning::Item(to) if matches!(&*to.kind, Kind::Object) => (shape(to), quoted_text(&to.name), "null".to_string()),
             Returning::Item(to) => (shape(to), quoted_text(&to.name), self.library_area(to)?),
             _ => ("Cobol.Objects.GIVES_NOTHING", "null".to_string(), "null".to_string()),
@@ -463,8 +469,8 @@ impl<'a> Translator<'a> {
             ir::Operation::Point { to, at } if to.len() == 1 => Some((&to[0], at)),
             _ => None,
         });
-        let returning = match &invoke.returning {
-            Returning::Item(_) => Some(&invoke.returning),
+        let returning = match &returned {
+            Returning::Item(_) => Some(&returned),
             _ => None,
         };
         let call = Call { copies: copies.collect(), addresses: addresses.collect(), arguments, returning };
@@ -538,7 +544,7 @@ impl<'a> Translator<'a> {
             }
         }
         // What a method of the class library gave back.
-        if let Returning::Item(to) = &invoke.returning {
+        if let Returning::Item(to) = &returned {
             let given = self.method.names.add("given");
             let (class, value) = match shape(to) {
                 "Cobol.Objects.GIVES_OBJECT" => ("Long", given.clone()),
@@ -567,7 +573,7 @@ impl<'a> Translator<'a> {
                 self.method.line(format!("{}if ({found} instanceof {class} {given}) {{", if first { "" } else { "} else " }));
                 self.method.indent += 1;
                 self.method.line(format!("{code};"));
-                self.check_returned(s, None)?;
+                self.check_returned(s, Some(to.clone()))?;
                 self.method.indent -= 1;
                 first = false;
             }

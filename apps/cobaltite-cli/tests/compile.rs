@@ -1967,10 +1967,10 @@ fn examples_of_the_guide_on_values_given_back_hrlhlhpdf804() {
     let examples = |page: &str| -> Vec<(String, String)> {
         let page = page.replace('\r', "");
         let blocks: Vec<&str> = page.split("```").collect();
-        (1..blocks.len()).step_by(2).map(|i| (blocks[i].strip_prefix("cobol\n").unwrap().to_string(), blocks[i + 1].split("| --- | --- |\n").nth(1).unwrap().split('`').find(|t| t.contains('+')).unwrap().to_string())).collect()
+        (1..blocks.len()).step_by(2).map(|i| (blocks[i].strip_prefix("cobol\n").unwrap().to_string(), blocks[i + 1].split("| --- | --- |\n").nth(1).unwrap().split('`').nth(1).unwrap().to_string())).collect()
     };
     let all = examples(pages[0]);
-    assert!(all.len() == 2 && all == examples(pages[1]) && all == examples(pages[2]), "{all:?}");
+    assert!(all.len() == 3 && all == examples(pages[1]) && all == examples(pages[2]), "{all:?}");
     let options = match native::options() {
         Ok(o) => o,
         Err(why) => return eprintln!("Skipped: {why}."),

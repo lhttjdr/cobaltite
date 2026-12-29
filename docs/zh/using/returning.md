@@ -1,6 +1,6 @@
-# `CALL` 返回的值不同时（`RETURNING`、`GIVING`）
+# `CALL` 或 `INVOKE` 返回的值不同时（`RETURNING`、`GIVING`）
 
-使用 Micro Focus 方言的程序，在 `CALL ... RETURNING` 或 `CALL ... GIVING` 之后，或者在 `RETURN-CODE` 中，得到与较早的 Cobaltite 不同的结果时，需要知道什么。
+使用 Micro Focus 方言的程序，在 `CALL ... RETURNING`、`CALL ... GIVING` 或 `INVOKE ... RETURNING` 之后，或者在 `RETURN-CODE` 中，得到与较早的 Cobaltite 不同的结果时，需要知道什么。
 
 相关：[规则和依据](../dialects/compatibility/execution.md) · [运行的状态](status.md) · [文档目录](../README.md#文档目录)
 
@@ -49,6 +49,62 @@
 **办法：** 如果需要新下标所指的元素，把值返回给没有下标的数据项，再在 `CALL` 之后写 `MOVE`：`RETURNING R` 和 `MOVE R TO T(I)`。这样在每个编译器上结果都相同。
 
 <a id="return-code-in-a-compiled-micro-focus-program"></a>
+## `INVOKE` 的 `RETURNING` 之后数据项的下标改变
+
+**值写入下标在 `INVOKE` 之前所指的元素**（ANSI X3.23-1985，4.3.8，IV-18 页），`run`、编译后的程序和 Java 都一样。
+
+- 受影响：Micro Focus 的 `INVOKE ... RETURNING T(I)`，其中 `I` 是 `EXTERNAL` 数据项，或下列代码能访问的其他数据项，并被它们改变：
+  - 类的初始化，在第一次对该类执行 `INVOKE` 时；或
+  - 类库调用的 COBOL 方法，如 Dictionary 的键的 "hash" 和 "equal"。
+- 不受影响：COBOL 方法自己改变 `I`，而没有上述情况。值本来就写入 `INVOKE` 之前的元素。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Counter IS CLASS "counter".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC 9 EXTERNAL.
+       01 G.
+          05 T PIC 9(3) VALUE 1 OCCURS 3.
+       PROCEDURE DIVISION.
+           MOVE 2 TO I.
+           INVOKE Counter "seven" RETURNING T(I).
+           DISPLAY "T(2) " T(2) ", T(3) " T(3).
+           STOP RUN.
+       END PROGRAM MAIN.
+       CLASS-ID. Counter INHERITS FROM Base.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Counter IS CLASS "counter"
+           Base IS CLASS "base".
+       WORKING-STORAGE SECTION.
+       01 I PIC 9 EXTERNAL.
+       PROCEDURE DIVISION.
+           ADD 1 TO I.
+           EXIT PROGRAM.
+       CLASS-OBJECT.
+       METHOD-ID. "seven".
+       LINKAGE SECTION.
+       01 L PIC 9(3).
+       PROCEDURE DIVISION RETURNING L.
+           MOVE 7 TO L.
+           EXIT METHOD.
+       END METHOD "seven".
+       END CLASS-OBJECT.
+       END CLASS Counter.
+```
+
+| 结果 | 显示 |
+| --- | --- |
+| 现在 | `T(2) 007, T(3) 001` |
+| 以前 | `T(2) 001, T(3) 007` |
+
+**怎么办：** 要写入新下标所指的元素，先把值返回到不带下标的数据项，再在 `INVOKE` 之后写 `MOVE`：`RETURNING R` 和 `MOVE R TO T(I)`。
+
 ## 编译后的 Micro Focus 程序中的 `RETURN-CODE`
 
 **没有 `GIVING` 的 `CALL` 之后，`RETURN-CODE` 是程序返回的数值，不论其 `USAGE` 是什么**（HRLHLHPDF804）。`run`、编译后的程序和 Java 都如此。以前，编译后的程序把数据项的字节当作 `COMP-5` 读取，字节是字符或地址时则以消息结束。

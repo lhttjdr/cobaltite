@@ -535,6 +535,30 @@ fn part_of_the_item_after_returning_hrlhlhpdf804() {
     }
 }
 
+/// [MF] The length of such a part is only known when the program is executed: it and the start count as before the CALL (ANSI X3.23-1985,
+/// 4.3.8, page IV-18), and it has to be that of what is given back (HRLHLHPDF804), not more than the system area has (UCA022).
+#[test]
+fn length_of_the_part_after_returning_hrlhlhpdf804() {
+    let name = "returning-part-length-mf";
+    let path = format!("{}/../../apps/cobaltite-cli/tests/compile/{name}.shows", env!("CARGO_MANIFEST_DIR"));
+    let expected: String = std::fs::read_to_string(path).unwrap().lines().filter(|l| !l.starts_with("exit")).map(|l| format!("{l}\n")).collect();
+    assert_eq!(common::interpreted_by(&[fixture(name)], Dialect::MicroFocus), expected);
+    check_groups_by(name, &[vec![fixture(name)]], &[], Dialect::MicroFocus);
+    for (name, text) in [
+        ("returning-part-length-far-mf", "T(5:6) is not within its 8 characters"),
+        ("returning-part-length-none-mf", "T(5:0) is not within its 8 characters"),
+        ("returning-part-length-zero-mf", "GIVEPART gives back 4 bytes, but T after RETURNING has 0"),
+        ("returning-part-length-size-mf", "GIVEPART gives back 4 bytes, but T after RETURNING has 3"),
+        ("returning-part-length-header-mf", "HEADPART gives back LV, which is not described as T"),
+        ("returning-part-length-uca022-mf", "T after RETURNING, which is not a number and has 9 bytes, more than the 4 of the system area"),
+    ] {
+        assert_eq!(common::interpreted_by(&[fixture(name)], Dialect::MicroFocus), "A\nFAILED", "{name}");
+        check_groups_by(name, &[vec![fixture(name)]], &[], Dialect::MicroFocus);
+        let failures = java_failures(name, &[vec![fixture(name)]], Dialect::MicroFocus);
+        assert!(failures.contains(text), "{name}: {failures}");
+    }
+}
+
 /// [MF] ENTRY of Micro Focus (HRLHLHPDF902, HRPGRHPROG03 of Visual COBOL 11.0): the programs with
 /// ENTRY statements of the tests of `cobaltite compile`, which do the same compiled as with `run`, do
 /// the same in Java, and fail with the same messages.

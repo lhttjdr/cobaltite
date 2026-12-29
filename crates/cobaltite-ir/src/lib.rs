@@ -66,7 +66,7 @@ use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, F
 
 pub use communication::{Communication, Direction, Ending, PathKind};
 pub use conventions::{check_called_by_system, refused_calls, returning_first, Convention, ReturningFirst};
-pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, holds_returning_subscripts, is_little, is_of_type, misplaced, not_of_type, passed, returned_size, returns_bytes, system_area, with_giving, Passed};
+pub use calls::{beyond_system_area, check_main_program, check_parameter_count, check_return_codes, check_returning, given_size, holds_returning_subscripts, is_little, is_of_type, misplaced, not_of_size, not_of_type, passed, returned_size, returns_bytes, system_area, with_giving, Passed};
 pub use syntax::{copies, Copies};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, lower_suite, Options};

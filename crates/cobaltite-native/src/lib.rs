@@ -524,6 +524,17 @@ pub unsafe extern "C" fn cbl_fail(ctx: *mut Ctx, text: u32) -> ! {
     ctx.fail(&text)
 }
 
+/// What stands in a text for a number which is only known when the program is executed, see [`cbl_fail_number`].
+pub const NUMBER_MARK: &str = "\u{1}";
+
+/// Ends the run with one of [`Meta::texts`], in which [`NUMBER_MARK`] stands for `n`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_fail_number(ctx: *mut Ctx, text: u32, n: u64) -> ! {
+    let ctx = &mut *ctx;
+    let text = ctx.text(text).replace(NUMBER_MARK, &n.to_string());
+    ctx.fail(&text)
+}
+
 /// Ends the run with the RETURN-CODE in this item, as STOP RUN or the end of the first program.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len: u64) -> ! {

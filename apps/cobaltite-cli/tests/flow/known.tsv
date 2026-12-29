@@ -42,7 +42,7 @@ address-of	write	-	*	-	address|below:address	*	pointers-ibm
 address-of	read	-	CALL	-	address	returning-address-header-mf|returning-address-header-none-mf	returning-address-header-mf
 allocate	read	any	FREE	-	working-storage|file|linkage	*	pointers
 allocate	write	any	ALLOCATE|FREE	-	working-storage|file|linkage	*	pointers
-invoke	write	read	INVOKE	-	working-storage	*	oo-intrinsic-mf
+invoke	write	read	INVOKE	-	working-storage|below:working-storage	*	oo-intrinsic-mf
 section-parameters	read	-|any|write	PERFORM|DECLARE|DISPLAY|COMPUTE	-	block|working-storage	sections-mf	sections-mf
 section-parameters	write	-|any|read	PERFORM|DECLARE|DISPLAY|COMPUTE	-	block|working-storage	sections-mf	sections-mf
 signs-in-the-source	write	read	MOVE	-	working-storage	zoned-moves-gc	zoned-moves-gc

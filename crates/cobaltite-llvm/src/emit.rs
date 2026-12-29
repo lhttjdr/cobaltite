@@ -32,6 +32,7 @@ const DECLARATIONS: &str = "\
 declare ptr @cbl_start(ptr, i64)
 declare void @cbl_at(ptr, i32)
 declare void @cbl_fail(ptr, i32) noreturn
+declare void @cbl_fail_number(ptr, i32, i64) noreturn
 declare void @cbl_stop(ptr, i32, ptr, i64) noreturn
 declare i32 @cbl_n_literal(ptr, i32, i64, i64, i32)
 declare i32 @cbl_n_item(ptr, i32, i32, ptr, i64, i32)
@@ -292,9 +293,9 @@ pub(crate) struct Gen<'a> {
     entries: BTreeSet<(Option<u8>, BlockId)>,
     /// [MF] The entry point which the next call of a program is for, see `entries.rs`.
     entry_called: Option<usize>,
-    /// Where the item after RETURNING of an INVOKE is, for the next [`Gen::call_found_to`]: found
+    /// Where the item after RETURNING of an INVOKE is, and how many bytes it has, for the next [`Gen::call_found_to`]: found
     /// before the object of the method became the current one.
-    returning_at: Option<String>,
+    returning_at: Option<(String, String)>,
     /// [MF] Whether a program checks the object which RETURNING gave a reference: `@returned_at` then has where it is.
     checks_returned: bool,
     /// For each EXTERNAL record of each program, which of those of all programs it is: the
@@ -1129,7 +1130,8 @@ impl<'a> Gen<'a> {
     }
 
     /// The occurrences, from 0, which the subscripts of the item after RETURNING of a CALL name now, for `place_held` when the program has
-    /// come back, as the interpreter's `held_subscripts`, and after them the offset of its part; nothing where they are evaluated only then.
+    /// come back, as the interpreter's `held_subscripts`, and after them the offset of its part, and its length
+    /// in bytes if no number in the program tells it; nothing where they are evaluated only then.
     fn held_subscripts(&mut self, returning: Option<&Returning>) -> Vec<String> {
         let mut held = Vec::new();
         if let Some(Returning::Item(to)) = returning.filter(|_| cobaltite_ir::holds_returning_subscripts(self.rules())) {
@@ -1138,10 +1140,38 @@ impl<'a> Gen<'a> {
                 held.push(self.occurrence(&s.value, s.max, name));
             }
             if let Some(part) = &to.part {
-                held.push(self.part_in(part, &to.size.to_string(), name).0);
+                let (from, len) = self.part_in(part, &to.size.to_string(), name);
+                held.push(from);
+                if to.known_size().is_none() {
+                    held.push(len);
+                }
             }
         }
         held
+    }
+
+    /// [MF] The part of the item `to` after RETURNING has `len` bytes, which is only known now: the run ends unless they are the `wanted` ones,
+    /// with `text`, in which [`cobaltite_native::NUMBER_MARK`] stands for them; `at_most`: unless they are not more.
+    fn wants_length(&mut self, len: &str, wanted: usize, at_most: bool, text: &str) {
+        let (is, no, on) = (self.value(), self.label(), self.label());
+        self.line(format!("{is} = icmp {} i64 {len}, {wanted}", if at_most { "ule" } else { "eq" }));
+        self.line(format!("br i1 {is}, label %{on}, label %{no}"));
+        self.start(&no);
+        let text = self.text(text);
+        self.line(format!("call void @cbl_fail_number(ptr %ctx, i32 {text}, i64 {len})"));
+        self.line("unreachable");
+        self.start(&on);
+    }
+
+    /// [MF] As the interpreter's `check_part_in_area`: a part whose length `held` tells has to fit into the system area (UCA022).
+    fn wants_part_in_area(&mut self, returning: Option<&Returning>, held: &[String]) {
+        let program = &self.programs[self.program];
+        if let (Some(Returning::Item(to)), Some(size)) = (returning, program.system_area) {
+            if let Some(len) = held.get(to.subscripts.len() + 1).filter(|_| to.part.is_some()) {
+                let text = cobaltite_ir::beyond_system_area(&to.name, cobaltite_native::NUMBER_MARK, size, &program.unspecified);
+                self.wants_length(len, size, true, &text);
+            }
+        }
     }
 
     /// The same, with the number of the innermost subscript in `last` if it is given, as a
@@ -1277,7 +1307,7 @@ impl<'a> Gen<'a> {
         if let Some(part) = &p.part {
             let from;
             (from, len) = match held.as_ref().and_then(|all| all.get(count)) {
-                Some(from) => (from.clone(), cobaltite_ir::returned_size(p).to_string()),
+                Some(from) => (from.clone(), held.as_ref().and_then(|all| all.get(count + 1)).cloned().unwrap_or_else(|| cobaltite_ir::returned_size(p).to_string())),
                 None => self.part_in(part, &len, name),
             };
             let sum = self.value();
@@ -3443,6 +3473,7 @@ impl<'a> Gen<'a> {
         let kind = self.t.kind(&code.kind);
         // What it sets can be a subscript of the item after RETURNING, which is found with those of before or of after.
         let held = self.held_subscripts(returning);
+        self.wants_part_in_area(returning, &held);
         self.line(format!(
             "call void @cbl_described_call(ptr %ctx, i32 {program}, ptr {ptrs}, ptr {lens}, i64 {count}, ptr %args, ptr %lens, i64 %count, ptr {rc}, i64 {}, i32 {kind})",
             code.size
@@ -3539,7 +3570,16 @@ impl<'a> Gen<'a> {
             return self.unsupported("object-oriented COBOL of IBM");
         };
         let is_class = |name: &str| programs.iter().any(|p| matches!(&p.unit, Unit::Class { name: n, .. } if n == name));
-        // Where the INVOKE is executed again after the PROCEDURE DIVISION of a class.
+        // Where the item after RETURNING is, and how many bytes it has: found once, before the INVOKE is executed the first time, as the
+        // methods which run before it is executed again can change its subscripts (`Frame::invoke_held` of the interpreter).
+        let (given, given_len, shape, given_name) = match &invoke.returning {
+            Returning::Item(to) => {
+                let a = self.place(to);
+                (a.ptr, a.len, cobaltite_runtime::objects::shape_of(&to.kind), self.text(&to.name))
+            }
+            _ => ("null".to_string(), "0".to_string(), 0, 0),
+        };
+        // Where the INVOKE is executed again after the PROCEDURE DIVISION of a class, and after each method which the runtime asks.
         let again = self.label();
         self.line(format!("br label %{again}"));
         self.start(&again);
@@ -3607,13 +3647,6 @@ impl<'a> Gen<'a> {
                 self.line(format!("store {} {}, ptr {at}", value.0, value.1));
             }
         }
-        let (given, given_len, shape, given_name) = match &invoke.returning {
-            Returning::Item(to) => {
-                let a = self.place(to);
-                (a.ptr, a.len, cobaltite_runtime::objects::shape_of(&to.kind), self.text(&to.name))
-            }
-            _ => ("null".to_string(), "0".to_string(), 0, 0),
-        };
         // Where the arguments are which a method written in COBOL gets, found before cbl_invoke
         // makes its object the current one: an item of the data of the current object is that of
         // the object which invokes, as in the interpreter.
@@ -3745,7 +3778,7 @@ impl<'a> Gen<'a> {
                 self.fail(&text);
                 continue;
             }
-            self.returning_at = Some(given.clone());
+            self.returning_at = Some((given.clone(), given_len.clone()));
             self.call_found_to(id, is_program, is_program, CallArguments::Left, Some(&invoke.returning), &format!("b{}", invoke.then));
         }
         for (&k, label) in classes.iter().zip(&initializing) {
@@ -3758,7 +3791,7 @@ impl<'a> Gen<'a> {
                 true => CallArguments::Addressed(arguments, &addressed),
                 false => CallArguments::Arguments(&[]),
             };
-            self.returning_at = Some(given.clone());
+            self.returning_at = Some((given.clone(), given_len.clone()));
             self.call_found_to(*id, false, false, passed, Some(&invoke.returning), &format!("b{}", invoke.then));
         }
         // The runtime did it all.
@@ -3821,7 +3854,27 @@ impl<'a> Gen<'a> {
             _ => None,
         };
         let is_iterate = answer_to.is_some() && callee.returning.is_some();
-        let checked = if is_sort || answer_to.is_some() { Ok(()) } else { cobaltite_ir::check_returning(by_value, callee, returning).and_then(|_| cobaltite_ir::check_return_codes(&programs[program], callee, returning)) };
+        // [MF] Where a part of the item after RETURNING starts, and its length if no number tells it, count as before the call, and the
+        // length has to be right (HRLHLHPDF804), as in the interpreter's `call` and `check_returning`.
+        let mut held: Option<Vec<String>> = None;
+        // The size which such a part then has.
+        let mut known: Option<usize> = None;
+        if let Some(Returning::Item(to)) = returning.filter(|_| cobaltite_ir::holds_returning_subscripts(self.rules())) {
+            if to.part.is_some() && returning_at.is_none() {
+                let all = self.held_subscripts(returning);
+                self.wants_part_in_area(returning, &all);
+                held = Some(all);
+            }
+            if let (None, Ok(Some(size))) = (to.known_size(), cobaltite_ir::given_size(by_value, callee)) {
+                let len = match &returning_at {
+                    Some((_, len)) => len.clone(),
+                    None => held.as_ref().expect("it is a part")[to.subscripts.len() + 1].clone(),
+                };
+                self.wants_length(&len, size, false, &cobaltite_ir::not_of_size(by_value, callee, to, cobaltite_native::NUMBER_MARK));
+                known = Some(size);
+            }
+        }
+        let checked = if is_sort || answer_to.is_some() { Ok(()) } else { cobaltite_ir::check_returning(by_value, callee, returning, known).and_then(|_| cobaltite_ir::check_return_codes(&programs[program], callee, returning)) };
         if let Err(text) = checked {
             return self.fail(&text);
         }
@@ -3873,7 +3926,6 @@ impl<'a> Gen<'a> {
         // back (`cobaltite_ir::ReturningFirst`).
         let is_first = callee.returning_is_first && callee.has_giving && matches!(returning, Some(Returning::Nothing));
         let mut settled: Option<(&Place, String)> = None;
-        let mut held: Vec<String> = Vec::new();
         for (i, a) in arguments.iter().enumerate() {
             let (ptr, mut len) = match (&a.passing, addressed) {
                 (Passing::Omitted, _) => ("null".to_string(), "0".to_string()),
@@ -3907,17 +3959,22 @@ impl<'a> Gen<'a> {
             Some((n, to)) => {
                 // "For an operand that is described as a variable-occurrence data item, the maximum length is used"
                 // (HRLHLHPDF620S007).
-                let ptr = returning_at.unwrap_or_else(|| self.place(&Place { cut: None, ..to.clone() }).ptr);
+                let ptr = match (returning_at, held.take()) {
+                    (Some((ptr, _)), _) => ptr,
+                    (None, held) => self.place_held(&Place { cut: None, ..to.clone() }, held.unwrap_or_default()).ptr,
+                };
                 let (ps, ls) = (self.value(), self.value());
                 self.line(format!("{ps} = getelementptr ptr, ptr {ptrs}, i64 {n}"));
                 self.line(format!("store ptr {ptr}, ptr {ps}"));
                 self.line(format!("{ls} = getelementptr i64, ptr {lens}, i64 {n}"));
-                self.line(format!("store i64 {}, ptr {ls}", cobaltite_ir::returned_size(to)));
+                self.line(format!("store i64 {}, ptr {ls}", known.unwrap_or_else(|| cobaltite_ir::returned_size(to))));
                 settled = Some((to, ptr));
                 ((n + 1).to_string(), Some(&Returning::Nothing))
             }
             None => {
-                held = self.held_subscripts(returning);
+                if held.is_none() {
+                    held = Some(self.held_subscripts(returning));
+                }
                 (count, returning)
             }
         };
@@ -3989,12 +4046,12 @@ impl<'a> Gen<'a> {
         match returning {
             // The bytes of the system area, which has the size of `to`, as check_returning wants.
             Some(Returning::Item(to)) if is_area => {
-                let a = self.place_held(to, held);
-                self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr @sa{id}, i64 {}, i1 false)", a.ptr, cobaltite_ir::returned_size(to)));
+                let a = self.place_held(to, held.unwrap_or_default());
+                self.line(format!("call void @llvm.memmove.p0.p0.i64(ptr {}, ptr @sa{id}, i64 {}, i1 false)", a.ptr, known.unwrap_or_else(|| cobaltite_ir::returned_size(to))));
                 settled = Some((to, a.ptr));
             }
             Some(Returning::Item(to)) => {
-                let a = self.place_held(to, held);
+                let a = self.place_held(to, held.unwrap_or_default());
                 let kind = self.t.kind(&to.kind);
                 self.line(format!("call void @cbl_move_to(ptr %ctx, i32 {kind}, ptr {}, i64 {})", a.ptr, a.len));
                 settled = Some((to, a.ptr));

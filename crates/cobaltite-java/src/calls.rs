@@ -807,11 +807,12 @@ impl<'a> Translator<'a> {
         let area = area_of(there).filter(|_| self.ir.rules.by_value == ByValue::SystemArea);
         if let (Some(size), Some(Returning::Item(to))) = (area, call.returning) {
             // Its type and usage are checked when the program comes back, as the interpreter does.
-            let fits = cobaltite_ir::returned_size(to) == size;
+            // A length which is only known when the program is executed is checked then, see `settled_part`.
+            let fits = to.known_size().is_none_or(|own| own == size);
             return fits && by_value.all(|(a, p)| matches!(a.passing, Passing::Value(_)) == p.is_some());
         }
         let returns_the_same = match (call.returning, &there.returning) {
-            (Some(Returning::Item(to)), Some(from)) => cobaltite_ir::returned_size(to) == from.size && to.kind == from.kind,
+            (Some(Returning::Item(to)), Some(from)) => to.known_size().is_none_or(|own| own == from.size) && to.kind == from.kind,
             (Some(Returning::Nothing), _) => true,
             // For GnuCOBOL what is after RETURNING gets the RETURN-CODE of the program.
             (Some(Returning::Item(_)), None) => self.ir.rules.passes_integers(),
@@ -1100,6 +1101,8 @@ impl<'a> Translator<'a> {
             self.method.line(format!("if (true) {{\n    throw new IllegalStateException({text});\n}}"));
             return Ok(());
         }
+        let settled = self.settled_part(id, call)?;
+        let call = &Call { copies: call.copies.clone(), addresses: call.addresses.clone(), arguments: call.arguments, returning: settled.as_ref().or(call.returning) };
         // [MF] What Java has in other forms than its bytes.
         if let Some(Returning::Item(a)) = call.returning.filter(|_| self.invoked.is_none() && self.ir.rules.by_value == ByValue::SystemArea) {
             // Items with national or DBCS characters are refused before: by the lowering, and in `translate`.
@@ -1587,12 +1590,79 @@ impl<'a> Translator<'a> {
         let value = self.integer(e)?;
         let name = self.method.names.add("at");
         self.method.line(format!("int {name} = Objects.checkIndex({} - 1, {max}) + 1;", value.at(ADDITIVE)));
+        Ok(self.local_number(name))
+    }
+
+    /// The local variable `name`, an `int`, as an expression of the IR.
+    fn local_number(&mut self, name: String) -> ir::Expression {
         // As the places which the IR makes for itself, far from those.
         let address = usize::MAX - self.temporaries.len();
         self.temporaries.insert(address, name.clone());
         let kind = Rc::new(Kind::Number(cobaltite_runtime::Number::counter(9)));
         let area = ir::Area::Own;
-        Ok(ir::Expression::Item(Place { name, area, address, size: 4, kind, subscripts: Vec::new(), cut: None, slides: None, part: None, item: None }))
+        ir::Expression::Item(Place { name, area, address, size: 4, kind, subscripts: Vec::new(), cut: None, slides: None, part: None, item: None })
+    }
+
+    /// Where a part starts and how many characters it has, in local variables, which are declared here. The program ends here if it is not
+    /// within the item `name`, which has `whole` characters.
+    fn measured_part(&mut self, name: &str, part: &ir::Part, whole: usize) -> Result<(String, String)> {
+        let (at, length) = (self.method.names.add("at"), self.method.names.add("length"));
+        let start = self.integer(&part.start)?.code;
+        self.method.line(format!("int {at} = {start};"));
+        let code = match &part.length {
+            Some(length) => self.integer(length)?.code,
+            None => format!("{} - {at}", whole + 1),
+        };
+        self.method.line(format!("int {length} = {code};"));
+        self.method.line(format!("Cobol.checkPartOf({}, {at}, {length}, {}, {whole});", crate::encoded::quoted_text(name), if part.may_be_empty { 0 } else { 1 }));
+        Ok((at, length))
+    }
+
+    /// [MF] The item after RETURNING of an INVOKE, with its subscripts and its part as they are now: see [`Self::held_place`]. Here the
+    /// length of the part is in a local variable too if no number in the program tells it.
+    pub(crate) fn held_for_invoke(&mut self, a: &Place) -> Result<Place> {
+        let mut a = self.held_place(a)?;
+        if let (Some(part), None) = (a.part.clone(), a.known_size()) {
+            let (at, length) = self.measured_part(&a.name, &part, a.size / part.width)?;
+            let start = self.local_number(at);
+            a.part = Some(Box::new(ir::Part { start, length: Some(self.local_number(length)), ..*part }));
+        }
+        Ok(a)
+    }
+
+    /// [MF] The item after RETURNING of a CALL or INVOKE of program `id`, if it is a part whose length no number in the program tells: with
+    /// where it starts in a local variable, declared here, and the length which it has to have. The program ends here if it is not within its
+    /// item, longer than the system area (UCA022), or not as long as what is given back (HRLHLHPDF804), as in the interpreter.
+    fn settled_part(&mut self, id: usize, call: &Call) -> Result<Option<Returning>> {
+        let by_value = self.ir.rules.by_value;
+        let there = self.interfaces[id].ir;
+        let Some(Returning::Item(a)) = call.returning.filter(|_| cobaltite_ir::holds_returning_subscripts(&self.ir.rules)) else { return Ok(None) };
+        let (Some(part), None, Ok(Some(size))) = (&a.part, a.known_size(), cobaltite_ir::given_size(by_value, there)) else { return Ok(None) };
+        let mut a = Place { cut: None, ..a.clone() };
+        let (width, whole) = (part.width, a.size / part.width);
+        for s in &mut a.subscripts {
+            s.value = self.held_number(&s.value, s.max)?;
+        }
+        let (at, length) = self.measured_part(&a.name, part, whole)?;
+        let bytes = if width == 1 { length.clone() } else { format!("{length} * {width}") };
+        let ends = |test: String, text: String| {
+            let (before, after) = text.split_once('\u{1}').unwrap_or((&text, ""));
+            let mut code = crate::encoded::quoted_text(before);
+            if text.contains('\u{1}') {
+                code += &format!(" + {} + {}", if width == 1 { length.clone() } else { format!("({bytes})") }, crate::encoded::quoted_text(after));
+            }
+            format!("if ({test}) {{\n    throw new IllegalStateException({code});\n}}")
+        };
+        // INVOKE has no system area.
+        if let Some(area) = self.ir.system_area.filter(|_| self.invoked.is_none()) {
+            let text = cobaltite_ir::beyond_system_area(&a.name, '\u{1}', area, &self.ir.unspecified);
+            self.method.line(ends(format!("{bytes} > {area}"), text));
+        }
+        self.method.line(ends(format!("{bytes} != {size}"), cobaltite_ir::not_of_size(by_value, there, &a, '\u{1}')));
+        let start = self.local_number(at);
+        let length = ir::Expression::Number(cobaltite_runtime::Decimal::new((size / width) as i128, 0));
+        a.part = Some(Box::new(ir::Part { start, length: Some(length), may_be_empty: false, ..(**part).clone() }));
+        Ok(Some(Returning::Item(a)))
     }
 
     /// A parameter whose address the program uses is where the argument is, and has its address,

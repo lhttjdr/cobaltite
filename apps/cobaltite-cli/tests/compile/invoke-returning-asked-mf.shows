@@ -1,0 +1,9 @@
+whole  abc--------- 2
+start  -abc-------- 3
+length ---abc------ 51
+number 001 007 007 007
+initialized
+class  3
+3 null
+!2 null
+exit Some(0)

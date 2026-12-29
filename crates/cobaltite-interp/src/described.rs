@@ -389,6 +389,7 @@ impl Machine<'_> {
         let reached = by_reference.map(|a| self.argument_range(a)).collect::<Result1<Vec<_>>>()?;
         // What it sets can be a subscript of the item after RETURNING.
         let held = self.held_subscripts(returning)?;
+        self.check_part_in_area(returning, &held)?;
         for (item, value) in sets {
             let (_, d, range) = self.named(item)?;
             if !reached.iter().any(|r| r.start <= range.start && range.end <= r.end) {

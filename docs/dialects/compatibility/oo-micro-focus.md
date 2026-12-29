@@ -337,7 +337,10 @@ Five classes of the Personal COBOL 1.1 class library run as they are, each with 
 
 - It reads the sources from `reference/` or from the folder that COBALTITE_PCW names, and says "Skipped" without them, as they are not in the repository.
 - All 76 sources of the library parse with `check --dialect MF:OC-4.1 --preprocess`; guibase.cbl was the last, with a method which has neither a DATA DIVISION nor a WORKING-STORAGE SECTION header (test `micro_focus_method_without_data_headers`).
-- Run in the order of their inheritance (`run --dialect MF:OC-4.1 --rules MF --preprocess`), they give 89 messages, which the test `class_library_refusals_pcw` pins (`tests/pcw/library-refusals.txt`).
+- Run in the order of their inheritance (`run --dialect MF:OC-4.1 --rules MF --preprocess`), they give 81 messages, which the test `class_library_refusals_pcw` pins (`tests/pcw/library-refusals.txt`).
+- Four statements with a part of an item after `RETURNING` are not among them, but end the run where they are executed:
+  - associtn.cbl, lines 405 and 412: `"finalize"` gives back an object reference, and the part has characters;
+  - collectn.cbl, lines 1280 and 1284: the part is beyond the one character of `lnkRealString`.
 
 Refused:
 

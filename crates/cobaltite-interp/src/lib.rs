@@ -355,14 +355,14 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
     let loaded = programs.iter().map(|_| None).collect();
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), first_returned: None, held: Vec::new() };
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Default::default(), Vec::new());
     let (started, random) = (None, Cell::new(0));
     let declared = None;
     let (exceptions, asks_exceptions) = (Exceptions::default(), programs.iter().any(|p| p.asks_exceptions));
     let forgetting = programs.iter().map(undefined::forgetting).collect();
-    Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_nulls: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
+    Machine { exceptions, asks_exceptions, programs, memory, loaded, files: Vec::new(), externals: Vec::new(), current, callers, outcome, declared, input, out, errors, now, switches: [None; LAST_SWITCH as usize + 1], first_switches: [None; LAST_SWITCH as usize + 1], switch_setters: [None; LAST_SWITCH as usize + 1], kept_copies: Default::default(), debugging: None, is_back: false, given: None, described, started, random, is_checked: Cell::new(false), zero_power: Cell::new(false), sql: Default::default(), addresses: Default::default(), cics: Default::default(), dli: Default::default(), mq: None, opentp1: Default::default(), opentp1_files: Default::default(), documents: Vec::new(), mcs, terminals: Default::default(), terminal, on_screen: Default::default(), arguments, changed: outside::Changed::of_run(converts_file_status(programs).map(str::to_string)), first_input: Default::default(), objects: Vec::new(), class_objects: HashMap::new(), extensions: Vec::new(), initialized: Vec::new(), delegates: HashMap::new(), dependents: Default::default(), notifying: Vec::new(), shared: HashMap::new(), not_understood: Vec::new(), handlers: Vec::new(), system_handler: None, is_stopping: false, has_stopped: false, unit_test: false, asserted: Vec::new(), sortings: Default::default(), finalizings: Vec::new(), iterations: Default::default(), askings: Default::default(), ways: Default::default(), undefined: Default::default(), forgetting, unknown: Default::default(), components: Default::default(), signalling: Vec::new(), coverage: None, coverage_shared: None, observed: Default::default(), returned_at: None, pending_returned: None, pending_held: None, pending_nulls: Vec::new(), servers: Vec::new(), others_open: Vec::new(), serving: None, has_given_back: false, group: None, service_areas: Vec::new(), failed_inside: None }
 }
 
 impl Machine<'_> {
@@ -455,6 +455,11 @@ struct Frame<'a> {
     /// What the subscripts of the item of `returning` were when the CALL was made, less one, if they count then:
     /// `cobaltite_ir::holds_returning_subscripts`. Else nothing.
     held: Vec<usize>,
+    /// [MF] The same for the item after RETURNING of the last INVOKE which this program executed, also for what the class library gives back.
+    /// It is found once, when the INVOKE starts, and stays with the program which waits: the INVOKE is executed again after each
+    /// method which the class library asks, and after the initialization of a class ([`Frame::again`]), and those can change
+    /// the subscripts and execute INVOKEs of their own.
+    invoke_held: Vec<usize>,
 }
 
 /// Of the last operation which can fail.
@@ -474,6 +479,8 @@ struct Machine<'a> {
     returned_at: Option<Range<usize>>,
     /// For the next frame: its `Frame::first_returned`.
     pending_returned: Option<Range<usize>>,
+    /// [MF] What `held_subscripts` gave for the item after RETURNING when the CALL or INVOKE was checked, for the frame which it makes.
+    pending_held: Option<Vec<usize>>,
     /// For the next frame, from `parameters_for`: which parameters were given a null address, see `Frame::given_null`.
     pending_nulls: Vec<bool>,
     /// Coverage: what is counted (see [`run_counted`]).
@@ -1049,6 +1056,7 @@ impl<'a> Machine<'a> {
         otherwise: Option<BlockId>,
     ) -> Result1<BlockId> {
         self.returned_at = None;
+        self.pending_held = None;
         let id = match self.callable(program)? {
             Callable::Program(id) => {
                 if !matches!(program, Operand::Item(p) if matches!(&*p.kind, Kind::Pointer(_))) {
@@ -1111,6 +1119,11 @@ impl<'a> Machine<'a> {
             Some(all) => (all.arguments.as_slice(), all.returning(returning)),
             None => (arguments, returning),
         };
+        if matches!(returning, Some(Returning::Item(to)) if to.part.is_some()) {
+            let held = self.held_subscripts(returning)?;
+            self.check_part_in_area(returning, &held)?;
+            self.pending_held = Some(held);
+        }
         self.check_call(id, returning)?;
         // RM/COBOL: the item of GIVING is one more argument, and nothing is given back.
         let giving;
@@ -1159,8 +1172,8 @@ impl<'a> Machine<'a> {
     }
 
     /// Whether a program can be called with this RETURNING, or without.
-    fn check_call(&self, id: usize, returning: Option<&Returning>) -> Result1<()> {
-        self.check_returning(&self.programs[id], returning)?;
+    fn check_call(&mut self, id: usize, returning: Option<&Returning>) -> Result1<()> {
+        self.check_returning(id, returning)?;
         cobaltite_ir::check_return_codes(&self.programs[self.current.program], &self.programs[id], returning).map_err(Problem::Text)
     }
 
@@ -1189,16 +1202,16 @@ impl<'a> Machine<'a> {
     /// [MF] Where the item of RETURNING of the header is, as one more parameter (`Program::returning_storage`): in the
     /// item `to` of the program which calls, the current one, or in the data of program `id` itself, if nothing in COBOL
     /// activates it; `local` is where this call has its own data. True if it is in `to`, which then gets nothing when the
-    /// program comes back.
-    fn place_returning(&self, id: usize, parameters: &mut Vec<Option<Range<usize>>>, returning: Option<&Returning>, local: usize) -> Result1<bool> {
+    /// program comes back. `held` is that of [`Machine::held_subscripts`].
+    fn place_returning(&self, id: usize, parameters: &mut Vec<Option<Range<usize>>>, returning: Option<&Returning>, local: usize, held: &[usize]) -> Result1<bool> {
         let program = &self.programs[id];
         let (Some(own), Some(from)) = (program.returning_storage, &program.returning) else { return Ok(false) };
         let to = match returning {
             // "For an operand that is described as a variable-occurrence data item, the maximum length is used"
             // (HRLHLHPDF620S007).
             Some(Returning::Item(to)) => {
-                let start = self.range(&Place { cut: None, ..to.clone() })?.start;
-                Some(start..start + cobaltite_ir::returned_size(to))
+                let start = self.range_at(&Place { cut: None, ..to.clone() }, held)?.start;
+                Some(start..start + held_length(to, held).unwrap_or_else(|| cobaltite_ir::returned_size(to)))
             }
             _ => None,
         };
@@ -1222,16 +1235,16 @@ impl<'a> Machine<'a> {
         let base = self.load(id)?;
         let local = if is_called_again { self.activation(id) } else { base };
         const NOTHING: &Returning = &Returning::Nothing;
-        let returning = match self.place_returning(id, &mut parameters, returning, local)? {
+        let held = self.take_held(returning)?;
+        let returning = match self.place_returning(id, &mut parameters, returning, local, &held)? {
             true => Some(NOTHING),
             false => returning,
         };
-        let held = self.held_subscripts(returning)?;
         let performs = match is_called_again {
             false => std::mem::take(&mut self.loaded[id].as_mut().expect("it was loaded").sticky),
             true => Vec::new(),
         };
-        let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), first_returned: self.pending_returned.take(), held };
+        let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), first_returned: self.pending_returned.take(), held, invoke_held: Vec::new() };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses()?;
         Ok(start)
@@ -1241,8 +1254,35 @@ impl<'a> Machine<'a> {
     /// have it, and give their RETURN-CODE. For Micro Focus a program without it gives what is
     /// in the system area, which has the size of an address, to an item of the same size
     /// (HRLHLHPDF804).
-    fn check_returning(&self, called: &Program, returning: Option<&Returning>) -> Result1<()> {
-        cobaltite_ir::check_returning(self.rules().by_value, called, returning).map_err(Problem::Text)
+    fn check_returning(&mut self, id: usize, returning: Option<&Returning>) -> Result1<()> {
+        let mut length = None;
+        if let Some(Returning::Item(to)) = returning.filter(|r| matches!(r, Returning::Item(to) if to.part.is_some())) {
+            let held = self.take_held(returning)?;
+            length = held_length(to, &held);
+            self.pending_held = Some(held);
+        }
+        cobaltite_ir::check_returning(self.rules().by_value, &self.programs[id], returning, length).map_err(Problem::Text)
+    }
+
+    /// [MF] A part of an item after RETURNING of a CALL whose length is only known now has to fit into the system area (UCA022), as the lowering
+    /// wants it of the others.
+    fn check_part_in_area(&self, returning: Option<&Returning>, held: &[usize]) -> Result1<()> {
+        let program = &self.programs[self.current.program];
+        match (returning, program.system_area) {
+            (Some(Returning::Item(to)), Some(size)) => match held_length(to, held) {
+                Some(own) if own > size => Err(Problem::Text(cobaltite_ir::beyond_system_area(&to.name, own, size, &program.unspecified))),
+                _ => Ok(()),
+            },
+            _ => Ok(()),
+        }
+    }
+
+    /// What [`Machine::held_subscripts`] gives, or gave when the CALL or INVOKE was checked: it is evaluated once.
+    fn take_held(&mut self, returning: Option<&Returning>) -> Result1<Vec<usize>> {
+        match self.pending_held.take() {
+            Some(held) => Ok(held),
+            None => self.held_subscripts(returning),
+        }
     }
 
     /// Where the parameters of a program are. Those BY VALUE are in the copies which were
@@ -1495,7 +1535,7 @@ impl<'a> Machine<'a> {
             self.unload(left.program)?;
         }
         if let Some(invoke) = left.again {
-            return self.invoke(invoke).map(Some);
+            return self.invoke_again(invoke).map(Some);
         }
         Ok(Some(left.then))
     }
@@ -1653,7 +1693,7 @@ impl<'a> Machine<'a> {
                     let around = self.callers.iter().rev().find(|f| f.program == program);
                     let (parameters, given_null) = around.map_or((Vec::new(), Vec::new()), |f| (f.parameters.clone(), f.given_null.clone()));
                     let local = self.local_of(program);
-                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: KeptFrames::default(), again: None, given_null, first_returned: None, held: Vec::new() };
+                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: KeptFrames::default(), again: None, given_null, first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
                     self.callers.push(std::mem::replace(&mut self.current, frame));
                     first
                 }
@@ -2147,7 +2187,7 @@ impl<'a> Machine<'a> {
         self.range_at(place, &[])
     }
 
-    /// The same with other values, less one, for the first of the subscripts, and after all of them for the start of the part.
+    /// The same with other values, less one, for the first of the subscripts, and after all of them for the start and the length of the part.
     fn range_at(&self, place: &Place, numbers: &[usize]) -> Result1<Range<usize>> {
         let (start, end) = self.area_at(place.area, place.address)?;
         let (offset, size) = self.within(place, numbers)?;
@@ -2171,14 +2211,19 @@ impl<'a> Machine<'a> {
     }
 
     /// What the subscripts of the item after RETURNING of a CALL are now, less one, for `range_at` when the program has come back; nothing
-    /// where they are evaluated only then. After them the same for the start of its reference modification, which has to be within the item.
+    /// where they are evaluated only then. After them the same for the start of its reference modification, which has to be within the item, and
+    /// how many characters it has if no number in the program tells that.
     fn held_subscripts(&self, returning: Option<&Returning>) -> Result1<Vec<usize>> {
         match returning {
             Some(Returning::Item(to)) if cobaltite_ir::holds_returning_subscripts(self.rules()) => {
                 let occurrence = |s: &cobaltite_ir::Subscript| statements::occurrence(self.evaluate(&s.value)?.to_integer(), s.max, &to.name).map_err(Problem::Text);
                 let mut held = to.subscripts.iter().map(occurrence).collect::<Result1<Vec<_>>>()?;
                 if let Some(part) = &to.part {
-                    held.push(self.part(part, to.size, &to.name, None)?.start / part.width);
+                    let range = self.part(part, to.size, &to.name, &[])?;
+                    held.push(range.start / part.width);
+                    if to.known_size().is_none() {
+                        held.push(range.len() / part.width);
+                    }
                 }
                 Ok(held)
             }
@@ -2209,7 +2254,7 @@ impl<'a> Machine<'a> {
             size -= self.left_out(&slides.size, &place.name)?;
         }
         if let Some(part) = &place.part {
-            let range = self.part(part, size, &place.name, numbers.get(place.subscripts.len()).copied())?;
+            let range = self.part(part, size, &place.name, numbers.get(place.subscripts.len()..).unwrap_or_default())?;
             address += range.start;
             size = range.len();
         }
@@ -2226,14 +2271,17 @@ impl<'a> Machine<'a> {
         Ok(all)
     }
 
-    /// What reference modification takes of `all` bytes. `held` is where it starts, less one, if that was found before.
-    fn part(&self, part: &Part, all: usize, name: &str, held: Option<usize>) -> Result1<Range<usize>> {
+    /// What reference modification takes of `all` bytes. `held` is where it starts, less one, and its length, if they were found before.
+    fn part(&self, part: &Part, all: usize, name: &str, held: &[usize]) -> Result1<Range<usize>> {
         let integer = |e: &Expression| Ok::<_, Problem>(self.evaluate(e)?.to_integer().unwrap_or(0));
-        let start = match held {
-            Some(n) => n as i128 + 1,
+        let start = match held.first() {
+            Some(&n) => n as i128 + 1,
             None => integer(&part.start)?,
         };
-        let length = part.length.as_ref().map(integer).transpose()?;
+        let length = match held.get(1) {
+            Some(&n) => Some(n as i128),
+            None => part.length.as_ref().map(integer).transpose()?,
+        };
         statements::reference_part(start, length, all, part.width, part.may_be_empty, name).map_err(Problem::Text)
     }
 
@@ -2442,6 +2490,12 @@ impl<'a> Machine<'a> {
             other => constant(other),
         })
     }
+}
+
+/// The bytes of a part of an item after RETURNING whose length no number in the program tells, by what [`Machine::held_subscripts`] gave.
+fn held_length(to: &Place, held: &[usize]) -> Option<usize> {
+    let part = to.part.as_ref()?;
+    held.get(to.subscripts.len() + 1).map(|characters| characters * part.width)
 }
 
 fn constant(operand: &Operand) -> Source<'_> {

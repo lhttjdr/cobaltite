@@ -500,6 +500,13 @@ final class Cobol {
         return strip(text.length() >= size ? text.substring(text.length() - size) : " ".repeat(size - text.length()) + text);
     }
 
+    /** The program ends if a part of the item `name`, which has `size` characters, is not within it, or has less than `least`. */
+    static void checkPartOf(String name, int start, int length, int least, int size) {
+        if (start < 1 || length < least || start > size || length > size - start + 1) {
+            throw new IndexOutOfBoundsException(name + "(" + start + ":" + length + ") is not within its " + size + " characters");
+        }
+    }
+
     /** The part of a field of this size which starts at a position, counted from 1. */
     static String part(String text, int size, int start, int length) {
         checkPart(size, start, length);

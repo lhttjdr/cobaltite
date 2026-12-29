@@ -1,0 +1,16 @@
+fill [----]
+-full----- 12
+fill [----]
+--full---- 12
+fill [----]
+------full 12
+fill [----]
+--------full------ 12
+fill [----]
+Held [heldfull]12
+fill [----]
+-full-
+--banana--
+----banana
+-banana---
+exit Some(0)

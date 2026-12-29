@@ -326,6 +326,38 @@ fn returning_of_methods_is_the_item_of_invoke_hrlhlhdpf602_hrlhlhpdf907() {
     check("returning-storage-invoke", fixture("returning-storage-invoke-mf"));
 }
 
+/// [MF] A part of an item after RETURNING of INVOKE (HRLHLHCLANU045F005, HRLHLHPDF90D), of a method written in COBOL and of "getValue" of
+/// CharacterArray (clchar0p): only it is set, and it counts as before the INVOKE (ANSI X3.23-1985, 4.3.8, page IV-18).
+#[test]
+fn part_of_the_item_after_returning_of_invoke_hrlhlhpdf90d() {
+    check("invoke-returning-part", fixture("invoke-returning-part-mf"));
+    for (name, text) in [
+        ("invoke-returning-part-far-mf", "T(8:4) is not within its 10 characters"),
+        ("invoke-returning-part-size-mf", "fill gives back L, which is not described as T"),
+        ("invoke-returning-part-short-mf", "puts 6 characters into T, which has 4"),
+        ("invoke-returning-part-number-mf", "the method \"size\" gives back PIC S9(9) COMP-5, but T is not described so"),
+        ("invoke-returning-part-object-mf", "the method \"asUppercase\" gives back an object reference, but T is not one"),
+    ] {
+        assert_eq!(common::interpreted_by(&[fixture(name)], Dialect::MicroFocus), "A\nFAILED", "{name}");
+        check(name, fixture(name));
+        let failures = java_failures(name, &[vec![fixture(name)]], Dialect::MicroFocus);
+        assert!(failures.contains(text), "{name}: {failures}");
+    }
+}
+
+/// [MF] The item after RETURNING of INVOKE is found once, before the INVOKE (ANSI X3.23-1985, 4.3.8, page IV-18): "hash" in COBOL, which the
+/// class library asks, and the initialization of a class do not move it, nor what a method inside gives back.
+#[test]
+fn item_after_returning_of_invoke_is_found_once_ansi_1985_iv_18() {
+    for name in ["invoke-returning-asked-mf", "invoke-returning-subscript-mf"] {
+        let path = format!("{}/../../apps/cobaltite-cli/tests/compile/{name}.shows", env!("CARGO_MANIFEST_DIR"));
+        let shown = std::fs::read_to_string(path).unwrap();
+        let expected: String = shown.lines().filter(|l| !l.starts_with("exit") && !l.starts_with('!')).map(|l| format!("{l}\n")).collect();
+        assert_eq!(common::interpreted_by(&[fixture(name)], Dialect::MicroFocus), expected, "{name}");
+        check(name, fixture(name));
+    }
+}
+
 /// The same item after USING and RETURNING of an INVOKE (HRLHLHDPF602): one storage in Java too, but not for object
 /// references, which are copied where the method uses the parameter only before it sets what it returns, and else refused.
 #[test]

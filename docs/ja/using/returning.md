@@ -1,6 +1,6 @@
-# `CALL` が返す値が違うとき（`RETURNING`、`GIVING`）
+# `CALL` や `INVOKE` が返す値が違うとき（`RETURNING`、`GIVING`）
 
-Micro Focus の方言のプログラムで、`CALL ... RETURNING` や `CALL ... GIVING` の後、または `RETURN-CODE` の結果が、以前の Cobaltite と違うときに知っておくことです。
+Micro Focus の方言のプログラムで、`CALL ... RETURNING`、`CALL ... GIVING`、`INVOKE ... RETURNING` の後、または `RETURN-CODE` の結果が、以前の Cobaltite と違うときに知っておくことです。
 
 関連：[規則とその根拠](../dialects/compatibility/execution.md) · [実行の状態](status.md) · [文書の目次](../README.md#文書の目次)
 
@@ -49,6 +49,62 @@ Micro Focus の方言のプログラムで、`CALL ... RETURNING` や `CALL ... 
 **すること：** 新しい添字の要素に入れたいときは、添字のない項目に返し、`CALL` の後に `MOVE` を書きます。`RETURNING R` と `MOVE R TO T(I)` です。こうすると、どのコンパイラでも同じ結果になります。
 
 <a id="return-code-in-a-compiled-micro-focus-program"></a>
+## `INVOKE` の `RETURNING` の後の項目の添字が変わる
+
+**値は、添字が `INVOKE` の前に指す要素に入ります**（ANSI X3.23-1985、4.3.8、IV-18 ページ）。`run` でも、コンパイルしたプログラムでも、Java でも同じです。
+
+- 影響を受けるもの：Micro Focus の `INVOKE ... RETURNING T(I)` で、`I` が `EXTERNAL` の項目か、次のものから届くほかの項目であり、次のどちらかがそれを変えるとき。
+  - クラスの初期化。そのクラスへの最初の `INVOKE` で行われます。
+  - クラスライブラリが呼ぶ COBOL のメソッド。Dictionary のキーの "hash" や "equal" などです。
+- 影響を受けないもの：上のどちらもなく、COBOL のメソッド自身が `I` を変えるとき。値は以前から `INVOKE` の前の要素に入っています。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       ENVIRONMENT DIVISION.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Counter IS CLASS "counter".
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC 9 EXTERNAL.
+       01 G.
+          05 T PIC 9(3) VALUE 1 OCCURS 3.
+       PROCEDURE DIVISION.
+           MOVE 2 TO I.
+           INVOKE Counter "seven" RETURNING T(I).
+           DISPLAY "T(2) " T(2) ", T(3) " T(3).
+           STOP RUN.
+       END PROGRAM MAIN.
+       CLASS-ID. Counter INHERITS FROM Base.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           Counter IS CLASS "counter"
+           Base IS CLASS "base".
+       WORKING-STORAGE SECTION.
+       01 I PIC 9 EXTERNAL.
+       PROCEDURE DIVISION.
+           ADD 1 TO I.
+           EXIT PROGRAM.
+       CLASS-OBJECT.
+       METHOD-ID. "seven".
+       LINKAGE SECTION.
+       01 L PIC 9(3).
+       PROCEDURE DIVISION RETURNING L.
+           MOVE 7 TO L.
+           EXIT METHOD.
+       END METHOD "seven".
+       END CLASS-OBJECT.
+       END CLASS Counter.
+```
+
+| 結果 | 表示 |
+| --- | --- |
+| 現在 | `T(2) 007, T(3) 001` |
+| 以前 | `T(2) 001, T(3) 007` |
+
+**対処：** 新しい添字の要素に入れるには、添字のない項目に値を返し、`INVOKE` の後に `MOVE` を書きます：`RETURNING R` と `MOVE R TO T(I)`。
+
 ## コンパイルした Micro Focus のプログラムの `RETURN-CODE`
 
 **`GIVING` のない `CALL` の後、`RETURN-CODE` は、用途が何であっても、プログラムが返した数値です**（HRLHLHPDF804）。`run`、コンパイルしたプログラム、Java は同じ動作をします。以前は、コンパイルしたプログラムは項目のバイトを `COMP-5` として読み、文字やアドレスのときはメッセージを出して終わりました。

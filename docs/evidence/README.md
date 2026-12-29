@@ -1957,14 +1957,16 @@ No family of routines gives a value back for the item after `RETURNING` or `GIVI
 
 <a id="part-after-returning"></a>
 
-## A part of an item after RETURNING or GIVING of a CALL
+## A part of an item after RETURNING or GIVING of a CALL or INVOKE
 
 `CALL "S" RETURNING T(2:3)`: allowed for Micro Focus and RM/COBOL, not for IBM and GnuCOBOL.
 
 - Micro Focus: reference modification is "allowed anywhere an identifier referencing a data item of the class alphanumeric or national is permitted", unless otherwise specified (HRLHLHCLANU045F005). The rules of `CALL` for identifier-8 exclude a function-identifier and `ANY LENGTH` only, and want the size, type and usage of the value given back (HRLHLHPDF804).
   - Searched: every page in `reference/micro-focus/`, English and Japanese, for `CALL` with a part after `RETURNING` or `GIVING`, and for a rule on it. There is no example and no prohibition.
   - Examples for `INVOKE`, in the class library of Personal COBOL 1.1: `base.cbl` line 299, `associtn.cbl` 405 and 412, `behavior.cbl` 657 (`returning lsClassDescription(11:)`), `chararry.cbl` 573 and 1075, `collectn.cbl` 1280 and 1284.
-- IBM: "identifier-5 must not be reference-modified", Enterprise COBOL 6.4 Language Reference, p. 323; the same in 4.2, p. 333, 6.5, COBOL for OS/390 & VM 2.2 and COBOL for Linux on x86 1.2, p. 291.
+  - `INVOKE`: identifier-9 is a data item of any section, "no more than 8 bytes in size", and a receiving operand; no rule names reference modification (HRLHLHPDF90D, Enterprise Developer 2.1, English). The size is not checked, as methods of the class library give more: "Check that the buffer lnkString is long enough" (clchar0p).
+- IBM, `INVOKE`: identifier-4 "Must not be reference-modified", Enterprise COBOL 6.4 Language Reference, p. 364; the same in 4.2, 6.5 and COBOL for OS/390 & VM 2.2 (identifier-6).
+- IBM, `CALL`: "identifier-5 must not be reference-modified", Enterprise COBOL 6.4 Language Reference, p. 323; the same in 4.2, p. 333, 6.5, COBOL for OS/390 & VM 2.2 and COBOL for Linux on x86 1.2, p. 291.
 - RM/COBOL 12 Language Reference, p. 283: the item is "functionally the same as any of the USING arguments", which can be elementary items (p. 282).
 - GnuCOBOL, cobc 3.2.0, measured with `-std=default`, `mf`, `ibm` and `rm`: "invalid RETURNING field".
 - ISO drafts (FCD 2001, CD 2009, FCD 2010): the rules for reference modification name no exception for `RETURNING` of `CALL`.
