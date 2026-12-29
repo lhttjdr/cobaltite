@@ -445,10 +445,10 @@ Micro Focus での、ポインタを含む `INITIALIZE`：
   - 探した記録：[evidence.md](../../evidence/micro-focus.md#mf-xml-extensions)、および[登録集を探した記録](../../../evidence/README.md#micro-focus-the-copybooks-of-the-xml-extensions-searched-again)。
 - GnuCOBOL について：属性としての `COMP` と `COMP-3` の項目（cobc はそのバイトをそのまま書き出す）、`COMP-1` と `COMP-2`、および有効でない数値。また、`TYPE` `ATTRIBUTE` または `CONTENT` と一緒に `WHEN` を伴う `SUPPRESS`：これがあると cobc 3.2 はディスクがいっぱいになるまで書き続けることがあります。
 
-ページが何も書いていないことによる拒否は、「マニュアルが定めない動作」の登録簿の点です：`UXJ001` から `UXJ028`（[unspecified-behaviour.md](../../unspecified-behaviour.md#登録済みの点)）。
+ページが何も書いていないことによる拒否は、「マニュアルが定めない動作」の登録簿の点です：`UXJ001` から `UXJ042`（[unspecified-behaviour.md](../../unspecified-behaviour.md#登録済みの点)）。
 
 - メッセージは、プログラムがそこで行うことの後に、コード、点、調べたものを示します。
-- `[unspecified]` と `--unspecified` のどのレベルも受け入れません。文に取れる値がないためです。
+- `[unspecified]` と `--unspecified` のどのレベルも受け入れません。文に取れる値がないためです。値があるのは `UXJ029`、`UXJ030`、`UXJ032` から `UXJ035`、`UXJ039` から `UXJ042` の `unguaranteed` だけです。
 - 実行中に出会う点は実行前に決まるので、コンパイルしたプログラムも同じ文で拒否します。
 - テスト：`crates/cobaltite-interp/tests/unspecified_markup.rs` の `markup_points_are_refused_at_every_level` と、`apps/cobaltite-cli/tests/compile` の `markup-unspecified-mf`。
 
@@ -456,12 +456,25 @@ Micro Focus での、ポインタを含む `INITIALIZE`：
 
 Visual COBOL と Enterprise Developer の `JSON GENERATE`（GUID-EA039140、3.0 以降）と `JSON PARSE`（GUID-B0078DBA、5.0 以降）のページとその付録、コード（GUID-199F7690、GUID-77942915）、特殊レジスタ（HRLHLHCLANU020。`JSON-CODE` と `JSON-STATUS` は `S9(9) BINARY`）は IBM のものの翻訳です：数字とテキストの変換とトリミング、名前、エスケープ、`NAME`、`SUPPRESS`、`CONVERTING … BOOLEAN`、`OMITTED`、`COUNT`、`JSON-CODE` 1。そこで IBM の実装を使い、次の点が異なります：
 
-- テキストは UTF-8、国別の受け取り側なら UTF-16 です。`ENCODING`、`INDICATING`、`IGNORING`、`CONVERTING … NULL` はなく、エラーです。国別項目は[拒否されます](national-dbcs.md#micro-focus-の国別項目と-dbcs-項目)。
+- テキストは UTF-8、国別の受け取り側なら UTF-16 です。`ENCODING` はなく、エラーです。国別項目は[拒否されます](national-dbcs.md#micro-focus-の国別項目と-dbcs-項目)。
+- `INDICATING`、`IGNORING`、`CONVERTING … NULL` と集団項目の添字 `ALL` は、Visual COBOL 11.0（レベル 24）のとおりです（c5hUvFM3~REdTprn24lLIg、rO5PKRtYxXpyRfrc_2cbqw、ap9ZLBEBQgJvQ8RYDXbucA）：
+  - 句の働きは IBM 6.4 と同じです。`CONVERTING` のある項目に `IGNORING` を書くとエラーです。IBM では `NULL` からの変換のときだけエラーです。
+  - `JSON PARSE` の標識は集団項目の外にあってもかまいません。項目の名前がテキストにないときも「null ではない」の値が入ります。
+  - どのページも述べていないものは拒否します：標識の付いた null の後の `JSON-STATUS`、表より短い配列、標識への `NAME` や `SUPPRESS`、テキストにある標識の名前（`UXJ032` から `UXJ035` と `UXJ039` から `UXJ042`。`unguaranteed` に値があります）、互いに矛盾する句（`UXJ036`、`UXJ037`）、名前のある表への `ALL`（`UXJ038`）。[プログラムへの影響](../../using/json-null.md)。
 - `JSON PARSE` は `CONVERTING` のない `true` または `false` に `JSON-CODE` 105 を（IBM：107）、`SUPPRESS` が除く項目の名前に `JSON-STATUS` 2 を与えます（その付録 E）。その項目がないかのように扱います。
 - `JSON-CODE` には 102、103、107、108 がなく、`JSON-STATUS` 4 もありません。そこでプログラムの実行時に次を拒否します：JSON の値の後のテキスト、一つのオブジェクトに二度ある名前、配列である JSON テキスト。数字でない項目への JSON の数（IBM は整数として転記します）と、名前がテキストにない項目の `SUPPRESS`（唯一の例では名前があります）も拒否します。
-- `JSON GENERATE` はプログラムの実行時に次を拒否します：出現のない表（文のページは `[]` と書き、その付録 B は表を省くか `null` とします）、何も残さない `SUPPRESS`（3.0 と 4.0 は `null`、5.0 以降は `{}` と書きます）、英数字項目の ASCII 以外の文字（どのコードページから UTF-8 になるかを述べるページがありません）。実行前には `COMP-1` と `COMP-2` を拒否します。付録 C が `COMP-2` に与える PICTURE を自ら無効とし、`COMP-1` の丸め方も述べていないためです。`NAME` の ASCII 以外の名前は文字と同じ理由で拒否します。
-- `WITH DETAIL` は IBM と同じく拒否します：実行時のメッセージを書くためです。
 - データ名の先頭の `#` は JSON の名前に含まれません（Visual COBOL 11.0 の AseJ0ppO6JrB4gBS5rE5FA、c5hUvFM3~REdTprn24lLIg）。除かれるのは一つだけで、`XML GENERATE` でも同じです（Su1UnFQnEH6nn8hS27gU_Q）。`NAME` で指定した名前では残ります。それより古い版は触れておらず、ここでは同じ規則です。[プログラムへの影響](../../using/json-names.md)。
+- 出現のない表に、`JSON GENERATE` は `[]` を書きます（Visual COBOL 11.0 の c5hUvFM3~REdTprn24lLIg、一般規則 8。Enterprise Developer 12.0 のチュートリアルの出力、cpb1742952288102）。JSON GENERATE の付録 B（GUID-6466D4E3）は、そのような表だけを持つ集団項目を `null` とします。チュートリアルはその集団項目を `"children":{"child":[]}` と示すので、付録 B では決まりません。
+- `OCCURS DEPENDING ON` のある表の後の項目：
+  - 省略値の `NOODOSLIDE` では、`JSON GENERATE`、`JSON PARSE`、`XML GENERATE` はそのような項目のある集団項目を受け付けます。表は実際にある出現だけになり、後の項目はすべての出現の領域の後にあるままです（Enterprise Developer 2.1 の HRLHLHPDF40F）。`ODOSLIDE` では出現のすぐ後にあります。Java はこれにまだ対応していません。
+  - 出現の数は `OCCURS` の integer-1 から integer-2 まででなければなりません（同じページの一般規則 4b）。`1 TO` では、チュートリアルのとおり 0 でもかまいません（abk1742952287635）。それ以外の数では、実行がその文で終わります。[プログラムへの影響](../../using/json-tables.md)。
+  - `ODOSLIDE` がなければ、`DEPENDING ON` のある表を中に持つ表は拒否します（GUID-C0AA0079）。`MOVE` などほかの文での集団項目全体も、HRLHLHPDF40F にその長さの規則が二つあるため拒否します。
+  - 受け取り項目、`COUNT` の項目、テキストのどれかが、表に今はない出現の領域にあると、実行が終わります。その領域が集団項目の一部かどうかを述べるページがないためです（`UXJ031`）。
+- `JSON PARSE` はプログラムの実行時に、英数字項目への ASCII 以外の文字を拒否します。そこでのコードページを述べるページがないためです（`UXJ029`）。`--unspecified UXJ029=unguaranteed` はソースのエンコーディングで入れます。
+- `JSON GENERATE` はプログラムの実行時に次を拒否します：何も残さない `SUPPRESS`（3.0 と 4.0 は `null`、5.0 以降は `{}` と書きます）、英数字項目の ASCII 以外の文字（どのコードページから UTF-8 になるかを述べるページがありません）。実行前には `COMP-1` と `COMP-2` を拒否します。付録 C が `COMP-2` に与える PICTURE を自ら無効とし、`COMP-1` の丸め方も述べていないためです。`NAME` の ASCII 以外の名前は文字と同じ理由で拒否します。
+- `JSON PARSE WITH DETAIL` は、書くメッセージがなければ、この句がないときと同じに実行します（ap9ZLBEBQgJvQ8RYDXbucA）。
+  - `JSON-CODE` や `JSON-STATUS` の理由ごとに一つのメッセージがあり、どこに、どの順で書かれ、オフセットをどう数えるかを述べるページがありません（`UXJ030`）。そのとき実行はこの文で終わります。
+  - `--unspecified UXJ030=unguaranteed` は警告を出し、コードの表（XFDxownIyb4srCaYz71Jpw、fuBtLnZ~pzGPW_x~V7aQ5g）の文をエラー出力に書きます。
 
 ### Micro Focus の XML
 
@@ -470,7 +483,7 @@ Visual COBOL と Enterprise Developer の `JSON GENERATE`（GUID-EA039140、3.0 
 - `XML PARSE` は `&` を含む文書をプログラムの実行時に拒否します：参照について `XMLPARSE` のページは、ネイティブコードの `COMPAT` がそれを別のイベントとして返し、JVM の `XMLSS` がテキストとつなげることしか述べておらず、ネイティブコードの `XMLSS` がどうするかは書かれていません。宣言されていない接頭辞も拒否します：IBM はこれに警告を返しますが、XMLSS のコード（HRLHLHAXME01）には戻りコード 0、`C`、10、18 しかありません。一致しない終了タグは IBM と同じく `000C3035` です。
 - `XML GENERATE` は XML が持てない文字を、`hex.` に名前を続けた要素にバイトの 16 進で書きます。IBM と同じですが、`XML-CODE` は 0 のままです。400 が唯一のコードだからです。16 進の数字がすべて 0 から 9 のバイトだけをこのように書きます。英字が大文字か小文字か、属性と内容ではどうするかをページが述べていないためです。それ以外はプログラムの実行時に拒否します。
 - `ENCODING` は注記にすぎず、テキストは UTF-8 です。国別の項目、`RETURNING NATIONAL`、`XML-NTEXT`、`XML-NNAMESPACE`、`XML-NNAMESPACE-PREFIX` は[拒否します](national-dbcs.md#micro-focus-の国別項目と-dbcs-項目)。
-- ページが述べていないため拒否するもの：`WITH XML-DECLARATION`（エンコーディングは国別の受け取り側についてしか書かれていない）；中身のない要素（`XML GENERATE` がプログラムの実行時に拒否する）；`xml` で始まる名前（数字で始まる名前に `_` が付くことしか書かれていない）；ASCII 以外の文字；JSON と同じく `COMP-1`、`COMP-2`、出現のない表。
+- ページが述べていないため拒否するもの：`WITH XML-DECLARATION`（エンコーディングは国別の受け取り側についてしか書かれていない）；中身のない要素（`XML GENERATE` がプログラムの実行時に拒否する）；`xml` で始まる名前（数字で始まる名前に `_` が付くことしか書かれていない）；ASCII 以外の文字；JSON と同じく `COMP-1` と `COMP-2`；出現のない表（`UXJ002`）。
 
 Enterprise Developer と Visual COBOL 3.0〜11.0 のページ（`XML GENERATE`、HRLHLHPDFC0G。`XML PARSE`、HRLHLHPDFC0F。`XMLPARSE`、GUID-958A71F1。特殊レジスタ、HRLHLHCLANU020）を読み、これらの点で一致しています。未解決の 4 点はどれにも書かれていません：
 
@@ -1242,7 +1255,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | `PIC X` と `PIC U` の `DYNAMIC LENGTH` | ✘ すべての方言でページを挙げて拒否：この項目の長さは実行時にゼロから `LIMIT` まで変わり、それを含む集団項目も同じです（IBM：Enterprise COBOL 6.4 Language Reference、pp. 177、195–196；Micro Focus：Visual COBOL 7.0 から 12.0 の GUID-281996F7；Hitachi：COBOL2002 言語 拡張仕様編 3021-3-605-60、22.5.1、p. 435；その他：ISO/IEC 1989:2014、13.18.19）。レイアウトはなく、`check` は `check.layout.length` を報告します。cobc 3.2 にはこの句がありません（どの `-std` でも構文エラー）。テスト：`crates/cobaltite-interp/tests/dynamic_length.rs` |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ [上述](#ポインタ)を参照 |
 | 集団項目の終わりにある `OCCURS DEPENDING ON` | ✔ `LINKAGE SECTION` の外の表で、その個数がその表を持つ集団項目であるものは、どの文も使わなくても実行前に拒否します：`A is not an integer`（HRLHLHPDF40F） |
-| 後に何かが続く、または表の中にある `OCCURS DEPENDING ON` | ✔ IBM について：後にあるものは出現数とともに移動し、出現の長さはその中にあるものの長さになる。GnuCOBOL の `-std=ibm` では後に何かが続く場合だけで、レコードに `REDEFINES` がある場合は不可（cobc 3.2 がその場合に項目を見つけないため）。その他については不可：cobc は `-std=default` ではこれを拒否し、`-std=mf` では一貫していない。レコードに `SYNCHRONIZED` の 2 進項目もある場合、`RENAMES` の中、ファイルのキーとして、報告書の中、添字 `ALL` を伴う場合は不可。そのような項目の `INITIALIZE` は IBM ではエラー |
+| 後に何かが続く、または表の中にある `OCCURS DEPENDING ON` | ✔ Micro Focus の `ODOSLIDE`。省略値の `NOODOSLIDE` では後の項目について、集団項目全体は `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` だけ。✔ IBM について：後にあるものは出現数とともに移動し、出現の長さはその中にあるものの長さになる。GnuCOBOL の `-std=ibm` では後に何かが続く場合だけで、レコードに `REDEFINES` がある場合は不可（cobc 3.2 がその場合に項目を見つけないため）。GnuCOBOL のそれ以外は不可：cobc は `-std=default` ではこれを拒否し、`-std=mf` では一貫していない。レコードに `SYNCHRONIZED` の 2 進項目もある場合、`RENAMES` の中、ファイルのキーとして、報告書の中、添字 `ALL` を伴う場合は不可。そのような項目の `INITIALIZE` は IBM ではエラー |
 | `GLOBAL` のデータ、ファイル、宣言部分 | ✔ |
 | `EXTERNAL` データ | ✔ IBM では `VALUE` 付きは不可 |
 | `EXTERNAL` ファイル | ✔ すべてのプログラムが同じように記述し（[パスの共有のしかた](#1-つのパスで開いた-2-つの-micro-focus-ファイル)は違っていてもかまいません）、その名前、キー、長さを持つ項目も `EXTERNAL` である場合 |

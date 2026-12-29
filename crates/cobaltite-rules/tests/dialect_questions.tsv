@@ -28,7 +28,7 @@ crates/cobaltite-ir/src/functions.rs	syntax split at ':'	2
 crates/cobaltite-ir/src/lower.rs	"MF:	1
 crates/cobaltite-ir/src/lower.rs	is_micro_focus	1
 crates/cobaltite-ir/src/lower.rs	syntax split at ':'	5
-crates/cobaltite-ir/src/markup.rs	is_micro_focus	20
+crates/cobaltite-ir/src/markup.rs	is_micro_focus	12
 crates/cobaltite-ir/src/national.rs	is_exact	1
 crates/cobaltite-ir/src/national.rs	is_micro_focus	6
 crates/cobaltite-ir/src/national.rs	mf_level	3

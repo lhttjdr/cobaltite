@@ -32,6 +32,10 @@ impl Translator<'_> {
             }
             if let Some(field) = crate::markup::register(p) {
                 self.markup_registers.insert(field);
+                // It can have a value which no page tells, whose use ends the program.
+                if cobaltite_ir::undefined::is_json_status(p) && cobaltite_ir::undefined::untold(self.ir).next().is_some() {
+                    return Ok(format!("CobolMarkup.told({field})"));
+                }
                 return Ok(field.into());
             }
             if p.name == "LINAGE-COUNTER" {

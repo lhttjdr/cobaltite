@@ -317,7 +317,9 @@ impl<'a> Finder<'a> {
             // These say where an item is, and how a table is sorted.
             "redefinesClause" | "renamesClause" | "keyIs" | "indexedBy" => return,
             // These say which items of a group JSON or XML has, and how.
+            // IGNORING of JSON PARSE only tells that they can stay as they are.
             "naming" | "typing" | "suppression" => return,
+            "ignoring" if node.is_node_named("jsonParseStatement") => return,
             "statement" => {
                 place.step = self.steps.get(&Rc::as_ptr(c)).copied().or(place.step);
             }
@@ -1076,6 +1078,9 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
             k if k.contains(" FROM") => Read,
             _ => Write,
         },
+        // The items of CONVERTING and INDICATING, those which tell whether there is a null, and the conditions of both.
+        ("jsonGenerateStatement", "converting" | "indicating") => Read,
+        ("jsonParseStatement", "converting" | "indicating") => Write,
         ("jsonParseStatement", "identifier") if keywords_before(s, &path[1]).contains(" INTO") => Write,
         ("xmlParseStatement" | "jsonParseStatement", "identifier") => Read,
         // [MF] The item of INVOKE ... AS, which "setValue" sets (clintr0k).

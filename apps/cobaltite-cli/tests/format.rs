@@ -831,6 +831,17 @@ fn free_format_layout() {
     assert!(got.contains(&format!("\r\n{long}\r\n")), "{got}");
 }
 
+/// JSON PARSE WITH DETAIL (AseJ0ppO6JrB4gBS5rE5FA of Visual COBOL 11.0) stays with its statement, END-JSON has its own line.
+#[test]
+fn json_parse_with_detail_asej0ppo6jrb4gbs5re5fa() {
+    let parser = parser(ParserConfig { format: SourceFormat::FREE, ..ParserConfig::default() });
+    let program = |statement: &str| {
+        format!("identification division.\r\nprogram-id. FMT.\r\ndata division.\r\nworking-storage section.\r\n01 g pic x.\r\n01 d pic x(20).\r\nprocedure division.\r\n{statement}stop run.\r\n")
+    };
+    let expected = program("json parse d into g with detail\r\nend-json.\r\n");
+    assert_eq!(format_text(&parser, None, &program("json   parse d into g\r\n   with   detail end-json.\r\n")).as_deref(), Ok(expected.as_str()));
+}
+
 /// $SET SOURCEFORMAT switches the format within a file: each line is laid out in the format
 /// the parser gave it, and the directive lines stay as they were.
 #[test]

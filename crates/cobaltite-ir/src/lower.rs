@@ -169,6 +169,8 @@ pub(crate) struct Lowerer<'a> {
     pub lin_col: Option<(Place, Place)>,
     /// Those of XML and JSON, in the outermost program.
     pub registers: crate::markup::Registers,
+    /// Which programs of the source unit read JSON-STATUS, known in the outermost one.
+    pub(crate) status_readers: crate::markup::StatusReaders,
     pub asks_exceptions: std::cell::Cell<bool>,
     /// The arithmetic statement being lowered rounds all its receivers, see
     /// `rounds_after_floating` of the settings.
@@ -510,6 +512,7 @@ fn program<'a>(
         sort_return: None,
         lin_col: None,
         registers: Vec::new(),
+        status_readers: Default::default(),
         asks_exceptions: Default::default(),
         rounds_all: Cell::new(false),
         floats_by_statement: Cell::new(false),
@@ -2615,7 +2618,43 @@ impl<'a> Lowerer<'a> {
         let Some(&(area, record)) = self.records.get(&self.program.record_of(id)) else {
             return error(name, format!("not supported: {text}, as it does not have storage of its own, nor is it a parameter"));
         };
-        let (cut, slides) = self.slides(id, name)?;
+        let ends = self.slides(id, name)?;
+        self.placed(id, name, subscripts, (area, record), ends)
+    }
+
+    /// The item `id` for a statement which uses the items of a group one by one, as those for JSON and XML do. With
+    /// NOODOSLIDE a group with something after an OCCURS DEPENDING ON is all of its room then: such a table always has
+    /// "the maximum number of occurrences" and "the position of the data items following the table is not changed"
+    /// (HRLHLHPDF40F of Enterprise Developer 2.1). Other statements refuse the group, whose length the page tells in two
+    /// ways (`slides`). A table in another one needs ODOSLIDE (GUID-C0AA0079 of Visual COBOL 11.0).
+    pub(crate) fn place_by_items(&self, id: ItemId, name: &Tree, subscripts: Vec<Expression>) -> Result<Place> {
+        let stays = self.after_table() == Some(AfterTable::Stays) && self.program.items[id].renames.is_none();
+        let Some(&at) = self.records.get(&self.program.record_of(id)).filter(|_| stays) else {
+            return self.place_of(Some(Definition::Item(id)), name, subscripts);
+        };
+        let left_out = self.left_out_in(id, id, name)?;
+        let is_last = matches!(&left_out[..], [one] if one.within.is_empty()) && self.is_at_end(id);
+        if left_out.is_empty() || is_last {
+            return self.place_of(Some(Definition::Item(id)), name, subscripts);
+        }
+        if left_out.iter().any(|c| !c.within.is_empty()) || self.tables(id)?.iter().any(|t| self.varies(t.0)) {
+            return error(name, format!("not supported: {}, as an OCCURS DEPENDING ON is in another table, which needs ODOSLIDE", upper(name)));
+        }
+        self.placed(id, name, subscripts, at, (None, None))
+    }
+
+    /// Whether an item is behind a table with an OCCURS DEPENDING ON in its record, wherever the items there are.
+    pub(crate) fn follows_variable_table(&self, id: ItemId) -> bool {
+        let items = &self.program.items;
+        let Some(at) = items[id].layout.map(|l| l.offset) else { return false };
+        let record = self.program.record_of(id);
+        let is_before = |i: ItemId| items[i].layout.is_some_and(|l| l.offset + l.total() <= at);
+        (0..items.len()).any(|i| items[i].occurs.is_some_and(|o| o.variable) && self.program.record_of(i) == record && is_before(i))
+    }
+
+    /// The item `id` of the record at `at`, whose place and length vary as `ends` tells.
+    fn placed(&self, id: ItemId, name: &Tree, subscripts: Vec<Expression>, at: (Area, usize), ends: (Option<Cut>, Option<Slides>)) -> Result<Place> {
+        let (text, (area, record), (cut, slides)) = (upper(name), at, ends);
         let tables = self.tables(id)?;
         if tables.len() != subscripts.len() {
             let text = format!("{text} needs {} subscripts, not {}", tables.len(), subscripts.len());

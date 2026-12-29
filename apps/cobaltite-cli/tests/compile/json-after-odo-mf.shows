@@ -1,0 +1,6 @@
+008 ab..kkp.42
+{"G":{"T":["a","b"],"K":"kk","S":{"P":["p","."]},"Z":42}}
+<G><T>a</T><T>b</T><K>kk</K><S><P>p</P><P>.</P></S><Z>42</Z></G>
+{"G":{"T":[],"K":"kk","S":{"P":[]},"Z":42}}
+!GOES ON
+the number of occurrences of T is 5, and has to be from 0 to 4

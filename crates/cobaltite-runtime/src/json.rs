@@ -36,6 +36,27 @@ impl Json {
         r.spaces();
         if r.at < text.len() { Err(JsonError::Rest) } else { Ok(value) }
     }
+
+    /// Where reading `text` stops, which [`Json::parse`] finds not valid.
+    pub fn invalid_at(text: &[u8]) -> usize {
+        let mut r = Reader { text, at: 0 };
+        let _ = r.value(0);
+        r.at.min(text.len())
+    }
+
+    /// Where the value starts to which `path` leads in `text`, which [`Json::parse`] has read: for each object and array the
+    /// number of the pair or element, from 0.
+    pub fn place(text: &[u8], path: &[usize]) -> usize {
+        let mut r = Reader { text, at: 0 };
+        r.spaces();
+        for n in path {
+            if r.go_to(*n).is_err() {
+                break;
+            }
+            r.spaces();
+        }
+        r.at
+    }
 }
 
 struct Reader<'a> {
@@ -60,6 +81,26 @@ impl Reader<'_> {
         let is_it = self.text[self.at..].starts_with(what);
         self.at += if is_it { what.len() } else { 0 };
         is_it
+    }
+
+    /// From the start of an object or array to the value number `n` in it.
+    fn go_to(&mut self, n: usize) -> Read<()> {
+        let is_object = self.peek() == Some(b'{');
+        self.at += 1;
+        for i in 0..=n {
+            self.spaces();
+            if is_object {
+                self.string()?;
+                self.spaces();
+                self.needs(b':')?;
+            }
+            if i < n {
+                self.value(0)?;
+                self.spaces();
+                self.needs(b',')?;
+            }
+        }
+        Ok(())
     }
 
     fn needs(&mut self, what: u8) -> Read<()> {

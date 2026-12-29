@@ -1,0 +1,457 @@
+//! What a MOVE sends. It is taken once, before the first item gets it: a subscript, a reference modification or a
+//! function of the sender is evaluated only then ("MOVE statement", p. 429 of the Language Reference of Enterprise COBOL
+//! 6.4; HRLHLHPDFA02). Java reads the sender again for each item, unless one of them can change it: then it is in a local
+//! variable. By the rules of GnuCOBOL that is only for a sender with one of these, as measured with cobc 3.2.
+//!
+//! [MF] And how characters are moved to an item which starts within them (HRCDRHCDIR8G), which is only known when the
+//! program runs if a pointer or a subscript says where the items are.
+//!
+//! No page tells what a sender which shares its storage with an item is for the items after that one: Java does as the
+//! interpreter there. The places which decide that are `can_touch`, `is_taken` and `within` here, and `string` in
+//! `strings.rs`.
+
+use std::rc::Rc;
+
+use cobaltite_ir::{Expression, Operand, Place};
+use cobaltite_runtime::Kind;
+
+use crate::data::operand;
+use crate::encoded::quoted_text;
+use crate::numbers::{Num, PRIMARY};
+use crate::places::literal;
+use crate::syntax::Result;
+use crate::texts::Text;
+use crate::Translator;
+
+/// What the MOVE which is being written sends.
+pub(crate) struct Sent<'a> {
+    from: &'a Operand,
+    /// It is taken before the first item gets it.
+    is_taken: bool,
+    /// The line where that is done.
+    first: usize,
+    text: Option<Text>,
+    number: Option<Num>,
+    /// The variable with a number in floating point, as a place.
+    float: Option<Operand>,
+    /// [MF] Where it was when the MOVE started, for BYTE-MODE-MOVE to an item which starts within it: that moves what is
+    /// there then, which an item before that one can have changed.
+    place: Option<Place>,
+    /// [MF] The variable with how far after its start the item starts, with BYTE-MODE-MOVE.
+    distance: Option<String>,
+}
+
+/// Where something starts in its storage: some bytes, and what is only known when the program runs.
+#[derive(Clone)]
+struct Start {
+    bytes: i128,
+    more: Vec<String>,
+}
+
+/// Where the sender of a MOVE of Micro Focus is, before the first item gets it.
+struct Sender {
+    start: Option<Start>,
+    /// The code of its `Cobol.Area`.
+    area: Option<String>,
+    size: String,
+    name: String,
+}
+
+/// How an item can be within the sender.
+#[derive(Clone, Copy, PartialEq)]
+enum Within {
+    /// It is not, or it is as if it were not.
+    No,
+    /// They are in one record.
+    Record,
+    /// A pointer or a parameter says so.
+    Area,
+}
+
+impl<'a> Translator<'a> {
+    /// Whether two places can be the same storage: by their names, or as a pointer says where one of them is.
+    pub(crate) fn can_touch(&self, a: &Place, b: &Place) -> bool {
+        self.can_overlap(a, b) || self.world.can_overlap_by_pointer(self.id, a, b)
+    }
+
+    /// The statements for `MOVE from TO to`.
+    pub(crate) fn move_to_all(&mut self, from: &'a Operand, to: &[Place]) -> Result<()> {
+        let result = self.moves(from, to);
+        self.sent = None;
+        result
+    }
+
+    fn moves(&mut self, from: &'a Operand, to: &[Place]) -> Result<()> {
+        let is_taken = self.is_taken(from, to)?;
+        if is_taken {
+            for t in to {
+                if let Some(guard) = self.zoned_move_guard(from, t)? {
+                    self.method.line(guard);
+                }
+            }
+        }
+        let within = to.iter().map(|t| self.within(from, t)).collect::<Result<Vec<_>>>()?;
+        let place = match from {
+            Operand::Item(p) if is_taken && self.ir.byte_moves == Some(true) && within.iter().any(|w| *w != Within::No) => Some(self.place_now(p)?),
+            _ => None,
+        };
+        let zoned = self.zoned_area(from, to)?;
+        self.sent = Some(Sent { from, is_taken, first: self.method.lines.len(), text: None, number: None, float: None, place, distance: None });
+        let sender = self.sender(from, &within)?;
+        for (i, t) in to.iter().enumerate() {
+            let distance = self.check_within(sender.as_ref(), within[i], t)?;
+            if let Some(sent) = &mut self.sent {
+                sent.distance = distance.clone();
+            }
+            if !is_taken {
+                if let Some(guard) = self.zoned_move_guard(from, t)? {
+                    self.method.line(guard);
+                }
+            }
+            if let Some(area) = zoned.as_ref().filter(|_| self.is_refused_where_zoned_shares(from, t)) {
+                let item = self.area_at(t)?;
+                self.method.line(format!("if (Cobol.shareBytes({area}, {item})) throw new IllegalStateException({});", quoted_text(cobaltite_runtime::ZONED_OVERLAP)));
+            }
+            let code = self.moved(from, t)?;
+            self.method.line(code + ";");
+            if let (Some(distance), Some(sender), true) = (distance, &sender, i + 1 < to.len()) {
+                self.method.line(format!("Cobol.notMovedOver({distance}, {}, {});", sender.size, sender.name));
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether an item but the last can change what is moved, which then is taken before.
+    fn is_taken(&mut self, from: &Operand, to: &[Place]) -> Result<bool> {
+        let Some((_, before)) = to.split_last().filter(|(_, before)| !before.is_empty()) else { return Ok(false) };
+        let p = match from {
+            Operand::Function(_) => return Ok(true),
+            Operand::Item(p) => p,
+            _ => return Ok(false),
+        };
+        let mut sources = Vec::new();
+        operand(from, &mut sources);
+        let is_whole = |q: &Place| q.part.is_none() && q.cut.is_none();
+        // cobc 3.2 reads an item without a subscript or reference modification again for each item (CALLS-603 to 605).
+        if self.ir.rules.surroundings == cobaltite_ir::Surroundings::GnuCobol && is_whole(p) && p.subscripts.is_empty() {
+            return Ok(false);
+        }
+        for t in before {
+            // An item which gets what it has does not change.
+            let is_itself = t.item == p.item && is_whole(t) && is_whole(p) && self.path(p)? == self.path(t)?;
+            if !is_itself && sources.iter().any(|s| self.can_touch(s, t)) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// Whether [GC] `run.zoned-moves = "by-characters"` refuses the MOVE where the item has some of the same storage, which only a
+    /// pointer tells: `zoned_move_guard` knows what the names tell.
+    fn is_refused_where_zoned_shares(&self, from: &Operand, t: &Place) -> bool {
+        let Operand::Item(p) = from else { return false };
+        self.world.run[self.id].zoned_moves == cobaltite_runtime::ZonedMoves::ByCharacters
+            && p.kind != t.kind
+            && crate::texts::moves_by_characters(&p.kind, &t.kind)
+            && !self.can_overlap(p, t)
+            && self.can_touch(p, t)
+            && [p, t].iter().all(|q| q.item.is_some_and(|i| self.is_viewed(i)))
+    }
+
+    /// The `Cobol.Area` of the sender where [`Self::is_refused_where_zoned_shares`] needs it, found once.
+    fn zoned_area(&mut self, from: &Operand, to: &[Place]) -> Result<Option<String>> {
+        let Operand::Item(p) = from else { return Ok(None) };
+        if !to.iter().any(|t| self.is_refused_where_zoned_shares(from, t)) {
+            return Ok(None);
+        }
+        let area = self.area_at(p)?;
+        if to.len() == 1 {
+            return Ok(Some(area));
+        }
+        let name = self.method.names.add("sender");
+        self.method.line(format!("Cobol.Area {name} = {area};"));
+        Ok(Some(name))
+    }
+
+    /// The place with everything which tells where it is, and how long, in local variables.
+    fn place_now(&mut self, p: &Place) -> Result<Place> {
+        let mut p = self.held_at(p)?;
+        if let Some(cut) = p.cut.clone() {
+            let count = self.count_in(&p, &cut)?;
+            let name = self.method.names.add("count");
+            self.method.line(format!("int {name} = {};", count.code));
+            let mut held = self.local_number(name);
+            if let Expression::Item(held) = &mut held {
+                // A count has no sign.
+                held.kind = Rc::new(Kind::Number(cobaltite_runtime::Number { signed: false, ..cobaltite_runtime::Number::counter(9) }));
+            }
+            p.cut = Some(Box::new(cobaltite_ir::Cut { count: held, ..*cut }));
+        }
+        Ok(p)
+    }
+
+    /// The characters which are moved, if `o` is what the MOVE sends, and it is taken before or moved over itself. `size` is for
+    /// figurative constants, as for [`Self::text`].
+    pub(crate) fn sent_text(&mut self, o: &Operand, size: usize) -> Result<Option<Text>> {
+        if !self.sent.as_ref().is_some_and(|s| std::ptr::eq(s.from, o) && (s.is_taken || s.distance.is_some())) {
+            return Ok(None);
+        }
+        let mut sent = self.sent.take().expect("there is one");
+        let text = self.text_of_sent(&mut sent, size);
+        self.sent = Some(sent);
+        text.map(Some)
+    }
+
+    fn text_of_sent(&mut self, sent: &mut Sent<'a>, size: usize) -> Result<Text> {
+        let text = match (&sent.text, sent.is_taken) {
+            (Some(text), _) => text.clone(),
+            (None, false) => self.text(sent.from, size)?,
+            (None, true) => {
+                let before = self.method.lines.len();
+                let mut text = self.text(sent.from, size)?;
+                if !text.is_constant {
+                    let name = self.method.names.add("sent");
+                    self.method.line(format!("String {name} = {};", text.full));
+                    let code = if text.code == text.full { name.clone() } else { format!("Cobol.strip({name})") };
+                    text = Text { code, full: name, ..text };
+                }
+                self.take_before(sent, before);
+                sent.text = Some(text.clone());
+                text
+            }
+        };
+        Ok(match (&sent.distance, &sent.place) {
+            (Some(distance), Some(place)) => {
+                let now = self.text_of(place)?.full;
+                with_full(format!("Cobol.movedOver({}, {now}, {distance})", text.full), text)
+            }
+            (Some(distance), None) => moved_over(text, distance),
+            (None, _) => text,
+        })
+    }
+
+    /// What the MOVE sends as a place in a local variable, if it is taken before and is a number in floating point, for the items which
+    /// take it as a number.
+    pub(crate) fn sent_float(&mut self, o: &Operand, to: &Place) -> Result<Option<Operand>> {
+        let is_number = matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) || matches!(&*to.kind, Kind::Edited(e) if e.is_numeric);
+        let Operand::Item(p) = o else { return Ok(None) };
+        if !is_number || !p.is_float() || to.part.is_some() || !self.sent.as_ref().is_some_and(|s| s.is_taken && std::ptr::eq(s.from, o)) {
+            return Ok(None);
+        }
+        let mut sent = self.sent.take().expect("there is one");
+        if sent.float.is_none() {
+            let before = self.method.lines.len();
+            let path = match self.path(p) {
+                Ok(path) => path,
+                Err(e) => {
+                    self.sent = Some(sent);
+                    return Err(e);
+                }
+            };
+            let name = self.method.names.add("sent");
+            self.method.line(format!("var {name} = {path};"));
+            let mut held = self.local_number(name);
+            if let Expression::Item(held) = &mut held {
+                (held.kind, held.size) = (p.kind.clone(), p.size);
+                sent.float = Some(Operand::Item(held.clone()));
+            }
+            self.take_before(&mut sent, before);
+        }
+        let float = sent.float.clone();
+        self.sent = Some(sent);
+        Ok(float)
+    }
+
+    /// The number which is moved, if `o` is what the MOVE sends and is a number.
+    pub(crate) fn sent_number(&mut self, o: &Operand) -> Result<Option<Num>> {
+        if !self.sent.as_ref().is_some_and(|s| s.is_taken && std::ptr::eq(s.from, o)) {
+            return Ok(None);
+        }
+        let Operand::Item(p) = o else { return Ok(None) };
+        let mut sent = self.sent.take().expect("there is one");
+        if sent.number.is_none() {
+            let before = self.method.lines.len();
+            let n = self.number(&Expression::Item(p.clone()));
+            let n = match n {
+                Ok(n) => n,
+                Err(e) => {
+                    self.sent = Some(sent);
+                    return Err(e);
+                }
+            };
+            let name = self.method.names.add("sent");
+            self.method.line(format!("{} {name} = {};", n.kind.name(), n.code));
+            sent.number = Some(Num { code: name, precedence: PRIMARY, ..n });
+            self.take_before(&mut sent, before);
+        }
+        let number = sent.number.clone();
+        self.sent = Some(sent);
+        Ok(number)
+    }
+
+    /// Puts the lines from `from` on, which take what is sent, before the first item gets it.
+    fn take_before(&mut self, sent: &mut Sent<'a>, from: usize) {
+        for (line, _) in self.method.lines.drain(from..) {
+            self.method.lines.insert(sent.first, line);
+            sent.first += 1;
+        }
+    }
+
+    // -- BYTE-MODE-MOVE of Micro Focus ---------------------------------------
+
+    /// Whether an item can start within the characters which are moved to it, after their start, so that Micro Focus
+    /// does not move them as they were (`forward_overlap` of cobaltite-runtime).
+    fn within(&self, from: &Operand, t: &Place) -> Result<Within> {
+        let (Some(_), Operand::Item(p)) = (self.ir.byte_moves, from) else { return Ok(Within::No) };
+        let is_characters = |k: &Kind| matches!(k, Kind::Text | Kind::RightText);
+        if !is_characters(&p.kind) || !is_characters(&t.kind) || !self.can_touch(p, t) {
+            return Ok(Within::No);
+        }
+        let is_record = p.area == t.area;
+        if let (true, Some(a), Some(b)) = (is_record, known_start(p), known_start(t)) {
+            if b <= a || a + p.size as i128 <= b {
+                return Ok(Within::No);
+            }
+        }
+        // Items which share storage by a pointer or as parameters are in areas (`sharing.rs`). A place which an OCCURS DEPENDING ON moves is
+        // refused before, for the whole program (`rules.rs`).
+        if !is_record && ![p, t].iter().all(|q| q.item.is_some_and(|i| self.is_viewed(i))) {
+            return self.no(format!("internal error: MOVE from {} to {}, which can be one storage and are not in areas", p.name, t.name));
+        }
+        Ok(if is_record { Within::Record } else { Within::Area })
+    }
+
+    /// Where the sender is, as far as the items need it.
+    fn sender(&mut self, from: &Operand, within: &[Within]) -> Result<Option<Sender>> {
+        let Operand::Item(p) = from else { return Ok(None) };
+        if within.iter().all(|w| *w == Within::No) {
+            return Ok(None);
+        }
+        let is_one = within.len() == 1;
+        let mut start = if within.contains(&Within::Record) { Some(self.start_of(p)?) } else { None };
+        if let Some(s) = start.as_mut().filter(|s| !is_one && !s.more.is_empty()) {
+            let name = self.method.names.add("start");
+            self.method.line(format!("int {name} = {};", s.more.join(" + ")));
+            s.more = vec![name];
+        }
+        let mut area = if within.contains(&Within::Area) { Some(self.area_at(p)?) } else { None };
+        if let Some(a) = area.as_mut().filter(|_| !is_one) {
+            let name = self.method.names.add("sender");
+            self.method.line(format!("Cobol.Area {name} = {a};"));
+            *a = name;
+        }
+        let mut size = match (&p.part, &p.cut) {
+            (Some(part), Some(cut)) => self.part_with_cut(p, part, cut)?.1,
+            (Some(part), None) => {
+                let whole = self.whole_size(p);
+                self.bounds(part, whole)?.1
+            }
+            (None, Some(cut)) => self.length_after(0, p, cut)?,
+            (None, None) => p.size.to_string(),
+        };
+        if !is_one && size.parse::<usize>().is_err() {
+            let name = self.method.names.add("size");
+            self.method.line(format!("int {name} = {size};"));
+            size = name;
+        }
+        Ok(Some(Sender { start, area, size, name: quoted_text(&p.name) }))
+    }
+
+    /// Writes what Micro Focus does before a MOVE to an item which can start within the sender. Gives the variable with
+    /// how far that is, if the characters are then moved one after the other.
+    fn check_within(&mut self, sender: Option<&Sender>, within: Within, t: &Place) -> Result<Option<String>> {
+        let Some(sender) = sender.filter(|_| within != Within::No) else { return Ok(None) };
+        let distance = match (&sender.start, &sender.area, within) {
+            (Some(start), _, Within::Record) => distance(start, &self.start_of(t)?),
+            (_, Some(area), _) => format!("Cobol.distance({area}, {})", self.area_at(t)?),
+            _ => unreachable!("the sender has what its items need"),
+        };
+        let (size, name) = (&sender.size, &sender.name);
+        if self.ir.byte_moves != Some(true) {
+            self.method.line(format!("Cobol.notWithin({distance}, {size}, {name});"));
+            return Ok(None);
+        }
+        if !matches!(&*t.kind, Kind::Text) {
+            self.method.line(format!("Cobol.notJustifiedWithin({distance}, {size}, {name});"));
+            return Ok(None);
+        }
+        let variable = self.method.names.add("distance");
+        self.method.line(format!("int {variable} = {distance};"));
+        Ok(Some(variable))
+    }
+
+    /// The characters which a READ or RETURN INTO moves, where the item can start within the record.
+    pub(crate) fn read_into(&mut self, from: &Operand, to: &Place, text: Text) -> Result<Text> {
+        let within = self.within(from, to)?;
+        let sender = self.sender(from, &[within])?;
+        let distance = self.check_within(sender.as_ref(), within, to)?;
+        Ok(match distance {
+            Some(distance) => moved_over(text, &distance),
+            None => text,
+        })
+    }
+
+    fn area_at(&mut self, p: &Place) -> Result<String> {
+        let item = p.item.expect("an item in an area");
+        self.area_of(item, &Place { cut: None, ..p.clone() })
+    }
+
+    /// Where a place starts, from the start of what has its record.
+    fn start_of(&mut self, p: &Place) -> Result<Start> {
+        let mut start = Start { bytes: p.address as i128, more: Vec::new() };
+        for s in &p.subscripts {
+            if let Some(n) = literal(&s.value) {
+                start.bytes += (n - 1) * s.stride as i128;
+                continue;
+            }
+            let index = format!("Objects.checkIndex({}, {})", self.index(&s.value)?, s.max);
+            start.more.push(if s.stride == 1 { index } else { format!("{index} * {}", s.stride) });
+        }
+        if let Some(part) = &p.part {
+            start.bytes -= 1;
+            match literal(&part.start) {
+                Some(n) => start.bytes += n,
+                None => {
+                    let code = self.integer(&part.start)?.code;
+                    start.more.push(if code.contains(' ') { format!("({code})") } else { code });
+                }
+            }
+        }
+        Ok(start)
+    }
+}
+
+/// The same, if it is known before the program runs.
+fn known_start(p: &Place) -> Option<i128> {
+    if p.slides.is_some() {
+        return None;
+    }
+    let offsets = p.subscripts.iter().map(|s| Some((literal(&s.value)? - 1) * s.stride as i128)).sum::<Option<i128>>()?;
+    let part = p.part.as_ref().map_or(Some(0), |part| Some(literal(&part.start)? - 1))?;
+    Some(p.address as i128 + offsets + part)
+}
+
+/// How far after `a` something starts which starts at `b`.
+fn distance(a: &Start, b: &Start) -> String {
+    let bytes = b.bytes - a.bytes;
+    let mut code = b.more.join(" + ");
+    if code.is_empty() || bytes != 0 {
+        code = match (code.is_empty(), bytes < 0) {
+            (true, _) => bytes.to_string(),
+            (false, false) => format!("{code} + {bytes}"),
+            (false, true) => format!("{code} - {}", -bytes),
+        };
+    }
+    a.more.iter().for_each(|m| code += &format!(" - {m}"));
+    code
+}
+
+/// Characters moved one after the other to an item which starts so far after their start.
+fn moved_over(text: Text, distance: &str) -> Text {
+    with_full(format!("Cobol.movedOver({}, {distance})", text.full), text)
+}
+
+/// The text with other code.
+fn with_full(full: String, text: Text) -> Text {
+    Text { code: format!("Cobol.strip({full})"), full, is_constant: false, ..text }
+}

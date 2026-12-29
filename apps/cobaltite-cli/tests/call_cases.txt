@@ -8113,3 +8113,1006 @@ b 0005
 a 0006
 r 0006
 after 0006
+=== calls-560 sender-subscript: MOVE a(i) TO b c(i), b at the address of i: the subscript of a is evaluated once (Enterprise COBOL 6.4 Language Reference, PDF p. 429)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 t value "1341".
+05 a pic 9 occurs 4.
+01 u value "0000".
+05 c pic 9 occurs 4.
+linkage section.
+01 b pic 9.
+procedure division.
+set address of b to address of i move a(i) to b c(i) display i u stop run.
+end program M.
+--- out
+30030
+=== calls-561 sender-subscript-mf: The same for Micro Focus (HRLHLHPDFA02)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 t value "1341".
+05 a pic 9 occurs 4.
+01 u value "0000".
+05 c pic 9 occurs 4.
+linkage section.
+01 b pic 9.
+procedure division.
+set address of b to address of i move a(i) to b c(i) display i u stop run.
+end program M.
+--- out
+30030
+=== calls-562 sender-own-subscript: MOVE a(b) TO b c(b), the example of the page, without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 429)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic 9 value 2.
+01 t value "1341".
+05 a pic 9 occurs 4.
+01 u value "0000".
+05 c pic 9 occurs 4.
+procedure division.
+move a(b) to b c(b) display b u stop run.
+end program M.
+--- out
+30030
+=== calls-563 sender-part-start: The start of the reference modification of the sender is changed by the first item (HRLHLHPDFA02)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 t value "abcd".
+05 a pic x occurs 4.
+01 n pic 9(2) value 1.
+01 o pic x(6).
+01 s pic x(7) value "3,4,1,2".
+01 k value "0000".
+05 c pic 9 occurs 4.
+01 v pic x(2) value "zz".
+linkage section.
+01 b pic x(1).
+procedure division.
+set address of b to address of i move t(i:1) to b o display i o stop run.
+end program M.
+--- out
+bb     
+=== calls-564 sender-part-length: The length of the reference modification of the sender is changed by the first item (Enterprise COBOL 6.4 Language Reference, PDF p. 429)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 t value "abcd".
+05 a pic x occurs 4.
+01 n pic 9(2) value 1.
+01 o pic x(6).
+01 s pic x(7) value "3,4,1,2".
+01 k value "0000".
+05 c pic 9 occurs 4.
+01 v pic x(2) value "zz".
+linkage section.
+01 b pic x(1).
+procedure division.
+set address of b to address of i move "2" to b move t(1:i) to b o display i o stop run.
+end program M.
+--- out
+aab    
+=== calls-565 sender-function: The first item changes the argument of the function which is moved (Enterprise COBOL 6.4 Language Reference, PDF p. 429)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(6).
+01 bg redefines b.
+05 b1 pic x(2).
+05 b2 pic x(4).
+procedure division.
+set address of b to address of x2 move function upper-case(x) to b y display y display x stop run.
+end program M.
+--- out
+ABCDEFGH
+abABCDEF
+=== calls-566 sender-function-redefined: The same, with REDEFINES (HRLHLHPDFA02)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8) value "abcdefgh".
+01 r redefines x.
+05 filler pic xx.
+05 b pic x(6).
+01 y pic x(8).
+procedure division.
+move function upper-case(x) to b y display x y stop run.
+end program M.
+--- out
+abABCDEFABCDEFGH
+=== calls-567 sender-function-subscript: A subscript in the argument of the function is changed (HRLHLHPDFA02)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 t value "abcd".
+05 a pic x occurs 4.
+01 y pic x.
+linkage section.
+01 b pic x.
+procedure division.
+set address of b to address of i move function upper-case(a(i)) to y b display y i stop run.
+end program M.
+--- out
+BB
+=== calls-568 byte-mode-at-address: BYTE-MODE-MOVE: an item, a part, a group which starts within the sender by a pointer, and two parts of one item (HRCDRHCDIR8G)
+--- status 0 dialect MF compiled yes java yes
+$set byte-mode-move
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(6).
+01 bg redefines b.
+05 b1 pic x(2).
+05 b2 pic x(4).
+procedure division.
+set address of b to address of x2 move x to b display x move "abcdefgh" to x move x to b(1:3) display x move "abcdefgh" to x move x to bg display x move "abcdefgh" to x move x(1:4) to x(3:4) display x stop run.
+end program M.
+--- out
+abababab
+ababafgh
+abababab
+abababgh
+=== calls-569 byte-mode-read-into: BYTE-MODE-MOVE: READ INTO an item which starts within the record (HRCDRHCDIR8G)
+--- status 0 dialect MF compiled yes java yes
+$set byte-mode-move
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization sequential.
+select g assign to "g.dat" organization sequential.
+select w assign to "w.dat".
+data division.
+file section.
+fd f.
+01 r pic x(8).
+fd g.
+01 h pic x(8).
+sd w.
+01 q pic x(8).
+working-storage section.
+01 y pic x.
+linkage section.
+01 b pic x(8).
+procedure division.
+open output f move "abcdefgh" to r write r close f open input f set address of b to address of r read f into b(3:6) display r stop run.
+end program M.
+--- out
+abababab
+=== calls-570 byte-mode-last-item: BYTE-MODE-MOVE: only the last item starts within the sender (HRCDRHCDIR8G)
+--- status 0 dialect MF compiled yes java yes
+$set byte-mode-move
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(6).
+01 bg redefines b.
+05 b1 pic x(2).
+05 b2 pic x(4).
+procedure division.
+set address of b to address of x2 move x to y b display y display x stop run.
+end program M.
+--- out
+abcdefgh
+abababab
+=== calls-571 granules-at-address: Without BYTE-MODE-MOVE an item which starts within the sender by a pointer (HRCDRHCDIR8G)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(6).
+01 bg redefines b.
+05 b1 pic x(2).
+05 b2 pic x(4).
+procedure division.
+set address of b to address of x2 move x to b display x stop run.
+end program M.
+--- out
+--- told
+to an item which starts within it, without BYTE-MODE-MOVE
+=== calls-572 granules-parts: Without BYTE-MODE-MOVE two parts of one item (HRCDRHCDIR8G)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8) value "abcdefgh".
+01 y pic x(8).
+procedure division.
+move x(1:6) to x(3:6) y display x y stop run.
+end program M.
+--- out
+--- told
+to an item which starts within it, without BYTE-MODE-MOVE
+=== calls-573 granules-read-into: Without BYTE-MODE-MOVE READ INTO an item which starts within the record (HRCDRHCDIR8G)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" organization sequential.
+select g assign to "g.dat" organization sequential.
+select w assign to "w.dat".
+data division.
+file section.
+fd f.
+01 r pic x(8).
+fd g.
+01 h pic x(8).
+sd w.
+01 q pic x(8).
+working-storage section.
+01 y pic x.
+linkage section.
+01 b pic x(8).
+procedure division.
+open output f move "abcdefgh" to r write r close f open input f set address of b to address of r read f into b(3:6) display r stop run.
+end program M.
+--- out
+--- told
+to an item which starts within it, without BYTE-MODE-MOVE
+=== calls-574 granules-corresponding: Without BYTE-MODE-MOVE the second MOVE of a MOVE CORRESPONDING (HRCDRHCDIR8G)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+05 q1 pic xx value "ab".
+05 q2 pic x(6) value "cdefgh".
+linkage section.
+01 u.
+05 q1 pic xx.
+05 q2 pic x(4).
+procedure division.
+set address of u to address of q2 of t move corresponding t to u display t stop run.
+end program M.
+--- out
+--- told
+to an item which starts within it, without BYTE-MODE-MOVE
+=== calls-575 granules-global: Without BYTE-MODE-MOVE the item is GLOBAL, and its address is set by the program around (HRCDRHCDIR8G)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x global value "abcdefgh".
+05 x1 pic xx.
+05 x2 pic x(6).
+01 y pic x(8).
+linkage section.
+01 b pic x(6) global.
+procedure division.
+set address of b to address of x2 call "I" display x y stop run.
+identification division.
+program-id. I.
+data division.
+procedure division.
+move x to b goback.
+end program I.
+end program M.
+--- out
+--- told
+to an item which starts within it, without BYTE-MODE-MOVE
+=== calls-576 granules-justified: BYTE-MODE-MOVE to a justified item which starts within the sender (HRCDRHCDIR8G)
+--- status stops dialect MF compiled yes java yes
+$set byte-mode-move
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(6) justified right.
+procedure division.
+set address of b to address of x2 move x to b display x stop run.
+end program M.
+--- out
+--- told
+to a justified item which starts within it
+=== calls-577 granules-more-items: BYTE-MODE-MOVE with an item after the one which starts within the sender (HRCDRHCDIR8G)
+--- status stops dialect MF compiled yes java yes
+$set byte-mode-move
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(6).
+01 bg redefines b.
+05 b1 pic x(2).
+05 b2 pic x(4).
+procedure division.
+set address of b to address of x2 move x to b y display y display x stop run.
+end program M.
+--- out
+--- told
+to more items after one which starts within it
+=== calls-578 apart-by-subscript: Two occurrences of a table, not the same when the program runs (HRCDRHCDIR8G)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 x value "1234".
+05 e pic x occurs 4.
+linkage section.
+01 b pic x.
+procedure division.
+set address of b to address of i move e(i) to b e(i) display x stop run.
+end program M.
+--- out
+1234
+=== calls-579 apart-by-part: Parts of one item which do not share a byte when the program runs (HRCDRHCDIR8G)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8) value "abcdefgh".
+01 i pic 9 value 5.
+procedure division.
+move x(1:4) to x(i:4) display x move x(i:2) to x(1:2) display x stop run.
+end program M.
+--- out
+abcdabcd
+abcdabcd
+=== calls-580 sender-changed: MOVE x TO b y, b within x by a pointer (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(6).
+01 bg redefines b.
+05 b1 pic x(2).
+05 b2 pic x(4).
+procedure division.
+set address of b to address of x2 move x to b y display y display x stop run.
+end program M.
+--- out
+abcdefgh
+ababcdef
+=== calls-581 sender-changed-back: MOVE b TO x y, b within x by a pointer (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(6).
+01 bg redefines b.
+05 b1 pic x(2).
+05 b2 pic x(4).
+procedure division.
+set address of b to address of x2 move b to x y display y display x stop run.
+end program M.
+--- out
+cdefgh  
+cdefgh  
+=== calls-582 sender-changed-parts: MOVE x(1:6) TO x(3:6) y, without an address (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8) value "abcdefgh".
+01 y pic x(8).
+procedure division.
+move x(1:6) to x(3:6) y display x y stop run.
+end program M.
+--- out
+ababcdefabcdef  
+=== calls-583 sender-changed-parts-back: MOVE x(3:6) TO x(1:6) y, without an address (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8) value "abcdefgh".
+01 y pic x(8).
+procedure division.
+move x(3:6) to x(1:6) y display x y stop run.
+end program M.
+--- out
+cdefghghcdefgh  
+=== calls-584 sender-changed-redefined: MOVE x TO b y, b redefines a part of x (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8) value "abcdefgh".
+01 r redefines x.
+05 filler pic xx.
+05 b pic x(6).
+01 y pic x(8).
+procedure division.
+move x to b y display x y stop run.
+end program M.
+--- out
+ababcdefabcdefgh
+=== calls-585 sender-changed-number: MOVE of a number, first to an item at its address (Enterprise COBOL 6.4 Language Reference, PDF p. 327)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(4) value 1234.
+01 y pic 9(4).
+linkage section.
+01 b pic 9(3).
+procedure division.
+set address of b to address of x move x to b y display y stop run.
+end program M.
+--- out
+1234
+=== calls-586 string-within: STRING of parts of x into b, b within x by a pointer (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(6).
+01 bg redefines b.
+05 b1 pic x(2).
+05 b2 pic x(4).
+procedure division.
+set address of b to address of x2 string x(1:3) x(4:3) delimited by size into b display x stop run.
+end program M.
+--- out
+ababcbcf
+=== calls-587 string-same: STRING of parts of x into b at the address of x (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(8).
+01 bg redefines b.
+05 b1 pic x(2).
+05 b2 pic x(6).
+procedure division.
+set address of b to address of x string x(4:3) x(1:3) delimited by size into b display x stop run.
+end program M.
+--- out
+defdefgh
+=== calls-588 string-delimiter: The first item of a STRING changes the delimiter of the second (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(6).
+01 bg redefines b.
+05 b1 pic x(2).
+05 b2 pic x(4).
+procedure division.
+set address of b to address of x2 string "zz" delimited by size "abczde" delimited by x2(1:1) into b display x stop run.
+end program M.
+--- out
+abzzabch
+=== calls-589 string-back: STRING of parts of b into x, b within x (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(6).
+01 bg redefines b.
+05 b1 pic x(2).
+05 b2 pic x(4).
+procedure division.
+set address of b to address of x2 string b(1:2) "-" b(1:2) delimited by size into x display x stop run.
+end program M.
+--- out
+cd--dfgh
+=== calls-590 string-pointer: STRING into the item of POINTER by a pointer (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(4).
+procedure division.
+set address of b to address of n string "12" "3" delimited by size into b with pointer n display n display x stop run.
+end program M.
+--- out
+0004
+abcdefgh
+=== calls-591 string-pointer-later: STRING with POINTER, whose second item is what the first one was put into (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(8).
+01 bg redefines b.
+05 b1 pic x(2).
+05 b2 pic x(6).
+procedure division.
+set address of b to address of x move 3 to n string "12" b(3:2) delimited by size into x with pointer n display n display x stop run.
+end program M.
+--- out
+0007
+ab1212gh
+=== calls-592 string-redefined: STRING into b, which redefines a part of its items, and into the item of POINTER (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8) value "abcdefgh".
+01 r redefines x.
+05 filler pic xx.
+05 b pic x(6).
+01 n pic 9(4) value 1.
+01 c redefines n pic x(4).
+procedure division.
+string x(1:3) x(4:3) delimited by size into b display x string "12" "3" delimited by size into c with pointer n display n stop run.
+end program M.
+--- out
+ababcbcf
+0004
+=== calls-593 string-overflow: The second item of such a STRING has no room: ON OVERFLOW, and the third is not taken (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(6).
+01 bg redefines b.
+05 b1 pic x(2).
+05 b2 pic x(4).
+procedure division.
+set address of b to address of x2 string x(1:3) x(1:4) "Q" delimited by size into b with pointer n on overflow display "over" not on overflow display "fits" end-string display n string x(1:3) x(6:3) delimited by size z delimited by " " into b on overflow display "over" not on overflow display "fits" end-string display x stop run.
+end program M.
+--- out
+over
+0007
+over
+ababaaba
+=== calls-594 string-function: A function and a part with a variable start in such a STRING (HRLHLHDPF60RU031)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(2) value "yz".
+linkage section.
+01 b pic x(6).
+01 bg redefines b.
+05 b1 pic x(2).
+05 b2 pic x(4).
+procedure division.
+set address of b to address of x2 move 4 to n string x(1:2) function upper-case(z) x(n:2) delimited by size into b display x stop run.
+end program M.
+--- out
+ababYZbY
+=== calls-595 cleared-target: MOVE SPACES to b before the STRING of x into b, b at the address of x (Enterprise COBOL 6.4 Language Reference, PDF p. 487)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(8).
+procedure division.
+set address of b to address of x move spaces to b string x(1:3) delimited by size into b display x stop run.
+end program M.
+--- out
+        
+=== calls-596 cleared-counter: MOVE 0 to n before INSPECT b TALLYING n, b at the address of n (HRLHLHPDF90C)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(4) value 1.
+linkage section.
+01 b pic x(4).
+procedure division.
+set address of b to address of n move 0 to n inspect b tallying n for all "0" display n stop run.
+end program M.
+--- out
+0004
+=== calls-597 number-by-pointer: DISPLAY of a number which got other characters through its address (HRLHLHPDF80D)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic 9(6) value 123456.
+linkage section.
+01 b pic x(6).
+procedure division.
+set address of b to address of x move "345,66" to b display x stop run.
+end program M.
+--- out
+345,66
+=== calls-598 gc-sender-subscript: MOVE a(i) TO b c(i), b at the address of i, GC (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 2.
+01 t value "1341".
+05 a pic 9 occurs 4.
+01 u value "0000".
+05 c pic 9 occurs 4.
+linkage section.
+01 b pic 9.
+procedure division.
+set address of b to address of i move a(i) to b c(i) display i u stop run.
+end program M.
+--- out
+30030
+=== calls-599 gc-sender-function: The first item changes the argument of the function which is moved, GC (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(6).
+01 bg redefines b.
+05 b1 pic x(2).
+05 b2 pic x(4).
+procedure division.
+set address of b to address of x2 move function upper-case(x) to b y display y display x stop run.
+end program M.
+--- out
+ABCDEFGH
+abABCDEF
+=== calls-606 gc-sender-parts: MOVE x(1:6) TO x(3:6) y, GC (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8) value "abcdefgh".
+01 y pic x(8).
+procedure division.
+move x(1:6) to x(3:6) y display x y stop run.
+end program M.
+--- out
+ababcdefabcdef  
+=== calls-601 gc-string-within: STRING of parts of x into b, b within x by a pointer, GC (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(6).
+01 bg redefines b.
+05 b1 pic x(2).
+05 b2 pic x(4).
+procedure division.
+set address of b to address of x2 string x(1:3) x(4:3) delimited by size into b display x stop run.
+end program M.
+--- out
+ababcbcf
+=== calls-602 gc-string-pointer: STRING into the item of POINTER by a pointer, GC (measured)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x.
+05 x1 pic x(2) value "ab".
+05 x2 pic x(6) value "cdefgh".
+01 y pic x(8).
+01 n pic 9(4) value 1.
+01 z pic x(3).
+linkage section.
+01 b pic x(4).
+procedure division.
+set address of b to address of n string "12" "3" delimited by size into b with pointer n display n display x stop run.
+end program M.
+--- out
+0004
+abcdefgh
+=== calls-607 sender-figurative: MOVE of figurative constants and ALL, without a pointer or a subscript (HRLHLHPDFA02)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(6).
+01 y pic x(4).
+01 h pic x(3).
+01 g.
+05 g1 pic x(2).
+05 g2 pic x(3).
+01 n pic 9(3).
+procedure division.
+move all "ab" to x move zeros to y move high-values to h move quote to g move zero to n
+display x "/" y "/" g "/" n if h = high-values display "high" end-if
+move all "xyz" to x y x(2:3) display x "/" y
+move low-values to h if h = low-values display "low" end-if stop run.
+--- out
+ababab/0000/"""""/000
+high
+xxyzyz/xyzx
+low
+=== calls-608 granules-now: BYTE-MODE-MOVE to a second item which starts within the sender, after the first one changed it (HRCDRHCDIR8G)
+--- status 0 dialect MF compiled yes java yes
+$set byte-mode-move
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(8) value "abcdefgh".
+procedure division.
+move x(3:6) to x(1:6) x(5:4) display x stop run.
+--- out
+cdefefef
+=== calls-609 gc-zoned-at-address: GC: MOVE of a zoned number to an item which a pointer puts elsewhere, then to one at its own address (measured)
+--- status stops dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(4) value 1234.
+01 m pic 9(4) value 5678.
+linkage section.
+01 b pic x(4).
+procedure division.
+set address of b to address of m move n to b display b
+set address of b to address of n move n to b display b stop run.
+--- out
+1234
+--- told
+shares bytes with it
+=== calls-610 sender-float: MOVE of COMP-2 to several items between records at addresses (Enterprise COBOL 6.4 Language Reference, PDF p. 429)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w1.
+05 pf comp-2 value 1.5e1.
+01 w2.
+05 qa pic 9(2).
+05 qc pic 9(2).
+05 qd comp-1.
+05 qe pic z9.9.
+linkage section.
+01 l1.
+05 lf comp-2.
+01 l2.
+05 pa pic 9(2).
+05 pc pic 9(2).
+05 pd comp-1.
+05 pe pic z9.9.
+01 l3 comp-2.
+procedure division.
+set address of l1 to address of w1 set address of l2 to address of w2 set address of l3 to address of w1
+move lf to pa pc pd pe display pa pc " " pe move pd to pa display pa
+move 7 to lf move lf to l3 pa display pa stop run.
+--- out
+1515 15.0
+15
+07
+=== calls-611 sender-float-subscript: MOVE e(i) TO i r f k, e COMP-2: the subscript is evaluated once (Enterprise COBOL 6.4 Language Reference, PDF p. 429)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+05 e comp-2 occurs 3.
+01 i pic 9.
+01 r pic 9(2).
+01 f comp-2.
+01 k pic z9.
+procedure division.
+move 11 to e(1) move 12 to e(2) move 13 to e(3) move 2 to i
+move e(i) to i r f k move f to i display r " " k " " i stop run.
+--- out
+12 12 2
+=== calls-612 sender-subscript-to-float: MOVE e(i) TO i f, f COMP-2 (Enterprise COBOL 6.4 Language Reference, PDF p. 429)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+05 e pic 9(2) occurs 3.
+01 i pic 9 value 2.
+01 f comp-2.
+01 r pic 9(2).
+procedure division.
+move "111213" to t move e(i) to i f move f to r display r stop run.
+--- out
+12
+=== calls-613 granules-variable: BYTE-MODE-MOVE from a part of a group of variable length to a part of it (HRCDRHCDIR8G)
+--- status 0 dialect MF compiled yes java yes
+$set byte-mode-move
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 5.
+01 g.
+05 n pic 9 value 5.
+05 t pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5abcde" to g move g(1:4) to g(i:2) display g
+move 3 to i move g(1:4) to g(i:4) display g stop run.
+--- out
+5abc5a
+5a5a5a
+=== calls-614 granules-variable-without: The same without BYTE-MODE-MOVE: apart, then within (HRCDRHCDIR8G)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 i pic 9 value 5.
+01 g.
+05 n pic 9 value 5.
+05 t pic x occurs 1 to 5 depending on n.
+procedure division.
+move "5abcde" to g move g(1:4) to g(i:2) display g
+move 3 to i move g(1:4) to g(i:4) display g stop run.
+--- out
+5abc5a
+--- told
+starts within it, without BYTE-MODE-MOVE

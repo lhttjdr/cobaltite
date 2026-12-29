@@ -4,6 +4,7 @@
 //! value of a number ([`MarkupLocate`]); an item of a group is found by the numbers of its
 //! occurrences, which the runtime gives it.
 
+use std::io::Write as _;
 use std::ops::Range;
 
 use cobaltite_description::executing::Problem;
@@ -45,6 +46,7 @@ pub enum MarkupText {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MarkupTable {
     pub count: u32,
+    pub min: u64,
     pub max: u64,
 }
 
@@ -158,8 +160,8 @@ impl Executes for MarkupRun<'_> {
         Ok(f(unsafe { bytes_mut(ptr, len) }))
     }
 
-    fn occurrences(&mut self, t: &MarkupTable) -> Result<(Option<i128>, u64), Problem> {
-        Ok((self.value(t.count).to_integer(), t.max))
+    fn occurrences(&mut self, t: &MarkupTable) -> Result<(Option<i128>, u64, u64), Problem> {
+        Ok((self.value(t.count).to_integer(), t.min, t.max))
     }
 
     fn text(&mut self, t: &MarkupText) -> Result<(Vec<u8>, bool), Problem> {
@@ -187,6 +189,16 @@ impl Executes for MarkupRun<'_> {
         let kind = self.kind(i).clone();
         // SAFETY: as `bytes`.
         statements::put_number(&kind, unsafe { bytes_mut(ptr, len) }, Decimal::new(n, 0), false, false)?;
+        Ok(())
+    }
+
+    fn tell(&mut self, line: &str) -> Result<(), Problem> {
+        writeln!(self.ctx_mut().errors, "{line}").map_err(Problem::Output)
+    }
+
+    fn leave_untold(&mut self, i: &u32, text: &str) -> Result<(), Problem> {
+        let (ptr, len) = self.located(*i, PLACE, &[]);
+        self.ctx_mut().undefined.mark_untold(ptr, len, text);
         Ok(())
     }
 
