@@ -1129,6 +1129,11 @@ impl Unit<'_> {
     }
 
     fn is_behind(&mut self, node: &Rc<Tree>, name: &str) {
+        // With a prototype in front it may stand behind (HRLHLHPDFX08); the prototype is what is not taken yet (`is_no_function`).
+        if self.model.programs.iter().any(|p| p.node.has_child("functionPrototype") && p.name == name) {
+            self.found.told.push((self.id, name.to_string()));
+            return;
+        }
         let text = format!("the function {name} is defined behind this program; it has to stand in front of it in the source (HRLHLHPDF206): move FUNCTION-ID to END FUNCTION {name} there");
         self.found.told.push((self.id, name.to_string()));
         self.wrong(node, ids::FUNCTIONS_NAME, text);

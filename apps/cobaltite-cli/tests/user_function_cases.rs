@@ -631,10 +631,13 @@ fn definitions_not_yet() {
         with(F, &[("FUNCTION-ID. F.", "FUNCTION-ID. MAX."), ("END FUNCTION F.", "END FUNCTION MAX."), (REPOSITORY, repository), ("MOVE F (X)", "COMPUTE Z = FUNCTION MAX (X). MOVE Z")])
     };
     let repository = |entries: &str| with(F, &[(REPOSITORY, &format!("REPOSITORY.\n{entries}"))]);
+    let function = &F[..F.find(PROGRAM).unwrap()];
     let all = vec![
         case("MUF-280", with(F, &[("FUNCTION-ID. F.", "FUNCTION-ID. F AS \"G\".")]), Refused("not supported yet: the function F has AS in FUNCTION-ID")),
         case("MUF-280", with(F, &[("FUNCTION-ID. F.", "FUNCTION-ID. F ENTRY-NAME IS COMPAT.")]), Refused("not supported yet: the function F has ENTRY-NAME")),
         case("MUF-280", with(F, &[("FUNCTION-ID. F.", "FUNCTION-ID. F IS PROTOTYPE."), ("F-BEGIN.\n    COMPUTE R = P + 1.\n    GOBACK.\n", "")]), Refused("not supported yet: the function F is a prototype")),
+        // The function behind the program is right then (HRLHLHPDFX08), so nothing else is told.
+        case("MUF-280", format!("{}{}{}", with(function, &[("FUNCTION-ID. F.", "FUNCTION-ID. F IS PROTOTYPE."), ("F-BEGIN.\n    COMPUTE R = P + 1.\n    GOBACK.\n", "")]), &F[function.len()..], function), Refused("not supported yet: the function F is a prototype")),
         case("MUF-280", with(F, &[("END FUNCTION F.", "END FUNCTION G.")]), Refused("not supported yet: the function F ends with END FUNCTION G")),
         case("MUF-280", many, Refused("not supported yet: the function F has more than 62 parameters")),
         case("MUF-280", repository("    FUNCTION F\n    FUNCTION F.\n"), Refused("not supported yet: the function F is named twice in REPOSITORY")),

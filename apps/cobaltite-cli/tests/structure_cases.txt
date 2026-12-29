@@ -795,8 +795,8 @@ END PROGRAM S.
 --- out
 0012
 === STR-044 a function definition, and its use (HRLHLHPDF101 (ED 2.1 en); HRLHLHPDF102 (ED 2.1 en); HRLHLHPDFX08 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
---- not yet not supported: F is not a program
+--- status 0 run yes compiled yes java no check no graph yes
+--- not yet not supported yet: the user function F in Java
 FUNCTION-ID. F.
 DATA DIVISION.
 LINKAGE SECTION.
@@ -822,7 +822,7 @@ END PROGRAM M.
 0024
 === STR-045 a function prototype before the program, the function behind it (HRLHLHPDF101 (ED 2.1 en); HRLHLHPDF102 (ED 2.1 en); HRLHLHPDFX08 (ED 2.1 en))
 --- status 0 run no compiled no java no check no graph yes
---- not yet not supported: F is not a program
+--- not yet not supported yet: the function F is a prototype
 FUNCTION-ID. F IS PROTOTYPE.
 DATA DIVISION.
 LINKAGE SECTION.
