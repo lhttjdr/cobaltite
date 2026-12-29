@@ -362,6 +362,21 @@ fn a_copy_which_is_not_done_stops_the_program_hrlhlhcomp02_hrlhlhcomp03_hrcdrhcd
     f.write("STATE.cbl", &replacing("REPLACE OFF."));
     good(refused, "GOOD");
 
+    // A section of USE FOR DEBUGGING in a program without WITH DEBUGGING MODE.
+    let section = |statement: &str| {
+        let declaratives = format!("       DECLARATIVES.\n       D SECTION.\n           USE FOR DEBUGGING ON ALL PROCEDURES.\n       E.\n           {statement}\n       END DECLARATIVES.\n       M SECTION.\n       P.\n");
+        replacing("").replace("       PROCEDURE DIVISION.\n", &format!("       PROCEDURE DIVISION.\n{declaratives}"))
+    };
+    f.write("STATE.cbl", &section("REPLACE ==GOOD-X== BY ==X==."));
+    f.tells(refused, "something is missing here: REPLACE");
+    good(runs, "GOOD");
+    f.write("STATE.cbl", &section("COPY \"SHOWS.CPY\"."));
+    f.write("SHOWS.CPY", "           DISPLAY \"not executed\".\n");
+    f.tells(refused, "something is missing here: COPY \"SHOWS.CPY\".");
+    good(runs, "GOOD");
+    f.remove("SHOWS.CPY");
+    f.tells(runs, "preprocessing: Missing copybook … something is missing here: COPY");
+
     // ++INCLUDE in a comment line.
     f.write("STATE.cbl", &replacing("").replace("           \n", "      *++INCLUDE MORE\n"));
     f.write("MORE.cpy", "       01 MORE PIC X.\n");

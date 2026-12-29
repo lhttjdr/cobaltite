@@ -70,7 +70,8 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | --- | --- | --- |
 | 上の例のように、データ記述項の句の後に `COPY` があり、`--preprocess` なし、または `expand = false` で実行するもの | `VALUE` や `OCCURS` など、コピーブックの内容がない項目 | `--preprocess` を付ける。プロジェクトでは `expand = false` を外す |
 | 同じプログラムで `--preprocess` があるが、コピーブックが見つからない、自分自身を複写する、または拒否されるもの | 同じ結果と、コピーブックについてのメッセージ | そのメッセージに従って直す |
-| PROCEDURE DIVISION の文の外に `REPLACE` があり、`--preprocess` なしで実行するもの | `REPLACE` の前のままのテキスト | `--preprocess` を付ける。何も変えない `REPLACE` なら取り除く。`REPLACE OFF` だけではプログラムは止まらない |
+| PROCEDURE DIVISION の文の外、または `WITH DEBUGGING MODE` のないプログラムの `USE FOR DEBUGGING` の節に `REPLACE` があり、`--preprocess` なしで実行するもの | `REPLACE` の前のままのテキスト | `--preprocess` を付ける。何も変えない `REPLACE` なら取り除く。`REPLACE OFF` だけではプログラムは止まらない |
+| そのような `USE FOR DEBUGGING` の節に `COPY` があり、`--preprocess` なしで実行するもの、またはコピーブックが見つからないもの | プログラムは実行され、その節は実行されない | `--preprocess` を付ける、またはコピーブックについてのメッセージに従って直す。その節を取り除いてもよい |
 | `PANVALET"2"` で注釈行に `++INCLUDE` があり、`--preprocess` なしで実行するもの | そのファイルがないプログラム | `--preprocess` を付ける。ただの注釈なら `NOPANVALET-INCLUDES-IN-COMMENTS` を設定する |
 
 **`check` と `lint` は続行し、読まなかったものがあることをファイルごとに 1 回だけ報告します。** コピーブックによって変わりうる結果は、問題（problem）ではなく「不確か」（uncertain）になります。確かな問題が残らなければ終了状態は 0 です。`check --json --for` は、プログラムを実行できないので 1 で終わります。
@@ -81,7 +82,7 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | 定義されていない名前 | 不確か：コピーブックにあるかもしれない |
 | レベル 01 のないレベル 05 など、記述項の順序の誤りが `COPY` の前にある | 問題、終了状態は 1 |
 | 同じ誤りが `COPY` の後にある | 不確か |
-| 集団項目の `PICTURE` や長さのない項目が、`COPY` の前または後にある | 不確か |
+| 集団項目の `PICTURE` や長さのない項目が、DATA DIVISION の `COPY` の前または後にある | 不確か |
 | 一度も使われない項目（`DAT010`）など、プログラム全体が必要なもの | 報告しない |
 
 ## 大文字と小文字のどちらで探すか

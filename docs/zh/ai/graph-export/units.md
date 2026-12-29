@@ -90,7 +90,7 @@
 
 - 因换行符而被接受的、没有手册规定的行为的点 `USR001` 或 `USR002`：`{"severity": "warning", "kind": "unspecified", "id", "name", "class", "level", "source", "text", "position"}`；
 - 其所在行后面还有文本的单独 CR：`{"severity": "warning", "kind": "source", "id": "check.source.lone-cr", "text", "position"}`；
-- 预处理的问题，如缺失或被拒绝的 copybook：`{"severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem", "text", "position"}`。`id` 是 `check --json` 给出的代码，`text` 是它的消息。对于没有带入 copybook 的 COPY 语句（缺失或被拒绝，图中为 `found: false`），`position` 的 `file`、`line`、`column` 就是其 `COPIES` 边的位置，紧挨着它的 `copybook:?<NAME>` 顶点（[顶点](README.md#顶点)）。
+- 预处理的问题，如缺失或被拒绝的 copybook：`{"severity": "warning", "kind": "preprocessing", "id": "check.preprocessing.problem", "text", "position"}`。`id` 是 `check --json` 给出的代码，`text` 是它的消息。对于没有带入 copybook 的 COPY 语句（缺失或被拒绝，图中为 `found: false`），`position` 的 `file`、`line`、`column` 就是其 `COPIES` 边的位置，紧挨着它的 `copybook:?<NAME>` 顶点（[顶点](README.md#顶点)）。不做预处理的文件（`expand = false`）对其中所有的 COPY、REPLACE 和 EXEC SQL INCLUDE 语句只有一条这样的警告，带有第一条语句的文本和 `position` 以及其余语句的数量；每条 COPY 语句仍有自己的 `COPIES` 边和顶点。
 - 解析器的消息，如不支持的行：`{"severity", "kind": "syntax", "id", "text", "position"}`，`id` 为 `check.syntax.warning`；源程序无法解析时 `severity` 为 `error`，`id` 为 `check.syntax.error`；
 - 使用 `strict` 时，方言没有的词：`{"severity": "error", "kind": "dialect", "id": "check.dialect.strict", "text", "position"}`。程序的图照常输出；
 - 分析程序时被接受的、没有手册规定的行为的其他点：`kind` 为 `unspecified`，形式与换行符的相同，只有 `file`。

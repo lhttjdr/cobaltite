@@ -1324,28 +1324,35 @@ impl Dialect {
     /// it, which can be anywhere; the options refuse it after the start of the first program. Those in the
     /// data division stay.
     pub fn drop_ignored_exec(&self, tree: &Rc<Tree>) {
-        if self.name != "MF" {
-            return;
+        for statement in self.ignored_exec(tree) {
+            if let (Some(around), Ok(i)) = (statement.parent(), usize::try_from(statement.child_index())) {
+                around.remove_child(i);
+            }
         }
-        let mut on = self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| by_switch("IGNOREEXEC", t, is)));
-        self.drop_exec_within(tree, &mut on);
     }
 
-    fn drop_exec_within(&self, tree: &Rc<Tree>, on: &mut bool) {
-        let mut i = 0;
-        while let Some(c) = tree.child(i as isize) {
+    /// The statements which [`Self::drop_ignored_exec`] takes out.
+    pub fn ignored_exec(&self, tree: &Rc<Tree>) -> Vec<Rc<Tree>> {
+        let mut out = Vec::new();
+        if self.name == "MF" {
+            let mut on = self.outside.is_some_and(|o| o.outside.iter().fold(false, |is, t| by_switch("IGNOREEXEC", t, is)));
+            self.ignored_exec_within(tree, &mut on, &mut out);
+        }
+        out
+    }
+
+    fn ignored_exec_within(&self, tree: &Rc<Tree>, on: &mut bool, out: &mut Vec<Rc<Tree>>) {
+        for c in tree.children() {
             if c.is_node_named("directive") {
                 if let Some(text) = set_text(&c) {
                     let text = self.outside.and_then(|o| o.expand(&text).ok()).unwrap_or(text);
                     *on = by_switch("IGNOREEXEC", &text, *on);
                 }
             } else if *on && c.is_node_named("statement") && c.children().iter().any(|e| e.name().is_some_and(|n| EXEC_STATEMENTS.contains(&n))) {
-                tree.remove_child(i);
-                continue;
+                out.push(c);
             } else {
-                self.drop_exec_within(&c, on);
+                self.ignored_exec_within(&c, on, out);
             }
-            i += 1;
         }
     }
 

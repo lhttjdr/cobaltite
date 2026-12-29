@@ -70,7 +70,8 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | --- | --- | --- |
 | `COPY` 写在数据描述项的子句后面（如上例），执行时没有 `--preprocess`，或者设了 `expand = false` | 数据项缺少副本中的内容，例如 `VALUE` 或 `OCCURS` | 加上 `--preprocess`；在项目中去掉 `expand = false` |
 | 同样的程序，加了 `--preprocess`，但副本找不到、复制了自己或被拒绝 | 同上，另有一条关于副本的消息 | 按那条消息改正 |
-| `REPLACE` 写在 PROCEDURE DIVISION 的句子之外，执行时没有 `--preprocess` | 按 `REPLACE` 之前的文本执行 | 加上 `--preprocess`；如果 `REPLACE` 什么也不改变，就把它去掉。单独的 `REPLACE OFF` 不会让程序停下 |
+| `REPLACE` 写在 PROCEDURE DIVISION 的句子之外，或者写在没有 `WITH DEBUGGING MODE` 的程序的 `USE FOR DEBUGGING` 节里，执行时没有 `--preprocess` | 按 `REPLACE` 之前的文本执行 | 加上 `--preprocess`；如果 `REPLACE` 什么也不改变，就把它去掉。单独的 `REPLACE OFF` 不会让程序停下 |
+| `COPY` 写在这样的 `USE FOR DEBUGGING` 节里，执行时没有 `--preprocess`，或者找不到副本 | 执行了程序，但不执行该节 | 加上 `--preprocess`，或者按关于副本的消息改正；也可以去掉该节 |
 | 设了 `PANVALET"2"`，注释行里有 `++INCLUDE`，执行时没有 `--preprocess` | 执行了缺少该文件的程序 | 加上 `--preprocess`；如果它只是注释，就设置 `NOPANVALET-INCLUDES-IN-COMMENTS` |
 
 **`check` 和 `lint` 会继续，并且对每个文件只报告一次有内容没有读取。** 副本可能改变的结果这时是“不确定”（uncertain），而不是问题（problem）。如果没有剩下确定的问题，退出状态是 0；`check --json --for` 以 1 结束，因为程序不能执行。
@@ -81,7 +82,7 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | 没有定义的名字 | 不确定：它可能在副本里 |
 | 描述项的顺序错误，例如 05 层前面没有 01 层，位于 `COPY` 之前 | 问题，退出状态为 1 |
 | 同样的错误，位于 `COPY` 之后 | 不确定 |
-| 组项带有 `PICTURE`，或者数据项没有长度，位于 `COPY` 之前或之后 | 不确定 |
+| 组项带有 `PICTURE`，或者数据项没有长度，位于 DATA DIVISION 的 `COPY` 之前或之后 | 不确定 |
 | 从未使用的数据项（`DAT010`），以及其他需要整个程序才能判断的结果 | 不报告 |
 
 ## 按什么大小写查找
