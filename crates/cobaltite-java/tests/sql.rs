@@ -59,6 +59,7 @@ const NOT_YET: &[(&str, &str)] = &[
     ("what_a_run_changed_through_odbc_usq055", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("what_a_run_may_have_changed_through_odbc_usq055", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("a_failed_run_rolls_back_through_odbc_ibk1742952485065", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
+    ("commit_at_another_connection_through_odbc_vky1742952484548_yfj1742952516683", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("connect_reset_with_changes_through_odbc_usq058", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("texts_of_minus_19701_and_19702_through_odbc_usq059", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),
     ("warnings_of_select_into_through_odbc_fne1742952527671", "OpenESQL through ODBC is not in the Java runtime yet (T0063 split, part 2: JDBC)"),

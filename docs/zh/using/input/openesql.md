@@ -465,6 +465,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
 - 带名称、`DEFAULT` 或宿主变量的 `SET CONNECTION` 使该连接成为当前连接，之后的语句都发往那里（SET CONNECTION，Visual COBOL 12.0 的 yfj1742952516683，11.0 的 HRDBRHESQL0W）。其他连接仍打开时当前连接被 `RESET` 之后，它也能再选定一个。测试 `set_connection_through_odbc_yfj1742952516683`。
   - 不是任何连接的名称是点 `USQ072`：-19701 和 -19702 都用于程序 "refers to a connection which does not exist" 的情况，两者的两种文本中都有 "Connection name not found"，没有页面说明出现哪一个（hqm1742952528237）。默认在任何东西执行之前拒绝；在 `unguaranteed` 下为 -19701 "Connection name not found"，并给出其警告，当前连接保持不变。
 - `COMMIT [WORK]` 和 `ROLLBACK [WORK]`。
+  - 它们针对当前连接，按上面的选项关闭该连接的游标。其他连接的游标保持打开：对它执行 `FETCH` 得到下一行，在 `SET CONNECTION` 之后也是如此；有 `ANSI92ENTRY` 时也不是 -19519。需要在此结束读取的程序，用 `CLOSE` 关闭该游标。测试 `commit_at_another_connection_through_odbc_vky1742952484548_yfj1742952516683`。
   - 自动提交关闭，因为默认是 `NOAUTOCOMMIT`（见上文）。`AUTOCOMMIT`、`TRANSACTION=AUTO` 和 `ESQLVERSION=2.0` 以打开自动提交（`SQL_AUTOCOMMIT_ON`）的方式连接，驱动程序提交每条语句（HRDBRHSQLO06、GUID-89019343、HRDBRHSQLO0K）。测试 `autocommit_through_odbc_hrdbrhsqlo06`。
   - 运行结束时没有被 `COMMIT` 或 `ROLLBACK` 结束的修改被回滚。没有页面说正常结束时怎样，所以这是点 `USQ055`（[手册未规定的行为](../../unspecified-behaviour.md)）：默认级别下运行随后以它的错误结束，`unguaranteed` 级别下给出它的警告。测试 `a_run_which_ends_in_a_transaction_through_odbc_usq055`。
   - 事务修改了什么，以 PostgreSQL 的回答为准：事务第一次写入或锁定行时才得到事务号（`txid_current_if_assigned`）。所以没有匹配行的 `UPDATE` 或 `DELETE`、只读的查询不算修改。调用了写入函数的查询和只锁定行的 `SELECT ... FOR UPDATE` 都会得到事务号，而 PostgreSQL 无法告知是哪一种：这时消息说这些语句“写入或锁定了行”。测试 `what_a_run_changed_through_odbc_usq055`。

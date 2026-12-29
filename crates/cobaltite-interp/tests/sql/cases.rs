@@ -16092,6 +16092,31 @@ fn set_connection_through_odbc_yfj1742952516683() {
     }
 }
 
+/// COMMIT and ROLLBACK through ODBC close the cursors of the connection where they run, the current one, and not those of another
+/// (COMMIT, vky1742952484548; SET CONNECTION, yfj1742952516683 of Visual COBOL 12.0): a cursor opened at one connection gives its next
+/// row after both at another, which CONNECT or SET CONNECTION made the current one, with ANSI92ENTRY too (pih1742952490398). One of the
+/// connection itself is closed: refused, and -19519 with ANSI92ENTRY.
+#[test]
+fn commit_at_another_connection_through_odbc_vky1742952484548_yfj1742952516683() {
+    let Some(c) = odbc_connection("commit_at_another_connection_through_odbc_vky1742952484548_yfj1742952516683") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let run = |directive: &str, procedure: &str| odbc_directive_outcome(directive, &toml, procedure, &c);
+    let rows = "SELECT 1 AS K UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 ORDER BY K";
+    let begin = format!(
+        "SQL{{DECLARE C1 CURSOR FOR {rows}}} SQL{{DECLARE C2 CURSOR FOR {rows}}}
+        SQL{{CONNECT 'cobaltite' IDENTIFIED BY 'cobaltite'}} SQL{{OPEN C1}} SQL{{FETCH C1 INTO :N}} DISPLAY SQLCODE N.
+        SQL{{CONNECT USING :CS AS B}} SQL{{COMMIT}} DISPLAY SQLCODE. SQL{{FETCH C1 INTO :N}} DISPLAY SQLCODE N.
+        SQL{{ROLLBACK}} SQL{{FETCH C1 INTO :N}} DISPLAY SQLCODE N.
+        SQL{{OPEN C2}} SQL{{SET CONNECTION DEFAULT}} SQL{{COMMIT}} SQL{{FETCH C2 INTO :N}} DISPLAY SQLCODE N."
+    );
+    let rows = "+0000000000+0001\n+0000000000\n+0000000000+0002\n+0000000000+0003\n+0000000000+0001\n";
+    let (out, result) = run("SQL", &format!("{begin} SQL{{FETCH C1 INTO :N}}."));
+    assert_eq!(out, rows, "{result:?}");
+    assert!(result.as_ref().unwrap_err().contains("not supported: FETCH of the cursor C1, which is not open, as the pages of OpenESQL give its SQLSTATE only with ANSI92ENTRY"), "{result:?}");
+    let ansi92 = format!("{begin} SQL{{FETCH C1 INTO :N}} DISPLAY SQLCODE ' ' SQLSTATE. SQL{{CONNECT RESET ALL}} DISPLAY SQLCODE.");
+    assert_eq!(run("SQL(ANSI92ENTRY)", &ansi92), (format!("{rows}-0000019519 24000\n+0000000000\n"), Ok(0)));
+}
+
 /// A cursor declared STATIC or KEYSET through ODBC asks the driver for that scroll option before its
 /// query runs (DECLARE CURSOR, vrs1742952484075 of Visual COBOL 12.0), and FETCH NEXT, PRIOR, FIRST
 /// and LAST go where they say; where there is no row, "SQLCODE is set to 100 and SQLSTATE is set to
