@@ -286,7 +286,7 @@ COBOL 85 的 1989 年修正（ISO 1989:1985/Amd 1）的 42 个函数，就是 CO
 
 同样被拒绝的有：含非 ASCII 字符的货币字符串（这里数字以 ASCII 编辑），以及 Java 后端，其编辑中符号只代表它自己（cobaltite-interp 中的测试 `currency_signs`）。
 
-`NUMVAL-F` 和 `TEST-NUMVAL-F` 实参的符号可以放在哪里，由规则 `run.numval-f-sign` 决定。IBM 和 Micro Focus 为 `"before"`：它们的页面只把符号画在数之前（SC27-8713-03 第 609 页；GUID-5166B535 和 GUID-65449310），因此 `1.5-` 和 `12CR` 在那里不是数，`TEST-NUMVAL-F` 给出符号的位置。GnuCOBOL 为 `"before-or-after"`，用 cobc 3.2 实测（`PROBE63`，`-std=default`、`ibm` 和 `mf`）：没有指数时，符号可以在数之后，也可以是 `CR` 或 `DB`，与 `NUMVAL` 相同。COBOL 85 标准没有 `NUMVAL-F`；`ISO1985` 与 IBM 一样为 `"before"`。
+`NUMVAL-F` 和 `TEST-NUMVAL-F` 实参的符号可以放在哪里，由规则 `run.numval-f-sign` 决定。IBM 为 `"before"`，Micro Focus 为 `"before-and-in-exponent"`：它们的页面只把符号画在数之前（SC27-8713-03 第 609 页；GUID-5166B535 和 GUID-65449310），因此 `1.5-` 和 `12CR` 在那里不是数，`TEST-NUMVAL-F` 给出符号的位置。Micro Focus 的语法图没有绕过指数符号的路径：`1.5E+3` 是数，`1.5E3` 不是，指数前超过 16 位的也不是（[应该修改什么](../../using/strings-functions.md)）。GnuCOBOL 为 `"before-or-after"`，用 cobc 3.2 实测（`PROBE63`，`-std=default`、`ibm` 和 `mf`）：没有指数时，符号可以在数之后，也可以是 `CR` 或 `DB`，与 `NUMVAL` 相同。COBOL 85 标准没有 `NUMVAL-F`；`ISO1985` 与 IBM 一样为 `"before"`。
 
 对 GnuCOBOL，整数指数的乘方保留全部数字，其他的有 96 位，`2 ** 3 ** 2` 为 2 ** 9。对 IBM 则为 8 ** 2，带小数的指数使整个表达式以浮点计算，结果为最接近精确值的数。否则，按 Programming Guide 所述，结果在截去某些位之前保留全部数字。指数中含有除法或 `**` 时，在 IBM 下会被拒绝。如果没有结果，例如 `0 ** 0` 或 `(-3) ** 0.5`，会产生长度溢出错误；没有 `ON SIZE ERROR` 时，按 IBM 的手册所述继续执行，但不输出其消息，与 cobc 3.2 相同。条件中出现这种情况时，对 GnuCOBOL 会使程序终止。如果两者都是字面量，cobc 3.2 将 `3 ** -1` 计算为 9，这一点不予遵循。
 

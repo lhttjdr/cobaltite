@@ -286,7 +286,7 @@ COBOL 85 の 1989 年の追補（ISO 1989:1985/Amd 1）の 42 の関数は、COB
 
 ほかに拒否するもの：ASCII にない文字を含む通貨文字列（ここでは数値を ASCII で編集するため）と、記号がそれ自身を表す編集をする Java バックエンドです（cobaltite-interp のテスト `currency_signs`）。
 
-`NUMVAL-F` と `TEST-NUMVAL-F` の引数の符号をどこに置けるかは、規則 `run.numval-f-sign` が決めます。IBM と Micro Focus は `"before"` です。それらのページは符号を数値の前にだけ描いています（SC27-8713-03 の 609 ページ、GUID-5166B535 と GUID-65449310）。そのため `1.5-` や `12CR` はそこでは数値ではなく、`TEST-NUMVAL-F` は符号の位置を返します。GnuCOBOL は `"before-or-after"` で、cobc 3.2 で実測しました（`PROBE63`、`-std=default`、`ibm`、`mf`）。指数がなければ、`NUMVAL` と同じく符号を数値の後に置くことができ、`CR` や `DB` でもかまいません。COBOL 85 規格には `NUMVAL-F` がなく、`ISO1985` は IBM と同じく `"before"` です。
+`NUMVAL-F` と `TEST-NUMVAL-F` の引数の符号をどこに置けるかは、規則 `run.numval-f-sign` が決めます。IBM は `"before"`、Micro Focus は `"before-and-in-exponent"` です。それらのページは符号を数値の前にだけ描いています（SC27-8713-03 の 609 ページ、GUID-5166B535 と GUID-65449310）。そのため `1.5-` や `12CR` はそこでは数値ではなく、`TEST-NUMVAL-F` は符号の位置を返します。Micro Focus の構文図には指数の符号を通らない道がなく、`1.5E+3` は数値ですが `1.5E3` は数値ではなく、指数の前が 16 桁を超えるものも数値ではありません（[何を直すか](../../using/strings-functions.md)）。GnuCOBOL は `"before-or-after"` で、cobc 3.2 で実測しました（`PROBE63`、`-std=default`、`ibm`、`mf`）。指数がなければ、`NUMVAL` と同じく符号を数値の後に置くことができ、`CR` や `DB` でもかまいません。COBOL 85 規格には `NUMVAL-F` がなく、`ISO1985` は IBM と同じく `"before"` です。
 
 GnuCOBOL では、整数の指数によるべき乗はすべての桁を持ち、その他は 96 桁を持ちます。また `2 ** 3 ** 2` は 2 ** 9 です。IBM では 8 ** 2 であり、小数部を持つ指数は式全体を浮動小数点のものにし、結果は正確な値に最も近いものになります。それ以外の場合は、Programming Guide のとおり、一部の桁が切り捨てられる前の結果はすべての桁を持ちます。除算や `**` を含む指数はそこでは拒否されます。`0 ** 0` や `(-3) ** 0.5` のように結果がない場合はサイズエラーになります。`ON SIZE ERROR` がない場合は、IBM のマニュアルのとおりに続行しますが、そのメッセージは出しません。これは cobc 3.2 と同じです。サイズエラーを含む条件は、GnuCOBOL ではプログラムを終了させます。cobc 3.2 は両方が定数の場合 `3 ** -1` を 9 と計算しますが、これには従いません。
 

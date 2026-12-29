@@ -2,6 +2,7 @@
 
 use cobaltite_ir::{Every, Expression, Given, NumberCall, NumberFunction, Operand, Operator, TextCall, TextFunction};
 use cobaltite_ir::style;
+use cobaltite_rules::NumvalFSign;
 use cobaltite_runtime::{Decimal, Elementary, Kind, Style, MAX_DIGITS};
 
 use crate::numbers::{limited, of_floating, power, without, Num, Type, ADDITIVE, MULTIPLICATIVE, PRIMARY, RANDOM_DECIMALS};
@@ -21,7 +22,7 @@ const ENDS: [i128; 8] = [0, 4, 6, 8, 10, 12, 14, 16];
 /// Longer than anything which DISPLAY shows of a function which gives a number.
 const SIZE_OF_SHOWN: usize = 128;
 
-/// How many NUMVAL-F takes for GnuCOBOL.
+/// How many NUMVAL-F takes for GnuCOBOL and Micro Focus.
 const DIGITS_OF_NUMVAL_F: usize = 38;
 
 impl Translator<'_> {
@@ -288,26 +289,28 @@ impl Translator<'_> {
                 Some((order, _)) => Num::new(format!("{order}.position({}.charAt(0)) + 1", text.full), ADDITIVE, Type::Int, 256, 0, false),
                 None => Num::new(format!("{}.charAt(0) + 1", text.full), ADDITIVE, Type::Int, 256, 0, false),
             },
-            NumberFunction::Numval => {
+            NumberFunction::Numval { comma } => {
+                let comma = if comma { "Comma" } else { "" };
                 let code = match &call.texts[..] {
                     [Given::One(sign)] => {
                         let sign = self.characters(sign, 1)?;
                         // By the rules of IBM spaces around it are an error; others leave them out.
                         let sign = if !self.ir.rules.is_limited() { format!("{}.trim()", sign.code) } else { sign.full };
-                        format!("Cobol.numvalC({}, {sign})", text.code)
+                        format!("Cobol.numvalC{comma}({}, {sign})", text.code)
                     }
-                    _ => format!("Cobol.numval({})", text.code),
+                    _ => format!("Cobol.numval{comma}({})", text.code),
                 };
                 // It has at most 18 digits, and all of them can be decimals.
                 let max = power(text.size.min(18) as u32 + 18);
                 Num::new(code, PRIMARY, Type::Big, max, 18, true)
             }
-            NumberFunction::NumvalError => return self.no("FUNCTION TEST-NUMVAL"),
-            NumberFunction::NumvalFloat if self.ir.rules.is_exact() => {
-                of_floating(format!("Functions.numvalF({}, {DIGITS_OF_NUMVAL_F}, {})", text.code, self.ir.rules.numval_f_signs_after))
+            NumberFunction::NumvalError { .. } => return self.no("FUNCTION TEST-NUMVAL"),
+            NumberFunction::NumvalFloat { comma } if self.keeps_digits() => {
+                let comma = if comma { "Comma" } else { "" };
+                of_floating(format!("Functions.numvalF{comma}({}, {DIGITS_OF_NUMVAL_F}, {})", text.code, signs_of_numval_f(&self.ir.rules)))
             }
-            NumberFunction::NumvalFloat => return self.no("FUNCTION NUMVAL-F"),
-            NumberFunction::NumvalFloatError => return self.no("FUNCTION TEST-NUMVAL-F"),
+            NumberFunction::NumvalFloat { .. } => return self.no("FUNCTION NUMVAL-F"),
+            NumberFunction::NumvalFloatError { .. } => return self.no("FUNCTION TEST-NUMVAL-F"),
             NumberFunction::StoredLength => return self.no("FUNCTION STORED-CHAR-LENGTH"),
             NumberFunction::IntegerOfFormatted(_) | NumberFunction::SecondsOfFormatted(_) | NumberFunction::FormattedError(_) => {
                 return self.no("a function which reads a formatted date or time");
@@ -317,7 +320,7 @@ impl Translator<'_> {
     }
 
     fn number_of_numbers(&mut self, call: &NumberCall) -> Result<Num> {
-        if self.ir.rules.is_exact() {
+        if self.keeps_digits() {
             if let Some(number) = self.approximated(call)? {
                 return Ok(number);
             }
@@ -675,8 +678,8 @@ fn function_name(function: NumberFunction) -> String {
 }
 
 impl Translator<'_> {
-    /// One which has no exact result, or RANDOM, by the rules of GnuCOBOL. Nothing for
-    /// others.
+    /// One which has no exact result, or RANDOM, by the rules of GnuCOBOL, and with 40 digits by those of Micro Focus
+    /// (the point UAR012). Nothing for others.
     fn approximated(&mut self, call: &NumberCall) -> Result<Option<Num>> {
         let (mut method, needs_decimals) = match call.function {
             NumberFunction::Elementary(e) => (elementary(e), false),
@@ -713,6 +716,7 @@ impl Translator<'_> {
         if call.function == NumberFunction::Random {
             return Ok(Some(Num::new(code, PRIMARY, Type::Big, power(RANDOM_DECIMALS) - 1, RANDOM_DECIMALS, false)));
         }
+        let code = if self.is_forty() { format!("Cobol.forty({code})") } else { code };
         let largest = all.iter().map(|n| n.whole).max().unwrap_or(0);
         // No result is larger than this.
         let whole = match call.function {
@@ -766,7 +770,7 @@ pub(crate) fn elementary(function: Elementary) -> &'static str {
 pub(crate) fn has_function_to_call_once(e: &Expression) -> bool {
     let is_it = |f: &NumberCall| match f.function {
         NumberFunction::Modulo | NumberFunction::Remainder => !matches!(&f.numbers[1], Given::One(e) if is_not_zero(e)),
-        NumberFunction::Numval
+        NumberFunction::Numval { .. }
         | NumberFunction::Factorial
         | NumberFunction::IntegerOfDate
         | NumberFunction::DateOfInteger
@@ -781,12 +785,21 @@ pub(crate) fn has_function_to_call_once(e: &Expression) -> bool {
     has_function(e, &is_it)
 }
 
+/// The last arguments of `numvalF`: whether the sign can come after the number, and whether an exponent has to have one.
+pub(crate) fn signs_of_numval_f(rules: &cobaltite_ir::Rules) -> &'static str {
+    match rules.numval_f_sign {
+        NumvalFSign::Before => "false, false",
+        NumvalFSign::BeforeAndInExponent => "false, true",
+        NumvalFSign::BeforeOrAfter => "true, false",
+    }
+}
+
 /// Whether it has no exact result, so that it can have any number of decimals.
 pub(crate) fn is_approximated(function: NumberFunction) -> bool {
     use NumberFunction::*;
     matches!(
         function,
-        Elementary(_) | Pi | Mean | Median | Midrange | Variance | StandardDeviation | Annuity | PresentValue | NumvalFloat
+        Elementary(_) | Pi | Mean | Median | Midrange | Variance | StandardDeviation | Annuity | PresentValue | NumvalFloat { .. }
     )
 }
 

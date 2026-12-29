@@ -46,7 +46,7 @@ pub fn places<'a>(operation: &'a Operation, program: Option<&'a Program>) -> Opt
             std::iter::once(into).chain(pointer).for_each(|p| place(p, &mut out));
         }
         Operation::Unstring { from, delimiters, into, pointer, tally } => {
-            place(from, &mut out);
+            operand(from, &mut out);
             delimiters.iter().for_each(|d| operand(&d.0, &mut out));
             for x in into {
                 std::iter::once(&x.to).chain(&x.delimiter).chain(&x.count).for_each(|p| place(p, &mut out));

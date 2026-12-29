@@ -1081,6 +1081,75 @@ fn binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943() {
     assert_eq!(shown(lowered_at(&source, "MF:VC-2.3-U2")), "000000000000000000001\n");
 }
 
+/// `source` in fixed format for another dialect.
+fn lowered_by(dialect: Dialect, source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let results = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap().parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options::of(dialect));
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+fn refused_by(dialect: Dialect, source: &str) -> Vec<String> {
+    lowered_by(dialect, source).map(|_| ()).unwrap_err()
+}
+
+/// `run.fractional-position`: a start or length with decimals is cut in fixed point and rounded in floating point
+/// (HRLHLHCLANU045F005); for other dialects the run stops there.
+#[test]
+fn positions_with_decimals_hrlhlhclanu045f005() {
+    let source = fixed("", "01 A PIC X(6) VALUE 'ABCDEF'.\n01 N PIC 9V9 VALUE 2.6.\n01 F COMP-2.", "MOVE N TO F.\nDISPLAY A(N:1).\nDISPLAY A(1:N).");
+    assert_eq!(shown(lowered_policy(&source, &[])), "B\nAB\n");
+    assert_eq!(shown(lowered_policy(&source.replace("(N:1)", "(F:1)").replace("(1:N)", "(1:F)"), &[])), "C\nABC\n");
+    for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+        let output = shown(lowered_by(dialect, &source));
+        assert!(output.starts_with("A(") && output.ends_with("is not within its 6 characters"), "{dialect:?}: {output}");
+    }
+}
+
+/// `run.unstring`: a piece goes into a number of any USAGE (HRLHLHPDFC0B), and a function which gives characters can be taken
+/// apart (HRLHLHPDF792); other dialects refuse both.
+#[test]
+fn unstring_into_any_usage_hrlhlhpdfc0b_hrlhlhpdf792() {
+    let data = "01 S PIC X(5) VALUE 'ab,12'.\n01 A PIC X(2).\n01 N PIC 9(3) COMP-3.\n01 D PIC 9(3).";
+    let number = fixed("", data, "UNSTRING S DELIMITED BY ',' INTO A N.\nMOVE N TO D.\nDISPLAY A D.");
+    let function = fixed("", data, "UNSTRING FUNCTION UPPER-CASE(S) DELIMITED BY ',' INTO A D.\nDISPLAY A D.");
+    assert_eq!(shown(lowered_policy(&number, &[])), "ab012\n");
+    assert_eq!(shown(lowered_policy(&function, &[])), "AB012\n");
+    for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+        assert_eq!(refused_by(dialect, &number), ["N has to have USAGE DISPLAY here"], "{dialect:?}");
+        assert_eq!(refused_by(dialect, &function), ["not supported: FUNCTION UPPER-CASE(S)"], "{dialect:?}");
+    }
+}
+
+/// `run.numval-comma`: with DECIMAL-POINT IS COMMA the comma is the point (HRLHLHPDF710, HRLHLHPDF711, GUID-5166B535); other
+/// dialects refuse the functions there.
+#[test]
+fn numval_with_decimal_comma_hrlhlhpdf710_hrlhlhpdf711_guid_5166b535() {
+    let source = |call: &str| fixed("", "01 D PIC 9(4)V9.", &format!("COMPUTE D = FUNCTION {call}.\nDISPLAY D."))
+        .replacen("DATA DIVISION.", "ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\n       DATA DIVISION.", 1);
+    for (call, expected) in [("NUMVAL('1,5')", "00015"), ("NUMVAL-C('1.234,5')", "12345"), ("NUMVAL-F('1,5E+1')", "00150")] {
+        assert_eq!(shown(lowered_policy(&source(call), &[])).trim_end(), expected, "{call}");
+        for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+            assert_eq!(refused_by(dialect, &source(call)), [format!("not supported: FUNCTION {call}")], "{dialect:?} {call}");
+        }
+    }
+}
+
+/// The point UAR019 (HRLHLHPDFC0B): UNSTRING without DELIMITED BY into a number whose USAGE is not DISPLAY is refused at every
+/// level, as no page tells how many characters it takes; with DELIMITED BY, and into a number of USAGE DISPLAY, it runs.
+#[test]
+fn unstring_without_delimited_by_into_comp_3_uar019_hrlhlhpdfc0b() {
+    for usage in ["COMP-3", "COMP", "COMP-5"] {
+        let data = format!("01 S PIC X(5) VALUE '12345'.\n01 N PIC 9(5) {usage}.\n01 D PIC 9(3).");
+        for levels in [&[][..], &["unguaranteed"], &["measured"]] {
+            let errors = lowered_policy(&fixed("", &data, "UNSTRING S INTO N."), levels).map(|_| ()).unwrap_err();
+            let point = "(UAR019 unspecified.arithmetic.unstring-size-of-number-mf, unknown:";
+            assert!(errors.iter().any(|e| e.starts_with("not supported: UNSTRING into N without DELIMITED BY") && e.contains(point) && e.ends_with("no level accepts it)")), "{levels:?}: {errors:?}");
+        }
+        assert_eq!(shown(lowered_policy(&fixed("", &data, "UNSTRING S DELIMITED BY ',' INTO N.\nMOVE N TO D.\nDISPLAY D.\nUNSTRING S INTO D.\nDISPLAY D."), &[])), "345\n123\n", "{usage}");
+    }
+}
+
 /// The point UDT046 (HRLHLHPDF40Q): BINARY (n) with fewer bytes than its picture needs is refused at every level, as
 /// no page tells what a number which does not fit becomes and no value is recorded; the refusal names the point.
 #[test]
@@ -5684,7 +5753,7 @@ fn arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c() {
 /// behaviour no manual settles with no value to take (crates/cobaltite-rules/unspecified/arithmetic.toml, ledger T0361):
 /// the program is refused when it is lowered, before anything runs, with the text the place had and the code, at the
 /// default level and at the others. The pages searched, by code: UAR002 HRLHLHPDF402 (DISPLAY) and HRLHLHCLANU014F002 (numeric literals);
-/// UAR003 GUID-01D331BD (COMP2) and 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3; UAR004 and UAR012
+/// UAR003 GUID-01D331BD (COMP2) and 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3; UAR004
 /// HRLHLPDF603S005 (Intermediate Results); UAR006 HRCDRHCDIR8R (FP-ROUNDING); UAR007 HRCDRHCDIR1U (CHECKDIV).
 #[test]
 fn arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrhcdir8r_hrcdrhcdir1u() {
@@ -5694,7 +5763,6 @@ fn arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrh
         ("", "01 N PIC 9(4)V99.\n01 Y PIC 9V9 VALUE 1.5.", "    DISPLAY 'NOT HERE'\n    COMPUTE N = 2 ** Y", "UAR004", "not supported: an exponent which may not be an integer, as it is not known which digits the power has for Micro Focus"),
         ("FP-ROUNDING\"VSC2\"", "01 N PIC 999.\n01 R PIC 9.", "    DISPLAY 'NOT HERE'\n    DIVIDE 7.5E0 BY 2 GIVING N REMAINDER R", "UAR006", "not supported: REMAINDER with FP-ROUNDING and a floating-point literal, as the manual does not tell whether the remainder is rounded"),
         ("CHECKDIV\"ACOS\"", "01 N PIC 99 VALUE 0.\n01 Q PIC 99.", "    DISPLAY 'NOT HERE'\n    DIVIDE 5 BY N GIVING Q NOT ON SIZE ERROR DISPLAY 'OK' END-DIVIDE", "UAR007", "not supported: NOT ON SIZE ERROR without ON SIZE ERROR with CHECKDIV\"ACOS\", as its page does not tell whether division by zero is then a size error (HRCDRHCDIR1U)"),
-        ("", "01 N PIC 9V9(4).", "    DISPLAY 'NOT HERE'\n    COMPUTE N = FUNCTION SQRT(2)", "UAR012", "not supported: SQRT, as it is not known which digits it has for Micro Focus"),
     ];
     for (set, data, procedure, code, place) in cases {
         let point = cobaltite_rules::unspecified::registry().point(code).unwrap_or_else(|| panic!("{code}"));
@@ -5709,6 +5777,36 @@ fn arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrh
             assert_eq!(error.contains("; measured was asked, but no source may be measured for MF;"), levels == ["UAR=measured"], "{code} {levels:?}: {error}");
         }
     }
+}
+
+/// UAR012: which digits a function with an approximate result has with ARITHMETIC"MF" is on no page (HRLHLPDF603S005, HRLHLHPDF71D).
+/// Refused by default before anything runs, each function by its name; at `unguaranteed` the result has 40 digits, with one
+/// warning. E and PI are on their pages (HRLHLHPDF70F, HRLHLHPDF715) and need no level.
+#[test]
+fn approximate_functions_uar012_hrlhlpdf603s005_hrlhlhpdf70f_hrlhlhpdf715() {
+    let data = "01 N PIC 9V9(17).";
+    let functions = [
+        ("ACOS", "(1)"), ("ANNUITY", "(0.1 2)"), ("ASIN", "(1)"), ("ATAN", "(1)"), ("COS", "(1)"), ("EXP", "(1)"), ("EXP10", "(0.5)"),
+        ("LOG", "(2)"), ("LOG10", "(2)"), ("MEAN", "(1 2)"), ("MEDIAN", "(1 2)"), ("MIDRANGE", "(1 2)"), ("PRESENT-VALUE", "(0.1 1)"),
+        ("RANDOM", "(1)"), ("SIN", "(1)"), ("SQRT", "(2)"), ("STANDARD-DEVIATION", "(1 2)"), ("TAN", "(1)"), ("VARIANCE", "(1 2)"),
+    ];
+    for (name, arguments) in functions {
+        let procedure = format!("    DISPLAY 'NOT HERE'\n    COMPUTE N = FUNCTION {name}{arguments}");
+        for levels in [&[][..], &["UAR012=refuse"], &["UAR012=measured"]] {
+            let errors = lowered_under(levels, "", data, &procedure).map(|_| ()).unwrap_err();
+            let expected = format!("not supported: {name}, as it is not known which digits it has for Micro Focus (UAR012 ");
+            assert!(errors.iter().any(|e| e.starts_with(&expected)), "{levels:?}: {errors:?}");
+        }
+        for level in ["unguaranteed", "UAR012=unguaranteed"] {
+            let programs = lowered_under(&[level], "", data, &procedure).unwrap();
+            assert_eq!(programs[0].unspecified_notices.iter().filter(|n| n.code == "UAR012").count(), 1, "{name}");
+        }
+    }
+    let root = "    COMPUTE N = FUNCTION SQRT(2) DISPLAY N\n    COMPUTE N = FUNCTION MEAN(1 2) DISPLAY N";
+    assert_eq!(shown(lowered_under(&["UAR012=unguaranteed"], "", data, root)), "141421356237309504\n150000000000000000\n");
+    let programs = lowered_under(&[], "", data, "    COMPUTE N = FUNCTION PI DISPLAY N\n    COMPUTE N = FUNCTION E DISPLAY N").unwrap();
+    assert!(programs[0].unspecified_notices.iter().all(|n| n.code != "UAR012"));
+    assert_eq!(shown(Ok(programs)), "314159265358979323\n271828182845904523\n");
 }
 
 /// `source` in free format, lowered with the levels of `--unspecified` in `levels`.

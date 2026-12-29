@@ -40,7 +40,7 @@ crates/cobaltite-ir/src/registers.rs	"RM:	1
 crates/cobaltite-ir/src/registers.rs	name of a dialect compared	1
 crates/cobaltite-ir/src/statements.rs	is_exact	1
 crates/cobaltite-ir/src/strings.rs	syntax split at ':'	2
-crates/cobaltite-java/src/functions.rs	is_exact	3
+crates/cobaltite-java/src/functions.rs	is_exact	1
 crates/cobaltite-java/src/numbers.rs	is_exact	2
 crates/cobaltite-java/src/rules.rs	is_exact	1
 crates/cobaltite-java/src/statements.rs	is_exact	2

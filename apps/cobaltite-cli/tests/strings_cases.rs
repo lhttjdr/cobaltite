@@ -355,3 +355,69 @@ fn strings_cases() {
     assert!(wrong.is_empty(), "{} of {} cases differ:\n{}", wrong.len(), cases.len(), wrong.join("\n\n"));
     fs::remove_dir_all(&work).unwrap();
 }
+
+const GUIDE: [&str; 3] = [
+    include_str!("../../../docs/using/strings-functions.md"),
+    include_str!("../../../docs/zh/using/strings-functions.md"),
+    include_str!("../../../docs/ja/using/strings-functions.md"),
+];
+
+/// What `cobaltite run`, a compiled program and Java do with a program of the guide, with the way; without LLVM not compiled.
+fn every_way(work: &Path, runtimes: &Runtimes, source: &str) -> Vec<(&'static str, Output)> {
+    let folders = WAYS.map(|w| work.join(w));
+    folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+    let id = source.split("PROGRAM-ID. ").nth(1).unwrap().split('.').next().unwrap();
+    fs::write(work.join("m.cbl"), source.replace(&format!("PROGRAM-ID. {id}."), "PROGRAM-ID. M.")).unwrap();
+    let case = Case {
+        id: "guide".into(),
+        title: String::new(),
+        ways: WAYS.map(|_| "right".to_string()),
+        source: String::new(),
+        out: None,
+        told: None,
+        told_java: None,
+        seen: None,
+        dialect: None,
+        edition: String::new(),
+        is_settled: true,
+        unguaranteed: None,
+    };
+    let mut all = vec![("run", cobaltite("run", &folders[0], &case, None).output().unwrap())];
+    if let Ok(options) = native::options() {
+        let made = cobaltite("compile", &folders[1], &case, None).args(options).args(["-o", "program"]).output().unwrap();
+        all.push(("compiled", match made.status.success() {
+            true => Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap(),
+            false => made,
+        }));
+    }
+    all.push(("java", in_java(&folders[2], work, runtimes, &case, None).output));
+    all
+}
+
+/// The examples of docs/using/strings-functions.md, the same in the three languages: NUMVAL-F stops at an exponent without a
+/// sign (GUID-5166B535, HRLHLHPDF790), and with one gives the number.
+#[test]
+fn the_guide_on_strings_and_functions_guid_5166b535() {
+    let [english, chinese, japanese] =
+        GUIDE.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
+    assert_eq!(english, chinese);
+    assert_eq!(english, japanese);
+    let [amount, message, ..] = &english[..] else { panic!("{english:?}") };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-strings-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let runtimes = Runtimes::default();
+    for (way, o) in every_way(&work, &runtimes, amount) {
+        assert!(!o.status.success() && o.stdout.is_empty(), "{way}: {}", shown(&o));
+        let told = if way == "java" { "1.5E3" } else { message.trim() };
+        assert!(String::from_utf8_lossy(&o.stderr).contains(told), "{way}: {}", shown(&o));
+    }
+    assert!(amount.contains("\"1.5E3\""));
+    for (way, o) in every_way(&work, &runtimes, &amount.replace("\"1.5E3\"", "\"1.5E+3\"")) {
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == "0150000", "{way}: {}", shown(&o));
+    }
+    let long = amount.replace("PIC X(8) VALUE \"1.5E3\"", "PIC X(20) VALUE \"12345678901234567E+0\"");
+    for (way, o) in every_way(&work, &runtimes, &long) {
+        assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains("12345678901234567E+0"), "{way}: {}", shown(&o));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}

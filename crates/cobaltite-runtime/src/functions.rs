@@ -2,6 +2,8 @@
 
 use std::cmp::Ordering;
 
+use cobaltite_rules::NumvalFSign;
+
 use crate::{Arithmetic, Decimal, Elementary, Fault, Form, MAX_DIGITS};
 
 /// The date and the time which programs get: those of this computer, or what the run-time configuration of
@@ -179,6 +181,13 @@ pub fn full_year(year: i128, later: i128, now: i128) -> Option<i128> {
     is_valid.then(|| last - (last - year).rem_euclid(100))
 }
 
+/// Which argument of YEAR-TO-YYYY and the like is wrong where [`full_year`] gives nothing: the number, the years after this one,
+/// or this year. Only an argument which was `given`.
+pub fn wrong_of_full_year(year: i128, now: i128, given: usize) -> usize {
+    let wrong = if !(0..=99).contains(&year) { 0 } else if (1601..=9999).contains(&now) { 1 } else { 2 };
+    wrong.min(given - 1)
+}
+
 /// TEST-DATE-YYYYMMDD: 1 if the year is wrong, 2 for the month, 3 for the day.
 pub fn date_error(date: i128) -> i128 {
     let (year, month) = (date.div_euclid(10000), date.rem_euclid(10000) / 100);
@@ -304,18 +313,32 @@ fn numval_error_with(text: &[u8], currency: Option<&[u8]>, most: usize, credit: 
     if i == text.len() { 0 } else { i + 1 }
 }
 
+/// The text which DECIMAL-POINT IS COMMA has with a comma for the point, and the other way round, as the functions above read
+/// it (the pages of NUMVAL, NUMVAL-C and NUMVAL-F of Micro Focus: GUID-D0D75DAD, GUID-5166B535).
+pub fn with_points(text: &[u8]) -> Vec<u8> {
+    let other = |b: &u8| match b {
+        b',' => b'.',
+        b'.' => b',',
+        b => *b,
+    };
+    text.iter().map(other).collect()
+}
+
 /// NUMVAL-F: as [`numval`], but an exponent can come after it. `most`: how many digits
-/// there can be. `signs_after`: without an exponent the sign can come after the number, also as
-/// CR or DB (the rule run.numval-f-sign).
-pub fn numval_float(text: &[u8], most: usize, signs_after: bool) -> Option<Decimal> {
+/// there can be. `sign`: the rule run.numval-f-sign.
+pub fn numval_float(text: &[u8], most: usize, sign: NumvalFSign) -> Option<Decimal> {
     let text = std::str::from_utf8(text).ok()?.to_ascii_uppercase();
     let (mantissa, exponent) = text.split_once('E').map_or((text.as_str(), None), |(m, e)| (m, Some(e)));
+    let most = if exponent.is_some() { digits_before_exponent(most, sign) } else { most };
     let number = numval_with(mantissa.as_bytes(), None, most)?;
-    if (exponent.is_some() || !signs_after) && mantissa.trim_end_matches(' ').ends_with(|c: char| !c.is_ascii_digit() && c != '.') {
+    if (exponent.is_some() || sign != NumvalFSign::BeforeOrAfter) && mantissa.trim_end_matches(' ').ends_with(|c: char| !c.is_ascii_digit() && c != '.') {
         return None; // The sign has to come first.
     }
     let Some(exponent) = exponent else { return Some(number) };
     let exponent = exponent.trim_matches(' ');
+    if sign == NumvalFSign::BeforeAndInExponent && !exponent.starts_with(['+', '-']) {
+        return None;
+    }
     let digits = exponent.strip_prefix(['+', '-']).unwrap_or(exponent).trim_start_matches(' ');
     if !(1..=4).contains(&digits.len()) || !digits.bytes().all(|b| b.is_ascii_digit()) {
         return None;
@@ -325,10 +348,15 @@ pub fn numval_float(text: &[u8], most: usize, signs_after: bool) -> Option<Decim
     Some(Decimal::new(number.value, number.scale - n))
 }
 
-/// TEST-NUMVAL-F, as [`numval_error`]. For GnuCOBOL: it wants a sign in the exponent here,
-/// and no CR or DB, though NUMVAL-F takes both. `signs_after`: as in [`numval_float`].
-pub fn numval_float_error(text: &[u8], most: usize, for_gnucobol: bool, signs_after: bool) -> usize {
-    let credit = if for_gnucobol { Credit::Not } else { Credit::AnyCase };
+/// How many digits there can be before an exponent: 16 for Micro Focus, whose exponent has a sign (GUID-5166B535).
+fn digits_before_exponent(most: usize, sign: NumvalFSign) -> usize {
+    if sign == NumvalFSign::BeforeAndInExponent { most.min(16) } else { most }
+}
+
+/// TEST-NUMVAL-F, as [`numval_error`]. GnuCOBOL wants a sign in the exponent here (`for_gnucobol`),
+/// and no CR or DB, though NUMVAL-F takes both. `sign`: as in [`numval_float`].
+pub fn numval_float_error(text: &[u8], most: usize, for_gnucobol: bool, sign: NumvalFSign) -> usize {
+    let (credit, signs_after) = (Credit::Not, sign == NumvalFSign::BeforeOrAfter);
     let at = |i: usize| text.get(i).map(u8::to_ascii_uppercase);
     let after_spaces = |i: usize| i + text[i.min(text.len())..].iter().take_while(|b| **b == b' ').count();
     let start = after_spaces(0);
@@ -340,14 +368,14 @@ pub fn numval_float_error(text: &[u8], most: usize, for_gnucobol: bool, signs_af
         return numval_error_with(text, None, most, credit, signs_after);
     }
     // All before it has to be right, and have no sign at its end.
-    match numval_error_with(&text[..e], None, most, credit, signs_after) {
+    match numval_error_with(&text[..e], None, digits_before_exponent(most, sign), credit, signs_after) {
         0 => {}
         wrong => return wrong,
     }
     let mut i = after_spaces(e + 1);
     if matches!(at(i), Some(b'+' | b'-')) {
         i = after_spaces(i + 1);
-    } else if for_gnucobol {
+    } else if for_gnucobol || sign == NumvalFSign::BeforeAndInExponent {
         return i + 1;
     }
     let digits = (i..i + 4).take_while(|&i| matches!(at(i), Some(b'0'..=b'9'))).count();
@@ -588,13 +616,26 @@ mod tests {
         }
         assert_eq!(["12cr", "12Db"].map(|text| numval_error(text.as_bytes(), None, false)), [0, 0]);
         for (text, at) in [("12CR", 3), ("12Cr", 3), ("12 db x", 4), ("12-", 0)] {
-            assert_eq!(numval_float_error(text.as_bytes(), 38, true, true), at, "{text:?}");
+            assert_eq!(numval_float_error(text.as_bytes(), 38, true, NumvalFSign::BeforeOrAfter), at, "{text:?}");
         }
         // IBM and Micro Focus: the sign only before the number (p. 609 of SC27-8713-03, GUID-65449310).
         for (text, at) in [("12-", 3), ("12CR", 3), (" 1.5 - ", 6), ("-12", 0), ("12-E2", 3)] {
-            assert_eq!(numval_float_error(text.as_bytes(), 18, false, false), at, "{text:?}");
+            assert_eq!(numval_float_error(text.as_bytes(), 18, false, NumvalFSign::Before), at, "{text:?}");
         }
-        assert_eq!(["12-", "12CR", "-12", "12E-2"].map(|t| numval_float(t.as_bytes(), 18, false).is_some()), [false, false, true, true]);
+        assert_eq!(["12-", "12CR", "-12", "12E-2", "12E2"].map(|t| numval_float(t.as_bytes(), 18, NumvalFSign::Before).is_some()), [false, false, true, true, true]);
+        // 16 digits before an exponent, more without one (GUID-5166B535).
+        for (text, at) in [("1234567890123456E+0", 0), ("12345678901234567E+0", 17), ("-1.2345678901234567E+0", 19), ("12345678901234567", 0)] {
+            assert_eq!(numval_float_error(text.as_bytes(), 38, false, NumvalFSign::BeforeAndInExponent), at, "{text:?}");
+            assert_eq!(numval_float(text.as_bytes(), 38, NumvalFSign::BeforeAndInExponent).is_some(), at == 0, "{text:?}");
+        }
+        assert!(numval_float(b"12345678901234567E+0", 18, NumvalFSign::Before).is_some());
+        // Which argument of YEAR-TO-YYYY is named (HRLHLHPDF71K): the year, the years after this one, this year; one which was given.
+        assert_eq!([(100, 2026, 2), (4, 2026, 2), (4, 1600, 3), (4, 1600, 2), (4, 9999, 1)].map(|(y, now, n)| wrong_of_full_year(y, now, n)), [0, 1, 2, 1, 0]);
+        // Micro Focus: the exponent has a sign (GUID-5166B535, GUID-65449310).
+        for (text, at) in [("12E2", 4), ("12 E 2", 6), ("12E+2", 0), (" 12 e - 2 ", 0), ("12E", 4), ("12-", 3)] {
+            assert_eq!(numval_float_error(text.as_bytes(), 38, false, NumvalFSign::BeforeAndInExponent), at, "{text:?}");
+            assert_eq!(numval_float(text.as_bytes(), 38, NumvalFSign::BeforeAndInExponent).is_some(), at == 0, "{text:?}");
+        }
         assert_eq!((numval_error(&[b'1'; 18], None, true), numval_error(&[b'1'; 20], None, true)), (0, 19));
     }
 

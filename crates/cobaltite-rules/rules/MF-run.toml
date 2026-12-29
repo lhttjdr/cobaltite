@@ -269,8 +269,17 @@ external-records = "same-length"
 collating-sequence = "inherited"
 # (HRLHLHPDF712, HRLHLHPDF706)
 ord-and-char = "by-sequence"
-# The argument of NUMVAL-F has its sign only before the number (GUID-5166B535, GUID-65449310).
-numval-f-sign = "before"
+# The argument of NUMVAL-F can have a sign before the number, and its exponent has to have one: the diagram has no way
+# around it, as it has around the first one (GUID-5166B535, GUID-65449310).
+numval-f-sign = "before-and-in-exponent"
+# A start or length which is no integer "is truncated" in fixed point and "is rounded" in floating point
+# (HRLHLHCLANU045F005).
+fractional-position = "cut-or-rounded"
+# "Identifier-4 can have any USAGE that defines a numeric data item" (HRLHLHPDFC0B); a function which gives characters is
+# an item which only cannot be a receiver (HRLHLHPDF792).
+unstring = "any-usage"
+# With DECIMAL-POINT IS COMMA the comma and the point change places (HRLHLHPDF710, HRLHLHPDF711, GUID-5166B535).
+numval-comma = "exchanged"
 # (HRLHLHDEBU0A)
 debug-item = "cause"
 debug-subjects = "all"
@@ -433,6 +442,9 @@ size-error-bytes = "undefined"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"
 "run.numval-f-sign" = "manual"
+"run.fractional-position" = "manual"
+"run.unstring" = "manual"
+"run.numval-comma" = "manual"
 "run.debug-item" = "manual"
 "run.debug-subjects" = "manual"
 "run.communication" = "manual"

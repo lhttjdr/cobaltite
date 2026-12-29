@@ -456,7 +456,7 @@ display a "/" b "/" c
 --- out
 012/000/003
 === STF-041 UNSTRING into COMP-3, COMP and COMP-5: any usage which MOVE takes (HRLHLHPDFC0B)
---- run wrong compiled refused java refused
+--- run right compiled right java right
 01 s pic x(6) value "12,,-3".
 01 a pic 9(3) comp-3 value 9.
 01 b pic 9(3) comp value 9.
@@ -472,8 +472,6 @@ move c to e display e
 012
 000
 034
---- seen
-A has to have USAGE DISPLAY here
 === STF-042 UNSTRING DELIMITED BY ALL: several in a row are one, and DELIMITER IN gets one (HRLHLHPDFC0B)
 --- run right compiled right java right
 01 s pic x(12) value "AB,C,,DE".
@@ -1547,7 +1545,7 @@ display "[" a "]"
 --- out
 [AX  EF]
 === STF-112 Reference modification with expressions; a fraction is cut (HRLHLHCLANU045F005)
---- run wrong compiled wrong java wrong
+--- run right compiled right java right
 01 a pic x(6) value "ABCDEF".
 01 i pic 9 value 2.
 01 j pic 9 value 3.
@@ -1555,8 +1553,6 @@ procedure division.
 display a(i + 1:j * 1) "/" a(5 / 2:1) "/" a(1:7 / 2)
 --- out
 CDE/B/ABC
---- seen
-m.cbl:9:1: 
 === STF-113 Reference modification with functions (HRLHLHCLANU045F005 HRLHLHPDF70O)
 --- run right compiled right java right
 01 a pic x(6) value "ABCDEF".
@@ -1763,7 +1759,7 @@ display e
      5.2500
      0.0000
 === STF-132 ACOS, ASIN and ATAN (HRLHLHPDF702 HRLHLHPDF704 HRLHLHPDF705)
---- run refused compiled refused java refused
+--- run right compiled right java right
 01 e pic -(5)9.9(4).
 procedure division.
 compute e rounded = function acos(1)
@@ -1778,7 +1774,9 @@ compute e rounded = function atan(1)
 display e
 compute e rounded = function atan(-1)
 display e
---- out
+--- told
+UAR012
+--- unguaranteed UAR012
      0.0000
      3.1416
      1.5708
@@ -1786,7 +1784,7 @@ display e
      0.7854
     -0.7854
 === STF-133 SIN, COS and TAN (HRLHLHPDF71C HRLHLHPDF708 HRLHLHPDF71G)
---- run refused compiled refused java refused
+--- run right compiled right java right
 01 e pic -(5)9.9(4).
 procedure division.
 compute e rounded = function sin(0)
@@ -1799,36 +1797,42 @@ compute e rounded = function cos(1)
 display e
 compute e rounded = function tan(1)
 display e
---- out
+--- told
+UAR012
+--- unguaranteed UAR012
      0.0000
      0.8415
      1.0000
      0.5403
      1.5574
 === STF-134 ANNUITY, with an interest of 0 too (HRLHLHPDF703)
---- run refused compiled refused java refused
+--- run right compiled right java right
 01 e pic -(5)9.9(4).
 procedure division.
 compute e rounded = function annuity(0 4)
 display e
 compute e rounded = function annuity(0.1 2)
 display e
---- out
+--- told
+UAR012
+--- unguaranteed UAR012
      0.2500
      0.5762
 === STF-135 PRESENT-VALUE (HRLHLHPDF716)
---- run refused compiled refused java refused
+--- run right compiled right java right
 01 e pic -(5)9.9(4).
 procedure division.
 compute e rounded = function present-value(0.1 110 121)
 display e
 compute e rounded = function present-value(0 1 2 3)
 display e
---- out
+--- told
+UAR012
+--- unguaranteed UAR012
    200.0000
      6.0000
 === STF-136 E and PI (HRLHLHPDF70F HRLHLHPDF715)
---- run wrong compiled refused java refused
+--- run right compiled right java right
 01 e pic -(5)9.9(4).
 procedure division.
 compute e rounded = function e
@@ -1838,10 +1842,8 @@ display e
 --- out
      2.7183
      3.1416
---- seen
-UAR012
 === STF-137 E and PI with the digits of their pages (HRLHLHPDF70F HRLHLHPDF715)
---- run wrong compiled refused java refused
+--- run right compiled right java right
 01 e pic 9.9(17).
 procedure division.
 compute e = function pi
@@ -1851,10 +1853,8 @@ display e
 --- out
 3.14159265358979323
 2.71828182845904523
---- seen
-UAR012
 === STF-138 EXP, EXP10, LOG and LOG10 (HRLHLHPDF70G HRLHLHPDF70H HRLHLHPDF70Q HRLHLHPDF70R)
---- run refused compiled refused java refused
+--- run right compiled right java right
 01 e pic -(5)9.9(4).
 procedure division.
 compute e rounded = function exp(0)
@@ -1873,7 +1873,9 @@ compute e rounded = function log10(1000)
 display e
 compute e rounded = function log10(0.01)
 display e
---- out
+--- told
+UAR012
+--- unguaranteed UAR012
      1.0000
      2.7183
   1000.0000
@@ -1974,7 +1976,7 @@ display e
      0.0000
      1.0000
 === STF-144 SQRT (HRLHLHPDF71D)
---- run refused compiled refused java refused
+--- run right compiled right java right
 01 e pic -(5)9.9(4).
 procedure division.
 compute e rounded = function sqrt(16)
@@ -1983,7 +1985,9 @@ compute e rounded = function sqrt(2)
 display e
 compute e rounded = function sqrt(0)
 display e
---- out
+--- told
+UAR012
+--- unguaranteed UAR012
      4.0000
      1.4142
      0.0000
@@ -1999,7 +2003,7 @@ display e
      6.5000
      7.0000
 === STF-146 MEAN, MEDIAN and MIDRANGE: exact here, also for an even count (HRLHLHPDF70U HRLHLHPDF70V HRLHLHPDF70W)
---- run refused compiled refused java refused
+--- run right compiled right java right
 01 e pic -(5)9.9(4).
 procedure division.
 compute e rounded = function mean(1 2)
@@ -2010,13 +2014,15 @@ compute e rounded = function median(1 10 2 5)
 display e
 compute e rounded = function midrange(1 9 2)
 display e
---- out
+--- told
+UAR012
+--- unguaranteed UAR012
      1.5000
      3.0000
      3.5000
      5.0000
 === STF-147 VARIANCE and STANDARD-DEVIATION: divided by the count; 0 for one value (HRLHLHPDF71I HRLHLHPDF71E)
---- run refused compiled refused java refused
+--- run right compiled right java right
 01 e pic -(5)9.9(4).
 procedure division.
 compute e rounded = function variance(2 4 4 4 5 5 7 9)
@@ -2027,7 +2033,9 @@ compute e rounded = function variance(5)
 display e
 compute e rounded = function standard-deviation(5)
 display e
---- out
+--- told
+UAR012
+--- unguaranteed UAR012
      4.0000
      2.0000
      0.0000
@@ -2273,7 +2281,7 @@ display e
     -5.0000
      7.2500
 === STF-162 NUMVAL and NUMVAL-C with DECIMAL-POINT IS COMMA (HRLHLHPDF710 HRLHLHPDF711)
---- run wrong compiled refused java refused
+--- run right compiled right java right
 identification division.
 program-id. M.
 environment division.
@@ -2289,10 +2297,8 @@ goback.
 --- out
     12,50
   1234,50
---- seen
-not supported: function numval("12,5")
 === STF-163 NUMVAL-F: exponents (GUID-5166B535)
---- run right compiled right java refused
+--- run right compiled right java right
 01 e pic -(5)9.9(4).
 procedure division.
 compute e rounded = function numval-f("1.5E+3")
@@ -2452,7 +2458,7 @@ AJ/J
 01000001
 AB
 === STF-174 RANDOM: 0 or more and less than 1; the same seed gives the same row; without a seed 0 is taken (HRLHLHPDF717)
---- run refused compiled refused java refused
+--- run right compiled right java right
 01 a pic 9v9(9).
 01 b pic 9v9(9).
 01 c pic 9v9(9).
@@ -2465,7 +2471,9 @@ compute d = function random
 if a = c and b = d display "same" end-if
 compute a = function random(5) compute b = function random compute c = function random(5) compute d = function random
 if a = c and b = d and a not = b and a < 1 display "seed" end-if
---- out
+--- told
+UAR012
+--- unguaranteed UAR012
 same
 seed
 === STF-175 UUID4: 36 characters of version 4, another one each time (GUID-75552065)
@@ -2530,7 +2538,7 @@ yes
 04
 10
 === STF-178 RANDOM with () and in parentheses among arguments: it has none (HRLHLHPDF717 HRLHLHCLANU045F004)
---- run refused compiled refused java refused
+--- run right compiled right java right
 01 a pic 9 value 5.
 01 b pic 9 value 7.
 01 n pic 9.
@@ -2539,7 +2547,9 @@ compute n = function max(function random () a b)
 display n
 compute n = function max((function random) a b)
 display n
---- out
+--- told
+UAR012
+--- unguaranteed UAR012
 7
 7
 === STF-179 FACTORIAL(-1): outside what the page allows, undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70I)
@@ -2759,7 +2769,7 @@ NUMVAL cannot get a number from "$$1"
 --- told java
 '$$1' is not an amount
 === STF-195 NUMVAL-F of a text: outside what the page allows, undefined (HRLHLHPDF790 GUID-5166B535)
---- run right compiled right java refused
+--- run right compiled right java right
 01 a pic x(3) value "abc".
 01 b pic x(3).
 01 e pic -(9)9.99.
@@ -2775,7 +2785,7 @@ NUMVAL-F cannot get a number from "abc"
 --- told java
 'abc' is not a number
 === STF-196 NUMVAL-F with an exponent without a sign: outside what the page allows, undefined (HRLHLHPDF790 GUID-5166B535)
---- run wrong compiled wrong java refused
+--- run right compiled right java right
 01 a pic x(3) value "abc".
 01 b pic x(3).
 01 e pic -(9)9.99.
@@ -2787,9 +2797,7 @@ display e
 --- out
 before
 --- told
-NUMVAL-F
---- seen
-1500.00
+1.5E3
 === STF-197 A function as receiver is refused (HRLHLHCLANU045F004)
 --- run right compiled right java right
 01 a pic x.
@@ -3074,7 +3082,7 @@ display a "/" b "/" c "/" n
 --- out
 the  /quick/fox  /3
 === STF-217 UNSTRING into a numeric-edited item, which rule 4 of Micro Focus does not forbid (HRLHLHPDFC0B)
---- run wrong compiled refused java refused
+--- run right compiled right java right
 01 s pic x(12) value "12,C".
 01 a pic x(3) value "zzz".
 01 b pic x(3) value "zzz".
@@ -3093,8 +3101,6 @@ unstring s delimited by "," into q
 display "[" q "]"
 --- out
 [ 12]
---- seen
-UNSTRING into the edited Q
 === STF-218 STRING with a delimiter of low-values (HRLHLHPDFC07)
 --- run right compiled right java right
 01 a pic x(4) value x"41420043".
@@ -3418,7 +3424,7 @@ display a c i
 XYZ0302
 --- unsettled
 === STF-249 UNSTRING into an alphanumeric-edited item, which rule 4 of Micro Focus does not forbid (HRLHLHPDFC0B)
---- run wrong compiled refused java refused
+--- run right compiled right java right
 01 s pic x(6) value "ABCD,E".
 01 r pic xx/xx.
 procedure division.
@@ -3426,8 +3432,6 @@ unstring s delimited by "," into r
 display "[" r "]"
 --- out
 [AB/CD]
---- seen
-UNSTRING into the edited R
 === STF-250 STRING whose sender and receiver are two entries of the same storage: undefined (HRLHLHPDFC07 HRLHLHDPF60RU031)
 --- run right compiled right java refused
 01 r pic x(4) value "AB".
@@ -3544,7 +3548,7 @@ HRLHLHPDFC0B
 --- seen
 AB4
 === STF-261 Reference modification with a COMP-1 item as start and length: rounded (HRLHLHCLANU045F005)
---- run wrong compiled refused java refused
+--- run right compiled right java right
 01 a pic x(6) value "ABCDEF".
 01 f comp-1.
 procedure division.
@@ -3555,8 +3559,6 @@ display a(f:1) a(1:f)
 --- out
 CABC
 BAB
---- seen
-UAR001
 === STF-262 Reference modification of an element with the subscript ALL: of each of them (HRLHLHCLANU045F005)
 --- run right compiled right java refused
 01 g value "a1c3b2".
@@ -3601,7 +3603,7 @@ display n
 --- out
 before
 --- told
-is not a valid argument of the function
+9000 is not a valid argument of the function
 === STF-267 YEAR-TO-YYYY whose last year is not 1700 or more: undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF71K)
 --- run right compiled right java right
 01 n pic 9(8).
@@ -3612,7 +3614,7 @@ display n
 --- out
 before
 --- told
-is not a valid argument of the function
+-400 is not a valid argument of the function
 === STF-268 DATE-TO-YYYYMMDD whose last year is not 9999 or less: undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70B)
 --- run right compiled right java right
 01 n pic 9(8).
@@ -3623,7 +3625,7 @@ display n
 --- out
 before
 --- told
-is not a valid argument of the function
+9000 is not a valid argument of the function
 === STF-269 DATE-TO-YYYYMMDD whose last year is not 1700 or more: undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70B)
 --- run right compiled right java right
 01 n pic 9(8).
@@ -3634,7 +3636,7 @@ display n
 --- out
 before
 --- told
-is not a valid argument of the function
+-400 is not a valid argument of the function
 === STF-270 DAY-TO-YYYYDDD whose last year is not 9999 or less: undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70D)
 --- run right compiled right java right
 01 n pic 9(8).
@@ -3645,7 +3647,7 @@ display n
 --- out
 before
 --- told
-is not a valid argument of the function
+9000 is not a valid argument of the function
 === STF-271 DAY-TO-YYYYDDD whose last year is not 1700 or more: undefined, so the run stops (HRLHLHPDF790 HRLHLHPDF70D)
 --- run right compiled right java right
 01 n pic 9(8).
@@ -3656,7 +3658,7 @@ display n
 --- out
 before
 --- told
-is not a valid argument of the function
+-400 is not a valid argument of the function
 === STF-272 SUM of ALL occurrences of a table which has none: undefined, so the run stops (HRLHLHPDF791)
 --- run right compiled right java right
 01 k pic 9 value 0.
@@ -3685,7 +3687,7 @@ NUMVAL cannot get a number from
 --- told java
 '1234567890123456789' is not a number
 === STF-274 UNSTRING of a function: it is an item which only cannot be a receiver (HRLHLHPDF792 HRLHLHPDFC0B)
---- run wrong compiled refused java refused
+--- run right compiled right java right
 01 a pic xx.
 01 b pic xx.
 procedure division.
@@ -3693,8 +3695,6 @@ unstring function upper-case("ab,cd") delimited by "," into a b
 display a b
 --- out
 ABCD
---- seen
-not supported: function upper-case("ab,cd")
 === STF-275 UNSTRING into a group: its characters (HRLHLHPDFC0B)
 --- run right compiled right java right
 01 s pic x(5) value "x7,cd".
@@ -3777,3 +3777,180 @@ display n
 --- out
 0000
 --- unsettled
+=== STF-283 UNSTRING into COMP-3 without DELIMITED BY is refused: no page tells how many characters it takes (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(6) value "123456".
+01 a pic 9(3) comp-3.
+procedure division.
+unstring s into a
+display "taken"
+--- told
+UAR019
+=== STF-284 UNSTRING into numeric-edited items without DELIMITED BY: as many characters as they have (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(6) value "012345".
+01 q pic zz9.
+01 r pic z99.
+procedure division.
+unstring s into q r
+display "[" q "][" r "]"
+--- out
+[ 12][345]
+=== STF-285 UNSTRING of nothing between two delimiters into edited items: zero, and spaces (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(4) value ",,AB".
+01 q pic zz9 value "zz9".
+01 r pic xbx value "zzz".
+procedure division.
+unstring s delimited by "," into q r
+display "[" q "][" r "]"
+--- out
+[  0][   ]
+=== STF-286 UNSTRING DELIMITER IN an edited item is refused: rule 4 forbids it for delimiters (HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(4) value "A,B".
+01 a pic x.
+01 r pic xbx.
+procedure division.
+unstring s delimited by "," into a delimiter in r
+display "taken"
+--- told
+UNSTRING into the edited R
+=== STF-287 UNSTRING of what TRIM gives, with POINTER, DELIMITER IN, COUNT IN and TALLYING (HRLHLHPDF792 HRLHLHPDFC0B)
+--- run right compiled right java right
+01 s pic x(12) value "  x,ab;cd".
+01 a pic xx.
+01 b pic xx.
+01 d pic x.
+01 k pic 99.
+01 p pic 99 value 3.
+01 n pic 99 value 0.
+procedure division.
+unstring function trim(s) delimited by "," or ";" into a delimiter in d count in k b pointer p tallying in n
+display a d k b p n
+--- out
+ab;02cd0802
+=== STF-288 NUMVAL-F with a sign in the exponent, and TEST-NUMVAL-F of one without (GUID-5166B535 GUID-65449310)
+--- run right compiled right java refused
+01 e pic -(5)9.99.
+01 n pic 99.
+procedure division.
+compute e = function numval-f("1.5E+3") display e
+compute e = function numval-f("-1.5 E -1") display e
+compute n = function test-numval-f("1.5E3") display n
+--- out
+  1500.00
+    -0.15
+05
+=== STF-289 NUMVAL-F, TEST-NUMVAL, TEST-NUMVAL-C and TEST-NUMVAL-F with DECIMAL-POINT IS COMMA (GUID-5166B535 GUID-65449310 GUID-3BEA678D)
+--- run right compiled right java refused
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names. decimal-point is comma.
+data division.
+working-storage section.
+01 e pic -(5)9,99.
+01 n pic 99.
+procedure division.
+compute e = function numval-f("1,5E+2") display e
+compute n = function test-numval("1,5") display n
+compute n = function test-numval("1.5") display n
+compute n = function test-numval-c("$1.234,5") display n
+compute n = function test-numval-f("1,5E+2") display n
+goback.
+--- out
+   150,00
+00
+02
+00
+00
+=== STF-290 NUMVAL of a text with a point where DECIMAL-POINT IS COMMA: undefined, so the run stops (HRLHLHPDF710 HRLHLHPDF790)
+--- run right compiled right java right
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names. decimal-point is comma.
+data division.
+working-storage section.
+01 e pic -(5)9,99.
+01 n pic 99.
+procedure division.
+display "before"
+compute e = function numval("1.5") display e
+goback.
+--- out
+before
+--- told
+1.5
+=== STF-291 Reference modification with NUMVAL: a result with decimals is in floating point and rounded, an integer is not (HRLHLHPDF710 HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+procedure division.
+display a(function numval("2.6"):1) a(function numval("5") / 2:1) a(function numval("2.6") * 1:1) a(function numval("4") - 1:1)
+--- out
+CBCC
+=== STF-292 Reference modification with literals which have decimals: cut (HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+procedure division.
+display a(2.6:1.9)
+--- out
+B
+=== STF-305 YEAR-TO-YYYY whose year has more than two digits, with a last year which is right: the message names the year (HRLHLHPDF790 HRLHLHPDF71K)
+--- run right compiled right java right
+01 n pic 9(8).
+procedure division.
+display "before"
+compute n = function year-to-yyyy(100, 10)
+display n
+--- out
+before
+--- told
+100 is not a valid argument of the function
+=== STF-306 NUMVAL-F with 17 digits before an exponent, of which the page allows 16: undefined, so the run stops (GUID-5166B535 HRLHLHPDF790)
+--- run right compiled right java right
+01 e pic -(18)9.
+procedure division.
+display "before"
+compute e = function numval-f("12345678901234567E+0")
+display e
+--- out
+before
+--- told
+12345678901234567E+0
+--- told java
+'12345678901234567E+0' is not a number
+=== STF-307 Reference modification with MAX, MIN, SUM, RANGE and REM: a result with decimals is in floating point and rounded, an integer is not (HRLHLHPDF70T HRLHLHPDF70X HRLHLHPDF71F HRLHLHPDF718 HRLHLHPDF719 HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+01 d pic 9v9 value 2.6.
+01 n pic 9 value 5.
+procedure division.
+display a(function max(d 1):1) a(function min(d 9):1)
+display a(function sum(1.3 1.3):1) a(function range(3.6 1):1)
+display a(function rem(5.6 3):1) a(function max(d 1) + 1:1)
+display a(function max(n 1) / 2:1) a(1:function max(d 1))
+--- out
+CC
+CC
+CD
+BABC
+=== STF-308 Reference modification with NUMVAL-F, which is always in floating point: rounded (GUID-5166B535 HRLHLHCLANU045F005)
+--- run right compiled right java right
+01 a pic x(6) value "ABCDEF".
+procedure division.
+display a(function numval-f("5") / 2:1) a(function numval-f("2.4E+0"):1)
+--- out
+CB
+=== STF-309 TEST-NUMVAL-F of 16 and of 17 digits before an exponent: the place of the 17th (GUID-65449310 GUID-5166B535)
+--- run right compiled right java refused
+01 n pic 99.
+procedure division.
+compute n = function test-numval-f("1234567890123456E+0") display n
+compute n = function test-numval-f("12345678901234567E+0") display n
+--- out
+00
+17

@@ -2102,6 +2102,18 @@ Not settled. Two sentences of the general rules, both for this form, do not agre
 
 The section "Syntax rules for format 4" of the same page (`CONVERTING`: equal lengths, the size of a figurative constant, no character twice) is in the editions up to 6.0 and in none from 7.0 on.
 
+## UNSTRING without DELIMITED BY into a number which is not DISPLAY
+
+Question: how many characters does `UNSTRING S INTO N` take for `N PIC 9(5) COMP-3`: 3, its bytes, or 5, its digits?
+
+Not settled for Micro Focus.
+
+- "If the DELIMITED BY phrase is not specified, the number of characters examined is equal to the size of the current receiving area", one less with a separate sign (HRLHLHPDFC0B).
+- The same page has two rules for the receiver: "must be described as USAGE IS DISPLAY", and in the box MF "can have any USAGE that defines a numeric data item as long as the data results in a valid MOVE operation". Neither tells the size of such an item.
+- Editions read, with the same sentences: Object COBOL 4.1 and 4.2, COBOL for UNIX 5.0, Mainframe Express 2.5 and 3.0, Net Express 3.0 to 5.1, Server Express 1.0 to 5.1, Reuze 6.0D, Enterprise Developer 2.1 (English), 2.1 to 11.0 (Japanese), Visual COBOL 11.0 and 12.0 (English).
+- Examples: every `UNSTRING` in the manuals and samples of `reference/`. Without `DELIMITED BY` there is one, of ACUCOBOL-GT 9.2.5, into alphanumeric items.
+- Web, through a browser, 6 queries in English, Japanese and Chinese: Yahoo! JAPAN gave the pages of UNSTRING of Micro Focus, IBM, Hitachi and tutorials, none with such an item in its result. Google, Bing and DuckDuckGo showed no results. Stack Overflow, one query: nothing on it.
+
 <a id="rm-cobol-file-formats"></a>
 
 ## RM/COBOL: the format of its data files

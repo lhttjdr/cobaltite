@@ -18,6 +18,17 @@ pub enum ReturnCode {
     Integer18,
 }
 
+/// Where the argument of NUMVAL-F and TEST-NUMVAL-F has its signs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum NumvalFSign {
+    /// Before the number, and before its exponent, which can have none.
+    Before,
+    /// The same, but an exponent has to have one.
+    BeforeAndInExponent,
+    /// Also after a number without an exponent, as with NUMVAL, and as CR or DB.
+    BeforeOrAfter,
+}
+
 /// Which digits an intermediate result has.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Precision {
@@ -570,7 +581,7 @@ const SELDOM_NEEDED: Run = Run {
     has_binary_floats: Some(true),
     // Intrinsic functions, of which RM/COBOL has none (run.integer-dates is above).
     numbers_by_collation: Some(false),
-    numval_f_signs_after: Some(false),
+    numval_f_sign: Some(NumvalFSign::Before),
     // USE FOR DEBUGGING.
     debugs_by_cause: Some(false),
     debugs_all: Some(false),
@@ -971,9 +982,23 @@ run_rules! {
     /// FUNCTION ORD and CHAR go by PROGRAM COLLATING SEQUENCE. Otherwise by
     /// the bytes of the characters.
     numbers_by_collation: bool = "ord-and-char", |v| choice(v, &[("native", false), ("by-sequence", true)]);
-    /// The argument of FUNCTION NUMVAL-F and TEST-NUMVAL-F can have its sign after the number, also as CR
-    /// or DB, as that of NUMVAL, if it has no exponent. Otherwise the sign is only before it.
-    numval_f_signs_after: bool = "numval-f-sign", |v| choice(v, &[("before", false), ("before-or-after", true)]);
+    /// Where the argument of FUNCTION NUMVAL-F and TEST-NUMVAL-F has its signs.
+    numval_f_sign: NumvalFSign = "numval-f-sign", |v| {
+        choice(v, &[
+            ("before", NumvalFSign::Before),
+            ("before-and-in-exponent", NumvalFSign::BeforeAndInExponent),
+            ("before-or-after", NumvalFSign::BeforeOrAfter),
+        ])
+    };
+    /// A start or length of reference modification can have decimals: cut where it is in fixed point, rounded where it is in
+    /// floating point. Otherwise the run stops there.
+    takes_fractional_positions: bool = "fractional-position", |v| choice(v, &[("not-supported", false), ("cut-or-rounded", true)]);
+    /// UNSTRING takes a function which gives characters apart, and its pieces can go into numbers of any USAGE but floating
+    /// point and into edited items, as by MOVE. Otherwise it needs items of USAGE DISPLAY.
+    unstrings_any_usage: bool = "unstring", |v| choice(v, &[("display-only", false), ("any-usage", true)]);
+    /// With DECIMAL-POINT IS COMMA the comma and the point change places in the arguments of NUMVAL, NUMVAL-C, NUMVAL-F and
+    /// their tests. Otherwise these are refused with it.
+    numval_has_comma: bool = "numval-comma", |v| choice(v, &[("not-supported", false), ("exchanged", true)]);
     /// DEBUG-ITEM tells what made control go to a procedure, and which statement
     /// did. Otherwise the statement is the last one executed, and a loop of
     /// PERFORM only counts the first time.

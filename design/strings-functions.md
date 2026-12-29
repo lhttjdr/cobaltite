@@ -43,7 +43,7 @@ A function gives an item of its own, with its own length: MAX and MIN that of th
 
 1. A position below 1 or behind the item is an overflow, and nothing is changed.
 2. For each receiver the characters are examined up to a delimiter; the delimiters are tried in their order at each place. Without DELIMITED BY as many are taken as the receiver has.
-3. What was examined is moved as MOVE does, then DELIMITER IN and COUNT IN are filled.
+3. What was examined is moved as MOVE does, also into a number of any usage and into an edited item, then DELIMITER IN and COUNT IN are filled.
 4. Receivers used up with characters left are an overflow; what was moved stays.
 
 ### INSPECT (HRLHLHPDF90C)
@@ -56,7 +56,8 @@ A function gives an item of its own, with its own length: MAX and MIN that of th
 
 1. The subscripts are evaluated, right after them the start and the length.
 2. The part has to be within the item.
-3. The part is alphanumeric, also of a number or an edited item, and not justified.
+3. A start or length which is no integer is cut if it is in fixed point, and rounded if it is in floating point: a COMP-1 or COMP-2 item, NUMVAL-F, a function of UAR012, and NUMVAL, NUMVAL-C, MAX, MIN, RANGE, REM and SUM where their result is no integer (STF-291, 307, 308) (`position_in_item`).
+4. The part is alphanumeric, also of a number or an edited item, and not justified.
 
 ## Decisions
 
@@ -72,13 +73,18 @@ A function gives an item of its own, with its own length: MAX and MIN that of th
 - **Results which are no integers keep all their digits.** The pages of NUMVAL, NUMVAL-C, MAX, MIN, SUM, RANGE and REM have them in floating point, and none tells its digits. Only a result with more digits than floating point has can differ.
 - **Items which overlap** are undefined where two entries describe them (HRLHLHDPF60RU031); the pages of UNSTRING and INSPECT have it so for one entry too, that of STRING does not say so.
 
+- **UNSTRING without DELIMITED BY into a number which is not DISPLAY is refused at every level (UAR019).** The page takes as many characters as the receiver has, and does not tell how many a COMP-3 or COMP item has.
+- **NUMVAL, NUMVAL-C, MAX, MIN, RANGE, REM or SUM among other operands in a start or length** is in floating point only where its own result has decimals: `NUMVAL("5") / 2` is cut to 2, `NUMVAL("2.6") * 1` rounded to 3.
+
 ## Refusals
 
 | What | Where | Page |
 | --- | --- | --- |
 | A sender, receiver or counter of another class or usage than its rule allows | before the run, `strings.rs` in `cobaltite-ir` | HRLHLHPDFC07, HRLHLHPDFC0B, HRLHLHPDF90C |
 | Texts of two lengths in REPLACING and CONVERTING; BEFORE or AFTER twice | before the run | HRLHLHPDF90C |
-| Functions with approximate results, UAR012 | before the run, `functions.rs` in `cobaltite-ir` | [unspecified-behaviour.md](../docs/unspecified-behaviour.md) |
+| Functions with approximate results, UAR012: `unguaranteed` gives 40 digits | before the run, `functions.rs` in `cobaltite-ir` | [unspecified-behaviour.md](../docs/unspecified-behaviour.md) |
+| UNSTRING without DELIMITED BY into a number which is not DISPLAY, UAR019, at every level | before the run, `strings.rs` in `cobaltite-ir` | HRLHLHPDFC0B |
+| NUMVAL-F of a number whose exponent has no sign, or with more than 16 digits before it | when the statement is reached | GUID-5166B535, HRLHLHPDF790 |
 | A start or length outside the item: a literal, or a value | before the run; when the statement is reached | HRLHLHCLANU045F005 |
 | An argument outside its range | when the statement is reached | HRLHLHPDF790 |
 
@@ -86,6 +92,6 @@ A function gives an item of its own, with its own length: MAX and MIN that of th
 
 - National items and their functions are not executed for Micro Focus: its manuals do not tell their bytes.
 - LENGTH-AN, UUID4 and the functions of UTF-8 text (ULENGTH, UPOS, USUBSTR, USUPPLEMENTARY, UVALID, UWIDTH) are not executed yet.
-- Java does not have TEST-NUMVAL, TEST-NUMVAL-C, TEST-NUMVAL-F, NUMVAL-F for Micro Focus, a part of the result of TRIM, ALL for functions of characters, items of class DBCS, a MOVE within one item, nor the characters of a number with decimals yet.
+- Java does not have TEST-NUMVAL, TEST-NUMVAL-C, TEST-NUMVAL-F, a part of the result of TRIM, ALL for functions of characters, items of class DBCS, a MOVE within one item, nor the characters of a number with decimals yet.
 - Items which share storage in one of the three statements have an undefined result, which is not told: the statement runs in the order of its steps.
 - The rows with the state `defect` in the table are known to be wrong.

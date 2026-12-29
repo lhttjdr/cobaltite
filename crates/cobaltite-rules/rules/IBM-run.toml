@@ -79,6 +79,12 @@ collating-sequence = "inherited"
 ord-and-char = "by-sequence"
 # The argument of NUMVAL-F has its sign only before the number (p. 609 of SC27-8713-03).
 numval-f-sign = "before"
+# Not done for this dialect: what it does was not looked up.
+fractional-position = "not-supported"
+# Not done for this dialect: what it does was not looked up.
+unstring = "display-only"
+# Not done for this dialect: what it does was not looked up.
+numval-comma = "not-supported"
 communication = "none"
 configuration = "none"
 debug-item = "cause"
@@ -187,6 +193,9 @@ tables = "native"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"
 "run.numval-f-sign" = "manual"
+"run.fractional-position" = "open"
+"run.unstring" = "open"
+"run.numval-comma" = "open"
 "run.communication" = "manual"
 "run.configuration" = "manual"
 "run.debug-item" = "manual"

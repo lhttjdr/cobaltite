@@ -2468,7 +2468,8 @@ final class Cobol {
         long year = Math.floorDiv(number, rest);
         long last = now + later;
         if (year < 0 || year > 99 || now < 1601 || now > 9999 || last < 1700 || last > 9999) {
-            throw new IllegalArgumentException(numbers[0].toPlainString() + " is not a valid argument of the function");
+            int wrong = year < 0 || year > 99 ? 0 : now < 1601 || now > 9999 ? 2 : 1;
+            throw new IllegalArgumentException(numbers[Math.min(wrong, numbers.length - 1)].toPlainString() + " is not a valid argument of the function");
         }
         return (int) ((last - Math.floorMod(last - year, 100)) * rest + Math.floorMod(number, rest));
     }
@@ -2618,6 +2619,25 @@ final class Cobol {
             throw new NumberFormatException("'" + text + "' is not an amount");
         }
         return numval(text.replaceFirst(currency + " *([0-9.])", "$2").replace(",", ""));
+    }
+
+    /** NUMVAL and NUMVAL-C with DECIMAL-POINT IS COMMA. */
+    static BigDecimal numvalComma(String text) {
+        return withComma(text, Cobol::numval);
+    }
+
+    static BigDecimal numvalCComma(String text, String sign) {
+        return withComma(text, t -> numvalC(t, sign));
+    }
+
+    /** What {@code read} finds in the text with its commas and points exchanged; a message has the text itself. */
+    static BigDecimal withComma(String text, java.util.function.Function<String, BigDecimal> read) {
+        String exchanged = text.replace(',', '\0').replace('.', ',').replace('\0', '.');
+        try {
+            return read.apply(exchanged);
+        } catch (NumberFormatException e) {
+            throw new NumberFormatException(e.getMessage().replace("'" + exchanged + "'", "'" + text + "'"));
+        }
     }
 
     /** Whether there are no more digits than this before the decimal point. */

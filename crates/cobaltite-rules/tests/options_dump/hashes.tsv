@@ -810,6 +810,9 @@ mf	(none) rules.known.run.files.write-without-advancing.value	6fd9697ad8c03178	-
 mf	(none) rules.known.run.floating-point.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.floating-point.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.floating-point.value	49d114139fd789b8	-	-
+mf	(none) rules.known.run.fractional-position.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.run.fractional-position.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.fractional-position.value	2d15aa7be4a8476e	-	-
 mf	(none) rules.known.run.independent-segments.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.independent-segments.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.independent-segments.value	21a9664d462c565c	-	-
@@ -834,9 +837,12 @@ mf	(none) rules.known.run.max-digits.value	c4248bd2c85206cc	-	-
 mf	(none) rules.known.run.not-on-size-error-alone.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.not-on-size-error-alone.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.not-on-size-error-alone.value	28550aad16e3f52c	-	-
+mf	(none) rules.known.run.numval-comma.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.run.numval-comma.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.numval-comma.value	4339dbceb56ad0fc	-	-
 mf	(none) rules.known.run.numval-f-sign.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.numval-f-sign.file	f8c74b0ca95fb734	-	-
-mf	(none) rules.known.run.numval-f-sign.value	1ed685f20fbefc6c	-	-
+mf	(none) rules.known.run.numval-f-sign.value	5b35faa0e32e356c	-	-
 mf	(none) rules.known.run.objects.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.objects.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.objects.value	0612ccea9fcf111c	-	-
@@ -906,6 +912,9 @@ mf	(none) rules.known.run.sort.return-after-end.value	e937018215523994	-	-
 mf	(none) rules.known.run.sort.tables.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.sort.tables.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.sort.tables.value	9a6bbe22f47862e8	-	-
+mf	(none) rules.known.run.unstring.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.run.unstring.file	f8c74b0ca95fb734	-	-
+mf	(none) rules.known.run.unstring.value	bace964d31b080ac	-	-
 mf	(none) rules.known.run.whole-groups.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.run.whole-groups.file	f8c74b0ca95fb734	-	-
 mf	(none) rules.known.run.whole-groups.value	b7123dc7d3709e92	-	-
@@ -1169,7 +1178,8 @@ mf	(none) rules.run.missing_for_update	71ff9795afc467e0	-	-
 mf	(none) rules.run.negates_relations	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.not_alone_size_errors	9563ac3bb58a0dac	-	-
 mf	(none) rules.run.numbers_by_collation	b2f32228ac65b3f8	-	-
-mf	(none) rules.run.numval_f_signs_after	7fe82d2660d282c8	-	-
+mf	(none) rules.run.numval_f_sign	baf9c6c7dbe4244c	-	-
+mf	(none) rules.run.numval_has_comma	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.objects	5c459ab8b17e8f70	-	-
 mf	(none) rules.run.only_moves_fill_groups	7fe82d2660d282c8	-	-
 mf	(none) rules.run.pages_have_whole_lines	7fe82d2660d282c8	-	-
@@ -1201,6 +1211,8 @@ mf	(none) rules.run.sorts_tables_by_collation	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.sorts_whole_area	7fe82d2660d282c8	-	-
 mf	(none) rules.run.sorts_without_files	7fe82d2660d282c8	-	-
 mf	(none) rules.run.surroundings	5c459ab8b17e8f70	-	-
+mf	(none) rules.run.takes_fractional_positions	b2f32228ac65b3f8	-	-
+mf	(none) rules.run.unstrings_any_usage	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.variable_contents	5c459ab8b17e8f70	-	-
 mf	(none) rules.run.wraps_binaries	b2f32228ac65b3f8	-	-
 mf	(none) rules.run.writes_without_line	7fe82d2660d282c8	-	-
@@ -5813,6 +5825,9 @@ ibm	(none) rules.known.run.files.write-without-advancing.value	5256696d6ff7b905	
 ibm	(none) rules.known.run.floating-point.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.floating-point.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.floating-point.value	e2acfef97ae711fd	-	-
+ibm	(none) rules.known.run.fractional-position.evidence	b18f9bf8edf63ea5	-	-
+ibm	(none) rules.known.run.fractional-position.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.fractional-position.value	98adc3777fb8cabd	-	-
 ibm	(none) rules.known.run.independent-segments.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.independent-segments.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.independent-segments.value	a26785fa4c12976d	-	-
@@ -5837,6 +5852,9 @@ ibm	(none) rules.known.run.max-digits.value	d6d8430ca7ed13ed	-	-
 ibm	(none) rules.known.run.not-on-size-error-alone.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.not-on-size-error-alone.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.not-on-size-error-alone.value	c23e89fa95c9b2b5	-	-
+ibm	(none) rules.known.run.numval-comma.evidence	b18f9bf8edf63ea5	-	-
+ibm	(none) rules.known.run.numval-comma.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.numval-comma.value	98adc3777fb8cabd	-	-
 ibm	(none) rules.known.run.numval-f-sign.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.numval-f-sign.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.numval-f-sign.value	eaec7ba601795c25	-	-
@@ -5912,6 +5930,9 @@ ibm	(none) rules.known.run.sort.sort-return.value	ecbf6e6e21e41515	-	-
 ibm	(none) rules.known.run.sort.tables.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.sort.tables.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.sort.tables.value	e013d75cc6dbcfbd	-	-
+ibm	(none) rules.known.run.unstring.evidence	b18f9bf8edf63ea5	-	-
+ibm	(none) rules.known.run.unstring.file	7faa22d3e8191f2d	-	-
+ibm	(none) rules.known.run.unstring.value	e38b578e44c4d9ad	-	-
 ibm	(none) rules.known.run.whole-groups.evidence	b223499543dc03b5	-	-
 ibm	(none) rules.known.run.whole-groups.file	7faa22d3e8191f2d	-	-
 ibm	(none) rules.known.run.whole-groups.value	ec7e9ce8dc2a9145	-	-
@@ -6142,7 +6163,8 @@ ibm	(none) rules.run.missing_for_update	91125394593a38dd	-	-
 ibm	(none) rules.run.negates_relations	1b619d6bb5fd4a6d	-	-
 ibm	(none) rules.run.not_alone_size_errors	c85d542ccc677845	-	-
 ibm	(none) rules.run.numbers_by_collation	1b619d6bb5fd4a6d	-	-
-ibm	(none) rules.run.numval_f_signs_after	c6abd1d5ee5a6e75	-	-
+ibm	(none) rules.run.numval_f_sign	4da6b9fe8ac5d655	-	-
+ibm	(none) rules.run.numval_has_comma	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.objects	b0974da9e5dd904d	-	-
 ibm	(none) rules.run.only_moves_fill_groups	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.pages_have_whole_lines	c6abd1d5ee5a6e75	-	-
@@ -6174,6 +6196,8 @@ ibm	(none) rules.run.sorts_tables_by_collation	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.sorts_whole_area	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.sorts_without_files	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.surroundings	63ac4cd9719d7a6d	-	-
+ibm	(none) rules.run.takes_fractional_positions	c6abd1d5ee5a6e75	-	-
+ibm	(none) rules.run.unstrings_any_usage	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.variable_contents	40313b476fe35e3d	-	-
 ibm	(none) rules.run.wraps_binaries	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.run.writes_without_line	c6abd1d5ee5a6e75	-	-
@@ -8589,6 +8613,9 @@ gc	(none) rules.known.run.files.write-without-advancing.value	3835647b6e3dff04	-
 gc	(none) rules.known.run.floating-point.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.floating-point.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.floating-point.value	5eb27f42a830a7c0	-	-
+gc	(none) rules.known.run.fractional-position.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.run.fractional-position.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.fractional-position.value	5092a8446b515f11	-	-
 gc	(none) rules.known.run.independent-segments.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.independent-segments.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.independent-segments.value	269c5ff7afead445	-	-
@@ -8613,6 +8640,9 @@ gc	(none) rules.known.run.max-digits.value	fb03640769983282	-	-
 gc	(none) rules.known.run.not-on-size-error-alone.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.not-on-size-error-alone.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.not-on-size-error-alone.value	f2f809ec2499db7c	-	-
+gc	(none) rules.known.run.numval-comma.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.run.numval-comma.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.numval-comma.value	5092a8446b515f11	-	-
 gc	(none) rules.known.run.numval-f-sign.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.numval-f-sign.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.numval-f-sign.value	545c8a93f921ab47	-	-
@@ -8688,6 +8718,9 @@ gc	(none) rules.known.run.sort.sort-return.value	df1dc937a32e9723	-	-
 gc	(none) rules.known.run.sort.tables.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.sort.tables.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.sort.tables.value	8a4b14b46e9343ba	-	-
+gc	(none) rules.known.run.unstring.evidence	70751e5e44b458e0	-	-
+gc	(none) rules.known.run.unstring.file	0af894c3679013af	-	-
+gc	(none) rules.known.run.unstring.value	287ab0288f8addf2	-	-
 gc	(none) rules.known.run.whole-groups.evidence	70751e5e44b458e0	-	-
 gc	(none) rules.known.run.whole-groups.file	0af894c3679013af	-	-
 gc	(none) rules.known.run.whole-groups.value	6f507ee1f7133165	-	-
@@ -8942,7 +8975,8 @@ gc	(none) rules.run.missing_for_update	32a6b63b49222484	-	-
 gc	(none) rules.run.negates_relations	9697c4fe52570ad1	-	-
 gc	(none) rules.run.not_alone_size_errors	92d565326c82a021	-	-
 gc	(none) rules.run.numbers_by_collation	9697c4fe52570ad1	-	-
-gc	(none) rules.run.numval_f_signs_after	1c838d37962d7bc8	-	-
+gc	(none) rules.run.numval_f_sign	771c651c67631cea	-	-
+gc	(none) rules.run.numval_has_comma	9697c4fe52570ad1	-	-
 gc	(none) rules.run.objects	838ebca25ce7defa	-	-
 gc	(none) rules.run.only_moves_fill_groups	1c838d37962d7bc8	-	-
 gc	(none) rules.run.pages_have_whole_lines	1c838d37962d7bc8	-	-
@@ -8974,6 +9008,8 @@ gc	(none) rules.run.sorts_tables_by_collation	1c838d37962d7bc8	-	-
 gc	(none) rules.run.sorts_whole_area	1c838d37962d7bc8	-	-
 gc	(none) rules.run.sorts_without_files	1c838d37962d7bc8	-	-
 gc	(none) rules.run.surroundings	e2fd15258594951b	-	-
+gc	(none) rules.run.takes_fractional_positions	9697c4fe52570ad1	-	-
+gc	(none) rules.run.unstrings_any_usage	9697c4fe52570ad1	-	-
 gc	(none) rules.run.variable_contents	737d6567db06b3a7	-	-
 gc	(none) rules.run.wraps_binaries	9697c4fe52570ad1	-	-
 gc	(none) rules.run.writes_without_line	1c838d37962d7bc8	-	-
@@ -10260,6 +10296,9 @@ iso	(none) rules.known.run.files.write-without-advancing.value	5e5bbf3047017859	
 iso	(none) rules.known.run.floating-point.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.run.floating-point.file	9ba8210ec4f562f1	-	-
 iso	(none) rules.known.run.floating-point.value	25a45916b67a43d5	-	-
+iso	(none) rules.known.run.fractional-position.evidence	102045d8126d6ff5	-	-
+iso	(none) rules.known.run.fractional-position.file	46ac724f2072994d	-	-
+iso	(none) rules.known.run.fractional-position.value	86380acc4aeca2d5	-	-
 iso	(none) rules.known.run.independent-segments.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.independent-segments.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.independent-segments.value	c0c3530ce48e1ca1	-	-
@@ -10284,6 +10323,9 @@ iso	(none) rules.known.run.max-digits.value	63a0933dee600e05	-	-
 iso	(none) rules.known.run.not-on-size-error-alone.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.not-on-size-error-alone.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.not-on-size-error-alone.value	03b6f42fcbe50625	-	-
+iso	(none) rules.known.run.numval-comma.evidence	102045d8126d6ff5	-	-
+iso	(none) rules.known.run.numval-comma.file	46ac724f2072994d	-	-
+iso	(none) rules.known.run.numval-comma.value	86380acc4aeca2d5	-	-
 iso	(none) rules.known.run.numval-f-sign.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.numval-f-sign.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.numval-f-sign.value	ee39f23709992c71	-	-
@@ -10359,6 +10401,9 @@ iso	(none) rules.known.run.sort.sort-return.value	381339eb69940049	-	-
 iso	(none) rules.known.run.sort.tables.evidence	102045d8126d6ff5	-	-
 iso	(none) rules.known.run.sort.tables.file	9ba8210ec4f562f1	-	-
 iso	(none) rules.known.run.sort.tables.value	40dbaa0b72c115d5	-	-
+iso	(none) rules.known.run.unstring.evidence	102045d8126d6ff5	-	-
+iso	(none) rules.known.run.unstring.file	46ac724f2072994d	-	-
+iso	(none) rules.known.run.unstring.value	5fe4dfb16c02e731	-	-
 iso	(none) rules.known.run.whole-groups.evidence	47a84aa10136c641	-	-
 iso	(none) rules.known.run.whole-groups.file	46ac724f2072994d	-	-
 iso	(none) rules.known.run.whole-groups.value	ba4822b254df0aa1	-	-
@@ -10613,7 +10658,8 @@ iso	(none) rules.run.missing_for_update	2b02287f9bc17809	-	-
 iso	(none) rules.run.negates_relations	b2ca184bc4398399	-	-
 iso	(none) rules.run.not_alone_size_errors	e9274e3b9bce6685	-	-
 iso	(none) rules.run.numbers_by_collation	0072fde69a35dad5	-	-
-iso	(none) rules.run.numval_f_signs_after	b2ca184bc4398399	-	-
+iso	(none) rules.run.numval_f_sign	fb45a599e484c019	-	-
+iso	(none) rules.run.numval_has_comma	b2ca184bc4398399	-	-
 iso	(none) rules.run.objects	24c921276df37751	-	-
 iso	(none) rules.run.only_moves_fill_groups	b2ca184bc4398399	-	-
 iso	(none) rules.run.pages_have_whole_lines	b2ca184bc4398399	-	-
@@ -10645,6 +10691,8 @@ iso	(none) rules.run.sorts_tables_by_collation	0072fde69a35dad5	-	-
 iso	(none) rules.run.sorts_whole_area	b2ca184bc4398399	-	-
 iso	(none) rules.run.sorts_without_files	b2ca184bc4398399	-	-
 iso	(none) rules.run.surroundings	24c921276df37751	-	-
+iso	(none) rules.run.takes_fractional_positions	b2ca184bc4398399	-	-
+iso	(none) rules.run.unstrings_any_usage	b2ca184bc4398399	-	-
 iso	(none) rules.run.variable_contents	5f3edb274a433ed9	-	-
 iso	(none) rules.run.wraps_binaries	b2ca184bc4398399	-	-
 iso	(none) rules.run.writes_without_line	b2ca184bc4398399	-	-

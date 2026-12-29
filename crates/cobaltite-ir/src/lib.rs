@@ -610,7 +610,8 @@ pub enum Operation {
     String { items: Vec<(Operand, Option<Operand>)>, into: Place, pointer: Option<Place> },
     /// UNSTRING. Fails on an overflow.
     Unstring {
-        from: Place,
+        /// An item, or [MF] a function.
+        from: Operand,
         /// With ALL or not.
         delimiters: Vec<(Operand, bool)>,
         into: Vec<Field>,
@@ -924,9 +925,9 @@ impl NumberCall {
             return &[Found::Texts];
         }
         match self.function {
-            Numval => &[Found::Numbers, Found::Text, Found::Currency],
-            NumvalError => &[Found::Numbers, Found::Currency, Found::Text],
-            Length | NationalLength | Ord | NumvalFloat | NumvalFloatError | StoredLength | IntegerOfFormatted(_)
+            Numval { .. } => &[Found::Numbers, Found::Text, Found::Currency],
+            NumvalError { .. } => &[Found::Numbers, Found::Currency, Found::Text],
+            Length | NationalLength | Ord | NumvalFloat { .. } | NumvalFloatError { .. } | StoredLength | IntegerOfFormatted(_)
             | SecondsOfFormatted(_) | FormattedError(_) => &[Found::Numbers, Found::Text],
             _ => &[Found::Numbers],
         }
