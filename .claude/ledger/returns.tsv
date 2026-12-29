@@ -603,3 +603,5 @@ batch	task	first review	cause of each return
 297	T0886	return	guide says a use is none; a warning asserted in one way only
 297	T1157	return	a page cited for a refusal names a second symbol (*) that has no row
 298	T0739	return	a cursor whose second OPEN failed kept its old entry
+297	T0966	return	a rule for the default dialect applied to ENTCOBOL too
+297	T0966	return	a remedy that is refused again; one row for three forms with different messages

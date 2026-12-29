@@ -2,7 +2,7 @@
 id: T0966
 title: Micro Focus - user functions, FUNCTION-ID, are refused
 short: MF 自定义函数 FUNCTION-ID
-state: review
+state: running
 priority: high
 size: L
 estimate_h: 8
@@ -309,3 +309,26 @@ Must change:
 Note: the worktree now also changes `sum_of` (statements.rs) and `unused_half.rs` (ir, java), which are not in the patch or this task. They need their own reason or commit.
 No fault found in: activation and state (WORKING-STORAGE kept, PERFORM and ALTER reset, CANCEL), order and count of evaluations, reach by `can_share`, reordering behind the programs, CALL/CANCEL by item, Java's refusal before writing, graph `user-function`.
 Line for cases.md: "A value put into a hidden item: do the rules for what it was (function, expression) still apply, or only those for an item?"
+
+## Review 6 (RETURN)
+
+T0966 slice 1, code review round 2 (saved patch, 76 files): **RETURN**, one point. I read the patch; the test counts are yours, I did not run the new tests.
+
+1. **The TRIM change is right for MF as it comes, but wrong for DIALECT"ENTCOBOL".** HRLHLHCLANU013 supports the new default: without REPOSITORY the name is the intrinsic one (MUF-015). In ENTCOBOL a reference with the word needs no entry (qve1742953075164), and MUF-016 says it is not told which function is taken. `is_own_function` (semantics/src/types.rs:1656) asks only `user_functions`, not `mf_dialect`.
+   - Case: ENTCOBOL, own `FUNCTION-ID. TRIM` with a `PIC 9(3)` parameter, `COMPUTE Z = FUNCTION TRIM (N)`, no REPOSITORY. Main's `check` has no finding on it. By the patch it gets the sure error "N is a number, but the argument of TRIM has to be of letters", and run shows that beside the gate's "has the name of an intrinsic function".
+   - Fix: in ENTCOBOL a definition in the source counts as before, so only the gate speaks. Add an ENTCOBOL line to the test in types.rs.
+
+Round 1: points 1 to 6 and 8 are settled. Point 7 is settled but for MUF-029: its row is `defect`, as the message has file and line but not the function. Its source says "as for a called program", so I would correct the row; that is the designer's decision and does not hold this patch.
+The other corrections (default sign, paragraph named like a function, `user-function` on the step) are right. No new fault found in the STRING marks of run and compiled.
+Doubt, not checked (missed before): an argument whose SIGN comes from its group may be refused with two equal descriptions in the message, as `description` shows only a SIGN written on the item.
+Outside the task: nothing.
+
+## Review 7 (RETURN)
+
+T0966 slice 1, changed design rows (`git diff 8bd0463bb -- design/`): **RETURN** (points 1 to 3). Trials were with the main binary, whose grammar this tree does not change; the tree's own binary was not run.
+1. **MUF-281, `seven ()`: the new expected result comes from the program and is wrong for the form the row names.** `SEVEN ()` without FUNCTION does parse (`functionWithoutKeyword`, Cobol.kg:9185): main says "not supported: SEVEN ()" in MOVE, COMPUTE, IF and DISPLAY, so by reading the gate says "with a bracket, as it has no parameters; write the name alone". Only `FUNCTION SEVEN ()` fails: "not understood" in MOVE, "Incomplete parse" in COMPUTE. The test has only `MOVE FUNCTION F ()`. Write the three forms apart, each with its words and a program.
+2. **`design/mf-user-functions.md` now contradicts 021 and 281.** Line 83 says the grammar parses "all forms of a reference | unchanged", line 23 that the gate names function, form and remedy, line 336 that "a syntax error cannot pass" for a refusal. Name the two exceptions there. `docs/using/functions.md` mentions neither a contained program nor `()`; as these messages name no cause, the guide has to (line 359 promises it).
+3. **The remedy fails for MUF-064 ("as in 304") and is loose in 304 to 306.** "MOVE its result to an item ... and use the item" with PIC S9(3)V99 and then `MOVE Z TO C` (PIC X(5)) is refused again: "C cannot receive a number with decimals"; the same for a comparison with characters. Say "numeric item", and for decimals a numeric-edited one; put the words into the rows.
+4. **From a page or rule, correct:** 304 (HRLHLHPDFA02, literally, also VC 2.3 U2 ja), 305 (HRLHLHPDF60C with HRLHLHCLANU045F004), 306 (HRLHLHPDF60H is even more direct: a function "must reference an alphanumeric or national function"; quote it), 307, 308 and 309 (HRLHLHPDFC07), 310, 311 (bit 10, HHMXCHMIXL19). 015 follows the REPOSITORY rule; small: it lacks the TRIM page its test names (GUID-9DE0BF67), and `check` is `n/a` although it now has a refusal.
+5. **From the program:** 021 (PM decision; honest as "not yet", no page excludes it) and 281 (point 1). 029 is right as `defect`: the expected result was kept, not bent. The three dialect rules change no expected result; I did not recheck their pages. Slice 1 has 97 rows, as stated.
+Outside the changed rows (does not count): the page says "Slice 1 is built", but MUF-298 of slice 1 is still `no-test`.
