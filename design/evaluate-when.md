@@ -327,26 +327,32 @@ An INITIALIZE which is one operation is right already. It is wrong today where i
 
 ### Steps of `initialize`
 
-Now it goes through the identifiers once, and finds and sets each. It gets two passes.
+Now it goes through the identifiers and adds operations while it finds the next ones. It gets four parts. **The operations are listed first, and only what one of them uses is held.**
 
 1. **The phrases**, as now.
-2. **First pass, over all identifier-1: find and check, add nothing.** For each, what the code does now before its first `add`: `bits_place`, `pointer_target`, `object_target` or `initialized`, `can_initialize`, `initialize_asks`, and the refusals which stand there. It gives a list with, for each:
-   - its kind: bit items, pointer, object reference, a part without REPLACING, or an item with the cut which `initialized` left out;
-   - its place;
-   - `is_several`: the item is a group, and at least one of these holds: the condition under which `initialize_by_moves` is called now; it has bit items; `sets_pointers`, and REPLACING names pointers or object references; FASTINIT, and `first_elements` finds copies. An elementary item is always one operation.
-3. **Hold**, unless the answer is `Unasked`. For the identifier number n, `changed` is the places of those before it, and its own place too if it `is_several`. For the items after BY (operands, `Address::In` and `Address::Of`, the object reference) it is the same list as for the last identifier. `hold_subscripts` gets each place with its `changed`; the items after BY go in one call. If an operation was added, `check_after_held` follows, so the check of URR061 stands behind it and before the first change.
-4. **Second pass: set.** For each identifier what the code does now from its first `add` on, `CheckOccurrences` included, with the held place. Every part is made from that one place (`part_of`, `bit_item_at`, the copies of FASTINIT), so nothing else has to be passed on.
+2. **List.** For each identifier-1 what the code does now, checks and refusals included, but each place where it adds something puts a step into one list for the whole statement instead, in the same order and with the places as they are written:
+   - the check of the occurrences (`CheckOccurrences`), a copy of FASTINIT, a `Fill`, a MOVE of a value to one item, a MOVE to bit items, a `Point`, a `SetObject`;
+   - each step has its receivers, and what it sends, if that is a place: the item after BY, that in `Address::In` or `Address::Of`, the object reference.
+   - What needs no operation has no step: an identifier-1 of which nothing is set (no item of a category named, or a pointer which is left alone), and an item after BY whose category no item has.
+3. **Hold**, unless the answer is `Unasked`. For each distinct subscript, start or length in the places of the steps:
+   - `changed` is the receivers of all steps before the **last** step which uses it. Within one step nothing is held: an operation is right by itself.
+   - If something in `changed` can share storage with what it uses, it is held once, for all steps which use it. No earlier step loses by that, as the value is that of before the statement.
+   - They are held in the order of their first use, so `run` names the same operand first as it did.
+   - `hold_subscripts` compares by the text of the expression already. It gets `changed` for each expression instead of one for all; for CORRESPONDING that is the list which it has now.
+   - If an operation was added, `check_after_held` follows, so the check of URR061 stands behind it and before the first change.
+4. **Set.** Each step adds its operation by the function which does it now (`add`, `move_to`, `move_bits`, `point`), with the held places.
 
-- A refusal of the second pass, such as `not supported: INITIALIZE with an item after BY for …, which is of variable length`, comes after all those of the first one. That matters only for which message a statement with two faults gets. Nothing runs in either case.
+- `move_to` can refuse too, in part 4, so its message comes after those of part 2 for all identifiers. That matters only for which message a statement with two faults gets. Nothing runs in either case.
+- The check at the end (`check_turns`) compares each distinct subscript once with the receivers before its last use, and not each operation with all before it: an INITIALIZE can have 100000.
 - `run` and compiled programs need nothing of their own: `Fill`, `Move`, `Point` and `SetObject` find their places when they run.
 
 ### Decisions
 
-- **Nothing is held where there is only one `Fill`**: neither for `INITIALIZE GE(I)` with I in GE (WHN-203) nor for the only or the last identifier-1 by what it changes itself in one operation (WHN-212, 213).
+- **Nothing is held where there is only one `Fill`**: neither for `INITIALIZE GE(I)` with I in GE (WHN-203) nor where only the last operation changes a subscript (WHN-212, 213).
 - **Only the places are compared at the end, never the contents.** `INITIALIZE GE(2) REPLACING NUMERIC BY A(2)` sends what an earlier item of the same statement got. The pages call that undefined (ANSI VI-93, rule 7; HRLHLHPDF90B), it is URR061 for MF and IBM, and ISO 1985 and RM/COBOL run it (WHN-214). So `check_turns` takes INITIALIZE in the branch of CORRESPONDING, with no groups: the subscripts and the reference modification of what is sent and of what receives, from the first operation on. The branch of MOVE, which compares contents, would refuse this program with an internal error.
 - **The contents of an item after BY are those at the turn of each item**, as in a series of MOVE statements.
 - **The number of occurrences is that at the turn** of its identifier-1 (WHN-237). The general rule names subscripting and reference modification, and HRLHLHPDF40F and ANSI VI-28 have the number "at the start of the operation". So it is for the pairs of CORRESPONDING too (WHN-194).
-- **What is held is evaluated although no item needs it**, as an item after BY whose category no item has: it is the first operation of the statement.
+- **What no operation uses is not evaluated**, as an item after BY whose category no item has (WHN-243), an identifier-1 of which nothing is set (WHN-250), or a parameter which is OMITTED in the subscript of such an item (WHN-251). The result is the same whatever the subscript is, so these programs run on.
 - **Two items of LINKAGE which only might be one are held**, as in section 3, and the result is right in both cases (WHN-232 to 234). Nothing is refused, so no point is needed.
 
 ### Java
@@ -358,7 +364,7 @@ The names are those of `crates/cobaltite-java/src/held.rs`.
 - `declare_number` takes an item with P or with more than 18 digits for INITIALIZE as for MOVE. Else a program which is translated today would be refused (WHN-221, 222).
 - `initialize` in `statements.rs` goes through the operations without those which keep a number and without the marks of copies (`after_held`), and so does not meet a `Compute`. `element_of`, `area_of`, `path`, `point` and `set_object` take a subscript which is a hidden item as any other.
 - **`initialize_replacing` gets the place of the `Fill`, not only the item**, in both of its calls. The place of each item which it sets has the subscripts and the area of that place. It drops them today, and javac refuses `q.ge.a = " 5";` (WHN-244, 245). The item named may have an OCCURS of its own then, as its subscript is given (WHN-206, 246). An OCCURS below it, and a REDEFINES, stay refused as they are.
-- Refused as before: reference modification after INITIALIZE (WHN-217, 218), FASTINIT with an item after BY (WHN-224), bit items (WHN-229, 230), the directive COMP (WHN-231), FILLER, VALUE and DEFAULT (WHN-247).
+- Refused as before: OMITTED in a CALL (WHN-251), DBCS characters (WHN-255), reference modification after INITIALIZE (WHN-217, 218, 256, 257), FASTINIT with an item after BY (WHN-224), bit items (WHN-229, 230), the directive COMP (WHN-231), FILLER, VALUE and DEFAULT (WHN-247).
 
 ### check, lint and the graph
 
@@ -370,15 +376,15 @@ No program is newly refused before the run. `Changed-results:` lines go into the
 
 | Who | Before | Now | Rows |
 | --- | --- | --- | --- |
-| A group whose subscript, or the subscript of the item after BY, is in the group, with an item after BY (MF, IBM, ISO 1985, RM); with bit items, pointers or object references after REPLACING, FASTINIT, VALUE with an item after BY, or COMP (MF) | the items after the first change went to, or came from, another occurrence | one occurrence | 200, 201, 223, 225, 226, 228 to 231, 233, 238, 247 |
-| Several identifier-1, one of which is the subscript or position of a later one or of the item after BY | the new subscript | that of before the statement | 204, 206, 210, 211, 215, 216, 219, 221, 227, 235, 237, 239, 240 |
-| The same, where the new subscript was not valid | the run stopped | runs | 205, 217, 220, 222 |
-| The same, where the subscript of before is not valid: 0, beyond the table, or an item which has no number yet | ran with the new one | **the run stops** at the INITIALIZE | 207 to 209 |
+| A group whose subscript, or the subscript of the item after BY, is in the group, with an item after BY (MF, IBM, ISO 1985, RM); with bit items, pointers or object references after REPLACING, FASTINIT, VALUE with an item after BY, NCHAR by an alphanumeric literal, or COMP (MF) | the items after the first change went to, or came from, another occurrence | one occurrence | 200, 201, 223 to 225, 228, 230, 231, 233, 247, 255 |
+| Several identifier-1, one of which is the subscript or position of a later one or of the item after BY | the new subscript | that of before the statement | 204, 206, 210, 211, 215, 216, 219, 221, 226, 227, 235, 237 to 240, 253, 254 |
+| Either, where the new subscript, position or length was not valid | the run stopped | runs | 205, 217, 220, 222, 229, 256 |
+| Either, where the subscript of before is used and not valid: 0, beyond the table, or an item which has no number yet (0 in ISO 1985) | ran with the new one | **the run stops** at the INITIALIZE | 207 to 209, 252 |
 | Java: REPLACING by a literal of an item in a table | javac refused the class, or the translation was refused | as `run` | 206, 244 to 246 |
 
 **The guide.** With the code, in en, zh and ja:
 
-- `docs/using/move-subscripts.md` gets a part "`INITIALIZE`" with the rule, a line for each group of the table above, the program below, and what to write. The test of the guide runs the program and the two ways out (WHN-249).
+- `docs/using/move-subscripts.md` gets a part "`INITIALIZE`" with the rule, a line for each group of the table above, the program below, and what to write. The test of the guide runs the program and the ways out (WHN-249, 258).
 - `docs/using/other-results.md` gets one line for the subscripts and one for Java.
 - `docs/dialects/compatibility/execution.md`, row `MOVE`, `INITIALIZE`, `SET`: subscripts once for MF, IBM, ISO 1985 and RM/COBOL, not yet as cobc 3.2 for GnuCOBOL.
 - `docs/translation/java.md`, "INITIALIZE with REPLACING": the subscripts of the item named go to each item.
@@ -398,10 +404,12 @@ No program is newly refused before the run. `Changed-results:` lines go into the
            GOBACK.
 ```
 
-It shows `2 13242` with MF, IBM, ISO 1985 and RM, and `2 12542` with GC and before. The two ways out:
+It shows `2 13242` with MF, IBM, ISO 1985 and RM, and `2 12542` with GC and before. The ways out, which the guide has too:
 
-- The result of before: `INITIALIZE K REPLACING NUMERIC BY 2`, and behind it `INITIALIZE N(K) REPLACING NUMERIC BY 2`. It shows `2 12542` in all dialects. Within one group, write one INITIALIZE for each item.
-- Where the run stops now, as K has no valid number yet: the same two statements.
+- The result of before: `INITIALIZE K REPLACING NUMERIC BY 2`, and behind it `INITIALIZE N(K) REPLACING NUMERIC BY 2`. It shows `2 12542` in all dialects.
+- The result of before within one group: one INITIALIZE for each item, `INITIALIZE A(I) REPLACING NUMERIC BY V` and behind it the same with `B(I)` (WHN-258).
+- Where the run stops now, as K is 0 or has no value yet: the same two statements (WHN-258).
+- **FASTINIT has no way back** (WHN-223, 224): before, the FILLER items were copied in one occurrence and the others set in another one. No statements are named for that; the guide says that the occurrence of before the statement is now the only one changed.
 
 ### Known limits
 
@@ -412,5 +420,5 @@ It shows `2 13242` with MF, IBM, ISO 1985 and RM, and `2 12542` with GC and befo
 ### Tests
 
 - The programs of the rows are in `evaluate_when_cases.txt`, as for the other statements. WHN-248 is a test of its own, with `check --json --for run,compile,java` and `analyze`.
-- Unit tests in `when.rs`: the answer for INITIALIZE in each dialect which runs; the number of operations of WHN-203, 212 and 213, which stays that of today; the check of the finished list for a `Point` and a `SetObject` which find a changed subscript again, as no program reaches it.
+- Unit tests in `when.rs`: the answer for INITIALIZE in each dialect which runs; the number of operations of WHN-203, 212, 213, 243, 250 and 251, which stays that of today; the check of the finished list for a `Point` and a `SetObject` which find a changed subscript again, as no program reaches it.
 - These pass through the changed code and stay as they are: NUM-099, 100, 238, 304, 311, 430, 549 and 572, CALLS-510, MDR-117 to 119, 556 and 557, the rows TABLE with INITIALIZE, `initialize_of_micro_focus` and `initialize_hrlhlhpdf90b` in `cobaltite-interp`.
