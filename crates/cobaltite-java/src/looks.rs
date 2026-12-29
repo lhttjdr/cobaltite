@@ -143,6 +143,7 @@ fn receivers(o: &Operation) -> Vec<(&Place, Option<&Expression>)> {
         Operation::Move { to, .. } => to.iter().map(|t| (t, None)).collect(),
         Operation::Compute { stores, .. } => stores.iter().map(|s| (&s.to, s.with.as_ref())).collect(),
         Operation::Divide { quotient, remainder, .. } => vec![(&quotient.to, None), (remainder, None)],
+        Operation::Point { to, .. } => to.iter().map(|t| (t, None)).collect(),
         _ => Vec::new(),
     }
 }

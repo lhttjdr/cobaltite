@@ -379,12 +379,13 @@ A receiver whose place an earlier receiver of the same operation changes, and ea
   - These statements have several: SET with several items, MOVE, ADD and SUBTRACT CORRESPONDING, MOVE to receivers of several kinds, INITIALIZE, and DIVIDE with CHECKDIV"ACOS", whose operations stand in two branches.
   - INITIALIZE has at least one operation for each identifier-1 of which something is set: a `Fill`, or with REPLACING by an item a MOVE for each item, and what FASTINIT and `CheckOccurrences` add. `known` says `Before` for them, as their only receiver is that of the operation, and the looks stand before the operation all the same: later than `known` says, never earlier (CALLS-1245, 1363, 1366). Java writes the copies of FASTINIT with the `Fill` behind them, so their looks stand there, in the order of the operations. An item of which nothing is set has no operation, and is not looked at. If the subscripts are held, the looks stand behind the hidden items, as for CORRESPONDING.
   - The `Turn` of receiver 0 is this moment, for the sender, for what is computed and for the receiver: **what an operation is sent is looked at before its receiver 0, whatever the statement is** (CALLS-1360, 1362). There are both phases there, and not the order of a turn below. No operation is left out for the number of them in the statement.
-  - A receiver behind the first one of its operation has a turn within the operation if `known` says so, with the order below.
+  - INITIALIZE forgets the marks of what an operation fills, and gives those of what it moves, at that operation: a later one can change a subscript of it (CALLS-1368). A MOVE does the latter behind the statement.
+  - A receiver behind the first one of its operation has a turn within the operation if `known` says so, with the order below. SET of several pointers is one operation with several receivers (CALLS-1367).
   - `Filled` is an operation before, which fills the hidden items: the looks of MF, IBM, ISO 1985 and RM/COBOL for the subscripts of the groups of CORRESPONDING stand behind it (WHN-275, 277).
   - A turn belongs to an operation and the number of a receiver in it. Whoever writes an operation notes which one it is (`moving`) and writes its looks first: `operation`, and also `arithmetic` and `divide_of_acos`, for `Compute` and `Divide`, with ON SIZE ERROR and without. `look_late(n)` takes only a turn of that operation.
   - `all_shares_asked` proves it: an operation or a turn whose looks were not written is an internal error, and no Java is written. No statement is left out.
 - Where GnuCOBOL reads the sender again for each receiver (`Operand::is_read_again`), the sender is asked about with `Receiver(n)`. If the answer is a turn, its looks stand at that turn, before those of the receiver (WHN-175).
-- `ADD 1 TO K TN(K)` looks at the TN(K) of the new K (CALLS-1230, 1231). `run` and compiled programs do not yet: they ask in the first phase, with the old K, and not again.
+- `ADD 1 TO K TN(K)` looks at the TN(K) of the new K (CALLS-1230, 1231). `run` does not yet: it asks in the first phase, with the old K, and not again.
 - What a statement changes is no longer undefined: `defines` is written by the same module, behind the looks at bytes, and for a receiver with a turn at that turn (CALLS-1234).
 - Where control does not come to a receiver, as after a division by zero, its looks at a turn are not done either: they stand in the same branch as the storing.
 
@@ -411,7 +412,7 @@ A lambda reads only variables which are never set again. Hence:
 
 - Java evaluates a subscript of an item in WORKING-STORAGE before `STRING` and `UNSTRING`, also where its turn does not come (CALLS-1221, 1222).
 - The items of `INTO` in EXEC SQL are looked at before the statement, also where no row is found (CALLS-1229).
-- `run` and compiled programs look for a place in the first phase, while bytes are not known: CALLS-1220, 1223, 1225, 1227, 1230, 1231, 1236, 1364 and 1365. They ask within one operation, with the old subscript; from one operation to the next they are right. Java is right there. The guide tells both messages (CALLS-1249).
+- `run` looks for a place in the first phase, while bytes are not known: CALLS-1220, 1223, 1225, 1227, 1230, 1231, 1236, 1364 and 1365. It asks within one operation, with the old subscript; from one operation to the next it is right. Java is right there. The guide tells both messages (CALLS-1249). Compiled programs refuse `rest = "unknown"` at their start (CALLS-1369); new memory in them is not looked at.
 
 ### Ruled out
 

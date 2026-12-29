@@ -1,5 +1,5 @@
 //! The looks at places in Java: whether the bytes of a place are known and defined, and whether the place is there (design/calls.md,
-//! "How Java looks at places"; CALLS-1200 to 1249 and 1360 to 1366 of design/cases/calls.tsv). A lambda looks at a place which need not be found, and Java
+//! "How Java looks at places"; CALLS-1200 to 1249 and 1360 to 1368 of design/cases/calls.tsv). A lambda looks at a place which need not be found, and Java
 //! lets it read only variables which are never set again: each program here is compiled by `javac`. The programs run with a description
 //! of the input which gives some bytes of a parameter; a use of others ends the run (docs/using/input/README.md).
 
@@ -470,7 +470,7 @@ fn short_record(name: &str, statements: &str, expected: &str, ends: Ends) {
         name,
         &format!("SELECT F ASSIGN TO '@/{name}.dat' FILE STATUS S."),
         "FD F RECORD VARYING FROM 1 TO 6 DEPENDING ON L.\n01 R PIC X(6).\n01 G.\n 05 T PIC X OCCURS 6.\n01 H.\n 05 TN PIC 9 OCCURS 6.",
-        "01 S PIC XX.\n01 L PIC 9.\n01 I PIC 9 VALUE 0.",
+        "01 S PIC XX.\n01 L PIC 9.\n01 I PIC 9 VALUE 0.\n01 W PIC X(6).\n01 XWS VALUE ALL '-'.\n 02 XW PIC X(6) OCCURS 2.",
         &format!("OPEN OUTPUT F. MOVE 'ABC' TO R. MOVE 3 TO L. WRITE R. CLOSE F. OPEN INPUT F. READ F.\n{statements}.\nDISPLAY 'after'. GOBACK."),
     );
     let group = [vec![source.clone()]];
@@ -485,6 +485,30 @@ fn short_record(name: &str, statements: &str, expected: &str, ends: Ends) {
         assert!(ours.contains(text), "the interpreter tells {ours}: {source}");
         let _ = std::fs::remove_dir_all(&folder);
     }
+}
+
+/// CALLS-1367: SET of several pointers is one operation, whose first receiver changes the subscript of the second one.
+#[test]
+fn looks_at_a_turn_of_several_pointers() {
+    let pointers = |name: &str, statement: &str| {
+        let (set, name) = name.split_once('|').unwrap_or(("", name));
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 QS.\n 02 Q1 POINTER.\n01 NS REDEFINES QS.\n 02 N PIC S9(9) COMP-5.\n\
+             LINKAGE SECTION.\n01 P.\n 02 L PIC S9(4) COMP.\n 02 TP POINTER OCCURS 4.\nPROCEDURE DIVISION USING P.\n{statement}\nDISPLAY 'after' GOBACK.\n"
+        )
+    };
+    let toml = "format = 1\nparm = '12345678901234'\n";
+    let all = [(toml, "MOVE 3 TO N SET Q1 TP(N + 1) TO NULL IF TP(1) = NULL DISPLAY 'null' ELSE DISPLAY 'set' END-IF", "null\n", Well, Run)];
+    rows_of("looks-pointers-gc", &[Dialect::GnuCobol], pointers, &all);
+    rows_of("looks-pointers-mf", &[Dialect::MicroFocus], |name, statement| pointers(&format!("$SET NOP64\n|{name}"), statement), &all);
+}
+
+/// CALLS-1368: INITIALIZE forgets and gives marks at each of its operations, before a later one changes the subscript.
+#[test]
+fn marks_of_initialize_at_its_operation() {
+    short_record("LOOKFILL", "MOVE 2 TO I INITIALIZE T(I) I DISPLAY T(2) '|' DISPLAY T(4)", " |\n", With("T is used, but READ left it undefined"));
+    let by_item = "MOVE R TO W MOVE 1 TO I INITIALIZE XW(I) I REPLACING ALPHANUMERIC DATA BY W NUMERIC DATA BY 2 DISPLAY XW(2) DISPLAY XW(1)";
+    short_record("LOOKCARR", by_item, "------\n", With("XW is used, but READ left it undefined"));
 }
 
 /// CALLS-1217 and 1218: what a READ of a shorter record left undefined, by the variable of a loop.

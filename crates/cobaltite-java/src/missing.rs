@@ -676,7 +676,7 @@ pub(crate) fn operation_steps<'p>(o: &'p Operation, first: First, out: &mut Vec<
         }
         Operation::Point { to, at } => {
             address_steps(at, out);
-            to.iter().for_each(|t| found(t, out));
+            to.iter().take(first.receivers).for_each(|t| found(t, out));
         }
         _ => all_found(|out| crate::data::operation_places(o, out), out),
     }

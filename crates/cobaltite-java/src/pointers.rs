@@ -330,7 +330,8 @@ impl<'a> Translator<'a> {
             }
             false => address,
         };
-        for t in to {
+        for (n, t) in to.iter().enumerate() {
+            self.look_late(n)?;
             if let Some(record) = self.based_at(t) {
                 self.check_not_parameter(record)?;
                 let area = self.area_name(record)?;

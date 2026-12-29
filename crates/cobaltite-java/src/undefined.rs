@@ -366,12 +366,14 @@ impl<'a> Translator<'a> {
     }
 
     /// Before a part of a statement whose operations have looks of their own: takes the marks which its moves [carry](Self::carry_part).
-    pub(crate) fn take_marks(&mut self, s: &Rc<Tree>, part: &[&Operation]) -> Result<()> {
+    /// Whether they can carry any.
+    pub(crate) fn take_marks(&mut self, s: &Rc<Tree>, part: &[&Operation]) -> Result<bool> {
         if !self.tracks_undefined() || !carries_in(s) || !self.is_followed(s) {
-            return Ok(());
+            return Ok(false);
         }
         let takes: Vec<&Place> = part.iter().filter(|o| !crate::held::is_mark(o)).filter_map(|o| self.carried(o)).collect();
-        self.take(&takes)
+        self.take(&takes)?;
+        Ok(true)
     }
 
     /// Whether the marks of all operations of a statement are followed, so that a move can carry them.
@@ -423,8 +425,7 @@ impl<'a> Translator<'a> {
         Ok(true)
     }
 
-    /// After a statement: INITIALIZE puts something into all of its items, and the receiving items
-    /// of a MOVE or INITIALIZE statement get the marks which [`Translator::undefined_before`] took.
+    /// After a statement: the receiving items of a MOVE statement get the marks which [`Translator::undefined_before`] took.
     /// WRITE and REWRITE FROM [carry](Translator::carry) them before the record is written.
     pub fn undefined_after(&mut self, s: &Rc<Tree>) -> Result<()> {
         if !self.tracks_undefined() {
@@ -436,18 +437,9 @@ impl<'a> Translator<'a> {
         if let Some(code) = code.filter(|_| self.ir.follows_statuses) {
             self.defines(code, Form::There)?;
         }
-        for o in &operations {
-            if let Operation::Fill { to, pieces } = o {
-                if let Some(area) = self.watched_area(to)? {
-                    if cobaltite_ir::hostfd::any(self.ir) {
-                        // [MF] HOSTFD (HRCDRHCDIR8S): INITIALIZE leaves FILLER undefined, which no piece fills.
-                        let list: Vec<String> = pieces.iter().flat_map(|(off, bytes)| [off.to_string(), bytes.len().to_string()]).collect();
-                        self.method.line(format!("Cobol.initialized({area}, new int[]{{{}}});", list.join(", ")));
-                    } else {
-                        self.defines(to, Form::There)?;
-                    }
-                }
-            }
+        // Each operation of INITIALIZE has done it already ([`Translator::fills`], [`Translator::take_marks`]).
+        if s.is_node_named("initializeStatement") {
+            return Ok(());
         }
         if !carries_in(s) || is_write(s) || !self.is_followed(s) {
             return Ok(());
@@ -455,6 +447,23 @@ impl<'a> Translator<'a> {
         // Those of the parts before the last one are carried already ([`Translator::carry_part`]).
         let last = self.statement_parts(s).pop().unwrap_or_default();
         self.carry_part(&last)
+    }
+
+    /// Before INITIALIZE puts something into an item, where its subscripts are those of the operation: the marks of its bytes are forgotten.
+    pub(crate) fn fills(&mut self, o: &Operation) -> Result<()> {
+        let Operation::Fill { to, pieces } = o else { return Ok(()) };
+        if !self.tracks_undefined() {
+            return Ok(());
+        }
+        if !cobaltite_ir::hostfd::any(self.ir) {
+            return self.defines(to, Form::There);
+        }
+        if let Some(area) = self.watched_area(to)? {
+            // [MF] HOSTFD (HRCDRHCDIR8S): INITIALIZE leaves FILLER undefined, which no piece fills.
+            let list: Vec<String> = pieces.iter().flat_map(|(off, bytes)| [off.to_string(), bytes.len().to_string()]).collect();
+            self.method.line(format!("Cobol.initialized({area}, new int[]{{{}}});", list.join(", ")));
+        }
+        Ok(())
     }
 
     /// After a part of a statement (`held.rs`): the receiving items of its moves get the marks which were taken before it.

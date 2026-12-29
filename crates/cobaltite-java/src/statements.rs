@@ -706,13 +706,21 @@ impl<'a> Translator<'a> {
         // initialized, in the area of the group which the INITIALIZE after them is of.
         let mut copies: Vec<(&Place, &Place)> = Vec::new();
         let mut of_copies: Vec<&'a Operation> = Vec::new();
+        let mut done: Vec<&'a Operation> = Vec::new();
         for o in self.operations(s) {
+            self.carry_part(&std::mem::take(&mut done))?;
             // The looks for those copies stand where the copies are written.
             if crate::areas::fast_copy(o).is_some() {
                 of_copies.push(o);
             } else {
-                for of in of_copies.drain(..).chain([o]) {
+                done = of_copies.drain(..).chain([o]).collect();
+                for of in &done {
                     self.begin_operation(of, s)?;
+                    self.fills(of)?;
+                }
+                // Its moves get the marks before the next operation, which can change a subscript of theirs.
+                if !self.take_marks(s, &done)? {
+                    done.clear();
                 }
             }
             if let Operation::CheckOccurrences { cut, name } = o {
@@ -817,7 +825,7 @@ impl<'a> Translator<'a> {
         if !copies.is_empty() {
             return unsupported(s);
         }
-        Ok(())
+        self.carry_part(&done)
     }
 
     /// INITIALIZE with an item after BY moves it to each occurrence of an item in a table, at the

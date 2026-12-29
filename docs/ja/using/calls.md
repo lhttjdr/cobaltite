@@ -273,11 +273,11 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 <a id="where-run-stops-and-java-goes-on"></a>
 ### run が止まり Java が続くところ
 
-**内容の分からないバイトがあると、`run` とコンパイルしたプログラムは、Java が続くところで止まったり、別のメッセージで止まったりすることがあります。まだ修正されていません。正しいのは Java です。** バイトの内容が分からないのは、[入力の記述](input/README.md)に `rest = "unknown"` があるときと、`CBL_ALLOC_MEM` の新しいメモリーの中です（`MF`）。このとき `run` は、1 つの計算のすべての場所を、達しない場所も含めて計算の始まる前に探し、受け取り側は前の添字で探します。複数の項目を持つ `SET` と `INITIALIZE` は項目ごとに実行されるので、前の項目を設定した後で次の項目を探します。そのようなバイトがなければ、`run` と Java は同じです。コンパイルしたプログラムは計算の前に式の各項目を読むので、そのようなバイトがなくても表の最初の文で止まります。
+**内容の分からないバイトがあると、`run` は、Java が続くところで止まったり、別のメッセージで止まったりすることがあります。まだ修正されていません。正しいのは Java です。コンパイルしたプログラムはこのような記述を受け付けません。始めに `not supported in compiled programs: ` と、そのパラメーターの `rest = "unknown"` を示して終わります。** バイトの内容が分からないのは、[入力の記述](input/README.md)に `rest = "unknown"` があるときと、`CBL_ALLOC_MEM` の新しいメモリーの中です（`MF`）。このとき `run` は、1 つの計算のすべての場所を、達しない場所も含めて計算の始まる前に探し、受け取り側は前の添字で探します。複数の項目を持つ `SET` と `INITIALIZE` は項目ごとに実行されるので、前の項目を設定した後で次の項目を探します。そのようなバイトがなければ、`run` と Java は同じです。
 
 `K` は 0、`X` は `PIC 9` で文字 `z` が入り、`TN(1)` だけが分かっていて、`U` は渡されなかったパラメーターです。
 
-| 文 | `run` とコンパイルしたプログラム | Java | 対処 |
+| 文 | `run` | Java | 対処 |
 | --- | --- | --- | --- |
 | `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | `ON SIZE ERROR` の文を実行する | 文の前に `IF` で `K` を調べる |
 | `COMPUTE C = 1 / K + TN(X) ON SIZE ERROR ...` | `MF`、`IBM`：`X does not have a valid number in it`。`GC`：`a subscript of TN is 10, and has to be from 1 to 3` | `ON SIZE ERROR` の文を実行する | `X` に数を入れる |

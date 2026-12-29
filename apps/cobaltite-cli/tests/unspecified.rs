@@ -845,6 +845,33 @@ fn settings_and_commands_of_the_guide_on_calls_hrcdrhcdir7k_hrlhlhdpf602() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// CALLS-1369: the example of docs/using/calls.md, "Where run stops and Java goes on", as a compiled program: it does not take a description
+/// with bytes which are not known, and does the same as `run` with all of them.
+#[test]
+fn a_compiled_program_refuses_bytes_which_are_not_known() {
+    for of in ["docs", "docs/zh", "docs/ja"] {
+        let page = std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("../../{of}/using/calls.md"))).unwrap().replace('\r', "");
+        let part = &page[page.find("program-id. LOOKS.").unwrap()..];
+        let source = format!("identification division.\n{}", part.split("```").next().unwrap());
+        let toml = part.split("```toml\n").nth(1).unwrap().split("```").next().unwrap();
+        assert!(page.contains("not supported in compiled programs: "), "{of}");
+        let dir = folder(&format!("guide-looks-{}", of.replace('/', "-")), None);
+        std::fs::write(dir.join("LOOKS.cbl"), &source).unwrap();
+        let made = cobaltite(&dir, &["compile", "--dialect", "MF", "--format", "FREE", "-o", "looks", "LOOKS.cbl"]);
+        assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
+        let ran = |toml: &str| {
+            std::fs::write(dir.join("input.toml"), toml).unwrap();
+            let out = Command::new(dir.join("looks")).current_dir(&dir).env("COBALTITE_INPUT", dir.join("input.toml")).output().unwrap();
+            (out.status.success(), String::from_utf8_lossy(&out.stdout).replace('\r', ""), String::from_utf8_lossy(&out.stderr).into_owned())
+        };
+        let (is_well, out, errors) = ran(toml);
+        assert!(!is_well && out.is_empty() && errors.contains("not supported in compiled programs: `rest = \"unknown\"` for the parameter T"), "{out}{errors}");
+        let (is_well, out, errors) = ran(&toml.replace("\"unknown\"", "\"spaces\""));
+        assert_eq!((is_well, out.as_str()), (true, "size error\nafter\n"), "{errors}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
 /// UCA066 and UCA067 (HRLHLHDPF602) accepted: `run` follows them with a warning, and a compiled program and Java, which cannot give it,
 /// say so and show nothing. calls-900, calls-934.
 #[test]

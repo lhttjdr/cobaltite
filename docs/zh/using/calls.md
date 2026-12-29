@@ -273,11 +273,11 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 <a id="where-run-stops-and-java-goes-on"></a>
 ### run 停止而 Java 继续之处
 
-**有内容未知的字节时，`run` 和编译后的程序可能停在 Java 继续运行之处，或给出另一条消息。这一点尚未改正：Java 是正确的。** [输入描述](input/README.md)中有 `rest = "unknown"` 时，以及在 `CBL_ALLOC_MEM` 新分配的内存中（`MF`），字节内容未知。这时 `run` 在一次计算开始之前就查找其中的所有位置，包括执行不到的位置，并按原来的下标查找接收项。有多个项的 `SET` 和 `INITIALIZE` 逐项执行，因此在设置前一项之后才查找后一项。没有这样的字节时，`run` 与 Java 相同。编译后的程序在计算之前先读取表达式中的每个项，因此即使没有这样的字节，也会停在表中第一条语句。
+**有内容未知的字节时，`run` 可能停在 Java 继续运行之处，或给出另一条消息。这一点尚未改正：Java 是正确的。编译后的程序不接受这样的描述：它一开始就结束，消息是 `not supported in compiled programs: `，并指出该参数的 `rest = "unknown"`。** [输入描述](input/README.md)中有 `rest = "unknown"` 时，以及在 `CBL_ALLOC_MEM` 新分配的内存中（`MF`），字节内容未知。这时 `run` 在一次计算开始之前就查找其中的所有位置，包括执行不到的位置，并按原来的下标查找接收项。有多个项的 `SET` 和 `INITIALIZE` 逐项执行，因此在设置前一项之后才查找后一项。没有这样的字节时，`run` 与 Java 相同。
 
 `K` 为 0，`X` 是 `PIC 9` 且内容为字符 `z`，只有 `TN(1)` 已知，`U` 是没有给出的参数：
 
-| 语句 | `run` 和编译后的程序 | Java | 处理方法 |
+| 语句 | `run` | Java | 处理方法 |
 | --- | --- | --- | --- |
 | `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | 执行 `ON SIZE ERROR` 的语句 | 在该语句之前用 `IF` 检查 `K` |
 | `COMPUTE C = 1 / K + TN(X) ON SIZE ERROR ...` | `MF`、`IBM`：`X does not have a valid number in it`；`GC`：`a subscript of TN is 10, and has to be from 1 to 3` | 执行 `ON SIZE ERROR` 的语句 | 给 `X` 一个数值 |

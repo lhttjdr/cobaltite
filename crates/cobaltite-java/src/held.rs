@@ -229,7 +229,11 @@ impl<'a> Translator<'a> {
             return Ok(());
         }
         self.looks_of_copies(part)?;
-        self.take_marks(s, &all_others)
+        // INITIALIZE takes them for each operation.
+        if !s.is_node_named("initializeStatement") {
+            self.take_marks(s, &all_others)?;
+        }
+        Ok(())
     }
 
     /// Declares the variables of the part `n` of a statement, once.

@@ -265,11 +265,11 @@ In Java these programs went on, or had another message, with an earlier build:
 
 ### Where run stops and Java goes on
 
-**With bytes that are not known, `run` and compiled programs can stop where Java goes on, or stop with another message. This is not yet corrected: Java is right.** Bytes are not known with `rest = "unknown"` in the [description of the input](input/README.md), and in new memory of `CBL_ALLOC_MEM` (`MF`). `run` then looks for all places of a computation before it begins, also for one to which control does not come, and for a receiver with the subscript of before. `SET` and `INITIALIZE` with several items are done item by item, so there an item is looked for after the one before it is set. Without such bytes `run` and Java do the same. A compiled program reads each item of an expression before it computes, so it stops at the first statement of the table also without such bytes.
+**With bytes that are not known, `run` can stop where Java goes on, or stop with another message. This is not yet corrected: Java is right. A compiled program does not take such a description: it ends at its start with `not supported in compiled programs: ` and `rest = "unknown"` for the parameter.** Bytes are not known with `rest = "unknown"` in the [description of the input](input/README.md), and in new memory of `CBL_ALLOC_MEM` (`MF`). `run` then looks for all places of a computation before it begins, also for one to which control does not come, and for a receiver with the subscript of before. `SET` and `INITIALIZE` with several items are done item by item, so there an item is looked for after the one before it is set. Without such bytes `run` and Java do the same.
 
 `K` is 0, `X` is `PIC 9` and has the character `z`, only `TN(1)` is known, and `U` is a parameter which is not given:
 
-| Statement | `run` and compiled programs | Java | What to do |
+| Statement | `run` | Java | What to do |
 | --- | --- | --- | --- |
 | `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | the statements of `ON SIZE ERROR` | Test `K` with `IF` before the statement |
 | `COMPUTE C = 1 / K + TN(X) ON SIZE ERROR ...` | `MF`, `IBM`: `X does not have a valid number in it`; `GC`: `a subscript of TN is 10, and has to be from 1 to 3` | the statements of `ON SIZE ERROR` | Give `X` a number |
