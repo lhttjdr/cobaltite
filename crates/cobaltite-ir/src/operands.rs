@@ -1360,6 +1360,8 @@ fn alone(node: &Rc<Tree>) -> Option<Rc<Tree>> {
             [n] => alone(n),
             _ => None,
         },
+        // These are there only with an operator.
+        "bitwiseInclusiveDisjunction" | "bitwiseExclusiveDisjunction" | "bitwiseConjunction" | "shifted" => None,
         _ => Some(node.clone()),
     }
 }
