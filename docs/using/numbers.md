@@ -340,7 +340,7 @@ To have zero without a sign, compute with the item first: the result of `ADD 0` 
 | The same for GnuCOBOL, as in the example below | `run` had 12345 and set the half byte to zero in an `ADD`; Java stopped | 2345, as cobc 3.2 has it. `ADD` and `SUBTRACT` past the picture leave the digit in the half byte, and `MOVE` to a longer `COMP-3` takes it along | for a sum which can be too large: `ON SIZE ERROR`, or an item with one more digit |
 | The same for GnuCOBOL in a comparison of two packed items | `run` compared 12345, and for `COMP-6` the digits of the picture; Java stopped | 2345 is compared, as in cobc 3.2. With decimals, `P`, more than 18 digits or two `COMP-6` items of the same odd number of digits the program stops at the comparison, as cobc 3.2 does it differently there | compare with a `DISPLAY` item, [as below](#with-gnucobol) |
 | The same for GnuCOBOL in a key of `SORT` or `MERGE` | the half byte counted in `COMP-3`, but not after an `ADD` past the picture, and not in `COMP-6`; with `A` to `F` the program stopped | it counts as one more digit of the key, 10 to 15 for `A` to `F`, as in cobc 3.2: 9999 plus 1 comes after 9999 | for another order, take a key with one more digit, or a `DISPLAY` item |
-| The same for GnuCOBOL with `P` at the end of the `PICTURE`, as `9(4)P`, in an `ADD` or `SUBTRACT` of one number, also where a sum past the picture has `ON SIZE ERROR` | `run` counted with the half byte or set it to zero, or found a size error | the run stops at the statement: `not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE …`, as cobc 3.2 does it differently for each amount | correct the data, use `COMPUTE`, or describe the item without `P` |
+| The same for GnuCOBOL with `P` at the end of the `PICTURE`, as `9(4)P`, in an `ADD` or `SUBTRACT` of one number or the step of `PERFORM VARYING`, also where a sum past the picture has `ON SIZE ERROR` | `run` counted with the half byte or set it to zero, or found a size error | the run stops at the statement: `not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE …`, as cobc 3.2 does it differently for each amount | correct the data, use `COMPUTE` instead of `ADD` or `SUBTRACT`, or describe the item without `P` |
 | `COMP-6` of Micro Focus with an odd number of digits and a half byte which is not zero | gave its digits without a word | the program stops where it reads the number or tests it for `NUMERIC` ([UAR020](../unspecified-behaviour.md#registered-points)) | correct the data, [as below](#an-unused-half-byte-which-is-not-zero) |
 | A `COMP-1` or `COMP-2` item as an exponent, as `4 ** F`, with `UAR001=unguaranteed` | the exponent was taken without its decimal point: 1.5 as 15 | refused before the run, as the item may not hold an integer ([UAR004](../unspecified-behaviour.md#registered-points)); no level accepts it | where it holds an integer, `MOVE` it to an item such as `PIC 9(4)` first and use that as the exponent: with 2, `4 ** E` is 16 |
 
@@ -453,10 +453,11 @@ not supported: a comparison of two packed numbers (COMP-3 or COMP-6), of which o
 
 `MOVE` one of them to a `DISPLAY` item first and compare with that: cobc 3.2 then leaves the half byte out (NUM-656, NUM-677). An expression such as `P * 1` is no remedy, as cobc 3.2 takes it as `P`.
 
-**With `P` at the end of the `PICTURE`**, as in `PIC 9(4)P COMP-3`, an `ADD` or `SUBTRACT` of one number stops (NUM-645 to NUM-649):
+**With `P` at the end of the `PICTURE`**, as in `PIC 9(4)P COMP-3`, an `ADD` or `SUBTRACT` of one number stops, with `CORRESPONDING` too, and so does the step of `PERFORM VARYING` (NUM-645 to NUM-649, NUM-692 to NUM-694):
 
 ```text
 not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE, whose unused half byte has or gets a digit: cobc 3.2 counts it for some amounts and not for others
 ```
 
-Use `COMPUTE`, or describe the item without `P`.
+- **`ADD` or `SUBTRACT`:** use `COMPUTE`, which leaves the half byte out (NUM-695), or describe the item without `P`.
+- **`PERFORM VARYING`:** correct the data, so that the half byte is zero, or take an item without `P`.

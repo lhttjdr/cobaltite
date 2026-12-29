@@ -342,7 +342,7 @@ not supported: moving zero with the sign of a negative number to or from a numer
 | GnuCOBOL 中的同一情况，见下面的例子 | `run` 得到 12345，并在 `ADD` 中把该半字节置零；Java 停止 | 2345，与 cobc 3.2 相同。超出图片的 `ADD` 和 `SUBTRACT` 把进位的数字留在该半字节中，`MOVE` 到更长的 `COMP-3` 时会带上它 | 和可能过大时：使用 `ON SIZE ERROR`，或把该项多描述一位 |
 | 同上，GnuCOBOL 中比较两个压缩项 | `run` 按 12345 比较，`COMP-6` 则按图片的各位比较；Java 停止 | 按 2345 比较，与 cobc 3.2 相同。带小数、带 `P`、超过 18 位，或两个位数相同且为奇数的 `COMP-6` 项，程序在比较处停止，因为 cobc 3.2 在这些情况下做法不同 | 与 `DISPLAY` 项比较，[见下文](#使用-gnucobol-时) |
 | 同上，GnuCOBOL 中作 `SORT` 或 `MERGE` 的键 | `COMP-3` 计入该半字节，但超出图片的 `ADD` 之后不计入，`COMP-6` 也不计入；其中是 `A` 到 `F` 时程序停止 | 它作为键的多一位数字计入，`A` 到 `F` 为 10 到 15，与 cobc 3.2 相同：9999 加 1 排在 9999 之后 | 需要其他顺序时，用多一位的键，或 `DISPLAY` 项 |
-| 同上，GnuCOBOL 的 `PICTURE` 以 `P` 结尾，如 `9(4)P`，用于单个数的 `ADD` 或 `SUBTRACT`，和超出 `PICTURE` 且写有 `ON SIZE ERROR` 时也一样 | `run` 计入该半字节、把它置零，或判为溢出错误 | 运行在该语句处停止：`not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE …`，因为 cobc 3.2 的做法随加数而不同 | 改正数据，使用 `COMPUTE`，或描述该项时不用 `P` |
+| 同上，GnuCOBOL 的 `PICTURE` 以 `P` 结尾，如 `9(4)P`，用于单个数的 `ADD` 或 `SUBTRACT`，或 `PERFORM VARYING` 的步进，和超出 `PICTURE` 且写有 `ON SIZE ERROR` 时也一样 | `run` 计入该半字节、把它置零，或判为溢出错误 | 运行在该语句处停止：`not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE …`，因为 cobc 3.2 的做法随加数而不同 | 改正数据，用 `COMPUTE` 代替 `ADD` 或 `SUBTRACT`，或描述该项时不用 `P` |
 | Micro Focus 的 `COMP-6`，位数为奇数，且该半字节不为零 | 不加提示地给出各位数字 | 程序在读取该数字或对其做 `NUMERIC` 测试处停止（[UAR020](../unspecified-behaviour.md#已登记的点)） | 改正数据，[见下文](#不为零的未使用半字节) |
 | 在 `UAR001=unguaranteed` 下用 `COMP-1` 或 `COMP-2` 项作指数，如 `4 ** F` | 指数去掉了小数点：1.5 当作 15 | 运行之前拒绝，因为该项的内容可能不是整数（[UAR004](../unspecified-behaviour.md#已登记的点)）；没有任何级别接受它 | 内容是整数时，先 `MOVE` 到 `PIC 9(4)` 这样的项，再用它作指数：内容为 2 时，`4 ** E` 是 16 |
 
@@ -455,10 +455,11 @@ not supported: a comparison of two packed numbers (COMP-3 or COMP-6), of which o
 
 请先把其中一个 `MOVE` 到 `DISPLAY` 项，再与它比较：cobc 3.2 这时忽略该半字节（NUM-656、NUM-677）。`P * 1` 这样的表达式没有用，因为 cobc 3.2 把它当作 `P`。
 
-**`PICTURE` 以 `P` 结尾时**，例如 `PIC 9(4)P COMP-3`，单个数的 `ADD` 或 `SUBTRACT` 会停止（NUM-645 到 NUM-649）：
+**`PICTURE` 以 `P` 结尾时**，例如 `PIC 9(4)P COMP-3`，单个数的 `ADD` 或 `SUBTRACT` 会停止，带 `CORRESPONDING` 时也一样，`PERFORM VARYING` 的步进也会停止（NUM-645 到 NUM-649、NUM-692 到 NUM-694）：
 
 ```text
 not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE, whose unused half byte has or gets a digit: cobc 3.2 counts it for some amounts and not for others
 ```
 
-请使用 `COMPUTE`，或描述该项时不用 `P`。
+- **`ADD` 或 `SUBTRACT`：** 使用 `COMPUTE`，它忽略该半字节（NUM-695），或描述该项时不用 `P`。
+- **`PERFORM VARYING`：** 改正数据，使该半字节为零，或使用不带 `P` 的项。

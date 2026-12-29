@@ -9302,3 +9302,62 @@ inspect x tallying n for all "a"
 display v
 --- out
 002
+=== NUM-692 SUBTRACT from COMP-3 with P at the end, whose half byte has a digit, cobc: 02344: not yet, as it depends on the amount (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4)p comp-3.
+01 v redefines g pic 9(5) comp-3.
+procedure division.
+move x"12345F" to g
+display "in"
+subtract 10 from n display v
+--- told
+not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE
+--- out
+in
+=== NUM-693 ADD CORRESPONDING to a group with such an item, cobc: 02346: not yet, as it depends on the amount (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4)p comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 a.
+   02 n pic 99 value 10.
+procedure division.
+move x"12345F" to g
+display "in"
+add corresponding a to g display v
+--- told
+not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE
+--- out
+in
+=== NUM-694 SUBTRACT CORRESPONDING from a group with such an item, cobc: 02344: not yet, as it depends on the amount (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4)p comp-3.
+01 v redefines g pic 9(5) comp-3.
+01 a.
+   02 n pic 99 value 10.
+procedure division.
+move x"12345F" to g
+display "in"
+subtract corresponding a from g display v
+--- told
+not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE
+--- out
+in
+=== NUM-695 COMPUTE, MULTIPLY and DIVIDE with COMP-3 with P at the end leave out a digit in the half byte (cobc 3.2, measured)
+--- run right compiled right java right dialect GC
+01 g.
+   02 n pic 9(4)p comp-3.
+01 v redefines g pic 9(5) comp-3.
+procedure division.
+move x"12345F" to g
+compute n = n + 10 display v
+move x"12345F" to g
+multiply 1 by n display v
+move x"12345F" to g
+divide 1 into n display v
+--- out
+02346
+02345
+02345

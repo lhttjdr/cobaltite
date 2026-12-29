@@ -342,7 +342,7 @@ not supported: moving zero with the sign of a negative number to or from a numer
 | GnuCOBOL での同じもの。下の例を参照 | `run` では 12345 になり、`ADD` でその半バイトをゼロにしました。Java では止まりました | cobc 3.2 と同じ 2345 です。桁数を超える `ADD` と `SUBTRACT` は繰り上がった数字をその半バイトに残し、より長い `COMP-3` への `MOVE` はそれも移します | 和が大きすぎることがあれば `ON SIZE ERROR` を使うか、項目を 1 桁多く記述する |
 | 同じで GnuCOBOL、二つのパック項目の比較 | `run` は 12345 として比較し、`COMP-6` では `PICTURE` の桁で比較しました。Java では止まりました | cobc 3.2 と同じく 2345 として比較します。小数や `P` があるとき、18 桁を超えるとき、桁数が同じ奇数の `COMP-6` どうしのときは、cobc 3.2 の動作が異なるため、比較のところでプログラムが止まります | `DISPLAY` 項目と比較する。[下を参照](#gnucobol-の場合) |
 | 同じで GnuCOBOL、`SORT` や `MERGE` のキー | `COMP-3` では半バイトを数えましたが、桁数を超える `ADD` の後と `COMP-6` では数えませんでした。`A` ～ `F` ではプログラムが止まりました | cobc 3.2 と同じく、キーのもう 1 桁として数えます。`A` ～ `F` は 10 ～ 15 です。9999 に 1 を足したものは 9999 の後になります | 別の順序が必要なら、1 桁多いキーか `DISPLAY` 項目を使う |
-| 同じで GnuCOBOL、`9(4)P` のように `PICTURE` の末尾に `P` がある項目への、一つの数の `ADD` や `SUBTRACT`。`PICTURE` を超える和に `ON SIZE ERROR` がある場合も同じ | `run` は半バイトを数えに入れるか 0 にし、または桁あふれとした | 実行がその文で止まる：`not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE …`。cobc 3.2 の動作が加える数によって違うため | データを直す、`COMPUTE` を使う、または `P` なしで記述する |
+| 同じで GnuCOBOL、`9(4)P` のように `PICTURE` の末尾に `P` がある項目への、一つの数の `ADD` や `SUBTRACT`、または `PERFORM VARYING` の増分。`PICTURE` を超える和に `ON SIZE ERROR` がある場合も同じ | `run` は半バイトを数えに入れるか 0 にし、または桁あふれとした | 実行がその文で止まる：`not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE …`。cobc 3.2 の動作が加える数によって違うため | データを直す、`ADD` や `SUBTRACT` の代わりに `COMPUTE` を使う、または `P` なしで記述する |
 | Micro Focus の `COMP-6` で、桁数が奇数でその半バイトがゼロでないもの | 何も言わずにその桁を返しました | その数を読むところと `NUMERIC` を検査するところでプログラムが止まります（[UAR020](../unspecified-behaviour.md#登録済みの点)） | データを直す。[下を参照](#ゼロでない使わない半バイト) |
 | `UAR001=unguaranteed` で、`4 ** F` のように `COMP-1` か `COMP-2` の項目を指数にする | 指数から小数点が落ちました：1.5 は 15 になりました | 項目の内容が整数でないかもしれないので、実行の前に拒否します（[UAR004](../unspecified-behaviour.md#登録済みの点)）。どの段階でも受け入れません | 内容が整数なら、先に `PIC 9(4)` のような項目へ `MOVE` し、それを指数にする：内容が 2 なら `4 ** E` は 16 です |
 
@@ -455,10 +455,11 @@ not supported: a comparison of two packed numbers (COMP-3 or COMP-6), of which o
 
 一方を先に `DISPLAY` 項目へ `MOVE` し、それと比較します。cobc 3.2 はそのとき半バイトを除きます（NUM-656、NUM-677）。`P * 1` のような式では解決しません。cobc 3.2 はそれを `P` として扱うためです。
 
-**`PICTURE` の末尾に `P` があるとき**、たとえば `PIC 9(4)P COMP-3` では、一つの数の `ADD` や `SUBTRACT` が止まります（NUM-645 ～ NUM-649）。
+**`PICTURE` の末尾に `P` があるとき**、たとえば `PIC 9(4)P COMP-3` では、一つの数の `ADD` や `SUBTRACT` が止まります。`CORRESPONDING` を付けたときも、`PERFORM VARYING` の増分も同じです（NUM-645 ～ NUM-649、NUM-692 ～ NUM-694）。
 
 ```text
 not supported: ADD or SUBTRACT to a packed number with P at the end of its PICTURE, whose unused half byte has or gets a digit: cobc 3.2 counts it for some amounts and not for others
 ```
 
-`COMPUTE` を使うか、`P` なしで記述します。
+- **`ADD` や `SUBTRACT`：** その半バイトを除く `COMPUTE` を使うか（NUM-695）、`P` なしで記述します。
+- **`PERFORM VARYING`：** 半バイトがゼロになるようにデータを直すか、`P` のない項目を使います。

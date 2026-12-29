@@ -762,7 +762,15 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
     };
     stops("GC", &with_decimals("N = P"), compared, "IN");
     every_of("GC", &with_decimals("N = D"), None, true).iter().for_each(|o| shows(o, "IN\nSAME\n0000"));
-    stops("GC", &changed(&changed(&changed(half, "9(4) COMP-3", "9(4)P COMP-3"), "MOVE AMOUNT TO SHOWN", "ADD 10 TO AMOUNT"), "DISPLAY SHOWN", "DISPLAY AMOUNT"), with_p, "");
+    // With P: the statements which stop, and each remedy.
+    let p_with = |statement: &str| changed(&changed(&changed(half, "9(4) COMP-3", "9(4)P COMP-3"), "MOVE AMOUNT TO SHOWN", statement), "DISPLAY SHOWN", "DISPLAY \"DONE\"");
+    stops("GC", &p_with("ADD 10 TO AMOUNT"), with_p, "");
+    every_of("GC", &p_with("COMPUTE AMOUNT = AMOUNT + 10"), None, true).iter().for_each(|o| shows(o, "DONE"));
+    let step = p_with("PERFORM VARYING AMOUNT FROM 100 BY 10 UNTIL AMOUNT > 200\n           MOVE X\"12345F\" TO REC\n           END-PERFORM");
+    stops("GC", &step, with_p, "");
+    for remedy in [changed(&step, "X\"12345F\"", "X\"02345F\""), changed(&step, "9(4)P", "9(5)")] {
+        every_of("GC", &remedy, None, true).iter().for_each(|o| shows(o, "DONE"));
+    }
     assert_eq!(in_the_text("`--unspecified UAR027="), "--unspecified UAR027=unguaranteed");
 
     // The command and the settings as they are in the guide.
