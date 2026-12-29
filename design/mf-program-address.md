@@ -65,7 +65,7 @@ No place warns of a program which is only not given: `missing_routines` (`cobalt
 
 Signatures:
 
-- `outermost_programs<P: Named>(programs: &[P], name: &str, reading: Reading) -> Vec<usize>`: of the programs with `parent()` none and `is_program()`, all which have that name by the reading: `name_in_capitals()` for an open program with `InCapitals`, else `name()`. The name is one that `pointed(name, true)` gave, which is how `SET … TO ENTRY` takes it, not `referenced`, that of a `CALL`. It has no `current`, as the place of the statement does not matter. `look` calls it for `By::Address`, once for each reading.
+- `outermost_programs<P: Named>(programs: &[P], name: &Pointed, reading: Reading) -> Vec<usize>`: of the programs with `parent()` none and `is_program()`, all which have that name by the reading: `name_in_capitals()` for an open program with `InCapitals`, else `name()`. The comparison follows `folds_program` of `Pointed { name, folds_program }`: if it is true, the stored name of a program of a file with `lower-case` is put in capitals first; if not, it is compared as it is stored. The `Pointed` is one that `pointed(name, true)` gave, which is how `SET … TO ENTRY` takes it, not `referenced`, that of a `CALL`. It has no `current`, as the place of the statement does not matter. `look` calls it for `By::Address`, once for each reading, and with `lower-case` for each of the two entries of `pointed`.
 - `outermost_program` is short for `look` with `By::Address`, and in the run `judge` behind it: none, the one, or `several_programs(name)`. Before the run, `look` alone is asked, and what the halves say is in "Letters of the name".
 - A wrapper in `cobaltite-ir` takes the program of the statement for its rules and gives nothing where `is_before_programs` says that the library is before the programs, as `programs_named` does.
 - Who uses the list, and who the one:
@@ -74,8 +74,8 @@ Signatures:
 | --- | --- |
 | the run (interpreter, `cobaltite-native`), a text in Java, `missing_routines`, `missing_programs` | `outermost_program` |
 | `shared_names` for `Outermost` | `outermost_program` for its `Err`, and `is_outermost_shared_by_as` for `is_by_as` |
-| `is_outermost_shared_by_as(programs, current, name, is_dynamic)` in `cobaltite-ir`: the rule of `is_shared_by_as` (more than one, not copies of one program, and fewer than two among `WithoutAs`), over the list. Both functions share one body, which gets the search | `outermost_programs`, twice |
-| `World::outermost_shared()` in Java: the names of outermost programs for which the list has more than one, each once, with `true` for "not in others" | `outermost_programs` |
+| `is_outermost_shared_by_as(programs, current, name, is_dynamic)` in `cobaltite-ir`: the rule of `is_shared_by_as` (more than one, not copies of one program, and fewer than two among `WithoutAs`), over the list. Both functions share one body, which gets the search. The name stays `&str`; the search for this form takes the first entry of `pointed`, as `shared_names` skips a name for which the two differ | `outermost_programs`, twice |
+| `World::outermost_shared()` in Java: the names of outermost programs for which the list has more than one, each once, with `true` for "not in others" | `outermost_programs`, with each stored name as a `Pointed` whose `folds_program` is false |
 | `as_called` in Java | gets the shared names as a parameter instead of asking `names_shared(self.id)`: the callers there are give `names_shared(self.id)`, this form `outermost_shared()` |
 
 - `tell(id: &'static str, text: String)` beside `note`, and `take_told() -> Vec<(&'static str, String, u64)>` beside `take_reached`: what is told is counted by its id **and its text**. `note` counts by the code alone, so a second name would be lost there, and its notices have a class and a level, which this has not. `tell` sets `ANY_REACHED` too.
@@ -92,9 +92,9 @@ Signatures:
 
 Which program a name stands for by its letters, and whether a statement may go on where the pages stand against each other (`UCA079`), is the subject of the page `mf-names-of-programs.md`, with the rows from CALLS-1280 on. This form is coded after it, takes its functions and has no rule of its own:
 
-- **`By::Address`** is the value for this form: `pointed` gives the name, and `look` asks `outermost_programs` alone, no contained program and no entry point.
+- **`By::Address`** is the value for this form: `pointed` gives the names to compare, and `look` asks `outermost_programs` alone, no contained program and no entry point.
 - **`judge`** gets `goes_on` true, as for `By::Entry`. The form never settles a reading.
-- **Letters count without `CASE` too**, where `FOLD-CALL-NAME` is `"LOWER"`: `pointed` gives two names there, and that page says what follows: the name in small letters is found (PGA-106), one with a capital letter stops the run with `UCA079`, without a warning about NULL (PGA-107).
+- **Letters count without `CASE` too**, where `FOLD-CALL-NAME` is `"LOWER"`: `pointed` gives two names there, and that page says what follows: a name which both ways find, `"sub"` of a program `sub`, gives its address (PGA-106); one which only one of them finds, `"SUB"`, stops the run with `UCA079`, without a warning about NULL (PGA-107); one which neither finds, `"NOWHERE"`, gives NULL with its warning, as without the directive.
 - **`shared_names`, `missing_routines`, `missing_programs`** follow the section "What asks before the run" of that page: a name which either half finds is there, and where the halves differ `shared_names` says nothing.
 - **`check --for`** warns with `run.program.letters` as of a `SET … TO ENTRY`. It takes the addresses of this form from `program_addresses`, so conditions are in it.
 - **NULL by a settled reading.** A literal which only the other half finds had no warning before the run, as it is there by one reading. When the run gives NULL for it, it is told as a name in an item is (R7, PGA-102).
