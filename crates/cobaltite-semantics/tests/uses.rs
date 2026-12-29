@@ -778,7 +778,7 @@ fn assign_to_dynamic_reads_the_item_hrlhlhpdf209() {
 #[test]
 fn operands_which_share_storage_hrlhlhdpf60ru031() {
     let told = |dialect: Dialect, statement: &str| -> Vec<String> {
-        let data = "01 X PIC X(8).\n01 XR REDEFINES X.\n 02 XA PIC X(2).\n 02 XB PIC X(6).\n01 Y PIC X(8).\n01 N PIC 9(4).\n01 NR REDEFINES N.\n 02 N1 PIC 99.\n 02 N2 PIC 99.\n01 N9 REDEFINES N PIC 9(4).\n01 NX REDEFINES N PIC X(4).\n01 XJ REDEFINES X PIC X(8) JUSTIFIED.\n01 M PIC 9.\n01 T.\n 02 TE PIC X OCCURS 8.\n01 I PIC 9.";
+        let data = "01 X PIC X(8).\n01 XR REDEFINES X.\n 02 XA PIC X(2).\n 02 XB PIC X(6).\n01 XJ REDEFINES X PIC X(8) JUSTIFIED.\n01 Y PIC X(8).\n01 N PIC 9(4).\n01 NR REDEFINES N.\n 02 N1 PIC 99.\n 02 N2 PIC 99.\n01 N9 REDEFINES N PIC 9(4).\n01 NX REDEFINES N PIC X(4).\n01 M PIC 9.\n01 T.\n 02 TE PIC X OCCURS 8.\n01 I PIC 9.";
         analyzed(data, statement, Options::of(dialect)).programs[0]
             .issues
             .iter()

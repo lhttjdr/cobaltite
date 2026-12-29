@@ -707,8 +707,8 @@ fn constant_expressions() {
     // OR after EXCLUSIVE is not underlined, so it can be left out (GUID-B76959B4 of HRLHLHPDF40R).
     check("78 X1 VALUE 6 EXCLUSIVE 3.", "DISPLAY X1.", "5\n");
     // The items have to be described before; LENGTH and SIZE are the bytes they take.
-    let data = "01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n78 L1 VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A + L1 * 2.\n\
-                78 L3 VALUE LENGTH OF \"ABC\".\n01 T.\n 05 E PIC X OCCURS 3.\n78 L4 VALUE LENGTH OF T.\n78 L5 VALUE LENGTH OF E.";
+    let data = "01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n01 G9 PIC X.\n78 L1 VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A + L1 * 2.\n\
+                78 L3 VALUE LENGTH OF \"ABC\".\n01 T.\n 05 E PIC X OCCURS 3.\n01 T9 PIC X.\n78 L4 VALUE LENGTH OF T.\n78 L5 VALUE LENGTH OF E.";
     check(data, "DISPLAY L1 ' ' L2 ' ' L3 ' ' L4.", "5 16 3 3\n");
     // Whether it is one occurrence or all of them: the point UDT048.
     refused(data, "DISPLAY L5.", "not supported: L5, a level 78 constant with LENGTH OF an item with OCCURS");
@@ -1113,7 +1113,7 @@ fn date_compiled_in_a_constant_hrlhlhpdf40r() {
 /// inside a group, of an item of it which is complete.
 #[test]
 fn length_of_an_item_in_a_picture_hrlhlhpdf40r() {
-    let data = "01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n78 L VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A * 2.\n\
+    let data = "01 G.\n 05 A PIC X(3).\n 05 B PIC 9(4) COMP.\n01 G9 PIC X.\n78 L VALUE LENGTH OF G.\n78 L2 VALUE SIZE OF A * 2.\n\
                 01 H PIC X(L).\n01 K PIC X(L2).\n01 R.\n 05 C PIC X(2).\n 78 LC VALUE LENGTH OF C + 1.\n 05 D PIC X(LC).";
     check(data, "DISPLAY LENGTH OF H ' ' LENGTH OF K ' ' LENGTH OF D ' ' L ' ' LC.", "000000005 000000006 000000003 5 3\n");
 }
@@ -3942,6 +3942,8 @@ fn level_78_of_an_xd_stays_in_it() {
     assert!(has(&in_value, "the level 78 N of an XD is only for that XD and the procedure division"), "{in_value:?}");
     let into_xd = xml_errors("78 K VALUE M.\n01 R PIC X.", "78 M VALUE 2.\n01 W PIC X.", "    DISPLAY K");
     assert!(has(&into_xd, "the level 78 M is used in an XD, so it has to be described in that XD"), "{into_xd:?}");
+    // That it comes later is not told besides: before the FILE SECTION it would be refused as well.
+    assert!(!has(&from_storage, "before it has been described") && !has(&into_xd, "before it has been described"), "{from_storage:?} {into_xd:?}");
     // A level 78 of the XD in the value of another one of the same XD is in its scope.
     let same = xml_errors("78 N VALUE 3.\n78 K VALUE N.\n01 R PIC X.", "01 W PIC X.", "    DISPLAY K");
     assert!(!has(&same, "level 78"), "{same:?}");

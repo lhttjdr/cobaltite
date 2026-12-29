@@ -138,7 +138,9 @@
 | `check.data.no-cd` | 通信節の CD のないレコード |
 | `check.data.cd-names` | CD の名前がフィールドより多い |
 | `check.data.no-condition-item` | 項目のないレベル 88 |
-| `check.data.redefines` | 同じレベルの前の項目でないものの REDEFINES |
+| `check.data.redefines` | 同じレベルの前の項目でないもの、または後ろに別の記憶域があるものの REDEFINES |
+| `check.data.level-78` | 記述項より前で使われるレベル 78、または後で記述される項目や完結していない項目を測るレベル 78 |
+| `check.data.constant-item` | CONSTANT を持てない項目の CONSTANT、または変更されうる CONSTANT の項目 |
 | `check.data.renames-record` | レコード全体の RENAMES |
 | `check.data.renames` | そのレコードにないものの RENAMES |
 | `check.data.varying` | 英数字でない PICTURE の Pro*COBOL の VARYING |

@@ -395,6 +395,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT070` | `unspecified.data.boolean-operand-lengths-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT071` | `unspecified.data.boolean-of-zero-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT072` | `unspecified.data.blank-when-zero-with-sign` | unknown | ISO | refuse |
+| `UDT073` | `unspecified.data.address-of-constant-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT074` | `unspecified.data.redefines-past-linkage-record-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT075` | `unspecified.data.constant-of-group-type-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT076` | `unspecified.data.space-before-period-of-picture` | unknown | ISO, HI | refuse, unguaranteed |
 | `UFI009` | `unspecified.files.rest-of-shorter-line` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
@@ -1036,6 +1039,12 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `unguaranteed` 使每一位都为零，并给出警告。
 - `UDT072`（ISO:1985）：图像中有 `S` 的项能否有 `BLANK WHEN ZERO`。X3.23-1985 的 VI-22 没有提到 `S`；ISO/IEC FCD 1989:2001 第 829 页说该标准没有规定这一点，并从此禁止它（[证据](../evidence/README.md#blank-when-zero-with-sign)）。
   - 没有记录的值，所以在任何级别下都在程序执行之前拒绝。[应该怎么写](using/numbers.md#带符号或带-usage-的-blank-when-zero)。
+- `UDT073`（MF）：带 `CONSTANT` 的项的 `ADDRESS OF` 能否被设置，无论是由 `SET ADDRESS OF`，还是由 `GETMAIN SET(ADDRESS OF L)` 这样的 `EXEC CICS` 命令。页面禁止 "an operand that the statement could modify"（bfc1742953038379），没有说明这是否属于其中（[证据](../evidence/micro-focus.md#mf-constant-address-redefines-01)）。
+  - 默认在程序运行之前拒绝。`unguaranteed` 设置该地址，并给出警告。[应该怎么写](using/data-descriptions.md)。
+- `UDT074`（MF）：`LINKAGE SECTION` 中级别 01 或 77 的 `REDEFINES` 与其对象之间能否有另一条记录。页面禁止中间有 "define new character positions" 的描述项（HRLHLHPDF40K），而该节的记录不分配存储（[证据](../evidence/micro-focus.md#mf-constant-address-redefines-01)）。
+  - 默认在程序运行之前拒绝。`unguaranteed` 让重定义位于其对象之上，并给出警告。[应该怎么写](using/data-descriptions.md)。
+- `UDT075`（MF）：`USAGE` 为带 `CONSTANT` 的组 `TYPEDEF` 的项是否是常量。页面让它具有该类型的结构，没有提到类型自身的子句（HRLHLHPDF40Q）（[证据](../evidence/micro-focus.md#mf-constant-address-redefines-01)）。
+  - 有语句改变该项时，默认在程序运行之前拒绝。`unguaranteed` 改变它，并给出警告。[应该怎么写](using/data-descriptions.md)。
 - `UDT076`（ISO 2002 及以后、Hitachi）：`PICTURE` 末尾的逗号或句点与描述项的句点之间有空格时，如 `PIC 99, .`，该符号是否属于图形。ISO/IEC FCD 1989:2001 两种说法都有：句点 "immediately" 跟随（13.16.38，规则 8，第 321 页），以及 "one or more spaces may precede"（变更列表第 101 项，第 837 页）（[证据](../evidence/README.md#picture-space-before-period)）。
   - 默认在程序执行之前拒绝。`unguaranteed` 把该符号算进图形，并给出警告。`measured` 也拒绝，因为它们没有可以测量的来源。
   - 图形带上该符号就无效时，如 `PIC X(3), .`，只有一种读法，程序能运行。[应该怎么写](using/other-results.md#picture-后面的逗号)。

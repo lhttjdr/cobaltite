@@ -13319,6 +13319,7 @@ program-id. M.
 data division.
 working-storage section.
 01 a pic x(1) value "1".
+01 red redefines a pic x.
 01 b pic x(1) value "A".
 01 g.
  02 x pic x value "1".
@@ -13327,7 +13328,6 @@ working-storage section.
 01 tt value "1A".
  02 t pic x occurs 2.
 01 w pic x(3) value "a1A".
-01 red redefines a pic x.
 procedure division.
 if g > h display "yes" else display "no" end-if
 if x of g > x of h display "yes" else display "no" end-if

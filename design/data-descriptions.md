@@ -18,7 +18,7 @@ What an entry of the Data Division of a Micro Focus program makes: which storage
 | `crates/cobaltite-semantics/src/storage.rs`, `layout.rs` | The bytes of a usage by the rules of the dialect; offsets, slack bytes, redefinitions | all, and `layout` and the graph |
 | `crates/cobaltite-semantics/src/constant_expressions.rs` | Values of level 78 | all |
 | `crates/cobaltite-semantics/src/number_clauses.rs` | Which entries can have BLANK WHEN ZERO, and which pictures S | all |
-| `forbidden.rs` in `crates/cobaltite-semantics/src`, not written yet | CONSTANT, REDEFINES and level 78 where the pages forbid them ([below](#constants-redefines-and-names-of-level-78-which-the-pages-forbid)) | check, lint, and the refusals of the three ways |
+| `crates/cobaltite-semantics/src/forbidden.rs` | CONSTANT, REDEFINES and level 78 where the pages forbid them ([below](#constants-redefines-and-names-of-level-78-which-the-pages-forbid)) | check, lint, and the refusals of the three ways |
 | `crates/cobaltite-semantics/src/types.rs` | Which VALUE fits which item | check, and the refusals of the three ways |
 | `crates/cobaltite-ir/src/lower.rs` | An item as the kind which the operations work with; first values; what is not executed | run, compiled, Java |
 | `crates/cobaltite-java/src/data.rs` | The items as fields and views | Java |
@@ -221,9 +221,9 @@ What is given back needs no new code: commas and semicolons are skipped between 
 
 ## Constants, REDEFINES and names of level 78 which the pages forbid
 
-Micro Focus only (`is_micro_focus(&p.settings.rules) && !p.settings.acu`), at every release. No program of a class counts (`Program::is_object`), as CONSTANT is another clause there. All rules are in one new file, `forbidden.rs` in the folder `crates/cobaltite-semantics/src`. Each finding is a `Certainty::Sure` issue, or an unsure one [beside a gap](#certainty-and-the-end-of-the-lowering), and that is all: `lower.rs` turns each sure issue into an error, so `run`, `compile` and `java` refuse the program before anything runs, and `check` and `lint` tell it. The IR, interpreter, runtime, LLVM and Java have no rule and no change. Three forms which no page settles are points of the registry, refused by default: `UDT073`, `UDT074` and `UDT075`. `analyze` refuses nothing: the graph has the items and their lengths as before, and does not tell the error.
+Micro Focus only (`Rules::forbids_constants_which_change`, and not with `settings.acu`), at every release. No program of a class counts (`Program::is_object`), as CONSTANT is another clause there. All rules are in one file, `crates/cobaltite-semantics/src/forbidden.rs`. Each finding is a `Certainty::Sure` issue, or an unsure one [beside a gap](#certainty-and-the-end-of-the-lowering), and that is all: `lower.rs` turns each sure issue into an error, so `run`, `compile` and `java` refuse the program before anything runs, and `check` and `lint` tell it. The IR, interpreter, runtime, LLVM and Java have no rule and no change. Three forms which no page settles are points of the registry, refused by default: `UDT073`, `UDT074` and `UDT075`. `analyze` refuses nothing: the graph has the items and their lengths as before, and does not tell the error.
 
-The programs of the rows, with what they did before the rules, are in [probes/data-forbidden/cases.txt](probes/data-forbidden/cases.txt), in the format of `apps/cobaltite-cli/tests/data_cases.txt`. The mark of `compiled` there is `not-run`, and the rows have `read`: only run, Java, check and graph were tried. The same errors of the lowering stop `compile`.
+The programs of the rows are in `apps/cobaltite-cli/tests/data_cases.txt`. What each did without the rules is in [probes/data-forbidden/cases.txt](probes/data-forbidden/cases.txt).
 
 ### Where it is called
 
@@ -232,21 +232,21 @@ In `analyze_by` of `crates/cobaltite-semantics/src/lib.rs`:
 | Function | Place | What it needs |
 | --- | --- | --- |
 | `forbidden::check(p)` | last in the loop over the programs which begins with `layout::compute`, after `refuse_signs_as_operators` | items, types, `redefines` |
-| `forbidden::names_before_their_entries(&mut model)` | right after `resolve::references` | what each name stands for |
+| `forbidden::names_before_their_entries(&mut model)` | right after `xml_syntax::check` | what each name stands for, and the constants which an XD cannot use (HRLHLHXMLS16): where that is told, nothing is told here |
 | `forbidden::check_uses(&mut model)` | right after `uses::analyze`, before `overlaps::check` | `Program::uses` |
 
 One node gets one issue of these rules: a second finding at the same node is dropped. Within a table below the first row that holds is told.
 
 ### Certainty and the end of the lowering
 
-- **Beside a gap everything here is unsure.** If the program with the item, or the one with the statement, has a gap (`Program::gaps`), each issue of these rules is `Certainty::Unsure`, with the same words, and no point of the registry is asked. The lost text can hold the item which completes a group, a VALUE, the entry of a constant or the object of a REDEFINES. `Builder::certainty` does the same for REDEFINES today. The gap itself stops the program (DAT-600).
-- **The code for BLANK WHEN ZERO comes first; this one is written on top of it.** Its end of `lower_as` stands before the storage of any program and stops at each sure issue whose ID begins with `check.data.`. All three IDs here do, also those told at a statement of the Procedure Division. No second end is needed.
+- **Beside a gap everything here is unsure.** If the program with the item, or the one with the statement, has a gap (`Program::gaps`), each issue of these rules is `Certainty::Unsure`, with the same words, and no point of the registry is asked. The lost text can hold the item which completes a group, a VALUE, the entry of a constant or the object of a REDEFINES. `Builder::certainty` does the same for REDEFINES today. The gap itself stops the program (DAT-600). For a constant before its entry a gap in a program around counts too, as the lost text can have a constant of the name.
+- **The end of the lowering is that of [BLANK WHEN ZERO](#where-the-lowering-stops).** It stands before the storage of any program and stops at each sure issue whose ID begins with `check.data.`. All three IDs here do, also those told at a statement of the Procedure Division. No second end is needed.
 - **What is told with both in place:** every sure issue of every program of the model, what is not understood, and the gaps, each once. Two faults of one entry, such as BLANK WHEN ZERO on a signed number and CONSTANT at level 02, are both told. What only the lowering finds is not told until the data description is right: DAT-494 has the message of CONSTANT alone, and no longer `K has the picture 1`.
 - `forbidden::check` runs behind `number_clauses::check`, which stands directly behind `layout::compute`. Neither reads the issues of the other. `Program::doubt` treats the issues here as all others.
 
 Three helpers:
 
-- `is_constant(item)`: the node is a `dataDescriptionEntry` and one of its own tokens (`child_tokens`) is `CONSTANT`. The word is no clause node, and a name is below `entryName`.
+- `is_constant(item)`: the node is a `dataDescriptionEntry` and one of its own tokens (`child_tokens`) is `CONSTANT` and counts (`counts` of `syntax.rs`), as the tokens of a comment in the entry are there too. Right behind the level-number of an entry without a name it is the name (`01 CONSTANT PIC X`), as the word is not reserved without ISO2002 (HRLHLHARES01U005). The word is no clause node, and a name is below `entryName`.
 - `below(p, id)`: all items in a group, in the order of the source, without level 66 and without the parts which Pro\*COBOL makes of `VARYING` (`is_varying_part`).
 - `places(node)`: a number for each node of the program in the order of the source, by a walk from the node of the program which leaves out the units in it (`is_unit`). COPY needs nothing: the text of a copybook is in the tree where it is copied.
 
@@ -289,7 +289,7 @@ Then, for an item with CONSTANT, `K cannot have CONSTANT, as <why> (GUID-7F6B6B3
 
 For each `Use` of each program, `u.item` is **given a value** if
 
-- `u.access` is `Write`, `Update` or `ReadWrite`, implicit or not: FILE STATUS, CRT STATUS, keys, the items of a screen at ACCEPT, SQL `INTO` and CICS are in it, and so are condition-names, level 66 and what CORRESPONDING and INITIALIZE reach; or
+- `u.access` is `Write`, `Update` or `ReadWrite`, implicit or not: FILE STATUS, CRT STATUS, keys, the items of a screen at ACCEPT, SQL `INTO` and CICS are in it, and so are condition-names, level 66 and what CORRESPONDING and INITIALIZE reach. Not the record of a file which READ, RETURN or FDCLEAR fills (implicit, and the item has a `file`): the page has "cannot be used in an operand that the statement could modify" (bfc1742953038379) and names neither files nor records, and the operand of READ is the file (DAT-634). A record which the statement names, as in WRITE FROM, is refused; or
 - `u.access` is `Any`, and it stands at one of the places which [the table of the `Any` places](#places-where-uses-does-not-tell-what-happens) refuses.
 
 It is **a constant** by the first that holds:
@@ -306,6 +306,7 @@ It is **a constant** by the first that holds:
 - **Constant by its type**: `type_of` of the item, or of what it is a copy of (`copy_of`), or the `type_of` of that and so on, is a TYPEDEF (`is_type()`) with `is_constant`. The kind is that of this TYPEDEF: elementary without children, a group with them.
 - "an elementary item with the same attributes as the programmer-defined usage" (HRLHLHPDF40Q) settles the elementary type.
 - **Such an item can stand at any level and be redefined.** The rules for the entry are about the clause, which stands at the type. What is refused is only the change: DAT-607 reads through a redefinition and changes the bytes beside the item.
+- **INITIALIZE of a group changes only what `initialize::initialized` surely gives a value**, so B2 and B3 ask these items in place of the group: a FILLER, a redefinition and an index data item keep theirs (HRLHLHPDF90B; DAT-632, DAT-637). With a phrase which chooses by category `uses` has the items themselves: DAT-633 writes nothing into the constant and runs, DAT-638 does and is refused. For CORRESPONDING `uses` has the pairs (DAT-636).
 - **B2 and B3 tell only what is certain.** B2 goes by the description alone, so a table around the item, or the item as a table, makes no difference. Nothing is told with `V(1:n)` (DAT-608), nor by B3 for an item in a table or a place which is not known (`bytes` gives none): Known limits.
 - `bytes` and `is_whole` of `overlaps.rs` become `pub(crate)`. The constants by type are collected once for each program.
 - A statement which is never reached counts too: the page speaks of the item as an operand.
@@ -319,11 +320,11 @@ It is **a constant** by the first that holds:
 
 | What holds | Told, at the name |
 | --- | --- |
-| The sender is a constant by A1, A2 or B1, and a receiver is neither a constant by A1 or B1 nor of a group type with CONSTANT. The first such receiver is named | `the address of K cannot be given to L, as K is described with CONSTANT and could be changed through L (COBCH1966): move K to another item and take the address of that`; by B1 `… to L, as its type T is described with CONSTANT and it could be changed through L (COBCH1966): …` |
+| The sender is a constant by A1, A2 or B1 (by A2 with `K, which it is in,` as above), and a receiver is neither a constant by A1 or B1 nor of a group type with CONSTANT. The first such receiver is named | `the address of K cannot be given to L, as K is described with CONSTANT and could be changed through L (COBCH1966): move K to another item and take the address of that`; by B1 `… to L, as its type T is described with CONSTANT and it could be changed through L (COBCH1966): …` |
 | A receiver is a constant by A1 or B1, whatever is behind TO | the point `UDT073` |
 | A command of EXEC CICS gives ADDRESS OF the item another address, as `GETMAIN SET(ADDRESS OF L)` or `ADDRESS CWA(ADDRESS OF L)`: `Use::new_address` is `Some`, with either value, and the item is a constant by A1 or B1. It has no `setStatement` in its path | the point `UDT073`, with the same words (DAT-629) |
 
-- **`UDT073`**: whether ADDRESS OF a CONSTANT record of the Linkage Section can be a receiver, in SET or in a command of EXEC CICS. The bytes of the record stay as they are, and the page forbids "an operand that the statement could modify" without telling whether this is one. Place: `not supported: the address of L is set, and L is described with CONSTANT (bfc1742953038379): leave CONSTANT out of L`.
+- **`UDT073`**: whether ADDRESS OF a CONSTANT record of the Linkage Section can be a receiver, in SET or in a command of EXEC CICS. The bytes of the record stay as they are, and the page forbids "an operand that the statement could modify" without telling whether this is one. Place: `not supported: the address of L is set, and L is described with CONSTANT (bfc1742953038379): leave CONSTANT out of L`; by B1 `… and its type T is described with CONSTANT (…): leave CONSTANT out of the type`.
 - Where each receiver is a constant too, COBCH1966 is not told: nothing could be changed "indirectly" (`iqj1742953274468`). `UDT073` is asked there as well (DAT-573, DAT-611).
 - A receiver or sender of a group type (C) is not asked here: `UDT075` is asked where the item is changed.
 - `SET pointer TO ADDRESS OF K` has no `addressOf` in second place and runs. So does `SET ADDRESS OF L TO ADDRESS OF V` for a group with a constant by type in it (DAT-609): COBCH1966 names the address of the constant itself.
@@ -392,8 +393,8 @@ Two sections differ for the records without a parent:
 | Where the name is | How it is found | At |
 | --- | --- | --- |
 | VALUE, a condition-name, OCCURS, FD, SELECT, the Screen and Report Sections | each of `Program::references` with `Outcome::Resolved` to such a constant of this program whose entry is behind the name; not below `assignClause`, where such a name is refused today with HRLHLHPDF209 | the name |
-| A picture, as `X(K)`, in any section | each `pictureClause` of the program (`all_below`, without the units in it): the names in the parentheses of its `pictureString`, as `with_constants` of `build.rs` takes them. Told if a constant of the name is described behind the clause and none before it, one of a directive included | the `pictureString`; other issues whose node is in this clause are taken away, as `refuse_in_data` does |
-| The expression of another level 78, subscripts included | each operand of `flatten` with `is_name`, split into words without OF and IN: the constant of that name has its entry behind this one, or is this one itself | the entry of the constant with the expression |
+| A picture, as `X(K)`, in any section | each `pictureClause` of the program (`all_below`, without the units in it): the names in the parentheses of its `pictureString`, as `with_constants` of `build.rs` takes them. Told if a constant of the name is described behind the clause and none before it, one of a directive and a GLOBAL one of a program around included | the `pictureString`; other issues whose node is in this clause are taken away, as `refuse_in_data` does |
+| The expression of another level 78, subscripts included | each operand of `flatten` with `is_name`, split into words without OF and IN: each constant of that name has its entry behind this one, or is this one itself | the entry of the constant with the expression |
 
 What to do is by the place of the name; the first that holds:
 
@@ -420,23 +421,25 @@ What to do is by the place of the name; the first that holds:
 
 ### Tests
 
-- `data_cases` has the programs of `cases.txt`, with the marks which the rules give: `wrong` becomes `yes`, and `--- told` stays. The rows get state `refused` or `ok`, `yes` in all ways and the name of the test. DAT-576 stays `unsettled` with `wrong`, DAT-506 a `defect`. DAT-611, 612, 614 and 616 have the option `--unspecified` with their point; before the points it is not known, so their marks in `cases.txt` are from runs without it.
-- `forbidden.rs` in `crates/cobaltite-semantics/tests`, a new file, holds what one row for each cause would only repeat, each line with the words of its message:
-  - `statements_which_could_change_a_constant_guid_7f6b6b3b`: ACCEPT, ADD, COMPUTE, DIVIDE REMAINDER, INITIALIZE, INSPECT REPLACING, MOVE CORRESPONDING, PERFORM VARYING, READ INTO, RETURN INTO, SEARCH VARYING, STRING INTO and POINTER, UNSTRING INTO, TALLYING and COUNT, SQL `INTO :K`, CRT STATUS, a screen item with USING at ACCEPT, CALL GIVING, INVOKE RETURNING;
+- `data_cases` has the programs of the rows in all ways. DAT-576 is `unsettled` and DAT-506 a `defect`: both are executed. DAT-611, 612, 614 and 616 have the option `--unspecified` with their point.
+- `crates/cobaltite-semantics/tests/forbidden.rs` holds what one row for each cause would only repeat, each line with the words of its message:
+  - `statements_which_could_change_a_constant_guid_7f6b6b3b`: ACCEPT, ADD, COMPUTE, DIVIDE REMAINDER, INITIALIZE, INSPECT REPLACING, MOVE CORRESPONDING, PERFORM VARYING, READ INTO, RETURN INTO, SEARCH VARYING, STRING INTO and POINTER, UNSTRING INTO, TALLYING and COUNT, CRT STATUS, a screen item with USING at ACCEPT, CALL GIVING and RETURNING, each beside the same statement which only reads K;
   - `what_constant_cannot_be_on_guid_7f6b6b3b`: each line of the table for the item itself and for one below it, and each of COMP-1, COMP-2 and the ten pointer types; none for INDEX in the Linkage Section;
   - `items_which_are_constant_by_their_type_hrlhlhpdf40q`: B1 to B3 and C, with a type of a type, a copy in a type, a level 66, `V(1:n)` without an issue, and `V(2)` of a table with one;
   - `places_where_uses_does_not_tell`: a line for each place of that table which can be written in a program, with an issue where it is refused and none where it runs; `P(:K)` and `:N := :K` in PL/SQL and COMMAREA(K) among them, and `ENTRY … USING K` with K of the Linkage Section, which has no issue with these IDs;
+  - `a_record_with_a_constant_by_its_type_bfc1742953038379`: READ, WRITE and REWRITE run, WRITE FROM and MOVE to the record are refused;
+  - `entries_which_define_new_character_positions_hrlhlhpdf40k` and `groups_which_a_level_78_measures_hrlhlhpdf40r`: each entry which stands between or completes a group, and each which does not;
   - `beside_a_gap_nothing_is_sure`: a missing copybook in front of each of the rules: the issue is unsure, and no point is asked;
   - `the_words_for_a_constant_before_its_entry`: each of the four places;
   - `names_before_their_entries_hrlhlhclanu014f005`: THRU, FALSE and `ALL K`, `OCCURS 1 TO K DEPENDING ON`, the picture of a screen item, `78 K VALUE K + 1`, a constant named twice;
   - `other_dialects_are_as_before`: the programs of DAT-121, 511, 530 and 545 with IBM and GnuCOBOL have no issue with these three IDs. DAT-530 and 545 only where the dialect has level 78;
-  - `check --json` names the code of each point at the default, and its notice at `unguaranteed` (in `apps/cobaltite-cli/tests/data_cases.rs`);
-  - `lint` tells the message of DAT-273 (in `apps/cobaltite-cli/tests/data_cases.rs`, with the command).
-- `guide_on_data_descriptions` in `data_cases.rs` runs the examples of the guide in run, compiled and Java, as `guide_on_value` of `control_cases.rs` does with `run`.
+- `points_of_constants_and_redefines_udt073` in `data_cases.rs`: `check --json` names the code of each point at the default, and each way tells it once; at `unguaranteed` each way warns once.
+- `forbidden_forms_are_told_once_guid_7f6b6b3b` there: run, compile, java, `check` and `lint` tell the words once.
+- `guide_on_data_descriptions` in `data_cases.rs` runs the examples of the guide and each remedy as it is written there, in run, compiled and Java, and tries the setting of the page.
 
 ### Programs which change
 
-Each ran without a word and is refused now. For the three points `--unspecified <code>=unguaranteed` keeps the old way, with a warning; for the others nothing does. The new guide page `data-descriptions.md` in `docs/using` (en, zh, ja; linked in `docs/README.md`) has this table with the messages, and two examples to copy: DAT-530 with DAT-531, and DAT-273 with DAT-560.
+Each ran without a word and is refused now. For the three points `--unspecified <code>=unguaranteed` keeps the old way, with a warning; for the others nothing does. The guide page [data-descriptions.md](../docs/using/data-descriptions.md) has this table with the messages, and three examples to copy.
 
 | The program has | It gave | What to do | Row of the remedy |
 | --- | --- | --- | --- |
@@ -455,7 +458,7 @@ Each ran without a word and is refused now. For the three points `--unspecified 
 
 A constant before its entry in PICTURE or OCCURS was refused before, without the cause. As an operand of another level 78 it was refused only where that one was used; now it is always refused, with the cause.
 
-Programs of the tests which have such forms by accident and are put right with the code (`Changed-results:` in the commit where `results` of precheck asks for it):
+Programs of the tests which had such forms by accident have the entry in its valid place:
 
 | Test | Change |
 | --- | --- |
@@ -463,6 +466,7 @@ Programs of the tests which have such forms by accident and are put right with t
 | `crates/cobaltite-java/tests/micro_focus.rs`: `constants_of_level_78`, `length_of_an_item_in_a_picture_hrlhlhpdf40r` | the same |
 | `crates/cobaltite-interp/tests/micro_focus_p64.rs`, the constant `L` with `LENGTH OF G` | the same |
 | `apps/cobaltite-cli/tests/arithmetic_cases.txt`, NUM-015 | `01 x redefines a` right behind `a` |
+| `apps/cobaltite-cli/tests/directive_cases.txt`, mdv-215 | `01 red redefines a` right behind `a` |
 | `crates/cobaltite-semantics/tests/uses.rs`: `operands_which_share_storage_hrlhlhdpf60ru031` | `XJ` right behind `XR`; it asks only for another ID and is not red |
 
 ### Not here
@@ -495,6 +499,7 @@ Programs of the tests which have such forms by accident and are put right with t
 - Unsettled, as the pages do not agree or do not say it: whether an external floating-point item can have a VALUE (HRLHLHPDF40R) or not (HRLHLHPDF40G). It is refused.
 - A CONSTANT which is changed through a pointer (`SET P TO ADDRESS OF K`, DAT-576), or in one of [the places which run](#places-where-uses-does-not-tell-what-happens), is changed without a word: no page names the pointer, and the other places do not tell whether the item is changed.
 - `PROCEDURE DIVISION RETURNING K` with a CONSTANT K of the Linkage Section runs: no page tells that the header gives K a value, and no statement can.
+- The record of a file with an item whose type has CONSTANT is filled by READ without a word (DAT-634), and so is what INITIALIZE may set by an option which no page tells.
 - A CONSTANT by its type which is changed through a part, `V(1:n)`, through a redefinition which is in a table, or through the address of a group with it, is changed without a word.
 - Not yet: UTF-8 items, DYNAMIC LENGTH, ANY LENGTH, external floating-point items, pointers to events, monitors, mutexes and semaphores. They are refused.
 - `*` with BLANK WHEN ZERO is refused only for Micro Focus with NOBWZSTAR. IBM (SC27-8713-03, p. 195), RM/COBOL (p. 117), ILE (p. 164) and ACUCOBOL-GT forbid it as they forbid S, and cobc 3.2 refuses it; here the program runs, and the item is blank when it is zero.

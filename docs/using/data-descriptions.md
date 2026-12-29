@@ -1,0 +1,102 @@
+# When CONSTANT, REDEFINES or a level 78 is refused
+
+What to change or set when a program of Micro Focus is refused because of `CONSTANT`, `REDEFINES` or a constant of level 78, and ran with an older build of Cobaltite.
+
+Related: [the rules, with their pages](../dialects/compatibility/README.md#perform-abbreviated-conditions-and-set-to-true-of-micro-focus) · [points no manual settles](../unspecified-behaviour.md#registered-points) · [VALUE with two numbers](value.md) · [all docs](../README.md)
+
+**These forms are forbidden by the manuals of Micro Focus, in every version.** `run`, `compile` and `java` refuse the program, and nothing runs; `check` and `lint` tell the same. Other dialects are as before.
+
+If a copybook of the program is missing, the messages are only warnings of `check`: the copybook can have what is asked for. `run` stops at the missing copybook.
+
+## Who is affected
+
+| The program has | Older builds | Now it is refused with | What to do |
+| --- | --- | --- | --- |
+| A statement which changes an item with `CONSTANT`, also `CALL … RETURNING` it, `FILE STATUS`, and `PROCEDURE DIVISION USING` one of the `WORKING-STORAGE SECTION` | The item was changed | `K cannot be given a value, as it is described with CONSTANT` | Leave `CONSTANT` out, or [change a copy](#a-constant-which-is-changed). Describe a parameter in the `LINKAGE SECTION` |
+| A change of an item whose elementary `TYPEDEF` has `CONSTANT`, of a group with it, or of a redefinition of it | The item was changed | `U cannot be given a value, as its type T is described with CONSTANT` | Leave `CONSTANT` out of the type, or change the other items of the group one by one |
+| `SET ADDRESS OF L TO ADDRESS OF K`, with `CONSTANT` at `K` | `L` had the storage of the constant | `the address of K cannot be given to L, as K is described with CONSTANT` | Move `K` to another item, and take the address of that |
+| `CONSTANT` below level 01, in another section, without `VALUE`, or with `COMP-1`, `COMP-2`, `PIC 1`, a pointer, `REDEFINES`, `EXTERNAL-FORM`, an index-name, `THREAD-LOCAL` or a table in a table | An item as without the word | `K cannot have CONSTANT, as it has no VALUE`, or another reason | What the message says: mostly, leave `CONSTANT` out or give `VALUE` |
+| `REDEFINES` with an item between it and its object | It lay on its object | `C cannot redefine A, as B, which is between the two, has storage of its own` | [Put it right behind the object](#redefines-behind-another-item) |
+| `78 L VALUE LENGTH OF G`, with no item behind the group `G` yet | The length of the whole group, also of items behind the constant | `L has LENGTH OF G, a group which is not complete there` | [Put the level 78 behind the next item](#the-length-of-a-group) |
+| `LENGTH OF`, `SIZE OF` or `START OF` an item which comes later | The value of that item | `L has LENGTH OF G, which is described only after it` | Put the level 78 behind the item |
+| A level 78 which is used before its entry, in `VALUE`, a condition-name, a file description, `SELECT`, a screen or another level 78 | Its value | `K is used before it has been described` | Put its entry before, or write the value. For a file description, a `WORKING-STORAGE SECTION` before the `FILE SECTION` can have it; in the `ENVIRONMENT DIVISION` only the value can stand |
+
+`READ` of a file whose record has an item of a type with `CONSTANT` runs as before.
+
+## What no manual settles
+
+Three forms are refused by default, and can be accepted with a warning:
+
+| The program has | Point | What to do |
+| --- | --- | --- |
+| `SET ADDRESS OF L`, or `EXEC CICS` with `SET(ADDRESS OF L)` or `ADDRESS CWA(ADDRESS OF L)`, with `CONSTANT` at `L` | `UDT073` | Leave `CONSTANT` out of `L`, or set the point |
+| `REDEFINES` at level 01 or 77 of the `LINKAGE SECTION`, with another record between | `UDT074` | Put it right behind its object, or set the point |
+| A change of an item whose `TYPEDEF` is a group with `CONSTANT` | `UDT075` | Leave `CONSTANT` out of the type, or set the point |
+
+To keep the results of older builds, give `--unspecified UDT074=unguaranteed`. In a project, `cobaltite.toml` has it, and `cobaltite run --project . NAME.cbl` reads it:
+
+```toml
+[unspecified]
+rules = { UDT074 = "unguaranteed" }
+```
+
+## A constant which is changed
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CONST1.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RATE CONSTANT PIC 9(3) VALUE 19.
+       01 NEW-RATE PIC 9(3).
+       PROCEDURE DIVISION.
+           ADD 1 TO RATE
+           DISPLAY RATE
+           STOP RUN.
+```
+
+The message is `RATE cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move RATE to another item and change that`.
+
+- If `RATE` is to change, leave the word `CONSTANT` out: the program shows 020.
+- If it is to stay, change a copy: `MOVE RATE TO NEW-RATE` and `ADD 1 TO NEW-RATE`.
+
+## The length of a group
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CONST2.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTOMER.
+           05 CUST-NO PIC 9(6).
+           05 CUST-NAME PIC X(20).
+       78 CUST-LEN VALUE LENGTH OF CUSTOMER.
+       01 TOTALS PIC 9(4).
+       PROCEDURE DIVISION.
+           DISPLAY CUST-LEN
+           STOP RUN.
+```
+
+The message is `CUST-LEN has LENGTH OF CUSTOMER, a group which is not complete there (HRLHLHPDF40R): put the level 78 behind the next item of the same or a lower level number, or describe such an item between the two`.
+
+- Put the line with the level 78 behind `TOTALS`: the program shows 26.
+- If no item follows, describe one behind the group, such as `01 FILLER PIC X.`
+
+## REDEFINES behind another item
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CONST3.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 AMOUNT PIC X(4) VALUE "0042".
+       01 COUNTER PIC 9(4).
+       01 AMOUNT-N REDEFINES AMOUNT PIC 9(4).
+       PROCEDURE DIVISION.
+           DISPLAY AMOUNT-N
+           STOP RUN.
+```
+
+The message is `AMOUNT-N cannot redefine AMOUNT, as COUNTER, which is between the two, has storage of its own (HRLHLHPDF40K): put AMOUNT-N right behind AMOUNT`.
+
+- Put the line of `AMOUNT-N` right behind that of `AMOUNT`: the program shows 0042.

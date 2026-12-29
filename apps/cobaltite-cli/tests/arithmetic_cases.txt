@@ -179,8 +179,8 @@ move c to n display n
 === NUM-015 MOVE to a fraction with leading P (HRLHLHPDF40G)
 --- run right compiled right java right
 01 a pic vp(2)99.
-01 b pic p(2)99 comp-3.
 01 x redefines a pic xx.
+01 b pic p(2)99 comp-3.
 01 n pic 9v9(6).
 procedure division.
 move .001298 to a b

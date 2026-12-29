@@ -38,6 +38,7 @@ pub mod described;
 pub mod dli;
 mod embedded;
 pub mod flow;
+mod forbidden;
 mod functions;
 pub mod given;
 mod index_items;
@@ -1162,10 +1163,12 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         constant_expressions::refuse_in_data(p);
         constant_expressions::refuse_wrong_date(p);
         constant_expressions::refuse_signs_as_operators(p);
+        forbidden::check(p);
     }
     resolve::references(&mut model, options);
     count_items::check(&mut model);
     xml_syntax::check(&mut model, tree);
+    forbidden::names_before_their_entries(&mut model);
     invoked::check(&mut model);
     prototypes::check(&mut model);
     user_functions::check(&mut model, options);
@@ -1194,6 +1197,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         pro_cobol::warn_of_literals_in_for(&mut model, options.oracle.release);
     }
     uses::analyze(&mut model, options);
+    forbidden::check_uses(&mut model);
     overlaps::check(&mut model);
     for id in 0..model.programs.len() {
         model.programs[id].addressed = calls::addressed(&model, id);

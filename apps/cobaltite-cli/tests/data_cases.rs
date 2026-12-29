@@ -319,6 +319,160 @@ fn a_double_byte_space_behind_a_picture_hrlhlhclanu904() {
     }
 }
 
+/// The points UDT073 to UDT075 (bfc1742953038379, HRLHLHPDF40K, HRLHLHPDF40Q): `check --json` has the code at the default, and each way
+/// tells it once; with `unguaranteed` each way takes the program with one warning, and `check` has no error.
+#[test]
+fn points_of_constants_and_redefines_udt073() {
+    let all = cases("data_cases");
+    for (id, code) in [("DAT-573", "UDT073"), ("DAT-574", "UDT073"), ("DAT-629", "UDT073"), ("DAT-518", "UDT074"), ("DAT-486", "UDT075")] {
+        let case = all.iter().find(|c| c.id == id).unwrap();
+        for o in made(&format!("point-{id}"), &case.source, &["--dialect", "MF"]) {
+            let errors = String::from_utf8_lossy(&o.stderr);
+            assert!(!o.status.success() && o.stdout.is_empty() && errors.matches(&format!("({code} ")).count() == 1, "{id}: {}", shown(&o));
+        }
+        let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("point-check-{id}-{}", std::process::id()));
+        case.write(&folder.join("src"));
+        let check = |options: &[&str]| -> serde_json::Value {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["check", "--json", "--format", "FREE", "--dialect", "MF"]).args(options).arg("src/M.cbl").current_dir(&folder).output().unwrap();
+            serde_json::from_slice(&o.stdout).unwrap_or_else(|_| panic!("{id}: {}", shown(&o)))
+        };
+        let of_code = |json: &serde_json::Value, severity: &str| {
+            let all = json["diagnostics"].as_array().unwrap();
+            all.iter().filter(|d| d["severity"] == severity && d["text"].as_str().is_some_and(|t| t.contains(&format!("{code} ")))).count()
+        };
+        assert_eq!(of_code(&check(&[]), "error"), 1, "{id}");
+        let accepted = format!("{code}=unguaranteed");
+        assert_eq!(of_code(&check(&["--unspecified", &accepted]), "error"), 0, "{id}");
+        fs::remove_dir_all(&folder).unwrap();
+        // The command of CICS is refused for another reason then.
+        if id != "DAT-629" {
+            for o in made(&format!("point-taken-{id}"), &case.source, &["--dialect", "MF", "--unspecified", &accepted]) {
+                let errors = String::from_utf8_lossy(&o.stderr);
+                assert!(o.status.success() && errors.matches(&format!("{code} ")).count() == 1, "{id}: {}", shown(&o));
+            }
+        }
+    }
+}
+
+/// Each way and `check` tell a forbidden form once, and `lint` tells it too (GUID-7F6B6B3B, HRLHLHPDF40K, HRLHLHPDF40R,
+/// HRLHLHCLANU014F005).
+#[test]
+fn forbidden_forms_are_told_once_guid_7f6b6b3b() {
+    let all = cases("data_cases");
+    for id in ["DAT-273", "DAT-274", "DAT-121", "DAT-530", "DAT-545", "DAT-570"] {
+        let case = all.iter().find(|c| c.id == id).unwrap();
+        let words = case.told.as_ref().unwrap();
+        for o in made(&format!("once-{id}"), &case.source, &["--dialect", "MF"]) {
+            assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).matches(words.as_str()).count() == 1, "{id}: {}", shown(&o));
+        }
+        let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("once-{id}-{}", std::process::id()));
+        case.write(&folder);
+        for command in ["check", "lint"] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(["--format", "FREE", "--dialect", "MF", "M.cbl"]).current_dir(&folder).output().unwrap();
+            assert_eq!(shown_whole(&o).matches(words.as_str()).count(), 1, "{id} {command}: {}", shown(&o));
+        }
+        fs::remove_dir_all(&folder).unwrap();
+    }
+}
+
+fn shown_whole(o: &Output) -> String {
+    format!("{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
+}
+
+/// The examples of docs/using/data-descriptions.md, the same in the three languages, with their messages and with each remedy as it is
+/// written there, in every way (GUID-7F6B6B3B, HRLHLHPDF40R, HRLHLHPDF40K).
+#[test]
+fn guide_on_data_descriptions() {
+    let pages = [
+        include_str!("../../../docs/using/data-descriptions.md"),
+        include_str!("../../../docs/zh/using/data-descriptions.md"),
+        include_str!("../../../docs/ja/using/data-descriptions.md"),
+    ];
+    let of = |page: &str| -> Vec<String> { page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect() };
+    let [english, chinese, japanese] = pages.map(of);
+    assert!(english == chinese && english == japanese && english.len() == 4);
+    let (settings, constant, length, redefines) = (&english[0], &english[1], &english[2], &english[3]);
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-data-{}", std::process::id()));
+    let native = native::options().map(|o| [vec!["compile"], o.iter().map(|o| &**o).collect(), vec!["-o", "program"]].concat());
+    // What each way makes of a program in fixed format, and does when it is made.
+    let ways = |source: &str, options: &[&str]| -> Vec<Output> {
+        let _ = fs::remove_dir_all(&folder);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("m.cbl"), source).unwrap();
+        let command = |way: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(way[0]).args(["--dialect", "MF"]).args(options).arg("m.cbl").args(&way[1..]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        let mut all = vec![command(&["run"])];
+        if let Ok(native) = &native {
+            let made = command(native);
+            all.push(if made.status.success() { Command::new(folder.join("program")).current_dir(&folder).output().unwrap() } else { made });
+        }
+        let made = command(&["java", "-o", "."]);
+        all.push(if made.status.success() {
+            let files: Vec<String> = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java")).collect();
+            let classes = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d", "."]).args(&files).current_dir(&folder).output().unwrap();
+            assert!(classes.status.success(), "{}", shown(&classes));
+            let name = source.split("PROGRAM-ID. ").nth(1).unwrap().split('.').next().unwrap();
+            let class = files.iter().filter_map(|n| n.strip_suffix(".java")).find(|n| n.eq_ignore_ascii_case(name)).unwrap_or_else(|| panic!("{name}: {files:?}"));
+            Command::new("java").args(["-cp", "."]).arg(class).current_dir(&folder).stdin(Stdio::null()).output().unwrap()
+        } else {
+            made
+        });
+        all
+    };
+    let tells = |source: &str, message: &str| {
+        assert!(pages.iter().all(|p| p.contains(&format!("`{message}`"))), "{message}");
+        for o in ways(source, &[]) {
+            assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(message), "{}", shown(&o));
+        }
+    };
+    let shows = |source: &str, line: &str| {
+        for o in ways(source, &[]) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == line, "{line}: {}\n{source}", shown(&o));
+        }
+    };
+    tells(constant, "RATE cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move RATE to another item and change that");
+    shows(&constant.replace(" CONSTANT PIC", " PIC"), "020");
+    shows(&constant.replace("ADD 1 TO RATE", "MOVE RATE TO NEW-RATE\n           ADD 1 TO NEW-RATE").replace("DISPLAY RATE", "DISPLAY RATE NEW-RATE"), "019020");
+    tells(length, "CUST-LEN has LENGTH OF CUSTOMER, a group which is not complete there (HRLHLHPDF40R): put the level 78 behind the next item of the same or a lower level number, or describe such an item between the two");
+    let entry = "       78 CUST-LEN VALUE LENGTH OF CUSTOMER.\n";
+    let totals = "       01 TOTALS PIC 9(4).\n";
+    shows(&length.replace(entry, "").replace(totals, &format!("{totals}{entry}")), "26");
+    shows(&length.replace(totals, "").replace(entry, &format!("       01 FILLER PIC X.\n{entry}")), "26");
+    tells(redefines, "AMOUNT-N cannot redefine AMOUNT, as COUNTER, which is between the two, has storage of its own (HRLHLHPDF40K): put AMOUNT-N right behind AMOUNT");
+    let counter = "       01 COUNTER PIC 9(4).\n";
+    shows(&redefines.replace(counter, "").replace("       PROCEDURE", &format!("{counter}       PROCEDURE")), "0042");
+    // The short messages of the table, each with the row whose program tells it.
+    let all = cases("data_cases");
+    for (id, message) in [
+        ("DAT-273", "K cannot be given a value, as it is described with CONSTANT"),
+        ("DAT-485", "U cannot be given a value, as its type T is described with CONSTANT"),
+        ("DAT-570", "the address of K cannot be given to L, as K is described with CONSTANT"),
+        ("DAT-358", "K cannot have CONSTANT, as it has no VALUE"),
+        ("DAT-511", "C cannot redefine A, as B, which is between the two, has storage of its own"),
+        ("DAT-211", "a group which is not complete there"),
+        ("DAT-212", "which is described only after it"),
+        ("DAT-545", "K is used before it has been described"),
+    ] {
+        assert!(pages.iter().all(|p| p.contains(message)), "{message}");
+        let case = all.iter().find(|c| c.id == id).unwrap();
+        for o in made(&format!("guide-row-{id}"), &case.source, &["--dialect", "MF"]) {
+            let told = shown(&o);
+            // The names of the row are its own.
+            let is_told = told.contains(message) || message.split(", as ").nth(1).is_some_and(|m| told.contains(m.split_once(", ").map_or(m, |(_, rest)| rest)));
+            assert!(!o.status.success() && is_told, "{id}: {told}");
+        }
+    }
+    // The setting of the page takes the program of DAT-518.
+    let case = all.iter().find(|c| c.id == "DAT-518").unwrap();
+    fs::remove_dir_all(&folder).unwrap();
+    case.write(&folder.join("src"));
+    for (given, is_accepted) in [("", false), (settings.as_str(), true)] {
+        fs::write(folder.join("cobaltite.toml"), format!("[project]\nname = \"case\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n\n{given}")).unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--project", ".", "src/M.cbl"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        assert!(o.status.success() == is_accepted && shown(&o).contains("UDT074 "), "{}", shown(&o));
+    }
+    fs::remove_dir_all(&folder).unwrap();
+}
+
 fn each_in_every_way(file: &str) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{file}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);
