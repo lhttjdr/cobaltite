@@ -159,11 +159,11 @@ pub(crate) fn refused_call(programs: &[cobaltite_ir::Program], described: &[&str
     use cobaltite_runtime::programs::By;
     for (i, program) in programs.iter().enumerate() {
         for b in &program.blocks {
-            let cobaltite_ir::End::Call { program: cobaltite_ir::Operand::Text(name), arguments, .. } = &b.end else { continue };
+            let cobaltite_ir::End::Call { program: cobaltite_ir::Operand::Text(name), arguments, letters, .. } = &b.end else { continue };
             let Ok(name) = std::str::from_utf8(name) else { continue };
             let Some(call) = mq::call(name) else { continue };
             let (name, dynamic) = (name.trim(), !program.calls_statically);
-            let is_program = can_find(programs, i, By::Call, name, dynamic);
+            let is_program = can_find(programs, i, By::Call, (name, cobaltite_ir::second_name(letters)), dynamic);
             if is_program || described.iter().any(|c| c.trim().eq_ignore_ascii_case(name)) {
                 continue;
             }

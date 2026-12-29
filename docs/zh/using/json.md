@@ -312,7 +312,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - 策略接受的点是警告，与 `run` 给出的相同，不算拒绝。
 - 对 Cobaltite 没有的[编译器库例程](library-routines.md)的 `CALL` 不算拒绝，因为运行只在到达它时结束。使用 `--for` 时，提示 `CAL003` 的严重程度是 `[lint]` 中该规则的严重程度，默认为 `warning`；警告或错误时退出码为 1。
 - `CALL`、`CANCEL` 或 `SET ... TO ENTRY` 使用多个程序或入口点共有的名字时，也是警告（`run.program.shared-name`），没有 `refused_by`：只有运行到该处才会结束（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
-- 使用 Micro Focus 的指令 `CASE` 时，如果 `CALL`、`CANCEL` 或 `SET ... TO ENTRY` 的结果取决于不带引号的程序名的大小写，也是警告（`run.program.letters`），没有 `refused_by`：运行到该处可能以 `UCA082` 结束，但之前的 `CALL` 可能已经确定了名字（[program-names.md](program-names.md#small-letters-with-case)）。策略接受该点时没有警告，名字在数据项中时也没有。
+- 使用 Micro Focus 的指令 `CASE` 时，如果 `CALL`、`CANCEL` 或 `SET ... TO ENTRY` 的结果取决于不带引号的程序名的大小写，也是警告（`run.program.letters`），没有 `refused_by`：运行到该处可能以 `UCA082` 结束，但之前的 `CALL` 可能已经确定了名字（[program-names.md](program-names.md#small-letters-with-case)）。策略接受该点时没有警告，名字在数据项中时也没有。没有输入描述时，`check` 不知道其中的 `[[calls]]` 应答哪些名字：对这种名字的 `CALL` 也可能使运行结束。
 
 对象 `for` 为每个写出的命令各有一项：
 

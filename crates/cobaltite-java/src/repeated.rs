@@ -2,7 +2,10 @@
 //! each CALL of such a program gets the arguments of its parameters before anything is translated. What a run asks when the
 //! CALL is executed, where its arguments are, Java does not know, so it is refused.
 
-use cobaltite_ir::{self as ir, programs::find_program, End, Operand, Position};
+use cobaltite_ir::{self as ir, programs::findings, End, Operand, Position};
+use cobaltite_runtime::letters::{Finding, Wanted};
+
+const FOUND_LATER: &str = "not supported in Java: a CALL which finds its program when it is executed, where a program has a name more than once after USING";
 
 /// Whether a name of the USING of the header is there more than once.
 fn has_repeated(p: &ir::Program) -> bool {
@@ -33,21 +36,26 @@ pub(crate) fn arranged(programs: &mut [ir::Program]) -> Vec<(usize, Position, St
     let all: &[ir::Program] = programs;
     for (i, p) in all.iter().enumerate() {
         for (k, b) in p.blocks.iter().enumerate() {
-            let End::Call { program, arguments, .. } = &b.end else { continue };
+            let End::Call { program, arguments, letters, .. } = &b.end else { continue };
             let Operand::Text(bytes) = program else {
                 if !all.iter().any(has_repeated) {
                     continue;
                 }
-                let text = "not supported in Java: a CALL which finds its program when it is executed, where a program has a name more than once after USING";
-                refused.push((i, b.end_position.clone(), text.to_string()));
+                refused.push((i, b.end_position.clone(), FOUND_LATER.to_string()));
                 continue;
             };
             // What else is wrong with the name is told elsewhere.
-            let found = p.called_name(bytes).and_then(|name| find_program(all, i, cobaltite_runtime::programs::By::Call, &name, !p.calls_statically, cobaltite_runtime::letters::Reading::AsWritten));
-            let Ok(Some(id)) = found else { continue };
-            if !has_repeated(&all[id]) && !has_redefined(&all[id]) {
+            let Ok(name) = p.called_name(bytes) else { continue };
+            // [MF] By each reading of a name without quotation marks (UCA082).
+            let wanted = Wanted { name: &name, in_capitals: ir::second_name(letters), by: cobaltite_runtime::programs::By::Call, is_dynamic: !p.calls_statically };
+            let found: Vec<usize> = findings(all, i, &wanted).into_iter().filter_map(|f| if let Finding::Program(id) = f { Some(id) } else { None }).collect();
+            if !found.iter().any(|&id| has_repeated(&all[id]) || has_redefined(&all[id])) {
                 continue;
             }
+            let [id] = found[..] else {
+                refused.push((i, b.end_position.clone(), FOUND_LATER.to_string()));
+                continue;
+            };
             match ir::taken(p, &all[id], None, arguments) {
                 Err(text) => refused.push((i, b.end_position.clone(), text)),
                 Ok(None) => {}

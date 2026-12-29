@@ -978,6 +978,11 @@ pub enum End {
     Stop { given: Option<Place> },
 }
 
+/// The second name which a CALL has by its call prototype, if names without quotation marks are in capitals.
+pub fn second_name(letters: &Option<Box<CallLetters>>) -> Option<&InCapitals> {
+    letters.as_ref()?.name_in_capitals.as_ref()
+}
+
 /// [MF] What a CALL has for the two readings of a name without quotation marks with CASE (`cobaltite_runtime::letters`).
 #[derive(Clone, Debug)]
 pub struct CallLetters {

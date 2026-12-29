@@ -187,17 +187,16 @@ pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std:
 /// The CALLs and SET ... TO ENTRY of routines of the library which Cobaltite does not have, in the programs of each file:
 /// the number of the file, the position and the warning. Not those of a program or an entry point in another file.
 fn missing_routines(files: &[cobaltite_java::Lowering]) -> Vec<(usize, cobaltite_ir::Position, String)> {
-    let all = || files.iter().flatten().flatten();
-    let is_elsewhere = |p: &cobaltite_ir::Program, name: &str| {
-        let called = p.rules.program_names.referenced(name, true, true);
-        let has_it = |q: &cobaltite_ir::Program| q.parent.is_none() && (q.name == called || q.entries.iter().any(|e| e.name == called));
-        !cobaltite_rules::libraries::is_before_programs(p.library, name) && all().any(has_it)
+    let all: Vec<&[cobaltite_ir::Program]> = files.iter().map(|f| f.as_deref().unwrap_or_default()).collect();
+    let file_of = |program: usize| {
+        let ends = all.iter().scan(0, |end, f| {
+            *end += f.len();
+            Some(*end)
+        });
+        ends.take_while(|end| *end <= program).count()
     };
-    let of = |(k, programs): (usize, &cobaltite_java::Lowering)| {
-        let found = programs.as_ref().map(|p| cobaltite_ir::programs::missing_routines(p, &is_elsewhere)).unwrap_or_default();
-        found.into_iter().map(move |(_, position, text)| (k, position, text)).collect::<Vec<_>>()
-    };
-    files.iter().enumerate().flat_map(of).collect()
+    let found = cobaltite_ir::programs::missing_routines(&all, &|_, _| false);
+    found.into_iter().map(|(program, position, text)| (file_of(program), position, text)).collect()
 }
 
 /// A point no manual settles which the policy accepted, as `run` warns of it.

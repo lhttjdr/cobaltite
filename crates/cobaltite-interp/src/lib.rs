@@ -202,6 +202,12 @@ pub fn run_recording<'a>(programs: &'a [Program], world: World<'a>, flow: &mut F
     m.finish(result)
 }
 
+/// Whether something else than a program can answer a CALL of this name in a run of the program: for `cobaltite_ir::open_letters` and
+/// `cobaltite_ir::shared_names`.
+pub fn can_answer(program: &Program, name: &str) -> bool {
+    description::given::can_answer(program.library, program.oracle.is_some(), name)
+}
+
 /// What a run of these programs refuses before the first statement because of the programs alone, whichever of them starts
 /// it, for `cobaltite check --for run`: for each the index of the program, the position and why. A run ends with the first.
 pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
@@ -215,7 +221,7 @@ pub fn refused(programs: &[Program]) -> Vec<(usize, Position, String)> {
     // [MF] A group with a pointer given to a program with the name of a call of IBM MQ (HRCDRHCDIR92).
     out.extend(cobaltite_ir::untold_arguments(programs));
     // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
-    out.extend(cobaltite_ir::refused_calls(programs, &description::services::refused_with_1024));
+    out.extend(cobaltite_ir::refused_calls(programs, &description::services::refused_with_1024, &can_answer));
     // [MF] What the page of a routine of the library does not have (HRCLRHCALL53 and others). A run leaves out those which
     // the description of its input answers.
     out.extend(cobaltite_ir::library::refused_routines(programs).into_iter().map(|r| (r.program, r.position, r.text)));
@@ -1112,7 +1118,7 @@ impl<'a> Machine<'a> {
     pub(crate) fn number_for_letter(&self, operand: &Operand, name: &str, statement: &str) -> Result1<Option<String>> {
         let library = self.programs[self.current.program].library;
         let Some(number) = self.ebcdic_name(operand)?.and_then(|raw| cobaltite_rules::libraries::listed_in_ebcdic(&raw, library)) else { return Ok(None) };
-        let is_extension = self.programs.iter().any(|p| matches!(&p.unit, cobaltite_ir::Unit::Class { name: n, extends: Some(_), .. } if *n == name.to_lowercase()));
+        let is_extension = cobaltite_ir::programs::is_extension(self.programs, name);
         // A byte which is no character has its number already.
         if number == name || is_extension || self.is_described(name) || self.entry_number(By::Call, name, true)?.is_some() {
             return Ok(None);

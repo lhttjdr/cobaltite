@@ -688,11 +688,11 @@ impl<'a> Translator<'a> {
             SameCase | IbmLongMixed => (text.to_string(), false),
             AnyCase | UpperCaseButSet | IbmCompat | IbmLongUpper => (format!("Cobol.upperCase({text})"), false),
         };
-        let open = self.open_keys(by);
+        let open = self.open_keys(by, is_apart);
         if open.is_empty() {
             return (key, is_apart);
         }
-        let groups: String = open.iter().flat_map(|(key, w, c, doubt)| [key, w, c, doubt]).map(|t| format!(", {}", crate::encoded::quoted_text(t))).collect();
+        let groups: String = open.iter().flatten().map(|t| format!(", {}", crate::encoded::quoted_text(t))).collect();
         let key = match by {
             By::Cancel => {
                 let classes = (0..world.all.len()).filter(|&i| world.is_open(i)).map(|i| format!("java.util.Map.entry(\"{}\", \"{}\")", open_label(i), world.classes[i]));
@@ -705,8 +705,9 @@ impl<'a> Translator<'a> {
     }
 
     /// The names by which a statement finds not the same by each reading of the names without quotation marks: the name, the label of what it
-    /// finds as they are written and in capitals, and the text of the point.
-    fn open_keys(&self, by: By) -> Vec<(String, String, String, String)> {
+    /// finds as they are written and in capitals, the text of the point, and whether something else than a program answers a CALL of it.
+    /// `is_apart`: whether the names of contained programs have a "/" in the cases.
+    fn open_keys(&self, by: By, is_apart: bool) -> Vec<[String; 5]> {
         let world = self.world;
         let mut keys = BTreeSet::new();
         for (_, l) in world.all.iter().filter(|(_, l)| l.name_in_capitals.is_some()) {
@@ -715,7 +716,7 @@ impl<'a> Translator<'a> {
         let label = |f: &Finding, key: &str| match *f {
             Finding::Nothing => String::new(),
             Finding::Program(id) if world.is_open(id) => open_label(id),
-            Finding::Program(id) if world.parents[id].is_some() => format!("/{}", world.names[id]),
+            Finding::Program(id) if is_apart && world.parents[id].is_some() => format!("/{}", world.names[id]),
             Finding::Program(id) => world.names[id].clone(),
             Finding::Entry(..) => key.to_string(),
             Finding::SeveralPrograms => format!("!{}", several_programs("")),
@@ -728,9 +729,10 @@ impl<'a> Translator<'a> {
             let find = |reading| letters::find_by(&programs, &self.ir.rules, self.id, &wanted, reading, Way::First);
             let look = Look { written: find(Reading::AsWritten), capitals: find(Reading::InCapitals) };
             let doubt = if look.agrees() { String::new() } else { world.doubt(self.id, &wanted, look.doubt().expect("they do not agree"), None, "\u{1}") };
-            (label(&look.written, &key), label(&look.capitals, &key), doubt, key)
+            let answered = if by == By::Call && self.answers(&key) { ANSWERED } else { "" };
+            [label(&look.written, &key), label(&look.capitals, &key), doubt, answered.to_string(), key]
         };
-        keys.into_iter().map(of).map(|(w, c, doubt, key)| (key, w, c, doubt)).collect()
+        keys.into_iter().map(of).map(|[w, c, doubt, answered, key]| [key, w, c, doubt, answered]).collect()
     }
 
     /// The name in a SET ... TO ENTRY with NOCASE and FOLD-CALL-NAME"LOWER", which is the point UCA082 where it finds something in one of the
@@ -853,16 +855,22 @@ impl<'a> Translator<'a> {
 
     /// [MF] Whether something else than a program of the run answers a CALL of this name, which then goes on without one (UCA082).
     fn answers(&self, called: &str) -> bool {
-        self.extension_called(called).is_some()
-            || libraries::executed(self.ir.library, called).is_some()
-            || self.world.unit_test && cobaltite_runtime::unit_test::routine(called).is_some_and(|r| r.with_length.is_some())
-            || crate::sql::sqllib_named(self.ir, called).is_some()
+        let answering = cobaltite_description::given::Answering {
+            library: self.ir.library,
+            // Java refuses one with answers, and has neither IBM MQ nor DL/I.
+            description: None,
+            has_case: self.ir.rules.program_names.has_case(),
+            is_oracle: self.ir.oracle.is_some(),
+            is_unit_test: self.world.unit_test,
+            has_mq: false,
+        };
+        self.extension_called(called).is_some() || answering.answers(called)
     }
 
     /// [MF] What the name in a literal finds, as the run tells it: "w" as it is written, "c" in capitals, or "" for nothing.
     fn found_label(&self, look: &Look, wanted: &Wanted, goes_on: &str) -> String {
         let label = |f: &Finding, own: &str| if *f == Finding::Nothing { String::new() } else { own.to_string() };
-        let of = [String::new(), label(&look.written, "w"), label(&look.capitals, "c"), self.world.doubt(self.id, wanted, look.doubt().expect("they do not agree"), None, "\u{1}")];
+        let of = [String::new(), label(&look.written, "w"), label(&look.capitals, "c"), self.world.doubt(self.id, wanted, look.doubt().expect("they do not agree"), None, "\u{1}"), String::new()];
         let of: String = of.iter().map(|t| format!(", {}", crate::encoded::quoted_text(t))).collect();
         format!("Cobol.Letters.find(\"\", {}, {goes_on}{of})", crate::encoded::quoted_text(wanted.name))
     }
@@ -3170,7 +3178,7 @@ impl<'a> Translator<'a> {
             Finding::Program(_) => own.to_string(),
             _ => format!("!{}", several_programs("")),
         };
-        let of = [String::new(), label(&look.written, "w"), label(&look.capitals, "c"), self.world.doubt(self.id, wanted, look.doubt().expect("they do not agree"), None, "\u{1}")];
+        let of = [String::new(), label(&look.written, "w"), label(&look.capitals, "c"), self.world.doubt(self.id, wanted, look.doubt().expect("they do not agree"), None, "\u{1}"), String::new()];
         let of: String = of.iter().map(|t| format!(", {}", crate::encoded::quoted_text(t))).collect();
         let found = [("w", &look.written), ("c", &look.capitals)].into_iter().filter_map(|(l, f)| if let Finding::Program(id) = f { Some((l, *id)) } else { None });
         let found: Vec<(&str, usize)> = found.collect();
@@ -3219,6 +3227,9 @@ fn goes_on(is_answered: bool, has_phrase: bool) -> &'static str {
         _ => "false",
     }
 }
+
+/// The mark of a name in `Cobol.Letters` which a routine or a class extension answers too.
+const ANSWERED: &str = "answered";
 
 /// The label of a program whose name is open, for the names of an item: no name of a program has this character.
 fn open_label(id: usize) -> String {

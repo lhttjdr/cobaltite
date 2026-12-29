@@ -23,11 +23,11 @@ impl Gen<'_> {
         let programs = self.programs;
         for (i, program) in programs.iter().enumerate() {
             for b in &program.blocks {
-                let End::Call { program: Operand::Text(name), arguments, .. } = &b.end else { continue };
+                let End::Call { program: Operand::Text(name), arguments, letters, .. } = &b.end else { continue };
                 let Ok(name) = std::str::from_utf8(name) else { continue };
                 let Some(call) = mq::call(name) else { continue };
                 let (name, dynamic) = (name.trim(), !program.calls_statically);
-                let is_program = can_find(programs, i, By::Call, name, dynamic);
+                let is_program = can_find(programs, i, By::Call, (name, cobaltite_ir::second_name(letters)), dynamic);
                 if is_program {
                     continue;
                 }

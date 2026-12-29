@@ -15,7 +15,7 @@ use cobaltite_rules::unspecified::{registry, Decision, Notice, Policy};
 use cobaltite_semantics as sem;
 
 use crate::lower::Lowerer;
-use crate::programs::{can_find, find_entry, find_program, findings, is_shared_by_as, programs_named};
+use crate::programs::{can_find, find_entry, find_program, findings, is_extension, is_shared_by_as, programs_named};
 use crate::syntax::{below, error, unsupported, upper, Result};
 use crate::*;
 use cobaltite_runtime::letters::{Finding, Reading, Wanted};
@@ -136,7 +136,10 @@ pub struct SharedName {
 
 /// All of them. Two programs which are not in others cannot have the same name (HRLHLHCLANU008), but two files can each bring
 /// their own copy of one: only a statement which names it, and is executed, ends the run.
-pub fn shared_names(programs: &[Program]) -> Vec<SharedName> {
+///
+/// `answers`: whether something else than a program can answer a CALL of the name in some run (`can_answer` of cobaltite-description).
+pub fn shared_names(programs: &[Program], answers: &dyn Fn(&Program, &str) -> bool) -> Vec<SharedName> {
+    let answers = |p: &Program, name: &str| is_extension(programs, name) || answers(p, name);
     let mut out = Vec::new();
     for (i, p) in programs.iter().enumerate() {
         // A name which no program has can be that of an entry point, but not for CANCEL.
@@ -148,7 +151,7 @@ pub fn shared_names(programs: &[Program]) -> Vec<SharedName> {
             // (`open_letters`); but a CALL which finds several programs or nothing ends the run by both.
             match &findings(programs, i, &Wanted { name, in_capitals: None, by, is_dynamic })[..] {
                 [_] => {}
-                all if by == By::Call && !has_phrase && cobaltite_rules::libraries::executed(p.library, name).is_none() && all.iter().all(|f| matches!(f, Finding::Nothing | Finding::SeveralPrograms)) => {
+                all if by == By::Call && !has_phrase && !answers(p, name) && all.iter().all(|f| matches!(f, Finding::Nothing | Finding::SeveralPrograms)) => {
                     let text = several_programs(name);
                     out.push(SharedName { program: i, position: position.clone(), text, is_by_as: false, is_of_entries: false, is_contained: false });
                     return;
@@ -188,8 +191,8 @@ pub fn shared_names(programs: &[Program]) -> Vec<SharedName> {
 
 /// [MF] The statements with a literal which can end the run with the point UCA082, as the readings of a name without quotation marks do not
 /// agree: the index of the program, the position and the text. Not where the policy of the file accepts it. Whether one of them ends the run
-/// only the run knows: a CALL before it can have settled the reading.
-pub fn open_letters(programs: &[Program]) -> Vec<(usize, Position, String)> {
+/// only the run knows: a CALL before it can have settled the reading. `answers`: as for [`shared_names`].
+pub fn open_letters(programs: &[Program], answers: &dyn Fn(&Program, &str) -> bool) -> Vec<(usize, Position, String)> {
     use cobaltite_runtime::letters::{self, Doubt, Goes};
     let mut out = Vec::new();
     // The programs which a statement can have entered before a CANCEL: the first one, and those which a CALL or a pointer names.
@@ -226,7 +229,7 @@ pub fn open_letters(programs: &[Program]) -> Vec<(usize, Position, String)> {
             match letters::look(programs, &p.rules, i, &wanted, None) {
                 Err(why) => doubt = Some(why),
                 Ok(look) => {
-                    let answers = cobaltite_rules::libraries::executed(p.library, &name).is_some();
+                    let answers = is_extension(programs, &name) || answers(p, &name);
                     let is_entered = |id: usize| is_by_item || named.contains(&id);
                     if let Goes::Point(why) = letters::judge(&look, by, has_phrase || answers, is_entered, &mut None) {
                         doubt = Some(why);
@@ -262,9 +265,9 @@ pub fn open_letters(programs: &[Program]) -> Vec<(usize, Position, String)> {
 /// Before the run: each CALL, CANCEL and SET ... TO ENTRY with a literal which is the name of several programs only by AS
 /// ([`SharedName::is_by_as`]); each CALL of a program by a literal which [`returning_first`] refuses, or which is known to give
 /// one parameter two storages ([`taken`]), or, with 1024, of a routine which `routine` refuses: the index of the program, the position and why. A name in an item and a pointer are checked
-/// when the statement is executed, and so is a name which several programs or entry points have without AS.
-pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Option<String>) -> Vec<(usize, Position, String)> {
-    let mut out: Vec<_> = shared_names(programs).into_iter().filter(|s| s.is_by_as).map(|s| (s.program, s.position, s.text)).collect();
+/// when the statement is executed, and so is a name which several programs or entry points have without AS. `answers`: as for [`shared_names`].
+pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Option<String>, answers: &dyn Fn(&Program, &str) -> bool) -> Vec<(usize, Position, String)> {
+    let mut out: Vec<_> = shared_names(programs, answers).into_iter().filter(|s| s.is_by_as).map(|s| (s.program, s.position, s.text)).collect();
     for (i, p) in programs.iter().enumerate() {
         // That of the source file of the CALL.
         let policy = &p.unspecified;
@@ -295,7 +298,7 @@ pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Op
                 // The CALL is checked again when it is executed, for the program which is called then.
                 all => {
                     let texts: Vec<Option<String>> = all.iter().map(|f| match f {
-                        Finding::Nothing if otherwise.is_none() && cobaltite_rules::libraries::executed(p.library, name).is_none() => Some(String::new()),
+                        Finding::Nothing if otherwise.is_none() && !is_extension(programs, name) && !answers(p, name) => Some(String::new()),
                         f => refused_by(f),
                     }).collect();
                     let is_certain = texts.iter().all(Option::is_some);
@@ -316,7 +319,7 @@ pub fn refused_calls(programs: &[Program], routine: &dyn Fn(&str, &Policy) -> Op
 pub fn untold_arguments(programs: &[Program]) -> Vec<(usize, Position, String)> {
     let is_given = |i: usize, name: &str| {
         let is_dynamic = !programs[i].calls_statically;
-        can_find(programs, i, By::Call, name, is_dynamic)
+        can_find(programs, i, By::Call, (name, None), is_dynamic)
     };
     let of = |i: usize| programs[i].untold_arguments.iter().filter(move |(name, ..)| is_given(i, name)).map(move |(_, position, text)| (i, position.clone(), text.clone()));
     (0..programs.len()).flat_map(of).collect()

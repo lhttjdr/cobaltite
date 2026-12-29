@@ -59,13 +59,64 @@ pub fn findings(programs: &[Program], current: usize, wanted: &Wanted) -> Vec<Fi
 }
 
 /// Whether a CALL of the name can find a program or an entry point: by one of the readings is enough.
-pub fn can_find(programs: &[Program], current: usize, by: By, name: &str, is_dynamic: bool) -> bool {
-    findings(programs, current, &Wanted { name, in_capitals: None, by, is_dynamic }).iter().any(|f| *f != Finding::Nothing)
+/// `in_capitals`: the second name which the statement itself has, that of a program prototype.
+pub fn can_find(programs: &[Program], current: usize, by: By, (name, in_capitals): (&str, Option<&crate::InCapitals>), is_dynamic: bool) -> bool {
+    findings(programs, current, &Wanted { name, in_capitals, by, is_dynamic }).iter().any(|f| *f != Finding::Nothing)
 }
 
 /// Whether it can find none.
-pub fn can_miss(programs: &[Program], current: usize, by: By, name: &str, is_dynamic: bool) -> bool {
-    findings(programs, current, &Wanted { name, in_capitals: None, by, is_dynamic }).contains(&Finding::Nothing)
+pub fn can_miss(programs: &[Program], current: usize, by: By, (name, in_capitals): (&str, Option<&crate::InCapitals>), is_dynamic: bool) -> bool {
+    findings(programs, current, &Wanted { name, in_capitals, by, is_dynamic }).contains(&Finding::Nothing)
+}
+
+/// [MF] Whether a class extension of the run answers a CALL of this name.
+pub fn is_extension(programs: &[Program], name: &str) -> bool {
+    let name = name.to_lowercase();
+    programs.iter().any(|p| matches!(&p.unit, Unit::Class { name: n, extends: Some(_), .. } if *n == name))
+}
+
+/// A program of one of several files which are not joined yet, `before` programs of the files before it.
+struct Placed<'a> {
+    program: &'a Program,
+    before: usize,
+}
+
+impl Named for Placed<'_> {
+    fn name(&self) -> &str {
+        Named::name(self.program)
+    }
+
+    fn name_in_capitals(&self) -> Option<&crate::InCapitals> {
+        Named::name_in_capitals(self.program)
+    }
+
+    fn parent(&self) -> Option<usize> {
+        self.program.parent.map(|i| i + self.before)
+    }
+
+    fn is_common(&self) -> bool {
+        Named::is_common(self.program)
+    }
+
+    fn is_seen_inside(&self) -> bool {
+        Named::is_seen_inside(self.program)
+    }
+
+    fn is_program(&self) -> bool {
+        self.program.is_program()
+    }
+
+    fn is_function(&self) -> bool {
+        self.program.is_function()
+    }
+
+    fn entries(&self) -> Vec<&str> {
+        self.program.entries()
+    }
+
+    fn names(&self) -> cobaltite_rules::ProgramNames {
+        self.program.names()
+    }
 }
 
 /// Which program a name stands for, in the program `current`: one in this program, a COMMON one
@@ -151,20 +202,29 @@ pub fn is_given(programs: &[Program], name: &str) -> bool {
 }
 
 /// Before the run: each CALL and SET ... TO ENTRY, by a literal, of a routine of the library which Cobaltite does not have
-/// (`cobaltite_rules::libraries`): the index of the program, the position and the warning. The run ends at one which is
+/// (`cobaltite_rules::libraries`): the index of the program among those of all files, the position and the warning. The run ends at one which is
 /// reached; a name in an item is looked at only there. `is_answered`: the description of the input tells what the call
 /// of this program and name does.
-pub fn missing_routines(programs: &[Program], is_answered: &dyn Fn(&Program, &str) -> bool) -> Vec<(usize, Position, String)> {
+pub fn missing_routines(files: &[&[Program]], is_answered: &dyn Fn(&Program, &str) -> bool) -> Vec<(usize, Position, String)> {
+    let mut programs: Vec<Placed> = Vec::new();
+    for file in files {
+        let before = programs.len();
+        programs.extend(file.iter().map(|program| Placed { program, before }));
+    }
     let mut out = Vec::new();
-    for (i, p) in programs.iter().enumerate() {
+    for (i, p) in programs.iter().map(|p| p.program).enumerate() {
         let mut look = |bytes: &[u8], by: By, statement: &str, position: &Position| {
             // What else is wrong with the name is told when the statement is executed.
             let Ok(name) = p.called_name(bytes) else { return };
             let is_dynamic = !p.calls_statically;
-            if can_find(programs, i, by, &name, is_dynamic) || is_answered(p, &name) {
+            let wanted = Wanted { name: &name, in_capitals: None, by, is_dynamic };
+            let is_before = cobaltite_rules::libraries::is_before_programs(p.library, &name);
+            let is_found = || cobaltite_runtime::letters::findings(&programs, &p.rules, i, &wanted).iter().any(|f| *f != Finding::Nothing);
+            if !is_before && is_found() || is_answered(p, &name) {
                 return;
             }
-            if let Some(text) = cobaltite_rules::libraries::warned(p.library, &name, statement, is_given(programs, &name)) {
+            let is_given = files.iter().any(|file| is_given(file, &name));
+            if let Some(text) = cobaltite_rules::libraries::warned(p.library, &name, statement, is_given) {
                 out.push((i, position.clone(), text));
             }
         };
