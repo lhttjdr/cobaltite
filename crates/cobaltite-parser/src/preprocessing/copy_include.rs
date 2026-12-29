@@ -1,6 +1,7 @@
 //! `koopa.cobol.sources.CopyInclude`: expands COPY statements.
 
 use std::any::Any;
+use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -19,7 +20,7 @@ use cobaltite_cobol::sources::ReplacingPhrase;
 use cobaltite_grammars::dialects::{as_directive, CopyRenaming, Dialect, Platform};
 
 use super::includes_in_comments::{include_in_comment, IncludeInComment};
-use super::old_copy::{Mark, Phrases};
+use super::old_copy::{Mark, Phrases, Sentence};
 use super::places::Places;
 use super::replacing::{all_phrases_from, phrases_for_joining, refused_operand, PhrasesOf, RenameNames, Renaming};
 use super::statement::{self, Line};
@@ -68,6 +69,8 @@ pub struct CopyInclude {
     /// Micro Focus: with OLDCOPY, what goes behind the COPY statement which was done, for the stage behind the replacements
     /// (`super::old_copy`).
     old_copy: Option<Mark>,
+    /// The start of the copybook which is being read, for the same stage.
+    begin: Option<Rc<RefCell<Sentence>>>,
 }
 
 impl CopyInclude {
@@ -101,6 +104,7 @@ impl CopyInclude {
             operands: Vec::new(),
             with_other_names: Vec::new(),
             old_copy: None,
+            begin: None,
         }
     }
 
@@ -511,18 +515,6 @@ impl CopyInclude {
         Self::copied_by_one_of(&self.with_replacing, copy)
     }
 
-    /// Whether a phrase of REPLACING, of this COPY or one around it, is for a level-number and what follows it in the copybook, as
-    /// `==01 OLD== BY == ==`.
-    fn takes_entry(&self, copy: &Tree, own: &[Rc<Tree>], copybook: &str) -> bool {
-        let words: Vec<&str> = copybook.split_whitespace().map(|w| w.trim_end_matches('.')).collect();
-        let is_there = |operand: &[String]| {
-            operand.first().is_some_and(|level| level.bytes().all(|b| b.is_ascii_digit()))
-                && words.windows(operand.len()).any(|w| w.iter().zip(operand).all(|(w, o)| w.eq_ignore_ascii_case(o)))
-        };
-        let around = self.operands.iter().filter(|(at, _)| Self::copied_by_one_of(std::slice::from_ref(at), copy).is_some());
-        own.iter().map(|i| operand_words(i)).any(|o| is_there(&o)) || around.into_iter().any(|(_, o)| is_there(o))
-    }
-
     /// Where the COPY statement is, of those at these places, whose copybook has this statement, also through other copybooks.
     fn copied_by_one_of(places: &[Position], copy: &Tree) -> Option<String> {
         let mut context = copy.start_token().and_then(|t| t.replaced().cloned());
@@ -721,9 +713,10 @@ impl CopyInclude {
         let has_other_names = copy.has_child("prefixing") || copy.has_child("joining");
         let old_copy = has_old_copy.then(|| {
             let replacing = !instructions.is_empty() || self.copied_with_replacing(copy).is_some();
+            let around = self.operands.iter().filter(|(at, _)| Self::copied_by_one_of(std::slice::from_ref(at), copy).is_some());
             Phrases {
                 replacing,
-                takes_entry: replacing && self.takes_entry(copy, &instructions, &text),
+                operands: instructions.iter().map(operand_words).chain(around.map(|(_, words)| words.clone())).collect(),
                 other_names: has_other_names || Self::copied_by_one_of(&self.with_other_names, copy).is_some(),
             }
         });
@@ -758,6 +751,7 @@ impl CopyInclude {
             name: name_as_written,
             place: copy.start_position().map(|p| p.to_string()).unwrap_or_default(),
             phrases,
+            begin: Default::default(),
         });
         copy.set_applied();
         copy.set_copybook(&copybook);
@@ -862,7 +856,19 @@ impl Source for CopyInclude {
     fn next(&mut self) -> Option<Data> {
         match self.unseen.pop() {
             Some(d) => Some(d),
-            None => self.nxt1(),
+            None => {
+                let d = self.nxt1()?;
+                // How the copybook begins, before its replacements.
+                match d.as_custom::<Mark>() {
+                    Some(Mark::Start { begin, .. }) => self.begin = Some(begin.clone()),
+                    Some(Mark::End) => self.begin = None,
+                    None => {}
+                }
+                if self.begin.as_ref().is_some_and(|b| b.borrow_mut().begins_with(&d)) {
+                    self.begin = None;
+                }
+                Some(d)
+            }
         }
     }
 

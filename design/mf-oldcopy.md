@@ -35,7 +35,7 @@
 
 ## Data and states
 
-**The marks** are `Data::Custom`, as `ReplacementData` is: `Start { name, place, phrases }` with the member as written, the place of the word `COPY`, and what this statement and those around it have; and `End`. The `phrases` are `replacing` (`REPLACING`), `takes_entry` (a phrase of it whose text to replace begins with a level-number and is in the copybook, as `==01 OLD==`) and `other_names` (`PREFIXING`, `SUFFIXING`, `JOINING`, `DISJOINING`). The stages up to `Replacing` hand such data on.
+**The marks** are `Data::Custom`, as `ReplacementData` is: `Start { name, place, phrases, begin }` with the member as written, the place of the word `COPY`, and what this statement and those around it have; and `End`. The `phrases` are `replacing` (`REPLACING`), `operands` (the text to replace of each of its phrases) and `other_names` (`PREFIXING`, `SUFFIXING`, `JOINING`, `DISJOINING`). `begin` is the first two words of the program text of the member before the replacements, without comments and directives; `CopyInclude` fills it in while it hands the member on. **`takes_entry`** holds if `begin` starts with a level-number and an operand begins with the same words, as `==01 OLD==`, or is the level-number alone. The same digits elsewhere in the copybook do not count. The stages up to `Replacing` hand such data on.
 
 **`OldCopy`** is a `Source` with an `inner()`, as `find_source` of the parser looks for the stages behind it. It has the entry being read, the texts of its refusals, and a queue of what it read ahead. What it reads ahead stays in this queue and is never given back to its source.
 

@@ -11432,6 +11432,56 @@
   "told": ": after REPLACING the copybook begins with PIC, not with a data description entry; leave out the phrase which takes the level-number and the data-name away, as OLDCOPY does that; let the copybook begin with the entry, or, if it goes on with the entry before COPY, write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it (UDI031 "
  },
  {
+  "id": "OLC-101e",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 N COPY M REPLACING ==35== BY ==40==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY N.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "           PIC 9(5) VALUE 35.",
+    ""
+   ]
+  },
+  "told": ": after REPLACING the copybook begins with PIC, not with a data description entry; let the copybook begin with the entry, or, if it goes on with the entry before COPY, write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it (UDI031 "
+ },
+ {
+  "id": "OLC-101f",
+  "page": "ours: the text of the message, which has to be true",
+  "state": "holds",
+  "options": [],
+  "files": {
+   "a.cbl": [
+    "      $SET OLDCOPY",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 X COPY M REPLACING ==01 OLD== BY == ==.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY X.",
+    "           GOBACK.",
+    ""
+   ],
+   "M.cpy": [
+    "      * 01 OTHER",
+    "      $SET OLDCOPY",
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": ": after REPLACING the copybook begins with PIC, not with a data description entry; leave out the phrase which takes the level-number and the data-name away, as OLDCOPY does that; let the copybook begin with the entry, or, if it goes on with the entry before COPY, write $SET NOOLDCOPY before the entry and $SET OLDCOPY behind it (UDI031 "
+ },
+ {
   "id": "OLC-101d",
   "page": "ours: the text of the message, which has to be true",
   "state": "holds",

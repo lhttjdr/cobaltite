@@ -3,7 +3,9 @@
 //! data-name" (cmh1742952254017 of Visual COBOL 12.0, HRLHLHCOMP02; the example zzo1742953059363). See design/mf-oldcopy.md.
 
 use std::any::Any;
+use std::cell::RefCell;
 use std::collections::VecDeque;
+use std::rc::Rc;
 
 use cobaltite_core::sources::{Source, Unseen};
 use cobaltite_core::trees::Tree;
@@ -20,24 +22,36 @@ pub(super) enum Mark {
         /// Where the word COPY is.
         place: String,
         phrases: Phrases,
+        /// The first two words of the member as they are in it. `CopyInclude` fills it in while it hands the member on, so it is
+        /// there once the stage behind the replacements has seen what became of them.
+        begin: Rc<RefCell<Sentence>>,
     },
     End,
 }
 
 /// What this COPY statement and those around it have.
-#[derive(Clone, Copy, Debug)]
+#[derive(Debug)]
 pub(super) struct Phrases {
     /// REPLACING.
     pub replacing: bool,
-    /// A phrase of it for the level-number and the name of the entry in the copybook.
-    pub takes_entry: bool,
+    /// The text to replace of each phrase of it, in words.
+    pub operands: Vec<Vec<String>>,
     /// PREFIXING, SUFFIXING, JOINING or DISJOINING: the names which are read are then not those of the copybook, and REPLACING cannot
     /// stand beside these phrases (HRLHLHCOMP02).
     pub other_names: bool,
 }
 
+impl Phrases {
+    /// Whether a phrase of REPLACING is for the level-number with which the member begins and what follows it, as
+    /// `==01 OLD== BY == ==`.
+    fn take_entry(&self, begin: &Sentence) -> bool {
+        let words = [begin.run(0), begin.run(1)];
+        begin.level().is_some() && self.operands.iter().any(|o| !o.is_empty() && o.iter().zip(&words).all(|(o, w)| o.eq_ignore_ascii_case(w)))
+    }
+}
+
 /// The part of the program, as far as COPY in an entry of data differs.
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum Section {
     /// Also the start: a copybook can be read alone.
     #[default]
@@ -48,8 +62,8 @@ enum Section {
 }
 
 /// The sentence which is being read, in runs: what stands between spaces.
-#[derive(Clone, Default)]
-struct Sentence {
+#[derive(Clone, Debug, Default)]
+pub(super) struct Sentence {
     /// The tokens of the first three runs.
     runs: [Vec<TokenRef>; 3],
     count: usize,
@@ -100,6 +114,12 @@ impl Sentence {
             }
         }
         false
+    }
+
+    /// Takes the next data of a member. Whether its start was read.
+    pub(super) fn begins_with(&mut self, d: &Data) -> bool {
+        self.see(d);
+        self.has_start()
     }
 
     fn space(&mut self) {
@@ -223,7 +243,7 @@ impl OldCopy {
 
     /// The text of a member begins: if it is in an entry, the first two words of the member go. Whether they went.
     fn member(&mut self, mark: &Mark) -> bool {
-        let Mark::Start { name: member, place, phrases } = mark else { return false };
+        let Mark::Start { name: member, place, phrases, begin } = mark else { return false };
         let Some(level) = self.entry.level().filter(|_| self.entry.section != Section::Other) else { return false };
 
         // The start of the member.
@@ -248,7 +268,7 @@ impl OldCopy {
         }
         let is_entry = start.level().is_some() && start.name(&self.dialect).is_some();
 
-        if let Some((why, write, is_point)) = self.refusal(&level, *phrases, &start, copied, i) {
+        if let Some((why, write, is_point)) = self.refusal(&level, phrases, &begin.borrow(), &start, copied, i) {
             let place = format!("not supported: COPY {member} with OLDCOPY, at {place}: {why}; {write}");
             self.refused.push(match is_point {
                 false => place,
@@ -265,9 +285,9 @@ impl OldCopy {
     }
 
     /// Why the COPY in an entry of this level is refused, what to write, and whether it is a point no page settles (R1 to R11
-    /// of design/mf-oldcopy.md). `start`: the start of the member, up to the place `next`; `copied`: the statement in it by
+    /// of design/mf-oldcopy.md). `begin`: the start of the member before its replacements; `start`: the start of the member, up to the place `next`; `copied`: the statement in it by
     /// which another text was copied.
-    fn refusal(&mut self, level: &str, phrases: Phrases, start: &Sentence, copied: Option<String>, next: usize) -> Option<(String, String, bool)> {
+    fn refusal(&mut self, level: &str, phrases: &Phrases, begin: &Sentence, start: &Sentence, copied: Option<String>, next: usize) -> Option<(String, String, bool)> {
         let (entry, dialect) = (&self.entry, self.dialect);
         let name_of_member = start.name(&dialect);
         // What takes the start of the entry of the member away without OLDCOPY: nothing, if the member goes on with the entry.
@@ -320,7 +340,7 @@ impl OldCopy {
                 word if word.is_empty() => format!("{after}the copybook has no data description entry"),
                 word => format!("{after}the copybook begins with {word}, not with a data description entry"),
             };
-            let phrase = if phrases.takes_entry { "leave out the phrase which takes the level-number and the data-name away, as OLDCOPY does that; " } else { "" };
+            let phrase = if phrases.take_entry(begin) { "leave out the phrase which takes the level-number and the data-name away, as OLDCOPY does that; " } else { "" };
             return point(why, format!("{phrase}let the copybook begin with the entry, or, if it goes on with the entry before COPY, {TURNED_OFF}"));
         };
         if !is_record(&first) {
