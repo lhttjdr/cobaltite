@@ -119,7 +119,7 @@
 | `check.qualification.level` | Micro Focus 该级别还没有的 `::` 限定 |
 | `check.qualification.flag` | FLAG 和 FLAGAS 拒绝的 `::` 限定 |
 | `check.qualification.subscripts` | 限定里的下标比表多 |
-| `check.literals.octal` | HP COBOL 的八进制字面量 |
+| `check.literals.octal` | HP COBOL 或 Micro Focus 的八进制字面量 |
 | `check.dereference.level` | 使用 Micro Focus 等级没有的指针解引用 |
 | `check.dereference.flag` | FLAG 和 FLAGAS 拒绝的指针解引用 |
 | `check.dereference.not-pointer` | 读取其地址的项不是指针 |

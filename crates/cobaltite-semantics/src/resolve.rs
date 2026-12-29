@@ -398,10 +398,11 @@ impl Resolver<'_> {
         }
     }
 
-    /// `%377`, with `-fhp-octal-literals` of cobc 3.2.
+    /// `%377`, with `-fhp-octal-literals` of cobc 3.2; `o"52"` of Micro Focus (UDT064).
     fn octal_literal(&mut self, node: &Rc<Tree>) {
         let text = text_of(node);
         let told = match (self.rules.hp_octal_literals, octal_literal(&text)) {
+            _ if !text.starts_with('%') => (Certainty::Unsure, octal_literal_refused(&text, self.rules)),
             (Some(true), Some(_)) => return,
             (Some(true), None) => (Certainty::Sure, format!("{text} is no octal literal, which has up to 22 digits from 0 to 7")),
             (Some(false), _) => (Certainty::Sure, format!("{text} is an octal literal of HP COBOL, which needs -fhp-octal-literals")),

@@ -331,6 +331,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT059` | `unspecified.data.constant-logical-order-mf` | unknown | MF | refuse |
 | `UDT060` | `unspecified.data.class-of-empty-group-mf` | unknown | MF | refuse |
 | `UDT061` | `unspecified.data.set-zero-with-blanks-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT062` | `unspecified.data.control-literal-ebcdic-mf` | unknown | MF | refuse |
+| `UDT063` | `unspecified.data.empty-control-literal-mf` | unknown | MF | refuse |
+| `UDT064` | `unspecified.data.octal-literal-mf` | unknown | MF | refuse |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -778,6 +781,10 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UDT061` (MF): what `SET` condition-name `TO TRUE` gives to a numeric-edited item with `BLANK WHEN ZERO` if the value is the numeric literal 0. A numeric literal is as if it were moved, which gives spaces, and `BLANK WHEN ZERO` does not count for a `VALUE` (HRLHLHPDF40R) ([evidence](evidence/micro-focus.md#mf-set-zero-with-blanks)).
   - Refused by default before the program runs. `measured` refuses, as no source may be measured for MF.
   - `unguaranteed` moves the literal, which gives spaces, with a warning.
+- `UDT062` (MF): which characters the escape sequences of a control literal are with `CHARSET"EBCDIC"`. The page gives each the code it has in ASCII and names no other character set (8kfo6_Dgq24rHRNIhKKfRg) ([evidence](evidence/micro-focus.md#mf-control-literals)).
+- `UDT063` (MF): what the empty control literal `c""` stands for. The page has "a string of alphanumeric characters" there and gives no least length (8kfo6_Dgq24rHRNIhKKfRg).
+- `UDT064` (MF): whether native COBOL has the octal literal `o"52"`. Only pages on managed COBOL have it (Nskd_n6eAYpo1iRdMHiGag, GUID-B2EFD991); the page of numeric literals does not (HRLHLHCLANU014F002) ([evidence](evidence/micro-focus.md#mf-octal-literals)).
+  - All three are refused at every level, before the program runs, as no value is recorded. `h"2a"` is the number of `o"52"`.
 - `UNC020` (MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
@@ -1408,7 +1415,7 @@ The three must do the same at every level.
 |---|---|---|---|
 | `URR` | 52 | 4 undefined, 9 unspecified, 39 unknown | GC values for `ISO1985` only |
 | `UAR` | 12 | 4 undefined, 8 unknown | none |
-| `UDT` | 60 | 6 undefined, 54 unknown | 3 GnuCOBOL |
+| `UDT` | 63 | 6 undefined, 57 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
 | `UFI` | 39 | 6 undefined, 33 unknown | 1 GnuCOBOL |
 | `UCA` | 32 | 5 undefined, 1 unspecified, 26 unknown | none |

@@ -1110,6 +1110,9 @@ mf	(none) rules.known.types.constant-powers-and-bits.value	cf4a9db6c6e6191e	-	-
 mf	(none) rules.known.types.micro-focus.evidence	4c024a0bae0403fc	-	-
 mf	(none) rules.known.types.micro-focus.file	951cf3c32ef45944	-	-
 mf	(none) rules.known.types.micro-focus.value	1e9437fdbf576cda	-	-
+mf	(none) rules.known.types.odd-hexadecimal-digits.evidence	4c024a0bae0403fc	-	-
+mf	(none) rules.known.types.odd-hexadecimal-digits.file	951cf3c32ef45944	-	-
+mf	(none) rules.known.types.odd-hexadecimal-digits.value	1e9437fdbf576cda	-	-
 mf	(none) rules.known.types.stop-run-number.evidence	af02599116823642	-	-
 mf	(none) rules.known.types.stop-run-number.file	00a5895568b7e53c	-	-
 mf	(none) rules.known.types.stop-run-number.value	67c4a22e8d5df554	-	-
@@ -1122,6 +1125,7 @@ mf	(none) rules.name_length	af02599116823642	-	-
 mf	(none) rules.null_arguments	2b6de207846e46ec	-	-
 mf	(none) rules.numbers_for_edited	af02599116823642	-	-
 mf	(none) rules.numeric_arguments	5c459ab8b17e8f70	-	-
+mf	(none) rules.odd_hexadecimal_digits	b2f32228ac65b3f8	-	-
 mf	(none) rules.platform	af02599116823642	a3e2d378ed7516ab	-
 mf	(none) rules.provided.alphabets	fc6ebb30f0b547ae	-	-
 mf	(none) rules.provided.call_conventions	fc6ebb30f0b547ae	-	-
@@ -6095,6 +6099,7 @@ ibm	(none) rules.name_length	8e8726954acb762d	-	-
 ibm	(none) rules.null_arguments	26280848b2dbebe5	-	-
 ibm	(none) rules.numbers_for_edited	c6abd1d5ee5a6e75	-	-
 ibm	(none) rules.numeric_arguments	bd4e97adb2e7b8cd	-	-
+ibm	(none) rules.odd_hexadecimal_digits	9c4837a4e989bbb5	-	-
 ibm	(none) rules.platform	9c4837a4e989bbb5	ba0c09abb3291bd5	-
 ibm	(none) rules.provided.alphabets	08d0a4351e220e95	-	-
 ibm	(none) rules.provided.call_conventions	08d0a4351e220e95	-	-
@@ -8895,6 +8900,7 @@ gc	(none) rules.name_length	69423ad2558c76b7	-	-
 gc	(none) rules.null_arguments	6e8d2be26c0ace8d	-	-
 gc	(none) rules.numbers_for_edited	1c838d37962d7bc8	-	-
 gc	(none) rules.numeric_arguments	e2fd15258594951b	-	-
+gc	(none) rules.odd_hexadecimal_digits	09c20305f21caadb	-	-
 gc	(none) rules.platform	09c20305f21caadb	1c88de86bc1b685b	-
 gc	(none) rules.provided.alphabets	64549210ceb9f616	-	-
 gc	(none) rules.provided.call_conventions	0f0604ef09df4573	-	-
@@ -10566,6 +10572,7 @@ iso	(none) rules.name_length	7c3cbe1bb5a7ba51	-	-
 iso	(none) rules.null_arguments	13907370ecc0b7c9	-	-
 iso	(none) rules.numbers_for_edited	0072fde69a35dad5	-	-
 iso	(none) rules.numeric_arguments	fcea6c2738c99901	-	-
+iso	(none) rules.odd_hexadecimal_digits	70a8df3be9975209	-	-
 iso	(none) rules.platform	70a8df3be9975209	d578637a2cac0d8d	-
 iso	(none) rules.provided.alphabets	fe36a986af254f91	-	-
 iso	(none) rules.provided.call_conventions	0d4dd9addf2f1475	-	-

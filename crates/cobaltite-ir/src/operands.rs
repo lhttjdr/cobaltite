@@ -563,15 +563,27 @@ impl Lowerer<'_> {
                 _ => error(node, format!("not supported: the literal {text}")),
             };
         }
+        // [MF] A control literal, of 12.0 (8kfo6_Dgq24rHRNIhKKfRg).
+        if let Some(quoted) = text.strip_prefix(['C', 'c']).filter(|q| is_micro_focus && q.starts_with(['"', '\''])) {
+            return match cobaltite_semantics::control_literal(quoted) {
+                Ok(t) => match cobaltite_semantics::control_literal_refused(text, &t, &self.program.settings.rules) {
+                    Some(why) => error(node, why),
+                    None => Ok(Operand::Text(self.alphanumeric_bytes_of(&t, node)?)),
+                },
+                Err(why) => error(node, format!("{text} is no control literal: {why}")),
+            };
+        }
+        // [MF] Octal only on the pages which compare managed COBOL with C# and Java; the pages on literals have none.
+        if is_micro_focus && upper.strip_prefix('O').and_then(unquoted).is_some() {
+            return error(node, cobaltite_semantics::octal_literal_refused(text, &self.program.settings.rules));
+        }
         // With ACU H"..." is the same, "a character literal" (GUID-E09B1605, "文字リテラル").
         let hex = upper.strip_prefix('X').or_else(|| upper.strip_prefix('H').filter(|_| self.program.settings.acu));
         if let Some(hex) = hex.and_then(unquoted).flatten() {
-            let digits: Option<Vec<u8>> = hex.chars().map(|c| c.to_digit(16).map(|d| d as u8)).collect();
-            return match digits {
-                Some(d) if !d.is_empty() && d.len() % 2 == 0 => {
-                    Ok(Operand::Text(d.chunks(2).map(|x| x[0] << 4 | x[1]).collect()))
-                }
-                _ => error(node, format!("{text} is not a hexadecimal literal")),
+            let odd = cobaltite_semantics::OddDigits::of(&self.program.settings);
+            return match cobaltite_semantics::hexadecimal_bytes(&hex, odd) {
+                Some(bytes) => Ok(Operand::Text(bytes)),
+                None => error(node, format!("{text} is not a hexadecimal literal")),
             };
         }
         // [MF] "hexadecimal binary values can be attributed to numeric literals by expressing

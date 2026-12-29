@@ -72,7 +72,7 @@ pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, Rules, UsageSize};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
 pub use uses::{correspond, first_there, share_storage, Access, Use};
-pub use syntax::{at_pointer, high_low_modifier, high_low_names, is_copied, screen_at, not_understood, octal_literal, qualifier_names, NotUnderstood, text_of, word_count};
+pub use syntax::{at_pointer, control_literal, control_literal_refused, hexadecimal_bytes, high_low_modifier, high_low_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, word_count};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -627,6 +627,8 @@ pub mod remarks {
     pub const EMPTY_GROUP: &str = "lint.data.empty-group";
     /// A data-name which is not defined and for which DIALECT"RM" assumes an item in the Working-Storage Section.
     pub const IMPLICIT_DATA_NAME: &str = "lint.names.implicit-data-name";
+    /// A hexadecimal literal of Micro Focus with an odd number of digits, which has one zero before them (message 1080).
+    pub const ODD_HEXADECIMAL: &str = "lint.data.odd-hexadecimal";
 
     pub const ALL: &[&str] = &[
         NEVER_EXECUTED,
@@ -651,6 +653,7 @@ pub mod remarks {
         ASSIGNED_WORD,
         EMPTY_GROUP,
         IMPLICIT_DATA_NAME,
+        ODD_HEXADECIMAL,
     ];
 }
 

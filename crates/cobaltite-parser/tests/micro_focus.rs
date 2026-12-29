@@ -474,6 +474,35 @@ fn null_terminated_literals() {
     assert!(complained.iter().any(|c| c.contains("which came with 11")), "{complained:?}");
 }
 
+/// A control literal is one literal also with `\"` in it (8kfo6_Dgq24rHRNIhKKfRg), of Visual COBOL 12.0, not of 11.0.
+#[test]
+fn control_literals_8kfo6_dgq24rhrnihkkfrg() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 S PIC X(8) VALUE C\"a\\\"b\".\n\
+                  PROCEDURE DIVISION.\nDISPLAY c'\\'*>' c\"\\\\\" \"a\\\".\nSTOP RUN.\n";
+    for level in ["MF:VC-12.0", "MF"] {
+        let r = parse(source, config(level, SourceFormat::FREE));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{level}");
+        assert_eq!(count(r.tree.as_ref().unwrap(), "controlLiteral"), 3, "{level}");
+    }
+    assert!(!complaints(&parse(source, config("MF:VC-11.0", SourceFormat::FREE))).is_empty());
+}
+
+/// `< >` with a space is `<>` for Micro Focus (fhfsha of Object COBOL 4.1.20), and no operator for the other dialects.
+#[test]
+fn not_equal_with_a_space_fhfsha() {
+    let source = "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 A PIC 9.\n\
+                  PROCEDURE DIVISION.\nIF A < > 0 DISPLAY 'x' END-IF.\nIF A < 1 DISPLAY 'x' END-IF.\nSTOP RUN.\n";
+    for level in ["MF:LEVEL-10", "MF:VC-2.1", "MF"] {
+        let r = parse(source, config(level, SourceFormat::FREE));
+        assert_eq!(complaints(&r), Vec::<String>::new(), "{level}");
+        let tree = r.tree.as_ref().unwrap();
+        assert_eq!((count(tree, "unequalToOp"), count(tree, "lessThanOp")), (1, 1), "{level}");
+    }
+    for dialect in ["IBM", "GC", "FUJITSU"] {
+        assert!(!complaints(&parse(source, config(dialect, SourceFormat::FREE))).is_empty(), "{dialect}");
+    }
+}
+
 /// H"nn", a numeric literal (HRLHLHCLANU014F002), from Object COBOL 4.1, level 10, on (its lrclan); not in
 /// the manuals of the levels before.
 #[test]

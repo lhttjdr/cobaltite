@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::unspecified::{registry, Decision};
 
 pub(crate) fn counts(t: &TokenRef) -> bool {
     // The part of a literal which is on a line of its own may be blank.
@@ -116,6 +117,110 @@ pub fn octal_literal(text: &str) -> Option<String> {
     let digits = text.trim().strip_prefix('%')?;
     let is_octal = !digits.is_empty() && digits.len() <= 22 && digits.bytes().all(|b| (b'0'..=b'7').contains(&b));
     is_octal.then(|| u128::from_str_radix(digits, 8).ok()).flatten().map(|n| n.to_string())
+}
+
+/// [MF] Why the literal `o"52"` is refused: no page of native COBOL has it (UDT064, which no level accepts).
+pub fn octal_literal_refused(text: &str, rules: &cobaltite_rules::Rules) -> String {
+    let place = format!("not supported: the octal literal {text}; H\"nn\" is the same number in hexadecimal");
+    refused_at(registry().decide("UDT064", &rules.unspecified), &place)
+}
+
+/// The refusal at a point of the registry which no level accepts.
+fn refused_at(decision: Decision, place: &str) -> String {
+    match decision.noted() {
+        Err(refusal) => refusal.with(place),
+        Ok(value) => unreachable!("a point without a value, which the registry accepts: {value}"),
+    }
+}
+
+/// [MF] Why a control literal, given as `C"a\tb"`, is refused by a point of the registry, if it is: one without a character
+/// (UDT063), or an escape sequence with CHARSET"EBCDIC" (UDT062). No level accepts them.
+pub fn control_literal_refused(text: &str, characters: &str, rules: &cobaltite_rules::Rules) -> Option<String> {
+    if characters.is_empty() {
+        return Some(refused_at(registry().decide("UDT063", &rules.unspecified), &format!("not supported: the literal {text}, without a character")));
+    }
+    let is_ebcdic = rules.storage.ebcdic == Some(true);
+    (is_ebcdic && text.contains('\\')).then(|| refused_at(registry().decide("UDT062", &rules.unspecified), &format!("not supported: the control literal {text} with CHARSET\"EBCDIC\"")))
+}
+
+/// What a hexadecimal literal of characters with an odd number of digits, as `X"0"`, is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OddDigits {
+    /// No literal.
+    Refused,
+    /// [MF] "The number of hexadecimal digits may be odd" (HRLHLHCLANU014F001 of Enterprise Developer 2.1, lrclan of Object
+    /// COBOL 4.1 on): one zero is taken before them (message 1080, emsynt of Server Express 4.0 SP2). So `X"0"` is `X"00"`.
+    ZeroBefore,
+    /// [ACU] "The low-order 4 bits of the last character are treated as zeros" (iCfMDn2pcNIdSX2dqfx_6w of ACUCOBOL-GT
+    /// 9.2.5; BKRFRFSTRCRF2.1.2.2 of Enterprise Developer 10.0).
+    ZeroAfter,
+}
+
+impl OddDigits {
+    pub fn of(settings: &cobaltite_rules::options::Settings) -> OddDigits {
+        match settings.rules.odd_hexadecimal_digits {
+            _ if settings.acu => OddDigits::ZeroAfter,
+            Some(true) => OddDigits::ZeroBefore,
+            _ => OddDigits::Refused,
+        }
+    }
+}
+
+/// The bytes which the digits of a hexadecimal literal of characters stand for, if they are right.
+pub fn hexadecimal_bytes(digits: &str, odd: OddDigits) -> Option<Vec<u8>> {
+    let mut digits: Vec<u8> = digits.chars().map(|c| c.to_digit(16).map(|d| d as u8)).collect::<Option<_>>()?;
+    if digits.is_empty() {
+        return None;
+    }
+    if digits.len() % 2 != 0 {
+        match odd {
+            OddDigits::Refused => return None,
+            OddDigits::ZeroBefore => digits.insert(0, 0),
+            OddDigits::ZeroAfter => digits.push(0),
+        }
+    }
+    Some(digits.chunks(2).map(|d| d[0] << 4 | d[1]).collect())
+}
+
+/// [MF] The characters of a control literal, given as it is after its C: `"a\tb"` with the quotes. The backslash and the
+/// character after it are one character, "and must be one of the following combinations", which "are case sensitive"
+/// (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0). `Err` says why it is none.
+pub fn control_literal(quoted: &str) -> Result<String, String> {
+    let page = "8kfo6_Dgq24rHRNIhKKfRg";
+    let quote = quoted.chars().next().filter(|c| matches!(c, '"' | '\''));
+    let Some((quote, inner)) = quote.and_then(|q| Some((q, quoted[1..].strip_suffix(q)?))) else {
+        return Err(format!("it does not end with its quotation mark ({page})"));
+    };
+    let mut out = String::new();
+    let mut rest = inner.chars();
+    while let Some(c) = rest.next() {
+        if c == quote {
+            // Two of them are one, as in every literal.
+            if rest.next() != Some(quote) {
+                return Err(format!("it does not end with its quotation mark ({page})"));
+            }
+            out.push(quote);
+            continue;
+        }
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        out.push(match rest.next() {
+            Some(c @ ('\'' | '"' | '\\')) => c,
+            Some('0') => '\0',
+            Some('a') => '\u{07}',
+            Some('b') => '\u{08}',
+            Some('f') => '\u{0C}',
+            Some('n') => '\n',
+            Some('r') => '\r',
+            Some('t') => '\t',
+            Some('v') => '\u{0B}',
+            Some(c) => return Err(format!("\\{c} is no escape sequence: they are \\' \\\" \\\\ \\0 \\a \\b \\f \\n \\r \\t \\v, in lower case ({page})")),
+            None => return Err(format!("a backslash at its end is no escape sequence; a backslash is written \\\\ ({page})")),
+        });
+    }
+    Ok(out)
 }
 
 /// The names in the qualifier of a qualified data name, innermost first: those after OF or IN as

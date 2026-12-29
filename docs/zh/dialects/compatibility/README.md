@@ -556,6 +556,37 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 
 `Z"…"` 是字符之后带一个 null 字节 `X"00"` 的字母数字字面量，`LENGTH OF` 把它计算在内："a nonnumeric literal can be null-terminated (i.e. have a null byte x"00" at the end of the lietral) by expressing it as: Z"string""（Server Express 5.1、Net Express 5.0 WS3 和 6.0 的 lhclan；HRLHLHCLANU014F001）。较早的 Language Reference 没有这句话，但 Server Express 2.0 和 4.0 SP2 的手册使用这种字面量（prenvi，其中 C 的 `strlen` 量出的 `z"Hello world"` 长度不含 null；以及 opfwcm），因此从级别 11 起接受；级别 10 的 Object COBOL 4.1 中没有，级别 11 以下严格模式会报告（解析器和解释器的测试 `null_terminated_literals`，以及 `oo-components-mf` 编译后和在 Java 中）。其他方言拒绝。
 
+### Micro Focus 的控制字面量
+
+`C"…"` 或 `c'…'` 是字母数字字面量，其中反斜杠和它后面的字符合为一个字符，从 Visual COBOL 和 Enterprise Developer 12.0 起有（8kfo6_Dgq24rHRNIhKKfRg）；低于 12.0 时严格模式会报告。凡是可以写字母数字字面量的地方，`run`、编译的程序和 Java 都接受它。
+
+| 写法 | 字节 | 写法 | 字节 |
+| --- | --- | --- | --- |
+| `\'` | `X"27"` | `\b` | `X"08"` |
+| `\"` | `X"22"` | `\f` | `X"0C"` |
+| `\\` | `X"5C"` | `\n` | `X"0A"` |
+| `\0` | `X"00"` | `\r` | `X"0D"` |
+| `\a` | `X"07"` | `\t` | `X"09"` |
+| | | `\v` | `X"0B"` |
+
+- `LENGTH OF c"\n"` 为 1。
+- 拒绝：反斜杠后的其他任何字符，包括 `\N`，因为转义序列区分大小写；空的控制字面量（`UDT063`）；`CHARSET"EBCDIC"` 下的转义序列，因为该页给出的是 ASCII 代码（`UDT062`）。
+- 没有 `C` 的字面量中，反斜杠就是它本身。
+- 测试：解析器和解释器的 `control_literals_8kfo6_dgq24rhrnihkkfrg`、`control_literals_refused_8kfo6_dgq24rhrnihkkfrg`，以及编译的 `literals-mf`。
+
+### 位数为奇数的字符十六进制字面量
+
+对 Micro Focus，`X"0"` 就是 `X"00"`，`X"142"` 就是 `X"0142"`："the number of hexadecimal digits may be odd"（HRLHLHCLANU014F001；Object COBOL 4.1 起的 lrclan），并在前面补一个零（消息 1080，Server Express 4.0 SP2 的 emsynt）。`check` 和 `lint` 用 [`DAT012`](../../using/lint.md) 提示。
+
+- 在 `DIALECT"ACU"` 或 `ACU` 下，零补在后面：`X"414"` 是 `X"4140"`（BKRFRFSTRCRF2.1.2.2）。
+- 其他方言拒绝这种字面量。
+- 测试：`odd_hexadecimal_literals_hrlhlhclanu014f001`、`odd_hexadecimal_literals_with_acu_bkrfrfstrcrf2_1_2_2`。
+
+### Micro Focus 的带空格的 `< >` 和八进制字面量
+
+- `IF A < > B` 就是 `IF A <> B`，`FS_STATUS` 的示例就是这样写的（Object COBOL 4.1.20 的 fhfsha；测试 `not_equal_with_a_space_fhfsha`）。对其他方言这是错误。
+- `o"52"` 被拒绝（`UDT064`）：只有关于托管 COBOL 的页面有它（[检索记录](../../../evidence/micro-focus.md#mf-octal-literals)）。`h"2a"` 是同一个数。
+
 ### Micro Focus 的十六进制数值字面量
 
 `H"nn"` 是一个数，其值为十六进制数字的二进制值："hexadecimal binary values can be attributed to numeric literals by expressing literals as: H"nn" ... nn can be repeated up to 8 times, but the number of hexadecimal digits must be even"（Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的 HRLHLHCLANU014F002；Object COBOL 4.1 至 Net Express 6.0 的 lrclan）。因此 `COMP-5` 项的 `VALUE H"8AE9"` 是 35561；接受 2 至 16 个数字，且个数为偶数，其他的会带页面拒绝。级别 10 之前的手册没有它（MPE/iX 5.0 上的 COBOL for UNIX、DG/UX 的 cobol-4.0.5、Level II COBOL），因此级别 10 以下严格模式会报告。页面没有说明 `DISPLAY` 显示什么，因此拒绝。在 `ACU` 下，`H"…"` 与 `X"…"` 一样是字符字面量（BKRFRFSTRCRF2.1.2.2），保持不变（解析器和解释器的测试 `hexadecimal_numeric_literals`，以及 `acu_extensions`）。

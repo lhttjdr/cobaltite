@@ -125,7 +125,7 @@ not by the text.
 | `check.qualification.level` | qualification with `::` which the level of Micro Focus does not have |
 | `check.qualification.flag` | qualification with `::` which FLAG and FLAGAS refuse |
 | `check.qualification.subscripts` | more subscripts in a qualification than tables |
-| `check.literals.octal` | an octal literal of HP COBOL |
+| `check.literals.octal` | an octal literal, of HP COBOL or of Micro Focus |
 | `check.dereference.level` | pointer dereferencing which the level of Micro Focus does not have |
 | `check.dereference.flag` | pointer dereferencing which FLAG and FLAGAS refuse |
 | `check.dereference.not-pointer` | an item which is no pointer where its address is read |

@@ -31,7 +31,8 @@ impl TokenSeparationLogic {
             position = if is_whitespace(c) {
                 whitespace(token, &text, position, &mut tokens)
             } else if starts_string(c) {
-                string(token, &text, position, &mut tokens)
+                let is_control = starts_control_literal(&tokens, &text, position);
+                string(token, &text, position, is_control, &mut tokens)
             } else if java_chars::is_digit(c) {
                 number(token, &text, position, &mut tokens)
             } else if java_chars::is_letter(c) {
@@ -71,12 +72,26 @@ fn whitespace(token: &TokenRef, text: &[char], start: usize, tokens: &mut Vec<To
     position
 }
 
-fn string(token: &TokenRef, text: &[char], start: usize, tokens: &mut Vec<TokenRef>) -> usize {
+/// [MF] Whether the quote at `start` opens a control literal, as `C"a\"b"`: the word C comes right before it. A
+/// backslash and the character after it are one character there, also when that is the delimiter
+/// (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0). No dialect has another meaning for a quote right after the word C, so
+/// this does not ask for the dialect: the grammar does (`controlLiteral`).
+fn starts_control_literal(tokens: &[TokenRef], text: &[char], start: usize) -> bool {
+    start > 0
+        && matches!(text[start - 1], 'C' | 'c')
+        && tokens.last().is_some_and(|t| t.has_tag(Tag::WORD) && t.text().eq_ignore_ascii_case("C"))
+}
+
+fn string(token: &TokenRef, text: &[char], start: usize, is_control: bool, tokens: &mut Vec<TokenRef>) -> usize {
     let length = text.len();
     let quotation_mark = text[start];
     let mut position = start + 1;
     while position < length {
         let c = text[position];
+        if is_control && c == '\\' && position + 1 < length {
+            position += 2;
+            continue;
+        }
         if c != quotation_mark {
             // Still in string literal.
             position += 1;
@@ -326,6 +341,13 @@ mod tests {
         assert_eq!(split("C-D -E"), vec!["C-D", " ", "-", "E"]);
         assert_eq!(split("\"abc\"-x"), vec!["\"abc\"", "-", "x"]);
         assert_eq!(split("'a''b'"), vec!["'a''b'"]);
+        // A backslash hides the delimiter only in a control literal (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0).
+        assert_eq!(split(r#"c"a\"b" X"#), vec!["c", r#""a\"b""#, " ", "X"]);
+        assert_eq!(split(r"C'\'' X"), vec!["C", r"'\''", " ", "X"]);
+        assert_eq!(split(r#"c"a\\" X"#), vec!["c", r#""a\\""#, " ", "X"]);
+        assert_eq!(split(r#""a\" X"#), vec![r#""a\""#, " ", "X"]);
+        assert_eq!(split(r#"X-C"a\" X"#), vec!["X-C", r#""a\""#, " ", "X"]);
+        assert_eq!(split(r#"C "a\" X"#), vec!["C", " ", r#""a\""#, " ", "X"]);
         assert_eq!(split("A-B-1"), vec!["A-B-", "1"]);
         assert_eq!(split("ＡＢ１２\u{3000}x"), vec!["ＡＢ", "１２", "\u{3000}", "x"]);
     }

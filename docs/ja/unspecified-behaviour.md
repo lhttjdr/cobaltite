@@ -331,6 +331,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT059` | `unspecified.data.constant-logical-order-mf` | unknown | MF | refuse |
 | `UDT060` | `unspecified.data.class-of-empty-group-mf` | unknown | MF | refuse |
 | `UDT061` | `unspecified.data.set-zero-with-blanks-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT062` | `unspecified.data.control-literal-ebcdic-mf` | unknown | MF | refuse |
+| `UDT063` | `unspecified.data.empty-control-literal-mf` | unknown | MF | refuse |
+| `UDT064` | `unspecified.data.octal-literal-mf` | unknown | MF | refuse |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -778,6 +781,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT061`（MF）：`BLANK WHEN ZERO` のある数字編集項目で、条件名の値が数字定数 0 のとき、`SET` 条件名 `TO TRUE` が何を入れるか。数字定数は転記したのと同じなので空白になりますが、`VALUE` には `BLANK WHEN ZERO` が効きません（HRLHLHPDF40R）（[証拠](../evidence/micro-focus.md#mf-set-zero-with-blanks)）。
   - 既定ではプログラムの実行前に拒否します。`measured` は MF に実測できる情報源がないので拒否します。
   - `unguaranteed` は定数を転記して空白にし、警告を出します。
+- `UDT062`（MF）：`CHARSET"EBCDIC"` での制御定数のエスケープシーケンスがどの文字になるか。ページは ASCII でのコードを示し、ほかの文字集合には触れていません（8kfo6_Dgq24rHRNIhKKfRg）（[根拠](../evidence/micro-focus.md#mf-control-literals)）。
+- `UDT063`（MF）：空の制御定数 `c""` が何を表すか。ページは "a string of alphanumeric characters" と書き、最小の長さを示していません（8kfo6_Dgq24rHRNIhKKfRg）。
+- `UDT064`（MF）：ネイティブ COBOL に 8 進定数 `o"52"` があるか。マネージ COBOL のページにだけあり（Nskd_n6eAYpo1iRdMHiGag、GUID-B2EFD991）、数字定数のページにはありません（HRLHLHCLANU014F002）（[根拠](../evidence/micro-focus.md#mf-octal-literals)）。
+  - 3 つとも、値が記録されていないため、どのレベルでもプログラムの実行前に拒否します。`o"52"` の数は `h"2a"` です。
 - `UNC020`（MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
@@ -1408,7 +1415,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 |---|---|---|---|
 | `URR` | 52 | undefined 4、unspecified 9、unknown 39 | `ISO1985` だけ GC の値 |
 | `UAR` | 12 | undefined 4、unknown 8 | なし |
-| `UDT` | 60 | undefined 6、unknown 54 | GnuCOBOL 3 |
+| `UDT` | 63 | undefined 6、unknown 57 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
 | `UFI` | 39 | undefined 6、unknown 33 | GnuCOBOL 1 |
 | `UCA` | 32 | undefined 5、unspecified 1、unknown 26 | なし |

@@ -68,6 +68,7 @@
 | `PRT003` | `lint.portability.not-in-set` | warning | MF | `$SET` 中其页面不允许放在那里的指令：到 2.2 Update 1 为止，小于 4 的 `INTLEVEL` 和 `NOINTLEVEL`，以及什么都不改变的 `ARITHMETIC`（如 `"MF"`）。它们被接受；4 及以上的 `INTLEVEL` 和有所改变的 `ARITHMETIC` 被拒绝 | Enterprise Developer 2.1 到 2.2 Update 1 的 HRCDRHCDIR3T，2.2、2.2 Update 1 和 Studio Enterprise Edition 6.0 SP1 的 HRCDRHCDIR1A；REUZE Developer 6.0d 的 rhcdir1a；Object COBOL 4.1 和 Server Express 1.0 到 5.1 的 cyadir |
 | `PRT004` | `lint.portability.assigned-word` | warning | MF | `ASSIGN TO` 之后、程序其他地方都没有的单词，在 2.3 Update 1、2.3 Update 2 和 6.0 中按文件名处理；在其他版本中它是数据项。请把名称写成文字，或声明该数据项并赋值，见 [ASSIGN](input/README.md#assign) | 2.3 Update 1、2.3 Update 2、6.0 的 HRCDRHCDIR1D；2.3、3.0 到 5.0、7.0 到 11.0 的 HRCDRHCDIR1D；HRLHLHPDF209 |
 | `DAT011` | `lint.data.empty-group` | warning | MF | 没有从属数据项的组，在 `DIALECT"RM"` 下长度为 0 | `DIALECT"RM"` 下的 COBCH0217 和 COBCH0256（sjz1742952238557） |
+| `DAT012` | `lint.data.odd-hexadecimal` | warning | MF | 位数为奇数的十六进制字面量 `X"…"`，在其前面补一个零：`X"0"` 就是 `X"00"` | 消息 1080（Server Express 4.0 SP2 的 emsynt）；HRLHLHCLANU014F001 |
 | `NAM002` | `lint.names.implicit-data-name` | warning | MF | 数据部中没有定义的数据名，`DIALECT"RM"` 为它在工作存储节假设一个数据项 | sjz1742952238557；RM/COBOL Language Reference Manual 第二版，第 69、70、78、79、81、83、88、105、107、120 页 |
 
 抑制注释本身也是规则的结果：

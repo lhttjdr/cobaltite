@@ -110,6 +110,8 @@ pub struct Rules {
     /// `%377` is an octal literal of HP COBOL, the number 255, as with the option
     /// `-fhp-octal-literals` of cobc.
     pub hp_octal_literals: Option<bool>,
+    /// A hexadecimal literal of characters can have an odd number of digits, as `X"0"`: one zero is taken before them.
+    pub odd_hexadecimal_digits: Option<bool>,
     /// STOP RUN takes an integer literal or an integer item of USAGE DISPLAY, which it stores in RETURN-CODE. RM and
     /// RM"ANSI" of Micro Focus, which take an integer item of any usage, are in [`Settings`](crate::options::Settings).
     pub stop_run_number: Option<bool>,

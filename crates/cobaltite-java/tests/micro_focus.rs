@@ -3678,3 +3678,13 @@ fn mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95() {
     refused(&format!("DIALECT\"ENTCOBOL\" {of_java}"), "DISPLAY 'X'. STOP RUN.", "not supported: DISPLAY without UPON with OUTDD");
     refused(&format!("DIALECT\"ENTCOBOL\" {of_java}"), "ACCEPT Z. STOP RUN.", "not supported: ACCEPT without FROM with INDD");
 }
+
+/// Control literals (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0), hexadecimal literals with an odd number of digits
+/// (HRLHLHCLANU014F001) and `< >` (fhfsha of Object COBOL 4.1.20).
+#[test]
+fn literals_8kfo6_dgq24rhrnihkkfrg_hrlhlhclanu014f001_fhfsha() {
+    let data = "01 X1 PIC X(32).\n01 T PIC X(8) VALUE C\"\\ta\\\"b\\'\".\n01 F PIC X(4) VALUE x\"14142\".\n78 K VALUE LENGTH OF c\"\\n\\\\\".\n01 N PIC 9 VALUE 3.";
+    let procedure = "DISPLAY c\"\\nAfter \\t\\tnew x\\bline\\\\\". MOVE c\"\\nAfter \\t\\tnew x\\bline\\\\\" TO X1. DISPLAY X1 '|' T '|' F '|' K. \
+                     MOVE \"bmp\" & x\"0\" TO F. IF F(4:1) = LOW-VALUE DISPLAY 'null' END-IF. IF N < > 0 DISPLAY 'ne' END-IF. IF N < > 3 DISPLAY 'wrong' END-IF. STOP RUN.";
+    check("mf-literals", data, procedure);
+}

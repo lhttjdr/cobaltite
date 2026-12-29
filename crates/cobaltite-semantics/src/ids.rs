@@ -40,7 +40,7 @@ ids! {
     QUALIFICATION_LEVEL = "check.qualification.level", "qualification with `::` which the level of Micro Focus does not have";
     QUALIFICATION_FLAG = "check.qualification.flag", "qualification with `::` which FLAG and FLAGAS refuse";
     QUALIFICATION_SUBSCRIPTS = "check.qualification.subscripts", "more subscripts in a qualification than tables";
-    LITERALS_OCTAL = "check.literals.octal", "an octal literal of HP COBOL";
+    LITERALS_OCTAL = "check.literals.octal", "an octal literal, of HP COBOL or of Micro Focus";
 
     // Pointer dereferencing of Micro Focus (`::`, DATA AT).
     DEREFERENCE_LEVEL = "check.dereference.level", "pointer dereferencing which the level of Micro Focus does not have";

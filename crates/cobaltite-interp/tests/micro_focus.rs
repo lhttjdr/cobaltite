@@ -859,6 +859,121 @@ fn null_terminated_literals() {
     );
 }
 
+/// Control literals, `C"string"` (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0): each escape sequence of Table 1 is one
+/// character. The first DISPLAY and the MOVE are the example of the page.
+#[test]
+fn control_literals_8kfo6_dgq24rhrnihkkfrg() {
+    let example = "\nAfter \t\tnew x\u{8}line\\";
+    let data = "01 X1 PIC X(32).";
+    let procedure = r#"DISPLAY c"\nAfter \t\tnew x\bline\\". MOVE c"\nAfter \t\tnew x\bline\\" TO X1. DISPLAY X1. DISPLAY C'\\' "|"."#;
+    check(data, procedure, &format!("{example}\n{example:<32}\n\\|\n"));
+    // The codes of the table, one after the other, and both delimiters in both kinds of quotes.
+    let codes = "01 T PIC X(11) VALUE C\"\\'\\\"\\\\\\0\\a\\b\\f\\n\\r\\t\\v\".\n01 U PIC X(11) VALUE c'\\'\\\"\\\\\\0\\a\\b\\f\\n\\r\\t\\v'.";
+    check(codes, "IF T = X\"27225C0007080C0A0D090B\" AND U = T DISPLAY 'same' ELSE DISPLAY 'other' END-IF.", "same\n");
+    // Two delimiters are one, `*>` in it is no comment, and it can be in a concatenation, after ALL and in a constant.
+    check(
+        "78 K VALUE c\"a\\tb\".\n78 L VALUE LENGTH OF c\"\\n\\\\ab\".\n01 A PIC X(4) VALUE ALL c\"\\\\-\".",
+        "DISPLAY c\"a\"\"b\" ' ' c\"\\\"*>\\\"\" ' ' L ' ' A. IF K = 'a' & X\"09\" & c\"b\" DISPLAY 'same' END-IF.",
+        "a\"b \"*>\" 4 \\-\\-\nsame\n",
+    );
+    // In an ordinary literal a backslash is itself.
+    check("", "DISPLAY \"a\\\" 'b\\n'.", "a\\b\\n\n");
+}
+
+/// "The escape sequences are case sensitive", and only those of the table are there (8kfo6_Dgq24rHRNIhKKfRg).
+#[test]
+fn control_literals_refused_8kfo6_dgq24rhrnihkkfrg() {
+    for (literal, why) in [
+        ("c\"a\\N\"", "\\N is no escape sequence"),
+        ("c\"\\x41\"", "\\x is no escape sequence"),
+        ("C'\\1'", "\\1 is no escape sequence"),
+        ("c\"\"", "not supported: the literal c\"\", without a character (UDT063 unspecified.data.empty-control-literal-mf, unknown:"),
+    ] {
+        refused("", &format!("DISPLAY 'started'. DISPLAY {literal}."), why);
+        refused(&format!("01 X PIC X(9) VALUE {literal}."), "DISPLAY X.", why);
+    }
+    // The codes on the page are those of ASCII: the point UDT062; an empty one is UDT063. No level accepts them.
+    for levels in [&[][..], &["unguaranteed"], &["measured"], &["UDT062=unguaranteed", "UDT063=unguaranteed"]] {
+        for (options, literal, point) in [
+            ("CHARSET\"EBCDIC\"", "c\"a\\n\"", "the control literal c\"a\\n\" with CHARSET\"EBCDIC\" (UDT062 unspecified.data.control-literal-ebcdic-mf, unknown:"),
+            ("", "c\"\"", "the literal c\"\", without a character (UDT063 unspecified.data.empty-control-literal-mf, unknown:"),
+        ] {
+            let errors = lowered_policy(&fixed(options, "", &format!("    DISPLAY {literal}")), levels).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.starts_with(&format!("not supported: {point}")) && e.contains("8kfo6_Dgq24rHRNIhKKfRg") && e.ends_with("no level accepts it)")), "{levels:?}: {errors:?}");
+        }
+    }
+    assert_eq!(shown(lowered_as(&fixed("CHARSET\"EBCDIC\"", "", "    DISPLAY c\"ab\""), SourceFormat::FIXED, None)), "ab\n");
+}
+
+/// "The number of hexadecimal digits may be odd", with the box MF (HRLHLHCLANU014F001 of Enterprise Developer 2.1; lrclan
+/// from Object COBOL 4.1 on): one zero is taken before them (message 1080, emsynt of Server Express 4.0 SP2). A concatenation
+/// with x"0" ends a string for C (prcblr of Object COBOL 4.1).
+#[test]
+fn odd_hexadecimal_literals_hrlhlhclanu014f001() {
+    let data = "01 X PIC XX VALUE x\"142\".\n01 F PIC X(4).\n78 K VALUE LENGTH OF x\"0\".\n78 M VALUE X'5'.\n78 S VALUE LENGTH OF x\"14142\".";
+    check(
+        data,
+        "IF X = X\"0142\" DISPLAY 'value' END-IF. MOVE \"bmp\" & x\"0\" TO F. IF F(4:1) = LOW-VALUE DISPLAY 'null' END-IF. \
+         IF M = X\"05\" DISPLAY 'constant' END-IF. DISPLAY K ' ' S. MOVE ALL x\"0\" TO F. IF F = LOW-VALUES DISPLAY 'all' END-IF.",
+        "value\nnull\nconstant\n1 3\nall\n",
+    );
+    refused("", "DISPLAY X\"0G\".", "X\"0G\" is not a hexadecimal literal");
+    refused("", "DISPLAY X\"\".", "X\"\" is not a hexadecimal literal");
+    // A numeric one has an even number of them (HRLHLHCLANU014F002).
+    refused("01 N PIC 9(4).", "MOVE H\"123\" TO N.", "H\"123\" is no hexadecimal numeric literal");
+}
+
+/// With DIALECT"ACU" "the low-order 4 bits of the last character are treated as zeros" (iCfMDn2pcNIdSX2dqfx_6w of
+/// ACUCOBOL-GT 9.2.5; BKRFRFSTRCRF2.1.2.2 of Enterprise Developer 10.0).
+#[test]
+fn odd_hexadecimal_literals_with_acu_bkrfrfstrcrf2_1_2_2() {
+    let source = fixed("DIALECT\"ACU\" DISPLAY\"CONSOLE\"", "01 X PIC XX.", "    MOVE X\"414\" TO X\n    DISPLAY X\n    MOVE h'425' TO X\n    DISPLAY X");
+    assert_eq!(shown(lowered_as(&source, SourceFormat::FIXED, None)), "A@\nBP\n");
+}
+
+/// `if t-status < > 0`, with a space, in the examples of FS_STATUS (fhfsha of Object COBOL 4.1.20): as `<>`.
+#[test]
+fn not_equal_with_a_space_fhfsha() {
+    let data = "01 T-STATUS PIC 9(4) VALUE 5.\n01 N PIC 9 VALUE 0.";
+    check(
+        data,
+        "if t-status < > 0 DISPLAY 'failed' end-if. if t-status < > 5 DISPLAY 'wrong' end-if. IF 1 = 2 OR T-STATUS IS < > 4 AND < > 6 DISPLAY 'both' END-IF. \
+         PERFORM UNTIL N < > 0 ADD 1 TO N END-PERFORM. DISPLAY N. EVALUATE TRUE WHEN N < > 1 DISPLAY 'wrong' WHEN N < 2 DISPLAY 'less' END-EVALUATE.",
+        "failed\nboth\n1\nless\n",
+    );
+}
+
+/// `o"52"`, "octal", is only on the pages which compare managed COBOL with C# and Java (Nskd_n6eAYpo1iRdMHiGag of Visual
+/// COBOL 12.0, GUID-B2EFD991 of Enterprise Developer 2.1), and not on the page of numeric literals (HRLHLHCLANU014F002).
+#[test]
+fn octal_literals_refused_nskd_n6eaypo1irdmhigag() {
+    for (data, procedure) in [("01 O1 BINARY-CHAR UNSIGNED VALUE o\"52\".", "DISPLAY O1."), ("01 N PIC 99.", "DISPLAY 'started'. MOVE O'52' TO N.")] {
+        refused(data, procedure, "not supported: the octal literal");
+        // The point UDT064, which no level accepts.
+        for levels in [&[][..], &["unguaranteed"], &["measured"], &["UDT064=unguaranteed"]] {
+            let errors = lowered_policy(&fixed("", data, procedure), levels).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains("(UDT064 unspecified.data.octal-literal-mf, unknown:") && e.contains("Nskd_n6eAYpo1iRdMHiGag") && e.ends_with("no level accepts it)")), "{levels:?}: {errors:?}");
+        }
+    }
+    // The number which the pages give next to it, and a word O is still a name.
+    check("01 O PIC 99.", "MOVE h\"2a\" TO O. DISPLAY O.", "42\n");
+}
+
+/// The example of docs/using/literals.md, the same in the three languages: a data item O right before a literal is read as the
+/// octal literal of Nskd_n6eAYpo1iRdMHiGag and refused, and with a space between them the program runs.
+#[test]
+fn item_o_before_a_literal_is_told_in_the_guide_nskd_n6eaypo1irdmhigag() {
+    for guide in [include_str!("../../../docs/using/literals.md"), include_str!("../../../docs/zh/using/literals.md"), include_str!("../../../docs/ja/using/literals.md")] {
+        let program = guide.split("```cobol\n").nth(1).unwrap().split("```").next().unwrap();
+        let why = lowered_policy(program, &[]).map(|_| ()).unwrap_err();
+        assert!(why.iter().any(|e| e.starts_with("not supported: the octal literal O\"52\"") && e.contains("(UDT064 ")) && guide.contains("`UDT064`"), "{why:?}");
+        let remedy = guide.split("```cobol\n").nth(2).unwrap().split("```").next().unwrap();
+        let right = program.replace("           DISPLAY O\"52\"\n", remedy);
+        assert_ne!(right, program);
+        assert_eq!(shown(lowered_policy(&right, &[])), "252\n");
+    }
+}
+
 /// HRLHLHPDF40R and the example HRLHLHEXAM0B: NEXT is the offset of the byte after the entry
 /// before it, after the first element of a table, and where the first item of a group starts;
 /// START OF is the offset of the item. For the LINKAGE SECTION and EXTERNAL records they count
@@ -1131,10 +1246,16 @@ fn constants_with_offsets_outside_linkage_and_lengths_of_tables_are_points_udt04
         }
     }
     // A literal which looks like the name of such a constant does not use it.
-    for more in ["01 V PIC X(2) VALUE \"W1\".", "01 V PIC X(2) VALUE 'L1'.", "01 V PIC X(2).\n 88 C VALUE 'L1'.", "01 V PIC X(2) VALUE X\"5731\"."] {
+    for more in ["01 V PIC X(2) VALUE \"W1\".", "01 V PIC X(2) VALUE 'L1'.", "01 V PIC X(2).\n 88 C VALUE 'L1'.", "01 V PIC X(2) VALUE X\"5731\".", "01 V PIC X(2) VALUE C'W1'."] {
         let source = fixed("", &format!("{data}\n{more}"), "DISPLAY V.");
         let program = lowered_policy(&source, &[]).unwrap_or_else(|e| panic!("{more}: {e:?}"));
         assert!(shown(Ok(program)).len() == 3, "{more}");
+    }
+    // Nor does a control literal, in which an escaped delimiter does not end it (8kfo6_Dgq24rHRNIhKKfRg), in capitals or not.
+    for (value, expected) in [(r#"c"\"W1\"""#, "\"W1\"\n"), (r#"C"\"L1\"""#, "\"L1\"\n"), (r#"c"\\W1.""#, "\\W1.\n")] {
+        let source = fixed("", &format!("{data}\n01 V PIC X(4) VALUE {value}."), "DISPLAY V.");
+        let program = lowered_policy(&source, &[]).unwrap_or_else(|e| panic!("{value}: {e:?}"));
+        assert_eq!(shown(Ok(program)), expected, "{value}");
     }
 }
 

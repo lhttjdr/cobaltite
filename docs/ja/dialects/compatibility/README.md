@@ -556,6 +556,37 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 
 `Z"…"` は文字の後に null バイト `X"00"` が付く英数字定数で、`LENGTH OF` はそれを数えます："a nonnumeric literal can be null-terminated (i.e. have a null byte x"00" at the end of the lietral) by expressing it as: Z"string""（Server Express 5.1、Net Express 5.0 WS3 と 6.0 の lhclan。HRLHLHCLANU014F001）。それより古い Language Reference にはこの文がありませんが、Server Express 2.0 と 4.0 SP2 のマニュアルはこの定数を使っています（prenvi では C の `strlen` が `z"Hello world"` を null を含めずに数えます。opfwcm も）。そのためレベル 11 から受け付けます。レベル 10 の Object COBOL 4.1 にはなく、11 未満では厳密モードが報告します（パーサーとインタープリターのテスト `null_terminated_literals`、および `oo-components-mf` をコンパイルしたものと Java で）。ほかの方言では拒否します。
 
+### Micro Focus の制御定数
+
+`C"…"` または `c'…'` は、逆斜線とその次の文字が 1 文字になる英数字定数で、Visual COBOL と Enterprise Developer 12.0 からあります（8kfo6_Dgq24rHRNIhKKfRg）。12.0 より前では厳密モードが報告します。英数字定数を書ける所ならどこでも、`run`、コンパイルしたプログラム、Java が受け付けます。
+
+| 書き方 | バイト | 書き方 | バイト |
+| --- | --- | --- | --- |
+| `\'` | `X"27"` | `\b` | `X"08"` |
+| `\"` | `X"22"` | `\f` | `X"0C"` |
+| `\\` | `X"5C"` | `\n` | `X"0A"` |
+| `\0` | `X"00"` | `\r` | `X"0D"` |
+| `\a` | `X"07"` | `\t` | `X"09"` |
+| | | `\v` | `X"0B"` |
+
+- `LENGTH OF c"\n"` は 1 です。
+- 拒否：逆斜線の後のほかの文字（大文字と小文字を区別するので `\N` も）、空の制御定数（`UDT063`）、`CHARSET"EBCDIC"` でのエスケープシーケンス（ページのコードは ASCII のものなので。`UDT062`）。
+- `C` のない定数では、逆斜線はその文字そのものです。
+- テスト：パーサーとインタープリターの `control_literals_8kfo6_dgq24rhrnihkkfrg`、`control_literals_refused_8kfo6_dgq24rhrnihkkfrg`、コンパイルした `literals-mf`。
+
+### 桁数が奇数の文字の 16 進定数
+
+Micro Focus では `X"0"` は `X"00"`、`X"142"` は `X"0142"` です："the number of hexadecimal digits may be odd"（HRLHLHCLANU014F001。Object COBOL 4.1 以降の lrclan）で、前にゼロを 1 個補います（メッセージ 1080、Server Express 4.0 SP2 の emsynt）。`check` と `lint` は [`DAT012`](../../using/lint.md) で知らせます。
+
+- `DIALECT"ACU"` または `ACU` では、ゼロは後ろに補います：`X"414"` は `X"4140"` です（BKRFRFSTRCRF2.1.2.2）。
+- ほかの方言ではこの定数を拒否します。
+- テスト：`odd_hexadecimal_literals_hrlhlhclanu014f001`、`odd_hexadecimal_literals_with_acu_bkrfrfstrcrf2_1_2_2`。
+
+### Micro Focus の空白を挟んだ `< >` と 8 進定数
+
+- `IF A < > B` は `IF A <> B` です。`FS_STATUS` の例がこう書いています（Object COBOL 4.1.20 の fhfsha。テスト `not_equal_with_a_space_fhfsha`）。ほかの方言では誤りです。
+- `o"52"` は拒否します（`UDT064`）。マネージ COBOL のページにしかないためです（[調査記録](../../../evidence/micro-focus.md#mf-octal-literals)）。`h"2a"` が同じ数です。
+
 ### Micro Focus の 16 進数値定数
 
 `H"nn"` は数で、その 16 進数字の 2 進値です："hexadecimal binary values can be attributed to numeric literals by expressing literals as: H"nn" ... nn can be repeated up to 8 times, but the number of hexadecimal digits must be even"（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHCLANU014F002。Object COBOL 4.1 から Net Express 6.0 の lrclan）。そのため `COMP-5` 項目の `VALUE H"8AE9"` は 35561 です。2 から 16 桁で偶数個のものを受け付け、それ以外はページを示して拒否します。レベル 10 より前のマニュアルにはありません（MPE/iX 5.0 の COBOL for UNIX、DG/UX の cobol-4.0.5、Level II COBOL）。そのため 10 未満では厳密モードが報告します。`DISPLAY` が何を表示するかはページに書かれていないので、拒否します。`ACU` では `H"…"` は `X"…"` と同じく文字定数で（BKRFRFSTRCRF2.1.2.2）、そのままです（パーサーとインタープリターのテスト `hexadecimal_numeric_literals`、および `acu_extensions`）。

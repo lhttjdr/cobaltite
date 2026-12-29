@@ -9751,7 +9751,8 @@ def lessOrEqualOp    = %except(FLAGOSVS FLAGDOSVS ICONANS85) (LESS    [THAN] OR 
 # - [MF - Relation Conditions]
 # [Fujitsu] "IS <>" came with V12: V12.2 draws it in the relation condition (6.3.3.1, p. 244), V11.1
 # (p. 244) and V11.0 do not.
-def unequalToOp      = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%only(MF ILE ACU FUJITSU HITACHI) UNEQUAL [TO]                 | %except(ISO<2014 FUJITSU<12) spaceBeforeRelation ('<' ++ '>') spaceAroundOperator)  end
+# [MF] With a space, `if t-status < > 0`, as the examples of FS_STATUS write it (fhfsha of Object COBOL 4.1.20).
+def unequalToOp      = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%only(MF ILE ACU FUJITSU HITACHI) UNEQUAL [TO]                 | %except(ISO<2014 FUJITSU<12) spaceBeforeRelation ('<' ++ '>' | %only(MF) '<' '>') spaceAroundOperator)  end
 
 # "EXCEEDS" and "EQUALS" are found in MicroFocus. 
 # - [MF - Relation Conditions]
@@ -9819,6 +9820,7 @@ end
 private def justAName =
     (%not hexadecimalLiteral)
     (%not (('Z' | 'U' | 'UX' | 'B' | 'N' | 'NC' | 'ND' | 'G' | 'C') ++ (@STRING _)))
+    (%not (%only(MF) 'O' ++ (@STRING _)))
     (%not verbPhrase)
     ( cobolWord
     | cobolWord: 'OPTIONS'             # Issue 2: only a keyword as the start of a paragraph.
@@ -10216,8 +10218,12 @@ end
 
 # [GnuCOBOL] An octal literal of HP COBOL: %377 is the number 255, measured with cobc 3.2.
 # It only takes it with -fhp-octal-literals, which is the rule types.hp-octal-literals.
-def octalLiteral = %only(GC)
-    '%' ++ @NUMBER _
+# [MF] o"52", "octal", only on the pages which compare managed COBOL with C# and Java
+# (Nskd_n6eAYpo1iRdMHiGag of 12.0, GUID-B2EFD991 of 2.1); cobaltite-ir refuses it with the page.
+def octalLiteral =
+    ( %only(GC) '%' ++ @NUMBER _
+    | %only(MF) 'O' ++ str
+    )
 end
 
 def integer =
