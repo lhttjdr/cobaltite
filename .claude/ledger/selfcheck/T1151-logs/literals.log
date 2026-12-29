@@ -1,0 +1,4 @@
+n.cbl:5:24: not supported: the DBCS literal N"rec" here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE, CALL and CANCEL, ASSIGN, LENGTH and BYTE-LENGTH
+n.cbl:5:24: not supported: N"rec", and other national literals, as they are only for IBM: cobc 3.2 has not finished them
+g.cbl:5:24: not supported: the DBCS literal G"rec" here, only in VALUE, MOVE, relation conditions, EVALUATE, DISPLAY, STOP, STRING, UNSTRING, INSPECT, INITIALIZE, CALL and CANCEL, ASSIGN, LENGTH and BYTE-LENGTH
+g.cbl:5:24: not supported: the DBCS literal G"rec", as its code page is not known

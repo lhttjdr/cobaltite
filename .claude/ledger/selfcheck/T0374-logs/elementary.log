@@ -1,0 +1,12 @@
+== elemevery MF: elemevery.cbl:10:33: not supported: SUPPRESS for an item which is all there is
+== elemevery IBM: elemevery.cbl:10:33: not supported: SUPPRESS for an item which is all there is
+== elemgen MF: elemgen.cbl:10:33: not supported: SUPPRESS for an item which is all there is
+== elemgen IBM: elemgen.cbl:10:33: not supported: SUPPRESS for an item which is all there is
+== elemwhen MF: elemwhen.cbl:10:55: A is all there is
+== elemwhen IBM: elemwhen.cbl:10:55: A is all there is
+== occel MF: occel.cbl:11:33: not supported: SUPPRESS for an item which is all there is
+== occel IBM: occel.cbl:11:33: not supported: SUPPRESS for an item which is all there is
+== self MF: self.cbl:10:55: G is all there is
+== self IBM: self.cbl:10:55: G is all there is
+== selfwhen MF: selfwhen.cbl:11:23: G is all there is
+== selfwhen IBM: selfwhen.cbl:11:23: G is all there is

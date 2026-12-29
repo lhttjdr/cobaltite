@@ -1,0 +1,39 @@
+pool-run: took i-0572c386aee9afbd6 (1 other runs there)
+MUTANT not-in-turn 5 results; red: blank_screen_of_a_group_hrlhlhpdf501_505
+MUTANT control-of-group 5 results; red: blank_screen_of_a_group_hrlhlhpdf501_505
+MUTANT around-only-clears 5 results; red: blank_screen_of_a_group_hrlhlhpdf501_505
+MUTANT last-colours 5 results; red: blank_screen_of_a_group_hrlhlhpdf501_505
+MUTANT own-control 5 results; red: blank_screen_of_a_group_hrlhlhpdf501_505 control window_syntax_when_run_bkuiuiwnsys003f002
+MUTANT first-only-mf 5 results; red: groups_with_the_rules_of_micro_focus_for_another_dialect_hrlhlhpdf501
+MUTANT static-in-control 5 results; red: blank_screen_of_a_group_hrlhlhpdf501_505
+MUTANT window 5 results; red: window_syntax_when_run_bkuiuiwnsys003f002
+MUTANT sign-text 5 results; red: clauses_of_a_screen_group_hrlhlhpdf501_504_505_50a_50r
+ M apps/cobaltite-cli/tests/data_cases.rs
+ M apps/cobaltite-cli/tests/data_cases.txt
+ M crates/cobaltite-description/src/screens.rs
+ M crates/cobaltite-description/src/screens/gnucobol.rs
+ M crates/cobaltite-interp/tests/screens.rs
+ M crates/cobaltite-interp/tests/unspecified_screens.rs
+ M crates/cobaltite-ir/src/screens.rs
+ M crates/cobaltite-java/src/Unspecified.java
+ M crates/cobaltite-llvm/src/emit/screens.rs
+ M crates/cobaltite-rules/unspecified/screens.toml
+ M crates/cobaltite-runtime/src/screen/program.rs
+ M crates/cobaltite-semantics/src/ids.rs
+ M crates/cobaltite-semantics/tests/options.rs
+ M design/cases/data-descriptions.tsv
+ M design/data-descriptions.md
+ M docs/dialects/compatibility/screens.md
+ M docs/evidence/micro-focus.md
+ M docs/ja/dialects/compatibility/screens.md
+ M docs/ja/using/json.md
+ M docs/ja/using/other-results.md
+ M docs/unspecified-inventory.tsv
+ M docs/using/json.md
+ M docs/using/other-results.md
+ M docs/zh/dialects/compatibility/screens.md
+ M docs/zh/using/json.md
+ M docs/zh/using/other-results.md
+?? design/probes/screen-group/
+pool-run: sccache: Compile requests 48 Cache hits 3 Cache misses 18 Non-cacheable calls 27 
+DONE

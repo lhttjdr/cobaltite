@@ -48,6 +48,8 @@ The points of the review are known before the work begins (user, 2026-12-30): `l
 
 ## Self-check with proof
 
+Logs of the commit: `selfcheck/T####-logs/tests.log`, `suites.log`, `unit.log`, `precheck.log` are of the last commit of code and green (`gate.py` refuses a red or older one); a log of controls has another name.
+
 The aim is a pass at the first review (user, 2026-12-30). The bar of the review does not move: the work before it does. Most returns had one of four causes which the author can find alone: another place answers the same question and was forgotten; a refusal stops valid programs; a refusal without a remedy, or with one that was never tried; a sentence about the code or a result which nobody checked.
 
 Before a design or code is handed over, write `ledger/selfcheck/T####-design.tsv` or `T####-code.tsv`: one line each, `kind<TAB>what<TAB>evidence`. `python3 <ledger>/gate.py proof T#### <design|code>` says what is missing; without it the work is not taken.

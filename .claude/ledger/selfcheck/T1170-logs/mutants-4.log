@@ -1,0 +1,4 @@
+pool-run: took i-0381f257f85a7946d (1 other runs there)
+pool-run: t1170-screen-group starts from the build of none
+MUTANT elementary 6 results; red: DAT-748 data_cases
+pool-run: sccache: Compile requests 210 Cache hits 154 Cache misses 0 Non-cacheable calls 48 

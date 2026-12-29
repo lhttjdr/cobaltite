@@ -1,0 +1,24 @@
+=== conditions
+build 1 rows 32 ran | red: PHC-048e PHC-052g PHC-053a PHC-053b PHC-054a PHC-054b PHC-054d PHC-058b PHC-059b
+   RED   LEADING without the tag | PHC-052g
+   RED   level 66: the renamed items | PHC-053a PHC-053b
+   RED   SAME AS and types | PHC-054a PHC-054b
+   RED   OCCURS | PHC-054d
+   RED   LENGTH OF | PHC-059b
+   RED   COMP5: the own entry below a group | PHC-048e
+build 2 rows 32 ran | red: PHC-048c PHC-048d PHC-048f PHC-050c PHC-052h PHC-056a PHC-056b PHC-058a PHC-058b PHC-059c
+   RED   TRAILING without the tag | PHC-052h
+   RED   only between the parentheses | PHC-058a PHC-058b
+   RED   GLOBAL of a program around | PHC-059c
+   RED   COMP5: the PICTURE | PHC-048d PHC-048f
+   RED   COMP5: the entry with the USAGE | PHC-048c
+   RED   the remedy: is another entry whole | PHC-056a PHC-056b
+build 3 rows 32 ran | red: PHC-045e PHC-048c PHC-048f PHC-050c PHC-051e PHC-052a PHC-052b PHC-058b PHC-059a
+   RED   whole words without the tag | PHC-052a PHC-052b
+   RED   the chain of constants | PHC-059a PHC-048f
+   RED   COMP5: whole items of a copybook go with the group | PHC-051e
+   RED   COMP5: VARYING asks the item with it | PHC-048c PHC-050c
+   GREEN GLOBAL is asked: others of a program around count | 
+   RED   DO CALL: a text of its own | PHC-045e
+    RED   the view finds the operand by its place | text_of_copybooks
+pool-run: sccache: Compile requests 306 Cache hits 104 Cache misses 50 Non-cacheable calls 145 
