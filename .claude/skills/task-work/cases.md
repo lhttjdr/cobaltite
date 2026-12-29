@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A rule taken from the newest page: is its section also in the older editions, and did a section vanish?
 - A test at translation widened to pointers: list each refusal behind it, as it now meets programs whose records never overlap.
 - A helper put in front of a common function: does it pass on every argument (size, figurative constants)? Test it with a program that has nothing to do with the feature.
 - A directive made valid anywhere: list every page with the same $SET line.

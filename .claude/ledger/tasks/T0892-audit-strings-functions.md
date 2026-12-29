@@ -2,7 +2,7 @@
 id: T0892
 title: Audit of finished work - STRING, UNSTRING, INSPECT, reference modification, intrinsic functions
 short: 补查：字符串和函数
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0892-audit-strings-functions
@@ -61,3 +61,39 @@ Not covered: rows do not name `forms`, so `design/open-forms/strings-functions.t
 - 2026-12-29 08:47 runtime-engineer: pages read, 248 programs written and run with `run`, table, page and driver written.
 
 ## Result
+
+## Review 1 (RETURN)
+
+T0892 review by reading: **RETURN**.
+
+Scope: I read all 248 programs against their pages, the national rows (201-205) more lightly. The older binary was used for about 20 trials and for the Java translation of 148-248 (not 179-191, nor rows refused in all three ways). Java marks of 001-147 and all compiled marks are unchecked. All pages are VC 11.0 ja unless named. Rows not named here: I found no contradiction with their page.
+
+**Wrong or unsupported expected results**
+1. STF-217 (UNSTRING into an edited item refused, `ok`): on HRLHLHPDFC0B, syntax rule 4 [rocket] (marked [MF] in ED 2.1 en) replaces rules 2 and 3. It forbids editing only for identifier-2 and -3, not for identifier-4. By the rule STF-041 rests on, this is valid code refused: `defect`, priority V. It is missing from the defect list.
+2. STF-036 (STRING, sender = receiver): HRLHLHDPF60RU031 calls overlap undefined only when the items are NOT defined by the same data description entry. Here they are the same, so "the result is undefined" is not what the page says. HRLHLHPDFC07 moves one character at a time, which could give XXXX; we show XXB. Restate the row, and add one with two different entries (REDEFINES).
+3. STF-238: HRLHLHPDF710/711 say a non-integer result of NUMVAL and NUMVAL-C is in floating-point form. 123456789.123456789 exact to 18 digits is therefore not supported: `unsettled`. The same sentence is on MAX, MIN, SUM, RANGE and REM (70T, 70X, 71F, 718, 719); no row or design line mentions it.
+4. STF-090, second half (CONVERTING "BB"): HRLHLHPDF90C of VC 2.3 U2, 5.0 and 6.0 and ED 2.1 en forbids the same character twice in literal-4. The "syntax rules for format 4" section is missing from 7.0 on. Split the row by release.
+5. STF-102 and 109: equal length and the size of a figurative constant in CONVERTING stand only in that same section. The cited 11.0 page does not have them; cite VC 6.0.
+6. STF-242 and 244 (format 3, reported as defect 1, S): the page says "evaluated once at the start", but also that format 3 runs as two successive INSPECT statements, which supports today's result. The conflict is not mentioned; search further or mark `unsettled`. STF-243 (format 1) is a sound defect.
+7. STF-209: HRLHLHCLANU045F005 does not name class DBCS. The right page is HRLHLHDBCS01S010; the result is right.
+8. STF-245: no page tells what a too-small counter gets, so the source does not support `ok`. The title says "the run stops", the result "refused"; it does stop at run time (a DISPLAY before it is shown).
+9. STF-160 (`7db`): the diagram on HRLHLHPDF710 has only CR and DB in capitals. Lower case has no source (doubt).
+
+**Rows that do not test what they say**
+10. Java marks contradicted by the older binary. Marked right but refused: 195, 206-209, 232, 234, 238. Marked refused but translated: 156. 196 is `wrong` in Java, but is really refused (no NUMVAL-F). The driver accepts any failure as `wrong`, so 162 and 196 pass for another reason; `wrong` should also state what is seen today.
+11. STF-168 and 169: LENGTH and BYTE-LENGTH run today; only LENGTH-AN is refused. Working behaviour (COMP-3, group, DEPENDING ON) is hidden in a `refused` row. Split them.
+12. STF-106: refused only because TRAILING is not supported at all; `trailing "A"` gets the same message. Not `ok`. STF-205 likewise: its message is about national items being only for IBM, not about mixed classes.
+13. STF-236: the title says LENGTH, but the program has none. `DISPLAY FUNCTION LENGTH(a)` is refused today. HRLHLHPDF792 [ISO2002] allows an integer function wherever an integer item may stand: add a row, probably a defect.
+14. design/strings-functions.md: rule 22 of UNSTRING is marked [ANS85], not "for Micro Focus" (the task file has the same error). Known limits for Java lack DBCS items, a MOVE within one item, and the characters of a number with decimals (`n(1:12)` in 238).
+
+**Missing cases**
+15. UPPER-CASE, LOWER-CASE and TRIM of a number: accepted today; same defect as STF-198 (HRLHLHPDF70S, 71H, GUID-9DE0BF67).
+16. UNSTRING with a POINTER too small for size + 1: tried, `pic 9` for `x(20)` is accepted; same defect as STF-034 (HRLHLHPDFC0B, rule for identifier-7).
+17. Reference modification with a floating-point start or length: rounded, not cut (HRLHLHCLANU045F005); COMP-1 is refused today with UAR001. Also a part with subscript ALL.
+18. Length 0 with SSRANGE"3" is allowed at run time (HRCDRHCDIR6Q); STF-126 has only the default.
+19. A floating-point argument for an integer function (HRLHLHCLANU045F004); year + argument-2 outside 1700-9999 (HRLHLHPDF71K, 70B, 70D); ALL over a table with 0 occurrences (HRLHLHPDF791; stops today); NUMVAL over 18 digits.
+20. UNSTRING of a function: refused today, no row. UNSTRING into a group: runs, no row.
+21. Releases: rows cite 11.0 only. TRIM, NUMVAL-F, HEX-OF and BYTE-LENGTH have pages from 6.0, TEST-DATE-YYYYMMDD from 7.0, UUID4 from 8.0; no row or link tests the level before.
+
+**Defects confirmed against their pages**: STF-034, 041, 067, 096, 098, 099, 112, 136, 137, 162, 196, 198, 220, 243. **Unsettled, agreed**: 037, 070, 071, 107, 108, 231, 246, 247, 248. STF-037 and STF-016 rest on the same sentence of HRLHLHPDFC07; say why they differ.
+Proposed line for cases.md: "A rule taken from the newest page: is its section also in the older editions, and did a section vanish?"

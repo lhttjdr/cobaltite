@@ -200,3 +200,4 @@ batch	task	first review	cause of each return
 294	T0912	return	step 1: a refusal in a row comes after earlier items were set; SQLDA rounding told as a fact although two pages differ
 294	T0911	pass	rows for a prepared FOR UPDATE, CURRENT OF in another program, SCROLL in Java
 294	T1030	return	MOVE ALL and figurative constants lose the size in every ordinary program; BYTE-MODE-MOVE differs from run; programs that never overlap refused; guide without an example
+294	T0892	return	expected results without support in some rows, Java marks assumed and wrong, releases older than 11.0 missing

@@ -78,3 +78,11 @@ T0980 (d7a5fd05d): RETURN, 3 must-fix. By reading: the new code was not compiled
 6. Java differs from run for MF: run puts the file's mode back after SORT (`with_mode_of_sort`), Java's `keepsModes` keeps INPUT or OUTPUT. A READ of that closed file afterwards performs `USE … ON INPUT` in Java, not in run. Neither has a page or a row.
 **Right by reading**: IBM, RM and ISO<2002 subscripts; ODOSLIDE; RELEASE and RETURN lengths; choice of the USE procedure; the static search (a PERFORM after the SORT is not taken for its procedure). MF, IBM p. 396 and 453, RM p. 346 and 410 and the 2001 ISO draft support the refusals; I did not open X3.23-1985. Cobol.kg: only `DEPENDING ON x IN/OF y` parses differently. The three guides agree in the parts I compared (table and notes).
 cases.md: "a procedure of SORT left by GO TO or GOBACK, then another SORT"; "a group which ends with the table, followed by an item outside it"; "before a point is called unsettled, read the syntax rules of that statement's own page".
+
+### Answer to review 1 (in the joined tree, patch 04)
+
+- 1: a key of COMP-1 or COMP-2 sorts and merges by its value for Micro Focus, no UAR001; TABLE-101, 390, 393. Java orders the keys of files too; SORT of a table stays "not yet" there.
+- 2: the stop stays. sort-files.md (en, zh, ja) has a section with old, new and remedy, tested in the three ways for MF and IBM (`sort_after_a_procedure_left_by_go_to_as_the_guide_tells_hrlhlhpdfc04`); TABLE-394 to 397.
+- 3: corrected: with NOODOSLIDE a group which has something behind it has its greatest length; TABLE-398 to 402; occurs-count.md has a section, tested (`groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f`). New refusal: an occurrence which itself holds an OCCURS DEPENDING, without ODOSLIDE (TABLE-403; ran before).
+- 4: TABLE-404 to 408. 5: TABLE-409 to 412. 6: measured with cobc 3.2: after SORT a closed file has the mode of SORT; run and compiled do so for GC now, as Java did; TABLE-413.
+- Snapshot, not tested: 1a5363d84f55fa1bd5fd4f5c77deddeab6272999~1 (this task), 1a5363d84f55fa1bd5fd4f5c77deddeab6272999 (the whole tree). Patches and list of tests: ~/.cobaltite/patches/batch294/join-tables/.
