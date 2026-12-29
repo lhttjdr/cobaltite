@@ -317,9 +317,9 @@ fn expansions(all: &[TokenRef], b: &Builder) -> Vec<Expansion> {
     let (mut inside, mut in_line) = (false, false);
     for t in all {
         let Some(&token) = b.index.get(&key(t)) else { continue };
-        // What REPLACING puts into the text is the very token of that
-        // phrase, each time.
-        let replaced = !seen.insert(key(t)) || (inside && b.tokens[token].source.is_none() && t.is_replacement());
+        // What REPLACING puts into the text is the token of that phrase, each time: the very one, or the one of its place
+        // (`Builder::tokens`).
+        let replaced = !seen.insert(token) || (inside && b.tokens[token].source.is_none() && t.is_replacement());
         let source = b.tokens[token].source.as_ref().filter(|s| s.resource != b.file.name);
         if !(replaced && inside) && source.is_none() {
             if inside {

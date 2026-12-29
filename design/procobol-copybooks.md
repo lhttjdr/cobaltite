@@ -28,7 +28,8 @@ Pro\*COBOL runs before the compiler and does not read `COPY`. This area is about
 | `refuse_host_variables_in_copybooks`, there | Refuses `:P`, or asks the point USQ140 |
 | `is_host_variable`, there | Whether a name in SQL is a host variable: all but the parameters of `WHENEVER … DO CALL`. Asked by the refusal, the check of Declare Sections, the bytes of the areas of SQLLIB (UDT053) and the resolver |
 | `unread_of`, there | What is not read of all that describes an item: its entry, the groups above, the items below, and the entries of the decision below. Asked by the refusal and for the remedies |
-| `native_binaries`, there | COMP5=YES leaves an item whose `USAGE` begins with a word that Pro\*COBOL does not read, and asks the point USQ141 where the `USAGE` is in the program and another part of its entry is not read |
+| `native_binaries`, there | COMP5=YES leaves an item whose `USAGE` begins with a word that Pro\*COBOL does not read, and asks the point USQ141 where the `USAGE` is in the program and the entry with it, that of the item or a level 78 in its `PICTURE` is not read whole |
+| `unread_constants`, there | What is not read of the level 78 in a `PICTURE` (only between its parentheses, as `X` in `X(5)` is a symbol) and in `OCCURS`: of the program or `GLOBAL` of one around it, and on through the constants which its value names, and the items after `LENGTH OF`, `SIZE OF` and `START OF` |
 | `over_copybook` of `crates/cobaltite-parser/src/preprocessing/replacing.rs` | Puts the tag `OVER_COPYBOOK` on a word which a replacement writes over text of a copybook |
 | `host_candidates`, `generated_qualifiers`, `partly_unread` of `resolve.rs` | Which of several entries of a name is meant, and what is told if that is not known |
 
@@ -68,9 +69,19 @@ A token is not read by Pro\*COBOL if one of these holds:
 - **Only `VALUE` and the period are no definition.** `SIGN`, `SYNCHRONIZED`, `JUSTIFIED`, `REDEFINES` and the like change what is stored or where, so they are treated as `PICTURE`.
 - **An entry which only begins in the program still counts as one of the name** (PHC-020). Pro\*COBOL takes `01 myvar COPY somefile.cpy` without an error (bug 616243). That it would not know `myvar` then is told nowhere. So another entry does not take its place in silence. With `OLDCOPY` alike. It is no point: a level 01 is generated without qualifiers, so where the precompiler knows this entry, `P` is ambiguous for the compiler too, and `:G.P` names the other entry, or another name where it is in no group.
 - **An entry of `REPLACING` does not count** (PHC-022), as the whole statement is not parsed.
-- **COMP5=YES and an entry which is partly in a COPY is a point** (USQ141; PHC-048, 050, 051), whatever part it is, and also for an item which no SQL uses. The pages disagree: "All COMP data items (if they are potential host variables)" (A96113-04, 2-2) against "all COMP, BINARY or COMP-4 data items" (wsr1742952511382). Under the first it depends on whether the item can be a host variable, which is USQ140. The entry asked is the one in which the `USAGE` stands: an item below a group `01 G COMP.` whose entry is whole is converted. The length of a `VARYING` item, which the precompiler makes, goes the same way. The refusal is at the entry, one for each.
-- **A word which REPLACE writes over a copybook is of the copybook** (PHC-052). Pro\*COBOL reads neither the text which is replaced nor, in the place of the entry, what comes instead. The word has the tag `OVER_COPYBOOK`, and no `Replaced`, as its place is in the REPLACE statement: messages, JSON and the graph go by that.
-- **What describes an item from outside of its entry counts** (PHC-053, 054): the items a level 66 renames, the item or type of `SAME AS`, `TYPE` and `USAGE`, a level 78 in `PICTURE` or `OCCURS`. Without it Pro\*COBOL does not have the size. An item which `REDEFINES` one in a copybook has its whole description itself (PHC-033), and a level 78 in `VALUE` says nothing of it (PHC-055).
+- **COMP5=YES asks another question than `:P`** (ours; USQ141; PHC-048, 050, 051). For `:P` it is which item is meant and where it lies, so the groups above and all else that describes it count. For COMP5=YES the precompiler changes the text of an entry, so it is whether it reads that entry whole, and for an elementary item its `PICTURE`. The pages say which items are changed, and disagree: "All COMP data items (if they are potential host variables)" (A96113-04, 2-2) against "all COMP, BINARY or COMP-4 data items" (wsr1742952511382). Neither tells of an entry of which a part is in a `COPY`.
+
+   | In the program | With COMP5=YES |
+   | --- | --- |
+   | `05 N PIC S9(4) COMP.` below `COPY HEAD.` (`01 G.`) or `01 G COPY DOT.` | COMP-5: the entry is read whole. That `:N` is refused is the other question |
+   | `01 G COMP.` with whole items of a copybook below it | COMP-5: the entry with the `USAGE` is read whole, and the items take it from the group |
+   | `01 N COMP COPY P9.`, `01 N PIC S9(4) COMP COPY V1.`, `VARYING` with a `COPY` | USQ141: the entry with the `USAGE` is not read whole |
+   | `01 G COMP.` with `05 N COPY P9.` | USQ141: the entry of N is not read whole |
+   | `01 N PIC S9(ML) COMP.` with `78 ML` in a copybook | USQ141: the `PICTURE` cannot be read |
+
+   The refusal is at the item or the group, one for each.
+- **A word which REPLACE writes over a copybook is of the copybook** (PHC-052). Pro\*COBOL reads neither the text which is replaced nor, in the place of the entry, what comes instead. The word has the tag `OVER_COPYBOOK`, and no `Replaced`, as its place is in the REPLACE statement: messages, JSON and the graph go by that. The view of the desktop application (`convert.rs`) shows such a word as that of its operand, found by its place, and knows by it that the word was there before.
+- **What describes an item from outside of its entry counts** (PHC-053, 054): the items a level 66 renames, the item or type of `SAME AS`, `TYPE` and `USAGE`, a level 78 in `PICTURE` or `OCCURS`, also through other constants and `LENGTH OF` (PHC-058 to 060). Without it Pro\*COBOL does not have the size. An item which `REDEFINES` one in a copybook has its whole description itself (PHC-033), and a level 78 in `VALUE` says nothing of it (PHC-055).
 
 ## Refusals
 
@@ -83,7 +94,7 @@ A token is not read by Pro\*COBOL if one of these holds:
 | `Partly` | `whose entry is partly in the COPY at <statement> (<word>)` |
 | `Goes` | `whose entry has its definition in the program and goes on in the COPY at <statement> (<word>)`; behind "does not read": `, and no page tells whether it then takes <name>`; at the end the text of USQ140 |
 
-For USQ141: `not supported: <item>, a binary item` (or `an item with VARYING, which has a binary length, and`) `whose entry is partly in the COPY at <statement> (<word>), with COMP5=YES of Pro*COBOL, …`.
+For USQ141: `not supported: <item>, a binary item` (or `an item with VARYING, which has a binary length, and`) `whose entry is partly in the COPY at <statement> (<word>)`, or `whose PICTURE needs <constant>, which is in the COPY at …`, and `, with COMP5=YES of Pro*COBOL, …`.
 
 For the entry of a group, of an item in it or of what else describes it, `as the entry of <F> is …` stands for `whose entry is …`.
 
@@ -98,7 +109,7 @@ For the entry of a group, of an item in it or of what else describes it, `as the
 | the same with a second entry of the name, wholly in a copybook | took the one in the program | refused as ambiguous for COBOL, and the text says to give the item a name of its own (PHC-045) |
 | COMP5=YES, `DO CALL "SUB" USING SQLCA` | ran | refused as `CALL`, UDT053 (PHC-046) |
 | COMP5=YES, a binary item whose `USAGE` is of `REPLACING`, or written by REPLACE over a copybook | COMP-5 | COMP (PHC-040) |
-| COMP5=YES, a binary or `VARYING` item with the `USAGE` in the program and a `COPY` in its entry | COMP-5 | refused; `USQ141=unguaranteed` keeps it (PHC-048, 050, 051) |
+| COMP5=YES, a binary or `VARYING` item with a `COPY` in its entry or in that with the `USAGE`, or whose `PICTURE` needs a level 78 of a copybook | COMP-5 | refused; `USQ141=unguaranteed` keeps it (PHC-048, 050, 051) |
 | `:P`, P written by REPLACE over a whole entry of a copybook | ran | refused (PHC-052) |
 | `:P`, P a level 66, or with `SAME AS`, a type or a level 78 in `PICTURE` or `OCCURS`, where what it names is in a copybook | ran | refused (PHC-053, 054) |
 | `:P`, a group whole in the program, with a level 66 from a copybook | was refused | runs (PHC-036) |

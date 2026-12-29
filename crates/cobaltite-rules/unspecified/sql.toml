@@ -1109,8 +1109,8 @@ why = "the item is the host variable which its whole entry describes, as the com
 name = "unspecified.sql.comp5-of-entry-partly-in-copy"
 class = "unknown"
 scope = "ORACLE"
-what = "whether COMP5=YES of Pro*COBOL makes a COMP, COMP-4 or BINARY item COMP-5 whose USAGE is in the program and whose entry has a COPY in it, also the length of an item with VARYING"
-searched = "Pro*COBOL Getting Started for Windows 10.2, A96113-04, 2-2 (\"All COMP data items (if they are potential host variables) are converted to COMP-5\"), and 9.2 and 10.1; Visual COBOL 12.0 wsr1742952511382 and Net Express 3.1 and 4.0 dbcsql.htm (\"Oracle converts all COMP, BINARY or COMP-4 data items to COMP-5\"), which disagree with it on items which are no host variables; what is searched for USQ140, as no page tells whether an item whose entry is partly in a COPY can be a host variable (docs/evidence/sql.md, points of EXEC SQL, USQ141)"
+what = "whether COMP5=YES of Pro*COBOL makes a COMP, COMP-4 or BINARY item COMP-5 where the precompiler does not read all of the entry with the USAGE, of the entry of the item, or of its PICTURE, as a part is in a COPY; also the length of an item with VARYING"
+searched = "Pro*COBOL Getting Started for Windows 10.2, A96113-04, 2-2 (\"All COMP data items (if they are potential host variables) are converted to COMP-5\"), and 9.2 and 10.1; Visual COBOL 12.0 wsr1742952511382 and Net Express 3.1 and 4.0 dbcsql.htm (\"Oracle converts all COMP, BINARY or COMP-4 data items to COMP-5\"), which disagree with it on items which are no host variables, and tell nothing of an entry which is partly in a COPY; what is searched for USQ140 (docs/evidence/sql.md, points of EXEC SQL, USQ141)"
 values = ["comp-5"]
 
 # The precompiler decides, so no value is measured.

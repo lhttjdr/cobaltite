@@ -14889,6 +14889,121 @@
   ]
  },
  {
+  "id": "PHC-048d",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY ML.",
+    "       01 N PIC S9(ML) COMP.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ],
+   "ML.cpy": [
+    "       78 ML VALUE 4.",
+    ""
+   ]
+  },
+  "told": "not supported: N, a binary item whose PICTURE needs ML, which is in the COPY at ",
+  "also": [
+   "(USQ141 ",
+   "ML.cpy: line 1), with COMP5=YES"
+  ]
+ },
+ {
+  "id": "PHC-048e",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 G COMP.",
+    "           05 N COPY P9.",
+    "       01 NX REDEFINES G PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ],
+   "P9.cpy": [
+    "           PIC S9(4).",
+    ""
+   ]
+  },
+  "told": "not supported: N, a binary item whose entry is partly in the COPY at ",
+  "also": [
+   "(USQ141 ",
+   "P9.cpy: line 1), with COMP5=YES"
+  ]
+ },
+ {
+  "id": "PHC-048f",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY MB.",
+    "       78 ML VALUE MB + 1.",
+    "       01 N PIC S9(ML) COMP.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ],
+   "MB.cpy": [
+    "       78 MB VALUE 3.",
+    ""
+   ]
+  },
+  "told": "not supported: N, a binary item whose PICTURE needs MB, which is in the COPY at ",
+  "also": [
+   "(USQ141 ",
+   "MB.cpy: line 1), with COMP5=YES"
+  ]
+ },
+ {
   "id": "PHC-049",
   "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
   "state": "holds",
@@ -15033,6 +15148,84 @@
   "told": "USQ141"
  },
  {
+  "id": "PHC-050d",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES",
+   "--unspecified",
+   "USQ141=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY ML.",
+    "       01 N PIC S9(ML) COMP.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ],
+   "ML.cpy": [
+    "       78 ML VALUE 4.",
+    ""
+   ]
+  },
+  "shows": [
+   "COMP-5"
+  ],
+  "told": "USQ141"
+ },
+ {
+  "id": "PHC-050e",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES",
+   "--unspecified",
+   "USQ141=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 G COMP.",
+    "           05 N COPY P9.",
+    "       01 NX REDEFINES G PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ],
+   "P9.cpy": [
+    "           PIC S9(4).",
+    ""
+   ]
+  },
+  "shows": [
+   "COMP-5"
+  ],
+  "told": "USQ141"
+ },
+ {
   "id": "PHC-051a",
   "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
   "state": "holds",
@@ -15084,9 +15277,9 @@
     "       DATA DIVISION.",
     "       WORKING-STORAGE SECTION.",
     "           EXEC SQL INCLUDE SQLCA END-EXEC.",
-    "       01 G COMP.",
-    "           05 N COPY P9.",
-    "       01 NX REDEFINES G PIC X(2).",
+    "       COPY HEAD.",
+    "           05 N PIC S9(4) COMP.",
+    "           05 NX REDEFINES N PIC X(2).",
     "       PROCEDURE DIVISION.",
     "           MOVE 1 TO N.",
     "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
@@ -15094,8 +15287,8 @@
     "           GOBACK.",
     ""
    ],
-   "P9.cpy": [
-    "           PIC S9(4).",
+   "HEAD.cpy": [
+    "       01 G.",
     ""
    ]
   },
@@ -15134,6 +15327,78 @@
   },
   "shows": [
    "COMP"
+  ]
+ },
+ {
+  "id": "PHC-051d",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 G COPY DOT.",
+    "           05 N PIC S9(4) COMP.",
+    "           05 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ],
+   "DOT.cpy": [
+    "           .",
+    ""
+   ]
+  },
+  "shows": [
+   "COMP-5"
+  ]
+ },
+ {
+  "id": "PHC-051e",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 G COMP.",
+    "       COPY ITM.",
+    "       01 NX REDEFINES G PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ],
+   "ITM.cpy": [
+    "           05 N PIC S9(4).",
+    ""
+   ]
+  },
+  "shows": [
+   "COMP-5"
   ]
  },
  {
@@ -15742,6 +16007,52 @@
   ]
  },
  {
+  "id": "PHC-055d",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       78 MAX-LEN IS GLOBAL VALUE 5.",
+    "       PROCEDURE DIVISION.",
+    "           CALL \"N\".",
+    "           GOBACK.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. N.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P PIC X(MAX-LEN).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           EXIT PROGRAM.",
+    "       END PROGRAM N.",
+    "       END PROGRAM A.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ]
+ },
+ {
   "id": "PHC-056a",
   "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
   "state": "holds",
@@ -15904,5 +16215,258 @@
    "world"
   ],
   "java": "not supported in Java: CALL with R"
+ },
+ {
+  "id": "PHC-058a",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY SYM.",
+    "       01 P PIC X(5).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "SYM.cpy": [
+    "       78 X VALUE 3.",
+    "       78 N VALUE 3.",
+    "       78 A VALUE 3.",
+    "       78 B VALUE 3.",
+    "       78 S VALUE 3.",
+    "       78 V VALUE 3.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "RAN"
+  ]
+ },
+ {
+  "id": "PHC-058b",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY SYM.",
+    "       01 P PIC S9(3)V9(2).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           IF P = 1.5 DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "SYM.cpy": [
+    "       78 X VALUE 3.",
+    "       78 N VALUE 3.",
+    "       78 A VALUE 3.",
+    "       78 B VALUE 3.",
+    "       78 S VALUE 3.",
+    "       78 V VALUE 3.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[1.5]]",
+    ""
+   ]
+  },
+  "shows": [
+   "RAN"
+  ]
+ },
+ {
+  "id": "PHC-059a",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY BASE.",
+    "       78 MAX-LEN VALUE BASE-LEN + 1.",
+    "       01 P PIC X(MAX-LEN).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "BASE.cpy": [
+    "       78 BASE-LEN VALUE 4.",
+    ""
+   ]
+  },
+  "told": "BASE.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "as the entry of BASE-LEN is in a copybook of COPY ("
+  ]
+ },
+ {
+  "id": "PHC-059b",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY ELEM.",
+    "       78 MAX-LEN VALUE LENGTH OF OLD.",
+    "       01 P PIC X(MAX-LEN).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "ELEM.cpy": [
+    "       01 OLD PIC X(5) VALUE \"hello\".",
+    ""
+   ]
+  },
+  "told": "ELEM.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "as the entry of OLD is in a copybook of COPY ("
+  ]
+ },
+ {
+  "id": "PHC-059c",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY GL78.",
+    "       PROCEDURE DIVISION.",
+    "           CALL \"N\".",
+    "           GOBACK.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. N.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       01 P PIC X(MAX-LEN).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           EXIT PROGRAM.",
+    "       END PROGRAM N.",
+    "       END PROGRAM A.",
+    ""
+   ],
+   "GL78.cpy": [
+    "       78 MAX-LEN IS GLOBAL VALUE 5.",
+    ""
+   ]
+  },
+  "told": "GL78.cpy: line 1), which Pro*COBOL does not read",
+  "also": [
+   "as the entry of MAX-LEN is in a copybook of COPY ("
+  ]
+ },
+ {
+  "id": "PHC-060",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--encoding",
+   "shift_jis"
+  ],
+  "files": {
+   "a.cbl": [
+    "      $SET DBCS\"3\"",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY SYM.",
+    "       01 P PIC N(5).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL DECLARE C CURSOR FOR",
+    "             SELECT N FROM T WHERE N = :P",
+    "           END-EXEC.",
+    "           DISPLAY \"RAN\".",
+    "           GOBACK.",
+    ""
+   ],
+   "SYM.cpy": [
+    "       78 X VALUE 3.",
+    "       78 N VALUE 3.",
+    "       78 A VALUE 3.",
+    "       78 B VALUE 3.",
+    "       78 S VALUE 3.",
+    "       78 V VALUE 3.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "RAN"
+  ],
+  "java": "not supported in Java: P, which has DBCS characters"
  }
 ]

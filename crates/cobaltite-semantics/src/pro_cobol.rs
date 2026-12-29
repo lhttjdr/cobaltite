@@ -289,13 +289,60 @@ pub(crate) fn unread_of(model: &Model, program: usize, item: ItemId) -> Vec<(Opt
             next.push((of_type, kind));
             next.extend(below(of_type, kind));
         }
-        // The words of PICTURE and OCCURS, `X(MAX-LEN)`.
-        let sizes: String = ["pictureClause", "occursClause"].iter().flat_map(|c| all_below(&of.items[i].node, c)).flat_map(|c| c.tokens_after_preprocessing()).map(|t| t.text().to_uppercase()).collect();
-        let is_used = |name: &str| sizes.split(|c: char| !c.is_alphanumeric() && c != '-' && c != '_').any(|w| w == name.to_uppercase());
-        let constants = of.constants.iter().filter(|c| is_used(&c.name));
-        found.extend(constants.filter_map(|c| Some((Some(c.name.clone()), model.copies.unread(&c.node)?))));
+        found.extend(unread_constants(model, program, i, true).into_iter().map(|(name, u)| (Some(name), u)));
     }
     found
+}
+
+/// What Pro*COBOL does not read of the level 78 in the PICTURE of an item, and with `occurs` in its OCCURS: their entries, and those of
+/// the constants and items which their values name, each with its name.
+fn unread_constants(model: &Model, program: usize, item: ItemId, occurs: bool) -> Vec<(String, Unread)> {
+    let node = &model.programs[program].items[item].node;
+    let text = |clause: &str| -> String { all_below(node, clause).iter().flat_map(|c| c.tokens_after_preprocessing()).map(|t| t.text().to_uppercase()).collect() };
+    // In a PICTURE a name stands in parentheses, as in `X(MAX-LEN)`: the X before them is a symbol.
+    let picture = text("pictureClause");
+    let mut names: Vec<String> = picture.split('(').skip(1).filter_map(|p| p.split(')').next()).flat_map(words_of).collect();
+    if occurs {
+        names.extend(words_of(&text("occursClause")));
+    }
+    let mut found = Vec::new();
+    let mut seen = HashSet::new();
+    names.iter().for_each(|n| unread_constant(model, program, n, &mut seen, &mut found));
+    found
+}
+
+/// The words of a text in which a name can be.
+fn words_of(text: &str) -> Vec<String> {
+    text.split(|c: char| !c.is_alphanumeric() && c != '-' && c != '_').filter(|w| !w.is_empty()).map(str::to_uppercase).collect()
+}
+
+/// The same for the constant of this name: of the program, or a GLOBAL one of a program around it.
+fn unread_constant(model: &Model, program: usize, name: &str, seen: &mut HashSet<String>, found: &mut Vec<(String, Unread)>) {
+    if !seen.insert(name.to_string()) {
+        return;
+    }
+    let around = std::iter::successors(Some(program), |&p| model.programs[p].parent);
+    let Some((at, constant)) = around.flat_map(|p| model.programs[p].constants.iter().map(move |c| (p, c))).find(|(p, c)| c.name.eq_ignore_ascii_case(name) && (*p == program || c.global)) else {
+        return;
+    };
+    if let Some(unread) = model.copies.unread(&constant.node) {
+        found.push((constant.name.clone(), unread));
+        return;
+    }
+    // `78 MAX-LEN VALUE BASE-LEN + 1.`, `78 MAX-LEN VALUE LENGTH OF A.`
+    let text: String = constant.node.tokens_after_preprocessing().iter().filter(|t| !t.has_tag(Tag::COMMENT) && !t.has_tag(Tag::STRING)).map(|t| t.text().to_string()).collect();
+    let words = words_of(&text);
+    for (n, word) in words.iter().enumerate() {
+        let before: Vec<&str> = words[..n].iter().rev().filter(|w| *w != "OF").take(1).map(String::as_str).collect();
+        if matches!(before[..], ["LENGTH" | "SIZE" | "START"]) && word != "OF" {
+            let items = &model.programs[at].items;
+            for i in (0..items.len()).filter(|&i| items[i].copy_of.is_none() && items[i].name.as_deref().is_some_and(|x| x.eq_ignore_ascii_case(word))) {
+                found.extend(unread_of(model, at, i).into_iter().map(|(other, u)| (other.unwrap_or_else(|| word.clone()), u)));
+            }
+        } else {
+            unread_constant(model, at, word, seen, found);
+        }
+    }
 }
 
 /// Why a host variable is refused of which Pro*COBOL does not read all; `other`: the group which holds it or the item in it whose
@@ -547,9 +594,9 @@ pub(crate) fn included_areas(model: &mut Model, options: &OracleOptions) {
 ///   point is accepted; else they stay COMP, and [`refuse_bytes_of_areas`] refuses a program which uses their bytes. With COBSQL,
 ///   of which that page is, they stay COMP.
 ///
-/// The point USQ141: an item whose USAGE is in the program and whose entry has a COPY in it, also one with VARYING, whose NAME-LEN the
-/// precompiler makes. The pages disagree whether all binary items are converted or only those which can be host variables, and none
-/// tells whether such an item can be one.
+/// The point USQ141: the precompiler changes the entry which it reads. So it is asked where it does not read all of the entry with the
+/// USAGE, of the entry of the item below it, or of a level 78 in its PICTURE; also for VARYING, whose NAME-LEN it makes. An item which
+/// begins in a copybook takes the USAGE of its group. That a group above is not read is no question here, only for a host variable.
 ///
 /// Refused: a scaled item, of which the pages do not say the same, and one which is COMP in the source but has another
 /// USAGE by a directive or a number of bytes.
@@ -560,7 +607,11 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
     if !options.comp5 {
         return open;
     }
-    for (p, open) in model.programs.iter_mut().zip(&mut open) {
+    // What is not read of the level 78 in the PICTURE of each item.
+    let constants: Vec<HashMap<ItemId, (String, Unread)>> = (0..model.programs.len())
+        .map(|p| (0..model.programs[p].items.len()).filter_map(|i| Some((i, unread_constants(model, p, i, false).into_iter().next()?))).collect())
+        .collect();
+    for ((p, open), constants) in model.programs.iter_mut().zip(&mut open).zip(&constants) {
         let declared = in_declare_section(p);
         let outside = |id: ItemId| options.declare_section && !declared.contains(&id);
         let is_native = matches!(registry().decide("UDT053", &p.settings.rules.unspecified), Decision::Accept { .. });
@@ -577,8 +628,8 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
         let areas: Vec<ItemId> = [named("SQLCA"), named("ORACA")].into_iter().flatten().collect();
         let of_sqllib: Vec<ItemId> = status.into_iter().chain(descriptors).collect();
         let mut native: Vec<ItemId> = Vec::new();
-        // The items with such a USAGE in the program whose entry has a COPY in it.
-        let mut partly: Vec<ItemId> = Vec::new();
+        // The items with such a USAGE of which Pro*COBOL does not read what it would change or need, and why.
+        let mut partly: Vec<(ItemId, String)> = Vec::new();
         let (mut scaled, mut other): (Option<ItemId>, Option<ItemId>) = (None, None);
         for (id, item) in p.items.iter().enumerate().filter(|(_, i)| i.renames.is_none()) {
             let up = || std::iter::successors(Some(id), |&i| p.items[i].parent);
@@ -608,8 +659,19 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
                 if in_area {
                     open.insert(id);
                 }
-                if !in_area && !partly.contains(&written) && model.copies.unread(&p.items[written].node).is_some() {
-                    partly.push(written);
+                if !in_area {
+                    let of_entry = |i: ItemId| model.copies.unread(&p.items[i].node).map(|u| (i, u));
+                    let own = of_entry(id).filter(|_| !item.is_varying_part());
+                    // An item which begins in a copybook takes the USAGE of its group, whose entry is changed.
+                    let is_of_copybook = own.as_ref().is_some_and(|(_, u)| matches!(u.how, How::Copied | How::Written));
+                    let constant = constants.get(&id).filter(|_| !is_of_copybook && !item.is_varying_part());
+                    let doubt = match of_entry(written).or(own.filter(|_| !is_of_copybook)) {
+                        Some((i, u)) => Some((i, format!("whose entry is partly in {}", u.place()))),
+                        None => constant.map(|(name, u)| (id, format!("whose PICTURE needs {name}, which is in {}", u.place()))),
+                    };
+                    if let Some(doubt) = doubt.filter(|(i, _)| !partly.iter().any(|(j, _)| i == j)) {
+                        partly.push(doubt);
+                    }
                 }
                 if !in_area || is_native {
                     native.push(id);
@@ -637,16 +699,14 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
                 name(id)
             )));
         }
-        for id in partly {
-            let Some(unread) = model.copies.unread(&p.items[id].node) else { continue };
+        for (id, why) in partly {
             let place = format!(
-                "not supported: {}, {} whose entry is partly in {}, with COMP5=YES of Pro*COBOL, which converts \"All COMP data items (if they are potential \
+                "not supported: {}, {} {why}, with COMP5=YES of Pro*COBOL, which converts \"All COMP data items (if they are potential \
                  host variables)\" to COMP-5 (Getting Started for Windows 10.2, A96113-04, 2-2), or \"all COMP, BINARY or COMP-4 data items\" (Visual COBOL 12.0, \
-                 wsr1742952511382): it does not parse COPY (Programmer's Guide 26, 2.2.8, GUID-0499C071), and no page tells whether such an item is one of them; \
-                 write the whole entry in the program or in a member of EXEC SQL INCLUDE, or declare the item COMP-5",
+                 wsr1742952511382): it does not parse COPY (Programmer's Guide 26, 2.2.8, GUID-0499C071), and no page tells whether it changes an entry of which it does not read all; \
+                 write the whole of it in the program or in a member of EXEC SQL INCLUDE, or declare the item COMP-5",
                 name(id),
-                if p.items[id].children.iter().any(|&c| p.items[c].is_varying_part()) { "an item with VARYING, which has a binary length, and" } else { "a binary item" },
-                unread.place()
+                if p.items[id].children.iter().any(|&c| p.items[c].is_varying_part()) { "an item with VARYING, which has a binary length, and" } else { "a binary item" }
             );
             if let Err(refusal) = registry().decide("USQ141", &p.settings.rules.unspecified).noted() {
                 refused.push((p.items[id].node.clone(), refusal.with(&place)));
