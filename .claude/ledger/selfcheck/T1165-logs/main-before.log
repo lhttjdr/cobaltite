@@ -1,0 +1,61 @@
+OLC-072a 3 [''] ['a.cbl:8:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want PICM.cpy: line 1), which Pro*COBOL does 
+OLC-072b 3 [''] ['a.cbl:8:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want ELEM.cpy: line 1), which Pro*COBOL does 
+OLC-072c 3 [''] ['a.cbl:8:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want ELEM.cpy: line 1), which Pro*COBOL does 
+OLC-073 3 [''] ['a.cbl:9:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want a.cbl: line 6), which Pro*COBOL does not
+PHC-001 3 [''] ['a.cbl:9:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want a.cbl: line 6), which Pro*COBOL does not
+PHC-002 3 [''] ['a.cbl:9:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want a.cbl: line 6), which Pro*COBOL does not
+PHC-003a 3 [''] ['a.cbl:8:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want DOT.cpy: line 1), which Pro*COBOL does n
+PHC-003b 3 [''] ['a.cbl:8:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want LIT.cpy: line 1), which Pro*COBOL does n
+PHC-003c 3 [''] ['a.cbl:8:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want PICT.cpy: line 1), which Pro*COBOL does 
+PHC-004 3 [''] ['a.cbl:9:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want a.cbl: line 6), which Pro*COBOL does not
+PHC-005 3 [''] ['a.cbl:9:12: the description of the input has no answer for SELECT N INTO :H:P FROM T'] | want NUM.cpy: line 1), which Pro*COBOL does n
+PHC-006 3 [''] ['a.cbl:9:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want PICM.cpy: line 1), which Pro*COBOL does 
+PHC-007 3 [''] ['a.cbl:9:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want DOT.cpy: line 1), which Pro*COBOL does n
+PHC-008 3 [''] ['a.cbl:8:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want PICM.cpy: line 1), which Pro*COBOL does 
+PHC-009a 3 [''] ['a.cbl:8:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want PICM.cpy: line 1), which Pro*COBOL does 
+PHC-009b 3 [''] ['a.cbl:9:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want PICN.cpy: line 1), which Pro*COBOL does 
+PHC-010 3 [''] ['a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want PICM.cpy: line 1), which Pro*COBOL does 
+PHC-011a 3 [''] ["a.cbl:8:12: the description of the input has no answer for EXECUTE BEGIN :P := 'x'; END"] | want PICM.cpy: line 1), which Pro*COBOL does 
+PHC-011b 0 ['RAN', ''] [] | want PICM.cpy: line 1), which Pro*COBOL does 
+PHC-011c 3 [''] ['a.cbl:8:12: the description of the input has no answer for EXECUTE IMMEDIATE :P, which is DELETE FROM T'] | want STMT.cpy: line 1), which Pro*COBOL does 
+PHC-011d 3 [''] ['a.cbl:8:12: the description of the input has no answer for PREPARE S FROM :P'] | want STMT.cpy: line 1), which Pro*COBOL does 
+PHC-011e 3 [''] ['a.cbl:9:12: the description of the input has no answer for PREPARE S FROM :D'] | want PICM.cpy: line 1), which Pro*COBOL does 
+PHC-011f 3 [''] ['a.cbl:9:12: the description of the input has no answer for FOR :P INSERT INTO T VALUES (:H)'] | want NUM.cpy: line 1), which Pro*COBOL does n
+PHC-011g 0 ['RAN', ''] [] | want PICM.cpy: line 1), which Pro*COBOL does 
+PHC-011h 3 [''] ['a.cbl:8:12: the description of the input has no answer for CONNECT :P'] | want PICM.cpy: line 1), which Pro*COBOL does 
+PHC-011i 3 [''] ['a.cbl:9:12: the description of the input has no answer for SELECT N INTO :G.P FROM T'] | want PICM.cpy: line 1), which Pro*COBOL does 
+PHC-012a 3 [''] ['a.cbl:9:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want OCC.cpy: line 1), which Pro*COBOL does n
+PHC-012b 3 [''] ['a.cbl:9:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want CNT.cpy: line 1), which Pro*COBOL does n
+PHC-013 3 [''] ['a.cbl:16:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want PICM.cpy: line 1), which Pro*COBOL does 
+PHC-014a 3 [''] ['a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want PICM.cpy: line 1), which Pro*COBOL does 
+PHC-014b 3 [''] ['a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want PICM.cpy: line 1), which Pro*COBOL does 
+PHC-015a 3 [''] ['a.cbl:8:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want PICM.cpy: line 1), which Pro*COBOL does 
+PHC-015b 3 [''] ['a.cbl:8:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want PICM.cpy: line 1), which Pro*COBOL does 
+PHC-016 1 [''] ['a.cbl:8:36: not supported: the host variable P, declared in a copybook of COPY (/tmp/claude-1000/s/880630107846/scratchpad/T1165/w/PHC-016/VAR.cpy: li'] | want VAR.cpy: line 1), which Pro*COBOL does n
+PHC-017 3 [''] ['a.cbl:10:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want a.cbl: line 7), which Pro*COBOL does not
+PHC-018 3 [''] ['a.cbl:8:12: the description of the input has no answer for SELECT N INTO :P FROM T'] | want VAL.cpy: line 1), which Pro*COBOL does n
+PHC-020a 1 [''] ['a.cbl:10:36: P is ambiguous: it has 2 definitions; Pro*COBOL refuses it with PCB-00224 "Ambiguously referenced variable", and asks to qualify it as GR', 'a.cbl:10:36: P is ambiguous'] | want P is ambiguous: it has 2 definitions; Pr
+PHC-020b 1 [''] ['a.cbl:1:8: not supported: the option OLDCOPY, as its page does not tell which rules of the standard of 1968 COPY then follows (HRCDRHCDIR90) (UDI031 u', 'a.cbl:7:13: not understood: COPY ELEM. 01 OLD PIC X(5) VALUE "hello"', 'a.cbl:11:36: P is ambiguous: it has 2 definitions; Pro*COBOL refuses it with PCB-00224 "Ambiguously referenced variable", and asks to qualify it as GR'] | want P is ambiguous: it has 2 definitions; Pr
+PHC-020c 1 [''] ['a.cbl:10:36: P is ambiguous: it has 2 definitions; Pro*COBOL refuses it with PCB-00224 "Ambiguously referenced variable", and asks to qualify it as GR', 'a.cbl:10:36: P is ambiguous'] | want P is ambiguous: it has 2 definitions; Pr
+PHC-021 0 ['world', ''] [] | want ['world']
+PHC-022 1 [''] ['a.cbl:10:36: P is ambiguous: it has 2 definitions; Pro*COBOL refuses it with PCB-00224 "Ambiguously referenced variable", and asks to qualify it as GR', 'a.cbl:10:36: P is ambiguous'] | want ['world']
+PHC-030 0 ['world AAAAA hello', ''] [] | want ['world AAAAA hello']
+PHC-031 0 ['hello hello hello world', ''] [] | want ['hello hello hello world']
+PHC-032a 0 ['world', ''] [] | want ['world']
+PHC-032b 0 ['world', ''] [] | want ['world']
+PHC-032c 0 ['world +0005 +0000', ''] [] | want ['world 0005 0000']
+PHC-033 0 ['hello', 'world', ''] [] | want ['hello', 'world']
+PHC-034a 0 ['world', ''] [] | want ['world']
+PHC-034b 0 ['world', ''] [] | want ['world']
+PHC-034c 1 [''] ['a.cbl: preprocessing: Missing SQL include file SQLCA', 'a.cbl:5:12: something is missing here: EXEC SQL INCLUDE SQLCA END-EXEC'] | want ['world']
+PHC-035a 0 ['world', ''] [] | want ['world']
+PHC-035b 0 ['world', 'MORE', ''] [] | want ['world', 'MORE']
+PHC-036a 0 ['world', ''] [] | want ['world']
+PHC-036b 1 [''] ['a.cbl:10:36: not supported: the host variable P, declared in a copybook of COPY (/tmp/claude-1000/s/880630107846/scratchpad/T1165/w/PHC-036b/REN.cpy: '] | want ['world']
+PHC-037a 0 ['world', ''] [] | want ['world']
+PHC-037b 0 ['world', ''] [] | want ['world']
+PHC-037c 0 ['world', ''] [] | want ['world']
+PHC-037d 1 [''] ['a.cbl:10:36: not supported: the host variable P, declared in a copybook of COPY (/tmp/claude-1000/s/880630107846/scratchpad/T1165/w/PHC-037d/ELEM.cpy:'] | want ELEM.cpy: line 1), which Pro*COBOL does 
+PHC-038 0 ['world', ''] [] | want ['world']
+PHC-039 0 ['world', ''] [] | want PICM.cpy: line 1), which Pro*COBOL does 
+PHC-040 0 ['A COMP-5', ''] [] | want ['A COMP-5', 'B COMP']

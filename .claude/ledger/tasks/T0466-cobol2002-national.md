@@ -2,9 +2,8 @@
 id: T0466
 title: "COBOL2002 national space, EUC PIC N, DYNAMIC LENGTH execution"
 owner: runtime-engineer
-priority: low
+priority: high
 size: M
-estimate_h: 2
 actual_min: 0
 progress: 0
 state: planned
@@ -12,6 +11,8 @@ worktree:
 branch:
 depends: 
 claims:
+batch: 299
+estimate_h: 10
 ---
 
 ## Brief
@@ -27,3 +28,4 @@ From docs/todo.md (item group 18 in tasks/T0451-todo-cleanup.md Result). COBOL20
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:24 pm: backlog check: 59 points, next batch: DYNAMIC LENGTH is valid Micro Focus code: high, needs a design; the COBOL2002 part of the brief belongs to T0614.

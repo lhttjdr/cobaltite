@@ -1,0 +1,19 @@
+reader	P1: who decides what is a program: the parser gives units, semantics the model, one lowering for run, compile, java, test	grep 'programs.is_empty()\|what starts here' over crates and apps: only /home/demo/Workspaces/koopa-rs-t1169-class-control/crates/cobaltite-ir/src/lower.rs:359; the rule is in /home/demo/Workspaces/koopa-rs-t1169-class-control/crates/cobaltite-semantics/src/source_units.rs; rows STR-206 to STR-217, STR-229
+reader	P11: who shows it: check, lint, analyze, language server and desktop, flow, uses	/home/demo/Workspaces/koopa-rs-t1169-class-control/apps/cobaltite-cli/src/main.rs, /home/demo/Workspaces/koopa-rs-t1169-class-control/apps/cobaltite-cli/src/lint.rs:80, /home/demo/Workspaces/koopa-rs-t1169-class-control/crates/cobaltite-backend/src/semantics.rs (messages, told_of_programs); rows STR-229, STR-237, STR-244
+reader	format reads the text, not the programs	/home/demo/Workspaces/koopa-rs-t1169-class-control/apps/cobaltite-cli/src/format.rs has no model; row STR-243
+reader	P14: test programs which begin with such text	/home/demo/Workspaces/koopa-rs-t1169-class-control/apps/cobaltite-cli/tests/three_ways.rs no_other_program_of_the_tests_has_text_before_it; row STR-245
+valid	P3: CLASS-CONTROL first without an Identification Division; behind PROGRAM-ID; with OBJECT SECTION	~/.cobaltite/scratch-moved/T1169/today.log (k8, k9, l4: A); rows STR-218, STR-219, STR-220
+valid	P4: PROGRAM-ID without a Procedure Division, alone and before another program	~/.cobaltite/scratch-moved/T1169/today.log (l1, k4, k1: status 0); not refused, rows STR-222 to STR-224, STR-233
+valid	P5: a first unit without PROGRAM-ID with a Procedure Division before another program; a unit with neither, alone: valid by HRLHLHPDF101, HRLHLHPDF601, warned	~/.cobaltite/scratch-moved/T1169/today.log (k5); rows STR-221, STR-225, STR-226
+valid	P8: copybooks by extension, by folder, in a project	~/.cobaltite/scratch-moved/T1169/today.log (cpy.cpy, com.cpy); row STR-238
+valid	P10: comments, directives, REPLACE before a program	rows STR-227, STR-231; /home/demo/Workspaces/koopa-rs-t1169-class-control/apps/cobaltite-cli/tests/source_units.rs
+refusal	P2: text before a program: page HRLHLHPDF101, for CLASS-CONTROL also HRLHLHOOXT04; at the first word of the text	remedy tried for eight kinds of text on the binary of main, each shows A: ~/.cobaltite/scratch-moved/T1169/remedy-main.log; in all three ways: STR-218, STR-219
+claim	every cause named in the study: the text is a program of its own, named by the file, first of the source	/home/demo/Workspaces/koopa-rs-t1169-class-control/crates/cobaltite-semantics/src/build.rs:140 (name_by_file), today-analyze.log in ~/.cobaltite/scratch-moved/T1169/today-analyze.log
+claim	only Micro Focus executes a program without a Procedure Division	/home/demo/Workspaces/koopa-rs-t1169-class-control/crates/cobaltite-rules/rules/MF.toml:161, /home/demo/Workspaces/koopa-rs-t1169-class-control/crates/cobaltite-rules/rules/common.toml:81
+when	P12: types.optional-procedure-division, true for Micro Focus alone; the other dialects refuse the unit without PROGRAM-ID	rows STR-234, STR-235 for all ten dialects
+when	P10: COPY or REPLACE not read: what is missing is told alone (gaps)	rows CPL-015 and CPL-016 of copy-left stay
+question	P6: every kind of unit behind the text: program, class, function, prototype	STR-213 to STR-217
+question	P7: check and check --for for each source without a program, every dialect	STR-237
+question	P9: several sources in both orders; cobaltite test; a project	STR-239, STR-240, STR-241
+question	a message with new words: the patterns of the desktop application	gui_texts.rs units_which_do_nothing
+question	P13: the guide with its example and remedy in all ways	guide_source_units.rs

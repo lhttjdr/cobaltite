@@ -892,6 +892,8 @@ mod tests {
                 let l = Lowered::of(dialect, data, " USING T", statement, name);
                 let (operation, receiver, _) = l.receiver("Y");
                 assert_eq!(receiver, 0);
+                // A test: any other operation is its failure.
+                #[allow(clippy::wildcard_enum_match_arm)]
                 let sent = match l.operations()[operation] {
                     Operation::Move { from: Operand::Item(p), .. } => p.clone(),
                     Operation::Compute { value: Expression::Item(p), .. } => p.clone(),
