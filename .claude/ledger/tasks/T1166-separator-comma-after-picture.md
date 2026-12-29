@@ -9,7 +9,7 @@ estimate_h: 3
 owner: grammar-engineer
 worktree: ../koopa-rs-t1166-comma
 branch: t1166-comma
-depends: []
+depends: [T1157]
 claims: []
 progress: 30
 batch: 298

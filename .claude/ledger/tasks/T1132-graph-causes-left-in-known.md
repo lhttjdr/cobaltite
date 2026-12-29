@@ -2,14 +2,14 @@
 id: T1132
 title: Graph - data flow causes which tests/flow/known.tsv still lists
 short: 数据流图：清单里剩下的缺失
-state: running
+state: planned
 priority: high
 size: S
 estimate_h: 4
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1132-uses
 branch: t1132-uses
-depends: [T0880]
+depends: [T1017, T0886]
 claims: []
 progress: 30
 batch: 298
@@ -33,6 +33,8 @@ apps/cobaltite-cli/tests/flow/known.tsv lists defects of the graph as known: sql
 
 - 2026-12-30 01:06 internal-designer: PM decision on point 11: a locator stays `write` where no page tells of a read, 0bba5235d (DFL-857, 885 to 887).
 
+- 2026-12-30 01:10 internal-designer: review 2 corrected, f80191b6a: only the excused side of a pair is replaced, `path` and `named_by` in place of `own` (FLT-037, 040 to 043). Prototype again over all programs: no new finding.
+
 ## Time
 
 - 2026-12-29 23:43 → 2026-12-29 23:59 task-investigator (study)
@@ -42,7 +44,7 @@ apps/cobaltite-cli/tests/flow/known.tsv lists defects of the graph as known: sql
 
 ## Design
 
-Commits 7276a630f, c25c85dfb: design/dataflow.md "What a statement does with a place that has a value before", design/flow-trace.md "What is right although the edge is missing", design/reads.md; rows DFL-836 to 887, FLT-022 to 039, RDS-009 to 011.
+Commits 7276a630f, c25c85dfb: design/dataflow.md "What a statement does with a place that has a value before", design/flow-trace.md "What is right although the edge is missing", design/reads.md; rows DFL-836 to 887, FLT-022 to 043, RDS-009 to 011.
 
 ### known.tsv (file lines, header = 1)
 
@@ -54,7 +56,7 @@ Commits 7276a630f, c25c85dfb: design/dataflow.md "What a statement does with a p
 
 ### For the engineer
 
-- New facts of the record (`by`, `own`, `by_writer`, `by_reader`, `passes`, `reports`): recorder in crates/cobaltite-interp/src/memory.rs, output in apps/cobaltite-cli/src/flow_trace.rs. `Statement::kind` of the program tells GENERATE, INITIATE, TERMINATE. The places of RD groups need `position` of crates/cobaltite-ir/src/syntax.rs, which is pub(crate) now.
+- New facts of the record (`by`, `path`, `by_writer`, `by_reader`, `writer_path`, `reader_path`, `passes`, `reports`): recorder in crates/cobaltite-interp/src/memory.rs, output in apps/cobaltite-cli/src/flow_trace.rs. `Statement::kind` of the program tells GENERATE, INITIATE, TERMINATE. The places of RD groups need `position` of crates/cobaltite-ir/src/syntax.rs, which is pub(crate) now.
 - Not proved before the code: the rules which need `by`. The prototype asked each statement that could be it; with the one which the run must mean, all programs and NIST are clean. A finding there goes back to the design; the rule is not widened.
 
 ### Where the study (section 10) is corrected

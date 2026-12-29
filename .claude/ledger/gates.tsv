@@ -240,3 +240,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 01:06	T1137	pass	design	a0bfb0a17519fe54b	8398017b2; wording of WHN-259 with the code	
 2026-12-30 01:07	T1132	return	design	ae7cd6d706f29783a	inside: a correct graph becomes a finding	
 2026-12-30 01:08	T1063	return	design	af321f33fd7e10f7b	gaps made sure errors; INDEX without a page; remedies that cannot be followed; against T1157	
+2026-12-30 01:09	T1166	submit	design	a331c280936b3a15e	small: 9df1b3989, DAT-580 to 596, FML-120 to 123	
+2026-12-30 01:09	T1118	submit	design	afd600a26b88f9628	round8-design.patch, t1126/design-known.patch	
+2026-12-30 01:10	T1132	submit	design	afdf2ea431642afe1	f80191b6a: FLT-037, 040 to 043	
+2026-12-30 01:10	T1132	pass	design	ae7cd6d706f29783a	f80191b6a, 0bba5235d	
