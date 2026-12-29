@@ -135,14 +135,20 @@ class Merging(unittest.TestCase):
         self.assertIn("nothing to change", self.run_it("--do", "--same", "STF-002")[1])
         self.assertIn("STF-002 -> STF-003", self.run_it("--other", "STF-002")[1])
 
-    def test_a_code_of_main_is_left_to_a_person(self):
+    def test_a_code_which_users_have_is_never_changed(self):
+        # The code of main is that of the base: the incoming one is new, and moves.
         self.commit({POINTS: point("UCA002", "x.incoming", "an odd digit")}, "incoming")
         self.git("checkout", "-q", "main")
         self.commit({POINTS: point("UCA002", "x.main", "a longer item")})
         self.git("checkout", "-q", "-b", "base")
         code, out = self.run_it()
+        self.assertEqual(code, 0)
+        self.assertIn("UCA002 -> UCA003", out)
+        # It is that of the incoming tree: the base has to change.
+        self.git("branch", "-f", "main", "incoming")
+        code, out = self.run_it()
         self.assertEqual(code, 1)
-        self.assertIn("HAND UCA002: main has this code already", out)
+        self.assertIn("HAND UCA002: users have this code", out)
         self.assertNotIn("NEW", out)
 
     def test_a_worktree_with_changes(self):

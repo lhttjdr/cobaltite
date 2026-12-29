@@ -9,7 +9,8 @@ usage: python3 -I tools/dev/renumber.py <base> <incoming> [--same <id>,…] [--o
 
 The same case keeps its id: equal words, the same program, or nearly the same words. A row which the base has under another id, word for
 word or with the same program, takes that id. Lines which were there before the trees parted are not touched. The new number is
-behind the highest of both trees. A code of the branch main is never changed here, nor one which main has for another point: those are told.
+behind the highest of both trees and, for a code, of the branch main. A code which users have, as main has it for the same point, is
+never changed: it is told, as then the base has to change.
 Exit: 0 done or nothing to do, 1 there are doubts or places to correct by hand (--do does not write with doubts), 2 wrong use."""
 import collections
 import difflib
@@ -198,8 +199,8 @@ class Plan:
                     self.new[k], self.why[k] = known[0], "is this row in the base"
                     used.add(known[0])
                 elif there is not None:
-                    if k in published:
-                        self.hand.append(f"{k}: main has this code already, for {there.expected}: `{c.words[:80]}` needs another by hand")
+                    if k in published and published[k].expected == c.expected:
+                        self.hand.append(f"{k}: users have this code of the incoming tree, main has it for {c.expected}; the base gives it to {there.expected}, which has to change")
                     else:
                         clash.append((k, c, there))
             # An id from before the trees parted, to which one of them has given another case since.
