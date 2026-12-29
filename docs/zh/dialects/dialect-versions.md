@@ -297,7 +297,7 @@ Micro Focus 的每个版本取其产品自己的保留字表（`words/mf`），�
   - `DIALECT"DOSVS"` 在 2.1 和 2.2 中被拒绝：它们的 DIALECT 页面链接到不存在的 HRCDRHCDIRB4，也没有 GUID-890698BF；
   - 大型机方言还有更多项不同（`HOSTNUMMOVE"2"`、`COMS85`、`RECMODE"COB370"` 等）。其中 VS COBOL II 第 3 版及以后的方言（`MVS` 除外）按各版本的列表运行（[具体做法](compatibility/option-effects.md#可以运行的大型机方言)）：决定 `DISPLAY` 如何显示其符号的 `DISPSIGN` 从 4.0 起存在；到 2.2 Update 1 为止，`VSC23`、`VSC24` 和 `COBOL370` 到 `COBOL372` 的列表中 `STICKY-LINKAGE` 没有值；`BS2000` 因它同时设定的指令 `BS2000` 被拒绝（HRCDRHCDIR1K）；
   - COBOL/370 的方言在 2.1 到 2.3 的 DIALECT 页面列表中叫 `COBOL370`（HRCDRHCDIR2P），在 2.1 到 2.3 Update 2 自己的页面上叫 `COB370`、`COB371` 和 `COB372`（HRCDRHCDIRB3）：这些版本两个名称都接受；在其他级别，`COB370` 因名称被拒绝；
-  - `RECMODE"COB370"` 在 2.1 到 2.3 中接受，`COBOL370` 从 2.3 Update 1 起接受（HRCDRHCDIR5H）；`PERFORM-TYPE"COB370"` 在 2.1 到 4.0 中接受，`COBOL370` 和 `OS390` 从 5.0 起接受（HRCDRHCDIR53）；在其他级别各自被拒绝。
+  - `RECMODE"COB370"` 在 2.1 到 2.3 中接受，`COBOL370` 从 2.3 Update 1 起接受（HRCDRHCDIR5H）；`PERFORM-TYPE"COB370"` 在 2.1 到 4.0 中接受，`COBOL370` 从 3.0 起接受（HRCDRHCDIR53，3.0 的英文版），`OS390` 从 2.1 起接受，因为该版本的 `DIALECT"OS390"` 会设定它（HRCDRHCDIRB9；[依据](../../evidence/micro-focus.md#mf-perform-type-section-ends)）；在其他级别各自被拒绝。
   - `SSRANGE"3"` 从引入它的 3.0 起接受（12.0 的 Cumulative Changes）。3.0 之前是否有 `SSRANGE"2"` 是点 `UDI073`：到 2.3 Update 2 为止页面只列出 `"1"`（HRCDRHCDIR6Q），但 3.0 的变更列表只把 `"3"` 称为新增；
   - `COMP-6"3"` 从 2.2 Update 2 起接受，该版本的 `ACU` 列表最先提到它（GUID-338E190E）；COMP-6 的页面从 5.0 起才有它（HRCDRHCDIR21）。此前是否有它是点 `UDI074`。两个点默认都拒绝，`unguaranteed` 接受该值并给出警告（[证据](../evidence/micro-focus.md#mf-values-of-ssrange-and-comp-6)）；
   - `DEFAULTBYTE"255"` 在所有级别被拒绝：5.0 及以后的页面说不能使用 255，之前的页面没有给出范围（HRCDRHCDIR2L）；

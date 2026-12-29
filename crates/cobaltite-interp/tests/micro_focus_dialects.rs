@@ -532,7 +532,7 @@ fn recmode_cob370_up_to_2_3_hrcdrhcdir5h() {
     }
 }
 
-/// HRCDRHCDIR53: PERFORM-TYPE"COB370" of 2.1 to 4.0, COBOL370 and OS390 from 5.0: the end of a procedure comes back from any
+/// HRCDRHCDIR53: PERFORM-TYPE"COB370" of 2.1 to 4.0, COBOL370 from 3.0, OS390 from 2.1: the end of a procedure comes back from any
 /// PERFORM which ends there, as with OSVS. COB370, ENTCOBOL and VSC2 came with level 12 (rhcdir53 of Server Express 4.0 SP2
 /// and 5.1, REUZE Developer 6.0d); up to level 11 the page has MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express
 /// 2.0 and 2.2 SP1; T0420).
@@ -543,8 +543,15 @@ fn perform_type_cob370_up_to_4_0_hrcdrhcdir53() {
     let program = |set: &str| fixed(set, "01 N PIC 9 VALUE 0.", out);
     for syntax in ["MF:VC-2.1", "MF:VC-2.3", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:VC-4.0", "MF:LEVEL-19", "MF:LEVEL-12", "MF:SX-4.0-SP2", "MF:LEVEL-15"] {
         assert_eq!(shown(at(&program("PERFORM-TYPE\"COB370\""), syntax)), "A-EXIT\nBACK\n", "{syntax}");
-        for value in ["COBOL370", "OS390"] {
-            refused(at(&program(&format!("PERFORM-TYPE\"{value}\"")), syntax), &format!("not supported: the option PERFORM-TYPE\"{value}\", which came with Visual COBOL and Enterprise Developer 5.0"));
+        // COBOL370 is on the English page of 3.0; OS390 is what DIALECT"OS390" sets from 2.1 on (HRCDRHCDIRB9).
+        let product = syntax.starts_with("MF:VC-") || syntax == "MF:LEVEL-19";
+        for (value, first, is_there) in [("COBOL370", "3.0", product && !syntax.contains("VC-2.")), ("OS390", "2.1", product)] {
+            let did = at(&program(&format!("PERFORM-TYPE\"{value}\"")), syntax);
+            if is_there {
+                assert_eq!(shown(did), "A-EXIT\nBACK\n", "{syntax} {value}");
+            } else {
+                refused(did, &format!("not supported: the option PERFORM-TYPE\"{value}\", which came with Visual COBOL and Enterprise Developer {first}"));
+            }
         }
     }
     // Up to level 11 the page of PERFORM-TYPE describes only MF, OSVS and RM (cyadir; its DIALECT tables set VSC2 and COB370,
@@ -601,7 +608,7 @@ fn perform_type_ends_of_sections_hrcdrhcdir53() {
         assert_eq!(run("PERFORM-TYPE\"MF\"", left, syntax), "S2 1\nS1\nS2 2\nBACK FROM S\n", "{syntax}");
         assert_eq!(run("PERFORM-TYPE\"MF\"", nested, syntax), three, "{syntax}");
     }
-    for (value, syntax) in [("COBOL370", "MF:VC-5.0"), ("OS390", "MF:VC-5.0"), ("ENTCOBOL", "MF:VC-4.0"), ("VSC2", "MF:VC-4.0"), ("COB370", "MF:VC-4.0")] {
+    for (value, syntax) in [("COBOL370", "MF:VC-3.0"), ("COBOL370", "MF:VC-5.0"), ("OS390", "MF:VC-2.1"), ("OS390", "MF:VC-5.0"), ("ENTCOBOL", "MF:VC-4.0"), ("VSC2", "MF:VC-4.0"), ("COB370", "MF:VC-4.0")] {
         assert_eq!(run(&format!("PERFORM-TYPE\"{value}\""), left, syntax), "S2 1\nS1\nS2 2\nBACK FROM S2\n", "{value} {syntax}");
     }
 }

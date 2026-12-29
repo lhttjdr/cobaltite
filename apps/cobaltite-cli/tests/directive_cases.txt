@@ -8569,3 +8569,863 @@ goback.
 --- out
 T
 F
+=== mpt-003-rocket PERFORM-TYPE"ROCKET" at 11.0: the end of the innermost PERFORM only (vab1742952253850_2)
+--- status 0 run yes compiled yes java yes
+$set perform-type"rocket"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-11.0
+--- out
+A
+B
+C
+D
+A2
+B
+C
+BACK
+=== mpt-003-mf PERFORM-TYPE"MF" at 11.0: the end of the innermost PERFORM only (vab1742952253850_2)
+--- status 0 run yes compiled yes java yes
+$set perform-type"mf"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-11.0
+--- out
+A
+B
+C
+D
+A2
+B
+C
+BACK
+=== mpt-004-sx-4.0-sp2 PERFORM-TYPE"OSVS" of SX-4.0-SP2: the end of a section is another place than that of its last paragraph (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java no
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+m0. perform s2
+ display "BACK FROM S2"
+ goback.
+m1. perform s
+ display "BACK FROM S"
+ goback.
+s section.
+s1. display "S1".
+s2. add 1 to n
+ display "S2 " n
+ if n = 1 go to m1.
+z section.
+z1.
+--- release SX-4.0-SP2
+--- out
+S2 1
+S1
+S2 2
+BACK FROM S2
+=== mpt-004-vc-3.0 PERFORM-TYPE"OSVS" of VC-3.0: the end of a section is another place than that of its last paragraph (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java no
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+m0. perform s2
+ display "BACK FROM S2"
+ goback.
+m1. perform s
+ display "BACK FROM S"
+ goback.
+s section.
+s1. display "S1".
+s2. add 1 to n
+ display "S2 " n
+ if n = 1 go to m1.
+z section.
+z1.
+--- release VC-3.0
+--- out
+S2 1
+S1
+S2 2
+BACK FROM S2
+=== mpt-004-vc-4.0 PERFORM-TYPE"OSVS" of VC-4.0: the end of a section is another place than that of its last paragraph (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java no
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+m0. perform s2
+ display "BACK FROM S2"
+ goback.
+m1. perform s
+ display "BACK FROM S"
+ goback.
+s section.
+s1. display "S1".
+s2. add 1 to n
+ display "S2 " n
+ if n = 1 go to m1.
+z section.
+z1.
+--- release VC-4.0
+--- out
+S2 1
+S1
+S2 2
+BACK FROM S2
+=== mpt-004-vc-11.0 PERFORM-TYPE"OSVS" of VC-11.0: the end of a section is another place than that of its last paragraph (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java no
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+m0. perform s2
+ display "BACK FROM S2"
+ goback.
+m1. perform s
+ display "BACK FROM S"
+ goback.
+s section.
+s1. display "S1".
+s2. add 1 to n
+ display "S2 " n
+ if n = 1 go to m1.
+z section.
+z1.
+--- release VC-11.0
+--- out
+S2 1
+S1
+S2 2
+BACK FROM S2
+=== mpt-005-sx-2.2 PERFORM-TYPE"OSVS" of SX-2.2: the end of a section is that of its last paragraph (rhcdir53, cyadir)
+--- status 0 run yes compiled yes java no
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+m0. perform s2
+ display "BACK FROM S2"
+ goback.
+m1. perform s
+ display "BACK FROM S"
+ goback.
+s section.
+s1. display "S1".
+s2. add 1 to n
+ display "S2 " n
+ if n = 1 go to m1.
+z section.
+z1.
+--- release SX-2.2
+--- out
+S2 1
+S1
+S2 2
+BACK FROM S
+=== mpt-005-sx-4.0-sp1 PERFORM-TYPE"OSVS" of SX-4.0-SP1: the end of a section is that of its last paragraph (rhcdir53, cyadir)
+--- status 0 run yes compiled yes java no
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+m0. perform s2
+ display "BACK FROM S2"
+ goback.
+m1. perform s
+ display "BACK FROM S"
+ goback.
+s section.
+s1. display "S1".
+s2. add 1 to n
+ display "S2 " n
+ if n = 1 go to m1.
+z section.
+z1.
+--- release SX-4.0-SP1
+--- out
+S2 1
+S1
+S2 2
+BACK FROM S
+=== mpt-007 PERFORM-TYPE"OSVS": two PERFORMs with the same end come back, the inner one first (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java no
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ goback.
+sub section.
+a. perform b thru c
+ display "BACK".
+b. display "B".
+c. display "C".
+--- out
+B
+C
+BACK
+B
+C
+=== mpt-008 PERFORM-TYPE"OSVS": a third PERFORM with the same end stops the run (HRCDRHCDIR53)
+--- status stops run yes compiled yes java no
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ goback.
+sub section.
+a. display "A"
+ perform b thru c.
+b. add 1 to n
+ display "B " n
+ if n < 3 perform c.
+c. display "C " n.
+--- told more PERFORMs which end at the same place than the 2 which PERFORM-TYPE lets come back
+--- out
+A
+B 1
+=== mpt-009-vsc2 PERFORM-TYPE"VSC2": a third PERFORM with the same end stops the run (HRCDRHCDIR53)
+--- status stops run yes compiled yes java no
+$set perform-type"vsc2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ goback.
+sub section.
+a. display "A"
+ perform b thru c.
+b. add 1 to n
+ display "B " n
+ if n < 3 perform c.
+c. display "C " n.
+--- told more PERFORMs which end at the same place than the 2 which PERFORM-TYPE lets come back
+--- out
+A
+B 1
+=== mpt-009-cobol370 PERFORM-TYPE"COBOL370": a third PERFORM with the same end stops the run (HRCDRHCDIR53)
+--- status stops run yes compiled yes java no
+$set perform-type"cobol370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ goback.
+sub section.
+a. display "A"
+ perform b thru c.
+b. add 1 to n
+ display "B " n
+ if n < 3 perform c.
+c. display "C " n.
+--- told more PERFORMs which end at the same place than the 2 which PERFORM-TYPE lets come back
+--- out
+A
+B 1
+=== mpt-009-entcobol PERFORM-TYPE"ENTCOBOL": a third PERFORM with the same end stops the run (HRCDRHCDIR53)
+--- status stops run yes compiled yes java no
+$set perform-type"entcobol"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ goback.
+sub section.
+a. display "A"
+ perform b thru c.
+b. add 1 to n
+ display "B " n
+ if n < 3 perform c.
+c. display "C " n.
+--- told more PERFORMs which end at the same place than the 2 which PERFORM-TYPE lets come back
+--- out
+A
+B 1
+=== mpt-009-os390 PERFORM-TYPE"OS390": a third PERFORM with the same end stops the run (HRCDRHCDIR53)
+--- status stops run yes compiled yes java no
+$set perform-type"os390"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ goback.
+sub section.
+a. display "A"
+ perform b thru c.
+b. add 1 to n
+ display "B " n
+ if n < 3 perform c.
+c. display "C " n.
+--- told more PERFORMs which end at the same place than the 2 which PERFORM-TYPE lets come back
+--- out
+A
+B 1
+=== mpt-010 PERFORM-TYPE"RM": a second PERFORM with the same end stops the run (HRCDRHCDIR53)
+--- status stops run yes compiled yes java no
+$set perform-type"rm"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ goback.
+sub section.
+a. display "A"
+ perform b thru c.
+b. add 1 to n
+ display "B " n
+ if n < 3 perform c.
+c. display "C " n.
+--- told more PERFORMs which end at the same place than the 1 which PERFORM-TYPE lets come back
+--- out
+A
+=== mpt-011 PERFORM-TYPE"OSVS" of 4.0: a section, and two PERFORMs which end with its last paragraph (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java no
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+m1. perform s
+ goback.
+s section.
+s1. perform sa thru s2.
+sa. add 1 to n
+ if n = 1 perform s2.
+s2. display "S2 " n.
+z section.
+z1.
+--- release VC-4.0
+--- out
+S2 1
+S2 1
+S2 2
+=== mpt-012 PERFORM-TYPE"OSVS" of Server Express 4.0 SP1: these are three with one end (rhcdir53)
+--- status stops run yes compiled yes java no
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+m section.
+m1. perform s
+ goback.
+s section.
+s1. perform sa thru s2.
+sa. add 1 to n
+ if n = 1 perform s2.
+s2. display "S2 " n.
+z section.
+z1.
+--- release SX-4.0-SP1
+--- told more PERFORMs which end at the same place than the 2 which PERFORM-TYPE lets come back
+--- out
+=== mpt-013 PERFORM-TYPE"OSVS": a PERFORM executed again before it came back stops the run (HRCDRHCDIR53)
+--- status stops run yes compiled yes java no
+$set perform-type"osvs"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform p
+ goback.
+sub section.
+p. add 1 to n
+ display "P " n
+ if n < 2 go to m1.
+--- told a PERFORM which is executed again before it came back
+--- out
+P 1
+=== mpt-014-vc-3.0 PERFORM-TYPE"COBOL370" of VC-3.0 (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java no
+$set perform-type"cobol370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-3.0
+--- out
+A
+B
+C
+BACK
+=== mpt-015-vc-3.0 PERFORM-TYPE"OS390" of VC-3.0 (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java no
+$set perform-type"os390"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-3.0
+--- out
+A
+B
+C
+BACK
+=== mpt-014-vc-4.0 PERFORM-TYPE"COBOL370" of VC-4.0 (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java no
+$set perform-type"cobol370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-4.0
+--- out
+A
+B
+C
+BACK
+=== mpt-015-vc-4.0 PERFORM-TYPE"OS390" of VC-4.0 (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java no
+$set perform-type"os390"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-4.0
+--- out
+A
+B
+C
+BACK
+=== mpt-016-vc-2.1 PERFORM-TYPE"OS390" of VC-2.1, which DIALECT"OS390" sets there (HRCDRHCDIRB9)
+--- status 0 run yes compiled yes java no
+$set perform-type"os390"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-2.1
+--- out
+A
+B
+C
+BACK
+=== mpt-017-vc-2.1 PERFORM-TYPE"COBOL370" of VC-2.1 is refused: its name there is COB370 (HRCDRHCDIR53)
+--- status stops run yes compiled yes java yes
+$set perform-type"cobol370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-2.1
+--- told which came with Visual COBOL and Enterprise Developer 3.0
+--- out
+=== mpt-016-vc-2.3-u2 PERFORM-TYPE"OS390" of VC-2.3-U2, which DIALECT"OS390" sets there (HRCDRHCDIRB9)
+--- status 0 run yes compiled yes java no
+$set perform-type"os390"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-2.3-U2
+--- out
+A
+B
+C
+BACK
+=== mpt-017-vc-2.3-u2 PERFORM-TYPE"COBOL370" of VC-2.3-U2 is refused: its name there is COB370 (HRCDRHCDIR53)
+--- status stops run yes compiled yes java yes
+$set perform-type"cobol370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-2.3-U2
+--- told which came with Visual COBOL and Enterprise Developer 3.0
+--- out
+=== mpt-018-sx-4.0-sp2 PERFORM-TYPE"COB370" of SX-4.0-SP2 (HRCDRHCDIR53, rhcdir53)
+--- status 0 run yes compiled yes java no
+$set perform-type"cob370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release SX-4.0-SP2
+--- out
+A
+B
+C
+BACK
+=== mpt-018-vc-2.1 PERFORM-TYPE"COB370" of VC-2.1 (HRCDRHCDIR53, rhcdir53)
+--- status 0 run yes compiled yes java no
+$set perform-type"cob370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-2.1
+--- out
+A
+B
+C
+BACK
+=== mpt-018-vc-2.3-u2 PERFORM-TYPE"COB370" of VC-2.3-U2 (HRCDRHCDIR53, rhcdir53)
+--- status 0 run yes compiled yes java no
+$set perform-type"cob370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-2.3-U2
+--- out
+A
+B
+C
+BACK
+=== mpt-019-vc-3.0 PERFORM-TYPE"COB370" of VC-3.0 (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java no
+$set perform-type"cob370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-3.0
+--- out
+A
+B
+C
+BACK
+=== mpt-019-vc-4.0 PERFORM-TYPE"COB370" of VC-4.0 (HRCDRHCDIR53)
+--- status 0 run yes compiled yes java no
+$set perform-type"cob370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-4.0
+--- out
+A
+B
+C
+BACK
+=== mpt-020 PERFORM-TYPE"COB370" of 5.0 is refused: its name there is COBOL370 (HRCDRHCDIR53)
+--- status stops run yes compiled yes java yes
+$set perform-type"cob370"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release VC-5.0
+--- told from 5.0 on it is COBOL370
+--- out
+=== mpt-021-entcobol PERFORM-TYPE"ENTCOBOL" of Server Express 2.2 is refused (cyadir)
+--- status stops run yes compiled yes java yes
+$set perform-type"entcobol"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release SX-2.2
+--- told which came with level 12
+--- out
+=== mpt-021-vsc2 PERFORM-TYPE"VSC2" of Server Express 2.2 is refused (cyadir)
+--- status stops run yes compiled yes java yes
+$set perform-type"vsc2"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9 value 0.
+procedure division.
+main section.
+m1. perform a thru c
+ display "BACK"
+ goback.
+sub section.
+a. display "A"
+ perform b thru d.
+ display "A2".
+b. display "B".
+c. display "C".
+d. display "D".
+--- release SX-2.2
+--- told which came with level 12
+--- out

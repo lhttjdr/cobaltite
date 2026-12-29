@@ -749,7 +749,7 @@ impl Rules {
     /// so in the books up to Server Express 4.0 (cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, rhcdir53 of
     /// Server Express 4.0), between which are Net Express 3.0 to 4.0. From Server Express 4.0 SP2 on they are separate (rhcdir53
     /// of it, Net Express and Server Express 5.1 and REUZE Developer 6.0d; HRCDRHCDIR53 of the Remote Development Option and of
-    /// Visual COBOL 5.0 to 11.0). The Japanese HRCDRHCDIR53 of 2.1 to 4.0 has the same point, in the words of the Japanese page
+    /// Visual COBOL 3.0, in English, and 5.0 to 11.0). The Japanese HRCDRHCDIR53 of 2.1 to 4.0 has the same point, in the words of the Japanese page
     /// of Server Express 5.1, whose English original has separate ones, see docs/evidence/micro-focus.md#mf-perform-type-section-ends.
     pub fn mf_section_ends_with_its_last_paragraph(&self) -> bool {
         let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return false };

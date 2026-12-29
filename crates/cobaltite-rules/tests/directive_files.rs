@@ -70,7 +70,8 @@ fn releases_of_values_hrcdrhcdir61_hrcdrhcdir5h_hrcdrhcdir53_hrcdrhcdir2p_hrcdrh
         ("RECMODE", Some("MVS"), "NE-4.0", "VC-12.0"),
         ("RECMODE", Some("VSC23"), "LEVEL-1", "VC-12.0"),
         ("PERFORM-TYPE", Some("COB370"), "NE-4.0", "VC-4.0"),
-        ("PERFORM-TYPE", Some("OS390"), "VC-5.0", "VC-12.0"),
+        ("PERFORM-TYPE", Some("COBOL370"), "VC-3.0", "VC-12.0"),
+        ("PERFORM-TYPE", Some("OS390"), "VC-2.1", "VC-12.0"),
         ("DIALECT", Some("COB370"), "VC-2.1", "VC-2.3-U2"),
         // There is no DIALECT up to level 10.
         ("DIALECT", Some("MF"), "NE-3.0", "VC-12.0"),

@@ -1,5 +1,5 @@
 //! The directives of Micro Focus which change what a program does, each with its values: the rows of
-//! `design/cases/mf-directives.tsv`, each a program in `directive_cases.txt` with the page it rests on. `run`, the compiled
+//! `design/cases/mf-directives.tsv` and `mf-perform-type.tsv`, each a program in `directive_cases.txt` with the page it rests on. `run`, the compiled
 //! program and Java have to show the same, end with the same status of the process, tell the same where the run stops or is
 //! refused, and leave the same files.
 //!
@@ -9,6 +9,7 @@
 //! For Java also `stops`: the program is translated, and its run stops where the others go on, not yet.
 //! Then the source, and lines which start with `--- `:
 //! - `directives`, `arguments`: options of the command, and arguments of the program;
+//! - `release`: the release of Micro Focus, as `VC-3.0`, where it is another than the latest;
 //! - `encoding`: that of the source and the data (`--encoding`);
 //! - `environment <name>=<value>`: a variable of the environment of the command;
 //! - `given <name>`: another file, which is there before; one ending in `.cbl` is a source of the same run;
@@ -34,6 +35,7 @@ struct Case {
     compiled: String,
     java: String,
     source: String,
+    release: Option<String>,
     directives: Option<String>,
     encoding: Option<String>,
     arguments: Vec<String>,
@@ -60,6 +62,7 @@ fn cases() -> Vec<Case> {
             let (head, body) = part.split_once('\n').unwrap_or((part, ""));
             let (what, rest) = head.split_once(' ').unwrap_or((head, ""));
             match what {
+                "release" => c.release = Some(rest.to_string()),
                 "directives" => c.directives = Some(rest.to_string()),
                 "arguments" => c.arguments = rest.split(' ').map(str::to_string).collect(),
                 "encoding" => c.encoding = Some(rest.to_string()),
@@ -147,7 +150,8 @@ fn directive_cases() {
             fs::write(path, text).unwrap();
         }
         let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
-        c.arg(command).args(["--format", "FREE", "--dialect", "MF", "--rules"]).arg(&rules);
+        c.arg(command).args(["--format", "FREE", "--rules"]).arg(&rules);
+        c.arg("--dialect").arg(case.release.as_ref().map_or("MF".to_string(), |r| format!("MF:{r}")));
         if let Some(directives) = &case.directives {
             c.arg("--directives").arg(directives);
         }
