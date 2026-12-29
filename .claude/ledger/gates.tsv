@@ -459,3 +459,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 05:41	B298	return	itdesign	ac6c4bfeef162f7ea	ten points: a case that cannot fail, words of another place, T1170's main point, other dialects missing	
 2026-12-30 05:42	T1132	submit	design	a573ee0d1f8d185cc	small: answers to three questions as rules, rows FLT-044 to 053, DFL-890 to 892; 95cdf1a81	
 2026-12-30 05:43	T1132	return	design	ae7cd6d706f29783a	small: three control rows missing (a condition of the rule which no row would miss)	
+2026-12-30 05:45	B298	submit	itdesign	a4c388e5200c0d562	round 2: ten points, table What the fault would show	
+2026-12-30 05:49	B298	return	itdesign	ac6c4bfeef162f7ea	small: two lines, cases 57 and 45	
+2026-12-30 05:49	B298	submit	itdesign	a4c388e5200c0d562	round 3: two lines	
+2026-12-30 05:49	B298	pass	itdesign	ac6c4bfeef162f7ea	24 cases; 58 to be compared with the design of T1170	
