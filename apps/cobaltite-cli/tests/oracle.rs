@@ -1487,7 +1487,9 @@ fn samples_of_the_guide() {
         if std::env::var_os("COBALTITE_WRITE_SAMPLES").is_some() {
             fs::write(Path::new(SAMPLES).join(format!("{name}.out")), String::from_utf8_lossy(&o.stdout).as_ref()).unwrap();
         }
-        if got != format!("exit Some(0)\n--- out\n{expected}--- errors\n") {
+        // Its salaries are COMP-2 items which the database fills, and how a number becomes such an item is only assumed for IBM.
+        let told = if program == "sample9" { "What the program does may depend on rules which are only assumed: run.moved-floats\n" } else { "" };
+        if got != format!("exit Some(0)\n--- out\n{expected}--- errors\n{told}") {
             wrong.push(format!("{name}:\n{got}"));
         }
         if program == name {
