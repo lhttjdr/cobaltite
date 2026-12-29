@@ -15,11 +15,11 @@ const RESERVED: [&str; 62] = [
 /// The classes of java.lang which the runtime uses by their simple names. A class of this name in the package without a name, or
 /// in a program, would hide them there. The runtime has the other ones in full (`java.lang.Error`), as programs of these names are
 /// translated with their own: put no name here without need, for it changes the class to start.
-pub(crate) const JAVA_LANG: [&str; 35] = [
-    "ArithmeticException", "AssertionError", "AutoCloseable", "Boolean", "Character", "Class", "ClassCastException",
+pub(crate) const JAVA_LANG: [&str; 37] = [
+    "ArithmeticException", "AssertionError", "AutoCloseable", "Boolean", "Character", "CharSequence", "Class", "ClassCastException",
     "ClassNotFoundException", "Comparable", "Double", "Exception", "ExceptionInInitializerError", "Float",
     "IllegalArgumentException", "IllegalStateException", "IndexOutOfBoundsException", "Integer",
-    "LinkageError", "Long", "Math", "Number", "NumberFormatException", "Object", "Override",
+    "LinkageError", "Long", "Math", "Number", "NumberFormatException", "Object", "OutOfMemoryError", "Override",
     "ReflectiveOperationException", "Runtime", "RuntimeException",
     "Short", "StackTraceElement", "String", "StringBuilder", "SuppressWarnings",
     "System", "Thread", "Throwable",
