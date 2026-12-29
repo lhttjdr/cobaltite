@@ -3155,6 +3155,22 @@ final class Cobol {
         return isLong ? reachingOccurrence(n.longValue(), size, max, name) : occurrence(n, max, name);
     }
 
+    /** [MF] A subscript as a number, for {@code Area.reach}: one which is not an integer ends the run. */
+    static long whole(BigDecimal n, int max, String name) {
+        if (n.signum() != 0 && n.stripTrailingZeros().scale() > 0) {
+            throw outsideTable("not an integer", max, name);
+        }
+        return n.min(BigDecimal.valueOf(FAR)).max(BigDecimal.valueOf(-FAR)).longValue();
+    }
+
+    /** With such a subscript no place is in its record. */
+    private static final long FAR = 1L << 31;
+
+    /** [MF] The index from 0 of a subscript which {@code Area.reach} looks at together with the last one. */
+    static int anyIndex(long n) {
+        return (int) (Math.max(-Integer.MAX_VALUE, Math.min(n, Integer.MAX_VALUE)) - 1);
+    }
+
     private static IndexOutOfBoundsException outsideTable(String n, int max, String name) {
         return new IndexOutOfBoundsException("a subscript of " + name + " is " + n + ", and has to be from 1 to " + max);
     }
@@ -5100,6 +5116,8 @@ final class Cobol {
             return new Area(size, true);
         }
 
+        /** Of a parameter: it is the storage of its argument. */
+        private boolean isPassed;
         /** The address which SET ADDRESS OF gave a record where a pointer says. */
         private long address;
         /** That address is not that of any storage which there is. */
@@ -5158,6 +5176,7 @@ final class Cobol {
         final void shareWith(Area other) {
             checkPart(other.size, 1, size);
             of = other;
+            isPassed = true;
             pieceFirst = -1;
         }
 
@@ -5180,6 +5199,92 @@ final class Cobol {
         /** A part of it, which is still the same storage. */
         final Area part(int position, int size) {
             return new Area(this, position, size);
+        }
+
+        /** Without a look at where that is: {@code reach} did that. */
+        private Area(Area other, int start, int size, boolean isReached) {
+            this.all = null;
+            this.of = other;
+            this.start = start;
+            this.size = size;
+        }
+
+        /** [MF] An occurrence for which {@code reach} gave the index: it can be behind what this is. */
+        final Area reached(int position, int size) {
+            return new Area(this, position - 1, size, true);
+        }
+
+        /**
+         * [MF] With NOBOUND and NOBOUNDOPT (HRCDRHCDIR1I): the index from 0 of the last subscript of the item {@code name} of this
+         * record, whose first occurrence is at {@code position} and has {@code size} characters. A place outside the record, which has
+         * {@code end} characters, ends the run ({@code statements::reached}); {@code end} is -1 for storage which is passed or
+         * addressed, which ends where that does.
+         */
+        final int reach(String name, int position, int size, int end, int[] strides, int[] counts, long... subscripts) {
+            long at = position - 1;
+            int outside = -1;
+            for (int i = 0; i < subscripts.length; i++) {
+                if (outside < 0 && (subscripts[i] < 1 || subscripts[i] > counts[i])) {
+                    outside = i;
+                }
+                at += (long) anyIndex(subscripts[i]) * strides[i];
+            }
+            if (outside >= 0) {
+                if (at < 0 || end >= 0 && at + size > end) {
+                    throw new IndexOutOfBoundsException(outsideTable(String.valueOf(subscripts[outside]), counts[outside], name).getMessage()
+                            + ": with NOBOUND it reaches what is in the same record, and what is outside of that is not known (HRCDRHCDIR1I)");
+                }
+                if (end < 0) {
+                    checkPassed(name, at + size);
+                }
+            }
+            return anyIndex(subscripts[subscripts.length - 1]);
+        }
+
+        /**
+         * [MF] The same with BOUND, for a table of tables: "only the composite subscript is checked" (HRCDRHCDIR1H), so the place has to be
+         * in the outermost table, which has the characters from {@code first}, counted from 0, to before {@code end}.
+         */
+        final int reachInTable(String name, int position, int size, int first, int end, int[] strides, int[] counts, long... subscripts) {
+            long at = position - 1;
+            int outside = -1;
+            for (int i = 0; i < subscripts.length; i++) {
+                if (outside < 0 && (subscripts[i] < 1 || subscripts[i] > counts[i])) {
+                    outside = i;
+                }
+                at += (long) anyIndex(subscripts[i]) * strides[i];
+            }
+            if (outside >= 0) {
+                if (at < first || at + size > end) {
+                    throw outsideTable(String.valueOf(subscripts[outside]), counts[outside], name);
+                }
+                checkPassed(name, at + size);
+            }
+            return anyIndex(subscripts[subscripts.length - 1]);
+        }
+
+        final int reach(String name, int position, int size, int end, int stride, int count, long subscript) {
+            return reach(name, position, size, end, new int[] {stride}, new int[] {count}, subscript);
+        }
+
+        /** Whether the storage which this record is passed or addressed as has so many characters: `beyond_parameter`, `beyond_address`. */
+        private void checkPassed(String name, long last) {
+            Area a = this;
+            while (a.of != null && !a.isPassed && a.address == 0) {
+                a = a.of;
+            }
+            if (a.address != 0) {
+                Addresses.Piece piece = Addresses.at(a.address);
+                long there = piece == null ? last : piece.first() + piece.size() - a.address;
+                if (last > there) {
+                    throw new IllegalStateException(name + " goes up to byte " + last + ", but there are only " + there + " bytes from the address of its record on");
+                }
+                return;
+            }
+            int there = a.of != null ? a.of.size : a.calledWith >= 0 ? a.calledWith : a.size;
+            if (last > there) {
+                throw new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + there + " bytes");
+            }
         }
 
         /** The same size, `by` bytes further on in the storage which it is in: an occurrence of a host table of EXEC SQL. */

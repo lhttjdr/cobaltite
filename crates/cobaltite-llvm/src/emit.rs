@@ -337,8 +337,8 @@ pub(crate) struct Gen<'a> {
     /// statement of JSON or XML gets.
     given_numbers: Option<*const Place>,
     /// The place whose subscripts were evaluated before, and the occurrences, from 0, which they named, and after them the offset of its
-    /// part, in bytes: see `place_held`.
-    held: Option<(*const Place, Vec<String>)>,
+    /// part, in bytes: see `place_held`. The last is where a subscript which left its table is noted, if it is still to be looked at.
+    held: Option<(*const Place, Vec<String>, Option<String>)>,
     /// Whether the code follows what is not known after a statement of SQL: `cobaltite_ir::unknown::can_arise`.
     follows_not_known: bool,
     /// Whether arithmetic of binary integers is in the code: see `inline`.
@@ -1145,7 +1145,7 @@ impl<'a> Gen<'a> {
 
     /// The same, with the occurrences, from 0, which its subscripts named before; without any they are evaluated now.
     fn place_held(&mut self, p: &Place, held: Vec<String>) -> Address {
-        self.held = (!held.is_empty()).then(|| (p as *const Place, held));
+        self.held = (!held.is_empty()).then(|| (p as *const Place, held, None));
         let at = self.place(p);
         self.held = None;
         at
@@ -1153,13 +1153,25 @@ impl<'a> Gen<'a> {
 
     /// The occurrences, from 0, which the subscripts of the item after RETURNING of a CALL name now, for `place_held` when the program has
     /// come back, as the interpreter's `held_subscripts`, and after them the offset of its part, and its length
-    /// in bytes if no number in the program tells it; nothing where they are evaluated only then.
+    /// in bytes if no number in the program tells it; nothing where they are evaluated only then. Where a subscript which left its
+    /// table leads to is looked at here, before the CALL does anything.
     fn held_subscripts(&mut self, returning: Option<&Returning>) -> Vec<String> {
         let mut held = Vec::new();
         if let Some(Returning::Item(to)) = returning.filter(|_| cobaltite_ir::holds_returning_subscripts(self.rules())) {
             let name = self.text(&to.name);
+            let within = to.subscripts.first().and_then(|s| s.within);
+            let outside = within.map(|_| self.nothing_outside());
             for s in &to.subscripts {
-                held.push(self.occurrence(&s.value, s.max, name, None));
+                held.push(self.occurrence(&s.value, s.max, name, outside.as_deref()));
+            }
+            if let Some(outside) = &outside {
+                let after = self.if_outside(outside);
+                let whole = Place { part: None, ..to.clone() };
+                self.held = Some((&whole as *const Place, held.clone(), Some(outside.clone())));
+                self.place(&whole);
+                self.held = None;
+                self.line(format!("br label %{after}"));
+                self.start(&after);
             }
             if let Some(part) = &to.part {
                 let (from, len) = self.part_in(part, &to.size.to_string(), name);
@@ -1252,6 +1264,22 @@ impl<'a> Gen<'a> {
     /// Ends the run if a subscript was noted in `outside` and the place, of `len` bytes at `offset`, is not `within`, as the
     /// interpreter's `within` does.
     fn stays_within(&mut self, within: cobaltite_runtime::statements::Within, outside: &str, offset: &str, len: &str, name: u32) {
+        let after = self.if_outside(outside);
+        let (from, to, reach) = (within.from, within.to, within.reach.code());
+        self.line(format!("call void @cbl_reached(ptr %ctx, i64 {offset}, i64 {len}, i64 {from}, i64 {to}, i32 {reach}, i32 {name}, ptr {outside})"));
+        self.line(format!("br label %{after}"));
+        self.start(&after);
+    }
+
+    /// Where the first subscript is noted which is not from 1 to the number of occurrences, and that number, which is 0 if there is none.
+    fn nothing_outside(&mut self) -> String {
+        let slot = self.alloca("[2 x i64]");
+        self.line(format!("store [2 x i64] zeroinitializer, ptr {slot}"));
+        slot
+    }
+
+    /// Starts what is done only if a subscript was noted in `outside`; gives the label of what is behind it.
+    fn if_outside(&mut self, outside: &str) -> String {
         let (at, max, is_outside) = (self.value(), self.value(), self.value());
         self.line(format!("{at} = getelementptr i64, ptr {outside}, i64 1"));
         self.line(format!("{max} = load i64, ptr {at}"));
@@ -1259,10 +1287,7 @@ impl<'a> Gen<'a> {
         let (check, after) = (self.label(), self.label());
         self.line(format!("br i1 {is_outside}, label %{check}, label %{after}"));
         self.start(&check);
-        let (from, to, reach) = (within.from, within.to, within.reach.code());
-        self.line(format!("call void @cbl_reached(ptr %ctx, i64 {offset}, i64 {len}, i64 {from}, i64 {to}, i32 {reach}, i32 {name}, ptr {outside})"));
-        self.line(format!("br label %{after}"));
-        self.start(&after);
+        after
     }
 
     /// The offset and the length, in bytes, of a part of an item which has `all` bytes.
@@ -1293,15 +1318,13 @@ impl<'a> Gen<'a> {
         // In the function of a statement of JSON or XML, the first `%given.count` subscripts
         // are the numbers at `%given`, as the interpreter's `within` takes them.
         let is_given = self.given_numbers == Some(p as *const Place);
-        // The first subscript which is not from 1 to the number of occurrences, and that number, which is 0 if there is none.
         let within = p.subscripts.first().and_then(|s| s.within);
-        let outside = within.map(|_| {
-            let slot = self.alloca("[2 x i64]");
-            self.line(format!("store [2 x i64] zeroinitializer, ptr {slot}"));
-            slot
-        });
+        let (held, noted) = match self.held.as_ref().filter(|(of, ..)| *of == p as *const Place) {
+            Some((_, all, noted)) => (Some(all.clone()), noted.clone()),
+            None => (None, None),
+        };
+        let outside = within.map(|_| noted.unwrap_or_else(|| self.nothing_outside()));
         let outside = outside.as_deref();
-        let held = self.held.as_ref().filter(|(of, _)| *of == p as *const Place).map(|(_, all)| all.clone());
         for (i, s) in p.subscripts.iter().enumerate() {
             let n = match last {
                 _ if held.is_some() => held.as_ref().expect("they are")[i].clone(),

@@ -2364,7 +2364,7 @@ impl<'a> Machine<'a> {
         self.range_at(place, &[])
     }
 
-    /// The same with other values, less one, for the first of the subscripts, and after all of them for the start and the length of the part.
+    /// The same with other values, less one (below 0 as an `isize`), for the first of the subscripts, and after all of them for the start and the length of the part.
     fn range_at(&self, place: &Place, numbers: &[usize]) -> Result1<Range<usize>> {
         let (start, end) = self.area_at(place.area, place.address)?;
         let (offset, size) = self.within(place, numbers)?;
@@ -2389,12 +2389,26 @@ impl<'a> Machine<'a> {
 
     /// What the subscripts of the item after RETURNING of a CALL are now, less one, for `range_at` when the program has come back; nothing
     /// where they are evaluated only then. After them the same for the start of its reference modification, which has to be within the item, and
-    /// how many characters it has if no number in the program tells that.
+    /// how many characters it has if no number in the program tells that. A subscript which may leave its table (`Subscript::within`) is held
+    /// too, and where it leads to is looked at here, before the CALL does anything.
     fn held_subscripts(&self, returning: Option<&Returning>) -> Result1<Vec<usize>> {
         match returning {
             Some(Returning::Item(to)) if cobaltite_ir::holds_returning_subscripts(self.rules()) => {
-                let occurrence = |s: &cobaltite_ir::Subscript| statements::occurrence(self.evaluate(&s.value)?.to_integer(), s.max, &to.name).map_err(Problem::Text);
-                let mut held = to.subscripts.iter().map(occurrence).collect::<Result1<Vec<_>>>()?;
+                let mut is_outside = false;
+                let mut held = Vec::new();
+                for s in &to.subscripts {
+                    let n = self.evaluate(&s.value)?.to_integer();
+                    held.push(match n.filter(|&n| s.within.is_some() && (n < 1 || n > s.max as i128)) {
+                        Some(n) => {
+                            is_outside = true;
+                            statements::outside(n) as usize
+                        }
+                        None => statements::occurrence(n, s.max, &to.name).map_err(Problem::Text)?,
+                    });
+                }
+                if is_outside {
+                    self.range(&Place { part: None, ..to.clone() })?;
+                }
                 if let Some(part) = &to.part {
                     let range = self.part(part, to.size, &to.name, &[])?;
                     held.push(range.start / part.width);
@@ -2413,7 +2427,7 @@ impl<'a> Machine<'a> {
         let (mut address, mut outside) = (place.address as i128, None);
         for (i, s) in place.subscripts.iter().enumerate() {
             let n = match numbers.get(i) {
-                Some(&n) => Some(n as i128 + 1),
+                Some(&n) => Some(n as isize as i128 + 1),
                 None => self.evaluate(&s.value)?.to_integer(),
             };
             if let (Some(within), Some(n)) = (s.within, n.filter(|&n| n < 1 || n > s.max as i128)) {

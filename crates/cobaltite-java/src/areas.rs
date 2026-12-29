@@ -15,7 +15,7 @@ use cobaltite_semantics::{ItemId, Section};
 use crate::calls::set_places;
 use crate::data::{is_text, number_of_item, size_of};
 use crate::nest::Program;
-use crate::places::{literal, number_of};
+use crate::places::{leaves_range, literal, number_of, reaches_record};
 use crate::syntax::{error, Result};
 use crate::texts::quoted;
 use crate::{comments, Translator};
@@ -52,6 +52,9 @@ pub(crate) struct Areas {
     pub initialized: HashSet<ItemId>,
     /// The same for those with an OCCURS DEPENDING ON which is not all used.
     pub counted: HashSet<ItemId>,
+    /// [MF] Records whose items subscripts can lead out of their tables (`places::reaches_record`), or out of their own range in a
+    /// table of tables (`places::leaves_range`): who calls the methods of these looks at the indexes.
+    pub reaching: HashSet<ItemId>,
     /// The methods for the items of the class which is being written.
     pub methods: Vec<String>,
 }
@@ -185,6 +188,7 @@ impl Translator<'_> {
                 self.add_views(first, members.clone());
             }
         }
+        self.find_reaching(in_use);
         let renamed = used.iter().filter(|&&i| p.items[i].renames.is_some()).map(|&i| self.fields.chain(p, i)[0]);
         // Of the records of a file the first one may not be used.
         let is_record = |i: &ItemId| p.files.iter().any(|f| f.records.contains(i));
@@ -406,6 +410,75 @@ impl Translator<'_> {
             self.fields.areas.all[a].members.clear();
         }
         self.fields.areas.set = self.lowered_below().flat_map(set_places).filter_map(|p| p.item).collect();
+        self.find_leaving();
+    }
+
+    /// [MF] The records which are bytes and have a table of tables, whose subscripts are looked at together (BOUND, HRCDRHCDIR1H). A record
+    /// which is no area has its tables as arrays, and Java stops at a subscript outside its own range there, not yet otherwise.
+    fn find_leaving(&mut self) {
+        let p = self.program;
+        let (mut reaching, mut numbers, mut filled) = (HashSet::new(), HashSet::new(), HashSet::new());
+        for (id, l) in self.programs_below() {
+            for q in crate::data::places(l).into_iter().filter(|q| leaves_range(q) && q.subscripts.len() > 1 && self.world.owner(id, q.area) == self.id) {
+                let Some(item) = q.item else { continue };
+                let chain = self.fields.chain(p, item);
+                if !p.has(chain[0]) || !p.items[chain[0]].is_group() || !self.fields.areas.is_member(chain[0]) {
+                    continue;
+                }
+                reaching.insert(chain[0]);
+                // Where the table has nothing but this item, each place in it is one of its occurrences. Otherwise it can be a part of
+                // another one, whose characters need not be a number.
+                let Some(table) = chain.iter().position(|&i| p.items[i].occurs.is_some()) else { continue };
+                if chain[table..chain.len() - 1].iter().any(|&g| p.items[g].children.len() != 1) {
+                    self.with_characters(chain[table], &mut numbers);
+                    filled.insert(chain[0]);
+                }
+            }
+        }
+        self.fields.areas.reaching.extend(reaching);
+        self.fields.areas.tested.extend(numbers);
+        self.fields.areas.filled.extend(filled);
+    }
+
+    /// [MF] Records with a table whose subscripts can lead to what is behind it (NOBOUND and NOBOUNDOPT, HRCDRHCDIR1I): a number there
+    /// can then have any characters. Not a record which is a table with one subscript and has nothing behind it.
+    fn find_reaching(&mut self, in_use: &HashMap<ItemId, Vec<ItemId>>) {
+        let p = self.program;
+        let mut found: std::collections::BTreeMap<ItemId, usize> = std::collections::BTreeMap::new();
+        for (id, l) in self.programs_below() {
+            for q in crate::data::places(l).into_iter().filter(|q| reaches_record(q) && self.world.owner(id, q.area) == self.id) {
+                let (Some(item), Some(within)) = (q.item, q.subscripts.iter().find_map(|s| s.within)) else { continue };
+                let record = self.fields.chain(p, item)[0];
+                if !p.has(record) || self.fields.passing.contains(&record) {
+                    continue;
+                }
+                let offset = p.items[item].layout.map_or(0, |l| l.offset as usize);
+                // Of a parameter, or a record at an address, only the run knows where it ends.
+                let is_open = within.to >= i64::MAX as usize;
+                let end = if is_open { 0 } else { within.to - (q.address - offset) };
+                let own = p.items[record].layout.map_or(0, |l| (l.size * l.occurrences) as usize);
+                if !is_open && p.items[record].occurs.is_some() && q.subscripts.len() == 1 && end <= own {
+                    continue;
+                }
+                let known = found.entry(record).or_default();
+                *known = end.max(*known);
+            }
+        }
+        for (record, end) in found {
+            let first = first_of(p, record);
+            self.add_views(first, in_use.get(&first).filter(|m| !m.is_empty()).cloned().unwrap_or(vec![record]));
+            // A description which is not used can be longer.
+            if p.items[record].file.is_none() {
+                if let Some(&a) = self.fields.areas.by_member.get(&record) {
+                    let area = &mut self.fields.areas.all[a];
+                    area.size = area.size.max(end);
+                }
+            }
+            let mut numbers = HashSet::new();
+            self.with_characters(record, &mut numbers);
+            self.fields.areas.tested.extend(numbers);
+            self.fields.areas.reaching.insert(record);
+        }
     }
 
     fn add_views(&mut self, first: ItemId, members: Vec<ItemId>) {
@@ -674,7 +747,7 @@ impl Translator<'_> {
     /// The field for an area.
     fn declare_area(&mut self, id: usize, indent: &str, access: &str) -> Result<String> {
         let area = &self.fields.areas.all[id];
-        let (first, size, name) = (area.first, area.size, area.name.clone());
+        let (first, size, name, area_members) = (area.first, area.size, area.name.clone(), area.members.clone());
         if let Some(e) = self.external_of(first) {
             let has_case = e.of_file && self.ir.rules.external_files_have_case;
             let key = if has_case { e.name.clone() } else { e.name.to_ascii_uppercase() };
@@ -697,7 +770,9 @@ impl Translator<'_> {
             // of the interpreter, which WRITE of a shorter record gives to the file
             // (`has_longer_area`).
             let file = self.program.files.iter().position(|f| f.records.contains(&first));
-            if let (Some(a), true) = (start, file.is_some_and(|f| self.has_longer_area(f)) && end < size) {
+            // [MF] So is a description which is not used, and which a subscript can reach (`find_reaching`).
+            let is_reached = area_members.iter().any(|m| self.fields.areas.reaching.contains(m));
+            if let (Some(a), true) = (start, (is_reached || file.is_some_and(|f| self.has_longer_area(f))) && end < size) {
                 // Not expected: the lowering reserves the storage of a record area as long as the clause
                 // (cobaltite-ir lower.rs, `longest_by_clause`, capped at MAX_MEMORY). An invariant, so no test reaches
                 // the error; it keeps a broken invariant from giving spaces.
@@ -766,6 +841,28 @@ impl Translator<'_> {
         let items = &self.program.items;
         let i = &items[item];
         let (Some(own), None) = (i.layout, i.renames) else { return self.no(format!("CALL with {}", p.name)) };
+        if let Some(mut indexes) = self.reached_indexes(p)? {
+            let code = match i.parent.filter(|_| !i.is_group()) {
+                None if i.is_group() => self.path_with(item, indexes),
+                // A record which is an elementary item in a table.
+                None => {
+                    let Some(area) = self.fields.areas.with(item).map(|a| a.name.clone()) else { return self.no(format!("CALL with {}", p.name)) };
+                    format!("{area}.reached(1 + {} * {}, {})", own.size, indexes.pop().expect("the one of the record"), own.size)
+                }
+                Some(group) => {
+                    let last = if i.occurs.is_some() { indexes.pop() } else { None };
+                    let position = own.offset - items[group].layout.map_or(0, |l| l.offset) + 1;
+                    let around = self.path_with(group, indexes);
+                    match last {
+                        Some(index) => format!("{around}.reached({position} + {} * {index}, {})", own.size, own.size),
+                        None => format!("{around}.part({position}, {})", own.size),
+                    }
+                }
+            };
+            let Some(part) = &p.part else { return Ok(code) };
+            let (start, length, _) = self.part(part, own.size as usize)?;
+            return Ok(format!("{code}.part({start}, {length})"));
+        }
         let code = if i.is_group() {
             self.path(&Place { part: None, ..p.clone() })?
         } else {
@@ -829,7 +926,12 @@ impl Translator<'_> {
         let name = self.fields.names[&item].clone();
         let (position, size) = (l.offset - start + 1, l.size);
         let count = i.occurs.and_then(|o| o.max);
+        // Whether a subscript is good was looked at together with the others (`reached_indexes`).
+        let is_reaching = count.is_some() && self.fields.areas.reaching.contains(&self.fields.chain(self.program, item)[0]);
+        let reached = format!("{area}reached({position} + {size} * i, {size}).");
+        let area = if is_reaching { &reached } else { area };
         let at = match count {
+            Some(_) if is_reaching => "1".to_string(),
             Some(n) => format!("{position} + {size} * Objects.checkIndex(i, {n})"),
             None => position.to_string(),
         };
