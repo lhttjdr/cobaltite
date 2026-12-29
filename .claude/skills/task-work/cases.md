@@ -4,6 +4,15 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A new refusal which no level accepts: does the guide say that the program ran before, and what it gave?
+- A rule for numbers with decimals: also integers whose quotient has decimals (K / 2 * 2), and a value which rounds to an integer only in the message.
+- A rule about something behind the table: behind it in the group, and behind the group in the record. Both in the guide and in a test.
+- A new keyword in a grammar place: an item with that name there, alone, after NOT, qualified and with a reference modifier, in each dialect which does not reserve the word.
+- A helper that asks for the statement around a name: try it with that statement nested in ON SIZE ERROR, AT END or WHEN of another one
+- A guard (%not) added to a grammar rule: which words does the helper take in the dialects where they are ordinary names?
+- A directive the guide tells people to write (its NO form, a DIALECT which sets it): look it up in directives/*.toml, and try the guide's own program with each one named
+- A check put before a whole statement: which operands does the statement not reach (few fields, overflow, SIZE ERROR, ADDRESS OF), and which uses have no place in the list (FILE STATUS, keys)?
+- A change of how text-words are split: try matching, LEADING and TRAILING each, in a dialect without an operand rule too (RM)
 - A page used for one property of a value (its point) is used for the others it names (digits, sign) too, or the row says why not
 - A statement that sets a field only under a condition (a flag, an error, no data): the earlier write must still reach the read after it
 - A new refusal of something that runs on main: which level lets the user keep it? If the pages tell what the call does, record that as unguaranteed
@@ -168,6 +177,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A state of a file which another patch of the batch adds (unreadable side file): does each new reader of that state ask it too?
 - A name of a file with a separator at its end, and a link to a folder with one: Java drops it, the system does not
 - A routine that copies, renames, deletes or reads a data file by its bytes: what about the side file with changes of a killed run?
 - A check that walks all tokens of a program: comment entries (AUTHOR and the others, the text after PROGRAM-ID), embedded languages, pictures, literals and COPY/REPLACE text each need a valid look-alike that still runs
@@ -214,6 +224,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A message with two texts (the statement and what it executes): is each of them masked and cut, not only the first?
+- A new error of a FETCH: what the next FETCH of that cursor does (refused, or which row), its message, guide line and test; and whether the measurement defined the columns before or after the execute.
 - A family of types or options with one 'only for X' note: read the note of each member
 - A rule on the characters of a text, written twice: also with bytes which are not ASCII, given as the database gives them
 - A parameter table that allows two things (statement or PL/SQL block) and limits only one of them: test both

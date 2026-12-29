@@ -2,7 +2,7 @@
 id: T1007
 title: Pro*COBOL - REF DATA of a parameter is not kept as an address
 short: Pro*COBOL：REF DATA 参数地址
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -76,3 +76,42 @@ For T1007, T0627 and T0665 together; M is the machine, one run at a time in the 
 ### Research, 2026-12-29, 2
 
 Rows PST-350 to 359 in design/cases/rules-to-code.tsv (t0997-mf-research, 1181c6cf5); evidence docs/evidence/sql.md#procobol-ref-data-address. The brief is right. Also wrong: REF DATA of a record of LINKAGE, then SET ADDRESS OF: the FETCH writes into the new area (PST-354); EXECUTE in the caller with an input descriptor stops too (PST-353). To refuse: an address whose storage is gone (PST-356).
+
+## Review 1 (RETURN)
+
+T0937 PASS. T0627 PASS. T1007 and T0665 RETURN, one small point each.
+All by reading. I compiled nothing and ran none of the new code. Trials used only the older built binary in the main checkout. The authors of these commits have not run a test either.
+
+**T0937 (43121110d), second round: PASS**
+- The three points of the last review are answered: the second try is gone in Rust and Java, the false Java message is gone, and the JA16SJIS exception is in the test, the guide (en, zh, ja) and java.md.
+- I found nothing new in what the corrections changed.
+
+**T1007 (c4003ac89): RETURN, a refusal without a test at its place**
+- crates/cobaltite-java/src/sql.rs, `Translator::sql` (the loop over `held_places`) now refuses REF of a parameter of a parameterized section in Java. The commit has no test for it, and neither the guide nor PST-350 to 359 name it. docs/using/input/sql.md says "run, compiled and Java" without this exception.
+- Program (Micro Focus, DYNAMIC=ANSI): `PERFORM SETS(REFERENCE X)` with `SETS SECTION (REFERENCE P AS T5). EXEC SQL SET DESCRIPTOR 'D' VALUE 1 REF DATA = :P END-EXEC.`
+- The place can be reached: the older binary runs this program up to the SET (it stopped there only because my trial had no COUNT), and its `java` command reported no error.
+- To do: a Java test with the message, a case row, and a line in the guide (en, zh, ja) with its row in "Programs this changes".
+- Otherwise I found no fault: run, compiled and Java keep the address in the same way, and storage which is gone is refused before the statement does anything.
+- Note: the task's own case list names VARCHAR, EXTERNAL and a subscript changed after the SET. None has a row or a test.
+
+**T0627 (3d7eb9d32): PASS**
+- Rust and Java count the rows by the same rule.
+- ROWID after INSERT ... SET in Java: `wantsGeneratedKeys` does not ask for it, so SQLROWIDGET is refused with a message that names the reason. Nothing is wrong without a word.
+- Note: crates/cobaltite-ir/src/sql.rs:~824 says that more than one row in VALUES is "of Pro*COBOL". SQL Server and Db2 LUW have it too (from my own knowledge, I found no page in the repository). It was refused before as "not understood". Better: "not supported yet without Pro*COBOL"; PST-364 should say the same.
+
+**T0665 (4710ede06): RETURN, a password still comes out in a message**
+- crates/cobaltite-description/src/sql.rs:5013 and crates/cobaltite-java/src/CobolSql.java:10640 (`not_known` / `notKnown`) mask the statement but print the dynamic text as it is.
+- Program: `STRING "ALTER USER U IDENTIFIED BY Secret9 PROFILE " W DELIMITED BY SIZE INTO Q`, where W is a parameter which the description does not have. Then PREPARE S1 FROM :Q, DECLARE C1 CURSOR FOR S1, OPEN C1.
+- `cobaltite sql` of the older binary prints "OPEN C1, as only part of the text of the statement is known: ALTER USER U IDENTIFIED BY Secret9 PROFILE ...". The commit does not change this line. DESCRIBE and EXECUTE with a descriptor reach it too.
+- It makes docs/using/input/sql.md:1017 and 1020 false (messages; a host variable which holds a dynamic statement).
+- To do: mask `text` in both places and add this program to the tests of run and Java.
+- Notes, both for the guide's list of what is still shown:
+  - `EXECUTE IMMEDIATE :A || :P` shows the password in :P when IDENTIFIED BY is in the value of :A.
+  - A PL/SQL variable with the password as a literal (`PW VARCHAR2(30) := 'Secret9'`) shows it.
+- I found no other leak in the statement record, ir, graph, Java comments or the remaining messages of sql.rs. Not checked: `'... BY '||:P` without spaces around `||`.
+
+**For the join:** PST-350 to 359 are also in design/cases/rules-to-code.tsv (1181c6cf5), so drop them there. Graph format 24 is also used in the T0924 tree.
+
+**found.md:** no older defect to add.
+
+**Proposed line for cases.md:** "A message with two texts (the statement and what it executes): is each of them masked and cut, not only the first?"

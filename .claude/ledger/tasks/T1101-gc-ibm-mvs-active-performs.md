@@ -2,7 +2,7 @@
 id: T1101
 title: GnuCOBOL - GC+IBM and GC+MVS come back at the end of any active PERFORM range, as cobc -std=ibm and -std=mvs do
 short: GC+IBM 的活动 PERFORM
-state: review
+state: running
 priority: medium
 size: S
 estimate_h: 4
@@ -32,6 +32,7 @@ T0935 (5f945fb3b) gives GC+IBM and GC+MVS the value of GC. Left for this task: 1
 
 - 2026-12-29 11:29 → 11:50 procobol-engineer (code)
 - 2026-12-29 12:04 → 12:26 procobol-engineer (review 1)
+- 2026-12-29 12:29 → (open) procobol-engineer (join of T0910, T0935, T1101 on f8c6d4dc7, common run)
 
 ## Result
 

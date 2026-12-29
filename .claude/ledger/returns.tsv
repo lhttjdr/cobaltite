@@ -445,3 +445,12 @@ batch	task	first review	cause of each return
 295	T1105	return	guide says the opposite for a group whose table ends before another item
 295	T1086	return	wrong expected value; GC divisions not told; ISO message false
 295	T1101	pass	second round passed by reading; needs the common run
+295	T1022	pass	second round passed by reading; needs its run
+295	T1023	pass	second round passed by reading; needs its run
+295	T1042	pass	second round passed by reading; needs its run
+295	T1022	pass	note for the join with T0952: left_beside asks unreadable_text first
+295	T1052	return	guide does not say that TXOPEN in an MHP and TXINFORM after TXROLLBACK ran before
+295	T0937	pass	passed by reading; needs the Oracle run
+295	T0627	pass	passed by reading; needs the Oracle run
+295	T1007	return	Java refuses REF of a parameter of a parameterized section: no test, guide or row
+295	T0665	return	password of the dynamic text comes out in the not-known message

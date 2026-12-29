@@ -2,7 +2,7 @@
 id: T1042
 title: Micro Focus library: check and lint do not tell SET TO ENTRY of a routine, a number under CHARSET EBCDIC is not recognised
 short: MF 库例程：SET TO ENTRY 与 EBCDIC
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -101,3 +101,53 @@ Written in full, uncommitted; never compiled. check and lint tell `SET ... TO EN
 - "A literal treated specially: also the constant (level 78) and the item that hold it."
 - "A new refusal of something that runs on main: which level lets the user keep it? If the pages tell what the call does, record that as `unguaranteed`."
 - "A test with several programs in one file: a `$SET` that is allowed only before the first line stands there once."
+
+## Review 2 (PASS)
+
+Second round on join-library-295 (index on f8c6d4dc7). **T1022, T1023 and T1042 with T1112: PASS. T1052: RETURN, guide text only.** I read the diff; nothing of this branch was compiled or run. The passes depend on the tables, `library_files`, `library_byte_files` and `two_runs` being green.
+
+**T1022: PASS. T1023: PASS**
+I found no path in run or Java that deletes, empties or overwrites a user's file against the pages or the guide. Points of the last review:
+- **"a.dat/":** run and Java both give 9/009 and change nothing; "link/" counts as the folder. Tested in three ways, also after CBL_CHANGE_DIR.
+- **Changes left by a killed run:** CHECK, COPY (both files), DELETE, RENAME, OPEN and CREATE look at the side file before the change. `two_runs` covers pending, later version, broken and differing, with the file there and missing. The side file is removed only if the lock is held alone and the data has everything.
+- **RENAME:** another folder, or a folder in only one name, is UCA060 before anything. An existing target, or a name of the same file, is refused.
+- **Files in use:** a file open in this run is refused. One that another run has open is UCA060, except as a COPY source beside readers.
+- **Byte CREATE:** it empties the file only after the deny-modes, the lock and the side file are checked.
+- **Also answered:** wildcards in folder names, the half copy, the MFEXTMAP folder, the web search with a browser, the guide row for CREATE and WRITE. VERSION is 46.
+
+Do at the join:
+1. **T0952 (d8d8c5a37) is not in this base; it makes an unreadable side file a refusal.** `left_beside` (`crates/cobaltite-runtime/src/one_path.rs`) and `leftBeside` (`CobolFile.java`) must ask `unreadable_text` / `unreadable` first.
+   - Otherwise CBL_DELETE_FILE or CBL_COPY_FILE passes silently over another user's side file with mode 600, and its changes are lost.
+   - It will still compile without this, so add a row and a test.
+2. **VERSION:** other patches of the batch use 46, 47 and 48. Take the highest plus 1.
+
+Notes, not holding up:
+- UCA060 for a file of another run (`ELSEWHERE`) is tested only at the default level. Add one `unguaranteed` case to `whole_files_in_two_runs_…`.
+- `docs/using/library-routines.md` (en, zh, ja): the remedy "open the file I-O and close it" fits only pending changes, not a side file that is broken, of a later version or for other data.
+- `docs/evidence/micro-focus.md` says that post 22724 "adds nothing", and near line 2352 that it is the basis of `run-time-error`. Remove the first.
+- `byte_files.rs`: the comment "Whether a folder of the path is a library" now stands above `names_a_folder`; it belongs to `is_in_library`.
+
+**T1042 with T1112: PASS**
+- The second `$set` is gone.
+- A constant X"91" is the number, also beside a program j.
+- An item looks first for a program, entry or answer j, then for an answer to the number; otherwise the run ends, also with ON EXCEPTION. Run and compiled read the same, and Java refuses EBCDIC data.
+- LIB-149 to 162 have tests. `check` tells the item and the constant. The guide row has who, old, new and what to do.
+
+**T1052: RETURN (guide only, en, zh, ja)**
+UTP032 and UTP034 are right: value `as-in-spp`, tested at the default, `measured` and `unguaranteed`, and the guide says that earlier builds ran them. Two other new refusals, which no level accepts, stop programs that ran before, and `docs/using/input/README.md` does not say so:
+1. **UTP025, TXOPEN in an MHP outside a transaction** (main program after `CBLDCRPC('OPEN    ')`). The base gives TX-OK. The guide only adds "or in an MHP". My review 2 table had it, but I did not ask for the sentence.
+2. **UTP033, TXINFORM in a branch after another branch called TXROLLBACK** (PCBL0183, PCBL0185; `STATEPGM` in `xopen/mod.rs`). The base gives status 1 with TRANSACTION-STATE 0, or 2 where the branch itself called the one which rolled back. Missed before.
+
+Correction: say for each what it gave before and what to do.
+- UTP025: probably leave TXOPEN out in an MHP; its transaction ends with `CBLDCMCF`.
+- UTP033: ask TXINFORM in the client which began the transaction.
+
+The existing tests already reach both places. No code change is needed.
+
+**Lines for `.claude/ledger/found.md`** (I did not write them)
+`| A | 2026-12-29 | Java, CobolFile OPEN | OPEN OUTPUT of "a.dat/" empties a.dat, status 00; run gives 30 and leaves it (tried with the build of main, Java 17): Path drops the separator | - | review T1022 |`
+`| B | 2026-12-29 | run_records.rs side_state, CobolFile.sideState | a side file which cannot be read counts as none, so changes of a killed run are passed over; T0952 (d8d8c5a37) corrects OPEN | - | T1022 |`
+
+**Proposed lines for `cases.md`**
+- "A new refusal which no level accepts: does the guide say that the program ran before, and what it gave?"
+- "A state of a file which another patch of the batch adds (unreadable side file): does each new reader of that state ask it too?"
