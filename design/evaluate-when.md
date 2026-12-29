@@ -106,7 +106,7 @@ pub fn known(statement: &Tree, operations: &[&Operation], operation: usize, whic
 - A user function in a subscript is called once; what it returns is held in an item with the description of its RETURNING item.
 - A part with a length is copied alone, as a parameter can be shorter than its description says.
 - **A copy has the longest size which is known before the run, and nothing is cut.** That is the size of the item, or the length of the part if that is a literal and longer (WHN-182). A part of a LINKAGE item can be longer in the run, as it can go on behind the item (Micro Focus, `can_leave_item` of the part). Then the run stops when the copy is taken, before any receiver is changed: `not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it` (WHN-181).
-  - It counts for each copy of bytes, that of an argument too (WHN-185).
+  - It counts for each copy of bytes, that of an argument too, also in STRING, UNSTRING and INSPECT (WHN-185, 188).
   - The looks at the place come first: start and length, is it given, the end of the storage (WHN-183). Then the size of the copy, and then the looks at the bytes.
   - The part in the copy starts at 1 and does not leave it, so `can_leave_item` is not set there.
   - A Java variable has no fixed size, but Java stops there too, with the same words.
@@ -223,7 +223,7 @@ What falls away with MOVE:
 | Where | What | Why |
 | --- | --- | --- |
 | MOVE, MF and IBM | A MOVE of several operations changes the sender, and a later one moves its characters to an item which starts behind its first byte and within it (WHN-100). Refused today too | Characters go one by one there, and what is there then is sent: no copy has that |
-| MOVE, STRING, UNSTRING and INSPECT, MF; at run time | A copy is needed of a part of a LINKAGE item which is longer than the item, with a length which only the run knows (WHN-181, 185) | The copy has a size known before the run. "Not yet" |
+| MOVE, STRING, UNSTRING and INSPECT, MF; at run time | A copy is needed of a part of a LINKAGE item which is longer than the item, with a length which only the run knows (WHN-181, 185 to 188) | The copy has a size known before the run. "Not yet" |
 | Java | TRUNC"ACU" with COMP-5 | As now, the rule `run.comp-5-moves` |
 | Java | A function which goes to RETURN-CODE and to an edited item, or one in floating point, whose place RETURN-CODE tells (WHN-173) | Java has no variable for such a result. It ran before, with a wrong result. Message: `MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it` |
 
@@ -244,7 +244,10 @@ ISO 1985 and GC run WHN-100, as WHN-143.
 - Another result: MOVE to receivers of several kinds (all dialects), TRUNC"ACU" (MF). Also WHN-177 with `URR061=unguaranteed` (IBM): the held bytes are sent, "11234 ", and not what is in the storage at that time, "11111 ".
 - Runs now, was refused or stopped: WHN-010, 019, 092 to 097, 102, 103, 127, 128 with `unguaranteed`, 141, 143, 147, 155, 156, 158, 171; in Java also 162, NUM-529 and NUM-580.
 - **Stops now, ran before: WHN-091**, `MOVE X TO I G C(I)` where X is PIC 9 and on C(1), with URR061 (MF, IBM). With BYTE-MODE-MOVE also WHN-180, only where a CALL or an address makes sender and receiver overlap (MF). In Java also WHN-173. The guide names the three.
-- **Stops though a part behind the end of a LINKAGE item is accepted elsewhere: WHN-181 and 185** (MF). The page `move-subscripts.md` and the part on SSRANGE in `docs/using/directives.md` (en, zh, ja) tell it with the message and the way out, which a test runs: one MOVE for each receiver (WHN-184), or a literal as the length.
+- **Stops though a part behind the end of a LINKAGE item is accepted elsewhere: WHN-181 and 185 to 188** (MF). The page `move-subscripts.md` and the part on SSRANGE in `docs/using/directives.md` (en, zh, ja) tell it with the message and the ways out, which a test runs:
+  - No receiver can change the part: put the length into an item of WORKING-STORAGE, and write one MOVE with it for each receiver (WHN-186). With the length as it was, the second MOVE could find another one, without a word.
+  - A receiver can change the part itself: put the length into such an item, copy the part to an item of WORKING-STORAGE which is long enough, and send that (WHN-187). It is right in the first case too.
+  - The part is the argument of a function in a subscript, position or length: put the value of the function into a numeric item first (WHN-188).
 - With the looks at a turn, which come with [calls.md](calls.md): Java runs WHN-150, 151 and 153, stops for WHN-152 and 175, where `run` stops already, and has the message of `run` for WHN-170.
 
 A program without a dependent operand keeps its operations as they are. The list of results of run ([three-ways.md](three-ways.md)) shows it.
@@ -254,7 +257,7 @@ A program without a dependent operand keeps its operations as they are. The list
 - Statements with the answer `Unasked` find their operands as their operations do, and a result can be wrong where one of them becomes several operations. Each gets its answer with its page and its rows; until then nothing of it is changed or refused.
 - No operation calls a user function yet, so `Evaluated` does not come up and nothing counts as changed by one. The place for it is one function in `when.rs` which `operands` and `known` ask.
 - `MOVE F(I) TO T(I)`, where F can change I, is refused: WHN-168 has the words of MUF-279, whose test is that of both.
-- A copy of a part which is longer than its item in the run: WHN-181 and 185.
+- A copy of a part which is longer than its item in the run: WHN-181 and 185 to 188.
 - An argument of a user function is not `Sent`: arguments are found from left to right, and one BY REFERENCE is the storage itself. It gets a `Role` and a `Which` of its own with user functions.
 - Whether an operand depends on what is changed is asked of the addresses, with the limits of [string-subscripts.md](string-subscripts.md#known-limits).
 - A user function which is sent is evaluated before the subscript of a receiver (WHN-168, MUF-132). One in the subscript of a receiver is evaluated at the turn of that receiver; what it changes there for later receivers has no rows, as user functions are refused.
@@ -275,4 +278,4 @@ A program without a dependent operand keeps its operations as they are. The list
 - These have their test with `run` and compiled programs, and stay `defect` for Java until the looks go to their turn: WHN-150 to 153, 170 and 175. WHN-160 and 161 are right already and stay so.
 - With WHN-141 the row SSC-030, its test in `string_subscripts.rs`, the line in `docs/using/string-subscripts.md` (en, zh, ja), and in [string-subscripts.md](string-subscripts.md) the refusal and the first known limit change in the same commit.
 - With WHN-177 two pages (en, zh, ja) get the exception from "each step takes what is in the storage at that time": `docs/using/overlapping-operands.md`, under "Go on with the steps in order", and the line on `URR061` in `docs/unspecified-behaviour.md`. It is a MOVE to receivers of several kinds, one of which can change the sender: what is sent is that of the start. The value of the point stays `in-order`.
-- WHN-181 to 185 need parts which can go behind their LINKAGE item (`can_leave_item`), and WHN-168 the refusal MUF-279. Their tests come with the tree that has both; without `can_leave_item` each such part ends with its item, and no copy is too short.
+- WHN-181 to 188 need parts which can go behind their LINKAGE item (`can_leave_item`), and WHN-168 the refusal MUF-279. Their tests come with the tree that has both; without `can_leave_item` each such part ends with its item, and no copy is too short.
