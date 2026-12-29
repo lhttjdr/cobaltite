@@ -9,10 +9,10 @@ priority: high
 owner: runtime-engineer
 size: S
 estimate_h: 0.8
-progress: 95
+progress: 98
 depends: [T0672]
 claims: [record_locks.rs, unspecified marks]
-commits: [e0f37c5c4, 10ab2a01b, b84877ecd]
+commits: [e5d7ccb55]
 ---
 
 ## Brief
@@ -167,3 +167,9 @@ Lines for cases.md
 
 - Step `01-t0794.patch` in `~/.cobaltite/patches/batch294/join-files/`, all steps uncommitted in `../koopa-rs-join-files-294`; tests in `commands.txt` there.
 - Conflicts: `areas.rs` of Java (both kept), `lib.rs` of native (first the doubt of the key, then the policy of batch293). Metadata `VERSION` 40.
+
+## Compiled and tested in the joined tree (runtime-engineer, 2026-12-29 09:04 to 10:45)
+
+- Commit e5d7ccb55 on `join-files-294` (`../koopa-rs-join-files-294`), base 6392beb6e; corrections of tests in the last commit of the branch.
+- USE FOR DEBUGGING: Java leaves it out, so its READ is not refused there; case of its own (RKL-032, RKL-033) and a line in `three_ways/differences.tsv`.
+- Tests: the tip of `join-files-294`, counts in the report to the PM.

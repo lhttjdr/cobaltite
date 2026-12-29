@@ -39,6 +39,7 @@ Six entries, three of them examples of the pages: CONSTANT EXP_DATE (2024), $set
   - `Program::old_next_sentences` of batch 293 is replaced by `settings_at`; MDR-080 and 473 are `ok` in Java too.
 
 - 2026-12-29 10:20 grammar-engineer: joined tree of T0896, T0967, T0968, T0993 (table) on the tables tree with T1049, whose subscript design stays. The run found defects of T0968's code: RETRYLOCK by place never saw a READ (the search left the PROCEDURE DIVISION out), SWITCH-TYPE"2" within a program kept the switches of each program. Corrected. Java takes the last digits of BOUNDOPT (MDR-342, TABLE-419, 441). Java `no` now: MDR-443, 504, 506 (new, ZEROS and a group of varying length).
+- 2026-12-29 10:50 grammar-engineer: merge of T1049, T0896, T0967, T0968, T0993 with batch294 (01b71fc74) and the tables tree (e328ef310): `cargo check --workspace --tests` clean at 10:48; the case suites run. 11:00 holds if they are green. TABLE-436 and `dialect_questions` are corrected (three rules: types.composite-subscripts, types.initialize-phrases, types.sort-by-ebcdic-alphabet).
 - Still refused within a program: CASE, FLAG, FLAGAS, SAA, OOCTRL; SWITCH-TYPE and REMAINDER behind the first statement; RETRYLOCK mixed for one file; P64.
 
 ## Time

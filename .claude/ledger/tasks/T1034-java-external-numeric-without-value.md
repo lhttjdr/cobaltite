@@ -2,7 +2,7 @@
 id: T1034
 title: Java: DISPLAY of a numeric EXTERNAL item without a value stops (IBM)
 short: Java：无初值 EXTERNAL 数值项 DISPLAY 停止
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1

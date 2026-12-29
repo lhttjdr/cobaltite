@@ -10,7 +10,7 @@ owner: runtime-engineer
 size: M
 estimate_h: 8
 actual_min: 72
-progress: 95
+progress: 98
 depends: [T0693]
 ---
 
@@ -242,3 +242,9 @@ T0695, second look by reading (tree of t0695.patch on 3c50d95ab; nothing compile
 - URR054, URR055, UFI045 to UFI047 and UFI049 take the policy at run time of batch293, in Rust and Java; test in `policy_of_file.rs`, row PRT-021.
 - `three_ways`: six lines of `differences.tsv` and one of `not_yet.tsv` are gone with the test and the refusal they were for.
 - 35 pages of `~/.cobaltite/patches/batch294/reference/micro-focus/` go into `reference/` with this step.
+
+## Compiled and tested in the joined tree (runtime-engineer, 2026-12-29 09:04 to 10:45)
+
+- Commit 478e91b04 on `join-files-294` (`../koopa-rs-join-files-294`), base 6392beb6e; corrections of tests in the last commit of the branch.
+- Corrected after the first compile: `Keyed` carries what the release says (`unchecked_as`); status after the declarative of a failed OPEN and CLOSE is 42 (IXF-030); level 10 alone is Object COBOL 4.1, 39 (IXF-062); files of COBOL 3.2 are `no` in Java. `Edition::Level10` and its texts are reached by library tests only, as the command takes LEVEL-10 for OC-4.1.
+- Tests: the tip of `join-files-294`, counts in the report to the PM.

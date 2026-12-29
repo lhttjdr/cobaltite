@@ -7,7 +7,7 @@ priority: high
 size: S
 estimate_h: 5
 owner: runtime-engineer
-worktree: ../koopa-rs-t1046-string-subscripts
+worktree: ../koopa-rs-t1046-b295
 branch:
 depends: [T0892, T1046]
 claims: [crates/cobaltite-interp (INSPECT), crates/cobaltite-ir, crates/cobaltite-java (INSPECT)]

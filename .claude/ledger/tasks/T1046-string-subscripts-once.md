@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: ../koopa-rs-t0963-t0983-t1046
-branch: t0963-t0983-t1046
+worktree: ../koopa-rs-t1046-b295
+branch: t1046-b295
 depends: []
 claims: [crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-llvm]
 progress: 85
@@ -48,6 +48,7 @@ Others: OS/VS COBOL (GC26-3857-3 p. 210) and BS2000 (p. 353) take INTO, DELIMITE
   - To do on a machine: options_dump/hashes.tsv anew; rules (all), ir, interp, cli `--test string_subscripts --test compile --test arithmetic_cases`, java, three_ways.
   - T0892's rows STF-071, 246 to 248 and T1030's A14, B18 have the late values for Micro Focus: they have to become those of `once`.
 - 2026-12-29 10:33 runtime-engineer: not committed, for batch 295. Staged in ../koopa-rs-t0963-t0983-t1046, patch ~/.cobaltite/patches/batch295/t1046-on-5b4bffc11.patch. Compiles without warnings; first run 18 failures, all corrected; second run: rules, ir, interp and java without failure as far as its log goes (cut off, /tmp was full). Still to run: cli string_subscripts, compile, flow_trace, three_ways; java again.
+- 2026-12-29 10:39 runtime-engineer: on batch294 48bfc4923 with T0963 (d43a08c87, a copy of 7009540b5): staged in ../koopa-rs-t1046-b295 with T1054 and T1084, conflict of ir/src/lib.rs solved; one patch for each in ~/.cobaltite/patches/batch295 (1, 2, 3). Rows A14 and B18 of T1030 with `once` for MF are SSC-007 and the new SSC-023 (through an address; the old binary gives 3cc- and 0010). The rows of T0892 (STF-071, 242 to 244, 246 to 248) and two paragraphs of design/strings-functions.md: patch t0892-rows-once-on-4c865f6b2.patch, to be merged with or after T1046, T1054 and T1084. Nothing of today's stack is compiled.
 
 ## Time
 
@@ -58,3 +59,54 @@ Others: OS/VS COBOL (GC26-3857-3 p. 210) and BS2000 (p. 353) take INTO, DELIMITE
 ## Result
 
 ## Notes for others
+
+## Review 1 (RETURN)
+
+**T1046: RETURN (3 points). T1054: RETURN (1 point).**
+I read the T1046 index in `/home/demo/Workspaces/koopa-rs-t0963-t0983-t1046` (the same as its patch) and the T1054 worktree `/home/demo/Workspaces/koopa-rs-t1046-string-subscripts`. No cargo. I measured two small programs with the local cobc 3.2 and tried three with main's older binary. Neither task has a commit or test counts yet, so both still need those.
+
+What the written tests cannot find
+
+**1. Both tasks: valid programs with LINKAGE items are refused.** `crates/cobaltite-ir/src/held.rs:23-24`
+- `can_share` says yes as soon as one of the two places is a parameter or a based item. That is harmless where a value is only held (IBM, ISO, MF). It is wrong where the answer is a refusal.
+- **T1054, GC** (held.rs:103-120). This is refused with "D in a phrase after one whose counter changes it", which is false:
+  `PROCEDURE DIVISION USING S N D K.` / `INSPECT S TALLYING N FOR ALL "," K FOR ALL D`
+  cobc accepts the syntax. There was no such refusal before.
+- **T1046, RM** (held.rs:50). `UNSTRING LK-S DELIMITED BY "," INTO LK-A WS-T(WS-I)` is refused for the missing rule, although nothing changes WS-I. `STRING WS-T(WS-I) ... INTO LK-R` is refused too.
+- **T1046, GC** (held.rs:59). The refusal for several items before one DELIMITED BY has the same cause.
+- Wanted: refuse only where the two can really be the same storage, with a LINKAGE row for each of the three refusals.
+
+**2. T1046: a wrong result without a word, MF and ISO 1985.** `held.rs:120-122`, through `settle` in `prototypes.rs`
+- The value is put into an 18-digit integer, so its decimals are cut.
+- Example: J is 3, then `UNSTRING "1,x" DELIMITED BY "," INTO J L(J / 2:1)`. By reading, it writes to L(1:1).
+- The same `L(J / 2:1)` in DISPLAY stops: "L(0:1) is not within its 4 characters" (tried with main's binary, MF and ISO).
+- Wanted: hold the items which the expression uses, or keep the decimals. Add a row with a division.
+
+**3. T1046: a wrong result without a word, GC.** `held.rs:59` and the hold of the first phrase look only at `Operand::Item`
+- A function after DELIMITED BY is evaluated again for each item. cobc evaluates it once for the phrase.
+- Program, with R = "-2------", J its second byte, A = "abcd":
+  `STRING "33b" "ycb" DELIMITED BY FUNCTION LOWER-CASE(A(J)) INTO R`
+- cobc 3.2 shows `33yc----`. Main's binary shows `33y-----`, and the new code takes the same path for GC.
+- Wanted: evaluate it once, or refuse it as for items, with a row.
+
+What a run will show
+- **SSC-015 in Java should be red.** `crates/cobaltite-java/src/strings.rs:240` still counts J, inside the argument of the function, as changed by INTO. It refuses "STRING into R, which is also one of the items it uses". The test (`string_subscripts.rs:213`) expects `33B` for IBM and MF.
+
+Notes, none holds it up
+- **Guide, T1046:** it speaks only of another result. A program whose subscript is 0 before the statement now stops. `01 I PIC 9 VALUE 0` with `UNSTRING S DELIMITED BY "," INTO I C(I)` shows `30040` on main. Name this case and its message (house rule for changes that stop programs).
+- **Guide, MF row:** HRLHLHPDFC0B rule 22 is about UNSTRING only. For STRING the source is OLDSTRSUB with its default NOOLDSTRSUB, a conclusion; say so.
+- **T1054:** the refusal of a function after REPLACING cites HRLHLHPDF90C to IBM and ISO users too. Name their own pages.
+- **T1054:** INS-008, 009, 010 and 013 expect a refusal but have state `ok`; it should be `refused`.
+- **T1054:** `t1054-on-t1046.patch` is older than its worktree, which has two more tests and INS-014 to 018. Make it anew before the join.
+- **Doubt:** `extent` takes the address with all occurrences. With ODOSLIDE, an item behind a variable table lies nearer, so an overlap through a REDEFINES could be missed.
+- **With T1049:** NOBOUND NOBOUNDOPT lets a receiver reach beyond its table, which `extent` does not know either.
+
+Checked and right
+- MF `once` for UNSTRING: rules 21 and 22, and the ANS85 mark in HRLHLHNOTN. OLDSTRSUB itself is refused (UDI025).
+- IBM: the sentences for STRING, UNSTRING and INSPECT are in the 6.4 Language Reference.
+- TRAILING: the diagram of format 5 has one phrase, no BEFORE or AFTER, and REPLACING too. The single-character rule is on the page.
+- I did not look up the ISO and RM pages.
+
+**Proposed for cases.md**
+- A "can be the same storage" test that is used for a refusal: try it with ordinary LINKAGE items that are not the same.
+- A value kept before a statement: try an expression with decimals (`J / 2`), and compare it with the same expression in DISPLAY.

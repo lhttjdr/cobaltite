@@ -20,12 +20,15 @@ progress: 70
 ## Cases
 
 ## Time
-- 2026-12-29 10:27 → runtime-engineer (code only, no machine until about 11:40)
+- 2026-12-29 10:43 → (open) runtime-engineer (compile and test)
+- 2026-12-29 10:27 → 10:33 runtime-engineer (code only, no machine until about 11:40)
 
 ## Log
 - 10:32 research commit taken in (d80541fee, README conflict: only its row), code, tests and docs written, not compiled: COBOL370 from 3.0, OS390 from 2.1; MPT rows as 34 programs in directive_cases.txt (new line `--- release`). The old binary fails exactly the rows of MPT-014 to 017.
 
 ## Result
+
+Code, tests and docs are written and not compiled; waits for a machine. Patches: ~/.cobaltite/patches/batch294/t0929-research.patch, then t0929-uncommitted.patch. To run: rules (all, options hashes), interp micro_focus_dialects and micro_focus, cli directive_cases, java micro_focus.
 
 ## Research (manual-researcher, 2026-12-29, 09:32 to 10:02 for T1000, T1001, T0929, T0947 and T0945 together)
 

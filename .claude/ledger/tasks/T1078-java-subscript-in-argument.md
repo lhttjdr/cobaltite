@@ -2,13 +2,13 @@
 id: T1078
 title: Java: a subscript out of range in an argument of CALL that the called program does not use
 short: Java：CALL 参数下标越界未检查
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 1.5
-owner: java-engineer
-worktree:
-branch:
+owner: grammar-engineer
+worktree: /home/demo/Workspaces/koopa-rs-t1078-argument-subscripts
+branch: t1078-java-argument-subscripts
 depends: [T1041]
 claims: [crates/cobaltite-java]
 progress: 0
@@ -22,6 +22,8 @@ Found in the review of T1041: whether run and compiled programs stop for a subsc
 ## Log
 
 ## Time
+
+- 2026-12-29 10:50 → (open) grammar-engineer
 
 ## Result
 

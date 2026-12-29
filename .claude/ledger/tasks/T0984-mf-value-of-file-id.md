@@ -75,3 +75,32 @@ Commits 6392beb6e..cf8868024 in /home/demo/Workspaces/koopa-rs-join-tables-294. 
 - The task files name no counts for these four commits.
 
 **Proposed line for cases.md:** "After commits are folded or split, each commit alone passes the tests of docs and tables: no hunk goes back in one commit and returns in a later one."
+
+## Review 2 (RETURN)
+
+e328ef310 (on cf8868024), by reading only: nothing compiled or run by me, and the commit names no test counts.
+
+**Verdicts: T0893/T0979 PASS, T1014 PASS, T0980 PASS, T0984 RETURN (one point, small).**
+
+**T0984, confirmed from the page: valid RM code is now refused, and FILES-356 pins it against the page it cites.**
+- Place: `crates/cobaltite-semantics/src/build.rs`, `collect_rm_implicit`. The commit removed the `"valueOfFileId"` branch.
+- Page: RM/COBOL Language Reference 12, p. 107, on data-name-2 of VALUE OF: "If data-name-2 is specified, is not qualified, and is not defined in the Data Division, the compiler assumes a Working-Storage Section data description entry … `01 data-name-2 PIC X(256)`". Error 0180 ("not defined") can then only be for a qualified name (my inference). The comment above `add_rm_implicit_items` still cites p. 107 for this.
+- Program (RM): `select f assign to disc`, `fd f value of file-id nowhere.`, no declaration, `move "v.dat" to nowhere open output f`. By p. 107 it is valid; now it stops with "NOWHERE is not defined".
+- FILES-357 (`DIALECT"RM"`) has the same fault. GUID-DE0AF376 (Visual COBOL 8.0, 11.0) says the data-name in ASSIGN or FILE-ID is defined implicitly. HRLHLHPDF40S ("must be defined") is the general page.
+- Correction: put the branch back. Turn FILES-356 and 357 into programs that set the name and then find `v.dat`; 357 also expects the remark NAM002. Correct the commit's claim, and `docs/evidence/README.md:1688` ("Such a name is refused") for RM and `DIALECT"RM"`.
+- Partly my fault: my point 5 offered "or drop the branch" without this sentence of p. 107 (missed before).
+
+**The seven points**
+- 1 (TABLE-252), 3 (TABLE-267), 4 (SORT-RETURN in the guide, TABLE-450 to 453), 6 (FILES-349, 354, 355) and 7 (warning): answered.
+- 2: the tip is right; 8812a33b6 and af483a839 stay red as single commits.
+- 5: answered as asked, but wrong, see above.
+
+**New rules:** `check.files.file-id`, `check.sort.place` and `check.sort.repeated` are in `ids.rs` and in json.md in en, zh and ja. I saw nothing wrong that holds up.
+
+**Notes, not holding up**
+- `crates/cobaltite-semantics/src/assigned.rs:319ff`: the warning compares raw text, so `"a.dat"` against `'a.dat'`, or `W` against `w`, warns although the name is the same. The guide says the same name gives none.
+- Plain MF, undeclared name: GUID-DE0AF376 excepts FILE-ID even without `DIALECT"RM"`, against HRLHLHPDF40S. It is refused and the conflict is recorded, but it is not a registered point.
+- RM/COBOL itself warns where FILE-ID and ASSIGN differ (message 0546); `check_file_ids` skips RM. Possible follow-up.
+- No row has RM without SORT-RETURN, or IBM `move 16 to sort-return` in a USE procedure.
+
+**To see green before the merge:** `file_cases`, `table_cases`, `three_ways`, `design_cases`, `uses`, the docs tests, and golden full (`Cobol.kg` differs from main).

@@ -43,6 +43,7 @@ EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04), EXHIBIT NAMED, also qualified (
 - 2026-12-29 07:59 Corrections written: thread_local above the doc comment, tests for MFS-072, MFS-074 (compiled) and MFS-141. ~/.cobaltite/patches/T0988.patch renewed, goes on top of T0989.patch. Not compiled. 66ad22976 comes with batch293: merge it before the test.
 - 2026-12-29 10:23 WITH DETAIL is commit 5253081d9, on ca212ff33. Tests on the tip 6bf9cb7db: check without warnings; interp markup, rules, java markup and unspecified, cli compile and check_for: 555 passed. The tip only was run, not each commit. No grammar change, so no golden. The other four statements wait for the tasks in `depends`.
 - 2026-12-29 10:26 Also passed: cli format and graph, semantics uses, runtime, ir (372); precheck text ok. The markup, rules, java and compile runs were on a tree which differs from 6bf9cb7db only in the data of one test of format.rs.
+- 2026-12-29 10:34 Rest, begun in koopa-rs-t0988-rest (on 6bf9cb7db), ~/.cobaltite/patches/T0988-rest.patch, never compiled: EXHIBIT in crates/cobaltite-ir/src/exhibit.rs, lowered to DISPLAY, branches and a hidden EXTERNAL record which survives CANCEL, so run and compiled need no new code; Java has to refuse CHANGED. Codes used: URR065 (name in a group), URR066 (subscripts, parts), URR067 (CHANGED after CANCEL); the registry entries, tests, table and docs are missing. Design of DISK FROM: a new variant in assigned.rs, and a field of `File` with the name after SELECT, taken when the item is all spaces.
 
 ## Time
 
@@ -50,7 +51,8 @@ EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04), EXHIBIT NAMED, also qualified (
 - 2026-12-29 07:17 → 2026-12-29 07:40 runtime-engineer (with T0989)
 - 2026-12-29 07:50 → 2026-12-29 07:59 runtime-engineer (with T0989)
 - 2026-12-29 09:29 → 2026-12-29 10:23 runtime-engineer (in the time of T0962)
-- 2026-12-29 10:27 → open runtime-engineer (the four other statements, code only)
+- 2026-12-29 10:27 → 2026-12-29 10:34 runtime-engineer (the four other statements, code only)
+- 2026-12-29 10:50 → (open) runtime-engineer (the four other statements, code only)
 
 ## Result
 

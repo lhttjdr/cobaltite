@@ -2,13 +2,13 @@
 id: T1065
 title: Start bytes of EXTERNAL records are a point
 short: EXTERNAL 初值未定义
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 2
-owner: runtime-engineer
-worktree:
-branch:
+owner: grammar-engineer
+worktree: /home/demo/Workspaces/koopa-rs-t1065-external-start
+branch: t1065-external-start
 depends: [T1034]
 claims: [crates/cobaltite-runtime (external), crates/cobaltite-java]
 progress: 0
@@ -22,6 +22,8 @@ HRLHLHPDF40R says the start value of an EXTERNAL record is undefined; run gives 
 ## Log
 
 ## Time
+
+- 2026-12-29 10:45 → (open) grammar-engineer
 
 ## Result
 

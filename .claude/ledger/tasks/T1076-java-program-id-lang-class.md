@@ -2,7 +2,7 @@
 id: T1076
 title: Java: PROGRAM-ID SHORT, STRING and the like give Java that javac refuses
 short: Java：程序名与 java.lang 类同名
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 1

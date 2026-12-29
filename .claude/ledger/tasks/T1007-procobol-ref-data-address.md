@@ -26,3 +26,7 @@ SET DESCRIPTOR ... REF DATA = :P with P a parameter: a FETCH in a later CALL wri
 ## Result
 
 ## Notes for others
+
+### Research, 2026-12-29, 2
+
+Rows PST-350 to 359 in design/cases/rules-to-code.tsv (t0997-mf-research, 1181c6cf5); evidence docs/evidence/sql.md#procobol-ref-data-address. The brief is right. Also wrong: REF DATA of a record of LINKAGE, then SET ADDRESS OF: the FETCH writes into the new area (PST-354); EXECUTE in the caller with an input descriptor stops too (PST-353). To refuse: an address whose storage is gone (PST-356).

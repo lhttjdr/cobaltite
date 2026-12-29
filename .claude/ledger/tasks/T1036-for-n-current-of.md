@@ -7,12 +7,13 @@ priority: high
 size: S
 estimate_h: 2
 owner: procobol-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-join-sql2-294
+branch: join-sql2-294
 depends: [T1028]
 claims: [crates/cobaltite-description, crates/cobaltite-java]
-progress: 70
-batch: 294
+progress: 95
+batch: 295
+commits: [054755b16]
 ---
 
 ## Brief
@@ -35,10 +36,14 @@ G = Pro*COBOL Programmer's Guide 10.2. Rows in design/cases/procobol-statements.
 ## Log
 - 2026-12-29 08:58 Table, code, tests and guide written; nothing compiled or run with cargo (javac, rustfmt parse, precheck.py text clean). Waits for the joined tree and a pool machine.
 - 2026-12-29 On join-sql-294 as ~/.cobaltite/patches/batch294/join-sql/09-t1036.patch; worktree koopa-rs-join-sql2-294 (tree 1d1f51ee9), tests in commands2.txt. Nothing compiled or run with cargo.
+- 2026-12-29 10:43 Tests of 08 to 10 (i-00fed5add32d3fd2d, on the tree of join-sql-294): check of the workspace without warnings; description, ir, interp, java, rules and five test files of the cli; Oracle PST2, PST3 and current_of. All green in the end; what was red (RETURNING into a descriptor, PST215) was of 01 to 07 and is corrected there.
+- 2026-12-29 10:43 The run of this commit by itself was stopped (load of the machine); its state is tested only with T1040 on top.
 
 ## Time
 
 ## Result
+
+Commit 054755b16. Waits for the new main of batch 295.
 Patch: ~/.cobaltite/patches/batch294/t1024/t1036.patch, on t1024.patch.
 - It never ran: `sql_rows` of cobaltite-ir refused FOR with scalars before the run, as "it has no tables", which leads to host tables, refused next. Now the message has 7-13 or 7-5.
 - Corrected beside it: a literal with WHERE CURRENT OF in a statement with host tables was refused.

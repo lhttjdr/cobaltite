@@ -2,17 +2,17 @@
 id: T1027
 title: Micro Focus classes: check refuses PROPERTY-VALUE in a GETTER, Java refuses a WITH DATA class which run accepts
 short: MF 类：check 与 Java 误拒
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 3
 owner: java-engineer
 worktree: ../koopa-rs-t1027-mf-classes
-branch:
+branch: t1027-mf-classes
 depends: [T1019]
 claims: [crates/cobaltite-semantics, crates/cobaltite-java]
-progress: 90
-actual_min: 25
+progress: 100
+actual_min: 42
 batch: 294
 ---
 
@@ -31,8 +31,13 @@ Found by T1019: check says PROPERTY-VALUE is not defined in a valid GETTER; java
 ## Time
 
 - 2026-12-29 09:26 → 10:01 java-engineer (in the waiting times of T1030; about 25 minutes of work)
+- 2026-12-29 10:29 → 10:46 java-engineer (on batch294)
 
 ## Result
+
+Commit 30f00e16d in t1027-mf-classes, on batch294 (0657ed1d4), no conflict. Run on i-072d09db42d0c121b: cargo check of the workspace without warnings; with_data, check_for, lint, analyze_sources, unit_test, compile, cobaltite-semantics, objects of cobaltite-java, manual_pages, docs_contents, design_cases: 0 failed; three_ways on the programs with classes (210): no difference without a line. `folders_of_ended_runs_are_removed` failed once in that run and passed 6 of 6 after it; it tests a file lock beside other tests that start processes, and no file of T1027 is in it. Precheck against 0657ed1d4: all six steps ok.
+
+Before, on the join-graph patches:
 
 Patch `/home/demo/.cobaltite/patches/batch294/t1027-on-join-graph.patch`, on the state of koopa-rs-join-graph-294 (apply check done). Not committed: it lies on uncommitted patches. Precheck not run yet.
 

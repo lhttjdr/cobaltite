@@ -2,17 +2,17 @@
 id: T1006
 title: Micro Focus - BINLIT NUMERIC, ACUSYNC and the forms of CURRENT-DATE: the page gives the result, we refuse
 short: MF：3 个指令的结果未实现
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1004-t1006
+branch: t1004-t1006
 depends: [T0967, T0968]
 claims: [rules of BINLIT, ACUSYNC, CURRENT-DATE; layouts]
 progress: 0
-batch: 294
+batch: 295
 ---
 
 ## Brief
@@ -20,6 +20,8 @@ batch: 294
 Defects 27 to 29 of T0896: MDR-149 BINLIT"NUMERIC", the default, b"101" is the number 5 (GUID-9B910ADC); MDR-314 ACUSYNC, a group with a DOUBLE SYNC item is padded to a multiple of 8 (GUID-363C40C7); MDR-146 and 147 CURRENT-DATE as DDMMYY, MMDDYY by default (HRCDRHCDIR2C).
 
 ## Log
+
+- 2026-12-29 10:41 runtime-engineer: started without a machine; one worktree and branch for T1004 and T1006
 
 ## Time
 

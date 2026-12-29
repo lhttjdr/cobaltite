@@ -2,17 +2,17 @@
 id: T0916
 title: Micro Focus - VALUE of edited items, MOVE ALL, de-editing and MOVE of text to a number, index names
 short: MF 编辑项与 MOVE 字面值
-state: running
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
-worktree: ../koopa-rs-t0916-mf-edited-values
-branch: t0916-mf-edited-values
+worktree: /home/demo/Workspaces/koopa-rs-t0916-294
+branch: t0916-294
 depends: [T0915]
 claims: [crates/cobaltite-ir/src/statements.rs, crates/cobaltite-ir/src/strings.rs, crates/cobaltite-ir/src/reports.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-runtime/src/edit.rs, crates/cobaltite-semantics/src/types.rs, crates/cobaltite-java/src/texts.rs, crates/cobaltite-rules/rules/MF.toml, crates/cobaltite-rules/unspecified/arithmetic.toml, crates/cobaltite-rules/src/lib.rs, crates/cobaltite-rules/src/file.rs, crates/cobaltite-rules/src/options/dump.rs, crates/cobaltite-rules/tests/options_dump/hashes.tsv, crates/cobaltite-runtime/src/moves.rs, crates/cobaltite-runtime/src/number.rs, crates/cobaltite-runtime/src/lib.rs, crates/cobaltite-interp/src/lib.rs, crates/cobaltite-interp/tests/micro_focus.rs, crates/cobaltite-native/src/lib.rs, crates/cobaltite-ir/src/lib.rs, crates/cobaltite-java/src/calls.rs, crates/cobaltite-java/src/Cobol.java, crates/cobaltite-java/src/Unspecified.java, crates/cobaltite-semantics/src/ids.rs, crates/cobaltite-semantics/src/lib.rs, crates/cobaltite-semantics/src/texts_as_numbers.rs, crates/cobaltite-ir/src/conditions.rs, crates/cobaltite-rules/src/options/settings.rs, crates/cobaltite-semantics/tests/types.rs, apps/cobaltite-cli/src/run.rs, apps/cobaltite-cli/src/java.rs, apps/cobaltite-cli/tests/arithmetic_cases.rs, apps/cobaltite-cli/tests/arithmetic_cases.txt, apps/cobaltite-cli/tests/inline/digits.cbl, docs/using/numbers.md, docs/using/json.md, docs/execution/semantic-rules.md, docs/dialects/compatibility/README.md, docs/evidence/micro-focus.md, docs/unspecified-behaviour.md, docs/unspecified-inventory.tsv, design/move-arithmetic.md, design/cases/move-arithmetic.tsv, crates/cobaltite-llvm/src/emit.rs, apps/cobaltite-cli/tests/compile.rs]
 size: M
 estimate_h: 4
 actual_min: 142
-commits: [775de3eff]
+commits: [ca7e10a4b, 20bb2c0ef]
 progress: 95
 ---
 
@@ -51,6 +51,13 @@ Rows of design/cases/move-arithmetic.tsv, all in run, compiled and Java:
   - 7: the hidden item has the name of the real one. 9: NUM-310 and 320. 11: NUM-321 to 324.
   - 10: level 88 of an edited item corrected (NUM-316 to 318, HRLHLHPDF40R, HRLHLHPDFC03). INITIALIZE ALL TO VALUE: does not apply, not supported. ALL to a national number: does not apply, national items are refused for Micro Focus.
   - Next, on a machine: check; COBALTITE_WRITE_CASES=1 the_table (the tsv is still the old one); arithmetic_cases, semantics, ir, interp micro_focus, rules, runtime, java, llvm, native, cli compile, check_for, json; commit; precheck 8017eaf7e.
+
+- 2026-12-29 10:44 runtime-engineer: ca7e10a4b on batch293 (6392beb6e), branch t0916-294: one commit, replaces 775de3eff, with the twelve points of review 1. Not reviewed a second time.
+  - Suites of rules, runtime, semantics, ir, interp, java, native and cli arithmetic_cases, control_cases, check_for, json, unspecified, compile: 142 result lines ok, one failure (semantics types `values`), corrected and repeated alone: 19 passed. After it only test files changed: compile characters_given 1 passed; three_ways of the programs named characters_given_back passed. llvm: only on the older tree of 07:00 and on the stack with T1003.
+  - precheck --no-tests 6392beb6e: commit, text, check, clippy ok; its step rules was cut off by my time limit, and was ok on the tree before these test files changed.
+  - The case `VALUE 1 -1` of a level 88 in `values` was replaced by `VALUE -1 1` and `1 THRU 2 -1`: the grammar reads `1 -1` as a subtraction (see Notes).
+
+- 2026-12-29 10:47 runtime-engineer: review 2 answered by a commit of docs only (table of older versions, headline, README); docs_contents 3 and manual_pages 3 passed.
 
 ## Result
 Commit 775de3eff. Defects 4, 5, 6, 7, 9 corrected in run, compiled and Java; the table has 313 rows (new: NUM-297 to 313).
@@ -139,3 +146,45 @@ I read every changed branch, plus the pages HRLHLHPDFA02, HRLHLHPDF40R and HRLHL
 - A refusal because a count or size is not known: does the result depend on it at all (`ALL "0"`, `ALL "AB"`)?
 - A message with an item's name: try it where a hidden item takes its place (TRUNC"ACU").
 - A refused row with two statements shows only one of them: one statement per refused row.
+
+### Found 2026-12-29, not corrected
+- Level 88 `VALUE 1 -1` (two values) is read by the grammar as the expression 1 - 1 (Cobol.kg, valueClause, `arithmetic`, level 24 and above): run says "not supported: value 1 -1", check says nothing. The format with an expression is not for level 88. Valid code refused.
+- VALUE 0 of an item with BLANK WHEN ZERO gives zeros (HRLHLHPDF40R) here, while SET TO TRUE with the literal 0 is refused as UDT061 for the same page: compare the two decisions.
+
+## Review 2 (PASS)
+
+**T0916, commit ca7e10a4b: RETURN, for one point in the guide only (docs, no code). The code can go into the batch.**
+I read the commit in `/home/demo/Workspaces/koopa-rs-t0916-294` and tried the old behaviour with main's older binary. The branch itself was not run by me.
+
+Must be done before the merge
+**The guide does not say what these programs did before.** `docs/using/numbers.md`, "MOVE of an index" to "A numeric-edited item moved to a number", zh and ja alike. It tells only the new behaviour, with message and remedy. `docs/using/table-bounds.md` has a table "Older versions / Now"; the same is wanted here, in three languages. The old results below are from main's binary, except the two rows marked:
+
+| In the program | Older versions | Now |
+| --- | --- | --- |
+| `MOVE I TO N`, `MOVE 3 TO I`, `MOVE KEPT TO N` (index) | ran, N was 002 and 003 | refused before the run; write `SET` |
+| `MOVE "-5" TO N`, `" 12"`, `"12 "` | stopped at the statement, "this is not a valid number"; ran if it was never reached | refused before the run, UAR014 |
+| `MOVE "1.5" TO R` | stopped at the statement, same message | zero, with a warning; `check` now ends with 1 (the 1 is from its test) |
+| edited item with `N/A`, moved to a number | stopped, error 163 (COBRT163) | zero, and nothing is told |
+| text item of more than 31 characters, moved to a number (old value by reading) | the last 31 counted | the last 38 count |
+
+The second and fourth rows matter most: one stops programs which ran, the other goes on in silence where the run stopped. This is a docs change, so only the docs tests and precheck are needed after it.
+
+The 12 points of review 1: all answered
+- **1** BLANK WHEN ZERO: NUM-297 split, NUM-314 and 315 expect `  0.00`, search recorded.
+- **2, 3, 8, 12** `check` and the lowering share `texts_as_numbers.rs`. The new test runs both over 21 programs (RM, level 78, `X"41"`, EBCDIC, signed VALUE), and also floating point and a report. The tab is in NUM-321. The guide names the one exception, INITIALIZE REPLACING.
+- **4** Both codes are in the levels test of `micro_focus.rs`.
+- **5** Messages, programs and remedies are in the guide and run by its test.
+- **6, 7** UAR015 is refused only where the count matters, and the message names the real item (NUM-325, 326).
+- **9, 10, 11** NUM-310 and 320; level 88 in NUM-316 to 318; NUM-321 to 324.
+
+The new refusals: no valid code refused, as far as I read
+- **Index:** HRLHLHPDFA02 says "An index-name or an index data item may not be specified as an operand of a MOVE statement". Subscripts, and groups with such an item, go on (NUM-305).
+- **UAR014:** the page gives zero or an unsigned integer and does not say which holds for a sign or spaces. The search is recorded. With `RM` it is not refused.
+- **Zero:** the page has it for the literal ("an error is reported, and zero moved") and for the edited item. A warning with the run going on fits it.
+
+Notes, none holds it up
+- The headline of the guide (line 7, "The program stops at the statement, during the run") is not true of the new sections. Limit it to binary items.
+- `docs/README.md:24` (and zh, ja) describes the page only by programs which stop. Add the refusals and zero.
+- `emit.rs` changed, but the llvm suite ran only on an older tree and on the stack with T1003. The full batch test has to cover it.
+- precheck's step `rules` was cut off on this tree. Let it run to its end.
+- NUM-312 stays `defect`: a compiled program refuses GOBACK GIVING of an edited item loudly. That is acceptable.

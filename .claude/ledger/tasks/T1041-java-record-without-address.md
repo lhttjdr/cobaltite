@@ -2,7 +2,7 @@
 id: T1041
 title: Java, IBM: a record without an address passed to a program that does not use its parameter goes on, run ends
 short: Java：传递无地址的记录
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1

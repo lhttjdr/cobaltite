@@ -2,7 +2,7 @@
 id: T0921
 title: Micro Focus - USE ON INPUT/OUTPUT/I-O/EXTEND, WRITE ADVANCING of line sequential files, status of OPEN OUTPUT of a folder, compiled RELATIVE KEY without VALUE
 short: MF 文件声明部分与写入
-state: blocked
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0921-mf-file-declaratives
@@ -13,7 +13,7 @@ size: M
 estimate_h: 6
 progress: 90
 started: 2026-12-29 04:17
-updated: 2026-12-29 07:08
+updated: 2026-12-29 10:50
 commits: [c2f7b4ab8, 02ff8ca15]
 actual_min: 149
 ---
@@ -43,6 +43,7 @@ Claims to correct with the code: design/files.md, compatibility (README, executi
 - 2026-12-29 04:35 → 2026-12-29 04:46 runtime-engineer (mostly on T0920)
 - 2026-12-29 04:47 → 2026-12-29 06:44 runtime-engineer
 - 2026-12-29 06:50 → 2026-12-29 07:08 runtime-engineer (review 1, written, not compiled)
+- 2026-12-29 10:50 → (open) runtime-engineer
 
 ## Log
 

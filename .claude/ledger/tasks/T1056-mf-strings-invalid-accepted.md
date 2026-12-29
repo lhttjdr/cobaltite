@@ -3,6 +3,7 @@ id: T1056
 title: Strings and functions - invalid forms accepted
 short: 字符串与函数：非法写法未报
 state: review
+commits: [1d73ae95a]
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +12,7 @@ worktree: ../koopa-rs-t0892-audit-strings-functions
 branch: t0892-audit-strings-functions
 depends: [T0892]
 claims: [crates/cobaltite-semantics (STRING, UNSTRING, functions)]
-progress: 80
+progress: 100
 batch: 294
 ---
 
@@ -24,6 +25,7 @@ From the audit T0892 (tasks/T0892-*.md, section Defects, with causes and lines; 
 ## Time
 
 - 2026-12-29 09:23 → 09:31 runtime-engineer
+- 2026-12-29 09:40 → 10:38 runtime-engineer (counted in T1055)
 
 ## Result
 
@@ -32,3 +34,7 @@ Review: the guide and the design name the editions read; a function of the user 
 STF-303 (unsettled): a COMP-5 or COMP-X pointer of 9s which gets more digits than its picture stops the run.
 
 ## Notes for others
+
+## Tests of the commit
+
+The tip, i-00fed5add32d3fd2d: cargo check without warnings; options::dump, strings_cases (309 cases, three ways), json, diagrams, and all of cobaltite-rules, -semantics, -interp, -runtime, -ir, -java, -llvm, -native: 134 binaries, 3583 passed, 0 failed. No whole precheck and no clippy (DEADLINE.md: none before 10:50); its text step: nothing found.

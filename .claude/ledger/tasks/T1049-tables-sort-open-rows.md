@@ -30,7 +30,7 @@ TABLE-009, 055, 104, 190, 191, 196, 197, 215, 229, 263 to 265 of design/cases/ta
 
 - 2026-12-29 08:43 → 09:05 runtime-engineer (the the joined tree of T0979, T0893, T1014, T0980, T0984, and the review of T0980; no machine)
 - 2026-12-29 09:05 → 09:23 runtime-engineer (the rows of this task; no machine)
-- 2026-12-29 09:25 → (open) runtime-engineer (all six patches on the machine i-0171194f330866786)
+- 2026-12-29 09:25 → 10:44 (79 min, with the tables tree of T0893, T0979, T1014, T0980, T0984) runtime-engineer (all six patches on the machine i-0171194f330866786)
 
 ## Result
 
@@ -81,3 +81,10 @@ To look at first on the machine: the Java column of rows 336, 337, 363 to 413 an
 **For cases.md:** "Two tasks of a batch touch one directive: compare their rows for the same program before the join."
 
 **A slip of mine:** another agent had replaced my shared scratch file `t.py`, and I started it four times. It rewrites sources, but each time it stopped at its first file, which did not exist there, so it changed nothing.
+
+### State at 10:44 (after review 1)
+
+- Points answered in f3cb8d19e, which the directives tree has as 8635004dc: NOBOUND alone stops (HRCDRHCDIR1I); DIALECT"ENTCOBOL"; graph `unknown: ["subscript"]`; literals; the guide. RDW comes with T0968.
+- After it: ~/.cobaltite/patches/batch294/join-tables/t1049-corrections-after-f3cb8d19e.patch (native name clash, Java crash with NOBOUND alone, rows, options dump), tested on afc397365 (detached, worktree t1049-open-rows): table_cases 448 of 449 (TABLE-252, corrected in e328ef310), graph_cases, file_cases, ir, native, llvm, graph green.
+- Red there, to correct: design_cases (TABLE-436, a cell with a space at its end); dialect_questions (`is_micro_focus` in environment.rs, lower.rs, strings.rs of cobaltite-ir has to be a rule).
+- `table_cases` had never analysed the program for the graph: it read an empty folder. The patch corrects the harness; four rows are `unknown` then (190, 191, 250, 251).

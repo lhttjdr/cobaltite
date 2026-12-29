@@ -4,6 +4,13 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- a guide page about a changed result has a table: in the program, older versions, now
+- a name or class which changes: did some programs with the old name work before? The guide names them
+- a rule of IBM put into a shared helper: which directives of Micro Focus (ARITHMETIC VSC2, OSVS) reach it, and does a Micro Focus page say the same
+- a value kept before a statement: try an expression with decimals (J / 2) and compare with the same one in DISPLAY
+- a 'can be the same storage' test that leads to a refusal: try it with ordinary LINKAGE items that are not the same
+- a remedy in the guide is tried with the largest and with a negative value
+- MOVE whose source is a function is lowered as a calculation: test it beside MOVE of an item
 - two errors in one statement: a new check put before the statement must not overtake an error which run finds earlier (subscript, argument order); test one pair in each order
 - a check added to a helper: list every phrase that calls it, and try each on the old binary in each dialect
 - a number in a row (length, count) is worked out from the page's rule and compared with the neighbouring rows of the same rule
@@ -136,6 +143,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- before a branch is dropped, read the sentence its comment cites
+- before a point is registered, read the general rules and tables of the statement's own page, not only the status pages
 - a rule switched on for several dialects has a row for each of them, and the remedy named in the guide exists there
 - a WRITE that fails (invalid key) leaves the record area as it was; ask of every effect of a file statement whether it also holds on the path where the statement fails
 - A procedure of SORT left by GO TO or GOBACK, then another SORT.
@@ -173,6 +182,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- a statement which executes through another one (OPEN of a statement which is no query): its error path counts as the execution too
 - each statement which names a connection is tried with a live, an ended and an unknown name, with and without another connection left
 - a scan of a select list that stops at the first FROM must also look for UNION, INTERSECT, MINUS and a WITH clause
 - A point about the source text (tabs, columns): search the vendor's samples for the bytes themselves, in every edition, not only for the word.

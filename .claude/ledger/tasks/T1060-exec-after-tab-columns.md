@@ -2,7 +2,7 @@
 id: T1060
 title: Pro*COBOL blocks behind a tab missed in IBM and GnuCOBOL
 short: 制表符后的 EXEC SQL 可能漏掉
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1
@@ -32,8 +32,11 @@ design/cases/procobol-lines.tsv, PCL-001 to PCL-012 (in the patch).
 
 - 2026-12-29 09:05 → 09:10 runtime-engineer
 - 2026-12-29 09:22 → 10:20 runtime-engineer (T1060 and T0998 together)
+- 2026-12-29 10:33 → 10:43 runtime-engineer (review 2)
 
 ## Result
+
+Review 2 answered by 869ada02c on 4126d5f64: a tab in a literal is USQ052 in every dialect; at `unguaranteed` MF and GC pad (GC to 8 or `--tab-length`), IBM and the default dialect keep x"09". Tests on i-07b21e4471a5edd82: rules all ok, java unspecified 2/2, cli input 55/55, check_for ok, workspace check without warnings.
 
 Commit 5b5bf9356, on the files tree 7f0b5011c; replaces the patch of 09:10 (t1060.patch is the new one). Affected: programs with a block behind a tab in a copybook of COPY, default dialect, IBM and GC, are refused now.
 

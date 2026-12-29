@@ -2,7 +2,8 @@
 id: T1055
 title: Strings and functions - valid forms refused or wrong
 short: 字符串与函数：合法写法被拒
-state: running
+state: review
+commits: [4c865f6b2]
 priority: high
 size: S
 estimate_h: 6
@@ -11,7 +12,7 @@ worktree: ../koopa-rs-t0892-audit-strings-functions
 branch: t0892-audit-strings-functions
 depends: [T0892]
 claims: [crates/cobaltite-interp (UNSTRING, functions), crates/cobaltite-java (functions)]
-progress: 80
+progress: 100
 batch: 294
 ---
 
@@ -26,6 +27,7 @@ From the audit T0892 (tasks/T0892-*.md, section Defects, with causes and lines; 
 - 2026-12-29 08:48 → 08:55 runtime-engineer (reading, probes)
 - 2026-12-29 09:02 → 09:06 runtime-engineer (reading, code written as a script, not applied)
 - 2026-12-29 09:15 → 09:31 runtime-engineer (code, rows, tests, docs)
+- 2026-12-29 09:40 → 10:38 runtime-engineer (T0892, T1055 and T1056 together: review points, rules, tests, commits)
 
 ## Result
 
@@ -60,3 +62,7 @@ Reading only. Both task files say "Never compiled", and there is no commit or te
 10. Minor: "Until now they were accepted" in the guide is history wording. The "Result before" column already says it.
 
 **Table T0892:** my 21 points are answered, by reading the new rows. Not re-read: whether the UNSTRING rule I named is now marked [ANS85] in the design page. Points 1 and 2 need new rows.
+
+## Tests of the commit
+
+cargo check of the workspace without warnings. i-00fed5add32d3fd2d: cobaltite-rules and -interp; i-07b21e4471a5edd82: options::dump, strings_cases (297 cases, three ways), json, diagrams, design_cases, docs_contents, manual_pages, dialect_questions, cobaltite-runtime, -semantics, -java, -llvm, -native: 1742 passed there, 0 failed. No whole precheck and no clippy (DEADLINE.md: none before 10:50); its text step: nothing found.

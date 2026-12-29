@@ -2,17 +2,17 @@
 id: T1029
 title: Micro Focus: a count item behind a variable table is accepted without a word
 short: MF：计数项位于变长表之后
-state: planned
+state: running
 priority: medium
 size: S
 estimate_h: 2
-owner: grammar-engineer
-worktree:
-branch:
+owner: runtime-engineer
+worktree: ../koopa-rs-t1029-odo
+branch: t1029-count-item
 depends: [T0989]
 claims: [crates/cobaltite-semantics]
 progress: 0
-batch: 294
+batch: 295
 ---
 
 ## Brief
@@ -22,6 +22,8 @@ HRLHLHPDF40F general rule 3 forbids an object of DEPENDING ON behind a variable 
 ## Log
 
 ## Time
+
+- 2026-12-29 10:49 → (open) runtime-engineer
 
 ## Result
 

@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1015-extfh-idxformat
 branch: t1015-extfh-idxformat
 depends: [T0695]
 claims: [crates/cobaltite-runtime]
-progress: 95
+progress: 98
 batch: 294
 ---
 
@@ -66,3 +66,9 @@ Your other questions
 - Step `03-t1015.patch` in `~/.cobaltite/patches/batch294/join-files/`, all steps uncommitted in `../koopa-rs-join-files-294`; tests in `commands.txt` there.
 - Review 1: point 1 (`java read`), point 2 (`differs(case, &made, &java)`), point 3 (UFI051, rows IXF-156, 159, 160) and the remarks (remedy in the messages; Net Express is ours) are done.
 - Not examined: `RETRYLOCK` of extfh.cfg against the directive.
+
+## Compiled and tested in the joined tree (runtime-engineer, 2026-12-29 09:04 to 10:45)
+
+- Commit ea2ef2586 on `join-files-294` (`../koopa-rs-join-files-294`), base 6392beb6e; corrections of tests in the last commit of the branch.
+- COBOL 3.2 has rows of its own, IXF-167 to 169, as Java does not translate its files. This commit alone does not compile (`cobaltite-interp/src/lib.rs:253` still asks functions which are fields now); the next one does.
+- Tests: the tip of `join-files-294`, counts in the report to the PM.

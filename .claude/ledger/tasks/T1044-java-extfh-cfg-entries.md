@@ -11,7 +11,7 @@ worktree: ../koopa-rs-join-files-294
 branch: join-files-294
 depends: [T1015]
 claims: [crates/cobaltite-java]
-progress: 95
+progress: 98
 batch: 294
 ---
 
@@ -62,3 +62,9 @@ T1044: **return**, 2 must-fix. Read only, nothing compiled or run. `04-t1044.pat
 8. An `extfh.cfg` in Shift_JIS: `run` stops as it is not UTF-8, Java reads on and garbles the tag in the message. The reading is older than this patch.
 
 **In order**: the rule agrees with mgdirs (SX 4.0 SP2, NX 5.1), HRFLRHEXFH15 and HRFLRHEXFH1C; the search by EXTFH, COBDIR and current folder is the same in Rust and Java; in `main` the refusal comes before the program's first statement; the texts around UFI050 and UFI051 are the same as in `handler.rs`; both points have Java rows at the default, `measured` and `unguaranteed`; the guide's IDXFORMAT example is covered by IXF-111; en, zh and ja agree. No vendor comparison.
+
+## Compiled and tested in the joined tree (runtime-engineer, 2026-12-29 09:04 to 10:45)
+
+- Commit 648081fbb on `join-files-294` (`../koopa-rs-join-files-294`), base 6392beb6e; corrections of tests in the last commit of the branch.
+- Review 1 worked in: check once per translation, the flag only after the check passed, suites tested at both entries, lines without `=`, the guide's list, the message by name and text, IXF-162 to 166. Doubt 7: only programs ask for the method, a known limit in the design. Doubt 8: a file not in UTF-8 is refused as by run. `two_runs.rs` made classes of a second program as the runtime; corrected.
+- Tests: the tip of `join-files-294`, counts in the report to the PM.

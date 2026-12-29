@@ -2,17 +2,17 @@
 id: T0987
 title: Micro Focus: with platform unix P64 is the default (pointers and RETURN-CODE of 8 bytes)
 short: MF：UNIX 上按 64 位处理指针和 RETURN-CODE
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 6
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0987-p64
+branch: t0987-p64-unix
 depends: [T0985, T0967, T0968]
 claims: [rules of directives (P64, NOP64, RTNCODE-SIZE), layouts of POINTER and PROCEDURE-POINTER, RETURN-CODE]
 progress: 0
-batch: 294
+batch: 295
 ---
 
 ## Brief
@@ -22,6 +22,8 @@ Evidence and rule proposal: tasks/T0985 and docs/evidence/micro-focus.md#mf-p64-
 ## Log
 
 ## Time
+
+- 2026-12-29 10:41 → (open) runtime-engineer
 
 ## Result
 

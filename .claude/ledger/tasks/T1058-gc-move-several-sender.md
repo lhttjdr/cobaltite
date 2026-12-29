@@ -2,7 +2,7 @@
 id: T1058
 title: GnuCOBOL - MOVE to several items reads a plain sender again for each
 short: GC：多目标 MOVE 每次重读发送项
-state: blocked
+state: running
 priority: medium
 size: S
 estimate_h: 2
@@ -28,6 +28,7 @@ Found by T1030 (tasks/T1030-*.md, Found 1), measured with cobc 3.2: MOVE x TO b 
 ## Time
 
 - 2026-12-29 09:38 → 10:29 java-engineer (in the waiting times of T1030; stopped, not finished)
+- 2026-12-29 10:50 → (open) java-engineer (code only, no machine)
 
 ## Result
 

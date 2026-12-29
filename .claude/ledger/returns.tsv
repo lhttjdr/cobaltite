@@ -271,3 +271,33 @@ batch	task	first review	cause of each return
 294	T0988	pass	ae2d0b6ec01895cef	part 5253081d9
 295	T0941	return	Java checks a missing parameter before the other operands are evaluated; run names the first error in order
 295	T0960	pass	ad7c25ff31860ed1b	with the corrections on 2871c11e6
+294	T0963	pass	a605c6c273e8b8cae	
+294	T1072	pass	a605c6c273e8b8cae	
+294	T1049	pass	a605c6c273e8b8cae	at 3d372d126
+294	T0968	pass	a605c6c273e8b8cae	
+294	T0892	pass	a590a9906d74e9161	corrected, commits up to 1d73ae95a
+294	T1055	pass	a590a9906d74e9161	corrected, commits up to 1d73ae95a
+294	T1056	pass	a590a9906d74e9161	corrected, commits up to 1d73ae95a
+295	T0945	return	Java loses the sign when a function is moved; the guide's remedy cuts digits; old and new results missing
+295	T0947	return	UFI056 refuses valid code: the OPEN page's own table settles it; read-only file system differs in Rust and Java
+295	T1046	return	a 'can share storage' test refuses ordinary LINKAGE items; decimals of a held subscript are cut; GC evaluates a function after DELIMITED BY once
+295	T1054	return	a605c6c273e8b8cae	LINKAGE items refused in GC
+294	T0933	pass	af878afe54076bd6d	at 60f447a44
+294	T0954	pass	af878afe54076bd6d	at 60f447a44
+294	T0934	pass	af878afe54076bd6d	at 60f447a44
+294	T0909	pass	af878afe54076bd6d	at 60f447a44
+294	T0939	pass	af878afe54076bd6d	at 60f447a44
+295	T0942	return	IBM cutting of 30 digits also reaches ARITHMETIC VSC2 of MF without a page; ** left out; the remedy ARITH(EXTEND) does not work in Java
+295	T1076	return	ad7c25ff31860ed1b	guide: some names worked before
+294	T1060	pass	af878afe54076bd6d	869ada02c
+294	T0916	pass	code passes; the guide needs a table of older and new results before the push
+294	T0893	pass	af878afe54076bd6d	e328ef310
+294	T0979	pass	af878afe54076bd6d	e328ef310
+294	T1014	pass	af878afe54076bd6d	e328ef310
+294	T0980	pass	af878afe54076bd6d	e328ef310
+294	T0984	return	valid RM code refused: p. 107 defines an undeclared data-name of FILE-ID implicitly
+294	T1037	pass	a590a9906d74e9161	73e614ea9
+295	T1039	return	searched says the web, but the web search was cut short; a failed OPEN of a non-query is not counted as execution; end of transaction as CLOSE missing in the guide
+295	T1036	pass	ad7c25ff31860ed1b	with T1040
+295	T1040	pass	ad7c25ff31860ed1b	4ae19bbb7
+294	T0916	pass	a605c6c273e8b8cae	guide table 20bb2c0ef

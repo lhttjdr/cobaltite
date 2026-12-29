@@ -126,6 +126,7 @@ Decisions asked:
 - 2026-12-29 10:29 Return 1 done, on the calls tree as it is now (tree 556c9fda2 with 01 to 09): `joined/10-t1030.patch`, gives tree 2ae403bc0 (verified). i-07b21e4471a5edd82, before the last merge of 7 lines of differences.tsv: `cargo check` of cobaltite-java and -cli without warnings; whole cobaltite-java suite, docs_contents, manual_pages, call_cases, three_ways on the programs of T1030 and the ones beside it: 35 results, 1001 passed, 0 failed.
   - differences.tsv: `zoned_moves_refused#702759ba` (GC; Java translates the program now and stops at the MOVE). messages.tsv: one line for `zoned_moves_refused#c5e455f7`.
   - Not done: precheck (nothing is committed here); three_ways on all programs of this state, running, log `/home/demo/.cobaltite/scratch-moved/T1030/last-ways.log`. A run of 772 programs on the older tree showed about 50 programs whose message has another position in Java; not looked at one by one, no statement of T1030 seen among them.
+- 2026-12-29 10:37 three_ways with all programs on tree 2ae403bc0 (calls tree with 01 to 10): 11 passed, 0 failed; 38502 programs, 1248 differ, each with its line. The 50 messages with another position are gone with that. Left: precheck, with the commit.
 
 ## Time
 

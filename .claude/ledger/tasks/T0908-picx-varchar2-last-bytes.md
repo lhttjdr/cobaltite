@@ -25,3 +25,9 @@ Open point 1 of T0659 (its Result): PIC X(32767) with PICX=VARCHAR2 and NLS_LANG
 ## Log
 
 ## Result
+
+## Notes for others
+
+### Research, 2026-12-29, 2
+
+Rows PLB-060 to 069 (f2db7e0dd); evidence docs/evidence/sql.md#procobol-text-of-32767-bytes. The brief is right: bind by bytes (sizeIsBytes of dpiConn_newVar; vendor/oracle has it for CHAR and RAW). PLB-011 pins ORA-06502 as right and changes; docs/using/input/interpreters.md tells the limit, in three languages. To measure at both databases first.

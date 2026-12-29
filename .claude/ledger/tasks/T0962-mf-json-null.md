@@ -99,12 +99,14 @@ Also: a registered point for the texts of WITH DETAIL (number, prefix, device, o
 - Left: one commit each for T0989, T0988 (part) and T0962 on the merged tree: conflicts with T0974 in `element` of ir/markup.rs and in dialect_questions.tsv (12 here).
 - 2026-12-29 10:23 Commit 6bf9cb7db on 5253081d9 (T0988), ca212ff33 (T0989), 6413924f5. The name of an indicator in the text is compared without its #. Tests on the tip 6bf9cb7db: check without warnings; interp markup, rules, java markup and unspecified, cli compile and check_for: 555 passed. The tip only was run, not each commit. No grammar change, so no golden.
 - 2026-12-29 10:26 Also passed: cli format and graph, semantics uses, runtime, ir (372); precheck text ok. The markup, rules, java and compile runs were on a tree which differs from 6bf9cb7db only in the data of one test of format.rs.
+- 2026-12-29 10:50 Review point corrected in cb783bead, on 6bf9cb7db: subscripts of condition-names are taken again (BOOLEAN and INDICATING, both dialects, tested in run, compiled and Java); JNU-016, 037, 087, JOD-069 and the guides corrected. Found: the compiled case json-null-mf ended with UXJ027 before its end, hidden as `.shows` found "12" in the error message; corrected. Tests: interp and Java markup, all of rules, cli compile (compiled_programs), check_for.
 
 ## Time
 
 - 2026-12-29 09:05 → 2026-12-29 09:26 runtime-engineer
 - 2026-12-29 08:26 → 2026-12-29 08:37 runtime-engineer
 - 2026-12-29 09:29 → 2026-12-29 10:23 runtime-engineer (with T0989 and T0988)
+- 2026-12-29 10:34 → 2026-12-29 10:50 runtime-engineer (the point of the review)
 
 ## Result
 

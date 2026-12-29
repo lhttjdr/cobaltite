@@ -2,17 +2,17 @@
 id: T1004
 title: Micro Focus - VALUE ZERO of an edited item and of its level 88: IF is false after SET
 short: MF：编辑项的 VALUE ZERO
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 1
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1004-t1006
+branch: t1004-t1006
 depends: [T0916]
 claims: [VALUE and level 88 in cobaltite-ir, java]
 progress: 0
-batch: 294
+batch: 295
 ---
 
 ## Brief
@@ -21,7 +21,11 @@ SET of a level 88 with VALUE ZERO (the word) of a numeric-edited item puts the e
 
 ## Log
 
+- 2026-12-29 10:41 runtime-engineer: started without a machine; one worktree and branch for T1004 and T1006
+
 ## Time
+
+- 2026-12-29 10:47 → (open) runtime-engineer
 
 ## Result
 

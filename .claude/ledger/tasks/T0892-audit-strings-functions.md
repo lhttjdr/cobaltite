@@ -2,7 +2,8 @@
 id: T0892
 title: Audit of finished work - STRING, UNSTRING, INSPECT, reference modification, intrinsic functions
 short: 补查：字符串和函数
-state: blocked
+state: review
+commits: [0bf37efc9]
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0892-audit-strings-functions
@@ -12,7 +13,7 @@ claims: [design/cases/strings-functions.tsv]
 size: M
 estimate_h: 2
 actual_min: 40
-progress: 90
+progress: 100
 updated: 2026-12-29
 ---
 
@@ -109,3 +110,7 @@ Scope: I read all 248 programs against their pages, the national rows (201-205) 
 Proposed line for cases.md: "A rule taken from the newest page: is its section also in the older editions, and did a section vanish?"
 
 **09:31**: table corrected after the review (patch batch294/t0892/t0892-review1.patch, on 6392beb6e). Blocked: needs a machine for the columns compiled and java. To run: strings_cases (COBALTITE_WRITE_CASES=1 writes the ways), design_cases, every_form, manual_pages, docs_contents, json, unspecified; packages cobaltite-rules, -runtime, -semantics, -ir, -interp, -java, -llvm, -native; parser diagrams; clippy; precheck. Generated there: crates/cobaltite-java/src/Unspecified.java (COBALTITE_WRITE_UNSPECIFIED=1), crates/cobaltite-rules/tests/options_dump/hashes.tsv (COBALTITE_WRITE_OPTIONS_DUMP=1).
+
+## Tests of the commit
+
+i-00fed5add32d3fd2d: strings_cases 2 (282 cases, each run, compiled and in Java), design_cases 4, docs_contents 3, manual_pages 3: 0 failed. No whole precheck and no clippy (DEADLINE.md: none before 10:50); its text step: nothing found.

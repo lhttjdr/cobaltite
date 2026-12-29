@@ -7,12 +7,12 @@ priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1003-mf-move-floating
+worktree: /home/demo/Workspaces/koopa-rs-t0916-stack
 branch: t1003-mf-move-floating
 depends: [T0993]
 claims: [moves of cobaltite-ir, runtime number.rs, Number.java]
-progress: 70
-batch: 294
+progress: 85
+batch: 295
 ---
 
 ## Brief
@@ -21,6 +21,14 @@ batch: 294
 
 ## Log
 
+- 2026-12-29 10:44 runtime-engineer: NOT COMMITTED, not green; batch 295. Newest state: /home/demo/Workspaces/koopa-rs-t0916-stack (detached, with T0917 in the same tree), copy ~/.cobaltite/patches/batch294/t1003-t0917-on-t0916.patch (on 14717a753, the older T0916).
+  - New since 09:45: MFL-031 (a COMPUTE of one floating item alone runs, `float_alone` in ir/statements.rs, UAR001 keeps the rest); the table and design of t0997 merged and filled in; the guide with old and new results; the rule `run.moved-floats` (MF nearest, GC and IBM toward-zero) in place of questions for the dialect, with PROBE67.
+  - Left: (1) arithmetic_cases.rs does not compile: a quote inside a string of `data_inaccuracies_prwrit`; (2) hashes of options_dump; the lists of files.rs `rules_for_executing` and rm_cobol.rs `run_rules_not_told`; the line of PROBE67 in tests/probe/cobc-3.2-*.txt, which needs a run of cobc: not on the pool machine (`cobc: command not found`), so "measured" in GC-run.toml is not proved yet; (3) crates/cobaltite-java/src/Unspecified.java again (it stands in ~/.cobaltite/t0916/logs/all2.txt between =====U and =====UEND); (4) put onto ca7e10a4b, all suites, precheck, one commit.
+  - Two lines of design/mf-user-functions.md and its table (from t0997) failed design_cases and are corrected in this tree.
+- 2026-12-29 10:48 runtime-engineer: corrected without a machine, NOT COMPILED: the quote; the lists of files.rs and rm_cobol.rs; Unspecified.java; the rule `run.moved-floats` also in unit.rs of cobaltite-java. This replaces points 1, 2 and 3 below, but for the hashes.
+  - PROBE67 run on the devbox with cobc 3.2.0 (libcob: LD_LIBRARY_PATH of the store's gnucobol-3.2-lib): toward-zero for default, ibm, mf, mvs, rm and acu; gcos "other"; cobol85 does not compile. So the rule is "unknown" in GC+COBOL85 and GC+GCOS. A COMP-1 item gets the double rounded to a float (0.1 is 3DCCCCCD), as `Floating::put` has it.
+  - IBM is "nearest" and assumed: `Floating::put` already stores hexadecimal numbers so; no change of behaviour.
+  - Left, on a machine: `COBALTITE_WRITE_OPTIONS_DUMP=1` for hashes.tsv (16 new rows expected, no other); check; all suites; put onto the T0916 commits; precheck; one commit for each task.
 - 2026-12-29 07:12 Research done: commit 9b7a7919d in t0997-mf-research, docs/evidence/micro-focus.md#mf-move-floating.
 - 09:45 runtime-engineer: code, tests, guide and docs written, nothing compiled. Waits for a machine and for the corrected table.
 - 09:31 manual-researcher: case table and design page, 9fc868cae in t0997-mf-research. No code.

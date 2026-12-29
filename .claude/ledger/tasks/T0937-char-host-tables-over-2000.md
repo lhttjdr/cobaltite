@@ -23,3 +23,7 @@ Possible silent wrong result, seen by T0906: a host table of `EXEC SQL VAR ... I
 ## Result
 
 ## Notes for others
+
+### Research, 2026-12-29, 2
+
+Rows PLB-040 to 052 (7f4556d9d); evidence docs/evidence/sql.md#procobol-text-tables-of-a-block. The cause for STRING is another than the brief has: Table 6-1 of the guide maps STRING, VARCHAR and LONG VARCHAR to a PL/SQL table of VARCHAR2, not of CHAR; the comment in crates/cobaltite-description/src/sql/to_database.rs (kinds) and database.rs (TableKind::Char) says the manuals give none, which is wrong. CHAR stays for CHARZ and CHARF. That a VARCHAR table goes as CHAR is read in the code, not run. The measurements needed are listed in the evidence.
