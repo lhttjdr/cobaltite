@@ -6706,3 +6706,66 @@ END PROGRAM M.
 
 --- told
 not supported: DBCS
+=== CTL-283 GnuCOBOL: EXIT SECTION in the last paragraph, with which a PERFORM THRU ends: only a PERFORM of the section comes back (cobc 3.2 -std=default)
+--- status 0 dialect GC run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+FIRST-S SECTION. T0.
+PERFORM S
+DISPLAY "/" WITH NO ADVANCING
+PERFORM A THRU B
+DISPLAY "x" WITH NO ADVANCING STOP RUN.
+S SECTION.
+A.
+DISPLAY "a" WITH NO ADVANCING.
+B.
+DISPLAY "b" WITH NO ADVANCING EXIT SECTION.
+T SECTION.
+T1.
+DISPLAY "t" WITH NO ADVANCING STOP RUN.
+END PROGRAM M.
+--- out
+ab/abt
+=== CTL-284 IBM: EXIT SECTION in a performed paragraph with an empty one after it: only a PERFORM of the section comes back (Enterprise COBOL 6.4 Language Reference, p. 345)
+--- status 0 dialect IBM run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+FIRST-S SECTION. T0.
+PERFORM S
+DISPLAY "/" WITH NO ADVANCING
+PERFORM B
+DISPLAY "x" WITH NO ADVANCING STOP RUN.
+S SECTION.
+A.
+DISPLAY "a" WITH NO ADVANCING.
+B.
+DISPLAY "b" WITH NO ADVANCING IF 1 = 1 EXIT SECTION END-IF.
+E. EXIT.
+T SECTION.
+T1.
+DISPLAY "t" WITH NO ADVANCING STOP RUN.
+END PROGRAM M.
+--- out
+ab/bt
+=== CTL-285 EXIT SECTION before an empty last paragraph, with which a PERFORM THRU ends: only a PERFORM of the section comes back (HRLHLHPDF907 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+PROCEDURE DIVISION.
+FIRST-S SECTION. T0.
+PERFORM S
+DISPLAY "/" WITH NO ADVANCING
+PERFORM A THRU E
+DISPLAY "x" WITH NO ADVANCING STOP RUN.
+S SECTION.
+A.
+DISPLAY "a" WITH NO ADVANCING EXIT SECTION.
+E. EXIT.
+T SECTION.
+T1.
+DISPLAY "t" WITH NO ADVANCING STOP RUN.
+END PROGRAM M.
+--- out
+a/at

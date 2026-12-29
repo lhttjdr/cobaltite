@@ -48,6 +48,7 @@
 | `WHEN JAPANESE`，其中该词是某个项的名称 | MF | 与该项比较 | 运行前拒绝：Micro Focus 保留该词（HRLHLHARES01U005）。请给该项改名 |
 | `SET YES TO FALSE`，其中 `YES` 是 `VALUE "Y" FALSE "N"` | MF, IBM, RM | 拒绝 | `N` |
 | 在 Java 中：其后还有本节其他内容的 `EXIT SECTION`、不带名称的 `GO TO`、`"MF"` 以外的 `PERFORM-TYPE` | MF | 拒绝 | 与 `run` 相同 |
+| 在 Java 中：节的最后一个段落里的 `EXIT SECTION`，由 `PERFORM` 该段落时执行 | 全部 | 返回到该 `PERFORM` | 与 `run` 一样，从该节之后继续执行：只有 `PERFORM` 整个节时才在那里返回 |
 
 第一、第二、第四和第五行也适用于 `--rules GC,GC+IBM` 和 `GC,GC+MVS`。下面这一行只适用于这两者：
 
