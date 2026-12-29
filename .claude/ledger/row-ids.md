@@ -15,10 +15,12 @@
 | MLM | 103 to 119 | T1009 |
 | FILES | 1021 to 1024 | T0922 |
 | FILES | 1025 to 1029 | T1138 |
+| FILES | 1030 to 1037 | T0922 |
 | WHN | 130 to 199 | T1126 |
 | WHN | 200 to 269 | T1137 |
-| WHN | 270 to 279 | T1118 |
+| WHN | 270 to 299 | T1118, T1126 |
 | NUM | 688 to 690 | T1133 (done) |
+| NUM | 691 | T1133 (defect, corrected by T1168) |
 | SHS | 001 to 099 | T1127 |
 | CALLS | 1200 to 1249 | T1118 |
 | MLM | 120 to 139 | T1009 |
@@ -26,6 +28,7 @@
 | MUF | 223 to 319 | T0966 |
 | CALLS | 1250 to 1279 | T0886 |
 | CALLS | 1280 to 1359 | T0997 |
+| CALLS | 1360 to 1379 | T1118 |
 | PGA | 001 to 119 | T1108 |
 | MDV | 200 to 269 | T1001 |
 | UDI | 084 (point) | T1001 |
@@ -49,3 +52,4 @@
 | DAT | 640 to 659 | T1166 |
 | UDT | 076 (point) | T1166 |
 | DAT | 660 to 669 | T1166 |
+| STF | 400 to 422 | T1133 (counters of GnuCOBOL) |

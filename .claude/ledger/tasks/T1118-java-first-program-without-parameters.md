@@ -7,7 +7,7 @@ priority: high
 size: S
 estimate_h: 4
 owner: java-engineer
-worktree: ../koopa-rs-t1118-looks
+worktree: ../koopa-rs-t1118-on-t1126
 branch: t1118-looks
 depends: [T1126]
 claims: []

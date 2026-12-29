@@ -277,3 +277,11 @@ time	task	verb	gate	who	what	back to
 2026-12-30 01:29	T1166	return	design	ab05594eaff884c8f	P anywhere before a decimal point	
 2026-12-30 01:29	T1166	submit	design	a331c280936b3a15e	small: 953684639	
 2026-12-30 01:29	T1166	pass	design	ab05594eaff884c8f	953684639	
+2026-12-30 01:33	T1118	submit	design	afd600a26b88f9628	round 9: round8-design.patch, design-known.patch; 84 programs	
+2026-12-30 01:34	T1118	return	design	a480da8f9d986117e	INITIALIZE against the new rule	
+2026-12-30 01:35	T1133	submit	design	a008d52c6a5d99106	NUM-629 is a known defect like STF-360; the rule itself is T1168	
+2026-12-30 01:35	T1168	submit	design	a008d52c6a5d99106	small: t1133/design-counters.patch	
+2026-12-30 01:35	T1133	pass	design	aaaafc39e35f158cb	NUM-629 split: 027 and 007 stay ok, 98 + 4 a defect	
+2026-12-30 01:36	T1118	submit	design	afd600a26b88f9628	round 10: INITIALIZE by the rule, CALLS-1245, 1363, 1366	
+2026-12-30 01:36	T1118	submit	design	afd600a26b88f9628	round 10, the phrase deleted in three languages	
+2026-12-30 01:36	T1118	pass	design	a480da8f9d986117e	round 10 on condition of the deleted phrase, done and searched	

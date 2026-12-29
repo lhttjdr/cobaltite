@@ -27,6 +27,11 @@ Found by studies/T0739.md, section 8. Check which forms (CURRENT, ALL, a name) t
 
 - 2026-12-30 01:04 procobol-engineer: code, 8 tests, table and docs written; first run in the pool.
 - 2026-12-30 01:19 procobol-engineer: 06cf0fd95. With PostgreSQL 80 odbc tests green; Java sql 495/495; no warnings; precheck red only by faults of the base (below).
+- 2026-12-30 01:29 procobol-engineer: review 1 answered in c9f8cda18 (and b9a476007, the page of ROLLBACK in OES-056), ready for the second reading:
+  1. ended_connections selects by Open::connection, for each connection the loop ended; step 5 of the design corrected; ODD-032, ODD-033 with a test for DISCONNECT and CONNECT RESET.
+  2. CLOSE and GET NEXT RESULT SET after DISCONNECT and CONNECT RESET, with ANSI92ENTRY and without: ODD-034 with its test.
+  3. PostgreSQL 82/82, Java sql 497/497, manual_pages 3/3; design_cases red only by PHV-405 and PHV-407 of the base.
+  4. Affected: nothing beyond the first commit; CLOSE after CONNECT RESET is refused again as on main. DESCRIBE CURSOR goes on.
 
 ## Time
 - 2026-12-30 01:03 → 01:19 procobol-engineer
