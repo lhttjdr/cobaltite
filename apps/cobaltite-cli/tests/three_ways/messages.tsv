@@ -15,9 +15,9 @@ java	 is too small for 	there is no room for 	Java does not name the item
 java	 is used, but 	a record is used, but 	Java does not name the item
 java	 from the address of its record on	 out of bounds for length 	Java shows the exception of its library
 java	 is not within its 	 out of bounds for length 	Java shows the exception of its library
+java	 is not within its 	Rounding necessary	Java shows the exception of its library
 java	a subscript of 	 out of bounds for length 	Java shows the exception of its library
 java	a subscript of 	: Overflow	Java shows the exception of its library
-java	the number of occurrences in 	 out of bounds for length 	Java shows the exception of its library
 java	division by zero	/ by zero	Java shows the exception of its library
 java	division by zero	Division by zero	Java shows the exception of its library
 java	this power has no value	 has no power 	the words for a power without a value
@@ -25,8 +25,6 @@ java	a number has more than 38 digits	Rounding necessary	Java shows the exceptio
 java	an intermediate result has too many digits	a number has more than 	the words for a number with too many digits
 java	 is not a valid argument of the function	 is not from 1601 to 9999	the words for a wrong date
 java	 is not a valid argument of the function	Invalid date 	Java shows the exception of its library
-java	RETURN for 	there is no SORT which can give a record of 	the words for RETURN outside of a SORT
-java	RELEASE for 	there is no SORT to which a record for 	the words for RELEASE outside of a SORT
 java	, which is not described as 	 cannot be called here	Java does not tell why a call does not fit
 java	 of the same run unit has it open 	 of the same run unit has it open 	Java has the path of the file as it was given, run the whole path
 java	File name too long (os error 36)	File name too long	Java shows the exception of its library
@@ -36,3 +34,5 @@ java	PERFORM nested too deeply: 	PERFORM or CALL nested too deeply: the stack of
 java	 whose sign is not valid, to more than one item	 whose characters are not all digits, to 	Java refuses every MOVE of such characters, whatever the number of its targets
 java	 is used, but the program was called without it	, which the program was called without, is used where Java does not find	Java refuses the first program before its first statement, where it does not find whether control gets to the parameter
 java	there is no program "	, which the program was called without, is used where Java does not find	Java refuses the first program before its first statement, where it does not find whether control gets to the parameter
+java	in the description of the input (--input) answers it	the answers of [[calls]] are not for Java	Java reads no description of the input for calls
+java	in the description of the input (--input) answers it	Nothing takes its place in Java; 	Java reads no description of the input for calls

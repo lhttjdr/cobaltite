@@ -6285,8 +6285,10 @@ def object =
     # Enterprise Developer 11.0).
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) ((%at relop) abbreviatedDisjunction)
     | %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONISO2002 ICONMF) abbreviatedSignCondition
-    # TODO Ignoring class condition for now. It's very ambiguous.
-    
+    # A class condition without the identifier: "a class condition without the identifier" is one of the partial
+    # expressions of [MF] HRLHLHPDF903. Only a class-name alone, or after NOT, is taken for an identifier here.
+    | %only(MF) abbreviatedClassCondition
+
     | condition (%not moreArithmeticOp)
     
     | [NOT]
@@ -9605,6 +9607,17 @@ def signCondition =
 end
 
 def abbreviatedSignCondition =  signCondition$test  end
+
+# [MF] In WHEN (HRLHLHPDF903). The marks within %at have the releases of classType, but Micro Focus only: they let an item of
+# another dialect or release have the name, also after NOT, where the mark around all this does not see the word.
+def abbreviatedClassCondition =
+    ( IS [not: NOT] classType
+    | [not: NOT] (%at ( NUMERIC | ALPHABETIC | ALPHABETIC-LOWER | ALPHABETIC-UPPER
+                      | %only(MF>=VC-2.3-U1) (DBCS | KANJI)
+                      | %only(MF>=10) 'JAPANESE'
+                      )) classType
+    )
+end
 
 
 # "The omitted-argument condition determines whether an argument was provided

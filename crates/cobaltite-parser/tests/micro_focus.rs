@@ -553,6 +553,34 @@ fn nchar_extension_of_cobol_3_2_additional_topics_49() {
     assert!(complained.iter().any(|c| c.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 1")), "{complained:?}");
 }
 
+/// A class condition without its operand after WHEN (HRLHLHPDF903), with each class of HRLHLHPDF60H and HRLHLHDBCS0ZU903. An item can have
+/// the name of a class which its dialect does not have.
+#[test]
+fn class_condition_after_when_hrlhlhpdf903_hrlhlhdbcs0zu903() {
+    let source = |item: &str, when: &str| {
+        format!("IDENTIFICATION DIVISION. PROGRAM-ID. P.\nDATA DIVISION. WORKING-STORAGE SECTION.\n01 X PIC X(2).\n{item}PROCEDURE DIVISION.\n\
+                 EVALUATE X WHEN {when} DISPLAY 'T' END-EVALUATE.\nSTOP RUN.\n")
+    };
+    for class in ["NUMERIC", "ALPHABETIC", "ALPHABETIC-LOWER", "ALPHABETIC-UPPER", "DBCS", "KANJI", "JAPANESE"] {
+        for when in [class.to_string(), format!("NOT {class}"), format!("IS {class}"), format!("IS NOT {class}")] {
+            let r = parse(&source("", &when), config("MF", SourceFormat::FREE));
+            assert_eq!(complaints(&r), Vec::<String>::new(), "{when}");
+            assert_eq!(count(r.tree.as_ref().unwrap(), "abbreviatedClassCondition"), 1, "{when}");
+        }
+    }
+    let complained = complaints(&parse(&source("", "KANJI"), config("MF:LEVEL-10", SourceFormat::FREE)));
+    assert!(complained.iter().any(|c| c.contains("which came with Visual COBOL and Enterprise Developer 2.3 Update 1")), "{complained:?}");
+    for dialect in ["GC", "RM"] {
+        for name in ["JAPANESE", "DBCS", "KANJI"] {
+            for when in [name.to_string(), format!("NOT {name}")] {
+                let r = parse(&source(&format!("01 {name} PIC X(2).\n"), &when), config(dialect, SourceFormat::FREE));
+                assert_eq!(complaints(&r), Vec::<String>::new(), "{dialect} {when}");
+                assert_eq!(count(r.tree.as_ref().unwrap(), "abbreviatedClassCondition"), 0, "{dialect} {when}");
+            }
+        }
+    }
+}
+
 /// EOF-1A (GUID-F58A04C3): a character x"1A" ends the source file. Without it, as by default on UNIX, it is a
 /// character as others.
 #[test]

@@ -105,6 +105,20 @@ fn program(name: &str, data: &str, linkage: &str, header: &str, procedure: &str)
     )
 }
 
+/// TRUNC"ACU", which DIALECT"ACU" sets (GUID-04C1CFF2; the notes of Visual COBOL 12.0): a MOVE to COMP-5 cuts the number to the digits of the
+/// picture, which Java does not do yet. The refusal tells the item, the rule and the directive. Without the directive the same program is translated.
+#[test]
+fn moves_to_comp_5_with_trunc_acu_refused_guid_04c1cff2() {
+    let data = "01 C PIC 9(3) COMP-5 VALUE 1.\n01 GA.\n  05 G1 PIC 9(3) COMP-5.\n01 HA.\n  05 G1 PIC 9(5).\n01 E PIC -9(5).";
+    for (name, statement) in [("C", "MOVE 12345 TO C"), ("C", "MOVE FUNCTION ABS(-12345) TO C"), ("G1", "MOVE CORRESPONDING HA TO GA")] {
+        let source = program("ACUMOVE", data, "", "", &format!("MOVE 345 TO G1 OF HA {statement} MOVE C TO E STOP RUN."));
+        let errors = translated_together(&[format!("$SET TRUNC\"ACU\"\n{source}")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        let expected = format!("not supported in Java: MOVE to {name}, which is COMP-5, by the rule run.comp-5-moves = \"picture\", which TRUNC\"ACU\" sets");
+        assert!(!errors.is_empty() && errors.iter().all(|e| e.contains(&expected)), "{statement}: {errors:?}");
+        translated_together(&[source], Dialect::MicroFocus).map(|_| ()).unwrap_or_else(|e| panic!("{statement}: {e:?}"));
+    }
+}
+
 /// Packed numbers without a VALUE are spaces (run.data-without-value = 32, HRCDRHCDIR2L), also
 /// those given to a CALL, in a group of LINKAGE and in a table: MOVE and COMPUTE store into them
 /// without reading what was there, and a program which is called reads the bytes of its parameter
@@ -1519,15 +1533,71 @@ fn run_time_directives_t0216() {
     assert!(errors.iter().any(|e| *e == expected), "{errors:?}");
 }
 
-/// PERFORM-TYPE"OSVS" and those like it (HRCDRHCDIR53) are refused when the program is translated, whether the ends of a
-/// section and of its last paragraph are one place or two.
+/// PERFORM-TYPE"OSVS" and those like it, and "RM" (HRCDRHCDIR53): the end which is reached comes back, whichever PERFORM is the innermost one.
+/// The ends of a section and of its last paragraph are one place or two, by the release. What the interpreter refuses while the program
+/// runs Java refuses at the same place.
 #[test]
-fn perform_type_is_refused_hrcdrhcdir53() {
-    let program = source("PT", "01 N PIC 9 VALUE 0.", "M SECTION.\nM0.\nPERFORM S. STOP RUN.\nS SECTION.\nS1.\nPERFORM S2.\nS2.\nDISPLAY 'S2'.");
-    for value in ["OSVS", "ENTCOBOL", "RM"] {
-        let errors = translated_together(&[format!("$SET PERFORM-TYPE\"{value}\"\n{program}")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
-        assert!(errors.iter().any(|e| e == "not supported in Java: PERFORM-TYPE other than \"MF\""), "{value}: {errors:?}");
+fn perform_type_hrcdrhcdir53() {
+    let data = "01 N PIC 9 VALUE 0.\n01 F PIC X(8) VALUE SPACES.";
+    let programs = [
+        "M SECTION.\nM0.\nPERFORM S. DISPLAY 'BACK'. STOP RUN.\nS SECTION.\nS1.\nPERFORM S2.\nS2.\nDISPLAY 'S2'.",
+        "M.\nPERFORM P THRU C. DISPLAY 'BACK'. STOP RUN.\nP.\nDISPLAY 'P'. PERFORM D. DISPLAY 'NO'.\nC.\nDISPLAY 'C'.\nD.\nDISPLAY 'D'. GO TO C.",
+        // An empty paragraph has an end too, and what is not performed comes to it.
+        "M.\nPERFORM P THRU C. DISPLAY 'BACK'. GO TO E.\nP.\nPERFORM D 3 TIMES. DISPLAY 'P'.\nC.\nD.\nADD 1 TO N. IF N = 3 GO TO C.\nE.\nDISPLAY N.",
+        "M.\nPERFORM P VARYING N FROM 1 BY 1 UNTIL N > 3. DISPLAY 'BACK'. STOP RUN.\nP.\nPERFORM Q. DISPLAY 'NO'.\nQ.\nDISPLAY N. IF N < 9 GO TO P-END.\nP-END.\nDISPLAY 'END'. STOP RUN.",
+        "M SECTION.\nM0.\nPERFORM S. DISPLAY 'BACK'. STOP RUN.\nS SECTION.\nS1.\nPERFORM S2. EXIT SECTION.\nS2.\nDISPLAY 'S2'.\nS3.\nDISPLAY 'NO'.",
+        // Both end at the same place; and a third one.
+        "M.\nPERFORM P THRU Q. DISPLAY 'BACK'. STOP RUN.\nP.\nDISPLAY 'P'. PERFORM Q. DISPLAY 'P2'.\nQ.\nDISPLAY 'Q'.",
+        "M.\nPERFORM P THRU Q. DISPLAY 'BACK'. STOP RUN.\nP.\nDISPLAY 'P'. PERFORM R THRU Q. DISPLAY 'P2'.\nR.\nPERFORM Q. DISPLAY 'R'.\nQ.\nDISPLAY 'Q'.",
+        // Executed again before it came back.
+        "M.\nPERFORM P. DISPLAY 'BACK'. STOP RUN.\nP.\nADD 1 TO N. DISPLAY N. IF N < 3 GO TO M.\nR.\nDISPLAY 'NO'.",
+    ];
+    for (t, set) in ["PERFORM-TYPE\"OSVS\"", "PERFORM-TYPE\"ENTCOBOL\"", "PERFORM-TYPE\"RM\"", "PERFORM-TYPE\"OSVS\" STICKY-PERFORM"].into_iter().enumerate() {
+        for (i, program) in programs.iter().enumerate() {
+            let group = vec![format!("$SET {set}\n{}", source(&format!("PT{t}{i}"), data, program))];
+            check_groups_by(&format!("perform-type-{t}-{i}"), &[group], &[], Dialect::MicroFocus);
+        }
     }
+    let rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus).with_syntax("MF:SX-2.2")).clone();
+    let group = vec![format!("$SET PERFORM-TYPE\"OSVS\"\n{}", source("PTOLD", data, programs[0]))];
+    common::with_rules(rules, || check_groups_by("perform-type-old", &[group], &[], Dialect::MicroFocus));
+    // Not yet: what performs without a PERFORM statement, and what starts elsewhere.
+    for (what, procedure) in [
+        ("DECLARATIVES", "DECLARATIVES.\nON-PF SECTION.\nUSE AFTER ERROR PROCEDURE ON PF.\nD1.\nCONTINUE.\nEND DECLARATIVES.\nM SECTION.\nM0.\nSTOP RUN."),
+        ("ENTRY statements", "M.\nSTOP RUN.\nE.\nENTRY 'EPT'. DISPLAY 'E'. GOBACK."),
+        ("parameterized sections", "display \"before\".\na section(i1 as binary-long).\ndisplay i1."),
+    ] {
+        let program = with_files("PTR", "SELECT PF ASSIGN TO 'ptr.dat'.", "FD PF.\n01 PR PIC X.", data, procedure);
+        let errors = translated_together(&[format!("$SET PERFORM-TYPE\"RM\"\n{program}")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| *e == format!("not supported in Java yet: PERFORM-TYPE other than \"MF\" in a program with {what}")), "{what}: {errors:?}");
+    }
+}
+
+/// UDT068 with `unguaranteed`: a binary item with a value which its PICTURE cannot have is NUMERIC (HRLHLHPDF60H names COMP, COMP-X and COMP-5
+/// for the test), in Java as in `cobaltite run`. Its refusal is in `control_cases` of cobaltite-cli.
+#[test]
+fn numeric_class_of_binary_udt068_hrlhlhpdf60h() {
+    let mut rules = (*cobaltite_semantics::Rules::of(Dialect::MicroFocus)).clone();
+    rules.unspecified.take("UDT068=unguaranteed").unwrap();
+    let test = "IF B NUMERIC DISPLAY 'T' ELSE DISPLAY 'F' END-IF";
+    let program = format!("$SET NOTRUNC\n{}", source("NCB", "01 B PIC S9(4) COMP-5.", &format!("MOVE 20000 TO B. {test}. MOVE 9999 TO B. {test}. STOP RUN.")));
+    common::with_rules(rules, || {
+        assert_eq!(common::interpreted_by(&[program.clone()], Dialect::MicroFocus), "T\nT\n");
+        check_groups_by("numeric-class-of-binary", &[vec![program]], &[], Dialect::MicroFocus);
+    });
+}
+
+/// With PERFORM-TYPE other than "MF" the interpreter goes back into a PERFORM which was left when the one around it came back
+/// (HRCDRHCDIR53: "the return jump taken is the first reached"). Java has no way back there, and ends the run at that place.
+#[test]
+fn perform_type_left_within_another_hrcdrhcdir53() {
+    let program = source("PTLEFT", "01 N PIC 9 VALUE 0.", "M.\nPERFORM P THRU C. DISPLAY 'BACK'. PERFORM E. GO TO D.\nP.\nPERFORM D. DISPLAY 'AFTER D'. STOP RUN.\nC.\nDISPLAY 'C'.\nD.\nDISPLAY 'D'. ADD 1 TO N. IF N = 1 GO TO C.\nE.\nDISPLAY 'E'.");
+    let group = [format!("$SET PERFORM-TYPE\"OSVS\"\n{program}")];
+    assert_eq!(common::interpreted_by(&group, Dialect::MicroFocus), "D\nC\nBACK\nE\nD\nAFTER D\n");
+    let shown = common::java_shown("perform-type-left", &[group.to_vec()], Dialect::MicroFocus).concat();
+    assert!(shown.contains("D\nC\nBACK\nE\nD\n") && !shown.contains("AFTER D"), "{shown}");
+    let theirs = common::java_failures("perform-type-left-text", &[group.to_vec()], Dialect::MicroFocus);
+    assert!(theirs.contains("not supported in Java: a PERFORM which comes back after the one it was executed in"), "{theirs}");
 }
 
 /// COMP"UNPACKED" (T0603): `cobaltite run` refuses reading a COMP item whose digit or sign byte is not one of those of
@@ -3806,7 +3876,7 @@ fn return_code_given_to_a_contained_program_hrlhlhpdf804() {
     // By a name in an item the program is only one which can be called: the run ends when it is, and a note tells it. calls-454
     // is one which finds another program; this is calls-455.
     let by_item = nested("ADD 1 TO A DISPLAY RETURN-CODE").replace("RCN.\nPROCEDURE", "RCN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P PIC X(8) VALUE 'RCS'.\nPROCEDURE");
-    let by_item = by_item.replace("CALL 'RCS' USING RETURN-CODE DISPLAY RETURN-CODE", "CALL P USING RETURN-CODE").replace("S9(9) COMP.", "S9(9) COMP-5.");
+    let by_item = by_item.replace("CALL 'RCS' USING RETURN-CODE DISPLAY RETURN-CODE", "CALL P USING RETURN-CODE");
     assert_eq!(common::interpreted_by(&[by_item.clone()], Dialect::MicroFocus), "+000000004\nENDED WITH 4");
     let classes = translated_together(&[by_item.clone()], Dialect::MicroFocus).unwrap();
     let notes: Vec<String> = classes.iter().flat_map(|c| &c.notes).map(|n| n.text.clone()).collect();
@@ -3824,7 +3894,7 @@ fn mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95() {
                 01 C PIC 9(4) COMP-5 VALUE 1234.\n01 K PIC 9(3) COMP-3 VALUE 45.\n01 V PIC 9(2)V9 COMP-3 VALUE 1.5.\n01 U PIC 9(3) VALUE 8.\n01 W PIC 9(3) COMP VALUE 9.";
     let show = "DISPLAY L ' ' T. DISPLAY B ' ' C ' ' K ' ' V ' ' U ' ' W. ADD 1 TO B. DISPLAY B. STOP RUN.";
     let with = |name: &str, set: &str, data: &str, procedure: &str| format!("$SET {set}\n{}", source(name, data, procedure));
-    let of_java = "CHARSET\"ASCII\" NOMAPNAME PERFORM-TYPE\"MF\" TRUNC ARITHMETIC\"VSC2\"";
+    let of_java = "CHARSET\"ASCII\" NOMAPNAME TRUNC ARITHMETIC\"VSC2\"";
     let groups: Vec<Vec<String>> = ["VSC23", "VSC24", "COBOL370", "COBOL371", "COBOL372", "ENTCOBOL", "OS390"]
         .iter()
         .map(|d| vec![with(&format!("D{d}"), &format!("DIALECT\"{d}\" {of_java} NOOUTDD"), data, show)])
@@ -3841,7 +3911,7 @@ fn mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95() {
         let errors = translated_together(&[with("T", set, "01 Z PIC S9(3) VALUE -12.\n01 K PIC S9(3) COMP-3 VALUE -12.\n01 B PIC S9(4) COMP VALUE -1.\n01 N PIC S9(4) COMP-5 VALUE -1.", procedure)], Dialect::MicroFocus).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(why)), "{set}: {errors:?}");
     };
-    for why in ["CHARSET\"EBCDIC\"", "MAPNAME", "PERFORM-TYPE other than \"MF\""] {
+    for why in ["CHARSET\"EBCDIC\"", "MAPNAME"] {
         refused("DIALECT\"ENTCOBOL\"", "DISPLAY Z UPON CONSOLE. STOP RUN.", why);
     }
     for dialect in ["ENTCOBOL", "OS390"] {

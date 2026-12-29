@@ -29,8 +29,7 @@ const POINTS: &str = "POINTS_OF_FILES";
 /// Every point which an object of CobolFile or KeyedFile asks for, in the order of the codes.
 const POINTS_OF_OBJECTS: [&str; 21] = [
     "UFI019", "UFI020", "UFI021", "UFI022", "UFI024", "UFI025", "UFI028", "UFI030", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038",
-    "UFI045", "UFI046", "UFI047", "UFI049", "URR054", "URR055",
-    "UFI056",
+    "UFI045", "UFI046", "UFI047", "UFI049", "UFI056", "URR054", "URR055",
 ];
 /// [MF] The fields with what is decided at UFI039, UFI040 and UFI041, of HOSTFD (HRCDRHCDIR8S, HRLHLHPDFB02).
 pub(crate) const HOSTFD_NOT_OPEN: &str = "POINT_OF_HOSTFD_NOT_OPEN";

@@ -9,6 +9,9 @@ description: The PM's procedure for the build pool and a batch of Cobaltite - st
 
 - `~/.cobaltite/ec2/pool.sh up | list | spend | down <id>`; never another way to launch. At most 4 machines, 3 hours each, about 10 USD a day in all (Tokyo day): inside these no approval is needed, the limits themselves are the user's. About 0.8 USD an hour for each; four together use the day's money in about 3 hours.
 - Start one when tasks are ready to compile, not before. About 3 tasks a machine; tasks with Oracle together on one, at most 2 with wide builds beside its databases (they take the memory).
+- Before a join: `python3 -I .claude/ledger/codes.py` (point codes) and `python3 -I .claude/ledger/rows.py <base> <worktree> ...` (row ids of the case tables) list what two trees have taken.
+- No machine for a single task. Tasks are written, reviewed by reading and corrected first; then the tasks of one area are joined in one tree, which is compiled and tested once. Exception: a measurement at Oracle that decides how the code must be. (2026-12-29: about 990 calls for single tasks, over 90 % of the cost; 59 % of the first reviews were returns, so much of it ran twice.)
+- Plan the money of a day first: keep back the full test (about 1.50 USD), and start machines for the joined trees in one or two windows.
 - Another one when the load stays above 32 or a machine runs out of memory. Fewer when the load is below about 8 for 15 minutes.
 - Keep about 1 USD of the day for the full test of the batch.
 - Right after `up`, `tools/dev/pool-run.sh --seed <id>`: main is built there once (1 to 3 minutes, 5.6 GB) and every task starts from it. Before any task uses the machine: one that starts without a seed stays without it until `--clean`.

@@ -1753,7 +1753,8 @@ impl<'a> Translator<'a> {
             }
         }
         if !s.has_child("dependingOn") {
-            return names.first().map_or_else(|| unsupported(s), |n| self.jump_to(n));
+            // [MF] Without a name, and no ALTER for it, it is as CONTINUE (HRLHLHPDF909).
+            return names.first().map_or(Ok(Reach::Yes), |n| self.jump_to(n));
         }
         let ends = self.ends.get(&key(&position(s)));
         let on = ends.into_iter().flatten().find_map(|e| match e {
@@ -1781,7 +1782,11 @@ impl<'a> Translator<'a> {
 
     fn jump_to(&mut self, name: &Rc<Tree>) -> Result<Reach> {
         let unit = self.method.unit;
-        match self.jump(unit, name)? {
+        self.jump_as(self.jump(unit, name)?)
+    }
+
+    fn jump_as(&mut self, jump: Jump) -> Result<Reach> {
+        match jump {
             Jump::Restart => {
                 self.method.restarts = true;
                 self.method.line("continue restart;");
@@ -1886,7 +1891,7 @@ impl<'a> Translator<'a> {
             // The main program is not left by EXIT PROGRAM.
             "EXIT" | "EXIT PROGRAM" => return Ok(Reach::Yes),
             "EXIT PARAGRAPH" => return Ok(self.return_from_unit()),
-            "EXIT SECTION" if self.ends_section(self.method.unit) => return Ok(self.return_from_unit()),
+            "EXIT SECTION" => return self.jump_as(self.jump_to_section_end(self.method.unit)),
             "EXIT PERFORM" | "EXIT PERFORM CYCLE" => {}
             _ => return unsupported(s),
         }
@@ -1940,7 +1945,7 @@ impl<'a> Translator<'a> {
         });
         let reach = match self.performed_by(s)? {
             Some(range) => {
-                if let Some(call) = self.call(range) {
+                if let Some(call) = self.call_of(s, range)? {
                     self.method.line(call);
                 }
                 Reach::Yes

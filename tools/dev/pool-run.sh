@@ -7,15 +7,17 @@
 # build pool and runs the command there. Ends with the exit code of the command.
 # The commits are sent too, so tools/dev/precheck.sh runs there as well:
 #   tools/dev/pool-run.sh "$id" ../koopa-rs-<task> 'tools/dev/precheck.sh'
-# <machine> is an id of `~/.cobaltite/ec2/pool.sh list`. The settings of the pool are not in this repository.
+# <machine> is an id of `~/.cobaltite/ec2/pool.sh list`, or "any": the machine where this task ran last, if it has a place,
+# else the one with the fewest runs. Exit code 75: the machine went away during the run; nothing was run again.
+# The settings of the pool are not in this repository.
 #
 # Every task has folders of its own, ~/src-<name> and ~/t-<name> (<name>: the worktree without "koopa-rs-"), but its
 # command sees them as ~/src and ~/t, in a mount namespace of its own: with the same paths and flags as the full test
 # (pool-lane.sh), sccache finds what any task or the full test has compiled. Where the machine has a seed, ~/t starts as
 # the finished build of it, and ~/t-<name> holds only what the task built itself: from outside, look there for the rest
-# in vain. At most 3 cargo builds run at once on a machine (tests are not counted), none with less than 8 GB free.
+# in vain. At most 5 runs and 3 cargo builds at once on a machine, no build with less than 8 GB free.
 set -euo pipefail
-usage() { sed -n '2,18s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+usage() { sed -n '2,20s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 mode=run
 case ${1:-} in
   --seed) mode=seed; shift; [ $# = 1 ] || [ $# = 2 ] || usage
@@ -29,8 +31,15 @@ esac
 # The name becomes a part of paths and of mount options.
 [[ $name =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ ]] || { echo "pool-run: the name $name has other characters than letters, digits, . _ -" >&2; exit 2; }
 keys=${COBALTITE_POOL:-$HOME/.cobaltite/ec2}
-address=$("$keys/pool.sh" list | awk -v id="$id" '$1 == id { print $5 }')
-[ -n "$address" ] || { echo "pool-run: no machine $id in the pool" >&2; exit 2; }
+[ "$id" != any ] || [ "$mode" = run ] || { echo "pool-run: --$mode needs the id of a machine" >&2; exit 2; }
+machines() { "$keys/pool.sh" list | awk -v id="$id" '(id == "any" ? $3 == "running" : $1 == id) && $5 ~ /^[0-9.]+$/ { print $1, $5 }'; }
+up=$(machines)
+if [ -z "$up" ]; then
+  if [ "$id" = any ]; then echo "pool-run: no machine is running in the pool" >&2
+  else echo "pool-run: no machine $id in the pool; \"any\" takes one that runs" >&2; fi
+  exit 2
+fi
+address=${up#* }
 there() {
   ssh -i "$keys/key.pem" -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$keys/pool_hosts" \
     -o HostKeyAlias="$id" -o ConnectTimeout=20 -o ServerAliveInterval=30 "ubuntu@$address" "$@"
@@ -39,7 +48,54 @@ cd "$tree"
 # One run at a time for each worktree: a second one would change the files under the first.
 exec 9>"${TMPDIR:-/tmp}/pool-run-$name.lock"
 flock -n 9 || { echo "pool-run: another run of $name is under way; waiting" >&2; flock 9; }
+# At most 5 runs at once on a machine: more only make every one of them slower. POOL_FIRST=1 (the batch's own run) does not wait.
+locks=${TMPDIR:-/tmp} last=${TMPDIR:-/tmp}/pool-run-$name.machine
+by_load() { # the machines of $up: first the one of the last run, then those with the fewest runs
+  local machine ip i runs before; before=$(cat "$last" 2>/dev/null || true)
+  while read -r machine ip; do
+    runs=0; for i in 1 2 3 4 5; do flock -n "$locks/pool-run-place-$machine-$i.lock" true || runs=$((runs + 1)); done
+    echo "$([ "$machine" = "$before" ] && echo 0 || echo 1) $runs $machine $ip"
+  done <<< "$up" | sort -k1,1n -k2,2n
+}
+if [ "$mode" = run ]; then
+  said= turns=0 asked=$id
+  while :; do
+    while read -r _ runs id address; do
+      [ -z "${POOL_FIRST:-}" ] || break 2
+      for i in 1 2 3 4 5; do
+        exec 8>>"$locks/pool-run-place-$id-$i.lock"
+        if flock -n 8; then break 3; fi
+      done
+    done <<< "$(by_load)"
+    id=$asked
+    [ -n "$said" ] || { said=1; echo "pool-run: 5 runs are under way on $([ "$id" = any ] && echo "each machine" || echo "$id"); waiting for a place" >&2; }
+    sleep 3; turns=$((turns + 1))
+    if [ $((turns % 10)) = 0 ]; then
+      up=$(machines)
+      [ -n "$up" ] || { echo "pool-run: error: while this run waited for a place, $([ "$id" = any ] && echo "the last machine" || echo "$id") went away; nothing was run" >&2; exit 75; }
+    fi
+  done
+  [ -z "$said" ] || echo "pool-run: running now" >&2
+  [ "$asked" != any ] || echo "pool-run: took $id ($runs other runs there)" >&2
+  echo "$id" > "$last"
+fi
 
+# ssh ends with 255 when the connection is lost, but a command can end so too: the list of the pool tells which it was.
+ended() {
+  local code=$1 try list
+  [ "$code" = 255 ] || exit "$code"
+  for try in 1 2 3 4 5 6; do
+    if ! list=$("$keys/pool.sh" list); then echo "pool-run: error: no connection to $id, and the pool cannot be asked whether it is still there" >&2; exit 255; fi
+    if ! grep -q "^$id[[:space:]]" <<< "$list"; then
+      echo "pool-run: error: the machine $id went away during the run (AWS took it back, or it was ended). The run has no result, its files there are lost, and nothing was run again. \"any\" as <machine> takes one that runs." >&2
+      exit 75
+    fi
+    if there -n true 2>/dev/null; then echo "pool-run: ended with 255; $id is there and answers" >&2; exit 255; fi
+    [ "$try" = 6 ] || sleep 5
+  done
+  echo "pool-run: error: $id does not answer, but is still in the pool" >&2; exit 255
+}
+trap 'ended $?' EXIT
 
 # What runs on the machine: box <step> <name> [<command or commit>].
 box=$(cat <<'BOX'
@@ -58,7 +114,8 @@ room() {
   [ "$free" -ge 8192 ] || { say "error: only $((free / 1024)) GB free on the machine, 8 are needed; remove finished tasks (pool-run.sh --clean <machine> <name>): $(cd "$H" && du -sh t-* 2>/dev/null | tr '\n\t' ', ')"; exit 3; }
 }
 
-# cargo of the runs: a build takes one of 3 places. "cargo test" builds in its place and tests without it.
+# cargo of the runs: a build takes one of 3 places. "cargo test" builds in its place and tests without it. What is built
+# already waits for no place: cargo is tried first with a compiler that refuses (sccache below, with POOL_PROBE).
 cargo_with_places() {
   cat > "$P/bin/cargo.$$" <<'CARGO'
 #!/usr/bin/env bash
@@ -92,6 +149,15 @@ place() {
   free=$(df --output=avail -BM "$HOME" | tail -1 | tr -dc 0-9)
   [ "$free" -ge 8192 ] || { echo "error: only $((free / 1024)) GB free on the machine, 8 are needed; nothing was built. Remove finished tasks: pool-run.sh --clean <machine> <name>" >&2; exit 3; }
 }
+built() { # is there nothing to compile? Only for commands that do no more than compile with sccache
+  local probe
+  case $sub in test|t|build|b|check|c|clippy) ;; *) return 1 ;; esac
+  case " ${build[*]} " in *" --doc "*) return 1 ;; esac
+  [ "${RUSTC_WRAPPER:-}" = sccache ] && [ "$(command -v sccache)" = "${BASH_SOURCE[0]%/*}/sccache" ] || return 1
+  probe=("${build[@]}"); case $sub:$norun in test:|t:) probe+=(--no-run) ;; esac
+  POOL_PROBE=1 "$real" "${probe[@]}" >/dev/null 2>&1 </dev/null
+}
+if built; then exec "$real" "$@"; fi
 place
 # What cargo starts must not keep the place (a server of sccache lives on).
 case $sub:$norun in
@@ -99,7 +165,18 @@ case $sub:$norun in
   *) "$real" "$@" 7>&- ;;
 esac
 CARGO
-  chmod +x "$P/bin/cargo.$$"; mv "$P/bin/cargo.$$" "$P/bin/cargo"
+  # Cargo asks the compiler for its version and settings ("-", crate ___) also when nothing is to be compiled, and build
+  # scripts (NUM_JOBS is set for them only) keep what a trial compilation tells them: both get the true answer.
+  cat > "$P/bin/sccache.$$" <<'SCCACHE'
+#!/usr/bin/env bash
+if [ -n "${POOL_PROBE:-}" ] && [ -z "${NUM_JOBS:-}" ]; then
+  case " $* " in *" --crate-name ___ "*) ;; *" --crate-name "*) exit 1 ;; esac
+fi
+exec "$HOME/.cargo/bin/sccache" "$@"
+SCCACHE
+  # An unchanged one keeps its time: cargo asks the compiler again when its wrapper is newer.
+  chmod +x "$P/bin/cargo.$$" "$P/bin/sccache.$$"; mv "$P/bin/cargo.$$" "$P/bin/cargo"
+  if cmp -s "$P/bin/sccache.$$" "$P/bin/sccache"; then rm "$P/bin/sccache.$$"; else mv "$P/bin/sccache.$$" "$P/bin/sccache"; fi
 }
 
 # Runs <script> as this user where <source> is ~/src and <target> (over the build <seed>, if there is one) is ~/t.
@@ -193,7 +270,7 @@ head=$(git rev-parse HEAD) main=$(git rev-parse main) public=$(git remote get-ur
 there -n "[ -d ~/history.git ] || { git clone -q --bare --filter=blob:none $public ~/history.new.$name && mv -T ~/history.new.$name ~/history.git; }
   [ -d ~/src-$name/.git ] || cp -a ~/history.git ~/src-$name/.git
   cd ~/src-$name; git config core.bare false"
-known=$(there -n "git -C ~/src-$name for-each-ref --format='%(objectname)'")
+known=$(there -n "git -C ~/src-$name for-each-ref --format='%(objectname)'; cut -d' ' -f1 ~/src-$name/.git/sent 2>/dev/null || true")
 base=$(git merge-base "$head" "$main")
 sent=$(there -n "cat ~/src-$name/.git/sent 2>/dev/null || true")
 files() { for commit in "$@"; do if git cat-file -e "$commit" 2>/dev/null; then git ls-tree -r "$commit" | awk '$4 !~ /^reference\// && $2 == "blob" { print $3 }'; fi; done | sort -u; }

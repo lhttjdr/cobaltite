@@ -2,17 +2,18 @@
 id: T1040
 title: Pro*COBOL: the ROWID for CURRENT OF is not kept per runtime context
 short: Pro*COBOL：多个上下文时的 CURRENT OF
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 2
 owner: procobol-engineer
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-join-sql2-294
+branch: join-sql2-294
 depends: [T1028]
 claims: [crates/cobaltite-description, crates/cobaltite-java]
-progress: 70
-batch: 294
+progress: 95
+batch: 295
+commits: [4ae19bbb7]
 ---
 
 ## Brief
@@ -38,10 +39,17 @@ G = Pro*COBOL Programmer's Guide 10.2, 12-6, 12-7, 5-12. Rows in design/cases/pr
 - 2026-12-29 LOBs by session added (PCR-110, PST-330). The old binary shows the defect: ROLLBACK of the default connection closed the LOB open at DB1 (ISOPEN 0). javac, precheck.py text clean; no cargo.
 - 2026-12-29 On join-sql-294 as ~/.cobaltite/patches/batch294/join-sql/10-t1040.patch; worktree koopa-rs-join-sql2-294 (tree 1d1f51ee9), tests in commands2.txt. Nothing compiled or run with cargo.
 - 2026-12-29 Locators of another session (`Locator::of`, `locators_of_session`) and `ahead_doubt` by context added; first run in the pool: check without warnings, the test of another session's transactions green.
+- 2026-12-29 10:43 Tests of 08 to 10 (i-00fed5add32d3fd2d, on the tree of join-sql-294): check of the workspace without warnings; description, ir, interp, java, rules and five test files of the cli; Oracle PST2, PST3 and current_of. All green in the end; what was red (RETURNING into a descriptor, PST215) was of 01 to 07 and is corrected there.
+- 2026-12-29 10:43 Review by reading: ASSIGN corrected in sql.md (en, zh, ja), what is new with a database told, the case added to the test of locators, PST-344 (`ahead_doubt` with two contexts) and PST-345 (ASSIGN at a database), green in run, compiled and Java.
+
+- 2026-12-29: on e75cb6586 as branch join-sql3-295, tip 251feb905 (T1024 d3ddb478b, T1036 597e50d83, T1040 251feb905): no conflict, the diffs are the same as reviewed. Not compiled or tested on this base.
 
 ## Time
+- 2026-12-29 09:17 → 10:44 docs-writer, with T1024, T1036 and T1039 in one tree: tests, corrections, commits
 
 ## Result
+
+Commit 4ae19bbb7. Waits for the new main of batch 295.
 Patch: ~/.cobaltite/patches/batch294/t1024/t1040.patch, on t1036.patch.
 - `Session::current_rows` is swapped with the open cursors (`swap_context`, `Contexted`; `swapContext` in Java).
 - Affected: a program with several contexts and a cursor of the same name in more than one; told in docs/using/input/databases.md, CURRENT OF (en, zh, ja).

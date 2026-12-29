@@ -2,7 +2,7 @@
 id: T1000
 title: Micro Focus - ODOOSVS: the length after OCCURS DEPENDING ON is computed when the object changes
 short: MF：ODOOSVS 变长表长度
-state: running
+state: dropped
 priority: high
 size: S
 estimate_h: 5
@@ -12,7 +12,7 @@ branch:
 depends: [T0993]
 claims: [layouts, moves, files of cobaltite-ir, runtime, java]
 progress: 25
-batch: 294
+batch: 295
 ---
 
 ## Brief
@@ -20,6 +20,8 @@ batch: 294
 The rows are in design/cases/mf-directive-values.tsv (worktree koopa-rs-t0993-mf-points), corrected by the review in tasks/T0993. Evidence: docs/evidence/micro-focus.md in 9e6393163. Unknown until the next counted change, UDI014 at the use, not before the run.
 
 ## Log
+
+- 2026-12-29 pm: joined to T1124 (same root); its brief, rows and pages count there.
 - 09:31 manual-researcher: rows classed, 10 rows added (file below). No code.
 
 ## Time
@@ -49,3 +51,9 @@ New rows MDV-154 to 163 in `~/.cobaltite/patches/batch294/mdv-odoosvs-native.tsv
 ## Decisions of the PM (2026-12-29)
 
 - MDV-022 and 079 to 084 count as a change of the item ("when the item is modified"), no UDI014.
+
+## Research (manual-researcher, 2026-12-29, 09:32 to 10:02 for T1000, T1001, T0929, T0947 and T0945 together)
+
+- Evidence `#mf-odoosvs-native-guides` (8a6fee193, t0997-mf-research); rows in ~/.cobaltite/patches/batch294/mdv-odoosvs-native.tsv, last column = class.
+- Changed: MDV-108 runs (was refused by the warning of IBM), MDV-163 replaces 022 and 079 to 084. New: MDV-174, 175, and 176 (VALUE behind a sliding table: COBCH1962 from 6.0 on; before a point; our run shows a space without a word).
+- The list "Not told" (ACCEPT, STRING, ...) of the evidence of t0993 has to go.

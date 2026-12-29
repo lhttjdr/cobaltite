@@ -76,6 +76,6 @@ persist.cbl:12:34: not supported: a file assigned to DYNPRT, which the program n
 persist.cbl:512:33: (5:moveLength) is not within recordBuffer, which has 4 characters
 persist.cbl:566:45: not supported: OBJECTDELETED, as it does not have storage of its own, nor is it a parameter
 picx.cbl:34:22: STORAGEREQUIREMENTS is not defined
-picx32.cbl: not supported: WITH DATA of COBOLPICX with COBOLPICX, whose source does not come before it: the Checker takes the data of COBOLPICX from files which compiling it made, so it is compiled first (15.2.1)
+picx32.cbl:20:23: STORAGEREQUIREMENTS is not defined
 systemd.cbl: BASE is not a class in the CLASS-CONTROL paragraph of SYSTEMDICTIONARY
 vertscrl.cbl: not supported: WITH DATA of VERTICALSCROLLBAR with SCROLLBAR, whose source does not come before it: the Checker takes the data of SCROLLBAR from files which compiling it made, so it is compiled first (15.2.1)

@@ -55,13 +55,13 @@ The length is `X(4) COMP-5`, in programs with addresses of 8 bytes also `X(8) CO
 | before the run | the directive `NLS` | MLT-006 |
 | before the run | a call convention other than 0 and 1024, and with 1024 the point `UCA021` | MLT-051, MLT-068 |
 | at the CALL, at every level | a length which is negative, or goes over the end of the storage | MLT-021, 039, 061 |
-| at the CALL, Java only | a length over the end of a parameter, an argument with `OCCURS DEPENDING ON` (before the run where the length is a literal), a name in an item | MLT-048, 069, 072, 073 |
+| at the CALL, Java only | a length over the end of a parameter, a parameter with `OCCURS DEPENDING ON` in it (before the run where the length is a literal), a name in an item | MLT-048, 069, 072, 073 |
 | at the CALL, the point `UCA042` | a character of two bytes (Shift_JIS, GBK, Big5) whose second byte is a letter that the text routine would change. Without an encoding, or with UTF-8: such a letter behind any byte above 127, if the bytes are not UTF-8. `unguaranteed`: the character, or the letter, stays | MLT-035, 077 |
 | at the CALL, the point `UCA044` | two arguments overlap without being the same storage. `unguaranteed`: byte by byte from the left | MLT-024, 070, 071 |
 
 ## Known limits
 
-- Java: a CALL by a name in an item ends the run; an argument whose length or place depends on `OCCURS DEPENDING ON`, and a length over the end of an item of the `LINKAGE SECTION`, are refused, as the class has no storage behind them.
+- Java: a CALL by a name in an item ends the run; an argument whose place depends on `OCCURS DEPENDING ON`, or whose length does and which is itself a parameter, and a length over the end of an item of the `LINKAGE SECTION`, are refused, as the class has no storage behind them.
 - SET ... TO ENTRY of a routine ends the run.
 - The data flow has `RETURN-CODE` for no CALL.
 - The graph takes the `access` of an argument from the page also if a program in another file has the name of the routine.

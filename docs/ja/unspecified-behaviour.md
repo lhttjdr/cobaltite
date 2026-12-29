@@ -345,6 +345,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT063` | `unspecified.data.empty-control-literal-mf` | unknown | MF | refuse |
 | `UDT064` | `unspecified.data.octal-literal-mf` | unknown | MF | refuse |
 | `UDT065` | `unspecified.data.static-in-copies-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT068` | `unspecified.data.numeric-class-of-binary-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -855,6 +856,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 既定では、何も実行する前にその項目の位置で拒否します。`measured` は MF に実測できる情報源がないので拒否します。
   - `unguaranteed` では、この語がないときと同じく、オブジェクトごと、呼び出しごとのコピーのままになり、警告を出します。
   - 代わりに何を書くか：[使い方](using/methods.md#項目の-static)。
+- `UDT068`（MF）：`COMP`、`COMP-5`、`COMP-X` の項目の値が、バイトでは表せて `PICTURE` では表せないとき、たとえば `PIC S9(4) COMP-5` の 20000 が、`NUMERIC` かどうか。ページはこれらの項目にこの検査を認めていますが、そのときの結果は述べていません（HRLHLHPDF60H）。既定では、プログラムがそこに来たときに拒否します。`unguaranteed` は数字として扱います（[証拠](../evidence/micro-focus.md#mf-numeric-class-of-binary)）。
 - `UNC020`（MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
@@ -1562,7 +1564,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 |---|---|---|---|
 | `URR` | 54 | undefined 5、unspecified 9、unknown 40 | `ISO1985` だけ GC の値 |
 | `UAR` | 18 | undefined 4、unknown 14 | なし |
-| `UDT` | 64 | undefined 6、unknown 58 | GnuCOBOL 3 |
+| `UDT` | 65 | undefined 6、unknown 59 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
 | `UFI` | 50 | undefined 7、unknown 43 | GnuCOBOL 1 |
 | `UCA` | 35 | undefined 5、unspecified 1、unknown 29 | なし |

@@ -43,7 +43,7 @@ fn folder() -> &'static str {
 }
 
 /// SORT and MERGE (HRLHLHPDFC04): the file which fails, not the statement; the text is that of SORT where the program has a
-/// FILE STATUS or a declarative for the file, which SORT does not perform.
+/// FILE STATUS, or for IBM a declarative for the file, which SORT does not perform.
 #[test]
 fn file_of_sort_and_merge_hrlhlhpdfc04() {
     let using = "SORT W ON ASCENDING KEY WR USING F\n  ~G GIVING F.";
@@ -56,15 +56,16 @@ fn file_of_sort_and_merge_hrlhlhpdfc04() {
         };
         one(0, "", "", using, "opening G (@) failed with the status 35");
         one(1, " FILE STATUS S", "", using, "opening G for SORT failed with the status 35");
-        one(2, "", &use_on("G"), using, "opening G for SORT failed with the status 35");
+        // The declarative is performed, and no page tells how the statement goes on after that: it ends the run.
+        let after_use = "not supported: SORT and MERGE after the USE procedure for G came to its end";
+        one(2, "", &use_on("G"), "~SORT W ON ASCENDING KEY WR USING F\n  G GIVING F.", after_use);
         one(5, " FILE STATUS S", "", giving, "opening G for SORT failed with the status 3");
-        one(7, "", "", "MERGE W ON ASCENDING KEY WR USING ~F G\n  GIVING G.", "the records of F are not in the order of the keys of MERGE");
+        one(7, "", "", "MERGE W ON ASCENDING KEY WR USING ~F G\n  OUTPUT PROCEDURE P1.\nSTOP RUN.\nP1.\nRETURN W AT END CONTINUE.", "the records of F are not in the order of the keys of MERGE");
         // Micro Focus does not tell for which files a declarative for a mode is (URR014).
         if dialect == Dialect::Ibm {
-            one(3, "", &use_on("INPUT"), using, "opening G (@) failed with the status 35");
-            // The file was not opened, so it is in no mode.
+            one(3, "", &use_on("INPUT"), "~SORT W ON ASCENDING KEY WR USING F\n  G GIVING F.", after_use);
             one(4, "", &use_on("OUTPUT"), using, "opening G (@) failed with the status 35");
-            one(6, "", &use_on("OUTPUT"), giving, "opening G (@) failed with the status 3");
+            one(6, "", &use_on("OUTPUT"), "~SORT W ON ASCENDING KEY WR USING F\n  GIVING G.", after_use);
         }
     }
 }

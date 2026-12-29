@@ -21,7 +21,10 @@ fn examples() -> Vec<String> {
 
 /// The one example which starts with this text.
 fn starting(text: &str) -> String {
-    let found: Vec<String> = examples().into_iter().filter(|e| e.starts_with(text)).collect();
+    let mut found: Vec<String> = examples().into_iter().filter(|e| e.starts_with(text)).collect();
+    // The same command can stand below two programs.
+    found.sort();
+    found.dedup();
     let [one] = &found[..] else { panic!("{text}: {found:?}") };
     one.clone()
 }
@@ -469,7 +472,7 @@ fn files_of_directives_by_version_hhbuchcomp09_cycobc() {
 #[test]
 fn lines_of_trace_and_enter_hrlhlhdebu08_hrlhlhdebu09_hrlhlhpdf901_hrcdrhcdir71() {
     let f = Folder::new("trace-lines");
-    let (program, command) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. ORDERS."), starting("cobaltite run --dialect MF ORDERS.cbl"));
+    let (program, command) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. ORDERS.\n       DATA DIVISION."), starting("cobaltite run --dialect MF ORDERS.cbl"));
     for statement in ["READY TRACE.", "RESET TRACE.", "ENTER COBOL."] {
         for dialect in ["MF", "IBM", "GC"] {
             let command = command.replace("MF", dialect);
@@ -911,7 +914,7 @@ fn dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a9
 #[test]
 fn directives_in_the_middle_of_a_program_hrcdrhcdir3n_hrcdrhcdir37() {
     let f = Folder::new("middle");
-    let (program, command) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. ORDERS."), starting("cobaltite run --dialect MF ORDERS.cbl"));
+    let (program, command) = (starting("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. ORDERS.\n       ENVIRONMENT DIVISION."), starting("cobaltite run --dialect MF ORDERS.cbl"));
     f.write("ORDERS.cbl", &program);
     f.tells(&command, starting("not supported: opening ORDERS").trim());
     f.tells(&command, quoted().iter().find(|m| m.contains("whose SELECT has")).unwrap());

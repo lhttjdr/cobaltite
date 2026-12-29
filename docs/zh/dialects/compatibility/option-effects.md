@@ -87,7 +87,7 @@
 - Micro Focus 的 `CHECKDIV"ACOS"`（HRCDRHCDIR1U；只有 Visual COBOL 11.0 的页面提到它，Server Express 2.0 和 ReUZE 6.0 的页面没有，网上也没有找到更多内容）：在没有 `ON SIZE ERROR` 的 `DIVIDE` 中，除数为零时商和余数都取被除数的值；没有 `GIVING` 的 `DIVIDE ... INTO` 保持其目标（即被除数）不变（规则 `run.division-by-zero = "dividend"`）。有 `ON SIZE ERROR` 时照常是尺寸错误。其他语句（如 `COMPUTE` 或条件）中没有 `ON SIZE ERROR`、除数又不是非零字面量的除法被拒绝，因为页面只说了商和余数。
 - 12.0 新增的 `CHECKDIV"ILZERO"` 被拒绝：12.0 的 `CHECKDIV` 页面（Z6vC1BSsRIsd7rmAXRBZ4A）和其发行说明都只说它用于“编译为 JVM COBOL 代码时”（没有 `ON SIZE ERROR` 时除以零的结果为 0）。8.0 和 11.0 的 `CHECKDIV`（HRCDRHCDIR1U）和 `TRUNC`（HRCDRHCDIR73）页面既没有它，也没有 `TRUNC"ACU"`。
 - `TRUNC"ACU"` 只出现在 `DIALECT"ACU"` 和 `ACU` 设定的指令中（8.0 的 GUID-338E190E、11.0 的 GUID-04C1CFF2），以及 12.0 的说明中：从 12.0 起，`MOVE` 到 `COMP-5` 项时按十进制截断（累积变更第 23 页）。
-  - 它设定 `run.comp-5-moves = "picture"`：`MOVE`（也包括 `MOVE CORRESPONDING` 和函数的 `MOVE`）把数截断到 `COMP-5` 项图形的位数；算术运算不截断。
+  - 它设定 `run.comp-5-moves = "picture"`：`MOVE`（也包括 `MOVE CORRESPONDING` 和函数的 `MOVE`）把数截断到 `COMP-5` 项图形的位数；算术运算不截断。`cobaltite java` 还不能翻译这样的 `MOVE`，消息会指出数据项和规则的名称。
   - 对于 `COMP`、`BINARY` 和 `COMP-4`，Micro Focus 没有页面说明它做什么。不带截断选项的 ACUCOBOL-GT 采用“full ANSI COBOL rules”，每个数据项只容纳到其图形为止的数（extend 9.2.5、10.0.1 和 10.5.1 的 Truncation Options，BKUSUSCOMPUS2.2.10.1；Visual COBOL 3.0 和 6.0 的 GUID-FEFEB219 列出了这些选项，但没有默认值），所以它设定 `run.binary = "picture"`，与 `TRUNC"ANSI"` 相同。
   - 这两条规则都标为 open：前者在 12.0 之前并非如此，而 12.0 与 11.0 的级别相同；后者只是取自 ACUCOBOL-GT。
   - `MOVE` 到这样的数据项、同时又到同一记录中的其他数据项时会被拒绝，因为该项在其他项之后才得到它的数。
@@ -229,7 +229,7 @@
   - `"1"` 也同样处理。它只在字符不是有效数字时与 `"2"` 不同，而那时无论哪个值程序都会停止。
   - `HOST-NUMMOVE"1"`：对这样的字符不出现错误 163，结果也与大型机不同；没有手册说明结果是什么。在 Server Express 2.0、2.0.11 SP1 和 2.2 SP1 中，不带值的 `HOST-NUMMOVE` 就是 `"1"`。
   - `HOST-NUMCOMPARE"1"`：数据项按重定义为字母数字项的方式比较。两个值都针对 `USAGE DISPLAY` 的整数项与字母数字文字或表意常量的比较（带 `ZWB` 时只针对无符号项），并且 "only affects comparisons where the numeric data item contains nonnumeric data at the time of the comparison"。
-- Micro Focus 的 `PERFORM-TYPE`（HRCDRHCDIR53；Object COBOL 4.1、Server Express 1.0 和 2.0 的 cyadir）：带 `"OSVS"`、`"VSC2"`、`"COBOL370"`、`"ENTCOBOL"` 和 `"OS390"`，以及带 `"RM"` 时，过程的结尾从在那里结束且尚未返回的任何 `PERFORM` 返回，最后一个优先：每个这样的结尾有一个桶，`PERFORM` 填入，结尾取出并清空（HRCDRHCDIR6T）。因此从内层 `PERFORM` 用 `GO TO` 跳到外层的结尾时，从外层返回，而默认的 `"MF"` 则继续执行。在手册没有说明会发生什么之处程序停止：在同一处结束的 `PERFORM` 多于两个（`"RM"` 为一个）时；以及 `PERFORM` 在返回之前再次执行时，例如用 `GO TO` 跳出其范围又跳回时。从 Server Express 4.0 SP2 起，节的结尾和其最后一个段落的结尾是不同处，各有自己的桶。在此之前（level 11 及以下、Net Express 4.0 和 Server Express 4.0 SP1），除 `"RM"` 外它们是同一处：在该段落的结尾，两者的 `PERFORM` 中最后一个返回（[依据](../../evidence/micro-focus.md#mf-perform-type-section-ends)）。只有 `DIALECT"MVS"` 的页面提到的 `PERFORM-TYPE"MVS"`（HRCDRHCDIRB8；Visual COBOL 11.0、Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 `PERFORM-TYPE` 页面都没有它）被拒绝。Java 拒绝 `"MF"` 以外的值。
+- Micro Focus 的 `PERFORM-TYPE`（HRCDRHCDIR53；Object COBOL 4.1、Server Express 1.0 和 2.0 的 cyadir）：带 `"OSVS"`、`"VSC2"`、`"COBOL370"`、`"ENTCOBOL"` 和 `"OS390"`，以及带 `"RM"` 时，过程的结尾从在那里结束且尚未返回的任何 `PERFORM` 返回，最后一个优先：每个这样的结尾有一个桶，`PERFORM` 填入，结尾取出并清空（HRCDRHCDIR6T）。因此从内层 `PERFORM` 用 `GO TO` 跳到外层的结尾时，从外层返回，而默认的 `"MF"` 则继续执行。在手册没有说明会发生什么之处程序停止：在同一处结束的 `PERFORM` 多于两个（`"RM"` 为一个）时；以及 `PERFORM` 在返回之前再次执行时，例如用 `GO TO` 跳出其范围又跳回时。从 Server Express 4.0 SP2 起，节的结尾和其最后一个段落的结尾是不同处，各有自己的桶。在此之前（level 11 及以下、Net Express 4.0 和 Server Express 4.0 SP1），除 `"RM"` 外它们是同一处：在该段落的结尾，两者的 `PERFORM` 中最后一个返回（[依据](../../evidence/micro-focus.md#mf-perform-type-section-ends)）。只有 `DIALECT"MVS"` 的页面提到的 `PERFORM-TYPE"MVS"`（HRCDRHCDIRB8；Visual COBOL 11.0、Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 `PERFORM-TYPE` 页面都没有它）被拒绝。Java 也有这些值，但不用于有 `DECLARATIVES`、`ENTRY` 或带参数的节的程序；如果一个 `PERFORM` 在包含自己的 `PERFORM` 之后才返回，程序在该处停止。
 - Micro Focus 的 `ODOSLIDE`：布尔数据项与可变长表在同一记录中的以下情形在运行之前被拒绝：
   - 布尔数据项在这样的表之后（2.1 到 11.0 的 GUID-653C3E8B；5.0 起的 HRCDRHCDIR4N）；
   - 任何数据项在含有布尔数据项的这样的表之后（GUID-653C3E8B）；
@@ -468,7 +468,7 @@
 | 不带值的 `STICKY-LINKAGE`（HRCDRHCDIR6S）：2.1 至 2.2 Update 1，`"ENTCOBOL"` 和 `"OS390"` 除外 | 带参数的程序被拒绝（`UDI075`），因为其页面只有 `"1"` 和 `"2"`；在 `DIALECT` 后面写上其中一个即可。 |
 | `"ENTCOBOL"` 的 `PRESERVECASE`：到 2.3 为止的默认值（HRCDRHCDIRC9） | `XML GENERATE` 的名称保留大小写，除非在 `DIALECT` 之前或之后给出 `NOPRESERVECASE`。 |
 | `CHARSET"EBCDIC"`（HRCDRHCDIR1Q） | 与单独给出时相同。 |
-| 对于 `cobaltite java` | 那里拒绝 `CHARSET"EBCDIC"`、`MAPNAME`、`PERFORM-TYPE` 和 `NOTRUNC`，以及同名方言的 `ARITHMETIC"ENTCOBOL"` 和 `"OS390"`。在 `DIALECT` 后面写 `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC`，这两个方言再加 `ARITHMETIC"VSC2"`，就可以翻译。 |
+| 对于 `cobaltite java` | 那里拒绝 `CHARSET"EBCDIC"`、`MAPNAME` 和 `NOTRUNC`，以及同名方言的 `ARITHMETIC"ENTCOBOL"` 和 `"OS390"`。在 `DIALECT` 后面写 `CHARSET"ASCII" NOMAPNAME TRUNC`，这两个方言再加 `ARITHMETIC"VSC2"`，就可以翻译。 |
 | `FDCLEAR`（HRCDRHCDIR35），连同 `DEFAULTBYTE"0"` | 每次 `WRITE` 之后记录区是 `LOW-VALUES`，键无效时除外。 |
 | `HOSTFD`（HRCDRHCDIR8S），在页面上有它的版本中 | 与单独给出时一样：记录区只在文件打开期间存在。 |
 | `FCDCAT` | 省略，见上文。 |

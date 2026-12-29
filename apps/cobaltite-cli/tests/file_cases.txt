@@ -11452,8 +11452,9 @@ rewrite without read 43
 write in i-o 48
 write closed 48
 rewrite closed 49
-=== FILES-793 too-short-ibm: IBM, UFI056 unguaranteed: the state of the file comes before the length of a record which is too short (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471)
+=== FILES-793 too-short-ibm: IBM, UFI056 and URR060 unguaranteed: the state of the file comes before the length of a record which is too short (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471)
 --- status 0 dialect IBM run yes compiled yes java yes
+--- unguaranteed URR060
 --- unguaranteed UFI056
 --- source
 identification division.
@@ -11595,8 +11596,9 @@ NAM
 OK 
 SET
 END
-=== FILES-798 too-short-varying-mf: MF, UFI056 unguaranteed: the state of the file comes before a length outside of RECORD VARYING (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLPDF613U908)
+=== FILES-798 too-short-varying-mf: MF, UFI056 and URR060 unguaranteed: the state of the file comes before a length outside of RECORD VARYING (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLPDF613U908)
 --- status 0 dialect MF run yes compiled yes java yes
+--- unguaranteed URR060
 --- unguaranteed UFI056
 --- source
 identification division.
@@ -11639,8 +11641,9 @@ write in i-o 48
 write closed 48
 rewrite closed 49
 --- told warning: UFI056 unspecified.files.state-or-length
-=== FILES-799 too-short-relative-ibm: IBM, UFI056 unguaranteed: the state of a relative file comes before the length of a record which is too short (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471)
+=== FILES-799 too-short-relative-ibm: IBM, UFI056 and URR060 unguaranteed: the state of a relative file comes before the length of a record which is too short (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471)
 --- status 0 dialect IBM run yes compiled yes java yes
+--- unguaranteed URR060
 --- unguaranteed UFI056
 --- source
 identification division.
@@ -11681,8 +11684,9 @@ write in i-o 48
 write closed 48
 rewrite closed 49
 --- told warning: UFI056 unspecified.files.state-or-length
-=== FILES-800 state-or-length-write-ibm: IBM: WRITE of a record which is too short to a file which is not open: no page tells which status it has (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471)
+=== FILES-800 state-or-length-write-ibm: IBM, URR060 unguaranteed: WRITE of a record which is too short to a file which is not open: no page tells which status it has (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471)
 --- status stops dialect IBM run yes compiled yes java yes
+--- unguaranteed URR060
 --- source
 identification division.
 program-id. M.
@@ -11705,8 +11709,9 @@ goback.
 --- out
 before
 --- told not supported: WRITE of a record whose length is not valid for the file F, which is not open for it (UFI056 unspecified.files.state-or-length
-=== FILES-801 state-or-length-output-mf: MF: REWRITE with a length outside of RECORD VARYING in a file which is open for output: no page tells which status it has (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLPDF613U908)
+=== FILES-801 state-or-length-output-mf: MF, URR060 unguaranteed: REWRITE with a length outside of RECORD VARYING in a file which is open for output: no page tells which status it has (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLPDF613U908)
 --- status stops dialect MF run yes compiled yes java yes
+--- unguaranteed URR060
 --- source
 identification division.
 program-id. M.
@@ -11729,8 +11734,9 @@ goback.
 --- out
 write 00
 --- told not supported: REWRITE of a record whose length is not valid for the file F, which is not open for it (UFI056 unspecified.files.state-or-length
-=== FILES-802 state-or-length-read-mf: MF: REWRITE with a length outside of RECORD VARYING without a READ: no page tells which status it has (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLPDF613U908)
+=== FILES-802 state-or-length-read-mf: MF, URR060 unguaranteed: REWRITE with a length outside of RECORD VARYING without a READ: no page tells which status it has (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLPDF613U908)
 --- status stops dialect MF run yes compiled yes java yes
+--- unguaranteed URR060
 --- source
 identification division.
 program-id. M.
@@ -11753,8 +11759,9 @@ goback.
 --- out
 write 00
 --- told not supported: REWRITE of a record whose length is not valid for the file F, for which no record was read (UFI056 unspecified.files.state-or-length
-=== FILES-803 state-or-length-write-relative-ibm: IBM: WRITE of a record which is too short to a relative file which is open for input: no page tells which status it has (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471)
+=== FILES-803 state-or-length-write-relative-ibm: IBM, URR060 unguaranteed: WRITE of a record which is too short to a relative file which is open for input: no page tells which status it has (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471)
 --- status stops dialect IBM run yes compiled yes java yes
+--- unguaranteed URR060
 --- source
 identification division.
 program-id. M.
@@ -11777,8 +11784,9 @@ goback.
 --- out
 write 00
 --- told not supported: WRITE of a record whose length is not valid for the file F, which is not open for it (UFI056 unspecified.files.state-or-length
-=== FILES-804 state-or-length-read-relative-mf: MF: REWRITE with a length outside of RECORD VARYING in a relative file without a READ: no page tells which status it has (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLPDF613U908)
+=== FILES-804 state-or-length-read-relative-mf: MF, URR060 unguaranteed: REWRITE with a length outside of RECORD VARYING in a relative file without a READ: no page tells which status it has (HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLPDF613U908)
 --- status stops dialect MF run yes compiled yes java yes
+--- unguaranteed URR060
 --- source
 identification division.
 program-id. M.
@@ -11801,8 +11809,9 @@ goback.
 --- out
 write 00
 --- told not supported: REWRITE of a record whose length is not valid for the file F, for which no record was read (UFI056 unspecified.files.state-or-length
-=== FILES-805 state-or-length-linage-ibm: IBM: WRITE with a length outside of RECORD VARYING to a file with LINAGE which is not open: no page tells which status it has (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471)
+=== FILES-805 state-or-length-linage-ibm: IBM, URR060 unguaranteed: WRITE with a length outside of RECORD VARYING to a file with LINAGE which is not open: no page tells which status it has (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471)
 --- status stops dialect IBM run yes compiled yes java yes
+--- unguaranteed URR060
 --- source
 identification division.
 program-id. M.

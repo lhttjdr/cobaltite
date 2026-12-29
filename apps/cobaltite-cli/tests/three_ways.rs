@@ -603,13 +603,16 @@ fn programs_are_found_in_the_text_of_tests() {
         fn three() { assert_eq!(1, 1); }
         #[test]
         fn four() { for a in [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29] { for b in [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29] { for c in [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29] { for d in [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29] { let _ = a; } } } } }
+        const RUNTIME: [(&str, &str); 1] = [("Cobol", cobaltite_java::RUNTIME)];
+        #[test]
+        fn five() { for (name, text) in RUNTIME { elsewhere::write(name, text); } elsewhere::run(&program("DISPLAY 5."), "GC"); }
         fn not_a_test() { elsewhere::run(&program("DISPLAY 3."), "GC"); }
     "##;
     fs::write(root.join("a.rs"), text).unwrap();
     let corpus::Programs { found, without, cut } = corpus::of_file(&root, &root.join("a.rs"));
     assert_eq!((without, cut), (vec!["a.rs::three".to_string(), "a.rs::four".to_string()], vec!["a.rs::four".to_string()]), "what is not found is told");
     let shown: Vec<String> = found.iter().map(|f| format!("{} {} {:?}", f.place, f.sources.iter().map(|s| s.lines().last().unwrap()).collect::<Vec<_>>().join(" + "), f.dialects)).collect();
-    assert_eq!(shown, ["a.rs::one DISPLAY 1. {\"GC\"}", "a.rs::one DISPLAY 2. {\"GC\"}", "a.rs::two CALL 'S'. + PROGRAM-ID. S. {}"]);
+    assert_eq!(shown, ["a.rs::one DISPLAY 1. {\"GC\"}", "a.rs::one DISPLAY 2. {\"GC\"}", "a.rs::two CALL 'S'. + PROGRAM-ID. S. {}", "a.rs::five DISPLAY 5. {\"GC\"}"]);
     for (name, text) in [("a.cbl", "A"), ("a.args", "--dialect MF"), ("b.cbl", "B"), ("c.cbl", "C"), ("c.toml", ""), ("d.cbl", "D"), ("d.args", "--dialect MF --sql oracle")] {
         fs::write(root.join("programs").join(name), text).unwrap();
     }

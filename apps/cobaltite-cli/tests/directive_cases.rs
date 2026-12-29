@@ -289,7 +289,7 @@ fn the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s() 
         if let Some((status, out)) = java {
             let made = javac(&folder, None, &java_files(&folder));
             assert!(made.status.success(), "{name}: {}", shown(&made));
-            fits("java", &Command::new("java").args(["-cp", ".", "Main"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap(), status, out);
+            fits("java", &Command::new("java").args(["-XX:-UsePerfData", "-cp", ".", "Main"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap(), status, out);
         }
     };
     let same = |name: &str, source: &str, out: &str| does(name, source, 0, out, Some((0, out)));

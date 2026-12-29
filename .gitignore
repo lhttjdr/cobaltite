@@ -21,3 +21,4 @@ apps/cobaltite-gui/src-tauri/gen/schemas/
 
 # The names of the programs which `cobaltite analyze` keeps next to a project (docs/ai/graph-export/units.md).
 .cobaltite-analyze/
+__pycache__/

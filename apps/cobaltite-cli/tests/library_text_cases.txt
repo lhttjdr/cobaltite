@@ -2079,7 +2079,7 @@ start
 --- told
 not supported: CALL X"F5" with an item for array which is shorter than its 8 bytes (HRCLRHCALL75)
 === mlt-072 a group with OCCURS DEPENDING ON (HRCLRHCALL53)
---- status 0 dialect MF compiled yes java refused
+--- status 0 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -2094,8 +2094,36 @@ display v
 stop run.
 --- out
 3ABC
+=== mlt-072-parameter a parameter with OCCURS DEPENDING ON (HRCLRHCALL53)
+--- status 0 dialect MF compiled yes java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v.
+  03 k pic 9 value 3.
+  03 e pic x occurs 1 to 5 depending on k.
+procedure division.
+move "abc" to v(2:3)
+call "SUB" using v
+display v
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 p.
+  03 n pic 9.
+  03 e pic x occurs 1 to 5 depending on n.
+procedure division using p.
+call "CBL_TOUPPER" using p by value 4
+goback.
+end program SUB.
+--- out
+3ABC
 --- java
-CALL "CBL_TOUPPER" with V, whose place or length depends on an OCCURS DEPENDING ON or can be none
+CALL "CBL_TOUPPER" with P, whose place or length depends on an OCCURS DEPENDING ON or can be none
 === mlt-049-item a program of the user with the name, called by an item (HRLHLHPDF804 HRCLRHCALL18)
 --- status 0 dialect MF compiled yes java yes
 identification division.

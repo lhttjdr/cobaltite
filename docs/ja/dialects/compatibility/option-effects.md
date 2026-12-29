@@ -98,7 +98,7 @@
 - Micro Focus の `CHECKDIV"ACOS"`（HRCDRHCDIR1U。これを挙げているのは Visual COBOL 11.0 のページだけで、Server Express 2.0 と ReUZE 6.0 のページにはなく、ウェブでもそれ以上は見つかりませんでした）：`ON SIZE ERROR` のない `DIVIDE` で除数がゼロのとき、商と剰余は被除数の値になります。`GIVING` のない `DIVIDE ... INTO` は対象（被除数）をそのままにします（規則 `run.division-by-zero = "dividend"`）。`ON SIZE ERROR` があればいつもどおりサイズエラーです。ほかの文（`COMPUTE` や条件など）で `ON SIZE ERROR` がなく、除数がゼロでないリテラルでもない除算は、ページが商と剰余のことしか述べていないため拒否します。
 - 12.0 で加わった `CHECKDIV"ILZERO"` は拒否されます：12.0 の `CHECKDIV` のページ（Z6vC1BSsRIsd7rmAXRBZ4A）もリリースノートも「JVM COBOL コードにコンパイルする場合」だけを述べています（`ON SIZE ERROR` がないときのゼロ除算の結果は 0）。8.0 と 11.0 の `CHECKDIV`（HRCDRHCDIR1U）と `TRUNC`（HRCDRHCDIR73）のページには、これも `TRUNC"ACU"` もありません。
 - `TRUNC"ACU"` は `DIALECT"ACU"` と `ACU` が設定する指令（8.0 の GUID-338E190E、11.0 の GUID-04C1CFF2）と 12.0 のノートにしかありません。ノートによれば、12.0 からは `COMP-5` 項目への `MOVE` で数が 10 進で切り捨てられます（Cumulative Changes の 23 ページ）。
-  - これは `run.comp-5-moves = "picture"` を設定します：`MOVE`（`MOVE CORRESPONDING` と関数の `MOVE` も）は数を `COMP-5` 項目のピクチャの桁数に切り捨てます。算術演算は切り捨てません。
+  - これは `run.comp-5-moves = "picture"` を設定します：`MOVE`（`MOVE CORRESPONDING` と関数の `MOVE` も）は数を `COMP-5` 項目のピクチャの桁数に切り捨てます。算術演算は切り捨てません。`cobaltite java` はこの `MOVE` をまだ翻訳しません。メッセージは項目と規則の名前を示します。
   - `COMP`、`BINARY`、`COMP-4` に対して何をするかは、Micro Focus のどのページにもありません。切り捨てオプションのない ACUCOBOL-GT は「full ANSI COBOL rules」で、各項目はピクチャまでの数を持ちます（extend 9.2.5、10.0.1、10.5.1 の Truncation Options、BKUSUSCOMPUS2.2.10.1。Visual COBOL 3.0 と 6.0 の GUID-FEFEB219 はオプションを挙げますが、デフォルトは挙げていません）。そこで `run.binary = "picture"` を設定し、`TRUNC"ANSI"` と同じになります。
   - どちらの規則も open です：前者は 12.0 より前はそうではなく、12.0 は 11.0 と同じレベルです。後者は ACUCOBOL-GT から取っただけです。
   - そのような項目と、同じレコードの他の項目への `MOVE` は拒否されます。その項目は他の項目より後に数を受け取るからです。
@@ -240,7 +240,7 @@
   - `"1"` も同じように受け付けます。`"2"` と違うのは文字が有効な数値でないときだけで、そのときはどちらの値でもプログラムが停止します。
   - `HOST-NUMMOVE"1"`：そのような文字でエラー 163 は出ず、結果はメインフレームと同じではありません。どうなるかを述べるマニュアルはありません。Server Express 2.0、2.0.11 SP1、2.2 SP1 では、値のない `HOST-NUMMOVE` は `"1"` です。
   - `HOST-NUMCOMPARE"1"`：項目は英数字に再定義したものとして比較されます。どちらの値も、`USAGE DISPLAY` の整数項目と英数字定数または表意定数との比較が対象で（`ZWB` では符号なし項目だけ）、"only affects comparisons where the numeric data item contains nonnumeric data at the time of the comparison" です。
-- Micro Focus の `PERFORM-TYPE`（HRCDRHCDIR53；Object COBOL 4.1、Server Express 1.0 と 2.0 の cyadir）：`"OSVS"`、`"VSC2"`、`"COBOL370"`、`"ENTCOBOL"`、`"OS390"`、および `"RM"` では、手続きの終わりは、そこで終わってまだ戻っていないどの `PERFORM` からも戻り、最後のものが先です：そのような終わりにはそれぞれバケットがあり、`PERFORM` が格納し、終わりが読み取ってクリアします（HRCDRHCDIR6T）。そのため、内側の `PERFORM` から外側の終わりへの `GO TO` は外側から戻りますが、デフォルトの `"MF"` では先へ進みます。マニュアルが何が起こるかを示していないところでは、プログラムを停止させます：同じ場所で終わる `PERFORM` が二つ（`"RM"` では一つ）より多いとき；`PERFORM` が戻る前に再び実行されたとき（範囲の外へ `GO TO` してまた戻った場合など）。Server Express 4.0 SP2 からは、節の終わりとその最後の段落の終わりは別の場所で、それぞれにバケットがあります。それより前（level 11 まで、Net Express 4.0、Server Express 4.0 SP1）では、`"RM"` を除いて同じ場所です：段落の終わりで、両方の `PERFORM` のうち最後のものが戻ります（[根拠](../../evidence/micro-focus.md#mf-perform-type-section-ends)）。`DIALECT"MVS"` のページだけが挙げる `PERFORM-TYPE"MVS"`（HRCDRHCDIRB8。Visual COBOL 11.0、Object COBOL 4.1、Server Express 1.0 から 2.2 SP1 の `PERFORM-TYPE` のページにはない）は拒否します。Java は `"MF"` 以外を拒否します。
+- Micro Focus の `PERFORM-TYPE`（HRCDRHCDIR53；Object COBOL 4.1、Server Express 1.0 と 2.0 の cyadir）：`"OSVS"`、`"VSC2"`、`"COBOL370"`、`"ENTCOBOL"`、`"OS390"`、および `"RM"` では、手続きの終わりは、そこで終わってまだ戻っていないどの `PERFORM` からも戻り、最後のものが先です：そのような終わりにはそれぞれバケットがあり、`PERFORM` が格納し、終わりが読み取ってクリアします（HRCDRHCDIR6T）。そのため、内側の `PERFORM` から外側の終わりへの `GO TO` は外側から戻りますが、デフォルトの `"MF"` では先へ進みます。マニュアルが何が起こるかを示していないところでは、プログラムを停止させます：同じ場所で終わる `PERFORM` が二つ（`"RM"` では一つ）より多いとき；`PERFORM` が戻る前に再び実行されたとき（範囲の外へ `GO TO` してまた戻った場合など）。Server Express 4.0 SP2 からは、節の終わりとその最後の段落の終わりは別の場所で、それぞれにバケットがあります。それより前（level 11 まで、Net Express 4.0、Server Express 4.0 SP1）では、`"RM"` を除いて同じ場所です：段落の終わりで、両方の `PERFORM` のうち最後のものが戻ります（[根拠](../../evidence/micro-focus.md#mf-perform-type-section-ends)）。`DIALECT"MVS"` のページだけが挙げる `PERFORM-TYPE"MVS"`（HRCDRHCDIRB8。Visual COBOL 11.0、Object COBOL 4.1、Server Express 1.0 から 2.2 SP1 の `PERFORM-TYPE` のページにはない）は拒否します。Java もこれらの値に対応しますが、`DECLARATIVES`、`ENTRY`、パラメーター付きの節があるプログラムでは拒否し、`PERFORM` が自分を実行した `PERFORM` より後に戻る所では止まります。
 - Micro Focus の `ODOSLIDE`：ブール項目と可変長テーブルが同じレコードにある次の場合は、実行の前に拒否します：
   - そのようなテーブルの後のブール項目（2.1 から 11.0 の GUID-653C3E8B。5.0 からの HRCDRHCDIR4N）
   - ブール項目を含むそのようなテーブルの後のデータ項目（GUID-653C3E8B）
@@ -481,7 +481,7 @@ cobc 3.2 で調べてわかったこと：cobc は `$SET` と `>>SET` の後の�
 | 値のない `STICKY-LINKAGE`（HRCDRHCDIR6S）：2.1 から 2.2 Update 1。`"ENTCOBOL"` と `"OS390"` を除く | ページには `"1"` と `"2"` しかないので、パラメーターのあるプログラムは、どちらかが `DIALECT` の後に来るまで拒否します（`UDI075`）。 |
 | `"ENTCOBOL"` での `PRESERVECASE`：2.3 までの省略値（HRCDRHCDIRC9） | `XML GENERATE` の名前は大文字と小文字を保ちます。`DIALECT` の前か後に `NOPRESERVECASE` があれば別です。 |
 | `CHARSET"EBCDIC"`（HRCDRHCDIR1Q） | 単独で与えたときと同じです。 |
-| `cobaltite java` の場合 | `CHARSET"EBCDIC"`、`MAPNAME`、`PERFORM-TYPE`、`NOTRUNC` と、同じ名前の方言の `ARITHMETIC"ENTCOBOL"`、`"OS390"` を拒否します。`DIALECT` の後に `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC` を書き、この 2 つの方言では `ARITHMETIC"VSC2"` も書けば変換します。 |
+| `cobaltite java` の場合 | `CHARSET"EBCDIC"`、`MAPNAME`、`NOTRUNC` と、同じ名前の方言の `ARITHMETIC"ENTCOBOL"`、`"OS390"` を拒否します。`DIALECT` の後に `CHARSET"ASCII" NOMAPNAME TRUNC` を書き、この 2 つの方言では `ARITHMETIC"VSC2"` も書けば変換します。 |
 | `FDCLEAR`（HRCDRHCDIR35）と `DEFAULTBYTE"0"` | `WRITE` のたびにレコード領域は `LOW-VALUES` になります。キーが無効なときは除きます。 |
 | `HOSTFD`（HRCDRHCDIR8S）、ページにあるバージョンで | 単独で指定したときと同じです。レコード領域はファイルが開いている間だけあります。 |
 | `FCDCAT` | 省いています。上を参照。 |

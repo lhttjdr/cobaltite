@@ -431,7 +431,15 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
             errors.extend(syntax::error::<()>(&i.node, text).err());
         }
         if lowered.buckets.is_some() {
-            errors.extend(syntax::error::<()>(&program.node, "not supported in Java: PERFORM-TYPE other than \"MF\"").err());
+            let with = [
+                (!program.named(&["declaratives"]).is_empty(), "DECLARATIVES"),
+                (!lowered.entries.is_empty(), "ENTRY statements"),
+                (program.procedures.iter().any(|p| p.is_parameterized), "parameterized sections"),
+            ];
+            // [MF] What performs procedures without a PERFORM statement, or starts elsewhere than at the first one.
+            for (_, what) in with.iter().filter(|w| w.0) {
+                errors.extend(syntax::error::<()>(&program.node, format!("not supported in Java yet: PERFORM-TYPE other than \"MF\" in a program with {what}")).err());
+            }
         }
         let gives = |b: &ir::Block| matches!(b.end, ir::End::Call { returning: Some(ir::Returning::Item(_)), .. });
         let is_rm = lowered.rules.by_value == ir::ByValue::GivingByReference;
@@ -783,6 +791,10 @@ struct Translator<'a> {
     ranges: Vec<(String, (usize, usize))>,
     /// The method `perform` is needed, which follows jumps.
     follows_jumps: bool,
+    /// [MF] The field with the PERFORMs which have not come back, with a PERFORM-TYPE other than "MF" (`Cobol.Performs`).
+    performs: Option<String>,
+    /// [MF] The PERFORMs with such a type, each by its place and a number which tells apart those at one place: `by` of `Cobol.Performs`.
+    performs_by: Vec<(At, usize)>,
     /// The fields with where the GO TO of each paragraph which ALTER changes goes, by the
     /// paragraph: `null` where it went at first.
     altered: HashMap<usize, String>,
@@ -919,6 +931,8 @@ impl<'a> Translator<'a> {
             first_declarative: 0,
             ranges: Vec::new(),
             follows_jumps: false,
+            performs: None,
+            performs_by: Vec::new(),
             altered: HashMap::new(),
             segment_field: None,
             // Who calls it looks at it.

@@ -47,20 +47,27 @@ Relation, class, sign, switch and condition-name conditions, combined and abbrev
 - **A PERFORM may perform the procedure it is in** (HRLHLHPDFB01), and each of them comes back.
 - **EXIT SECTION goes behind the last paragraph** of the section, before what brings back a PERFORM which ends with that paragraph (HRLHLHPDF907).
 - **SET condition-name TO TRUE** places the first literal by the rules of VALUE (HRLHLHPDFC03, HRLHLHPDF40R; the rule `run.set-condition`): JUSTIFIED does not count, and an edited item takes a nonnumeric literal or a figurative constant as it is written, a numeric literal as if it were moved.
+- **SET condition-name TO FALSE** places the literal of the FALSE phrase by the same rules (HRLHLHPDFC03; format 4 of SET in the Language Reference of Enterprise COBOL 6.4, and in that of RM/COBOL 12, pp. 406 and 408). GnuCOBOL refuses it, not yet done. The standard of 1985 has only TO TRUE; the phrase came with that of 2002 (FCD of 2001, list of changes, item 142), so ISO1985 runs it and `strict` reports it. `Lowerer::false_condition_value` gives it.
+- **NUMERIC of a binary item** is true with each value which the PICTURE can have (HRLHLHPDF60H names COMP, COMP-X and COMP-5 for the test). The run compares the number with the limits of the PICTURE.
+- **A class without its operand after WHEN** is tested for the selection subject, which has to be an item, or a function which gives characters (HRLHLHPDF903, HRLHLHPDF60H); the function is not yet executed. In every other dialect it is refused, as the grammar reads it in all. An item can be called DBCS, KANJI or JAPANESE where the dialect does not have that class. The grammar has `abbreviatedClassCondition`; a class-name alone is taken for an item by the grammar and is recognised when it is lowered.
+- **EXIT SECTION in Java** goes to an empty unit at the end of the section, which is there only if the section has such a statement: the unnamed paragraph of HRLHLHPDF907.
+- **PERFORM-TYPE in Java**: `Cobol.Performs` has the PERFORMs which have not come back. If an outer one comes back, an exception leaves the methods of those within it.
 - **Conditions are evaluated from left to right, and only as far as the truth value needs it**: HRLHLHPDF60Q001 has the order and "if and when it is necessary", ANSI X3.23-1985 (VI-62) that the evaluation "terminates as soon as a truth value for it is determined".
 - **Other dialects**: IBM has the rule for NOT and that for SET too (Language Reference of 6.4, pp. 198, 287, 288, 443); RM/COBOL that for SET; GnuCOBOL neither (measured). Only Micro Focus has a page for PERFORMs which stay active.
 
 ## Refusals
 
-- Operands which the pages do not let be compared or tested: a number with decimals against characters (HRLHLHPDF60C), a numeric item with ALPHABETIC, floating point with a class condition (HRLHLHPDF60H).
+- Operands which the pages do not let be compared or tested: a number with decimals against characters (HRLHLHPDF60C), a numeric item with ALPHABETIC or a class-name, an alphabetic one with NUMERIC (Micro Focus), floating point with a class condition (HRLHLHPDF60H).
 - An abbreviation after a condition-name (HRLHLHPDF60Q); fewer selection objects than subjects (HRLHLHPDF903); EXIT PERFORM outside an in-line PERFORM (HRLHLHPDF907).
 - A class condition of a group of length 0, where the program comes to it (UDT060): HRLHLHPDF60H and HRCDRHCDIR7G contradict each other.
 - SET TO TRUE with the numeric literal 0 for an item with BLANK WHEN ZERO, before the program runs (UDT061): two sentences of HRLHLHPDF40R.
+- NUMERIC of a binary item with a value which its PICTURE cannot have, where the program comes to it (UDT068): no page tells the result.
+- SET TO FALSE without the FALSE phrase in the VALUE clause (HRLHLHPDFC03), before the program runs.
+- In Java, PERFORM-TYPE other than "MF" with DECLARATIVES, ENTRY or parameterized sections, before the program runs; and a PERFORM which comes back after the one it was executed in, where the program comes to it: its method has been left.
 - More PERFORMs with one end than PERFORM-TYPE lets come back (HRCDRHCDIR53): only where the program comes to it, as the number depends on the way.
 
 ## Known limits
 
-- The rows with the state `defect` are wrong, or valid code which one of the three ways refuses: not yet corrected. With `no` only for Java they are EXIT SECTION, PERFORM-TYPE other than "MF", and GO TO without a name, not yet translated.
+- A class without its operand cannot be combined with another condition in one WHEN, as `WHEN NUMERIC OR = SPACES` (HRLHLHPDF903): refused in all three ways.
 - cobc 3.2 keeps PERFORMs active too, by default and with `-std=mf`, and with `-std=ibm` the first end which is reached comes back (measured). For GnuCOBOL and IBM a PERFORM executed again still ends the one before.
-- NUMERIC of an alphabetic item is executed, though HRLHLHPDF60H does not allow it; refusing it stops programs which run now.
 - What the graph says of the order of statements is not compared with these programs. Lint names no paragraph or statement as never executed whose output a row expects.

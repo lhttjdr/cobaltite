@@ -11,7 +11,7 @@
 | IBM 大型机方言：[中间结果超过 30 位](#中间结果超过-30-位)，`ARITH(EXTEND)` 时超过 31 位 | 执行 `ON SIZE ERROR`，或运行停止；Java 按全部位数计算 | 丢掉最前面的位，给出警告，运行继续 | 改变运算的顺序 |
 | GnuCOBOL：文件没有为此打开时，[`WRITE` 或 `REWRITE` 过短的记录，或 `REWRITE` 过长的记录](#过短或过长的记录) | 状态 44 | `WRITE` 为 48，`REWRITE` 为 49，没有先 `READ` 的 `REWRITE` 为 43 | 也要检查这些状态 |
 | 其他所有方言：同样的情况，以及 `WRITE` 过长的记录 | 状态 44 | 运行在该处以 `UFI056` 停止 | 先打开文件，或用 `--unspecified UFI056=unguaranteed` 接受 GnuCOBOL 的状态 |
-| Java：文件已打开，`OCCURS DEPENDING ON` 使 `WRITE` 或 `REWRITE` 的记录过短 | 写出记录，状态 00 | 不写出，状态 44，与 `run` 相同 | 重新翻译，并重新生成文件 |
+| Java：文件已打开，`OCCURS DEPENDING ON` 使 `WRITE` 或 `REWRITE` 的记录过短 | 写出记录，状态 00 | 不写出，状态 44，与 `run` 相同；[Micro Focus 和 IBM 会停止运行](occurs-count.md) | 重新翻译，并重新生成文件 |
 | Java：`DISPLAY … UPON ENVIRONMENT-VALUE` 或 `ENVIRONMENT-NAME` 的 [`ON EXCEPTION` 和 `NOT ON EXCEPTION`](#environment-value-的异常) | Micro Focus：两者都不执行；GnuCOBOL：拒绝 | 执行，与 `run` 相同 | 重新翻译 |
 | Java：[`PIC N` 项](#java-中的国家字符)与 `ZERO` 或 `SPACE` 的比较、类别条件、引用修改、`STRING`、`UNSTRING` 和 `INSPECT` | 把字节当作字符 | 每个国家字符是一个位置，与 `run` 相同 | 重新翻译 |
 | Java，IBM 大型机方言和 Micro Focus 的 `ARITHMETIC"VSC2"` 除外：商的 `PICTURE` 中有 `P` 的 [`DIVIDE … REMAINDER`](#商中有-p-时的余数) | 余数不同 | 按商中实际保存的值求余数 | 重新翻译 |
@@ -91,7 +91,9 @@ ISO 由实现者决定，IBM 和 Micro Focus 的手册没有说明。所以在�
            GOBACK.
 ```
 
-用 `--dialect GC`，或用 `--dialect IBM --unspecified UFI056=unguaranteed` 时，显示如下。早期 Cobaltite 的第一行是 44，Java 的第二行是 00。用 `--dialect MF` 时显示 48 和 00：在那里，只有 `RECORD VARYING … DEPENDING ON` 的数值会给出无效的长度。
+用 `--dialect GC`，或用 `--dialect IBM --unspecified URR060=unguaranteed --unspecified UFI056=unguaranteed` 时，显示如下。早期 Cobaltite 的第一行是 44，Java 的第二行是 00。用 `--dialect MF --unspecified URR060=unguaranteed` 时显示 48 和 00：在那里，只有 `RECORD VARYING … DEPENDING ON` 的数值会给出无效的长度。
+
+没有 `URR060=unguaranteed` 时，用 `--dialect MF` 或 `IBM` 运行会停在第一个 `WRITE`：出现次数[小于 `OCCURS` 的第一个数](occurs-count.md)。
 
 ```text
 48

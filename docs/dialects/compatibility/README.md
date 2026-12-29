@@ -231,23 +231,23 @@ The pictures of the Japanese Language References of 2.1 to 2.3 Update 2 are read
 
 | Version | Level | Syntax | Diagrams without a gap | Sentences taken | Sourced exceptions | Gaps | Images missing |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2.1 | `MF:VC-2.1` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
-| 2.2 | `MF:LEVEL-16` | ✔ | 544 / 544 | 4055 / 4135 (98.1%) | 80 | 0 | 0 |
-| 2.2 Update 1 | `MF:LEVEL-17` | ✔ | 555 / 555 | 4234 / 4318 (98.1%) | 84 | 0 | 0 |
-| 2.2 Update 2 | `MF:VC-2.2-U2` | ✔ | 561 / 561 | 4240 / 4324 (98.1%) | 84 | 0 | 0 |
-| 2.3 | `MF:VC-2.3` | ◐ | 568 / 568 | 4373 / 4457 (98.1%) | 84 | 0 | 1 |
-| 2.3 Update 1 | `MF:VC-2.3-U1` | ✔ | 570 / 570 | 4385 / 4469 (98.1%) | 84 | 0 | 0 |
-| 2.3 Update 2 | `MF:LEVEL-18` | ✔ | 572 / 572 | 4388 / 4472 (98.1%) | 84 | 0 | 0 |
-| 3.0 | `MF:VC-3.0` | ◐ | 588 / 588 | 4484 / 4568 (98.2%) | 84 | 0 | 1 |
-| 4.0 | `MF:LEVEL-19` | ◐ | 510 / 510 | 4050 / 4106 (98.6%) | 56 | 0 | 3 |
-| 5.0 | `MF:LEVEL-20` | ◐ | 601 / 601 | 4539 / 4622 (98.2%) | 83 | 0 | 6 |
-| 6.0 | `MF:VC-6.0` | ✔ | 614 / 614 | 4637 / 4719 (98.3%) | 82 | 0 | 0 |
-| 7.0 | `MF:LEVEL-21` | ✔ | 618 / 618 | 4677 / 4759 (98.3%) | 82 | 0 | 0 |
-| 8.0 | `MF:VC-8.0` | ✔ | 625 / 625 | 4779 / 4861 (98.3%) | 82 | 0 | 0 |
-| 9.0 | `MF:LEVEL-22` | ✔ | 631 / 631 | 4792 / 4873 (98.3%) | 81 | 0 | 0 |
-| 10.0 | `MF:VC-10.0` | ✔ | 629 / 629 | 4794 / 4876 (98.3%) | 82 | 0 | 0 |
-| 11.0 | `MF:VC-11.0` | ✔ | 687 / 687 | 5557 / 5646 (98.4%) | 89 | 0 | 0 |
-| 12.0 | `MF` | ✔ | 647 / 647 | 4914 / 4996 (98.4%) | 82 | 0 | 0 |
+| 2.1 | `MF:VC-2.1` | ✔ | 544 / 544 | 4056 / 4136 (98.1%) | 80 | 0 | 0 |
+| 2.2 | `MF:LEVEL-16` | ✔ | 544 / 544 | 4056 / 4136 (98.1%) | 80 | 0 | 0 |
+| 2.2 Update 1 | `MF:LEVEL-17` | ✔ | 555 / 555 | 4235 / 4319 (98.1%) | 84 | 0 | 0 |
+| 2.2 Update 2 | `MF:VC-2.2-U2` | ✔ | 561 / 561 | 4241 / 4325 (98.1%) | 84 | 0 | 0 |
+| 2.3 | `MF:VC-2.3` | ◐ | 568 / 568 | 4374 / 4458 (98.1%) | 84 | 0 | 1 |
+| 2.3 Update 1 | `MF:VC-2.3-U1` | ✔ | 570 / 570 | 4386 / 4470 (98.1%) | 84 | 0 | 0 |
+| 2.3 Update 2 | `MF:LEVEL-18` | ✔ | 572 / 572 | 4389 / 4473 (98.1%) | 84 | 0 | 0 |
+| 3.0 | `MF:VC-3.0` | ◐ | 588 / 588 | 4485 / 4569 (98.2%) | 84 | 0 | 1 |
+| 4.0 | `MF:LEVEL-19` | ◐ | 510 / 510 | 4051 / 4107 (98.6%) | 56 | 0 | 3 |
+| 5.0 | `MF:LEVEL-20` | ◐ | 601 / 601 | 4540 / 4623 (98.2%) | 83 | 0 | 6 |
+| 6.0 | `MF:VC-6.0` | ✔ | 614 / 614 | 4638 / 4720 (98.3%) | 82 | 0 | 0 |
+| 7.0 | `MF:LEVEL-21` | ✔ | 618 / 618 | 4678 / 4760 (98.3%) | 82 | 0 | 0 |
+| 8.0 | `MF:VC-8.0` | ✔ | 625 / 625 | 4780 / 4862 (98.3%) | 82 | 0 | 0 |
+| 9.0 | `MF:LEVEL-22` | ✔ | 631 / 631 | 4793 / 4874 (98.3%) | 81 | 0 | 0 |
+| 10.0 | `MF:VC-10.0` | ✔ | 629 / 629 | 4795 / 4877 (98.3%) | 82 | 0 | 0 |
+| 11.0 | `MF:VC-11.0` | ✔ | 687 / 687 | 5558 / 5647 (98.4%) | 89 | 0 | 0 |
+| 12.0 | `MF` | ✔ | 647 / 647 | 4915 / 4997 (98.4%) | 82 | 0 | 0 |
 
 - 36 sentences of each version, those of the chapter for RM/COBOL with a phrase of the screen but no `WITH` (`ACCEPT ID1 AUTO`, `DISPLAY ID1 BLINK`; GUID-279929B9, HRLHLHDRMF07IMG), are refused and not counted, as Micro Focus underlines `WITH` (HRLHLHPDF80D, HRLHLHPDF801) and `DIALECT"RM"` is refused.
 - A sourced exception is a sentence which the level does not take on purpose, with the page that says why in its `known:` line:
@@ -891,12 +891,15 @@ Three rules differ from those of other compilers.
 - `NOT` in an abbreviated condition is part of the operator only before `GREATER`, `>`, `LESS`, `<`, `EQUAL` and `=`. Before others, such as `>=` and `<>`, it negates that one relation, and the next object takes over the operator without it (HRLHLHPDF60Q): `A = 9 OR NOT >= 5 OR 3` is `A = 9 OR NOT (A >= 5) OR A >= 3`. The same for IBM; for RM/COBOL and GnuCOBOL it is part of each operator.
 - `SET` condition-name `TO TRUE` places the literal by the rules of `VALUE` (HRLHLHPDFC03, HRLHLHPDF40R): from the left in a `JUSTIFIED` item, and unedited in an edited item, unless it is a numeric literal. The same for IBM and RM/COBOL; GnuCOBOL moves it.
   - Refused by default: the numeric literal 0 for an item with `BLANK WHEN ZERO` ([UDT061](../../unspecified-behaviour.md#registered-points)).
+- `NUMERIC` tests binary, packed and `DISPLAY` items, but not alphabetic ones, and a name of the `CLASS` clause no numeric ones (HRLHLHPDF60H).
+  - A binary item is numeric with each value which its `PICTURE` can have. With another one the run stops ([UDT068](../../unspecified-behaviour.md#registered-points)).
+- After `WHEN` a class condition can be without its operand: `WHEN NUMERIC`, `WHEN NOT HEX`, `WHEN IS ALPHABETIC` (HRLHLHPDF903).
+- `SET` condition-name `TO FALSE` places the literal of the `FALSE` phrase of its `VALUE` clause as `TO TRUE` does the first one; without the phrase it is refused (HRLHLHPDFC03). The same for IBM and RM/COBOL (RM Language Reference Manual, second edition, pp. 406 and 408).
 
 Not yet:
 
-- Refused by `run`, `compile` and `java`, though the pages allow it: `NUMERIC` of a binary item (HRLHLHPDF60H), `SET` condition-name `TO FALSE` (HRLHLHPDFC03), and a class or sign without its operand after `WHEN` of `EVALUATE`, such as `WHEN NUMERIC` (HRLHLHPDF903).
-- Refused by `java` alone: `EXIT SECTION` where more of the section follows (HRLHLHPDF907), `GO TO` without a name which no `ALTER` changed (HRLHLHPDF909), and `PERFORM-TYPE` other than `"MF"` (HRCDRHCDIR53).
-- Executed, though HRLHLHPDF60H does not allow it: `NUMERIC` of an alphabetic item, and a class-name with a numeric item.
+- Refused by `run`, `compile` and `java`, though the page allows it: a class without its operand combined with another condition in one `WHEN`, as `WHEN NUMERIC OR = SPACES` (HRLHLHPDF903); a class condition for a function, such as `IF FUNCTION TRIM(X) NUMERIC` (HRLHLHPDF60H); and the classes `DBCS`, `KANJI` and `JAPANESE` (HRLHLHDBCS0ZU903), after `IF` and after `WHEN`.
+- Refused by `java` alone: `PERFORM-TYPE` other than `"MF"` in a program with `DECLARATIVES`, `ENTRY` or parameterized sections, and a `PERFORM` which with it comes back after the one it was executed in (HRCDRHCDIR53).
 
 ### TYPEDEF at level 77 of Micro Focus
 
@@ -1086,7 +1089,7 @@ For Micro Focus these are also:
 | | State |
 | --- | --- |
 | `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent, for Micro Focus any integer. For Micro Focus a size error without `ON SIZE ERROR` whose value is undefined ends the program, as in `run` ([semantic-rules.md](../../execution/semantic-rules.md#micro-focus)). For Micro Focus an index in `MOVE` is refused, and a text literal which is no integer gives zero with a warning ([numbers](../../using/numbers.md)) |
-| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `STOP` with a literal, `DISPLAY`, `SEARCH` | ◐ for Micro Focus not yet some forms of `EXIT SECTION`, `GO TO` and `WHEN` ([list](#perform-abbreviated-conditions-and-set-to-true-of-micro-focus)). `STOP` with a literal as SC27-8713-03, p. 457 has it; refused in a run which uses the screen |
+| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `STOP` with a literal, `DISPLAY`, `SEARCH` | ◐ for Micro Focus not yet some forms of `WHEN` and `PERFORM-TYPE` ([list](#perform-abbreviated-conditions-and-set-to-true-of-micro-focus)). `STOP` with a literal as SC27-8713-03, p. 457 has it; refused in a run which uses the screen |
 | `PROGRAM COLLATING SEQUENCE`, `COLLATING SEQUENCE` of `SORT` and `MERGE` | ✔ for comparisons of characters, keys, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, and `ORD` and `CHAR` where the rules of the dialect say so |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables, pictures with `P`; `COMP-6` (two digits in each byte, no sign) and items with a digit in each byte (`COMP-2` with `COMP2"DECIMAL"`) | ✔ not `ROUNDED` into an edited item with `P`; not `COMP` with `COMP"UNPACKED"`, also a digit in each byte, whose programs are refused when translated (zms1742952256573) |
 | `COMP-1`, `COMP-2` | ◐ for IBM, also with floating-point literals, no division in fixed point together with a function in floating point and `ON SIZE ERROR`; with `ARITH(EXTEND)` only where it computes as `ARITH(COMPAT)` (SC27-8714-03, p. 800) |

@@ -5,6 +5,7 @@
 # commits since <base> (default main; for a branch cut from a batch, the commit it was cut from), and
 # tells only of what they add. Run it in the worktree, with everything committed:
 #   tools/dev/pool-run.sh <machine> <worktree> tools/dev/precheck.sh
+# On the machine from which the pool is used (~/.cobaltite/ec2/pool.sh) only commit and text run, without cargo.
 #
 #   commit   nothing is left uncommitted: what is checked is what the reviewer gets
 #   text     (precheck.py) refusals and codes which no test has; a page of the docs changed in one language only;
@@ -98,8 +99,12 @@ changed_tests() {
 
 step commit committed
 step text python3 "$here/precheck.py" text "$base"
+# The machine from which the pool is used does not compile: only the steps without cargo run there.
+if [ -e "$HOME/.cobaltite/ec2/pool.sh" ]; then
+  echo "precheck: this machine does not compile; for check, clippy, rules and tests: tools/dev/pool-run.sh <machine> <worktree> tools/dev/precheck.sh" >&2
+  failed+=("not run here: check clippy rules tests")
 # What does not compile fails the rest too.
-if step check check; then
+elif step check check; then
   step clippy clippy
   step rules rules
   if [ $tests = 1 ]; then step tests changed_tests; fi

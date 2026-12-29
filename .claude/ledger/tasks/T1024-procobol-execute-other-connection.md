@@ -7,13 +7,14 @@ priority: high
 size: S
 estimate_h: 3
 owner: docs-writer
-worktree: ../koopa-rs-t1024-execute-other-connection
-branch: t1024-execute-other-connection
+worktree: /home/demo/Workspaces/koopa-rs-join-sql2-294
+branch: join-sql2-294
 depends: [T0933]
 claims: [crates/cobaltite-description, crates/cobaltite-java]
-progress: 90
+progress: 95
 actual_min: 45
-batch: 294
+batch: 295
+commits: [008fba28a]
 ---
 
 ## Brief
@@ -80,6 +81,11 @@ RELEASE_CURSOR=YES is T1039.
 
 - 2026-12-29 08:58 Review 2: both points and the minor ones corrected, ORA-02091 too; rows renumbered. Read only: javac, rustfmt parse and precheck.py text; the scan for autonomous parts was tried in Java with 11 texts. The join on koopa-rs-join-sql-294 waits: that tree has open conflicts.
 - 2026-12-29 On join-sql-294 as ~/.cobaltite/patches/batch294/join-sql/08-t1024.patch; worktree koopa-rs-join-sql2-294 (tree 1d1f51ee9), tests in commands2.txt. Nothing compiled or run with cargo.
+- 2026-12-29 10:43 Tests of 08 to 10 (i-00fed5add32d3fd2d, on the tree of join-sql-294): check of the workspace without warnings; description, ir, interp, java, rules and five test files of the cli; Oracle PST2, PST3 and current_of. All green in the end; what was red (RETURNING into a descriptor, PST215) was of 01 to 07 and is corrected there.
+- 2026-12-29 10:43 Found by PST-318: in Java a block with PRAGMA AUTONOMOUS_TRANSACTION itself gave ORA-06550, as the block around it (`wrapped`) made it a nested one. The pragma goes to the block around it now (`ownAutonomousPragma`), PST-343 and a Java test. PST-319 needed TYPE_CODE=ORACLE. The filter COBALTITE_STATEMENTS is one prefix: a list matches no row and is green.
+- 2026-12-29 10:43 The five pages are in reference/ and in the backup; rows of README and SHA256SUMS are in the commit.
+
+- 2026-12-29: on e75cb6586 as branch join-sql3-295, tip 251feb905 (T1024 d3ddb478b, T1036 597e50d83, T1040 251feb905): no conflict, the diffs are the same as reviewed. Not compiled or tested on this base.
 
 ## Time
 - 2026-12-29 08:41 → 08:58 docs-writer, corrections of review 2
@@ -87,6 +93,8 @@ RELEASE_CURSOR=YES is T1039.
 - 2026-12-29 08:08 → 08:16, docs-writer (with the correction of T0939 and T1028 between)
 
 ## Result
+
+Commit 008fba28a, checked by itself (interp sql, rules: 414 passed). Waits for the new main of batch 295.
 
 Patch: ~/.cobaltite/patches/batch294/t1024/t1024.patch, on 8e8f41761 with ~/.cobaltite/patches/t0933/review2.patch.
 

@@ -9,7 +9,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Dialects of the IBM mainframe: [a result on the way with more than 30 digits](#more-than-30-digits-on-the-way), or 31 with `ARITH(EXTEND)` | `ON SIZE ERROR`, or the run stopped; Java computed with all digits | Its first digits are lost, with a warning, and the run goes on | Change the order of the operations |
 | GnuCOBOL: [`WRITE` or `REWRITE` of a record which is too short, or `REWRITE` of one which is too long](#a-record-which-is-too-short-or-too-long), while the file is not open for it | Status 44 | 48 for `WRITE`, 49 for `REWRITE`, 43 for a `REWRITE` without a `READ` | Test these statuses too |
 | All other dialects: the same, and `WRITE` of a record which is too long | Status 44 | The run stops there with `UFI056` | Open the file first, or accept the statuses of GnuCOBOL with `--unspecified UFI056=unguaranteed` |
-| Java: `WRITE` or `REWRITE` in an open file, where `OCCURS DEPENDING ON` makes the record too short | The record was written, status 00 | Not written, status 44, as with `run` | Translate again, and write the files again |
+| Java: `WRITE` or `REWRITE` in an open file, where `OCCURS DEPENDING ON` makes the record too short | The record was written, status 00 | Not written, status 44, as with `run`; [Micro Focus and IBM stop the run](occurs-count.md) | Translate again, and write the files again |
 | Java: [`ON EXCEPTION` and `NOT ON EXCEPTION`](#exceptions-of-environment-value) of `DISPLAY … UPON ENVIRONMENT-VALUE` or `ENVIRONMENT-NAME` | Micro Focus: neither was executed; GnuCOBOL: refused | Executed, as with `run` | Translate again |
 | Java: [`PIC N` items](#national-characters-in-java) compared with `ZERO` or `SPACE`, in class conditions, reference modification, `STRING`, `UNSTRING` and `INSPECT` | Bytes were taken for characters | Each national character is one position, as with `run` | Translate again |
 | Java: [`DIVIDE … REMAINDER` with `P` in the `PICTURE` of the quotient, but not for the IBM mainframe, nor with `ARITHMETIC"VSC2"` of Micro Focus](#a-remainder-after-a-quotient-with-p) | Another remainder | That of what the quotient has | Translate again |
@@ -89,7 +89,9 @@ ISO leaves the choice to the implementor, and the manuals of IBM and Micro Focus
            GOBACK.
 ```
 
-With `--dialect GC`, or with `--dialect IBM --unspecified UFI056=unguaranteed`, this shows the lines below. An earlier Cobaltite had 44 in the first one, and Java had 00 in the second one. With `--dialect MF` it shows 48 and 00: there only the number of `RECORD VARYING … DEPENDING ON` can give a length which is not valid.
+With `--dialect GC`, or with `--dialect IBM --unspecified URR060=unguaranteed --unspecified UFI056=unguaranteed`, this shows the lines below. An earlier Cobaltite had 44 in the first one, and Java had 00 in the second one. With `--dialect MF --unspecified URR060=unguaranteed` it shows 48 and 00: there only the number of `RECORD VARYING … DEPENDING ON` can give a length which is not valid.
+
+Without `URR060=unguaranteed` the run stops at the first `WRITE` with `--dialect MF` or `IBM`: the number of occurrences is [below the first number of `OCCURS`](occurs-count.md).
 
 ```text
 48

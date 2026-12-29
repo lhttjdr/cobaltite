@@ -108,6 +108,7 @@ fn edition(page: &str) -> &'static str {
         p if p.starts_with("HRCDRH") => "ED 2.1 ja",
         p if p.starts_with("HRRTRH") => "VC 11.0 ja",
         "xm0i7mmT6SRu4sTHKImiUQ" => "VC 11.0 en",
+        "GUID-FC6FFD2F" => "VC 11.0 ja",
         _ => "ED 2.1 en",
     }
 }
@@ -235,7 +236,9 @@ fn cobaltite(command: &str, dialect: &str, folder: &Path, level: Option<&str>) -
     let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
     c.arg(command).args(["--format", "FREE", "--dialect", dialect, "../m.cbl"]).current_dir(folder).stdin(Stdio::null());
     if let Some(level) = level {
-        c.args(["--unspecified", level]);
+        level.split(' ').for_each(|l| {
+            c.args(["--unspecified", l]);
+        });
     }
     c
 }
@@ -682,7 +685,6 @@ fn the_guide_on_bitwise_operators_hrlhlpdf603s002() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// The programs of docs/using/other-results.md, the same in the three languages, show in each way what the page has: an intermediate
 /// The programs of docs/using/other-results.md, the same in the three languages, show in each way what the page has (the last one: `java_names.rs`): an intermediate
 /// result with more than 30 digits (Enterprise COBOL 6.5 Programming Guide, pp. 837-840), a record which is too short for a file
 /// which is not open (cobc 3.2), and what Java had otherwise (HRLHLHPDF80D, GUID-FC6FFD2F, Language Reference of 6.4, pp. 75, 338, 429).
@@ -702,10 +704,9 @@ fn the_guide_on_other_results() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-results-{}", std::process::id()));
     let runtimes = Runtimes::default();
     // The dialect, the program and what it shows; the last text is in its messages once, and only the last program stops.
-    let all: [(&str, &str, &str, &str, Option<&str>); 13] = [
+    let all: [(&str, &str, &str, &str, Option<&str>); 12] = [
         ("IBM", "RATE", digits, products, Some(warning)),
         ("GC", "TOOSHORT", short, statuses, None),
-        ("MF", "TOOSHORT", short, "48\n00\n", None),
         ("GC", "SETTING", setting, set, None),
         ("MF", "SETTING", setting, set, None),
         ("IBM", "WIDE", wide, positions, None),
@@ -738,12 +739,20 @@ fn the_guide_on_other_results() {
     // The statuses of the short record in the other dialects: refused, or accepted (Language Reference of Enterprise COBOL 6.4, p. 471).
     let source: String = short.lines().map(|l| format!("{}\n", l.trim_start())).collect();
     fs::write(work.join("ways/m.cbl"), source.replace("PROGRAM-ID. TOOSHORT.", "PROGRAM-ID. M.")).unwrap();
-    for level in [None, Some("UFI056=unguaranteed")] {
-        let java = in_java("IBM", &work.join("ways/java"), &work, &runtimes, level);
-        for o in [cobaltite("run", "IBM", &work.join("ways/run"), level).output().unwrap(), java.output] {
-            let is_told = String::from_utf8_lossy(&o.stderr).contains("UFI056 unspecified.files.state-or-length");
-            let expected = if level.is_some() { statuses.as_str() } else { "" };
-            assert!(is_told && o.status.success() == level.is_some() && String::from_utf8_lossy(&o.stdout) == expected, "{level:?}: {}", shown(&o));
+    // Its number of occurrences is below the first one of OCCURS, which is a point of its own (HRLHLHPDF40F; p. 205 there).
+    let (state, count) = ("UFI056 unspecified.files.state-or-length", "URR060 unspecified.run.occurs-count-below-first");
+    for (dialect, level, told, expected) in [
+        ("IBM", None, count, None),
+        ("IBM", Some("UFI056=unguaranteed"), count, None),
+        ("IBM", Some("URR060=unguaranteed"), state, None),
+        ("IBM", Some("URR060=unguaranteed UFI056=unguaranteed"), state, Some(statuses.as_str())),
+        ("MF", None, count, None),
+        ("MF", Some("URR060=unguaranteed"), count, Some("48\n00\n")),
+    ] {
+        let java = in_java(dialect, &work.join("ways/java"), &work, &runtimes, level);
+        for o in [cobaltite("run", dialect, &work.join("ways/run"), level).output().unwrap(), java.output] {
+            let is_told = String::from_utf8_lossy(&o.stderr).contains(told);
+            assert!(is_told && o.status.success() == expected.is_some() && String::from_utf8_lossy(&o.stdout) == expected.unwrap_or_default(), "{dialect} {level:?}: {}", shown(&o));
         }
     }
     // A record which is too long: refused, or accepted with the status of the file (HRLHLHPDFC0E, HRLHLHPDFB05; p. 471 there).

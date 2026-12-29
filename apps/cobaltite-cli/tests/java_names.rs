@@ -40,7 +40,9 @@ fn programs_and_groups_named_as_classes_of_java() {
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).unwrap();
     // The file of the first program brings the parts of the runtime for files, keys and sorting.
-    let calls: String = NAMES.iter().map(|n| format!("call '{n}'\n")).collect();
+    // GnuCOBOL has a routine SYSTEM, which a CALL takes and not the program (cobc --list-system): it is only translated.
+    let called = || NAMES.iter().filter(|n| **n != "SYSTEM");
+    let calls: String = called().map(|n| format!("call '{n}'\n")).collect();
     let first = format!(
         "identification division.\nprogram-id. FIRSTONE.\nenvironment division.\ninput-output section.\nfile-control.\n\
          select f assign to 'f.dat' organization indexed access dynamic record key k.\nselect s assign to 's.tmp'.\n\
@@ -59,7 +61,7 @@ fn programs_and_groups_named_as_classes_of_java() {
         c.arg(command).args(["--format", "FREE", "--dialect", "GC"]).current_dir(&work).stdin(Stdio::null());
         c
     };
-    let expected: String = NAMES.iter().map(|n| format!("{n}          5.25 abc    abc\n")).collect();
+    let expected: String = called().map(|n| format!("{n}          5.25 abc    abc\n")).collect();
     let is_right = |o: &Output| o.status.success() && String::from_utf8_lossy(&o.stdout) == expected;
     let run = cobaltite("run").args(&files).output().unwrap();
     assert!(is_right(&run), "{}", shown(&run));
@@ -68,7 +70,7 @@ fn programs_and_groups_named_as_classes_of_java() {
     let java = Command::new("java").args(["-cp", "java", "Firstone"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
     assert!(is_right(&java), "{}", shown(&java));
     // A number after the name, or the name as it is where the runtime has the one of Java in full.
-    ["Short2", "String2", "BigDecimal2", "Process", "List", "Error", "InterruptedException", "ProcessBuilder", "ProcessHandle", "Runnable", "SafeVarargs", "StackOverflowError", "UnsupportedOperationException"].iter().for_each(|c| assert!(work.join(format!("java/{c}.class")).is_file(), "{c}"));
+    ["Short2", "String2", "System2", "BigDecimal2", "Process", "List", "Error", "InterruptedException", "ProcessBuilder", "ProcessHandle", "Runnable", "SafeVarargs", "StackOverflowError", "UnsupportedOperationException"].iter().for_each(|c| assert!(work.join(format!("java/{c}.class")).is_file(), "{c}"));
     if let Ok(options) = native::options() {
         let made = cobaltite("compile").args(options).args(["-o", "program"]).args(&files).output().unwrap();
         assert!(made.status.success(), "{}", shown(&made));

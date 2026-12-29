@@ -345,6 +345,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT063` | `unspecified.data.empty-control-literal-mf` | unknown | MF | refuse |
 | `UDT064` | `unspecified.data.octal-literal-mf` | unknown | MF | refuse |
 | `UDT065` | `unspecified.data.static-in-copies-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT068` | `unspecified.data.numeric-class-of-binary-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -855,6 +856,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Refused by default before anything runs, at the item. `measured` refuses, as no source may be measured for MF.
   - `unguaranteed` lets each object or call keep its copy, as without the word, with a warning.
   - What to write instead: [the user guide](using/methods.md#static-on-an-item).
+- `UDT068` (MF): whether a `COMP`, `COMP-5` or `COMP-X` item is `NUMERIC` while its value is one which its bytes can have and its `PICTURE` cannot, as 20000 in `PIC S9(4) COMP-5`. The page allows the test for these items and does not tell what it finds then (HRLHLHPDF60H). Refused by default where the program comes to it; `unguaranteed` takes it as numeric ([evidence](evidence/micro-focus.md#mf-numeric-class-of-binary)).
 - `UNC020` (MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
@@ -1562,7 +1564,7 @@ The three must do the same at every level.
 |---|---|---|---|
 | `URR` | 54 | 5 undefined, 9 unspecified, 40 unknown | GC values for `ISO1985` only |
 | `UAR` | 18 | 4 undefined, 14 unknown | none |
-| `UDT` | 64 | 6 undefined, 58 unknown | 3 GnuCOBOL |
+| `UDT` | 65 | 6 undefined, 59 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
 | `UFI` | 50 | 7 undefined, 43 unknown | 1 GnuCOBOL |
 | `UCA` | 35 | 5 undefined, 1 unspecified, 29 unknown | none |

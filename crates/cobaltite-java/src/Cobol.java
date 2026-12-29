@@ -88,6 +88,118 @@ final class Cobol {
         }
     }
 
+    // -- PERFORM -------------------------------------------------------------
+
+    /**
+     * [MF] The PERFORMs of a program with PERFORM-TYPE"OSVS", "RM" and those like them which have not come back, in the order in which they
+     * were executed (HRCDRHCDIR53): one comes back at the end of its range also if others within it did not. The same as in the interpreter.
+     */
+    static final class Performs {
+        /** One which has not come back: which PERFORM it is, and the procedure at whose end it does. */
+        static final class Active {
+            private final int by;
+            private final int last;
+            /** One further out came back before it, or its program did: there is no way back to where it was executed. */
+            private boolean isGone;
+
+            private Active(int by, int last) {
+                this.by = by;
+                this.last = last;
+            }
+        }
+
+        /** Control goes back to a PERFORM which others are within. */
+        static final class ComesBack extends RuntimeException {
+            private static final long serialVersionUID = 1L;
+
+            final transient Active to;
+
+            private ComesBack(Active to) {
+                super("PERFORM", null, false, false);
+                this.to = to;
+            }
+        }
+
+        private final int depth;
+        private final boolean isSticky;
+        /** Each section and its last paragraph, if their ends are the same place. */
+        private final int[] samePlaces;
+        private java.util.ArrayList<Active> active = new java.util.ArrayList<>();
+        /** Those of the calls of the program which wait for this one. */
+        private final java.util.ArrayDeque<java.util.ArrayList<Active>> waiting = new java.util.ArrayDeque<>();
+        /** STICKY-PERFORM: those which the last call left (HRCDRHCDIR6T). */
+        private java.util.ArrayList<Active> left = new java.util.ArrayList<>();
+
+        Performs(int depth, boolean isSticky, int[] samePlaces) {
+            this.depth = depth;
+            this.isSticky = isSticky;
+            this.samePlaces = samePlaces;
+        }
+
+        /** The program starts. */
+        void enter() {
+            waiting.push(active);
+            active = left;
+            left = new java.util.ArrayList<>();
+        }
+
+        /** The program has come back. */
+        void leave() {
+            if (isSticky) {
+                active.forEach(a -> a.isGone = true);
+                left = active;
+            }
+            active = waiting.pop();
+        }
+
+        /** A PERFORM is executed, unless no manual tells where it would come back. */
+        Active start(int by, int last) {
+            int same = 0;
+            for (Active a : active) {
+                if (a.by == by) {
+                    throw new IllegalStateException("not supported: a PERFORM which is executed again before it came back, with PERFORM-TYPE other than \"MF\": the manuals do not tell where it then comes back to");
+                }
+                if (isSamePlace(a.last, last)) same++;
+            }
+            if (same >= depth) {
+                throw new IllegalStateException("not supported: more PERFORMs which end at the same place than the " + depth + " which PERFORM-TYPE lets come back");
+            }
+            Active started = new Active(by, last);
+            active.add(started);
+            return started;
+        }
+
+        /**
+         * At the end of these procedures, the inner one first: whether `mine` comes back, which is null for the program itself. The last
+         * one which ends there does; if that is another one, control goes to it.
+         */
+        boolean comesBack(Active mine, int[] ends) {
+            for (int end : ends) {
+                for (int i = active.size() - 1; i >= 0; i--) {
+                    Active back = active.get(i);
+                    if (!isSamePlace(back.last, end)) continue;
+                    if (back.isGone) {
+                        throw new IllegalStateException("not supported in Java: a PERFORM which comes back after the one it was executed in, with PERFORM-TYPE other than \"MF\"");
+                    }
+                    active.remove(i);
+                    if (back == mine) return true;
+                    // Those executed after it are within it, and are left with it.
+                    for (Active a : active.subList(i, active.size())) a.isGone = true;
+                    throw new ComesBack(back);
+                }
+            }
+            return false;
+        }
+
+        private boolean isSamePlace(int a, int b) {
+            if (a == b) return true;
+            for (int i = 0; i < samePlaces.length; i += 2) {
+                if (samePlaces[i] == a && samePlaces[i + 1] == b || samePlaces[i] == b && samePlaces[i + 1] == a) return true;
+            }
+            return false;
+        }
+    }
+
     // -- errors -------------------------------------------------------------
 
     /** A file which the program left open could not be written: `not_closed_text` of cobaltite-runtime. It is told without a place. */

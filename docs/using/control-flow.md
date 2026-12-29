@@ -1,6 +1,6 @@
 # When PERFORM, NOT or SET TO TRUE does something unexpected (Micro Focus)
 
-What to change when a program runs in another way than you expect, or stops, because of a rule of Micro Focus for `PERFORM`, abbreviated conditions or `SET … TO TRUE`.
+What to change when a program runs in another way than you expect, or stops, because of a rule of Micro Focus for `PERFORM`, class conditions, abbreviated conditions or `SET`.
 
 Related: [the rules, with their pages](../dialects/compatibility/README.md#perform-abbreviated-conditions-and-set-to-true-of-micro-focus) · [when a CALL is refused](calls.md) · [all docs](../README.md)
 
@@ -14,6 +14,8 @@ Related: [the rules, with their pages](../dialects/compatibility/README.md#perfo
 | A procedure which performs itself | It runs, and each `PERFORM` comes back to its own place |
 | `NOT` before `>=`, `<=`, `<>`, `EXCEEDS`, `EQUALS` or `UNEQUAL` in an abbreviated condition | [`NOT` counts for one relation only](#not-in-abbreviated-conditions), also with `--dialect IBM` |
 | `SET … TO TRUE` for a `JUSTIFIED` or an edited item | [The literal is placed as by `VALUE`](#set-to-true), also with `--dialect IBM` and `RM` |
+| `NUMERIC` of an alphabetic item, or a name of the `CLASS` clause with a numeric item | It is refused before it runs: [what to write instead](#from-the-message-to-the-remedy) |
+| `NUMERIC` of a `COMP`, `COMP-5` or `COMP-X` item | It runs, and stops where the value is one which the `PICTURE` cannot have |
 
 ## Results of earlier builds and now
 
@@ -35,8 +37,15 @@ These programs ran with an earlier build of Cobaltite and now give another resul
 | `$SET OLDNEXTSENTENCE` between two statements | MF | refused | `NEXT SENTENCE` after it does what `CONTINUE` does |
 | `OLDNEXTSENTENCE` before the program, in Java, also for `NEXT SENTENCE` in a `WHEN` of `SEARCH` | MF | goes to the next sentence | does what `CONTINUE` does, as in `run` and compiled programs |
 | `ADD 1 TO A`, where `A` is `PIC 9(3) BLANK WHEN ZERO` and so numeric-edited (HRLHLHPDF404) | all | `run` refused it, `cobaltite check` said nothing | `check` reports `A is numeric-edited, so it cannot be used in arithmetic` |
+| `IF N NUMERIC`, where `N` is alphabetic, `PIC A(2)` | MF | tests the characters | refused before it runs (HRLHLHPDF60H) |
+| `IF N IS HEX`, where `HEX` is a name of the `CLASS` clause and `N` is `PIC 9(2)` | MF | tests the characters | refused before it runs (HRLHLHPDF60H) |
+| `IF B NUMERIC`, where `B` is `COMP`, `COMP-5` or `COMP-X` | MF | refused | true; stops there if the value is one which the `PICTURE` cannot have (`UDT068`) |
+| `WHEN NUMERIC`, `WHEN NOT ALPHABETIC`, `WHEN IS HEX` | MF | refused | tests the subject of `EVALUATE` |
+| `WHEN KANJI`, `WHEN DBCS` or `WHEN JAPANESE`, where that is the name of an item | MF | compares with the item | refused before it runs: Micro Focus reserves these words (HRLHLHARES01U005). Give the item another name |
+| `SET YES TO FALSE`, where `YES` is `VALUE "Y" FALSE "N"` | MF, IBM, RM | refused | `N` |
+| In Java: `EXIT SECTION` with more of the section after it, `GO TO` without a name, `PERFORM-TYPE` other than `"MF"` | MF | refused | as in `run` |
 
-For the last row, calculate in a numeric item and move the result: `ADD 1 TO N` `MOVE N TO A`. To have the earlier result of the first `SET`, write `MOVE "A" TO X`. For `NOT`, write the condition in full. For a `PERFORM` which is left, [end its range](#go-to-out-of-a-perform); that also keeps a long run from the error 154.
+For the row of `ADD`, calculate in a numeric item and move the result: `ADD 1 TO N` `MOVE N TO A`. To have the earlier result of the first `SET`, write `MOVE "A" TO X`. For `NOT`, write the condition in full. For a `PERFORM` which is left, [end its range](#go-to-out-of-a-perform); that also keeps a long run from the error 154.
 
 ## From the message to the remedy
 
@@ -45,6 +54,13 @@ For the last row, calculate in a numeric item and move the result: `ADD 1 TO N` 
 | `PERFORM nested too deeply: 10000000 of them have not come back; …`, in Java `PERFORM or CALL nested too deeply: …` | [End the range](#go-to-out-of-a-perform) instead of leaving it by `GO TO` |
 | `not supported: SET of a condition-name of …, which has BLANK WHEN ZERO, with the numeric literal 0 (UDT061 …` | [Move the value, or set the point](#set-to-true) |
 | `not supported: a class condition for …, a group which has the length 0 (UDT060 …` | Test first that the group is not empty: `IF N > 0 AND G ALPHABETIC`, where `N` is the item after `DEPENDING ON`. There is no setting, as two pages of Micro Focus contradict each other |
+| `N cannot have this class condition`, for `NUMERIC` of an alphabetic item | Test the same characters as an alphanumeric item: `IF N(1:2) NUMERIC`, with the length of `N` |
+| `N cannot have this class condition`, for a class-name with a numeric item | `NUMERIC` tests the digits. For another class, test an alphanumeric item which redefines `N` |
+| `not supported: … tested for the class NUMERIC, with a value which its PICTURE cannot have (UDT068 …` | Compare the number with its limits instead, `IF B > 9999`, or accept it as numeric with `--unspecified UDT068=unguaranteed` |
+| `not supported: a class condition for the function which is the subject of this WHEN` | Move the value of the function to an item, and write that after `EVALUATE` |
+| `YES has no FALSE phrase in its VALUE clause, and cannot be set to FALSE` | Add the phrase, `88 YES VALUE "Y" FALSE "N".`, or move the value |
+| `not supported in Java: a PERFORM which comes back after the one it was executed in, with PERFORM-TYPE other than "MF"` | Run the program with `cobaltite run` or `compile`, or do not leave the `PERFORM` by `GO TO` |
+| `not supported in Java yet: PERFORM-TYPE other than "MF" in a program with …` | Run it with `cobaltite run` or `compile`: with `DECLARATIVES`, `ENTRY` or parameterized sections Java has only `PERFORM-TYPE"MF"` |
 
 ## GO TO out of a PERFORM
 

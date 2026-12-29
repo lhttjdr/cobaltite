@@ -181,8 +181,12 @@ fn rows_and_programs() {
         assert!(case.marks.iter().all(|m| ["yes", "no", "wrong"].contains(&m.as_str())), "{}", case.id);
         assert_eq!(row[7], "apps/cobaltite-cli/tests/control_cases.rs::control_cases", "{}", case.id);
         assert!(case.title.ends_with(&format!("({})", row[3])), "{}: other pages", case.id);
-        let is_defect = case.marks.iter().any(|m| m != "yes");
-        assert!(["ok", "refused", "defect", "unsettled"].contains(&row[8].as_str()) && (row[8] == "defect") == is_defect, "{}: {}", case.id, row[8]);
+        // A way which refuses as not yet has `no`, also where the row is ok (design/README.md): Java for RM.
+        let is_state = match row[8].as_str() {
+            "defect" => case.marks.iter().any(|m| m != "yes"),
+            state => ["ok", "refused", "unsettled"].contains(&state) && !case.marks.contains(&"wrong".to_string()),
+        };
+        assert!(is_state, "{}: {}", case.id, row[8]);
         assert!(case.status.is_some() || case.told.as_ref().is_some_and(|t| t.split_whitespace().count() > 1), "{}: a refusal needs words of its own message", case.id);
         if let Some(other) = programs.insert(case.source, case.id.clone()) {
             panic!("{other} and {} are one program", case.id);

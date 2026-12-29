@@ -667,7 +667,7 @@ END PROGRAM M.
 --- out
 TFTFT
 === CTL-021 NUMERIC of binary items (HRLHLHPDF60H (ED 2.1 en))
---- status 0 dialect MF run wrong compiled no java no
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -904,7 +904,7 @@ END PROGRAM M.
 --- told
 N cannot have this class condition
 === CTL-030 NUMERIC of an alphabetic item cannot be used (HRLHLHPDF60H (ED 2.1 en))
---- status stops dialect MF run wrong compiled wrong java wrong
+--- status stops dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1206,7 +1206,7 @@ END PROGRAM M.
 --- out
 TT002
 === CTL-042 SET condition-name TO FALSE takes the literal of the FALSE phrase (HRLHLHPDFC03, HRLHLHPDF40R (ED 2.1 en))
---- status 0 dialect MF run wrong compiled no java no
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1224,7 +1224,7 @@ END PROGRAM M.
 --- out
 NFY
 === CTL-043 SET condition-names TO TRUE and TO FALSE in one statement (HRLHLHPDFC03 (ED 2.1 en))
---- status 0 dialect MF run wrong compiled no java no
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1257,7 +1257,7 @@ END PROGRAM M.
 --- out
 
 --- told
-SET YES TO FALSE
+YES has no FALSE phrase in its VALUE clause
 === CTL-045 the status of a switch, set by its mnemonic-name, all off at the start (HRLHLHPDF60J, HRLHLHPDFC03 (ED 2.1 en), Programmable Switches of the COBOL System Reference, volume 2 (COBOL for UNIX 5.0))
 --- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
@@ -2368,7 +2368,7 @@ END PROGRAM M.
 --- out
 abbc
 === CTL-089 a class and a sign without the operand (HRLHLHPDF903 (ED 2.1 en))
---- status 0 dialect MF run wrong compiled no java no
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -2394,7 +2394,7 @@ END PROGRAM M.
 --- out
 abcde
 === CTL-090 a class and a sign without the operand, after IS (HRLHLHPDF903 (ED 2.1 en))
---- status 0 dialect MF run wrong compiled no java no
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -2416,7 +2416,7 @@ END PROGRAM M.
 --- out
 abc
 === CTL-091 NOT and a class without the operand (HRLHLHPDF903 (ED 2.1 en))
---- status 0 dialect MF run wrong compiled no java no
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -2454,7 +2454,7 @@ END PROGRAM M.
 --- out
 ab
 === CTL-093 IS NOT and a class and a sign without the operand (HRLHLHPDF903 (ED 2.1 en))
---- status 0 dialect MF run wrong compiled no java no
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3005,7 +3005,7 @@ END PROGRAM M.
 --- out
 pxrs/pxrs
 === CTL-119 EXIT SECTION goes to the end of the section, before what comes back from it (HRLHLHPDF907 (ED 2.1 en))
---- status 0 dialect MF run yes compiled yes java no
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3221,7 +3221,7 @@ END PROGRAM M.
 --- out
 pdce
 === CTL-128 the same with PERFORM-TYPE"OSVS": the end which is reached comes back (HRCDRHCDIR53 (ED 2.1 ja))
---- status 0 dialect MF run yes compiled yes java no
+--- status 0 dialect MF run yes compiled yes java yes
 $SET PERFORM-TYPE"OSVS"
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3247,7 +3247,7 @@ END PROGRAM M.
 --- out
 pdc/
 === CTL-129 the same with PERFORM-TYPE"RM": the end which is reached comes back (HRCDRHCDIR53 (ED 2.1 ja))
---- status 0 dialect MF run yes compiled yes java no
+--- status 0 dialect MF run yes compiled yes java yes
 $SET PERFORM-TYPE"RM"
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3273,7 +3273,7 @@ END PROGRAM M.
 --- out
 pdc/
 === CTL-130 the same with PERFORM-TYPE"COBOL370": the end which is reached comes back (HRCDRHCDIR53 (ED 2.1 ja))
---- status 0 dialect MF run yes compiled yes java no
+--- status 0 dialect MF run yes compiled yes java yes
 $SET PERFORM-TYPE"COBOL370"
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3299,7 +3299,7 @@ END PROGRAM M.
 --- out
 pdc/
 === CTL-131 the same with PERFORM-TYPE"ENTCOBOL": the end which is reached comes back (HRCDRHCDIR53 (ED 2.1 ja))
---- status 0 dialect MF run yes compiled yes java no
+--- status 0 dialect MF run yes compiled yes java yes
 $SET PERFORM-TYPE"ENTCOBOL"
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3325,7 +3325,7 @@ END PROGRAM M.
 --- out
 pdc/
 === CTL-132 PERFORM-TYPE"RM": two PERFORMs with the same end do not come back rightly, which is refused (HRCDRHCDIR53 (ED 2.1 ja))
---- status stops dialect MF run yes compiled yes java no
+--- status stops dialect MF run yes compiled yes java yes
 $SET PERFORM-TYPE"RM"
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3351,7 +3351,7 @@ p
 --- told
 than the 1 which PERFORM-TYPE lets come back
 === CTL-133 PERFORM-TYPE"OSVS": two PERFORMs with the same end come back (HRCDRHCDIR53 (ED 2.1 ja))
---- status 0 dialect MF run yes compiled yes java no
+--- status 0 dialect MF run yes compiled yes java yes
 $SET PERFORM-TYPE"OSVS"
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3495,7 +3495,7 @@ END PROGRAM M.
 --- out
 xqq
 === CTL-140 GO TO without a name which no ALTER changed is as CONTINUE (HRLHLHPDF909 (ED 2.1 en))
---- status 0 dialect MF run yes compiled yes java no
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3816,7 +3816,7 @@ END PROGRAM M.
 --- out
 aaababbb/0404
 === CTL-155 a paragraph which performs itself with PERFORM-TYPE"OSVS" (HRCDRHCDIR53 (ED 2.1 ja))
---- status stops dialect MF run yes compiled yes java no
+--- status stops dialect MF run yes compiled yes java yes
 $SET PERFORM-TYPE"OSVS"
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -3838,7 +3838,7 @@ aa
 --- told
 executed again before it came back
 === CTL-156 a paragraph which performs itself with PERFORM-TYPE"RM" (HRCDRHCDIR53 (ED 2.1 ja))
---- status stops dialect MF run yes compiled yes java no
+--- status stops dialect MF run yes compiled yes java yes
 $SET PERFORM-TYPE"RM"
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -4059,7 +4059,7 @@ END PROGRAM M.
 --- told
 which has BLANK WHEN ZERO, with the numeric literal 0 (UDT061
 === CTL-167 SET TO FALSE of a JUSTIFIED item places the literal of the FALSE phrase from the left (HRLHLHPDFC03, HRLHLHPDF40R (ED 2.1 en))
---- status 0 dialect MF run wrong compiled no java no
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -4221,7 +4221,7 @@ END PROGRAM M.
 --- out
 TF
 === CTL-176 a class-name with a numeric item cannot be used (HRLHLHPDF60H (ED 2.1 en))
---- status stops dialect MF run wrong compiled wrong java wrong
+--- status stops dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 ENVIRONMENT DIVISION.
@@ -4291,7 +4291,7 @@ END PROGRAM M.
 --- out
 300000
 === CTL-180 TIMES executed again after EXIT SECTION left it: each keeps its count (HRLHLHPDFB01, HRLHLHPDF907 (ED 2.1 en))
---- status 0 dialect MF run yes compiled yes java no
+--- status 0 dialect MF run yes compiled yes java yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -4434,3 +4434,486 @@ DISPLAY "/" WITH NO ADVANCING STOP RUN.
 END PROGRAM M.
 --- out
 aaaa/
+=== CTL-250 NUMERIC of a packed item, and of one whose half bytes are no digits (HRLHLHPDF60H (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC S9(3) COMP-3 VALUE -12.
+01 X REDEFINES P PIC X(2).
+PROCEDURE DIVISION.
+IF P NUMERIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF
+MOVE X"1A2C" TO X
+IF P NUMERIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF
+IF P NOT NUMERIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+TFT
+=== CTL-251 NUMERIC of a binary item with the largest and the smallest number of its PICTURE, with decimals and a sign (HRLHLHPDF60H (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 B PIC S9(2)V99 COMP VALUE 99.99.
+01 C PIC S9(4) COMP-5 VALUE -9999.
+01 U PIC 9(9) COMP-X VALUE 999999999.
+01 Y PIC X(2) COMP-X VALUE 65535.
+PROCEDURE DIVISION.
+IF B NUMERIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF
+IF C NUMERIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF
+IF U NUMERIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF
+IF Y NUMERIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+TTTT
+=== CTL-252 NUMERIC of a binary item whose value its PICTURE cannot have: no page tells it (HRLHLHPDF60H (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 C PIC 9(4) COMP-5 VALUE 12.
+01 X REDEFINES C PIC X(2).
+PROCEDURE DIVISION.
+IF C NUMERIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF
+MOVE HIGH-VALUES TO X
+IF C NUMERIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T
+--- told
+with a value which its PICTURE cannot have (UDT068
+=== CTL-253 NOT NUMERIC of such an item is refused too (HRLHLHPDF60H (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 C PIC 9(4) COMP-5 VALUE 12.
+01 X REDEFINES C PIC X(2).
+PROCEDURE DIVISION.
+MOVE HIGH-VALUES TO X
+IF C NOT NUMERIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+
+--- told
+with a value which its PICTURE cannot have (UDT068
+=== CTL-254 NUMERIC of a part of an alphabetic item: the part is alphanumeric (HRLHLHPDF60H, HRLHLHPDF60L (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC A(2) VALUE "A".
+01 X REDEFINES N PIC X(2).
+PROCEDURE DIVISION.
+IF N(1:2) NUMERIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF
+MOVE "12" TO X
+IF N(1:2) NUMERIC
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+FT
+=== CTL-255 a class-name with a packed item cannot be used (HRLHLHPDF60H (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+    CLASS HEX IS "0" THRU "9" "A" THRU "F".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(2) COMP-3 VALUE 5.
+PROCEDURE DIVISION.
+IF N IS HEX
+DISPLAY "T" WITH NO ADVANCING ELSE
+DISPLAY "F" WITH NO ADVANCING END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+
+--- told
+N cannot have this class condition
+=== CTL-256 a class-name without the operand, after IS and after NOT (HRLHLHPDF903 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+    CLASS HEX IS "0" THRU "9" "A" THRU "F".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(2).
+PROCEDURE DIVISION.
+MOVE "1F" TO Z PERFORM P
+MOVE "1G" TO Z PERFORM P
+STOP RUN.
+P. EVALUATE Z WHEN HEX
+DISPLAY "a" WITH NO ADVANCING
+WHEN OTHER
+DISPLAY "b" WITH NO ADVANCING
+END-EVALUATE
+EVALUATE Z WHEN NOT HEX
+DISPLAY "c" WITH NO ADVANCING
+WHEN OTHER
+DISPLAY "d" WITH NO ADVANCING
+END-EVALUATE
+EVALUATE Z WHEN IS HEX
+DISPLAY "e" WITH NO ADVANCING
+WHEN IS NOT HEX
+DISPLAY "f" WITH NO ADVANCING
+END-EVALUATE.
+END PROGRAM M.
+--- out
+adebcf
+=== CTL-257 ALPHABETIC-LOWER and ALPHABETIC-UPPER without the operand (HRLHLHPDF903 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(2).
+PROCEDURE DIVISION.
+MOVE "ab" TO Z PERFORM P
+MOVE "AB" TO Z PERFORM P
+MOVE "Ab" TO Z PERFORM P
+STOP RUN.
+P. EVALUATE Z WHEN ALPHABETIC-LOWER
+DISPLAY "a" WITH NO ADVANCING
+WHEN ALPHABETIC-UPPER
+DISPLAY "b" WITH NO ADVANCING
+WHEN NOT ALPHABETIC-UPPER
+DISPLAY "c" WITH NO ADVANCING
+END-EVALUATE.
+END PROGRAM M.
+--- out
+abc
+=== CTL-258 a class without the operand where the subject is a literal: only an item or a function has a class (HRLHLHPDF903, HRLHLHPDF60H (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 Z PIC X(2).
+PROCEDURE DIVISION.
+EVALUATE "12" WHEN NUMERIC
+DISPLAY "a" WITH NO ADVANCING
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+--- out
+
+--- told
+the subject of this WHEN is neither an item nor a function
+=== CTL-259 a class without the operand which the subject cannot have (HRLHLHPDF903, HRLHLHPDF60H (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9(2) VALUE 5.
+PROCEDURE DIVISION.
+EVALUATE N WHEN ALPHABETIC
+DISPLAY "a" WITH NO ADVANCING
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+--- out
+
+--- told
+N cannot have this class condition
+=== CTL-260 SET TO FALSE of a condition-name without the FALSE phrase (HRLHLHPDFC03 (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X VALUE "Y".
+ 88 YES VALUE "Y".
+PROCEDURE DIVISION.
+SET YES TO FALSE
+STOP RUN.
+END PROGRAM M.
+--- out
+
+--- told
+YES has no FALSE phrase in its VALUE clause
+=== CTL-261 SET TO FALSE of condition-names with a subscript, of a group, a number and an edited item (HRLHLHPDFC03, HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T.
+ 02 E PIC X OCCURS 2 VALUE "Y".
+  88 YES VALUE "Y" FALSE "N".
+01 G.
+ 88 GY VALUE "YY" FALSE "NN".
+ 02 A PIC X(3) VALUE "YY".
+01 K PIC S9(3) COMP-3 VALUE 1.
+ 88 KY VALUE 1 THRU 9 FALSE -5.
+01 Z PIC ZZ9.
+ 88 ZY VALUE "1" FALSE "7".
+PROCEDURE DIVISION.
+SET YES(2) GY KY ZY TO FALSE
+DISPLAY T "/" G "/" WITH NO ADVANCING
+IF K = -5
+DISPLAY "K" WITH NO ADVANCING
+END-IF
+DISPLAY "/" Z "/" WITH NO ADVANCING
+STOP RUN.
+END PROGRAM M.
+--- out
+YN/NN /K/7  /
+=== CTL-262 IBM: SET condition-name TO FALSE takes the literal of the FALSE phrase (Enterprise COBOL 6.4 Language Reference, SET, format 4)
+--- status 0 dialect IBM run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X VALUE "Y".
+ 88 YES VALUE "Y" WHEN SET TO FALSE "N".
+PROCEDURE DIVISION.
+SET YES TO FALSE
+DISPLAY X WITH NO ADVANCING
+STOP RUN.
+END PROGRAM M.
+--- out
+N
+=== CTL-263 EXIT SECTION in the last paragraph, which PERFORM performs: only a PERFORM of the section comes back (HRLHLHPDF907 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+M SECTION. M1. PERFORM S.
+DISPLAY "/" WITH NO ADVANCING
+PERFORM B.
+DISPLAY "x" WITH NO ADVANCING
+STOP RUN.
+S SECTION.
+A.
+DISPLAY "a" WITH NO ADVANCING.
+B.
+DISPLAY "b" WITH NO ADVANCING
+EXIT SECTION.
+T SECTION.
+T1.
+DISPLAY "t" WITH NO ADVANCING
+STOP RUN.
+END PROGRAM M.
+--- out
+ab/bt
+=== CTL-264 GO TO without a name in a paragraph with other statements, and one which ALTER changes later (HRLHLHPDF909 (ED 2.1 en))
+--- status 0 dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 I PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+M. PERFORM P. ALTER P TO PROCEED TO Q. GO TO P.
+P. GO TO.
+Q.
+DISPLAY "q" WITH NO ADVANCING
+STOP RUN.
+END PROGRAM M.
+--- out
+q
+=== CTL-265 a class without the operand where the subject is a function: the page allows it, not yet executed (HRLHLHPDF903, HRLHLHPDF60H (ED 2.1 en))
+--- status stops dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(4) VALUE "12".
+PROCEDURE DIVISION.
+EVALUATE FUNCTION TRIM(X) WHEN NUMERIC
+DISPLAY "a" WITH NO ADVANCING
+WHEN OTHER
+DISPLAY "b" WITH NO ADVANCING
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+--- out
+
+--- told
+not supported: a class condition for the function which is the subject of this WHEN
+=== CTL-266 the class DBCS without the operand: as after IF, not supported (HRLHLHPDF903 (ED 2.1 en), HRLHLHDBCS0ZU903 (ED 11.0 ja))
+--- status stops dialect MF run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(2) VALUE "12".
+PROCEDURE DIVISION.
+EVALUATE X WHEN DBCS
+DISPLAY "a" WITH NO ADVANCING
+WHEN OTHER
+DISPLAY "b" WITH NO ADVANCING
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+--- out
+
+--- told
+not supported: DBCS
+=== CTL-267 IBM: a class without the operand is no selection object (Enterprise COBOL 6.4 Language Reference, p. 341)
+--- status stops dialect IBM run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(2) VALUE "12".
+PROCEDURE DIVISION.
+EVALUATE X WHEN NUMERIC
+DISPLAY "a" WITH NO ADVANCING
+WHEN OTHER
+DISPLAY "b" WITH NO ADVANCING
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+--- out
+
+--- told
+not supported: NUMERIC
+=== CTL-268 IBM: an item with the name JAPANESE, which is a class only for others, is the item (Enterprise COBOL 6.4 Language Reference, p. 341)
+--- status 0 dialect IBM run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 JAPANESE PIC X VALUE "Y".
+01 X PIC X VALUE "Y".
+PROCEDURE DIVISION.
+EVALUATE X WHEN JAPANESE
+DISPLAY "a" WITH NO ADVANCING
+WHEN OTHER
+DISPLAY "b" WITH NO ADVANCING
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+=== CTL-269 RM: SET condition-name TO FALSE takes the literal of the FALSE phrase (RM/COBOL 12 Language Reference, pp. 406, 408)
+--- status 0 dialect RM run yes compiled yes java no
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X VALUE "Y".
+ 88 YES VALUE "Y" WHEN SET TO FALSE "R".
+PROCEDURE DIVISION.
+SET YES TO FALSE
+DISPLAY X WITH NO ADVANCING
+STOP RUN.
+END PROGRAM M.
+--- out
+R
+=== CTL-276 GnuCOBOL: NOT and an item with the name KANJI, which is a class only for others (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 KANJI PIC X VALUE "Y".
+01 X PIC X VALUE "N".
+PROCEDURE DIVISION.
+EVALUATE X WHEN NOT KANJI
+DISPLAY "a" WITH NO ADVANCING
+WHEN OTHER
+DISPLAY "b" WITH NO ADVANCING
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+=== CTL-277 GnuCOBOL: NOT and an item with the name DBCS, which is a class only for others (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 DBCS PIC X VALUE "Y".
+01 X PIC X VALUE "N".
+PROCEDURE DIVISION.
+EVALUATE X WHEN NOT DBCS
+DISPLAY "a" WITH NO ADVANCING
+WHEN OTHER
+DISPLAY "b" WITH NO ADVANCING
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+=== CTL-278 RM: NOT and an item with the name KANJI, which is a class only for others (RM/COBOL 12 Language Reference, pp. 322, 323)
+--- status 0 dialect RM run yes compiled yes java no
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 KANJI PIC X VALUE "R".
+01 X PIC X VALUE "N".
+PROCEDURE DIVISION.
+EVALUATE X WHEN NOT KANJI
+DISPLAY "a" WITH NO ADVANCING
+WHEN OTHER
+DISPLAY "b" WITH NO ADVANCING
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+--- out
+a
+=== CTL-279 RM: NOT and an item with the name DBCS, which is a class only for others (RM/COBOL 12 Language Reference, pp. 322, 323)
+--- status 0 dialect RM run yes compiled yes java no
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 DBCS PIC X VALUE "R".
+01 X PIC X VALUE "N".
+PROCEDURE DIVISION.
+EVALUATE X WHEN NOT DBCS
+DISPLAY "a" WITH NO ADVANCING
+WHEN OTHER
+DISPLAY "b" WITH NO ADVANCING
+END-EVALUATE
+STOP RUN.
+END PROGRAM M.
+--- out
+a

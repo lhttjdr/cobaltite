@@ -6073,6 +6073,14 @@ fn examples_of_the_user_guide_on_control_flow_hrlhlhpdfb01_hrlhlhpdf60q_hrlhlhpd
         "`PERFORM or CALL nested too deeply: …`",
         "--unspecified UDT061=unguaranteed",
         "rules = { UDT061 = \"unguaranteed\" }",
+        "`N cannot have this class condition`",
+        "`not supported: … tested for the class NUMERIC, with a value which its PICTURE cannot have (UDT068 …`",
+        "`--unspecified UDT068=unguaranteed`",
+        "`not supported: a class condition for the function which is the subject of this WHEN`",
+        "`YES has no FALSE phrase in its VALUE clause, and cannot be set to FALSE`",
+        // Those of Java are in the tests of PERFORM-TYPE of cobaltite-java.
+        "`not supported in Java: a PERFORM which comes back after the one it was executed in, with PERFORM-TYPE other than \"MF\"`",
+        "`not supported in Java yet: PERFORM-TYPE other than \"MF\" in a program with …`",
     ] {
         assert!(pages.iter().all(|p| p.contains(message)), "{message}");
     }
@@ -6107,6 +6115,46 @@ fn examples_of_the_user_guide_on_control_flow_hrlhlhpdfb01_hrlhlhpdf60q_hrlhlhpd
     let next = "    IF I = 0 NEXT SENTENCE END-IF DISPLAY 'A'.\n$SET OLDNEXTSENTENCE\n    IF I = 0 NEXT SENTENCE END-IF DISPLAY 'B'.";
     let next = fixed("", "01 I PIC 9 VALUE 0.", next).replace("       $SET", "$SET");
     assert_eq!(shown(lowered_source(&next)), "B\n");
+    // Class conditions and SET TO FALSE: what is refused before the program runs, and what runs.
+    let special = |data: &str, procedure: &str| fixed("", data, procedure).replace("       DATA DIVISION.", "       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SPECIAL-NAMES.\n           CLASS HEX IS '0' THRU '9' 'A' THRU 'F'.\n       DATA DIVISION.");
+    for (row, data, condition) in [("`IF N NUMERIC`", "01 N PIC A(2) VALUE 'AB'.", "N NUMERIC"), ("`IF N IS HEX`", "01 N PIC 9(2) VALUE 12.", "N IS HEX")] {
+        results(row, "HRLHLHPDF60H");
+        let errors = lowered_source(&special(data, &format!("    IF {condition} DISPLAY 'T' END-IF"))).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("N cannot have this class condition")), "{condition}: {errors:?}");
+    }
+    assert_eq!(now("01 N PIC A(2) VALUE 'AB'.", "    IF N(1:2) NUMERIC DISPLAY 'T' ELSE DISPLAY 'F' END-IF"), "F\n");
+    results("`IF B NUMERIC`", "`UDT068`");
+    assert_eq!(now("01 B PIC 9(4) COMP-5 VALUE 9999.", "    IF B NUMERIC DISPLAY 'T' ELSE DISPLAY 'F' END-IF"), "T\n");
+    results("`WHEN NUMERIC`", "`EVALUATE`");
+    for (value, when) in [("12", "NUMERIC"), ("1A", "NOT ALPHABETIC"), ("1A", "IS HEX")] {
+        let source = special(&format!("01 X PIC X(2) VALUE '{value}'."), &format!("    EVALUATE X\n    WHEN {when} DISPLAY 'T'\n    WHEN OTHER DISPLAY 'F'\n    END-EVALUATE"));
+        assert_eq!(shown(lowered_source(&source)), "T\n", "{when}");
+    }
+    // The remedy for a function, and the classes which are not executed, as after IF (HRLHLHDBCS0ZU903).
+    let when = |subject: &str, class: &str| fixed("", "01 X PIC X(4) VALUE '12'.\n01 Y PIC X(2).", &format!("    MOVE FUNCTION TRIM(X) TO Y\n    EVALUATE {subject}\n    WHEN {class} DISPLAY 'T'\n    WHEN OTHER DISPLAY 'F'\n    END-EVALUATE"));
+    assert_eq!(shown(lowered_source(&when("Y", "NUMERIC"))), "T\n");
+    for (subject, class, text) in [
+        ("FUNCTION TRIM(X)", "NUMERIC", "not supported: a class condition for the function which is the subject of this WHEN"),
+        ("X", "DBCS", "not supported: DBCS"),
+        ("X", "NOT KANJI", "not supported: NOT KANJI"),
+        ("X", "JAPANESE", "not supported: JAPANESE"),
+    ] {
+        let errors = lowered_source(&when(subject, class)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(text)), "{subject} {class}: {errors:?}");
+    }
+    // An item with the name of such a class, which is reserved (HRLHLHARES01U005).
+    results("`WHEN KANJI`", "HRLHLHARES01U005");
+    for name in ["KANJI", "DBCS", "JAPANESE"] {
+        let source = |item: &str| fixed("", &format!("01 X PIC X VALUE 'Y'.\n01 {item} PIC X VALUE 'Y'."), &format!("    EVALUATE X\n    WHEN {item} DISPLAY 'T'\n    WHEN OTHER DISPLAY 'F'\n    END-EVALUATE"));
+        let errors = lowered_source(&source(name)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(&format!("not supported: {name}"))), "{name}: {errors:?}");
+        assert_eq!(shown(lowered_source(&source(&format!("{name}-1")))), "T\n", "{name}");
+    }
+    results("`SET YES TO FALSE`", "| `N` |");
+    let flag = |phrase: &str| fixed("", &format!("01 F PIC X VALUE \"Y\".\n   88 YES VALUE \"Y\"{phrase}."), "    SET YES TO FALSE\n    DISPLAY F");
+    assert_eq!(shown(lowered_source(&flag(" FALSE \"N\""))), "N\n");
+    let errors = lowered_source(&flag("")).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("YES has no FALSE phrase in its VALUE clause, and cannot be set to FALSE")), "{errors:?}");
     // The remedies: the length tested first, and MOVE 0.
     let empty = fixed("", "01 N PIC 9 VALUE 0.\n01 G.\n   05 T PIC X OCCURS 0 TO 5 DEPENDING ON N.", "    IF N > 0 AND G ALPHABETIC DISPLAY 'T' ELSE DISPLAY 'F' END-IF");
     assert_eq!(shown(lowered_source(&empty)), "F\n");
@@ -6128,6 +6176,25 @@ fn class_of_an_empty_group_udt060() {
                 assert!(!shown(lowered_policy(&source(2), &[&format!("UDT060={level}")])).contains("UDT060"), "{level} {set} {condition}");
             }
         }
+    }
+}
+
+/// The point UDT068: NUMERIC of a binary item (HRLHLHPDF60H names COMP, COMP-X and COMP-5) is refused where the program comes to it
+/// with a value which the PICTURE cannot have. With the others the item is numeric at every level.
+#[test]
+fn numeric_class_of_binary_udt068() {
+    let test = "    DISPLAY 'BEFORE'\n    IF B NUMERIC DISPLAY 'T' ELSE DISPLAY 'F' END-IF";
+    for (item, within, beyond) in [("PIC S9(4) COMP-5", "-9999", "20000"), ("PIC S9(4) COMP-5", "9999", "-10000"), ("PIC 9(2) COMP-X", "99", "100"), ("PIC 9(2)V9 COMP-5", "99.9", "100")] {
+        let source = |value: &str| fixed("NOTRUNC", &format!("01 B {item}."), &format!("    COMPUTE B = {value}\n{test}"));
+        for level in ["refuse", "measured"] {
+            let policy = [&*format!("UDT068={level}")];
+            let text = shown(lowered_policy(&source(beyond), &policy));
+            assert!(text.starts_with("BEFORE\nnot supported: B tested for the class NUMERIC, with a value which its PICTURE cannot have (UDT068 "), "{level} {item} {beyond}: {text}");
+            assert_eq!(shown(lowered_policy(&source(within), &policy)), "BEFORE\nT\n", "{item} {within}");
+        }
+        let programs = lowered_policy(&source(beyond), &["UDT068=unguaranteed"]).unwrap();
+        assert_eq!(noticed(&programs), ["UDT068"]);
+        assert_eq!(shown(Ok(programs)), "BEFORE\nT\n", "{item} {beyond}");
     }
 }
 
