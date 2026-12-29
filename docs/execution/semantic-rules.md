@@ -175,7 +175,7 @@ What follows from an `assumed` rule is not certain:
 | --- | --- |
 | `layout` | `!` after the offset of items whose place or length depends on them |
 | `check` | problems which depend on them are uncertain, and say so |
-| `run` | names those in `storage` and `run`, as each can change what the program does |
+| `run`, `compile` | name those in `storage` and `run`, as each can change what the program does; `run.moved-floats` only if the program gives a `COMP-1` or `COMP-2` item a number by `MOVE`, `VALUE` or the like |
 
 To find out what depends on them, the program is analysed once more as if they were not
 known. What is different then depends on them. So no rule needs code of its own for this.

@@ -1,5 +1,6 @@
 //! `--rules`: the rules of a compiler from files.
 
+mod native;
 mod parallel;
 
 use std::process::Command;
@@ -327,5 +328,72 @@ fn unknown_version_in_a_rule_file() {
         let (out, error, code) = run("mf:vc-2.3-u2", options);
         assert_eq!((out.trim(), code), ("RUN", Some(0)), "{options:?}: {error}");
     }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// `run.moved-floats`, which is only assumed for IBM (no page tells whether the digits which do not fit into a COMP-1 or COMP-2 item
+/// are rounded), is told where the program gives such an item a number, and nowhere else (docs/execution/semantic-rules.md). Where it
+/// is unknown, as with GC+COBOL85 (COMP-2 was not measured there), such a program is refused before it runs, and only such a one.
+#[test]
+fn moved_floats_are_told_where_a_program_has_them() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-moved-floats-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let cobaltite = |command: &str, options: &[&str], more: &[&str], data: &str, procedure: &str| {
+        let source = format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 N PIC 9V9 VALUE 1.\n{data}       \
+             PROCEDURE DIVISION.\n           {procedure}\n           DISPLAY N.\n           STOP RUN.\n"
+        );
+        std::fs::write(folder.join("p.cbl"), source).unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(command).args(options).arg("p.cbl").args(more).current_dir(&folder).output().unwrap();
+        (String::from_utf8(out.stdout).unwrap(), String::from_utf8(out.stderr).unwrap(), out.status.success())
+    };
+    let float = "       01 D COMP-2.\n";
+    let with_value = "       01 D COMP-2 VALUE 2.5E0.\n";
+    let ibm = ["--dialect", "IBM"];
+    let native: Option<Vec<&str>> = native::options().ok().map(|n| n.iter().map(String::as_str).chain(["-o", "program"]).collect());
+    let silent = [
+        ("", "MOVE 2.3 TO N"),
+        // Such an item, but no number is moved into it: a computed one is stored by other rules, and 0 is exact.
+        (float, "COMPUTE D = 2.5"),
+        (float, "MOVE ZERO TO D MOVE 0 TO D INITIALIZE D"),
+    ];
+    for (data, procedure) in silent {
+        for (command, more) in [("run", Some(vec![])), ("compile", native.clone()), ("java", Some(vec!["-o", "java"])), ("check", Some(vec![]))] {
+            let Some(more) = more else { continue };
+            let (out, error, is_right) = cobaltite(command, &ibm, &more, data, procedure);
+            assert!(is_right && !format!("{out}{error}").contains("assumed"), "{command} {data}{procedure}: {out}{error}");
+        }
+    }
+    let told = "What the program does may depend on rules which are only assumed: run.moved-floats\n";
+    for (data, procedure) in [(float, "MOVE 2.3 TO D MOVE D TO N"), (with_value, "MOVE D TO N")] {
+        for (command, more) in [("run", Some(vec![])), ("compile", native.clone())] {
+            let Some(more) = more else { continue };
+            let (out, error, is_right) = cobaltite(command, &ibm, &more, data, procedure);
+            assert!(is_right && error == told, "{command} {data}{procedure}: {out}{error}");
+        }
+    }
+    // The rules of GC+COBOL85 and GC+GCOS leave more open, which all programs need: here the values of GC for them, and its DISPLAY, which Java has.
+    std::fs::write(
+        folder.join("rest.toml"),
+        "format = 1\nname = 'rest'\n[run]\ndisplay-numbers = 'readable'\nreturn-code = 's9(9)-comp-5'\ncomp-5 = 'by-bytes'\nfloating-point = 'binary'\ndisplay-comp-5 = 'as-integer'\n\
+         byte-order = 'little-endian'\n[run.files]\nlength-of-record = 'alone'\n[run.sort]\nmissing-files = 'left-out'\nsort-return = 'own'\nreturn-after-end = 'at-end'\n",
+    )
+    .unwrap();
+    for (rules, float, refusal) in [
+        ("GC,GC+COBOL85,rest.toml", "COMP-2", "there is no rule for run.moved-floats"),
+        // COMP-2 is BINARY-LONG there, and COMP-9 is FLOAT, which is not executed at all.
+        ("GC,GC+GCOS,rest.toml", "COMP-9", "not supported: D has USAGE FLOAT"),
+    ] {
+        let options = ["--rules", rules];
+        for (command, more) in [("run", Some(vec![])), ("compile", native.clone()), ("java", Some(vec!["-o", "java"]))] {
+            let Some(more) = more else { continue };
+            let (out, error, is_right) = cobaltite(command, &options, &more, "", "MOVE 2.3 TO N");
+            assert!(is_right && !error.contains("moved-floats"), "{command} {rules}: {out}{error}");
+            let (out, error, is_right) = cobaltite(command, &options, &more, &format!("       01 D {float}.\n"), "MOVE 2.3 TO D MOVE D TO N");
+            assert!(!is_right && out.is_empty() && error.contains(refusal), "{command} {rules}: {out}{error}");
+        }
+    }
+    let (_, error, is_right) = cobaltite("run", &["--rules", "GC,GC+COBOL85,rest.toml"], &[], "       01 D COMP-2 VALUE 2.5.\n", "MOVE D TO N");
+    assert!(!is_right && error.contains("there is no rule for run.moved-floats"), "{error}");
     std::fs::remove_dir_all(&folder).unwrap();
 }
