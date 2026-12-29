@@ -1205,12 +1205,28 @@ fn examples_of_the_guide_on_calls_in_java_hrlhlhpdf409_hrlhlhpdf804() {
     for other in [include_str!("../../../docs/zh/using/java-calls.md"), include_str!("../../../docs/ja/using/java-calls.md")] {
         assert_eq!((&all, &told), (&blocks(other), &messages(other)));
     }
-    let [_, record, shown, code, remedy] = &all[..] else { panic!("{} blocks", all.len()) };
+    let [_, record, shown, code, remedy, within, through] = &all[..] else { panic!("{} blocks", all.len()) };
     // The sources in fixed format, without the columns before the text.
     let text = |b: &str| b.lines().skip(1).map(|l| format!("{}\n", l.get(7..).unwrap_or_default())).collect::<String>();
     let record = [vec![text(record).replace("NEWS.DAT", "@/NEWS.DAT")]];
     check_groups_by("guide-java-calls", &record, &[], Dialect::MicroFocus);
     assert_eq!(common::java_shown("guide-java-calls", &record, Dialect::MicroFocus), [shown.trim_start().to_string()]);
+
+    // A MOVE to an item which a pointer puts within the sender (HRCDRHCDIR8G): the message, and both remedies.
+    let within = text(within);
+    let stop = page.split("`not supported: ").nth(1).map(|m| format!("not supported: {}", m.split('`').next().unwrap())).unwrap();
+    let (shown, failures) = common::java_ran("guide-java-calls-within", &[within.clone()], Dialect::MicroFocus);
+    assert!(shown == "FAILED" && failures.contains(&stop), "{shown}{failures}");
+    let moved = "    MOVE LINE-1 TO B\n";
+    assert!(within.contains(moved));
+    for (what, source, shown) in [("bytes", format!("$SET BYTE-MODE-MOVE\n{within}"), "abababab"), ("through", within.replace(moved, &text(through)), "ababcdef")] {
+        for page in [page, include_str!("../../../docs/zh/using/java-calls.md"), include_str!("../../../docs/ja/using/java-calls.md")] {
+            assert!(page.contains(&stop) && page.contains(&format!("`{shown}`")), "{what}");
+        }
+        let what = format!("guide-java-calls-within-{what}");
+        check_groups_by(&what, &[vec![source.clone()]], &[], Dialect::MicroFocus);
+        assert_eq!(common::java_shown(&what, &[vec![source]], Dialect::MicroFocus), [format!("{shown}\n")]);
+    }
 
     let refused = |source: String| translated_together(&[source], Dialect::MicroFocus).map(|_| ()).unwrap_err().join("\n");
     let is_told = |errors: &str, message: &str| {

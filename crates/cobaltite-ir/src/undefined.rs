@@ -44,6 +44,10 @@
 //! another file is refused itself. The mark stays with that item: no MOVE [`carries`] it, so that one which moves the
 //! item on, also in a group, uses it. A statement which can leave the item as it was takes the mark away only
 //! where it puts something there ([`forgotten`], [`call_forgotten`]).
+//!
+//! JSON PARSE marks JSON-STATUS where no page tells what it has after a null for an item with INDICATING (UXJ032,
+//! UXJ033): only for a program which reads it itself ([`untold`]). Statements which are not followed keep this mark, as
+//! nothing but JSON PARSE changes the register. Java has no marks for it: `CobolMarkup.told` reads the register there.
 
 use std::borrow::Cow;
 use std::collections::HashSet;
@@ -56,7 +60,9 @@ use cobaltite_runtime::{Decimal, Kind};
 
 use cobaltite_rules::Surroundings;
 
-use crate::{Address, Area, Condition, End, Expression, File, FileId, Given, Operand, Operation, Outside, Part, Place, Position, Program, Reading, RestOfArea, Rules, Unit};
+use cobaltite_runtime::markup::AtNull;
+
+use crate::{Address, Area, Condition, End, Expression, File, FileId, Given, Markup, Operand, Operation, Outside, Part, Place, Position, Program, Reading, RestOfArea, Rules, Unit};
 
 /// Where a statement is: the file, the line and the column of its [`Position`].
 pub type At = (Option<Rc<str>>, i32, i32);
@@ -226,8 +232,13 @@ pub fn is_number(program: &Program, p: &Place) -> bool {
 }
 
 /// Whether some file of the program [`tracks`] or [`holds_marks`], it has items of [`accepted`], or the RELATIVE KEY of
-/// one of its files is followed ([`followed_numbers`]).
+/// one of its files is followed ([`followed_numbers`]), or JSON-STATUS is one of [`untold`].
 pub fn has_tracked(program: &Program) -> bool {
+    program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || !program.followed_numbers.is_empty() || accepted(program).next().is_some() || untold(program).next().is_some()
+}
+
+/// The same without JSON-STATUS, whose use Java checks by itself.
+pub fn has_tracked_items(program: &Program) -> bool {
     program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || !program.followed_numbers.is_empty() || accepted(program).next().is_some()
 }
 
@@ -236,6 +247,17 @@ pub fn accepted(program: &Program) -> impl Iterator<Item = &Place> {
     let is_mf = program.rules.surroundings == Surroundings::MicroFocus;
     program.blocks.iter().flat_map(|b| &b.operations).filter_map(move |(o, _)| match o {
         Operation::Outside(Outside::Variable { to, .. }) if is_mf => Some(to),
+        _ => None,
+    })
+}
+
+/// JSON-STATUS of each JSON PARSE which can leave it with a value which no page tells (UXJ032, UXJ033).
+pub fn untold(program: &Program) -> impl Iterator<Item = &Place> {
+    program.blocks.iter().flat_map(|b| &b.operations).filter_map(|(o, _)| match o {
+        Operation::Markup(m) => match &**m {
+            Markup::ParseJson(p) if p.indicating.at_null == AtNull::AtUse => Some(&p.status),
+            _ => None,
+        },
         _ => None,
     })
 }
@@ -737,6 +759,11 @@ pub fn forgotten<'a>(program: &Program, operation: &'a Operation) -> Option<Vec<
     })
 }
 
+/// Whether this is the special register JSON-STATUS.
+pub fn is_json_status(place: &Place) -> bool {
+    place.item.is_none() && place.name == "JSON-STATUS"
+}
+
 /// What an operation which is not followed uses, checked before the marks are forgotten: all
 /// that STRING, UNSTRING and INSPECT use, also their receiving items, whose characters which they
 /// do not change stay as they are; the table which SORT sorts; the pointer which SET ... UP or DOWN BY
@@ -765,6 +792,10 @@ pub fn forgetting_uses<'a>(program: &Program, operation: &'a Operation) -> Vec<&
         | Operation::SortTable { .. }
         | Operation::PointBy { .. }
         | Operation::Free { .. } => crate::unknown::places(operation, None).unwrap_or_default(),
+        // Of the statements for the screen only JSON-STATUS is asked for here.
+        Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) => {
+            crate::hostfd::special_operation_places(operation).unwrap_or_default().into_iter().filter(|p| is_json_status(p)).collect()
+        }
         Operation::Allocate { size, first, to, .. } => {
             let mut out = Vec::new();
             expression(size, &mut out);
@@ -847,7 +878,7 @@ pub fn is_justified(to: &Place) -> bool {
 }
 
 /// The storage which can have undefined bytes: the record areas of the files which [`tracks`],
-/// the items of [`accepted`], the RELATIVE KEYs of [`followed_numbers`], and the receiving items of each MOVE which [`carries`] bytes of
+/// the items of [`accepted`] and [`untold`], the RELATIVE KEYs of [`followed_numbers`], and the receiving items of each MOVE which [`carries`] bytes of
 /// these, and so on. Each place with all occurrences of its tables. Empty if the program has
 /// nothing which [`has_tracked`].
 pub fn watched(program: &Program) -> Vec<(Area, Range<usize>)> {
@@ -855,7 +886,7 @@ pub fn watched(program: &Program) -> Vec<(Area, Range<usize>)> {
         return Vec::new();
     }
     let mut out: Vec<(Area, Range<usize>)> = program.files.iter().filter(|f| tracks(&program.rules, f) || holds_marks(f)).map(|f| (Area::Own, f.record.address..f.record.address + f.record.size)).collect();
-    out.extend(accepted(program).chain(numbers(program)).map(|a| (a.area, extent(a))));
+    out.extend(accepted(program).chain(numbers(program)).chain(untold(program)).map(|a| (a.area, extent(a))));
     let moves: Vec<(&Place, &[Place])> = (program.blocks.iter().flat_map(|b| &b.operations))
         .filter_map(|(o, _)| match o {
             Operation::Move { from: Operand::Item(from), to } if carries(program, from, to) => Some((from, to.as_slice())),

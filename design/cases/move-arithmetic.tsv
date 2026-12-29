@@ -44,10 +44,10 @@ NUM-042	JUSTIFIED: literals, numbers and figurative constants	shown: [ abcd][bcd
 NUM-043	MOVE of a group to a number moves the bytes	shown: [123  ]00258	HRLHLHPDFA02 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases	ok
 NUM-044	MOVE of a number to a group moves the bytes, without conversion	shown: 1 / 2 / 3	HRLHLHPDFA02 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases	ok
 NUM-045	MOVE of a numeric literal to a group, and of ZERO to a group with COMP-3	shown: [12   ][0000]	HRLHLHPDFA02 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases	ok
-NUM-046	The example of the page: MOVE a(b) TO b, c(b)	shown: 3/00300	HRLHLHPDFA02 (ED 2.1 en)	yes	yes	no	apps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases	ok
+NUM-046	The example of the page: MOVE a(b) TO b, c(b)	shown: 3/00300	HRLHLHPDFA02 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases	ok
 NUM-047	The subscript of a receiving item is taken just before its own move	shown: 4/40040	HRLHLHPDFA02 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases	ok
-NUM-048	The reference modifier of what is sent is taken once	shown: 33	HRLHLHPDFA02 (ED 2.1 en)	yes	yes	no	apps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases	ok
-NUM-049	BYTE-MODE-MOVE: overlapping items are moved byte by byte	shown: aaaaa	HRCDRHCDIR8G (ED 2.1 ja), HRLHLHDPF60RU031 (ED 2.1 en)	yes	yes	no	apps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases	ok
+NUM-048	The reference modifier of what is sent is taken once	shown: 33	HRLHLHPDFA02 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases	ok
+NUM-049	BYTE-MODE-MOVE: overlapping items are moved byte by byte	shown: aaaaa	HRCDRHCDIR8G (ED 2.1 ja), HRLHLHDPF60RU031 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases	ok
 NUM-050	MOVE CORRESPONDING: conversion, FILLER, REDEFINES and OCCURS	shown: [ 34.0  -12abc --005]	HRLHLHPDF60U, HRLHLHPDFA02 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases	ok
 NUM-051	MOVE CORRESPONDING with names at different depths and with groups	shown: 3.2.	HRLHLHPDF60U (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases	ok
 NUM-052	MOVE CORRESPONDING to two groups	shown: 012/2	HRLHLHPDFA02 (ED 2.1 en)	yes	yes	yes	apps/cobaltite-cli/tests/arithmetic_cases.rs::arithmetic_cases	ok

@@ -78,6 +78,11 @@ impl Undefined {
         self.marks.mark_accepted(ptr as usize..ptr as usize + len as usize);
     }
 
+    /// JSON-STATUS, where no page tells what it has.
+    pub(crate) fn mark_untold(&mut self, ptr: *const u8, len: u64, text: &str) {
+        self.marks.mark_untold(ptr as usize..ptr as usize + len as usize, text);
+    }
+
     pub(crate) fn has_read(&mut self, record: *const u8, size: usize, length: usize, file: u32) {
         self.read = Some((record as usize, size, length, file));
     }

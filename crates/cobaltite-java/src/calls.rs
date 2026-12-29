@@ -1770,7 +1770,7 @@ impl<'a> Translator<'a> {
     }
 
     /// The local variable `name`, an `int`, as an expression of the IR.
-    fn local_number(&mut self, name: String) -> ir::Expression {
+    pub(crate) fn local_number(&mut self, name: String) -> ir::Expression {
         // As the places which the IR makes for itself, far from those.
         let address = usize::MAX - self.temporaries.len();
         self.temporaries.insert(address, name.clone());
@@ -1841,6 +1841,27 @@ impl<'a> Translator<'a> {
         Ok(Some(Returning::Item(a)))
     }
 
+    /// A place with its subscripts as [`Self::held_place`] has them, and the start and the length of its reference modification in local
+    /// variables too, which are looked at where the part is used.
+    pub(crate) fn held_at(&mut self, p: &Place) -> Result<Place> {
+        let mut p = p.clone();
+        for s in &mut p.subscripts {
+            s.value = self.held_number(&s.value, s.max)?;
+        }
+        if let Some(part) = &mut p.part {
+            for (e, name) in std::iter::once((&mut part.start, "start")).chain(part.length.as_mut().map(|e| (e, "length"))) {
+                if crate::places::literal(e).is_some() {
+                    continue;
+                }
+                let value = self.integer(e)?;
+                let name = self.method.names.add(name);
+                self.method.line(format!("int {name} = {};", value.code));
+                *e = self.local_number(name);
+            }
+        }
+        Ok(p)
+    }
+
     /// A parameter whose address the program uses is where the argument is, and has its address,
     /// as the interpreter gives them when the program starts: in the order of the records.
     fn tell_addresses(&mut self, id: usize, call: &Call, object: &str) -> Result<Vec<String>> {
@@ -1881,6 +1902,9 @@ impl<'a> Translator<'a> {
                     return self.no(format!("CALL with a copy of {} for {}, whose address {} uses, as Java does not give addresses to copies", a.place.name, b.name, self.world.names[id]));
                 }
                 Some(a) => {
+                    if a.place.item.is_some_and(|i| self.is_based_outside(self.record_of(i))) {
+                        return self.no(crate::pointers::passed_from_outside(&a.place.name));
+                    }
                     let address = self.pointer_value(&Address::Of(Place { cut: None, ..a.place.clone() }))?;
                     // Without the rules of GnuCOBOL what has no address cannot be passed: here a parameter of this program, as
                     // `check_have_storage` has the other records.

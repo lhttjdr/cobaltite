@@ -45,6 +45,7 @@ mod rules;
 mod run_unit;
 mod sharing;
 mod sections;
+mod sent;
 mod searching;
 mod sorting;
 mod sql;
@@ -816,6 +817,8 @@ struct Translator<'a> {
     value_is_filled: bool,
     /// The item with the subscript ALL, and the code for the occurrence which is meant.
     occurrence: Option<(cobaltite_semantics::ItemId, String)>,
+    /// What the MOVE which is being written sends.
+    sent: Option<sent::Sent<'a>>,
     /// The decimals which are needed of the next quotient, if it is the whole
     /// of what is stored and has more of them than that.
     quotient: Option<u32>,
@@ -923,6 +926,7 @@ impl<'a> Translator<'a> {
             tests_sizes: false,
             value_is_filled: false,
             occurrence: None,
+            sent: None,
             catches_zero: false,
             quotient: None,
             wraps: false,

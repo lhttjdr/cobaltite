@@ -2614,3 +2614,37 @@ Searched without more:
 - Net Express: no page has the rule for it, and 3.0 to 5.0 have no such page at all. It is taken as Server Express of the same generation, which is our choice.
 - Not settled (`UFI050`): COBOL 3.2, whose pages have no `extfh.cfg`, and the levels 13 to 15 between Net Express and Enterprise Developer. The page of the directive of Reuze Developer 6.0 (`https://www.microfocus.com/documentation/reuze/60d/rhcdir3n.htm`) does not name the file.
 - `KEYCHECK=ON` written in the file, and `NOKEYCHECK`: only the sentence of Server Express names all entries. Elsewhere it is not settled (`UFI051`). HRCDRHCDIR3Z of Visual COBOL 11.0 has nothing checked at `OPEN` with the directive, HRFLRHEXFH1C of 2.3 Update 2 has all keys match with the entry, and neither names the other; HRCDRHCDIR3N and HRFLRHEXFH15 speak of the index format only. For Object COBOL 4.1 mgdirs names `IDXFORMAT` alone.
+
+<a id="mf-json-parse-characters"></a>
+## Micro Focus: characters other than ASCII which JSON PARSE puts into an alphanumeric item
+
+The text is UTF-8, and no page tells to which code page its characters come in `PIC X`. Conclusion: the point UXJ029 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- JSON PARSE (rO5PKRtYxXpyRfrc_2cbqw of Visual COBOL 11.0, 5REaL_eZtlBY1RU2381z3w of 12.0): the text "is assumed to be encoded in UTF-8", in UTF-16 for a national item, and in EBCDIC with `ENCODING` or `FROM CODEPAGE`. That is the text; nothing on the receiving items.
+- The parsing of data into items (Te7r39ko5rMv~XQbY~dwAg, GUID-B0078DBA and its appendices of 11.0): cutting, padding and `JSON-STATUS`, no code page.
+- The other way, JSON GENERATE (c5hUvFM3~REdTprn24lLIg of 11.0, bo4qNheOXKz7ZQdSPlaI1g of 12.0): "The generated JSON text is encoded in UTF-8", without the code page from which `PIC X` comes.
+- JSON-CODE and JSON-STATUS (fuBtLnZ~pzGPW_x~V7aQ5g, XFDxownIyb4srCaYz71Jpw): no code for a character which cannot be converted.
+- The tutorial of Enterprise Developer 12.0 (omh1742952288002, urd1742952287901, cpb1742952288102) has `€40,000` for `PIC X(7)`. The picture of its output does not show the item.
+- All HTML pages of `reference/micro-focus` with JSON and one of UTF-8, code page, ANSI or CCSID: no other page on the statement. The folders `community` and `web` have no page on it.
+- The web in English, Japanese and Chinese: Yahoo! JAPAN gave the pages of IBM and the pages of Micro Focus above, and two white papers of the vendor in Japanese on Unicode and locales (white_paper_059, white_paper_086), whose files could not be loaded. DuckDuckGo gave no results.
+
+<a id="mf-json-unused-occurrences"></a>
+## Micro Focus: whether the unused room of a table is a part of the group
+
+With `NOODOSLIDE` a group keeps the room for all occurrences of a table with `DEPENDING ON`. No page settles whether the room of those which it does not have now is a part of the group which JSON GENERATE, XML GENERATE and JSON PARSE must not find overlapped. Conclusion: the point UXJ031 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- HRLHLHPDF40F of Enterprise Developer 2.1 for the group as a whole: with `NOODOSLIDE` it is "considered as always having the maximum number of occurrences".
+- The general rules of the same page for the operation: of a sending group "only that part of the table area that is specified by the value of the data item referenced by data-name-1 at the start of the operation is used".
+- The statements (c5hUvFM3~REdTprn24lLIg and rO5PKRtYxXpyRfrc_2cbqw of Visual COBOL 11.0, HRLHLHPDFC0G of Enterprise Developer 2.1): the items must not overlap, without a word on such tables.
+
+<a id="mf-json-null"></a>
+## Micro Focus and IBM: INDICATING and the other phrases for null in JSON
+
+The pages settle the values of the indicator, and not what the statement does around it. Conclusion: the points UXJ032 to UXJ042 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points). A name which is missing in the text is settled: both vendors know two cases only, a null which was found and one which was not.
+
+- JSON GENERATE and JSON PARSE (c5hUvFM3~REdTprn24lLIg, rO5PKRtYxXpyRfrc_2cbqw of Visual COBOL 11.0; bo4qNheOXKz7ZQdSPlaI1g, 5REaL_eZtlBY1RU2381z3w, xml1742952180317 and ynb1765360148376 of 12.0): the default is that a null sets `JSON-STATUS` to 32; `IGNORING ALL` does not count for the items of `INDICATING` and `CONVERTING`. Nothing on `JSON-STATUS` with `INDICATING`, on short arrays with indicators, on phrases which contradict each other, nor on `ALL` for a table with a name. "The JSON document should not contain" the name of an indicator.
+- The examples (JdHdBvKlJsXwZL1TP2SDCw, 2MMdzBA9ZEfmKR0qZPvdww of 11.0; nqVuEKIi8iZSS8FeVJIMEA, fyd7IHEiSY4mxejhHDXdiQ, mxy1742953060002, gkp1742953059914 of 12.0): none shows `JSON-STATUS`, names an indicator in `NAME` or `SUPPRESS`, or has a table.
+- The parsing of arrays (Te7r39ko5rMv~XQbY~dwAg of 11.0): the occurrences without a value are not modified. The codes (XFDxownIyb4srCaYz71Jpw): 32 is an item "unmodified because of value null".
+- `ALL` (ap9ZLBEBQgJvQ8RYDXbucA of 11.0): only together with `NAME ... OMITTED`.
+- IBM Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 374-391, and 6.5, p. 409-428; the chapters on null of the Programming Guides, 6.4 p. 614-615 and 621, 6.5 p. 690 and 697: the same rules in the same words. Arrays: 6.4 Programming Guide, p. 612, and Language Reference 6.5, p. 428, "the additional table elements are not modified". The text "shall not contain" the name of an indicator. The messages of 6.5 have none on these phrases.
+- The web in English, Japanese and Chinese: Yahoo! JAPAN gave the pages of IBM and Micro Focus above, older editions of them and a thread on code pages of `JSON PARSE`. Bing gave nothing on the subject, and DuckDuckGo no results.

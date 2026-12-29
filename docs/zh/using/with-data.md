@@ -14,7 +14,7 @@
 
 **应做什么：** 源程序不用改。如果带 `WITH DATA` 的类或其父类的名字中有数字，请把相关程序的结果与旧版的结果对比：旧版的结果可能是错的。
 
-**`java` 拒绝这样的类：** 它不知道另一个源文件中的类的数据，对其中的项 `N` 给出 `N is not defined`。请使用 `run` 或 `compile`。
+**`java` 与 `run` 一样取得数据：** 取自排在带 `WITH DATA` 的类之前的源文件中的类。旧版无论类名如何，都对其中的项 `N` 给出 `N is not defined`。源文件的顺序请与给 `run` 的相同；如果类排得太晚，两者都给出 `whose source does not come before it`。Java 尚不支持：类以此得到的组项、表或重定义。翻译在写出任何内容之前停止，给出 `not supported in Java: G, a group, table or redefinition which a class inherits WITH DATA`：这样的类请用 `run` 或 `compile`。
 
 **CICS 程序的 `check`：** `EIBCALEN2` 这样的名字不再当作 `EIBCALEN`。因此，使用 `DFHCOMMAREA` 而只查看这种名字的程序（`SUB`），在不带 `COMMAREA` 的 `EXEC CICS LINK` 处现在会得到 `SUB uses DFHCOMMAREA, but gets no COMMAREA`。
 

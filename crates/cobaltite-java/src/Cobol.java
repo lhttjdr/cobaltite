@@ -1763,6 +1763,40 @@ final class Cobol {
         return position < 1 || position > size ? position : Math.min(position + text.length(), size + 1);
     }
 
+    /** A STRING whose items can be in its target: each is put there when its turn comes. */
+    static final class Stringing {
+        private final int size;
+        private int position;
+        private boolean overflows;
+
+        /** Into a field of this size, from a position on which is counted from 1. */
+        Stringing(int size, int position) {
+            this.size = size;
+            this.position = position;
+            this.overflows = position < 1 || position > size;
+        }
+
+        /** The field with the next text in it; as it is after an overflow, which ends the statement. */
+        String put(String field, String text) {
+            if (overflows) {
+                return field;
+            }
+            String filled = insert(field, size, position, text);
+            overflows = text.length() > size + 1 - position;
+            position = positionAfter(size, position, text);
+            return filled;
+        }
+
+        /** For POINTER at the end. */
+        int position() {
+            return position;
+        }
+
+        boolean overflows() {
+            return overflows;
+        }
+    }
+
     /** To take a text apart: {@code split(text).at(",").atAll(" ")}. */
     static Pieces split(String text) {
         return new Pieces(text, null);
@@ -4586,6 +4620,11 @@ final class Cobol {
             return storage(a).all;
         }
 
+        /** Where it starts in another part of the same storage. */
+        int placeIn(Area other) {
+            return offset() - other.offset();
+        }
+
         /** Where it starts in that. */
         private int offset() {
             int at = 0;
@@ -4899,6 +4938,60 @@ final class Cobol {
     /** The area which has the storage which an area is in. */
     static Area rootOf(Area area) {
         return area.rootArea();
+    }
+
+    // -- MOVE of Micro Focus to an item which starts within what is moved -----
+
+    /** How far after the start of an area another one starts, or 0 in other storage. */
+    static int distance(Area from, Area to) {
+        return from.root() == to.root() ? to.offset() - from.offset() : 0;
+    }
+
+    /** Whether an item so far after the start of `size` characters is within them, not at their start. */
+    private static boolean isWithin(int distance, int size) {
+        return distance > 0 && distance < size;
+    }
+
+    /** Whether two areas have some of the same storage. */
+    static boolean shareBytes(Area a, Area b) {
+        return a.root() == b.root() && a.offset() < b.offset() + b.size() && b.offset() < a.offset() + a.size();
+    }
+
+    /** Without BYTE-MODE-MOVE such a MOVE ends the program. */
+    static void notWithin(int distance, int size, String name) {
+        if (isWithin(distance, size)) {
+            throw new IllegalStateException("not supported: a MOVE from " + name + " to an item which starts within it, without BYTE-MODE-MOVE, "
+                + "with which several bytes are moved at once, how many depends on the system");
+        }
+    }
+
+    /** With BYTE-MODE-MOVE one to a justified item does. */
+    static void notJustifiedWithin(int distance, int size, String name) {
+        if (isWithin(distance, size)) {
+            throw new IllegalStateException("not supported: a MOVE from " + name + " to a justified item which starts within it, "
+                + "as it is not known in which order BYTE-MODE-MOVE moves its bytes");
+        }
+    }
+
+    /** The items after such a one are not moved to. */
+    static void notMovedOver(int distance, int size, String name) {
+        if (isWithin(distance, size)) {
+            throw new IllegalStateException("not supported: a MOVE from " + name + " to more items after one which starts within it, "
+                + "as it is not known whether they get what it was or what it is then");
+        }
+    }
+
+    /** What such an item gets with BYTE-MODE-MOVE, one character after the other: those before it again and again. */
+    static String movedOver(String text, int distance) {
+        if (!isWithin(distance, text.length())) {
+            return text;
+        }
+        return text.substring(0, distance).repeat(text.length() / distance + 1).substring(0, text.length());
+    }
+
+    /** The same where an item before that one can have changed what is moved: it is then what it is now. */
+    static String movedOver(String text, String now, int distance) {
+        return isWithin(distance, now.length()) ? movedOver(now, distance) : text;
     }
 
     /** Where the piece of storage of a parameter starts. */

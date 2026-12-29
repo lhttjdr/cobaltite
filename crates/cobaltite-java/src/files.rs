@@ -57,7 +57,7 @@ fn only_writes(program: &cobaltite_ir::Program, file: &File, is_global: bool) ->
     file.organization == Organization::Fixed && !is_global && program.blocks.iter().flat_map(|b| &b.operations).all(|(o, _)| writes(o))
 }
 
-impl Translator<'_> {
+impl<'a> Translator<'a> {
     /// `.sharesFile(...)` for a file of Micro Focus, by `File::shares_file`.
     fn shares_file(&self, file: &File) -> String {
         if !matches!(file.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) {
@@ -965,6 +965,7 @@ impl Translator<'_> {
                 Operand::Item(p) if p.cut.is_some() => self.text_of(p)?,
                 _ => Text::of(text.to_string(), size),
             };
+            let text = self.read_into(from, to, text)?;
             let code = self.moved_text(text, to)?;
             self.method.line(code + ";");
         }
@@ -999,8 +1000,7 @@ impl Translator<'_> {
                     if to[0].item.is_some_and(|i| self.fields.passing.contains(&i)) {
                         from = Some(f);
                     } else {
-                        let code = self.moved(f, &to[0])?;
-                        self.method.line(code + ";");
+                        self.move_to_all(f, &to[..1])?;
                         // The record gets the marks of the undefined bytes which FROM moves, before it is written.
                         if self.carry(o, 0)? {
                             self.method.line("Cobol.carried();");

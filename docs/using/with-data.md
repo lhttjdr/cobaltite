@@ -14,7 +14,7 @@ Related: [when a phrase of METHOD-ID is refused](methods.md) · [the JSON of `ch
 
 **What to do:** nothing in the source. If a class with `WITH DATA` has a digit in its name or in that of its parent, compare the results of its programs with those of the older version: those of the older one may be wrong.
 
-**`java` refuses such a class:** it does not know the data of a class in another source, and tells `N is not defined` for an item `N` of it. Use `run` or `compile`.
+**`java` takes the data as `run` does:** from the class in a source before that of the class with `WITH DATA`. Older versions told `N is not defined` for an item `N` of it, whatever the names of the classes. Give the sources in the same order as to `run`; for a class which comes too late both say `whose source does not come before it`. Not yet in Java: a group, a table or a redefinition which the class gets so. The translation stops before anything is written, with `not supported in Java: G, a group, table or redefinition which a class inherits WITH DATA`: use `run` or `compile` for such a class.
 
 **`check` of CICS programs:** a name such as `EIBCALEN2` is no longer taken for `EIBCALEN`. So a program which uses `DFHCOMMAREA` and only looks at such a name now gets `SUB uses DFHCOMMAREA, but gets no COMMAREA`, at an `EXEC CICS LINK` to it (`SUB`) without `COMMAREA`.
 

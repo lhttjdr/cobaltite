@@ -561,12 +561,13 @@ END PROGRAM U.
 "
         )
     };
+    let passed = "passing L to a parameter whose address is used, as it is a record of the LINKAGE SECTION of a program around this one";
     let whole = "the address of L, a record of the LINKAGE SECTION of a program around this one";
     for (inner, called, words) in [
         ("SET Q TO ADDRESS OF L", "DISPLAY A", whole),
         ("SET Q TO ADDRESS OF L2", "DISPLAY A", "the address of L2, a record of the LINKAGE SECTION of a program around this one"),
-        ("CALL 'T' USING L", "SET ADDRESS OF A TO NULL", whole),
-        ("CALL 'T' USING L", "CALL 'U' USING A", "passing L to a parameter whose address is used, as it is a record of the LINKAGE SECTION of a program around this one"),
+        ("CALL 'T' USING L", "SET ADDRESS OF A TO NULL", passed),
+        ("CALL 'T' USING L", "CALL 'U' USING A", passed),
     ] {
         let errors = translated_together(&[source(inner, called)], Dialect::MicroFocus).map(|_| ()).unwrap_err();
         assert!(errors.iter().any(|e| e.contains(&format!("not supported in Java: {words}"))), "{inner} {called}: {errors:?}");

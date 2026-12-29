@@ -477,7 +477,13 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - `MOVE`（ゾーン 10 進数への `ZERO` の `MOVE` は除く）、`ACCEPT`、`STRING`、`UNSTRING`、`INSPECT` によって任意の文字を受け取る集団項目の中の**数値**と、プログラムが読み込むレコードの中の数値は、インタプリタと同じく文字を保持するように、`Cobol.Area` に入ります（`areas.rs` の `items_with_any_characters`）。数値は使われるときにだけ調べます。ゾーン 10 進数はその文字として表示・転記され（`xxxText()`）、集団項目から数値への `MOVE` はそこに文字を入れます（`setXxxText`）。それ以外の箇所、たとえば入れ子のプログラムが読み込むレコードでは、そのような数値の中の空白は 0 になり、数字でないそれ以外の文字はプログラムを終了させます。それぞれに注記があります。
 - **OCCURS DEPENDING ON を持つ集団項目**は、常に表全体を持ちます。集団項目が全体として使われる箇所で、そのテキストだけを `substring` で切り詰めます。`INITIALIZE` は、出現数を引数とするメソッドです。
 - **Micro Focus の `USAGE NCHAR` と `JAPANESE`** は、英数字項目と同じく、そのバイトを持つフィールドです。それらを単独で使うものはすべて IR が拒否するので、それらを使うのはそれらを含む集団項目だけです（`data.rs` の `is_text`）。
-- **複数のデータ項目への MOVE** は、それぞれについて転記するものを取り直します。そのうちの一つを設定することでそれが変わりうる場合は拒否します。
+- **複数のデータ項目への MOVE** は、それぞれについて転記するものを取り直します。そのうちの一つを設定することでそれが変わりうる場合は、最初の項目の前に一度だけ取り、ローカル変数に入れます（`sent.rs`）：
+  - 送り出し側の添字、部分参照、関数は一度だけ評価します（Enterprise COBOL 6.4 言語解説書 429 ページ "MOVE statement"、HRLHLHPDFA02）。
+  - 送り出し側が受け取り側の項目と記憶域を共有する場合（名前によっても、ポインタによっても）、後の項目が何を受け取るかを述べたマニュアルはありません。Java はインタプリタと同じにします。
+  - GnuCOBOL の規則では、添字も部分参照もない項目は読み直します。cobc 3.2 で測定した結果です。
+- **Micro Focus で、転記するものの途中から始まりうる項目への MOVE** は、プログラムの実行時に距離を調べます（HRCDRHCDIR8G）。`BYTE-MODE-MOVE` がなければ実行を終わらせ（`Cobol.notWithin`）、あれば文字を一つずつ転記します（`Cobol.movedOver`）。`READ INTO` も同じです。転記するのはその時点でそこにある文字で、同じ `MOVE` の別の項目の後でも同様です（[例](../using/java-calls.md#move-within-the-sender)）。
+- **GnuCOBOL のゾーン 10 進数** を、それとバイトを共有する項目へ MOVE すると、インタプリタと同じく実行が終わります（`run.zoned-moves`）。ポインタだけがそれを示す場合は、プログラムの実行時に調べます（`Cobol.shareBytes`）。
+- **ポインタが届きうる数値** は、ほかの記述が設定できるため、その文字を保持します（`is_at_address`）。
 - **REPLACING のある INITIALIZE**（`BY` の後がリテラル）と、編集項目の INITIALIZE は、IR が持つバイトをそれが覆う各項目に入れます（`initialize_replacing`）。バイトで持つ集団項目では、その領域に直接入れます。`OCCURS` か `REDEFINES` を含む集団項目は、そのためにバイトで持ちます（`find_areas`）。IR はすべての出現のバイトを持ち、ほかを再定義する項目のバイトは持ちません。`BY` の後が項目の場合は、IR の `MOVE` です。IR は表の中の項目の各出現にそのアドレスで転記し、`INITIALIZE` の後の集団項目の添字しか持ちません。Java は残りの添字を、そのアドレスと `Datum` の表から数値として補い（`element_of`。GLOBAL 項目では、それを持つプログラムの `Datum`）、求められない場合は拒否します。そうした `MOVE` が運ぶ未定義の印も同じ出現に付きます。Micro Focus の FASTINIT で、表の最初の要素が `FILLER` 項目かポインタをほかの要素に写す場合、`BY` の後が項目なら拒否します。写す先の集団項目がないためです。
 - Micro Focus の **FASTINIT**：IR は `INITIALIZE` の前に、表の最初の要素の `FILLER` 項目をほかの要素に写します。このときレコードは `Cobol.Area` で、これらの写しはその文字の写しです（`fast_copy`）。
 - **`PROGRAM COLLATING SEQUENCE`** はフィールド `collation` で、各文字の位置と各位置の最初の文字を持つ `Cobol.Order` です。文字の比較はこれを使い（`collation.compare(a, b)`）、文字の `MAX`、`MIN`、`ORD-MAX`、`ORD-MIN` も同様です。`run.ord-and-char` が `by-sequence` なら `ORD` と `CHAR` も使います。`SORT` や `MERGE` のキーは文の順序、なければプログラムの順序を取ります。
@@ -486,7 +492,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 
 ### 文字列
 
-- **STRING** はテキストの和で、`Cobol.insert` でその受け取り側に入れます。直前の行が受け取り側、または `INSPECT TALLYING` のカウンタをクリアするだけの場合、文自身がそれを設定します（`take_clearing`）。最初のデータ項目の後で、受け取り側からも何かを取るものは拒否します。
+- **STRING** はテキストの和で、`Cobol.insert` でその受け取り側に入れます。直前の行が受け取り側、または `INSPECT TALLYING` のカウンタをクリアするだけの場合、文自身がそれを設定します（`take_clearing`）。後のデータ項目、区切り文字、または POINTER の項目が受け取り側の中にありうる場合は、`Cobol.Stringing` がインタプリタと同じく一つずつ入れます（`string_by_items`）。その場合に何が正しいかを述べたマニュアルはありません。添字、長さ、または関数の引数が名前によって受け取り側の中にある場合は拒否します。
 - **UNSTRING** は、オブジェクト `Cobol.Pieces` から断片を取り出します。**INSPECT** は、どの指定もほかの指定から何かを奪わない場合は `String.replace`、`Cobol.count` などを使い、それ以外では `Cobol.tally` と `Cobol.replacing` を使います。
 - **INSPECT** は、符号付きの数値では符号を除いた数字を、インタプリタと同じく数えます（`inspected`）。そのような数値（ゾーン 10 進数だけが許されます）の `REPLACING` と `CONVERTING` は、`Number::put_characters` と同じく数字を変え、ゼロになっても符号を保ちます。数字でない文字が入るとプログラムは終わります。Java の数値には負のゼロがないので、この数値は文字を持ちます。`Cobol.Area` にあり（`items_with_any_characters`）、`Cobol.fieldDigits` と `Cobol.putDigits` が読み書きします。
 - **PICTURE に `P` のある数値**：`DISPLAY` は、ランタイムの `moves.rs` の `display` と同じく、数字に `P` の表すゼロかその前の小数点を付けて表示します（`Cobol.showScaled`）。`P` のある編集項目から数値への `MOVE` は、表示している数を `P` のゼロも含めて取ります（負のスケールの `Cobol.deEdit`）。Micro Focus の規則（`run.display-numbers = "micro-focus"`）では、`DISPLAY` は格納されている数字だけを、`P` のゼロも小数点も付けずに表示します。ほかの数値と同じく USAGE DISPLAY に変換され（HRLHLHPDF80D）、`P` は項目の文字ではないためです（HRLHLHPDF40G）。`moves.rs` の `display_as` も同じです。

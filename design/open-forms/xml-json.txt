@@ -127,7 +127,6 @@ mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:COUNT CHARACTERS IN identifier-3
 mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:ENCODING identifier-7
 mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:ENCODING literal-3
 mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:FROM CODEPAGE
-mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:INDICATING indicating-phrase-1 ALSO indicating-phrase-1
 mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:ALSO indicating-phrase-1 ...
 mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:OMITTED
 mf/GUID-AB420206-DA84-4E01-B5C6-4E4519430A0B:SUPPRESS when-phrase
@@ -280,69 +279,19 @@ mf/HRLHLHXMLS13IMG:KEY literal-1
 mf/HRLHLHXMLS13IMG:record-name-1 (qualified)
 mf/HRLHLHXMLS13IMG:data-name-1 (qualified)
 mf/HRLHLHXMLS13IMG:data-name-2 (qualified)
-mf/converting-phrase-2-json-parse_guid-557e1ee7-9	identifier-7 NULL fig-constant-1
-mf/converting-phrase-2-json-parse_guid-557e1ee7-9:FROM
-mf/converting-phrase-2-json-parse_guid-557e1ee7-9:JSON
-mf/converting-phrase-2-json-parse_guid-557e1ee7-9:USING
-mf/converting-phrase-2-json-parse_guid-557e1ee7-9:identifier-7 (qualified)
-mf/converting-phrase-2-json-parse_guid-557e1ee7-9:identifier-7 (subscripted)
-mf/converting-phrase-2-json-parse_guid-557e1ee7-9:identifier-7 (reference-modified)
-mf/converting-phrase-2_guid-a9804747-89c7-4d8e-b3	identifier-8 NULL fig-constant-1
-mf/converting-phrase-2_guid-a9804747-89c7-4d8e-b3:JSON
-mf/converting-phrase-2_guid-a9804747-89c7-4d8e-b3:USING
-mf/converting-phrase-2_guid-a9804747-89c7-4d8e-b3:identifier-8 (qualified)
-mf/converting-phrase-2_guid-a9804747-89c7-4d8e-b3:identifier-8 (subscripted)
-mf/converting-phrase-2_guid-a9804747-89c7-4d8e-b3:identifier-8 (reference-modified)
-mf/ignoring-phrase-1_guid-747d3026-f133-407c-8bd8	NULL FOR ALL
-mf/ignoring-phrase-1_guid-747d3026-f133-407c-8bd8:JSON
-mf/ignoring-phrase-1_guid-747d3026-f133-407c-8bd8:FOR identifier-8
-mf/ignoring-phrase-1_guid-747d3026-f133-407c-8bd8:identifier-8 (qualified)
-mf/ignoring-phrase-1_guid-747d3026-f133-407c-8bd8:identifier-8 (subscripted)
-mf/ignoring-phrase-1_guid-747d3026-f133-407c-8bd8:identifier-8 (reference-modified)
-mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80	identifier-9 NULL condition-name-2
-mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:JSON
-mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:USING
-mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:NULL literal-4 IN identifier-10
-mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-9 (qualified)
-mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-9 (subscripted)
-mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-9 (reference-modified)
-mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:condition-name-2 (qualified)
-mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:condition-name-2 (subscripted)
-mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-10 (qualified)
-mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-10 (subscripted)
-mf/indicating-phrase-1_guid-10ea18f2-cb39-41bd-80:identifier-10 (reference-modified)
-mf/indicating_phrase_1_json_parse	identifier-9 NULL using-phrase-2
-mf/indicating_phrase_1_json_parse:JSON
-mf/indicating_phrase_1_json_parse:IN identifier-10
-mf/indicating_phrase_1_json_parse:identifier-9 (qualified)
-mf/indicating_phrase_1_json_parse:identifier-9 (subscripted)
-mf/indicating_phrase_1_json_parse:identifier-9 (reference-modified)
-mf/indicating_phrase_1_json_parse:identifier-10 (qualified)
-mf/indicating_phrase_1_json_parse:identifier-10 (subscripted)
-mf/indicating_phrase_1_json_parse:identifier-10 (reference-modified)
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a	JSON PARSE identifier-1 INTO identifier-2
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:WITH DETAIL
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:ENCODING identifier-6
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:ENCODING literal-4
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:FROM CODEPAGE
-mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:IGNORING NULL FOR ALL ALSO NULL FOR ALL
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:JSON
-mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:FOR identifier-8
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:JSON~2
-mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:FOR identifier-8~2
-mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:ALSO NULL FOR ALL ...
-mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:INDICATING identifier-9 NULL condition-name-1 ALSO identifier-9 NULL condition-name-1
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:JSON~3
-mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:USING
-mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:NULL condition-name-2 AND condition-name-3
-mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:NULL literal-2 AND literal-3
-mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:IN identifier-10
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:JSON~4
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:USING~2
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:NULL condition-name-2 AND condition-name-3~2
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:NULL literal-2 AND literal-3~2
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:IN identifier-10~2
-mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:ALSO identifier-9 NULL condition-name-1 ...
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:NAME OF identifier-3 IS literal-1
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:OMITTED
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:OF identifier-3 IS literal-1 ...
@@ -357,7 +306,6 @@ mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:CONVERTING condition-name-2 co
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:AND
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:CONVERTING literal-2 literal-3
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:AND~2
-mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:CONVERTING identifier-7 NULL fig-constant-1
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:FROM~2
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:JSON~6
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:USING~4
@@ -369,7 +317,6 @@ mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:ALSO condition-name-2 conditio
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:AND~3
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:ALSO literal-2 literal-3
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:AND~4
-mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:ALSO identifier-7 NULL fig-constant-1
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:FROM~4
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:JSON~8
 mf/json-parse-statement-mf-cobol_guid-eb630bc2-5a:USING~6

@@ -1,0 +1,7 @@
+JSON PARSE on line 16, truncation during assignment from JSON name A at offset 11.
+JSON PARSE on line 16, no data item matched JSON name B.
+JSON PARSE on line 16, JSON array T at offset 27 had fewer elements than matching table.
++000000266
+JSON PARSE on line 19, matching JSON name had value true or false at offset 11.
+exception
+UXJ030

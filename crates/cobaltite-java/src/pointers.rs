@@ -25,7 +25,7 @@ impl<'a> Translator<'a> {
     }
 
     /// Whether a record is where a pointer of a program around this one says, which has the area for it.
-    fn is_based_outside(&self, record: ItemId) -> bool {
+    pub(crate) fn is_based_outside(&self, record: ItemId) -> bool {
         let mut around = std::iter::successors(self.world.parents[self.id], |&i| self.world.parents[i]);
         around.any(|i| self.world.all[i].1.based.iter().any(|b| b.record == record))
     }
@@ -102,7 +102,7 @@ impl<'a> Translator<'a> {
         }
         let name = self.program.items[item].name.clone().unwrap_or_default();
         if self.is_based_outside(record) {
-            return self.no(format!("passing {name} to a parameter whose address is used, as it is a record of the LINKAGE SECTION of a program around this one"));
+            return self.no(passed_from_outside(&name));
         }
         let first = self.fields.areas.with(record).map(|a| a.first).filter(|_| !self.based_records().contains(&record) && !self.is_parameter(record));
         let Some((first, (before, size))) = first.and_then(|f| Some((f, self.piece_of(f)?))) else {
@@ -545,4 +545,9 @@ impl Translator<'_> {
             out.push("    }".into());
         }
     }
+}
+
+/// The refusal of a GLOBAL record of LINKAGE, or of a part of it, as an argument whose address the program called uses.
+pub(crate) fn passed_from_outside(name: &str) -> String {
+    format!("passing {name} to a parameter whose address is used, as it is a record of the LINKAGE SECTION of a program around this one")
 }

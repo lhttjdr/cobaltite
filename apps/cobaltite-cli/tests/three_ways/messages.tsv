@@ -34,3 +34,4 @@ java	File name too long (os error 36)	File name too long	Java shows the exceptio
 compiled	 is used, but the program was called without it	 is used, but the program was called without it	compiled programs look at the operands of a comparison in the other order
 compiled	not supported: the name of the environment variable in 	not supported: the name of the environment variable: 	compiled programs do not name the item
 java	PERFORM nested too deeply: 	PERFORM or CALL nested too deeply: the stack of the Java machine is full	Java does not count the PERFORMs: its own stack is full first, at no place which it could tell
+java	 whose sign is not valid, to more than one item	 whose characters are not all digits, to 	Java refuses every MOVE of such characters, whatever the number of its targets
