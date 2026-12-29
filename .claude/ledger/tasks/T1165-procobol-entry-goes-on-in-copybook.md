@@ -11,11 +11,11 @@ worktree: ../koopa-rs-t1165-entry-in-copybook
 branch: t1165-entry-in-copybook
 depends: [T0964]
 claims: []
-commits: [1f4f41bad, 6c346ea68, df907466a, 3ab0ff6e4]
-actual_min: 118
+commits: [1f4f41bad, 6c346ea68, df907466a, 3ab0ff6e4, 9332ee1fd]
+actual_min: 160
 progress: 95
 started: 2026-12-30 04:15
-updated: 2026-12-30 06:16
+updated: 2026-12-30 07:01
 batch: 298
 ---
 
@@ -32,22 +32,24 @@ Without OLDCOPY: `01 X COPY PICM.` with `:X`, and `COPY M REPLACING ==01 OLD== B
 
 - 2026-12-30 05:06 procobol-engineer: design returned with 5 points (P15, P16 new): DO CALL, a point for what no page settles, words of the message, twin with OLDCOPY, native_binaries. New point USQ140.
 - 2026-12-30 06:16 procobol-engineer: the 5 points done; main (d7647f1db) merged; 3ab0ff6e4. Related suites 111 results, 2857 passed, 0 failed, golden full 0 differ; precheck of df907466a against d7647f1db ok in every step; behind it only the row PHC-004b. Integration cases 57 (example is CUSTNAME.cpy) and 48 (nothing to change).
+- 2026-12-30 07:01 procobol-engineer: 3 points of the design (round 2) and 4 of the code review; 9332ee1fd. Suites: 2967 passed, 1 failed (text_of_copybooks: the view of the desktop knew a replaced word by its identity; convert.rs corrected, cobaltite-backend then green); golden full 0 differ; precheck of the tip against d7647f1db ok.
 
 ## Time
 - 2026-12-30 04:15 → 2026-12-30 05:03 procobol-engineer (48 min)
 - 2026-12-30 05:06 → 2026-12-30 06:16 procobol-engineer (70 min)
+- 2026-12-30 06:19 → 2026-12-30 07:01 procobol-engineer (42 min)
 
 ## Result
 
 - Commit 1f4f41bad in t1165-entry-in-copybook. Code: `CopyStatements` in crates/cobaltite-semantics/src/pro_cobol.rs, asked by resolve.rs; the mark of OLDCOPY is gone from trees.rs and old_copy.rs.
-- Rows: PHC-001 to 049 (design/cases/procobol-copybooks.tsv, page design/procobol-copybooks.md), OLC-072, 073.
+- Rows: PHC-001 to 057 (design/cases/procobol-copybooks.tsv, page design/procobol-copybooks.md), OLC-072, 073.
 - Tests: related suites 83 binaries, 2311 passed, 1 failed (scan, the wording of the message; its list corrected, then green); source_cases 7/7; golden full 0 differ. Not run: whole workspace, NIST, Oracle suites.
 - Self-check: selfcheck/T1165-design.tsv, T1165-code.tsv, logs in selfcheck/T1165-logs/.
 
 ## Notes for others
 
-- row-ids.md: PHC 001 to 049 for T1165.
-- The code USQ140 (next free) is taken for the new point.
+- row-ids.md: PHC 001 to 057 for T1165.
+- The codes USQ140 and USQ141 are taken for the new points.
 - Open: a block of EXEC SQL in the text of REPLACING runs; in a copybook it is refused.
 - Open: an entry with words which REPLACE writes is accepted as a host variable; only text in EXEC SQL is USR013.
 - Open: the graph does not tell this refusal, nor that of an entry wholly in a copybook.

@@ -72,3 +72,7 @@
 | DFL | 890 to 892 | T1132 |
 | USQ | 140 (point) | T1165 |
 | USQ | 141 (point) | T1165 |
+| PHC | 050 to 069 | T1165 |
+| STR | 206 to 259 | T1169 |
+| USQ | 141 (point) | T1165 |
+| DAT | 710 to 729 | T1170 |

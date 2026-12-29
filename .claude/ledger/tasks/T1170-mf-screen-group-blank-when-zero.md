@@ -2,7 +2,7 @@
 id: T1170
 title: "MF: clauses on a group of a screen: BLANK WHEN ZERO is refused, JUSTIFIED ignored without a word"
 short: MF 画面：组项目的 BLANK WHEN ZERO 被忽略
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1.5
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1170-screen-group
 branch: t1170-screen-group
 depends: []
 claims: []
-progress: 80
+progress: 90
 batch: 298
 ---
 

@@ -2,19 +2,19 @@
 id: T1132
 title: Graph - data flow causes which tests/flow/known.tsv still lists
 short: 数据流图：清单里剩下的缺失
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 4
-actual_min: 196
+actual_min: 211
 owner: runtime-engineer
 worktree: ../koopa-rs-c-t1132-uses
 branch: t1132-uses-code
 depends: [T0880, T1017, T0886]
 claims: []
-progress: 95
+progress: 100
 batch: 298
-commits: [dbc994650, ff40a3be0, 95cdf1a81, c64277255]
+commits: [dbc994650, ff40a3be0, 95cdf1a81, c64277255, a10841bf5, bfd0c720e]
 ---
 
 ## Brief
@@ -53,6 +53,10 @@ apps/cobaltite-cli/tests/flow/known.tsv lists defects of the graph as known: sql
 
 - 2026-12-30 06:22 pm: cause of the rounds: the product code is right since 05:45; every return since then is about the rules by which the comparison excuses a difference, each made finer than the last. After this round a further weakness of the comparison alone is a task of its own and a known limit here, not another round.
 
+- 2026-12-30 06:37 runtime-engineer: the points of both reviews of c64277255, a10841bf5: `cds` in the record, `named_by` passes the item or is the last, the recorder names what a CALL passes first and asks the programs between for a GLOBAL name; FLT-065 to 069; precheck ok, NIST full green.
+
+- 2026-12-30 06:39 runtime-engineer: the last line of the code review, bfd0c720e: Memory::passes asks for the recorder first; flow_trace 48/48.
+
 ## Time
 
 - 2026-12-29 23:43 → 2026-12-29 23:59 task-investigator (study)
@@ -62,6 +66,7 @@ apps/cobaltite-cli/tests/flow/known.tsv lists defects of the graph as known: sql
 - 2026-12-30 04:15 → 2026-12-30 05:07 runtime-engineer (code; 52 min, with waits for the points and the pool)
 - 2026-12-30 05:10 → 2026-12-30 05:42 runtime-engineer (code, answers of the design; 32 min)
 - 2026-12-30 05:45 → 2026-12-30 06:21 runtime-engineer (code, return of the reviews of 95cdf1a81; 36 min)
+- 2026-12-30 06:22 → 2026-12-30 06:37 runtime-engineer (code, points of the reviews of c64277255; 15 min)
 
 ## Design
 
@@ -174,3 +179,4 @@ Control rows: each rule has one in which the real loss is still a finding. `inde
 Also checked: the CD sizes add up (87, 33, 10 + 13n). A control in a PAGE FOOTING at TERMINATE is USES in the graph (tried), so leaving that entry out of `control` is right. The T1017 join is now one rule, with its text in the task file.
 PM decision, no finding: it changes the table row "any other statement", the bullets on `Any`, and DFL-857 and 885 to 887.
 Not opened: the Pro*COBOL pages newly cited (5-13, 10-11, 13-4, 13-6, 13-19, 13-24). Next round: only point 1 and the text of the PM decision.
+- 2026-12-30 06:41 pm: corrected: three_ways of this task was the default sample (414 of 41248 programs), not whole.

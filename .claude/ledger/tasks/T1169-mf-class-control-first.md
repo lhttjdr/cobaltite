@@ -11,7 +11,11 @@ worktree: ../koopa-rs-t1169-class-control
 branch: t1169-class-control
 depends: []
 claims: []
-progress: 75
+progress: 92
+actual_min: 167
+started: 2026-12-30 04:15
+commits: [ba0627211, de08a8063, 1766bea15]
+updated: 2026-12-30 07:01
 batch: 298
 ---
 
@@ -28,6 +32,8 @@ Micro Focus, `run` and `check` end with 0, show nothing and execute no statement
 - 2026-12-30 04:24 today, by command and dialect: ~/.cobaltite/scratch-moved/T1169/today.log (run, check, lint, java, compile, ir, format, flow; 10 dialects, 26 sources), today-analyze.log. Silent with 0: (1) MF run/compile/java/check of the sources above; other dialects refuse in run, silent in check; (2) sentences behind the last END PROGRAM: refused in run, silent in check, lint, analyze, every dialect; (3) no program at all (empty, blank, comments, directives, copybook text): refused in run/compile/java, silent in check, lint, analyze, every dialect. Other text before or behind a program is a parse error everywhere, status 1.
 
 - 2026-12-30 04:57 grammar-engineer: points P1 to P14 answered: rows STR-206 to STR-245 (design/cases/program-structure.tsv), design/program-structure.md "Units which do nothing", selfcheck/T1169-design.tsv whole. Code written, no grammar change. First run in the pool: own tests found ACU (rules of MF stand in for it) told with a page of MF: corrected; everything else of tests-for.py green (83 results, two red, both corrected). A base worktree koopa-rs-t1169-base is made to compare results_of_run, as the list is older than the joined tree; it is removed afterwards.
+
+- 2026-12-30 07:01 grammar-engineer: P15, P16 and cases 56, 57 of it/B298.md answered; precheck of 1766bea15 against d7647f1db ok. Controls: 22 conditions dropped alone, the rest by reading; two conditions which no source reaches, and one of two double ones, removed.
 
 ## Cases
 
@@ -55,8 +61,15 @@ The rows as they are now stand in design/cases/program-structure.tsv; this was t
 | STR-223 | format of all these | formats the text, as today: it asks for no program | |
 
 ## Time
-- 2026-12-30 04:15 → (open) grammar-engineer
+- 2026-12-30 07:07 → (open) grammar-engineer
+- 2026-12-30 04:15 → 2026-12-30 07:01 grammar-engineer (167 min)
 
 ## Result
+
+- Rule: `crates/cobaltite-semantics/src/source_units.rs`, asked by the lowering, check, lint, analyze and the editor; another source of a run: `model_of` in `apps/cobaltite-cli/src/run.rs`. No grammar change, so no golden run.
+- Rows STR-206 to STR-254 (ids taken after the last one; no range was given). Tests: `source_units.rs`, `guide_source_units.rs`, `structure_cases.txt`, `three_ways.rs::no_other_program_...`, `server.rs`, `gui_texts.rs`.
+- Logs: `~/.cobaltite/scratch-moved/T1169/` (precheck.log, final.log, source_units.log, controls.log, remedy-main.log, gui.log).
+- results_of_run: 6 programs differ, each refused before and after; only words or places.
+
 
 ## Notes for others

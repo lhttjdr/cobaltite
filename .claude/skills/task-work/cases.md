@@ -424,3 +424,9 @@ Every line comes from a review return. Go through the common part and the part o
 - An item described by another one (RENAMES, REDEFINES, LIKE, SAME AS, TYPE, a constant in the PICTURE): the rule holds for the other one too.
 - A remedy tried with the plain program: does it also hold where the second item has the same fault?
 - A thing recognised by its size, section or position instead of by what it is: which other item has the same?
+- A run named "whole": three_ways, golden and NIST take a sample unless COBALTITE_GOLDEN=full; the count in the log says it (414 of 41248).
+- Words of a clause searched for names: symbols of a PICTURE (X, N, 9) and reserved words are not names, also when an item or constant has that name.
+- A chain (constant of a constant, type of a type, RENAMES of a group): follow it to its end, also into programs around.
+- A refusal turned into a warning: which filter, `--for` or JSON path passes only errors?
+- A clause that acts once for the whole statement, written at an entry which is not the first.
+- A remedy for each form of the clause that is refused (SIGN with and without SEPARATE), not for one of them.

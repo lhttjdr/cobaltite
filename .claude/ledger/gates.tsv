@@ -497,3 +497,22 @@ time	task	verb	gate	who	what	back to
 2026-12-30 06:21	T1132	submit	code	a573ee0d1f8d185cc	c64277255 (entered late)	
 2026-12-30 06:24	T1132	return	code	ac9639ed124951a02	fields_of_cd by section and size: a record behind the CD counts as the CD (entered late)	
 2026-12-30 06:22	T1132	return	design	ae7cd6d706f29783a	named_by innermost excuses more than its proof (a subscript); exact rule given	
+2026-12-30 06:37	T1132	submit	design	a573ee0d1f8d185cc	small: a10841bf5	
+2026-12-30 06:38	T1132	pass	design	ae7cd6d706f29783a	a10841bf5	
+2026-12-30 06:38	T1132	submit	code	a573ee0d1f8d185cc	small: a10841bf5	
+2026-12-30 06:38	T1132	pass	code	ac9639ed124951a02	a10841bf5	
+2026-12-30 06:38	T1132	submit	unit	a573ee0d1f8d185cc	flow_trace 48, NIST full in three dialects, precheck, three_ways a sample of 414 at 95cdf1a81 (corrected)	
+2026-12-30 06:39	T1132	pass	unit	a4c3cbe01dfbf4793	a10841bf5; three_ways was a sample (414 of 41248), whole in the join	
+2026-12-30 07:02	T1165	submit	design	a20e41030ff5681e4	small: 9332ee1fd	
+2026-12-30 07:02	T1169	submit	design	a436cbbf8ccdae318	small: 1766bea15, STR-206 to 254	
+2026-12-30 07:03	T1165	return	design	af7242a2a37f9db9a	two places answer the question of the host variable differently (USQ141); decided narrower by the PM	
+2026-12-30 07:02	T1165	submit	code	a20e41030ff5681e4	9332ee1fd (entered late)	
+2026-12-30 07:05	T1165	return	code	a6ff34113a0f5e2c6	PIC X taken for a constant X; chain of constants; log not green (entered late)	
+2026-12-30 07:05	T0997	submit	code	aaa8f7169513172cf	a8967c4bf on c935aa488	
+2026-12-30 07:06	T1169	return	design	a684355f46be0cd11	later sources: rule too coarse (PM), remedy of STR-213, guide against its table, told	
+2026-12-30 07:02	T1169	submit	code	a436cbbf8ccdae318	1766bea15 (entered late)	
+2026-12-30 07:05	T1169	return	code	a4f900b22962ef11b	later source not told with --for; text between two programs; --rules MF (entered late)	
+2026-12-30 07:05	T1170	submit	code	a795d6ec0a97f972c	staged state (entered late)	
+2026-12-30 07:09	T1170	return	code	a6ff34113a0f5e2c6	BLANK SCREEN of an inner group clears what is shown; remedy of USC052 refused in turn; defects of GnuCOBOL without a row (entered late)	
+2026-12-30 07:05	T1170	submit	design	a795d6ec0a97f972c	small: staged state, read ahead	
+2026-12-30 07:10	T1170	return	design	ab57f13bca72b1082	BLANK SCREEN not first; CONTROL clears per item; two remedies give two screens; rows of options; told; search	

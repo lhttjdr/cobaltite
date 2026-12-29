@@ -2,7 +2,7 @@
 id: T0997
 title: Micro Focus - CASE is the default on UNIX
 short: MF：UNIX 上程序名区分大小写
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 6
@@ -11,8 +11,9 @@ worktree: ../koopa-rs-c-t0997-names
 branch: t0997-names-code
 depends: [T0967, T0987, T0886]
 claims: [rules of CASE and FOLD-CALL-NAME, names of programs]
-progress: 90
-actual_min: 26
+progress: 95
+actual_min: 195
+commits: [a6cd3a9dd, b3be935ec, 9e5eb39d2, 45495cd67, a8967c4bf]
 batch: 298
 ---
 
@@ -21,6 +22,8 @@ batch: 298
 HRCDRHCDIR1R says that CASE is the default on UNIX; Server Express 4.0 SP2 has NOCASE, and HRCDRHCDIR3F speaks of upper-case names. Research by version and platform: the default, what CASE does to PROGRAM-ID, CALL literal, ENTRY and CANCEL, and how FOLD-CALL-NAME goes with it. Then implement for platform = unix with the versions whose page says it. Affected: CALL "s" no longer finds S (calls-128); the guide says who, old, new and what to set.
 
 ## Log
+- 2026-12-30 07:05 runtime-engineer: Q1 of B298 is in a8967c4bf (written in 9e5eb39d2): a program without PROGRAM-ID has the name of its file as the file is written, with CASE; rows CALLS-1356 and 1357, program calls-1356-phrase.
+- 2026-12-30 07:04 runtime-engineer: handed to the code review, a8967c4bf. P15 and P16 answered; for P16 Java had two defects of its own ("active" of the first program always 0; the names of the programs given only before "invoke"). Precheck against c935aa488 ok.
 - 2026-12-30 05:57 runtime-engineer: second part committed (9e5eb39d2), with Q1 of B298 (name of the file with CASE, CALLS-1356, 1357) and ON EXCEPTION beside a description (CALLS-1358). main d7647f1db merged, not yet compiled. The control runs: 45 conditions switched off one at a time in a copy on the pool. Hand-in expected about 07:00 (the suites need about 45 min after it). cobc 3.2 measured here: sub1, none (CALLS-1359).
 - 2026-12-30 05:32 runtime-engineer: hand-in expected about 06:30: left are a note of Java that is untrue in one branch (2 red in unit_test.rs), the `told` lines of the self-check, the merge of main cd678f834, and the last run (the suites took about 45 min, the comparison with main on top).
 - 2026-12-30 05:24 runtime-engineer: first part committed (b3be935ec), its suites green. Second part (UCA082 in run, compiled, Java, check, guide) written and green in all three ways: call_cases 915, name_letters_cases, levels, guide; whole suites of rules, runtime, description, semantics, graph, lint, backend, java green, interp runs. Found by the self-check: WHENEVER ... DO CALL as a reader, a program entered while nothing is settled (CALL pp) in Java, refused_calls narrower than the design. Left: comparison with the tree below, precheck, commit. progress counts rows with a green test.
@@ -36,7 +39,7 @@ HRCDRHCDIR1R says that CASE is the default on UNIX; Server Express 4.0 SP2 has N
 - 2026-12-29 23:44 task-investigator: study written, studies/T0997.md. Three slices, about 9 h instead of 3. calls-128 does not change; calls-251 and MDR-095 do. State set back to planned: the feasibility check is next.
 
 ## Time
-- 2026-12-30 04:15 → (open) runtime-engineer (code)
+- 2026-12-30 04:15 → 2026-12-30 07:04 runtime-engineer (code, 169 min, waits for the pool included)
 - 2026-12-30 00:32 → 2026-12-30 00:33 internal-designer (design, third round, 1 min)
 - 2026-12-30 00:24 → 2026-12-30 00:30 internal-designer (design, second round, 6 min)
 - 2026-12-29 06:56 → 07:04 manual-researcher (research, worktree koopa-rs-t0997-mf-research)
@@ -44,6 +47,15 @@ HRCDRHCDIR1R says that CASE is the default on UNIX; Server Express 4.0 SP2 has N
 - 2026-12-30 00:02 → 2026-12-30 00:21 internal-designer (design, 19 min)
 
 ## Result
+
+Code (branch t0997-names-code, tip a8967c4bf, on main c935aa488): CASE and FOLD-CALL-NAME as values of run.program-names in run, compiled and Java; contained programs in any letters; ENTRY by the caller's rules for Micro Focus; UCA082 at CALL, CANCEL, SET TO ENTRY, call prototypes, and "active" and "finalize" of an entryCallback; UDI005 retired; check has run.program.letters. Rows CALLS-1280 to 1359, but 1334 (T1149). Proof: selfcheck/T0997-code.tsv; logs: ~/.cobaltite/scratch-moved/T0997/ (run14.log, precheck2.log).
+
+Left:
+- CALLS-251 (the default under UNIX) is T1150, CALLS-1334 (index) T1149.
+- With CASE the name as written is not cut by IDENTIFIERLEN (crates/cobaltite-ir/src/lower.rs, written_name), as before.
+- refused_calls refuses before the run in fewer cases than the design: the statement is then refused when it is reached.
+- apps/cobaltite-cli/src/java.rs:193 compares names on its own; only a warning depends on it.
+- 45 conditions were switched off one at a time: 24 turned a test red, the rest are named as read, removed or equivalent in the self-check.
 
 Research (docs/evidence/micro-focus.md#mf-case-default):
 - Default CASE on UNIX: ED 2.1 and VC 2.3 U2 on (HRCDRHCDIR1R; 12.0 ZI9nTLkvEcSySgtPj1DL6w). NOCASE: Object COBOL, Server Express 1.0 to 5.1 (cyadir), Windows.
