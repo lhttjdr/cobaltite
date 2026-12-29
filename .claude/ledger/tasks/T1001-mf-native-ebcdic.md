@@ -2,11 +2,11 @@
 id: T1001
 title: Micro Focus - NATIVE EBCDIC alone: comparisons and sort keys in the order of EBCDIC
 short: MF：NATIVE EBCDIC 比较顺序
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 7
-actual_min: 30
+actual_min: 38
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1001-ebcdic
 branch: t1001-ebcdic
@@ -25,13 +25,14 @@ The rows are in design/cases/mf-directive-values.tsv (worktree koopa-rs-t0993-mf
 - 09:31 manual-researcher: rows classed, 10 rows added (file below). No code.
 
 - 2026-12-30 00:19 internal-designer: design of slice 1 committed (d2ad2a80b, t1001-ebcdic): design/mf-native-ebcdic.md, rows MDV-032, 118, 120 to 122, 125, 168, 171 to 173 rewritten, 164 to 167, 169, 170 joined from the patch, 200 to 237 new; evidence #mf-native-ebcdic-web (real browser). Point UDI084. Row 173 is split: its SQL part is 237. No code, no cargo.
+- 2026-12-30 00:32 internal-designer: the six points of review 1 corrected (141135cf9). 131, 166, 206, 230 rewritten, 238 to 253 new (the range in row-ids.md ends at 237). New leaf `MayBeBetween` in the IR for THRU. No code, no cargo.
 
 ## Time
 - 2026-12-29 09:15 → 09:31 manual-researcher (T1003, T1001 and T1000 together, search and tables), see T1003
 
 - 2026-12-30 00:05 → 00:19 internal-designer (14 min)
 
-- 2026-12-30 00:24 → (open) internal-designer
+- 2026-12-30 00:24 → 00:32 internal-designer (8 min, return 1)
 
 ## Result
 

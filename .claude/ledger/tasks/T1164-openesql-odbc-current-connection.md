@@ -1,0 +1,28 @@
+---
+id: T1164
+title: OpenESQL through ODBC: the session follows the current connection
+short: ODBC：COMMIT 误关别的连接的游标
+state: planned
+priority: high
+size: S
+estimate_h: 2
+owner: procobol-engineer
+worktree:
+branch:
+depends: [T0913]
+claims: []
+progress: 0
+batch: 298
+---
+
+## Brief
+
+By reading: connections_after is skipped through ODBC, so COMMIT at connection B marks the cursors of A as closed; FETCH of them is refused, or -19519 with ANSI92ENTRY. With answers it is right. Files: crates/cobaltite-description/src/sql/to_odbc.rs, connections.rs. T0739 slice C rests on it (row ODC-074). Prove it first with tools/odbc-test.sh.
+
+## Log
+
+## Time
+
+## Result
+
+## Notes for others

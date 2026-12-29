@@ -12,7 +12,7 @@ branch: t1017-arguments-of-sections
 depends: [T1009]
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
 progress: 80
-actual_min: 129
+actual_min: 133
 batch: 297
 ---
 
@@ -21,6 +21,7 @@ batch: 297
 Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), without any directive; we stop (L(1:64) is not within its 1 characters). By default Micro Focus does not check (HRLHLHCLANU045F005: the result is undefined); SSRANGE 2 and 3 check it (HRCDRHCDIR6Q). Decision of the PM: a part of a LINKAGE item runs by default when it stays inside the memory at that address (the item passed with its whole level 01, or a block of CBL_ALLOC_MEM); with SSRANGE 2 or 3 it stops; what leaves that memory, or a WORKING-STORAGE item, stays refused as today. The data flow (graph) counts the bytes really touched or says unknown. Evidence: c801085f7, docs/evidence/micro-focus.md#mf-refmod-beyond. Case table first, in run, compiled and Java; Affected.
 
 ## Log
+- 2026-12-30 00:30 runtime-engineer (design): design-review-after-code.md: AS OBJECT in LKP-165, 166; LKP-167 without FREEMAIN of an item of WORKING-STORAGE, which the run refuses; new LKP-173 to 181 (scope of contained programs, LINK and XCTL, GETMAIN, an address as an argument in a condition, OB::M and CUSTOM-ATTRIBUTE). Programs tried with cobaltite.296: F(ADDRESS OF QA) and Thing::"go"(QA) are valid by their pages, but the run refuses them as not there yet; F(Z) of LKP-169 too. design-after-code-review.diff renewed.
 - 2026-12-30 00:22 runtime-engineer (design): points 1 to 5 of code-review-3.md: INVOKE A AS C (LKP-165, 166), compared addresses and FREEMAIN (167, 168), functions in EXEC SQL (169, 170), a contained program of another file (171, 172); LKP-039 ok by its tests (not run by me). design-after-code-review.diff. The rows are defect until the code has them.
 - 2026-12-30 00:13 runtime-engineer (loop 2, code): code, tests, case rows and guide written, K5 to K8 with the review's three points included. NEVER COMPILED, no test run; `ok` in the tables is by reading only. All staged in the worktree, no commit; ~/.cobaltite/patches/batch297/t1017/code.patch (on b2e5eb195). precheck.py text: clean.
   - Where: semantics `given.rs` (what is given away, words, bytes), `uses.rs`, `calls.rs` (`Linker::can_leave`); graph `calls.rs` (`gives`, `linkage_memory`); `analyze.rs`. Tests: semantics `given_away.rs`; `graph_cases.rs`, `graph.rs` (DFL-812, 813), `check_for.rs` (guide, LKP-122), `linkage_part_cases.txt` (LKP-001, 083).
@@ -78,6 +79,7 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 - 2026-12-29 23:59 → 2026-12-30 00:02 runtime-engineer (design, K5 to K8, 3 min)
 - 2026-12-30 00:04 → 00:05 runtime-engineer (design, review of the additions, 2 min)
 - 2026-12-30 00:20 → 00:22 runtime-engineer (design, points of the code review, 3 min)
+- 2026-12-30 00:27 → 00:30 runtime-engineer (design, second review of the additions, 4 min)
 - 2026-12-29 23:43 → 2026-12-30 00:13 runtime-engineer (loop 2, code), 30 min
 - 2026-12-30 00:20 → (open) runtime-engineer (code after review 3)
 

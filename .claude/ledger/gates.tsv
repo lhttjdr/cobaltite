@@ -184,3 +184,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 00:28	T1157	submit	design	a77d3f99ddfb61bdf	small: ea752cbf4, DAT-430 to 450	
 2026-12-30 00:28	T1127	submit	design	a6bc64f262f87b286	slice 1 8f1fc9b37, slice 2 3857a3d90	
 2026-12-30 00:29	T1127	pass	design	ad56dc5370ef99b33	slice 1 8f1fc9b37, slice 2 3857a3d90	
+2026-12-30 00:30	T0964	return	design	a1eb8eab91735c5bb	Pro*COBOL host variable passes silently; REPLACING order is settled by the cited page; no remedy in the refusals	
+2026-12-30 00:31	T0997	submit	design	aaa37767816567a7e	a5a1cbee9: seven points, CALLS-1335 to 1352	
+2026-12-30 00:31	T0739	submit	design	aa90be12ebbc72c87	1dbcbb534, ODC-068 to 075	
+2026-12-30 00:31	T1153	submit	design	aa90be12ebbc72c87	small: 0eb0148d1; evidence searched again in branch t1153-disconnect	

@@ -13,7 +13,7 @@ size: M
 estimate_h: 4
 actual_min: 0
 progress: 10
-depends: [T0685]
+depends: [T0685, T1164]
 ---
 
 ## Brief
@@ -54,9 +54,11 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 
 ## Time
 - 2026-12-30 00:05 → 00:22 internal-designer (slice C; T1153 in the same session)
+- 2026-12-30 00:25 → 00:31 internal-designer (review points of C and T1153)
 - 2026-12-29 12:04 → 12:24 docs-writer (shared with T0970: only the case table)
 
 ## Log
+- 2026-12-30 internal-designer: review points of C corrected, 1dbcbb534 (ODC-036, 068 to 075 new). psqlODBC keeps the first description of a table column, so UnknownSizes=1 is set at OPEN, before any other SQLDescribeCol, not at DESCRIBE CURSOR. Rests on the finding "COMMIT at B marks cursors of A" (ODC-074): to be done before.
 - 2026-12-30 internal-designer: slice C designed: design/openesql-describe-cursor.md, design/cases/openesql-describe-cursor.tsv (ODC-001 to 035, 050 to 067), first commit of t0739-describe. No cargo run; design_cases rules checked by hand and precheck text.
 - 2026-12-30 PM: this task is slice C (DESCRIBE CURSOR); design next. Shares execSQL files with T0913: coded on the joined tree after it. Two PostgreSQL trials named in studies/T0739.md belong to its unit tests.
 - 2026-12-29 PM: decisions on studies/T0739.md: slices C, A, B, E in this order; DISCONNECT first as T1153; compiled programs through ODBC are T1154, until then "not yet" and told; E alone, with FOR UPDATE a point after a web search; A at a closed cursor or another connection as in static SQL; FETCH ABSOLUTE with answers stays.

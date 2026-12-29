@@ -2,7 +2,7 @@
 id: T0997
 title: Micro Focus - CASE is the default on UNIX
 short: MF：UNIX 上程序名区分大小写
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 6
@@ -12,7 +12,7 @@ branch: t0997-names
 depends: [T0967, T0987]
 claims: [rules of CASE and FOLD-CALL-NAME, names of programs]
 progress: 0
-actual_min: 19
+actual_min: 25
 batch: 298
 ---
 
@@ -21,6 +21,7 @@ batch: 298
 HRCDRHCDIR1R says that CASE is the default on UNIX; Server Express 4.0 SP2 has NOCASE, and HRCDRHCDIR3F speaks of upper-case names. Research by version and platform: the default, what CASE does to PROGRAM-ID, CALL literal, ENTRY and CANCEL, and how FOLD-CALL-NAME goes with it. Then implement for platform = unix with the versions whose page says it. Affected: CALL "s" no longer finds S (calls-128); the guide says who, old, new and what to set.
 
 ## Log
+- 2026-12-30 00:30 internal-designer: the seven points of the design review corrected, a5a1cbee9; rows CALLS-1280 to 1352; row-ids up to 1359. Not yet by design: CALLS-1345 (prototype by one reading, run settled the other way).
 - 2026-12-30 PM: both refinements of D1 are confirmed: CANCEL of a program not yet entered is no point; a CALL without a phrase is the point too where a description of the input or a library routine answers the name. Before the code registers UCA079 the web search is done by manual-researcher (WebSearch).
 - 2026-12-30 00:21 internal-designer: design committed, a4561589f in t0997-names: design/mf-names-of-programs.md, rows CALLS-1280 to 1334, 55 programs in design/probes/names-of-programs. Compiled programs only read, not tried (the native library on the devbox is stale). Guide lines in zh and ja below.
 - 2026-12-30 PM: D1 is decided as proposed in studies/T0997.md, "Second check", points 1 to 4 (a CALL without the phrase settles the reading; else both agree or the settled one finds it; otherwise the point). D2 stands. Design next.
@@ -30,7 +31,7 @@ HRCDRHCDIR1R says that CASE is the default on UNIX; Server Express 4.0 SP2 has N
 - 2026-12-29 23:44 task-investigator: study written, studies/T0997.md. Three slices, about 9 h instead of 3. calls-128 does not change; calls-251 and MDR-095 do. State set back to planned: the feasibility check is next.
 
 ## Time
-- 2026-12-30 00:24 → (open) internal-designer (design, second round)
+- 2026-12-30 00:24 → 2026-12-30 00:30 internal-designer (design, second round, 6 min)
 - 2026-12-29 06:56 → 07:04 manual-researcher (research, worktree koopa-rs-t0997-mf-research)
 - 2026-12-29 23:36 → 2026-12-29 23:44 task-investigator (study, 8 min)
 - 2026-12-30 00:02 → 2026-12-30 00:21 internal-designer (design, 19 min)
@@ -49,35 +50,47 @@ Research (docs/evidence/micro-focus.md#mf-case-default):
 
 zh, rows of the table:
 
-| 有 `CASE`，`PROGRAM-ID. sub.` 不带引号，并且有带 `ON EXCEPTION` 的 `CALL "sub"`、`CANCEL "sub"` 或 `SET … TO ENTRY "sub"` | Micro Focus | 找到该程序 | 在该语句处拒绝，编号 `UCA079` | [给程序名加引号](#small-letters-with-case) |
+| 有 `CASE`，`PROGRAM-ID. sub.` 不带引号，并且有带 `ON EXCEPTION` 的 `CALL "sub"` 或 `CALL "SUB"`，或者对它的 `CANCEL`、`SET … TO ENTRY` | Micro Focus | 名字按原样使用 | 在该语句处拒绝，编号 `UCA079`；如果之前有不带 `ON EXCEPTION` 的 `CALL` 找到过该程序，则不拒绝 | [给程序名加引号](#small-letters-with-case) |
+| 有 `CASE`，`PROGRAM-ID. sub.` 不带引号，同时另有同名的程序 `SUB`、库例程，或者输入描述中对该名字的应答 | Micro Focus | 名字按原样使用 | 在该语句处拒绝，编号 `UCA079` | [给程序名加引号](#small-letters-with-case) |
+| 使用 `NOCASE` 的文件中有带 `ON EXCEPTION` 的 `CALL`，被调用的 `PROGRAM-ID. sub.` 在使用 `CASE` 的文件中 | Micro Focus | 执行 `ON EXCEPTION` | 在该语句处拒绝，编号 `UCA079` | 写成 `PROGRAM-ID. "SUB".`，或者两个文件使用相同的指令 |
 | 有 `CASE`，用大小写不同的名字指内含程序 | Micro Focus | 找不到，或者调用了独立程序 | 调用内含程序（HRLHLHPDFX02） | 给独立程序换一个名字 |
+| 有 `CASE`，调用原型是 `"f"`，而语句是 `CALL "F"` | Micro Focus | 原型有效 | 原型无效 | 使用相同的大小写 |
+| 不同文件分别使用 `CASE` 和 `NOCASE`，并且 `CALL` 一个 `ENTRY` | Micro Focus | 按 `ENTRY` 所在文件的规则查找 | 按 `CALL` 所在文件的规则查找 | 两个文件使用相同的指令 |
+| `FOLD-CALL-NAME"LOWER"` 和 `SET … TO ENTRY` | Micro Focus | 转换名字的大小写 | 不转换（HRCDRHCDIR3F）：大写的名字找不到，小写的名字以 `UCA079` 拒绝 | 设置 `FOLDCALLNAME"UPPER"` |
 | `CASE` 与 `FOLD-CALL-NAME` 同时使用 | Micro Focus | 以 `UDI005` 拒绝 | 按指令转换名字的大小写（HRCDRHCDIR3F） | 无需修改 |
 
 zh, section:
 
 **使用 `CASE` 时，含小写字母的程序名要加引号。**不加引号时，一页手册说名字保持原样（HRCDRHCDIR1R），另一页说转换为大写（HRLHLHCLANU005）。如果语句的结果取决于这一点，运行会在该语句处停止。
 
-- **解决办法：**写成 `PROGRAM-ID. "sub".` 和 `END PROGRAM "sub".`。
+- **解决办法：**写成 `PROGRAM-ID. "sub".` 和 `END PROGRAM "sub".`，调用原型也一样。
 - 或者对所有文件设置 `FOLDCALLNAME"UPPER"`。`CALL`、`CANCEL`、`ENTRY` 和 `PROGRAM-ID` 中的名字都会变成大写；`SET … TO ENTRY` 中的名字需要自己写成大写。
 - 或者对所有文件设置 `NOCASE`，前提是没有两个名字只差大小写。
-- 不带 `ON EXCEPTION` 的 `CALL` 可以运行：如果程序是另一个名字，运行本来就会在那里结束。之后的语句都采用同一个名字。
+- 不带 `ON EXCEPTION` 的 `CALL` 如果找到程序就会运行：假如程序是另一个名字，运行本来就会在那里结束。之后的语句都采用同一个名字，因此大小写不同的 `CALL` 找不到程序。
 - `cobaltite check --json --for run,compile` 会在运行之前指出这些语句，ID 为 `run.program.letters`。
+- 要接受按原样书写的名字，把 `UCA079` 设为 `unguaranteed`。转换为 Java 时会拒绝这个级别。
 
 ja, rows of the table:
 
-| `CASE` があり、`PROGRAM-ID. sub.` に引用符がなく、`ON EXCEPTION` 付きの `CALL "sub"`、`CANCEL "sub"` または `SET … TO ENTRY "sub"` がある | Micro Focus | プログラムが見つかった | その文で `UCA079` として拒否する | [名前を引用符で囲む](#small-letters-with-case) |
+| `CASE` があり、`PROGRAM-ID. sub.` に引用符がなく、`ON EXCEPTION` 付きの `CALL "sub"` か `CALL "SUB"`、またはそのプログラムの `CANCEL` か `SET … TO ENTRY` がある | Micro Focus | 名前を書いたとおりに扱った | その文で `UCA079` として拒否する。それより前に `ON EXCEPTION` のない `CALL` がそのプログラムを見つけていれば拒否しない | [名前を引用符で囲む](#small-letters-with-case) |
+| `CASE` があり、引用符のない `PROGRAM-ID. sub.` のほかに、その名前のプログラム `SUB`、ライブラリルーチン、または入力の記述の応答がある | Micro Focus | 名前を書いたとおりに扱った | その文で `UCA079` として拒否する | [名前を引用符で囲む](#small-letters-with-case) |
+| `NOCASE` のファイルに `ON EXCEPTION` 付きの `CALL` があり、呼ばれる `PROGRAM-ID. sub.` が `CASE` のファイルにある | Micro Focus | `ON EXCEPTION` を実行した | その文で `UCA079` として拒否する | `PROGRAM-ID. "SUB".` と書くか、両方のファイルに同じ指令を指定する |
 | `CASE` があり、内部プログラムを大文字と小文字の違う名前で指す | Micro Focus | 見つからないか、独立したプログラムを呼んだ | 内部プログラムを呼ぶ（HRLHLHPDFX02） | 独立したプログラムの名前を変える |
+| `CASE` があり、呼び出しプロトタイプが `"f"` で、文が `CALL "F"` である | Micro Focus | プロトタイプが効いた | 効かない | 大文字と小文字をそろえる |
+| ファイルごとに `CASE` と `NOCASE` が違い、`ENTRY` を `CALL` する | Micro Focus | `ENTRY` のあるファイルの規則で探した | `CALL` のあるファイルの規則で探す | 両方のファイルに同じ指令を指定する |
+| `FOLD-CALL-NAME"LOWER"` と `SET … TO ENTRY` | Micro Focus | 名前を小文字にそろえた | そろえない（HRCDRHCDIR3F）。大文字の名前は見つからず、小文字の名前は `UCA079` として拒否する | `FOLDCALLNAME"UPPER"` を指定する |
 | `CASE` と `FOLD-CALL-NAME` を一緒に使う | Micro Focus | `UDI005` として拒否した | 指令のとおりに名前の大文字と小文字をそろえる（HRCDRHCDIR3F） | 変更は不要 |
 
 ja, section:
 
 **`CASE` を使うときは、小文字を含むプログラム名を引用符で囲みます。**引用符がない場合、名前は書いたとおりだとするページ（HRCDRHCDIR1R）と、大文字になるとするページ（HRLHLHCLANU005）があります。結果がこの違いで変わる文では、実行がそこで止まります。
 
-- **対処：**`PROGRAM-ID. "sub".` と `END PROGRAM "sub".` と書きます。
+- **対処：**`PROGRAM-ID. "sub".` と `END PROGRAM "sub".` と書きます。呼び出しプロトタイプも同じです。
 - または、すべてのファイルに `FOLDCALLNAME"UPPER"` を指定します。`CALL`、`CANCEL`、`ENTRY`、`PROGRAM-ID` の名前は大文字になります。`SET … TO ENTRY` の名前は自分で大文字で書きます。
 - または、大文字と小文字だけが違う名前がなければ、すべてのファイルに `NOCASE` を指定します。
-- `ON EXCEPTION` のない `CALL` は実行されます。もう一方の名前なら、実行はそこで終わるはずだからです。その後の文も同じ名前を使います。
+- `ON EXCEPTION` のない `CALL` は、プログラムが見つかれば実行されます。もう一方の名前なら、実行はそこで終わるはずだからです。その後の文も同じ名前を使うので、大文字と小文字の違う `CALL` ではプログラムが見つかりません。
 - `cobaltite check --json --for run,compile` は、これらの文を実行前に ID `run.program.letters` で知らせます。
+- 書いたとおりの名前を受け入れるには、`UCA079` を `unguaranteed` にします。Java への変換はこの水準を拒否します。
 
 ## Decisions (pm, 2026-12-29 07:05)
 CASE at platform = unix from ED 2.1 and VC 2.3 U2 on; FOLD-CALL-NAME goes with CASE and folds both sides; an unquoted lower-case PROGRAM-ID with CASE is a registered point. Without platform: refused only where a name differs in case.
