@@ -2,7 +2,7 @@
 id: T1126
 title: Root 4: subscripts and senders are found when the page says: each operation says once or late (held.rs of T1046)
 short: 根源：下标求值时机不统一
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 6
@@ -11,12 +11,12 @@ worktree: ../koopa-rs-t1126-evaluate-when
 branch: t1126-evaluate-when
 depends: [T1122, T1046]
 claims: []
-progress: 80
+progress: 95
 batch: 297
 commits: [420d9d549, db5729cb4, 10a4f15c2, 3d50e85df, 2c8226e15, ccbe17a0d, b5e289f98, 7c05b004f, 3bee8f855, 42597097f, a743dbf69]
 started: 2026-12-29
-updated: 2026-12-29 23:49
-actual_min: 84
+updated: 2026-12-30 02:42
+actual_min: 247
 ---
 
 ## Brief
@@ -24,6 +24,7 @@ actual_min: 84
 Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 
 ## Log
+- 2026-12-30 02:42 runtime-engineer 2: code of part (a) finished and handed in, see Result.
 - 2026-12-30 PM: WHN-180 stays (MF, BYTE-MODE-MOVE with several receivers: not yet).
 - 2026-12-30 PM: K2 stands: a part longer than the copy stops at the copy. Cases 5, 6, 7 of it/B297.md are to be corrected to that.
 - 2026-12-29 PM, cause of the returns: the first design described results, not what the coder has to write (signature, order in Java, what happens until T1118). Decision: the looks at held operands go behind the hidden variables in this task; `known` takes an enum for the operand.
@@ -50,7 +51,7 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 - 2026-12-29 23:38 → 2026-12-29 23:41 runtime-engineer, 3 min (design, review 5)
 - 2026-12-29 23:42 → 2026-12-29 23:45 runtime-engineer, 3 min (design, WHN-177; start estimated)
 - 2026-12-29 23:49 → 2026-12-30 00:33 runtime-engineer, 44 min (code of part (a), loop 2; session ended, end taken from the file times)
-- 2026-12-30 00:43 → (open) runtime-engineer 2 (code of part (a), taken over)
+- 2026-12-30 00:43 → 2026-12-30 02:42 runtime-engineer 2, 119 min (code of part (a), taken over)
 - 2026-12-29 23:59 → 2026-12-30 00:01 runtime-engineer (designer), 2 min (K2, K10)
 - 2026-12-30 00:05 → 2026-12-30 00:06 runtime-engineer (designer), 2 min (K2, ways out)
 - 2026-12-30 00:08 → 2026-12-30 00:14 runtime-engineer (designer), 6 min (CORRESPONDING, fill)
@@ -96,6 +97,18 @@ The saved code does not follow this design yet: function results and arguments, 
 
 - 1: section 6, table of the two questions; CALLS-1100, 1106, 1110 to 1112 are named. They are on refs/join297/3, not yet in this branch. 2: `Evaluated` in 3 and 6, section 5 steps 2 and 6, section 10, WHN-168. 3: "No look comes before ..." in 6, WHN-169; the same holds between receivers, WHN-170, where Java 296 names SN and run SE.
 - Small: WHN-147 (MOD), 148 and section 5 step 6 (an implied MOVE has one receiver).
+
+### Code of part (a), handed in (batch297/t1126/code.patch and design-rows.patch, both on a743dbf69)
+
+- Code and table belong together: `the_table_has_the_cases` and `design_cases` need design-rows.patch. Nothing is committed; precheck.sh, golden full and NIST were not run.
+- Waiting: WHN-168 (T0966), WHN-181 to 188 (T1017, `can_leave_item`). The guide already tells the stop of 181 to 188.
+- Java `defect` until the looks go to their turn (T1118): WHN-150 to 153, 170, 175, 270 to 274, 276, 278. Java's operations read the original item, so `known` with `Look::Bytes` can answer `Turn` for a kept sender.
+- Not in the passed design: rows WHN-290 to 293, and the Java refusal of 291 (one function in the subscripts of two operands found at different times). `located_functions` missed the receivers of MOVE, so Java evaluated the function again for each pair; `late_functions` finds those evaluated again.
+- WHN-291: run is right (HRLHLHPDFA02, WHN-022, 138): 27273040. WHN-275, 277 with RM: only the data of the case was wrong (COMP is no binary there).
+- Columns corrected in the table: 017 compiled and Java no; 096, 129 Java no; 151, 156, 157 compiled no; 162 with item W; 006 Java defect. NUM-529, 580: Java yes.
+- For the reviewer: WHN-275 with the group as a parameter: `Turn` for Y, `Filled` with both in WORKING-STORAGE. WHN-123: a LINKAGE receiver before another kind costs a copy, as `can_share` takes it for possibly the sender.
+- Older defect found: Java does not read a national item as a number in any MOVE ("' 3' is not a number"); run does (WHN-006).
+- Changed-results: IBM, crates/cobaltite-interp/tests/gnucobol.rs::corresponding: Enterprise COBOL 6.4 Language Reference p. 787, docs/using/move-subscripts.md
 
 ## Notes for others
 

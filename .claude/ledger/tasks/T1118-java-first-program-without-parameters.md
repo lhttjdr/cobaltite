@@ -2,7 +2,7 @@
 id: T1118
 title: Java goes on with empty parameters where run ends: the first program has USING and is run without them
 short: Java：首个程序缺少参数时应停止
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 4
@@ -72,7 +72,7 @@ Wrong result: Java exit 0, run ends with 'P is used, but the program was called 
 - 2026-12-29 23:29 → 23:57 java-engineer (design of the looks, with the trials)
 - 2026-12-29 23:59 → 2026-12-30 00:00 java-engineer (K3, K4)
 - 2026-12-30 00:08 → 2026-12-30 00:46 java-engineer (code of the looks; a stop by the usage limit is in it)
-- 2026-12-30 01:37 → (open) java-engineer (code by the rule of round 10, on T1126)
+- 2026-12-30 01:37 → 2026-12-30 02:38 java-engineer (code by the rule of round 10, on T1126, with the pool runs)
 
 ## Cases
 
@@ -119,13 +119,17 @@ After review 3 (correction.patch, written, not proved):
 - The looks written before a statement: `given_before`, `reach_before`, `there_before` had the rule; `unbounded_before`, `undefined_before`, `unknown_before`, `check_known_places`, `known_places_condition`, `check_known_for_invoke` and `check_given` have it now: a place which can be nowhere (`can_be_nowhere`, unknown.rs) is left to the operand which evaluates it. `check_shared`, `section_functions`, `one_pointer_per_record`, `hostfd_before` needed nothing.
 - Limit, told in the guide: Java stops where run goes on for an item with an invalid subscript which STRING (after an overflow) or UNSTRING (a receiver without a piece) does not come to, if it is not in a parameter of the first program.
 
-### Code of the looks (2026-12-30, not compiled)
+### Code of the looks (2026-12-30, compiled and run)
 
-- All looks are written in crates/cobaltite-java/src/looks.rs; the tests are crates/cobaltite-java/tests/looks.rs, one for each row but 1215, 1221, 1222, 1229, 1232 and 1242, which are no-test or defects without one in the table.
-- Needs T1126: `cobaltite_ir::when::known`. Alone the tree does not compile.
-- Page and code differ in one point, for the design: `known` answers `Before` for arithmetic, but CALLS-1230, 1231 and 1234 need a turn in ADD and COMPUTE. In the code a receiver has a turn if `known` says so or `is_placed_late` holds.
-- CALLS-1235 and 1236 need CBL_ALLOC_MEM of T1009; there `tracks_unknown` has to hold for a program which allocates too.
-- One condition leaves a CALL of a library routine by a literal out of the looks: at the top of `looks_before`, or of `reach_before` and `unknown_before`.
+In ../koopa-rs-t1118-on-t1126: c39229cb3 merge of refs/join297/3 into T1126; 5bdb132cf newer files of T1126; 2c732db52 the looks. code.patch is against the merge.
+
+- Each operation of MOVE, SET, INITIALIZE and of arithmetic has its looks before it (`begin_operation`); `known` alone gives the turns; `is_placed_late` is gone; `all_looked_at` proves that none is left out.
+- Green: looks 11 (1235 and 1236 ignored, waiting for CBL_ALLOC_MEM), first_without_parameters 15, sql, files_and_calls and the other binaries of cobaltite-java named by tests-for.py, three_ways for the programs named, WHN-150 to 153, 170, 175, 270 to 274, 276, 278 in Java.
+- The four red tests of first_without_parameters were T1118's: correction.patch had never been compiled. The file is not on main. Causes: a divisor which is the value for all receivers (numbers.rs), `(times)` and `(length of the record)`, and a test which wanted Java to name the item without a number.
+- Red with and without this change (joined tree): arithmetic_cases, the_guide_on_numbers and the_table_has_the_cases, call_cases, linkage_part_cases, table_cases, case_tables_name_tests, examples_of_the_guide_on_calls (line 1189).
+- Red of T1126: WHN-275 and 277 with RM in run and compiled; WHN-291, where Java gives 20273040 and run 27273040, though the row says that Java refuses.
+- Changed in the passed design: CALLS-1227 and its line in the guide have Java's words, 'z' is not a number, as Java does not name the item; CALLS-1208 has the head for (i = 1, j = 1; ...); the guide says that a compiled program stops at the first statement of its table also without unknown bytes.
+- The link of calls.md to mf-library-memory.md is dead until T1009 is joined.
 
 ## Notes for others
 
