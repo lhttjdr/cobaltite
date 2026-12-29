@@ -6239,7 +6239,8 @@ def evaluateStatement = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDNUC2)
 end
 
 def subject =
-    ( condition (%at (ALSO | WHEN))
+    ( (%at bitwiseStart) arithmeticExpression (%at (ALSO | WHEN))   # Not the condition which it can be.
+    | condition (%at (ALSO | WHEN))
     | literal (%at (ALSO | WHEN))
     | arithmeticExpression (%at (ALSO | WHEN))
     | condition
@@ -6302,6 +6303,9 @@ def object =
     # A class condition without the identifier: "a class condition without the identifier" is one of the partial
     # expressions of [MF] HRLHLHPDF903. Only a class-name alone, or after NOT, is taken for an identifier here.
     | %only(MF) abbreviatedClassCondition
+
+    # Not the condition which it can be, unless more of one follows.
+    | [NOT] (%at bitwiseStart) arithmeticExpression (%not (IS | NOT | AND | OR | relop | moreArithmeticOp | signCondition$signType))
 
     | condition (%not moreArithmeticOp)
     
@@ -9384,7 +9388,16 @@ private def atom =
     ( zeroAtom       : zero
     | identifierAtom : identifier
     | numericAtom    : (numeric | alphanumericHexadecimal)
+    # [MF] COMPUTE, format 2: the boolean expression is not solely an ALL literal (HRLHLHPDF809), so one can be in it.
+    | booleanAtom    : (%except(IBM ILE TANDEM FUJITSU HITACHI ACU RM GC MF<14 ISO<2002) (%at (ALL booleanLiteral)) figurativeConstant)
     | nested: '(' bitwiseInclusiveDisjunction ')'
+    )
+end
+
+# What starts with a bitwise operator, or with an operand and one after it.
+private def bitwiseStart = %except(IBM ILE TANDEM MF<12 MF=NE-4.0 MF=SX-4.0-SP1 ISO<2002)
+    ( B-NOT
+    | atom (B-AND | B-OR | B-XOR | %except(GC) B-EXOR)
     )
 end
 
@@ -9463,6 +9476,7 @@ private def simpleCondition =
     | relationCondition
     | instanceCondition
     | containsCondition
+    | booleanCondition          #< After relationCondition, and before classCondition, which takes any name as a class.
     | classCondition            #< After relationCondition, to avoid overlap.
     | conditionNameCondition    #< Last, for good reason. See rule for more.
     )
@@ -9554,6 +9568,13 @@ private def likeModifiers =
      | (CASE-SENSITIVE | CASE-INSENSITIVE)
      )
 end
+
+# [MF] A boolean expression of one position (HRLHLHPDF903; Manipulating Bits, HHPTCHPTIP05): IF A B-AND B. A boolean item
+# alone looks like a condition-name.
+def booleanCondition = %except(IBM ILE TANDEM FUJITSU HITACHI ACU RM GC MF<14 ISO<2002)
+    (%at bitwiseStart) arithmeticExpression (%not (relop | moreArithmeticOp))
+end
+
 
 def classCondition =
     identifier  (%not relop)  [IS] [not: NOT] classType

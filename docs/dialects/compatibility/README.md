@@ -649,13 +649,16 @@ programs run with `platform = "unix"` in the rules and get layouts only on Windo
   - `MOVE`, also `CORRESPONDING`: from and to boolean and alphanumeric items, to alphanumeric-edited items (HRLHLHPDFA02), from the first position on (HHPTCHPTIP05) and with zero filling (HRLHLHPDFA02), so on the right; other characters than `0` and `1` in an alphanumeric item stop the program;
   - relation conditions, only equal and not equal (HHPTCHPTIP05), with another bit item, a boolean literal, `ZERO` or `ALL` with a boolean literal (HRLHLHPDF60A);
   - `INITIALIZE`, also with `REPLACING BOOLEAN` (HRLHLHPDF90B);
-  - `DISPLAY`, a character `0` or `1` for each position (HRLHLHPDF80D).
-- Refused before the program runs, as no page tells them: operands of different lengths in a comparison ([UDT055](../../unspecified-behaviour.md#registered-points)), bit items together with alphanumeric groups ([UDT056](../../unspecified-behaviour.md#registered-points)) and `INIT-BY-TYPE` ([UDT057](../../unspecified-behaviour.md#registered-points)).
+  - `DISPLAY`, a character `0` or `1` for each position (HRLHLHPDF80D);
+  - boolean expressions with `B-AND`, `B-OR`, `B-XOR`, `B-EXOR` and `B-NOT` in `COMPUTE`, comparisons and conditions (HRLHLHPDF809, HRLHLPDF603S002, HRLHLPDF603U007);
+  - an item or expression of one position as a condition, true for `1` (HHPTCHPTIP05), and `EVALUATE` with boolean subjects and objects, without `THRU` (HRLHLHPDF903);
+  - `BOOLEAN-OF-INTEGER` (HRLHLHPDF910) in these places, and `INTEGER-OF-BOOLEAN` (HRLHLHPDF911).
+- Refused before the program runs, as no page tells them: operands of different lengths in a comparison ([UDT055](../../unspecified-behaviour.md#registered-points)) and in a boolean expression ([UDT070](../../unspecified-behaviour.md#registered-points)), `BOOLEAN-OF-INTEGER` of 0 ([UDT071](../../unspecified-behaviour.md#registered-points); an item is refused when it is 0), bit items together with alphanumeric groups ([UDT056](../../unspecified-behaviour.md#registered-points)) and `INIT-BY-TYPE` ([UDT057](../../unspecified-behaviour.md#registered-points)).
 - Not allowed by the known issues of boolean data items (GUID-653C3E8B), and refused: reference modification, `JUSTIFIED`, and `CHARSET"EBCDIC"`.
 - `b""` literals are booleans only by `BINLIT`, which an item of `PICTURE 1` sets (GUID-9B910ADC, [Options](options.md)).
 - One `MOVE` of a bit item to groups and to other items is refused, as only to the others it is converted (HRLHLHPDFA02).
-- Not executed yet, and refused before the program runs: boolean expressions and `COMPUTE`, a bit item as a condition, `EVALUATE`, functions, `CALL` and the other statements, `PIC 1` with `USAGE DISPLAY`, and a table whose occurrences do not start at a byte.
-- `java` and `compile` refuse a program with such an item: "… has USAGE BIT (HRLHLHPDF40Q)".
+- Not executed yet, and refused before the program runs: the other functions, `CALL` and the other statements, `PIC 1` with `USAGE DISPLAY`, and a table whose occurrences do not start at a byte.
+- `java` and `compile` refuse a program with such an item: "… has USAGE BIT (HRLHLHPDF40Q)". Boolean expressions and the two functions without one run there too.
 - Tests: `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` in `crates/cobaltite-semantics/tests/model.rs` and `crates/cobaltite-interp/tests/micro_focus_bits.rs`. Evidence: [micro-focus.md](../../evidence/micro-focus.md#mf-bit-items).
 
 ### What does not depend on the dialect

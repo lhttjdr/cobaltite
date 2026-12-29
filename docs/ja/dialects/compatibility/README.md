@@ -487,12 +487,15 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
   - 比較条件は、等しいと等しくないだけです（HHPTCHPTIP05）。相手は、ほかのビット項目、ブール定数、`ZERO`、ブール定数を伴う `ALL` です（HRLHLHPDF60A）。
   - `INITIALIZE`（`REPLACING BOOLEAN` を含む、HRLHLHPDF90B）。
   - `DISPLAY`：1 桁ごとに文字 `0` または `1`（HRLHLHPDF80D）。
-- 述べたページがないので、プログラムの実行前に拒否するもの：比較での長さの異なる作用対象（[UDT055](../../unspecified-behaviour.md#登録済みの点)）、ビット項目と英数字の集団との組み合わせ（[UDT056](../../unspecified-behaviour.md#登録済みの点)）、`INIT-BY-TYPE`（[UDT057](../../unspecified-behaviour.md#登録済みの点)）。
+  - `COMPUTE`、比較、条件での、`B-AND`、`B-OR`、`B-XOR`、`B-EXOR`、`B-NOT` を持つブール式（HRLHLHPDF809、HRLHLPDF603S002、HRLHLPDF603U007）。
+  - 条件としての 1 桁の項目や式（`1` が真、HHPTCHPTIP05）と、主体と対象がブール値の `EVALUATE`（`THRU` なし、HRLHLHPDF903）。
+  - これらの箇所での `BOOLEAN-OF-INTEGER`（HRLHLHPDF910）と、`INTEGER-OF-BOOLEAN`（HRLHLHPDF911）。
+- 述べたページがないので、プログラムの実行前に拒否するもの：比較（[UDT055](../../unspecified-behaviour.md#登録済みの点)）とブール式（[UDT070](../../unspecified-behaviour.md#登録済みの点)）での長さの異なる作用対象、0 の `BOOLEAN-OF-INTEGER`（[UDT071](../../unspecified-behaviour.md#登録済みの点)。項目は値が 0 のときに拒否します）、ビット項目と英数字の集団との組み合わせ（[UDT056](../../unspecified-behaviour.md#登録済みの点)）、`INIT-BY-TYPE`（[UDT057](../../unspecified-behaviour.md#登録済みの点)）。
 - ブール項目の既知の問題（GUID-653C3E8B）が認めないので拒否するもの：部分参照、`JUSTIFIED`、`CHARSET"EBCDIC"`。
 - `b""` リテラルは `BINLIT` によってだけブール値になり、`PICTURE 1` の項目がそれを設定します（GUID-9B910ADC、[オプション](options.md)）。
 - 一つの `MOVE` でビット項目を集団とほかの項目の両方に転記することは拒否します。変換するのは、ほかの項目への転記だけだからです（HRLHLHPDFA02）。
-- まだ実行せず、プログラムの実行前に拒否するもの：ブール式と `COMPUTE`、条件としてのビット項目、`EVALUATE`、関数、`CALL` とその他の文、`USAGE DISPLAY` の `PIC 1`、各出現がバイトから始まらない表。
-- `java` と `compile` は、このような項目のあるプログラムを拒否します："… has USAGE BIT (HRLHLHPDF40Q)"。
+- まだ実行せず、プログラムの実行前に拒否するもの：その他の関数、`CALL` とその他の文、`USAGE DISPLAY` の `PIC 1`、各出現がバイトから始まらない表。
+- `java` と `compile` は、このような項目のあるプログラムを拒否します："… has USAGE BIT (HRLHLHPDF40Q)"。このような項目のないブール式と二つの関数は、そこでも実行します。
 - テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` と `crates/cobaltite-interp/tests/micro_focus_bits.rs`。根拠：[micro-focus.md](../../evidence/micro-focus.md#mf-bit-items)。
 
 ### 方言に依存しないもの

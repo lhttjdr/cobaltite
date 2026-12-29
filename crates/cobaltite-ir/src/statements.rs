@@ -1305,6 +1305,9 @@ impl Lowerer<'_> {
         if let Some(place) = self.bits_place(node)? {
             return Ok(Operand::Item(place));
         }
+        if let Some(boolean) = self.boolean_function(node, false)? {
+            return Ok(boolean);
+        }
         match self.value(node)? {
             Value::Operand(o) => {
                 self.can_show(&o, node)?;
@@ -1844,6 +1847,9 @@ impl Lowerer<'_> {
     }
 
     fn compute(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        if self.compute_boolean(s)? {
+            return Ok(());
+        }
         // `**` by an integral literal comes as products, which have n - 2 operations more than the source.
         self.power_products.set(0);
         let expression = part(s, "arithmeticExpression")?;

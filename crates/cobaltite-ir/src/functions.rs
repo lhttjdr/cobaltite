@@ -77,11 +77,11 @@ fn elementary(name: &str) -> Option<Elementary> {
 }
 
 impl Lowerer<'_> {
-    /// [MF] Whether the version set has this intrinsic function; `None` where that is not known, as for one which came after level 12
-    /// at the levels 13 to 15. The names of the other dialects, as SUBSTITUTE of GnuCOBOL, are no functions of Micro Focus.
+    /// [MF] Whether the version set has this intrinsic function; `None` where that is not known, as for the two of boolean items at
+    /// level 13. The names of the other dialects, as SUBSTITUTE of GnuCOBOL, are no functions of Micro Focus.
     pub(crate) fn micro_focus_has_function(&self, name: &str) -> Option<bool> {
         let rules = &self.program.settings.rules;
-        if rules.intrinsic_without_book(name).is_some() {
+        if rules.intrinsic_not_told(name) {
             return None;
         }
         rules.intrinsic(name)?.has
@@ -182,12 +182,14 @@ impl Lowerer<'_> {
         // function name" (Language Reference of Enterprise COBOL 6.4, "Function definitions").
         // These are not executed. Which names are intrinsic depends on the version.
         let rules = self.program.settings.rules.clone();
-        if let Some(level) = rules.intrinsic_without_book(&name) {
+        if rules.intrinsic_not_told(&name) {
             return error(
                 node,
                 format!(
-                    "not supported: FUNCTION {name}, as whether Micro Focus level {level} has it is not known: it came after \
-                     level 12, and the books of levels 13 to 15 are not here"
+                    "not supported: FUNCTION {name}, as whether Micro Focus level 13 has it is not known: level 12 has no page of it, \
+                     level 14 has one (lhpdf910, lhpdf911), and no book of level 13 is here"
+                ),
+            );
                 ),
             );
         }
@@ -207,6 +209,12 @@ impl Lowerer<'_> {
         if matches!(name.as_str(), "ULENGTH" | "UPOS" | "USUBSTR" | "USUPPLEMENTARY" | "UVALID" | "UWIDTH") {
             let page = if rules.dialect_for_texts().0 == "MF" { " (Micro Focus from level 18, GUID-B1074B5A)" } else { "" };
             return error(node, format!("not supported: FUNCTION {name}, a function of UTF-8 text{page}, which is not executed yet"));
+        }
+        // [MF] The functions of boolean items, see `booleans.rs`.
+        match name.as_str() {
+            "BOOLEAN-OF-INTEGER" if self.program.settings.rules.has_micro_focus_bits() => return self.boolean_of_integer(node, &arguments),
+            "INTEGER-OF-BOOLEAN" if self.program.settings.rules.has_micro_focus_bits() => return self.integer_of_boolean(node, &arguments),
+            _ => {}
         }
         let count = |n: usize| {
             if arguments.len() == n { Ok(()) } else { error(node, format!("{name} needs {n} arguments")) }
@@ -805,7 +813,7 @@ impl Lowerer<'_> {
     }
 
     /// An argument which has to be an integer.
-    fn integer(&self, node: &Rc<Tree>, function: &str) -> Result<Expression> {
+    pub(crate) fn integer(&self, node: &Rc<Tree>, function: &str) -> Result<Expression> {
         let mut e = self.integer_of(self.value(node)?, node)?;
         self.computed_argument(&e, node)?;
         if has_floating(&e) {

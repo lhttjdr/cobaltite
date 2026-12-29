@@ -1452,8 +1452,8 @@ fn every_kind_of_name_of_a_function_is_refused_hrlhlhpdf206() {
 }
 
 /// Only "the names of the intrinsic functions" of Micro Focus at the version set (HRLHLHPDF206, HRLHLHPDF795): CURRENCY-SYMBOL and
-/// SUBSTITUTE are functions of ISO and GnuCOBOL, ULENGTH came with level 18 (GUID-B1074B5A), and of the levels 13 to 15 it is not
-/// known whether they have what came after level 12.
+/// SUBSTITUTE are functions of ISO and GnuCOBOL, ULENGTH came with level 18 (GUID-B1074B5A), and of level 13 it is not known
+/// whether it has the two functions of boolean items, which level 14 has (lhpdf910, lhpdf911).
 #[test]
 fn names_of_functions_which_the_version_does_not_have_hrlhlhpdf206() {
     let source = |item: &str, procedure: &str| {
@@ -1467,7 +1467,7 @@ fn names_of_functions_which_the_version_does_not_have_hrlhlhpdf206() {
         assert_eq!(shown(lowered_policy(&source(name, &format!("DISPLAY {name}")), &[])), "E\n", "{name}");
     }
     let ulength = source("ULENGTH", "DISPLAY ULENGTH");
-    for syntax in ["MF:LEVEL-12", "MF:LEVEL-17"] {
+    for syntax in ["MF:LEVEL-12", "MF:LEVEL-13", "MF:LEVEL-15", "MF:LEVEL-17"] {
         assert_eq!(shown(lowered_at(&ulength, syntax)), "E\n", "{syntax}");
     }
     let errors = |source: &str, syntax: &str| lowered_at(source, syntax).map(|_| ()).unwrap_err();
@@ -1475,9 +1475,13 @@ fn names_of_functions_which_the_version_does_not_have_hrlhlhpdf206() {
         let told = errors(&ulength, syntax);
         assert!(told.iter().any(|e| e.starts_with("ULENGTH cannot be a name of the program")), "{syntax}: {told:?}");
     }
+    let boolean = source("INTEGER-OF-BOOLEAN", "DISPLAY INTEGER-OF-BOOLEAN");
+    let told = errors(&boolean, "MF:LEVEL-13");
+    assert!(told.iter().any(|e| e.contains("whether the version set has INTEGER-OF-BOOLEAN as one is not known")), "{told:?}");
+    let told = errors(&boolean, "MF:LEVEL-14");
+    assert!(told.iter().any(|e| e.starts_with("INTEGER-OF-BOOLEAN cannot be a name of the program")), "{told:?}");
+    assert_eq!(shown(lowered_at(&boolean, "MF:LEVEL-12")), "E\n");
     for syntax in ["MF:LEVEL-13", "MF:LEVEL-15"] {
-        let told = errors(&ulength, syntax);
-        assert!(told.iter().any(|e| e.contains("whether the version set has ULENGTH as one is not known")), "{syntax}: {told:?}");
         // One of level 12 is known there, and so is one which no version has.
         let told = errors(&source("MIN", "DISPLAY MIN"), syntax);
         assert!(told.iter().any(|e| e.starts_with("MIN cannot be a name of the program")), "{syntax}: {told:?}");
