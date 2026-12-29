@@ -45,7 +45,6 @@ const REFUSED: &[&str] = &[
     "giving-part-status-mf",
     "hostfd-exit-giving-mf",
     "hostfd-ufi039-mf",
-    "names-iso-2022-jp-separator-mf",
     "oo-threaded-mf",
     "parameters-wrong",
     "screens-accept-iso-2022-jp-mf",
@@ -55,6 +54,13 @@ const REFUSED: &[&str] = &[
     "sql-no-input",
     "sql-oracle-comp-refused-mf",
 ];
+
+/// Refused on UNIX alone, for a byte of a file name which is its separator; on Windows it writes the file (UFI015).
+const REFUSED_ON_UNIX: &str = "names-iso-2022-jp-separator-mf";
+
+fn is_refused(name: &str) -> bool {
+    REFUSED.contains(&name) || cfg!(unix) && name == REFUSED_ON_UNIX
+}
 
 /// They run, but all they use is what the recorder has no item for: registers, literals, the EIB. Two are refused at
 /// their GOBACK GIVING, before it reads the item: `hostfd-status-part-mf`, `status-size-called-mf`. Others end at their first
@@ -127,13 +133,13 @@ fn the_graph_has_what_the_runs_show() {
     let (mut found, mut total, mut wrong) = (flow::Found::new(), flow::Counts::default(), Vec::new());
     for ((_, name), result) in all.iter().zip(results) {
         match result {
-            Ok(_) if REFUSED.contains(&name.as_str()) => wrong.push(format!("{name}: it has a record now, take it out of REFUSED")),
+            Ok(_) if is_refused(name) => wrong.push(format!("{name}: it has a record now, take it out of REFUSED")),
             Ok(_) if NOTHING_TO_COMPARE.contains(&name.as_str()) => wrong.push(format!("{name}: it can be compared now, take it out of NOTHING_TO_COMPARE")),
             Ok((findings, counts)) => {
                 total.add(&counts);
                 found.insert(name.clone(), findings);
             }
-            Err(Unusable::Missing | Unusable::Empty) if REFUSED.contains(&name.as_str()) => {}
+            Err(Unusable::Missing | Unusable::Empty) if is_refused(name) => {}
             Err(Unusable::Empty) if NOTHING_TO_COMPARE.contains(&name.as_str()) => {}
             Err(why) => wrong.push(format!("{name}: there is nothing to compare: {why:?}")),
         }

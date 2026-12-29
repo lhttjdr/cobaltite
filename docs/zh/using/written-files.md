@@ -43,6 +43,7 @@ cobaltite java -o out2 hello.cbl
 ```
 
 - **您改过的 Java 类或 probe 程序**：文件末尾的两行注释让 cobaltite 知道它是否被改过。需要新的翻译时，请先移走您的文件，重新翻译，再比较两者。Git 改变的换行符不算改动。
+- **同一命令的两个文件在同一位置**，例如 `export -o out --index ./out/calls.csv`：`two of the files to write have this name`，无论路径怎样写。较早的 Cobaltite 对 `--index ./out/calls.csv` 以 0 结束，表取代了索引。请给索引另一个名称。
 - **没有这两行注释的旧版 cobaltite 写的 Java 类和 probe 程序**，只有新内容与它相同时才会覆盖。请删除一次，Java 类要连同它的 `.class` 文件一起删除。
 
 `run` 和编译后的程序在计数文件的位置发现其他文件时，照常执行程序，并在结束时提示：

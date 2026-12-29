@@ -114,7 +114,7 @@ end program S.
 --- out
 +000000007
 === calls-006 rc-exit-program-giving-neg: EXIT PROGRAM GIVING -1, and the status of the run (HRLHLHPDF907)
---- status 255 dialect MF compiled yes java yes
+--- status 255 windows -1 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -4465,7 +4465,7 @@ end program M.
 --- out
 
 === calls-307 xs-over-255: STOP RUN with RETURN-CODE 300: the system keeps the low 8 bits (HRLHLHPDFC06 POSIX exit())
---- status 44 dialect MF compiled yes java yes
+--- status 44 windows 300 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -4475,7 +4475,7 @@ end program M.
 --- out
 
 === calls-308 xs-256-callee: STOP RUN in a called program with RETURN-CODE 256: the low 8 bits are 0 (HRLHLHPDFC06 POSIX exit())
---- status 0 dialect MF compiled yes java yes
+--- status 0 windows 256 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -4491,7 +4491,7 @@ end program S.
 --- out
 
 === calls-309 xs-300-giving: GOBACK GIVING 300 in a called program, the caller ends the run (HRLHLHPDF804 POSIX exit())
---- status 44 dialect MF compiled yes java yes
+--- status 44 windows 300 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -4507,7 +4507,7 @@ end program S.
 --- out
 
 === calls-310 xs-negative-callee: STOP RUN in a called program with RETURN-CODE -1 (HRLHLHPDFC06 POSIX exit())
---- status 255 dialect MF compiled yes java yes
+--- status 255 windows -1 dialect MF compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -4805,7 +4805,7 @@ end program T.
 --- out
 
 === calls-326 xs-over-255-gc: STOP RUN in a called program with RETURN-CODE 300, GC (measured)
---- status 44 dialect GC compiled yes java yes
+--- status 44 windows 300 dialect GC compiled yes java yes
 identification division.
 program-id. M.
 data division.
@@ -4869,7 +4869,7 @@ end program M.
 --- out
 on
 === calls-330 xs-negative-gc: STOP RUN in a called program with RETURN-CODE -1, GC (measured)
---- status 255 dialect GC compiled yes java yes
+--- status 255 windows -1 dialect GC compiled yes java yes
 identification division.
 program-id. M.
 data division.

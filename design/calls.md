@@ -50,7 +50,7 @@ A pointer can also be in a table, EXTERNAL, redefined, of ALLOCATE or from `SQLA
 | STOP RUN GIVING | the number given |
 | A run-time error | 3, whatever RETURN-CODE has |
 
-On UNIX the system keeps the low 8 bits.
+On UNIX the system keeps the low 8 bits. Windows takes the whole number: `run` gives it with `std::process::exit` at the very end (`run::ended`), as `ExitCode` has only 8 bits; compiled programs and Java give the number to the system on both. The numbers on Windows are not measured with cobc (CALLS-326, CALLS-330): they follow from the exit status of 32 bits which Windows has.
 
 In Java, `StopRun` carries the status through the programs which are still active to `main`. `main` takes it whenever any program of the run can give one, as the first program need not name RETURN-CODE itself. The class library does not know a RETURN-CODE, so the program or method which called it puts in its own (`StopRun.in`).
 

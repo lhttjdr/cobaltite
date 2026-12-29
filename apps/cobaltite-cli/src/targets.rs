@@ -3,7 +3,7 @@
 
 use std::fs::{self, OpenOptions};
 use std::io::{ErrorKind, Write};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -71,14 +71,35 @@ fn is_unchanged(text: &str) -> bool {
     sum.strip_prefix(comment).is_some_and(|sum| sum == hex(&Sha256::digest(&above.as_bytes()[..start])))
 }
 
+/// Where a file is, by one name whichever way it is written: `out/a.csv`, `out\a.csv` on Windows, `./out/a.csv`, `out/../out/a.csv`,
+/// or through a link. A folder which is not there yet has no links. A device or a pipe keeps its name, as several names of
+/// one, such as /dev/stdout and /dev/stderr, take nothing from each other.
+fn place(path: &Path) -> PathBuf {
+    let full = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    if fs::metadata(&full).is_ok_and(|m| !m.is_file() && !m.is_dir()) {
+        return full;
+    }
+    let Some((there, mut place)) = full.ancestors().find_map(|a| Some((a, fs::canonicalize(a).ok()?))) else { return full };
+    for part in full.strip_prefix(there).expect("one of its ancestors").components() {
+        match part {
+            Component::ParentDir => _ = place.pop(),
+            part => place.push(part),
+        }
+    }
+    place
+}
+
 /// An error if one of the files is among those which the command read (`read`), by whatever path or link, if two are
 /// the same, or if there is a file which is not known as made by cobaltite. Nothing is written.
 pub fn checked(targets: &[(PathBuf, Made)], read: &[PathBuf]) -> Result<(), String> {
     let mut names = std::collections::HashSet::new();
     for (path, made) in targets {
-        let name = path.to_string_lossy();
+        let mut name = place(path).into_os_string();
         // These systems do not tell names apart by case.
-        if !names.insert(if cfg!(any(windows, target_os = "macos")) { name.to_lowercase() } else { name.into_owned() }) {
+        if cfg!(any(windows, target_os = "macos")) {
+            name = name.into_string().map_or_else(|other| other, |text| text.to_lowercase().into());
+        }
+        if !names.insert(name) {
             return Err(format!("{}: two of the files to write have this name. Nothing was written", path.display()));
         }
         let told = |e: std::io::Error| format!("{}: {e}. Nothing was written", path.display());
@@ -163,4 +184,25 @@ pub fn write(path: &Path, text: &[u8]) -> std::io::Result<()> {
         fs::rename(&new, &to)
     };
     put().inspect_err(|_| _ = fs::remove_file(&new))
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    use super::*;
+    use std::ffi::OsStr;
+    use std::os::unix::ffi::OsStrExt;
+
+    /// Names which differ only in bytes that are not UTF-8, or in case, are two files on Linux; `./` makes no other one.
+    #[test]
+    fn names_are_compared_by_their_bytes() {
+        let folder = own_folder("cobaltite-targets").unwrap();
+        let two = |a: &[u8], b: &[u8]| {
+            let files = [a, b].map(|n| (folder.join(OsStr::from_bytes(n)), Made::Named));
+            checked(&files, &[])
+        };
+        let (bytes, case, same) = (two(b"\xe9.csv", b"\xe8.csv"), two(b"a.csv", b"A.csv"), two(b"\xe9.csv", b"./\xe9.csv"));
+        fs::remove_dir(&folder).unwrap();
+        assert_eq!((bytes, case), (Ok(()), Ok(())));
+        assert!(same.unwrap_err().contains("two of the files to write have this name"));
+    }
 }

@@ -153,6 +153,19 @@ MFUT_CODE: failed
 | 对 `LINKAGE SECTION` 的记录执行 `SET ADDRESS OF ... TO NULL` 之后，用 `CALL` 传递它，而被调用的程序不使用该参数 | 执行了 `CALL` | 运行在 `CALL` 处结束：`L is used, but it has no address` | 在 `CALL` 之前给记录一个地址，或去掉该实参 |
 | 对没有设置过的 `EXTERNAL` 记录中的数值项执行 `DISPLAY`、`ACCEPT` 或 `INSPECT` | 运行结束 | 按原样使用其中的字符 | 无需处理 |
 
+<a id="the-exit-status-on-windows"></a>
+## Windows 上的退出码
+
+**Windows 取整个返回码；Linux 和 macOS 只保留低 8 位。** `cobaltite run`、编译后的程序和 Java 都一样。受影响的有：在 Windows 上启动 `cobaltite run` 或编译后的程序（`cobaltite compile`）、或读取 `run --json` 的 `exit` 的脚本，且程序的返回码为负数或大于 255。
+
+| 在程序中 | Linux、macOS | Windows | 较早的 Cobaltite 的 `run` 和编译后的程序在 Windows 上 |
+| --- | --- | --- | --- |
+| `MOVE 300 TO RETURN-CODE` | 44 | 300 | 44 |
+| `MOVE 256 TO RETURN-CODE` | 0 | 256 | 0 |
+| `MOVE -1 TO RETURN-CODE` | 255 | -1 | 255 |
+
+重新编译程序后才会得到整个数。请检查把退出码与这样的数比较的脚本。0 到 255 的返回码在所有系统上都相同，所以应使用这个范围。
+
 <a id="accept-the-point"></a>
 ## 接受这个点
 
