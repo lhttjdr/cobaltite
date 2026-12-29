@@ -925,6 +925,60 @@ fn beyond_a_parameter() {
     fs::remove_dir_all(&here).unwrap();
 }
 
+/// A source with a function and a called program: what slice 1 refuses of the parameters of a function is not refused of the program, and the item
+/// which redefines a parameter has its storage in both (HRLHLHPDFC03, HRLHLHDPF602).
+#[test]
+fn a_program_with_redefined_parameters_beside_a_function() {
+    let source = "\
+IDENTIFICATION DIVISION.
+FUNCTION-ID. F.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC 9(4).
+01 V REDEFINES P PIC 9(4).
+01 R PIC 9(4).
+PROCEDURE DIVISION USING P RETURNING R.
+    COMPUTE R = V + 1.
+    MOVE 7 TO V.
+    GOBACK.
+END FUNCTION F.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X9 PIC 9(4) VALUE 9999.
+01 Y9 PIC 9(4) VALUE 8888.
+PROCEDURE DIVISION.
+    CALL \"S\" USING X9 Y9.
+    DISPLAY X9.
+    STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+    FUNCTION F.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC 9(4) VALUE 1234.
+01 X PIC 9(4) VALUE 0.
+01 Z PIC 9(4) VALUE 0.
+LINKAGE SECTION.
+01 A PIC 9(4).
+01 B REDEFINES A PIC 9(4).
+01 C PIC 9(4).
+PROCEDURE DIVISION USING B C.
+    SET ADDRESS OF A TO ADDRESS OF W.
+    MOVE B TO X.
+    COMPUTE Z = F (X).
+    DISPLAY X Z.
+    GOBACK.
+END PROGRAM S.
+";
+    all_hold("beside-a-program", vec![case("MUF-320", source.to_string(), Runs("00071235\n9999"))]);
+}
+
 /// The bytes of an argument whose contents are not known keep the marks in the function (design/unknown-contents.md).
 #[test]
 fn unknown_bytes_of_an_argument() {
