@@ -2,7 +2,7 @@
 id: T0056
 title: "Java: generate only the accessors that are used"
 owner: java-engineer
-state: planned
+state: dropped
 priority: low
 size:
 estimate_h:
@@ -17,7 +17,7 @@ claims:
   - crates/cobaltite-java/**
 evidence: []
 commits: []
-updated: 2026-12-21 23:00
+updated: 2026-12-30 04:24
 ---
 
 ## Brief
@@ -35,3 +35,4 @@ Sample: tools/ai-loop/sample, on EC2 `cobaltite java --dialect MF --preprocess -
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:24 pm: goes on inside T0055 (backlog check): tried: 105 lines of Java for a program of 14 lines, setters which nothing uses (setT, setTText)

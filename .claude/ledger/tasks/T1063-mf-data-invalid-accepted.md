@@ -2,16 +2,17 @@
 id: T1063
 title: Data descriptions - forbidden forms executed
 short: 数据描述：非法写法未报
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: ../koopa-rs-t1063-slice1
-branch: t1063-slice1
+worktree: ../koopa-rs-c-t1063-slice1
+branch: t1063-slice1-code
 depends: [T0917, T1157]
 claims: [crates/cobaltite-semantics (rules of data descriptions)]
-progress: 30
+actual_min: 164
+progress: 90
 batch: 298
 ---
 
@@ -43,18 +44,39 @@ From the audit T0917 (tasks/T0917-*.md, defects with pages; rows in design/cases
   - Compiled was not tried, as in round 1.
   - PM decisions after round 2, commit 3653324e8: PROCEDURE DIVISION RETURNING K in LINKAGE runs (Known limits, DAT-625); UDT073 also for EXEC CICS which sets the address (DAT-629).
   - After review 2, commit ca9820cec: ENTRY USING K of Working-Storage refused (DAT-630; ENTRY USING is refused as not supported today in every way); MOVE TO V(2) refused (DAT-631).
+- 2026-12-30 04:23 runtime-engineer: t1063-slice1 merged into t1063-slice1-code, union of five conflicts (not committed yet, its table and docs tests run). forbidden.rs is a draft, not compiled, kept out of the merge; waits for selfcheck/T1063-points.md. Readers listed in selfcheck/T1063-code.tsv.
+- 2026-12-30 04:23 runtime-engineer: merge committed, ae88492af; design_cases, docs_contents, every_form, manual_pages, unspecified and rows_and_programs 42/42 in the pool.
+- 2026-12-30 05:05 runtime-engineer: code, tests, docs committed; self-check whole; precheck red only in `results`, by gnucobol.rs::corresponding (IBM), which differs on ae88492af too. progress 90: all rows green, the code review is left.
+- 2026-12-30 05:19 runtime-engineer, round 2, blocked: all six points are written in the worktree, NOT committed, on 373079059; saved as ~/.cobaltite/patches/t1063-round2. The code of the new point stands as UDT0NN, so one test is red (names_before_their_entries). Not written: registry entry, Java list, inventory, unspecified pages, rows of the point. Needs: the code, 7 row ids DAT, and the word on INITIALIZE (HRLHLHPDF90B excludes "Any identifiers that are not valid receiving operands of a MOVE statement": the constant keeps its value, the program is valid).
 
 ## Time
 - 2026-12-29 11:46 → 12:23 runtime-engineer (37 min), code only
 - 2026-12-29 23:43 → 2026-12-30 00:02 task-investigator (study) (19 min)
 - 2026-12-30 00:26 → 01:06 internal-designer (design), with a pause
 - 2026-12-30 01:08 → 01:16 internal-designer (design, round 2)
+- 2026-12-30 04:15 → 2026-12-30 05:05 runtime-engineer, code of slice 1 (50 min)
+- 2026-12-30 05:09 → 2026-12-30 05:19 runtime-engineer, round 2 of design and code (10 min)
+- 2026-12-30 05:21 → (open) runtime-engineer, round 2, end
 
 ## Result
 
-Design: design/data-descriptions.md in t1063-slice1 (ca9820cec).
+Code of slice 1, branch t1063-slice1-code: ae88492af (merge of the design), 9-line message with Changed-results in the next commit, 373079059 (tip).
+
+- Rows: 136 of the slice (DAT-121, 211, 212, 273, 274, 356 to 358, 480 to 579, 600 to 638), 7 new: 632 to 638. All green in run, compiled, Java, check and graph, but DAT-576 (unsettled) and DAT-506 (defect, REENTRANT"2"), which are executed as designed.
+- PM decisions of 04:2x: a record which READ fills runs (DAT-634, with the sentence of the page); INITIALIZE by category (DAT-633, 637, 638).
+- Beyond the design, written into it: a gap in a program around; the word CONSTANT in a comment and as a data name; silence where the XD rule tells of the name; words of A2 and B1 for addresses.
+- With and without the code 19 of 45715 programs of the tests differ, all MF: 8 rows which are meant, 7 programs with the form by accident, corrected (mdv-215 was not in the design's list), 4 only in their messages.
+- Logs: ~/.cobaltite/scratch-moved/T1063. Self-check: selfcheck/T1063-code.tsv.
+
+Open:
+- gnucobol.rs::corresponding (IBM) gives another output on the joined tree of 297 without a Changed-results line; not of this task.
+- `01 CONSTANT PIC X` with dialect MF: the parser takes the name for the clause, so a statement which names the item is refused as "not defined"; MF:VC-2.1 runs it. As before.
+- FILE STATUS K and CRT STATUS K with a CONSTANT are refused as the design has it (DAT-566), though the statement does not name them either; READ of a record is not. The PM decides whether both follow one reading.
+- PIC X(K) in a contained program with K of the program around and an own K later: takes the outer one, as before; VALUE K there is refused. No page names constant-names in the scope of names.
 
 ## Notes for others
+
+- 2026-12-30 05:09 to the PM, needed for round 2: a code for the point "a level 78 of the program around, and an own one of the name behind the use" (073 to 075 are used), and about 10 more row ids DAT. Free in my ranges are 507 to 509, 525 to 529, 542 to 544 and 639, which I use first. Please put both into row-ids.md; I look there before I commit, and take none myself.
 
 ## Review 1 (RETURN)
 

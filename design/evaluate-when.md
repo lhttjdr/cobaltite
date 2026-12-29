@@ -313,7 +313,7 @@ A program without a dependent operand keeps its operations as they are. The list
 - These are right in Java with the looks of calls.md: WHN-150 to 153, 170, 175, 270 to 274, 276 and 278. WHN-275 and 277 are right with this page alone, WHN-160 and 161 without it. The unit tests of `known` for them come with this page.
 - With WHN-141 the row SSC-030, its test in `string_subscripts.rs`, the line in `docs/using/string-subscripts.md` (en, zh, ja), and in [string-subscripts.md](string-subscripts.md) the refusal and the first known limit change in the same commit.
 - With WHN-177 two pages (en, zh, ja) get the exception from "each step takes what is in the storage at that time": `docs/using/overlapping-operands.md`, under "Go on with the steps in order", and the line on `URR061` in `docs/unspecified-behaviour.md`. It is a MOVE to receivers of several kinds, one of which changes the sender: what is sent is that of the start. The value of the point stays `in-order`.
-- WHN-181 to 188 need parts which can go behind their LINKAGE item (`can_leave_item`), and WHN-168 the refusal MUF-279. Their tests come with the tree that has both; without `can_leave_item` each such part ends with its item, and no copy is too short.
+- WHN-181 to 188 need parts which can go behind their LINKAGE item (`can_leave_item`), and WHN-168 the refusal MUF-279. `evaluate_when.rs` runs each of them.
 - With CORRESPONDING the part of [the search](../docs/evidence/README.md#subscripts-by-the-general-rule) on ADD and SUBTRACT CORRESPONDING takes in MOVE and the pages of section 8, in the same commit.
 
 ## 12. INITIALIZE

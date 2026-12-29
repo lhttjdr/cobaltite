@@ -26,6 +26,7 @@ declare void @cbl_read_marks(ptr)
 declare void @cbl_read_refused(ptr, i32)
 declare void @cbl_carry_take(ptr, ptr, i64, i32)
 declare void @cbl_carry_put(ptr, ptr, i64, i1)
+declare zeroext i1 @cbl_some_undefined(ptr)
 declare zeroext i1 @cbl_some_not_known(ptr)
 declare void @cbl_known(ptr, ptr, i64, i32)
 declare void @cbl_knows(ptr, ptr, i64)
@@ -45,16 +46,41 @@ impl Gen<'_> {
         undefined::has_tracked(&self.programs[self.program])
     }
 
-    /// Checks the places which are used, of those which can have undefined bytes.
+    /// Checks the places which are used, of those which can have undefined bytes. They are only found if there are such bytes, as in
+    /// the interpreter: a place which is not valid is told by the statement itself, if it gets there.
     fn check_used(&mut self, places: &[&Place]) {
         let program = &self.programs[self.program];
         let watched: Vec<&Place> = places.iter().copied().filter(|p| undefined::is_watched(program, p)).collect();
         let which = self.program as u32;
-        for p in watched {
-            let a = self.place(p);
-            let name = self.text(&p.name);
-            self.line(format!("call void @cbl_used(ptr %ctx, ptr {}, i64 {}, i32 {name}, i32 {which})", a.ptr, a.len));
+        self.if_some_undefined(&watched, |g, p| {
+            let a = g.place(p);
+            let name = g.text(&p.name);
+            g.line(format!("call void @cbl_used(ptr %ctx, ptr {}, i64 {}, i32 {name}, i32 {which})", a.ptr, a.len));
+        });
+    }
+
+    /// Does this for each of the places, if there are bytes which are undefined.
+    fn if_some_undefined(&mut self, places: &[&Place], mut each: impl FnMut(&mut Self, &Place)) {
+        if places.is_empty() {
+            return;
         }
+        let some = self.call("i1", "cbl_some_undefined", "ptr %ctx");
+        let (look, on) = (self.label(), self.label());
+        self.line(format!("br i1 {some}, label %{look}, label %{on}"));
+        self.start(&look);
+        places.iter().for_each(|p| each(self, p));
+        self.line(format!("br label %{on}"));
+        self.start(&on);
+    }
+
+    /// The marks of these places are forgotten.
+    fn forget(&mut self, places: &[&Place]) {
+        let program = &self.programs[self.program];
+        let watched: Vec<&Place> = places.iter().copied().filter(|p| undefined::is_watched(program, p)).collect();
+        self.if_some_undefined(&watched, |g, p| {
+            let a = g.place(p);
+            g.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
+        });
     }
 
     /// [MF] HOSTFD (HRCDRHCDIR8S): the files whose record area is there only while they are open, and
@@ -186,14 +212,7 @@ impl Gen<'_> {
         } else if !undefined::end_is_followed(end) {
             match undefined::end_forgotten(end) {
                 None => self.forget_own(),
-                Some(places) => {
-                    let program = &self.programs[self.program];
-                    let watched: Vec<Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).cloned().collect();
-                    for p in &watched {
-                        let a = self.place(p);
-                        self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
-                    }
-                }
+                Some(places) => self.forget(&places),
             }
         }
     }
@@ -225,12 +244,7 @@ impl Gen<'_> {
     /// The marks of what the program called can fill.
     fn forget_called(&mut self, end: &End) {
         let program = &self.programs[self.program];
-        let places = undefined::call_forgotten(program, end);
-        let watched: Vec<Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).cloned().collect();
-        for p in &watched {
-            let a = self.place(p);
-            self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
-        }
+        self.forget(&undefined::call_forgotten(program, end));
     }
 
     /// Where all marks of READ and ACCEPT are forgotten: those of the program's own storage, which
@@ -249,11 +263,7 @@ impl Gen<'_> {
     fn forget_changed(&mut self, operation: &Operation) {
         let program = &self.programs[self.program];
         let Some(places) = undefined::forgotten(program, operation) else { return self.forget_own() };
-        let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
-        for p in watched {
-            let a = self.place(p);
-            self.line(format!("call void @cbl_defines(ptr %ctx, ptr {}, i64 {})", a.ptr, a.len));
-        }
+        self.forget(&places);
     }
 
     /// Before a comparison or a class condition is evaluated.

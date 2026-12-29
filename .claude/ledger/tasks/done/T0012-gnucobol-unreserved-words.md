@@ -2,7 +2,7 @@
 id: T0012
 title: "GnuCOBOL: unreserved DISPLAY/ACCEPT words beyond 23 statements"
 owner: grammar-engineer
-state: planned
+state: dropped
 priority: low
 size:
 estimate_h:
@@ -18,7 +18,7 @@ claims:
   - crates/cobaltite-grammars/**
 evidence: []
 commits: []
-updated: 2026-12-21
+updated: 2026-12-30 04:24
 ---
 
 ## Brief
@@ -34,3 +34,4 @@ todo.md "Versions of dialects" 3: of the 22 words cobc 3.2 does not reserve, onl
 ## Result
 
 ## Notes for others
+- 2026-12-30 04:24 pm: goes on inside T0022 (backlog check): tried: cobc 3.2 "unexpected AUTO" at CALL ... USING AUTO, cobaltite check --dialect GC silent

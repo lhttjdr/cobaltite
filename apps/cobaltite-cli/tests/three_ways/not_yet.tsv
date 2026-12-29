@@ -137,3 +137,5 @@ java	, which has decimals, with DECIMAL-POINT IS COMMA	DISPLAY of an item with d
 java	not supported in Java: UNSTRING with 	UNSTRING which changes the place of its own items
 java	a subscript, a position or a length which the statement changes, of an item with P	a subscript with P or more than 18 digits which the statement changes
 java	not supported yet: the user function 	user functions of Micro Focus
+compiled	, and the CALL gives them two storages, 	refused by run too, before its first statement
+java	, and the CALL gives them two storages, 	refused by run too, before its first statement

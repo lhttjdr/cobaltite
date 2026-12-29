@@ -2,16 +2,16 @@
 id: T1137
 title: INITIALIZE whose subscript lies in what it changes: what the pages say, and the point
 short: INITIALIZE 下标在被改内容内
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3.5
-owner: internal-designer
-worktree: ../koopa-rs-t1137-initialize
-branch: t1137-initialize
+owner: engineer (Claude)
+worktree: ../koopa-rs-c-t1137-initialize
+branch: t1137-initialize-code
 depends: [T1126]
 claims: []
-progress: 30
+progress: 85
 actual_min: 61
 batch: 298
 ---
@@ -32,6 +32,7 @@ Rows taken out of T1126: ~/.cobaltite/patches/batch297/t1126/part-b/initialize-f
 - 2026-12-30 00:52 internal-designer: review 1 answered, all five points; rows WHN-243 and 250 to 258 added, so 59 rows (200 to 258). Not reviewed again.
 
 - 2026-12-30 01:05 internal-designer: review 2 answered; rows WHN-259 to 262, 63 in all. The looks of Java with GnuCOBOL are T1118 (its review 5, point 2); section 12 links to calls.md for it.
+- 2026-12-30 05:01 engineer: merged t1137-initialize (aac9d113d); code, rows, guide in en, zh, ja written; all rows right with run, compiled and Java where these have the form (83 programs). Compared with 260b00775 on 683 programs (`~/.cobaltite/scratch-moved/T1137/code/trial1.log`). Found by the self-check: USE FOR DEBUGGING of ISO 1985 compared the text of a held subscript; corrected with a test in debugging.rs. progress 85 % = code and rows done; comparison of results_of_run with the base, precheck and commit open.
 
 ## Time
 
@@ -39,6 +40,7 @@ Rows taken out of T1126: ~/.cobaltite/patches/batch297/t1126/part-b/initialize-f
 - 2026-12-30 00:18 → 2026-12-30 00:44 internal-designer (design; includes a stop by the usage limit, length not known)
 - 2026-12-30 00:47 → 2026-12-30 00:52 internal-designer (design, after review 1)
 - 2026-12-30 00:59 → 2026-12-30 01:05 internal-designer (design, after review 2)
+- 2026-12-30 04:15 → (open) engineer (code of slices 1 and 2)
 
 ## Result
 

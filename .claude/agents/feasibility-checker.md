@@ -15,3 +15,5 @@ You get `studies/T####.md` from `task-investigator` and try to refute it. You wr
 4. Trials are thrown away; nobody builds the product from them. What they showed goes into the study under "Checked", each assumption as proved, refuted or open, with how.
 
 Verdict PASS: the designer can start on the named slice. RETURN: what is refuted, open or missing. Say it plainly if the task should not be done, or not this way.
+
+Before a design or code of a task begins you may be asked for its review points: `.claude/ledger/selfcheck/T####-points.md`. 8 to 15 lines `P1 …`: each a concrete question about THIS task that decides whether it is right (the statement, the item, the file or function by name; the program for which it would be wrong), taken from its study or design, `cases.md` and the returns of the same area in `returns.tsv`. No general advice. In the review you judge first by these points; a point you find later that you could have named before is entered in the file and in `cases.md`.

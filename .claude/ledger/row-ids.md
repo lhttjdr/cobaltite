@@ -8,7 +8,7 @@
 | CALLS | 1106 to 1113 | T1118 |
 | CALLS | 1114 to 1179 | T0886 |
 | CALLS | 1180 to 1199 | T1140 |
-| LKP | 114 to 200 | T1017 |
+| LKP | 114 to 204 | T1017 |
 | NUM | 680 to 699 | T1133 |
 | PRT | 035 to 049 | T1133 |
 | PHV | 401 to 411 | T0913, T1133 (405) |
@@ -55,3 +55,15 @@
 | DAT | 660 to 669 | T1166 |
 | STF | 400 to 422 | T1133 (counters of GnuCOBOL) |
 | STF | 423 | T1017 |
+| WHN | 300 to 319 | integration B297 |
+| MUF | 320 to 329 | integration B297 |
+| MLM | 166 to 179 | integration B297 |
+| NUM | 700 to 709 | integration B297 |
+| CALLS | 1380 to 1399 | integration B297 |
+| PHV | 412 to 419 | integration B297 |
+| FILES | 1038 to 1041 | integration B297 |
+| DFL | 888 to 889 | integration B297 |
+| PRT | 050 to 051 | integration B297 |
+| PHC | 001-049 | T1165 | Pro*COBOL host variables and copybooks |
+| DAT | 670 to 689 | T1063 |
+| UDT | 077 (point) | T1063 |

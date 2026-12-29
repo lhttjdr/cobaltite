@@ -2,7 +2,7 @@
 id: T1009
 title: Micro Focus - CBL_ALLOC_MEM and CBL_FREE_MEM
 short: MF：内存分配库例程
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 4
@@ -11,12 +11,12 @@ worktree: ../koopa-rs-t1009-alloc-mem
 branch: t1009-alloc-mem
 depends: [T0988]
 claims: [library routines of cobaltite-interp, native, Java]
-progress: 95
+progress: 98
 batch: 297
-actual_min: 200
+actual_min: 256
 started: 2026-12-29 22:15
 commits: [fe4fc3049, 507ad680f]
-updated: 2026-12-30 02:24
+updated: 2026-12-30 03:21
 ---
 
 ## Brief
@@ -48,6 +48,7 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
 - 2026-12-30 01:19 implementer (loop 2), since 00:43: first compile check clean. First run of the rows: run and compiled 10 of 265 cases different, Java 160; corrected in the code: what gets a value (`SET` of a pointer, `ALLOCATE`, `ACCEPT`) need not be known before and is known after; `INITIALIZE` leaves unknown `FILLER` unknown (run, compiled); Java: counter of `PERFORM TIMES`, copies among the numbers BY VALUE, a pointer given back by a program whose parameter is a `Cobol.Area`, `CobolLibrary` also for programs with files and for unit tests. Wrong cases corrected: MLM-007, 008, 012, 021, 025, 047, 081, 137, 164, 165. Tests added: MLM-075, 119, 134, 135, 136 named, the guide example HELD, EMPTIED. progress 90; the tests of tests-for.py run now.
 - 2026-12-30 02:20 implementer (loop 2): done, state review. Found by the tests of tests-for.py and corrected: Java programs with files did not get `CobolLibrary` (javac failed); a test gave `malloc` a signed item. An earlier run of mine filled the quota of /tmp for a moment (01:21), other tasks can have lost output then.
 - 2026-12-30 02:24 implementer: design review of the late rows, points 2, 3, 4, 6 corrected (words of MLM-081, 134; test of MLM-163 for the second program too; the "Now" columns of design/mf-library-memory.md removed, they told the state before the code). Tests: loop_around 1/1, library_reads 2/2, design_cases 5/5, manual_pages 3/3. Patches saved again, commit-message.txt written.
+- 2026-12-30 03:21 implementer: code review of loop 2 corrected, all four points. ACCEPT gone through form by form (line, date, INDD, command line, environment, screen), each with a case under MLM-044. Found by it and corrected too: compiled programs looked at an item of the screen for its length (UCA072 with MS, where the field starts empty), and marked a whole receiver of XML GENERATE known (MLM-045). A field of the screen without MS shows what the item has, so it is UCA072 at the ACCEPT. Tests: rows (all library cases), compile, mf_indd, the suites of tests-for.py for cli, interp, Java, runtime, rules, semantics; three_ways for the named programs; results_of_run 41848 programs, 0 changed. The first run of these suites was before the correction for the screen and XML; after it the rows, compile, json, mf_indd and three_ways ran. One line more in differences.tsv (UCA053 position, a new program of the semantics test).
 
 ## Time
 
@@ -62,6 +63,7 @@ HRLHLHEXAM04 (EXIT PROGRAM RETURNING a pointer) needs CBL_ALLOC_MEM, which run a
 - 2026-12-29 23:59 → 2026-12-30 00:31 implementer (loop 2, first author, 32 min; the end is the time of the last file it wrote)
 - 2026-12-30 00:43 → 2026-12-30 02:20 implementer (loop 2, second author; 97 min, of it more than half waiting for the pool)
 - 2026-12-30 02:23 → 2026-12-30 02:24 implementer (1 min, late rows)
+- 2026-12-30 02:25 → 2026-12-30 03:21 implementer (56 min, corrections of the code review; most of it waiting for the pool)
 
 ## Result
 
