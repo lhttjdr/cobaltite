@@ -570,11 +570,20 @@ pub fn ask(work: &Path, number: usize, case: &Case) -> String {
     format!("{number} {}\n", case.id)
 }
 
+/// The rules by the name which `--dialect` has: a version has those of its dialect, and only ISO 1985 has some of its own.
+fn base_of(dialect: &str, syntax: &str) -> Option<cobaltite_semantics::Dialect> {
+    use cobaltite_semantics::Dialect;
+    if dialect == "ISO:1985" {
+        return Some(Dialect::Iso1985);
+    }
+    let named = |name: &str| Dialect::ALL.into_iter().find(|d| d.name() == name);
+    named(dialect).or_else(|| named(syntax))
+}
+
 /// The syntax and the rules which `--dialect` gives, with those of UNIX for Micro Focus; or why there are none.
 fn settings(kit: &Kit, dialect: &str) -> Result<(cobaltite_parser::Dialect, std::sync::Arc<cobaltite_rules::Rules>), String> {
-    use cobaltite_semantics::Dialect;
     let syntax = cobaltite_parser::Dialect::from_name(dialect.strip_suffix("64").unwrap_or(dialect)).ok_or("a dialect which is not known")?;
-    let base = Dialect::ALL.into_iter().find(|d| d.name() == dialect).or_else(|| Dialect::ALL.into_iter().find(|d| d.name() == syntax.name)).ok_or("a dialect without rules")?;
+    let base = base_of(dialect, syntax.name).ok_or("a dialect without rules")?;
     if base.name() != dialect && dialect != "ISO:1985" && !cobaltite_rules::storage_checked(&syntax.full_name()) {
         return Err("a version whose storage rules are not known".into());
     }
@@ -928,6 +937,18 @@ mod tests {
         assert!(is_to_be_split(&["java"], &of(&["java", "compiled"])));
         assert!(is_to_be_split(&[], &Outcome::default()), "not at its end");
         assert!(is_to_be_split(&[], &Outcome { differs: vec!["java out".into()], ..of(&[]) }));
+    }
+
+    /// No dialect which can run is left out for its name.
+    #[test]
+    fn each_dialect_which_runs_has_its_rules() {
+        use cobaltite_semantics::Dialect;
+        for (name, base) in [("ISO:1985", Dialect::Iso1985), ("MF", Dialect::MicroFocus), ("MF:VC-6.0", Dialect::MicroFocus), ("IBM", Dialect::Ibm), ("GC", Dialect::GnuCobol), ("RM", Dialect::Rm), ("FUJITSU64", Dialect::Fujitsu64)] {
+            let syntax = cobaltite_parser::Dialect::from_name(name.strip_suffix("64").unwrap_or(name)).unwrap();
+            assert_eq!(base_of(name, syntax.name).map(|d| d.name()), Some(base.name()), "{name}");
+        }
+        // No rules are there to run it.
+        assert!(base_of("ISO:2002", "ISO").is_none());
     }
 
     /// A process of a test which is interrupted ends with it, and none has a processor for ever.

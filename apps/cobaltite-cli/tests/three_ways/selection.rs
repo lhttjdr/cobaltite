@@ -91,7 +91,7 @@ pub fn rows(root: &Path) -> BTreeMap<String, Vec<String>> {
 /// The programs of a row's tests. `<file>::<test>[<name>.cbl]` is about that program alone.
 fn of_row(tests: &[String]) -> impl Iterator<Item = Pattern> + '_ {
     // The test of a table itself has the case in its text.
-    let is_of_a_table = |test: &str| test.contains("_cases") || test == "cases_of_the_table";
+    let is_of_a_table = |test: &str| test.contains("_cases") || test == "cases_of_the_table" || test == "cases_in_every_way";
     tests.iter().filter(move |t| t.split_once(".rs::").is_some_and(|(_, test)| !is_of_a_table(test))).map(|t| {
         let (test, part) = t.split_once('[').map_or((t.as_str(), ""), |(test, part)| (test, part.trim_end_matches(']')));
         match part.ends_with(".cbl") {
@@ -173,7 +173,7 @@ pub struct Missing {
     pub without: Vec<String>,
 }
 
-/// A case of a table with a program in `*_cases.txt`. Its own test compares it with what the page tells; here the ways are compared.
+/// A case of a table with a program in a file of cases. Its own test compares it with what the page tells; here the ways are compared.
 #[derive(Debug)]
 pub struct TableCase {
     /// `<file>::<id>`.
@@ -187,12 +187,62 @@ pub struct TableCase {
     pub known: Vec<&'static str>,
 }
 
-/// The cases of all `*_cases.txt` in `folder`.
+/// The cases of all files of cases in `folder`: each `.txt` which begins with a case, whatever its name is, so that a new one is not left out.
 pub fn table_cases(root: &Path, folder: &Path) -> Vec<TableCase> {
-    let mut files: Vec<_> = fs::read_dir(folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.to_string_lossy().ends_with("_cases.txt")).collect();
+    let mut files: Vec<_> = fs::read_dir(folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "txt")).collect();
     files.sort();
-    let of = |f: &std::path::PathBuf| of_table(&f.strip_prefix(root).unwrap().display().to_string(), &fs::read_to_string(f).unwrap().replace("\r\n", "\n"));
+    let of = |f: &std::path::PathBuf| {
+        let (name, text) = (f.strip_prefix(root).unwrap().display().to_string(), fs::read_to_string(f).unwrap().replace("\r\n", "\n"));
+        match (text.starts_with("=== "), name.ends_with("_programs.txt")) {
+            (true, true) => of_programs(&name, &text),
+            (true, false) => of_table(&name, &text),
+            (false, _) => Vec::new(),
+        }
+    };
     files.iter().flat_map(of).collect()
+}
+
+/// A program of a table with its divisions, as the tests of the tables write it.
+fn whole(source: String) -> String {
+    if source.to_lowercase().contains("program-id") {
+        return source;
+    }
+    let (set, rest) = if source.starts_with("$set") { source.split_at(source.find('\n').unwrap() + 1) } else { ("", source.as_str()) };
+    format!("{set}identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n{rest}goback.\n")
+}
+
+/// The cases of a file as `evaluate_when_programs.txt` is, whose test tells its form: a title has the id and the dialects, and each of them is
+/// a case here.
+fn of_programs(file: &str, text: &str) -> Vec<TableCase> {
+    let one = |case: &str| {
+        let mut lines = case.lines();
+        let mut title = lines.next().unwrap().split(' ');
+        let id = title.next().unwrap();
+        let (mut source, mut known, mut needs_more, mut is_source) = (String::new(), Vec::new(), false, true);
+        for line in lines {
+            match line.strip_prefix("--- ").map(|part| part.split(' ').next().unwrap()) {
+                Some("java") => known.push("java"),
+                Some("compiled") => known.push("compiled"),
+                Some("waits") => {}
+                Some(part) => {
+                    is_source = false;
+                    needs_more |= part == "input";
+                }
+                None if is_source => {
+                    source += line;
+                    source.push('\n');
+                }
+                None => {}
+            }
+        }
+        known.extend(["compiled errors", "java errors"]);
+        let source = whole(source);
+        let of = |dialect: &str| TableCase { place: format!("{file}::{id}"), source: source.clone(), dialect: dialect.to_string(), needs_more, known: known.clone() };
+        let all: Vec<TableCase> = title.map(of).collect();
+        assert!(!all.is_empty(), "{file}: {id} has no dialect");
+        all
+    };
+    format!("\n{text}").split("\n=== ").skip(1).flat_map(one).collect()
 }
 
 fn of_table(file: &str, text: &str) -> Vec<TableCase> {
@@ -221,11 +271,7 @@ fn of_table(file: &str, text: &str) -> Vec<TableCase> {
         }
         // The other files of a case.
         needs_more |= source.contains("\n*>file ");
-        // As the tests of these tables write it.
-        if !source.to_lowercase().contains("program-id") {
-            let (set, rest) = if source.starts_with("$set") { source.split_at(source.find('\n').unwrap() + 1) } else { ("", source.as_str()) };
-            source = format!("{set}identification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n{rest}goback.\n");
-        }
+        let source = whole(source);
         let is_right = |way: &str| fact(way).is_none_or(|f| ["yes", "right", "stops"].contains(&f));
         let mut known: Vec<&'static str> = ["compiled", "java"].into_iter().filter(|way| !is_right("run") || !is_right(way)).collect();
         known.extend(["compiled errors", "java errors"]);
@@ -339,12 +385,27 @@ fn programs_of_the_case_tables() {
     ]);
     assert_eq!(all[0].source, "$set trunc\nidentification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 a pic 9.\nprocedure division.\nmove 1 to a\ngoback.\n");
     assert_eq!((all[1].source.as_str(), all[3].source.as_str()), ("PROGRAM-ID. M.\n", "program-id. M.\n"));
+    let text = "=== WHN-001 MF IBM\n--- java TRUNC\n--- compiled BIT\n$set trunc\n01 a pic 9.\nprocedure division.\nmove 1 to a\n--- told\nx\n--- out\n1\n\
+                === WHN-002a GC\n--- waits for y\nprogram-id. M.\n--- input\nformat = 1\n--- out\n";
+    let all = of_programs("t_programs.txt", text);
+    let shown: Vec<_> = all.iter().map(|c| (c.place.as_str(), c.dialect.as_str(), c.needs_more, c.known.clone())).collect();
+    assert_eq!(shown, [
+        ("t_programs.txt::WHN-001", "MF", false, vec!["java", "compiled", "compiled errors", "java errors"]),
+        ("t_programs.txt::WHN-001", "IBM", false, vec!["java", "compiled", "compiled errors", "java errors"]),
+        ("t_programs.txt::WHN-002a", "GC", true, vec!["compiled errors", "java errors"]),
+    ]);
+    assert_eq!(all[1].source, "$set trunc\nidentification division.\nprogram-id. M.\ndata division.\nworking-storage section.\n01 a pic 9.\nprocedure division.\nmove 1 to a\ngoback.\n");
+    assert_eq!(all[2].source, "program-id. M.\n");
     // Each case of the real tables has a row, and so a name which can be selected.
     let root = super::root();
     let rows = rows(&root);
     let real = table_cases(&root, &root.join("apps/cobaltite-cli/tests"));
     let without: BTreeSet<&str> = real.iter().map(|c| c.place.split_once("::").unwrap().1).filter(|id| !rows.contains_key(&id.to_uppercase()) && !rows.contains_key(&row_of(id).to_uppercase())).collect();
     assert!(!real.is_empty() && without.is_empty(), "{without:?}");
+    // No file with cases is left out: neither one with another name nor one of another form.
+    for file in ["arithmetic_cases.txt::NUM-001", "evaluate_when_programs.txt::WHN-018", "floating_moves.txt::MFL-001"] {
+        assert!(real.iter().any(|c| c.place.ends_with(file)), "{file}");
+    }
     let o = Outcome { differs: vec!["java out".into(), "compiled out".into()], refused: vec![("java".into(), "no".into())], ..Default::default() };
     let left = without_known(o, &["java"]);
     assert_eq!((left.differs, left.refused), (vec!["compiled out".to_string()], vec![]));
