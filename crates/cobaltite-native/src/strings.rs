@@ -32,6 +32,7 @@ impl Ctx {
     }
 
     unsafe fn put_integer_in(&mut self, kind: u32, ptr: *mut u8, len: u64, name: u32, value: i128) {
+        self.undefined.knows(ptr, len);
         let r = statements::put_integer(self.kind(kind), bytes_mut(ptr, len), value, self.text(name));
         self.checked(r.map_err(Wrong::Text));
     }
@@ -139,6 +140,7 @@ pub unsafe extern "C" fn cbl_unstring_more(ctx: *mut Ctx) -> bool {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_unstring_field(ctx: *mut Ctx, what: u32, kind: u32, ptr: *mut u8, len: u64, name: u32) {
     let ctx = &mut *ctx;
+    ctx.undefined.knows(ptr, len);
     let u = ctx.unstringing.as_mut().expect("UNSTRING started");
     let (kind, name, to) = (&ctx.meta.kinds[kind as usize], &ctx.meta.texts[name as usize], bytes_mut(ptr, len));
     let r = match what {

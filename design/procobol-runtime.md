@@ -81,13 +81,13 @@ CONNECT opens it, by the name of AT and the runtime context, and sets language a
 9. `tell` fills the SQLCA; then the condition of WHENEVER is set (`outcome`), and PREPARE keeps its text if it ended well.
 10. COMMIT, ROLLBACK and a definition statement end the transaction: `closes_cursors`, locators of tables. RELEASE frees the rest.
 
-When the statement ends with an error, no host variable gets a value and the SQLCA has the error. A cursor stays as it was; only a definition statement ends the transaction then too, as it commits before it runs.
+When the statement ends with an error, no host variable gets a value and the SQLCA has the error. The exception is a FETCH or SELECT INTO of host tables which the database stops at a row: the rows before it go into the tables (`stopped_at`; Programmer's Guide 10.2, 7-6). A cursor stays as it was; only a definition statement ends the transaction then too, as it commits before it runs.
 
 ### At the database
 
 - `bound` gives the text its bind variables and takes INTO out of a query. A block, and CREATE PACKAGE, get their last `;` back, which the grammar leaves outside the statement.
 - SELECT INTO is a cursor of which one row more than wanted is fetched.
-- A cursor is opened without a row; each FETCH asks for its own, so an error comes with its row.
+- A cursor is opened without a row; each FETCH asks for its own, so an error comes with its row. `Database::fetch_until_error` gives the rows before it, and SQLERRD(3) counts them.
 - DML with host tables is executed once for all rows; an error leaves the rows before it, and SQLERRD(3) counts them.
 - A query of a cursor with CURRENT OF gets FOR UPDATE and a hidden ROWID.
 
@@ -97,7 +97,7 @@ When the statement ends with an error, no host variable gets a value and the SQL
 | --- | --- |
 | A result of the database becomes an `Answer` | One path for host variables and SQLCA, tested without a database |
 | What is not known is marked, and ends the run where it is looked at | Most programs copy or pass the SQLCA without looking at the field; refusing at once would stop them |
-| A compiled program stops at the statement instead, if it looks at that field anywhere | It cannot mark bytes; `compile` warns |
+| A compiled program marks SQLERRD(3) and the host variables of a block; for another field it stops at the statement, if it looks at it anywhere | SQLERRD(3) is not known after each failure, and a program which handles the error must run; the other fields are not followed yet, and `compile` warns |
 | No statement cache in ODPI-C | A text prepared once with and once without locators would get the statement of the other (ORA-03106, measured) |
 | Language and territory come from the description, not from this machine | OCI and the JVM would each take them from their own environment |
 | The bytes of a text are sent, not its characters | Pro*COBOL sends the bytes of the item in the set of NLS_LANG (12.2, 4-33) |
@@ -108,7 +108,7 @@ When the statement ends with an error, no host variable gets a value and the SQL
 
 - Before the run: names WHENEVER does not find, two ATs in CONNECT, reserved fields of SQLERRD (`USQ057`), options which are not supported.
 - Before the statement is sent: `USQ067`, `USQ077`, `USQ080`, everything `from_database` answers with "not supported with a database yet".
-- After it: `USQ035` (SQLERRD(3) after SQL-02112), `USQ076` (SQLERRD(5)), `USQ051`, `USQ056`, `USQ068`, `USQ096` (what a block gave). The change in the database is done then; the program does not go on, so it is not committed.
+- After it: `USQ118` and `USQ119` (SQLERRD(3) after a failure, and after CALL, CREATE MATERIALIZED VIEW ... AS SELECT and EXPLAIN PLAN, whose rows no guide counts), `USQ035` (SQLERRD(3) after SQL-02112), `USQ076` (SQLERRD(5)), `USQ051`, `USQ056`, `USQ068`, `USQ096` (what a block gave). The change in the database is done then; the program does not go on, so it is not committed.
 - The points are in [unspecified behaviour](../docs/unspecified-behaviour.md#points-of-exec-sql).
 
 ## Known limits
@@ -116,7 +116,11 @@ When the statement ends with an error, no host variable gets a value and the SQL
 - A static CREATE PROCEDURE or CREATE FUNCTION loses its last `;` at a database and is made invalid: a row of state `defect`.
 - A value of the database that is too long is refused with a message about the description of the input: a row of state `defect`.
 - ALTER SESSION and ALTER SYSTEM count as definition statements (`DEFINITIONS`) and end cursors, though they do not commit: a row of state `defect`.
-- SQLERRD(3) keeps its value after a statement that failed, though the page calls it undefined (Programmer's Guide 10.2, 8-9): a row of state `defect`.
+- A compiled program that looks at SQLSTATE, SQLWARN, SQLERRD(5), SQLERRM or the ORACA anywhere ends at the statement after which that field is not known, also where it never comes to the look.
+- With a database SQLERRD(3) is not known after CREATE TABLE ... AS SELECT: the README of 10.1 and 11.1 says that the rows count (bug 414298), and the library does not tell them. The README tells it of EXECUTE IMMEDIATE; the static statement is taken as the same.
+- A FETCH of host tables of a cursor of CURRENT OF which gets two rows or more ends the run: only the first loses its hidden ROWID (`from_database`, FETCH). A row of state `defect`.
+- Accepted, `USQ118` and `USQ119` warn at each such statement of a program which looks at SQLERRD(3) anywhere (`rows_at`), also if the run does not come to the look: the check is one of the program, not of the run.
+- SQLERRD(3) after statements of SQLLIB alone keeps its value: a row of state `unsettled`.
 - Java: OpenESQL through ODBC, GEN-SQLCA, INIT and the interpreter of PL/SQL are not yet there.
 - Not yet with a database: a block given an open cursor variable, tables of dates or locators in a block, descriptors with a block.
 

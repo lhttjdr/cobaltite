@@ -103,6 +103,13 @@ pub fn holds_marks(file: &File) -> bool {
     file.area_while_open && file.outer.is_none() && file.record.area == Area::Own
 }
 
+/// [MF] HOSTFD: whether READ of the file leaves the rest of its record area after a shorter record undefined
+/// (HRLHLHPDFB02 of Enterprise Developer 2.1), the point UFI041: where [`holds_marks`], and not for lines, which are
+/// always followed by spaces.
+pub fn rest_in_doubt(file: &File) -> bool {
+    holds_marks(file) && !matches!(file.organization, Organization::Lines | Organization::Print)
+}
+
 /// Whether some file of the program [`tracks`] or [`holds_marks`], or it has items of [`accepted`].
 pub fn has_tracked(program: &Program) -> bool {
     program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || accepted(program).next().is_some()

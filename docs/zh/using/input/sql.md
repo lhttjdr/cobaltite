@@ -89,9 +89,9 @@ Pro\*COBOL 的 `FETCH` 没有 `INTO` 或 `USING` 时，无论游标有没有行�
 整体移动 SQLCA（`MOVE SQLCA TO SAVED`）或把它传给另一个程序（`CALL "ERR" USING SQLCA`）的程序会继续执行，即使某条语句之后其中有字段的值未知。只有在查看该字段的地方才停止。
 
 - 在 run 和 Java 中，该字段的字节带有标记，副本和得到 SQLCA 的程序中也一样。查看它们会结束程序："S-ROWS is used, but what is in it is not known, as it comes from ..."。
-- 编译后的程序无法标记字节。它继续执行，该字段保持语句之前的内容。
+- 编译后的程序对 Pro*COBOL 的 `SQLERRD(3)` 同样加标记。其他字段不加标记：它继续执行，该字段保持语句之前的内容。
 - 以存储区的任何名称使用该字段，以及以其他方式使用 SQLCA（如 `DISPLAY SQLCA` 或 `IF SQLCA = ...`），都算查看。`INITIALIZE SQLCA` 和 `LENGTH OF SQLCA` 不算。
-- 程序自己在任何地方查看该字段时，在该 SQL 语句处就停止，不会走到复制。
+- 编译后的程序自己在任何地方查看其他字段之一时，在该 SQL 语句处就停止，不会走到复制。
 - 屏幕的 DISPLAY 和 ACCEPT、EXEC CICS、EXEC DLI、INVOKE，以及用于 JSON、XML 和消息的语句，只有在它们读取的数据项含有带标记的字节时才结束程序，如 `EXEC CICS RETURN ... COMMAREA(SQLCA)`。使用其他数据项时继续执行。Java 对 INVOKE、JSON 和 XML 的处理相同；其余语句它不翻译。
 - LINK 和 XCTL 把 COMMAREA 的标记交给它们启动的程序。对于 INVOKE，每个实参都必须已知，方法只写入的实参也一样：请先给它赋值。
 - CICS 任务以 RETURN 或 GOBACK 结束时，如果还有待启动的 START，则 CWA 和用 LOAD 加 HOLD 装入的内容不能含有带标记的字节，因为下一个任务会得到它们的副本，即使它从不查看。运行以 "the CWA is used, but what is in it is not known, as it comes from ..." 或 "what LOAD loaded of TABLE1 is used, ..." 结束。请在任务结束前给那里的字段赋值，如 `MOVE 0 TO CWA-ROWS`。
@@ -104,6 +104,7 @@ Pro\*COBOL 的 `FETCH` 没有 `INTO` 或 `USING` 时，无论游标有没有行�
 | 全部 | `SQLSTATE` | 出错，而描述中的应答没有 `sqlstate` |
 | 全部 | `SQLERRD(3)` | `INSERT`、`UPDATE`、`DELETE` 或 `MERGE`，而应答没有 `row-count` |
 | Pro*COBOL | `SQLERRD(3)` | 没有指示变量的 NULL，即 ORA-01405（`USQ032`），以及宿主表的 SQL-02112（`USQ035`） |
+| Pro*COBOL | `SQLERRD(3)` | 其他失败的语句（`USQ118`），以及 `CALL`、`CREATE MATERIALIZED VIEW ... AS SELECT` 和 `EXPLAIN PLAN`（`USQ119`）：[出错之后的 SQLERRD(3)](#出错之后的-sqlerrd3) |
 | Pro*COBOL | `SQLERRMC`、`SQLERRML` | 手册没有给出文本的那些版本的 ORA-01405（`USQ017`） |
 | Pro*COBOL | `SQLERRD(5)` | `USQ076` 的各种情况 |
 | Pro*COBOL | `SQLSTATE`、`SQLWARN` | [块给出更长的文本](#块给出的文本) |
@@ -123,6 +124,72 @@ HiRDB 还没有这个警告，因为 Cobaltite 在那里不填写哪些字段尚
 **处理办法。** 如果只向副本查询 `SQLCODE` 和总是已知的内容，则无需处理。否则在描述的应答中给出 `sqlstate`、`row-count` 和 `parse-offset`，并为每个可能得到 NULL 的宿主变量加上指示变量。
 
 测试：`the_sqlca_as_a_whole_goes_on_until_a_look_8_9`、`the_sqlca_of_the_program_which_calls_8_9`、`the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237`、`the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2`、`the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5`、`fields_of_the_sqlca_by_other_names_of_their_storage`、`json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076`、`invoke_after_sqlerrd5_not_known_8_3_3_4_usq076`（`crates/cobaltite-interp/tests/sql/cases.rs`）、`screens_after_sqlerrd5_not_known_8_3_3_4_usq076`、`exec_cics_after_sqlerrd5_not_known_8_3_3_4_usq076`、`exec_dli_after_sqlerrd5_not_known_8_3_3_4_usq076`、`copy_of_an_object_after_sqlerrd5_not_known_8_3_3_4_usq076`（`crates/cobaltite-interp/tests/sql.rs`）、`the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237`（`apps/cobaltite-cli/tests/compile.rs`）、`a_copy_of_the_sqlca_is_a_warning_of_each_command_8_3_4_5`（`apps/cobaltite-cli/tests/json.rs`）。
+
+## 出错之后的 SQLERRD(3)
+
+Pro*COBOL 程序在语句失败之后查看 `SQLERRD(3)` 时，在查看处结束。手册称此时该字段是 "undefined"（Programmer's Guide 10.2，8-9；23，8-9）。消息带有代码 `USQ118`：
+
+```
+the program looks at SQLERRD(3) after DELETE FROM ORDERS WHERE ID = :ORDER-ID, which failed with SQLCODE -942, after which the guide calls it undefined
+```
+
+- 使用宿主表的 `INSERT`、`UPDATE`、`DELETE`、`FETCH` 或 `SELECT INTO` 出错时不是这样：它是出错行之前的行数，对 `FETCH` 还加上之前各次 FETCH 的行数（7-6），这些行也已放入宿主表。使用应答时由 `row-count` 给出行数，没有它时取带错误的应答中 `rows` 的行数；两者都没有时该字段的值未知。带宿主表的 PL/SQL 块不属于这类语句，预编译（PREPARE）的块也一样；对已关闭游标的 `FETCH`（在接受 `USQ077` 时）也不属于，程序以 `USQ118` 结束。
+- `CALL`、`CREATE MATERIALIZED VIEW ... AS SELECT` 和 `EXPLAIN PLAN` 正常结束之后，手册没有说明哪些行计入。程序同样结束，代码为 `USQ119`。
+- `CREATE TABLE ... AS SELECT` 之后它是处理的行数（Pro*COBOL 10.1 和 11.1 的 README，bug 414298，在 8.1.5 中修正；更早的版本不更新该字段）。README 说的是 `EXECUTE IMMEDIATE`；直接写出的语句也是如此，这是我们的结论。行数由应答的 `row-count` 给出，对每个版本都是如此，包括 8.1.5 之前的版本。数据库的客户端库不提供这个数目，因此连接数据库时该字段的值未知，也没有选项可以接受某个值。连接数据库时，`PREPARE` 就会执行这样的语句（9-4），所以上述情况出现在 `PREPARE` 之后；它的 `EXECUTE` 不执行任何内容，该字段为 0。
+- `run`、Java 和编译后的程序都在查看该字段的地方结束，在 SQLCA 的副本中，或在通过 CALL 得到 SQLCA 的程序中查看也一样。下一条正常结束的语句会重新给它赋值。
+- 移动或传递 SQLCA 不算查看，把 `SQLERRD(3)` 移到程序自己的数据项也不算，如在检查 `SQLCODE` 之前执行 `MOVE SQLERRD(3) TO WS-ROWS`。程序在查看那个数据项的地方结束。含有该字段的 `COMPUTE` 或条件算查看，从 SQLCA 的副本中 `MOVE` 这个数也算。
+
+**哪些程序受影响。** 出错处理代码显示或检查该字段或整个 SQLCA 的程序，如下例。手册中也有这样的段落，在 `DELETE` 出错之后检查 `SQLERRD(3) = 0`（10.2，8-13；23，8-15），但没有说明那里是什么值。这个例子在第二个 `DISPLAY` 处结束，不会执行 `ROLLBACK`：
+
+```cobol
+           EXEC SQL WHENEVER SQLERROR DO PERFORM SQL-ERROR END-EXEC
+           EXEC SQL DELETE FROM ORDERS WHERE ID = :ORDER-ID END-EXEC
+           STOP RUN.
+       SQL-ERROR.
+           MOVE SQLERRD(3) TO DELETED
+           DISPLAY "SQLCODE " SQLCODE
+           DISPLAY "DELETED " DELETED
+           EXEC SQL ROLLBACK END-EXEC.
+```
+
+| 在什么之后 | 没有这项检查的版本中的值 | 现在 |
+| --- | --- | --- |
+| 失败的 `INSERT`、`UPDATE`、`DELETE` 或 `MERGE` | 0 | 程序在查看处结束 |
+| 其他失败的语句；`CALL`、`CREATE MATERIALIZED VIEW ... AS SELECT`、`EXPLAIN PLAN` | 前一条语句留下的值 | 程序在查看处结束 |
+| `CREATE TABLE ... AS SELECT` | 前一条语句留下的值 | 应答的 `row-count`，否则程序在查看处结束 |
+| 使用宿主表的 `FETCH` 或 `SELECT INTO`，因数据库错误停在某一行 | 前一条语句留下的值；宿主表保持原样 | 出错行之前的行数，这些行也在宿主表中 |
+| 正常结束的 `CREATE`、`ALTER`、`DROP`、`GRANT`、`LOCK TABLE`、`SET TRANSACTION` 等 | 前一条语句留下的值 | 0，因为它们不处理行 |
+
+因此下面的程序显示 0，而不是 `UPDATE` 的行数。请在执行下一条语句之前，把该字段移到程序自己的数据项：
+
+```cobol
+           EXEC SQL UPDATE ORDERS SET STATE = 'X' END-EXEC
+           EXEC SQL LOCK TABLE ORDERS IN SHARE MODE END-EXEC
+           MOVE SQLERRD(3) TO UPDATED
+           DISPLAY "UPDATED " UPDATED
+```
+
+**处理办法。** 只在正常结束的语句之后查看 `SQLERRD(3)`：
+
+```cobol
+           EXEC SQL DELETE FROM ORDERS WHERE ID = :ORDER-ID END-EXEC
+           IF SQLCODE = 0
+               MOVE SQLERRD(3) TO DELETED
+               DISPLAY "DELETED " DELETED
+           ELSE
+               DISPLAY "FAILED"
+           END-IF
+```
+
+不修改程序时，接受这类语句之后的值为 0。`compile` 使用同样的选项：
+
+```
+cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspecified USQ118=unguaranteed PROG.cbl
+```
+
+这时 `run` 给出带有该代码的警告。只要程序在任何地方查看该字段，每条这样的语句都会给出警告，即使这次运行没有走到查看处。对其他语句，`USQ119=unguaranteed` 的作用相同。
+
+测试：`the_example_of_sqlerrd3_after_an_error_8_9`、`the_example_of_sqlerrd3_after_a_definition_statement_8_9`（`apps/cobaltite-cli/tests/guide_sqlerrd.rs`）、`rows_processed_after_a_failure_are_undefined_8_9_usq118`、`rows_of_an_answer_before_its_error_7_6_8_9`、`rows_processed_by_call_and_create_as_select_8_9_usq119`（`crates/cobaltite-interp/tests/sql/cases.rs`）、`rows_processed_not_known_stop_a_compiled_program_8_9_usq118_usq119`（`apps/cobaltite-cli/tests/compile.rs`）、`rows_of_host_tables_before_an_error_7_6`、`rows_processed_which_the_database_does_not_tell_8_9_usq118`（`apps/cobaltite-cli/tests/oracle.rs`）。
 
 ## Pro*COBOL 的关键字用作名字
 
@@ -682,7 +749,7 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 | ALTER SESSION、ALTER SYSTEM、SET ROLE、EXPLAIN PLAN；不带 ON COMMIT PRESERVE DEFINITION 的 CREATE PRIVATE TEMPORARY TABLE；对私有临时表的 DROP TABLE 和 TRUNCATE TABLE | 不提交：游标和 LOB 定位符保持原样。对 DROP 和 TRUNCATE，名称以 `ORA$PTT_`（PRIVATE_TEMP_TABLE_PREFIX 的默认值）开头的表是私有临时表。使用其他前缀时，这两条语句按会提交的语句处理：其后对 FOR UPDATE 游标的 FETCH 被拒绝，有 LOB 打开时语句本身也被拒绝 | G Table 2-1，"To control sessions"；SQL Language Reference 19 第 10 章、CREATE TABLE、DROP TABLE 和 TRUNCATE TABLE | `the_statements_which_commit_by_themselves_2_1_3_11` |
 | 对已打开的游标 `OPEN` | MODE=ORACLE 时重新打开；在与打开它时不同的连接上，MODE=ORACLE 时为 SQL-02122，其他模式时被拒绝，直到 `CLOSE`（[PREPARE](databases.md#prepare)）。MODE=ANSI、ANSI14 或 ANSI13 时为 SQL-02117（SQLCODE -2117，SQLSTATE 24000），不经答案也不经数据库，游标保持原位置打开。在这些模式下，对 REQUEST BEGIN 或 END 可能已关闭的游标 `OPEN` 在任何级别都被拒绝，因为没有页面说明它是否仍然打开，除非其后的 COMMIT 或 ROLLBACK 按选项关闭了该游标 | G 14-22、5-11、8-24 的 Table 8-4；Error Messages 19，154-3（SQL-02117）；Precompilers 1.8，Table 6-4 | `open_of_an_open_cursor_sql_02117_table_6_4`、`defaults_of_pro_cobol`、`precompiler_options`、`open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
 | 行的结束 | `--sql oracle` 时 SQLCODE 为 +1403，或按 END_OF_FETCH；描述写了 `not-found` 时以描述为准 | G 14-14 | `defaults_of_pro_cobol` |
-| `SQLERRD(3)` | SELECT INTO 后为 1 或 0；FETCH 后为累计数 | G 8-6 | `defaults_of_pro_cobol` |
+| `SQLERRD(3)` | SELECT INTO 后为 1 或 0；FETCH 后为累计数；[出错之后](#出错之后的-sqlerrd3)未知（`USQ118`） | G 8-6、8-9 | `defaults_of_pro_cobol`、`rows_processed_after_a_failure_are_undefined_8_9_usq118` |
 | `SQLERRD(1)`、`(2)`、`(4)`、`(6)` | 保留给将来使用：查看其中之一、或以非数字下标查看 SQLERRD 的程序在运行前被拒绝（`USQ057`）；使用 `USQ057=unguaranteed` 时每条语句在其中留下 0。给它们赋值和移动整个 SQLCA 不被拒绝 | 19 与 23，8.3.4.5，p. 8-9 | `sqlerrd_reserved_for_future_use_usq057` |
 | `SQLERRD(5)` | 解析错误的偏移。Oracle 解析且无错误结束的语句之后为 0；出错后取应答的 `parse-offset`，或在文本按程序中的原样发送时取数据库给出的偏移。手册未确定时（CONNECT、FETCH、COMMIT、CLOSE 等手册没说 Oracle 会解析的语句；在带绑定变量的文本中的偏移；没有偏移的错误），该语句之后它的值未知，程序在查看它的地方结束，也包括在[整个 SQLCA](#整个-sqlca) 的副本中查看（`USQ076`）；使用 `USQ076=unguaranteed` 时取数据库的偏移或 0 | 19，8.3.3.4，p. 8-7、8-8；10.2，8-20 | `sqlerrd5_parse_error_offset_8_3_3_4_usq076`、`parse_error_offset_in_sqlerrd5_8_3_3_4`（Oracle） |
 | `MINUS`、`START WITH`、`CONNECT BY`；一个或多个表的 `LOCK TABLE` | 解析并执行 | G E-60、3-17 | `start_with`、`sql_of_oracle`、`oracle_sql_of_pro_cobol` |

@@ -48,7 +48,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 None => single_row(s, a, description)?,
                 Some(n) => several_rows(s, a, n, description)?,
             };
-            if result.ending.code >= 0 {
+            // An error at a row of host tables: the rows before it count (7-6).
+            let stopped = result.ending.code < 0 && n.is_some() && has_rows_before(a);
+            if stopped {
+                result.ending.rows = None;
+            }
+            if result.ending.code >= 0 || stopped {
                 let open = self.session.variables.get_mut(&handle);
                 result.count = Some(open.map_or(result.rows.len(), |o| {
                     o.fetched += result.rows.len();

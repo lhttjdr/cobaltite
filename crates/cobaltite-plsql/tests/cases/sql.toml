@@ -110,6 +110,215 @@ message = [
 database = true
 
 [[case]]
+name = "a second target which cannot take its value leaves the first with the new one"
+manual = "LR 23, 7-2, Description of Static SQL (undefined, UPL002)"
+block = """
+DECLARE m NUMBER := 9; v VARCHAR2(2) := 'x';
+BEGIN
+  SELECT N, S INTO m, v FROM PLSQL_T WHERE N = 1;
+EXCEPTION
+  WHEN VALUE_ERROR THEN
+    :1 := m;
+    :2 := v;
+END;"""
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "1" }, { value = "x" }]
+database = true
+
+[[case]]
+name = "FETCH of a value which the target cannot take leaves the target"
+manual = "LR 23, 7-2, Description of Static SQL (undefined, UPL002)"
+block = """
+DECLARE m NUMBER := 9; v VARCHAR2(2) := 'x'; CURSOR c IS SELECT N, S FROM PLSQL_T ORDER BY N;
+BEGIN
+  OPEN c;
+  FETCH c INTO m, v;
+EXCEPTION
+  WHEN VALUE_ERROR THEN
+    :1 := m;
+    :2 := v;
+END;"""
+binds = [{ type = "number" }, { type = "text" }]
+gives = [{ value = "1" }, { value = "x" }]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE without a row leaves its target"
+manual = "LR 23, 7-2, Description of Static SQL (undefined, UPL002)"
+block = """
+DECLARE v VARCHAR2(10) := 'x';
+BEGIN
+  EXECUTE IMMEDIATE 'SELECT S FROM PLSQL_T WHERE N = 3' INTO v;
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN :1 := v;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "x" }]
+database = true
+
+[[case]]
+name = "EXECUTE IMMEDIATE of two rows gives its target the first"
+manual = "LR 23, 7-2, Description of Static SQL (undefined, UPL002)"
+block = """
+DECLARE v VARCHAR2(10) := 'x';
+BEGIN
+  EXECUTE IMMEDIATE 'SELECT S FROM PLSQL_T ORDER BY N' INTO v;
+EXCEPTION
+  WHEN TOO_MANY_ROWS THEN :1 := v;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "one" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO of no row leaves its target"
+manual = "LR 23, 7-2, Description of Static SQL (undefined, UPL002)"
+block = """
+DECLARE v VARCHAR2(10) := 'x'; w VARCHAR2(10) := 'y';
+BEGIN
+  UPDATE PLSQL_T SET S = 'z' WHERE N = 3 RETURNING S INTO v;
+  EXECUTE IMMEDIATE 'UPDATE PLSQL_T SET S = ''z'' WHERE N = 3 RETURNING S INTO :r' RETURNING INTO w;
+  :1 := v;
+  :2 := w;
+END;"""
+binds = [{ type = "text" }, { type = "text" }]
+gives = [{ value = "x" }, { value = "y" }]
+database = true
+
+[[case]]
+name = "a bind variable of INTO after NO_DATA_FOUND is as it was"
+manual = "LR 23, 7-2, Description of Static SQL (undefined, UPL002)"
+block = """
+BEGIN
+  SELECT S INTO :1 FROM PLSQL_T WHERE N = 3;
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN NULL;
+END;"""
+binds = [{ type = "text", value = "before" }]
+gives = [{ value = "before" }]
+database = true
+
+[[case]]
+name = "a bind variable of INTO after TOO_MANY_ROWS is as it was"
+manual = "LR 23, 7-2, Description of Static SQL (undefined, UPL002)"
+block = """
+BEGIN
+  SELECT S INTO :1 FROM PLSQL_T ORDER BY N;
+EXCEPTION
+  WHEN TOO_MANY_ROWS THEN NULL;
+END;"""
+binds = [{ type = "text", value = "before" }]
+gives = [{ value = "before" }]
+database = true
+
+[[case]]
+name = "a bind variable of INTO after TOO_MANY_ROWS, read in the block"
+manual = "LR 23, 7-2, Description of Static SQL (undefined, UPL002)"
+block = """
+BEGIN
+  SELECT S INTO :1 FROM PLSQL_T ORDER BY N;
+EXCEPTION
+  WHEN TOO_MANY_ROWS THEN :2 := :1;
+END;"""
+binds = [{ type = "text", value = "before" }, { type = "text" }]
+gives = [{ value = "before" }, { value = "before" }]
+database = true
+
+[[case]]
+name = "a variable and a bind variable of INTO after TOO_MANY_ROWS"
+manual = "LR 23, 7-2, Description of Static SQL (undefined, UPL002)"
+block = """
+DECLARE m NUMBER := 9;
+BEGIN
+  SELECT N, S INTO m, :1 FROM PLSQL_T ORDER BY N;
+EXCEPTION
+  WHEN TOO_MANY_ROWS THEN :2 := m;
+END;"""
+binds = [{ type = "text", value = "before" }, { type = "text" }]
+gives = [{ value = "before" }, { value = "1" }]
+database = true
+
+[[case]]
+name = "a bind variable before a target which cannot take its value has the new one"
+manual = "LR 23, 7-2, Description of Static SQL (undefined, UPL002)"
+block = """
+DECLARE v VARCHAR2(2) := 'x';
+BEGIN
+  SELECT S, S INTO :1, v FROM PLSQL_T WHERE N = 1;
+EXCEPTION
+  WHEN VALUE_ERROR THEN :2 := v;
+END;"""
+binds = [{ type = "text", value = "before" }, { type = "text" }]
+gives = [{ value = "one" }, { value = "x" }]
+database = true
+
+[[case]]
+name = "a bind variable of FETCH before a target which cannot take its value has the new one"
+manual = "LR 23, 7-2, Description of Static SQL (undefined, UPL002)"
+block = """
+DECLARE v VARCHAR2(2) := 'x'; CURSOR c IS SELECT S, S FROM PLSQL_T ORDER BY N;
+BEGIN
+  OPEN c;
+  FETCH c INTO :1, v;
+EXCEPTION
+  WHEN VALUE_ERROR THEN :2 := v;
+END;"""
+binds = [{ type = "text", value = "before" }, { type = "text" }]
+gives = [{ value = "one" }, { value = "x" }]
+database = true
+
+[[case]]
+name = "a bind variable of EXECUTE IMMEDIATE after TOO_MANY_ROWS"
+manual = "LR 23, 7-2, Description of Static SQL (undefined, UPL002)"
+block = """
+BEGIN
+  EXECUTE IMMEDIATE 'SELECT S FROM PLSQL_T ORDER BY N' INTO :1;
+EXCEPTION
+  WHEN TOO_MANY_ROWS THEN :2 := :1;
+END;"""
+binds = [{ type = "text", value = "before" }, { type = "text" }]
+gives = [{ value = "before" }, { value = "before" }]
+database = true
+
+[[case]]
+name = "a variable of RETURNING INTO after TOO_MANY_ROWS"
+manual = "LR 23, 7-2, Description of Static SQL (undefined, UPL002)"
+block = """
+DECLARE v VARCHAR2(10) := 'x';
+BEGIN
+  UPDATE PLSQL_T SET S = S RETURNING N INTO v;
+EXCEPTION
+  WHEN TOO_MANY_ROWS THEN :1 := v;
+END;"""
+binds = [{ type = "text" }]
+gives = [{ value = "1" }]
+database = true
+
+[[case]]
+name = "a bind variable of RETURNING INTO after TOO_MANY_ROWS has the first row"
+manual = "LR 23, 7-2, Description of Static SQL (undefined, UPL002)"
+block = """
+BEGIN
+  UPDATE PLSQL_T SET S = S RETURNING N INTO :1;
+EXCEPTION
+  WHEN TOO_MANY_ROWS THEN NULL;
+END;"""
+binds = [{ type = "text", value = "before" }]
+gives = [{ value = "1" }]
+database = true
+
+[[case]]
+name = "RETURNING INTO of no row leaves its bind variable"
+manual = "LR 23, 7-2, Description of Static SQL (undefined, UPL002)"
+block = """
+BEGIN
+  UPDATE PLSQL_T SET S = 'z' WHERE N = 3 RETURNING S INTO :1;
+END;"""
+binds = [{ type = "text", value = "before" }]
+gives = [{ value = "before" }]
+database = true
+
+[[case]]
 name = "after TOO_MANY_ROWS the target has the first row, and SQL%ROWCOUNT is 1"
 manual = "LR 23, 7.2.1, Implicit Cursors"
 block = """

@@ -390,6 +390,7 @@ impl Ctx {
                 return Err(Problem::Text(given::cannot_set(name, item_name)));
             }
             let kind = self.meta.kinds[kind as usize].clone();
+            self.undefined.knows(range.start as *const u8, range.len() as u64);
             // SAFETY: it is within the COMMAREA.
             let target = unsafe { bytes_mut(range.start as *mut u8, range.len() as u64) };
             given::give_in(&item_name.text, &kind, target, value, self.meta.source_encoding.as_deref()).map_err(|w| Problem::Text(text_of(w)))?;
@@ -621,6 +622,10 @@ impl Run<'_> {
         ctx.cics.levels[level].channel = channel;
         // The one which the program got stays where it is, so that the one before gets what is
         // put into it.
+        // A copy could not tell what of it is not known.
+        if let Some((at, length)) = commarea.filter(|c| Some(*c) != ctx.cics.levels[level].commarea) {
+            ctx.undefined.check_known(at as *const u8, length, "the COMMAREA").map_err(Problem::Text)?;
+        }
         let passed = match commarea {
             None => Passed::None,
             Some(c) if Some(c) == ctx.cics.levels[level].commarea => Passed::Same,

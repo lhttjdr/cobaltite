@@ -224,8 +224,8 @@ fn compiled_programs_do_what_run_does() {
 }
 
 /// HOSTFD (HRCDRHCDIR8S) in compiled programs, as `run` has it: the record area of a file is there only while the file is
-/// open; access outside OPEN and bytes which nothing has filled since OPEN are UFI039 and UFI040, and a closed file keeps
-/// its statuses.
+/// open; access outside OPEN and bytes which nothing has filled since OPEN are UFI039 and UFI040, those after a shorter record
+/// (HRLHLHPDFB02) UFI041, and a closed file keeps its statuses.
 #[test]
 fn record_areas_while_open_in_compiled_programs_hrcdrhcdir8s() {
     let options = match native::options() {
@@ -237,6 +237,9 @@ fn record_areas_while_open_in_compiled_programs_hrcdrhcdir8s() {
     for name in [
         "hostfd-ufi039-mf",
         "hostfd-ufi040-mf",
+        "hostfd-ufi041-mf",
+        "hostfd-ufi041-unguaranteed-mf",
+        "rest-of-area-mf",
         "hostfd-environment-mf",
         "hostfd-argument-mf",
         "hostfd-set-mf",
@@ -567,6 +570,150 @@ fn oraca_text_not_known_stops_a_compiled_program_8_22() {
     assert_eq!(String::from_utf8_lossy(&executed.stdout), "STARTED\n", "{}", shown(&executed));
     let refusal = format!("not supported in a compiled program which looks at them: {why}");
     assert!(String::from_utf8_lossy(&executed.stderr).contains(&refusal), "{}", shown(&executed));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// Pro*COBOL: SQLERRD(3) after a statement which failed is "undefined" (Programmer's Guide 10.2, 8-9; USQ118), and after
+/// CREATE MATERIALIZED VIEW ... AS SELECT the guide does not tell it (USQ119). A compiled program goes on after the statement and ends
+/// where it looks at SQLERRD(3), as `run` does: with the same output before it and the same words. One which looks at it only
+/// after `IF SQLCODE = 0`, gives it a value first, or only moves or passes the SQLCA, does not end. At `measured` it is as at
+/// the default; at `unguaranteed` it has 0.
+#[test]
+fn rows_processed_not_known_stop_a_compiled_program_8_9_usq118_usq119() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("usq118-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let input = work.join("usq118.toml");
+    fs::write(&input, "format = 1\nother-sql = { sqlcode = 0 }\n[[sql]]\nstatement = \"DELETE FROM T\"\nsqlcode = -942\nsqlstate = \"42000\"\nparse-offset = 0\n\
+        [[sql]]\nstatement = \"UPDATE T SET A = 1\"\nsqlcode = 0\nrow-count = 7\n").unwrap();
+    // The SQLCA of the precompiler is 136 bytes long; SQLERRD(3) is at byte 105.
+    let source = |name: &str, statement: &str, then: &str| {
+        let mut lines = vec!["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.",
+            "01 SHOWN PIC -(8)9.", "01 COUNTED PIC S9(9) COMP-5.", "01 SAVED.", "   05 FILLER PIC X(104).", "   05 SAVED-ROWS PIC S9(9) COMP-5.", "   05 FILLER PIC X(28).",
+            "PROCEDURE DIVISION.", "    DISPLAY \"STARTED\".", statement];
+        lines.extend(then.lines());
+        lines.extend(["    DISPLAY \"DONE\".", "    STOP RUN."]);
+        for (called, look) in [("ONLY", "    EXIT PROGRAM."), ("LOOK", "    MOVE L-ROWS TO S. DISPLAY S.")] {
+            lines.extend(["IDENTIFICATION DIVISION.", if called == "ONLY" { "PROGRAM-ID. ONLY1." } else { "PROGRAM-ID. LOOK1." }, "DATA DIVISION.", "WORKING-STORAGE SECTION.",
+                "01 S PIC -(8)9.", "LINKAGE SECTION.", "01 L.", "   05 FILLER PIC X(104).", "   05 L-ROWS PIC S9(9) COMP-5.", "   05 FILLER PIC X(28).",
+                "PROCEDURE DIVISION USING L.", "    DISPLAY \"CALLED\".", look, if called == "ONLY" { "END PROGRAM ONLY1." } else { "END PROGRAM LOOK1." }]);
+        }
+        lines.push("END PROGRAM T.");
+        let path = work.join(format!("{name}.cbl"));
+        fs::write(&path, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        path
+    };
+    let language = ["--dialect", "ibm", "--sql", "oracle", "--preprocess"];
+    let compiled = |source: &Path, level: &[&str]| {
+        let program = work.join(source.file_stem().unwrap());
+        let made = cobaltite().arg("compile").args(options).args(language).args(level).arg(source).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{level:?}: {}", shown(&made));
+        Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap()
+    };
+    let ran = |source: &Path, level: &[&str]| {
+        cobaltite().arg("run").arg("--input").arg(&input).args(language).args(level).arg(source).current_dir(&work).stdin(Stdio::null()).output().unwrap()
+    };
+    let (delete, create) = ("    EXEC SQL DELETE FROM T END-EXEC.", "    EXEC SQL CREATE MATERIALIZED VIEW U\n           AS SELECT A FROM T END-EXEC.");
+    let look = "    MOVE SQLERRD(3) TO SHOWN.\n    DISPLAY SHOWN.";
+    let guarded = "    IF SQLCODE = 0\n        MOVE SQLERRD(3) TO SHOWN\n        DISPLAY SHOWN\n    ELSE\n        DISPLAY \"FAILED\"\n    END-IF.";
+    let again = format!("    EXEC SQL UPDATE T SET A = 1 END-EXEC.\n{look}");
+    let after = format!("    DISPLAY \"HERE\".\n{look}");
+    // What is after the statement, what is displayed at the default and at `unguaranteed` (`None`: the same), and whether it ends at the default.
+    let cases: [(&str, &str, &str, &str, Option<&str>, bool); 17] = [
+        ("guarded", delete, guarded, "FAILED\nDONE\n", None, false),
+        ("after", delete, &after, "HERE\n", Some("HERE\n        0\nDONE\n"), true),
+        ("condition", delete, "    IF SQLERRD(3) = 0 DISPLAY \"ZERO\".", "", Some("ZERO\nDONE\n"), true),
+        // MOVE to an item of the program is no look, also to a number: the end is where that is looked at.
+        ("number", delete, "    MOVE SQLERRD(3) TO COUNTED.\n    DISPLAY \"MOVED\".\n    IF COUNTED = 0 DISPLAY \"ZERO\".", "MOVED\n", Some("MOVED\nZERO\nDONE\n"), true),
+        ("number-guarded", delete, "    MOVE SQLERRD(3) TO COUNTED.\n    IF SQLCODE = 0 DISPLAY COUNTED ELSE DISPLAY \"FAILED\".", "FAILED\nDONE\n", None, false),
+        ("number-again", delete, "    MOVE SQLERRD(3) TO COUNTED. MOVE 4 TO COUNTED.\n    IF COUNTED = 4 DISPLAY \"FOUR\".", "FOUR\nDONE\n", None, false),
+        ("computed", delete, "    COMPUTE SHOWN = SQLERRD(3) + 1.\n    DISPLAY SHOWN.", "", Some("        1\nDONE\n"), true),
+        ("given", delete, "    MOVE 5 TO SQLERRD(3).\n    MOVE SQLERRD(3) TO SHOWN. DISPLAY SHOWN.", "        5\nDONE\n", None, false),
+        ("again", delete, &again, "        7\nDONE\n", None, false),
+        ("moved", delete, "    MOVE SQLCA TO SAVED.\n    DISPLAY \"MOVED\".", "MOVED\nDONE\n", None, false),
+        ("copy", delete, "    MOVE SQLCA TO SAVED.\n    DISPLAY \"MOVED\".\n    MOVE SAVED-ROWS TO SHOWN. DISPLAY SHOWN.", "MOVED\n", Some("MOVED\n        0\nDONE\n"), true),
+        ("copy-again", delete, "    MOVE SQLCA TO SAVED. MOVE SPACES TO SAVED.\n    IF SAVED = SPACES DISPLAY \"SPACES\".", "SPACES\nDONE\n", None, false),
+        ("whole", delete, "    IF SQLCA = SPACES DISPLAY \"SPACES\".", "", Some("DONE\n"), true),
+        ("passed", delete, "    CALL \"ONLY1\" USING SQLCA.", "CALLED\nDONE\n", None, false),
+        ("callee", delete, "    CALL \"LOOK1\" USING SQLCA.", "CALLED\n", Some("CALLED\n        0\nDONE\n"), true),
+        ("created", create, look, "", Some("        0\nDONE\n"), true),
+        ("created-moved", create, "    MOVE SQLCA TO SAVED.", "DONE\n", None, false),
+    ];
+    for (name, statement, then, out, accepted, ends) in cases {
+        let code = if statement == create { "USQ119" } else { "USQ118" };
+        let source = source(name, statement, then);
+        let (measured, unguaranteed) = (format!("{code}=measured"), format!("{code}=unguaranteed"));
+        for level in [&[] as &[&str], &["--unspecified", &measured]] {
+            for (way, o) in [("run", ran(&source, level)), ("compiled", compiled(&source, level))] {
+                let (code_of, shows) = (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned());
+                assert_eq!((code_of, shows), (Some(if ends { 3 } else { 0 }), format!("STARTED\n{out}")), "{name} {way} {level:?}: {}", shown(&o));
+                let errors = String::from_utf8_lossy(&o.stderr);
+                let told = errors.contains("is used, but what is in it is not known, as it comes from") && errors.contains("the program looks at SQLERRD(3) after ") && errors.contains(code);
+                assert!(told == ends && !errors.contains("in a compiled program which looks at them"), "{name} {way} {level:?}: {errors}");
+            }
+        }
+        for (way, o) in [("run", ran(&source, &["--unspecified", &unguaranteed])), ("compiled", compiled(&source, &["--unspecified", &unguaranteed]))] {
+            assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned()), (Some(0), format!("STARTED\n{}", accepted.unwrap_or(out))), "{name} {way}: {}", shown(&o));
+        }
+    }
+    // The SQLCA as a whole on the way out: what is before the statement stays, nothing of the SQLCA is displayed.
+    let displayed = source("displayed", delete, "    DISPLAY SQLCA.");
+    for o in [ran(&displayed, &[]), compiled(&displayed, &[])] {
+        assert_eq!((o.status.code(), o.stdout.as_slice()), (Some(3), b"STARTED\n".as_slice()), "{}", shown(&o));
+        assert!(String::from_utf8_lossy(&o.stderr).contains("USQ118"), "{}", shown(&o));
+    }
+    // STRING of a copy moves the characters on in `run`; a compiled program ends there.
+    let strung = source("strung", delete, "    MOVE SQLCA TO SAVED.\n    DISPLAY \"MOVED\".\n    STRING SAVED DELIMITED BY SIZE INTO SQLCA.\n    DISPLAY \"STRUNG\".");
+    for (o, code, out) in [(ran(&strung, &[]), 0, "STARTED\nMOVED\nSTRUNG\nDONE\n"), (compiled(&strung, &[]), 3, "STARTED\nMOVED\n")] {
+        assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned()), (Some(code), out.to_string()), "{}", shown(&o));
+        assert_eq!(String::from_utf8_lossy(&o.stderr).contains("USQ118"), code == 3, "{}", shown(&o));
+    }
+    // `run` accepts it with a warning.
+    let warned = ran(&source("warned", delete, look), &["--unspecified", "USQ118=unguaranteed"]);
+    assert!(String::from_utf8_lossy(&warned.stderr).contains("USQ118"), "{}", shown(&warned));
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// UPL002 in a compiled program: a host variable which a block of PL/SQL leaves undefined after TOO_MANY_ROWS (PL/SQL Language
+/// Reference 23, 7-2) ends it where it looks at the variable, as `run`; one which gets a value first goes on. With `measured`
+/// it has what it had, and after NO_DATA_FOUND at each level (Example 12-3, 12-8).
+#[test]
+fn host_variables_of_a_block_not_known_in_a_compiled_program_7_2_upl002() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("upl002-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let input = work.join("input.toml");
+    fs::write(&input, "format = 1\n[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n[[sql]]\nstatement = \"SELECT S INTO ... FROM T\"\nrows = [[\"a\"], [\"b\"]]\n[[sql]]\nstatement = \"SELECT R INTO ... FROM T\"\nrows = []\n").unwrap();
+    let language = ["--dialect", "ibm", "--sql", "oracle", "--preprocess"];
+    for (name, then, level, code, out) in [
+        ("looks", "    DISPLAY NAME.", "refuse", 3, "STARTED\nHERE\n"),
+        ("given", "    MOVE \"new\" TO NAME. DISPLAY NAME.", "refuse", 0, "STARTED\nHERE\nnew  \n"),
+        ("measured", "    DISPLAY NAME.", "measured", 0, "STARTED\nHERE\nx    \n"),
+        ("none", "    DISPLAY NAME.", "refuse", 0, "STARTED\nHERE\nx    \n"),
+    ] {
+        let select = if name == "none" { "      BEGIN SELECT R INTO :NAME FROM T;" } else { "      BEGIN SELECT S INTO :NAME FROM T;" };
+        let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "    EXEC SQL INCLUDE SQLCA END-EXEC.",
+            "01 NAME PIC X(5) VALUE \"x\".", "PROCEDURE DIVISION.", "    DISPLAY \"STARTED\".", "    EXEC SQL EXECUTE", select,
+            "      EXCEPTION WHEN OTHERS THEN NULL; END;", "    END-EXEC.", "    DISPLAY \"HERE\".", then, "    STOP RUN."];
+        let (source, program) = (work.join(format!("{name}.cbl")), work.join(name));
+        fs::write(&source, lines.iter().map(|l| format!("       {l}\n")).collect::<String>()).unwrap();
+        let level = format!("UPL002={level}");
+        let made = cobaltite().arg("compile").args(options).args(language).args(["--unspecified", &level]).arg(&source).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{name}: {}", shown(&made));
+        let compiled = Command::new(&program).env("COBALTITE_INPUT", &input).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let ran = cobaltite().arg("run").arg("--input").arg(&input).args(language).args(["--unspecified", &level]).arg(&source).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        for (way, o) in [("run", ran), ("compiled", compiled)] {
+            assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned()), (Some(code), out.to_string()), "{name} {way}: {}", shown(&o));
+            let told = String::from_utf8_lossy(&o.stderr).contains("a variable of INTO has no defined value after a SELECT or FETCH which raised an exception");
+            assert_eq!(told, code == 3, "{name} {way}: {}", shown(&o));
+        }
+    }
     fs::remove_dir_all(&work).unwrap();
 }
 
@@ -931,7 +1078,8 @@ fn a_text_cut_by_a_block_stops_a_compiled_program_which_looks_at_sqlwarn_6_1_3_2
 
 /// A compiled program which only moves the SQLCA as a whole or passes it goes on after a statement after which a field of it is not known: ORA-01405, after
 /// which SQLERRD(3) is not (Pro*COBOL Programmer's Guide 10.2, 8-9), and an error of OpenESQL itself, -19701, which has no SQLSTATE (hqm1742952528237 of
-/// Visual COBOL 12.0). It cannot mark bytes, so the field keeps what it had, of which compile warns.
+/// Visual COBOL 12.0). One which looks at SQLERRD(3) after ORA-01405 ends where it looks, as `run` does. Of the other fields it
+/// marks nothing: one which looks at SQLSTATE stops at the statement, and in a copy the field has what it had, of which compile warns.
 #[test]
 fn the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237() {
     let options = match native::options() {
@@ -966,7 +1114,11 @@ fn the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237() {
             let executed = Command::new(&program).env("COBALTITE_INPUT", &toml).current_dir(&work).stdin(Stdio::null()).output().unwrap();
             let out = String::from_utf8_lossy(&executed.stdout).into_owned();
             match which {
-                "looks" => assert!(!executed.status.success() && out == "STARTED\n", "{name} {which}: {}", shown(&executed)),
+                "looks" => {
+                    assert!(executed.status.code() == Some(3) && out == "STARTED\n", "{name} {which}: {}", shown(&executed));
+                    let why = if name == "own-error" { ": not supported: SQLSTATE after SQLCODE -19701" } else { ": SQLERRD is used, but what is in it is not known, as it comes from not supported: a NULL for a host variable without an indicator ends with ORA-01405" };
+                    assert!(String::from_utf8_lossy(&executed.stderr).contains(why), "{name} {which}: {}", shown(&executed));
+                }
                 _ => assert_eq!((executed.status.code(), out), (Some(0), format!("STARTED\n{code:0>5}\n")), "{name} {which}: {}", shown(&executed)),
             }
         }

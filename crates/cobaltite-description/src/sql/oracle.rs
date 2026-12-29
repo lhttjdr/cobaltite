@@ -1215,24 +1215,31 @@ impl Database for Oracle {
     }
 
     fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<Cell>>> {
+        let (rows, done) = self.fetch_until_error(cursor, n, into);
+        done.map(|()| rows)
+    }
+
+    /// The rows come one by one (`fetch_array_size(1)`), so those before that of an error are known.
+    fn fetch_until_error(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> (Vec<Vec<Cell>>, Answered<()>) {
         let at = self.current.clone();
         let (codec, fail) = (self.codec, self.codec.failer());
         let mut out = Vec::new();
         let mut kept = Vec::new();
-        {
-            let OpenCursor { rows, nationals, hexed, .. } = self.cursor(cursor)?;
-            while out.len() < n {
-                match rows.next() {
-                    None => break,
-                    Some(row) => {
-                        let row = row.map_err(fail)?;
-                        out.push(row_cells(codec, &row, out.len(), into, nationals, hexed, &mut kept)?);
-                    }
+        let done = match self.cursor(cursor) {
+            Err(e) => Err(e),
+            Ok(OpenCursor { rows, nationals, hexed, .. }) => loop {
+                if out.len() == n {
+                    break Ok(());
                 }
-            }
-        }
+                let Some(row) = rows.next() else { break Ok(()) };
+                match row.map_err(fail).and_then(|row| row_cells(codec, &row, out.len(), into, nationals, hexed, &mut kept)) {
+                    Ok(cells) => out.push(cells),
+                    Err(e) => break Err(e),
+                }
+            },
+        };
         self.keep_lobs(&at, kept);
-        Ok(out)
+        (out, done)
     }
 
     fn close(&mut self, cursor: &str) -> Answered<()> {
@@ -1708,6 +1715,8 @@ mod plsql_cases {
         let mut second = Oracle::new(at, Some(version));
         second.connect("COBALTITE", "COBALTITE", None).unwrap();
         let mut interpreter = Interpreted::new(Some(Box::new(second)), version);
+        // What variables of INTO have where the pages call them undefined: as Oracle leaves them (UPL002).
+        interpreter.undefined_into(super::super::decide_at("UPL002", &[("UPL002".to_string(), "measured".to_string())]));
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cobaltite-plsql/tests/cases");
         let mut files: Vec<_> = fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "toml")).collect();
         files.sort();
@@ -1775,6 +1784,7 @@ mod plsql_cases {
         let mut second = Oracle::new(at, Some(23));
         second.connect("COBALTITE", "COBALTITE", None).unwrap();
         let mut interpreter = Interpreted::new(Some(Box::new(second)), 23);
+        interpreter.undefined_into(super::super::decide_at("UPL002", &[("UPL002".to_string(), "measured".to_string())]));
         let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../cobaltite-plsql/tests/cases-ja16sjis");
         let mut files: Vec<_> = fs::read_dir(&folder).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "toml")).collect();
         files.sort();

@@ -232,12 +232,14 @@ pub(crate) fn context_use(node: &Rc<Tree>, now: &mut ContextUse, out: &mut HashM
 }
 
 /// Whether SQL which the grammar does not know can stay as it is. It cannot if
-/// it may have a host variable, or be the kind of the statement.
+/// it may have a host variable, or be the kind of the statement. INTO in a block of PL/SQL can have a variable of the block,
+/// also an element of a collection (PL/SQL Language Reference 23, 14, SELECT INTO Statement); a host variable has its colon there.
 pub(crate) fn is_only_text(n: &NotUnderstood) -> bool {
     let is_in = |name: &str| n.within.is_node_named(name) || n.within.ancestor(name).is_some();
     let has_targets = ["into", "fetchInto", "executeInto", "valuesInto", "returningInto", "callInto", "hostAssignment"];
     let is_kind = ["execSQLStatement", "sqlStatement"].iter().any(|k| n.within.is_node_named(k));
-    is_in("sqlStatement") && !is_kind && !has_targets.iter().any(|t| n.within.is_node_named(t)) && !n.tokens.iter().any(|t| t.text().starts_with(':'))
+    let of_block = is_in("plsqlBlock") || is_in("plsqlBlockStatement") || is_in("plsqlBody");
+    is_in("sqlStatement") && !is_kind && (of_block || !has_targets.iter().any(|t| n.within.is_node_named(t))) && !n.tokens.iter().any(|t| t.text().starts_with(':'))
 }
 
 /// The statement in EXEC SQL, with its kind.
@@ -2273,7 +2275,7 @@ impl Lowerer<'_> {
                         match self.declared_cursor(&d) {
                             Ok(cursor) => {
                                 // [MF] HOSTFD (HRCDRHCDIR8S): host variables of DECLARE CURSOR in a record area which is
-                                // there only while the file is open are refused at lowering, unless both points accept
+                                // there only while the file is open are refused at lowering, unless all points accept
                                 // them.
                                 if let Query::Text { uses, .. } = &cursor.query {
                                     crate::hostfd::refuse_cursor(self, &cursor.name, &d, uses);
@@ -3267,7 +3269,8 @@ impl Lowerer<'_> {
         const STATISTICS: [&str; 6] = ["ORAHOC", "ORAMOC", "ORACOC", "ORANOR", "ORANPR", "ORANEX"];
         let nothing = SqlArea {
             uses_state: uses("SQLSTATE") || looks_at(&|n| n == "SQLSTATE"),
-            uses_count: uses("SQLERRD") || element(3, true).is_some(),
+            // Not where the program only looks at others of them, or only gives it a value.
+            uses_count: referenced.iter().any(|(node, s)| matches!(s, None | Some(3)) && !only_written(node)) || element(3, true).is_some(),
             uses_message: ["SQLERRM", "SQLERRML", "SQLERRMC"].iter().any(|n| uses(n)) || looks_at(&|n| matches!(n, "SQLERRM" | "SQLERRML" | "SQLERRMC")),
             // A program which only moves or passes all of it goes on: what is not known is marked so, and only a look at it ends the program.
             // So does one which gets it from the program which calls: that one can look at it by names of its own.

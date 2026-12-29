@@ -388,7 +388,7 @@ impl Machine<'_> {
             return Some(Err(not_yet("=> outside of a qualified expression")));
         }
         Some(match self.designate(e)? {
-            Designated::Path(p) => self.path_value(&p).cloned(),
+            Designated::Path(p) => self.path_value(&p).cloned().and_then(|v| self.known(v, &p.head)),
             Designated::Method { path, collection, name, arguments } => self.method_value(&path, &collection, name, arguments, e.at),
             Designated::Constructor { ty, arguments, .. } => self.constructed(&ty, arguments, e.at),
             Designated::Wrong { message, .. } => Err(Stop::Refused(format!("{message}, which the compilation tells"))),
@@ -410,6 +410,9 @@ impl Machine<'_> {
 
     fn path_value(&mut self, p: &Path) -> Done<&Value> {
         let keys = self.keys(p)?;
+        if self.crosses_undefined(p, &keys, true) {
+            self.look(p.place)?;
+        }
         let mut v = &self.variable(p.place).value;
         for (s, k) in p.steps.iter().zip(&keys) {
             v = match (s, k, v) {
@@ -421,11 +424,132 @@ impl Machine<'_> {
         Ok(v)
     }
 
+    /// Whether it designates a part of a bind variable: an element of a host table.
+    pub(super) fn is_of_bind(&self, e: &Expr) -> bool {
+        matches!(self.designate(e), Some(Designated::Path(Path { place: Place::Bind(_), .. })))
+    }
+
+    /// Whether a part on the way of a path is undefined ([`Value::Undefined`]), or with `last` what it designates. Not whether
+    /// a part of that is.
+    fn crosses_undefined(&self, p: &Path, keys: &[Option<Key>], last: bool) -> bool {
+        if !self.session.undefined_left {
+            return false;
+        }
+        let mut v = &self.variable(p.place).value;
+        for (s, k) in p.steps.iter().zip(keys) {
+            v = match (s, k, v) {
+                (_, _, Value::Undefined(_)) => return true,
+                (Step::Field(i), _, Value::Record(fields)) => &fields[*i],
+                (Step::Element(c, e), Some(k), v) => match collections::element(c, v, k, e.at) {
+                    Ok(v) => v,
+                    Err(_) => return false,
+                },
+                _ => return false,
+            };
+        }
+        last && matches!(v, Value::Undefined(_))
+    }
+
+    /// Makes the variables of INTO undefined, after a statement which leaves them so (LR 23, 7-2). An element whose index
+    /// calls a function is not looked for again, as the function would run twice: its whole variable is undefined then.
+    pub(super) fn undefine(&mut self, targets: &[Expr]) {
+        self.session.undefined_left = true;
+        for t in targets {
+            let path = match self.designate(t) {
+                Some(Designated::Path(p)) => p,
+                Some(_) => continue,
+                None => {
+                    if let Ok(p) = self.place(t) {
+                        self.variable_mut(p).value.undefine();
+                    }
+                    continue;
+                }
+            };
+            let plain = path.steps.iter().all(|s| match s {
+                Step::Field(_) => true,
+                Step::Element(_, e) => self.calls_nothing(e),
+            });
+            let keys = if plain { self.keys(&path).ok() } else { None };
+            let Some(keys) = keys else {
+                self.variable_mut(path.place).value.undefine();
+                continue;
+            };
+            if self.crosses_undefined(&path, &keys, true) {
+                continue;
+            }
+            let mut v = &mut self.variable_mut(path.place).value;
+            let mut there = true;
+            for (s, k) in path.steps.iter().zip(&keys) {
+                v = match (s, k, v) {
+                    (Step::Field(i), _, Value::Record(fields)) => &mut fields[*i],
+                    (Step::Element(c, e), Some(k), v) if collections::element(c, &*v, k, e.at).is_ok() => match collections::element_mut(c, v, k, Value::Null, e.at) {
+                        Ok(v) => v,
+                        Err(_) => unreachable!("the element is there"),
+                    },
+                    // An element which the statement did not make: there is no value to be undefined.
+                    (_, _, v) => {
+                        there = false;
+                        v
+                    }
+                };
+                if !there {
+                    break;
+                }
+            }
+            if there {
+                v.undefine();
+            }
+        }
+    }
+
+    fn calls_nothing(&self, e: &Expr) -> bool {
+        match &e.kind {
+            ExprKind::Number(_) | ExprKind::Text(_) | ExprKind::Bind(_) => true,
+            ExprKind::Name(n) => self.find(n).is_some(),
+            ExprKind::Unary(_, v) => self.calls_nothing(v),
+            ExprKind::Binary { left, right, .. } => self.calls_nothing(left) && self.calls_nothing(right),
+            _ => false,
+        }
+    }
+
+    /// Before a variable is read: where a part of it is undefined, the block ends (UPL002), or takes what was left
+    /// (`Options::undefined_into`).
+    pub(super) fn look(&mut self, p: Place) -> Done<()> {
+        if !self.session.undefined_left || !self.variable(p).value.has_undefined() {
+            return Ok(());
+        }
+        let name = self.variable(p).name.clone();
+        self.taken_as_left(&name)?;
+        self.variable_mut(p).value.define();
+        Ok(())
+    }
+
+    /// The same for a value which was read of the variable `name`.
+    pub(super) fn known(&mut self, mut v: Value, name: &str) -> Done<Value> {
+        if self.session.undefined_left && v.has_undefined() {
+            self.taken_as_left(name)?;
+            v.define();
+        }
+        Ok(v)
+    }
+
+    fn taken_as_left(&mut self, name: &str) -> Done<()> {
+        if let Some(why) = &self.options.undefined_into {
+            return Err(Stop::Refused(format!("not supported: the block reads {name}, but {why}")));
+        }
+        self.session.undefined_taken = true;
+        Ok(())
+    }
+
     /// Changes what a path designates, by `change`, after the value to assign was evaluated: an
     /// element which an associative array does not have yet is made with the initial value of its
     /// type (measured: a(1).f := 5 of a record with a field g := 7 gives a(1).g = 7).
-    fn change_path(&mut self, p: &Path, change: impl FnOnce(&mut Value) -> Done<()>) -> Done<()> {
+    /// `replaces`: what was there before does not count.
+    fn change_path(&mut self, p: &Path, replaces: bool, change: impl FnOnce(&mut Value) -> Done<()>) -> Done<()> {
         let keys = self.keys(p)?;
+        if self.crosses_undefined(p, &keys, !replaces) {
+            self.look(p.place)?;
+        }
         let mut fills = Vec::new();
         for s in &p.steps {
             fills.push(match s {
@@ -452,7 +576,7 @@ impl Machine<'_> {
         // An element is rounded, as a variable is; a field of what is not the subprogram's own is not.
         let element = matches!(p.steps.last(), Some(Step::Element(..)));
         let straight = if element { None } else { self.straight_target(p.place, &p.ty) };
-        Some(self.value_for(value, &p.ty, straight).and_then(|v| fitted_from(v, from.as_ref(), &p.ty, p.not_null, at)).and_then(|v| self.change_path(&p, |place| {
+        Some(self.value_for(value, &p.ty, straight).and_then(|v| fitted_from(v, from.as_ref(), &p.ty, p.not_null, at)).and_then(|v| self.change_path(&p, true, |place| {
             *place = v;
             Ok(())
         })))
@@ -462,7 +586,7 @@ impl Machine<'_> {
     /// collection, as a column of a SELECT INTO; `None` if the target is no such part.
     pub(super) fn assign_path_value(&mut self, target: &Expr, v: Value, at: Pos) -> Option<Done<()>> {
         let Designated::Path(p) = self.designate(target)? else { return Some(Err(Stop::Refused("this target of an assignment".into()))) };
-        Some(fitted(v, &p.ty, p.not_null, at).and_then(|v| self.change_path(&p, |place| {
+        Some(fitted(v, &p.ty, p.not_null, at).and_then(|v| self.change_path(&p, true, |place| {
             *place = v;
             Ok(())
         })))
@@ -475,7 +599,7 @@ impl Machine<'_> {
         for a in arguments {
             values.push(self.value(a)?);
         }
-        self.change_path(&path, |v| collections::procedure(&collection, v, &name.text, &values, at))
+        self.change_path(&path, false, |v| collections::procedure(&collection, v, &name.text, &values, at))
     }
 
     fn method_value(&mut self, path: &Path, c: &CollectionType, name: &Name, arguments: &[Expr], at: Pos) -> Done<Value> {

@@ -443,6 +443,14 @@ pub trait Database {
     /// The next `n` rows of an open cursor, each fetched when it is wanted; fewer when there are
     /// no more. `into` as of [`Database::scroll`].
     fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<Cell>>>;
+    /// [`Database::fetch`] for host tables: with an error, the rows before the one which it stopped at too ("An error is
+    /// detected while processing a row", Pro*COBOL Programmer's Guide 10.2, 7-6).
+    fn fetch_until_error(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> (Vec<Vec<Cell>>, Answered<()>) {
+        match self.fetch(cursor, n, into) {
+            Ok(rows) => (rows, Ok(())),
+            Err(e) => (Vec::new(), Err(e)),
+        }
+    }
     fn close(&mut self, cursor: &str) -> Answered<()>;
     fn commit(&mut self) -> Answered<()>;
     fn rollback(&mut self) -> Answered<()>;
@@ -476,6 +484,14 @@ pub trait Database {
     /// OUT or IN OUT of CHAR whose argument is a text of another type, which no manual tells. The others do nothing with it: Oracle
     /// has a length for it.
     fn out_char(&mut self, _decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {}
+    /// The decision at UPL002, before each statement: whether the interpreter of PL/SQL takes what a statement left in a variable of
+    /// INTO whose value the pages call undefined. The others do nothing with it: Oracle has a value there.
+    fn undefined_into(&mut self, _decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {}
+    /// After a block of the interpreter of PL/SQL: which of its bind variables, from 0, have no defined value (UPL002), where that
+    /// is refused. Taken, so that a second call gives none.
+    fn undefined_binds(&mut self) -> Vec<usize> {
+        Vec::new()
+    }
     /// After a block of the interpreter of PL/SQL: the bytes of a value which it gave a text bind
     /// variable, and the bytes of the bind of the client to which it cut it, as Oracle does where
     /// NLS_LANG is not the database character set (USQ056, `to_database::usq056_after`). Taken, so
@@ -1010,6 +1026,11 @@ impl Database for Logged {
         self.inner.fetch(cursor, n, into)
     }
 
+    fn fetch_until_error(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> (Vec<Vec<Cell>>, Answered<()>) {
+        self.log(vec![Json::Text("fetch"), Json::Text(cursor), Json::Number(n as u64), locators_json(into)]);
+        self.inner.fetch_until_error(cursor, n, into)
+    }
+
     fn close(&mut self, cursor: &str) -> Answered<()> {
         self.log(vec![Json::Text("close"), Json::Text(cursor)]);
         self.inner.close(cursor)
@@ -1055,6 +1076,12 @@ impl Database for Logged {
 
     fn out_char(&mut self, decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {
         self.inner.out_char(decided)
+    }
+    fn undefined_into(&mut self, decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {
+        self.inner.undefined_into(decided)
+    }
+    fn undefined_binds(&mut self) -> Vec<usize> {
+        self.inner.undefined_binds()
     }
 
     fn compiled_with_errors(&mut self) -> bool {

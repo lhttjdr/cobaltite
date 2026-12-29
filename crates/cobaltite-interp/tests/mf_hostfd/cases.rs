@@ -31,7 +31,7 @@ fn ran_by(source: &str, levels: &[&str]) -> Ran {
 }
 
 const HOSTFD: &str = "$SET HOSTFD";
-const BOTH: [&str; 2] = ["UFI039=unguaranteed", "UFI040=unguaranteed"];
+const ALL: [&str; 3] = ["UFI039=unguaranteed", "UFI040=unguaranteed", "UFI041=unguaranteed"];
 
 /// A program with the sequential file F of the record FR, 05 FA PIC X(3) and 05 FB PIC X(3), and FILE STATUS S.
 fn file_program(head: &str, data: &str, procedure: &str) -> String {
@@ -57,17 +57,17 @@ fn refused_lowering(source: &str, levels: &[&str]) -> String {
     r.ended.unwrap_or_else(|| panic!("ended well: {}\n{source}", r.out))
 }
 
-/// With both points unguaranteed the lowering takes the program; what comes after is no refusal of HOSTFD.
+/// With the three points unguaranteed the lowering takes the program; what comes after is no refusal of HOSTFD.
 fn accepted_at_lowering(r: &Ran, source: &str) {
     assert!(r.ended.as_deref().is_none_or(|t| !t.contains("HOSTFD") && !t.contains("UFI039") && !t.contains("UFI040")), "{:?}\n{source}", r.ended);
 }
 
 /// HRCDRHCDIR8S: the items which the SELECT and FD clauses name in a record area which is there only while its file
-/// is open are refused at lowering unless both points are unguaranteed: the RELATIVE KEY, the item of RECORD DEPENDING
+/// is open are refused at lowering unless the three points are unguaranteed: the RELATIVE KEY, the item of RECORD DEPENDING
 /// ON, the item which ASSIGN names, and the items of LINAGE (also inside an expression).
 #[test]
 fn items_of_select_and_fd_hrcdrhcdir8s() {
-    let levels: [&[&str]; 3] = [&[], &["UFI039=unguaranteed"], &["UFI040=unguaranteed"]];
+    let levels: [&[&str]; 4] = [&[], &["UFI039=unguaranteed"], &["UFI040=unguaranteed"], &["UFI039=unguaranteed", "UFI040=unguaranteed"]];
     for (what, program, phrase) in [
         (
             "RELATIVE KEY",
@@ -113,7 +113,7 @@ fn items_of_select_and_fd_hrcdrhcdir8s() {
             let text = refused_lowering(&program, level);
             assert!(text.contains(phrase), "{what} {level:?}: {text}");
         }
-        accepted_at_lowering(&ran_by(&program, &BOTH), &program);
+        accepted_at_lowering(&ran_by(&program, &ALL), &program);
     }
 }
 
@@ -160,8 +160,8 @@ fn area_outside_open_is_ufi039_hrcdrhcdir8s() {
 }
 
 /// HRCDRHCDIR8S: after a successful OPEN nothing has filled the record area, which is UFI040: refused by default,
-/// `unguaranteed` uses the bytes as they are, as without HOSTFD. A READ fills the whole area, the rest of a shorter
-/// record with spaces; after a second OPEN nothing has filled it again.
+/// `unguaranteed` uses the bytes as they are, as without HOSTFD. A READ of a record as long as the area fills it; after a
+/// second OPEN nothing has filled it again.
 #[test]
 fn area_after_open_is_ufi040_hrcdrhcdir8s() {
     let source = file_program(HOSTFD, "", "OPEN OUTPUT F DISPLAY '[' FB ']' CLOSE F");
@@ -180,12 +180,80 @@ fn area_after_open_is_ufi040_hrcdrhcdir8s() {
     assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "[one   ]"), "{:?}", r.ended);
     // `unguaranteed` takes the area as without HOSTFD: what was in it stays.
     let old = file_program(HOSTFD, "", "MOVE 'XYZ' TO FR OPEN OUTPUT F DISPLAY '[' FB ']' CLOSE F");
-    let r = ran_by(&old, &BOTH);
+    let r = ran_by(&old, &ALL);
     assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "[   ]"), "{:?}", r.ended);
     // With UFI039 unguaranteed only, UFI040 still refuses.
     let r = ran_by(&old, &["UFI039=unguaranteed"]);
     let text = r.ended.unwrap_or_else(|| panic!("ended well: {}", r.out));
     assert!(text.starts_with(&ufi040("FB")) && r.out.is_empty(), "{text}: {}", r.out);
+}
+
+/// HRLHLHPDFB02 of Enterprise Developer 2.1, HRLHLHPDFB03 of Visual COBOL 2.3 Update 2: the items beyond the range of the
+/// record which READ gave are undefined, the point UFI041 with HOSTFD (HRCDRHCDIR8S): refused by default where they are
+/// used, spaces with a warning at `unguaranteed`. What the record has, and what the program fills, is used as any other;
+/// the next READ of a whole record fills the area; READ INTO moves only the record; lines are followed by spaces.
+#[test]
+fn rest_after_a_shorter_record_is_ufi041_hrlhlhpdfb02_hrlhlhpdfb03() {
+    let program = |organization: &str, procedure: &str| {
+        format!(
+            "{HOSTFD}\nIDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT F ASSIGN TO '@/f.dat' ORGANIZATION {organization} FILE STATUS S.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD F RECORD VARYING FROM 3 TO 6.\n01 FR.\n 05 FA PIC X(3).\n 05 FB PIC X(3).\n01 GR PIC X(3).\n\
+             WORKING-STORAGE SECTION.\n01 S PIC XX.\n01 W PIC X(6) VALUE ALL '*'.\nPROCEDURE DIVISION.\n\
+             OPEN OUTPUT F MOVE 'one' TO GR WRITE GR MOVE 'twotwo' TO FR WRITE FR CLOSE F OPEN INPUT F READ F\n{procedure}\n CLOSE F STOP RUN.\n"
+        )
+    };
+    let place = |item: &str| format!("not supported: {item} is used, but READ left it undefined, as the record of F was shorter (HOSTFD, HRLHLHPDFB02) (UFI041 ");
+    for (procedure, item, accepted) in [
+        ("DISPLAY '[' FB ']'", "FB", "[   ]"),
+        ("DISPLAY '[' FR ']'", "FR", "[one   ]"),
+        ("IF FB = SPACES DISPLAY 'spaces'", "FB", "spaces"),
+    ] {
+        for level in [&[] as &[&str], &["UFI041=measured"], &["UFI039=unguaranteed", "UFI040=unguaranteed"]] {
+            let r = ran_by(&program("SEQUENTIAL", procedure), level);
+            let text = r.ended.unwrap_or_else(|| panic!("{procedure} {level:?} ended well: {}", r.out));
+            assert!(text.starts_with(&place(item)) && r.out.is_empty(), "{procedure} {level:?}: {text}: {}", r.out);
+        }
+        let r = ran_by(&program("SEQUENTIAL", procedure), &["UFI041=unguaranteed"]);
+        assert_eq!((r.ended.as_deref(), r.out.as_str(), r.noticed), (None, accepted, vec!["UFI041".to_string()]), "{procedure}: {:?}", r.ended);
+        // Without HOSTFD, the default: spaces, and no message.
+        let r = ran_by(&program("SEQUENTIAL", procedure).replace(HOSTFD, "$SET NOHOSTFD"), &[]);
+        assert_eq!((r.ended.as_deref(), r.out.as_str(), r.noticed), (None, accepted, vec![]), "{procedure}: {:?}", r.ended);
+    }
+    for (organization, procedure, shown) in [
+        ("SEQUENTIAL", "DISPLAY '[' FA ']'", "[one]"),
+        ("SEQUENTIAL", "MOVE 'xyz' TO FB DISPLAY '[' FR ']'", "[onexyz]"),
+        ("SEQUENTIAL", "READ F DISPLAY '[' FR ']'", "[twotwo]"),
+        ("LINE SEQUENTIAL", "DISPLAY '[' FR ']'", "[one   ]"),
+    ] {
+        let r = ran_by(&program(organization, procedure), &[]);
+        assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, shown), "{organization} {procedure}: {:?}", r.ended);
+    }
+    let into = program("SEQUENTIAL", "DISPLAY '[' W ']'").replace("OPEN INPUT F READ F\n", "OPEN INPUT F READ F INTO W\n");
+    let r = ran_by(&into, &[]);
+    assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "[one   ]"), "{:?}", r.ended);
+    // RECORD VARYING DEPENDING ON L: L has the length of the record, and FR(1:L) is the record alone.
+    let depending = |procedure: &str| {
+        program("SEQUENTIAL", procedure)
+            .replace("FROM 3 TO 6.", "FROM 3 TO 6 DEPENDING ON L.")
+            .replace("01 S PIC XX.", "01 S PIC XX.\n01 L PIC 9(4) COMP-5.")
+            .replace("MOVE 'one' TO GR WRITE GR", "MOVE 3 TO L MOVE 'one' TO GR WRITE GR MOVE 6 TO L")
+    };
+    let r = ran_by(&depending("DISPLAY '[' FR(1:L) ']' MOVE FR(1:L) TO W DISPLAY '[' W ']'"), &[]);
+    assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "[one] [one   ]"), "{:?}", r.ended);
+    let r = ran_by(&depending("DISPLAY '[' FR(1:L) ']' DISPLAY '[' FR ']'"), &[]);
+    assert!(r.ended.as_deref().is_some_and(|t| t.starts_with(&place("FR"))) && r.out == "[one]", "{:?} {}", r.ended, r.out);
+    // MOVE of the record takes the marks along, and the end is where the copy is looked at; in a program with a STRING anywhere the MOVE is
+    // the look already.
+    for (moves, item, out) in [
+        ("MOVE FR TO W DISPLAY 'moved' DISPLAY '[' W ']'", "W", "moved"),
+        ("MOVE FR TO W DISPLAY 'moved' DISPLAY '[' W ']' STRING 'a' DELIMITED BY SIZE INTO S", "FR", ""),
+    ] {
+        let r = ran_by(&program("SEQUENTIAL", moves), &[]);
+        assert!(r.ended.as_deref().is_some_and(|t| t.contains(&format!("{item} is used, but READ left it undefined"))) && r.out == out, "{moves}: {:?} {}", r.ended, r.out);
+        let r = ran_by(&program("SEQUENTIAL", moves), &["UFI041=unguaranteed"]);
+        assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "moved [one   ]"), "{moves}: {:?}", r.ended);
+    }
 }
 
 /// HRCDRHCDIR8S: UFI040 also for what a statement reads whose changes are not followed: the names and values of ACCEPT and
@@ -279,9 +347,9 @@ fn what_set_reads_is_ufi040_hrcdrhcdir8s() {
         let r = ran_by(&of_record(&format!("{filling} {statement}")), &[]);
         assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "on"), "{statement}");
     }
-    let r = ran_by(&of_record("SET P TO FP"), &BOTH);
+    let r = ran_by(&of_record("SET P TO FP"), &ALL);
     assert_eq!((r.ended.as_deref(), r.out.as_str(), r.noticed), (None, "on", vec!["UFI040".to_string()]));
-    let r = ran_by(&of_record("SET FP TO NULL SET P TO FP"), &BOTH);
+    let r = ran_by(&of_record("SET FP TO NULL SET P TO FP"), &ALL);
     assert_eq!((r.ended.as_deref(), r.out.as_str(), r.noticed), (None, "on", Vec::<String>::new()));
 }
 
@@ -344,17 +412,17 @@ fn initialize_leaves_filler_undefined_hrcdrhcdir8s() {
     let text = r.ended.unwrap_or_else(|| panic!("ended well: {}", r.out));
     assert!(text.starts_with(&ufi040("FR")) && r.out.is_empty(), "{text}: {}", r.out);
     let filled = program("MOVE 'abcdefgh' TO FR OPEN OUTPUT F INITIALIZE FR DISPLAY '[' FR ']' CLOSE F");
-    let r = ran_by(&filled, &BOTH);
+    let r = ran_by(&filled, &ALL);
     assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "[   def  ]"), "{:?}", r.ended);
 }
 
 /// HRCDRHCDIR8S: what reaches the record area of a file with HOSTFD in ways which are not followed is refused before
-/// anything runs, unless both points are `unguaranteed`: ADDRESS OF an item in it, UNSTRING into one, CALL of one BY
+/// anything runs, unless the three points are `unguaranteed`: ADDRESS OF an item in it, UNSTRING into one, CALL of one BY
 /// REFERENCE, statements for the screen, EXEC CICS, EXEC DLI, INVOKE and XML or JSON with one, a GLOBAL file used by a
 /// program contained in its own, items of SELECT and DECLARE CURSOR in it.
 #[test]
 fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
-    let levels: [&[&str]; 3] = [&[], &["UFI039=unguaranteed"], &["UFI040=unguaranteed"]];
+    let levels: [&[&str]; 4] = [&[], &["UFI039=unguaranteed"], &["UFI040=unguaranteed"], &["UFI039=unguaranteed", "UFI040=unguaranteed"]];
     // ADDRESS OF an item in the record area.
     let address = file_program(HOSTFD, "01 P POINTER.", "OPEN OUTPUT F SET P TO ADDRESS OF FA DISPLAY 'ok' CLOSE F");
     for level in levels {
@@ -364,7 +432,7 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
             "{level:?}: {text}"
         );
     }
-    let r = ran_by(&address, &BOTH);
+    let r = ran_by(&address, &ALL);
     assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "ok"), "{:?}", r.ended);
 
     // UNSTRING into an item in it.
@@ -373,7 +441,7 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
         let text = refused_lowering(&unstring, level);
         assert!(text.contains("not supported: UNSTRING into FA, whose record area is there only while the file F is open (HOSTFD, HRCDRHCDIR8S)"), "{level:?}: {text}");
     }
-    let r = ran_by(&unstring, &BOTH);
+    let r = ran_by(&unstring, &ALL);
     assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, ""), "{:?}", r.ended);
 
     // CALL which passes an item in it BY REFERENCE.
@@ -386,7 +454,7 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
             "{level:?}: {text}"
         );
     }
-    let r = ran_by(&call, &BOTH);
+    let r = ran_by(&call, &ALL);
     assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, "ok"), "{:?}", r.ended);
 
     // A statement for the screen with an item in it.
@@ -398,7 +466,7 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
             "{level:?}: {text}"
         );
     }
-    accepted_at_lowering(&ran_by(&screen, &BOTH), &screen);
+    accepted_at_lowering(&ran_by(&screen, &ALL), &screen);
     // EXEC CICS with an item in it.
     let cics = file_program(HOSTFD, "", "OPEN OUTPUT F EXEC CICS RETURN COMMAREA(FA) END-EXEC CLOSE F");
     for level in levels {
@@ -408,7 +476,7 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
             "{level:?}: {text}"
         );
     }
-    accepted_at_lowering(&ran_by(&cics, &BOTH), &cics);
+    accepted_at_lowering(&ran_by(&cics, &ALL), &cics);
     // EXEC DLI with an item in it.
     let dli = file_program(HOSTFD, "01 AREA PIC X(10).", "OPEN OUTPUT F EXEC DLI GU USING PCB(2) SEGMENT(CUST) INTO(FA) END-EXEC CLOSE F");
     for level in levels {
@@ -418,14 +486,14 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
             "{level:?}: {text}"
         );
     }
-    accepted_at_lowering(&ran_by(&dli, &BOTH), &dli);
+    accepted_at_lowering(&ran_by(&dli, &ALL), &dli);
     // INVOKE with an item in it.
     let invoke = file_program(HOSTFD, "01 O OBJECT REFERENCE.", "OPEN OUTPUT F INVOKE O \"m\" USING FA CLOSE F");
     for level in levels {
         let text = refused_lowering(&invoke, level);
         assert!(text.contains("not supported: INVOKE with FA, whose record area is there only while the file F is open (HOSTFD, HRCDRHCDIR8S)"), "{level:?}: {text}");
     }
-    accepted_at_lowering(&ran_by(&invoke, &BOTH), &invoke);
+    accepted_at_lowering(&ran_by(&invoke, &ALL), &invoke);
 
     // A condition with ADDRESS OF an item in the record area.
     let condition = file_program(HOSTFD, "01 P POINTER.", "IF ADDRESS OF FA = P DISPLAY 'same' END-IF");
@@ -436,7 +504,7 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
             "{level:?}: {text}"
         );
     }
-    accepted_at_lowering(&ran_by(&condition, &BOTH), &condition);
+    accepted_at_lowering(&ran_by(&condition, &ALL), &condition);
 
     // UNSTRING into an item in it, and into its DELIMITER IN or COUNT IN item.
     let unstring_in = format!(
@@ -535,7 +603,7 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
         );
     }
     let markup_ran = file_program(HOSTFD, "01 D PIC X(20).", "MOVE 'abc' TO FR OPEN OUTPUT F XML GENERATE D FROM FR CLOSE F");
-    let r = ran_by(&markup_ran, &BOTH);
+    let r = ran_by(&markup_ran, &ALL);
     assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, ""), "{:?}", r.ended);
 
     // A GLOBAL file of the program around this one, used in a program inside it: by a field, a condition-name
@@ -555,7 +623,7 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
                 "{statement} {level:?}: {text}"
             );
         }
-        let r = ran_by(&global, &BOTH);
+        let r = ran_by(&global, &ALL);
         assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, out), "{statement}: {:?}", r.ended);
     }
 
@@ -579,7 +647,7 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
                 "{statement} {level:?}: {text}"
             );
         }
-        let r = ran_by(&nested(statement), &BOTH);
+        let r = ran_by(&nested(statement), &ALL);
         assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, out), "{statement}: {:?}", r.ended);
     }
     // The length of an item is known without the record area, but not that of a part whose length is in it.
@@ -604,7 +672,7 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
         let text = refused_lowering(&status, level);
         assert!(text.contains("not supported: the FILE STATUS item S, which is in the record area of F, there only while F is open (HOSTFD, HRCDRHCDIR8S)"), "{level:?}: {text}");
     }
-    let r = ran_by(&status, &BOTH);
+    let r = ran_by(&status, &ALL);
     assert_eq!((r.ended.as_deref(), r.out.as_str()), (None, ""), "{:?}", r.ended);
 
     // A host variable of DECLARE CURSOR in it.
@@ -617,7 +685,7 @@ fn hostfd_refuses_what_is_not_followed_hrcdrhcdir8s() {
         );
     }
     // Both points unguaranteed: the lowering takes it.
-    let r = ran_by(&cursor, &BOTH);
+    let r = ran_by(&cursor, &ALL);
     assert!(r.ended.as_deref().is_none_or(|t| !t.contains("HOSTFD") && !t.contains("UFI039") && !t.contains("UFI040")), "{:?}", r.ended);
 
     // The levels alone do not matter when the record area is not reached by what is refused.

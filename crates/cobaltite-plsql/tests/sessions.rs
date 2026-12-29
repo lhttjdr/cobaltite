@@ -916,3 +916,151 @@ fn a_clob_opens_a_cursor() {
     let freed = run("DECLARE Q CLOB := 'SELECT N FROM T'; R SYS_REFCURSOR; BEGIN DBMS_LOB.FREETEMPORARY(Q); OPEN R FOR Q; END;", &mut [], &mut sql, &mut Session::default(), &Options::default());
     assert!(matches!(&freed, Err(Failed::Database { code: 22275, .. })), "{freed:?}");
 }
+
+/// Rows for each statement, by a word in it.
+struct Rows(Vec<(&'static str, Vec<Vec<Bind>>)>, usize);
+
+impl Rows {
+    fn of(&self, text: &str) -> Vec<Vec<Bind>> {
+        self.0.iter().find(|(word, _)| text.to_uppercase().contains(word)).map(|(_, rows)| rows.clone()).unwrap_or_default()
+    }
+}
+
+impl cobaltite_plsql::Sql for Rows {
+    fn parse(&mut self, text: &str) -> cobaltite_plsql::Answered<cobaltite_plsql::Checked> {
+        // The queries of Example 12-3, each with a column of VARCHAR2.
+        if text.to_uppercase().contains("FROM USER_") {
+            return Ok(cobaltite_plsql::Checked::Statement { columns: vec![1] });
+        }
+        Err(Failed::Refused("not supported without a database: parsing a statement of SQL".into()))
+    }
+    fn execute(&mut self, s: &cobaltite_plsql::Statement) -> cobaltite_plsql::Answered<cobaltite_plsql::Executed> {
+        let rows = self.of(s.written);
+        let count = rows.len() as u64;
+        Ok(cobaltite_plsql::Executed { rows, count })
+    }
+    fn execute_returning(&mut self, s: &cobaltite_plsql::Statement, _: &[cobaltite_plsql::ReturnKind], _: u64) -> cobaltite_plsql::Answered<(u64, Vec<Vec<Bind>>)> {
+        let rows = self.of(s.written);
+        Ok((rows.len() as u64, rows))
+    }
+    fn open(&mut self, _: &cobaltite_plsql::Statement) -> cobaltite_plsql::Answered<u64> {
+        self.1 = 0;
+        Ok(1)
+    }
+    fn fetch(&mut self, _: u64) -> cobaltite_plsql::Answered<Option<Vec<Bind>>> {
+        self.1 += 1;
+        Ok(self.of("CURSOR").get(self.1 - 1).cloned())
+    }
+    fn close(&mut self, _: u64) -> cobaltite_plsql::Answered<()> {
+        Ok(())
+    }
+}
+
+/// PL/SQL Language Reference 23, 7-2: "After a FETCH or SELECT statement raises an exception, the values of the define variables after that
+/// statement are undefined. After a DML statement that affects zero rows, the values of the OUT bind variables are undefined, unless the DML
+/// statement is a BULK or multiple-row operation." The block ends where it reads one, by default; with `undefined_into` None it takes
+/// what was left, with a sign of it (UPL002). One which gets a value first, or is never read, is no matter.
+#[test]
+fn variables_of_into_undefined_7_2() {
+    let measured = Options { undefined_into: None, ..Options::default() };
+    let text = |t: &str| vec![Bind { value: Some(t.into()), kind: BindKind::Text }];
+    let run_with = |options: &Options, block: &str| {
+        let mut sql = Rows(vec![("NONE", vec![]), ("TWO", vec![text("one"), text("two")]), ("LONG", vec![text("too long")]), ("CURSOR", vec![text("a"), text("too long")])], 0);
+        let mut binds = vec![Bind { value: Some("before".into()), kind: BindKind::Text }];
+        let mut session = Session::default();
+        let done = run(block, &mut binds, &mut sql, &mut session, options);
+        (done.map(|_| binds[0].value.clone().unwrap_or("NULL".into())), session.undefined_taken, session.undefined_binds.clone())
+    };
+    let reads = |declared: &str, statement: &str, read: &str| format!("DECLARE V VARCHAR2(3) := 'x'; {declared} BEGIN BEGIN {statement}; EXCEPTION WHEN OTHERS THEN NULL; END; :1 := {read}; END;");
+    let record = "TYPE R IS RECORD (A VARCHAR2(3) := 'x', B VARCHAR2(3) := 'b'); W R; TYPE L IS TABLE OF VARCHAR2(3) INDEX BY PLS_INTEGER; C L; TYPE X IS TABLE OF PLS_INTEGER INDEX BY PLS_INTEGER; IDX X; I PLS_INTEGER := 1; CURSOR K IS SELECT S FROM CURSOR_T;";
+    for (statement, read, left) in [
+        ("SELECT S INTO V FROM TWO", "V", "one"),
+        ("SELECT S INTO V FROM LONG", "V", "x"),
+        ("SELECT S INTO V FROM LONG", "NVL(V, 'null') || '!'", "x!"),
+        ("SELECT S INTO W.A FROM LONG", "W.A", "x"),
+        ("C(1) := 'c'; SELECT S INTO C(I) FROM LONG", "C(1)", "c"),
+        ("SELECT S INTO C(1) FROM TWO", "C(1)", "one"),
+        ("EXECUTE IMMEDIATE 'SELECT S FROM TWO' INTO V", "V", "one"),
+        ("OPEN K; FETCH K INTO V; FETCH K INTO V", "V", "a"),
+        // NO_DATA_FOUND of a subscript is none of a SELECT without a row, also where the statement before it found none (SQL%ROWCOUNT 0).
+        ("C(1) := 'c'; OPEN K; UPDATE NONE SET S = 'x'; FETCH K INTO C(IDX(9))", "C(1)", "c"),
+        ("C(1) := 'c'; UPDATE NONE SET S = 'x'; SELECT S INTO C(IDX(9)) FROM TWO", "C(1)", "c"),
+        ("C(1) := 'c'; UPDATE NONE SET S = 'x'; EXECUTE IMMEDIATE 'SELECT S FROM TWO' INTO C(IDX(9))", "C(1)", "c"),
+        ("UPDATE NONE SET S = 'x' RETURNING S INTO V", "V", "x"),
+        ("EXECUTE IMMEDIATE 'UPDATE NONE SET S = 1 RETURNING S INTO :V' RETURNING INTO V", "V", "x"),
+    ] {
+        let block = reads(record, statement, read);
+        assert_eq!(run_with(&measured, &block), (Ok(left.into()), true, vec![]), "{block}");
+        let (done, taken, _) = run_with(&Options::default(), &block);
+        assert!(matches!(&done, Err(Failed::Refused(m)) if m.contains("not supported: the block reads ") && m.contains(cobaltite_plsql::UNDEFINED_INTO)) && !taken, "{block}: {done:?}");
+    }
+    // Without a row a SELECT leaves what the variable had (Example 12-3, 12-8). Not read at all, another part of the same variable, and
+    // what is no such statement: no point.
+    for (statement, read, value) in [
+        ("SELECT S INTO V FROM NONE", "V", "x"),
+        ("SELECT S INTO W.A FROM NONE", "W.A", "x"),
+        ("C(1) := 'c'; SELECT S INTO C(I) FROM NONE", "C(1)", "c"),
+        ("EXECUTE IMMEDIATE 'SELECT S FROM NONE' INTO V", "V", "x"),
+        ("SELECT S INTO V FROM LONG", "'done'", "done"),
+        ("SELECT S INTO W.A FROM LONG", "W.B", "b"),
+        ("C(1) := 'c'; C(2) := 'd'; SELECT S INTO C(1) FROM LONG", "C(2) || C.COUNT", "d2"),
+        ("OPEN K; FETCH K INTO V", "V", "a"),
+        ("UPDATE TWO SET S = 'x'", "V", "x"),
+    ] {
+        let block = reads(record, statement, read);
+        assert_eq!(run_with(&Options::default(), &block), (Ok(value.into()), false, vec![]), "{block}");
+    }
+    let assigned = "DECLARE V VARCHAR2(3); BEGIN SELECT S INTO V FROM TWO; EXCEPTION WHEN TOO_MANY_ROWS THEN V := 'new'; :1 := V; END;";
+    assert_eq!(run_with(&Options::default(), assigned), (Ok("new".into()), false, vec![]));
+    // An OUT parameter hands it on without a look at it; the caller ends where it reads it.
+    let out = |rest: &str| {
+        format!(
+            "DECLARE N VARCHAR2(3); F BOOLEAN; PROCEDURE P(X OUT VARCHAR2, FOUND OUT BOOLEAN) IS BEGIN FOUND := TRUE; SELECT S INTO X FROM LONG; \
+             EXCEPTION WHEN OTHERS THEN FOUND := FALSE; END; BEGIN P(N, F); {rest} END;"
+        )
+    };
+    let guarded = out("IF F THEN :1 := N; ELSE :1 := 'none'; END IF;");
+    assert_eq!(run_with(&Options::default(), &guarded), (Ok("none".into()), false, vec![]));
+    let (done, ..) = run_with(&Options::default(), &out(":1 := N;"));
+    assert!(matches!(&done, Err(Failed::Refused(m)) if m.contains("the block reads N, but ")), "{done:?}");
+    // A bind variable: the caller is told which one is undefined at the end.
+    let bind = "BEGIN SELECT S INTO :1 FROM TWO; EXCEPTION WHEN TOO_MANY_ROWS THEN NULL; END;";
+    assert_eq!(run_with(&Options::default(), bind), (Ok("before".into()), false, vec![0]));
+    // Without a row it is known: what it had.
+    let bind = "BEGIN SELECT S INTO :1 FROM NONE; EXCEPTION WHEN NO_DATA_FOUND THEN :1 := :1 || '!'; END;";
+    assert_eq!(run_with(&Options::default(), bind), (Ok("before!".into()), false, vec![]));
+    // After TOO_MANY_ROWS it is as it was, also where the block reads it (measured: cases/sql.toml).
+    for into in ["SELECT S INTO :1 FROM TWO", "EXECUTE IMMEDIATE 'SELECT S FROM TWO' INTO :1"] {
+        let block = format!("DECLARE V VARCHAR2(9); BEGIN {into}; EXCEPTION WHEN TOO_MANY_ROWS THEN V := :1; :1 := V || '!'; END;");
+        assert_eq!(run_with(&measured, &block), (Ok("before!".into()), true, vec![]), "{block}");
+        // An element of a host table was not measured: refused at `measured`, undefined at the default.
+        for (options, refused) in [(&measured, true), (&Options::default(), false)] {
+            let mut sql = Rows(vec![("TWO", vec![text("one"), text("two")])], 0);
+            let mut binds = vec![BlockBind::Table { kind: TableKind::Varchar2, elements: vec![Some("a".into())] }];
+            let block = format!("BEGIN {}; EXCEPTION WHEN TOO_MANY_ROWS THEN NULL; END;", into.replace(":1", ":1(1)"));
+            let done = run_block(&block, &mut binds, &mut sql, &mut Session::default(), options);
+            let told = matches!(&done, Err(Failed::Refused(m)) if m.contains("TOO_MANY_ROWS of a SELECT INTO an element of a bind variable"));
+            assert_eq!((told, done.is_ok()), (refused, !refused), "{block}: {done:?}");
+        }
+    }
+}
+
+/// PL/SQL Language Reference 23, Example 12-3 "Single Exception Handler for Multiple Exceptions", 12-8 (12-7 of 21; Example 11-3 of 11.2,
+/// 11-6): the handler of NO_DATA_FOUND displays the variable of INTO, which the results of the page show with the value it had before. Without its
+/// AUTHID DEFINER, the default, which is not supported yet.
+#[test]
+fn single_handler_for_multiple_exceptions_12_8() {
+    let mut sql = Rows(vec![], 0);
+    let mut session = Session::default();
+    let example = "CREATE OR REPLACE PROCEDURE select_item (t_column VARCHAR2, t_name VARCHAR2) IS temp VARCHAR2(30); BEGIN \
+        temp := t_column; SELECT COLUMN_NAME INTO temp FROM USER_TAB_COLS WHERE TABLE_NAME = UPPER(t_name) AND COLUMN_NAME = UPPER(t_column); \
+        temp := t_name; SELECT OBJECT_NAME INTO temp FROM USER_OBJECTS WHERE OBJECT_NAME = UPPER(t_name) AND OBJECT_TYPE = 'TABLE'; \
+        EXCEPTION WHEN NO_DATA_FOUND THEN DBMS_OUTPUT.PUT_LINE ('No Data found for SELECT on ' || temp); \
+        WHEN OTHERS THEN DBMS_OUTPUT.PUT_LINE ('Unexpected error'); RAISE; END;";
+    create(example, &mut sql, &mut session, &Options::default()).unwrap();
+    for (item, printed) in [("departments", "No Data found for SELECT on departments"), ("emp", "No Data found for SELECT on emp")] {
+        let block = format!("BEGIN DBMS_OUTPUT.ENABLE; select_item('{item}', 'last_name'); END;");
+        run(&block, &mut [], &mut sql, &mut session, &Options::default()).unwrap_or_else(|e| panic!("{item}: {e:?}"));
+        assert_eq!(get_line(&mut session), (Some(printed.into()), Some("0".into())));
+    }
+}

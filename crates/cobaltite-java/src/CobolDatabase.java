@@ -47,6 +47,8 @@ final class CobolDatabase {
         String parsed;
         /** Why `offset` counts in another text than Cobaltite's own, which the Java runtime sent instead (a wrapping), or null. */
         String rewritten;
+        /** `Database::fetch_until_error`: the rows of a fetch before the one at which this error stopped it. */
+        transient List<List<CobolDescription.Cell>> before = new ArrayList<>();
 
         Failed(Integer code, String message) {
             super(message, null, false, false);
@@ -3512,7 +3514,9 @@ final class CobolDatabase {
                         out.add(row);
                     }
                 } catch (SQLException e) {
-                    throw failed(withoutBlockLines(e));
+                    Failed f = failed(withoutBlockLines(e));
+                    f.before = out;
+                    throw f;
                 }
                 return out;
             }
@@ -3525,7 +3529,14 @@ final class CobolDatabase {
                     out.add(row(rows, into, open.nationals, open.raws, open.hexed, open.raw, open.variable, kept, out.size()));
                 }
             } catch (SQLException e) {
-                throw failed(e);
+                Failed f = failed(e);
+                f.before = out;
+                keepLobs(at, kept);
+                throw f;
+            } catch (Failed f) {
+                f.before = out;
+                keepLobs(at, kept);
+                throw f;
             }
             keepLobs(at, kept);
             return out;

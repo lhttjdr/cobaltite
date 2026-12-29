@@ -2,11 +2,16 @@
 //! filled since OPEN with HOSTFD (HRCDRHCDIR8S), by the rules of `cobaltite_ir::undefined`, as the
 //! interpreter keeps them. The program calls these functions only if a file of it can have such
 //! bytes; the functions which put something into storage call [`Undefined::defines`] in any case.
+//!
+//! And bytes whose value is not known after a statement of SQL, by the rules of `cobaltite_ir::unknown`, in a run
+//! whose code follows them ([`crate::Meta::follows_not_known`]). The functions which put something into storage and
+//! leave the marks above to the code call [`Undefined::knows`].
 
 use std::ops::Range;
 
 use cobaltite_rules::unspecified::Policy;
 use cobaltite_runtime::undefined::{Marks, Taken};
+use cobaltite_runtime::unknown::Unknown;
 
 use crate::Ctx;
 
@@ -25,6 +30,10 @@ pub(crate) struct Undefined {
     /// [MF] HOSTFD (HRCDRHCDIR8S): where the record area of each file is while it is open, by its
     /// index in [`crate::Meta::files`].
     opened: Vec<Option<Range<usize>>>,
+    /// What is not known after a statement of SQL.
+    unknown: Unknown,
+    /// What is not known of the bytes which the MOVE being executed takes, see [`cbl_not_known_take`].
+    moved: Vec<(Range<usize>, String)>,
 }
 
 impl Undefined {
@@ -51,10 +60,27 @@ impl Undefined {
         if !self.marks.is_empty() {
             self.marks.defines(ptr as usize..ptr as usize + len as usize);
         }
+        self.knows(ptr, len);
     }
 
-    /// Bytes which EXEC SQL reads of storage, as an input host variable: they must not be undefined.
+    /// What is put there is known.
+    pub(crate) fn knows(&mut self, ptr: *const u8, len: u64) {
+        self.unknown.knows(ptr as usize..ptr as usize + len as usize);
+    }
+
+    /// What is there is not known, for this reason.
+    pub(crate) fn not_known(&mut self, range: Range<usize>, why: &str) {
+        self.unknown.mark(range, why);
+    }
+
+    /// Bytes which the runtime reads as `name`: they must be known.
+    pub(crate) fn check_known(&self, ptr: *const u8, len: usize, name: &str) -> Result<(), String> {
+        self.unknown.check(ptr as usize..ptr as usize + len, name)
+    }
+
+    /// Bytes which EXEC SQL reads of storage, as an input host variable: they must be known and not undefined.
     pub(crate) fn check_read(&self, ptr: *const u8, len: usize, name: &str, policy: &Policy) -> Result<(), String> {
+        self.check_known(ptr, len, name)?;
         if self.marks.is_empty() {
             return Ok(());
         }
@@ -145,8 +171,11 @@ pub unsafe extern "C" fn cbl_read_marks(ctx: *mut Ctx) {
     let ctx = &mut *ctx;
     if let Some((start, size, length, file)) = ctx.undefined.read.take() {
         if length < size {
-            let name = ctx.meta.files[file as usize].name.clone();
-            ctx.undefined.marks.mark(start + length..start + size, &name);
+            let (name, rest) = (ctx.meta.files[file as usize].name.clone(), start + length..start + size);
+            match ctx.meta.files[file as usize].area_while_open {
+                true => ctx.undefined.marks.mark_rest(rest, &name),
+                false => ctx.undefined.marks.mark(rest, &name),
+            }
         }
     }
 }
@@ -188,5 +217,47 @@ pub unsafe extern "C" fn cbl_carry_put(ctx: *mut Ctx, ptr: *const u8, len: u64, 
     let u = &mut (*ctx).undefined;
     if !u.taken.is_empty() {
         u.marks.carry(&u.taken, ptr as usize..ptr as usize + len as usize, justified);
+    }
+}
+
+/// Whether something in storage is not known, so that the code has to look at what an operation uses.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_some_not_known(ctx: *mut Ctx) -> bool {
+    !(*ctx).undefined.unknown.is_empty()
+}
+
+/// The bytes of the item `name` are used, which must be known.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_known(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32) {
+    let ctx = &mut *ctx;
+    if let Err(text) = ctx.undefined.check_known(ptr, len as usize, ctx.text(name)) {
+        ctx.fail(&text);
+    }
+}
+
+/// What the code itself, or a program which is called, puts there is known.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_knows(ctx: *mut Ctx, ptr: *const u8, len: u64) {
+    (*ctx).undefined.knows(ptr, len);
+}
+
+/// Before a MOVE which moves on what is not known (`cobaltite_ir::unknown::moved`), of `len` bytes at `ptr`: what is not
+/// known of them.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_not_known_take(ctx: *mut Ctx, ptr: *const u8, len: u64) {
+    let u = &mut (*ctx).undefined;
+    u.moved = u.unknown.taken(&(ptr as usize..ptr as usize + len as usize));
+}
+
+/// After that MOVE put them into the item at `ptr`, `len` long: what was not known is not known there either.
+/// With `whole` it is another form of SQLERRD(3) (`cobaltite_ir::unknown::moves_count`), of which nothing is known.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_not_known_put(ctx: *mut Ctx, ptr: *const u8, len: u64, whole: bool) {
+    let u = &mut (*ctx).undefined;
+    let range = ptr as usize..ptr as usize + len as usize;
+    match u.moved.first() {
+        Some((_, why)) if whole => u.unknown.mark(range, why),
+        Some(_) => u.unknown.put(&u.moved, range),
+        None => {}
     }
 }

@@ -121,9 +121,9 @@ not have one. `statement` can leave out the `FOR :N` before the statement.
 A program which moves the SQLCA as a whole (`MOVE SQLCA TO SAVED`) or passes it to another program (`CALL "ERR" USING SQLCA`) goes on, also after a statement which leaves a field of it not known. It is stopped where something looks at that field.
 
 - In run and Java the bytes of the field are marked, also in the copy and in the program which gets the SQLCA. A look at them ends the program: "S-ROWS is used, but what is in it is not known, as it comes from ...".
-- A compiled program cannot mark bytes. It goes on, and the field has what it had before the statement.
+- A compiled program marks `SQLERRD(3)` of Pro*COBOL in the same way. It does not mark the other fields: it goes on, and the field has what it had before the statement.
 - A look is any use of the field by any name of its storage, and of the SQLCA in another way, as `DISPLAY SQLCA` or `IF SQLCA = ...`. `INITIALIZE SQLCA` and `LENGTH OF SQLCA` are none.
-- A program which itself looks at the field anywhere is stopped at the statement, before the copy.
+- A compiled program which itself looks at one of the other fields anywhere is stopped at the statement, before the copy.
 - DISPLAY and ACCEPT of a screen, EXEC CICS, EXEC DLI, INVOKE, and the statements for JSON, XML and messages end the program only if an item which they read has marked bytes, as `EXEC CICS RETURN ... COMMAREA(SQLCA)`. With other items they go on. Java does the same for INVOKE, JSON and XML; it does not translate the others.
 - LINK and XCTL give the marks of the COMMAREA to the program which they start. For INVOKE each argument has to be known, also one which the method only fills: give it a value first.
 - When a CICS task ends while a START is pending, by RETURN or GOBACK, the CWA and what LOAD with HOLD loaded must have no marked bytes, as the next task gets a copy of them, even if it never looks at them. The run ends with "the CWA is used, but what is in it is not known, as it comes from ...", or "what LOAD loaded of TABLE1 is used, ...". Give the field a value there before the task ends, as `MOVE 0 TO CWA-ROWS`.
@@ -136,6 +136,7 @@ These fields can be not known:
 | all | `SQLSTATE` | an error whose answer in the description has no `sqlstate` |
 | all | `SQLERRD(3)` | `INSERT`, `UPDATE`, `DELETE` or `MERGE` whose answer has no `row-count` |
 | Pro*COBOL | `SQLERRD(3)` | a NULL without an indicator, ORA-01405 (`USQ032`), and SQL-02112 of host tables (`USQ035`) |
+| Pro*COBOL | `SQLERRD(3)` | any other statement which failed (`USQ118`), and `CALL`, `CREATE MATERIALIZED VIEW ... AS SELECT` and `EXPLAIN PLAN` (`USQ119`): [SQLERRD(3) after an error](#sqlerrd3-after-an-error) |
 | Pro*COBOL | `SQLERRMC`, `SQLERRML` | ORA-01405 of the releases for which no manual gives the text (`USQ017`) |
 | Pro*COBOL | `SQLERRD(5)` | the cases of `USQ076` |
 | Pro*COBOL | `SQLSTATE`, `SQLWARN` | [a block which gives a longer text](#texts-which-a-block-gives) |
@@ -155,6 +156,72 @@ There is no warning for HiRDB yet, as the fields which Cobaltite does not fill t
 **What to do.** Nothing, if the copy is only asked for `SQLCODE` and what is always known. Otherwise give `sqlstate`, `row-count` and `parse-offset` in the answers of the description, and an indicator to each host variable which can get a NULL.
 
 Tests: `the_sqlca_as_a_whole_goes_on_until_a_look_8_9`, `the_sqlca_of_the_program_which_calls_8_9`, `the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237`, `the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2`, `the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5` and `fields_of_the_sqlca_by_other_names_of_their_storage`, `json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076` and `invoke_after_sqlerrd5_not_known_8_3_3_4_usq076` (`crates/cobaltite-interp/tests/sql/cases.rs`), `screens_after_sqlerrd5_not_known_8_3_3_4_usq076`, `exec_cics_after_sqlerrd5_not_known_8_3_3_4_usq076`, `exec_dli_after_sqlerrd5_not_known_8_3_3_4_usq076` and `copy_of_an_object_after_sqlerrd5_not_known_8_3_3_4_usq076` (`crates/cobaltite-interp/tests/sql.rs`), `the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237` (`apps/cobaltite-cli/tests/compile.rs`), `a_copy_of_the_sqlca_is_a_warning_of_each_command_8_3_4_5` (`apps/cobaltite-cli/tests/json.rs`).
+
+## SQLERRD(3) after an error
+
+A program of Pro*COBOL which looks at `SQLERRD(3)` after a statement which failed ends there. The guide calls the field "undefined" then (Programmer's Guide 10.2, 8-9; 23, 8-9). The message has the code `USQ118`:
+
+```
+the program looks at SQLERRD(3) after DELETE FROM ORDERS WHERE ID = :ORDER-ID, which failed with SQLCODE -942, after which the guide calls it undefined
+```
+
+- Not after an error of an `INSERT`, `UPDATE`, `DELETE`, `FETCH` or `SELECT INTO` with host tables: it has the rows before that of the error, for `FETCH` with those of the fetches before (7-6), and the host tables have these rows. With answers, `row-count` gives the number, or else the `rows` which the answer has with its error; without both the field is not known. A block of PL/SQL with a host table, also a prepared one, is no such statement, nor is a `FETCH` of a closed cursor, where `USQ077` accepts that: the end is that of `USQ118`.
+- After `CALL`, `CREATE MATERIALIZED VIEW ... AS SELECT` and `EXPLAIN PLAN` which end well the guide does not tell which rows count. The end is the same, with the code `USQ119`.
+- After `CREATE TABLE ... AS SELECT` it has the rows processed (README of Pro*COBOL 10.1 and 11.1, bug 414298, corrected in 8.1.5; releases before did not update the field). The README tells it of `EXECUTE IMMEDIATE`; that the statement itself does the same is our conclusion. `row-count` of the answer gives them, for every release, also those before 8.1.5. The library of the database does not tell them, so the field is not known with a database, and no option accepts a value. With a database `PREPARE` executes such a statement (9-4), so this holds after the `PREPARE`; its `EXECUTE` executes nothing and gives 0.
+- `run`, Java and compiled programs end where the program looks at the field, also in a copy of the SQLCA and in a program which got it with CALL. The next statement which ends well gives it a value again.
+- No look is to move or pass the SQLCA, or to move `SQLERRD(3)` to an item of the program, as `MOVE SQLERRD(3) TO WS-ROWS` before the test of `SQLCODE`. The program ends where it looks at that item. A `COMPUTE` or a condition with the field is a look, and so is a `MOVE` of the number from a copy of the SQLCA.
+
+**Who is affected.** A program whose code for errors shows or tests the field or the whole SQLCA, as this one. The guide has such a paragraph too, which tests `SQLERRD(3) = 0` after an error of a `DELETE` (10.2, 8-13; 23, 8-15), but does not tell what is there. It ends at the second `DISPLAY`, before the `ROLLBACK`:
+
+```cobol
+           EXEC SQL WHENEVER SQLERROR DO PERFORM SQL-ERROR END-EXEC
+           EXEC SQL DELETE FROM ORDERS WHERE ID = :ORDER-ID END-EXEC
+           STOP RUN.
+       SQL-ERROR.
+           MOVE SQLERRD(3) TO DELETED
+           DISPLAY "SQLCODE " SQLCODE
+           DISPLAY "DELETED " DELETED
+           EXEC SQL ROLLBACK END-EXEC.
+```
+
+| After | A version without this check has | Now |
+| --- | --- | --- |
+| `INSERT`, `UPDATE`, `DELETE` or `MERGE` which failed | 0 | the program ends at the look |
+| another statement which failed; `CALL`, `CREATE MATERIALIZED VIEW ... AS SELECT`, `EXPLAIN PLAN` | what the statement before left there | the program ends at the look |
+| `CREATE TABLE ... AS SELECT` | what the statement before left there | `row-count` of the answer, or the program ends at the look |
+| `FETCH` or `SELECT INTO` with host tables, stopped at a row by an error of the database | what the statement before left there; the host tables are as they were | the rows before the error, there and in the host tables |
+| `CREATE`, `ALTER`, `DROP`, `GRANT`, `LOCK TABLE`, `SET TRANSACTION` and the like, which ended well | what the statement before left there | 0, as they process no rows |
+
+So this program shows 0, and not the rows of the `UPDATE`. Move the field to an item of the program before the next statement:
+
+```cobol
+           EXEC SQL UPDATE ORDERS SET STATE = 'X' END-EXEC
+           EXEC SQL LOCK TABLE ORDERS IN SHARE MODE END-EXEC
+           MOVE SQLERRD(3) TO UPDATED
+           DISPLAY "UPDATED " UPDATED
+```
+
+**What to do.** Look at `SQLERRD(3)` only after a statement which ended well:
+
+```cobol
+           EXEC SQL DELETE FROM ORDERS WHERE ID = :ORDER-ID END-EXEC
+           IF SQLCODE = 0
+               MOVE SQLERRD(3) TO DELETED
+               DISPLAY "DELETED " DELETED
+           ELSE
+               DISPLAY "FAILED"
+           END-IF
+```
+
+Without a change of the program, accept 0 after such a statement. `compile` takes the same option:
+
+```
+cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspecified USQ118=unguaranteed PROG.cbl
+```
+
+`run` gives a warning with the code then, for each such statement of a program which looks at the field anywhere, also if this run does not come to the look. `USQ119=unguaranteed` does the same for the other statements.
+
+Tests: `the_example_of_sqlerrd3_after_an_error_8_9`, `the_example_of_sqlerrd3_after_a_definition_statement_8_9` (`apps/cobaltite-cli/tests/guide_sqlerrd.rs`), `rows_processed_after_a_failure_are_undefined_8_9_usq118`, `rows_of_an_answer_before_its_error_7_6_8_9`, `rows_processed_by_call_and_create_as_select_8_9_usq119` (`crates/cobaltite-interp/tests/sql/cases.rs`), `rows_processed_not_known_stop_a_compiled_program_8_9_usq118_usq119` (`apps/cobaltite-cli/tests/compile.rs`), `rows_of_host_tables_before_an_error_7_6`, `rows_processed_which_the_database_does_not_tell_8_9_usq118` (`apps/cobaltite-cli/tests/oracle.rs`).
 
 ## Keywords of Pro*COBOL as names
 
@@ -869,7 +936,7 @@ These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's
 | ALTER SESSION, ALTER SYSTEM, SET ROLE, EXPLAIN PLAN; CREATE PRIVATE TEMPORARY TABLE without ON COMMIT PRESERVE DEFINITION; DROP TABLE and TRUNCATE TABLE of a private temporary table | Do not commit: cursors and LOB locators stay as they are. For DROP and TRUNCATE a private temporary table is one whose name begins with `ORA$PTT_`, the default of PRIVATE_TEMP_TABLE_PREFIX. With another prefix the two count as statements which commit: a FETCH of a cursor FOR UPDATE after them is refused, and so are they themselves while a LOB is open | G Table 2-1, "To control sessions"; SQL Language Reference 19, chapter 10, CREATE TABLE, DROP TABLE and TRUNCATE TABLE | `the_statements_which_commit_by_themselves_2_1_3_11` |
 | `OPEN` of an open cursor | Opens it again with MODE=ORACLE; at another connection than the one where it is open it is SQL-02122 with MODE=ORACLE and refused with the other modes, until `CLOSE` ([PREPARE](databases.md#prepare)). With MODE=ANSI, ANSI14 or ANSI13 it is SQL-02117 (SQLCODE -2117, SQLSTATE 24000), without the answers or the database, and the cursor stays open where it was. With these modes an OPEN of a cursor which REQUEST BEGIN or END may have closed is refused at every level, as no page says whether it is still open, unless a COMMIT or ROLLBACK after it closed the cursor as the options have it | G 14-22, 5-11, Table 8-4 on 8-24; Error Messages 19, 154-3 (SQL-02117); Precompilers 1.8, Table 6-4 | `open_of_an_open_cursor_sql_02117_table_6_4`, `defaults_of_pro_cobol`, `precompiler_options`, `open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
 | The end of the rows | SQLCODE +1403 with `--sql oracle`, or as END_OF_FETCH says, unless the description says `not-found` | G 14-14 | `defaults_of_pro_cobol` |
-| `SQLERRD(3)` | 1 or 0 after SELECT INTO; the running total after FETCH | G 8-6 | `defaults_of_pro_cobol` |
+| `SQLERRD(3)` | 1 or 0 after SELECT INTO; the running total after FETCH; not known [after an error](#sqlerrd3-after-an-error) (`USQ118`) | G 8-6, 8-9 | `defaults_of_pro_cobol`, `rows_processed_after_a_failure_are_undefined_8_9_usq118` |
 | `SQLERRD(1)`, `(2)`, `(4)`, `(6)` | Reserved for future use: a program which looks at one, or at SQLERRD with a subscript which is not a number, is refused before it runs (`USQ057`); with `USQ057=unguaranteed` each statement leaves 0 in them. Giving one a value and moving the whole SQLCA are not refused | 19 and 23, 8.3.4.5, p. 8-9 | `sqlerrd_reserved_for_future_use_usq057` |
 | `SQLERRD(5)` | The offset of a parse error. 0 after a statement which Oracle parses and which ends without an error; after an error the `parse-offset` of the answer, or the offset which the database gives where the text went as the program has it. Where the guide leaves it open (CONNECT, FETCH, COMMIT, CLOSE and the like, which it does not say Oracle parses; an offset in a text with bind variables; an error without an offset), it is not known after the statement, and the program ends where it looks at it, also in a copy of [the SQLCA as a whole](#the-sqlca-as-a-whole) (`USQ076`); with `USQ076=unguaranteed` the offset of the database, or 0 | 19, 8.3.3.4, p. 8-7, 8-8; 10.2, 8-20 | `sqlerrd5_parse_error_offset_8_3_3_4_usq076`, `parse_error_offset_in_sqlerrd5_8_3_3_4` (Oracle) |
 | `MINUS`, `START WITH`, `CONNECT BY`; `LOCK TABLE` of one or more tables | Parsed and executed | G E-60, 3-17 | `start_with`, `sql_of_oracle`, `oracle_sql_of_pro_cobol` |

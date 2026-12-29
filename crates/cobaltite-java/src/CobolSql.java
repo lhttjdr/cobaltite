@@ -7698,6 +7698,12 @@ final class CobolSql {
                         throw wrong("not supported: the answer in line " + a.line + " of the description of the input has true or false for a descriptor, " + why + ": " + shortly(s.text));
                     }
                 }
+                // "Processing stops at the row that caused the error" (Pro*COBOL Programmer's Guide 10.2, 7-6, 8-8): the rows before it.
+                boolean hasTables = s.oracle != null && s.into.stream().anyMatch(h -> h.occurs != null) && !s.action.is("Open");
+                if (a.line != 0 && a.ending.code < 0 && a.rows != null && !hasTables) {
+                    throw wrong("the answer in line " + a.line + " of the description of the input has rows and an error, which only SELECT INTO and FETCH of "
+                            + "Pro*COBOL into host tables have, the rows before the error (Programmer's Guide 10.2, 7-6, 8-8): " + shortly(s.text));
+                }
             }
             boolean dynamicBlock = (s.action.is("ExecutePrepared") || s.action.is("ExecuteImmediate")) && other != null && isPlsqlBlock(other);
             if (answer != null) {
@@ -7808,9 +7814,12 @@ final class CobolSql {
                                 o.at.clear();
                             }
                         }
+                        // An error at a row of host tables: the rows before it count (7-6), those of the database or of an answer which has
+                        // them and no `row-count`.
+                        boolean stopped = result.ending.code < 0 && s.oracle != null && n != null && !scrolls && hasRowsBefore(a);
                         // OpenESQL keeps the count of `severalRows`, "the number of rows actually fetched" by this FETCH (FETCH,
                         // HRDBRHESQL0I of Visual COBOL 11.0).
-                        if ((n != null || s.oracle != null) && s.openEsql == null && (!s.into.isEmpty() || s.intoAnsi != null || s.intoOracle != null) && !isRowset && result.ending.code >= 0) {
+                        if ((n != null || s.oracle != null) && s.openEsql == null && (!s.into.isEmpty() || s.intoAnsi != null || s.intoOracle != null) && !isRowset && (result.ending.code >= 0 || stopped)) {
                             Open open = session.open.get(key);
                             // A scrollable cursor of Pro*COBOL: the largest number of a row which it processed (Pro*C/C++
                             // Programmer's Guide 19c, 8.4.4); the answer tells the number of the row where it is now.
@@ -7827,8 +7836,8 @@ final class CobolSql {
                                 all = open.fetched;
                             }
                             result.count = all;
-                            if (at != null) {
-                                // It is where the cursor is, not SQLERRD(3).
+                            if (at != null || stopped) {
+                                // It is where the cursor is, or the rows of this FETCH alone, not SQLERRD(3).
                                 result.ending.rows = null;
                             }
                         }
@@ -8065,7 +8074,12 @@ final class CobolSql {
                 if (gotRows >= 1 && gotRows < n && !a.tellsCode) {
                     throw lacks(a, "sqlcode", "there are less rows than in the tables");
                 }
-                return severalRows(s, a, n, description);
+                Result2 result = severalRows(s, a, n, description);
+                // The rows of an answer before its error (7-6).
+                if (s.oracle != null && result.ending.code < 0 && hasRowsBefore(a)) {
+                    result.ending.rows = result.rows.size();
+                }
+                return result;
             }
             // The row of RETURNING goes into the INTO descriptor of EXECUTE and OPEN (10-17, 10-18).
             if (!s.into.isEmpty() || s.intoAnsi != null) {
@@ -8793,6 +8807,9 @@ final class CobolSql {
                             } catch (CobolDatabase.Failed f) {
                                 // As `let _ = db.close(SELECTED)`.
                             }
+                            if (failed != null && selectRows != null) {
+                                return stoppedAt(failed, most, text);
+                            }
                             if (failed != null) {
                                 throw failed;
                             }
@@ -9150,15 +9167,30 @@ final class CobolSql {
                                 rows.add(new ArrayList<>(got.row()));
                             }
                         } else {
-                            rows = db.fetch(cursor, rowsWanted, lobInto);
+                            try {
+                                rows = db.fetch(cursor, rowsWanted, lobInto);
+                            } catch (CobolDatabase.Failed f) {
+                                if (fetchesTables || fetchesN != null) {
+                                    CobolDescription.Answer stopped = stoppedAt(f, rowsWanted, text);
+                                    if (declared != null && declared.currentOf) {
+                                        // The ROWID behind the columns is none of them. The row fetched last is that of CURRENT OF.
+                                        session.currentRows.remove(key);
+                                        for (List<CobolDescription.Cell> row : stopped.rows) {
+                                            String rowid = row.isEmpty() ? null : rowidOf(row.remove(row.size() - 1));
+                                            if (rowid != null) {
+                                                session.currentRows.put(key, rowid);
+                                            }
+                                        }
+                                    }
+                                    return stopped;
+                                }
+                                throw f;
+                            }
                         }
                         if (declared != null && declared.currentOf) {
-                            CobolDescription.Cell last = rows.isEmpty() || rows.get(0).isEmpty() ? null : rows.get(0).remove(rows.get(0).size() - 1);
-                            if (last != null && last.is == CobolDescription.Cell.Is.VALUE && last.value.isText()) {
-                                session.currentRows.put(key, last.value.text);
-                            } else if (last != null && last.is == CobolDescription.Cell.Is.VALUE && last.value.isChars() && last.value.ascii() != null) {
-                                // The ROWID as CHAR data, which is ASCII (SQL Language Reference 23, "ROWID Pseudocolumn").
-                                session.currentRows.put(key, last.value.ascii());
+                            String rowid = rows.isEmpty() || rows.get(0).isEmpty() ? null : rowidOf(rows.get(0).remove(rows.get(0).size() - 1));
+                            if (rowid != null) {
+                                session.currentRows.put(key, rowid);
                             } else {
                                 session.currentRows.remove(key);
                             }
@@ -9225,7 +9257,15 @@ final class CobolSql {
                             session.variables.get(definesHandle).nationals = definesNationals;
                             session.variables.get(definesHandle).raws = definesRaws;
                         }
-                        List<List<CobolDescription.Cell>> rows = db.fetch(variable, rowsWanted, new ArrayList<>());
+                        List<List<CobolDescription.Cell>> rows;
+                        try {
+                            rows = db.fetch(variable, rowsWanted, new ArrayList<>());
+                        } catch (CobolDatabase.Failed f) {
+                            if (fetchesTables) {
+                                return stoppedAt(f, rowsWanted, text);
+                            }
+                            throw f;
+                        }
                         int code = fetchesTables && rows.size() < rowsWanted ? nothingFound : 0;
                         return ofDatabase(rows, new ArrayList<>(), ending(code, null, null, null));
                     }
@@ -9246,6 +9286,25 @@ final class CobolSql {
                 throw wrong(f.getMessage() + ": " + text);
             }
             return ofDatabase(null, new ArrayList<>(), failedEnding(f));
+        }
+
+        /** `rowid_of`: the ROWID behind the columns of a cursor of CURRENT OF, also as CHAR data, which is ASCII. */
+        private static String rowidOf(CobolDescription.Cell cell) {
+            if (cell.is != CobolDescription.Cell.Is.VALUE) {
+                return null;
+            }
+            return cell.value.isText() ? cell.value.text : cell.value.isChars() ? cell.value.ascii() : null;
+        }
+
+        /**
+         * `stopped_at`: FETCH or SELECT INTO with host tables which an error stopped after some rows: they are returned, and SQLERRD(3)
+         * has them (Pro*COBOL Programmer's Guide 10.2, 7-6, 8-9). For FETCH the fetches before are added by the caller.
+         */
+        private static CobolDescription.Answer stoppedAt(CobolDatabase.Failed f, int most, String text) {
+            CobolDescription.Answer a = finish(f, text);
+            a.rows = new ArrayList<>(f.before.subList(0, Math.min(most, f.before.size())));
+            a.ending.rows = a.rows.size();
+            return a;
         }
 
         /** `many`: INSERT, UPDATE, DELETE or MERGE with host tables, executed once for all `rows` (G 7-9 to 7-12, 7-6). */
@@ -11441,9 +11500,6 @@ final class CobolSql {
             String start = "not supported: a NULL for a host variable without an indicator ends with ORA-01405, and the program uses";
             String end = shortly(s.text);
             String rows = refusedAt("USQ032", start + " SQLERRD, whose third element is undefined after a statement which failed, and for host tables the number of rows processed successfully, which the manual does not tell of the row with the NULL (Pro*COBOL Programmer's Guide 10.2, 8-9): " + end);
-            if (uses.count) {
-                throw wrong(rows);
-            }
             String message;
             String messageNotKnown = null;
             try {
@@ -12082,30 +12138,127 @@ final class CobolSql {
             }
         }
 
-        /** `Executing::oracle_count`: Pro*COBOL, SQLERRD(3) after a statement which ended well and does not tell it otherwise. */
+        /** Why SQLERRD(3) is not known after the statement (`Rows::Unknown`), for `tell`. */
+        private String unknownRows;
+
+        /**
+         * `Executing::oracle_count`: SQLERRD(3) of Pro*COBOL after a statement which does not tell it otherwise (Pro*COBOL
+         * Programmer's Guide 10.2, 8-9), or null, with `unknownRows` where it is not known; the points USQ118 (after a statement
+         * which failed) and USQ119 (after CALL, CREATE MATERIALIZED VIEW ... AS SELECT and EXPLAIN PLAN). After CREATE TABLE ... AS
+         * SELECT it has the rows processed (README of Pro*COBOL 10.1 and 11.1, bug 414298), which only an answer tells.
+         */
         Long oracleCount(Result2 result, Sql s) {
-            if (s.oracle == null || result.ending.code < 0 || result.count != null || result.ending.rows != null) {
+            unknownRows = null;
+            if (s.oracle == null || result.count != null) {
                 return null;
             }
-            String executes = null;
-            if (seen != null && seen.executes != null) {
-                List<String> w = CobolDescription.words(seen.executes);
-                executes = w.isEmpty() ? "" : w.get(0);
+            String text = shortly(s.text);
+            // PREPARE executes a data definition statement at the database (9-4): its rows are those of that statement.
+            String atPrepare = s.action.is("Prepare") && seen != null && seen.dynamic != null && parsesAtPrepare(s, seen.dynamic) && definesAtPrepare(seen.dynamic) ? seen.dynamic : null;
+            if (result.ending.code >= 0 && List.of("Call", "Execute", "Prepare", "ExecuteImmediate", "ExecutePrepared").contains(s.action.kind)) {
+                String whole = s.action.is("Call") || s.action.is("Execute") ? s.text : s.action.is("Prepare") ? atPrepare : seen == null ? null : seen.executes;
+                if (whole != null && createsAsQuery(CobolDescription.words(whole), "TABLE")) {
+                    if (result.ending.rows != null) {
+                        return (long) result.ending.rows;
+                    }
+                    unknownRows = (result.ending.fromDatabase ? "the library of the database, which does not tell" : "the description of the input, which has no `row-count`,")
+                            + " the rows which a CREATE TABLE ... AS SELECT processed (README of Pro*COBOL 10.1 and 11.1, bug 414298), for " + text;
+                    return null;
+                }
             }
-            List<String> w = CobolDescription.words(s.text);
-            String first = w.isEmpty() ? "" : w.get(0);
+            if (result.ending.rows != null) {
+                return result.ending.code < 0 ? (long) result.ending.rows : null;
+            }
+            // What a prepared statement or EXECUTE IMMEDIATE executes, not `EXECUTE S USING ...`.
+            boolean isDynamic = s.action.is("ExecuteImmediate") || s.action.is("ExecutePrepared");
+            boolean isBlock = isPlsqlBlock(isDynamic && seen != null && seen.executes != null ? seen.executes : s.text);
+            if (result.ending.code < 0) {
+                boolean hasTables = s.rows != null || s.uses.stream().anyMatch(h -> h.occurs != null) || s.into.stream().anyMatch(h -> h.occurs != null);
+                if (hasTables && !isBlock && !result.ending.fromDatabase) {
+                    unknownRows = "the description of the input, which has no `row-count`, the rows before that of the error (Pro*COBOL Programmer's Guide 10.2, 7-6, 8-9), for " + text;
+                    return null;
+                }
+                return rowsAt("USQ118", "not supported: the program looks at SQLERRD(3) after " + text + ", which failed with SQLCODE " + result.ending.code
+                        + ", after which the guide calls it undefined (Pro*COBOL Programmer's Guide 10.2, 8-9)");
+            }
+            String executed;
             switch (s.action.kind) {
-                case "Open", "Prepare", "Close":
+                case "Open", "Close":
                     return 0L;
-                case "Call":
-                    return isPlsqlBlock(s.text) ? 1L : null;
+                case "Prepare":
+                    if (atPrepare == null) {
+                        return 0L;
+                    }
+                    executed = atPrepare;
+                    break;
+                case "Call", "Execute":
+                    if (s.action.is("Call") && isBlock) {
+                        return 1L;
+                    }
+                    executed = s.text;
+                    break;
                 case "ExecuteImmediate", "ExecutePrepared":
-                    return executes != null && (executes.equals("BEGIN") || executes.equals("DECLARE")) ? 1L : null;
-                case "Execute":
-                    return List.of("CONNECT", "COMMIT", "ROLLBACK", "SAVEPOINT").contains(first) ? 0L : null;
+                    if (seen == null || seen.executes == null) {
+                        // PREPARE executed it, so this executes nothing (`notParsed`).
+                        return s.action.is("ExecutePrepared") && session.defined.containsKey(new Key(program.source, s.action.name)) ? 0L : null;
+                    }
+                    executed = seen.executes;
+                    break;
                 default:
                     return null;
             }
+            List<String> w = CobolDescription.words(executed);
+            String first = w.isEmpty() ? "" : w.get(0);
+            if (executed != s.text && (first.equals("BEGIN") || first.equals("DECLARE"))) {
+                return 1L;
+            }
+            if (processesRowsNotTold(w)) {
+                return rowsAt("USQ119", "not supported: the program looks at SQLERRD(3) after " + text + ", of which the guide does not say which rows count as"
+                        + " processed (Pro*COBOL Programmer's Guide 10.2, 8-9)");
+            }
+            return List.of("CONNECT", "COMMIT", "ROLLBACK", "SAVEPOINT", "CREATE", "ALTER", "DROP", "TRUNCATE", "GRANT", "REVOKE", "COMMENT", "RENAME",
+                    "ANALYZE", "AUDIT", "NOAUDIT", "ASSOCIATE", "DISASSOCIATE", "FLASHBACK", "PURGE", "LOCK", "SET").contains(first) ? 0L : null;
+        }
+
+        /** `processes_rows_not_told`: CALL, CREATE of a materialized view AS a query, EXPLAIN PLAN. */
+        private static boolean processesRowsNotTold(List<String> w) {
+            String first = w.isEmpty() ? "" : w.get(0);
+            return first.equals("CALL") || first.equals("EXPLAIN") || createsAsQuery(w, "MATERIALIZED");
+        }
+
+        /** `creates_as_query`: CREATE of this kind of object, by the first word which names a kind, AS a query. */
+        private static boolean createsAsQuery(List<String> w, String kind) {
+            if (w.isEmpty() || !w.get(0).equals("CREATE")) {
+                return false;
+            }
+            List<String> objects = List.of("TABLE", "MATERIALIZED", "VIEW", "PROCEDURE", "FUNCTION", "PACKAGE", "TRIGGER", "TYPE", "INDEX");
+            String object = w.stream().filter(objects::contains).findFirst().orElse("");
+            if (!object.equals(kind)) {
+                return false;
+            }
+            for (int i = 0; i + 1 < w.size(); i++) {
+                if (w.get(i).equals("AS") && List.of("SELECT", "WITH", "(").contains(w.get(i + 1))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        /** `Executing::rows_at`: SQLERRD(3) at a point whose accepted value is 0, or null (with `unknownRows`) where it is refused. */
+        private Long rowsAt(String code, String place) {
+            Unspecified.Decision d = decide(code);
+            if (d == null) {
+                throw wrong(refusedAt(code, place));
+            }
+            if (!d.accepted) {
+                unknownRows = place + " (" + d.text + ")";
+                return null;
+            }
+            // Accepted where the program does not look at it: nothing to warn about.
+            if (program.uses.count || program.uses.passes || program.uses.whole) {
+                noted(d);
+            }
+            return 0L;
         }
 
         /**
@@ -12239,6 +12392,8 @@ final class CobolSql {
                 setPlace(area.count, whole(n));
             } else if (area.count != null && oracleCount != null) {
                 setPlace(area.count, whole(oracleCount));
+            } else if (area.count != null && unknownRows != null) {
+                sqlcaNotKnown(area.count, uses.count, unknownRows);
             } else if (area.count != null && changesRows && !s.action.is("Open")) {
                 Integer count = ending.rows != null ? ending.rows : ending.code < 0 || isNotFound ? Integer.valueOf(0) : null;
                 if (count != null) {
@@ -14959,7 +15114,12 @@ final class CobolSql {
             Integer n = isTable ? Integer.valueOf((int) rowCount(s, null)) : null;
             if (answer != null) {
                 Result2 result = n == null ? singleRow(s, answer, description) : severalRows(s, answer, n, description);
-                if (result.ending.code >= 0) {
+                // An error at a row of host tables: the rows before it count (7-6).
+                boolean stopped = result.ending.code < 0 && n != null && hasRowsBefore(answer);
+                if (stopped) {
+                    result.ending.rows = null;
+                }
+                if (result.ending.code >= 0 || stopped) {
                     Open open = session.variables.get(handle);
                     if (open == null) {
                         result.count = result.rows.size();
@@ -15017,6 +15177,11 @@ final class CobolSql {
     /** `lacks` */
     static Wrong lacks(CobolDescription.Answer a, String what, String when) {
         return wrong("the answer in line " + a.line + " of the description of the input needs `" + what + "`, as " + when);
+    }
+
+    /** `has_rows_before`: whether the rows of an answer with an error for host tables are those before it, which SQLERRD(3) counts. */
+    static boolean hasRowsBefore(CobolDescription.Answer a) {
+        return a.line == 0 ? a.ending.rows != null : a.rows != null && a.ending.rows == null;
     }
 
     /** `several_rows`: for a statement which has INTO with tables, for `n` rows. */

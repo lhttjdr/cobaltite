@@ -15,7 +15,7 @@ fn policy(argument: &str) -> Policy {
     p
 }
 
-/// The 85 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
+/// The 87 points, with their scopes: SQL for what the precompiler or SQLLIB decides, ORACLE for what
 /// the database answers, MF for OpenESQL of Micro Focus, IBM for Db2. Only the eleven of ORACLE can be
 /// measured, on Oracle Database Free (Pro*COBOL Programmer's Guide 10.2, 13-14, 13-16: LOB OPEN of a
 /// LOB or BFILE open already, a BFILE read without OPEN; 19c, 6.1.3.2 GUID-EDB24807: a longer value
@@ -28,11 +28,11 @@ fn policy(argument: &str) -> Policy {
 fn sql_points_and_their_scopes() {
     let codes: Vec<(&str, &str)> = sql_points().iter().map(|p| (p.code.as_str(), p.scope.as_str())).collect();
     let of = |scope: &str| codes.iter().filter(|(_, s)| *s == scope).map(|(c, _)| *c).collect::<Vec<_>>();
-    assert_eq!(codes.len(), 85);
+    assert_eq!(codes.len(), 87);
     assert_eq!(of("ORACLE"), ["USQ006", "USQ007", "USQ008", "USQ051", "USQ056", "USQ060", "USQ061", "USQ062", "USQ068", "USQ120", "USQ122"]);
     assert_eq!(of("MF"), ["USQ033", "USQ044", "USQ046", "USQ047", "USQ055", "USQ058", "USQ059", "USQ063", "USQ064", "USQ065", "USQ072", "USQ074", "USQ075", "USQ079", "USQ081", "USQ082", "USQ083", "USQ084", "USQ085", "USQ086", "USQ087", "USQ088", "USQ089", "USQ090", "USQ091", "USQ092", "USQ094", "USQ098", "USQ099", "USQ100", "USQ101", "USQ102", "USQ103", "USQ110", "USQ111", "USQ112", "USQ113", "USQ114"]);
     assert_eq!(of("IBM"), ["USQ029"]);
-    assert_eq!(of("SQL").len(), 35);
+    assert_eq!(of("SQL").len(), 37);
     assert_eq!(of("SQL").last(), Some(&"USQ125"));
     // RETURNING of no row: no place reaches it (Oracle Database Free 23ai, docs/unspecified-behaviour.md).
     assert!(registry().retired.contains_key("USQ013"));
@@ -53,12 +53,12 @@ fn sql_points_and_their_scopes() {
     }
 }
 
-/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055 to USQ059, USQ060 to USQ062, USQ063, USQ064, USQ067, USQ068, USQ072, USQ074, USQ075, USQ076, USQ077, USQ079, USQ080, USQ094 to USQ099, USQ101, USQ103, USQ113, USQ120, USQ122, USQ124 and USQ125 (below) has values yet, so no level accepts one:
+/// No point of EXEC SQL but USQ006 to USQ008, USQ051, USQ052, USQ054, USQ055 to USQ059, USQ060 to USQ062, USQ063, USQ064, USQ067, USQ068, USQ072, USQ074, USQ075, USQ076, USQ077, USQ079, USQ080, USQ094 to USQ099, USQ101, USQ103, USQ113, USQ118, USQ119, USQ120, USQ122, USQ124 and USQ125 (below) has values yet, so no level accepts one:
 /// refuse is the default, measured has no source (SQL, MF, IBM) or no measured value (ORACLE), and
 /// unguaranteed no choice.
 #[test]
 fn sql_points_are_refused_at_every_level() {
-    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ067", "USQ068", "USQ072", "USQ074", "USQ075", "USQ076", "USQ077", "USQ079", "USQ080", "USQ094", "USQ095", "USQ096", "USQ097", "USQ098", "USQ099", "USQ101", "USQ103", "USQ113", "USQ120", "USQ122", "USQ124", "USQ125"].contains(&p.code.as_str())) {
+    for p in sql_points().into_iter().filter(|p| !["USQ006", "USQ007", "USQ008", "USQ051", "USQ052", "USQ054", "USQ055", "USQ056", "USQ057", "USQ058", "USQ059", "USQ060", "USQ061", "USQ062", "USQ063", "USQ064", "USQ067", "USQ068", "USQ072", "USQ074", "USQ075", "USQ076", "USQ077", "USQ079", "USQ080", "USQ094", "USQ095", "USQ096", "USQ097", "USQ098", "USQ099", "USQ101", "USQ103", "USQ113", "USQ118", "USQ119", "USQ120", "USQ122", "USQ124", "USQ125"].contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         let why = |argument: Option<&str>| match registry().decide(&p.code, &argument.map(policy).unwrap_or_default()) {
             Decision::Refuse(r) => {
@@ -216,6 +216,28 @@ fn the_length_of_a_char_parameter_out() {
     match registry().decide("UPL001", &policy("UPL001=unguaranteed")) {
         Decision::Refuse(r) => assert_eq!(r.why, Why::NoChoice, "{}", r.text),
         d => panic!("UPL001 is accepted at unguaranteed: {d:?}"),
+    }
+}
+
+/// UPL002: a variable of INTO after a SELECT or FETCH which raised an exception, or a DML statement of no row (PL/SQL Language Reference 23, 7-2, which calls
+/// it undefined). Refused by default; `measured` takes what Oracle Database Free 23.26.4 leaves there; `unguaranteed` has no choice. The places are
+/// tested in crates/cobaltite-plsql/tests/sessions.rs and crates/cobaltite-interp/tests/sql/cases.rs.
+#[test]
+fn variables_of_into_undefined_7_2_upl002() {
+    match registry().decide("UPL002", &Policy::default()) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::Refused, "{}", r.text),
+        d => panic!("UPL002 is accepted by default: {d:?}"),
+    }
+    match registry().decide("UPL002", &policy("UPL002=measured")) {
+        Decision::Accept { value, notice } => {
+            assert_eq!(value, "as-left");
+            assert!(notice.text.contains("Oracle Database Free") && notice.text.contains("23.26.4"), "{}", notice.text);
+        }
+        d => panic!("UPL002 is not accepted at measured: {d:?}"),
+    }
+    match registry().decide("UPL002", &policy("UPL002=unguaranteed")) {
+        Decision::Refuse(r) => assert_eq!(r.why, Why::NoChoice, "{}", r.text),
+        d => panic!("UPL002 is accepted at unguaranteed: {d:?}"),
     }
 }
 
@@ -393,6 +415,26 @@ fn sqlerrd_reserved_for_future_use_guid_fc85e714() {
             assert!(notice.text.contains("8.3.4.5"), "{}", notice.text);
         }
         d => panic!("USQ057 is not accepted at unguaranteed: {d:?}"),
+    }
+}
+
+/// USQ118: SQLERRD(3) of Pro*COBOL after a statement which failed, which the guide calls undefined, and USQ119: after CALL,
+/// CREATE MATERIALIZED VIEW ... AS SELECT and EXPLAIN PLAN, of whose rows it says nothing (Pro*COBOL Programmer's Guide 10.2, 8-9). Refused
+/// by default and at `measured`, which has no source; `unguaranteed` takes 0. The places are tested in
+/// crates/cobaltite-interp/tests/sql/cases.rs (`rows_processed_after_a_failure_are_undefined_8_9_usq118` and the next).
+#[test]
+fn sqlerrd3_not_known_usq118_usq119() {
+    for code in ["USQ118", "USQ119"] {
+        for (level, why) in [("refuse", Why::Refused), ("measured", Why::NoSource)] {
+            match registry().decide(code, &policy(&format!("{code}={level}"))) {
+                Decision::Refuse(r) => assert_eq!(r.why, why, "{}", r.text),
+                d => panic!("{code} is accepted at {level}: {d:?}"),
+            }
+        }
+        match registry().decide(code, &policy(&format!("{code}=unguaranteed"))) {
+            Decision::Accept { value, .. } => assert_eq!(value, "zero"),
+            d => panic!("{code} is not accepted at unguaranteed: {d:?}"),
+        }
     }
 }
 

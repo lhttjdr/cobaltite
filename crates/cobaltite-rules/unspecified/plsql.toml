@@ -17,3 +17,18 @@ source = "oracle-free"
 version = "23.26.4"
 value = "of-argument"
 test = "crates/cobaltite-description/src/sql/oracle.rs::the_length_of_a_char_parameter_out_upl001"
+
+[UPL002]
+name = "unspecified.plsql.into-after-exception"
+class = "undefined"
+scope = "ORACLE"
+what = "the value of a variable of INTO of PL/SQL after a SELECT or FETCH which raised an exception, such as TOO_MANY_ROWS, but not the NO_DATA_FOUND of a SELECT INTO without a row, and after an INSERT, UPDATE, DELETE or MERGE with RETURNING INTO of no row"
+searched = "PL/SQL Language Reference 11.2, 19, 23 and 26, chapter 7, \"Description of Static SQL\" (23, 7-2), and chapter 14, \"SELECT INTO Statement\" and \"RETURNING INTO Clause\", which call it undefined, and Example 12-3 (23, 12-8), in which the variable keeps its value after a SELECT INTO without a row; docs/evidence/plsql.md, plsql-static-sql"
+values = ["as-left"]
+
+# TOO_MANY_ROWS leaves the first row, but in a bind variable what was there (Oracle Database Free 23.26.4).
+[[UPL002.measured]]
+source = "oracle-free"
+version = "23.26.4"
+value = "as-left"
+test = "crates/cobaltite-description/src/sql/oracle.rs::cases_of_plsql_by_oracle"

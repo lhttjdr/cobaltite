@@ -2600,14 +2600,15 @@ fn converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v() {
 }
 
 /// Record areas of files while open, as the user guide has them, in its three languages: a program compiled with HOSTFD
-/// (HRCDRHCDIR8S) which uses its record area before OPEN and bytes which nothing has filled since OPEN stops with the
-/// messages which the guide has, until the two points are unguaranteed. It runs in the three ways.
+/// (HRCDRHCDIR8S) which uses its record area before OPEN, bytes after a shorter record (HRLHLHPDFB02) or bytes which nothing has filled since OPEN stops with the
+/// messages which the guide has, until the points are unguaranteed. It runs in the three ways.
 #[test]
 fn record_areas_of_the_guide_hrcdrhcdir8s() {
     let place = Place::new("hostfd-guide");
     let of_039 = "not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)";
     let of_040 = "not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)";
-    let options = "--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed";
+    let of_041 = "not supported: FB is used, but READ left it undefined, as the record of F was shorter (HOSTFD, HRLHLHPDFB02)";
+    let options = "--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed --unspecified UFI041=unguaranteed";
     let guide = |language: &str| {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{language}using/input/README.md"));
         let text = fs::read_to_string(path).unwrap().replace("\r\n", "\n");
@@ -2621,7 +2622,7 @@ fn record_areas_of_the_guide_hrcdrhcdir8s() {
             .split("\n<a id=")
             .next()
             .unwrap();
-        for message in [of_039, of_040, options] {
+        for message in [of_039, of_040, of_041, options] {
             assert!(section.contains(&format!("`{message}`")), "{language}: {message}");
         }
         section.split("```cobol\n").nth(1).expect("the COBOL example").split("\n```").next().unwrap().to_string()
@@ -2650,7 +2651,13 @@ fn record_areas_of_the_guide_hrcdrhcdir8s() {
         let (code, out, errors) = ran(&with_040);
         assert_eq!((code, out.as_str()), (Some(3), ""), "{way:?}: {errors}");
         assert!(errors.contains(of_040), "{way:?}: {errors}");
-        let without = Program::by("hostfd-both", &program(&example), "MF", way, &["UFI039=unguaranteed", "UFI040=unguaranteed"]);
+        let shorter = program("OPEN OUTPUT F\n           MOVE 'one' TO GR\n           WRITE GR\n           CLOSE F\n           OPEN INPUT F\n           READ F\n           DISPLAY '[' FB ']'\n           CLOSE F")
+            .replace("FD F.", "FD F RECORD VARYING FROM 3 TO 6.")
+            .replace("WORKING-STORAGE", "01 GR PIC X(3).\nWORKING-STORAGE");
+        let (code, out, errors) = ran(&Program::new("hostfd41", &shorter, "MF", way));
+        assert_eq!((code, out.as_str()), (Some(3), ""), "{way:?}: {errors}");
+        assert!(errors.contains(of_041), "{way:?}: {errors}");
+        let without = Program::by("hostfd-both", &program(&example), "MF", way, &["UFI039=unguaranteed", "UFI040=unguaranteed", "UFI041=unguaranteed"]);
         let (code, out, errors) = ran(&without);
         assert_eq!((code, out.as_str()), (Some(0), "[   ]\n"), "{way:?}: {errors}");
         assert!(

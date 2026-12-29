@@ -124,7 +124,7 @@
     - 在级别 11 到 17，`INTLEVEL"4"` 或更高的值使 `COMP`、`COMP-5` 和 `COMP-X` 最多有 38 位数字或 16 个字符，默认的 `"2"` 则为 18 位或 8 个字符（HRCDRHCDIR3T、HRLHLHCLANU943；测试 `micro_focus_intlevel_hrcdrhcdir3t_hrlhlhclanu943`）。
       - `"5"` 等同于 `"4"`：Server Express 4.0 SP2 至 5.1 的 cyadir 要求新语法使用 `INTLEVEL"4"` “以上”，而其 `ARITHMETIC"TRUNC20"` 需要 `"2"`，因此不能使用超过 18 位的数据项。
       - 其页面不允许它出现在 `$SET` 中（“$SET: No”），也没有说明编译器那时怎么做。4 或更高的值会改变数字的最大位数，因此被拒绝，请用 `--directives` 给出；更低的值和 `NOINTLEVEL` 被接受，并给出警告 `PRT003`（测试 `micro_focus_intlevel_not_in_set_hrcdrhcdir3t` 和 `intlevel_in_set_hrcdrhcdir3t`）。
-      - 从级别 18 起任何值都被忽略，最多总是 38 位。
+      - 从级别 18 起任何值都被忽略，最多总是 38 位。到 2.3 Update 2 为止，页面仍不允许它出现在 `$SET` 中，因此那里的任何值都被接受，并给出警告 `PRT003`（测试 `micro_focus_intlevel_not_in_set_hrcdrhcdir3t` 和 `intlevel_in_set_hrcdrhcdir3t`）。
     - 测试：`crates/cobaltite-rules/src/options.rs` 中的 `micro_focus_run_time_directives`，以及下面 `RTNCODE-SIZE"8"` 的测试。
   - `COBOL370` 使 `PROCEDURE-POINTER` 和 `PROGRAM-POINTER` 为 8 字节（“controls whether 4 or 8 bytes are allocated”，HRLHLHPDF40Q；Server Express 4.0 SP2 和 Net Express 5.0 的 lhclan，Enterprise Developer 2.1 的 HRLHLHCLANU945），`NOCOBOL370` 恢复原样。
   - 8.0 至 11.0 的 HRLHLHCLANU945 没有说它的“mainframe dialect”指哪些；大型机编译器的 `DIALECT` 值都因其设定的其他指令而被拒绝，将来接受其中一个时须先确定这一点。
@@ -319,16 +319,17 @@
   - Java 只知道一起翻译的程序。单独翻译的、有该指令的程序在被调用时拒绝，在它自己的第一条语句之前；此前的程序所做的仍然保留。
   - 用默认的 `NOCOBFSTATCONV` 编译的程序无论该变量是什么都能运行，除非同一运行中的另一个程序有该指令。
   - 测试：options.rs 中的 `file_status_conversion_hrcdrhcdir1w`，cobaltite-interp 和 cobaltite-java 中的 `file_status_conversion_hrcdrhcdir1w_bkfhfhfstas007`，cobaltite-java 中的 `file_status_conversion_without_main_hrcdrhcdir1w`，two_runs.rs 中的 `converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v`，以及编译测试 `cobfstatconv-mf`、`cobfstatconv-variable-mf`、`cobfstatconv-described-mf`、`cobfstatconv-set-mf` 和 `extfh-convertstatus-mf`。
-- <a id="hostfd"></a>Micro Focus 的 `HOSTFD`（HRCDRHCDIR8S）被接受。文件的记录区只在文件打开期间存在，EXTERNAL 文件、SORT 文件和 SAME RECORD AREA 的文件除外。没有页面说明的地方各是一个点，默认拒绝；`unguaranteed` 按没有 `HOSTFD` 一样使用记录区（[做法](../../using/input/README.md#record-areas-of-files-while-open-micro-focus)）：
+- <a id="hostfd"></a>Micro Focus 的 `HOSTFD`（HRCDRHCDIR8S）被接受。文件的记录区只在文件打开期间存在，EXTERNAL 文件、SORT 文件和 SAME RECORD AREA 的文件除外。没有页面说明或称其未定义的地方各是一个点，默认拒绝；`unguaranteed` 按没有 `HOSTFD` 一样使用记录区（[做法](../../using/input/README.md#record-areas-of-files-while-open-micro-focus)）：
 
   | 点 | 没有页面说明的地方 | 做法 |
   | --- | --- | --- |
   | `UFI039` | 在文件未打开时使用记录区中的数据项：在 `OPEN` 之前或 `CLOSE` 之后访问“可能”出现 COBRT203 或 COBRT114（HRERRHRERR2B、4D），它们只把不存在的记录区列为可能的原因之一 | 在语句处拒绝；`unguaranteed` 使用记录区。对已关闭文件的 `READ`、`WRITE` 等保持状态 47、48 或 49 |
   | `UFI040` | 使用记录区中自成功 `OPEN` 以来没有任何内容填入的字节：没有页面说明 `OPEN` 之后记录区里有什么 | 在语句处拒绝；`unguaranteed` 按字节的实际内容使用。`INITIALIZE` 不会填入 `FILLER` |
+  | `UFI041` | 使用 `READ` 得到的记录比记录区短时记录之后的字节：`READ` 的说明称其未定义（Enterprise Developer 2.1 的 HRLHLHPDFB02） | 在语句处拒绝；`unguaranteed` 时那里是空格 |
 
-  - 以不跟踪的方式访问记录区的语句在执行任何内容之前拒绝，除非两个点都是 `unguaranteed`：对其中数据项取 `ADDRESS OF`、`UNSTRING` 到其中数据项、按引用 `CALL` 其中数据项、带其中数据项的屏幕、EXEC CICS、EXEC DLI、INVOKE、XML 或 JSON 语句、包含程序中使用的外层程序的 GLOBAL 文件、SELECT 和 FD 子句在其中命名的数据项（FILE STATUS、RELATIVE KEY、RECORD DEPENDING ON、LINAGE、ASSIGN 命名的数据项），以及其中的 DECLARE CURSOR 宿主变量。
-  - 因为没有可为 Micro Focus 测量的来源，`measured` 拒绝这两个点。
-  - 测试：options.rs 的 `record_areas_while_open_hrcdrhcdir8s`，cobaltite-interp 和 cobaltite-java 的 `area_outside_open_is_ufi039_hrcdrhcdir8s`、`area_after_open_is_ufi040_hrcdrhcdir8s`、`external_and_same_record_area_are_not_affected_hrcdrhcdir8s`、`statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`、`initialize_leaves_filler_undefined_hrcdrhcdir8s` 和 `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s`，以及编译测试 `hostfd-ufi039-mf`、`hostfd-ufi040-mf`、`hostfd-unguaranteed-mf` 和 `hostfd-status-mf`。
+  - 以不跟踪的方式访问记录区的语句在执行任何内容之前拒绝，除非三个点都是 `unguaranteed`：对其中数据项取 `ADDRESS OF`、`UNSTRING` 到其中数据项、按引用 `CALL` 其中数据项、带其中数据项的屏幕、EXEC CICS、EXEC DLI、INVOKE、XML 或 JSON 语句、包含程序中使用的外层程序的 GLOBAL 文件、SELECT 和 FD 子句在其中命名的数据项（FILE STATUS、RELATIVE KEY、RECORD DEPENDING ON、LINAGE、ASSIGN 命名的数据项），以及其中的 DECLARE CURSOR 宿主变量。
+  - 因为没有可为 Micro Focus 测量的来源，`measured` 拒绝这些点。
+  - 测试：options.rs 的 `record_areas_while_open_hrcdrhcdir8s`，cobaltite-interp 和 cobaltite-java 的 `area_outside_open_is_ufi039_hrcdrhcdir8s`、`area_after_open_is_ufi040_hrcdrhcdir8s`、`external_and_same_record_area_are_not_affected_hrcdrhcdir8s`、`statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`、`initialize_leaves_filler_undefined_hrcdrhcdir8s`、`rest_after_a_shorter_record_is_ufi041_hrlhlhpdfb02_hrlhlhpdfb03` 和 `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s`，以及编译测试 `hostfd-ufi039-mf`、`hostfd-ufi040-mf`、`hostfd-ufi041-mf`、`hostfd-ufi041-unguaranteed-mf`、`hostfd-unguaranteed-mf` 和 `hostfd-status-mf`。
 - Micro Focus 的 `INDD` 和 `OUTDD`（HRCDRHCDIR3O、4Z；Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1 的 cyadir）使 `ACCEPT` 和 `DISPLAY` 读写一个文件。指令本身被接受，[会用到该文件的语句被拒绝](#可以运行的大型机方言)（`UDI030`），因为没有哪个版本说明文件何时打开和关闭，也没有说明放不进记录的内容以及到达文件末尾时会怎样。
 - Micro Focus 的 `ARITHMETIC"VSC2"`、`"ENTCOBOL"` 和 `"OS390"`（Visual COBOL 8.0 日文版的 HRCDRHCDIR1A；Enterprise Developer 2.1 英文版的 HRLHLPDF603S005（下文引用的是这一页），以及 Visual COBOL 8.0 日文版的同一页）：大型机的中间结果。`"VSC2"` 是 Enterprise COBOL 的 `ARITH(COMPAT)`，即 “the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1”（其 6.4 迁移指南的表 24）；另外两个是 31 位的，同 `ARITH(EXTEND)`。中间结果在小数点前或后超过 18 位时，以及在浮点数中，Micro Focus 不再像大型机那样截断，所以带这些指令时这样的表达式会被拒绝。
 - Micro Focus 的 `ARITHMETIC"OSVS"`：OS/VS COBOL 的中间结果（`run.arithmetic = "os-vs"`）。Enterprise Developer 2.1 的 HRLHLPDF603S005 说这些规则 “are documented in appendices of the IBM VS COBOL for OS/VS manual”，即 IBM VS COBOL for OS/VS 第 2.4 版，GC26-3857-3（1983）的附录 D “Intermediate Results”，第 419 至 421 页。附录没有说明的情况一律拒绝。cobaltite-interp 的 `micro_focus.rs` 中的测试 `os_vs_arithmetic` 固定了下面每一点。

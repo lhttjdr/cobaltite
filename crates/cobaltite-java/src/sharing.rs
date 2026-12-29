@@ -313,13 +313,23 @@ impl World<'_> {
             let record = lowered.sql_area.code.as_ref().and_then(|c| self.record_with(i, c));
             self.sharing.sqlca.extend(record);
         }
+        // A MOVE of SQLERRD(3) alone to an item of the program moves it on too (`moves_count`).
+        for (i, (_, lowered)) in all.iter().enumerate() {
+            for (o, _) in lowered.blocks.iter().flat_map(|b| &b.operations) {
+                if let Operation::Move { from: Operand::Item(from), to } = o {
+                    if to.iter().any(|t| ir::unknown::moves_count(lowered, from, t)) {
+                        self.sharing.sqlca.extend(self.record_with(i, from));
+                    }
+                }
+            }
+        }
         loop {
             let before = self.sharing.sqlca.len();
             for (i, (_, lowered)) in all.iter().enumerate() {
                 for b in &lowered.blocks {
                     for (o, _) in &b.operations {
                         let Operation::Move { from: Operand::Item(from), to } = o else { continue };
-                        if !to.iter().all(|t| ir::unknown::moves_characters(from, t)) || !self.has_sqlca(i, from) {
+                        if ir::unknown::moved(o, lowered).is_none() || !self.has_sqlca(i, from) {
                             continue;
                         }
                         for t in to {

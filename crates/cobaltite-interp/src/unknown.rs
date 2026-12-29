@@ -73,7 +73,7 @@ impl<'a> Machine<'a> {
         // checks itself what it needs to know of them.
         let mut moved: Vec<&Place> = Vec::new();
         match operation {
-            Operation::Move { from: Operand::Item(from), to } if to.iter().all(|t| unknown::moves_characters(from, t)) => moved.push(from),
+            Operation::Move { from: Operand::Item(_), .. } => moved.extend(unknown::moved(operation, &self.programs[self.current.program])),
             // A function which moves the characters of its arguments (`unknown_of_function`).
             Operation::Move { from: Operand::Function(f), to } if to.iter().all(text) => moved.extend(moved_by_function(f)),
             // STRING of characters, with what it keeps of the target: `string` moves what is not

@@ -79,6 +79,16 @@ pub trait Memory {
     /// rest of it: the rest of the data of a VARRAW after the bytes it got (the point USQ078). A
     /// compiled program, which keeps no such marks, refuses it there.
     fn not_known_part(&mut self, p: &Self::Place, offset: usize, length: usize, why: &str) -> Result<(), Wrong>;
+    /// Whether [`Memory::mark_not_known`] can be used: in the interpreter, and in a compiled run whose code follows
+    /// what it marks (`cobaltite_ir::unknown::can_arise`).
+    fn follows_not_known(&self) -> bool {
+        self.marks_unknown()
+    }
+    /// What is in the place is not known any more, and using it ends the program: SQLERRD(3) after an error, and the
+    /// host variables which a block of PL/SQL leaves undefined.
+    fn mark_not_known(&mut self, p: &Self::Place, why: &str) -> Result<(), Wrong> {
+        self.not_known(p, why)
+    }
     /// Whether [`Memory::not_known`] keeps what is not known apart from the rest, so that using
     /// it ends the program. Only the interpreter does.
     fn marks_unknown(&self) -> bool {
@@ -795,6 +805,26 @@ fn defines_at_prepare(text: &str) -> bool {
     is(0, &DEFINITIONS) && !(is(0, &["ALTER"]) && is(1, &["SESSION", "SYSTEM"])) && database::bound_dynamic(text).is_ok_and(|(_, names)| names.is_empty())
 }
 
+/// Whether a statement which ends well processes rows of which the guides of Pro*COBOL do not say whether SQLERRD(3)
+/// counts them (USQ119): CALL of a stored subprogram, CREATE of a materialized view AS a query, EXPLAIN PLAN.
+fn processes_rows_not_told(text: &str) -> bool {
+    matches!(words(text).first().map(String::as_str), Some("CALL" | "EXPLAIN")) || creates_as_query(text, "MATERIALIZED")
+}
+
+/// Whether a text is CREATE TABLE ... AS a query, whose rows SQLERRD(3) counts (see `Executing::oracle_count`).
+fn creates_table_as_query(text: &str) -> bool {
+    creates_as_query(text, "TABLE")
+}
+
+/// CREATE of this kind of object, by the first word of the text which names a kind, AS a query.
+fn creates_as_query(text: &str, kind: &str) -> bool {
+    let w = words(text);
+    let object = w.iter().find(|w| matches!(w.as_str(), "TABLE" | "MATERIALIZED" | "VIEW" | "PROCEDURE" | "FUNCTION" | "PACKAGE" | "TRIGGER" | "TYPE" | "INDEX"));
+    w.first().is_some_and(|w| w == "CREATE")
+        && object.is_some_and(|o| o == kind)
+        && w.windows(2).any(|p| p[0] == "AS" && matches!(p[1].as_str(), "SELECT" | "WITH" | "("))
+}
+
 /// Whether a text is CREATE or DROP of a stored PROCEDURE, FUNCTION or PACKAGE, which the
 /// interpreter of PL/SQL keeps of its session.
 fn is_stored_ddl(text: &str) -> bool {
@@ -1449,6 +1479,13 @@ impl<M: Memory> Executing<'_, '_, M> {
     fn decide(&self, code: &str) -> Result<Decision<'static>, String> {
         decide_at(code, &self.unspecified)
     }
+}
+
+/// What SQLERRD(3) of Pro*COBOL has after a statement (`Executing::oracle_count`).
+enum Rows {
+    Set(i128),
+    /// Not known, with why: the program ends where it looks at it.
+    Unknown(String),
 }
 
 /// What SQLERRD(5) has after a statement (`Executing::parse_offset`).
@@ -3677,6 +3714,20 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
+    /// SQLERRD(3) is not known after the statement, as `why` says: a program ends where it looks at it, also in a copy
+    /// of the SQLCA or in a program which got it, as run and Java so a compiled one. Where the code of a compiled
+    /// program does not follow it, as `sqlca_not_known`.
+    fn count_not_known(&mut self, p: &M::Place, why: &str) -> Done<()> {
+        let uses = self.program.uses;
+        if !self.m.follows_not_known() {
+            return self.sqlca_not_known(p, uses.count, why);
+        }
+        if uses.count || uses.whole || uses.passes {
+            self.m.mark_not_known(p, why)?;
+        }
+        Ok(())
+    }
+
     /// Places of the ORACA whose contents are not known. A compiled program cannot keep them
     /// apart, so it ends if it looks at them.
     fn oraca_not_known(&mut self, places: &[&M::Place], reads: bool, why: &str) -> Done<()> {
@@ -3879,6 +3930,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             _ => None,
         };
         if let Ok(a) = &answer {
+            // "Processing stops at the row that caused the error" (Pro*COBOL Programmer's Guide 10.2, 7-6, 8-8): the rows before it.
+            let has_tables = s.oracle.is_some() && s.into.iter().any(|h| h.occurs.is_some()) && !matches!(s.action, SqlAction::Open { .. });
+            if a.line != 0 && a.ending.code < 0 && a.rows.is_some() && !has_tables {
+                let text = short(&s.text);
+                return wrong(format!("the answer in line {} of the description of the input has rows and an error, which only SELECT INTO and FETCH of Pro*COBOL into host tables have, the rows before the error (Programmer's Guide 10.2, 7-6, 8-8): {text}", a.line));
+            }
             if !a.sets.is_empty() && !matches!(s.action, SqlAction::Call) && !dynamic_block && closes_call.is_none() {
                 let text = short(&s.text);
                 return wrong(format!("the answer in line {} of the description of the input has `sets`, which is only for CALL: {text}", a.line));
@@ -3975,9 +4032,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             }
                         }
                     }
+                    // An error at a row of host tables: the rows before it count (7-6), those of the database or of an
+                    // answer which has them and no `row-count`.
+                    let stopped = result.ending.code < 0 && s.oracle.is_some() && n.is_some() && !scrolls && has_rows_before(a);
                     // OpenESQL keeps the count of `several_rows`, "the number of rows actually fetched" by this
                     // FETCH (FETCH, HRDBRHESQL0I of Visual COBOL 11.0).
-                    if (n.is_some() || s.oracle.is_some()) && s.open_esql.is_none() && (!s.into.is_empty() || s.into_ansi.is_some() || s.into_oracle.is_some()) && !is_rowset && result.ending.code >= 0 {
+                    if (n.is_some() || s.oracle.is_some()) && s.open_esql.is_none() && (!s.into.is_empty() || s.into_ansi.is_some() || s.into_oracle.is_some()) && !is_rowset && (result.ending.code >= 0 || stopped) {
                         // That of Oracle and HiRDB is for all which were fetched so far; with
                         // Pro*COBOL also without tables (Pro*COBOL Programmer's Guide 10.2, 8-6).
                         let open = self.session.open.get_mut(&key);
@@ -3993,8 +4053,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             o.fetched
                         });
                         result.count = Some(all);
-                        if at.is_some() {
-                            // It is where the cursor is, not SQLERRD(3).
+                        if at.is_some() || stopped {
+                            // It is where the cursor is, or the rows of this FETCH alone, not SQLERRD(3).
                             result.ending.rows = None;
                         }
                     }
@@ -4216,7 +4276,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     // The documents do not have it.
                     return lacks(a, "sqlcode", "there are less rows than in the tables");
                 }
-                several_rows(s, a, n, description)
+                let mut result = several_rows(s, a, n, description)?;
+                // The rows of an answer before its error (7-6).
+                if s.oracle.is_some() && result.ending.code < 0 && has_rows_before(a) {
+                    result.ending.rows = i32::try_from(result.rows.len()).ok();
+                }
+                Ok(result)
             }
             // Pro*COBOL tells the rows of SELECT INTO in SQLERRD(3) (8-6).
             // The row of RETURNING goes into the INTO descriptor of EXECUTE and OPEN (10-17, 10-18).
@@ -5930,16 +5995,13 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// 7-4, 7-7), and SQLERRMC has the text of ORA-01405 of the release, see [`fetched_null`].
     /// SQLERRD(3) is not known then: after a statement which failed it is undefined, but for an
     /// operation on host tables, where it is the number of rows processed successfully (8-9),
-    /// which the manual does not tell of the row with the NULL. A program which only moves or passes the
-    /// SQLCA as a whole goes on, with SQLERRD(3) not known, and the text if it is not.
+    /// which the manual does not tell of the row with the NULL. The program ends where it looks at it
+    /// ([`Executing::count_not_known`]), and where the text is not known at the statement if it looks at that.
     fn null_without_indicator(&self, s: &Sql<M::Place>) -> Done<Result2> {
         let uses = self.program.uses;
         let (start, end) = ("not supported: a NULL for a host variable without an indicator ends with ORA-01405, and the program uses", short(&s.text));
         let why = "SQLERRD, whose third element is undefined after a statement which failed, and for host tables the number of rows processed successfully, which the manual does not tell of the row with the NULL (Pro*COBOL Programmer's Guide 10.2, 8-9)";
         let rows = refused_at(self.decide("USQ032"), format!("{start} {why}: {end}"));
-        if uses.count {
-            return wrong(rows);
-        }
         let (message, message_not_known) = match fetched_null(s.oracle.unwrap_or_default().release) {
             Ok(text) => (Some(text.to_string()), None),
             Err(why) => {
@@ -6333,7 +6395,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if s.oracle.is_some() {
             given.extend(Self::elements_before(s, &elements, |at| to_database::only_given(&s.text, &s.uses[at].name)));
         }
-        self.give_back(s, &given)
+        let all = self.give_back(s, &given)?;
+        self.undefined_by_block(s, a)?;
+        Ok(all)
     }
 
     /// The elements of host tables which come back NULL with those which an answer of a block of PL/SQL sets
@@ -6395,7 +6459,35 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // The bind variables of the block, one for each appearance, are the host variables of USING in their order (9-22).
         let names = database::bound_dynamic(text).map(|(_, n)| n).unwrap_or_default();
         given.extend(Self::elements_before(s, &elements, |at| names.get(at).is_some_and(|n| to_database::only_given(text, n))));
-        self.give_back(s, &given)
+        let all = self.give_back(s, &given)?;
+        self.undefined_by_block(s, a)?;
+        Ok(all)
+    }
+
+    /// The host variables whose value the pages call undefined after a block of the interpreter of PL/SQL ([`Answer::undefined`], UPL002)
+    /// are not known: a program ends where it looks at one.
+    fn undefined_by_block(&mut self, s: &Sql<M::Place>, a: &Answer) -> Done<()> {
+        for h in s.uses.iter().filter(|h| a.undefined.contains(&h.name)) {
+            let what = format!("what the block of PL/SQL left in {}, as {}", h.name, cobaltite_plsql::UNDEFINED_INTO);
+            let why = refused_at(self.decide("UPL002"), what);
+            if !self.m.follows_not_known() {
+                return wrong(format!("not supported in a compiled program: {why}"));
+            }
+            let all = match h.occurs {
+                Some(n) => (1..=n).map(|i| h.occurrence(i)).collect(),
+                None => vec![h.clone()],
+            };
+            for h in &all {
+                match &h.value {
+                    HostValue::Item(p) => self.m.mark_not_known(p, &why)?,
+                    HostValue::Varying { length, text } => {
+                        self.m.mark_not_known(length, &why)?;
+                        self.m.mark_not_known(text, &why)?;
+                    }
+                }
+            }
+        }
+        Ok(())
     }
 
     /// Puts what a CALL or a block of PL/SQL gives back into its host variables, and 0 into their
@@ -6512,20 +6604,110 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// CONNECT, COMMIT, ROLLBACK, SAVEPOINT, PREPARE and CLOSE: a reading which the manuals do not
     /// tell (Pro*COBOL 8.0.5, 9.2, 10.2, 12.2 and 23, Pro*C/C++ 11.2, Precompilers 1.8 were
     /// checked): they process no rows, and SQLERRD(3) has "the number of rows processed by the most
-    /// recently executed SQL statement" (10.2, 8-9), so 0. After a statement which failed it is
-    /// "undefined" (8-9), and after a definition statement the manuals do not tell it: it stays.
-    fn oracle_count(&self, result: &Result2, s: &Sql<M::Place>) -> Option<i128> {
-        if s.oracle.is_none() || result.ending.code < 0 || result.count.is_some() || result.ending.rows.is_some() {
-            return None;
+    /// recently executed SQL statement" (10.2, 8-9), so 0; a definition statement, LOCK TABLE and SET
+    /// TRANSACTION likewise. Two points of behaviour no manual settles, whose level says what it has:
+    /// - after a statement which failed it is "undefined, with one exception. If the error occurred
+    ///   during a table operation, processing stops at the row that caused the error, so SQLERRD(3)
+    ///   gives the number of rows processed successfully" (8-9): USQ118. The rows of a table operation
+    ///   come with its error; an answer has to have them, in `row-count` or as `rows`. A block is none,
+    ///   nor is a statement with host tables of which the database has no row, as FETCH of a closed cursor;
+    /// - after CALL, CREATE MATERIALIZED VIEW ... AS SELECT and EXPLAIN PLAN, which process rows of
+    ///   which the guides do not say whether they count: USQ119.
+    /// PREPARE of a data definition statement, which the database executes then (9-4), has what that statement has, and
+    /// its EXECUTE, which executes nothing, 0.
+    /// After CREATE TABLE ... AS SELECT it has the rows processed: that they were "not updated in
+    /// sqlca.sqlerrd" for such a text in a host variable is a defect corrected in 8.1.5 (bug 414298,
+    /// README of Pro*COBOL 10.1 and 11.1); that a static statement does the same is a reading. `row-count` of
+    /// an answer gives them; the library of the database does not.
+    fn oracle_count(&self, result: &Result2, s: &Sql<M::Place>) -> Done<Option<Rows>> {
+        if s.oracle.is_none() || result.count.is_some() {
+            return Ok(None);
         }
         let first = |t: &str| words(t).into_iter().next().unwrap_or_default();
-        let executes = self.seen.as_ref().and_then(|seen| seen.executes.as_deref()).map(first);
-        match &s.action {
-            SqlAction::Open { .. } | SqlAction::Prepare { .. } | SqlAction::Close { .. } => Some(0),
-            SqlAction::Call if is_plsql_block(&s.text) => Some(1),
-            SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } if executes.as_deref().is_some_and(|w| w == "BEGIN" || w == "DECLARE") => Some(1),
-            SqlAction::Execute if ["CONNECT", "COMMIT", "ROLLBACK", "SAVEPOINT"].contains(&first(&s.text).as_str()) => Some(0),
+        // PREPARE executes a data definition statement at the database (9-4): its rows are those of that statement.
+        let executes = match (&s.action, &self.seen) {
+            (SqlAction::Prepare { .. }, Some(seen)) => seen.dynamic.as_deref().filter(|t| self.parses_at_prepare(s, t) && defines_at_prepare(t)),
+            (_, seen) => seen.as_ref().and_then(|seen| seen.executes.as_deref()),
+        };
+        let text = short(&s.text);
+        if result.ending.code >= 0 && matches!(s.action, SqlAction::Call | SqlAction::Execute | SqlAction::Prepare { .. } | SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. }) {
+            let executed = if matches!(s.action, SqlAction::Call | SqlAction::Execute) { Some(s.text.as_str()) } else { executes };
+            if executed.is_some_and(creates_table_as_query) {
+                return Ok(Some(match result.ending.rows {
+                    Some(n) => Rows::Set(n as i128),
+                    None => {
+                        let from = match result.ending.from_database {
+                            true => "the library of the database, which does not tell",
+                            false => "the description of the input, which has no `row-count`,",
+                        };
+                        Rows::Unknown(format!("{from} the rows which a CREATE TABLE ... AS SELECT processed (README of Pro*COBOL 10.1 and 11.1, bug 414298), for {text}"))
+                    }
+                }));
+            }
+        }
+        if result.ending.rows.is_some() {
+            return Ok(result.ending.rows.filter(|_| result.ending.code < 0).map(|n| Rows::Set(n as i128)));
+        }
+        // What a prepared statement or EXECUTE IMMEDIATE executes, not `EXECUTE S USING ...`.
+        let is_block = is_plsql_block(match &s.action {
+            SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => executes.unwrap_or(&s.text),
+            _ => &s.text,
+        });
+        if result.ending.code < 0 {
+            let has_tables = s.rows.is_some() || s.uses.iter().chain(&s.into).any(|h| h.occurs.is_some());
+            if has_tables && !is_block && !result.ending.from_database {
+                return Ok(Some(Rows::Unknown(format!("the description of the input, which has no `row-count`, the rows before that of the error (Pro*COBOL Programmer's Guide 10.2, 7-6, 8-9), for {text}"))));
+            }
+            let place = format!(
+                "not supported: the program looks at SQLERRD(3) after {text}, which failed with SQLCODE {}, after which the guide calls it \
+                 undefined (Pro*COBOL Programmer's Guide 10.2, 8-9)",
+                result.ending.code
+            );
+            return self.rows_at(self.decide("USQ118"), &place).map(Some);
+        }
+        let executed = match &s.action {
+            SqlAction::Open { .. } | SqlAction::Close { .. } => return Ok(Some(Rows::Set(0))),
+            SqlAction::Prepare { .. } => match executes {
+                Some(t) => t,
+                None => return Ok(Some(Rows::Set(0))),
+            },
+            // PREPARE executed it, so this executes nothing (`Executing::not_parsed`).
+            SqlAction::ExecutePrepared { name } if executes.is_none() && self.session.defined.contains_key(&(self.program.source, name.clone())) => return Ok(Some(Rows::Set(0))),
+            SqlAction::Call if is_block => return Ok(Some(Rows::Set(1))),
+            SqlAction::Call | SqlAction::Execute => &s.text,
+            SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => match executes {
+                Some(t) if matches!(first(t).as_str(), "BEGIN" | "DECLARE") => return Ok(Some(Rows::Set(1))),
+                Some(t) => t,
+                None => return Ok(None),
+            },
+            _ => return Ok(None),
+        };
+        if processes_rows_not_told(executed) {
+            let place = format!(
+                "not supported: the program looks at SQLERRD(3) after {text}, of which the guide does not say which rows count as \
+                 processed (Pro*COBOL Programmer's Guide 10.2, 8-9)"
+            );
+            return self.rows_at(self.decide("USQ119"), &place).map(Some);
+        }
+        Ok(match first(executed).as_str() {
+            "CONNECT" | "COMMIT" | "ROLLBACK" | "SAVEPOINT" | "CREATE" | "ALTER" | "DROP" | "TRUNCATE" | "GRANT" | "REVOKE" | "COMMENT" | "RENAME"
+            | "ANALYZE" | "AUDIT" | "NOAUDIT" | "ASSOCIATE" | "DISASSOCIATE" | "FLASHBACK" | "PURGE" | "LOCK" | "SET" => Some(Rows::Set(0)),
             _ => None,
+        })
+    }
+
+    /// SQLERRD(3) at a point whose accepted value is 0. The warning is counted only where the program looks at SQLERRD(3),
+    /// or uses the SQLCA as a whole.
+    fn rows_at(&self, decision: Result<Decision<'static>, String>, place: &str) -> Done<Rows> {
+        let uses = self.program.uses;
+        match decision {
+            Err(defect) => wrong(format!("{place} ({defect})")),
+            Ok(Decision::Refuse(r)) => Ok(Rows::Unknown(r.with(place))),
+            Ok(_) if !uses.count && !uses.passes && !uses.whole => Ok(Rows::Set(0)),
+            Ok(d) => Ok(match d.noted() {
+                Ok(_) => Rows::Set(0),
+                Err(r) => Rows::Unknown(r.with(place)),
+            }),
         }
     }
 
@@ -6682,18 +6864,21 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             into.copy_from_slice(&bytes);
         }
         let changes_rows = what.first().is_some_and(|w| ["INSERT", "UPDATE", "DELETE", "MERGE"].contains(&w.as_str()));
-        let oracle_count = self.oracle_count(result, s);
+        let oracle_count = self.oracle_count(result, s)?;
         if let (Some(p), Some(why)) = (&area.count, &ending.rows_not_known) {
-            self.sqlca_not_known(p, uses.count, why)?;
+            self.count_not_known(p, why)?;
         } else if let Some(p) = area.count.as_ref().filter(|_| too_many_for_tables(s, ending)) {
             let why = format!("SQLERRD(3) after SQL-02112 of SELECT INTO host tables, which the manuals do not tell: after an error it is \"undefined\", but for one \"during a table operation\" it has the rows processed before the row of the error, and they do not tell whether SQL-02112 is such an error, nor at which row (Pro*COBOL Programmer's Guide 23, 7-6, 8-9; Programmer's Guide to the Oracle Precompilers 1.8, chapter 8, \"SQLERRD\"): {}", short(&s.text));
             let why = refused_at(decide("USQ035", s), why);
-            self.sqlca_not_known(p, uses.count, &why)?;
+            self.count_not_known(p, &why)?;
         } else if let (Some(p), Some(n)) = (&area.count, result.count) {
             let n = ending.rows.map_or(n as i128, |n| n as i128);
             self.set_place(p, &Value::Number(Decimal::new(n, 0)))?;
-        } else if let (Some(p), Some(n)) = (&area.count, oracle_count) {
-            self.set_place(p, &Value::Number(Decimal::new(n, 0)))?;
+        } else if let (Some(p), Some(rows)) = (&area.count, oracle_count) {
+            match rows {
+                Rows::Set(n) => self.set_place(p, &Value::Number(Decimal::new(n, 0)))?,
+                Rows::Unknown(why) => self.count_not_known(p, &why)?,
+            }
         } else if let Some(p) = area.count.as_ref().filter(|_| changes_rows && !matches!(s.action, SqlAction::Open { .. })) {
             let count = ending.rows.or((ending.code < 0 || is_not_found).then_some(0));
             match count {
@@ -6810,6 +6995,16 @@ fn no_place_for_rows<T, P>(line: u32, s: &Sql<P>) -> Done<T> {
 
 fn lacks<T>(a: &Answer, what: &str, when: &str) -> Done<T> {
     wrong(format!("the answer in line {} of the description of the input needs `{what}`, as {when}", a.line))
+}
+
+/// Whether the rows of an answer with an error for host tables are those before the row of the error (Pro*COBOL Programmer's
+/// Guide 10.2, 7-6), and SQLERRD(3) counts them: always with the database, with the description where it has no `row-count`,
+/// which is SQLERRD(3) itself.
+fn has_rows_before(a: &Answer) -> bool {
+    match a.line {
+        0 => a.ending.rows.is_some(),
+        _ => a.rows.is_some() && a.ending.rows.is_none(),
+    }
 }
 
 /// For a statement which has INTO with tables, for `n` rows.

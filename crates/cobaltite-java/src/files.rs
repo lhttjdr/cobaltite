@@ -29,9 +29,10 @@ const POINTS: &str = "POINTS_OF_FILES";
 const POINTS_OF_OBJECTS: [&str; 14] = [
     "UFI019", "UFI020", "UFI021", "UFI022", "UFI024", "UFI025", "UFI028", "UFI030", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038",
 ];
-/// [MF] The fields with what is decided at UFI039 and UFI040, of HOSTFD (HRCDRHCDIR8S).
+/// [MF] The fields with what is decided at UFI039, UFI040 and UFI041, of HOSTFD (HRCDRHCDIR8S, HRLHLHPDFB02).
 pub(crate) const HOSTFD_NOT_OPEN: &str = "POINT_OF_HOSTFD_NOT_OPEN";
 pub(crate) const HOSTFD_AFTER_OPEN: &str = "POINT_OF_HOSTFD_AFTER_OPEN";
+pub(crate) const HOSTFD_REST: &str = "POINT_OF_HOSTFD_REST";
 
 impl Translator<'_> {
     /// `.sharesFile(...)` for a file of Micro Focus, by `File::shares_file`.
@@ -288,6 +289,8 @@ impl Translator<'_> {
             out.push(format!("    static final String[] {} = {{{}}};", HOSTFD_NOT_OPEN, self.decided_point("UFI039")));
             out.push("    /** [MF] HOSTFD: UFI040, for bytes of the record area which nothing has filled since OPEN. */".into());
             out.push(format!("    static final String[] {} = {{{}}};", HOSTFD_AFTER_OPEN, self.decided_point("UFI040")));
+            out.push("    /** [MF] HOSTFD: UFI041, for the rest of the record area after a shorter record. */".into());
+            out.push(format!("    static final String[] {} = {{{}}};", HOSTFD_REST, self.decided_point("UFI041")));
         }
         self.declare_points(out);
         let has_modes = self.ir.rules.closed_files_have_modes && self.has_mode_declaratives();
@@ -828,8 +831,14 @@ impl Translator<'_> {
             self.method.line(line);
             match marks {
                 Some(m) => self.method.line(m),
-                // [MF] HOSTFD (HRCDRHCDIR8S): READ fills the whole area (the rest is spaces for Micro Focus), and
-                // FDCLEAR fills it with its byte.
+                // [MF] HOSTFD: what is after a shorter record is undefined (HRLHLHPDFB02), UFI041.
+                None if read && undefined::rest_in_doubt(&self.ir.files[file]) => {
+                    let name = &self.fields.files[file];
+                    let of = crate::encoded::quoted_text(&self.ir.files[file].name);
+                    let owner = crate::encoded::quoted_text(&self.ir.name);
+                    self.method.line(format!("Cobol.readTo({area}, {name}.length(), {of}, {owner}, {HOSTFD_REST});"));
+                }
+                // [MF] HOSTFD (HRCDRHCDIR8S): lines are followed by spaces, and FDCLEAR fills the area with its byte.
                 None if self.ir.files[file].area_while_open => self.method.line(format!("Cobol.defines({area});")),
                 None => {}
             }

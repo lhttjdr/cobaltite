@@ -1088,10 +1088,10 @@ environment = { COBFSTATCONV = false }
 <a id="record-areas-of-files-while-open-micro-focus"></a>
 ## ファイルを開いている間のレコード領域（Micro Focus）
 
-`HOSTFD` では、ファイルのレコード領域はファイルを開いている間だけ存在します（HRCDRHCDIR8S）。EXTERNAL ファイル、SORT ファイル、`SAME RECORD AREA` のファイルには影響しません。`OPEN` の前または `CLOSE` の後にレコード領域を使うと終了コード 3 で実行を終え、メッセージは `not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)` です。`OPEN` 以来何も書き込んでいないバイトを使うと `not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)` で終わります。COBRT203 や COBRT114 が必ず起きることを述べたページはなく、`OPEN` の後に領域に何があるかも述べられていません。続ける方法は 2 つあります。
+`HOSTFD` では、ファイルのレコード領域はファイルを開いている間だけ存在します（HRCDRHCDIR8S）。EXTERNAL ファイル、SORT ファイル、`SAME RECORD AREA` のファイルには影響しません。`OPEN` の前または `CLOSE` の後にレコード領域を使うと終了コード 3 で実行を終え、メッセージは `not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)` です。`OPEN` 以来何も書き込んでいないバイトを使うと `not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)` で終わります。COBRT203 や COBRT114 が必ず起きることを述べたページはなく、`OPEN` の後に領域に何があるかも述べられていません。`READ` が読んだレコードが領域より短いとき、その後ろを使うと `not supported: FB is used, but READ left it undefined, as the record of F was shorter (HOSTFD, HRLHLHPDFB02)` で終わります。`READ` の説明が未定義としているためです。`READ INTO` は読んだレコードだけを移します。続ける方法は 2 つあります。
 
 - 指令を付けずにコンパイルする：ソースの最初の行に `$SET NOHOSTFD` を書きます。
-- プログラムを変えない：`--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed` を付けます。2 つの点は警告付きで受け入れられ、レコード領域は `HOSTFD` がないときと同じように使われます。
+- プログラムを変えない：`--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed --unspecified UFI041=unguaranteed` を付けます。これらの点は警告付きで受け入れられ、レコード領域は `HOSTFD` がないときと同じように使われます。
 
 ```cobol
            MOVE 'XYZ' TO FR
@@ -1099,6 +1099,8 @@ environment = { COBFSTATCONV = false }
            DISPLAY '[' FB ']'
            CLOSE F
 ```
+
+既定では `HOSTFD` はなく、`READ` が読んだレコードが領域より短いとき、その後ろは空白になり、メッセージも出ません。`READ` の説明はこの場合もこれらのバイトを未定義としているので（Enterprise Developer 2.1 の HRLHLHPDFB02）、プログラムはこの空白に頼らないでください。
 
 規則は [HOSTFD 指令](../../dialects/compatibility/option-effects.md#hostfd) にあります。
 

@@ -356,6 +356,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UFI038` | `unspecified.files.read-next-before-first-record` | unknown | MF | refuse, unguaranteed |
 | `UFI039` | `unspecified.files.hostfd-file-not-open` | unknown | MF | refuse, unguaranteed |
 | `UFI040` | `unspecified.files.hostfd-after-open` | unknown | MF | refuse, unguaranteed |
+| `UFI041` | `unspecified.files.rest-of-area` | undefined | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -444,6 +445,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UOO132` | `unspecified.objects.deep-copy-of-cobol-object` | unknown | MF | refuse |
 | `UOO133` | `unspecified.objects.what-didnt-i-understand-case` | unknown | MF | refuse |
 | `UPL001` | `unspecified.plsql.out-char-length` | unknown | ORACLE | refuse, measured |
+| `UPL002` | `unspecified.plsql.into-after-exception` | undefined | ORACLE | refuse, measured |
 | `URR014` | `unspecified.run.declaratives-after-close-mf` | unknown | MF | refuse, unguaranteed |
 | `URR015` | `unspecified.run.first-declarative-mf` | unknown | MF | refuse, unguaranteed |
 | `URR020` | `unspecified.run.sort-return-mf` | unknown | MF | refuse, unguaranteed |
@@ -575,6 +577,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ112` | `unspecified.sql.openesql-call-result-set-without-cursor` | unknown | MF | refuse |
 | `USQ113` | `unspecified.sql.openesql-level-49-unknown-parameter` | unknown | MF | refuse, unguaranteed |
 | `USQ114` | `unspecified.sql.openesql-close-of-call-not-one-row` | unknown | MF | refuse |
+| `USQ118` | `unspecified.sql.sqlerrd3-after-failure` | undefined | SQL | refuse, unguaranteed |
+| `USQ119` | `unspecified.sql.sqlerrd3-rows-not-told` | unknown | SQL | refuse, unguaranteed |
 | `USQ120` | `unspecified.sql.compile-warning-of-other-statement` | unknown | ORACLE | refuse, measured |
 | `USQ122` | `unspecified.sql.data-definition-executed-again` | unknown | ORACLE | refuse, measured |
 | `USQ123` | `unspecified.sql.using-of-another-number` | unknown | SQL | refuse |
@@ -863,6 +867,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UFI038` (MF): which record `READ NEXT` reads after `READ PREVIOUS` found no record before the first one. Refused by default at the `READ NEXT`, if the file has a record. `unguaranteed` reads the first one. See [READ PREVIOUS of Micro Focus](dialects/compatibility/execution.md#read-previous-of-micro-focus) and [evidence](evidence/README.md#mf-read-previous). Tests: `read_next_after_read_previous_at_the_start_ufi038_hrlhlhpdfb03` of `cobaltite-interp` and `cobaltite-java`, `locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409` of `cobaltite-cli`.
 - `UFI039` (MF): an item of the record area of a file compiled with `HOSTFD` used while the file is not open. The page tells that access before `OPEN` or after `CLOSE` "may" give COBRT203 or COBRT114 (HRCDRHCDIR8S, HRERRHRERR4D, 2B), which name a record area which is not there only among their possible causes, and no page tells that the error always comes. Refused by default before the statement; `unguaranteed` uses the area as without `HOSTFD`. `READ`, `WRITE` and the other statements for a file which is not open keep their status 47, 48 or 49. See [evidence](evidence/micro-focus.md#mf-entcobol-directives) and [the guide](using/input/README.md#record-areas-of-files-while-open-micro-focus).
 - `UFI040` (MF): bytes of the record area of a file compiled with `HOSTFD` used which nothing has filled since a successful `OPEN`. No page tells what the area holds after `OPEN` (HRCDRHCDIR8S). Refused by default before the statement; `unguaranteed` uses the bytes as they are, as without `HOSTFD`. `INITIALIZE` leaves `FILLER` bytes unfilled. See the same two places. Tests: `area_outside_open_is_ufi039_hrcdrhcdir8s`, `area_after_open_is_ufi040_hrcdrhcdir8s`, `what_other_statements_read_is_ufi040_hrcdrhcdir8s`, `what_allocate_and_free_read_is_ufi040_hrcdrhcdir8s`, `what_set_reads_is_ufi040_hrcdrhcdir8s`, `external_and_same_record_area_are_not_affected_hrcdrhcdir8s`, `statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`, `initialize_leaves_filler_undefined_hrcdrhcdir8s` and `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s` of `cobaltite-interp` and `cobaltite-java`.
+- `UFI041` (MF): the bytes of the record area of a file compiled with `HOSTFD` which are after the record that `READ` gave, where that is shorter than the area. `READ` calls them undefined (HRLHLHPDFB02 of Enterprise Developer 2.1, HRLHLHPDFB03 of Visual COBOL 2.3 Update 2). Refused by default where they are used; `unguaranteed` has spaces there, as without `HOSTFD`. `READ INTO` moves only the record, what the program fills is used as any other, and lines are followed by spaces. Tests: `rest_after_a_shorter_record_is_ufi041_hrlhlhpdfb02_hrlhlhpdfb03` (cobaltite-interp and cobaltite-java), `record_areas_while_open_in_compiled_programs_hrcdrhcdir8s` (compiled), `rest_of_area_point_hrlhlhpdfb02_hrlhlhpdfb03` (registry). The search is in [evidence](evidence/micro-focus.md#mf-rest-of-area).
   - Tests: `letter_case_of_the_name_ufi016_hrcdrhcdir1e`, `hyphens_with_external_ufi017_hrlhlhpdf209` and `extensions_which_no_page_tells_ufi018_hrcdrhcdir58` of `cobaltite-interp` (each at the default and at `unguaranteed`), `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58` of `cobaltite-rules`, `assign_printer_unspecified_ufi016_hrcdrhcdir1e` of `cobaltite-java`.
 - `UFI026` (MF): the name of the file of an `ASSIGN` clause whose name is qualified, as `ASSIGN TO PRINTER N OF G`, with `ASSIGN"EXTERNAL"` (HRCDRHCDIR1D). The name is then an external-file-reference, a COBOL word (BKFHFHNAMES006), and no page tells what a qualifier does with it. No level accepts it. See [evidence](evidence/README.md#mf-assign-qualified-external). Test: `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209` of `cobaltite-interp`.
 - `UFI027` (MF): `ASSIGN TO` a word without `EXTERNAL` and `ASSIGN"EXTERNAL"`, which the program neither declares nor has anywhere else, in versions other than 2.3 Update 1, 2.3 Update 2 and 6.0. The word is an item which the program never sets (HRLHLHPDF209, BKFHFHNAMES005), and no page tells what `OPEN` does then. Refused by default before anything runs. `unguaranteed` opens the file of the word as it is written. What to write instead: [ASSIGN](using/input/README.md#assign). See [execution.md](dialects/compatibility/execution.md) and [evidence](evidence/README.md#mf-assign-undeclared-word). Test: `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209` of `cobaltite-interp`.
@@ -880,7 +885,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 
 ## Points of EXEC SQL
 
-25 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047`; `USQ013` and `USQ027` are retired. `USQ123` (another number of host variables in `USING`) has no value either; `USQ124` (GET DESCRIPTOR above WITH MAX) and `USQ125` (one host variable for two place-holders of a block) have a value for `unguaranteed` only. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (below). `USQ051` and `USQ052` came later and have values too (below); `USQ053` came later still and has none, and `USQ054` has a value for `unguaranteed` only; `USQ055` (OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (OpenESQL through ODBC) and `USQ063` and `USQ064` (dynamic SQL of OpenESQL through ODBC; `USQ065` has none), and `USQ072` (SET CONNECTION to a name of no connection), and `USQ074` and `USQ075` (DESCRIBE of OpenESQL through ODBC), and `USQ076` (SQLERRD(5) of Pro\*COBOL, the offset of a parse error), and `USQ079` (the option of the driver which SCROLL or OPTIMISTIC of OpenESQL picks); `USQ056` (a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` have values measured on Oracle Database Free (below), and so has `USQ068` (a national bind cut by the database). `USQ070` (a RAW shorter than a fixed RAW host variable) and `USQ078` (the rest of the data of a VARRAW after fewer bytes) have none, nor have `USQ081` to `USQ088` (OpenESQL through ODBC), `USQ089` (FETCH into host tables of OpenESQL), `USQ090` (a host table in USING of OPEN of OpenESQL) and `USQ091` and `USQ092` (SET of a host variable to OPTION and GET DIAGNOSTICS of OpenESQL); `USQ094` (the message of GET DIAGNOSTICS after a statement which ended well) takes spaces at `unguaranteed`. `USQ095` (an indicator of Method 4 which is no 2-byte binary), `USQ096` (a VARCHAR of a block whose length field is short) and `USQ097` (a number beyond the PICTURE of a COMP host variable) have a value for `unguaranteed` only. `USQ098`, `USQ099` and `USQ101` (SET OPTION of dates and times, and ROW_NUMBER of GET DIAGNOSTICS) and `USQ103` (FOR of 0 or less) and `USQ113` (a group at level 49 for a parameter of unknown type) have a value for `unguaranteed` only; `USQ100` and `USQ102` have none, nor have `USQ110` (a group at level 49 whose bytes are no text) and `USQ111` and `USQ112` (`INIT` of a later program and a result set without a cursor) and `USQ114` (`CLOSE` of a call which gives other than one row).
+25 refusals of EXEC SQL that rest on a silent or undefined manual are points between `USQ001` and `USQ047`; `USQ013` and `USQ027` are retired. `USQ123` (another number of host variables in `USING`) has no value either; `USQ124` (GET DESCRIPTOR above WITH MAX) and `USQ125` (one host variable for two place-holders of a block) have a value for `unguaranteed` only. They are refused by default. Of them only `USQ006` to `USQ008` have values, measured on Oracle Database Free (below). `USQ051` and `USQ052` came later and have values too (below); `USQ053` came later still and has none, and `USQ054` has a value for `unguaranteed` only; `USQ055` (OpenESQL through ODBC) has a value for `unguaranteed` only, as have `USQ058` and `USQ059` (OpenESQL through ODBC) and `USQ063` and `USQ064` (dynamic SQL of OpenESQL through ODBC; `USQ065` has none), and `USQ072` (SET CONNECTION to a name of no connection), and `USQ074` and `USQ075` (DESCRIBE of OpenESQL through ODBC), and `USQ076` (SQLERRD(5) of Pro\*COBOL, the offset of a parse error), and `USQ079` (the option of the driver which SCROLL or OPTIMISTIC of OpenESQL picks); `USQ056` (a text bind cut by the PL/SQL interpreter) has a measured value. `USQ060` to `USQ062` have values measured on Oracle Database Free (below), and so has `USQ068` (a national bind cut by the database). `USQ070` (a RAW shorter than a fixed RAW host variable) and `USQ078` (the rest of the data of a VARRAW after fewer bytes) have none, nor have `USQ081` to `USQ088` (OpenESQL through ODBC), `USQ089` (FETCH into host tables of OpenESQL), `USQ090` (a host table in USING of OPEN of OpenESQL) and `USQ091` and `USQ092` (SET of a host variable to OPTION and GET DIAGNOSTICS of OpenESQL); `USQ094` (the message of GET DIAGNOSTICS after a statement which ended well) takes spaces at `unguaranteed`. `USQ095` (an indicator of Method 4 which is no 2-byte binary), `USQ096` (a VARCHAR of a block whose length field is short) and `USQ097` (a number beyond the PICTURE of a COMP host variable) have a value for `unguaranteed` only. `USQ098`, `USQ099` and `USQ101` (SET OPTION of dates and times, and ROW_NUMBER of GET DIAGNOSTICS) and `USQ103` (FOR of 0 or less) and `USQ113` (a group at level 49 for a parameter of unknown type) have a value for `unguaranteed` only; `USQ100` and `USQ102` have none, nor have `USQ110` (a group at level 49 whose bytes are no text) and `USQ111` and `USQ112` (`INIT` of a later program and a result set without a cursor) and `USQ114` (`CLOSE` of a call which gives other than one row). `USQ118` and `USQ119` (SQLERRD(3) of Pro\*COBOL) have a value for `unguaranteed` only.
 
 - The texts stay those of the place; the registry adds its text in brackets.
 - Rust and Java decide alike. `cobaltite-ir` puts the levels which the policy of the source file gives the `USQ` points into each statement (`Sql::unspecified`). `cobaltite-description` (interpreter and compiled programs) and `CobolSql.java` ask the registry with them.
@@ -1040,6 +1045,16 @@ The points in the registry now, with the levels that can accept them. A test kee
 - EXEC SQL INCLUDE SQLCA alone is no look at SQLERRD(5): a compiled program with it goes on, while one which looks at SQLERRD(5) stops at the statement at the default level and `measured` (`parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076`, apps/cobaltite-cli/tests/compile.rs).
 - In Java, an error of a statement which the Java runtime sent in another text (a block, which it wraps; bind variables which go as bytes; a query with a LONG column) is refused where the program looks at SQLERRD(5), "not supported in Java yet".
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
+
+`USQ118`: a program of Pro*COBOL looks at SQLERRD(3), the rows processed, after a statement which failed. The guide calls it "undefined, with one exception", an error in a table operation (Programmer's Guide 10.2, 8-9; 23, 8-9). The guide has a paragraph which tests it after an error of a DELETE (10.2, 8-13; 23, 8-15), but does not tell its value. `USQ119`: it looks at it after CALL, CREATE MATERIALIZED VIEW ... AS SELECT or EXPLAIN PLAN which ended well, of which no guide tells which rows count.
+
+- Refused, SQLERRD(3) is not known after the statement: the program ends where it looks at it, also a compiled one ([SQLERRD(3) after an error](using/input/sql.md#sqlerrd3-after-an-error)).
+- `measured`: no source may be measured for the precompiler (scope `SQL`), so it is refused.
+- `unguaranteed`: `zero`, with a warning for each such statement of a program which looks at the field anywhere: a statement which failed changed nothing, and the guide names no rows of the others.
+- Not the points: ORA-01405 (`USQ032`) and SQL-02112 of host tables (`USQ035`); an error of host tables, where the rows before it are known or the answer needs `row-count` or `rows`; CREATE TABLE ... AS SELECT, where the rows processed count (README of Pro*COBOL 10.1 and 11.1, bug 414298) and the answer needs `row-count`; statements which process no rows, with 0; a program which only gives SQLERRD(3) a value.
+- Statements of SQLLIB alone, as those of descriptors and LOBs and ALLOCATE, keep the value which was there: not yet settled which of the two points they are.
+- Tests: `rows_processed_after_a_failure_are_undefined_8_9_usq118`, `rows_processed_by_call_and_create_as_select_8_9_usq119` and `rows_processed_after_a_definition_statement_a_reading_the_manuals_do_not_tell` (crates/cobaltite-interp/tests/sql/cases.rs, which the Java runtime runs too: all levels), `rows_processed_not_known_stop_a_compiled_program_8_9_usq118_usq119` (apps/cobaltite-cli/tests/compile.rs), `sqlerrd3_not_known_usq118_usq119` (registry).
+- The search is in [evidence.md](evidence/sql.md#procobol-exec-sql-points).
 
 `USQ056`: a block of PL/SQL, run by the PL/SQL interpreter or by the database, gives a text bind variable a value longer than the bind of the client, with NLS_LANG in another character set than the database. Both bind such a variable as a VARCHAR2 sized to the value which goes in, or to the declared length of a `PIC X` where that is longer (at most 32767 bytes): 8191 characters of the set of NLS_LANG where its bytes fit them, else the most characters within 32767 bytes, else a dynamic buffer of ODPI-C, which the database takes as a LONG and the interpreter refuses; and no manual tells how large PL/SQL makes it or what becomes of a longer value (OCI Programmer's Guide 19c, GUID-2A4C92CD). It is refused by default, after the block and before any host variable gets a value; `measured` cuts the value as Oracle Database Free 23.26.4 does, with a warning that names the point.
 
@@ -1372,6 +1387,16 @@ Rows of the inventory without a code:
 - Tests: `a_char_out_parameter_of_another_type_in_the_guide` (cobaltite-interp, both levels), `the_length_of_a_char_parameter_out_upl001` (cobaltite-description, with Oracle at both character sets), `a_char_parameter_out_for_a_host_variable_upl001` (cobaltite-cli, with Oracle), `the_length_of_a_char_parameter_out` (registry).
 - The search is in [evidence.md](evidence/plsql.md#plsql-char-parameters).
 
+`UPL002`: a block reads a variable of INTO after a SELECT or FETCH which raised an exception, or after an INSERT, UPDATE, DELETE or MERGE with RETURNING INTO of no row. The value is undefined (PL/SQL Language Reference 23, 7-2). Not the point: a SELECT INTO without a row, after which the variable has the value which it had (Example 12-3, 12-8). It is refused by default where the block reads it; `measured` takes what Oracle Database Free 23.26.4 leaves there, with a warning; `unguaranteed` refuses, as no choice is recorded.
+
+- With no row the variable has the value before the statement, with more than one the first row; a host variable has the value before in both. Where a later target cannot take its value, those before it have the new one. An element of a host table after more than one row was not measured and is refused at `measured` too.
+- A variable which gets a value first, or is never read, is no matter. An OUT or IN OUT parameter hands the undefined value on.
+- A host variable which the block leaves so is not known after the block: `run` and a compiled program end where the program looks at it.
+- With BULK COLLECT the point is a SELECT or FETCH which raised an exception only: 7-2 excepts bulk DML statements.
+- It is a point of `plsql = "interpreter"` only. With `plsql = "database"` Oracle decides. A program with `plsql = "interpreter"` is not translated to Java.
+- Tests: `variables_of_into_undefined_7_2` (cobaltite-plsql, both levels), `variables_of_into_undefined_7_2_upl002` (cobaltite-interp, all levels), `host_variables_of_a_block_not_known_in_a_compiled_program_7_2_upl002` (apps/cobaltite-cli/tests/compile.rs), `cases_of_plsql_by_oracle` (cobaltite-description, with Oracle), `variables_of_into_undefined_7_2_upl002` (registry).
+- The measurement is in [evidence.md](evidence/plsql.md#plsql-static-sql).
+
 ## JSON
 
 Points reach the JSON of `check`, `run` and `test` by one path.
@@ -1446,24 +1471,24 @@ The three must do the same at every level.
 | `UAR` | 12 | 4 undefined, 8 unknown | none |
 | `UDT` | 60 | 6 undefined, 54 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
-| `UFI` | 39 | 6 undefined, 33 unknown | 1 GnuCOBOL |
+| `UFI` | 40 | 7 undefined, 33 unknown | 1 GnuCOBOL |
 | `UCA` | 32 | 5 undefined, 1 unspecified, 26 unknown | none |
 | `UCB` | 15 | 15 unknown | none |
 | `UDI` | 76 | 5 undefined, 71 unknown | none |
 | `USC` | 47 | 47 unknown | 14 GnuCOBOL |
 | `UXJ` | 28 | 28 unknown | none |
 | `UOO` | 133 | 14 undefined, 119 unknown | none |
-| `USQ` | 106 | 4 undefined, 102 unknown | 52 perhaps Oracle Free, where the database answers |
+| `USQ` | 108 | 5 undefined, 103 unknown | 52 perhaps Oracle Free, where the database answers |
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |
 | `UTP` | 29 | 12 undefined, 17 unknown | none |
 | `USR` | 10 | 1 undefined, 9 unknown | none |
-| `UPL` | 1 | 1 unknown | Oracle Free |
+| `UPL` | 2 | 1 undefined, 1 unknown | Oracle Free |
 
 What the inventory shows:
 
-- 17 points of the registry have a measured value: `UCA001`, `UCA002`, `UDT044`, `UDT045` and `UFI030` on GnuCOBOL; `USQ006` to `USQ008`, `USQ051`, `USQ056`, `USQ060` to `USQ062`, `USQ068`, `USQ120`, `USQ122` and `UPL001` on Oracle Database Free.
+- 18 points of the registry have a measured value: `UCA001`, `UCA002`, `UDT044`, `UDT045` and `UFI030` on GnuCOBOL; `USQ006` to `USQ008`, `USQ051`, `USQ056`, `USQ060` to `USQ062`, `USQ068`, `USQ120`, `USQ122`, `UPL001` and `UPL002` on Oracle Database Free.
 - The 14 points of screens (`USC`) with a GnuCOBOL source can still be measured.
 - Of the 52 SQL points, those of Micro Focus OpenESQL have no source. Each Pro*COBOL point needs a check of whether the database or SQLLIB decides it; only the first can be measured.
 - MQ: the byte order of an MQLONG field where the program declares no binary item, and the COBOL declaration of MQSD, which differs from the C one.

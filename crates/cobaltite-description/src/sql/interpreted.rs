@@ -661,6 +661,8 @@ pub struct Interpreted {
     options: Options,
     /// The notice of UPL001 where it is accepted ([`Database::out_char`]).
     out_char: Option<cobaltite_rules::unspecified::Notice>,
+    /// The notice of UPL002 where it is accepted ([`Database::undefined_into`]).
+    undefined_into: Option<cobaltite_rules::unspecified::Notice>,
     /// What each connection keeps from block to block, as each is a session of its own: the buffer
     /// of DBMS_OUTPUT. A new connection begins a new one.
     sessions: HashMap<String, Session>,
@@ -681,7 +683,7 @@ impl Interpreted {
     /// For the major version of Oracle of `kind`, one of [`crate::INTERPRETED`], whose cases are
     /// checked against Oracle AI Database 26ai Free, release 23.26.
     pub fn new(inner: Option<Box<dyn Database>>, version: u16) -> Interpreted {
-        Interpreted { inner, options: Options { version: version.to_string(), charset: None, text_bind: 32764, ..Options::default() }, out_char: None, sessions: HashMap::new(), connection: String::new(), client: Program(None), text_cuts: Vec::new(), cut_taken: None }
+        Interpreted { inner, options: Options { version: version.to_string(), charset: None, text_bind: 32764, ..Options::default() }, out_char: None, undefined_into: None, sessions: HashMap::new(), connection: String::new(), client: Program(None), text_cuts: Vec::new(), cut_taken: None }
     }
 
     /// With the texts of the program in the character set `client`, that of NLS_LANG, or in
@@ -900,6 +902,18 @@ impl Interpreted {
         let taken = self.sessions.get_mut(&self.connection).is_some_and(|s| std::mem::take(&mut s.out_char_taken));
         if let (true, Some(notice)) = (taken, &self.out_char) {
             cobaltite_rules::unspecified::note(notice);
+        }
+        self.undefined_noted();
+    }
+
+    /// UPL002 at `measured`: the notice after a statement in which a block read an undefined variable of INTO, or gave a host variable one.
+    fn undefined_noted(&mut self) {
+        let Some(s) = self.sessions.get_mut(&self.connection) else { return };
+        let taken = std::mem::take(&mut s.undefined_taken);
+        if let Some(notice) = &self.undefined_into {
+            if taken || !std::mem::take(&mut s.undefined_binds).is_empty() {
+                cobaltite_rules::unspecified::note(notice);
+            }
         }
     }
 
@@ -1347,6 +1361,17 @@ impl Database for Interpreted {
         self.inner()?.fetch(cursor, n, into).map_err(|f| p.out_failed(f))
     }
 
+    fn fetch_until_error(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> (Vec<Vec<crate::Cell>>, database::Answered<()>) {
+        let p = self.client;
+        match self.inner() {
+            Ok(inner) => {
+                let (rows, done) = inner.fetch_until_error(cursor, n, into);
+                (rows, done.map_err(|f| p.out_failed(f)))
+            }
+            Err(e) => (Vec::new(), Err(e)),
+        }
+    }
+
     fn close(&mut self, cursor: &str) -> database::Answered<()> {
         let p = self.client;
         self.inner()?.close(cursor).map_err(|f| p.out_failed(f))
@@ -1403,6 +1428,20 @@ impl Database for Interpreted {
             Ok(Decision::Refuse(r)) => (Some(r.with(why)), None),
             Ok(Decision::Accept { notice, .. }) => (None, Some(notice)),
         };
+    }
+
+    fn undefined_into(&mut self, decided: Result<cobaltite_rules::unspecified::Decision<'static>, String>) {
+        use cobaltite_rules::unspecified::Decision;
+        let why = cobaltite_plsql::UNDEFINED_INTO;
+        (self.options.undefined_into, self.undefined_into) = match decided {
+            Err(defect) => (Some(format!("{why} ({defect})")), None),
+            Ok(Decision::Refuse(r)) => (Some(r.with(why)), None),
+            Ok(Decision::Accept { notice, .. }) => (None, Some(notice)),
+        };
+    }
+
+    fn undefined_binds(&mut self) -> Vec<usize> {
+        self.sessions.get_mut(&self.connection).map(|s| std::mem::take(&mut s.undefined_binds)).unwrap_or_default()
     }
 
     /// A CLOB is written and read through the connection in UTF-8.

@@ -324,6 +324,8 @@ pub(crate) struct Gen<'a> {
     /// The place whose first subscripts are the numbers of occurrences which the function of a
     /// statement of JSON or XML gets.
     given_numbers: Option<*const Place>,
+    /// Whether the code follows what is not known after a statement of SQL: `cobaltite_ir::unknown::can_arise`.
+    follows_not_known: bool,
     /// Whether arithmetic of binary integers is in the code: see `inline`.
     inlines: bool,
     /// Between `cbl_arithmetic` and `cbl_computed`: the runtime may have had a fault.
@@ -408,6 +410,7 @@ impl<'a> Gen<'a> {
             markup_locators: Vec::new(),
             xml_statements: HashMap::new(),
             given_numbers: None,
+            follows_not_known: cobaltite_ir::unknown::can_arise(programs),
             inlines: inline::inlines(programs),
             in_arithmetic: false,
         }
@@ -935,6 +938,7 @@ impl<'a> Gen<'a> {
             let pos = self.t.position(&block.end_position, &self.sources[i]);
             self.line(format!("call void @cbl_at(ptr %ctx, i32 {pos})"));
             self.before_end(&block.end, tracked.is_some());
+            self.check_known_at_end(&block.end);
             self.segment = block.segment;
             self.end(at, &block.end, &altered);
         }
@@ -1876,6 +1880,8 @@ impl<'a> Gen<'a> {
 
     fn operation_as_is(&mut self, operation: &Operation) {
         let program = self.program;
+        self.check_known_in(operation);
+        let moves_not_known = self.follows_not_known && cobaltite_ir::unknown::moved(operation, &self.programs[program]).is_some();
         match operation {
             Operation::Move { from, to } => {
                 let (tag, id, ptr, len, name) = self.source(from);
@@ -1884,6 +1890,9 @@ impl<'a> Gen<'a> {
                 let fixed = to.len() <= 1 || matches!(from, Operand::Item(p) if p.subscripts.is_empty() && p.slides.is_none() && p.cut.is_none() && p.part.is_none());
                 self.line(format!("call void @cbl_move_rewrites(ptr %ctx, i1 {fixed})"));
                 let carries = self.carry_take(from, to, &ptr, &len);
+                if moves_not_known {
+                    self.line(format!("call void @cbl_not_known_take(ptr %ctx, ptr {ptr}, i64 {len})"));
+                }
                 for t in to {
                     let a = self.place(t);
                     let kind = self.t.kind(&t.kind);
@@ -1895,6 +1904,10 @@ impl<'a> Gen<'a> {
                     }
                     if carries {
                         self.carry_put(t, &a.ptr, &a.len);
+                    }
+                    if moves_not_known {
+                        let is_count = matches!(from, Operand::Item(p) if cobaltite_ir::unknown::moves_count(&self.programs[program], p, t));
+                        self.line(format!("call void @cbl_not_known_put(ptr %ctx, ptr {}, i64 {}, i1 {is_count})", a.ptr, a.len));
                     }
                 }
             }
@@ -2002,6 +2015,7 @@ impl<'a> Gen<'a> {
             }
             Operation::Fill { to, pieces } => {
                 let a = self.place(to);
+                self.knows(&a.ptr, &a.len);
                 let Some(size) = a.fixed else {
                     for (offset, bytes) in pieces {
                         let from = self.bytes_global(bytes);
@@ -3359,6 +3373,9 @@ impl<'a> Gen<'a> {
     /// `call_described`; else the code after this is for the program which is not there. Before
     /// that, it can be a call of DL/I; `literal` is the name if it is not in an item.
     fn described(&mut self, name: &str, length: &str, literal: Option<&str>, arguments: &[cobaltite_ir::Argument], returning: Option<&Returning>, then: BlockId) {
+        // What is not of the run uses its arguments, as the interpreter's `call` has it.
+        let given: Vec<&Place> = arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).map(|a| &a.place).collect();
+        self.check_known(&given);
         self.unit_call(name, length, literal, arguments, returning, then);
         if literal.is_none_or(|n| cobaltite_native::dli::is_dli_call(n).is_some()) {
             self.dli_call(name, length, arguments, returning, then);
@@ -3773,6 +3790,13 @@ impl<'a> Gen<'a> {
         let by_value = self.rules().by_value;
         let returning_at = self.returning_at.take();
         self.line(format!("call void @cbl_calls(ptr %ctx, i32 {id}, i1 {is_dynamic}, i1 {by_name})"));
+        // What the program gives back is known, as it checks it before.
+        if let (Some(Returning::Item(to)), None) = (returning, &returning_at) {
+            if self.follows_not_known {
+                let at = self.place(to);
+                self.knows(&at.ptr, &at.len);
+            }
+        }
         // What the method gives back to a SortedCollection the runtime checks.
         let is_sort = matches!(given, CallArguments::Sort);
         // What it gives back to an iterator method the runtime takes as it is, as it checked it.
@@ -3868,6 +3892,9 @@ impl<'a> Gen<'a> {
             Some((n, to)) => {
                 // "For an operand that is described as a variable-occurrence data item, the maximum length is used"
                 // (HRLHLHPDF620S007).
+                if let Some(ptr) = &returning_at {
+                    self.knows(ptr, &to.size.to_string());
+                }
                 let ptr = returning_at.unwrap_or_else(|| self.place(&Place { cut: None, ..to.clone() }).ptr);
                 let (ps, ls) = (self.value(), self.value());
                 self.line(format!("{ps} = getelementptr ptr, ptr {ptrs}, i64 {n}"));
@@ -4233,6 +4260,7 @@ impl<'a> Gen<'a> {
 
     pub fn finish(&mut self) -> String {
         self.t.meta.version = VERSION;
+        self.t.meta.follows_not_known = self.follows_not_known;
         let programs = self.programs;
         // The first program which ends with GIVING gives the system area to the system
         // (HRLHLHPDF908), as COMP-5 of its size, as RETURN-CODE would get it.

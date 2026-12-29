@@ -92,10 +92,62 @@ plsql = "interpreter"
   ```
 
 - 带 `columns` 的答案（见下文的 `DESCRIBE OUTPUT`）也告诉没有数据库时 SQL 查询的列：表（`SELECT * FROM T`）、显式游标和游标 FOR 循环隐式记录的 `%ROWTYPE` 从它取得字段。没有这样的答案时 `%ROWTYPE` 带着原因被拒绝。
-- SELECT INTO 没有行时引发 NO_DATA_FOUND，多于一行时先把第一行放入目标再引发 TOO_MANY_ROWS；SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN 与 Oracle 相同。列数与目标数不同时，在目标之后的记号（FROM、WHERE 或分号）处报 ORA-00947 或 ORA-00913。
+- SELECT INTO 没有行时引发 NO_DATA_FOUND，多于一行时引发 TOO_MANY_ROWS；SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN 与 Oracle 相同。列数与目标数不同时，在目标之后的记号（FROM、WHERE 或分号）处报 ORA-00947 或 ORA-00913。
+- SELECT INTO 没有行（NO_DATA_FOUND）时，它的变量保持原来的值：Example 12-3（LR 23，12-8）在处理程序中显示这样的值，并给出了结果。宿主变量和 EXECUTE IMMEDIATE 的 INTO 也保持原来的值，这是在 Oracle Database Free 23.26.4 上测得的。只有没有行的 SELECT INTO 才这样保持原值。
+- 引发其他异常（如 TOO_MANY_ROWS、ORA-06502，或由下标引发的 NO_DATA_FOUND，即关联数组没有该元素）的 SELECT 或 FETCH 之后，以及带 RETURNING INTO 的 INSERT、UPDATE、DELETE 或 MERGE 没有处理任何行之后，INTO 的变量没有确定的值（LR 23，7-2）。这是 `UPL002`：
+  - 块在读取这样的变量处结束。先得到新值，或者没有被读取，就没有影响；OUT 参数会把它原样传出。
+  - 块留下的这种宿主变量，其值未知：`run` 和编译后的程序都在查看它的地方结束。
+  - `--unspecified UPL002=measured` 取 Oracle Database Free 23.26.4 留下的值，并给出警告：多于一行时为第一行，但宿主变量仍为原来的值；RETURNING INTO 没有行时为原来的值。
+  - 哪些程序受影响：异常处理程序不给宿主变量赋值，而程序随后查看它。下面的程序在第二个 `DISPLAY` 处结束，消息如下。没有这项检查的版本会继续执行，但使用的值是手册没有保证的：
+
+    ```cobol
+               EXEC SQL EXECUTE
+                 BEGIN
+                   SELECT NAME INTO :CUST-NAME FROM CUST WHERE CITY = :CITY;
+                 EXCEPTION
+                   WHEN TOO_MANY_ROWS THEN :HOW-MANY := 2;
+                 END;
+               END-EXEC
+               DISPLAY "FOUND " HOW-MANY
+               DISPLAY CUST-NAME
+    ```
+
+    ```
+    CUST-NAME is used, but what is in it is not known, as it comes from what the block of PL/SQL left in :CUST-NAME, as a variable of INTO has no defined value after a SELECT or FETCH which raised an exception
+    ```
+
+    只在块找到一行时查看该变量，或在处理程序中给它赋值，如 `:CUST-NAME := ' ';`。不修改程序时，`measured` 像 Oracle Database Free 那样继续执行。
+  - 另一种受影响的程序：`SELECT INTO`、`FETCH` 或 `EXECUTE IMMEDIATE ... INTO` 的目标下标引发 NO_DATA_FOUND，而处理程序读取这个目标。下例中查询有一行，但没有 `PLACES(9)`。块在处理程序中结束；没有这项检查的版本会继续执行，显示 `none`：
+
+    ```cobol
+               EXEC SQL EXECUTE
+                 DECLARE
+                   TYPE T_PLACES IS TABLE OF PLS_INTEGER
+                     INDEX BY PLS_INTEGER;
+                   TYPE T_NAMES IS TABLE OF VARCHAR2(5)
+                     INDEX BY PLS_INTEGER;
+                   PLACES T_PLACES;
+                   NAMES T_NAMES;
+                 BEGIN
+                   NAMES(1) := 'none';
+                   SELECT NAME INTO NAMES(PLACES(9)) FROM CUST
+                     WHERE CITY = :CITY;
+                 EXCEPTION
+                   WHEN NO_DATA_FOUND THEN :CUST-NAME := NAMES(1);
+                 END;
+               END-EXEC
+               DISPLAY CUST-NAME
+    ```
+
+    ```
+    the block reads NAMES, but a variable of INTO has no defined value after a SELECT or FETCH which raised an exception
+    ```
+
+    在语句之前检查下标（`IF PLACES.EXISTS(9) THEN`），或在处理程序中直接赋值而不读取目标（`:CUST-NAME := 'none';`）。`measured` 显示 `none`。
+  - 测试：`single_handler_for_multiple_exceptions_12_8`、`variables_of_into_undefined_7_2`（`crates/cobaltite-plsql/tests/sessions.rs`）、`variables_of_into_undefined_7_2_upl002`（`crates/cobaltite-interp/tests/sql/cases.rs`）、`host_variables_of_a_block_not_known_in_a_compiled_program_7_2_upl002`（`apps/cobaltite-cli/tests/compile.rs`）、`the_example_of_a_variable_of_into_7_2`（`apps/cobaltite-cli/tests/guide_sqlerrd.rs`）。
 - 带 WITH 子句的 SELECT INTO 是查询，WITH 子句中的 PL/SQL 变量和其他地方一样是绑定变量。LOCK TABLE 和 SET TRANSACTION 不改变行：SQL%ROWCOUNT 为 0，SQL%FOUND 为 FALSE，用答案时也不需要 `row-count`。编译块时由数据库解析这两条语句；SET TRANSACTION 不是事务中的第一条语句时数据库报 ORA-01453（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
 - BULK COLLECT INTO 集合（LR 23 第 13 章“BULK COLLECT Clause”）：查询返回全部行，这些行替换每个集合的元素（关联数组失去原有的下标；null 的嵌套表或 varray 被初始化）。没有行时不引发异常：集合为空，结果为 not found。SQL%ROWCOUNT 是行数。列像赋值一样转换为元素类型（数字放入 VARCHAR2，表示数字的文本放入 NUMBER）。整个宿主表 `:T` 和任何集合一样作为目标。以 VARCHAR2 为索引的关联数组在目标处报 PLS-00657，并带 ORA-03056 和 Statement ignored；不是集合的目标被拒绝（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
-- INSERT、UPDATE 和 DELETE 的 RETURNING ... INTO（LR 23 第 14 章“RETURNING INTO Clause”）：值像赋值一样转换后放入变量、记录或宿主变量。没有行时目标保持原值，SQL%ROWCOUNT 为 0；多于一行时是 TOO_MANY_ROWS（ORA-01422，带“DML Returning: Too many rows”）：第一行放入目标，语句的修改像失败的 PL/SQL 语句一样被撤销，SQL%ROWCOUNT 对 UPDATE 和 DELETE 为 2（三行时也是），对 MERGE 为 0（动态 MERGE；带 RETURNING INTO 的静态 MERGE 被拒绝）。数据库收到 `RETURNING expr INTO :placeholders`，并把值返回。未声明的目标在目标处报 PLS-00201，常量报 PLS-00403，两者都带 ORA-03057；目标数与 RETURNING 表达式数相比过少或过多时，在语句后的分号处报 ORA-00947 或 ORA-00913，记录的字段数也一样。记录与其他目标一起出现时（BULK COLLECT INTO 中的记录集合也一样），在 DML 语句处报 PLS-00494，在第一个目标处带 ORA-03057，先于值的个数检查；记录之前有错误的目标时只报该目标的错误。数字、文本和日期以外类型的目标被拒绝（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
+- INSERT、UPDATE 和 DELETE 的 RETURNING ... INTO（LR 23 第 14 章“RETURNING INTO Clause”）：值像赋值一样转换后放入变量、记录或宿主变量。没有行时 SQL%ROWCOUNT 为 0，目标的值未定义（`UPL002`，见上）；多于一行时是 TOO_MANY_ROWS（ORA-01422，带“DML Returning: Too many rows”）：第一行放入目标，语句的修改像失败的 PL/SQL 语句一样被撤销，SQL%ROWCOUNT 对 UPDATE 和 DELETE 为 2（三行时也是），对 MERGE 为 0（动态 MERGE；带 RETURNING INTO 的静态 MERGE 被拒绝）。数据库收到 `RETURNING expr INTO :placeholders`，并把值返回。未声明的目标在目标处报 PLS-00201，常量报 PLS-00403，两者都带 ORA-03057；目标数与 RETURNING 表达式数相比过少或过多时，在语句后的分号处报 ORA-00947 或 ORA-00913，记录的字段数也一样。记录与其他目标一起出现时（BULK COLLECT INTO 中的记录集合也一样），在 DML 语句处报 PLS-00494，在第一个目标处带 ORA-03057，先于值的个数检查；记录之前有错误的目标时只报该目标的错误。数字、文本和日期以外类型的目标被拒绝（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
 - RETURNING ... BULK COLLECT INTO 集合（LR 23 第 13 章“BULK COLLECT Clause”；第 14 章“RETURNING INTO Clause”），用于静态 DML、FORALL 和 `EXECUTE IMMEDIATE ... RETURNING BULK COLLECT INTO`。规则：
   - 每个集合得到所有行的值，按元素类型转换，并整体替换。多于一行不是错误；没有行时集合为空，SQL%ROWCOUNT 为 0。
   - FORALL 中所有迭代的行一起放入；某次迭代失败时，之前各次迭代的行仍然放入。

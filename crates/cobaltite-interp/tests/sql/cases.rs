@@ -1948,12 +1948,15 @@ fn blocks_of_pl_sql_by_the_interpreter() {
     let (out, result, _) = run(&answer("SELECT N BULK COLLECT INTO a FROM T", "rows = [[1], [2], [3]]"), bulk);
     assert_eq!((out.as_str(), result), ("+0003\n", Ok(0)));
     // RETURNING INTO (LR 23, ch. 14): the answer gives its rows and row-count; with no row the
-    // target keeps its value; and more rows than one is TOO_MANY_ROWS, with SQL%ROWCOUNT the
+    // target is undefined (LR 23, 7-2: UPL002), at `measured` as it was; and more rows than one is TOO_MANY_ROWS, with SQL%ROWCOUNT the
     // rows which the statement processed (measured on Oracle Free 23.26.4: 2).
     let ret = "MOVE 'z' TO NAME. SQL{EXECUTE BEGIN UPDATE T SET S = 'x' WHERE K = 1 RETURNING S INTO :NAME; :N := SQL%ROWCOUNT; END;}. DISPLAY NAME N SQLCODE.";
     let (out, result, _) = run(&answer("UPDATE T SET S = 'x' WHERE K = 1 RETURNING S INTO :NAME", "rows = [['xx']]\nrow-count = 1"), ret);
     assert_eq!((out.as_str(), result), ("xx   +0001+0000000000\n", Ok(0)));
-    let (out, result, _) = run(&answer("UPDATE T SET S = 'x' WHERE K = 99 RETURNING S INTO :NAME", "rows = []\nrow-count = 0"), &ret.replace("K = 1", "K = 99"));
+    let none = || run(&answer("UPDATE T SET S = 'x' WHERE K = 99 RETURNING S INTO :NAME", "rows = []\nrow-count = 0"), &ret.replace("K = 1", "K = 99"));
+    let (out, result, _) = none();
+    assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.starts_with("NAME is used, but ") && e.contains(&unspecified_text("UPL002", None))), "{out}{result:?}");
+    let (out, result, _) = with_unspecified("UPL002=measured", none);
     assert_eq!((out.as_str(), result), ("z    +0000+0000000000\n", Ok(0)));
     let multi = "SQL{EXECUTE DECLARE v VARCHAR2(5); BEGIN UPDATE T SET S = 'x' RETURNING S INTO v; :N := 99; EXCEPTION WHEN TOO_MANY_ROWS THEN :N := SQL%ROWCOUNT; END;}. DISPLAY N.";
     let (out, result, _) = run(&answer("UPDATE T SET S = 'x' RETURNING S INTO v", "rows = [['a'], ['b']]\nrow-count = 2"), multi);
@@ -2445,6 +2448,45 @@ fn a_char_out_parameter_of_another_type_in_the_guide() {
         let (out, result) = with_unspecified(&format!("UPL001={level}"), || run(number, Picx::Charf));
         assert_eq!(out, "BEFORE\n", "{level}");
         assert!(result.as_ref().is_err_and(|e| e.contains("an OUT or IN OUT parameter of CHAR or NCHAR whose argument is no text") && !e.contains("UPL001")), "{level}: {result:?}");
+    }
+}
+
+/// UPL002: a variable of INTO after a SELECT which raised an exception, whose value is undefined (PL/SQL Language Reference 23, 7-2). A host variable
+/// which the block leaves so is not known: the program goes on, and ends where it looks at it. With `measured` it has what Oracle Database Free
+/// 23.26.4 leaves there: with two rows the first one in a variable of the block, and what it had in a host variable. Without a row both have
+/// what they had at each level, as Example 12-3 (12-8) shows it for a variable of the block.
+#[test]
+fn variables_of_into_undefined_7_2_upl002() {
+    const INTERPRETER: &str = "[database]\nkind = \"oracle:23\"\nplsql = \"interpreter\"\n";
+    let run = |rows: &str, procedure: &str| {
+        let (out, result, _) = outcome_for(&format!("{INTERPRETER}{}", answer("SELECT S INTO ... FROM T", rows)), &source(procedure), true);
+        (out, result)
+    };
+    let why = "a variable of INTO has no defined value after a SELECT or FETCH which raised an exception";
+    let host = |after: &str| format!("MOVE 'x' TO NAME. MOVE 0 TO N. SQL{{EXECUTE BEGIN SELECT S INTO :NAME FROM T; EXCEPTION WHEN OTHERS THEN :N := 1; END;}}. DISPLAY N SQLCODE. {after}");
+    let local = "SQL{EXECUTE DECLARE V VARCHAR2(5) := 'x'; BEGIN BEGIN SELECT S INTO V FROM T; EXCEPTION WHEN OTHERS THEN NULL; END; :NAME := V; END;}. DISPLAY NAME.";
+    for level in ["refuse", "measured"] {
+        let (at_host, at_local) = with_unspecified(&format!("UPL002={level}"), || (run("rows = []", &host("DISPLAY NAME.")), run("rows = []", local)));
+        assert_eq!(at_host, ("+0001+0000000000\nx    \n".to_string(), Ok(0)), "{level}");
+        assert_eq!(at_local, ("x    \n".to_string(), Ok(0)), "{level}");
+    }
+    for (rows, left) in [("rows = [['one'], ['two']]", "one  ")] {
+        // Not looked at, or given another value first.
+        assert_eq!(run(rows, &host("MOVE 'new' TO NAME. DISPLAY NAME.")), ("+0001+0000000000\nnew  \n".to_string(), Ok(0)), "{rows}");
+        for level in [None, Some("unguaranteed")] {
+            let with = |f: &dyn Fn() -> (String, Result<i32, String>)| match level {
+                Some(level) => with_unspecified(&format!("UPL002={level}"), f),
+                None => f(),
+            };
+            let (out, result) = with(&|| run(rows, &host("DISPLAY NAME.")));
+            assert_eq!(out, "+0001+0000000000\n", "{rows}: {result:?}");
+            assert!(result.as_ref().is_err_and(|e| e.contains(why) && e.contains("UPL002")), "{rows}: {result:?}");
+            let (out, result) = with(&|| run(rows, local));
+            assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains("the block reads V, but ") && e.contains(why) && e.contains("UPL002")), "{rows}: {out}{result:?}");
+        }
+        let accepted = with_unspecified("UPL002=measured", || run(rows, &host("DISPLAY NAME.")));
+        assert_eq!(accepted, ("+0001+0000000000\nx    \n".to_string(), Ok(0)), "{rows}");
+        assert_eq!(with_unspecified("UPL002=measured", || run(rows, local)), (format!("{left}\n"), Ok(0)), "{rows}");
     }
 }
 
@@ -3154,6 +3196,11 @@ fn null_without_indicator() {
     let count = at(1202, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRD(3).").1.unwrap_err();
     assert!(count.contains("whose third element is undefined after a statement which failed") && count.contains("8-9"), "{count}");
     assert!(count.contains(&unspecified_text("USQ032", None)), "{count}");
+    // The end is at the look: one which looks only after a success goes on.
+    let guarded = "SQL{SELECT NAME INTO :NAME FROM CUST}. IF SQLCODE = 0 DISPLAY SQLERRD(3) ELSE DISPLAY SQLCODE END-IF.";
+    assert_eq!(at(1202, guarded), ("-0000001405\n".to_string(), Ok(0)));
+    let (out, result) = at(1202, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLCODE. MOVE SQLERRD(3) TO C. DISPLAY C.");
+    assert!(out == "-0000001405\n" && result.unwrap_err().contains("C is used, but "), "{out}");
     let release = cobaltite_rules::oracle::release_of;
     assert_eq!([release("8.0.5"), release("12.2"), release("26"), release("1.8"), release("x")], [Some(800), Some(1202), Some(2600), Some(108), None]);
 }
@@ -3189,7 +3236,9 @@ fn fields_of_the_sqlca_by_other_names_of_their_storage() {
             assert_eq!(ends(done, then), rows, "{then} {pro_cobol}");
         }
         // Known, by the same names.
-        let toml = answer("DELETE ...", &format!("sqlcode = -904\nsqlstate = '57011'"));
+        // SQLERRD(3) of Pro*COBOL after a failure is known only from the answer (8-9, USQ118).
+        let rows = if pro_cobol { "\nrow-count = 0" } else { "" };
+        let toml = answer("DELETE ...", &format!("sqlcode = -904\nsqlstate = '57011'{rows}"));
         let (out, result, _) = outcome_for(&toml, &delete("DISPLAY V-STATE V-ROWS."), pro_cobol);
         assert_eq!((out.as_str(), result), ("57011+0000000000\n", Ok(0)), "{pro_cobol}");
         // Another part of the same storage, or only a value given: no look at them.
@@ -7448,9 +7497,10 @@ fn more_precompiler_options() {
     let text = run(&[], &too_many, "SQL{SELECT A INTO :TAB FROM T}. DISPLAY SQLERRD(3).").1.unwrap_err();
     assert!(text.contains("SQLERRD(3) after SQL-02112 of SELECT INTO host tables"), "{text}");
     assert!(text.contains(&unspecified_text("USQ035", None)), "{text}");
-    // Without tables it is the SQLERRD(3) of the statement before, as after other errors.
+    // Without tables it is undefined, as after other errors.
     let one = answer("SELECT NAME ...", "sqlcode = -2112\nsqlstate = \"21000\"");
-    assert_eq!(run(&[], &one, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRD(3)."), ok("+0000000000\n"));
+    let text = run(&[], &one, "SQL{SELECT NAME INTO :NAME FROM CUST}. DISPLAY SQLERRD(3).").1.unwrap_err();
+    assert!(text.contains("which failed with SQLCODE -2112") && text.contains(&unspecified_text("USQ118", None)), "{text}");
 
     // PICX=VARCHAR2: VAR ... IS CHAR is VARCHAR2, which strips trailing blanks (4-37, 4-23).
     let with_var = |given: &[&str]| {
@@ -7982,6 +8032,14 @@ fn cursor_variables_of_pro_cobol() {
     // Into a table, as far as there are rows.
     let table = format!("{open} SQL{{FETCH :CUR-VAR INTO :NM}}. DISPLAY NM(1) NM(2) SQLCODE SQLERRD(3). SQL{{FETCH :CUR-VAR INTO :NM}}. DISPLAY NM(1) NM(2) SQLCODE SQLERRD(3).");
     assert_eq!(run(&block, &table), ok("ADAMSBLAKE+0000000000+0000000002\nCLARKBLAKE+0000001403+0000000003\n"));
+    // An answer of FETCH with rows and an error: those before the error, which SQLERRD(3) adds to the rows of the fetch before (7-6, 8-9); `row-count` goes
+    // before them.
+    let twice = format!("{open} SQL{{FETCH :CUR-VAR INTO :NM}}. SQL{{FETCH :CUR-VAR INTO :NM}}. DISPLAY NM(1) NM(2) SQLCODE SQLERRD(3).");
+    let first = answer("FETCH :CUR-VAR ...", "rows = [['ADAMS'], ['BLAKE']]\nsqlcode = 0");
+    for (more, count) in [("", 3), ("\nrow-count = 2", 2)] {
+        let error = answer("FETCH :CUR-VAR ...", &format!("rows = [['NEW']]\nsqlcode = -1476{more}"));
+        assert_eq!(run(&format!("{block}{first}{error}"), &twice), ok(&format!("NEW  BLAKE-0000001476+000000000{count}\n")));
+    }
     // Not allocated, not open, closed, freed, or after COMMIT, which may have closed it.
     assert!(run("", "SQL{FETCH :CUR-VAR INTO :NAME}.").1.unwrap_err().contains("the cursor variable :CUR-VAR is not allocated"));
     assert!(run("", "SQL{ALLOCATE :CUR-VAR}. SQL{FETCH :CUR-VAR INTO :NAME}.").1.unwrap_err().contains("the cursor variable :CUR-VAR is not open"));
@@ -10536,12 +10594,186 @@ fn rows_processed_after_statements_without_rows_a_reading_the_manuals_do_not_tel
     assert_eq!(rows_processed_after(&all), "    0\n".repeat(all.len()));
 }
 
-/// After a statement which failed SQLERRD(3) is "undefined" (Pro*COBOL Programmer's Guide 10.2,
-/// 8-9), and after a definition statement the manuals do not tell it: it keeps the 7 rows of the
-/// UPDATE before them, which is a known difference.
+/// A definition statement, LOCK TABLE and SET TRANSACTION process no rows either: the same reading, also by EXECUTE
+/// IMMEDIATE and EXECUTE. CREATE VIEW ... AS SELECT is one of them, and so is a table whose text has no query.
 #[test]
-fn rows_processed_after_a_failure_and_a_definition_stay() {
-    assert_eq!(rows_processed_after(&["COMMIT WORK", "CREATE TABLE U (A NUMBER)"]), "    7\n    7\n");
+fn rows_processed_after_a_definition_statement_a_reading_the_manuals_do_not_tell() {
+    let all = [
+        "CREATE TABLE U (A NUMBER)", "CREATE VIEW V AS SELECT A FROM T", "ALTER TABLE U ADD (B NUMBER)", "DROP TABLE U", "TRUNCATE TABLE U",
+        "GRANT SELECT ON U TO X", "LOCK TABLE U IN SHARE MODE", "SET TRANSACTION READ ONLY",
+    ];
+    assert_eq!(rows_processed_after(&all), "    0\n".repeat(all.len()));
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("UPDATE T SET A = 1", "sqlcode = 0\nrow-count = 7\nrepeat = true"));
+    let dynamic = "SQL{UPDATE T SET A = 1}. MOVE \"DROP TABLE U\" TO Q. SQL{EXECUTE IMMEDIATE :Q}. MOVE SQLERRD(3) TO C. DISPLAY C.
+        SQL{UPDATE T SET A = 1}. SQL{PREPARE S1 FROM :Q}. SQL{UPDATE T SET A = 1}. SQL{EXECUTE S1}. MOVE SQLERRD(3) TO C. DISPLAY C.";
+    let (out, result, _) = outcome_for(&toml, &source(dynamic), true);
+    assert_eq!((out.as_str(), result), ("    0\n    0\n", Ok(0)));
+}
+
+/// "If the SQL statement failed, the value of SQLERRD(3) is undefined, with one exception. If the error occurred during a
+/// table operation, processing stops at the row that caused the error, so SQLERRD(3) gives the number of rows processed
+/// successfully" (Pro*COBOL Programmer's Guide 10.2, 8-9; 23, 8-9): the point USQ118. The program goes on, and ends where it
+/// looks at SQLERRD(3), also in a copy of the SQLCA; the next statement which ends well gives it a value again. At
+/// `unguaranteed` it is 0, with a warning. An answer with `row-count` has it.
+#[test]
+fn rows_processed_after_a_failure_are_undefined_8_9_usq118() {
+    let answers = |failed: &str| {
+        format!(
+            "other-sql = {{ sqlcode = 0 }}\n{}{}{}",
+            answer("UPDATE T SET A = 1", "sqlcode = 0\nrow-count = 7\nrepeat = true"),
+            answer(failed, "sqlcode = -942\nsqlstate = \"42000\"\nrepeat = true"),
+            answer("SELECT NAME FROM T", "rows = [[\"A\"]]\nrepeat = true"),
+        )
+    };
+    let shows = "MOVE SQLERRD(3) TO C. DISPLAY C.";
+    for (failed, statement) in [
+        ("INSERT INTO T VALUES (1)", "INSERT INTO T VALUES (1)"),
+        ("DELETE FROM T", "DELETE FROM T"),
+        ("COMMIT WORK", "COMMIT WORK"),
+        ("SELECT NAME INTO ...", "SELECT NAME INTO :NAME FROM CUST"),
+        ("CREATE TABLE U (A NUMBER)", "CREATE TABLE U (A NUMBER)"),
+        ("EXECUTE BEGIN ...", "EXECUTE BEGIN NULL; END;"),
+        ("DROP TABLE U", "EXECUTE IMMEDIATE :Q"),
+    ] {
+        // The MOVE to a numeric item is no look: the end is at the DISPLAY.
+        let shows = "MOVE SQLERRD(3) TO C. DISPLAY 'MOVED'. DISPLAY C.";
+        let before = format!("MOVE \"DROP TABLE U\" TO Q. SQL{{UPDATE T SET A = 1}}. SQL{{{statement}}}. DISPLAY SQLCODE.");
+        let program = |rest: &str| source(&format!("{before} {rest}"));
+        let toml = answers(failed);
+        // The program ends where it looks at it, at the default and at `measured`, which has no value.
+        for level in [None, Some("measured")] {
+            let run = || outcome_for(&toml, &program(shows), true);
+            let (out, result, _) = match level {
+                Some(level) => with_unspecified(level, run),
+                None => run(),
+            };
+            let e = result.unwrap_err();
+            assert_eq!(out, "-0000000942\nMOVED\n", "{statement}: {e}");
+            assert!(e.contains("C is used, but ") && e.contains("not supported: the program looks at SQLERRD(3) after ") && e.contains("which failed with SQLCODE -942") && e.contains(&unspecified_text("USQ118", level)), "{statement}: {e}");
+        }
+        // One which looks at it only after the next statement goes on.
+        let (out, result, _) = outcome_for(&toml, &program(&format!("SQL{{UPDATE T SET A = 1}}. {shows}")), true);
+        assert_eq!((out.as_str(), result), ("-0000000942\nMOVED\n    7\n", Ok(0)), "{statement}");
+        // Accepted: 0. The warning and compiled programs are in `rows_processed_not_known_stop_a_compiled_program_8_9_usq118_usq119` of the CLI.
+        let (out, result, _) = with_unspecified("USQ118=unguaranteed", || outcome_for(&toml, &program(shows), true));
+        assert_eq!((out.as_str(), result), ("-0000000942\nMOVED\n    0\n", Ok(0)), "{statement}");
+    }
+    // The example of WHENEVER SQLERROR DO PERFORM (10.2, 8-13; 23, 8-15): a paragraph for the error of a DELETE which asks "the number of rows
+    // processed" as `SQLCA.SQLERRD(3)`, a period which is no COBOL. The guide does not tell which way the IF goes, so it is the point.
+    let example = "SQL{WHENEVER SQLERROR DO PERFORM DEL-ERROR}. SQL{DELETE FROM T}. MEXIT. STOP RUN. DEL-ERROR SECTION. DSTART. DISPLAY 'DEL-ERROR'.
+        IF SQLERRD IN SQLCA (3) = 0 DISPLAY 'NONE' ELSE DISPLAY 'SOME' END-IF. DEXIT. EXIT.";
+    let (out, result, _) = outcome_for(&answers("DELETE FROM T"), &source(example), true);
+    let e = result.unwrap_err();
+    assert!(out == "DEL-ERROR\n" && e.contains("after DELETE FROM T, which failed with SQLCODE -942") && e.contains(&unspecified_text("USQ118", None)), "{out}{e}");
+    let (out, result, _) = with_unspecified("USQ118=unguaranteed", || outcome_for(&answers("DELETE FROM T"), &source(example), true));
+    assert_eq!((out.as_str(), result), ("DEL-ERROR\nNONE\n", Ok(0)));
+    // The MOVE to an item which is given another value before a look is no matter.
+    let moved = "SQL{DELETE FROM T}. MOVE SQLERRD(3) TO N. IF SQLCODE NOT = 0 MOVE 0 TO N. DISPLAY N.";
+    let (out, result, _) = outcome_for(&answers("DELETE FROM T"), &source(moved), true);
+    assert_eq!((out.as_str(), result), ("+0000\n", Ok(0)));
+    // A copy of the SQLCA as a whole: the end is where the copy is looked at (SQLERRD(3) is at byte 85).
+    let copy = "SQL{DELETE FROM T}. MOVE SQLCA TO SAVED. DISPLAY 'MOVED'. DISPLAY SAVED-ROWS.";
+    let (out, result, _) = outcome_for(&answers("DELETE FROM T"), &source(copy).replacen("01 C PIC", "01 SAVED. 05 FILLER PIC X(84). 05 SAVED-ROWS PIC S9(9) COMP-5. 05 FILLER PIC X(18). 01 C PIC", 1), true);
+    let e = result.unwrap_err();
+    assert!(out == "MOVED\n" && e.contains(&unspecified_text("USQ118", None)), "{out}{e}");
+    // An answer which has it, and one of host tables, where it is the rows before the error (7-6) and the answer has to have it.
+    for (before, statement, answered) in [
+        ("", "INSERT INTO T VALUES (:TAB)", "INSERT INTO T VALUES (:TAB)"),
+        ("", "UPDATE T SET B = 1 WHERE A = :TAB", "UPDATE T SET B = 1 WHERE A = :TAB"),
+        ("", "DELETE FROM T WHERE A = :TAB", "DELETE FROM T WHERE A = :TAB"),
+        ("SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM T}. SQL{OPEN C1}.", "FETCH C1 INTO :NAMES", "FETCH C1 ..."),
+    ] {
+        let given = format!(
+            "other-sql = {{ sqlcode = 0 }}\n{}{}",
+            answer(answered, "sqlcode = -1\nsqlstate = \"23000\"\nrow-count = 1"),
+            answer("SELECT NAME FROM T", "rows = [[\"A\"]]")
+        );
+        let program = source(&format!("{before} SQL{{{statement}}}. {shows}"));
+        let (out, result, _) = outcome_for(&given, &program, true);
+        assert_eq!((out.as_str(), result), ("    1\n", Ok(0)), "{statement}");
+        let (out, result, _) = outcome_for(&given.replace("row-count = 1", ""), &program, true);
+        let e = result.unwrap_err();
+        assert!(out.is_empty() && e.contains("has no `row-count`") && e.contains("the rows before that of the error") && !e.contains("USQ118"), "{statement}: {e}");
+    }
+    // A block of PL/SQL is no table operation, also as a prepared statement with a host table: the point.
+    let block = source("SQL{PREPARE S1 FROM 'BEGIN P1(:A); END;'}. SQL{UPDATE T SET A = 1}. SQL{EXECUTE S1 USING :TAB}. MOVE SQLERRD(3) TO C. DISPLAY SQLCODE. DISPLAY C.");
+    let (out, result, _) = outcome_for(&answers("BEGIN P1(:A); END;"), &block, true);
+    let e = result.unwrap_err();
+    assert!(out == "-0000000942\n" && e.contains("which failed with SQLCODE -942") && e.contains(&unspecified_text("USQ118", None)), "{out}{e}");
+    let (out, result, _) = with_unspecified("USQ118=unguaranteed", || outcome_for(&answers("BEGIN P1(:A); END;"), &block, true));
+    assert_eq!((out.as_str(), result), ("-0000000942\n    0\n", Ok(0)));
+}
+
+/// An answer with rows and an error for host tables has the rows before that of the error (Pro*COBOL Programmer's Guide 10.2, 7-6, 8-9): they are in
+/// the host tables and SQLERRD(3) counts them, for FETCH with those of the fetches before. `row-count` goes before them.
+#[test]
+fn rows_of_an_answer_before_its_error_7_6_8_9() {
+    let shows = "MOVE SQLERRD(3) TO C. DISPLAY SQLCODE C NAMES(1) NAMES(2) NAMES(3).";
+    let error = "rows = [[\"NEW\"]]\nsqlcode = -1476\nsqlstate = \"22012\"";
+    let old = "MOVE 'OLD' TO NAMES(1) NAMES(2) NAMES(3).";
+    let select = source(&format!("{old} SQL{{SELECT NAME INTO :NAMES FROM T}}. {shows}"));
+    for (more, count) in [("", 1), ("\nrow-count = 2", 2)] {
+        let (out, result, _) = outcome_for(&answer("SELECT NAME INTO ...", &format!("{error}{more}")), &select, true);
+        assert_eq!((out, result), (format!("-0000001476    {count}NEWOLDOLD\n"), Ok(0)));
+    }
+    let fetch = source(&format!("{old} SQL{{DECLARE C1 CURSOR FOR SELECT NAME FROM T}}. SQL{{OPEN C1}}. SQL{{FETCH C1 INTO :NAMES}}. SQL{{FETCH C1 INTO :NAMES}}. {shows}"));
+    let three = "rows = [[\"A\"], [\"B\"], [\"C\"]]\nsqlcode = 0\nsqlstate = \"00000\"";
+    for (more, count) in [("", 4), ("\nrow-count = 2", 2)] {
+        let toml = format!("{}{}{}", answer("SELECT NAME FROM T", "rows = []"), answer("FETCH C1 ...", three), answer("FETCH C1 ...", &format!("{error}{more}")));
+        let (out, result, _) = outcome_for(&toml, &fetch, true);
+        assert_eq!((out, result), (format!("-0000001476    {count}NEWB  C  \n"), Ok(0)));
+    }
+    // Without host tables, for OPEN and for a statement which gives no rows, such an answer is refused.
+    for (statement, text) in [
+        ("SELECT NAME ...", "SQL{SELECT NAME INTO :NAME FROM T}."),
+        ("SELECT NAME FROM T", "SQL{DECLARE C1 CURSOR FOR SELECT NAME FROM T}. SQL{OPEN C1}."),
+        ("DELETE ...", "SQL{DELETE FROM T WHERE NAME = :NAMES}."),
+    ] {
+        let (out, result, _) = outcome_for(&answer(statement, error), &source(&format!("{old} {text} DISPLAY 'NO'.")), true);
+        let e = result.unwrap_err();
+        assert!(out.is_empty() && e.contains("has rows and an error, which only SELECT INTO and FETCH of Pro*COBOL into host tables have"), "{text}: {out}{e}");
+    }
+}
+
+/// Statements which end well and can process rows, of which the guides do not say whether SQLERRD(3) counts them (Pro*COBOL
+/// Programmer's Guide 10.2, 8-9): the point USQ119. CREATE TABLE ... AS SELECT has the rows it processed there (README of Pro*COBOL 10.1 and
+/// 11.1, bug 414298): `row-count` of its answer, and without it the field is not known, with that reason and no code.
+#[test]
+fn rows_processed_by_call_and_create_as_select_8_9_usq119() {
+    let toml = format!("other-sql = {{ sqlcode = 0 }}\n{}", answer("UPDATE T SET A = 1", "sqlcode = 0\nrow-count = 7\nrepeat = true"));
+    for statement in [
+        "CREATE MATERIALIZED VIEW V AS SELECT A FROM T", "EXPLAIN PLAN FOR SELECT A FROM T", "CALL P1()", "EXECUTE IMMEDIATE :Q",
+    ] {
+        let program = source(&format!("MOVE \"CREATE MATERIALIZED VIEW V AS SELECT A FROM T\" TO Q. SQL{{UPDATE T SET A = 1}}. SQL{{{statement}}}. DISPLAY SQLCODE. MOVE SQLERRD(3) TO C. DISPLAY C."));
+        let (out, result, _) = outcome_for(&toml, &program, true);
+        let e = result.unwrap_err();
+        assert_eq!(out, "+0000000000\n", "{statement}: {e}");
+        assert!(e.contains("not supported: the program looks at SQLERRD(3) after ") && e.contains(&unspecified_text("USQ119", None)), "{statement}: {e}");
+        // There is no measured value.
+        let (out, result, _) = with_unspecified("USQ119=measured", || outcome_for(&toml, &program, true));
+        let e = result.unwrap_err();
+        assert!(out == "+0000000000\n" && e.contains(&unspecified_text("USQ119", Some("USQ119=measured"))), "{statement}: {out}{e}");
+        let (out, result, _) = with_unspecified("USQ119=unguaranteed", || outcome_for(&toml, &program, true));
+        assert_eq!((out.as_str(), result), ("+0000000000\n    0\n", Ok(0)), "{statement}");
+    }
+    for (statement, answered) in [
+        ("CREATE TABLE U AS SELECT A FROM T", "CREATE TABLE U ..."),
+        ("CREATE GLOBAL TEMPORARY TABLE U AS (SELECT A FROM T)", "CREATE GLOBAL TEMPORARY TABLE U ..."),
+        ("EXECUTE IMMEDIATE :Q", "CREATE TABLE U ..."),
+    ] {
+        let program = source(&format!("MOVE \"CREATE TABLE U AS SELECT A FROM T\" TO Q. SQL{{UPDATE T SET A = 1}}. SQL{{{statement}}}. DISPLAY SQLCODE. MOVE SQLERRD(3) TO C. DISPLAY C."));
+        let told = format!("{toml}{}", answer(answered, "sqlcode = 0\nrow-count = 4"));
+        // Every release, also one before 8.1.5, whose defect the README tells.
+        for release in [OracleOptions::default().release, 800] {
+            let (out, result, _) = outcome_with(&told, &program, Some(OracleOptions { release, ..OracleOptions::default() }));
+            assert_eq!((out.as_str(), result), ("+0000000000\n    4\n", Ok(0)), "{statement} {release}");
+        }
+        for level in ["refuse", "unguaranteed"] {
+            let (out, result, _) = with_unspecified(&format!("USQ119={level}"), || outcome_for(&toml, &program, true));
+            let e = result.unwrap_err();
+            assert!(out == "+0000000000\n" && e.contains("bug 414298") && !e.contains("USQ119"), "{statement} {level}: {out}{e}");
+        }
+    }
 }
 
 /// With `--encoding Shift_JIS` a literal has the bytes which it has in the source, in VALUE, MOVE

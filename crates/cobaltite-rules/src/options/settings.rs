@@ -1152,7 +1152,9 @@ impl Settings {
             // Hyphens do not count in the names of the directives.
             let bare = s.name.replace('-', "");
             let intlevel_never = never.filter(|_| matches!(bare.as_str(), "INTLEVEL" | "NOINTLEVEL"));
-            if let Some(page) = intlevel_never.filter(|_| !s.apostrophe && !is_long_intlevel(s.argument())) {
+            // Where every value is ignored none changes the program.
+            let is_long = intlevel_counts(&self.rules) && is_long_intlevel(s.argument());
+            if let Some(page) = intlevel_never.filter(|_| !s.apostrophe && !is_long) {
                 passed.push(format!("the directive {} in the source is taken here, but {page}", s.text));
             }
             if is_micro_focus && s.apostrophe {
@@ -1209,7 +1211,7 @@ impl Settings {
                     Ok(()) if then.does_same(self) => passed.push(format!("the directive {} in the source is taken here, but {page}", s.text)),
                     Ok(()) => out.push(refused(&format!("the option {}", s.text), &format!("in the source, as {page}, and it changes how arithmetic expressions are evaluated: give it outside the source, as with --directives"))),
                 }
-            } else if let Some(page) = intlevel_never.filter(|_| is_long_intlevel(s.argument())) {
+            } else if let Some(page) = intlevel_never.filter(|_| is_long) {
                 // Only the one given in $SET, not one which P64 or a DIALECT there sets.
                 out.push(refused(&format!("the option {}", s.text), &format!("in the source, as {page}, and it changes how many digits numbers can have: give it outside the source, as with --directives")));
             } else if is_for_file(family, s) && !(family == Family::MicroFocus && place == Place::Outside) {

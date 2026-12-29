@@ -4051,7 +4051,8 @@ fn connect_at_a_database_using_guid_8e024106() {
         "   05 SQLEXT PIC X(8).".into(),
         "01 USR PIC X(10) VALUE \"COBALTITE\".".into(),
         "01 PWD PIC X(10) VALUE \"COBALTITE\".".into(),
-        format!("01 S PIC X(40) VALUE \"{at}\"."),
+        "01 S PIC X(80)".into(),
+        format!("    VALUE \"{at}\"."),
         "01 DBN PIC X(10) VALUE \"DB2\".".into(),
         "01 U PIC X(12).".into(),
         "01 SHOWN PIC -(8)9.".into(),
@@ -8491,9 +8492,15 @@ fn a_name_for_the_table_of_insert_t0622() {
     let mut statements: Vec<String> = ["    MOVE 11 TO TA(1). MOVE 12 TO TA(2). MOVE 13 TO TA(3)."].map(String::from).to_vec();
     let mut printed = String::from("BEFORE\n");
     let mut show = |statements: &mut Vec<String>, name: &str, code: i32, rows: i32| {
-        statements.push("    MOVE SQLCODE TO CODE1. MOVE SQLERRD(3) TO ROWS1.".to_string());
-        statements.push(format!("    DISPLAY \"{name}\" CODE1 ROWS1."));
-        printed.push_str(&format!("{name}{code:>9}{rows:>9}\n"));
+        // After an error SQLERRD(3) is undefined (Pro*COBOL Programmer's Guide 10.2, 8-9; USQ118).
+        if code == 0 {
+            statements.push("    MOVE SQLCODE TO CODE1. MOVE SQLERRD(3) TO ROWS1.".to_string());
+            statements.push(format!("    DISPLAY \"{name}\" CODE1 ROWS1."));
+            printed.push_str(&format!("{name}{code:>9}{rows:>9}\n"));
+        } else {
+            statements.push(format!("    MOVE SQLCODE TO CODE1. DISPLAY \"{name}\" CODE1."));
+            printed.push_str(&format!("{name}{code:>9}\n"));
+        }
     };
     for (name, sql, rows) in inserts {
         statements.push("    EXEC SQL".to_string());
@@ -8541,6 +8548,150 @@ fn a_name_for_the_table_of_insert_t0622() {
     db.execute(&"DROP TABLE CBL_T0622".into(), &mut []).unwrap();
     db.disconnect().unwrap();
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// Pro*COBOL Programmer's Guide 10.2, 7-6: "An error is detected while processing a row" is one of the cases in which a FETCH or SELECT INTO of
+/// host tables returns fewer rows, and "the cumulative number of rows returned can be found in SQLERRD(3)" (8-9: "the number of rows processed
+/// successfully"). The rows before the error are in the host tables, the elements after them keep their values: SELECT INTO, FETCH of a
+/// cursor, whose second FETCH adds to the rows of the first, and FETCH of a cursor variable; by `run` and Java.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn rows_of_host_tables_before_an_error_7_6() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-rows-before-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = ["01 TAS.", "   05 TA PIC S9(4) COMP OCCURS 3.", "01 SHOWN PIC -(8)9.", "01 CV SQL-CURSOR."];
+    let clear = "    MOVE 7 TO TA(1) TA(2) TA(3).";
+    let show = |name: &str| {
+        [
+            format!("    MOVE SQLCODE TO SHOWN. DISPLAY \"{name}\" SHOWN."),
+            "    MOVE SQLERRD(3) TO SHOWN. DISPLAY SHOWN.".to_string(),
+            "    DISPLAY TA(1) \" \" TA(2) \" \" TA(3).".to_string(),
+        ]
+    };
+    let mut statements = Vec::new();
+    let mut add = |lines: &[&str], name: &str| {
+        statements.push(clear.to_string());
+        statements.extend(lines.iter().map(|l| format!("    {l}")));
+        statements.extend(show(name));
+    };
+    // The third row divides by zero: ORA-01476.
+    add(&["EXEC SQL SELECT 60 / (3 - LEVEL) INTO :TA FROM DUAL", "  CONNECT BY LEVEL <= 5 END-EXEC."], "SELECT");
+    // The fifth row does.
+    add(&["EXEC SQL DECLARE C1 CURSOR FOR SELECT 60 / (5 - LEVEL)", "  FROM DUAL CONNECT BY LEVEL <= 6 END-EXEC.", "EXEC SQL OPEN C1 END-EXEC.", "EXEC SQL FETCH C1 INTO :TA END-EXEC."], "FETCH");
+    add(&["EXEC SQL FETCH C1 INTO :TA END-EXEC."], "AGAIN");
+    add(
+        &["EXEC SQL ALLOCATE :CV END-EXEC.", "EXEC SQL EXECUTE BEGIN OPEN :CV FOR", "  SELECT 60 / (2 - LEVEL) FROM DUAL CONNECT BY LEVEL <= 4;", "  END; END-EXEC.", "EXEC SQL FETCH :CV INTO :TA END-EXEC."],
+        "VARIABLE",
+    );
+    let printed = "BEFORE\nSELECT    -1476\n        2\n0030 0060 0007\nFETCH        0\n        3\n0015 0020 0030\n\
+        AGAIN    -1476\n        4\n0060 0007 0007\nVARIABLE    -1476\n        1\n0060 0007 0007\n";
+    let text = t0535_program("ROWSBEF", &data, &statements);
+    assert!(text.lines().all(|l| l.trim_end().len() <= 72), "{text}");
+    let source = work.join("rowsbef.cbl");
+    fs::write(&source, text).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    for java in [false, true] {
+        let o = t0535_way(&source, &[], java, None, &database, &work);
+        assert_eq!(shown(&o), format!("exit Some(0)\n--- out\n{printed}--- errors\n"), "java {java}");
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// SQLERRD(3) where the database does not tell the rows (Pro*COBOL Programmer's Guide 10.2, 8-9; README of 10.1 and 11.1, bug 414298): after CREATE TABLE ...
+/// AS SELECT the program ends at the look, whatever the level of USQ118, also after the PREPARE which executes it (9-4), but not after its EXECUTE,
+/// which executes nothing; a prepared block with a host table which failed, and a FETCH of host
+/// tables of a closed cursor (USQ077 accepted), are no table operation, so they are the point USQ118; by `run` and Java.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn rows_processed_which_the_database_does_not_tell_8_9_usq118() {
+    use cobaltite_description::sql::database::Database;
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-rows-not-told-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = ["01 TAS.", "   05 TA PIC S9(4) COMP OCCURS 3.", "01 SHOWN PIC -(8)9."];
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    let drop = ["EXEC SQL EXECUTE BEGIN", "  EXECUTE IMMEDIATE 'DROP TABLE CBL_ROWS89';", "  EXCEPTION WHEN OTHERS THEN NULL; END; END-EXEC."];
+    let create = ["EXEC SQL CREATE TABLE CBL_ROWS89 AS", "  SELECT LEVEL A FROM DUAL", "  CONNECT BY LEVEL <= 3 END-EXEC."];
+    let prepare = ["EXEC SQL PREPARE S1 FROM", "  'CREATE TABLE CBL_ROWS89 AS SELECT 1 A FROM DUAL'", "  END-EXEC."];
+    let execute = ["EXEC SQL EXECUTE S1 END-EXEC."];
+    let block = ["MOVE 1 TO TA(1) TA(2) TA(3).", "EXEC SQL PREPARE S1 FROM", "  'BEGIN :A := 1 / 0; END;' END-EXEC.", "EXEC SQL EXECUTE S1 USING :TA END-EXEC."];
+    let closed = ["EXEC SQL DECLARE C1 CURSOR FOR SELECT 1 FROM DUAL", "  END-EXEC.", "EXEC SQL OPEN C1 END-EXEC.", "EXEC SQL CLOSE C1 END-EXEC.", "EXEC SQL FETCH C1 INTO :TA END-EXEC."];
+    let table = "the library of the database, which does not tell the rows which a CREATE TABLE ... AS SELECT processed";
+    // The statements, the SQLCODE, the levels at which it ends at the look, what it says, and the level which accepts 0.
+    // Without either the program goes on: no row was processed where the table is not there (ORA-00942).
+    let missing = ["EXEC SQL SELECT A INTO :TA FROM CBL_NOT_THERE", "  END-EXEC."];
+    let cases: [(&str, &[&[&str]], i32, &[Option<&str>], &str, Option<&str>); 6] = [
+        ("ROWSNONE", &[&missing], -942, &[], "", None),
+        ("ROWSCTAS", &[&drop, &create], 0, &[None, Some("USQ=unguaranteed")], table, None),
+        ("ROWSPREP", &[&drop, &prepare], 0, &[None, Some("USQ=unguaranteed")], table, None),
+        ("ROWSEXEC", &[&drop, &prepare, &execute], 0, &[], "", None),
+        ("ROWSBLCK", &[&block], -1476, &[None], "which failed with SQLCODE -1476, after which the guide calls it undefined", Some("USQ118=unguaranteed")),
+        ("ROWSCLOS", &[&closed], -1001, &[Some("USQ077=unguaranteed")], "which failed with SQLCODE -1001, after which the guide calls it undefined", Some("USQ=unguaranteed")),
+    ];
+    for (id, parts, code, levels, says, accepts) in cases {
+        let mut statements: Vec<String> = parts.iter().flat_map(|p| p.iter()).map(|l| format!("    {l}")).collect();
+        statements.extend(["    MOVE SQLCODE TO SHOWN. DISPLAY SHOWN.", "    MOVE SQLERRD(3) TO SHOWN. DISPLAY SHOWN."].map(String::from));
+        let text = t0535_program(id, &data, &statements);
+        assert!(text.lines().all(|l| l.trim_end().len() <= 72), "{text}");
+        let source = work.join(format!("{}.cbl", id.to_lowercase()));
+        fs::write(&source, text).unwrap();
+        for java in [false, true] {
+            for &level in levels {
+                let o = t0535_way(&source, &[], java, level, &database, &work);
+                assert_eq!(String::from_utf8_lossy(&o.stdout), format!("BEFORE\n{code:>9}\n"), "{id} java {java} {level:?}: {}", shown(&o));
+                let errors = String::from_utf8_lossy(&o.stderr);
+                assert!(!o.status.success() && errors.contains(says) && errors.contains("USQ118") != matches!(id, "ROWSCTAS" | "ROWSPREP"), "{id} java {java} {level:?}: {}", shown(&o));
+            }
+            if levels.is_empty() {
+                let o = t0535_way(&source, &[], java, None, &database, &work);
+                assert_eq!(shown(&o), format!("exit Some(0)\n--- out\nBEFORE\n{code:>9}\n        0\n--- errors\n"), "{id} java {java}");
+            }
+            if accepts.is_some() {
+                let o = t0535_way(&source, &[], java, accepts, &database, &work);
+                assert_eq!(String::from_utf8_lossy(&o.stdout), format!("BEFORE\n{code:>9}\n        0\n"), "{id} java {java}: {}", shown(&o));
+                assert!(o.status.success() && String::from_utf8_lossy(&o.stderr).contains("USQ118"), "{id} java {java}: {}", shown(&o));
+            }
+        }
+    }
+    let mut db = cobaltite_description::sql::Oracle::new(at, None);
+    db.connect("COBALTITE", "COBALTITE", None).unwrap();
+    db.execute(&"DROP TABLE CBL_ROWS89".into(), &mut []).unwrap();
+    db.disconnect().unwrap();
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// The ROWID which a cursor of CURRENT OF gets behind its columns is no column, also where an error stops a FETCH of host tables (Pro*COBOL
+/// Programmer's Guide 10.2, 5-12, 7-6): the row before the error is in the host table; by `run` and Java.
+#[test]
+#[ignore = "needs an Oracle database: set COBALTITE_ORACLE, see tools/oracle-test.sh"]
+fn rows_before_an_error_with_current_of_5_12_7_6() {
+    let at = std::env::var("COBALTITE_ORACLE").expect("COBALTITE_ORACLE is the connect string of the database");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("oracle-rows-current-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let data = ["01 TAS.", "   05 TA PIC S9(4) COMP OCCURS 3.", "01 SHOWN PIC -(8)9."];
+    let statements = [
+        "EXEC SQL EXECUTE BEGIN", "  EXECUTE IMMEDIATE 'DROP TABLE CBL_CUR512';", "  EXCEPTION WHEN OTHERS THEN NULL; END; END-EXEC.",
+        "EXEC SQL CREATE TABLE CBL_CUR512 (A NUMBER) END-EXEC.", "EXEC SQL INSERT INTO CBL_CUR512 VALUES (1) END-EXEC.", "EXEC SQL INSERT INTO CBL_CUR512 VALUES (2) END-EXEC.",
+        "EXEC SQL COMMIT END-EXEC.", "EXEC SQL DECLARE C1 CURSOR FOR", "  SELECT 60 / (2 - A) FROM CBL_CUR512 END-EXEC.", "EXEC SQL OPEN C1 END-EXEC.",
+        "MOVE 7 TO TA(1) TA(2) TA(3).", "EXEC SQL FETCH C1 INTO :TA END-EXEC.", "MOVE SQLCODE TO SHOWN. DISPLAY SHOWN.", "MOVE SQLERRD(3) TO SHOWN. DISPLAY SHOWN.",
+        "DISPLAY TA(1) \" \" TA(2) \" \" TA(3).", "EXEC SQL ROLLBACK END-EXEC.", "EXEC SQL DROP TABLE CBL_CUR512 END-EXEC.",
+        // Only names C1 in CURRENT OF, which makes its query get the ROWID.
+        "IF TA(1) = 0", "  EXEC SQL DELETE FROM CBL_CUR512", "    WHERE CURRENT OF C1 END-EXEC", "END-IF.",
+    ];
+    let text = t0535_program("ROWSCUR", &data, &statements.map(|l| format!("    {l}")));
+    assert!(text.lines().all(|l| l.trim_end().len() <= 72), "{text}");
+    let source = work.join("rowscur.cbl");
+    fs::write(&source, text).unwrap();
+    let database = work.join("database.toml");
+    fs::write(&database, format!("format = 1\n[database]\nkind = \"oracle:23\"\nconnect = \"{at}\"\n")).unwrap();
+    for java in [false, true] {
+        let o = t0535_way(&source, &[], java, None, &database, &work);
+        assert_eq!(shown(&o), "exit Some(0)\n--- out\nBEFORE\n    -1476\n        1\n0060 0007 0007\n--- errors\n", "java {java}");
+    }
     let _ = fs::remove_dir_all(&work);
 }
 

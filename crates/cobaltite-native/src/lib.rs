@@ -1300,6 +1300,7 @@ pub unsafe extern "C" fn cbl_accept(ctx: *mut Ctx, program: u32, kind: u32, ptr:
         }
     };
     let kind = ctx.kind(kind).clone();
+    ctx.undefined.knows(ptr, len);
     match statements::accept_line(&kind, bytes_mut(ptr, len), &line, converts, ctx.text(name)) {
         Ok(()) => {}
         Err(NotAccepted::Fault(fault)) => ctx.fault(fault),
@@ -2292,6 +2293,7 @@ impl Ctx {
         if item.ptr.is_null() {
             return;
         }
+        self.undefined.knows(item.ptr, item.len);
         // SAFETY: the program gives the item with its length.
         let target = unsafe { bytes_mut(item.ptr, item.len) };
         let kind = self.kind(item.kind).clone();
@@ -2487,6 +2489,7 @@ pub unsafe extern "C" fn cbl_return_record(ctx: *mut Ctx, file: u32, ptr: *mut u
     ctx.outcome = if record.is_some() { Outcome::Succeeded } else { Outcome::Failed };
     if let Some(mut record) = record {
         record.resize(len as usize, cobaltite_runtime::charset::local(b' '));
+        ctx.undefined.knows(ptr, len);
         bytes_mut(ptr, len).copy_from_slice(&record);
     }
 }
@@ -2533,6 +2536,7 @@ pub unsafe extern "C" fn cbl_accept_clock(ctx: *mut Ctx, what: u32, kind: u32, p
     let clock = [Clock::Date, Clock::LongDate, Clock::Day, Clock::LongDay, Clock::DayOfWeek, Clock::Time][what as usize];
     let now = ctx.time().unwrap_or_else(|text| ctx.fail(&text));
     let (number, digits) = clock.of(&now);
+    ctx.undefined.knows(ptr, len);
     if let Err(fault) = move_to(ctx.kind(kind), bytes_mut(ptr, len), Source::Literal(Decimal::new(number, 0), digits)) {
         ctx.fault(fault);
     }

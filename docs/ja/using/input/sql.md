@@ -89,9 +89,9 @@ rows = [["SMITH"]]
 SQLCA 全体を転記するプログラム（`MOVE SQLCA TO SAVED`）や、ほかのプログラムに渡すプログラム（`CALL "ERR" USING SQLCA`）は、フィールドの値が不明になる文の後でも続行します。止まるのは、そのフィールドを参照するところです。
 
 - run と Java では、そのフィールドのバイトに印が付きます。コピーの中でも、SQLCA を受け取ったプログラムの中でも同じです。それを参照するとプログラムは終わります："S-ROWS is used, but what is in it is not known, as it comes from ..."。
-- コンパイルしたプログラムはバイトに印を付けられません。続行し、フィールドは文の前の内容のままです。
+- コンパイルしたプログラムは、Pro*COBOL の `SQLERRD(3)` には同じように印を付けます。ほかのフィールドには付けません。続行し、フィールドは文の前の内容のままです。
 - 記憶域のどの名前でフィールドを使っても参照です。`DISPLAY SQLCA` や `IF SQLCA = ...` のように SQLCA をほかの形で使うことも参照です。`INITIALIZE SQLCA` と `LENGTH OF SQLCA` は参照ではありません。
-- プログラム自身がどこかでそのフィールドを参照していれば、コピーの前に、その SQL 文で止まります。
+- コンパイルしたプログラム自身がほかのフィールドのどれかをどこかで参照していれば、コピーの前に、その SQL 文で止まります。
 - 画面の DISPLAY と ACCEPT、EXEC CICS、EXEC DLI、INVOKE、JSON、XML、メッセージの文は、読む項目に印のあるバイトがあるときだけプログラムを終わらせます。たとえば `EXEC CICS RETURN ... COMMAREA(SQLCA)` です。ほかの項目なら続行します。Java も INVOKE、JSON、XML では同じです。それ以外の文は翻訳しません。
 - LINK と XCTL は、COMMAREA の印を、起動するプログラムに渡します。INVOKE では、メソッドが書き込むだけの引数も含めて、どの引数も分かっていなければなりません。先に値を入れてください。
 - CICS のタスクが RETURN か GOBACK で終わるとき、START が残っていれば、CWA と、HOLD 付きの LOAD で読み込んだものに印のあるバイトがあってはなりません。次のタスクが、参照しない場合でも、そのコピーを受け取るからです。実行は "the CWA is used, but what is in it is not known, as it comes from ..." または "what LOAD loaded of TABLE1 is used, ..." で終わります。タスクが終わる前に、`MOVE 0 TO CWA-ROWS` のように、そこのフィールドに値を入れてください。
@@ -104,6 +104,7 @@ SQLCA 全体を転記するプログラム（`MOVE SQLCA TO SAVED`）や、ほ�
 | すべて | `SQLSTATE` | エラーの後で、記述の応答に `sqlstate` がないとき |
 | すべて | `SQLERRD(3)` | `INSERT`、`UPDATE`、`DELETE`、`MERGE` の後で、応答に `row-count` がないとき |
 | Pro*COBOL | `SQLERRD(3)` | 標識変数のない NULL、つまり ORA-01405 の後（`USQ032`）と、ホスト表の SQL-02112 の後（`USQ035`） |
+| Pro*COBOL | `SQLERRD(3)` | そのほかの失敗した文の後（`USQ118`）と、`CALL`、`CREATE MATERIALIZED VIEW ... AS SELECT`、`EXPLAIN PLAN` の後（`USQ119`）：[エラーの後の SQLERRD(3)](#エラーの後の-sqlerrd3) |
 | Pro*COBOL | `SQLERRMC`、`SQLERRML` | マニュアルがテキストを示さないリリースの ORA-01405 の後（`USQ017`） |
 | Pro*COBOL | `SQLERRD(5)` | `USQ076` の各場合 |
 | Pro*COBOL | `SQLSTATE`、`SQLWARN` | [ブロックがより長いテキストを返した](#ブロックが返すテキスト)後 |
@@ -123,6 +124,72 @@ HiRDB の警告はまだありません。Cobaltite が設定しないフィー�
 **対処。** コピーで見るのが `SQLCODE` と常に分かる内容だけなら、何も要りません。そうでなければ、記述の応答に `sqlstate`、`row-count`、`parse-offset` を書き、NULL を受け取りうるホスト変数のそれぞれに標識変数を付けてください。
 
 テスト：`the_sqlca_as_a_whole_goes_on_until_a_look_8_9`、`the_sqlca_of_the_program_which_calls_8_9`、`the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237`、`the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2`、`the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5`、`fields_of_the_sqlca_by_other_names_of_their_storage`、`json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076`、`invoke_after_sqlerrd5_not_known_8_3_3_4_usq076`（`crates/cobaltite-interp/tests/sql/cases.rs`）、`screens_after_sqlerrd5_not_known_8_3_3_4_usq076`、`exec_cics_after_sqlerrd5_not_known_8_3_3_4_usq076`、`exec_dli_after_sqlerrd5_not_known_8_3_3_4_usq076`、`copy_of_an_object_after_sqlerrd5_not_known_8_3_3_4_usq076`（`crates/cobaltite-interp/tests/sql.rs`）、`the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237`（`apps/cobaltite-cli/tests/compile.rs`）、`a_copy_of_the_sqlca_is_a_warning_of_each_command_8_3_4_5`（`apps/cobaltite-cli/tests/json.rs`）。
+
+## エラーの後の SQLERRD(3)
+
+Pro*COBOL のプログラムが、失敗した文の後で `SQLERRD(3)` を参照すると、そこで終わります。ガイドはそのときのフィールドを "undefined" としています（Programmer's Guide 10.2、8-9；23、8-9）。メッセージにはコード `USQ118` が付きます：
+
+```
+the program looks at SQLERRD(3) after DELETE FROM ORDERS WHERE ID = :ORDER-ID, which failed with SQLCODE -942, after which the guide calls it undefined
+```
+
+- ホスト表を使う `INSERT`、`UPDATE`、`DELETE`、`FETCH`、`SELECT INTO` のエラーは別です。エラーの行より前の行数が入り、`FETCH` ではそれまでの FETCH の行数も加わります（7-6）。その行はホスト表にも入ります。応答では行数を `row-count` で与えます。なければ、エラーのある応答の `rows` の行数を取ります。どちらもなければ値は不明です。ホスト表を使う PL/SQL ブロックはこの種の文ではありません。PREPARE したブロックも、閉じたカーソルの `FETCH`（`USQ077` を受け入れた場合）も同じで、`USQ118` で終わります。
+- `CALL`、`CREATE MATERIALIZED VIEW ... AS SELECT`、`EXPLAIN PLAN` が正常に終わった後は、どの行を数えるかをガイドが述べていません。同じように終わり、コードは `USQ119` です。
+- `CREATE TABLE ... AS SELECT` の後は処理した行数が入ります（Pro*COBOL 10.1 と 11.1 の README、bug 414298。8.1.5 で修正され、それより前の版はこのフィールドを更新しません）。README が述べているのは `EXECUTE IMMEDIATE` で、直接書いた文も同じだというのは私たちの結論です。応答の `row-count` で与えます。8.1.5 より前の版を含め、どの版でも同じです。データベースのライブラリはこの行数を知らせないので、データベースにつないだときは値が不明で、値を受け入れるオプションもありません。データベースにつないだときは `PREPARE` がこの文を実行するので（9-4）、これは `PREPARE` の後のことです。その `EXECUTE` は何も実行せず、値は 0 です。
+- `run`、Java、コンパイルしたプログラムは、どれもフィールドを参照するところで終わります。SQLCA のコピーの中や、CALL で SQLCA を受け取ったプログラムの中で参照する場合も同じです。次に正常に終わった文が、また値を入れます。
+- SQLCA の転記や受け渡しは参照ではありません。`SQLCODE` を調べる前の `MOVE SQLERRD(3) TO WS-ROWS` のように、`SQLERRD(3)` をプログラムの項目に転記することも参照ではなく、プログラムはその項目を参照するところで終わります。このフィールドを使う `COMPUTE` や条件は参照です。SQLCA のコピーからこの数を `MOVE` することも参照です。
+
+**影響を受けるプログラム。** エラー処理のコードがこのフィールドや SQLCA 全体を表示したり調べたりするプログラムです。次の例がそうです。ガイドにも、`DELETE` のエラーの後で `SQLERRD(3) = 0` を調べる段落がありますが（10.2、8-13；23、8-15）、そこに何が入っているかは述べていません。この例は二つ目の `DISPLAY` で終わり、`ROLLBACK` は実行されません：
+
+```cobol
+           EXEC SQL WHENEVER SQLERROR DO PERFORM SQL-ERROR END-EXEC
+           EXEC SQL DELETE FROM ORDERS WHERE ID = :ORDER-ID END-EXEC
+           STOP RUN.
+       SQL-ERROR.
+           MOVE SQLERRD(3) TO DELETED
+           DISPLAY "SQLCODE " SQLCODE
+           DISPLAY "DELETED " DELETED
+           EXEC SQL ROLLBACK END-EXEC.
+```
+
+| いつ | この検査のない版での値 | 現在 |
+| --- | --- | --- |
+| 失敗した `INSERT`、`UPDATE`、`DELETE`、`MERGE` の後 | 0 | 参照するところで終わる |
+| そのほかの失敗した文と、`CALL`、`CREATE MATERIALIZED VIEW ... AS SELECT`、`EXPLAIN PLAN` の後 | 前の文が残した値 | 参照するところで終わる |
+| `CREATE TABLE ... AS SELECT` の後 | 前の文が残した値 | 応答の `row-count`。なければ参照するところで終わる |
+| ホスト表を使う `FETCH` や `SELECT INTO` が、データベースのエラーで途中の行で止まった後 | 前の文が残した値。ホスト表は元のまま | エラーより前の行数。その行はホスト表にも入る |
+| 正常に終わった `CREATE`、`ALTER`、`DROP`、`GRANT`、`LOCK TABLE`、`SET TRANSACTION` などの後 | 前の文が残した値 | 0。行を処理しないため |
+
+そのため次のプログラムは、`UPDATE` の行数ではなく 0 を表示します。次の文を実行する前に、このフィールドをプログラムの項目に転記してください：
+
+```cobol
+           EXEC SQL UPDATE ORDERS SET STATE = 'X' END-EXEC
+           EXEC SQL LOCK TABLE ORDERS IN SHARE MODE END-EXEC
+           MOVE SQLERRD(3) TO UPDATED
+           DISPLAY "UPDATED " UPDATED
+```
+
+**対処。** `SQLERRD(3)` は正常に終わった文の後だけで参照してください：
+
+```cobol
+           EXEC SQL DELETE FROM ORDERS WHERE ID = :ORDER-ID END-EXEC
+           IF SQLCODE = 0
+               MOVE SQLERRD(3) TO DELETED
+               DISPLAY "DELETED " DELETED
+           ELSE
+               DISPLAY "FAILED"
+           END-IF
+```
+
+プログラムを変えない場合は、そのような文の後の値として 0 を受け入れます。`compile` も同じオプションを取ります：
+
+```
+cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspecified USQ118=unguaranteed PROG.cbl
+```
+
+このとき `run` はコードの付いた警告を出します。プログラムのどこかでこのフィールドを参照していれば、そのような文ごとに、今回の実行が参照するところまで進まなくても出します。ほかの文については `USQ119=unguaranteed` が同じ働きをします。
+
+テスト：`the_example_of_sqlerrd3_after_an_error_8_9`、`the_example_of_sqlerrd3_after_a_definition_statement_8_9`（`apps/cobaltite-cli/tests/guide_sqlerrd.rs`）、`rows_processed_after_a_failure_are_undefined_8_9_usq118`、`rows_of_an_answer_before_its_error_7_6_8_9`、`rows_processed_by_call_and_create_as_select_8_9_usq119`（`crates/cobaltite-interp/tests/sql/cases.rs`）、`rows_processed_not_known_stop_a_compiled_program_8_9_usq118_usq119`（`apps/cobaltite-cli/tests/compile.rs`）、`rows_of_host_tables_before_an_error_7_6`、`rows_processed_which_the_database_does_not_tell_8_9_usq118`（`apps/cobaltite-cli/tests/oracle.rs`）。
 
 ## 名前としての Pro*COBOL のキーワード
 
@@ -682,7 +749,7 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 | ALTER SESSION、ALTER SYSTEM、SET ROLE、EXPLAIN PLAN。ON COMMIT PRESERVE DEFINITION のない CREATE PRIVATE TEMPORARY TABLE。プライベート一時表の DROP TABLE と TRUNCATE TABLE | コミットしません。カーソルと LOB ロケータはそのままです。DROP と TRUNCATE では、名前が `ORA$PTT_`（PRIVATE_TEMP_TABLE_PREFIX の既定値）で始まる表をプライベート一時表とします。ほかの接頭辞では、この 2 つの文はコミットする文として扱います。そのあとの FOR UPDATE のカーソルの FETCH は拒否し、LOB が開いている間は文そのものも拒否します | G Table 2-1、"To control sessions"、SQL Language Reference 19 の第 10 章、CREATE TABLE、DROP TABLE、TRUNCATE TABLE | `the_statements_which_commit_by_themselves_2_1_3_11` |
 | 開いているカーソルの `OPEN` | MODE=ORACLE では開き直します。開いている接続とは別の接続では、`CLOSE` するまで、MODE=ORACLE で SQL-02122、ほかのモードで拒否です（[PREPARE](databases.md#prepare)）。MODE=ANSI、ANSI14 または ANSI13 では SQL-02117（SQLCODE -2117、SQLSTATE 24000）で、回答にもデータベースにも行かず、カーソルは元の位置のまま開いています。これらのモードでは、REQUEST BEGIN または END が閉じたかもしれないカーソルの `OPEN` を、まだ開いているかを述べるページがないので、どのレベルでも拒否します。ただし、その後の COMMIT または ROLLBACK がオプションのとおりにカーソルを閉じた場合は除きます | G 14-22、5-11、8-24 の Table 8-4；Error Messages 19、154-3（SQL-02117）；Precompilers 1.8、Table 6-4 | `open_of_an_open_cursor_sql_02117_table_6_4`、`defaults_of_pro_cobol`、`precompiler_options`、`open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
 | 行の終わり | `--sql oracle` では SQLCODE +1403、または END_OF_FETCH のとおり。記述に `not-found` があればそれに従います | G 14-14 | `defaults_of_pro_cobol` |
-| `SQLERRD(3)` | SELECT INTO の後は 1 か 0、FETCH の後は累計です | G 8-6 | `defaults_of_pro_cobol` |
+| `SQLERRD(3)` | SELECT INTO の後は 1 か 0、FETCH の後は累計です。[エラーの後](#エラーの後の-sqlerrd3)は不明です（`USQ118`） | G 8-6、8-9 | `defaults_of_pro_cobol`、`rows_processed_after_a_failure_are_undefined_8_9_usq118` |
 | `SQLERRD(1)`、`(2)`、`(4)`、`(6)` | 将来の使用のために確保：そのどれか、または数字でない添字の SQLERRD を参照するプログラムは実行前に拒否します（`USQ057`）。`USQ057=unguaranteed` では各文がそこに 0 を残します。値を入れることと SQLCA 全体の転記は拒否しません | 19 と 23、8.3.4.5、p. 8-9 | `sqlerrd_reserved_for_future_use_usq057` |
 | `SQLERRD(5)` | 解析エラーのオフセット。Oracle が解析してエラーなしで終わった文の後は 0。エラーの後は応答の `parse-offset`、またはテキストがプログラムにあるとおりに送られたときにデータベースが返すオフセット。ガイドが決めていないとき（CONNECT、FETCH、COMMIT、CLOSE など Oracle が解析するとガイドが書いていない文。バインド変数のあるテキストでのオフセット。オフセットのないエラー）は、その文の後の値は不明で、プログラムはそれを参照するところで終わります。[SQLCA 全体](#sqlca-全体)のコピーの中で参照する場合も同じです（`USQ076`）。`USQ076=unguaranteed` ではデータベースのオフセットか 0 を取ります | 19、8.3.3.4、p. 8-7、8-8；10.2、8-20 | `sqlerrd5_parse_error_offset_8_3_3_4_usq076`、`parse_error_offset_in_sqlerrd5_8_3_3_4`（Oracle） |
 | `MINUS`、`START WITH`、`CONNECT BY`、1 つ以上の表の `LOCK TABLE` | 解析して実行します | G E-60、3-17 | `start_with`、`sql_of_oracle`、`oracle_sql_of_pro_cobol` |

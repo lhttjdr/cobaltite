@@ -566,6 +566,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let database = self.session.database.as_mut().expect("it is opened");
         database.at(&connection);
         database.out_char(decide_at("UPL001", &self.unspecified));
+        database.undefined_into(decide_at("UPL002", &self.unspecified));
         // Bytes which would not reach a database of the character set of the client as they are
         // (GUID-372A5104), now that it is known which database that is.
         self.as_they_are()?;
@@ -652,12 +653,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // fetched as locators, and each row which a locator takes keeps its LOB for it.
                 let most = select_rows.unwrap_or(1);
                 let locators: Vec<bool> = lob_into.iter().map(Option::is_some).collect();
-                let rows = db.open(SELECTED, &t, &chosen(&at), false, &locators, &into_nationals, &into_raws).and_then(|()| db.fetch(SELECTED, most + 1, &lob_into));
-                let _ = db.close(SELECTED);
-                let rows = match rows {
-                    Ok(rows) => rows,
-                    Err(e) => return finish(back, Err(e), &text),
+                let (mut rows, done) = match db.open(SELECTED, &t, &chosen(&at), false, &locators, &into_nationals, &into_raws) {
+                    Ok(()) => db.fetch_until_error(SELECTED, most + 1, &lob_into),
+                    Err(e) => (Vec::new(), Err(e)),
                 };
+                let _ = db.close(SELECTED);
+                match done {
+                    Ok(()) => {}
+                    Err(e) if select_rows.is_some() => {
+                        rows.truncate(most);
+                        return stopped_at(back, rows, e, &text);
+                    }
+                    Err(e) => return finish(back, Err(e), &text),
+                }
                 match rows.len() {
                     // Without tables: no row is NOT FOUND, which `answered` makes of no rows.
                     0 if select_rows.is_none() => Ok(Answer::of_database(Some(rows), Vec::new(), Ending::default())),
@@ -766,6 +774,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         // rows in the database.
                         let mut a = Answer::of_database(row, sets, Ending::default());
                         a.opens = places.iter().flatten().filter(|&&i| variables.contains_key(&hosts[i].name)).map(|&i| (item_name(&hosts[i].name), Rc::from(Vec::new()))).collect();
+                        a.undefined = undefined_hosts(db, |k| places[k], &hosts);
                         Ok(a)
                     }
                 }
@@ -812,7 +821,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             Some(Bind { value: None, .. }) => Some(vec![vec![Cell::Null]]),
                             Some(Bind { value: Some(v), kind, .. }) => Some(vec![vec![Cell::Value(back.value(v, *kind).or_else(wrong)?)]]),
                         };
-                        Ok(Answer::of_database(row, sets(&t, &reads, &at, &gave)?, Ending::default()))
+                        let mut a = Answer::of_database(row, sets(&t, &reads, &at, &gave)?, Ending::default());
+                        a.undefined = undefined_hosts(db, |k| places[k], &hosts);
+                        Ok(a)
                     }
                 }
             }
@@ -866,6 +877,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let asked: Vec<&Bind> = (0..at.len()).filter_map(|k| rows.iter().map(|r| &r[k]).find(|b| short_raw(b)).or(rows.first().map(|r| &r[k]))).collect();
                     let reads = raw_reads(db, &t, &asked.into_iter().map(Some).collect::<Vec<_>>(), &of_using);
                     let gives = gives(&t);
+                    let mut undefined = Vec::new();
                     for (r, row) in rows.into_iter().enumerate() {
                         let mut given = row.clone();
                         let executed = db.execute(&t, &mut given);
@@ -881,6 +893,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             }
                             Err(e) => return finish(back, Err(e), &text),
                         }
+                        undefined.extend(undefined_hosts(db, |k| Some(at[k]), &hosts));
                         for (k, (&i, after)) in at.iter().zip(&given).enumerate() {
                             let of_name = |j: usize| hosts[at[j]].name.eq_ignore_ascii_case(&hosts[i].name);
                             if !is_taken(k, &given, |j| of_name(j).then(|| &row[j]), &gives, &reads, &self.unspecified, &hosts[i].name, &text)? || raw_kept(&reads, k, &row[k], after) {
@@ -893,7 +906,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             items.push((item_name_at(&hosts[i].name, r as u64 + 1), value));
                         }
                     }
-                    return Ok(Answer::of_database(None, items, ending));
+                    let mut a = Answer::of_database(None, items, ending);
+                    a.undefined = undefined;
+                    return Ok(a);
                 }
                 if block_rows.is_some() {
                     // The host variables of USING, one for each bind variable of the block, the
@@ -908,7 +923,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let mut answers = Answers::new(self.description, &mut *self.given, names);
                     return match executed_block(db, &self.unspecified, &t, &mut given, &mut answers, &text)? {
                         Err(e) => finish(back, Err(e), &text),
-                        Ok(_) => Ok(Answer::of_database(None, table_sets(back, &t, &self.unspecified, &reads, &places, &columns, &given, &hosts, &text)?, Ending::default())),
+                        Ok(_) => {
+                            let mut a = Answer::of_database(None, table_sets(back, &t, &self.unspecified, &reads, &places, &columns, &given, &hosts, &text)?, Ending::default());
+                            a.undefined = undefined_hosts(db, |k| places[k], &hosts);
+                            Ok(a)
+                        }
                     };
                 }
                 let mut given = chosen(&at);
@@ -932,7 +951,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             false => compiled(db, &self.unspecified, false, &text)?,
                         })
                     }
-                    Ok(_) => Ok(Answer::of_database(None, sets(&t, &reads, &at, &given)?, Ending::default())),
+                    Ok(_) => {
+                        let mut a = Answer::of_database(None, sets(&t, &reads, &at, &given)?, Ending::default());
+                        a.undefined = undefined_hosts(db, |k| Some(at[k]), &hosts);
+                        Ok(a)
+                    }
                 }
             }
             SqlAction::Open { .. } => {
@@ -1026,6 +1049,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         }
                     }
                 }
+                let current_of = declared.is_some_and(|c| c.current_of);
                 let fetched = if !is_open && !ended_for_update {
                     // Not opened, closed by CLOSE, or closed by COMMIT or ROLLBACK as the options of the
                     // precompiler have it (see `closes_cursors`): the point USQ077, which only `unguaranteed`
@@ -1041,18 +1065,31 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         }
                         None => Vec::new(),
                     })
+                } else if fetches_tables || fetches_n.is_some() {
+                    match db.fetch_until_error(&cursor, rows_wanted, &lob_into) {
+                        (rows, Ok(())) => Ok(rows),
+                        (mut rows, Err(e)) => {
+                            // The ROWID behind the columns is none of them. The row fetched last is that of CURRENT OF.
+                            if let (true, Some(k)) = (current_of, &key) {
+                                self.session.current_rows.remove(k);
+                                for row in &mut rows {
+                                    if let Some(rowid) = row.pop().and_then(rowid_of) {
+                                        self.session.current_rows.insert(k.clone(), rowid);
+                                    }
+                                }
+                            }
+                            return stopped_at(back, rows, e, &text);
+                        }
+                    }
                 } else {
                     db.fetch(&cursor, rows_wanted, &lob_into)
                 };
-                let current_of = declared.is_some_and(|c| c.current_of);
                 fetched.map(|mut rows| {
                     if current_of {
                         let k = key.clone().expect("it is a cursor");
-                        match rows.first_mut().and_then(Vec::pop) {
-                            Some(Cell::Value(Value::Text(rowid))) => self.session.current_rows.insert(k, rowid),
-                            // The ROWID as CHAR data, which is ASCII (SQL Language Reference 23, "ROWID Pseudocolumn").
-                            Some(Cell::Value(Value::Chars(c))) if c.ascii().is_some() => self.session.current_rows.insert(k, String::from_utf8_lossy(&c.0).into_owned()),
-                            _ => self.session.current_rows.remove(&k),
+                        match rows.first_mut().and_then(Vec::pop).and_then(rowid_of) {
+                            Some(rowid) => self.session.current_rows.insert(k, rowid),
+                            None => self.session.current_rows.remove(&k),
                         };
                     }
                     // The number of the row, for SQLERRD(3).
@@ -1153,7 +1190,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         open.nationals = Some((nationals, raws));
                     }
                 }
-                defined.and_then(|()| db.fetch(&cursor, rows_wanted, &[])).map(|rows| {
+                let fetched = match defined {
+                    Ok(()) if fetches_tables => match db.fetch_until_error(&cursor, rows_wanted, &[]) {
+                        (rows, Ok(())) => Ok(rows),
+                        (rows, Err(e)) => return stopped_at(back, rows, e, &text),
+                    },
+                    Ok(()) => db.fetch(&cursor, rows_wanted, &[]),
+                    Err(e) => Err(e),
+                };
+                fetched.map(|rows| {
                     let code = if fetches_tables && rows.len() < rows_wanted { nothing_found } else { 0 };
                     Answer::of_database(Some(rows), Vec::new(), Ending { code, ..Ending::default() })
                 })
@@ -1439,6 +1484,11 @@ impl InText<'_> {
         self.db.fetch(cursor, n, into).map_err(|f| self.failed(f, None))
     }
 
+    fn fetch_until_error(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> (Vec<Vec<Cell>>, Answered<()>) {
+        let (rows, done) = self.db.fetch_until_error(cursor, n, into);
+        (rows, done.map_err(|f| self.failed(f, None)))
+    }
+
     fn close(&mut self, cursor: &str) -> Answered<()> {
         self.db.close(cursor).map_err(|f| self.failed(f, None))
     }
@@ -1555,6 +1605,27 @@ fn finish(back: Back, answered: Answered<Answer>, text: &str) -> Done<Answer> {
             Ok(Answer::of_database(None, Vec::new(), ending))
         }
     }
+}
+
+/// The ROWID which a FETCH of a cursor of CURRENT OF gets behind the columns, also as CHAR data, which is ASCII (SQL Language
+/// Reference 23, "ROWID Pseudocolumn").
+fn rowid_of(cell: Cell) -> Option<String> {
+    match cell {
+        Cell::Value(Value::Text(rowid)) => Some(rowid),
+        Cell::Value(Value::Chars(c)) if c.ascii().is_some() => Some(String::from_utf8_lossy(&c.0).into_owned()),
+        _ => None,
+    }
+}
+
+/// FETCH or SELECT INTO with host tables which an error stopped after `rows`: "An error is detected while processing a
+/// row" is one of the cases in which "fewer rows are returned", and SQLERRD(3) has the rows returned (Pro*COBOL
+/// Programmer's Guide 10.2, 7-6; 8-9: "the number of rows processed successfully"). For FETCH `Executing` adds those of
+/// the fetches before.
+fn stopped_at(back: Back, rows: Vec<Vec<Cell>>, e: Failed, text: &str) -> Done<Answer> {
+    let mut answer = finish(back, Err(e), text)?;
+    answer.ending.rows = i32::try_from(rows.len()).ok();
+    answer.rows = Some(rows.into());
+    Ok(answer)
 }
 
 /// The point USQ051 of behaviour no manual settles: what becomes of a value which a block of PL/SQL
@@ -1690,6 +1761,11 @@ fn usq068_after(db: &mut InText<'_>, levels: &[(String, String)], text: &str) ->
          (OCI Programmer's Guide 19c, GUID-2A4C92CD): {}",
         short(text)
     ))
+}
+
+/// The host variables which a block of the interpreter of PL/SQL left without a defined value (UPL002), by the place of each bind variable.
+fn undefined_hosts<P>(db: &mut InText<'_>, place: impl Fn(usize) -> Option<usize>, hosts: &[&Host<P>]) -> Vec<String> {
+    db.db.undefined_binds().into_iter().filter_map(|k| place(k).map(|i| hosts[i].name.clone())).collect()
 }
 
 /// The host table of `kind` whose elements have the binds `column`, for a block of PL/SQL.

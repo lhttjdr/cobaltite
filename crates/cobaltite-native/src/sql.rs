@@ -179,9 +179,20 @@ impl Memory for Storage<'_> {
         Ok(unsafe { bytes_mut(ptr, length as u64) })
     }
 
+    fn follows_not_known(&self) -> bool {
+        self.meta.follows_not_known
+    }
+
+    fn mark_not_known(&mut self, p: &Spot, why: &str) -> Result<(), Wrong> {
+        let (ptr, size) = self.find(p)?;
+        // SAFETY: see `cbl_sql`.
+        unsafe { (*self.ctx).undefined.not_known(ptr as usize..ptr as usize + size, why) };
+        Ok(())
+    }
+
     fn not_known(&mut self, p: &Spot, why: &str) -> Result<(), Wrong> {
-        // A compiled program keeps no mark of what is not known, so that it could not tell the
-        // program which looks at the place.
+        // Only what `cobaltite_ir::unknown::can_arise` tells is followed by the code, so that it could not tell
+        // the program which looks at the place.
         Err(Wrong::Text(format!("not supported in a compiled program: {} would not be known, as it comes from {why}", self.name(p))))
     }
 

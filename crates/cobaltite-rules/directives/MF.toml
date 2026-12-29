@@ -98,6 +98,7 @@ since."VC-11.0" = false
 "dialect-rm-came-with-2.3-u1" = "which came with Enterprise Developer and Visual COBOL 2.3 Update 1 (GUID-FFB75D4D): the list of DIALECT of Enterprise Developer 2.1 to 2.3 has no RM (HRCDRHCDIR2P), nor have those of Server Express and Net Express"
 "filetype-21-came-with-2.2-u2" = "which came with Visual COBOL and Enterprise Developer 2.2 Update 2: the page of FILETYPE of 2.1 to 2.2 Update 1 (HRCDRHCDIR37 of Enterprise Developer) has 12 to 255 as reserved, and those of the products before it (cyadir of Object COBOL 4.1 and Server Express 1.0 to 5.1) do not have it either"
 "intlevel-not-in-set" = "its page does not let it be in $SET (HRCDRHCDIR3T of Enterprise Developer 2.1 to 2.2 Update 1, cyadir of Server Express 1.0 to 5.1)"
+"intlevel-not-in-set-and-ignored" = "its page does not let it be in $SET, and has every value but \"7\" ignored (HRCDRHCDIR3T of Enterprise Developer 2.2 Update 2 to 2.3 Update 2 and of Visual COBOL 2.3 Update 2)"
 "no-sourcetabstop-came-with-2.3-u1" = 'which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of SOURCETABSTOP of 2.3 (HRCDRHCDIRCE of Enterprise Developer 2.3) has only SOURCETABSTOP"number", as those of the products before it have'
 "noprint-ext-came-with-2.3-u1" = "which came with Visual COBOL and Enterprise Developer 2.3 Update 1: the page of PRINT-EXT of 2.3 (HRCDRHCDIR58 of Enterprise Developer 2.3) has no NO form, as those of the products before it have none"
 "perform-type-came-with-5.0" = 'which came with Visual COBOL and Enterprise Developer 5.0: the page of PERFORM-TYPE of 2.1 to 4.0 (HRCDRHCDIR53 of Enterprise Developer 2.1 to 4.0) has MF, RM, COB370, ENTCOBOL, OSVS and VSC2, as have those of level 12 (rhcdir53 of Server Express 4.0 to 5.1), and the pages up to level 11 describe only MF, OSVS and RM (cyadir of Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1): the DIALECT tables of the same books set PERFORM-TYPE"VSC2" and "COB370", which none of their pages describes'
@@ -2916,11 +2917,12 @@ value = "LILIAN"
 rules = { "run.integer-dates" = "lilian" }
 
 # "$SET: No" in cyadir of Server Express 1.0 to 2.2 SP1, "$SET: 不可" in that of 4.0 SP2 to 5.1 and on its page of Enterprise
-# Developer 2.1 to 2.2 Update 1. From 2.2 Update 2 on every value is ignored (HRCDRHCDIR3T of 2.2 Update 2 to 2.3 Update 2).
+# Developer 2.1 to 2.3 Update 2. From 2.2 Update 2 on every value is ignored; from 3.0 on the page has neither values nor "$SET".
 [INTLEVEL]
 page = "HRCDRHCDIR3T"
 since."level 11" = { set = "never", set-why = "intlevel-not-in-set" }
-since."VC-2.2-U2" = { set = "before-program" }
+since."VC-2.2-U2" = { set = "never", set-why = "intlevel-not-in-set-and-ignored" }
+since."VC-3.0" = { set = "before-program" }
 
 [[INTLEVEL.form]]
 other-than = []

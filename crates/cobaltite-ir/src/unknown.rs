@@ -3,6 +3,9 @@
 //!
 //! - MOVE of characters to characters, which are not JUSTIFIED, moves them on: the bytes of
 //!   the target which get bytes which are not known are not known either.
+//! - MOVE of SQLERRD(3) of the SQLCA of the program, by its own place, to a number, a numeric-edited item or characters
+//!   ([`moves_count`]) moves it on as a whole: all of the target is not known. So a program can move it to an item of its
+//!   own before it looks at SQLCODE.
 //! - Whatever is put into storage in another way is known.
 //! - Any other use of bytes which are not known ends the program: those of [`uses`] of
 //!   MOVE, COMPUTE and DIVIDE, all places of [`places`] of other operations, and those of a
@@ -15,9 +18,16 @@
 //!   they put into storage is known.
 //! - EXEC SQL tells by itself which of its host variables it uses, and puts what is not
 //!   known of the text of a dynamic statement into it as such.
+//!
+//! Compiled programs follow them by the same rules in a run which [`can_arise`] tells: what a statement of
+//! Pro*COBOL leaves unknown in SQLERRD(3), and in the host variables of a block of PL/SQL. Only MOVE moves such
+//! bytes on there ([`checked`]): STRING, UNSTRING, INSPECT and the functions which the interpreter follows use them.
+
+use cobaltite_runtime::sql::{AreasUse, SqlAction};
+use cobaltite_runtime::Kind;
 
 use crate::undefined::{command_uses, expression, inside, operand, place};
-use crate::{Access, Address, Advance, End, Ending, Expression, File, FileId, Invoked, Markup, Operation, Outside, Passing, Phrase, Place, Program, Reading, Region, Returning};
+use crate::{Access, Address, Advance, End, Ending, Expression, File, FileId, Invoked, Markup, Operand, Operation, Outside, Passing, Phrase, Place, Program, Reading, Region, Returning};
 
 pub use crate::undefined::uses;
 
@@ -297,9 +307,84 @@ fn file_uses<'a>(operation: &'a Operation, f: &'a File, program: &'a Program, ou
     Some(())
 }
 
+/// Whether a statement of these programs, those of a compiled run, can leave bytes which are not known: SQLERRD(3) of
+/// Pro*COBOL after an error (Programmer's Guide 10.2, 8-9), if a program looks at it, or at all of the SQLCA, or moves
+/// or passes that; and the host variables of a block of PL/SQL, or of a dynamic statement, which can be one (the
+/// targets of INTO after an exception, PL/SQL Language Reference 23, 7-2).
+pub fn can_arise(programs: &[Program]) -> bool {
+    let uses = AreasUse::of(programs.iter().map(|p| &p.sql_area));
+    let looks = uses.count || uses.whole || uses.passes;
+    programs.iter().filter(|p| p.oracle.is_some()).any(|p| {
+        p.blocks.iter().flat_map(|b| &b.operations).any(|(o, _)| match o {
+            Operation::Sql(s) => {
+                let is_block = match s.action {
+                    SqlAction::Execute => s.text.split_whitespace().next().is_some_and(|w| ["EXECUTE", "BEGIN", "DECLARE"].iter().any(|b| w.eq_ignore_ascii_case(b))),
+                    SqlAction::Call | SqlAction::ExecutePrepared { .. } => true,
+                    _ => false,
+                };
+                looks && p.sql_area.count.is_some() || is_block && !s.uses.is_empty()
+            }
+            _ => false,
+        })
+    })
+}
+
+/// The item which a MOVE moves on with what is not known of it: its characters as they are, or SQLERRD(3) as a whole.
+pub fn moved<'a>(operation: &'a Operation, program: &Program) -> Option<&'a Place> {
+    match operation {
+        Operation::Move { from: Operand::Item(from), to } if to.iter().all(|t| moves_characters(from, t) || moves_count(program, from, t)) => Some(from),
+        _ => None,
+    }
+}
+
+/// Whether a MOVE from `from` to `to` moves SQLERRD(3) of the SQLCA of the program into another form: then nothing of the
+/// target is known if SQLERRD(3) is not. Only by the place of the field itself, with a subscript which is a number, so that
+/// each way of running the program can tell it before it runs.
+pub fn moves_count(program: &Program, from: &Place, to: &Place) -> bool {
+    let Some(count) = &program.sql_area.count else { return false };
+    let at = |p: &Place| {
+        let is_plain = p.cut.is_none() && p.slides.is_none() && p.part.is_none();
+        let start = p.subscripts.iter().try_fold(p.address, |at, s| match &s.value {
+            Expression::Number(n) => usize::try_from(n.to_integer()?.checked_sub(1)?).ok().map(|n| at + n * s.stride),
+            _ => None,
+        });
+        start.filter(|_| is_plain).map(|start| (p.area.clone(), start, p.size))
+    };
+    program.oracle.is_some()
+        && matches!(*from.kind, Kind::Number(_))
+        && matches!(*to.kind, Kind::Number(_) | Kind::Edited(_) | Kind::Text)
+        && at(from).is_some_and(|a| at(count) == Some(a))
+}
+
+/// The places whose bytes a compiled program has to know before an operation: [`places`] without the item which it
+/// [`moved`], and without the fields of an UNSTRING of characters, which only get something.
+pub fn checked<'a>(operation: &'a Operation, program: &'a Program) -> Vec<&'a Place> {
+    let mut out = places(operation, Some(program)).expect("the files of a statement are in its program");
+    let mut others: Vec<&Place> = moved(operation, program).into_iter().collect();
+    if let Operation::Unstring { from, into, .. } = operation {
+        if matches!(*from.kind, Kind::Text) {
+            others.extend(into.iter().flat_map(|x| std::iter::once(&x.to).chain(&x.delimiter).chain(&x.count)));
+        }
+    }
+    out.retain(|p| !others.iter().any(|o| std::ptr::eq(*p, *o)));
+    out
+}
+
+/// The same before the end of a block. The arguments of a CALL are not among them: the program which is called
+/// checks what it uses of them. Those of a routine which is not of the run are checked where it is called.
+pub fn checked_at_end<'a>(end: &'a End, program: &'a Program) -> Vec<&'a Place> {
+    match end {
+        End::Switch { .. } => crate::undefined::end_uses(end),
+        End::Call { program: name, .. } => operand_uses(name),
+        End::Leave { given: Some(given), .. } => place_uses(given),
+        // What it gives back. RETURN-CODE is a number, and what is not known is not moved into one.
+        End::Leave { given: None, .. } if program.returning_storage.is_none() => program.returning.iter().flat_map(place_uses).collect(),
+        _ => end_places(end, program),
+    }
+}
+
 /// Whether a MOVE moves the characters of an item on as they are.
 pub fn moves_characters(from: &Place, to: &Place) -> bool {
-    use cobaltite_runtime::Kind;
     matches!(*from.kind, Kind::Text) && matches!(*to.kind, Kind::Text)
 }
 

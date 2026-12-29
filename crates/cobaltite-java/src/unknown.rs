@@ -133,6 +133,7 @@ impl Translator<'_> {
             let mut moved: Vec<&Place> = Vec::new();
             match o {
                 Operation::Move { from: Operand::Item(from), to } if to.iter().all(|t| unknown::moves_characters(from, t)) => moved.push(from),
+                Operation::Move { from: Operand::Item(from), to } if unknown::moved(o, ir).is_some() && self.carries_not_known(from, to) => moved.push(from),
                 Operation::Move { from: Operand::Function(f), to } if to.iter().all(|t| is_text(t)) => moved.extend(moved_by_function(f)),
                 Operation::String { items, into, .. } if is_text(into) => {
                     moved.push(into);
@@ -247,18 +248,28 @@ impl Translator<'_> {
     /// another MOVE reading the characters ends the program, if some of them are not known.
     pub fn take_not_known_for(&mut self, from: &Operand, to: &[Place]) -> Result<Option<String>> {
         let Operand::Item(from) = from else { return Ok(None) };
-        let gets = |t: &Place| unknown::moves_characters(from, t) && self.can_carry(t) && t.item.is_some_and(|i| self.is_viewed(i) && self.program.items[i].layout.is_some());
-        match to.iter().all(gets) {
+        match self.carries_not_known(from, to) {
             true => self.take_not_known(from),
             false => Ok(None),
         }
     }
 
+    /// Whether a MOVE between these items moves what is not known on: each target is in an area which can have the marks.
+    fn carries_not_known(&self, from: &Place, to: &[Place]) -> bool {
+        let gets = |t: &Place| (unknown::moves_characters(from, t) || unknown::moves_count(self.ir, from, t)) && self.can_carry(t) && t.item.is_some_and(|i| self.is_viewed(i) && self.program.items[i].layout.is_some());
+        to.iter().all(gets)
+    }
+
     /// After that MOVE: gives the marks to its receiving items, and back to its sending item.
-    pub fn give_not_known(&mut self, taken: &str, to: &[Place]) -> Result<()> {
+    pub fn give_not_known(&mut self, taken: &str, from: &Operand, to: &[Place]) -> Result<()> {
         for t in to {
             let area = self.area_of(t.item.expect("an item in an area"), t)?;
-            self.method.line(format!("{taken}.to({area});"));
+            // Another form of SQLERRD(3): nothing of it is known.
+            let is_count = matches!(from, Operand::Item(from) if unknown::moves_count(self.ir, from, t));
+            self.method.line(match is_count {
+                true => format!("{taken}.toAll({area}, {});", quoted_text(&t.name)),
+                false => format!("{taken}.to({area});"),
+            });
         }
         self.method.line(format!("{taken}.back();"));
         Ok(())

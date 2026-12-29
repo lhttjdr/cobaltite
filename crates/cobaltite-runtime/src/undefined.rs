@@ -1,6 +1,6 @@
 //! Bytes of record areas which READ left undefined, items which ACCEPT ... FROM ENVIRONMENT of
-//! Micro Focus left undefined, and bytes of a record area which nothing has filled since OPEN with
-//! HOSTFD (HRCDRHCDIR8S), as the interpreter and compiled programs keep them;
+//! Micro Focus left undefined, and bytes of a record area with HOSTFD which nothing has filled since
+//! OPEN (HRCDRHCDIR8S) or which are after a shorter record (HRLHLHPDFB02), as the interpreter and compiled programs keep them;
 //! `cobaltite_ir::undefined` has the rules.
 
 use std::ops::Range;
@@ -16,6 +16,8 @@ enum Cause {
     Accept,
     /// [MF] HOSTFD: nothing has filled them since the file of this name was opened (HRCDRHCDIR8S).
     Opened(String),
+    /// [MF] HOSTFD: they are after the record which READ of the file of this name gave (HRLHLHPDFB02): UFI041.
+    Rest(String),
 }
 
 /// Ranges of addresses, each with what left it undefined.
@@ -56,16 +58,23 @@ impl Marks {
         }
     }
 
+    /// [MF] HOSTFD: READ of `file` gave a record which ends before `range`, the rest of its record area.
+    pub fn mark_rest(&mut self, range: Range<usize>, file: &str) {
+        if !range.is_empty() {
+            self.marks.push((range, Cause::Rest(file.to_string())));
+        }
+    }
+
     /// The marks of READ and ACCEPT ... FROM ENVIRONMENT there are forgotten: what a statement which
     /// is not followed can change does not tell which of its bytes it changed. The marks of HOSTFD,
-    /// which nothing has filled since OPEN, stay: they say what the statement did not fill.
+    /// which nothing has filled since OPEN or since READ, stay: they say what the statement did not fill.
     pub fn forget_reads(&mut self, range: Range<usize>) {
         if self.marks.is_empty() {
             return;
         }
         let mut rest = Vec::new();
         for (r, cause) in std::mem::take(&mut self.marks) {
-            if matches!(cause, Cause::Opened(_)) || r.end <= range.start || range.end <= r.start {
+            if matches!(cause, Cause::Opened(_) | Cause::Rest(_)) || r.end <= range.start || range.end <= r.start {
                 rest.push((r, cause));
                 continue;
             }
@@ -83,7 +92,7 @@ impl Marks {
     /// [MF] HOSTFD: the file of `file` was closed: the marks of what nothing had filled since it was
     /// opened are gone.
     pub fn forget_opened(&mut self, file: &str) {
-        self.marks.retain(|(_, cause)| !matches!(cause, Cause::Opened(name) if name.as_str() == file));
+        self.marks.retain(|(_, cause)| !matches!(cause, Cause::Opened(name) | Cause::Rest(name) if name.as_str() == file));
     }
 
     /// What is put there is not undefined any more.
@@ -135,7 +144,8 @@ impl Marks {
     }
 
     /// The bytes of `name` are used: the message if some of them are undefined. For a mark of HOSTFD
-    /// (nothing filled since OPEN) the point UFI040 is asked (HRCDRHCDIR8S) with `policy`.
+    /// the point UFI040 (nothing filled since OPEN, HRCDRHCDIR8S) or UFI041 (the rest after a shorter record,
+    /// HRLHLHPDFB02) is asked with `policy`.
     pub fn check(&self, range: Range<usize>, name: &str, policy: &Policy) -> Result<(), String> {
         for (r, cause) in &self.marks {
             if r.start >= range.end || range.start >= r.end {
@@ -147,6 +157,11 @@ impl Marks {
                 Cause::Opened(file) => {
                     if let Err(r) = registry().decide("UFI040", policy).noted() {
                         return Err(r.with(&opened_text(name, file)));
+                    }
+                }
+                Cause::Rest(file) => {
+                    if let Err(r) = registry().decide("UFI041", policy).noted() {
+                        return Err(r.with(&rest_text(name, file)));
                     }
                 }
             }
@@ -185,6 +200,12 @@ pub fn accepted_text(name: &str) -> String {
 /// since the file `file` was opened with HOSTFD (HRCDRHCDIR8S).
 pub fn opened_text(name: &str, file: &str) -> String {
     format!("not supported: {name} is used, but nothing has filled it since the file {file} was opened (HOSTFD, HRCDRHCDIR8S)")
+}
+
+/// The place of UFI041, before the text of the point: bytes of `name` used which are after the record which READ of
+/// `file`, a file with HOSTFD, gave (HRLHLHPDFB02).
+pub fn rest_text(name: &str, file: &str) -> String {
+    format!("not supported: {name} is used, but READ left it undefined, as the record of {file} was shorter (HOSTFD, HRLHLHPDFB02)")
 }
 
 #[cfg(test)]
