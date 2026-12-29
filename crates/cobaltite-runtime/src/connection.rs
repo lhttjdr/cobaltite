@@ -480,6 +480,8 @@ pub struct Connection<S> {
     pub mode: Option<OpenMode>,
     /// CLOSE WITH LOCK was executed for it.
     pub is_locked: bool,
+    /// [MF] For the file of OUTDD.
+    pub displayed: crate::statements::Displayed,
     one_path: Option<OnePath>,
     /// See [`Shape::gnucobol`].
     gnucobol: Option<cobaltite_rules::unspecified::Policy>,
@@ -500,6 +502,7 @@ impl<S> Connection<S> {
             opened,
             mode: None,
             is_locked: false,
+            displayed: Default::default(),
             one_path: shape.one_path.clone(),
             gnucobol: shape.gnucobol.clone(),
             writes_through: shape.writes_through,

@@ -408,10 +408,7 @@ impl Ctx {
 
     /// Ends the run as the interpreter does when a program goes wrong.
     fn fail(&mut self, text: &str) -> ! {
-        let _ = self.close_all();
-        // What it says comes below the screen, as with `cobaltite run`.
-        self.console = None;
-        let _ = self.out.flush();
+        self.close_after_failure();
         let where_ = match self.meta.positions.get(self.position as usize) {
             Some(&(place, line, column)) => {
                 let (name, relative) = &self.meta.places[place as usize];
@@ -443,8 +440,34 @@ impl Ctx {
         &self.meta.programs[program as usize].rules
     }
 
+    /// At the end of the run: what a DISPLAY WITH NO ADVANCING left for the file of OUTDD, as `cobaltite run`.
+    fn end_displayed(&mut self) -> io::Result<()> {
+        let mut lost = Vec::new();
+        for (c, f) in self.files.iter_mut().zip(&self.meta.files) {
+            let (displayed, opened) = (&mut c.displayed, &mut c.opened);
+            let ended = displayed.at_end(&f.name, |p| &self.meta.programs[p].unspecified).and_then(|records| {
+                let is_written = records.iter().all(|r| opened.write(Some(r), false, None, None, &[], None).status[0] == b'0');
+                if is_written { Ok(()) } else { Err(files::not_closed_text(&f.name)) }
+            });
+            lost.extend(ended.err());
+        }
+        if lost.is_empty() { Ok(()) } else { Err(io::Error::other(lost.join("\n"))) }
+    }
+
+    /// After a failure, which is told by itself afterwards, below the screen: closes the files, and tells what of a DISPLAY with OUTDD could
+    /// not be written.
+    pub(crate) fn close_after_failure(&mut self) {
+        let lost = self.end_displayed();
+        let _ = self.close_all();
+        self.console = None;
+        let _ = self.out.flush();
+        if let Err(lost) = lost {
+            eprintln!("{lost}");
+        }
+    }
+
     fn close_all(&mut self) -> io::Result<()> {
-        let mut result = Ok(());
+        let mut result = self.end_displayed();
         for (c, f) in self.files.iter_mut().zip(&self.meta.files) {
             if c.opened.is_on_pipe() {
                 result = result.and(self.out.flush()).and(self.errors.flush());
@@ -1222,9 +1245,27 @@ pub unsafe extern "C" fn cbl_display_end(ctx: *mut Ctx, program: u32, newline: b
     }
     let out = if to_errors { &mut ctx.errors } else { &mut ctx.out };
     if let Err(e) = out.write_all(&text) {
-        let _ = ctx.close_all();
+        ctx.close_after_failure();
         eprintln!("{e}");
         ctx.exit(3);
+    }
+}
+
+/// [MF] The end of a DISPLAY with OUTDD (HRCDRHCDIR4Z), which writes `width` characters in a record. The first one opens the file, to write
+/// behind what is there.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_display_file(ctx: *mut Ctx, program: u32, file: u32, areas: *const Areas, newline: bool, width: u64) {
+    if !(&*ctx).files[file as usize].opened.is_open() {
+        cbl_open(ctx, file, areas, 3, false, 0);
+    }
+    let (ctx, areas) = (&mut *ctx, &*areas);
+    let text = std::mem::take(&mut ctx.shown);
+    let shape = &ctx.meta.files[file as usize].shape;
+    for record in ctx.files[file as usize].displayed.records(program as usize, &text, newline, width as usize, shape.largest, shape.rules.cuts_longer) {
+        ctx.pass_displayed(file);
+        let wrote = ctx.files[file as usize].opened.write(Some(&record), false, None, None, &[], None);
+        refuse_change(ctx, file, "DISPLAY");
+        ctx.done("writing", file, areas, wrote.status, false);
     }
 }
 
@@ -1249,7 +1290,7 @@ pub unsafe extern "C" fn cbl_pause(ctx: *mut Ctx, program: u32) {
     let has_operator = ctx.has_operator();
     let waited = ctx.out.write_all(&text).and_then(|()| ctx.out.flush()).and_then(|()| if has_operator { ctx.input.read_until(b'\n', &mut Vec::new()).map(|_| ()) } else { Ok(()) });
     if let Err(e) = waited {
-        let _ = ctx.close_all();
+        ctx.close_after_failure();
         eprintln!("{e}");
         ctx.exit(3);
     }
@@ -1872,6 +1913,35 @@ pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas,
     ctx.done("reading", file, areas, status, handled && !is_end);
     if is_end {
         ctx.outcome = Outcome::Error;
+    }
+}
+
+/// [MF] ACCEPT with INDD (HRCDRHCDIR3O). The first one opens the file.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_accept_file(ctx: *mut Ctx, program: u32, file: u32, areas: *const Areas, ptr: *mut u8, len: u64, name: u32) {
+    if !(&*ctx).files[file as usize].opened.is_open() {
+        cbl_open(ctx, file, areas, 0, false, 0);
+    }
+    let (ctx, areas) = (&mut *ctx, &*areas);
+    let size = ctx.meta.files[file as usize].shape.largest;
+    let whole = statements::accept_from_file(bytes_mut(ptr, len), size, |record| {
+        ctx.pass_displayed(file);
+        ctx.feed(file);
+        let (status, ..) = ctx.files[file as usize].opened.read(record, Reading::Next, None);
+        refuse_change(ctx, file, "ACCEPT");
+        if status[0] == b'1' || status == *b"46" {
+            ctx.pass_output(file);
+            return Ok::<_, std::convert::Infallible>(false);
+        }
+        ctx.done("reading", file, areas, status, false);
+        Ok(true)
+    });
+    let Ok(is_whole) = whole;
+    if !is_whole {
+        let ended = statements::accept_at_end(ctx.text(name), &ctx.meta.files[file as usize].name, &ctx.meta.programs[program as usize].unspecified);
+        if let Err(text) = ended {
+            ctx.fail(&text);
+        }
     }
 }
 

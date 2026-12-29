@@ -1163,11 +1163,11 @@ fn switches_of_each_program_are_not_supported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// The dialects of the mainframe of Micro Focus: a statement which uses the file of `OUTDD` (HRCDRHCDIR4Z) or `INDD` (HRCDRHCDIR3O), in code
+/// The dialects of the mainframe of Micro Focus: a statement which uses the file of `OUTDD` (HRCDRHCDIR4Z), in code
 /// which is not reached, and what `STICKY-LINKAGE` without a value keeps (HRCDRHCDIR6S) are refused before anything runs, and not compiled,
 /// with the same message. What runs is compiled in `entcobol-mf.cbl` and `entcobol-sep-mf.cbl`.
 #[test]
-fn mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s() {
+fn mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir6s() {
     let options = match native::options() {
         Ok(o) => o,
         Err(why) => return eprintln!("Skipped: {why}."),
@@ -1182,8 +1182,12 @@ fn mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir
     let (own, plain) = ("WORKING-STORAGE SECTION.", "PROCEDURE DIVISION.");
     let cases = [
         ("MF", source(own, plain, "    DISPLAY N."), "not supported: DISPLAY without UPON with OUTDD\"SYSOUT 121 R\""),
-        ("MF", source(own, plain, "    ACCEPT N."), "not supported: ACCEPT without FROM with INDD\"SYSIN 80 R\""),
         ("MF:VC-2.2", source("LINKAGE SECTION.", "PROCEDURE DIVISION USING N.", "    CONTINUE.").replace("ENTCOBOL", "COBOL370"), "UDI075"),
+        // The signs which DISPSIGN does not settle (GUID-D16C5A95).
+        ("MF", source(own, plain, "    DISPLAY N.").replace("ENTCOBOL\"", "ENTCOBOL\" NOOUTDD CHARSET\"ASCII\"").replace("PIC 9.", "PIC S9 COMP."), "UDI076"),
+        ("MF", source(own, plain, "    DISPLAY N.").replace("ENTCOBOL\"", "ENTCOBOL\" NOOUTDD DISPSIGN\"SEP\"").replace("PIC 9.", "PIC S9 SIGN TRAILING SEPARATE."), "UDI077"),
+        ("MF", source(own, plain, "    EXHIBIT NAMED N."), "not supported"),
+        ("MF", source(own, plain, "    READY TRACE\n           DISPLAY N UPON CONSOLE.").replace("ENTCOBOL\"", "ENTCOBOL\" TRACE"), "not supported"),
     ];
     for (i, (dialect, text, expected)) in cases.iter().enumerate() {
         let (file, program) = (work.join(format!("m{i}.cbl")), work.join(format!("m{i}")));
@@ -1195,6 +1199,45 @@ fn mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir
             assert!(String::from_utf8_lossy(&o.stderr).contains(expected) && o.stdout.is_empty(), "{i}: {}", shown(o));
         }
         assert!(!program.exists(), "{i}");
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
+/// READY TRACE and RESET TRACE with OUTDD and NOTRACE do nothing (HRCDRHCDIR4Z, HRCDRHCDIR71), and `run.display-numbers` of a rule file holds after
+/// other directives, but not while a dialect of the mainframe is set (GUID-D16C5A95): compiled as run.
+#[test]
+fn traces_and_signs_of_a_rule_file_compiled_as_run_hrcdrhcdir4z_hrcdrhcdir71_guid_d16c5a95() {
+    let options = match native::options() {
+        Ok(o) => o,
+        Err(why) => return eprintln!("Skipped: {why}."),
+    };
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("signs-{}", std::process::id()));
+    fs::create_dir_all(&work).unwrap();
+    let rules = work.join("signs.toml");
+    fs::write(&rules, "format = 1\nname = \"signs\"\nextends = [\"MF\"]\n\n[run]\ndisplay-numbers = \"micro-focus-sep\"\n").unwrap();
+    let source = |set: &str, statements: &str| {
+        let lines = ["IDENTIFICATION DIVISION.", "PROGRAM-ID. T.", "DATA DIVISION.", "WORKING-STORAGE SECTION.", "01 N PIC S9(3) VALUE -12.", "PROCEDURE DIVISION.", statements, "    DISPLAY N UPON CONSOLE", "    STOP RUN."];
+        format!("      $SET {set}\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
+    };
+    let cases = [
+        (source("OUTDD", "    READY TRACE"), false, "012-\n"),
+        (source("OUTDD", "    RESET TRACE"), false, "012-\n"),
+        (source("DIALECT\"ENTCOBOL\"", "    READY TRACE"), false, "01K\n"),
+        (source("TRUNC", "    CONTINUE"), true, "-012\n"),
+        (source("DIALECT\"ENTCOBOL\"", "    CONTINUE"), true, "01K\n"),
+        (source("DIALECT\"ENTCOBOL\" DIALECT\"MF\"", "    CONTINUE"), true, "-012\n"),
+    ];
+    for (i, (text, has_rules, expected)) in cases.iter().enumerate() {
+        let (file, program) = (work.join(format!("t{i}.cbl")), work.join(format!("t{i}")));
+        fs::write(&file, text).unwrap();
+        let given: Vec<&std::ffi::OsStr> = if *has_rules { vec!["--rules".as_ref(), rules.as_ref()] } else { Vec::new() };
+        let ran = cobaltite().args(["run", "--dialect", "MF"]).args(&given).arg(&file).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let made = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).args(&given).arg(&file).arg("-o").arg(&program).output().unwrap();
+        assert!(made.status.success(), "{i}: {}", shown(&made));
+        let compiled = Command::new(&program).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        for o in [&ran, &compiled] {
+            assert_eq!((o.status.code(), String::from_utf8_lossy(&o.stdout).as_ref()), (Some(0), *expected), "{i}: {}", shown(o));
+        }
     }
     let _ = fs::remove_dir_all(&work);
 }

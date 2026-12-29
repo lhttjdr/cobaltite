@@ -155,6 +155,7 @@ pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connecti
         is_optional_for_update: rules.missing_for_update == cobaltite_rules::MissingForUpdate::Created && !f.is_not_optional,
         rules: cobaltite_runtime::files::FileRules {
             has_micro_focus_statuses: matches!(f.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }),
+            cuts_longer: f.cuts_longer,
             ..file_rules(rules, f.windows)
         },
         keyed,
@@ -181,6 +182,7 @@ pub fn file_rules(rules: &Rules, windows: Option<bool>) -> cobaltite_runtime::fi
         has_gnucobol_statuses: rules.has_gnucobol_statuses,
         // By the file, see `shape`.
         has_micro_focus_statuses: false,
+        cuts_longer: false,
         pages_have_whole_lines: rules.pages_have_whole_lines,
         report_pages_are_lines: rules.report_pages_are_lines(),
         lines_of_micro_focus: rules.lines_of_micro_focus,

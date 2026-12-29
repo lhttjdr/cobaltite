@@ -2311,7 +2311,11 @@ class CobolFile {
     final void closeLeft() {
         isLeft = true;
         try {
-            close();
+            try {
+                endDisplayed();
+            } finally {
+                close();
+            }
         } finally {
             isLeft = false;
         }
@@ -2939,9 +2943,9 @@ class CobolFile {
                 putIn(line, control);
             } else if (c == '\t') {
                 onDisk++;
-                do {
+                for (int spaces = 8 - line.length() % 8; spaces > 0; spaces--) {
                     putIn(line, ' ');
-                } while (line.length() % 8 != 0);
+                }
             } else if (c < ' ') {
                 throw notKnown("reading", "a control character without a NUL before it");
             } else {
@@ -2960,8 +2964,14 @@ class CobolFile {
         return Cobol.strip(line.toString());
     }
 
+    /** [MF] INDD in Object COBOL 4.1: what does not fit into a record is dropped. */
+    private boolean cutsLonger;
+
     private void putIn(StringBuilder line, int c) {
         if (line.length() == size) {
+            if (cutsLonger) {
+                return;
+            }
             throw notKnown("reading", "a line which is longer than the record");
         }
         line.append((char) c);
@@ -5353,9 +5363,23 @@ class CobolFile {
         }
     }
 
+    /** What DISPLAY WITH NO ADVANCING left for the files of OUTDD, at the end of the run: a line for each whose text is lost, or null. */
+    private static String endAllDisplayed() {
+        java.util.List<String> lost = new java.util.ArrayList<>();
+        for (CobolFile file : OPEN.toArray(new CobolFile[0])) {
+            try {
+                file.endDisplayed();
+            } catch (RuntimeException e) {
+                lost.add(e.getMessage());
+            }
+        }
+        return lost.isEmpty() ? null : String.join("\n", lost);
+    }
+
     /** At the end of the program: for the files which it left open. */
     static void closeAll() {
-        RuntimeException first = null;
+        String lost = endAllDisplayed();
+        RuntimeException first = lost == null ? null : new IllegalStateException(lost);
         for (CobolFile file : OPEN.toArray(new CobolFile[0])) {
             try {
                 file.closeLeft();
@@ -5368,8 +5392,13 @@ class CobolFile {
         }
     }
 
-    /** The same after a run-time error, which is the one that is told. */
+    /** The same after a run-time error, which is told after what could not be written of a DISPLAY with OUTDD. */
     static void closeAllAfterError() {
+        String lost = endAllDisplayed();
+        if (lost != null) {
+            System.out.flush();
+            System.err.println(lost);
+        }
         try {
             closeAll();
         } catch (RuntimeException e) {
@@ -5430,6 +5459,82 @@ class CobolFile {
             return null;
         } finally {
             turns.forEach(RunRecords.Turn::close);
+        }
+    }
+
+    /**
+     * [MF] ACCEPT of the item {@code item} with INDD (HRCDRHCDIR3O): the next records, until there are as many characters as {@code before} has,
+     * the value of the item. The first one opens the file. {@code point}: UDI078, for the end of the file. {@code accept_from_file} of
+     * cobaltite-runtime has the same.
+     */
+    final String accept(String item, String before, boolean cuts, String... point) {
+        cutsLonger = cuts;
+        if (!isOpen()) {
+            openInput();
+        }
+        StringBuilder all = new StringBuilder();
+        while (all.length() < before.length()) {
+            // After the end there is nothing to read, and a READ would give 46.
+            String record = isAtEnd() ? null : read();
+            if (record == null) {
+                if (!isAtEnd()) {
+                    fail("reading");
+                }
+                decided(point, "not supported: ACCEPT " + item + " at the end of the file " + name + ", which it reads by INDD (HRCDRHCDIR3O)");
+                return all + before.substring(all.length());
+            }
+            all.append(Cobol.pad(record, size));
+        }
+        return all.substring(0, before.length());
+    }
+
+    /** [MF] What DISPLAY WITH NO ADVANCING showed with OUTDD and is not in a record yet, how much of the text a record gets, and UDI079. */
+    private String displayed = "";
+    private int displayedWidth;
+    private boolean displayedCuts;
+    private String[] pointOfDisplayed;
+
+    /**
+     * [MF] DISPLAY of {@code text} with OUTDD (HRCDRHCDIR4Z), which writes {@code width} characters in a record: what is longer goes on in the
+     * following ones (HRLHLHPDF80D), or is dropped if the file {@code cuts} it. The first one opens the file, to write behind what is there. {@code point}: UDI079, for the end of the run.
+     * {@code Displayed} of cobaltite-runtime has the same.
+     */
+    final void display(String text, boolean endsLine, int width, boolean cuts, String... point) {
+        if (!isOpen()) {
+            openExtend();
+        }
+        displayed += text;
+        displayedWidth = width;
+        displayedCuts = cuts;
+        pointOfDisplayed = point;
+        if (endsLine) {
+            writeDisplayed();
+        }
+    }
+
+    private void writeDisplayed() {
+        String all = displayed;
+        displayed = "";
+        int at = 0;
+        do {
+            write(Cobol.pad(all.substring(at, Math.min(at + displayedWidth, all.length())), size));
+            if (!status.startsWith("0")) {
+                fail("writing");
+            }
+            at += displayedWidth;
+        } while (at < all.length() && !displayedCuts);
+    }
+
+    /** At the end of the run, with text which no DISPLAY ended. */
+    private void endDisplayed() {
+        if (!displayed.isEmpty()) {
+            try {
+                decided(pointOfDisplayed, "not supported: the end of the run after a DISPLAY WITH NO ADVANCING to the file " + name + " of OUTDD (HRCDRHCDIR4Z), whose text \"" + displayed + "\" is not written");
+            } catch (IllegalStateException refused) {
+                displayed = "";
+                throw refused;
+            }
+            writeDisplayed();
         }
     }
 

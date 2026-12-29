@@ -360,6 +360,9 @@ record-contains = "fixed"
 # RETURN INTO is a group move if the SD has RECORD VARYING (HRLHLHPDFB04). For READ INTO HRLHLHPDFB02 is silent, and
 # X3.23-1985 has the same (VII-45, general rule 8b). The clause means nothing for lines (HRLHLHPDF40I).
 into-with-varying = "group-except-lines"
+# A DISPLAY goes on in the following lines (HRLHLHPDF80D). Only Object COBOL 4.1 cuts: below. The releases before it have
+# neither INDD nor OUTDD (directives/MF.toml).
+longer-in-indd-outdd = "as-statement"
 # All the storage of the files is shared, and so they cannot be open at the same time; the
 # organization does not matter (HRLHLHPDF20A).
 same-area = "storage"
@@ -377,11 +380,25 @@ return-after-end = "error"
 # (HRLHLHPDFC04)
 tables = "by-sequence"
 
+# INDD and OUTDD have the default settings of SYSIN, for whose files "larger records are truncated to these maximums"
+# (cyadir of Object COBOL 4.1, and of its Developer Suite 4.1.40 and 4.2).
+[since."OC-4.1".run.files]
+longer-in-indd-outdd = "cut"
+
 # The truncation table of Net Express 3.0 to 4.0 (e_tGrNvvqQi1SuyfwFUsHw, HRLHLHCLANU940 of those versions) gives 7 for
 # NOTRUNC "ADD 250" to PIC 99 COMP 13, the byte which fits; from Net Express 5.0 on it has "undefined results"
 # (docs/evidence/micro-focus.md#mf-size-error-without-phrase).
 [since."NE-3.0".run]
 size-error-bytes = "notrunc-cut"
+
+# The pages of INDD and OUTDD of Server Express 1.0 to 2.2 SP1 (cyadir) and of all later releases (HRCDRHCDIR3O, 4Z) do not
+# name SYSIN, nor that anything is cut. A DISPLAY goes on in the following lines (HRLHLHPDF80D), in the file too (articles
+# 11694 and 20479 of community.rocketsoftware.com).
+[since."NE-3.0".run.files]
+longer-in-indd-outdd = "as-statement"
+
+[since."SX-2.0".run.files]
+longer-in-indd-outdd = "as-statement"
 
 [since."NE-5.0".run]
 size-error-bytes = "undefined"
@@ -452,6 +469,7 @@ size-error-bytes = "undefined"
 "run.files.lines-of-page" = "manual"
 "run.files.record-contains" = "manual"
 "run.files.into-with-varying" = "manual"
+"run.files.longer-in-indd-outdd" = "manual"
 "run.files.same-area" = "manual"
 "run.sort.missing-files" = "manual"
 "run.sort.records" = "manual"

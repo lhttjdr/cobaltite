@@ -282,7 +282,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI027` | `unspecified.directives.earlyrelease` | unknown | MF | refuse |
 | `UDI028` | `unspecified.directives.rm-file-errors-plain` | unknown | MF | refuse |
 | `UDI029` | `unspecified.directives.sorttype-syncsort` | unknown | MF | refuse |
-| `UDI030` | `unspecified.directives.indd-outdd` | unknown | MF | refuse |
+| `UDI030` | `unspecified.directives.outdd` | unknown | MF | refuse, unguaranteed |
 | `UDI031` | `unspecified.directives.oldcopy` | unknown | MF | refuse |
 | `UDI032` | `unspecified.directives.cmpr2` | unknown | MF | refuse |
 | `UDI033` | `unspecified.directives.de-edit` | unknown | MF | refuse |
@@ -311,6 +311,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI075` | `unspecified.directives.sticky-linkage-without-value` | unknown | MF | refuse |
 | `UDI076` | `unspecified.directives.dispsign-compat-ascii-signs` | unknown | MF | refuse |
 | `UDI077` | `unspecified.directives.dispsign-sep-trailing-separate` | unknown | MF | refuse |
+| `UDI078` | `unspecified.directives.indd-end-of-file` | unknown | MF | refuse, unguaranteed |
+| `UDI079` | `unspecified.directives.outdd-unended-line` | unknown | MF | refuse, unguaranteed |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -719,10 +721,15 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UDI073`：3.0 之前的 `SSRANGE"2"`（HRCDRHCDIR6Q）。按 `SSRANGE` 执行。
   - `UDI074`：2.2 Update 2 之前的 `COMP-6"3"`（HRCDRHCDIR21、GUID-338E190E）。在这里没有效果。
   - 测试：`values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a`（`crates/cobaltite-rules/src/options.rs`）、`values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21` 和 `values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuchcomp09`（`apps/cobaltite-cli/tests/guide_directives.rs`）。
-- `UDI030` 和 `UDI075` 至 `UDI077`（MF）：大型机方言会到达的点。都没有可取的值，所以每个级别都在任何东西执行之前拒绝。处理办法见[指南](using/directives.md#大型机方言)，查找记录见[证据](evidence/micro-focus.md#mf-entcobol-directives)。
-  - `UDI030`：使用 `INDD` 或 `OUTDD` 的文件的 `ACCEPT` 和 `DISPLAY`（HRCDRHCDIR3O、4Z），在语句处拒绝。
+- `UDI030`（MF）：带 `R` 的 `OUTDD` 的记录如何排列（HRCDRHCDIR4Z），大型机方言会设置它。默认以及使用 `measured` 时，写这种记录的 `DISPLAY` 在任何东西执行之前拒绝。使用 `unguaranteed` 时，121 长的记录有 120 个字符的文本，其他长度的记录能放多少就放多少，后面是空格，并给出警告。设计见 `design/mf-outdd.md`。
+  - 测试：`records_of_r_hrcdrhcdir4z_udi030`（`apps/cobaltite-cli/tests/mf_outdd.rs`）、`display_with_outdd_hrcdrhcdir4z`（`crates/cobaltite-interp/tests/micro_focus_dialects.rs`）、`display_with_outdd_hrcdrhcdir4z_udi079_udi030`（`crates/cobaltite-java/tests/micro_focus.rs`）。
+- `UDI079`（MF）：对 `OUTDD` 的文件执行 `DISPLAY WITH NO ADVANCING` 之后运行就结束。默认以及使用 `measured` 时，运行在那里以给出该文本的错误结束，发生运行时错误时则在其消息之前给出；之前的行已在文件中。使用 `unguaranteed` 时，该文本成为最后一行，并给出警告。
+  - 测试：`an_unended_line_at_the_end_of_the_run_hrcdrhcdir4z_udi079`（`apps/cobaltite-cli/tests/mf_outdd.rs`）、`display_with_outdd_hrcdrhcdir4z_udi079_udi030`（`crates/cobaltite-java/tests/micro_focus.rs`）。
+- `UDI075` 至 `UDI077`（MF）：大型机方言会到达的点。都没有可取的值，所以每个级别都在任何东西执行之前拒绝。处理办法见[指南](using/directives.md#大型机方言)，查找记录见[证据](evidence/micro-focus.md#mf-entcobol-directives)。
   - `UDI075`：带参数的程序，`STICKY-LINKAGE` 没有值（HRCDRHCDIR6S）；`VSC23`、`VSC24` 和 `COBOL370` 至 `COBOL372` 在 2.1 至 2.2 Update 1 中这样设定。
   - `UDI076` 和 `UDI077`：使用 `SIGN"ASCII"` 时带符号（不是单独的符号）的数在 `DISPSIGN"COMPAT"` 下的 `DISPLAY`，以及 `SIGN TRAILING SEPARATE` 在 `DISPSIGN"SEP"` 下的 `DISPLAY`（GUID-D16C5A95）。
+- `UDI078`（MF）：在 `INDD` 的文件末尾执行 `ACCEPT`（HRCDRHCDIR3O）：文件为空、已全部读完，或在一个长项的中途结束。默认以及使用 `measured` 时，运行在该 `ACCEPT` 处停止。使用 `unguaranteed` 时，没有从记录得到的字符保持原值，并给出警告。读到文件末尾的程序会遇到这一点。查找记录见[证据](evidence/micro-focus.md#mf-entcobol-directives)，设计见 `design/mf-indd.md`。
+  - 测试：`the_end_of_the_file_hrcdrhcdir3o_udi078`（`apps/cobaltite-cli/tests/mf_indd.rs`）、`accept_with_indd_hrcdrhcdir3o_udi078`（`crates/cobaltite-java/tests/micro_focus.rs`）。
 - `UAR013`（MF）：PICTURE 为数字的二进制项，其值的位数多于 PICTURE 时，在 `MOVE` 到字符项或与字符比较时取哪些位。`COMP-5`、`COMP-X` 以及 `NOTRUNC` 下的 `COMP` 会出现这种值；默认的 `TRUNC` 下，通过组项填入字节的 `COMP` 也会出现。超过 38 位的 `PIC X(16) COMP-X` 和 `COMP-5` 也是如此。应该怎么做：[使用说明](using/numbers.md)。页面说明了该项能容纳什么（HRLHLHCLANU940、HRLHLHCLANU943），没有说明 `MOVE` 到字符项时如何处理（HRLHLHPDFA02，[证据](../evidence/micro-focus.md#mf-binary-beyond-picture)）。
   - 只有值的位数更多时，才在该语句处拒绝。`unguaranteed` 取与 PICTURE 位数相同的末尾各位，并给出警告。`measured` 拒绝。
   - 不属于该点：`COMP-5` 和 `COMP-X` 的 `PIC X(n)`，其位数有页面说明（HRLHLHPDF40Q）。

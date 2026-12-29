@@ -94,6 +94,8 @@ pub(crate) struct Lowerer<'a> {
     /// [`Self::based`] they are in, and the name of the pointer (see `pointers.rs`).
     pub(crate) dereferenced: HashMap<*const Tree, (usize, Rc<Tree>)>,
     pub uses_pointers: Cell<bool>,
+    /// [MF] Where EXIT PROGRAM closes the files of the program: with RM.
+    pub closing_exits: Vec<Position>,
     /// [MF] Where a DBCS literal can be: `None` where it cannot, else whether one was lowered.
     pub(crate) dbcs_literals: Cell<Option<bool>>,
     /// [MF] The MOVE being lowered moves a DBCS literal.
@@ -473,6 +475,7 @@ fn program<'a>(
         based: Vec::new(),
         dereferenced: HashMap::new(),
         uses_pointers: Cell::new(false),
+        closing_exits: Vec::new(),
         dbcs_literals: Cell::new(None),
         moved_dbcs_literal: Cell::new(false),
         quoted_dbcs_literal: Cell::new(false),
@@ -675,6 +678,13 @@ fn program<'a>(
     // are not followed.
     crate::hostfd::refuse_in_blocks(l);
     crate::hostfd::refuse_select_items(l);
+    // [MF] The files of INDD and OUTDD are external, too, and an ACCEPT or DISPLAY after the EXIT PROGRAM can be the first to name them.
+    if l.files.iter().flatten().any(|f| f.by_directive) {
+        for position in std::mem::take(&mut l.closing_exits) {
+            let text = "not supported: EXIT PROGRAM with RM in a program whose ACCEPT or DISPLAY uses the file of INDD or OUTDD, as the page does not tell whether it closes external files";
+            l.fail(Error { position, text: text.into() });
+        }
+    }
     // [MF] STICKY-LINKAGE without a value, as DIALECT sets it from 2.1 to 2.2 Update 1.
     if l.program.settings.links_untold && !l.parameters.is_empty() {
         let place = format!(

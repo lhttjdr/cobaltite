@@ -653,7 +653,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `IL` ones, `JVMGEN`, `JVMCLASSPATH`, `JVMDECIMAL`, `JVMTARGET`, `MANAGED-FNC-PARAM-BY`) with `NO`; without it they
     are refused, as programs here are not compiled to such code. `FASTLINK`, `FIXOPT`, `INTLEVEL` (but for the number of digits, above), `LOCALCOUNT`,
     `PROGID-INT-NAME` and `JAVA-CALLABLE`, which are for the object code, the intermediate code or a class for Java to
-    call the program. Those which only count for what is refused in any case: `SHARE-OUTDD` (threads on `OUTDD`),
+    call the program. `SHARE-OUTDD`, with which several threads can write to the file
+    of `OUTDD` (HRCDRHCDIR82): a program has one thread here, and another run which writes to the file at the same time gets the status 9/065 with it
+    as without it. Those which only count for what is refused in any case:
     `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`).
   - Refused, each with why: `WB`, `WB2`, `WB3` and `LNKALIGN`, which their pages do not allow in the source; `USE`,
     which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS` and `KEYCOMPRESS` other than `"0"`,
@@ -705,7 +707,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     of the address in the machine; `ENSUITE` and `OLDFILEIO`, for internal use only; `EXPANDDATA`, with which
     `IS INITIAL` and `CANCEL` do not set the first values again, and `OBJLITE`, which does not tell when `CANCEL` does
     not; `ISO2000`, which does not tell which behaviours it changes (Server Express 2.2 SP1); `OLDSTRSUB`, which does
-    not tell after which of the moves of the statement each subscript is evaluated; `SYSIN`, as for `INDD`; and
+    not tell after which of the moves of the statement each subscript is evaluated; `SYSIN`, which does not tell what `ACCEPT` does at
+    the end of the file nor what becomes of a line which no `DISPLAY` ended (`UDI026`; [`INDD`](#accept-from-the-file-of-indd) and
+    [`OUTDD`](#display-to-the-file-of-outdd) run up to these two); and
     `EARLY-RELEASE`, which does not tell which syntax it adds.
 - `ZEROLENGTHFALSE` of Micro Focus (HRCDRHCDIR7G): all comparisons between two groups of length 0, and between an
   item of length 0 and a figurative constant, are false, whatever the relation. A class condition of a
@@ -972,9 +976,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `measured` refuses both points, as no source may be measured for Micro Focus.
   - Tests: `record_areas_while_open_hrcdrhcdir8s` in options.rs, `area_outside_open_is_ufi039_hrcdrhcdir8s`, `area_after_open_is_ufi040_hrcdrhcdir8s`, `external_and_same_record_area_are_not_affected_hrcdrhcdir8s`, `statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`, `initialize_leaves_filler_undefined_hrcdrhcdir8s` and `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s` in cobaltite-interp and cobaltite-java, and the compile tests `hostfd-ufi039-mf`, `hostfd-ufi040-mf`, `hostfd-unguaranteed-mf` and `hostfd-status-mf`.
 - `INDD` and `OUTDD` of Micro Focus (HRCDRHCDIR3O, 4Z; cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1)
-  make `ACCEPT` and `DISPLAY` read and write a file. The directives are taken, and [the statements which would use the file are
-  refused](#dialects-of-the-mainframe-which-run) (`UDI030`), as no version tells when the file is opened and closed, nor what
-  happens to a shorter record or at the end of the file. Object COBOL 4.1 adds only that the files are line sequential and longer records are cut (`SYSIN`, which they replaced).
+  make `ACCEPT` and `DISPLAY` read and write a file. [`ACCEPT` reads it](#accept-from-the-file-of-indd). [`DISPLAY` writes it](#display-to-the-file-of-outdd), as lines of text; records of `R`
+  are refused (`UDI030`), as no version lays them out.
 - `ARITHMETIC"VSC2"`, `"ENTCOBOL"` and `"OS390"` of Micro Focus (HRCDRHCDIR1A of Visual COBOL 8.0, in Japanese; HRLHLPDF603S005 of Enterprise Developer 2.1, in English, quoted below, and of Visual COBOL 8.0, in Japanese):
   the intermediate results of the mainframe, with `"VSC2"` those of `ARITH(COMPAT)` of Enterprise COBOL, "the same
   results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1" (table 24 of its Migration Guide of 6.4), with the other
@@ -1186,7 +1189,10 @@ programs which follow. After `ASSIGN"EXTERNAL"` such a name is not made an item 
 
 | What they set | What is done |
 | --- | --- |
-| `INDD`, `OUTDD` (HRCDRHCDIR3O, 4Z) | `ACCEPT` without `FROM` or from `SYSIN`, and `DISPLAY` without `UPON` or upon `SYSOUT`, are refused before anything runs, at every level of the policy (`UDI030`). Other devices do not use the files. `NOINDD` and `NOOUTDD` after `DIALECT` take them back; before it they do not count. |
+| `INDD`, `OUTDD`, `NOINDD` and `NOOUTDD` in COBOL 3.2 and at the levels before it | Refused as no directive: they came with Object COBOL 4.1 (cyadir). The list of the directives of COBOL 3.2 has only `SYSIN` (system-reference-2-44 of COBOL for UNIX, MPE/iX 5.0). |
+| `INDD` with a size or a kind, from level 14 to 2.2 Update 1 | Refused: there its value is only the name of the file (HRCDRHCDIR3O). `INDD"SYSIN"` is taken. |
+| `INDD` (HRCDRHCDIR3O) | `ACCEPT` without `FROM` or from `SYSIN` [reads the file](#accept-from-the-file-of-indd): `SYSIN` with records of 80 bytes in EBCDIC, or from 2.1 to 2.2 Update 1 lines of text. |
+| `OUTDD` (HRCDRHCDIR4Z) | `DISPLAY` without `UPON` or upon `SYSOUT` [writes to the file](#display-to-the-file-of-outdd) `SYSOUT`: from 2.1 to 2.2 Update 1 lines of text; later records of 121 bytes, which are refused before anything runs (`UDI030`) unless the point is `unguaranteed`. Other devices do not use the file. `NOINDD` and `NOOUTDD` after `DIALECT` take them back; before it they do not count. |
 | `STICKY-LINKAGE` without a value (HRCDRHCDIR6S): 2.1 to 2.2 Update 1, not `"ENTCOBOL"` and `"OS390"` | A program with parameters is refused (`UDI075`), as its page has only `"1"` and `"2"`, until one of them comes after `DIALECT`. |
 | `PRESERVECASE` with `"ENTCOBOL"`: the default up to 2.3 (HRCDRHCDIRC9) | The names of `XML GENERATE` keep their case, unless `NOPRESERVECASE` is given, before or after `DIALECT`. |
 | `CHARSET"EBCDIC"` (HRCDRHCDIR1Q) | As by itself. |
@@ -1210,3 +1216,44 @@ programs which follow. After `ASSIGN"EXTERNAL"` such a name is not made an item 
 At levels 11 to 15 all dialects of the mainframe are refused, as only the lists of 2.1 and later are carried out.
 
 Tests: `mainframe_dialects_run_hrcdrhcdirb3_b5_b9_bc`, `display_with_outdd_hrcdrhcdir4z`, `accept_with_indd_hrcdrhcdir3o`, `sticky_linkage_without_a_value_hrcdrhcdir6s`, `signs_with_dispsign_guid_d16c5a95` and `dispsign_of_ascii_and_trailing_signs_guid_d16c5a95` in `micro_focus_dialects.rs` of cobaltite-interp, `mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95` in cobaltite-java, and the compiled programs `entcobol-mf` and `entcobol-sep-mf` with `mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s` in `compile.rs`.
+
+## ACCEPT from the file of INDD
+
+With `INDD` of Micro Focus an `ACCEPT` without `FROM`, or from `SYSIN` or its mnemonic-name, is a `READ` of an external file (HRCDRHCDIR3O). It runs the same with `cobaltite run`, compiled and in Java.
+
+| Point | What is done |
+| --- | --- |
+| The file | The name which `INDD` gives, `SYSIN` by default, mapped as other external file names (`dd_SYSIN`, `DD_SYSIN` and `SYSIN` in the environment). The first `ACCEPT` opens it; all programs of the run unit read on in the same file |
+| Its records | 80 characters by default; `L`, the default, are lines of text, which need the [platform](../../using/copybooks.md#set-the-platform) (BKFHFHORGSS005), `R` records of that length with nothing between them. With `CHARSET"EBCDIC"`, `L` is converted from ASCII and `R` has EBCDIC |
+| A line longer than the record | In Object COBOL 4.1 the rest of it is dropped: "larger records are truncated to these maximums" (cyadir, `SYSIN`, whose settings are the defaults of `INDD`). From Net Express 3.0 and Server Express 2.0 on no page says so: the run stops there, as at `READ`. The rule is `run.files.longer-in-indd-outdd` |
+| A shorter item | Gets the first characters; the rest of the record is dropped (HRLHLHPDF801) |
+| A longer item | Goes on with the next records until it is full (HRLHLHPDF801) |
+| No file | The run stops at the `ACCEPT` with the status of `OPEN`, 35. No `FILE STATUS` and no declarative can be given for this file |
+| The end of the file | Not told by any page: the run stops (`UDI078`); with `unguaranteed` what was not read keeps its value |
+| Items of `COMP`, floating-point, DBCS and national items | Refused before anything runs, as without `INDD` |
+| Pointers, references to objects and bit items | Refused before anything runs, as characters are no address, object or bits |
+| `EXIT PROGRAM` with `RM` in such a program | Refused before anything runs: it closes the files of the program, and no page tells whether external ones too |
+| Programs with another length or kind for the same name | Refused at the `CALL`, as other `EXTERNAL` files with two descriptions; `cobaltite java` refuses to translate them together |
+| Up to level 12, `A` or `E` after the kind (cyadir) | Taken. With `CHARSET"EBCDIC"`, `R` in ASCII and `L` in EBCDIC are refused |
+
+Other devices, `NOINDD`, `DATE` and the like are as without the directive. Tests: `apps/cobaltite-cli/tests/mf_indd.rs`, `accept_with_indd_hrcdrhcdir3o` and `accept_with_indd_hrcdrhcdir3o_udi078`.
+
+## DISPLAY to the file of OUTDD
+
+With `OUTDD` of Micro Focus a `DISPLAY` without `UPON`, or upon `SYSOUT` or its mnemonic-name, is a `WRITE` to an external file (HRCDRHCDIR4Z). It runs the same with `cobaltite run`, compiled and in Java.
+
+| Point | What is done |
+| --- | --- |
+| The file | The name which `OUTDD` gives, `SYSOUT` by default, mapped as other external file names (`dd_SYSOUT`, `DD_SYSOUT` and `SYSOUT` in the environment). The first `DISPLAY` opens it, and makes it where it is not there; what it has stays, and the text comes behind it. All programs of the run unit write to the same file |
+| Its lines | `L`, the default: lines of text, which need the [platform](../../using/copybooks.md#set-the-platform) (BKFHFHORGSS005), by default of up to 132 characters, without the spaces at their end as in other line sequential files. With `CHARSET"EBCDIC"` they are converted to ASCII |
+| A longer text | From Net Express 3.0 and Server Express 2.0 on it goes on in the next lines (HRLHLHPDF80D). In Object COBOL 4.1 the rest of the line is dropped: "larger records are truncated to these maximums" (cyadir, `SYSIN`, whose settings are the defaults of `OUTDD`). The rule is `run.files.longer-in-indd-outdd` |
+| `WITH NO ADVANCING` | The text of the next `DISPLAY` follows in the same line, also that of a called program |
+| The run ends after it | Not told by any page: the run ends with an error which tells the text (`UDI079`); with `unguaranteed` the text is a last line. After a run-time error it is the same, and the text is told before that error |
+| `R` | Not laid out by any page: refused before anything runs (`UDI030`). With `unguaranteed` a record of 121 has 120 characters of the text, one of another length all it can, and spaces after them |
+| The file cannot be opened or written | The run stops at the `DISPLAY` with the status. No `FILE STATUS` and no declarative can be given for this file |
+| Programs with another length or kind for the same name | Refused at the `CALL`, as other `EXTERNAL` files with two descriptions; `cobaltite java` refuses to translate them together |
+| Up to level 12, `A` or `E` after the kind (cyadir) | Taken. With `CHARSET"EBCDIC"`, `R` in ASCII and `L` in EBCDIC are refused |
+| `EXIT PROGRAM` with `RM` in such a program | Refused before anything runs, as with `INDD` |
+| `EXHIBIT` and `READY TRACE` with `TRACE` | Not executed, with or without `OUTDD` |
+
+Other devices and `NOOUTDD` are as without the directive. Tests: `apps/cobaltite-cli/tests/mf_outdd.rs`, `display_with_outdd_hrcdrhcdir4z`, `display_with_outdd_hrcdrhcdir4z_hrlhlhpdf80d` and `display_with_outdd_hrcdrhcdir4z_udi079_udi030`.

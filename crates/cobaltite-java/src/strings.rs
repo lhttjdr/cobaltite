@@ -652,6 +652,16 @@ impl Translator<'_> {
             Input::LongDay => self.clock("Cobol.now(\"yyyyDDD\")", 7, to)?,
             Input::Time => self.clock("Cobol.now(\"HHmmssSS\")", 8, to)?,
             Input::EscapeKey => return self.no("ACCEPT FROM ESCAPE KEY"),
+            // [MF] INDD (HRCDRHCDIR3O).
+            Input::File(file) => {
+                let size = if number_of(to).is_some() { to.size } else { self.size_of_place(to)? };
+                let before = self.text_of(to)?.full;
+                let field = self.to_open(*file)?;
+                let name = crate::encoded::quoted_text(&to.name);
+                let text = format!("{field}.accept({name}, {before}, {}, {})", self.ir.files[*file].cuts_longer, self.decided_point("UDI078"));
+                self.note_numbers(to);
+                if to.part.is_some() { self.moved_text(Text::known(text, size), to)? } else { self.put_bytes(to, &text)? }
+            }
         };
         self.method.line(code + ";");
         Ok(())

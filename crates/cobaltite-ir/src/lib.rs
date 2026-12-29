@@ -469,7 +469,16 @@ pub struct File {
     pub fits: Option<(usize, usize)>,
     /// Those which can be for it. The first one for its mode is taken.
     pub declaratives: Vec<Declarative>,
+    /// [MF] It is that of INDD or OUTDD, which the source does not describe: it has no SELECT, and comes after the files which have one.
+    pub by_directive: bool,
+    /// [MF] Of such a file: what does not fit into a record is dropped (`run.files.longer-in-indd-outdd`).
+    pub cuts_longer: bool,
 }
+
+/// [MF] The characters in a line of the file of OUTDD, where the directive does not tell them (HRCDRHCDIR4Z).
+pub(crate) const OUTPUT_LINE: usize = 132;
+/// [MF] The length of the records of OUTDD in the dialects of the mainframe (HRCDRHCDIR4Z).
+pub(crate) const CONTROLLED: usize = 121;
 
 /// LINAGE: what can be written on a page, all numbers of lines.
 #[derive(Clone, Debug)]
@@ -581,7 +590,8 @@ pub enum Operation {
     Divide { dividend: Expression, divisor: Expression, quotient: Store, remainder: Place, checked: bool, unchecked: Unchecked },
     /// Goes to the standard input for a line, or gets the date or time.
     Accept { to: Place, from: Input },
-    Display { items: Vec<Operand>, newline: bool, to_errors: bool },
+    /// With `file` it writes to that of OUTDD, as many characters in a record as the number tells ([MF], HRCDRHCDIR4Z).
+    Display { items: Vec<Operand>, newline: bool, to_errors: bool, file: Option<(FileId, usize)> },
     /// STOP with a literal: displays it, and waits for the operator.
     Pause { text: Operand },
     /// Sets the FILE STATUS, and frees the locks for records of Micro Focus. With `open_needed` (Micro Focus) a file which is not
@@ -983,6 +993,8 @@ pub enum Input {
     Time,
     /// For GnuCOBOL: the CRT STATUS of the last ACCEPT on the screen.
     EscapeKey,
+    /// [MF] INDD: the next records of this file, one of [`File::by_directive`], until all of the item is filled (HRCDRHCDIR3O).
+    File(FileId),
 }
 
 impl Input {
@@ -999,7 +1011,7 @@ impl Input {
             Input::LongDay => Clock::LongDay,
             Input::DayOfWeek => Clock::DayOfWeek,
             Input::Time => Clock::Time,
-            Input::Line | Input::Records | Input::EscapeKey => return None,
+            Input::Line | Input::Records | Input::EscapeKey | Input::File(_) => return None,
         })
     }
 }

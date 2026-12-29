@@ -562,21 +562,92 @@ impl Lowerer<'_> {
                 _ if organization == Organization::Lines => cobaltite_runtime::files::Allocated::LineSequential,
                 _ => cobaltite_runtime::files::Allocated::Qsam,
             }),
-            // The separator of the elements of a name is that of the platform (BKFHFHNAMEU002); the procedure is that
-            // of the version of the syntax, as MF:NE-4.0 (see `MappingVersion`). With DIALECT"ACU", a sub-path is looked for in the
-            // locations of COBDATA (HRENRHENVV01).
-            VariableContents::MicroFocus => {
-                let rules = &self.program.settings.rules;
-                let windows = rules.platform.map(|p| p == cobaltite_rules::Platform::Windows);
-                let version = cobaltite_runtime::files::MappingVersion::of(rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
-                let subpaths = self.program.settings.mf_dialect == "ACU";
-                Mapping::MicroFocus { external: assigned_externally, windows, item: matches!(assigned, Operand::Item(_)), version, subpaths }
-            }
+            VariableContents::MicroFocus => self.mapping_of_micro_focus(assigned_externally, matches!(assigned, Operand::Item(_))),
         };
         let name = name.clone();
         let writes_through = self.program.settings_of_select(select).writes_through;
         let written = text_of(&file.name_node);
-        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, area_while_open, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, shares_file, record_locks, writes_through, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives })
+        Ok(File { name, written, outer: None, external, is_optional, is_not_optional, assigned, organization, keyed, is_for_sort, area_while_open, record, shares_record, smallest, length, length_read: None, status, linage, has_reports, has_control_byte, rm_file_errors: self.program.settings.rm_file_errors, shares_file, record_locks, writes_through, windows: self.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows), mapping, fits, declaratives, by_directive: false, cuts_longer: false })
+    }
+
+    /// [MF] How the name of a file is mapped. The separator of the elements of a name is that of the platform (BKFHFHNAMEU002); the
+    /// procedure is that of the version of the syntax, as MF:NE-4.0 (see `MappingVersion`). With DIALECT"ACU", a sub-path is looked
+    /// for in the locations of COBDATA (HRENRHENVV01).
+    fn mapping_of_micro_focus(&self, external: bool, item: bool) -> Mapping {
+        let rules = &self.program.settings.rules;
+        let windows = rules.platform.map(|p| p == cobaltite_rules::Platform::Windows);
+        let version = cobaltite_runtime::files::MappingVersion::of(rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
+        Mapping::MicroFocus { external, windows, item, version, subpaths: self.program.settings.mf_dialect == "ACU" }
+    }
+
+    /// [MF] The file which the `statement` ACCEPT reads with INDD (HRCDRHCDIR3O), or DISPLAY writes with OUTDD (HRCDRHCDIR4Z); `kind` is the
+    /// name of the `directive`. It is one external file for all programs of the run unit, named as others with external names are;
+    /// no file which a program describes itself is taken for it.
+    pub(crate) fn file_of_directive(&mut self, kind: &str, directive: &str, statement: &str, s: &Rc<Tree>) -> Result<FileId> {
+        let is_input = kind == "INDD";
+        let told = cobaltite_rules::options::StatementFile::of(directive, if is_input { "SYSIN" } else { "SYSOUT" }, &self.program.settings.rules);
+        // No name in a program has a space, so it is not that of an EXTERNAL file there.
+        let external = Some(format!("{kind} {}", told.name));
+        if let Some(id) = self.files.iter().position(|f| f.as_ref().is_some_and(|f| f.by_directive && f.external == external)) {
+            return Ok(id);
+        }
+        self.needs_all(&cobaltite_rules::FILE_RULES, &format!("the file {}", told.name), s)?;
+        self.needs("run.files.longer-in-indd-outdd", s)?;
+        let organization = if told.is_lines { Organization::Lines } else { Organization::Fixed };
+        if told.is_lines {
+            self.needs("run.files.line-sequential", s)?;
+        }
+        // The files of a program with EBCDIC data: a line sequential one is ASCII, and a record sequential one has the bytes as they are.
+        if self.is_ebcdic() && told.characters.is_some_and(|c| (c == 'E') == told.is_lines) {
+            let does = if is_input { "reads" } else { "writes" };
+            let (set, organized) = if told.is_lines { ("EBCDIC", "line sequential") } else { ("ASCII", "record sequential") };
+            return error(s, format!("not supported: {statement} with {directive} and CHARSET\"EBCDIC\", with which it {does} a {organized} file in {set} ({kind}, cyadir)"));
+        }
+        let assigned = Operand::Text(self.alphanumeric_bytes_of(&told.name, s)?);
+        let settings = &self.program.settings;
+        let windows = settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows);
+        let mapping = self.mapping_of_micro_focus(true, false);
+        let shares_file = settings.shares_files.then_some(Shares::Directive);
+        let record_locks = (settings.sees_record_locks && !told.is_lines).then(|| self.record_locks(&None, &None));
+        // Where the directive does not tell it.
+        let size = told.size.unwrap_or(if is_input { Input::RECORD } else { crate::OUTPUT_LINE });
+        let record = self.temporary(&format!("(record of {})", told.name), size);
+        let settings = &self.program.settings;
+        let file = File {
+            written: told.name.clone(),
+            outer: None,
+            external,
+            name: told.name,
+            // The first DISPLAY makes the file.
+            is_optional: !is_input,
+            is_not_optional: false,
+            assigned,
+            organization,
+            keyed: None,
+            is_for_sort: false,
+            area_while_open: false,
+            record,
+            shares_record: false,
+            smallest: size,
+            length: None,
+            length_read: None,
+            status: None,
+            linage: None,
+            has_reports: false,
+            has_control_byte: false,
+            rm_file_errors: 0,
+            shares_file,
+            record_locks,
+            writes_through: settings.writes_through,
+            windows,
+            mapping,
+            fits: None,
+            declaratives: Vec::new(),
+            by_directive: true,
+            cuts_longer: self.rules.cuts_directive_records,
+        };
+        self.files.push(Some(file));
+        Ok(self.files.len() - 1)
     }
 
     fn key_name(&self, clause: &Rc<Tree>) -> Result<Rc<Tree>> {

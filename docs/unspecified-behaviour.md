@@ -282,7 +282,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDI027` | `unspecified.directives.earlyrelease` | unknown | MF | refuse |
 | `UDI028` | `unspecified.directives.rm-file-errors-plain` | unknown | MF | refuse |
 | `UDI029` | `unspecified.directives.sorttype-syncsort` | unknown | MF | refuse |
-| `UDI030` | `unspecified.directives.indd-outdd` | unknown | MF | refuse |
+| `UDI030` | `unspecified.directives.outdd` | unknown | MF | refuse, unguaranteed |
 | `UDI031` | `unspecified.directives.oldcopy` | unknown | MF | refuse |
 | `UDI032` | `unspecified.directives.cmpr2` | unknown | MF | refuse |
 | `UDI033` | `unspecified.directives.de-edit` | unknown | MF | refuse |
@@ -311,6 +311,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDI075` | `unspecified.directives.sticky-linkage-without-value` | unknown | MF | refuse |
 | `UDI076` | `unspecified.directives.dispsign-compat-ascii-signs` | unknown | MF | refuse |
 | `UDI077` | `unspecified.directives.dispsign-sep-trailing-separate` | unknown | MF | refuse |
+| `UDI078` | `unspecified.directives.indd-end-of-file` | unknown | MF | refuse, unguaranteed |
+| `UDI079` | `unspecified.directives.outdd-unended-line` | unknown | MF | refuse, unguaranteed |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -719,10 +721,15 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UDI073`: `SSRANGE"2"` before 3.0 (HRCDRHCDIR6Q). It is carried out as `SSRANGE`.
   - `UDI074`: `COMP-6"3"` before 2.2 Update 2 (HRCDRHCDIR21, GUID-338E190E). It has no effect here.
   - Tests: `values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a` (`crates/cobaltite-rules/src/options.rs`), `values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21` and `values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuchcomp09` (`apps/cobaltite-cli/tests/guide_directives.rs`).
-- `UDI030` and `UDI075` to `UDI077` (MF): what the dialects of the mainframe reach. None has a value to take, so every level refuses them before anything runs. What to do is in the [guide](using/directives.md#dialects-of-the-mainframe), the search in [evidence](evidence/micro-focus.md#mf-entcobol-directives).
-  - `UDI030`: `ACCEPT` and `DISPLAY` which use the file of `INDD` or `OUTDD` (HRCDRHCDIR3O, 4Z), refused at the statement.
+- `UDI030` (MF): the layout of the records of `OUTDD` with `R` (HRCDRHCDIR4Z), which the dialects of the mainframe set. By default, and with `measured`, a `DISPLAY` which writes them is refused before anything runs. With `unguaranteed` a record of 121 has 120 characters of the text and one of another length all it can, with spaces after them, and there is a warning. The design is in `design/mf-outdd.md`.
+  - Tests: `records_of_r_hrcdrhcdir4z_udi030` (`apps/cobaltite-cli/tests/mf_outdd.rs`), `display_with_outdd_hrcdrhcdir4z` (`crates/cobaltite-interp/tests/micro_focus_dialects.rs`), `display_with_outdd_hrcdrhcdir4z_udi079_udi030` (`crates/cobaltite-java/tests/micro_focus.rs`).
+- `UDI079` (MF): a `DISPLAY WITH NO ADVANCING` to the file of `OUTDD`, after which the run ends. By default, and with `measured`, the run ends there with an error which tells the text, also before the message of a run-time error, and the lines before are in the file. With `unguaranteed` the text is a last line, with a warning.
+  - Tests: `an_unended_line_at_the_end_of_the_run_hrcdrhcdir4z_udi079` (`apps/cobaltite-cli/tests/mf_outdd.rs`), `display_with_outdd_hrcdrhcdir4z_udi079_udi030` (`crates/cobaltite-java/tests/micro_focus.rs`).
+- `UDI075` to `UDI077` (MF): what the dialects of the mainframe reach. None has a value to take, so every level refuses them before anything runs. What to do is in the [guide](using/directives.md#dialects-of-the-mainframe), the search in [evidence](evidence/micro-focus.md#mf-entcobol-directives).
   - `UDI075`: a program with parameters with `STICKY-LINKAGE` without a value (HRCDRHCDIR6S), which `VSC23`, `VSC24` and `COBOL370` to `COBOL372` set from 2.1 to 2.2 Update 1.
   - `UDI076` and `UDI077`: `DISPLAY` with `DISPSIGN"COMPAT"` of a number with a sign, not a separate one, with `SIGN"ASCII"`, and with `DISPSIGN"SEP"` of `SIGN TRAILING SEPARATE` (GUID-D16C5A95).
+- `UDI078` (MF): `ACCEPT` at the end of the file of `INDD` (HRCDRHCDIR3O): the file is empty, all of it was read, or it ends within a long item. By default, and with `measured`, the run stops at that `ACCEPT`. With `unguaranteed` the characters which no record gave keep their value, and there is a warning. Programs which read to the end of the file reach it. The search is in [evidence](evidence/micro-focus.md#mf-entcobol-directives), the design in `design/mf-indd.md`.
+  - Tests: `the_end_of_the_file_hrcdrhcdir3o_udi078` (`apps/cobaltite-cli/tests/mf_indd.rs`), `accept_with_indd_hrcdrhcdir3o_udi078` (`crates/cobaltite-java/tests/micro_focus.rs`).
 - `UAR013` (MF): which digits characters get of a binary item with a numeric picture whose value has more digits than the picture, in a `MOVE` or a comparison. `COMP-5`, `COMP-X` and `COMP` with `NOTRUNC` can have one, and so can `COMP` with the default `TRUNC` when its bytes were filled through a group. The same holds for `PIC X(16) COMP-X` and `COMP-5` with more than 38 digits. What to do: [the user guide](using/numbers.md). The pages tell what the item holds (HRLHLHCLANU940, HRLHLHCLANU943), not what `MOVE` to characters does with it (HRLHLHPDFA02, [evidence](evidence/micro-focus.md#mf-binary-beyond-picture)).
   - Refused at the statement, and only when the value has more digits. `unguaranteed` takes the last digits, as many as the picture has, with a warning. `measured` refuses.
   - No point: `PIC X(n)` of `COMP-5` and `COMP-X`, whose digits are told (HRLHLHPDF40Q).

@@ -206,11 +206,16 @@ impl Translator<'_> {
                 self.fields.file_records.push(records[there]);
                 continue;
             }
-            let name = self.fields.top.add_item(&file.name);
+            // [MF] Those of INDD and OUTDD have no name in the source.
+            let named = match &file.external {
+                Some(e) if file.by_directive => if e.starts_with("INDD ") { "accepted-file" } else { "displayed-file" },
+                _ => &file.name,
+            };
+            let name = self.fields.top.add_item(named);
             self.fields.file_fields.push(name.clone());
             // An EXTERNAL file is one object for all programs: each statement asks for it with the points of its program.
             let is_shared = cobaltite_ir::externals::external_name(file).is_some() && !file.is_for_sort;
-            let used_as = if is_shared { format!("{}()", self.fields.methods.add_method(&file.name, false)) } else { name };
+            let used_as = if is_shared { format!("{}()", self.fields.methods.add_method(named, false)) } else { name };
             self.fields.files.push(used_as);
             let records: Vec<ItemId> = f.records.iter().copied().filter(|r| used.contains(r)).collect();
             // SAME RECORD AREA: what is read is also in the records of the other files, which may be the only ones that are named.

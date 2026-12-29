@@ -1195,25 +1195,37 @@ impl Lowerer<'_> {
 
     // -- ACCEPT --------------------------------------------------------------
 
-    /// [MF] INDD: `what`, an ACCEPT of format 1 without FROM or from SYSIN, reads a file (HRCDRHCDIR3O), which is not done.
-    fn refuse_input_file(&self, what: &str, s: &Tree) -> Result<()> {
-        let Some(directive) = &self.program.settings.indd else { return Ok(()) };
-        self.refuse_file_of(what, "reads from a file", directive, "NOINDD", "HRCDRHCDIR3O", s)
+    /// [MF] INDD: an ACCEPT of format 1 without FROM or from SYSIN reads a file (HRCDRHCDIR3O).
+    fn records_or_file(&mut self, s: &Rc<Tree>) -> Result<Input> {
+        match self.program.settings.indd.clone() {
+            Some(directive) => Ok(Input::File(self.file_of_directive("INDD", &directive, "ACCEPT", s)?)),
+            None => Ok(Input::Records),
+        }
     }
 
-    /// The same for OUTDD, with a DISPLAY without UPON or upon SYSOUT, which writes to a file (HRCDRHCDIR4Z).
-    pub(crate) fn refuse_output_file(&self, what: &str, s: &Tree) -> Result<()> {
-        let Some(directive) = &self.program.settings.outdd else { return Ok(()) };
-        self.refuse_file_of(what, "writes to a file", directive, "NOOUTDD", "HRCDRHCDIR4Z", s)
-    }
-
-    fn refuse_file_of(&self, what: &str, does: &str, directive: &str, without: &str, page: &str, s: &Tree) -> Result<()> {
-        let dialect = match self.program.settings.mf_dialect {
-            "" => String::new(),
-            dialect => format!(" after DIALECT\"{dialect}\""),
-        };
-        let place = format!("not supported: {what} with {directive}, with which it {does} ({page}); with {without}{dialect} it uses the terminal");
-        error(s, crate::syntax::refused_point(cobaltite_rules::unspecified::registry().decide("UDI030", &self.program.settings.rules.unspecified), &place))
+    /// [MF] OUTDD: the file to which `what`, a DISPLAY without UPON or upon SYSOUT, writes (HRCDRHCDIR4Z), and how many characters go into a
+    /// record. No page tells the layout of a record of R (UDI030); with 121 characters, one is not of the text (article 11694 of
+    /// community.rocketsoftware.com).
+    pub(crate) fn output_file(&mut self, what: &str, s: &Rc<Tree>) -> Result<Option<(FileId, usize)>> {
+        let Some(directive) = self.program.settings.outdd.clone() else { return Ok(None) };
+        let told = cobaltite_rules::options::StatementFile::of(&directive, "SYSOUT", &self.program.settings.rules);
+        if !told.is_lines {
+            let dialect = match self.program.settings.mf_dialect {
+                "" => String::new(),
+                dialect => format!(" after DIALECT\"{dialect}\""),
+            };
+            let place = format!(
+                "not supported: {what} with {directive}, with which it writes to a file (HRCDRHCDIR4Z) whose records of R no manual lays out; with OUTDD\"{} 132 L\"{dialect} it \
+                 writes lines, and with NOOUTDD{dialect} it uses the terminal",
+                told.name
+            );
+            if let Err(text) = self.decide("UDI030", &place) {
+                return error(s, text);
+            }
+        }
+        let size = told.size.unwrap_or(crate::OUTPUT_LINE);
+        let width = if !told.is_lines && size == crate::CONTROLLED { size - 1 } else { size };
+        Ok(Some((self.file_of_directive("OUTDD", &directive, "DISPLAY", s)?, width)))
     }
 
     pub fn accept(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
@@ -1231,18 +1243,11 @@ impl Lowerer<'_> {
             return self.message_count(target, s);
         }
         let from = match (phrase.name().unwrap_or_default(), inner.get(1)) {
-            ("acceptScreenFormat", None) if upper(&phrase) == upper(target) => {
-                self.refuse_input_file("ACCEPT without FROM", s)?;
-                Input::Records
-            }
+            ("acceptScreenFormat", None) if upper(&phrase) == upper(target) => self.records_or_file(s)?,
             ("acceptFromMnemonic", Some(name)) if inner.len() == 2 => match self.device(name)?.as_str() {
-                device @ ("SYSIN" | "SYSIPT") => {
-                    // SYSIPT is not named by the page of INDD.
-                    if device == "SYSIN" {
-                        self.refuse_input_file("ACCEPT FROM SYSIN", s)?;
-                    }
-                    Input::Records
-                }
+                "SYSIN" => self.records_or_file(s)?,
+                // The page of INDD does not name it.
+                "SYSIPT" => Input::Records,
                 "STDIN" | "CONSOLE" | "ALTERNATE-CONSOLE" => Input::Line,
                 _ => return unsupported(s),
             },
@@ -1286,7 +1291,7 @@ impl Lowerer<'_> {
             Kind::Dbcs(None, ..) => return error(s, format!("not supported: ACCEPT for {}, which has DBCS characters", to.name)),
             _ => {}
         }
-        if to.kind.is_national() && matches!(from, Input::Line | Input::Records) {
+        if to.kind.is_national() && matches!(from, Input::Line | Input::Records | Input::File(_)) {
             return self.accept_national(to, from, s);
         }
         let is_long = to.size > Input::RECORD && !self.rules.accepts_numbers;
@@ -1296,12 +1301,14 @@ impl Lowerer<'_> {
             _ if from == Input::Records => {}
             // A line is put into it as it is.
             Kind::Number(_) if from == Input::Line && self.rules.accepts_numbers => {}
-            Kind::Number(n) if from == Input::Line && !matches!(n.repr, Repr::Zoned(_)) => {
+            Kind::Number(n) if matches!(from, Input::Line | Input::File(_)) && !matches!(n.repr, Repr::Zoned(_)) => {
                 return error(s, format!("{} has to have USAGE DISPLAY here", to.name));
             }
-            Kind::Floating(_) if from == Input::Line => {
+            Kind::Floating(_) if matches!(from, Input::Line | Input::File(_)) => {
                 return error(s, format!("not supported: ACCEPT for {}, which is in floating point", to.name));
             }
+            // Its characters are put into it as they are: `changed` has refused pointers, references to objects and bit items.
+            _ if matches!(from, Input::File(_)) => {}
             kind => check_move(&Operand::Number(Decimal::ZERO, 1), &to.name, kind, target)?,
         }
         self.add(Operation::Accept { to, from }, s);

@@ -370,6 +370,9 @@ impl Machine<'_> {
         let result = result.and_then(|code| self.opentp1_ends().map(|_| code).map_err(|p| p.at(0, &Position::default())));
         let result = result.and_then(|code| self.leave_screen().map(|_| code).map_err(|p| p.at(0, &Position::default())));
         // Also after a failure, so that they have what was written before it.
+        if result.is_err() {
+            self.tell_lost_text();
+        }
         let closed = self.close_all().and(self.close_servers());
         cobaltite_runtime::keyed::forget_unsaved();
         let code = result?;
@@ -1849,10 +1852,13 @@ impl<'a> Machine<'a> {
                     self.put_result(remainder, rest, false, *checked, *unchecked)?;
                 }
             }
-            Operation::Display { items, newline, to_errors } => {
+            Operation::Display { items, newline, to_errors, file } => {
                 let mut text = Vec::new();
                 for i in items {
                     text.extend(self.displayed(i)?);
+                }
+                if let Some((id, width)) = *file {
+                    return self.display_in_file(id, &text, *newline, width);
                 }
                 let mut text = statements::written(&text);
                 if *newline {

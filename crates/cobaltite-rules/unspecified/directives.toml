@@ -180,7 +180,7 @@ searched = "Object COBOL 4.1 directive 0191"
 name = "unspecified.directives.sysin"
 class = "unknown"
 scope = "MF"
-what = "when the files SYSIN and SYSOUT of SYSIN are opened and closed, and what happens at the end of the file"
+what = "what ACCEPT does at the end of the file SYSIN of the directive SYSIN, and what becomes of a line of SYSOUT which no DISPLAY ended"
 searched = "Object COBOL 4.1 directive 0276"
 
 [UDI027]
@@ -205,11 +205,16 @@ what = "what SORTTYPE\"SYNCSORT\" does otherwise than DFSORT"
 searched = "GUID-F509BF2B (SORTTYPE) of Visual COBOL, which names the modules only"
 
 [UDI030]
-name = "unspecified.directives.indd-outdd"
+name = "unspecified.directives.outdd"
 class = "unknown"
 scope = "MF"
-what = "when the file of INDD or OUTDD is opened and closed, what happens to what does not fit its records, and at its end"
-searched = "HRCDRHCDIR3O (INDD) and the page of OUTDD of Visual COBOL; GUID-DEF6AB39, GUID-874F9C72, GUID-1A961A27 (for JVM COBOL); cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1"
+what = "how a record of OUTDD with R is laid out"
+searched = "docs/evidence/micro-focus.md#mf-entcobol-directives: HRCDRHCDIR4Z (OUTDD) of 2.1 to 11.0 and cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, which have the length and the kind of the records only; HRLHLHPDF80D (DISPLAY); article 11694 of community.rocketsoftware.com, which has 120 characters of the text in a record of 121 and not what the other one is"
+values = ["text-first"]
+
+[UDI030.unguaranteed]
+value = "text-first"
+why = "the text starts in the first character, 120 characters of it in a record of 121 and else as many as the record has, with spaces after it, as an article of the vendor shows 120 in a record of 121"
 
 [UDI031]
 name = "unspecified.directives.oldcopy"
@@ -440,6 +445,30 @@ class = "unknown"
 scope = "MF"
 what = "where DISPLAY shows the sign of a number with SIGN TRAILING SEPARATE with DISPSIGN\"SEP\""
 searched = "GUID-D16C5A95 (DISPSIGN) of Visual COBOL and Enterprise Developer 8.0 to 11.0, which has the sign always in front; the Cumulative Changes from Server Express to Visual COBOL 12.0, p. 28, which have it in front or at the end by the data definition"
+
+[UDI078]
+name = "unspecified.directives.indd-end-of-file"
+class = "unknown"
+scope = "MF"
+what = "what ACCEPT gives at the end of the file of INDD"
+searched = "docs/evidence/micro-focus.md#mf-entcobol-directives: HRCDRHCDIR3O (INDD) of 2.1 to 11.0 and cyadir of Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1, which have ACCEPT become a READ and nothing on its end; HRLHLHPDF801 (ACCEPT); fix 1111421 of COBOL Server 4.0, on a record which is not complete; the articles on INDD of community.rocketsoftware.com"
+values = ["kept"]
+
+[UDI078.unguaranteed]
+value = "kept"
+why = "the characters which no record gave keep their value, as a READ which finds no record moves nothing"
+
+[UDI079]
+name = "unspecified.directives.outdd-unended-line"
+class = "unknown"
+scope = "MF"
+what = "what becomes of the text of a DISPLAY WITH NO ADVANCING to the file of OUTDD when the run ends before another DISPLAY ends the line"
+searched = "docs/evidence/micro-focus.md#mf-entcobol-directives: HRCDRHCDIR4Z (OUTDD) of 2.1 to 11.0, which has DISPLAY become a WRITE and nothing on NO ADVANCING; HRLHLHPDF80D (DISPLAY), which has it for the screen only; the articles on OUTDD of community.rocketsoftware.com"
+values = ["written"]
+
+[UDI079.unguaranteed]
+value = "written"
+why = "the text is written as a last record, so that nothing which was displayed is lost"
 
 [retired]
 UDI012 = "INIT of OpenESQL whose connection fails: SQLCODE is -1, \"Autoconnect failure\" (SQLCODE Values, hqm1742952528237 of the messages of Visual COBOL 12.0), which is executed (T0513)"

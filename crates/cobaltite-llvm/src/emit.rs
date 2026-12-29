@@ -65,8 +65,10 @@ declare void @cbl_move_to(ptr, i32, ptr, i64)
 declare void @cbl_move_to_mf(ptr, i32, ptr, i64, i1)
 declare void @cbl_display_item(ptr, i32, i32, ptr, i64, i32)
 declare void @cbl_display_constant(ptr, i32)
+declare void @cbl_display_file(ptr, i32, i32, ptr, i1 zeroext, i64)
 declare void @cbl_display_end(ptr, i32, i1 zeroext, i1 zeroext)
 declare void @cbl_accept(ptr, i32, i32, ptr, i64, i32, i64)
+declare void @cbl_accept_file(ptr, i32, i32, ptr, ptr, i64, i32)
 declare zeroext i1 @cbl_open(ptr, i32, ptr, i32, i1 zeroext, i32)
 declare void @cbl_open_page(ptr, i32, ptr)
 declare void @cbl_page(ptr, i32, i32, i32, i32)
@@ -1974,14 +1976,26 @@ impl<'a> Gen<'a> {
                     }
                 }
             }
-            Operation::Display { items, newline, to_errors } => {
+            Operation::Display { items, newline, to_errors, file } => {
                 items.iter().for_each(|i| self.display(i));
+                if let Some((file, width)) = file {
+                    let Some((index, areas)) = self.file_areas(*file) else { return };
+                    self.line(format!("call void @cbl_display_file(ptr %ctx, i32 {program}, i32 {index}, ptr {areas}, i1 {newline}, i64 {width})"));
+                    return;
+                }
                 self.line(format!("call void @cbl_display_end(ptr %ctx, i32 {program}, i1 {newline}, i1 {to_errors})"));
             }
             Operation::Accept { to, from } => {
                 let record = match from {
                     Input::Line => 0,
                     Input::Records => Input::RECORD,
+                    Input::File(file) => {
+                        let a = self.place(to);
+                        let name = self.text(&to.name);
+                        let Some((index, areas)) = self.file_areas(*file) else { return };
+                        self.line(format!("call void @cbl_accept_file(ptr %ctx, i32 {program}, i32 {index}, ptr {areas}, ptr {}, i64 {}, i32 {name})", a.ptr, a.len));
+                        return;
+                    }
                     Input::EscapeKey => {
                         let a = self.place(to);
                         let kind = self.t.kind(&to.kind);

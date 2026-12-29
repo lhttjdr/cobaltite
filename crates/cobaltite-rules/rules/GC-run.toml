@@ -101,6 +101,8 @@ lines-of-page = "whole"
 record-contains = "longest"
 # Measured with cobc 3.2 and -std=default, ibm, mf and cobol85: a record PIC 9(4) with 1234 is 001234 in a PIC 9(6).
 into-with-varying = "move"
+# The directives INDD and OUTDD are of Micro Focus alone: no program asks this.
+longer-in-indd-outdd = "as-statement"
 
 [run.sort]
 missing-files = "left-out"

@@ -45,6 +45,12 @@ fn changed(text: &str, old: &str, new: &str) -> String {
     text.replace(old, new)
 }
 
+/// `code`, which the text of the page has in each of the three languages.
+fn quoted_in_text(code: &str) -> &str {
+    assert!(PAGES.iter().all(|page| page.contains(&format!("`{code}`"))), "{code}");
+    code
+}
+
 /// Whether a command which refuses a source ends so: `analyze` with 0, as it writes the export, whose manifest has the reason
 /// (docs/ai/graph-export/README.md).
 fn is_refusal(command: &str, code: Option<i32>) -> bool {
@@ -732,8 +738,8 @@ fn values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuch
     }
 }
 
-/// The dialects of the mainframe (HRCDRHCDIRB3, B5, B9, BC): DISPLAY and ACCEPT with OUTDD and INDD (HRCDRHCDIR4Z, 3O, the point
-/// UDI030), NOINDD and NOOUTDD after DIALECT and before it, the signs of DISPSIGN (GUID-D16C5A95), ASCII data, and STICKY-LINKAGE
+/// The dialects of the mainframe (HRCDRHCDIRB3, B5, B9, BC): DISPLAY with OUTDD (HRCDRHCDIR4Z, the point UDI030), ACCEPT
+/// with INDD, whose file is missing, there, and at its end (HRCDRHCDIR3O, the point UDI078), and lines without the platform (BKFHFHORGSS005), NOINDD and NOOUTDD after DIALECT and before it, the signs of DISPSIGN (GUID-D16C5A95), ASCII data, and STICKY-LINKAGE
 /// without a value (HRCDRHCDIR6S, the point UDI075).
 #[test]
 fn dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a95() {
@@ -745,13 +751,56 @@ fn dialects_of_the_mainframe_hrcdrhcdirb5_hrcdrhcdir4z_hrcdrhcdir3o_guid_d16c5a9
     let set = "      $SET DIALECT\"ENTCOBOL\"\n";
     let (letter, sign) = (starting("AMOUNT 0"), starting("AMOUNT -"));
     f.write("BALANCE.cbl", &program);
-    for command in [command.clone(), changed(&command, "run ", "run --unspecified unguaranteed ")] {
-        f.tells(&command, display);
-    }
+    f.tells(&command, display);
+    // The file of the mainframe: a record of 121 bytes in EBCDIC, the layout of which no page tells.
+    let (code, out, errors) = f.command(&changed(&command, "run ", "run --unspecified UDI030=unguaranteed "));
+    let record = std::fs::read(f.0.join("SYSOUT")).unwrap();
+    assert!(code == Some(0) && out.is_empty() && errors.contains("UDI030") && record.len() == 121 && record[..8] == *b"\xC1\xD4\xD6\xE4\xD5\xE3\x40\xF0", "{code:?} {out} {errors} {record:?}");
+    // Lines of text in another file, as the guide has the directive.
+    f.write("BALANCE.cbl", &changed(&program, "\"ENTCOBOL\"", "\"ENTCOBOL\" OUTDD\"list.txt 132 L\""));
+    f.tells(&command, "the rules do not tell the platform");
+    f.write("unix.toml", "format = 1\nname = \"unix-mf\"\nextends = [\"MF\"]\nplatform = \"unix\"\n");
+    let lines = changed(&command, "--dialect MF ", "--dialect MF --rules unix.toml ");
+    f.shows(&lines, "");
+    assert_eq!(std::fs::read_to_string(f.0.join("list.txt")).unwrap(), letter);
+    f.write("BALANCE.cbl", &program);
     let (code, out, errors) = f.command(&changed(&command, "run ", "check --json --for run "));
     assert!(code == Some(1) && out.contains("DISPLAY without UPON with OUTDD") && out.contains("UDI030"), "{code:?} {out} {errors}");
     f.write("BALANCE.cbl", &changed(&program, "DISPLAY \"AMOUNT \" AMOUNT", "ACCEPT AMOUNT"));
+    let (code, _, errors) = f.command(&command);
+    assert!(code != Some(0) && errors.contains("opening SYSIN") && errors.contains("35"), "{code:?} {errors}");
+    f.write("SYSIN", "");
     f.tells(&command, accept);
+    // A record of 80 bytes in EBCDIC, and then the end.
+    std::fs::write(f.0.join("SYSIN"), [&[0xF0, 0xF0, 0xF1, 0xF2, 0xF3][..], &[0x40; 75]].concat()).unwrap();
+    let twice = "ACCEPT AMOUNT\n           DISPLAY AMOUNT UPON CONSOLE\n           ACCEPT AMOUNT\n           DISPLAY AMOUNT UPON CONSOLE";
+    f.write("BALANCE.cbl", &changed(&changed(&program, "PIC S9(5)", "PIC 9(5)"), "DISPLAY \"AMOUNT \" AMOUNT", twice).replace("VALUE -120", "VALUE 120"));
+    let (code, out, errors) = f.command(&command);
+    assert!(code != Some(0) && out == "00123\n" && errors.contains("UDI078"), "{code:?} {out} {errors}");
+    let (code, out, errors) = f.command(&changed(&command, "run ", "run --unspecified UDI078=unguaranteed "));
+    assert!(code == Some(0) && out == "00123\n00123\n" && errors.contains("UDI078"), "{code:?} {out} {errors}");
+    // Lines of text in another file, as the guide has the directive.
+    f.write("cards.txt", "00045\n00046\n");
+    f.write("BALANCE.cbl", &changed(&changed(&changed(&program, "PIC S9(5) VALUE -120", "PIC 9(5)"), "DISPLAY \"AMOUNT \" AMOUNT", twice), "\"ENTCOBOL\"", "\"ENTCOBOL\" INDD\"cards.txt 80 L\""));
+    f.tells(&command, "the rules do not tell the platform");
+    f.shows(&lines, "00045\n00046");
+    // Up to 2.2 Update 1 only the name; then it is lines of 80.
+    let old = changed(&lines, "--dialect MF ", "--dialect MF:VC-2.2 ");
+    f.tells(&old, "as up to 2.2 Update 1 its value is only the name of the file (HRCDRHCDIR3O)");
+    let named = std::fs::read_to_string(f.0.join("BALANCE.cbl")).unwrap();
+    f.write("BALANCE.cbl", &changed(&named, "cards.txt 80 L", "cards.txt"));
+    f.shows(&old, "00045\n00046");
+    // Lines longer than the record: the length of the guide holds them, a shorter one stops the run; Object COBOL 4.1 drops the rest (cyadir), and
+    // COBOL 3.2 has no INDD (system-reference-2-44 of COBOL for UNIX, MPE/iX 5.0).
+    f.write("cards.txt", &format!("00045{0}\n00046{0}\n", "x".repeat(195)));
+    f.write("BALANCE.cbl", &changed(&named, "INDD\"cards.txt 80 L\"", quoted_in_text("INDD\"cards.txt 200 L\"")));
+    f.shows(&lines, "00045\n00046");
+    f.write("BALANCE.cbl", &named);
+    let (code, out, errors) = f.command(&lines);
+    assert!(code != Some(0) && out.is_empty() && errors.contains("a line which is longer than the record"), "{code:?} {out} {errors}");
+    f.write("BALANCE.cbl", &changed(&named, "DIALECT\"ENTCOBOL\" ", ""));
+    f.shows(&changed(&lines, "--dialect MF ", "--dialect MF:OC-4.1 "), "00045\n00046");
+    f.tells(&changed(&lines, "--dialect MF ", "--dialect MF:COBOL-3.2 "), "which came with Object COBOL 4.1");
     f.write("BALANCE.cbl", &changed(&program, "\" AMOUNT\n", "\" AMOUNT UPON CONSOLE\n"));
     f.shows(&command, letter.trim());
     f.write("BALANCE.cbl", &changed(&program, set, &terminal));

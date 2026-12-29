@@ -401,6 +401,58 @@ impl<'a> Machine<'a> {
         Ok(())
     }
 
+    /// The next record of a file which the program has no statement for; false at its end.
+    pub(crate) fn next_record(&mut self, id: FileId, record: &mut [u8]) -> Result1<bool> {
+        self.pass_displayed(id)?;
+        self.feed(id)?;
+        let (status, ..) = self.file(id).read(record, Reading::Next, None);
+        self.refuse_change(id, "ACCEPT")?;
+        if status[0] == b'1' || status == *b"46" {
+            self.pass_output(id)?;
+            return Ok(false);
+        }
+        self.done("reading", id, status, false)?;
+        Ok(true)
+    }
+
+    /// [MF] DISPLAY with OUTDD (HRCDRHCDIR4Z). The first one opens the file, to write behind what is there.
+    pub(crate) fn display_in_file(&mut self, id: FileId, text: &[u8], newline: bool, width: usize) -> Result1<()> {
+        if !self.file(id).is_open() {
+            self.open(id, OpenMode::Extend, false, None)?;
+        }
+        let program = self.current.program;
+        let (size, cuts) = (self.programs[program].files[id].record.size, self.programs[program].files[id].cuts_longer);
+        for record in self.home(id).connection.displayed.records(program, text, newline, width, size, cuts) {
+            self.pass_displayed(id)?;
+            let wrote = self.file(id).write(Some(&record), false, None, None, &[], None);
+            self.refuse_change(id, "DISPLAY")?;
+            self.done("writing", id, wrote.status, false)?;
+        }
+        Ok(())
+    }
+
+    /// At the end of the run: what a DISPLAY WITH NO ADVANCING left for the files of OUTDD. The error has a line for each whose text is lost.
+    fn end_displayed(&mut self) -> io::Result<()> {
+        let programs = self.programs;
+        let mut lost = Vec::new();
+        for c in &mut self.files {
+            let (displayed, opened, name) = (&mut c.connection.displayed, &mut c.connection.opened, &c.file.name);
+            let ended = displayed.at_end(name, |p| &programs[p].unspecified).and_then(|records| {
+                let is_written = records.iter().all(|r| opened.write(Some(r), false, None, None, &[], None).status[0] == b'0');
+                if is_written { Ok(()) } else { Err(files::not_closed_text(name)) }
+            });
+            lost.extend(ended.err());
+        }
+        if lost.is_empty() { Ok(()) } else { Err(io::Error::other(lost.join("\n"))) }
+    }
+
+    /// After a failure, which is told by itself: what [`Machine::end_displayed`] could not write is told before it.
+    pub(crate) fn tell_lost_text(&mut self) {
+        if let Err(lost) = self.end_displayed() {
+            let _ = writeln!(self.errors, "{lost}");
+        }
+    }
+
     /// The values which LINAGE has now, if the file has it.
     fn page(&self, id: FileId) -> Result1<Option<Page>> {
         let Some(l) = &self.programs[self.current.program].files[id].linage else { return Ok(None) };
@@ -878,8 +930,9 @@ impl<'a> Machine<'a> {
     }
 
     pub(crate) fn close_all(&mut self) -> io::Result<()> {
+        let displayed = self.end_displayed();
         let (out, errors) = (&mut *self.out, &mut *self.errors);
-        let closed = self.files.iter_mut().map(|c| close(c, out, errors)).fold(Ok(()), Result::and);
+        let closed = self.files.iter_mut().map(|c| close(c, out, errors)).fold(displayed, Result::and);
         closed.and_then(|_| out.flush()).and_then(|_| errors.flush())
     }
 }

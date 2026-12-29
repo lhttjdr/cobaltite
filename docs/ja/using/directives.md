@@ -42,8 +42,8 @@
 | `The environment variable COBOPT names a file with options of cob, …, which is not there …` | `COBOPT` がパスで、そのファイルがありません | [`COBOPT` を直す](#cobol-dir-and-cobopt-by-version) |
 | `warning: … has the line …, so the folders of COBCPY are …, not those of …` | `cobopt` か `COBOPT` が COBCPY に設定するフォルダが `--cobcpy` や `cobaltite.toml` のものと違い、その行が有効です | [どちらかを外す](#cobol-dir-and-cobopt-by-version) |
 | `not supported: the option COPYPATH…, with a : in its list, which parts the folders on UNIX alone …` | コロンが `COPYPATH` のフォルダを区切るのは、UNIX 向けで 10.0 以降のときだけです | [フォルダの間に `;` を書く](../dialects/compatibility/sources.md#cobcpy-と-copypath)か、[プラットフォームを設定する](copybooks.md#プラットフォームを設定する) |
-| `not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file … (UDI030 …` | `DIALECT"ENTCOBOL"` などのメインフレーム方言は `OUTDD` を設定する。そのため `DISPLAY` は端末ではなくファイルに書く | [`DIALECT` の後に `NOOUTDD` を書く](#メインフレーム方言) |
-| `not supported: ACCEPT without FROM with INDD"SYSIN 80 R", with which it reads from a file … (UDI030 …` | `ACCEPT` と `INDD` について同じ | [`DIALECT` の後に `NOINDD` を書く](#メインフレーム方言) |
+| `not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file … (UDI030 …` | `DIALECT"ENTCOBOL"` などのメインフレーム方言は `OUTDD` を設定する。そのため `DISPLAY` は端末ではなくファイルに書く。設定されるレコードの並びを述べるマニュアルはない | [`DIALECT` の後に `NOOUTDD`、またはテキスト行の `OUTDD` を書く](#メインフレーム方言) |
+| `not supported: ACCEPT AMOUNT at the end of the file SYSIN, which it reads by INDD … (UDI078 …`、または `opening SYSIN …` | `DIALECT"ENTCOBOL"` などのメインフレーム方言は `INDD` を設定する。そのため `ACCEPT` は端末ではなくファイル `SYSIN` を読む。そのファイルがないか、もうレコードがない | [ファイルを用意するか、`DIALECT` の後に `NOINDD` を書く](#メインフレーム方言) |
 | `not supported: a program with parameters with STICKY-LINKAGE without a value, which DIALECT"COBOL370" of this release sets … (UDI075 …` | 2.1 から 2.2 Update 1 では、一部のメインフレーム方言が値のない `STICKY-LINKAGE` を設定する | [`DIALECT` の後に `STICKY-LINKAGE"1"` か `"2"` を書く](#メインフレーム方言) |
 | `not supported: …, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC …` | `LEVEL78-PREC` のもとで `AND` と `+` のどちらが先かを述べたページがない | [先に計算する部分を括弧で囲む](#level78-prec-とレベル-78-の演算子) |
 
@@ -364,7 +364,7 @@ cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified 
 
 ## メインフレーム方言
 
-**`DIALECT"ENTCOBOL"`、`"OS390"`、`"COBOL370"` から `"COBOL372"`、`"VSC23"`、`"VSC24"` で `DISPLAY` と `ACCEPT` に端末を使わせるには、`DIALECT` の後に `NOINDD NOOUTDD` を書きます。** これらの方言は `INDD` と `OUTDD` を設定し、この 2 つの文はファイルを使うようになりますが、Cobaltite はまだそれに対応していません。次のプログラムは拒否されます。
+**`DIALECT"ENTCOBOL"`、`"OS390"`、`"COBOL370"` から `"COBOL372"`、`"VSC23"`、`"VSC24"` で `DISPLAY` と `ACCEPT` に端末を使わせるには、`DIALECT` の後に `NOINDD NOOUTDD` を書きます。** これらの方言は `INDD` と `OUTDD` を設定し、この 2 つの文はファイルを使うようになります。Cobaltite は `ACCEPT` のファイルを読み、`DISPLAY` ではテキスト行を書きます。ただし、これらの方言が 2.2 Update 2 から設定する 121 バイトのレコードは、その並びを述べるマニュアルがないため拒否します。次のプログラムは拒否されます。
 
 ```cobol
       $SET DIALECT"ENTCOBOL"
@@ -392,6 +392,11 @@ cobaltite run --dialect MF BALANCE.cbl
 AMOUNT 0012}
 ```
 
+- **ファイルへの `DISPLAY`：** テキスト行にするには、`DIALECT` の後に `OUTDD"list.txt 132 L"` を書きます。すると `UPON` のない、または `UPON SYSOUT` の `DISPLAY` は、ファイルにある内容の後に 1 行ずつ書き、132 文字を超えるテキストは次の行に続きます。テキストの行には[プラットフォームの設定](copybooks.md#プラットフォームを設定する)が必要です。2.1 から 2.2 Update 1 では、これらの方言自身がこの形の行を設定し、ファイル `SYSOUT` に書きます。EBCDIC の 121 バイトのレコードにするには `--unspecified UDI030=unguaranteed` を付けます。各レコードにはテキストが 120 文字まで入り、その後は空白です。
+- **最後の `DISPLAY … WITH NO ADVANCING`** がこのファイルに書き、後に続く `DISPLAY` がないと、実行は終わりでエラーになります（`UDI079`）。もう一つの `DISPLAY` で行を終えるか、`--unspecified UDI079=unguaranteed` を付けてください。後者ではそのテキストが最後の行になります。メッセージには、ファイルに入らなかったテキストが示されます。実行がほかの理由で止まるときも同じです。
+- **Object COBOL 4.1**（`MF:OC-4.1`）では、`OUTDD` や `INDD` のレコードより長いテキストや入力の行は、残りが失われます。Net Express 3.0 と Server Express 2.0 以降では、`DISPLAY` は次の行に続き、`ACCEPT` は実行を止めます。`INDD"cards.txt 200 L"` のように、いちばん長い行の長さを指令に書いてください。COBOL 3.2 とそれより前のレベルにはどちらの指令もなく、拒否します。そこでは指令を外してください。
+- **`RM` があるときの `EXIT PROGRAM`** は、これらのファイルを使うプログラムでは拒否します。それらを閉じるかを述べるマニュアルがないためです。呼び出されるプログラムでは、どのファイルも閉じない `GOBACK` か、`NOINDD NOOUTDD` を書いてください。
+- **ファイルからの `ACCEPT`：** `NOINDD` がなければ、`FROM` のない `ACCEPT` と `FROM SYSIN` の `ACCEPT` は、メインフレームと同じくファイル `SYSIN` の次のレコードを読みます。これらの方言ではレコードは EBCDIC の 80 バイトで、レコードの間には何もありません。2.1 から 2.2 Update 1 では 80 文字までのテキストの行です。ファイルはほかの外部ファイルと同じように探します。たとえば環境変数 `dd_SYSIN` で指定できます。別のファイルやテキストの行を使うには、`DIALECT` の後に `INDD"cards.txt 80 L"`、2.1 から 2.2 Update 1 では `INDD"cards.txt"` を書きます。ここでもテキストの行にはプラットフォームの設定が必要です。ファイルの終わりでの `ACCEPT` は実行を止めます（`UDI078`）。プログラムが知っているレコードで入力を終えるか、`--unspecified UDI078=unguaranteed` を使ってください。この場合、項目は元の値のままです。
 - **変更が要らない場合：** プログラムにあるのが `DISPLAY … UPON CONSOLE` と、`ACCEPT … FROM CONSOLE` や `DATE` などだけの場合です。これらはそのファイルを使いません。
 - **符号は最後の数字に入ります。** 4.0 以降、これらの方言の `DISPLAY` は負の数をこのように表示します。`}` は負の 0、`J` から `R` は 1 から 9 です。符号を前に表示するには `DISPSIGN"SEP"` を加えます。
 
