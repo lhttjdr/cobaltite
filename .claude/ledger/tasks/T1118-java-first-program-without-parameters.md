@@ -2,7 +2,7 @@
 id: T1118
 title: Java goes on with empty parameters where run ends: the first program has USING and is run without them
 short: Java：首个程序缺少参数时应停止
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -73,6 +73,7 @@ Wrong result: Java exit 0, run ends with 'P is used, but the program was called 
 - 2026-12-29 23:59 → 2026-12-30 00:00 java-engineer (K3, K4)
 - 2026-12-30 00:08 → 2026-12-30 00:46 java-engineer (code of the looks; a stop by the usage limit is in it)
 - 2026-12-30 01:37 → 2026-12-30 02:38 java-engineer (code by the rule of round 10, on T1126, with the pool runs)
+- 2026-12-30 02:43 → (open) java-engineer (code review 2)
 
 ## Cases
 
@@ -255,3 +256,17 @@ T1118 round 8 and T1126 `known`, design: **RETURN** (points 1 to 3 block). Tried
 6. Small: the SUBTRACT of CALLS-1244 gives 2223 with the old subscript too, so it proves no turn. WHN-274 has one state for two answers: with this page MF and IBM are right (`Filled`), only GC stays `defect`; split it, and section 11 with it. The new zh and ja headings lack the `<a id>` which their neighbours have.
 **In order:** for arithmetic the two pages now say one thing, and I found no other sentence against it. `can_share` finds at least what `can_touch` does (read; parts which leave their item come with the joined `extent`). `run` gives the results of WHN-270 to 273, WHN-274 GC, CALLS-1231 and 1243 to 1245, 1247, 1248, and Java today fails as the rows say. MF of WHN-274 (23) is right by hand. Both messages and remedies are alike in en, zh and ja. Not tried: CALLS-1246, the program of 1249 as printed (its COMPUTE stops so in `run`), and IBM for most rows.
 For cases.md: "The old place of a receiver is found but not known, the new one is known, and the reverse"; "the sender of a later pair".
+
+## Review 7 (RETURN)
+
+T1118, code 2c732db52: **RETURN** (code 1 and 2, guide and texts 3 and 4). By reading. The programs were tried with `run` and Java of target/debug (Dec 29, older than this commit) and compiled with an older build (cobaltite of 02:17, library of Dec 28). The new Java was not built.
+1. **SET with several pointers gets no turn, without a word (missed before).** It is one `Operation::Point { to: [..] }`. `known` lists its receivers (when.rs:318), but `receivers()` (looks.rs:141) gives none for `Point`, and `point_to` (pointers.rs:304) never calls `shares_late`. `all_looked_at` does not see it. GC, and MF with NOP64: `SET Q1 TP(N + 1) TO NULL`, N PIC S9(9) COMP-5 redefines Q1, N = 3, `parm` of 14 characters. `run` shows null, set. Today's Java stops with "TP goes up to byte 40 … 16 bytes" (MF: 24), and the new lines stand at the same place. Correct it and add a row, or refuse it with a "Not yet" line.
+2. **The marks of INITIALIZE are forgotten after the statement, not at their operation (undefined.rs `undefined_after`, `Fill`; missed before).** calls.md "At a turn" wants `defines` behind the looks and no exception for INITIALIZE. IBM, READ of 3 bytes into 6, I = 2, `INITIALIZE T(I) I`: `run` goes on, today's Java stops with "a subscript of T is 0"; the new code writes the same line. If I ends as a valid number, the marks of the wrong item go. `carry` for REPLACING BY an item also stands at the end (by reading). Needs a row.
+3. **The guide is wrong about compiled programs (calls.md:267 and the table, zh, ja; same claim in design/calls.md "Not yet" and checks-of-operations.md step 1).**
+   - They refuse `rest = "unknown"` at the start: `not supported in compiled programs: …` (native/src/described.rs:329; tried with MF, IBM, GC). So they give none of the messages of the column "`run` and compiled programs". My first review asked for that wording; that was my error.
+   - The late sentence "stops at the first statement of the table also without such bytes" is bent to the output, and false. `COMPUTE C = 1 / K + E(K)`, compiled, shows size error and after, both without a description and with `rest = "spaces"`. Write what they do, with a compiled test. New memory of `CBL_ALLOC_MEM` in compiled programs: not tried.
+4. **The three new lines of differences.tsv give a false cause.** By their hashes all three are the second statement, `1 / K + TN(X)` (MF, IBM, GC), not one with a subscript 0. Compiled, it ends with "T is used, but the program was called without it". Use the cause of the lines above them.
+5. Small: 8 rows of CALLS-1243 to 1366 and 26 of WHN-150 to 278 are `ok` but still say what Java does "today"; that is now false.
+**No finding:** CALLS-1227 and 1208 are right, not bent. Each operation of MOVE, arithmetic, CHECKDIV"ACOS" and SET of numbers has its looks before it, bytes first, the sender before receiver 0; `known` alone gives the turns; other statements are outside by the page. The three corrected defects are right. Without USING there are no looks, and loop variables read by lambdas are fields. The four red-test causes fit the code. Apart from 3, en, zh and ja agree.
+For cases.md: "One operation with several receivers of another kind (pointers)"; "what a statement does to marks after it, when it changed the subscript"; "a claim about compiled programs is tried with a compiled program".
+Scratch: /tmp/claude-1000/s/880630107846/scratchpad/t1118r (n.cbl, b.cbl, g1.cbl, g6.cbl, h.py).

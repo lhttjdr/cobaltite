@@ -2,7 +2,7 @@
 id: T0964
 title: Micro Focus - registered points which vendor examples settle or narrow
 short: MF 示例已说明的未定点
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-oldcopy298
 branch: oldcopy298
 depends: [T1163]
 claims: [crates/cobaltite-rules/unspecified, crates/cobaltite-rules/directives/MF.toml, crates/cobaltite-grammars/src/dialects.rs, crates/cobaltite-parser/src, crates/cobaltite-core/src/trees.rs, crates/cobaltite-semantics/src/pro_cobol.rs, crates/cobaltite-semantics/src/resolve.rs, design/mf-oldcopy.md, design/cases/mf-oldcopy.tsv, docs/using/copybooks.md]
-progress: 60
+progress: 90
 batch: 298
 ---
 
@@ -20,6 +20,7 @@ batch: 298
 OLDCOPY (UDI031, HRLHLHEXAM06); 32767 + 1 in S9(4) COMP-1 of RM source gives -32768 (URR002, Upgrading to VC for VS 10.0 p. 113), we stop; the results of HRCDRHCDIR8R with 7.7 + 1 (UAR001: 9 8 / 8 8 / 8 7), refused by default today; DE-EDIT"1" (UDI033, HP system-reference-2-35); 9(13) BINARY(5) (UDT046, a community thread: decide whether it counts as evidence, see evidence.md); USQ089 (BKDBDBESQLS028); UDI077 (sources disagree). Execute what is settled by default, with the page in the test; narrow the text of the others. Evidence and program of each: /home/demo/.cobaltite/patches/examples/micro-focus.tsv and the task file of T0950. Try each on the newest build first (T0950 used an older one).
 
 ## Log
+- 2026-12-30 02:43 grammar-engineer: slice 1 committed, 39f6cf077 in oldcopy298 (T1163's 2a5dd1862 merged in 0f28c6d80); precheck against main: all 7 steps ok.
 - 2026-12-30 01:43 grammar-engineer: code of slice 1 (OLDCOPY) started from the passed design, on a05e0c86f of T1163.
 - 2026-12-30 internal-designer: design review 2: a COPY not applied is left to T1163, which has to be merged first; for 01 against 77 the reading goes past the end of the copybook; rows OLC-039, 095 to 098.
 - 2026-12-30 internal-designer: PM decision: host variables without OLDCOPY are T1165; the page has them in a section of their own, the slice marks the COPY which OLDCOPY did (`replaces_entry`).
@@ -36,9 +37,29 @@ OLDCOPY (UDI031, HRLHLHEXAM06); 32767 + 1 in S9(4) COMP-1 of RM source gives -32
 - 2026-12-29 08:43 → 08:59 manual-researcher
 - 2026-12-30 00:08 → 00:28 internal-designer
 - 2026-12-30 00:30 → 00:47 internal-designer (rework; a pause by the usage limit in it)
-- 2026-12-30 01:43 → (open) grammar-engineer
+- 2026-12-30 01:43 → 2026-12-30 02:43 grammar-engineer (60 min, with the correction of T1163 in it)
 
 ## Result
+
+**Slice 1, OLDCOPY (39f6cf077 in oldcopy298)**
+
+- Rows OLC-001 to 098 but 072 and 073 (T1165) have tests: 123 programs in source_cases.json (run; compiled and Java; check, lint and analyze), 7 tests in old_copy.rs, and guide_copybooks.rs runs the example and each of the 12 rows of the guide's table, before and after. The three with SQL which run (OLC-038, 071) are run only with `run`; compiled and Java stay `read` where a row has only such.
+- OLC-039 and 095 get T1163's message; OLC-096 has R6 alone.
+- Results of run: nothing changes beside T1163's.
+
+Design changed while coding, to be read again (design/mf-oldcopy.md):
+1. Step 1: `Start` is handed on by CopyInclude right behind the COPY statement and not put on the stack: a directive on the first line of the member ($SET, $IF, ++INCLUDE) came before it, and the stage did nothing (OLC-056, 080, 081).
+2. `native_binaries` keeps asking the first token of the clause: `copied_at` of the entry would have changed COMP5 of `01 X COPY M.` without OLDCOPY.
+3. The lists of DIALECT have NOOLDCOPY from level 12 on; those of level 11 for MF and IBM do not name it, and leave it.
+4. "To be changed with the code" is replaced by "Tests".
+5. options.md: the table of directives refused whole had no `USE`, which the list of the tests has; it is in now, 25.
+
+Found beside it, not changed:
+- `check`: `DEPENDING ON N OF G` is told as "G, the number of occurrences, must not be between …" (uncertain), a false finding on valid code, without OLDCOPY too (count_items.rs; named as known in source_cases.rs, OLC-022).
+- `check` reads debugging lines as comments WITH DEBUGGING MODE too, so it says "not defined" of an item in one, exit status 1 (OLC-082).
+- With PREFIXING or SUFFIXING on the COPY itself the remedy of R1, R2, R3 and R5 names the changed name (`==01 ZZOLD==`), and REPLACING cannot stand beside PREFIXING: the text of the design does not cover it.
+
+## Result of the reading (manual-researcher)
 
 **Counts** (batch293, 319 points of scope MF or RM): settled 14 (6 by manuals, 8 of the class library by the 1996 source), narrowed 31 (19 and 12), skipped 54 (batch 294: files, JSON, ACCEPT, library routines, giving and returning, locking and file tuners), still open 220. The open ones are of two kinds: compared with the 12.0 page without an answer (directives, OpenESQL, DISPLAY, XML, calls, USE, VALUE, USAGE), or not read again because no ordinary program meets them (bit data, BASIS, the window syntax, convention 1024, RM/COBOL, run-time tuners, SymbolTable and Filename).
 IDs without an edition are Visual COBOL 12.0. "Today" is the older main binary; try the newest build first.
