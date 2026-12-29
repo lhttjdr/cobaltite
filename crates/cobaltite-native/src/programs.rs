@@ -34,6 +34,10 @@ impl Named for ProgramMeta {
         self.unit == crate::UnitMeta::Program
     }
 
+    fn is_function(&self) -> bool {
+        self.unit == crate::UnitMeta::Function
+    }
+
     fn entries(&self) -> Vec<&str> {
         self.entries.iter().map(String::as_str).collect()
     }
@@ -311,11 +315,22 @@ impl Ctx {
 /// Which program the name in an item stands for in program `caller`, or -1 for none. A name of
 /// several programs ends the run, and so do bytes which are no character of the encoding of the
 /// source: `what` is the text which says where the name is, as "the name of the program in NAMED".
+/// [MF] The name of a function of the source ends it as well (UCA079); `is_cancel` tells CANCEL from CALL.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_find_program(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, what: u32) -> i32 {
+pub unsafe extern "C" fn cbl_find_program(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, is_cancel: bool, what: u32) -> i32 {
     let library = ctx.meta.programs[caller as usize].library;
     let name = ctx.name_as_in_item(bytes(name, len), library, |c| c.text(what).to_string());
-    ctx.find_program(caller, &name, is_dynamic).map_or(-1, |id| id as i32)
+    if let Some(id) = ctx.find_program(caller, &name, is_dynamic) {
+        return id as i32;
+    }
+    let all = &ctx.meta.programs;
+    let from = &all[caller as usize];
+    if programs::is_function_named(all, &name, |i| all[i].source == from.source) {
+        if let Err(text) = programs::function_called(if is_cancel { "CANCEL" } else { "CALL" }, &name, &from.unspecified) {
+            ctx.fail(&text);
+        }
+    }
+    -1
 }
 
 /// [MF] Which entry point the name in an item stands for, if no program has it: the program in

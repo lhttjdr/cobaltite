@@ -429,5 +429,31 @@ values = ["own-until-set"]
 value = "own-until-set"
 why = "each parameter has its own argument until a statement gives an address, which all records of the storage then have; with STICKY-LINKAGE their link is that of the parameter"
 
+[UCA079]
+name = "unspecified.calls.call-of-a-user-function-mf"
+class = "unknown"
+scope = "MF"
+what = "a CALL or CANCEL of the name of a user function"
+searched = "docs/evidence/micro-focus.md#mf-user-functions: CALL and CANCEL name programs (HRLHLHPDF804), and a function is activated by a reference to it (HRLHLHPDFX08); no page tells whether a CALL finds it"
+
+[UCA080]
+name = "unspecified.calls.program-and-user-function-of-one-name-mf"
+class = "unknown"
+scope = "MF"
+what = "one name for a program and a user function of a source"
+searched = "docs/evidence/micro-focus.md#mf-user-functions: no page allows or excludes it (HRLHLHPDFX08, HRLHLHPDF206), nor tells which of them CALL and a reference then take"
+
+[UCA081]
+name = "unspecified.calls.user-function-without-a-result-mf"
+class = "unknown"
+scope = "MF"
+what = "the returning item of a user function to which nothing has given a value in the activation"
+searched = "docs/evidence/micro-focus.md#mf-user-functions: the returning item is in the storage of the source element which refers to the function (HRLHLHDPF602, HRLHLHCPRO01U052); no page tells what it has at first, nor whether it keeps the result of the activation before"
+values = ["empty"]
+
+[UCA081.unguaranteed]
+value = "empty"
+why = "a numeric item has zero, others have spaces, in each activation"
+
 [retired]
 UCA043 = "CBL_TOUPPER or CBL_TOLOWER with a length over the end of the item: settled by the page of C$TOUPPER, which calls them and checks no size (BKPPPPLIBRS092), so the bytes behind the item change"

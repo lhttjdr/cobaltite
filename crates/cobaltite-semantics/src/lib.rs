@@ -74,6 +74,7 @@ mod texts;
 pub mod texts_as_numbers;
 mod types;
 mod uses;
+pub mod user_functions;
 pub mod with_data;
 mod xml_syntax;
 #[cfg(test)]
@@ -338,6 +339,8 @@ pub struct Program {
     pub index_uses: Vec<Use>,
     /// Its CALL statements, and those commands of CICS which do the same.
     pub calls: Vec<calls::Call>,
+    /// [MF] Its references to functions of the user, in the order of the source.
+    pub activations: Vec<user_functions::Activation>,
     /// The programs whose address its SET ... TO ENTRY statements take.
     pub addressed: Vec<calls::Addressed>,
     /// Where others can call it.
@@ -1138,6 +1141,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     model.source_bytes = options.source_bytes.clone();
     build::programs(tree, &mut model, &options.rules, &options.directives, options.byte_order_mark, options.encoding.as_deref());
     table_elements::to_elements(&model);
+    user_functions::names(&mut model);
     skipped_clauses(tree, &mut model);
     cobsql::refuse(&mut model, tree, &options.directives);
     let mut areas_comp5 = Vec::new();
@@ -1160,6 +1164,8 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     xml_syntax::check(&mut model, tree);
     invoked::check(&mut model);
     prototypes::check(&mut model);
+    user_functions::check(&mut model, options);
+    user_functions::check_programs(&mut model);
     address_size::tell_return_code_digits(&mut model);
     // Pro*COBOL: WHENEVER holds to the end of the source file, across program units (G 8-15, E-69).
     let whenevers = options.pro_cobol.then(|| pro_cobol::whenevers(tree));

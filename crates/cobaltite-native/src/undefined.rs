@@ -265,6 +265,15 @@ pub unsafe extern "C" fn cbl_defines(ctx: *mut Ctx, ptr: *const u8, len: u64) {
     (*ctx).undefined.defines(ptr, len);
 }
 
+/// [MF] The item for the result of a function of the user, which is activated next: it has no value until the function gives it one
+/// (UCA081). `text` tells so.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_no_value(ctx: *mut Ctx, ptr: *const u8, len: u64, text: u32) {
+    let ctx = &mut *ctx;
+    let text = ctx.text(text).to_string();
+    ctx.undefined.mark_point(ptr, len, "UCA081", &text, false);
+}
+
 /// [MF] HOSTFD (HRCDRHCDIR8S): the marks of READ and ACCEPT ... FROM ENVIRONMENT in this range are
 /// forgotten; those of nothing filled since OPEN stay.
 #[no_mangle]

@@ -11,7 +11,7 @@ use cobaltite_semantics::{Definition, ProgramId, Target};
 use crate::length::Length;
 use crate::lower::Lowerer;
 use crate::rules::most_digits;
-use crate::syntax::{error, nodes, only, only_of, parts, text_of, unsupported, upper, Result};
+use crate::syntax::{error, nodes, only, only_of, parts, shortened, text_of, unsupported, upper, Result};
 use crate::*;
 
 type Part = crate::syntax::Part;
@@ -207,6 +207,14 @@ impl Lowerer<'_> {
         if let Some(value) = self.section_value(node) {
             return Ok(value);
         }
+        if let Some(result) = self.activated_place(node) {
+            let place = result?;
+            // A class condition is of an item, and a numeric function stands in arithmetic expressions only, as an intrinsic one.
+            if matches!(&*place.kind, Kind::Number(_)) {
+                return error(node, format!("not supported: {}, which gives a number, outside an arithmetic expression (HRLHLHCLANU045F004, HRLHLHPDF60H); MOVE its result to a numeric item in a statement before, and use the item", shortened(node)));
+            }
+            return Ok(place);
+        }
         if let Some(counter) = linage_counter(node) {
             return self.linage_counter(&counter);
         }
@@ -226,27 +234,36 @@ impl Lowerer<'_> {
             self.needs_pointers(&name.node)?;
         }
         if let Some(m) = name.modifier {
-            let dbcs = match *place.kind {
-                Kind::Dbcs(space, _, code) => Some((space, code)),
-                _ => None,
-            };
-            let is_wide = dbcs.is_some() || place.kind.is_national();
-            if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_)))
-                || matches!(&*place.kind, Kind::Pointer(_))
-                || is_floating(&place)
-            {
-                return error(&m, format!("{} has no characters to take a part of", place.name));
-            }
-            let mut part = crate::Part { width: if is_wide { 2 } else { 1 }, ..self.modifier(&m)? };
-            part.can_leave_item = self.can_leave_item(&place, &part);
-            place.part = Some(Box::new(part));
-            place.kind = Rc::new(match dbcs {
-                Some((space, code)) => Kind::Dbcs(space, cobaltite_runtime::DbcsForm::Left, code),
-                None if is_wide => Kind::National,
-                None => Kind::Text,
-            });
+            place = self.with_part(place, &m)?;
         }
         self.with_length(place, length, &name.node)
+    }
+
+    /// The part of `place` which the reference modifier `m` takes.
+    pub(crate) fn with_part(&self, mut place: Place, m: &Rc<Tree>) -> Result<Place> {
+        let dbcs = match *place.kind {
+            Kind::Dbcs(space, _, code) => Some((space, code)),
+            _ => None,
+        };
+        let is_wide = dbcs.is_some() || place.kind.is_national();
+        if matches!(&*place.kind, Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_)))
+            || matches!(&*place.kind, Kind::Pointer(_))
+            || is_floating(&place)
+        {
+            return error(m, format!("{} has no characters to take a part of", place.name));
+        }
+        let mut part = crate::Part { width: if is_wide { 2 } else { 1 }, ..self.modifier(m)? };
+        part.can_leave_item = self.can_leave_item(&place, &part);
+        if part.can_leave_item {
+            self.check_part_of_function(&place.name, m)?;
+        }
+        place.part = Some(Box::new(part));
+        place.kind = Rc::new(match dbcs {
+            Some((space, code)) => Kind::Dbcs(space, cobaltite_runtime::DbcsForm::Left, code),
+            None if is_wide => Kind::National,
+            None => Kind::Text,
+        });
+        Ok(place)
     }
 
     /// What an argument of a function stands for, if it has the subscript ALL.
@@ -879,6 +896,14 @@ impl Lowerer<'_> {
     pub fn value(&self, node: &Rc<Tree>) -> Result<Value> {
         if let Some(value) = self.section_value(node) {
             return Ok(Value::Operand(Operand::Item(value)));
+        }
+        if let Some(result) = self.activated_place(node) {
+            let place = result?;
+            // The number of a function is an expression and no item, as that of an intrinsic one: MOVE and conditions ask for that.
+            return match &*place.kind {
+                Kind::Number(_) => self.number_of(Value::Operand(Operand::Item(place)), node).map(Value::Expression),
+                _ => Ok(Value::Operand(Operand::Item(place))),
+            };
         }
         if let Some(special) = self.function_value(node).or_else(|| self.length_of(node)) {
             return special;

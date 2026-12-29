@@ -62,6 +62,8 @@ repeated-parameters = "point"
 most-parameters = 62
 # HRLHLHDDGI01U914, HRCDRHCDIR2O.
 call-program = "data-general"
+# HRLHLHPDFX08, HRLHLHPDF206.
+user-functions = true
 
 # "For MF only: It must not be DBCS" (LENGTH, language-reference-48.htm of COBOL 3.2, Issue 14), only there.
 [since."COBOL-3.2"]
@@ -95,10 +97,14 @@ rm-file-statuses-told = true
 ms-comp-0-digits = 5
 # HRLHLHEDBC01S010.
 nchar-figurative-constants = false
+# HRCDRHCDIR6Q; before it is the point UDI073.
+ssrange-2-checks-parts = true
 
 # Cumulative Changes 10.0, p. 22.
 [since."VC-9.0"]
 colons = "names"
+# qve1742953075164 of 12.0.
+user-functions-with-entcobol = true
 
 # With subscripts, and pointers before it (Cumulative Changes 12.0, p. 32).
 [since."level 23"]

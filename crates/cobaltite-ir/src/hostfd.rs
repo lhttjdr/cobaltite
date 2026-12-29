@@ -375,6 +375,7 @@ pub fn end_files(program: &Program, end: &End) -> Vec<(FileId, String)> {
                 places.push(p);
             }
         }
+        End::Activate { .. } => places.extend(crate::undefined::call_uses(program, end)),
         End::Cics { .. } | End::Dli { .. } | End::Invoke(_) => places.extend(special_end_places(end).unwrap_or_default()),
         End::Leave { given, .. } | End::Stop { given } => places.extend(given.iter()),
     }
@@ -505,7 +506,7 @@ pub(crate) fn refuse_in_blocks(l: &mut Lowerer<'_>) {
             End::Branch { condition, .. } => {
                 refuse_condition_addresses(&l.files, condition, &block.end_position, tail, &mut errors);
             }
-            End::Call { arguments, .. } => {
+            End::Call { arguments, .. } | End::Activate { arguments, .. } => {
                 if let Some((p, f)) = arguments
                     .iter()
                     .filter(|a| matches!(a.passing, Passing::Reference) && !a.is_copy)

@@ -247,6 +247,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA066` | `unspecified.calls.parameter-named-twice-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA067` | `unspecified.calls.parameter-beside-redefined-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA078` | `unspecified.calls.address-beside-redefined-parameters` | unknown | MF, IBM | refuse, unguaranteed |
+| `UCA079` | `unspecified.calls.call-of-a-user-function-mf` | unknown | MF | refuse |
+| `UCA080` | `unspecified.calls.program-and-user-function-of-one-name-mf` | unknown | MF | refuse |
+| `UCA081` | `unspecified.calls.user-function-without-a-result-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -841,6 +844,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `unguaranteed`：每个形参使用自己的实参，直到某个语句给出地址；此后该存储的所有记录都在这个地址。首部有多个这样的形参时，Java 在每个级别都拒绝。
   - 使用 Micro Focus 的 `STICKY-LINKAGE` 时，一个形参就够了：不在 `USING` 之后的记录保留其链接（HRCDRHCDIR6S），又与形参是同一个存储（HRLHLHPDF40K）。两者都使用，或只读取地址而没有语句给出地址时，会询问该点。`unguaranteed`：两者都使用形参的链接。
   - 有多个形参时，对这样的记录使用 `BY REFERENCE ADDRESS OF`，或用 `EXEC CICS` 的选项设置其地址，在每个级别都拒绝。
+- `UCA079` 至 `UCA081`（MF）：用户函数，即 `FUNCTION-ID`。处理办法见[用户函数](using/functions.md#没有页面说明的点)。检索记录见[证据](../evidence/micro-focus.md#mf-user-functions)。
+  - `UCA079`：对函数的名字使用 `CALL` 或 `CANCEL`（HRLHLHPDF804、HRLHLHPDFX08）。用字面量时在运行之前拒绝，用数据项时在该语句处拒绝。没有级别接受它。
+  - `UCA080`：同一源文件中的程序和函数同名（HRLHLHPDFX08、HRLHLHPDF206）。在运行之前拒绝。没有级别接受它。
+  - `UCA081`：查看函数的返回项，而本次激活中还没有任何语句给它赋值（HRLHLHDPF602、HRLHLHCPRO01U052）。`unguaranteed`：数值项为零，其他项为空格。编译的程序也是如此；Java 不支持用户函数。
 - `UCI001` 至 `UCI052`（CICS）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。
   - 使用 `--unspecified unguaranteed`（或 `measured`）时 CICS 的点仍然拒绝：运行时发现的点给出 `refuse` 级别的文本，降低时发现的点说明请求了该级别但没有记录的选择（或没有可实测的来源），两者都以 “no level accepts it” 结尾（`cics_points_are_refused_at_every_level`）。

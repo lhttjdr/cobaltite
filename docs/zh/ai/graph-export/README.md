@@ -608,6 +608,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `use-global`：内含程序的输入输出语句，外层程序的 USE GLOBAL 过程可能处理它（HRLHLHPDFC0C）：没有到该过程的 `declarative` 边，也没有经过它的 `REACHES`；
   - `use-reporting`：会执行 USE BEFORE REPORTING 过程的 GENERATE 或 TERMINATE（HRLHLHRWRI11）：没有到该过程的边，也没有经过它的 `REACHES`；
   - `not-found`：被调程序不在项目里的 CALL；
+  - `user-function`：引用用户函数（Micro Focus 的 `FUNCTION-ID`）的语句：没有到该函数的边，也不说明函数如何改变它的实参；
   - `address`：把某项的 ADDRESS 设为不可知的地址的 SET，以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE，或给它地址的 EXEC CICS：此后用它的名字读写的是哪个项，图中没有（[数据流](#数据流)）。在 Pro\*COBOL 中还有使用 SQLDA 的语句，以及使用 REF、或描述符可能带 REF 而名称在数据项中的语句；
   - `oraca-text`：有 ORACA=YES 时，OPEN、CLOSE、ROLLBACK 这样的语句，没有手册页说明 ORACA 是否保存它的文本（8-20）；
   - `alias`：CALL 把 GLOBAL 或 EXTERNAL 项传给一个也用自己的名字使用它的程序，或 CALL、INVOKE 在两处传递同一存储：可能用一个名字写、用另一个名字读，而 `REACHES` 中没有（[数据流](#数据流)）；
@@ -639,6 +640,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | --- | --- | --- |
 | 可能超出连接节数据项的 `L(1:N)`（Micro Focus） | 不说明 | 该语句的 `unknown` 中有 `linkage-memory` |
 | 数据项传给 `CALL`、方法、按引用的节或用户函数，或取其 `ADDRESS OF`，它的存储中还有其他数据项，并且项目中有内容可能越出数据项（Micro Focus） | 不说明 | 该语句和其他数据项的 `unknown` 中有 `linkage-memory` |
+| 引用用户函数，即 `FUNCTION-ID`（Micro Focus） | 不说明 | 语句的 `unknown` 中有 `user-function`，按引用传递的实参为 `update` |
 
 格式 24 把 Oracle 语句中的密码写作 `***`（[密码](#密码)），另有下面第二个表中的差别。
 

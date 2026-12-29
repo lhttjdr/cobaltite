@@ -112,6 +112,7 @@ impl Machine<'_> {
             let width = if national { 2 } else { 1 };
             let written = target.start + at * width..target.start + s.at * width;
             self.memory.wrote(written.clone());
+            self.undefined.defines(written.clone());
             if !self.unknown.is_empty() {
                 self.unknown.put(&taken, written);
             }

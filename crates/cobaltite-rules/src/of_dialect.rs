@@ -241,6 +241,9 @@ of_dialect! {
     repeated_parameters: RepeatedParameters = "repeated-parameters", RepeatedParameters::read;
     most_parameters: Option<u32> = "most-parameters", most;
     call_program: CallProgram = "call-program", CallProgram::read;
+    user_functions: bool = "user-functions", yes_or_no;
+    user_functions_with_entcobol: bool = "user-functions-with-entcobol", yes_or_no;
+    ssrange_2_checks_parts: bool = "ssrange-2-checks-parts", yes_or_no;
 }
 
 /// The values of a file, or of an entry of its `since`, by their keys.

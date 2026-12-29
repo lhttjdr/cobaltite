@@ -3080,6 +3080,8 @@ fn is_told_apart(program: &ir::Program, n: usize) -> bool {
             End::Perform { first, .. } => vec![*first],
             End::Return { procedure, next } => after.get(procedure).into_iter().flatten().copied().chain([*next]).collect(),
             End::Call { then, otherwise, .. } => otherwise.iter().copied().chain([*then]).collect(),
+            // Refused before.
+            End::Activate { then, .. } => vec![*then],
             End::Invoke(i) => i.otherwise.iter().copied().chain([i.then]).collect(),
             End::Leave { or, .. } => or.iter().copied().collect(),
             End::Stop { .. } => Vec::new(),

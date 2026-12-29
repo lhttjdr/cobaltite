@@ -447,6 +447,13 @@ impl Display for End {
                 write!(f, ", then {then}")?;
                 optional(f, "or", otherwise)
             }
+            End::Activate { function, arguments, result, then } => {
+                write!(f, "activate {function} (")?;
+                for (i, a) in arguments.iter().enumerate() {
+                    write!(f, "{}{}{}", if i == 0 { "" } else { ", " }, if a.is_copy { "a copy, " } else { "" }, a.place)?;
+                }
+                write!(f, ") giving {result}, then {then}")
+            }
             End::Cics { command, then } => write!(f, "cics {}, then {then}", command.text),
             End::Dli { command, then } => write!(f, "dli {}, then {then}", command.text),
             End::Invoke(i) => {

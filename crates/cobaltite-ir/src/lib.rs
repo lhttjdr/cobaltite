@@ -15,6 +15,7 @@ mod checks;
 pub mod hostfd;
 pub mod programs;
 pub mod undefined;
+pub mod activations;
 pub mod unknown;
 pub mod unused_half;
 mod bits;
@@ -949,6 +950,10 @@ pub enum End {
     /// Goes to `then` when the program comes back, and to `otherwise` if it
     /// cannot be called. Without that it is an error. `convention`: [MF] see [`returning_first`].
     Call { program: Operand, arguments: Vec<Argument>, returning: Option<Returning>, convention: Convention, then: BlockId, otherwise: Option<BlockId> },
+    /// [MF] A reference to a function of the user ([`Unit::Function`], by its name): goes to `then` when the function comes back, whose
+    /// returning item is `result`. An end of its own, as nothing of what a CALL can reach, as a library or a name in an item, is for it
+    /// (HRLHLHCLANU045F004).
+    Activate { function: String, arguments: Vec<Argument>, result: Place, then: BlockId },
     /// EXEC CICS. Goes to `then` if it does not go elsewhere.
     Cics { command: Box<Cics>, then: BlockId },
     /// EXEC DLI. Goes to `then` if it does not go elsewhere.

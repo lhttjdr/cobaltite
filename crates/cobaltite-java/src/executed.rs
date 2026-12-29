@@ -191,6 +191,8 @@ fn blocks_from(p: &ir::Program, first: BlockId, last: ProcedureId) -> BTreeSet<B
                     vec![x.ask, x.done]
                 }
                 End::Call { then, otherwise, .. } => otherwise.iter().copied().chain([*then]).collect(),
+                // Refused before.
+                End::Activate { then, .. } => vec![*then],
                 End::Invoke(i) => i.otherwise.iter().copied().chain([i.then]).collect(),
                 End::Leave { or, .. } => or.iter().copied().collect(),
                 End::Stop { .. } => Vec::new(),

@@ -2556,7 +2556,7 @@ No page of Micro Focus forbids it. IBM's rule, that every program must use `ADVA
 
 ## Micro Focus: user functions, FUNCTION-ID
 
-The pages settle definition, reference, arguments and state. They also settle that a function behind a decided condition is not activated. They do not tell whether `RETURN-CODE` changes, what the returning item has before it is set, nor which value an item has beside a function that changes it.
+The pages settle definition, reference, arguments and state. They also settle that a function behind a decided condition is not activated. They do not tell whether `RETURN-CODE` changes, what the returning item has before it is set, nor which value an item has beside a function that changes it. Two pages differ on how often `EVALUATE` evaluates its subject.
 
 - **Definition:** HRLHLHPDFX08, HRLHLHPDF101 and HRLHLHDPF602 of Enterprise Developer 7.0; `bja1742953035079` and `rxe1765796229471` of Visual COBOL 12.0. "The RETURNING phrase must be specified in a function definition"; up to 62 parameters.
 - **The name:** "must be either the name of the containing function definition or declared in the Repository paragraph of that or a containing source element" (HRLHLHCLANU013; `yga1742953018859`). HRLHLHPDF206 wants the definition "specified previously in this compilation group", else the external repository.
@@ -2570,6 +2570,9 @@ The pages settle definition, reference, arguments and state. They also settle th
   - The feature table of the Compatibility Guide (compatibility-guide-97 of HP MPE/iX 5.0, features since LEVEL II COBOL) says it outright: "Conditional expressions evaluated left-to-right" and "Conditional exps: evaluation ends when value found".
   - The class library of Personal COBOL 1.1 (1996) relies on it: `until i = zero or instancedata(i:j) not = space` in picx.cbl, and the same form in behavior.cbl, comp5.cbl and systemd.cbl.
   - "Short-circuit Evaluation" of Enterprise Developer is about Open PL/I and is no evidence.
+- **Operands of one expression:** no order is told. "From left to right" is said of "consecutive operations of the same hierarchical level" (`ifj1742953045882` of 12.0), and of the arguments of a function. All pages of Visual COBOL 12.0 were searched for "order of evaluation", "side effect" and "unspecified": only conditions have an order.
+- **Receivers which are operands:** `ADD` adds the sum "to the current value of identifier-2" (`aik1742952402134` of 12.0), and statements with several results are an initial evaluation, then "a sequence of statements" from left to right (`uuc1742953047803`).
+- **`EVALUATE`:** each subject and object is "evaluated and assigned" a value (HRLHLHPDF903 of Enterprise Developer 7.0). `vir1742952952903` of 12.0 says that it is compiled into "a series of IF ... ELSE IF", where "the value of the expression is derived separately for each WHEN clause".
 - **Releases:** the same rules are in the Japanese manual of Visual COBOL 2.3 U2 (HRLHLHCLANU045F004, HRLHLHPDF206, HRLHLHPDFX08, HRLHLHDPF602, HRLHLHPDF620, HRLHLHPDF907, HRLHLHPDFA02, HRLHLHPDF804). The paragraph is in lrpdfx of Net Express 3.1 and Server Express 2.0, not in that of Net Express 3.0, Server Express 1.0 or Object COBOL 4.1.
 - **Examples of the vendor:**
   - `usedef` (`qve1742953075164`) prints "Current balance = 000.010" for `PIC 999V999`, which has no point in `DISPLAY`. No second example shows a result.

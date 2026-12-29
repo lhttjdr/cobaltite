@@ -1,17 +1,116 @@
 # User functions of Micro Focus
 
-What a function defined by `FUNCTION-ID` does, and a reference to it, where both are in one source, in run and in compiled programs. Not yet built: such a source ends with "ADDUP is not a program". Cases: [cases/mf-user-functions.tsv](cases/mf-user-functions.tsv). Sources: [search record](../docs/evidence/micro-focus.md#mf-user-functions).
+What a function defined by `FUNCTION-ID` does, and a reference to it, where both are in one source. Slice 1 is built, but MUF-298 waits for the point of the contents of new memory; the gate refuses the forms of the others. Cases: [cases/mf-user-functions.tsv](cases/mf-user-functions.tsv). Sources: [search record](../docs/evidence/micro-focus.md#mf-user-functions).
+
+A reference that is executed is called an **activation**, as in the manual.
 
 ## Purpose and limits
 
 - The function stands in front of the units that refer to it; no external repository is needed then (HRLHLHPDF206).
 - From Net Express 3.1 and Server Express 2.0 on. The main rows run at Visual COBOL 2.3 U2 and 12.0, whose pages have the same rules; `run` has no storage rules for Net Express 3.1 and Server Express 2.0, so these two are checked only. Other dialects have rules of their own, which are not here.
+- Run and compiled programs do the same. Java refuses such a source.
+
+It is built in five slices. Each can be coded and tested alone, in this order; the last one needs the page `evaluate-when.md`, which is about when a statement finds its operands.
+
+| Slice | What | Rows |
+| --- | --- | --- |
+| 1 Core | Definition, names, arguments by reference and by content, result, state, end. One reference in a statement, also in `IF` with one simple condition | 97 rows: MUF-001 to 008, 010 to 013, 015, 020 to 022, 024 to 038, 040 to 042, 048, 049, 053, 058, 059, 061 to 066, 069, 070, 072 to 074, 076, 084, 085, 088 to 090, 093 to 096, 113, 129, 130, 140, 147 to 149, 241, 251, 271, 274, 277 to 285, 290, 294, 296 to 299, 301 to 311 |
+| 2 Order | A reference beside another one, inside another one, or beside an operand that the function can reach; `CALL`, `EXTERNAL`, files and `RETURN-CODE` in a function | 44 rows: MUF-075, 077 to 079, 081, 082, 103, 104, 112, 114, 131 to 133, 143, 226 to 233, 236, 239, 240, 245 to 247, 252 to 260, 264, 275, 276, 289, 291, 292, 300 |
+| 3 Forms | `BY VALUE`, groups, more kinds of arguments and results, the other statements, lint, graph | 73 rows: MUF-009, 014, 016 to 019, 023, 039, 043 to 047, 050 to 052, 054 to 057, 060, 067, 068, 086, 087, 091, 092, 097 to 100, 105 to 107, 115 to 118, 120 to 128, 134 to 139, 141, 142, 144 to 146, 237, 238, 242 to 244, 261 to 263, 265 to 268, 286, 288, 295 |
+| 4 Conditions | `AND`, `OR`, `NOT`, abbreviated conditions, `EVALUATE`, `PERFORM UNTIL`, `SEARCH WHEN`, coverage of conditions | 17 rows: MUF-071, 080, 083, 108 to 111, 119, 234, 235, 248 to 250, 269, 270, 287, 293 |
+| 5 Receivers | A function in the subscript, position or length of a receiver, and the sender beside it | 5 rows: MUF-223 to 225, 272, 273 |
+
+**One gate refuses what a slice leaves out,** in `user_functions.rs`. It is a list of what is **taken**; what is not on it is refused before the run as not yet, with the name of the function, of the form, and the remedy. Two forms do not come to it, as the grammar does not have them and the parser refuses them in its own words: a program contained in a function (MUF-021), and an empty bracket behind `FUNCTION name` (MUF-281). The guide names their causes. So a form that nobody thought of is refused too, and a slice never runs one whose rows are still to come. Each slice adds to the list and takes the forms from the gate rows.
+
+### What slice 1 takes
+
+| Where | Taken |
+| --- | --- |
+| `FUNCTION-ID` | The name alone; `END FUNCTION` with the same name |
+| `REPOSITORY` | `FUNCTION name`, once, of a function in front. An entry for an intrinsic function whose name no function of the source has stays as it is |
+| Header | `USING` with at most 62 parameters by reference, each an item of level 01 or 77 in `LINKAGE`; `RETURNING` with one |
+| Data of the function | `WORKING-STORAGE` and `LINKAGE`, without `EXTERNAL`, `GLOBAL`, pointers and files; not with the call convention 1024 of `DEFAULTCALLS` (MUF-311) |
+| Statements of the function | `ADD`, `ALTER`, `COMPUTE`, `CONTINUE`, `DISPLAY` on the console, `DIVIDE`, `EVALUATE`, `EXIT`, `GO TO`, `GOBACK`, `IF`, `INITIALIZE`, `INSPECT`, `MOVE`, `MULTIPLY`, `PERFORM`, `SEARCH`, `SET` of an index or a condition, `STOP RUN` without a value, `STRING`, `SUBTRACT`, `UNSTRING`; no special register, no `DECLARATIVES` |
+| Parts of its `LINKAGE` items | Those which cannot end behind the item: without a length, or with numbers that stay within it. `P (1:N)` is not taken (MUF-290), unless the function has `SSRANGE"2"` or `"3"` (MUF-297) |
+| Its other `LINKAGE` items | One which redefines a parameter and is not longer (MUF-296, 299). A table there has a subscript which is a number, or is checked: not `NOBOUND` with `NOBOUNDOPT` (MUF-299) |
+| Parameters | Elementary: a number without editing in `DISPLAY`, `COMP`, `COMP-3` or `COMP-5`, or `PIC X`; without `SIGN`, `BLANK WHEN ZERO`, `JUSTIFIED`. No two of them, nor one and the returning item, have the same storage by `REDEFINES` (MUF-294) |
+| Arguments | As many as parameters, or fewer: an item of `WORKING-STORAGE` of the same unit, also with a subscript; a literal, a figurative constant, a constant of level 78, an arithmetic expression, an intrinsic function |
+| Result | A number in `DISPLAY` without `SIGN` and editing, or `PIC X`; a reference modifier behind the arguments for `PIC X`. A number is an expression where it stands, as that of an intrinsic function: only a numeric or numeric-edited item gets it by `MOVE`, and it is neither compared with characters nor in a class condition (MUF-304 to 307) |
+| Statement with the reference | `ADD`, `COMPUTE`, `DISPLAY`, `DIVIDE`, `MOVE`, `MULTIPLY`, `SUBTRACT`, without `ON SIZE ERROR`; `IF` with one simple condition |
+| Place in it | A sent operand, or a part of an arithmetic expression; not in a subscript, a reference modifier or an argument |
+| Neighbours | One reference in the statement, and nothing beside it that the function can reach, as below |
+| Unit with the reference | Outside `DECLARATIVES`, in a program without `SORT` and `MERGE`; `run` and `compile` without coverage; not in `cobaltite test` |
+
+**What the function can reach** is asked of the storage: `can_share` of the operand with each argument by reference, not whether the operand is an argument. So an item that redefines the argument, a group around it and `T (J)` beside `T (I)` are reached. An operand in `LINKAGE` always counts as reached. The function has no `CALL`, `EXTERNAL` item or address in slice 1, and nothing which can go beyond a parameter, so nothing else is.
+
+- **A part such as `P (1:N)` goes on in the storage behind the parameter,** to the end of the level 01 of the argument (HRLHLHEXAM04, [mf-linkage-parts.md](mf-linkage-parts.md)). So a neighbour of the argument can change, which a comparison with the argument alone does not see. Slice 1 refuses a function with such a part. From slice 2 on the function reaches the whole level 01 of each argument by reference if it, or a program which it passes the parameter to, has such a part or this is not known (MUF-291, 292).
+- **An item which redefines the parameter and is longer, and a table without a check of its subscripts, go on there too** (MUF-299, 300). `can_leave_item` tells neither, so one question, `can_leave_parameter`, has all three. With `NOBOUND` and `NOBOUNDOPT` a subscript in the statement with the reference can reach what its table does not show, so slice 1 takes only numbers as subscripts there.
+- These entries of the gate are asked when the units are lowered, as they need places; that is before the run too.
+- **`SSRANGE"2"` in the function is the way out for a part,** and the message names it: the end of the part is checked then (HRCDRHCDIR6Q). It checks every part in the function. Before 3.0 the value is refused (`UDI073`), so there the message names a table on the parameter, `01 V REDEFINES P. 05 C PIC X OCCURS n.` with `C (I)`, whose subscript is checked (MUF-302, 303). `SSRANGE"2"` does not help for a longer item or a table; there the message names a shorter description, and `BOUND`.
+- **An error of the source is told before the gate:** two descriptions that differ, such as `PIC X(4)` for `PIC X(4) JUSTIFIED` (MUF-041), have the message of the page.
+- **A sent operand** that is reached is refused (MUF-278), also one in a subscript or a reference modifier. The arguments of the function itself are none: their places are fixed when they are evaluated (MUF-048, 053).
+- **A receiver** is refused if it is an operand too and is reached (`ADD F (X) TO X`), or if what tells where it is, or how long, is reached (`MOVE F (I) TO T (I)`, `COMPUTE T (I) = F (I)`): MUF-279. One that is only stored into is taken: `COMPUTE X = F (X)` stores after the function came back (MUF-130).
+
+### Which row refuses what
+
+Each row of a later slice is refused in slice 1 by one row of the gate, or is about an analysis:
+
+| Row | It refuses | Rows of later slices |
+| --- | --- | --- |
+| MUF-084 | a function which refers to itself | 091 |
+| MUF-251 | conditions, up to slice 4 | 071, 080, 083, 110, 111, 119, 234, 235, 248 to 250, 269, 270, 287, 293 |
+| MUF-271 | a function where a receiver is, up to slice 5 | 223 to 225, 272, 273 |
+| MUF-274 | statements and data of the function | 075, 077 to 079, 103, 104, 112, 114, 143, 233, 236, 258, 276 |
+| MUF-277 | a second reference | 082, 226 to 231, 239, 247, 252 to 257, 261, 275, 289 |
+| MUF-278 | an operand which is reached | 081, 232, 245, 246, 259 |
+| MUF-279 | a receiver which is reached | 131 to 133, 260 |
+| MUF-280 | definition and name | 009, 014, 016 to 019, 060, 086, 087, 244, 265, 266 |
+| MUF-281 | parameters and arguments | 023, 039, 043 to 047, 050 to 052, 054 to 057, 092, 105 to 107, 242, 243, 262, 263 |
+| MUF-282 | results | 067, 068, 125, 134 to 139, 237, 238 |
+| MUF-283 | the statement and the place in it | 115 to 118, 120 to 124, 126 to 128, 240, 264, 267, 268, 288 |
+| MUF-284 | the unit with the reference | 100, 141, 142 |
+| MUF-290 | a part of a parameter which can go beyond it | 291, 292 |
+| MUF-294 | two parameters with one storage | 295 |
+| MUF-299 | a longer item, and a table without a check, on a parameter | 300 |
+| MUF-285 | nothing: until slice 3 the graph says `user-function` in `unknown` | 097 to 099, 144 to 146, 286 |
+
+MUF-108 and 109 have no function; they run already and need only their test.
 
 ## Parts
 
-- `crates/cobaltite-semantics/src/prototypes.rs` and `prototypes/called_as.rs` compare the descriptions of arguments and parameters for prototypes; functions need the same comparison.
-- `crates/cobaltite-ir/src/calls.rs` has the CALL of a program. The refusals of today are in `crates/cobaltite-ir/src/lower.rs` and `crates/cobaltite-ir/src/functions.rs`.
-- `crates/cobaltite-semantics/src/uses.rs` already takes an argument of a function of the user as one that can be changed.
+| File | Now | With this design |
+| --- | --- | --- |
+| `crates/cobaltite-grammars/kg/Cobol.kg` | parses the definition, `REPOSITORY` and the forms of a reference, but for a program contained in a function and `FUNCTION name ()` | unchanged |
+| `user_functions.rs` in `cobaltite-semantics` | for the forms of slice 1, and the gate | the one place which says what is a reference to a function of the user, and how each argument is passed |
+| `crates/cobaltite-semantics/src/build.rs` | makes a name of `REPOSITORY` an "intrinsic function" if there is one of that name, also without `INTRINSIC` | keeps which of the two the entry says |
+| `crates/cobaltite-semantics/src/uses.rs`, `types.rs`, `calls.rs` | `is_argument` and `is_own_function` ask `user_functions.rs` whether the unit knows the name | ask `user_functions.rs`; an activation is a call in the summaries |
+| `crates/cobaltite-semantics/src/prototypes.rs`, `prototypes/called_as.rs` | compare the descriptions of arguments and parameters for prototypes | the same comparison for functions |
+| `crates/cobaltite-ir/src/lower.rs`, `functions.rs` | lower the unit and the reference of slice 1 | lower the unit; a reference reads the hidden item of its result |
+| `activations.rs` in `cobaltite-ir` | for one activation in a statement | puts the activations of a statement in front of it |
+| `beside.rs` in `cobaltite-runtime` | not there yet | for run and compiled programs: what the activations of one statement did, and whether their order can be seen |
+| `crates/cobaltite-interp/src/lib.rs`, `crates/cobaltite-llvm/src/emit.rs` | enter and leave a called program and a function, by the end `Activate` of a block | the same |
+| `crates/cobaltite-graph/src/calls.rs` | edges for `CALL` | the same edges with `via` = `function` |
+
+### Functions this design uses
+
+| What it answers | State | When it does not know |
+| --- | --- | --- |
+| Which reference is to a function of the user, and how each argument is passed | new, `user_functions.rs` | refused by the gate |
+| Whether argument and parameter have one description | exists: `has_same_definition`, `crates/cobaltite-semantics/src/prototypes.rs`, line 1150. New: a call of it for functions; `compare`, line 626, starts from a `CALL`. **New, slice 3:** whether `DECIMAL-POINT IS COMMA` and the currency sign are the same in both units, which it does not ask (MUF-043); slice 1 takes no edited picture | what the layout does not know is an error today, and stays one |
+| What a program does with a parameter: reads, writes, takes its first value | exists: `effect`, `crates/cobaltite-semantics/src/uses.rs`, line 1702, with `Effect` in `calls.rs`, line 190. It is for parameters only | `is_guess`: reads and writes |
+| **What a unit keeps:** which of its own kept items, and which `EXTERNAL` items, it may write, and which it may use before it sets them | new: `effect` asked for these items, from the start of the unit | writes and uses |
+| Which programs a `CALL` by a literal reaches, for the rings | exists: `targets`, `calls.rs`, line 2107 | nothing: a `CALL` by an item is looked at in the run |
+| Whether two places can be one storage | exists: `can_share`, `crates/cobaltite-ir/src/held.rs`, line 26, private to that file and opened for this. Not `shares`, line 176, which takes two parameters for two items | they can |
+| Whether a program can keep the address of an argument after it came back | exists: `keeps_addresses`, `crates/cobaltite-ir/src/undefined.rs`, line 189 | it can |
+| **Whether a function can reach an operand of the caller** | new, in `activations.rs`, from the two before: the operand can share storage with an argument by reference, or with its level 01 where `can_leave_parameter` says so, is `EXTERNAL`, in `LINKAGE` or where a pointer says, or its address is kept | it can: its bytes are compared |
+| Holding a subscript, position or length in a hidden item | exists: `hold`, `held.rs`, line 210, private to that file | |
+| Whether a part can end behind its item | exists: `can_leave_item`, `crates/cobaltite-ir/src/operands.rs`, line 370 | it can |
+| **Whether a function can go beyond a parameter** | new: `can_leave_parameter`, in `activations.rs`, from `can_leave_item`, the length of what redefines the parameter, and the check of subscripts | it can |
+| Whether two parameters have two storages | exists: `taken`, `crates/cobaltite-ir/src/taking.rs`, with the point `UCA067`; slice 3 asks it for functions | asked at the activation |
+| **Holding the bytes of an operand and comparing them** | new operation, `Operation::Same` | |
+| Marks of bytes without a value | exists: `Marks::mark_point`, `crates/cobaltite-runtime/src/undefined.rs`, line 72; `watched`, `crates/cobaltite-ir/src/undefined.rs`, line 864. New: the returning item and the hidden item of its result are watched | |
+| Entering a unit, placing its returning item, seeing a second activation | exists: `enter_program_at`, `place_returning` and `is_called_again`, `crates/cobaltite-interp/src/lib.rs`, lines 1333, 1308 and 938; `call_found_to`, `crates/cobaltite-llvm/src/emit.rs`, line 4183 | |
+| Performing a section used as a function before its statement | exists: `section_functions`, `crates/cobaltite-ir/src/sections.rs`, line 281, the model for `activations.rs` | |
 
 ## Data and states
 
@@ -23,15 +122,170 @@ What a function defined by `FUNCTION-ID` does, and a reference to it, where both
 | --- | --- | --- |
 | `BY REFERENCE`, or nothing written | can receive a value | by reference: one storage |
 | the same | literal, expression, function, constant | by content: a copy described as the parameter, filled by `COMPUTE` without `ROUNDED` or by `MOVE` |
-| `BY VALUE` | numeric, object or pointer | by value: a copy. The parameter is at most 4 bytes for 32 bits and 8 bytes for 64 bits, and not `COMP-1` or `COMP-2`; Visual COBOL 2.3 U2 has only the limit of 8 bytes |
+| `BY VALUE` | numeric | by value: a copy. The parameter is at most 4 bytes for 32 bits and 8 bytes for 64 bits, and not `COMP-1` or `COMP-2`; Visual COBOL 2.3 U2 has only the limit of 8 bytes |
+
+### In semantics
+
+```rust
+/// One reference to a function of the user, in the order in which the source has them.
+pub struct Activation {
+    /// The whole reference, without its reference modifier.
+    pub node: Rc<Tree>,
+    pub function: ProgramId,
+    pub arguments: Vec<Argument>,
+    /// The reference stands in an argument or a subscript of this one.
+    pub inside: Option<usize>,
+    pub place: Where,
+}
+pub struct Argument { pub node: Rc<Tree>, pub way: Way, pub parameter: Option<ItemId> }
+/// `Surplus`: there is no parameter for it. It is evaluated and not passed.
+pub enum Way { Reference, Content, Value, Surplus }
+/// Where the reference stands in its statement.
+pub enum Where { Sent, Received { receiver: usize }, Condition { is_whole: bool }, Never(&'static str), NotYet }
+```
+
+- `Program::activations` has them; nobody else looks for the name of a function in a tree. `Never` has the page which excludes the place.
+- The parser gives one reference in four shapes, as it does not know the name: `ADDUP (X Y)` is a data name with subscripts, `ADDUP ("AB" X)` and `ADDUP (X * 2 Y)` a function without the word, `FUNCTION ADDUP (X Y)` a function, and `ADDUP` alone a data name. One function, `written`, gives name, arguments and reference modifier for all four. `ADDUP (2:3)` is the modifier (MUF-023).
+
+### In the IR
+
+```rust
+/// A function of the user. Nothing which looks for a program finds it: the start of the run, CALL, CANCEL.
+Unit::Function
+/// Goes to `then` when the function comes back, with its result in `result`.
+End::Activate { function: String, arguments: Vec<Argument>, result: Place, then: BlockId }
+```
+
+- `function` is the name outside. It is made an index when the programs of a run are joined, so that a function of another source needs no other end.
+- **An end of its own, not `End::Call`:** the code that looks at a `CALL` asks for libraries, MQ, CICS, call conventions, `ON EXCEPTION` and a name in an item. None of that is for a function, and an end which nobody expected would be taken by them without a word. With a new one each `match` without `_` needs an answer.
+- `result` is a hidden item, one for each reference, described as the returning item. It has the kind of that item, so a sign, a scale or an edited picture is read from it by the rules of the returning item.
 
 ## Steps
 
-1. The name: `REPOSITORY` of the unit or of one around it, or the function itself. With `INTRINSIC` there, or without an entry, it is the intrinsic function.
-2. Before the run: the header has `RETURNING`; number and descriptions of the arguments; the class of the result where it stands; no ring of functions that name each other, nor one which names itself.
-3. At the reference: the arguments from left to right, with their subscripts and lengths.
-4. The function runs until `EXIT FUNCTION`, `GOBACK` or its end.
-5. The result is an item described as the returning item, used once by the statement. The subscripts of a receiver of `MOVE` are evaluated after it (HRLHLHPDFA02).
+### Before the run, in semantics
+
+1. **The name.** `REPOSITORY` of the unit or of one around it, or the function itself. With `INTRINSIC` there, or without an entry, it is the intrinsic function. `DIALECT"ENTCOBOL"` takes the word `FUNCTION` in place of the entry.
+2. **The header:** `RETURNING` is there, at most 62 parameters, `BY VALUE` within its size.
+3. **The place** of each reference, as `Where`.
+4. **The arguments:** their number, their way, their descriptions against the parameters.
+5. **The result:** its class where it stands, a reference modifier, an integer where one is wanted.
+6. **Rings:** a function which reaches itself through functions, or through a `CALL` by a literal of a program of the source.
+
+### Lowering a statement
+
+`activations.rs` puts the activations of a statement in front of its operations, as `sections.rs` does for a section used as a function:
+
+1. Innermost first, and those of one level in the order of the source. Between two of one level that are not arguments of one function stands a mark for `beside.rs`. What stands in a nested statement belongs to that one: a function behind `ON SIZE ERROR` is activated only there (MUF-240).
+2. For one activation, each argument from left to right:
+   - by reference: its place. A subscript, position or length that a later argument can change is held in a hidden item (MUF-226);
+   - by content: a hidden item described as the parameter, filled by the operation of a `COMPUTE` or `MOVE`. A size error is that of the `COMPUTE`;
+   - by value: a copy, as for `CALL`;
+   - surplus: evaluated, not passed.
+3. The block ends with `End::Activate`; the statement goes on in the next block.
+4. The statement is lowered as if the hidden item stood in the place of the reference.
+
+A program without a reference to a function keeps its blocks and operations as they are.
+
+### At an activation, in run and in compiled programs
+
+1. The parameters are placed as for a `CALL`: by reference on the storage of the argument, one that is missing as "not given".
+2. The bytes of `result` are marked as undefined, and the returning item of the function is placed on them.
+3. The function is entered as a called program: its first activation puts the `VALUE`s, later ones find its last state. The register `RETURN-CODE` of the caller is not touched.
+4. It runs to `EXIT FUNCTION`, `GOBACK` or its end, and goes to `then`. `STOP RUN` ends the run.
+5. A run-time error names the line in the function, as in a called program.
+
+**Bytes which are not known** (`Unknown` of [unknown-contents.md](unknown-contents.md), as those of new memory) keep their marks in the storage of the argument. An argument by reference is no look at them. `MOVE P TO W` in the function moves them on into its `WORKING-STORAGE`, and only the look at such a byte there is refused (MUF-298). `can_arise` asks all units of the run, functions too, so a compiled function has the checks. The marks of `Marks` are not carried by a function, as by no program which goes back to its caller (`not_first`): there the `MOVE` is the look.
+
+## Order of evaluation
+
+| What | When | Rows |
+| --- | --- | --- |
+| Arguments of one function | from left to right, at the beginning of the activation (`vka1742953022502`) | 048, 049, 082, 226 to 228, 275 |
+| A function sent by `MOVE` | once, before the first receiver; subscripts of the receivers after it (HRLHLHPDFA02) | 070, 132, 133 |
+| A sender beside a function in the subscript of a receiver | before that function: "MOVE a(b) TO temp", then the receivers (`ipv1742952255825`); for arithmetic the "initial evaluation" (`uuc1742953047803`) | 225, 272, 273 |
+| A function in the subscript of a receiver of `MOVE`, `ADD`, `SUBTRACT`, `MULTIPLY`, `DIVIDE`, `COMPUTE` | at the turn of that receiver, after those before it are stored (`ipv1742952255825`, `uuc1742953047803`) | 223, 224 |
+| A receiver which is an operand too, `ADD F (X) TO X` | its value at its turn, after the function: "the current value of identifier-2" (`aik1742952402134`) | 130, 131 |
+| The subscript of a receiver of arithmetic, `COMPUTE T (I) = F (I)`, also behind `GIVING` and `REMAINDER` | at the turn of that receiver, after the function | 260 |
+| The simple conditions of a condition | from left to right, as far as needed | slice 4 |
+| Any other operand beside a function which changes it | not told: a point | 081, 229, 231, 245, 246, 255, 258, 259, 268, 288, 291, 300 |
+
+No page tells the order of the operands of one expression; "from left to right" is said of its operations (`ifj1742953045882`). The point arises **only where the run really meets a difference**, never for a possibility. There are three ways to see one.
+
+### An operand of the caller which a function changes
+
+`X + change (X)`:
+
+1. If the function cannot reach the operand, nothing is done. In slice 1 an operand which is reached is refused.
+2. Otherwise the caller holds the bytes of the operand in a hidden item before the activation. After it, `Operation::Same` compares them with the bytes at the place of the operand now. Equal: the statement goes on (MUF-232, 233). Different: the point, refused there.
+3. **The place is found again after the activation**, with the subscript, position and length of then: in `T (I) + change (I)` the bytes of T(1) are compared with those of T(2). A place that cannot be found at one of the two moments counts as different, and gives the point, not the error of the subscript. If it cannot be found at both, the error of the operand is told (MUF-259). Only bytes are compared; no number is read from them.
+4. An argument of a second function beside the first one is such an operand (`change (X) + change (X)`).
+5. For a receiver whose place is found "once" before the statement (`STRING`, `INSPECT`), its subscript, position and length are compared, not its bytes (MUF-268). `UNSTRING` has two rules for its receivers (`bwn1767610611286`); Micro Focus is taken as "once", as [string-subscripts.md](string-subscripts.md) decides, so it is the same there, and with `OLDSTRSUB` the subscript is found after the function (MUF-288).
+
+The caller holds all of it, in its own storage. An item is no such operand if it is only a receiver, or if a page gives its time: the rows of the table above.
+
+### Two functions beside each other: what a unit keeps
+
+`counter () - counter ()`: the second activation finds what the first one left. The caller cannot reach the `WORKING-STORAGE` of the function, so it compares no bytes there. `beside.rs` notes which units are entered instead:
+
+1. Each unit has two sets, known when it is lowered: what it may write and what it may use before it sets it, of its own kept storage (one thing for each unit) and of the `EXTERNAL` records (one thing for each).
+2. While a statement has functions beside each other, each unit that is entered, by an activation or a `CALL`, adds its sets to those of the activation it runs in. Where nothing is entered nothing is noted, so a function called by an item needs no guess.
+3. A unit is refused with the point when it is entered in a later activation and uses what an earlier one may have written, or the reverse, before its first statement.
+
+- An item that each activation sets before it uses it is in neither set, so `addup (1 2) + addup (3 4)` runs (MUF-230). An item with a `VALUE` which is only read is not written, and is no difference at the first activation either: no bytes are compared (MUF-256).
+- **The limit of the simple rule:** a unit which uses a kept item on a path that is not taken, or passes one by reference to a program called by an item, is refused at its second activation too (MUF-257). A `MOVE` of each result to an item settles it.
+
+### Two functions beside each other: what is outside
+
+`f (1) + f (2)` where both show a line. `beside.rs` notes input and output **when it is done**, by its channel:
+
+| Channel | Two activations differ if |
+| --- | --- |
+| The terminal: `DISPLAY`, and `ACCEPT` from the console. `ACCEPT ... FROM DATE`, `DAY` or `TIME` is none (MUF-289) | both use it |
+| A file connector | both use it |
+| Two connectors of one file | one of them writes |
+| A library routine with an effect outside, `EXEC SQL` and `EXEC CICS` in a called program | both do one of these |
+
+The point is refused before the second one does its input or output. A `DISPLAY` on a path which is not taken does nothing, so it is no reason (MUF-252); nor are two different files (MUF-253) or a `CALL` by an item (MUF-254).
+
+The notes are kept on a stack, one level for each such statement which is under way, and cost a test for "none" elsewhere. Both ways of running call the same code.
+
+### With `unguaranteed`
+
+Nothing is compared or noted. An operand left of the function uses the held bytes, one right of it the new ones; the activations run from left to right. The warning is given when the program is lowered, so a compiled program needs none at run time. It is given where the point can arise, by the same question about reach, and for two functions if one of them, or a program they call by a literal, keeps something or does input or output; a `CALL` by an item counts as doing so. This can warn of what never happens, and changes no result.
+
+### What is needed from `evaluate-when.md`
+
+Slices 1 to 4 need nothing from it: their activations stand in front of the whole statement, and the gate refuses a function in a receiver. Slice 5 needs:
+
+- **`operands` answers for the end of a block too.** It takes an `Operation`; `End::Activate` uses its arguments, and changes those by reference, `EXTERNAL` items and `result`.
+- **A role for arguments, `Role::Given`.** An argument by reference is no `Sent` operand: in `MOVE addup (X change (X)) TO Z` the activation of `addup` gets X, which `change` has changed, and that is right (MUF-228). As `Sent` it would be `Once`, and the check of the finished list would report a gap.
+- **`known` and that check go over the blocks of one statement.** Both take one list of operations, and an activation splits it. Java needs it for WHN-168.
+- **`MOVE` holds its sender** and has one operation for each receiver as soon as a receiver has a function in its subscript (its step 4), as an activation has to stand between them.
+- A hidden item of a result is no operand of the statement and is never held again.
+
+## Conditions (slice 4)
+
+**A condition stops where its value is known.** The operands of `AND` and `OR` are evaluated from left to right, and the rest is not evaluated once the left side decides. One rule holds for functions, subscripts and reference modifiers.
+
+- The pages: "in the order in which they occur. Therefore, put the conditions that are most likely to produce a false result before others" (`vir1742952952903`), and "until the final truth value is determined" (`pbj1742953047391`).
+- The feature table of the vendor's Compatibility Guide has both rules: "evaluated left-to-right" and "evaluation ends when value found" (compatibility-guide-97, HP MPE/iX 5.0).
+- `pbj1742953047391` also lists relation, class, condition-name, switch-status and sign, in this order. It is read as how the terms bind, not as when they are evaluated, as the two other pages name the order for conditions of any kind (MUF-235).
+
+How:
+
+1. A condition with a reference is split at its `AND`, `OR` and `NOT` into one `End::Branch` for each simple condition, by one helper that `IF`, `UNTIL` and `WHEN` use. The activation stands in the block of its simple condition.
+2. A condition without a reference stays one branch: no cost.
+3. An operand of an earlier simple condition is evaluated before the function: no point (MUF-234). Within one simple condition the point above holds.
+4. A test of a loop is a new evaluation, with one activation (MUF-071).
+5. Coverage of conditions keeps one decision for the whole condition. What a branch of it has seen is told at its last branch, so that the decisions inside the function do not end it (MUF-248).
+
+**`EVALUATE`:**
+
+- **A condition in a `WHEN` is evaluated when its `WHEN` is reached.** "Values are established for arithmetic expressions and functions if and when the conditions containing them are evaluated" (`pbj1742953047391`), and the statement is compiled as "a series of IF ... ELSE IF" (`vir1742952952903`) (MUF-249, 269).
+- **An object which is no condition, `WHEN f (X)`, is a point,** if an earlier `WHEN` matches: "as if each selection subject and selection object were evaluated" (HRLHLHPDF903) activates it, the series of `IF` does not. The run cannot look at a function that it does not activate, so here what the function has decides: input or output, something it keeps, or something it can change for the caller: an argument by reference, an `EXTERNAL` item, `RETURN-CODE` (MUF-293). One that only computes its result runs (MUF-287).
+- **How often a subject is evaluated is a point.** "Evaluated and assigned" a value is once (HRLHLHPDF903); "the value of the expression is derived separately for each WHEN clause" is not (`vir1742952952903`). It is looked at in the run: the subject is activated once, and when the second `WHEN` is reached the notes of `beside.rs` tell whether that activation did something which a second one would repeat or see: input or output, a unit that writes and uses what it keeps, an argument with other bytes. If so, the point is refused there (MUF-083). If the first `WHEN` matches, or the function only computes, it runs (MUF-250, 270).
+
+`SEARCH ALL` stays "not yet", as the number of its tests is not told.
 
 ## Decisions
 
@@ -43,39 +297,63 @@ What a function defined by `FUNCTION-ID` does, and a reference to it, where both
 - **The example of the chapter shows `000010`,** though the page prints `000.010`: `DISPLAY` of `PIC 999V999` has no point.
 - **The directive `REPOSITORY"UPDATE ON"` is taken and writes no file** (HRCDRHCDIR5N). The vendor compiles its examples with it, and the function is found in the source without the file.
 - **The first program of the source is started,** never a function in front of it.
-- **A condition stops where its value is known.** The operands of `AND` and `OR` are evaluated from left to right, and the rest is not evaluated once the left side decides. One rule holds for functions, subscripts and reference modifiers, and for `IF`, `PERFORM UNTIL`, `EVALUATE` and `SEARCH`.
-  - The pages: "in the order in which they occur. Therefore, put the conditions that are most likely to produce a false result before others" (`vir1742952952903`), and "until the final truth value is determined" (`pbj1742953047391`).
-  - The feature table of the vendor's Compatibility Guide has both rules: "evaluated left-to-right" and "evaluation ends when value found" (compatibility-guide-97, HP MPE/iX 5.0). It names no statement, so they hold for all.
-- **`RETURN-CODE` counts where the program looks at it.** A program that never names it runs to its end. If the function set it, the exit status is the value from before the reference, with a warning that names the point.
+- **The returning item before it has a value** uses the marks of [unknown-contents.md](unknown-contents.md), with a cause of its own. Each byte has its mark, so a group is known where the function set it (MUF-237, 238). With `unguaranteed` the lowerer fills the hidden item with zero or spaces before the activation.
+- **`RETURN-CODE` counts where the program looks at it.** The point arises if the function sets the register, or what it calls does, and the register has another value than that of the caller when the function ends. Then that of the caller is marked, and each look at it is the point. The exit status at the end of the run is a look too, as it is for a library routine that leaves the register untold (MLB-051). A value given to the register removes the mark.
 - **An integer operand takes a function whose result is described without decimals.** One with decimals is refused, whatever its value: "even though a particular reference ... might yield an integer value" (HRLHLHCLANU045F004).
 - **A phrase whose page excludes a function is an error in the source; one whose page is silent is "not yet".** `CALL` excludes identifier-7 to identifier-10, and wants data items for identifier-4 and identifier-6 (HRLHLHPDF804).
-- **A reference is an edge `CALLS`** with `via` = `function`, from the statement to the function, and `PASSES` for the arguments. `find callers` lists it with the calls.
+- **A function given as an argument to itself is no recursion:** `addup (addup (1 2) 3)` has one activation after the other (MUF-247).
+
+## check, lint and the graph
+
+| Finding | Kind | Who tells it |
+| --- | --- | --- |
+| A rule which a page states | a sure issue, `check.functions.…` | `check`, and with it run, compile and Java, at the same line |
+| "Not yet", and a point which the source alone decides | a refusal | run, compile, Java, and `check --for` |
+| A point which only the run can see: an item changed, the order of two functions, `EVALUATE`, `RETURN-CODE`, a result without a value, `CALL` by an item | none | the run |
+| Another number of arguments than of parameters; a function never referenced | a lint rule each, with the next free codes of `CAL` | `check`, `lint` |
+
+- **`check --for run,compile`** has nothing to say of a source which both execute. **`--for java`** has the refusal of Java, at the line of `FUNCTION-ID` (MUF-147).
+- **Data flow:** an argument by reference is read and written as the function does it, by the summaries of `CALL`. The result flows from the returning item to the statement.
+- **The graph:** an edge `CALLS` with `via` = `function` from the statement to the function, and `PASSES` for the arguments and the returning item. `find callers` lists it with the calls. An operand whose time is a point has the reason `evaluation-order` in `unknown` (MUF-146).
 
 ## Refusals
 
-| Point | Rows | With `unguaranteed` |
-| --- | --- | --- |
-| `ENTCOBOL`: a function of the user has the name of an intrinsic one, without `REPOSITORY` | MUF-016 | the function of the user |
-| `CALL` or `CANCEL` of the name of a function | MUF-032 | none |
-| `BY VALUE` with an argument described in another way | MUF-056 | as `COMPUTE` |
-| the returning item before it has a value | MUF-072, 073 | zero, spaces |
-| `RETURN-CODE` after a reference | MUF-079 | stays |
-| an item and a function that changes it in one expression, also through an EXTERNAL item | MUF-081, 131 | from left to right |
+**Nothing runs before a refusal which the source decides.** Semantics and lowering look at all units of the source before the first statement, and one refusal ends the command. Java writes no file before all units are accepted.
 
-The rows with "refused before the run" are errors in the source by the page they name.
+| Point | Rows | Where | With `unguaranteed` |
+| --- | --- | --- | --- |
+| `ENTCOBOL`: a function of the user has the name of an intrinsic one, without `REPOSITORY` | MUF-016 | before the run | the function of the user |
+| `CALL` or `CANCEL` of the name of a function | MUF-032 | before the run; for an item at the statement | none |
+| One name for a function and a program, or a function and a data item | MUF-033, 244 | before the run | none |
+| `BY VALUE` with an argument described in another way | MUF-056 | before the run | as `COMPUTE` |
+| The returning item before it has a value | MUF-072, 073, 237 | at the look | zero, spaces |
+| `RETURN-CODE` after a reference | MUF-079, 112 | at the look | stays |
+| An operand beside a function that changes it; the order of two functions | MUF-081, 229, 231, 245, 246, 255, 258, 259, 268, 288, 291, 300 | after the activation; for two functions when the second unit is entered, or before its input or output | from left to right |
+| Two parameters with one storage, and two arguments | MUF-295 | `UCA067`, as for `CALL`: before the run where the source shows it, else at the activation | each its own argument; `compile` refuses the level, as for `CALL` |
+| `EVALUATE`: how often a function in its subject or object is activated | MUF-083, 287, 293 | when the second `WHEN` is reached; when an earlier one matches | the subject once, the object when its `WHEN` is reached |
+
+- These are points of the policy, as no page decides them. The rows "refused before the run" with a page are errors in the source by that page. All others say "as not yet".
+- **The words of a refusal** are in the rows, so that a syntax error cannot pass for it. Only MUF-021 and `FUNCTION seven ()` of MUF-281 are syntax errors, with the words of the parser.
+- A compiled program follows the levels too: each accepted point has its warning when the program is compiled, and what it does then is in its operations (MUF-239).
+- **Java** refuses the source as not yet, with the name of the function, also if nothing refers to it (MUF-089, 148).
 
 ## Known limits
 
-None of it is built yet. What the first step leaves out, each refused with its name:
-
-- **Recursion, `LOCAL-STORAGE` and Java.** A function that refers to itself, directly or through others of the source, is refused before the run; one that comes back through a `CALL` by an item is refused at the second activation, as it is known only there. Several activations need their own `LOCAL-STORAGE`, linkage and `PERFORM` ranges, and share `WORKING-STORAGE`.
-- **Functions in a source of their own:** prototypes, `AS` in `REPOSITORY`, `OPTIONAL` and `OMITTED`. They need the outside name and the omitted-argument condition (HRLHLHPDF60L).
+- **Recursion.** A function that refers to itself, directly or in a ring that the source shows, is refused before the run; one that comes back through a `CALL` by an item is refused at the second activation, as it is known only there.
+- **`LOCAL-STORAGE`, a program contained in a function, `EXIT PROGRAM` in a function,** a function in a source of its own, prototypes, `AS` in `REPOSITORY`, `OPTIONAL` and `OMITTED`: each refused with its name, but the contained program: the grammar does not have it, so the message is "Incomplete parse" (MUF-021).
 - **Statements whose page neither allows nor excludes a function:** `SET`, `RETURNING` of `GOBACK` and `STOP RUN`, `SEARCH ALL`. The remedy is a `MOVE` to an item.
+- **A unit with kept items, twice in one statement:** refused by the simple rule above, also if the path which uses them is not taken.
 - **Not planned:** reading and writing the external repository, `ANY LENGTH`, object references and pointers, parameters in `WORKING-STORAGE`, `CONTENT-OF`, EXEC SQL and EXEC CICS in a function.
+
+### What later parts build on
+
+- **Recursion, `LOCAL-STORAGE` and Java.** What belongs to one activation is already apart from what all share: the hidden items (results, copies, held subscripts) belong to the unit which refers to the function, the marks to their bytes, the ranges of `PERFORM` to the activation. Several activations then need these, and `LOCAL-STORAGE`, once for each. Java needs `End::Activate` and the comparison of bytes; what it writes before a statement is as in `evaluate-when.md`.
+- **Functions of other sources.** `End::Activate` has the name outside, and semantics takes a function from its header alone: a prototype fills the same `Activation`. `OMITTED` is one more way of an argument, whose parameter is "not given", as a missing one. The parser gives `OMITTED` as a data name in a subscript, which `written` has to know.
 
 ## Tests
 
 - The rows for run and compiled programs compare output, exit status and the files written, in both ways.
-- A refused program has no output and writes no file. A refusal before the run is also a finding of `check` on the same line.
+- A refused program has no output and writes no file. A refusal that check tells is on the same line there.
 - A row with "the same at VC 2.3 U2" runs at both releases.
-- The user's side is a page `functions.md` in the folder `docs/using`, in three languages. It is not there yet, as it is written with the code: the `REPOSITORY` paragraph, the points with their settings, and what is not there yet, each with a tested example.
+- The rows of the gate (MUF-251, 271, 274, 277 to 284, 290, 294, 299, 302) have a program for each form, with the words of its refusal, and lose the form when its slice is built. One more test goes through all statements of the grammar and compares them with the list.
+- The user's side is the page [functions.md](../docs/using/functions.md), in three languages: the `REPOSITORY` paragraph, the points with their settings, and what is not there yet, each with a tested example. For a part it says: "A function with a part such as `P (1:N)`, which can go beyond its parameter, is not taken yet. From 3.0 on, give `$SET SSRANGE"2"` in front of the function: the run then ends at a part which goes beyond its item. Before 3.0, describe a table on the parameter, `01 V REDEFINES P. 05 C PIC X OCCURS n.`, and use `C (I)`." Its examples are MUF-297 and 303.

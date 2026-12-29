@@ -398,6 +398,21 @@ fn a_call_which_does_not_fit_is_uca030_hrlhlhcpro01u905_hrlhlhexam02() {
     refused_at(&[&format!("{prototype}{}", caller("    CALL 'DEL' USING C3"))], "", "the CALL of DEL does not fit its call prototype: the parameter L of its prototype is DELIMITED, but not alphanumeric (COBCH1060,", "UCA030");
 }
 
+/// SIGN of a group is for the signed numeric items in it (HRLHLHPDF40M): an unsigned one there has the same data definition as a parameter
+/// without the clause (HRLHLHDPF602), and a signed one has not.
+#[test]
+fn sign_of_a_group_is_for_its_signed_items_hrlhlhpdf40m_hrlhlhdpf602() {
+    let source = |picture: &str| {
+        let linkage = format!("DATA DIVISION.\nLINKAGE SECTION.\n01 L PIC {picture}.\nPROCEDURE DIVISION USING L.\n");
+        let group = format!("WORKING-STORAGE SECTION.\n01 G SIGN LEADING SEPARATE.\n  05 X PIC {picture} VALUE 5.\n  05 S PIC S9 VALUE 1.\n");
+        let main = caller("    CALL 'NUM' USING X").replacen("WORKING-STORAGE SECTION.\n", &group, 1);
+        format!("PROGRAM-ID. NUM IS EXTERNAL.\n{linkage}END PROGRAM NUM.\n{main}IDENTIFICATION DIVISION.\nPROGRAM-ID. NUM.\n{linkage}    DISPLAY L\n    GOBACK.\nEND PROGRAM NUM.\n")
+    };
+    assert_eq!(shown(lowered(&[&source("9(4)")], &[])), "start\n0005\n");
+    let place = "the CALL of NUM does not fit its call prototype: X is not described as the parameter L of its prototype: a numeric parameter needs the same data definition (COBCH1059,";
+    refused_at(&[&source("S9(4)")], "", place, "UCA030");
+}
+
 /// HHCLCHCALL12, the example of `*1059-E`: PIC X(4) for a pointer; HHCLCHCALL13: with ANY nothing is checked.
 #[test]
 fn pointers_and_any_hhclchcall12_hhclchcall13() {

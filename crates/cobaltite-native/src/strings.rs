@@ -131,7 +131,9 @@ pub unsafe extern "C" fn cbl_string_item(
         s.item(bytes_mut(target, tlen), &item, delimiter.as_deref())
     };
     let end = ctx.stringing.as_ref().expect("STRING started").at;
-    ctx.undefined.puts(target.add(at * width), ((end - at) * width) as u64, &taken);
+    let (from, size) = (target.add(at * width), ((end - at) * width) as u64);
+    ctx.undefined.defines(from, size);
+    ctx.undefined.puts(from, size, &taken);
     if !fits {
         ctx.outcome = Outcome::Failed;
     }

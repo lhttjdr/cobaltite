@@ -133,6 +133,10 @@ fn values_are_those_of_the_questions_for_the_dialect() {
                 "GC" => CallProgram::Refused,
                 _ => CallProgram::Chain,
             },
+            user_functions: mf,
+            // As for the colons: 8.0 has the level of 9.0.
+            user_functions_with_entcobol: mf && !up_to(21) && version != Some("VC-8.0"),
+            ssrange_2_checks_parts: mf && !up_to(18),
         };
         assert_eq!(rules.dialect(), &expected, "{syntax:?}");
     }

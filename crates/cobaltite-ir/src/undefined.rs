@@ -198,7 +198,7 @@ fn numbers(program: &Program) -> impl Iterator<Item = &Place> {
 /// What a CALL passes BY REFERENCE.
 fn passed_by_reference(end: &End) -> impl Iterator<Item = &Place> {
     let arguments = match end {
-        End::Call { arguments, .. } => arguments.as_slice(),
+        End::Call { arguments, .. } | End::Activate { arguments, .. } => arguments.as_slice(),
         _ => &[],
     };
     arguments.iter().filter(|a| matches!(a.passing, crate::Passing::Reference)).map(|a| &a.place)
@@ -266,7 +266,31 @@ pub fn untold(program: &Program) -> impl Iterator<Item = &Place> {
             _ => None,
         },
         _ => None,
-    }).chain(of_byte_files(program))
+    }).chain(of_byte_files(program)).chain(results(program))
+}
+
+/// [MF] The results of functions of the user, and in a function its returning item: undefined until the function gives it a value
+/// (HRLHLHDPF602, the point UCA081).
+pub fn results(program: &Program) -> impl Iterator<Item = &Place> {
+    let own = program.returning.as_ref().filter(|_| matches!(program.unit, crate::Unit::Function));
+    let of_functions = program.blocks.iter().filter_map(|b| match &b.end {
+        End::Activate { result, .. } => Some(result),
+        _ => None,
+    });
+    own.into_iter().chain(of_functions)
+}
+
+/// [MF] The place of the point UCA081: a look at the returning item of a function which nothing has given a value, in the function or in the
+/// statement which refers to it (HRLHLHDPF602, HRLHLHCPRO01U052).
+pub fn no_value_text(function: &Program) -> String {
+    let item = function.returning.as_ref().map_or("", |r| r.name.as_str());
+    format!("not supported: the returning item {item} of the function {} is used, but nothing has given it a value in this activation", function.name)
+}
+
+/// [MF] Whether a place is in the returning item of the function which `program` is. As an item of UNSTRING it gets all of its characters, or
+/// keeps its mark; as that of STRING it gets some.
+fn is_returning(program: &Program, p: &Place) -> bool {
+    matches!(program.unit, crate::Unit::Function) && program.returning.as_ref().is_some_and(|r| r.area == p.area)
 }
 
 /// [MF] RETURN-CODE and the items after RETURNING which can have a status that is not told (UCA051, UCA053, UCA057, UCA058), and the
@@ -367,13 +391,18 @@ pub fn forgetting(program: &Program) -> HashSet<At> {
 /// Items which only get something, as those of ACCEPT, SET and RETURNING of ALLOCATE, and the item of ADDRESS OF are not used,
 /// but what finds them is.
 /// [MF] Nor is a RELATIVE KEY of [`Program::followed_numbers`] which is an item of UNSTRING ... INTO, DELIMITER IN or COUNT IN:
-/// it gets all of its characters, or keeps its mark.
+/// it gets all of its characters, or keeps its mark. The same of the returning item of a function; of that of STRING the characters which
+/// are filled lose their marks where they are filled, and the others keep them.
 pub fn uses<'a>(program: &'a Program, operation: &'a Operation) -> Vec<&'a Place> {
     let mut out = checks::defined(checks::of_operation(operation, Some(program)).expect("the files of a statement are in its program"));
     if let Operation::Unstring { into, .. } = operation {
-        let is_whole = |p: &Place| p.part.is_none() && p.subscripts.is_empty() && p.area == Area::Own && numbers(program).any(|n| n.extent() == p.extent());
+        let is_number = |p: &Place| p.area == Area::Own && numbers(program).any(|n| n.extent() == p.extent());
+        let is_whole = |p: &Place| p.part.is_none() && p.subscripts.is_empty() && (is_number(p) || is_returning(program, p));
         let filled: Vec<&Place> = into.iter().flat_map(|x| std::iter::once(&x.to).chain(&x.delimiter).chain(&x.count)).filter(|p| is_whole(p)).collect();
         out.retain(|p| !filled.iter().any(|f| std::ptr::eq(*f, *p)));
+    }
+    if let Operation::String { into, .. } = operation {
+        out.retain(|p| !(std::ptr::eq(*p, into) && is_returning(program, into)));
     }
     out
 }
@@ -419,6 +448,7 @@ pub fn called(end: &End) -> Option<Called<'_>> {
         End::Call { program, arguments, returning, .. } => {
             Some(Called { name: Some(program), arguments: as_call(arguments), returning: returning.as_ref().and_then(item) })
         }
+        End::Activate { arguments, result, .. } => Some(Called { name: None, arguments: as_call(arguments), returning: Some(result) }),
         End::Invoke(i) => {
             let arguments = match &i.cobol {
                 Some(arguments) => as_call(arguments),
@@ -731,7 +761,7 @@ pub fn can_return(program: &Program) -> bool {
             End::Declare { then, otherwise, .. } => stack.extend([*then, *otherwise]),
             End::XmlEvent(x) => stack.extend([x.first, x.ask, x.done]),
             End::Call { then, otherwise, .. } => stack.extend(std::iter::once(*then).chain(*otherwise)),
-            End::Cics { then, .. } | End::Dli { then, .. } => stack.push(*then),
+            End::Cics { then, .. } | End::Dli { then, .. } | End::Activate { then, .. } => stack.push(*then),
             End::Invoke(i) => stack.extend(std::iter::once(i.then).chain(i.otherwise)),
         }
     }
@@ -751,13 +781,13 @@ pub fn can_return(program: &Program) -> bool {
 pub fn forgotten<'a>(program: &Program, operation: &'a Operation) -> Option<Vec<&'a Place>> {
     Some(match operation {
         Operation::Accept { to, .. } => vec![to],
-        Operation::String { into, pointer, .. } => std::iter::once(into).chain(pointer).collect(),
+        Operation::String { into, pointer, .. } => std::iter::once(into).filter(|p| !is_returning(program, p)).chain(pointer).collect(),
         Operation::Unstring { into, pointer, tally, .. } => into
             .iter()
             .flat_map(|x| std::iter::once(&x.to).chain(x.delimiter.as_ref()).chain(x.count.as_ref()))
             .chain(pointer)
             .chain(tally)
-            .filter(|p| !is_number(program, p))
+            .filter(|p| !is_number(program, p) && !is_returning(program, p))
             .collect(),
         Operation::Tally { item, phrases } => {
             let item = match item {

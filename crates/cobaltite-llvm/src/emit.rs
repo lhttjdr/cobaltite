@@ -137,7 +137,7 @@ declare void @cbl_restore_frame(ptr, ptr, i32)
 declare void @cbl_count(ptr, i32, i32)
 declare void @cbl_observe(ptr, i32, i32, i32, i1)
 declare void @cbl_decide(ptr, i32, i32, i1)
-declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1, i32)
+declare i32 @cbl_find_program(ptr, i32, ptr, i64, i1, i1, i32)
 declare i32 @cbl_find_entry(ptr, ptr, i64, i1, ptr)
 declare void @cbl_entered(ptr, i32, i32)
 declare void @cbl_with_1024(ptr, ptr, i64)
@@ -669,6 +669,7 @@ impl<'a> Gen<'a> {
                 ebcdic: p.ebcdic,
                 collation: p.collation.as_deref().cloned(),
                 parent: p.parent.map(|p| p as u32),
+                source: p.source as u32,
                 is_common: p.is_common,
                 is_seen_inside: p.is_seen_inside,
                 is_initial: p.is_initial,
@@ -3415,6 +3416,7 @@ impl<'a> Gen<'a> {
                 }
             }
             End::Call { program: called, arguments, returning, convention, then, otherwise } => self.call_program(called, arguments, returning.as_ref(), *convention, *then, *otherwise),
+            End::Activate { function, arguments, result, then } => self.activate(function, arguments, result, *then),
             End::Leave { or, given } => {
                 if let Some(or) = or {
                     let leave = self.label();
@@ -3637,7 +3639,7 @@ impl<'a> Gen<'a> {
                 let name = self.place(p);
                 let id = self.value();
                 let what = self.text(&format!("the name of the program in {}", p.name));
-                self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true, i32 {what})", name.ptr, name.len));
+                self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true, i1 false, i32 {what})", name.ptr, name.len));
                 let none = self.label();
                 let cases: Vec<(usize, String)> = (0..programs.len()).map(|i| (i, self.label())).collect();
                 let all: String = cases.iter().map(|(i, l)| format!(" i32 {i}, label %{l}")).collect();
@@ -3757,7 +3759,7 @@ impl<'a> Gen<'a> {
                 let name = self.place(p);
                 let id = self.value();
                 let what = self.text(&format!("the name of the program in {}", p.name));
-                self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true, i32 {what})", name.ptr, name.len));
+                self.line(format!("{id} = call i32 @cbl_find_program(ptr %ctx, i32 {program}, ptr {}, i64 {}, i1 true, i1 true, i32 {what})", name.ptr, name.len));
                 self.line(format!("call void @cbl_cancel(ptr %ctx, i32 {program}, i32 {id})"));
             }
             _ => self.refuse("CANCEL of a program whose name is in an item which is not alphanumeric"),
@@ -4205,6 +4207,21 @@ impl<'a> Gen<'a> {
         Ok(all)
     }
 
+    /// [MF] Enters a function of the user as a called program, as the interpreter's `activate`: what ALTER changed in it is as at first
+    /// (HRLHLHCPRO01U955), and `result` has no value until the function gives it one. Its ranges of PERFORM are those of the call.
+    fn activate(&mut self, function: &str, arguments: &[cobaltite_ir::Argument], result: &Place, then: BlockId) {
+        let programs = self.programs;
+        let id = cobaltite_ir::programs::function_named(programs, self.program, function).expect("the function is in the source, or it is refused");
+        for paragraph in self.alters[id].clone() {
+            self.line(format!("store i32 -1, ptr @alt{id}.{paragraph}"));
+        }
+        let at = self.place(result);
+        let text = self.text(&cobaltite_ir::undefined::no_value_text(&programs[id]));
+        self.line(format!("call void @cbl_no_value(ptr %ctx, ptr {}, i64 {}, i32 {text})", at.ptr, at.len));
+        let returning = Returning::Item(result.clone());
+        self.call_found_to(id, false, false, CallArguments::Arguments(arguments), Some(&returning), &format!("b{then}"));
+    }
+
     /// The same, going on at the label `then`, with the arguments of the program, or with the
     /// addresses which the runtime gives.
     fn call_found_to(&mut self, id: usize, is_dynamic: bool, by_name: bool, given: CallArguments, returning: Option<&Returning>, then: &str) {
@@ -4515,7 +4532,9 @@ impl<'a> Gen<'a> {
         self.line(format!("call void @cbl_leave(ptr %ctx, i32 {id})"));
         if let Some((to, ptr)) = settled {
             self.returned_to(to, &ptr);
-            if self.program_tracks() && cobaltite_ir::undefined::is_watched(&programs[program], to) {
+            // [MF] The result of a function of the user keeps the marks of what the function gave no value.
+            let is_function = matches!(callee.unit, Unit::Function);
+            if !is_function && self.program_tracks() && cobaltite_ir::undefined::is_watched(&programs[program], to) {
                 self.line(format!("call void @cbl_defines(ptr %ctx, ptr {ptr}, i64 {})", to.size));
             }
         }
@@ -4977,6 +4996,7 @@ fn is_within(programs: &[Program], i: usize, outer: usize) -> bool {
 fn unit_meta(p: &Program) -> UnitMeta {
     match &p.unit {
         Unit::Program => UnitMeta::Program,
+        Unit::Function => UnitMeta::Function,
         Unit::Class { name, parent, word, extends, initializes, with_data, is_abstract, .. } => {
             UnitMeta::Class { name: name.clone(), parent: parent.clone(), word: word.clone(), extends: extends.clone(), initializes: *initializes, with_data: *with_data, is_abstract: *is_abstract }
         }

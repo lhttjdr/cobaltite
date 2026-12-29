@@ -206,6 +206,10 @@
 | `check.calls.numbers` | 形式、小数部、バイト順がパラメーターと違う数の引数 |
 | `check.calls.routine` | コンパイラのライブラリのルーチンの、そのページが認めない呼び出し |
 | `check.calls.literal` | コンパイラーが受け付けないか、そのようには渡さない定数の引数 |
+| `check.functions.name` | ソースの関数の名前が REPOSITORY にない、または定義が参照より後ろにある（[ユーザー関数](functions.md)） |
+| `check.functions.header` | 関数の見出しに RETURNING がない、または返却項目がページの規則に合わない |
+| `check.functions.argument` | 関数の引数がパラメーターに渡せない |
+| `check.functions.place` | 関数が受け取り側にある、または関数の外に EXIT FUNCTION がある |
 | `check.files.xml-phrase` | Micro Focus の XML ファイルの READ や WRITE の AT END や INVALID KEY |
 | `check.files.file-id` | Micro Focus の VALUE OF FILE-ID が ASSIGN の名前に優先するファイル（[影響を受けるプログラム](file-id.md)） |
 | `check.sort.place` | 宣言部分、または SORT や MERGE の手続きの中でのファイルの SORT または MERGE |

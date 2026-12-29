@@ -1171,6 +1171,7 @@ impl<'a> Machine<'a> {
                 id
             }
             Callable::Described(name) => {
+                self.is_no_function("CALL", &name)?;
                 if let Some((id, entry)) = self.entry_number(&name, self.is_dynamic(program))? {
                     return self.call_entry_with(id, entry, arguments, returning, convention, then);
                 }
@@ -1245,6 +1246,34 @@ impl<'a> Machine<'a> {
         let (parameters, left_out) = self.arguments_for(id, None, arguments, returned)?;
         let copies = self.copies_for(id, arguments)?;
         self.enter_program_at(id, parameters, copies, returning, then, None, &left_out)
+    }
+
+    /// [MF] A CALL or CANCEL whose item has the name of a function of the source: the point UCA079.
+    fn is_no_function(&self, verb: &str, name: &str) -> Result1<()> {
+        let source = self.programs[self.current.program].source;
+        match cobaltite_runtime::programs::is_function_named(self.programs, name, |i| self.programs[i].source == source) {
+            true => cobaltite_runtime::programs::function_called(verb, name, self.policy()).map_err(Problem::Text),
+            false => Ok(()),
+        }
+    }
+
+    /// [MF] Enters a function of the user as a called program: its WORKING-STORAGE is as it was left, and the ranges of PERFORM and
+    /// what ALTER changed are as at first (HRLHLHCPRO01U955, lyz1742953030681). Its returning item is `result`, which has no value until the
+    /// function gives it one.
+    fn activate(&mut self, function: &str, arguments: &[Argument], result: &Place, then: BlockId) -> Result1<BlockId> {
+        const NOTHING: &Returning = &Returning::Nothing;
+        (self.returned_at, self.pending_held) = (None, None);
+        let id = cobaltite_ir::programs::function_named(self.programs, self.current.program, function).expect("the function is in the source, or it is refused");
+        let (parameters, left_out) = self.arguments_for(id, None, arguments, None)?;
+        let copies = self.copies_for(id, arguments)?;
+        let result = self.range(result)?;
+        let first = self.enter_program_at(id, parameters, copies, Some(NOTHING), then, None, &left_out)?;
+        self.current.performs.clear();
+        self.current_program().altered.clear();
+        let callee = &self.programs[id];
+        self.current.parameters[callee.parameters.len()] = Some(result.clone());
+        self.undefined.mark_point(result, "UCA081", &undefined::no_value_text(callee), false);
+        Ok(first)
     }
 
     /// The policy of behaviour no manual settles which a point reached while running takes: that of the source file of the
@@ -1665,8 +1694,10 @@ impl<'a> Machine<'a> {
         let depth = self.callers.len();
         self.not_understood.retain(|n| n.0 <= depth);
         self.came_back_to(depth);
-        // The item which `place_returning` found, and not the program's own data, which it takes if nothing in COBOL called it.
-        let settled = program.returning_storage.filter(|_| matches!(self.current.returning, Some(Returning::Nothing))).and_then(|own| {
+        // The item which `place_returning` found, and not the program's own data, which it takes if nothing in COBOL called it. [MF] The result of
+        // a function of the user keeps the marks of what the function gave no value.
+        let is_function = matches!(program.unit, cobaltite_ir::Unit::Function);
+        let settled = program.returning_storage.filter(|_| !is_function && matches!(self.current.returning, Some(Returning::Nothing))).and_then(|own| {
             let at = self.current.parameters.get(program.parameters.len())?.clone()?;
             // The item alone, and not all which a part of it could reach.
             let size = program.returning.as_ref().map_or(at.len(), |from| from.size);
@@ -1938,6 +1969,7 @@ impl<'a> Machine<'a> {
             End::Call { ref program, ref arguments, ref returning, convention, then, otherwise } => {
                 self.call(program, arguments, returning.as_ref(), convention, then, otherwise)?
             }
+            End::Activate { ref function, ref arguments, ref result, then } => self.activate(function, arguments, result, then)?,
             End::Cics { ref command, then } => return self.cics(command, then),
             End::Dli { ref command, then } => {
                 crate::description::dli::exec::Commands::exec_dli(self, command)?;
@@ -2317,8 +2349,9 @@ impl<'a> Machine<'a> {
             Operation::Cancel { programs } => {
                 for p in programs {
                     let name = self.name_of_program(p)?;
-                    if let Some(id) = self.find(&name, true)? {
-                        self.cancel(id)?;
+                    match self.find(&name, true)? {
+                        Some(id) => self.cancel(id)?,
+                        None => self.is_no_function("CANCEL", &name)?,
                     }
                 }
             }

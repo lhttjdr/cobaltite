@@ -247,6 +247,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA066` | `unspecified.calls.parameter-named-twice-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA067` | `unspecified.calls.parameter-beside-redefined-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA078` | `unspecified.calls.address-beside-redefined-parameters` | unknown | MF, IBM | refuse, unguaranteed |
+| `UCA079` | `unspecified.calls.call-of-a-user-function-mf` | unknown | MF | refuse |
+| `UCA080` | `unspecified.calls.program-and-user-function-of-one-name-mf` | unknown | MF | refuse |
+| `UCA081` | `unspecified.calls.user-function-without-a-result-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -841,6 +844,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `unguaranteed`：文がアドレスを与えるまで、各パラメーターは自分の引数を使います。その後は、その記憶域のすべてのレコードがそのアドレスにあります。そのようなパラメーターが複数ある見出しを、Java はどのレベルでも拒否します。
   - Micro Focus の `STICKY-LINKAGE` では、パラメーターは一つで足ります。`USING` の後にないレコードはリンクを保ち（HRCDRHCDIR6S）、パラメーターと一つの記憶域です（HRLHLHPDF40K）。両方を使うとき、またはアドレスを読むだけで、与える文がないときに問われます。`unguaranteed`：両方がパラメーターのリンクを使います。
   - パラメーターが複数あるとき、このようなレコードの `BY REFERENCE ADDRESS OF` と、そのアドレスを設定する `EXEC CICS` のオプションは、どのレベルでも拒否します。
+- `UCA079` から `UCA081`（MF）：ユーザー関数、すなわち `FUNCTION-ID`。対処は[ユーザー関数](using/functions.md#どのページも決めていない点)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-user-functions)にあります。
+  - `UCA079`：関数の名前に対する `CALL` または `CANCEL`（HRLHLHPDF804、HRLHLHPDFX08）。リテラルなら実行の前に、項目ならその文で拒否します。受け入れるレベルはありません。
+  - `UCA080`：1 つのソースにある、同じ名前のプログラムと関数（HRLHLHPDFX08、HRLHLHPDF206）。実行の前に拒否します。受け入れるレベルはありません。
+  - `UCA081`：この呼び出しで何も値を与えていない関数の返却項目を見ること（HRLHLHDPF602、HRLHLHCPRO01U052）。`unguaranteed`：数字項目はゼロ、ほかは空白です。コンパイルしたプログラムも同じです。Java はユーザー関数に対応していません。
 - `UCI001` から `UCI052`（CICS）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。各点の調査記録は [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles) にあります。
   - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。
   - `--unspecified unguaranteed`（または `measured`）を指定しても CICS の点は拒否されます。実行中に見つかる点は `refuse` レベルのテキストを、lowering 時に見つかる点はそのレベルが求められたが記録された選択がない（または実測してよい情報源がない）ことを示し、どちらも「no level accepts it」で終わります（`cics_points_are_refused_at_every_level`）。

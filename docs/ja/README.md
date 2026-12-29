@@ -24,6 +24,7 @@
 - [Java での呼び出し](using/java-calls.md)：Java へ変換し直すと結果が変わるプログラムと、呼び出しが拒否されるときに直すこと。
 - [status](using/status.md)：Micro Focus の `STOP RUN` や `GOBACK` の `GIVING` の後の項目が拒否されるとき、何を直し、何を設定するか。また、以前の Cobaltite と違うテスト スイートの結果と、Java に翻訳したプログラムの終了コード。Micro Focus の値のない `EXTERNAL` レコードとファイルのレコード領域が何で始まるかも説明します。
 - [返される値](using/returning.md)：`CALL` や `INVOKE` の `RETURNING` や `GIVING` の後の項目や `RETURN-CODE` が以前の版と違う理由と、書き方。
+- [ユーザー関数](using/functions.md)：Micro Focus のプログラムがソースの関数（`FUNCTION-ID`）を参照する方法と、拒否されたときの書き方。
 - [methods](using/methods.md)：Micro Focus の `METHOD-ID` の句や `OPERATOR-ID` が拒否されるとき、代わりに何を書くか。
 - [制御の流れ](using/control-flow.md)：Micro Focus の `PERFORM`、`NOT`、`SET … TO TRUE` が思ったように動かないとき、または実行が止まるとき、何を直すか。
 - [数が 2 つある `VALUE`](using/value.md)：`VALUE 10 -1` や `VALUE 1 1` が拒否されるとき、何を直すか。

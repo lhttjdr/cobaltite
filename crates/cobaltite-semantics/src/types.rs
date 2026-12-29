@@ -1651,11 +1651,14 @@ impl Checker<'_> {
     }
 
     /// Whether the function called `name` is one of the user: the source defines it or its prototype, REPOSITORY names it without
-    /// INTRINSIC, or it is a section.
+    /// INTRINSIC, or it is a section. [MF] A definition alone does not make the name one: without REPOSITORY it is the intrinsic function
+    /// (HRLHLHCLANU013), but for a reference with the word FUNCTION and DIALECT"ENTCOBOL" (qve1742953075164 of Visual COBOL 12.0).
     fn is_own_function(&self, f: &Rc<Tree>, name: &str) -> bool {
-        let is_function = |p: &Program| ["functionDefinition", "functionPrototype"].iter().any(|n| p.node.has_child(n));
+        let settings = &self.model.programs[self.id].settings;
+        let needs_entry = settings.rules.dialect().user_functions && !(settings.mf_dialect == "ENTCOBOL" && f.is_node_named("function"));
+        let is_function = |p: &Program| p.node.has_child("functionPrototype") || !needs_entry && p.node.has_child("functionDefinition");
         let is_resolved = first_below(f, "functionName").is_some_and(|n| crate::texts::target_in(&self.targets, &n).is_some());
-        is_resolved || self.model.programs.iter().any(|p| p.name.eq_ignore_ascii_case(name) && is_function(p))
+        is_resolved || crate::user_functions::is_known(self.model, self.id, name) || self.model.programs.iter().any(|p| p.name.eq_ignore_ascii_case(name) && is_function(p))
             || all_below(&self.model.programs[self.id].node, "functionSpecifier").iter().any(|s| !says(s, "INTRINSIC") && s.children_named("functionName").iter().any(|n| name_of(n) == name))
     }
 

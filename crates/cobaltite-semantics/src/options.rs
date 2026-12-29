@@ -567,6 +567,15 @@ pub fn names_terminal_format(source: &Rc<Tree>, outside: &Directives) -> bool {
     outside.outside.iter().any(|t| names(t)) || directives.iter().filter_map(|(d, _)| line(d)).any(|l| matches!(l, Line::Set(t) if names(&t)))
 }
 
+/// [MF] Whether the source, or the directives from outside it, give REPOSITORY, which writes and reads the files of an external
+/// repository (HRCDRHCDIR5N).
+pub(crate) fn names_repository(source: &Rc<Tree>, outside: &Directives) -> bool {
+    let names = cobaltite_rules::options::names_repository;
+    let mut directives = Vec::new();
+    in_order(source, &mut false, &mut directives, &mut Vec::new());
+    outside.outside.iter().any(|t| names(t)) || directives.iter().filter_map(|(d, _)| line(d)).any(|l| matches!(l, Line::Set(t) if names(&t)))
+}
+
 #[cfg(test)]
 mod marks {
     #[test]

@@ -509,7 +509,7 @@ impl<'a> Finder<'a> {
                     // What is done with it is up to the program which is called.
                     _ if self.arguments.get(&Rc::as_ptr(node)).is_some_and(|a| a.1 == calls::RETURNED) => self.add(t, Access::Any, node, place.step),
                     _ => {
-                        if known && self.is_passed(node) {
+                        if known && self.is_passed(node) || certain && self.is_passed_to_function(node) {
                             let from = self.found[t.program].len();
                             self.add(t, Access::Any, node, place.step);
                             self.found[t.program][from..].iter_mut().for_each(|u| u.in_out = true);
@@ -648,11 +648,18 @@ impl<'a> Finder<'a> {
         node.children().into_iter().filter(|c| c.is_node()).find_map(|c| self.first_reference(&c))
     }
 
+    /// [MF] The same of a function of the user of this source, whose ways of passing are known ([`crate::user_functions`]).
+    fn is_passed_to_function(&self, node: &Rc<Tree>) -> bool {
+        use crate::user_functions::{is_below, Way};
+        let mut arguments = self.model.programs[self.id].activations.iter().flat_map(|a| &a.arguments);
+        arguments.any(|x| x.way == Way::Reference && is_below(node, &x.node)) && self.is_argument(node)
+    }
+
     /// Whether a name is an argument of a function of the user, which gets it by reference, and can change it, or of a section which is
     /// used as one.
     fn is_argument(&self, node: &Rc<Tree>) -> bool {
         match name_of_function(node) {
-            Some((name, true)) => !functions::is_intrinsic(&name_of(&name)),
+            Some((name, true)) => !functions::is_intrinsic(&name_of(&name)) || crate::user_functions::is_known(self.model, self.id, &name_of(&name)),
             // `F(A)` looks like an item in a table.
             Some((name, false)) => matches!(self.references.get(&Rc::as_ptr(&name)), Some(Outcome::Resolved(t)) if is_function(self.model, t)),
             None => false,

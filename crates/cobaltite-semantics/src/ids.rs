@@ -151,6 +151,12 @@ ids! {
     CALLS_ROUTINE = "check.calls.routine", "a call of a routine of the library of the compiler which its page does not allow";
     CALLS_LITERAL = "check.calls.literal", "a constant as an argument which the compiler does not take or pass so";
 
+    // Functions of the user, of Micro Focus.
+    FUNCTIONS_NAME = "check.functions.name", "a function of the source which REPOSITORY does not name, or which is defined behind its reference";
+    FUNCTIONS_HEADER = "check.functions.header", "the header of a function without RETURNING, or with a returning item which its page does not allow";
+    FUNCTIONS_ARGUMENT = "check.functions.argument", "an argument of a function which does not fit its parameter";
+    FUNCTIONS_PLACE = "check.functions.place", "a function as a receiver, or EXIT FUNCTION outside a function";
+
     // Files.
     FILES_XML_PHRASE = "check.files.xml-phrase", "AT END or INVALID KEY of READ or WRITE for an XML file of Micro Focus";
     FILES_ID_OVERRIDES = "check.files.file-id", "a file whose name in ASSIGN is overridden by VALUE OF FILE-ID of Micro Focus";

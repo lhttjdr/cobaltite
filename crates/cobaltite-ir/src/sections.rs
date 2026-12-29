@@ -536,7 +536,7 @@ impl Lowerer<'_> {
     }
 
     /// A value after `=`, in a header or DECLARE.
-    fn value_of(&self, node: &Rc<Tree>) -> Result<Value> {
+    pub(crate) fn value_of(&self, node: &Rc<Tree>) -> Result<Value> {
         let mut n = node.clone();
         loop {
             match self.value(&n) {

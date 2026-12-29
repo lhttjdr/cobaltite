@@ -37,6 +37,9 @@ pub const BASE: &str = "base";
 pub enum Unit {
     #[default]
     Program,
+    /// [MF] A function of the user, which FUNCTION-ID defines (HRLHLHPDFX08). Nothing which looks for a program finds it: the start of the
+    /// run, CALL, CANCEL. Only [`End::Activate`] names it.
+    Function,
     /// A class, by the names which Java has for it and for the class it inherits from. It has
     /// no statements, and the programs in it are its factory and object definitions. For Micro
     /// Focus the names are those of the files which CLASS-CONTROL gives, in lower case.

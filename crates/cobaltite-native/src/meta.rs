@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 /// Changes whenever [`Meta`] or the functions of the runtime change in a way which programs that
 /// were compiled before cannot go with.
-pub const VERSION: u32 = 50;
+pub const VERSION: u32 = 52;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Meta {
@@ -132,6 +132,9 @@ pub struct ProgramMeta {
     pub collation: Option<cobaltite_runtime::Collation>,
     /// The program which contains it.
     pub parent: Option<u32>,
+    /// The first program of the same source, as `cobaltite_ir::Program::source`.
+    #[serde(default)]
+    pub source: u32,
     pub is_common: bool,
     /// As `cobaltite_ir::Program::is_seen_inside`.
     pub is_seen_inside: bool,
@@ -195,6 +198,8 @@ pub struct ProgramMeta {
 pub enum UnitMeta {
     #[default]
     Program,
+    /// [MF] A function of the user (FUNCTION-ID), which only a reference to it activates.
+    Function,
     /// A class, by the file which CLASS-CONTROL gives it and that of the class it inherits
     /// from, its name in CLASS-ID, and for a class extension the file of the class it extends.
     /// It has a PROCEDURE DIVISION of its own, `initializes`, and its data begins with a copy

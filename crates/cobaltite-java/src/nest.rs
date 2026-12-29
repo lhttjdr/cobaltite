@@ -352,6 +352,10 @@ fn for_each_place(p: &mut ir::Program, f: Change) {
             }
             End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::StopSort { .. } => {}
             // Refused before.
+            End::Activate { arguments, result, .. } => {
+                arguments.iter_mut().for_each(|a| place(&mut a.place, f));
+                place(result, f);
+            }
             End::Invoke(i) => {
                 if let ir::Invoked::Object(p) = &mut i.target {
                     place(p, f);

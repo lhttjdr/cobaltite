@@ -442,7 +442,8 @@ pub(crate) fn storage_unknown(programs: &[Program], q: usize) -> HashMap<*const 
 }
 
 /// The CALLs of which it is not known whether, or to what, they set RETURN-CODE: `return-code`; and what is not known of the areas
-/// of Pro*COBOL: `address`, `oraca-text`; and the statements which perform a USE BEFORE REPORTING: `use-reporting`.
+/// of Pro*COBOL: `address`, `oraca-text`; and the statements which perform a USE BEFORE REPORTING: `use-reporting`; and those
+/// which refer to a function of the user of Micro Focus: `user-function`.
 pub(crate) fn return_code_unknown(p: &Program) -> HashMap<*const Tree, Vec<&'static str>> {
     let mut out: HashMap<*const Tree, Vec<&'static str>> = HashMap::new();
     for (t, reason) in p.return_code.untold.iter().map(|t| (t, "return-code")).chain(p.untold.iter().map(|(t, reason)| (t, *reason))) {

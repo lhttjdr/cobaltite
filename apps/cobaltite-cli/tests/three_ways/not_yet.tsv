@@ -133,3 +133,4 @@ java	not supported in Java: classes and methods	classes of the programs
 java	, which has decimals, with DECIMAL-POINT IS COMMA	DISPLAY of an item with decimals and DECIMAL-POINT IS COMMA
 java	not supported in Java: UNSTRING with 	UNSTRING which changes the place of its own items
 java	a subscript, a position or a length which the statement changes, of an item with P	a subscript with P or more than 18 digits which the statement changes
+java	not supported yet: the user function 	user functions of Micro Focus

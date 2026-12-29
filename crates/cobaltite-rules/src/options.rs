@@ -47,7 +47,7 @@ pub use mf::{StatementFile, ANS74, COMP5_PORTABLE, IDXFORMAT_2, ISO2002, ODOOSVS
 #[allow(unused_imports)]
 pub use openesql::{Concurrency, CursorType, DateFormat, OpenEsqlOptions, PicxBinding, Primitive, SqlOption, TimeFormat};
 #[allow(unused_imports)]
-pub use reading::{call_convention_of_micro_focus, is_gnucobol, is_micro_focus, names_terminal_format, passes_over_rejected_in_cobol_dir};
+pub use reading::{call_convention_of_micro_focus, is_gnucobol, is_micro_focus, names_repository, names_terminal_format, passes_over_rejected_in_cobol_dir};
 #[allow(unused_imports)]
 pub use settings::{CicsUnsupported, CurrentDate, Encoding, Flag, Flags, Line, Overlapping, Place, PrototypeCheck, PrototypeLevel, PrototypeSeverity, Settings, SqlLogin};
 

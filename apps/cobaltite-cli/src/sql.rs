@@ -83,12 +83,13 @@ fn sql(o: &Options) -> Result<ExitCode, ExitCode> {
     // The number of the first program of each file.
     let mut first = 0;
     for (file, model) in &all.models {
+        // The prototypes of Micro Focus are not among the programs which are executed, and its functions of the user are behind the others.
+        let order = cobaltite_ir::activations::lowered_order(model);
         for (id, p) in model.programs.iter().enumerate() {
-            // The prototypes of Micro Focus are not among the programs which are executed.
-            let executed = if p.is_prototype() { Vec::new() } else { of_program(&runs, first) };
+            let executed = order.iter().position(|&i| i == id).map_or_else(Vec::new, |at| of_program(&runs, first + at));
             print_program(file, model, id, p, &executed, &parser);
-            first += usize::from(!p.is_prototype());
         }
+        first += order.len();
     }
     println!("Other inputs can lead to other SQL.");
     if let Some(file) = &o.output {
@@ -107,8 +108,8 @@ fn found(all: &Lowered, runs: &[Run]) -> Vec<ExecutedSql> {
     let mut first = 0;
     for (file, model) in &all.models {
         let file = full_name(file).to_string();
-        // The prototypes of Micro Focus are not among the programs which are executed.
-        for (id, p) in model.programs.iter().enumerate().filter(|(_, p)| !p.is_prototype()) {
+        for id in cobaltite_ir::activations::lowered_order(model) {
+            let p = &model.programs[id];
             let is_at = |step: usize, at: &cobaltite_ir::Position| {
                 let StepKind::Statement(node) = &p.flow.steps[step].kind else { return false };
                 let here = node.start_position();

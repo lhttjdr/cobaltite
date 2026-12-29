@@ -24,6 +24,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [calls in Java](using/java-calls.md): which programs give another result when they are translated to Java again, and what to change when a call is refused there.
 - [status](using/status.md): what to change or set when the item after `GIVING` of `STOP RUN` or `GOBACK` of Micro Focus is refused, and which results of test suites and exit codes of translated Java programs differ from an earlier Cobaltite. Also what `EXTERNAL` records and record areas of Micro Focus start with.
 - [values given back](using/returning.md): why the item after `RETURNING` or `GIVING` of a `CALL` or `INVOKE`, or `RETURN-CODE`, differs from earlier versions, and what to write.
+- [functions of the user](using/functions.md): how a program of Micro Focus refers to a function of its source (`FUNCTION-ID`), and what to write where one is refused.
 - [methods](using/methods.md): what to write instead when a phrase of `METHOD-ID` or an `OPERATOR-ID` of Micro Focus is refused.
 - [control flow](using/control-flow.md): what to change when `PERFORM`, `NOT` or `SET … TO TRUE` of Micro Focus does something unexpected or stops the run.
 - [`VALUE` with two numbers](using/value.md): what to change when `VALUE 10 -1` or `VALUE 1 1` is refused.

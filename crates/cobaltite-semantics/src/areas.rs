@@ -48,6 +48,16 @@ pub fn add_areas(model: &mut Model) {
     let (of_reports, with_procedures) = report_groups::uses(model);
     found.extend(of_reports);
     untold.extend(with_procedures.into_iter().map(|(id, statement)| (id, statement, "use-reporting")));
+    // [MF] What a function of the user does with its arguments and with files is not followed into the statement.
+    for (id, p) in model.programs.iter().enumerate() {
+        for a in &p.activations {
+            // The step has the node around the statement.
+            let step = a.statement.parent().filter(|p| p.is_node_named("statement")).unwrap_or_else(|| a.statement.clone());
+            if !untold.iter().any(|(at, s, reason)| *at == id && Rc::ptr_eq(s, &step) && *reason == "user-function") {
+                untold.push((id, step, "user-function"));
+            }
+        }
+    }
     if model.pro_cobol {
         let statements = sql_statements(model);
         names_of_descriptors(model, &statements, &mut untold);

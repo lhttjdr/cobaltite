@@ -215,6 +215,7 @@ fn program(
         flow: Flow::default(),
         uses: Vec::new(),
         calls: Vec::new(),
+        activations: Vec::new(),
         addressed: Vec::new(),
         entries: Vec::new(),
         pending: Vec::new(),
@@ -474,7 +475,7 @@ impl Program {
         self.names.entry(name.to_string()).or_default().push(definition);
     }
 
-    fn other(&mut self, node: &Rc<Tree>, kind: &'static str) {
+    pub(crate) fn other(&mut self, node: &Rc<Tree>, kind: &'static str) {
         let name = name_of(node);
         self.others.push(OtherName { name: name.clone(), name_node: node.clone(), kind, switch: None, global: true });
         self.define(&name, Definition::Other(self.others.len() - 1));

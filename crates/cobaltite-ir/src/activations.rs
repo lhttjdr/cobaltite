@@ -1,0 +1,305 @@
+//! [MF] References to functions of the user, which `cobaltite_semantics::user_functions` finds (design/mf-user-functions.md).
+//!
+//! The activation of a statement stands in front of its operations, as that of a section used as a function does ([`crate::sections`]): the
+//! arguments by content are put into hidden items, the block ends with [`End::Activate`], and the statement is lowered as if the hidden
+//! item with the result stood in the place of the reference.
+//!
+//! What needs places is refused here, before the run: an operand or a receiver which the function can reach, and a function which can go
+//! beyond a parameter.
+
+use std::rc::Rc;
+
+use cobaltite_core::trees::Tree;
+use cobaltite_runtime::{Figurative, Kind};
+use cobaltite_semantics as sem;
+use sem::user_functions::{alone, is_below, receivers, Activation, Way, REMEDY};
+use sem::Definition;
+
+use crate::held::can_share;
+use crate::length::Length;
+use crate::lower::Lowerer;
+use crate::operands::{binary, Value};
+use crate::syntax::{error, only, parts, position, shortened, unsupported, Part, Result};
+use crate::unknown::place_uses;
+use crate::{Area, Argument, End, Error, Expression, Operand, Operator, Passing, Place, Program, Unit};
+
+/// What the statement which is lowered has for a reference: the item with the result, and the reference modifier behind the arguments.
+pub(crate) type Activated = (Place, Option<Rc<Tree>>);
+
+/// `cobaltite test`: each reference to a function of the user, which a unit test does not take yet.
+pub fn in_unit_test(programs: &[Program]) -> Vec<Error> {
+    let ends = programs.iter().flat_map(|p| &p.blocks);
+    ends.filter_map(|b| match &b.end {
+        End::Activate { function, .. } => Some(Error { position: b.end_position.clone(), text: not_yet(function, "in a unit test", "test a program without a reference to it, or run this one with cobaltite run") }),
+        _ => None,
+    })
+    .collect()
+}
+
+/// The words of the gate, as in `cobaltite_semantics::user_functions`.
+fn not_yet(name: &str, what: &str, remedy: &str) -> String {
+    let more = if remedy.is_empty() { String::new() } else { format!("; {remedy}") };
+    format!("not supported yet: the function {name} {what}{more}")
+}
+
+/// Whether a subscript of `p` is no number.
+fn has_computed_subscript(p: &Place) -> bool {
+    p.subscripts.iter().any(|s| !matches!(s.value, Expression::Number(_)))
+}
+
+impl Lowerer<'_> {
+    /// Whether the unit is a function of the user.
+    pub(crate) fn is_user_function(&self) -> bool {
+        sem::user_functions::is_function(self.program)
+    }
+
+    /// The activation of the function which `s` refers to, in front of the operations of `s`.
+    pub(crate) fn activate(&mut self, s: &Rc<Tree>) -> Result<()> {
+        let program = self.program;
+        let Some(a) = program.activations.iter().find(|a| Rc::ptr_eq(&a.statement, s)) else { return Ok(()) };
+        // The function stands in front, or the source is refused (`check.functions.place`).
+        let Some(callee) = self.callees.get(&a.function).cloned() else {
+            return error(&a.node, format!("internal error: the function {} was not lowered before the unit which refers to it", a.name));
+        };
+        if self.coverage {
+            return error(&a.node, not_yet(&a.name, "with coverage", "run it without coverage"));
+        }
+        let mut by_reference = Vec::new();
+        for argument in a.arguments.iter().filter(|x| x.way == Way::Reference) {
+            by_reference.push(self.any_place(&alone(&argument.node), Length::Passed)?);
+        }
+        for (place, argument) in by_reference.iter().zip(a.arguments.iter().filter(|x| x.way == Way::Reference)) {
+            self.check_subscripts_beside(place, &argument.node, &a.name)?;
+        }
+        self.check_beside(s, a, &receivers(s), &by_reference)?;
+        // From left to right (vka1742953022502).
+        let mut places = by_reference.into_iter();
+        let mut arguments = Vec::new();
+        for argument in &a.arguments {
+            let (place, is_copy) = match argument.way {
+                Way::Reference => (places.next().expect("each has its place"), false),
+                Way::Content => {
+                    let parameter = callee.record(argument.parameter, &argument.node, Length::Sent)?;
+                    let name = format!("the argument for {} of {}", parameter.name, a.name);
+                    let copy = Place { item: None, kind: parameter.kind.clone(), ..self.temporary(&name, parameter.size) };
+                    self.fill_argument(copy.clone(), &argument.node, s)?;
+                    (copy, true)
+                }
+            };
+            arguments.push(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy, null: false });
+        }
+        let Some(returning) = callee.returning else { return unsupported(&a.node) };
+        let returning = callee.record(returning, &a.node, Length::Sent)?;
+        let result = Place { item: None, kind: returning.kind.clone(), ..self.temporary(&a.name, returning.size) };
+        // With a level which accepts the point the item has a value from the start; else each look at it before the function gave it one is
+        // refused where it is.
+        let place = format!("not supported: the returning item {} of the function {}, which can be without a value", returning.name, a.name);
+        if self.decide("UCA081", &place).is_ok() {
+            let value = if matches!(&*result.kind, Kind::Number(_)) { Figurative::Zero } else { Figurative::Space };
+            self.move_to(Operand::Figurative(value), vec![(result.clone(), a.node.clone())], s)?;
+        }
+        let then = self.block();
+        self.end(End::Activate { function: a.name.clone(), arguments, result: result.clone(), then }, s, then);
+        self.activated.insert(Rc::as_ptr(&a.node), (result, a.modifier.clone()));
+        Ok(())
+    }
+
+    /// An argument by content: the copy gets it as by COMPUTE without ROUNDED, or as by MOVE (HRLHLHPDF620S005).
+    fn fill_argument(&mut self, to: Place, node: &Rc<Tree>, s: &Rc<Tree>) -> Result<()> {
+        if matches!(&*to.kind, Kind::Number(_)) {
+            return self.compute_into(to, s, |l| l.number_of_argument(node));
+        }
+        let Value::Operand(from) = self.value_of(node)? else { return unsupported(node) };
+        self.move_to(from, vec![(to, node.clone())], s)
+    }
+
+    /// The number which an argument is. `X - 1` in the place of a subscript is an expression there.
+    fn number_of_argument(&self, node: &Rc<Tree>) -> Result<Expression> {
+        if !node.is_node_named("subscript") {
+            return self.raw(&only(node)?);
+        }
+        match parts(&*only(node)?).as_slice() {
+            [Part::Node(n)] => self.raw(n),
+            [Part::Node(a), Part::Word(w), Part::Node(b)] if w == "+" => Ok(binary(Operator::Add, self.raw(a)?, self.raw(b)?)),
+            [Part::Node(a), Part::Word(w), Part::Node(b)] if w == "-" => Ok(binary(Operator::Subtract, self.raw(a)?, self.raw(b)?)),
+            _ => unsupported(node),
+        }
+    }
+
+    /// The item which stands for a reference in the statement, if `node` is one, with the part which its modifier takes.
+    pub(crate) fn activated_place(&self, node: &Rc<Tree>) -> Option<Result<Place>> {
+        if self.activated.is_empty() {
+            return None;
+        }
+        let mut n = node.clone();
+        loop {
+            if let Some((place, modifier)) = self.activated.get(&Rc::as_ptr(&n)) {
+                return Some(match modifier {
+                    Some(m) => self.with_part(place.clone(), m),
+                    None => Ok(place.clone()),
+                });
+            }
+            let inner = match n.name()? {
+                "identifier" | "identifier_format1" | "identifier_format2" | "conditionName" | "argument" | "operand" | "sending" | "identifierAtom" => {
+                    n.children().into_iter().find(|c| c.is_node() && !c.is_node_named("referenceModifier"))?
+                }
+                _ => return None,
+            };
+            n = inner;
+        }
+    }
+
+    /// What a refusal of the number of a function among characters adds in a statement with a function of the user: the way out. A
+    /// number with decimals goes to characters from a numeric-edited item only (HRLHLHPDFA02).
+    pub(crate) fn remedy_beside_activation(&self) -> String {
+        if self.activated.is_empty() { String::new() } else { "; MOVE its result to a numeric item, for decimals to a numeric-edited one, in a statement before, and use the item".into() }
+    }
+
+    // -- what the function can reach -------------------------------------------
+
+    /// Refuses what stands beside the reference and what the function can reach: it is not told whether the statement takes its value before
+    /// the function or after it. The arguments themselves are fixed when they are evaluated.
+    fn check_beside(&self, node: &Rc<Tree>, a: &Activation, receivers: &[(Rc<Tree>, bool)], by_reference: &[Place]) -> Result<()> {
+        for c in node.children().iter().filter(|c| c.is_node()) {
+            if Rc::ptr_eq(c, &a.node) {
+                for m in c.children_named("referenceModifier") {
+                    self.check_beside(&m, a, receivers, by_reference)?;
+                }
+                continue;
+            }
+            if c.name().is_some_and(|n| n == "statement" || n == "nestedStatements" || n.ends_with("Statement")) {
+                continue;
+            }
+            if let Some((_, is_operand)) = receivers.iter().find(|(r, _)| Rc::ptr_eq(r, c)) {
+                self.check_receiver_beside(c, *is_operand, a, by_reference)?;
+                continue;
+            }
+            let is_item = (c.is_node_named("identifier") || c.is_node_named("qualifiedDataName")) && !is_below(&a.node, c) && self.is_item(c);
+            if !is_item {
+                self.check_beside(c, a, receivers, by_reference)?;
+                continue;
+            }
+            let place = self.any_place(c, Length::Sent)?;
+            self.check_subscripts_beside(&place, c, &a.name)?;
+            if let Some(used) = place_uses(&place).into_iter().find(|u| is_reached(u, by_reference)) {
+                let name = if std::ptr::eq(used, &place) { shortened(c) } else { used.name.clone() };
+                return error(c, not_yet(&a.name, &format!("can change the operand {name} beside it"), REMEDY));
+            }
+        }
+        Ok(())
+    }
+
+    /// The same of a receiver: one which is only stored into gets its value after the function came back, but where it is has to be the same.
+    fn check_receiver_beside(&self, node: &Rc<Tree>, is_operand: bool, a: &Activation, by_reference: &[Place]) -> Result<()> {
+        let place = self.any_place(node, Length::Sent)?;
+        self.check_subscripts_beside(&place, node, &a.name)?;
+        let receiver = shortened(node);
+        let mut reached = place_uses(&place).into_iter().filter(|u| (is_operand || !std::ptr::eq(*u, &place)) && is_reached(u, by_reference));
+        if let Some(used) = reached.next() {
+            let what = match std::ptr::eq(used, &place) {
+                true => format!("can change the receiver {receiver}, which is an operand too"),
+                false => format!("can change {}, which tells where the receiver {receiver} is", used.name),
+            };
+            return error(node, not_yet(&a.name, &what, REMEDY));
+        }
+        Ok(())
+    }
+
+    /// Whether an identifier is an item. An index, a constant, a condition-name and a register are nothing which a function can change.
+    fn is_item(&self, node: &Rc<Tree>) -> bool {
+        let Ok(name) = self.name(node) else { return false };
+        matches!(self.resolved(&name.node), Ok(Some(t)) if matches!(t.definition, Definition::Item(_)))
+    }
+
+    // -- what goes beyond an item ----------------------------------------------
+
+    /// Whether nothing checks where a subscript goes, nor cuts it (HRCDRHCDIR1H, HRCDRHCDIR1I).
+    fn has_free_subscripts(&self) -> bool {
+        let settings = &self.program.settings;
+        settings.rules.composite_subscripts == Some(true) && !settings.checks_bounds && !settings.cuts_subscripts
+    }
+
+    /// With NOBOUND and NOBOUNDOPT an operand of the statement can be another storage than its table shows.
+    fn check_subscripts_beside(&self, place: &Place, node: &Rc<Tree>, function: &str) -> Result<()> {
+        if self.has_free_subscripts() && place_uses(place).into_iter().any(has_computed_subscript) {
+            let what = format!("beside {}, whose subscript is not checked with NOBOUNDOPT", shortened(node));
+            return error(node, not_yet(function, &what, "give BOUND"));
+        }
+        Ok(())
+    }
+
+    /// In a function: a table on a parameter whose subscript is not checked can go on in the storage behind the argument (HRLHLHEXAM04).
+    /// `name` is the name of the item, `area` that of its record.
+    pub(crate) fn check_table_of_function(&self, area: &Area, subscripts: &[Expression], name: &Tree) -> Result<()> {
+        let is_own = matches!(area, Area::Own | Area::External(_));
+        if is_own || !self.is_user_function() || !self.has_free_subscripts() || subscripts.iter().all(|s| matches!(s, Expression::Number(_))) {
+            return Ok(());
+        }
+        let written = name.parent().filter(|p| p.is_node_named("qualifiedDataName")).map_or_else(|| shortened(name), |p| shortened(&p));
+        let what = format!("has {written}, whose subscript is not checked with NOBOUNDOPT");
+        error(name, not_yet(&self.program.name, &what, "give BOUND in front of the function"))
+    }
+
+    /// In a function: a part of a LINKAGE item which can end behind it, `m`. From 3.0 on SSRANGE"2" checks its end; before, a table does,
+    /// whose subscript is checked (HRCDRHCDIR6Q, the point UDI073).
+    pub(crate) fn check_part_of_function(&self, item: &str, m: &Rc<Tree>) -> Result<()> {
+        if !self.is_user_function() {
+            return Ok(());
+        }
+        let written = m.parent().map_or_else(|| shortened(m), |p| shortened(&p));
+        let remedy = match self.program.settings.rules.dialect().ssrange_2_checks_parts {
+            false => format!("a table which redefines {item}, 01 V REDEFINES {item} with 05 C PIC X OCCURS, has the characters as C (I)"),
+            true => "with SSRANGE\"2\" in the function its end is checked".into(),
+        };
+        error(m, not_yet(&self.program.name, &format!("has {written}, which can go beyond {item}"), &remedy))
+    }
+
+    /// The errors of all programs of a source with one which is told of its functions: nothing else which lowering would tell of it is
+    /// about the source as it is meant, as a reference which is not taken is a data name with subscripts to the parser.
+    pub(crate) fn of_functions(model: &sem::Model) -> Option<Vec<Error>> {
+        let of_gate = |text: &str| text.starts_with("not supported yet: the function");
+        let ids = [sem::ids::FUNCTIONS_NAME, sem::ids::FUNCTIONS_HEADER, sem::ids::FUNCTIONS_ARGUMENT, sem::ids::FUNCTIONS_PLACE];
+        let is_told = model.programs.iter().any(|p| p.issues.iter().any(|i| ids.contains(&i.id)) || p.refused.iter().any(|(_, text)| of_gate(text)));
+        if !is_told {
+            return None;
+        }
+        let mut out: Vec<Error> = Vec::new();
+        for p in &model.programs {
+            let refused = p.refused.iter().map(|(node, text)| Error { position: position(node), text: text.clone() });
+            let sure = p.issues.iter().filter(|i| i.certainty == sem::Certainty::Sure).map(|i| Error { position: position(&i.node), text: i.text.clone() });
+            for e in refused.chain(sure) {
+                if !out.contains(&e) {
+                    out.push(e);
+                }
+            }
+        }
+        Some(out)
+    }
+}
+
+/// Whether a function which gets these arguments by reference can change `p`. What is in LINKAGE can be any storage.
+fn is_reached(p: &Place, by_reference: &[Place]) -> bool {
+    let is_anywhere = matches!(p.area, Area::Parameter(_) | Area::OuterParameter(..) | Area::Based(_) | Area::OuterBased(..) | Area::Address(_));
+    is_anywhere || by_reference.iter().any(|a| can_share(p, a))
+}
+
+/// The programs of the model which are lowered, in the order in which the lowering gives them: none for the prototypes of Micro Focus, and the
+/// functions of the user behind the programs.
+pub fn lowered_order(model: &sem::Model) -> Vec<usize> {
+    let is_function = |i: &usize| sem::user_functions::is_function(&model.programs[*i]);
+    let all = || (0..model.programs.len()).filter(|&i| !model.programs[i].is_prototype());
+    all().filter(|i| !is_function(i)).chain(all().filter(is_function)).collect()
+}
+
+/// Puts the functions of the user behind the programs, so that the first program starts the run: `places` has where each program of the
+/// model is in `programs`.
+pub(crate) fn behind_programs(programs: Vec<Program>, places: &mut [Option<usize>]) -> Vec<Program> {
+    let is_function = |p: &Program| matches!(p.unit, Unit::Function);
+    let mut order: Vec<usize> = (0..programs.len()).filter(|&i| !is_function(&programs[i])).collect();
+    order.extend((0..programs.len()).filter(|&i| is_function(&programs[i])));
+    for place in places.iter_mut().flatten() {
+        *place = order.iter().position(|i| i == place).expect("each is there once");
+    }
+    let mut all: Vec<Option<Program>> = programs.into_iter().map(Some).collect();
+    order.into_iter().map(|i| all[i].take().expect("each is taken once")).collect()
+}

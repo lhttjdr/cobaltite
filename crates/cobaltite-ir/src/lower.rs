@@ -290,6 +290,10 @@ pub(crate) struct Lowerer<'a> {
     pub communications: Vec<Communication>,
     /// For parameterized sections.
     pub(crate) sections: crate::sections::Sections,
+    /// [MF] The functions of the user which the unit refers to.
+    pub(crate) callees: HashMap<ProgramId, Rc<Lowerer<'a>>>,
+    /// [MF] The results of functions of the user in the statement which is lowered, by the node of the reference.
+    pub(crate) activated: HashMap<*const Tree, crate::activations::Activated>,
     pub cics_area: Option<CicsArea>,
     /// The DL/I interface block, in a program with EXEC DLI.
     pub dib: Option<Place>,
@@ -359,6 +363,10 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
     if !no_names.is_empty() {
         return Err(no_names);
     }
+    // [MF] The same of a source whose functions are told of.
+    if let Some(errors) = Lowerer::of_functions(model) {
+        return Err(errors);
+    }
     // The first values of the items are computed while the programs are lowered, for which their descriptions have to be right.
     let is_of_data = |i: &sem::Issue| i.certainty == Certainty::Sure && (i.id.starts_with("check.data.") || i.id.starts_with("check.types."));
     if model.programs.iter().flat_map(|p| &p.issues).any(is_of_data) {
@@ -397,10 +405,13 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
             errors.push(Error { position: position(&model.programs[id].node), text: why.into() });
         }
         let outer = model.programs[id].parent.and_then(|p| known[p].clone());
+        let callees = model.programs[id].activations.iter().filter_map(|a| Some((a.function, known.get(a.function)?.clone()?))).collect();
+        let is_not_started = |q: &sem::Program| q.is_prototype() || sem::user_functions::is_function(q);
+        let is_first = !is_not_started(&model.programs[id]) && model.programs[..id].iter().all(is_not_started);
         let mut lowerer = None;
         // What the runtime makes of constants, as the values of items, is in the characters of the program.
         let charset = if model.programs[id].settings.rules.storage.ebcdic == Some(true) { Charset::Ebcdic } else { Charset::Ascii };
-        let lowered = charset::within(charset, || program(model, id, options.utf8, options.coverage, debugs, has_suite && places.iter().flatten().count() == 1, (rules[id].0, &rules[id].1), outer, whenever.as_ref(), &mut lowerer));
+        let lowered = charset::within(charset, || program(model, id, options.utf8, options.coverage, debugs, has_suite && is_first, (rules[id].0, &rules[id].1), (outer, callees), whenever.as_ref(), &mut lowerer));
         let lowered = match lowered {
             Ok(p) if p.ebcdic => match crate::ebcdic::refused(&p) {
                 refused if refused.is_empty() => Ok(p),
@@ -424,7 +435,13 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
     if errors.is_empty() && out.is_empty() {
         return Err(whole("there is no program, only prototypes, which are never executed (HRLHLHPDF601)"));
     }
+    // [MF] A source of functions only: nothing starts them (HRLHLHPDFX08).
+    if let (true, Some(first)) = (errors.is_empty() && out.iter().all(|p: &Program| matches!(p.unit, Unit::Function)), model.programs.iter().find(|p| !p.is_prototype())) {
+        let text = "not supported: there is no program to start, only functions, which run where a program refers to them (HRLHLHPDFX08)";
+        errors.push(Error { position: position(&first.node), text: text.into() });
+    }
     if errors.is_empty() {
+        out = crate::activations::behind_programs(out, &mut places);
         for p in &mut out {
             p.parent = p.parent.and_then(|parent| places[parent]);
         }
@@ -463,13 +480,15 @@ fn program<'a>(
     debugs: bool,
     is_suite: bool,
     (rules, unknown): (Rules, &'a Unknown),
-    outer: Outer<'a>,
+    (outer, callees): (Outer<'a>, HashMap<ProgramId, Rc<Lowerer<'a>>>),
     whenever: Option<&HashMap<*const Tree, crate::sql::Whenever>>,
     lowerer: &mut Option<Lowerer<'a>>,
 ) -> std::result::Result<Program, Vec<Error>> {
     let p = &model.programs[id];
     let wrong = |text: String| vec![Error { position: position(&p.node), text }];
-    let unit = crate::objects::unit_node(&p.node);
+    // [MF] FUNCTION-ID; the other dialects do not execute it.
+    let is_function = sem::user_functions::is_function(p) && p.settings.rules.dialect().user_functions;
+    let unit = if is_function { Some("function") } else { crate::objects::unit_node(&p.node) };
     // [MF] A program without PROGRAM-ID has the name of its file (HRLHLHPDFX01), if it is the first one there: the others have none.
     let by_file = !p.name.is_empty() && p.node.has_child("programDefinition") && below(&p.node, "programIdParagraph").is_none();
     let heading = match unit {
@@ -478,6 +497,7 @@ fn program<'a>(
         // [MF] The class initialization code has no header of its own.
         Some("method") if crate::objects::is_class_initialization(&p.node) => Some(p.node.clone()),
         Some("method") => below(&p.node, "methodIdParagraph"),
+        Some("function") => below(&p.node, "functionIdParagraph"),
         Some("factory" | "object") => Some(p.node.clone()),
         _ => None,
     };
@@ -640,6 +660,8 @@ fn program<'a>(
         sqlca_values: Vec::new(),
         communications: Vec::new(),
         sections: Default::default(),
+        callees,
+        activated: HashMap::new(),
         cics_area: None,
         dib: None,
         starts_at_entry: false,
@@ -747,6 +769,7 @@ fn program<'a>(
     });
     let unit = match unit {
         None => Ok(Unit::Program),
+        Some("function") => Ok(Unit::Function),
         Some("class") => l.class_unit(),
         Some("factory") => l.objects_allowed(&p.node).and_then(|_| l.class_body_format(&p.node)).map(|_| Unit::Factory),
         Some("object") => l.objects_allowed(&p.node).map(|_| Unit::Object),
@@ -866,6 +889,7 @@ fn program<'a>(
             Some(name) => name.to_uppercase(),
             None => written_name(&heading, &p.name, rules.program_names),
         },
+        Unit::Function => p.name.clone(),
         Unit::Class { name, .. } => name.clone(),
         Unit::Factory => "FACTORY".into(),
         Unit::Object => "OBJECT".into(),
@@ -988,7 +1012,8 @@ fn program<'a>(
         decisions: std::mem::take(&mut l.decisions),
         asks_exceptions: l.asks_exceptions.get(),
         system_area: (rules.by_value == ByValue::SystemArea).then(|| l.address_size()).flatten(),
-        buckets: buckets(p),
+        // [MF] What a PERFORM left open does not stay for the next activation of a function (HRLHLHCPRO01U955).
+        buckets: buckets(p).map(|b| cobaltite_runtime::performs::Buckets { sticky: b.sticky && !is_function, ..b }),
         byte_moves: p.settings.moves_overlapping(),
         unstring_reads_again: rules.surroundings == crate::Surroundings::GnuCobol,
         fills_forward: p.settings.overlapping_operands() == Some(cobaltite_rules::options::Overlapping::Ibm),
@@ -1032,8 +1057,8 @@ fn program<'a>(
     let global: Vec<bool> = l.files.iter().enumerate().filter(|(_, f)| f.is_some()).map(|(i, _)| p.files.get(i).is_none_or(|f| f.global)).collect();
     program.followed_numbers = crate::undefined::followed_numbers(&program, &global);
     program.carries_undefined = crate::undefined::carries_marks(&program);
-    // The first which is no prototype starts the run.
-    if model.programs[..id].iter().any(|q| !q.is_prototype()) {
+    // The first which is no prototype and no function starts the run.
+    if is_function || model.programs[..id].iter().any(|q| !q.is_prototype() && !sem::user_functions::is_function(q)) {
         crate::undefined::not_first(&mut program);
     }
     program.watched = crate::undefined::watched(&program);
@@ -3342,6 +3367,7 @@ impl<'a> Lowerer<'a> {
         let is_composite = settings.rules.composite_subscripts == Some(true);
         let is_free = is_composite && !settings.checks_bounds;
         let (area, start) = record;
+        self.check_table_of_function(&area, &values, name)?;
         let within = match tables.first() {
             Some(&(table, stride, max)) if is_composite && !is_checked && (is_free || tables.len() > 1 || self.record_word(table, start, name)? > 0) => {
                 let word = self.record_word(table, start, name)?;

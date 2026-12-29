@@ -1127,8 +1127,14 @@ fn is_same(a: &DataItem, b: &DataItem) -> bool {
         _ => false,
     };
     let size = |i: &DataItem| i.layout.map(|l| l.size);
-    let clauses = |i: &DataItem| (i.sign, i.blank_when_zero, i.justified);
+    let clauses = |i: &DataItem| (own_sign(i), i.blank_when_zero, i.justified);
     !a.is_group() && !b.is_group() && pictures && a.usage == b.usage && clauses(a) == clauses(b) && size(a) == size(b)
+}
+
+/// Where the sign of an item is: SIGN of a group is for the signed numeric items in it (HRLHLHPDF40M).
+pub(crate) fn own_sign(i: &DataItem) -> Option<crate::storage::Sign> {
+    let is_signed = i.picture.as_ref().is_some_and(|p| p.signed && p.is_numeric());
+    i.sign.filter(|_| is_signed || i.node.has_child("signClause"))
 }
 
 /// A picture with each symbol as often as `(n)` after it tells: `Z(3)9` is `ZZZ9`.
@@ -1147,7 +1153,7 @@ fn written_out(picture: &str) -> String {
 
 /// Whether two items have the same data definition: groups if they have the same items in the same places, with the same
 /// OCCURS. Names and level numbers do not count, nor the item of DEPENDING ON, and the class of object references only with `by_class`.
-fn has_same_definition(model: &Model, a: (ProgramId, ItemId), b: (ProgramId, ItemId), by_class: bool) -> bool {
+pub(crate) fn has_same_definition(model: &Model, a: (ProgramId, ItemId), b: (ProgramId, ItemId), by_class: bool) -> bool {
     let (x, y) = (&model.programs[a.0].items[a.1], &model.programs[b.0].items[b.1]);
     if !x.is_group() && !y.is_group() {
         return is_same(x, y) && (!by_class || x.usage != Usage::ObjectReference || classes::has_same_class(model, a, b));

@@ -377,6 +377,13 @@ pub fn each_lowered(files: &[PathBuf], coverage: bool, has_suite: bool, shared_i
         let lowering = lower(&model, cobaltite_ir::Options { utf8, coverage }, true);
         tell_reached(file, sink);
         match lowering {
+            // [MF] `cobaltite test` does not take the functions of the user yet.
+            Ok(programs) if has_suite && !cobaltite_ir::activations::in_unit_test(&programs).is_empty() => {
+                for e in cobaltite_ir::activations::in_unit_test(&programs) {
+                    not_executable(&e, file, &rules.unspecified, sink);
+                }
+                code = 1;
+            }
             Ok(programs) => {
                 accepted_points(&programs, file, sink);
                 tell_reported(programs.iter().flat_map(|p| &p.reported), file, sink);
@@ -384,10 +391,11 @@ pub fn each_lowered(files: &[PathBuf], coverage: bool, has_suite: bool, shared_i
                 sources.extend(programs.iter().map(|_| file.clone()));
                 let text = tree.program_text();
                 texts.extend(programs.iter().map(|_| text.clone()));
-                // lower gives one program for each of the model, in its order, but none for the prototypes of Micro Focus.
+                // lower gives one program for each of the model, but none for the prototypes of Micro Focus, and its functions of the user
+                // behind the others.
                 let (unit, shared) = shared_ids.of_file(file);
-                let names = cobaltite_graph::program_ids_in(&model, &unit, shared).into_iter().zip(&model.programs);
-                let names: Vec<String> = names.filter(|(_, p)| !p.is_prototype()).map(|(name, _)| name).collect();
+                let all = cobaltite_graph::program_ids_in(&model, &unit, shared);
+                let names: Vec<String> = cobaltite_ir::activations::lowered_order(&model).into_iter().map(|i| all[i].clone()).collect();
                 assert_eq!(names.len(), programs.len(), "{}: one program of the model for each lowered one", file.display());
                 ids.extend(names);
                 lowered.push(programs);

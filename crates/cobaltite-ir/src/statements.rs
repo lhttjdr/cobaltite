@@ -489,6 +489,7 @@ impl Lowerer<'_> {
         let outer = std::mem::replace(&mut self.mentions, mentions);
         // [MF] Sections as functions are performed first.
         let values = std::mem::take(&mut self.sections.values);
+        let activated = std::mem::take(&mut self.activated);
         // [MF] EXIT PROGRAM GIVING in a program which was not called goes on, and evaluates nothing (HRLHLHPDF907), the
         // pointers which its operand dereferences included. With EXITPROGRAM"GOBACK" it is GOBACK (GUID-4C982429).
         let gives = s.is_node_named("exitStatement") && s.has_child("returningPhrase") && self.rules.by_value == ByValue::SystemArea;
@@ -497,11 +498,12 @@ impl Lowerer<'_> {
             self.end(End::Branch { condition: Condition::Called, yes: called, no: next }, &s, called);
             next
         });
-        let done = self.point_dereferences(node).and_then(|_| self.section_functions(&s, context.procedure)).and_then(|_| self.lower_statement(&s, context)).and_then(|_| self.debug_statement(&s));
+        let done = self.point_dereferences(node).and_then(|_| self.section_functions(&s, context.procedure)).and_then(|_| self.activate(&s)).and_then(|_| self.lower_statement(&s, context)).and_then(|_| self.debug_statement(&s));
         if let Some(next) = goes_on {
             self.end(End::Jump(next), &s, next);
         }
         self.sections.values = values;
+        self.activated = activated;
         self.mentions = outer;
         done
     }
@@ -784,7 +786,8 @@ impl Lowerer<'_> {
                 let (targets, mut after) = self.cut_comp_5(targets, s)?;
                 for (mut to, n) in targets {
                     if !matches!(&*to.kind, Kind::Number(_) | Kind::Floating(_)) && to.kind.numeric_editing().is_none() {
-                        return error(&n, format!("not supported: moving the number from a function to {}", to.name));
+                        let why = if self.activated.is_empty() { "" } else { ", which is neither numeric nor numeric-edited (HRLHLHPDFA02)" };
+                        return error(&n, format!("not supported: moving the number from a function to {}{why}{}", to.name, self.remedy_beside_activation()));
                     }
                     if self.program.settings.return_code_untold && self.is_return_code(&to) {
                         let number = self.untold_return_code();
@@ -2282,6 +2285,17 @@ impl Lowerer<'_> {
         self.on_size_error(s, context)
     }
 
+    /// [MF] Puts the value of an expression into an item of the program's own as COMPUTE without ROUNDED does, for an argument of a function
+    /// of the user (HRLHLHPDF620S005): with a size error the value is undefined, as there.
+    pub(crate) fn compute_into(&mut self, to: Place, s: &Rc<Tree>, value: impl FnOnce(&Self) -> Result<Expression>) -> Result<()> {
+        self.power_products.set(0);
+        let value = value(self)?;
+        self.computed_products.set(Some(self.power_products.get()));
+        let done = self.compute_for(s, value, vec![Target { place: to, rounded: false, node: None }], Update::Replace, false);
+        self.computed_products.set(None);
+        done
+    }
+
     /// `continues`: see [`Operation::Compute`].
     fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, mut targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
         self.floating_receivers(s, &value, &targets, update)?;
@@ -3247,6 +3261,12 @@ impl Lowerer<'_> {
         let target = match upper(s).as_str() {
             "EXIT" => return Ok(()),
             "EXIT METHOD" if self.is_method() => {
+                let next = self.block();
+                self.end(End::Leave { or: None, given: None }, s, next);
+                return Ok(());
+            }
+            // `check.functions.place` tells of it elsewhere (HRLHLHPDF907).
+            "EXIT FUNCTION" if self.is_user_function() => {
                 let next = self.block();
                 self.end(End::Leave { or: None, given: None }, s, next);
                 return Ok(());

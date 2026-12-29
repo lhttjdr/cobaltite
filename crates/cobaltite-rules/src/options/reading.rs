@@ -374,6 +374,11 @@ pub fn names_terminal_format(text: &str) -> bool {
     settings(text).is_ok_and(|all| all.iter().any(|s| s.name.replace('-', "") == "SOURCEFORMAT" && s.argument().is_some_and(|f| f.eq_ignore_ascii_case("TERMINAL"))))
 }
 
+/// [MF] Whether the options of a `$SET` line, or of one from outside the source, give REPOSITORY with what it does (HRCDRHCDIR5N).
+pub fn names_repository(text: &str) -> bool {
+    settings(text).is_ok_and(|all| all.iter().any(|s| s.name.replace('-', "") == "REPOSITORY" && s.argument().is_some()))
+}
+
 /// Whether the rules are of a dialect of Micro Focus.
 pub fn is_micro_focus(rules: &Rules) -> bool {
     Family::of(rules) == Some(Family::MicroFocus)

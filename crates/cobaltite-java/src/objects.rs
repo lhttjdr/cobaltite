@@ -79,7 +79,7 @@ pub(crate) fn unsupported_in(world: &World) -> Vec<(usize, Error)> {
                     }
                 }
             }
-            ir::Unit::Method(_) | ir::Unit::Program => {}
+            ir::Unit::Method(_) | ir::Unit::Program | ir::Unit::Function => {}
         }
     }
     errors

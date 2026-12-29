@@ -90,3 +90,9 @@ most-parameters = "not-told"
 # CALL PROGRAM, which is refused in each dialect, is CHAIN ("chain"), that of Data General ("data-general"), "not-in-format", or
 # "refused" by the compiler.
 call-program = "chain"
+# FUNCTION-ID defines functions which are executed as those of Micro Focus.
+user-functions = false
+# DIALECT"ENTCOBOL" takes them, and a reference with the word FUNCTION needs no REPOSITORY.
+user-functions-with-entcobol = false
+# SSRANGE"2" is there, which checks where a part of an item ends.
+ssrange-2-checks-parts = false

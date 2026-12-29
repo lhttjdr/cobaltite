@@ -247,6 +247,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCA066` | `unspecified.calls.parameter-named-twice-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA067` | `unspecified.calls.parameter-beside-redefined-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA078` | `unspecified.calls.address-beside-redefined-parameters` | unknown | MF, IBM | refuse, unguaranteed |
+| `UCA079` | `unspecified.calls.call-of-a-user-function-mf` | unknown | MF | refuse |
+| `UCA080` | `unspecified.calls.program-and-user-function-of-one-name-mf` | unknown | MF | refuse |
+| `UCA081` | `unspecified.calls.user-function-without-a-result-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -841,6 +844,10 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `unguaranteed`: each parameter has its own argument until a statement gives an address, which all records of the storage then have. Java refuses a header with several of them at every level.
   - With `STICKY-LINKAGE` of Micro Focus one parameter is enough: a record which is not after `USING` keeps its link (HRCDRHCDIR6S), and has one storage with the parameter (HRLHLHPDF40K). It is asked where both are used, or the address is read and no statement gives one. `unguaranteed`: both have the link of the parameter.
   - With several parameters `BY REFERENCE ADDRESS OF` such a record, and an option of `EXEC CICS` which sets its address, are refused at every level.
+- `UCA079` to `UCA081` (MF): functions of the user, `FUNCTION-ID`. What to do: [user functions](using/functions.md#points-no-page-settles). The search is in [evidence](evidence/micro-focus.md#mf-user-functions).
+  - `UCA079`: `CALL` or `CANCEL` of the name of a function (HRLHLHPDF804, HRLHLHPDFX08). A literal is refused before the run, an item at the statement. No level accepts it.
+  - `UCA080`: a program and a function of one source with the same name (HRLHLHPDFX08, HRLHLHPDF206). It is refused before the run. No level accepts it.
+  - `UCA081`: a look at the returning item of a function to which nothing has given a value in this activation (HRLHLHDPF602, HRLHLHCPRO01U052). `unguaranteed`: zero for a numeric item, spaces for others. Compiled programs do the same; Java does not have functions of the user.
 - `UCI001` to `UCI052` (CICS): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).

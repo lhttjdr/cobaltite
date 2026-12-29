@@ -519,6 +519,13 @@ pub(crate) fn of_end<'a>(program: &'a Program, end: &'a End) -> Vec<Check<'a>> {
             arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).for_each(|a| inside(&a.place, &mut out));
             l.0.extend(out.into_iter().map(Check::Known));
         }
+        // The function looks at what is in its arguments, as far as it uses it; its result has no value yet.
+        End::Activate { function: _, arguments, result: _, then: _ } => {
+            l.0.extend(crate::undefined::call_uses(program, end).into_iter().map(Check::Defined));
+            let mut out = Vec::new();
+            arguments.iter().filter(|a| !matches!(a.passing, Passing::Omitted)).for_each(|a| inside(&a.place, &mut out));
+            l.0.extend(out.into_iter().map(Check::Known));
+        }
         End::Invoke(i) => {
             l.0.extend(crate::undefined::call_uses(program, end).into_iter().map(Check::Defined));
             let mut out = Vec::new();

@@ -26,6 +26,10 @@ impl Named for Program {
         matches!(self.unit, Unit::Program)
     }
 
+    fn is_function(&self) -> bool {
+        matches!(self.unit, Unit::Function)
+    }
+
     fn entries(&self) -> Vec<&str> {
         self.entries.iter().map(|e| e.name.as_str()).collect()
     }
@@ -49,6 +53,11 @@ pub fn find_program(programs: &[Program], current: usize, name: &str, is_dynamic
         return Ok(None);
     }
     cobaltite_runtime::programs::find_program(programs, programs[current].rules.program_names, current, name, is_dynamic)
+}
+
+/// [MF] The function of the user which [`End::Activate`] in the program `current` names: one of the same source.
+pub fn function_named(programs: &[Program], current: usize, name: &str) -> Option<usize> {
+    programs.iter().position(|p| matches!(p.unit, Unit::Function) && p.name == name && p.source == programs[current].source)
 }
 
 /// What a CALL can find.

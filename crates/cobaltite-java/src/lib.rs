@@ -343,6 +343,13 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     for (k, (m, lowering)) in models.iter().zip(lowerings).enumerate() {
         let before = errors.len();
         match lowering {
+            // [MF] Before the points of the programs, and a function which nothing refers to as well.
+            Ok(_) if m.programs.iter().any(cobaltite_semantics::user_functions::is_function) => {
+                for p in m.programs.iter().filter(|p| cobaltite_semantics::user_functions::is_function(p)) {
+                    let heading = p.node.descendant(&["functionDefinition", "identificationDivision", "functionIdParagraph"]).unwrap_or_else(|| p.node.clone());
+                    errors.extend(syntax::error::<()>(&heading, format!("not supported yet: the user function {} in Java", p.name)).err());
+                }
+            }
             Ok(programs) => {
                 let file = options.files.get(k).cloned().unwrap_or_default();
                 for notice in programs.iter().flat_map(|p| &p.unspecified_notices) {
@@ -1167,6 +1174,8 @@ impl<'a> Translator<'a> {
         let class = |t: &Self| t.program.parent.map(|p| t.world.all[p].1.name.clone()).unwrap_or_default();
         out.push(match &self.ir.unit {
             ir::Unit::Program => format!("Made from the COBOL program {}.", self.ir.name),
+            // Refused before.
+            ir::Unit::Function => format!("Made from the COBOL function {}.", self.ir.name),
             ir::Unit::Class { word, .. } => format!("Made from the COBOL class {word}."),
             ir::Unit::Factory => format!("Made from the CLASS-OBJECT paragraph of {}: the data of a class object.", class(self)),
             ir::Unit::Object => format!("Made from the OBJECT paragraph of {}: the data of an object.", class(self)),

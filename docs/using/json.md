@@ -212,6 +212,10 @@ not by the text.
 | `check.calls.numbers` | an argument whose number differs in form, decimals or byte order from the parameter |
 | `check.calls.routine` | a call of a routine of the library of the compiler which its page does not allow |
 | `check.calls.literal` | a constant as an argument which the compiler does not take or pass so |
+| `check.functions.name` | a function of the source which REPOSITORY does not name, or which is defined behind its reference ([functions](functions.md)) |
+| `check.functions.header` | the header of a function without RETURNING, or with a returning item which its page does not allow |
+| `check.functions.argument` | an argument of a function which does not fit its parameter |
+| `check.functions.place` | a function as a receiver, or EXIT FUNCTION outside a function |
 | `check.files.xml-phrase` | AT END or INVALID KEY of READ or WRITE for an XML file of Micro Focus |
 | `check.files.file-id` | a file whose name in ASSIGN is overridden by VALUE OF FILE-ID of Micro Focus ([who is affected](file-id.md)) |
 | `check.sort.place` | SORT or MERGE of a file in the declaratives or in a procedure of a SORT or MERGE |

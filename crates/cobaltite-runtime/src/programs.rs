@@ -1,6 +1,7 @@
 //! Which program a CALL or CANCEL with a name finds, and what CANCEL does to it. The
 //! interpreter and compiled programs both go by these functions.
 
+use cobaltite_rules::unspecified::{registry, Policy};
 use cobaltite_rules::ProgramNames;
 
 /// What finding a program by its name needs to know of one.
@@ -14,6 +15,10 @@ pub trait Named {
     fn is_seen_inside(&self) -> bool;
     /// It is a program, not a class or a method.
     fn is_program(&self) -> bool;
+    /// [MF] It is a function of the user, which no CALL and no CANCEL finds (the point UCA079).
+    fn is_function(&self) -> bool {
+        false
+    }
     /// [MF] The names of the entry points of its ENTRY statements, as CALL finds them.
     fn entries(&self) -> Vec<&str> {
         Vec::new()
@@ -43,6 +48,10 @@ impl<T: Named> Named for &T {
         (*self).is_program()
     }
 
+    fn is_function(&self) -> bool {
+        (*self).is_function()
+    }
+
     fn entries(&self) -> Vec<&str> {
         (*self).entries()
     }
@@ -70,6 +79,19 @@ pub fn find_entry<P: Named>(programs: &[P], name: &str, is_dynamic: bool) -> Res
 /// programs count them.
 pub fn entry_points<P: Named>(programs: &[P]) -> Vec<(usize, usize)> {
     programs.iter().enumerate().filter(|(_, p)| p.parent().is_none()).flat_map(|(i, p)| (0..p.entries().len()).map(move |k| (i, k))).collect()
+}
+
+/// [MF] Whether `name`, which a CALL or CANCEL of an item has, is that of a function of the user: the point UCA079. `is_same` tells
+/// which programs are of the source of the statement.
+pub fn is_function_named<P: Named>(programs: &[P], name: &str, is_same: impl Fn(usize) -> bool) -> bool {
+    programs.iter().enumerate().any(|(i, p)| p.is_function() && is_same(i) && p.name().eq_ignore_ascii_case(name.trim_matches([' ', '\0'])))
+}
+
+/// [MF] With what a run ends at a CALL or CANCEL (`verb`) of an item with the name of a function: no page tells whether it reaches the
+/// function (UCA079, which has no value to take).
+pub fn function_called(verb: &str, name: &str, policy: &Policy) -> Result<(), String> {
+    let place = format!("not supported: {verb} of {}, which is a function of this source; refer to it as in MOVE F (X) TO Y", name.trim_matches([' ', '\0']));
+    registry().decide("UCA079", policy).noted().map(|_| ()).map_err(|r| r.with(&place))
 }
 
 /// With what a run ends where a statement names several programs.

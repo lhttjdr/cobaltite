@@ -393,7 +393,8 @@ fn functions_of_characters_with_numbers_hrlhlhpdf71a_hrlhlhpdf71h_hrlhlhpdf70s_g
 }
 
 /// [MF] A function of the user which has the name of one of these takes a number: the rule is that of the intrinsic function
-/// (HRLHLHPDF71A, GUID-9DE0BF67).
+/// (HRLHLHPDF71A, GUID-9DE0BF67). It is one where REPOSITORY names it, and else the intrinsic one, also with the definition in front
+/// (HRLHLHCLANU013, MUF-015 of design/cases/mf-user-functions.tsv).
 #[test]
 fn functions_of_the_user_named_as_intrinsic_ones_hrlhlhpdf71a_guid_9de0bf67() {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap();
@@ -415,7 +416,12 @@ fn functions_of_the_user_named_as_intrinsic_ones_hrlhlhpdf71a_guid_9de0bf67() {
         assert_eq!(numbers(&program("")), 1, "{name}");
         assert_eq!(numbers(&program(&format!("REPOSITORY.\nFUNCTION {name} INTRINSIC.\n"))), 1, "{name}");
         assert_eq!(numbers(&program(&format!("REPOSITORY.\nFUNCTION {name}.\n"))), 0, "{name}");
-        assert_eq!(numbers(&(function + &program(""))), 0, "{name}");
+        assert_eq!(numbers(&(function.clone() + &program(&format!("REPOSITORY.\nFUNCTION {name}.\n")))), 0, "{name}");
+        assert_eq!(numbers(&(function.clone() + &program(""))), 1, "{name}");
+        // With ENTCOBOL the word FUNCTION is enough (qve1742953075164 of Visual COBOL 12.0).
+        let entcobol = "$SET DIALECT\"ENTCOBOL\" SOURCEFORMAT\"FREE\"\n".to_string();
+        assert_eq!(numbers(&(entcobol.clone() + &function + &program(""))), 0, "{name}");
+        assert_eq!(numbers(&(entcobol + &program(""))), 1, "{name}");
     }
 }
 

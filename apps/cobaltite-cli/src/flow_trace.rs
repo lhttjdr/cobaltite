@@ -231,7 +231,7 @@ fn of_end(p: &Program, end: &End) -> Vec<Used> {
                 reads.push(object);
             }
         }
-        End::Switch { .. } | End::Leave { .. } | End::Stop { .. } | End::Call { .. } | End::StopSort { .. } => {}
+        End::Switch { .. } | End::Leave { .. } | End::Stop { .. } | End::Call { .. } | End::Activate { .. } | End::StopSort { .. } => {}
         End::Jump(_) | End::Altered { .. } | End::Perform { .. } | End::Return { .. } | End::Declare { .. } | End::XmlEvent(_) => {}
     }
     if let Some(called) = called {
@@ -313,15 +313,20 @@ fn graphs<'a>(models: &'a [(PathBuf, Model)], out: &mut impl Write) -> io::Resul
             let line: Value = serde_json::from_str(l).expect("the graph is JSON");
             line["id"].as_str().expect("a vertex has an id").to_string()
         });
+        // The run has the functions of the user of Micro Focus behind the programs, and nothing for its prototypes.
+        let order = cobaltite_ir::activations::lowered_order(model);
+        let before = names.ids.len();
+        names.ids.resize_with(before + order.len(), Vec::new);
+        names.index_names.resize_with(before + order.len(), Vec::new);
+        names.words.resize_with(before + order.len(), BTreeSet::new);
         for (id, p) in model.programs.iter().enumerate() {
             let own: Vec<String> = items.by_ref().take(p.items.len()).collect();
             assert_eq!(own.len(), p.items.len(), "the graph has each item");
-            // The run has none for the prototypes of Micro Focus.
-            if !p.is_prototype() {
-                names.ids.push(own);
-                names.index_names.push(p.indexes.iter().map(|i| i.name.as_str()).collect());
+            if let Some(at) = order.iter().position(|&i| i == id).map(|at| before + at) {
+                names.ids[at] = own;
+                names.index_names[at] = p.indexes.iter().map(|i| i.name.as_str()).collect();
                 let outermost = std::iter::successors(Some(id), |&q| model.programs[q].parent).last().unwrap_or(id);
-                names.words.push(model.programs[outermost].node.tokens().iter().map(|t| t.text().trim().to_uppercase()).filter(|t| is_name(t)).collect());
+                names.words[at] = model.programs[outermost].node.tokens().iter().map(|t| t.text().trim().to_uppercase()).filter(|t| is_name(t)).collect();
             }
         }
         for line in &lines {
