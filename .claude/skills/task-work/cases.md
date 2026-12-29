@@ -418,3 +418,9 @@ Every line comes from a review return. Go through the common part and the part o
 - A value which is held: do debugging sections, traces, coverage and messages tell the held one or the one of now? By the page.
 - For each condition of a new rule: which test fails if this condition alone is dropped?
 - A table asked by position or by name: tables of more than one entry (OCCURS), and the same name in another program of the run or under another OF.
+- Each `yes` in the columns of a row (run, compiled, Java, check, lint, graph): is there a call of that way in its test, for each statement of the row?
+- A quoted sentence: is it whole? What stands in parentheses or behind "if" is a condition.
+- REPLACE over the text of a copybook: whose text is it then? And COPY REPLACING followed by REPLACE.
+- An item described by another one (RENAMES, REDEFINES, LIKE, SAME AS, TYPE, a constant in the PICTURE): the rule holds for the other one too.
+- A remedy tried with the plain program: does it also hold where the second item has the same fault?
+- A thing recognised by its size, section or position instead of by what it is: which other item has the same?

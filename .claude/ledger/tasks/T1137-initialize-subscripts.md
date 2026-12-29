@@ -2,7 +2,7 @@
 id: T1137
 title: INITIALIZE whose subscript lies in what it changes: what the pages say, and the point
 short: INITIALIZE 下标在被改内容内
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 3.5
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-c-t1137-initialize
 branch: t1137-initialize-code
 depends: [T1126]
 claims: []
-progress: 97
+progress: 100
 actual_min: 171
 batch: 298
 ---
@@ -36,6 +36,7 @@ Rows taken out of T1126: ~/.cobaltite/patches/batch297/t1126/part-b/initialize-f
 - 2026-12-30 05:29 engineer: committed eebb2aed8 and 342aa0ad6; precheck ok but for `results`, whose 4 programs are those of 260b00775. progress 95 % = code and unit test done, not reviewed.
 - 2026-12-30 05:48 engineer: reviews answered, 18cb70ea2 on the merge of cd678f834 (61eeecde7). Debugging section by HRLHLHDEBU0A and XV-8; also for `INITIALIZE C(K) K` and a group with its subscript in it, wrong on main too. Rows 263 to 269 (264 and 268: memory of CBL_ALLOC_MEM, case 43 of it/B298.md). GnuCOBOL measured: `~/.cobaltite/scratch-moved/T1137/code/cobc/results.txt`. precheck against cd678f834: all ok.
 - 2026-12-30 06:14 engineer: 47770e949, the two points of the design review. No WHN id was left: 266 took the form of 267 (group), 263 that with two subscripts, and WHN-267 is now the defect row (ALL REFERENCES OF an item of which nothing is set). evaluate_when 14/14, design_cases 5/5, docs_contents 3/3.
+- 2026-12-30 06:18 engineer: 0400cf0ff, unit test review: WHN-269 (third statement) in all three ways, WHN-248 with lint and executed; columns of all rows 200 to 269 compared with what their tests run: no other gap. Log: round5.log.
 
 ## Time
 
@@ -53,7 +54,7 @@ Loop 0: [studies/T1137.md](../studies/T1137.md). Once for IBM, ISO 1985/2002 and
 
 Design: branch t1137-initialize, 3481bf3fb Merge t1126-evaluate-when into t1137-initialize; 42fdc229f Design: INITIALIZE finds its subscripts once, for one and several items and the item after BY. Not reviewed.
 
-Code: branch t1137-initialize-code, aac9d113d (merge of the design), eebb2aed8, 342aa0ad6, 61eeecde7 (merge of cd678f834), 18cb70ea2, 47770e949. Self-check: selfcheck/T1137-code.tsv; logs and scripts: `~/.cobaltite/scratch-moved/T1137/code/`.
+Code: branch t1137-initialize-code, aac9d113d (merge of the design), eebb2aed8, 342aa0ad6, 61eeecde7 (merge of cd678f834), 18cb70ea2, 47770e949, 0400cf0ff. Self-check: selfcheck/T1137-code.tsv; logs and scripts: `~/.cobaltite/scratch-moved/T1137/code/`.
 
 - `crates/cobaltite-ir/src/initialize.rs` (new): the steps and what is held for them. `held.rs`: `Found`, `NowHeld`. `when.rs`: the answer and the check of the finished list. Java: `held.rs`, `looks.rs`, `statements.rs` (`initialize_replacing`, `elementary_of_one`).
 - Tests: `evaluate_when` 13 of 13 (86 programs of the rows 200 to 262, WHN-242 waits); IR 21 of 21; debugging 12 of 12; the related suites of interp, cli, java and rules green. `three_ways` is red for one line of differences.tsv whose program the base has changed (`gnucobol.rs::zoned_moves_to_characters#c2654949`).

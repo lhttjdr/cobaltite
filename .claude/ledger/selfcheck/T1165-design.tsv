@@ -33,6 +33,15 @@ told	corrected in en, zh, ja: compatibility row of Pro*COBOL (USQ140, DO CALL); 
 told	corrected in design: "Without OLDCOPY: not yet", the mark, OLC-067, 069, 072, 073	design/mf-oldcopy.md ; design/cases/mf-oldcopy.tsv
 told	still true: the sentence on whole entries, two entries which Pro*COBOL reads (PCB-00224), WHENEVER in sql.md, PST-002, 004, PCR-057, LIB-053, CALLS-646, PCS-005 and 006	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/told-search.txt
 told	no row claims a way its test does not have: run, compiled and java by the test of all rows; graph is `read` for rows whose options that test does not run; dialects IBM and GC are in PHC-015 alone	design/cases/procobol-copybooks.tsv ; apps/cobaltite-cli/tests/source_cases.rs
+control	is_host_variable without DO CALL	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/mutate.log : PHC-045a, b, c, e, 046 red; just outside: every other name in SQL, PHC-011
+control	around (words of REPLACING)	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/mutate.log : OLC-072b, 073, PHC-001, 002, 017, 022, 040 red; just outside: PHC-037a to c
+control	Goes: only VALUE, the period, or nothing; each part dropped, and the condition always true	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/mutate.log : PHC-003b, 018 | 003a, 007 | 004 | OLC-072a and 20 more red; just outside: PHC-003c, 012b
+control	what the page forbids goes before the point	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/mutate.log : OLC-068a, PHC-047 red
+control	groups above, items below, not level 66	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/mutate.log : PHC-007 | PHC-006 | PHC-036b red
+control	the statement in a member, not INCLUDE	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/mutate.log : PHC-008 red
+control	begin for the resolver and for COMP5; the text of a second entry; bytes of DO CALL; the policy asked	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/mutate.log : PHC-020a to d | PHC-040 | PHC-020 | PHC-046 | PHC-043a to d red
+control	comments are no words (tag COMMENT): dropped, nothing turns red, also not PHC-004b with an inline comment, as comments have no tag of program text. The guard was there before; without effect as far as seen	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1165-logs/last.log
+control	read, not dropped: is_applied (a COPY not done is refused as missing before, copy_left.rs); the end of a statement does not count (its last token is the period)	crates/cobaltite-semantics/src/pro_cobol.rs:122
 question	A new refusal of something that runs on main: which level lets the user keep it?	USQ140 where no page tells it; none where the definition is in the copybook, as the page forbids it (PHC-049)
 question	A refused case whose message is that of another rule: take the other cause out	PHC-047 has the whole descriptor of Figure 11-1, and its remedy runs (PHC-032d)
 question	What has to be declared first: declaration in a copybook, in a nested program	PHC-013
