@@ -15,7 +15,7 @@
 name = "unspecified.arithmetic.floating-items-mf"
 class = "unknown"
 scope = "MF"
-what = "how COMP-1 and COMP-2 items take part in arithmetic and comparisons with ARITHMETIC\"MF\" (the digits an item gives the register of 40 digits, and how a result is stored into one)"
+what = "how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons with ARITHMETIC\"MF\" (the digits an item gives the register of 40 digits, and how a result is stored into one)"
 searched = "HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results), HRLHLHCLANU941, HRLHLHDPF60R, HRCDRHCDIR8R, HRCDRHCDIRBD of ED 2.1 and 2.3 Update 2, lrpdf6 of Net Express 4.0 and Server Express 4.0 SP2 (docs/evidence/micro-focus.md#mf-floating-items)"
 values = ["40-digits"]
 

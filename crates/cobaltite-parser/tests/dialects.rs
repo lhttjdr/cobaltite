@@ -6427,9 +6427,30 @@ fn micro_focus_bitwise_operators_by_version_hrlhlpdf603s002() {
             assert_ne!(objections(&source, version), [""; 0], "{version}: {expression}");
         }
     }
-    let names = program("01 B-AND PIC 9. 01 B-NOT PIC 9.", "ADD B-AND B-NOT GIVING N. COMPUTE N = B-NOT + B-AND.");
+    // A boolean expression as a condition (HRLHLHPDF903), and one of numbers as the object of EVALUATE.
+    let source = program("01 ONE PIC 1 USAGE BIT.", "IF ONE B-AND ONE DISPLAY 'A' END-IF.\nEVALUATE N WHEN N B-AND 1 DISPLAY 'B' END-EVALUATE.");
+    for version in ["MF:LEVEL-14", "MF:VC-2.3", "MF"] {
+        assert_eq!(objections(&source, version), [""; 0], "{version}");
+    }
+    assert_ne!(objections(&source, "MF:SX-4.0-SP1"), [""; 0]);
+    let names = program(
+        "01 B-AND PIC 9. 01 B-NOT PIC 9.",
+        "ADD B-AND B-NOT GIVING N. COMPUTE N = B-NOT + B-AND.\nIF B-AND = 1 DISPLAY 'A' END-IF.\n\
+         EVALUATE B-AND WHEN 1 DISPLAY 'B' WHEN B-NOT DISPLAY 'C' END-EVALUATE.",
+    );
     for version in ["MF:OC-4.1", "MF:LEVEL-9"] {
-        assert_eq!(objections(&names, version), [""; 0], "{version}");
+        assert_eq!(objections_as_the_dialect(&names, version), [""; 0], "{version}");
+    }
+    // IBM has no such operators: the words are names, also of a class.
+    for class in ["B-AND", "B-OR", "B-XOR", "B-EXOR"] {
+        let source = format!(
+            "IDENTIFICATION DIVISION. PROGRAM-ID. P.\nENVIRONMENT DIVISION. CONFIGURATION SECTION.\nSPECIAL-NAMES. CLASS {class} IS \"A\" THRU \"C\".\n\
+             DATA DIVISION. WORKING-STORAGE SECTION.\n01 X PIC X(3).\nPROCEDURE DIVISION.\nIF X {class} DISPLAY 'A' END-IF.\n\
+             IF X NOT {class} DISPLAY 'B' END-IF.\n\
+             EVALUATE TRUE WHEN X {class} DISPLAY 'C' WHEN X NOT {class} DISPLAY 'D' END-EVALUATE.\nSTOP RUN.\n"
+        );
+        assert_eq!(objections(&source, "IBM:6.4"), [""; 0], "{class}");
+        assert_eq!(parse(&source, "IBM:6.4").to_xml(false).matches("<classCondition>").count(), 4, "{class}");
     }
 }
 

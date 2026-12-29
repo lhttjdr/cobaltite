@@ -7,6 +7,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_ir::{
     Area, Condition, End, Expression, Given, NumberFunction, Operand, Operation, Operator, Place, Reading, Relation, Store,
 };
+use cobaltite_rules::PerformsLeft;
 use cobaltite_runtime::{Decimal, Floating, Kind};
 use cobaltite_semantics::ItemId;
 
@@ -220,16 +221,21 @@ impl<'a> Translator<'a> {
     }
 
     fn statement(&mut self, s: &Rc<Tree>) -> Result<Reach> {
-        // Its lines tell where it is, for the messages of errors when it is executed.
-        let place = crate::lines::place(&position(s), &self.source);
+        self.at_part(s, |t| t.statement_with_place(s))
+    }
+
+    /// Writes the lines of a statement, or of a part of one with a place of its own in the interpreter, as a WHEN or a file of SORT: they
+    /// tell where that is, for the messages of errors when it is executed.
+    pub(crate) fn at_part<T>(&mut self, part: &Rc<Tree>, write: impl FnOnce(&mut Self) -> T) -> T {
+        let place = crate::lines::place(&position(part), &self.source);
         let outer = self.method.lines.current.replace(place);
         // In the order of the interpreter: the sending item of a MOVE comes before the others.
-        for p in self.operations(s).into_iter().flat_map(|o| cobaltite_ir::unknown::places(o, None).unwrap_or_default()) {
+        for p in self.operations(part).into_iter().flat_map(|o| cobaltite_ir::unknown::places(o, None).unwrap_or_default()) {
             crate::lines::subscripts(Some(place), p);
         }
-        let reach = self.statement_with_place(s);
+        let out = write(self);
         self.method.lines.current = outer;
-        reach
+        out
     }
 
     fn statement_with_place(&mut self, s: &Rc<Tree>) -> Result<Reach> {
@@ -237,7 +243,7 @@ impl<'a> Translator<'a> {
         if self.goes_on(s) {
             return self.statement_itself(s);
         }
-        self.given_before(s);
+        self.given_before(s)?;
         self.reach_before(s)?;
         self.undefined_before(s)?;
         self.unknown_before(s)?;
@@ -266,7 +272,7 @@ impl<'a> Translator<'a> {
                     self.operation(o, s)?;
                 }
             }
-            "displayStatement" => self.display(s)?,
+            "displayStatement" => return self.display(s),
             "initializeStatement" => self.initialize(s)?,
             "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" | "computeStatement" => {
                 return self.arithmetic(s);
@@ -440,8 +446,8 @@ impl<'a> Translator<'a> {
                 self.method.line(format!("Cobol.Environment.name({name}{encoding});"));
             }
             cobaltite_ir::Outside::SetValue(value) => {
-                let value = self.text(value, 1)?.code;
-                self.method.line(format!("Cobol.Environment.setValue({value}, {trims});"));
+                let code = self.set_environment(value)?;
+                self.method.line(code + ";");
             }
             cobaltite_ir::Outside::SetVariable { name, value } => {
                 let name = self.variable_name(name)?;
@@ -452,6 +458,13 @@ impl<'a> Translator<'a> {
             _ => return self.no(crate::undefined::NOT_OUTSIDE),
         }
         Ok(())
+    }
+
+    /// The call which gives the variable whose name was chosen this value, false if none was.
+    fn set_environment(&mut self, value: &Operand) -> Result<String> {
+        let trims = self.ir.rules.surroundings == cobaltite_ir::Surroundings::GnuCobol;
+        let value = self.text(value, 1)?.code;
+        Ok(format!("Cobol.Environment.setValue({value}, {trims})"))
     }
 
     /// The Java expression of the name of an environment variable: a literal read now, an item
@@ -494,7 +507,33 @@ impl<'a> Translator<'a> {
         Ok(())
     }
 
-    fn display(&mut self, s: &Rc<Tree>) -> Result<()> {
+    /// DISPLAY UPON ENVIRONMENT-NAME and ENVIRONMENT-VALUE with ON EXCEPTION and NOT ON EXCEPTION, as `display_outside` of
+    /// cobaltite-ir has them: only a value for which no name was chosen is an exception.
+    fn display_outside(&mut self, what: &'a cobaltite_ir::Outside, s: &Rc<Tree>) -> Result<Reach> {
+        let (failed, mut succeeded) = (body(s, "onException"), body(s, "notOnException"));
+        if succeeded.is_none() && !self.ir.rules.display_has_exceptions {
+            succeeded = failed.as_ref().and_then(cobaltite_ir::misplaced).and_then(|p| p.child_named("nestedStatements"));
+        }
+        // A phrase after it can be that of a statement around it, which has it then.
+        let has_phrases = self.condition(s).is_ok();
+        match what {
+            cobaltite_ir::Outside::SetValue(value) if has_phrases => {
+                let code = self.set_environment(value)?;
+                let is_set = self.method.names.add("isSet");
+                self.method.line(format!("boolean {is_set} = {code};"));
+                self.branch(&format!("!{is_set}"), &is_set, failed.as_ref(), succeeded.as_ref())
+            }
+            _ => {
+                self.outside(what)?;
+                Ok(if has_phrases { self.phrase(succeeded.as_ref()) } else { Reach::Yes })
+            }
+        }
+    }
+
+    fn display(&mut self, s: &Rc<Tree>) -> Result<Reach> {
+        if let [Operation::Outside(what)] = self.operations(s)[..] {
+            return self.display_outside(what, s);
+        }
         // Its statements are always executed (`display` of cobaltite-ir); elsewhere the phrase is of a statement around it.
         if self.ir.rules.display_has_exceptions && s.has_child("notOnException") {
             return self.no("NOT ON EXCEPTION of a DISPLAY");
@@ -546,7 +585,7 @@ impl<'a> Translator<'a> {
             };
             self.method.line(format!("Cobol.{method}({});", parts.join(" + ")));
         }
-        Ok(())
+        Ok(Reach::Yes)
     }
 
     fn initialize(&mut self, s: &Rc<Tree>) -> Result<()> {
@@ -1008,7 +1047,7 @@ impl<'a> Translator<'a> {
             return self.compute_hexadecimal_checked(value, stores, failed, succeeded);
         }
         let all = || std::iter::once(value).chain(stores.iter().filter_map(|t| t.with.as_ref()));
-        // Except for GnuCOBOL a sum for the subscript ALL, or of filled binary items, can be too large in one of its steps.
+        // Except for GnuCOBOL the numbers for the subscript ALL are computed where a size error is caught.
         if all().any(|e| self.has_hexadecimal_parts(e) || self.has_limited_steps(e) || (!self.keeps_digits() && has_every(e))) {
             return self.compute_parts_checked(value, stores, s, failed, succeeded);
         }
@@ -1271,7 +1310,8 @@ impl<'a> Translator<'a> {
         failed: Option<&Rc<Tree>>,
         succeeded: Option<&Rc<Tree>>,
     ) -> Result<Reach> {
-        let scale = self.quotient_scale(&quotient.to)?;
+        let own_scale = self.quotient_scale(&quotient.to)?;
+        let scale = own_scale.max(0) as u32;
         if floating_of(rest).is_some() {
             return unsupported(s);
         }
@@ -1290,8 +1330,9 @@ impl<'a> Translator<'a> {
         let [all, exact, rest_name] = ["quotient", "exactQuotient", "remainder"].map(|n| self.method.names.add(n));
         let (big_x, big_y) = (x.big(), y.big());
         self.method.line(format!("BigDecimal {all} = {big_x}.divide({big_y}, {}, RoundingMode.DOWN);", scale + rounded as u32));
-        let exact = if rounded {
-            self.method.line(format!("BigDecimal {exact} = {big_x}.divide({big_y}, {scale}, RoundingMode.DOWN);"));
+        // With P in its PICTURE the item has none of the last digits of the quotient, and the remainder is that of what it has.
+        let exact = if rounded || own_scale < 0 {
+            self.method.line(format!("BigDecimal {exact} = {big_x}.divide({big_y}, {own_scale}, RoundingMode.DOWN);"));
             exact
         } else {
             all.clone()
@@ -1302,7 +1343,7 @@ impl<'a> Translator<'a> {
         let max = without(x.max.saturating_mul(crate::numbers::power(y.scale + scale + rounded as u32)), x.scale);
         let quotient_value = Num::new(all, PRIMARY, Type::Big, max, scale + rounded as u32, negative);
         let rest_scale = x.scale.max(y.scale + scale);
-        let rest_max = y.max.saturating_mul(crate::numbers::power(rest_scale - y.scale - scale));
+        let rest_max = y.max.saturating_mul(crate::numbers::power(rest_scale - y.scale - scale + own_scale.min(0).unsigned_abs()));
         let rest_value = Num::new(rest_name, PRIMARY, Type::Big, rest_max, rest_scale, x.can_be_negative);
         let Some(f) = flag else {
             for (value, place, rounded) in [(quotient_value, &quotient.to, rounded), (rest_value, rest, false)] {
@@ -1354,12 +1395,14 @@ impl<'a> Translator<'a> {
         format!("{value}.remainder(BigDecimal.TEN.pow({before_point}))")
     }
 
-    /// The decimals of a quotient, which may be numeric-edited.
-    fn quotient_scale(&self, quotient: &Place) -> Result<u32> {
+    /// The decimals of a quotient, which may be numeric-edited; below zero with P in its PICTURE, but not where intermediate
+    /// results have limits: there the quotient for the remainder is one of them (`limited_division` of cobaltite-runtime).
+    fn quotient_scale(&self, quotient: &Place) -> Result<i32> {
         match number_of(quotient) {
-            Some(q) => Ok(q.scale.max(0) as u32),
+            Some(q) if !self.keeps_digits() => Ok(q.scale.max(0)),
+            Some(q) => Ok(q.scale),
             None => match self.edited_decimals(quotient) {
-                Some(decimals) if floating_of(quotient).is_none() => Ok(decimals),
+                Some(decimals) if floating_of(quotient).is_none() => Ok(decimals as i32),
                 _ => self.no(format!("REMAINDER with the quotient {}", quotient.name)),
             },
         }
@@ -1425,7 +1468,8 @@ impl<'a> Translator<'a> {
         quotient: &'a Place,
         rest: &'a Place,
     ) -> Result<()> {
-        let scale = self.quotient_scale(quotient)?;
+        let own_scale = self.quotient_scale(quotient)?;
+        let scale = own_scale.max(0) as u32;
         let mut sources = Vec::new();
         [a, b].into_iter().for_each(|e| expression(e, &mut sources));
         let is_shared = quotient.item.is_some_and(|i| self.is_viewed(i)) && sources.iter().any(|s| self.can_touch(s, quotient));
@@ -1457,12 +1501,18 @@ impl<'a> Translator<'a> {
         let names = ["quotient", "remainder"].map(|n| self.method.names.add(n));
         let max = without(a.max.saturating_mul(crate::numbers::power(b.scale + scale)), a.scale);
         self.method.line(format!("BigDecimal {} = {}.divide({}, {scale}, RoundingMode.DOWN);", names[0], a.big(), b.big()));
-        let exact = self.quotient_for_remainder(&names[0], quotient);
+        let mut exact = names[0].clone();
+        if own_scale < 0 {
+            // With P in its PICTURE the item has none of the last digits.
+            exact = self.method.names.add("exactQuotient");
+            self.method.line(format!("BigDecimal {exact} = {}.setScale({own_scale}, RoundingMode.DOWN);", names[0]));
+        }
+        let exact = self.quotient_for_remainder(&exact, quotient);
         self.method.line(format!("BigDecimal {} = {}.subtract({exact}.multiply({}));", names[1], a.big(), b.big()));
         let quotient_value = Num::new(names[0].clone(), PRIMARY, Type::Big, max, scale, negative);
         // It is less than the divisor in the last place of the quotient.
         let rest_scale = a.scale.max(b.scale + scale);
-        let rest_max = b.max.saturating_mul(crate::numbers::power(rest_scale - b.scale - scale));
+        let rest_max = b.max.saturating_mul(crate::numbers::power(rest_scale - b.scale - scale + own_scale.min(0).unsigned_abs()));
         let rest_value = Num::new(names[1].clone(), PRIMARY, Type::Big, rest_max, rest_scale, a.can_be_negative);
         for (value, place) in [(quotient_value, quotient), (rest_value, rest)] {
             let target = self.path(place)?;
@@ -1489,6 +1539,12 @@ impl<'a> Translator<'a> {
             if self.method.lines.len() == at + 1 {
                 self.method.lines.truncate(at);
                 self.method.indent -= 1;
+                // Nothing is done, but the run can end where the condition is evaluated.
+                if can_end_the_run(test) {
+                    self.method.open(&format!("if ({test})"));
+                    self.method.line("// Nothing.");
+                    self.method.close("");
+                }
                 return Ok(Reach::Yes);
             }
             self.method.close("");
@@ -1543,32 +1599,41 @@ impl<'a> Translator<'a> {
 
     fn evaluate(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let mut whens: Vec<(&Condition, Rc<Tree>)> = Vec::new();
+        // The WHENs, whose places the interpreter tells.
+        let mut places: Vec<Rc<Tree>> = Vec::new();
         let mut other = None;
         for w in nodes(s) {
             if let Some(b) = w.child_named("nestedStatements") {
                 match w.name().unwrap_or_default() {
-                    "when" => whens.push((self.condition(&w)?, b)),
+                    "when" => {
+                        whens.push((self.condition(&w)?, b));
+                        places.push(w.clone());
+                    }
                     _ => other = Some(b),
                 }
             }
         }
         if whens.len() > 1 {
             if let Some((subject, cases)) = self.cases(&whens)? {
-                if let Some(check) = self.given_first(whens[0].0) {
-                    self.method.line(format!("{check};"));
-                }
-                // The interpreter checks the subject at the first comparison.
-                let mut first = whens[0].0;
-                while let Condition::Or(a, _) = first {
-                    first = a;
-                }
-                for line in self.check_places(&cobaltite_ir::undefined::condition_uses(first))? {
-                    self.method.line(line);
-                }
-                for line in self.unknown_condition_places(&cobaltite_ir::undefined::condition_uses(first))? {
-                    self.method.line(line);
-                }
-                return self.switch(&subject, cases, &whens, other.as_ref());
+                self.at_part(&places[0], |t| -> Result<()> {
+                    for check in t.given_first(whens[0].0)? {
+                        t.method.line(check.statement());
+                    }
+                    // The interpreter checks the subject at the first comparison.
+                    let mut first = whens[0].0;
+                    while let Condition::Or(a, _) = first {
+                        first = a;
+                    }
+                    for line in t.check_places(&cobaltite_ir::undefined::condition_uses(first))? {
+                        t.method.line(line);
+                    }
+                    for line in t.unknown_condition_places(&cobaltite_ir::undefined::condition_uses(first))? {
+                        t.method.line(line);
+                    }
+                    t.method.open(&format!("switch ({subject})"));
+                    Ok(())
+                })?;
+                return self.switch(cases, &whens, other.as_ref());
             }
         }
         if whens.is_empty() {
@@ -1576,13 +1641,16 @@ impl<'a> Translator<'a> {
         }
         let mut reach: Option<Reach> = None;
         for (i, (condition, body)) in whens.iter().enumerate() {
-            let test = self.test(condition, false)?;
-            if i == 0 {
-                self.method.open(&format!("if ({})", test.code));
-            } else {
-                self.method.close(&format!(" else if ({}) {{", test.code));
-                self.method.indent += 1;
-            }
+            self.at_part(&places[i], |t| -> Result<()> {
+                let test = t.test(condition, false)?;
+                if i == 0 {
+                    t.method.open(&format!("if ({})", test.code));
+                } else {
+                    t.method.close(&format!(" else if ({}) {{", test.code));
+                    t.method.indent += 1;
+                }
+                Ok(())
+            })?;
             let r = self.phrase(Some(body));
             reach = Some(reach.map_or(r, |before| before.or(r)));
         }
@@ -1652,14 +1720,13 @@ impl<'a> Translator<'a> {
         })
     }
 
+    /// The cases of a `switch` which was opened.
     fn switch(
         &mut self,
-        subject: &str,
         cases: Vec<String>,
         whens: &[(&'a Condition, Rc<Tree>)],
         other: Option<&Rc<Tree>>,
     ) -> Result<Reach> {
-        self.method.open(&format!("switch ({subject})"));
         self.method.switches += 1;
         let mut reach: Option<Reach> = None;
         let bodies = whens.iter().map(|w| Some(&w.1));
@@ -1691,7 +1758,8 @@ impl<'a> Translator<'a> {
             }
         }
         if !s.has_child("dependingOn") {
-            return names.first().map_or_else(|| unsupported(s), |n| self.jump_to(n));
+            // [MF] Without a name, and no ALTER for it, it is as CONTINUE (HRLHLHPDF909).
+            return names.first().map_or(Ok(Reach::Yes), |n| self.jump_to(n));
         }
         let ends = self.ends.get(&key(&position(s)));
         let on = ends.into_iter().flatten().find_map(|e| match e {
@@ -1719,7 +1787,11 @@ impl<'a> Translator<'a> {
 
     fn jump_to(&mut self, name: &Rc<Tree>) -> Result<Reach> {
         let unit = self.method.unit;
-        match self.jump(unit, name)? {
+        self.jump_as(self.jump(unit, name)?)
+    }
+
+    fn jump_as(&mut self, jump: Jump) -> Result<Reach> {
+        match jump {
             Jump::Restart => {
                 self.method.restarts = true;
                 self.method.line("continue restart;");
@@ -1760,7 +1832,16 @@ impl<'a> Translator<'a> {
             return String::new();
         }
         self.uses_return_code = true;
-        format!("{}returnCode", self.cast_of_code())
+        self.code_told("", format!("{}returnCode", self.cast_of_code()))
+    }
+
+    /// [MF] `code` where the RETURN-CODE of `of`, a program and a dot or this one, leaves the run: what a routine for byte-stream files
+    /// did not tell of it is asked there (UCA051, UCA053).
+    pub(crate) fn code_told(&self, of: &str, code: String) -> String {
+        match self.ir.follows_statuses && self.uses_return_code {
+            true => format!("Cobol.told({code}, {of}{})", crate::library::CODE_MARKS),
+            false => code,
+        }
     }
 
     /// The system gets the low 4 bytes of a RETURN-CODE which is a long, with RTNCODE-SIZE"8", as `cobaltite run` gives them.
@@ -1802,6 +1883,9 @@ impl<'a> Translator<'a> {
     /// Back to the program which called this one.
     pub(crate) fn go_back(&mut self) -> Reach {
         let is_last = self.units[self.method.unit].is_last;
+        if let Some(place) = self.method.lines.current.filter(|_| self.world.tells_leaving(self.id)) {
+            self.method.line(format!("leftAt = {};", crate::lines::constant(place)));
+        }
         self.method.line(if is_last { "return;" } else { "throw new Cobol.GoBack();" });
         Reach::No
     }
@@ -1821,7 +1905,20 @@ impl<'a> Translator<'a> {
             // The main program is not left by EXIT PROGRAM.
             "EXIT" | "EXIT PROGRAM" => return Ok(Reach::Yes),
             "EXIT PARAGRAPH" => return Ok(self.return_from_unit()),
-            "EXIT SECTION" if self.ends_section(self.method.unit) => return Ok(self.return_from_unit()),
+            "EXIT SECTION" if self.any_end_comes_back() => {
+                if !self.ends_section(self.method.unit) {
+                    return unsupported(s);
+                }
+                if let Some(performs) = self.leaves_paragraph(self.method.unit) {
+                    self.method.line(format!("{performs}.leaveParagraph();"));
+                }
+                if let Some(last) = self.leaves_through(self.method.unit) {
+                    self.method.line(format!("return Paragraph.{};", self.units[last].constant));
+                    return Ok(Reach::No);
+                }
+                return Ok(self.return_from_unit());
+            }
+            "EXIT SECTION" => return self.jump_as(self.jump_to_section_end(self.method.unit)),
             "EXIT PERFORM" | "EXIT PERFORM CYCLE" => {}
             _ => return unsupported(s),
         }
@@ -1875,7 +1972,7 @@ impl<'a> Translator<'a> {
         });
         let reach = match self.performed_by(s)? {
             Some(range) => {
-                if let Some(call) = self.call(range) {
+                if let Some(call) = self.call_of(s, range)? {
                     self.method.line(call);
                 }
                 Reach::Yes
@@ -1903,7 +2000,8 @@ impl<'a> Translator<'a> {
         let at = self.method.lines.len();
         let unit = self.method.unit;
         let is_again = self.reached_from(s, unit).contains(&unit);
-        let stays = self.ir.rules.performs_stay;
+        let stays = self.ir.rules.performs_left.stays();
+        let has_own_count = self.ir.rules.performs_left == PerformsLeft::Stay;
         self.nests |= is_again && stays;
         if is_again && !stays && s.has_child("procedureName") {
             self.note(crate::AGAIN.into());
@@ -1927,7 +2025,7 @@ impl<'a> Translator<'a> {
                 // again before it has ended; with Micro Focus the number is
                 // that of each execution (HRLHLHPDFB01).
                 let rounds = self.is_hexadecimal(value, &[]);
-                let header = if is_again && !stays {
+                let header = if is_again && !has_own_count {
                     let n = self.number(value)?.with_scale(0, rounds);
                     let (kind, code) = times(n);
                     let name = self.fields.top.add("remaining");
@@ -2404,4 +2502,15 @@ mod tests {
         assert!(numbers(22).is_none(), "after the last occurrence");
         assert!(occurrences(&[], &[(0, 2)], 0).is_none(), "no bytes");
     }
+}
+
+/// Whether evaluating this condition of Java can throw: it calls a method, finds an occurrence or divides.
+fn can_end_the_run(test: &str) -> bool {
+    let bytes = test.as_bytes();
+    let is_call = |i: usize| i > 0 && (bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_' || bytes[i - 1] == b'$');
+    bytes.iter().enumerate().any(|(i, b)| match b {
+        b'(' => is_call(i),
+        b'[' | b'/' | b'%' => true,
+        _ => false,
+    })
 }

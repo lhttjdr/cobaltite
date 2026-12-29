@@ -59,7 +59,7 @@
 | `DAT009` | `lint.data.undefined-after-constant` | warning | check | 常量条件之后未定义的名字，cobc 对此只给警告 | `check` |
 | `CAL001` | `lint.call.unknown-program` | info | check | 所调用的程序不全已知的 `CALL` | `check` |
 | `CAL002` | `lint.call.arguments` | warning | check | 就已知的部分看，可能与被调程序参数不符的实参。带 `EXEC CICS` 而没有 `USING` 的程序不报告：CICS 的翻译程序会给它加上参数 `DFHEIBLK` 和 `DFHCOMMAREA`，源程序中看不到，所以传给它的实参按既被读取又被写入处理 | `check` |
-| `CAL003` | `lint.call.library-routine` | warning | check | 对 Cobaltite 没有的编译器库例程的 `CALL`：运行在那里结束，有 `ON EXCEPTION` 时也是如此 | 每个例程的页面，在其文本中；[编译器库的例程](library-routines.md) |
+| `CAL003` | `lint.call.library-routine` | warning | check | 对 Cobaltite 没有的编译器库例程的 `CALL` 或 `SET ... TO ENTRY`：运行在那里结束，`CALL` 有 `ON EXCEPTION` 时也是如此 | 每个例程的页面，在其文本中；[编译器库的例程](library-routines.md) |
 | `PRT001` | `lint.portability.not-all-compilers` | warning | check | 不是所有编译器都能做的：某些数据的移动、比较、计算或传递 | `check`，按各编译器的规则 |
 | `CIC001` | `lint.cics.commarea` | warning | check | 可能放不下的 COMMAREA、容器或 `START` 的数据 | `check` |
 | `SQL001` | `lint.sql.oracle-ifdef` | info | check | `EXEC ORACLE IFDEF` 和 `IFNDEF` 中没有任何地方定义的符号 | `check` |

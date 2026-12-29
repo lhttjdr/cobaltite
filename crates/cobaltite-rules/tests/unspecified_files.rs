@@ -12,7 +12,7 @@
 use cobaltite_rules::unspecified::{registry, Decision, Level, Policy, Why};
 
 /// The points of files.
-const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038", "UFI039", "UFI040", "UFI041", "UFI045", "UFI046", "UFI047", "UFI049", "UFI050", "UFI051", "UFI052", "UFI053", "UFI054"];
+const POINTS: &[&str] = &["UFI015", "UFI016", "UFI017", "UFI018", "UFI019", "UFI020", "UFI021", "UFI022", "UFI023", "UFI024", "UFI025", "UFI026", "UFI027", "UFI028", "UFI029", "UFI030", "UFI032", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038", "UFI039", "UFI040", "UFI041", "UFI045", "UFI046", "UFI047", "UFI049", "UFI050", "UFI051", "UFI052", "UFI053", "UFI054", "UFI056"];
 
 #[test]
 fn file_points_are_those_of_the_list() {
@@ -208,6 +208,24 @@ fn change_of_a_deleted_record_point_hrlhlhpdfb07_hrlhlhpdf80b() {
         match registry().decide("UFI030", &policy) {
             Decision::Accept { value, notice } => assert!(accepted && value == "unchanged" && notice.text.contains("GnuCOBOL cobc 3.2"), "{level}: {}", notice.text),
             Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with measured"), "{}", r.text),
+        }
+    }
+}
+
+/// UFI056, a WRITE or REWRITE for which the file is not open, or has no record, of a record whose length is not valid: 48, 49 or 43, or 44. The pages have
+/// a condition for each and no order (Language Reference of Enterprise COBOL 6.4, pp. 302, 432, 471; HRLHLHPDFC0E, HRLHLHPDFB05, HRLHLPDF613U908).
+/// It is of every dialect but GnuCOBOL, so `measured` does not accept it.
+#[test]
+fn state_or_length_point_hrlhlhpdfc0e_hrlhlhpdfb05() {
+    let p = registry().point("UFI056").unwrap();
+    assert_eq!((p.scope.as_str(), p.name.as_str(), p.measured.is_empty()), ("ISO", "unspecified.files.state-or-length", true));
+    assert!(p.searched.contains("HRLHLHPDFC0E") && p.searched.contains("docs/evidence/README.md#state-before-length"));
+    for (level, accepted) in [(Level::Refuse, false), (Level::Measured, false), (Level::Unguaranteed, true)] {
+        let mut policy = Policy::default();
+        policy.take(&format!("UFI056={}", level.name())).unwrap();
+        match registry().decide("UFI056", &policy) {
+            Decision::Accept { value, .. } => assert!(accepted && value == "state-first", "{level}: {value}"),
+            Decision::Refuse(r) => assert!(!accepted && r.level == level && r.text.ends_with("accepts it with unguaranteed"), "{}", r.text),
         }
     }
 }

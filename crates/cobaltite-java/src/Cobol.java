@@ -88,6 +88,192 @@ final class Cobol {
         }
     }
 
+    // -- PERFORM -------------------------------------------------------------
+
+    /**
+     * [MF] The PERFORMs of a program with PERFORM-TYPE"OSVS", "RM" and those like them which have not come back, in the order in which they
+     * were executed (HRCDRHCDIR53): one comes back at the end of its range also if others within it did not. The same as in the interpreter.
+     */
+    static final class Performs {
+        /** One which has not come back: which PERFORM it is, and the procedure at whose end it does. */
+        static final class Active {
+            private final int by;
+            private final int last;
+            /** One further out came back before it, or its program did: there is no way back to where it was executed. */
+            private boolean isGone;
+
+            private Active(int by, int last) {
+                this.by = by;
+                this.last = last;
+            }
+        }
+
+        /** Control goes back to a PERFORM which others are within. */
+        static final class ComesBack extends RuntimeException {
+            private static final long serialVersionUID = 1L;
+
+            final transient Active to;
+
+            private ComesBack(Active to) {
+                super("PERFORM", null, false, false);
+                this.to = to;
+            }
+        }
+
+        private final int depth;
+        private final boolean isSticky;
+        /** Each section and its last paragraph, if their ends are the same place. */
+        private final int[] samePlaces;
+        private java.util.ArrayList<Active> active = new java.util.ArrayList<>();
+        /** Those of the calls of the program which wait for this one. */
+        private final java.util.ArrayDeque<java.util.ArrayList<Active>> waiting = new java.util.ArrayDeque<>();
+        /** STICKY-PERFORM: those which the last call left (HRCDRHCDIR6T). */
+        private java.util.ArrayList<Active> left = new java.util.ArrayList<>();
+
+        Performs(int depth, boolean isSticky, int[] samePlaces) {
+            this.depth = depth;
+            this.isSticky = isSticky;
+            this.samePlaces = samePlaces;
+        }
+
+        /** The program starts. */
+        void enter() {
+            waiting.push(active);
+            active = left;
+            left = new java.util.ArrayList<>();
+        }
+
+        /** The program has come back. */
+        void leave() {
+            if (isSticky) {
+                active.forEach(a -> a.isGone = true);
+                left = active;
+            }
+            active = waiting.pop();
+        }
+
+        /** A PERFORM is executed, unless no manual tells where it would come back. */
+        Active start(int by, int last) {
+            int same = 0;
+            for (Active a : active) {
+                if (a.by == by) {
+                    throw new IllegalStateException("not supported: a PERFORM which is executed again before it came back, with PERFORM-TYPE other than \"MF\": the manuals do not tell where it then comes back to");
+                }
+                if (isSamePlace(a.last, last)) same++;
+            }
+            if (same >= depth) {
+                throw new IllegalStateException("not supported: more PERFORMs which end at the same place than the " + depth + " which PERFORM-TYPE lets come back");
+            }
+            Active started = new Active(by, last);
+            active.add(started);
+            return started;
+        }
+
+        /**
+         * At the end of these procedures, the inner one first: whether `mine` comes back, which is null for the program itself. The last
+         * one which ends there does; if that is another one, control goes to it.
+         */
+        boolean comesBack(Active mine, int[] ends) {
+            for (int end : ends) {
+                for (int i = active.size() - 1; i >= 0; i--) {
+                    Active back = active.get(i);
+                    if (!isSamePlace(back.last, end)) continue;
+                    if (back.isGone) {
+                        throw new IllegalStateException("not supported in Java: a PERFORM which comes back after the one it was executed in, with PERFORM-TYPE other than \"MF\"");
+                    }
+                    active.remove(i);
+                    if (back == mine) return true;
+                    // Those executed after it are within it, and are left with it.
+                    for (Active a : active.subList(i, active.size())) a.isGone = true;
+                    throw new ComesBack(back);
+                }
+            }
+            return false;
+        }
+
+        private boolean isSamePlace(int a, int b) {
+            if (a == b) return true;
+            for (int i = 0; i < samePlaces.length; i += 2) {
+                if (samePlaces[i] == a && samePlaces[i + 1] == b || samePlaces[i] == b && samePlaces[i + 1] == a) return true;
+            }
+            return false;
+        }
+    }
+
+    /**
+     * [GC] The PERFORMs of a program which have not come back, each by the paragraph or section which its range ends
+     * with, where the end of any of them comes back: the last of those which end there does, and those which were
+     * executed after it are ended (measured with cobc 3.2 -std=ibm and -std=mvs).
+     */
+    static final class AnyEnd {
+        private int[] lasts = new int[16];
+        private int count;
+        private boolean leavesParagraph;
+
+        /** A PERFORM which comes back at the end of {@code last}: gives its number. */
+        int start(int last) {
+            if (count == lasts.length) {
+                lasts = java.util.Arrays.copyOf(lasts, 2 * count);
+            }
+            lasts[count] = last;
+            return count++;
+        }
+
+        /** It came back, or was ended, and so are those after it. */
+        void end(int number) {
+            count = number;
+        }
+
+        /** EXIT SECTION: control does not come to the end of the last paragraph of the section, but to that of the section. */
+        void leaveParagraph() {
+            leavesParagraph = true;
+        }
+
+        /** The number of the PERFORM which comes back at the end of a paragraph, or then at that of its section; -1 for none. */
+        int ended(int paragraph, int section) {
+            int ended = leavesParagraph ? -1 : last(paragraph);
+            leavesParagraph = false;
+            return ended >= 0 ? ended : last(section);
+        }
+
+        private int last(int procedure) {
+            int i = procedure < 0 ? -1 : count - 1;
+            while (i >= 0 && lasts[i] != procedure) {
+                i--;
+            }
+            return i;
+        }
+
+        /** What this call of a recursive program has, before another one, which has none. */
+        Object saved() {
+            AnyEnd own = new AnyEnd();
+            int[] none = own.lasts;
+            own.lasts = lasts;
+            own.count = count;
+            lasts = none;
+            count = 0;
+            return own;
+        }
+
+        void restore(Object saved) {
+            AnyEnd own = (AnyEnd) saved;
+            lasts = own.lasts;
+            count = own.count;
+        }
+    }
+
+    /** Control came to where the PERFORM with this number ends, which comes back: those which were executed after it are ended. */
+    static final class CameBack extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        final int at;
+
+        CameBack(int at) {
+            super("the end of another PERFORM", null, false, false);
+            this.at = at;
+        }
+    }
+
     // -- errors -------------------------------------------------------------
 
     /** A file which the program left open could not be written: `not_closed_text` of cobaltite-runtime. It is told without a place. */
@@ -97,6 +283,31 @@ final class Cobol {
         NotClosed(String file) {
             super(file + " could not be written");
         }
+    }
+
+    /** An error which happened at another place than the code which finds it. */
+    private static final class At extends IllegalStateException {
+        private static final long serialVersionUID = 1L;
+
+        /** "file:line:column", or null if it is not known. */
+        final String place;
+
+        At(String place, String text) {
+            super(text);
+            this.place = place;
+        }
+    }
+
+    /** The error of a CALL which gets something which does not fit from a program that was left at `place`. */
+    static RuntimeException at(String place, String text) {
+        return new At(place, text);
+    }
+
+    /** The error of a CALL without GIVING, whose RETURN-CODE gets bytes which are no number, as the interpreter tells it. */
+    static RuntimeException notGiven(String bytes, String name, String place) {
+        StringBuilder hex = new StringBuilder();
+        bytes.chars().forEach(c -> hex.append(String.format("%02X", c)));
+        return at(place, name + " does not have a valid number in it, but X\"" + hex + "\"" + error163());
     }
 
     /** Whether a run-time error ends the JVM, as when a program runs alone; not when several run in one. */
@@ -121,6 +332,9 @@ final class Cobol {
      * COBOL_LINES of the class of the innermost code of a program; "" if that is not known.
      */
     static String where(Throwable e) {
+        if (e instanceof At at && at.place != null) {
+            return at.place + ": ";
+        }
         String line = lineOf(e);
         return line.isEmpty() ? "" : line.substring(line.indexOf(' ') + 1) + ": ";
     }
@@ -296,7 +510,7 @@ final class Cobol {
      * the one of the main thread is full after some thousands. A full one ends the run with the text of `too_deep` of
      * cobaltite_runtime::performs, which counts them.
      */
-    static void nesting(Runnable program) {
+    static void nesting(java.lang.Runnable program) {
         Throwable[] end = new Throwable[1];
         Thread thread = new Thread(null, () -> {
             try {
@@ -308,15 +522,15 @@ final class Cobol {
         thread.start();
         try {
             thread.join();
-        } catch (InterruptedException e) {
+        } catch (java.lang.InterruptedException e) {
             throw new IllegalStateException(e);
         }
-        if (end[0] instanceof StackOverflowError) {
+        if (end[0] instanceof java.lang.StackOverflowError) {
             System.out.flush();
             System.err.println("PERFORM or CALL nested too deeply: the stack of the Java machine is full; a GO TO out of the range of a PERFORM leaves it active (error 154)");
             System.exit(3);
         }
-        if (end[0] instanceof Error e) {
+        if (end[0] instanceof java.lang.Error e) {
             throw e;
         }
         if (end[0] instanceof RuntimeException e) {
@@ -359,7 +573,7 @@ final class Cobol {
     }
 
     /** The first program of the run, or what the test runner calls. */
-    static void counted(String program, Runnable run) {
+    static void counted(String program, java.lang.Runnable run) {
         enters(program);
         try {
             run.run();
@@ -597,6 +811,63 @@ final class Cobol {
         return 0;
     }
 
+    /** The same with a figurative constant, whose national characters `unit` are repeated to the length of the other one. */
+    static int compareNationalAll(String a, boolean aNational, String unit) {
+        String x = aNational ? a : national(a);
+        return compareNational(x, true, nationalAll(unit, x.length()), true);
+    }
+
+    /** National characters repeated to so many bytes. */
+    static String nationalAll(String unit, int size) {
+        return size <= 0 ? "" : unit.repeat((size - 1) / unit.length() + 1).substring(0, size);
+    }
+
+    /** National characters as those of ASCII, and X'FF' for all others: `narrow` of national.rs. */
+    static String narrow(String national) {
+        char[] out = new char[national.length() / 2];
+        for (int i = 0; i < out.length; i++) {
+            char low = national.charAt(2 * i + 1);
+            out[i] = national.charAt(2 * i) == 0 && low < 0x80 ? low : (char) 0xFF;
+        }
+        return new String(out);
+    }
+
+    /** National characters with a `char` for each position, for STRING, UNSTRING and INSPECT. */
+    static String units(String national) {
+        char[] out = new char[national.length() / 2];
+        for (int i = 0; i < out.length; i++) {
+            out[i] = (char) (national.charAt(2 * i) << 8 | national.charAt(2 * i + 1));
+        }
+        return new String(out);
+    }
+
+    /** The bytes of such a text, the other way round. */
+    static String nationalBytes(String units) {
+        char[] out = new char[2 * units.length()];
+        for (int i = 0; i < units.length(); i++) {
+            out[2 * i] = (char) (units.charAt(i) >> 8);
+            out[2 * i + 1] = (char) (units.charAt(i) & 0xFF);
+        }
+        return new String(out);
+    }
+
+    /**
+     * The first byte, counted from 1, of a part of an item which has `size` characters of `width` bytes. The program ends if the
+     * part, which starts at the character `start` and has `length` of them, is not within the item, or has less than `least`.
+     */
+    static int firstByte(int start, int length, int least, int size, int width) {
+        if (start < 1 || length < least || start > size || length > size - start + 1) {
+            throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters");
+        }
+        return (start - 1) * width + 1;
+    }
+
+    /** The bytes of that part. */
+    static int bytesOf(int start, int length, int least, int size, int width) {
+        firstByte(start, length, least, size, width);
+        return length * width;
+    }
+
     // -- text ---------------------------------------------------------------
 
     /** With spaces up to the size of the field. */
@@ -659,7 +930,7 @@ final class Cobol {
     }
 
     private static void checkPartOrNone(int size, int start, int length) {
-        if (start < 1 || start > size || length < 0 || length > size - start + 1) {
+        if (start < 1 || start > size || length < 0 || start - 1L + length > size) {
             throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters");
         }
     }
@@ -686,7 +957,7 @@ final class Cobol {
     }
 
     private static void checkPart(int size, int start, int length) {
-        if (start < 1 || length < 1 || start > size || length > size - start + 1) {
+        if (start < 1 || length < 1 || start - 1L + length > size) {
             throw new IndexOutOfBoundsException("(" + start + ":" + length + ") is not within " + size + " characters");
         }
     }
@@ -915,6 +1186,17 @@ final class Cobol {
         return trimmedEnd(nameIn(chars, "the name to which the file " + file + " is assigned", encoding));
     }
 
+    /**
+     * [MF] The folder which CBL_CHANGE_DIR made the current one of the run unit (HRCLRHCALL1H), or null, as `current_folder` of
+     * cobaltite-runtime: Java cannot change that of the process. The paths of the description of the input stay relative to that.
+     */
+    static java.nio.file.Path folder;
+
+    /** Where a path which the program names is. */
+    static java.nio.file.Path at(java.nio.file.Path path) {
+        return folder == null || path.toString().isEmpty() ? path : folder.resolve(path);
+    }
+
     /** Whether the machine has Windows, whatever platform the rules tell. */
     static boolean onWindows() {
         return System.getProperty("os.name", "").startsWith("Windows");
@@ -1107,6 +1389,17 @@ final class Cobol {
                     + " (HRCDRHCDIR1W, BKFHFHFSTAS007), and it is not called here; unset the variable, or compile with NOCOBFSTATCONV");
         }
 
+        /** The value which the description of the input tells, null for a variable which is not set, as `variable_in` of cobaltite_description. */
+        static String described(String name) {
+            for (java.util.Map.Entry<String, String> e : describedEnvironment.entrySet()) {
+                if (key(e.getKey()).equals(key(name))) {
+                    return e.getValue();
+                }
+            }
+            throw new IllegalStateException("the description of the input does not tell what the environment variable " + name + " is: give its text in"
+                    + " `environment`, or `false` for one which is not set, as `environment = { \"" + name + "\" = false }`");
+        }
+
         /** For a new run unit in the same Java: no variable was set. */
         static void startAgain() {
             chosen = null;
@@ -1126,11 +1419,13 @@ final class Cobol {
             chosenIn = encoding;
         }
 
-        /** DISPLAY UPON ENVIRONMENT-VALUE: nothing if no name was chosen, as the interpreter has it. */
-        static void setValue(String value, boolean trims) {
-            if (chosen != null && !chosen.isEmpty()) {
-                set(chosen, value, trims, chosenIn);
+        /** DISPLAY UPON ENVIRONMENT-VALUE. False, for ON EXCEPTION, if no name was chosen: then nothing is set. */
+        static boolean setValue(String value, boolean trims) {
+            if (chosen == null || chosen.isEmpty()) {
+                return false;
             }
+            set(chosen, value, trims, chosenIn);
+            return true;
         }
 
         /**
@@ -1262,6 +1557,24 @@ final class Cobol {
         }
         throw new IllegalStateException("not supported: " + what + ": bytes X'" + hex + "' at offset " + bad[0] + " are no character of " + label
                 + ", the encoding in which the source is read");
+    }
+
+    /**
+     * Which of these bytes start a character of the encoding, as `character_starts_with` of cobaltite-core. Only in Shift_JIS a byte of
+     * ASCII can be the second one of a character; for the others only such bytes are told rightly, which are all that is asked for.
+     */
+    static boolean[] characterStarts(String bytes, String decoder) {
+        boolean[] starts = new boolean[bytes.length()];
+        for (int i = 0; i < starts.length; i++) {
+            starts[i] = true;
+            if (decoder.equals("Shift_JIS") && bytes.charAt(i) > 0x80 && i + 1 < starts.length) {
+                StringBuilder one = new StringBuilder();
+                if (shiftJisName(bytes.substring(i, i + 2), one) == null && one.length() == 1) {
+                    i++;
+                }
+            }
+        }
+        return starts;
     }
 
     private static int byteOfName(String chars, int i) {
@@ -2912,6 +3225,50 @@ final class Cobol {
         return all;
     }
 
+    /** [MF] '&amp;', '|' or '^' of two boolean values, position by position. The shorter one has zeros after it. */
+    static String booleans(char operator, String left, String right) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < Math.max(left.length(), right.length()); i++) {
+            boolean a = i < left.length() && left.charAt(i) == '1';
+            boolean b = i < right.length() && right.charAt(i) == '1';
+            out.append((operator == '&' ? a && b : operator == '|' ? a || b : a != b) ? '1' : '0');
+        }
+        return out.toString();
+    }
+
+    /** [MF] BOOLEAN-OF-INTEGER: the low-order bits of a number. `zero` is the text of the error for 0, or null if that is accepted. */
+    static String booleanOfInteger(BigDecimal value, BigDecimal positions, String zero) {
+        if (value.signum() < 0) {
+            throw new IllegalStateException("argument-1 of BOOLEAN-OF-INTEGER is " + value.toBigInteger() + ", and has to be a positive integer (HRLHLHPDF910)");
+        }
+        if (value.signum() == 0 && zero != null) {
+            throw new IllegalStateException(zero);
+        }
+        BigInteger length = positions.toBigInteger();
+        if (length.signum() < 1) {
+            throw new IllegalStateException("argument-2 of BOOLEAN-OF-INTEGER is " + length + ", and has to be a positive nonzero integer (HRLHLHPDF910)");
+        }
+        if (length.compareTo(BigInteger.valueOf(64)) > 0) {
+            throw new IllegalStateException("argument-2 of BOOLEAN-OF-INTEGER is " + length + ", and a boolean item has 64 positions at most (HRLHLHPDF40G)");
+        }
+        BigInteger bits = value.toBigInteger();
+        StringBuilder out = new StringBuilder();
+        for (int at = length.intValue() - 1; at >= 0; at--) {
+            out.append(bits.testBit(at) ? '1' : '0');
+        }
+        return out.toString();
+    }
+
+    /** [MF] INTEGER-OF-BOOLEAN of up to 63 positions. */
+    static long integerOfBoolean(String positions) {
+        return Long.parseLong(positions, 2);
+    }
+
+    /** The same of more. */
+    static BigDecimal bigOfBoolean(String positions) {
+        return new BigDecimal(new BigInteger(positions, 2));
+    }
+
     static BigDecimal factorial(long n) {
         if (n < 0 || n > 28) {
             throw new IllegalArgumentException("there is no room for the factorial of " + n);
@@ -3447,6 +3804,9 @@ final class Cobol {
      * GnuCOBOL does; otherwise they are an error (run.invalid-zoned). The main method sets it.
      */
     static boolean readsLowBits;
+
+    /** Whether what a description of the outside gives a COMP-1 or COMP-2 item is the nearest number to it (run.moved-floats). */
+    static boolean nearestFloats;
 
     /** Whether such a number is run-time error 163, as for Micro Focus (run.invalid-zoned). */
     static boolean stopsWith163;
@@ -4261,6 +4621,19 @@ final class Cobol {
         return true;
     }
 
+    /**
+     * The parameter `name` is used and the CALL did not give it. What the statement does before it uses the parameter is in `before`,
+     * which Java evaluates first: it can end the run for another reason.
+     */
+    static boolean missing(String name, Object... before) {
+        throw failure(name + " is used, but the program was called without it");
+    }
+
+    /** An error with this text, after `before` was evaluated, which can end the run for another reason. */
+    static IllegalStateException failure(String text, Object... before) {
+        return new IllegalStateException(text);
+    }
+
     /** `cobaltite_runtime::unknown::text`. */
     static String unknownText(String name, String why) {
         return name + " is used, but what is in it is not known, as it comes from " + why;
@@ -4596,9 +4969,54 @@ final class Cobol {
         usedPart(area.root(), from, from + Math.min(length, area.size), name);
     }
 
+    /**
+     * [MF] What a routine for byte-stream files left in `area` is the point `code` (UCA051 to UCA053), as `mark_point` of
+     * `cobaltite_runtime::undefined`: `decision` is `-` and the refusal, or `+` and the warning. With `isFailure` it is a status which
+     * is not 0, so that a comparison with 0 is known.
+     */
+    static void untold(Area area, String code, String decision, boolean isFailure) {
+        defines(area);
+        String[] point = {code, decision.startsWith("-") ? "refuse" : "accept", decision.substring(1), isFailure ? "failure" : ""};
+        undefined.add(new Undefined(area.root(), area.offset(), area.offset() + area.size, "", "", point));
+    }
+
+    /** [MF] A RETURN-CODE went from one program to another, with what {@link #untold} tells of it; from null: a number which is known. */
+    static void passes(Area from, Area to) {
+        List<String[]> points = new ArrayList<>();
+        for (Undefined u : undefined) {
+            if (from != null && u.all == from.root() && u.point != null) {
+                points.add(u.point);
+            }
+        }
+        defines(to);
+        points.forEach(p -> undefined.add(new Undefined(to.root(), to.offset(), to.offset() + to.size, "", "", p)));
+    }
+
+    /** The number which goes to the system, if the marks of it do not end the run. */
+    static int told(int code, Area marks) {
+        used(marks, "RETURN-CODE");
+        return code;
+    }
+
+    /** As {@link #defined}, for a comparison with 0. */
+    static boolean definedWithZero(Area area, String name) {
+        int from = area.offset();
+        boolean isKnown = undefined.stream().filter(u -> u.all == area.root() && u.from < from + area.size && from < u.to)
+            .allMatch(u -> u.point != null && u.point.length > 3 && u.point[3].equals("failure"));
+        return isKnown || defined(area, name);
+    }
+
     private static void usedPart(char[] all, int from, int to, String name) {
         for (Undefined u : undefined) {
             if (u.all == all && u.from < to && from < u.to) {
+                if (u.point != null && u.point.length > 3) {
+                    // [MF] What a routine for byte-stream files does not tell (UCA051 to UCA053).
+                    if (u.point[1].equals("refuse")) {
+                        throw new IllegalStateException(u.point[2]);
+                    }
+                    noted(u.point[2]);
+                    continue;
+                }
                 if (u.point != null) {
                     // [MF] HOSTFD: nothing has filled these bytes since the file was opened (HRCDRHCDIR8S), UFI040, or they
                     // are after the record which READ gave (HRLHLHPDFB02), UFI041. Or it is a RELATIVE KEY after a locked record: UFI037.
@@ -11831,7 +12249,7 @@ final class Cobol {
                 throw fail("not supported: " + q(method) + " of a Filename whose name is not of UTF-8, which the system does not take here");
             }
             try {
-                return java.nio.file.Files.readAttributes(java.nio.file.Paths.get(path), java.nio.file.attribute.BasicFileAttributes.class);
+                return java.nio.file.Files.readAttributes(Cobol.at(java.nio.file.Paths.get(path)), java.nio.file.attribute.BasicFileAttributes.class);
             } catch (java.nio.file.NoSuchFileException e) {
                 return null;
             } catch (java.io.IOException | java.nio.file.InvalidPathException e) {

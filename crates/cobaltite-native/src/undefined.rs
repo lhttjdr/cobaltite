@@ -183,6 +183,11 @@ impl Undefined {
         self.marks.mark_untold(ptr as usize..ptr as usize + len as usize, text);
     }
 
+    /// [MF] What a routine of the library left there is a point of the registry, as `Marks::mark_point`.
+    pub(crate) fn mark_point(&mut self, ptr: *const u8, len: u64, code: &'static str, place: &str, is_failure: bool) {
+        self.marks.mark_point(ptr as usize..ptr as usize + len as usize, code, place, is_failure);
+    }
+
     pub(crate) fn has_read(&mut self, record: *const u8, size: usize, length: usize, file: u32) {
         self.read = Some((record as usize, size, length, file));
     }
@@ -214,6 +219,35 @@ pub unsafe extern "C" fn cbl_used(ctx: *mut Ctx, ptr: *const u8, len: u64, name:
     if !ctx.undefined.marks.is_empty() {
         ctx.check(ptr as usize, len as usize, name, program);
     }
+}
+
+/// [MF] The item `name` is compared with 0 for being equal: that is known of a status which is not 0 (`Marks::check_as`).
+///
+/// # Safety
+///
+/// As for [`cbl_used`].
+#[no_mangle]
+pub unsafe extern "C" fn cbl_used_with_zero(ctx: *mut Ctx, ptr: *const u8, len: u64, name: u32, program: u32) {
+    let ctx = &mut *ctx;
+    if ctx.undefined.marks.is_empty() {
+        return;
+    }
+    let policy = &ctx.meta.programs[program as usize].unspecified;
+    let checked = ctx.undefined.marks.check_as(ptr as usize..ptr as usize + len as usize, ctx.text(name), policy, true);
+    if let Err(text) = checked {
+        ctx.fail(&text);
+    }
+}
+
+/// [MF] The number at `from` went to `to`: a RETURN-CODE and what a routine did not tell of it (`Marks::pass`).
+///
+/// # Safety
+///
+/// Only the addresses count.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_passes(ctx: *mut Ctx, from: *const u8, from_len: u64, to: *const u8, to_len: u64) {
+    let range = |ptr: *const u8, len: u64| ptr as usize..ptr as usize + len as usize;
+    (*ctx).undefined.marks.pass(range(from, from_len), range(to, to_len));
 }
 
 /// What INITIALIZE puts its bytes into.

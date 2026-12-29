@@ -264,7 +264,7 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
         Category::Numeric => (19..=38).contains(&digits),
         Category::Alphanumeric => (9..=16).contains(&positions),
         _ => false,
-    } && rules.mf_level().is_some_and(|level| (11..=17).contains(&level));
+    } && rules.dialect().long_numbers_need_intlevel;
     let told = |why: NoSize| match why {
         NoSize::Wrong(text) if is_long => NoSize::Wrong(format!(
             "{text}: more than 18 digits, or 8 characters, need INTLEVEL\"4\" at this level of Micro Focus (HRLHLHCLANU943, HRCDRHCDIR3T)"

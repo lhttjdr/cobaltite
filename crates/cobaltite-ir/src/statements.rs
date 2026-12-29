@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::{ByValue, Shown};
+use cobaltite_rules::{ByValue, PerformsLeft, Shown};
 use cobaltite_runtime::{nchar_converted, Class, DbcsForm, Decimal, Figurative, Kind, Number, Signs, Pointer, Repr, SignPlace};
 use cobaltite_semantics as sem;
 use sem::Definition;
@@ -330,8 +330,15 @@ impl Lowerer<'_> {
         self.starts_program(division);
         self.connects_at_start(division);
         self.contents(division, None);
-        self.blocks[self.current].end = End::Leave { or: None, given: None };
+        self.leave_at_end();
         self.lower_reports();
+    }
+
+    /// Control which comes to the end of the statements goes back, as by an implicit EXIT PROGRAM (HRLHLHCPRO01U958).
+    pub fn leave_at_end(&mut self) {
+        let at = crate::syntax::end_of_statements(&self.program.node);
+        let block = &mut self.blocks[self.current];
+        (block.end, block.end_position) = (End::Leave { or: None, given: None }, at);
     }
 
     /// The sentences, paragraphs and sections which are in a node. All are in
@@ -1228,8 +1235,18 @@ impl Lowerer<'_> {
             return Ok(());
         }
         if let Some(i) = self.condition_name(target) {
-            let first = self.condition_values(i)?.into_iter().next();
-            let (Some(mut first), "true") = (first, value.name().unwrap_or_default()) else { return unsupported(s) };
+            // The literal of the FALSE phrase is placed as that of the VALUE clause by TRUE ([MF] HRLHLHPDFC03; Enterprise COBOL 6.4
+            // Language Reference, format 4 of SET; RM/COBOL 12 Language Reference, pp. 406 and 408). It has to be there. It is no syntax of
+            // the standard of 1985, which only `strict` tells.
+            let first = match value.name().unwrap_or_default() {
+                "true" => self.condition_values(i)?.into_iter().next(),
+                "false" if self.rules.surroundings != cobaltite_rules::Surroundings::GnuCobol => match self.false_condition_value(i)? {
+                    None => return error(target, format!("{} has no FALSE phrase in its VALUE clause, and cannot be set to FALSE", text_of(target))),
+                    literal => literal,
+                },
+                _ => None,
+            };
+            let Some(mut first) = first else { return unsupported(s) };
             let mut place = self.conditional_variable(target, i)?;
             // [MF] The boolean literal of the VALUE clause, or ZERO.
             if let Kind::Bits(bits) = &*place.kind {
@@ -1287,6 +1304,9 @@ impl Lowerer<'_> {
         // [MF] "converted to USAGE DISPLAY" (HRLHLHPDF80D): a character for each bit.
         if let Some(place) = self.bits_place(node)? {
             return Ok(Operand::Item(place));
+        }
+        if let Some(boolean) = self.boolean_function(node, false)? {
+            return Ok(boolean);
         }
         match self.value(node)? {
             Value::Operand(o) => {
@@ -1521,7 +1541,7 @@ impl Lowerer<'_> {
             return Ok(());
         }
         // [MF] "In a floating-point arithmetic operation, the ROUNDED phrase is treated as documentary; the result of a
-        // floating-point operation is always rounded" (HRLHLHDPF60R): as every such receiver, which only point UAR001 reaches.
+        // floating-point operation is always rounded" (HRLHLHDPF60R): as every such receiver.
         if is_floating(&target.place) && self.rules.precision == cobaltite_rules::Precision::Forty {
             target.rounded = true;
             return Ok(());
@@ -1543,7 +1563,7 @@ impl Lowerer<'_> {
                     if !matches!(&*place.kind, Kind::Number(_) | Kind::Floating(_)) && place.kind.numeric_editing().is_none() {
                         return error(&n, format!("{} is not a number", place.name));
                     }
-                    if !(self.floats_by_statement.get() && is_floating(&place)) {
+                    if !((self.floats_by_statement.get() || self.copies_float.get()) && is_floating(&place)) {
                         crate::operands::can_compute_with(&self.rules, self, &place, &n)?;
                     }
                     out.push(Target { place, rounded: false });
@@ -1800,12 +1820,46 @@ impl Lowerer<'_> {
         self.on_size_error(s, context)
     }
 
+    /// [MF] The COMP-1 or COMP-2 item which is all of the expression of a COMPUTE, also in parentheses or with a sign. Its exact
+    /// binary value is stored, cut without ROUNDED: 2.3 in a COMP-2 is shown as 2.29, and as 2.30 with ROUNDED ("Avoiding Data
+    /// Inaccuracies" in prwrit, docs/evidence/micro-focus.md#mf-move-floating). So it is not the point UAR001, which is about
+    /// what such an item gives to an operation.
+    fn float_alone(&self, expression: &Rc<Tree>) -> Result<Option<Expression>> {
+        let (mut node, mut negative) = (expression.clone(), false);
+        loop {
+            let below = nodes(&node);
+            node = match (node.name().unwrap_or_default(), below.as_slice()) {
+                ("arithmeticExpression" | "nested" | "expression" | "term" | "factor" | "identifierAtom", [one]) => one.clone(),
+                ("base", [sign, atom]) if matches!(sign.name(), Some("neg" | "pos")) => {
+                    negative ^= sign.is_node_named("neg");
+                    atom.clone()
+                }
+                ("identifier", _) => break,
+                _ => return Ok(None),
+            };
+        }
+        let value = self.value(&node)?;
+        if self.floating_of_micro_focus(&value).is_none() {
+            return Ok(None);
+        }
+        let item = as_number(value, &node)?;
+        Ok(Some(if negative { Expression::Negate(Box::new(item)) } else { item }))
+    }
+
     fn compute(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
+        if self.compute_boolean(s)? {
+            return Ok(());
+        }
         // `**` by an integral literal comes as products, which have n - 2 operations more than the source.
         self.power_products.set(0);
-        let value = self.raw(&part(s, "arithmeticExpression")?)?;
+        let expression = part(s, "arithmeticExpression")?;
+        let float = self.float_alone(&expression)?;
+        self.copies_float.set(float.is_some());
+        let targets = self.targets(s);
+        self.copies_float.set(false);
+        let value = float.map_or_else(|| self.raw(&expression), Ok)?;
         self.computed_products.set(Some(self.power_products.get()));
-        let done = self.arithmetic(s, value, self.targets(s)?, Update::Replace, context);
+        let done = self.arithmetic(s, value, targets?, Update::Replace, context);
         self.computed_products.set(None);
         done
     }
@@ -1829,7 +1883,8 @@ impl Lowerer<'_> {
     fn compute_for(&mut self, s: &Rc<Tree>, mut value: Expression, mut targets: Vec<Target>, update: Update, continues: bool) -> Result<()> {
         // [MF] FP-ROUNDING but "ISO2002" rounds the receivers if a sending item is in floating point, and but "ISO2002" and
         // "OSVS" also if a receiver is (HRCDRHCDIR8R; ADD and SUBTRACT CORRESPONDING decide in `each_corresponding`).
-        // A COMP-1 or COMP-2 item is only reached where the policy accepts UAR001 (`operands::can_compute_with`); a
+        // A COMP-1 or COMP-2 item is only reached where it is alone (`float_alone`) or the policy accepts UAR001
+        // (`operands::can_compute_with`); a
         // floating-point receiver is rounded in any case, below.
         let settings = self.program.settings_at(s);
         if (settings.rounds_after_floating && has_floating(&value))
@@ -2031,7 +2086,7 @@ impl Lowerer<'_> {
     /// Whether a PERFORM is active until the end of its range is reached, also when it was left by a GO TO and is
     /// executed again (run.performs-left). A PERFORM-TYPE of Micro Focus other than "MF" has its own rules for that.
     pub fn performs_stay(&self) -> bool {
-        self.rules.performs_stay && self.program.settings.perform_depth.is_none()
+        self.rules.performs_left.stays() && self.program.settings.perform_depth.is_none()
     }
 
     /// Those for debugging are only for each other.
@@ -2131,6 +2186,7 @@ impl Lowerer<'_> {
                 self.no_mentions(&n)?;
                 let times = self.integer_of(self.value(&n)?, &n)?;
                 let left = self.counter("(times)", 18);
+                self.sections.counts.push(left.address..left.address + left.size);
                 self.assign(left.clone(), times, s);
                 let (test, start) = (self.block(), self.block());
                 self.end(End::Jump(test), s, test);
@@ -2139,8 +2195,9 @@ impl Lowerer<'_> {
                 self.cases = Some(Cases::both("loop", "loop-exit"));
                 self.end(End::Branch { condition, yes: start, no: after }, s, start);
                 // "The number of times specified by ... the initial value ... for that execution" (HRLHLHPDFB01): one
-                // which is executed within itself has a count of its own.
-                let is_within_itself = self.performs_stay() && context.procedure.is_some_and(|p| self.can_come_to(s, p));
+                // which is executed within itself has a count of its own. With cobc 3.2 it is the same one.
+                let has_own_count = self.performs_stay() && self.rules.performs_left == PerformsLeft::Stay;
+                let is_within_itself = has_own_count && context.procedure.is_some_and(|p| self.can_come_to(s, p));
                 let count = is_within_itself.then(|| self.frame_of(Kept::Count(left.address..left.address + left.size)));
                 if let Some(count) = count {
                     self.add(Operation::SaveFrame(count), s);

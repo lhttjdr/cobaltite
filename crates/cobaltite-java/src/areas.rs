@@ -700,6 +700,11 @@ impl Translator<'_> {
     fn starting(&self, item: ItemId, at: Option<usize>, bytes: &mut [u8]) -> Result<()> {
         let i = &self.program.items[item];
         let Some(own) = i.layout else { return Ok(()) };
+        // Also the bytes which SYNCHRONIZED leaves free, which can be filled (`Lowerer::slack_after`).
+        if let Some(there) = at.and_then(|a| self.ir.memory.get(a..a + bytes.len())) {
+            bytes.copy_from_slice(there);
+            return Ok(());
+        }
         let size = own.size.max(1) as usize;
         for (n, bytes) in bytes.chunks_exact_mut(size).take(own.occurrences as usize).enumerate() {
             let at = at.map(|a| a + n * size);

@@ -422,10 +422,10 @@ AMOUNT -00120
 - **`DISPSIGN` 自体が拒否される場合が 2 つあります。** 4.0 より前にはこの指令がありません。削除してください。`DISPLAY` は符号を独立して表示します。4.0 以降は値 `"COMPAT"` か `"SEP"` が必要です。どちらかを書いてください。
 - **データは EBCDIC です。** プログラムが書くファイルも同じです。ASCII のデータにするには `DIALECT` の後に `CHARSET"ASCII"` を書きます。その場合、符号付きの数（`COMP`、`COMP-3`、`COMP-5` も含む）の `DISPLAY` には `SIGN"EBCDIC"` か `DISPSIGN"SEP"` も必要で、なければ拒否されます（`UDI076`）。
 - **2.1 から 2.2 Update 1 では、** `COBOL370` から `COBOL372`、`VSC23`、`VSC24` が設定する `STICKY-LINKAGE` に必要な値がありません。パラメーターのあるプログラムは、`DIALECT` の後に `STICKY-LINKAGE"1"` か `"2"` を書くまで拒否されます。両者の違いは、呼び出し側が省いたパラメーターの扱いです。
-- **`cobaltite java`** は、これらの方言が設定する内容のすべてには対応していません。`DIALECT` の後に `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC` を書けば変換しますが、プログラムの動作が変わります。データは ASCII、`COMP` は PICTURE で切り捨て、`PERFORM` の終わり方は `DIALECT"MF"` と同じになります。`"ENTCOBOL"` と `"OS390"` では `ARITHMETIC"VSC2"` も書いてください。数値と中間結果の限度は 31 桁ではなく 18 桁になります。符号付きの数の `DISPLAY` は、符号が `SEPARATE` の場合を除いて拒否します。`SIGN"EBCDIC"` も `DISPSIGN"SEP"` も変換しないためです。`PIC -(5)9` のような項目に `MOVE` し、その項目を表示してください。固定形式の `$SET` の行は 72 桁目で終わるので、2 行に分けます。
+- **`cobaltite java`** は、これらの方言が設定する内容のすべてには対応していません。`DIALECT` の後に `CHARSET"ASCII" NOMAPNAME TRUNC` を書けば変換しますが、プログラムの動作が変わります。データは ASCII、`COMP` は PICTURE で切り捨てになります。`DECLARATIVES`、`ENTRY`、パラメーター付きの節があるプログラムには `PERFORM-TYPE"MF"` も必要で、`PERFORM` の終わり方は `DIALECT"MF"` と同じになります。`"ENTCOBOL"` と `"OS390"` では `ARITHMETIC"VSC2"` も書いてください。数値と中間結果の限度は 31 桁ではなく 18 桁になります。符号付きの数の `DISPLAY` は、符号が `SEPARATE` の場合を除いて拒否します。`SIGN"EBCDIC"` も `DISPSIGN"SEP"` も変換しないためです。`PIC -(5)9` のような項目に `MOVE` し、その項目を表示してください。固定形式の `$SET` の行は 72 桁目で終わるので、2 行に分けます。
 
 ```
-      $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF"
+      $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME
       $SET TRUNC ARITHMETIC"VSC2" NOINDD NOOUTDD
 ```
 

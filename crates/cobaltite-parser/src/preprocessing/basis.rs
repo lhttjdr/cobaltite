@@ -35,9 +35,6 @@ const DELETE_PAGES: &str = "HRLHLHCOMP0E; XgQvFVBOD_q4sctJW7NFmA of Visual COBOL
 const INSERT_PAGES: &str = "HRLHLHCOMP0F; Eyib1hIrzBjB2zK04Q40MQ of Visual COBOL 12.0";
 const COBCH0019: &str = "COBCH0019 BASIS line number sequencing error (puk1742953141611 of the Visual COBOL 12.0 messages; HRERRHSERR0Y of 11.0)";
 
-/// The level of Micro Focus from which the pages require PREPROCESS(BASIS): 5.0 (MFLEVEL 20).
-const FIRST_LEVEL_WITH_DIRECTIVE: u32 = 20;
-
 /// The source which the stack of input reads in place of the splitter of the edit control file: the lines of the
 /// edited program, or none.
 struct BasisEdit {
@@ -138,7 +135,7 @@ pub(crate) fn lines_of(
     preprocessing: bool,
     codes: &SharedCodes,
 ) -> (Box<dyn Source>, Option<Findings>) {
-    let Some(dialect) = dialect.filter(|d| preprocessing && d.name == "MF" && d.word_directives.basis) else {
+    let Some(dialect) = dialect.filter(|d| preprocessing && d.has_basis_mechanism()) else {
         return (Box::new(splitter), None);
     };
     let mut findings = Findings::default();
@@ -345,7 +342,7 @@ impl Findings {
             return Err(());
         }
         // Before 5.0 no page names the directive which turns it on (UDI069).
-        if let Some(level) = dialect.micro_focus_level().filter(|l| *l < FIRST_LEVEL_WITH_DIRECTIVE) {
+        if let Some(level) = dialect.level_without_basis_directive() {
             let place = format!("the BASIS mechanism with PREPROCESS(BASIS) at MFLEVEL {level}, before 5.0");
             match registry().decide("UDI069", &Policy::all(levels.of("UDI069"))) {
                 Decision::Refuse(r) => {

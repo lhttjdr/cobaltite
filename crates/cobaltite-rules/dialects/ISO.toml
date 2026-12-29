@@ -1,0 +1,11 @@
+# The COBOL standard.
+
+format = 1
+vendor = "ISO"
+
+# ANSI X3.23-1985 6.25.3, VI-131, syntax rules 2 and 4: USAGE DISPLAY. There are no national items.
+string-receivers = "display"
+
+# ISO/IEC FCD 1989:2001 14.10.39.2, syntax rules 1 and 4.
+[since."2002"]
+string-receivers = "display-or-national"

@@ -217,7 +217,7 @@ impl Translator<'_> {
     /// The same for the start and length of a part of such a group.
     pub(crate) fn part_with_cut(&mut self, p: &Place, part: &Part, cut: &Cut) -> Result<(String, String, usize)> {
         let (start, length, size) = self.part(part, self.whole_size(p))?;
-        Ok(match (&part.length, literal(&part.start).and_then(|n| usize::try_from(n - 1).ok())) {
+        Ok(match (&part.length, literal(&part.start).and_then(|n| usize::try_from((n - 1) * part.width as i128).ok())) {
             (Some(_), _) => (start, length, size),
             (None, Some(first)) => (start, self.length_after(first, p, cut)?, size),
             (None, None) => {
@@ -339,7 +339,36 @@ impl Translator<'_> {
 
     /// The same where the length can be 0 at run time, for the uses which then take no
     /// characters: `part_of` and `replaced`.
+    ///
+    /// Positions of national characters have two bytes each, and all sizes here are those of bytes.
     pub(crate) fn bounds(&mut self, part: &Part, whole: usize) -> Result<(String, String, usize)> {
+        if part.width > 1 {
+            let of = |e: &Expression| literal(e).and_then(|n| usize::try_from(n).ok());
+            let width = part.width;
+            // What is not known before the run is checked there, in characters as the interpreter says it.
+            let first = self.integer(&part.start)?.code;
+            let characters = match &part.length {
+                Some(e) => self.integer(e)?.code,
+                None => format!("{} - ({first})", whole / width + 1),
+            };
+            let checked = format!("{first}, {characters}, {}, {}, {width}", usize::from(!part.may_be_empty), whole / width);
+            let start = match of(&part.start) {
+                Some(n) => (n * width + 1).saturating_sub(width).to_string(),
+                None => format!("Cobol.firstByte({checked})"),
+            };
+            let (length, size) = match (&part.length, of(&part.start)) {
+                (Some(e), _) => match of(e) {
+                    Some(n) => ((n * width).to_string(), n * width),
+                    None => (format!("Cobol.bytesOf({checked})"), whole),
+                },
+                (None, Some(n)) => {
+                    let rest = whole.saturating_sub((n.max(1) - 1) * width);
+                    (rest.to_string(), rest)
+                }
+                (None, None) => (format!("{} - {start}", whole + 1), whole),
+            };
+            return Ok((start, length, size));
+        }
         let start = self.integer(&part.start)?.code;
         let known = |e: &Expression| literal(e).and_then(|n| usize::try_from(n).ok());
         Ok(match (&part.length, known(&part.start)) {
@@ -501,8 +530,8 @@ impl Translator<'_> {
         if matches!(&*to.kind, Kind::NationalEdited(_)) && to.part.is_none() {
             return self.no(format!("MOVE to the national-edited item {}", to.name));
         }
-        if to.part.is_none() && to.cut.is_none() && matches!(&*to.kind, Kind::National | Kind::RightNational) {
-            return self.moved_national(from, to);
+        if to.cut.is_none() && matches!(&*to.kind, Kind::National | Kind::RightNational) {
+            return if to.part.is_some() { self.moved_national_part(from, to) } else { self.moved_national(from, to) };
         }
         // Characters to a number with RM of Micro Focus, as to an item justified right, see `move_to`
         // in cobaltite-ir.
@@ -533,7 +562,8 @@ impl Translator<'_> {
             };
             let code = match has_hexadecimal_floats(&self.ir.rules) {
                 true => self.moved_hexadecimal(&value, to)?,
-                false => self.floating(&value, to, false)?,
+                // [MF] The nearest number, as `move_to` of cobaltite-runtime.
+                false => self.floating(&value, to, self.ir.rules.rounds_moved_floats)?,
             };
             return Ok(assigned(&target, &code));
         }
@@ -611,11 +641,70 @@ impl Translator<'_> {
         Ok(if self.is_group(to) { self.set_text(to, &target, &code) } else { assigned(&target, &code) })
     }
 
+    /// The same for the characters which reference modification names.
+    fn moved_national_part(&mut self, from: &Operand, to: &Place) -> Result<String> {
+        let (length, right) = (self.bounds(to.part.as_ref().expect("a part"), self.whole_size(to))?.1, matches!(&*to.kind, Kind::RightNational));
+        let code = match from {
+            Operand::Figurative(f) => format!("Cobol.nationalAll({}, {length})", self.national_unit(f)?),
+            Operand::National(t) => format!("Cobol.nationalPad({}, {length}, {right})", quoted(t)),
+            Operand::Item(p) if p.kind.is_national() => format!("Cobol.nationalPad({}, {length}, {right})", self.text_of(p)?.full),
+            _ => format!("Cobol.nationalOf({}, {length}, {right})", self.text(from, to.size)?.full),
+        };
+        self.moved_text(Text { varies: true, ..Text::known(code, to.size) }, to)
+    }
+
+    /// The statement which puts national characters, `code` with their bytes, into an item as MOVE does.
+    pub(crate) fn moved_national_bytes(&mut self, code: &str, to: &Place) -> Result<String> {
+        if !matches!(&*to.kind, Kind::National | Kind::RightNational) || to.cut.is_some() {
+            return self.no(format!("STRING, UNSTRING or INSPECT into {}, which is not an item of national characters of one length", to.name));
+        }
+        let right = matches!(&*to.kind, Kind::RightNational);
+        if let Some(part) = &to.part {
+            let length = self.bounds(part, self.whole_size(to))?.1;
+            return self.moved_text(Text { varies: true, ..Text::known(format!("Cobol.nationalPad({code}, {length}, {right})"), to.size) }, to);
+        }
+        let target = self.path(to)?;
+        let code = format!("Cobol.nationalPad({code}, {}, {right})", to.size);
+        Ok(if self.is_group(to) { self.set_text(to, &target, &code) } else { assigned(&target, &code) })
+    }
+
+    /// The national characters which a figurative constant repeats, as a Java string of their bytes.
+    fn national_unit(&self, f: &Figurative) -> Result<String> {
+        let size = match f {
+            Figurative::All(t) => cobaltite_runtime::national(t).map_or(0, |t| t.len()),
+            Figurative::AllNational(t) => t.len(),
+            _ => 2,
+        };
+        match cobaltite_runtime::national_figurative(f, size) {
+            Ok(bytes) if !bytes.is_empty() => Ok(quoted(&bytes)),
+            _ => self.no("this figurative constant with national characters"),
+        }
+    }
+
+    /// The order of two operands of which one has national characters, below, above or equal to 0. A figurative constant
+    /// is as long as the other one (`compare_national` of cobaltite-runtime).
+    fn national_order(&mut self, a: &Operand, b: &Operand) -> Result<String> {
+        match (a, b) {
+            (_, Operand::Figurative(f)) => {
+                let (unit, (code, national)) = (self.national_unit(f)?, self.national_side(a)?);
+                Ok(format!("Cobol.compareNationalAll({code}, {national}, {unit})"))
+            }
+            (Operand::Figurative(f), _) => {
+                let (unit, (code, national)) = (self.national_unit(f)?, self.national_side(b)?);
+                Ok(format!("-Cobol.compareNationalAll({code}, {national}, {unit})"))
+            }
+            _ => {
+                let ((a, a_national), (b, b_national)) = (self.national_side(a)?, self.national_side(b)?);
+                Ok(format!("Cobol.compareNational({a}, {a_national}, {b}, {b_national})"))
+            }
+        }
+    }
+
     /// An operand of a comparison with national characters: its bytes as a Java string, and whether
     /// they are national ones already.
     fn national_side(&mut self, o: &Operand) -> Result<(String, bool)> {
         match o {
-            Operand::National(t) | Operand::Figurative(Figurative::AllNational(t)) => Ok((quoted(t), true)),
+            Operand::National(t) => Ok((quoted(t), true)),
             Operand::Item(p) if p.kind.is_national() => Ok((self.text_of(p)?.full, true)),
             _ => {
                 let text = self.text(o, 1)?;
@@ -956,7 +1045,7 @@ impl Translator<'_> {
 
     pub fn test(&mut self, c: &Condition, negated: bool) -> Result<Test> {
         let mut checks: Vec<String> = Vec::new();
-        checks.extend(self.given_condition(c));
+        checks.extend(self.given_condition(c)?.iter().map(|c| c.condition()));
         // [MF] HOSTFD (HRCDRHCDIR8S): before a leaf condition, UFI039.
         checks.extend(self.hostfd_condition_checks(c)?);
         if let Some(found) = self.condition_checks(c)? {
@@ -977,10 +1066,8 @@ impl Translator<'_> {
         if let Some(named) = self.named(c, negated)? {
             // Of several comparisons with one item; `test` has the check of a single one.
             let mut prefix: Vec<String> = Vec::new();
-            if let Some(check) = self.given_first(c).filter(|_| matches!(c, Condition::And(..) | Condition::Or(..))) {
-                prefix.push(check);
-            }
             if matches!(c, Condition::And(..) | Condition::Or(..)) {
+                prefix.extend(self.given_first(c)?.iter().map(|c| c.condition()));
                 prefix.extend(self.hostfd_named_checks(c));
             }
             return Ok(match prefix.is_empty() {
@@ -1018,9 +1105,8 @@ impl Translator<'_> {
             }
             Condition::Texts(a, r, b) => {
                 if self.is_national_operand(a) || self.is_national_operand(b) {
-                    let (a_code, a_national) = self.national_side(a)?;
-                    let (b_code, b_national) = self.national_side(b)?;
-                    return Ok(Test::relation(format!("Cobol.compareNational({a_code}, {a_national}, {b_code}, {b_national})"), relation(r), "0"));
+                    let order = self.national_order(a, b)?;
+                    return Ok(Test::relation(order, relation(r), "0"));
                 }
                 let sizes = (self.known_size(a)?, self.known_size(b)?);
                 let depends = |o: &Operand| matches!(o, Operand::Figurative(f) if *f != Figurative::Space);
@@ -1067,7 +1153,10 @@ impl Translator<'_> {
                     Class::AlphabeticLower => "isLowerCase",
                     Class::AlphabeticUpper => "isUpperCase",
                 };
-                Test::simple(format!("Cobol.{name}({})", self.text_of(p)?.full), negated)
+                let text = self.text_of(p)?.full;
+                // The classes of national characters are those of the same ones in ASCII.
+                let text = if p.kind.is_national() { format!("Cobol.narrow({text})") } else { text };
+                Test::simple(format!("Cobol.{name}({text})"), negated)
             }
             // All bytes of it, also of a number, as in the interpreter.
             Condition::Characters(p, all) => Test::simple(format!("Cobol.inClass({}, {})", self.bytes_of(p)?.full, quoted(all)), negated),

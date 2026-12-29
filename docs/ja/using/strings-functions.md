@@ -112,3 +112,42 @@ AMOUNT is a number, but the argument of REVERSE has to be of letters or other ch
 ```text
 AB12C3044321
 ```
+
+<a id="names-of-functions"></a>
+
+## プログラムの名前が関数と同じとき
+
+**`REPOSITORY` 段落に `FUNCTION ALL INTRINSIC` があるプログラムは、自分の名前（項目、条件、指標、定数、手続き、ファイル、呼び名、符号系などの名前）が組込み関数と同じだと拒否されます。** この段落に `INTRINSIC` 付きで書いた関数も同じです。マニュアルのページが禁じています（HRLHLHPDF206）。
+
+- 影響があるもの：この段落とこのような名前がある Micro Focus のプログラム。
+- 数えるのは、設定した版の Micro Focus にある関数だけです。`CURRENCY-SYMBOL` と `SUBSTITUTE` は使えます。`ULENGTH` はレベル 18 より前なら使えます。レベル 13 から 15 に、レベル 12 より後に加わった関数があるかどうかはわかりません。そのような名前はそこでは拒否し、メッセージで理由を示します。
+- この段落があるプログラムに含まれるプログラムにも影響します。
+- ほかのプログラムには影響しません。この段落がなければ、`RANGE` は普通の名前です。
+
+次のプログラムは何も実行せずに拒否します：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RANGES.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       REPOSITORY.
+           FUNCTION ALL INTRINSIC.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RANGE PIC 9(3) VALUE 7.
+       PROCEDURE DIVISION.
+           DISPLAY RANGE
+           GOBACK.
+```
+
+```text
+RANGE cannot be a name of the program, as the REPOSITORY paragraph has it as an intrinsic function (HRLHLHPDF206)
+```
+
+項目の名前を変えるか、`FUNCTION` を付けずに使う関数だけを書いてください。次の段落にすると `007` を表示します：
+
+```cobol
+       REPOSITORY.
+           FUNCTION UPPER-CASE INTRINSIC.
+```

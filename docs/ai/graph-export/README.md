@@ -875,7 +875,8 @@ What the analysis cannot know is said so, never guessed.
 
 - A vertex whose target or object is not known has `unknown`, a list of reasons; on a `Statement`,
   except `assign` which is on the `FileDescription`:
-  - `call-target`: CALL of a data item;
+  - `call-target`: CALL of a data item, or of a literal whose name is not known: `c""`, hexadecimal digits which are no ASCII (`X"E2E4C2"`), and
+    `X"535542"` with CHARSET"EBCDIC" or in another dialect than Micro Focus, IBM, GnuCOBOL, RM/COBOL and ACUCOBOL-GT;
   - `assign`: ASSIGN to a data item, or in another way which does not tell the name ([Between programs](#between-programs));
   - `sql-dynamic`: PREPARE or EXECUTE IMMEDIATE whose text is a host variable or an expression
     (a literal string is analyzed as static SQL);

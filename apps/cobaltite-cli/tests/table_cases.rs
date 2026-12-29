@@ -6,7 +6,7 @@
 //! has the status (`stops`: any but that of a program which ended well), the dialect, and for `run`, compiled programs, Java,
 //! `check` and the graph one of these:
 //! - `yes`;
-//! - `no`: refused there as not yet; for `check --for run`, that the run stops without having shown anything, which only the run tells;
+//! - `no`: refused there as not yet, with the words of `--- not yet` (`not_yet/mod.rs`); for `check --for run`, that the run stops without having shown anything, which only the run tells;
 //! - `wrong`: a known defect, `defect` in the table. It is executed too, and the test fails when it is right, so that who
 //!   corrects it writes `yes`;
 //! - `unknown`, for the graph: it tells that it does not know something.
@@ -18,8 +18,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output, Stdio};
 
 mod native;
+mod not_yet;
 mod parallel;
 mod selection;
+
+use not_yet::NotYet;
 
 const RULES: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
 /// The rules of RM/COBOL have none for these questions of files, which a user has to answer.
@@ -49,7 +52,7 @@ impl Case {
 }
 
 fn cases() -> Vec<Case> {
-    let text = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/table_cases.txt")).unwrap().replace("\r\n", "\n");
+    let text = not_yet::cases_of("table_cases.txt");
     let mut all = Vec::new();
     for case in text.split("=== ").skip(1) {
         let (title, rest) = case.split_once('\n').unwrap();
@@ -144,6 +147,7 @@ fn table_cases() {
     let files: Vec<String> = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && is_runtime(n)).collect();
     let made = javac(&folder, None, &files);
     assert!(made.status.success(), "{}", shown(&made));
+    let not_yet = NotYet::of(&["table_cases.txt"]);
     let options = native::options();
     if let Err(why) = options {
         eprintln!("Skipped: compiled programs: {why}.");
@@ -164,6 +168,13 @@ fn table_cases() {
         [&run, &compiled, &java].iter().for_each(|f| fs::create_dir_all(f).unwrap());
         fs::write(here.join("m.cbl"), &case.source).unwrap();
         let ran = cobaltite("run", case, &run).output().unwrap();
+        let mut refused_otherwise = Vec::new();
+        let mut is_not_yet = |way: &str, o: &Output| {
+            let differs = not_yet.differs(case.title.split(' ').next().unwrap(), way, o);
+            let is_right = differs.is_none() && !fits(case, o);
+            refused_otherwise.extend(differs);
+            is_right
+        };
         let mut tell = |way: &str, known: &str, is_right: bool, o: &Output| {
             if is_right == (known == "wrong") {
                 wrong.push(format!("{way}, which is {known} in the case: {}", shown(o)));
@@ -174,7 +185,7 @@ fn table_cases() {
             let made = cobaltite("compile", case, &compiled).args(options).args(["-o", "program"]).output().unwrap();
             // What run refuses before anything is executed, compile refuses too.
             let ran = if made.status.success() { with_told(Command::new(compiled.join("program")).current_dir(&compiled).stdin(Stdio::null()).output().unwrap(), &made) } else { made };
-            let is_right = if case.compiled == "no" { !ran.status.success() && !fits(case, &ran) } else { fits(case, &ran) };
+            let is_right = if case.compiled == "no" { is_not_yet("compiled", &ran) } else { fits(case, &ran) };
             tell("compiled", &case.compiled, is_right, &ran);
         }
         let made = cobaltite("java", case, &java).args(["-o", "."]).output().unwrap();
@@ -192,7 +203,7 @@ fn table_cases() {
         } else {
             made
         };
-        tell("java", &case.java, if case.java == "no" { !is_made } else { fits(case, &ran) }, &ran);
+        tell("java", &case.java, if case.java == "no" { is_not_yet("java", &ran) } else { fits(case, &ran) }, &ran);
         // A program which runs has no error in `check`, which with `--for run` tells all that `run` refuses before it executes anything
         // (docs/using/json.md); and the graph has nothing unknown for it.
         let checked = cobaltite("check", case, &run).args(["--json", "--for", "run"]).output().unwrap();
@@ -219,6 +230,7 @@ fn table_cases() {
         let has_unknown = written.lines().any(|l| l.contains("\"unknown") && !l.contains("\"unknown\":[\"next-call\"]"));
         let is_told = written.contains("\"Program\"") && if case.graph == "unknown" { has_unknown } else { !has_unknown || !case.is_accepted() };
         tell("graph", &case.graph, analyzed.status.success() && is_told, &analyzed);
+        wrong.extend(refused_otherwise);
         (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))
     })
     .into_iter()

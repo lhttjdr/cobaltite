@@ -1,6 +1,6 @@
 # Library routines of Micro Focus: byte-stream files
 
-What `CBL_CREATE_FILE`, `CBL_OPEN_FILE`, `CBL_READ_FILE`, `CBL_WRITE_FILE`, `CBL_CLOSE_FILE` and `CBL_FLUSH_FILE` do. Not yet built: a CALL of them is named before the first statement and ends the run where it is reached ([library-routines.md](library-routines.md)). Cases: [cases/mf-library-byte-streams.tsv](cases/mf-library-byte-streams.tsv). Sources: [search record](../docs/evidence/micro-focus.md#mf-library-byte-streams). The CALL itself: [mf-library-text-logic.md](mf-library-text-logic.md#steps).
+What `CBL_CREATE_FILE`, `CBL_OPEN_FILE`, `CBL_READ_FILE`, `CBL_WRITE_FILE`, `CBL_CLOSE_FILE` and `CBL_FLUSH_FILE` do. The rules are in `crates/cobaltite-runtime/src/byte_files.rs` for the interpreter and compiled programs, and in `CobolByteFiles.java` for Java. Cases: [cases/mf-library-byte-streams.tsv](cases/mf-library-byte-streams.tsv). Sources: [search record](../docs/evidence/micro-focus.md#mf-library-byte-streams). The CALL itself: [mf-library-text-logic.md](mf-library-text-logic.md#steps).
 
 ## Purpose and limits
 
@@ -23,6 +23,9 @@ What `CBL_CREATE_FILE`, `CBL_OPEN_FILE`, `CBL_READ_FILE`, `CBL_WRITE_FILE`, `CBL
 - **A handle** is a number of the run unit: a called program can use it, and `CANCEL` does not close it. It is open until close or `STOP RUN`.
 - **`RETURN-CODE` has three states** after a call: a number; "not 0, number not told"; "not told". In the second a comparison with 0 is known. Every other look at a number which is not told is the point of its row: `DISPLAY`, `MOVE`, passing it on, the exit status at `STOP RUN`. A new value ends the state: `MOVE`, a CALL of a program, a routine without `RETURNING`. A logic routine and a CALL with `RETURNING` leave it.
 
+- **What is not told is a mark** on the bytes of the item, as for undefined bytes (`Marks::mark_point`), with the point and whether the status is a failure. A `RETURN-CODE` which goes from a called program to its caller takes the mark along (`Marks::pass`). In Java `RETURN-CODE` is a field: an area `codeMarks` beside it has the marks.
+- **The lock of other runs** is that of COBOL files, `.cobaltite-lock`, taken together by those which only read and deny no reading, else alone. `.cobaltite-bytes` beside it tells that the deny-mode of one which has it would let others in.
+
 ## Steps
 
 1. The name: end, quotation marks, then the mapping of file names, as for `OPEN`.
@@ -43,15 +46,17 @@ What `CBL_CREATE_FILE`, `CBL_OPEN_FILE`, `CBL_READ_FILE`, `CBL_WRITE_FILE`, `CBL
 
 | Point | Rows | With `unguaranteed` |
 | --- | --- | --- |
-| `RETURN-CODE` of a read over the end | MLB-021, 051, 052, 076 | 0 |
-| the buffer after a read with flags 128 | MLB-020 | as before the call |
-| the number of a failure | MLB-035, 047, 048, 054, 058, 059, 061 | 9/nnn of the run-time error which fits, in the row |
-| a write behind the end of the file, which leaves a gap | MLB-030 | `x"00"` in the gap |
-| a value which the page does not allow: modes, device, flags, a count larger than the buffer | MLB-007, 010, 023, 027, 046 | none |
-| the file is open by a COBOL `OPEN` of the same run | MLB-012 | none |
+| `UCA051`: `RETURN-CODE` of a read over the end | MLB-021, 051, 052, 076 | 0 |
+| `UCA052`: the buffer after a read with flags 128 | MLB-020 | as before the call |
+| `UCA053`: the number of a failure | MLB-035, 047, 048, 054, 058, 059, 061 | 9/nnn of the run-time error which fits, in the row |
+| `UCA054`: a write behind the end of the file, which leaves a gap | MLB-030 | `x"00"` in the gap |
+| `UCA055`: a value which the page does not allow: modes, device, flags, a count larger than the buffer | MLB-007, 010, 023, 027, 046 | none |
+| `UCA056`: the file is open by a COBOL `OPEN` of the same run | MLB-012 | none |
 
 ## Known limits
 
-- None of the routines: not yet.
+- In Java the name of the routine has to be a literal, as for the other routines.
+- Where the item of a status or the buffer is not followed, as for a name in an item which the program makes from parts, or the item of `RETURNING` of such a `CALL`, the points `UCA051` to `UCA053` are asked at the `CALL`.
+- Between two runs only files which are read with deny-mode 1 or 3 are open together. Where the deny-modes would allow more it is refused: the locks between runs know only alone and together.
 - A file in a library (`.lbr`) and the locks on bytes: not yet, refused with the name.
 - `CBL_FLUSH_FILE` gives -1 where the system cannot flush (HRCLRHCALL25). No system on which we run does that, so no case has it.

@@ -1,0 +1,74 @@
+# What follows from whose source it is, for every dialect which has no value of its own here (docs/execution/semantic-rules.md).
+# It goes with the syntax of the rules, whatever file they are from: a rule file can borrow how another compiler executes,
+# but the program is still written for this one. So a file of a user has no such section.
+
+format = 1
+
+# ENTRY, of which only that of Micro Focus is executed.
+entry-points = false
+# Mnemonic names of CALL-CONVENTION in CALL and in the PROCEDURE DIVISION header, and what may be returned without them.
+call-conventions = false
+# The omitted-argument condition: "refused", "micro-focus" or "gnucobol".
+omitted-arguments = "refused"
+# The release can have the omitted-argument and the instance-of condition: whether they are executed is told elsewhere.
+omitted-and-instance-conditions = true
+# With DECIMAL-POINT IS COMMA, 1,2 in subscripts: "decimal", one literal (ISO/IEC 1989:2002 12.2.6, general rule 14; Enterprise
+# COBOL 6.4 Language Reference, p. 131), or "separates", two subscripts.
+commas-in-subscripts = "decimal"
+# What a concatenation expression joins: "any", "same-category" or "up-to-160" characters.
+concatenation = "any"
+# Z"..." ends with a null byte, and H"..." is a number.
+z-and-h-literals = false
+# C"..." is a control literal, and O"..." is refused as an octal one.
+c-and-o-literals = false
+# run.arithmetic = "limited-31" computes some expressions in floating point.
+arith-extend-in-floating-point = false
+# What the CURRENCY SIGN clause excludes, and what editing puts in: "other", "micro-focus", "ibm" or "gnucobol".
+currency-sign = "other"
+# Pictures of external floating-point items, as +9.9E+99.
+floating-pictures = false
+# LENGTH OF, SIZE OF and DATE-COMPILED in the VALUE of a level 78 constant.
+level-78-lengths-and-dates = false
+# SQL TYPE has the forms of OpenESQL also where no precompiler is given.
+open-esql-types = false
+# The most digits of COMP-0 with MS.
+ms-comp-0-digits = 5
+# More than 18 digits of COMP, COMP-5 and COMP-X, or 8 characters, need INTLEVEL"4".
+long-numbers-need-intlevel = false
+# What `::` is: "none", "names" (a qualification without subscripts), "names-and-pointers" or "in-line-methods".
+colons = "names-and-pointers"
+# Whose points decide on a source whose lines do not all end alike: "other", "micro-focus" or "gnucobol".
+line-endings = "other"
+# Items and literals of class DBCS and NCHAR as Micro Focus has them, by the directives DBCS and NCHAR.
+dbcs-items = false
+# With NCHAR a quoted literal of DBCS characters only is an NCHAR literal.
+quoted-nchar-literals = false
+# A figurative constant can be the VALUE of an NCHAR item.
+nchar-figurative-constants = false
+# With RM it is told which file statuses there are.
+rm-file-statuses-told = true
+# UNLOCK also without MS.
+unlock-statement = false
+# EXEC CICS has only the options which Enterprise Developer lists.
+cics-options-of-enterprise-developer = false
+# EXTERNAL records without a VALUE have the fill character of the run unit.
+fill-character = false
+# No page tells the bytes of an index data item in a group.
+index-bytes-untold = false
+# WHEN-COMPILED without FUNCTION is a register.
+when-compiled-register = false
+# NUMVAL-C without a currency sign, in a program with PICTURE SYMBOL, takes the currency "string" or the "symbol"; or "not-told".
+picture-symbol-in-numval = "not-told"
+# LENGTH takes items and literals of class DBCS.
+length-of-dbcs = true
+# The second word of TRIM: "sides", LEADING or TRAILING, or "characters", the one to trim.
+trim = "sides"
+# A condition-name as an operand of a relation condition: "refused" or "gnucobol".
+condition-names-as-operands = "refused"
+# An operand in parentheses in a relation condition: "numeric" only, "point" (UDT042), or "any".
+operands-in-parentheses = "numeric"
+# JSON and XML statements, and their registers, are those of Micro Focus where its pages differ from those of IBM. Which compiler
+# executes them is run.json-and-xml.
+json-and-xml-of-micro-focus = false
+# Numbers which STRING can have after INTO: "none", "point" (UDT043), "display" or "display-or-national".
+string-receivers = "none"

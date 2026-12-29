@@ -231,5 +231,160 @@ values = ["from-the-left"]
 value = "from-the-left"
 why = "each byte is read when its turn comes, from the left, with what the routine stored before"
 
+[UCA051]
+name = "unspecified.calls.status-of-read-over-the-end-mf"
+class = "unknown"
+scope = "MF"
+what = "the status of CBL_READ_FILE which gives fewer bytes than byte-count, as the file ends before"
+searched = "docs/evidence/micro-focus.md#mf-library-byte-streams: the example reads its last block over the end, takes the bytes there and never looks at RETURN-CODE (HRCLRHCALL7C); the page of the routine tells nothing of it (HRCLRHCALL3K)"
+values = ["zero"]
+
+[UCA051.unguaranteed]
+value = "zero"
+why = "the status is 0, as bytes were read"
+
+[UCA052]
+name = "unspecified.calls.buffer-after-size-of-file-mf"
+class = "unknown"
+scope = "MF"
+what = "the buffer after CBL_READ_FILE with flags 128, which gives the size of the file: whether bytes were read into it"
+searched = "docs/evidence/micro-focus.md#mf-library-byte-streams: the page tells only of the size in file-offset (HRCLRHCALL3K); the example passes a buffer and reads it only after the next CBL_READ_FILE (HRCLRHCALL7C)"
+values = ["as-before"]
+
+[UCA052.unguaranteed]
+value = "as-before"
+why = "the buffer is as it was before the call"
+
+[UCA053]
+name = "unspecified.calls.number-of-failure-of-byte-stream-routine-mf"
+class = "unknown"
+scope = "MF"
+what = "the number in the status of a routine for byte-stream files which failed: a handle which is not open or not for this, no right to the file, a folder, a missing folder, or no name"
+searched = "docs/evidence/micro-focus.md#mf-library-byte-streams: RETURN-CODE has a file status which tells the failure, 9/nnn if ANSI has none (HRCLRHCALL04, HRCLRHCALL7J); a list of the vendor has 9/034, 9/142, 9/037 and 9/035, 9/021, 9/009 and 9/104 without the routine or the case; nothing tells which one these give"
+values = ["run-time-error"]
+
+[UCA053.unguaranteed]
+value = "run-time-error"
+why = "9 and the number of the run-time error whose text fits: 9/034 for the handle, 9/142 for its close, 9/037, 9/021, 9/009 and 9/104"
+
+[UCA054]
+name = "unspecified.calls.write-behind-the-end-mf"
+class = "unknown"
+scope = "MF"
+what = "CBL_WRITE_FILE with bytes at a file-offset behind the end of the file: what is between the old end and them"
+searched = "docs/evidence/micro-focus.md#mf-library-byte-streams: the page tells of extending a file only with byte-count 0 (HRCLRHCALL57)"
+values = ["zero-bytes"]
+
+[UCA054.unguaranteed]
+value = "zero-bytes"
+why = "the bytes between are zero, as the system makes them"
+
+[UCA055]
+name = "unspecified.calls.value-of-byte-stream-routine-mf"
+class = "undefined"
+scope = "MF"
+what = "a value which the pages of the routines for byte-stream files do not have: another access-mode or deny-mode, a deny-mode with access-mode 2, a device or flags, a file-offset above 4,294,967,295 without 64 in access-mode, or a byte-count above the size of the buffer"
+searched = "docs/evidence/micro-focus.md#mf-library-byte-streams: the pages have the values which can be given, and no page tells what another one does (HRCLRHCALL1O, HRCLRHCALL3G, HRCLRHCALL3K, HRCLRHCALL57)"
+
+[UCA056]
+name = "unspecified.calls.byte-stream-and-cobol-open-mf"
+class = "undefined"
+scope = "MF"
+what = "a file which a routine for byte-stream files and a COBOL OPEN of the same run have open at once"
+searched = "docs/evidence/micro-focus.md#mf-library-byte-streams: byte-stream I/O and COBOL I/O must not be used on the same file (fhbyte of Server Express 2.0 and 4.0 SP2); no page tells what happens"
+
+[UCA057]
+name = "unspecified.calls.number-of-failure-of-file-routine-mf"
+class = "unknown"
+scope = "MF"
+what = "the number in the status of a routine for whole files or folders which failed because of a missing folder, no right, a folder in place of a file, a full disk or no name"
+searched = "docs/evidence/micro-focus.md#mf-library-files: RETURN-CODE has a file status, 9/nnn if ANSI has none (HRCLRHCALL7J); a list of the vendor has 9/009, 9/037 and 9/035, 9/021, 9/007 and 9/104 without the routine or the case; nothing tells which one these failures give"
+values = ["run-time-error"]
+
+[UCA057.unguaranteed]
+value = "run-time-error"
+why = "9 and the number of the run-time error whose text fits: 9/009, 9/037, 9/021, 9/007 and 9/104"
+
+[UCA058]
+name = "unspecified.calls.number-of-other-failure-of-file-routine-mf"
+class = "unknown"
+scope = "MF"
+what = "the number in the status of a routine for folders which failed for a reason that no run-time error fits: the folder to make is there, the one to delete is not empty or no folder, or the current folder does not fit into the item of CBL_READ_DIR"
+searched = "docs/evidence/micro-focus.md#mf-library-files: no page tells the number, and no text of the run-time errors fits (HRCLRHCALL1N, HRCLRHCALL1R, HRCLRHCALL7J, fhdire of Server Express 4.0 SP2)"
+
+[UCA059]
+name = "unspecified.calls.details-of-missing-file-mf"
+class = "unknown"
+scope = "MF"
+what = "the file-details after CBL_CHECK_FILE_EXIST of a file which does not exist"
+searched = "docs/evidence/micro-focus.md#mf-library-files: the page tells them only of a file which is there (HRCLRHCALL1I)"
+values = ["as-before"]
+
+[UCA059.unguaranteed]
+value = "as-before"
+why = "they are as before the call"
+
+[UCA060]
+name = "unspecified.calls.file-for-which-routine-tells-nothing-mf"
+class = "undefined"
+scope = "MF"
+what = "a file or folder for which no page tells what a routine does: a name with a wildcard, CBL_CHECK_FILE_EXIST of a folder, a copy of a file onto itself, a rename to a name which exists or in another folder, a file which this or another run has open, and CBL_DELETE_DIR of the current folder"
+searched = "docs/evidence/micro-focus.md#mf-library-files: the pages exclude wildcards and another folder, and leave a target which exists to the system (HRCLRHCALL1I, HRCLRHCALL1M, HRCLRHCALL1S, HRCLRHCALL3R); of the others none tells anything"
+
+[UCA061]
+name = "unspecified.calls.value-of-filename-routine-mf"
+class = "undefined"
+scope = "MF"
+what = "a value which the pages of CBL_SPLIT_FILENAME, CBL_JOIN_FILENAME, CBL_LOCATE_FILE and CBL_READ_DIR do not have: a length of the group other than 24, a length or offset outside of its item, a reserved user-mode, user-mode 2 without a call before it, or an illegal name"
+searched = "docs/evidence/micro-focus.md#mf-library-files: the pages have the values which can be given; status 4 is for an illegal filename, and none tells which names are (HRCLRHCALL4D, HRCLRHCALL2S, HRCLRHCALL2T)"
+
+[UCA062]
+name = "unspecified.calls.split-of-file-in-root-mf"
+class = "unknown"
+scope = "MF"
+what = "the length of the path which CBL_SPLIT_FILENAME gives for a file in the root, as /file.ext"
+searched = "docs/evidence/micro-focus.md#mf-library-files: the path is without the separator before the basename (HRCLRHCALL0A); no page has a path which is only that one (HRCLRHCALL4D)"
+values = ["one"]
+
+[UCA062.unguaranteed]
+value = "one"
+why = "the path is the separator, so that CBL_JOIN_FILENAME gives the same name back"
+
+[UCA063]
+name = "unspecified.calls.split-with-separators-of-windows-mf"
+class = "unknown"
+scope = "MF"
+what = "a backslash or a colon in a name which CBL_SPLIT_FILENAME splits on a system where they are characters of a name"
+searched = "docs/evidence/micro-focus.md#mf-library-files: the page counts them as separators and names no system (HRCLRHCALL4D)"
+values = ["separators"]
+
+[UCA063.unguaranteed]
+value = "separators"
+why = "they are separators, as the page has it"
+
+[UCA064]
+name = "unspecified.calls.join-with-path-of-one-letter-mf"
+class = "unknown"
+scope = "MF"
+what = "CBL_JOIN_FILENAME with a path of one letter on a system without drives"
+searched = "docs/evidence/micro-focus.md#mf-library-files: the page adds a colon to a valid drive letter (HRCLRHCALL2S); that of Server Express 5.1, for UNIX, does not have the sentence"
+values = ["no-drive"]
+
+[UCA064.unguaranteed]
+value = "no-drive"
+why = "it is a folder, and no colon is added"
+
+[UCA065]
+name = "unspecified.calls.split-join-group-of-23-bytes-mf"
+class = "unknown"
+scope = "MF"
+what = "the group of CBL_SPLIT_FILENAME and CBL_JOIN_FILENAME with 23 bytes, whose last item has one"
+searched = "docs/evidence/micro-focus.md#mf-library-files: the syntax has two bytes for that item (HRCLRHCALL4D); the example in fhdire of Server Express 2.0 declares one"
+values = ["one-byte"]
+
+[UCA065.unguaranteed]
+value = "one-byte"
+why = "the last item gets its one byte, and nothing behind it changes"
+
 [retired]
 UCA043 = "CBL_TOUPPER or CBL_TOLOWER with a length over the end of the item: settled by the page of C$TOUPPER, which calls them and checks no size (BKPPPPLIBRS092), so the bytes behind the item change"

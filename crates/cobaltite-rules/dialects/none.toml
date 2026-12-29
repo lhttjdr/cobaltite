@@ -1,0 +1,6 @@
+# Rules without a syntax, as those of a file which does not name one.
+
+format = 1
+
+# NODPC-IN-SUBSCRIPT is what the options have then.
+commas-in-subscripts = "separates"

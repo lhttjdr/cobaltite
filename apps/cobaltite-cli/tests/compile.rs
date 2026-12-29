@@ -1574,16 +1574,20 @@ fn circular_tables_are_refused_in_each_way_hrlhlhpdf40f() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("circular-{}", std::process::id()));
     fs::create_dir_all(&work).unwrap();
     let source = work.join("circular.cbl");
-    fs::write(&source, "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. CIRCULAR.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A.\n          02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.\n       PROCEDURE DIVISION.\n           DISPLAY \"RUNS\".\n           STOP RUN.\n").unwrap();
     let to = work.join("made");
-    for dialect in ["MF", "IBM", "GC"] {
-        for (command, more) in [("run", vec![]), ("compile", vec!["-o".into(), to.clone()]), ("java", vec!["-o".into(), to.clone()])] {
-            let o = cobaltite().arg(command).args(["--dialect", dialect]).args(&more).arg(&source).output().unwrap();
-            assert_eq!(o.status.code(), Some(1), "{command}: {}", shown(&o));
-            assert!(o.stdout.is_empty(), "{command}: {}", shown(&o));
-            let errors = String::from_utf8_lossy(&o.stderr);
-            assert!(errors.contains("circular.cbl:6:49: A is not an integer"), "{command}: {errors}");
-            assert!(!to.exists());
+    let program = |section: &str, using: &str, statement: &str| format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. CIRCULAR.\n       DATA DIVISION.\n       {section} SECTION.\n       01 A.\n          02 B PIC 9 OCCURS 1 TO 5 DEPENDING ON A.\n       PROCEDURE DIVISION{using}.\n           DISPLAY \"RUNS\".\n{statement}           STOP RUN.\n");
+    // In the LINKAGE SECTION, where a statement uses it (TLK-012).
+    for (text, at) in [(program("WORKING-STORAGE", "", ""), "6:49"), (program("LINKAGE", " USING A", "           DISPLAY A.\n"), "6:49")] {
+        fs::write(&source, text).unwrap();
+        for dialect in ["MF", "IBM", "GC"] {
+            for (command, more) in [("run", vec![]), ("compile", vec!["-o".into(), to.clone()]), ("java", vec!["-o".into(), to.clone()])] {
+                let o = cobaltite().arg(command).args(["--dialect", dialect]).args(&more).arg(&source).output().unwrap();
+                assert_eq!(o.status.code(), Some(1), "{command}: {}", shown(&o));
+                assert!(o.stdout.is_empty(), "{command}: {}", shown(&o));
+                let errors = String::from_utf8_lossy(&o.stderr);
+                assert!(errors.contains(&format!("circular.cbl:{at}: A is not an integer")), "{command}: {errors}");
+                assert!(!to.exists());
+            }
         }
     }
     fs::remove_dir_all(&work).unwrap();

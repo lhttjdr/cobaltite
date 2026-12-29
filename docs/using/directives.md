@@ -420,10 +420,10 @@ AMOUNT -00120
 - **`DISPSIGN` itself is refused** in two cases. Before 4.0 the directive does not exist: remove it, `DISPLAY` then shows the sign separately. From 4.0 on it needs the value `"COMPAT"` or `"SEP"`: write one of the two.
 - **The data is EBCDIC,** also in the files which the program writes. For ASCII data write `CHARSET"ASCII"` after `DIALECT`. `DISPLAY` of a signed number, also of `COMP`, `COMP-3` and `COMP-5`, then needs `SIGN"EBCDIC"` or `DISPSIGN"SEP"` too, or it is refused (`UDI076`).
 - **With 2.1 to 2.2 Update 1** `COBOL370` to `COBOL372`, `VSC23` and `VSC24` set `STICKY-LINKAGE` without the value which it needs. A program with parameters is refused until `STICKY-LINKAGE"1"` or `"2"` comes after `DIALECT`. The two differ in a parameter which the caller leaves out.
-- **`cobaltite java`** has not all that these dialects set. It translates such a program with `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC` after `DIALECT`, which changes what the program does: ASCII data, `COMP` cut to its picture, and the end of `PERFORM` as with `DIALECT"MF"`. With `"ENTCOBOL"` and `"OS390"` write `ARITHMETIC"VSC2"` too: numbers and intermediate results then have the limits of 18 digits, not 31. `DISPLAY` of a number with a sign is refused there, unless the sign is `SEPARATE`, as neither `SIGN"EBCDIC"` nor `DISPSIGN"SEP"` is translated: move it to an item such as `PIC -(5)9` and display that. A line of `$SET` ends at column 72 in fixed format, so use two:
+- **`cobaltite java`** has not all that these dialects set. It translates such a program with `CHARSET"ASCII" NOMAPNAME TRUNC` after `DIALECT`, which changes what the program does: ASCII data, and `COMP` cut to its picture. A program with `DECLARATIVES`, `ENTRY` or parameterized sections needs `PERFORM-TYPE"MF"` too: the end of `PERFORM` is then as with `DIALECT"MF"`. With `"ENTCOBOL"` and `"OS390"` write `ARITHMETIC"VSC2"` too: numbers and intermediate results then have the limits of 18 digits, not 31. `DISPLAY` of a number with a sign is refused there, unless the sign is `SEPARATE`, as neither `SIGN"EBCDIC"` nor `DISPSIGN"SEP"` is translated: move it to an item such as `PIC -(5)9` and display that. A line of `$SET` ends at column 72 in fixed format, so use two:
 
 ```
-      $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF"
+      $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME
       $SET TRUNC ARITHMETIC"VSC2" NOINDD NOOUTDD
 ```
 

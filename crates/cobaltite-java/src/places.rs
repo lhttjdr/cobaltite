@@ -51,7 +51,7 @@ impl Translator<'_> {
             if let Some(field) = crate::markup::register(p) {
                 self.markup_registers.insert(field);
                 // It can have a value which no page tells, whose use ends the program.
-                if cobaltite_ir::undefined::is_json_status(p) && cobaltite_ir::undefined::untold(self.ir).next().is_some() {
+                if cobaltite_ir::undefined::is_json_status(p) && cobaltite_ir::undefined::untold(self.ir).any(cobaltite_ir::undefined::is_json_status) {
                     return Ok(format!("CobolMarkup.told({field})"));
                 }
                 return Ok(field.into());
@@ -84,6 +84,10 @@ impl Translator<'_> {
         let i = &self.program.items[item];
         if i.usage == cobaltite_semantics::Usage::National && !i.is_group() && !crate::data::is_national(i) {
             return self.no(format!("{}, a number with USAGE NATIONAL", p.name));
+        }
+        // One of a record is made with the record (HRLHLHPDF40L).
+        if i.renames.is_some() && !self.fields.names.contains_key(&item) {
+            return self.no(format!("{}, which RENAMES an item of level 77", p.name));
         }
         if self.relative {
             let end = if self.is_accessor(item) { "()" } else { "" };

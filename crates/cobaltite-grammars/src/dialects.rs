@@ -720,6 +720,17 @@ fn micro_focus_table(name: &str) -> &'static str {
     WORD_TABLES.iter().find(|(n, _)| *n == name).map(|(_, words)| *words).unwrap_or_else(|| unreachable!("no table {name}"))
 }
 
+/// How the COPY statement of a dialect can change the names of a copybook, see [`Dialect::copy_renaming`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CopyRenaming {
+    /// By PREFIXING, SUFFIXING and JOINING. Hitachi has the first two too, but its standard part, which tells of them,
+    /// is not among our manuals.
+    Any,
+    /// By JOINING without DISJOINING, only for the descriptors in XMDLIB and XFDLIB (NetCOBOL V11.1 Language Reference, COPY).
+    JoiningOfDescriptors,
+    None,
+}
+
 impl Dialect {
     /// The dialect with the given name, in any case: `ISO`, or `ISO:1985` for
     /// one of its versions.
@@ -1019,6 +1030,43 @@ impl Dialect {
     /// character", 30.2.1.1 of fhfile of Object COBOL 4.1). Other dialects cut it, as files of DOS end so.
     pub fn keeps_ctrl_z(&self) -> bool {
         self.name == "MF"
+    }
+
+    /// Whether the directives in the source count for what follows them while the statements which put files in are
+    /// read: for Micro Focus, whose `$SET` has TRUNCCOPY, COPYEXT, PANVALET and LIBRARIAN.
+    pub fn follows_directives_in_source(&self) -> bool {
+        self.name == "MF"
+    }
+
+    /// The directives which tell what -INC and ++INCLUDE are, LIBRARIAN and PANVALET (HRCDRHCDIR8W, HRCDRHCDIR93):
+    /// `None` where no compiler of this dialect has those statements.
+    pub fn directives_of_libraries(&self) -> Option<WordDirectives> {
+        (self.name == "MF").then_some(self.word_directives)
+    }
+
+    /// Whether the BASIS mechanism edits the program before it is read: PREPROCESS(BASIS) from outside the source.
+    pub fn has_basis_mechanism(&self) -> bool {
+        self.name == "MF" && self.word_directives.basis
+    }
+
+    /// The level, where no page names the directive which turns the BASIS mechanism on: before 5.0, level 20 (UDI069).
+    pub fn level_without_basis_directive(&self) -> Option<u32> {
+        self.micro_focus_level().filter(|level| *level < 20)
+    }
+
+    /// Whether COPY has the phrases PREFIXING, SUFFIXING, JOINING and DISJOINING only where their words are reserved:
+    /// formats 2 to 4 of Micro Focus, which have no dialect icon (HRLHLHCOMP02).
+    pub fn copy_needs_reserved_words(&self) -> bool {
+        self.name == "MF"
+    }
+
+    /// How COPY can change the names of a copybook.
+    pub fn copy_renaming(&self) -> CopyRenaming {
+        match self.name {
+            "MF" => CopyRenaming::Any,
+            "FUJITSU" => CopyRenaming::JoiningOfDescriptors,
+            _ => CopyRenaming::None,
+        }
     }
 
     /// The same after this directive, when they were so before: `$SET` with EOF-1A or NULL-ESCAPE,

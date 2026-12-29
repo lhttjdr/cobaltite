@@ -1,0 +1,6 @@
+# NetCOBOL.
+
+format = 1
+
+# The in-line method invocation, 12.3.4.2, p. 572 of the Language Reference of V12.2.
+colons = "in-line-methods"

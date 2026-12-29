@@ -73,7 +73,7 @@ These exist; they get codes and settings. `check` prints each remark with its co
 | `DAT009` | `lint.data.undefined-after-constant` | warning | check | A name which is not defined, after a condition on constants, which cobc only warns about | `check` |
 | `CAL001` | `lint.call.unknown-program` | info | check | A `CALL` whose programs are not all known | `check` |
 | `CAL002` | `lint.call.arguments` | warning | check | Arguments which may not fit the parameters of the program called, as far as is known. Not for a program with `EXEC CICS` and no `USING`: the translator of CICS gives it the parameters `DFHEIBLK` and `DFHCOMMAREA`, which its source does not show, so its arguments count as read and written | `check` |
-| `CAL003` | `lint.call.library-routine` | warning | check | A `CALL` of a routine of the compiler's library which Cobaltite does not have: the run ends there, also with `ON EXCEPTION` | the page of each routine, in its text; [library routines](library-routines.md) |
+| `CAL003` | `lint.call.library-routine` | warning | check | A `CALL` or `SET ... TO ENTRY` of a routine of the compiler's library which Cobaltite does not have: the run ends there, a `CALL` also with `ON EXCEPTION` | the page of each routine, in its text; [library routines](library-routines.md) |
 | `PRT001` | `lint.portability.not-all-compilers` | warning | check | What not all compilers can do: move, compare, calculate with or pass some kinds of data | `check`, by the rules of each compiler |
 | `CIC001` | `lint.cics.commarea` | warning | check | A COMMAREA, a container or the data of `START` which may not fit | `check` |
 | `SQL001` | `lint.sql.oracle-ifdef` | info | check | Symbols of `EXEC ORACLE IFDEF` and `IFNDEF` which nothing defines | `check` |

@@ -27,9 +27,11 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [`WITH DATA`](using/with-data.md): why a class of Micro Focus with a digit in its name gives another result than in older versions, or runs now.
 - [move](using/move.md): why a `MOVE` to several items of GnuCOBOL gives another value than in older versions, and what to do.
 - [numbers](using/numbers.md): what to change or set when a `MOVE` or a comparison of a number stops a program of Micro Focus, is refused before the run, or gives zero.
+- [floating-moves](using/floating-moves.md): why a `MOVE` of a `COMP-1` or `COMP-2` item of Micro Focus gives 8.6 for 8.7, and what to write instead.
 - [literals](using/literals.md): what to change when a data item `O` right before a literal stops a program of Micro Focus.
 - [bitwise operators](using/bitwise.md): what to change when an operand of `B-AND`, `B-OR`, `B-XOR` or `B-NOT` of Micro Focus is refused.
 - [strings and functions](using/strings-functions.md): what to change when a function or a string statement of Micro Focus is refused or stops a program.
+- [other results](using/other-results.md): which programs compute, write or show something else than with an earlier Cobaltite, and what to do.
 - [directives](using/directives.md): what to change or set when a directive of Micro Focus, or a value of one, is refused.
 - [results with directives](using/directive-results.md): which programs of Micro Focus give another result than with an older Cobaltite because of their directives, and what to do.
 - [strict mode](using/strict.md): what to write or set when `--strict` reports syntax of a later version of Micro Focus.

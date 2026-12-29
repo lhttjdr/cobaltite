@@ -26,7 +26,7 @@ pub trait Executes {
     type Parts: Parts;
 
     /// Whether the rules are those of GnuCOBOL, else those of IBM.
-    fn is_gnucobol(&self) -> bool;
+    fn markup_is_gnucobol(&self) -> bool;
     fn name<'a>(&'a self, i: &'a Item<Self>) -> &'a str;
     fn kind<'a>(&'a self, i: &'a Item<Self>) -> &'a Kind;
     fn collation(&self) -> Option<&Collation>;
@@ -159,7 +159,7 @@ fn has(flag: &Flag, value: u8) -> bool {
 }
 
 fn dialect_of<E: Executes + ?Sized>(e: &E) -> Dialect {
-    if e.is_gnucobol() { Dialect::GnuCobol } else { Dialect::Ibm }
+    if e.markup_is_gnucobol() { Dialect::GnuCobol } else { Dialect::Ibm }
 }
 
 /// The place of UXJ031.
@@ -509,7 +509,7 @@ trait Shared: Executes {
         if let Some(item) = in_room {
             return Err(Problem::Text(g.unsettled.refusal("UXJ031", unused_room(self.name(item), self.name(&g.from.place)))));
         }
-        let is_gnucobol = self.is_gnucobol();
+        let is_gnucobol = self.markup_is_gnucobol();
         let text = match self.generated_text(g, false)? {
             Ok(text) => text,
             // Nothing was written.
@@ -600,7 +600,7 @@ trait Shared: Executes {
 
     /// The namespace and its prefix, or the code if one of them is not valid.
     fn namespace(&mut self, form: &XmlForm<Self::Parts>) -> Done<Result<(Option<Vec<u8>>, Vec<u8>), i128>> {
-        let is_gnucobol = self.is_gnucobol();
+        let is_gnucobol = self.markup_is_gnucobol();
         let mut text = |o: &Option<Text<Self>>| -> Done<Vec<u8>> {
             let Some(o) = o else { return Ok(Vec::new()) };
             let (text, is_national) = self.text(o)?;
@@ -1157,7 +1157,7 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
         let kind = self.machine.kind(&e.place).clone();
         let put = |bytes: &mut [u8], checked| match &kind {
             Kind::Number(n) => Ok(n.put(bytes, Exact::from(value), false, checked)),
-            Kind::Floating(f) => f.put(bytes, &value.into()).map(|_| true),
+            Kind::Floating(f) => f.put_moved(bytes, &value.into()).map(|_| true),
             Kind::Edited(x) => Ok(x.put(bytes, Exact::from(value), false, checked)),
             Kind::NationalEdited(x) => Ok(x.put_national(bytes, Exact::from(value), false, checked)),
             _ => unreachable!("is a number"),

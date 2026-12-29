@@ -1,0 +1,10 @@
+# RM/COBOL 12.
+
+format = 1
+
+# User's Guide, second edition, pp. 205, 367.
+fill-character = true
+# Language Reference Manual, second edition, p. 407: only that they are treated as occurrence numbers.
+index-bytes-untold = true
+# Language Reference Manual, second edition, p. 22.
+when-compiled-register = true

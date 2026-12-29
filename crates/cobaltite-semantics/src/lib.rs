@@ -304,6 +304,8 @@ pub struct Program {
     pub uses: Vec<Use>,
     /// Its CALL statements, and those commands of CICS which do the same.
     pub calls: Vec<calls::Call>,
+    /// The programs whose address its SET ... TO ENTRY statements take.
+    pub addressed: Vec<calls::Addressed>,
     /// Where others can call it.
     pub entries: Vec<calls::Entry>,
     /// Remarks which depend on the programs it calls, see [`calls::link`].
@@ -375,6 +377,12 @@ pub fn settings_around<'a>(settings: &'a Settings, turned: &'a HashMap<usize, Ar
 }
 
 impl Program {
+    /// Whether the REPOSITORY paragraph of this program lets the word FUNCTION be left out before `name`: by FUNCTION ALL INTRINSIC, or
+    /// by naming that function with INTRINSIC. That of a program around it counts too, which the caller asks.
+    pub fn takes_without_function(&self, name: &str) -> bool {
+        functions::is_intrinsic(name) && (self.all_intrinsic || self.others.iter().any(|o| o.kind == "intrinsic function" && o.name == name))
+    }
+
     /// [MF] Whether it is a call prototype (`PROGRAM-ID. X IS EXTERNAL.`) or a program prototype (`IS PROTOTYPE`), which
     /// describes a program and is none: "In a call prototype the Procedure Division is never executed" (HRLHLHPDF601).
     /// `false` in the other dialects, whose prototypes are not executed yet.
@@ -688,7 +696,7 @@ pub mod remarks {
     pub const UNDEFINED_AFTER_CONSTANT: &str = "lint.data.undefined-after-constant";
     /// A CALL whose programs are not all known.
     pub const UNKNOWN_PROGRAM: &str = "lint.call.unknown-program";
-    /// A CALL of a routine of the library of the compiler which Cobaltite does not have (`cobaltite_rules::libraries`).
+    /// A CALL or SET ... TO ENTRY of a routine of the library of the compiler which Cobaltite does not have (`cobaltite_rules::libraries`).
     pub const LIBRARY_ROUTINE: &str = "lint.call.library-routine";
     /// Arguments which may not fit the parameters of the program called, as far as is known.
     pub const ARGUMENTS: &str = "lint.call.arguments";
@@ -761,7 +769,7 @@ impl Program {
     /// The routine of the library which `call` names by `name`, which Cobaltite does not have, or which it executes
     /// ([`Program::executes_routine`]), and whether it is before a program of that name.
     pub fn library_routine(&self, call: &calls::Call, name: &str) -> Option<(&'static cobaltite_rules::libraries::Routine, bool)> {
-        let written = calls::text_in(call.text.trim()).map(|t| t.trim_matches([' ', '\0']).to_string());
+        let written = calls::written_name(&call.text);
         let name = written.as_deref().filter(|w| w.eq_ignore_ascii_case(name)).unwrap_or(name);
         let executed = || cobaltite_rules::libraries::executed(self.library(), name).map(|e| &e.routine);
         let routine = cobaltite_rules::libraries::routine(self.library(), name).or_else(executed).filter(|_| !call.by_cics)?;
@@ -1067,6 +1075,9 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
         pro_cobol::warn_of_mixed_values(&mut model);
     }
     uses::analyze(&mut model, options);
+    for id in 0..model.programs.len() {
+        model.programs[id].addressed = calls::addressed(&model, id);
+    }
     sqlca::warn_of_copies(&mut model, options.hirdb);
     for id in 0..model.programs.len() {
         calls::check_data_lengths(&mut model, id);

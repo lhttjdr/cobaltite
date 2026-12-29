@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::of_dialect::Colons;
 
 use crate::assigned::Part;
 use crate::syntax::*;
@@ -445,7 +446,7 @@ impl Resolver<'_> {
         }
         // [Fujitsu] `::` is only the in-line method invocation, of an object, a class or an enum
         // (12.3.4.2, p. 572 of NetCOBOL V12.2): never a qualification, so it is not read as one.
-        if !pointer && self.rules.syntax.as_deref().is_some_and(|s| s.split(':').next() == Some("FUJITSU")) {
+        if !pointer && self.rules.dialect().colons == Colons::InLineMethods {
             let text = format!(
                 "not supported: {}, an in-line method invocation (12.3.4.2, p. 572 of NetCOBOL V12.2), as what is before :: is no object reference",
                 text_of(node)
@@ -484,7 +485,7 @@ impl Resolver<'_> {
     /// does with the marks of `pointerDereference`.
     fn dereference_level(&mut self, node: &Rc<Tree>) {
         let text = text_of(node);
-        if self.rules.level_of_micro_focus().is_some_and(|l| l < 23) {
+        if matches!(self.rules.dialect().colons, Colons::None | Colons::Names) {
             let text = format!("{text}: pointer dereferencing came with 10.0, level 23 (Cumulative Changes 12.0, p. 32)");
             self.issues.push(Issue { id: ids::DEREFERENCE_LEVEL, certainty: Certainty::Sure, text, node: node.clone() });
         }
@@ -769,10 +770,9 @@ impl Resolver<'_> {
             return false;
         }
         let text = text_of(node);
-        let level = self.rules.level_of_micro_focus();
         // A reference modification alone is that of format 5 without subscripts.
         let has_subscripts = names.iter().any(|(_, s)| !s.is_empty());
-        if has_subscripts && level.is_some_and(|l| l < 23) {
+        if has_subscripts && matches!(self.rules.dialect().colons, Colons::None | Colons::Names) {
             let text = format!(
                 "{text}: qualification with :: and subscripts came with 10.0, level 23 (Qualification, MINrWe_o30Xc_kMAiR6GUg of Visual COBOL 10.0; format 5 of 9.0, GUID-CC7AE3C9, has no subscripts)"
             );

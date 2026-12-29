@@ -13,6 +13,8 @@ use super::Gen;
 /// The functions of the runtime for it.
 pub(super) const DECLARATIONS: &str = "\
 declare void @cbl_used(ptr, ptr, i64, i32, i32)
+declare void @cbl_used_with_zero(ptr, ptr, i64, i32, i32)
+declare void @cbl_passes(ptr, ptr, i64, ptr, i64)
 declare void @cbl_defines(ptr, ptr, i64)
 declare void @cbl_forget_reads(ptr, ptr, i64)
 declare void @cbl_writing(ptr, i32, i32)
@@ -222,7 +224,18 @@ impl Gen<'_> {
         self.check_hostfd(reached);
         self.check_known(&undefined::condition_uses(c));
         if self.program_tracks() {
-            self.check_used(&undefined::condition_uses(c));
+            let program = &self.programs[self.program];
+            let uses = undefined::condition_uses(c);
+            // [MF] Of a status which is not 0 this is known without its number (UCA053).
+            match undefined::compared_with_zero(c).filter(|p| undefined::is_watched(program, p)) {
+                Some(p) => {
+                    self.check_used(&uses.into_iter().filter(|u| !std::ptr::eq(*u, p)).collect::<Vec<_>>());
+                    let a = self.place(p);
+                    let (name, which) = (self.text(&p.name), self.program);
+                    self.line(format!("call void @cbl_used_with_zero(ptr %ctx, ptr {}, i64 {}, i32 {name}, i32 {which})", a.ptr, a.len));
+                }
+                None => self.check_used(&uses),
+            }
         }
     }
 }

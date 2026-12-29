@@ -188,6 +188,15 @@ size-error-bytes = "notrunc-cut"
 - 次のものは誤りで、行番号とともに示します（テストは `src/file.rs`）：`vendor` のない `since` と `since` のない `vendor`、未知のリリース・規則・値、リリースの順でない `since`、最初のリリースの値がない規則、`name`、`syntax`、`platform` を含むもの。
 - 利用者のファイルでも `since`、`[release]`、`[directive]` を使え、組み込みのものより優先されます（[手引き](../using/rule-files.md)、`tests/user_rule_files.rs`）。そこでは最初のリリースの値は要りません。なければ、最初の `since` の前では、それより前のファイルの内容が成り立ちます。利用者のリリースは、コードと組み込みのファイルにとっては、元になる組み込みのリリースです。
 
+#### ソースの方言の規則
+
+どの方言のソースかで決まり、実行の仕方にはよらないものは、[dialects](../../../crates/cobaltite-rules/dialects) にあります。`::` や添字の中のコンマが何か、どの通貨記号を使えるか、`ENTRY` があるかなどです。
+
+- `common.toml` には、各規則の意味と、ほかに何も言わない方言での値があります。方言ごとのファイルには、異なるものだけをページとともに書きます。`none.toml` は `syntax` のない規則のためのものです。
+- 規則ファイルと同じく、`vendor` と `since` で、あるリリースから別の値にできます。
+- 規則ファイルではなく `syntax` に従います。ほかのコンパイラの実行の仕方を借りるファイルでも、その構文の方言の規則のままです。そのため、規則ファイルには書けません。
+- `tests/dialect_rules.rs` は、各規則をすべてのリリースで、それが表す方言とレベルと比べます。
+
 #### リリースごとの指令
 
 どのリリースにどの指令があり、そのどの値があるか、ソースのどこに書けるか、リリースによって異なる既定値は何かは、[directives](../../../crates/cobaltite-rules/directives) にベンダーごとのファイルとしてあります。今のところ Micro Focus だけです。指令の形が何をするかも同じファイルにあり、計算するものは `code` で `src/options/mf.rs` の関数を指します。
@@ -267,7 +276,7 @@ since."VC-3.0" = { has = true }
 `tests/directive_files.rs` は形の働きと選択を読み、`src/options/dump.rs` はファイルが名指す設定とコードがすべて既知であることを確かめます。リリースによって異なるものは、二つのテストが見張ります：
 
 - `src/options/dump.rs` は、各オプションが各リリースで行うことのハッシュ値を、以前の値と比べます。オプション、プラットフォーム、ポリシーのどの組み合わせを省いているかは、その冒頭にあります。
-- `tests/dialect_questions.rs` には、コードの中でまだ方言を尋ねている場所の一覧があります。この一覧は短くなるだけです。
+- `tests/dialect_questions.rs` には、コードの中でまだ方言を尋ねている場所の一覧があります。この一覧は短くなるだけです。ページを引用する文のためだけに方言を尋ねる場所も数えます。
 
 #### 他の指令を設定する指令
 
@@ -499,7 +508,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 `CBL TRUNC(BIN)` のようなソース中のオプションは、それが対象とするプログラムの規則を変更します。[options.rs](../../../crates/cobaltite-rules/src/options.rs) を参照してください。それらはすべての規則ファイルより優先され、そのときの規則の根拠はそのオプションのものになります。[それらが何をするかはこちらです](../dialects/compatibility/options.md#ソース中のオプション)。次の値は IBM のオプションのためのもので、ファイルに書くこともできます：
 
-- `arithmetic = "limited-31"`：`limited` と同じですが 31 桁です。`ARITH(EXTEND)` のためのものです。これと一緒に `max-digits` は 31 にすべきです。
+- `arithmetic = "limited-31"`：`limited` と同じですが 31 桁です。`ARITH(EXTEND)` のためのものです。これと一緒に `max-digits` は 31 にすべきです。どちらも、桁が多すぎる途中の結果は先頭の桁を失い、警告を出しますが、桁あふれではありません（[影響](../using/other-results.md#30-桁を超える途中の結果)）。
 - `arithmetic = "os-vs"`：OS/VS COBOL の中間結果（GC26-3857-3 の付録 D）で、Micro Focus の `ARITHMETIC"OSVS"` のためのものです。[compatibility.md](../dialects/compatibility/options.md#ソース中のオプション) を参照してください。これと一緒に `max-digits` は 18 にすべきです。
 - `display-numbers = "sign-in-front"`：`DISPLAY` は符号を独立した文字として表示します。`DISPSIGN(SEP)` のためのものです。
 - `display-numbers = "micro-focus-compat"` と `"micro-focus-sep"`：`"micro-focus"` と同じで、符号は最後の数字の中か前に付きます。IBM メインフレームの方言での Micro Focus の `DISPSIGN"COMPAT"` と `"SEP"` のためのものです（GUID-D16C5A95）。
@@ -535,6 +544,11 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - `COMP-1` と `COMP-2` が 40 桁の演算にどう加わるか、整数でない指数を含めて、また `SQRT` のような関数の精度。これらは 6 から 7 桁、15 から 16 桁の IEEE の数で（Object COBOL 4.1 の Programmer's Guide 1.4、HP MPE/iX の User Guide）、指数は 2 桁だけです（Server Express 2.0 の Programmer's Guide 1.3）、浮動小数点の演算の結果は常に丸められます（Net Express 4.0 の lrpdf6）が、どの精度で演算するかは述べられていません。これは登録済みの点 `UAR001` です：`--unspecified UAR001=unguaranteed` では 40 桁のレジスタを使い、項目は正確な値で入り、浮動小数点の受取り側は最も近い数に丸めます（[根拠](../evidence/micro-focus.md#mf-floating-items)）。
 
 これらに依存するプログラムは拒否されます。USAGE `DISPLAY` の正の数の末尾に `+` が付くことは、分離した符号から推論したもので、そのとおりに行います。
+
+`COMP-1` と `COMP-2` の `MOVE` と、式がそのような項目 1 つだけの `COMPUTE` は定まっていて、実行します（[根拠](../evidence/micro-focus.md#mf-move-floating)、[ガイド](../using/floating-moves.md)）：
+
+- 固定小数点の項目へは、正確な 2 進の値を切り捨て、丸めません。8.7 は `PIC 9V9` で 8.6 になります。`ROUNDED` 付きの `COMPUTE` では 8.7 です。
+- `COMP-1` と `COMP-2` の項目へは、最も近い 2 進の数を格納します。1.1 は 1.1 のまま戻ります。
 
 調べたマニュアル：
 
@@ -572,6 +586,12 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - `types.composite-subscripts = true`：項目の添字をまとめて検査し、指す場所が表の中にあることを求めます（Micro Focus、HRCDRHCDIR1H）。`false`：どの添字も 1 からその反復回数までであることを求めます（ほかの方言）。
 - `types.initialize-phrases = true`：`INITIALIZE` に `WITH FILLER`、`TO VALUE`、`TO DEFAULT` を書けます（Micro Focus、HRLHLHPDF90B）。`false`：それらがあると拒否します（ほかの方言）。
 - `types.sort-by-ebcdic-alphabet = true`：`SORT` と `MERGE` の `COLLATING SEQUENCE` に `IS EBCDIC` のアルファベットを指定できます（Micro Focus、HRLHLHPDF205）。`false`：拒否します（ほかの方言）。
+- `types.functions-by-repository = true`：`REPOSITORY` 段落に書いた組み込み関数は `FUNCTION` なしで使え、プログラムの名前にその関数の名前は使えません（Micro Focus、HRLHLHPDF206）。`false`：この段落は `run` に影響しません（ほかの方言）。
+- `types.optional-procedure-division = true`：手続き部のないプログラムは実行でき、何もしません（Micro Focus、HRLHLHPDF601）。`false`：拒否します（ほかの方言）。
+- `types.programs-named-by-file = true`：ファイルの最初のプログラムに `PROGRAM-ID` がなければ、ファイルの名前がその名前です（Micro Focus、HRLHLHPDFX01）。`false`：名前がなく、拒否します（ほかの方言）。
+- `types.table-values = true`：`FROM` と `TO` のある `VALUE` は表の各要素に初期値を与えます（Micro Focus のレベル 12 から、HRLHLHPDF40R）。`false`：拒否します（ほかの方言）。
+- `types.texts-in-binary-groups = true`：`COMP` または `COMP-3` の集団の中で PICTURE が数字でない項目は `DISPLAY` です。`COMP-5` の集団の中の編集項目も同じです（Micro Focus、HRLHLHPDF40Q）。`false`：集団の用途になり、PICTURE がそれに合いません（ほかの方言）。
+- `types.renames-of-renames = true`：レベル 66 は、その前にある別のレベル 66 を再命名できます（Micro Focus：Server Express は 2.0 から、すべての版でレベル 12 から、HRLHLHPDF40L）。`false`：その名前は見つかりません（ほかの方言）。
 - `files.into-with-varying`：`FD` または `SD` に `RECORD VARYING` があるとき、`READ` と `RETURN` の `INTO` がレコードをどう転記するか。
   - `"group"`：変換せず、集団項目として転記します（規格 X3.23-1985 VII-45、IBM の Enterprise COBOL 4.2 と 6.5）。
   - `"group-except-lines"`：同じですが、句に効果のない行順ファイルでは `MOVE` の規則に従います（Micro Focus、HRLHLHPDFB04、HRLHLHPDF40I）。
@@ -608,7 +628,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - パラメーターなしの `TRUNC` は `size-error-binary = "cut"` にします：`COMP`、`BINARY`、`COMP-4` は 10 進でピクチャに切り捨てられ、`PIC 99 COMP` の 13 + 150 は 63 です（HRCDRHCDIR73、e_tGrNvvqQi1SuyfwFUsHw）。既定の `TRUNC"ANSI"` では結果は予測できません（HRCDRHCDIR73）。
   - `ON SIZE ERROR` があるときは、`NOTRUNC` の 2 進項目のバイトではなく PICTURE が決めます："Regardless of the setting of any directive, an arithmetic statement gives the size error condition if the result has more decimal digits than specified in the PICTURE"（HRLHLHCLANU939）。`PIC 99 COMP` の 13 + 150 は桁あふれで、13 のままです。`NOT ON SIZE ERROR` だけのときは項目が 163 になり、その句は実行しません。
   - `NOTRUNC` の 2 進項目、`COMP-5`、`COMP-X` は、結果がバイトに収まる間は結果全体を保ちます（e_tGrNvvqQi1SuyfwFUsHw の表の 163、gor1gbCfj_mv7KpGDb7mTQ、HRLHLHCLANU943）。バイトを超えると未定義です（同じ表の "ADD 250"、Net Express 5.0 から）。Net Express 3.0 から 4.0 は 7、つまり収まるバイトを示すので、`--dialect MF:NE-3.0`、`MF:NE-3.1`、`MF:NE-4.0` は `NOTRUNC` の 2 進項目のバイトを保ちます（`size-error-bytes = "notrunc-cut"`）。ページが挙げるのは `NOTRUNC` の `COMP` だけで、これらの版には `COMP-5` や `COMP-X` がバイトを超えたときのページがないため、それらはそこでも拒否します。
-  - 数が収まらない浮動小数点のターゲットの値を示すページはありません。Micro Focus では `COMP-1` と `COMP-2` による計算はその前に拒否されます。`COMP` 指令のオーバーフローは "defined (but nonstandard)" ですが説明がないため、この指令では 2 進の項目に収まらない数を格納するときに、これらの規則より先に拒否します（HRCDRHCDIR1Z）。
+  - 数が収まらない浮動小数点のターゲットの値を示すページはありません。`ON SIZE ERROR` がなければ、プログラムはそこで止まります。`COMP` 指令のオーバーフローは "defined (but nonstandard)" ですが説明がないため、この指令では 2 進の項目に収まらない数を格納するときに、これらの規則より先に拒否します（HRCDRHCDIR1Z）。
   - `HOSTARITHMETIC` は `$SET` がどこにあってもプログラム全体に効きます：ここではソース全体に効き、最後のものが有効です。
   - `not-on-size-error-alone = "no-phrase"`：ページは「ON SIZE ERROR Phrase Not Specified」（yaGIFm~isanvDJYFRzN45g）で、「any NOT ON SIZE ERROR phrase is ignored whether or not an ON SIZE ERROR phrase is specified」（X~izEPBZ_fizqEGvwTzZCw）とあります。そのため `NOT ON SIZE ERROR` だけのときターゲットは句がないときと同じで、サイズエラーはその句を飛ばします。Java も同じで、DIVIDE、ALL 添字、`**`、16 進浮動小数点だけは拒否します。
   - 例外は `COMP-5` と `COMP-X` のターゲットです：「When either clause is present [ON SIZE ERROR or NOT ON SIZE ERROR], only arithmetic results falling within this range [of the 9s] ... are stored」（gor1gbCfj_mv7KpGDb7mTQ、Server Express 4.0 SP2 の lhclan s043）。`NOT ON SIZE ERROR` だけのとき、サイズエラーでは値を保ち、サイズエラーかどうかは 9 の数で決まります。インタプリタ、ネイティブコード、Java とも同じです。調査記録は [evidence.md](../evidence/README.md#not-on-size-error-alone)。

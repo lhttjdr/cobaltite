@@ -572,7 +572,7 @@ With `PERFORM-TYPE"OSVS"` and those like it, the end of a section and the end of
 - The Japanese cyadir of Server Express 4.0 SP2 to 5.1 repeats an older book and is not followed against the online help of the same products.
 - Net Express 3.0, 3.1 and 4.0 have no page of the directive here. They lie between Server Express 2.x and 4.0, whose books all have the same point, and are taken as those.
 - As one place, both ends have one bucket. At the end of the paragraph the last `PERFORM` of either comes back, and both count towards the depth of two.
-- **The types by release:** the English page of 3.0 PU12 has `COBOL370, ENTCOBOL, OS390, OSVS, VSC2`, and "`DIALECT"RM"` sets `PERFORM-TYPE"RM"` immediately". So the lists of the Japanese pages of 3.0 and 4.0, `COB370` without `OS390` and `TRICKLE` with `OSVS`, are those of an older release too. The tables of `DIALECT"OS390"` set `PERFORM-TYPE"OS390"` from 2.1 on (HRCDRHCDIRB9), so that value exists there.
+- **The types by release:** the English page of 3.0 PU12 has `COBOL370, ENTCOBOL, OS390, OSVS, VSC2`, and "`DIALECT"RM"` sets `PERFORM-TYPE"RM"` immediately". So the lists of the Japanese pages of 3.0 and 4.0, `COB370` without `OS390` and `TRICKLE` with `OSVS`, are those of an older release too. The lists of `DIALECT"OS390"` set `PERFORM-TYPE"OS390"` in 2.1 (HRCDRHCDIRB9) and in REUZE Developer 6.0d (rhcdirb9), whose lists are those of levels 12 to 15, so that value exists from level 12 on.
 - **More than two with the same end, and two with `"RM"`:** "they do not return correctly" (all books). What they do instead is not told.
 - Not found, no English page of 2.1 to 2.3 and 4.0:
   - docs-be.rocketsoftware.com has Server Express 5.1 WrapPack 2, Net Express 5.1 WrapPack 1 and 7.0 and later; the bundles `dg2` and `dg4` of 3.0 to 6.0 answer 404;
@@ -1002,7 +1002,7 @@ The text of the directives of 2.3 differs from 11.0 in a few defaults and values
   - 2.3 Update 1 and 2: the DIALECT page lists the titles of the pages of the dialects, "COB370, COB371, COB372"; HRCDRHCDIRB3 as in 2.3.
   - 3.0 to 11.0: HRCDRHCDIRB3 says DIALECT"COBOL370" to "COBOL372"; its Japanese title keeps COB370, the English title is "COBOL370, COBOL371 and COBOL372 DIALECT settings" (the feedback subject of the page of 3.0; the tables of contents of the English 7.0 to 12.0).
   - Server Express 4.0 SP2 (cyadir): DIALECT lists COBOL370, not COBOL371 or COBOL372; the list of DIALECT"COBOL370" has PERFORM-TYPE"COB370", while the page of PERFORM-TYPE there has only MF, OSVS and RM.
-  - RECMODE (HRCDRHCDIR5H): COB370 in 2.1 to 2.3, COBOL370 from 2.3 Update 1. PERFORM-TYPE (HRCDRHCDIR53): COB370 in 2.1 to 4.0, COBOL370 and OS390 from 5.0. Both are followed by product (T0401).
+  - RECMODE (HRCDRHCDIR5H): COB370 in 2.1 to 2.3, COBOL370 from 2.3 Update 1. PERFORM-TYPE (HRCDRHCDIR53): COB370 on the Japanese pages of 2.1 to 4.0, COBOL370 on the English page of 3.0 and from 5.0; the lists of DIALECT"COBOL370" agree, with `"COB370"` in 2.1 to 2.3 Update 2 and `"COBOL370"` from 3.0. OS390: [the types by release](#mf-perform-type-section-ends). Both are followed by product.
   - Searched besides, without a result: `reference/micro-focus/enterprise-developer-2.1-en` (no directive pages); the English Visual COBOL and Enterprise Developer 2.3 on microfocus.com (redirect to 404, as recorded before); the English 7.0 to 12.0 here (no COB370 in their directive pages).
 - DOSVS (fetched 2026-12-25): HRCDRHCDIRB4, which the DIALECT page of 2.1 to 2.3 links, answers 404 in `ED21`, `ED22`, `ED22U1`, `ED22U2` and `ED23` (`html/`). GUID-890698BF: 404 in `ED21` and `ED22`, 200 in `ED22U1`, `ED22U2` and `ED23` (`html/`) and in `ED30`, `ED40`, `ED50`, `ED60`, `ED70`, `ED80`, `ED100` and `ED110` (`Eclipse/`). So DIALECT"DOSVS" is refused in 2.1 and 2.2.
 - Fetched 2026-12-24 and 25 (all 200): GUID-8D8BB85B of `ED21`, `ED22`, `ED22U1`, `ED22U2` and `ED23` (`html/`; 2.1 and 2.2 serve the English text); 45 GUID directive pages of `ED23/html/`; 78 of `ED110/Eclipse/`; GUID-4ADDAE29 of `ED30`, `ED40` and `ED50` (`Eclipse/`). README rows and scripts (`reference/micro-focus/other-books/t0395/`) of T0395.
@@ -1087,7 +1087,7 @@ The default of `DBCS` is unclear in 2.1 to 4.0, at levels 8 to 10, on Windows at
 
 No page tells which digits a COMP-1 or COMP-2 item gives the register of 40 digits of `ARITHMETIC"MF"`, nor how a result is stored back into one. This is the registered point `UAR001` ([unspecified-behaviour.md](../unspecified-behaviour.md)): refused by default; `unguaranteed` takes the register the page gives, with the exact binary value of the item, and rounds a floating-point receiver to the nearest number.
 
-One form is shown with its result: 2.3 in a COMP-2, brought to a fixed-point item by `COMPUTE` without `ROUNDED`, is displayed as 2.29 ([example](#mf-move-floating)). So the exact binary value is cut there. No page shows more than one operand.
+One form is shown with its result: 2.3 in a COMP-2, brought to a fixed-point item by `COMPUTE` without `ROUNDED`, is displayed as 2.29 ([example](#mf-move-floating)). So the exact binary value is cut there, and a `COMPUTE` of one such item alone is not the point. No page shows more than one operand.
 
 - **What the pages tell:**
   - HRLHLPDF603S005 (Intermediate Results, ED 2.1; the same text in HRLHLPDF603 of ED 2.3 Update 2): with `ARITHMETIC"MF"` each intermediate result is in "an internal floating-point register of 40 decimal digits"; "Floating-point results are, by their nature, inexact and may vary across platforms by a small degree". Among the limits of the OSVS and VSC2 options it says that if an expression "contains any floating-point operands or any operation which causes it to be evaluated in floating point", all truncation of intermediate results ceases.
@@ -1198,7 +1198,7 @@ Evidence:
 - The Japanese cyadir of Server Express 4.0 SP2, 5.0 and 5.1 repeats the table of 2.2 SP1. Its `MF` page ends at level 11 with the default `MF"10"`, against the level-12 help of the same products, so it is not followed.
 - The English help of Server Express 5.0 (a Wayback copy) and that of Net Express 5.0 WrapPack 3 also have `NOIBMCOMP5` in MF; the amc help of Server Express 5.0 and the Wayback copy of `nx50` do not. All four pages say "Copyright (C) 2006", and none says which update added it. The code follows the amc help and `nx50`. This may change if a page dates the addition.
 - `PERFORM-TYPE` (`rhcdir53`) and `RECMODE` (`rhcdir5h`) on the level-12 pages:
-  - `PERFORM-TYPE`: MF, RM, COB370, ENTCOBOL, OSVS and VSC2;
+  - `PERFORM-TYPE`: MF, RM, COB370, ENTCOBOL, OSVS and VSC2; OS390 is only in the list of `DIALECT"OS390"` (rhcdirb9 of REUZE Developer 6.0d);
   - `RECMODE`: F, V, OSVS, VSC21, VSC22, COB370, ENTCOBOL, MVS, OS390, VSC23 and VSC24;
   - the RECMODE page of cyadir up to level 11 (Object COBOL 4.1, Server Express 2.0, 2.0.11 SP1 and 2.2 SP1) gives F, V and OSVS as parameters, and under Comments also describes VSC23: "Fixed or variable length depending on the file's record definitions. If all record definitions for the file are the same length, and are fixed length and/or the FD entry has a RECORD CONTAINS x CHARACTERS clause, the file is fixed length record format." `RECMODE"VSC23"` is taken there;
   - its PERFORM-TYPE page describes only MF, OSVS and RM. The DIALECT tables of Server Express 2.0 and 2.2 SP1 set `PERFORM-TYPE"VSC2"` and `"COB370"`, but no page of those books describes them, so they are refused when given;
@@ -1568,6 +1568,23 @@ COBOL and Visual COBOL 2.3, with its updates, have `COMP`, `COMP-5` and `COMP-X`
   - The web in English, Japanese and Chinese (Bing, Google, Yahoo! JAPAN), for boolean items with `MOVE`, comparisons of unequal size, `GROUP-USAGE BIT` with groups, and `INIT-BY-TYPE`: of Micro Focus only Manipulating Bits, `GROUP-USAGE` and `lhclan` of REUZE Developer.
   - ISO/IEC 1989, no evidence for Micro Focus: 8.8.4.1.1.7 of the draft of 2009 extends the shorter boolean operand with zeros on the right, which is what `unguaranteed` of UDT055 does.
 
+<a id="mf-boolean-expressions"></a>
+## Micro Focus: boolean expressions, and BOOLEAN-OF-INTEGER of 0
+
+Two questions no page tells: what an operator gives for boolean operands of different lengths (UDT070 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points)), and whether argument-1 of `BOOLEAN-OF-INTEGER` can be 0 (UDT071).
+
+- What the pages tell:
+  - `COMPUTE`, format 2 (HRLHLHPDF809 of 2.1): the value has "the number of boolean positions in the largest boolean item referenced in the expression", and is moved to each receiver by the rules of `MOVE`; an expression is not only `ALL` with a literal.
+  - The operators (HRLHLPDF603S002, HRLHLPDF603U007; xm0i7mmT6SRu4sTHKImiUQ of Visual COBOL 11.0, fjs1742953045712 of 12.0): the result comes from "each positionally-matched pair of bits". What they tell on different sizes is for COMP-5, COMP-X and numeric literals.
+  - `BOOLEAN-OF-INTEGER` (HRLHLHPDF910): argument-1 is "a positive integer", argument-2 "a positive nonzero integer".
+  - argument-2 is a numeric literal "in an expression with B-NOT, or as part of a boolean expression which is used as an argument in INTEGER-OF-BOOLEAN" (GUID-653C3E8B, xyt1742952328168 of Enterprise Developer 11.0). The text of 12.0 (hih1742953050802) has the two without "or"; the reading with it is taken.
+- ISO/IEC 1989, no evidence for Micro Focus:
+  - Operands of different lengths, page 127 of the FCD of 2001: "the shorter operand were extended on the low-order end by a sufficient number of boolean zeros"; page 141 of the FCD of 2010 (N4561): "extended on the right by a sufficient number of boolean zeros". `unguaranteed` of UDT070 does this.
+  - `COMPUTE`, page 438 of the FCD of 2001, has the words of HRLHLHPDF809 on the length of the result. HRLHLHPDF809 does not have the rule on different lengths.
+  - `BOOLEAN-OF-INTEGER`, page 585 of the FCD of 2001 and page 631 of that of 2010, has the words of HRLHLHPDF910. For `RANDOM` the same draft has "zero or a positive integer". Neither draft defines "positive".
+- Examples: none with a result in the books here.
+- The web, in English, Japanese and Chinese (WebSearch, and Bing without a browser; DuckDuckGo asked for a captcha): no page of Micro Focus settles either, and no forum post was found. Not read, as www.microfocus.com answers 403: HHPTCHPTIP05 of Visual COBOL 3.0, whose example by the summaries is a `MOVE` of `BOOLEAN-OF-INTEGER` to a longer item.
+
 <a id="mf-without-level"></a>
 ## Micro Focus: MF, MFLEVEL and LANGLEVEL without a level
 
@@ -1780,6 +1797,21 @@ One page has two sentences which give different results, so it is refused by def
 - The SET Statement (HRLHLHPDFC03) refers to the rules of the `VALUE` clause. The BLANK WHEN ZERO Clause (HRLHLHPDF404) does not name `VALUE`.
 - RM/COBOL has the same two sentences with "except as noted" in the second, and gives spaces (Language Reference of version 12, The VALUE Clause, rule 3).
 - Examples: none. No page or program in `reference/micro-focus` has a level 88 with a `VALUE` after an item with `BLANK WHEN ZERO`.
+
+<a id="mf-numeric-class-of-binary"></a>
+## Micro Focus: NUMERIC of a binary item whose value its PICTURE cannot have
+
+Question: is `PIC S9(4) COMP-5` with the value 20000, or an unsigned item with bytes which `HIGH-VALUES` filled, `NUMERIC`? No page tells it, so it is refused where the program comes to it ([UDT068](../unspecified-behaviour.md#registered-points)). With each value which the `PICTURE` can have the item is numeric.
+
+- Class Condition (HRLHLHPDF60H; rjl1742953046728 of Visual COBOL 12.0): for the `NUMERIC` test the item can be `DISPLAY`, `COMP`, `COMP-X`, `COMP-3`, `COMP-5` or `PACKED-DECIMAL`. It is numeric "only if the contents are numeric" and the sign is as the data description says; the page has no sentence for binary numbers.
+- Incompatible Data (HRLHLHDPF60RU033): a reference to contents which the `PICTURE` does not allow is undefined, "except for the class condition". It does not tell what the class condition finds.
+- The pages of `reference/micro-focus`, all versions and languages, searched for `NUMERIC` tests near `COMP`, `COMPUTATIONAL` and `BINARY`: only the page of the class condition.
+- Examples in these pages with `IF … NUMERIC` (`crt-unit-size`, `input-year`): `DISPLAY` items only.
+- IBM: the class condition has no binary usage for `NUMERIC` (Language Reference of Enterprise COBOL 6.4, p. 269).
+- The web, with a browser (headless Chromium), in English, Japanese and Chinese: only Yahoo! JAPAN gave usable results. Google asked for a captcha, DuckDuckGo gave an error, Bing pages about other subjects or none.
+  - Read: Conditional Expressions of Enterprise Developer 2.3 Update 1 (HRLHLHDPF608, `amc.rocketsoftware.co.jp/manuals/ED23U1`) has the text of the class condition, without a sentence for binary numbers. The compatibility guide from Net Express and Server Express to Visual COBOL 8.0 (`VC_compatibility_nxsx_vc8.0.pdf`, 5.2) says that contents which contradict the `PICTURE` give no defined result "except for the class condition", and has `IS NUMERIC` only of a `PIC N` item.
+  - Without a word on it: the Migration Cookbook of Net Express (`Migration_Cookbook.pdf`), the directives of Server Express 5.0 (`cyadir.htm`), Concepts of the COBOL Language of Reuze 6.0 (`lhclan.htm`).
+  - `site:community.rocketsoftware.com` gave four pages about other subjects. The page Class Condition of Enterprise Developer 9.0 (`docs.rocketsoftware.com`) did not load.
 
 <a id="mf-control-flow-messages"></a>
 ## Micro Focus: compiler messages on conditions
@@ -2055,7 +2087,11 @@ The results are worked out from the rules below; no page shows a `MOVE` with its
   - [`FP-ROUNDING`](#mf-fp-rounding) speaks of calculations only, and the page of `MOVE` does not name it among its directives.
 - **The digits:**
   - HRLHLHCLANU941 (all versions): "COMP-1 items are accurate to 7 decimal digits and COMP-2 items to 16 decimal digits"; "Any operations using floating-point items should take the limits of accuracy into account, and should disregard decimal places beyond the limits of accuracy". The example above shows that the run-time system does not.
-  - "Implementation of floating-point" (prwrit of Object COBOL 4.1 and Server Express 2.0, HP MPE/iX 5.0, HRPGRHPROG0F of Visual COBOL 8.0): 6 to 7 digits for COMP-1, 15 to 16 for COMP-2; a value which is not exact is "slightly above or slightly below the true value".
+  - "Implementation of floating-point" (prwrit of Object COBOL 4.1 and Server Express 2.0, HP MPE/iX 5.0, HRPGRHPROG0F of Visual COBOL 8.0): 6 to 7 digits for COMP-1, 15 to 16 for COMP-2.
+- **Storing into COMP-1 and COMP-2: the nearest binary number.** "Inaccuracies in Floating Point" (prwrit 1.4.4 of Object COBOL 4.1, 1.3.4 of Server Express 2.0):
+  - "a fractional decimal number is represented by adding together the combination of values from the sequence 1/2, 1/4, 1/8, 1/16, 1/32, and so on, that comes closest to the required value"; integers in the same way, with 1, 2, 4, 8, 16, and so on.
+  - Values which are not exact are an approximation, "which might be slightly above or slightly below the true value". So 1.1 in a COMP-2 is 1.100000000000000088…, and not the number below it.
+  - The text is on how numbers are represented, and names no statement: it is taken for `MOVE`, `VALUE` and `INITIALIZE` alike.
 - **DISPLAY** (HRLHLHPDF80D, all versions): COMP-1 as if with the picture `-.9(8)E-99`, COMP-2 `-.9(18)E-99` (`-.9(17)E-99` in HP MPE/iX 5.0). Whether the last digit is cut or rounded is not told; it matters for a COMP-2 with 8.7, whose digits go on after the 18th.
 - **Rounding which is told for other uses**, not for `MOVE`:
   - a floating-point subscript is "rounded to the nearest integer" (HRLHLHCLANU045F002), and so is an integer argument of a function (HRLHLHCLANU045F004);
@@ -2344,7 +2380,16 @@ The pages tell parameters, modes and the form of `RETURN-CODE`, and with the ANS
 - **Names:** quotation marks around a name with spaces (HRCLRHCALL3G, HRCLRHCALL0A), two together for one (`isi1742951688078`). A variable with several folders: `CBL_OPEN_FILE` takes the first which has the file, `CBL_CREATE_FILE` the first (`gkf1742952583527`). A file in a `.lbr` library only for reading (`ckg1742952583448`).
 - **The example cannot copy as printed,** in any edition: its comparisons show "=" where the logic needs ">", so that it would begin with `in-buff(4097:1)` of 4096 bytes.
 - **Not told:** a read or write with flags of other values; what a gap after a write behind the end holds, and the bytes by which `byte-count` 0 extends a file; whether a read with flags 128 also fills the buffer (post 18676 of community.rocketsoftware.com had no data there); the number of a write to a file open for reading, of a closed handle and of missing rights.
-- **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: posts 22724 (list of the numbers, by D. Sacre), 27524, 12161 and 15686 of community.rocketsoftware.com, which add nothing. The pages of microfocus.com answer 403.
+- **Deny-modes between processes:** "sharing" of an `OPEN` and of a call of `CBL_OPEN_FILE` is applied alike from Enterprise Developer 2.3 on, with `strict_file_locking=true`, the default (GUID-8AD22EC0-B0B0-4D14-A16A-B4D6CEE5A9E3 of Enterprise Developer 8.0, Japanese).
+- **Web, in English, Japanese and Chinese,** for `UCA051` to `UCA056`: [the search of the file routines](#mf-library-files-web), and with WebSearch/WebFetch community.rocketsoftware.com, where posts 27524, 12161 and 15686 add nothing.
+
+<a id="mf-codes-of-cbl-routines"></a>
+
+- **A list of the vendor for `UCA053` and `UCA057`:** "Error codes delivered by CBL_ routines" (D. Sacre, 2013, post 22724 of community.rocketsoftware.com) names the routines of byte streams, files and folders and "most of the codes". It is the basis of `run-time-error`, and does not say which routine gives which number in which case, so both stay points.
+  - 9/034 "Incorrect mode or file descriptor", 9/142 "File not open - cannot be closed", 9/021 "File is a directory", 9/009 "Directory not found", 9/007 "Disk space exhausted", 9/104 "Null file name used in a file operation".
+  - Two fit a missing right: 9/037 "File access denied" and 9/035 "Attempt to access a file with incorrect permission".
+  - 9/036 "File already exists" says nothing of folders, and a folder which is not empty is not in the list (`UCA058`).
+- **Flags 128 (`UCA052`):** post 18676 of the same community had "no data returned in the input buffer" with `RETURN-CODE` 0, which fits `as-before`; no manual says it.
 
 <a id="mf-library-files"></a>
 
@@ -2367,7 +2412,16 @@ The pages tell parameters and results, and the form of the status with one examp
 - **`CBL_LOCATE_FILE`:** bit 7 of user-mode for names which end at `x"00"`, 3 and bits 2 to 6 reserved, status 0 to 4 and 255 (HRCLRHCALL2T).
 - **Example of `CBL_CHECK_FILE_EXIST`:** `eil1742952400983` shows the size of `mymain.cbl` or "does not exist (or error)". `persist.cbl` of Personal COBOL 1.1 fills the details with low-values before the call.
 - **Not told:** whether join puts quotation marks around a name with spaces; the numbers of other failures (run-time errors 009, 021, 037 and 104 fit, HRERRHRERR0B, HRERRHRERR0N, HRERRHRERR13, HRERRHRERR22); a folder given to the routines of files; a folder which exists for `CBL_CREATE_DIR`; the details of a file which is missing; which names are illegal (status 4).
-- **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: nothing on a target which exists. COBOL-IT has other numbers (35, -1, 128) and is no evidence here. The pages of microfocus.com answer 403.
+- **Folders:** no page says whether a name of a folder can have a wildcard (HRCLRHCALL1N, HRCLRHCALL1R, HRCLRHCALL1H).
+
+<a id="mf-library-files-web"></a>
+
+- **Web, in English, Japanese and Chinese, with a browser** (Chromium, headless), for `UCA051` to `UCA065`: nothing settles any of them; for `UCA053` and `UCA057` there is a [list of the vendor](#mf-codes-of-cbl-routines).
+  - Queries: the name of each routine from `CBL_CREATE_FILE` to `CBL_LOCATE_FILE` with its effect: a target which exists, another directory, a wildcard, the same file, a directory which exists or is not empty, a directory given to `CBL_CHECK_FILE_EXIST`, 12592 and the end of the file, flags 128, a write behind the end, the path in the root, drive letters and quotation marks, user-mode and path-flag, a file which COBOL has open; the same with 既に存在, ワイルドカード, ファイルの終わり, 已存在, 文件结尾.
+  - Engines: Bing and Yahoo! JAPAN answered, also with `site:docs.rocketsoftware.com` and `site:community.rocketsoftware.com`, where Yahoo! JAPAN has no page for them. Google gave no results to the browser, DuckDuckGo did not answer.
+  - Read: CBL_RENAME_FILE of Enterprise Developer 8.0 (Japanese), as 7.0; the readme files of Visual COBOL R6 and 9.0 and of Enterprise Server 2.3.1, and the fixes of Visual COBOL and Enterprise Developer 3.0 PU13 on amc.rocketsoftware.co.jp, which name none of the routines; Rosetta Code, "File input/output", which has only a call of `CBL_COPY_FILE`.
+  - Not to be read: KM000033874, "Reading a binary file using CBL_READ_FILE routine" (portal.microfocus.com, "no longer available" without a login); a thread of community.hpe.com and one of stackoverflow.com (403).
+  - No evidence here: ACUCOBOL-GT (BKPPPPLIBRS008), NetCOBOL (4.16 of J2UL-2316), COBOL2002 (USR20270) and COBOL-IT, which have routines of the same names with rules of their own.
 
 <a id="mf-external-advancing"></a>
 
@@ -2548,6 +2602,15 @@ Question: does `STATIC` on an item of the object storage, the local storage or a
 - Examples read: every data entry with `STATIC` in the text files of `reference/micro-focus`, all versions and languages. Each is directly below `CLASS-ID` (GUID-A1AEE158, GUID-DA75663F, GUID-A682E979, GUID-FFC2F800 and the pages above), none in `OBJECT`, an Object-Storage Section or local storage. Scanned books without text were not read.
 - Web, in English, Japanese and Chinese, with a browser: Yahoo! JAPAN found only pages of these manuals; Google and DuckDuckGo asked for a captcha; Bing gave no readable titles.
 
+<a id="mf-sync-redefined"></a>
+
+## A redefinition of a SYNCHRONIZED item, and the slack bytes before it
+
+Question: does `C REDEFINES B`, where `B` is `SYNCHRONIZED`, begin at the slack bytes before `B`? Conclusion: no, it begins at `B`.
+
+- HRLHLHPDF40N (Enterprise Developer 2.1): the unused positions counted in the size of a redefined item are those between the natural boundaries which delimit the item itself. An item of 4 bytes on a boundary of 4 bytes has none.
+- HRLHLHCLANU936: the slack bytes before the item are a `FILLER` before it, outside those boundaries.
+
 <a id="mf-bitwise-operands"></a>
 ## Micro Focus: operands of B-AND, B-OR, B-XOR and B-NOT
 
@@ -2706,7 +2769,8 @@ The pages settle the values of the indicator, and not what the statement does ar
 - **Where the sentence stands:** in every edition in the syntax rule on items which follow the table, as its exception, with their unchanged place as the purpose. In Net Express 3.0 and 3.1 (`lrpdf4.htm`) the places of the entries behind the table vary "unless the NOODOSLIDE Compiler directive is set. In this case, the containing record is considered as always containing the maximum number".
 - **The rules it would undo for a record which ends with the table:** the general rules on the length of the group as a sender and a receiver, with the count outside and inside it, stand without an exception in the same editions, Net Express 3.0 to Visual COBOL 12.0.
 - **Other pages which use the count, without naming the directive:** HRLHLHPDF70O (FUNCTION LENGTH), HRLHLHCLANU020 (LENGTH OF), HRLHLHPDF40I (the length of a record at output).
-- **The directive itself:** HRCDRHCDIR4N speaks of the items behind the table.
+- **The directive itself:** HRCDRHCDIR4N speaks of the items behind the table; so do cyadir of Object COBOL 4.1 and Server Express 2.0, urw1742952254369 of Visual COBOL 12.0 and system-reference-2-39 of HP MPE/iX 5.0. Language-reference-35 of HP MPE/iX 5.0 has the sentence for "the containing record".
+- **Searched without a result:** an example with an item behind the table and what it shows: the `SQLDA` of HRDBRHESQL18, fnw1742952544182 and zvh1743377775320 have the table at the end; Yahoo! JAPAN and Bing, in English, Japanese and Chinese, found only these pages.
 - **Programs of Micro Focus with the default:**
   - `personal-cobol-1.1/chararry.cbl` and `picx.cbl`: `instancedata` is a table up to `h"0FFFFFFF"` bytes; only the count can give its length;
   - `cobol-for-unix-hp-mpeix-5.0/user-guide-18.htm`: `cmd-line` with `OCCURS 1 TO 999 DEPENDING` is the sender of `UNSTRING`, and the text asks for DEPENDING so that nothing behind the end is read;

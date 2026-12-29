@@ -24,6 +24,9 @@ enum Cause {
     Untold(String),
     /// [MF] HOSTFD: they are after the record which READ of the file of this name gave (HRLHLHPDFB02): UFI041.
     Rest(String),
+    /// [MF] A routine of the library left what no page tells: the point of the registry, and the place of its refusal. `is_failure`:
+    /// it is a status which is not 0, so that a comparison with 0 is known (HRCLRHCALL7J).
+    Point { code: &'static str, place: String, is_failure: bool },
 }
 
 /// Ranges of addresses, each with what left it undefined.
@@ -64,6 +67,27 @@ impl Marks {
         }
     }
 
+    /// [MF] What a routine of the library left there is the point `code`: its use is decided by the policy of the program which uses
+    /// it, and with `is_failure` a comparison with 0 is none.
+    pub fn mark_point(&mut self, range: Range<usize>, code: &'static str, place: &str, is_failure: bool) {
+        if !range.is_empty() {
+            self.defines(range.clone());
+            self.marks.push((range, Cause::Point { code, place: place.to_string(), is_failure }));
+        }
+    }
+
+    /// [MF] The number at `from` went to `to` as a whole, as the RETURN-CODE of a program which comes back: what no page tells of
+    /// it stays with it.
+    pub fn pass(&mut self, from: Range<usize>, to: Range<usize>) {
+        if self.marks.is_empty() {
+            return;
+        }
+        let is_there = |r: &Range<usize>| r.start < from.end && from.start < r.end;
+        let causes: Vec<Cause> = self.marks.iter().filter(|(r, c)| matches!(c, Cause::Point { .. }) && is_there(r)).map(|(_, c)| c.clone()).collect();
+        self.defines(to.clone());
+        self.marks.extend(causes.into_iter().map(|c| (to.clone(), c)));
+    }
+
     /// [MF] HOSTFD: the file of `file` was opened: nothing has filled its record area since.
     pub fn opened(&mut self, range: Range<usize>, file: &str) {
         if !range.is_empty() {
@@ -99,7 +123,7 @@ impl Marks {
         }
         let mut rest = Vec::new();
         for (r, cause) in std::mem::take(&mut self.marks) {
-            if matches!(cause, Cause::Opened(_) | Cause::Rest(_) | Cause::Locked(_) | Cause::Untold(_)) || r.end <= range.start || range.end <= r.start {
+            if matches!(cause, Cause::Opened(_) | Cause::Rest(_) | Cause::Locked(_) | Cause::Untold(_) | Cause::Point { .. }) || r.end <= range.start || range.end <= r.start {
                 rest.push((r, cause));
                 continue;
             }
@@ -172,6 +196,11 @@ impl Marks {
     /// the point UFI040 (nothing filled since OPEN, HRCDRHCDIR8S) or UFI041 (the rest after a shorter record,
     /// HRLHLHPDFB02) is asked with `policy`, and for one of a RELATIVE KEY after a locked record UFI037 (HRLHLHPDFB03).
     pub fn check(&self, range: Range<usize>, name: &str, policy: &Policy) -> Result<(), String> {
+        self.check_as(range, name, policy, false)
+    }
+
+    /// The same; `with_zero`: they are only compared with 0, for which a status whose number is not told is enough.
+    pub fn check_as(&self, range: Range<usize>, name: &str, policy: &Policy, with_zero: bool) -> Result<(), String> {
         for (r, cause) in &self.marks {
             if r.start >= range.end || range.start >= r.end {
                 continue;
@@ -180,6 +209,8 @@ impl Marks {
                 Cause::Read(file) => return Err(text(name, file)),
                 Cause::Accept => return Err(accepted_text(name)),
                 Cause::Untold(text) => return Err(text.clone()),
+                Cause::Point { is_failure: true, .. } if with_zero => {}
+                Cause::Point { code, place, .. } => registry().decide(code, policy).noted().map(|_| ()).map_err(|r| r.with(place))?,
                 Cause::Opened(file) => {
                     if let Err(r) = registry().decide("UFI040", policy).noted() {
                         return Err(r.with(&opened_text(name, file)));
@@ -291,6 +322,27 @@ mod tests {
         wide.carry(&taken, 400..408, false);
         assert_eq!((400..408).map(|i| at(&wide, i)).collect::<Vec<_>>(), [false, false, false, true, true, true, false, false]);
     }
+
+    /// UCA053 (HRCLRHCALL7J): of a status which is not 0 only a comparison with 0 is known, also where it was passed on; UCA051 is
+    /// not known at all. A new value ends both.
+    #[test]
+    fn status_of_a_routine_uca051_uca053() {
+        let mut m = Marks::default();
+        m.mark_point(0..4, "UCA053", "failed", true);
+        m.forget_reads(0..9);
+        m.pass(0..4, 8..12);
+        for start in [0, 8] {
+            assert!(m.check(start..start + 4, "RETURN-CODE", &Policy::default()).unwrap_err().contains("UCA053"));
+            assert_eq!(m.check_as(start..start + 4, "RETURN-CODE", &Policy::default(), true), Ok(()));
+        }
+        m.mark_point(0..4, "UCA051", "over", false);
+        assert!(m.check_as(0..4, "RETURN-CODE", &Policy::default(), true).unwrap_err().contains("UCA051"));
+        assert_eq!(m.check(0..4, "RETURN-CODE", &Policy::all(cobaltite_rules::unspecified::Level::Unguaranteed)), Ok(()));
+        m.defines(0..4);
+        m.pass(0..4, 8..12);
+        assert_eq!(m.check(0..12, "RETURN-CODE", &Policy::default()), Ok(()));
+    }
+
     /// JSON-STATUS whose value no page tells (UXJ032, rO5PKRtYxXpyRfrc_2cbqw): its use gives the text of the refusal, also after
     /// a statement which is not followed, until something is put there.
     #[test]

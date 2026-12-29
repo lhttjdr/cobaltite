@@ -233,6 +233,11 @@ impl<'a> Machine<'a> {
         // Its characters are those of the encoding of the source, as those of a literal (T0261): bytes of no
         // character are refused.
         let name = self.name_in_source(bytes, &format!("the name to which the file {} is assigned", file.name))?;
+        self.located_name(bytes, name, file.mapping, &format!("the file {}", file.name), creating)
+    }
+
+    /// The same for the bytes of a name, whose characters are `name`; `whose` is what it is the name of.
+    pub(crate) fn located_name(&self, bytes: &[u8], name: String, mapping: files::Mapping, whose: &str, creating: bool) -> Result1<Result<Result<PathBuf, files::Device>, Status>> {
         let described = match &self.described {
             Some(d) => d.file(&name).map_err(Problem::Text)?,
             None => None,
@@ -248,9 +253,8 @@ impl<'a> Machine<'a> {
                 program.name_of_bytes(bytes).map_err(|why| {
                     let n = shown_os_name(n, |n| program.name_of_bytes(n));
                     format!(
-                        "not supported: the value of the environment variable {n}, which gives the file {}: {why}, the \
-                         encoding in which the source is read",
-                        file.name
+                        "not supported: the value of the environment variable {n}, which gives {whose}: {why}, the \
+                         encoding in which the source is read"
                     )
                 })
             };
@@ -266,7 +270,7 @@ impl<'a> Machine<'a> {
         let bytes_of = |c: char| cobaltite_core::util::encode_with(&c.to_string(), system).ok();
         let shown = |b: &[u8]| shown_os_name(b, |b| program.name_of_bytes(b));
         let names = files::SystemNames { starts: &starts, bytes_of: &bytes_of, shown: &shown, policy: &program.unspecified };
-        let located = files::assigned_os_path(&os_name(bytes, &name), file.mapping, &value, &names, creating);
+        let located = files::assigned_os_path(&os_name(bytes, &name), mapping, &value, &names, creating);
         if let Some(why) = refused.into_inner() {
             return Err(Problem::Text(why));
         }
@@ -458,8 +462,9 @@ impl<'a> Machine<'a> {
     fn page(&self, id: FileId) -> Result1<Option<Page>> {
         let Some(l) = &self.programs[self.current.program].files[id].linage else { return Ok(None) };
         let number = |e: &Expression| -> Result1<Option<i128>> { Ok(self.evaluate(e)?.to_integer()) };
+        let lines = number(&l.lines)?;
         let footing = l.footing.as_ref().map(number).transpose()?;
-        let (lines, top, bottom) = (number(&l.lines)?, number(&l.top)?, number(&l.bottom)?);
+        let (top, bottom) = (number(&l.top)?, number(&l.bottom)?);
         Ok(Some(connection::page(lines, footing, top, bottom)))
     }
 
@@ -658,6 +663,7 @@ impl<'a> Machine<'a> {
         let bytes = self.record_bytes(id, record, false)?;
         let (area, number) = self.keyed_operands(id, bytes.is_some())?;
         self.pass_displayed(id)?;
+        self.refuse_state(id, "WRITE", bytes.as_deref())?;
         let wrote = self.file(id).write(bytes.as_deref(), has_control_byte, advance.map(|a| (a, before)), page, &area, number);
         self.refuse_change(id, "WRITE")?;
         if let Some(line) = wrote.line {
@@ -845,6 +851,7 @@ impl<'a> Machine<'a> {
         let bytes = self.record_bytes(id, record, true)?;
         self.uses_key_for_update(id)?;
         let (area, number) = self.keyed_operands(id, bytes.is_some())?;
+        self.refuse_state(id, "REWRITE", bytes.as_deref())?;
         let status = self.file(id).rewrite(bytes.as_deref(), &area, number);
         self.refuse_change(id, "REWRITE")?;
         self.done("rewriting", id, status, handled)
@@ -890,6 +897,13 @@ impl<'a> Machine<'a> {
         let status = self.file(id).delete(&area, number);
         self.refuse_change(id, "DELETE")?;
         self.done("deleting from", id, status, handled)
+    }
+
+    /// The end of the run where no manual tells which of two states of the `statement` counts, UFI056.
+    fn refuse_state(&mut self, id: FileId, statement: &str, bytes: Option<&[u8]>) -> Result1<()> {
+        let program = &self.programs[self.current.program];
+        let rules = cobaltite_ir::shape(&program.files[id], program).rules;
+        self.file(id).refused_state(&program.files[id].name, statement, bytes, &rules).map_or(Ok(()), |why| Err(Problem::Text(why)))
     }
 
     /// The end of the run where no manual tells the status of the `statement`, UFI028, UFI030 and UFI034 to UFI036, or a READ would wait for ever.

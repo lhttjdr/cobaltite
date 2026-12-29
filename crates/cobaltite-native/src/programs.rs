@@ -43,13 +43,56 @@ impl Named for ProgramMeta {
 /// the name is first read, [`cbl_find_program`] and `cbl_program_address`, bytes which are no
 /// character of it end the run with the name of the item; this is for the places after those.
 pub(crate) unsafe fn name_in(ctx: &mut Ctx, ptr: *const u8, len: u64) -> String {
-    let name = statements::written(bytes(ptr, len));
     // Of the program which makes the CALL, as in the interpreter: the programs of a run can be of several dialects.
     let library = ctx.meta.programs.get(ctx.running()).and_then(|p| p.library);
-    ctx.called_name(&name, library, |_| "the name of the program".to_string())
+    ctx.name_as_in_item(bytes(ptr, len), library, |_| "the name of the program".to_string())
 }
 
 impl Ctx {
+    /// The name of a program in the bytes of an item, or of a literal which is given as one, in the characters of the run:
+    /// as the interpreter's `name_of_program`.
+    pub(crate) fn name_as_in_item(&mut self, raw: &[u8], library: Option<libraries::Library>, what: impl FnOnce(&Ctx) -> String) -> String {
+        let written = statements::written(raw);
+        if !cobaltite_runtime::charset::ebcdic() {
+            return self.called_name(&written, library, what);
+        }
+        let encoding = self.meta.source_encoding.as_deref();
+        let read = libraries::called_name_in_ebcdic(raw, library, || cobaltite_core::util::decode_strict_with(&written, encoding));
+        let name = match read {
+            Ok(name) => name,
+            // It ends the run.
+            Err(_) => self.decoded_name(&written, what),
+        };
+        name.trim_matches([' ', '\0']).to_string()
+    }
+
+    /// The number of a routine which the byte of the letter `name` in an item of EBCDIC data is as well, as the
+    /// interpreter's `number_for_letter`; the run ends if nothing answers either.
+    pub(crate) fn number_for_letter(&mut self, caller: u32, raw: &[u8], name: &str, statement: &str) -> Option<String> {
+        if !cobaltite_runtime::charset::ebcdic() {
+            return None;
+        }
+        let library = self.meta.programs[caller as usize].library;
+        let number = libraries::listed_in_ebcdic(raw, library)?;
+        let lower = name.to_lowercase();
+        let is_extension = self.meta.programs.iter().any(|p| matches!(&p.unit, crate::UnitMeta::Class { name: n, extends: Some(_), .. } if *n == lower));
+        if number == name || is_extension || self.is_described(caller, name) {
+            return None;
+        }
+        match programs::find_entry(&self.meta.programs, name, true) {
+            Ok(None) => {}
+            Ok(Some(_)) => return None,
+            Err(text) => self.fail(&text),
+        }
+        if self.is_described(caller, &number) {
+            return Some(number);
+        }
+        match libraries::refused_in_ebcdic(library, &number, name, statement) {
+            Some(text) => self.fail(&text),
+            None => None,
+        }
+    }
+
     /// The name of a program in these bytes, or the number of a routine of the library, as the interpreter's
     /// `name_of_program`: without the spaces and NULs around it. Else as [`Ctx::decoded_name`].
     pub(crate) fn called_name(&mut self, bytes: &[u8], library: Option<libraries::Library>, what: impl FnOnce(&Ctx) -> String) -> String {
@@ -248,9 +291,8 @@ impl Ctx {
 /// source: `what` is the text which says where the name is, as "the name of the program in NAMED".
 #[no_mangle]
 pub unsafe extern "C" fn cbl_find_program(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, what: u32) -> i32 {
-    let name = statements::written(bytes(name, len));
     let library = ctx.meta.programs[caller as usize].library;
-    let name = ctx.called_name(&name, library, |c| c.text(what).to_string());
+    let name = ctx.name_as_in_item(bytes(name, len), library, |c| c.text(what).to_string());
     ctx.find_program(caller, &name, is_dynamic).map_or(-1, |id| id as i32)
 }
 
@@ -268,6 +310,22 @@ pub unsafe extern "C" fn cbl_find_entry(ctx: &mut Ctx, name: *const u8, len: u64
         Ok(None) => -1,
         Err(text) => ctx.fail(&text),
     }
+}
+
+/// After no program and no entry point has the name in an item of EBCDIC data, in program `caller`: the name with which the
+/// CALL goes on, in the characters of the run. It is the one given, or the number of a routine whose byte the letter is as
+/// well (`number_for_letter`); the run ends if nothing answers either.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_number_for_letter(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, to: *mut *const u8, to_len: *mut u64) {
+    let raw = bytes(name, len).to_vec();
+    let letter = name_in(ctx, name, len);
+    (*to, *to_len) = match ctx.number_for_letter(caller, &raw, &letter, "CALL") {
+        Some(number) => {
+            ctx.called_name = cobaltite_runtime::charset::from_ascii_bytes(number.as_bytes());
+            (ctx.called_name.as_ptr(), ctx.called_name.len() as u64)
+        }
+        None => (name, len),
+    };
 }
 
 /// [MF] Before a CALL of entry point `k` of program `id`: the run ends unless the program was

@@ -494,6 +494,7 @@ key-in-data = true          # -s 时为 false：程序收发的记录不含键
   - 运行从第一次使用文件起占有它，直到运行结束，提交或回滚之后也是如此。没有任何页面说明两个系统使用同一个文件的情况，所以没有对应的状态码，运行也不等待。请让这些运行依次执行，或让每个运行使用文件的副本。
   - 锁加在数据旁边的 `<名称>.cobaltite-lock` 上，与运行之间隔离 Micro Focus 程序的文件所用的锁相同：另一个运行中与之不相容的 OPEN，状态为 9/065（HRLHLHPDFA07）。无论运行怎样结束，系统都会释放它。锁按名称区分：同一文件的两个硬链接不会被看作一个文件。
   - 其他方言的程序在另一个运行中把该文件作为 COBOL 文件使用时，不检查这个锁。请不要同时运行。
+  - 被终止的运行留在 `<name>.cobaltite-records` 中的 Micro Focus 相对文件或索引文件的修改，不在数据文件中。第一个使用这种 DAM 文件或 TAM 表的调用会被拒绝，消息含 `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them`。请先在 Micro Focus 的程序中以 `I-O` 打开该文件并关闭它，这样修改就写入数据文件。更高版本的 `<name>.cobaltite-records`，或不能读取的，与 `OPEN` 时一样被拒绝。
   - 如果数据旁边无法创建文件，运行会在没有锁的情况下继续，更新时给出警告。
 - **CBLDCDAM**（PCBL0039 至 PCBL0048）：OPEN、CLOS、READ、REWT、WRIT、STAT，以及用于不可恢复文件的 STRT 和 END。
   - 可恢复的文件只能在事务中改动；事务之外只能不加锁地参照 READ，其他都得 01600（PROG0143）。
@@ -831,8 +832,10 @@ LEFT 0088
 - **TX**（PCBL0180 至 PCBL0188）。它的事务就是 CBLDCTRN 的事务，所以 CBLDCRPC、CBLDCLCK、CBLDCDAM 和 CBLDCTAM 都参加。
   - 在 CBLDCRPC('OPEN    ') 之前的 TXOPEN 得 TX-ERROR（PROG0197）。调用它的 UAP 不需要事务属性（PROG0196）；两者都没有时，以及 TXCLOSE 之后，其他调用得 TX-PROTOCOL-ERROR。
   - 事务中的 TXBEGIN 和 TXCLOSE、事务外的 TXCOMMIT 和 TXROLLBACK，以及分支中的 TXCOMMIT 得 TX-PROTOCOL-ERROR。分支中的 TXROLLBACK 使事务只能回滚。
+  - 在 MHP 中，即在它的服务程序和调用 CBLDCMCF('MAINLOOP') 的主程序中，不能用 TX 控制事务，也不能调用 TPCALL（表 4-2，PCBL0163）。TXCLOSE、TXCOMMIT、TXROLLBACK、TXINFORM、TXSETCOMMITRET、TXSETTIMEOUT 和 TXSETTRANCTL 在那里得 TX-PROTOCOL-ERROR，在消息的事务中调用 TXBEGIN 也一样；TPCALL 得 TPEPROTO。它们不改变任何东西，消息的事务继续进行。请用 CBLDCMCF('COMMIT  ') 或 CBLDCMCF('ROLLBACK') 结束它。
   - TXSETTRANCTL 指定 TX-CHAINED 后，TXCOMMIT 和 TXROLLBACK 会开始下一个事务。TXSETCOMMITRET 只接受 TX-COMMIT-COMPLETED，另一个值得 TX-NOT-SUPPORTED。
   - TXINFORM 在事务中得 1，在事务外得 0。XID-DATA 是运行中事务和分支的编号，不是 OpenTP1 的标识符。
+  - 调用过 TXROLLBACK 的分支中，TRANSACTION-STATE 是 TX-ROLLBACK-ONLY，在链式 RPC 的下一次 CALL 中也一样，在开始该事务的客户端中也一样。如果是别的分支使事务只能回滚，没有页面说明本分支中的值，TXINFORM 使运行停止（`UTP033`）。
 - **不计时限**：TRANSACTION-TIMEOUT 和阻塞时限都不会使什么结束。`status = "TPETIME"` 可以让客户端得到阻塞超时。
 
 使运行停止的情况：
@@ -841,13 +844,16 @@ LEFT 0088
 - **在调用处**，因为请求码到那时才知道：被拒绝的请求码（CBLDCRPC 的 POLLANYR、DISCARDF、DISCARDS、GETERDES、CLTSEND、GETCLADR、GETGWADR、GETSVPRI、SETSVPRI、GETWATCH、SETWATCH、SVRETRY；CBLDCADM 的 COMMAND、STATUS；CBLDCTRN 的 RMSELECT；CBLDCDAM 的 HOLD、RLES；CBLDCTAM 的 GST、INFO）、异步 RPC（C = 2）、带域的服务组（加 256）、超过 1 MB 的输入或应答、`services` 不回答的服务、无应答的 CALL 不会返回的 `status`（PCBL0114，(9)），以及用标识符调用上述程序。
 - **在调用处**，程序违反页面的规则而页面没有给出状态码时。这些是[手册没有定论的点](../../unspecified-behaviour.md#已登记的点)，在每个级别都拒绝：之前没有成功的 CBLDCRPC('OPEN    ') 的调用（`UTP001`，PCBL0124）、CBLDCRPC('CLOSE   ') 之后的任何调用，不论请求码（`UTP002`，PCBL0115）、`atomic-update = false` 时的 CBLDCTRN（`UTP003`，PCBL0139）、参数个数不同（`UTP004`），以及比页面的数据名短的参数（`UTP005`，PCBL0027）。
 - **在 TP1/NET/TCP/IP 上的 CBLDCMCF 调用处**，页面为程序规定了规则而没有给出违规状态码的情况，在每个级别都拒绝：`OPEN`、`MAINLOOP` 和 `CLOSE` 的调用顺序（`UTP030`、PCBL0077、PCBL0081、PCBL0082），`CLOSE` 和 `COMMIT` 的数据名 C 以及 `TEMPGET` 和 `TEMPPUT` 的数据名 M7（`UTP031`、PCBL0077、PCBL0078、PCBL0096、PCBL0097），以及在 MHP 的服务程序中的 `UTP006`、`UTP007` 和 `UTP008`（PCBL0031）。
-- **在 XATMI 或 TX 的调用处**，页面禁止或没有定论的情况，也在每个级别都拒绝：
+- **在 XATMI 或 TX 的调用处**，页面禁止或没有定论的情况，除 `UTP032` 和 `UTP034` 外，在每个级别都拒绝：
   - `UTP024`：在一个进程中既用 CBLDCTRN 又用 TX，两者不能并用（PROG0197）。这指 TX 的全部九个调用，包括 TXCLOSE 和 TXINFORM。
-  - `UTP025`：事务中的 TXOPEN（PCBL0163）。
+  - `UTP025`：事务中或 MHP 中的 TXOPEN（PCBL0163）。早期构建对 MHP 中事务外的 TXOPEN（例如主程序中 CBLDCRPC('OPEN    ') 之后）返回 `TX-OK`。请从 MHP 中去掉 TXOPEN：它的事务用 CBLDCMCF 结束。
   - `UTP026`：LEN 为 0 的 X_OCTET 记录，送往 `accepts = []` 的服务时除外（PCBL0168、PCBL0174）。
   - `UTP027`：在 CBLDCRPC 调用的服务程序中的 TPSVCSTART 或 TPRETURN（PCBL0215）。
   - `UTP028`：在服务程序所调用的程序中的 TPRETURN，以及 TPRETURN 之后除结束服务程序以外的任何处理，如 REWRITE 或 DISPLAY（PCBL0174、PROG0192）。
   - `UTP029`：指定 TPNOCHANGE，而应答是别的类型，并且没有数据或带 TPFAIL（PCBL0168）。
+  - `UTP032`：MHP 中事务外的 TXBEGIN，即在它的主程序中，或没有事务属性时。表 4-2 允许它（PCBL0163），而它的页面和手引禁止它（PCBL0180、PROG0195）。`--unspecified UTP032=unguaranteed` 会像在 SPP 中一样执行它以及其事务中的 TX 调用，并给出警告。早期构建不加说明地执行它。在 MHP 中，其他 TX 调用现在返回 `TX-PROTOCOL-ERROR`（-5），TPCALL 返回 TPEPROTO；TXINFORM 以前返回 0 或 1。
+  - `UTP033`：别的分支或客户端使事务只能回滚后，在分支中的 TXINFORM（PCBL0183、PCBL0185）。早期构建在那里返回 1，TRANSACTION-STATE 为 TX-ACTIVE（0）；如果回滚的分支是由本分支自己调用的，则为 TX-ROLLBACK-ONLY（2）。请改在开始该事务的客户端中调用 TXINFORM，在那里得到 TX-ROLLBACK-ONLY。
+  - `UTP034`：在由 MHP 的服务程序调用的 SPP，或由这样的 SPP 调用的 SPP 的服务程序中，CBLDCTRN 的 `BEGIN` 或 `U-ROLL`、TXBEGIN 或 TXROLLBACK。手引禁止在 MHP 调用的 SPP 中使用它（PROG0059、PROG0112），而各调用的页面允许在所有 SPP 中使用（PCBL0139、PCBL0145、PCBL0180、PCBL0185）；在该 SPP 再调用的 SPP 中是否禁止，没有页面说明。在 MHP 的主程序于 CBLDCMCF('MAINLOOP') 之前或之后调用的 SPP 中，这些调用照常执行（PROG0112）。请从 MHP 调用的服务中去掉这些调用：在应答中返回错误，由 MHP 调用 CBLDCMCF('ROLLBACK')。不改程序时，`--unspecified UTP034=unguaranteed` 会像在所有 SPP 中一样执行这些调用，并给出警告。早期构建不加说明地执行它们。
 - **在 XATMI 或 TX 的调用处**，描述没有说明或运行做不到的：`xatmi-services` 中没有的服务；`records` 中没有的 X_COMMON 记录，限于送往 `["ALL"]` 的服务时和 TPRETURN 中；超过 500000 字节（PROG0190）；事务中或指定 TPNOTIME 时的 `status = "TPETIME"`（PCBL0168）；以及没有 TXOPEN 的 TX，而 `atomic-update` 没有给出，或是在 `atomic-update = false` 的组的服务程序中（PROG0196）；有 `xatmi-services` 而没有 `trn-expiration-time` 时的 TXINFORM（PROG0190）。`requests` 中的 XATMI 服务在读描述时拒绝，作为尚未支持。
 - **在服务程序中或针对服务程序**，PCBL0030（SPP）或 PCBL0031（MHP）禁止或没有说明的情况，也在每个级别都拒绝：
   - `UTP006`：结束运行单元的语句，如 STOP RUN。
@@ -930,6 +936,8 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 - 使用 `I-O` 时，该运行独占文件，并给出警告：`warning: no other run can have the file F (data) open until it is closed: no locks for records can be had at ...`。如果另一个运行打开着该文件，`OPEN` 被拒绝，消息中有 `and no locks for records can be had at`。
 - 使用 `INPUT` 和 `EXTEND`，以及对 `LINE SEQUENTIAL` 文件使用 `I-O` 时，该运行与其他运行一起继续，并给出警告：`warning: the file F (data) is open without the locks between runs`。这时 `READ` 可能给出另一个运行正在写入的记录的一部分，或旧的记录。
 - 如果消息中有 `is of a later version of Cobaltite and can have changes which are not in the file yet`（任何文件、任何方言都可能出现），请用那个版本打开文件。不要删除 `<name>.cobaltite-records`，否则其中的修改会丢失。
+- 如果消息中有 `cannot be read, and it can have changes which are not in the file yet`（任何文件、任何方言都可能出现），说明运行程序的用户无权读取 `<name>.cobaltite-records`。没有它，程序会读到旧记录，所以任何 `OPEN` 都不打开该文件。请给该用户读写它的权限，或以创建它的用户运行程序。不要删除它。
+- 运行独占的相对文件或索引文件不需要记录锁，所以即使该名称被其他东西占用，也照常打开。那个文件既不会被修改，也不会被删除。Micro Focus 的程序会警告：`warning: ...data.cobaltite-records, beside the file F (data), ` 和 `is not a file of changes of Cobaltite, and stays as it is`。给它换个名称，警告就不再出现。
 
 另一个运行以 `LOCK MODE IS MANUAL` 或 `AUTOMATIC`（或 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`）用 `I-O` 打开着的相对文件或索引文件，也能与它一起打开，并对记录加锁。两个运行对记录的描述不同时，后打开的以退出码 3 结束，消息以 `not supported: OPEN I-O of the file F (data), which another run has open, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed` 开头。[带有键记录](../indexed-files.md)的索引文件则对键不同的运行给出 39。以 `I-O` 打开的文件在另一个运行旁边只有 `SHARING` 而没有 `LOCK MODE` 子句时，是点 `UFI033`：默认拒绝，`unguaranteed` 使它不锁定任何记录。运行留下的旁文件如果描述记录的方式不同，会被拒绝，消息含 `describes the records in another way, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed`。另一个运行以 `I-O` 打开着顺序文件，而 `SORT` 通过 `USING` 读取它时，仍以退出码 3 结束，消息为 `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open`。
 

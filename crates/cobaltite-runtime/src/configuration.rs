@@ -396,39 +396,7 @@ fn character(value: &str) -> Option<char> {
     }
 }
 
-/// Which run-time system of Micro Focus reads the file, by the version of the syntax (`MF:<version>`): where the file
-/// is without COBCONFIG is not the same in all.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum Edition {
-    /// Object COBOL 4.1 and after: `$COBDIR/etc/cobconfig` on UNIX (14.2 of cyconf, Server Express 4.0 SP2) and
-    /// `$COBDIR\cobopt.cfg` on Windows (3.5.3 of fhname, Net Express 3.1).
-    #[default]
-    Later,
-    /// Enterprise Developer and Visual COBOL 2.1 to 5.0, levels 16 to 20: as [`Edition::Later`], but on Windows the file
-    /// is named by COBCONFIG_ ("COBCONFIG_ (Windows) または COBCONFIG (UNIX)", HRRTRHRTCF01 of Visual COBOL 2.3 Update 2
-    /// and Enterprise Developer 5.0; HRENRHENVV01 of 2.1 to 5.0), by COBCONFIG from 6.0 on (HRRTRHRTCF01 of 6.0 to
-    /// 10.0). COBCONFIG set there as well is refused: no page tells which wins, while "COBCONFIG または COBCONFIG_ のど
-    /// ちらかの環境変数が設定されている" can give a run-time error (HODD00COMP of Visual COBOL 2.3 Update 2).
-    Underscored,
-    /// COBOL 3.2: the file is "pointed to by the COBCONFIG environment variable, or called $COBDIR/cobconfig if
-    /// COBCONFIG is undefined" (ch 26, p. 19 of the System Reference Vol 2, B2433-90046, Issue 2 April 1994). That
-    /// book is of UNIX: of DOS, Windows and OS/2 no page is here.
-    Cobol32,
-    /// Level 10 without its product: COBOL 3.2 or Object COBOL 4.1, refused where the two read different files.
-    Level10,
-}
-
-impl Edition {
-    /// That of `MF:<version>`, as [`crate::files::MappingVersion::of`] tells it.
-    pub fn of(version: Option<&str>) -> Edition {
-        match crate::files::MappingVersion::of(version) {
-            crate::files::MappingVersion::Cobol32 => Edition::Cobol32,
-            crate::files::MappingVersion::Level10 => Edition::Level10,
-            _ if version.and_then(cobaltite_rules::micro_focus_level).is_some_and(|l| (16..=20).contains(&l)) => Edition::Underscored,
-            _ => Edition::Later,
-        }
-    }
-}
+pub use cobaltite_rules::run_time_files::Edition;
 
 /// The value of the variable which names the file for `edition` on the platform (see [`Edition::Underscored`]), or why
 /// it is refused.

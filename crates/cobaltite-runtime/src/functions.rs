@@ -400,9 +400,11 @@ pub fn typed_number(text: &[u8]) -> Option<Decimal> {
 
 /// Cut off, or rounded down.
 pub fn integer_part(n: Decimal, down: bool) -> Result<Decimal, Fault> {
-    let part = n.divided_by(Decimal::new(1, 0), Form { integer: MAX_DIGITS, decimals: 0 })?;
+    // It has all digits before the point which the argument has.
+    let all = Form { integer: 38, decimals: 0 };
+    let part = n.divided_by(Decimal::new(1, 0), all)?;
     if down && n.compare(part) == Ordering::Less {
-        return part.plus(Decimal::new(-1, 0), Form { integer: MAX_DIGITS, decimals: 0 });
+        return part.plus(Decimal::new(-1, 0), all);
     }
     Ok(part)
 }

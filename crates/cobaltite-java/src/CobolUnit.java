@@ -46,7 +46,7 @@ final class CobolUnit {
      * `failed <0 or 1> <hex>` for what went wrong (1 for what Cobaltite does not do), and `done`.
      * At the end {@code end} closes the files left open, also after an error, which is the one that is told then.
      */
-    static void run(String[] args, Runnable program, IntConsumer enter, IntSupplier code, Runnable end) {
+    static void run(String[] args, java.lang.Runnable program, IntConsumer enter, IntSupplier code, java.lang.Runnable end) {
         String file = System.getenv("COBALTITE_UNIT_RESULTS");
         if (file == null) {
             throw new IllegalStateException("COBALTITE_UNIT_RESULTS is not set");
@@ -93,7 +93,7 @@ final class CobolUnit {
             }
             failed(results, calls, cause);
             endAfterError(end);
-        } catch (Error e) {
+        } catch (java.lang.Error e) {
             // As the generated main: the JVM tells it.
             endAfterError(end);
             throw e;
@@ -102,7 +102,7 @@ final class CobolUnit {
     }
 
     /** As `CobolFile.closeAllAfterError`, which is there only if a program has files. */
-    private static void endAfterError(Runnable end) {
+    private static void endAfterError(java.lang.Runnable end) {
         try {
             end.run();
         } catch (RuntimeException e) {

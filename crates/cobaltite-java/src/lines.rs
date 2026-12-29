@@ -1,4 +1,4 @@
-//! Where the Java code comes from in COBOL: each line of a method keeps the statement which it was
+//! Where the Java code comes from in COBOL: each line of a method keeps the statement, or the part of one, which it was
 //! written for, so that a run-time error can tell `<file>:<line>:<column>`, as the interpreter does.
 //! The lines leave the method with a mark before each one whose statement differs from that of
 //! the line before (`take_marked`); `table` takes the marks out of the class, and tells for each
@@ -91,6 +91,11 @@ pub(crate) fn place(position: &Position, file: &str) -> u32 {
         p.push(text);
         p.len() as u32 - 1
     })
+}
+
+/// The place with this number as a string constant of Java, for what a program keeps of it.
+pub(crate) fn constant(place: u32) -> String {
+    PLACES.with(|all| java_string(&all.borrow()[place as usize]))
 }
 
 /// The lines of a method, each with the statement which it is for, if any.

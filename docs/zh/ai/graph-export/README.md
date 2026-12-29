@@ -545,7 +545,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 分析不知道的地方明确标出，不猜。
 
 - 目标或对象未知的顶点带 `unknown`，即原因列表；在 `Statement` 上，只有 `assign` 例外，它在 `FileDescription` 上：
-  - `call-target`：CALL 一个数据项；
+  - `call-target`：CALL 一个数据项，或 CALL 一个名称未知的字面量：`c""`、不是 ASCII 的十六进制数字（`X"E2E4C2"`），以及使用 CHARSET"EBCDIC" 时、或在 Micro Focus、IBM、GnuCOBOL、RM/COBOL 和 ACUCOBOL-GT 之外的方言中的 `X"535542"`；
   - `assign`：ASSIGN 到数据项，或以其他不能得知文件名的方式指定（见[程序之间](#程序之间)）；
   - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE 的文本是宿主变量或表达式（字面量字符串按静态 SQL 分析）；
   - `sql-text`：SQL 语句（或 PREPARE、EXECUTE IMMEDIATE 的字面量字符串）有一部分或全部没有被语法读懂，其中的表或列可能缺失；其余部分的边照常；

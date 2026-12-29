@@ -20,6 +20,8 @@
 //! bucket: at the end of the paragraph the last of the PERFORMs of either comes back. With "RM"
 //! they are separate in all releases.
 
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 
 /// How many PERFORMs of one program can be active, where one which was left by a GO TO stays active: with more the run
@@ -68,6 +70,33 @@ impl KeptFrames {
     }
 }
 
+/// Where the active PERFORMs of a call of a program are, by the procedure which their range ends with, for the rule
+/// `any-end-comes-back` of `run.performs-left`: at the end of a procedure the last of those which end there comes back, and
+/// all which were executed after it are ended (measured with cobc 3.2 -std=ibm and -std=mvs). So the end of a procedure
+/// with none need not look at all of them, of which there can be millions.
+///
+/// It is only told of those which come: what was ended since then is found out by [`Ends::find`].
+#[derive(Clone, Debug, Default)]
+pub struct Ends(HashMap<usize, Vec<usize>>);
+
+impl Ends {
+    /// The one at `at` ends with `last`, and there is none after it.
+    pub fn add(&mut self, at: usize, last: usize) {
+        let all = self.0.entry(last).or_default();
+        // Those have been ended, as there is another one at their place.
+        while all.pop_if(|i| *i >= at).is_some() {}
+        all.push(at);
+    }
+
+    /// Where the last one is which ends with `procedure`; `last_of` tells what the one at a place ends with, `None` if
+    /// there are not so many.
+    pub fn find(&mut self, procedure: usize, last_of: impl Fn(usize) -> Option<usize>) -> Option<usize> {
+        let all = self.0.get_mut(&procedure)?;
+        while all.pop_if(|i| last_of(*i) != Some(procedure)).is_some() {}
+        all.last().copied()
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Buckets {
     /// How many PERFORMs which end at the same place can be active at once.
@@ -110,7 +139,34 @@ impl Buckets {
 
 #[cfg(test)]
 mod tests {
-    use super::KeptFrames;
+    use super::{Ends, KeptFrames};
+
+    /// The last PERFORM which ends with a procedure, also after others were ended without a word, and others came to
+    /// their places: as a search through all of them finds it.
+    #[test]
+    fn ends_of_active_performs() {
+        let (mut ends, mut active) = (Ends::default(), Vec::<usize>::new());
+        let mut n = 7u32;
+        let mut next = |below: usize| {
+            n = n.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            (n >> 16) as usize % below
+        };
+        for _ in 0..20_000 {
+            match next(5) {
+                0 => active.truncate(next(active.len() + 1)),
+                1 => {
+                    let procedure = next(4);
+                    let found = ends.find(procedure, |i| active.get(i).copied());
+                    assert_eq!(found, active.iter().rposition(|&l| l == procedure), "{procedure} in {active:?}");
+                    active.truncate(found.unwrap_or(active.len()));
+                }
+                _ => {
+                    active.push(next(4));
+                    ends.add(active.len() - 1, *active.last().unwrap());
+                }
+            }
+        }
+    }
 
     /// What a PERFORM which did not come back kept is left: that of another frame, and that with more PERFORMs active.
     #[test]

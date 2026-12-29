@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::of_dialect::OmittedArguments;
 use cobaltite_rules::{AfterTable, FirstValue, ProgramNames};
 use cobaltite_runtime::charset::{self, Charset};
 use cobaltite_runtime::{move_to, DbcsForm, Editing, Floating, Kind, Number, Signs, Pointer, Repr, SignPlace, Source};
@@ -15,7 +16,7 @@ use sem::{Category, Certainty, Definition, ItemId, Outcome, ProgramId, Section, 
 
 use crate::files::wrong_files;
 use crate::nested::{agree_on_files, elsewhere, Outer};
-use crate::syntax::*;
+use crate::syntax::{*, Part};
 use crate::*;
 
 #[derive(Clone, Debug)]
@@ -135,6 +136,9 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) bit_items: Vec<(Position, String)>,
     /// [MF] The bit data item or bit group whose place is being lowered as bits, see `bits.rs`; elsewhere it is refused.
     pub(crate) bits_shown: Cell<Option<ItemId>>,
+    /// [MF] Set where BOOLEAN-OF-INTEGER, which is lowered next, can be, see `booleans.rs`: whether its argument-2 has to be a
+    /// literal there. Elsewhere it is refused.
+    pub(crate) takes_boolean: Cell<Option<bool>>,
     /// [MF] The VALUE clauses of bit data items.
     pub(crate) bit_values: Vec<crate::bits::BitValue>,
     /// Those which are BY VALUE.
@@ -178,6 +182,8 @@ pub(crate) struct Lowerer<'a> {
     /// An arithmetic statement with ARITH(EXTEND) is being lowered: its operands and receivers can be COMP-1 or
     /// COMP-2 items, which `Lowerer::extended_floats` checks for the whole statement.
     pub floats_by_statement: Cell<bool>,
+    /// [MF] Whether the receivers get a COMP-1 or COMP-2 item as it is (`float_alone` of statements.rs).
+    pub copies_float: Cell<bool>,
     /// In DIVIDE with CHECKDIV"ACOS", where the divisor is known not to be zero, see `Lowerer::divide`.
     pub divides_by_not_zero: Cell<bool>,
     /// How many operations more than the source the multiplications into which `**` by integral literals was
@@ -383,6 +389,7 @@ fn lower_as(model: &sem::Model, options: Options, debugs: bool, has_suite: bool)
     if errors.is_empty() && agree_on_files(&mut out) {
         errors.extend(out.iter().flat_map(|p| wrong_files(&p.blocks, |f| Some(&p.files[f]), p.rewrites_lines)));
     }
+    crate::library::follow_statuses(&mut out);
     if errors.is_empty() { Ok(out) } else { Err(errors) }
 }
 
@@ -395,6 +402,7 @@ pub fn join(files: Vec<Vec<Program>>) -> Vec<Program> {
         // Only the first program of the run starts it, see [`crate::undefined::not_first`].
         out[before.max(1)..].iter_mut().for_each(crate::undefined::not_first);
     }
+    crate::library::follow_statuses(&mut out);
     out
 }
 
@@ -414,8 +422,10 @@ fn program<'a>(
     let p = &model.programs[id];
     let wrong = |text: String| vec![Error { position: position(&p.node), text }];
     let unit = crate::objects::unit_node(&p.node);
+    // [MF] A program without PROGRAM-ID has the name of its file (HRLHLHPDFX01), if it is the first one there: the others have none.
+    let by_file = !p.name.is_empty() && p.node.has_child("programDefinition") && below(&p.node, "programIdParagraph").is_none();
     let heading = match unit {
-        None => below(&p.node, "programIdParagraph").filter(|_| !p.is_object),
+        None => below(&p.node, "programIdParagraph").filter(|_| !p.is_object).or_else(|| by_file.then(|| p.node.clone())),
         Some("class") => below(&p.node, "classIdParagraph"),
         Some("method") => below(&p.node, "methodIdParagraph"),
         Some("factory" | "object") => Some(p.node.clone()),
@@ -425,9 +435,10 @@ fn program<'a>(
         // What the analysis refused in it comes first, as INVOKED in a call prototype (the point UCA017, refused by
         // default), so that a refusal of a point names its code here too.
         let mut errors: Vec<Error> = p.refused.iter().map(|(node, why)| Error { position: position(node), text: why.clone() }).collect();
-        errors.extend(wrong(match sem::operator_symbol(&p.node) {
-            Some(symbol) => format!("not supported: OPERATOR-ID {symbol}, as only managed COBOL has operators and Cobaltite does not execute managed COBOL (HRLHLHPDFX11)"),
-            None => format!("not supported: {} is not a program", p.name),
+        errors.extend(wrong(match (sem::operator_symbol(&p.node), p.name.as_str()) {
+            (Some(symbol), _) => format!("not supported: OPERATOR-ID {symbol}, as only managed COBOL has operators and Cobaltite does not execute managed COBOL (HRLHLHPDFX11)"),
+            (None, "") => "not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)".into(),
+            (None, name) => format!("not supported: {name} is not a program"),
         }));
         return Err(errors);
     };
@@ -443,7 +454,13 @@ fn program<'a>(
     let division = below(&p.node, "procedureDivision").filter(|_| !is_data || unit == Some("class") && rules.objects == cobaltite_rules::Objects::MicroFocus);
     // [MF] An ABSTRACT method can be without one: its "PROCEDURE DIVISION must be empty" (HRLHLHPDFX06).
     let is_abstract = || unit == Some("method") && rules.objects == cobaltite_rules::Objects::MicroFocus && crate::objects::is_abstract_method(&heading);
-    if division.is_none() && !is_data && !is_abstract() {
+    // [MF] "The Procedure Division is optional" in a program (HRLHLHPDF601): one without it does nothing.
+    let can_be_without = unit.is_none() && p.settings.rules.optional_procedure_division == Some(true);
+    // Its sentences are in the tree of the program itself then, where nothing looks for them: without this it would do nothing.
+    if can_be_without && p.node.child_named("programDefinition").is_some_and(|d| d.has_child("procedureWithoutHeader")) {
+        return Err(wrong("not supported: a program of sentences alone, without the header of its Procedure Division (HRLHLHPDF601)".into()));
+    }
+    if division.is_none() && !is_data && !can_be_without && !is_abstract() {
         return Err(wrong(format!("{} has no PROCEDURE DIVISION", p.name)));
     }
     let says = |word: &str| unit.is_none() && parts(&heading).iter().any(|p| matches!(p, crate::syntax::Part::Word(w) if w == word));
@@ -499,6 +516,7 @@ fn program<'a>(
         prototype_copies: Vec::new(),
         bit_items: Vec::new(),
         bits_shown: Cell::new(None),
+        takes_boolean: Cell::new(None),
         bit_values: Vec::new(),
         by_value: Vec::new(),
         returning: None,
@@ -519,6 +537,7 @@ fn program<'a>(
         asks_exceptions: Default::default(),
         rounds_all: Cell::new(false),
         floats_by_statement: Cell::new(false),
+        copies_float: Cell::new(false),
         divides_by_not_zero: Cell::new(false),
         power_products: Cell::new(0),
         computed_products: Cell::new(None),
@@ -566,6 +585,7 @@ fn program<'a>(
         errors: Vec::new(),
     });
     l.check();
+    l.names_of_functions();
     if let Err(e) = is_recursive.then(|| l.recursion(&heading, unit == Some("method") || by_storage)).unwrap_or(Ok(())) {
         l.fail(e);
     }
@@ -687,7 +707,7 @@ fn program<'a>(
         }
         None => {
             l.current = l.block();
-            l.blocks[l.current].end = End::Leave { or: None, given: None };
+            l.leave_at_end();
         }
     }
     let sql_area = l.sql_area().unwrap_or_else(|e| {
@@ -746,6 +766,7 @@ fn program<'a>(
     let mut records: Vec<_> = l.extents.iter().map(|(&start, &end)| start..end).collect();
     records.sort_by_key(|r| r.start);
     let written_name = match &unit {
+        Unit::Program if by_file => p.name.clone(),
         Unit::Program => written_name(&heading, &p.name, rules.program_names),
         Unit::Class { name, .. } => name.clone(),
         Unit::Factory => "FACTORY".into(),
@@ -794,15 +815,15 @@ fn program<'a>(
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         // Only by the rules of the dialects which execute the omitted-argument condition (see `Lowerer::omitted`).
-        parameter_items: match p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
-            Some("MF" | "GC") => l.parameters.clone(),
-            _ => Vec::new(),
+        parameter_items: match p.settings.rules.dialect().omitted_arguments {
+            OmittedArguments::Refused => Vec::new(),
+            OmittedArguments::MicroFocus | OmittedArguments::GnuCobol => l.parameters.clone(),
         },
         parameter_copies: l.parameter_copies.clone(),
         prototype_copies: std::mem::take(&mut l.prototype_copies),
         bit_items: std::mem::take(&mut l.bit_items),
         library: p.library(),
-        gnucobol_omitted: p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("GC"),
+        gnucobol_omitted: p.settings.rules.dialect().omitted_arguments == OmittedArguments::GnuCobol,
         by_value,
         has_giving: l.has_giving,
         returning_is_first: l.returning_is_first,
@@ -825,6 +846,7 @@ fn program<'a>(
         source_encoding: l.source_encoding(),
         local: std::mem::take(&mut l.local),
         shared,
+        declared_counts: l.declared_counts(),
         frames: l.frame_ranges(),
         count_frames: l.count_frames(),
         blocks: std::mem::take(&mut l.blocks),
@@ -850,7 +872,7 @@ fn program<'a>(
         windows: l.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows),
         native_floating_point: l.program.settings.native_floats,
         converts_file_status: l.program.settings.converts_file_status,
-        configuration_edition: cobaltite_runtime::configuration::Edition::of(l.program.settings.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:"))),
+        configuration_edition: l.program.settings.rules.configuration_edition(),
         oracle: l.oracle,
         unspecified: l.program.settings.rules.unspecified.clone(),
         watched: Vec::new(),
@@ -858,6 +880,9 @@ fn program<'a>(
         global_storage: Vec::new(),
         addresses_linkage: false,
         followed_numbers: Vec::new(),
+        name_mapping: l.mapping_of_micro_focus(false, false),
+        byte_file_calls: Vec::new(),
+        follows_statuses: false,
         unspecified_notices: l.unspecified_notices(),
         as_first: l.as_first.take(),
         is_suite,
@@ -1473,7 +1498,7 @@ impl<'a> Lowerer<'a> {
                     _ if not_done.is_some() => not_done.expect("it is some").text.clone(),
                     _ if bits.is_some_and(|x| x.text.starts_with("not supported: ") || x.text.starts_with("the length of ")) => bits.expect("it is some").text.clone(),
                     _ if bits.is_some() => format!("the length of {name} is not known: {}", bits.expect("it is some").text),
-                    _ => format!("the length of {name} is not known"),
+                    _ => self.why_without_length(i, &name),
                 };
                 self.fail(Error { position: position(&item.node), text });
                 continue;
@@ -1565,7 +1590,7 @@ impl<'a> Lowerer<'a> {
         // RM/COBOL fills the read-write memory of the run unit with its fill character, also the items of
         // WORKING-STORAGE without a VALUE (User's Guide, second edition, pp. 205, 367), which EXTERNAL
         // records are; the run starts them as LOW-VALUES.
-        if self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("RM") {
+        if self.dialect().fill_character {
             return error(
                 &item.node,
                 format!(
@@ -1792,6 +1817,42 @@ impl<'a> Lowerer<'a> {
         Ok(addresses.into_iter().map(|a| (a, bytes.clone())).collect())
     }
 
+    /// [MF] "Intrinsic-function-name-1 must not be specified as a user-defined word within the scope of this Repository paragraph", nor
+    /// with ALL the name of any intrinsic function (HRLHLHPDF206): those of Micro Focus at the version set. A name which only another
+    /// dialect or a later version has as a function is a name as any other.
+    fn names_of_functions(&mut self) {
+        if self.program.settings.rules.functions_by_repository != Some(true) {
+            return;
+        }
+        let p = self.program;
+        let items = p.items.iter().filter_map(|i| Some((i.name.clone()?, i.node.clone())));
+        let conditions = p.conditions.iter().map(|c| (c.name.clone(), c.node.clone()));
+        let indexes = p.indexes.iter().map(|i| (i.name.clone(), i.name_node.clone()));
+        let constants = p.constants.iter().map(|c| (c.name.clone(), c.name_node.clone()));
+        let procedures = p.procedures.iter().map(|q| (q.name.clone(), q.name_node.clone()));
+        let files = p.files.iter().map(|f| (f.name.clone(), f.name_node.clone()));
+        // Mnemonic names, alphabets, classes and the like. The REPOSITORY paragraph itself names functions, and a counter is no word of
+        // the user.
+        let is_of_user = |kind: &str| !matches!(kind, "intrinsic function" | "function" | "counter");
+        let others = p.others.iter().filter(|o| is_of_user(o.kind)).map(|o| (o.name.clone(), o.name_node.clone()));
+        let named: Vec<(String, Rc<Tree>)> =
+            items.chain(conditions).chain(indexes).chain(constants).chain(procedures).chain(files).chain(others).collect();
+        for (name, node) in named {
+            if !self.outwards().any(|l| l.program.takes_without_function(&name)) {
+                continue;
+            }
+            let text = match self.micro_focus_has_function(&name) {
+                Some(false) => continue,
+                Some(true) => format!("{name} cannot be a name of the program, as the REPOSITORY paragraph has it as an intrinsic function (HRLHLHPDF206)"),
+                None => format!(
+                    "not supported: {name} as a name of the program, as the REPOSITORY paragraph has the intrinsic functions (HRLHLHPDF206), \
+                     and whether the version set has {name} as one is not known"
+                ),
+            };
+            self.fail(Error { position: position(&node), text });
+        }
+    }
+
     fn initial_values(&mut self) -> Vec<(usize, Vec<u8>)> {
         let p = self.program;
         let mut out = Vec::new();
@@ -1836,15 +1897,78 @@ impl<'a> Lowerer<'a> {
         // [MF] By the setting of DBSPACE where the item is described (HHBUCHCOMP08), see `sem::Program::dbcs_space_turned`.
         let is_turned = self.program.dbcs_space_turned.contains(&(Rc::as_ptr(&self.program.items[id].node) as usize));
         let outer = self.dbcs_space_turned.replace(is_turned);
-        let value = self.initial_value_here(id);
+        let clause = self.program.items[id].value_clause.clone().expect("the clause of the value");
+        let is_of_table = self.program.settings.rules.table_values == Some(true) && parts(&clause).iter().any(|p| matches!(p, Part::Word(w) if w == "FROM"));
+        let value = match (is_of_table, &nodes(&clause)[..]) {
+            (true, _) => self.values_of_table(id, &clause),
+            (false, [one]) => self.initial_value_of(id, &clause, one),
+            _ => unsupported(&clause),
+        };
         self.dbcs_space_turned.set(outer);
         value
     }
 
-    fn initial_value_here(&self, id: ItemId) -> Result<Vec<(usize, Vec<u8>)>> {
+    /// [MF] The VALUE of a table (HRLHLHPDF40R, format 4 there): the literals in turn for one occurrence after the other from the one
+    /// of FROM on, the innermost subscript first, and again from the first literal, to that of TO, or to the last one. Of two parts
+    /// for an occurrence the last one holds, so the pieces are in the order of the source. No part, no value: such an occurrence is
+    /// as one of an item without VALUE.
+    fn values_of_table(&self, id: ItemId, clause: &Rc<Tree>) -> Result<Vec<(usize, Vec<u8>)>> {
+        const PAGE: &str = "(HRLHLHPDF40R)";
+        let tables = self.tables(id)?;
+        if tables.is_empty() {
+            return error(clause, format!("VALUE with FROM is for an item with OCCURS or in one {PAGE}"));
+        }
+        // The place of an occurrence among all, as `everywhere` has them.
+        let place = |subscripts: &[Rc<Tree>], word: &str| -> Result<usize> {
+            if subscripts.len() != tables.len() {
+                return error(clause, format!("{word} needs a subscript for each OCCURS of the item, which are {} {PAGE}", tables.len()));
+            }
+            let mut at = 0;
+            for (subscript, (_, _, max)) in subscripts.iter().zip(&tables) {
+                let text = text_of(subscript);
+                let Some(n) = text.parse::<u64>().ok().filter(|n| (1..=*max).contains(n)) else {
+                    return error(subscript, format!("the subscript {text} of {word} is not an integer from 1 to {max}, as OCCURS has it {PAGE}"));
+                };
+                at = at * *max as usize + (n - 1) as usize;
+            }
+            Ok(at)
+        };
+        let all: usize = tables.iter().map(|t| t.2 as usize).product();
+        // The literals of a part, the subscripts of FROM and of TO.
+        let mut given: Vec<(Vec<Rc<Tree>>, Vec<Rc<Tree>>, Vec<Rc<Tree>>)> = Vec::new();
+        let mut word = String::new();
+        for p in parts(clause) {
+            match p {
+                Part::Word(w) if matches!(w.as_str(), "VALUE" | "VALUES" | "IS" | "ARE" | "(" | ")") => {}
+                Part::Word(w) if matches!(w.as_str(), "FROM" | "TO") => word = w,
+                Part::Word(_) => return unsupported(clause),
+                Part::Node(n) if n.is_node_named("subscript") => match (given.last_mut(), word.as_str()) {
+                    (Some(part), "FROM") => part.1.push(n),
+                    (Some(part), "TO") => part.2.push(n),
+                    _ => return unsupported(clause),
+                },
+                Part::Node(n) => match given.last_mut() {
+                    Some(part) if part.1.is_empty() => part.0.push(n),
+                    _ => given.push((vec![n], Vec::new(), Vec::new())),
+                },
+            }
+        }
+        let mut out = Vec::new();
+        for (literals, from, to) in given {
+            let first = place(&from, "FROM")?;
+            let last = if to.is_empty() { all - 1 } else { place(&to, "TO")? };
+            if last < first {
+                return error(clause, format!("the occurrence of TO is before that of FROM {PAGE}"));
+            }
+            let values = literals.iter().map(|one| self.initial_value_of(id, clause, one)).collect::<Result<Vec<_>>>()?;
+            out.extend((first..=last).map(|at| values[(at - first) % values.len()][at].clone()));
+        }
+        Ok(out)
+    }
+
+    /// What the literal `one` of the VALUE clause gives each occurrence.
+    fn initial_value_of(&self, id: ItemId, clause: &Rc<Tree>, one: &Rc<Tree>) -> Result<Vec<(usize, Vec<u8>)>> {
         let item = &self.program.items[id];
-        let clause = item.value_clause.clone().expect("the clause of the value");
-        let [one] = &nodes(&clause)[..] else { return unsupported(&clause) };
         // [MF] "A constant-name may be used wherever a literal appears in a format. Its effect is
         // as if the literal in the VALUE clause of its data description had been written instead"
         // (Constant-names, GUID-286A88B5 of Visual COBOL 11.0): VALUE objectReferenceSize in
@@ -1860,7 +1984,7 @@ impl<'a> Lowerer<'a> {
         match (&*kind, crate::pointers::is_null(one)) {
             (Kind::Pointer(_) | Kind::Object, true) => return self.everywhere(id, vec![0; layout.size as usize]),
             (Kind::Pointer(_) | Kind::Object, false) | (_, true) => {
-                return error(&clause, "only a pointer or an object reference can have the VALUE NULL, and it cannot have another one")
+                return error(clause, "only a pointer or an object reference can have the VALUE NULL, and it cannot have another one")
             }
             _ => {}
         }
@@ -1870,12 +1994,12 @@ impl<'a> Lowerer<'a> {
             _ if named_constant.is_some() => named_constant.clone().expect("a constant"),
             (Some(number), Kind::Floating(_)) => Operand::Number(number?, 1),
             (Some(_), _) if self.rules.is_limited() => {
-                return error(&clause, "only COMP-1 and COMP-2 can have a floating-point literal as their VALUE");
+                return error(clause, "only COMP-1 and COMP-2 can have a floating-point literal as their VALUE");
             }
             (Some(_), _) => self.operand(one)?,
             (None, Kind::Floating(_)) if self.rules.is_limited() => match self.literal(one)? {
                 Operand::Number(n, _) if !n.is_zero() => {
-                    return error(&clause, "COMP-1 and COMP-2 need a floating-point literal as their VALUE, such as 1.5E0");
+                    return error(clause, "COMP-1 and COMP-2 need a floating-point literal as their VALUE, such as 1.5E0");
                 }
                 other => other,
             },
@@ -1886,7 +2010,7 @@ impl<'a> Lowerer<'a> {
         // by the version, `nchar_value` tells.
         let literal = match (&*kind, lowered?) {
             (Kind::Dbcs(Some(_), _, Some(code)), literal) if !is_dbcs_literal && !matches!(literal, Operand::Figurative(Figurative::Space)) => {
-                self.nchar_value(&literal, one, item, *code, &clause)?
+                self.nchar_value(&literal, one, item, *code, clause)?
             }
             (_, literal) => literal,
         };
@@ -1903,8 +2027,8 @@ impl<'a> Lowerer<'a> {
             Kind::Floating(_) if matches!(literal, Operand::Number(..) | Operand::Figurative(cobaltite_runtime::Figurative::Zero)) => {
                 Some((*kind).clone())
             }
-            Kind::Floating(_) => return error(&clause, "a number needs a numeric VALUE"),
-            Kind::Dbcs(None, ..) => return error(&clause, "not supported: a VALUE for DBCS characters, as their code page is not known"),
+            Kind::Floating(_) => return error(clause, "a number needs a numeric VALUE"),
+            Kind::Dbcs(None, ..) => return error(clause, "not supported: a VALUE for DBCS characters, as their code page is not known"),
             // Not edited, nor put to the right.
             Kind::Dbcs(Some(space), _, code) => match &literal {
                 Operand::Text(_) if is_dbcs_literal => Some(Kind::Dbcs(Some(*space), DbcsForm::Left, *code)),
@@ -1914,21 +2038,21 @@ impl<'a> Lowerer<'a> {
                 // [MF] A quoted literal is alphanumeric, also with DBCS characters (HRLHLHDBCS01S015);
                 // quoted NCHAR literals need NCHAR, which excludes DBCS (HRCDRHCDIR4J).
                 _ => return error(
-                    &clause,
+                    clause,
                     "an item of class DBCS needs a DBCS literal (G\"...\" or N\"...\") or SPACE as its VALUE (HRLHLHDBCS0X, \
                      HRLHLHDBCS01U777): a quoted literal is alphanumeric even with DBCS characters (HRLHLHDBCS01S015), and \
                      quoted NCHAR literals need the directive NCHAR, which excludes DBCS (HRCDRHCDIR4J)",
                 ),
             },
             Kind::National | Kind::RightNational | Kind::NationalEdited(_) => {
-                self.check_characters(&literal, &clause)?;
+                self.check_characters(&literal, clause)?;
                 Some(Kind::National)
             }
             Kind::Number(n) => {
                 let number = match &literal {
                     Operand::Number(n, _) => *n,
                     Operand::Figurative(cobaltite_runtime::Figurative::Zero) => cobaltite_runtime::Decimal::ZERO,
-                    _ => return error(&clause, "a number needs a numeric VALUE"),
+                    _ => return error(clause, "a number needs a numeric VALUE"),
                 };
                 // [MF] COMP-5 and COMP-X: "the value that can be stored is limited to the largest
                 // binary number for which the allocated storage has space" (HRLHLHCLANU943), and a
@@ -1937,12 +2061,12 @@ impl<'a> Lowerer<'a> {
                 // bytes, not the 9s, are the limit: PIC 9(4) COMP-5 VALUE H"8AE9" is 35561.
                 if let Repr::Wrapped { .. } = n.repr {
                     if number.is_negative() && !n.signed {
-                        return error(&clause, "the VALUE is negative, and the PICTURE has no sign (HRLHLHPDF40R)");
+                        return error(clause, "the VALUE is negative, and the PICTURE has no sign (HRLHLHPDF40R)");
                     }
                     let dropped = u32::try_from(number.scale - n.scale).ok().filter(|&d| d > 0);
                     let loses = dropped.is_some_and(|d| 10i128.checked_pow(d).map_or(number.value != 0, |unit| number.value % unit != 0));
                     if loses {
-                        return error(&clause, "the VALUE has more decimal digits than the PICTURE, and they are not zeros (HRLHLHPDF40R)");
+                        return error(clause, "the VALUE has more decimal digits than the PICTURE, and they are not zeros (HRLHLHPDF40R)");
                     }
                     let value = number.rescaled(n.scale, false);
                     let bits = 8 * bytes.len() as u32;
@@ -1955,14 +2079,14 @@ impl<'a> Lowerer<'a> {
                             1 => "1 byte".to_string(),
                             n => format!("{n} bytes"),
                         };
-                        return error(&clause, format!("the VALUE does not fit the {size} of the COMP-5 or COMP-X item (HRLHLHCLANU943)"));
+                        return error(clause, format!("the VALUE does not fit the {size} of the COMP-5 or COMP-X item (HRLHLHCLANU943)"));
                     }
                     // Not checked by the picture: it wraps only what does not fit the bytes.
                     n.put(&mut bytes, number, false, false);
                     return self.everywhere(id, bytes);
                 }
                 if (number.is_negative() && !n.signed) || !n.put(&mut bytes, number, false, true) {
-                    return error(&clause, "the VALUE does not fit the PICTURE");
+                    return error(clause, "the VALUE does not fit the PICTURE");
                 }
                 None
             }
@@ -1971,22 +2095,22 @@ impl<'a> Lowerer<'a> {
         if let Some(kind) = kind {
             match &literal {
                 Operand::Number(..) if matches!(kind, Kind::Text | Kind::National) => {
-                    return error(&clause, "only a number can have a numeric VALUE");
+                    return error(clause, "only a number can have a numeric VALUE");
                 }
                 Operand::National(_) | Operand::Figurative(Figurative::AllNational(_)) if kind != Kind::National => {
-                    return error(&clause, "only items with USAGE NATIONAL can have a national literal as their VALUE");
+                    return error(clause, "only items with USAGE NATIONAL can have a national literal as their VALUE");
                 }
-                Operand::National(t) if t.len() > bytes.len() => return error(&clause, "the VALUE is longer than the item"),
+                Operand::National(t) if t.len() > bytes.len() => return error(clause, "the VALUE is longer than the item"),
                 Operand::Text(t) if kind == Kind::National => {
                     if cobaltite_runtime::national(t).is_ok_and(|t| t.len() > bytes.len()) {
-                        return error(&clause, "the VALUE is longer than the item");
+                        return error(clause, "the VALUE is longer than the item");
                     }
                 }
-                Operand::Text(t) if t.len() > bytes.len() => return error(&clause, "the VALUE is longer than the item"),
+                Operand::Text(t) if t.len() > bytes.len() => return error(clause, "the VALUE is longer than the item"),
                 _ => {}
             }
-            if move_to(&kind, &mut bytes, source_of(&literal)).is_err() {
-                return unsupported(&clause);
+            if cobaltite_runtime::with_nearest_floats(self.rules.rounds_moved_floats, || move_to(&kind, &mut bytes, source_of(&literal))).is_err() {
+                return unsupported(clause);
             }
         }
         self.everywhere(id, bytes)
@@ -2056,10 +2180,10 @@ impl<'a> Lowerer<'a> {
         }
         let found = found?;
         let name = |i: ItemId| items[i].name.clone().unwrap_or_else(|| "FILLER".into());
-        let source = match self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
-            Some("IBM") => "Enterprise COBOL 6.4 Language Reference, pp. 195-196",
-            Some("MF") => "the DYNAMIC LENGTH clause of Visual COBOL 7.0 and later, GUID-281996F7",
-            Some("HITACHI") => "COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435",
+        let source = match self.program.settings.rules.dialect_for_texts().0 {
+            "IBM" => "Enterprise COBOL 6.4 Language Reference, pp. 195-196",
+            "MF" => "the DYNAMIC LENGTH clause of Visual COBOL 7.0 and later, GUID-281996F7",
+            "HITACHI" => "COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435",
             _ => "ISO/IEC 1989:2014, 13.18.19",
         };
         let what = format!(
@@ -2098,12 +2222,29 @@ impl<'a> Lowerer<'a> {
                 node,
                 format!("not supported: {name}, a bit data item, or bit group, in a table whose occurrences do not start at a byte, or whose place is not known (HHPFCHPERF1K)"),
             ),
-            None => error(node, format!("the length of {name} is not known")),
+            None => error(node, self.why_without_length(id, name)),
             Some(_) if item.picture.as_ref().is_some_and(|p| p.variable) => {
                 error(node, format!("not supported: the picture of {name}, which is of variable length"))
             }
             Some(l) if l.moves && self.after_table().is_none() => error(node, format!("not supported: {name} is after an OCCURS DEPENDING ON")),
             Some(l) => Ok(l),
+        }
+    }
+
+    /// The message for an item without a length: what the semantics found, for it or for an item in it, as a USAGE whose size
+    /// is not known.
+    fn why_without_length(&self, id: ItemId, name: &str) -> String {
+        let items = &self.program.items;
+        let is_in_it = |n: ItemId| std::iter::successors(Some(n), |&n| items[n].parent).any(|n| n == id);
+        let found = self.program.issues.iter().find(|x| {
+            x.id == sem::ids::LAYOUT_LENGTH && x.text.starts_with("the length of ") && (0..items.len()).any(|n| Rc::ptr_eq(&items[n].node, &x.node) && is_in_it(n))
+        });
+        match found {
+            Some(issue) => issue.text.clone(),
+            None if items[id].node.has_child("anyLengthClause") => {
+                format!("not supported: {name}, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet")
+            }
+            None => format!("the length of {name} is not known"),
         }
     }
 
@@ -2388,7 +2529,7 @@ impl<'a> Lowerer<'a> {
     /// occurrence numbers" (LRM p. 407), in four bytes (UG p. 168), and a group is moved without
     /// conversion (LRM p. 145), so what these bytes are is not known.
     fn index_bytes_shown(&self, id: ItemId) -> Option<ItemId> {
-        if self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() != Some("RM") {
+        if !self.dialect().index_bytes_untold {
             return None;
         }
         let items = &self.program.items;
@@ -2717,7 +2858,7 @@ impl<'a> Lowerer<'a> {
             }
             None if text == "DFHCOMMAREA" => return error(name, "not supported: DFHCOMMAREA, which the program does not declare"),
             // National items are refused for Micro Focus, but XML PARSE has these.
-            None if text.starts_with("XML-N") && self.is_micro_focus() && self.markup_register(&text).is_some() => {
+            None if text.starts_with("XML-N") && self.markup_of_micro_focus() && self.markup_register(&text).is_some() => {
                 return error(name, format!("not supported: {text}, as national items are refused for Micro Focus"));
             }
             None if self.markup_register(&text).is_some() => return alone(self.markup_register(&text).expect("it is there")),
