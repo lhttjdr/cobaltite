@@ -892,6 +892,35 @@ Not yet:
 - Refused by `java` alone: `EXIT SECTION` where more of the section follows (HRLHLHPDF907), `GO TO` without a name which no `ALTER` changed (HRLHLHPDF909), and `PERFORM-TYPE` other than `"MF"` (HRCDRHCDIR53).
 - Executed, though HRLHLHPDF60H does not allow it: `NUMERIC` of an alphabetic item, and a class-name with a numeric item.
 
+### Data descriptions of Micro Focus
+
+These forms are taken by `check`, `run`, compiled programs and Java:
+
+| Form | Versions | Page |
+| --- | --- | --- |
+| `LENGTH OF`, `SIZE OF` and `START OF` a qualified name, or of an element (`T(2)`), in a level 78 | those which have the operand | HRLHLHPDF40R |
+| `LENGTH OF` a floating-point literal in a level 78 | from level 20 on | HRLHLHPDF40R |
+| No `PICTURE`, with a text as `VALUE` | from level 12 on | HRLHLHPDF402 |
+| An alphanumeric or edited item in a group with `COMP` or `COMP-3` | all | HRLHLHPDF40Q |
+| `FLOAT-SHORT` and `FLOAT-LONG`, the same as `COMP-1` and `COMP-2` | those which have the words | HRLHLHPDF40Q |
+| Level 88 of a `COMP-1` or `COMP-2` item, with floating-point literals | all | HRLHLHPDF40R |
+| `RENAMES` of another level 66 | from level 11 on | HRLHLHPDF40L |
+| `VALUE` with `FROM` and `TO` for the elements of a table | from level 12 on | HRLHLHPDF40R |
+| `THREAD-LOCAL-STORAGE SECTION`, as `WORKING-STORAGE`, in a program | those which have the section | HRLHLHPDF304 |
+
+Not yet: `ANY LENGTH`, external floating-point items. The message names the clause or the usage.
+
+### Structure of a program of Micro Focus
+
+These forms are taken by `check`, `run`, compiled programs and Java:
+
+- The first program of a file without an Identification Division or `PROGRAM-ID`: its name is that of the file (HRLHLHPDFX01). A later one is refused.
+- A program without a Procedure Division, which does nothing (HRLHLHPDF601).
+- An intrinsic function without the word `FUNCTION`, where the `REPOSITORY` paragraph has it with `INTRINSIC`, or has `FUNCTION ALL INTRINSIC` (HRLHLHPDF206). A program which has an item, a condition, an index, a constant or a procedure of that name is refused.
+- A qualified name in `CURSOR IS` and `CRT STATUS IS` (HRLHLHPDF205).
+
+Not yet: functions of the user, `ADDRESS OF PROGRAM`, `CHAIN` with `CHAINING`, `EXEC` of a text-name.
+
 ### TYPEDEF at level 77 of Micro Focus
 
 `TYPEDEF` on an elementary item of level 77 is taken in every version of Micro Focus, as at level 01, by `check`, `run` and Java; at levels 02 to 49 it is refused (`check.types.typedef-level`).

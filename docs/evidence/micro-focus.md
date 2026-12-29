@@ -2530,6 +2530,30 @@ Question: does `STATIC` on an item of the object storage, the local storage or a
 - Examples read: every data entry with `STATIC` in the text files of `reference/micro-focus`, all versions and languages. Each is directly below `CLASS-ID` (GUID-A1AEE158, GUID-DA75663F, GUID-A682E979, GUID-FFC2F800 and the pages above), none in `OBJECT`, an Object-Storage Section or local storage. Scanned books without text were not read.
 - Web, in English, Japanese and Chinese, with a browser: Yahoo! JAPAN found only pages of these manuals; Google and DuckDuckGo asked for a captcha; Bing gave no readable titles.
 
+<a id="mf-group-with-items-after-odo"></a>
+
+## A group with items after a table with OCCURS DEPENDING ON, and NOODOSLIDE
+
+Question: how long is such a group for `DISPLAY`, `MOVE` and the other statements which use it as a whole? The pages have two rules. Conclusion: the point UDT069 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- HRLHLHPDF40F (Enterprise Developer 2.1), on `NOODOSLIDE`: "all group items containing the table are considered as always having the maximum number of occurrences, irrespective of the value of data-name-1".
+- The general rules of the same page: of a sending group only the part which `data-name-1` gives is used; a receiving group which holds `data-name-1` itself has the maximum length.
+- Language Reference of HP MPE/iX 5.0 (language-reference-35): "the containing record is considered as always containing the maximum number of occurrences".
+- The pages of the directive (cyadir of Object COBOL 4.1 and Server Express 2.0, urw1742952254369 of Visual COBOL 12.0, system-reference-2-39 of HP MPE/iX 5.0) tell only where the items after the table are.
+- `LENGTH OF` is "the current number of bytes of storage used by" the item (HRLHLHCLANU020), with no word on such a group.
+- Examples read: the `SQLDA` of HRDBRHESQL18, fnw1742952544182 and zvh1743377775320, whose table is at the end. No example with an item after the table and a result was found.
+- A table with `DEPENDING ON` within another table is no part of the question: it needs `ODOSLIDE` (GUID-C0AA0079).
+- Web, in English, Japanese and Chinese, with a browser: Yahoo! JAPAN found the pages named here and their copies in other versions, and pages of IBM; Bing found nothing on the word; DuckDuckGo showed no results; Google asked for a captcha.
+
+<a id="mf-sync-redefined"></a>
+
+## A redefinition of a SYNCHRONIZED item, and the slack bytes before it
+
+Question: does `C REDEFINES B`, where `B` is `SYNCHRONIZED`, begin at the slack bytes before `B`? Conclusion: no, it begins at `B`.
+
+- HRLHLHPDF40N (Enterprise Developer 2.1): the unused positions counted in the size of a redefined item are those between the natural boundaries which delimit the item itself. An item of 4 bytes on a boundary of 4 bytes has none.
+- HRLHLHCLANU936: the slack bytes before the item are a `FILLER` before it, outside those boundaries.
+
 <a id="mf-bitwise-operands"></a>
 ## Micro Focus: operands of B-AND, B-OR, B-XOR and B-NOT
 

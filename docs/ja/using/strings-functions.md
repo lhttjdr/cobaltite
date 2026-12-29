@@ -112,3 +112,40 @@ AMOUNT is a number, but the argument of REVERSE has to be of letters or other ch
 ```text
 AB12C3044321
 ```
+
+<a id="names-of-functions"></a>
+
+## プログラムの名前が関数と同じとき
+
+**`REPOSITORY` 段落に `FUNCTION ALL INTRINSIC` があるプログラムは、組込み関数と同じ名前の項目、条件、指標、定数、手続きがあると拒否されます。** この段落に `INTRINSIC` 付きで書いた関数も同じです。マニュアルのページが禁じています（HRLHLHPDF206）。
+
+- 影響があるもの：この段落とこのような名前がある Micro Focus のプログラム。古い版の Cobaltite は、その名前を項目として実行していました。
+- ほかのプログラムには影響しません。この段落がなければ、`RANGE` は普通の名前です。
+
+次のプログラムは以前 `007` を表示しましたが、今は何も実行せずに拒否します：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RANGES.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       REPOSITORY.
+           FUNCTION ALL INTRINSIC.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RANGE PIC 9(3) VALUE 7.
+       PROCEDURE DIVISION.
+           DISPLAY RANGE
+           GOBACK.
+```
+
+```text
+RANGE cannot be a name of the program, as the REPOSITORY paragraph has it as an intrinsic function (HRLHLHPDF206)
+```
+
+項目の名前を変えるか、`FUNCTION` を付けずに使う関数だけを書いてください。次の段落にすると `007` を表示します：
+
+```cobol
+       REPOSITORY.
+           FUNCTION UPPER-CASE INTRINSIC.
+```

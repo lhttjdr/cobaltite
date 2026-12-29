@@ -345,6 +345,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT063` | `unspecified.data.empty-control-literal-mf` | unknown | MF | refuse |
 | `UDT064` | `unspecified.data.octal-literal-mf` | unknown | MF | refuse |
 | `UDT065` | `unspecified.data.static-in-copies-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT069` | `unspecified.data.group-with-items-after-odo-mf` | unknown | MF | refuse |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -845,6 +846,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 默认在执行任何内容之前拒绝，位置是该数据项。`measured` 拒绝，因为 MF 没有可实测的来源。
   - `unguaranteed` 让每个对象或每次调用保留自己的一份，与不写该词时相同，并给出警告。
   - 应该改写成什么：[使用说明](using/methods.md#数据项上的-static)。
+- `UDT069`（MF）：在 `NOODOSLIDE`（默认）下，组内带 `OCCURS DEPENDING ON` 的表之后还有数据项时，把该组作为整体使用的语句看到的组有多长。HRLHLHPDF40F 有两条规则：按最大出现次数，或按当前次数（[依据](../evidence/micro-focus.md#mf-group-with-items-after-odo)）。
+  - 所有级别都拒绝，程序运行之前就报告，因为没有登记任何值。组内的数据项可以逐个使用；使用 `ODOSLIDE` 时组也可以整体使用。
+  - `JSON GENERATE`、`JSON PARSE` 和 `XML GENERATE` 逐个使用组内的数据项，不受影响。
 - `UNC020`（MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
   - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。

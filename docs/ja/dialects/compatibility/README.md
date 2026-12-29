@@ -690,6 +690,35 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 - `java` だけが拒否するもの：節の続きがまだある所の `EXIT SECTION`（HRLHLHPDF907）、`ALTER` で変えられていない名前なしの `GO TO`（HRLHLHPDF909）、`"MF"` 以外の `PERFORM-TYPE`（HRCDRHCDIR53）。
 - HRLHLHPDF60H は認めていないが、実行するもの：英字項目の `NUMERIC` と、数字項目に対する字類名。
 
+### Micro Focus のデータ記述
+
+次の書き方は `check`、`run`、コンパイルしたプログラム、Java が受け付けます。
+
+| 書き方 | 版 | ページ |
+| --- | --- | --- |
+| レベル 78 での、修飾した名前または表の要素（`T(2)`）の `LENGTH OF`、`SIZE OF`、`START OF` | そのオペランドがある版 | HRLHLHPDF40R |
+| レベル 78 での浮動小数点定数の `LENGTH OF` | レベル 20 以降 | HRLHLHPDF40R |
+| `PICTURE` を省き、`VALUE` に文字列を書く | レベル 12 以降 | HRLHLHPDF402 |
+| `COMP` または `COMP-3` の集団の中の英数字項目と編集項目 | すべて | HRLHLHPDF40Q |
+| `FLOAT-SHORT` と `FLOAT-LONG`（`COMP-1` と `COMP-2` と同じ） | その語がある版 | HRLHLHPDF40Q |
+| 浮動小数点定数を持つ、`COMP-1` または `COMP-2` 項目のレベル 88 | すべて | HRLHLHPDF40R |
+| 別のレベル 66 の `RENAMES` | レベル 11 以降 | HRLHLHPDF40L |
+| 表の要素に `FROM` と `TO` で与える `VALUE` | レベル 12 以降 | HRLHLHPDF40R |
+| プログラムの `THREAD-LOCAL-STORAGE SECTION`。`WORKING-STORAGE` と同じ | この節がある版 | HRLHLHPDF304 |
+
+まだ対応していないもの：`ANY LENGTH`、外部浮動小数点項目。メッセージは句または用途を示します。
+
+### Micro Focus のプログラムの構造
+
+次の書き方は、`check`、`run`、コンパイルしたプログラム、Java のどれでも使えます：
+
+- ファイルの最初のプログラムに見出し部または `PROGRAM-ID` がないもの：名前はファイル名です（HRLHLHPDFX01）。2 番目以降のプログラムでは拒否します。
+- 手続き部のないプログラム。何もしません（HRLHLHPDF601）。
+- `FUNCTION` を付けない組込み関数。`REPOSITORY` 段落に `INTRINSIC` 付きでその関数があるか、`FUNCTION ALL INTRINSIC` がある場合です（HRLHLHPDF206）。プログラムに同じ名前の項目、条件、指標、定数、手続きがあれば拒否します。
+- `CURSOR IS` と `CRT STATUS IS` の修飾した名前（HRLHLHPDF205）。
+
+まだ対応していないもの：利用者定義の関数、`ADDRESS OF PROGRAM`、`CHAINING` を使う `CHAIN`、text-name の `EXEC`。
+
 ### Micro Focus のレベル 77 の TYPEDEF
 
 Micro Focus のすべてのバージョンで、レベル 77 の基本項目の `TYPEDEF` はレベル 01 と同じく `check`、`run`、Java が受け付けます。レベル 02 から 49 のものは拒否します（`check.types.typedef-level`）。

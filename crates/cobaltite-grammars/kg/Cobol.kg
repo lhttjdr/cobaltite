@@ -1629,11 +1629,15 @@ def callConvention = %only(MF GC FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
 end
 
 def cursorIs = %except(IBM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF)
-    CURSOR [IS] dataName
+    CURSOR [IS] ( %only(MF) (%at (dataName (OF | IN))) qualifiedDataName    # [MF] A name can be qualified (HRLHLHPDF205).
+    | dataName
+    )
 end
 
 def crtStatusIs = %except(IBM TANDEM ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONXOPEN ICONMF)
-    CRT STATUS [IS] dataName
+    CRT STATUS [IS] ( %only(MF) (%at (dataName (OF | IN))) qualifiedDataName    # [MF] A name can be qualified (HRLHLHPDF205).
+    | dataName
+    )
 end
 
 def xmlSchemaIs = %only(IBM MF>=20)     # [MF] not in 3.0 and 4.0 (lrpdf204, HRLHLHPDF205)
@@ -3456,6 +3460,9 @@ def constantValueClause =
   where private def value =
     [%only(RM) NOT]
     ( NEXT                       # MF
+    # [MF] The operand of LENGTH, SIZE and START is an identifier (HRLHLHPDF40R of 2.1): qualified, or with subscripts.
+    | %only(MF) ((START | LENGTH) [OF] identifiedItem)
+    | %except(MF<20) %only(MF) (SIZE [OF] identifiedItem)
     | START  [OF] dataName       # MF
     | LENGTH [OF] dataName       # MF
     # [MF] From 5.0 (level 20): LENGTH OF a number, SIZE OF, parentheses, EXCLUSIVE OR and NOT. The picture of format 3
@@ -3490,6 +3497,8 @@ def constantValueClause =
         | %only(MF>=24) (B-AND | B-OR | B-XOR | 'B-NOT'))
         [%except(MF<20) %only(MF RM) NOT]
         ( NEXT
+        | %only(MF) ((START | LENGTH) [OF] identifiedItem)
+        | %except(MF<20) %only(MF) (SIZE [OF] identifiedItem)
         | START  [OF] dataName
         | %only(MF RM) (LENGTH [OF] alphanumericLiteral)
         | %except(MF<20) %only(MF RM) ((LENGTH | SIZE) [OF] literal)
@@ -3505,6 +3514,11 @@ def constantValueClause =
       | %at ('+' | '-') numericLiteral       # GNU COBOL: the 2 of 5-2 has the sign.
       )+
     ]
+  end
+
+  # A plain name is a dataName, as in the other dialects.
+  where private def identifiedItem =
+    (%at (dataName (OF | IN | '('))) identifier
   end
 end
 

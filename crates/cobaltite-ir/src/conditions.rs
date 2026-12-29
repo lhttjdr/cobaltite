@@ -555,6 +555,16 @@ impl Lowerer<'_> {
                         }
                         continue;
                     }
+                    // [MF] That of a COMP-1 or COMP-2 item can be a floating-point literal (HRLHLHPDF40R), as its VALUE.
+                    let floating = there.floating_literal(&node).filter(|_| there.kind_of(item).is_ok_and(|k| matches!(k, Kind::Floating(_))));
+                    if let Some(number) = floating {
+                        let value = Operand::Number(number?, 1);
+                        match out.last_mut() {
+                            Some(last) if std::mem::take(&mut range) => last.high = Some(value),
+                            _ => out.push(ConditionValue { low: value, high: None, node, dbcs: false }),
+                        }
+                        continue;
+                    }
                     let of_dbcs = || there.kind_of(item).is_ok_and(|k| matches!(k, Kind::Dbcs(Some(_), ..)));
                     let before = there.dbcs_literals.replace((!quoted || of_dbcs()).then_some(false));
                     let value = if node.is_node_named("cicsValue") { there.cics_value(&node) } else { there.literal(&node) };

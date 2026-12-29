@@ -2677,6 +2677,19 @@ fn at_level<T>(level: Option<&str>, f: impl FnOnce() -> T) -> T {
     out
 }
 
+/// The point UDT069 (HRLHLHPDF40F): Java refuses a group with items after a table with OCCURS DEPENDING ON as `run` does, at the
+/// default and at `unguaranteed`, before anything is translated.
+#[test]
+fn group_with_items_after_a_variable_table_is_refused_as_by_run_udt069_hrlhlhpdf40f() {
+    let data = "01 N PIC 9 VALUE 5.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n 05 Z PIC X.";
+    for level in [None, Some("unguaranteed")] {
+        let program = source("MFPROG", data, "DISPLAY G. STOP RUN.");
+        let errors = at_level(level, || translated_together(&[program], Dialect::MicroFocus)).map(|_| ()).unwrap_err();
+        let place = "not supported: G, as there is something after an OCCURS DEPENDING ON";
+        assert!(errors.iter().any(|e| e.starts_with(place) && e.contains("(UDT069 ") && e.ends_with("no level accepts it)")), "{level:?}: {errors:?}");
+    }
+}
+
 /// The points UDT047 and UDT048 (HRLHLHPDF40R): Java refuses a level 78 constant with NEXT or START OF an item outside
 /// the LINKAGE SECTION and EXTERNAL records, and one with LENGTH OF an item with OCCURS, before anything is translated,
 /// with the refusals `run` gives (`crates/cobaltite-interp/tests/micro_focus.rs`): where the procedure division uses it

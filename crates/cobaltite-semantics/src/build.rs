@@ -131,6 +131,18 @@ fn part(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     })
 }
 
+/// [MF] The name of a program without PROGRAM-ID, if it is the first of its file: "Another way to identify the first source element
+/// defined in a file is with the basename, which is derived from the filename" (HRLHLHPDFX01).
+fn name_by_file(unit: &Rc<Tree>, rules: &Rules) -> Option<String> {
+    let is_mf = rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("MF");
+    if !is_mf || !unit.has_child("programDefinition") {
+        return None;
+    }
+    let start = unit.start_position()?;
+    let base = std::path::Path::new(start.resource_name()?).file_stem()?;
+    Some(base.to_str()?.to_uppercase())
+}
+
 /// `before`: the programs of the file which come before this one. `assigned`: see [`Program::assigned`].
 #[allow(clippy::too_many_arguments)]
 fn program(
@@ -149,6 +161,7 @@ fn program(
     let name = part(unit, "identificationDivision")
         .and_then(|d| first_below(&d, "programName").or_else(|| first_below(&d, "name")).or_else(|| first_below(&d, "valuetypeName")))
         .map(|n| name_of(&n).trim_matches(['"', '\'']).to_string())
+        .or_else(|| (parent.is_none() && before.is_empty()).then(|| name_by_file(unit, rules)).flatten())
         .unwrap_or_default();
     let contained = ["classDefinition", "valueTypeDefinition", "interfaceDefinition"];
     let is_object = contained.iter().any(|n| unit.has_child(n))
@@ -1082,6 +1095,14 @@ impl DataBuilder<'_> {
                 "communicationSection" => self.enter(Section::Communication, &c),
                 // [MF OO COBOL] The data of a class or of each of its objects (HRLHLHOOXT05, 06).
                 "objectStorageSection" => self.enter(Section::WorkingStorage, &c),
+                // [MF] "In a single-threaded environment, thread-local storage behaves exactly as working storage"
+                // (HRLHLHPDF304). Not yet for that of a class or a method.
+                "threadLocalStorageSection" if !self.p.is_object && !self.p.node.is_node_named("methodDefinition") => {
+                    self.enter(Section::WorkingStorage, &c);
+                    for clause in all_below(&c, "externalClause") {
+                        self.p.refused.push((clause, "EXTERNAL cannot be given in the THREAD-LOCAL-STORAGE SECTION (HRLHLHPDF304)".into()));
+                    }
+                }
                 "reportSection" | "screenSection" | "threadLocalStorageSection"
                 | "basedStorageSection" | "constantSection" | "windowSection" => self.enter(Section::Other, &c),
                 // [MF] An XD of the XML syntax describes its file as an FD does, with the records after it
@@ -1923,7 +1944,15 @@ impl DataBuilder<'_> {
                 Err(e) => self.p.issue(Certainty::Unsure, ids::DATA_PICTURE, &s, e.to_string()),
             }
         }
-        let operand = clause("usageClause").and_then(|c| first_below(&c, "usageOperand")).map(|u| name_of(&u));
+        // [MF] "The USAGE IS FLOAT-SHORT clause is equivalent to specifying USAGE IS COMPUTATIONAL-1", and FLOAT-LONG to
+        // COMPUTATIONAL-2 (HRLHLHPDF40Q).
+        let has_other_names = self.micro_focus_types();
+        let usage_name = |operand: &Rc<Tree>| match name_of(operand) {
+            u if has_other_names && u == "FLOAT-SHORT" => "COMP-1".to_string(),
+            u if has_other_names && u == "FLOAT-LONG" => "COMP-2".to_string(),
+            u => u,
+        };
+        let operand = clause("usageClause").and_then(|c| first_below(&c, "usageOperand")).map(|u| usage_name(&u));
         let mut own_usage = operand.as_deref().map(Usage::from_text);
         // COMP1"BINARY": neither cobc 3.2 nor Micro Focus looks at the picture. An item without a USAGE has that of the
         // nearest group with one (RM/COBOL Language Reference 12, p. 141), so COMP-1 of a group is the same for the
@@ -1932,7 +1961,7 @@ impl DataBuilder<'_> {
             .find_map(|i| self.p.items[i].node.child_named("usageClause"))
             .filter(|_| operand.is_none())
             .and_then(|c| first_below(&c, "usageOperand"))
-            .map(|u| name_of(&u));
+            .map(|u| usage_name(&u));
         let is_comp_1 = matches!(operand.as_deref().or(of_group.as_deref()), Some("COMP-1" | "COMPUTATIONAL-1"));
         match self.p.settings.rules.storage.comp_1 {
             Some(cobaltite_rules::Comp1::BinaryShort) if is_comp_1 => {
@@ -2034,6 +2063,17 @@ impl DataBuilder<'_> {
             }
         }
         let inherited = parent.map(|i| self.p.items[i].usage.clone()).filter(|u| *u != Usage::Display);
+        // [MF] An item without a USAGE in a group with one of a number "may be declared with a PICTURE character-string that
+        // describes an alphabetic, alphanumeric, alphanumeric-edited or numeric-edited data item" (HRLHLHPDF40Q), which is
+        // DISPLAY then. For COMP-5 the same page takes an alphanumeric item of 1 to 8 bytes as a number: that stays.
+        let is_micro_focus = cobaltite_rules::options::is_micro_focus(&self.p.settings.rules) && !self.p.settings.acu;
+        let category = picture.as_ref().map(|p| p.category);
+        let is_no_number = matches!(category, Some(Category::Alphabetic | Category::Alphanumeric | Category::AlphanumericEdited | Category::NumericEdited));
+        let inherited = inherited.filter(|u| match u {
+            Usage::Binary | Usage::Packed => !(is_micro_focus && is_no_number),
+            Usage::NativeBinary => !(is_micro_focus && is_no_number && category != Some(Category::Alphanumeric)),
+            _ => true,
+        });
         // HRLHLHPDF40Q: the number of bytes of the group is for its binary items
         // which do not give one.
         if let (Some(Usage::Binary | Usage::NativeBinary), Some(bytes), Some(own)) =
@@ -2222,10 +2262,13 @@ impl DataBuilder<'_> {
                 found.push(record);
                 continue;
             }
+            // [MF] "A 66 level entry may rename another 66 level entry" (HRLHLHPDF40L), one before it: from level 11 on (lrpdf4 of
+            // Server Express 2.2 SP1). Object COBOL 4.1 and Net Express 3.0 have "cannot" alone.
+            let is_allowed = self.micro_focus_types() && self.p.settings.rules.level_of_micro_focus().is_none_or(|level| level >= 11);
             let target = (record + 1..id).find(|&i| {
                 let item = &self.p.items[i];
                 item.name.as_ref() == Some(&name)
-                    && item.level != 66
+                    && (item.level != 66 || is_allowed)
                     && self.p.record_of(i) == record
                     && resolve::qualifies(&self.p.containers(i), &qualifiers)
             });
@@ -2236,7 +2279,12 @@ impl DataBuilder<'_> {
             self.resolved(&name_node, name, target);
             found.push(target?);
         }
-        Some((*found.first()?, *found.last()?))
+        // What a level 66 stands for is what it renames.
+        let renamed = |i: ItemId| match self.p.items[i].level {
+            66 => self.p.items[i].renames,
+            _ => Some((i, i)),
+        };
+        Some((renamed(*found.first()?)?.0, renamed(*found.last()?)?.1))
     }
 
     fn resolved(&mut self, node: &Rc<Tree>, name: String, target: Option<ItemId>) {

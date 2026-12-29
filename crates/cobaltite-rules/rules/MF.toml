@@ -140,6 +140,12 @@ numeric-literals = "micro-focus"
 # is one (HRLHLHCLANU014F004).
 null-arguments = "refused"
 
+# "The PICTURE clause may be omitted for an elementary item when an alphanumeric or national literal is specified in a
+# format 1 VALUE clause" (HRLHLHPDF402 of 2.1): from level 12 (lrpdf4 of Net Express 4.0 and Server Express 4.0). Up to
+# Server Express 2.2 and Net Express 3.1 the clause "must be specified for every elementary item" (lrpdf4).
+[since."level 12".storage]
+picture-from-value = true
+
 # USAGE BIT came with level 14 (lhpdf40q of REUZE Developer 6.0d; not in that of Server Express and Net Express 5.x).
 [since."level 14".storage]
 bit = "packed"
@@ -168,6 +174,7 @@ constant-powers-and-bits = true
 "calls.numeric-literals" = "manual"
 "calls.null-arguments" = "manual"
 "storage.after-variable-table" = "manual"
+"storage.picture-from-value" = "manual"
 "types.constant-logic" = "manual"
 "types.constant-powers-and-bits" = "manual"
 "types.odd-hexadecimal-digits" = "manual"

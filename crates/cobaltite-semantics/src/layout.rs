@@ -150,7 +150,8 @@ impl Layouter<'_> {
             .into_iter()
             .find(|c| node.has_child(c));
         if let Some(c) = odd {
-            self.p.issue(Certainty::Unsure, ids::LAYOUT_LENGTH, &node, format!("the length of {name} is not known: {c} is not supported"));
+            let c = if c == "anyLengthClause" { "ANY LENGTH" } else { "GROUP-USAGE" };
+            self.p.issue(Certainty::Unsure, ids::LAYOUT_LENGTH, &node, format!("the length of {name} is not known: {c} is not supported here"));
             return None;
         }
         if node.child_named("unknown").is_some_and(|u| has_text(&u)) {
@@ -199,6 +200,13 @@ impl Layouter<'_> {
         }
         if let Some(n) = item.value.as_deref().and_then(literal_length).filter(|&n| n > 0) {
             item.picture = Picture::parse(&format!("X({n})"), &PictureSettings::default()).ok();
+            return;
+        }
+        // [MF] "If the literal is national, PICTURE N(length)" (HRLHLHPDF402), with the usage which PIC N has by NSYMBOL.
+        let national = item.value.as_deref().filter(|_| self.rules.micro_focus_types == Some(true)).and_then(|v| v.strip_prefix(['N', 'n'])).and_then(text_in);
+        if let Some(n) = national.map(|t| t.chars().count()).filter(|&n| n > 0) {
+            item.picture = Picture::parse(&format!("N({n})"), &PictureSettings::default()).ok();
+            item.usage = if self.p.settings.n_is_dbcs == Some(true) { Usage::Display1 } else { Usage::National };
         }
     }
 

@@ -1158,7 +1158,7 @@ END PROGRAM M.
 --- items
 A=4 N
 === DAT-028 FLOAT-SHORT has 4 bytes (HRLHLHCLANU941 (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1215,7 +1215,7 @@ END PROGRAM M.
 --- items
 A=8 N
 === DAT-031 FLOAT-LONG has 8 bytes (HRLHLHCLANU941 (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -1604,7 +1604,7 @@ END PROGRAM M.
 --- items
 G=7 A=3 B=4
 === DAT-051 USAGE of a group does not count for a nonnumeric item (HRLHLHPDF40Q (ED 2.1 en))
---- status 0 run no compiled no java no check no graph no
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -2249,8 +2249,8 @@ END PROGRAM M.
 --- out
 --- told
 the length of G is not known
-=== DAT-088 REDEFINES of a SYNC item: with its slack bytes (40N), or without (CLANU936) (HRLHLHPDF40N (ED 2.1 en); HRLHLHCLANU936 (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+=== DAT-088 REDEFINES of a SYNC item begins at the item, not at the slack bytes before it (HRLHLHPDF40N (ED 2.1 en); HRLHLHCLANU936 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
 $SET IBMCOMP
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
@@ -2266,6 +2266,7 @@ IF C = X"00000102" DISPLAY "T" ELSE DISPLAY "F" END-IF
 STOP RUN.
 END PROGRAM M.
 --- out
+T
 === DAT-089 sizes of a signed DISPLAY item with each SIGN clause (HRLHLHPDF40M (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3027,7 +3028,7 @@ END PROGRAM M.
 --- items
 G X Y H R
 === DAT-130 RENAMES of another level 66 (HRLHLHPDF40L (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3472,7 +3473,7 @@ END PROGRAM M.
 --- items
 G N T
 === DAT-156 table VALUE FROM: the elements in turn, to the end (HRLHLHPDF40R (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3488,7 +3489,7 @@ END PROGRAM M.
 --- items
 G T
 === DAT-157 table VALUE FROM TO: only so far (HRLHLHPDF40R (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3504,7 +3505,7 @@ END PROGRAM M.
 --- items
 G T
 === DAT-158 table VALUE FROM with more than one part: the last wins (HRLHLHPDF40R (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3520,7 +3521,7 @@ END PROGRAM M.
 --- items
 G T
 === DAT-159 table VALUE FROM in two dimensions: the inner goes first (HRLHLHPDF40R (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3537,7 +3538,7 @@ END PROGRAM M.
 --- items
 G R T
 === DAT-160 table VALUE FROM: more literals than elements up to TO (HRLHLHPDF40R (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3771,7 +3772,7 @@ F
 --- items
 G T
 === DAT-173 level 88 of a COMP-1 item (HRLHLHPDF40R (ED 2.1 en); HRLHLHPDF402 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -4017,7 +4018,7 @@ ABCD
 --- items
 G C
 === DAT-188 without a picture VALUE makes one of the length of the literal (HRLHLHPDF402 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph no
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -4157,8 +4158,8 @@ END PROGRAM M.
 0004
 --- items
 N G H T
-=== DAT-195 without ODOSLIDE an item after a variable table stays (HRLHLHPDF40F (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+=== DAT-195 without ODOSLIDE an item after a variable table stays, whatever the number of occurrences (HRLHLHPDF40F (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -4168,12 +4169,13 @@ WORKING-STORAGE SECTION.
  02 T PIC X OCCURS 1 TO 5 DEPENDING ON N.
  02 Z PIC X.
 PROCEDURE DIVISION.
-MOVE "ABCDE" TO G MOVE "Z" TO Z MOVE 2 TO N DISPLAY Z MOVE 5 TO N DISPLAY G
+MOVE "A" TO T(1) MOVE "E" TO T(5) MOVE "Z" TO Z MOVE 2 TO N DISPLAY Z MOVE 5 TO N
+DISPLAY T(5) Z
 STOP RUN.
 END PROGRAM M.
 --- out
 Z
-ABCDEZ
+EZ
 --- items
 N G T Z
 === DAT-196 with ODOSLIDE an item after a variable table moves (HRLHLHPDF40F (ED 2.1 en))
@@ -4294,7 +4296,7 @@ END PROGRAM M.
 0008
 0015
 === DAT-203 level 78: LENGTH of an item, of a group and of a qualified name (HRLHLHPDF40R (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -4366,7 +4368,7 @@ END PROGRAM M.
 0001
 0003
 === DAT-206 level 78: START and NEXT in a record of the Linkage Section (HRLHLHPDF40R (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -4395,7 +4397,7 @@ END PROGRAM M.
 --- items
 G X Y Z Z1
 === DAT-207 level 78: NEXT less START OF an item before it in Working-Storage (HRLHLHPDF40R (ED 2.1 en); HRLHLHEXAM0B (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -5256,7 +5258,7 @@ B3
 --- items
 I
 === DAT-252 Thread-Local-Storage is as Working-Storage with one thread (HRLHLHPDF304 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -5450,7 +5452,7 @@ END PROGRAM S.
 END PROGRAM M.
 --- out
 --- told
-the length of P is not known
+ANY LENGTH
 === DAT-262 ANY LENGTH in Working-Storage is refused, as every ANY LENGTH (HRLHLHPDF403 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -5464,7 +5466,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-the length of A is not known
+ANY LENGTH is not supported
 === DAT-263 ANY LENGTH with VALUE is refused, as every ANY LENGTH (HRLHLHPDF402 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -5489,7 +5491,7 @@ END PROGRAM S.
 END PROGRAM M.
 --- out
 --- told
-the length of P is not known
+ANY LENGTH
 === DAT-264 GROUP-USAGE NATIONAL: refused, only for IBM (HRLHLHPDF40V (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 $SET NSYMBOL"NATIONAL"
@@ -5550,7 +5552,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-the length of A is not known
+GROUP-USAGE is not supported
 === DAT-268 GROUP-USAGE BIT: one boolean item (HRLHLHPDF40V (ED 2.1 en))
 --- status 0 run yes compiled no java no check no graph yes
 IDENTIFICATION DIVISION.
@@ -5728,7 +5730,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-the length of A is not known
+USAGE CONDITION-VALUE
 === DAT-279 USAGE DECIMAL, only of .NET and JVM, is refused (HRLHLHPDF40Q (ED 7.0 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -5742,7 +5744,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-the length of A is not known
+USAGE DECIMAL
 === DAT-280 USAGE STRING, only of .NET and JVM, is refused (HRLHLHPDF40Q (ED 7.0 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -5756,7 +5758,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-the length of A is not known
+USAGE STRING
 === DAT-281 USAGE CHARACTER, only of .NET and JVM, is refused (HRLHLHPDF40Q (ED 7.0 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -5770,7 +5772,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 --- told
-the length of A is not known
+USAGE CHARACTER
 === DAT-282 PROPERTY of an item in a program is refused (HRLHLHPDF40H (ED 2.1 en))
 --- status stops run wrong compiled wrong java wrong check wrong graph n/a
 IDENTIFICATION DIVISION.
@@ -6126,7 +6128,7 @@ END PROGRAM M.
 --- items
 A=2 B=4 D=8
 === DAT-298 level 78: LENGTH and START of an element of a table (HRLHLHPDF40R (ED 7.0 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -6155,7 +6157,7 @@ END PROGRAM M.
 --- items
 G H T
 === DAT-299 level 78: START of a name with IN behind an operator (HRLHLHPDF40R (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -6244,7 +6246,7 @@ END PROGRAM M.
 --- items
 L=4
 === DAT-303 level 78: LENGTH of a floating-point literal: sign, digits, point, E and sign (HRLHLHPDF40R (ED 7.0 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -7215,8 +7217,8 @@ END PROGRAM M.
 T
 --- items
 A=9 B=16 D
-=== DAT-361 a table DEPENDING ON within an element of a table DEPENDING ON: the whole group, both full (HRLHLHPDF40F (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+=== DAT-361 a table DEPENDING ON within an element of a table DEPENDING ON: the whole group needs ODOSLIDE (GUID-C0AA0079 (VC 11.0 ja); HRLHLHPDF40F (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -7232,7 +7234,105 @@ MOVE "123456789ABCDEF" TO G DISPLAY G DISPLAY A(2) U(3, 4)
 STOP RUN.
 END PROGRAM M.
 --- out
-123456789ABCDEF
-6F
+--- told
+G, as an OCCURS DEPENDING ON is in another table, which needs ODOSLIDE
+=== DAT-362 a group with an item after a variable table, without ODOSLIDE: the page has two rules for its length (HRLHLHPDF40F (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 5.
+01 G.
+ 02 T PIC X OCCURS 1 TO 5 DEPENDING ON N.
+ 02 Z PIC X.
+PROCEDURE DIVISION.
+MOVE "Z" TO Z MOVE 2 TO N DISPLAY G
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+G, as there is something after an OCCURS DEPENDING ON (UDT069
+=== DAT-363 level 78: LENGTH of an element which the table does not have is refused (HRLHLHPDF40R (ED 7.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 L PIC 9(4).
+LINKAGE SECTION.
+01 G.
+ 02 T PIC X(4) OCCURS 5.
+ 78 A VALUE LENGTH OF T(6).
+PROCEDURE DIVISION.
+MOVE A TO L DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+not supported: A
+=== DAT-364 level 78: START of an element in two dimensions, a subscript which is a constant (HRLHLHPDF40R (ED 7.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 L PIC 9(4).
+78 K VALUE 2.
+LINKAGE SECTION.
+01 G.
+ 02 T OCCURS 3.
+  03 U PIC XX OCCURS 4.
+ 78 A VALUE START OF U(K, 3).
+ 78 B VALUE LENGTH OF U OF T(1, 1).
+PROCEDURE DIVISION.
+MOVE A TO L DISPLAY L
+MOVE B TO L DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+0012
+0002
 --- items
-N K G T A U
+G T U
+=== DAT-365 FLOAT-LONG of a group is that of its items (HRLHLHPDF40Q (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 L PIC 9(4).
+01 G USAGE FLOAT-LONG.
+ 02 A.
+ 02 B.
+01 E PIC 9.99.
+PROCEDURE DIVISION.
+MOVE LENGTH OF G TO L DISPLAY L
+MOVE 2.5 TO B MOVE B TO E DISPLAY E
+STOP RUN.
+END PROGRAM M.
+--- out
+0016
+2.50
+--- items
+G=16 A=8 B=8
+=== DAT-366 RENAMES of a level 66 THRU an item after it (HRLHLHPDF40L (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 A PIC XX VALUE "AB".
+ 02 B PIC X VALUE "C".
+ 02 C PIC XX VALUE "DE".
+ 66 R RENAMES A THRU B.
+ 66 S RENAMES R THRU C.
+PROCEDURE DIVISION.
+DISPLAY S
+STOP RUN.
+END PROGRAM M.
+--- out
+ABCDE
+--- items
+G A B C R S

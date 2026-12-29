@@ -345,6 +345,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT063` | `unspecified.data.empty-control-literal-mf` | unknown | MF | refuse |
 | `UDT064` | `unspecified.data.octal-literal-mf` | unknown | MF | refuse |
 | `UDT065` | `unspecified.data.static-in-copies-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT069` | `unspecified.data.group-with-items-after-odo-mf` | unknown | MF | refuse |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -845,6 +846,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 既定では、何も実行する前にその項目の位置で拒否します。`measured` は MF に実測できる情報源がないので拒否します。
   - `unguaranteed` では、この語がないときと同じく、オブジェクトごと、呼び出しごとのコピーのままになり、警告を出します。
   - 代わりに何を書くか：[使い方](using/methods.md#項目の-static)。
+- `UDT069`（MF）：`NOODOSLIDE`（既定）のとき、`OCCURS DEPENDING ON` の表の後に項目がある集団項目を、全体として使う文から見た長さ。HRLHLHPDF40F には 2 つの規則があります：最大の反復回数、または現在の回数（[根拠](../evidence/micro-focus.md#mf-group-with-items-after-odo)）。
+  - 値が登録されていないので、どのレベルでも、プログラムの実行前に拒否します。集団の中の項目は 1 つずつ使えます。`ODOSLIDE` では集団項目も使えます。
+  - `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` は集団の項目を 1 つずつ使うので、影響を受けません。
 - `UNC020`（MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。

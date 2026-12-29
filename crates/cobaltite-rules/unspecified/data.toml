@@ -234,5 +234,12 @@ values = ["ignored"]
 value = "ignored"
 why = "each object or call keeps its own copy, which the pages of the section tell without an exception; no page of Micro Focus tells whether STATIC is one"
 
+[UDT069]
+name = "unspecified.data.group-with-items-after-odo-mf"
+class = "unknown"
+scope = "MF"
+what = "how long a group is, for a statement which uses it as a whole, when items follow a table with OCCURS DEPENDING ON in it and NOODOSLIDE holds: as with the maximum number of occurrences, or as with the present one"
+searched = "HRLHLHPDF40F of Enterprise Developer 2.1 has both: with NOODOSLIDE a group with the table is \"considered as always having the maximum number of occurrences\", and by its general rules only the part which the item of DEPENDING ON gives is used of a sending group; the pages of ODOSLIDE tell only where the items after the table are; the examples of the books have the table at the end; docs/evidence/micro-focus.md#mf-group-with-items-after-odo"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"

@@ -110,3 +110,40 @@ It shows:
 ```text
 AB12C3044321
 ```
+
+<a id="names-of-functions"></a>
+
+## A name of the program which is that of a function
+
+**A program with `FUNCTION ALL INTRINSIC` in its `REPOSITORY` paragraph is refused if it has an item, a condition, an index, a constant or a procedure with the name of an intrinsic function.** The same holds for a function which the paragraph names with `INTRINSIC`. The page forbids it (HRLHLHPDF206).
+
+- Affected: programs of Micro Focus with such a paragraph and such a name. Older versions of Cobaltite ran them and took the name as that of the item.
+- Other programs are not affected: without the paragraph `RANGE` is a name as any other.
+
+This program showed `007` and is refused now, before anything runs:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RANGES.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       REPOSITORY.
+           FUNCTION ALL INTRINSIC.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 RANGE PIC 9(3) VALUE 7.
+       PROCEDURE DIVISION.
+           DISPLAY RANGE
+           GOBACK.
+```
+
+```text
+RANGE cannot be a name of the program, as the REPOSITORY paragraph has it as an intrinsic function (HRLHLHPDF206)
+```
+
+Give the item another name, or name only the functions which the program uses without the word `FUNCTION`. With this paragraph it shows `007`:
+
+```cobol
+       REPOSITORY.
+           FUNCTION UPPER-CASE INTRINSIC.
+```

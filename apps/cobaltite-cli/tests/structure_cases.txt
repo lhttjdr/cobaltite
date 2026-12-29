@@ -8,7 +8,7 @@ RAN
 --- items
 program:M
 === STR-002 no Identification Division: the name is that of the file (HRLHLHPDFX01 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph no
+--- status 0 run yes compiled yes java yes check yes graph yes
 DATA DIVISION.
 WORKING-STORAGE SECTION.
 01 A PIC X VALUE "A".
@@ -19,7 +19,7 @@ A
 --- items
 program:M data:M/A=1
 === STR-003 a program of sentences alone (HRLHLHPDF601 (ED 2.1 en); HRLHLHPDFX01 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph no
+--- status 0 run yes compiled yes java yes check yes graph yes
 DISPLAY "ONE".
 DISPLAY "TWO" STOP RUN.
 --- out
@@ -647,7 +647,7 @@ PROCEDURE DIVISION.
 DISPLAY "RAN" STOP RUN.
 --- out
 --- told
-M has no PROCEDURE DIVISION
+is not a program, as it has no PROGRAM-ID
 === STR-038 all four divisions, each with its header (HRLHLHPDF101 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -663,7 +663,7 @@ A
 --- items
 program:M data:M/A=1
 === STR-039 a program without a Procedure Division does nothing (HRLHLHPDF601 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -849,7 +849,7 @@ END FUNCTION F.
 --- out
 0024
 === STR-046 no header before the Environment Division as the first one (HRLHLHPDF201 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 CONFIGURATION SECTION.
 SPECIAL-NAMES.
 DECIMAL-POINT IS COMMA.
@@ -861,7 +861,7 @@ IF A = 1,5 DISPLAY "T" STOP RUN.
 --- out
 T
 === STR-047 no header before the Configuration Section as the first thing (HRLHLHPDF202 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 SPECIAL-NAMES.
 DECIMAL-POINT IS COMMA.
 DATA DIVISION.
@@ -2303,7 +2303,7 @@ STOP RUN.
 END PROGRAM M.
 --- out
 === STR-129 CURSOR and CRT STATUS with qualified items (HRLHLHPDF205 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 ENVIRONMENT DIVISION.
@@ -2458,7 +2458,7 @@ END PROGRAM S.
 END PROGRAM M.
 --- out
 === STR-137 REPOSITORY without an entry, and with the intrinsic functions (HRLHLHPDF202 (ED 2.1 en); HRLHLHPDF206 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 ENVIRONMENT DIVISION.
@@ -2479,7 +2479,7 @@ END PROGRAM S.
 --- out
 A
 === STR-138 REPOSITORY with two entries (HRLHLHPDF202 (ED 2.1 en); HRLHLHPDF206 (ED 2.1 en))
---- status 0 run no compiled no java no check no graph yes
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 ENVIRONMENT DIVISION.

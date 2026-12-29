@@ -28,6 +28,8 @@ What a source of Micro Focus consists of: its programs with their divisions, sec
 ## Decisions
 
 - **An entry of comments ends with its line in free format**, and in fixed format with the next word in area A (HRLHLHPDFX01).
+- **The first program of a file without PROGRAM-ID has the name of the file**, without its extension, in upper case (HRLHLHPDFX01). A program without a Procedure Division does nothing (HRLHLHPDF601).
+- **A function without the word FUNCTION** needs its name with INTRINSIC, or ALL INTRINSIC, in the REPOSITORY paragraph of the program or one around it (HRLHLHPDF206). The program cannot have an item, condition, index, constant or procedure of that name then: it is refused.
 - **MEMORY SIZE and SEGMENT-LIMIT are documentary.** Segment-numbers from 50 on are not: an independent segment gets its altered `GO TO` back when control comes from another one (HRLHLHSEGM01S008F001).
 - **HIGH-VALUE and LOW-VALUE follow the program collating sequence**, and where characters share the last or first position, the last or first of them is it (HRLHLHPDF205).
 
@@ -37,6 +39,7 @@ What a source of Micro Focus consists of: its programs with their divisions, sec
 | --- | --- |
 | Divisions in another order, statements behind an end marker, a prototype behind a program | the parser, before anything runs |
 | An alphabet with a character twice, or with a number outside 1 to 256; signs which a currency string or a PICTURE SYMBOL cannot have | `check` and the three ways |
+| A program without PROGRAM-ID which is not the first of its file | `run`, compiled and Java, at its first word (HRLHLHPDFX01) |
 | A name which is not unique, a wrong qualifier, a name of another program | where it is used |
 
 ## Known limits
@@ -44,6 +47,6 @@ What a source of Micro Focus consists of: its programs with their divisions, sec
 - Unsettled: whether a RECURSIVE program without a Local-Storage Section can call itself. HRLHLHPDFX02 allows it, and HRLHLHPDF306 of version 11.0 does not. Such a program is refused.
 - RECURSIVE where HRLHLHPDFX02 forbids it is executed, if the program has a Local-Storage Section: in a contained program, in a program which contains another, and in an INITIAL one.
 - PROGRAM-ID with AS: the outside name is not found, and the inside one is, against HRLHLHPDFX02.
-- Not yet, and refused: programs without an Identification Division, functions of the user, SYMBOLIC and collating sequences of EBCDIC, currency strings in Java, switches of several programs in compiled programs and in Java, ADDRESS OF PROGRAM, CHAIN with CHAINING, EXEC of a text-name.
+- Not yet, and refused: functions of the user, SYMBOLIC and collating sequences of EBCDIC, currency strings in Java, switches of several programs in compiled programs and in Java, ADDRESS OF PROGRAM, CHAIN with CHAINING, EXEC of a text-name.
 - Not yet found, and executed: end markers with a wrong name or without one, two contained programs of one name, numbers outside their range in SYMBOLIC CHARACTERS, CLASS, SEGMENT-LIMIT and segment-numbers, and the other rows of state `defect` whose expected result is a refusal.
 - Definitions of classes, interfaces, delegates, enumerations and value types, their constraints and attributes, XML-SCHEMA, and qualified names of screens and reports are on the list of open forms.

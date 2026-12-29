@@ -146,7 +146,9 @@ fn flatten(node: &Rc<Tree>, out: &mut Vec<Piece>) {
     let operand = ["literal", "numericLiteral", "integer", "alphanumericLiteral", "identifier", "constant", "dataName"];
     if let Some(name) = node.name().filter(|n| operand.contains(n)) {
         let is_name = matches!(name, "identifier" | "constant" | "dataName") || first_below(node, "integerConstant").is_some();
-        out.push(Piece::Operand { text: text_of(node), figurative: first_below(node, "figurativeConstant").is_some(), is_name });
+        // With its spaces, which part the names of a qualified one: see [`named_item`].
+        let text = if name == "identifier" { node.program_text().trim().to_string() } else { text_of(node) };
+        out.push(Piece::Operand { text, figurative: first_below(node, "figurativeConstant").is_some(), is_name });
     } else if node.is_token() {
         let text = text_of(node);
         if !text.is_empty() {
@@ -336,7 +338,7 @@ fn integer(text: &str) -> Option<i64> {
 }
 
 /// LENGTH OF a literal: the bytes of characters, or the digits of a number
-/// without its sign and point.
+/// without its sign and point; one of floating point counts these too.
 fn length(text: &str, odd: OddDigits) -> Option<i64> {
     let quote = text.chars().next()?;
     if matches!(quote, '"' | '\'') {
@@ -358,7 +360,22 @@ fn length(text: &str, odd: OddDigits) -> Option<i64> {
     }
     let number = text.trim_start_matches(['+', '-']);
     let digits = number.bytes().filter(u8::is_ascii_digit).count();
-    // Not one of floating point.
+    // One of floating point: "a sign character (whether specified or not), the digits of the mantissa and exponent (excluding
+    // leading zeroes), the decimal point, the E or e character, and the exponent sign (whether specified or not)"
+    // (HRLHLHPDF40R of 7.0). No page tells whether a mantissa or an exponent of zeros alone has a digit left.
+    if let Some((mantissa, exponent)) = number.split_once(['E', 'e']) {
+        let digits_of = |part: &str| {
+            let digits: String = part.chars().filter(char::is_ascii_digit).collect();
+            Some(digits.trim_start_matches('0').len()).filter(|&n| n > 0)
+        };
+        let has_point = mantissa.contains(['.', ',']);
+        let is_number = |part: &str| part.bytes().all(|b| b.is_ascii_digit() || matches!(b, b'.' | b','));
+        let exponent = exponent.trim_start_matches(['+', '-']);
+        if !has_point || !is_number(mantissa) || !is_number(exponent) {
+            return None;
+        }
+        return Some((4 + digits_of(mantissa)? + digits_of(exponent)?) as i64);
+    }
     (digits > 0 && number.bytes().all(|b| b.is_ascii_digit() || matches!(b, b'.' | b','))).then_some(digits as i64)
 }
 
@@ -388,18 +405,16 @@ pub(crate) fn after_layout(p: &mut Program) {
             relative[j].or_else(|| integer(&p.constants[j].value).map(Number::plain))
         };
         let length = |n: &str| {
-            let mut named = p.items.iter().filter(|item| item.name.as_deref() == Some(n));
-            let is_table = named.next().filter(|_| named.next().is_none()).is_some_and(|item| item.occurs.is_some());
-            met_table.set(met_table.get() || is_table);
+            let is_whole_table = named_item(p, n).is_some_and(|f| p.items[f.item].occurs.is_some() && f.subscripts.is_empty());
+            met_table.set(met_table.get() || is_whole_table);
             item_length(p, n, &[])
         };
         let offset = |name: Option<&str>| {
             let found = match name {
                 Some(n) => {
-                    let mut named = p.items.iter().enumerate().filter(|(_, item)| item.name.as_deref() == Some(n));
-                    let (id, _) = named.next().filter(|_| named.next().is_none())?;
-                    let (layout, record) = known_offset(p, id)?;
-                    Some(Number { record, n: i64::try_from(layout.offset).ok()? })
+                    let found = named_item(p, n)?;
+                    let (layout, record) = known_offset(p, found.item)?;
+                    Some(Number { record, n: i64::try_from(layout.offset.checked_add(found.after_first(p)?)?).ok()? })
                 }
                 None => next(p, &p.constants[i].node),
             };
@@ -526,8 +541,9 @@ fn without_literals(text: &str) -> String {
 /// all the same.
 fn known_offset(p: &Program, id: crate::ItemId) -> Option<(crate::Layout, Option<crate::ItemId>)> {
     let mut record = id;
-    while let Some(parent) = p.items[record].parent {
-        record = parent;
+    // A record which redefines another starts where that one does.
+    while let Some(before) = p.items[record].parent.or(p.items[record].redefines) {
+        record = before;
     }
     let item = &p.items[id];
     let is_counted = p.items[record].section == crate::Section::Linkage || p.items[record].external;
@@ -608,19 +624,83 @@ pub(crate) fn refuse_wrong_date(p: &mut Program) {
     }
 }
 
+/// What a name after `LENGTH OF`, `SIZE OF` or `START OF` stands for, see [`named_item`].
+struct Named {
+    item: crate::ItemId,
+    /// The outermost table first. Empty without subscripts.
+    subscripts: Vec<u64>,
+}
+
+impl Named {
+    /// The bytes from the first occurrence of the item to the one of the subscripts. `None` if one is out of its table.
+    fn after_first(&self, p: &Program) -> Option<u64> {
+        let tables = tables_of(p, self.item);
+        self.subscripts.iter().zip(tables).try_fold(0u64, |sum, (&n, table)| {
+            let layout = p.items[table].layout?;
+            let before = n.checked_sub(1).filter(|_| n <= layout.occurrences)?;
+            sum.checked_add(before.checked_mul(layout.size)?)
+        })
+    }
+}
+
+/// The items with OCCURS which `id` is in, itself too, the outermost first.
+fn tables_of(p: &Program, id: crate::ItemId) -> Vec<crate::ItemId> {
+    let mut tables: Vec<_> = std::iter::successors(Some(id), |&i| p.items[i].parent).filter(|&i| p.items[i].occurs.is_some()).collect();
+    tables.reverse();
+    tables
+}
+
+/// The one item which `reference` names, in upper case: a name, its qualifiers (`X OF G IN H`; those between can be left
+/// out) and its subscripts, integers or constants with one. `None` if there is none or more than one, or if the subscripts
+/// are of another kind or not as many as the tables which it is in.
+fn named_item(p: &Program, reference: &str) -> Option<Named> {
+    let (names, subscripts) = match reference.split_once('(') {
+        Some((names, rest)) => (names, Some(rest.trim_end().strip_suffix(')')?)),
+        None => (reference, None),
+    };
+    let mut words = names.split_whitespace();
+    let name = words.next()?;
+    let mut qualifiers = Vec::new();
+    while let Some(word) = words.next() {
+        if !matches!(word, "OF" | "IN") {
+            return None;
+        }
+        qualifiers.push(words.next()?.to_string());
+    }
+    let is_qualified = |id: crate::ItemId| crate::resolve::qualifies(&p.containers(id), &qualifiers);
+    let mut named = (0..p.items.len()).filter(|&i| p.items[i].name.as_deref() == Some(name) && is_qualified(i));
+    let item = named.next().filter(|_| named.next().is_none())?;
+    let number = |word: &str| {
+        let constant = || p.constants.iter().rfind(|c| c.name == word).and_then(|c| integer(&c.value));
+        integer(word).or_else(constant).and_then(|n| u64::try_from(n).ok())
+    };
+    let subscripts = match subscripts {
+        None => Vec::new(),
+        Some(text) => {
+            let numbers: Option<Vec<u64>> = text.split([' ', ',', '\n', '\t']).filter(|w| !w.is_empty()).map(number).collect();
+            numbers.filter(|n| n.len() == tables_of(p, item).len())?
+        }
+    };
+    Some(Named { item, subscripts })
+}
+
 /// What `LENGTH OF` or `SIZE OF` the item `n` gives, once it is laid out: the bytes of the one item of that name, but
 /// not of one of the groups `open`, which are not complete (what is below them and not open is). That of an item
 /// with OCCURS (but with ACU), or of one whose size varies, is not worked out.
 pub(crate) fn item_length(p: &Program, n: &str, open: &[crate::ItemId]) -> Option<i64> {
-    let mut named = p.items.iter().enumerate().filter(|(_, item)| item.name.as_deref() == Some(n));
-    let (id, item) = named.next().filter(|_| named.next().is_none())?;
+    let found = named_item(p, n)?;
+    let (id, item) = (found.item, &p.items[found.item]);
     if open.contains(&id) {
         return None;
     }
+    // Subscripts out of the table name no storage.
+    found.after_first(p)?;
     let layout = item.layout.filter(|l| !l.moves)?;
     // With ACU that of a table is the whole table (GUID-E09B1605, "LENGTH OF 式").
     let times = match item.occurs {
         None => 1,
+        // "The size of the storage allocated for identifier-1", which is one occurrence with subscripts.
+        Some(_) if !found.subscripts.is_empty() => 1,
         Some(o) if p.settings.acu && !o.variable => o.max?,
         Some(_) => return None,
     };

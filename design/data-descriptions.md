@@ -43,24 +43,32 @@ Working-Storage gets its first values once and keeps them between calls. Local-S
 
 - **SYNCHRONIZED without IBMCOMP is documentary** (HRLHLHPDF40N). RIGHT and no word are one thing, LEFT has no effect.
 - **VALUE is never justified, blanked or edited by its item**, if it is a text (HRLHLHPDF40R).
+- **VALUE with FROM gives the literals in turn**, the innermost subscript first, up to TO or the last element; of two parts for one element the last holds, and an element without a part is as one without VALUE (HRLHLHPDF40R).
+- **The Thread-Local-Storage Section is the Working-Storage Section**, as there is one thread (HRLHLHPDF304); EXTERNAL is refused in it. That of a class or a method is not done yet.
+- **A redefinition of a SYNCHRONIZED item begins at the item.** The slack bytes before it are a FILLER outside the boundaries which delimit it (HRLHLHPDF40N, HRLHLHCLANU936; [search record](../docs/evidence/micro-focus.md#mf-sync-redefined)).
 - **A group with a table DEPENDING ON has the length of the occurrences in use** as a sending item; as a receiving one the longest length, if the group has the item of DEPENDING ON itself (HRLHLHPDF40F, General Rules of Format 2, marked ANS85, and HRLHLHCLANU020). The sentence of the same page for NOODOSLIDE, that such groups "are considered as always having the maximum number of occurrences", is about the place of the items behind the table: it goes on "and therefore the position of the data items following the table is not changed".
 - **SET of a condition-name to TRUE places the literal as VALUE does** (HRLHLHPDFC03, HRLHLHPDF40R): JUSTIFIED does not count.
 - **A table DEPENDING ON gets first values in all its occurrences**, whatever the number is at first (HRLHLHPDF40R).
 - **A pointer of Working-Storage without a VALUE has the bytes of DEFAULTBYTE** (HRLHLHCPRO01U052). That it is NULL is marked ISO2002 (HRLHLHPDF40R), and `ISO2002"2"` adds it (HRCDRHCDIR3V); the default is `NOISO2002`.
 - **BLANK WHEN ZERO is effective with asterisks**: BWZSTAR is the default (tzv1742953130986). HRLHLHPDF404 has zero suppression override the clause, and does not name the directive.
+- **LENGTH, SIZE and START in a level 78 take an identifier** (HRLHLHPDF40R): qualified, or with subscripts which are integers or constants, and then it is that element. A subscript out of its table leaves the constant without a value.
+- **An item in a COMP or COMP-3 group whose picture is no number is DISPLAY** (HRLHLHPDF40Q). In a COMP-5 group an item of 1 to 8 X stays a number, as the same page has it.
+- **VALUE with a text gives the PICTURE which is left out**, from level 12 on (HRLHLHPDF402).
 
 ## Refusals
 
 | What | Where |
 | --- | --- |
 | USAGE NATIONAL and literals `N""` and `NX""` with Micro Focus | `crates/cobaltite-ir/src/national.rs`: the manuals do not tell how the items are shown and compared |
-| START and NEXT of level 78 outside of the Linkage Section and EXTERNAL records | where the constant is used: no page tells how far apart the records are. NEXT less START OF an item before it does not depend on that and is refused too, a defect |
+| START and NEXT of level 78 outside of the Linkage Section and EXTERNAL records | where the constant is used: no page tells how far apart the records are. NEXT less START OF an item before it in the same record, or in one which it redefines, does not depend on that and has a value |
+| A group with items after a table with DEPENDING ON, as a whole, with NOODOSLIDE | where a statement uses the group: HRLHLHPDF40F has two rules for its length, [UDT069](../docs/unspecified-behaviour.md#registered-points), at every level |
+| A group with a table DEPENDING ON within another table, as a whole, with NOODOSLIDE | where a statement uses the group: it needs ODOSLIDE (GUID-C0AA0079) |
 | Offsets behind COMP-1, COMP-2 or a pointer with SYNCHRONIZED and IBMCOMP | where the item is used: the pages tell that bytes can be added, not how many (HRLHLHCLANU941, HRLHLHCLANU944) |
 
 ## Known limits
 
-- Unsettled, as the pages do not agree or do not say it: whether a redefinition of a SYNCHRONIZED item has its slack bytes (HRLHLHPDF40N) or not (HRLHLHCLANU936); whether an external floating-point item can have a VALUE (HRLHLHPDF40R) or not (HRLHLHPDF40G). The first is executed and is not a registered point yet, the last is refused.
-- Not yet: UTF-8 items, DYNAMIC LENGTH, ANY LENGTH, external floating-point items, table VALUE with FROM, FLOAT-SHORT and FLOAT-LONG, pointers to events, monitors, mutexes and semaphores. They are refused.
+- Unsettled, as the pages do not agree or do not say it: whether an external floating-point item can have a VALUE (HRLHLHPDF40R) or not (HRLHLHPDF40G). It is refused.
+- Not yet: UTF-8 items, DYNAMIC LENGTH, ANY LENGTH, external floating-point items, pointers to events, monitors, mutexes and semaphores. They are refused.
 - An older level of the dialect takes what later editions added to level 78, to USAGE and with CONSTANT; the rows with `MF:VC-2.1` say which.
 - The rows of state `defect` in the table: valid entries which are refused, and entries which the pages forbid and which are executed.
 - PROPERTY, CUSTOM-ATTRIBUTE, VOLATILE, the class forms of USAGE and the entries of classes are on the list of open forms.
