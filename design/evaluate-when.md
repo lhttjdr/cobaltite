@@ -105,6 +105,11 @@ pub fn known(statement: &Tree, operations: &[&Operation], operation: usize, whic
 - **Everything whose answer is `Once` can be held**, also where two items of LINKAGE only might be one. No valid program meets the internal error of section 5 (WHN-138, 140), and where they are one the result is right (WHN-139), and STRING, UNSTRING and INSPECT do not refuse a function with decimals any more (WHN-141).
 - A user function in a subscript is called once; what it returns is held in an item with the description of its RETURNING item.
 - A part with a length is copied alone, as a parameter can be shorter than its description says.
+- **A copy has the longest size which is known before the run, and nothing is cut.** That is the size of the item, or the length of the part if that is a literal and longer (WHN-182). A part of a LINKAGE item can be longer in the run, as it can go on behind the item (Micro Focus, `can_leave_item` of the part). Then the run stops when the copy is taken, before any receiver is changed: `not supported yet: L(1:4) is longer than the copy of 1 characters which this statement needs of it` (WHN-181).
+  - It counts for each copy of bytes, that of an argument too (WHN-185).
+  - The looks at the place come first: start and length, is it given, the end of the storage (WHN-183). Then the size of the copy, and then the looks at the bytes.
+  - The part in the copy starts at 1 and does not leave it, so `can_leave_item` is not set there.
+  - A Java variable has no fixed size, but Java stops there too, with the same words.
 - **The first operation reads the sender where it is**: nothing is changed yet.
 - **GnuCOBOL holds no plain sender**: it reads it again for each receiver (WHN-130, 145). It holds one with a subscript or with reference modification.
 - **The check of shared storage (URR061) keeps the original place.** The lowerer remembers of which item a hidden one is the copy; `Operation::Shares` compares that place, with the held subscript, and not the copy. A receiver whose subscript an earlier operation of the same MOVE changes is looked at when its turn comes, as within one operation.
@@ -176,7 +181,7 @@ What `known` answers:
 
 - **Of several lines the latest moment counts**, in the order `Before`, `Filled`, `Evaluated`, `Turn`.
 - **No look comes before that of an operand which `run` uses earlier.** The order is the sender, then the receivers as the operations store them. If the sender is `Filled`, a receiver which would be `Before` is `Filled` too, and its look stands behind that of the sender (WHN-169). A receiver behind one with a `Turn` is looked at in its own turn (WHN-170). At the same moment the looks stand in that order.
-- **A user function counts as a change** of what it can reach, as in step 2 of section 5. In `MOVE F(I) TO T(I)` the place of T(I) is known after F (WHN-168). A look never calls a function: it uses the value which the operation got.
+- **A user function counts as a change** of what it can reach, as in step 2 of section 5. In `MOVE F(I) TO T(I)` the place of T(I) is known after F; that MOVE is refused (WHN-168). A look never calls a function: it uses the value which the operation got.
 - **`known` needs no rules and does not ask `wanted`.** It reads the finished operations: a hidden item is filled by the first of them, and what each changes comes from `operands`. A sender which is not held and which an earlier operation changes was `Late` for the lowerer, else it would be held. So it cannot say something else than what the lowerer did.
 - **A plain sender of GnuCOBOL which one operation reads again for each receiver**: `Which::Sent` is its first reading, before the first receiver of the operation. For the reading at receiver n the caller asks with `Which::Receiver(n)` and the place of the sender: the answer is that `Turn` if an earlier receiver changes the place, or its bytes for `Look::Bytes`, and else that of the first reading. Whether an operation reads again tells `Operand::is_read_again`, which Java asks already (WHN-175).
 - **At a turn the order is that of `run`:** given, reach, subscript, and then known and defined. A program without its parameter stops for the parameter, not for a subscript in it (WHN-161).
@@ -218,6 +223,7 @@ What falls away with MOVE:
 | Where | What | Why |
 | --- | --- | --- |
 | MOVE, MF and IBM | A MOVE of several operations changes the sender, and a later one moves its characters to an item which starts behind its first byte and within it (WHN-100). Refused today too | Characters go one by one there, and what is there then is sent: no copy has that |
+| MOVE, STRING, UNSTRING and INSPECT, MF; at run time | A copy is needed of a part of a LINKAGE item which is longer than the item, with a length which only the run knows (WHN-181, 185) | The copy has a size known before the run. "Not yet" |
 | Java | TRUNC"ACU" with COMP-5 | As now, the rule `run.comp-5-moves` |
 | Java | A function which goes to RETURN-CODE and to an edited item, or one in floating point, whose place RETURN-CODE tells (WHN-173) | Java has no variable for such a result. It ran before, with a wrong result. Message: `MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it` |
 
@@ -238,6 +244,7 @@ ISO 1985 and GC run WHN-100, as WHN-143.
 - Another result: MOVE to receivers of several kinds (all dialects), TRUNC"ACU" (MF). Also WHN-177 with `URR061=unguaranteed` (IBM): the held bytes are sent, "11234 ", and not what is in the storage at that time, "11111 ".
 - Runs now, was refused or stopped: WHN-010, 019, 092 to 097, 102, 103, 127, 128 with `unguaranteed`, 141, 143, 147, 155, 156, 158, 171; in Java also 162, NUM-529 and NUM-580.
 - **Stops now, ran before: WHN-091**, `MOVE X TO I G C(I)` where X is PIC 9 and on C(1), with URR061 (MF, IBM). With BYTE-MODE-MOVE also WHN-180, only where a CALL or an address makes sender and receiver overlap (MF). In Java also WHN-173. The guide names the three.
+- **Stops though a part behind the end of a LINKAGE item is accepted elsewhere: WHN-181 and 185** (MF). The page `move-subscripts.md` and the part on SSRANGE in `docs/using/directives.md` (en, zh, ja) tell it with the message and the way out, which a test runs: one MOVE for each receiver (WHN-184), or a literal as the length.
 - With the looks at a turn, which come with [calls.md](calls.md): Java runs WHN-150, 151 and 153, stops for WHN-152 and 175, where `run` stops already, and has the message of `run` for WHN-170.
 
 A program without a dependent operand keeps its operations as they are. The list of results of run ([three-ways.md](three-ways.md)) shows it.
@@ -245,7 +252,9 @@ A program without a dependent operand keeps its operations as they are. The list
 ## 10. Known limits
 
 - Statements with the answer `Unasked` find their operands as their operations do, and a result can be wrong where one of them becomes several operations. Each gets its answer with its page and its rows; until then nothing of it is changed or refused.
-- No operation calls a user function yet, so `Evaluated` does not come up and nothing counts as changed by one. The place for it is one function in `when.rs` which `operands` and `known` ask; WHN-168 is tested as a refusal until then.
+- No operation calls a user function yet, so `Evaluated` does not come up and nothing counts as changed by one. The place for it is one function in `when.rs` which `operands` and `known` ask.
+- `MOVE F(I) TO T(I)`, where F can change I, is refused: WHN-168 has the words of MUF-279, whose test is that of both.
+- A copy of a part which is longer than its item in the run: WHN-181 and 185.
 - An argument of a user function is not `Sent`: arguments are found from left to right, and one BY REFERENCE is the storage itself. It gets a `Role` and a `Which` of its own with user functions.
 - Whether an operand depends on what is changed is asked of the addresses, with the limits of [string-subscripts.md](string-subscripts.md#known-limits).
 - A user function which is sent is evaluated before the subscript of a receiver (WHN-168, MUF-132). One in the subscript of a receiver is evaluated at the turn of that receiver; what it changes there for later receivers has no rows, as user functions are refused.
@@ -266,3 +275,4 @@ A program without a dependent operand keeps its operations as they are. The list
 - These have their test with `run` and compiled programs, and stay `defect` for Java until the looks go to their turn: WHN-150 to 153, 170 and 175. WHN-160 and 161 are right already and stay so.
 - With WHN-141 the row SSC-030, its test in `string_subscripts.rs`, the line in `docs/using/string-subscripts.md` (en, zh, ja), and in [string-subscripts.md](string-subscripts.md) the refusal and the first known limit change in the same commit.
 - With WHN-177 two pages (en, zh, ja) get the exception from "each step takes what is in the storage at that time": `docs/using/overlapping-operands.md`, under "Go on with the steps in order", and the line on `URR061` in `docs/unspecified-behaviour.md`. It is a MOVE to receivers of several kinds, one of which can change the sender: what is sent is that of the start. The value of the point stays `in-order`.
+- WHN-181 to 185 need parts which can go behind their LINKAGE item (`can_leave_item`), and WHN-168 the refusal MUF-279. Their tests come with the tree that has both; without `can_leave_item` each such part ends with its item, and no copy is too short.
