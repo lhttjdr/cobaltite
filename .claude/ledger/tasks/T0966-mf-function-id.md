@@ -41,6 +41,7 @@ FUNCTION-ID programs (127OAGyIpSHVoLyIEU01sA, HRLHLHEXAM05): research first (sin
   - SIGN of a group was more than the message: PIC 9(4) and PIC X(4) in such a group were refused though alike. `is_same` in prototypes.rs compares the sign of signed items only now (HRLHLHPDF40M), also for call prototypes; MUF-041, 042.
   - micro_focus_prototypes, examples of calls.md: red on the base alone too (base2.txt).
   - MUF-306 names a numeric item only, not a numeric-edited one: NUMERIC is not asked of an edited item.
+- 2026-12-30 02:12 runtime-engineer: test of a CALL with a prototype and SIGN of a group (micro_focus_prototypes), signed item in the groups of MUF-042, page in MUF-041; r12.txt; patch and commit-message.txt beside it.
 
 ## Time
 
@@ -337,3 +338,5 @@ T0966 slice 1, changed design rows (`git diff 8bd0463bb -- design/`): **RETURN**
 4. **From a page or rule, correct:** 304 (HRLHLHPDFA02, literally, also VC 2.3 U2 ja), 305 (HRLHLHPDF60C with HRLHLHCLANU045F004), 306 (HRLHLHPDF60H is even more direct: a function "must reference an alphanumeric or national function"; quote it), 307, 308 and 309 (HRLHLHPDFC07), 310, 311 (bit 10, HHMXCHMIXL19). 015 follows the REPOSITORY rule; small: it lacks the TRIM page its test names (GUID-9DE0BF67), and `check` is `n/a` although it now has a refusal.
 5. **From the program:** 021 (PM decision; honest as "not yet", no page excludes it) and 281 (point 1). 029 is right as `defect`: the expected result was kept, not bent. The three dialect rules change no expected result; I did not recheck their pages. Slice 1 has 97 rows, as stated.
 Outside the changed rows (does not count): the page says "Slice 1 is built", but MUF-298 of slice 1 is still `no-test`.
+
+- 2026-12-30 02:13 PM: design rows changed with the code: reviewer acc22b81c345f1f09, all settled but MUF-042, corrected as he asked (signed item in both groups).

@@ -346,3 +346,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 02:10	T0886	pass	code	a9309021332d35963	patches of 02:09	
 2026-12-30 02:10	T0886	submit	unit	afde0684d071ea0c8	t10, t11: six reds green, call_cases 841/841	
 2026-12-30 02:11	T0966	pass	code	ab9b595b79d78229a	patch of 02:10	
+2026-12-30 02:11	T0886	return	unit	aaaafc39e35f158cb	dialect_questions: own questions for a dialect in taking.rs and calls.rs	code
+2026-12-30 02:12	T0966	submit	unit	ac6940401f71b0696	user_function_cases 21/21, prototypes 43/44, three_ways 0 differ	

@@ -11,7 +11,7 @@ worktree: ../koopa-rs-comma298
 branch: comma298
 depends: [T1157]
 claims: []
-progress: 30
+progress: 75
 batch: 298
 ---
 
@@ -166,6 +166,7 @@ Japanese, section:
 
 ## Log
 
+- 2026-12-30 02:13 runtime-engineer: code, 41 programs, tests and docs written, t1157-blank (c5ff6e98f) merged (5d44eeff6). Gap of the design found by DAT-594: a source which is no program is read again as a copybook, without the dialect, so `99., VALUE "12."` of GC was taken; now both parsers give `PictureEnd` to every parse (`with_picture_end`). Suites with golden full running.
 - 2026-12-30 01:45 runtime-engineer: code started on comma298 (fdb06b3fb).
 - 2026-12-30 01:28 Return 3 worked in: CR, DB, a fixed trailing sign and P before the last symbol.
 - 2026-12-30 01:26 Return 2 worked in: the symbol stays only in a valid picture, decided by `picture::string_of`; guide; T1157 first.
