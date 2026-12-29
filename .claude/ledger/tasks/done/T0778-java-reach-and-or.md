@@ -1,7 +1,7 @@
 ---
 id: T0778
 title: Java - a parameter the first program did not get ends the run although AND/OR leaves its comparison out
-state: planned
+state: dropped
 priority: medium
 owner: runtime-engineer
 size: S
@@ -19,6 +19,8 @@ Also on main. `reach_before` (crates/cobaltite-java/src/unknown.rs:205) checks t
 ## Time
 
 ## Log
+
+- 2026-12-29 pm: dropped: joined to T1118, the same cause.
 
 - 2026-12-27 00:39 pm: created from the review of T0770.
 

@@ -2,7 +2,7 @@
 id: T0691
 title: Rules as data - questions for the dialect's name outside the rules become rules
 short: 方言判断改成规则
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 size: M
@@ -10,7 +10,8 @@ estimate_h: 2.1
 actual_min: 26
 worktree: /home/demo/Workspaces/koopa-rs-t0691-dialect-questions
 branch: t0691-dialect-questions
-progress: 85 (all written; nothing compiled)
+progress: 95 (committed green)
+commits: [e6cd32167]
 depends: [T0688, T0853]
 ---
 
@@ -86,8 +87,11 @@ Left out, and why: `is_exact` outside arithmetic: T0376, which waits for T0375. 
 
 - 2026-12-29 11:33 → 2026-12-29 11:59 runtime-engineer (with the corrections of T1069 in between)
 - 2026-12-29 12:03 → 2026-12-29 12:05 runtime-engineer
+- 2026-12-29 12:22 → 2026-12-29 13:08 runtime-engineer (beside T1069)
 
 ## Log
+
+- 2026-12-29 13:08 On f8c6d4dc7, compiled and tested. Corrected: ISO:1985 was read as a level and got the values of 2002 (of_dialect.rs); USR001 and USR002 are asked for as literals again (line_endings.rs). dialect_questions.tsv as generated is the one committed. three_ways, table_cases and golden not run.
 
 - 2026-12-26 17:15 pm: created on the user's request.
 - 2026-12-26 17:30 pm: scope: steps 9 to 12 of tasks/done/T0688-rules-as-data-design.md, section 6.
@@ -104,3 +108,6 @@ Left out, and why: `is_exact` outside arithmetic: T0376, which waits for T0375. 
 - 2026-12-29 12:05 runtime-engineer: moved onto b294-fix-rest (183f1c474) as one commit, 641c4a686, whose message says that it is not compiled; not to be batched before the commands above are green. Step 10 is in it: `json-and-xml-of-micro-focus` for all questions of markup.rs and the XML-N registers of lower.rs (batch 294 had not made any of them a rule); `is_gnucobol` of description/markup.rs only gave the rule `run.json-and-xml` and is now `markup_is_gnucobol`. New with batch 294: `c-and-o-literals` (C"..." and O"..." of Micro Focus), and `file_name_mapping()` in `mapping_of_micro_focus`. Conflicts were solved with the code of batch 294 and only the question exchanged. To apply again: `git rebase --onto <new tip> <commit>^`; dialect_questions.tsv is written by command 2. Also run now: `-p cobaltite-description -p cobaltite-native`, `--test table_cases` of cobaltite-cli.
 
 ## Result
+
+Commit e6cd32167, no conflicts with main.
+

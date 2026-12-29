@@ -25,6 +25,8 @@ Seen once on 2026-12-29 (T1027), then 6 of 6 green. Probably a process started b
 
 ## Time
 
+- 2026-12-29 13:00 → (open) manual-researcher
+
 ## Result
 
 ## Notes for others

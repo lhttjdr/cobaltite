@@ -28,6 +28,8 @@ todo.md "Execute more of COBOL": using the rest of the record area after a short
 
 ## Log
 
+- 2026-12-29 pm: takes over T0468 (brief: tasks/done/T0468-ibm-record-area.md); its points are part of this task.
+
 - 2026-12-21 pm: entered from docs/todo.md
 
 ## Result

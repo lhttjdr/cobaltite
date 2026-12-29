@@ -11,7 +11,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t1069-occurs-unbounded
 branch: t1069-occurs-unbounded
 depends: [T1049]
 claims: [crates/cobaltite-semantics (layout), crates/cobaltite-ir, crates/cobaltite-java]
-progress: 85 (run and compiled ran at 11:20; the corrections of the review, Java and the guide are not compiled)
+progress: 95 (committed green; merge into the batch open)
+commits: [025c897e3]
 batch: 295
 ---
 
@@ -24,6 +25,8 @@ Rows 190 and 191 of the table of tables and SORT (tasks/T1049-*.md): valid by th
 `design/cases/tables-sort.tsv` of the worktree: TABLE-190, 191 (now run and compiled; Java `no`) and TABLE-454 to 492, each with page and version; the programs are in `apps/cobaltite-cli/tests/table_cases.txt`. Pages: HRLHLHPDF40F (3.0 to 12.0), GUID-4336DCA4 (syntax; not in 2.3), GUID-EE81BF4C (ALLOCATE), GUID-B0078DBA (JSON PARSE), HRCDRHCDIR6Q (SSRANGE), Enterprise COBOL 6.5 LR pp. 208-210, 321, 324, 330, 360, 394, 547 and PG p. 96, cobc 3.2 measured.
 
 ## Log
+
+- 2026-12-29 13:08 Compiled and tested. Found by the run and corrected: Java put a MOVE to a part of a record at an address into the whole record (texts.rs, `based_part` in `moved`; TABLE-486); the RETURNING refusal came after URR069 (calls.rs, TABLE-495); two lines of the guide passed column 72 and its STRING example was refused for MF (UDT043); OCCX/OCCY need STICKY-LINKAGE"2" in Java. New: TABLE-516 (SSRANGE"3", Java no).
 
 - 2026-12-29 12:02 Does the stop of `Area.characters` hit ordinary tables? By reading: no. An ordinary parameter is always within its argument (`shared_storage` refuses a shorter one when translating, `shareWith` checks it), and the argument is within its piece; `shifted` and `within` count from the root. One exception was found and removed: the piece of an EXTERNAL record with OCCURS at level 01 was one occurrence (`piece_of` took `size`, not `total`), so an addressed parameter with X(2) would have stopped; ADDRESS OF X(3) stopped already before this task. Also done: the address of an EXTERNAL record is that of all of it (`Addresses.give`), which closes the open point on shorter views. Guide (en, zh, ja) with old, new and what to do; rows TABLE-513 to 515; test `other_parameters_have_all_of_their_argument_in_external_records`, the STRING case in the guide's test. NOT compiled. Also run: `cargo test --locked -p cobaltite-java --test files_and_calls -- unbounded_tables other_parameters`. INTO of ordinary DEPENDING ON groups is T1114.
 
@@ -43,8 +46,12 @@ Rows 190 and 191 of the table of tables and SORT (tasks/T1049-*.md): valid by th
 - 2026-12-29 10:58 → 2026-12-29 11:09 runtime-engineer
 - 2026-12-29 11:11 → 2026-12-29 11:35 runtime-engineer
 - 2026-12-29 12:00 → 2026-12-29 12:02 runtime-engineer
+- 2026-12-29 12:10 → 2026-12-29 13:08 runtime-engineer (with T0691; much of it waiting for places on the machines)
 
 ## Result
+
+Commit 025c897e3 on 881366b63. Conflicts with main in 27 files (52 places): with batch 294, among them table_cases.txt, Cobol.java, texts.rs, rules lib.rs/file.rs, hashes.tsv (generate again) and the unspecified-behaviour tables.
+
 
 ## Notes for others
 

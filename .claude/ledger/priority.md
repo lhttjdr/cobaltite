@@ -15,11 +15,16 @@ Every open task and every line of `found.md` gets marks from 0 to 10 on five sid
 
 M counts tasks and returns by cause in `returns.tsv`, `found.md` and the task files, not by impression. Marks between two rows (9, 7, 5, 3, 1) are allowed.
 
+- A test that fails at times: M counts its failures, not the agents who might meet it.
+- Found by reading, not proved by a run: C two lower, and it is tried first (10 minutes).
+- An audit: C 4, for what such audits found so far.
+- The user says "first" or "now": no figure is computed, it is first.
+
 ## Then
 
-1. **Floor:** C 10 with R 6 or more gives at least 80 points; M 10 gives at least 75; C 10, or C 6 to 9 with U 6 or more (Micro Focus, Pro*COBOL, AI loop), gives at least 55. A single very bad side is not averaged away.
-2. **Inherited:** a task that others wait for (`depends`) has at least the points of the highest of them.
-3. **Order:** `points x size factor`: up to 0.5 h 1.3, up to 2 h 1.15, up to 5 h 1.0, up to 10 h 0.9, more 0.8. A long task is cut so that its most valuable part comes first.
+1. **Floor:** a single very bad side is not averaged away. C 10 with R 6 or more: 80; M 10: 75; C 10, or C 6 to 9 with U 6 or more and R 4 or more, or U 10: 55. A tenth of the plain points is added to the floor, so that ties have an order.
+2. **Inherited:** a task has at least the points of the highest task whose code is not written yet and waits for it (`depends`).
+3. **Order:** `points x size factor`: up to 0.5 h 1.3, up to 2 h 1.15, up to 5 h 1.0, up to 10 h 0.9, more 0.8. A common cause (M or G 8 or more) never gets a factor under 1. A long task is cut so that its most valuable part comes first.
 4. **Written code** (state `review` or `blocked` with progress 60 or more): x 1.2, because finishing gives the value for few hours.
 
 | Points | What happens |
@@ -29,7 +34,7 @@ M counts tasks and returns by cause in `returns.tsv`, `found.md` and the task fi
 | 35 to 54 | later, looked at after every batch |
 | under 35 | shelf: started only if somebody touches the place |
 
-`priority: high/medium/low` in the task files follows from the points: 55 and more, 35 to 54, under 35. The user's word goes before every figure.
+At each batch close `priority: high/medium/low` in the task files is set from the points: 55 and more, 35 to 54, under 35. The user's word goes before every figure.
 
 ## When it is computed
 

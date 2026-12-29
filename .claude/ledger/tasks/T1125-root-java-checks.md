@@ -25,6 +25,8 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 1. Joins T1116, T0995 and the
 
 ## Log
 
+- 2026-12-29 pm: takes over T0563 (brief: tasks/done/T0563-java-unknown-places-other-statements.md); its points are part of this task.
+
 ## Time
 
 ## Result

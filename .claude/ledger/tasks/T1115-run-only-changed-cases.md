@@ -33,6 +33,7 @@ Wanted: 1. COBALTITE_CASES=<ids> in every table test, by one shared helper. 2. C
 - 2026-12-29 12:02 → 12:05 ec2-runner, 3 min (preparation only)
 - 2026-12-29 12:11 → 12:31 ec2-runner, 20 min (checks on the machine)
 - 2026-12-29 12:31 → 12:47 ec2-runner (pool-run.sh, second check)
+- 2026-12-29 12:38 runtime-engineer: ids with or without hyphen, procobol_statements selects after its filter, three_ways joined, batch 294 merged: f345ac28e on t1115-case-selection. On i-0b8a0116242c19232: PST-009 passes, PST001 of a row that does not run fails ("there is no case PST001"), one case of compile, flow_trace, format, graph_warnings and table_cases, three_ways with two names 14 passed, design_cases 4 passed. precheck stopped by order of the PM after commit, text, check, clippy and rules, all ok. Not run: a selection on file_cases (the id I gave is of T0921).
 
 ## Result
 

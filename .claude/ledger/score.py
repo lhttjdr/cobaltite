@@ -20,19 +20,23 @@ for l in open('scores.tsv', encoding='utf8').read().split('\n')[1:]:
 P = {}
 for i, ((c, m, r, g, u), _) in M.items():
     p = 3 * c + 2.5 * m + 2 * r + 1.5 * g + u
-    if c >= 10 and r >= 6: p = max(p, 80)
-    if m >= 10: p = max(p, 75)
-    if c >= 10 or c >= 6 and u >= 6: p = max(p, 55)
+    q = p / 10
+    if c >= 10 and r >= 6: p = max(p, 80 + q)
+    if m >= 10: p = max(p, 75 + q)
+    if c >= 10 or c >= 6 and u >= 6 and r >= 4 or u >= 10: p = max(p, 55 + q)
     P[i] = p
 own = dict(P)
 for _ in T:
     for i, p in list(P.items()):
+        if T[i]['p'] >= 60: continue
         for d in T[i]['dep']:
             if d in T and P.get(d, 0) < p: P[d] = p
 def factor(h): return next((f for top, f in ((.5, 1.3), (2, 1.15), (5, 1), (10, .9)) if h <= top), .8)
 def order(i):
     t = T[i]; rest = t['h'] * (1 - min(t['p'], 95) / 100)
-    return P[i] * factor(rest) * (1.2 if t['state'] in ('review', 'blocked', 'ready-to-merge') and t['p'] >= 60 else 1)
+    f = factor(rest)
+    if i in M and max(M[i][0][1], M[i][0][3]) >= 8: f = max(f, 1)
+    return P[i] * f * (1.2 if t['state'] in ('review', 'blocked', 'ready-to-merge') and t['p'] >= 60 else 1)
 if '--missing' in sys.argv:
     print(*(f"{i}\t{t['short']}" for i, t in sorted(T.items()) if i not in M), sep='\n'); sys.exit()
 band = lambda p: 'now' if p >= 75 else 'next' if p >= 55 else 'later' if p >= 35 else 'shelf'

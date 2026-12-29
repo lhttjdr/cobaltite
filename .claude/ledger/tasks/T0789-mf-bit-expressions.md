@@ -30,6 +30,8 @@ Worktree /home/demo/Workspaces/koopa-rs-t0789-mf-bit-expressions, branch t0789-m
 
 ## Log
 
+- 2026-12-29 pm: takes over T0587 (brief: tasks/done/T0587-mf-functions-13-15-chm.md); its points are part of this task.
+
 - 2026-12-27 03:11 pm: created from the report of T0781 and T0774.
 - 2026-12-29 12:09 java-engineer: code, tests, docs written; not compiled (no machine today). Blocked on a pool machine.
 
