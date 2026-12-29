@@ -211,3 +211,250 @@ batch	task	first review	cause of each return
 294	T0998	return	message cites a page the release lacks; rows only in run
 294	T1055	return	float functions as start of a reference modification are cut, not rounded; unregistered refusal; NUMVAL-F over 16 digits
 294	T1056	pass	a590a9906d74e9161	by reading; name the editions read; user function named TRIM or REVERSE needs a test
+294	T0907	return	clock column stops at the first FROM, UNION gives a wrong century; five red Oracle tests without a cause; measured territory formats without a point
+294	T1051	return	names of connections after DISCONNECT get 0; expected result no page supports; CLOSE after SYNCPOINT
+294	T1053	pass	a590a9906d74e9161	by reading; explicit sqlcode = 0, evidence, two cases missing
+294	T1021	pass	a590a9906d74e9161	web search of UCA042-044 in ja and zh missing
+294	T0978	return	FDCLEAR clears as a sure write also on the INVALID KEY path: an edge is lost without unknown
+294	T1026	pass	a590a9906d74e9161	by reading, in the graph tree
+294	T1032	pass	a590a9906d74e9161	by reading, in the graph tree
+294	T1038	pass	a590a9906d74e9161	by reading, in the graph tree
+294	T0914	pass	a590a9906d74e9161	by reading, in the graph tree
+294	T0999	pass	a590a9906d74e9161	by reading, in the graph tree
+294	T0959	pass	a590a9906d74e9161	by reading, in the graph tree
+294	T0977	pass	a590a9906d74e9161	by reading, in the graph tree
+294	T0960	return	RETURNING into an edited item evaluates its subscript twice; numeric- and national-edited items stop or are refused without a test
+294	T0976	return	WITH TEST AFTER counts as a test of SQLCODE: a right finding is lost; WS-SQLCODE counts as SQLCODE
+294	T0903	pass	ad7c25ff31860ed1b	by reading
+294	T0975	return	EXEC lines and $ refused as own defect while the page says ok
+294	T0996	return	claims "every command" while analyze did not tell it (solved by T0999 in the batch); counts missing
+294	T1037	pass	ad7c25ff31860ed1b	needs its test counts
+294	T0965	pass	a590a9906d74e9161	
+294	T0974	pass	a590a9906d74e9161	
+294	T1057	pass	a590a9906d74e9161	
+294	T0963	return	a computed operand over the size of the largest item gives a result without UAR017; strict.md false once merged with the library routines
+294	T1021	return	bytes of Shift_JIS changed without a word when no encoding is set
+294	T0983	pass	a605c6c273e8b8cae	
+294	T1043	pass	a605c6c273e8b8cae	
+294	T0975	pass	ad7c25ff31860ed1b	
+294	T0976	pass	ad7c25ff31860ed1b	
+294	T0996	pass	ad7c25ff31860ed1b	
+294	T0794	pass	a590a9906d74e9161	joined files tree
+294	T0695	pass	a590a9906d74e9161	joined files tree
+294	T1015	pass	a590a9906d74e9161	joined files tree
+294	T1044	pass	a590a9906d74e9161	joined files tree
+294	T0957	pass	a590a9906d74e9161	joined files tree
+294	T0958	pass	a590a9906d74e9161	joined files tree
+294	T0984	return	an undeclared name in FILE-ID becomes an item for RM though the guide says refused; two refusals without a test; an override of ASSIGN is not told
+294	T0893	return	ad7c25ff31860ed1b	TABLE-252 red
+294	T1014	return	ad7c25ff31860ed1b	hunks of the fold in the wrong commit
+294	T0980	return	ad7c25ff31860ed1b	USE procedure for IBM, ISO, RM without rows; remedy that RM lacks
+294	T1024	pass	a590a9906d74e9161	
+294	T1036	pass	a590a9906d74e9161	
+294	T1040	return	a590a9906d74e9161	one false sentence in the guide on ASSIGN
+295	T0895	return	rows ok without looking at what they claim; rows citing COPY with a REPLACE program; constant expressions and EVALUATE accepted wrongly have no row
+294	T0896	pass	a605c6c273e8b8cae	
+294	T0967	pass	a605c6c273e8b8cae	
+294	T0993	pass	a605c6c273e8b8cae	table
+294	T0968	return	a605c6c273e8b8cae	one row, MDR-450
+294	T1060	return	a tab in a literal of EXEC SQL is sent without a word outside MF, and 'only Micro Focus pads tabs' is false: cobc does too
+294	T0998	pass	af878afe54076bd6d	
+294	T1021	pass	af878afe54076bd6d	UCA042
+295	T1052	pass	af878afe54076bd6d	
+295	T0876	pass	af878afe54076bd6d	comment name, precheck
+294	T0940	pass	a605c6c273e8b8cae	
+294	T1041	pass	a605c6c273e8b8cae	
+294	T1034	pass	a605c6c273e8b8cae	
+294	T1030	pass	a605c6c273e8b8cae	
+294	T0962	return	a check added to flag() refuses subscripted condition-names in CONVERTING ... BOOLEAN too, which ran before
+294	T0989	pass	ae2d0b6ec01895cef	
+294	T0988	pass	ae2d0b6ec01895cef	part 5253081d9
+295	T0941	return	Java checks a missing parameter before the other operands are evaluated; run names the first error in order
+295	T0960	pass	ad7c25ff31860ed1b	with the corrections on 2871c11e6
+294	T0963	pass	a605c6c273e8b8cae	
+294	T1072	pass	a605c6c273e8b8cae	
+294	T1049	pass	a605c6c273e8b8cae	at 3d372d126
+294	T0968	pass	a605c6c273e8b8cae	
+294	T0892	pass	a590a9906d74e9161	corrected, commits up to 1d73ae95a
+294	T1055	pass	a590a9906d74e9161	corrected, commits up to 1d73ae95a
+294	T1056	pass	a590a9906d74e9161	corrected, commits up to 1d73ae95a
+295	T0945	return	Java loses the sign when a function is moved; the guide's remedy cuts digits; old and new results missing
+295	T0947	return	UFI056 refuses valid code: the OPEN page's own table settles it; read-only file system differs in Rust and Java
+295	T1046	return	a 'can share storage' test refuses ordinary LINKAGE items; decimals of a held subscript are cut; GC evaluates a function after DELIMITED BY once
+295	T1054	return	a605c6c273e8b8cae	LINKAGE items refused in GC
+294	T0933	pass	af878afe54076bd6d	at 60f447a44
+294	T0954	pass	af878afe54076bd6d	at 60f447a44
+294	T0934	pass	af878afe54076bd6d	at 60f447a44
+294	T0909	pass	af878afe54076bd6d	at 60f447a44
+294	T0939	pass	af878afe54076bd6d	at 60f447a44
+295	T0942	return	IBM cutting of 30 digits also reaches ARITHMETIC VSC2 of MF without a page; ** left out; the remedy ARITH(EXTEND) does not work in Java
+295	T1076	return	ad7c25ff31860ed1b	guide: some names worked before
+294	T1060	pass	af878afe54076bd6d	869ada02c
+294	T0916	pass	code passes; the guide needs a table of older and new results before the push
+294	T0893	pass	af878afe54076bd6d	e328ef310
+294	T0979	pass	af878afe54076bd6d	e328ef310
+294	T1014	pass	af878afe54076bd6d	e328ef310
+294	T0980	pass	af878afe54076bd6d	e328ef310
+294	T0984	return	valid RM code refused: p. 107 defines an undeclared data-name of FILE-ID implicitly
+294	T1037	pass	a590a9906d74e9161	73e614ea9
+295	T1039	return	searched says the web, but the web search was cut short; a failed OPEN of a non-query is not counted as execution; end of transaction as CLOSE missing in the guide
+295	T1036	pass	ad7c25ff31860ed1b	with T1040
+295	T1040	pass	ad7c25ff31860ed1b	4ae19bbb7
+294	T0916	pass	a605c6c273e8b8cae	guide table 20bb2c0ef
+294	T0962	pass	ae2d0b6ec01895cef	cb783bead
+294	T1027	pass	a590a9906d74e9161	30f00e16d
+295	T1066	return	EXEC ORACLE DEFINE makes $IF X DEFINED true; >>DEFINE AS PARAMETER without the option keeps the old value; guide says too much for $IF
+295	T1067	return	a590a9906d74e9161	USR013 missed when the match starts at EXEC or REPLACE makes the EXEC; guide says more than its page
+294	T0909	pass	af878afe54076bd6d	09e9ae845
+295	T0912	return	seven changed results are told without the old value; COMP-2 is not always the nearest number at Oracle by the task's own probe; NULL from a block or CALL and RETURNING below 0 differ from the guide
+294	T0984	pass	pm	881366b63, the one point answered
+295	T0929	return	OS390 taken at 2.1 because DIALECT sets it, but refused at levels 12 to 15 on the same evidence; stale evidence line
+295	T1052	return	main program of the MHP may begin a transaction; wording for an SPP below an SPP
+295	T0952	pass	
+295	T0987	return	characters moved to RETURN-CODE cut in silence; warning and refusal without tests
+295	T1029	return	own-table refusal without test; guide lacks the old result
+295	T1074	pass	
+295	T0960	pass	
+295	T1058	return	sender with OCCURS DEPENDING ON not read again, guide says so
+295	T1077	return	parameters of an operator become data of the class
+295	T1078	pass	
+295	T1065	return	object references in EXTERNAL records no longer null; java.md outdated
+295	T1080	pass	
+295	T1091	pass	
+295	T1039	return	CLOSE after a COMMIT that closed the cursor loses the release
+295	T1088	return	guide promises more than the code: autonomous block, cursor variable in the block
+295	T1095	pass	
+295	T1046	return	one refusal still asks can_share; helpers only in patch 2; Java refusal without test
+295	T1054	pass	
+295	T1084	pass	
+295	T1058	pass	
+295	T1077	pass	
+295	T1097	pass	
+295	T0912	return	USQ132 contradicted by the probe (1.9 is not the nearest)
+295	T1066	pass	
+295	T1067	pass	
+295	T0921	return	BEFORE n on Windows settled by no page
+295	T0945	pass	
+295	T0947	return	READ INTO of signed and COMP-3 records into numbers not as cobc
+295	T1004	return	stale line on INITIALIZE TO VALUE; two places without test
+295	T1006	return	guide lacks the affected version; b"101" refused with a wrong reason; ACUSYNC with REDEFINES silent
+295	T1045	return	valid UNSTRING and INSPECT refused or reported; check and run differ
+295	T1081	pass	
+295	T1082	return	delimiters read again with their subscripts
+295	T1069	return	OLDINDEX with an unbounded table cuts the index in silence; three refusals without test
+295	T0987	return	BY CONTENT RETURN-CODE not refused; guide omits two affected forms
+295	T1029	pass	
+295	T1039	pass	
+295	T0988	return	search for the currency symbol incomplete; record leaves out the deciding sentence; guide says nothing of EXHIBIT
+295	T0991	pass	by reading; tests not run
+295	T0907	return	a bind of a nested EXECUTE IMMEDIATE refused as a host variable; two Oracle tests not green
+295	T1051	pass	by reading; odbc-test.sh to run
+295	T1053	pass	by reading; odbc-test.sh to run
+295	T0910	pass	five points answered; tests to run
+295	T0935	return	ISO:1985 changes too and is not told; two pages now false; GC+IBM rows missing
+295	T1078	pass	all points answered
+295	T1065	pass	code; java=refused in CALLS-624 to be no
+295	T1080	pass	three_ways to run
+295	T1099	return	EXTERNAL file and SD record have no case; java yes without a test
+295	T1003	pass	a text correction
+295	T0917	return	refused rows rest on the message of another rule
+295	T0941	pass	9 points answered; full three_ways to run
+295	T0942	pass	too long records and VSC2 to be named in the guide; full three_ways to run
+295	T1076	pass	STRING is a wrong example in the guide; full three_ways to run
+295	T0929	pass	review 1 answered
+295	T1002	return	UDI080 asked only within one source; no test at a non-default level
+295	T1061	return	index loses callers of a program with AS; Java class renamed without telling
+295	T0758	return	a test expects 00007, the helper shows +0007
+295	T1087	pass	row ids clash; graph name of X literals in GC to follow
+295	T1068	return	valid WS_ refused; W_A changed silently; guide on comments false
+295	T1073	return	#pid still changed by pid BY
+295	T1096	return	name with _ not taken in Directives.kg
+295	T0921	pass	review 2 answered
+295	T0990	return	run and Java differ under NOKEYCHECK; UFI059 is settled as 00; cases missing
+295	T1045	return	a limit not in the guide; no web search for URR068; a warning
+295	T1082	return	a function as delimiter still evaluated again in run
+295	T1081	pass	read
+295	T0912	pass	one word in the guide (below, not above)
+295	T0987	pass	one existing test needs NOP64 (objects.rs)
+295	T1069	return	Java does not compile, reads the whole laid-out group; CICS/DLI INTO not asked
+295	T0971	return	EXECUTE IMMEDIATE of an unquoted block refused though the page allows it
+295	T1091	pass	with its follow-up patch
+295	T0994	return	one compile error, a strict place with CALL
+295	T1058	pass	points are in
+295	T1077	pass	points are in
+295	T1097	pass	points are in
+295	T0992	return	comment entries with # stop the program
+295	T1103	pass	corrections are in
+295	T1002	pass	corrections are in
+295	T1061	pass	corrections are in
+295	T0988	pass	points of review 3 answered
+295	T0924	return	table before the code: shared registers, values handed on, SORT and XML registers missing
+295	T1099	pass	five points answered
+295	T1075	return	SORT ends at once, the page says at the next RETURN or RELEASE; SORT-RETURN 0 not told
+295	T0907	pass	one red test to correct
+295	T0908	return	refusal of a given element without a test at its place; message false after COMMIT
+295	T0937	return	second try hides the first error; false message in Java; JA16SJIS route
+295	T1045	return	a receiver paired with itself: ADD 1 TO I TE(I) with I = 0 stops for IBM
+295	T1082	pass	answered
+295	T1068	return	the underscore rule of REPLACE also changes GC, IBM and RM and no page or test says so; check refuses an odd hexadecimal literal after the join
+295	T1073	pass	answered
+295	T1096	pass	answered
+295	T0990	pass	answered; web search for two points is T1110
+295	T1104	return	REMAINDER 2 with P is not settled by the page, two dialect values untested
+295	T1062	return	function names refused by a list joined from all dialects; refusal tested for items only
+295	T0928	return	one refusal cause untested, a false message for WHEN NUMERIC of a function, WHEN DBCS refused and not told
+295	T0912	return	step 3: texts that are not ASCII differ between Rust and Java, inferred results told as fact, change table
+295	T0910	pass	answered
+295	T0935	pass	answered
+295	T1101	return	false claim that cobc hangs, valid GLOBAL declaratives refused, rows marked yes which are refused
+295	T0952	pass	answered
+295	T1042	return	the item and the constant which hold the number take ON EXCEPTION without a word; a test with a second first-line $SET
+295	T1052	return	a program no page forbids stops and no level keeps it
+295	T1022	return	Java drops a trailing slash and changes the file; side file of a killed run not looked at
+295	T1023	return	RENAME into another folder runs, trailing slash in Java, side file
+295	T0924	return	case table: ORAHCHF read by CONNECT only, XML-CODE reach, CD rows under the wrong dialect, writes under a condition
+295	T0970	return	TIMESTAMP refused for DB2 ECM against its page; TIME of SQL Server refused with a false reason
+295	T0971	pass	answered
+295	T0972	pass	by reading
+295	T1104	return	an inferred result for IBM ROUNDED told as fact; two texts contradict the page used
+295	T0669	return	message calls every SQL Db2's; old and new not told in the guide; claim on CICS literals too wide
+295	T1033	pass	by reading; 900 files parse the same
+295	T0992	pass	answered
+295	T1068	return	TRAILING with a tag no longer replaces in RM, ACU, ISO and Fujitsu without a word; the guide contradicts itself
+295	T0993	return	DE-EDIT 1 ignored in the SCREEN SECTION, COB370 refused against its own book
+295	T0758	pass	by reading
+295	T1087	pass	by reading
+295	T0945	pass	by reading
+295	T0947	pass	answered
+295	T1004	pass	answered
+295	T1006	return	the guide recommends a directive form which is refused; its program does not run with a named dialect; a valid level 88 refused
+295	T1069	pass	by reading
+295	T0994	pass	four corrections answered
+295	T0789	return	a guard in the grammar takes B-AND as an operator where it is a name (IBM)
+295	T0880	return	an earlier element is lost after MOVE to a group with DEPENDING ON; a read is lost in a MOVE nested in ON SIZE ERROR
+295	T1059	return	CEE services with OMITTED, EXEC SQL for IBM and an unnamed register are not told as unknown
+295	T1031	pass	by reading
+295	T0912	return	cursor case told as measured; FETCH after -3400/-932 refused as USQ117 neither told nor tested, message false there
+295	T0928	return	DBCS and KANJI read as classes in GC and RM too: WHEN NOT KANJI with an item of that name stops
+295	T1046	pass	passed by reading; needs compile and tests
+295	T1090	pass	passed by reading; needs compile and tests
+295	T1065	pass	passed by reading; needs compile and tests
+295	T1075	pass	passed by reading; needs compile and tests
+295	T1099	pass	passed by reading; needs compile and tests
+295	T1106	pass	passed by reading; needs compile and tests
+295	T1105	return	guide says the opposite for a group whose table ends before another item
+295	T1086	return	wrong expected value; GC divisions not told; ISO message false
+295	T1101	pass	second round passed by reading; needs the common run
+295	T1022	pass	second round passed by reading; needs its run
+295	T1023	pass	second round passed by reading; needs its run
+295	T1042	pass	second round passed by reading; needs its run
+295	T1022	pass	note for the join with T0952: left_beside asks unreadable_text first
+295	T1052	return	guide does not say that TXOPEN in an MHP and TXINFORM after TXROLLBACK ran before
+295	T0937	pass	passed by reading; needs the Oracle run
+295	T0627	pass	passed by reading; needs the Oracle run
+295	T1007	return	Java refuses REF of a parameter of a parameterized section: no test, guide or row
+295	T0665	return	password of the dynamic text comes out in the not-known message
+295	T1062	return	symbolic character with a function's name refused; test lines behind column 72
+295	T0598	pass	passed by reading; needs its run; a corrupt index case missing
+295	T0694	return	UFI062 tested only at the default level
+295	T0598	return	FBR-051: the complete copy is deleted when the write in place fails; a kill leaves a mixed file which OPEN reads

@@ -11,8 +11,8 @@ depends: [T0870, T0911]
 claims: [crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-rules, crates/cobaltite-runtime/src/floating.rs, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, design, docs]
 size: M
 estimate_h: 6
-progress: 50
-actual_min: 56
+progress: 90
+actual_min: 209
 ---
 
 ## Brief
@@ -70,33 +70,83 @@ Places in the code: put_row, set_host, set_external_host, give_as, host_text, wi
 - 2026-12-29 08:16 (time counted in T0911)
 - 2026-12-29 08:20 → 2026-12-29 08:55 procobol-engineer (08:21 to 08:33 were T0911)
 - 2026-12-29 08:55 → 2026-12-29 09:20 procobol-engineer
-- 2026-12-29 09:23 → (open) procobol-engineer
+- 2026-12-29 09:23 → 2026-12-29 10:52 procobol-engineer
+- 2026-12-29 10:54 → 2026-12-29 11:09 procobol-engineer
+- 2026-12-29 11:11 → 2026-12-29 11:34 procobol-engineer
+- 2026-12-29 11:35 → 2026-12-29 11:54 procobol-engineer
+- 2026-12-29 11:58 → 2026-12-29 12:15 procobol-engineer (5 min here, 12 min on T0913)
 
 ## Log
+- 2026-12-29 12:15 procobol-engineer: m17.py run, the 4 points of the review of step 3 and the notes corrected, both patches rebuilt; waits for a machine
 - 2026-12-29 04:14 Cases written, code read, no code yet. Stopped for the review points of T0911
 - 2026-12-29 08:16 Cases C22 to C32 for a NUMBER of 39 or 40 digits, with the form proposed and three questions. No code. Stopped for the review of the case table
 - 2026-12-29 08:55 Table corrected (C18 to C38), first step written: PHV-009, PHV-217 to PHV-227. Not built, not run, not committed: no machine. Patch ~/.cobaltite/patches/batch294/t0912/t0912-step1-on-t0911-review3.patch, on T0911's tree
 - 2026-12-29 09:20 Points of the last review for step 1 done (all rows checked before anything is set, USQ128). m8 to m11 ran at Oracle (oci-8 to oci-11.txt): PHV-214, 221, 222 settled, a block rounds where a fetch cuts (PHV-232), new defect PHV-231. Step 1 joined on tree 1d1f51ee9: join-sql/11-t0912.patch, commands3.txt. No Rust compiled, no COBOL program run at a database
+- 2026-12-29 09:52 Step 2 written in Rust and Java: DISPLAY rounded or cut by its type, ORA-24353, 24355, 1426, the sign of 0, NULL into VARCHAR2, STRING, JUSTIFIED, floating point, PIC N of blanks, USQ038 in the check pass. Measured first: oci-13, oci-14 (only the DISPLAY of type 91 had been measured before, and the other four are rounded)
+- 2026-12-29 10:03 Pages en, zh, ja, design and probes of step 2 written; tests without a database green but for 7 of the join (the same 7 in Java). Patches in join-sql: 12-t0911-points-and-fixes (needed by 11, which does not compile alone), 13-t0912-step2, 14-t0912-step3a (PHV-016 .5 without a 0; PHV-149 a text cut in a host table from 8.1 on)
+- 2026-12-29 10:52 Steps 1, 2 and 3a run at Oracle, by run, compiled and Java. What fails is of the join only (see Result). Logs: ~/.cobaltite/scratch-moved/t0912/log. User T0912P dropped, folders of the machine removed
+- 2026-12-29 11:09 The four points of review-t0912.txt and the table of changed results written; 11 to 14 carried over to 251feb905 with them as one commit, 610d76537 on branch t0912-b295 (worktree ../koopa-rs-t0912-b295). NOT compiled with cargo and not run: only rustfmt parse, javac and the case table (249 rows, 0 faults). Also found: a COMP-1 near the middle of two of its numbers is in doubt too (oci-9.txt:67-68), in USQ132. To run: workspace check; rules; interp and java `sql`; cli `guide_sqlerrd`; oracle with_the_database, in_java_with_the_database, refused_with_the_database, a_cursor_for_update, a_scrollable_cursor, a_longer_value. Next: ~/.cobaltite/patches/batch295/t0912/next-step3-a.patch (UNSAFE_NULL, SQL-02112), its test in compile.rs, the zh and ja sentences, C13 to C16, ORA-01406 of 8.0.
+- 2026-12-29 11:34 Review 4 written, NOT committed: the machine ended before the last run. Short decimals do differ from the nearest double (1.9, .35, .57, .7, 1.13; fetch, block and CALL agree), but the client's arithmetic is found and gives every measured number (oci-16.txt, 10194 of 10194 in Rust and in Java). So nothing is refused, USQ132 is withdrawn, and 39/40 digits go into IEEE COMP-1 and COMP-2 too. On main a fetched 1.9 moved to S9(5)V99 gives 1.89, now 1.90. Work tree koopa-rs-t0912-b295 (staged, on 610d76537), patch ~/.cobaltite/patches/batch295/t0912/t0912-floating-on-610d76537.patch
+- 2026-12-29 11:34 EBCDIC note of review 4: EXEC SQL with CHARSET"EBCDIC" is refused before the run in Rust ("not supported: EXEC SQL with CHARSET") and in Java, so no program reaches these blanks. Nothing changed
+- 2026-12-29 11:40 Joined SQL tree made without cargo (koopa-rs-join-sql5-295); review 5 passes T0912, its two corrections are in it and in step 3
+- 2026-12-29 11:54 Step 3 written in Rust and Java with cases, programs, docs and the probe m17.py; not compiled with cargo. blocked: no machine
+
+### To run: ONE run on the joined SQL tree, then step 3
+M = the machine, P = /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh, W = /home/demo/Workspaces/koopa-rs-join-sql5-295: branch join-sql5-295 at f954b0efc, all else staged, nothing compiled. It has T1024, T1036, T1040, T0912, 1c0b92299, f954b0efc with the follow-up of T1091 (which removes the doubled `let ok`), 007c8e91f (T1088), 2da77fd2a (T1095), 1700184de and the correction of review 4 and 5. Whole patch: ~/.cobaltite/patches/batch295/join-sql5/B-all-on-f954b0efc.patch. It replaces the run of t0912-b295. T0971 after its review: its patch conflicts only in crates/cobaltite-rules/tests/unspecified_sql.rs. Stop after a step which fails.
+1. `$P $M $W 'cargo check --locked --workspace --tests 2>&1 | tail -40'`: no warning
+2. `$P $M $W 'cargo test --locked --no-fail-fast -p cobaltite-runtime -p cobaltite-rules -p cobaltite-ir 2>&1 | grep -E "test result|FAILED|panicked|^error|overflow|signal"'`
+3. `$P $M $W 'cargo test --locked --no-fail-fast -p cobaltite-interp --test sql 2>&1 | tail -60; cargo test --locked --no-fail-fast -p cobaltite-java --test sql --test unspecified 2>&1 | tail -60'`
+4. `$P $M $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_sqlerrd 2>&1 | tail -40'`, and the tests of graph which the commits touch
+5. Green: commit, then `$P $M $W 'tools/dev/precheck.sh <base of the batch>'`
+6. `$P $M $W 'COBALTITE_ORACLE_KEEP=1 COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh'` once, all of the suite (131 programs, 61 refused). Never run: hostfloat-digits (its SQLERRD(3) lines are my reading of 7-6)
+7. `$P $M $W 'bash tools/odbc-test.sh'` once
+8. While Oracle is up: design/probes/procobol-sqlca/m18.py of the step 3 tree (as m17.py: ocilib.py with a user of its own), output to oci-18.txt
+9. Step 3, W = /home/demo/Workspaces/koopa-rs-t0912-step3 (at 610d76537, staged, never compiled; patch ~/.cobaltite/patches/batch295/t0912/step3-with-floating-on-610d76537.patch): put it on the joined commit with ~/.cobaltite/patches/batch295/t0912/step3-alone-after-floating.patch (`git apply --3way --index`; checked, no conflict), then steps 1 to 6 with `-p cobaltite-description --lib texts_into_numbers`, `-p cobaltite-java --test texts_into_numbers` and `-p cobaltite-cli --test compile null_with_unsafe_null` (136 programs, 65 refused)
+
+### Step 3: corrected by its review, not compiled
+Measured with m17.py on i-002808bf7ceabee5f at 12:00, the same at AL32UTF8 and JA16SJIS (design/probes/procobol-sqlca/oci-17.txt; copies in ~/.cobaltite/patches/batch295/t0912/m17). User T0912 dropped, folder removed.
+- **ORA-00932 comes by the type, when the query is executed**: also for a NULL, without a row, and `SELECT 5, SYSDATE` leaves the first item. The inferred behaviour was wrong. Now `columns_of` (Java `columnsOf`) looks at the types before the first row is fetched.
+- **Forms**: '5.', '1E+3', '1E-3', '1e3' and a tab around are numbers; '.', 'E3', '- 5', '1 2', '--5', X'00', Inf, NaN and every character which is not ASCII are ORA-03400. 1E126 and 41 digits go into a FLOAT by no rule known: refused.
+- **Types**: NCHAR and NVARCHAR2 are as CHAR. TIMESTAMP with zones, INTERVAL, BLOB, NCLOB are ORA-00932, in Java too. UROWID has another name than ROWID in the text, and ODPI-C has one type for both: both refused. BINARY_FLOAT and BINARY_DOUBLE refused (1.5 only is measured).
+- **Array**: rows 1, ORA-03400, as PHV-250 has it.
+- Point 1: one rule in Rust and Java, 62 lines in texts-into-numbers.tsv, 15 of them bytes. Java gives all 62 (javac and java run here). Point 2: hostmanyrows.out. Point 3: PHV-250 to PHV-263. Point 4: sqlca.md, three languages, 4 rows. Notes: the error of `columns` is told; UROWID. The evidence has the web search.
+- Open, for m18.py (written, never run): '5-', '1E', a line feed, numbers beyond a NUMBER, BINARY_FLOAT and BINARY_DOUBLE, BFILE, JSON, and a cursor defined after OPEN: that FETCH, not OPEN, has the -932 is from reading only.
+- Left: ORA-01406 of release 8.0 for a text cut in a host table.
 
 ## Result
 
-First step (C18, C22, C23, C27, C28, C30 to C36), only checked by javac, a rustfmt parse, `cobaltite check` of the programs and the check of the table. To run on a machine, in this order:
-1. `cargo check --locked --workspace --tests`, warnings read (the Rust code was never type-checked).
-2. `-p cobaltite-description`, `-p cobaltite-interp --test sql`, `-p cobaltite-java --test sql --test descriptions`, `-p cobaltite-rules --test manual_pages`, precheck.sh.
-3. At the database, run, compiled and Java: `oracle.rs` with hostcut, hostlong, hostlong-ansi, hostlong-method4, refused long-*.
-4. `design/probes/procobol-sqlca/m9.py` as the other probes: output to oci-9.txt, README table; settles PHV-221, the DISPLAY of PHV-222, C24 to C26, C29, C37, C38.
+Step 3 after its review (2026-12-29 12:15): see "Step 3: corrected by its review". Case table 263 rows, 0 faults.
+
+Steps 1, 2 and 3a (PHV-016, PHV-149) are written in Rust and Java, with pages in three languages. The tree is /home/demo/Workspaces/koopa-rs-t0912-on-join, uncommitted, on the join of 1d1f51ee9. Patches in ~/.cobaltite/patches/batch294/join-sql, to be applied in this order: 11-t0912, 12-t0911-points-and-fixes, 13-t0912-step2, 14-t0912-step3a (this one also corrects what Oracle showed in step 2, and two defects of ODPI-C for T0911). Only the tree after 12, 13 or 14 compiles.
+
+Run on the machine, uncommitted tree:
+- `cargo check --workspace --tests`: no warning. interp `sql` 371 passed, java `sql` 404 passed, the same 7 fail in both: usq126, usq127, usq123, declared_in_another_program_of_the_source, host_tables_which_a_block_only_gives_values, rows_processed_by_call (usq119), static_text_with_the_codes_of_the_source. rules: only PCR-100 fails ("no edition VC 12.0)").
+- Oracle, filter with_the_database: 122 of 130 programs right by run and compiled, 128 in Java. The other 8: the panic at sql/to_database.rs:847 (`of_using` with USING DESCRIPTOR: ansicharf, ansivarmf, descvals, method4, method4mf, samecharset-bnddv; run and compiled) and USQ123 refused for a descriptor (ansifor, method4for; Java too). None is of this task; the join has a correction of `of_using`. These 8 programs have to be run again with it.
+- Oracle: cursor_for_update 3 of 3, a_longer_value_of_the_database, and the other 7 tests of the filter green.
+- Not run: precheck.sh (nothing is committed), the other Oracle suites, golden and NIST.
 
 Changed results: a DECIMAL of an SQLDA whose format has fewer decimals than the number stops with USQ128 (PHV-228); a block rounds COMP-3 and DISPLAY.
-Step 4 is done. Measured and used by step 2 (oci-9, oci-10): a double is sent with 15 digits, half away from zero; a double fetched is not always the nearest; STRING has X'00' right after its text; texts into numbers have their codes.
-Left: C01 to C17, C19 to C21, C24 to C26, C29, PHV-231, and points 6 to 8 of T0911 (last review).
+Measured and used by step 2 (oci-9, oci-10): a double is sent with 15 digits, half away from zero; a double fetched is not always the nearest; STRING has X'00' right after its text; texts into numbers have their codes.
+Left, step 3: C05 to C07 (UNSAFE_NULL and SQL-02112 in compiled programs: PHV-048, 067, 146, 150), C13 to C16 (texts and dates into numbers: PHV-015, 142, 143; ORA-00932 needs the type of the column at `column_define` and in Java), and ORA-01406 of the release 8.0 for a host table.
 
 - From T0906: UPDATE or DELETE without WHERE sets SQLWARN(5) by chapter 5 of the guide; the table of chapters 8 and 9 calls SQLWARN4 "no longer in use". Settle which field it is (count from 0 or 1), correct or register it, with a row.
 
 ## Notes for others
 
+- 2026-12-29, web search for USQ132 done (WebSearch/WebFetch, no browser): silent, the point stays. Record: `docs/evidence/README.md#procobol-number-into-floating-point` on branch t0997-mf-research; replace "The web was not searched" of the USQ132 entry in sql.md by a link to it.
+  - New page: OCI guide 9.2 and 19, OCINumberToReal, "only converts NUMBERs up to LDBL_DIG, DBL_DIG, or FLT_DIG digits of precision" (15 for a double). No page says that a fetch into FLOAT uses it.
+  - Calculated from oci-9.txt: the doubles lie within 1.2 units of the number of the first 8 base-100 digits (12/7, 1E125/3, 18014398509481986 too), sometimes cut, sometimes rounded. So `unguaranteed: nearest` is known to be wrong for most of them; its warning should say so.
+
 - USQ128 is taken (DECIMAL of an SQLDA). A client which fetched rows ahead still gives them after COMMIT for a FOR UPDATE cursor (oci-8.txt), against 3-16; nothing ahead is fetched here, so the page holds.
 
 - 2026-12-29 pm: web search for USQ115 to USQ119, FOR 0, P in PICTURE, PST084/096: `~/.cobaltite/patches/batch292/web-search-procobol.md`. FOR 0 processes no rows (Precompilers 21, 9.7), P entry lacks PCB-00209; the rest stays as registered. What T0911 does not take is done here.
+- 2026-12-29 researcher: which error a fetch of a text that is no number, or of a DATE, into a numeric host variable gives, by release. **Still not settled before 23: keep the refusal**, but three statements of the evidence can be made exact (docs/evidence/sql.md#procobol-text-into-number).
+  - **ORA-03400 belongs to the new release.** Its page of Error Help (https://docs.oracle.com/en/error-help/db/ora-03400/) offers 26ai only, and none of our Error Messages books 8.0.5 to 21 has it. Text: "Conversion failed from column type ... to define type ... for column name ... at define position or name ..."; cause: "Attempted conversion from column type to define type failed on server side". So the server makes this error. That an older server with a new client gives another one follows from it, but is not written.
+  - **There are two candidates before 23, not one.** ORA-01454 "cannot convert column into numeric datatype", cause "A non-numeric value could not be converted into a number value", stands beside ORA-01455, which a fetch does give: Error Messages 8.0.5 (PDF p. 366), 8.1.5 to 9.0, 9.2 (p. 171), 19 (p. 2193), 21 (p. 2347), with the message alone in 12.1, 12.2 and 18. The books 10.2 and 11.2 leave out both 01454 and 01455. ORA-01722 "invalid number" is in the same books, and its cause up to 9.2 speaks of "arithmetic functions or expressions". No page says which of the two a fetch gives. The refusal and the evidence should name both; today they name ORA-01722 alone.
+  - **DATE:** ORA-00932 "inconsistent datatypes" is in the books of every release looked at (8.0.5, 9.2, 19, 21), with operations and database objects as causes, not a fetch. Error Help has a new text for it beside the old one. That a fetch of a DATE gives it before 23 is likely, and not written.
+  - **Guides:** the sentence on 1234, 65543 and 10F is the same in Pro*COBOL 1.8 (supplement, ch. 1), 8.0.5 to 26, Pro*C 19 (5.2) and Precompilers 1.8 (ch. 3), which adds "It is your responsibility to make sure that values are convertible". OCI 7.3 (ch. 3): "you will get an error when you execute the statement", for an INSERT. None names a number.
+  - **Searched without result:** all of reference/oracle (Error Messages, Pro*COBOL, Pro*C, Precompilers, OCI 7.3, 19 and 26, the sample programs); the web in English, Japanese and Chinese, searched with WebSearch/WebFetch, no browser: ORA-01722, 01454, 03400 and 00932 with fetch, define, OCIStmtFetch, Pro*C, Pro*COBOL, ODPI-C, python-oracledb, node-oracledb, DBD::Oracle. Oracle Support 2957120.1 and 2099286.1 came back empty (a search excerpt of one has ORA-01722 at OCIStmtFetch, without the statement), and a Chinese blog on OCI (csdn, haiross 49153317), whose excerpt says the conversion fails at the fetch, answered with an error. A hint for ORA-01722, no evidence.
+  - What would settle it: a measurement on an Oracle Database Free of release 21 (Express Edition). That is a decision of the PM.
 
 ## Review 1 (RETURN)
 
@@ -150,3 +200,183 @@ Answer (3): yes, Rust and Java test the text sent at OPEN, after CURRENT OF has 
 8. No tests for: prepared FOR UPDATE, then COMMIT and FETCH; CURRENT OF only in another program of the source; a cursor variable FOR UPDATE over COMMIT.
 
 For cases.md: "A refusal for one item of a row: also with an item before it, and in the second row of a host table."
+
+## Review 3 (RETURN)
+
+T0912, patches 12, 13 and 14, in the tree koopa-rs-t0912-on-join: **RETURN.** By reading only; I compiled and ran nothing. The tree is uncommitted. By its Result, 7 interp tests fail (the same 7 in Java), and 8 Oracle programs fail (2 of them also in Java) and are to be run again.
+
+**Your question: is each changed result told with old and new? No, none is.** `docs/using/input/sqlca.md:87-150` tells the new value only. Programs that ran on main and now give another result, without a word:
+- COMP-1 sent: .1 goes as .100000001490116, was 0.1. So `WHERE V = :C1` on a NUMBER .1 found the row and now finds none. The guide has the value but not this effect. COMP-2 sent: at most 15 digits, was up to 16 (0.09999999999999999, now 0.1).
+- NULL into PICX=VARCHAR2, `VAR IS VARCHAR2` or an SQLDA type 1 buffer: blanks, was the old text.
+- STRING and CHARZ fetched: X'00' right behind the text, was blanks with X'00' at the end.
+- JUSTIFIED: text at the left, was at the right.
+- `VAR IS CHAR` with PICX=VARCHAR2: sent without trailing blanks. PIC N of blanks: sent as one blank, was empty.
+- 1E-38 into COMP-1: now -1426.
+- FETCH LAST with an error: now the error, was "no row".
+
+Decimals into DISPLAY, .5 into PIC X, and a cut text in a host table with DBMS=V7/V8 were refused on main, so no old value there. A table "who, before, now, what to do", as `file-id.md` has, would settle this.
+
+**Confirmed, must be corrected**
+1. **COMP-2 fetched is not the nearest number at Oracle.** `sql.rs:6631` (`put_nearest`) and `sqlca.md:123` ("nearest … measured") contradict the task's own `oci-9.txt:57-59`. `SELECT 18014398509481986 INTO :D` gives `04 00 00 00 00 00 50 43` there; the nearest is `00 …`. `9.9E125` (`oci-10.txt:165`) differs too. Only .1 and other short numbers agree. We give another value with no warning. Say so in the guide, and refuse or register the numbers where it is not settled.
+2. **NULL from a block or CALL.** `give_back` (`sql.rs:7235`; Java too) never calls `null_into`. With PICX=VARCHAR2, `EXECUTE BEGIN :H:I := NULL; END;` leaves the old text, while the guide's table says blanks for "NULL, with an indicator" (4-8). Case C02 names "OUT of a block"; no row or test has it.
+3. **A number below 0 by RETURNING into `PIC 9(3)`.** `sqlca.md` says it is refused. RETURNING goes through the same `put_row` as a query (`sql.rs:2985-3010`), so an answer of -5 gives SQLCODE -24355 after the INSERT has run. PHV-245 tests CALL only. Correct the guide or the code, with a test.
+4. **`sqlca.md:95`** lists COMP-2 under ORA-01426. The code never gives it for binary COMP-2 ("COMP-2 holds each NUMBER"), and every such fetch measured rc 0.
+
+**Read as right**
+- DISPLAY rounding, colons, -24353, -24355 and the sign of 0 agree with `oci-13.txt`, and Rust and Java agree.
+- Host tables: cut from 8.1 on, refused for 8.0, tested at both.
+- USQ128 is told with its message and what to do.
+- `vendor/odpic-sys`: errors of FETCH LAST are kept. Asking the database again for a single row is safe, as the relative offset is computed before, and the only `fetch_array_size` I found is 1 (`sql/oracle.rs:556`).
+
+**Notes, not holding up**
+- `null_into` fills by `charset::local`, the SQLDA buffer and Java by ASCII blanks: different with CHARSET"EBCDIC".
+- PHV-242, 243 and 244 have only interp tests, no Oracle program.
+- An answer with `with = { C1 = 0.1 }` for a COMP-1 item may no longer match (doubt, not traced).
+
+For `cases.md`: "A measured rule ('nearest', 'cut') is checked against every line of the probe files, not only the one that led to it."
+
+## Review 4 (RETURN)
+
+Second round, by reading; I built and ran nothing.
+
+**T0912, 610d76537 on 251feb905: RETURN, one point.** It was not visible in round one: the rule is new in this commit.
+1. Confirmed: the new rule of USQ132 is contradicted by the task's own probe. I compared the FLOAT 8 lines of the probes with the nearest double by script.
+   - design/probes/procobol-sqlca/oci-9.txt:153, `block FLOAT 8 1.9`, gives `67 66 66 66 66 66 fe 3f`. The nearest double is `66 66 66 66 66 66 fe 3f`. So a number of 2 digits is one unit off.
+   - We give the nearest one there without a word.
+   - False statements: "Each number of the probes in this range is so" (crates/cobaltite-description/src/sql.rs:1051-1053), the refusal message (sql.rs:6676, CobolSql.java:11456), docs/using/input/sqlca.md:152 (zh and ja :154), the USQ132 text in docs/unspecified-behaviour.md (zh, ja) and sql.toml:993, and the comment of the test at `a_number_of_more_than_15_digits_…_usq132_4_5`.
+   - Doubt: 1.9 was measured from a block only, not by a fetch. `190 * 0.01` in double gives exactly the measured bytes. If the client works that way (my guess, from one value), 13929 of the 99999 numbers 0.01 to 999.99 are not the nearest, for example 0.35, 0.57, 0.7 and 1.13.
+   - To do: measure 1.9, 0.35, 0.57, 0.7, 1.13, 1.1 and 123.45 at Oracle Free, by fetch, CALL and block. Then correct the rule, or tell and register what stays open. Refusing every short decimal by default would stop many valid programs, so that choice should follow the measurement.
+
+The first-round points are corrected: the table of changed results, NULL from a block or CALL, a number below 0 by RETURNING, and the ORA-01426 row.
+
+Notes:
+- `null_into` fills blanks by the local charset, but the SQLDA buffer (`oracle_put_row`) still uses ASCII, so they differ with CHARSET"EBCDIC".
+- By its log the commit was not compiled with cargo or run: workspace check, rules, interp and Java `sql`, guide_sqlerrd, the Oracle suites and precheck are all open. It cannot be merged before that.
+- The worktree now has an uncommitted change in crates/cobaltite-interp/tests/sql/cases.rs, which I did not review.
+- I did not compare the zh and ja docs or the Java code with their counterparts line by line.
+
+**T1066, e6b050d55 + 103031575: PASS.** All three points are corrected and have rows and tests: separate symbols (MIF-035, 036), `AS PARAMETER` (ISC-045, 046), and the guide limited to `>>IF` and `>>EVALUATE`.
+- Note: MIF-037 (`$IF` in a copybook, `$END` in the source) is `unsettled` and is still accepted without a word. It needs a task.
+- Note: the comment of `symbols` says that `--define` counts for IFDEF only, but `with_defines` sets both.
+
+**T1067, c0e4fd871: PASS.** Both points are corrected: USR013 finds replacements which change, make or remove EXEC SQL (PCS-012 to 016, at the default and `unguaranteed`), and the guide and evidence no longer claim more than the page.
+- Doubt: `at_dummy_operand` (preprocessing/replacing.rs, the colon of `(1:2)` as its own text-word) is not limited to MF, while the guide and the rows speak of MF only. Read the golden full output for other dialects. For GC, cobc 3.2 can settle it.
+- Not run by its Result: interp, golden full, three_ways, Java micro_focus, precheck. The batch test must cover them.
+- Open work for the PM: rows RPL-019 to 021 and SRF-043 to 045 are marked `defect`. `GOBACK. END PROGRAM X.` on one line is still a known gap.
+
+Proposed line for cases.md: "A claim 'each measured number is so' is checked by a script over every line of the probe files: query, CALL and block."
+
+## Review 5 (PASS)
+
+**T1045 RETURN (small), T1081 PASS, T1082 RETURN (one point), T0922 case table: correct 6 rows first, T0912 RETURN (one word in three guides).**
+I read everything and compiled nothing. I ran only cobc 3.2, main's old binary and a Python copy of the Oracle rule. T1045/T1081/T1082 is patch 7013f42ce.
+
+**T1045: all four points of review 1 are answered, with rows** (NUM-426, 458, 500 to 509). URR068 does not stop the usual STRING forms: append at the same byte (NUM-514), other items, parts without a shared byte, BY SIZE. It is tested at both levels in the three ways. The guide says the same in en, zh and ja. Three small corrections:
+1. The guide says that a shared byte "by a subscript" stops the program. `MOVE X TO I T(I)` (also ADD GIVING and REMAINDER; NUM-484, 485, 488 to 491) goes on without a word. Only `design/` tells this limit. Add it to `docs/using/overlapping-operands.md` in the three languages.
+2. URR068 refuses, but its evidence says "Not searched: the web". `evidence.md` asks for that search first.
+3. `crates/cobaltite-native/src/strings.rs:97-98`: `ctx.fail` returns `!`, so `return false` after it is an "unreachable statement" warning. Remove that line. I saw no compile error.
+- Note: URR068 stops when that item's turn comes, after earlier items were moved. The guide's headline says "before the statement changes anything".
+
+**T1082: the subscript point is answered (NUM-510), but a function as delimiter is still evaluated again, in run only.** Missed before.
+- `crates/cobaltite-interp/src/strings.rs`, in the loop: `None => self.text_of(d, …)`.
+- Program (GC): X=`b,cbd,e `, D=`,`: `UNSTRING X DELIMITED BY FUNCTION LOWER-CASE(D) INTO D Z Y`, with Z and Y PIC X(4).
+- cobc 3.2 and main give `[b/cbd /e   ]`. By reading, run with the patch splits again at `b` and gives Z=`c`. Compiled keeps the first value, and so does Java here. Java evaluates the function again when an INTO item can touch X or a delimiter item (`held` in java `strings.rs`).
+- Keep the text of a delimiter which is no item, and add a row.
+
+**T0922 case table: the other pages I opened support their rows, but these are called open and a page settles them** (all Enterprise Developer 2.1 unless named):
+- 782 and 784: HRLHLHPDF40S (VALUE OF). HRLHLHPDF405 is BLOCK CONTAINS. The item's content is the external name, and the item must be in WORKING-STORAGE. FILE-ID "cannot be used" when ASSIGN has a name, so 784 is a refusal.
+- 739: READ of a sequential file has no PREVIOUS (diagram of HRLHLHPDFB02), and START is "not available" for it (HRLHLHPDFC05). Refused.
+- 781: the diagram of HRLHLHPDF209 does not underline FILE, so it is an optional word: same as 219.
+- 773: HRCDRHCDIR3Z: 39 by default. FILES-040 to 042, 284 and 285 already have this for other key differences; add only the split key.
+- 779: `fhorgs` SE says "the OPEN statement causes a x"0D" to be written", without excepting EXTEND. Use it, or say why not.
+- 744: `fhscod` SE also has RT210 "File is closed with lock" = 38, not tied to OPEN. That is the same kind of inference as 743 (35), so treat both alike.
+- 761: supported by the diagram, as only the indexed format has WITH SIZE.
+- Open as stated: 738, 759, 760 and 783. I did not check 746, 748, 749, 750 or the six rows accepted without a word.
+
+**T0912: the conversion is right; one false statement in the guide.**
+- Must: `docs/using/input/sqlca.md:152` (zh and ja :154) says that 12 / 7 is 20 units **above** the nearest number. It is 20 **below**: `oci-9.txt:48-50` has `c7 b6 …` against the nearest `db b6 …`. 1.9, .35 and .7 are above, as told. With that word changed it is a PASS; I need not see it again.
+- My own copy of the rule gives all 10194 values of `oci-16.txt`, and all 49 FLOAT values I could parse from oci-4, 9, 10, 13 and 14.
+- Outside the measured set:
+  - 39/40 digits: only the first 9 pairs count, so the cut to 38 digits changes nothing. Tested by each way a value comes.
+  - Negative: the sign is put on at the end.
+  - Near 0 and large: measured from 1E-130 to 9.9E125 for COMP-2.
+  - COMP-1: 1.2E-38 and 3.4E38 fit, and 1E-38 is -1426. The exact borders between are assumed, the same in Rust and Java.
+- Rust and Java: same steps, same order of additions, same limits, by reading.
+- USQ132: no mention is left in the worktree, whose diff is the patch.
+- Change table: old and new value and what to do are there, with a tested example (1.89 to 1.90). I read en in full, and ja and zh only in part.
+- Note: the comment of `asOracle` in `Cobol.java` names `design/probes/procobol-sqlca/floating.py`, which does not exist; it should be `m16.py` and `oci-16.txt`.
+- Not run here: the new Oracle program hostfloat-digits, the changed long-comp1, long-comp2 and long-second, and the Java `sql` tests.
+
+Proposed line for `cases.md`: "An operand which is read again in a loop: also as a function, whose argument the loop changes."
+
+## Review 6 (RETURN)
+
+T0912 step 3, change alone (step3-alone-after-floating.patch): **RETURN, short: 4 points.** Reviewed by reading. I also ran the Java `numberOfColumn` on byte texts, and one DISPLAY with main's binary. No cargo, no Oracle; m17.py has not run.
+
+**Must correct**
+1. **Rust and Java differ for texts that are not ASCII.**
+   - Java `numberOfText` (CobolSql.java) reads the bytes as ISO 8859-1, so 80 to 9F count as control characters. Rust `number_of_text` (sql.rs) looks at the decoded characters.
+   - Java, by trial, NLS_LANG JA16SJIS: '東' (93 8C) and '・' (81 45) are **refused**; '漢' is -3400. Rust by reading gives -3400 for all three.
+   - The other way round, U+3000 (81 40, or E3 80 80 in UTF-8) is -3400 in Java, while Rust refuses it as a form not measured.
+   - This contradicts Java's own comment "Bytes which are not ASCII are in no number". The shared table has only ASCII texts, and the Java test uses only `Value.text`, never `Value.chars`.
+   - Correct: one rule for any character outside ASCII in both. Add lines for these texts, given as bytes.
+2. **`oracle/hostmanyrows.out` is wrong, so PHV-067 fails at its first run.** C-ED is `-(6)9`, so `DISPLAY "#" C-ED` gives `#  -2112` (two spaces; tried with main's binary). The file has three.
+3. **Behaviour inferred from no page is stated as fact, or not told.** The task file says so itself; the guide, design page and case table do not.
+   - sqlca.md (en, zh, ja): "A DATE ... column is SQLCODE -932", without exception. With NULL in the DATE column the code gives indicator -1 or ORA-01405, and with no row 1403. The same holds for RAW, ROWID, CLOB, TIMESTAMP. If Oracle checks the types before the value, this is a wrong result without a word.
+   - `SELECT 5, SYSDATE INTO :A, :B`: A gets 5. Also inferred.
+   - PHV-250 is `ok` and "measured", but oci-10.txt has no array. SQLERRD(3) = 1 is a reading of 7-6.
+   - Correct: run m17.py before the commit, or refuse NULL and no row there (the types are known from the query). At least add rows as `unsettled` and say it in the guide.
+4. **Change table of sqlca.md, line 201 (all three languages).**
+   - It stands under "had another result without a word", but these programs stopped with a message. Change the sentence or move the row.
+   - It names only CHAR, VARCHAR2 and DATE. RAW, ROWID, CLOB, TIMESTAMP and INTERVAL change too.
+   - It promises "the number, or -3400 or -932". Other forms ('5.'), and the errors of a release before 23, still stop. "What to do" should name `TO_NUMBER`.
+   - The UNSAFE_NULL change has no row: a compiled program stopped at the statement and now goes on until it looks at the item. The same for the other items of a block after ORA-01405.
+
+**Your questions**
+- Same rule: yes for ASCII, all 36 lines of the table. Otherwise point 1.
+- Measured: the forms, -3400, and -932 with its type names are in oci-10.txt, and the guide names 23.26.4. The decimal comma is from 4-31 only, and the table's header says so. sqlca.md cites the page, which is right.
+- Refusals: form, NVARCHAR2 and SQLERRMC are each reached by a program, in all three ways. LONG and BINARY_DOUBLE have only the table test. "Before 23" is tested only by calling `number_of_column` / `numberOfColumn` with 19. That is the place of the refusal, but the way from the server's version to it is not tested. With only Oracle 23 here I accept that; the row should say so.
+- Compile errors: I found none in Rust (borrows of `db` and `self.columns`, moves of `Put`, closures, imports). The Java sources compile here with javac 17.
+
+**Notes, not holding**
+- `columns_of` drops an error of the database (`.ok().flatten()`), and the program then stops with "needs a number, not a text". Java names the error. Tell it in Rust too.
+- UROWID: by reading, Rust takes `OracleType::Rowid` as DTYRID, while Java knows only "ROWID" and would refuse. Not tried, and oci-10.txt has only ROWID.
+- For the PM: the forms and the errors before 23 are points no page settles, but they are plain refusals without a code, and docs/evidence/sql.md says the web is not searched yet. Search, then register, or decide that "not yet" is enough.
+- PHV-146 (5-4 "undefined" against 4-8 "blanks"): refusing at the look is sound, and the row names both pages.
+
+**Proposed line for cases.md:** "A rule on the characters of a text, written twice: also with bytes which are not ASCII (SJIS trail bytes, U+3000, UTF-8), given as the database gives them, not as a Java String."
+
+## Review 7 (RETURN)
+
+T0912 step 3, second review (only my four points), by reading. Verdict: RETURN, small. The four points are answered in the code and Rust and Java agree. Two corrections are left, in docs, rows, a message and tests; no change of the design. They need no third look from me if the PM checks them.
+
+**To correct**
+1. The guide tells the cursor case as if it was measured (rest of my point 3).
+   - m17.py defines the columns before the execute, so ORA-00932 was measured for that order only. For a Pro*COBOL cursor (OPEN without defines, then FETCH) it is inferred. m18.py has this case and was never run. Only design/probes/procobol-sqlca/README.md:33 says so.
+   - docs/using/input/sqlca.md (en, zh, ja), the bullet "A DATE, TIMESTAMP, … is SQLCODE -932 … measured with 23.26.4", and "it is so for a NULL and for a query without a row too": add that this was measured for a query whose columns are defined before it is executed, and that a FETCH of a cursor is taken to be alike and is not measured yet.
+   - PHV-261 says "by SELECT INTO and FETCH" and cites oci-17.txt. FETCH is not in that file, and hosttextnum.cbl fetches only a DATE with a value (cursor E), no NULL and no query without a row. Split the FETCH part off as inferred and test it, or remove it. The probes README should name PHV-261 beside m18.py.
+   - docs/evidence/sql.md, "ORA-00932 comes when the query is executed", needs the same limit.
+2. The FETCH after one which ended with -3400 or -932 is refused as USQ117, and this is neither told nor tested (missed before for -3400; for -932 it is new).
+   - Scenario: a loop fetches '1', 'x', '3' into a number, tests SQLCODE, skips the bad row and goes on. The program ends at the next FETCH.
+   - The message (crates/cobaltite-description/src/sql.rs:6402, CobolSql.java:12051) says "ended at a row whose number its host variable cannot hold", which is false here. `what` of USQ117 in crates/cobaltite-rules/unspecified/sql.toml:852 has the same words.
+   - The guide has the USQ117 line (sqlca.md:127, zh and ja 129) only under numbers too large. Add it to the new bullets for texts and dates and to the two rows of the change table: CLOSE and OPEN again, or `TO_NUMBER` in the query.
+   - The only database test is fetch-after-too-large.cbl (PHV-174). Add one program for each code and a row.
+
+**The four points**
+1. Not ASCII: answered. I compiled the Java runtime with javac 17 and ran the probe of texts_into_numbers.rs: all 62 lines of texts-into-numbers.tsv give the expected column. The Rust side I only read.
+2. hostmanyrows.out: answered, `#  -2112` has two spaces.
+3. -932 for NULL, without a row and in `SELECT 5, SYSDATE`, and the array of PHV-250: the code, hosttextnum.out and oci-17.txt agree. Open only for the cursor, see 1 above.
+4. Change table: answered in en, zh and ja. All types are named, `TO_NUMBER` is there, UNSAFE_NULL has its row, and the heading says when the program stopped.
+
+**Rust and Java alike**
+- Both check the types before the first fetch at the same three places: SELECT INTO, FETCH of a cursor (after the end of a FOR UPDATE cursor), and FETCH of a cursor variable. The texts are the same, and both mark the cursor as stopped.
+- One difference: where the first row has an error of its own beside a DATE column, Java gives that error and Rust -932. The design page tells it; the guide does not. A note, no hold.
+
+**Not checked**
+- No cargo and no database: the Rust table test, hosttextnum*.cbl and text-number-*.cbl were not run by me. All rows for the database are `(ignored)` tests, so they need the Oracle run of the batch.
+- The staged tree equals step3-with-floating-on-610d76537.patch apart from its `index` lines. The guide_sqlerrd.rs change is in the floating patch, not in step3-alone, so step3-alone needs that one first.
+
+**Proposed line for cases.md**
+"A new error of a FETCH: what the next FETCH of that cursor does (refused, or which row), its message, guide line and test; and whether the measurement defined the columns before or after the execute."
+
+Trial files: /tmp/claude-1000/s/124976812947/scratchpad/t0912r4/. Nothing in the repositories was changed.

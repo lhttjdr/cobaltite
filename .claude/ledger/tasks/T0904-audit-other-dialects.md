@@ -25,4 +25,6 @@ Area: where IBM, GnuCOBOL, RM, Hitachi, Fujitsu and ACUCOBOL differ from Micro F
 
 ## Log
 
+- 2026-12-29 pm: waits for T1122 and T1125, else it finds the same causes again.
+
 ## Result

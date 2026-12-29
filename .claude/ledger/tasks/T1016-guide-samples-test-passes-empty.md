@@ -14,7 +14,7 @@ claims: [apps/cobaltite-cli/tests/oracle.rs, tools/dev/pool-run.sh, "one check e
 progress: 70
 actual_min: 7
 updated: 2026-12-29
-batch: 294
+batch: 295
 ---
 
 ## Brief

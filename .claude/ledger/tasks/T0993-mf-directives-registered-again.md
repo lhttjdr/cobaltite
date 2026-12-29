@@ -7,12 +7,12 @@ priority: high
 size: S
 estimate_h: 4
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t0993-mf-points
-branch: t0993-mf-points
+worktree: /home/demo/Workspaces/koopa-rs-t0993-294
+branch: t0993-294
 depends: [T0968]
 claims: [rules of these directives, UAR001, UDI033, UDI014]
-progress: 0
-batch: 294
+progress: 65
+batch: 295
 ---
 
 ## Brief
@@ -24,12 +24,23 @@ Defects 21 to 23 of T0896 (table there): FP-ROUNDING with floating items (UAR001
 - 06:59 grammar-engineer: case table and design page written, uncommitted (design_cases not run): design/mf-directive-values.md, design/cases/mf-directive-values.tsv (MDV-001 to 040). An area of their own, as the branch lacks mf-directives.md, which T0967 and T0968 change. SC28-6483-2 pp. 169-172 read for the ODOOSVS rows. For the PM: the first example of FP-ROUNDING stores into COMP-1 (UAR001), see the page's last lines.
 - 07:05 grammar-engineer: stores into COMP-1/COMP-2 decided (PM: the example of the page runs at the default): MDV-001, 002, 004 changed, MDV-041 to 047 new, section "Stores into COMP-1 and COMP-2" of the design page. Integer digits checked by a script for values up to 6 digits (nearest and cut, COMP-1): no difference; with one decimal there are (1.10). Table ready for review, uncommitted, design_cases not run. Found: MOVE through a floating-point item is not under UAR001; main shows 8.6 for 8.7 -> COMP-1 or COMP-2 -> PIC 9V9.
 - 07:10 grammar-engineer: review 1 worked in, all 14 findings and the missing rows: 153 rows (MDV-001 to 153: 130 defect, 15 no-test, 5 ok, 3 refused), design page, evidence (NATIVE order, [ ] ^, IDENTIFIERLEN in UTF-8, DE-EDIT receivers, ODOOSVS sorting), NUM-286 narrowed to contents with a point. Store rules 1 to 4 kept. Read besides: SC28-6483-2 pp. 374-376: RETURN INTO "should never be used", RETURN computes as READ (figure 152). Uncommitted, design_cases not run. For the code of T1002: option-effects (en/zh/ja) and lower.rs count characters for 30 and 31 also in UTF-8. For T0993: MF.toml takes FP-ROUNDING "COBOL370" and "ISO2002" at every release and not "COB370" (2.1 to 4.0).
+- 11:57 runtime-engineer: FP-ROUNDING and DE-EDIT"1" written in koopa-rs-t0993-294 (base batch294, 569d9b11d), uncommitted, NEVER COMPILED: no machine today. Only rustfmt syntax and field counts of the tables checked. The old worktree koopa-rs-t0993-mf-points is superseded. ODOOSVS, NATIVE and IDENTIFIERLEN are T1000 to T1002. Row MDV-041 had a wrong example: 1.1 + 1 is stored alike in COMP-1; now 0.2 + 1. New rows MDV-154, 155.
 
 ## Time
 - 2026-12-29 06:48 → 06:55 manual-researcher (research, worktree koopa-rs-t0993-mf-points)
 - 2026-12-29 06:58 → 06:59 grammar-engineer (table and page, no machine)
 - 2026-12-29 07:01 → 07:05 grammar-engineer (stores into COMP-1/COMP-2, no machine)
 - 2026-12-29 07:05 → 07:10 grammar-engineer (review 1 into the table, no machine)
+- 2026-12-29 11:40 → 11:57 runtime-engineer (code, tests, tables, docs; no machine; start estimated)
+
+## Common run (one machine)
+
+Worktree /home/demo/Workspaces/koopa-rs-t0993-294, precheck base 569d9b11d. In this order:
+1. `cargo check --locked --workspace --tests`
+2. write: `COBALTITE_WRITE_OPTIONS_DUMP=1 cargo test --locked -p cobaltite-rules --lib options::dump`; `COBALTITE_WRITE_UNSPECIFIED=1 cargo test --locked -p cobaltite-java --test unspecified`; copy back crates/cobaltite-rules/tests/options_dump/hashes.tsv and crates/cobaltite-java/src/Unspecified.java, and read the diff of the first: only DE-EDIT and FP-ROUNDING may change, apart from the new setting in every hash.
+3. `cargo test --locked --no-fail-fast -p cobaltite-rules -p cobaltite-runtime -p cobaltite-ir -p cobaltite-interp -p cobaltite-java`
+4. `cargo test --locked --no-fail-fast -p cobaltite-cli --test directive_cases --test arithmetic_cases --test guide_directives --test compile --test unspecified --test table_cases --test strings_cases`
+5. three_ways in full, then `tools/dev/precheck.sh 569d9b11d`
 
 ## Result
 
@@ -46,7 +57,16 @@ Docs to correct then: option-effects.md (ODOOSVS "None of these ... says which c
 
 New pages for reference/: ~/.cobaltite/patches/batch294/reference/visual-cobol-12.0-en/ (six) and ibm/ (two texts from the Internet Archive, OCR).
 
+### Implementation (runtime-engineer, 2026-12-29, not compiled)
+
+- FP-ROUNDING: values by release; stores into COMP-1/COMP-2 run at the default where the nearest and the cut number cannot be told apart (`floating_stores.rs`, rules 1 to 4 of design/mf-directive-values.md), else UAR001.
+- DE-EDIT"1": the digits as they stand, in run, compiled and Java; UDI033 before the run or at the MOVE.
+- Doubt: "ENTCOBOL", "MVS", "OS390", "COB370" at level 12 rest on REUZE 6.0d (rhcdir8r) and the likeness to PERFORM-TYPE and RECMODE; cyadir of Server Express 4.0 SP2 and 5.1 has VSC2 and OSVS only. rhcdir8r of Server Express is to be read when the mirror answers again (525 today).
+- Affected (docs/using/directives.md#values-which-came-with-a-later-version, en/zh/ja, test fp_rounding_by_version_hrcdrhcdir8r): refused now, taken before: FP-ROUNDING"COBOL370" before 5.0, "ISO2002" before 2.2 Update 2, "ENTCOBOL", "MVS", "OS390" up to level 11.
+
 ## Notes for others
+
+- Join: T0968 (MF.toml) and T1003 (moves.rs, floating.rs) touch the same files.
 
 ## Decision (pm, 2026-12-29 06:55)
 ODOOSVS: the Micro Focus page refers to the processing of OS/VS COBOL, so IBM's OS/VS COBOL guide SC28-6483-2 counts as evidence for it; cite both pages. Research: 9e6393163 in t0993-mf-points.
@@ -187,3 +207,77 @@ Files read:
 
 ## Accepted (pm, 2026-12-29 07:11)
 The table of 153 rows is the base of T0993, T1000, T1001 and T1002. Two new registered points agreed: the place of a character in the order of NATIVE"EBCDIC" (with MOVE HIGH-VALUES), and long names in PROGRAM-ID, CALL, CANCEL, ENTRY, EXTERNAL and ASSIGN.
+
+## Review 2 (RETURN)
+
+Read only; nothing was built. "Run" = main's `cobaltite run` of Dec 29 00:53, older than all three trees. What Java does in b294 is from reading the diff, not from a run.
+
+| Task | Verdict |
+| --- | --- |
+| b294-fix-rest, f206bc639 | **RETURN** |
+| T0993, uncommitted on 569d9b11d | **RETURN**, two points |
+| T0758 and T1087, uncommitted on 938f819da | **PASS** by reading |
+
+b294-fix-rest: RETURN
+
+**1. Java now stops programs which run carries to the end, and says "T is used" when it is not.**
+- Cause: `given_before` (/home/demo/Workspaces/koopa-rs-b294-fix-rest/crates/cobaltite-java/src/missing.rs:231) checks every place of each operation in the statement's first block. `later` holds only operations of later blocks. For a CALL, `is_always_used` guards this case and the CALL is refused. The first program has no such guard.
+- Each line below is the only statement between `DISPLAY "in"` and `DISPLAY "after"`, with `USING Q T`, W "x", K 0. Run reaches `after` in all of them:
+
+| Statement | Run | File |
+| --- | --- | --- |
+| `SET P TO ADDRESS OF T` | null address | u6 |
+| `IF ADDRESS OF T = NULL DISPLAY "null"` (the usual test for a missing parameter) | `null` | u9 |
+| `UNSTRING W DELIMITED BY "," INTO A T` | T not reached | u1 |
+| `STRING "abcdef" T DELIMITED BY SIZE INTO A`, also with ON OVERFLOW | overflow before T | u2, u3 |
+| `COMPUTE C = 1 / K + Q ON SIZE ERROR …` | the phrase | u5 |
+| `DIVIDE 1 BY K GIVING C Q ON SIZE ERROR …` | the phrase | u5b |
+
+- Files: `/tmp/claude-1000/s/124976812947/scratchpad/b294/u*.cbl`. The old Java translates u1, u5, u6 and u9 (I read the output), so these are not refusals.
+- Remedy: ADDRESS OF a parameter is no use, in statements and conditions. Operations which are not `is_always_used` get `mayBeGiven`, or better a check at the real place. Plain uses such as `COMPUTE C = 6 / Q` must keep `given`, as the new test expects. `is_always_used` counts `Point` as always used, so check the address case for CALLs too.
+
+**2. A use which is not seen: Java still goes on without a word.**
+- `SELECT F … FILE STATUS T`, T a missing parameter, `OPEN INPUT F` (u10): run ends with "T is used, but the program was called without it".
+- `operation_places` has no arm for OPEN, so no check is made. Look at RELATIVE KEY, ASSIGN and the like too.
+- The new line in docs/using/java-calls.md:27 (en, zh, ja) says the run ends where a parameter is used, which is false here.
+
+**What you asked about**
+- LENGTH OF and FUNCTION LENGTH: run goes on. I found nothing in the diff that stops Java, but no test has them.
+- INITIALIZE: run ends there too, so stopping is right.
+- `IS OMITTED` in the first program: run refuses it with its own message; no change found.
+- Passing T on to a program that does not exist, with ON EXCEPTION: run goes on, the old Java refuses to translate it. No change.
+- With a description: `main` sets the number given, and every parameter has its field. I found no fault. Programs called by another keep their own number.
+- **`mayBeGiven` does not stop before anything runs.** It stops at the statement, after earlier output; its own test expects `in`. The guide says so. But `READ F INTO T AT END …` on an empty or missing file, which ran before, now ends as "not supported". The guide should name READ INTO, the common case.
+
+**Tables (notes)**
+- The three `sorted#*`, `sorting#*` and `binary_sequential_in_a_sort…#*` lines are wider than needed. They accept any difference of messages in every program of those tests, also later ones. Use the ids, as the other lines do. The fourth `*` (`first_program_without_a_parameter_it_need_not_use…`) covers one program and is fine.
+- not_yet.tsv: `" which is shorter than its "` and `" parameters of its page: "` are short texts. Each comes from one place today (crates/cobaltite-rules/src/libraries.rs:191 and :168), so the causes hold.
+
+T0993: RETURN
+
+1. **DE-EDIT"1" is ignored without a word in the SCREEN SECTION.**
+   - HRLHLHPDF501: at ACCEPT the data is moved to the TO or USING item, and "conversion and de-editing are done if necessary". HRLHLHPDF50C: FROM moves data to the screen item.
+   - These moves do not go through `move_to`: /home/demo/Workspaces/koopa-rs-t0993-294/crates/cobaltite-ir/src/screens.rs:670 and :1038, and `move_item` in crates/cobaltite-interp/src/screens.rs:108. They still follow the picture.
+   - Example: `$SET DE-EDIT"1"`, `05 PIC ZZZZ9 TO N`, ACCEPT; or `05 PIC 9(5) FROM A` with A `909V99` holding 30456, which gives 00034 and not 30456. Before, the directive was refused as a whole.
+   - Remedy: the same rule there, or UDI033 before the run, with a row and a test.
+2. **`FP-ROUNDING"COB370"` is refused up to level 11 with a reason its own book contradicts.**
+   - The message, the evidence page and MF.toml say that cyadir up to level 11 has only VSC2 and OSVS. The dialect table in cyadir of Server Express 2.0 and 2.0.11 SP1 has `FP-ROUNDING"COB370"`, and so has our own list (crates/cobaltite-rules/directive-sets/MF.toml:905-912, for SX-2.0 and SX-2.2).
+   - Take it from Server Express 2.0 on. cyadir of 4.0 SP2 has it too, which is better evidence for level 12 than the likeness to PERFORM-TYPE. ENTCOBOL, MVS and OS390 I did not find there, so their doubt stays as the author names it.
+
+Checked, nothing found:
+- The four store rules for COMP-1 and COMP-2.
+- MOVE, CORRESPONDING, READ INTO and INITIALIZE with DE-EDIT"1" alike in the three ways.
+- UDI033 tested at default and other levels.
+- Old expectations: the marks went from `wrong` to `yes`, the outputs are unchanged.
+- Compile errors.
+- `Unspecified.java` and hashes.tsv still have to be regenerated (step 2 of the author's list).
+
+T0758 and T1087: PASS by reading
+
+The points of the last review are answered:
+- **T0758:** `+0007` in the test. DISPLAY and STRING with items between long literals are split (SRL-008).
+- **T1087:** rows are now CALLS-680 to 695, with no clash in the worktrees I searched. Graph and run take the same name for `X"535542"` in GC, IBM and Fujitsu (GRF-089). Refusals name the source of their dialect, and the guide names GC and IBM.
+
+The runs in the task file are still needed before the commit.
+
+Proposed line for cases.md: "A check put before a whole statement: which operands does the statement not reach (UNSTRING with few fields, STRING overflow, SIZE ERROR, ADDRESS OF), and which uses have no place in the list (FILE STATUS, keys)?"

@@ -11,8 +11,8 @@ worktree: ../koopa-rs-t1017-part-behind-linkage
 branch: t1017-part-behind-linkage
 depends: []
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
-progress: 0
-batch: 294
+progress: 70
+batch: 295
 ---
 
 ## Brief
@@ -21,9 +21,11 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 
 ## Log
 - 2026-12-29 08:55 grammar-engineer: paused for T0968. Code of run, compiled, Java, graph and lint written, never compiled; case file, table, design page and guide not yet; ~/.cobaltite/patches/batch294/t1017-wip.patch.
+- 2026-12-29 09:52 grammar-engineer: table corrected by all points of the review, code of run, compiled, Java, graph and lint, tests, guide (#ssrange with "who is affected", 3 languages) and design page written; nothing compiled or tested. ~/.cobaltite/patches/batch294/t1017.patch on 6392beb6e. At a machine: hashes.tsv, then call_cases, java, llvm, interp, guide tests. At the merge: `part_checks` of T1017 and `checks_bounds` of T1049 are both set by SSRANGE, keep both; graph FORMAT 23 is also set by other trees of the batch; the evidence #mf-refmod-beyond is in t0997-mf-research.
 
 ## Time
 - 2026-12-29 08:27 → 08:55 grammar-engineer (writing, 28 min, no machine)
+- 2026-12-29 09:39 → 09:52 grammar-engineer (docs, tests, patch, 13 min, no machine)
 
 ## Result
 

@@ -2,17 +2,17 @@
 id: T0988
 title: Micro Focus - valid statements of vendor examples which are refused
 short: MF 有效语句被拒绝
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 5
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t0988-mf-statements
-branch: t0988-mf-statements
+worktree: /home/demo/Workspaces/koopa-rs-t0988-on-b294
+branch: t0988-t0991-b294
 depends: [T0989, T0965, T0708, T0957, T0984, T0916, T0884]
 claims: [crates/cobaltite-ir statements, Cobol.kg]
-progress: 45
-batch: 294
+progress: 80
+batch: 295
 ---
 
 ## Brief
@@ -41,16 +41,37 @@ EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04), EXHIBIT NAMED, also qualified (
   - Currency string: `edit.rs`, `lower.rs` (T0916).
   - RETURNING: giving.tsv (T0884).
 - 2026-12-29 07:59 Corrections written: thread_local above the doc comment, tests for MFS-072, MFS-074 (compiled) and MFS-141. ~/.cobaltite/patches/T0988.patch renewed, goes on top of T0989.patch. Not compiled. 66ad22976 comes with batch293: merge it before the test.
+- 2026-12-29 10:23 WITH DETAIL is commit 5253081d9, on ca212ff33. Tests on the tip 6bf9cb7db: check without warnings; interp markup, rules, java markup and unspecified, cli compile and check_for: 555 passed. The tip only was run, not each commit. No grammar change, so no golden. The other four statements wait for the tasks in `depends`.
+- 2026-12-29 10:26 Also passed: cli format and graph, semantics uses, runtime, ir (372); precheck text ok. The markup, rules, java and compile runs were on a tree which differs from 6bf9cb7db only in the data of one test of format.rs.
+- 2026-12-29 10:34 Rest, begun in koopa-rs-t0988-rest (on 6bf9cb7db), ~/.cobaltite/patches/T0988-rest.patch, never compiled: EXHIBIT in crates/cobaltite-ir/src/exhibit.rs, lowered to DISPLAY, branches and a hidden EXTERNAL record which survives CANCEL, so run and compiled need no new code; Java has to refuse CHANGED. Codes used: URR065 (name in a group), URR066 (subscripts, parts), URR067 (CHANGED after CANCEL); the registry entries, tests, table and docs are missing. Design of DISK FROM: a new variant in assigned.rs, and a field of `File` with the name after SELECT, taken when the item is all spaces.
+
+- 2026-12-29 11:18 The four other statements are written with tests, table and docs (en, zh, ja), on batch294 (0c0a57342), uncommitted and NOT compiled; no Rust test was run. `precheck.py text` finds nothing. Saved: ~/.cobaltite/patches/T0988-rest-on-batch294.patch.
+- Settled with T0957 (its parts and lengths after RETURNING kept; a shorter alphanumeric item added) and T0708 (EXHIBIT writes to the file of OUTDD). T0984, T0916 and T0884 are not in batch294 and can still conflict (VALUE OF FILE-ID, edited values, giving.tsv).
+- To run: `cargo check --locked --workspace --tests`; cobaltite-interp (mf_statements, currency_signs, micro_focus, micro_focus_dialects); cobaltite-java (mf_statements, micro_focus, unspecified); cobaltite-semantics; cobaltite-runtime; cobaltite-parser; cobaltite-rules; cobaltite-cli (compile, mf_outdd, check_for); golden full (Cobol.kg changed); the diagram overview again.
+- Open point: in a source in UTF-8 the euro without PICTURE SYMBOL counts by its bytes in the length which the analysis gives, though run refuses it (UDT067).
+
+- 2026-12-29 11:25 `cargo check --workspace --tests` on i-07b21e4471a5edd82, two runs: every crate but cobaltite-java got through or was not reached behind it; its one error (data.rs, numeric_editing with the nest's program) and one warning are corrected. The third run was cut when the machine ended at 11:22:45, so cobaltite-java, and what depends on it, is still NOT known to compile.
+- UDT067 is now refused where the pictures are read (semantics): the analysis has no length for the item and its groups, and check tells the point (MFS-143). Written after the last compile.
+- batch294 has moved from 0c0a57342 to 569d9b11d; the patches are for 0c0a57342. A trial merge has 13 conflicts, to be settled when batch294 is final.
+- 2026-12-29 11:33 Return worked in, one commit of T0988 and T0991: fa5b72cb1 on 0c0a57342 (branch t0988-t0991). NOT compiled since 11:22 (java and what is behind it never), no test run; precheck text rc=0. UDT066 has the level unguaranteed (bytes) and marks layout/graph as assumed; UCA050 quotes both MOVE rules; docs/using/exhibit.md with guide_exhibit.rs; constant of level 78 as its literal. To run: `cargo check --locked --workspace --tests`; interp (mf_statements, currency_signs, micro_focus, micro_focus_dialects, screens_time_out, unspecified_screens, screens, screens_gnucobol); java (mf_statements, micro_focus, unspecified); semantics, runtime, console, description, parser, rules; cli (compile, mf_outdd, check_for, graph_cases, guide_exhibit); golden full; diagram overview; precheck. Merge with the tip of batch294 (569d9b11d) had 13 conflicts in a trial.
+
+- 2026-12-29 11:58 Moved onto batch294 (569d9b11d) after the PASS by reading: one commit of T0988 and T0991, e600f23b1, in place of fa5b72cb1. 13 conflicts, both sides kept; the zeros for other characters of `texts_as_integers` went from the removed function into currency.rs `numeric_editing`. NOT compiled, no test run; precheck text rc=0. The one common run: `bash ~/.cobaltite/patches/T0988-common-run.sh <machine>`; it prints the regenerated overview as a patch between OVERVIEW-PATCH-BEGIN and END, to be applied and committed.
 
 ## Time
 
 - 2026-12-29 06:56 → 2026-12-29 07:10 runtime-engineer
 - 2026-12-29 07:17 → 2026-12-29 07:40 runtime-engineer (with T0989)
 - 2026-12-29 07:50 → 2026-12-29 07:59 runtime-engineer (with T0989)
+- 2026-12-29 09:29 → 2026-12-29 10:23 runtime-engineer (in the time of T0962)
+- 2026-12-29 10:27 → 2026-12-29 10:34 runtime-engineer (the four other statements, code only)
+- 2026-12-29 10:50 → 2026-12-29 11:18 runtime-engineer (the four other statements, code only)
+- 2026-12-29 11:41 → 2026-12-29 11:58 runtime-engineer (move onto batch294, with T0924)
 
 ## Result
 
-Table and WITH DETAIL written, not compiled. The other four statements are open.
+WITH DETAIL: commit 5253081d9, tested. The other four statements are written, not compiled, no test run; they wait for a machine.
+
+Affected: none that ran: JSON PARSE WITH DETAIL was refused.
 
 ## Notes for others
 
@@ -194,3 +215,78 @@ EXHIBIT, DISK FROM, the euro currency string and RETURNING of a short item are w
 ## Review 2 (RETURN)
 
 WITH DETAIL, by reading: second part of the last review in tasks/T0989-*.md, two short points.
+
+## Review 3 (RETURN)
+
+T0988 (rest): RETURN, short; no wrong result found in the product code. T0991: PASS by reading.
+Basis: patches on 0c0a57342, never compiled when I read them. The worktree /home/demo/Workspaces/koopa-rs-t0991-on-t0988 now also has unstaged edits (editing_of split from numeric_editing, and an unused variable in java calls.rs). They look harmless, but they are in neither patch.
+
+**T0988, holds it up**
+1. **UDT066, search incomplete.** docs/evidence/micro-focus.md#mf-currency-string searched "currency string" and PICTURE SYMBOL, not "currency symbol". Missing:
+   - Directive NLS-CURRENCY-LENGTH (fpk1742953132486_2, VC 12.0; GUID-6508FD4C-B346-4318-B077-0455676A5D6F, VC 2.3 U2 and later): "the number of bytes to allocate for the currency symbol in a PIC field", 1 to 32. It needs NLS.
+   - HRLHLHPDF205 limits the string to 32 bytes in 6.0 to 11.0 ja and 7.0 en, but 2.1 en says "any length". data.toml cites the 32 without the edition.
+   - Both speak for bytes, which our layout already counts. Neither says it outright for a string without NLS. Add the pages; the PM decides between settled as bytes and `unguaranteed` = bytes. Today no level accepts it.
+2. **UCA050, record leaves out the deciding sentences.** HRLHLHPDF907: the program operates "as if a MOVE statement had been executed with identifier-1 as the sending item and the system area as the receiving item". HRLHLHPDF804: for RETURN-CODE the area is a numeric COMP-5 item. An alphanumeric MOVE would give spaces behind the item, a numeric one something else, so the refusal stands. Quote both in the record and calls.toml; "is not told" alone is too strong.
+3. **User guide missing.** docs/using (en, zh, ja) has no word on EXHIBIT. By default URR065 refuses the common `EXHIBIT NAMED item-in-a-group`, and URR067 ends a run. Tell the message and the setting, with a tested example.
+
+**The other points: nothing found settles them, refusals stand**
+- URR065: the only output is the picture urd1742952287901. The tutorials omh1742952288002 (a level 01 item) and kvw1742952960731 (no output) do not help.
+- URR066, URR067: HRLHLHPDF906, HRLHLHDMSO01U902/908/911, HP COBOL 5.0 and the change lists are silent.
+- UDT067: add two pages to its record. CURRENCY-SIGN"integer" (HRCDRHCDIR2B) takes one character code. DBCS literals are not allowed as literal-6 (HRLHLHDBCS0P, HRLHLHEDBC0J), which matters for Shift_JIS.
+- USC048 to USC050: HRLHLHPDF801 (2.1, 11.0, 12.0), SE 4.0 SP2, HP system-reference-1-13 and 1-20, and BKCICIADCFS023 are silent on them.
+
+**T0988, notes (do not hold it up)**
+- crates/cobaltite-ir/src/calls.rs:316 `is_integer_given` decides by the operand's text. By reading, a level 78 constant of value 1 in `EXIT PROGRAM RETURNING` into PIC X is refused, while the literal 1 is taken. Not tried. Test it.
+- Layout and graph give the byte length of a UDT066 or UDT067 item as a fact, while run refuses it. Say it is assumed.
+- EXHIBIT CHANGED compares by the collating sequence. With `ALPHABET ... ALSO`, a change between two characters of equal rank is not seen.
+- national.rs: HRLHLHPDF40Q supports the refusal in national items; cite it.
+
+**T0991**
+- T0991-on-T0988.patch has the same changed lines as T0991.patch (1588, same hash when sorted), so Review 2 holds for them. I did not read its source again in detail.
+
+**Not read:** T0991 tests in full; zh and ja texts; the code for EXTERNAL files with other DISK FROM items (I read its test).
+**Not run by me, needed before the merge:** workspace check; interp, java, semantics, runtime, parser, rules, console and cli tests; golden full (Cobol.kg changed); diagram overview; precheck. T0984, T0916 and T0884 are not in batch294 and may conflict.
+
+**Proposed line for cases.md:** "A search for a point also covers other words for the same thing (currency string, symbol, sign), the directives about it, and general rules with 'as if a MOVE'."
+
+## Review 4 (PASS)
+
+**(1) fa5b72cb1: PASS by reading, for my points of T0988 only. (2) T0924 table: RETURN, short.**
+Read only: nothing compiled, no test run. The commit message itself says it needs cargo check, the tests of the areas, golden full and the diagram overview before a batch.
+
+**(1) fa5b72cb1**
+- UDT066: answered. The record has the 32 bytes with their editions and NLS-CURRENCY-LENGTH. `unguaranteed` = bytes, tested at both levels; the layout says `assumed`.
+- UDT067: answered, its two pages are added.
+- UCA050: answered, both "as if a MOVE" sentences are quoted.
+- EXHIBIT guide: answered in en, zh and ja, linked from the three indexes. `guide_exhibit.rs` runs its programs and settings.
+- Level 78: answered in `crates/cobaltite-ir/src/statements.rs` (the area takes the literal as its name). The test has 1 and H'01', with EXIT PROGRAM and GOBACK (MFS-146).
+- Compile errors: none seen in currency.rs, exhibit.rs, the semantics diff, or the parts of ir, java, llvm and runtime `edit.rs` that I read. Not read for this: the TIME-OUT code (console, screens) and Cobol.java.
+
+**(2) T0924. Main question: "only where the program names it" is right against noise, but too narrow as written.**
+1. **IBM, GLOBAL registers (Language Reference 6.4, pp. 24-28).** If only the contained program names RETURN-CODE, the item belongs to the outermost one, which does not name it. Its STOP RUN then has no read, and the MOVE looks dead. Rule: an item where any program sharing the register names it. DFL-593 names it in both; add the row where only INN does. The same holds for SORT-RETURN and TALLY.
+2. **A value handed on is lost without a word.** Tried with main's older binary: M is `CALL "S". STOP RUN.`, S does `MOVE 8 TO RETURN-CODE. GOBACK.`; `run` exits with 8. The design has this only under "Known limits"; the output must tell it.
+   - An indexer needs three things: the item where it is named; on each CALL, whether it sets the caller's RETURN-CODE; and on a program that does not name it, that it may hand one on (a property or an `unknown` reason). It can then join over CALLS without items in every program.
+   - DFL-595 should expect that mark. Add the row M/S, in one file and in two.
+
+**Expected results to correct**
+3. LINAGE-COUNTER: WRITE increments it (HRLHLHPDF40E), so it reads the old value too, except with ADVANCING PAGE. The design has "sets" only. Add `reach 3:LINAGE-COUNTER<1` to DFL-600. The page also says "an OPEN statement", not only OPEN OUTPUT.
+4. DFL-618: `iw:ORACA` covers the whole group, flags included. By reading, a second COMMIT would then get ORASTXTF from the first one, not from the MOVE. The guide (8-18, 8-19) has the flags set by the program. Expect writes of the diagnostic fields only, and add a row with two statements.
+5. DFL-622: `a:B` for a BY REFERENCE argument, but CALL has `u` (DFL-595). Use `u`, or say why not. Its page is GUID-B798A606 (ED 9.0 ja, the example `perform a(reference n1)`); GUID-5F718DAC has no REFERENCE.
+6. DFL-623: FEEDBACKLEN does not occur in the text of the cited IMS guide. Find its page. KEYFEEDBACK is there (p. 327).
+
+**Missing rows**
+7. SORT-CONTROL, SORT-CORE-SIZE, SORT-FILE-SIZE, SORT-MESSAGE, SORT-MODE-SIZE: SORT and MERGE of files read them (IBM 6.4, pp. 25-27). For Micro Focus they only hold spaces or zeros (HRLHLHCLANU020). They are neither in the table nor under `register`.
+8. Micro Focus rows for XML-CODE, XML-EVENT, XML-TEXT and XML-NTEXT (HRLHLHCLANU020) and for the JSON registers. All present rows are IBM, and Micro Focus comes first.
+9. Sections: the way back. The value of R reaches C, `ADD 40 TO I` reads B through the parameter, and BY CONTENT leaves the item alone (GUID-7241BE36).
+10. CONTEXT USE counts by place in the source, not by flow (12-6): two contexts, a GO TO, and DEFAULT.
+
+**Notes (do not hold it up)**
+- EIBRSRCE, EIBREQID, EIBRECV and EIBCOMPL: their pages do name the commands (pp. 887, 888, 901, 904), so `register` with "names no command" is wrong for them.
+- DFL-588 and a CALL without ON EXCEPTION, MERGE, GOBACK GIVING and EXIT PROGRAM GIVING deserve a row each.
+- DFL-619 is right: FREE may leave the pointer unchanged (p. 345).
+- The states come from a script on an old binary; `graph_cases` has to confirm them.
+- Pages checked: RETURN-CODE, SORT-RETURN, LINAGE-COUNTER, TALLY (IBM), the XML and JSON registers, most EIB fields, LOB OPEN and READ, CONTEXT, ORACA, FREE, window handles. Not checked: the CD rows (DFL-624 to 629), LINK (614), LOB DESCRIBE (617).
+
+**Proposed line for cases.md:** "A register or area shared by several programs: rows where only the inner program names it, where none in the middle does, and where a statement changes the old value instead of replacing it."
+- 2026-12-29 12:23 Common run of e600f23b1 on i-0d52693e7ee1cfb95 started; log ~/.cobaltite/logs/t0988-common.log
+- 2026-12-29 12:25 Moved to i-001a82d76178da5dc before anything was compiled (first machine overloaded)

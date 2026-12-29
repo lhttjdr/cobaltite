@@ -2,7 +2,7 @@
 id: T1037
 title: Windows - 5 tests fail in the GitHub run of batch 292 which batch 293 does not correct
 short: Windows 上另外 5 个测试失败
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1037-windows-run-292
 branch: t1037-windows-run-292
 depends: []
 claims: [apps/cobaltite-cli/tests/call_cases.rs, apps/cobaltite-cli/tests/copybooks.rs, apps/cobaltite-cli/tests/flow_trace.rs]
-progress: 80
+progress: 100
 batch: 294
 ---
 
@@ -27,7 +27,8 @@ GitHub run 52384149347 (Windows, batch 292), saved in ~/.cobaltite/logs/win-292.
 ## Time
 
 - 2026-12-29 08:11 → 08:14 runtime-engineer (without a machine)
-- 2026-12-29 09:32 → (open) runtime-engineer
+- 2026-12-29 09:32 → 09:40 runtime-engineer (to the commit 33458de46)
+- 2026-12-29 10:09 → 10:12 runtime-engineer (Windows numbers, commit 2be74f33b)
 
 ## Result
 
@@ -70,3 +71,20 @@ T1037, review by reading: **RETURN. One must-fix: compiled programs still cut th
 - targets.rs compares the OsString, lower case only on Windows and macOS; new unit test `targets::tests::names_are_compared_by_their_bytes` (Linux).
 - written-files.md (en, zh, ja): the old result.
 - Patch renewed: `~/.cobaltite/patches/batch294/t1037.patch`. To run, besides the list above: `-p cobaltite-cli targets::`, and call_cases on Windows with compiled programs.
+
+## Compiled and run (2026-12-29)
+
+- Commits: 33458de46, and on it 2be74f33b (design only: CALLS-326 and 330 say that the Windows numbers are not measured and follow from the exit status of 32 bits). Both on 6392beb6e.
+- 33458de46 on i-00fed5add32d3fd2d: `precheck of 33458de46 against 6392beb6e: ok (141 s); commit ok, text ok, check ok, clippy ok, rules ok, tests ok`; cobaltite-rules 40 passed, cobaltite-cli (--lib, call_cases, copybooks, flow_trace, json, written_files) 75 passed, 0 failed.
+- 2be74f33b on i-07b21e4471a5edd82, -j 8: design_cases 4, manual_pages 3, cobaltite-cli --lib 8, call_cases 1, copybooks 14, flow_trace 10, json 26, written_files 16: 0 failed.
+- Not run: Windows itself; the GitHub run after the push shows it.
+- Affected: on Windows `run` and compiled programs give the whole return code instead of its low 8 bits, and an index in the place of a table is refused (docs/using/status.md, json.md, written-files.md, three languages).
+
+## Windows run of batch 293 (2026-12-29)
+
+- Log: `~/.cobaltite/patches/batch294/windows-293.log`, 7 red files. 33458de46 is meant for call_cases, copybooks (2), flow_trace, written_files.
+- 73e614ea9 (on 2be74f33b) is for the other three:
+  - grammars start (2): a `.kg` file with both LF and CR LF did not parse; a product defect on every system. Corrected in `parse_grammar` (crates/cobaltite-kg/src/lib.rs); new test `a_file_with_two_kinds_of_line_ends_is_read`, KGFILE-018, red without the correction.
+  - policy_of_file ufi038, user_rules the_example_of_the_guide: tests only (`\` in a path, `\\?\` before a canonical one).
+- On i-07b21e4471a5edd82: cobaltite-grammars and cobaltite-kg whole, policy_of_file 18, user_rules 12, design_cases 4, manual_pages 3: 0 failed. start.rs also with all `.kg` files as CR LF: 6 passed.
+- Not run: Windows, clippy, whole precheck.

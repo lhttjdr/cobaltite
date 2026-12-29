@@ -2,17 +2,17 @@
 id: T0991
 title: Micro Focus - ACCEPT with TIME-OUT AFTER
 short: MF：ACCEPT 的 TIME-OUT
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t0991-accept-time-out
-branch: t0991-accept-time-out
+worktree: /home/demo/Workspaces/koopa-rs-t0988-on-b294
+branch: t0988-t0991-b294
 depends: []
 claims: [crates/cobaltite-ir screens, runtime screens, docs/using/screens.md]
 progress: 80
-batch: 294
+batch: 295
 ---
 
 ## Brief
@@ -29,6 +29,11 @@ TIME-OUT AFTER of ACCEPT; docs/using/screens.md says not yet. Evidence and expec
 - 2026-12-29 08:20 By mistake precheck.sh was started on the devbox in a throwaway worktree, and its `cargo check` ran about 3 minutes until it was stopped; it gave no result. Worktree and its target are deleted.
 - To run on a machine: `cargo check --locked --workspace --tests`; `-p cobaltite-interp --test screens_time_out --test unspecified_screens --test screens --test screens_gnucobol`; `-p cobaltite-console`; `-p cobaltite-runtime`; `-p cobaltite-description`; `-p cobaltite-parser --test dialects --test diagrams --test gnucobol_words --test issues`; `-p cobaltite-semantics`; `-p cobaltite-java --test unspecified` (Unspecified.java was changed by hand); `-p cobaltite-rules`; `-p cobaltite-cli --test check_for --test flow_trace --test compile` (screens-*). Grammar changed: `COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden --no-fail-fast`; diagram overview only if it changes; precheck.sh 13ddc242c.
 - 2026-12-29 08:41 Points 1, 2, 8 and 9 of review 2 corrected; ~/.cobaltite/patches/T0991.patch renewed (on 13ddc242c, applied with the same tree); `precheck.py text` finds nothing. Not compiled. 84 rows: 66 ok, 16 refused, 2 no-test (half a kanji, with its reason; ACCEPT FROM ESCAPE KEY, which does not apply). To run besides the list above: `-p cobaltite-semantics --test uses --test flow`, `-p cobaltite-interp --test screens_gnucobol`, `-p cobaltite-parser --test dialects`.
+
+- 2026-12-29 11:18 Applied on top of T0988 on batch294, uncommitted, NOT compiled; ten files conflicted, all with both sides kept. `precheck.py text` finds nothing. Saved: ~/.cobaltite/patches/T0991-on-T0988.patch, to apply after T0988-rest-on-batch294.patch.
+- 2026-12-29 11:33 Return worked in, one commit of T0988 and T0991: fa5b72cb1 on 0c0a57342 (branch t0988-t0991). NOT compiled since 11:22 (java and what is behind it never), no test run; precheck text rc=0. Runs: see T0988.
+
+- 2026-12-29 11:58 Moved onto batch294 with T0988: e600f23b1. NOT compiled, no test run. Run: see T0988.
 
 ## Time
 
@@ -111,3 +116,38 @@ T0991, code by reading (patch on 13ddc242c; nothing compiled, no test run): **PA
 8. The guide gives only the codes. Quote the start of the USC049 and USC050 messages, and let the guide test check them.
 9. ATO-077 and 078 (data flow, graph) are `no-test` but can be tested, and the AI loop uses them. The same holds for ATO-043 and 072. Add them or give each a reason.
 10. Before the merge: a compiled commit with counts, golden full for the grammar change, and precheck.
+
+## Review 3 (PASS)
+
+T0988 (rest): RETURN, short; no wrong result found in the product code. T0991: PASS by reading.
+Basis: patches on 0c0a57342, never compiled when I read them. The worktree /home/demo/Workspaces/koopa-rs-t0991-on-t0988 now also has unstaged edits (editing_of split from numeric_editing, and an unused variable in java calls.rs). They look harmless, but they are in neither patch.
+
+**T0988, holds it up**
+1. **UDT066, search incomplete.** docs/evidence/micro-focus.md#mf-currency-string searched "currency string" and PICTURE SYMBOL, not "currency symbol". Missing:
+   - Directive NLS-CURRENCY-LENGTH (fpk1742953132486_2, VC 12.0; GUID-6508FD4C-B346-4318-B077-0455676A5D6F, VC 2.3 U2 and later): "the number of bytes to allocate for the currency symbol in a PIC field", 1 to 32. It needs NLS.
+   - HRLHLHPDF205 limits the string to 32 bytes in 6.0 to 11.0 ja and 7.0 en, but 2.1 en says "any length". data.toml cites the 32 without the edition.
+   - Both speak for bytes, which our layout already counts. Neither says it outright for a string without NLS. Add the pages; the PM decides between settled as bytes and `unguaranteed` = bytes. Today no level accepts it.
+2. **UCA050, record leaves out the deciding sentences.** HRLHLHPDF907: the program operates "as if a MOVE statement had been executed with identifier-1 as the sending item and the system area as the receiving item". HRLHLHPDF804: for RETURN-CODE the area is a numeric COMP-5 item. An alphanumeric MOVE would give spaces behind the item, a numeric one something else, so the refusal stands. Quote both in the record and calls.toml; "is not told" alone is too strong.
+3. **User guide missing.** docs/using (en, zh, ja) has no word on EXHIBIT. By default URR065 refuses the common `EXHIBIT NAMED item-in-a-group`, and URR067 ends a run. Tell the message and the setting, with a tested example.
+
+**The other points: nothing found settles them, refusals stand**
+- URR065: the only output is the picture urd1742952287901. The tutorials omh1742952288002 (a level 01 item) and kvw1742952960731 (no output) do not help.
+- URR066, URR067: HRLHLHPDF906, HRLHLHDMSO01U902/908/911, HP COBOL 5.0 and the change lists are silent.
+- UDT067: add two pages to its record. CURRENCY-SIGN"integer" (HRCDRHCDIR2B) takes one character code. DBCS literals are not allowed as literal-6 (HRLHLHDBCS0P, HRLHLHEDBC0J), which matters for Shift_JIS.
+- USC048 to USC050: HRLHLHPDF801 (2.1, 11.0, 12.0), SE 4.0 SP2, HP system-reference-1-13 and 1-20, and BKCICIADCFS023 are silent on them.
+
+**T0988, notes (do not hold it up)**
+- crates/cobaltite-ir/src/calls.rs:316 `is_integer_given` decides by the operand's text. By reading, a level 78 constant of value 1 in `EXIT PROGRAM RETURNING` into PIC X is refused, while the literal 1 is taken. Not tried. Test it.
+- Layout and graph give the byte length of a UDT066 or UDT067 item as a fact, while run refuses it. Say it is assumed.
+- EXHIBIT CHANGED compares by the collating sequence. With `ALPHABET ... ALSO`, a change between two characters of equal rank is not seen.
+- national.rs: HRLHLHPDF40Q supports the refusal in national items; cite it.
+
+**T0991**
+- T0991-on-T0988.patch has the same changed lines as T0991.patch (1588, same hash when sorted), so Review 2 holds for them. I did not read its source again in detail.
+
+**Not read:** T0991 tests in full; zh and ja texts; the code for EXTERNAL files with other DISK FROM items (I read its test).
+**Not run by me, needed before the merge:** workspace check; interp, java, semantics, runtime, parser, rules, console and cli tests; golden full (Cobol.kg changed); diagram overview; precheck. T0984, T0916 and T0884 are not in batch294 and may conflict.
+
+**Proposed line for cases.md:** "A search for a point also covers other words for the same thing (currency string, symbol, sign), the directives about it, and general rules with 'as if a MOVE'."
+- 2026-12-29 12:23 Common run of e600f23b1 on i-0d52693e7ee1cfb95 started; log ~/.cobaltite/logs/t0988-common.log
+- 2026-12-29 12:25 Moved to i-001a82d76178da5dc before anything was compiled (first machine overloaded)
