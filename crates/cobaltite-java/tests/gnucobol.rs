@@ -5,7 +5,7 @@
 mod common;
 
 use cobaltite_semantics::Dialect;
-use common::{check_groups_by, check_groups_with, java_ran, source, translated_together, with_files};
+use common::{check_groups_by, check_groups_with, interpreted_by, source, translated_together, with_files};
 
 fn java(source: String) -> String {
     let classes = translated_together(&[source], Dialect::GnuCobol).unwrap();
@@ -901,7 +901,7 @@ fn a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation() {
 }
 
 /// A MOVE to several items reads an item without a subscript or reference modification again for each of them, measured with
-/// cobc 3.2 (`cobc -x -free`): CALLS-603 to 605 of design/cases/calls.tsv. The interpreter and compiled programs take it once.
+/// cobc 3.2 (`cobc -x -free`): CALLS-603 to 605 of design/cases/calls.tsv.
 #[test]
 fn a_plain_sender_is_read_again_for_each_item() {
     let program = |data: &str, linkage: &str, procedure: &str| {
@@ -915,7 +915,7 @@ fn a_plain_sender_is_read_again_for_each_item() {
         ("read-again-back", program(data, linkage, "SET ADDRESS OF B TO ADDRESS OF X2. MOVE B TO X Y. DISPLAY Y '/' X."), "efgh    /cdefgh  "),
         ("read-again-redefined", program(redefined, "", "MOVE X TO B Y. DISPLAY Y '/' X."), "ababcdef/ababcdef"),
     ] {
-        let (out, failures) = java_ran(what, &[source], Dialect::GnuCobol);
-        assert_eq!((out.trim_end_matches('\n'), failures.as_str()), (shown, ""), "{what}");
+        assert_eq!(interpreted_by(&[source.clone()], Dialect::GnuCobol).trim_end_matches('\n'), shown, "{what}");
+        check_groups_by(what, &[vec![source]], &[], Dialect::GnuCobol);
     }
 }

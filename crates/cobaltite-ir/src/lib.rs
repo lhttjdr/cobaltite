@@ -1073,6 +1073,16 @@ pub enum Area {
     Address(u64),
 }
 
+impl Operand {
+    /// [GC] Whether a MOVE of this to several items reads it again for each of them: an item without a subscript or reference
+    /// modification, as measured with cobc 3.2 (CALLS-603 to 605 of design/cases/calls.tsv). Where it is and how long, which an
+    /// OCCURS DEPENDING ON can tell, is found again too (CALLS-616, 617). The others are taken once (CALLS-606, 618).
+    pub fn is_read_again(&self, rules: &Rules, to: &[Place]) -> bool {
+        let is_plain = |p: &Place| p.subscripts.is_empty() && p.part.is_none();
+        to.len() > 1 && rules.surroundings == Surroundings::GnuCobol && matches!(self, Operand::Item(p) if is_plain(p))
+    }
+}
+
 impl Place {
     pub fn is_float(&self) -> bool {
         matches!(&*self.kind, Kind::Floating(_))

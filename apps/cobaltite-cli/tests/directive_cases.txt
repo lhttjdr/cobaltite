@@ -873,7 +873,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-057 CHECKDIV"ENTCOBOL": division by zero is the error 048 (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"entcobol"
@@ -890,7 +890,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-058 CHECKDIV"MVS": division by zero is the error 048 (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"mvs"
@@ -907,7 +907,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-059 CHECKDIV"OS390": division by zero is the error 048 (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"os390"
@@ -924,7 +924,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-060 CHECKDIV"OSVS": division by zero is the error 048 (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"osvs"
@@ -941,7 +941,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-061 CHECKDIV"VSC2": division by zero is the error 048 (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"vsc2"
@@ -958,7 +958,7 @@ display q
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-062 CHECKDIV"OSVS" with SIZE ERROR has no effect (HRCDRHCDIR1U)
 --- status 0 run yes compiled yes java yes
 $set checkdiv"osvs"
@@ -2198,7 +2198,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-121 SSRANGE"2": a subscript outside the table (HRCDRHCDIR6Q HRCDRHCDIR1H)
 --- status stops run yes compiled yes java yes
 $set ssrange"2"
@@ -2218,7 +2217,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-122 SSRANGE"3": a subscript outside the table (HRCDRHCDIR6Q HRCDRHCDIR1H)
 --- status stops run yes compiled yes java yes
 $set ssrange"3"
@@ -2238,7 +2236,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-123 SSRANGE: a subscript outside the table (HRCDRHCDIR6Q HRCDRHCDIR1H)
 --- status stops run yes compiled yes java yes
 $set ssrange
@@ -2258,7 +2255,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-124 BOUND: a subscript outside the table (HRCDRHCDIR6Q HRCDRHCDIR1H)
 --- status stops run yes compiled yes java yes
 $set bound
@@ -2278,7 +2274,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-125 SSRANGE"1": reference modification of length 0 (HRCDRHCDIR6Q)
 --- status stops run yes compiled yes java yes
 $set ssrange"1"
@@ -2298,7 +2293,6 @@ goback.
 --- out
 A
 --- told Z(1:0) is not within its 3 characters
---- told-java (1:0) is not within 3 characters
 === mdr-126 SSRANGE"2": reference modification of length 0 (HRCDRHCDIR6Q)
 --- status stops run yes compiled yes java yes
 $set ssrange"2"
@@ -2318,7 +2312,6 @@ goback.
 --- out
 A
 --- told Z(1:0) is not within its 3 characters
---- told-java (1:0) is not within 3 characters
 === mdr-127 SSRANGE: reference modification of length 0 (HRCDRHCDIR6Q)
 --- status stops run yes compiled yes java yes
 $set ssrange
@@ -2338,7 +2331,6 @@ goback.
 --- out
 A
 --- told Z(1:0) is not within its 3 characters
---- told-java (1:0) is not within 3 characters
 === mdr-128 SSRANGE"3": reference modification of length 0 is allowed (HRCDRHCDIR6Q)
 --- status 0 run yes compiled yes java yes
 $set ssrange"3"
@@ -2375,7 +2367,6 @@ goback.
 --- out
 A
 --- told Z(4:1) is not within its 3 characters
---- told-java (4:1) is not within 3 characters
 === mdr-130 SSRANGE"3": reference modification beyond the item (HRCDRHCDIR6Q)
 --- status stops run yes compiled yes java yes
 $set ssrange"3"
@@ -2395,7 +2386,6 @@ goback.
 --- out
 A
 --- told Z(4:1) is not within its 3 characters
---- told-java (4:1) is not within 3 characters
 === mdr-132 SSRANGE after NOBOUND sets BOUND at once (HRCDRHCDIR6Q)
 --- status stops run yes compiled yes java yes
 $set nobound ssrange"1"
@@ -2415,7 +2405,6 @@ goback.
 --- out
 A
 --- told a subscript of O is 4, and has to be from 1 to 3
---- told-java out of bounds for length 3
 === mdr-133 BYTE-MODE-MOVE: an overlapping MOVE byte by byte (HRCDRHCDIR8G)
 --- status 0 run yes compiled yes java yes
 $set byte-mode-move
@@ -6816,7 +6805,7 @@ display "B"
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-333 CHECKDIV"ANSI": division by zero without SIZE ERROR, and the program goes on (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"ansi"
@@ -6833,7 +6822,7 @@ display "B"
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-334 CHECKDIV"ISO2002": division by zero without SIZE ERROR, and the program goes on (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv"iso2002"
@@ -6850,7 +6839,7 @@ display "B"
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-335 CHECKDIV alone: division by zero without SIZE ERROR, and the program goes on (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set checkdiv
@@ -6867,7 +6856,7 @@ display "B"
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-336 NOCHECKDIV: division by zero, whose behaviour cannot be foretold (HRCDRHCDIR1U)
 --- status stops run yes compiled yes java yes
 $set nocheckdiv
@@ -6884,7 +6873,7 @@ display "B"
 goback.
 --- out
 A
---- told ivision by zero
+--- told division by zero
 === mdr-337 COMP-6"1" with ADDRSV"COMP-6": the bytes are binary (HRCDRHCDIR21)
 --- status 0 run yes compiled yes java yes
 $set comp-6"1" addrsv"comp-6"
@@ -7718,7 +7707,6 @@ goback.
 --- out
 A
 --- told a subscript of C is 3, and has to be from 1 to 2
---- told-java Index 2 out of bounds for length 2
 === mdr-460 COMP-6"1" from 11 digits on: redefinitions which read the same bytes, of the item alone and of its group (HRCDRHCDIR21 HRLHLHDRMF01U909 compatibility-guide-32)
 --- status 0 run yes compiled yes java yes
 $set comp-6"1" addrsv"comp-6"

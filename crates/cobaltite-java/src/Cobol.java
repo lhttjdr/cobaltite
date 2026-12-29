@@ -335,17 +335,19 @@ final class Cobol {
         if (e instanceof At at && at.place != null) {
             return at.place + ": ";
         }
+        String line = lineOf(e);
+        return line.isEmpty() ? "" : line.substring(line.indexOf(' ') + 1) + ": ";
+    }
+
+    /** The line of COBOL_LINES for an error, or "": the first line of Java of its statement, and the place. */
+    private static String lineOf(Throwable e) {
         for (StackTraceElement frame : e.getStackTrace()) {
             String name = frame.getClassName();
-            int inner = name.indexOf('$');
-            String[] table;
-            try {
-                java.lang.reflect.Field field = Class.forName(inner < 0 ? name : name.substring(0, inner)).getDeclaredField("COBOL_LINES");
-                table = (String[]) field.get(null);
-            } catch (ReflectiveOperationException | LinkageError | ClassCastException notOfCobol) {
+            String[] table = tableOf(name, "COBOL_LINES");
+            if (table == null) {
                 continue;
             }
-            String place = "-";
+            String found = "";
             all:
             for (String part : table) {
                 for (String line : part.split("\n")) {
@@ -353,14 +355,87 @@ final class Cobol {
                     if (Integer.parseInt(line.substring(0, space)) > frame.getLineNumber()) {
                         break all;
                     }
-                    place = line.substring(space + 1);
+                    found = line;
                 }
             }
             // The class library starts a program or method through this one, which has no statement: the one which called the library.
-            if (place.equals("-") && frame.getMethodName().equals("enter") && isEntered(name)) continue;
-            return place.equals("-") ? "" : place + ": ";
+            boolean isNone = found.isEmpty() || found.endsWith(" -");
+            if (isNone && frame.getMethodName().equals("enter") && isEntered(name)) continue;
+            // A method of the storage checks a subscript for the statement which called it.
+            if (isNone && e instanceof IndexOutOfBoundsException && name.indexOf('$') >= 0) continue;
+            return isNone ? "" : found;
         }
         return "";
+    }
+
+    /** A table of the class of a program which has the class `name` in it, or null. */
+    private static String[] tableOf(String name, String table) {
+        int inner = name.indexOf('$');
+        try {
+            return (String[]) Class.forName(inner < 0 ? name : name.substring(0, inner)).getDeclaredField(table).get(null);
+        } catch (ReflectiveOperationException | LinkageError | ClassCastException notOfCobol) {
+            return null;
+        }
+    }
+
+    /**
+     * What a run-time error tells: where Java itself found it, in the words of `cobaltite run`. A subscript is counted from 1
+     * there, and its item is that of COBOL_SUBSCRIPTS.
+     */
+    private static String told(RuntimeException e) {
+        String text = e.getMessage() == null ? e.toString() : e.getMessage();
+        if (e.getClass() == ArithmeticException.class) {
+            return switch (text) {
+                case "/ by zero", "Division by zero", "Division undefined", "BigInteger divide by zero" -> "division by zero";
+                default -> text;
+            };
+        }
+        if (!(e instanceof IndexOutOfBoundsException)) {
+            return text;
+        }
+        java.util.regex.Matcher index = java.util.regex.Pattern.compile("Index (-?\\d+) out of bounds for length (\\d+)").matcher(text);
+        if (index.matches() && isOfProgram(e)) {
+            String name = subscripted(e, index.group(2));
+            return name == null ? text : "a subscript of " + name + " is " + (Long.parseLong(index.group(1)) + 1) + ", and has to be from 1 to " + index.group(2);
+        }
+        java.util.regex.Matcher part = java.util.regex.Pattern.compile("(\\(.*\\) is not within )(\\d+ characters)").matcher(text);
+        if (part.matches()) {
+            String name = subscripted(e, "(" + part.group(2).split(" ")[0]);
+            return name == null ? text : name + part.group(1) + "its " + part.group(2);
+        }
+        return text;
+    }
+
+    /** Whether the code of a program found the error, not a method of the runtime, whose own arrays are no tables of COBOL. */
+    private static boolean isOfProgram(RuntimeException e) {
+        for (StackTraceElement frame : e.getStackTrace()) {
+            String name = frame.getClassName();
+            if (!name.startsWith("java.") && !name.startsWith("jdk.")) {
+                return tableOf(name, "COBOL_LINES") != null;
+            }
+        }
+        return false;
+    }
+
+    /** The item which COBOL_SUBSCRIPTS has for this number in the statement of the error, or null. */
+    private static String subscripted(RuntimeException e, String number) {
+        String line = lineOf(e);
+        for (StackTraceElement frame : e.getStackTrace()) {
+            if (line.isEmpty() || tableOf(frame.getClassName(), "COBOL_LINES") == null) {
+                continue;
+            }
+            String wanted = line.substring(0, line.indexOf(' ') + 1) + number + " ";
+            String[] subscripts = tableOf(frame.getClassName(), "COBOL_SUBSCRIPTS");
+            for (String part : subscripts == null ? new String[0] : subscripts) {
+                for (String one : part.split("\n")) {
+                    if (one.startsWith(wanted)) {
+                        return one.substring(wanted.length());
+                    }
+                }
+            }
+            return null;
+        }
+        return null;
     }
 
     private static boolean isEntered(String name) {
@@ -399,7 +474,7 @@ final class Cobol {
 
     /** Ends the run after a run-time error, as `cobaltite run` does: it is told, and the exit code is 3. */
     static void failed(RuntimeException e) {
-        String text = (e instanceof NotClosed ? "" : where(e)) + (e.getMessage() == null ? e.toString() : e.getMessage());
+        String text = (e instanceof NotClosed ? "" : where(e)) + told(e);
         if (!exits) {
             throw new Failed(text);
         }
@@ -3045,6 +3120,59 @@ final class Cobol {
     static int intOrZero(BigDecimal value) {
         boolean isOne = value.signum() == 0 || value.stripTrailingZeros().scale() <= 0 && value.abs().compareTo(BigDecimal.valueOf(Integer.MAX_VALUE)) <= 0;
         return isOne ? value.intValue() : 0;
+    }
+
+    /** {@code statements::occurrence}: the index from 0 of an occurrence of {@code name}. One outside its table ends the run. */
+    static int occurrence(long n, int max, String name) {
+        if (n < 1 || n > max) {
+            throw outsideTable(String.valueOf(n), max, name);
+        }
+        return (int) n - 1;
+    }
+
+    static int occurrence(BigDecimal n, int max, String name) {
+        boolean isWhole = n.signum() == 0 || n.stripTrailingZeros().scale() <= 0;
+        if (!isWhole || n.signum() <= 0 || n.compareTo(BigDecimal.valueOf(max)) > 0) {
+            throw outsideTable(isWhole ? n.toBigInteger().toString() : "not an integer", max, name);
+        }
+        return n.intValue() - 1;
+    }
+
+    /**
+     * [MF] The same where the item may be outside its table, but within what it is in, which {@code Area.part} looks at. A number
+     * ends the run with which the place, {@code size} characters for each occurrence, would be no {@code int}: it could be a wrong one.
+     */
+    static int reachingOccurrence(long n, int size, int max, String name) {
+        long limit = Integer.MAX_VALUE / size;
+        if (n > limit || n < -limit) {
+            throw outsideTable(String.valueOf(n), max, name);
+        }
+        return (int) n - 1;
+    }
+
+    static int reachingOccurrence(BigDecimal n, int size, int max, String name) {
+        boolean isLong = (n.signum() == 0 || n.stripTrailingZeros().scale() <= 0) && n.abs().compareTo(BigDecimal.valueOf(Integer.MAX_VALUE)) <= 0;
+        return isLong ? reachingOccurrence(n.longValue(), size, max, name) : occurrence(n, max, name);
+    }
+
+    private static IndexOutOfBoundsException outsideTable(String n, int max, String name) {
+        return new IndexOutOfBoundsException("a subscript of " + name + " is " + n + ", and has to be from 1 to " + max);
+    }
+
+    /** A position, a length or a number of lines. A number which is no {@code int} ends the run: its last bits could be one. */
+    static int position(long n) {
+        if (n == (int) n) {
+            return (int) n;
+        }
+        return position(BigDecimal.valueOf(n));
+    }
+
+    static int position(BigDecimal n) {
+        try {
+            return n.intValueExact();
+        } catch (ArithmeticException noInt) {
+            throw new IndexOutOfBoundsException(n.toPlainString() + " cannot be a position, a length or a number of lines");
+        }
     }
 
     /** What is left of a division which is rounded down, so that it has the sign of the divisor. */

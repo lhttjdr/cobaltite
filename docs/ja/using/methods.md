@@ -2,7 +2,7 @@
 
 この文書は英語版 [`docs/using/methods.md`](../../using/methods.md) の翻訳です。正式なのは英語版です。
 
-`METHOD-ID` の句のために Cobaltite がクラスを拒否したとき、代わりに何を書くかを示します。
+`METHOD-ID` の句のため、または [`OPERATOR-ID`](#operator-id) があるために Cobaltite がクラスを拒否したとき、代わりに何を書くかを示します。
 
 関連：[メソッドと INVOKE、その根拠](../dialects/compatibility/oo-micro-focus.md#メソッドと-invoke) · [CALL が拒否されるとき](calls.md) · [文書の目次](../README.md#文書の目次)
 
@@ -31,6 +31,7 @@
 | `ABSTRACT of a method in the CLASS-OBJECT paragraph …`、`not supported: ABSTRACT of the method … in the class extension …` | この語を取り除き、メソッドの中身を書く |
 | `not supported: REDEFINE of a method …` | オブジェクト参照の記述にかかわらずオブジェクトのクラスのメソッドを実行してよいなら、この語を取り除く。そうでなければメソッドに別の名前を付ける |
 | `not supported: ASYNC of a method …`、`not supported: ASYNC-VALUE of a method …`、`not supported: ASYNC-VOID of a method …` | 呼び出し側がメソッドの終わりを待ってよいなら、この語を取り除く |
+| `not supported: OPERATOR-ID …, as only managed COBOL has operators …` | [演算子を取り除くか、メソッドにする](#operator-id) |
 | `a method with GET PROPERTY has no USING and has RETURNING …` | 値を持つ項目を付けて `PROCEDURE DIVISION RETURNING …` と書く |
 | `a method with SET PROPERTY has one parameter after USING and no RETURNING …` | 値を受け取る項目を 1 つ付けて `PROCEDURE DIVISION USING …` と書く |
 
@@ -157,6 +158,71 @@ PROCEDURE DIVISION RETURNING L.
     COMPUTE L = Account::N * 10 + Account::M
     EXIT METHOD.
 END METHOD "rate".
+END CLASS-OBJECT.
+END CLASS Account.
+```
+
+## OPERATOR-ID
+
+演算子（`OPERATOR-ID +`）はマネージ COBOL の一部です（HRLHLHPDFX11）。Cobaltite はマネージ COBOL を実行しないので、演算子のあるクラスは全体を拒否します。
+
+**影響を受けるもの：** ネイティブ コード用で `CLASS-CONTROL` があり、その中に `OPERATOR-ID` のあるクラス。古い版は、演算子がないものとして、何も知らせずに実行しました。
+
+| | 古い版 | 現在 |
+| --- | --- | --- |
+| `run`、`compile`、`java` | 実行し、演算子を無視する | 拒否：`not supported: OPERATOR-ID +, as only managed COBOL has operators …` |
+| `check` | 見出しに記述したオペランドに `A is not defined` | 何も報告しない。オペランドは演算子の中で認識される |
+
+**すること：** プログラムのどこもその演算子を必要としないなら、取り除いてください。プログラムの動作は以前と同じです。必要なら、メソッドを書いて呼び出してください。
+
+次のクラスは拒否されます。
+
+```cobol
+CLASS-ID. Account INHERITS FROM Base.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Account IS CLASS "account"
+    Base IS CLASS "base".
+CLASS-OBJECT.
+METHOD-ID. "sum".
+LINKAGE SECTION.
+01 A PIC 9(4).
+01 B PIC 9(4).
+01 C PIC 9(4).
+PROCEDURE DIVISION USING A B RETURNING C.
+    ADD A B GIVING C
+    EXIT METHOD.
+END METHOD "sum".
+END CLASS-OBJECT.
+OPERATOR-ID + .
+LINKAGE SECTION.
+01 A OBJECT REFERENCE.
+01 B OBJECT REFERENCE.
+01 C OBJECT REFERENCE.
+PROCEDURE DIVISION USING A B RETURNING C.
+    SET C TO A.
+END OPERATOR.
+END CLASS Account.
+```
+
+次のクラスは、`INVOKE Account "sum"` で 20 と 15 に対して `0035` を表示します。
+
+```cobol
+CLASS-ID. Account INHERITS FROM Base.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Account IS CLASS "account"
+    Base IS CLASS "base".
+CLASS-OBJECT.
+METHOD-ID. "sum".
+LINKAGE SECTION.
+01 A PIC 9(4).
+01 B PIC 9(4).
+01 C PIC 9(4).
+PROCEDURE DIVISION USING A B RETURNING C.
+    ADD A B GIVING C
+    EXIT METHOD.
+END METHOD "sum".
 END CLASS-OBJECT.
 END CLASS Account.
 ```

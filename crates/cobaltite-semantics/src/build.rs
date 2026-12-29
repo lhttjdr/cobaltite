@@ -121,7 +121,7 @@ fn constant_of_directive(directive: &Rc<Tree>) -> Option<(Rc<Tree>, String)> {
 }
 
 /// Like [`first_below`], but stays out of nested programs.
-fn part(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
+pub(crate) fn part(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     unit.children().iter().filter(|c| !is_unit(c)).find_map(|c| {
         if c.is_node_named(name) { Some(c.clone()) } else { part(c, name) }
     })
@@ -298,6 +298,13 @@ fn program(
                 builder.walk(entry);
             }
         }
+    }
+    let in_header = crate::described::in_header(&p);
+    if !in_header.is_empty() {
+        let (section, file, open, last) = (Section::Linkage, None, Vec::new(), None);
+        let mut builder = DataBuilder { p: &mut p, precompiler, before, rules, section, file, open, last, after_gap: false, last_communication: None, in_xd: false };
+        let written = builder.p.items.len();
+        in_header.iter().for_each(|d| builder.described(d, written));
     }
     if let Some(d) = part(unit, "procedureDivision") {
         p.collect_procedures(&d, None);
@@ -1052,9 +1059,32 @@ impl DataBuilder<'_> {
     /// An item of a block. Without a type there is none, as no manual tells what it is then.
     fn block_local(&mut self, node: &Rc<Tree>, name_node: &Rc<Tree>, ty: Option<&Rc<Tree>>, block: Option<usize>, role: LocalRole) {
         let Some(ty) = ty else { return };
+        let item = self.record_of_type(node, name_node, ty);
+        self.p.locals.push(BlockLocal { item, block, role });
+    }
+
+    /// [MF managed COBOL] An item which a header describes: a record of the linkage section, whose place the AS phrase takes
+    /// (HRLHLHDPF602). One which is among the first `written` items, those of the data division, has its record there. An array has
+    /// none, see `Resolver::locals`.
+    fn described(&mut self, d: &crate::described::Described, written: usize) {
+        let record = crate::described::record_of(&self.p.items[..written], d);
+        if d.is_array && record.is_none() {
+            return;
+        }
+        let item = record.unwrap_or_else(|| self.record_of_type(&d.node, &d.name, &d.ty));
+        // The header names it, as USING names a record of the linkage section. In a procedure division `resolve` finds that.
+        if d.name.ancestor("procedureDivision").is_some() {
+            return;
+        }
+        let outcome = Outcome::Resolved(Target { program: self.before.len(), definition: Definition::Item(item) });
+        self.p.references.push(Reference { name: name_of(&d.name), qualifiers: Vec::new(), node: d.name.clone(), outcome });
+    }
+
+    /// A record of the section we are in, described by the name of a type.
+    fn record_of_type(&mut self, node: &Rc<Tree>, name_node: &Rc<Tree>, ty: &Rc<Tree>) -> ItemId {
         let id = self.p.items.len();
         let mut item = self.item(node, 1, Some(name_node.clone()), None);
-        item.section = Section::Block;
+        item.section = self.section;
         let type_name = name_of(ty);
         let typedef = match self.micro_focus_types() {
             true => self.type_of_micro_focus(ty, false, id),
@@ -1073,7 +1103,7 @@ impl DataBuilder<'_> {
             self.p.references.push(Reference { name: type_name, qualifiers: Vec::new(), node: ty.clone(), outcome });
             self.copy(program, source, id);
         }
-        self.p.locals.push(BlockLocal { item: id, block, role });
+        id
     }
 
     fn enter(&mut self, section: Section, node: &Rc<Tree>) {

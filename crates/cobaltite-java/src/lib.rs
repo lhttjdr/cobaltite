@@ -1068,9 +1068,9 @@ impl<'a> Translator<'a> {
         comments::javadoc(about, "", &mut lines);
         lines.push(format!("public class {}{} {{", self.class, self.entered()));
         lines.extend(without_gaps(body).into_iter().flat_map(wrap::wrapped));
-        let (mut lines, table) = lines::table(lines);
+        let (mut lines, table, subscripts) = lines::table(lines);
         let table_start = table.clone();
-        lines.extend(lines::field(&table));
+        lines.extend(lines::fields(&table, &subscripts));
         lines.push("}\n".into());
         let source = lines.join("\n");
         let total = source.lines().count();

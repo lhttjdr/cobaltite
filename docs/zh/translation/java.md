@@ -296,7 +296,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 在 UNIX 上系统只保留低 8 位：300 变成 44。
   - 退出码不是 0 时，测试把它写在程序显示的内容之后（`tests/common/mod.rs` 的 `with_code`），所以与解释器的每次比较都会比较它。用例在 `design/cases/calls.tsv` 中。
 - **带字面量的 STOP** 是 `Cobol.pause(text)`：与解释器一样，显示该文本并等待标准输入的一行（IBM SC27-8713-03 第 457 页：字面量传给操作员，操作员介入后程序继续）。有输入描述（`COBALTITE_INPUT`）时立即继续，与解释器中没有 `accept = "standard-input"` 的描述相同。`main` 在程序开始之前读取描述，Java 在那里拒绝该键，此时什么都还没有执行。单独翻译、不经过那个 `main` 启动的程序（例如由 Java 代码启动）在第一条语句之前读取描述（`Cobol.describe`；测试 `stop_with_a_literal`）。使用屏幕的运行中带字面量的 STOP 会被拒绝：Java 没有屏幕。
-- **运行时错误** 像解释器那样说明出错的位置，在标准错误上输出 `<文件>:<行>:<列>: <文本>`，程序以 3 结束。每个类都有字段 `COBOL_LINES`，对 Java 源码的每一行给出它所翻译自的 COBOL 语句的位置（文件名与传给 `cobaltite java` 的相同，副本文件相对于程序所在的文件夹）；`main` 捕获异常，由 `Cobol.failed` 在其中查找第一个属于翻译出的类的栈帧。类库启动的程序或方法如果在第一条语句之前失败，则说明调用类库的那条语句。
+- **运行时错误** 像解释器那样说明出错的位置，在标准错误上输出 `<文件>:<行>:<列>: <文本>`，程序以 3 结束。每个类都有字段 `COBOL_LINES`，对 Java 源码的每一行给出它所翻译自的 COBOL 语句的位置（文件名与传给 `cobaltite java` 的相同，副本文件相对于程序所在的文件夹）；`main` 捕获异常，由 `Cobol.failed` 在其中查找第一个属于翻译出的类的栈帧。类库启动的程序或方法如果在第一条语句之前失败，则说明调用类库的那条语句。除以零、下标超出表、部分引用超出数据项时，虽然由 Java 类库发现，文字仍与解释器相同：字段 `COBOL_SUBSCRIPTS` 记有每条语句中带下标的数据项。一条语句中有几个大小相同而下标不同的表时，信息列出所有这些表（`a subscript of A or B is 4`）。位数可能超过 `int` 的下标、位置或出现次数，在变成 `int` 之前先检查（`Cobol.occurrence`、`Cobol.position`），所以 4294967297 不会被当作 1。位置的信息用 Java 自己的文字。
   - 语句的一部分出错时，给出的是该部分的位置，它在 Java 源码中自成一行：`SEARCH` 和 `EVALUATE` 的 `WHEN`、`SORT` 和 `MERGE` 的文件。
   - 程序返回的内容不能为 `CALL` 所接受时，给出的是所到达的 `GOBACK` 或 `EXIT PROGRAM` 的位置，它在另一个源文件中时也是如此。只有可能发生这种情况的程序才把该位置保存在字段 `leftAt` 中。执行到语句末尾的程序则给出其最后一个字符的位置。
 
@@ -475,7 +475,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
   - 超过 8 字节的 `BINARY (n)`（HRLHLHPDF40Q）是 `BigDecimal`。16 字节、无符号且最高位为 1 的数在读取时结束运行，与解释器相同（见[语义规则](../execution/semantic-rules.md)），因此这样的 `COMP-5` 项总是放在存储区中（`find_areas`），`BINARY` 项则在 `CALL` 可能设置其字节时放入：`CALL` 只传递其字符，不读取数值。
   - Micro Focus 的 19 到 38 位 `COMP`、`COMP-5` 和 `COMP-X`，以及 `X(9)` 到 `X(16)`，也是如此（HRLHLHCLANU935、HRLHLHCLANU943；测试 `binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`）。
   - `TALLYING` 的计数器装不下时运行结束（`counting_range`）：`COMP` 和 Micro Focus 的 `COMP-5`（HRLHLHCLANU943）以 `PICTURE` 为限，IBM 和 GnuCOBOL 的 `COMP-5` 以字节为限。
-  - `POINTER` 和 `GO TO DEPENDING ON` 接受这样的数据项：不是 `int` 的数既不是位置也不是过程的序号（`Cobol.intOrZero`），此时指针保持不变。用作下标时运行结束（`Math.toIntExact`）。位数超过 `int` 的其他 `POINTER`（如 `PIC 9(12)`）也同样处理（`tests/programs.rs` 中的测试 `pointers_of_twelve_digits`）。
+  - `POINTER` 和 `GO TO DEPENDING ON` 接受这样的数据项：不是 `int` 的数既不是位置也不是过程的序号（`Cobol.intOrZero`），此时指针保持不变。用作下标时运行结束（`Cobol.occurrence`）。位数超过 `int` 的其他 `POINTER`（如 `PIC 9(12)`）也同样处理（`tests/programs.rs` 中的测试 `pointers_of_twelve_digits`）。
   - `CALL` 的 `RETURNING` 得到的数与解释器一样按 `MOVE` 存放，因此更大的数按 `PICTURE` 截断（`calls.rs` 中的 `take_returned`，测试 `filled_in_other_ways_hrcdrhcdir73`）。
   - 分别翻译的程序不会互相调用（见对不在给定程序之中的字面量名称的 `CALL`），因此以不同的 USQ097 级别生成的类之间不会传递这样的数据项。
   - 测试：`tests/filled_binaries.rs`。

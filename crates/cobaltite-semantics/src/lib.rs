@@ -30,6 +30,7 @@ pub mod chart;
 mod cobsql;
 pub mod cics;
 pub mod dataflow;
+pub mod described;
 pub mod dli;
 mod embedded;
 pub mod flow;
@@ -76,7 +77,7 @@ pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, Rules, UsageSize};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
 pub use uses::{correspond, first_there, leaves_its_table, share_storage, Access, Use};
-pub use syntax::{at_pointer, control_literal, control_literal_refused, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, word_count};
+pub use syntax::{at_pointer, operator_symbol, control_literal, control_literal_refused, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, word_count};
 
 #[derive(Clone, Debug)]
 pub struct Options {

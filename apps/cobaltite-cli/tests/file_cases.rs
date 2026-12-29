@@ -368,6 +368,7 @@ fn in_the_ways(work: &Path, name: &str, source: &str, args: &[&str], files: &[(&
     assert!(made.status.success(), "{}", shown(&made));
     let stem = name.strip_suffix(".cbl").unwrap();
     let class = stem[..1].to_uppercase() + &stem[1..];
+    assert!(java.join(&class).with_extension("class").is_file(), "{name}: no class {class}, the name of the program");
     all.push((Command::new("java").args(["-XX:-UsePerfData", "-cp", ".", &class]).current_dir(&java).stdin(Stdio::null()).output().unwrap(), left(&java)));
     all
 }
@@ -733,7 +734,7 @@ fn groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f() {
 }
 
 /// `docs/using/table-bounds.md`: a subscript beyond its table with and without NOBOUND and NOBOUNDOPT (HRCDRHCDIR1H, HRCDRHCDIR1I).
-/// Java ends the run at each of them.
+/// Java ends the run at each of them. A subscript which is no `int` ends it in the three ways.
 #[test]
 fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i() {
     let (pages, source) = guide("table-bounds.md", "cobol");
@@ -747,7 +748,11 @@ fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i() {
     let nested = block_after(&pages, ["Example", "示例", "例"], 1);
     let within = "a subscript of B is 4, and has to be from 1 to 3";
     assert!(nested.contains("b(1 i)") && pages.iter().all(|p| p.contains("`b(2 i)`") && p.contains(&format!("`{within}`"))));
+    let wide = block_after(&pages, ["In translated Java", "翻译成的 Java", "変換した Java"], 0);
+    let beyond = "a subscript of E is 4294967297, and has to be from 1 to 3";
+    assert!(wide.contains("e(i)") && pages.iter().all(|p| p.contains(&format!("`{beyond}`"))));
     let cases = [
+        ("wide", wide, "", beyond),
         ("both", source.clone(), "Y", text),
         ("plain", plain.to_string(), "", text),
         ("alone", source.replace(" NOBOUNDOPT", ""), "", &alone),
@@ -755,11 +760,13 @@ fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i() {
         ("nested-out", nested.replace("b(1 i)", "b(2 i)"), "", within),
     ];
     for (name, source, shows, told) in cases {
-        let all = in_the_ways(&work.join(name), "bounds.cbl", &source, &["--dialect", "MF"], &[]);
+        // The class of Java has the name of the program.
+        let program = source.split("program-id. ").nth(1).unwrap().split('.').next().unwrap();
+        let all = in_the_ways(&work.join(name), &format!("{program}.cbl"), &source, &["--dialect", "MF"], &[]);
         let java = all.len() - 1;
         for (i, (o, _)) in all.iter().enumerate() {
-            // Java has a message of its own.
-            let (shows, told) = if i == java { ("", "") } else { (shows, told) };
+            // Java does not say which directive lets the subscript go further.
+            let (shows, told) = if i == java { ("", told.split(": with NOBOUND").next().unwrap()) } else { (shows, told) };
             let is_right = String::from_utf8_lossy(&o.stdout).trim_end() == shows && o.status.success() != shows.is_empty();
             assert!(is_right && (o.status.success() || String::from_utf8_lossy(&o.stderr).contains(told)), "{name}, way {i}: {}", shown(o));
         }

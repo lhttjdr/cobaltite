@@ -592,7 +592,7 @@ impl Translator<'_> {
     fn each(&mut self, every: &Every, at: &[String], mut code: String) -> Result<(String, u128)> {
         let mut count = 1u128;
         for (k, t) in every.tables.iter().enumerate().rev() {
-            let n = self.integer(&t.count)?;
+            let n = self.number(&t.count)?;
             let range = format!("java.util.stream.IntStream.range(0, Functions.occurrences({}, {}, {}, {}, \"{}\"))", n.code, t.least, t.max, crate::texts::point_of_count(t.is_point, t.least), every.place.name);
             code = match k + 1 == every.tables.len() {
                 true => format!("{range}.mapToObj({} -> {code})", at[k]),
