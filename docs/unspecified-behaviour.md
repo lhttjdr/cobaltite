@@ -1200,7 +1200,7 @@ The points in the registry now, with the levels that can accept them. A test kee
     - `UXJ039`, `UXJ040`: `NAME` and `SUPPRESS` of the indicator have no effect.
     - `UXJ041`, `UXJ042`: the name of the indicator in the text is one without an item, `JSON-STATUS` 2.
     - No level accepts `UXJ036` and `UXJ037`, phrases of `JSON PARSE` against each other, and `UXJ038`, the subscript `ALL` for a table with a name.
-  - `UXJ007`, `UXJ026` and `UXJ031` are retired: other dialects are not researched yet, and `SUPPRESS` which leaves nothing in `JSON GENERATE` of Micro Focus differs by version (GUID-EA039140), which is for the rule files. With `NOODOSLIDE` the room of a table for occurrences which it does not have now is a part of the group where something follows the table (HRLHLHPDF40F), so an item in it overlaps the group.
+  - `UXJ007`, `UXJ026` and `UXJ031` are retired: other dialects are not researched yet, and `SUPPRESS` which leaves nothing in `JSON GENERATE` of Micro Focus differs by version (GUID-EA039140), which the rule `run.json-all-suppressed` has. With `NOODOSLIDE` the room of a table for occurrences which it does not have now is a part of the group where something follows the table (HRLHLHPDF40F), so an item in it overlaps the group.
 
 ## Points of EXEC SQL
 

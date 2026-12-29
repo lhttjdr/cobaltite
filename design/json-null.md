@@ -5,6 +5,7 @@
 ## Purpose and limits
 
 - The phrases came with level 24 (Visual COBOL 11.0, cr3SCeRhPDPy3KgIJ8~e8Q), as emulation of IBM Enterprise COBOL 6.4. Where the pages of Micro Focus have no example, those of IBM are named in the case.
+- `SUPPRESS` of everything in the group of `JSON GENERATE` is here too, as its text is `null` at one release.
 - Left to others: the messages of `WITH DETAIL` (the point UXJ030), a table without occurrences ([json-after-odo.md](json-after-odo.md)), items of other classes than the statements take.
 - IBM has the same phrases from 6.4 on, and the same code executes them. What differs is in the rows JNU-069 to JNU-075.
 
@@ -26,6 +27,8 @@
 - **The indicator of `JSON PARSE` can be outside the group.** Its rule asks only identifier-9 to be below identifier-2, and that of `JSON GENERATE` asks both (rO5PKRtYxXpyRfrc_2cbqw, c5hUvFM3~REdTprn24lLIg, VC 11.0 en).
 - **A `REDEFINES` can be the indicator**: it is below the group, and the indicator is not written in any case.
 - **A point is raised only where its answer shows.** `JSON-STATUS` after a null which was indicated is not told: the program ends where it reads the register. A program which does not read it runs, as the example of the page does. Where a contained program reads it, or `WITH DETAIL` has to tell of it, the statement itself ends the run.
+
+- **What `SUPPRESS` leaves of the outermost group is a rule by release, `run.json-all-suppressed`**: `null` at 3.0, an empty object from 4.0 on (GUID-EA039140 of 3.0 and 4.0; JNU-088 to JNU-106). The lowering puts it into the statement as `all_suppressed_is_null`, so run, compiled programs and Java take it from the same place; `json_text` and `jsonText` are the only ones to read it. The releases before 3.0 have no such statement and get the value of 3.0. Only the outermost group is asked: a group below it is left out by `shown` before. An elementary identifier-2 cannot come there, as the lowering refuses its `SUPPRESS`.
 
 ## Refusals
 

@@ -1,5 +1,6 @@
 //! Data description entries and the structure of programs of Micro Focus: the rows of `design/cases/data-descriptions.tsv` and
-//! `program-structure.tsv`, each a program in `data_cases.txt` or `structure_cases.txt` with the pages it rests on. `run`, the
+//! `program-structure.tsv`, and those of `json-null.tsv` about SUPPRESS, each a program in `data_cases.txt`, `structure_cases.txt` or
+//! `json_cases.txt` with the pages it rests on. `run`, the
 //! compiled program and Java have to show the same, `check --for` has to say beforehand whether they refuse it, and `analyze` has
 //! to have its items with their lengths, its programs, sections and paragraphs.
 //!
@@ -25,7 +26,7 @@ mod parallel;
 use not_yet::NotYet;
 
 /// The programs of a table: `tests/<first>.txt`, `design/cases/<second>.tsv`.
-const TABLES: [(&str, &str); 2] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure")];
+const TABLES: [(&str, &str); 3] = [("data_cases", "data-descriptions"), ("structure_cases", "program-structure"), ("json_cases", "json-null")];
 const WAYS: [&str; 5] = ["run", "compiled", "java", "check", "graph"];
 
 struct Case {
@@ -217,6 +218,26 @@ fn data_cases() {
 #[test]
 fn structure_cases() {
     each_in_every_way("structure_cases");
+}
+
+/// JSON GENERATE whose SUPPRESS leaves nothing (GUID-EA039140 of Visual COBOL 3.0 and 4.0, bo4qNheOXKz7ZQdSPlaI1g of 12.0).
+#[test]
+fn json_cases() {
+    each_in_every_way("json_cases");
+}
+
+/// The program of docs/using/json-null.md on this is that of JNU-088, which `json_cases` runs, and of JNU-090 at 3.0; the page has the
+/// text of both, in each language (GUID-EA039140).
+#[test]
+fn guide_on_suppress_of_everything_guid_ea039140() {
+    let all = cases("json_cases");
+    let [now, first] = ["JNU-088", "JNU-090"].map(|id| all.iter().find(|c| c.id == id).unwrap());
+    assert!(now.source == first.source && now.options.is_empty() && first.options.contains(&"MF:VC-3.0".to_string()));
+    for page in [include_str!("../../../docs/using/json-null.md"), include_str!("../../../docs/zh/using/json-null.md"), include_str!("../../../docs/ja/using/json-null.md")] {
+        let page = page.replace('\r', "");
+        assert!(page.contains(&format!("```cobol\n{}```", now.source)), "{page}");
+        assert!(page.contains(&format!("`{}`", now.out)) && page.contains(&format!("`{}`", first.out)), "{page}");
+    }
 }
 
 /// A program of sentences alone (HRLHLHPDF601) is refused, with its own message and nothing on the output: it is not taken for one

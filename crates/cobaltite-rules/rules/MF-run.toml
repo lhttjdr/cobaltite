@@ -234,6 +234,9 @@ on-exception-after-display = "of-call"
 # The pages of JSON GENERATE (GUID-EA039140), JSON PARSE (GUID-B0078DBA) and XML GENERATE (HRLHLHPDFC0G) have
 # the rules of IBM; where they differ, cobaltite-ir asks for Micro Focus.
 json-and-xml = "ibm"
+# SUPPRESS leaves out everything in identifier-2: "identifier-2 is given the JSON value null" (GUID-EA039140 of Visual COBOL and
+# Enterprise Developer 3.0, the first with the statement; its value is that of the levels before too). See `since` at the end.
+json-all-suppressed = "null"
 # Numeric literals and lengths are passed BY VALUE as COMP-5 with a sign, of the size of the
 # system area, which is that of an address (HRLHLHPDF804 for literals, and HRLHLHEXAM02, where 99
 # is passed to 9(4) COMP-5; older manuals, such as that of Net Express 3.0, tell it of integers as
@@ -446,6 +449,10 @@ initialize-depending = "as-receiver"
 [since."NE-5.0".run]
 size-error-bytes = "undefined"
 
+# GUID-EA039140 of Visual COBOL and Enterprise Developer 4.0 to 11.0, bo4qNheOXKz7ZQdSPlaI1g of 12.0: {"identifier-2":{}}.
+[since."VC-4.0".run]
+json-all-suppressed = "empty-object"
+
 # HRLHLHPDF90B of 7.0 and later: the maximum number of occurrences. With ODOSLIDE such an INITIALIZE is forbidden.
 [since."VC-7.0".run]
 initialize-depending = "all"
@@ -489,6 +496,7 @@ initialize-depending = "all"
 "run.display-comp-5" = "assumed"
 "run.on-exception-after-display" = "manual"
 "run.json-and-xml" = "manual"
+"run.json-all-suppressed" = "manual"
 "run.by-value" = "manual"
 "run.pointers" = "assumed"
 "run.recursion" = "manual"

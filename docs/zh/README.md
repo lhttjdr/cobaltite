@@ -64,7 +64,7 @@
 - [翻译成 Java 的程序中的 `GO TO`](using/java-go-to.md)：为什么翻译后的程序会在旧版 Java 代码结束的地方继续执行。
 - [带 `VALUE OF FILE-ID` 的文件](using/file-id.md)：程序打开的文件为什么与旧版不同，以及应写什么。
 - [JSON 和 XML 中带 `#` 的数据名](using/json-names.md)：Micro Focus 程序读写的名字为什么与以前不同，以及如何保留 `#`。
-- [JSON 中的 null](using/json-null.md)：Micro Focus 和 IBM 的 `JSON GENERATE` 和 `JSON PARSE` 如何处理 `null`，以及 IBM 程序为什么现在停在读取 `JSON-STATUS` 的地方。
+- [JSON 中的 null](using/json-null.md)：Micro Focus 和 IBM 的 `JSON GENERATE` 和 `JSON PARSE` 如何处理 `null`，`SUPPRESS` 什么都不剩时 `JSON GENERATE` 写什么，以及 IBM 程序为什么现在停在读取 `JSON-STATUS` 的地方。
 - [JSON 和 XML 中表的元素个数](using/json-tables.md)：Micro Focus 程序为什么现在停在 `JSON GENERATE`、`JSON PARSE` 或 `XML GENERATE`，以及应写什么。
 - [GnuCOBOL 中把字符 `MOVE` 到数字](using/characters-to-numbers.md)：结果为什么与旧版不同，以及程序何时停止。
 - [文件状态](using/file-statuses.md)：Micro Focus 的哪些文件状态与旧版不同，以及 `OPEN` 或 `REWRITE` 使程序停止时怎么办。

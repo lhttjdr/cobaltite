@@ -27,7 +27,7 @@
 # - string-subscripts: STRING and UNSTRING do not tell when the subscripts of their operands are evaluated (LRM of 8.0,
 #   chapter 6). Refused: a STRING or UNSTRING which can change what one of its operands depends on. INSPECT does not need the
 #   rule: it evaluates them once (p. 6-100, rule 4).
-# - json-and-xml: there are no statements JSON and XML.
+# - json-and-xml, json-all-suppressed: there are no statements JSON and XML.
 # - debug-item, debug-subjects, reports: the modules Debug and Report Writer "are not implemented"
 #   (LRM p. 443; UG p. 673).
 # - pointers: they are compared with any relational operator (LRM pp. 207, 209).

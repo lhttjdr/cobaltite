@@ -1200,7 +1200,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
     - `UXJ039`、`UXJ040`：標識への `NAME` と `SUPPRESS` は効果がありません。
     - `UXJ041`、`UXJ042`：テキストにある標識の名前は、項目のない名前として扱い、`JSON-STATUS` は 2 です。
     - `UXJ036` と `UXJ037`（互いに矛盾する `JSON PARSE` の句）と `UXJ038`（名前のある表への添字 `ALL`）は、どのレベルも受け入れません。
-  - `UXJ007`、`UXJ026`、`UXJ031` は廃止です：ほかの方言はまだ調べていません。Micro Focus の `JSON GENERATE` で `SUPPRESS` が何も残さないときに書かれるものは版によって違い（GUID-EA039140）、規則ファイルの扱いです。`NOODOSLIDE` で表の後に何かが続くとき、表が今持たない出現の領域は集団項目の一部です（HRLHLHPDF40F）。そこにある項目は集団項目と重なります。
+  - `UXJ007`、`UXJ026`、`UXJ031` は廃止です：ほかの方言はまだ調べていません。Micro Focus の `JSON GENERATE` で `SUPPRESS` が何も残さないときに書かれるものは版によって違い（GUID-EA039140）、規則 `run.json-all-suppressed` が定めます。`NOODOSLIDE` で表の後に何かが続くとき、表が今持たない出現の領域は集団項目の一部です（HRLHLHPDF40F）。そこにある項目は集団項目と重なります。
 
 ## EXEC SQL の点
 

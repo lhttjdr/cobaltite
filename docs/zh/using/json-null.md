@@ -55,3 +55,36 @@
 以下情况以前被拒绝，现在可以运行：`JSON PARSE` 的文本中没有带 `INDICATING` 的数据项的名字，此时指示项得到“不是 null”的值；以及指示项位于组项之外。
 
 要接受某个点，请写 `--unspecified UXJ033=unguaranteed`，或在 `cobaltite.toml` 的 `[unspecified]` 下写该代码。每个被接受的点都会给出警告。
+
+## SUPPRESS 使组项什么都不剩（Micro Focus）
+
+**如果 `SUPPRESS` 排除了 `FROM` 的组项中的全部内容，`JSON GENERATE` 为该组项写 `{}`，在 3.0 中写 `null`**（Visual COBOL 和 Enterprise Developer 3.0、4.0 的 GUID-EA039140，Visual COBOL 12.0 的 bo4qNheOXKz7ZQdSPlaI1g）。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A B
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+```
+
+| 方言 | 程序显示 |
+| --- | --- |
+| `MF`，以及 `MF:VC-4.0` 起 | `{"G":{}} 08` |
+| `MF:VC-3.0` | `{"G":null} 10` |
+| Cobaltite 旧版，`MF` | 运行在该语句处结束，消息为 `not supported: SUPPRESS which leaves nothing of G` |
+
+- 带 `WHEN` 的 `SUPPRESS`，如果语句执行时每个条件都为真，结果相同。
+- `G` 中什么都不剩的组项 `H` 被省略，3.0 也是如此。
+- 接收项必须容得下 `SUPPRESS` 之前的文本，这与任何 `SUPPRESS` 相同。
+- 以前能运行的程序，结果都不变。IBM 和 GnuCOBOL 写出的内容与以前相同。

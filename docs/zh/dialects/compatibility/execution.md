@@ -542,7 +542,8 @@ Visual COBOL 和 Enterprise Developer 关于 `JSON GENERATE`（GUID-EA039140，3
   - 在 `MOVE` 等其他语句中，使用 `NOODOSLIDE` 且表之后还有数据项的组项具有所有出现（[哪些程序受影响](../../using/occurs-count.md)）。
   - 接收项、`COUNT` 的数据项或文本位于表当前没有的元素的空间内，并且表之后还有数据项时，运行结束：使用 `NOODOSLIDE` 时组项具有所有元素，所以它们重叠。
 - `JSON PARSE` 在程序运行时拒绝把 ASCII 以外的字符放入字母数字数据项，因为没有页面说明它们在那里的代码页（`UXJ029`）；`--unspecified UXJ029=unguaranteed` 按源程序的编码放入。
-- `JSON GENERATE` 在程序运行时拒绝：什么都不剩的 `SUPPRESS`，3.0 和 4.0 写 `null`，5.0 起写 `{}`；以及字母数字数据项中 ASCII 以外的字符，因为没有页面说明它们从哪个代码页变成 UTF-8。程序运行前拒绝 `COMP-1` 和 `COMP-2`，因为附录 C 给 `COMP-2` 的图形被它自己称为无效，也没有说明 `COMP-1` 如何舍入。`NAME` 中 ASCII 以外的名字出于与字符相同的理由被拒绝。
+- `JSON GENERATE` 的 `SUPPRESS` 使最外层组项什么都不剩时，4.0 起为它写空对象 `{"G":{}}`（GUID-EA039140，12.0 的 bo4qNheOXKz7ZQdSPlaI1g），3.0 写 `{"G":null}`（3.0 的 GUID-EA039140）。规则是 `run.json-all-suppressed`。它下面什么都不剩的组项在每个版本中都被省略。[示例](../../using/json-null.md#suppress-使组项什么都不剩micro-focus)。
+- `JSON GENERATE` 在程序运行时拒绝字母数字数据项中 ASCII 以外的字符，因为没有页面说明它们从哪个代码页变成 UTF-8。程序运行前拒绝 `COMP-1` 和 `COMP-2`，因为附录 C 给 `COMP-2` 的图形被它自己称为无效，也没有说明 `COMP-1` 如何舍入。`NAME` 中 ASCII 以外的名字出于与字符相同的理由被拒绝。
 - `JSON PARSE WITH DETAIL` 在没有消息要写时，与不写该短语时一样执行（ap9ZLBEBQgJvQ8RYDXbucA）。
   - `JSON-CODE` 或 `JSON-STATUS` 的每个原因是一条消息，而没有页面说明消息写到哪里、按什么顺序、偏移量怎样计数（`UXJ030`）：这时运行在该语句处结束。
   - `--unspecified UXJ030=unguaranteed` 把代码表（XFDxownIyb4srCaYz71Jpw、fuBtLnZ~pzGPW_x~V7aQ5g）中的句子写到错误输出，并给出警告。

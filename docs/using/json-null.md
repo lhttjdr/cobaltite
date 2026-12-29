@@ -55,3 +55,36 @@ IBM programs which ran before and now stop or give another result. The code of M
 These ran into a refusal before and run now: `JSON PARSE` of a text without the name of an item with `INDICATING`, whose indicator gets the value for "no null"; and an indicator outside the group.
 
 To accept a point, write `--unspecified UXJ033=unguaranteed`, or the code under `[unspecified]` in `cobaltite.toml`. Each accepted point is a warning.
+
+## A group of which SUPPRESS leaves nothing (Micro Focus)
+
+**`JSON GENERATE` writes `{}` for the group of `FROM` if `SUPPRESS` leaves out everything in it, and `null` at 3.0** (GUID-EA039140 of Visual COBOL and Enterprise Developer 3.0 and 4.0, bo4qNheOXKz7ZQdSPlaI1g of Visual COBOL 12.0).
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A B
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+```
+
+| Dialect | The program shows |
+| --- | --- |
+| `MF`, and from `MF:VC-4.0` on | `{"G":{}} 08` |
+| `MF:VC-3.0` | `{"G":null} 10` |
+| older versions of Cobaltite, `MF` | the run ended at the statement with `not supported: SUPPRESS which leaves nothing of G` |
+
+- `SUPPRESS` with `WHEN` does the same if every condition is true when the statement runs.
+- `H`, a group in `G` of which nothing is left, is left out, at 3.0 too.
+- The receiver has to have room for the text before `SUPPRESS`, as with any `SUPPRESS`.
+- No program which ran before gives another result. IBM and GnuCOBOL write what they wrote.

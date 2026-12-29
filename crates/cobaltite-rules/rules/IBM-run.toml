@@ -50,6 +50,8 @@ whole-groups = "if-changed"
 on-exception-after-display = "of-call"
 # JSON GENERATE, JSON PARSE, XML GENERATE and XML PARSE, Language Reference of Enterprise COBOL 6.4.
 json-and-xml = "ibm"
+# "The value generated for identifier-2 is an empty object" (Language Reference of Enterprise COBOL 6.4, SC27-8713-03, p. 377).
+json-all-suppressed = "empty-object"
 # The options QUOTE and INTDATE(ANSI), the defaults.
 quote = "quotation-mark"
 integer-dates = "ansi"
@@ -191,6 +193,7 @@ tables = "native"
 "run.whole-groups" = "manual"
 "run.on-exception-after-display" = "manual"
 "run.json-and-xml" = "manual"
+"run.json-all-suppressed" = "manual"
 "run.quote" = "manual"
 "run.integer-dates" = "manual"
 "run.program-names" = "manual"

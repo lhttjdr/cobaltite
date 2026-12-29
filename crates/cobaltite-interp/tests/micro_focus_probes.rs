@@ -229,6 +229,7 @@ const OTHERS: &[(&str, &str, &str, &str)] = &[
     ("run.configuration", "micro_focus", "run_time_configuration", "HRRTRHRTCF01, HRRTRHRTCF02, HRRTRHRTCF04, HRERRHRERR1T; 14.2 of cyconf, Server Express 4.0 SP2"),
     ("run.files.line-sequential", "micro_focus", "lines_of_micro_focus", "HRRTRHRTSW0N, BKFHFHORGSS005, HRLHLHPDFA07"),
     ("run.files.longer-in-indd-outdd", "../../../apps/cobaltite-cli/tests/mf_outdd", "long_text_is_cut_in_object_cobol_4_1_cyadir_hrlhlhpdf80d", "cyadir of Object COBOL 4.1; HRLHLHPDF80D"),
+    ("run.json-all-suppressed", "markup/micro_focus", "json_all_suppressed_guid_ea039140", "null in 3.0, an empty object from 4.0 on (GUID-EA039140)"),
     ("run.json-and-xml", "markup/micro_focus", "json_of_micro_focus", "GUID-EA039140, GUID-B0078DBA, GUID-199F7690"),
     ("run.fractional-position", "micro_focus", "positions_with_decimals_hrlhlhclanu045f005", "HRLHLHCLANU045F005"),
     ("run.unstring", "micro_focus", "unstring_into_any_usage_hrlhlhpdfc0b_hrlhlhpdf792", "HRLHLHPDFC0B, HRLHLHPDF792"),

@@ -542,7 +542,8 @@ Visual COBOL と Enterprise Developer の `JSON GENERATE`（GUID-EA039140、3.0 
   - `MOVE` などほかの文では、`NOODOSLIDE` で表の後に項目がある集団項目はすべての反復を持ちます（[影響を受けるプログラム](../../using/occurs-count.md)）。
   - 受け取り項目、`COUNT` の項目、テキストのどれかが、表に今はない出現の領域にあり、表の後に項目が続くと、実行が終わります。`NOODOSLIDE` では集団項目がすべての出現を持ち、重なるためです。
 - `JSON PARSE` はプログラムの実行時に、英数字項目への ASCII 以外の文字を拒否します。そこでのコードページを述べるページがないためです（`UXJ029`）。`--unspecified UXJ029=unguaranteed` はソースのエンコーディングで入れます。
-- `JSON GENERATE` はプログラムの実行時に次を拒否します：何も残さない `SUPPRESS`（3.0 と 4.0 は `null`、5.0 以降は `{}` と書きます）、英数字項目の ASCII 以外の文字（どのコードページから UTF-8 になるかを述べるページがありません）。実行前には `COMP-1` と `COMP-2` を拒否します。付録 C が `COMP-2` に与える PICTURE を自ら無効とし、`COMP-1` の丸め方も述べていないためです。`NAME` の ASCII 以外の名前は文字と同じ理由で拒否します。
+- `JSON GENERATE` の `SUPPRESS` が最も外側の集団項目に何も残さないとき、4.0 以降はその値として空のオブジェクト `{"G":{}}` を書き（GUID-EA039140、12.0 の bo4qNheOXKz7ZQdSPlaI1g）、3.0 は `{"G":null}` を書きます（3.0 の GUID-EA039140）。規則は `run.json-all-suppressed` です。その下にあって何も残らない集団項目は、どの版でも省きます。[例](../../using/json-null.md#suppress-が集団項目に何も残さないときmicro-focus)。
+- `JSON GENERATE` はプログラムの実行時に、英数字項目の ASCII 以外の文字を拒否します（どのコードページから UTF-8 になるかを述べるページがありません）。実行前には `COMP-1` と `COMP-2` を拒否します。付録 C が `COMP-2` に与える PICTURE を自ら無効とし、`COMP-1` の丸め方も述べていないためです。`NAME` の ASCII 以外の名前は文字と同じ理由で拒否します。
 - `JSON PARSE WITH DETAIL` は、書くメッセージがなければ、この句がないときと同じに実行します（ap9ZLBEBQgJvQ8RYDXbucA）。
   - `JSON-CODE` や `JSON-STATUS` の理由ごとに一つのメッセージがあり、どこに、どの順で書かれ、オフセットをどう数えるかを述べるページがありません（`UXJ030`）。そのとき実行はこの文で終わります。
   - `--unspecified UXJ030=unguaranteed` は警告を出し、コードの表（XFDxownIyb4srCaYz71Jpw、fuBtLnZ~pzGPW_x~V7aQ5g）の文をエラー出力に書きます。

@@ -55,3 +55,36 @@ Micro Focus と IBM の `JSON GENERATE` と `JSON PARSE` が `null` をどう扱
 次の場合は、これまで拒否していましたが、今は動きます：`INDICATING` のある項目の名前がテキストにない `JSON PARSE`（標識には「null ではない」の値が入ります）と、集団項目の外にある標識。
 
 点を受け入れるには、`--unspecified UXJ033=unguaranteed` と書くか、`cobaltite.toml` の `[unspecified]` にコードを書きます。受け入れた点ごとに警告が出ます。
+
+## SUPPRESS が集団項目に何も残さないとき（Micro Focus）
+
+**`SUPPRESS` が `FROM` の集団項目の中をすべて除くと、`JSON GENERATE` はその集団項目に `{}` を書き、3.0 では `null` を書きます**（Visual COBOL と Enterprise Developer 3.0、4.0 の GUID-EA039140、Visual COBOL 12.0 の bo4qNheOXKz7ZQdSPlaI1g）。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A B
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+```
+
+| 方言 | プログラムの表示 |
+| --- | --- |
+| `MF`、および `MF:VC-4.0` 以降 | `{"G":{}} 08` |
+| `MF:VC-3.0` | `{"G":null} 10` |
+| Cobaltite の古い版、`MF` | 実行がその文で終わり、メッセージは `not supported: SUPPRESS which leaves nothing of G` でした |
+
+- `WHEN` のある `SUPPRESS` も、文の実行時にすべての条件が真なら同じです。
+- `G` の中で何も残らない集団項目 `H` は、3.0 でも省きます。
+- 受け取り項目には、`SUPPRESS` の前のテキストが入る大きさが必要です。これはどの `SUPPRESS` でも同じです。
+- これまで動いていたプログラムの結果は変わりません。IBM と GnuCOBOL が書くものも同じです。

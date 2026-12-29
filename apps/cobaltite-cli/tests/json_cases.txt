@@ -1,0 +1,425 @@
+=== JNU-088 JSON GENERATE: SUPPRESS A B leaves nothing of G, without a version (bo4qNheOXKz7ZQdSPlaI1g (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A B
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"G":{}} 08
+=== JNU-089 the same at 4.0 (GUID-EA039140 (VC 4.0 ja))
+--- options --dialect MF:VC-4.0 --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A B
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"G":{}} 08
+=== JNU-090 the same at 3.0 (GUID-EA039140 (VC 3.0 ja); GUID-EA039140 (ED 3.0 ja))
+--- options --dialect MF:VC-3.0 --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A B
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"G":null} 10
+=== JNU-091 SUPPRESS of the group H beside A; of B alone; of H alone (bo4qNheOXKz7ZQdSPlaI1g (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A H
+DISPLAY T(1:N) " " N
+JSON GENERATE T FROM G COUNT IN N SUPPRESS B
+DISPLAY T(1:N) " " N
+JSON GENERATE T FROM G COUNT IN N SUPPRESS H
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"G":{}} 08
+{"G":{"A":" "}} 15
+{"G":{"A":" "}} 15
+=== JNU-092 SUPPRESS with WHEN, for the items and for all, which leaves nothing when it runs; then one item is left (bo4qNheOXKz7ZQdSPlaI1g (VC 12.0 en); GUID-EA039140 (VC 8.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A WHEN SPACE B WHEN ZERO
+DISPLAY T(1:N) " " N
+JSON GENERATE T FROM G COUNT IN N SUPPRESS WHEN SPACE ZERO
+DISPLAY T(1:N) " " N
+MOVE 7 TO B
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A WHEN SPACE B WHEN ZERO
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"G":{}} 08
+{"G":{}} 08
+{"G":{"H":{"B":7}}} 19
+=== JNU-093 SUPPRESS A B with NAME OF G IS "x", and IS OMITTED (bo4qNheOXKz7ZQdSPlaI1g (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N NAME OF G IS "x" SUPPRESS A B
+DISPLAY T(1:N) " " N
+JSON GENERATE T FROM G COUNT IN N NAME OF G IS OMITTED SUPPRESS A B
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"x":{}} 08
+{} 02
+=== JNU-094 SUPPRESS of A and of a table which has no occurrences (bo4qNheOXKz7ZQdSPlaI1g (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC 9 VALUE 0.
+01 G.
+   05 A PIC X VALUE "a".
+   05 E PIC X OCCURS 0 TO 3 DEPENDING ON K.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A E
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"G":{}} 08
+=== JNU-095 SUPPRESS A B into 5 characters, then into 60 (bo4qNheOXKz7ZQdSPlaI1g (VC 12.0 en); GUID-199F7690 (VC 11.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 S PIC X(5).
+01 C PIC 9.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+MOVE ALL "?" TO T
+JSON GENERATE S FROM G COUNT IN N SUPPRESS A B
+   ON EXCEPTION MOVE JSON-CODE TO C DISPLAY "EXCEPTION " C " " S " " N
+   NOT ON EXCEPTION DISPLAY "NONE"
+END-JSON
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A B
+   ON EXCEPTION DISPLAY "EXCEPTION"
+   NOT ON EXCEPTION MOVE JSON-CODE TO C DISPLAY "NONE " C " " T(1:12) " " N
+END-JSON
+STOP RUN.
+END PROGRAM M.
+--- out
+EXCEPTION 1 {"G": 05
+NONE 0 {"G":{}}???? 08
+=== JNU-096 IBM: SUPPRESS A B leaves nothing of G (IBM Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 377)
+--- options --dialect ibm
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A B
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"G":{}} 08
+=== JNU-097 MF:LEVEL-19: SUPPRESS A B leaves nothing of G (GUID-EA039140 (VC 4.0 ja))
+--- options --dialect MF:LEVEL-19 --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A B
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"G":{}} 08
+=== JNU-098 MF:LEVEL-20: SUPPRESS A B leaves nothing of G (GUID-EA039140 (VC 5.0 ja))
+--- options --dialect MF:LEVEL-20 --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A B
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"G":{}} 08
+=== JNU-099 the groups of JNU-091 at 3.0 (GUID-EA039140 (VC 3.0 ja); GUID-EA039140 (ED 3.0 ja))
+--- options --dialect MF:VC-3.0 --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A H
+DISPLAY T(1:N) " " N
+JSON GENERATE T FROM G COUNT IN N SUPPRESS B
+DISPLAY T(1:N) " " N
+JSON GENERATE T FROM G COUNT IN N SUPPRESS H
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"G":null} 10
+{"G":{"A":" "}} 15
+{"G":{"A":" "}} 15
+=== JNU-100 the names of JNU-093 at 3.0 (GUID-EA039140 (VC 3.0 ja); GUID-EA039140 (ED 3.0 ja))
+--- options --dialect MF:VC-3.0 --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N NAME OF G IS "x" SUPPRESS A B
+DISPLAY T(1:N) " " N
+JSON GENERATE T FROM G COUNT IN N NAME OF G IS OMITTED SUPPRESS A B
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"x":null} 10
+null 04
+=== JNU-101 the receiver has room for what is left, but not for the text before SUPPRESS (bo4qNheOXKz7ZQdSPlaI1g (VC 12.0 en))
+--- status stops run yes compiled yes java yes check n/a graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(8).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A B
+DISPLAY T
+STOP RUN.
+END PROGRAM M.
+--- out
+
+--- told
+T has to be large enough for what there would be without SUPPRESS
+=== JNU-102 nothing is left of all occurrences of a table; of one occurrence as identifier-2; of groups in groups beside a FILLER (bo4qNheOXKz7ZQdSPlaI1g (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 E OCCURS 2.
+      10 A PIC X VALUE "a".
+01 G2.
+   05 FILLER PIC X VALUE "f".
+   05 H1.
+      10 H2.
+         15 A2 PIC X VALUE "a".
+      10 E2 OCCURS 2.
+         15 B PIC X VALUE "b".
+   05 C PIC X VALUE "c".
+01 T PIC X(90).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A
+DISPLAY T(1:N) " " N
+JSON GENERATE T FROM E(2) COUNT IN N SUPPRESS A
+DISPLAY T(1:N) " " N
+JSON GENERATE T FROM G2 COUNT IN N SUPPRESS A2 B C
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"G":{}} 08
+{"E":{}} 08
+{"G2":{}} 09
+=== JNU-103 GnuCOBOL: SUPPRESS A B, and SUPPRESS A H (measured: crates/cobaltite-interp/tests/markup/cobc.txt (cobc 3.2, -std=default and mf))
+--- options --dialect gc
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A B
+DISPLAY T(1:N) " " N
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A H
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"G":{}} 08
+{} 02
+=== JNU-104 MF:LEVEL-18, which has no JSON GENERATE yet: SUPPRESS A B leaves nothing of G (ours: no page of 2.3 or before has the statement; GUID-EA039140 (VC 3.0 ja))
+--- options --dialect MF:LEVEL-18
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A B
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"G":null} 10
+=== JNU-105 the rules of MF for a program of the dialect IBM (bo4qNheOXKz7ZQdSPlaI1g (VC 12.0 en))
+--- options --dialect IBM --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A B
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"G":{}} 08
+=== JNU-106 the rules of IBM for a program of MF:VC-3.0 (IBM Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 377)
+--- options --dialect MF:VC-3.0 --rules IBM
+--- status 0 run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N SUPPRESS A B
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+{"G":{}} 08

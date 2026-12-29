@@ -111,6 +111,7 @@ fn run_rules_not_told() {
         "run.moved-floats",
         "run.display-numbers",
         "run.json-and-xml",
+        "run.json-all-suppressed",
         "run.integer-dates",
         "run.program-names",
         "run.accept",

@@ -719,6 +719,7 @@ const SELDOM_NEEDED: Run = Run {
     shows_native_integers: Some(false),
     display_has_exceptions: Some(false),
     markup_is_gnucobol: Some(false),
+    all_suppressed_is_null: Some(false),
     screens: Some(Screens::None),
     by_value: Some(ByValue::AsDescribed),
     pointers: Some(Pointers::Ibm),
@@ -1075,6 +1076,8 @@ run_rules! {
     /// JSON GENERATE and XML GENERATE write, and are refused, as with cobc 3.2, which has no JSON PARSE and XML PARSE.
     /// Otherwise all four are as IBM has them; where Micro Focus differs, the lowered statement has it.
     markup_is_gnucobol: bool = "json-and-xml", |v| choice(v, &[("ibm", false), ("gnucobol", true)]);
+    /// JSON GENERATE writes null for the outermost group if SUPPRESS leaves out everything in it. Otherwise an empty object.
+    all_suppressed_is_null: bool = "json-all-suppressed", |v| choice(v, &[("empty-object", false), ("null", true)]);
     /// The figurative constant QUOTE is an apostrophe. Otherwise a quotation mark.
     quote_is_apostrophe: bool = "quote", |v| choice(v, &[("quotation-mark", false), ("apostrophe", true)]);
     /// Day 1 of FUNCTION INTEGER-OF-DATE and others is 15 October 1582. Otherwise 1 January
