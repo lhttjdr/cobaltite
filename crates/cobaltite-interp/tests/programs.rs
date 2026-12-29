@@ -3018,3 +3018,23 @@ fn omitted_after_by_value_hrlhlhpdf804_hrlhlhpdf60l() {
     let shown = shown_by(cobaltite_semantics::Dialect::MicroFocus, &source);
     assert_eq!(shown, "B-O +0000000008 +0000000000\nA-O +0000000000 +0000000008\n+0000000008 +0000000008\n+0000000008 +0000000008\n");
 }
+
+/// Where a data description is wrong nothing is computed for the items: neither a first value, which `PIC S99 BLANK WHEN ZERO` cannot
+/// have (cobc 3.2, measured: design/probes/blank-when-zero/cobc-3.2.txt), nor a statement. What was found before is told, all at once,
+/// but not that a literal is no integer, whose result the page has (HRLHLHPDFA02).
+#[test]
+fn wrong_data_description_ends_the_lowering() {
+    use cobaltite_semantics::Dialect::{GnuCobol, MicroFocus};
+    const GROUP: &str = "Q cannot have a PICTURE clause, as it has items in it, and the clause is only for elementary items";
+    let program = |data: &str, statement: &str| {
+        format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 Q PIC X.\n    05 Q1 PIC X.\n{data}\nPROCEDURE DIVISION.\n    {statement}\n    GOBACK.\n")
+    };
+    let errors = lowered_by(&program("01 X PIC S99 BLANK WHEN ZERO.", "CONTINUE"), GnuCobol).map(|_| ()).unwrap_err();
+    let sign = "X cannot have BLANK WHEN ZERO, as its picture S99 has the sign S: write a picture which shows the sign, such as -99 or +99 (cobc 3.2, measured)";
+    assert_eq!(errors, [GROUP, sign]);
+    let errors = lowered_by(&program("01 X PIC 99.", "MOVE NOWHERE TO X"), MicroFocus).map(|_| ()).unwrap_err();
+    assert_eq!(errors.iter().filter(|e| *e == GROUP).count(), 1, "{errors:?}");
+    assert!(errors.len() == 2 && errors[1].contains("NOWHERE"), "{errors:?}");
+    let errors = lowered_by(&program("01 N PIC 99.", "MOVE \"1.5\" TO N"), MicroFocus).map(|_| ()).unwrap_err();
+    assert_eq!(errors, [GROUP]);
+}

@@ -377,6 +377,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT068` | `unspecified.data.numeric-class-of-binary-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT070` | `unspecified.data.boolean-operand-lengths-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT071` | `unspecified.data.boolean-of-zero-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT072` | `unspecified.data.blank-when-zero-with-sign` | unknown | ISO | refuse |
 | `UFI009` | `unspecified.files.rest-of-shorter-line` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
@@ -977,6 +978,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT071`（MF）：`BOOLEAN-OF-INTEGER` 的 argument-1 能否为 0。页面对它写的是 "a positive integer"，对 argument-2 写的是 "a positive nonzero integer"（HRLHLHPDF910）（[证据](../evidence/micro-focus.md#mf-boolean-expressions)）。
   - 默认拒绝：字面量在程序执行之前拒绝，数据项在其值为 0 时拒绝。`measured` 也拒绝，因为 MF 没有可以测量的来源。
   - `unguaranteed` 使每一位都为零，并给出警告。
+- `UDT072`（ISO:1985）：图像中有 `S` 的项能否有 `BLANK WHEN ZERO`。X3.23-1985 的 VI-22 没有提到 `S`；ISO/IEC FCD 1989:2001 第 829 页说该标准没有规定这一点，并从此禁止它（[证据](../evidence/README.md#blank-when-zero-with-sign)）。
+  - 没有记录的值，所以在任何级别下都在程序执行之前拒绝。[应该怎么写](using/numbers.md#带符号或带-usage-的-blank-when-zero)。
 - `UNC020`（MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
   - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。

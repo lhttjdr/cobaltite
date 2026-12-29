@@ -58,7 +58,7 @@ Working-Storage gets its first values once and keeps them between calls. Local-S
 
 ## BLANK WHEN ZERO
 
-One file of semantics decides which entries can have the clause, and which pictures can have S, for every dialect: `crates/cobaltite-semantics/src/number_clauses.rs`, `check(p: &mut Program, tree: &Rc<Tree>)`. `check` and `lint` tell its issues at the clause or at the picture; a sure one stops `run`, `compile`, `java` and `test` before anything is computed. The IR, the runtime and Java have no rule of their own.
+One file of semantics decides which entries can have the clause, and which pictures can have S, for every dialect: `crates/cobaltite-semantics/src/number_clauses.rs`, `check(p: &mut Program)`. `check` and `lint` tell its issues at the clause or at the picture; a sure one stops `run`, `compile`, `java` and `test` before anything is computed. The IR, the runtime and Java have no rule of their own.
 
 `analyze_by` calls it for each program directly after `layout::compute`. Then all entries are there (those of the data division, of the Object-Storage Section, of a call prototype without headers, of the types in a procedure division header), and an item without PICTURE has the picture which its VALUE gives it.
 
@@ -127,7 +127,7 @@ The page comes from `Rules::page_of_blank_when_zero(which)` beside `page_of_one_
 | ISO, later ones | `ISO/IEC FCD 1989:2001, 13.16.8.2` | the same | `ISO/IEC FCD 1989:2001, 13.16.38` |
 | RM/COBOL | `RM/COBOL Language Reference 12, p. 117` | the same, and `; not yet: the compile option S, with which the sign is a trailing +` | `RM/COBOL Language Reference 12, p. 125` |
 | ILE | `SC09-2539-11, p. 164`; NATIONAL is told too | the same | `SC09-2539-11, p. 188` |
-| ACUCOBOL-GT | `BKRFRFDATAS048` | the same | `BKRFRFDATAS041` |
+| ACUCOBOL-GT | the page of the clause in its reference, whose ID the function has | the same | that of PICTURE |
 | Fujitsu | `B1WD-3304-05, p. 155` | the same | `B1WD-3304-05, p. 167` |
 | TANDEM | `HPE NonStop COBOL Manual, p. 229`; NATIONAL is told too | none, unsure: the page does not name S | `HPE NonStop COBOL Manual, p. 206` |
 | Hitachi, and without a dialect | none, unsure: the book with the rule is not in `reference/` | none, unsure | none, unsure |

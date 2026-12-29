@@ -226,7 +226,10 @@ mod micro_focus {
         beside("01 X USAGE S SIGN LEADING.", "SIGN LEADING");
         beside("01 X USAGE S SYNCHRONIZED.", "SYNCHRONIZED");
         beside("01 X USAGE S JUSTIFIED.", "JUSTIFIED");
-        beside("01 X USAGE S BLANK WHEN ZERO.", "BLANK WHEN ZERO");
+        // S is a group, which cannot have it at all (HRLHLHPDF404); beside the type of a number the message is that of the others.
+        let of_group = "X cannot have BLANK WHEN ZERO, as it has items in it, and the clause is only for elementary items: write it at each number in the group (HRLHLHPDF404, HRLHLHPDF40Q)";
+        check(&format!("{S}01 X USAGE S BLANK WHEN ZERO."), "CONTINUE.", &[of_group]);
+        check("01 N PIC 99 TYPEDEF.\n01 X USAGE N BLANK WHEN ZERO.", "CONTINUE.", &["BLANK WHEN ZERO cannot be given beside USAGE N"]);
         beside("01 X USAGE S USAGE COMP.", "USAGE COMP");
         // An explicit USAGE clause at a higher level in the same hierarchy.
         check(&format!("{S}01 G USAGE COMP.\n 05 X USAGE S."), "CONTINUE.", &["USAGE S cannot be given in X, as G has a USAGE clause"]);

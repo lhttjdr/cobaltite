@@ -48,6 +48,7 @@ pub mod ids;
 mod layout;
 mod never;
 mod no_rewind;
+mod number_clauses;
 mod number_signs;
 pub mod line_endings;
 pub mod open_esql;
@@ -1071,7 +1072,8 @@ impl Program {
         }
         let sure = |i: &&Issue| i.certainty == Certainty::Sure;
         let others: HashSet<(*const Tree, &str)> = other.issues.iter().filter(sure).map(|i| (Rc::as_ptr(&i.node), i.text.as_str())).collect();
-        for i in self.issues.iter_mut().filter(|i| i.certainty == Certainty::Sure) {
+        // BLANK WHEN ZERO is wrong with and without such a rule: without the picture by VALUE the item has none at all.
+        for i in self.issues.iter_mut().filter(|i| i.certainty == Certainty::Sure && i.id != ids::DATA_BLANK_WHEN_ZERO) {
             if !others.contains(&(Rc::as_ptr(&i.node), i.text.as_str())) {
                 i.certainty = Certainty::Unsure;
                 i.text.push_str(" (if rules hold which are only assumed)");
@@ -1133,6 +1135,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     }
     for p in &mut model.programs {
         layout::compute(p, &p.settings.clone().rules);
+        number_clauses::check(p);
         p.tell_untold_addresses();
         boolean_tables::check(p, &p.settings.clone().rules);
         constant_expressions::after_layout(p);

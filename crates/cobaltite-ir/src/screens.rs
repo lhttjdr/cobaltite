@@ -976,7 +976,7 @@ impl<'a> Lowerer<'a> {
             _ if is_group && has_content => return error(node, "a group on the screen cannot have a PICTURE, or anything which is shown"),
             (None, None) if is_gnucobol && (from.is_some() || to.is_some()) => {
                 let item = from.clone().or_else(|| to.clone()).expect("is there");
-                self.like_item_for_gnucobol(node, &item, from, to)?
+                self.like_item_for_gnucobol(node, &item, from, to, blank_when_zero)?
             }
             (None, None) if from.is_some() || to.is_some() => return error(node, "an item of the screen with FROM, TO or USING needs a PICTURE"),
             (None, None) => (0, Content::Nothing),

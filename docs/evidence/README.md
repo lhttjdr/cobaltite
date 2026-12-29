@@ -2651,3 +2651,24 @@ The COBOL Report Writer Precompiler Programmer's Manual, SC26-4301-03 (`referenc
 - VS COBOL for OS/VS, GC26-3857-3, pp. 274 and 277, has the same for DETAILs with the item. It never adds an item which is no `SOURCE`, and nothing without a DETAIL. The later manual counts.
 - ANSI X3.23-1985 has at most one DETAIL with `GENERATE` of a report (XIII-56, XIII-66).
 - Not found: whether the `USE BEFORE REPORTING` of a DETAIL is performed by `GENERATE` of a report with several DETAILs. Searched: pp. 213 to 216, 227, 230 and 231 of SC26-4301-03, the chapter Report Writer of GC26-3857-3 and module XIII of X3.23-1985. Refused.
+
+
+<a id="blank-when-zero-with-sign"></a>
+
+## BLANK WHEN ZERO with S in the standard of 1985
+
+Can an item with `S` in its picture have the clause in COBOL 85? Not settled: the point `UDT072`.
+
+In `reference/iso`:
+
+- X3.23-1985, VI-22, asks for a numeric or numeric-edited picture and `USAGE DISPLAY`, and does not name `S`. VI-30 has no `S` among the symbols of a numeric-edited item.
+- X3.23a-1989 and X3.23b-1993 have nothing on it.
+- ISO/IEC FCD 1989:2001, p. 829, item 34: the standard "did not specify whether" it was valid, which "may have led to different behavior across implementations". It is forbidden from then on (13.16.8.2), by "an interpretation of the previous COBOL standard".
+
+On the web, in English and Japanese:
+
+- FIPS 21-1 (X3.23-1974, page 11-14) has the rule of 1985, without `S`.
+- cobol.co.jp (`z052-blankwhenzerobun`) says that a signed item cannot have the clause, without a dialect or a source.
+- ACUCOBOL-GT 9.2.5 (BKRFRFDATAS048) and isCOBOL 2020 R1 exclude `S` in rules of their own. COBOL85 V2.3 of BS2000 does not mention it.
+- Of X/Open COBOL (`009680799`) only the contents are there. The VSI COBOL Reference was not reachable.
+- The text of the interpretation was not found. DuckDuckGo, Startpage and Mojeek gave no results, Bing nothing on it. No browser was used.

@@ -236,6 +236,31 @@ fn a_program_of_sentences_alone_is_told_hrlhlhpdf601() {
     fs::remove_dir_all(&folder).unwrap();
 }
 
+/// BLANK WHEN ZERO of an item with S has one message (HRLHLHPDF404, HRLHLHPDF506; ISO/IEC FCD 1989:2001, p. 829): that no sign without
+/// SEPARATE can be on the screen (DAT-454), and that no clause can be beside TYPE (DAT-459, DAT-466), are not told besides, as what they
+/// ask for would be refused too.
+#[test]
+fn one_message_of_blank_when_zero_with_sign_hrlhlhpdf404() {
+    let all = cases("data_cases");
+    let native = native::options().map(|o| [vec!["compile"], o.iter().map(|o| &**o).collect(), vec!["-o", "program"]].concat());
+    for id in ["DAT-454", "DAT-459", "DAT-466"] {
+        let case = all.iter().find(|c| c.id == id).unwrap();
+        let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("one-message-{id}-{}", std::process::id()));
+        case.write(&folder);
+        let here = folder.join("w");
+        fs::create_dir_all(&here).unwrap();
+        let (_, texts) = check(case, &here);
+        assert!(texts.lines().count() == 1 && tells(case, &texts), "{id}: {texts}");
+        for way in [Some(vec!["run"]), Some(vec!["java", "-o", "."]), native.as_ref().ok().cloned()].into_iter().flatten() {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg(way[0]).args(case.arguments()).args(&way[1..]).current_dir(&here).stdin(Stdio::null()).output().unwrap();
+            let errors = String::from_utf8_lossy(&o.stderr);
+            let told: Vec<&str> = errors.lines().filter(|l| !l.trim().is_empty()).collect();
+            assert!(!o.status.success() && o.stdout.is_empty() && told.len() == 1 && told[0].contains(&texts), "{id} {way:?}: {}", shown(&o));
+        }
+        fs::remove_dir_all(&folder).unwrap();
+    }
+}
+
 fn each_in_every_way(file: &str) {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{file}-{}", std::process::id()));
     let _ = fs::remove_dir_all(&work);

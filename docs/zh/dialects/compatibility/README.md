@@ -730,6 +730,8 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 - 级别 88 的 `VALUE 1 -1` 在每种方言中都是两个字面量：运算符前后都要有空格（HRLHLPDF603S001）。`VALUE 1 - 1` 是表达式，级别 88 不能使用它（HRLHLHPDF40R）；`run`、`compile` 和 `java` 拒绝它。
 - Micro Focus 的 `78 K VALUE 10 -1` 因同样的原因被拒绝；`10 - 1` 是 9。GnuCOBOL 把符号当作运算符，所以两者都是 9。如何修改：[用户指南](../../using/value.md)。
 - 数据项的 `VALUE 1 1` 在每种方言中都被拒绝：它的格式只有一个字面量（HRLHLHPDF40R；SC27-8713-03，第 245 页；X3.23-1985，VI-48；RM/COBOL Language Reference 12，PDF 第 162 页）。尚未支持：GnuCOBOL 接受的表的 `VALUES ARE` 列表，以及 BS2000 COBOL 的形式。
+- `BLANK WHEN ZERO` 只能用于不带 `S` 的数字基本项或数字编辑基本项，而且 `USAGE` 必须是 `DISPLAY`（IBM 也可以是 `NATIONAL`）。其他情况，以及 `S` 与 `9`、`V`、`P` 以外的符号同用的图像，在每种方言中都在运行之前被拒绝，数据项、报表和屏幕都一样（HRLHLHPDF404、HRLHLHPDF40G、HRLHLHPDF40Q；SC27-8713-03，第 195 和 218 页；X3.23-1985，VI-22 和 VI-30；RM/COBOL Language Reference 12，第 117 和 125 页；cobc 3.2，实测）。`ISO:1985` 下的 `S` 是 [UDT072](../../unspecified-behaviour.md#已登记的点)。如何修改：[用户指南](../../using/numbers.md#带符号或带-usage-的-blank-when-zero)。
+  - 尚未支持：RM/COBOL 的编译选项 S；Micro Focus 屏幕节中含有数字项的组项上的该子句（HRLHLHPDF501）；GnuCOBOL 中显示数字而没有 `PICTURE` 的屏幕项上的该子句。
 - `SET` 条件名 `TO TRUE` 按 `VALUE` 的规则放置字面量，`TO FALSE` 则放置 `FALSE` 短语的字面量（HRLHLHPDFC03、HRLHLHPDF40R）：在 `JUSTIFIED` 项中从左边开始，在编辑项中不编辑，数字字面量除外。IBM 和 RM/COBOL 也是如此；GnuCOBOL 传送它。
   - 单词 `ZERO` 的 `VALUE` 在编辑项中得到零，`SET` 也一样：`PIC ZZ9` 中是 `000`，而 0 得到 `  0`。这是我们对 HRLHLHPDF40R 和 HRLHLHPDFA02 的解读（[证据](../../../evidence/micro-focus.md#mf-value-zero-edited)）。
   - 没有 `FALSE` 短语的 `TO FALSE` 被拒绝（HRLHLHPDFC03）。

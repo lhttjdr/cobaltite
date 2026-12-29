@@ -730,6 +730,8 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 - レベル 88 の `VALUE 1 -1` は、どの方言でも 2 つの定数です。演算子は前後を空白で区切ります（HRLHLPDF603S001）。`VALUE 1 - 1` は式で、レベル 88 には書けません（HRLHLHPDF40R）。`run`、`compile`、`java` は拒否します。
 - Micro Focus の `78 K VALUE 10 -1` も同じ理由で拒否します。`10 - 1` は 9 です。GnuCOBOL は符号を演算子とみなすので、どちらも 9 です。直し方：[利用ガイド](../../using/value.md)。
 - データ項目の `VALUE 1 1` は、どの方言でも拒否します。その書き方の定数は 1 つです（HRLHLHPDF40R、SC27-8713-03 の 245 ページ、X3.23-1985 の VI-48、RM/COBOL Language Reference 12 の PDF 162 ページ）。未対応：GnuCOBOL が受け付ける、表の `VALUES ARE` の並びと、BS2000 COBOL の形。
+- `BLANK WHEN ZERO` を書けるのは、`S` のない数字か数字編集の基本項目で、`USAGE` が `DISPLAY` のもの（IBM では `NATIONAL` も）だけです。それ以外と、`9`、`V`、`P` 以外の記号と `S` のある PICTURE は、データ項目、報告書、画面のどれでも、どの方言でも実行前に拒否します（HRLHLHPDF404、HRLHLHPDF40G、HRLHLHPDF40Q、SC27-8713-03 の 195 と 218 ページ、X3.23-1985 の VI-22 と VI-30、RM/COBOL Language Reference 12 の 117 と 125 ページ、cobc 3.2 での実測）。`ISO:1985` の `S` は [UDT072](../../unspecified-behaviour.md#登録済みの点) です。対処：[利用ガイド](../../using/numbers.md#符号や-usage-のある-blank-when-zero)。
+  - 未対応：RM/COBOL のコンパイルオプション S、数の項目を含む Micro Focus の画面節の集団項目に書いた句（HRLHLHPDF501）、数を表示し `PICTURE` のない GnuCOBOL の画面項目に書いた句。
 - `SET` 条件名 `TO TRUE` は定数を、`TO FALSE` は `FALSE` 句の定数を、`VALUE` の規則で置きます（HRLHLHPDFC03、HRLHLHPDF40R）。`JUSTIFIED` の項目では左から置き、編集項目では編集しません。数字定数は例外です。IBM と RM/COBOL も同じです。GnuCOBOL は転記します。
   - `VALUE ZERO` という語は、編集項目をゼロで埋めます。`SET` でも同じです。`PIC ZZ9` では `000` で、0 なら `  0` です。これは HRLHLHPDF40R と HRLHLHPDFA02 についての私たちの読み方です（[証拠](../../../evidence/micro-focus.md#mf-value-zero-edited)）。
   - `FALSE` 句のない `TO FALSE` は拒否します（HRLHLHPDFC03）。
