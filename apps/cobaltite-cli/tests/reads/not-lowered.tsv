@@ -33,7 +33,6 @@ mf/dfl136	not supported: TRANSFORM X FROM Y TO Z
 mf/dfl138	not supported: A after GIVING as the status of the run, as i
 mf/dfl215	not supported: TRY MOVE 1 TO A CATCH EX MOVE 2 TO A END-TRY
 mf/dfl216	not supported: ENTRY with a calling convention, USING, or RE
-mf/dfl274	not supported: SK = K1 K2
 mf/dfl275	SK is not in all records of S1
 mf/dfl278	not supported: reading a file with LINAGE
 mf/dfl286	not supported: COPY "dfl286.cpy" REPLACING ==:V:== BY ==X==.
@@ -43,8 +42,6 @@ mf/dfl295	not supported: the records of F1 are longer than those of S1
 mf/dfl296	not supported: the records of F1 are longer than those of S1
 mf/dfl297	NOFILE is not defined
 mf/dfl298	RA is ambiguous: it has 2 definitions
-mf/dfl299	not supported: SK = K1 K2
-mf/dfl326	not supported: DELETE FILE F1
 mf/dfl327	not supported: the records of F1 are longer than those of S1
 mf/dfl328	not supported: the records of F1 are longer than those of S1
 mf/dfl329	not supported: the records of F1 are longer than those of S1
