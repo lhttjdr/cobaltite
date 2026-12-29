@@ -2,7 +2,7 @@
 id: T1063
 title: Data descriptions - forbidden forms executed
 short: 数据描述：非法写法未报
-state: review
+state: planned
 priority: high
 size: S
 estimate_h: 3

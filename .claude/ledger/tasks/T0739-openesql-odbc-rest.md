@@ -53,11 +53,13 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 | F | a missing table with SQL Server and Db2 (42S02) for USQ113 | done already: the error of the statement; unit test only | hqm1742952528237 |
 
 ## Time
+- 2026-12-30 01:19 → (open) procobol-engineer (slice C, code; worktree ../koopa-rs-odbc298)
 - 2026-12-30 00:05 → 00:22 internal-designer (slice C; T1153 in the same session)
 - 2026-12-30 00:25 → 00:31 internal-designer (review points of C and T1153)
 - 2026-12-29 12:04 → 12:24 docs-writer (shared with T0970: only the case table)
 
 ## Log
+- 2026-12-30 01:19 procobol-engineer: slice C started in koopa-rs-odbc298 (branch odbc298); first the trial.
 - 2026-12-30 00:33 internal-designer: round 2, item 1 corrected, 6928c252c; T1164 before C.
 - 2026-12-30 internal-designer: review points of C corrected, 1dbcbb534 (ODC-036, 068 to 075 new). psqlODBC keeps the first description of a table column, so UnknownSizes=1 is set at OPEN, before any other SQLDescribeCol, not at DESCRIBE CURSOR. Rests on the finding "COMMIT at B marks cursors of A" (ODC-074): to be done before.
 - 2026-12-30 internal-designer: slice C designed: design/openesql-describe-cursor.md, design/cases/openesql-describe-cursor.tsv (ODC-001 to 035, 050 to 067), first commit of t0739-describe. No cargo run; design_cases rules checked by hand and precheck text.

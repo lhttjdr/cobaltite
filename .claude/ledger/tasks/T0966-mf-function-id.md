@@ -2,7 +2,7 @@
 id: T0966
 title: Micro Focus - user functions, FUNCTION-ID, are refused
 short: MF 自定义函数 FUNCTION-ID
-state: review
+state: running
 priority: high
 size: L
 estimate_h: 8
@@ -287,3 +287,20 @@ The small ones are settled too: the place of `watched`, `can_share` and `hold` a
 - The page says that the one gate is in `user_functions.rs`, but reach needs `can_share` in `cobaltite-ir`, which semantics cannot use. The table "Functions this design uses" has it rightly in `activations.rs`. In the code, the refusals of 278 and 279 come from the lowering, still before the run, and `check --for` has to tell them (column `check` is `no`, so a test is owed).
 - 284: "in a unit test" and "with coverage" depend on the command, so `check` cannot tell those two. Their tests are of `cobaltite test` and of `run` and `compile` with coverage.
 - 118 stays open for the PM: `PERFORM FUNCTION INTEGER (2.5) TIMES` runs today, against the same sentence of the page.
+
+## Review 5 (RETURN)
+
+T0966 slice 1, code review 1 (code-slice1.patch on 8bd0463bb): **RETURN**. Read only. I ran the main binary for intrinsic functions only, and did not compare zh/ja sentence by sentence.
+
+Must change:
+1. **A numeric result goes to places its page excludes (wrong result, no message).** `MOVE F (X) TO C` with R `PIC 9(4)` and C `PIC X(5)` runs. HRLHLHPDFA02: "If identifier-1 is a numeric function-identifier, then identifier-2 must be either a numeric or numeric-edited item". `activated_place` (ir/src/activations.rs:130, used at operands.rs `value`) returns a plain item, so only the general MOVE check applies. MUF-064 passes only because its R has decimals. By reading, `IF F (X) = "0006"` and `IF F (X) NUMERIC` run too (HRLHLHCLANU045F004: "only ... in an arithmetic expression"). Main refuses all three forms for `FUNCTION INTEGER (7)`. Needs refusals, plus rows with an integer result.
+2. **`STRING ... INTO R` in a function is falsely refused with UCA081.** `STRING "abc" "de" DELIMITED BY SIZE INTO R` as first use of R `PIC X(5)`: checks.rs:260 counts `into` as used, so the run stops with "nothing has given it a value" although all 5 bytes are filled. UNSTRING got an exemption (`is_returning`, ir/src/undefined.rs), STRING did not. No row. The design wants marks per byte: filled bytes known, the rest marked.
+3. **three_ways will go red.** Java's new refusal "not supported yet: the user function ... in Java" has no line in three_ways/not_yet.tsv, and three_ways.rs:492 fails on a refusal without one. The corpus collects the programs of the new test file.
+4. **Refusals without a test at their place** (user_functions.rs): defined twice; section with parameters; a POINTER or OBJECT REFERENCE item without ADDRESS OF; SET of anything else; DISPLAY UPON another device; STOP RUN with a value; LENGTH OF as argument; CORRESPONDING; a table, alphabetic, boolean or BLANK WHEN ZERO parameter; modifier without arguments; argument "of this program"; function name equal to a constant, paragraph or file. `every_statement_is_decided` only compares lists.
+5. **Statements taken in a function but never run in a test:** STRING, UNSTRING, INSPECT, SEARCH, SET, EVALUATE, SUBTRACT, MULTIPLY, DIVIDE. Point 2 is hidden by this.
+6. **`$SET DEFAULTCALLS"1024"` in front of a function has no gate entry and no row.** `Lowerer::header` makes R the first parameter, so `callee.returning` is `None` and activations.rs:91 gives a bare "not supported: F (X)" without cause or remedy.
+7. **Tests weaker than their rows or docs:** MUF-029 wants line and function in the error, but only the subscript text is checked. The guide says UCA081=unguaranteed gives "a warning"; no test checks it, in run or compile.
+8. **The guide (en, zh, ja) says each "not yet" message "names the way out".** ADDRESS OF, pointer items, CONTENT-OF and "defined twice" have an empty remedy. Add the remedies or correct the sentence.
+Note: the worktree now also changes `sum_of` (statements.rs) and `unused_half.rs` (ir, java), which are not in the patch or this task. They need their own reason or commit.
+No fault found in: activation and state (WORKING-STORAGE kept, PERFORM and ALTER reset, CANCEL), order and count of evaluations, reach by `can_share`, reordering behind the programs, CALL/CANCEL by item, Java's refusal before writing, graph `user-function`.
+Line for cases.md: "A value put into a hidden item: do the rules for what it was (function, expression) still apply, or only those for an item?"

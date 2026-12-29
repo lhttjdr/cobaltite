@@ -88,3 +88,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-30 | MF, BLANK WHEN ZERO on a group of a screen | holds for the items of the group; ignored without a word (by reading screens.rs) | HRLHLHPDF501 | T1157 | 1 | wrong display, screens only |
 | B | 2026-12-30 | MF, SET TO ENTRY with FOLDCALLNAME"LOWER" in a file, program from a file with plain NOCASE | message of UCA079 gives the wrong remedy there (small letters); no row has mixed files | CALLS-1335 | T0997 | 1 | goes with the code of T0997 |
 | B | 2026-12-30 | graph and check, EXEC SQL DESCRIBE TABLE / PROCEDURE, CALL ... USING DESCRIPTOR | not in the grammar | to be looked up | T1132 | 1 | |
+| B | 2026-12-30 | OpenESQL through ODBC, SET CONNECTION :H:I and CONNECT with a host variable and its indicator | may be refused as "not one of the statement" (by reading) | to_odbc.rs | T1153 | 1 | |
