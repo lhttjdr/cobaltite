@@ -3120,10 +3120,26 @@ private def dataDescriptionEntry_format3_and_4 =
     %except(STDNUC2) ( levelNumber : 88 ) (++ delimited)
     
     ( [ entryName : (%not (VALUE|VALUES)) conditionName ]
-      valueClause
+      ( valueClause : valuesWithConstants | valueClause )
     | unknown: --> .
     )
     ( . | endOfDescriptions )
+end
+
+# [MF] "A constant-name may be used wherever a literal appears in a format" (HRLHLHCLANU014F005): in the
+# VALUE of a condition-name in each place of a literal. cobc 3.2 takes them in each place too (measured
+# 2026-12-29). Only for level 88, as after the value of another item a name can start the next clause.
+private def valuesWithConstants =
+    (%at ( valueWords ( (%not FALSE) literal | THROUGH | THRU | OR | WHEN | SET | TO | FALSE | IS )* (%not 'AUTO') constant ))
+    valueWords
+    ( [%except(MF) OR] value [(THROUGH | THRU) value] )+
+    # As in valueClause.
+    [%except(ILE TANDEM IBM<6.2 ISO<2002 FLAGOSVS FLAGDOSVS FLAGVSC2 ICONENT>=21 ICONISO2002>=20 ICONMF) [WHEN] [SET] [TO] FALSE [IS] value]
+    (%at ( . | endOfDescriptions ))
+
+  where private def valueWords =  ( VALUE [IS] | VALUES [ARE] )  end
+
+  where private def value =  ( cicsValue | (%not FALSE) literal | constant )  end
 end
 
 

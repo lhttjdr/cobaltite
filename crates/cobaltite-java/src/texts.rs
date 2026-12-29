@@ -1,8 +1,11 @@
 //! Text, and conditions.
 
+use std::rc::Rc;
+
 use cobaltite_core::trees::Tree;
 use cobaltite_ir::{style, Condition, Cut, Expression, Operand, Part, Place, Relation};
 use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Floating, Kind, Number, Repr, SignPlace, Style};
+use cobaltite_semantics::text_of;
 
 use crate::areas::{assigned, characters_setter, text_of_number};
 use crate::data::description_of;
@@ -67,11 +70,23 @@ fn edited_size(e: &cobaltite_runtime::Editing, picture: Option<&cobaltite_semant
     (digits, digits as i32 - e.digits_before_point())
 }
 
+const LONGEST_CONSTANT: usize = 32_000;
+
 /// A string literal for characters which are a single byte each.
 pub(crate) fn quoted(bytes: &[u8]) -> String {
     // "----------"
     if bytes.len() > 12 && bytes.iter().all(|b| *b == bytes[0]) {
         return format!("{}.repeat({})", quoted(&bytes[..1]), bytes.len());
+    }
+    // A constant has at most 65535 bytes in a class file, where a character has up to two of them (JVMS 4.4.7), and javac makes
+    // one constant of constants with + between them.
+    if bytes.len() > LONGEST_CONSTANT {
+        let period = (1..=500).find(|n| bytes[*n..].iter().zip(bytes).all(|(a, b)| a == b));
+        return match period {
+            Some(n) if bytes.len() % n == 0 => format!("{}.repeat({})", quoted(&bytes[..n]), bytes.len() / n),
+            Some(n) => format!("{}.repeat({}).concat({})", quoted(&bytes[..n]), bytes.len() / n, quoted(&bytes[bytes.len() / n * n..])),
+            None => format!("String.join(\"\", {})", bytes.chunks(LONGEST_CONSTANT).map(quoted).collect::<Vec<_>>().join(", ")),
+        };
     }
     let mut out = String::from("\"");
     for b in bytes {
@@ -1252,7 +1267,7 @@ impl Translator<'_> {
         let is_it = |k: &cobaltite_semantics::Condition| Some(k.item) == first.item && k.name == first.name;
         let Some(id) = self.program.conditions.iter().position(is_it) else { return Ok(None) };
         let condition = &self.program.conditions[id];
-        let values = condition.node.child_named("valueClause").map_or(0, |v| v.children_named("literal").len());
+        let values = condition.node.child_named("valueClause").map_or(0, |v| values_of(&v));
         let is_whole = places.len() == values && places.iter().all(|p| p.name == first.name && p.item == first.item);
         if !is_whole || self.program.items[condition.item].occurs.is_some() {
             return Ok(None);
@@ -1267,6 +1282,13 @@ impl Translator<'_> {
         self.conditions.insert(id, c.clone());
         Ok(Some(Test::simple(code, negated)))
     }
+}
+
+/// How many values the VALUE clause of a level 88 has, without that of FALSE: literals, constants and DFHRESP or DFHVALUE.
+fn values_of(clause: &Tree) -> usize {
+    let is_false = |c: &Rc<Tree>| !c.is_node() && text_of(c).eq_ignore_ascii_case("FALSE");
+    let is_value = |c: &&Rc<Tree>| matches!(c.name(), Some("literal" | "constant" | "cicsValue"));
+    clause.children().iter().take_while(|c| !is_false(c)).filter(is_value).count()
 }
 
 /// The items which are compared with constants; false if there is something
@@ -1354,4 +1376,20 @@ pub(crate) fn moves_by_characters(from: &Kind, to: &Kind) -> bool {
             Kind::Edited(e) => !e.is_numeric,
             _ => false,
         }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{quoted, LONGEST_CONSTANT};
+
+    /// javac takes no constant of more than 65535 bytes (JVMS 4.4.7): a long text without a period is joined of parts.
+    #[test]
+    fn long_texts_without_a_period() {
+        let digits: Vec<u8> = (0..20_000).flat_map(|n| format!("{n:05}").into_bytes()).collect();
+        let code = quoted(&digits);
+        let parts: Vec<&str> = code.strip_prefix("String.join(\"\", \"").unwrap().strip_suffix("\")").unwrap().split("\", \"").collect();
+        assert!(parts.len() > 1 && parts.iter().all(|p| p.len() <= LONGEST_CONSTANT));
+        assert_eq!(parts.concat().into_bytes(), digits);
+        assert_eq!(quoted(&digits[..LONGEST_CONSTANT]).len(), LONGEST_CONSTANT + 2);
+    }
 }

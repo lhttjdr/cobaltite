@@ -168,6 +168,7 @@ not by the text.
 | `check.layout.boolean` | a boolean data item and a variable-length table in a record with ODOSLIDE |
 | `check.value.not-a-number` | a VALUE which is not a number, of a numeric item |
 | `check.value.unsigned` | a negative VALUE of an item which is not signed |
+| `check.value.no-literal` | a VALUE of a condition-name which is no literal nor constant |
 | `check.value.edited` | a number as VALUE of a numeric-edited item |
 | `check.value.alphabetic` | ZERO as VALUE of an alphabetic item |
 | `check.moves.kinds` | a move between kinds of items which cannot be moved |

@@ -1073,16 +1073,14 @@ working-storage section.
 01 buf pic x(10) value "HELLOWORLD".
 01 rc pic 9(5).
 01 n pic 9(10).
-01 big.
-  03 big-1 pic x(50000).
-  03 big-2 pic x(50000).
+01 big pic x(100000).
 01 back pic x(100000).
 01 i pic 9.
 01 cs value "065535065536100000".
   03 c pic 9(6) occurs 3.
 procedure division.
 call "CBL_CREATE_FILE" using nm acc deny dev h
-move all "ab" to big-1 big-2
+move all "ab" to big
 perform varying i from 1 by 1 until i > 3
 move c(i) to cnt
 move 0 to off

@@ -32,6 +32,8 @@ In which order the operators in the VALUE of a level 78 are carried out. What a 
 - **NOT is taken only before the last operand.** With an operator after its operand it can be of that operand or of all what follows: `6 AND NOT 3 AND 5` is 4 or 6.
 - **An intermediate result below zero has no value** (HRLHLHPDF40R), in the order in effect only.
 
+- **A constant in the VALUE of a condition-name is as its literal** (HRLHLHCLANU014F005), in each place of a literal, FALSE too: the grammar has a rule of its own for level 88 (`valuesWithConstants`), as after the value of another item a name can start the next clause; the lowering takes the literal of the entry of the constant, so class, codes and checks are those of the literal, and the value worked out for an expression or `$SET CONSTANT`. ALL with a constant of a text is ALL with its literal everywhere. Cases: CTL-286 to CTL-300 of [cases/control-flow.tsv](cases/control-flow.tsv).
+
 ## Refusals
 
 - UDT059: where the constant is used, in the procedure division and in PICTURE, OCCURS and VALUE, at every level of the policy, as no value is recorded.
