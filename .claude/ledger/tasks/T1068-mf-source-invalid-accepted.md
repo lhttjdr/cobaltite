@@ -26,3 +26,6 @@ From the audit T0895 (tasks/T0895-*.md, defects by severity; its case table in t
 ## Result
 
 ## Notes for others
+
+
+The corrected rows count: last review of tasks/T0895-*.md (points 1 to 7, 13 to 17, 21 add or change defects).
