@@ -58,7 +58,7 @@ Working-Storage gets its first values once and keeps them between calls. Local-S
 
 ## Constants, REDEFINES and names of level 78 which the pages forbid
 
-Micro Focus only (`is_micro_focus(&p.settings.rules) && !p.settings.acu`), at every release. No program of a class counts (`Program::is_object`), as CONSTANT is another clause there. All rules are in one new file, `forbidden.rs` in the folder `crates/cobaltite-semantics/src`. Each finding is a `Certainty::Sure` issue, and that is all: `lower.rs` turns each sure issue into an error, so `run`, `compile` and `java` refuse the program before anything runs, and `check` and `lint` tell it. The IR, interpreter, runtime, LLVM and Java have no rule and no change. The lowering goes on behind such an error to collect the others; it meets no form there which it did not lower before. `analyze` refuses nothing: the graph has the items and their lengths as before, and does not tell the error.
+Micro Focus only (`is_micro_focus(&p.settings.rules) && !p.settings.acu`), at every release. No program of a class counts (`Program::is_object`), as CONSTANT is another clause there. All rules are in one new file, `forbidden.rs` in the folder `crates/cobaltite-semantics/src`. Each finding is a `Certainty::Sure` issue, or an unsure one [beside a gap](#certainty-and-the-end-of-the-lowering), and that is all: `lower.rs` turns each sure issue into an error, so `run`, `compile` and `java` refuse the program before anything runs, and `check` and `lint` tell it. The IR, interpreter, runtime, LLVM and Java have no rule and no change. Three forms which no page settles are points of the registry, refused by default: `UDT073`, `UDT074` and `UDT075`. `analyze` refuses nothing: the graph has the items and their lengths as before, and does not tell the error.
 
 The programs of the rows, with what they did before the rules, are in [probes/data-forbidden/cases.txt](probes/data-forbidden/cases.txt), in the format of `apps/cobaltite-cli/tests/data_cases.txt`. The mark of `compiled` there is `not-run`, and the rows have `read`: only run, Java, check and graph were tried. The same errors of the lowering stop `compile`.
 
@@ -73,6 +73,13 @@ In `analyze_by` of `crates/cobaltite-semantics/src/lib.rs`:
 | `forbidden::check_uses(&mut model)` | right after `uses::analyze`, before `overlaps::check` | `Program::uses` |
 
 One node gets one issue of these rules: a second finding at the same node is dropped. Within a table below the first row that holds is told.
+
+### Certainty and the end of the lowering
+
+- **Beside a gap everything here is unsure.** If the program with the item, or the one with the statement, has a gap (`Program::gaps`), each issue of these rules is `Certainty::Unsure`, with the same words, and no point of the registry is asked. The lost text can hold the item which completes a group, a VALUE, the entry of a constant or the object of a REDEFINES. `Builder::certainty` does the same for REDEFINES today. The gap itself stops the program (DAT-600).
+- **The code for BLANK WHEN ZERO comes first; this one is written on top of it.** Its end of `lower_as` stands before the storage of any program and stops at each sure issue whose ID begins with `check.data.`. All three IDs here do, also those told at a statement of the Procedure Division. No second end is needed.
+- **What is told with both in place:** every sure issue of every program of the model, what is not understood, and the gaps, each once. Two faults of one entry, such as BLANK WHEN ZERO on a signed number and CONSTANT at level 02, are both told. What only the lowering finds is not told until the data description is right: DAT-494 has the message of CONSTANT alone, and no longer `K has the picture 1`.
+- `forbidden::check` runs behind `number_clauses::check`, which stands directly behind `layout::compute`. Neither reads the issues of the other. `Program::doubt` treats the issues here as all others.
 
 Three helpers:
 
@@ -96,13 +103,16 @@ Then, for an item with CONSTANT, `K cannot have CONSTANT, as <why> (GUID-7F6B6B3
 | 4 | REDEFINES beside it | `it has REDEFINES` | `leave out one of the two clauses` |
 | 5 | The first of the item and those `below` it for which one of the next rows holds | | |
 | 5a | `externalFormClause` | `it has EXTERNAL-FORM` | `leave CONSTANT out` |
-| 5b | Elementary, and `Float`; `Double` or `Decimal`; `Index`; `Pointer`, `ProcedurePointer` or another `is_pointer()` | `its USAGE is COMP-1`; `COMP-2`; `INDEX`; the word of the pointer, as `POINTER` | `leave CONSTANT out` |
-| 5c | Elementary, and `Bit` or a picture of `Category::Boolean` | `its picture is that of a boolean item` | `leave CONSTANT out` |
+| 5b | Elementary, and `Float`; `Double` or `Decimal`; or a pointer type: `Pointer`, `ProcedurePointer`, or `Usage::Other` whose first word is `POINTER-32`, `FUNCTION-POINTER`, `PROGRAM-POINTER`, `EVENT-POINTER`, `MONITOR-POINTER`, `MUTEX-POINTER`, `SEMAPHORE-POINTER` or `THREAD-POINTER` | `its USAGE is COMP-1`; `COMP-2`; the word of the pointer, as `EVENT-POINTER` | `leave CONSTANT out` |
+| 5c | Elementary, and `Bit` or a picture of `Category::Boolean` | `its picture is that of a boolean item` | `describe it with PIC X, or leave CONSTANT out` |
 | 5d | `indexedBy` in its `occursClause` | `it has the index-name I` | `leave INDEXED BY out and use a subscript` |
-| 5e | It has OCCURS and an item around it has OCCURS too | `it is a table in a table` | `one level of OCCURS is allowed` |
+| 5e | It has OCCURS and an item around it has OCCURS too | `it is a table in a table` | `describe it as one table, as one level of OCCURS is allowed` |
 | 5f | Elementary, no `value_clause` on it or on an item around it, and VALUE is asked for (below) | `it has no VALUE` | `give it VALUE, or leave CONSTANT out` |
 
 - For an item `A` below `K` the why names it: `A in it has EXTERNAL-FORM`, `the USAGE of A in it is COMP-2`, `the picture of A in it is that of a boolean item`, `T in it has the index-name I`, `T2 in it is a table in a table`, `B in it has no VALUE`. For 5e the page is `bfc1742953038379`, in place of GUID-7F6B6B3B, which has the sentence among its general rules.
+- **The pointer types are a list of their own**, a function `is_any_pointer` in `forbidden.rs`: the page says "any pointer type", and HRLHLHPDF40Q names these. `Usage::is_pointer` is not changed, as it tells which usages have the storage of an address.
+- **USAGE INDEX is no reason.** The page names index-names, and an item of USAGE INDEX has none. In the Linkage Section such a constant runs (DAT-601); in Working-Storage 5f holds for it, as the item can have no VALUE.
+- Without CONSTANT an item with PIC 1 and the pointers to events, monitors, mutexes, semaphores and threads are still refused where they are not carried out yet. That is why 5c names PIC X first.
 - **The list of the page holds for the items below too.** CONSTANT is only at level 01, and the page asks for VALUE of "every elementary item"; an index-name and a USAGE are of the items in the record.
 - **REDEFINES below a constant is refused only by 5f.** COBCH1982 (`zmy1742953275771`) explains the rule as one of the entry with both clauses. An item which redefines another cannot have VALUE itself (HRLHLHPDF40K), so its record needs one: DAT-504 runs.
 - **VALUE is asked for** (5f) only in the Working-Storage Section, and not
@@ -117,25 +127,68 @@ Then, for an item with CONSTANT, `K cannot have CONSTANT, as <why> (GUID-7F6B6B3
 For each `Use` of each program, `u.item` is **given a value** if
 
 - `u.access` is `Write`, `Update` or `ReadWrite`, implicit or not: FILE STATUS, CRT STATUS, keys, the items of a screen at ACCEPT, SQL `INTO` and CICS are in it, and so are condition-names, level 66 and what CORRESPONDING and INITIALIZE reach; or
-- `u.access` is `Any`, `u.implicit` is false and `uses::access(&u.node)` is one of these three: the item after RETURNING or GIVING of CALL and INVOKE, which `uses` turns into `Any`.
-
-An argument BY REFERENCE is `Any` by both, and nothing is told: such a CALL is valid (`bfc1742953038379`).
+- `u.access` is `Any`, and it stands at one of the places which [the table of the `Any` places](#places-where-uses-does-not-tell-what-happens) refuses.
 
 It is **a constant** by the first that holds:
 
 | | Message |
 | --- | --- |
-| The item is its own record (`record_of`) and `is_constant` | `K cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move K to another item and change that` |
-| Its record is another item and `is_constant` | `A cannot be given a value, as K, which it is in, is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move K to another item and change that` |
-| It, or an item around it, has as `type_of`, or as the `type_of` of that and so on, an **elementary** TYPEDEF (`is_type()`, no children) with `is_constant` | `U cannot be given a value, as its type T is described with CONSTANT (HRLHLHPDF40Q): leave CONSTANT out of the type, or move U to another item and change that` |
+| A1. The item is its own record (`record_of`) and `is_constant` | `K cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move K to another item and change that` |
+| A2. Its record is another item and `is_constant` | `A cannot be given a value, as K, which it is in, is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move A to another item and change that` |
+| B1. It, or an item around it, is **constant by its type** | `U cannot be given a value, as its type T is described with CONSTANT (HRLHLHPDF40Q): leave CONSTANT out of the type, or move U to another item and change that` |
+| B2. An item below it is constant by its type, and the name in the statement has no reference modification | `V cannot be given a value, as V1 in it, whose type T is described with CONSTANT, would change (HRLHLHPDF40Q): leave CONSTANT out of the type, or change the other items of V` |
+| B3. It is a whole item (`is_whole` of `overlaps.rs`), and an item which is constant by its type shares bytes with it: `bytes` of `overlaps.rs` gives the same storage for both, and the ranges meet. That is a redefinition, or a level 66 | `W cannot be given a value, as V1, which shares its storage and whose type T is described with CONSTANT, would change (HRLHLHPDF40Q): leave CONSTANT out of the type, or change items beside V1` |
+| C. As B1, B2 or B3, with a **group type** in place of the elementary one | the point `UDT075`, below |
 
-- "an elementary item with the same attributes as the programmer-defined usage" (HRLHLHPDF40Q) settles the elementary type. For a group type the page gives the item only what is subordinate in the type, so nothing is told, and DAT-486 is `unsettled`.
+- **Constant by its type**: `type_of` of the item, or of what it is a copy of (`copy_of`), or the `type_of` of that and so on, is a TYPEDEF (`is_type()`) with `is_constant`. The kind is that of this TYPEDEF: elementary without children, a group with them.
+- "an elementary item with the same attributes as the programmer-defined usage" (HRLHLHPDF40Q) settles the elementary type.
+- **Such an item can stand at any level and be redefined.** The rules for the entry are about the clause, which stands at the type. What is refused is only the change: DAT-607 reads through a redefinition and changes the bytes beside the item.
+- **B2 and B3 tell only what is certain.** With `V(1:n)`, an item in a table or a place which is not known (`bytes` gives none), nothing is told, and the program runs: DAT-608, and Known limits.
+- `bytes` and `is_whole` of `overlaps.rs` become `pub(crate)`. The constants by type are collected once for each program.
 - A statement which is never reached counts too: the page speaks of the item as an operand.
 
-**SET ADDRESS OF** has the ID and place of the rules above. For each `Use` with `Access::Any` whose item is a constant of the first two rows, take `uses::path(&u.node)`: the first node is the `setStatement`, the second is `to`, an `addressOf` follows, and behind that there is neither `subscript` nor `referenceModifier` (the `I` of `ADDRESS OF E(I)` is only read, and `K(2:1)` names `K` before its modifier). The receivers are the items of the uses with the same `program` and `step`, in the uses of all programs, whose path has `addressOf` in second place, again without a subscript or modifier. The first receiver which is no constant is told: `the address of K cannot be given to L, as K is described with CONSTANT and could be changed through L (COBCH1966): move K to another item and take the address of that`.
+**`UDT075`**: whether the item of a group type has the CONSTANT of the type. The page gives the item what is subordinate in the type, and the clause stands at the type itself ([search record](../docs/evidence/micro-focus.md#mf-constant-address-redefines-01)). The point is asked where the item is changed, not at its entry. Place: `not supported: TA is given a value, and it is in an item of the group type T, which is described with CONSTANT (HRLHLHPDF40Q): leave CONSTANT out of the type`; for the item of the type itself `U is given a value, and it is an item of the group type T, …`; for B2 and B3 `V is given a value, and U, which would change, is an item of the group type T, …`.
 
-- If each receiver is described with CONSTANT, nothing can be changed "indirectly", the reason of COBCH1966 (`iqj1742953274468`), and the program runs.
-- `SET pointer TO ADDRESS OF K` has no `addressOf` in second place and runs. `SET ADDRESS OF constant TO …` runs: the item gets another address and its bytes stay.
+**SET ADDRESS OF.** For each `Use` with `Access::Any` take `uses::path(&u.node)`, whose first node is the `setStatement`.
+
+- **A sender**: the second node is `to`, an `addressOf` follows, and behind that there is neither `subscript` nor `referenceModifier` (the `I` of `ADDRESS OF E(I)` is only read, and `K(2:1)` names `K` before its modifier).
+- **A receiver**: the second node is `addressOf`, again without a subscript or modifier. The receivers of a sender are those with the same `program` and `step`, in the uses of all programs.
+
+| What holds | Told, at the name |
+| --- | --- |
+| The sender is a constant by A1, A2 or B1, and a receiver is neither a constant by A1 or B1 nor of a group type with CONSTANT. The first such receiver is named | `the address of K cannot be given to L, as K is described with CONSTANT and could be changed through L (COBCH1966): move K to another item and take the address of that`; by B1 `… to L, as its type T is described with CONSTANT and it could be changed through L (COBCH1966): …` |
+| A receiver is a constant by A1 or B1, whatever is behind TO | the point `UDT073` |
+
+- **`UDT073`**: whether ADDRESS OF a CONSTANT record of the Linkage Section can be a receiver. The bytes of the record stay as they are, and the page forbids "an operand that the statement could modify" without telling whether this is one. Place: `not supported: the address of L is set, and L is described with CONSTANT (bfc1742953038379): leave CONSTANT out of L`.
+- Where each receiver is a constant too, COBCH1966 is not told: nothing could be changed "indirectly" (`iqj1742953274468`). `UDT073` is asked there as well (DAT-573, DAT-611).
+- A receiver or sender of a group type (C) is not asked here: `UDT075` is asked where the item is changed.
+- `SET pointer TO ADDRESS OF K` has no `addressOf` in second place and runs. So does `SET ADDRESS OF L TO ADDRESS OF V` for a group with a constant by type in it (DAT-609): COBCH1966 names the address of the constant itself.
+
+### Places where `uses` does not tell what happens
+
+`Access::Any` stands where `uses` does not know whether the item is changed. A constant there is refused only where the page or the statement makes the change certain. The sources are `tests/reads/any.tsv` (parts of statements without an answer), `decided` and `reference` in `uses.rs`, and `embedded.rs`.
+
+| Place | Decision, and why |
+| --- | --- |
+| RETURNING or GIVING of CALL and INVOKE: `u.implicit` is false and `uses::access(&u.node)` is `Write` with the name resolved to one item | refused: the item gets the value |
+| `PROCEDURE DIVISION … RETURNING K`: `u.step` is none and the `dataName` is in the `returning` of the `header` | refused: K stands for what the program gives back, and no statement could give K that value (DAT-625). One of Working-Storage is refused already, `P is not in the LINKAGE SECTION` |
+| `PROCEDURE DIVISION USING K` with K of the Working-Storage Section: `u.step` is none, the `dataName` is in the `using` of the `header`, `section` is `WorkingStorage` | refused: the contents of the argument are "moved to data-name-1 prior to executing the first statement" (`rxe1765796229471`), DAT-628 |
+| The same with K of the Linkage Section | runs: K is a description of the argument (DAT-577) |
+| CALL USING, BY REFERENCE or without a word | runs: valid by `bfc1742953038379` |
+| INVOKE USING or BY REFERENCE, INVOKE … AS, an argument in parentheses with REFERENCE or OUTPUT | runs: the method says what it does |
+| ENTER with a name as an argument; PERFORM of a section with arguments by reference | runs, as the CALL |
+| ENTRY USING K; a name of a prototype | runs: a description, no change |
+| USE FOR DEBUGGING ON K | runs: K is only watched |
+| CORRESPONDING, for the group itself where the items are not known; a name with several meanings | runs, or is refused with its own message; the items which are known have uses of their own |
+| A key or another item of a file where no page tells what the statement does with it | runs |
+| FROM, TO and USING in the entry of a screen | the entry runs; ACCEPT of the screen has a use with `Write` |
+| ALLOCATE K; ACCEPT … FROM WINDOW; SET without TO, UP or DOWN | runs |
+| ADDRESS OF K outside of SET ADDRESS OF | runs |
+| EXEC SQL: an argument of a procedure or of CALL without a direction, or with IN OUT; a cursor variable; a LOB which is IN OUT; USING of a prepared statement which can give a value; FREE; a descriptor, and REF in it; WHENEVER … DO CALL; a block of PL/SQL whose structure is not known | runs: only the database, or a later statement, knows |
+| EXEC CICS: COMMAREA and other options for which `cics_access` has `Any`; `ADDRESS OF K`, also in SET | runs: only the program or command which gets them knows |
+| EXEC DLI: an option without a rule | runs |
+
+- **In a block of PL/SQL** the target of `:=` and of INTO, and an argument or bind with OUT, are `Write` in `embedded::block_access` already. So the first rule refuses them, and no place in this table is needed (DAT-627).
 
 ### REDEFINES behind other storage
 
@@ -147,10 +200,10 @@ The entries between are the items with a number between `redefines` and the item
 - a TYPEDEF (`is_type()`), which allocates no storage (HRLHLHPDF40P);
 - at level 01 and 77 a record of the file of `redefines` (`file` is the same and not none), as the records of one file redefine each other (general rules of HRLHLHPDF40K).
 
-No record without a parent is looked at in two sections:
+Two sections differ for the records without a parent:
 
-- `Linkage`: whether a record there defines "new character positions" no page tells. Such programs run; DAT-518 is `unsettled`. Below level 01 the rule holds there as everywhere.
-- `Communication`: the records behind a CD redefine its area.
+- `Linkage`: the point **`UDT074`**, at the same clause and with the same list of entries between: whether a record there "defines new character positions". "No storage is allocated for data items defined in the Linkage Section" ([search record](../docs/evidence/micro-focus.md#mf-constant-address-redefines-01)). Place: `not supported: L3 redefines L1, and the record L2 of the LINKAGE SECTION is between the two (HRLHLHPDF40K): put L3 right behind L1`. Below level 01 the rule holds there as everywhere.
+- `Communication` is not looked at: the records behind a CD redefine its area.
 
 `redefines` is the nearest earlier item of the name with the same parent and section, also when that redefines another one itself, so a chain needs no rule of its own. A table DEPENDING ON in one of the two is not looked at here.
 
@@ -159,7 +212,7 @@ No record without a parent is looked at in two sections:
 `check`, ID `check.data.level-78`, at the entry of the constant, whether anything uses it or not. For each constant whose node is a `constantEntry` with a `constantValueClause`, each name behind LENGTH, SIZE or START is looked up with `named_item` of `constant_expressions.rs`; one it does not find is told where it is told today. The entries are those of `entries_in` of the same file. An item which its type gives is where the item with the type is written: go up `parent` to the first written one.
 
 1. The entry of the item is behind that of the constant: `L has LENGTH OF T, which is described only after it (HRLHLHPDF40R): put the level 78 behind T`.
-2. LENGTH and SIZE of a group with at least one written item in it, and no entry between the two which completes it: `L has LENGTH OF T, a group which is not complete there (HRLHLHPDF40R): put the level 78 behind the next item of the same or a lower level number`. What completes it is a `dataDescriptionEntry` whose level is none of 66 and 88 and not higher than that of the group, with 77 taken as 1; its section does not matter.
+2. LENGTH and SIZE of a group with at least one written item in it, and no entry between the two which completes it: `L has LENGTH OF T, a group which is not complete there (HRLHLHPDF40R): put the level 78 behind the next item of the same or a lower level number, or describe such an item between the two`. What completes it is a `dataDescriptionEntry` whose level is none of 66 and 88 and not higher than that of the group, with 77 taken as 1; its section does not matter.
 
 - The word in the message is the one of the source. START does not ask for a complete group: the rule names "LENGTH parameters".
 - A group whose items all come from its type is complete with its entry: no item can follow in it (HRLHLHPDF40Q).
@@ -169,7 +222,7 @@ No record without a parent is looked at in two sections:
 
 ### A constant before its level 78 entry
 
-`names_before_their_entries`, ID `check.data.level-78`: `K is used before it has been described (HRLHLHCLANU014F005): put its level 78 entry before this one, or write its value here`. A constant counts if its node is a `constantEntry` of the same program: those of the directive CONSTANT, inherited ones and GLOBAL ones of a program around it have none there. "Behind" compares `places`.
+`names_before_their_entries`, ID `check.data.level-78`: `K is used before it has been described (HRLHLHCLANU014F005): <what to do>`. A constant counts if its node is a `constantEntry` of the same program: those of the directive CONSTANT, inherited ones and GLOBAL ones of a program around it have none there. "Behind" compares `places`.
 
 | Where the name is | How it is found | At |
 | --- | --- | --- |
@@ -177,38 +230,66 @@ No record without a parent is looked at in two sections:
 | A picture, as `X(K)`, in any section | each `pictureClause` of the program (`all_below`, without the units in it): the names in the parentheses of its `pictureString`, as `with_constants` of `build.rs` takes them. Told if a constant of the name is described behind the clause and none before it, one of a directive included | the `pictureString`; other issues whose node is in this clause are taken away, as `refuse_in_data` does |
 | The expression of another level 78, subscripts included | each operand of `flatten` with `is_name`, split into words without OF and IN: the constant of that name has its entry behind this one, or is this one itself | the entry of the constant with the expression |
 
+What to do is by the place of the name; the first that holds:
+
+| Place | Words |
+| --- | --- |
+| In the entry of K itself | `write a value which does not need K` |
+| Below `environmentDivision` | `write its value here, as no level 78 entry can stand before the ENVIRONMENT DIVISION` (DAT-559, DAT-622) |
+| Below `fileSection` | `write its value here, or put its level 78 entry in a WORKING-STORAGE SECTION before the FILE SECTION` (DAT-551, DAT-624; DAT-622, DAT-623) |
+| Any other | `put its level 78 entry before this one, or write its value here` (DAT-553, DAT-554) |
+
 "the length of P is not known", which the layout tells at the item, stays beside it: it is a consequence, and true.
 
 ### Order and helpers
 
 - `named_item`, `Named::item`, `entries_in` and `flatten` become `pub(crate)` as far as needed.
 - `DATA_REDEFINES` in `ids.rs` gets the text `REDEFINES of what is not an earlier item at the same level, or has other storage behind it`. New: `DATA_LEVEL_78 = "check.data.level-78"`, `a level 78 which is used before its entry, or measures an item which comes later or is not complete`; `DATA_CONSTANT_ITEM = "check.data.constant-item"`, `CONSTANT of an item which cannot have it, or an item with it which could be changed`. The table of `docs/using/json.md` has the same words, in three languages.
-- A gap in the program (`Program::gaps`) changes nothing: what is found is certain with the text which is there.
+- **The three points** go into `crates/cobaltite-rules/unspecified/data.toml`, each with `class = "unknown"`, `scope = "MF"`, `searched` with the search record and its pages, and one value for `unguaranteed`. They are asked in `forbidden.rs` with `registry().decide(code, &p.settings.rules.unspecified).noted()`, `p` being the program with the statement or entry: a refusal gives a sure issue with `refusal.with(place)`, a value gives none. `docs/unspecified-behaviour.md` (three languages) and `docs/unspecified-inventory.tsv` get them.
+
+| Code | Name | Value of `unguaranteed`: the program runs as without the rule |
+| --- | --- | --- |
+| `UDT073` | `unspecified.data.address-of-constant-mf` | `takes-the-address` |
+| `UDT074` | `unspecified.data.redefines-past-linkage-record-mf` | `lies-on-its-object` |
+| `UDT075` | `unspecified.data.constant-of-group-type-mf` | `can-be-changed` |
+
+
 
 ### Tests
 
-- `data_cases` has the programs of `cases.txt`, with the marks which the rules give: `wrong` becomes `yes`, and `--- told` stays. The rows get state `refused` or `ok`, `yes` in all ways and the name of the test. DAT-576, 486 and 518 stay `unsettled` with `wrong`, DAT-506 a `defect`.
+- `data_cases` has the programs of `cases.txt`, with the marks which the rules give: `wrong` becomes `yes`, and `--- told` stays. The rows get state `refused` or `ok`, `yes` in all ways and the name of the test. DAT-576 stays `unsettled` with `wrong`, DAT-506 a `defect`. DAT-611, 612, 614 and 616 have the option `--unspecified` with their point; before the points it is not known, so their marks in `cases.txt` are from runs without it.
 - `forbidden.rs` in `crates/cobaltite-semantics/tests`, a new file, holds what one row for each cause would only repeat, each line with the words of its message:
   - `statements_which_could_change_a_constant_guid_7f6b6b3b`: ACCEPT, ADD, COMPUTE, DIVIDE REMAINDER, INITIALIZE, INSPECT REPLACING, MOVE CORRESPONDING, PERFORM VARYING, READ INTO, RETURN INTO, SEARCH VARYING, STRING INTO and POINTER, UNSTRING INTO, TALLYING and COUNT, SQL `INTO :K`, CRT STATUS, a screen item with USING at ACCEPT, CALL GIVING, INVOKE RETURNING;
-  - `what_constant_cannot_be_on_guid_7f6b6b3b`: each line of the table for the item itself and for one below it, and each of COMP-1, COMP-2, INDEX, POINTER and PROCEDURE-POINTER;
+  - `what_constant_cannot_be_on_guid_7f6b6b3b`: each line of the table for the item itself and for one below it, and each of COMP-1, COMP-2 and the ten pointer types; none for INDEX in the Linkage Section;
+  - `items_which_are_constant_by_their_type_hrlhlhpdf40q`: B1 to B3 and C, with a type of a type, a copy in a type, a level 66, `V(1:n)` and a table;
+  - `places_where_uses_does_not_tell`: a line for each place of that table which can be written in a program, with an issue where it is refused and none where it runs; `P(:K)` and `:N := :K` in PL/SQL and COMMAREA(K) among them;
+  - `beside_a_gap_nothing_is_sure`: a missing copybook in front of each of the rules: the issue is unsure, and no point is asked;
+  - `the_words_for_a_constant_before_its_entry`: each of the four places;
   - `names_before_their_entries_hrlhlhclanu014f005`: THRU, FALSE and `ALL K`, `OCCURS 1 TO K DEPENDING ON`, the picture of a screen item, `78 K VALUE K + 1`, a constant named twice;
   - `other_dialects_are_as_before`: the programs of DAT-121, 511, 530 and 545 with IBM and GnuCOBOL have no issue with these three IDs. DAT-530 and 545 only where the dialect has level 78;
+  - `check --json` names the code of each point at the default, and its notice at `unguaranteed` (in `apps/cobaltite-cli/tests/data_cases.rs`);
   - `lint` tells the message of DAT-273 (in `apps/cobaltite-cli/tests/data_cases.rs`, with the command).
 - `guide_on_data_descriptions` in `data_cases.rs` runs the examples of the guide in run, compiled and Java, as `guide_on_value` of `control_cases.rs` does with `run`.
 
 ### Programs which change
 
-Each ran without a word and is refused now. No release and no point of the policy keeps the old way. The new guide page `data-descriptions.md` in `docs/using` (en, zh, ja; linked in `docs/README.md`) has this table with the messages, and two examples to copy: DAT-530 with DAT-531, and DAT-273 with DAT-560.
+Each ran without a word and is refused now. For the three points `--unspecified <code>=unguaranteed` keeps the old way, with a warning; for the others nothing does. The new guide page `data-descriptions.md` in `docs/using` (en, zh, ja; linked in `docs/README.md`) has this table with the messages, and two examples to copy: DAT-530 with DAT-531, and DAT-273 with DAT-560.
 
 | The program has | It gave | What to do | Row of the remedy |
 | --- | --- | --- | --- |
-| A statement which gives a CONSTANT item a value, or CALL … RETURNING it | The item was changed | Leave CONSTANT out, or change a copy | DAT-560, DAT-569 |
-| SET ADDRESS OF an item TO ADDRESS OF a CONSTANT | The item had the storage of the constant | Take the address of a copy | DAT-572 |
-| CONSTANT where the page does not allow it | An item as without the clause | Leave the clause out, or give the VALUE | DAT-498, DAT-500, DAT-504 |
-| REDEFINES with other storage between, at any level | The redefinition lay on its object | Put it right behind the object | DAT-510, DAT-512 |
+| A statement which gives a CONSTANT item a value, or CALL … RETURNING it | The item was changed | Leave CONSTANT out, or change a copy | DAT-560, DAT-569, DAT-618 |
+| A statement which changes an item whose elementary TYPEDEF has CONSTANT, a group with such an item in it, or a redefinition of it | The item was changed | Leave CONSTANT out of the type, or change the items beside it | DAT-606, DAT-607 |
+| `PROCEDURE DIVISION RETURNING` a CONSTANT item | The caller got what was in it | Return another item, and move the constant to it | DAT-626 |
+| `PROCEDURE DIVISION USING` a CONSTANT item of the Working-Storage Section | The item got the value of the argument | Describe the parameter in the Linkage Section | DAT-577 |
+| A change of an item whose group TYPEDEF has CONSTANT (`UDT075`) | The item was changed | Leave CONSTANT out of the type, or set the point | DAT-617, DAT-616 |
+| `SET ADDRESS OF` a CONSTANT item (`UDT073`) | The item got the address | Leave CONSTANT out of the item, or set the point | DAT-613, DAT-611, DAT-612 |
+| REDEFINES at level 01 or 77 of the Linkage Section with another record between (`UDT074`) | The redefinition lay on its object | Put it right behind the object, or set the point | DAT-615, DAT-614 |
+| SET ADDRESS OF an item TO ADDRESS OF a CONSTANT | The item had the storage of the constant | Take the address of a copy | DAT-572, DAT-606 |
+| CONSTANT where the page does not allow it | An item as without the clause | Leave the clause out, or give the VALUE | DAT-498, DAT-500, DAT-504, DAT-603, DAT-619 to 621 |
+| REDEFINES with other storage between, at any level (records of the Linkage Section: above) | The redefinition lay on its object | Put it right behind the object | DAT-510, DAT-512 |
 | Level 78 with LENGTH OF a group which no item follows yet | The length of the whole group, also of the items behind the constant | Put the level 78 behind the next item | DAT-531, DAT-533 |
 | Level 78 with LENGTH, SIZE or START OF a later item | The value of that item | Put the level 78 behind it | DAT-534 |
-| A constant before its level 78 entry in VALUE, a condition-name, a file description, SELECT, a screen or the subscript of another level 78 | Its value | Put the level 78 before it, or write the value | DAT-553, DAT-554 |
+| A constant before its level 78 entry in VALUE, a condition-name, a file description, SELECT, a screen or the subscript of another level 78 | Its value | Put the level 78 before it, or write the value; in the Environment Division only the value | DAT-553, DAT-554, DAT-622, DAT-623 |
 
 A constant before its entry in PICTURE or OCCURS was refused before, without the cause. As an operand of another level 78 it was refused only where that one was used; now it is always refused, with the cause.
 
@@ -224,8 +305,7 @@ Programs of the tests which have such forms by accident and are put right with t
 
 ### Not here
 
-- A CONSTANT BY REFERENCE which the called program changes: the CALL is valid, and no page tells what the change gives. It runs and changes the item.
-- Whether a pointer to a CONSTANT can be used to change it (DAT-576), whether the item of a group type gets the CONSTANT of the type (DAT-486), and whether a record of the Linkage Section between two others is storage between them (DAT-518): no page found tells it. These programs run as before the rules.
+- What a CONSTANT is after a place of the table above which runs has changed it, such as a CALL BY REFERENCE: no page tells it. It is changed.
 - Not yet: CONSTANT with `REENTRANT"2"` (DAT-506), which the page forbids. The settings do not keep the value of the directive; the result is the same with and without it.
 
 ## Refusals
@@ -233,6 +313,7 @@ Programs of the tests which have such forms by accident and are put right with t
 | What | Where |
 | --- | --- |
 | CONSTANT, REDEFINES and names of level 78 which the pages forbid | `forbidden.rs`, for the whole program: [the section above](#constants-redefines-and-names-of-level-78-which-the-pages-forbid) has the conditions and words |
+| `SET ADDRESS OF` a CONSTANT item; REDEFINES at level 01 or 77 of the Linkage Section with a record between; a change of an item whose group type has CONSTANT | `forbidden.rs`, the points `UDT073`, `UDT074` and `UDT075` |
 | USAGE NATIONAL and literals `N""` and `NX""` with Micro Focus | `crates/cobaltite-ir/src/national.rs`: the manuals do not tell how the items are shown and compared |
 | START and NEXT of level 78 outside of the Linkage Section and EXTERNAL records | where the constant is used: no page tells how far apart the records are. NEXT less START OF an item before it in the same record, or in one which it redefines, does not depend on that and has a value |
 | A group with a table DEPENDING ON within another table, as a whole, with NOODOSLIDE | where a statement uses the group: it needs ODOSLIDE (GUID-C0AA0079) |
@@ -241,6 +322,8 @@ Programs of the tests which have such forms by accident and are put right with t
 ## Known limits
 
 - Unsettled, as the pages do not agree or do not say it: whether an external floating-point item can have a VALUE (HRLHLHPDF40R) or not (HRLHLHPDF40G). It is refused.
+- A CONSTANT which is changed through a pointer (`SET P TO ADDRESS OF K`, DAT-576), or in one of [the places which run](#places-where-uses-does-not-tell-what-happens), is changed without a word: no page names the pointer, and the other places do not tell whether the item is changed.
+- A CONSTANT by its type which is changed through a part, `V(1:n)`, through an element of a table around it, or through the address of a group with it, is changed without a word.
 - Not yet: UTF-8 items, DYNAMIC LENGTH, ANY LENGTH, external floating-point items, pointers to events, monitors, mutexes and semaphores. They are refused.
 - An older level of the dialect takes what later editions added to level 78, to USAGE and with CONSTANT; the rows with `MF:VC-2.1` say which.
 - The rows of state `defect` in the table: valid entries which are refused, and entries which the pages forbid and which are executed.
