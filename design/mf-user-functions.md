@@ -78,4 +78,4 @@ None of it is built yet. What the first step leaves out, each refused with its n
 - The rows for run and compiled programs compare output, exit status and the files written, in both ways.
 - A refused program has no output and writes no file. A refusal before the run is also a finding of `check` on the same line.
 - A row with "the same at VC 2.3 U2" runs at both releases.
-- The user's side is a page `docs/using/functions.md` in three languages, written with the code: the `REPOSITORY` paragraph, the points with their settings, and what is not there yet, each with a tested example.
+- The user's side is a page `functions.md` in the folder `docs/using`, in three languages. It is not there yet, as it is written with the code: the `REPOSITORY` paragraph, the points with their settings, and what is not there yet, each with a tested example.
