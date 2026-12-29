@@ -21,6 +21,7 @@ use std::process::{Command, Output, Stdio};
 
 mod native;
 mod parallel;
+mod selection;
 
 const RULES: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
 /// The rules of RM/COBOL have none for these questions of files, which a user has to answer.
@@ -197,6 +198,7 @@ fn file_cases() {
         eprintln!("Skipped: compiled programs: {why}.");
     }
 
+    let cases = selection::selected(cases, |c| c.title.split(' ').next().unwrap());
     let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
         let mut wrong = Vec::new();
         let here = work.join(case.title.split(' ').next().unwrap());
@@ -272,7 +274,8 @@ fn file_cases() {
 #[test]
 fn every_row_has_its_program() {
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/files.tsv")).unwrap().replace("\r\n", "\n");
-    let rows: Vec<Vec<&str>> = table.lines().skip(1).map(|l| l.split('\t').collect()).collect();
+    let selection = selection::Selection::given();
+    let rows: Vec<Vec<&str>> = table.lines().skip(1).map(|l| l.split('\t').collect()).filter(|r: &Vec<&str>| selection.has(r[0])).collect();
     let marked: Vec<Vec<String>> = cases("file_cases.txt")
         .iter()
         .map(|case| {
@@ -285,6 +288,7 @@ fn every_row_has_its_program() {
             let id = case.title.split(' ').next().unwrap();
             [id].into_iter().chain(ways.map(|w| if w == "no" { "no" } else { "yes" })).chain([state]).map(str::to_string).collect()
         })
+        .filter(|m: &Vec<String>| selection.has(&m[0]))
         .collect();
     let told: Vec<Vec<String>> = rows.iter().filter(|r| r[7].contains("file_cases.rs::file_cases")).map(|r| [r[0], r[4], r[5], r[6], r[8]].map(str::to_string).to_vec()).collect();
     assert_eq!(told, marked);
@@ -297,14 +301,19 @@ fn every_row_has_its_program() {
 fn rows_of_indexed_files_have_their_programs() {
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/indexed-file-format.tsv")).unwrap().replace("\r\n", "\n");
     let rows = table.lines().skip(1).map(|l| l.split('\t').collect::<Vec<_>>()).filter(|r| r[7].contains("file_cases.rs::file_cases"));
-    let told: BTreeMap<&str, Vec<&str>> = rows.map(|r| (r[0], r[4..7].to_vec())).collect();
+    let mut told: BTreeMap<&str, Vec<&str>> = rows.map(|r| (r[0], r[4..7].to_vec())).collect();
     let mut marked: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let selection = selection::Selection::given();
     for case in cases("indexed_cases.txt") {
         let id = case.title.split(' ').next().unwrap();
+        if !selection.has(id) {
+            continue;
+        }
         let ways: Vec<String> = [&case.run, &case.compiled, &case.java].map(|w| if w == "wrong" { "yes" } else { w.as_str() }.to_string()).to_vec();
         let ways_of_row = marked.entry(id.trim_end_matches(|c: char| c.is_ascii_lowercase()).to_string()).or_insert(ways.clone());
         assert_eq!(*ways_of_row, ways, "{id}");
     }
+    told.retain(|id, _| selection.has(id) || marked.contains_key(*id));
     assert_eq!(told.keys().map(|k| k.to_string()).collect::<Vec<_>>(), marked.keys().cloned().collect::<Vec<_>>());
     told.iter().for_each(|(id, ways)| assert_eq!(*ways, marked[*id], "{id}"));
 }
