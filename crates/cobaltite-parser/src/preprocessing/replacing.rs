@@ -607,6 +607,15 @@ fn joined_tags(tokens: &[TokenRef]) -> Vec<Tag> {
 // The phrases
 // ---------------------------------------------------------------------------
 
+/// The word, with a tag if it takes the place of text of a copybook of COPY, itself perhaps written there by an earlier replacement.
+fn over_copybook(word: &TokenRef, replaced: &[TokenRef]) -> TokenRef {
+    let is_copied = |t: &TokenRef| t.has_tag(Tag::OVER_COPYBOOK) || t.replaced().is_some_and(|r| r.copybook().is_some());
+    match replaced.iter().any(|t| is_program_text(t) && !is_blank(t) && is_copied(t)) {
+        true => word.with_tags(&[Tag::OVER_COPYBOOK]),
+        false => word.clone(),
+    }
+}
+
 /// `REPLACING ... BY ...` (`ReplaceMatching`).
 pub struct ReplaceMatching {
     replacing: ReplacingPhraseOperand,
@@ -657,7 +666,7 @@ impl ReplacingPhrase for ReplaceMatching {
                     break;
                 }
             }
-            new_tokens.extend(self.by.tokens().iter().cloned().map(Data::Token));
+            new_tokens.extend(self.by.tokens().iter().map(|t| Data::Token(over_copybook(t, &seen))));
         } else {
             unshift_stack(library, &mut seen);
         }
@@ -777,7 +786,7 @@ impl ReplacingPhrase for ReplaceLeading {
                 let mut rep = replacement.clone();
                 rep.extend(tail_tokens);
                 if !rep.is_empty() {
-                    new_tokens.push_back(Data::Token(Self::joined(&rep)));
+                    new_tokens.push_back(Data::Token(over_copybook(&Self::joined(&rep), &seen)));
                 }
             }
             _ => {
@@ -868,7 +877,7 @@ impl ReplacingPhrase for ReplaceTrailing {
                         parts.extend(replacement.iter().cloned());
                         // (Java lost the tag for words here, and then could
                         // not recognise the result as one.)
-                        new_tokens.push_back(Data::Token(tokens::join(&parts, &joined_tags(&parts))));
+                        new_tokens.push_back(Data::Token(over_copybook(&tokens::join(&parts, &joined_tags(&parts)), &seen)));
                     }
                 }
                 return true;

@@ -707,6 +707,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ137` | `unspecified.sql.group-outside-select-and-insert` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ138` | `unspecified.sql.for-of-zero` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ139` | `unspecified.sql.one-indicator-table-for-a-table-of-groups` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ140` | `unspecified.sql.host-variable-goes-on-in-copy` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ141` | `unspecified.sql.comp5-of-entry-partly-in-copy` | unknown | ORACLE | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1702,6 +1704,21 @@ All of them are refused before a host variable gets anything, but `WHENEVER`, wh
 - What to do: give a table of groups with an indicator for each item (7-15).
 - Tests: `groups_and_for_of_pro_cobol_4_17_7_13_7_16` (crates/cobaltite-rules), `one_indicator_table_for_a_table_of_groups_usq139` (sql/cases.rs).
 - What was searched is in [evidence/sql.md](evidence/sql.md#procobol-groups-and-for).
+
+`USQ140`: a host variable of Pro\*COBOL whose level, name and description are in the program, and of whose entry only the `VALUE` clause, the period or nothing is in a `COPY` which stands in it, such as `01 P PIC X(5) COPY VAL.` Pro\*COBOL does not parse `COPY`, and files of `COPY` "should not contain definitions of Host variables" (26, 2.2.8, GUID-0499C071). No page tells whether it takes an entry whose definition is not in the copybook.
+
+- By default the program is refused where an SQL statement uses the item, before anything runs.
+- `unguaranteed`: the item is the host variable which the whole entry describes, with the warning of the point.
+- What to do: write the entry whole in the program or in a member of `EXEC SQL INCLUDE` ([guide](using/input/procobol-options.md#procobol-host-partly-in-copy)).
+- Not a point: a word of the description, such as `PICTURE`, in the copybook. That is a definition there, and is refused at every level.
+- What was searched is in [evidence/sql.md](evidence/sql.md#procobol-entry-partly-in-copy).
+
+`USQ141`: with COMP5=YES of Pro\*COBOL, a `COMP`, `COMP-4` or `BINARY` item where the precompiler does not read all that it would change or need: a part of the entry with the `USAGE` or of the entry of the item is in a `COPY`, as in `01 N COMP COPY P9.`, `01 N PIC S9(4) COMP COPY VAL.` or `01 G COMP.` with `05 N COPY P9.`, or its `PICTURE` needs a level 78 of a copybook, as in `PIC S9(ML)`. Also if no SQL statement uses it, and for an item with `VARYING`, whose length the precompiler makes. The pages disagree: "All COMP data items (if they are potential host variables)" are converted (Getting Started for Windows 10.2, A96113-04, 2-2), or "all COMP, BINARY or COMP-4 data items" (Visual COBOL 12.0, wsr1742952511382). None tells whether the precompiler changes an entry of which it does not read all. An entry which it reads whole is changed, also below a group of a copybook, and the items of a copybook take the `USAGE` from it.
+
+- By default the program is refused before anything runs.
+- `unguaranteed`: the item is COMP-5, with the warning of the point.
+- What to do: write the entry whole in the program or in a member of `EXEC SQL INCLUDE`, or declare the item COMP-5 ([guide](using/input/procobol-options.md#procobol-comp5)).
+- What was searched is in [evidence/sql.md](evidence/sql.md#procobol-entry-partly-in-copy).
 
 `USQ134`: `EXECUTE` of Pro\*COBOL whose `USING` has host tables beside single items, without `ARRAYLEN ... EXECUTE`. They "must be either all scalars or all arrays" (Pro\*COBOL Programmer's Guide 10.2, E-30), and no page tells what `EXECUTE` does with both.
 

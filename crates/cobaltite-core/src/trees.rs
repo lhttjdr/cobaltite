@@ -23,7 +23,6 @@ pub struct Tree {
     /// Beside `is_applied` and `access`, in one word.
     child_index: Cell<i32>,
     is_applied: Cell<bool>,
-    replaces_entry: Cell<bool>,
     copybook: OnceCell<Box<PathBuf>>,
     access: Cell<Option<Access>>,
 }
@@ -36,7 +35,6 @@ impl Tree {
             parent: Cell::new(Weak::new()),
             child_index: Cell::new(-1),
             is_applied: Cell::new(false),
-            replaces_entry: Cell::new(false),
             copybook: OnceCell::new(),
             access: Cell::new(None),
         })
@@ -52,16 +50,6 @@ impl Tree {
     /// missing, or without preprocessing.
     pub fn is_applied(&self) -> bool {
         self.is_applied.get()
-    }
-
-    /// Notes that the text of this COPY statement took the place of the entry which it is in: OLDCOPY of Micro Focus. The
-    /// entry begins in the program, and its description is that of the copybook.
-    pub fn set_replaces_entry(&self) {
-        self.replaces_entry.set(true);
-    }
-
-    pub fn replaces_entry(&self) -> bool {
-        self.replaces_entry.get()
     }
 
     /// Notes the file which the preprocessor took for this COPY statement, so that what is
@@ -83,7 +71,6 @@ impl Tree {
     pub fn copied(&self) -> Rc<Tree> {
         let made = Tree::new(self.data.clone());
         made.is_applied.set(self.is_applied.get());
-        made.replaces_entry.set(self.replaces_entry.get());
         made.access.set(self.access.get());
         if let Some(file) = self.copybook() {
             made.set_copybook(file);

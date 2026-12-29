@@ -222,7 +222,7 @@ impl Resolver<'_> {
                             let name = n.name.unwrap_or_else(|| name_of(&n.node));
                             // Text in HTML can look like a variable.
                             if !c.is_node_named("execHTMLStatement") || !self.candidates(&name, &[]).is_empty() {
-                                self.in_host_name = c.is_node_named("execSQLStatement");
+                                self.in_host_name = crate::pro_cobol::is_host_variable(&n.node);
                                 self.named(name, &n.node, &n.qualifiers, None);
                                 self.in_host_name = false;
                             }
@@ -1447,7 +1447,7 @@ impl Resolver<'_> {
     fn generated_qualifiers(&self, t: Target) -> Vec<String> {
         let Some(item) = self.item_of(t) else { return Vec::new() };
         let p = &self.model.programs[t.program];
-        let copied = |i: ItemId| crate::pro_cobol::copied_at(&p.items[i].node).is_some();
+        let copied = |i: ItemId| self.model.copies.begin(&p.items[i].node);
         let declared = |i: ItemId| self.declared.is_none_or(|d| d[t.program].contains(&i));
         std::iter::successors(p.items[item].parent, |&i| p.items[i].parent)
             .filter(|&i| !copied(i) && declared(i))
@@ -1455,13 +1455,31 @@ impl Resolver<'_> {
             .collect()
     }
 
-    /// Whether the entry of the item, or of a group which holds it, is in a copybook of COPY (also one
-    /// of a member of EXEC SQL INCLUDE), not in the program or in a member which a precompiler copies in.
+    /// Whether the entry of the item, or of a group which holds it, begins in a copybook of COPY (also one of a member of EXEC SQL
+    /// INCLUDE) or in the text of its REPLACING, not in the program or in a member which a precompiler copies in. An entry which only
+    /// goes on in a copybook, `01 P COPY M.`, counts as one which Pro*COBOL reads: it takes it without an error (README of 11.1, bug
+    /// 616243), and no page tells what it then knows of P, so another entry of the name does not take its place.
     fn in_copybook_of_copy(&self, t: Target) -> bool {
         let Some(item) = self.item_of(t) else { return false };
         let p = &self.model.programs[t.program];
         std::iter::successors(Some(item), |&i| p.items[i].parent)
-            .any(|i| crate::pro_cobol::copied_at(&p.items[i].node).is_some())
+            .any(|i| self.model.copies.begin(&p.items[i].node))
+    }
+
+    /// Of several entries of one name, whether one begins in the program and goes on in a COPY: where, and the nearest group with a
+    /// name of another one of which Pro*COBOL reads all, if there is such an entry.
+    fn partly_unread(&self, all: &[Target]) -> Option<(String, Option<Option<String>>)> {
+        let unread = |t: &Target| {
+            let entry = &self.model.programs[t.program].items[self.item_of(*t)?].node;
+            self.model.copies.unread(entry).filter(|u| matches!(u.how, crate::pro_cobol::How::Partly | crate::pro_cobol::How::Goes))
+        };
+        let at = all.iter().find_map(unread)?.place();
+        let whole = all.iter().find_map(|t| Some((t.program, self.item_of(*t)?)).filter(|&(p, i)| crate::pro_cobol::unread_of(self.model, p, i).is_empty()));
+        let group = |(p, i): (ProgramId, ItemId)| {
+            let items = &self.model.programs[p].items;
+            std::iter::successors(items[i].parent, |&i| items[i].parent).find_map(|i| items[i].name.clone())
+        };
+        Some((at, whole.map(group)))
     }
 
     /// Definitions with this name and these qualifiers; from the innermost
@@ -1715,6 +1733,23 @@ impl Resolver<'_> {
             // Pro*COBOL: "Qualify elementary names to avoid ambiguity", as GROUP.ITEM (Pro*COBOL
             // Programmer's Guide 10.2, 4-17 and 4-18; 12.2, 4-18 and 4-19); its message PCB-00224
             // (Error Messages 9.2 to 11.2).
+            // One of them begins in the program and goes on in a COPY. What is told to write is an entry which is taken then.
+            Outcome::Ambiguous(t) if self.pro_cobol && self.in_host_name && self.partly_unread(t).is_some() => self.partly_unread(t).map(|(at, whole)| {
+                let way = match whole {
+                    Some(Some(group)) => format!("qualify the one which is whole in the program, as :{group}.{name}"),
+                    Some(None) => "give the one which is whole in the program another name, and use that".into(),
+                    None => format!(
+                        "write the whole of an entry in the program or in a member of EXEC SQL INCLUDE, in a group whose name no other definition \
+                         has, and qualify {name} with it"
+                    ),
+                };
+                format!(
+                    "{full} is ambiguous: it has {} definitions, and the entry of one goes on in {at}, which Pro*COBOL does not read \
+                     (Programmer's Guide 26, 2.2.8, GUID-0499C071). It takes such an entry without an error (README of 11.1, bug 616243), \
+                     and no page tells whether it then knows {name} by it; {way} (10.2, 4-18)",
+                    t.len()
+                )
+            }),
             // One entry which Pro*COBOL takes, which its generated code names by qualifiers that do not tell
             // it apart from the others for the compiler (`Self::host_candidates`).
             Outcome::Ambiguous(t) if self.clash => Some(format!(
@@ -1724,6 +1759,13 @@ impl Resolver<'_> {
                  README bugs 634854 and 631374, E05740-04), and those do not tell it apart from the others for the COBOL \
                  compiler, which needs a unique set of qualifiers (HRLHLHCLANU045F001); put it in a group which Pro*COBOL \
                  reads and whose name no other definition has",
+                t.len()
+            )),
+            // A parameter of WHENEVER ... DO CALL: a name of COBOL, so those in copybooks of COPY count.
+            Outcome::Ambiguous(t) if self.pro_cobol && node.ancestor("doCall").is_some() => Some(format!(
+                "{full} is ambiguous: it has {} definitions, and the CALL of COBOL which WHENEVER ... DO CALL becomes (Pro*COBOL Programmer's Guide \
+                 10.2, 8-12, 8-13) sees those in copybooks of COPY too; give the item a name which no other one has, or move it to an item of \
+                 its own and name that one",
                 t.len()
             )),
             Outcome::Ambiguous(t) if self.pro_cobol && self.in_host_name => Some(format!(

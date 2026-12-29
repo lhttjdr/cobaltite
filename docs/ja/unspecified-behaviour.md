@@ -707,6 +707,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ137` | `unspecified.sql.group-outside-select-and-insert` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ138` | `unspecified.sql.for-of-zero` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ139` | `unspecified.sql.one-indicator-table-for-a-table-of-groups` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ140` | `unspecified.sql.host-variable-goes-on-in-copy` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ141` | `unspecified.sql.comp5-of-entry-partly-in-copy` | unknown | ORACLE | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1703,6 +1705,21 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - 対処：項目ごとに標識を持つ集団項目の表を使います（7-15）。
 - テスト：`groups_and_for_of_pro_cobol_4_17_7_13_7_16`（crates/cobaltite-rules）、`one_indicator_table_for_a_table_of_groups_usq139`（sql/cases.rs）。
 - 検索の記録は [evidence/sql.md](../evidence/sql.md#procobol-groups-and-for) にあります。
+
+`USQ140`：レベル番号、名前、記述がプログラムにあり、記述項の中に `COPY` がある Pro\*COBOL のホスト変数で、記述項のうち `VALUE` 句か終止符だけがその `COPY` にあるか、何もないもの。たとえば `01 P PIC X(5) COPY VAL.`。Pro\*COBOL は `COPY` を解析せず、`COPY` のファイルは「should not contain definitions of Host variables」とされています（26、2.2.8、GUID-0499C071）。定義が登録集にない記述項を受け付けるかどうかを述べたページはありません。
+
+- 既定では、SQL 文がその項目を使うところでプログラムを拒否し、その前には何も実行しません。
+- `unguaranteed`：項目は記述項全体が表すホスト変数で、この点の警告が出ます。
+- すること：記述項の全体をプログラムか `EXEC SQL INCLUDE` のメンバーに書いてください（[ガイド](using/input/procobol-options.md#procobol-host-partly-in-copy)）。
+- この点ではないもの：`PICTURE` など、記述の語が登録集にある場合。それは登録集にある定義で、どの水準でも拒否します。
+- 調べた記録は [evidence/sql.md](../evidence/sql.md#procobol-entry-partly-in-copy) にあります。
+
+`USQ141`：Pro\*COBOL の COMP5=YES で、変更する、または必要とする部分をプリコンパイラがすべては読まない `COMP`、`COMP-4`、`BINARY` の項目。`USAGE` のある記述項か項目自身の記述項の一部が `COPY` にあるもの（`01 N COMP COPY P9.`、`01 N PIC S9(4) COMP COPY VAL.`、`01 G COMP.` の下の `05 N COPY P9.` など）と、`PICTURE` が登録集のレベル 78 を必要とするもの（`PIC S9(ML)` など）です。SQL 文が使わない場合も含みます。長さをプリコンパイラが作る `VARYING` の項目も同じです。ページの説明は一致しません。変換するのは「All COMP data items (if they are potential host variables)」（Getting Started for Windows 10.2、A96113-04、2-2）とも、「all COMP, BINARY or COMP-4 data items」（Visual COBOL 12.0、wsr1742952511382）とも書かれています。すべては読まない記述項をプリコンパイラが変更するかどうかを述べたページはありません。全体を読む記述項は、登録集の集団項目の下にあっても変更します。登録集の項目は、そのような記述項から `USAGE` を受け継ぎます。
+
+- 既定では、何も実行する前にプログラムを拒否します。
+- `unguaranteed`：項目は COMP-5 で、この点の警告が出ます。
+- すること：記述項の全体をプログラムか `EXEC SQL INCLUDE` のメンバーに書くか、項目を COMP-5 と宣言してください（[ガイド](using/input/procobol-options.md#procobol-comp5)）。
+- 調べた記録は [evidence/sql.md](../evidence/sql.md#procobol-entry-partly-in-copy) にあります。
 
 `USQ134`：Pro\*COBOL の `EXECUTE` の `USING` に、`ARRAYLEN ... EXECUTE` なしでホスト表と単独の項目が並ぶ場合。両者は "must be either all scalars or all arrays" です（Pro\*COBOL Programmer's Guide 10.2、E-30）。両方が並ぶときに `EXECUTE` が何をするかを述べるページはありません。
 

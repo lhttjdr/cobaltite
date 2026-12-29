@@ -29,8 +29,6 @@
 | `old_copy.rs`, new, beside `copy_include.rs` | `OldCopy`, a stage of its own behind the first `Replacing`: the one place which knows the entry before `COPY`, drops the two words of the member and refuses |
 | `crates/cobaltite-parser/src/tokens.rs` | Puts `OldCopy`, with the dialect, between `replaced` and `Replace`, for a dialect which has the directive (Micro Focus) |
 | `crates/cobaltite-parser/src/parser.rs` | Makes the refusals errors of the program when it is executed, warnings else |
-| `crates/cobaltite-core/src/trees.rs` | A mark on a statement beside `is_applied`: `set_replaces_entry()` and `replaces_entry()`, a `Cell<bool>` which `copied()` hands on. `tree_is_small` has to stay at 64 bytes |
-| `crates/cobaltite-semantics/src/pro_cobol.rs`, `crates/cobaltite-semantics/src/resolve.rs` | One function tells whether an entry comes from a copybook of `COPY` |
 | `crates/cobaltite-rules/unspecified/directives.toml` | The narrowed text of `UDI031` |
 
 ## Data and states
@@ -60,7 +58,7 @@ The first state is `Data`, for a copybook which is read alone. A sentence has a 
 4. Else it judges **the entry before `COPY`**: R1 to R6, in this order.
 5. It reads **the start of the member** into its queue, with a second record of the same kind, until the end of the second run, the end of the sentence, the `End` of this member, or a tree by which another text was copied: `copyStatement` or `execSqlIncludeStatement` with `is_applied()`, or a directive with a node which has a `copybook()` (`-INC`, `++INCLUDE`). It judges it: R7 to R11. Only where one level is 1 and the other 77 it reads on for R10, to the first word behind the period which ends the first entry. This goes past `End`, into the text of the program behind `COPY` or of a next copybook, as an item below the entry can stand there; at the end of the source there is none. Trees and marks met on the way go into the queue and do not stop it. All that is in the queue is afterwards taken as if it came then, so a next `Start` in it is judged by steps 3 to 8.
 6. **The first two runs of the member are taken out** of the queue if they are a level and a name, refused or not. So a refused program gives `check` few further messages. All else goes on as it is. The record of the entry before `COPY` stays open and is fed with what goes on.
-7. For a `copyStatement` which is applied the next data is looked at, as `Start` comes right behind it. Where the two words were taken out, it gets `set_replaces_entry()`; then it is handed on. No other `COPY` gets the mark.
+7. For a `copyStatement` which is applied the next data is looked at, as `Start` comes right behind it. Then it is handed on.
 8. A refusal goes into `refused`, at most one for each `COPY`, the first which holds.
 
 `Start` and `End` never leave the stage. A second `COPY` in the first entry of the member (`01 Q COPY ELEM.`) needs nothing more: `01 Q` is gone, the open entry is `01 P`, and the inner `Start` meets step 3 with it.
@@ -69,13 +67,7 @@ The first state is `Data`, for a copybook which is read alone. A sentence has a 
 
 ### Host variables of Pro\*COBOL
 
-The entry of `01 P COPY ELEM.` begins in the program, and its description is in the copybook, which Pro\*COBOL does not read. `in_copybook_of_copy`, `generated_qualifiers` and `refuse_host_variables_in_copybooks` ask one function of `pro_cobol.rs`: `copied_at(entry) -> Option<Position>`.
-
-- As today: the start of the first token of the entry, if its `replaced()` has a `copybook()`.
-- Else, if the entry has a `copyStatement` below it with `replaces_entry()`: the start of the first program-text token of the entry whose `replaced()` has a `copybook()`, or that of the statement if there is none.
-- Else none, as today: also for an entry which goes on in a copybook without the mark. A member of `EXEC SQL INCLUDE` is none (`by_precompiler`).
-
-Then `:P` is refused with the message there is, `not supported: the host variable P, declared in a copybook of COPY (<file>: line <n>), which Pro*COBOL does not read: …`, for an elementary item and for a group. An item which no `EXEC SQL` uses stays the compiler's. `native_binaries` asks the first token of the clause, `USAGE` or, for a part of a `VARYING` item, `PICTURE`: with and without `OLDCOPY` that is of the copybook.
+The entry of `01 P COPY ELEM.` begins in the program, and its description is in the copybook, which Pro\*COBOL does not read. So `:P` is refused as without `OLDCOPY`: [host variables and copybooks](procobol-copybooks.md) has the rule, also for a second entry named P beside it: `:P` is then ambiguous and refused, as no page tells whether Pro\*COBOL knows P by the entry before `COPY`, and `:G.P` names the other one (PHC-020). An item which no `EXEC SQL` uses stays the compiler's.
 
 ## Decisions
 
@@ -138,7 +130,7 @@ The text of `UDI031`:
 ## What changes for existing programs
 
 - A program with `OLDCOPY` runs if its `COPY` statements are of the two forms, or are where the directive changes nothing. The others are refused at the statement, not at the directive.
-- Without `OLDCOPY` the result is that of `COPY`, host variables included.
+- Without `OLDCOPY` the result is that of `COPY`.
 
 ## Tests
 
@@ -147,17 +139,3 @@ The programs of the table are in `apps/cobaltite-cli/tests/source_cases.json`, a
 ## Known limits
 
 - Report groups: not yet, for the reason under Decisions.
-
-## Without OLDCOPY: not yet
-
-**Three host variables of Pro\*COBOL whose entry is partly in a copybook are not refused yet, as that stops programs which run.** Cases: OLC-072 and OLC-073.
-
-Pro\*COBOL does not read copybooks of `COPY` (GUID-0499C071), but these are not refused, as the first token of their entry is not from the copybook:
-
-- `01 X COPY PICM.`: the entry goes on in the copybook;
-- `01 P COPY ELEM REPLACING ==01 OLD== BY == ==.`: the same, the usual form without `OLDCOPY`;
-- `COPY ELEM REPLACING ==01 OLD== BY ==01 NEW==.`: the first token is one of `REPLACING`.
-
-The step widens the second rule of `copied_at`: any entry with a program-text token whose `replaced()` has a `copybook()`, or with a `copyStatement` below it with `is_applied()`, and no longer only one with the mark. The mark then goes.
-
-It stops programs which run today. So the guide pages of Pro\*COBOL above tell it with the example `01 X COPY PICM.`, the message and the member of `EXEC SQL INCLUDE` to write instead, and the commit has a line `Changed-results:` for each program of the tests which stops.

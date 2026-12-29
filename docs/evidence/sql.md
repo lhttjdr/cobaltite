@@ -192,6 +192,27 @@ Checked on 2026-12-22 for [input.md](../using/input/procobol-options.md#procobol
   - A source in Shift_JIS, EUC or another multibyte set (`--encoding`) is refused by no page, and the READMEs show such sets in use (652497, 1885390). The unit that Oracle names for Pro\*COBOL lines is bytes (265143), Pro\*C by inference reads its source as bytes of the NLS_LANG set, and the guide leaves the format of lines to the compiler. For the input columns and IRECLEN this is indirect: no page says it.
   - Tabs: no page of any release.
 
+<a id="procobol-entry-partly-in-copy"></a>
+
+## A host variable whose entry is partly in a copybook of COPY
+
+Question: does Pro\*COBOL take `:P` with `01 P COPY M.` or `01 P PIC X(5) COPY VAL.`, where the copybook has the rest of the entry?
+
+- Result for a definition in the copybook: refused by the page. Files of `COPY` "should not contain definitions of Host variables", as `COPY` is not parsed (9.0 to 26; 26, 2.2.8, GUID-0499C071).
+- Result for a definition in the program, with only `VALUE`, the period or nothing in the copybook: no page tells it (`USQ140`).
+- What Oracle tells of `COPY` in a declaration:
+  - From 8.1.6 on, code in a COBOL declaration which is an extension or has an error is not flagged as a syntax error unless its variable is used as a host variable (Japanese README of 10.1 and 11.1, section 1.1, E05740-04). It does not say that `COPY` is such code.
+  - `01 myvar COPY somefile.cpy` gave a false error, corrected in 8.1.6 (616243, same README).
+  - "Use of a COPY statement in a declaration resulted in spurious errors being reported" (447329) and "not all forms of the REPLACING clause were allowed" (456419): README of 1.8 to 8.0.5.
+  - `COPY` in the `OCCURS` clause of a table, PCB-S-400 (9128157), corrected in 12.1, and `COPY` with an identifier behind it (14113014), corrected in 12.2: release notes of 12.1, 12.2, 18, 19 and 20.
+  - PCB-00223, "Undeclared variable", is for a variable which "was not declared" (Error Messages 9.2, p. 43-9), without a word on `COPY`.
+- Searched: "COPY" in all Pro\*COBOL guides, Getting Started, supplements, README files and release notes in `reference/oracle`, HTML and PDF, English and Japanese. No example declares a host variable so.
+- Micro Focus speaks for "COPY is not read": pointers, level 88 and other items which Pro\*COBOL 8 rejects are to be put "into copybooks which are not opened by Pro\*COBOL. However, this does not work if you use CP which expands copybooks before Pro\*COBOL is invoked" (Net Express 3.1 and 4.0, `dbcsql.htm`; Enterprise Developer 2.1 to 2.3 ja, `BKDBDBCSQL`; Visual COBOL 12.0, usv1742952511467). It tells nothing of an entry which is partly in one. The page `BKDBDBCSQLU002` of Visual COBOL 5.0 and 7.0 on microfocus.com has the same chapter; the site gave no page to `curl` here ("Access Denied"), so the copies in `reference/` are quoted.
+- The web, twice on 2026-12-30:
+  - in English (two queries), Japanese and Chinese: the guides of Oracle 8.0.4 to 26 (chapters 2 and 4, the appendix on operating systems), the thread "pro cobol use of copybook in fetch command" (22486) of community.rocketsoftware.com, Broadcom 234899 (another product) and pages of IBM (Db2). None tells what the precompiler does with an entry which is partly in a `COPY`;
+  - by the HTML page of DuckDuckGo without a browser: Japanese and Chinese gave the README of 11.1, the guides and pages of Db2; three queries in English gave no result to read.
+- COMP5=YES for such an entry (`USQ141`): "All COMP data items (if they are potential host variables) are converted to COMP-5" (Getting Started for Windows 10.2, A96113-04, 2-2) against "Oracle converts all COMP, BINARY or COMP-4 data items to COMP-5" (Net Express 3.1 and 4.0, `dbcsql.htm`; Visual COBOL 12.0, wsr1742952511382). They disagree on items which cannot be host variables, and neither tells whether the precompiler changes an entry of which a part is in a `COPY`, or one whose `PICTURE` needs a constant of a copybook.
+
 <a id="procobol-areas-tabs-host-whenever"></a>
 
 ## Pro*COBOL: area ends in blocks, tabs, COPY and host names, WHENEVER DO PERFORM
@@ -942,6 +963,8 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
 - **`USQ129`, searched 2026-12-29**: what they give for a statement which was executed with RELEASE_CURSOR=YES, without another `PREPARE`. No page settles it: [record](README.md), "EXECUTE without a new PREPARE, with RELEASE_CURSOR=YES".
 - **`USQ133`, searched 2026-12-29**: what `EXECUTE` and `EXECUTE IMMEDIATE` of a query give. No page settles it: [record](README.md), "EXECUTE and EXECUTE IMMEDIATE of a query".
 - **`USQ137`, `USQ138` and `USQ139`, searched 2026-12-29**: a group outside of `SELECT`, `FETCH` and `INSERT`, the SQLCA after `FOR` of 0, and one table of indicators for a table of groups. No page settles them: [record](#procobol-groups-and-for).
+- **`USQ140`, searched 2026-12-30**: a host variable whose definition is in the program and whose entry goes on in a `COPY` without one. No page settles it: [record](#procobol-entry-partly-in-copy).
+- **`USQ141`, searched 2026-12-30**: whether COMP5=YES converts a binary item where the precompiler does not read all of the entry which it would change, or of its `PICTURE`. No page tells it: [record](#procobol-entry-partly-in-copy).
 - **`USQ134`, searched 2026-12-29**: what `EXECUTE ... USING` does with host tables beside single items, and which element it takes. No page settles it: [record](README.md), "EXECUTE with tables and single items in USING".
 - **The directions of `EXECSP`, searched 2026-12-26**: whether its `OUT` may stand for an `INOUT` parameter. It may, as that of `CALL`.
   - `dbesql.htm` of Net Express 5.1 and BKDBDBESQL of Enterprise Developer 2.2 Update 2 give the words which "indicate the parameter type: IN, INPUT, INOUT, OUT, OUTPUT" for the parameters of both statements. The page of `EXECSP` (gmc1742952483983) has only `OUT` and `OUTPUT`, and the grammar takes only these.
