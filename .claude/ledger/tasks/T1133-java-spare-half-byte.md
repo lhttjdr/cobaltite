@@ -37,6 +37,8 @@ run reads the spare half byte of a COMP-3 item with an even number of digits as 
 - 2026-12-29 23:23 java-engineer: round 4, patches against refs/join297/3: ~/.cobaltite/patches/batch297/t1133/round4/design.patch, then code.patch (they replace round3; not compiled in Rust, commit both together). RM: Java `no` in NUM-610, 636, 637; the same programs with ASCII signs by tests/rm_ascii_signs.toml are NUM-688 to 690; PRT-036 to 038 and 041 use such rules. check, lint and graph: two tests in check_for.rs, a statement for each group in both design pages. Sources of the GC rows as `measured: <file>`.
 - 2026-12-29 23:23 java-engineer: each program NUM-594 to 690 was tried with `run` and `java` of cobaltite.296. All are translated to Java but NUM-610, 636, 637 (RM signs) and 663 (SORT of a table), which the rows have as `no`. The old binary shows the expected result in run and Java only for NUM-605, 609, 615, 621, 641, 643, 653, 666, 667, 669, 679, 686, 689, 690. For all others it shows that the program is accepted, not the new result, as the rule is new (296 has no UAR027). So it is with PRT-035 to 038 and 041 too.
 
+- 2026-12-30 01:38 java-engineer: review 6, points 2 to 5 corrected in unit297-numbers: 2c9875486 (items with P into `checked`; UAR020 and UAR027 as literals; guide test; PHV-405) and 451cc81da (NUM-629 split, NUM-691 is the defect of T1168). arithmetic_cases NUM-375, 380, 594 to 691: 99 of 99; guide, unspecified, policy_of_file, three_ways of the changed programs green. Red and not of this task: design_cases for PHV-407 (T0913); precheck `results` for 12 programs of T0922 without a line.
+
 ## Time
 
 - 2026-12-29 19:33 → 2026-12-29 19:44 java-engineer (11 min for both tasks) (case tables, both tasks of this worktree together)
@@ -48,6 +50,7 @@ run reads the spare half byte of a COMP-3 item with an even number of digits as 
 - 2026-12-29 22:16 → 22:17 java-engineer
 - 2026-12-29 23:04 → 23:10 java-engineer
 - 2026-12-29 23:14 → 23:23 java-engineer
+- 2026-12-30 01:18 → 01:38 java-engineer
 
 ## Cases
 
@@ -268,3 +271,13 @@ Counts: 125 + 18 results, 3869 + 214 passed, 6 + 4 failed. Both commands togethe
 - T1138: FILES-1025, FLT-022 and CALLS-257 need a green Windows run; their Linux parts passed.
 - Skipped: `a_read_only_file_system…` (needs COBALTITE_TEST_SUDO=1); no row names it. No JA16SJIS database in the Oracle suite.
 No failure is an environment fault.
+
+## Review 7 (RETURN)
+
+T1133 code review of 2c9875486 + 451cc81da: **RETURN** (guide and rows only; I found no fault in the product code). Read only, no cargo; both points were visible earlier ("missed before").
+1. **Confirmed, guide:** `docs/using/numbers.md`:343 and 456 (zh, ja :345 and 458) name only `ADD` and `SUBTRACT` for `9(4)P`. The step of `PERFORM VARYING` stops too (NUM-648; `compatibility/execution.md`:524 says so), and the remedy "use `COMPUTE`" does not fit a loop. Name the step and its remedy (correct the data, or an item without `P`) in all three languages, with a test.
+2. **Confirmed, tests:** NUM-645 to 649 have no program with `SUBTRACT` or `ADD`/`SUBTRACT CORRESPONDING`, nor the guide's remedy `COMPUTE`, for an item with P. By reading, both `CORRESPONDING` forms reach the same refusal. Add rows. I measured cobc 3.2 with X"12345F" in `9(4)P COMP-3`, amount 10: COMPUTE + 10 02346, MULTIPLY and DIVIDE by 1 02345, `ADD 10 0` as two items 02346, SUBTRACT 02344, CORRESPONDING 02346 / 02344.
+3. **Java against run, right by reading:** items with P now get their characters for ADD, SUBTRACT, CORRESPONDING and the step. COMPUTE, MULTIPLY, DIVIDE and a sum with an item set the half byte to zero in both, as cobc does. INSPECT TALLYING into such an item is outside this: the main binary refuses it before the run ("N is not an integer").
+4. **Review points 2 to 5 met:** `decide("UAR020"…)` and `decide("UAR027"…)` are literals the scan finds; SHOWN is `PIC X(5)`; PHV-405 names one test. Point 1 is met as you decided: NUM-629 is `right` and NUM-691 `wrong` in run, compiled and Java, row state `defect`, both design pages say it, the fix is T1168.
+5. **`Changed-results:`** covers the three T1133 programs of the test review, and the named function and case ids exist.
+Next round: only points 1 and 2.

@@ -285,3 +285,9 @@ time	task	verb	gate	who	what	back to
 2026-12-30 01:36	T1118	submit	design	afd600a26b88f9628	round 10: INITIALIZE by the rule, CALLS-1245, 1363, 1366	
 2026-12-30 01:36	T1118	submit	design	afd600a26b88f9628	round 10, the phrase deleted in three languages	
 2026-12-30 01:36	T1118	pass	design	a480da8f9d986117e	round 10 on condition of the deleted phrase, done and searched	
+2026-12-30 01:38	T1133	submit	code	a3e33c2d8f89e625d	corrections of the unit test review: 2c9875486, 451cc81da	
+2026-12-30 01:40	T1017	submit	code	aa06fdb4a1cbc3f03	code.patch, design.patch saved again; review 4 and four run cases	
+2026-12-30 01:40	T1133	return	code	a377b69883f0172f2	guide leaves out PERFORM VARYING; rows for SUBTRACT, CORRESPONDING, COMPUTE with P	
+2026-12-30 01:42	T1017	return	code	a84bc5504af56a694	STF-123 expects the refusal removed; the branches of RETURNING without rows	
+2026-12-30 01:42	T0886	submit	code	afde0684d071ea0c8	code.patch, design.patch on b2e5eb195 with the base fixes	
+2026-12-30 01:42	T1163	submit	code	afa22e902d9fa4208	a05e0c86f	

@@ -3,7 +3,7 @@ id: T0886
 title: CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE
 short: CALL 同名参数、CHAIN
 batch: 297
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0886-call-forms
@@ -12,9 +12,9 @@ depends: [T0885]
 claims: []
 size: M
 estimate_h: 5
-actual_min: 154
-progress: 85
-updated: 2026-12-30 00:22
+actual_min: 226
+progress: 95
+updated: 2026-12-30 01:41
 ---
 
 ## Brief
@@ -78,10 +78,11 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 23:40 → 00:10 runtime-engineer (30 min, loop 2: code, tests, docs; nothing compiled)
 - 2026-12-30 00:17 → 00:19 runtime-engineer (2 min, design for STICKY-LINKAGE after the code review)
 - 2026-12-30 00:22 → 00:36 runtime-engineer (14 min, points 1 and 2 of review 9, STICKY-LINKAGE; session ended)
-- 2026-12-30 00:43 → (open) runtime-engineer (taken over: check of the code, row tests)
+- 2026-12-30 00:43 → 01:41 runtime-engineer (58 min, taken over: check against review 9 and the sticky design, row tests, corrections)
 - 2026-12-30 00:21 → 00:22 runtime-engineer (1 min, design for STICKY-LINKAGE after its review)
 
 ## Log
+- 2026-12-30 01:41 runtime-engineer: the same tests fail on the base alone: linkage_part_cases (lkp-076, 085, 087, 098), semantics calls parts_beyond_a_parameter, table_cases (504, 508), arithmetic_cases, the_table_has_the_cases, the_guide_on_numbers, check_for groups_and_for, compile a_table_of_tables, java first_without_parameters (4), java unspecified (2: UAR020 and UAR027 are not generated), interp entries (4), cli unspecified two_storages, rules options_do_what_they_did, dialect_questions, design_cases, every_point_is_asked_for (UAR020). Not run on the base: micro_focus_prototypes examples_of_the_guide_on_calls, which stops at the missing warning of UCA066, as entries does. Logs: ~/.cobaltite/scratch-moved/t0886/logs (base*.log, t2 to t5.log).
 - 2026-12-30 PM: STICKY-LINKAGE"1": the page (HRCDRHCDIR6S) holds, an item that is not in USING keeps its link. Where that puts two items of one storage at two addresses, the design decides between own links and the point, never a silent value.
 - 2026-12-30 PM: the EXEC CICS halves of CALLS-1167 and 1263 leave the rows (no_repeated_names refuses such programs before). Whether STICKY-LINKAGE"1" may stop as it does now is for the code review: it is not in the design.
 
@@ -195,6 +196,12 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-30 00:22 runtime-engineer: code/design-sticky.diff again, after code/design-review-sticky.md. Where a statement gives A an address and B is not used, A has a record of its own, also if its address is read or passed (rows 1274, 1275 new; 1271 corrected). The two certain kinds are named in design/calls.md; the guide has to take them over with the code.
 
 ## Result
+
+**Loop 3 (2026-12-30 01:41), taken over:** `~/.cobaltite/patches/batch297/t0886/code/code.patch` and `design.patch`, both against b2e5eb195, uncommitted. They need the four fixes of the PM (semantics syntax.rs, ir statements.rs and unused_half.rs, java unused_half.rs), which are not in the patch.
+- Compile check of the workspace: no error, no warning. `call_cases` 841/841, `address_cases` 128/128, `address_beside_parameters` 7/7, three_ways of the new programs 0 differ.
+- Red before the corrections: 41 cases. Corrected in the code: the name in a REDEFINES or RENAMES clause counted as a use, so CALLS-1270 was refused; Java declared no area, or a second one, for a parameter which is not used (CALLS-1126, 1269, 1271, 1274; with STICKY-LINKAGE"2" also without REDEFINES, in 296 too); the register had the name of the parameter in messages (CALLS-1135, 1250); a private area (CALLS-947, 1043, red on the base).
+- Corrected in the cases and rows: MF with two parameters which redefine A passes one argument for both (CALLS-1177, 1253, 1263, 1264), else UCA067 comes first; Java refuses to pass on A or B for MF (CALLS-1160, HRLHLHPDF60L); Java runs CALLS-1138; new case calls-1166-second. In `call_cases.rs` a message of Java may say "a record" for the name.
+- Red here and on the base b2e5eb195 with the same four fixes: see the log line.
 
 **Loop 2 (2026-12-30 00:10):** in the worktree, uncommitted, NOT compiled, NOT run. `~/.cobaltite/patches/batch297/t0886/code/code.patch` (against HEAD b2e5eb195) and `design.patch` beside it (the passed design with the test columns, two names). New: `crates/cobaltite-ir/src/one_storage.rs`, `apps/cobaltite-cli/tests/address_beside_parameters.rs`, `address_cases.txt`. First to run: `cargo check --workspace --tests`, then cobaltite-cli `call_cases`, `address_beside_parameters`, `unspecified`, `graph_cases`, `compile` (cics-call-address-*), cobaltite-interp `cics_options`, `entries`, cobaltite-rules `unspecified`, `manual_pages`.
 

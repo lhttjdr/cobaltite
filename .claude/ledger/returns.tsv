@@ -597,3 +597,5 @@ batch	task	first review	cause of each return
 298	T1153	return	a cursor the driver dropped already (second OPEN failed) is missed
 297	T1118	return	old place found but not known, new one known (and the reverse); the sender of a later pair
 298	T1166	return	a test of validity rests on a parser that accepts forbidden pictures
+297	T1133	return	guide and rows name fewer statements than the code refuses
+297	T1017	return	a refusal removed, another case file still expects it; branches of new code without a row

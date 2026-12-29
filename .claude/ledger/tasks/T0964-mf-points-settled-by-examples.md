@@ -2,13 +2,13 @@
 id: T0964
 title: Micro Focus - registered points which vendor examples settle or narrow
 short: MF 示例已说明的未定点
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t0964-oldcopy
-branch: t0964-oldcopy
+worktree: ../koopa-rs-oldcopy298
+branch: oldcopy298
 depends: [T1163]
 claims: [crates/cobaltite-rules/unspecified]
 progress: 60

@@ -59,6 +59,7 @@ Pages of Visual COBOL 12.0 unless told. "ODBC": run and compiled, as Java has no
 - 2026-12-29 12:04 → 12:24 docs-writer (shared with T0970: only the case table)
 
 ## Log
+- 2026-12-30 01:41 procobol-engineer: the trial on PostgreSQL 16 confirms the design in every case (first sizes 0, 0, 7, 28, 40, 0; X 28,6; X + 0 scale 0, then 3; UnknownSizes restored): no fallback. Code (run, Java), 8 tests with answers, 3 with PostgreSQL, compiled program, graph test, guide and points in three languages written; first test run on.
 - 2026-12-30 01:19 procobol-engineer: slice C started in koopa-rs-odbc298 (branch odbc298); first the trial.
 - 2026-12-30 00:33 internal-designer: round 2, item 1 corrected, 6928c252c; T1164 before C.
 - 2026-12-30 internal-designer: review points of C corrected, 1dbcbb534 (ODC-036, 068 to 075 new). psqlODBC keeps the first description of a table column, so UnknownSizes=1 is set at OPEN, before any other SQLDescribeCol, not at DESCRIBE CURSOR. Rests on the finding "COMMIT at B marks cursors of A" (ODC-074): to be done before.

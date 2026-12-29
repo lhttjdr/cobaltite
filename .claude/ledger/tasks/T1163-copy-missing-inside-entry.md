@@ -2,7 +2,7 @@
 id: T1163
 title: A COPY inside a data description whose copybook is missing is ignored and the program runs
 short: 描述中的 COPY 缺文件仍执行
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -11,8 +11,11 @@ worktree: ../koopa-rs-t1163-copy-left
 branch: t1163-copy-left
 depends: []
 claims: [design/copy-replace.md, design/cases/copy-left.tsv, crates/cobaltite-semantics/src/build.rs, crates/cobaltite-semantics/src/layout.rs, crates/cobaltite-semantics/src/syntax.rs, crates/cobaltite-ir/src/syntax.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-ir/src/prototypes.rs, crates/cobaltite-parser/src/parser.rs, crates/cobaltite-parser/src/tokens.rs, crates/cobaltite-parser/src/preprocessing/, crates/cobaltite-backend/src/parser.rs, docs/using/copybooks.md]
-progress: 80
+progress: 90
 batch: 298
+actual_min: 47
+commits: [b978c23eb, 6af9db355, 07ffd2515, a05e0c86f]
+updated: 2026-12-30 01:42
 ---
 
 ## Brief
@@ -28,17 +31,34 @@ batch: 298
 
 - 2026-12-30 01:05 grammar-engineer: code started from the passed design (07ffd2515).
 - 2026-12-30 01:21 grammar-engineer: code, docs and tests written; rows (copy_left.rs, 93 programs) and guide tests ran in the pool, last two test corrections open. Two places of the design did not hold and are changed in design/copy-replace.md, to be read again: (1) `incomplete` alone cannot take the length away (`05 A PIC X.` before `COPY M.` has it too), so the item has `lacks_clauses`; (2) CPL-025 said that no data flow is claimed, but the graph has never held it back for a missing copybook, and step 3 says the code of the graph is not changed. Related tests are running.
+- 2026-12-30 01:42 grammar-engineer: a05e0c86f committed; precheck all steps ok, golden full 459/459 and 510/510, 0 differ.
 
 ## Time
 
 - 2026-12-30 00:49 → 00:59 internal-designer (10 min)
-- 2026-12-30 01:05 → (open) grammar-engineer
+- 2026-12-30 01:05 → 2026-12-30 01:42 grammar-engineer (37 min)
 
 ## Result
 
-Design ready for review (07ffd2515).
+Code, tests and guide in a05e0c86f (t1163-copy-left); precheck: commit, text, check, clippy, rules, results, tests ok.
+
+- Rows: CPL-001 to 025 and 027 to 032 have a test in apps/cobaltite-cli/tests/copy_left.rs (95 programs in run, compiled, Java, check, lint and graph, and 7 tests for check, lint, layout, `--for`, graph, `test`). CPL-026 stays a defect.
+- Guide: docs/using/copybooks.md (en, zh, ja), section "A COPY which is not done stops the program", run by guide_copybooks.rs; json.md, lint.md.
+- Tests: core, parser, semantics, backend, graph, lint, interp whole; java programs, micro_focus, gnucobol, keyed_and_sorted; 25 test files of cli; lsp; golden full; three_ways for the 92 changed programs, 0 differ. First run 3720 passed, 4 red: two of backend.rs compared all messages (now with the new one), one JVM option in the new test, one wrong selection of mine; all green in the second run.
+- Results of run: 660 programs of the tests have another result: 655 were refused before and have only other words; 5 (++INCLUDE in a comment line with PANVALET"2", crates/cobaltite-parser/tests/dialects.rs, two tests) ran without the file and stop. None had to be corrected: these tests only parse them.
+
+Design changed while coding, to be read again (design/copy-replace.md, step 2 and 3; CPL-025, CPL-007):
+1. `incomplete` is also on `05 A PIC X.` before `COPY M.`, whose length is known; a second mark `lacks_clauses` takes the length away.
+2. An item without a length gave more errors at the entry and at each use ("does not have storage of its own"): they are now the one error of the COPY.
+3. CPL-025 expected no data flow in the graph. The graph has it for every missing copybook today, and the page says its code is not changed: the row now says that.
+4. CPL-007 has a call prototype too.
 
 ## Notes for others
+
+- `check` tells nothing of text which the grammar skips in an entry of level 88 (`88 T1 COPY NOTHERE.` without --preprocess); run refuses it. Under "Known limits" of the page.
+- A COPY in an FD (`FD F COPY M.`) is added to `gaps` only at the end, as the design has it: a wrong level behind it stays a certain problem, though the copybook could bring the record.
+- tools/dev/tests-for.py gives `COBALTITE_CASES=not-lowered` for a change of reads/not-lowered.tsv, which is no case; the program's name (dfl286) is.
+- The parser of the desktop without preprocessing (GrammarParser) does not see `++INCLUDE` in a comment line; the design has it only in cobol_tokens_with_codes.
 
 ## Review 1 (RETURN)
 
