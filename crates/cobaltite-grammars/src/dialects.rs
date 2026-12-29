@@ -989,6 +989,18 @@ impl Dialect {
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c, self.version)))
     }
 
+    /// The same in a source with this tab length and these tab stops of the project. In a source of Pro*COBOL whose tabs in
+    /// literals of EXEC SQL are accepted as the compiler reads them (USQ052 at `unguaranteed`), GnuCOBOL pads each tab with
+    /// spaces to the next stop, in literals too (cobc 3.2, measured with `VALUE "A<tab>B"` and `cobc -E` of EXEC SQL).
+    pub fn characters_with(&self, tab_length: i32, tab_stops: &cobaltite_cobol::util::TabStops) -> Characters {
+        let first = self.characters();
+        let accepted = self.pro_cobol.is_some() && self.pro_cobol_options.input.tabs == cobaltite_rules::unspecified::Level::Unguaranteed;
+        match usize::try_from(tab_length) {
+            Ok(n) if n > 0 && self.name == "GC" && accepted && tab_stops.undefined() => Characters { tabs: Tabs::Stops(n), ..first },
+            _ => first,
+        }
+    }
+
     /// The columns from one tab stop to the next where the dialect, and not the tab length of the
     /// project, tells them, with words which say so: for Micro Focus those of SOURCETABSTOP from outside
     /// the source, "8" without it, and 1 with NO-SOURCETABSTOP, where a tab is one column (HRCDRHCDIRCE).

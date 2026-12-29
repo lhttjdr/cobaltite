@@ -293,17 +293,19 @@ pub struct InputLines {
     pub compiler_tab_stops: bool,
 }
 
-/// The point of the registry for a tab in a line of a block of EXEC SQL which Micro Focus reads otherwise than Pro*COBOL.
+/// The point of the registry for a tab in a literal of a block of EXEC SQL, or with a stop of Micro Focus other than that of 8 columns.
 ///
 /// A tab goes to the next stop of 8 columns, as Oracle's sample LOBDEMO1.PCO has it: its blocks have lines with tabs in
 /// the guides 12.2 to 26 (26, GUID-F7E1C804), and the guides 11.2 and 12.1 print the same lines with the spaces of
 /// stops every 8 (docs/evidence/sql.md, procobol-tab-in-sql-text). So the line is read, in every dialect.
 ///
-/// The sample leaves open, and only Micro Focus pads the tabs of a source itself (SOURCETABSTOP, HRCDRHCDIRCE):
-/// - a tab for which SOURCETABSTOP gives another stop than that of 8 columns;
-/// - a tab in a literal, which reaches the database as x"09" or as spaces.
+/// The sample leaves open:
+/// - in every dialect a tab in a literal, which reaches the database as x"09" or as spaces: Micro Focus pads the tabs of a source
+///   (SOURCETABSTOP, HRCDRHCDIRCE), and so does cobc 3.2, to stops every 8 columns (measured), but Pro*COBOL reads the line first;
+/// - with Micro Focus a tab for which SOURCETABSTOP gives another stop than that of 8 columns.
 ///
-/// Its `unguaranteed` value `compiler-tab-stops` takes both as the compiler does.
+/// Its `unguaranteed` value `compiler-tab-stops` takes both as the compiler does: padded for Micro Focus and GnuCOBOL, and
+/// x"09" for the others.
 pub const TAB_IN_SQL_LINE: &str = "USQ052";
 
 fn ascii_only() -> bool {
@@ -419,7 +421,7 @@ pub type InputLineProblem = (&'static str, String, bool);
 /// - The format: with FORMAT=ANSI only FIXED, whose program text ends at column 72 as area B of ANSI
 ///   does (Coding Areas, GUID-776F3ADD; 10.2, 2-8); with FORMAT=VARIABLE only VARIABLE.
 /// - Text after column IRECLEN (GUID-251BA944), and after column 250, where Cobaltite's VARIABLE ends.
-/// - A tab in a block of EXEC SQL which Micro Focus reads otherwise ([`TAB_IN_SQL_LINE`]), but one after column 7 of a
+/// - A tab in a literal of a block of EXEC SQL, or which Micro Focus takes to another stop ([`TAB_IN_SQL_LINE`]), but one after column 7 of a
 ///   comment line (`comment_line`), whose text means nothing in any column.
 /// - Columns count bytes of the encoding of the source (the user's decision of 2026-12-22, on indirect
 ///   evidence: the fixed bugs 265143 and 606918 cut lines by bytes, Pro*C reads its source as bytes of
@@ -504,9 +506,9 @@ pub fn input_line_check(lines: InputLines, line: &InputLine) -> (Vec<InputLinePr
         let last = columns[end].1;
         out.push(("IRECLEN", format!("not supported: text in column {last} of a line of Pro*COBOL, beyond column 250, where the format VARIABLE of Cobaltite ends (docs/dialects/compatibility/README.md), though IRECLEN={ireclen} goes on; no page of Oracle gives that limit"), true));
     }
-    if line.in_block && lines.compiler_tab_stops && !line.tabs.is_empty() && !comment.is_some_and(|indicator| line.tabs[0].0 > indicator) {
+    if line.in_block && !line.tabs.is_empty() && !comment.is_some_and(|indicator| line.tabs[0].0 > indicator) {
         let last = if format == "FIXED" { 72 } else { usize::MAX };
-        let other = line.tabs.iter().any(|&(at, n)| at < end && columns.get(at + n).is_some_and(|next| next.0 != columns[at].0.div_ceil(8) * 8 + 1));
+        let other = lines.compiler_tab_stops && line.tabs.iter().any(|&(at, n)| at < end && columns.get(at + n).is_some_and(|next| next.0 != columns[at].0.div_ceil(8) * 8 + 1));
         if other || straddle(line.text, &columns, line.in_comment, last, line.tabs).2 {
             if let Some(text) = tab_refused(lines) {
                 out.push(("tab", text, true));
@@ -531,12 +533,11 @@ pub fn input_line_check(lines: InputLines, line: &InputLine) -> (Vec<InputLinePr
 }
 
 /// What is told of a tab which is the point [`TAB_IN_SQL_LINE`], at the level of `lines.tabs`. Refused, with the text of the place
-/// and that of the registry; or taken with `unguaranteed` as the compiler has read it already (SOURCETABSTOP of Micro Focus,
-/// HRCDRHCDIRCE), with the notice of the point in the sink of the thread (`unspecified::note`), which the command line tells as
+/// and that of the registry; or taken with `unguaranteed` as the compiler has read it already (see [`TAB_IN_SQL_LINE`]), with the notice of the point in the sink of the thread (`unspecified::note`), which the command line tells as
 /// a warning.
 fn tab_refused(lines: InputLines) -> Option<String> {
     use crate::unspecified::{registry, Decision, Policy};
-    const PLACE: &str = "not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or where SOURCETABSTOP gives another stop than that of 8 columns: Micro Focus pads it with spaces (HRCDRHCDIRCE), and no guide tells whether Pro*COBOL, which reads the line first, does so too; write spaces there, or CHR(9) for the one in a literal";
+    const PLACE: &str = "not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or where SOURCETABSTOP gives another stop than that of 8 columns: Micro Focus (HRCDRHCDIRCE) and cobc 3.2 (measured) pad it with spaces, and no guide tells whether Pro*COBOL, which reads the line first, does so too; write spaces there, or CHR(9) for the one in a literal";
     // TAB_IN_SQL_LINE, written out, as the test of the registry finds the codes asked for by `decide("`.
     match registry().decide("USQ052", &Policy::all(lines.tabs)) {
         Decision::Refuse(r) => Some(r.with(PLACE)),
@@ -1696,8 +1697,8 @@ mod tests {
     }
 
     /// A tab of a block goes to the next stop of 8 columns, as in the sample LOBDEMO1.PCO (Pro*COBOL Programmer's Guide 26,
-    /// GUID-F7E1C804), where the compiler keeps it. Where the compiler pads it (SOURCETABSTOP of Micro Focus, HRCDRHCDIRCE), one in
-    /// a literal and one with another stop are the point USQ052: refused at `refuse` and `measured` (no source for the precompiler),
+    /// GUID-F7E1C804). One in a literal, in every dialect, and one with another stop where the compiler has its own (SOURCETABSTOP of
+    /// Micro Focus, HRCDRHCDIRCE) are the point USQ052: refused at `refuse` and `measured` (no source for the precompiler),
     /// taken at `unguaranteed` with the notice of the point.
     #[test]
     fn tab_in_a_line_of_a_block_is_point_usq052_hrcdrhcdirce() {
@@ -1734,17 +1735,15 @@ mod tests {
                 assert!(check(Level::Refuse, every, "FIXED", text).is_empty(), "{every:?} {text}");
             }
         }
-        // The compiler keeps the byte.
-        assert!(check(Level::Refuse, None, "FIXED", literal).is_empty());
-        let open = [(8, "FIXED", literal), (8, "VARIABLE", literal), (4, "FIXED", "\t\tWHENEVER SQLERROR CONTINUE"), (4, "FIXED", "   \t   WHENEVER SQLERROR CONTINUE")];
+        let open = [(None, "FIXED", literal), (None, "VARIABLE", literal), (Some(8), "FIXED", literal), (Some(8), "VARIABLE", literal), (Some(4), "FIXED", "\t\tWHENEVER SQLERROR CONTINUE"), (Some(4), "FIXED", "   \t   WHENEVER SQLERROR CONTINUE")];
         for (every, format, text) in open {
             for (tabs, why) in [(Level::Refuse, "accepts it with unguaranteed)"), (Level::Measured, "measured was asked, but no source may be measured for SQL")] {
-                let found = check(tabs, Some(every), format, text);
+                let found = check(tabs, every, format, text);
                 assert!(found.len() == 1 && found[0].0 == "tab" && found[0].2, "{text}: {found:?}");
                 assert!(["HRCDRHCDIRCE", "(USQ052 unspecified.sql.tab-in-sql-line, unknown: ", why].iter().all(|w| found[0].1.contains(w)), "{found:?}");
             }
             assert!(take_reached().is_empty());
-            assert!(check(Level::Unguaranteed, Some(every), format, text).is_empty());
+            assert!(check(Level::Unguaranteed, every, format, text).is_empty());
             let reached = take_reached();
             assert!(reached.len() == 1 && reached[0].0.code == TAB_IN_SQL_LINE && reached[0].0.value == "compiler-tab-stops", "{reached:?}");
         }

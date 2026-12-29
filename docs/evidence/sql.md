@@ -196,7 +196,7 @@ Checked on 2026-12-22 for [input.md](../using/input/procobol-options.md#procobol
 
 ## Pro*COBOL: area ends in blocks, tabs, COPY and host names, WHENEVER DO PERFORM
 
-Checked on 2026-12-22 (ledger T0189, applied in T0194). In a block of EXEC SQL, area A matters only for where the EXEC keyword starts (PCB-00403). Comment lines and SQL comments do not depend on any area end after column 7. Pro\*COBOL does not parse COPY. A missing DO PERFORM target is reported by the COBOL compiler (COBCH0348). No page tells how a tab is counted. What Cobaltite does: [input.md](../using/input/procobol-options.md#procobol-block-area-ends).
+Checked on 2026-12-22 (ledger T0189, applied in T0194). In a block of EXEC SQL, area A matters only for where the EXEC keyword starts (PCB-00403). Comment lines and SQL comments do not depend on any area end after column 7. Pro\*COBOL does not parse COPY. A missing DO PERFORM target is reported by the COBOL compiler (COBCH0348). No page tells as a rule how a tab is counted; Oracle's sample LOBDEMO1.PCO has stops every 8 columns ([below](#procobol-tab-in-sql-text)). What Cobaltite does: [input.md](../using/input/procobol-options.md#procobol-block-area-ends).
 
 - **Found.**
   - Pro\*COBOL 26: GUID-776F3ADD, GUID-EA15DD4C, GUID-11119814, GUID-0499C071, GUID-1F3428EE, GUID-3B5CE55B, GUID-97E271FE, GUID-CA276F71 and GUID-0B66770E (`reference/oracle/pro-cobol-26-programmers-guide-ja/`).
@@ -238,7 +238,7 @@ A tab goes to the next stop of 8 columns. No page states it as a rule, but Oracl
 | a tab and 6 spaces, `PERFORM D000-LOGOFF.`, not in a block | 14 spaces | 14 |
 
 - **It cannot be one column.** With a tab as one column `WHENEVER` would begin in column 3, in the sequence area, and the first `END-EXEC` in column 8, 7 columns before its `EXEC`.
-- **What the sample leaves open.** It has no tab in a literal, and it is of no particular compiler. Micro Focus pads tabs itself (SOURCETABSTOP). So a tab in a literal, and one with another stop, are the point `USQ052` with the dialect MF ([unspecified behaviour](../unspecified-behaviour.md#points-of-exec-sql)).
+- **What the sample leaves open.** It has no tab in a literal, and it is of no particular compiler. Micro Focus pads tabs itself (SOURCETABSTOP), and so does cobc 3.2: `VALUE "A<tab>B"` with the tab in column 31 holds x"41202042", and `cobc -E` prints the literal of `EXEC SQL` as `'A  B'`, with `-std=default`, `ibm` and `mf`. So a tab in a literal is the point `USQ052` in every dialect, and one with another stop with the dialect MF ([unspecified behaviour](../unspecified-behaviour.md#points-of-exec-sql)).
 - **Referrals to the compiler.**
   - Coding Areas: "These guidelines for source code format can be overridden by your compiler's rules." … "Consult your COBOL compiler documentation for your own platform to determine the actual acceptable formats for COBOL statements." (26, 2.2.4, GUID-776F3ADD; 19c E96466, 2.2.4, p. 2-9/2-10).
   - FORMAT: "The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler." (26, 14.8.19, GUID-B054DAC4; 19c, p. 14-20; the Japanese guide 26 alike). 8.0.5 (p. 7-21) names only the system-specific Oracle manuals.
@@ -983,7 +983,7 @@ Elements of host tables of VARCHAR2 in a block are cut like a text where NLS_LAN
 
 ## Pro\*COBOL: tabs in EXEC SQL and CHAR binds of host tables, searched again with a browser (T0424, 2026-12-25)
 
-A browser search found one guide not held before, the Pro\*COBOL guide of Oracle8 8.0.3. It is silent on both points too. Both conclusions stand: a tab in SQL text is refused ([above](#procobol-areas-tabs-host-whenever)), and the size of a CHAR bind in a block is the point `USQ051` ([above](#procobol-a-charf-in-a-block-of-plsql-usq051-t0384-t0387-2026-12-24)). How the browser was run: [micro-focus.md](micro-focus.md#mf-browser-search-t0424).
+A browser search found one guide not held before, the Pro\*COBOL guide of Oracle8 8.0.3. It is silent on both points too. So the sample LOBDEMO1.PCO tells the stops of a tab, a tab in a literal is the point `USQ052` ([above](#procobol-tab-in-sql-text)), and the size of a CHAR bind in a block is the point `USQ051` ([above](#procobol-a-charf-in-a-block-of-plsql-usq051-t0384-t0387-2026-12-24)). How the browser was run: [micro-focus.md](micro-focus.md#mf-browser-search-t0424).
 
 - **New**: Programmer's Guide to the Oracle Pro\*COBOL Precompiler, Release 8.0, A54659-01 (8.0.3), from the Wayback copy of a UMBC mirror (`reference/oracle/pro-cobol-8.0.3-programmers-guide/`; preface, chapter 5 and appendixes C and E not archived).
   - "Coding Area" (ch04): "You must code EXEC SQL and EXEC ORACLE statements in columns 12 through 72 (columns 73 through 80 are ignored)"; with FORMAT=TERMINAL "columns 1 through 6 are omitted, making column 7 the left-most column". Nothing on tabs.

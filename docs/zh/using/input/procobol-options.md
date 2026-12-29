@@ -383,10 +383,10 @@ IRECLEN，即输入行的长度，按各版指南所写的接受。ORECLEN，即
 
 **EXEC SQL 行中的制表符。** 它移到下一个 8 列的制表位，所以制表符后面的块与空格后面的块读法相同。`--tab-length` 可以指定其他制表位，但方言 MF 除外，它用 SOURCETABSTOP 指定。
 
-使用方言 MF 时，有两种情况会在执行任何内容之前停止，因为 Micro Focus 用空格填充制表符（HRCDRHCDIRCE），而没有手册说明 Pro\*COBOL 是否也这样做：
+有两种情况会在执行任何内容之前停止，因为 Micro Focus（HRCDRHCDIRCE）和 `cobc` 3.2（实测）用空格填充制表符，而没有手册说明 Pro\*COBOL 是否也这样做：
 
-- 块的字面量中的制表符：到达数据库的可能是制表符，也可能是空格；
-- SOURCETABSTOP 或 NOSOURCETABSTOP 使制表位与 8 列的制表位不同的制表符。
+- 所有方言中，块的字面量中的制表符：到达数据库的可能是制表符，也可能是空格；
+- 方言 MF 中，SOURCETABSTOP 或 NOSOURCETABSTOP 使制表位与 8 列的制表位不同的制表符。
 
 ```
 line 7: not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or where SOURCETABSTOP gives another stop than that of 8 columns: … (USQ052 …)
@@ -394,8 +394,7 @@ line 7: not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or
 
 - 字面量的处理办法：写出想要的内容，即空格或该字符，例如 `WHERE N = 'A' || CHR(9) || 'B'`。
 - 其他制表位的处理办法：在块的各行中写空格。
-- 如果两种情况都按编译器的读法处理，请使用 `--unspecified USQ052=unguaranteed`。程序会运行，并给出警告。
-- 其他方言把字面量中的制表符原样保留。
+- 如果两种情况都按编译器的读法处理，请使用 `--unspecified USQ052=unguaranteed`。程序会运行，并给出警告。此时 MF 和 GnuCOBOL 的字面量中是空格；IBM 和默认方言保留制表符。
 - COPY 的副本中的块作为副本中的块拒绝，在制表符后面时也一样（[见上](#procobol-exec-sql-in-copy)）。在默认方言、IBM 和 GnuCOBOL 下，旧版 Cobaltite 找不到副本中制表符后面的块，会运行该程序。请用 `EXEC SQL INCLUDE` 引入该成员。
 - 在 FIXED 格式中，被制表符移到第 72 列之后的文本不会被读取，与空格后面的文本相同。
 

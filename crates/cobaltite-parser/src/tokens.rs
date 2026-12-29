@@ -74,7 +74,7 @@ pub fn cobol_tokens_with_codes(
         None => Box::new(input_stack),
     };
     // What some characters are, as the directives say.
-    let characters = Rc::new(std::cell::Cell::new(dialect.map(|d| d.characters()).unwrap_or_default()));
+    let characters = Rc::new(std::cell::Cell::new(dialect.map(|d| d.characters_with(project.tab_length(file), project.tab_stops(file))).unwrap_or_default()));
     let read = SourceCharacters::new(input, characters.clone());
 
     // Compiler directives, source format and source listing statements.

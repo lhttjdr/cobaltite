@@ -397,10 +397,10 @@ IRECLEN, the length of the input lines, is taken as the guides give it. ORECLEN,
 
 **A tab in a line of EXEC SQL.** It goes to the next stop of 8 columns, so a block behind tabs is read as one behind spaces. `--tab-length` gives other stops, but not with the dialect MF, which has SOURCETABSTOP for them.
 
-With the dialect MF two cases stop before anything runs, as Micro Focus pads a tab with spaces (HRCDRHCDIRCE) and no guide tells whether Pro\*COBOL does so too:
+Two cases stop before anything runs, as Micro Focus (HRCDRHCDIRCE) and `cobc` 3.2 (measured) pad a tab with spaces and no guide tells whether Pro\*COBOL does so too:
 
-- a tab in a literal of the block, which would reach the database as a tab or as spaces;
-- a tab for which SOURCETABSTOP or NOSOURCETABSTOP gives another stop than that of 8 columns.
+- in every dialect a tab in a literal of the block, which would reach the database as a tab or as spaces;
+- with the dialect MF a tab for which SOURCETABSTOP or NOSOURCETABSTOP gives another stop than that of 8 columns.
 
 ```
 line 7: not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or where SOURCETABSTOP gives another stop than that of 8 columns: … (USQ052 …)
@@ -408,8 +408,7 @@ line 7: not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or
 
 - What to do for a literal: write what is meant, spaces or the character, as in `WHERE N = 'A' || CHR(9) || 'B'`.
 - What to do for other stops: write spaces in the lines of the block.
-- To take both as the compiler reads them, give `--unspecified USQ052=unguaranteed`. The program runs with a warning.
-- The other dialects keep a tab in a literal as it is.
+- To take both as the compiler reads them, give `--unspecified USQ052=unguaranteed`. The program runs with a warning. MF and GnuCOBOL then have spaces in the literal; IBM and the default dialect keep the tab.
 - A block in a copybook of COPY is refused as such, also behind a tab ([above](#procobol-exec-sql-in-copy)). With the default dialect, IBM and GnuCOBOL older versions of Cobaltite did not find a block behind a tab there and ran the program. Include the member with `EXEC SQL INCLUDE`.
 - Text which tabs put behind column 72 is not read in the format FIXED, as text there behind spaces.
 

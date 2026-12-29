@@ -881,10 +881,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UFI049`（GC）：Micro Focus のプログラムが作った索引ファイルを GnuCOBOL のプログラムが `SEQUENTIAL` または `LINE SEQUENTIAL` として `OPEN` すること。既定では `OPEN` で拒否します。`measured` ではファイルを開き、`cobc` 3.2 と同じくヘッダーを含むバイトを読みます。
 - `UFI050`（MF）：COBOL 3.2 以前とレベル 13 から 15 で、`IDXFORMAT` 指令とファイル ハンドラー構成ファイルの別の `IDXFORMAT` のどちらに従うか。既定では実行の開始時に拒否します。`unguaranteed` では、Enterprise Developer 2.1 以降と同じく指令に従います。
 - `UFI051`（MF）：Server Express と Net Express 以外のすべてのリリースで、`NOKEYCHECK` 指令とファイル ハンドラー構成ファイルに書いた `KEYCHECK=ON` のどちらに従うか。既定では実行の開始時に拒否します。`unguaranteed` では指令に従い、`OPEN` はキーを検査しません。
-- `UFI053`（MF）：Visual COBOL 4.0（レベル 19）以降で、別の種類の順ファイルに `RECORD DELIMITER IS LINE-SEQUENTIAL` または `BINARY-SEQUENTIAL` がある場合。HRLHLHPDF209 はこの句が編成を指定するとし、GUID-C343BC7C は `DIALECT"RM"` のときだけ指定するとしています（8.0 と 11.0 の GUID-DE0AF376 も同じ）。既定では拒否します。`unguaranteed` では、3.0 までと同じく句に効果がありません。`ORGANIZATION` に `LINE`、`RECORD`、`BINARY` のどれかがあるときと、どちらの読み方でも同じファイルになるときは、この点は関係しません。[evidence](../evidence/micro-focus.md#mf-record-delimiter) と[対処](using/record-delimiter.md)を参照。
-- `UFI054`（MF）：`ORGANIZATION BINARY SEQUENTIAL` と指令 `SEQUENTIAL"ADVANCING"` の組み合わせ。どちらに従うかを述べるページはありません。既定では拒否し、`unguaranteed` ではレコード順にします。[evidence](../evidence/micro-focus.md#mf-binary-sequential) を参照。
   - 4 つとも[索引ファイルとそのキー](using/indexed-files.md)と[根拠](../evidence/micro-focus.md#mf-keys-of-an-indexed-file)を参照。テスト：`cobaltite-cli` の `file_cases`（プログラムは `indexed_cases.txt`）。
   - テスト：`cobaltite-interp` の `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209`、`extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（それぞれ既定と `unguaranteed` で）、`cobaltite-rules` の `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`、`cobaltite-java` の `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
+- `UFI053`（MF）：Visual COBOL 4.0（レベル 19）以降で、別の種類の順ファイルに `RECORD DELIMITER IS LINE-SEQUENTIAL` または `BINARY-SEQUENTIAL` がある場合。HRLHLHPDF209 はこの句が編成を指定するとし、GUID-C343BC7C は `DIALECT"RM"` のときだけ指定するとしています（8.0 と 11.0 の GUID-DE0AF376 も同じ）。既定では拒否します。`unguaranteed` では、3.0 までと同じく句に効果がありません。`ORGANIZATION` に `LINE`、`RECORD`、`BINARY` のどれかがあるときと、どちらの読み方でも同じファイルになるときは、この点は関係しません。[evidence](../evidence/micro-focus.md#mf-record-delimiter) と[対処](using/record-delimiter.md)を参照。
+- `UFI054`（MF）：`ORGANIZATION BINARY SEQUENTIAL` と指令 `SEQUENTIAL"ADVANCING"` の組み合わせ。どちらに従うかを述べるページはありません。既定では拒否し、`unguaranteed` ではレコード順にします。[evidence](../evidence/micro-focus.md#mf-binary-sequential) を参照。
 - `UFI026`（MF）：`ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）のとき、`ASSIGN TO PRINTER N OF G` のように `ASSIGN` 句の名前が修飾されている場合のファイル名。このとき名前は外部ファイル参照、つまり 1 つの COBOL の語です（BKFHFHNAMES006）。修飾語が何をするかはどのページにもありません。どのレベルも拒否します。[evidence](evidence/README.md#mf-assign-qualified-external) を参照。テスト：`cobaltite-interp` の `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
 - `UFI027`（MF）：`EXTERNAL` も `ASSIGN"EXTERNAL"` もない `ASSIGN TO` の語で、プログラムが宣言せず、ほかのどこにも書いていないもの。2.3 Update 1、2.3 Update 2、6.0 以外の版が対象です。語はプログラムが値を入れないデータ項目で（HRLHLHPDF209、BKFHFHNAMES005）、そのとき `OPEN` が何をするかを述べたページはありません。既定では何も実行しないうちに拒否します。`unguaranteed` は、書かれたとおりの語の名前のファイルを開きます。書き換え方は [ASSIGN](using/input/README.md#assign) にあります。[execution.md](dialects/compatibility/execution.md) と [evidence](evidence/README.md#mf-assign-undeclared-word) も参照。テスト：`cobaltite-interp` の `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209`。
 - `UFI029`（MF）：Object COBOL 4.1 と Server Express 2.0 から 5.1（レベル 10 と 11 も含む）で、ファイル名の付いた `ASSIGN TO KEYBOARD` または `DISPLAY`。デバイスの章ではファイルが行順になり（prdevc）、言語リファレンスでは語を無視します（lrpdf2、lhpdf209）。既定では拒否し、`unguaranteed` では行順にします。もともと行順のファイルと、語を無視するほかの版では、この点は関係しません。[evidence](evidence/README.md#mf-assign-console-with-name) を参照。テスト：`cobaltite-interp` の `keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209`。
@@ -943,11 +943,13 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - Java はブロックの中で自分の CHAR と CHAR の表に入れ、同じくこの点になります。まだのもの：NLS_LANG がデータベースと違う文字セットのときは、そこでのバインドの大きさが分からないので `measured` でも拒否し、CALL がそのようなスカラーに値を与えうるときも拒否します（[java.md](translation/java.md)）。
 - 検索の記録は [evidence.md](evidence/sql.md) の「Pro\*COBOL：PL/SQL ブロックの CHARF、USQ051」にあります。
 
-`USQ052`：Pro\*COBOL の EXEC SQL のブロックで、Micro Focus が 8 桁ごとではない位置で読むタブと、定数の中のタブ。一般には、タブは次の 8 桁ごとの位置まで進みます。Oracle のサンプル LOBDEMO1.PCO と同じです（GUID-F7E1C804）。タブを自分で空白に置き換えるのは Micro Focus だけで（SOURCETABSTOP、HRCDRHCDIRCE）、先に行を読む Pro\*COBOL も同じことをするかどうかを書いたガイドはありません。そのため方言 MF では、定数の中のタブと、SOURCETABSTOP または NOSOURCETABSTOP で別の位置に進むタブを、既定で拒否します。拒否するのは行を読むときで、何も実行する前です。
+`USQ052`：Pro\*COBOL の EXEC SQL のブロックで、定数の中のタブと、Micro Focus が 8 桁ごとではない位置に進めるタブ。一般には、タブは次の 8 桁ごとの位置まで進みます。Oracle のサンプル LOBDEMO1.PCO と同じです（GUID-F7E1C804）。Micro Focus（SOURCETABSTOP、HRCDRHCDIRCE）と `cobc` 3.2（実測）は、定数の中でもタブを空白に置き換えますが、先に行を読む Pro\*COBOL も同じことをするかどうかを書いたガイドはありません。そのため定数の中のタブは、どの方言でも既定で拒否します。方言 MF では、SOURCETABSTOP または NOSOURCETABSTOP で別の位置に進むタブも拒否します。拒否するのは行を読むときで、何も実行する前です。
 
 - `measured`：プリコンパイラには測ってよい情報源がない（scope `SQL`）ため、拒否します。
-- `unguaranteed`：値は `compiler-tab-stops`。Micro Focus のほかの行と同じく SOURCETABSTOP で行を読み、NOSOURCETABSTOP ではタブを 1 桁とします。プログラムはこの点の警告付きで動きます。
-- ほかの方言ではこの点は関係しません。定数の中のタブは x"09" のままです。
+- `unguaranteed`：値は `compiler-tab-stops`。コンパイラがほかの行を読むのと同じように行を読み、プログラムはこの点の警告付きで動きます。
+  - MF：SOURCETABSTOP で読み、NOSOURCETABSTOP ではタブを 1 桁とします。
+  - GC：`cobc` 3.2 と同じく、次の 8 桁ごと（または `--tab-length`）の位置まで空白で埋めます。`--tab-stops` を指定するとタブのまま残します。
+  - IBM と既定の方言：定数の中のタブは x"09" のままです。
 - プロジェクトは `[unspecified]` でレベルを指定します。
 - Java：`cobaltite java` も同じように行を読み、同じ拒否と同じ警告を出します。
 - テスト：`tab_in_a_line_of_a_block_is_point_usq052_hrcdrhcdirce`（crates/cobaltite-rules）、`pro_cobol_tab_in_a_literal_usq052_hrcdrhcdirce` と `pro_cobol_tabs_go_to_stops_of_8_columns_lobdemo1_guid_f7e1c804_guid_0499c071`（apps/cobaltite-cli/tests/input.rs）。

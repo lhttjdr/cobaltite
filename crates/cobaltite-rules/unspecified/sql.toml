@@ -247,7 +247,7 @@ values = ["compiler-tab-stops"]
 
 [USQ052.unguaranteed]
 value = "compiler-tab-stops"
-why = "the guides leave the format of input lines to the COBOL compiler (GUID-776F3ADD, GUID-B054DAC4), and Micro Focus pads a tab to the stop of SOURCETABSTOP, in a literal too (HRCDRHCDIRCE)"
+why = "the guides leave the format of input lines to the COBOL compiler (GUID-776F3ADD, GUID-B054DAC4), and Micro Focus pads a tab to the stop of SOURCETABSTOP, in a literal too (HRCDRHCDIRCE), as cobc 3.2 does to stops of 8 columns (measured); the other dialects keep it"
 
 [USQ053]
 name = "unspecified.sql.var-length-field-big-endian"

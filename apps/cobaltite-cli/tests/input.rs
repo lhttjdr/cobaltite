@@ -954,13 +954,14 @@ fn pro_cobol_format_and_ireclen() {
     assert_eq!(project(&["--precompiler-option", "FORMAT=VARIABLE"]), (0, format!("ABC  \nABC  {}\n", "X".repeat(53)), String::new()));
 }
 
-/// A tab in a literal of EXEC SQL, and one for which SOURCETABSTOP gives another stop than that of 8 columns, are the point USQ052 with
-/// the dialect MF, whose compiler pads tabs with spaces (HRCDRHCDIRCE): no guide tells whether Pro*COBOL, which reads the line first,
-/// does so too. The other dialects keep the tab, x"09".
+/// A tab in a literal of EXEC SQL, and one for which SOURCETABSTOP gives another stop than that of 8 columns, are the point USQ052:
+/// Micro Focus (HRCDRHCDIRCE) and cobc 3.2 (measured) pad tabs with spaces, and no guide tells whether Pro*COBOL, which reads the line
+/// first, does so too. A tab in a literal is asked for in every dialect.
 /// - `refuse`, the default: refused, with the code, before anything runs.
 /// - `measured`: no source may be measured for the precompiler, so refused too.
 /// - `unguaranteed`: the line is read by SOURCETABSTOP (or as one column with NOSOURCETABSTOP), and the program runs with the warning of
-///   the point; the literal shows the stops: the tab in column 50 becomes 7 spaces with "8" and 3 with "4". Also through a project, by its
+///   the point; the literal shows the stops: the tab in column 50 becomes 7 spaces with "8" and 3 with "4". GC pads it as cobc
+///   does, to stops of 8 or of `--tab-length`; IBM and the default dialect keep x"09". Also through a project, by its
 ///   `[unspecified]` and by `--unspecified`, and for `java`, which reads the lines alike.
 #[test]
 fn pro_cobol_tab_in_a_literal_usq052_hrcdrhcdirce() {
@@ -975,7 +976,7 @@ fn pro_cobol_tab_in_a_literal_usq052_hrcdrhcdirce() {
     p.write("four.toml", "format = 1\n[[sql]]\nstatement = \"DELETE FROM T WHERE NAME = 'A   B'\"\nsqlcode = 0\n");
     p.write("one.toml", "format = 1\n[[sql]]\nstatement = \"DELETE FROM T WHERE NAME = 'A\\tB'\"\nsqlcode = 0\n");
     let run = |command: &str, input: &str, more: &[&str]| p.run(&[&[command, "--preprocess", "--input", input, "--sql", "oracle"], more, &["p.cob"]].concat());
-    let head = "line 7: not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or where SOURCETABSTOP gives another stop than that of 8 columns: Micro Focus pads it with spaces (HRCDRHCDIRCE)";
+    let head = "line 7: not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or where SOURCETABSTOP gives another stop than that of 8 columns: Micro Focus (HRCDRHCDIRCE) and cobc 3.2 (measured) pad it with spaces";
     let point = "(USQ052 unspecified.sql.tab-in-sql-line, unknown: ";
     let refused = |more: &[&str], why: &str| {
         let (code, out, messages) = run("run", "eight.toml", more);
@@ -987,14 +988,31 @@ fn pro_cobol_tab_in_a_literal_usq052_hrcdrhcdirce() {
     refused(mf, accepts);
     refused(&[mf, &["--unspecified", "USQ052=refuse"]].concat(), accepts);
     refused(&[mf, &["--unspecified", "measured"]].concat(), "; measured was asked, but no source may be measured for SQL");
-    // The other dialects keep the byte.
-    for dialect in [&[][..], &["--dialect", "IBM"], &["--dialect", "GC"]] {
-        let (code, out, messages) = run("run", "one.toml", dialect);
-        assert!(code == 0 && out == "DONE\n" && !messages.contains("USQ052"), "{dialect:?}: {code} {out} {messages}");
-        assert_ne!(run("run", "eight.toml", dialect).0, 0);
+    // The other dialects too, in run, java and check --for; accepted, the default dialect and IBM keep the byte, and GC pads as cobc does.
+    let warning = "warning: USQ052 unspecified.sql.tab-in-sql-line, unknown: ";
+    let cases: [(&[&str], &str, &str); 4] = [
+        (&[], "one.toml", "eight.toml"),
+        (&["--dialect", "IBM"], "one.toml", "eight.toml"),
+        (&["--dialect", "GC"], "eight.toml", "one.toml"),
+        (&["--dialect", "GC", "--tab-length", "4"], "four.toml", "eight.toml"),
+    ];
+    for (dialect, sent, other) in cases {
+        refused(dialect, accepts);
+        refused(&[dialect, &["--unspecified", "measured"]].concat(), "; measured was asked, but no source may be measured for SQL");
+        let accepted = [dialect, &["--unspecified", "USQ052=unguaranteed"]].concat();
+        let (code, out, messages) = run("run", sent, &accepted);
+        assert!(code == 0 && out == "DONE\n" && messages.matches(warning).count() == 1, "{dialect:?}: {code} {out} {messages}");
+        assert_ne!(run("run", other, &accepted).0, 0, "{dialect:?}");
+        let ask = |command: &[&str], more: &[&str]| p.run(&[command, &["--preprocess", "--sql", "oracle"], more, &["p.cob"]].concat());
+        let (code, _, messages) = ask(&["java"], dialect);
+        assert!(code != 0 && messages.contains(head) && messages.contains(point), "{dialect:?}: {code} {messages}");
+        let (code, out, messages) = ask(&["java"], &accepted);
+        let text = if sent == "one.toml" { "'A\\\\tB'" } else if sent == "eight.toml" { "'A       B'" } else { "'A   B'" };
+        assert!(code == 0 && out.contains(text) && messages.contains(warning), "{dialect:?} {text}: {code} {messages} {out}");
+        let (code, out, messages) = ask(&["check", "--json", "--for", "run,compile,java"], dialect);
+        assert!(code != 0 && out.contains("USQ052"), "{dialect:?}: {code} {out} {messages}");
     }
     // unguaranteed with MF: the stops of SOURCETABSTOP, "8" by default, and "4".
-    let warning = "warning: USQ052 unspecified.sql.tab-in-sql-line, unknown: ";
     for level in ["USQ052=unguaranteed", "unguaranteed"] {
         let (code, out, messages) = run("run", "eight.toml", &["--dialect", "MF", "--unspecified", level]);
         assert!(code == 0 && out == "DONE\n" && messages.matches(warning).count() == 1, "{level}: {code} {out} {messages}");
@@ -1130,12 +1148,16 @@ fn pro_cobol_tabs_go_to_stops_of_8_columns_lobdemo1_guid_f7e1c804_guid_0499c071(
     p.write("p.cob", &source(sqlca, "           EXEC SQL DELETE FROM T WHERE N = 'A\tB' END-EXEC.\n"));
     p.write("chr.toml", "format = 1\n[[sql]]\nstatement = \"DELETE FROM T WHERE N = 'A' || CHR(9) || 'B'\"\nsqlcode = 0\n");
     let quoted = "line 7: not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or where SOURCETABSTOP gives another stop than that of 8 columns";
-    let (code, out, messages) = ask(run, &["--dialect", "MF"]);
-    assert!(code != 0 && out.is_empty() && messages.contains(quoted), "{code} {out} {messages}");
+    for dialect in dialects {
+        let (code, out, messages) = ask(run, dialect);
+        assert!(code != 0 && out.is_empty() && messages.contains(quoted), "{dialect:?}: {code} {out} {messages}");
+    }
     let written = "WHERE N = 'A' || CHR(9) || 'B'";
     p.write("p.cob", &source(sqlca, &format!("\tEXEC SQL DELETE FROM T {written} END-EXEC.\n")));
-    let (code, out, messages) = ask(&["run", "--input", "chr.toml"], &["--dialect", "MF"]);
-    assert!(code == 0 && out == "DONE\n", "{code} {out} {messages}");
+    for dialect in dialects {
+        let (code, out, messages) = ask(&["run", "--input", "chr.toml"], dialect);
+        assert!(code == 0 && out == "DONE\n", "{dialect:?}: {code} {out} {messages}");
+    }
     for page in [include_str!("../../../docs/using/input/procobol-options.md"), include_str!("../../../docs/zh/using/input/procobol-options.md"), include_str!("../../../docs/ja/using/input/procobol-options.md")] {
         assert!(page.contains(quoted) && page.contains(written) && page.contains("--unspecified USQ052=unguaranteed"), "{}", &page[..80]);
     }

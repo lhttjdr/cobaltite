@@ -383,10 +383,10 @@ IRECLEN は入力行の長さで、ガイドの記述どおりに受け付けま
 
 **EXEC SQL の行のタブ。** 次の 8 桁ごとの位置まで進むので、タブの後のブロックは空白の後のブロックと同じに読みます。`--tab-length` で別の位置を指定できます。ただし方言 MF では SOURCETABSTOP で指定します。
 
-方言 MF では、次の二つの場合に、何も実行する前に止まります。Micro Focus はタブを空白で埋めますが（HRCDRHCDIRCE）、Pro\*COBOL も同じことをするかどうかを書いたガイドがないためです：
+次の二つの場合に、何も実行する前に止まります。Micro Focus（HRCDRHCDIRCE）と `cobc` 3.2（実測）はタブを空白で埋めますが、Pro\*COBOL も同じことをするかどうかを書いたガイドがないためです：
 
-- ブロックの定数の中のタブ。データベースに届くのがタブか空白か分かりません。
-- SOURCETABSTOP または NOSOURCETABSTOP によって、8 桁ごとの位置と違う位置に進むタブ。
+- どの方言でも、ブロックの定数の中のタブ。データベースに届くのがタブか空白か分かりません。
+- 方言 MF で、SOURCETABSTOP または NOSOURCETABSTOP によって、8 桁ごとの位置と違う位置に進むタブ。
 
 ```
 line 7: not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or where SOURCETABSTOP gives another stop than that of 8 columns: … (USQ052 …)
@@ -394,8 +394,7 @@ line 7: not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or
 
 - 定数の場合の対処：空白かその文字か、意図したものを書きます。例：`WHERE N = 'A' || CHR(9) || 'B'`。
 - 別の位置の場合の対処：ブロックの行に空白を書きます。
-- 両方をコンパイラの読み方で受け付けるには、`--unspecified USQ052=unguaranteed` を指定します。プログラムは警告付きで動きます。
-- ほかの方言は、定数の中のタブをそのまま残します。
+- 両方をコンパイラの読み方で受け付けるには、`--unspecified USQ052=unguaranteed` を指定します。プログラムは警告付きで動きます。このとき MF と GnuCOBOL では定数の中が空白になり、IBM と既定の方言ではタブのまま残ります。
 - COPY のコピーブックの中のブロックは、タブの後にあっても、コピーブックの中のブロックとして拒否します（[前述](#procobol-exec-sql-in-copy)）。既定の方言、IBM、GnuCOBOL では、Cobaltite の古い版はそこでタブの後のブロックを見つけられず、プログラムを実行していました。そのメンバーは `EXEC SQL INCLUDE` で取り込んでください。
 - FIXED 形式では、タブによって 72 桁目より後に出たテキストは読みません。空白の後のテキストと同じです。
 
