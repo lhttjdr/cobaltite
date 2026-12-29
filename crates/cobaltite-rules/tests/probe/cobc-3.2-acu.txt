@@ -420,3 +420,4 @@ RULE run.initialize-depending as-receiver
 RULE run.occurs-count started
 RULE run.occurs-count zero-for-one
 RULE run.occurs-count up-to-maximum
+RULE run.moved-floats toward-zero

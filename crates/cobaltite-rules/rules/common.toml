@@ -72,6 +72,14 @@ length-of-element-alone = false
 composite-subscripts = false
 initialize-phrases = false
 sort-by-ebcdic-alphabet = false
+# The same of functions without FUNCTION by the REPOSITORY paragraph, a program without a Procedure Division or without a PROGRAM-ID,
+# VALUE with FROM, texts in a group with a USAGE of numbers, and RENAMES of a level 66.
+functions-by-repository = false
+optional-procedure-division = false
+programs-named-by-file = false
+table-values = false
+texts-in-binary-groups = false
+renames-of-renames = false
 
 # What can be moved to what. Those on which IBM and GnuCOBOL differ are left out, and
 # those with pointers, which are numbers elsewhere.

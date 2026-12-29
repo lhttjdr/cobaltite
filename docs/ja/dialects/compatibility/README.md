@@ -487,12 +487,15 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
   - 比較条件は、等しいと等しくないだけです（HHPTCHPTIP05）。相手は、ほかのビット項目、ブール定数、`ZERO`、ブール定数を伴う `ALL` です（HRLHLHPDF60A）。
   - `INITIALIZE`（`REPLACING BOOLEAN` を含む、HRLHLHPDF90B）。
   - `DISPLAY`：1 桁ごとに文字 `0` または `1`（HRLHLHPDF80D）。
-- 述べたページがないので、プログラムの実行前に拒否するもの：比較での長さの異なる作用対象（[UDT055](../../unspecified-behaviour.md#登録済みの点)）、ビット項目と英数字の集団との組み合わせ（[UDT056](../../unspecified-behaviour.md#登録済みの点)）、`INIT-BY-TYPE`（[UDT057](../../unspecified-behaviour.md#登録済みの点)）。
+  - `COMPUTE`、比較、条件での、`B-AND`、`B-OR`、`B-XOR`、`B-EXOR`、`B-NOT` を持つブール式（HRLHLHPDF809、HRLHLPDF603S002、HRLHLPDF603U007）。
+  - 条件としての 1 桁の項目や式（`1` が真、HHPTCHPTIP05）と、主体と対象がブール値の `EVALUATE`（`THRU` なし、HRLHLHPDF903）。
+  - これらの箇所での `BOOLEAN-OF-INTEGER`（HRLHLHPDF910）と、`INTEGER-OF-BOOLEAN`（HRLHLHPDF911）。
+- 述べたページがないので、プログラムの実行前に拒否するもの：比較（[UDT055](../../unspecified-behaviour.md#登録済みの点)）とブール式（[UDT070](../../unspecified-behaviour.md#登録済みの点)）での長さの異なる作用対象、0 の `BOOLEAN-OF-INTEGER`（[UDT071](../../unspecified-behaviour.md#登録済みの点)。項目は値が 0 のときに拒否します）、ビット項目と英数字の集団との組み合わせ（[UDT056](../../unspecified-behaviour.md#登録済みの点)）、`INIT-BY-TYPE`（[UDT057](../../unspecified-behaviour.md#登録済みの点)）。
 - ブール項目の既知の問題（GUID-653C3E8B）が認めないので拒否するもの：部分参照、`JUSTIFIED`、`CHARSET"EBCDIC"`。
 - `b""` リテラルは `BINLIT` によってだけブール値になり、`PICTURE 1` の項目がそれを設定します（GUID-9B910ADC、[オプション](options.md)）。
 - 一つの `MOVE` でビット項目を集団とほかの項目の両方に転記することは拒否します。変換するのは、ほかの項目への転記だけだからです（HRLHLHPDFA02）。
-- まだ実行せず、プログラムの実行前に拒否するもの：ブール式と `COMPUTE`、条件としてのビット項目、`EVALUATE`、関数、`CALL` とその他の文、`USAGE DISPLAY` の `PIC 1`、各出現がバイトから始まらない表。
-- `java` と `compile` は、このような項目のあるプログラムを拒否します："… has USAGE BIT (HRLHLHPDF40Q)"。
+- まだ実行せず、プログラムの実行前に拒否するもの：その他の関数、`CALL` とその他の文、`USAGE DISPLAY` の `PIC 1`、各出現がバイトから始まらない表。
+- `java` と `compile` は、このような項目のあるプログラムを拒否します："… has USAGE BIT (HRLHLHPDF40Q)"。このような項目のないブール式と二つの関数は、そこでも実行します。
 - テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` と `crates/cobaltite-interp/tests/micro_focus_bits.rs`。根拠：[micro-focus.md](../../evidence/micro-focus.md#mf-bit-items)。
 
 ### 方言に依存しないもの
@@ -688,12 +691,44 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 - 略記した条件の `NOT` は、`GREATER`、`>`、`LESS`、`<`、`EQUAL`、`=` の前でだけ演算子の一部です。`>=` や `<>` などの前では、その比較だけを否定し、次の作用対象は `NOT` のない演算子を引き継ぎます（HRLHLHPDF60Q）。`A = 9 OR NOT >= 5 OR 3` は `A = 9 OR NOT (A >= 5) OR A >= 3` です。IBM も同じです。RM/COBOL と GnuCOBOL では、どの演算子でもその一部です。
 - `SET` 条件名 `TO TRUE` は、定数を `VALUE` の規則で置きます（HRLHLHPDFC03、HRLHLHPDF40R）。`JUSTIFIED` の項目では左から置き、編集項目では編集しません。数字定数は例外です。IBM と RM/COBOL も同じです。GnuCOBOL は転記します。
   - 既定で拒否するもの：`BLANK WHEN ZERO` のある項目への数字定数 0（[UDT061](../../unspecified-behaviour.md#登録済みの点)）。
+- `NUMERIC` は 2 進項目、パック項目、`DISPLAY` の項目を調べますが、英字項目には使えません。`CLASS` 句の名前は数字項目には使えません（HRLHLHPDF60H）。
+  - 2 進項目は、`PICTURE` が表せる値なら数字です。それ以外の値では実行が止まります（[UDT068](../../unspecified-behaviour.md#登録済みの点)）。
+- `WHEN` の後の字類条件は、作用対象なしで書けます：`WHEN NUMERIC`、`WHEN NOT HEX`、`WHEN IS ALPHABETIC`（HRLHLHPDF903）。
+- `SET` 条件名 `TO FALSE` は、`VALUE` 句の `FALSE` 句の定数を、`TO TRUE` が最初の定数を置くのと同じように置きます。その句がなければ拒否します（HRLHLHPDFC03）。IBM と RM/COBOL でも同じです（RM の Language Reference Manual 第 2 版、pp. 406、408）。
 
 未対応：
 
-- ページは認めているが、`run`、`compile`、`java` がどれも拒否するもの：2 進項目の `NUMERIC`（HRLHLHPDF60H）、`SET` 条件名 `TO FALSE`（HRLHLHPDFC03）、`EVALUATE` の `WHEN` の後の、作用対象のない字類や符号。`WHEN NUMERIC` など（HRLHLHPDF903）。
-- `java` だけが拒否するもの：節の続きがまだある所の `EXIT SECTION`（HRLHLHPDF907）、`ALTER` で変えられていない名前なしの `GO TO`（HRLHLHPDF909）、`"MF"` 以外の `PERFORM-TYPE`（HRCDRHCDIR53）。
-- HRLHLHPDF60H は認めていないが、実行するもの：英字項目の `NUMERIC` と、数字項目に対する字類名。
+- ページは認めているが、`run`、`compile`、`java` がどれも拒否するもの：1 つの `WHEN` の中で、作用対象のない字類をほかの条件と組み合わせたもの。`WHEN NUMERIC OR = SPACES` など（HRLHLHPDF903）。関数の字類条件、`IF FUNCTION TRIM(X) NUMERIC` など（HRLHLHPDF60H）。`IF` と `WHEN` の後の字類 `DBCS`、`KANJI`、`JAPANESE`（HRLHLHDBCS0ZU903）。
+- `java` だけが拒否するもの：`DECLARATIVES`、`ENTRY`、パラメーター付きの節があるプログラムでの `"MF"` 以外の `PERFORM-TYPE` と、それを使うときに、自分を実行した `PERFORM` より後に戻る `PERFORM`（HRCDRHCDIR53）。
+
+### Micro Focus のデータ記述
+
+次の書き方は `check`、`run`、コンパイルしたプログラム、Java が受け付けます。
+
+| 書き方 | 版 | ページ |
+| --- | --- | --- |
+| レベル 78 での、修飾した名前または表の要素（`T(2)`）の `LENGTH OF`、`SIZE OF`、`START OF` | そのオペランドがある版 | HRLHLHPDF40R |
+| レベル 78 での浮動小数点定数の `LENGTH OF` | レベル 20 以降 | HRLHLHPDF40R |
+| `PICTURE` を省き、`VALUE` に文字列を書く | レベル 12 以降 | HRLHLHPDF402 |
+| `COMP` または `COMP-3` の集団の中の英数字項目と編集項目 | すべて | HRLHLHPDF40Q |
+| `FLOAT-SHORT` と `FLOAT-LONG`（`COMP-1` と `COMP-2` と同じ） | その語がある版 | HRLHLHPDF40Q |
+| 浮動小数点定数を持つ、`COMP-1` または `COMP-2` 項目のレベル 88。その判定はこの種の項目との比較なので、既定では拒否します（`UAR001`） | すべて | HRLHLHPDF40R |
+| 別のレベル 66 の `RENAMES` | Server Express は 2.0 以降、すべての版でレベル 12 以降 | HRLHLHPDF40L |
+| 表の要素に `FROM` と `TO` で与える `VALUE` | レベル 12 以降 | HRLHLHPDF40R |
+| プログラムの `THREAD-LOCAL-STORAGE SECTION`。`WORKING-STORAGE` と同じ | この節がある版 | HRLHLHPDF304 |
+
+まだ対応していないもの：`ANY LENGTH`、外部浮動小数点項目。メッセージは句または用途を示します。
+
+### Micro Focus のプログラムの構造
+
+次の書き方は、`check`、`run`、コンパイルしたプログラム、Java のどれでも使えます：
+
+- ファイルの最初のプログラムに見出し部または `PROGRAM-ID` がないもの：名前はファイル名です（HRLHLHPDFX01）。2 番目以降のプログラムでは拒否します。
+- 手続き部のないプログラム。何もしません（HRLHLHPDF601）。文だけで手続き部の見出しがないプログラムはまだ実行できず、拒否します。
+- `FUNCTION` を付けない組込み関数。`REPOSITORY` 段落に `INTRINSIC` 付きでその関数があるか、`FUNCTION ALL INTRINSIC` がある場合です（HRLHLHPDF206）。プログラムの自分の名前が、設定した版の関数と同じなら拒否します。
+- `CURSOR IS` と `CRT STATUS IS` の修飾した名前（HRLHLHPDF205）。
+
+まだ対応していないもの：利用者定義の関数、`ADDRESS OF PROGRAM`、`CHAINING` を使う `CHAIN`、text-name の `EXEC`。
 
 ### Micro Focus のレベル 77 の TYPEDEF
 
@@ -710,7 +745,7 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 
 | 方言 | 一覧 | `run`、コンパイル、Java | `check`、`lint`、グラフ |
 | --- | --- | --- | --- |
-| Micro Focus | Enterprise Developer 11.0、Visual COBOL 11.0、Object COBOL 4.1 のマニュアルと、少数はさらに古いマニュアルにある名前と番号。すべてのバージョンに使う | ◐ 10 個を実行する。[下記](#実行する-micro-focus-のルーチン)を参照。`X"AF"`（HRCLRHCALL6W）は一部の機能を実行する。ほかは示すが実行しない | ✔ |
+| Micro Focus | Enterprise Developer 11.0、Visual COBOL 11.0、Object COBOL 4.1 のマニュアルと、少数はさらに古いマニュアルにある名前と番号。すべてのバージョンに使う | ◐ 28 個を実行する。[下記](#実行する-micro-focus-のルーチン)を参照。`X"AF"`（HRCLRHCALL6W）は一部の機能を実行する。ほかは示すが実行しない | ✔ |
 | GnuCOBOL | 3.2 の `cobc --list-system`。大文字だけ | ◐ 示すが実行しない。与えられたプログラムが同じ名前でも同じ | ✔ |
 | IBM | Enterprise COBOL 6.4 の Programming Guide と Migration Guide が挙げるサービス | ◐ 示すが実行しない | ✔ |
 | RM/COBOL、ACUCOBOL-GT | マニュアルのサブプログラム ライブラリ | ✘ `CALL` は実行しない | ✔ |
@@ -726,8 +761,12 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 | `CBL_TOUPPER`、`CBL_TOLOWER` | HRCLRHCALL53、HRCLRHCALL52、BKPPPPLIBRS092 | ◐ どのページも述べない、2 バイト目が英字である 2 バイト文字（`UCA042`）と、`CHARSET"EBCDIC"`（HRCLRHCALL13）を除く | ◐ リテラルで | ✔ |
 | `CBL_AND`、`CBL_OR`、`CBL_XOR`、`CBL_EQ`、`CBL_IMP`、`CBL_NOT` | HRCLRHCALL0E、HRCLRHCALL1E、HRCLRHCALL3I、HRCLRHCALL5H、HRCLRHCALL1T、HRCLRHCALL2Q、HRCLRHCALL3F | ✔ | ◐ リテラルで | ✔ |
 | `X"F4"`、`X"F5"` | HRCLRHCALL74、HRCLRHCALL75 | ✔ | ◐ リテラルで | ✔ |
+| `CBL_CREATE_FILE`、`CBL_OPEN_FILE`、`CBL_READ_FILE`、`CBL_WRITE_FILE`、`CBL_CLOSE_FILE`、`CBL_FLUSH_FILE` | HRCLRHCALL1O、HRCLRHCALL3G、HRCLRHCALL3K、HRCLRHCALL57、HRCLRHCALL1K、HRCLRHCALL25、HRCLRHCALL7J | ◐ ライブラリ（`.lbr`）の中のファイル、バイトのロック、`CHARSET"EBCDIC"`（HRCLRHCALL04）と、どのページも述べないこと（`UCA051` から `UCA056`）を除く | ◐ リテラルで | ✔ |
+| `CBL_CHECK_FILE_EXIST`、`CBL_COPY_FILE`、`CBL_DELETE_FILE`、`CBL_RENAME_FILE` | HRCLRHCALL1I、HRCLRHCALL1M、HRCLRHCALL1S、HRCLRHCALL3R、HRCLRHCALL7J | ◐ ライブラリ（`.lbr`）の中のファイル、データストアの URL、`CHARSET"EBCDIC"`（HRCLRHCALL0A）と、どのページも述べないこと（`UCA057`、`UCA059`、`UCA060`）を除く | ◐ リテラルで | ✔ |
+| `CBL_CREATE_DIR`、`CBL_DELETE_DIR`、`CBL_CHANGE_DIR`、`CBL_READ_DIR`、`CBL_GET_CURRENT_DIR` | HRCLRHCALL1N、HRCLRHCALL1R、HRCLRHCALL1H、fhdire（Server Express 4.0 SP2）、HRCLRHCALL2C | ◐ `CHARSET"EBCDIC"`（HRCLRHCALL0A）と、どのページも述べないこと（`UCA057`、`UCA058`、`UCA060`、`UCA061`）を除く | ◐ リテラルで | ✔ |
+| `CBL_SPLIT_FILENAME`、`CBL_JOIN_FILENAME`、`CBL_LOCATE_FILE` | HRCLRHCALL4D、HRCLRHCALL2S、HRCLRHCALL2T | ◐ ライブラリ（`.lbr`）の中のファイル、`CHARSET"EBCDIC"`（HRCLRHCALL0A）と、どのページも述べないこと（`UCA061` から `UCA065`）を除く | ◐ リテラルで | ✔ |
 
-- 状態は常に 0 で、`RETURNING` の項目に入り、なければ `RETURN-CODE` に入ります（HRCLRHCALL18）。論理ルーチンは `RETURN-CODE` を変えません（HRCLRHCALL0E）。
+- 状態は `RETURNING` の項目に入り、なければ `RETURN-CODE` に入ります（HRCLRHCALL18）。バイトストリームファイル、ファイル全体、フォルダーのルーチンではファイル状態（HRCLRHCALL7J）、`CBL_GET_CURRENT_DIR` と名前のルーチンでは独自の番号、ほかでは 0 です。論理ルーチンは `RETURN-CODE` を変えません（HRCLRHCALL0E）。
 - Java がさらに拒否するもの：長さや位置が `OCCURS DEPENDING ON` で決まる引数と、`LINKAGE SECTION` の項目の終わりを越える長さ。
 - `BY VALUE LENGTH OF item SIZE 4` は、HRCLRHCALL2C の書き方のとおり、どの `CALL` でも受け付けます。
 
@@ -843,13 +882,13 @@ Micro Focus では次のものも含みます：
 - そのファイル（ヘッダー付きの長さの異なるレコードと `LINE SEQUENTIAL`）。
 - レベル 78 の定数、`TYPEDEF`、`FDCLEAR`、`DECLARE`、パラメータ付きの節、ポインタも変換します。節の `BY REFERENCE` のパラメータは引数の記憶域そのものです。節がその引数を名前でも使う場合や、同じレコードを二度受け取る場合も同じです。
 - 再帰的なプログラムも変換します。
-- Micro Focus の `COMP-1` と `COMP-2` は、`cobaltite run` が実行する範囲で変換します：転記、指数付きの表示、集団項目の中での使用です。それらによる計算と比較は既定ではどちらも拒否します（点 `UAR001`）。`--unspecified UAR001=unguaranteed` ではどちらも 40 桁のレジスタで計算し、浮動小数点の受取り側を最も近い数に丸めます（`crates/cobaltite-java/tests/micro_focus.rs` の `floating_items_unguaranteed_uar001_hrlhlpdf603s005`）。まだ：`java` はこの点の警告を出しません。すべてのソースを一度の呼び出しで変換し、その呼び出しが下位変換で受け入れた点を返さないためです（`UDI007` も同じ）。`run` と `compile` は出します。
+- Micro Focus の `COMP-1` と `COMP-2` は、`cobaltite run` が実行する範囲で変換します：転記、指数付きの表示、集団項目の中での使用です。固定小数点の項目への `MOVE` は正確な 2 進の値を切り捨て、`COMP-1` と `COMP-2` への `MOVE` は最も近い数を格納します（[floating-moves.md](../../using/floating-moves.md)）。式がそのような項目 1 つだけの `COMPUTE` は実行します。それらによるほかの計算と比較は既定ではどちらも拒否します（点 `UAR001`）。`--unspecified UAR001=unguaranteed` ではどちらも 40 桁のレジスタで計算し、浮動小数点の受取り側を最も近い数に丸めます（`crates/cobaltite-java/tests/micro_focus.rs` の `floating_items_unguaranteed_uar001_hrlhlpdf603s005`）。まだ：`java` はこの点の警告を出しません。すべてのソースを一度の呼び出しで変換し、その呼び出しが下位変換で受け入れた点を返さないためです（`UDI007` も同じ）。`run` と `compile` は出します。
 - 指令 `NCHAR` のもとでは、NCHAR 字類の項目（`PIC N`、`USAGE NCHAR`、`JAPANESE`）は、Java のランタイムに DBCS 項目がないので拒否します。`cobaltite run` はそれらを実行します（HRLHLHEDBC0O、HRLHLHEDBC0Y）。指令がなければ、全体として使われる集団項目の中の `USAGE NCHAR` または `JAPANESE` の項目は、その集団項目のバイトです。`cobaltite run` がそれらのほかの使い方をすべて拒否するためです。
 
 | | 状態 |
 | --- | --- |
 | `MOVE`、`INITIALIZE`、`SET`、`ROUNDED` と `ON SIZE ERROR` を伴う算術 | ◐ 指数は 1 から 100 の整数定数だけ、IBM では -100 から -1 も、また浮動小数点では任意。GnuCOBOL では任意の指数、Micro Focus では任意の整数。Micro Focus で値が未定義になる `ON SIZE ERROR` なしのサイズエラーは、`run` と同じくプログラムを終えます（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)）。Micro Focus では `MOVE` の指標は拒否し、整数でない文字定数は警告とともにゼロになります（[numbers](../../using/numbers.md)） |
-| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、リテラル付きの `STOP`、`DISPLAY`、`SEARCH` | ◐ Micro Focus では、`EXIT SECTION`、`GO TO`、`WHEN` の一部の形に未対応（[一覧](#micro-focus-の-perform略記した条件set-to-true)）。リテラル付きの `STOP` は SC27-8713-03 の 457 ページのとおり。画面を使う実行では拒否します |
+| `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`STOP RUN`、リテラル付きの `STOP`、`DISPLAY`、`SEARCH` | ◐ Micro Focus では、`WHEN` と `PERFORM-TYPE` の一部の形に未対応（[一覧](#micro-focus-の-perform略記した条件set-to-true)）。リテラル付きの `STOP` は SC27-8713-03 の 457 ページのとおり。画面を使う実行では拒否します |
 | `PROGRAM COLLATING SEQUENCE`、`SORT` と `MERGE` の `COLLATING SEQUENCE` | ✔ 文字の比較、キー、`MAX`、`MIN`、`ORD-MAX`、`ORD-MIN`、方言の規則が求める場合は `ORD` と `CHAR` にも |
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5`、編集項目、表、`P` を含む PICTURE。`COMP-6`（1 バイトに 2 桁、符号なし）と 1 バイトに 1 桁の項目（`COMP2"DECIMAL"` の `COMP-2`） | ✔ `P` を含む編集項目への `ROUNDED` は除く。同じく 1 バイトに 1 桁の `COMP"UNPACKED"` の `COMP` も除き、それを含むプログラムは翻訳時に拒否する（zms1742952256573） |
 | `COMP-1`、`COMP-2` | ◐ IBM について、浮動小数点定数も。浮動小数点の関数と `ON SIZE ERROR` と一緒の固定小数点の除算は不可。`ARITH(EXTEND)` では `ARITH(COMPAT)` と同じく計算する場合のみ（SC27-8714-03、800 ページ） |
@@ -871,7 +910,7 @@ Micro Focus では次のものも含みます：
 | 入力の記述があるときのファイルの場所（`files`、`other-files`） | ✔ `cobaltite run` と同じ：`files` が場所を示し、`other-files` がないと場所を示さないファイルを開くと `run` のメッセージで実行が終わります。プログラムの開始前に読み、`EXEC SQL` がなくても同じです（`files_which_the_description_places_docs_using_input`、[java.md](../../translation/java.md#exec-sql)） |
 | すべてのプログラムでの入力の記述（`COBALTITE_INPUT`） | ◐ 与えられていれば、`EXEC SQL`、ファイル、リテラル付き STOP がなくても `main` がプログラムの開始前に読み、Java が受け付けないキー（`accept`、`calls`、`switches`、`tick` など）はそこで拒否する。そのとき与えられていないプログラムの `CALL` は、`ON EXCEPTION` があっても `run` と同じく実行を終える。日付と時刻はその `now`（止まった時刻か `"computer"`）で、それがなければ日付や時刻を求めると `run` と同じく実行を終える。その `main` を通らずに始めたプログラムは最初の文の前に読む（`description_without_sql_files_or_stop_docs_using_input`、`stop_with_a_literal`、[java.md](../../translation/java.md#exec-sql)） |
 | `WITH DEBUGGING MODE` のプログラムのデバッグ行 | ✔ |
-| `USE FOR DEBUGGING` | ◐ 省かれます。`--debugging` なしの `cobaltite run` と同じです。Java にはデバッグのスイッチがありません |
+| `USE FOR DEBUGGING` | ◐ 省かれます。`--debugging` なしの `cobaltite run` と同じです。Java にはデバッグのスイッチがありません。`run` が拒否するものは `java` も拒否します |
 | `INDEXED` と `RELATIVE` ファイル | ✔ `cobaltite run` と同じファイル；GnuCOBOL と Micro Focus について `READ PREVIOUS` と `UNLOCK` |
 | ファイルの `SORT` と `MERGE`、`RELEASE`、`RETURN` | ✔ [書けない場所](../../using/sort-files.md) |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
@@ -914,7 +953,7 @@ Micro Focus では次のものも含みます：
 - 拒否：メソッドの WORKING-STORAGE の集団項目や領域、`WITH DATA` で継承する集団項目・表・再定義、クラス拡張のクラス WORKING-STORAGE または `PROCEDURE DIVISION`、データに集団項目や表を持つオブジェクトの "copy"、同じ段落の中で名前が大文字小文字だけ異なる二つのメソッド。
 - `INVOKE` の `ON EXCEPTION` は Micro Focus の形式になく、IR が拒否します。
 
-COBOL で定義されていないことが二つあり、`cobaltite run` と異なることがあります：`VALUE` のない項目に何が入っているか、および（Micro Focus 以外の方言で）戻る前に再び実行される `PERFORM` です。後者については注意書きで示されます。
+COBOL で定義されていないことが二つあり、`cobaltite run` と異なることがあります：`VALUE` のない項目に何が入っているか、および（Micro Focus、GnuCOBOL、ISO:1985 以外の方言で）戻る前に再び実行される `PERFORM` です。後者については注意書きで示されます。
 
 ## プログラムのコンパイル
 

@@ -77,20 +77,87 @@ fn elementary(name: &str) -> Option<Elementary> {
 }
 
 impl Lowerer<'_> {
+    /// [MF] Whether the version set has this intrinsic function; `None` where that is not known, as for the two of boolean items at
+    /// level 13. The names of the other dialects, as SUBSTITUTE of GnuCOBOL, are no functions of Micro Focus.
+    pub(crate) fn micro_focus_has_function(&self, name: &str) -> Option<bool> {
+        let rules = &self.program.settings.rules;
+        if rules.intrinsic_not_told(name) {
+            return None;
+        }
+        rules.intrinsic(name)?.has
+    }
+
     /// The arguments of the function which a node is.
     pub fn arguments_in(&self, node: &Rc<Tree>) -> Result<Vec<Rc<Tree>>> {
         let mut node = node.clone();
         let function = loop {
-            match function_in(&node) {
+            match function_in(&node).or_else(|| self.function_without_word(&node)) {
                 Some(f) => break f,
                 None => node = only(&node)?,
             }
         };
-        part(&function, "function")?.children_named("argument").iter().map(|a| only(a)).collect()
+        Ok(self.call_of_function(&function)?.1)
+    }
+
+    /// [MF] The intrinsic function which an identifier is without the word FUNCTION, as the REPOSITORY paragraph names it with
+    /// INTRINSIC, or has FUNCTION ALL INTRINSIC (HRLHLHPDF206). Only the name tells it from an item with subscripts.
+    fn function_without_word(&self, node: &Rc<Tree>) -> Option<Rc<Tree>> {
+        if self.program.settings.rules.functions_by_repository != Some(true) {
+            return None;
+        }
+        let mut node = node.clone();
+        while matches!(node.name(), Some("identifier" | "conditionName")) {
+            node = only(&node).ok()?;
+        }
+        let name = match node.name()? {
+            "functionWithoutKeyword" => node.child_named("functionName")?,
+            "identifier_format2" => {
+                let named = node.child_named("qualifiedDataName").filter(|q| !q.has_child("qualifier"))?;
+                named.child_named("dataName")?
+            }
+            _ => return None,
+        };
+        let is_named = self.outwards().any(|l| l.program.takes_without_function(&upper(&name)));
+        // What the program declares by that name is no function: `names_of_functions` refuses it where it is declared, if Micro
+        // Focus has the function. One which nothing declares and which Micro Focus does not have is told as such by `function`.
+        // Mnemonic names, symbolic characters and the like are declared too; the REPOSITORY paragraph only names a function.
+        let is_of_repository = |t: Target| match t.definition {
+            Definition::Other(i) => self.outwards().any(|l| l.id == t.program && matches!(l.program.others[i].kind, "intrinsic function" | "function")),
+            _ => false,
+        };
+        let is_declared = || matches!(self.resolved(&name), Ok(Some(t)) if !is_of_repository(t));
+        (is_named && !is_declared()).then_some(node)
+    }
+
+    /// The name of a function, its arguments, and LEADING or TRAILING after them.
+    fn call_of_function(&self, node: &Rc<Tree>) -> Result<(String, Vec<Rc<Tree>>, Option<String>)> {
+        // What looks like an item with subscripts: they are the arguments.
+        if node.is_node_named("identifier_format2") {
+            let named = part(node, "qualifiedDataName")?;
+            let subscripts = named.children_named("subscript");
+            let arguments = subscripts.iter().map(|s| {
+                let direct = only(s)?;
+                if direct.is_node_named("directSubscript") { only(&direct) } else { unsupported(node) }
+            });
+            return Ok((upper(&*part(&named, "dataName")?), arguments.collect::<Result<_>>()?, None));
+        }
+        let function = if node.is_node_named("functionWithoutKeyword") { node.clone() } else { part(node, "function")? };
+        let (mut name, mut arguments, mut side) = (String::new(), Vec::new(), None);
+        for p in parts(&function) {
+            match p {
+                Word::Node(n) if n.is_node_named("functionName") => name = upper(&n),
+                Word::Node(n) if n.is_node_named("argument") => arguments.push(only(&n)?),
+                Word::Node(n) if n.is_node_named("referenceModifier") && function.is_node_named("functionWithoutKeyword") => {}
+                Word::Word(w) if matches!(w.as_str(), "FUNCTION" | "(" | ")") => {}
+                Word::Word(w) if matches!(w.as_str(), "LEADING" | "TRAILING") => side = Some(w),
+                _ => return unsupported(node),
+            }
+        }
+        Ok((name, arguments, side))
     }
 
     pub fn function_value(&self, node: &Rc<Tree>) -> Option<Result<Value>> {
-        function_in(node).map(|f| self.function(&f))
+        function_in(node).or_else(|| self.function_without_word(node)).map(|f| self.function(&f))
     }
 
     fn function(&self, node: &Rc<Tree>) -> Result<Value> {
@@ -103,16 +170,7 @@ impl Lowerer<'_> {
     }
 
     fn function_with_arguments(&self, node: &Rc<Tree>) -> Result<Value> {
-        let (mut name, mut arguments, mut side) = (String::new(), Vec::new(), None);
-        for p in parts(&*part(node, "function")?) {
-            match p {
-                Word::Node(n) if n.is_node_named("functionName") => name = upper(&n),
-                Word::Node(n) if n.is_node_named("argument") => arguments.push(only(&n)?),
-                Word::Word(w) if matches!(w.as_str(), "FUNCTION" | "(" | ")") => {}
-                Word::Word(w) if matches!(w.as_str(), "LEADING" | "TRAILING") => side = Some(w),
-                _ => return unsupported(node),
-            }
-        }
+        let (name, arguments, side) = self.call_of_function(node)?;
         // The rules which these functions depend on, which may not be known (RM/COBOL has no functions).
         match name.as_str() {
             "ORD" | "CHAR" => self.needs("run.ord-and-char", node)?,
@@ -124,12 +182,12 @@ impl Lowerer<'_> {
         // function name" (Language Reference of Enterprise COBOL 6.4, "Function definitions").
         // These are not executed. Which names are intrinsic depends on the version.
         let rules = self.program.settings.rules.clone();
-        if let Some(level) = rules.intrinsic_without_book(&name) {
+        if rules.intrinsic_not_told(&name) {
             return error(
                 node,
                 format!(
-                    "not supported: FUNCTION {name}, as whether Micro Focus level {level} has it is not known: it came after \
-                     level 12, and the books of levels 13 to 15 are not here"
+                    "not supported: FUNCTION {name}, as whether Micro Focus level 13 has it is not known: level 12 has no page of it, \
+                     level 14 has one (lhpdf910, lhpdf911), and no book of level 13 is here"
                 ),
             );
         }
@@ -156,6 +214,12 @@ impl Lowerer<'_> {
             if let Some(a) = arguments.iter().find(|a| self.any_place(a).is_ok_and(|p| self.is_unbounded_group(&p))) {
                 return error(a, format!("{} cannot be an argument of FUNCTION {name}, as it has OCCURS UNBOUNDED (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209)", upper(a)));
             }
+        }
+        // [MF] The functions of boolean items, see `booleans.rs`.
+        match name.as_str() {
+            "BOOLEAN-OF-INTEGER" if self.program.settings.rules.has_micro_focus_bits() => return self.boolean_of_integer(node, &arguments),
+            "INTEGER-OF-BOOLEAN" if self.program.settings.rules.has_micro_focus_bits() => return self.integer_of_boolean(node, &arguments),
+            _ => {}
         }
         let count = |n: usize| {
             if arguments.len() == n { Ok(()) } else { error(node, format!("{name} needs {n} arguments")) }
@@ -754,7 +818,7 @@ impl Lowerer<'_> {
     }
 
     /// An argument which has to be an integer.
-    fn integer(&self, node: &Rc<Tree>, function: &str) -> Result<Expression> {
+    pub(crate) fn integer(&self, node: &Rc<Tree>, function: &str) -> Result<Expression> {
         let mut e = self.integer_of(self.value(node)?, node)?;
         self.computed_argument(&e, node)?;
         if has_floating(&e) {

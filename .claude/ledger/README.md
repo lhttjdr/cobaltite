@@ -98,12 +98,12 @@ Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.
 ## Convergence (user, 2026-12-29: tasks were added faster than closed)
 
 - In work (`running` + `review` + `blocked` with code written) at most 40 tasks. Above it nobody starts new code or a new audit; agents finish, compile, commit. `new-task.py` refuses above the limit.
-- Every finding is judged when it is found, by what it does if left (user, 2026-12-29: putting off is no answer when the point breeds others):
-  - **A, now:** data lost or overwritten; a crash; a wrong result without a word; a root which other findings or tasks come from (the same rule written in several places, a wrong base function, a wrong shared table). It is corrected before new work, in the tree which touches the place, or as a task made with NEW_TASK_WHY. A root is corrected once at its place, not at each symptom; the tasks it causes are joined to it.
-  - **B, next batch:** valid Micro Focus or Pro*COBOL code refused; a wrong result in a rare form which is told.
-  - **C, later:** other dialects, wording, cases a message already tells.
-  - Cheap (under half an hour while the author has the place open): corrected at once, whatever its class.
-- A and what is not corrected at once stand in `found.md` with class and cause. The PM goes through the list at each batch: no A may be left when a batch closes, and a C which got two more findings at its place becomes an A.
+- Every finding gets its severity and a decision, now or later, from the PM in the turn its report arrives. A line in a list is not a decision (user, 2026-12-29).
+- Priority is computed, not felt: five marks (consequence, met again, reach, grows if left, goal), points 0 to 100, order by `score.py`. Rule and thresholds: `priority.md`; marks with their ground: `scores.tsv`. In `found.md`: A = 75 and more (now), B = 55 to 74 (next batch), C = below (may wait, with the reason).
+- Look before marking: `grep` the place and the cause in `returns.tsv`, `found.md` and the task files.
+- A common cause is corrected once at its place, not at each symptom; the tasks it causes are joined to it. Work that would meet it waits for it.
+- Cheap (under half an hour while the author has the place open): corrected at once, whatever its class.
+- A and what is not corrected at once stand in `found.md` with class and cause. The PM goes through the list at each batch: no A may be left when a batch closes, and any line met a second time becomes an A at once (column "Met": the tasks which met it).
 - A wrong result is never closed as a note only: it stays open in `found.md` or a task, and is counted in the reports.
 - A review has two rounds. The second looks only at the points of the first and at what the corrections changed. What it finds beyond them goes to `found.md`, unless the change itself brought a wrong result.
 - A batch has at most about 25 tasks of one or two areas, and closes when its trees are green. Written code waits for a compile at most half a day: new code is not written while older code has never been compiled.

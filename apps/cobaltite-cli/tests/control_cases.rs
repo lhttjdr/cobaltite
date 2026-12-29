@@ -1,9 +1,9 @@
-//! Conditions, IF, EVALUATE, PERFORM, GO TO, ALTER and EXIT of Micro Focus: the rows of `design/cases/control-flow.tsv`, each a program
-//! in `control_cases.txt` with the pages it rests on. `run`, the compiled program and Java have to show the same, end with
+//! Conditions, IF, EVALUATE, PERFORM, GO TO, ALTER and EXIT of Micro Focus, and PERFORMs left by GO TO of GnuCOBOL: the rows of `design/cases/control-flow.tsv`, each a program
+//! in `control_cases.txt` with the pages, or the measurement with cobc 3.2, it rests on. `run`, the compiled program and Java have to show the same, end with
 //! the same status, and tell the same where the program is refused.
 //!
 //! A case starts with `=== <id> <what it is> (<pages>)`. The line after it has the status (`stops`: refused, nothing is shown), the
-//! dialect, and for each of the three ways `yes`, `no` (that way refuses a valid program, or refuses for another reason than the
+//! dialect (rule files with commas between them: those of `--rules`), and for each of the three ways `yes`, `no` (that way refuses a valid program, or refuses for another reason than the
 //! row) or `wrong`. Both are known defects: the test fails if the case holds, and who corrects it writes `yes`. `--- told` is a
 //! part of the message, words which only the refusal of the row has.
 
@@ -14,6 +14,7 @@ use std::process::{Command, Output, Stdio};
 
 mod native;
 mod parallel;
+mod selection;
 
 const WAYS: [&str; 3] = ["run", "compiled", "java"];
 
@@ -99,7 +100,8 @@ fn control_cases() {
     let cases = cases();
     let cobaltite = |command: &str, case: &Case, folder: &Path| {
         let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
-        c.arg(command).args(["--format", "FREE", "--dialect"]).arg(&case.dialect).arg("../m.cbl").current_dir(folder).stdin(Stdio::null());
+        let by = if case.dialect.contains(',') { "--rules" } else { "--dialect" };
+        c.arg(command).args(["--format", "FREE", by]).arg(&case.dialect).arg("../m.cbl").current_dir(folder).stdin(Stdio::null());
         c
     };
     // The runtime of Java is compiled once, from the first case.
@@ -115,6 +117,7 @@ fn control_cases() {
         eprintln!("Skipped: compiled programs: {why}.");
     }
 
+    let cases = selection::selected(cases, |c| &c.id);
     let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
         let here = work.join(&case.id);
         let [run, compiled, java] = ["r", "c", "j"].map(|f| here.join(f));
@@ -166,14 +169,15 @@ fn control_cases() {
 fn rows_and_programs() {
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/control-flow.tsv")).unwrap().replace("\r\n", "\n");
     let mut rows: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for line in table.lines().skip(1) {
+    let selection = selection::Selection::given();
+    for line in table.lines().skip(1).filter(|l| selection.has(l.split('\t').next().unwrap())) {
         let cells: Vec<String> = line.split('\t').map(String::from).collect();
         assert_eq!(cells.len(), 9, "{line}");
         assert!(cells.iter().all(|c| !c.is_empty()), "{line}");
         assert!(rows.insert(cells[0].clone(), cells).is_none(), "twice: {line}");
     }
     let mut programs = BTreeMap::new();
-    for case in cases() {
+    for case in cases().into_iter().filter(|c| selection.has(&c.id)) {
         let row = rows.remove(&case.id).unwrap_or_else(|| panic!("{} has no row", case.id));
         // In the table `yes` tells that a test runs it that way, also where the result is a known defect.
         let ways = case.marks.clone().map(|m| if m == "wrong" { "yes".to_string() } else { m });
@@ -181,10 +185,14 @@ fn rows_and_programs() {
         assert!(case.marks.iter().all(|m| ["yes", "no", "wrong"].contains(&m.as_str())), "{}", case.id);
         assert_eq!(row[7], "apps/cobaltite-cli/tests/control_cases.rs::control_cases", "{}", case.id);
         assert!(case.title.ends_with(&format!("({})", row[3])), "{}: other pages", case.id);
-        let is_defect = case.marks.iter().any(|m| m != "yes");
-        assert!(["ok", "refused", "defect", "unsettled"].contains(&row[8].as_str()) && (row[8] == "defect") == is_defect, "{}: {}", case.id, row[8]);
+        // A way which refuses as not yet has `no`, also where the row is ok (design/README.md): Java for RM.
+        let is_state = match row[8].as_str() {
+            "defect" => case.marks.iter().any(|m| m != "yes"),
+            state => ["ok", "refused", "unsettled"].contains(&state) && !case.marks.contains(&"wrong".to_string()),
+        };
+        assert!(is_state, "{}: {}", case.id, row[8]);
         assert!(case.status.is_some() || case.told.as_ref().is_some_and(|t| t.split_whitespace().count() > 1), "{}: a refusal needs words of its own message", case.id);
-        if let Some(other) = programs.insert(case.source, case.id.clone()) {
+        if let Some(other) = programs.insert((case.dialect, case.source), case.id.clone()) {
             panic!("{other} and {} are one program", case.id);
         }
     }

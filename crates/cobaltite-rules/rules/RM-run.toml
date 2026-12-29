@@ -13,7 +13,7 @@
 # - comp-5: COMP-5 is BINARY with the bytes of the machine: a size error by the picture, and a
 #   negative number in an item without a sign is stored without it (LRM pp. 143-144), neither
 #   "wraps" nor "by-bytes". Refused: COMP-5 items.
-# - floating-point: RM/COBOL has no floating point: COMP-1 is a binary integer (LRM p. 142).
+# - floating-point, moved-floats: RM/COBOL has no floating point: COMP-1 is a binary integer (LRM p. 142).
 # - display-numbers: DISPLAY without CONVERT shows the bytes of any number as they are (LRM pp. 301,
 #   306), also of binary and packed ones. Refused: DISPLAY of such numbers (statements.rs).
 # - program-names: no page tells whether the case of the letters counts when CALL "matches" a

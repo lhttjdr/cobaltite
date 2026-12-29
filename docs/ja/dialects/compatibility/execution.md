@@ -25,7 +25,7 @@ IBM と GnuCOBOL が異なる点は [run.rs](../../../../crates/cobaltite-rules/
 | `BY VALUE` | 2 進項目、`COMP-1`、`COMP-2`、1 文字（国別文字も含む）、`LENGTH OF`、9 桁までの整数は 4 バイトとして、浮動小数点定数は `COMP-2` として | 任意の数値を、小数点を除いた 8 バイトの整数として：-1.25 は -125 として渡される。`COMP-3` と `DISPLAY` の項目では、そのうち最後の 4 バイトだけが使われる。`COMP-1` と `COMP-2` はそのまま。その他の項目は `BY CONTENT` で渡される |
 | パラメータ | 同じく `BY VALUE` で、大きさと種類が同じもの | 同じく `BY VALUE` で、`COMP-5`（短くてもよい）、または同じ `COMP-1` か `COMP-2` |
 | `BY REFERENCE` または `BY CONTENT` の数字定数 | 拒否 | 4 バイトの `COMP-5` 項目。小数部がある場合や大きい場合は 8 バイト |
-| `CALL ... RETURNING` | 相手のプログラムの見出しの `RETURNING` の後の項目。同じ記述が必要 | 相手のプログラムの `RETURN-CODE` |
+| `CALL ... RETURNING` | 相手のプログラムの見出しの `RETURNING` の後の項目。同じ記述が必要。`MOVE` の規則で戻る（Enterprise COBOL 6.5、332 ページ）ので、編集項目はもう一度編集される | 相手のプログラムの `RETURN-CODE` |
 | プログラムがその項目の添字を変えたとき | プログラムが戻ったときに添字が指す要素。値は `MOVE` の規則で転記され、添字と長さは "evaluated immediately before the data is moved into that receiving field"（Enterprise COBOL 6.4 Language Reference の 323 ページと 401 ページ） | プログラムが戻ったときに添字が指す要素 |
 | 見出しの `RETURNING` | 呼び出されるプログラムで、入れ子でないもの | 拒否：cobc はその項目に記憶域を割り当てず、使うとクラッシュする |
 
@@ -562,7 +562,7 @@ cobc のいくつかのオプションは規則であり、`--rules` とプロ�
 
 GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000`、`cobol85`、`cobol2002`、`cobol2014`、`gcos`、`ibm`、`mf`、`mvs`、`realia`、`rm`、およびそれがない場合と同じ `default`）は、3.2 の `cobc --list-reserved` がそれらとともに出すもので、cobc が文脈依存と呼ぶものを除きます。独自のファイルにある一覧はサポートしていません。`[names.words]` は一覧の語を変更します。GnuCOBOL が予約し、これらの一覧が予約しない語は、ソースがそれを宣言している場所では名前です；キーワードとして使われると厳格モードが報告します。その場合 cobc は何もコンパイルしないためです。`OVERRIDE` を伴う `$SET` が解放するものは、そこでは見ません。`names.reserved-words` はその他の方言では拒否され、`[names.words]` は GnuCOBOL と Micro Focus 以外では拒否されます；Micro Focus は指令でも予約語を変更します（[ソース中のオプション](options.md#ソース中のオプション)を参照）。
 
-`intrinsics` を使うと、組込み関数の名前は `FUNCTION` なしでその関数を表します。項目がその名前を持つ場所でも同様です。`check` はそれを知っています；`run` と `java` は、`REPOSITORY` の中の `FUNCTION ALL INTRINSIC` と同じく、そのような関数を拒否します。
+`intrinsics` を使うと、組込み関数の名前は `FUNCTION` なしでその関数を表します。項目がその名前を持つ場所でも同様です。`check` はそれを知っています；`run` と `java` は、`REPOSITORY` の中の `FUNCTION ALL INTRINSIC` と同じく、そのような関数を拒否します。後者を実行するのは `--dialect MF` だけです。
 
 オプションがなくても cobc 3.2 は次のことも行い、こちらも `--dialect GC` で同じようにします：
 
@@ -576,6 +576,10 @@ GnuCOBOL の予約語、および `-freserved-words` の一覧（`acu`、`bs2000
 ## Micro Focus で存在しないファイル
 
 既定の指令 `OPTIONAL-FILE`（HRCDRHCDIR4W）では、`OPEN I-O` と `OPEN EXTEND` は、`NOT OPTIONAL` でない限りファイルを `OPTIONAL` として扱います（HRLHLHPDFA07 の `OPEN`）。存在しないファイルは作られ、状態は 05 になります。これは存在しなかった `OPTIONAL` ファイルの状態です。順ファイル、行順ファイル、相対ファイル、索引ファイルのどれでもそうです。IBM と GnuCOBOL では `OPTIONAL` の付いたファイルだけが作られ、それ以外は 35 になります。`NOOPTIONAL-FILE` ではどちらも 35 になります。`RM` がこの指令を設定する場合も同じです（BKCGCGRMCIS002F015、Enterprise Developer 2.3 Update 1）。
+
+## 開かれていないファイルへの長さが有効でないレコード
+
+レコードの長さが有効でなく、しかもファイルがその文のために開かれていないか、`REWRITE` の前にレコードが読まれていないとき、`WRITE` や `REWRITE` の状態は 2 つ考えられます。GnuCOBOL では `cobc` 3.2 と同じくファイルの状態 48、49、43 です。ほかのすべての方言では点 `UFI056` で、既定ではその文で拒否し、`unguaranteed` では GnuCOBOL と同じになります（[evidence](../../evidence/README.md#state-before-length)）。
 
 ## IBM のファイルの環境変数
 

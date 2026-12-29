@@ -459,7 +459,8 @@ fn name_after<'a>(parts: &'a [Part], word: &str) -> Option<&'a str> {
 fn below(unit: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     unit.children().iter().find_map(|c| match c.name()? {
         n if n == name => Some(c.clone()),
-        "classDefinition" | "factoryDefinition" | "classObjectDefinition" | "instanceDefinition" | "methodDefinition" => None,
+        "classDefinition" | "factoryDefinition" | "classObjectDefinition" | "instanceDefinition" | "methodDefinition"
+        | "propertyDefinition" | "iteratorDefinition" | "operatorDefinition" => None,
         _ => below(c, name),
     })
 }

@@ -48,6 +48,10 @@ From the audit T0917 (tasks/T0917-*.md, defects with pages; rows in design/cases
   - PROBE67 was taken twice: that of run.moved-floats is PROBE69. Rules missing for Fujitsu: 81. Native metadata: version 46.
   - Owed on a machine: cargo check; COBALTITE_WRITE_UNSPECIFIED=1 (Unspecified.java); options dump; diagram overview; the DAT and STR tables, three_ways; golden full (Cobol.kg).
   - Decided for DAT-327, not in this tree (its row still says ok): refuse, with T1063 (GUID-C0AA0079).
+- 12:53 On i-0cf62056fb373ce80, uncommitted on bc23307db. cargo check: 7 errors, corrected. MF.toml had no first value for picture-from-value. Unspecified.java and the overview are current; the options dump is new. rules, semantics, interp (micro_focus, probes, programs, markup) and java (micro_focus, unspecified): green but dialect_questions.
+  - dialect_questions: 6 rules in place of the questions (types.functions-by-repository, optional-procedure-division, programs-named-by-file, table-values, texts-in-binary-groups, renames-of-renames), documented and tested.
+  - Found: RENAMES of a level 66 ran for Net Express 3.0 and 3.1, whose lrpdf4 forbids it. Refused there now; Server Express from 2.0 on, all from level 12 on.
+  - Review 2: the three points are corrected (symbolic character and mnemonic name with the name of a function; the tests of the group; data-descriptions.md and the search record).
 
 ## Time
 - 2026-12-29 11:26 → 11:45 runtime-engineer (19 min), code only

@@ -154,6 +154,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - USING 中写的传递方式一直有效到下一个；括号里的只对自己的参数有效：`(REFERENCE A AS STRING B AS STRING)` 是 `show(STRING,V:STRING)`。同一页两种读法都说得通（[证据](../../evidence/README.md#micro-focus方法头括号中的传递方式)）；这里只决定 ID。
   - 有 `FOR` 时，接口写在最后：`CHECKALARM(BINARY-LONG) FOR TYPE IALARM1`，索引器（`INDEXER(V:BINARY-LONG) FOR TYPE INTERFACE1`）和属性也一样。一个类可以为两个接口实现名字和签名相同的成员（Visual COBOL 12.0 的 Methods、Indexers 和 Properties）。
   - Micro Focus 的索引器和迭代器的 ID 中也有参数：`INDEXER(V:BINARY-LONG)`；没有参数的只有名字：`EVENS`。没有写传递方式时，参数也为 BY VALUE，因为两者都不能有引用参数（COBCH1666）。
+  - Micro Focus 的运算符（`OPERATOR-ID`，HRLHLHPDFX11）为 `OPERATOR` 加符号和签名：`OPERATOR +(V:TYPE C,V:TYPE C)`；`/` 写作 `%2F`。`IMPLICIT` 和 `EXPLICIT` 在最后还有返回的类型：`OPERATOR IMPLICIT(V:TYPE C) RETURNING STRING`，因为两个转换可以只在这一点上不同。测试：`operators_have_their_symbol_and_signature_in_their_ids_hrlhlhpdfx11`。
   - 泛型方法的类型参数（`USING T`）不在 ID 中，因为没有页面讲到只在类型参数上不同的两个方法。如果有两个，第二个为 `~2`。
   - 测试：`overloads_have_the_type_after_as_in_both_headers_guid_c37c8ac1`、`using_without_a_phrase_is_by_value_in_an_extension_method_7q_yz3dnyr3rtzvkoxvlja`、`members_for_two_interfaces_have_the_interface_in_their_ids_l_sgazftlui2b4yrxcgbda`、`indexers_and_iterators_have_their_parameters_in_their_ids_hpb6irkjfz4s1uqblygnuq`、`type_parameters_are_not_in_the_id_oyk5_qkmqopv4yhtvyxjdw`。
 - 用字面量写的方法名保留大小写。Enterprise COBOL "以区分大小写的方式" 处理它（第 111 页）；Micro Focus 只在 OOCTRL(+F) 时把调用的方法名转成小写，为了 Java（HRLHLHOOXT01）。
@@ -594,6 +595,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 方法之后括号中的实参，如 `OB::M(A)`（Micro Focus） | `read` | `update`，BY VALUE、BY CONTENT 和表达式除外 |
 | `C::N`、`N OF C`、`TYPE C::N`：在类 C 中或同一文件的别处指它的 `STATIC` 项（Micro Focus） | 没有 `USES` | 有 N 的 `USES` 和 `REACHES`；找不到 N、N 为私有或 C 在另一个文件中时，`unknown` 中有 `member` |
 | `VALUETYPE-ID`（Micro Focus） | `program:PROGRAM` | id 中有它的名字 |
+| `OPERATOR-ID`（Micro Focus） | 其语句属于类 | 类所包含的一个独立的 `Program`，有自己的语句和数据 |
 | 给某项地址的 EXEC CICS，如 `GETMAIN SET(ADDRESS OF LK)` | 不说明 | `unknown` 中有 `address` |
 | 带标签的 HANDLE CONDITION、AID 或 ABEND | 到标签的边从 HANDLE 出发 | 从 HANDLE 可能有效时每个会这样失败的命令出发；去向未知时，`unknown` 中有 `abend`、`abend-program`、`handle-label` 或 `handle-condition` |
 | 带处理过程的 XML PARSE | 没有为下一个事件返回的边 | 从过程末尾到 XML PARSE 有 `loop`，并有经过它的 `REACHES` |

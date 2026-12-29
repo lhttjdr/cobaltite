@@ -8,7 +8,7 @@ size: S
 estimate_h: 2
 actual_min: 0
 progress: 0
-state: planned
+state: dropped
 worktree:
 branch:
 depends: 
@@ -22,6 +22,8 @@ T0038 found no complete list for levels 13-15 (docs/evidence/micro-focus.md#mf-f
 ## Time
 
 ## Log
+
+- 2026-12-29 pm: dropped: joined to T0789, the same cause.
 
 - 2026-12-25 pm: created from T0578's todo mapping (tasks/T0578-retire-todo-md.md, Result).
 

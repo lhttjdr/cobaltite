@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use crate::charset;
+use crate::current_folder;
 use crate::headed::{Headed, FILE_HEADER};
 use crate::keyed::Stopped;
 use crate::one_path::LockedBy;
@@ -1583,6 +1584,24 @@ impl SequentialFile {
         self.after_writing(done, printer)
     }
 
+    /// Whether it is open so that WRITE can add records.
+    pub(crate) fn can_write(&self) -> bool {
+        matches!(self.open, Some(Open { stream: Stream::Writer(_) | Stream::TwoWay(_), .. }))
+    }
+
+    /// The status of a REWRITE for which there is no record, whatever its own length is: the file is not open for it, or
+    /// none was read before it.
+    pub(crate) fn cannot_rewrite(&self) -> Option<Status> {
+        let was_read = match &self.open {
+            Some(Open { stream: Stream::TwoWay(_), .. }) => true,
+            Some(Open { stream: Stream::Lines(_), line_at, .. }) if self.rules.lines_of_micro_focus => line_at.is_some(),
+            Some(Open { stream: Stream::Lines(_) | Stream::Both(_), last_read, .. }) => last_read.is_some(),
+            Some(Open { stream: Stream::Uncreated, .. }) => false,
+            _ => return Some(*b"49"),
+        };
+        (!was_read).then_some(*b"43")
+    }
+
     /// Replaces the record which was read last.
     pub fn rewrite(&mut self, record: &[u8]) -> Status {
         let is_both = matches!(self.open, Some(Open { stream: Stream::Both(_), .. }));
@@ -2495,6 +2514,15 @@ mod tests {
         assert_eq!(at2("two", &env(&[("COBDIR", "none;c2"), ("MFEXTMAP", "none;c1")])), Ok("two".into()));
     }
 
+    /// After CBL_CHANGE_DIR (HRCLRHCALL1H) the folder of MFEXTMAP (BKFHFHNAMES017) is where it was, and what the program names is not.
+    #[test]
+    fn a_mapping_file_of_a_variable_counts_from_the_first_folder() {
+        current_folder::change("/changed".into());
+        let at = ["maps/mfextmap.dat", "mfextmap.dat", "data/a.dat"].map(|p| mapper_at(std::path::Path::new(p)));
+        current_folder::forget();
+        assert_eq!(at.map(|p| p.to_string_lossy().replace('\\', "/")), ["maps/mfextmap.dat", "/changed/mfextmap.dat", "/changed/data/a.dat"]);
+    }
+
     /// The mapping in the bytes of the system (`assigned_os_path`), as UNIX has names, with a source in Shift_JIS: a
     /// variable `dd_日本` whose name is Shift_JIS (BKFHFHNAMEU002); COBDATA with two folders, of which only the second,
     /// named in Shift_JIS, has the file (HRENRHENVV01), also for 表.dat, whose 表 X'955C' has `\` as its second byte
@@ -3348,6 +3376,14 @@ pub fn assigned_os_path(
     assigned_os_path_on(assigned, mapping, value, names, &crate::configuration::current(), Search::searched_for(creating))
 }
 
+/// Where a file which the mapping reads or looks for is. A folder of MFEXTMAP or COBDIR is one of a configuration file, whose variables tell
+/// it from the folder in which the run began (design/mf-library-files.md); the mapping file in the current folder itself, and the files of
+/// the program, are looked for in the folder to which CBL_CHANGE_DIR changed.
+fn mapper_at(path: &std::path::Path) -> std::path::PathBuf {
+    let is_of_variable = path.file_name().is_some_and(|n| n == "mfextmap.dat") && path.parent().is_some_and(|p| !p.as_os_str().is_empty());
+    if is_of_variable { path.to_path_buf() } else { current_folder::at(path) }
+}
+
 /// [`assigned_os_path`] with the configuration `c`, and the paths of a list `searched` (see [`Search`]).
 fn assigned_os_path_on(
     assigned: &[u8],
@@ -3360,9 +3396,9 @@ fn assigned_os_path_on(
     let text = |bytes: &[u8]| text_of(bytes, &(names.starts)(bytes));
     let os = |p: &std::path::Path| p.to_str().and_then(|t| os_path_of(bytes_of(t)));
     let found = |name: &str| value(&bytes_of(name)).map(|v| std::ffi::OsString::from(text(&v)));
-    let read = |p: &std::path::Path| os(p).and_then(|p| std::fs::read(p).ok()).map(|b| text(&b));
-    let readable = |p: &std::path::Path| os(p).is_some_and(|p| std::fs::File::open(p).is_ok());
-    let present = |p: &std::path::Path| os(p).is_some_and(|p| is_present(&p));
+    let read = |p: &std::path::Path| os(p).and_then(|p| std::fs::read(mapper_at(&p)).ok()).map(|b| text(&b));
+    let readable = |p: &std::path::Path| os(p).is_some_and(|p| std::fs::File::open(mapper_at(&p)).is_ok());
+    let present = |p: &std::path::Path| os(p).is_some_and(|p| is_present(&current_folder::at(&p)));
     let search = Search { searched, present: &present };
     let configured = |ch: char| (names.bytes_of)(ch).map_or_else(|| ch.to_string(), |b| text(&b));
     match assigned_path_in(&text(assigned), mapping, &found, c, &configured, &read, &readable, &search) {
@@ -3383,7 +3419,7 @@ fn assigned_os_path_on(
                 cobaltite_rules::unspecified::Decision::Accept { notice, .. } => unreachable!("{}: a point without a value is accepted at no level", notice.code),
             }
         }
-        Ok(path) => os(&path).ok_or_else(|| {
+        Ok(path) => os(&path).map(|p| current_folder::at(&p)).ok_or_else(|| {
             let shown = shown_bytes(&path.to_string_lossy(), names.shown);
             Unlocated::Refused(format!("not supported: the file {shown}, whose name is not UTF-8, which Windows needs"))
         }),
@@ -3424,13 +3460,13 @@ fn bytes_of(text: &str) -> Vec<u8> {
 
 /// The path of the system with these bytes: on UNIX the bytes, on Windows their characters if they are UTF-8.
 #[cfg(unix)]
-fn os_path_of(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
+pub fn os_path_of(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
     use std::os::unix::ffi::OsStringExt;
     Some(std::ffi::OsString::from_vec(bytes).into())
 }
 
 #[cfg(not(unix))]
-fn os_path_of(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
+pub fn os_path_of(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
     String::from_utf8(bytes).ok().map(Into::into)
 }
 

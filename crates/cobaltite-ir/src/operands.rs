@@ -1135,7 +1135,7 @@ impl Lowerer<'_> {
     }
 
     /// The COMP-1 or COMP-2 item of Micro Focus with ARITHMETIC"MF" which `value` is.
-    fn floating_of_micro_focus<'v>(&self, value: &'v Value) -> Option<&'v Place> {
+    pub(crate) fn floating_of_micro_focus<'v>(&self, value: &'v Value) -> Option<&'v Place> {
         match value {
             Value::Operand(Operand::Item(p)) if is_floating(p) && self.rules.precision == Precision::Forty => Some(p),
             _ => None,

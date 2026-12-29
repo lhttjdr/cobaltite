@@ -16,7 +16,7 @@
        PROCEDURE DIVISION.
            COMPUTE N = G * 3 + 0.25 DISPLAY N.
            IF G > 1.4 DISPLAY 'GT' END-IF.
-           IF F < 0.1 DISPLAY 'LT'.
+           IF F > 0.1 DISPLAY 'ABOVE'.
            ADD 1 TO G DISPLAY G.
            COMPUTE D = F * 3 DISPLAY D.
            COMPUTE D = 1 / 4 DISPLAY D.

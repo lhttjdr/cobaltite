@@ -5,7 +5,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::ByValue;
 use cobaltite_runtime::{Decimal, Floating, Number, Repr};
-use cobaltite_semantics::{Definition, ItemId, Section};
+use cobaltite_semantics::{Definition, ItemId, Section, Target};
 
 use crate::lower::Lowerer;
 use crate::operands::Value;
@@ -513,10 +513,22 @@ impl Lowerer<'_> {
             },
             // A literal is the name itself, in ASCII as on the system; an item is converted when
             // the program runs (prnals 8.11 of Server Express 2.0).
+            // The number of a routine of the library, X"91", is no character: it stays as it is written (prcblr of Object
+            // COBOL 4.1).
+            Operand::Text(t) if self.is_ebcdic() && cobaltite_semantics::calls::number_of_routine(&self.literal_as_written(node), self.program.library()).is_some() => Ok(Operand::Text(t)),
             Operand::Text(t) if self.is_ebcdic() => Ok(Operand::Text(t.iter().map(|b| cobaltite_runtime::charset::to_ascii(*b)).collect())),
             name @ (Operand::Item(_) | Operand::Text(_)) => Ok(name),
             _ => unsupported(node),
         }
+    }
+
+    /// The source text of a literal, or of that which a constant stands for (HRLHLHPDF40R).
+    fn literal_as_written(&self, node: &Rc<Tree>) -> String {
+        let constant = self.name(node).ok().and_then(|name| match self.resolved(&name.node) {
+            Ok(Some(Target { program, definition: Definition::Constant(i) })) => self.around(program).map(|(_, there)| there.program.constants[i].value.clone()),
+            _ => None,
+        });
+        constant.unwrap_or_else(|| text_of(node))
     }
 
     /// MAPNAME of Micro Focus: the name of CALL with a literal is changed as that of the outermost

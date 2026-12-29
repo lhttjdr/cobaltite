@@ -90,6 +90,7 @@ pub(crate) struct Procedure {
     pub name: String,
     pub node: Rc<Tree>,
     pub section: Option<usize>,
+    pub is_section: bool,
     /// A section of Micro Focus with parameters or RETURNING, which only PERFORM runs.
     pub is_parameterized: bool,
 }
@@ -223,6 +224,7 @@ pub(crate) fn programs(model: &sem::Model, lowered: &mut [ir::Program], first: u
                         name: x.name.clone(),
                         node: x.node.clone(),
                         section: x.section,
+                        is_section: x.is_section,
                         is_parameterized: p.is_parameterized(i),
                     })
                     .collect(),

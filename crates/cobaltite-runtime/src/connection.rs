@@ -394,11 +394,37 @@ impl<S> Opened<S> {
         (f.start_page(page), f.line())
     }
 
-    /// REWRITE of `bytes`, see [`record_bytes`]; `None` if their length is not valid.
+    /// Before a WRITE or REWRITE (`statement`) of `bytes`, see [`record_bytes`]: why it is refused where the file is not open for it, or has no record
+    /// for it, and the length of the record is not valid either. No manual tells which of the two states counts (docs/evidence/README.md,
+    /// "state-before-length"): UFI056. In GnuCOBOL it is measured.
+    pub fn refused_state(&self, name: &str, statement: &str, bytes: Option<&[u8]>, rules: &FileRules) -> Option<String> {
+        if bytes.is_some() || rules.has_gnucobol_statuses {
+            return None;
+        }
+        let status = match (self, statement) {
+            (Opened::Sequential(f), "WRITE") => (!f.can_write()).then_some(*b"48"),
+            (Opened::Keyed(f), "WRITE") => (!f.can_write()).then_some(*b"48"),
+            (Opened::Sequential(f), _) => f.cannot_rewrite(),
+            (Opened::Keyed(f), _) => f.cannot_rewrite(),
+            (Opened::Sort(_), _) => None,
+        }?;
+        let refusal = crate::running::decide("UFI056", &Default::default()).noted().err()?;
+        let state = if status == *b"43" { "for which no record was read" } else { "which is not open for it" };
+        Some(refusal.with(&format!("not supported: {statement} of a record whose length is not valid for the file {name}, {state}")))
+    }
+
+    /// REWRITE of `bytes`, see [`record_bytes`]; `None` if their length is not valid, which only counts where the file has
+    /// a record to replace.
     pub fn rewrite(&mut self, bytes: Option<&[u8]>, area: &[u8], number: Option<u64>) -> Status {
         let Some(bytes) = bytes else {
-            self.ended(*b"44");
-            return *b"44";
+            let status = match self {
+                Opened::Sequential(f) => f.cannot_rewrite(),
+                Opened::Keyed(f) => f.cannot_rewrite(),
+                Opened::Sort(_) => None,
+            };
+            let status = status.unwrap_or(*b"44");
+            self.ended(status);
+            return status;
         };
         match self {
             Opened::Sequential(f) => f.rewrite(bytes),
@@ -438,7 +464,7 @@ pub struct Wrote {
 impl<S> Opened<S> {
     /// WRITE of `bytes`, see [`record_bytes`]. `has_control_byte` is NOADV of IBM, for a file
     /// which is written with ADVANCING; `page` is what LINAGE has now; `number` is the RELATIVE
-    /// KEY, and `area` the record area, of a keyed file.
+    /// KEY, and `area` the record area, of a keyed file. A length which is not valid only counts where the file can be written.
     pub fn write(
         &mut self,
         bytes: Option<&[u8]>,
@@ -450,8 +476,14 @@ impl<S> Opened<S> {
     ) -> Wrote {
         let wrote = |status| Wrote { status, at_end_of_page: false, line: None, number: None };
         let Some(bytes) = bytes else {
-            self.ended(*b"44");
-            return wrote(*b"44");
+            let is_open = match self {
+                Opened::Sequential(f) => f.can_write(),
+                Opened::Keyed(f) => f.can_write(),
+                Opened::Sort(_) => true,
+            };
+            let status = if is_open { *b"44" } else { *b"48" };
+            self.ended(status);
+            return wrote(status);
         };
         match self {
             // That byte is for the printer.

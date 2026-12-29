@@ -291,7 +291,7 @@ const SECTIONS: [&str; 16] = [
 ];
 
 /// Those which have one key, without the ones in `run`.
-const KEYS: [&str; 75] = [
+const KEYS: [&str; 81] = [
     "storage.placing", "storage.after-variable-table", "storage.picture-from-value", "storage.address", "storage.index", "storage.procedure-pointer", "storage.bit", "storage.comp-1", "storage.comp-2", "storage.comp", "storage.binary.signed",
     "storage.binary.unsigned", "storage.binary.given-bytes", "storage.embedded-sign", "storage.default-sign", "storage.charset", "storage.comp-5.signed", "storage.comp-5.unsigned", "storage.comp-5.characters", "storage.comp-x.digits",
     "storage.comp-x.characters", "storage.sync.boundaries", "storage.sync.on-group", "storage.sync.groups", "storage.sync.binary", "storage.sync.comp-x", "storage.sync.address",
@@ -300,7 +300,9 @@ const KEYS: [&str; 75] = [
     "names.devices", "names.call-conventions", "names.alphabets", "names.intrinsics", "names.reserved-words", "names.warn-after-constant-conditions", "types.add-to-types", "types.micro-focus", "types.compute-addresses",
     "types.move-decimal-literals", "types.move-spaces-to-edited", "types.numbers-for-edited", "types.moved-edited-values", "types.texts-as-integers", "types.string-computational",
     "types.constant-logic", "types.constant-powers-and-bits", "types.hp-octal-literals", "types.odd-hexadecimal-digits", "types.stop-run-number", "types.computed-subscripts", "types.sort-table-by-indexes", "types.sort-places", "types.composite-subscripts", "types.initialize-phrases",
-    "types.unbounded-receiver", "types.occurs-unbounded", "types.unbounded-byte-length", "types.length-of-element-alone", "types.sort-by-ebcdic-alphabet", "calls.numeric-literals", "calls.null-arguments",
+    "types.unbounded-receiver", "types.occurs-unbounded", "types.unbounded-byte-length", "types.length-of-element-alone",
+    "types.sort-by-ebcdic-alphabet", "types.functions-by-repository", "types.optional-procedure-division", "types.programs-named-by-file", "types.table-values", "types.texts-in-binary-groups", "types.renames-of-renames",
+    "calls.numeric-literals", "calls.null-arguments",
 ];
 
 /// All keys which are the same in all files: those of usages are not here.
@@ -561,6 +563,12 @@ pub(crate) fn set(rules: &mut Rules, key: &str, v: &Value) -> Result<(), String>
         "types.composite-subscripts" => put!(rules.composite_subscripts, yes_or_no),
         "types.initialize-phrases" => put!(rules.initialize_phrases, yes_or_no),
         "types.sort-by-ebcdic-alphabet" => put!(rules.sort_by_ebcdic_alphabet, yes_or_no),
+        "types.functions-by-repository" => put!(rules.functions_by_repository, yes_or_no),
+        "types.optional-procedure-division" => put!(rules.optional_procedure_division, yes_or_no),
+        "types.programs-named-by-file" => put!(rules.programs_named_by_file, yes_or_no),
+        "types.table-values" => put!(rules.table_values, yes_or_no),
+        "types.texts-in-binary-groups" => put!(rules.texts_in_binary_groups, yes_or_no),
+        "types.renames-of-renames" => put!(rules.renames_of_renames, yes_or_no),
         "calls.null-arguments" => {
             put!(rules.null_arguments, |v| choice(v, &[("null-address", NullArguments::NullAddress), ("refused", NullArguments::Refused), ("pointer-by-content", NullArguments::PointerByContent), ("pointer-by-value", NullArguments::PointerByValue)]))
         }

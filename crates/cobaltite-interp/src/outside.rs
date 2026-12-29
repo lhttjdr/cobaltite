@@ -117,20 +117,22 @@ impl Machine<'_> {
         shown_os_name(name, |b| program.name_of_bytes(b))
     }
 
-    /// Whether there is one.
-    /// Puts the value of a variable into an item; spaces if it is not there, but with `keeps`.
-    fn variable_into(&mut self, name: &[u8], to: &Place, keeps: bool) -> Result1<bool> {
+    /// The value of a variable: that which a program has set, or that of the description of the input or of this computer.
+    pub(crate) fn value_of_variable(&self, name: &[u8]) -> Result<Option<Vec<u8>>, String> {
         let shown = self.shown_variable(name);
         let described = self.described.as_ref().map(|d| d.description());
         // A value of the description is in the encoding of the source, as a literal (see `Description::variable_in`).
         let encoding = self.programs[self.current.program].source_encoding.as_deref();
-        let value = self
-            .changed
-            .value_of(name, |name| match described {
-                None => os_variable(name),
-                Some(d) => d.variable_in(&shown, encoding),
-            })
-            .map_err(Problem::Text)?;
+        self.changed.value_of(name, |name| match described {
+            None => os_variable(name),
+            Some(d) => d.variable_in(&shown, encoding),
+        })
+    }
+
+    /// Whether there is one.
+    /// Puts the value of a variable into an item; spaces if it is not there, but with `keeps`.
+    fn variable_into(&mut self, name: &[u8], to: &Place, keeps: bool) -> Result1<bool> {
+        let value = self.value_of_variable(name).map_err(Problem::Text)?;
         if value.is_some() || !keeps {
             self.put_outside(to, value.as_deref().unwrap_or_default())?;
         } else {

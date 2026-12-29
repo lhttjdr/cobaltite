@@ -1189,6 +1189,25 @@ fn the_number_of_a_record_locked_by_another_process_ufi037_hrlhlhpdfb03_pcbl0114
     locks_of_processes("number-reached-accepted", accept, &reached, &[before, nexts].concat(), None);
 }
 
+/// The same where the locked record belongs to a separate run, after one of another process was found: the text names the run (UFI037, HRLHLHPDFB03).
+#[test]
+fn the_number_of_a_record_locked_by_another_run_ufi037_hrlhlhpdfb03_pcbl0114() {
+    let p = Place::new("process-locks-number-run");
+    let store = keeper("", "RELATIVE", "LOCK MODE IS AUTOMATIC", "        WHEN 'NEXT' READ F NEXT\n        WHEN 'ADDR' SET ADDRESS OF ACT TO ADDRESS OF N\n");
+    let sources = [store, serves()];
+    let description = of_the_store();
+    let accepts = description.replacen("format = 1\n", "format = 1\naccept = \"standard-input\"\n", 1);
+    let (procedure, shown_first) = steps_of(&[("", "MAKE00", "00"), ("", "UPDT00", "00"), ("", "READ01", "01old")]);
+    let (first, out) = p.waiting_with(&accepts, &(procedure + WAIT), &sources);
+    assert_eq!(out, shown_first);
+    let (procedure, shown_second) = steps_of(&[("", "UPDT00", "00"), ("G", "UPDT00", "00"), ("", "READ03", "03old"), ("G", "REWR03", "9/068")]);
+    let last = steps_of(&[("G", "NEXT09", "")]).0;
+    let (code, out, messages) = p.run_programs(&[], &description, &(rpc1("OPEN", "OPEN") + &procedure + &last), &sources);
+    let text = "READ NEXT or PREVIOUS of the file F, whose next record another run has locked, as its RELATIVE KEY has another number (UFI037 ";
+    assert!(code != 0 && out == format!("OPEN 00000\n{shown_second}") && messages.contains(text), "{code} {out}\n{messages}");
+    assert_eq!(first.end().0, 0);
+}
+
 /// How long a lock stays: START frees none (HRLHLHPDF209); with LOCK ON MULTIPLE RECORDS the next I/O of the process frees none either, but COMMIT, UNLOCK and
 /// CLOSE do (HRLHLHPDF209), and with WRITELOCK a REWRITE locks too (HRCDRHCDIR7C).
 #[test]
@@ -2703,6 +2722,25 @@ fn blocks_are_counted_again_at_the_first_use_pcbl0043_pcbl0046_pcbl0048() {
     }
 }
 
+/// The first lock for updates looks at the file once more, as another run can come between where the system has to give the lock back for that; here it is
+/// written past the lock: a block which is gone gives 01606 (PCBL0043, PCBL0048), and an update keeps the record which came into the table (PCBL0137).
+#[test]
+fn files_are_looked_at_again_at_the_first_lock_for_updates_pcbl0043_pcbl0048_pcbl0137() {
+    let blocks = |all: &str| all.chars().map(|c| c.to_string().repeat(504)).collect::<String>();
+    let reads = begun() + &dam("OPEN", "BN", &[], "DAM OPEN") + &look(9, 0, "READ") + &get("FCHR", "", "K001", "TAM") + WAIT;
+    for (name, call, shown, after) in [
+        ("update", dam("READ", "M", &[(9, 0)], "READ"), "READ 01606\n", "0123"),
+        ("write", fill('x') + &dam("WRIT", "", &[(9, 0)], "WRIT") + &dam("WRIT", "", &[(3, 0)], "WRIT"), "WRIT 01606\nWRIT 00000\n", "012x"),
+    ] {
+        let p = Place::new(&format!("runs-again-{name}")).with_files();
+        let (first, _) = p.waiting(&(reads.clone() + &call + &put("MFY", "K001XXXXXX", "TAM")));
+        p.write("ACCOUNT.dam", &blocks("0123"));
+        p.write("HASHED.tam", "K001AAAAAAK003CCCCCCK004DDDDDD");
+        assert_eq!(first.end(), (0, format!("{shown}TAM 00000 [K001XXXXXX]\n"), String::new()), "{name}");
+        assert_eq!((p.blocks("ACCOUNT.dam").as_str(), p.read("HASHED.tam").as_str()), (after, "K001XXXXXXK003CCCCCCK004DDDDDD"), "{name}");
+    }
+}
+
 /// A table or DAM file which cannot be right at its first use, as after a kill in the middle of a commit in place, stops the run at that call, of which
 /// nothing is done (PCBL0134, PCBL0043, OPER0586).
 #[test]
@@ -2754,6 +2792,14 @@ fn a_run_beside_one_which_updates_dam_and_tam_files_pcbl0043_pcbl0048_pcbl0134_p
         let is_refused = |when: &str| {
             refused_beside(&p, &open, "DAM OPEN 00000\n", &look(5, 0, "READ"), "the DAM file ACCOUNT (", when);
             refused_beside(&p, &open, "DAM OPEN 00000\n", &dam("READ", "M", &[(5, 0)], "READ"), "the DAM file ACCOUNT (", when);
+            // Also where the call would have a status code: 01604, 01641, 01605, and 01611 of WRIT.
+            let wrong = |code: &str, kinds: &str, length: u32| dam_as(code, kinds, &[(5, 0)], Some(length), 0, code);
+            for call in [wrong("READ", "RE", 503), wrong("WRIT", "", 503), wrong("WRIT", "", 505), wrong("REWT", "U", 504), wrong("WRIT", "X", 504)] {
+                refused_beside(&p, &open, "DAM OPEN 00000\n", &call, "the DAM file ACCOUNT (", when);
+            }
+            // And 01600, outside a transaction.
+            let (code, out, messages) = p.run(&files(), &(rpc1("OPEN", "OPEN") + &open + &dam("WRIT", "", &[(5, 0)], "WRIT")));
+            assert!(code != 0 && out == "OPEN 00000\nDAM OPEN 00000\n" && messages.contains("the DAM file ACCOUNT (") && messages.contains("which another run has"), "{when}: {code} {out}\n{messages}");
             refused_beside(&p, "", "", &get("FCHR", "", "K003", "TAM"), "the TAM table HASHED (", when);
             refused_beside(&p, "", "", &put("MFY", "K003YYYYYY", "TAM"), "the TAM table HASHED (", when);
             refused_beside(&p, &work, "STRT 00000\nDAM OPEN 00000\n", &look(3, 0, "READ"), "the DAM file WORK (", when);

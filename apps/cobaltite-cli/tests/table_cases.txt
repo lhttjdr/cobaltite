@@ -100,7 +100,7 @@ goback.
 --- out
 FGJKL
 === table-007 sub-low: a subscript of 0 stops the run (HRCDRHCDIR1H)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -119,7 +119,7 @@ A
 --- told
 a subscript of E is 0
 === table-008 sub-high: a subscript above the table stops the run (HRCDRHCDIR1H)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -923,7 +923,7 @@ goback.
 --- out
 8
 === table-056 sub-composite-out: a composite subscript beyond the table stops the run (HRCDRHCDIR1H)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -10143,7 +10143,7 @@ m1. display "NOT HERE" stop run.
 --- told
 SORT and MERGE of a file cannot be in the declaratives
 === table-409 sub-expr-zero: a subscript which is an expression with the result 0 stops the run (HRLHLHCLANU045F002)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -10162,7 +10162,7 @@ A
 --- told
 a subscript of E is 0
 === table-410 sub-expr-above: the same with a result above the last occurrence (HRLHLHCLANU045F002)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -10467,7 +10467,7 @@ goback.
 --- out
 4
 === table-417 sub-composite-before: a composite subscript before the table stops the run (HRCDRHCDIR1H)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -10486,7 +10486,7 @@ A
 --- told
 a subscript of B is 0
 === table-418 sub-boundopt-beyond: NOBOUND with BOUNDOPT: a subscript which is beyond the table with the digits it has left stops the run (HRCDRHCDIR1I)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 $SET NOBOUND
 identification division.
 program-id. M.
@@ -10518,7 +10518,7 @@ goback.
 --- out
 2
 === table-420 sub-boundopt-binary: a binary subscript has no digits to leave out (HRCDRHCDIR1I)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 $SET NOBOUND
 identification division.
 program-id. M.
@@ -10551,7 +10551,7 @@ goback.
 --- out
 719
 === table-422 sub-nobound-record: NOBOUND and NOBOUNDOPT: a subscript beyond the record stops the run (HRCDRHCDIR1I)
---- status stops dialect MF run yes compiled yes java wrong check yes graph unknown
+--- status stops dialect MF run yes compiled yes java yes check yes graph unknown
 $SET NOBOUND NOBOUNDOPT
 identification division.
 program-id. M.
@@ -10638,7 +10638,7 @@ goback.
 --- out
 8
 === table-426 sub-check: CHECK sets BOUND (HRCDRHCDIR8E)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 $SET NOBOUND NOBOUNDOPT CHECK
 identification division.
 program-id. M.
@@ -10656,7 +10656,7 @@ A
 --- told
 a subscript of E is 5
 === table-427 sub-ssrange: SSRANGE sets BOUND (HRCDRHCDIR6Q)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 $SET NOBOUND NOBOUNDOPT SSRANGE
 identification division.
 program-id. M.
@@ -11028,7 +11028,7 @@ goback.
 --- told
 has a name which is not qualified by the file F
 === table-448 sub-boundopt-item-behind: NOBOUND with BOUNDOPT: the digit which is left leads to the item behind the table, and the run stops (HRCDRHCDIR1I)
---- status stops dialect MF run yes compiled yes java wrong check yes graph yes
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
 $SET NOBOUND
 identification division.
 program-id. M.
@@ -12457,3 +12457,335 @@ display "A" move 9 to n json generate d from l display d
 goback.
 --- out
 A
+=== table-520 message-two-tables: a subscript outside its table where the statement has two tables of this size, by different subscripts (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 a pic 9 occurs 3.
+01 u.
+ 03 b pic 9 occurs 3.
+01 i pic 9 value 1.
+01 j pic 9 value 4.
+procedure division.
+move 123 to t move 456 to u
+display "A"
+display a(i) b(j)
+goback.
+--- out
+A
+--- told
+B is 4, and has to be from 1 to 3
+=== table-521 message-move-same: MOVE of an element to an element by one subscript, which is outside both tables: the sending item is named (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 a pic 9 occurs 3.
+01 u.
+ 03 b pic 9 occurs 3.
+01 i pic 9 value 4.
+procedure division.
+move 123 to t move 456 to u
+display "A"
+move b(i) to a(i)
+goback.
+--- out
+A
+--- told
+a subscript of B is 4, and has to be from 1 to 3
+=== table-522 message-binary-array: a subscript of 0 of a table of COMP-5, which Java has as an array (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 n comp-5 pic s9(9) occurs 3 value 7.
+01 i pic 9 value 0.
+procedure division.
+display "A"
+display n(i)
+goback.
+--- out
+A
+--- told
+a subscript of N is 0, and has to be from 1 to 3
+=== table-523 message-redefined: a subscript outside a table which is redefined as characters (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 99 occurs 3.
+01 u redefines t pic x(6).
+01 i pic 9 value 4.
+procedure division.
+move "010203" to u
+display "A"
+display e(i)
+goback.
+--- out
+A
+--- told
+a subscript of E is 4, and has to be from 1 to 3
+=== table-524 message-part: a reference modification which leaves its item, beside another item of another size (HRLHLHCLANU045F005)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 x pic x(5) value "abcde".
+01 y pic x(9) value "123456789".
+01 i pic 9 value 5.
+procedure division.
+display "A"
+display y(i:2) x(i:2)
+goback.
+--- out
+A
+--- told
+X(5:2) is not within its 5 characters
+=== table-530 wide-display: a subscript PIC 9(10) with 4294967297, whose last 32 bits are 1 (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 3.
+ 03 z pic 9.
+01 i pic 9(10) value 4294967297.
+procedure division.
+move "1239" to t
+display "A"
+display e(i)
+goback.
+--- out
+A
+--- told
+a subscript of E is 4294967297, and has to be from 1 to 3
+=== table-531 wide-offset: a subscript of COMP-3 plus an integer, together 4294967298 (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 3.
+ 03 z pic 9.
+01 i comp-3 pic 9(11) value 4294967297.
+procedure division.
+move "1239" to t
+display "A"
+display e(i + 1)
+goback.
+--- out
+A
+--- told
+a subscript of E is 4294967298, and has to be from 1 to 3
+=== table-532 wide-valid: subscripts of 10 to 20 digits which are in the table (HRCDRHCDIR1H)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 3.
+ 03 z pic 9.
+01 i pic 9(10) value 2.
+01 j comp-3 pic 9(18) value 1.
+01 k pic 9(20) value 3.
+procedure division.
+move "1239" to t
+display e(i) e(j) e(j + 1) e(k) e(k - 2)
+goback.
+--- out
+21231
+=== table-533 wide-argument: CALL with an element whose subscript is 4294967297 (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 3.
+ 03 z pic 9.
+01 i pic 9(10) value 4294967297.
+procedure division.
+move "1239" to t
+display "A"
+call "S" using e(i)
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 x pic 9.
+procedure division using x.
+display x
+goback.
+end program S.
+--- out
+A
+--- told
+a subscript of E is 4294967297, and has to be from 1 to 3
+=== table-534 argument-behind-table: CALL with an element whose subscript leads to the item behind the table (HRCDRHCDIR1H)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e pic 9 occurs 3.
+ 03 z pic 9.
+01 i pic 9 value 4.
+procedure division.
+move "1239" to t
+display "A"
+call "S" using e(i)
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 x pic 9.
+procedure division using x.
+display x
+goback.
+end program S.
+--- out
+A
+--- told
+a subscript of E is 4, and has to be from 1 to 3
+=== table-535 argument-in-outer-table: CALL with an element whose subscript leaves its row, but not the outermost table, and with the table: the parameter is the item behind the row's table (HRCDRHCDIR1H)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph unknown
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 r occurs 2.
+  05 c pic 9 occurs 3.
+  05 z pic 9.
+01 i pic 9 value 4.
+procedure division.
+move "12395678" to t
+call "S" using c(1 i) t
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 x pic 9.
+01 y pic x(8).
+procedure division using x y.
+move 7 to x
+display y
+goback.
+end program S.
+--- out
+12375678
+=== table-536 wide-count-json: JSON GENERATE of a group whose table DEPENDING ON has the count 4294967299, whose last 32 bits are 3 (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(10) value 4294967299.
+01 g.
+ 03 e pic 9 occurs 1 to 5 depending on n.
+01 d pic x(80).
+procedure division.
+display "A"
+json generate d from g
+display "B"
+goback.
+--- out
+A
+--- told
+the number of occurrences in G is 4294967299, and has to be from 0 to 5
+=== table-537 wide-count-all: FUNCTION SUM with ALL of a table whose count is 4294967299 (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 n pic 9(10) value 4294967299.
+01 g.
+ 03 e pic 9 occurs 1 to 5 depending on n.
+01 s pic 99.
+procedure division.
+display "A"
+compute s = function sum(e(all))
+display s
+goback.
+--- out
+A
+--- told
+E has 4294967299 occurrences for ALL, and has to have 1 to 5
+=== table-538 argument-in-outer-copied: CALL with only such an element, of which Java passes a copy (HRCDRHCDIR1H)
+--- status 0 dialect MF run yes compiled yes java wrong check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 r occurs 2.
+  05 c pic 9 occurs 3.
+  05 z pic 9.
+01 i pic 9 value 4.
+procedure division.
+move "12395678" to t
+call "S" using c(1 i)
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 x pic 9.
+procedure division using x.
+display x
+goback.
+end program S.
+--- out
+9
+=== table-539 argument-in-outer-moved: CALL with such an element and its subscript, which the called program changes (HRCDRHCDIR1H)
+--- status 0 dialect MF run yes compiled yes java wrong check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 r occurs 2.
+  05 c pic 9 occurs 3.
+  05 z pic 9.
+01 i pic 9 value 4.
+procedure division.
+move "12395678" to t
+call "S" using c(1 i) i
+display t
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 x pic 9.
+01 n pic 9.
+procedure division using x n.
+move 1 to n
+move 7 to x
+goback.
+end program S.
+--- out
+12375678

@@ -15,7 +15,7 @@ use cobaltite_semantics::{ItemId, Section};
 use crate::calls::set_places;
 use crate::data::{is_text, number_of_item, size_of};
 use crate::nest::Program;
-use crate::places::number_of;
+use crate::places::{literal, number_of};
 use crate::syntax::{error, Result};
 use crate::texts::quoted;
 use crate::{comments, Translator};
@@ -614,7 +614,11 @@ impl Translator<'_> {
         for (at, bytes) in self.cleared(group)?.iter().filter(|(at, _)| *at < start) {
             out.push(put((at + 1).to_string(), &bytes[..bytes.len().min(start - at)]));
         }
-        out.push(format!("Objects.checkIndex(count, {});", l.occurrences + 1));
+        let least = self.program.items[table].occurs.and_then(|o| o.min).unwrap_or(0);
+        let place = crate::encoded::quoted_text(&format!("the number of occurrences in {} is ", self.program.items[group].name.as_deref().unwrap_or("FILLER")));
+        out.push(format!("if (count < 0 || count > {}) {{", l.occurrences));
+        out.push(format!("    throw new IndexOutOfBoundsException({place} + count + \", and has to be from {least} to {}\");", l.occurrences));
+        out.push("}".into());
         out.push("for (int i = 0; i < count; i++) {".into());
         let one = self.cleared(table)?;
         out.extend(one.iter().map(|(at, bytes)| format!("    {}", put(format!("{} + {} * i", start + at + 1, l.size), bytes))));
@@ -628,6 +632,11 @@ impl Translator<'_> {
     fn starting(&self, item: ItemId, at: Option<usize>, bytes: &mut [u8]) -> Result<()> {
         let i = &self.program.items[item];
         let Some(own) = i.layout else { return Ok(()) };
+        // Also the bytes which SYNCHRONIZED leaves free, which can be filled (`Lowerer::slack_after`).
+        if let Some(there) = at.and_then(|a| self.ir.memory.get(a..a + bytes.len())) {
+            bytes.copy_from_slice(there);
+            return Ok(());
+        }
         let size = own.size.max(1) as usize;
         for (n, bytes) in bytes.chunks_exact_mut(size).take(own.occurrences as usize).enumerate() {
             let at = at.map(|a| a + n * size);
@@ -759,6 +768,7 @@ impl Translator<'_> {
 
     /// The `Cobol.Area` which has an item, and nothing else.
     pub fn area_of(&mut self, item: ItemId, p: &Place) -> Result<String> {
+        crate::lines::subscripts(self.method.lines.current, p);
         let items = &self.program.items;
         let i = &items[item];
         let (Some(own), None) = (i.layout, i.renames) else { return self.no(format!("CALL with {}", p.name)) };
@@ -787,8 +797,15 @@ impl Translator<'_> {
             let last = if i.occurs.is_some() { p.subscripts.last() } else { None };
             match last {
                 Some(s) => {
-                    let index = self.index(&s.value)?;
-                    let index = if index.contains(' ') { format!("({index})") } else { index };
+                    // The area only knows where what the item is in ends, and something else can be behind the table there. [MF] In a
+                    // table of tables, and with NOBOUND and NOBOUNDOPT, that may be reached (HRCDRHCDIR1H, HRCDRHCDIR1I): what it is in
+                    // is a part of the outermost table, or of the record.
+                    let reaches = s.within.is_some_and(|w| p.subscripts.len() > 1 || w.reach == cobaltite_runtime::statements::Reach::Record);
+                    let index = match (literal(&s.value), reaches) {
+                        (Some(_), _) => self.index(&s.value)?,
+                        (None, true) => self.reaching_occurrence(&s.value, s.max, own.size as usize, &p.name)?,
+                        (None, false) => self.checked_occurrence(&s.value, s.max, &p.name)?,
+                    };
                     format!("{code}.part({position} + {} * {index}, {})", own.size, own.size)
                 }
                 None if is_member && size == own.size as usize => code,

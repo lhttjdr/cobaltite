@@ -195,3 +195,13 @@ On a machine, in this order (`tools/dev/pool-run.sh <machine> <worktree> '<comma
 2. `COBALTITE_WRITE_CASES=1 cargo test --locked -p cobaltite-cli --test arithmetic_cases` writes design/cases/move-arithmetic.tsv; copy it back. Then the generated `Unspecified.java` and the options dumps of cobaltite-rules, as their tests say.
 3. `cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases --test call_cases --test file_cases --test guide_sqlerrd --test three_ways`
 4. `cargo test --locked --no-fail-fast -p cobaltite-rules -p cobaltite-runtime -p cobaltite-ir -p cobaltite-semantics -p cobaltite-interp -p cobaltite-java`
+
+## On f8c6d4dc7 (2026-12-29 13:01, tests running, not committed)
+
+- Worktree `../koopa-rs-t0922-t1045-joined`, branch `t0922-t1045-joined` (a temporary commit, to be amended when green). Machine i-0cf62056fb373ce80. This replaces the tree `../koopa-rs-t1045-on-295`.
+- Compiles without a warning. Arithmetic table: 458 of 463 rows were right at the first run in which programs ran.
+- **Found by running, corrected:**
+  - the registry took one scope for a point, URR061 has two (`MF, IBM`): every program ended. A point can have several scopes now, each known; tests in crates/cobaltite-rules/tests/unspecified.rs.
+  - `check.storage.shared` was never told: overlaps.rs compared the name of the verb with the `statement` node around it.
+  - NUM-478 expected 1258, which does not fit PIC 99 (size error, refused as undefined): now `a / 100 + a1`, 1224.
+- **For T1046:** NUM-492 to 495 (UNSTRING into an item and the element it numbers) are marked `wrong`, as places are found once at the start only with T1046. The test fails when they become right: whoever joins T1046 writes `right` and runs COBALTITE_WRITE_CASES=1. The held values have to stand before `Operation::Shares`.

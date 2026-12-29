@@ -25,7 +25,7 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 | `BY VALUE` | 二进制数据项、`COMP-1`、`COMP-2`、单个字符（包括国家字符）、`LENGTH OF`、最多 9 位的整数作为 4 字节、浮点字面量作为 `COMP-2` | 任何数字，作为去掉小数点的 8 字节整数：-1.25 传递为 -125。对 `COMP-3` 和 `DISPLAY` 数据项，只使用其中的最后 4 个字节。`COMP-1` 和 `COMP-2` 按原样传递。其他任何数据项按 `BY CONTENT` 传递 |
 | 形参 | 同样为 `BY VALUE`，大小和种类相同 | 同样为 `BY VALUE`，且为 `COMP-5`（可以更短），或相同的 `COMP-1` 或 `COMP-2` |
 | `BY REFERENCE` 或 `BY CONTENT` 的数值字面量 | 拒绝 | 4 字节的 `COMP-5` 数据项，有小数或更大时为 8 字节 |
-| `CALL ... RETURNING` | 另一程序头部中 `RETURNING` 之后的数据项，其描述须相同 | 另一程序的 `RETURN-CODE` |
+| `CALL ... RETURNING` | 另一程序头部中 `RETURNING` 之后的数据项，其描述须相同。它按 `MOVE` 的规则返回（Enterprise COBOL 6.5，第 332 页），所以编辑数据项会再编辑一次 | 另一程序的 `RETURN-CODE` |
 | 程序改变了该数据项的下标时 | 程序返回时下标所指的元素：值按 `MOVE` 的规则传送，下标和长度 “evaluated immediately before the data is moved into that receiving field”（Enterprise COBOL 6.4 Language Reference 第 323 页和第 401 页） | 程序返回时下标所指的元素 |
 | 头部中的 `RETURNING` | 在被调用且非嵌套的程序中 | 拒绝：cobc 不为该数据项分配存储，使用它会导致崩溃 |
 
@@ -562,7 +562,7 @@ cobc 的某些选项是规则，由 `--rules` 和项目的 `rules` 给出：
 
 GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000`、`cobol85`、`cobol2002`、`cobol2014`、`gcos`、`ibm`、`mf`、`mvs`、`realia`、`rm`，以及与不带该选项相同的 `default`），就是 3.2 的 `cobc --list-reserved` 在使用它们时给出的单词，不含它所说的上下文相关的单词。不支持自己文件中的列表。`[names.words]` 修改列表中的单词。GnuCOBOL 保留而这些列表不保留的单词，在源程序声明它之处是名称；作为关键字使用时，严格模式会报告它，因为此时 cobc 什么都编译不了。带 `OVERRIDE` 的 `$SET` 所释放的单词在那里不予考虑。`names.reserved-words` 对其他方言会被拒绝，`[names.words]` 则对 GnuCOBOL 和 Micro Focus 以外的方言会被拒绝；Micro Focus 也用指令改变其保留字（参见[源程序中的选项](options.md#源程序中的选项)）。
 
-使用 `intrinsics` 时，内部函数的名称不带 `FUNCTION` 即表示该函数，即使有数据项同名也是如此。`check` 认识它；`run` 和 `java` 拒绝这样的函数，就像它们拒绝 `REPOSITORY` 中的 `FUNCTION ALL INTRINSIC` 一样。
+使用 `intrinsics` 时，内部函数的名称不带 `FUNCTION` 即表示该函数，即使有数据项同名也是如此。`check` 认识它；`run` 和 `java` 拒绝这样的函数，就像它们拒绝 `REPOSITORY` 中的 `FUNCTION ALL INTRINSIC` 一样；后者只有 `--dialect MF` 会执行。
 
 不带选项时，cobc 3.2 还会做以下事情，我们在 `--dialect GC` 下也这样做：
 
@@ -576,6 +576,10 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 ## Micro Focus 中不存在的文件
 
 使用指令 `OPTIONAL-FILE`（默认，HRCDRHCDIR4W）时，`OPEN I-O` 和 `OPEN EXTEND` 把文件当作 `OPTIONAL`，除非它是 `NOT OPTIONAL`（HRLHLHPDFA07 中的 `OPEN`）：不存在的文件会被创建，状态为 05，即 `OPTIONAL` 文件原本不存在时的状态。顺序文件、行顺序文件、相对文件和索引文件都是如此。对 IBM 和 GnuCOBOL，只有带 `OPTIONAL` 的文件会被创建，其他文件给出 35。使用 `NOOPTIONAL-FILE` 时，两者都给出 35，由 `RM` 设定该指令时也一样（BKCGCGRMCIS002F015，Enterprise Developer 2.3 Update 1）。
+
+## 文件未打开时长度无效的记录
+
+记录长度无效，同时文件没有为该语句打开，或 `REWRITE` 之前没有读过记录时，`WRITE` 或 `REWRITE` 有两种可能的状态。在 GnuCOBOL 中取文件的状态 48、49 或 43，与 `cobc` 3.2 相同。在其他所有方言中这是点 `UFI056`，默认在该语句处拒绝；`unguaranteed` 与 GnuCOBOL 相同（[evidence](../../evidence/README.md#state-before-length)）。
 
 ## IBM 中文件的环境变量
 

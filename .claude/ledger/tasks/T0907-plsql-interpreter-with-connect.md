@@ -11,8 +11,8 @@ depends: [T0659, T0906]
 claims: [cobaltite-plsql, cobaltite-plsql-base, crates/cobaltite-description/src/sql/interpreted.rs]
 size: M
 estimate_h: 4
-actual_min: 271
-progress: 90
+actual_min: 277
+progress: 95
 updated: 2026-12-29
 ---
 
@@ -21,6 +21,7 @@ updated: 2026-12-29
 Defects 5, 6, 7, 8 and 11 of T0873 (task file, by number, with programs), all with `plsql = "interpreter"` and `connect`. 5 and 8 leave wrong data in the database: first. Each is compared with `plsql = "database"` on Oracle Database Free. Also: messages of cobaltite-plsql contain ids of ledger tasks; take them out.
 
 ## Time
+- 2026-12-29 12:40 → 13:18 procobol-engineer (compile and tests of the six, about 6 min for each)
 - 2026-12-29 12:27 → 12:42 procobol-engineer (the join of the six, about 3 min for each)
 - 2026-12-29 03:06 → 03:18 procobol-engineer
 - 2026-12-29 03:28 → 05:32 procobol-engineer (T0906 beside it until 03:50)
@@ -68,6 +69,7 @@ Interpreter with `connect`, unless said. "As database" = what `plsql = "database
 Java: the interpreter is not there; does not apply.
 
 ## Log
+- 2026-12-29 13:18: compiles without warnings, also with the feature oracle; corrections in 40b15461a. Without a database: rules, parser, semantics, golden full, plsql, unspecified, graph and json (names with sql, password), compile (REF DATA) green; interp sql 422/426, java sql 458/462, description 98/99, compile examples_of_openesql red: all of the base, corrected uncommitted in koopa-rs-t0971-check. No Oracle run yet: after the rebase.
 - 2026-12-29 12:42: in one tree with the others, commits b4e03e846, b3c2f7caf, 31f96b6f9 (T1051 and T1053: a0d4f0860) in t0907-to-t0665-295, on a snapshot of koopa-rs-t0971-check. Not compiled, no test ran: waits for the first SQL tree.
 - 2026-12-29 03:16 Measured on Oracle Database Free 23.26.4 by JDBC (scratch `t0907/P.java`, `j.log`): a failed block or CALL undoes what it did since its start or its last COMMIT/ROLLBACK, also a block of EXECUTE IMMEDIATE which the outer block handles; a local subprogram and the rows before the missing element of a handled FORALL stay; SAVEPOINT and a block without DML do not begin a transaction (SET TRANSACTION after them runs). CREATE and DROP commit, also with ORA-00955, ORA-04043 and errors of compilation, but not ORA-04050 (no name). Invalid unit: CALL ORA-06575, block PLS-00905, invalid package body ORA-04063. DBMS_SQL.PARSE of `BEGIN name; END;`: PLS-00201 only for a name which is not there. Territory: formats, numeric characters, currency and D differ (JAPAN RR-MM-DD, GERMANY DD.MM.RR and `,.`). No code yet.
 - 2026-12-29 03:18 Paused: the review of T0906 first.

@@ -70,6 +70,7 @@ COBOL を Java にどう変換するかを、`crates/cobaltite-java` を変更�
   - インタプリタが検査するところ（インタプリタの `unknown.rs` と `strings.rs`）では Java も検査します。データ項目を読む文の前（`Cobol.known`）、条件の中、そして STRING、UNSTRING、INSPECT、TRIM が比較や区切りをするところです。メッセージはインタプリタと同じくデータ項目の名前を示します；
   - SQL 側はこれらの文字を値の分からない範囲として扱い、PART 付きの部分テキストに使います；
   - これらの検査があるのはパラメータを持つ最初のプログラムだけで、ほかのプログラムの翻訳は変わりません。
+  記述がないとき、最初のプログラムにはパラメータが 1 つもありません。`main` がそれを `argumentsGiven` に入れ、実行はパラメータを使う文または比較の位置で `P is used, but the program was called without it` を出して終わります（HRLHLHPDF620S001）。`STRING` のように翻訳に検査がないところでは、`main` が最初の文の前に `not supported in Java: P, which the program was called without, is used where Java does not find whether control gets to it` で実行を拒否します。プログラムのクラスを自分で呼ぶ Java のコードには影響しません。テスト：`crates/cobaltite-java/tests/refused_when_run.rs`。
   テスト：`cases.rs` の `text_known_in_part`。
 - Java は当面 `plsql = "interpreter"` を拒否し続けます。データベースと記述の応答（`"database"` と `"mock"`）は Java でも PL/SQL のブロックを実行し、PL/SQL のインタープリターは任意で二番目のものです。
 
@@ -254,7 +255,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - **厳密な結果を持たない関数**（`SQRT` など）は `Functions.java` にあり、インタプリタが GnuCOBOL について持つ桁を使います：最大 96 桁で、`elementary.rs` と同じように計算します。`HexFloat` も同じ級数を使い、自分の桁に丸めます。
 - **べき乗**で指数が整数リテラルでないものは、GnuCOBOL では `Functions.power` です。整数の指数では全桁を、それ以外では関数の桁を使います。`exact.rs` と同じです。負の数の小数を含むべき乗は `Functions.NoPower` であり、ゼロ除算と同じように捕捉されます。`ON SIZE ERROR` がある場合、文は `try` の中にあります（`compute_parts_checked`）。0 の 0 乗は 1 として格納しますが、そこではやはりサイズエラーです：そのとき `Functions.power` は `Functions.zeroPower` を設定し、文は事前にそれを false にします。
 - **添字 ALL** はすべての出現のストリームで、関数のために配列にします（`functions.rs` の `every`）。
-  - IBM では、合計の各段階は、最大桁数（30）から引数の小数桁を除いた桁数より多くの整数桁を持ちません。インタプリタと同じです。合計や範囲がそれより多くの桁を持ちうる場合、`HexFloat.limitedSum` と `HexFloat.limited` が `HexFloat.SizeError` を投げるので、`ON SIZE ERROR` は `try` の中にあります。
+  - IBM では、合計の各段階は、最大桁数（30）から引数の小数桁を除いた桁数より多くの整数桁を持ちません。インタプリタと同じです。合計や範囲がそれより多くの桁を持ちうる場合、`HexFloat.carriedSum` と `HexFloat.carried` が先頭の桁を切り捨て、警告を出します（[影響](../using/other-results.md#30-桁を超える途中の結果)）。
   - IBM では、それ以外の引数はほかの場所と同じく、各段階の桁で計算します。
   - IBM が関数を浮動小数点で計算する場合（浮動小数点のデータ項目や、`MEAN` などの場合）、それは `HexFloat[]` です（`hexadecimal.rs` の `every_hexadecimal`、`all_arguments`）。
 - **数値を返す関数の DISPLAY** は、GnuCOBOL と同じように `Cobol.shownComputed` で表示します：それを収める余地のある 2 進数の桁、または必要なだけの桁です。`MAX`、`MIN`、`MEDIAN` は、それが該当する引数を表示します。添字 ALL が表すものも同様です：`shown_arguments` は、各引数について `DISPLAY` が示すものの `String[]` を作り、そこでは出現の経路がデータ項目の代わりになります（`occurrence`）。`MEDIAN` がそうなるのは引数の数が奇数の場合だけで、同じ値の最初のものです（`Functions.shownMedian`）。
@@ -278,7 +279,8 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 ### 制御の流れ
 
 - **PERFORM と GO TO：** 実行（PERFORM）されるだけの段落はメソッドです。単なる早期リターンでないジャンプがある場合、メソッドは次の段落を返し、ループがそれで続きます。
-- **戻る前に再び実行される PERFORM** は、Java では GnuCOBOL での動作と同じことをします。インタプリタは Enterprise COBOL と同じように動作します。注記（`AGAIN`）がそれを知らせます。
+- **戻る前に再び実行される PERFORM** は、Java では GnuCOBOL と同じく、それぞれ自分の場所に戻ります。Micro Focus、GnuCOBOL、ISO:1985 では、インタプリタも同じです。ほかの方言では、インタプリタは Enterprise COBOL と同じように動作し、注記（`AGAIN`）がその違いを知らせます。
+- **`--rules GC,GC+IBM` と `GC,GC+MVS` では**、有効な PERFORM のどれの終わりでも戻ります。最も内側以外の終わりに来うるプログラムでは、`Cobol.AnyEnd` が有効な PERFORM を持ち、例外 `Cobol.CameBack` が、戻る PERFORM のところまでメソッドを抜けます。ほかのプログラムでは、PERFORM は上のとおりの呼び出しです。
 - **AFTER のある PERFORM WITH TEST AFTER VARYING** は `while (true)` で、最後に最も内側の項目から検査し、`continue` で続けます（`perform_varying_after`）。
 - **`SEARCH`** は、インタプリタと同じく（`cobaltite-ir/src/searching.rs`）`while (true)` のループです。索引が開始時の出現回数を超えると `AT END`、各 `WHEN` を順に調べ、そのあと索引と `VARYING` の項目が進みます。`SEARCH ALL` は `low` と `high` で表の残りをキーごとに半分にします。`WHEN` の中の `EXIT PERFORM` はラベルでインラインの `PERFORM` を抜けます。
 - **ALTER** は、変える `GO TO` のある段落のフィールドに段落の定数を入れます。フィールドが `null` なら最初の行き先です。`GO TO` はそれが `null` でなければほかのジャンプと同じくそれを返し、名前のない `GO TO` はそれまで何もしません（`procedures.rs`）。
@@ -294,7 +296,9 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - UNIX ではシステムが下位 8 ビットだけを残します。300 は 44 になります。
   - 終了コードが 0 でない場合、テストはそれをプログラムの表示の後に書きます（`tests/common/mod.rs` の `with_code`）。そのため、インタプリターとのどの比較も終了コードを比べます。ケースは `design/cases/calls.tsv` にあります。
 - **リテラル付きの STOP** は `Cobol.pause(text)` です。インタプリターと同じく、テキストを表示して標準入力の 1 行を待ちます（IBM SC27-8713-03、457 ページ：リテラルはオペレーターに伝えられ、オペレーターの介入の後に続きます）。入力の記述（`COBALTITE_INPUT`）があるときはすぐに続けます。これはインタプリターで `accept = "standard-input"` のない記述と同じです。`main` はプログラムの開始前に記述を読み、このキーはそこで、何も実行しないうちに拒否します。別に翻訳して、その `main` を通らずに（Java のコードなどから）始めたプログラムは、最初の文の前に記述を読みます（`Cobol.describe`、テスト `stop_with_a_literal`）。画面を使う実行では拒否します。Java には画面がありません。
-- **実行時エラー** はインタプリターと同じくどこで起きたかを伝え、標準エラーに `<ファイル>:<行>:<桁>: <テキスト>` を出して、プログラムはコード 3 で終わります。各クラスにはフィールド `COBOL_LINES` があり、Java ソースの行ごとに、その翻訳元の COBOL 文の位置を与えます（ファイル名は `cobaltite java` に与えたもの、コピーブックはプログラムのフォルダーからの相対パス）。`main` が例外を捕らえ、`Cobol.failed` がその中で翻訳されたクラスの最初のフレームを探します。クラスライブラリーが起動したプログラムやメソッドが最初の文の前に失敗したときは、クラスライブラリーを呼び出した文を伝えます。
+- **実行時エラー** はインタプリターと同じくどこで起きたかを伝え、標準エラーに `<ファイル>:<行>:<桁>: <テキスト>` を出して、プログラムはコード 3 で終わります。各クラスにはフィールド `COBOL_LINES` があり、Java ソースの行ごとに、その翻訳元の COBOL 文の位置を与えます（ファイル名は `cobaltite java` に与えたもの、コピーブックはプログラムのフォルダーからの相対パス）。`main` が例外を捕らえ、`Cobol.failed` がその中で翻訳されたクラスの最初のフレームを探します。クラスライブラリーが起動したプログラムやメソッドが最初の文の前に失敗したときは、クラスライブラリーを呼び出した文を伝えます。ゼロ除算、表の範囲外の添え字、項目の範囲外の部分参照は、見つけるのが Java のライブラリーでも、文言はインタプリターと同じです：フィールド `COBOL_SUBSCRIPTS` に、各文の添え字付きの項目があります。1 つの文に大きさが同じで添え字の異なる表が複数あるときは、メッセージはそのすべてを挙げます（`a subscript of A or B is 4`）。`int` より桁が多くなりうる添え字、位置、反復回数は、`int` にする前に調べる（`Cobol.occurrence`、`Cobol.position`）ので、4294967297 が 1 とみなされることはありません。位置のメッセージだけは Java 独自の文言です。
+  - 文の一部で起きたエラーは、その部分の位置を持ちます。その部分は Java ソースで独立した行になります：`SEARCH` と `EVALUATE` の `WHEN`、`SORT` と `MERGE` のファイルです。
+  - プログラムが返したものを `CALL` が受け取れないときは、到達した `GOBACK` または `EXIT PROGRAM` の位置になります。別のソースにあっても同じです。それが起こりうるプログラムだけが、位置をフィールド `leftAt` に持ちます。文の終わりまで進んだプログラムでは、その最後の文字の位置になります。
 
 ### プログラムと呼び出し
 
@@ -373,6 +377,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
   - クラスライブラリがプログラムに返すクラス名（`className`、`description`、`display`、`Name`）と `whatdidntIUnderstand` のメッセージは、インタプリターと同じく UTF-8 ではなくソースのエンコーディングです。`bytesForPeople` は cobaltite-runtime の `text_in_encoding` と同じように文字を符号化し（EUC-JP では JIS X 0212 を書きません）、コードが一つに決まらない文字は同じメッセージで拒否します（テスト `class_names_in_the_encoding_of_the_source_clbase06`）。
   - `tests/messages_in_source_encoding.rs` は、ほかの箇所ごとにプログラムを Shift_JIS で Java とインタプリターで動かします。EXTERNAL レコード、入口点、ポインター、FREE、READ の後の未定義のバイト、不明なパラメーター、CALL のシステム領域です。アドレスのない LINKAGE のレコードの項目を、そのアドレスを取るプログラムに渡すと、インタプリターと同じくレコードの名前で拒否します。システム領域で返されたものの型と用途を持たない RETURNING の項目は、インタプリターと同じく RETURN-CODE または GIVING の項目を名指しします（以前は「the system area」）。
   - 呼ばれるプログラムのオブジェクトの変数は、名前に大文字小文字がないとき（`副`）、クラスと同じ名前にしません。クラスを隠していたためです。
+  - 変換後のコードやそのランタイムが単純名で使う Java のクラスと同じ名前になるクラスには、番号が付きます。プログラム `SHORT` は `Short2` で、`String2`、`BigDecimal2` も同様です。集団項目のクラスと、項目 `JAVA` のフィールドも同じです（テスト `programs_and_groups_named_as_classes_of_java`）。
 - UNIX では ASCII を超えるファイル名はプログラムのバイトのままファイルシステムに渡ります。Java はパスを文字でしか渡せず、JVM がファイル名のエンコーディング（`sun.jnu.encoding`）でバイトにします。ファイル名のマッピングの後、`CobolFile` は名前のうちそのままファイルシステムに渡る各部分を確かめます。JVM がそこからプログラムのバイトを作れなければ拒否します（UTF-8 の JVM で動く Shift_JIS のプログラムなど）。そのエンコーディングのロケールで Java を動かしてください。Windows では名前は文字のまま渡ります。どちらになるかは動かすマシンで決まり、ルールの `platform` では決まりません。環境変数がマッピングする要素は関係ありません。`dd_フォルダ` を ASCII のパスにすれば、`フォルダ/a.txt` はどの JVM でも開けます。
 - ISO-2022-JP で読むプログラムの ASCII を超えるリテラルのファイル名は、プログラムを変換するとき、動かす前に拒否されます。その漢字は ESC $ B の後の ASCII のバイトで（WHATWG Encoding Standard 12.2.1）、`Cobol.nameOf` は読めません。インタープリターはそのバイトをファイルシステムに渡し、JVM が作る UTF-8 は渡しません。テスト `assign_file_names_in_iso_2022_jp_refused_bkfhfhnameu002`（crates/cobaltite-java/tests/names_in_source_encoding.rs）。
 - OPEN と SORT の `USING`、`GIVING` はこのようにファイル名を渡します。ファイルの場所を与える環境変数（`dd_`、`DD_`、`COBDATA`）の値は、UNIX でそのエンコーディングの文字でないバイトがあれば拒否します。JVM はそれを U+FFFD として持ち、別のバイトを渡すからです。
@@ -465,12 +470,12 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - **`PICTURE` を超える値を持つ `BINARY`** は、インタープリターと同じく全バイトの数値になります。Micro Focus の `TRUNC`（HRCDRHCDIR73）と IBM の `TRUNC(STD)` は格納時に桁を切り捨て、読み取り時には切り捨てません。
   - 数値の格納以外の方法で設定されうる項目だけが、バイトに基づく型と範囲を持ちます（`filled.rs`、`Program::filled`）。このとき `9(9) COMP` は `long`、`9(18) COMP` は `BigDecimal` です。ほかの項目は `PICTURE` に基づくままです。
   - 対象は、`REDEFINES` や `RENAMES` のある項目、文字を受け取る集団の中の項目、読み込まれるレコードの中の項目、`EXTERNAL` の項目、ポインターが指しうる項目、`LINKAGE SECTION` の項目、`BY REFERENCE` で渡す項目、`RETURNING` の後の項目、`VALUE` がなく設定前に使われうる項目です。
-  - IBM の規則では、中間結果の桁数は `PICTURE` で決まります。それを超えると桁あふれです。`ON SIZE ERROR` があれば事前に検査し（`size_tests`）、なければ実行が終わります（`HexFloat.limited`）。このような項目の `ABS`、`MAX`、`MIN` などの関数でも、`SUM` と `RANGE` の各段階でも同じです（`limited_steps`）。
+  - IBM の規則では、中間結果の桁数は `PICTURE` で決まります。それを超えると桁あふれです。`ON SIZE ERROR` があれば事前に検査し（`size_tests`）、なければ実行が終わります（`HexFloat.limited`）。このような項目の `ABS`、`MAX`、`MIN` などの関数でも同じです。段階の桁数が上限（30 または 31）に達しているときは、超えても桁あふれではありません。`HexFloat.carried` が先頭の桁を切り捨てます（`cuts_digits`）。`SUM` と `RANGE` の各段階も同じです（`limited_steps`）。
   - Micro Focus の `ARITHMETIC"OSVS"` と `"VSC2"`（HRCDRHCDIR1A）では、このとき何も格納せずに実行を続けます。項目による除算も含む場合は `try` で順序を保ち、先に起きたゼロ除算だけが実行を終わらせます。そこでは、`SUM` と `RANGE` の途中の桁数が多すぎうる場合、`ON SIZE ERROR` がなければ翻訳を拒否します。
   - 8 バイトを超える `BINARY (n)`（HRLHLHPDF40Q）は `BigDecimal` です。符号なしの 16 バイトで最上位ビットが 1 の数値は、インタープリターと同じく読み取り時に実行を終わらせます（[意味規則](../execution/semantic-rules.md)を参照）。そのため、このような `COMP-5` の項目は常に領域に置かれ（`find_areas`）、`BINARY` の項目は `CALL` がそのバイトを設定しうる場合に置かれます。`CALL` は文字を渡すだけで、数値としては読み取りません。
   - Micro Focus の 19 から 38 桁の `COMP`、`COMP-5`、`COMP-X` と、`X(9)` から `X(16)` も同じです（HRLHLHCLANU935、HRLHLHCLANU943。テスト `binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943`）。
   - `TALLYING` のカウンターに収まらなければ実行が終わります（`counting_range`）。`COMP` と Micro Focus の `COMP-5`（HRLHLHCLANU943）は `PICTURE` まで、IBM と GnuCOBOL の `COMP-5` はバイトまでです。
-  - `POINTER` と `GO TO DEPENDING ON` はこのような項目を受け付けます。`int` でない数値は位置でも手続きの番号でもなく（`Cobol.intOrZero`）、ポインターはそのまま残ります。添字に使うと実行が終わります（`Math.toIntExact`）。`int` より桁の多いほかの `POINTER`（`PIC 9(12)` など）も同じです（`tests/programs.rs` のテスト `pointers_of_twelve_digits`）。
+  - `POINTER` と `GO TO DEPENDING ON` はこのような項目を受け付けます。`int` でない数値は位置でも手続きの番号でもなく（`Cobol.intOrZero`）、ポインターはそのまま残ります。添字に使うと実行が終わります（`Cobol.occurrence`）。`int` より桁の多いほかの `POINTER`（`PIC 9(12)` など）も同じです（`tests/programs.rs` のテスト `pointers_of_twelve_digits`）。
   - `CALL` の `RETURNING` が受け取る数は、インタープリターと同じく `MOVE` として格納するので、大きすぎる数は `PICTURE` で切られます（`calls.rs` の `take_returned`、テスト `filled_in_other_ways_hrcdrhcdir73`）。
   - 別々に翻訳したプログラムは互いを呼び出しません（与えたプログラムにないリテラル名の `CALL` を参照）。そのため、USQ097 のレベルが異なるクラスの間でこのような項目が渡ることはありません。
   - テスト：`tests/filled_binaries.rs`。
@@ -514,7 +519,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <ブロック、:
 - **レコードより文字数の多い `RECORD CONTAINS`**（`has_longer_area`）：レコードは句と同じ長さの `Cobol.Area` で、インタプリターの記憶域と同じです。最初のレコードの後のバイトは、初めはインタプリターと同じです。すべてのレコードが句の長さのとき（IBM と、`RECMODE"F"` の Micro Focus）、短いレコードの `WRITE` と `REWRITE` は領域全体をファイルに書きます。これがある `SORT` ファイルはまだ拒否します。
 - **`EXTERNAL`** のレコードは領域で、その記憶域は `Cobol.external(record, name, size, program, canBeShorter)` が与えます。最初のプログラムがバイト 0 で作り、ほかのプログラムは長さが許す限り同じものを受け取ります。それを長く（規則が許さないときは短く）記述したプログラムは、最初に呼ばれたとき、何も実行せずにインタプリターと同じメッセージで実行を終えます（`the EXTERNAL record 共有 has 6 bytes in 副, but 4 bytes in the program before`）。そのオブジェクトはこのときクラスの初期化で作られ、`main` は `ExceptionInInitializerError` の中の失敗を伝えます（`Cobol.failed`）。まだ呼ばれていないプログラムの `CANCEL` は、インタプリターと同じく何もせず、そのクラスにも触れません（`Cobol.isLoaded`）。`EXTERNAL` ファイルは一つの `CobolFile` で、`CobolFile.external(name, () -> ...)` が最初のプログラムのために作ります。各プログラムはそれでも自分の `FILE STATUS` を設定し、自分の宣言部分を持ちます。
 - **`LINAGE`**：`OPEN` と `WRITE` の前に毎回、ファイルはその時点の句の値 `f.paged(lines, footing, top, bottom)` を受け取り、ランタイムの `write_on_page` と同じくページと `LINAGE-COUNTER`（`f.linageCounter()`）を自分で持ちます。`END-OF-PAGE` 付きの `WRITE` はその後に `f.isAtEndOfPage()` を調べ、エラーがなくページの終わりに達しなかった `WRITE` のあとに `NOT END-OF-PAGE` が来ます。
-- **ファイルのエラーの宣言部分**は、クラス `CobolFile.Declarative` のフィールドで、その節を実行します。文は、プログラムがそのファイルのために持つ宣言部分をファイルに指示します：`f.declaring(errors).openInput()`。`f.declare()` はそのとき必要なもの、つまりファイルを開いたモードに対する最初のものを実行します。実行した場合、文の残りは省かれます：`if (!f.declare()) { ... }`。`unexpected()` は、文にそのための指定がないので、ファイルの終わりや無効なキーがエラーであることを示します。ファイルを持つプログラムを囲むプログラムの `USE GLOBAL` のものは、そのプログラムのクラスのフィールドで、そのクラスはこのプログラムのクラスを囲んでいます：`Outer.this.errUse`。
+- **ファイルのエラーの宣言部分**は、クラス `CobolFile.Declarative` のフィールドで、その節を実行します。文は、プログラムがそのファイルのために持つ宣言部分をファイルに指示します：`f.declaring(errors).openInput()`。`f.declare()` はそのとき必要なもの、つまりファイルを開いたモードに対する最初のものを実行します。実行した場合、文の残りは省かれます：`if (!f.declare()) { ... }`。`unexpected()` は、文にそのための指定がないので、ファイルの終わりや無効なキーがエラーであることを示します。ファイルを持つプログラムを囲むプログラムの `USE GLOBAL` のものは、そのプログラムのクラスのフィールドで、そのクラスはこのプログラムのクラスを囲んでいます：`Outer.this.errUse`。Micro Focus 以外のすべての方言では `Outer.this.errUse.apart()` で、自分の PERFORM と `TIMES` の回数を持ちます。
 - **SORT** は `CobolSort`（`sorting.rs`）で、メモリ上のリストです。各キーは、レコードのテキストから自分の部分を取り出す比較子です。ゾーン形式の数はインタプリタと同じ読み方で読みます（`Cobol.fromZoned`）。文字が数字でないときも同じで、規則 `run.invalid-zoned` により、GnuCOBOL では各文字の最後の 4 ビットを取り、その他ではプログラムが終わります（Micro Focus ではエラー 163）。プログラムの main メソッドがこの規則に従って `Cobol.readsLowBits` と `Cobol.stopsWith163` を設定します。レコードの長さが異なる場合、各レコードは自分に属する末尾の空白を保持しますが、GnuCOBOL の規則（`asGnuCobol`）では、すべて領域と同じ長さです。
 - **報告書**（`reports.rs`）：IR は報告書の文を他の操作から作り、どの項目にも属さない場所（`ReportStorage`）を使います。LINE-COUNTER、PAGE-COUNTER、SUM のカウンタ、コントロールについて分かっていることはフィールドです。印刷される各行は `Cobol.Area` で、その項目は領域の項目と同じようにメソッドを持ちます。IR の各ルーチン（グループを印刷するものなど）はメソッドです。制御が戻る場合、そのブロックはループ内の `switch` の case になり、そうでなければ順に並びます。`CobolFile.print` と `printPage` は、インタプリタと同じように行を印刷し、次のページに進みます。
 

@@ -511,14 +511,40 @@ final class HexFloat implements Comparable<HexFloat> {
         return value;
     }
 
+    private static boolean toldCut;
+
     /**
-     * The sum of the numbers for the subscript ALL by the rules of IBM, which computes each step with no more than so
-     * many digits before the point.
+     * What an intermediate result carries which has room for {@code most} digits, as many as there can be, and {@code digits}
+     * of them before the point: without its first digits if it has more, which is told once, as `decimal::carried` of
+     * cobaltite-runtime.
      */
+    static BigDecimal carried(BigDecimal value, int digits, int most) {
+        BigDecimal unit = BigDecimal.TEN.pow(digits);
+        if (value.abs().compareTo(unit) < 0) {
+            return value;
+        }
+        if (!toldCut) {
+            toldCut = true;
+            System.err.println("warning: an intermediate result has more than " + most
+                + " digits: its first digits are cut off (\"Intermediate results and arithmetic precision\" in the Enterprise COBOL Programming Guide)");
+        }
+        return value.remainder(unit);
+    }
+
+    /** The sum of the numbers for the subscript ALL, where each step has no more than so many digits before the point. */
     static BigDecimal limitedSum(int digits, BigDecimal... all) {
         BigDecimal sum = all[0];
         for (int i = 1; i < all.length; i++) {
             sum = limited(sum.add(all[i]), digits);
+        }
+        return sum;
+    }
+
+    /** The same by the rules of IBM, where a step with more digits loses the first ones. */
+    static BigDecimal carriedSum(int digits, int most, BigDecimal... all) {
+        BigDecimal sum = all[0];
+        for (int i = 1; i < all.length; i++) {
+            sum = carried(sum.add(all[i]), digits, most);
         }
         return sum;
     }

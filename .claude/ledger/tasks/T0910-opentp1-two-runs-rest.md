@@ -2,17 +2,17 @@
 id: T0910
 title: OpenTP1 - four small points left from the review of two runs on one file
 short: OpenTP1 双进程文件收尾
-state: review
+state: ready-to-merge
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0910-dam-small
-branch: t0910-dam-small
+branch: detached 28b8e5d73 on b294-fix-rest f8c6d4dc7
 depends: [T0670, T0675]
 claims: [crates/cobaltite-description/src/opentp1/data.rs, crates/cobaltite-interp/src/files.rs, crates/cobaltite-runtime/src/keyed.rs, design/opentp1-files.md]
 size: S
 estimate_h: 2
 actual_min: 8
-commits: [2c0ce5f78, 1d051d3fa]
+commits: [2c0ce5f78, 1d051d3fa, 28b8e5d73]
 progress: 95
 ---
 
@@ -35,6 +35,7 @@ Done: tests, precheck, committed.
 - 2026-12-29 11:05 procobol-engineer: code of all five points in bf049e5f4, detached in the worktree, not compiled (javac of the runtime and precheck text pass). Waits for a machine.
 - 2026-12-29 11:22 procobol-engineer: 2c0ce5f78 replaces bf049e5f4, whose test of UFI037 made a program while the file was held (red). Run at the tip ca5b7b30b: rules, runtime, description, opentp1, two_runs, two_runs_sequences, 0 failed (of two_runs the corrected test again). Not run: cobaltite-java, cobaltite-interp.
 - 2026-12-29 11:28 procobol-engineer: 1d051d3fa, the note of review 1: `copy_beside` removes a left .new first, with a test. Not compiled: to run cobaltite-description files_beside_a_table_have_its_mode, cobaltite-cli opentp1.
+- 2026-12-29 13:18 procobol-engineer: 28b8e5d73, one commit with T0910, T0935 and T1101 on f8c6d4dc7. Common run: check without warnings, named tests, control-flow table (247), opentp1 106, two_runs 92, three_ways 11 (1 ignored) green; precheck ok. Not run: NIST.
 
 ## Result
 

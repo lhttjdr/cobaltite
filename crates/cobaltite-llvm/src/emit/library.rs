@@ -1,7 +1,7 @@
 //! [MF] CALL of the routines of the run-time library which are executed (`cobaltite_native::library`;
 //! design/mf-library-text-logic.md).
 
-use cobaltite_ir::{Argument, BlockId, Passing, Returning};
+use cobaltite_ir::{undefined, Argument, BlockId, Passing, Place, Returning};
 use cobaltite_native::library::{LibraryMeta, RefusedRoutine};
 use cobaltite_rules::libraries::{all_executed, executed, Library};
 
@@ -11,7 +11,7 @@ use super::Gen;
 pub(super) const DECLARATIONS: &str = "\
 %library.argument = type { ptr, i64, i64, i32, i32 }
 declare zeroext i1 @cbl_library_is(ptr, i32, i32, ptr, i64)
-declare void @cbl_library_call(ptr, i32, ptr, i64, ptr, i64, ptr, i64, i32, i1 zeroext)
+declare void @cbl_library_call(ptr, i32, i32, ptr, i64, ptr, i64, ptr, i64, i32, i1 zeroext)
 ";
 
 impl Gen<'_> {
@@ -31,8 +31,15 @@ impl Gen<'_> {
         if program.library != Some(Library::MicroFocus) || literal.is_some_and(|n| executed(program.library, n).is_none()) {
             return;
         }
+        let is_followed = |p: &Place| program.follows_statuses && undefined::is_watched(program, p);
+        let follows_status = match returning {
+            Some(Returning::Item(to)) => is_followed(to),
+            Some(Returning::Nothing) => false,
+            None => is_followed(&program.return_code),
+        };
+        let follows_arguments = arguments.iter().map(|a| !matches!(a.passing, Passing::Omitted) && !a.is_copy && is_followed(&a.place)).collect();
         let refused = all_executed().iter().filter_map(|e| Some((e.routine.name.to_string(), cobaltite_ir::library::refused_call(program, e, arguments, returning)?)));
-        let meta = LibraryMeta { refused: refused.collect() };
+        let meta = LibraryMeta { refused: refused.collect(), follows_status, follows_arguments };
         // No routine has such arguments: the run ends at the CALL if it is one, and none is executed.
         let is_never = meta.refused.len() == all_executed().len();
         let index = self.t.meta.library.len();
@@ -84,7 +91,7 @@ impl Gen<'_> {
                 (status, code.size.to_string(), self.t.kind(&code.kind), true)
             }
         };
-        self.line(format!("call void @cbl_library_call(ptr %ctx, i32 {caller}, ptr {name}, i64 {length}, ptr {all}, i64 {count}, ptr {status}, i64 {size}, i32 {kind}, i1 zeroext {is_code})"));
+        self.line(format!("call void @cbl_library_call(ptr %ctx, i32 {caller}, i32 {index}, ptr {name}, i64 {length}, ptr {all}, i64 {count}, ptr {status}, i64 {size}, i32 {kind}, i1 zeroext {is_code})"));
         let then = self.to(then);
         self.line(format!("br label %{then}"));
         self.start(&no);

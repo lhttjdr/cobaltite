@@ -11,9 +11,9 @@ worktree: ../koopa-rs-six
 branch: t0907-to-t0665-295
 depends: [T0883, T0933]
 claims: [crates/cobaltite-interp sql descriptors, CobolSql.java]
-progress: 90
+progress: 95
 batch: 295
-actual_min: 17
+actual_min: 23
 ---
 
 ## Brief
@@ -34,11 +34,13 @@ Pages: Developer's Guide 26, 10.4.1, 10.4.2, 10.6.4; Programmer's Guide 10.2, 10
 | not allowed | REF before TYPE, LENGTH (358): refused before the run |
 
 ## Log
+- 2026-12-29 13:18: compiles without warnings, also with the feature oracle; corrections in 40b15461a. Without a database: rules, parser, semantics, golden full, plsql, unspecified, graph and json (names with sql, password), compile (REF DATA) green; interp sql 422/426, java sql 458/462, description 98/99, compile examples_of_openesql red: all of the base, corrected uncommitted in koopa-rs-t0971-check. No Oracle run yet: after the rebase.
 - 2026-12-29 12:42: in one tree with the others, commits 6a82eb72e, 0b7d5ad63 in t0907-to-t0665-295, on a snapshot of koopa-rs-t0971-check. Not compiled, no test ran: waits for the first SQL tree. Review: the Java refusal of REF of a section parameter has its test in run and Java, PST-400, the guide and design.
 
 - 2026-12-29 12:25 Committed c4003ac89. Patches: ~/.cobaltite/patches/batch295/t1007-t0627-t0665/. Not compiled in Rust, no test run: javac without errors, rustfmt as a parse check, `precheck.py text 569d9b11d` clean. Waits for a machine; commands in T1007.
 
 ## Time
+- 2026-12-29 12:40 → 13:18 procobol-engineer (compile and tests of the six, about 6 min for each)
 - 2026-12-29 12:27 → 12:42 procobol-engineer (the join of the six, about 3 min for each)
 
 - 2026-12-29 11:43 → 12:25 procobol-engineer (T1007, T0627 and T0665 together)

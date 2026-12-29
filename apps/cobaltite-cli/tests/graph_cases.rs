@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+mod selection;
+
 type Sets = BTreeMap<String, BTreeSet<String>>;
 
 /// What the graph has for one program, in the notation of `expected.tsv`.
@@ -171,6 +173,12 @@ fn lines() -> Vec<(String, String, String)> {
     text.lines().filter(|l| !l.starts_with('#')).map(line).collect()
 }
 
+/// The id of the row of a program: DFL-001 of DFL001.
+fn row_of(program: &str) -> String {
+    let (area, number) = program.split_at(program.find(|c: char| c.is_ascii_digit()).unwrap());
+    format!("{area}-{number}")
+}
+
 /// What the graph has where it is not what the expectation says.
 fn difference(f: &Found, expectation: &str) -> Option<String> {
     let (kind, rest) = expectation.split_once(' ').unwrap_or((expectation, ""));
@@ -205,7 +213,13 @@ fn difference(f: &Found, expectation: &str) -> Option<String> {
 }
 
 /// A line `defect` which holds is as wrong as a line `ok` which does not: the table would not tell what the graph does.
-fn check(folder: &str) -> Vec<String> {
+fn check(folder: &str, taken: &[String]) -> Vec<String> {
+    let mut of_folder: Vec<_> = lines().into_iter().filter(|(_, name, _)| cases().join(folder).join("src").join(format!("{}.cbl", name.to_lowercase())).exists()).collect();
+    assert!(!of_folder.is_empty(), "no case in {folder}");
+    of_folder.retain(|(_, name, _)| taken.contains(&row_of(name)));
+    if of_folder.is_empty() {
+        return Vec::new();
+    }
     let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-cases-of-{folder}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     std::fs::create_dir_all(root.join("src")).unwrap();
@@ -216,8 +230,6 @@ fn check(folder: &str) -> Vec<String> {
     let found = found(&graph_of(&root, folder));
     let _ = std::fs::remove_dir_all(&root);
     let mut wrong = Vec::new();
-    let of_folder: Vec<_> = lines().into_iter().filter(|(_, name, _)| cases().join(folder).join("src").join(format!("{}.cbl", name.to_lowercase())).exists()).collect();
-    assert!(!of_folder.is_empty(), "no case in {folder}");
     for (state, name, expectation) in &of_folder {
         match found.get(name).map(|f| difference(f, expectation)) {
             None => wrong.push(format!("{name}: not in the graph")),
@@ -233,7 +245,9 @@ const FOLDERS: [&str; 6] = ["mf", "ibm", "ora", "oes", "db2", "gc"];
 
 #[test]
 fn cases_of_the_table() {
-    let wrong: Vec<String> = FOLDERS.iter().flat_map(|folder| check(folder)).collect();
+    let ids: BTreeSet<String> = lines().iter().map(|(_, name, _)| row_of(name)).collect();
+    let taken = selection::selected(ids.into_iter().collect(), |id: &String| id);
+    let wrong: Vec<String> = FOLDERS.iter().flat_map(|folder| check(folder, &taken)).collect();
     assert!(wrong.is_empty(), "{} wrong:\n{}", wrong.len(), wrong.join("\n"));
 }
 
@@ -248,7 +262,9 @@ fn rows_and_lines_agree() {
     }
     let mut wrong = Vec::new();
     let mut rows = BTreeSet::new();
-    for row in table.lines().skip(1) {
+    let selection = selection::Selection::given();
+    of.retain(|name, _| selection.has(&row_of(name)));
+    for row in table.lines().skip(1).filter(|r| selection.has(r.split('\t').next().unwrap())) {
         let [id, _, expected, source, _, _, _, test, state, ..] = row.split('\t').collect::<Vec<_>>()[..] else { panic!("{row}") };
         let name = id.replace('-', "");
         if !rows.insert(name.clone()) {
@@ -271,7 +287,7 @@ fn rows_and_lines_agree() {
     for folder in FOLDERS {
         for file in std::fs::read_dir(cases().join(folder).join("src")).unwrap() {
             let file = file.unwrap().file_name().into_string().unwrap();
-            if let Some(name) = file.strip_suffix(".cbl").map(str::to_uppercase).filter(|n| !of.contains_key(n)) {
+            if let Some(name) = file.strip_suffix(".cbl").map(str::to_uppercase).filter(|n| selection.has(&row_of(n)) && !of.contains_key(n)) {
                 wrong.push(format!("{folder}/{name}: a program without a line"));
             }
         }

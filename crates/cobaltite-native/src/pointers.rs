@@ -262,13 +262,16 @@ pub extern "C" fn cbl_forget_copy(ctx: &mut Ctx, ptr: *const u8, len: u64) {
 /// SET … TO ENTRY in program `caller` of the program whose name is at `name`: its address, as the
 /// interpreter's `address_of_program`. `is_dynamic`: whether the program is loaded for it. Bytes
 /// of the name which are no character of the encoding of the source end the run, as `what` says
-/// where the name is.
+/// where the name is. `is_item`: whether the name is in an item, not a literal.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_program_address(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, what: u32) -> u64 {
-    let name = cobaltite_runtime::statements::written(bytes(name, len));
+pub unsafe extern "C" fn cbl_program_address(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, what: u32, is_item: bool) -> u64 {
+    let raw = bytes(name, len).to_vec();
     let library = ctx.meta.programs[caller as usize].library;
-    let name = ctx.called_name(&name, library, |c| c.text(what).to_string());
+    let mut name = ctx.name_as_in_item(&raw, library, |c| c.text(what).to_string());
     let found = ctx.find_program(caller, &name, is_dynamic).map(|id| (id, ctx.meta.programs[id].parent.is_some()));
+    if found.is_none() && is_item {
+        name = ctx.number_for_letter(caller, &raw, &name, "SET ... TO ENTRY").unwrap_or(name);
+    }
     let is_described = found.is_none() && ctx.is_described(caller, &name);
     if let Some(text) = ctx.lacks_routine(caller, &name, "SET ... TO ENTRY").filter(|_| found.is_none()) {
         ctx.fail(&text);
@@ -300,11 +303,11 @@ pub unsafe extern "C" fn cbl_called(ctx: &mut Ctx, ptr: *const u8, len: u64, is_
     match found {
         Ok(id) => id as i32,
         Err(n) => {
-            // In the encoding of the source, as the name in an item, which is how the code after
-            // this reads it.
+            // In the encoding of the source, or its EBCDIC characters, as the name in an item, which is how the code
+            // after this reads it.
             let encoding = ctx.meta.source_encoding.clone();
             match cobaltite_core::util::encode_with(&n, encoding.as_deref()) {
-                Ok(encoded) => ctx.called_name = encoded,
+                Ok(encoded) => ctx.called_name = cobaltite_runtime::charset::from_ascii_bytes(&encoded),
                 Err(c) => {
                     let text = format!("not supported: CALL of {n}, as {} has no single sequence of bytes for the character {c} (U+{:04X}) of its name", encoding.as_deref().unwrap_or("UTF-8"), u32::from(c));
                     ctx.fail(&text)

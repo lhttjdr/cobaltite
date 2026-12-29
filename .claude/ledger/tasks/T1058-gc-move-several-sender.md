@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1058-gc-move-again
 branch: t1058-gc-move-again
 depends: [T1030]
 claims: [crates/cobaltite-interp (MOVE), crates/cobaltite-native]
-progress: 90
+progress: 100
 batch: 295
 ---
 
@@ -38,6 +38,11 @@ Found by T1030 (tasks/T1030-*.md, Found 1), measured with cobc 3.2: MOVE x TO b 
 - 2026-12-29 11:01 → 11:08 java-engineer (with T1077, T1097; code only)
 
 ## Result
+
+Committed: dc3210928 on main ee25a9b97, in /home/demo/Workspaces/koopa-rs-join-java-294 (branch join-java-294), one commit for T1058, T1077, T1097 and T0994. What is below about "not committed", "never run" and 569d9b11d is out of date.
+
+- Tests on it: table_cases 1 (474 cases), call_cases 2, strings_cases 3, with_data 23, analyze_sources 14, graph_cases 8, file_cases of the guides 10, design_cases 4, files_and_calls 30, gnucobol 40 (Java), objects 113; check without warnings. On f8c6d4dc7, with T1116: directive_cases 2, manual_pages 3, every_form 5.
+- Not run, as told: golden, whole three_ways, arithmetic_cases, compile, lint, check_for, whole crates.
 
 Not committed: no test result on the batch tip. In /home/demo/Workspaces/koopa-rs-join-java-294 (branch join-java-294 on 569d9b11d, staged, not committed); alone: /home/demo/.cobaltite/patches/batch294/t1058-gc-move-again-on-569d9b11d.patch.
 

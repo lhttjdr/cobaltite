@@ -1918,11 +1918,10 @@ fn functions_of_versions_of_ibm() {
 /// Express 3.0 (11) and Visual COBOL 2.1 (16) to 2.3 (18) (HRLHLHPDF795 of ED21 to ED23) have the
 /// functions of Visual COBOL 3.0, and so has Net Express 5.1 (12; the entries "... Function" of
 /// lhtocc.htm); Visual COBOL 12.0 (24, "11.0 or later" by its LANGLEVEL) has those of 8.0 (the topics
-/// "The ... Function" of "Definitions of Functions"). No list of the functions of levels 13 to 15
-/// was found (the help of Studio Enterprise Edition 6.0 SP1 for UNIX is cut before HRLHLHPDF795; its
-/// 56 function pages HRLHLHPDF701 to 71K have the codes of Enterprise Developer 2.1, and its MFLEVEL
-/// page HRCDRHCDIR4E goes up to 12): they run the 56 of levels 12 and 16, and refuse one which came
-/// later as not known. Object
+/// "The ... Function" of "Definitions of Functions"). Levels 13 to 15 have
+/// the 56 of levels 12 and 16 and no later one; BOOLEAN-OF-INTEGER and INTEGER-OF-BOOLEAN are known from level 14 on (lhpdf910
+/// and lhpdf911 of REUZE Developer 6.0d; HRLHLHPDF910, HRLHLHPDF911), and for level 13 no book tells (docs/evidence/micro-focus.md,
+/// mf-functions-13-15). Object
 /// COBOL 4.1 (10) has those but
 /// YEAR-TO-YYYY, DATE-TO-YYYYMMDD and DAY-TO-YYYYDDD. Microsoft COBOL 4.5 (level 7) and 5.0 (8)
 /// have the 42 of the 1989 Addendum (README.DOC of 4.5, "Intrinsic Functions"; the topic
@@ -1974,14 +1973,34 @@ fn functions_of_levels_of_micro_focus() {
     runs("MF:LEVEL-10", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
     refused("MF:LEVEL-10", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99).", "FUNCTION YEAR-TO-YYYY, which Micro Focus level 10 does not have");
     runs("MF:LEVEL-11", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
-    // Levels 13 to 15, whose books are not here: the 56 of levels 12 and 16 run; one which came
-    // after level 12 is not known there, which is not the same as one which no level has.
-    runs("MF:LEVEL-14", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
-    runs("MF:LEVEL-13", "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
-    for (level, procedure) in [("MF:LEVEL-13", "DISPLAY FUNCTION ULENGTH('ab')."), ("MF:LEVEL-14", trim), ("MF:LEVEL-15", combined)] {
-        let errors = at(level, procedure).map(|_| ()).unwrap_err();
-        assert!(errors.iter().any(|e| e.contains("is not known: it came after level 12, and the books of levels 13 to 15 are not here")), "{level}: {errors:?}");
-        assert!(!errors.iter().any(|e| e.contains("does not have")), "{level}: {errors:?}");
+    // Levels 13 to 15: the 56 of levels 12 and 16 run, and no later one is there (STF-370, 373, 374).
+    for level in ["MF:LEVEL-13", "MF:LEVEL-14", "MF:LEVEL-15"] {
+        runs(level, "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");
+        runs(level, "COMPUTE N = FUNCTION FRACTION-PART(2.5) * 10 DISPLAY N.", "+00000005\n");
+        let of = format!("which Micro Focus level {} does not have", level.strip_prefix("MF:LEVEL-").unwrap());
+        for (name, procedure) in [
+            ("TRIM", trim),
+            ("COMBINED-DATETIME", combined),
+            ("ULENGTH", "DISPLAY FUNCTION ULENGTH('ab')."),
+            ("NUMVAL-F", "COMPUTE N = FUNCTION NUMVAL-F('1')."),
+            ("BIT-OF", "DISPLAY FUNCTION BIT-OF('a')."),
+            ("UUID4", "DISPLAY FUNCTION UUID4."),
+        ] {
+            refused(level, procedure, &format!("FUNCTION {name}, {of}"));
+        }
+    }
+    // The two boolean functions: from level 14 on they are there (STF-371, 372), not in level 12 (STF-376), and for level 13 no
+    // book tells (STF-375).
+    for (short, procedure, expected) in [
+        ("BOOLEAN-OF-INTEGER", "DISPLAY FUNCTION BOOLEAN-OF-INTEGER(5 8).", "00000101\n"),
+        ("INTEGER-OF-BOOLEAN", "COMPUTE N = FUNCTION INTEGER-OF-BOOLEAN(FUNCTION BOOLEAN-OF-INTEGER(5 8)) DISPLAY N.", "+00000005\n"),
+    ] {
+        for level in ["MF:LEVEL-14", "MF:LEVEL-15", "MF:VC-2.1", "MF:VC-2.3-U2", "MF:VC-3.0", "MF:LEVEL-20", "MF:LEVEL-21", "MF"] {
+            runs(level, procedure, expected);
+        }
+        refused("MF:LEVEL-13", procedure, &format!("FUNCTION {short}, as whether Micro Focus level 13 has it is not known"));
+        refused("MF:LEVEL-12", procedure, &format!("FUNCTION {short}, which Micro Focus level 12 does not have"));
+        refused("MF:NE-5.1", procedure, &format!("FUNCTION {short}, which Micro Focus NE-5.1 does not have"));
     }
     refused("MF:LEVEL-15", "DISPLAY FUNCTION CONCATENATE('a' 'b').", "FUNCTION CONCATENATE, which Micro Focus level 15 does not have");
     runs("MF:NE-5.1", "COMPUTE N = FUNCTION YEAR-TO-YYYY(99 50 2000) DISPLAY N.", "+00001999\n");

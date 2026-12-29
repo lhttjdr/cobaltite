@@ -11,7 +11,7 @@ depends: [T0870, T0912]
 claims: [crates/cobaltite-ir/src/sql.rs, crates/cobaltite-description, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDatabase.java, apps/cobaltite-cli/tests, design/cases/procobol-host-variables.tsv, design/procobol-host-variables.md, docs]
 size: M
 estimate_h: 5
-actual_min: 12
+actual_min: 17
 progress: 10
 ---
 

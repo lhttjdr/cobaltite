@@ -220,6 +220,21 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCA041` | `unspecified.calls.status-of-run-not-comp-5-mf` | undefined | MF | refuse, unguaranteed |
 | `UCA042` | `unspecified.calls.case-inside-double-byte-character-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA044` | `unspecified.calls.overlapping-arguments-of-routine-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA051` | `unspecified.calls.status-of-read-over-the-end-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA052` | `unspecified.calls.buffer-after-size-of-file-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA053` | `unspecified.calls.number-of-failure-of-byte-stream-routine-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA054` | `unspecified.calls.write-behind-the-end-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA055` | `unspecified.calls.value-of-byte-stream-routine-mf` | undefined | MF | refuse |
+| `UCA056` | `unspecified.calls.byte-stream-and-cobol-open-mf` | undefined | MF | refuse |
+| `UCA057` | `unspecified.calls.number-of-failure-of-file-routine-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA058` | `unspecified.calls.number-of-other-failure-of-file-routine-mf` | unknown | MF | refuse |
+| `UCA059` | `unspecified.calls.details-of-missing-file-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA060` | `unspecified.calls.file-for-which-routine-tells-nothing-mf` | undefined | MF | refuse |
+| `UCA061` | `unspecified.calls.value-of-filename-routine-mf` | undefined | MF | refuse |
+| `UCA062` | `unspecified.calls.split-of-file-in-root-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA063` | `unspecified.calls.split-with-separators-of-windows-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA064` | `unspecified.calls.join-with-path-of-one-letter-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA065` | `unspecified.calls.split-join-group-of-23-bytes-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -345,6 +360,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT063` | `unspecified.data.empty-control-literal-mf` | unknown | MF | refuse |
 | `UDT064` | `unspecified.data.octal-literal-mf` | unknown | MF | refuse |
 | `UDT065` | `unspecified.data.static-in-copies-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT068` | `unspecified.data.numeric-class-of-binary-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT070` | `unspecified.data.boolean-operand-lengths-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT071` | `unspecified.data.boolean-of-zero-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -380,6 +398,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UFI052` | `unspecified.files.external-advancing-in-one-program` | unknown | MF | refuse, unguaranteed |
 | `UFI053` | `unspecified.files.record-delimiter-organization` | unknown | MF | refuse, unguaranteed |
 | `UFI054` | `unspecified.files.binary-sequential-with-advancing-directive` | unknown | MF | refuse, unguaranteed |
+| `UFI056` | `unspecified.files.state-or-length` | unknown | ISO | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -649,6 +668,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UTP029` | `unspecified.opentp1.tpnochange-other-reply` | unknown | OPENTP1 | refuse |
 | `UTP030` | `unspecified.opentp1.mcf-order` | unknown | OPENTP1 | refuse |
 | `UTP031` | `unspecified.opentp1.mcf-item-value` | unknown | OPENTP1 | refuse |
+| `UTP032` | `unspecified.opentp1.txbegin-in-mhp` | unknown | OPENTP1 | refuse, unguaranteed |
+| `UTP033` | `unspecified.opentp1.txinform-other-branch-rolls-back` | unknown | OPENTP1 | refuse |
+| `UTP034` | `unspecified.opentp1.transaction-control-below-mhp` | unknown | OPENTP1 | refuse, unguaranteed |
 | `UXJ001` | `unspecified.markup.xml-references-mf` | unknown | MF | refuse |
 | `UXJ002` | `unspecified.markup.table-without-occurrences-mf` | unknown | MF | refuse |
 | `UXJ003` | `unspecified.markup.xml-illegal-characters-mf` | unknown | MF | refuse |
@@ -727,6 +749,25 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Refused by default at the `CALL`, with nothing changed. Any other byte above 127 is no point: it stays, and the letters around it change. With no encoding, or UTF-8, nothing tells where a character begins: in bytes which are not UTF-8 each letter which would change behind a byte above 127 is this point.
   - `unguaranteed` leaves the character of two bytes as it is, with a warning. Compiled programs and Java do the same.
 - `UCA044` (MF): two arguments of a logic routine, `X"F4"` or `X"F5"` which overlap without being the same storage. No page tells what a byte is which the routine changed before it reads it. `unguaranteed` goes byte by byte from the left.
+- `UCA051` to `UCA056` (MF): the routines for byte-stream files, `CBL_CREATE_FILE` to `CBL_FLUSH_FILE`. What to do: [library routines](using/library-routines.md#byte-stream-files). The search is in [evidence](evidence/micro-focus.md#mf-library-byte-streams).
+  - `UCA051`: the status of a `CBL_READ_FILE` which begins in the file and goes over its end. The bytes there are given (HRCLRHCALL7C); no page tells the status. `unguaranteed`: 0.
+  - `UCA052`: the buffer after a `CBL_READ_FILE` with flags 128, which gives the size of the file (HRCLRHCALL3K). `unguaranteed`: as before the call.
+  - `UCA053`: the number of a failure for which no page has one: a handle which is not open, or not for this; no right; a folder; a missing folder; no name (HRCLRHCALL7J). It is not 0, so a comparison with 0 is no point. `unguaranteed`: 9/nnn of the run-time error whose text fits.
+  - `UCA054`: `CBL_WRITE_FILE` with bytes behind the end of the file (HRCLRHCALL57). `unguaranteed`: x"00" between the old end and them.
+  - `UCA055`: a value which the pages do not have, as deny-mode 1 with access-mode 2, or a byte-count above the size of the buffer (HRCLRHCALL3G, HRCLRHCALL3K). No level accepts it.
+  - `UCA056`: a file which such a routine and a COBOL `OPEN` of the same run have open at once (fhbyte of Server Express 2.0). No level accepts it.
+  - `UCA051` to `UCA053` are asked where the program looks at the status or the buffer, also at the end of the run, for the status of the run. A new value before the look ends them. The others are asked at the `CALL`, before the file is touched. Compiled programs and Java do the same.
+- `UCA057` to `UCA065` (MF): the routines for files, folders and names of files, `CBL_CHECK_FILE_EXIST` to `CBL_LOCATE_FILE`. What to do: [library routines](using/library-routines.md#files-folders-and-names). The search is in [evidence](evidence/micro-focus.md#mf-library-files).
+  - `UCA057`: the number of a failure for which no page has one: a missing folder, no right, a folder in place of a file, a full disk, no name (HRCLRHCALL7J). It is not 0, so a comparison with 0 is no point. `unguaranteed`: 9/nnn of the run-time error whose text fits.
+  - `UCA058`: the number of a failure which no run-time error fits: the folder to make is there, the one to delete is not empty or is no folder, or the current folder is too long for the item of `CBL_READ_DIR`. A comparison with 0 is no point. No level has a number.
+  - `UCA059`: the details after `CBL_CHECK_FILE_EXIST` of a file which does not exist (HRCLRHCALL1I). `unguaranteed`: as before the call.
+  - `UCA060`: a file or folder for which no page tells what happens: a wildcard, `CBL_CHECK_FILE_EXIST` of a folder, a copy onto the file itself, a rename to a name which exists or in another folder (HRCLRHCALL3R), a file which this or another run has open, `CBL_DELETE_DIR` of the current folder. No level accepts it.
+  - `UCA061`: a value which the pages do not have: a length of the group other than 24, a length or offset outside of its item, a reserved user-mode, user-mode 2 without a call before it, an illegal name (HRCLRHCALL4D, HRCLRHCALL2S, HRCLRHCALL2T, fhdire). No level accepts it.
+  - `UCA062`: the path of a file in the root, as `/file.ext`, for `CBL_SPLIT_FILENAME` (HRCLRHCALL4D). `unguaranteed`: the separator, one byte.
+  - `UCA063`: a backslash or a colon in a name for `CBL_SPLIT_FILENAME` on Linux and UNIX, where they are characters of a name (HRCLRHCALL4D). `unguaranteed`: they separate, as the page has it.
+  - `UCA064`: `CBL_JOIN_FILENAME` with a path of one letter on Linux and UNIX, where no drives are (HRCLRHCALL2S). `unguaranteed`: it is a folder, and no colon is added.
+  - `UCA065`: a group of 23 bytes for split and join, as an older example has it (fhdire of Server Express 2.0). `unguaranteed`: its last item gets the one byte it has.
+  - `UCA057` to `UCA059` are asked where the program looks at the status or the details, also at the end of the run, for the status of the run. The others are asked at the `CALL`, before a file changes. Compiled programs and Java do the same.
 - `UCI001` to `UCI052` (CICS): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).
@@ -855,6 +896,14 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Refused by default before anything runs, at the item. `measured` refuses, as no source may be measured for MF.
   - `unguaranteed` lets each object or call keep its copy, as without the word, with a warning.
   - What to write instead: [the user guide](using/methods.md#static-on-an-item).
+- `UDT068` (MF): whether a `COMP`, `COMP-5` or `COMP-X` item is `NUMERIC` while its value is one which its bytes can have and its `PICTURE` cannot, as 20000 in `PIC S9(4) COMP-5`. The page allows the test for these items and does not tell what it finds then (HRLHLHPDF60H). Refused by default where the program comes to it; `unguaranteed` takes it as numeric ([evidence](evidence/micro-focus.md#mf-numeric-class-of-binary)).
+- `UDT070` (MF): what `B-AND`, `B-OR`, `B-XOR` and `B-EXOR` give for boolean operands of different lengths. The page of `COMPUTE` tells only how long the result is (HRLHLHPDF809) ([evidence](evidence/micro-focus.md#mf-boolean-expressions)).
+  - An operand whose length is known at run time only, as `BOOLEAN-OF-INTEGER` with an item as argument-2, counts as one of another length.
+  - Refused by default before the program runs. `measured` refuses, as no source may be measured for MF.
+  - `unguaranteed` fills the shorter operand with zeros on the right, as in ISO/IEC 1989 (FCD of 2001, page 127; FCD of 2010, page 141), with a warning.
+- `UDT071` (MF): whether argument-1 of `BOOLEAN-OF-INTEGER` can be 0. The page has "a positive integer" for it, and "a positive nonzero integer" for argument-2 (HRLHLHPDF910) ([evidence](evidence/micro-focus.md#mf-boolean-expressions)).
+  - Refused by default: a literal before the program runs, an item when it is 0. `measured` refuses, as no source may be measured for MF.
+  - `unguaranteed` gives zeros at each position, with a warning.
 - `UNC020` (MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
@@ -871,10 +920,13 @@ The points in the registry now, with the levels that can accept them. A test kee
   - TAM: `UTP017` also for a search over records which another transaction added or deleted. `UTP019`, a request code for tables of another kind. `UTP020`, adding to a full table after a deletion in the same transaction. `UTP021`, RPC without an answer in the transaction. `UTP023`, keys with bytes from X"80" on, only where signed and unsigned bytes find different records.
   - Both: `UTP013`, a value which the page does not allow, with no status code for it. `UTP022`, access after `U-ROLL` of a branch other than the root.
   - The search is in [evidence](evidence/README.md#hitachi-opentp1-file-points). Tests: `points_of_dam_and_tam_are_refused_at_every_level_utp012_to_utp023_pcbl0043_pcbl0044_pcbl0046_pcbl0134_pcbl0137_prog0151_prog0156` and `order_of_a_hash_table_utp018_pcbl0134_prog0153` (`apps/cobaltite-cli/tests/opentp1.rs`).
-- `UTP024` to `UTP029` (Hitachi OpenTP1): what the pages of XATMI and TX (3000-3-D55-A0) and the guide (3000-3-D51-A0) forbid without a status for it, or leave open. No level accepts them. The run stops before anything of the call is executed, but with `UTP029` after the service program, if there is one: only its answer shows the type.
-  - TX: `UTP024`, `CBLDCTRN` and TX in one process. `UTP025`, `TXOPEN` in a transaction.
+- `UTP024` to `UTP029`, `UTP032` and `UTP033` (Hitachi OpenTP1): what the pages of XATMI and TX (3000-3-D55-A0) and the guide (3000-3-D51-A0) forbid without a status for it, or leave open. Only `UTP032` can be accepted, at `unguaranteed`. The run stops before anything of the call is executed, but with `UTP029` after the service program, if there is one: only its answer shows the type.
+  - TX: `UTP024`, `CBLDCTRN` and TX in one process. `UTP025`, `TXOPEN` in a transaction or in an MHP. `UTP032`, `TXBEGIN` in an MHP outside a transaction, which table 4-2 allows and the page of `TXBEGIN` forbids; `unguaranteed` executes it as in an SPP (`as-in-spp`), and the calls of TX in its transaction too, with a warning. `UTP033`, `TXINFORM` in a branch of a transaction which another branch made only roll back.
   - XATMI: `UTP026`, a record of X_OCTET with `LEN` 0, but to a service with `void`. `UTP027`, `TPSVCSTART` and `TPRETURN` in a service program which `CBLDCRPC` called. `UTP028`, `TPRETURN` in a program which the service program called, and anything after it but the end of the service program. `UTP029`, `TPNOCHANGE` and an answer of another type without data or with `TPFAIL`.
-  - The search is in [evidence](evidence/README.md#hitachi-opentp1-xatmi-points). Test: `points_of_xatmi_and_tx_are_refused_at_every_level_utp024_to_utp029_pcbl0163_pcbl0168_pcbl0174_pcbl0176_pcbl0215_prog0192_prog0197` (`apps/cobaltite-cli/tests/xopen/mod.rs`).
+  - The search is in [evidence](evidence/README.md#hitachi-opentp1-xatmi-points). Test: `points_of_xatmi_and_tx_are_refused_at_every_level_utp024_to_utp029_utp033_pcbl0163_pcbl0168_pcbl0174_pcbl0176_pcbl0215_prog0192_prog0197` (`apps/cobaltite-cli/tests/xopen/mod.rs`).
+- `UTP034` (Hitachi OpenTP1): a call which begins a transaction or makes it roll back, in a service program of an SPP which the service program of an MHP called, or which such an SPP called: `CBLDCTRN` with `BEGIN` or `U-ROLL`, `TXBEGIN` and `TXROLLBACK`. The guide says that an SPP which an MHP calls cannot use the calls of transaction control (PROG0059, PROG0112), and the pages of the calls allow them in every SPP (PCBL0139, PCBL0145, PCBL0163, PCBL0180, PCBL0185). No page tells whether the rule of the guide also holds for an SPP which that SPP calls. An SPP which the main program of an MHP calls is not meant: the main program can begin a transaction itself (PROG0112), and the calls are executed there. By default nothing of the call is executed; `unguaranteed` executes it as in every SPP (`as-in-spp`), with a warning.
+  - A call which has a status there as in every SPP gives it, such as `U-COMMIT` in a branch (00905). `INFO` and `TXINFORM` control nothing and are executed.
+  - The search is in [evidence](evidence/README.md#hitachi-opentp1-xatmi-points). Test: `transaction_control_in_an_spp_below_an_mhp_utp034_pcbl0139_pcbl0145_pcbl0163_pcbl0180_pcbl0185_prog0059_prog0112` (`apps/cobaltite-cli/tests/mcf/mod.rs`).
 - `UTP030` and `UTP031` (Hitachi OpenTP1): what the pages of `CBLDCMCF` on TP1/NET/TCP/IP (3000-3-D55-A0, PCBL0077, PCBL0078, PCBL0081, PCBL0082, PCBL0096, PCBL0097; 3000-3-D70-50) state for the program with no status code for breaking it: the order of `OPEN`, `MAINLOOP` and `CLOSE` (`UTP030`), and data name C of `CLOSE` and `COMMIT`, data name M7 of `TEMPGET` and `TEMPPUT`, and the other data names which RECEIVE, SEND, REPLY, TEMPGET and TEMPPUT ask to be spaces or 0 (`UTP031`). No level accepts them, and nothing of the call is executed.
   - The search is in [evidence](evidence/README.md#hitachi-opentp1-mcf-points). Test: `points_of_mcf_are_refused_at_every_level_utp001_utp004_utp005_utp006_utp007_utp008_utp030_utp031_pcbl0031_pcbl0077_pcbl0078_pcbl0081_pcbl0082_pcbl0096_pcbl0097` (`apps/cobaltite-cli/tests/mcf/mod.rs`).
 - `UNC019` (MF 2.1 to 2.3 and levels up to 17): a level 88 of a DBCS item used in a statement where a later `$SET DBSPACE` or `NODBSPACE` makes the setting differ from that at its entry. A directive in a later `$SET` counts for what is compiled after it (HHBUCHCOMP08), and no page tells whether the DBCS space of the values of the level 88 is that of the entry or of the statement.
@@ -952,6 +1004,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UFI052` (MF): a `WRITE` without `ADVANCING` to an `EXTERNAL` record sequential file which another program of the run unit writes with `ADVANCING`. No page forbids it, and none tells what is written: only names and record sizes have to agree (HRLHLHPDF409), and what a `WRITE` without the phrase does is told for a line sequential file and a list device only (HRLHLHPDFC0E). Refused by default at the `WRITE`, by Java before the run. `unguaranteed` writes the record as with `AFTER ADVANCING 1 LINE`. A file with `ASSIGN TO PRINTER` is no such point. Tests: `external-advancing-mf`, `external-advancing-level-mf` and `external-advancing-printer-mf` of `apps/cobaltite-cli/tests/compile`, `external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e` of `cobaltite-java`.
 - `UFI053` (MF): `RECORD DELIMITER IS LINE-SEQUENTIAL` or `BINARY-SEQUENTIAL` of a sequential file of another kind, from Visual COBOL 4.0 (level 19) on. HRLHLHPDF209 has the clause tell the organization, GUID-C343BC7C only with `DIALECT"RM"` (so too GUID-DE0AF376 of 8.0 and 11.0). Refused by default; `unguaranteed` lets the clause do nothing, as up to 3.0. Not asked where `ORGANIZATION` tells `LINE`, `RECORD` or `BINARY`, or where both readings give the same file. See [evidence](evidence/micro-focus.md#mf-record-delimiter) and [what to do](using/record-delimiter.md).
 - `UFI054` (MF): `ORGANIZATION BINARY SEQUENTIAL` with the directive `SEQUENTIAL"ADVANCING"`. No page tells which of the two counts. Refused by default; `unguaranteed` makes the file record sequential. See [evidence](evidence/micro-focus.md#mf-binary-sequential).
+- `UFI056` (every dialect but GnuCOBOL): the status of a `WRITE` or `REWRITE` of a record whose length is not valid, while the file is not open for the statement, or while no record was read before the `REWRITE`. Each of the two states has its status, 48, 49 or 43 and 44. ISO leaves the choice to the implementor, and no page of IBM or Micro Focus tells it. Refused by default at the statement, with nothing written. `unguaranteed` gives the status of the file, 48, 49 or 43, as cobc 3.2 does. See [evidence](evidence/README.md#state-before-length) and [who is affected](using/other-results.md#a-record-which-is-too-short-or-too-long). Tests: FILES-793 and FILES-798 to FILES-808 of `file_cases`.
 - `UFI026` (MF): the name of the file of an `ASSIGN` clause whose name is qualified, as `ASSIGN TO PRINTER N OF G`, with `ASSIGN"EXTERNAL"` (HRCDRHCDIR1D). The name is then an external-file-reference, a COBOL word (BKFHFHNAMES006), and no page tells what a qualifier does with it. No level accepts it. See [evidence](evidence/README.md#mf-assign-qualified-external). Test: `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209` of `cobaltite-interp`.
 - `UFI027` (MF): `ASSIGN TO` a word without `EXTERNAL` and `ASSIGN"EXTERNAL"`, which the program neither declares nor has anywhere else, in versions other than 2.3 Update 1, 2.3 Update 2 and 6.0. The word is an item which the program never sets (HRLHLHPDF209, BKFHFHNAMES005), and no page tells what `OPEN` does then. Refused by default before anything runs. `unguaranteed` opens the file of the word as it is written. What to write instead: [ASSIGN](using/input/README.md#assign). See [execution.md](dialects/compatibility/execution.md) and [evidence](evidence/README.md#mf-assign-undeclared-word). Test: `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209` of `cobaltite-interp`.
 - `UFI029` (MF): `ASSIGN TO KEYBOARD` or `DISPLAY` with the name of a file in Object COBOL 4.1 and Server Express 2.0 to 5.1 (levels 10 and 11 too). The chapter on devices makes the file line sequential (prdevc), and the language reference ignores the word (lrpdf2, lhpdf209). Refused by default; `unguaranteed` makes it line sequential. Not asked where the file is line sequential in any case, nor in other versions, where the word is ignored. See [evidence](evidence/README.md#mf-assign-console-with-name). Test: `keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209` of `cobaltite-interp`.
@@ -1533,7 +1586,7 @@ Still open (the size of this part was underestimated; see the ledger task):
 - The fields of `RunRules` are public. Accessors that ask the resolver, so that no place can read a value without a decision, need every reading place to handle a refusal: about 1,100 places.
 - `is_limited` and `is_exact` of `run.arithmetic` are still read for other subjects: `environment.rs`, `lower.rs`, `operands.rs` and `national.rs` of `cobaltite-ir`, `calls.rs` of `cobaltite-runtime`, `lib.rs` of `cobaltite-interp`.
 - A refusal found while lowering is a diagnostic of kind `not-executable` whose text has the code. It is not yet of kind `unspecified` with the code as `id`, because `cobaltite_ir::Error` has no field for the code.
-- The rules executed with evidence `open` or `assumed` (`URR026` to `URR039` and `URR056` to `URR058` of the inventory) are not asked yet. Refusing them by default refuses every Micro Focus program with a file, a `CALL` or a `COMP-5` item, so the tests and examples of every crate need an explicit level first.
+- The rules executed with evidence `open` or `assumed` (`URR026` to `URR039` and `URR056` and `URR057` of the inventory) are not asked yet. Refusing them by default refuses every Micro Focus program with a file, a `CALL` or a `COMP-5` item, so the tests and examples of every crate need an explicit level first.
 - `SELDOM_NEEDED` still has stand-ins for `run.arithmetic`, `run.program-names`, `run.files.declaratives-after-close` and `run.files.first-declarative`. Where the syntax has a point for one, the resolver sets the rule; a rule file of the user without a point for them is refused only where a program needs one, as before. The stand-ins are not removed yet.
 
 ## The interpreter, Java and compiled programs
@@ -1562,10 +1615,10 @@ The three must do the same at every level.
 |---|---|---|---|
 | `URR` | 55 | 5 undefined, 9 unspecified, 41 unknown | GC values for `ISO1985` only |
 | `UAR` | 18 | 4 undefined, 14 unknown | none |
-| `UDT` | 64 | 6 undefined, 58 unknown | 3 GnuCOBOL |
+| `UDT` | 67 | 6 undefined, 61 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
-| `UFI` | 49 | 7 undefined, 42 unknown | 1 GnuCOBOL |
-| `UCA` | 35 | 5 undefined, 1 unspecified, 29 unknown | none |
+| `UFI` | 50 | 7 undefined, 43 unknown | 1 GnuCOBOL |
+| `UCA` | 50 | 9 undefined, 1 unspecified, 40 unknown | none |
 | `UCB` | 15 | 15 unknown | none |
 | `UDI` | 78 | 5 undefined, 73 unknown | none |
 | `USC` | 47 | 47 unknown | 14 GnuCOBOL |
@@ -1575,7 +1628,7 @@ The three must do the same at every level.
 | `UMQ` | 3 | 3 unknown | IBM MQ developer queue manager |
 | `UCI` | 52 | 52 unknown | none |
 | `UDL` | 3 | 3 unknown | none |
-| `UTP` | 29 | 12 undefined, 17 unknown | none |
+| `UTP` | 32 | 12 undefined, 20 unknown | none |
 | `USR` | 10 | 1 undefined, 9 unknown | none |
 | `UPL` | 2 | 1 undefined, 1 unknown | Oracle Free |
 

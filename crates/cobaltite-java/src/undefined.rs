@@ -25,7 +25,7 @@ pub const NOT_OUTSIDE: &str = "the arguments, the command line and the values of
 impl Translator<'_> {
     /// Whether a file of the program can have undefined bytes.
     pub fn tracks_undefined(&self) -> bool {
-        undefined::has_tracked_items(self.ir)
+        undefined::has_tracked_items(self.ir) || undefined::of_byte_files(self.ir).next().is_some()
     }
 
     /// The program whose storage the marks which it makes are in, as `Cobol.forget` forgets only
@@ -147,6 +147,11 @@ impl Translator<'_> {
         if !undefined::is_watched(self.ir, p) || undefined::is_json_status(p) {
             return Ok(None);
         }
+        // [MF] RETURN-CODE is a field, beside which an area has only the marks (`data.rs`).
+        if p.item.is_none() && p.name == "RETURN-CODE" {
+            self.uses_return_code = true;
+            return Ok(Some(crate::library::CODE_MARKS.into()));
+        }
         // The record area of a file, which a CALL uses (`undefined::call_uses`).
         let is_record = |f: &cobaltite_ir::File| f.record.area == p.area && f.record.address == p.address && f.record.size == p.size && p.subscripts.is_empty() && p.part.is_none();
         if let Some(file) = p.item.is_none().then(|| self.ir.files.iter().position(is_record)).flatten() {
@@ -189,11 +194,20 @@ impl Translator<'_> {
         while let Condition::Or(a, _) | Condition::And(a, _) = first {
             first = a;
         }
-        let checks = self.check_places(&undefined::condition_uses(first))?;
-        if checks.is_empty() {
+        // [MF] Of a status which is not 0 this is known without its number (UCA053).
+        let ir = self.ir;
+        let with_zero = undefined::compared_with_zero(first).filter(|p| undefined::is_watched(ir, p));
+        let uses: Vec<&Place> = undefined::condition_uses(first).into_iter().filter(|u| !with_zero.is_some_and(|p| std::ptr::eq(*u, p))).collect();
+        let checks = self.check_places(&uses)?;
+        let mut all: Vec<String> = checks.iter().map(|c| c.replace("Cobol.used(", "Cobol.defined(").trim_end_matches(';').to_string()).collect();
+        if let Some(p) = with_zero {
+            if let Some(area) = self.watched_area(p)? {
+                all.push(format!("Cobol.definedWithZero({area}, {})", crate::encoded::quoted_text(&p.name)));
+            }
+        }
+        if all.is_empty() {
             return Ok(None);
         }
-        let all: Vec<String> = checks.iter().map(|c| c.replace("Cobol.used(", "Cobol.defined(").trim_end_matches(';').to_string()).collect();
         Ok(Some(all.join(" && ")))
     }
 
@@ -385,6 +399,11 @@ impl Translator<'_> {
             return Ok(());
         }
         let operations = self.operations(s);
+        // [MF] RETURN-CODE has a new number: the area beside it has no bytes whose change would tell that.
+        if self.ir.follows_statuses && operations.iter().flat_map(|o| changed(o)).any(|p| p.item.is_none() && p.name == "RETURN-CODE") {
+            self.uses_return_code = true;
+            self.method.line(format!("Cobol.defines({});", crate::library::CODE_MARKS));
+        }
         for o in &operations {
             if let Operation::Fill { to, pieces } = o {
                 if let Some(area) = self.watched_area(to)? {

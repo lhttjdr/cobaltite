@@ -19,6 +19,7 @@ use std::process::{Command, Output, Stdio};
 
 mod native;
 mod parallel;
+mod selection;
 
 const RULES: &str = "format = 1\nname = 'unix-mf'\nextends = ['MF']\nplatform = 'unix'\n";
 /// The rules of RM/COBOL have none for these questions of files, which a user has to answer.
@@ -148,6 +149,7 @@ fn table_cases() {
         eprintln!("Skipped: compiled programs: {why}.");
     }
 
+    let cases = selection::selected(cases, |c| c.title.split(' ').next().unwrap());
     let wrong: Vec<String> = parallel::each(&cases, || (), |_, case| {
         let mut wrong = Vec::new();
         // The warning for an accepted point is told when the program is made, not when it runs.

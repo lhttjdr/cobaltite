@@ -352,6 +352,37 @@ fn indexers_and_iterators_have_their_parameters_in_their_ids_hpb6irkjfz4s1uqblyg
     }
 }
 
+/// An operator of a class is a program of its own, with its symbol and signature in its id, whatever the order (HRLHLHPDFX11).
+/// Two conversions can differ in what they return alone, as "either the formal parameter or the return value must be of the
+/// class", so that is in theirs. The statements belong to the operator, not to the class.
+#[test]
+fn operators_have_their_symbol_and_signature_in_their_ids_hrlhlhpdfx11() {
+    let inline = |head: &str, returned: &str| format!("OPERATOR-ID {head} RETURNING R AS {returned}.\nDISPLAY 'A'\nEND OPERATOR.\n");
+    let using = |symbol: &str, using: &str| format!("OPERATOR-ID {symbol}.\nPROCEDURE DIVISION USING {using} RETURNING R AS TYPE C1.\nDISPLAY 'A'.\nEND OPERATOR.\n");
+    let mut members = [
+        (inline("+ (A AS TYPE C1, B AS TYPE C1)", "TYPE C1"), "OPERATOR +(V:TYPE C1,V:TYPE C1)"),
+        (inline("+ (A AS TYPE C1, B AS BINARY-LONG)", "TYPE C1"), "OPERATOR +(V:TYPE C1,V:BINARY-LONG)"),
+        (inline("/ (A AS TYPE C1, B AS TYPE C1)", "TYPE C1"), "OPERATOR %2F(V:TYPE C1,V:TYPE C1)"),
+        (inline("<> (A AS TYPE C1, B AS TYPE C1)", "CONDITION-VALUE"), "OPERATOR <>(V:TYPE C1,V:TYPE C1)"),
+        (inline("= EXTENSION (A AS STRING, B AS TYPE C1)", "CONDITION-VALUE"), "OPERATOR =(V:STRING,V:TYPE C1)"),
+        (using("-", "BY VALUE A AS TYPE C1"), "OPERATOR -(V:TYPE C1)"),
+        (using("B-NOT", "A AS TYPE C1"), "OPERATOR B-NOT(TYPE C1)"),
+        (inline("IMPLICIT (A AS TYPE C1)", "STRING"), "OPERATOR IMPLICIT(V:TYPE C1) RETURNING STRING"),
+        (inline("IMPLICIT (A AS TYPE C1)", "BINARY-LONG"), "OPERATOR IMPLICIT(V:TYPE C1) RETURNING BINARY-LONG"),
+        (using("EXPLICIT", "BY VALUE A AS STRING"), "OPERATOR EXPLICIT(V:STRING) RETURNING TYPE C1"),
+    ];
+    for order in ["forward", "reversed"] {
+        let text: String = members.iter().map(|(m, _)| m.as_str()).collect();
+        let mut expected = BTreeSet::from(["program:C1".to_string()]);
+        expected.extend(members.iter().map(|(_, id)| format!("program:C1/{id}")));
+        let graph = analyzed(&format!("operators-{order}"), "mf", &format!("CLASS-ID C1.\n{text}END CLASS C1.\n"));
+        assert_eq!(programs(&graph), expected, "{order}");
+        let (statements, twice) = ids(&graph, "Statement");
+        assert!(twice.is_empty() && statements.len() == members.len() && statements.iter().all(|s| s.starts_with("statement:C1/OPERATOR ")), "{order}: {statements:?}");
+        members.reverse();
+    }
+}
+
 /// The type parameters of a generic method (Generic Using Phrase of Visual COBOL 12.0, oYk5~qKmqOPv4yHTvyxJdw)
 /// are not in its id, as no page tells of two methods which differ only in them: the second is `~2`.
 #[test]

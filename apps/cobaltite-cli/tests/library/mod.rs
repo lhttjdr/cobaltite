@@ -1,7 +1,8 @@
 //! The programs of `library_cases.txt`: CALLs of routines of the run-time libraries which Cobaltite does not have, rows of
 //! `design/cases/library-routines.tsv`. `library_routines.rs` runs them with `run` and compiled, `library_routines_java.rs`
 //! in Java. Those of `library_text_cases.txt` are the same for routines which Cobaltite executes, rows of
-//! `design/cases/mf-library-text-logic.tsv`.
+//! `design/cases/mf-library-text-logic.tsv`; `library_byte_cases.txt` has those of `mf-library-byte-streams.tsv` and
+//! `library_file_cases.txt` those of `mf-library-files.tsv`.
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`; `lib-001` is the row LIB-001. The line after it has the status
 //! (`stops`: any but that of a program which ended well), the dialect, the encoding of the source if it is not UTF-8, and
@@ -30,6 +31,8 @@ pub enum Java {
 
 pub struct Case {
     pub title: String,
+    /// Of its folder: several cases can have the ID of one row, and they run at the same time.
+    place: String,
     pub ends_well: bool,
     pub dialect: String,
     pub encoding: Option<String>,
@@ -53,8 +56,8 @@ pub struct Case {
 
 pub fn cases() -> Vec<Case> {
     let read = |file: &str| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(file)).unwrap().replace("\r\n", "\n");
-    let text = read("library_cases.txt") + &read("library_text_cases.txt");
-    let of = |case: &str| {
+    let text = read("library_cases.txt") + &read("library_text_cases.txt") + &read("library_byte_cases.txt") + &read("library_file_cases.txt");
+    let of = |(number, case): (usize, &str)| {
         let mut parts = case.split("\n--- ");
         let title = parts.next().unwrap().to_string();
         let (facts, source) = parts.next().unwrap().split_once('\n').unwrap();
@@ -63,6 +66,7 @@ pub fn cases() -> Vec<Case> {
         let sections: Vec<(&str, &str)> = parts.map(|p| p.split_once('\n').unwrap_or((p, ""))).collect();
         let section = |name: &str| sections.iter().find(|(n, _)| *n == name).map(|(_, t)| t.trim_end_matches('\n').to_string());
         Case {
+            place: format!("{}-{number}", title.split(' ').next().unwrap()),
             ends_well: fact("status").unwrap() == "0",
             dialect: fact("dialect").unwrap(),
             encoding: fact("encoding"),
@@ -88,7 +92,7 @@ pub fn cases() -> Vec<Case> {
             title,
         }
     };
-    text.split("=== ").skip(1).map(of).collect()
+    text.split("=== ").enumerate().skip(1).map(of).collect()
 }
 
 pub fn shown(o: &Output) -> String {
@@ -111,17 +115,27 @@ pub fn cobaltite(command: &str, case: &Case, folder: &Path) -> Command {
     if let Some(point) = &case.accept {
         c.args(["--unspecified", &format!("{point}=unguaranteed")]);
     }
+    if folder.join(PLATFORM).exists() {
+        c.args(["--rules", PLATFORM]);
+    }
     c.arg("m.cbl").current_dir(folder).stdin(Stdio::null()).env_remove("COBALTITE_INPUT");
     c
 }
 
+/// The rules of a case with a LINE SEQUENTIAL file, whose lines end as those of the platform (BKFHFHORGSS005).
+const PLATFORM: &str = "platform.toml";
+
 /// A folder for a case, with its program and its description of the input.
 pub fn folder(work: &Path, case: &Case) -> PathBuf {
-    let here = work.join(case.title.split(' ').next().unwrap());
+    let here = work.join(&case.place);
     fs::create_dir_all(&here).unwrap();
     fs::write(here.join("m.cbl"), &case.source).unwrap();
     if let Some(input) = &case.input {
         fs::write(here.join("in.toml"), input).unwrap();
+    }
+    if case.source.contains("line sequential") {
+        let platform = if cfg!(windows) { "windows" } else { "unix" };
+        fs::write(here.join(PLATFORM), format!("format = 1\nname = 'platform'\nextends = ['{}']\nplatform = '{platform}'\n", case.dialect)).unwrap();
     }
     here
 }

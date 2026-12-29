@@ -34,7 +34,7 @@ use std::sync::{Arc, OnceLock};
 pub use file::{check_format, files_read, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
 pub use layers::{has_releases, Has, Layers, Named, OfDirective, Origin};
-pub use run::{point_of, Decided, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InitializeDepending, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, OccursCount, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents, NumvalFSign};
+pub use run::{point_of, Decided, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InitializeDepending, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, OccursCount, PerformsLeft, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents, NumvalFSign};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -148,6 +148,19 @@ pub struct Rules {
     pub initialize_phrases: Option<bool>,
     /// COLLATING SEQUENCE of SORT and MERGE takes an alphabet which IS EBCDIC.
     pub sort_by_ebcdic_alphabet: Option<bool>,
+    /// The REPOSITORY paragraph lets the word FUNCTION be left out before the intrinsic functions which it names, and the program cannot give
+    /// its own names those of them.
+    pub functions_by_repository: Option<bool>,
+    /// A program can be without a Procedure Division, and does nothing then.
+    pub optional_procedure_division: Option<bool>,
+    /// The first program of a file has the name of the file if it has no PROGRAM-ID.
+    pub programs_named_by_file: Option<bool>,
+    /// VALUE takes FROM and TO, with literals for the elements of a table.
+    pub table_values: Option<bool>,
+    /// An item in a group with COMP or COMP-3, or an edited one with COMP-5, whose picture is no number is DISPLAY.
+    pub texts_in_binary_groups: Option<bool>,
+    /// A level 66 can rename another one before it.
+    pub renames_of_renames: Option<bool>,
     pub run: Run,
     /// What was read for each rule which has a value, by its key.
     pub known: BTreeMap<String, Known>,

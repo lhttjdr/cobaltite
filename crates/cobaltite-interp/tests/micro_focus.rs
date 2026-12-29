@@ -713,6 +713,46 @@ fn constants_at(syntax: &str, options: &str, values: &[&str]) -> String {
     shown(Ok(programs)).trim_end().to_string()
 }
 
+/// "The PICTURE clause may be omitted for an elementary item when an alphanumeric or national literal is specified in a format 1
+/// VALUE clause" (HRLHLHPDF402 of Enterprise Developer 2.1, lrpdf4 of Net Express 4.0, level 12). Before, it "must be specified
+/// for every elementary item" (lrpdf4 of Server Express 2.2 SP1 and Net Express 3.1). Not with a number.
+#[test]
+fn picture_implied_by_value_hrlhlhpdf402() {
+    let source = |value: &str| fixed("", &format!("01 A VALUE {value}."), "DISPLAY A.");
+    let errors = |syntax: &str, value: &str| lowered_at(&source(value), syntax).map(|_| ()).unwrap_err();
+    for syntax in ["MF:LEVEL-12", "MF:VC-2.1", "MF:VC-12.0"] {
+        assert!(lowered_at(&source("\"ABC\""), syntax).is_ok(), "{syntax}");
+    }
+    let before = errors("MF:LEVEL-11", "\"ABC\"");
+    assert!(before.iter().any(|e| e.contains("the length of A is not known: no PICTURE")), "{before:?}");
+    let number = errors("MF:VC-12.0", "12");
+    assert!(number.iter().any(|e| e.contains("the length of A is not known: no PICTURE")), "{number:?}");
+}
+
+/// "A 66 level entry may rename another 66 level entry" (HRLHLHPDF40L, lrpdf4 of Server Express 2.2 SP1, level 11); lrpdf4 of
+/// Object COBOL 4.1, level 10, has "cannot rename another 66 level entry" alone.
+#[test]
+fn renames_of_level_66_hrlhlhpdf40l() {
+    let source = fixed("", "01 G.\n 02 A PIC X.\n 02 B PIC X.\n66 R RENAMES A.\n66 S RENAMES R.", "DISPLAY S.");
+    for syntax in ["MF:SX-2.0", "MF:LEVEL-11", "MF:NE-4.0", "MF:VC-12.0"] {
+        assert!(lowered_at(&source, syntax).is_ok(), "{syntax}");
+    }
+    // Their books only have "cannot rename another 66 level entry" (lrpdf4).
+    for syntax in ["MF:LEVEL-10", "MF:NE-3.0", "MF:NE-3.1"] {
+        assert!(lowered_at(&source, syntax).is_err(), "{syntax}");
+    }
+}
+
+/// LENGTH OF a floating-point literal in a level 78 counts "the digits of the mantissa and exponent (excluding leading zeroes)"
+/// (HRLHLHPDF40R of 7.0): whether an exponent of zeros has a digit is not told, so the constant has no value.
+#[test]
+fn length_of_floating_literals_hrlhlhpdf40r() {
+    let lengths = "78 A VALUE LENGTH OF 1.5E2.\n78 B VALUE LENGTH OF -0.25E-12.\n78 C VALUE LENGTH OF +10.0E+02.";
+    let shown = shown(lowered_as(&fixed("", lengths, "DISPLAY A \" \" B \" \" C."), SourceFormat::FIXED, None));
+    assert_eq!(shown, "7 8 8\n");
+    refused("78 A VALUE LENGTH OF 1.5E0.", "DISPLAY A.", "not supported: A");
+}
+
 /// NOLEVEL78-PREC is the default: "strictly from left to right", what is in parentheses first (chq1747658133654 of Visual
 /// COBOL 11.0; HRLHLHPDF40R), at every version, also where the directive is not there yet.
 #[test]
@@ -1076,11 +1116,11 @@ fn nchar_items() {
     // pages on pointers in 64-bit programs (HHMXCHMIXL16 and GUID-8A3FBCAA of 5.0, 8.0 and 11.0), which
     // give only that of POINTER and PROCEDURE-POINTER, nor the Language Reference of 12.0 (MOVE,
     // HRLHLHPDFA02; SET, HRLHLHPDFC03). So they are refused in every version.
-    refused("01 E USAGE EVENT-POINTER.", "DISPLAY 'A'.", "the length of E is not known");
-    refused("01 M USAGE MONITOR-POINTER.", "DISPLAY 'A'.", "the length of M is not known");
-    refused("01 X USAGE MUTEX-POINTER.", "DISPLAY 'A'.", "the length of X is not known");
-    refused("01 S USAGE SEMAPHORE-POINTER.", "DISPLAY 'A'.", "the length of S is not known");
-    refused("01 F USAGE FUNCTION-POINTER.", "DISPLAY 'A'.", "the length of F is not known");
+    refused("01 E USAGE EVENT-POINTER.", "DISPLAY 'A'.", "do not tell the size of USAGE EVENT-POINTER");
+    refused("01 M USAGE MONITOR-POINTER.", "DISPLAY 'A'.", "do not tell the size of USAGE MONITOR-POINTER");
+    refused("01 X USAGE MUTEX-POINTER.", "DISPLAY 'A'.", "the length of X is not known: the rules of MF do not tell the size of USAGE MUTEX-POINTER");
+    refused("01 S USAGE SEMAPHORE-POINTER.", "DISPLAY 'A'.", "do not tell the size of USAGE SEMAPHORE-POINTER");
+    refused("01 F USAGE FUNCTION-POINTER.", "DISPLAY 'A'.", "do not tell the size of USAGE FUNCTION-POINTER");
     let fixed = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 X USAGE MUTEX-POINTER.\n       PROCEDURE DIVISION.\n           DISPLAY 'A'.\n";
     for syntax in ["MF:VC-2.2-U1", "MF:VC-2.3", "MF:VC-11.0", "MF:VC-12.0"] {
         let errors = lowered_at(fixed, syntax).map(|_| ()).unwrap_err();
@@ -1293,6 +1333,212 @@ fn binary_with_fewer_bytes_than_its_picture_is_the_point_udt046_hrlhlhpdf40q() {
             assert!(errors.iter().any(|e| e.starts_with(&place) && e.contains(point) && e.ends_with("no level accepts it)")), "{levels:?}: {errors:?}");
         }
     }
+}
+
+/// VALUE with FROM for the elements of a table, format 4 of HRLHLHPDF40R: a subscript for each OCCURS, each an integer up to its
+/// number of occurrences, TO not before FROM. Without TO it goes to the last element, and the last part for an element holds.
+#[test]
+fn value_from_subscripts_of_a_table_hrlhlhpdf40r() {
+    let show = |table: &str| shown(lowered_policy(&fixed("", &format!("01 G.\n 05 R OCCURS 2.\n  10 T PIC 9 OCCURS 3 {table}."), "DISPLAY G."), &[]));
+    assert_eq!(show("VALUES 1 2 3 4 FROM (1 1)"), "123412\n");
+    assert_eq!(show("VALUES 1 FROM (1 1) 5 6 FROM (1 3) TO (2 2)"), "115651\n");
+    for (table, told) in [
+        ("VALUES 1 FROM (1)", "FROM needs a subscript for each OCCURS of the item, which are 2 (HRLHLHPDF40R)"),
+        ("VALUES 1 FROM (1 1) TO (2)", "TO needs a subscript for each OCCURS of the item, which are 2 (HRLHLHPDF40R)"),
+        ("VALUES 1 FROM (1 4)", "the subscript 4 of FROM is not an integer from 1 to 3, as OCCURS has it (HRLHLHPDF40R)"),
+        ("VALUES 1 FROM (1 1) TO (3 1)", "the subscript 3 of TO is not an integer from 1 to 2, as OCCURS has it (HRLHLHPDF40R)"),
+        ("VALUES 1 FROM (2 1) TO (1 3)", "the occurrence of TO is before that of FROM (HRLHLHPDF40R)"),
+        ("VALUES 1 12 FROM (1 1)", "the VALUE does not fit the PICTURE"),
+    ] {
+        let source = fixed("", &format!("01 G.\n 05 R OCCURS 2.\n  10 T PIC 9 OCCURS 3 {table}."), "DISPLAY G.");
+        let errors = lowered_policy(&source, &[]).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(told)), "{table}: {errors:?}");
+    }
+    let errors = lowered_policy(&fixed("", "01 T PIC 9 VALUE 1 FROM (1).", "DISPLAY T."), &[]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("VALUE with FROM is for an item with OCCURS or in one (HRLHLHPDF40R)")), "{errors:?}");
+}
+
+/// The Thread-Local-Storage Section "behaves exactly as working storage" with one thread: its items keep what they have from one
+/// call to the next; "The EXTERNAL clause is not allowed" there (HRLHLHPDF304).
+#[test]
+fn thread_local_storage_is_as_working_storage_hrlhlhpdf304() {
+    let source = |item: &str| {
+        fixed("", &format!("01 I PIC 9.\nTHREAD-LOCAL-STORAGE SECTION.\n01 V PIC 9 {item}."), "PERFORM 2 TIMES CALL 'S' END-PERFORM.")
+            + "       END PROGRAM T.\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. S.\n       DATA DIVISION.\n       THREAD-LOCAL-STORAGE SECTION.\n       01 V PIC 9 VALUE 4.\n       PROCEDURE DIVISION.\n           ADD 1 TO V DISPLAY V GOBACK.\n       END PROGRAM S.\n"
+    };
+    assert_eq!(shown(lowered_policy(&source("VALUE 1"), &[])), "5\n6\n");
+    let errors = lowered_policy(&source("EXTERNAL"), &[]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("EXTERNAL cannot be given in the THREAD-LOCAL-STORAGE SECTION (HRLHLHPDF304)")), "{errors:?}");
+}
+
+/// Intrinsic functions without the word FUNCTION, by the REPOSITORY paragraph (HRLHLHPDF206): their arguments can be names and
+/// literals, and a part of the result can be taken. Without the paragraph, or for a function which it does not name, the program is
+/// refused; so is one in which such a function is "a user-defined word".
+#[test]
+fn functions_by_the_repository_hrlhlhpdf206() {
+    let source_with = |entry: &str, more: &str, procedure: &str| {
+        let head = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n";
+        let data = "       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC X(3) VALUE 'abc'.\n       01 N PIC 9(3) VALUE 7.\n";
+        format!("{head}{entry}{data}{more}       PROCEDURE DIVISION.\n           {procedure}\n           STOP RUN.\n")
+    };
+    let source = |entry: &str, procedure: &str| source_with(entry, "", procedure);
+    let all = "       REPOSITORY. FUNCTION ALL INTRINSIC.\n";
+    for (procedure, expected) in [
+        ("DISPLAY UPPER-CASE(A)", "ABC\n"),
+        ("DISPLAY UPPER-CASE(\"xyz\")(2:1)", "Y\n"),
+        ("COMPUTE N = MAX(N 12) DISPLAY N", "012\n"),
+    ] {
+        assert_eq!(shown(lowered_policy(&source(all, procedure), &[])), expected, "{procedure}");
+    }
+    let one = "       REPOSITORY. FUNCTION UPPER-CASE INTRINSIC.\n";
+    assert_eq!(shown(lowered_policy(&source(one, "DISPLAY UPPER-CASE(A)"), &[])), "ABC\n");
+    for entry in ["", one] {
+        assert!(lowered_policy(&source(entry, "DISPLAY LOWER-CASE(\"X\")"), &[]).is_err(), "{entry}");
+    }
+    let min = "       01 MIN PIC X VALUE 'M'.\n";
+    let errors = lowered_policy(&source_with(all, min, "DISPLAY MIN"), &[]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("MIN cannot be a name of the program, as the REPOSITORY paragraph has it as an intrinsic function (HRLHLHPDF206)")), "{errors:?}");
+    assert_eq!(shown(lowered_policy(&source_with(one, min, "DISPLAY MIN"), &[])), "M\n");
+}
+
+/// "Intrinsic-function-name-1 must not be specified as a user-defined word" (HRLHLHPDF206): each kind of name is refused, and so is a
+/// name of a program contained in the one with the paragraph.
+#[test]
+fn every_kind_of_name_of_a_function_is_refused_hrlhlhpdf206() {
+    let source = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SPECIAL-NAMES.
+           CONSOLE IS FACTORIAL
+           ALPHABET ANNUITY IS NATIVE
+           CLASS MAX IS 'A'.
+       REPOSITORY. FUNCTION ALL INTRINSIC.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT VARIANCE ASSIGN 'x.dat'.
+       DATA DIVISION.
+       FILE SECTION.
+       FD VARIANCE.
+       01 REC PIC X.
+       WORKING-STORAGE SECTION.
+       01 A PIC 9 VALUE 1.
+        88 MEDIAN VALUE 1.
+       78 PI VALUE 5.
+       01 G.
+        05 T PIC X OCCURS 3 INDEXED BY MEAN.
+       PROCEDURE DIVISION.
+           DISPLAY 'A' UPON FACTORIAL.
+       RANGE.
+           STOP RUN.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. N.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 MIN PIC X.
+       PROCEDURE DIVISION.
+           GOBACK.
+       END PROGRAM N.
+       END PROGRAM T.
+";
+    let errors = lowered_policy(source, &[]).map(|_| ()).unwrap_err();
+    for name in ["FACTORIAL", "ANNUITY", "MAX", "VARIANCE", "MEDIAN", "PI", "MEAN", "RANGE", "MIN"] {
+        let told = format!("{name} cannot be a name of the program, as the REPOSITORY paragraph has it as an intrinsic function (HRLHLHPDF206)");
+        assert_eq!(errors.iter().filter(|e| **e == told).count(), 1, "{name}: {errors:?}");
+    }
+    assert_eq!(errors.len(), 9, "{errors:?}");
+    // Without the paragraph they are names as any other.
+    assert_eq!(shown(lowered_policy(&source.replace("       REPOSITORY. FUNCTION ALL INTRINSIC.\n", ""), &[])), "A\n");
+}
+
+/// Only "the names of the intrinsic functions" of Micro Focus at the version set (HRLHLHPDF206, HRLHLHPDF795): CURRENCY-SYMBOL and
+/// SUBSTITUTE are functions of ISO and GnuCOBOL, ULENGTH came with level 18 (GUID-B1074B5A), and of level 13 it is not known
+/// whether it has the two functions of boolean items, which level 14 has (lhpdf910, lhpdf911).
+#[test]
+fn names_of_functions_which_the_version_does_not_have_hrlhlhpdf206() {
+    let source = |item: &str, procedure: &str| {
+        format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       \
+             REPOSITORY. FUNCTION ALL INTRINSIC.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 {item} PIC X VALUE 'E'.\n       \
+             PROCEDURE DIVISION.\n           {procedure}\n           STOP RUN.\n"
+        )
+    };
+    for name in ["CURRENCY-SYMBOL", "SUBSTITUTE", "CONCAT", "MODULE-NAME", "LOCALE-DATE", "EXCEPTION-STATUS"] {
+        assert_eq!(shown(lowered_policy(&source(name, &format!("DISPLAY {name}")), &[])), "E\n", "{name}");
+    }
+    let ulength = source("ULENGTH", "DISPLAY ULENGTH");
+    for syntax in ["MF:LEVEL-12", "MF:LEVEL-13", "MF:LEVEL-15", "MF:LEVEL-17"] {
+        assert_eq!(shown(lowered_at(&ulength, syntax)), "E\n", "{syntax}");
+    }
+    let errors = |source: &str, syntax: &str| lowered_at(source, syntax).map(|_| ()).unwrap_err();
+    for syntax in ["MF:LEVEL-18", "MF:VC-12.0"] {
+        let told = errors(&ulength, syntax);
+        assert!(told.iter().any(|e| e.starts_with("ULENGTH cannot be a name of the program")), "{syntax}: {told:?}");
+    }
+    let boolean = source("INTEGER-OF-BOOLEAN", "DISPLAY INTEGER-OF-BOOLEAN");
+    let told = errors(&boolean, "MF:LEVEL-13");
+    assert!(told.iter().any(|e| e.contains("whether the version set has INTEGER-OF-BOOLEAN as one is not known")), "{told:?}");
+    let told = errors(&boolean, "MF:LEVEL-14");
+    assert!(told.iter().any(|e| e.starts_with("INTEGER-OF-BOOLEAN cannot be a name of the program")), "{told:?}");
+    assert_eq!(shown(lowered_at(&boolean, "MF:LEVEL-12")), "E\n");
+    for syntax in ["MF:LEVEL-13", "MF:LEVEL-15"] {
+        // One of level 12 is known there, and so is one which no version has.
+        let told = errors(&source("MIN", "DISPLAY MIN"), syntax);
+        assert!(told.iter().any(|e| e.starts_with("MIN cannot be a name of the program")), "{syntax}: {told:?}");
+        assert_eq!(shown(lowered_at(&source("SUBSTITUTE", "DISPLAY SUBSTITUTE"), syntax)), "E\n", "{syntax}");
+    }
+    // A symbolic character and a mnemonic name of such a name are no functions either.
+    let special = |names: &str, procedure: &str| {
+        let clause = format!("       SPECIAL-NAMES.\n           {names}.\n       REPOSITORY.");
+        source("A", procedure).replace("       REPOSITORY.", &clause)
+    };
+    let symbolic = special("SYMBOLIC CHARACTERS SUBSTITUTE IS 66", "DISPLAY SUBSTITUTE");
+    assert_eq!(shown(lowered_at(&symbolic, "MF:VC-12.0")), "A\n");
+    let mnemonic = special("CONSOLE IS SUBSTITUTE", "DISPLAY A UPON SUBSTITUTE");
+    assert_eq!(shown(lowered_at(&mnemonic, "MF:VC-12.0")), "E\n");
+    // Nothing declares it, and Micro Focus does not have it.
+    let told = errors(&source("A", "DISPLAY SUBSTITUTE(A 'E' 'F')"), "MF:VC-12.0");
+    assert!(told.iter().any(|e| e.contains("FUNCTION SUBSTITUTE, which Micro Focus")), "{told:?}");
+}
+
+/// The example of docs/using/strings-functions.md, the same in the three languages: an item with the name of a function which the
+/// REPOSITORY paragraph has (HRLHLHPDF206) is refused with the message of the page, and the remedy there shows 007.
+#[test]
+fn name_of_a_function_is_told_in_the_guide_hrlhlhpdf206() {
+    for guide in [
+        include_str!("../../../docs/using/strings-functions.md"),
+        include_str!("../../../docs/zh/using/strings-functions.md"),
+        include_str!("../../../docs/ja/using/strings-functions.md"),
+    ] {
+        let section = guide.split("<a id=\"names-of-functions\"></a>").nth(1).unwrap();
+        let block = |kind: &str, n: usize| section.split(&format!("```{kind}\n")).nth(n).unwrap().split("```").next().unwrap().to_string();
+        let (program, remedy) = (block("cobol", 1), block("cobol", 2));
+        let why = lowered_policy(&program, &[]).map(|_| ()).unwrap_err();
+        assert_eq!(why, [block("text", 1).trim_end()]);
+        let right = program.replace("       REPOSITORY.\n           FUNCTION ALL INTRINSIC.\n", &remedy);
+        assert_ne!(right, program);
+        assert_eq!(shown(lowered_policy(&right, &[])), "007\n");
+    }
+}
+
+/// With NOODOSLIDE a group which has items after a table with OCCURS DEPENDING ON is "considered as always having the maximum
+/// number of occurrences" (HRLHLHPDF40F) in each statement which uses it as a whole, as a sender, a receiver and in a relation.
+/// A table with DEPENDING ON in another one needs ODOSLIDE (GUID-C0AA0079).
+#[test]
+fn group_with_items_after_a_variable_table_has_all_occurrences_hrlhlhpdf40f() {
+    let data = "01 N PIC 9 VALUE 5.\n01 G.\n 05 T PIC X OCCURS 1 TO 5 DEPENDING ON N.\n 05 Z PIC X.\n01 B PIC X(9).";
+    for (procedure, expected) in [
+        ("MOVE '12345Z' TO G MOVE 2 TO N MOVE G TO B DISPLAY B(6:1)\n    IF LENGTH OF G = 6 DISPLAY 'SIX'.", "Z\nSIX\n"),
+        ("MOVE 2 TO N MOVE 'ABCDEFGHI' TO B MOVE B TO G DISPLAY T(2) Z.", "BF\n"),
+        // With the two occurrences alone, or with Z behind them, it would be another text.
+        ("MOVE 'ABCDEF' TO G MOVE 'ABCDEF' TO B MOVE 2 TO N\n    IF G = B DISPLAY 'SAME' ELSE DISPLAY 'OTHER'.", "SAME\n"),
+        ("MOVE 'Z' TO Z MOVE 'A' TO T(2) MOVE 2 TO N DISPLAY T(2) Z.", "AZ\n"),
+    ] {
+        assert_eq!(shown(lowered_policy(&fixed("", data, procedure), &[])), expected, "{procedure}");
+    }
+    let nested = "01 N PIC 9 VALUE 3.\n01 K PIC 9 VALUE 4.\n01 G.\n 05 T OCCURS 1 TO 3 DEPENDING ON N.\n  10 U PIC X OCCURS 1 TO 4 DEPENDING ON K.";
+    let errors = lowered_policy(&fixed("", nested, "DISPLAY G."), &[]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("G, as an OCCURS DEPENDING ON is in another one, which needs ODOSLIDE (GUID-C0AA0079")), "{errors:?}");
 }
 
 /// The points UDT047 and UDT048 (HRLHLHPDF40R, HRLHLHCLANU020): a level 78 constant with NEXT or START OF an item
@@ -5710,7 +5956,7 @@ const UAR001_DATA: &str = "01 F COMP-2 VALUE 0.1.\n01 G COMP-1 VALUE 1.5.\n01 D 
 #[test]
 fn floating_items_refused_by_default_uar001_hrlhlpdf603s005() {
     let place = "not supported: computing with G, as it is not known how Micro Focus converts COMP-1 and COMP-2 (UAR001 \
-                 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in arithmetic and comparisons";
+                 unspecified.arithmetic.floating-items-mf, unknown: how COMP-1 and COMP-2 items take part in operations with other operands and in comparisons";
     let accepts = "--unspecified UAR001=<level> accepts it with unguaranteed)";
     for procedure in ["    DISPLAY 'NOT HERE'. COMPUTE N = G * 3.", "    DISPLAY 'NOT HERE'. IF G > 1 DISPLAY 'X' END-IF.", "    DISPLAY 'NOT HERE'. ADD 1 TO G."] {
         for levels in [&[][..], &["refuse"][..], &["UAR001=measured"][..]] {
@@ -5727,14 +5973,15 @@ fn floating_items_refused_by_default_uar001_hrlhlpdf603s005() {
 /// enters with its exact binary value cut to 40 digits; a COMP-1 or COMP-2 receiver gets the nearest binary number, as "the
 /// result of a floating-point operation is always rounded" (HRLHLHDPF60R), also without ROUNDED; DISPLAY as with -.9(8)E-99 and -.9(18)E-99 (HRLHLHPDF402). Fixed-point receivers are cut
 /// without ROUNDED (NOFP-ROUNDING, HRCDRHCDIR8R). The program gets one warning with the code. Not IEEE arithmetic: 0.1 in
-/// a COMP-2 (0.09999999999999999167...) times 3 is 0.2999999999999999750... in the register, and its nearest double
-/// 0.29999999999999998889... (0.299999999999999989 in 18 digits), where IEEE multiplication gives 0.30000000000000004.
+/// a COMP-2 (0.10000000000000000555...) times 3 is 0.3000000000000000166533453693773481063544 in the register, a little below
+/// the middle between two doubles, and its nearest is 0.29999999999999998889... (0.299999999999999989 in 18 digits), where
+/// IEEE multiplication gives 0.30000000000000004.
 #[test]
 fn floating_items_unguaranteed_uar001_hrlhlpdf603s005() {
-    let procedure = "    COMPUTE N = G * 3 + 0.25 DISPLAY N.\n    IF G > 1.4 DISPLAY 'GT' END-IF.\n    IF F < 0.1 DISPLAY 'LT'.\n    \
+    let procedure = "    COMPUTE N = G * 3 + 0.25 DISPLAY N.\n    IF G > 1.4 DISPLAY 'GT' END-IF.\n    IF F > 0.1 DISPLAY 'ABOVE'.\n    \
                      ADD 1 TO G DISPLAY G.\n    COMPUTE D = F * 3 DISPLAY D.\n    COMPUTE D = 1 / 4 DISPLAY D.\n    \
                      COMPUTE I = G * 3 DISPLAY I.\n    EVALUATE G WHEN 2.5 DISPLAY 'TWO AND A HALF' END-EVALUATE.";
-    let expected = "0047500\nGT\nLT\n .25000000E 01\n .299999999999999989E 00\n .250000000000000000E 00\n7\nTWO AND A HALF\n";
+    let expected = "0047500\nGT\nABOVE\n .25000000E 01\n .299999999999999989E 00\n .250000000000000000E 00\n7\nTWO AND A HALF\n";
     for levels in [&["unguaranteed"][..], &["UAR001=unguaranteed"][..], &["UAR=unguaranteed"][..]] {
         let programs = lowered_under(levels, "", UAR001_DATA, procedure).unwrap();
         let notices: Vec<&str> = programs[0].unspecified_notices.iter().filter(|n| n.code == "UAR001").map(|n| n.text.as_str()).collect();
@@ -6073,6 +6320,14 @@ fn examples_of_the_user_guide_on_control_flow_hrlhlhpdfb01_hrlhlhpdf60q_hrlhlhpd
         "`PERFORM or CALL nested too deeply: …`",
         "--unspecified UDT061=unguaranteed",
         "rules = { UDT061 = \"unguaranteed\" }",
+        "`N cannot have this class condition`",
+        "`not supported: … tested for the class NUMERIC, with a value which its PICTURE cannot have (UDT068 …`",
+        "`--unspecified UDT068=unguaranteed`",
+        "`not supported: a class condition for the function which is the subject of this WHEN`",
+        "`YES has no FALSE phrase in its VALUE clause, and cannot be set to FALSE`",
+        // Those of Java are in the tests of PERFORM-TYPE of cobaltite-java.
+        "`not supported in Java: a PERFORM which comes back after the one it was executed in, with PERFORM-TYPE other than \"MF\"`",
+        "`not supported in Java yet: PERFORM-TYPE other than \"MF\" in a program with …`",
     ] {
         assert!(pages.iter().all(|p| p.contains(message)), "{message}");
     }
@@ -6107,6 +6362,46 @@ fn examples_of_the_user_guide_on_control_flow_hrlhlhpdfb01_hrlhlhpdf60q_hrlhlhpd
     let next = "    IF I = 0 NEXT SENTENCE END-IF DISPLAY 'A'.\n$SET OLDNEXTSENTENCE\n    IF I = 0 NEXT SENTENCE END-IF DISPLAY 'B'.";
     let next = fixed("", "01 I PIC 9 VALUE 0.", next).replace("       $SET", "$SET");
     assert_eq!(shown(lowered_source(&next)), "B\n");
+    // Class conditions and SET TO FALSE: what is refused before the program runs, and what runs.
+    let special = |data: &str, procedure: &str| fixed("", data, procedure).replace("       DATA DIVISION.", "       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SPECIAL-NAMES.\n           CLASS HEX IS '0' THRU '9' 'A' THRU 'F'.\n       DATA DIVISION.");
+    for (row, data, condition) in [("`IF N NUMERIC`", "01 N PIC A(2) VALUE 'AB'.", "N NUMERIC"), ("`IF N IS HEX`", "01 N PIC 9(2) VALUE 12.", "N IS HEX")] {
+        results(row, "HRLHLHPDF60H");
+        let errors = lowered_source(&special(data, &format!("    IF {condition} DISPLAY 'T' END-IF"))).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains("N cannot have this class condition")), "{condition}: {errors:?}");
+    }
+    assert_eq!(now("01 N PIC A(2) VALUE 'AB'.", "    IF N(1:2) NUMERIC DISPLAY 'T' ELSE DISPLAY 'F' END-IF"), "F\n");
+    results("`IF B NUMERIC`", "`UDT068`");
+    assert_eq!(now("01 B PIC 9(4) COMP-5 VALUE 9999.", "    IF B NUMERIC DISPLAY 'T' ELSE DISPLAY 'F' END-IF"), "T\n");
+    results("`WHEN NUMERIC`", "`EVALUATE`");
+    for (value, when) in [("12", "NUMERIC"), ("1A", "NOT ALPHABETIC"), ("1A", "IS HEX")] {
+        let source = special(&format!("01 X PIC X(2) VALUE '{value}'."), &format!("    EVALUATE X\n    WHEN {when} DISPLAY 'T'\n    WHEN OTHER DISPLAY 'F'\n    END-EVALUATE"));
+        assert_eq!(shown(lowered_source(&source)), "T\n", "{when}");
+    }
+    // The remedy for a function, and the classes which are not executed, as after IF (HRLHLHDBCS0ZU903).
+    let when = |subject: &str, class: &str| fixed("", "01 X PIC X(4) VALUE '12'.\n01 Y PIC X(2).", &format!("    MOVE FUNCTION TRIM(X) TO Y\n    EVALUATE {subject}\n    WHEN {class} DISPLAY 'T'\n    WHEN OTHER DISPLAY 'F'\n    END-EVALUATE"));
+    assert_eq!(shown(lowered_source(&when("Y", "NUMERIC"))), "T\n");
+    for (subject, class, text) in [
+        ("FUNCTION TRIM(X)", "NUMERIC", "not supported: a class condition for the function which is the subject of this WHEN"),
+        ("X", "DBCS", "not supported: DBCS"),
+        ("X", "NOT KANJI", "not supported: NOT KANJI"),
+        ("X", "JAPANESE", "not supported: JAPANESE"),
+    ] {
+        let errors = lowered_source(&when(subject, class)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(text)), "{subject} {class}: {errors:?}");
+    }
+    // An item with the name of such a class, which is reserved (HRLHLHARES01U005).
+    results("`WHEN KANJI`", "HRLHLHARES01U005");
+    for name in ["KANJI", "DBCS", "JAPANESE"] {
+        let source = |item: &str| fixed("", &format!("01 X PIC X VALUE 'Y'.\n01 {item} PIC X VALUE 'Y'."), &format!("    EVALUATE X\n    WHEN {item} DISPLAY 'T'\n    WHEN OTHER DISPLAY 'F'\n    END-EVALUATE"));
+        let errors = lowered_source(&source(name)).map(|_| ()).unwrap_err();
+        assert!(errors.iter().any(|e| e.contains(&format!("not supported: {name}"))), "{name}: {errors:?}");
+        assert_eq!(shown(lowered_source(&source(&format!("{name}-1")))), "T\n", "{name}");
+    }
+    results("`SET YES TO FALSE`", "| `N` |");
+    let flag = |phrase: &str| fixed("", &format!("01 F PIC X VALUE \"Y\".\n   88 YES VALUE \"Y\"{phrase}."), "    SET YES TO FALSE\n    DISPLAY F");
+    assert_eq!(shown(lowered_source(&flag(" FALSE \"N\""))), "N\n");
+    let errors = lowered_source(&flag("")).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("YES has no FALSE phrase in its VALUE clause, and cannot be set to FALSE")), "{errors:?}");
     // The remedies: the length tested first, and MOVE 0.
     let empty = fixed("", "01 N PIC 9 VALUE 0.\n01 G.\n   05 T PIC X OCCURS 0 TO 5 DEPENDING ON N.", "    IF N > 0 AND G ALPHABETIC DISPLAY 'T' ELSE DISPLAY 'F' END-IF");
     assert_eq!(shown(lowered_source(&empty)), "F\n");
@@ -6128,6 +6423,25 @@ fn class_of_an_empty_group_udt060() {
                 assert!(!shown(lowered_policy(&source(2), &[&format!("UDT060={level}")])).contains("UDT060"), "{level} {set} {condition}");
             }
         }
+    }
+}
+
+/// The point UDT068: NUMERIC of a binary item (HRLHLHPDF60H names COMP, COMP-X and COMP-5) is refused where the program comes to it
+/// with a value which the PICTURE cannot have. With the others the item is numeric at every level.
+#[test]
+fn numeric_class_of_binary_udt068() {
+    let test = "    DISPLAY 'BEFORE'\n    IF B NUMERIC DISPLAY 'T' ELSE DISPLAY 'F' END-IF";
+    for (item, within, beyond) in [("PIC S9(4) COMP-5", "-9999", "20000"), ("PIC S9(4) COMP-5", "9999", "-10000"), ("PIC 9(2) COMP-X", "99", "100"), ("PIC 9(2)V9 COMP-5", "99.9", "100")] {
+        let source = |value: &str| fixed("NOTRUNC", &format!("01 B {item}."), &format!("    COMPUTE B = {value}\n{test}"));
+        for level in ["refuse", "measured"] {
+            let policy = [&*format!("UDT068={level}")];
+            let text = shown(lowered_policy(&source(beyond), &policy));
+            assert!(text.starts_with("BEFORE\nnot supported: B tested for the class NUMERIC, with a value which its PICTURE cannot have (UDT068 "), "{level} {item} {beyond}: {text}");
+            assert_eq!(shown(lowered_policy(&source(within), &policy)), "BEFORE\nT\n", "{item} {within}");
+        }
+        let programs = lowered_policy(&source(beyond), &["UDT068=unguaranteed"]).unwrap();
+        assert_eq!(noticed(&programs), ["UDT068"]);
+        assert_eq!(shown(Ok(programs)), "BEFORE\nT\n", "{item} {beyond}");
     }
 }
 

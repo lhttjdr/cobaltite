@@ -905,3 +905,10 @@ Median |factor - 1| of the last 10: 0.64 (batch 291: 0.36), so worse. Median fac
 - Estimates: new tasks of audits, tools and research take a third to a half of the estimate; behaviour changes which came back from a review two to four times (T0859, T0854, T0698, T0710). Changed: audits and research at 1 h; a behaviour change with versions or files at 2 h at least.
 - The 5 failures of the full test came from merging: a list of known differences and an old state in a table which another task had made true, a java start without the common option, and the Oracle part without the native runtime (hidden in full folders). Changed: tools/oracle-test.sh and pool-lane.sh build it; flow_trace, unit_test and design_cases are run on the merged tree before the full test.
 - Lost time: the shared machine at a load of 200 to 360 with 13 to 22 runs, precheck there took 7 to 12 minutes instead of 2.
+
+### Batch 294 (pushed 2026-12-29 12:47, 341613ef3; 71 tasks closed, 28 of them older ones which were done and not closed)
+
+- Its code was complete at about 10:00; the corrections and the last comparison took almost three hours: lists of known differences written by hand, a correction which had to be taken out again (f206bc639), and a Spot machine taken back in the middle of the last run.
+- In the last 24 hours 268 tasks were added and 73 closed (before the 71 were closed): every finding became a task, no limit on tasks in work, batches of over 100. Changed: README "Convergence" (at most 40 in work, classes A/B/C, two review rounds, 25 to 40 tasks in a batch), six tasks for the roots, `burn.py` in every report.
+- Machines with 12 runs at once were slower for all: at most 5 now; one changed case takes 8 s instead of a whole table (374 to 558 s).
+- A finished task is closed when its batch is pushed, by a script which checks its commits.

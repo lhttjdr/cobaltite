@@ -18,7 +18,7 @@
 //! whose `CBLDCRSV('MAINLOOP')` (PCBL0129) gets these service requests. What the program does
 //! against a rule which a page states (such as calling `CBLDCRPC('OPEN    ')` first, PCBL0124)
 //! stops the run, naming the page, where the page gives no status code for it: the points UTP001 to
-//! UTP029 (docs/unspecified-behaviour.md). The user files, CBLDCDAM and CBLDCTAM, are in [`data`].
+//! UTP034 (docs/unspecified-behaviour.md). The user files, CBLDCDAM and CBLDCTAM, are in [`data`].
 //!
 //! The calls of the X/Open interfaces (chapter 4 of the manual, PCBL0163) have no request code: XATMI is in [`xatmi`],
 //! TX in [`tx`].
@@ -644,6 +644,11 @@ pub struct Session {
     /// The transaction can only be rolled back: a CALL as part of it gave a status code of
     /// [`ROLLS_BACK`].
     rollback_only: bool,
+    /// Another branch made the transaction only roll back, and no page tells whether this one, which began later or was
+    /// between it and the root branch, has that state: TXINFORM asks (UTP033).
+    others_roll_back: bool,
+    /// Whether the client of the service program which this process of an SPP executes is an MHP, or below one.
+    under_mhp: BelowMhp,
     /// The resources which the transaction has locked: data name C of CBLDCLCK('GET     '), and
     /// whether for updates ('EX'). A global transaction has them, with all of its branches (PCBL0069).
     locks: Vec<(Vec<u8>, bool)>,
@@ -679,6 +684,17 @@ pub struct Session {
     pub mcf: mcf::McfSession,
 }
 
+/// Whether a service program of an SPP is executed for the service program of an MHP.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum BelowMhp {
+    #[default]
+    No,
+    /// The service program of the MHP called it.
+    Called,
+    /// Another SPP called it, which is below an MHP itself.
+    Further,
+}
+
 /// The number of the next global transaction.
 fn next_transaction() -> u64 {
     static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -695,6 +711,42 @@ impl Session {
     /// The transaction which this process began and which is still open.
     pub fn own_transaction(&self) -> Option<u64> {
         (self.in_transaction && !self.branch).then_some(self.transaction)
+    }
+
+    /// Whether the call is one of an MHP: its service program is executed, or the run is its process and executes the main
+    /// program. The process of a service group is one of an SPP, also if the MHP called it.
+    fn is_mhp(&self, opentp1: &OpenTp1) -> bool {
+        !self.is_server() && (self.mcf.is_serving() || opentp1.mcf.messages.is_some())
+    }
+
+    /// Before a service program is executed in this process of an SPP: who calls it.
+    ///
+    /// The main program of an MHP is not meant: it can begin a transaction before and after MAINLOOP (3.7.1 (5) of
+    /// 3000-3-D51-A0, PROG0112), and what forbids the calls in an SPP is on the service programs of an MHP.
+    pub fn called_by(&mut self, client: &Session) {
+        self.under_mhp = match client.under_mhp {
+            BelowMhp::No if client.mcf.is_serving() => BelowMhp::Called,
+            BelowMhp::No => BelowMhp::No,
+            BelowMhp::Called | BelowMhp::Further => BelowMhp::Further,
+        };
+    }
+
+    /// Before a call which would begin a transaction or make it roll back in a service program of an SPP below an MHP: the
+    /// guide forbids it where the MHP calls the SPP, and the pages of the calls allow it in every SPP; of an SPP which that
+    /// one calls no page tells. The calls which would do nothing have a status there.
+    fn controls_below_mhp(&self, what: &str, policy: &Policy) -> Result<(), String> {
+        let place = match self.under_mhp {
+            BelowMhp::No => return Ok(()),
+            BelowMhp::Called => "an SPP which the service program of an MHP called",
+            BelowMhp::Further => "an SPP which was called by an SPP below an MHP, where no page tells whether it is forbidden",
+        };
+        // "as-in-spp"
+        accepted(registry().decide("UTP034", policy), format!("{what} in a service program of {place}"))
+    }
+
+    /// This branch knows that the transaction can only roll back: by what it called itself, or by the status of its CALL.
+    fn can_only_roll_back(&mut self) {
+        (self.rollback_only, self.others_roll_back) = (true, false);
     }
 
     /// The process of a service group, and not the run itself.
@@ -723,7 +775,12 @@ impl Session {
         if !continues {
             self.children = 0;
         }
-        self.rollback_only = false;
+        // The next CALL of a chained RPC is the same branch, with what it did before.
+        self.rollback_only &= joins && continues;
+        self.others_roll_back = match self.rollback_only {
+            true => self.others_roll_back,
+            false => joins && client.as_ref().is_some_and(|c| c.rollback_only || c.others_roll_back),
+        };
         (self.in_transaction, self.branch) = (joins, joins);
         if joins && !continues {
             self.branch_id = next_transaction();
@@ -759,7 +816,10 @@ impl Session {
         }
         if let Some(c) = client.filter(|_| self.branch) {
             c.locks = std::mem::take(&mut self.locks);
-            c.rollback_only |= self.rollback_only;
+            // The root branch is told of it (PROG0060 of 3000-3-D51-A0); of a branch between them nothing is said.
+            if self.rollback_only && !c.rollback_only {
+                (c.rollback_only, c.others_roll_back) = (true, c.branch);
+            }
             c.without_answer |= self.without_answer;
             c.branch_rolled_back |= self.branch_rolled_back;
         }
@@ -1093,8 +1153,13 @@ fn too_short(args: &dyn Arguments, policy: &Policy, i: usize, has: usize, needs:
 fn refusal(decision: Decision, place: String) -> String {
     match decision.noted() {
         Err(r) => r.with(&place),
-        Ok(value) => unreachable!("a point of OpenTP1 has no value to accept, but {value} for {place}"),
+        Ok(value) => unreachable!("this point of OpenTP1 has no value to accept, but {value} for {place}"),
     }
+}
+
+/// For a point with a recorded choice: goes on, with its warning, if a level accepts it.
+fn accepted(decision: Decision, place: String) -> Result<(), String> {
+    decision.noted().map(|_| ()).map_err(|r| r.with(&place))
 }
 
 /// The binary fullword at `offset` of argument `i`, `PIC S9(9) COMP` on the pages.
@@ -1263,7 +1328,7 @@ fn end_call(args: &mut dyn Arguments, session: &mut Session, c: i32, joins: bool
         session.chained.retain(|g| g[..] != *group);
     }
     if joins && rolls_back(status) {
-        session.rollback_only = true;
+        session.can_only_roll_back();
     }
     set_status(args, status)
 }
@@ -1315,6 +1380,7 @@ fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut S
     let status = match code {
         "BEGIN" if session.in_transaction => "00905",
         "BEGIN" => {
+            session.controls_below_mhp(what, around.policy)?;
             begin_transaction(session);
             "00000"
         }
@@ -1324,7 +1390,9 @@ fn transaction(args: &mut dyn Arguments, what: &str, code: &str, session: &mut S
         // Only the root branch ends the transaction; U-ROLL from another branch makes it only roll back, and the
         // branch stays in it (PCBL0140, PCBL0141, PCBL0144, PCBL0145).
         "U-ROLL" if session.branch => {
-            (session.rollback_only, session.branch_rolled_back) = (true, true);
+            session.controls_below_mhp(what, around.policy)?;
+            session.can_only_roll_back();
+            session.branch_rolled_back = true;
             "00000"
         }
         _ if session.branch => "00905",

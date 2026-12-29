@@ -649,13 +649,16 @@ programs run with `platform = "unix"` in the rules and get layouts only on Windo
   - `MOVE`, also `CORRESPONDING`: from and to boolean and alphanumeric items, to alphanumeric-edited items (HRLHLHPDFA02), from the first position on (HHPTCHPTIP05) and with zero filling (HRLHLHPDFA02), so on the right; other characters than `0` and `1` in an alphanumeric item stop the program;
   - relation conditions, only equal and not equal (HHPTCHPTIP05), with another bit item, a boolean literal, `ZERO` or `ALL` with a boolean literal (HRLHLHPDF60A);
   - `INITIALIZE`, also with `REPLACING BOOLEAN` (HRLHLHPDF90B);
-  - `DISPLAY`, a character `0` or `1` for each position (HRLHLHPDF80D).
-- Refused before the program runs, as no page tells them: operands of different lengths in a comparison ([UDT055](../../unspecified-behaviour.md#registered-points)), bit items together with alphanumeric groups ([UDT056](../../unspecified-behaviour.md#registered-points)) and `INIT-BY-TYPE` ([UDT057](../../unspecified-behaviour.md#registered-points)).
+  - `DISPLAY`, a character `0` or `1` for each position (HRLHLHPDF80D);
+  - boolean expressions with `B-AND`, `B-OR`, `B-XOR`, `B-EXOR` and `B-NOT` in `COMPUTE`, comparisons and conditions (HRLHLHPDF809, HRLHLPDF603S002, HRLHLPDF603U007);
+  - an item or expression of one position as a condition, true for `1` (HHPTCHPTIP05), and `EVALUATE` with boolean subjects and objects, without `THRU` (HRLHLHPDF903);
+  - `BOOLEAN-OF-INTEGER` (HRLHLHPDF910) in these places, and `INTEGER-OF-BOOLEAN` (HRLHLHPDF911).
+- Refused before the program runs, as no page tells them: operands of different lengths in a comparison ([UDT055](../../unspecified-behaviour.md#registered-points)) and in a boolean expression ([UDT070](../../unspecified-behaviour.md#registered-points)), `BOOLEAN-OF-INTEGER` of 0 ([UDT071](../../unspecified-behaviour.md#registered-points); an item is refused when it is 0), bit items together with alphanumeric groups ([UDT056](../../unspecified-behaviour.md#registered-points)) and `INIT-BY-TYPE` ([UDT057](../../unspecified-behaviour.md#registered-points)).
 - Not allowed by the known issues of boolean data items (GUID-653C3E8B), and refused: reference modification, `JUSTIFIED`, and `CHARSET"EBCDIC"`.
 - `b""` literals are booleans only by `BINLIT`, which an item of `PICTURE 1` sets (GUID-9B910ADC, [Options](options.md)).
 - One `MOVE` of a bit item to groups and to other items is refused, as only to the others it is converted (HRLHLHPDFA02).
-- Not executed yet, and refused before the program runs: boolean expressions and `COMPUTE`, a bit item as a condition, `EVALUATE`, functions, `CALL` and the other statements, `PIC 1` with `USAGE DISPLAY`, and a table whose occurrences do not start at a byte.
-- `java` and `compile` refuse a program with such an item: "… has USAGE BIT (HRLHLHPDF40Q)".
+- Not executed yet, and refused before the program runs: the other functions, `CALL` and the other statements, `PIC 1` with `USAGE DISPLAY`, and a table whose occurrences do not start at a byte.
+- `java` and `compile` refuse a program with such an item: "… has USAGE BIT (HRLHLHPDF40Q)". Boolean expressions and the two functions without one run there too.
 - Tests: `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` in `crates/cobaltite-semantics/tests/model.rs` and `crates/cobaltite-interp/tests/micro_focus_bits.rs`. Evidence: [micro-focus.md](../../evidence/micro-focus.md#mf-bit-items).
 
 ### What does not depend on the dialect
@@ -891,12 +894,44 @@ Three rules differ from those of other compilers.
 - `NOT` in an abbreviated condition is part of the operator only before `GREATER`, `>`, `LESS`, `<`, `EQUAL` and `=`. Before others, such as `>=` and `<>`, it negates that one relation, and the next object takes over the operator without it (HRLHLHPDF60Q): `A = 9 OR NOT >= 5 OR 3` is `A = 9 OR NOT (A >= 5) OR A >= 3`. The same for IBM; for RM/COBOL and GnuCOBOL it is part of each operator.
 - `SET` condition-name `TO TRUE` places the literal by the rules of `VALUE` (HRLHLHPDFC03, HRLHLHPDF40R): from the left in a `JUSTIFIED` item, and unedited in an edited item, unless it is a numeric literal. The same for IBM and RM/COBOL; GnuCOBOL moves it.
   - Refused by default: the numeric literal 0 for an item with `BLANK WHEN ZERO` ([UDT061](../../unspecified-behaviour.md#registered-points)).
+- `NUMERIC` tests binary, packed and `DISPLAY` items, but not alphabetic ones, and a name of the `CLASS` clause no numeric ones (HRLHLHPDF60H).
+  - A binary item is numeric with each value which its `PICTURE` can have. With another one the run stops ([UDT068](../../unspecified-behaviour.md#registered-points)).
+- After `WHEN` a class condition can be without its operand: `WHEN NUMERIC`, `WHEN NOT HEX`, `WHEN IS ALPHABETIC` (HRLHLHPDF903).
+- `SET` condition-name `TO FALSE` places the literal of the `FALSE` phrase of its `VALUE` clause as `TO TRUE` does the first one; without the phrase it is refused (HRLHLHPDFC03). The same for IBM and RM/COBOL (RM Language Reference Manual, second edition, pp. 406 and 408).
 
 Not yet:
 
-- Refused by `run`, `compile` and `java`, though the pages allow it: `NUMERIC` of a binary item (HRLHLHPDF60H), `SET` condition-name `TO FALSE` (HRLHLHPDFC03), and a class or sign without its operand after `WHEN` of `EVALUATE`, such as `WHEN NUMERIC` (HRLHLHPDF903).
-- Refused by `java` alone: `EXIT SECTION` where more of the section follows (HRLHLHPDF907), `GO TO` without a name which no `ALTER` changed (HRLHLHPDF909), and `PERFORM-TYPE` other than `"MF"` (HRCDRHCDIR53).
-- Executed, though HRLHLHPDF60H does not allow it: `NUMERIC` of an alphabetic item, and a class-name with a numeric item.
+- Refused by `run`, `compile` and `java`, though the page allows it: a class without its operand combined with another condition in one `WHEN`, as `WHEN NUMERIC OR = SPACES` (HRLHLHPDF903); a class condition for a function, such as `IF FUNCTION TRIM(X) NUMERIC` (HRLHLHPDF60H); and the classes `DBCS`, `KANJI` and `JAPANESE` (HRLHLHDBCS0ZU903), after `IF` and after `WHEN`.
+- Refused by `java` alone: `PERFORM-TYPE` other than `"MF"` in a program with `DECLARATIVES`, `ENTRY` or parameterized sections, and a `PERFORM` which with it comes back after the one it was executed in (HRCDRHCDIR53).
+
+### Data descriptions of Micro Focus
+
+These forms are taken by `check`, `run`, compiled programs and Java:
+
+| Form | Versions | Page |
+| --- | --- | --- |
+| `LENGTH OF`, `SIZE OF` and `START OF` a qualified name, or of an element (`T(2)`), in a level 78 | those which have the operand | HRLHLHPDF40R |
+| `LENGTH OF` a floating-point literal in a level 78 | from level 20 on | HRLHLHPDF40R |
+| No `PICTURE`, with a text as `VALUE` | from level 12 on | HRLHLHPDF402 |
+| An alphanumeric or edited item in a group with `COMP` or `COMP-3` | all | HRLHLHPDF40Q |
+| `FLOAT-SHORT` and `FLOAT-LONG`, the same as `COMP-1` and `COMP-2` | those which have the words | HRLHLHPDF40Q |
+| Level 88 of a `COMP-1` or `COMP-2` item, with floating-point literals; testing it is a comparison with such an item, refused by default (point `UAR001`) | all | HRLHLHPDF40R |
+| `RENAMES` of another level 66 | Server Express from 2.0 on, and all from level 12 on | HRLHLHPDF40L |
+| `VALUE` with `FROM` and `TO` for the elements of a table | from level 12 on | HRLHLHPDF40R |
+| `THREAD-LOCAL-STORAGE SECTION`, as `WORKING-STORAGE`, in a program | those which have the section | HRLHLHPDF304 |
+
+Not yet: `ANY LENGTH`, external floating-point items. The message names the clause or the usage.
+
+### Structure of a program of Micro Focus
+
+These forms are taken by `check`, `run`, compiled programs and Java:
+
+- The first program of a file without an Identification Division or `PROGRAM-ID`: its name is that of the file (HRLHLHPDFX01). A later one is refused.
+- A program without a Procedure Division, which does nothing (HRLHLHPDF601). One of sentences alone, without the header of its Procedure Division, is not yet executed and is refused.
+- An intrinsic function without the word `FUNCTION`, where the `REPOSITORY` paragraph has it with `INTRINSIC`, or has `FUNCTION ALL INTRINSIC` (HRLHLHPDF206). A program which gives one of its own names that of a function of the version set is refused.
+- A qualified name in `CURSOR IS` and `CRT STATUS IS` (HRLHLHPDF205).
+
+Not yet: functions of the user, `ADDRESS OF PROGRAM`, `CHAIN` with `CHAINING`, `EXEC` of a text-name.
 
 ### TYPEDEF at level 77 of Micro Focus
 
@@ -913,7 +948,7 @@ Not yet:
 
 | Dialect | List | `run`, compiled, Java | `check`, `lint`, graph |
 | --- | --- | --- | --- |
-| Micro Focus | the names and numbers in the books of Enterprise Developer 11.0, Visual COBOL 11.0 and Object COBOL 4.1, and a few in older ones, for all versions | ◐ ten are executed, [see below](#routines-of-micro-focus-which-are-executed); of `X"AF"` (HRCLRHCALL6W) some functions are; the others are named, not executed | ✔ |
+| Micro Focus | the names and numbers in the books of Enterprise Developer 11.0, Visual COBOL 11.0 and Object COBOL 4.1, and a few in older ones, for all versions | ◐ 28 are executed, [see below](#routines-of-micro-focus-which-are-executed); of `X"AF"` (HRCLRHCALL6W) some functions are; the others are named, not executed | ✔ |
 | GnuCOBOL | `cobc --list-system` of 3.2, in capitals only | ◐ named, not executed, also if a given program has the name | ✔ |
 | IBM | the services which the Programming Guide and the Migration Guide of Enterprise COBOL 6.4 name | ◐ named, not executed | ✔ |
 | RM/COBOL, ACUCOBOL-GT | the subprogram libraries of their books | ✘ no `CALL` is executed | ✔ |
@@ -929,8 +964,12 @@ Not yet:
 | `CBL_TOUPPER`, `CBL_TOLOWER` | HRCLRHCALL53, HRCLRHCALL52, BKPPPPLIBRS092 | ◐ but for a character of two bytes whose second byte is a letter, which no page settles (`UCA042`), and `CHARSET"EBCDIC"` (HRCLRHCALL13) | ◐ by a literal | ✔ |
 | `CBL_AND`, `CBL_OR`, `CBL_XOR`, `CBL_EQ`, `CBL_IMP`, `CBL_NOT` | HRCLRHCALL0E, HRCLRHCALL1E, HRCLRHCALL3I, HRCLRHCALL5H, HRCLRHCALL1T, HRCLRHCALL2Q, HRCLRHCALL3F | ✔ | ◐ by a literal | ✔ |
 | `X"F4"`, `X"F5"` | HRCLRHCALL74, HRCLRHCALL75 | ✔ | ◐ by a literal | ✔ |
+| `CBL_CREATE_FILE`, `CBL_OPEN_FILE`, `CBL_READ_FILE`, `CBL_WRITE_FILE`, `CBL_CLOSE_FILE`, `CBL_FLUSH_FILE` | HRCLRHCALL1O, HRCLRHCALL3G, HRCLRHCALL3K, HRCLRHCALL57, HRCLRHCALL1K, HRCLRHCALL25, HRCLRHCALL7J | ◐ but for a file in a library (`.lbr`), the locks on bytes, `CHARSET"EBCDIC"` (HRCLRHCALL04), and what no page settles (`UCA051` to `UCA056`) | ◐ by a literal | ✔ |
+| `CBL_CHECK_FILE_EXIST`, `CBL_COPY_FILE`, `CBL_DELETE_FILE`, `CBL_RENAME_FILE` | HRCLRHCALL1I, HRCLRHCALL1M, HRCLRHCALL1S, HRCLRHCALL3R, HRCLRHCALL7J | ◐ but for a file in a library (`.lbr`), a datastore URL, `CHARSET"EBCDIC"` (HRCLRHCALL0A), and what no page settles (`UCA057`, `UCA059`, `UCA060`) | ◐ by a literal | ✔ |
+| `CBL_CREATE_DIR`, `CBL_DELETE_DIR`, `CBL_CHANGE_DIR`, `CBL_READ_DIR`, `CBL_GET_CURRENT_DIR` | HRCLRHCALL1N, HRCLRHCALL1R, HRCLRHCALL1H, fhdire (Server Express 4.0 SP2), HRCLRHCALL2C | ◐ but for `CHARSET"EBCDIC"` (HRCLRHCALL0A), and what no page settles (`UCA057`, `UCA058`, `UCA060`, `UCA061`) | ◐ by a literal | ✔ |
+| `CBL_SPLIT_FILENAME`, `CBL_JOIN_FILENAME`, `CBL_LOCATE_FILE` | HRCLRHCALL4D, HRCLRHCALL2S, HRCLRHCALL2T | ◐ but for a file in a library (`.lbr`), `CHARSET"EBCDIC"` (HRCLRHCALL0A), and what no page settles (`UCA061` to `UCA065`) | ◐ by a literal | ✔ |
 
-- The status, always 0, goes to the item of `RETURNING`, else to `RETURN-CODE` (HRCLRHCALL18); the logic routines leave `RETURN-CODE` as it is (HRCLRHCALL0E).
+- The status goes to the item of `RETURNING`, else to `RETURN-CODE` (HRCLRHCALL18): a file status for the byte-stream files, whole files and folders (HRCLRHCALL7J), numbers of their own for `CBL_GET_CURRENT_DIR` and the routines for names, 0 for the others. The logic routines leave `RETURN-CODE` as it is (HRCLRHCALL0E).
 - In Java also refused: an argument whose length or place depends on `OCCURS DEPENDING ON`, and a length which goes over the end of an item of the `LINKAGE SECTION`.
 - `BY VALUE LENGTH OF item SIZE 4` is taken for every `CALL`, as HRCLRHCALL2C has it.
 
@@ -1075,8 +1114,9 @@ For Micro Focus these are also:
   is the storage of its argument, also when the section uses that by its own name or gets the same record twice.
 - Recursive programs are translated as well.
 - `COMP-1` and `COMP-2` of Micro Focus are
-  translated as far as `cobaltite run` executes them: moved, shown with an exponent and in groups. Computing and
-  comparing with them is refused by both by default (point `UAR001`); with `--unspecified UAR001=unguaranteed` both compute
+  translated as far as `cobaltite run` executes them: moved, shown with an exponent and in groups. A `MOVE` to a fixed-point item cuts the exact binary value, and
+  one to `COMP-1` or `COMP-2` stores the nearest number ([floating-moves.md](../../using/floating-moves.md)). `COMPUTE` of one such item alone
+  runs. Other computing and comparing with them is refused by both by default (point `UAR001`); with `--unspecified UAR001=unguaranteed` both compute
   them in the register of 40 digits and round a floating-point receiver to the nearest number (`floating_items_unguaranteed_uar001_hrlhlpdf603s005`
   of `crates/cobaltite-java/tests/micro_focus.rs`). Not yet: `java` gives no warning for the point, as it translates all sources in
   one call which does not give back what the lowering accepted (the same for `UDI007`); `run` and `compile` give it.
@@ -1086,7 +1126,7 @@ For Micro Focus these are also:
 | | State |
 | --- | --- |
 | `MOVE`, `INITIALIZE`, `SET`, arithmetic with `ROUNDED` and `ON SIZE ERROR` | ◐ exponents only as integer literals from 1 to 100, for IBM also from -100 to -1, and any in floating point. For GnuCOBOL any exponent, for Micro Focus any integer. For Micro Focus a size error without `ON SIZE ERROR` whose value is undefined ends the program, as in `run` ([semantic-rules.md](../../execution/semantic-rules.md#micro-focus)). For Micro Focus an index in `MOVE` is refused, and a text literal which is no integer gives zero with a warning ([numbers](../../using/numbers.md)) |
-| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `STOP` with a literal, `DISPLAY`, `SEARCH` | ◐ for Micro Focus not yet some forms of `EXIT SECTION`, `GO TO` and `WHEN` ([list](#perform-abbreviated-conditions-and-set-to-true-of-micro-focus)). `STOP` with a literal as SC27-8713-03, p. 457 has it; refused in a run which uses the screen |
+| `IF`, `EVALUATE`, `PERFORM`, `GO TO`, `EXIT`, `STOP RUN`, `STOP` with a literal, `DISPLAY`, `SEARCH` | ◐ for Micro Focus not yet some forms of `WHEN` and `PERFORM-TYPE` ([list](#perform-abbreviated-conditions-and-set-to-true-of-micro-focus)). `STOP` with a literal as SC27-8713-03, p. 457 has it; refused in a run which uses the screen |
 | `PROGRAM COLLATING SEQUENCE`, `COLLATING SEQUENCE` of `SORT` and `MERGE` | ✔ for comparisons of characters, keys, `MAX`, `MIN`, `ORD-MAX`, `ORD-MIN`, and `ORD` and `CHAR` where the rules of the dialect say so |
 | `DISPLAY`, `COMP`, `COMP-3`, `COMP-5` and edited items, tables, pictures with `P`; `COMP-6` (two digits in each byte, no sign) and items with a digit in each byte (`COMP-2` with `COMP2"DECIMAL"`) | ✔ not `ROUNDED` into an edited item with `P`; not `COMP` with `COMP"UNPACKED"`, also a digit in each byte, whose programs are refused when translated (zms1742952256573) |
 | `COMP-1`, `COMP-2` | ◐ for IBM, also with floating-point literals, no division in fixed point together with a function in floating point and `ON SIZE ERROR`; with `ARITH(EXTEND)` only where it computes as `ARITH(COMPAT)` (SC27-8714-03, p. 800) |
@@ -1108,7 +1148,7 @@ For Micro Focus these are also:
 | Where files are, with a description of the input (`files`, `other-files`) | ✔ as with `cobaltite run`: `files` places them, and without `other-files` opening a file which it does not place ends the run with the message of `run`; read before the program starts, also without `EXEC SQL` (`files_which_the_description_places_docs_using_input`, [java.md](../../translation/java.md#exec-sql)) |
 | A description of the input (`COBALTITE_INPUT`) in every program | ◐ `main` reads it before the program starts whenever one is given, also without `EXEC SQL`, files or STOP with a literal, and refuses there the keys Java does not take (`accept`, `calls`, `switches`, `tick` and the others); a `CALL` of a program which is not given then ends the run as in `run`, also with `ON EXCEPTION`; the date and time are its `now` (stopped, or `"computer"`), and without it asking for them ends the run as in `run`; a program started without that `main` reads it before its first statement (`description_without_sql_files_or_stop_docs_using_input`, `stop_with_a_literal`, [java.md](../../translation/java.md#exec-sql)) |
 | Debugging lines of programs `WITH DEBUGGING MODE` | ✔ |
-| `USE FOR DEBUGGING` | ◐ left out, as by `cobaltite run` without `--debugging`: there is no switch for debugging in Java |
+| `USE FOR DEBUGGING` | ◐ left out, as by `cobaltite run` without `--debugging`: there is no switch for debugging in Java. What `run` refuses of it, `java` refuses too |
 | `INDEXED` and `RELATIVE` files | ✔ the same files as with `cobaltite run`; `READ PREVIOUS` and `UNLOCK` for GnuCOBOL and Micro Focus |
 | `SORT` and `MERGE` for files, `RELEASE`, `RETURN` | ✔ [where they cannot be](../../using/sort-files.md) |
 | `RECORD VARYING ... DEPENDING ON` | ✔ |
@@ -1168,8 +1208,8 @@ For Micro Focus these are also:
 - `ON EXCEPTION` of `INVOKE` is not in the format of Micro Focus, and the IR refuses it.
 
 Two things are not defined in COBOL, and can differ from `cobaltite run`: what is in
-an item without `VALUE`, and, for dialects other than Micro Focus, a `PERFORM` which is
-executed again before it has come back. A note tells of the second.
+an item without `VALUE`, and, for dialects other than Micro Focus, GnuCOBOL and ISO:1985, a
+`PERFORM` which is executed again before it has come back. A note tells of the second.
 
 ## Compiling programs
 

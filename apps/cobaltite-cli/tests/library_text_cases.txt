@@ -2255,3 +2255,28 @@ program = 'CBL_TOUPPER'
 return-code = 0
 --- out
 abc
+=== mlt-046 X"F4" with CHARSET"EBCDIC", called by its number (HRCLRHCALL74)
+--- status 0 dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic x comp-x value 0.
+01 t.
+  03 t1 pic x comp-x value 1.
+  03 t2 pic x comp-x value 1.
+  03 t3 pic x comp-x value 0.
+  03 t4 pic x comp-x value 0.
+  03 t5 pic x comp-x value 1.
+  03 t6 pic x comp-x value 0.
+  03 t7 pic x comp-x value 1.
+  03 t8 pic x comp-x value 1.
+procedure division.
+call x"F4" using b t
+if b = 203 display "203" else display "wrong" end-if
+stop run.
+--- out
+203
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")

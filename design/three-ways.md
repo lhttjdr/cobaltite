@@ -17,6 +17,7 @@ It takes all dialects which the tests name. It leaves to other tests:
 | `three_ways.rs` | The test, the choice of programs, the worker processes, the check of the tables |
 | `three_ways/corpus.rs` | Finds the programs in the text of the tests |
 | `three_ways/ways.rs` | Runs one program in the three ways, in process and with the real commands |
+| `three_ways/selection.rs` | Which programs `COBALTITE_THREE_WAYS` names |
 | `three_ways/generated.rs` | Statements times kinds of operands, from a fixed seed |
 | `three_ways/not_yet.tsv` | What compiled programs and Java refuse and `run` does, with the reason |
 | `three_ways/messages.tsv` | Messages whose words are not the same where all else is, with the reason |
@@ -24,9 +25,9 @@ It takes all dialects which the tests name. It leaves to other tests:
 
 ## 3. Data
 
-- A program is its sources (the first one is started) and a dialect. Its id is `<file>::<test>#<hash>`, the hash being of the dialect and the sources: a changed program is a new one, and a moved line is not.
+- A program is its sources (the first one is started) and a dialect. Where the first one is called by another one, one which nobody calls is put before it: `run` starts the first source, and Java has a `main` only for a program which no other one calls (`the_program_which_nobody_calls_starts`). Its id is `<file>::<test>#<hash>`, the hash being of the dialect and the sources: a changed program is a new one, and a moved line is not.
 - An outcome has what differs for each way, the refusals of each way, and why the program was left out, if it was. What differs is one of: `status`, `out`, `errors`, `files` or several of them (`java status+out`), `panics`, `no end`, `not made`, `not made in time`, `java takes what run refuses`; and of `run` itself `run panics`, `run no end`, `run not the same twice`.
-- A line of `not_yet.tsv` has the way, a part of the message, the reason; where many messages have that part, also the number of programs.
+- A line of `not_yet.tsv` has the way, a part of the message, the reason. It can have the number of its programs, which a run of all programs then checks; no line has it, as each new test would change it.
 - A line of `differences.tsv` has what differs, an id, the cause; the id can end with `*`. It is for just that difference: one which comes later, such as a panic, is a new one.
 
 ## 4. Steps
@@ -39,7 +40,24 @@ It takes all dialects which the tests name. It leaves to other tests:
 6. The tables are checked: a refusal, message or difference without a line fails the test. So does a line of `differences.tsv` whose program ran and does not differ so, and in a run of all programs each line which nothing needs and each wrong number in `not_yet.tsv`.
 7. The numbers of programs run, refused and not compared are written to `target/tmp/three-ways-summary.txt`, with the names of those of each kind which is lost. The test shows the numbers and the path, also when it passes and without `--nocapture`.
 
-By default one program in 100 runs, chosen by the hash of its id. That takes about 45 seconds on a machine with 32 cores, 16 programs at once; all programs take about 10 minutes. `COBALTITE_GOLDEN=full` runs all, `COBALTITE_THREE_WAYS=<text>,…` those whose id or source has one of the texts.
+By default one program in 100 runs, chosen by the hash of its id. That takes about 45 seconds on a machine with 32 cores, 16 programs at once; all programs take about 10 minutes. `COBALTITE_GOLDEN=full` runs all.
+
+**`COBALTITE_THREE_WAYS=<name>,…` runs only what it names**, for work on a change. The folders before a name can be left out:
+
+| Name | Programs |
+| --- | --- |
+| `compile.rs`, `giving-part-type-mf.cbl`, `call_cases.txt` | those of the file |
+| `compile.rs::locks_in_compiled_programs` | those of the test; with `*` at the end, of all tests which begin so |
+| `compile.rs::locks_in_compiled_programs#38e79c9d` | that one, as the messages of the test name it |
+| `generated::MF accept*` | generated ones |
+| `NUM-024` | the case of a table in `design/cases`: its program in `*_cases.txt`, and those of the tests which its row names |
+| any other text | those whose name or source has it |
+
+- A name for which there is no program fails, before anything runs. A test without a program, and a case which needs options, files or a description of the input, is only told, unless nothing else is selected.
+- With `COBALTITE_GOLDEN=full` a selection fails, so a full test is never a part.
+- Lines of `differences.tsv` are judged for the selected programs only, those of the other two tables not at all.
+- The programs of the case tables run only when they are selected, as their own tests run them in the three ways. What that test knows is no finding: a way which the case marks (`java no`), and the words of messages.
+- The last line says `<n> of <m> programs, not a whole run`.
 
 ## 5. Decisions
 
@@ -48,7 +66,6 @@ By default one program in 100 runs, chosen by the hash of its id. That takes abo
 - The note on rules which are only assumed is not compared: `cobaltite java` tells it when it translates, not when the program runs.
 - A difference is never in `not_yet.tsv`. `differences.tsv` is a list of defects, but for the lines which say that it is none.
 - A cause which begins with `sometimes: ` is for two processes whose order nobody decides, or for a program which shows the time; such a line stays when nothing differs.
-
 - A panic, a signal and a stack without room are a difference in each way, also when all three have them. They are told by the words of Rust and of the JVM, as a COBOL program can end with any status.
 - Only what is known before a program runs leaves it out: EXEC SQL, CICS or DL/I, and versions whose storage rules are not known. All else needs a line.
 - An end of `cobaltite compile` or `cobaltite java` with the status 1 is a refusal, whatever its words, and one without a message is a difference.
@@ -63,7 +80,9 @@ None of its own. A program which `run` refuses before it starts is only asked wh
 
 - Programs whose file is a pipe to a command: the command runs beside the program, so what they show can differ from one run to the next. They run, but only a panic, no end or a program which is not made fails for them; they are counted. The tests of pipes have their expected results.
 - A test whose programs come from what the text does not tell (a file read at run time, a value from another crate) gives none. A test which goes beyond the limit of steps gives those found until then. Both are counted and named in the summary, the first together with the tests which have no COBOL program.
-- A program which is not the same twice, as it shows the time, is not compared further.
+- A program which is not the same twice, as it shows the time, is not compared further: what else it shows is unchecked in compiled programs and Java.
+- A program which has no end in `run` (`run no end`) is neither compiled nor translated to Java.
+- A line of `not_yet.tsv` with few words, such as that for `SORT`, takes a new refusal with the same words without telling it. `refused.tsv` of a run has the numbers.
 - A refusal which only a source of 20 snippets has is not told; its snippets are compared alone.
 - Versions of a dialect whose storage rules are not known are left out, and counted.
 - Linux only, as the workers fork.

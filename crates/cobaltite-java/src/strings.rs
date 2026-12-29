@@ -70,6 +70,47 @@ enum Held {
 }
 
 impl<'a> Translator<'a> {
+    /// Whether STRING, UNSTRING or INSPECT is about an item with national characters. Its texts then have a `char` of Java
+    /// for each position of two bytes, as the runtime of the interpreter has them, so that nothing is found or cut in the
+    /// middle of a character.
+    fn takes_national(&mut self, p: &Place) -> Result<()> {
+        self.is_wide = p.kind.is_national();
+        if self.is_wide && self.tracks_unknown() {
+            return self.no(format!("STRING, UNSTRING or INSPECT of {}, which has national characters, in a program whose parameters can have characters which are not known", p.name));
+        }
+        Ok(())
+    }
+
+    /// The constant, if its characters are the same with one byte and as a `char` for a national one.
+    fn plain_constant(&self, o: &Operand, size: usize) -> Option<Vec<u8>> {
+        constant(o, size).filter(|t| !self.is_wide || t.is_ascii())
+    }
+
+    /// An operand of a statement about national characters.
+    fn wide(&mut self, o: &Operand, size: usize) -> Result<Text> {
+        let text = match o {
+            Operand::Figurative(f) => match cobaltite_runtime::national_figurative(f, 2 * size) {
+                Ok(bytes) => Text::known(quoted(&bytes), 2 * size),
+                Err(_) => return self.no("this figurative constant with national characters"),
+            },
+            Operand::National(t) => Text::known(quoted(t), t.len()),
+            Operand::Item(p) => self.bytes_of(p)?,
+            _ => self.text(o, 2 * size)?,
+        };
+        let code = format!("Cobol.units({})", text.full);
+        Ok(Text { varies: text.varies, ..Text::known(code, text.size / 2) })
+    }
+
+    /// Puts such a text into an item, as MOVE does.
+    fn put_wide(&mut self, code: &str, to: &Place) -> Result<String> {
+        self.moved_national_bytes(&format!("Cobol.nationalBytes({code})"), to)
+    }
+
+    /// The characters which such a statement takes of an operand.
+    fn taken(&mut self, o: &Operand, size: usize) -> Result<Text> {
+        if self.is_wide { self.wide(o, size) } else { self.characters(o, size) }
+    }
+
     /// All characters of an operand, also if it is a number with a sign.
     pub fn characters(&mut self, o: &Operand, size: usize) -> Result<Text> {
         match o {
@@ -80,7 +121,7 @@ impl<'a> Translator<'a> {
 
     /// How many characters there are in a place.
     fn size_of_place(&mut self, p: &Place) -> Result<usize> {
-        let text = self.characters(&Operand::Item(p.clone()), 1)?;
+        let text = self.taken(&Operand::Item(p.clone()), 1)?;
         if text.varies { self.no(format!("a part of {} here, as its length is not known", p.name)) } else { Ok(text.size) }
     }
 
@@ -174,7 +215,7 @@ impl<'a> Translator<'a> {
             }
             _ => return,
         };
-        if target.part.is_some() || !target.subscripts.is_empty() || sources.iter().any(|s| self.can_touch(s, target)) {
+        if target.kind.is_national() || target.part.is_some() || !target.subscripts.is_empty() || sources.iter().any(|s| self.can_touch(s, target)) {
             return;
         }
         let Ok(path) = self.path(target) else { return };
@@ -197,6 +238,7 @@ impl<'a> Translator<'a> {
         if matches!(&*into.kind, Kind::Number(_)) {
             return self.no(format!("STRING into {}, which is a number", into.name));
         }
+        self.takes_national(into)?;
         let is_cleared = std::mem::take(&mut self.method.is_cleared);
         // The first items are there already when the next one is taken.
         let (mut taken, mut sources) = (Vec::new(), Vec::new());
@@ -251,15 +293,16 @@ impl<'a> Translator<'a> {
                 overflows = format!("!{fits}");
                 self.method.line(format!("boolean {fits} = Cobol.hasRoom({room}, {position}, {text});"));
             }
-            let old = self.characters(&Operand::Item(into.clone()), 1)?;
+            let old = self.taken(&Operand::Item(into.clone()), 1)?;
             let old = if self.is_group(into) && into.part.is_none() { old.full } else { old.code };
-            let new = Text::known(format!("Cobol.insert({old}, {room}, {position}, {text})"), room);
-            let code = self.moved_text(new, into)?;
+            let new = format!("Cobol.insert({old}, {room}, {position}, {text})");
+            let code = if self.is_wide { self.put_wide(&new, into)? } else { self.moved_text(Text::known(new, room), into)? };
             self.method.line(code + ";");
             if let Some(p) = pointer {
                 self.set_pointer(format!("Cobol.positionAfter({room}, {position}, {text})"), room, p, test.as_deref())?;
             }
         }
+        self.is_wide = false;
         if !has_phrases {
             return Ok(Reach::Yes);
         }
@@ -287,14 +330,16 @@ impl<'a> Translator<'a> {
                 (Held::Text(text), None) => text,
                 (item, delimiter) => self.held_piece(&item, delimiter.as_ref())?,
             };
-            let old = self.characters(&Operand::Item(into.clone()), 1)?;
+            let old = self.taken(&Operand::Item(into.clone()), 1)?;
             let old = if self.is_group(&into) && into.part.is_none() { old.full } else { old.code };
-            let code = self.moved_text(Text::known(format!("{string}.put({old}, {text})"), room), &into)?;
+            let new = format!("{string}.put({old}, {text})");
+            let code = if self.is_wide { self.put_wide(&new, &into)? } else { self.moved_text(Text::known(new, room), &into)? };
             self.method.line(code + ";");
         }
         if let Some(p) = pointer {
             self.set_pointer(format!("{string}.position()"), room, p, test.as_deref())?;
         }
+        self.is_wide = false;
         let (failed, succeeded) = (body(s, "onOverflow"), body(s, "notOnOverflow"));
         if failed.is_none() && succeeded.is_none() {
             return Ok(Reach::Yes);
@@ -307,7 +352,7 @@ impl<'a> Translator<'a> {
         Ok(match o {
             Operand::Item(p) => Held::Operand(Operand::Item(self.held_at(p)?)),
             Operand::Function(_) => {
-                let text = self.characters(o, 1)?.full;
+                let text = self.taken(o, 1)?.full;
                 let name = self.method.names.add("text");
                 self.method.line(format!("String {name} = {text};"));
                 Held::Text(name)
@@ -327,7 +372,7 @@ impl<'a> Translator<'a> {
         }
         let mut code = |h: &Held| match h {
             Held::Text(name) => Ok(name.clone()),
-            Held::Operand(o) => self.characters(o, 1).map(|t| t.full),
+            Held::Operand(o) => self.taken(o, 1).map(|t| t.full),
         };
         let text = code(item)?;
         Ok(match delimiter {
@@ -342,10 +387,10 @@ impl<'a> Translator<'a> {
         let (mut parts, mut constants): (Vec<String>, Vec<u8>) = (Vec::new(), Vec::new());
         let (mut size, mut can_end_with_space) = (0, false);
         for (item, delimiter) in items {
-            let text = self.characters(item, 1)?;
-            let delimited = delimiter.as_ref().map(|d| Ok((self.characters(d, 1)?, d))).transpose()?;
-            let until = delimited.as_ref().map(|(_, d)| constant(d, 1));
-            if let (Some(all), None | Some(Some(_))) = (constant(item, 1), &until) {
+            let text = self.taken(item, 1)?;
+            let delimited = delimiter.as_ref().map(|d| Ok((self.taken(d, 1)?, d))).transpose()?;
+            let until = delimited.as_ref().map(|(_, d)| self.plain_constant(d, 1));
+            if let (Some(all), None | Some(Some(_))) = (self.plain_constant(item, 1), &until) {
                 // Constants next to each other are one.
                 let piece = until.flatten().map_or(all.as_slice(), |d| text::before(&all, &d));
                 can_end_with_space = if piece.is_empty() { can_end_with_space } else { piece.ends_with(b" ") };
@@ -387,7 +432,10 @@ impl<'a> Translator<'a> {
             return unsupported(s);
         };
         let (text, name) = match from {
-            Operand::Item(p) => (self.text_of(p)?, p.name.as_str()),
+            Operand::Item(p) => {
+                self.takes_national(p)?;
+                (if self.is_wide { self.wide(from, 1)? } else { self.text_of(p)? }, p.name.as_str())
+            }
             other => (self.characters(other, 1)?, "the result of the function"),
         };
         let mut code = match self.tracks_unknown() {
@@ -396,7 +444,7 @@ impl<'a> Translator<'a> {
         };
         for (d, all) in delimiters {
             let method = if *all { "atAll" } else { "at" };
-            code += &format!(".{method}({})", self.characters(d, 1)?.full);
+            code += &format!(".{method}({})", self.taken(d, 1)?.full);
         }
         let mut test = None;
         // A counter which holds more than it can be given stays as it is, too, if the position is not in the text.
@@ -431,6 +479,7 @@ impl<'a> Translator<'a> {
                 self.method.close("");
             }
         }
+        self.is_wide = false;
         let (failed, succeeded) = (body(s, "onOverflow"), body(s, "notOnOverflow"));
         if failed.is_none() && succeeded.is_none() {
             return Ok(Reach::Yes);
@@ -464,15 +513,16 @@ impl<'a> Translator<'a> {
         let (next, next_size) = if has_no_delimiters {
             let separate = [Repr::Zoned(SignPlace::Leading), Repr::Zoned(SignPlace::Trailing)];
             let has_sign = number_of(to).is_some_and(|n| n.signed && separate.contains(&n.repr));
-            let room = if number_of(to).is_some() { to.size - has_sign as usize } else { self.size_of_place(to)? };
+            let room = if number_of(to).is_some() && !self.is_wide { to.size - has_sign as usize } else { self.size_of_place(to)? };
             (format!("{pieces}.next({room})"), room.min(size))
         } else {
             (format!("{pieces}.next()"), size)
         };
-        let code = self.moved_text(piece(next, next_size, to), to)?;
+        let code = if self.is_wide { self.put_wide(&next, to)? } else { self.moved_text(piece(next, next_size, to), to)? };
         self.method.line(code + ";");
         if let Some(d) = &f.delimiter {
-            let code = self.moved_text(piece(format!("{pieces}.delimiter()"), size, d), d)?;
+            let delimiter = format!("{pieces}.delimiter()");
+            let code = if self.is_wide { self.put_wide(&delimiter, d)? } else { self.moved_text(piece(delimiter, size, d), d)? };
             self.method.line(code + ";");
         }
         if let Some(c) = &f.count {
@@ -489,11 +539,14 @@ impl<'a> Translator<'a> {
     /// The characters of an operand of INSPECT: of a number with a sign its digits
     /// without it, as in the interpreter.
     fn inspected(&mut self, o: &Operand, size: usize) -> Result<Text> {
+        if self.is_wide {
+            return self.wide(o, size);
+        }
         let signed = match o {
             Operand::Item(p) if p.part.is_none() => number_of(p).filter(|n| n.signed).map(|n| (p, n)),
             _ => None,
         };
-        let Some((p, n)) = signed else { return self.characters(o, size) };
+        let Some((p, n)) = signed else { return self.taken(o, size) };
         if let Some((text, _, picture)) = self.signed_field(p)? {
             return Ok(Text::known(format!("Cobol.fieldDigits({text}, {picture})"), n.digits as usize));
         }
@@ -523,6 +576,9 @@ impl<'a> Translator<'a> {
                     return self.no(format!("REPLACING or CONVERTING in {}, which has a sign and is not zoned", p.name));
                 }
             }
+            if let Operation::Tally { item, .. } | Operation::Replace { item, .. } | Operation::Convert { item, .. } = o {
+                self.takes_national(item)?;
+            }
             match o {
                 Operation::Tally { item, phrases } => self.tally(item, phrases)?,
                 Operation::Replace { item, phrases } => self.replace(item, phrases)?,
@@ -530,6 +586,7 @@ impl<'a> Translator<'a> {
                 _ => return unsupported(s),
             }
         }
+        self.is_wide = false;
         Ok(())
     }
 
@@ -652,7 +709,9 @@ impl<'a> Translator<'a> {
     /// Writes the statement which puts a text back into the item it is from.
     fn put_back(&mut self, code: String, can_end_with_space: bool, item: &Place, size: usize) -> Result<()> {
         self.note_numbers(item);
-        let line = if let Some((text, setter, picture)) = self.signed_field(item)? {
+        let line = if self.is_wide {
+            self.put_wide(&code, item)?
+        } else if let Some((text, setter, picture)) = self.signed_field(item)? {
             format!("{setter}Cobol.putDigits({text}, {code}, {picture}, {}))", crate::encoded::quoted_text(&item.name))
         } else if item.part.is_some() || item.cut.is_some() {
             self.moved_text(Text::known(code, size), item)?
@@ -675,7 +734,8 @@ impl<'a> Translator<'a> {
             self.name_argument(&item.name),
             all.join(", ")
         );
-        let Some(pairs) = constant_pairs(phrases).filter(|_| !self.tracks_unknown()) else {
+        let is_plain = |pairs: &Vec<(Vec<u8>, Vec<u8>)>| !self.is_wide || pairs.iter().all(|(p, by)| p.is_ascii() && by.is_ascii());
+        let Some(pairs) = constant_pairs(phrases).filter(|pairs| !self.tracks_unknown() && is_plain(pairs)) else {
             return self.put_back(code, true, item, text.size);
         };
         // For ALL Java has a method itself.

@@ -2,17 +2,17 @@
 id: T0935
 title: GnuCOBOL - a PERFORM left by GO TO stays active, as cobc does
 short: GnuCOBOL 未结束的 PERFORM
-state: review
+state: ready-to-merge
 priority: medium
 size: S
 estimate_h: 1
 actual_min: 7
-commits: [ca5b7b30b, 5f945fb3b]
+commits: [ca5b7b30b, 5f945fb3b, 28b8e5d73]
 owner: procobol-engineer
 worktree: ../koopa-rs-t0910-dam-small
-branch: t0910-dam-small
+branch: detached 28b8e5d73 on b294-fix-rest f8c6d4dc7
 depends: [T0927]
-progress: 90
+progress: 95
 ---
 
 ## Brief
@@ -30,6 +30,7 @@ cobc 3.2 keeps a PERFORM active which was left by GO TO, by default and with `-s
 - 2026-12-29 11:10 procobol-engineer: f16b1e252 (on T0910), detached, not compiled. Waits for a machine.
 - 2026-12-29 11:22 procobol-engineer: ca5b7b30b replaces f16b1e252 (red without the options dump; hashes.tsv is in it). Run: check without warnings, rules with options::dump, control_cases, 0 failed. Not run: cobaltite-interp, cobaltite-java, cobaltite-ir.
 - 2026-12-29 11:28 procobol-engineer: review 1 answered in 5f945fb3b, not compiled. ISO:1985 in the guide and CTL-197; the two pages; GC+IBM and GC+MVS with the value of GC, all nine programs for each (CTL-198 to CTL-206, CTL-208 to CTL-216), measured again with cobc 3.2; the SORT program is CTL-196. With -std=ibm and mvs cobc gives `p1 p2 out sorted back` for it, which the old value had right and the new one has not: CTL-207 and CTL-217, defects beside 188 and 194 of each. To run: cobaltite-rules (options::dump too), cobaltite-ir, cobaltite-interp, cobaltite-java, cobaltite-cli control_cases, NIST for GC and ISO:1985 in the three ways.
+- 2026-12-29 13:18 procobol-engineer: 28b8e5d73, one commit with T0910, T0935 and T1101 on f8c6d4dc7. Common run: check without warnings, named tests, control-flow table (247), opentp1 106, two_runs 92, three_ways 11 (1 ignored) green; precheck ok. Not run: NIST.
 
 ## Result
 

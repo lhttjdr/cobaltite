@@ -2,7 +2,7 @@
 id: T0691
 title: Rules as data - questions for the dialect's name outside the rules become rules
 short: 方言判断改成规则
-state: running
+state: ready-to-merge
 priority: high
 owner: runtime-engineer
 size: M
@@ -10,7 +10,8 @@ estimate_h: 2.1
 actual_min: 26
 worktree: /home/demo/Workspaces/koopa-rs-t0691-dialect-questions
 branch: t0691-dialect-questions
-progress: 85 (all written; nothing compiled)
+progress: 95
+commits: [e6cd32167]
 depends: [T0688, T0853]
 ---
 
@@ -86,8 +87,11 @@ Left out, and why: `is_exact` outside arithmetic: T0376, which waits for T0375. 
 
 - 2026-12-29 11:33 → 2026-12-29 11:59 runtime-engineer (with the corrections of T1069 in between)
 - 2026-12-29 12:03 → 2026-12-29 12:05 runtime-engineer
+- 2026-12-29 12:22 → 2026-12-29 13:08 runtime-engineer (beside T1069)
 
 ## Log
+
+- 2026-12-29 13:08 On f8c6d4dc7, compiled and tested. Corrected: ISO:1985 was read as a level and got the values of 2002 (of_dialect.rs); USR001 and USR002 are asked for as literals again (line_endings.rs). dialect_questions.tsv as generated is the one committed. three_ways, table_cases and golden not run.
 
 - 2026-12-26 17:15 pm: created on the user's request.
 - 2026-12-26 17:30 pm: scope: steps 9 to 12 of tasks/done/T0688-rules-as-data-design.md, section 6.
@@ -104,3 +108,34 @@ Left out, and why: `is_exact` outside arithmetic: T0376, which waits for T0375. 
 - 2026-12-29 12:05 runtime-engineer: moved onto b294-fix-rest (183f1c474) as one commit, 641c4a686, whose message says that it is not compiled; not to be batched before the commands above are green. Step 10 is in it: `json-and-xml-of-micro-focus` for all questions of markup.rs and the XML-N registers of lower.rs (batch 294 had not made any of them a rule); `is_gnucobol` of description/markup.rs only gave the rule `run.json-and-xml` and is now `markup_is_gnucobol`. New with batch 294: `c-and-o-literals` (C"..." and O"..." of Micro Focus), and `file_name_mapping()` in `mapping_of_micro_focus`. Conflicts were solved with the code of batch 294 and only the question exchanged. To apply again: `git rebase --onto <new tip> <commit>^`; dialect_questions.tsv is written by command 2. Also run now: `-p cobaltite-description -p cobaltite-native`, `--test table_cases` of cobaltite-cli.
 
 ## Result
+
+Commit e6cd32167, no conflicts with main.
+
+## Review 1 (PASS)
+
+T0691 (e6cd32167): PASS. I found no pair of dialect and level whose result differs between old and new.
+
+By reading only; I ran nothing. The task log says the commit was compiled and tested, but names three_ways, table_cases and golden as not run. For a change that must change nothing these are the best proof, so the batch run has to include them.
+
+**Compared, old question against new value**
+- **MF by release:** all product names, LEVEL-1 to the last, and MF alone. I checked the places where a level and a product part:
+  - COBOL-3.2 against OC-4.1 and LEVEL-10 (`length-of-dbcs`).
+  - VC-8.0 against VC-9.0 and LEVEL-22 (`colons`, also `mf_has_qualification_with_colons`).
+  - The limits at 11/12, 15/16, 17/18, 18/19 and 22/23.
+  - A user's own release and an unlisted patch become a built-in release before the question is asked, as before.
+- **ISO:** 1985, 2002, 2014, 2023 and without a year (STRING receivers, texts, intrinsic functions).
+- **GC, IBM, RM, ACU, Fujitsu, Hitachi, ILE, TANDEM, an unknown name (BS2000 falls here):** the same values. GC with -std: the old questions looked only at the name, and so do the new ones.
+- **No dialect:** commas in subscripts separate, as before; everything else has the common value.
+- **Dialects without rules of their own:** both versions ask `rules.syntax`, so borrowed rules act as before.
+- **Tables:** the lists of intrinsic functions are the same text after the move, and the order of the refusals is the same. `MappingVersion::of` and `Edition::of` are unchanged.
+- **COPY, BASIS, -INC and `$SET` in the parser:** the same conditions under new names.
+
+**Run, compiled, Java, graph:** the questions are asked in the parser, semantics and ir, which all four share. In interp and native only a function was renamed (`markup_is_gnucobol`), with the same value. Java and graph code is not touched.
+
+**Tests:** `values_are_those_of_the_questions_for_the_dialect` writes out the old questions. I compared its expected values with the removed code, and they agree. It proves the values, not that each place asks for the right key; I checked the places by reading.
+
+**Note, not holding up**
+- crates/cobaltite-ir/src/national.rs:91 (`needs_national`): `dialect_for_texts()` decides here whether national items are refused, not only the text. design/rules-as-data.md and the comment in dialect_questions.rs say it is for texts and nothing else. The result is the same as before. Either make it a rule or say so in the design.
+  Marks: C 0, M 0, R 0, G 2, U 2 = 5 points (shelf). Ground: no program changes; the next question of this kind could hide there.
+
+**found.md:** no older defect to add.
