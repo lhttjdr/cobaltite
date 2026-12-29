@@ -123,12 +123,16 @@ fn bytes_of(model: &Model, targets: &HashMap<*const Tree, Target>, node: &Rc<Tre
 /// The routine of the library which gives the item of `ADDRESS OF` an address, or ends the one it has, if the node is such an argument of a
 /// CALL which fits the page of the routine: then nothing is given away ([`Given::kept_by`]).
 fn sets_address(p: &Program, node: &Rc<Tree>) -> Option<String> {
+    address_by_routine(p, node).filter(|(_, of)| matches!(of, AddressUse::Given | AddressUse::Ended)).map(|(name, _)| name)
+}
+
+/// The routine of the library which a CALL gives the argument the node is in, and what it does with the address, by its page.
+pub(crate) fn address_by_routine(p: &Program, node: &Rc<Tree>) -> Option<(String, AddressUse)> {
     let place = node.ancestor("arg")?;
     p.calls.iter().find_map(|call| {
         let a = call.arguments.iter().flatten().position(|a| Rc::ptr_eq(&a.place, &place))?;
         let name = call.to.first().filter(|_| call.stays_in.is_some())?;
-        let of = libraries::parameters(p.library(), name)?.get(a)?.address;
-        matches!(of, AddressUse::Given | AddressUse::Ended).then(|| name.clone())
+        Some((name.clone(), libraries::parameters(p.library(), name)?.get(a)?.address))
     })
 }
 

@@ -395,7 +395,11 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT070` | `unspecified.data.boolean-operand-lengths-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT071` | `unspecified.data.boolean-of-zero-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT072` | `unspecified.data.blank-when-zero-with-sign` | unknown | ISO | refuse |
+| `UDT073` | `unspecified.data.address-of-constant-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT074` | `unspecified.data.redefines-past-linkage-record-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT075` | `unspecified.data.constant-of-group-type-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT076` | `unspecified.data.space-before-period-of-picture` | unknown | ISO, HI | refuse, unguaranteed |
+| `UDT077` | `unspecified.data.constant-of-program-around-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI009` | `unspecified.files.rest-of-shorter-line` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
@@ -1036,9 +1040,17 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `unguaranteed` gives zeros at each position, with a warning.
 - `UDT072` (ISO:1985): whether an item with `S` in its picture can have `BLANK WHEN ZERO`. X3.23-1985, VI-22, does not name `S`; ISO/IEC FCD 1989:2001, p. 829, says that this standard did not specify it, and forbids it from then on ([evidence](evidence/README.md#blank-when-zero-with-sign)).
   - Refused at every level before the program runs, as no value is recorded. [What to write instead](using/numbers.md#blank-when-zero-with-a-sign-or-a-usage).
+- `UDT073` (MF): whether `ADDRESS OF` an item with `CONSTANT` can be set, by `SET ADDRESS OF`, by a command of `EXEC CICS` such as `GETMAIN SET(ADDRESS OF L)`, or by `CBL_ALLOC_MEM`. The page forbids "an operand that the statement could modify" (bfc1742953038379) and does not tell whether this is one ([evidence](evidence/micro-focus.md#mf-constant-address-redefines-01)).
+  - Refused by default before the program runs. `unguaranteed` sets the address, with a warning. [What to write instead](using/data-descriptions.md).
+- `UDT074` (MF): whether `REDEFINES` at level 01 or 77 of the `LINKAGE SECTION` can have another record between it and its object. Entries between "that define new character positions" are forbidden (HRLHLHPDF40K), and no storage is allocated for the records of that section ([evidence](evidence/micro-focus.md#mf-constant-address-redefines-01)).
+  - Refused by default before the program runs. `unguaranteed` puts the redefinition on its object, with a warning. [What to write instead](using/data-descriptions.md).
+- `UDT075` (MF): whether an item whose `USAGE` is a group `TYPEDEF` with `CONSTANT` is a constant. The page gives it the structure of the type and does not tell of the clauses at the type itself (HRLHLHPDF40Q) ([evidence](evidence/micro-focus.md#mf-constant-address-redefines-01)).
+  - Refused by default before the program runs, where a statement changes the item. `unguaranteed` changes it, with a warning. [What to write instead](using/data-descriptions.md).
 - `UDT076` (ISO from 2002 on, Hitachi): whether a comma or a period at the end of a `PICTURE` belongs to it when spaces stand between it and the period of the entry, as in `PIC 99, .`. ISO/IEC FCD 1989:2001 has both: the period follows "immediately" (13.16.38, rule 8, p. 321), and "one or more spaces may precede" it (list of changes, item 101, p. 837) ([evidence](evidence/README.md#picture-space-before-period)).
   - Refused by default before the program runs. `unguaranteed` takes the symbol into the picture, with a warning. `measured` refuses, as no source may be measured for them.
   - A picture which is not valid with the symbol, as `PIC X(3), .`, has one reading and runs. [What to write instead](using/other-results.md#a-comma-behind-a-picture).
+- `UDT077` (MF): which constant of level 78 a name means when a contained program describes it only behind the use, and a program around has a `GLOBAL` one of the name. A constant-name "can only be used after it has been described" (HRLHLHCLANU014F005), which speaks for the outer one; by the scope of names the own one goes first, but that page does not list constant-names (HRLHLHCLANU909) ([evidence](evidence/micro-focus.md#mf-constant-address-redefines-01)).
+  - Refused by default before the program runs, in `PICTURE`, `VALUE`, `OCCURS`, a condition-name and another level 78 alike. `unguaranteed` takes the outer one, with a warning. [What to write instead](using/data-descriptions.md).
 - `UNC020` (MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.

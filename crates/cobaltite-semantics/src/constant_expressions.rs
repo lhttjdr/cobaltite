@@ -115,10 +115,7 @@ fn evaluate(
     length: &dyn Fn(&str) -> Option<i64>,
     offset: &dyn Fn(Option<&str>) -> Option<Number>,
 ) -> Result<Option<Number>, UntoldOrder> {
-    let mut pieces = Vec::new();
-    for c in clause.children() {
-        flatten(&c, &mut pieces);
-    }
+    let mut pieces = pieces_of(clause);
     // `**` is two tokens.
     let is_star = |p: Option<&Piece>| matches!(p, Some(Piece::Word(w)) if w == "*");
     for i in (1..pieces.len()).rev() {
@@ -161,6 +158,39 @@ fn flatten(node: &Rc<Tree>, out: &mut Vec<Piece>) {
             flatten(&c, out);
         }
     }
+}
+
+/// What LENGTH, SIZE and START in the value of a level 78 are of: the word, and the name with its qualifiers and subscripts, both in
+/// capitals.
+pub(crate) fn items_measured(clause: &Rc<Tree>) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let mut word = None;
+    for piece in pieces_of(clause) {
+        match piece {
+            Piece::Word(w) if w == "OF" => {}
+            Piece::Word(w) => word = matches!(w.as_str(), "LENGTH" | "SIZE" | "START").then_some(w),
+            Piece::Operand { text, is_name, .. } => out.extend(word.take().filter(|_| is_name).map(|w| (w, text.to_uppercase()))),
+        }
+    }
+    out
+}
+
+/// The names in the value of a level 78, in capitals, those of qualifiers and subscripts included.
+pub(crate) fn names_in(clause: &Rc<Tree>) -> Vec<String> {
+    let mut out = Vec::new();
+    for piece in pieces_of(clause) {
+        let Piece::Operand { text, is_name: true, .. } = piece else { continue };
+        let text = without_literals(&text).to_uppercase();
+        let words = text.split(|c: char| c.is_whitespace() || matches!(c, '(' | ')' | ',' | ':')).filter(|w| !w.is_empty() && !matches!(*w, "OF" | "IN"));
+        out.extend(words.map(String::from));
+    }
+    out
+}
+
+fn pieces_of(clause: &Rc<Tree>) -> Vec<Piece> {
+    let mut pieces = Vec::new();
+    clause.children().iter().for_each(|c| flatten(c, &mut pieces));
+    pieces
 }
 
 struct Evaluation<'a> {
@@ -385,7 +415,8 @@ fn length(text: &str, odd: OddDigits) -> Option<i64> {
 /// Once the items are laid out: the constants with LENGTH OF or SIZE OF an item,
 /// and those after them which use them. That of an item with OCCURS (but with ACU),
 /// or of one whose size varies, is not worked out.
-pub(crate) fn after_layout(p: &mut Program) {
+/// `around` gives the value of a constant of a program around, for a name which no earlier entry has.
+pub(crate) fn after_layout(p: &mut Program, around: &dyn Fn(&str) -> Option<String>) {
     let compiled = date_compiled(&p.settings);
     let has_lengths = p.settings.rules.dialect().level_78_lengths_and_dates && !p.settings.acu;
     // Those which are offsets in a record whose place is not known: they have no value, but those
@@ -408,7 +439,9 @@ pub(crate) fn after_layout(p: &mut Program) {
             met_address.set(met_address.get() || if of_length { size } else { offset });
         };
         let earlier = |n: &str| {
-            let j = p.constants[..i].iter().rposition(|c| c.name == n)?;
+            let Some(j) = p.constants[..i].iter().rposition(|c| c.name == n) else {
+                return around(n).as_deref().and_then(integer).map(Number::plain);
+            };
             met_offset.set(met_offset.get() || p.constants[j].unknown == Some("UDT047") || relative[j].is_some_and(|r| r.record.is_some()));
             met_table.set(met_table.get() || p.constants[j].unknown == Some("UDT048"));
             met_order.set(met_order.get() || p.constants[j].unknown == Some("UDT059"));
@@ -610,7 +643,7 @@ fn is_next_untold(p: &Program, constant: &Rc<Tree>) -> bool {
 }
 
 /// The entries of the data division in their order. Those of programs inside come after them.
-fn entries_in(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+pub(crate) fn entries_in(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
     for c in node.children().into_iter().filter(|c| c.is_node()) {
         match c.name() {
             Some("dataDescriptionEntry" | "constantEntry") => out.push(c),
@@ -668,8 +701,8 @@ pub(crate) fn refuse_wrong_date(p: &mut Program) {
 }
 
 /// What a name after `LENGTH OF`, `SIZE OF` or `START OF` stands for, see [`named_item`].
-struct Named {
-    item: crate::ItemId,
+pub(crate) struct Named {
+    pub(crate) item: crate::ItemId,
     /// The outermost table first. Empty without subscripts.
     subscripts: Vec<u64>,
 }
@@ -696,7 +729,7 @@ fn tables_of(p: &Program, id: crate::ItemId) -> Vec<crate::ItemId> {
 /// The one item which `reference` names, in upper case: a name, its qualifiers (`X OF G IN H`; those between can be left
 /// out) and its subscripts, integers or constants with one. `None` if there is none or more than one, or if the subscripts
 /// are of another kind or not as many as the tables which it is in.
-fn named_item(p: &Program, reference: &str) -> Option<Named> {
+pub(crate) fn named_item(p: &Program, reference: &str) -> Option<Named> {
     let (names, subscripts) = match reference.split_once('(') {
         Some((names, rest)) => (names, Some(rest.trim_end().strip_suffix(')')?)),
         None => (reference, None),

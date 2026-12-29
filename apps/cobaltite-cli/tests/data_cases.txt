@@ -2857,7 +2857,7 @@ END PROGRAM M.
 --- told
 A is not an earlier item at this level, so it cannot
 === DAT-121 an item with storage between the two is refused (HRLHLHPDF40K (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -2871,6 +2871,8 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
+--- told
+B cannot redefine A, as C, which is between the two, has storage of its own
 === DAT-122 VALUE under a REDEFINES is refused (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40R (ED 2.1 en))
 --- status stops run wrong compiled wrong java wrong check wrong graph n/a
 IDENTIFICATION DIVISION.
@@ -4500,7 +4502,7 @@ END PROGRAM M.
 --- items
 G=9 T A
 === DAT-211 level 78: LENGTH of a group which is not complete is refused (HRLHLHPDF40R (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -4515,8 +4517,10 @@ MOVE A TO L DISPLAY L
 STOP RUN.
 END PROGRAM M.
 --- out
+--- told
+A has LENGTH OF G, a group which is not complete there
 === DAT-212 level 78: a name defined later is refused (HRLHLHPDF40R (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -4529,6 +4533,8 @@ MOVE A TO L DISPLAY L
 STOP RUN.
 END PROGRAM M.
 --- out
+--- told
+A has LENGTH OF X, which is described only after it
 === DAT-213 level 78 as a receiver is refused (HRLHLHPDF402 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -5659,7 +5665,7 @@ ABC
 --- items
 A
 === DAT-273 CONSTANT as a receiver is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -5671,8 +5677,10 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
+--- told
+A cannot be given a value, as it is described with CONSTANT
 === DAT-274 CONSTANT at level 02 is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -5684,6 +5692,8 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
+--- told
+A cannot have CONSTANT, as it is not of level 01
 === DAT-275 literals N and NX: refused, only for IBM (HRLHLHCLANU014F003 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 $SET NSYMBOL"NATIONAL"
@@ -7169,7 +7179,7 @@ AB
 --- items
 A R
 === DAT-356 CONSTANT of a COMP-1 item is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -7180,8 +7190,10 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
-=== DAT-357 CONSTANT with REDEFINES is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- told
+A cannot have CONSTANT, as its USAGE is COMP-1
+=== DAT-357 CONSTANT with REDEFINES is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja); zmy1742953275771 (VCM 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -7193,8 +7205,10 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
-=== DAT-358 CONSTANT without VALUE is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- told
+A cannot have CONSTANT, as it has REDEFINES
+=== DAT-358 CONSTANT without VALUE is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja); ofa1742953255986 (VCM 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -7205,6 +7219,8 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
+--- told
+A cannot have CONSTANT, as it has no VALUE
 === DAT-359 sizes of COMP, signed, of more than 18 digits, INTLEVEL"4" (HRLHLHCLANU935 (ED 2.1 en); HRLHLHPDF40G (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 $SET INTLEVEL"4"
@@ -9214,3 +9230,3118 @@ END PROGRAM M.
 --- out
 --- told
 the picture -(N), with a space between its last symbol and the period of the entry
+=== DAT-480 CONSTANT EXTERNAL as a receiver is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT EXTERNAL PIC X(3).
+PROCEDURE DIVISION.
+MOVE "X" TO K
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot be given a value, as it is described with CONSTANT
+=== DAT-481 a CONSTANT in the places which only read (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC".
+01 A PIC X(3).
+01 N PIC 9 VALUE 0.
+01 T.
+ 05 E PIC 9 OCCURS 3 VALUE 2.
+01 I CONSTANT PIC 9 VALUE 2.
+PROCEDURE DIVISION.
+MOVE K TO A
+DISPLAY A
+IF K = "ABC" DISPLAY "EQ" END-IF
+DISPLAY FUNCTION LOWER-CASE(K)
+STRING K DELIMITED BY SIZE INTO A
+DISPLAY A
+ADD I 1 GIVING N
+DISPLAY N
+DISPLAY E(I)
+STOP RUN.
+END PROGRAM M.
+--- out
+ABC
+EQ
+abc
+ABC
+3
+2
+--- items
+K=3
+I=1
+=== DAT-482 CALL of a CONSTANT BY CONTENT to a program which changes its parameter (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja); HRLHLHPDF804 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC".
+PROCEDURE DIVISION.
+CALL "S" USING BY CONTENT K
+DISPLAY K
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(3).
+PROCEDURE DIVISION USING P.
+MOVE "ZZZ" TO P
+GOBACK.
+END PROGRAM S.
+--- out
+ABC
+--- items
+K=3
+=== DAT-483 CALL of a CONSTANT BY REFERENCE to a program which reads it (bfc1742953038379 (VC 12.0 en); nye1742953255844 (VCM 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC".
+PROCEDURE DIVISION.
+CALL "S" USING K
+DISPLAY K
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(3).
+PROCEDURE DIVISION USING P.
+DISPLAY P
+GOBACK.
+END PROGRAM S.
+--- out
+ABC
+ABC
+--- items
+K=3
+=== DAT-484 a CONSTANT as the subscript after ADDRESS OF (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T.
+ 05 E PIC X OCCURS 3.
+01 I CONSTANT PIC 9 VALUE 2.
+LINKAGE SECTION.
+01 L PIC X.
+PROCEDURE DIVISION.
+MOVE "Q" TO E(2)
+SET ADDRESS OF L TO ADDRESS OF E(I)
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+Q
+--- items
+I=1
+=== DAT-485 an item of an elementary type with CONSTANT as a receiver is refused (HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+01 U USAGE T.
+PROCEDURE DIVISION.
+MOVE "XYZ" TO U
+DISPLAY U
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+U cannot be given a value, as its type T is described with CONSTANT
+=== DAT-486 an item of a group type with CONSTANT as a receiver is refused at the default (ours: UDT075, no page tells whether the item of a group type has its CONSTANT; HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT.
+ 05 TA PIC X(3).
+01 U USAGE T.
+PROCEDURE DIVISION.
+MOVE "XYZ" TO TA OF U
+DISPLAY U
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+TA is given a value, and it is in an item of the group type T, which is described with CONSTANT
+=== DAT-487 an item with CONSTANT and USAGE of a type as a receiver is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF.
+ 05 TA PIC X(3).
+01 U CONSTANT USAGE T.
+PROCEDURE DIVISION.
+MOVE "XYZ" TO TA OF U
+DISPLAY U
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+TA cannot be given a value, as U, which it is in, is described with CONSTANT
+=== DAT-488 types and items with CONSTANT, neither with VALUE, which nothing changes (HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T1 TYPEDEF.
+ 05 TA PIC X(3).
+01 U1 CONSTANT USAGE T1.
+01 T2 TYPEDEF CONSTANT.
+ 05 TB PIC X(3).
+01 U2 USAGE T2.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+RAN
+--- items
+U1=3
+U2=3
+=== DAT-489 CONSTANT at level 77 is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+77 K CONSTANT PIC X VALUE "A".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot have CONSTANT, as it is not of level 01
+=== DAT-490 CONSTANT in the Local-Storage Section is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+LOCAL-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot have CONSTANT, as it is not in the WORKING-STORAGE or LINKAGE SECTION
+=== DAT-491 CONSTANT beside THREAD-LOCAL is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC" THREAD-LOCAL.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot have CONSTANT, as it has THREAD-LOCAL
+=== DAT-492 CONSTANT of a pointer is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT POINTER VALUE NULL.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot have CONSTANT, as its USAGE is POINTER
+=== DAT-493 CONSTANT of a group with a COMP-2 item is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT.
+ 05 A COMP-2 VALUE 1.5E0.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot have CONSTANT, as the USAGE of A in it is COMP-2
+=== DAT-494 CONSTANT of an item with the picture 1 is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC 1 VALUE B"1".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot have CONSTANT, as its picture is that of a boolean item
+=== DAT-495 CONSTANT beside EXTERNAL-FORM is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) EXTERNAL-FORM VALUE "ABC".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot have CONSTANT, as it has EXTERNAL-FORM
+=== DAT-496 CONSTANT of a table with an index-name is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT.
+ 05 T PIC X OCCURS 3 INDEXED BY I VALUE "A".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot have CONSTANT, as T in it has the index-name I
+=== DAT-497 CONSTANT of a table in a table is refused (bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT.
+ 05 T OCCURS 2.
+  10 T2 PIC X OCCURS 2 VALUE "B".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot have CONSTANT, as T2 in it is a table in a table
+=== DAT-498 CONSTANT of a group with a table (bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT.
+ 05 A PIC X VALUE "A".
+ 05 T PIC X OCCURS 2 VALUE "C".
+ 05 G.
+  10 B PIC X VALUE "D".
+PROCEDURE DIVISION.
+DISPLAY K
+DISPLAY T(2)
+STOP RUN.
+END PROGRAM M.
+--- out
+ACCD
+C
+--- items
+K=4
+T=1
+=== DAT-499 CONSTANT of a group with an item without VALUE is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT.
+ 05 A PIC X VALUE "A".
+ 05 B PIC X.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot have CONSTANT, as B in it has no VALUE
+=== DAT-500 CONSTANT and VALUE of a group (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT VALUE "XY".
+ 05 A PIC X.
+ 05 B PIC X.
+PROCEDURE DIVISION.
+DISPLAY A
+DISPLAY K
+STOP RUN.
+END PROGRAM M.
+--- out
+X
+XY
+--- items
+K=2
+A=1
+=== DAT-501 CONSTANT with VALUE and without PICTURE: the example of the message (ofa1742953255986 (VCM 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 FIELD2 CONSTANT VALUE "Hello".
+PROCEDURE DIVISION.
+DISPLAY FIELD2
+STOP RUN.
+END PROGRAM M.
+--- out
+Hello
+--- items
+FIELD2=5
+=== DAT-502 REDEFINES of a CONSTANT is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC".
+01 B REDEFINES K PIC XXX.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+B cannot redefine K, which is described with CONSTANT
+=== DAT-503 CONSTANT of a group with a REDEFINES in it whose items have no VALUE is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT.
+ 05 A PIC X(3) VALUE "ABC".
+ 05 B REDEFINES A PIC XXX.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot have CONSTANT, as B in it has no VALUE
+=== DAT-504 CONSTANT and VALUE of a group with a REDEFINES in it (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja); zmy1742953275771 (VCM 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT VALUE "ABC".
+ 05 A PIC X(3).
+ 05 B REDEFINES A PIC XXX.
+PROCEDURE DIVISION.
+DISPLAY B
+STOP RUN.
+END PROGRAM M.
+--- out
+ABC
+--- items
+K=3
+B=3
+=== DAT-505 a condition-name and a level 66 of a CONSTANT, to read (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT.
+ 05 A PIC X VALUE "A".
+  88 IS-A VALUE "A".
+ 05 B PIC X VALUE "B".
+ 66 R RENAMES A THRU B.
+PROCEDURE DIVISION.
+IF IS-A DISPLAY "YES" END-IF
+DISPLAY R
+STOP RUN.
+END PROGRAM M.
+--- out
+YES
+AB
+--- items
+K=2
+=== DAT-506 CONSTANT with $SET REENTRANT"2" is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+$SET REENTRANT"2"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+=== DAT-510 REDEFINES in a group right behind its object (ours: the remedy of DAT-121)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 A PIC XX VALUE "AB".
+ 02 B REDEFINES A PIC XX.
+ 02 C PIC X VALUE "-".
+PROCEDURE DIVISION.
+DISPLAY G
+DISPLAY B
+STOP RUN.
+END PROGRAM M.
+--- out
+AB-
+AB
+--- items
+G=3
+B=2
+=== DAT-511 REDEFINES at level 01 with a record between is refused (HRLHLHPDF40K (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(3) VALUE "ABC".
+01 B PIC X.
+01 C REDEFINES A PIC X(3).
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+C cannot redefine A, as B, which is between the two, has storage of its own
+=== DAT-512 the same with the redefinition right behind its object (ours: the remedy of DAT-511)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(3) VALUE "ABC".
+01 C REDEFINES A PIC X(3).
+01 B PIC X.
+PROCEDURE DIVISION.
+DISPLAY C
+STOP RUN.
+END PROGRAM M.
+--- out
+ABC
+--- items
+A=3
+C=3
+=== DAT-513 REDEFINES at level 01 with a level 77 between is refused (HRLHLHPDF40K (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(3) VALUE "ABC".
+77 B PIC X.
+01 C REDEFINES A PIC X(3).
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+C cannot redefine A, as B, which is between the two, has storage of its own
+=== DAT-514 REDEFINES with a TYPEDEF between (HRLHLHPDF40K (ED 2.1 en); HRLHLHPDF40P (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(3) VALUE "ABC".
+01 T TYPEDEF PIC X.
+01 C REDEFINES A PIC X(3).
+PROCEDURE DIVISION.
+DISPLAY C
+STOP RUN.
+END PROGRAM M.
+--- out
+ABC
+--- items
+A=3
+C=3
+=== DAT-515 REDEFINES at level 01 with a redefinition between (HRLHLHPDF40K (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(3) VALUE "ABC".
+01 B REDEFINES A PIC XX.
+01 D REDEFINES B PIC X.
+01 C REDEFINES A PIC X(3).
+PROCEDURE DIVISION.
+DISPLAY C
+DISPLAY B
+DISPLAY D
+STOP RUN.
+END PROGRAM M.
+--- out
+ABC
+AB
+A
+--- items
+C=3
+B=2
+D=1
+=== DAT-516 REDEFINES with levels 66, 78 and 88 between (HRLHLHPDF40K (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A.
+ 05 A1 PIC X(3) VALUE "ABC".
+  88 A8 VALUE "ABC".
+ 66 R RENAMES A1.
+78 K VALUE 1.
+01 C REDEFINES A PIC X(3).
+PROCEDURE DIVISION.
+DISPLAY C
+STOP RUN.
+END PROGRAM M.
+--- out
+ABC
+--- items
+A=3
+C=3
+=== DAT-517 REDEFINES of a record of the same file with another one between (HRLHLHPDF40K (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "r.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R1 PIC X(3).
+01 R2 PIC X(3).
+01 R3 REDEFINES R1 PIC X(3).
+PROCEDURE DIVISION.
+MOVE "ABC" TO R1
+DISPLAY R3
+STOP RUN.
+END PROGRAM M.
+--- out
+ABC
+--- items
+R3=3
+=== DAT-518 REDEFINES of a record of the Linkage Section with another one between is refused at the default (ours: UDT074, no page tells whether a record of the Linkage Section defines new character positions; HRLHLHPDF40K (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3) VALUE "ABC".
+LINKAGE SECTION.
+01 L1 PIC X(3).
+01 L2 PIC X(3).
+01 L3 REDEFINES L1 PIC X(3).
+PROCEDURE DIVISION.
+SET ADDRESS OF L1 TO ADDRESS OF X
+DISPLAY L3
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+L3 redefines L1, and the record L2 of the LINKAGE SECTION is between the two
+=== DAT-519 REDEFINES in a record of the Linkage Section with an item between is refused (HRLHLHPDF40K (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X.
+LINKAGE SECTION.
+01 L1.
+ 05 A PIC XX.
+ 05 B PIC XX.
+ 05 C REDEFINES A PIC XX.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+C cannot redefine A, as B, which is between the two, has storage of its own
+=== DAT-520 REDEFINES below level 01 with two redefinitions and a group between (HRLHLHPDF40K (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 05 P PIC XX VALUE "AB".
+ 05 Q REDEFINES P.
+  10 Q1 PIC X.
+  10 Q2 PIC X.
+ 05 R REDEFINES P PIC XX.
+ 05 S1 REDEFINES R PIC X.
+PROCEDURE DIVISION.
+DISPLAY R
+DISPLAY S1
+STOP RUN.
+END PROGRAM M.
+--- out
+AB
+A
+--- items
+G=2
+R=2
+=== DAT-521 REDEFINES with a FILLER between is refused (HRLHLHPDF40K (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 05 P.
+  10 P1 PIC XX VALUE "AB".
+ 05 FILLER PIC X VALUE "-".
+ 05 R REDEFINES P PIC XX.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+R cannot redefine P, as FILLER, which is between the two, has storage of its own
+=== DAT-522 REDEFINES of the item before the last redefined one is refused (HRLHLHPDF40K (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 05 P PIC XX VALUE "AB".
+ 05 Q PIC XX VALUE "CD".
+ 05 R REDEFINES Q PIC XX.
+ 05 S1 REDEFINES P PIC XX.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+S1 cannot redefine P, as Q, which is between the two, has storage of its own
+=== DAT-523 REDEFINES of a name which an item of another group has too (HRLHLHPDF40K (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC XX VALUE "AB".
+01 G.
+ 05 Q PIC XX VALUE "CD".
+ 05 P PIC XX VALUE "EF".
+ 05 R REDEFINES P PIC XX.
+PROCEDURE DIVISION.
+DISPLAY R
+STOP RUN.
+END PROGRAM M.
+--- out
+EF
+--- items
+G=4
+R=2
+=== DAT-524 REDEFINES of a record of another file with a record between is refused (HRLHLHPDF40K (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f.dat".
+SELECT G ASSIGN TO "g.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 X PIC X(3).
+FD G.
+01 Y PIC X(3).
+01 R REDEFINES X PIC X(3).
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+R cannot redefine X, as Y, which is between the two, has storage of its own
+=== DAT-530 level 78: LENGTH of the last group before it is refused (HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T.
+ 05 A PIC XX.
+78 L VALUE LENGTH OF T.
+PROCEDURE DIVISION.
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+L has LENGTH OF T, a group which is not complete there
+=== DAT-531 level 78: LENGTH of a group with another item behind it (ours: the remedy of DAT-530)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T.
+ 05 A PIC XX.
+01 Z PIC X.
+78 L VALUE LENGTH OF T.
+PROCEDURE DIVISION.
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+2
+--- items
+T=2
+=== DAT-532 level 78: LENGTH of a group which only an item behind the constant completes is refused (HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T.
+ 05 A PIC XX.
+78 L VALUE LENGTH OF T.
+LINKAGE SECTION.
+01 Z PIC X.
+PROCEDURE DIVISION.
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+L has LENGTH OF T, a group which is not complete there
+=== DAT-533 level 78: LENGTH of a group which an item of the next section completes (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T.
+ 05 A PIC XX.
+LINKAGE SECTION.
+01 Z PIC X.
+78 L VALUE LENGTH OF T.
+PROCEDURE DIVISION.
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+2
+--- items
+T=2
+=== DAT-534 level 78: LENGTH of an elementary item right before it (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T PIC XX.
+78 L VALUE LENGTH OF T.
+PROCEDURE DIVISION.
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+2
+--- items
+T=2
+=== DAT-535 level 78 in a record: LENGTH of a group in it which is complete (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T.
+ 05 A.
+  10 A1 PIC XX.
+ 05 B PIC X.
+ 78 L VALUE LENGTH OF A.
+PROCEDURE DIVISION.
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+2
+--- items
+T=3
+A=2
+=== DAT-536 level 78 in a record: LENGTH of the group right before it is refused (HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T.
+ 05 A.
+  10 A1 PIC XX.
+ 78 L VALUE LENGTH OF A.
+ 05 B PIC X.
+PROCEDURE DIVISION.
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+L has LENGTH OF A, a group which is not complete there
+=== DAT-537 level 78: SIZE of a group with only levels 88 and 66 behind it is refused (HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T.
+ 05 A PIC XX.
+  88 A8 VALUE "AB".
+ 66 R RENAMES A.
+78 L VALUE SIZE OF T * 2.
+PROCEDURE DIVISION.
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+L has SIZE OF T, a group which is not complete there
+=== DAT-538 level 78: START of an item described later is refused (HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+LINKAGE SECTION.
+78 L VALUE START OF T2.
+01 T.
+ 05 T1 PIC XX.
+ 05 T2 PIC XX.
+PROCEDURE DIVISION.
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+L has START OF T2, which is described only after it
+=== DAT-539 level 78: START of a group which is not complete (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+LINKAGE SECTION.
+01 T.
+ 05 T1 PIC XX.
+ 05 G.
+  10 G1 PIC X.
+ 78 L VALUE START OF G.
+ 05 T3 PIC X.
+PROCEDURE DIVISION.
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+2
+--- items
+T=4
+=== DAT-540 level 78: LENGTH of an item with the USAGE of a group type right before it (HRLHLHPDF40R (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF.
+ 05 A PIC XX.
+01 U USAGE T.
+78 L VALUE LENGTH OF U.
+PROCEDURE DIVISION.
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+2
+--- items
+U=2
+=== DAT-541 level 78 which nothing uses: LENGTH of a later name is refused (HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 L VALUE LENGTH OF T.
+01 T PIC XX.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+L has LENGTH OF T, which is described only after it
+=== DAT-545 VALUE with a constant described later is refused (HRLHLHCLANU014F005 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE K.
+78 K VALUE 1.
+PROCEDURE DIVISION.
+DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K is used before it has been described
+=== DAT-546 VALUE of a condition-name with a constant described later is refused (HRLHLHCLANU014F005 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 V PIC 9 VALUE 1.
+ 88 V8 VALUE K.
+78 K VALUE 1.
+PROCEDURE DIVISION.
+IF V8 DISPLAY "Y" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K is used before it has been described
+=== DAT-547 PICTURE with a constant described later is refused (HRLHLHCLANU014F005 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PIC X(K).
+78 K VALUE 3.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K is used before it has been described
+=== DAT-548 OCCURS with a constant described later is refused (HRLHLHCLANU014F005 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 O.
+ 05 Q PIC X OCCURS K.
+78 K VALUE 3.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K is used before it has been described
+=== DAT-549 level 78 with a constant described later is refused (HRLHLHCLANU014F005 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 J VALUE K + 1.
+78 K VALUE 1.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K is used before it has been described
+=== DAT-550 level 78: a subscript which is a constant described later is refused (HRLHLHCLANU014F005 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 E.
+ 05 T PIC XX OCCURS 3.
+01 Z PIC X.
+78 L VALUE LENGTH OF T(K).
+78 K VALUE 1.
+PROCEDURE DIVISION.
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K is used before it has been described
+=== DAT-551 RECORD CONTAINS with a constant described later is refused (HRLHLHCLANU014F005 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "o.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F RECORD CONTAINS K CHARACTERS.
+01 R PIC X(3).
+WORKING-STORAGE SECTION.
+78 K VALUE 3.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K is used before it has been described (HRLHLHCLANU014F005): write its value here, or put its level 78 entry in a WORKING-STORAGE SECTION before the FILE SECTION
+=== DAT-552 LINE of the Screen Section with a constant described later is refused (HRLHLHCLANU014F005 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 5.
+SCREEN SECTION.
+01 SC.
+ 05 LINE K VALUE "HI".
+78 K VALUE 3.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K is used before it has been described
+=== DAT-553 a constant behind its entry in PICTURE, OCCURS, VALUE, a condition-name and other constants (ours: the remedy of DAT-545 to DAT-550)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K VALUE 3.
+01 P PIC X(K) VALUE "abc".
+01 O.
+ 05 Q PIC X OCCURS K.
+01 V PIC 9 VALUE K.
+ 88 V3 VALUE K.
+78 J VALUE K + 1.
+78 L VALUE LENGTH OF Q(K).
+PROCEDURE DIVISION.
+DISPLAY V
+IF V3 DISPLAY "YES" END-IF
+DISPLAY J
+DISPLAY L
+DISPLAY P
+STOP RUN.
+END PROGRAM M.
+--- out
+3
+YES
+4
+1
+abc
+--- items
+P=3
+O=3
+=== DAT-554 the value in place of the constant (ours: the other remedy of DAT-551)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "o.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F RECORD CONTAINS 3 CHARACTERS.
+01 R PIC X(3).
+WORKING-STORAGE SECTION.
+78 K VALUE 3.
+PROCEDURE DIVISION.
+OPEN OUTPUT F
+MOVE "ABC" TO R
+WRITE R
+CLOSE F
+DISPLAY "OK"
+STOP RUN.
+END PROGRAM M.
+--- out
+OK
+--- items
+R=3
+=== DAT-555 a constant of $SET CONSTANT in VALUE (HRCDRHCDIR24 (ED 10.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET CONSTANT K(4)
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE K.
+PROCEDURE DIVISION.
+DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+4
+--- items
+N=1
+=== DAT-556 a GLOBAL constant of the program around in VALUE (HRLHLHCLANU014F005 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 3.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE K.
+PROCEDURE DIVISION.
+DISPLAY N.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+3
+=== DAT-557 a literal which looks like a constant described later (HRLHLHCLANU014F005 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC X VALUE "K".
+78 K VALUE 1.
+PROCEDURE DIVISION.
+DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+K
+--- items
+N=1
+=== DAT-558 a constant whose entry is in a copybook before its use (HRLHLHCLANU014F005 (ED 2.1 en))
+--- options --preprocess -I ..
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+COPY "k.cpy".
+01 N PIC 9 VALUE K.
+PROCEDURE DIVISION.
+DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- file k.cpy
+78 K VALUE 3.
+--- out
+3
+--- items
+N=1
+=== DAT-559 RESERVE with a constant described later is refused (HRLHLHCLANU014F005 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f559.dat" RESERVE K AREAS.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(3).
+WORKING-STORAGE SECTION.
+78 K VALUE 3.
+PROCEDURE DIVISION.
+OPEN OUTPUT F CLOSE F
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K is used before it has been described (HRLHLHCLANU014F005): write its value here, as no level 78 entry can stand before the ENVIRONMENT DIVISION
+=== DAT-560 an item without CONSTANT as a receiver (ours: the remedy of DAT-273)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(3) VALUE "ABC".
+PROCEDURE DIVISION.
+MOVE "X" TO A
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+X  
+--- items
+A=3
+=== DAT-561 an item in a CONSTANT group as a receiver is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT.
+ 05 A PIC X VALUE "A".
+ 05 B PIC X VALUE "B".
+PROCEDURE DIVISION.
+MOVE A TO B
+DISPLAY K
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+B cannot be given a value, as K, which it is in, is described with CONSTANT
+=== DAT-562 a part of a CONSTANT as a receiver is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC".
+PROCEDURE DIVISION.
+MOVE "Z" TO K(2:1)
+DISPLAY K
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot be given a value, as it is described with CONSTANT
+=== DAT-563 SET of a condition-name of a CONSTANT is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC 9(3) VALUE 7.
+ 88 K8 VALUE 8.
+PROCEDURE DIVISION.
+SET K8 TO TRUE
+DISPLAY K
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot be given a value, as it is described with CONSTANT
+=== DAT-564 a level 66 of a CONSTANT group as a receiver is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT.
+ 05 A PIC X VALUE "A".
+ 05 B PIC X VALUE "B".
+ 66 R RENAMES A THRU B.
+PROCEDURE DIVISION.
+MOVE "ZZ" TO R
+DISPLAY K
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+R cannot be given a value, as K, which it is in, is described with CONSTANT
+=== DAT-565 MOVE to a CONSTANT which is never reached is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC".
+01 I PIC 9 VALUE 0.
+PROCEDURE DIVISION.
+IF I = 1 MOVE "X" TO K END-IF
+DISPLAY K
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot be given a value, as it is described with CONSTANT
+=== DAT-566 FILE STATUS which is a CONSTANT is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja); ours: bfc1742953038379 (VC 12.0 en) forbids "an operand that the statement could modify"; a data item of FILE STATUS is named to be written, unlike the record which READ fills (DAT-634))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "nofile.dat" FILE STATUS IS K.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(3).
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC XX VALUE "QQ".
+PROCEDURE DIVISION.
+OPEN INPUT F
+DISPLAY K
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot be given a value, as it is described with CONSTANT
+=== DAT-567 a GLOBAL CONSTANT which a contained program changes is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT GLOBAL PIC X(3) VALUE "ABC".
+PROCEDURE DIVISION.
+CALL "IN1"
+DISPLAY K
+STOP RUN.
+PROGRAM-ID. IN1.
+PROCEDURE DIVISION.
+MOVE "X" TO K.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+--- told
+K cannot be given a value, as it is described with CONSTANT
+=== DAT-568 a CONSTANT after RETURNING of CALL is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC S9(9) COMP-5 VALUE 1.
+PROCEDURE DIVISION.
+CALL "S2" RETURNING K
+DISPLAY K
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S2.
+PROCEDURE DIVISION.
+GOBACK RETURNING 7.
+END PROGRAM S2.
+--- out
+--- told
+K cannot be given a value, as it is described with CONSTANT
+=== DAT-569 CALL RETURNING another item beside a CONSTANT (ours: the remedy of DAT-568)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC S9(9) COMP-5 VALUE 1.
+01 N PIC S9(9) COMP-5.
+PROCEDURE DIVISION.
+CALL "S2" RETURNING N
+DISPLAY N
+DISPLAY K
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S2.
+PROCEDURE DIVISION.
+GOBACK RETURNING 7.
+END PROGRAM S2.
+--- out
++0000000007
++0000000001
+--- items
+K=4
+N=4
+=== DAT-570 SET ADDRESS OF an item TO ADDRESS OF a CONSTANT is refused (iqj1742953274468 (VCM 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC".
+LINKAGE SECTION.
+01 L PIC X(3).
+PROCEDURE DIVISION.
+SET ADDRESS OF L TO ADDRESS OF K
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the address of K cannot be given to L, as K is described with CONSTANT
+=== DAT-571 SET ADDRESS OF an item TO ADDRESS OF a part of a CONSTANT is refused (iqj1742953274468 (VCM 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC".
+LINKAGE SECTION.
+01 L PIC X(3).
+PROCEDURE DIVISION.
+SET ADDRESS OF L TO ADDRESS OF K(2:1)
+DISPLAY L(1:1)
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the address of K cannot be given to L, as K is described with CONSTANT
+=== DAT-572 SET ADDRESS OF an item TO ADDRESS OF a copy of the CONSTANT (ours: the remedy of DAT-570)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC".
+01 A PIC X(3).
+LINKAGE SECTION.
+01 L PIC X(3).
+PROCEDURE DIVISION.
+MOVE K TO A
+SET ADDRESS OF L TO ADDRESS OF A
+MOVE "XYZ" TO L
+DISPLAY L
+DISPLAY K
+STOP RUN.
+END PROGRAM M.
+--- out
+XYZ
+ABC
+--- items
+K=3
+L=3
+=== DAT-573 SET ADDRESS OF an item which is CONSTANT too TO ADDRESS OF a CONSTANT is refused at the default (ours: UDT073, no page tells whether ADDRESS OF a CONSTANT can be a receiver; iqj1742953274468 (VCM 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC".
+LINKAGE SECTION.
+01 L CONSTANT PIC X(3).
+PROCEDURE DIVISION.
+SET ADDRESS OF L TO ADDRESS OF K
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the address of L is set, and L is described with CONSTANT
+--- items
+K=3
+L=3
+=== DAT-574 SET ADDRESS OF a CONSTANT of the Linkage Section is refused at the default (ours: UDT073, no page tells whether ADDRESS OF a CONSTANT can be a receiver; bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(3) VALUE "QQQ".
+LINKAGE SECTION.
+01 L CONSTANT PIC X(3).
+PROCEDURE DIVISION.
+SET ADDRESS OF L TO ADDRESS OF A
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the address of L is set, and L is described with CONSTANT
+--- items
+L=3
+=== DAT-575 SET pointer TO ADDRESS OF a CONSTANT, to read (bfc1742953038379 (VC 12.0 en); HRLHLHPDFC03 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC".
+01 PT POINTER.
+LINKAGE SECTION.
+01 L PIC X(3).
+PROCEDURE DIVISION.
+SET PT TO ADDRESS OF K
+SET ADDRESS OF L TO PT
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+ABC
+--- items
+K=3
+=== DAT-576 a CONSTANT changed through a pointer (ours: bfc1742953038379 (VC 12.0 en) forbids operands which the statement could modify, and no page names a pointer to a CONSTANT)
+--- status stops run wrong compiled wrong java wrong check wrong graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC".
+01 PT POINTER.
+LINKAGE SECTION.
+01 L PIC X(3).
+PROCEDURE DIVISION.
+SET PT TO ADDRESS OF K
+SET ADDRESS OF L TO PT
+MOVE "XYZ" TO L
+DISPLAY K
+STOP RUN.
+END PROGRAM M.
+--- out
+=== DAT-577 a CONSTANT of the Linkage Section without VALUE, to read (nye1742953255844 (VCM 12.0 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3) VALUE "QQQ".
+PROCEDURE DIVISION.
+CALL "S" USING X
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P CONSTANT PIC X(3).
+PROCEDURE DIVISION USING P.
+DISPLAY P
+GOBACK.
+END PROGRAM S.
+--- out
+QQQ
+--- items
+X=3
+=== DAT-578 a CONSTANT of the Linkage Section as a receiver is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3) VALUE "QQQ".
+PROCEDURE DIVISION.
+CALL "S" USING X
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P CONSTANT PIC X(3).
+PROCEDURE DIVISION USING P.
+MOVE "ZZZ" TO P
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+P cannot be given a value, as it is described with CONSTANT
+=== DAT-579 CONSTANT EXTERNAL without VALUE (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja); HRLHLHPDF409 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT EXTERNAL PIC X(3).
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+RAN
+--- items
+K=3
+=== DAT-600 a missing copybook between a group and a level 78 with its LENGTH: nothing is certain beside the gap (ours: the copybook can have the item which completes the group; HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T.
+ 05 A PIC XX.
+COPY "missing.cpy".
+78 L VALUE LENGTH OF T.
+PROCEDURE DIVISION.
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+something is missing here: COPY
+=== DAT-601 a CONSTANT group of the Linkage Section with an item of USAGE INDEX (bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X.
+ 05 XA PIC X(3) VALUE "QQQ".
+ 05 XI INDEX.
+PROCEDURE DIVISION.
+CALL "S" USING X
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P CONSTANT.
+ 05 A PIC X(3).
+ 05 I INDEX.
+PROCEDURE DIVISION USING P.
+DISPLAY A
+GOBACK.
+END PROGRAM S.
+--- out
+QQQ
+=== DAT-602 CONSTANT of an EVENT-POINTER of the Linkage Section is refused (bfc1742953038379 (VC 12.0 en); HRLHLHPDF40Q (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+LINKAGE SECTION.
+01 K CONSTANT USAGE EVENT-POINTER.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot have CONSTANT, as its USAGE is EVENT-POINTER
+=== DAT-603 a level 77, items of Local-Storage, with THREAD-LOCAL, COMP-1, POINTER and EXTERNAL-FORM, all without CONSTANT (ours: the remedy of DAT-356 and DAT-489 to 495)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+77 K1 PIC X VALUE "A".
+01 K2 PIC X THREAD-LOCAL VALUE "B".
+01 K3 COMP-1 VALUE 1.
+01 K4 POINTER.
+01 K5 PIC X(3) EXTERNAL-FORM VALUE "ABC".
+LOCAL-STORAGE SECTION.
+01 K6 PIC X VALUE "C".
+PROCEDURE DIVISION.
+DISPLAY K1
+DISPLAY K2
+DISPLAY K6
+DISPLAY K5
+STOP RUN.
+END PROGRAM M.
+--- out
+A
+B
+C
+ABC
+--- items
+K3=4
+=== DAT-604 a group with an item of an elementary type with CONSTANT as a receiver is refused (HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+01 V.
+ 05 V1 USAGE T.
+ 05 V2 PIC X(2).
+PROCEDURE DIVISION.
+MOVE "XYZAB" TO V
+DISPLAY V
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+V cannot be given a value, as V1 in it, whose type T is described with CONSTANT, would change
+=== DAT-605 a redefinition of an item of an elementary type with CONSTANT as a receiver is refused (HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+01 V.
+ 05 V1 USAGE T.
+ 05 V2 PIC X(2).
+01 W REDEFINES V PIC X(5).
+PROCEDURE DIVISION.
+MOVE "XYZAB" TO W
+DISPLAY W
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+W cannot be given a value, as V1, which shares its storage and whose type T is described with CONSTANT, would change
+=== DAT-606 the same item of a type without CONSTANT (ours: the remedy of DAT-485, 604, 605 and 610)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF PIC X(3).
+01 V.
+ 05 V1 USAGE T.
+ 05 V2 PIC X(2).
+LINKAGE SECTION.
+01 L PIC X(3).
+PROCEDURE DIVISION.
+MOVE "XYZAB" TO V
+SET ADDRESS OF L TO ADDRESS OF V1
+DISPLAY L
+DISPLAY V
+STOP RUN.
+END PROGRAM M.
+--- out
+XYZ
+XYZAB
+--- items
+V=5
+=== DAT-607 an item beside one of an elementary type with CONSTANT as a receiver, and a redefinition of both to read (HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+01 V.
+ 05 V1 USAGE T.
+ 05 V2 PIC X(2).
+01 W REDEFINES V.
+ 05 FILLER PIC X(3).
+ 05 W2 PIC X(2).
+PROCEDURE DIVISION.
+MOVE "AB" TO V2
+DISPLAY W2
+MOVE "AB" TO W2
+DISPLAY V2
+STOP RUN.
+END PROGRAM M.
+--- out
+AB
+AB
+--- items
+V=5
+=== DAT-608 a part of a group which has an item of a type with CONSTANT as a receiver (HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+01 V.
+ 05 V1 USAGE T.
+ 05 V2 PIC X(2).
+PROCEDURE DIVISION.
+MOVE "AB" TO V(4:2)
+DISPLAY V2
+STOP RUN.
+END PROGRAM M.
+--- out
+AB
+--- items
+V=5
+=== DAT-609 SET ADDRESS OF an item TO ADDRESS OF a group which has an item of a type with CONSTANT, to read (HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+01 V.
+ 05 V1 USAGE T.
+ 05 V2 PIC X(2).
+LINKAGE SECTION.
+01 L.
+ 05 FILLER PIC X(3).
+ 05 L2 PIC X(2).
+PROCEDURE DIVISION.
+MOVE "AB" TO V2
+SET ADDRESS OF L TO ADDRESS OF V
+DISPLAY L2
+STOP RUN.
+END PROGRAM M.
+--- out
+AB
+--- items
+V=5
+=== DAT-610 SET ADDRESS OF an item TO ADDRESS OF one of an elementary type with CONSTANT is refused (iqj1742953274468 (VCM 12.0 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+01 U USAGE T.
+LINKAGE SECTION.
+01 L PIC X(3).
+PROCEDURE DIVISION.
+SET ADDRESS OF L TO ADDRESS OF U
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the address of U cannot be given to L, as its type T is described with CONSTANT
+=== DAT-611 the same as DAT-573 with UDT073 at unguaranteed (iqj1742953274468 (VCM 12.0 en); bfc1742953038379 (VC 12.0 en))
+--- options --unspecified UDT073=unguaranteed
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC".
+LINKAGE SECTION.
+01 L CONSTANT PIC X(3).
+PROCEDURE DIVISION.
+SET ADDRESS OF L TO ADDRESS OF K
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+ABC
+--- items
+K=3
+L=3
+=== DAT-612 the same as DAT-574 with UDT073 at unguaranteed (bfc1742953038379 (VC 12.0 en); HRLHLHPDFC03 (ED 2.1 en))
+--- options --unspecified UDT073=unguaranteed
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(3) VALUE "QQQ".
+LINKAGE SECTION.
+01 L CONSTANT PIC X(3).
+PROCEDURE DIVISION.
+SET ADDRESS OF L TO ADDRESS OF A
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+QQQ
+--- items
+L=3
+=== DAT-613 SET ADDRESS OF an item of the Linkage Section without CONSTANT (ours: the remedy of DAT-574)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC X(3) VALUE "QQQ".
+LINKAGE SECTION.
+01 L PIC X(3).
+PROCEDURE DIVISION.
+SET ADDRESS OF L TO ADDRESS OF A
+DISPLAY L
+STOP RUN.
+END PROGRAM M.
+--- out
+QQQ
+--- items
+L=3
+=== DAT-614 the same as DAT-518 with UDT074 at unguaranteed (HRLHLHPDF40K (ED 2.1 en))
+--- options --unspecified UDT074=unguaranteed
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3) VALUE "ABC".
+LINKAGE SECTION.
+01 L1 PIC X(3).
+01 L2 PIC X(3).
+01 L3 REDEFINES L1 PIC X(3).
+PROCEDURE DIVISION.
+SET ADDRESS OF L1 TO ADDRESS OF X
+DISPLAY L3
+STOP RUN.
+END PROGRAM M.
+--- out
+ABC
+--- items
+L3=3
+=== DAT-615 REDEFINES of a record of the Linkage Section right behind it (ours: the remedy of DAT-518)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3) VALUE "ABC".
+LINKAGE SECTION.
+01 L1 PIC X(3).
+01 L3 REDEFINES L1 PIC X(3).
+01 L2 PIC X(3).
+PROCEDURE DIVISION.
+SET ADDRESS OF L1 TO ADDRESS OF X
+DISPLAY L3
+STOP RUN.
+END PROGRAM M.
+--- out
+ABC
+--- items
+L3=3
+=== DAT-616 the same as DAT-486 with UDT075 at unguaranteed (HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- options --unspecified UDT075=unguaranteed
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT.
+ 05 TA PIC X(3).
+01 U USAGE T.
+PROCEDURE DIVISION.
+MOVE "XYZ" TO TA OF U
+DISPLAY U
+STOP RUN.
+END PROGRAM M.
+--- out
+XYZ
+--- items
+U=3
+=== DAT-617 an item of a group type without CONSTANT as a receiver (ours: the remedy of DAT-486)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF.
+ 05 TA PIC X(3).
+01 U USAGE T.
+PROCEDURE DIVISION.
+MOVE "XYZ" TO TA OF U
+DISPLAY U
+STOP RUN.
+END PROGRAM M.
+--- out
+XYZ
+--- items
+U=3
+=== DAT-618 a copy of a CONSTANT and of one of its items as a receiver (ours: the remedy of DAT-273, 480, 485, 561 to 568 and 578)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(3) VALUE "ABC".
+01 A PIC X(3).
+01 G CONSTANT.
+ 05 B PIC X VALUE "Q".
+01 H PIC X.
+PROCEDURE DIVISION.
+MOVE K TO A
+MOVE "X" TO A
+DISPLAY A(1:1)
+DISPLAY K
+MOVE B TO H
+MOVE "Z" TO H
+DISPLAY H
+DISPLAY B
+STOP RUN.
+END PROGRAM M.
+--- out
+X
+ABC
+Z
+Q
+--- items
+K=3
+=== DAT-619 a CONSTANT table with a subscript in place of an index-name (ours: the remedy of DAT-496)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT.
+ 05 T PIC X OCCURS 3 VALUE "B".
+01 I PIC 9 VALUE 2.
+PROCEDURE DIVISION.
+DISPLAY T(I)
+STOP RUN.
+END PROGRAM M.
+--- out
+B
+--- items
+K=3
+=== DAT-620 a CONSTANT table of two levels as one table (ours: the remedy of DAT-497)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT VALUE "ABCDEF".
+ 05 T PIC X OCCURS 6.
+01 I PIC 9 VALUE 2.
+01 J PIC 9 VALUE 1.
+PROCEDURE DIVISION.
+DISPLAY T((I - 1) * 3 + J)
+STOP RUN.
+END PROGRAM M.
+--- out
+D
+--- items
+K=6
+=== DAT-621 CONSTANT of an item with the picture X in place of 1 (ours: the remedy of DAT-494)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X VALUE "1".
+ 88 IS-ON VALUE "1".
+PROCEDURE DIVISION.
+IF IS-ON DISPLAY "YES" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+YES
+--- items
+K=1
+=== DAT-622 RECORD CONTAINS and RESERVE with the value in place of the constant (ours: the remedy of DAT-551 and DAT-559)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "o.dat" RESERVE 3 AREAS.
+DATA DIVISION.
+FILE SECTION.
+FD F RECORD CONTAINS 3 CHARACTERS.
+01 R PIC X(3).
+WORKING-STORAGE SECTION.
+78 K VALUE 3.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+RAN
+--- items
+R=3
+=== DAT-623 RECORD CONTAINS and PICTURE of a record behind a Working-Storage Section with the constant (ours: the remedy of DAT-551 and DAT-624)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "o.dat".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K VALUE 3.
+FILE SECTION.
+FD F RECORD CONTAINS K CHARACTERS.
+01 R PIC X(K).
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+RAN
+--- items
+R=3
+=== DAT-624 PICTURE of a record of a file with a constant described later is refused (HRLHLHCLANU014F005 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "o.dat".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(K).
+WORKING-STORAGE SECTION.
+78 K VALUE 3.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K is used before it has been described (HRLHLHCLANU014F005): write its value here, or put its level 78 entry in a WORKING-STORAGE SECTION before the FILE SECTION
+=== DAT-625 PROCEDURE DIVISION RETURNING a CONSTANT of the Linkage Section (ours: no page tells that the header gives the item a value; bfc1742953038379 (VC 12.0 en); rxe1765796229471 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC S9(9) COMP-5.
+PROCEDURE DIVISION.
+CALL "S" RETURNING N
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P CONSTANT PIC S9(9) COMP-5.
+PROCEDURE DIVISION RETURNING P.
+CONTINUE
+GOBACK.
+END PROGRAM S.
+--- out
+RAN
+=== DAT-626 PROCEDURE DIVISION RETURNING an item which gets the value of a CONSTANT (bfc1742953038379 (VC 12.0 en); rxe1765796229471 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC S9(9) COMP-5.
+PROCEDURE DIVISION.
+CALL "S" RETURNING N
+DISPLAY N
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC S9(9) COMP-5 VALUE 7.
+LINKAGE SECTION.
+01 P PIC S9(9) COMP-5.
+PROCEDURE DIVISION RETURNING P.
+MOVE K TO P
+GOBACK.
+END PROGRAM S.
+--- out
++0000000007
+=== DAT-627 a CONSTANT as the target of := in a block of PL/SQL is refused (bfc1742953038379 (VC 12.0 en); ours: Pro*COBOL Programmer's Guide 10.2, 6-3 has the host variable as a target)
+--- options --sql oracle --preprocess --format FIXED
+--- status stops run yes compiled yes java yes check yes graph n/a
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 K CONSTANT PIC S9(4) COMP-5 VALUE 1.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+       PROCEDURE DIVISION.
+           EXEC SQL EXECUTE BEGIN :K := 1; END; END-EXEC
+           DISPLAY "RAN"
+           STOP RUN.
+       END PROGRAM M.
+--- out
+--- told
+K cannot be given a value, as it is described with CONSTANT
+=== DAT-628 PROCEDURE DIVISION USING a CONSTANT of Working-Storage is refused (bfc1742953038379 (VC 12.0 en); rxe1765796229471 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3) VALUE "QQQ".
+PROCEDURE DIVISION.
+CALL "S" USING X
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P CONSTANT PIC X(3) VALUE "ABC".
+PROCEDURE DIVISION USING P.
+DISPLAY P
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+P cannot be given a value, as it is described with CONSTANT
+=== DAT-629 EXEC CICS GETMAIN SET(ADDRESS OF a CONSTANT) is refused at the default (ours: UDT073, no page tells whether ADDRESS OF a CONSTANT can be a receiver; bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC S9(8) COMP VALUE 3.
+LINKAGE SECTION.
+01 L CONSTANT PIC X(3).
+PROCEDURE DIVISION.
+EXEC CICS GETMAIN SET(ADDRESS OF L) FLENGTH(N) END-EXEC
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the address of L is set, and L is described with CONSTANT
+=== DAT-630 ENTRY USING a CONSTANT of Working-Storage is refused (bfc1742953038379 (VC 12.0 en); HRLHLHPDF902 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3) VALUE "QQQ".
+PROCEDURE DIVISION.
+CALL "S"
+CALL "E" USING X
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P CONSTANT PIC X(3) VALUE "ABC".
+PROCEDURE DIVISION.
+GOBACK.
+ENTRY "E" USING P.
+DISPLAY P
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+P cannot be given a value, as it is described with CONSTANT
+=== DAT-631 an element of a table with an item of an elementary type with CONSTANT as a receiver is refused (HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+01 G.
+ 02 V OCCURS 3.
+  03 V1 USAGE T.
+PROCEDURE DIVISION.
+MOVE "XYZ" TO V(2)
+DISPLAY V(2)
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+V cannot be given a value, as V1 in it, whose type T is described with CONSTANT, would change
+=== DAT-632 INITIALIZE of a group whose item of a type with CONSTANT is FILLER, which keeps its value (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+01 V.
+ 05 FILLER USAGE T.
+ 05 V2 PIC X(2) VALUE "AB".
+PROCEDURE DIVISION.
+INITIALIZE V
+DISPLAY "[" V2 "]"
+STOP RUN.
+END PROGRAM M.
+--- out
+[  ]
+--- items
+V2=2
+
+=== DAT-633 INITIALIZE REPLACING NUMERIC of a group with an alphanumeric item of a type with CONSTANT, into which nothing is written (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+01 V.
+ 05 V1 USAGE T.
+ 05 V2 PIC 9(2) VALUE 12.
+PROCEDURE DIVISION.
+INITIALIZE V REPLACING NUMERIC DATA BY 7
+DISPLAY V2
+STOP RUN.
+END PROGRAM M.
+--- out
+07
+--- items
+V2=2
+
+=== DAT-634 READ of a file whose record has an item of an elementary type with CONSTANT (ours: bfc1742953038379 (VC 12.0 en) has "cannot be used in an operand that the statement could modify" and names neither files nor the record which READ fills, whose operand is the file)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "d634.dat".
+SELECT G ASSIGN TO "d634.dat".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+FILE SECTION.
+FD G.
+01 Q PIC X(5).
+FD F.
+01 R.
+ 05 V1 USAGE T.
+ 05 V2 PIC X(2).
+PROCEDURE DIVISION.
+OPEN OUTPUT G
+MOVE "ABCDE" TO Q
+WRITE Q
+CLOSE G
+OPEN INPUT F
+READ F
+DISPLAY R
+CLOSE F
+STOP RUN.
+END PROGRAM M.
+--- out
+ABCDE
+--- items
+R=5
+
+=== DAT-635 a CONSTANT as the limit and step of PERFORM VARYING, the text which INSPECT counts in, a subscript and a sender of STRING (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC 9 VALUE 2.
+01 A CONSTANT PIC X(4) VALUE "ABAC".
+01 I PIC 9.
+01 N PIC 9 VALUE 0.
+01 P PIC 9 VALUE 1.
+01 G VALUE "XYZ".
+ 05 E PIC X OCCURS 3.
+01 S PIC X(5) VALUE SPACES.
+PROCEDURE DIVISION.
+PERFORM VARYING I FROM K BY K UNTIL I > K + 1
+DISPLAY I
+END-PERFORM
+INSPECT A TALLYING N FOR ALL "A"
+DISPLAY N
+DISPLAY E(K)
+STRING A DELIMITED BY SIZE INTO S WITH POINTER P
+DISPLAY S
+STOP RUN.
+END PROGRAM M.
+--- out
+2
+2
+Y
+ABAC 
+--- items
+K=1
+A=4
+
+=== DAT-636 MOVE CORRESPONDING to a group with an item of a type with CONSTANT which the sending group does not have (HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+01 G.
+ 05 V2 PIC X(2) VALUE "XY".
+01 V.
+ 05 V1 USAGE T.
+ 05 V2 PIC X(2) VALUE "AB".
+PROCEDURE DIVISION.
+MOVE CORRESPONDING G TO V
+DISPLAY V2 OF V
+STOP RUN.
+END PROGRAM M.
+--- out
+XY
+--- items
+V=5
+
+=== DAT-637 INITIALIZE of a group with an item of an elementary type with CONSTANT, which would have to keep its value, is refused as not yet (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+01 V.
+ 05 V1 USAGE T.
+ 05 V2 PIC 9(2) VALUE 12.
+PROCEDURE DIVISION.
+INITIALIZE V
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+not yet: INITIALIZE of V, in which V1 would have to keep its value, as its type T is described with CONSTANT
+
+=== DAT-638 INITIALIZE REPLACING ALPHANUMERIC of a group with an alphanumeric item of a type with CONSTANT, which would have to keep its value, is refused as not yet (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+01 V.
+ 05 V1 USAGE T.
+ 05 V2 PIC 9(2) VALUE 12.
+PROCEDURE DIVISION.
+INITIALIZE V REPLACING ALPHANUMERIC DATA BY "Z"
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+not yet: INITIALIZE of V, in which V1 would have to keep its value, as its type T is described with CONSTANT
+=== DAT-507 FILE STATUS which is an item of a type with CONSTANT in the record of another file is refused (ours: bfc1742953038379 (VC 12.0 en) forbids "an operand that the statement could modify"; a data item of FILE STATUS is named to be written, unlike the record which READ fills (DAT-634))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "nofile.dat" FILE STATUS IS V1.
+SELECT G ASSIGN TO "g507.dat".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC XX.
+FILE SECTION.
+FD F.
+01 Q PIC X(5).
+FD G.
+01 R.
+ 05 V1 USAGE T.
+PROCEDURE DIVISION.
+OPEN INPUT F
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+V1 cannot be given a value, as its type T is described with CONSTANT
+=== DAT-508 ACCEPT of a screen which uses an item of a type with CONSTANT in the record of a file is refused (ours: bfc1742953038379 (VC 12.0 en) forbids "an operand that the statement could modify"; a screen item with USING is named to be written, unlike the record which READ fills (DAT-634))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT G ASSIGN TO "g508.dat".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+FILE SECTION.
+FD G.
+01 R.
+ 05 V1 USAGE T.
+SCREEN SECTION.
+01 SC.
+ 05 LINE 1 COL 1 PIC X(3) USING V1.
+PROCEDURE DIVISION.
+ACCEPT SC
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+V1 cannot be given a value, as its type T is described with CONSTANT
+=== DAT-509 CRT STATUS which is a CONSTANT is refused at an ACCEPT from the screen (ours: bfc1742953038379 (VC 12.0 en) forbids "an operand that the statement could modify"; a data item of CRT STATUS is named to be written, unlike the record which READ fills (DAT-634))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+SPECIAL-NAMES.
+CRT STATUS IS K.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC 9(3) VALUE 1.
+01 A PIC X.
+PROCEDURE DIVISION.
+ACCEPT A AT 0101
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K cannot be given a value, as it is described with CONSTANT
+=== DAT-525 INITIALIZE ALL TO VALUE of a group with VALUE whose item of a type with CONSTANT has none of its own (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java no check no graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+01 V VALUE "ABCDE".
+ 05 V1 USAGE T.
+ 05 V2 PIC X(2).
+PROCEDURE DIVISION.
+INITIALIZE V ALL TO VALUE
+DISPLAY V
+STOP RUN.
+END PROGRAM M.
+--- out
+ABCDE
+--- not yet (java) not supported in Java: INITIALIZE V ALL TO VALUE
+--- items
+V=5
+=== DAT-526 INITIALIZE REPLACING NATIONAL of a group with a DBCS item of a type with CONSTANT, which is of category DBCS (HRLHLHPDF90B (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en); bfc1742953038379 (VC 12.0 en))
+--- options --encoding Shift_JIS
+--- status 0 run yes compiled yes java no check no graph yes
+$SET DBCS"3"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC N(3).
+01 V.
+ 05 V1 USAGE T.
+ 05 V2 PIC 9(2) VALUE 12.
+PROCEDURE DIVISION.
+INITIALIZE V REPLACING NATIONAL DATA BY N"あ"
+DISPLAY V2
+STOP RUN.
+END PROGRAM M.
+--- out
+12
+--- not yet (java) not supported in Java: V1, which has DBCS characters
+=== DAT-527 MOVE to a second record of a file whose first record has an item of a type with CONSTANT (ours: bfc1742953038379 (VC 12.0 en) forbids an operand which the statement could modify, and no page calls the move to one record of a file a change of another)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f527.dat".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+FILE SECTION.
+FD F.
+01 R.
+ 05 V1 USAGE T.
+01 R2 PIC X(3).
+PROCEDURE DIVISION.
+MOVE "XYZ" TO R2
+DISPLAY R2
+STOP RUN.
+END PROGRAM M.
+--- out
+XYZ
+--- items
+R2=3
+=== DAT-528 REDEFINES of an item without CONSTANT, and a copy of a CONSTANT in place of REDEFINES (ours: the remedies of DAT-502)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K PIC X(3) VALUE "ABC".
+01 B REDEFINES K PIC XXX.
+01 K2 CONSTANT PIC X(3) VALUE "DEF".
+01 B2 PIC XXX.
+PROCEDURE DIVISION.
+MOVE K2 TO B2
+DISPLAY B B2
+STOP RUN.
+END PROGRAM M.
+--- out
+ABCDEF
+--- items
+B=3
+B2=3
+=== DAT-529 the word CONSTANT in a comment within an entry, and as the name of an item which no statement names (HRLHLHARES01U005 (ED 2.1 ja))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CONSTANT PIC X.
+01 N PIC 9 *> CONSTANT
+ VALUE 1.
+PROCEDURE DIVISION.
+MOVE 2 TO N
+DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+2
+--- items
+N=1
+=== DAT-542 a statement with an item which has the name CONSTANT (HRLHLHARES01U005 (ED 2.1 ja))
+--- status 0 run no compiled no java no check no graph no
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CONSTANT PIC X.
+PROCEDURE DIVISION.
+MOVE "B" TO CONSTANT
+DISPLAY CONSTANT
+STOP RUN.
+END PROGRAM M.
+--- out
+B
+--- not yet CONSTANT is not defined
+--- items
+CONSTANT=1
+=== DAT-543 a missing copybook in the program around a constant which is used before its entry: nothing is certain beside the gap (ours: the copybook can have a constant of the name; HRLHLHCLANU014F005 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+COPY "missing.cpy".
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 V PIC X(J).
+78 J VALUE 3.
+PROCEDURE DIVISION.
+DISPLAY "RAN".
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+--- told
+something is missing here: COPY
+=== DAT-544 an XD with a level 78 of the Working-Storage Section behind it is refused with the rule for XDs alone (HRLHLHXMLS16 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+$SET PREPROCESS(PREXML) ENDP
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN "f544.xml" ORGANIZATION IS XML.
+DATA DIVISION.
+FILE SECTION.
+XD F.
+01 R.
+ 03 E PIC X OCCURS N.
+WORKING-STORAGE SECTION.
+78 N VALUE 2.
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the level 78 N is used in an XD, so it has to be described in that XD
+=== DAT-639 a group with the name CONSTANT and VALUE, and an item in it as a receiver (HRLHLHARES01U005 (ED 2.1 ja); HRLHLHPDF402 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CONSTANT VALUE "AB".
+ 05 A PIC X(2).
+PROCEDURE DIVISION.
+MOVE "CD" TO A
+DISPLAY A
+STOP RUN.
+END PROGRAM M.
+--- out
+CD
+--- items
+A=2
+=== DAT-670 PICTURE with a constant of the program around whose name an own one behind it has is refused at the default (ours: UDT077, as HRLHLHCLANU014F005 (ED 2.1 en) speaks for the outer constant and HRLHLHCLANU909 (ED 2.1 en) for the own one, and lists no constant-names)
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 V PIC X(K).
+78 K VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY LENGTH OF V.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+--- told
+K is used before its level 78 entry, and a program around has a constant K too
+=== DAT-671 VALUE with a constant of the program around whose name an own one behind it has is refused at the default (ours: UDT077, as HRLHLHCLANU014F005 (ED 2.1 en) speaks for the outer constant and HRLHLHCLANU909 (ED 2.1 en) for the own one, and lists no constant-names)
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 W PIC 9 VALUE K.
+78 K VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY W.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+--- told
+K is used before its level 78 entry, and a program around has a constant K too
+=== DAT-672 OCCURS with a constant of the program around whose name an own one behind it has is refused at the default (ours: UDT077, as HRLHLHCLANU014F005 (ED 2.1 en) speaks for the outer constant and HRLHLHCLANU909 (ED 2.1 en) for the own one, and lists no constant-names)
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T.
+ 05 E PIC X OCCURS K.
+78 K VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY LENGTH OF T.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+--- told
+K is used before its level 78 entry, and a program around has a constant K too
+=== DAT-673 a condition-name with a constant of the program around whose name an own one behind it has is refused at the default (ours: UDT077, as HRLHLHCLANU014F005 (ED 2.1 en) speaks for the outer constant and HRLHLHCLANU909 (ED 2.1 en) for the own one, and lists no constant-names)
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 C PIC 9 VALUE 2.
+ 88 C8 VALUE K.
+78 K VALUE 5.
+PROCEDURE DIVISION.
+IF C8 DISPLAY "OUTER" ELSE DISPLAY "OWN" END-IF.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+--- told
+K is used before its level 78 entry, and a program around has a constant K too
+=== DAT-674 the value of a level 78 with a constant of the program around whose name an own one behind it has is refused at the default (ours: UDT077, as HRLHLHCLANU014F005 (ED 2.1 en) speaks for the outer constant and HRLHLHCLANU909 (ED 2.1 en) for the own one, and lists no constant-names)
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 J VALUE K + 1.
+78 K VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY J.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+--- told
+K is used before its level 78 entry, and a program around has a constant K too
+=== DAT-675 the same at the five places with UDT077 at unguaranteed: the outer constant (HRLHLHCLANU014F005 (ED 2.1 en))
+--- options --unspecified UDT077=unguaranteed
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 V PIC X(K).
+01 W PIC 9 VALUE K.
+01 T.
+ 05 E PIC X OCCURS K.
+01 C PIC 9 VALUE 2.
+ 88 C8 VALUE K.
+78 J VALUE K + 1.
+78 K VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY LENGTH OF V " " W " " LENGTH OF T " " J
+IF C8 DISPLAY "OUTER" ELSE DISPLAY "OWN" END-IF.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+000000002 2 000000002 3
+OUTER
+=== DAT-676 the five places with a constant of the program around and no own one (HRLHLHCLANU014F005 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 V PIC X(K).
+01 W PIC 9 VALUE K.
+01 T.
+ 05 E PIC X OCCURS K.
+01 C PIC 9 VALUE 2.
+ 88 C8 VALUE K.
+78 J VALUE K + 1.
+PROCEDURE DIVISION.
+DISPLAY LENGTH OF V " " W " " LENGTH OF T " " J
+IF C8 DISPLAY "OUTER" ELSE DISPLAY "OWN" END-IF.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+000000002 2 000000002 3
+OUTER
+=== DAT-677 the five places with the own constant before them (ours: the remedy of DAT-670 to 674)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K VALUE 5.
+01 V PIC X(K).
+01 W PIC 9 VALUE K.
+01 T.
+ 05 E PIC X OCCURS K.
+01 C PIC 9 VALUE 2.
+ 88 C8 VALUE K.
+78 J VALUE K + 1.
+PROCEDURE DIVISION.
+DISPLAY LENGTH OF V " " W " " LENGTH OF T " " J
+IF C8 DISPLAY "OUTER" ELSE DISPLAY "OWN" END-IF.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+000000005 5 000000005 6
+OWN
+=== DAT-678 the five places with another name for the constant behind them (ours: the other remedy of DAT-670 to 674)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+78 K GLOBAL VALUE 2.
+PROCEDURE DIVISION.
+CALL "IN1"
+STOP RUN.
+PROGRAM-ID. IN1.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 V PIC X(K).
+01 W PIC 9 VALUE K.
+01 T.
+ 05 E PIC X OCCURS K.
+01 C PIC 9 VALUE 2.
+ 88 C8 VALUE K.
+78 J VALUE K + 1.
+78 K9 VALUE 5.
+PROCEDURE DIVISION.
+DISPLAY LENGTH OF V " " W " " LENGTH OF T " " J
+IF C8 DISPLAY "OUTER" ELSE DISPLAY "OWN" END-IF.
+END PROGRAM IN1.
+END PROGRAM M.
+--- out
+000000002 2 000000002 3
+OUTER
+=== DAT-679 PROCEDURE DIVISION USING a record of a file whose type has CONSTANT is refused (rxe1765796229471 (VC 12.0 en); HRLHLHPDF40Q (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3) VALUE "QQQ".
+PROCEDURE DIVISION.
+CALL "S" USING X
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f679.dat".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+FILE SECTION.
+FD F.
+01 R USAGE T.
+PROCEDURE DIVISION USING R.
+DISPLAY R
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+R cannot be given a value, as its type T is described with CONSTANT
+=== DAT-680 ENTRY USING a record of a file whose type has CONSTANT is refused (HRLHLHPDF902 (ED 2.1 en); HRLHLHPDF40Q (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 X PIC X(3) VALUE "QQQ".
+PROCEDURE DIVISION.
+CALL "S"
+CALL "E" USING X
+STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+SELECT F ASSIGN TO "f679.dat".
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 T TYPEDEF CONSTANT PIC X(3).
+FILE SECTION.
+FD F.
+01 R USAGE T.
+PROCEDURE DIVISION.
+GOBACK.
+ENTRY "E" USING R.
+DISPLAY R
+GOBACK.
+END PROGRAM S.
+--- out
+--- told
+R cannot be given a value, as its type T is described with CONSTANT
+=== DAT-681 CBL_ALLOC_MEM with ADDRESS OF a CONSTANT is refused at the default (ours: UDT073, no page tells whether ADDRESS OF a CONSTANT can be a receiver; bfc1742953038379 (VC 12.0 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L CONSTANT PIC X(4).
+PROCEDURE DIVISION.
+CALL "CBL_ALLOC_MEM" USING ADDRESS OF L BY VALUE 4 0
+IF ADDRESS OF L = NULL DISPLAY "NONE" ELSE DISPLAY "GIVEN" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+the address of L is set, and L is described with CONSTANT
+=== DAT-682 the same as DAT-681 with UDT073 at unguaranteed (bfc1742953038379 (VC 12.0 en))
+--- options --unspecified UDT073=unguaranteed
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+LINKAGE SECTION.
+01 L CONSTANT PIC X(4).
+PROCEDURE DIVISION.
+CALL "CBL_ALLOC_MEM" USING ADDRESS OF L BY VALUE 4 0
+IF ADDRESS OF L = NULL DISPLAY "NONE" ELSE DISPLAY "GIVEN" END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+GIVEN
+=== DAT-683 a CONSTANT as the argument of a function of the user, which gets it by reference (bfc1742953038379 (VC 12.0 en))
+--- status 0 run yes compiled yes java no check no graph yes
+IDENTIFICATION DIVISION.
+FUNCTION-ID. F.
+DATA DIVISION.
+LINKAGE SECTION.
+01 P PIC X(5).
+01 R PIC X(5).
+PROCEDURE DIVISION USING P RETURNING R.
+MOVE P TO R
+EXIT FUNCTION.
+END FUNCTION F.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+CONFIGURATION SECTION.
+REPOSITORY.
+FUNCTION F.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 K CONSTANT PIC X(5) VALUE "hello".
+01 R2 PIC X(5).
+PROCEDURE DIVISION.
+MOVE F(K) TO R2
+DISPLAY R2
+STOP RUN.
+END PROGRAM M.
+--- out
+hello
+--- not yet (java) not supported yet: the user function F in Java
+=== DAT-684 a comma behind a PICTURE with a constant described later is refused for the constant (HRLHLHCLANU014F005 (ED 2.1 en); HRLHLHCLANU904 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 N PIC X(K), VALUE "abc".
+78 K VALUE 3.
+PROCEDURE DIVISION.
+DISPLAY N
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+K is used before it has been described
+=== DAT-685 CONSTANT behind a comma: the item as a receiver is refused (GUID-7F6B6B3B-09B5-4969-AF1A-056C072CA748 (ED 10.0 ja); HRLHLHCLANU904 (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 S PIC X(8), VALUE "S", CONSTANT.
+PROCEDURE DIVISION.
+MOVE "T" TO S
+DISPLAY S
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+S cannot be given a value, as it is described with CONSTANT

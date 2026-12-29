@@ -740,6 +740,13 @@ Micro Focus の文のない `ELSE` または `WHEN OTHER` は、`END-IF`、`END-
 - `BLANK WHEN ZERO` を書けるのは、`S` のない数字か、`*` のない数字編集の基本項目で、`USAGE` が `DISPLAY` のもの（IBM では `NATIONAL` も）だけです。Micro Focus は `BWZSTAR` のとき `*` も受け付けます。`*` を除くそれ以外と、`9`、`V`、`P` 以外の記号と `S` のある PICTURE は、データ項目、報告書、画面のどれでも、どの方言でも実行前に拒否します（HRLHLHPDF404、HRLHLHPDF40G、HRLHLHPDF40Q、SC27-8713-03 の 195 と 218 ページ、X3.23-1985 の VI-22 と VI-30、RM/COBOL Language Reference 12 の 117 と 125 ページ、cobc 3.2 での実測）。`ISO:1985` の `S` は [UDT072](../../unspecified-behaviour.md#登録済みの点) です。対処：[利用ガイド](../../using/numbers.md#符号や-usage-のある-blank-when-zero)。
   - まだ拒否しないもの：Micro Focus 以外の方言での、`PIC **9` のように `*` のある項目の句。プログラムは動き、項目はゼロのとき空白になります。
   - 未対応：RM/COBOL のコンパイルオプション S、数の項目を含む Micro Focus の画面節の集団項目に書いた句（HRLHLHPDF501）、数を表示し `PICTURE` のない GnuCOBOL の画面項目に書いた句。
+- Micro Focus の `CONSTANT`、`REDEFINES`、レベル 78 は、ページが禁じるところでは、どの版でも実行前に拒否します。`check` も報告します。直し方：[利用者向けガイド](../../using/data-descriptions.md)。
+  - `CONSTANT` は `WORKING-STORAGE` と `LINKAGE SECTION` のレベル 01 の項目のもので、`COMP-1`、`COMP-2`、`PIC 1`、ポインタ、`REDEFINES`、`EXTERNAL-FORM`、指標名、`THREAD-LOCAL` とは一緒に使えず、`VALUE` が必要です（GUID-7F6B6B3B）。文が変更しうる作用対象にはできません（bfc1742953038379）。基本項目の `TYPEDEF` にこの句があれば、その型の項目も同じ定数です（HRLHLHPDF40Q）。
+  - `REDEFINES` とその対象の間には、自分の記憶域を持つ記述項を置けません（HRLHLHPDF40K）。
+  - レベル 78 の `LENGTH OF` と `SIZE OF` は、後の項目によって完結した集団項目と、前に記述した項目を取ります（HRLHLHPDF40R）。定数は使う前に記述します（HRLHLHCLANU014F005）。
+  - どのページでも決まらないので既定で拒否：[UDT073、UDT074、UDT075、UDT077](../../unspecified-behaviour.md#登録済みの点)。
+  - まだ拒否しない：`REENTRANT"2"` での `CONSTANT`。未対応で拒否する：型に `CONSTANT` がある項目を含む集団項目の `INITIALIZE`（その項目は値を保つ、HRLHLHPDF90B）と、`CONSTANT` という名前の項目を使う文。
+  - どのページでも決まらないか場所がわからないので、メッセージなしに変わる：ポインタを通して、または `BY REFERENCE` で受け取ったプログラムが変える定数。型に `CONSTANT` がある項目で、`READ` が満たすレコードにあるもの、またはファイルの別のレコード、一部 `V(1:n)`、表の中の再定義、集団項目のアドレスを通して変えるもの。
 - `SET` 条件名 `TO TRUE` は定数を、`TO FALSE` は `FALSE` 句の定数を、`VALUE` の規則で置きます（HRLHLHPDFC03、HRLHLHPDF40R）。`JUSTIFIED` の項目では左から置き、編集項目では編集しません。数字定数は例外です。IBM と RM/COBOL も同じです。GnuCOBOL は転記します。
   - `VALUE ZERO` という語は、編集項目をゼロで埋めます。`SET` でも同じです。`PIC ZZ9` では `000` で、0 なら `  0` です。これは HRLHLHPDF40R と HRLHLHPDFA02 についての私たちの読み方です（[証拠](../../../evidence/micro-focus.md#mf-value-zero-edited)）。
   - `FALSE` 句のない `TO FALSE` は拒否します（HRLHLHPDFC03）。

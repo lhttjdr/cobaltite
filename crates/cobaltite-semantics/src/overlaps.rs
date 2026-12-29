@@ -128,7 +128,7 @@ fn is_text(p: &Program, item: ItemId) -> bool {
 }
 
 /// Whether the statement names the whole item, and not in a subscript, a reference modification or an argument.
-fn is_whole(p: &Program, u: &Use) -> bool {
+pub(crate) fn is_whole(p: &Program, u: &Use) -> bool {
     const INSIDE: [&str; 6] = ["subscript", "referenceModifier", "function", "functionWithoutKeyword", "addressOf", "pointedAt"];
     let above = || std::iter::successors(u.node.parent(), |n| n.parent()).take_while(|n| !n.is_node_named("statement"));
     let is_in_table = std::iter::successors(Some(u.item), |&i| p.items[i].parent).any(|i| p.items[i].occurs.is_some());
@@ -137,7 +137,7 @@ fn is_whole(p: &Program, u: &Use) -> bool {
 }
 
 /// The storage which an item is in, by the first description of it, and which bytes of that it has.
-fn bytes(p: &Program, item: ItemId) -> Option<(ItemId, (u64, u64))> {
+pub(crate) fn bytes(p: &Program, item: ItemId) -> Option<(ItemId, (u64, u64))> {
     let l = p.items[item].layout.filter(|l| !l.moves && !l.assumed && l.bits.is_none())?;
     let first = |r: ItemId| std::iter::successors(Some(r), |&i| p.items[i].redefines).last().expect("at least itself");
     // The records of a file are in one storage, and with SAME RECORD AREA those of several.

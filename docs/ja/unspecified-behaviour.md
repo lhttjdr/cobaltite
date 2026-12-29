@@ -395,7 +395,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT070` | `unspecified.data.boolean-operand-lengths-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT071` | `unspecified.data.boolean-of-zero-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT072` | `unspecified.data.blank-when-zero-with-sign` | unknown | ISO | refuse |
+| `UDT073` | `unspecified.data.address-of-constant-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT074` | `unspecified.data.redefines-past-linkage-record-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT075` | `unspecified.data.constant-of-group-type-mf` | unknown | MF | refuse, unguaranteed |
 | `UDT076` | `unspecified.data.space-before-period-of-picture` | unknown | ISO, HI | refuse, unguaranteed |
+| `UDT077` | `unspecified.data.constant-of-program-around-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI009` | `unspecified.files.rest-of-shorter-line` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
@@ -1036,9 +1040,17 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `unguaranteed` はすべての桁を 0 とし、警告を出します。
 - `UDT072`（ISO:1985）：PICTURE に `S` のある項目が `BLANK WHEN ZERO` を持てるか。X3.23-1985 の VI-22 は `S` に触れていません。ISO/IEC FCD 1989:2001 の 829 ページは、この規格がそれを定めていなかったと述べ、以後は禁じています（[証拠](../evidence/README.md#blank-when-zero-with-sign)）。
   - 記録された値がないので、どの段階でもプログラムの実行前に拒否します。[代わりの書き方](using/numbers.md#符号や-usage-のある-blank-when-zero)。
+- `UDT073`（MF）：`CONSTANT` のある項目の `ADDRESS OF` を設定できるか。`SET ADDRESS OF` でも、`GETMAIN SET(ADDRESS OF L)` のような `EXEC CICS` のコマンドでも、`CBL_ALLOC_MEM` でも同じです。ページは "an operand that the statement could modify" を禁じていますが（bfc1742953038379）、これがそれに当たるかは述べていません（[証拠](../evidence/micro-focus.md#mf-constant-address-redefines-01)）。
+  - 既定ではプログラムの実行前に拒否します。`unguaranteed` ではアドレスを設定し、警告を出します。[書き換え方](using/data-descriptions.md)。
+- `UDT074`（MF）：`LINKAGE SECTION` のレベル 01 または 77 の `REDEFINES` とその対象の間に、別のレコードを置けるか。間に "define new character positions" の記述項を置くことは禁じられていますが（HRLHLHPDF40K）、この節のレコードには記憶域が割り当てられません（[証拠](../evidence/micro-focus.md#mf-constant-address-redefines-01)）。
+  - 既定ではプログラムの実行前に拒否します。`unguaranteed` では再定義を対象の上に置き、警告を出します。[書き換え方](using/data-descriptions.md)。
+- `UDT075`（MF）：`USAGE` が `CONSTANT` のある集団の `TYPEDEF` である項目は定数か。ページは型の構造を与えると述べ、型自身の句には触れていません（HRLHLHPDF40Q）（[証拠](../evidence/micro-focus.md#mf-constant-address-redefines-01)）。
+  - 文がその項目を変えるとき、既定ではプログラムの実行前に拒否します。`unguaranteed` では変更し、警告を出します。[書き換え方](using/data-descriptions.md)。
 - `UDT076`（ISO 2002 以降、Hitachi）：`PIC 99, .` のように、`PICTURE` の最後のコンマや終止符と記述項の終止符の間に空白があるとき、その記号が文字列に含まれるか。ISO/IEC FCD 1989:2001 には両方があります。終止符は "immediately" 続く（13.16.38 の規則 8、321 ページ）、"one or more spaces may precede"（変更一覧の 101、837 ページ）（[証拠](../evidence/README.md#picture-space-before-period)）。
   - 既定ではプログラムの実行前に拒否します。`unguaranteed` は記号を文字列に含め、警告を出します。測定してよい対象がないので、`measured` も拒否します。
   - `PIC X(3), .` のように、記号を含めると文字列が正しくないときは読み方が 1 つなので、動きます。[代わりの書き方](using/other-results.md#picture-の後のコンマ)。
+- `UDT077`（MF）：入れ子のプログラムがレベル 78 の定数を使用より後で記述し、外側のプログラムに同じ名前の `GLOBAL` の定数があるとき、その名前はどちらを指すか。定数名は "can only be used after it has been described"（HRLHLHCLANU014F005）で、これは外側のものを支持します。名前の有効範囲では自分のものが先ですが、そのページは定数名を挙げていません（HRLHLHCLANU909）（[証拠](../evidence/micro-focus.md#mf-constant-address-redefines-01)）。
+  - 既定ではプログラムの実行前に拒否します。`PICTURE`、`VALUE`、`OCCURS`、条件名、別のレベル 78 のどこでも同じです。`unguaranteed` では外側のものを取り、警告を出します。[書き換え方](using/data-descriptions.md)。
 - `UNC020`（MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
