@@ -2,7 +2,7 @@
 id: T1057
 title: MF - a NAME literal such as #1st in JSON and XML
 short: JSON/XML 名字 #1st
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t0965-t0974
 branch: t0965-t0974
 depends: [T0974]
 claims: [crates/cobaltite-interp (markup.rs), design/json-xml-names.md]
-progress: 95
+progress: 100
 batch: 294
 ---
 

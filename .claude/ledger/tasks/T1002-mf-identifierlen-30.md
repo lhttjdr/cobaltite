@@ -2,7 +2,7 @@
 id: T1002
 title: Micro Focus - IDENTIFIERLEN 30: longer names are cut
 short: MF：IDENTIFIERLEN 名字截断
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3

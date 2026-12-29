@@ -21,6 +21,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t0884-given-back
 ## Time
 
 - 2026-12-29 07:33 → 07:41 grammar-engineer (with a part of T0884, GIV-091)
+- 2026-12-29 08:29 → 10:20 grammar-engineer (the joined tree of nine tasks, together; here a share of it)
 
 ## Log
 
@@ -41,6 +42,8 @@ Open:
 - RM/COBOL is refused before the run for run.pointers and run.program-names, also `giving-rm`; execution.md says giving-rm is tested in run and compiled. Only the refusal is compared.
 
 To run when a machine is up: as T0884, and pcw library refusals (unchanged by reading).
+
+In the joined tree (branch join-calls-294, commit 30275bd2e): Joined. A part of a number after RETURNING gets characters in Java. returning-part-rm runs now with a rules file, returning-part-1024-mf gives a number, as text needs a prototype there.
 
 ## Notes for others
 

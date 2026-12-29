@@ -2,7 +2,7 @@
 id: T0794
 title: Micro Focus - UFI037 (RELATIVE KEY after 9/068) asks only where the item is used, not at the READ
 short: 相对键的疑点
-state: blocked
+state: review
 worktree: ../koopa-rs-t0794-relative-key-doubt
 branch: t0794-relative-key-doubt
 priority: high

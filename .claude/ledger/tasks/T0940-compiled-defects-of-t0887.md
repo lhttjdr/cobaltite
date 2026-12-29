@@ -10,7 +10,7 @@ owner: runtime-engineer
 depends: [T0887]
 claims: [crates/cobaltite-native, crates/cobaltite-llvm, crates/cobaltite-interp]
 worktree: /home/demo/Workspaces/koopa-rs-t0940-compiled-as-run
-branch: t0940-compiled-as-run
+branch: join-calls-294
 progress: 75
 actual_min: 13
 batch: 294
@@ -27,6 +27,7 @@ Done: each has a row in the case table of its area (form: design/README.md) with
 - 2026-12-29 07:59 → 2026-12-29 08:03 grammar-engineer (paused for the return of T1025)
 - 2026-12-29 08:12 → 08:18 grammar-engineer
 - 2026-12-29 08:25 → 08:29 grammar-engineer (review 1)
+- 2026-12-29 08:29 → 10:20 grammar-engineer (the joined tree of nine tasks, together; here a share of it)
 
 ## Log
 
@@ -59,6 +60,8 @@ Done: each has a row in the case table of its area (form: design/README.md) with
 Affected: compiled programs only, docs/using/compiled.md (en, zh, ja): CICS or DL/I without a description, and an EXTERNAL file with ADVANCING in one program only, now end the run; recursion and a null address give the result of `run`.
 
 Open: Java, IBM: a record without an address passed to a program which does not use its parameter goes on, `run` ends (CALLS-532, defect, seen by hand).
+
+In the joined tree (branch join-calls-294, commit ddba32c7a): Joined, with the point UFI052 (ADVANCING in one program only of an EXTERNAL file, HRLHLHPDFC0E). The evidence section mf-external-advancing is also in t0997-mf-research: keep one at the merge.
 
 ## Notes for others
 

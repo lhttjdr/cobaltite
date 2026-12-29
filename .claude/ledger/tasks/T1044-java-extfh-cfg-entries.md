@@ -2,7 +2,7 @@
 id: T1044
 title: Java: IDXFORMAT and KEYCHECK of extfh.cfg are ignored without a message
 short: Java：extfh.cfg 的两个设置被忽略
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-join-files-294
 branch: join-files-294
 depends: [T1015]
 claims: [crates/cobaltite-java]
-progress: 85
+progress: 95
 batch: 294
 ---
 

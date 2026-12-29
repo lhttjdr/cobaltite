@@ -4,6 +4,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- a rule that depends on the encoding of the source is tried with no encoding set and with data in another encoding than the source
 - a rule for edited items is tried with alphanumeric-, numeric- and national-edited ones, each with valid and invalid contents
 - an item which gets its value in two steps (store, then edit or convert) evaluates its subscripts once, also when the first step changes them
 - A rule of one directive's page is tried with that directive, not with its neighbour (>>EVALUATE, >>IF); compare the English and Japanese pages of one release.
@@ -131,6 +132,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- a rule switched on for several dialects has a row for each of them, and the remedy named in the guide exists there
 - a WRITE that fails (invalid key) leaves the record area as it was; ask of every effect of a file statement whether it also holds on the path where the statement fails
 - A procedure of SORT left by GO TO or GOBACK, then another SORT.
 - A refusal shared by several dialects: a page or a reason of its own for each, in the message and in the guide.
@@ -208,6 +210,9 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- a limit asked of a literal operand is asked of the same value computed
+- a guard for a column covers every path that writes a line, the EXEC blocks too
+- a rule about a loop condition is tried with TEST BEFORE and TEST AFTER, in line and out of line, with a statement in the body that overwrites what is tested
 - a function whose page gives a floating-point result (MAX, MIN, SUM, RANGE, REM with a non-integer result, NUMVAL-F always) follows the rounding rule of floating point wherever an integer is wanted
 - A group which ends with a table DEPENDING ON, followed by an item outside the group.
 - 'Surely sets' for arithmetic: a dialect may keep the old value after a division by zero or an overflow.

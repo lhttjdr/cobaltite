@@ -2,7 +2,7 @@
 id: T1052
 title: OpenTP1: TX calls that table 4-2 forbids return TX-OK in an MHP, a service and a main program
 short: OpenTP1：不允许的 TX 调用返回成功
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -11,8 +11,10 @@ worktree: ../koopa-rs-t1052-opentp1-tx-forbidden
 branch: t1052-opentp1-tx-forbidden
 depends: []
 claims: [crates/cobaltite-description/src/opentp1, crates/cobaltite-java]
-progress: 0
-batch: 294
+progress: 95
+commits: [7a18c039d]
+actual_min: 28
+batch: 295
 ---
 
 ## Brief
@@ -22,10 +24,11 @@ Defects 2 and 3 of the audit T0901: TXROLLBACK and TXCOMMIT in an MHP end its tr
 ## Log
 
 - 2026-12-29 09:47 runtime-engineer: pages of table 4-2, all TX calls, the guide 2.3.1, 2.3.2, 3.7, 5.2 and the X/Open specification read; web searched. TX-PROTOCOL-ERROR is the status for a call in a wrong context, so it is given in an MHP; TXOPEN has none (UTP025 is widened); TXBEGIN in an MHP outside a transaction is a contradiction of the pages (UTP032); the state in another branch is UTP033.
+- 2026-12-29 10:10 runtime-engineer: committed 7a18c039d; opentp1 107 passed, rules and description green; precheck against 6392beb6e ok.
 
 ## Time
 
-- 2026-12-29 09:42 → (open) runtime-engineer
+- 2026-12-29 09:42 → 2026-12-29 10:10 runtime-engineer (28 min, T0876, T0952 and the change of UCA042 beside it)
 
 ## Cases
 
@@ -47,4 +50,11 @@ They become OTP-095 and on of design/cases/opentp1.tsv; the rows OTS-001 to 007 
 
 ## Result
 
+- In an MHP the calls of TX give TX-PROTOCOL-ERROR (-05) and TPCALL gives TPEPROTO; nothing is executed and its transaction goes on. TXOPEN (UTP025) and TXBEGIN outside a transaction (UTP032) are refused at every level.
+- What a branch did to the transaction is known to the caller; TXINFORM in another branch is refused (UTP033), as no page tells it.
+- Rows OTP-095 to OTP-103; search in docs/evidence/README.md.
+
 ## Notes for others
+
+- CBLDCTRN (U-ROLL, or BEGIN when not joined) and TX in a service program of an SPP which an MHP calls: PROG0059 and PROG0112 forbid it, PCBL0145 and table 4-2 allow it. Not changed.
+- The audit rows OTS-001 to 003 and 005 of design/cases/opentp1-openesql.tsv (other branches) lose "defect" at the merge: the status is TX-PROTOCOL-ERROR.

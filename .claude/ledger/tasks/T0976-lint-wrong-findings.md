@@ -2,7 +2,7 @@
 id: T0976
 title: Lint: wrong findings of SQL005, DAT003 and the other rows of the audit
 short: lint 误报与漏报
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 6
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t0996-on-293
 branch: t0996-on-293
 depends: [T0903, T0975]
 claims: [crates/cobaltite-lint, design/cases/format-lint.tsv]
-progress: 95
+progress: 100
 batch: 294
 ---
 
@@ -209,3 +209,50 @@ Test inputs are in /tmp/claude-1000/s/124976812947/scratchpad/t0903rev/: `wide1.
 ## State on 2026-12-29 09:30
 
 T0903, T0975, T0976 and T0996 are one commit, 832f1be6c on 6392beb6e, in ../koopa-rs-t0996-on-293. precheck ok.
+
+## Review 3 (RETURN)
+
+Two separate verdicts. Both by reading: no cargo. "On main" = I ran main's existing `target/debug/cobaltite`; what the branch does comes from its code. My inputs: /tmp/claude-1000/s/124976812947/scratchpad/T0903-review2/*.cbl
+
+A. 832f1be6c (T0903, T0975, T0976, T0996)
+
+**T0903 PASS** (table and page), once the rows below are right. **T0975 RETURN** (point 2, small). **T0976 RETURN** (point 1). **T0996 RETURN** (point 3, words only).
+
+I found no way in which the formatter silently changes a program or loses a character.
+
+1. **T0976, a right SQL005 finding is lost (new in this commit).** `crates/cobaltite-lint/src/rules/mod.rs:508` `tested_after`, with `tests_sqlcode` in `rules/sql.rs`.
+   - after2.cbl: `EXEC SQL DELETE ... END-EXEC. PERFORM WITH TEST AFTER UNTIL SQLCODE NOT = 0  EXEC SQL COMMIT END-EXEC  END-PERFORM.` The COMMIT overwrites SQLCODE before the first test.
+   - Main reports the DELETE (line 9). On the branch the PERFORM step itself counts as the test, so it is silent. lint.md says "before the next SQL statement".
+   - With TEST AFTER only the `Round` step tests. The out-of-line form (after.cbl) is silent on main too, and FIL001 has the same fault by reading (missed before). No row or test has TEST AFTER.
+2. **T0975, valid free sources are still refused as "a defect of the formatter".** `clear_of_column_1` is not used for the lines of an EXEC block (`apps/cobaltite-cli/src/format.rs`, `cols_of`: `orig + delta`), and it does not know `$`.
+   - hint.cbl: `EXEC SQL SELECT` at column 5 and `/*+ full(t) */ n ...` at column 5 below it. star.cbl: `* 2`. dollar.cbl: `PIC`, a comment line, `$$9.`
+   - All three are refused on main; the branch leaves these paths as they were. Nothing is written, so nothing is lost.
+   - design/format-lint.md §5 says "no other line may begin there", and FML-025 is `ok`. Correct the code, or add `defect` rows and limit the sentence. Missed before.
+3. **T0996, old point 3 is only half answered.** `analyze` still does not tell the x"00" warning in this commit; T0999, which adds it, is `blocked`.
+   - design/source-characters.md §5 says it is told "by every command", and the comment of `a_line_with_only_null_guid_4b78f3d5` says the graph has "the warning". The test asserts only `errors == []`.
+   - Put it under Known limits and correct the comment, or merge T0999 with it.
+4. **T0976, should: another item counts as a test.** `tests_sqlcode` uses `contains("SQLCODE")`, so `IF WS-SQLCODE NOT = 0` silences SQL005 although SQLCODE was never moved there (other.cbl: silent on main, code unchanged). A literal 'SQLCODE' in a condition does the same. FML-092 says a test of another item is reported. Compare whole names. Missed before.
+5. **T0976, minor:** FLW004 says "falls through to the next one" for the last paragraph of a program, which has no next one (last.cbl, on main; same by reading). Missed before.
+6. **Counts are missing.** For 832f1be6c the task files say only "precheck ok". T0996 still says "not built, not tested", and the counts of T0975 and T0976 are for older commits. Needed: commands and counts, with golden full, as cobaltite-core changed.
+
+Earlier points: T0903/T0975/T0976 1 to 10 are all answered, with code, rows and tests. T0996 1, 2, 4, 5 and 6 are answered, 3 as above.
+Also read, nothing found: `::` names, `--case` comparison, text behind x"1A", U+3000 and form feed, `put_around`, the uses and calls changes, en/zh/ja.
+
+Proposed for cases.md: "A rule about a loop condition: TEST BEFORE and TEST AFTER, in line and out of line, with a statement in the body that overwrites what is tested"; "A guard for a column: every path that writes a line, EXEC blocks too."
+
+B. 33458de46 (T1037)
+
+**PASS on the code, on one condition: test results.** The task is still `running`, and its file says "not compiled, not run" after review 1. It needs the counts for this commit; the Windows part is only seen in the GitHub run.
+
+- Review 1 is answered: compiled programs end with `ctx.exit(code)` (`crates/cobaltite-native/src/lib.rs:566`), and I found no other place there that cuts the number. `targets.rs` compares the bytes of names, with a test. status.md and written-files.md tell the old result in the three languages.
+- `run` and `run --json`: the number is set only when the program returned, errors keep 3, and Linux is unchanged. `place` handles `..`, links and folders that are not there yet; the tests cover them.
+- Doubt: CALLS-326 and CALLS-330 (GC) cite "measured (cobc 3.2)", but the Windows values 300 and -1 have no measurement named. Name one, or say that they follow from the system.
+
+## Review of 832f1be6c answered: 2026-12-29 10:22
+
+Commit 50e726f71 on 832f1be6c, in ../koopa-rs-t0996-on-293.
+
+- T0976: WITH TEST AFTER only tests behind what the PERFORM executes (SQL005, FIL001; in line and of paragraphs): FML-102, 103. Whole names outside literals: FML-104. FLW004 says "end of the program" for the last paragraph: FML-106.
+- T0975: lines of an EXEC block and lines which begin with `$` stay out of column 1 in free format: FML-105.
+- T0996: design/source-characters.md section 5 and the comment of the test say what the test asserts. Not based on T0999: with it, `analyze` tells the warning, and the sentence can say so.
+- Tests on the pool: `-p cobaltite-lint`, `-p cobaltite-cli --test format --test format_corpus --test format_encoding --test line_endings --test lint --test lint_cics --test lint_file --test lint_names --test lint_scope`, `-p cobaltite-rules --test design_cases --test docs_contents --test manual_pages`, `-p cobaltite-core -p cobaltite-cobol -p cobaltite-parser`: 58 result lines, 720 passed, 1 failed, which was a wrong expectation in the new test of FML-105. Corrected: `--test format` 57 of 57. `cargo check --workspace --tests`: no warnings. Golden full: not run, comes with the batch.

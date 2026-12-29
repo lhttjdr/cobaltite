@@ -8,7 +8,7 @@ size: S
 estimate_h: 3
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1025-part-after-returning
-branch: t1025-part-after-returning
+branch: join-calls-294
 depends: [T0936]
 claims: [crates/cobaltite-ir, crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
 progress: 85
@@ -34,6 +34,7 @@ INVOKE ... RETURNING T(2:3) is refused, though the class library of Personal COB
 
 - 2026-12-29 07:41 → 07:58 grammar-engineer (from 07:41 to 07:49 also the second review of T0884)
 - 2026-12-29 08:03 → 08:11 grammar-engineer (review 1)
+- 2026-12-29 08:29 → 10:20 grammar-engineer (the joined tree of nine tasks, together; here a share of it)
 
 ## Result
 
@@ -46,6 +47,8 @@ INVOKE ... RETURNING T(2:3) is refused, though the class library of Personal COB
 Affected: Micro Focus, `INVOKE ... RETURNING T(I)` where the initialization of the class, or a "hash" or "equal" in COBOL which the class library asks, changes `I`: the value goes to the element of before the INVOKE, earlier to the one of after it (run, compiled, Java). docs/using/returning.md (en, zh, ja), example tested as invoke-returning-subscript-mf. Parts: none, they were refused before.
 
 Open: with the convention 1024 INVOKE with RETURNING stays refused.
+
+In the joined tree (branch join-calls-294, commit 99a3c62c3): Joined. Guide: third example (INVOKE) in returning.md, tested in run, compiled and Java.
 
 ## Notes for others
 

@@ -2,16 +2,16 @@
 id: T0989
 title: Micro Focus - JSON with items after OCCURS DEPENDING ON
 short: MF：JSON 中变长表之后的项目
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t0989-json-after-odo
-branch: t0989-json-after-odo
+worktree: /home/demo/Workspaces/koopa-rs-t0962-on-t0974
+branch: t0962-t0989-t0988
 depends: [T0974]
 claims: [crates/cobaltite-ir/src/markup.rs, runtime json]
-progress: 85
+progress: 95
 batch: 294
 ---
 
@@ -34,6 +34,8 @@ JSON GENERATE and PARSE of a group with items after an item with OCCURS DEPENDIN
 - To run on a machine, after T0974 is merged in: `cargo check --locked --workspace --tests`; `-p cobaltite-java --test unspecified` with COBALTITE_WRITE_UNSPECIFIED=1 (Unspecified.java was changed by hand), then without; `-p cobaltite-java --test markup`; `-p cobaltite-interp --test markup --test unspecified_markup`; cli `--test compile`, `--test check_for`, `--test graph` (names with json_after); `-p cobaltite-rules --test design_cases --test manual_pages --test docs_contents`; precheck.
 - 2026-12-29 07:59 Corrections 1 to 7 of the last review written; ~/.cobaltite/patches/T0989.patch renewed (base 2c4b76e1e, applied to it with the same tree). Not compiled.
 - 2026-12-29 08:25 CHARSET"EBCDIC": it was refused already, for every statement of XML and JSON at every level (`ebcdic::refused`, "XML and JSON with CHARSET"EBCDIC""); tried with the old binary, nothing runs before it. The doubt was wrong. Added: test `json_parse_with_charset_ebcdic_uxj029` (crates/cobaltite-interp/tests/unspecified_markup.rs), row JOD-072, a line in the design page. Three line numbers of the inventory corrected. T0989.patch and T0988.patch renewed (T0989 on 2c4b76e1e, T0988 on top; both applied with the same trees). `precheck.py text` finds nothing. Not compiled.
+- 2026-12-29 10:23 Compiled and corrected: GENERATE looks at the number also of a table with SUPPRESS; the guide example of UXJ031 has an item after the table. Commit ca212ff33. Tests on the tip 6bf9cb7db: check without warnings; interp markup, rules, java markup and unspecified, cli compile and check_for: 555 passed. The tip only was run, not each commit. No grammar change, so no golden.
+- 2026-12-29 10:26 Also passed: cli format and graph, semantics uses, runtime, ir (372); precheck text ok. The markup, rules, java and compile runs were on a tree which differs from 6bf9cb7db only in the data of one test of format.rs.
 
 ## Time
 
@@ -41,10 +43,11 @@ JSON GENERATE and PARSE of a group with items after an item with OCCURS DEPENDIN
 - 2026-12-29 07:17 → 2026-12-29 07:40 runtime-engineer (with T0988)
 - 2026-12-29 07:50 → 2026-12-29 07:59 runtime-engineer (with T0988)
 - 2026-12-29 08:05 → 2026-12-29 08:26 runtime-engineer (with T0991)
+- 2026-12-29 09:29 → 2026-12-29 10:23 runtime-engineer (in the time of T0962)
 
 ## Result
 
-Written, not compiled, no test run. Waits for a machine.
+Commit ca212ff33, tested with the tip 6bf9cb7db. Of the Affected below, UXJ031 stops only groups with items after the table, which were refused before without ODOSLIDE.
 
 Affected: Micro Focus programs with JSON GENERATE, JSON PARSE or XML GENERATE of a table `OCCURS n TO m DEPENDING ON`, n of 2 or more, whose count is below n (table at the end of the group, or items behind it with ODOSLIDE). They ran with the number of the count and now end at the statement with the count and the range. Remedy: `OCCURS 1 TO m`. Page: docs/using/json-tables.md (en, zh, ja), its example is tested in both forms. Also: a receiver, COUNT item or text which lies by a REDEFINES in the unused room of the table (any lower number) ran and now stops with UXJ031, which no level accepts; remedy: an item outside the group; second example of the same page, tested. No program stops newly for zero occurrences (`[]`, refused before) or for characters outside ASCII in JSON PARSE (refused before).
 

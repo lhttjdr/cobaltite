@@ -6,9 +6,9 @@ state: blocked
 priority: high
 owner: grammar-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0884-given-back
-branch: t0884-given-back
+branch: join-calls-294
 depends: [T0866]
-commits: [e1bbde574, 1c040884c, 7fcaddab1, 6b97c66f2]
+commits: [5d8af501e]
 claims: []
 size: M
 estimate_h: 2
@@ -35,6 +35,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 03:10 → 05:13, 06:14 → 07:08 grammar-engineer (up to 05:08 half counted in T0868: an estimate)
 - 2026-12-29 07:15 → 07:22 grammar-engineer (review 1)
 - 2026-12-29 07:22 → 07:33 grammar-engineer (GIV-079, IBM)
+- 2026-12-29 08:29 → 10:20 grammar-engineer (the joined tree of nine tasks, together; here a share of it)
 
 ## Log
 
@@ -96,6 +97,8 @@ The hand-back of this report was refused by the tool (one report for each run, a
 precheck of 6b97c66f2 against bdf588081: ok (624 s)
   commit ok, text ok, check ok, clippy ok, rules ok, tests ok
   rules 40, cli compile 40, interp lib 2, ir lib 4, java 177, llvm lib 2, parser dialects 196 passed; 0 failed, 0 ignored
+
+In the joined tree (branch join-calls-294, commit 5d8af501e): Joined on 6392beb6e. Golden full green. Six lines of three_ways/differences.tsv name the known other position (Java: the CALL, run: the GOBACK GIVING).
 
 ## Changed by the review of T0869
 

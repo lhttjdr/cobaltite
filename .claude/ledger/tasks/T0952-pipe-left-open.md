@@ -2,14 +2,14 @@
 id: T0952
 title: Pipes - a pipe left open at the end of a run loses its point UFI020 without a word
 short: 未关闭的管道丢失提示
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 depends: [T0877]
 claims: []
 size: S
 estimate_h: 1.5
-progress: 0
+progress: 80
 ---
 
 ## Brief
@@ -20,7 +20,13 @@ Found by the review of T0877. A file assigned to a pipe whose command ends with 
 - Rows for STOP RUN, GOBACK and an error at the end, in the main program and in a called one.
 - docs/using says who is affected.
 
+## Cases
+
+STOP RUN and CANCEL execute an implicit CLOSE and no USE procedure (HRLHLHPDFC06, HRLHLHPDF805, Enterprise Developer 2.1), so UFI020 is reached there as at CLOSE. The table is PRT-022 to PRT-030 of design/cases/policy-at-run-time.tsv in the worktree.
+
 ## Log
+
+- 2026-12-29 10:28 runtime-engineer: code, tests, docs (en, zh, ja) and design written, uncommitted in ../koopa-rs-t0876-keyed-side-file on d8d8c5a37. First run: 2 of 21 tests of policy_of_file failed: an implicit CLOSE was asked by the policy of the program which ended the run; now by that of the program whose OPEN started the command. The last form was never compiled or tested: runs stopped until about 11:40, batch 295.
 
 ## Time
 

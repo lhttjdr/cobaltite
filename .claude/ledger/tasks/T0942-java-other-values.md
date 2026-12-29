@@ -11,7 +11,7 @@ depends: [T0887]
 claims: [crates/cobaltite-java/src, crates/cobaltite-java/tests, apps/cobaltite-cli/tests/three_ways/differences.tsv, crates/cobaltite-runtime/src/decimal.rs, crates/cobaltite-runtime/src/functions.rs, crates/cobaltite-runtime/src/connection.rs, crates/cobaltite-runtime/src/files.rs, crates/cobaltite-runtime/src/keyed.rs, apps/cobaltite-cli/tests/arithmetic_cases.rs, apps/cobaltite-cli/tests/arithmetic_cases.txt, apps/cobaltite-cli/tests/file_cases.txt, design/cases/move-arithmetic.tsv, design/cases/files.tsv, docs/using/other-results.md]
 worktree: ../koopa-rs-t0942-java-values
 branch: t0942-java-values
-progress: 75
+progress: 85
 ---
 
 ## Brief
@@ -40,3 +40,6 @@ Programs in `arithmetic_cases.txt` (NUM) and `file_cases.txt` (FILES), each in r
 - REWRITE of a relative file opened I-O with a record shorter than the shortest one: cobc 3.2 gives 00, here 44 in all ways. Not changed.
 - DIVIDE with REMAINDER of IBM where the quotient has more than 30 digits: run cuts the quotient and the product, Java does not. Read in the code, not run.
 - A PROGRAM-ID which is a class of java.lang, `SHORT`, gives Java which javac refuses: class `Short` hides java.lang.Short in CobolSql.java and CobolDescription.java (3 errors). The names which `calls.rs` keeps free are only String, Math, System, Object.
+- 2026-12-29 10:30: #fa325558 is KSUB before KMAIN: `run` starts the first source, Java has a `main` only for the program which nobody calls, so the harness compared two different programs. three_ways now puts the program which nobody calls first (`with_start_first`). #72069a8f and #76d03cee fit the same outputs (GC, MF), but their hashes are not reproduced by hand: to check with COBALTITE_THREE_WAYS on a machine. All three lines are out of differences.tsv.
+- Stopped on the machine from about 10:25 on request; goes into batch 295; next run from 11:40. Passed until then: cobaltite-java, -runtime, -interp, file_cases, the_guide_on_other_results; arithmetic_cases but for the message of NUM-346, changed since and not run.
+- 2026-12-29 10:26: guide has a tested example for each effect (en, zh, ja), evidence `state-before-length`, patch ~/.cobaltite/patches/batch294/t0942-on-calls.patch is against refs/copies/t0942-calls. Waiting for the machine: cargo check, arithmetic_cases, file_cases, three_ways in full, docs_contents, manual_pages, precheck, then commit.

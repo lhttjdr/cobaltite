@@ -2,7 +2,7 @@
 id: T0929
 title: Micro Focus - PERFORM-TYPE: the end of a section by release (2.1 to 4.0 against 5.0 and later), and the types without a row
 short: MF PERFORM-TYPE 节末尾规则
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
 worktree:

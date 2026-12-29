@@ -2,18 +2,18 @@
 id: T0983
 title: CICS: HANDLE ABEND RESET after CANCEL reactivates the exit
 short: CICS：HANDLE ABEND RESET
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1
 owner: runtime-engineer
-worktree: ../koopa-rs-t0983-b293
-branch: t0983-cics-abend-reset
+worktree: ../koopa-rs-t0983-b294
+branch: t0983-b294
 depends: []
 claims: [crates/cobaltite-description/src/cics/exec/control.rs, crates/cobaltite-java (CICS)]
-progress: 85
+progress: 100
 started: 2026-12-29 06:23
-updated: 2026-12-29 08:59
+updated: 2026-12-29 10:16
 batch: 294
 ---
 
@@ -28,12 +28,16 @@ design/cases/cics-handle-abend.tsv (CHA-001 to 015), design/cics-handle-abend.md
 ## Log
 - 2026-12-29 06:26 runtime-engineer: page confirmed (SC34-7402-00 p. 315, SC34-7401-00 p. 372); code (control.rs, used by run and compiled; Java refuses EXEC CICS), rows, tests and docs written, nothing compiled or run: no machine. Not committed: it is the index (staged) of the worktree, T0963 is what is not staged. progress by steps of the brief.
 - 2026-12-29 08:59 runtime-engineer: review 1 done, all three points: `State::entered_exit` keeps the exit, inactive, when its program takes the level over (interp `abends`, native `next_in_level`); rows CHA-016 to 019, interp tests, compiled `cics-abend-exit-reset-ibm`, second example in the guide (en, zh, ja), design. Patch ~/.cobaltite/patches/batch294/t0983.patch on 6392beb6e, worktree ../koopa-rs-t0983-b293. Nothing compiled. To run: interp `--test cics`, cli `--test compile --test flow_trace`, rules `--test design_cases --test docs_contents --test manual_pages`.
+- 2026-12-29 10:16 runtime-engineer: green on 6392beb6e, commit c36179a1a (branch t0983-b294), for a0189c6a992de3b58. i-0171194f330866786: check of the workspace without warnings; all of rules, description, native; interp cics; cli compile, flow_trace: 564 passed, 0 failed; precheck text finds nothing. flow/known.tsv has two lines more for the known gap that the graph has no way back into an exit.
 
 ## Time
 - 2026-12-29 06:23 → 2026-12-29 06:26 runtime-engineer (writing; tests to come)
 - 2026-12-29 08:58 → 2026-12-29 08:59 runtime-engineer (after review 1)
+- 2026-12-29 09:20 → 2026-12-29 10:16 runtime-engineer (with T0963 and T1046: joint tree, tests)
 
 ## Result
+
+HANDLE ABEND RESET makes the exit active again which CANCEL canceled or an abend used, also from inside the exit program. Commit c36179a1a. Java refuses EXEC CICS.
 
 ## Notes for others
 

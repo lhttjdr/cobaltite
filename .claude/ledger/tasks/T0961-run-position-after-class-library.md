@@ -8,7 +8,7 @@ size: S
 estimate_h: 2
 owner: runtime-engineer
 worktree: ../koopa-rs-t0961-position-after-method
-branch: t0961-position-after-method
+branch: join-calls-294
 depends: [T0887]
 claims: [crates/cobaltite-interp]
 progress: 70
@@ -32,10 +32,13 @@ After a method which the class library called (Dictionary "atPut", detect), an e
 ## Time
 
 - 2026-12-29 08:18 → 08:25 grammar-engineer
+- 2026-12-29 08:29 → 10:20 grammar-engineer (the joined tree of nine tasks, together; here a share of it)
 
 ## Result
 
 Rows CALLS-540 to 544; tests invoke-again-position-{init,sort,finalize,signal}-mf in the three ways, .shows of oo-dictkeys-mf and oo-iterators-mf with the position; 2 lines less in differences.tsv. Affected: only the line and column of these messages.
+
+In the joined tree (branch join-calls-294, commit 1fc04a392): Joined.
 
 ## Notes for others
 

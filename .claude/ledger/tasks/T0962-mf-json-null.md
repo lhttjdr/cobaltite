@@ -2,16 +2,16 @@
 id: T0962
 title: Micro Focus - INDICATING and JSON NULL of JSON GENERATE and PARSE are refused
 short: MF JSON NULL
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 4
 owner: runtime-engineer
-worktree: ../koopa-rs-t0962-json-indicating
-branch: t0962-json-indicating
+worktree: /home/demo/Workspaces/koopa-rs-t0962-on-t0974
+branch: t0962-t0989-t0988
 depends: [T0889]
 claims: [crates/cobaltite-ir/src/markup.rs, JSON runtime]
-progress: 80
+progress: 95
 batch: 294
 ---
 
@@ -95,15 +95,20 @@ Also: a registered point for the texts of WITH DETAIL (number, prefix, device, o
 
 - 2026-12-29 09:26 Table corrected (86 rows), code for run, compiled and Java, tests, guide (en, zh, ja) written. NOT compiled, not committed. Patch ~/.cobaltite/patches/batch294/t0962.patch, on 2c4b76e1e + T0989.patch + T0988.patch (tree dfade5142). precheck.py text: nothing found. Points UXJ032 to 042.
 - To run: check of the workspace; runtime undefined; interp markup, unspecified_markup; java markup, unspecified (generate first); semantics uses; cli compile; rules (all).
+- 2026-12-29 10:07 Compiled on a pool machine; T0989 and the WITH DETAIL part of T0988 are in the same tree and were compiled and corrected with it. Pass: check without warnings; core, parser, runtime, interp, semantics, ir, lint, rules; java markup; cli compiled_programs_do_what_run_does. Not finished: all of java, cli lint, format and graph, golden full (log: /tmp/claude-1000/s/124976812947/scratchpad/r7.log). Not committed. Patches: batch294/t0962.patch (on T0989 + T0988), batch294/t0962-with-t0989-t0988-on-2c4b76e1e.patch (all three; tree d9e33ceb3).
+- Left: one commit each for T0989, T0988 (part) and T0962 on the merged tree: conflicts with T0974 in `element` of ir/markup.rs and in dialect_questions.tsv (12 here).
+- 2026-12-29 10:23 Commit 6bf9cb7db on 5253081d9 (T0988), ca212ff33 (T0989), 6413924f5. The name of an indicator in the text is compared without its #. Tests on the tip 6bf9cb7db: check without warnings; interp markup, rules, java markup and unspecified, cli compile and check_for: 555 passed. The tip only was run, not each commit. No grammar change, so no golden.
+- 2026-12-29 10:26 Also passed: cli format and graph, semantics uses, runtime, ir (372); precheck text ok. The markup, rules, java and compile runs were on a tree which differs from 6bf9cb7db only in the data of one test of format.rs.
 
 ## Time
 
 - 2026-12-29 09:05 → 2026-12-29 09:26 runtime-engineer
 - 2026-12-29 08:26 → 2026-12-29 08:37 runtime-engineer
+- 2026-12-29 09:29 → 2026-12-29 10:23 runtime-engineer (with T0989 and T0988)
 
 ## Result
 
-INDICATING, IGNORING, CONVERTING ... NULL and `b1(ALL)` run for Micro Focus as for IBM. What no page tells is a point (UXJ032 to 042) at its default refused. Written, not compiled, not tested.
+INDICATING, IGNORING, CONVERTING ... NULL and `b1(ALL)` run for Micro Focus as for IBM. What no page tells is a point (UXJ032 to 042) at its default refused. Commit 6bf9cb7db, tested.
 
 Affected: IBM programs which ran: JSON-STATUS read after an indicated null (gave 0), an array shorter than its table with INDICATING, the name of the indicator in the text, NAME/SUPPRESS of the indicator, contradictory phrases for one item, ZERO for an alphabetic item at PARSE: all refused now, most can be accepted by policy. Micro Focus: refused before. docs/using/json-null.md (en, zh, ja) has old, new and the remedy, with a tested example.
 

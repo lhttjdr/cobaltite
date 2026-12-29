@@ -2,7 +2,7 @@
 id: T0960
 title: Java - the message of a run-time error names another statement than run
 short: Java 错误位置与 run 不同
-state: running
+state: blocked
 updated: 2026-12-29 09:56
 actual_min: 125
 priority: high
@@ -13,8 +13,8 @@ worktree: /home/demo/Workspaces/koopa-rs-t0960-position
 branch: t0960-position
 depends: [T0887]
 claims: [crates/cobaltite-java]
-progress: 95
-batch: 294
+progress: 90
+batch: 295
 ---
 
 ## Brief
@@ -83,3 +83,18 @@ Doubts:
 
 Nothing wrong found in: places and order of errors of SORT and MERGE against the interpreter, EVALUATE, MF GOBACK/EXIT PROGRAM with GIVING, the TLK-012/014 tests. No task ids in the docs; en, zh and ja otherwise say the same.
 Proposed for cases.md: "An item which gets a value in two steps (store, then edit or convert): its subscripts are evaluated once, also when the first step changes them"; "A rule for edited items: alphanumeric-, numeric- and national-edited each, valid and invalid contents".
+
+## Corrections after review 1 (2026-12-29, uncommitted in the worktree until tested; for batch 295)
+
+1. RETURNING T(I) into an edited item: the place is held once (`held_place`), also for a binary item which goes in two steps. Test `edited_items_of_returning_for_ibm`, compile case returning-edited-ibm, CALLS-383.
+2. Numeric-edited: the error has the GOBACK, the name and the bytes, as run (`find_told` for other compilers than Micro Focus, `Cobol.notGiven`). CALLS-384, CALLS-385.
+3. National-edited: refusal tested, CALLS-386, guide (en, zh, ja).
+4. `End::Leave` at the end of the statements has a position in the IR (`end_of_statements`: the last character of the PROCEDURE DIVISION), so run, compiled and Java name it. CALLS-387, compile case returning-end-mf, HRLHLHCPRO01U958.
+5. SEARCH ALL: in the test, CTL-187.
+6. Two cases in tests/compile.
+7. Was right: `leftAt` is given back after a CALL of a program which is running already. CALLS-388.
+8. zh and ja wording corrected.
+Also: FILES-336 and FILES-337 broke `every_row_has_its_program` of file_cases.rs (each row of files.tsv needs a program there); they are CTL-188 and CTL-189 now. The tip 2871c11e6 is red for that test.
+
+Tested before the stop at 01:23 UTC: error_positions 5, files_and_calls 26, and the suites of ir, interp, llvm, native and of the cli up to three_ways, green but for file_cases (see above, corrected after that run and not run again). Not run: unit_test and what comes after it in the cli, java other than those two files, three_ways full, precheck.
+

@@ -2,16 +2,16 @@
 id: T0988
 title: Micro Focus - valid statements of vendor examples which are refused
 short: MF 有效语句被拒绝
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 5
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t0988-mf-statements
-branch: t0988-mf-statements
+worktree: /home/demo/Workspaces/koopa-rs-t0988-rest
+branch: t0988-rest
 depends: [T0989, T0965, T0708, T0957, T0984, T0916, T0884]
 claims: [crates/cobaltite-ir statements, Cobol.kg]
-progress: 45
+progress: 50
 batch: 294
 ---
 
@@ -41,16 +41,22 @@ EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04), EXHIBIT NAMED, also qualified (
   - Currency string: `edit.rs`, `lower.rs` (T0916).
   - RETURNING: giving.tsv (T0884).
 - 2026-12-29 07:59 Corrections written: thread_local above the doc comment, tests for MFS-072, MFS-074 (compiled) and MFS-141. ~/.cobaltite/patches/T0988.patch renewed, goes on top of T0989.patch. Not compiled. 66ad22976 comes with batch293: merge it before the test.
+- 2026-12-29 10:23 WITH DETAIL is commit 5253081d9, on ca212ff33. Tests on the tip 6bf9cb7db: check without warnings; interp markup, rules, java markup and unspecified, cli compile and check_for: 555 passed. The tip only was run, not each commit. No grammar change, so no golden. The other four statements wait for the tasks in `depends`.
+- 2026-12-29 10:26 Also passed: cli format and graph, semantics uses, runtime, ir (372); precheck text ok. The markup, rules, java and compile runs were on a tree which differs from 6bf9cb7db only in the data of one test of format.rs.
 
 ## Time
 
 - 2026-12-29 06:56 → 2026-12-29 07:10 runtime-engineer
 - 2026-12-29 07:17 → 2026-12-29 07:40 runtime-engineer (with T0989)
 - 2026-12-29 07:50 → 2026-12-29 07:59 runtime-engineer (with T0989)
+- 2026-12-29 09:29 → 2026-12-29 10:23 runtime-engineer (in the time of T0962)
+- 2026-12-29 10:27 → open runtime-engineer (the four other statements, code only)
 
 ## Result
 
-Table and WITH DETAIL written, not compiled. The other four statements are open.
+WITH DETAIL: commit 5253081d9, tested. The other four statements are open.
+
+Affected: none that ran: JSON PARSE WITH DETAIL was refused.
 
 ## Notes for others
 

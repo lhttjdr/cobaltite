@@ -8,7 +8,7 @@ size: S
 estimate_h: 1
 owner: java-engineer
 worktree: koopa-rs-join-calls-294
-branch:
+branch: join-calls-294
 depends: [T0953]
 claims: [crates/cobaltite-java]
 progress: 70
@@ -26,7 +26,14 @@ Found by T0953 (its task file, Open): Java stops where run goes on. Page first (
 
 ## Time
 
+- 2026-12-29 08:29 → 10:20 grammar-engineer (the joined tree of nine tasks, together; here a share of it)
+
 ## Result
+
+
+In the joined tree (branch join-calls-294, commit 82be9a63c): EXTERNAL numbers keep their characters in Java (`with_characters`). CALLS-600, five lines of three_ways/differences.tsv gone. Guide: docs/using/status.md.
+
+Not done: the DECLARATIVES point (ddfd8042, Java warns of "this"). The start bytes of EXTERNAL records are ours and no registered point (HRLHLHPDF40R: undefined): to be a task.
 
 ## Notes for others
 

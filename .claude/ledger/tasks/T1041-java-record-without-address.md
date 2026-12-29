@@ -8,7 +8,7 @@ size: S
 estimate_h: 1
 owner: java-engineer
 worktree: koopa-rs-join-calls-294
-branch:
+branch: join-calls-294
 depends: [T0940]
 claims: [crates/cobaltite-java]
 progress: 70
@@ -26,6 +26,13 @@ CALLS-532 (defect, from T0940): run ends at the CALL, Java goes on. Correct Java
 
 ## Time
 
+- 2026-12-29 08:29 → 10:20 grammar-engineer (the joined tree of nine tasks, together; here a share of it)
+
 ## Result
+
+
+In the joined tree (branch join-calls-294, commit ce51894be): Java checks the storage of each argument at the CALL (`check_have_storage`). CALLS-532, fixture argument-without-address-ibm, test argument_without_storage_which_the_program_does_not_use. Guide: docs/using/status.md.
+
+Not looked at: a subscript out of range in an argument which the called program does not use, in Java.
 
 ## Notes for others

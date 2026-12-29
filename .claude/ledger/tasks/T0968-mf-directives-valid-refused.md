@@ -38,10 +38,14 @@ Six entries, three of them examples of the pages: CONSTANT EXP_DATE (2024), $set
   - By meaning: a place with a `Reach` is not under `composite_limit`; with RDW and several subscripts only all together are checked (`BeyondTable::RecordWordOfSeveral`); MDR-449 (NOBOUND), 450 and 451 (RDW) with a table of tables.
   - `Program::old_next_sentences` of batch 293 is replaced by `settings_at`; MDR-080 and 473 are `ok` in Java too.
 
+- 2026-12-29 10:20 grammar-engineer: joined tree of T0896, T0967, T0968, T0993 (table) on the tables tree with T1049, whose subscript design stays. The run found defects of T0968's code: RETRYLOCK by place never saw a READ (the search left the PROCEDURE DIVISION out), SWITCH-TYPE"2" within a program kept the switches of each program. Corrected. Java takes the last digits of BOUNDOPT (MDR-342, TABLE-419, 441). Java `no` now: MDR-443, 504, 506 (new, ZEROS and a group of varying length).
+- Still refused within a program: CASE, FLAG, FLAGAS, SAA, OOCTRL; SWITCH-TYPE and REMAINDER behind the first statement; RETRYLOCK mixed for one file; P64.
+
 ## Time
 - 2026-12-29 06:19 → 06:47 grammar-engineer (writing, 28 min, no machine)
 - 2026-12-29 06:55 → 06:58 grammar-engineer (writing, 3 min, no machine)
 - 2026-12-29 08:56 → 09:30 grammar-engineer (review 1 and the joined tree, 34 min, no machine)
+- 2026-12-29 09:52 → grammar-engineer (joined tree, i-0171194f330866786)
 
 ## Result
 

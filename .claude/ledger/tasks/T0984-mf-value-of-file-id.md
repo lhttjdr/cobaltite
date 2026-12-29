@@ -2,7 +2,7 @@
 id: T0984
 title: Micro Focus: VALUE OF FILE-ID with a literal in ASSIGN is ignored, the wrong file is written
 short: MF：VALUE OF FILE-ID 被忽略，写错文件
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 2
@@ -39,3 +39,39 @@ Silent wrong result: VALUE OF FILE-ID of an ordinary file with a literal in ASSI
 - To run: file_cases, table_cases, graph (cobaltite-cli), uses (cobaltite-semantics), design_cases, docs_contents, manual_pages; then golden full, semantics and interp, as Cobol.kg changed; then precheck against the T0980 snapshot.
 
 ## Notes for others
+
+## Review 1 (RETURN)
+
+Commits 6392beb6e..cf8868024 in /home/demo/Workspaces/koopa-rs-join-tables-294. I read the diffs and the author's logs and ran nothing. All earlier review points of T1014 and T0980 are answered. T0984 had no Review section. I found no new wrong result without a word in the parts I read; I did not read every Java and test hunk.
+
+**All four commits are RETURN, for small corrections. Do not merge the tip yet: it is red.**
+
+**6ab851ce1 (T0893/T0979): RETURN, one point**
+1. TABLE-252 fails, and still does at the tip. `apps/cobaltite-cli/tests/table_cases.txt:6491` expects `… DEPENDING ON (lrpdf9`. `initialize_page` (`crates/cobaltite-ir/src/operands.rs:359` at the tip) says `(ANSI X3.23-1985, VI-91, syntax rule 4, and lrpdf9 of Micro Focus)`, which the guide quotes too.
+   - `~/.cobaltite/logs/t1049/j-final.log` has "1 of 413 cases differ". It ran on the tree before the fold (3fa7a003f); neither file has changed since.
+   - Correct the expected text in the case.
+
+**8812a33b6 (T1014): RETURN, only for the fold**
+2. `docs/unspecified-behaviour.md:467` lists URR059 as `refuse`; the registry also has `unguaranteed`. So `docs_list_the_points_of_the_registry` must fail here and in af483a839. 6ab851ce1 has it right and cf8868024 puts it back (zh and ja are changed there too). TABLE-265 goes back and forth in the same way. Move both hunks out of cf8868024.
+3. Minor: TABLE-267 does not name URR060 in `design/cases/tables-sort.tsv`, though its case expects it and the answer to review 2 says it does.
+
+**af483a839 (T0980): RETURN, one point besides 2**
+4. `docs/using/sort-files.md` (en, zh, ja) says for MF, IBM, RM and ISO:1985 that an error in a USING or GIVING file performs its USE procedure. All rows for it (TABLE-125, 235 to 237, 240, 369 to 374) are MF, and I found no other test. `sort_performs_use` switches it on for IBM and RM too.
+   - Add rows for IBM and ISO:1985, both for the USE procedure and for the stop after it.
+   - RM: its files need a rule file, as in FILES-351. The remedy `move 16 to sort-return` does not exist there: `RM-run.toml:41` says there is no SORT-RETURN. The guide has to say so.
+
+**cf8868024 (T0984): RETURN, two points**
+5. An undeclared name in FILE-ID: the guide (`docs/using/file-id.md`) and `docs/evidence/README.md` say it is refused. The new `valueOfFileId` branch in `crates/cobaltite-semantics/src/build.rs` (`collect_rm_implicit`) makes it a PIC X(256) item for RM and for MF with DIALECT"RM". No test covers this. Add a row for each and name the exception, or drop the branch.
+6. Refusals without a test at their place:
+   - FILES-349: the row in `files.tsv` promises "NOWHERE in VALUE OF FILE-ID is not a data item", but the case expects "NOWHERE is not defined". No test reaches the `None` arm at `crates/cobaltite-ir/src/files.rs:706`. Try an index-name or a condition-name; if nothing reaches it, make it an internal error. Correct the row.
+   - "is not alphanumeric", which the guide names, has no FILE-ID case, for example with a PIC 9 item.
+
+**Doubt, for you to decide**
+7. HRLHLHPDF40S says the compiler reports COBCH1658 (1658-E) when FILE-ID overrides ASSIGN. Cobaltite now opens another file "without a message", as the guide itself says. A remark from `check` and `run` would tell the user.
+
+**Tests**
+- In that log `file_cases` passed 11 of 11. `programs::sorting` and FILES-343 (`design_cases`) failed; both files were changed afterwards, but I saw no rerun.
+- `cobaltite-semantics`, `cobaltite-ir` and `three_ways` were still waiting for a machine. I found no golden full run for this tree, and `Cobol.kg` changed.
+- The task files name no counts for these four commits.
+
+**Proposed line for cases.md:** "After commits are folded or split, each commit alone passes the tests of docs and tables: no hunk goes back in one commit and returns in a later one."

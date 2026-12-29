@@ -2,7 +2,7 @@
 id: T1030
 title: Java: STRING and MOVE between records which overlap at an address
 short: Java：同址重叠记录的 STRING 与 MOVE
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 7
@@ -11,9 +11,9 @@ worktree: ../koopa-rs-t1030-java-overlap-at-address
 branch: t1030-java-overlap-at-address
 depends: [T1011]
 claims: [crates/cobaltite-java]
-progress: 75
-actual_min: 59
-updated: 2026-12-29 09:03
+progress: 95
+actual_min: 118
+updated: 2026-12-29 10:29
 batch: 294
 ---
 
@@ -123,6 +123,9 @@ Decisions asked:
   5. A part of a group of variable length is measured at run time (CALLS-613, 614). An item after an OCCURS DEPENDING ON was and is refused for the whole program by `rules.rs`, not by this.
   6. The guide has an example with SET ADDRESS OF, the message and both remedies, run by `examples_of_the_guide_on_calls_in_java`.
   - Lines 56 and 58 of not_yet.tsv are gone with their messages. My CALLS-600 is CALLS-606 now, as T1041 has 600.
+- 2026-12-29 10:29 Return 1 done, on the calls tree as it is now (tree 556c9fda2 with 01 to 09): `joined/10-t1030.patch`, gives tree 2ae403bc0 (verified). i-07b21e4471a5edd82, before the last merge of 7 lines of differences.tsv: `cargo check` of cobaltite-java and -cli without warnings; whole cobaltite-java suite, docs_contents, manual_pages, call_cases, three_ways on the programs of T1030 and the ones beside it: 35 results, 1001 passed, 0 failed.
+  - differences.tsv: `zoned_moves_refused#702759ba` (GC; Java translates the program now and stops at the MOVE). messages.tsv: one line for `zoned_moves_refused#c5e455f7`.
+  - Not done: precheck (nothing is committed here); three_ways on all programs of this state, running, log `/home/demo/.cobaltite/scratch-moved/T1030/last-ways.log`. A run of 772 programs on the older tree showed about 50 programs whose message has another position in Java; not looked at one by one, no statement of T1030 seen among them.
 
 ## Time
 
@@ -130,11 +133,11 @@ Decisions asked:
 - 2026-12-29 08:06 → 08:37 java-engineer (4 of these minutes were T1011)
 - 2026-12-29 08:38 → 08:58 java-engineer
 - 2026-12-29 08:59 → 09:03 java-engineer (patches 06 to 08 on join-calls-294)
-- 2026-12-29 09:05 → (open) java-engineer (return of review 1)
+- 2026-12-29 09:05 → 10:29 java-engineer (return of review 1; 25 of these minutes were T1027, some more T1058)
 
 ## Result
 
-Patch `/home/demo/.cobaltite/patches/batch294/t1030-on-t1011.patch`, on the T1011 tree d169f34cd; gives tree e9bb3c760 (verified). Waits for a machine.
+Patch `/home/demo/.cobaltite/patches/batch294/join-calls/joined/10-t1030.patch` (after 01 to 09), tested as in the last line of the log. Precheck and commit with the calls tree.
 
 ## Notes for others
 

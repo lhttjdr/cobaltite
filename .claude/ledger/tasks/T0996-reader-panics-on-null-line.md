@@ -2,7 +2,7 @@
 id: T0996
 title: A line with only x"00" in column 1 makes the reader panic
 short: 读取含空字节的行时崩溃
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 1
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t0996-on-293
 branch: t0996-on-293
 depends: []
 claims: [crates/cobaltite-core/src/data.rs, crates/cobaltite-cobol/src/sources/source_characters.rs, crates/cobaltite-cobol/src/sources/tokens.rs, tests of both]
-progress: 95
+progress: 100
 batch: 294
 ---
 
@@ -60,3 +60,12 @@ Return by reading; points under **T0996** in `tasks/T0983-cics-handle-abend-rese
 ## State on 2026-12-29 09:30
 
 T0903, T0975, T0976 and T0996 are one commit, 832f1be6c on 6392beb6e, in ../koopa-rs-t0996-on-293. precheck ok.
+
+## Review of 832f1be6c answered: 2026-12-29 10:22
+
+Commit 50e726f71 on 832f1be6c, in ../koopa-rs-t0996-on-293.
+
+- T0976: WITH TEST AFTER only tests behind what the PERFORM executes (SQL005, FIL001; in line and of paragraphs): FML-102, 103. Whole names outside literals: FML-104. FLW004 says "end of the program" for the last paragraph: FML-106.
+- T0975: lines of an EXEC block and lines which begin with `$` stay out of column 1 in free format: FML-105.
+- T0996: design/source-characters.md section 5 and the comment of the test say what the test asserts. Not based on T0999: with it, `analyze` tells the warning, and the sentence can say so.
+- Tests on the pool: `-p cobaltite-lint`, `-p cobaltite-cli --test format --test format_corpus --test format_encoding --test line_endings --test lint --test lint_cics --test lint_file --test lint_names --test lint_scope`, `-p cobaltite-rules --test design_cases --test docs_contents --test manual_pages`, `-p cobaltite-core -p cobaltite-cobol -p cobaltite-parser`: 58 result lines, 720 passed, 1 failed, which was a wrong expectation in the new test of FML-105. Corrected: `--test format` 57 of 57. `cargo check --workspace --tests`: no warnings. Golden full: not run, comes with the batch.

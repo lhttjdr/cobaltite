@@ -2,7 +2,7 @@
 id: T0957
 title: Micro Focus - READY TRACE. alone on a line is dropped without a word under TRACE
 short: MF READY TRACE 单独一行被丢掉
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 1.5
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0957-mf-small
 branch: t0957-mf-small
 depends: [T0709]
 claims: [crates/cobaltite-grammars/kg/Directives.kg]
-progress: 93
+progress: 95
 batch: 294
 ---
 

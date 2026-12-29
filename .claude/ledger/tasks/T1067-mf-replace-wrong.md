@@ -12,7 +12,7 @@ branch: t1067-replace
 depends: [T0895, T0996]
 claims: [crates/cobaltite-cobol (replacing)]
 progress: 80
-batch: 294
+batch: 295
 updated: 2026-12-29
 ---
 
@@ -25,6 +25,8 @@ From the audit T0895 (tasks/T0895-*.md, defects by severity; its case table in t
 The RPL, PCS, CPR and SRF-007 rows of design/cases/copy-replace.tsv of the branch, and the programs of docs/using/replace.md.
 
 ## Log
+
+- 2026-12-29 10:22 Code, guide (docs/using/replace.md), point USR013 and tests are written; first run 703 passed, 5 failed (2 wrong expectations of the guide test, PCS-009, 2 because Unspecified.java was old), corrected, not tested again, not committed. It holds the diff of T1066 too: commit that first and `git reset --soft` onto it. Src/Unspecified.java has to be generated again. Next: scratchpad t1067/run2.sh, then interp, golden full, three_ways, java micro_focus. Batch 295, no run before 11:40.
 
 ## Time
 

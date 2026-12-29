@@ -2,16 +2,16 @@
 id: T0998
 title: Micro Focus - ORGANIZATION BINARY SEQUENTIAL is refused; RECORD DELIMITER is ignored
 short: MF：BINARY SEQUENTIAL 等文件写法
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2
 owner: runtime-engineer
 worktree: ../koopa-rs-t1060-exec-tabs
-branch: (detached, on t1060.patch)
+branch: t1060-t0998-on-files-294
 depends: [T0958, T0921]
 claims: [files of cobaltite-ir, runtime, Cobol.kg]
-progress: 80
+progress: 95
 batch: 294
 ---
 
@@ -87,12 +87,17 @@ Rows 4a, 4b and 33 are confirmed by the PM (2026-12-29); for row 4 this replaces
 - 2026-12-29 07:06: table completed with the decisions and the research; rows 4b and 33 to confirm.
 - 2026-12-29 07:06: rows 4 and 33 confirmed and entered; the table is complete. Waits for T0957/T0958.
 - 2026-12-29 09:19: implemented and written with tests and docs, only parsed by rustfmt. Points UFI053 (RECORD DELIMITER) and UFI054 (SEQUENTIAL"ADVANCING"); cases FILES-367, FILES-440 to FILES-469. BINARY-SEQUENTIAL with SEQUENTIAL"ADVANCING" is UFI053 too (as row 33). Built without T0921.
+- 10:20 review 1 done: UFI053 cites GUID-C343BC7C, Unspecified.java in, rows FILES-479 to 483; FILES-360 to 368 renumbered to 470 to 478.
 
 ## Time
 - 2026-12-29 06:56 → 07:04 manual-researcher (research, worktree koopa-rs-t0997-mf-research)
 - 2026-12-29 09:10 → 09:19 runtime-engineer
+- 2026-12-29 09:22 → 10:20 runtime-engineer (T1060 and T0998 together)
 
 ## Result
+
+Commit 4126d5f64 on 5b5bf9356; t0998.patch is the new one.
+
 
 Patch /home/demo/.cobaltite/patches/batch294/t0998.patch, on t1060.patch (tree cfc828020). Not compiled, not tested: waits for a machine. There, first regenerate crates/cobaltite-java/src/Unspecified.java (COBALTITE_WRITE_UNSPECIFIED=1).
 

@@ -2,7 +2,7 @@
 id: T1021
 title: Micro Focus library: CBL_TOUPPER, CBL_TOLOWER and the logic routines
 short: MF 库例程：大小写与位运算
-state: ready-to-merge
+state: running
 priority: high
 size: S
 estimate_h: 4
@@ -14,7 +14,7 @@ claims: [crates/cobaltite-runtime, crates/cobaltite-java, crates/cobaltite-rules
 progress: 100
 actual_min: 64
 batch: 294
-commits: [57a1e0f24, 6d62cb777]
+commits: [57a1e0f24, 6d62cb777, 474d46e4b, 1bbd7d955]
 ---
 
 ## Brief
@@ -29,6 +29,8 @@ CBL_TOUPPER, CBL_TOLOWER, CBL_AND, CBL_OR, CBL_XOR, CBL_NOT, CBL_EQ, CBL_IMP, CB
 - 2026-12-29 09:13 runtime-engineer: the nine points of review 3 written in the joined worktree (95 case programs, check, guide in three languages, table and page). `cargo check --workspace --tests` was clean before most of them; the tests run now on i-07b21e4471a5edd82.
 - 2026-12-29 09:22 runtime-engineer: tests of the routines, semantics calls and all of cobaltite-rules green (209 case programs in run, compiled and Java); `cargo check --workspace --tests` clean. Found by them and corrected: ACUCOBOL-GT got the library of Micro Focus in check, whose rules stand in for it (`Rules::stands_in_for`); check was silent for a character literal as length. LIB-060 changed: a test case which reaches the CALL ends `cobaltite test` with 42, as all that is not supported. The rest of tests.txt runs.
 - 2026-12-29 09:42 runtime-engineer: committed, precheck ok, folders of the machine removed.
+- 2026-12-29 10:14 runtime-engineer: 474d46e4b on 6d62cb777 (join-library-294): UCA042 only for a character of two bytes whose second byte is a letter that would change, UCA043 retired, a longer length changes the bytes behind the item (BKPPPPLIBRS092). Rows MLT-007, 009, 035 to 037, 075, 076; rules, runtime, Java and library_routines(_java) green.
+- 2026-12-29 10:28 runtime-engineer: 1bbd7d955 on 474d46e4b: no encoding set (or UTF-8) and bytes which are not UTF-8: UCA042 for each letter that would change behind a byte above 127. Rows MLT-077 (default and unguaranteed), MLT-078. Check of the workspace 0 warnings; library_routines 10, library_routines_java 3, runtime 219 + 7, rules 148 (lib) and 22 test files, Java unspecified 2 passed, 0 failed. Precheck of 474d46e4b was stopped on order (commit, text, check, clippy, rules ok; tests not finished); none was run for 1bbd7d955.
 
 ## Time
 
@@ -112,3 +114,35 @@ The other unsettled rows (007, 009, 021, 024, 035 to 037, 039) are really open.
 
 **Not checked:** the joined patches in batch294/join-library, `cited_pages_are_tested`, warnings.
 **For cases.md:** "A sentence 'told by check' needs a check test for each item it lists."
+
+## Review 4 (RETURN)
+
+Batch 294, four reviews by reading only (nothing compiled or run): **2 PASS, 2 RETURN**, both returns small.
+
+**T0983, c36179a1a: PASS.** The three points of review 1 are answered: RESET inside the exit program in run and compiled (CHA-016, 017), the docs, and the used exit around a contained program (CHA-019). Tests named: 564 passed, 0 failed.
+
+**T0963, 5b4bffc11: RETURN.** The eight points of review 1 are answered. The task file names no test counts for this commit; please add them.
+1. **False once merged with T1021.** `docs/using/strict.md` (en, zh, ja) says `cobaltite run` does not have CBL_AND, CBL_OR, CBL_XOR and CBL_NOT and stops with `there is no program "CBL_AND"`. 6d62cb777 of join-library-294 executes all four (`crates/cobaltite-rules/src/libraries.rs`, `EXECUTED`). The test `the_routines_for_bits_are_not_there_hrlhlpdf603s002` (`apps/cobaltite-cli/tests/guide_strict.rs`) pins the old message and will fail in the merged tree. Fix at the merge: drop the sentence, and let the test run the four CALLs.
+2. **An unsettled result without a word (missed before).** `crates/cobaltite-ir/src/bitwise.rs`, `bitwise`/`is_beyond`, looks only at literals.
+   - Program: `01 N PIC XX COMP-5 VALUE 2. COMPUTE R = N B-OR (N + 70000)` gives 70002 silently, while `N B-OR 70000` is refused as UAR017.
+   - HRLHLPDF603S002 gives the result "the size of the largest item used", here 2 bytes. `design/move-arithmetic.md` itself says no page tells what happens to the high bits.
+   - The guide's row for computed operands says to change "nothing, if it is never negative".
+   - Needed: UAR017 at the statement when a computed operand of B-OR or B-XOR does not fit the largest item, in run, compiled and Java, with a row and the guide. The page's own `N2 B-XOR N3 + 1` must still run.
+
+**T1043, 229070ae9 and 563a19c93: PASS.** UDT065 is tested at its place, at the default, `measured` and `unguaranteed`, in run, compiled and Java. The FDCLEAR correction agrees with HRLHLHPDFC0E. Tests named: 1076 passed, 0 failed. Notes:
+- `docs/dialects/compatibility/oo-micro-focus.md` (en, zh, ja): the STATIC bullet was put between UDT058 and its "Test …" line, so that line now stands under STATIC. Move it at the merge.
+- The graph's `static` is tested for LOCAL-STORAGE only (DFL-580), not for OBJECT or INITIAL.
+
+**T1021, 474d46e4b: RETURN.** BKPPPPLIBRS092 supports both new rules: only characters 0-128 change, and "No size checking is done". Retiring UCA043 is right. The task file calls the tests green but gives no counts for this commit.
+1. **A changed character without a word.** `leads(encoding)` (`libraries.rs`) gets the encoding of the source. With no `--encoding` that is `None`, so UTF-8, and no byte counts as the first of two.
+   - Program: ASCII source, no `--encoding`, item with X"8341" ("ア", for example read from a Shift_JIS file), `CALL "CBL_TOLOWER"`. It becomes X"8361" ("ヂ"), with no UCA042. 6d62cb777 refused it.
+   - `docs/using/library-routines.md` (en, zh, ja) says such a character stops the run.
+   - The rows cover Shift_JIS (MLT-035) and ISO-8859-1 (MLT-076), not the default.
+   - Proposal: with no encoding set, ask UCA042 where a letter that would change follows a byte above 127 and the bytes are not valid UTF-8. "é" in UTF-8 then still runs. Rust and Java alike, one row at the default and at `unguaranteed`, and one sentence in the guide on `--encoding`.
+2. What stays open for DBCS (a second byte that is a letter which would change) is otherwise drawn correctly. The point is asked before anything is stored, in Rust and Java.
+
+**Proposed for cases.md:**
+- "A rule that depends on the encoding of the source: also with no encoding set, and data in another encoding than the source."
+- "A limit on a literal operand: the same value computed."
+
+No comparison with vendor compilers was added.

@@ -2,7 +2,7 @@
 id: T0974
 title: Micro Focus JSON and XML: a data name with # is written and read with the #, silently
 short: JSON/XML：带 # 的数据名结果错
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t0965-t0974
 branch: t0965-t0974
 depends: []
 claims: [crates/cobaltite-runtime (JSON, XML), crates/cobaltite-java]
-progress: 95
+progress: 100
 batch: 294
 ---
 

@@ -26,6 +26,8 @@ From the review of T0915 (its Review section, "Later"): run accepts a non-zero u
 
 - 2026-12-29 10:04 runtime-engineer: codes taken: UAR020 (COMP-3 with an unused half byte which is not zero), UAR021 (X(8) COMP-X to characters with 18 or 19 digits), UAR022 (a negative zero moved on). Rows new-1 to new-6 become NUM-370 to NUM-375
 
+- 2026-12-29 10:22 runtime-engineer: the PM moved T0945 and T0947 to batch 295; no runs on the pool until told (about 11:40). Own run stopped. Code, cases and most docs of T0945 are written in the worktree, not committed and not yet tested; the workspace was checked with the tests once, before the last edits
+
 ## Result
 
 ## Notes for others

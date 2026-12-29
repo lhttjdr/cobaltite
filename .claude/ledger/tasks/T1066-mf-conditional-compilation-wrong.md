@@ -12,7 +12,7 @@ branch: t1066-conditional
 depends: [T0895, T0996]
 claims: [crates/cobaltite-cobol (conditional compilation, constants)]
 progress: 90
-batch: 294
+batch: 295
 updated: 2026-12-29
 ---
 
@@ -25,6 +25,8 @@ From the audit T0895 (tasks/T0895-*.md, defects by severity; its case table in t
 The MIF, ISC and CPR rows of design/cases/copy-replace.tsv of the branch.
 
 ## Log
+
+- 2026-12-29 10:22 All code, docs and tests are written; the version before the change of USR012 passed (70 result lines, 1907 passed, golden full and three_ways with it). After it: $ELSE or $END without $IF is ignored with COBCH0650, USR012 is retired, and conditions are told without preprocessing too (cobaltite-backend). Not tested yet, not committed (HEAD is cf6c13f8f, the commit of T0895). Src/Unspecified.java has to be generated again. Next: scratchpad t1066/run6.sh <machine>, commit, precheck.sh 6392beb6e. Batch 295, no run before 11:40.
 
 ## Time
 

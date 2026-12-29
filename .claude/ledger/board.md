@@ -1,4 +1,4 @@
-# Board (updated 2026-12-29 09:44)
+# Board (updated 2026-12-29 10:14)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -8,8 +8,8 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 
 | Goal | Tasks | % by estimated hours | Actual h | Remaining h | Expected finish | Note |
 | --- | --- | --- | --- | --- | --- | --- |
-| High priority | 533/700 merged, 51 active, 53 blocked | 77% of 1321.5 h | 442.9 | 298.9 h | see 进度 | 0 without estimate |
-| Medium priority | 143/235 merged, 3 active, 1 blocked | 52% of 336.2 h | 83.6 | 161.1 h | see 进度 | 5 without estimate |
+| High priority | 533/703 merged, 68 active, 41 blocked | 80% of 1324.5 h | 445.9 | 269.0 h | see 进度 | 0 without estimate |
+| Medium priority | 143/237 merged, 3 active, 1 blocked | 52% of 338.7 h | 83.6 | 163.6 h | see 进度 | 5 without estimate |
 | Low priority | 22/86 merged, 0 active, 7 blocked | 21% of 121.3 h | 8.8 | 96.1 h | see 进度 | 30 without estimate |
 
 ## Tasks
@@ -21,52 +21,69 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0872](tasks/T0872-audit-plan.md) | Audit of finished work - plan of the other areas | pm | high | running | 0% |  |
 | [T0876](tasks/T0876-foreign-or-unreadable-side-file.md) | Keyed files - a foreign or unreadable side file is deleted or taken as none | runtime-engineer | high | running | 0% | T0859, T0670 |
 | [T0886](tasks/T0886-call-unsettled-and-forms.md) | CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE | runtime-engineer | high | running | 15% | T0885 |
-| [T0895](tasks/T0895-audit-copy-replace.md) | Audit of finished work - COPY, REPLACE, conditional compilation, source formats | runtime-engineer | high | running | 85% |  |
+| [T0907](tasks/T0907-plsql-interpreter-with-connect.md) | PL/SQL interpreter with a database - failed blocks, territory, time zones, DDL, procedures of the database | procobol-engineer | high | running | 90% | T0659, T0906 |
 | [T0912](tasks/T0912-procobol-host-values.md) | Pro*COBOL - values in host variables: NULL, floating point, STRING, JUSTIFIED, conversions | procobol-engineer | high | running | 50% | T0870, T0911 |
-| [T0917](tasks/T0917-audit-data-program-structure.md) | Audit of finished work - data description entries and the structure of programs | runtime-engineer | high | running | 50% | T0889 |
+| [T0916](tasks/T0916-mf-move-literals-edited.md) | Micro Focus - VALUE of edited items, MOVE ALL, de-editing and MOVE of text to a number, index names | runtime-engineer | high | running | 95% | T0915 |
+| [T0917](tasks/T0917-audit-data-program-structure.md) | Audit of finished work - data description entries and the structure of programs | runtime-engineer | high | running | 85% | T0889 |
 | [T0931](tasks/T0931-pool-shared-builds.md) | Pool - tasks share compiled code, new image with the tools and a warm cache | ec2-runner | high | running | 80% |  |
 | [T0934](tasks/T0934-procobol-statements-refused-accepted.md) | Pro*COBOL statements - valid code refused, invalid code accepted | procobol-engineer | high | running | 75% | T0897, T0933 |
 | [T0939](tasks/T0939-compiled-sqlca-not-known.md) | Compiled programs stop at a failing statement if they look anywhere at a field of the SQLCA that is not known | docs-writer | high | running | 90% | T0909, T0911 |
-| [T0942](tasks/T0942-java-other-values.md) | Java gives other values than run: national items, COMPUTE and DIVIDE, INIT-BY-TYPE, record too short, rest of the record area | runtime-engineer | high | running | 0% | T0887 |
+| [T0941](tasks/T0941-java-start-and-checks.md) | Java starts or goes on where run refuses: parameters of the first program, RETURNING, number checks, EXITPROGRAM, BY VALUE, USE FOR DEBUGGING | runtime-engineer | high | running | 0% | T0887 |
+| [T0942](tasks/T0942-java-other-values.md) | Java gives other values than run: national items, COMPUTE and DIVIDE, INIT-BY-TYPE, record too short, rest of the record area | runtime-engineer | high | running | 75% | T0887 |
+| [T0945](tasks/T0945-mf-numeric-more.md) | Micro Focus numbers - unused half byte not zero, BINARY-LONG to PIC X, false remark of check, rows accepted without a registered point | runtime-engineer | high | running | 0% | T0915 |
+| [T0947](tasks/T0947-mf-file-status-more.md) | Micro Focus files - OPEN I-O of a read-only file, of a missing folder, a part record at the end, REWRITE of a line by a shorter one; GnuCOBOL READ INTO with decimals | runtime-engineer | high | running | 0% | T0920, T0921 |
 | [T0952](tasks/T0952-pipe-left-open.md) | Pipes - a pipe left open at the end of a run loses its point UFI020 without a word | runtime-engineer | high | running | 0% | T0877 |
-| [T0960](tasks/T0960-java-position-of-errors.md) | Java - the message of a run-time error names another statement than run | runtime-engineer | high | running | 0% | T0887 |
-| [T0962](tasks/T0962-mf-json-null.md) | Micro Focus - INDICATING and JSON NULL of JSON GENERATE and PARSE are refused | runtime-engineer | high | running | 80% | T0889 |
+| [T0960](tasks/T0960-java-position-of-errors.md) | Java - the message of a run-time error names another statement than run | runtime-engineer | high | running | 95% | T0887 |
+| [T0962](tasks/T0962-mf-json-null.md) | Micro Focus - INDICATING and JSON NULL of JSON GENERATE and PARSE are refused | runtime-engineer | high | running | 90% | T0889 |
 | [T0964](tasks/T0964-mf-points-settled-by-examples.md) | Micro Focus - registered points which vendor examples settle or narrow | runtime-engineer | high | running | 60% |  |
 | [T0966](tasks/T0966-mf-function-id.md) | Micro Focus - user functions, FUNCTION-ID, are refused | runtime-engineer | high | running | 0% | T0913 |
 | [T0968](tasks/T0968-mf-directives-valid-refused.md) | Micro Focus directives - valid code refused, and three wrong messages | grammar-engineer | high | running | 80% | T0896 |
+| [T0976](tasks/T0976-lint-wrong-findings.md) | Lint: wrong findings of SQL005, DAT003 and the other rows of the audit | runtime-engineer | high | running | 95% | T0903, T0975 |
+| [T0978](tasks/T0978-graph-fdclear.md) | Graph: WRITE clears the record area with FDCLEAR | runtime-engineer | high | running | 90% | T0977 |
 | [T0980](tasks/T0980-tables-valid-refused.md) | Tables and SORT: valid forms refused or stopped | runtime-engineer | high | running | 70% | T0979 |
-| [T0981](tasks/T0981-graph-object-data.md) | Graph: object data written in one method and read in another | runtime-engineer | high | running | 70% | T0879 |
 | [T0993](tasks/T0993-mf-directives-registered-again.md) | Micro Focus - FP-ROUNDING and DE-EDIT 1; case table of five directives | runtime-engineer | high | running | 0% | T0968 |
 | [T0998](tasks/T0998-mf-binary-sequential.md) | Micro Focus - ORGANIZATION BINARY SEQUENTIAL is refused; RECORD DELIMITER is ignored | runtime-engineer | high | running | 80% | T0958, T0921 |
 | [T1000](tasks/T1000-mf-odoosvs.md) | Micro Focus - ODOOSVS: the length after OCCURS DEPENDING ON is computed when the object changes | runtime-engineer | high | running | 25% | T0993 |
 | [T1001](tasks/T1001-mf-native-ebcdic.md) | Micro Focus - NATIVE EBCDIC alone: comparisons and sort keys in the order of EBCDIC | runtime-engineer | high | running | 25% | T0993 |
-| [T1003](tasks/T1003-mf-move-from-floating.md) | Micro Focus - MOVE of a floating item to a fixed-point one cuts 8.7 to 8.6 | runtime-engineer | high | running | 25% | T0993 |
-| [T1010](tasks/T1010-graph-five-silent-losses.md) | Graph - five reads and writes lost without unknown (EXECUTE USING, ADDRESS OF as receiver, called again, two parameters with one storage) | runtime-engineer | high | running | 70% | T0879 |
+| [T1003](tasks/T1003-mf-move-from-floating.md) | Micro Focus - MOVE of a floating item to a fixed-point one cuts 8.7 to 8.6 | runtime-engineer | high | running | 70% | T0993 |
 | [T1014](tasks/T1014-occurs-count-below-minimum.md) | OCCURS DEPENDING ON: a count below the minimum runs without a word | runtime-engineer | high | running | 75% | T0979 |
-| [T1017](tasks/T1017-mf-refmod-behind-linkage-item.md) | Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused | runtime-engineer | high | running | 0% |  |
-| [T1019](tasks/T1019-inherits-class-name-digits.md) | analyze: a class name with digits is cut in INHERITS FROM, uses of inherited data are lost | runtime-engineer | high | running | 75% | T0981 |
-| [T1027](tasks/T1027-oo-getter-check-java-with-data.md) | Micro Focus classes: check refuses PROPERTY-VALUE in a GETTER, Java refuses a WITH DATA class which run accepts | java-engineer | high | running | 80% | T1019 |
+| [T1017](tasks/T1017-mf-refmod-behind-linkage-item.md) | Micro Focus: reference modification behind the end of a LINKAGE item, inside its memory, is refused | runtime-engineer | high | running | 70% |  |
 | [T1030](tasks/T1030-java-overlapping-records-at-address.md) | Java: STRING and MOVE between records which overlap at an address | java-engineer | high | running | 75% | T1011 |
 | [T1034](tasks/T1034-java-external-numeric-without-value.md) | Java: DISPLAY of a numeric EXTERNAL item without a value stops (IBM) | java-engineer | high | running | 70% | T0953 |
-| [T1037](tasks/T1037-windows-run-292.md) | Windows - 5 tests fail in the GitHub run of batch 292 which batch 293 does not correct | runtime-engineer | high | running | 80% |  |
 | [T1039](tasks/T1039-release-cursor-yes.md) | Pro*COBOL: RELEASE_CURSOR=YES needs a new PREPARE before each EXECUTE, and we ignore it | procobol-engineer | high | running | 70% | T1024 |
 | [T1040](tasks/T1040-current-of-per-context.md) | Pro*COBOL: the ROWID for CURRENT OF is not kept per runtime context | procobol-engineer | high | running | 70% | T1028 |
 | [T1041](tasks/T1041-java-record-without-address.md) | Java, IBM: a record without an address passed to a program that does not use its parameter goes on, run ends | java-engineer | high | running | 70% | T0940 |
-| [T1043](tasks/T1043-static-in-object.md) | Micro Focus classes: STATIC on an item of the OBJECT paragraph is ignored without a word, each object has its own | runtime-engineer | high | running | 75% | T1038 |
+| [T1043](tasks/T1043-static-in-object.md) | Micro Focus classes: STATIC on an item of the OBJECT paragraph is ignored without a word, each object has its own | runtime-engineer | high | running | 95% | T1038 |
 | [T1044](tasks/T1044-java-extfh-cfg-entries.md) | Java: IDXFORMAT and KEYCHECK of extfh.cfg are ignored without a message | runtime-engineer | high | running | 85% | T1015 |
 | [T1049](tasks/T1049-tables-sort-open-rows.md) | Tables and SORT: the rows still marked defect after T0980 | runtime-engineer | high | running | 70% | T0980 |
-| [T1052](tasks/T1052-opentp1-tx-calls-forbidden.md) | OpenTP1: TX calls that table 4-2 forbids return TX-OK in an MHP, a service and a main program | runtime-engineer | high | running | 0% |  |
+| [T1051](tasks/T1051-openesql-cursors-after-disconnect.md) | OpenESQL with the answers of a description: cursors stay open after DISCONNECT, CONNECT RESET and COMMIT RELEASE, FETCH gives rows with SQLCODE 0 | procobol-engineer | high | running | 80% |  |
 | [T1054](tasks/T1054-mf-inspect-subscripts.md) | INSPECT - subscripts once and before, TRAILING, functions | runtime-engineer | high | running | 0% | T0892, T1046 |
 | [T1055](tasks/T1055-mf-strings-valid-refused.md) | Strings and functions - valid forms refused or wrong | runtime-engineer | high | running | 80% | T0892 |
-| [T1057](tasks/T1057-mf-hash-name-digit.md) | MF - a NAME literal such as #1st in JSON and XML | runtime-engineer | high | running | 60% | T0974 |
 | [T1060](tasks/T1060-exec-after-tab-columns.md) | Pro*COBOL blocks behind a tab missed in IBM and GnuCOBOL | runtime-engineer | high | running | 80% | T0957 |
-| [T1066](tasks/T1066-mf-conditional-compilation-wrong.md) | Conditional compilation - silent wrong results | grammar-engineer | high | running | 0% | T0895, T0996 |
+| [T1066](tasks/T1066-mf-conditional-compilation-wrong.md) | Conditional compilation - silent wrong results | grammar-engineer | high | running | 90% | T0895, T0996 |
+| [T1067](tasks/T1067-mf-replace-wrong.md) | REPLACE and COPY REPLACING - silent wrong results | grammar-engineer | high | running | 80% | T0895, T0996 |
+| [T1072](tasks/T1072-fdclear-invalid-key.md) | Micro Focus: FDCLEAR clears the record area also after a WRITE that failed with an invalid key | runtime-engineer | high | running | 0% | T0978 |
+| [T0895](tasks/T0895-audit-copy-replace.md) | Audit of finished work - COPY, REPLACE, conditional compilation, source formats | runtime-engineer | high | review | 100% |  |
+| [T0903](tasks/T0903-audit-format-lint.md) | Audit of finished work - Formatter keeps the meaning; lint and check without false hits | grammar-engineer | high | review | 95% |  |
 | [T0963](tasks/T0963-mf-bitwise.md) | Micro Focus - B-AND, B-OR, B-XOR, B-NOT in COMPUTE are refused | runtime-engineer | high | review | 85% |  |
+| [T0975](tasks/T0975-formatter-changes-meaning.md) | Formatter: member names after ::, text of EXEC blocks, x"00" in literals and text behind x"1A" are kept | runtime-engineer | high | review | 95% | T0903 |
+| [T0981](tasks/T0981-graph-object-data.md) | Graph: object data written in one method and read in another | runtime-engineer | high | review | 95% | T0879 |
 | [T0983](tasks/T0983-cics-handle-abend-reset.md) | CICS: HANDLE ABEND RESET after CANCEL reactivates the exit | runtime-engineer | high | review | 85% |  |
-| [T1020](tasks/T1020-mf-library-routines-told.md) | Micro Focus library routines we do not have: refused before the run, told by check and lint | runtime-engineer | high | review | 95% |  |
-| [T1021](tasks/T1021-mf-library-logic-case.md) | Micro Focus library: CBL_TOUPPER, CBL_TOLOWER and the logic routines | runtime-engineer | high | review | 95% | T1020 |
+| [T0996](tasks/T0996-reader-panics-on-null-line.md) | A line with only x"00" in column 1 makes the reader panic | runtime-engineer | high | review | 95% |  |
+| [T1010](tasks/T1010-graph-five-silent-losses.md) | Graph - five reads and writes lost without unknown (EXECUTE USING, ADDRESS OF as receiver, called again, two parameters with one storage) | runtime-engineer | high | review | 95% | T0879 |
+| [T1019](tasks/T1019-inherits-class-name-digits.md) | analyze: a class name with digits is cut in INHERITS FROM, uses of inherited data are lost | runtime-engineer | high | review | 95% | T0981 |
+| [T1026](tasks/T1026-graph-property-uses.md) | Graph: uses through SELF::N, a subscripted object, and the statements of GETTER and SETTER | runtime-engineer | high | review | 95% | T1019 |
+| [T1032](tasks/T1032-oo-static-item-by-class.md) | Micro Focus: C::N, a STATIC item named by its class, is not defined for check and has no uses | runtime-engineer | high | review | 95% | T1026 |
+| [T1037](tasks/T1037-windows-run-292.md) | Windows - 5 tests fail in the GitHub run of batch 292 which batch 293 does not correct | runtime-engineer | high | review | 100% |  |
+| [T1038](tasks/T1038-oo-type-static-item.md) | Micro Focus classes: run refuses TYPE C::N and C::T(2) | runtime-engineer | high | review | 95% | T1032 |
 | [T1046](tasks/T1046-string-subscripts-once.md) | STRING and UNSTRING: subscripts and reference modification are taken once at the start (IBM), run and compiled take them late | runtime-engineer | high | review | 85% |  |
+| [T1052](tasks/T1052-opentp1-tx-calls-forbidden.md) | OpenTP1: TX calls that table 4-2 forbids return TX-OK in an MHP, a service and a main program | runtime-engineer | high | review | 100% |  |
 | [T1056](tasks/T1056-mf-strings-invalid-accepted.md) | Strings and functions - invalid forms accepted | runtime-engineer | high | review | 80% | T0892 |
+| [T0965](tasks/T0965-mf-valid-forms-refused.md) | Micro Focus - valid literals and operators which are refused | grammar-engineer | high | ready-to-merge | 100% |  |
+| [T0974](tasks/T0974-json-name-with-hash.md) | Micro Focus JSON and XML: a data name with # is written and read with the #, silently | runtime-engineer | high | ready-to-merge | 100% |  |
+| [T1020](tasks/T1020-mf-library-routines-told.md) | Micro Focus library routines we do not have: refused before the run, told by check and lint | runtime-engineer | high | ready-to-merge | 100% |  |
+| [T1021](tasks/T1021-mf-library-logic-case.md) | Micro Focus library: CBL_TOUPPER, CBL_TOLOWER and the logic routines | runtime-engineer | high | ready-to-merge | 100% | T1020 |
+| [T1057](tasks/T1057-mf-hash-name-digit.md) | MF - a NAME literal such as #1st in JSON and XML | runtime-engineer | high | ready-to-merge | 100% | T0974 |
 | [T0695](tasks/T0695-mf-idxformat-21-own-format.md) | Micro Focus - indexed files of IDXFORMAT"21" in our own format, with a warning (split d) | runtime-engineer | high | blocked | 85% | T0693 |
 | [T0708](tasks/T0708-mf-indd.md) | Micro Focus - INDD: ACCEPT from the external file | runtime-engineer | high | blocked | 95% | T0710 |
 | [T0709](tasks/T0709-mf-outdd.md) | Micro Focus - OUTDD: DISPLAY, EXHIBIT and TRACE to the external file | runtime-engineer | high | blocked | 95% | T0708 |
@@ -78,12 +95,9 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0893](tasks/T0893-audit-tables-sort.md) | Audit of finished work - Tables, OCCURS DEPENDING ON, SEARCH, SORT and MERGE | runtime-engineer | high | blocked | 90% |  |
 | [T0896](tasks/T0896-audit-mf-directives.md) | Audit of finished work - Micro Focus directives | runtime-engineer | high | blocked | 95% |  |
 | [T0901](tasks/T0901-audit-opentp1-openesql.md) | Audit of finished work - OpenTP1 and OpenESQL | procobol-engineer | high | blocked | 90% |  |
-| [T0903](tasks/T0903-audit-format-lint.md) | Audit of finished work - Formatter keeps the meaning; lint and check without false hits | grammar-engineer | high | blocked | 95% |  |
-| [T0907](tasks/T0907-plsql-interpreter-with-connect.md) | PL/SQL interpreter with a database - failed blocks, territory, time zones, DDL, procedures of the database | procobol-engineer | high | blocked | 90% | T0659, T0906 |
 | [T0909](tasks/T0909-undefined-taken-as-known.md) | Values the pages call undefined which we give without a word (HOSTFD, SQLERRD(3), INTO targets), and two hard links to one file | docs-writer | high | blocked | 100% | T0873, T0670 |
 | [T0911](tasks/T0911-procobol-sqlca-row-errors.md) | Pro*COBOL - SQLCA warnings and errors in a row of a host table | procobol-engineer | high | blocked | 96% | T0870 |
 | [T0914](tasks/T0914-call-argument-way-into-sub.md) | Data flow - the way of an argument into a program that sets it on one path and then adds to it; DAT002 lost with RETURN-CODE | runtime-engineer | high | blocked | 80% | T0867, T0878 |
-| [T0916](tasks/T0916-mf-move-literals-edited.md) | Micro Focus - VALUE of edited items, MOVE ALL, de-editing and MOVE of text to a number, index names | runtime-engineer | high | blocked | 95% | T0915 |
 | [T0919](tasks/T0919-mf-keys-of-indexed-file.md) | Micro Focus - OPEN of an indexed file whose keys differ gives 00 instead of 39 | runtime-engineer | high | blocked | 90% | T0894, T0859, T0875 |
 | [T0921](tasks/T0921-mf-files-use-advancing-open.md) | Micro Focus - USE ON INPUT/OUTPUT/I-O/EXTEND, WRITE ADVANCING of line sequential files, status of OPEN OUTPUT of a folder, compiled RELATIVE KEY without VALUE | runtime-engineer | high | blocked | 90% | T0894, T0920 |
 | [T0933](tasks/T0933-procobol-statements-wrong-results.md) | Pro*COBOL statements - silent wrong results found by the audit | procobol-engineer | high | blocked | 95% | T0897 |
@@ -94,31 +108,22 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0958](tasks/T0958-organization-record-sequential.md) | Micro Focus - ORGANIZATION RECORD SEQUENTIAL is refused | runtime-engineer | high | blocked | 93% | T0709 |
 | [T0959](tasks/T0959-graph-handler-paths.md) | Graph - paths of XML PARSE procedures and HANDLE CONDITION are missing | runtime-engineer | high | blocked | 90% | T0923 |
 | [T0961](tasks/T0961-run-position-after-class-library.md) | run - an error after a method called by the class library has the wrong position | runtime-engineer | high | blocked | 70% | T0887 |
-| [T0965](tasks/T0965-mf-valid-forms-refused.md) | Micro Focus - valid literals and operators which are refused | grammar-engineer | high | blocked | 85% |  |
 | [T0967](tasks/T0967-mf-directives-wrong-results.md) | Micro Focus directives - wrong results without a message: RETURN-CODE by reference, INIT-BY-TYPE, CASE, KEYCHECK | runtime-engineer | high | blocked | 90% | T0896 |
-| [T0974](tasks/T0974-json-name-with-hash.md) | Micro Focus JSON and XML: a data name with # is written and read with the #, silently | runtime-engineer | high | blocked | 85% |  |
-| [T0975](tasks/T0975-formatter-changes-meaning.md) | Formatter: member names after ::, text of EXEC blocks, x"00" in literals and text behind x"1A" are kept | runtime-engineer | high | blocked | 95% | T0903 |
-| [T0976](tasks/T0976-lint-wrong-findings.md) | Lint: wrong findings of SQL005, DAT003 and the other rows of the audit | runtime-engineer | high | blocked | 95% | T0903, T0975 |
 | [T0977](tasks/T0977-graph-pointer-of-qualifier.md) | Graph and check: the pointer before :: (P1::F1) counts as read | runtime-engineer | high | blocked | 90% | T0959 |
-| [T0978](tasks/T0978-graph-fdclear.md) | Graph: WRITE clears the record area with FDCLEAR | runtime-engineer | high | blocked | 90% | T0977 |
 | [T0979](tasks/T0979-tables-silent-results.md) | Tables: SEARCH before the first paragraph in Java, INITIALIZE of a group with OCCURS DEPENDING ON | runtime-engineer | high | blocked | 90% | T0893 |
 | [T0984](tasks/T0984-mf-value-of-file-id.md) | Micro Focus: VALUE OF FILE-ID with a literal in ASSIGN is ignored, the wrong file is written | runtime-engineer | high | blocked | 70% | T0979 |
 | [T0988](tasks/T0988-mf-valid-statements.md) | Micro Focus - valid statements of vendor examples which are refused | runtime-engineer | high | blocked | 45% | T0989, T0965, T0708, T0957, T0984, T0916, T0884 |
 | [T0989](tasks/T0989-mf-json-after-odo.md) | Micro Focus - JSON with items after OCCURS DEPENDING ON | runtime-engineer | high | blocked | 85% | T0974 |
 | [T0991](tasks/T0991-mf-accept-time-out.md) | Micro Focus - ACCEPT with TIME-OUT AFTER | runtime-engineer | high | blocked | 80% |  |
-| [T0996](tasks/T0996-reader-panics-on-null-line.md) | A line with only x"00" in column 1 makes the reader panic | runtime-engineer | high | blocked | 90% |  |
 | [T0999](tasks/T0999-graph-passes-on-warnings.md) | Graph - the warnings which check gives about reading the source are missing in manifest.json | runtime-engineer | high | blocked | 90% | T0996 |
 | [T1011](tasks/T1011-java-global-linkage-address.md) | Java - panic and wrong value with a GLOBAL item of LINKAGE and SET ADDRESS | java-engineer | high | blocked | 80% | T0883 |
 | [T1015](tasks/T1015-extfh-idxformat-wins.md) | Server Express 4.0: IDXFORMAT in extfh.cfg wins over the directive | runtime-engineer | high | blocked | 95% | T0695 |
 | [T1016](tasks/T1016-guide-samples-test-passes-empty.md) | The test samples_of_the_guide passes without testing anything when its folder is not set | procobol-engineer | high | blocked | 70% | T0933 |
 | [T1024](tasks/T1024-procobol-execute-other-connection.md) | Pro*COBOL: EXECUTE of a prepared INSERT, UPDATE or DELETE at another connection than its PREPARE | docs-writer | high | blocked | 90% | T0933 |
 | [T1025](tasks/T1025-mf-returning-part-invoke-length.md) | Micro Focus: INVOKE ... RETURNING of a part, and a part whose length is known only at run time | runtime-engineer | high | blocked | 85% | T0936 |
-| [T1026](tasks/T1026-graph-property-uses.md) | Graph: uses through SELF::N, a subscripted object, and the statements of GETTER and SETTER | runtime-engineer | high | blocked | 75% | T1019 |
+| [T1027](tasks/T1027-oo-getter-check-java-with-data.md) | Micro Focus classes: check refuses PROPERTY-VALUE in a GETTER, Java refuses a WITH DATA class which run accepts | java-engineer | high | blocked | 90% | T1019 |
 | [T1028](tasks/T1028-procobol-current-of-array-fetch.md) | Pro*COBOL: FETCH of two or more rows with a cursor used by CURRENT OF | docs-writer | high | blocked | 80% | T0909 |
-| [T1032](tasks/T1032-oo-static-item-by-class.md) | Micro Focus: C::N, a STATIC item named by its class, is not defined for check and has no uses | runtime-engineer | high | blocked | 90% | T1026 |
 | [T1036](tasks/T1036-for-n-current-of.md) | Pro*COBOL: FOR :n UPDATE or DELETE ... WHERE CURRENT OF | procobol-engineer | high | blocked | 70% | T1028 |
-| [T1038](tasks/T1038-oo-type-static-item.md) | Micro Focus classes: run refuses TYPE C::N and C::T(2) | runtime-engineer | high | blocked | 90% | T1032 |
-| [T1051](tasks/T1051-openesql-cursors-after-disconnect.md) | OpenESQL with the answers of a description: cursors stay open after DISCONNECT, CONNECT RESET and COMMIT RELEASE, FETCH gives rows with SQLCODE 0 | procobol-engineer | high | blocked | 80% |  |
 | [T1053](tasks/T1053-openesql-valid-refused.md) | OpenESQL: forms whose result the page gives are refused: second OPEN, FETCH of an unopened cursor, NULL without an indicator, EXECUTE IMMEDIATE returning rows | procobol-engineer | high | blocked | 80% | T1051 |
 | [T0504](tasks/T0504-mf-file-mapping-points.md) | MF file-name mapping: manual-silent refusals as registered points (policy plumbing in files.rs) | runtime-engineer | high | planned | 0% | T0243, T0499 |
 | [T0587](tasks/T0587-mf-functions-13-15-chm.md) | MF intrinsic functions of levels 13-15: find a complete Studio EE 6.0 SP1 CHM or the VC 1.0 Eclipse help jar | manual-researcher | high | planned | 0% | claims: reference/micro-focus, docs/evidence/micro-focus.md |
@@ -149,9 +154,6 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0928](tasks/T0928-mf-class-conditions-refused.md) | Micro Focus - NUMERIC of binary and packed items, class conditions in WHEN, SET TO FALSE, 88 of BLANK WHEN ZERO; EXIT SECTION and GO TO without a name in Java | runtime-engineer | high | planned | 0% | T0927, T0915 |
 | [T0929](tasks/T0929-mf-perform-type-section-end.md) | Micro Focus - PERFORM-TYPE: the end of a section by release (2.1 to 4.0 against 5.0 and later), and the types without a row | runtime-engineer | high | planned | 0% | T0927 |
 | [T0937](tasks/T0937-char-host-tables-over-2000.md) | Pro*COBOL - host tables bound as CHAR over 2000 characters come short where the sets differ | procobol-engineer | high | planned | 0% | T0906 |
-| [T0941](tasks/T0941-java-start-and-checks.md) | Java starts or goes on where run refuses: parameters of the first program, RETURNING, number checks, EXITPROGRAM, BY VALUE, USE FOR DEBUGGING | java-engineer | high | planned | 0% | T0887 |
-| [T0945](tasks/T0945-mf-numeric-more.md) | Micro Focus numbers - unused half byte not zero, BINARY-LONG to PIC X, false remark of check, rows accepted without a registered point | runtime-engineer | high | planned | 0% | T0915 |
-| [T0947](tasks/T0947-mf-file-status-more.md) | Micro Focus files - OPEN I-O of a read-only file, of a missing folder, a part record at the end, REWRITE of a line by a shorter one; GnuCOBOL READ INTO with decimals | runtime-engineer | high | planned | 0% | T0920, T0921 |
 | [T0955](tasks/T0955-points-settled-by-examples.md) | Pro*COBOL and OpenESQL - points which the vendors' examples settle or narrow | procobol-engineer | high | planned | 0% | T0951, T0911 |
 | [T0970](tasks/T0970-openesql-sql-type-forms.md) | OpenESQL - SQL TYPE IS CHAR, CHAR-VARYING, LONG-VARCHAR, DATE, TIME, TIMESTAMP and the -RECORD forms are refused | procobol-engineer | high | planned | 0% |  |
 | [T0971](tasks/T0971-procobol-forms-of-examples.md) | Pro*COBOL - forms which the guide shows and we refuse: PREPARE FROM without colon or quotes, GRANT ON DIRECTORY, DESCRIBE BIND lengths | procobol-engineer | high | planned | 0% | T0954 |
@@ -180,9 +182,10 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T1063](tasks/T1063-mf-data-invalid-accepted.md) | Data descriptions - forbidden forms executed | runtime-engineer | high | planned | 0% | T0917 |
 | [T1064](tasks/T1064-mf-advancing-line-sequential.md) | MF - WRITE ADVANCING on LINE SEQUENTIAL files | runtime-engineer | high | planned | 0% | T0940 |
 | [T1065](tasks/T1065-external-start-bytes.md) | Start bytes of EXTERNAL records are a point | runtime-engineer | high | planned | 0% | T1034 |
-| [T1067](tasks/T1067-mf-replace-wrong.md) | REPLACE and COPY REPLACING - silent wrong results | grammar-engineer | high | planned | 0% | T0895, T0996 |
 | [T1068](tasks/T1068-mf-source-invalid-accepted.md) | COPY, REPLACE and directives - invalid code accepted, check silent | grammar-engineer | high | planned | 0% | T0895 |
 | [T1069](tasks/T1069-mf-occurs-unbounded.md) | MF - OCCURS UNBOUNDED | runtime-engineer | high | planned | 0% | T1049 |
+| [T1073](tasks/T1073-copy-replacing-hash-name.md) | Micro Focus: COPY ... REPLACING pfx BY #pid is refused | grammar-engineer | high | planned | 0% | T1057 |
+| [T1074](tasks/T1074-call-prefixed-literal-graph.md) | Graph and check: CALL of a literal with a prefix (c"SUB", X"..", Z"..") has no program name | runtime-engineer | high | planned | 0% | T0965 |
 | [T0001](tasks/done/T0001-docs-resolved-to-docs.md) | Move resolved todo.md content into the docs | docs-writer | high | merged | 100% |  |
 | [T0006](tasks/done/T0006-pcw-classlib-run.md) | Execute the 76 Personal COBOL 1.1 class library sources | runtime-engineer | high | merged | 60% |  |
 | [T0023](tasks/done/T0023-calls-null-argument.md) | CALL ... USING NULL without BY VALUE: which dialects, what is passed | procobol-engineer | high | merged | 100% |  |
@@ -253,7 +256,7 @@ Generated from the task files (estimate_h, progress, actual_min). Ids: T0055–T
 | [T0178](tasks/done/T0178-procobol-include-inside-copy.md) | Pro*COBOL: EXEC SQL INCLUDE inside a COBOL COPY member is expanded by Cobaltite, though Pro*COBOL never sees it | procobol-engineer | high | merged | 100% | T0176 |
 | [T0179](tasks/done/T0179-calls-description-ebcdic.md) | CHARSET"EBCDIC": described programs (calls description, given::give) copy ASCII bytes — refuse or convert | runtime-engineer | high | merged | 100% | T0120 |
 | [T0180](tasks/done/T0180-ebcdic-link-described.md) | CHARSET"EBCDIC": lift the CICS LINK/XCTL refusal to described programs now that given converts; fix stale HRRTRHRTCF05 sentence | runtime-engineer | high | merged | 100% | T0179 |
-| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-29 09:44)
+| [T0182](tasks/done/T0182-mf-dollar-set-placement.md) | MF $SET placement: reader accepts `# Board (updated 2026-12-29 10:14)
 
 Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, then Micro Focus and Pro*COBOL, then the rest.
 
@@ -823,6 +826,8 @@ Entered from docs/todo.md on 2026-12-21: 53 tasks. Priority: AI-for-COBOL goal, 
 | [T1029](tasks/T1029-mf-odo-object-after-variable-table.md) | Micro Focus: a count item behind a variable table is accepted without a word | grammar-engineer | medium | planned | 0% | T0989 |
 | [T1035](tasks/T1035-run-place-at-end-of-text.md) | run: the place 0:0 when a program ends at the end of its text and its RETURN-CODE does not fit RETURNING | runtime-engineer | medium | planned | 0% | T0953 |
 | [T1050](tasks/T1050-java-sort-table-odoslide.md) | Java: SORT of a table, SORT-RETURN and some forms of ODOSLIDE and DEPENDING ON are refused | java-engineer | medium | planned | 0% | T0980 |
+| [T1070](tasks/T1070-divide-remainder-ibm-long.md) | IBM: DIVIDE with REMAINDER where the quotient has more than 30 digits - run cuts, Java does not | java-engineer | medium | planned | 0% | T0942 |
+| [T1071](tasks/T1071-lint-float-to-decimal.md) | Lint: MOVE or COMPUTE without ROUNDED from floating point to an item with decimals | runtime-engineer | medium | planned | 0% | T1003 |
 | [T0013](tasks/done/T0013-ibm-6-5.md) | Enterprise COBOL 6.5 manuals | manual-researcher | medium | merged | 100% |  |
 | [T0017](tasks/done/T0017-fujitsu-literal-separator.md) | Separator required between a literal and the next word (.5E) | grammar-engineer | medium | merged | 100% |  |
 | [T0027](tasks/done/T0027-mfunit-extras.md) | MF Unit Testing Framework: reports of failed cases, metadata, data-driven, coverage | runtime-engineer | medium | merged | 100% |  |

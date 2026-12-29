@@ -2,7 +2,7 @@
 id: T0965
 title: Micro Focus - valid literals and operators which are refused
 short: MF 有效的字面量和运算符被拒绝
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 3
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t0965-t0974
 branch: t0965-t0974
 depends: []
 claims: [Cobol.kg, crates/cobaltite-ir]
-progress: 95
+progress: 100
 batch: 294
 ---
 

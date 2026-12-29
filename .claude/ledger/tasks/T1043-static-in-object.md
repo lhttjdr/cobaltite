@@ -2,7 +2,7 @@
 id: T1043
 title: Micro Focus classes: STATIC on an item of the OBJECT paragraph is ignored without a word, each object has its own
 short: MF 类：OBJECT 段中的 STATIC
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2
@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1043-static-object
 branch: t1043-static-object
 depends: [T1038]
 claims: [crates/cobaltite-semantics, crates/cobaltite-interp]
-progress: 95
+progress: 100
 actual_min: 15
 batch: 294
 ---

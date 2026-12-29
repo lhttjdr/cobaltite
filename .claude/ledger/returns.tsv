@@ -224,3 +224,28 @@ batch	task	first review	cause of each return
 294	T0959	pass	a590a9906d74e9161	by reading, in the graph tree
 294	T0977	pass	a590a9906d74e9161	by reading, in the graph tree
 294	T0960	return	RETURNING into an edited item evaluates its subscript twice; numeric- and national-edited items stop or are refused without a test
+294	T0976	return	WITH TEST AFTER counts as a test of SQLCODE: a right finding is lost; WS-SQLCODE counts as SQLCODE
+294	T0903	pass	ad7c25ff31860ed1b	by reading
+294	T0975	return	EXEC lines and $ refused as own defect while the page says ok
+294	T0996	return	claims "every command" while analyze did not tell it (solved by T0999 in the batch); counts missing
+294	T1037	pass	ad7c25ff31860ed1b	needs its test counts
+294	T0965	pass	a590a9906d74e9161	
+294	T0974	pass	a590a9906d74e9161	
+294	T1057	pass	a590a9906d74e9161	
+294	T0963	return	a computed operand over the size of the largest item gives a result without UAR017; strict.md false once merged with the library routines
+294	T1021	return	bytes of Shift_JIS changed without a word when no encoding is set
+294	T0983	pass	a605c6c273e8b8cae	
+294	T1043	pass	a605c6c273e8b8cae	
+294	T0975	pass	ad7c25ff31860ed1b	
+294	T0976	pass	ad7c25ff31860ed1b	
+294	T0996	pass	ad7c25ff31860ed1b	
+294	T0794	pass	a590a9906d74e9161	joined files tree
+294	T0695	pass	a590a9906d74e9161	joined files tree
+294	T1015	pass	a590a9906d74e9161	joined files tree
+294	T1044	pass	a590a9906d74e9161	joined files tree
+294	T0957	pass	a590a9906d74e9161	joined files tree
+294	T0958	pass	a590a9906d74e9161	joined files tree
+294	T0984	return	an undeclared name in FILE-ID becomes an item for RM though the guide says refused; two refusals without a test; an override of ASSIGN is not told
+294	T0893	return	ad7c25ff31860ed1b	TABLE-252 red
+294	T1014	return	ad7c25ff31860ed1b	hunks of the fold in the wrong commit
+294	T0980	return	ad7c25ff31860ed1b	USE procedure for IBM, ISO, RM without rows; remedy that RM lacks

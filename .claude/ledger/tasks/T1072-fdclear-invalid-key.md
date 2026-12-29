@@ -28,3 +28,5 @@ clear_after_write clears also after a WRITE that fails; record_cleared_after_wri
 ## Result
 
 ## Notes for others
+
+- Research (2026-12-29 10:04 to 10:16, evidence `docs/evidence/micro-focus.md#mf-fdclear-failed-write`, commit 1cd72680a in t0997-mf-research): the record area stays after an invalid key (21, 22, 24) and after a boundary violation of a sequential file (34), HRLHLHPDFC0E. After every other failure (48, 44, 30, 9/nnn) it is cleared: this follows from the same page and HRCDRHCDIR35, no page names them. The pin `record_cleared_after_write` for 48 stays. Tests: 22, 24 and 34 keep the record, 48 clears it, each naming HRLHLHPDFC0E.
