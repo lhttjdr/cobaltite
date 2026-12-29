@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""javac of the pool: compiles the Java runtime of Cobaltite once and takes it from a cache afterwards.
+
+Every case of a test writes the same runtime (3.5 MB of sources) beside its program and compiles all of it: 7 s of cpu, of
+which the program needs 1. The cache is keyed by the contents of the runtime files, the flags and the compiler. Anything
+else than the plain call with -d, and every call that fails, goes to the real javac as it came, so messages are its own.
+COBALTITE_JAVAC=real switches it off."""
+import fcntl, hashlib, os, re, shutil, subprocess, sys, tempfile
+
+here = os.path.dirname(os.path.realpath(__file__))
+REAL = next(p for p in (os.path.join(d, 'javac') for d in os.environ.get('PATH', '').split(':') + ['/usr/bin'])
+            if os.access(p, os.X_OK) and os.path.realpath(os.path.dirname(p)) != here)
+RUNTIME = re.compile(r'(Cobol[A-Za-z]*|Functions|HexFloat|KeyedFile|Interop|Unspecified)\.java$')
+CACHE = os.path.join(os.environ.get('HOME', '/tmp'), 'pool', 'javac')
+
+
+def real():
+    os.execv(REAL, [REAL] + sys.argv[1:])
+
+
+def split(args):
+    flags, sources, out, i = [], [], None, 0
+    while i < len(args):
+        a = args[i]
+        if a == '-d': out, i = args[i + 1], i + 2; continue
+        if a == '-encoding': flags += args[i:i + 2]; i += 2; continue
+        if a in ('-nowarn', '-proc:none') or a.startswith('-J-XX:'): flags.append(a)
+        elif a.startswith(('-', '@')) or not a.endswith('.java'): return None
+        else: sources.append(a)
+        i += 1
+    return (flags, sources, out) if out else None
+
+
+def main():
+    if os.environ.get('COBALTITE_JAVAC') == 'real' or os.environ.get('CLASSPATH'): real()
+    try: call = split(sys.argv[1:])
+    except IndexError: call = None
+    if not call: real()
+    flags, sources, out = call
+    runtime = sorted((s for s in sources if RUNTIME.match(os.path.basename(s))), key=os.path.basename)
+    others = [s for s in sources if s not in runtime]
+    if len(runtime) < 2 or not others or len({os.path.basename(s) for s in runtime}) != len(runtime): real()
+    key = hashlib.sha256('\0'.join([os.path.realpath(REAL)] + flags).encode())
+    try:
+        for s in runtime:
+            data = open(s, 'rb').read()
+            key.update(f'\0{os.path.basename(s)}\0{len(data)}\0'.encode()); key.update(data)
+    except OSError: real()
+    os.makedirs(CACHE, exist_ok=True)
+    made = os.path.join(CACHE, key.hexdigest()[:32])
+    if not os.path.isdir(made):
+        with open(made + '.lock', 'w') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if not os.path.isdir(made):
+                work = tempfile.mkdtemp(dir=CACHE)
+                r = subprocess.run([REAL, *flags, '-cp', work, '-d', work, *runtime], capture_output=True)
+                # A runtime that needs a class of the program, or that says anything, is not for the cache.
+                if r.returncode or r.stdout or r.stderr: shutil.rmtree(work, ignore_errors=True); real()
+                os.chmod(work, 0o755); os.rename(work, made)
+    r = subprocess.run([REAL, *flags, '-cp', made, '-d', out, *others], capture_output=True)
+    if r.returncode: real()
+    for f in os.listdir(made): shutil.copyfile(os.path.join(made, f), os.path.join(out, f))
+    sys.stdout.buffer.write(r.stdout); sys.stderr.buffer.write(r.stderr)
+
+
+main()

@@ -44,6 +44,7 @@ there() {
   ssh -i "$keys/key.pem" -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$keys/pool_hosts" \
     -o HostKeyAlias="$id" -o ConnectTimeout=20 -o ServerAliveInterval=30 "ubuntu@$address" "$@"
 }
+javac=$(dirname "$(readlink -f "$0")")/pool-javac
 cd "$tree"
 # One run at a time for each worktree: a second one would change the files under the first.
 exec 9>"${TMPDIR:-/tmp}/pool-run-$name.lock"
@@ -265,6 +266,11 @@ box() { local step; step=$(printf '%q ' "$@"); there "bash -c $(printf %q "$box"
 if ! there -n 'test -x ~/.cargo/bin/sccache'; then
   sccache=$(find "$HOME/.local/share/mise/installs/sccache/latest/" -type f -name sccache | head -1)
   there "cat > ~/.cargo/bin/sccache.$$ && chmod +x ~/.cargo/bin/sccache.$$ && mv ~/.cargo/bin/sccache.$$ ~/.cargo/bin/sccache" < "$sccache"
+fi
+
+# The Java runtime of Cobaltite is compiled once on a machine, not in every case (tools/dev/pool-javac).
+if [ -f "$javac" ] && ! there -n "cmp -s pool/bin/javac <(echo $(base64 -w0 < "$javac") | base64 -d)"; then
+  there "mkdir -p pool/bin && cat > pool/bin/javac.$$ && chmod +x pool/bin/javac.$$ && mv pool/bin/javac.$$ pool/bin/javac" < "$javac"
 fi
 
 # Manuals and JaCoCo that tests read, as pool-merge.sh sends them.
