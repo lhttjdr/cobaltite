@@ -1178,7 +1178,7 @@ impl DataBuilder<'_> {
                 picture: picture.map(made_up),
                 usage: Usage::Display,
                 sign: None,
-                occurs: occurs.map(|n| Occurs { min: Some(n), max: Some(n), variable: false }),
+                occurs: occurs.map(|n| Occurs { min: Some(n), max: Some(n), variable: false, unbounded: false }),
                 redefines: None,
                 renames: None,
                 synchronized: false,
@@ -2062,7 +2062,10 @@ impl DataBuilder<'_> {
             let max = number("max");
             // OCCURS n TIMES DEPENDING ON: from 1; [Fujitsu] OCCURS TO n: from 0 (p. 164 of V12.2).
             let least = if c.child_named("fixed").is_some_and(|f| f.has_child("fromZero")) { 0 } else { 1 };
-            Occurs { min: if variable { number("min").or(max.map(|_| least)) } else { max }, max, variable }
+            let unbounded = c.child_named("fixed").and_then(|f| f.child_named("max")).is_some_and(|m| name_of(&m) == "UNBOUNDED");
+            // Without integer-1 "the default value of 1 is assumed" (HRLHLHPDF40F), also before UNBOUNDED.
+            let default = (max.is_some() || unbounded).then_some(least);
+            Occurs { min: if variable { number("min").or(default) } else { max }, max, variable, unbounded }
         });
         DataItem {
             level,

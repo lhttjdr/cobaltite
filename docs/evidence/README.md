@@ -2160,3 +2160,18 @@ Question: the byte layout of RM/COBOL sequential, line sequential, relative and 
 | NetCOBOL | B1WD-3304-05EN and B1WD-3477-04EN, pp. 164 and 165 | The value must be within the range; integer-1 is 0 if it is left out |
 | Hitachi COBOL2002 | 3021-3-602-50, 21.8 | EC-BOUND-ODO, a fatal exception, for a value outside the range |
 | GnuCOBOL 3.2 | measured with `PROBE68` and eight values of `-std` | Not checked: 1 of `2 TO 5` moves one character, 0 none, and 6 reads behind the table. With `-debug` the run ends |
+
+<a id="mf-unbounded-receiver"></a>
+## OCCURS UNBOUNDED: the length of a receiver with the number of occurrences in it
+
+Result: IBM tells it, the actual length. Micro Focus does not tell it: its general rule gives the maximum length, and such a table has none. It is the point `URR069` for Micro Focus.
+
+| Source | Place | What it says |
+| --- | --- | --- |
+| Micro Focus | HRLHLHPDF40F (Visual COBOL 3.0 to 11.0) | A receiver with the object inside has its maximum length; nothing on UNBOUNDED there |
+| Micro Focus | GUID-4336DCA4 (OCCURS, format 2), GUID-EE81BF4C (ALLOCATE), GUID-B0078DBA (JSON PARSE) | UNBOUNDED in the syntax, and what is not allowed with such a group; nothing on its length as a receiver |
+| IBM | Enterprise COBOL 6.5 Language Reference, pp. 208–210; Programming Guide, pp. 94–96 | For an unbounded group the actual length is used |
+| GnuCOBOL 3.2 | measured with `default`, `ibm` and `mf` | Writes as far as the sender goes, also over what is behind the storage |
+
+- `umc1742952254256` of Visual COBOL 12.0 has the same general rules as HRLHLHPDF40F: the group can be named wherever a group can, but for the places above, and the length of a receiver is not told.
+- Web, in English, Japanese and Chinese (WebSearch and WebFetch, no browser): the OCCURS pages of other Micro Focus versions, pages of IBM and Software AG (`ALLOCATE` for EntireX), a patch of GnuCOBOL. No Micro Focus example with UNBOUNDED; the sample programs in `reference/` have none either.

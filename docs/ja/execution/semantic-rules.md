@@ -561,6 +561,12 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - `"none"`：このような添字を拒否します（IBM、RM/COBOL、Fujitsu、Hitachi）。
 - `types.sort-table-by-indexes = true`：ほかの表の中の表を添字なしで `SORT` すると、外側の各表の最初の指標が示す反復を整列します（Micro Focus、HRLHLHPDFC04）。そうでなければ添字を書く必要があります。
 - `types.sort-places = "restricted"`：宣言部分と、`SORT` または `MERGE` の手続きの中で、ファイルの `SORT` と `MERGE` を拒否し、一つの `MERGE` に同じファイルを二度書くことも拒否します（Micro Focus、HRLHLHPDFC04 と HRLHLHPDFA01。Enterprise COBOL 6.4 Language Reference、396 ページと 453 ページ。RM/COBOL、LRM 410 ページ。X3.23-1985、XI-16）。`"any"`：拒否しません（ほかの方言）。
+- `types.unbounded-receiver`：`OCCURS UNBOUNDED` のある集団項目が受取り側で、その反復回数が集団の中にあるときの長さ。
+  - `"actual-length"`：その回数による長さ（Enterprise COBOL 6.5 Language Reference、p. 210）。
+  - `"not-told"`：このとき受取り側は最大の長さになりますが、このような集団にはそれがありません（Micro Focus、HRLHLHPDF40F。ほかの方言も同じ）。`URR069` の点を受け入れないかぎり、それとして拒否します。
+  - `"beyond-storage"`：cobc 3.2 が記憶域の後ろまで書くため、拒否します（GnuCOBOL、実測）。
+- `types.occurs-unbounded`：`OCCURS UNBOUNDED` があるか（Micro Focus の 3.0 以降、HRLHLHPDF40F。Enterprise COBOL 6.5 Language Reference、p. 209。cobc 3.2 で実測）。`types.unbounded-byte-length`：`FUNCTION BYTE-LENGTH` が `LENGTH` と同じくそれを持つ集団を受け取るか（p. 547）。
+- `types.length-of-element-alone`：表の要素の `LENGTH OF` に添字が要らず、一つの反復の長さになるか（Enterprise COBOL 6.5 Language Reference、p. 23）。
 - `files.into-with-varying`：`FD` または `SD` に `RECORD VARYING` があるとき、`READ` と `RETURN` の `INTO` がレコードをどう転記するか。
   - `"group"`：変換せず、集団項目として転記します（規格 X3.23-1985 VII-45、IBM の Enterprise COBOL 4.2 と 6.5）。
   - `"group-except-lines"`：同じですが、句に効果のない行順ファイルでは `MOVE` の規則に従います（Micro Focus、HRLHLHPDFB04、HRLHLHPDF40I）。

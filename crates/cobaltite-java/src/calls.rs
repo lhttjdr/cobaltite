@@ -97,6 +97,8 @@ pub(crate) struct Parameter {
     /// It is at the place of what the program is called with.
     pub is_shared: bool,
     pub size: usize,
+    /// It has OCCURS UNBOUNDED, so that `size` is that of no argument.
+    pub is_unbounded: bool,
     /// The program can change it.
     pub changes: bool,
     /// The program stores a number into all of it before it reads it or ends: what it is
@@ -370,6 +372,7 @@ impl<'a> Translator<'a> {
                 is_area: area.is_some(),
                 is_shared,
                 size: area.map_or(size_of(&p.items[item]), |a| a.size),
+                is_unbounded: p.is_unbounded_group(item),
                 changes,
                 is_set_first,
             }
@@ -1216,7 +1219,8 @@ impl<'a> Translator<'a> {
                     // One whose address is used also knows the piece of storage, for that.
                     Some(area) if self.world.sharing.addressed[id].contains(&parameter_number(to, p)) => {
                         let (first, size) = self.piece_code(a.item.expect("an item which is shared"))?;
-                        format!("Cobol.shareWith({object}.{}, {area}, {first}, {size})", p.name.as_ref().expect("a parameter which is used"))
+                        let share = if p.is_unbounded { "shareUnbounded" } else { "shareWith" };
+                        format!("Cobol.{share}({object}.{}, {area}, {first}, {size})", p.name.as_ref().expect("a parameter which is used"))
                     }
                     Some(area) => {
                         let area = self.shared_view(area);
@@ -1532,7 +1536,7 @@ impl<'a> Translator<'a> {
     /// The `Cobol.Area` with an item, if the parameter is to be the same.
     fn shared_storage(&mut self, p: &Parameter, a: &Place) -> Result<Option<String>> {
         let Some(item) = a.item.filter(|&i| p.is_shared && self.is_viewed(i)) else { return Ok(None) };
-        if p.size > a.size {
+        if p.size > a.size && !p.is_unbounded {
             return self.no(format!("CALL with {}, which is shorter than the parameter", a.name));
         }
         self.area_of(item, a).map(Some)
@@ -1778,6 +1782,12 @@ impl<'a> Translator<'a> {
         let i = &there.items[p.item];
         let size = p.size;
         let cobol = i.name.as_deref().unwrap_or_default();
+        if p.is_unbounded {
+            // As long as what it gets.
+            let (target, size) = (format!("{object}.{}", p.name.as_ref().expect("a parameter which is used")), text.size);
+            let code = self.kept(text.code);
+            return Ok(format!("Cobol.shareUnbounded({target}, new Cobol.Area({size}, {code}), 0, {size})"));
+        }
         if size > text.size {
             return self.no(format!("CALL with {a}, which is shorter than {cobol}"));
         }

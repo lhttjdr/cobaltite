@@ -195,6 +195,7 @@ fn what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634() {
 #[test]
 fn subscripts_and_sort_by_dialect_hrlhlhclanu045f002_hrlhlhpdfc04() {
     use cobaltite_rules::ComputedSubscripts::{self, OfIntegers, Truncated};
+    use cobaltite_rules::UnboundedReceiver::{ActualLength, BeyondStorage, NotTold};
     let f = Folder::new("subscripts-and-sort");
     let load = |key: &str, value: &str| {
         f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['MF']\n[types]\n{key} = {value}\n"));
@@ -211,11 +212,25 @@ fn subscripts_and_sort_by_dialect_hrlhlhclanu045f002_hrlhlhpdfc04() {
         assert_eq!(load("sort-places", value).unwrap().restricts_sort_places, expected, "{value}");
     }
     assert!(load("sort-places", "true").unwrap_err().contains("\"any\", \"restricted\""));
+    // OCCURS UNBOUNDED: p. 210 of the Language Reference of Enterprise COBOL 6.5; HRLHLHPDF40F tells only of the greatest length.
+    for (value, expected) in [("'actual-length'", Some(ActualLength)), ("'not-told'", Some(NotTold)), ("'beyond-storage'", Some(BeyondStorage)), ("'unknown'", None)] {
+        assert_eq!(load("unbounded-receiver", value).unwrap().unbounded_receiver, expected, "{value}");
+    }
+    assert!(load("unbounded-receiver", "true").unwrap_err().contains("\"not-told\", \"actual-length\", \"beyond-storage\""));
     for (name, _) in built_in() {
         let r = Rules::load(&[name.to_string()], Path::new("")).unwrap();
         if r.syntax.is_none() {
             continue;
         }
+        let receiver = match name {
+            "IBM" => ActualLength,
+            "GC" => BeyondStorage,
+            _ => NotTold,
+        };
+        assert_eq!(r.unbounded_receiver, Some(receiver), "{name}");
+        assert_eq!(r.length_of_element_alone, Some(name == "IBM"), "{name}");
+        assert_eq!(r.has_occurs_unbounded, Some(["MF", "IBM", "GC"].contains(&name)), "{name}");
+        assert_eq!(r.byte_length_takes_unbounded, Some(["IBM", "GC"].contains(&name)), "{name}");
         let expected = match name {
             "MF" => (Truncated, true, true),
             "GC" => (OfIntegers, false, false),

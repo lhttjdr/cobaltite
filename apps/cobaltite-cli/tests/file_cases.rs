@@ -537,6 +537,88 @@ fn groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// `docs/using/occurs-unbounded.md`: a table with OCCURS UNBOUNDED in storage from ALLOCATE and as a parameter, and what the page says of a
+/// number for which there is no room, and of each refusal (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, pp. 208 to 210).
+#[test]
+fn unbounded_tables_as_the_guide_tells_hrlhlhpdf40f() {
+    let (pages, source) = guide("occurs-unbounded.md", "cobol");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("occurs-unbounded-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let told = |text: &str| assert!(pages.iter().all(|p| p.contains(&format!("`{text}`"))), "{text}");
+    let with = |a: &str, b: &str| {
+        assert!(source.contains(a), "{a}");
+        source.replacen(a, b, 1)
+    };
+    ["amounts 123", "total 06"].iter().for_each(|t| told(t));
+    let beyond = "AMOUNTS goes up to byte 9, but there are only 3 bytes from the address of its record on";
+    ["move 9 to used", beyond].iter().for_each(|t| told(t));
+    let many = with("           display \"amounts", "           move 9 to used.\n           display \"amounts");
+    for dialect in ["MF", "IBM", "GC"] {
+        for (o, _) in in_the_ways(&work.join(dialect), "shows.cbl", &source, &["--dialect", dialect], &[]) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == "amounts 123\ntotal 06\n", "{dialect}: {}", shown(&o));
+        }
+        for (o, _) in in_the_ways(&work.join(format!("{dialect}-many")), "shows.cbl", &many, &["--dialect", dialect], &[]) {
+            assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(beyond), "{dialect}: {}", shown(&o));
+        }
+    }
+    // STRING need not get to all its operands: Java finds it where the item is used, with another text.
+    let (found, in_java) = ("AMOUNT goes up to byte 9, but there are only 3 bytes from the address of its record on", "a record is used up to byte 9 of its storage, which has only 3 bytes");
+    let (shown_item, string) = ("01 shown pic x", "string amount(9) delimited by size into shown");
+    [shown_item, string, in_java].iter().for_each(|t| told(t));
+    let strings = with("           display \"amounts", &format!("           move 9 to used.\n           {string}.\n           display \"amounts"))
+        .replacen("       linkage section.\n", &format!("       {shown_item}.\n       linkage section.\n"), 1);
+    for dialect in ["MF", "IBM", "GC"] {
+        for (o, _) in in_the_ways(&work.join(format!("{dialect}-string")), "shows.cbl", &strings, &["--dialect", dialect], &[]) {
+            let errors = String::from_utf8_lossy(&o.stderr);
+            assert!(!o.status.success() && o.stdout.is_empty() && (errors.contains(found) || errors.contains(in_java)), "{dialect}: {}", shown(&o));
+        }
+    }
+    let working = with("       linkage section.\n", "");
+    let inside = with("       01 amounts.\n", "       01 amounts.\n          03 how-many   pic 9.\n").replacen("depending on used", "\n              depending on how-many", 1).replacen("           display \"amounts", "           move \"212\" to amounts.\n           display \"amounts", 1);
+    let content = with("using used amounts", "using used by content amounts");
+    let allocate = with("allocate needed characters returning at-table", "allocate amounts");
+    let index = format!("      $SET OLDINDEX\n{}", with("depending on used", "\n              depending on used indexed by at-one"));
+    let unbounded = "which this dialect or release does not have";
+    for (name, dialect, source, message) in [
+        ("old", "MF:VC-2.3-U2", &source, unbounded),
+        ("iso", "ISO:1985", &source, unbounded),
+        ("working", "MF", &working, "has OCCURS UNBOUNDED, which only an item of the LINKAGE SECTION can have"),
+        ("content", "MF", &content, "cannot be passed BY CONTENT, as it has OCCURS UNBOUNDED"),
+        ("allocate", "MF", &allocate, "cannot be in ALLOCATE, as it has OCCURS UNBOUNDED"),
+        ("inside", "MF", &inside, "has OCCURS UNBOUNDED and the number of its occurrences in it"),
+        ("inside-point", "MF", &inside, "URR069"),
+        ("inside-gc", "GC", &inside, "has OCCURS UNBOUNDED and the number of its occurrences in it"),
+        ("index", "MF", &index, "the index … of a table of more than 65535, with OLDINDEX"),
+    ] {
+        told(message);
+        let here = work.join(name);
+        fs::create_dir_all(&here).unwrap();
+        fs::write(here.join("shows.cbl"), source).unwrap();
+        for way in [&["run"][..], &["compile", "-o", "program"], &["java", "-o", "."]] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(way).args(["--dialect", dialect, "shows.cbl"]).current_dir(&here).stdin(Stdio::null()).output().unwrap();
+            let errors = String::from_utf8_lossy(&o.stderr).into_owned();
+            assert!(!o.status.success() && o.stdout.is_empty() && message.split(" … ").all(|m| errors.contains(m)), "{name}: {way:?}: {}", shown(&o));
+        }
+    }
+    // The length by the number before the statement: for IBM (p. 210), and for Micro Focus only if the point is accepted.
+    let accepted = "--unspecified URR069=unguaranteed";
+    told(accepted);
+    let mut whole = inside.replacen("           move \"212\" to amounts.\n", "", 1);
+    for (a, b) in [("move 1 to amount(1).", "move 2 to how-many."), ("           move 2 to amount(2).\n", ""), ("move 3 to amount(3).", "move \"212\" to amounts.")] {
+        assert!(whole.contains(a), "{a}");
+        whole = whole.replacen(a, b, 1);
+    }
+    for (name, args) in [("whole-ibm", vec!["--dialect", "IBM"]), ("whole-mf", [&["--dialect", "MF"][..], &accepted.split(' ').collect::<Vec<_>>()].concat())] {
+        for (o, _) in in_the_ways(&work.join(name), "shows.cbl", &whole, &args, &[]) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == "amounts 212\ntotal 05\n", "{name}: {}", shown(&o));
+        }
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").args(&args).arg("shows.cbl").current_dir(work.join(name)).stdin(Stdio::null()).output().unwrap();
+        assert_eq!(String::from_utf8_lossy(&o.stderr).contains("warning: URR069 "), name == "whole-mf", "{name}: {}", shown(&o));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// `docs/using/initialize-depending.md`: INITIALIZE of a group with OCCURS DEPENDING ON by the dialect and its version, what is refused,
 /// and what it says to write (HRLHLHPDF90B; lrpdf9 of Net Express 3.1; Enterprise COBOL 6.4 Language Reference, p. 351; X3.23-1985 VI-91).
 #[test]

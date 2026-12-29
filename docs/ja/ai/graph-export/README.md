@@ -194,7 +194,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 | `Paragraph` | 段落 | `name` |
 | `Statement` | 文 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` など）、`text`（書かれたとおりのソース、200 文字まで、トークンの順に作る：トークンの間に続く空白、改行、注釈は空白 1 つ、間に何もないトークンはつなげたまま（`G-1`、`A-1B (3:2)`）、継続された語やリテラルは 1 つにまとめ、COPY REPLACING や REPLACE の置き換え後のテキストは置き換えた位置に置く（`(TAG)-WEEK` は `PAYROLL-WEEK`））、`ends`（STOP RUN、GOBACK、EXIT PROGRAM のとき `stop-run`、`goback`、`exit-program`）、`mqi`（IBM MQ の CALL：`MQOPEN` など。[IBM MQ](#ibm-mq)）、`bytes`（`text` のある文字のソースでのコードがテキストから分からないとき。[二つのコードを持つ文字](#二つのコードを持つ文字)） |
 | `BasicBlock` | 続けて実行される文の並び | `statements`（その文の ID、順に） |
-| `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`（[データフロー](#データフロー)。記憶域規則が分からないときは三つともない） |
+| `DataItem` | データ記述項 | `name`、`level`、`section`（`file`、`working-storage`、`local-storage`、`linkage` など）、`picture`、`usage`（`display`、`binary`、`packed`、`national` など）、`occurs`（最大回数）、`occurs_depending`、`redefines`（ID）、`offset`、`length`、`offset_varies`、`unbounded`（[データフロー](#データフロー)。記憶域規則が分からないときは三つともない） |
 | `Definitions` | データ項目の、その読み取りに届く書き込みの集合（[データフロー](#データフロー)） | `item`（データ項目の ID）。位置はない |
 | `FileDescription` | プログラムのファイル（SELECT と FD） | `name`、`organization`（ないときは `sequential`）、`access`（ないときは `sequential`）、`assign`（書いたとおり）、`sort` |
 | `File` | 外部ファイル。プログラム間で共有 | `name` |
@@ -388,6 +388,7 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
   - `offset_varies: true`：前にある OCCURS DEPENDING ON で位置が動く（`layout` の `~`）。このとき位置は出現回数が最大のときのもの
   - `assumed: ["layout"]`：仮定にすぎない規則で決まる（`layout` の `!`）
   - 分からないとき（`layout` の `?`。見つからない copybook を含むレコードなど）は、どちらも書かず、`unknown` に `layout` を入れる（[不明](#不明)）
+  - `unbounded: true`：OCCURS UNBOUNDED のため最大の値がない。その表（`occurs_depending` があり、`occurs` はない）、それを含む集団（`length` がない）、その後の項目（`offset` がない）に付く
   - バージョンの記憶域規則が分からないときは、これらをどれも書かず、`unknown` に `storage-rules` を入れる（[記憶域規則が分からないとき](#記憶域規則が分からないとき)）。
   ある項目と、それが REDEFINES する項目の位置は同じである。
 

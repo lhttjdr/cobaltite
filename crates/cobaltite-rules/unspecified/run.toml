@@ -204,3 +204,17 @@ values = ["as-it-is"]
 [URR060.unguaranteed]
 value = "as-it-is"
 why = "the group has as many occurrences as the item after DEPENDING ON says, as for a number which is allowed"
+
+# Asked while a program is made, where a statement changes the group. IBM tells the length (Enterprise COBOL 6.5 Language Reference,
+# p. 210) and cobc 3.2 writes behind the storage, so it is no point there (types.unbounded-receiver).
+[URR069]
+name = "unspecified.run.unbounded-receiver-mf"
+class = "unknown"
+scope = "MF"
+what = "the length of a group with OCCURS UNBOUNDED and the number of its occurrences in it, where a statement changes the group"
+searched = "HRLHLHPDF40F of Visual COBOL 3.0 to 11.0 and umc1742952254256 of 12.0 (a receiver has its maximum length then, and the greatest number of an unbounded table is not told), GUID-4336DCA4, GUID-EE81BF4C and GUID-B0078DBA (OCCURS, ALLOCATE, JSON PARSE: where such a group is not allowed), the sample programs, and the web (docs/evidence/README.md#mf-unbounded-receiver)"
+values = ["actual-length"]
+
+[URR069.unguaranteed]
+value = "actual-length"
+why = "as many occurrences as the number says before the statement, as for a sender (HRLHLHPDF40F), and as IBM has it (Enterprise COBOL 6.5 Language Reference, p. 210)"

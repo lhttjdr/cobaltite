@@ -4242,6 +4242,7 @@ final class Cobol {
         Area first = EXTERNALS.get(name);
         if (first == null) {
             first = new Area(size, "\0".repeat(size));
+            first.external = true;
             EXTERNALS.put(name, first);
         } else if (size > first.size || size < first.size && !canBeShorter) {
             throw new IllegalStateException("the EXTERNAL record " + record + " has " + size + " bytes in " + program
@@ -4259,6 +4260,8 @@ final class Cobol {
         private final char[] all;
         /** The program which has it was cancelled, or its LOCAL-STORAGE is gone after a call. */
         private boolean gone;
+        /** An EXTERNAL record, of which a program can have a shorter view. */
+        private boolean external;
         private final int size;
 
         /** Storage of so many characters, all spaces. */
@@ -4322,6 +4325,7 @@ final class Cobol {
          */
         final void pointTo(long address) {
             this.address = address;
+            pieceFirst = -1;
             Addresses.Piece piece = address == 0 ? null : Addresses.at(address);
             nowhere = address != 0 && piece == null;
             of = piece == null ? null : piece.root();
@@ -4429,23 +4433,15 @@ final class Cobol {
 
         /** All of it. */
         final String text() {
-            int at = 0;
-            Area a = this;
-            for (; a.of != null; a = a.of) {
-                at += a.start;
-            }
             checkUnknown(this);
-            return new String(storage(a).all, at, size);
+            int at = offset();
+            return new String(characters(at, size), at, size);
         }
 
         /** All of it, also what is not known, as the interpreter reads the text of a dynamic statement. */
         final String rawText() {
-            int at = 0;
-            Area a = this;
-            for (; a.of != null; a = a.of) {
-                at += a.start;
-            }
-            return new String(storage(a).all, at, size);
+            int at = offset();
+            return new String(characters(at, size), at, size);
         }
 
         final void set(String text) {
@@ -4482,6 +4478,31 @@ final class Cobol {
             Addresses.forget(this);
         }
 
+        /**
+         * The characters of the storage which this is in, for `size` of them from `at` on: those have to be there, and in the
+         * piece of storage which a parameter got, which can end before the storage does.
+         */
+        private char[] characters(int at, int size) {
+            int first = 0;
+            long end = Long.MAX_VALUE;
+            Area a = this;
+            for (; a.of != null; a = a.of) {
+                if (a.pieceFirst >= 0 && (long) a.pieceFirst + a.pieceSize < end) {
+                    first = a.pieceFirst;
+                    end = (long) a.pieceFirst + a.pieceSize;
+                }
+            }
+            char[] all = storage(a).all;
+            if (all.length < end) {
+                first = 0;
+                end = all.length;
+            }
+            if (at < 0 || (long) at + size > end) {
+                throw new IllegalStateException("a record is used up to byte " + ((long) at + size - first) + " of its storage, which has only " + (end - first) + " bytes");
+            }
+            return all;
+        }
+
         private static Area storage(Area root) {
             if (root.nowhere) {
                 throw new IllegalStateException("a record is used, but its address is not that of any storage, or of storage which is gone");
@@ -4502,7 +4523,8 @@ final class Cobol {
             for (; a.of != null; a = a.of) {
                 at += a.start;
             }
-            pad(text, size).getChars(0, size, storage(a).all, at);
+            char[] there = characters(at, size);
+            pad(text, size).getChars(0, size, there, at);
             defines(a.all, at, at + size);
         }
     }
@@ -4631,8 +4653,11 @@ final class Cobol {
             return address;
         }
 
-        /** The address of a piece of storage. */
+        /** The address of a piece of storage. That of an EXTERNAL record is all of it, however short the view of the program is. */
         static long give(Area root, int start, int size) {
+            if (root.external) {
+                size = root.size - start;
+            }
             Key key = new Key(root, start);
             Long known = given.get(key);
             if (known != null) {
@@ -4733,19 +4758,76 @@ final class Cobol {
         return area.rootArea();
     }
 
-    /** Where the piece of storage of a parameter starts. */
-    static int pieceFirst(Area parameter) {
-        return parameter.pieceFirst();
+    /** Where the piece of storage of a parameter starts, or that which the address of a record is in: -1 if there is none. */
+    static int pieceFirst(Area record) {
+        Addresses.Piece piece = record.address() == 0 ? null : Addresses.at(record.address());
+        return piece == null ? record.pieceFirst() : piece.start();
     }
 
-    /** The size of the piece of storage of a parameter. */
-    static int pieceSize(Area parameter) {
-        return parameter.pieceSize();
+    /** The size of that piece of storage. */
+    static int pieceSize(Area record) {
+        Addresses.Piece piece = record.address() == 0 ? null : Addresses.at(record.address());
+        return piece == null ? record.pieceSize() : piece.size();
     }
 
     /** The parameter is the storage of another area, which is in this piece of storage. */
     static void shareWith(Area parameter, Area other, int first, int size) {
         parameter.shareWith(other, first, size);
+    }
+
+    /**
+     * The same for a parameter with OCCURS UNBOUNDED, which has no size of its own: what is in the piece from there on is
+     * its storage, and {@link #reachUnbounded} finds what goes beyond it.
+     */
+    static void shareUnbounded(Area parameter, Area other, int first, int size) {
+        parameter.of = other;
+        parameter.pieceFirst = first;
+        parameter.pieceSize = size;
+    }
+
+    /**
+     * Before a statement which uses `length` bytes from `from` on in the area of the place `name` of a record with OCCURS
+     * UNBOUNDED: ends the run if they are not in the storage of the argument, or in that from the address of the record on, as
+     * the interpreter does (`range_at`: `beyond_parameter`, `beyond_address`). A record without storage is found where it is used.
+     */
+    static boolean reachUnbounded(Area area, int from, int length, Area record, String name) {
+        long last = (long) area.offset() - record.offset() + from - 1 + length;
+        if (record.address() != 0) {
+            Addresses.Piece piece = Addresses.at(record.address());
+            long there = piece == null ? Long.MAX_VALUE : piece.size() - (record.address() - piece.first());
+            if (last > there) {
+                throw new IllegalStateException(name + " goes up to byte " + last + ", but there are only " + there + " bytes from the address of its record on");
+            }
+            return true;
+        }
+        long there = record.pieceFirst < 0 ? Long.MAX_VALUE : (long) record.pieceFirst + record.pieceSize - record.offset();
+        if (last > there) {
+            throw new IllegalStateException(name + " goes up to byte " + last + ", but the program was called with something of " + there + " bytes");
+        }
+        return true;
+    }
+
+    /** The same for all of an area. */
+    static boolean reachUnbounded(Area area, Area record, String name) {
+        return reachUnbounded(area, 1, area.size, record, name);
+    }
+
+    /** The first `length` bytes of a group whose length depends on a count, which can be none: its storage need not have more. */
+    static Area inUse(Area group, int length) {
+        return new Area(length, group, 0);
+    }
+
+    /** A part of the bytes in use of such a group. */
+    static Area partInUse(Area group, int used, int start, int length) {
+        checkPart(used, start, length);
+        return new Area(length, group, start - 1);
+    }
+
+    /** Another text in the bytes in use of such a group, if there are any. */
+    static void setInUse(Area group, int length, String text) {
+        if (length != 0) {
+            inUse(group, length).set(text);
+        }
     }
 
     static Area copyAt(String key, int size, String text) {

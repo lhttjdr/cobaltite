@@ -600,3 +600,24 @@ fn chng_to_a_destination_which_is_not_ascii() {
     let source = program(data, linkage, "", "ENTRY 'DLITCBL' USING IOPCB ALTPCB.\nCALL 'CBLTDLI' USING CHNG ALTPCB DEST\nGOBACK.");
     fails(toml, &source, "not supported: CHNG to the destination X'FF', whose bytes are not ASCII, which the names of IMS are");
 }
+
+/// A group with OCCURS UNBOUNDED and the number of its occurrences in it, into which EXEC DLI puts something: for Micro Focus no page
+/// tells its length (HRLHLHPDF40F), which is the point URR069. IBM has it (Enterprise COBOL 6.5 Language Reference, p. 210).
+#[test]
+fn unbounded_groups_which_commands_fill_hrlhlhpdf40f() {
+    let (ibm, mf) = (cobaltite_semantics::Dialect::Ibm, cobaltite_semantics::Dialect::MicroFocus);
+    let linkage = "01 L. 03 N PIC 9. 03 E PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON N.";
+    let source = |command: &str| program("01 R PIC X(12) VALUE '3ABCDE'.", linkage, "", &format!("SET ADDRESS OF L TO ADDRESS OF R.\n{command}\nGOBACK."));
+    for command in ["DLI{GU USING PCB(1) SEGMENT(CUST) INTO(L)}", "DLI{GN USING PCB(1) KEYFEEDBACK(L) SEGMENT(CUST) INTO(AREA)}"] {
+        let source = source(command);
+        let errors = lowered_at(&source, mf, &[]).map(|_| ()).unwrap_err();
+        let expected = "changing L, which has OCCURS UNBOUNDED and the number of its occurrences in it (URR069 ";
+        assert!(errors.iter().any(|e| e.contains(expected)), "{errors:?}\n{source}");
+        for lowered in [lowered_at(&source, mf, &["URR069=unguaranteed"]), lowered_at(&source, ibm, &[])] {
+            assert!(lowered.is_ok(), "{:?}\n{source}", lowered.err());
+        }
+    }
+    // Nothing is put into this one.
+    let sent = source("DLI{REPL USING PCB(1) SEGMENT(CUST) FROM(L)}");
+    assert!(lowered_at(&sent, mf, &[]).is_ok(), "{:?}\n{sent}", lowered_at(&sent, mf, &[]).err());
+}

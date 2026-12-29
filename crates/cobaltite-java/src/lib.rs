@@ -311,6 +311,18 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
                     };
                     errors.extend(syntax::error::<()>(&program.node, format!("not supported in Java: {what}")).err());
                 }
+                // INVOKE has its own way to pass items, which has no storage without a size.
+                for (program, l) in m.programs.iter().filter(|p| !p.is_prototype()).zip(&programs) {
+                    let is_unbounded = |p: &ir::Place| p.item.is_some_and(|i| program.is_unbounded_group(i));
+                    let invokes = |b: &ir::Block| match &b.end {
+                        ir::End::Invoke(i) => i.cobol.iter().flatten().any(|a| is_unbounded(&a.place)) || i.arguments.iter().any(|a| is_unbounded(&a.place)),
+                        _ => false,
+                    };
+                    let has_table = program.items.iter().any(|i| i.occurs.is_some_and(|o| o.unbounded));
+                    if has_table && (matches!(l.unit, ir::Unit::Method(_)) || l.blocks.iter().any(invokes)) {
+                        errors.extend(syntax::error::<()>(&program.node, "not supported in Java: OCCURS UNBOUNDED in a method, or in a group which INVOKE passes; run and compile have it").err());
+                    }
+                }
                 lowered.push(programs);
             }
             Err(e) => errors.extend(e),

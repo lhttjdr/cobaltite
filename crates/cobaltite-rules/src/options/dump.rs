@@ -214,7 +214,7 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         name platform name_length assign_to_items assign_defines_items assign_devices implicit_items keys_qualified_by_file rename_records reserved_words
         warns_after_constant_conditions add_to_types micro_focus_types compute_addresses numeric_arguments
         null_arguments moves comparisons move_decimal_literals move_spaces_to_edited numbers_for_edited
-        string_computational constant_logic constant_powers_and_bits hp_octal_literals stop_run_number computed_subscripts sort_table_by_indexes restricts_sort_places unspecified
+        string_computational constant_logic constant_powers_and_bits hp_octal_literals stop_run_number computed_subscripts sort_table_by_indexes restricts_sort_places unbounded_receiver has_occurs_unbounded byte_length_takes_unbounded length_of_element_alone unspecified
         ; without syntax own_release layers storage words provided run known
     );
     write_parts!(

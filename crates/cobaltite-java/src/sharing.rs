@@ -54,7 +54,7 @@ pub(crate) struct Sharing {
     pub areas: Vec<HashSet<ItemId>>,
     /// The numbers of the parameters of each program whose address is used: by ADDRESS OF,
     /// or as they are passed on to one whose address the program called uses. They are the
-    /// storage of the argument, which has the address.
+    /// storage of the argument, which has the address. Also those with OCCURS UNBOUNDED, and those which get such a group.
     pub addressed: Vec<HashSet<usize>>,
     /// The numbers of the parameters of each program which are where a pointer says, as the
     /// program gets the address of the argument.
@@ -261,6 +261,19 @@ impl World<'_> {
             for (o, _) in lowered.blocks.iter().flat_map(|b| &b.operations) {
                 if let Operation::Point { at: ir::Address::Of(Place { area: Area::Parameter(n), .. }), .. } = o {
                     addressed[i].insert(*n);
+                }
+            }
+        }
+        // One with OCCURS UNBOUNDED has no size of its own: it is the storage of its argument, with the size of that. So is
+        // one which gets such a group.
+        for (i, (p, lowered)) in all.iter().enumerate() {
+            let is_unbounded = |n: &usize| parameter_of(p, lowered, *n).is_some_and(|r| p.is_unbounded_group(r));
+            addressed[i].extend((0..lowered.parameters.len()).filter(is_unbounded));
+            for b in &lowered.blocks {
+                let End::Call { program: name, arguments, .. } = &b.end else { continue };
+                let given: Vec<usize> = arguments.iter().enumerate().filter(|(_, a)| a.place.item.is_some_and(|i| p.is_unbounded_group(i))).map(|(n, _)| n).collect();
+                for id in self.programs_called(i, name) {
+                    addressed[id].extend(given.iter().copied().filter(|&n| n < all[id].1.parameters.len()));
                 }
             }
         }

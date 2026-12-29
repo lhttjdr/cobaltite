@@ -1077,3 +1077,45 @@ fn description_without_sql_files_or_stop_docs_using_input() {
     assert!(shown.starts_with("FAILED") && shown.contains("tick is not taken by a program translated to Java"), "Java shows {shown}");
     let _ = std::fs::remove_dir_all(&folder);
 }
+
+/// A parameter with OCCURS UNBOUNDED ends where its argument does, a shorter view of a longer EXTERNAL record (cobc 3.2 takes one):
+/// STRING, which need not get to all its operands, does not read what is behind it either.
+#[test]
+fn unbounded_tables_end_with_the_view_of_an_external_record() {
+    let main = main_program("UNBX", "01 X PIC X(12) EXTERNAL.", "MOVE '3ABCDEFGHIJK' TO X. CALL 'UNBY'. STOP RUN.");
+    let view = main_program("UNBY", "01 X PIC X(6) EXTERNAL.", "CALL 'UNBZ' USING X. GOBACK.");
+    let sub = subprogram("UNBZ", "01 W PIC X(4).", "01 L.\n 03 N PIC 9.\n 03 E PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON N.", "L",
+        "DISPLAY L. STRING E(9) DELIMITED BY SIZE INTO W. DISPLAY W. GOBACK.");
+    let all = [main, view, sub];
+    assert_eq!(common::interpreted_by(&all, Dialect::GnuCobol).lines().next(), Some("3ABC"));
+    let interpreted = common::interpreted_failure(&all, Dialect::GnuCobol);
+    assert!(interpreted.contains("E goes up to byte 10, but the program was called with something of 6 bytes"), "{interpreted}");
+    let failures = java_failures("unbounded-external-view", &[all.to_vec()], Dialect::GnuCobol);
+    assert!(failures.contains("a record is used up to byte 10 of its storage, which has only 6 bytes"), "{failures}");
+}
+
+/// Tables with a greatest number of occurrences, and other parameters whose address is used, end where they did: a parameter
+/// is within its argument, also in a shorter view of an EXTERNAL record, in an occurrence of an EXTERNAL record with OCCURS
+/// (HRLHLHPDF40F), and at an address which a program with a shorter view gave: the storage is that of the whole record.
+#[test]
+fn other_parameters_have_all_of_their_argument_in_external_records() {
+    let main = main_program("ORDX", "01 X PIC X(12) EXTERNAL.", "MOVE 'ABCDEFGHIJKL' TO X. CALL 'ORDY'. DISPLAY X. STOP RUN.");
+    let view = main_program("ORDY", "01 X PIC X(6) EXTERNAL.", "CALL 'ORDZ' USING X. GOBACK.");
+    let sub = subprogram("ORDZ", "01 P POINTER.\n01 W PIC X(4).", "01 L.\n 03 E PIC X OCCURS 6.\n01 M PIC X(6).", "L",
+        "SET P TO ADDRESS OF L. SET ADDRESS OF M TO P. STRING E(5) E(6) DELIMITED BY SIZE INTO W. DISPLAY W '/' M. MOVE 'z' TO E(6). GOBACK.");
+    let shorter = [main, view, sub];
+    assert_eq!(common::interpreted_by(&shorter, Dialect::GnuCobol), "EF  /ABCDEF\nABCDEzGHIJKL\n");
+    let main = main_program("ADRX", "01 X PIC X(12) EXTERNAL.\n01 P POINTER.\n01 N PIC 99 VALUE 9.\nLINKAGE SECTION.\n01 L PIC X(12).\n01 U.\n 03 E PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON N.",
+        "MOVE 'ABCDEFGHIJKL' TO X. CALL 'ADRY' USING P. SET ADDRESS OF L TO P. SET ADDRESS OF U TO P. DISPLAY U. CALL 'ADRZ' USING L. DISPLAY X. STOP RUN.");
+    let gives = subprogram("ADRY", "01 X PIC X(6) EXTERNAL.", "01 P POINTER.", "P", "SET P TO ADDRESS OF X. GOBACK.");
+    let sub = subprogram("ADRZ", "01 Q POINTER.", "01 L PIC X(12).", "L", "SET Q TO ADDRESS OF L. DISPLAY L. MOVE 'z' TO L(12:1). GOBACK.");
+    let address = [main, gives, sub];
+    assert_eq!(common::interpreted_by(&address, Dialect::GnuCobol), "ABCDEFGHI\nABCDEFGHIJKL\nABCDEFGHIJKz\n");
+    common::check_groups_by("external-views", &[shorter.to_vec(), address.to_vec()], &[], Dialect::GnuCobol);
+    let main = main_program("OCCX", "01 X PIC X(4) OCCURS 3 EXTERNAL.", "MOVE 'ABCD' TO X(1). MOVE 'EFGH' TO X(2). MOVE 'IJKL' TO X(3). CALL 'OCCY' USING X(3). DISPLAY X(1) X(2) X(3). STOP RUN.");
+    let sub = subprogram("OCCY", "01 P POINTER.", "01 L PIC X(4).\n01 M PIC X(4).", "L", "SET P TO ADDRESS OF L. SET ADDRESS OF M TO P. DISPLAY L M. MOVE 'zz' TO M. GOBACK.");
+    // Without it each CALL unlinks the records which are no parameters (HRCDRHCDIR6S), which Java does not have.
+    let occurs = [main, sub].map(|p| format!("$SET STICKY-LINKAGE\"2\"\n{p}"));
+    assert_eq!(common::interpreted_by(&occurs, Dialect::MicroFocus), "IJKLIJKL\nABCDEFGHzz  \n");
+    common::check_groups_by("external-occurrences", &[occurs.to_vec()], &[], Dialect::MicroFocus);
+}

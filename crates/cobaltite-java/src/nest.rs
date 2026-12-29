@@ -103,6 +103,16 @@ impl Program {
         self.own_items.contains(&item)
     }
 
+    /// See `sem::Program::is_unbounded_group`.
+    pub fn is_unbounded_group(&self, item: sem::ItemId) -> bool {
+        sem::is_unbounded_group(&self.items, item)
+    }
+
+    /// See `sem::Program::most_occurrences`.
+    pub fn most_occurrences(&self, item: sem::ItemId) -> Option<u64> {
+        self.items[item].most_occurrences()
+    }
+
     /// Whether this item is a binary one whose bytes can hold more than its PICTURE.
     pub fn is_filled(&self, item: sem::ItemId) -> bool {
         self.filled.borrow().contains(&crate::data::description_of(self, item))

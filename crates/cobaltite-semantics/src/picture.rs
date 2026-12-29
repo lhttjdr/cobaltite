@@ -91,7 +91,7 @@ impl Default for PictureSettings {
 }
 
 /// Longest string we are willing to expand; far beyond any compiler limit.
-const MAX_POSITIONS: usize = 1 << 28;
+const MAX_POSITIONS: usize = 999_999_999;
 
 impl Picture {
     pub fn parse(text: &str, settings: &PictureSettings) -> Result<Picture, String> {

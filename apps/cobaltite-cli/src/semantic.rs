@@ -227,9 +227,17 @@ pub fn layout(p: &Program) -> String {
         let (offset, length, occurs) = match item.layout {
             None => ("?".into(), "?".into(), String::new()),
             Some(l) => (
-                format!("{}{}{}", l.offset, if l.moves { "~" } else { "" }, if l.assumed { "!" } else { "" }),
-                l.size.to_string(),
-                if item.occurs.is_some() { l.occurrences.to_string() } else { String::new() },
+                // After OCCURS UNBOUNDED no place is the last one, and a group with it has no greatest length.
+                match p.is_after_unbounded(id) {
+                    true => "*".into(),
+                    false => format!("{}{}{}", l.offset, if l.moves { "~" } else { "" }, if l.assumed { "!" } else { "" }),
+                },
+                if p.is_unbounded_group(id) { "*".into() } else { l.size.to_string() },
+                match item.occurs {
+                    Some(o) if o.unbounded => "*".into(),
+                    Some(_) => l.occurrences.to_string(),
+                    None => String::new(),
+                },
             ),
         };
         let name = item.name.as_deref().unwrap_or("FILLER");

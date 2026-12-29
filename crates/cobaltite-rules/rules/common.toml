@@ -60,6 +60,13 @@ stop-run-number = false
 computed-subscripts = "none"
 sort-table-by-indexes = false
 sort-places = "any"
+# A group with OCCURS UNBOUNDED which receives something, with the number of its occurrences in it.
+unbounded-receiver = "not-told"
+# OCCURS UNBOUNDED: whether there is such a clause, and whether BYTE-LENGTH takes a group with it, as LENGTH does.
+occurs-unbounded = false
+unbounded-byte-length = false
+# LENGTH OF an element of a table without its subscripts: the length of one occurrence.
+length-of-element-alone = false
 
 # What can be moved to what. Those on which IBM and GnuCOBOL differ are left out, and
 # those with pointers, which are numbers elsewhere.

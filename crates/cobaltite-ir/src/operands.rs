@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::{AfterTable, ComputedSubscripts, InitializeDepending};
+use cobaltite_rules::{AfterTable, ComputedSubscripts, InitializeDepending, UnboundedReceiver};
 use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr};
 use cobaltite_semantics::{Definition, ProgramId, Target};
 
@@ -254,8 +254,36 @@ impl Lowerer<'_> {
         self.received(self.changeable(node)?, node)
     }
 
+    /// Refuses a group with OCCURS UNBOUNDED as a receiver if the number of its occurrences is in it and no page tells its length
+    /// then. Also for the areas of EXEC CICS and EXEC DLI which get something.
+    pub(crate) fn unbounded_received(&self, place: &Place, node: &Tree) -> Result<()> {
+        if !self.is_unbounded_group(place) {
+            return Ok(());
+        }
+        let mut inside = Vec::new();
+        place.cut.iter().for_each(|c| c.are_inside(&mut inside));
+        place.slides.iter().flat_map(|s| &s.size).for_each(|c| c.are_inside(&mut inside));
+        if !inside.contains(&true) {
+            return Ok(());
+        }
+        let changed = format!("not supported: changing {}, which has OCCURS UNBOUNDED and the number of its occurrences in it", place.name);
+        match self.program.settings.rules.unbounded_receiver {
+            Some(UnboundedReceiver::ActualLength) => Ok(()),
+            Some(UnboundedReceiver::BeyondStorage) => error(node, format!("{changed}: cobc 3.2 writes behind its storage")),
+            // [MF] A receiver has the maximum length then (HRLHLHPDF40F), and this one has none.
+            Some(UnboundedReceiver::NotTold) | None => match self.decide("URR069", &changed) {
+                Ok(_) => Ok(()),
+                Err(text) => error(node, text),
+            },
+        }
+    }
+
     /// `place` as a receiver: see [`Self::target`]. Also for the record which WRITE, REWRITE and RELEASE get by FROM.
     pub(crate) fn received(&self, mut place: Place, node: &Tree) -> Result<Place> {
+        if self.is_unbounded_group(&place) {
+            self.unbounded_received(&place, node)?;
+            return Ok(place);
+        }
         if self.after_table() == Some(AfterTable::MovesAsGnuCobol) {
             return Ok(place);
         }
@@ -347,6 +375,9 @@ impl Lowerer<'_> {
             InitializeDepending::AsReceiver if has_odoslide => {
                 let place = format!("not supported: INITIALIZE of {name}, which has an OCCURS DEPENDING ON, with ODOSLIDE");
                 self.decide("URR059", &place).map(|_| ()).or_else(|text| error(node, text))
+            }
+            _ if owner.program.is_unbounded_group(item) => {
+                error(node, format!("not supported: INITIALIZE of {name}, a group with OCCURS UNBOUNDED, which has no maximum number of occurrences"))
             }
             _ => Ok(()),
         }

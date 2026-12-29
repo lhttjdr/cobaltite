@@ -235,6 +235,7 @@ impl<'a> Translator<'a> {
         }
         self.given_before(s);
         self.reach_before(s)?;
+        self.unbounded_before(s)?;
         self.undefined_before(s)?;
         self.unknown_before(s)?;
         self.section_functions(s)?;

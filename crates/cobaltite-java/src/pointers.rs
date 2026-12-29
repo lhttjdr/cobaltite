@@ -93,8 +93,13 @@ impl<'a> Translator<'a> {
         if let Some(area) = self.shared_parameter_area(record) {
             return Ok((format!("Cobol.pieceFirst({area})"), format!("Cobol.pieceSize({area})")));
         }
+        // The piece which the address of the record is in.
+        if self.based_records().contains(&record) {
+            let area = self.area_name(record)?;
+            return Ok((format!("Cobol.pieceFirst({area})"), format!("Cobol.pieceSize({area})")));
+        }
         let name = self.program.items[item].name.clone().unwrap_or_default();
-        let first = self.fields.areas.with(record).map(|a| a.first).filter(|_| !self.based_records().contains(&record) && !self.is_parameter(record));
+        let first = self.fields.areas.with(record).map(|a| a.first).filter(|_| !self.is_parameter(record));
         let Some((first, (before, size))) = first.and_then(|f| Some((f, self.piece_of(f)?))) else {
             return self.no(format!("passing {name} to a parameter whose address is used, as it is not known which storage it is in"));
         };
@@ -136,7 +141,7 @@ impl<'a> Translator<'a> {
     }
 
     /// The field of the `Cobol.Area` of a record.
-    fn area_name(&mut self, record: ItemId) -> Result<String> {
+    pub(crate) fn area_name(&mut self, record: ItemId) -> Result<String> {
         match self.fields.areas.with(record) {
             Some(a) => Ok(a.name.clone()),
             None => {
@@ -156,7 +161,8 @@ impl<'a> Translator<'a> {
         let Some(base) = self.fields.base_of(area) else {
             // An EXTERNAL record is a piece of its own.
             let i = &self.program.items[area];
-            return i.external.then(|| (0, size_of(i)));
+            // With OCCURS all its occurrences are in it.
+            return i.external.then(|| (0, i.layout.map_or(0, |l| l.total() as usize)));
         };
         let r = self.ir.records.iter().find(|r| r.contains(&base))?;
         Some((base - r.start, r.len()))

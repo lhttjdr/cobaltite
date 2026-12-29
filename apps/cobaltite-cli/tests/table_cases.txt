@@ -4798,7 +4798,7 @@ goback.
 3311211121211112
 2111
 === table-190 occ-unbounded: OCCURS UNBOUNDED in the LINKAGE SECTION, a parameter (HRLHLHPDF40F)
---- status 0 dialect MF run wrong compiled wrong java wrong check wrong graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -4823,7 +4823,7 @@ end program S.
 C
 4
 === table-191 occ-unbounded-address: the same with SET ADDRESS OF (HRLHLHPDF40F)
---- status 0 dialect MF run wrong compiled wrong java wrong check wrong graph yes
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
 identification division.
 program-id. M.
 data division.
@@ -10420,3 +10420,1337 @@ sort s ascending k using a giving o display "NOT HERE" stop run.
 D
 --- told
 after the USE procedure for O came to its end
+=== table-454 unb-3.0: the first release with OCCURS UNBOUNDED: 3.0 (HRLHLHPDF40F)
+--- status 0 dialect MF:VC-3.0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display e(3)
+goback.
+--- out
+C
+=== table-455 unb-2.3: a release before it: 2.3 Update 2 (HRLHLHPDF40F of ED 2.3 U2 has no UNBOUNDED)
+--- status stops dialect MF:VC-2.3-U2 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display "A" display e(3)
+goback.
+--- out
+--- told
+E has OCCURS UNBOUNDED, which this dialect or release does not have
+=== table-456 unb-default-least: OCCURS UNBOUNDED without integer-1, the number of occurrences outside the group (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 03 h pic x occurs unbounded depending on cnt.
+procedure division.
+set address of g to address of r
+display g if length of g = 4 display "4" end-if move 2 to cnt display g
+goback.
+--- out
+3ABC
+4
+3A
+=== table-457 unb-zero: the number 0 for 1 TO UNBOUNDED (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+move 0 to n if length of l = 1 display "1" end-if display l
+goback.
+--- out
+1
+0
+=== table-458 unb-sender: a group with OCCURS UNBOUNDED as a sender, the number in it (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+move l to x display x "." if l = "3ABC" display "EQ" end-if
+goback.
+--- out
+3ABC  .
+EQ
+=== table-459 unb-receiver-outside: such a group as a receiver, the number outside it: up to the number (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 03 h pic x occurs unbounded depending on cnt.
+procedure division.
+set address of g to address of r
+move "xy" to g display r(1:6)
+goback.
+--- out
+xy  DE
+=== table-460 unb-receiver-inside: such a group as a receiver, the number in it (HRLHLHPDF40F gives a receiver its maximum length, which an unbounded group does not have)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display "A" move "2zz" to l
+goback.
+--- out
+--- told
+changing L, which has OCCURS UNBOUNDED and the number of its occurrences in it (URR069 unspecified.run.unbounded-receiver-mf
+=== table-461 unb-search: SEARCH ends at the number of occurrences (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+set i to 1 search e at end display "NONE" when e(i) = "D" display "D" end-search
+set i to 1 search e at end display "NONE" when e(i) = "C" display "C" end-search
+goback.
+--- out
+NONE
+C
+=== table-462 unb-sort: SORT of a table with OCCURS UNBOUNDED (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+sort e descending display l display r(1:6)
+goback.
+--- out
+3CBA
+3CBADE
+=== table-463 unb-all: the subscript ALL as the argument of a function (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+move "3123" to r if function sum(function numval(e(1)) function numval(e(3))) = 4 display "4" end-if display function max(e(all))
+goback.
+--- out
+4
+3
+=== table-464 unb-length: FUNCTION LENGTH of such a group (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+if function length(l) = 4 display "4" end-if
+goback.
+--- out
+4
+=== table-465 unb-function: such a group as the argument of another function (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display "A" display function upper-case(l)
+goback.
+--- out
+--- told
+L cannot be an argument of FUNCTION UPPER-CASE
+=== table-466 unb-byte-length: such a group as the argument of BYTE-LENGTH (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display "A" display function byte-length(l)
+goback.
+--- out
+--- told
+L cannot be an argument of FUNCTION BYTE-LENGTH
+=== table-467 unb-content: such a group BY CONTENT in CALL (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display "A" call "T" using by content l
+goback.
+end program S.
+--- out
+--- told
+L cannot be passed BY CONTENT
+=== table-468 unb-returning: such a group after RETURNING in the header (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division returning l.
+display "A"
+goback.
+--- out
+--- told
+L, which has OCCURS UNBOUNDED, cannot be after RETURNING in the header
+=== table-469 unb-passed-on: such a group passed on BY REFERENCE: all of its storage, whatever the number (HRLHLHPDF40F; HRLHLHPDF804)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+move 0 to n call "T" using l
+goback.
+end program S.
+identification division.
+program-id. T.
+data division.
+linkage section.
+01 a pic x(6).
+procedure division using a.
+move "5vwxyz" to a
+goback.
+end program T.
+--- out
+5vwxyz
+=== table-470 unb-beyond: an occurrence beyond the storage of the argument (HRLHLHPDF40F; the storage is that of the argument)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display e(3) display e(6)
+goback.
+end program S.
+--- out
+C
+--- told
+E goes up to byte 7, but the program was called with something of 6 bytes
+=== table-471 unb-group-beyond: a number with which the group is longer than the argument (HRLHLHPDF40F; the storage is that of the argument)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display e(3) move 9 to n display l
+goback.
+end program S.
+--- out
+C
+--- told
+L goes up to byte 10, but the program was called with something of 6 bytes
+=== table-472 unb-working: OCCURS UNBOUNDED in the WORKING-STORAGE SECTION (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+display "A"
+goback.
+--- out
+--- told
+E has OCCURS UNBOUNDED, which only an item of the LINKAGE SECTION can have
+=== table-473 unb-local: OCCURS UNBOUNDED in the LOCAL-STORAGE SECTION (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+local-storage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+display "A"
+goback.
+--- out
+--- told
+E has OCCURS UNBOUNDED, which only an item of the LINKAGE SECTION can have
+=== table-474 unb-allocate: such a group in ALLOCATE (GUID-EE81BF4C-1152-4654-A509-77E0C90B0444)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+display "A" allocate l
+goback.
+--- out
+--- told
+L cannot be in ALLOCATE, as it has OCCURS UNBOUNDED
+=== table-475 unb-json-parse: such a group in JSON PARSE (GUID-B0078DBA-1185-4A09-8A60-E9C9868569B0)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 03 h pic x occurs unbounded depending on cnt.
+procedure division.
+set address of g to address of r
+display "A" json parse r into g
+goback.
+--- out
+--- told
+G cannot be in JSON PARSE, as it has OCCURS UNBOUNDED
+=== table-476 unb-initialize: INITIALIZE of such a group: the maximum number of occurrences (HRLHLHPDF90B; HRLHLHPDF40F: there is no maximum)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 03 h pic x occurs unbounded depending on cnt.
+procedure division.
+set address of g to address of r
+display "A" initialize g
+goback.
+--- out
+--- told
+INITIALIZE of G, a group with OCCURS UNBOUNDED, which has no maximum number of occurrences
+=== table-477 unb-initialize-one: INITIALIZE of one occurrence (HRLHLHPDF90B)
+--- status 0 dialect MF:VC-6.0 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+initialize e(2) display l
+goback.
+--- out
+3A C
+=== table-478 unb-two: two tables with OCCURS UNBOUNDED under NOODOSLIDE, the default (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 02 b pic x occurs 1 to unbounded depending on k.
+ 02 c pic 99 occurs 1 to unbounded depending on cnt.
+procedure division.
+move "AB12345678" to r move 2 to k
+set address of g to address of r display "A" display g display c(3) if length of g = 10 display "10" end-if
+goback.
+--- out
+--- told
+something follows a table with OCCURS UNBOUNDED
+=== table-479 unb-two-odoslide: the same with ODOSLIDE (HRLHLHPDF40F, HRCDRHCDIR4N)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+$SET ODOSLIDE SOURCEFORMAT"FREE"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 02 b pic x occurs 1 to unbounded depending on k.
+ 02 c pic 99 occurs 1 to unbounded depending on cnt.
+procedure division.
+move "AB12345678" to r move 2 to k
+set address of g to address of r display g display c(3) if length of g = 10 display "10" end-if
+goback.
+--- out
+AB12345678
+56
+10
+=== table-480 unb-nested: a table with OCCURS UNBOUNDED in another table: not yet (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 t occurs 2.
+  05 e pic x occurs 1 to unbounded depending on cnt.
+procedure division.
+set address of l to address of r
+display "A" display e(1 1)
+goback.
+--- out
+--- told
+E, a table with OCCURS UNBOUNDED which is in another table
+=== table-481 unb-xml: such a group in XML PARSE: not yet (HRLHLHPDF40F)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 03 h pic x occurs unbounded depending on cnt.
+procedure division.
+set address of g to address of r
+display "A" xml parse g processing procedure p1
+goback.
+p1.
+display xml-event.
+--- out
+--- told
+XML PARSE of G, which has OCCURS UNBOUNDED
+=== table-482 unb-ibm: IBM: a parameter with OCCURS UNBOUNDED (p. 209 (Enterprise COBOL 6.5 Language Reference))
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display e(3) if length of l = 4 display "4" end-if
+goback.
+end program S.
+--- out
+C
+4
+3ABCDE
+=== table-483 unb-ibm-4.2: IBM: a release before 5.1 (Enterprise COBOL 4.2 Language Reference has no UNBOUNDED)
+--- status stops dialect IBM:4.2 run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display "A" display e(3)
+goback.
+--- out
+=== table-484 unb-ibm-receiver: IBM: such a group as a receiver with the number in it has the actual length (p. 210 (Enterprise COBOL 6.5 Language Reference))
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+move "2zzzzz" to l display r(1:6)
+goback.
+--- out
+2zzzDE
+=== table-485 unb-ibm-two: IBM: two tables with OCCURS UNBOUNDED, the second behind the first (p. 96 (Enterprise COBOL 6.5 Programming Guide))
+--- status 0 dialect IBM run yes compiled yes java no check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 02 b pic x occurs 1 to unbounded depending on k.
+ 02 c pic 99 occurs 1 to unbounded depending on cnt.
+procedure division.
+move "AB12345678" to r move 2 to k
+set address of g to address of r display g display c(3) if length of g = 10 display "10" end-if
+goback.
+--- out
+AB12345678
+56
+10
+=== table-486 unb-ibm-example: IBM: a table which grows and shrinks with ALLOCATE and FREE (p. 324 (Enterprise COBOL 6.5 Language Reference))
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 k pic 9(4) comp.
+01 num pic 9(4) comp.
+01 move-size pic 9(4) comp.
+01 ptr pointer.
+01 siz pic 9(4) comp.
+01 old-ptr pointer.
+01 old-size pic 9(4) comp.
+linkage section.
+01 vargrp.
+ 02 vartab-bound pic 9(4) comp.
+ 02 vartab-group.
+  03 vartab occurs 1 to unbounded depending on vartab-bound.
+   04 t1 pic 9(4).
+   04 t2 pic x(8).
+   04 t3 pic 9(4) comp.
+01 vargrp-old pic x(999999999).
+procedure division.
+main-line.
+compute num = 20 perform get-it
+compute t1(12) = 9999 move "HI MOM" to t2(17) move "END-VGRP" to t2(20)
+compute num = 30 perform get-more
+display t1(12) t2(17) t2(20) siz
+compute num = 17 perform get-more
+display t1(12) t2(17) siz
+goback.
+get-it.
+compute siz = length of vartab-bound + length of vartab * num
+allocate siz characters initialized returning ptr
+set address of vargrp to ptr move num to vartab-bound.
+get-more.
+set old-ptr to ptr compute old-size = siz perform get-it
+if old-size < siz move old-size to move-size else move siz to move-size end-if
+set address of vargrp-old to old-ptr
+move vargrp-old(1:move-size) to vargrp(1:move-size)
+set address of vargrp-old to null
+move num to vartab-bound free old-ptr.
+--- out
+9999HI MOM  END-VGRP0422
+9999HI MOM  0240
+=== table-487 unb-ibm-byte-length: IBM: BYTE-LENGTH of such a group (p. 547 (Enterprise COBOL 6.5 Language Reference))
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+if function byte-length(l) = 4 display "4" end-if
+goback.
+--- out
+4
+=== table-488 unb-ibm-content: IBM: such a group BY CONTENT in CALL (p. 330 (Enterprise COBOL 6.5 Language Reference))
+--- status stops dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display "A" call "T" using by content l
+goback.
+end program S.
+--- out
+--- told
+L cannot be passed BY CONTENT
+=== table-489 unb-ibm-initialize: IBM: INITIALIZE of such a group (p. 360 (Enterprise COBOL 6.5 Language Reference))
+--- status stops dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 03 h pic x occurs unbounded depending on cnt.
+procedure division.
+set address of g to address of r
+display "A" initialize g
+goback.
+--- out
+--- told
+INITIALIZE cannot be used for G
+=== table-490 unb-gc: GnuCOBOL: a parameter with OCCURS UNBOUNDED (cobc 3.2)
+--- status 0 dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display e(3) if length of l = 4 display "4" end-if move l to x display x "."
+goback.
+end program S.
+--- out
+C
+4
+3ABC  .
+3ABCDE
+=== table-491 unb-gc-receiver: GnuCOBOL: such a group as a receiver, the number in it (cobc 3.2 writes behind the last occurrence, as far as the sender goes)
+--- status stops dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display "A" move "2zz" to l
+goback.
+--- out
+--- told
+the number of its occurrences in it: cobc 3.2 writes behind its storage
+=== table-492 unb-gc-working: GnuCOBOL: OCCURS UNBOUNDED in the WORKING-STORAGE SECTION (cobc 3.2)
+--- status stops dialect GC run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+display "A"
+goback.
+--- out
+--- told
+E has OCCURS UNBOUNDED, which only an item of the LINKAGE SECTION can have
+=== table-493 unb-oldindex: an index of 2 bytes for a table with OCCURS UNBOUNDED, which can have more than 65535 occurrences (HRCDRHCDIR4P)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+$SET OLDINDEX SOURCEFORMAT"FREE"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display "A" set i to 3 display e(i)
+goback.
+--- out
+--- told
+the index I of a table of more than 65535, with OLDINDEX
+=== table-494 unb-oldindex-long: the same with occurrences so long that no more than 65535 fit into the greatest storage (HRCDRHCDIR4P)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+$SET OLDINDEX SOURCEFORMAT"FREE"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 03 a pic 9 value 2.
+ 03 b pic x(20000) value "A".
+ 03 c pic x(20000) value "C".
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x(20000) occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+set i to 2 display e(i)(1:1)
+goback.
+--- out
+C
+=== table-495 unb-call-returning: such a group after RETURNING of CALL (HRLHLHPDF620S007)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display "A" call "T" returning l
+goback.
+end program S.
+--- out
+--- told
+L after RETURNING, as it has OCCURS UNBOUNDED
+=== table-496 unb-address-beyond: an occurrence beyond the storage at the address of SET ADDRESS OF (HRLHLHPDF40F; the storage is that of the address)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+display e(3) display e(12)
+goback.
+--- out
+C
+--- told
+E goes up to byte 13, but there are only
+=== table-497 unb-allocate-beyond: an occurrence beyond the storage which ALLOCATE gave (GUID-EE81BF4C-1152-4654-A509-77E0C90B0444)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+allocate 4 characters returning p set address of l to p
+move 3 to n move "C" to e(3) display e(3) move "D" to e(4) display "X"
+goback.
+--- out
+C
+--- told
+E goes up to byte 5, but there are only 4 bytes
+=== table-498 unb-ibm-slack: IBM: SYNCHRONIZED in an occurrence, with slack bytes at its end (p. 238 (Enterprise COBOL 6.5 Language Reference))
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 03 a pic 99 comp value 2.
+ 03 b pic x(8) value "..A...B.".
+linkage section.
+01 l.
+ 03 n pic 99 comp.
+ 03 e occurs 1 to unbounded depending on n.
+  05 f pic 99 comp sync.
+  05 g pic x.
+procedure division.
+set address of l to address of r
+display g(1) g(2) if length of l = 10 display "10" end-if
+goback.
+--- out
+AB
+10
+=== table-499 length-element-alone: IBM: LENGTH OF an element of a table without subscripts: one occurrence (p. 23 (Enterprise COBOL 6.5 Language Reference))
+--- status 0 dialect IBM run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+ 03 e occurs 5.
+  05 f pic x(3).
+  05 g pic x occurs 2.
+procedure division.
+if length of e = 5 and length of f = 3 and length of g = 1 and length of t = 25 display "OK" end-if
+goback.
+--- out
+OK
+=== table-500 unb-content-in: an argument BY CONTENT for a parameter with OCCURS UNBOUNDED: a copy with the length of the argument (HRLHLHPDF40F, HRLHLHPDF804)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using by content r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display e(3) move "X" to e(1)
+goback.
+end program S.
+--- out
+C
+3ABCDE
+=== table-501 unb-and: AND leaves out an occurrence beyond the storage (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+move 5 to x if n < 3 and e(9) = "Z" display "Z" end-if if n = 3 and e(3) = "C" display "C" end-if
+goback.
+end program S.
+--- out
+C
+3ABCDE
+=== table-502 unb-until: a condition of PERFORM gets to an occurrence beyond the storage (HRLHLHPDF40F; the storage is that of the argument)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 k pic 9.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+move 1 to k perform until e(k) = "Z" display e(k) add 1 to k end-perform
+goback.
+end program S.
+--- out
+A
+B
+C
+D
+E
+--- told
+E goes up to byte 7, but the program was called with something of 6 bytes
+=== table-503 unb-zero-least: OCCURS 0 TO UNBOUNDED with no occurrence: the group has no character (HRLHLHPDF40F)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 g.
+ 03 h pic x occurs 0 to unbounded depending on cnt.
+procedure division.
+set address of g to address of r
+move 0 to cnt display "<" g ">" display r
+goback.
+--- out
+<>
+3ABCDE
+=== table-504 unb-part-beyond: a part of the group beyond the storage of the argument (HRLHLHPDF40F; the storage is that of the argument)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+procedure division.
+call "S" using r display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 x pic x(6).
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+move 9 to n display l(2:3) display l(5:4)
+goback.
+end program S.
+--- out
+ABC
+--- told
+L goes up to byte 8, but the program was called with something of 6 bytes
+=== table-505 unb-receiver-level: URR069 accepted: such a group as a receiver with the number in it has the actual length (HRLHLHPDF40F gives a receiver its maximum length, which an unbounded group does not have)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes level URR069=unguaranteed
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(12) value "3ABCDE".
+01 x pic x(6).
+01 cnt pic 9 value 4.
+01 k pic 9.
+01 p pointer.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n indexed i.
+procedure division.
+set address of l to address of r
+move "2zzzzz" to l display r(1:6)
+goback.
+--- out
+2zzzDE
+--- told
+URR069
+=== table-506 unb-address-passed: a group in the storage of SET ADDRESS OF for a parameter with OCCURS UNBOUNDED: the storage from the address on (HRLHLHPDF40F; the storage is that of the address)
+--- status stops dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 03 a pic x(2) value "xx".
+ 03 b pic x(6) value "3ABCDE".
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division.
+set address of l to address of b
+call "S" using l display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division using l.
+display l move "Z" to e(3) display l display e(7)
+goback.
+end program S.
+--- out
+3ABC
+3ABZ
+--- told
+E goes up to byte 8, but the program was called with something of 6 bytes
+=== table-507 unb-address-ordinary: a group in the storage of SET ADDRESS OF for a parameter without OCCURS UNBOUNDED (HRLHLHPDF40F; the storage is that of the address)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r.
+ 03 a pic x(2) value "xx".
+ 03 b pic x(6) value "3ABCDE".
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x occurs 1 to unbounded depending on n.
+procedure division.
+set address of l to address of b
+call "S" using l display r
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic x(3).
+procedure division using l.
+display l move "zz" to e
+goback.
+end program S.
+--- out
+3ABC
+xx3zz DE
+=== table-508 odo-address-short: a group with a greatest number of occurrences for which the storage of SET ADDRESS OF has no room: only those in use are read and changed (HRLHLHPDF40F; the storage is that of the address)
+--- status 0 dialect MF run yes compiled yes java yes check yes graph yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+01 cnt pic 9 value 3.
+linkage section.
+01 g.
+ 03 h pic x occurs 1 to 900 depending on cnt.
+procedure division.
+set address of g to address of r
+display g display g(2:2) move "zzzz" to g display r move "y" to g(2:1) display r
+goback.
+--- out
+3AB
+AB
+zzzCDE
+zyzCDE
+=== table-516 unb-part-of-none: SSRANGE"3": a part of such a group and of its occurrence whose length can be 0 (HRLHLHPDF40F, HRCDRHCDIR6Q)
+--- status 0 dialect MF run yes compiled yes java no check yes graph yes
+$SET SSRANGE"3"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(6) value "3ABCDE".
+01 cnt pic 9 value 0.
+linkage section.
+01 l.
+ 03 n pic 9.
+ 03 e pic xx occurs 1 to unbounded depending on n.
+procedure division.
+set address of l to address of r move 2 to n
+display "[" l(1:cnt) "]" display "[" e(2)(1:cnt) "]" move 2 to cnt display "[" l(2:cnt) "]"
+goback.
+--- out
+[]
+[]
+[AB]

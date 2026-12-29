@@ -22,11 +22,15 @@ thread_local! {
 
 /// With the directives of Micro Focus from outside the source, if there are any.
 fn lowered(dialect: Dialect, outside: &[&str], source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    lowered_by(Rules::of(dialect), dialect, outside, source)
+}
+
+fn lowered_by(rules: Arc<Rules>, dialect: Dialect, outside: &[&str], source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
     let parser = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap();
     let results = parser.parse_string(source);
     assert!(results.valid, "{:?}\n{source}", results.errors);
     let directives = Arc::new(Directives { outside: outside.iter().map(|d| d.to_string()).collect(), ..Default::default() });
-    let options = Options { rules: Rules::of(dialect), directives, pro_cobol: PRO_COBOL.with(Cell::get), ..Options::of(dialect) };
+    let options = Options { rules, directives, pro_cobol: PRO_COBOL.with(Cell::get), ..Options::of(dialect) };
     let model = cobaltite_semantics::analyze(&results.tree.unwrap(), options);
     cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
 }
@@ -675,5 +679,31 @@ fn unlisted_options_cobec1210_cobec1213_hrcorhcpre05() {
     let listed = program("", data, "01 DFHCOMMAREA.\n05 CA PIC X(4).", "", "CICS{ENQ RESOURCE(A) LENGTH(4)}.\nCICS{DEQ RESOURCE(A) LENGTH(4)}.\nDISPLAY EIBTRNID ' ' CA.\nCICS{RETURN}.");
     for outside in [&[][..], &["CICSECM(OPTION=NOOP)"][..], &["CICSECM(OPTION=IGNORE)"][..], &["CICSECM(OPTION=ABEND)"][..]] {
         shows(MF, outside, TASK, &listed, "CU01 wxyz\n");
+    }
+}
+
+/// A group with OCCURS UNBOUNDED and the number of its occurrences in it, into which a command puts something: for Micro Focus no page
+/// tells its length (HRLHLHPDF40F), which is the point URR069. IBM has it (Enterprise COBOL 6.5 Language Reference, p. 210).
+#[test]
+fn unbounded_groups_which_commands_fill_hrlhlhpdf40f() {
+    let linkage = "01 L.\n03 N PIC 9.\n03 E PIC X OCCURS 1 TO UNBOUNDED DEPENDING ON N.";
+    let source = |command: &str| {
+        let procedure = format!("SET ADDRESS OF L TO ADDRESS OF R.\nCICS{{{command}}}.\nCICS{{RETURN}}.");
+        program("", "01 R PIC X(12) VALUE '3ABCDE'.\n01 B PIC X(4).", linkage, "", &procedure)
+    };
+    let mut accepted = (*Rules::of(MF)).clone();
+    accepted.unspecified.take("URR069=unguaranteed").unwrap();
+    let accepted = Arc::new(accepted);
+    for command in ["READQ TS QUEUE('Q') INTO(L) ITEM(1)", "ASSIGN USERID(L)", "READNEXT FILE('F1')\nINTO(B) RIDFLD(L)"] {
+        let source = source(command);
+        refused(MF, &[], &source, "changing L, which has OCCURS UNBOUNDED and the number of its occurrences in it (URR069 ");
+        for lowered in [lowered_by(accepted.clone(), MF, &[], &source), lowered(IBM, &[], &source)] {
+            assert!(lowered.is_ok(), "{:?}\n{source}", lowered.err());
+        }
+    }
+    // Nothing is put into these.
+    for command in ["WRITEQ TS QUEUE('Q') FROM(L)", "READ FILE('F1') INTO(B) RIDFLD(L)"] {
+        let source = source(command);
+        assert!(lowered(MF, &[], &source).is_ok(), "{:?}\n{source}", lowered(MF, &[], &source).err());
     }
 }

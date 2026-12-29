@@ -733,6 +733,12 @@ Twelve rules have values which are only for Micro Focus:
   - `"none"`: such a subscript is refused (IBM, RM/COBOL, Fujitsu, Hitachi).
 - `types.sort-table-by-indexes = true`: `SORT` of a table in another one, without subscripts, sorts the occurrence which the first index of each table around it has (Micro Focus, HRLHLHPDFC04). Otherwise the subscripts have to be written.
 - `types.sort-places = "restricted"`: `SORT` and `MERGE` of files are refused in the declaratives and in a procedure of a `SORT` or `MERGE`, and a file named twice in a `MERGE` (Micro Focus, HRLHLHPDFC04 and HRLHLHPDFA01; Enterprise COBOL 6.4 Language Reference, pp. 396 and 453; RM/COBOL, LRM p. 410; X3.23-1985, XI-16). `"any"`: they are not (the other dialects).
+- `types.unbounded-receiver`: how long a group with `OCCURS UNBOUNDED` is where it receives something and the number of its occurrences is in it.
+  - `"actual-length"`: as that number says (Enterprise COBOL 6.5 Language Reference, p. 210).
+  - `"not-told"`: a receiver has its maximum length then, and such a group has none (Micro Focus, HRLHLHPDF40F; the other dialects). It is refused as `URR069`, unless that point is accepted.
+  - `"beyond-storage"`: refused, as cobc 3.2 writes behind the storage (GnuCOBOL, measured).
+- `types.occurs-unbounded`: whether there is `OCCURS UNBOUNDED` (Micro Focus from 3.0 on, HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209; cobc 3.2, measured). `types.unbounded-byte-length`: whether `FUNCTION BYTE-LENGTH` takes a group with it, as `LENGTH` does (p. 547).
+- `types.length-of-element-alone`: whether `LENGTH OF` an element of a table needs no subscript, and is the length of one occurrence (Enterprise COBOL 6.5 Language Reference, p. 23).
 - `files.into-with-varying`: how `INTO` of `READ` and `RETURN` moves the record if the `FD` or `SD` has `RECORD VARYING`.
   - `"group"`: as a group is moved, without conversion (the standard, X3.23-1985 VII-45; IBM, Enterprise COBOL 4.2 and 6.5).
   - `"group-except-lines"`: the same, but by the rules of `MOVE` for line sequential files, where the clause has no effect

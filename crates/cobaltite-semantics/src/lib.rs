@@ -174,6 +174,18 @@ pub struct Dereference {
     pub record: ItemId,
 }
 
+/// [`Program::is_unbounded_group`] for one of these items.
+pub fn is_unbounded_group(items: &[DataItem], item: ItemId) -> bool {
+    items[item].children.iter().any(|&c| items[c].occurs.is_some_and(|o| o.unbounded) || is_unbounded_group(items, c))
+}
+
+impl DataItem {
+    /// See [`Program::most_occurrences`].
+    pub fn most_occurrences(&self) -> Option<u64> {
+        self.occurs.and_then(|o| if o.unbounded { self.layout.map(|l| l.occurrences) } else { o.max })
+    }
+}
+
 #[derive(Debug)]
 pub struct Program {
     pub name: String,
@@ -447,7 +459,14 @@ pub struct Occurs {
     pub max: Option<u64>,
     /// Has a DEPENDING ON phrase.
     pub variable: bool,
+    /// OCCURS UNBOUNDED: there is no greatest number. The occurrences of its [`Layout`] are the most which fit into
+    /// [`MOST_UNBOUNDED`] bytes, so that places and lengths are counted back from there as for any table with DEPENDING ON.
+    pub unbounded: bool,
 }
+
+/// "The total dimension of an unbounded group at run time must be less than 999,999,999 bytes" (Enterprise COBOL 6.5 Language
+/// Reference, p. 209). The pages of Micro Focus have no limit.
+pub const MOST_UNBOUNDED: u64 = 999_999_998;
 
 #[derive(Clone, Debug)]
 pub struct Condition {
@@ -714,6 +733,35 @@ impl Program {
             item = p;
         }
         item
+    }
+
+    /// Whether a table with OCCURS UNBOUNDED is in an item, or is the item: all of its occurrences have no length which is known.
+    pub fn is_unbounded(&self, item: ItemId) -> bool {
+        self.items[item].occurs.is_some_and(|o| o.unbounded) || self.is_unbounded_group(item)
+    }
+
+    /// Whether a table with OCCURS UNBOUNDED is in an item: "an unbounded group is a group that contains at least one unbounded table"
+    /// (HRLHLHPDF40F; Enterprise COBOL 6.5 Language Reference, p. 209).
+    pub fn is_unbounded_group(&self, item: ItemId) -> bool {
+        is_unbounded_group(&self.items, item)
+    }
+
+    /// The most occurrences which an item has: with OCCURS UNBOUNDED those of its [`Layout`]. None without OCCURS.
+    pub fn most_occurrences(&self, item: ItemId) -> Option<u64> {
+        self.items[item].most_occurrences()
+    }
+
+    /// Whether an item is after a table with OCCURS UNBOUNDED, so that its [`Layout`] does not tell where it is.
+    pub fn is_after_unbounded(&self, item: ItemId) -> bool {
+        let Some(place) = self.items[item].layout else { return false };
+        let record = self.record_of(item);
+        let is_before = |t: ItemId| self.items[t].occurs.is_some_and(|o| o.unbounded) && self.items[t].layout.is_some_and(|l| l.offset + l.total() <= place.offset);
+        (record..item).any(|t| is_before(t) && self.record_of(t) == record)
+    }
+
+    /// The bytes of all occurrences of an item at most, if there is a greatest number.
+    pub fn greatest_length(&self, item: ItemId) -> Option<u64> {
+        self.items[item].layout.filter(|_| !self.is_unbounded(item)).map(|l| l.total())
     }
 
     /// The area of a communication description, which is one of

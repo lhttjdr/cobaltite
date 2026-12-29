@@ -112,6 +112,7 @@ computed-subscripts = "truncated"
 sort-table-by-indexes = true
 # Not in the declaratives, nor in a procedure of a SORT or MERGE (HRLHLHPDFC04, HRLHLHPDFA01).
 sort-places = "restricted"
+occurs-unbounded = false
 
 [calls]
 # HRLHLHPDF804 of Visual COBOL 6.0 to 11.0: a numeric literal which is passed BY REFERENCE or
@@ -142,6 +143,10 @@ characters = { 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 5, 6 = 6, 7 = 7, 8 = 8, 9 = 9, 10
 digits = { 2 = 1, 4 = 2, 7 = 3, 9 = 4, 12 = 5, 14 = 6, 16 = 7, 19 = 8, 21 = 9, 24 = 10, 26 = 11, 28 = 12, 31 = 13, 33 = 14, 36 = 15, 38 = 16 }
 characters = { 1 = 1, 2 = 2, 3 = 3, 4 = 4, 5 = 5, 6 = 6, 7 = 7, 8 = 8, 9 = 9, 10 = 10, 11 = 11, 12 = 12, 13 = 13, 14 = 14, 15 = 15, 16 = 16 }
 
+# OCCURS UNBOUNDED came with 3.0 (HRLHLHPDF40F, GUID-4336DCA4 of 3.0; neither in 2.3 Update 2).
+[since."VC-3.0".types]
+occurs-unbounded = true
+
 # **, B-AND, B-OR and B-XOR in the VALUE of a level 78 came with 11.0 (x8Z6XLzodKj7q_Fs5M9XZQ; not in the picture of 10.0).
 [since."VC-11.0".types]
 constant-powers-and-bits = true
@@ -156,6 +161,7 @@ constant-powers-and-bits = true
 "types.computed-subscripts" = "manual"
 "types.sort-table-by-indexes" = "manual"
 "types.sort-places" = "manual"
+"types.occurs-unbounded" = "manual"
 "storage.binary.given-bytes" = "manual"
 "storage.embedded-sign" = "manual"
 "storage.default-sign" = "manual"

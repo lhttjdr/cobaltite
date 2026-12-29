@@ -211,7 +211,7 @@ impl Translator<'_> {
     }
 
     /// The same for the start and length of a part of such a group.
-    fn part_with_cut(&mut self, p: &Place, part: &Part, cut: &Cut) -> Result<(String, String, usize)> {
+    pub(crate) fn part_with_cut(&mut self, p: &Place, part: &Part, cut: &Cut) -> Result<(String, String, usize)> {
         let (start, length, size) = self.part(part, self.whole_size(p))?;
         Ok(match (&part.length, literal(&part.start).and_then(|n| usize::try_from(n - 1).ok())) {
             (Some(_), _) => (start, length, size),
@@ -221,6 +221,17 @@ impl Translator<'_> {
                 (start, length, size)
             }
         })
+    }
+
+    /// The whole area of a group whose length depends on a count, if its record is the storage of an argument or of a pointer,
+    /// which can have room for less than the most occurrences: only what is in use may be read or written there.
+    fn area_in_use(&mut self, p: &Place) -> Result<Option<String>> {
+        let Some(item) = p.item.filter(|_| p.cut.is_some() && p.slides.is_none()) else { return Ok(None) };
+        let record = self.record_of(item);
+        if !self.program.is_unbounded_group(record) && !self.based_records().contains(&record) {
+            return Ok(None);
+        }
+        self.area_of(item, &Place { cut: None, part: None, size: self.whole_size(p), ..p.clone() }).map(Some)
     }
 
     /// A figurative constant of a length which is not known before. It can be
@@ -257,6 +268,16 @@ impl Translator<'_> {
         if let Some(cut) = &p.cut {
             let length = self.length_after(0, p, cut)?;
             let size = self.whole_size(p);
+            if let Some(area) = self.area_in_use(p)? {
+                let (full, size, varies) = match &p.part {
+                    Some(part) => {
+                        let (start, count, size) = self.part_with_cut(p, part, cut)?;
+                        (format!("Cobol.partInUse({area}, {length}, {start}, {count}).text()"), size, part.length.as_ref().and_then(literal).is_none())
+                    }
+                    None => (format!("Cobol.inUse({area}, {length}).text()"), p.size, true),
+                };
+                return Ok(Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies });
+            }
             let all = self.text_of(&Place { cut: None, part: None, size, ..p.clone() })?;
             let mut full = format!("{}.substring(0, {length})", all.full);
             if let Some(part) = &p.part {
@@ -548,6 +569,12 @@ impl Translator<'_> {
                 Operand::Figurative(f) if *f != Figurative::Space && size == whole => self.repeated(f, &length, whole)?,
                 _ => self.text(from, size)?,
             };
+            // Only this part has to be in the storage where the record is.
+            if !part.may_be_empty {
+                if let Some(area) = self.based_part(to)? {
+                    return Ok(format!("{area}.set({})", text.code));
+                }
+            }
             return self.replaced(text, to);
         }
         if let Operand::Text(t) = from {
@@ -645,6 +672,14 @@ impl Translator<'_> {
             // What is after its end stays as it is.
             let length = self.length_after(0, to, cut)?;
             let all = Place { cut: None, part: None, size: self.whole_size(to), ..to.clone() };
+            if let Some(area) = self.area_in_use(to)? {
+                self.note_numbers(&all);
+                if let Some(part) = &to.part {
+                    let (start, size, _) = self.part_with_cut(to, part, cut)?;
+                    return Ok(format!("Cobol.partInUse({area}, {length}, {start}, {size}).set({})", text.code));
+                }
+                return Ok(format!("Cobol.setInUse({area}, {length}, {})", text.code));
+            }
             let (target, old) = (self.path(&all)?, self.text_of(&all)?.full);
             self.note_numbers(&all);
             if let Some(part) = &to.part {
@@ -937,6 +972,7 @@ impl Translator<'_> {
     pub fn test(&mut self, c: &Condition, negated: bool) -> Result<Test> {
         let mut checks: Vec<String> = Vec::new();
         checks.extend(self.given_condition(c));
+        checks.extend(self.unbounded_condition(c)?);
         // [MF] HOSTFD (HRCDRHCDIR8S): before a leaf condition, UFI039.
         checks.extend(self.hostfd_condition_checks(c)?);
         if let Some(found) = self.condition_checks(c)? {

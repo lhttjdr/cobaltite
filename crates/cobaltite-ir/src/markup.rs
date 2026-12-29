@@ -437,6 +437,9 @@ impl<'a> Lowerer<'a> {
                 },
             }
         }
+        if let Some(n) = from.as_ref().filter(|n| self.any_place(n).is_ok_and(|p| self.is_unbounded_group(&p))) {
+            return error(n, format!("not supported: XML PARSE of {}, which has OCCURS UNBOUNDED, as the room for XML-TEXT follows from its maximum length", upper(n)));
+        }
         let names = s.children_named("procedureName");
         let (Some(from), Some(first), Some(last)) = (from, names.first(), names.last()) else { return unsupported(s) };
         let (first, last) = (self.procedure(first)?, self.procedure(last)?);
@@ -573,6 +576,9 @@ impl<'a> Lowerer<'a> {
         let item = &owner.program.items[id];
         if item.renames.is_some() {
             return error(node, format!("{} has the clause RENAMES", upper(node)));
+        }
+        if verb == Verb::JsonParse && owner.program.is_unbounded(id) {
+            return error(node, format!("{} cannot be in JSON PARSE, as it has OCCURS UNBOUNDED (GUID-B0078DBA; Enterprise COBOL 6.5 Language Reference, p. 394)", upper(node)));
         }
         let tables = owner.tables(id)?;
         if !tables.is_empty() && self.rules.markup_is_gnucobol {
@@ -1203,7 +1209,7 @@ fn longest_document(model: &sem::Model, p: &sem::Program) -> usize {
     let size = |n: Rc<Tree>| {
         let reference = p.references.iter().find(|r| Rc::ptr_eq(&r.node, &n))?;
         match reference.outcome {
-            Outcome::Resolved(Target { program, definition: Definition::Item(i) }) => model.programs[program].items[i].layout.map(|l| l.total() as usize),
+            Outcome::Resolved(Target { program, definition: Definition::Item(i) }) => model.programs[program].greatest_length(i).map(|n| n as usize),
             _ => None,
         }
     };

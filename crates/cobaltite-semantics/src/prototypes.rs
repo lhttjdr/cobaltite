@@ -777,7 +777,7 @@ impl Checker<'_> {
                         return derived;
                     }
                 };
-                match (least, parameter.layout.map(|l| l.total())) {
+                match (least, self.model.programs[program].greatest_length(item)) {
                     (Some(own), Some(wanted)) if own >= wanted => {}
                     (Some(own), Some(wanted)) if is_exact => {
                         out.push(mismatch(&a.node, name, format!("{text} has {own} bytes, fewer than the {wanted} of the parameter {to} of its prototype"), Some("1964")));
@@ -1059,7 +1059,7 @@ fn least_length(p: &Program, item: ItemId, is_subscripted: bool) -> Option<u64> 
         let of_child = |&c: &ItemId| {
             let child = &p.items[c];
             let Some(size) = child.layout.map(|l| l.size) else { return 0 };
-            let most = child.occurs.map_or(1, |o| o.max.unwrap_or(1));
+            let most = child.occurs.map_or(1, |o| if o.unbounded { child.layout.map_or(1, |l| l.occurrences) } else { o.max.unwrap_or(1) });
             let least = child.occurs.filter(|o| o.variable).map_or(most, |o| o.min.unwrap_or(0));
             (most * size).saturating_sub(least * size.saturating_sub(left_out(p, c)))
         };

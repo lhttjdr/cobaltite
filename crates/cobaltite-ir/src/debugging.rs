@@ -199,6 +199,9 @@ impl Lowerer<'_> {
                     }
                     Definition::Item(i) => {
                         only_procedures()?;
+                        if self.program.is_unbounded_group(i) {
+                            return error(&node, format!("not supported: USE FOR DEBUGGING ON {}, which has OCCURS UNBOUNDED, as DEBUG-CONTENTS has the size of its maximum length", upper(&node)));
+                        }
                         size = size.max(self.layout(i, &node)?.size as usize);
                         items.insert(i, (always, section)).is_none()
                     }
