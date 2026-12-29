@@ -4,6 +4,14 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- a refusal that rests on "might share storage": is the real storage asked at run time, or does each LINKAGE item stop
+- one operation with several receivers of another kind (pointers); what a statement does to marks of known bytes after it, when it changed the subscript
+- a new kind of unknown bytes: does each form of ACCEPT (line, INDD, command line, date, screen) mark what it puts, in each way, and only that
+- a page is cited for a refusal: every symbol and condition in that sentence gets a row or a "does not apply", for each dialect
+- a guide table that says "uses only B": is reading, testing or passing the address of A a use of A; try the first-CALL test with NULL
+- text which the lowering skips as a comment (USE FOR DEBUGGING without the mode, IGNOREEXEC): does a COPY, REPLACE or directive in it still count for the rest
+- a refusal of Java is removed: search all case files for its words behind `not yet`
+- a receiver whose old place is found but not known and the new one is known, and the reverse; the sender of a later pair
 - a value put into a hidden item: do the rules for what it was (function, expression) still apply, or only those for an item
 - a remark or message gets new words: do the patterns of the desktop application (i18n zh.ts, ja.ts) still match
 - a rule for the receivers of one operation: the same statement as several operations (CORRESPONDING, INITIALIZE)
@@ -311,6 +319,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- a rule read in the parser by `--dialect` and in semantics by the syntax of the rules: try `--rules` of another dialect
 - a word looked for beside a node: with a line number, a comment line and a line break between
 - every remedy of a refusal: a row that runs it at each place where the message comes
 - `%only` and `%except` refuse nothing, they only warn with `--strict`: a form which a level does not have needs a refusal in lowering, with a row
@@ -357,6 +366,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- a red test called "of the base": is it red on main, or only on a join tree which has an earlier state of the same task
 - a rule that excuses a difference: for each one a control where the real loss is still found
 - A row that needs undefined bytes, an address or a file: can each of the three ways make that state, or is the program refused before it gets to the point?
 - A design's sentence that a function does NOT do something: is it proved by its body and by a trial, as one that it does?

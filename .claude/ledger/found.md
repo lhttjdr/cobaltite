@@ -102,4 +102,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | C | 2026-12-30 | tests, dialect_questions | does not find a comparison of the result of `written_for_texts()` (`starts_with("MF")`) | crates/cobaltite-rules/tests/dialect_questions.rs | T0886 | 1 | small, with the next change of that test |
 | B | 2026-12-30 | check, MF, valid programs | two false findings: DEPENDING ON with a qualified name; debugging lines WITH DEBUGGING MODE | OLC-022, OLC-082 | T0964 | 1 | the program runs; check says something false |
 | C | 2026-12-30 | tools, precheck.py results | takes a line "Changed-results: MF, file: ..." as told for the whole dialect | tools/dev/precheck.py | B297 | 1 | proves less than it says |
-| C | 2026-12-30 | GC, `MOVE N TO N` of an unsigned COMP-3 with X"02345C" | run gives 02345F, cobc 3.2 keeps 02345C (its -debug stops) | measured | T1133 | 1 | with T1168 |
+| C | 2026-12-30 | GC, `MOVE N TO N` of an unsigned COMP-3 with X"02345C", also between two items of one description | run gives 02345F, cobc 3.2 keeps 02345C (its -debug stops); Java keeps C, so it differs from run (by reading) | measured | T1133 | 1 | with T1168 |
