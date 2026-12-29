@@ -1145,6 +1145,11 @@ impl<P> SqlAction<P> {
             _ => None,
         }
     }
+
+    /// Whether it is a statement of OpenESQL at its open cursor, which has no AT and goes to the connection of the cursor.
+    pub fn at_its_cursor(&self) -> bool {
+        matches!(self, SqlAction::Fetch { .. } | SqlAction::Close { .. } | SqlAction::NextResultSet { .. })
+    }
 }
 
 impl<P> FetchFrom<P> {

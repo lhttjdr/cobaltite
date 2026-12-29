@@ -39,11 +39,13 @@ fn sql_points_and_their_scopes() {
     // RETURNING with INTO DESCRIPTOR is executed (Pro*COBOL Programmer's Guide 10.2, 10-18).
     assert!(registry().retired.contains_key("USQ027"));
     for p in sql_points() {
-        // Each names its search record in docs/evidence/sql.md; USQ052, USQ053 and USQ054 have their own sections there.
+        // Each names its search record in docs/evidence/sql.md; USQ052 to USQ055 and USQ058 have their own sections there.
         let record = if p.code == "USQ052" {
             "docs/evidence/sql.md, procobol-tab-in-sql-text"
         } else if p.code == "USQ053" || p.code == "USQ054" {
             "docs/evidence/sql.md, procobol-var-length-field-byte-order"
+        } else if p.code == "USQ055" || p.code == "USQ058" {
+            "docs/evidence/sql.md, changes without COMMIT at DISCONNECT, CONNECT RESET and the end of a run"
         } else {
             "docs/evidence/sql.md, points of EXEC SQL"
         };
@@ -455,13 +457,13 @@ fn a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065() {
     match registry().decide("USQ055", &policy("USQ055=unguaranteed")) {
         Decision::Accept { value, notice } => {
             assert_eq!(value, "rollback");
-            assert!(notice.text.contains("ibk1742952485065"), "{}", notice.text);
+            assert!(notice.text.contains("ibk1742952485065") && notice.text.contains("sbt1742952477048"), "{}", notice.text);
         }
         d => panic!("USQ055 is not accepted at unguaranteed: {d:?}"),
     }
 }
 
-/// USQ058 and USQ059 of OpenESQL through ODBC (ledger T0509): CONNECT RESET of a connection with
+/// USQ058 and USQ059 of OpenESQL through ODBC: DISCONNECT or CONNECT RESET of a connection with
 /// changes which no COMMIT or ROLLBACK ended, of which neither CONNECT (bcj1764777205979) nor
 /// DISCONNECT (iij1742952484981) speaks, and the text of SQLERRMC after -19701 or -19702, for which
 /// the page gives two each (hqm1742952528237). Refused by default; `measured` has no source (scope
@@ -482,6 +484,8 @@ fn connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528
             Decision::Accept { value: v, notice } => {
                 assert_eq!(v, value);
                 assert!(notice.text.contains(page), "{}", notice.text);
+                // Which changes are not saved without COMMIT, though not by which statement.
+                assert!(code != "USQ058" || notice.text.contains("sbt1742952477048"), "{}", notice.text);
             }
             d => panic!("{code} is not accepted at unguaranteed: {d:?}"),
         }

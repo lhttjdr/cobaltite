@@ -1226,7 +1226,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - テスト：`sqlerrd_reserved_for_future_use_usq057`（crates/cobaltite-interp/tests/sql/cases.rs、Java ランタイムも実行：SQLERRD(1)、(2)、(4)、(6) と変数の添字を、デフォルトのレベル、`measured`、`unguaranteed` で、MODE=ORACLE と ANSI、SCROLL カーソル、書き込みだけ、SQLERRD(3)）と `sqlerrd_reserved_for_future_use_guid_fc85e714`（crates/cobaltite-rules/tests/unspecified_sql.rs）。
 - 検索記録は [evidence.md](../evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24) にあります。
 
-`USQ055`：AUTOCOMMIT なし（TRANSACTION=AUTO も ESQLVERSION=2.0 もなし）で ODBC を通して動く OpenESQL の実行が、COMMIT も ROLLBACK も終えていない変更を残して正常に終わること。INIT=PROT がロールバックするのは異常終了のときだけで（ibk1742952485065）、正常終了で何が起きるかはどのページにもありません。Cobaltite はどのレベルでも変更をロールバックし、デフォルトではそのあと、接続名を挙げたこの点のエラーで実行を終えます。
+`USQ055`：AUTOCOMMIT なし（TRANSACTION=AUTO も ESQLVERSION=2.0 もなし）で ODBC を通して動く OpenESQL の実行が、COMMIT も ROLLBACK も終えていない変更を残して正常に終わること。INIT=PROT がロールバックするのは異常終了のときだけで（ibk1742952485065）、正常終了で何が起きるかはどのページにもありません。`USQ058` と同じく、ページはロールバックを示唆しています。Cobaltite はどのレベルでも変更をロールバックし、デフォルトではそのあと、接続名を挙げたこの点のエラーで実行を終えます。
 
 - `measured`：Micro Focus（スコープ `MF`）には測ってよい情報源がないので、拒否します。
 - `unguaranteed`：値 `rollback`。実行はこの点の警告付きで正常に終わります。
@@ -1234,7 +1234,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - 何を変更とみなすか：PostgreSQL の答え（`txid_current_if_assigned`）によります。ほかの種類では最後の COMMIT か ROLLBACK のあとのどの文も行を変えたかもしれず、メッセージがそう言います。
 - 検索の記録は [evidence.md](evidence/sql.md#procobolマニュアルが決めていない-exec-sql-の点t03622026-12-24) にあります。
 
-`USQ058`：AUTOCOMMIT なしで ODBC を通して動く OpenESQL で、COMMIT も ROLLBACK も終えていない変更のある接続を CONNECT RESET すること。CONNECT（bcj1764777205979）も DISCONNECT（iij1742952484981）も、変更がコミットされるかロールバックされるかを書いておらず、ODBC の SQLDisconnect はドライバーに任せています。デフォルトではどの接続を切る前にも拒否します。
+`USQ058`：AUTOCOMMIT なしで ODBC を通して動く OpenESQL で、COMMIT も ROLLBACK も終えていない変更のある接続を DISCONNECT または CONNECT RESET すること。DISCONNECT（iij1742952484981）も CONNECT（bcj1764777205979）も、変更がコミットされるかロールバックされるかを書いていません。COMMIT のない変更が保存されないことは書かれていますが、どの文がそれを終えるかは示されていません（sbt1742952477048）。変更が残る場合にだけ意味を持つ例が 1 つあります（bmh1742952517431）（[根拠](../evidence/sql.md#openesql-open-transaction-at-disconnect)）。デフォルトではどの接続を終える前にも拒否し、`unguaranteed` では変更をロールバックします。その文の前に COMMIT か ROLLBACK を実行するか、`SQL(AUTOCOMMIT)` を使えば、そのような変更は残りません。
 
 - `measured`：Micro Focus（スコープ `MF`）には測ってよい情報源がないので、拒否します。
 - `unguaranteed`：値 `rollback`。先に変更をロールバックしてから接続を切り、この点の警告を出します。

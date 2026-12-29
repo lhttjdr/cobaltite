@@ -14,7 +14,7 @@ What a program of OpenESQL sees over several statements: cursors, connections, t
 | File | What it has |
 | --- | --- |
 | `crates/cobaltite-description/src/sql.rs` | `Session` (`open`, `prepared`, `connection`, `autocommit`), `closes_cursors`, `autocommits`, `connection_change`; the path with the answers of a description, for run and compiled programs |
-| `crates/cobaltite-description/src/sql/connections.rs` | `Connections`: which connections are left; the cursors which end with one, and what a statement gets without one; only with answers |
+| `crates/cobaltite-description/src/sql/connections.rs` | `Connections`: which connections are left; the cursors which end with one, and what a statement gets without one; only with answers. `connection_at`, the connection of a statement, is for both |
 | `crates/cobaltite-description/src/sql/open_esql_errors.rs` | What a `FETCH` of a cursor which is not open gives, a NULL without an indicator, and the rows of `EXECUTE IMMEDIATE` |
 | `crates/cobaltite-description/src/sql/to_odbc.rs`, `odbc.rs` | The same statements with a database through ODBC, for run and compiled programs |
 | `crates/cobaltite-java/src/CobolSql.java` | The path with answers, in Java. Java refuses a database through ODBC |
@@ -22,7 +22,7 @@ What a program of OpenESQL sees over several statements: cursors, connections, t
 
 ## Data and states
 
-An open cursor has `ended_by`, the statement which may have closed it, `closed`, which is set when that is certain (the options say so, and both connections are known), `holds` for `WITH HOLD`, and `connection`: the name behind `AT` or the current connection at `OPEN`, or not known when a statement before any `CONNECT` tells of one made elsewhere. The value of a host variable names a connection as the text does (`with_values`). A connection which is not known may be any.
+An open cursor has `ended_by`, the statement which may have closed it, `closed`, which is set when that is certain (the options say so, and both connections are known), `holds` for `WITH HOLD`, and `connection`: the name behind `AT` or the current connection at `OPEN`, or not known when a statement before any `CONNECT` tells of one made elsewhere. Which connection is current `Connections` tells with answers, and the driver through ODBC (`connection_at`). The value of a host variable names a connection as the text does (`with_values`). A connection which is not known may be any.
 
 | What happens | With answers | Through ODBC |
 | --- | --- | --- |

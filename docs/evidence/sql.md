@@ -367,6 +367,53 @@ What these options do is in [input.md](../using/input/openesql.md#openesql). Thi
 - Enterprise Developer 11.0 (Japanese): HRDBRHSQLO06 (`AUTOCOMMIT`: every statement committed; `SET AUTOCOMMIT` overrides it; `BEGIN TRANSACTION` starts a transaction until the next COMMIT or ROLLBACK), GUID-89019343 (`TRANSACTION=AUTO` the same), HRDBRHSQLO0K (`ESQLVERSION=2.0` sets AUTOCOMMIT and CURSORCASE, and SET CONCURRENCY=OPTCC, SET SCROLLOPTION=KEYSET).
 - Not found: whether a cursor declared `FOR READ ONLY` scrolls with UNOPTIMIZED (a scrolling `FETCH` of it is refused); what a primitive directive does after UNOPTIMIZED (refused); which of ANSI92ENTRY and UNOPTIMIZED wins (refused); whether the commit of autocommit mode closes the open cursors (a `FETCH` then needs its own answer). GEN-SQLCA: see the next section.
 
+<a id="openesql-open-transaction-at-disconnect"></a>
+
+## OpenESQL: changes without COMMIT at DISCONNECT, CONNECT RESET and the end of a run
+
+The evidence points to a rollback, for `USQ058` and `USQ055` alike; one example speaks for a commit, and no text. No page states the rule for DISCONNECT, CONNECT RESET or STOP RUN in so many words. So `rollback` is the only value of the two points, and by default a program that needs the answer is refused.
+
+What speaks for a rollback:
+
+- Release notes of Visual COBOL 10.0, "Resolved Issues", "SQL: OpenESQL", 02731137 (628044), in `mfvisualcobol-vs-100-release-notes.pdf` (p. 38) and `mfvisualcobol-eclipse-100-release-notes.pdf` (p. 44): "A problem that caused an unwarranted rollback when the last SQL statement issued was a commit or rollback, and the next SQL statement was a disconnect has been resolved." So a disconnect rolls back, and the fault was only that it did so with nothing left to roll back. This is a conclusion from the sentence, not its words.
+- Embedding a TSQL Stored Procedure into a Program (sbt1742952477048 of Visual COBOL 12.0): "you need to either add an SQL COMMIT statement or add directive SQL(AUTOCOMMIT) to the program that issues the CREATE PROCEDURE. Otherwise the stored procedure is not saved to the data source." The same is in `dbsass.htm` of Net Express 4.0, 5.0 and 5.1 WrapPack 1, BKDBDBINTRS008 of Enterprise Developer 2.1 and HCOMDBSASSS030 of 2.3. It gives the result of a program without COMMIT, but does not name the statement which ends it.
+- SET AUTOCOMMIT (obl1742952483734): with OFF, "statements must be explicitly committed (or rolled back) as part of a transaction". The option AUTOCOMMIT has the same words from Net Express 3.0 on (`dbesql.htm`).
+
+AUTOCOMMIT is off by default and in the examples:
+
+- AUTOCOMMIT (fim1742952483467): "Default: NOAUTOCOMMIT"; "OpenESQL default behavior explicitly turns off the SQL connection's autocommit attribute regardless of how the connection was created". "Managing Transactions" says so from Net Express 3.0 to 6.0 and in Server Express 2.0 to 5.1 WrapPack 2 (`dbesql.htm`).
+- `ESQLVERSION=2.0` sets AUTOCOMMIT (wnj1742952490699), the default 3.0 does not. TRANSACTION is LOCAL by default (oll1742952484353); BEHAVIOR (uqa1742952474083) does not name AUTOCOMMIT.
+- The code of none of the examples in the table below has AUTOCOMMIT, ESQLVERSION or TRANSACTION. lrj1742952478734, listed after it, has `sql(thread=isolate autocommit)` and then `SET AUTOCOMMIT OFF`; it ends its changes with COMMIT or ROLLBACK before DISCONNECT.
+
+Examples of Visual COBOL 12.0 which change data and disconnect without COMMIT. Those of the embedded SQL statements are also in the versions from Server Express 2.0 on (`dbembe.htm`, `HRDBRHESQL…`). None says what is in the database afterwards:
+
+| Page | What it does | What it shows |
+| --- | --- | --- |
+| bmh1742952517431, UPDATE (Positioned) | updates the rows the user chooses, `DISCONNECT ALL` | of use only if the changes stay; the only example against a rollback |
+| yfj1742952516683, SET CONNECTION | CREATE TABLE and INSERT, reads the row on the same connection, `DISCONNECT` | nothing: the row is read before the disconnect. With a commit the table would stay, and a second run would stop at CREATE TABLE |
+| jmt1742952515913, PREPARE; xoy1742952517047, SET SCROLLOPTION; fwb1742952468271, SQL TYPEs | make a table, fill it and drop it, `DISCONNECT CURRENT` | nothing: the table is gone either way |
+| esh1742952471732, a stored procedure | CREATE PROCEDURE, calls it, `DISCONNECT CURRENT` | nothing: called before the disconnect; by sbt1742952477048 it is not saved |
+
+- wkk1742952478208 and lrj1742952478734 end their changes with COMMIT or ROLLBACK before DISCONNECT. The examples of DELETE (Positioned) (fut1742952514698), EXECUTE (xhp1742952515067) and EXECUTE IMMEDIATE (ezh1742952515167) disconnect only after an error.
+- The rule of a text wins over an example, so bmh1742952517431 does not make a commit of it.
+- The demonstration programs `static` and `dynamic` of Net Express 3.0 to 6.0 (`dbesql.htm`) drop a table after ROLLBACK and then disconnect, without COMMIT; the text does not say whether the table is there afterwards.
+
+ODBC does not decide it. SQLDisconnect with "an incomplete transaction" returns 25000, "the transaction is unchanged and the connection is open" (`reference/microsoft/odbc/sqldisconnect-function.html`), and "applications must explicitly complete transactions by calling SQLEndTran" (`manual-commit-mode.html`). So OpenESQL has to end the transaction itself before it disconnects, and which way is its own rule.
+
+Other products, no evidence for OpenESQL:
+
+- The DB2 ECM has its own option COMMIT, "2 COMMIT statements are implicitly generated on STOP RUN statements and at the end of the program" (`dbedb2.htm`), the default in `fhsqld.htm` of Object COBOL 4.1. OpenESQL has no such option.
+- XDB: "Normal exit from an XDB utility or application program causes the system to perform an implicit COMMIT" (`svlocn.htm` of Net Express 5.1 WrapPack 1), and the SQL Option commits at the end of a program (`dbxdbi.htm` of Net Express 3.1 and 4.0).
+
+Community, no manual: in "OpenESQL issues" (community.rocketsoftware.com, 5283, Visual COBOL 2.3.2, MySQL, an implicit connection) a program inserts rows and ends with STOP RUN; the rows are not in the table. A moderator of the vendor answers "You are not committing your changes to the database" and names COMMIT or `SQL(autocommit)`. It is a report on `USQ055`.
+
+Searched:
+
+- `reference/micro-focus/`: every page and text with OpenESQL, ODBC or EXEC SQL (about 12,300 files, English and Japanese) for commit, rollback, コミット and ロールバック beside disconnect, terminate, end of the program, 切断 and 終了, and for uncommitted and implicit commits; every page with AUTOCOMMIT; every example with DISCONNECT or CONNECT RESET. CONNECT RESET has only its example of syntax (bcj1764777205979).
+- The PDF files there, release notes included, for implicit, automatic and unwarranted commits and rollbacks: only the note of 10.0.
+- Yahoo! JAPAN, with a headless browser, in English, Japanese and Chinese, with `site:` for docs.rocketsoftware.com, community.rocketsoftware.com and amc.rocketsoftware.co.jp; WebSearch: no page with the rule. Google asked for a captcha, DuckDuckGo gave an error page, Bing gave unrelated hits.
+- Not read: the white paper 072 and the OpenESQL tutorial of Visual COBOL 8.0 (`MFVC_800_VS22ESQL01.pdf`) on amc.rocketsoftware.co.jp, whose certificate could not be verified; release notes of other versions in the Wayback Machine, which was offline.
+
 <a id="openesql-gen-sqlca"></a>
 
 ## OpenESQL: GEN-SQLCA (T0237, T0322, 2026-12-23)
@@ -771,19 +818,19 @@ The 27 points `USQ001` to `USQ047` of `crates/cobaltite-rules/unspecified/sql.to
 - **`USQ078`, T0541 (2026-12-25)**: what the rest of the data of a host variable of `EXEC SQL VAR ... IS VARRAW` or `LONG VARRAW` gets after fewer bytes than it holds. No page tells, so it is a point ([unspecified behaviour](../unspecified-behaviour.md#points-of-exec-sql)): those bytes are not known, and a program that uses them ends there.
   - Searched: Pro*COBOL Programmer's Guide 10.2, 4-8 (VARRAW: "to get the length of a VARRAW variable, simply refer to its length field"), 4-6 (LONG VARRAW), 4-18 and 4-19 (only a longer value), 5-3, 7-4, Table 4-9 on 4-31; 19, 4.1.2.22 and 4.6.4.2 (VARCHAR on output: "Pro*COBOL sets the length field", nothing of the rest); 8.0.5, 4-13 to 4-19. None tells what the bytes after those received get.
   - Before T0541 they were set to zero bytes (a `PIC X(n)`) or to spaces (a group that got a text), which no page says.
-- **`USQ055`, searched in T0144 (2026-12-25)**: what happens to changes which no COMMIT or ROLLBACK ended when a run of OpenESQL without AUTOCOMMIT ends normally. No page says it.
+- **`USQ055`, searched in T0144 (2026-12-25)**: what happens to changes which no COMMIT or ROLLBACK ended when a run of OpenESQL without AUTOCOMMIT ends normally. The page of the end of a program does not say it; other pages point to a rollback: [the changes at DISCONNECT and at the end of a run](#openesql-open-transaction-at-disconnect).
   - Visual COBOL 12.0, the OpenESQL pages with "rolled back": ROLLBACK (gmp1742952484448), SET AUTOCOMMIT (obl1742952483734), SQLCLRTRANS (enc1742952483561), OPTION (pdc1742951808147), Embedded SQL statements (wmr1742952513950), SAVEPOINT (xtr1742952483652). None is about the end of a run.
   - INIT (ibk1742952485065): PROT "protects the database when an application terminates abnormally", that is, only an abnormal end.
   - Database Connections (nbj1742952474252): the rollback of INIT is for an abnormal end; for an implicit connection "OpenESQL automatically disconnects from the data source when the program terminates", without saying whether the open transaction is committed or rolled back.
   - Visual COBOL 11.0 (Japanese): AUTOCOMMIT (HRDBRHSQLO06), ESQLVERSION (HRDBRHSQLO0K); TRANSACTION (GUID-89019343) gave no page on amc.rocketsoftware.co.jp.
   - Server Express 4.0 SP2 and Net Express 4.0 (`dbesql.htm`), Server Express 2.0 (`dbembe.htm`): only AUTOCOMMIT and ROLLBACK.
   - What a transaction changed (T0521, 2026-12-25): PostgreSQL gives a transaction its id also for `SELECT ... FOR UPDATE`, which only locks rows, so `txid_current_if_assigned` cannot tell a lock from a write; the message says "wrote or locked rows". MySQL commits before and after a definition ("Statements That Cause an Implicit Commit", 15.3.3 of the MySQL 8.4 Reference Manual, https://dev.mysql.com/doc/refman/8.4/en/implicit-commit.html, read 2026-12-25): DDL, and GRANT, REVOKE, TRUNCATE TABLE; not CREATE or DROP TABLE with TEMPORARY.
-- **`USQ058`, searched in T0509 (2026-12-25)**: what CONNECT RESET (or DISCONNECT) does with changes of its connection which no COMMIT or ROLLBACK ended. No page says it.
+- **`USQ058`, searched in T0509 (2026-12-25)**: what CONNECT RESET (or DISCONNECT) does with changes of its connection which no COMMIT or ROLLBACK ended. The pages of the two statements do not say it; the release notes of 10.0 point to a rollback: [the changes at DISCONNECT and at the end of a run](#openesql-open-transaction-at-disconnect).
   - CONNECT (bcj1764777205979 of Visual COBOL 12.0 for Linux/UNIX): "Resets (disconnects) the specified connection", nothing about the transaction.
   - DISCONNECT (iij1742952484981 of Enterprise Developer 12.0; HRDBRHESQL0D of Visual COBOL 11.0, Japanese; `rhesql0d.htm` of Server Express 5.1 WrapPack 2): "Closes the connection(s) to a database. In addition, all cursors opened for that connection are automatically closed", nothing about the transaction.
   - Database Connections (nbj1742952474252): the rollback of INIT=PROT is for an abnormal end only.
-  - Server Express 4.0 SP2 (`dbesql.htm`, `dbembe.htm`): the examples disconnect after COMMIT, or after an error, without saying what happens to the changes.
-  - SQLDisconnect in the ODBC 3 reference: with a transaction open the driver returns SQLSTATE 25000 and stays connected, or leaves it to the driver.
+  - Server Express 4.0 SP2 (`dbesql.htm`, `dbembe.htm`): most examples disconnect after COMMIT or after an error; those which do not are in [the section named above](#openesql-open-transaction-at-disconnect).
+  - SQLDisconnect in the ODBC reference: with a transaction open it returns SQLSTATE 25000, the transaction is unchanged and the connection stays open. Nothing is left to the driver.
 - **`USQ059`, searched in T0509 (2026-12-25)**: which of the two texts of -19701 ("NULL connection name" or "Connection name not found") and of -19702 ("Connection name not found" or "Attempt to close non-existent connection") comes when. Every version gives both with "or", and no other page names them.
   - SQLCODE Values: hqm1742952528237 (Visual COBOL and Enterprise Developer 12.0 messages), dxt1743377759522 (10.0), dnw1743705313671 (9.0), HRDBRHESQL17 (Visual COBOL 3.0, 5.0 to 8.0; Enterprise Developer 7.0, 8.0), `rhesql17.htm` (Server Express 5.1 WrapPack 2).
   - Server Express 2.0, 2.0.11 SP1, 2.2 SP1 and 4.0 SP2 (`dbdata.htm`).

@@ -1226,7 +1226,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 - Tests: `sqlerrd_reserved_for_future_use_usq057` (crates/cobaltite-interp/tests/sql/cases.rs, which the Java runtime runs too: SQLERRD(1), (2), (4), (6) and a variable subscript at the default level, `measured` and `unguaranteed`, MODE=ORACLE and ANSI, a SCROLL cursor, a write only and SQLERRD(3)) and `sqlerrd_reserved_for_future_use_guid_fc85e714` (crates/cobaltite-rules/tests/unspecified_sql.rs).
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
-`USQ055`: a run of OpenESQL through ODBC without AUTOCOMMIT (and without TRANSACTION=AUTO or ESQLVERSION=2.0) which ends normally with changes that no COMMIT or ROLLBACK ended. INIT=PROT rolls back only at an abnormal end (ibk1742952485065), and no page says what a normal end does. Cobaltite rolls the changes back at every level; by default the run then ends with the error of the point, naming the connections.
+`USQ055`: a run of OpenESQL through ODBC without AUTOCOMMIT (and without TRANSACTION=AUTO or ESQLVERSION=2.0) which ends normally with changes that no COMMIT or ROLLBACK ended. INIT=PROT rolls back only at an abnormal end (ibk1742952485065), and no page says what a normal end does; the pages point to a rollback, as for `USQ058`. Cobaltite rolls the changes back at every level; by default the run then ends with the error of the point, naming the connections.
 
 - `measured`: no source may be measured for Micro Focus (scope `MF`), so it is refused.
 - `unguaranteed`: the value `rollback`; the run ends normally with the warning of the point.
@@ -1234,7 +1234,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 - What counts as a change: what PostgreSQL says (`txid_current_if_assigned`); for the other kinds each statement since the last COMMIT or ROLLBACK may have changed rows, and the message says so.
 - The search is in [evidence.md](evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24).
 
-`USQ058`: CONNECT RESET of OpenESQL through ODBC without AUTOCOMMIT of a connection with changes that no COMMIT or ROLLBACK ended. Neither CONNECT (bcj1764777205979) nor DISCONNECT (iij1742952484981) says whether they are committed or rolled back, and SQLDisconnect of ODBC leaves it to the driver. By default it is refused before any connection is reset.
+`USQ058`: DISCONNECT or CONNECT RESET of OpenESQL through ODBC without AUTOCOMMIT of a connection with changes that no COMMIT or ROLLBACK ended. Neither DISCONNECT (iij1742952484981) nor CONNECT (bcj1764777205979) says whether they are committed or rolled back. That changes without COMMIT are not saved is said without naming the statement that ends them (sbt1742952477048), and one example is of use only if they stay (bmh1742952517431) ([evidence](evidence/sql.md#openesql-open-transaction-at-disconnect)). By default it is refused before any connection ends; at `unguaranteed` they are rolled back. COMMIT or ROLLBACK before the statement, or `SQL(AUTOCOMMIT)`, leaves no such change.
 
 - `measured`: no source may be measured for Micro Focus (scope `MF`), so it is refused.
 - `unguaranteed`: the value `rollback`; the changes are rolled back first, then the connection is reset, with the warning of the point.

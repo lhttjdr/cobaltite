@@ -1,5 +1,6 @@
 //! OpenESQL: which cursors a statement closes with its connection, and what the statements get once no connection is left, with
-//! the answers of a description. Design: design/opentp1-openesql.md. Through ODBC the driver knows both (to_odbc.rs).
+//! the answers of a description. Design: design/opentp1-openesql.md. Through ODBC the driver knows both (to_odbc.rs), and which connection is
+//! the current one ([`Session::connection_at`]).
 
 use std::collections::{HashMap, HashSet};
 
@@ -42,7 +43,7 @@ impl Default for Connections {
 }
 
 /// The name behind AT, as the names of [`Connections`].
-fn at_name(name: &str) -> Name {
+pub(super) fn at_name(name: &str) -> Name {
     Some(connection_name(name)).filter(|n| n != "DEFAULT")
 }
 
@@ -101,12 +102,14 @@ fn with_values(what: &[String], values: &[(String, Option<String>)]) -> Vec<Stri
 }
 
 impl<P> Session<P> {
-    /// The connection of a statement with this AT, or the current one; `None` when it is not known.
+    /// The connection of a statement with this AT, or the current one; `None` when it is not known. Through ODBC the driver has the
+    /// current one, as [`Executing::connections_after`] follows only the answers of a description.
     pub(super) fn connection_at(&self, at: Option<&String>) -> Option<Name> {
-        match at {
-            Some(name) => Some(at_name(name)),
-            None if self.connections.current_gone => None,
-            None => self.connections.current.clone(),
+        match (at, self.odbc.as_deref()) {
+            (Some(name), _) => Some(at_name(name)),
+            (None, Some(db)) => db.current().map(|name| at_name(&name)),
+            (None, None) if self.connections.current_gone => None,
+            (None, None) => self.connections.current.clone(),
         }
     }
 
