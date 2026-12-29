@@ -1,0 +1,555 @@
+#!/usr/bin/env python3
+"""tests-for.py [<base> [<commit>]]   the test commands which the changes of a worktree need, and why
+tests-for.py --check                checks tests-for.tsv: every source file has a line, every test in it exists
+
+Run in a worktree. Compares the files as they are now, committed or not, with the merge base with <base> (main); with
+<commit> what that commit has. Only what the change itself needs is told: the changed cases, the changed test functions and
+those which use a changed helper, and for a source file the tests of its line in tests-for.tsv. It narrows the work on a
+task; the full test of a batch runs everything, without a selection.
+"""
+import os
+import re
+import subprocess
+import sys
+from collections import OrderedDict, defaultdict
+
+CARGO = "cargo test --locked --no-fail-fast"
+TABLE = "tools/dev/tests-for.tsv"
+SOURCE = re.compile(r"(crates|apps)/[^/]+/(?!tests/|examples/).*\.(rs|java|kg|toml|tsv|txt|cbl|cpy)$|vendor/oracle/.*\.rs$")
+DOCUMENTS = "-p cobaltite-rules --test docs_contents --test manual_pages --test design_cases"
+
+
+def git(*args):
+    return subprocess.run(["git", *args], check=True, capture_output=True).stdout.decode("utf-8", "replace")
+
+
+# ---- Rust ----
+
+SKIPPED = re.compile(r"""(?P<comment>//[^\n]*|/\*.*?\*/)|(?<!\w)b?r(?P<h>\#*)".*?"(?P=h)|(?<!\w)b?"(?:\\.|[^"\\])*"|b?'(?:\\[^\n']+|\\'|[^\\'\n])'""", re.S | re.X)
+ITEM = re.compile(r"\b(fn|struct|enum|trait|type|const|static|macro_rules!)\s+(?!fn\b|unsafe\b|async\b)(?:mut\s+)?(\w+)")
+
+
+class Item:
+    def __init__(self, name, start, end, attributes, uses, text, path):
+        self.name, self.start, self.end, self.uses, self.text, self.path = name, start, end, uses, text, path
+        self.is_test = "#[test]" in attributes
+        self.is_ignored = "#[ignore" in attributes
+
+
+class Rust:
+    """The items of a file, and its text without comments (`code`), and without strings too (`bare`); all have the same places."""
+
+    def __init__(self, path, text):
+        self.path = path
+        code, bare, at = [], [], 0
+        for m in SKIPPED.finditer(text):
+            blank = "\n".join(" " * len(line) for line in m[0].split("\n"))
+            code += text[at:m.start()], blank if m["comment"] else m[0]
+            bare += text[at:m.start()], blank
+            at = m.end()
+        self.code, self.bare = "".join(code) + text[at:], "".join(bare) + text[at:]
+        self.lines = [0] + [m.end() for m in re.finditer("\n", text)]
+        pairs, stack = {}, []
+        for m in re.finditer(r"[{}()\[\]]", self.bare):
+            if m[0] in "{([":
+                stack.append(m.start())
+            elif stack:
+                pairs[stack.pop()] = m.start()
+        self.pairs, self.items, end = pairs, [], 0
+        for m in ITEM.finditer(self.bare):
+            if m.start() < end:  # within a function
+                continue
+            # From its attributes on, which are the lines before it; comments are blank here.
+            start = self.bare.rfind("\n", 0, m.start()) + 1
+            attributes = ""
+            while (before := self.bare.rfind("\n", 0, max(start - 1, 0)) + 1) < start:
+                line = self.bare[before:start].strip()
+                if line and not line.startswith("#["):
+                    break
+                start, attributes = before, attributes + line
+            last = self.end_of(m.end(), m[1] in ("const", "static", "type"))
+            uses = set(re.findall(r"[A-Za-z_]\w*", self.bare[m.end():last])) | set(re.findall(r"\{([A-Za-z_]\w*)[:}]", self.code[m.end():last]))
+            self.items.append(Item(m[2], start, last, attributes, uses, self.code[start:last], path))
+            if m[1] != "trait":
+                end = last
+
+    def end_of(self, at, by_semicolon):
+        while m := re.compile(r"[{(\[;]").search(self.bare, at):
+            if m[0] == ";":
+                return m.end()
+            at = self.pairs.get(m.start(), len(self.bare) - 1) + 1
+            if m[0] == "{" and not by_semicolon:
+                return at
+        return len(self.bare)
+
+    def reached(self, lines):
+        """The names of the items with these lines (from 0), and whether some other code is in them. Comments do not count."""
+        names, is_outside = set(), False
+        for n in lines:
+            if n >= len(self.lines):
+                continue
+            start, end = self.lines[n], self.lines[n + 1] if n + 1 < len(self.lines) else len(self.code)
+            words = self.code[start:end].strip()
+            at = start + len(self.code[start:end]) - len(self.code[start:end].lstrip())
+            if not words:
+                continue
+            within = [i for i in self.items if i.start <= at < i.end]
+            if within:
+                names.add(within[-1].name)
+            elif impl := re.match(r"impl\b.*?(\w+)(?:<[^{]*>)?\s*\{", words):
+                names.add(impl[1])
+            elif not re.match(r"(pub )?(use|mod|extern crate)\b|[{}()\];,]+$|#\[", words):
+                is_outside = True
+        return names, is_outside
+
+
+def parts(path, text):
+    """The Rust files which belong to a file, by `mod` and `include!`, as paths where they can be."""
+    folder, stem = os.path.split(path)
+    stem = stem[:-3]
+    within = folder if stem == "mod" or folder.endswith("/tests") else f"{folder}/{stem}"
+    for m in re.finditer(r'(?:^[ \t]*#\[path = "([^"]+)"\]\s*)?^[ \t]*(?:pub(?:\(\w+\))? )?mod (\w+);', text, re.M):
+        yield from [f"{folder}/{m[1]}"] if m[1] else [f"{within}/{m[2]}.rs", f"{within}/{m[2]}/mod.rs"]
+    for m in re.finditer(r'\binclude!\(\s*"([^"]+\.rs)"', text):
+        yield f"{folder}/{m[1]}"
+
+
+# ---- the tree ----
+
+
+class Tree:
+    """The files as they are now, or as a commit has them."""
+
+    def __init__(self, commit=None):
+        self.commit, self.rust, self.known = commit, {}, {}
+        names = git("ls-tree", "-r", "-z", "--name-only", commit) if commit else git("ls-files", "-z", "--cached", "--others", "--exclude-standard")
+        self.files = {f for f in names.split("\0") if f and (commit or os.path.exists(f))}
+        self.roots = sorted(f for f in self.files if re.fullmatch(r"(crates|apps)/[^/]+/tests/\w+\.rs", f))
+        if commit:  # one call for all files of tests
+            self.load([f for f in self.files if re.match(r"(crates|apps)/[^/]+/tests/.*(\.rs|_cases\.txt)$", f)])
+
+    def load(self, paths):
+        out = subprocess.run(["git", "cat-file", "--batch"], input="".join(f"{self.commit}:{p}\n" for p in paths).encode(), check=True, capture_output=True).stdout
+        at = 0
+        for p in paths:
+            end = out.index(b"\n", at)
+            size = int(out[at:end].split()[-1])
+            self.known[p] = out[end + 1:end + 1 + size].decode("utf-8", "replace")
+            at = end + size + 2
+
+    def read(self, path):
+        if path not in self.files:
+            return ""
+        if path not in self.known:
+            if self.commit:
+                self.known[path] = git("show", f"{self.commit}:{path}")
+            else:
+                with open(path, encoding="utf-8", errors="replace", newline="") as f:
+                    self.known[path] = f.read()
+        return self.known[path]
+
+    def rust_of(self, path):
+        if path not in self.rust:
+            self.rust[path] = Rust(path, self.read(path))
+        return self.rust[path]
+
+    def files_of(self, root):
+        """The Rust files of a test binary."""
+        found, todo = [], [root]
+        while todo:
+            f = todo.pop()
+            if f not in found:
+                found.append(f)
+                todo += [p for p in map(os.path.normpath, parts(f, self.read(f))) if p in self.files]
+        return found
+
+    def binaries(self):
+        if not hasattr(self, "all"):
+            self.all = {root: self.files_of(root) for root in self.roots}
+        return self.all
+
+    def tests_using(self, root, start, text=""):
+        """The tests of a binary which are among the items `start`, or use one of them, directly or by others. None without `text`."""
+        if not any(text in self.read(f) for f in self.binaries()[root]):
+            return []
+        items = [i for f in self.binaries()[root] for i in self.rust_of(f).items]
+        reached = {id(i) for i in items if start(i)}
+        names = {i.name for i in items if id(i) in reached and not i.is_test}
+        while names:
+            more = [i for i in items if id(i) not in reached and i.uses & names]
+            reached |= {id(i) for i in more}
+            names = {i.name for i in more if not i.is_test}
+        return [i for i in items if id(i) in reached and i.is_test]
+
+    def tests(self, root):
+        return [i for f in self.binaries()[root] for i in self.rust_of(f).items if i.is_test]
+
+
+# ---- cases ----
+
+
+def blocks(text):
+    """The programs of a *_cases.txt by their ids: each begins with `=== <id> `. What is before the first is under ''."""
+    parts = re.split(r"^=== ", text.replace("\r", ""), flags=re.M)
+    return {"": parts[0], **{p.split(None, 1)[0]: p.rstrip() for p in parts[1:]}}
+
+
+def rows(text):
+    """The rows of a table of design/cases by their ids: the line, and the tests which it names."""
+    lines = [l.split("\t") for l in text.replace("\r", "").split("\n") if l]
+    if not lines or "test" not in lines[0]:
+        return {}
+    at = lines[0].index("test")
+    # `; ` can be in the name of a case, in brackets.
+    return {l[0]: ("\t".join(l), re.split(r"; (?![^\[\]]*\])", l[at]) if len(l) > at and l[at] else []) for l in lines[1:]}
+
+
+def package(path):
+    top, name = path.split("/")[:2]
+    return "cobaltite-oracle" if top == "vendor" else name
+
+
+# ---- the table of the sources ----
+
+
+class Sources:
+    def __init__(self, text):
+        self.areas, self.lines = {}, {}
+        for line in text.replace("\r", "").split("\n"):
+            if line and not line.startswith("#"):
+                key, tests = line.split("\t")
+                (self.areas if key.startswith("@") else self.lines)[key] = tests.split(" ")
+
+    def tests(self, path):
+        """The tests of a source file, or none if no line is for it."""
+        keys = [k for k in self.lines if path.startswith(k)]
+        out = []
+        for t in self.lines[max(keys, key=len)] if keys else []:
+            out += self.areas[t] if t.startswith("@") else [t]
+        return list(OrderedDict.fromkeys(out)) if keys else None
+
+    def wrong(self, tree):
+        sources = [f for f in tree.files if SOURCE.fullmatch(f) and f.rsplit("/", 1)[1] != "Cargo.toml"]
+        for f in sorted(sources):
+            if self.tests(f) is None:
+                yield f"{f} has no line"
+        for k in self.lines:
+            if not any(f.startswith(k) for f in sources):
+                yield f"{k}: there is no such file"
+        for key, tests in {**self.areas, **self.lines}.items():
+            for t in tests:
+                crate, _, name = t.partition(":")
+                if t.startswith("@"):
+                    is_there = t in self.areas
+                elif crate == "oracle":
+                    is_there = f"fn {name}" in tree.read("apps/cobaltite-cli/tests/oracle.rs")
+                else:
+                    folders = [f"{top}/cobaltite-{crate}/" for top in ("crates", "apps")]
+                    is_there = any(f.startswith(d) if not name else f == f"{d}tests/{name}.rs" for d in folders for f in tree.files)
+                if not is_there:
+                    yield f"{key}: there is no {t}"
+
+
+# ---- what is needed ----
+
+
+class Needed:
+    def __init__(self, base, commit):
+        self.base = git("merge-base", base, commit or "HEAD").strip()
+        self.tree = Tree(commit)
+        self.old = lambda p: subprocess.run(["git", "show", f"{self.base}:{p}"], capture_output=True).stdout.decode("utf-8", "replace")
+        self.range = [self.base] + ([commit] if commit else [])
+        changed = set(git("diff", "--name-only", "--no-renames", "-z", *self.range).split("\0"))
+        if not commit:
+            changed |= set(git("ls-files", "-z", "--others", "--exclude-standard").split("\0"))
+        self.files = sorted(filter(None, changed))
+        self.sources = Sources(self.tree.read(TABLE) or open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests-for.tsv"), encoding="utf-8").read())
+        self.crates = defaultdict(list)     # crate -> reasons: all its tests
+        self.whole = defaultdict(list)      # (crate, target) -> reasons: all tests of a file
+        self.some = defaultdict(dict)       # (crate, target) -> test -> reasons
+        self.cases = defaultdict(dict)      # (crate, target, test) -> id -> reasons
+        self.databases = defaultdict(list)  # test at a database -> reasons
+        self.others = OrderedDict()         # command -> reasons
+        self.statements, self.ways = set(), {}
+        self.notes, self.unknown = [], []
+
+    def lines(self, path):
+        """The lines (from 0) of the file which are new or changed; where some were only taken away, those around."""
+        if not self.old(path):
+            return range(self.tree.read(path).count("\n") + 1)
+        out = []
+        for start, count in re.findall(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", git("diff", "-U0", *self.range, "--", path), re.M):
+            start, count = int(start), int(count or 1)
+            out += range(start - 1, start - 1 + count) if count else [max(start - 1, 0), start]
+        return out
+
+    # -- tests by name
+
+    def takes_cases(self, root, test):
+        """Whether a test can be told which cases to run: it reads COBALTITE_CASES itself or by the helper `selected`."""
+        return "COBALTITE_CASES" in test.text or "selected" in test.uses and any("COBALTITE_CASES" in self.tree.read(f) for f in self.tree.binaries()[root])
+
+    def test(self, root, test, why, ids=()):
+        crate, target = package(root), root.rsplit("/", 1)[1][:-3]
+        if test.is_ignored:
+            if target.startswith("oracle"):
+                self.databases[test.name].append(why)
+                if "statements" in test.uses:
+                    self.statements |= {i.replace("-", "") for i in ids}
+            else:
+                self.notes.append(f"{target}::{test.name} is ignored without what it needs ({why})")
+        elif ids and self.takes_cases(root, test):
+            for i in ids:
+                self.cases[crate, target, test.name].setdefault(i, []).append(why)
+        else:
+            self.some[crate, target].setdefault(test.name, []).append(why)
+
+    def named(self, cell, row, why):
+        """A test as a table of design/cases names it: `file::function`, a case in brackets or a mark behind it."""
+        path, _, name = re.sub(r" \((ignored|windows)\)$", "", cell).partition("::")
+        name = name.split("[")[0]
+        if cell.endswith("(windows)"):
+            return self.notes.append(f"{name} runs on Windows only, on GitHub ({why})")
+        if "/src/" in path:
+            self.some[package(path), "--lib"].setdefault(name, []).append(why)
+            return None
+        for root, files in self.tree.binaries().items():
+            for test in self.tree.rust_of(path).items if path in files else []:
+                if test.is_test and test.name == name:
+                    self.test(root, test, why, self.programs_of(row, root))
+                    return None
+        if path.endswith(".sh"):
+            return self.others.setdefault(f"bash {path}", []).append(why)
+        return self.unknown.append(f"{cell} ({why})")
+
+    def programs_of(self, row, root):
+        """The programs of a row: those with its id, also with more behind it (`mlt-072-parameter`), or the id itself."""
+        if not hasattr(self, "all_programs"):
+            self.all_programs = [i for f in self.tree.files if f.endswith("_cases.txt") for i in blocks(self.tree.read(f)) if i]
+        row = row.lower()
+        return [i for i in self.all_programs if i.lower() == row or i.lower().startswith(row + "-")] or [row.upper()]
+
+    # -- files
+
+    def look(self):
+        for path in self.files:
+            if path.startswith(("reference/", ".claude/", ".github/")) or path not in self.tree.files and not path.endswith(".rs"):
+                if path not in self.tree.files:
+                    self.notes.append(f"{path} is gone: nothing is told of it")
+            elif path in (TABLE, "tools/dev/tests-for.py"):
+                self.others.setdefault("python3 tools/dev/tests-for.py --check", []).append(path)
+            elif re.fullmatch(r"design/cases/.*\.tsv", path):
+                self.table(path)
+            elif path.startswith(("docs/", "design/")) or path.endswith(".md"):
+                self.page(path)
+            elif re.match(r"(crates|apps)/[^/]+/tests/", path):
+                self.rust_test(path) if path.endswith(".rs") else self.data(path)
+            elif re.search(r"(^|/)Cargo\.(toml|lock)$", path):
+                self.others.setdefault("cargo check --locked --workspace --tests", []).append(path)
+            elif SOURCE.fullmatch(path):
+                self.source(path)
+            elif path.startswith("tools/") and path.endswith(("_test.py", "precheck.py")):
+                self.others.setdefault("python3 tools/dev/precheck_test.py", []).append(path)
+            else:
+                self.unknown.append(path)
+        return self
+
+    def table(self, path):
+        self.whole["cobaltite-rules", "design_cases"].append(path)
+        before, now = rows(self.old(path)), rows(self.tree.read(path))
+        for i, (line, tests) in now.items():
+            if before.get(i, ("",))[0] != line:
+                for t in tests:
+                    self.named(t, i, i)
+
+    def page(self, path):
+        self.others.setdefault(f"{CARGO} {DOCUMENTS}", []).append(path)
+        # The tests which read this page: they run its examples.
+        name = re.sub(r"^docs/(zh/|ja/)?", "", path)
+        if path.startswith("docs/") and "/" in name:
+            self.reading(lambda i: name in i.text, path, name)
+
+    def reading(self, start, why, text):
+        found = 0
+        for root in self.tree.roots:
+            for test in self.tree.tests_using(root, start, text):
+                self.test(root, test, why)
+                found += 1
+        return found
+
+    def rust_test(self, path):
+        if path not in self.tree.files:
+            return
+        names, is_outside = self.tree.rust_of(path).reached(self.lines(path))
+        roots = [root for root, files in self.tree.binaries().items() if path in files]
+        for root in roots:
+            tests = self.tree.tests_using(root, lambda i: i.path == path and i.name in names)
+            if is_outside:
+                self.whole[package(root), root.rsplit("/", 1)[1][:-3]].append(f"{path}, outside of its functions")
+            for test in tests:
+                self.test(root, test, path)
+            if path == root:
+                ways = [t.name for t in tests if t.path == path and self.has_program(root, t)]
+                self.ways.update({f"{path}::{t}#": path for t in ways})
+        if not roots:
+            self.unknown.append(path)
+
+    def has_program(self, root, test):
+        items, seen, todo = defaultdict(list), set(), [test]
+        for f in self.tree.binaries()[root]:
+            for i in self.tree.rust_of(f).items:
+                items[i.name].append(i)
+        while todo:
+            i = todo.pop()
+            if id(i) not in seen:
+                seen.add(id(i))
+                if "PROGRAM-ID" in i.text.upper():
+                    return True
+                todo += [u for name in i.uses for u in items[name] if not u.is_test]
+        return False
+
+    def data(self, path):
+        folder, name = path.rsplit("/", 1)
+        stem = name.split(".")[0]
+        if name.endswith("_cases.txt"):
+            before, now = blocks(self.old(path)), blocks(self.tree.read(path))
+            ids = [i for i in now if i and before.get(i) != now[i]]
+            if before.get("", "") == now[""] or not before[""]:
+                return self.of_file(path, name, ids)
+        if name.endswith(".cbl") and self.is_compared(path):
+            self.ways[f"{path}#"] = path
+        if self.of_file(path, name, [stem]) or stem != name and self.of_file(path, stem, [stem]):
+            return None
+        return self.unknown.append(path)
+
+    def of_file(self, path, name, ids):
+        """The tests which name a file, and those which read the folder it is in; whether there is one."""
+        quoted = re.compile(rf'["/]{re.escape(name)}(?=["/\\.#])')
+        found, folder = 0, path
+        for root in self.tree.roots:
+            for test in self.tree.tests_using(root, lambda i: quoted.search(i.text), name) if package(root) in (package(path), "cobaltite-java") else []:
+                self.test(root, test, path, ids)
+                found += 1
+        if name.endswith("_cases.txt"):
+            return found
+        # Nearest folder first: tests which take all that is in it.
+        while not (folder := folder.rsplit("/", 1)[0]).endswith("/tests"):
+            of = folder.rsplit("/", 1)[1]
+            # As a part of a path which ends there or goes on with a name put in: `"compile"` alone is the command.
+            last = re.compile(rf'(?:/|join\(")({re.escape(of)})(?="|/"|/\{{)|"{re.escape(of)}/(?="|\{{)')
+            here = 0
+            for root in self.tree.roots:
+                if package(root) != package(path) or not any(of in self.tree.read(f) for f in self.tree.binaries()[root]):
+                    continue
+                items = [i for f in self.tree.binaries()[root] for i in self.tree.rust_of(f).items]
+                constants = {i.name for i in items if last.search(i.text) and "(" not in i.text.split("=")[0]}
+                walks = lambda i: "read_dir" in i.uses and (last.search(i.text) or i.uses & constants)
+                for test in self.tree.tests_using(root, walks) or (self.tree.tests_using(root, lambda i: last.search(i.text)) if not found else []):
+                    self.test(root, test, path, ids)
+                    here += 1
+            if here:
+                return found + here
+        return found
+
+    def is_compared(self, path):
+        """Whether three_ways takes the program, as `in_files` there: no more files, no options but the dialect."""
+        stem = path[:-4]
+        beside = [f for f in self.tree.files if f.startswith(stem + ".") and f != path]
+        options = self.tree.read(stem + ".args").split()
+        return all(f.endswith((".args", ".shows", ".in")) for f in beside) and (not options or len(options) == 2 and options[0] == "--dialect")
+
+    def source(self, path):
+        crate, tests = package(path), self.sources.tests(path)
+        if path.endswith(".rs") and path in self.tree.files:
+            rust, lines = self.tree.rust_of(path), self.lines(path)
+            code = [n for n in lines if n < len(rust.lines) and rust.code[rust.lines[n]:].split("\n", 1)[0].strip()]
+            if not code:
+                return self.notes.append(f"{path}: only comments changed, no test")
+            units = [i for i in rust.items if i.is_test]
+            module = "::".join(p for p in re.sub(r"^[^/]+/[^/]+/(src-tauri/)?src/", "", path)[:-3].split("/") if p not in ("lib", "mod", "main"))
+            if units:
+                self.some[crate, "--lib"].setdefault(module + "::" if module else "tests::", []).append(path)
+                begin = min(i.start for i in units)
+                inner = max((m.start() for m in re.finditer(r"#\[cfg\(test\)\]", rust.bare[:begin])), default=begin)
+                if all(rust.lines[n] >= inner for n in code):
+                    return None
+        if path.endswith(".kg") or crate == "cobaltite-core":
+            why = f"{path}: grammar or core"
+            self.crates["cobaltite-semantics"].append(why)
+            self.crates["cobaltite-interp"].append(why)
+            self.others.setdefault("COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden", []).append(why)
+        if tests is None:
+            return self.unknown.append(f"{path} has no line in {TABLE}: add one")
+        for t in tests:
+            of, _, name = t.partition(":")
+            if of == "oracle":
+                self.databases[name].append(path)
+            elif name:
+                self.whole[f"cobaltite-{of}", name].append(path)
+            else:
+                self.crates[f"cobaltite-{of}"].append(path)
+        return None
+
+    # -- told
+
+    def commands(self):
+        def short(why):
+            why = list(OrderedDict.fromkeys(why))
+            return "; ".join(why[:3]) + (f" and {len(why) - 3} more" if len(why) > 3 else "")
+
+        for crate, why in self.crates.items():
+            yield f"{CARGO} -p {crate}", short(why)
+        targets = defaultdict(list)
+        documents = ["docs_contents", "manual_pages", "design_cases"] if any(DOCUMENTS in c for c in self.others) else []
+        whole = {k: list(w) for k, w in self.whole.items()}
+        for root in self.tree.roots:  # all tests of a file, named one by one
+            key = package(root), root.rsplit("/", 1)[1][:-3]
+            if key in self.some and len(self.some[key]) == len({t.name for t in self.tree.tests(root)}) > 1:
+                whole.setdefault(key, []).extend(w for why in self.some[key].values() for w in why)
+        for (crate, target), why in whole.items():
+            if crate not in self.crates and not (crate == "cobaltite-rules" and target in documents):
+                targets[crate].append((target, why))
+        for crate, all_ in targets.items():
+            yield f"{CARGO} -p {crate} " + " ".join(f"--test {t}" for t, _ in all_), short([w for _, why in all_ for w in why])
+        is_whole = lambda crate, target: crate in self.crates or (crate, target) in whole or crate == "cobaltite-rules" and target in documents
+        for (crate, target), tests in self.some.items():
+            if not is_whole(crate, target):
+                where = target if target == "--lib" else f"--test {target}"
+                yield f"{CARGO} -p {crate} {where} -- {' '.join(tests)}", short([w for why in tests.values() for w in why])
+        for (crate, target, test), ids in self.cases.items():
+            if not is_whole(crate, target) and test not in self.some.get((crate, target), {}):
+                yield f"COBALTITE_CASES={','.join(ids)} {CARGO} -p {crate} --test {target} -- {test}", f"{len(ids)} changed cases"
+        for command, why in self.others.items():
+            yield command, short(why)
+        if self.ways:
+            yield f"COBALTITE_THREE_WAYS={','.join(self.ways)} {CARGO} -p cobaltite-cli --test three_ways -- three_ways", "the programs of changed tests"
+        for test, why in self.databases.items():
+            only = f"COBALTITE_STATEMENTS={os.path.commonprefix(sorted(self.statements))} " if self.statements and test == "statements_of_pro_cobol" else ""
+            yield f"{only}COBALTITE_ORACLE_SUITES=oracle bash tools/oracle-test.sh {test}", f"needs a database: {short(why)}"
+
+    def told(self):
+        out = [f"{len(self.files)} files differ from {self.base[:9]}"]
+        commands = list(self.commands())
+        out += [line for command, why in commands for line in ("", command, f"    # {why}")] or ([] if self.unknown else ["", "Nothing to run."])
+        for title, all_ in (("Notes:", self.notes), ("No rule for these, decide yourself:", self.unknown)):
+            if all_:
+                out += ["", title, *(f"    {n}" for n in OrderedDict.fromkeys(all_))]
+        return "\n".join(out)
+
+
+def main(args):
+    if args[:1] in (["-h"], ["--help"]) or len(args) > 2:
+        sys.exit(__doc__)
+    os.chdir(git("rev-parse", "--show-toplevel").strip())
+    if args == ["--check"]:
+        tree = Tree()
+        wrong = list(Sources(tree.read(TABLE)).wrong(tree))
+        print("\n".join(wrong) or "every source file has its tests")
+        sys.exit(bool(wrong))
+    needed = Needed(args[0] if args else "main", args[1] if len(args) > 1 else None).look()
+    print(needed.told())
+    sys.exit(1 if needed.unknown else 0)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
