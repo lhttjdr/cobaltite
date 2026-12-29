@@ -3365,3 +3365,23 @@ Result: a written EXCLUSIVE or NO LOCKING excludes a second reader (9/065). For 
 | HRLHLHCPRO01U019 | The rules hold between file connectors of one run unit too |
 
 Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese: only these pages of other versions; no original Microsoft manual. No sample program in `reference/` uses LOCKING. The helps of Microsoft COBOL 4.5 and 5.0 which can be read have directives only.
+
+<a id="dbspace-default-by-level"></a>
+## The default of DBSPACE at levels 7 to 11
+
+Result: NODBSPACE up to level 8, DBSPACE from level 9 (release 3.1) on.
+
+| Level | Source | What it says |
+| --- | --- | --- |
+| 7 | COBOL On-line Reference Version 1.0.19 of Microsoft COBOL 4.5, read in a third party's copy | Default NODBSPACE |
+| 8 | COBOL On-line Reference Version 1.3.01, Micro Focus and Microsoft 1992, read in a third party's copy | Default NODBSPACE; set by DBCS"2", SAA, VSC2"2" and VSC2"3". "When VSC2 is specified without integer, VSC2"3" is assumed", and "4" is "Synonymous". Its pages of MF and COBOL370 do not name it |
+| 9 | system-reference-2-35 and 2-38 (B2433-90046, April 1994; default MF"9") | Default NODBSPACE; set by SAA, VSC2"2", VSC2"3" and COBOL370, not by MF |
+| 9 | `changes.1` of COBOL 3.2.20, "COMPATIBILITY ISSUES IN RELEASE V3.1", also in the notes of 4.1.10 | "The default is NCHAR(2) DBSPACE. For compatibility with previous products use NCHAR(1) NODBSPACE" |
+| 10 on | cyadir of Object COBOL 4.1, HRCDRHCDIR2J of later versions | "If integer is greater than 7, the default is DBSPACE. Otherwise, it is NODBSPACE"; set immediately by MF"integer" above 7 |
+
+- The note on 3.1 is later than the book of 1994 and speaks of this very change, so it wins for level 9. It confirms the help for level 8.
+- `COBOL370` sets it at level 8 too, by the book of level 9, as the help of level 8 is silent.
+- No page of level 8 which can be read names CONVSPACE; it is in the book of level 9 as the default ("Converts double-byte space characters in COBOL source files to single-byte spaces on input", system-reference-2-34), and is taken for the earlier levels too.
+- cyadir speaks of `MF"8"` given to its own product, not of a product of level 8.
+
+Searched with WebSearch, no browser, in English, Japanese and Chinese: only HRCDRHCDIR2J and rhcdir2j of later versions.

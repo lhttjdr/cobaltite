@@ -902,6 +902,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Refused by default, and by `measured`, as no source may be measured for MF. `MF` alone, after `NOMF` or after the level of the release changes nothing and is taken.
   - `unguaranteed` sets the level of the release with its `DBCS"3"` and `DBSPACE`, with a warning.
   - Not with the products of the levels 10 and 11, where it sets `MF"10"` (cyadir).
+  - With the products of the levels 8 and 9 it is not asked for `DBSPACE`, which `MF` leaves as it is there ([DBSPACE by product](dialects/compatibility/option-effects.md#dbspace-by-product)).
 - `UDI071` (MF): whether `INITIALIZE` sets pointers and object references with the products of the levels 13 and 14. The books of level 14 do not agree: REUZE Developer 6.0d sets them (lhpdf90b), Studio Enterprise Edition 6.0 for UNIX leaves them below MF15 (HRLHLHPDF90B, [evidence](evidence/micro-focus.md#mf-level-effects)).
   - Refused by default, and by `measured`, as no source may be measured for MF, for an item or a group with one, before anything runs. Not with `REPLACING` of other categories.
   - `unguaranteed` sets them to `NULL`, with a warning, as level 12 does.

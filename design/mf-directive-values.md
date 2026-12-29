@@ -1,6 +1,6 @@
 # Values of Micro Focus directives with a result of their own
 
-`FP-ROUNDING`, `DE-EDIT"1"`, `ODOOSVS`, `NATIVE"EBCDIC"` without `CHARSET"EBCDIC"`, and `IDENTIFIERLEN`. Cases: [cases/mf-directive-values.tsv](cases/mf-directive-values.tsv). For users: [what is done with each directive](../docs/dialects/compatibility/option-effects.md) and [the points no manual settles](../docs/unspecified-behaviour.md). What was searched: [evidence](../docs/evidence/micro-focus.md#mf-directive-values-searched).
+`FP-ROUNDING`, `DE-EDIT"1"`, `ODOOSVS`, `NATIVE"EBCDIC"` without `CHARSET"EBCDIC"`, `IDENTIFIERLEN`, and `DBSPACE` by the product. Cases: [cases/mf-directive-values.tsv](cases/mf-directive-values.tsv). For users: [what is done with each directive](../docs/dialects/compatibility/option-effects.md) and [the points no manual settles](../docs/unspecified-behaviour.md). What was searched: [evidence](../docs/evidence/micro-focus.md#mf-directive-values-searched).
 
 ## Purpose and limits
 
@@ -17,6 +17,7 @@ What these directives do to a run, where their pages or the manuals they refer t
 | `Cobol.java` | the same rules | Java |
 | `long_words.rs` and `reserved.rs` of cobaltite-grammars | `IDENTIFIERLEN`: the words of the source are cut | all commands |
 | `calls.rs`, `lower.rs` of cobaltite-ir | what is refused with `IDENTIFIERLEN` | run, compiled programs, Java |
+| `dbspace_at_first`, `dbspace_by` in `options/mf.rs` of cobaltite-rules | `DBSPACE` before any directive, and what a directive does to it, by the level of the product. Asked by the settings (statements) and by `dialects.rs` of cobaltite-grammars (characters of the source) | all commands |
 
 ## Data and states
 
@@ -63,6 +64,8 @@ The digits of a value are the most its pictures allow. Rules 2 and 3 are for the
 - **An example of a page runs.** So `UAR001` is not asked for every floating-point receiver, only where the two ways to store can be told apart.
 - **Fewer decimals are not enough for rule 3.** 1.10 stored in a `COMP-1` is 1.10000002384 or 1.09999990463, and a `PIC 9V9` gets 1.1 or 1.0. Only without decimals is every value safe: a value which is no integer is at least one unit of its last decimal away from one, and the error is smaller; an integer is held exactly.
 - **The words are cut, not the lookups:** COBCH1006 has the word treated "as a name consisting of the first nn characters", without an exception for a kind of name. So no place which compares names can be forgotten.
+- **`DBSPACE`: the product decides, not the number in `MF"n"`.** `MF"8"` given to a product of level 10 or later is the setting of that product (cyadir); a product of level 8 or 9 has a page of its own, whose `DBSPACE` does not depend on `MF`. So `MF` without a level changes nothing of it there, and `UDI070` is not asked for `NODBSPACE` before it.
+- **Level 9 starts with `DBSPACE`** although its book of 1994 (B2433-90046) has `NODBSPACE`: the notes on release 3.1 in `changes.1` of COBOL 3.2 are later and tell of this very change ([evidence](../docs/evidence/micro-focus.md#dbspace-default-by-level)).
 - **An item in `CALL` is refused by its length**, not by what it has when the program runs: nothing runs before a refusal, and such a program is rare.
 
 ## Refusals

@@ -156,7 +156,7 @@ fn directive_cases() {
         for (name, text) in &case.given {
             let path = folder.join(name);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(path, text).unwrap();
+            fs::write(path, cobaltite_core::util::encode_with(text, case.encoding.as_deref()).unwrap()).unwrap();
         }
         let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
         c.arg(command).args(["--format", "FREE", "--rules"]).arg(&rules);
@@ -277,7 +277,7 @@ fn the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s() 
         GUIDE.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
     assert_eq!(english, chinese);
     assert_eq!(english, japanese);
-    let [code, code_out, by_type, by_type_out, entry, entry_out, contained, contained_out, locking, locking_out] = &english[..] else { panic!("{english:?}") };
+    let [code, code_out, by_type, by_type_out, entry, entry_out, contained, contained_out, locking, locking_out, dbspace, dbspace_out, dbspace_command] = &english[..] else { panic!("{english:?}") };
     let changed = |text: &str, old: &str, new: &str| {
         assert!(text.contains(old), "{old}: {text}");
         text.replace(old, new)
@@ -362,5 +362,39 @@ fn the_guide_on_results_hrcdrhcdir5s_guid_a34a0ad2_guid_fc6ffd2f_hrcdrhcdir6s() 
         fs::write(folder.join("m.cbl"), &differs).unwrap();
         let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([way, "--dialect", "MF", "m.cbl"]).args(if way == "java" { &["-o", "."][..] } else { &[] }).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
         assert!(!o.status.success() && String::from_utf8_lossy(&o.stderr).contains(words.as_str()), "{way}, {words}: {}", shown(&o));
+    }
+    // DBSPACE with products of level 8 and 9 (DBSPACE of the help of Microsoft COBOL 5.0, changes.1), with the command of the page, and what it tells to do.
+    let words: Vec<&str> = dbspace_command.trim().strip_prefix("$ cobaltite run ").unwrap().split(' ').collect();
+    assert_eq!(words[1], "MF:LEVEL-8");
+    let ran = |name: &str, level: &str, more: &[&str], source: &str| {
+        let folder = work.join(name);
+        fs::create_dir_all(&folder).unwrap();
+        let encoding = words[words.iter().position(|w| *w == "--encoding").unwrap() + 1];
+        let encoding = if more.contains(&"UTF-8") { None } else { Some(encoding) };
+        fs::write(folder.join("main.cbl"), cobaltite_core::util::encode_with(source, encoding).unwrap()).unwrap();
+        let args = words.iter().map(|w| if *w == "MF:LEVEL-8" { level } else { w }).filter(|w| encoding.is_some() || !["--encoding", "Shift_JIS"].contains(w));
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).arg("run").args(more.iter().filter(|m| **m != "UTF-8")).args(args).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        (o.status.success(), String::from_utf8_lossy(&o.stdout).trim_end().to_string(), String::from_utf8_lossy(&o.stderr).into_owned())
+    };
+    let shows = |name: &str, level: &str, more: &[&str], source: &str, out: &str| {
+        let (is_well, shown, errors) = ran(name, level, more, source);
+        assert!(is_well && shown == out.trim_end(), "{name}: {shown} {errors}");
+    };
+    let (single, double) = (dbspace_out.as_str(), "DOUBLE-BYTE SPACES");
+    let set = |more: &str| changed(dbspace, "$SET DBCS\"3\"", &format!("$SET DBCS\"3\" {more}"));
+    shows("dbspace", "MF:LEVEL-8", &[], dbspace, single);
+    shows("dbspace-9", "MF:LEVEL-9", &[], dbspace, double);
+    shows("dbspace-set", "MF:LEVEL-8", &[], &set("DBSPACE"), double);
+    shows("dbspace-directives", "MF:LEVEL-8", &["--directives", "DBSPACE"], dbspace, double);
+    shows("dbspace-source", "MF:LEVEL-8", &[], &set("NOCONVSPACE"), single);
+    shows("dbspace-9-mf", "MF:LEVEL-9", &[], &changed(dbspace, "$SET DBCS", "$SET NODBSPACE MF\"9\" DBCS"), single);
+    shows("dbspace-9-mf-7", "MF:LEVEL-9", &[], &changed(dbspace, "$SET DBCS", "$SET MF\"7\" DBCS"), double);
+    shows("dbspace-9-mf-7-no", "MF:LEVEL-9", &[], &changed(dbspace, "$SET DBCS", "$SET MF\"7\" NODBSPACE DBCS"), single);
+    let literal = |set: &str| format!("      $SET {set}\n       PROGRAM-ID. MAIN.\n       PROCEDURE DIVISION.\n           DISPLAY \"A\u{3000}B\"\n           STOP RUN.\n");
+    let (is_well, _, errors) = ran("dbspace-literal", "MF:LEVEL-8", &["UTF-8"], &literal("NOBELL"));
+    let quoted = "the double-byte space U+3000";
+    assert!(!is_well && errors.contains(quoted) && GUIDE.iter().all(|page| page.contains(&format!("`{quoted}`"))), "{errors}");
+    for set in ["DBSPACE", "NOCONVSPACE"] {
+        shows(&format!("dbspace-literal-{set}"), "MF:LEVEL-8", &["UTF-8"], &literal(set), "A\u{3000}B");
     }
 }

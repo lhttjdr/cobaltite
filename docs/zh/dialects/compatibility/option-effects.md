@@ -422,7 +422,7 @@
 - Micro Focus 的 `DPC-IN-DATA`（Visual COBOL 11.0 的 GUID-CBAA6E54）：使用 `DECIMAL-POINT IS COMMA` 时，用 `"XML"`（默认值）时 `XML GENERATE` 以逗号作小数点写出数字，用 `"JSON"` 时 `JSON GENERATE` 这样写，用 `"ALL"` 时两者都这样写，用 `NODPC-IN-DATA` 时两者都不这样写。对 IBM，`JSON GENERATE`“无论”有无该子句都写句点（Enterprise COBOL 6.4 的 Language Reference），而 `XML GENERATE` 中带小数的数字在 IBM 下仍然被拒绝。
 - Micro Focus 的 `NOMF`（HRCDRHCDIR4E）：超过 30 个字符的名字会被拒绝，因为该页面说 `LANGLEVEL"10"` 及以下把数据名截为 30 个字符，却没说 `NOLANGLEVEL` 是哪个级别。
 - Micro Focus 的 `LANGLEVEL"n"`、`MFLEVEL"n"` 和 `MF"n"`（HRCDRHCDIR4E）：接受从 1 到该版本级别的每个级别。
-  - 它选择保留字；`"7"` 设置 `DBCS"2"`，更高的级别设置 `DBCS"3"` 和 `DBSPACE`。到 `"7"` 为止默认是 `NODBSPACE`（HRCDRHCDIR2J），之前或之后决定 `DBSPACE` 的指令优先。
+  - 它选择保留字；`"7"` 设置 `DBCS"2"`，更高的级别设置 `DBCS"3"` 和 `DBSPACE`。到 `"7"` 为止默认是 `NODBSPACE`（HRCDRHCDIR2J），之前或之后决定 `DBSPACE` 的指令优先。级别 8 和 9 的产品有[自己的规则](#各产品的-dbspace)。
   - 到 `"10"` 为止，超过 30 个字符的数据名被拒绝，因为该页面把它截断。级别 11 的产品除外：其页面没有这样说（cyadir），且其中的词可以有 31 个字符（lrclan）。
   - 级别 10 及以下的产品无论有什么指令，都拒绝超过 30 个字符的名称，文件名和过程名也一样：一个词 "not more than 30 characters"（Object COBOL 4.1 的 lrclan）。
   - 只有从 `"15"` 起，或有 `INITPTR` 时，`INITIALIZE` 才把指针和对象引用设为 `NULL`（[execution](execution.md)）。
@@ -547,3 +547,18 @@
 | 使用 `TRACE` 的 `READY TRACE` | 无论有没有 `OUTDD` 都不执行 |
 
 其他设备和 `NOOUTDD` 与没有该指令时相同。测试：`apps/cobaltite-cli/tests/mf_outdd.rs`、`display_with_outdd_hrcdrhcdir4z`、`display_with_outdd_hrcdrhcdir4z_hrlhlhpdf80d` 和 `display_with_outdd_hrcdrhcdir4z_udi079_udi030`。
+
+## 各产品的 DBSPACE
+
+产品（`--dialect MF:LEVEL-8`）决定没有任何指令时的 `DBSPACE`，以及 `MF"n"` 是否改变它。检索记录见 [evidence](../../../evidence/micro-focus.md#dbspace-default-by-level)。
+
+| 产品 | 默认 | `MF"n"`、`MFLEVEL"n"` |
+| --- | --- | --- |
+| 级别 7 及以前 | `NODBSPACE` | 不改变 |
+| 级别 8（3.0 版） | `NODBSPACE` | 不改变 |
+| 级别 9（3.1 版） | `DBSPACE` | 不改变 |
+| 级别 10 及以后 | `DBSPACE` | 7 以上设置 `DBSPACE`；7 及以下默认为 `NODBSPACE` |
+
+- 级别 8：`DBCS"2"`、`SAA`、`VSC2`、`VSC2"2"` 到 `"4"` 以及 `COBOL370` 设置 `DBSPACE`；`VSC2"1"`、`DBCS"3"` 和 `XOPEN` 不设置。其后的 `NODBSPACE` 会取消它。
+- 在 `NODBSPACE` 下，源程序中的双字节空格也会变成两个单字节空格，除非设置了 `NOCONVSPACE`（[options.md](options.md)）。
+- 这些产品的程序有什么变化：[使用指南](../../using/directive-results.md#级别-8-和-9-的产品的-dbspace)。

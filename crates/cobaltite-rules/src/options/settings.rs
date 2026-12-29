@@ -882,9 +882,7 @@ impl Settings {
         let bwz_star = !(is_micro_focus && default_form("BWZSTAR", &rules) == Some("NOBWZSTAR"));
         // IDENTIFIERLEN"128" is the default of Micro Focus (GUID-E0DE015B).
         let identifier_length = (Family::of(&rules) == Some(Family::MicroFocus)).then_some(128);
-        // DBSPACE is the default where MF"integer" is above 7 (HRCDRHCDIR2J), and MF without a level is
-        // the latest.
-        let dbcs_space = rules.mf_level().is_none_or(|l| l > 7);
+        let dbcs_space = dbspace_at_first(rules.mf_level().map(u32::from));
         let defaults_to_p64 = is_micro_focus && p64_by_platform(&rules) && rules.storage.address == Some(4) && is_built_in(&rules, "storage.address");
         let address_untold = defaults_to_p64 && rules.platform.is_none();
         let return_code_untold = defaults_to_p64 && rules.platform.is_none() && is_built_in(&rules, "run.return-code");
@@ -2031,7 +2029,7 @@ impl Settings {
             _ => {}
         }
         let arguments: Vec<&str> = s.whole.iter().map(String::as_str).collect();
-        let dbcs_space = dbspace_by(&name, &arguments, self.dbcs_space_given);
+        let dbcs_space = dbspace_by(&name, &arguments, self.dbcs_space_given, self.rules.mf_level().map(u32::from));
         self.dbcs_space = dbcs_space.unwrap_or(self.dbcs_space);
         self.dbcs_space_given |= dbcs_space.is_some();
         // DBSPACE"MIXED" sets DBSPACE and its rules for SPACE; DBSPACE and NODBSPACE, the other forms of the directive,

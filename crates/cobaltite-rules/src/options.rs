@@ -43,7 +43,7 @@ pub(crate) use settings::{CicsEcm, Effect, Family};
 
 #[allow(unused_imports)]
 pub use in_effect::{binlit_of, is_set, named_values};
-pub use mf::{StatementFile, ANS74, COMP5_PORTABLE, IDXFORMAT_2, ISO2002, ODOOSVS, dbspace_by, dbspace_by_mf_alone, mapped_name, mf_alone, micro_focus_dialect_at, cuts_long_words};
+pub use mf::{StatementFile, ANS74, COMP5_PORTABLE, IDXFORMAT_2, ISO2002, ODOOSVS, dbspace_at_first, dbspace_by, dbspace_by_mf_alone, mapped_name, mf_alone, micro_focus_dialect_at, cuts_long_words};
 #[allow(unused_imports)]
 pub use openesql::{Concurrency, CursorType, DateFormat, OpenEsqlOptions, PicxBinding, Primitive, SqlOption, TimeFormat};
 #[allow(unused_imports)]
@@ -867,7 +867,7 @@ mod tests {
             assert_eq!(mf_alone(Some(version)), level, "{version}");
         }
         assert_eq!(mf_alone(None), (24, false));
-        for syntax in ["MF", "MF:SX-2.2", "MF:LEVEL-7", "MF:VC-2.1"] {
+        for syntax in ["MF", "MF:SX-2.2", "MF:LEVEL-7", "MF:LEVEL-8", "MF:LEVEL-9", "MF:VC-2.1"] {
             let version = syntax.strip_prefix("MF:");
             for before in ["", "NODBSPACE", "DBSPACE", "MF\"7\"", "MF\"6\" DBSPACE"] {
                 let mut rules = (*Rules::of(Dialect::MicroFocus).with_syntax(syntax)).clone();
@@ -879,6 +879,41 @@ mod tests {
                 assert_eq!(settings.apply(&Line::Set("MF".into()), Place::BeforeAll), Vec::<String>::new(), "{syntax} {before}");
                 assert_eq!((settings.dbcs_space, settings.dbcs_space_given), read, "{syntax} {before}");
             }
+        }
+    }
+
+    /// DBSPACE by the level of the product. Level 8 starts with NODBSPACE, and DBCS"2", SAA, VSC2"2" to "4" and COBOL370 set it (help of Microsoft
+    /// COBOL 5.0); level 9 starts with DBSPACE (changes.1 of COBOL 3.2), and SAA, VSC2 and COBOL370 set it (system-reference-2-35 of
+    /// B2433-90046). MF"n" does not touch it in both. From level 10 on MF"n" does (cyadir of Object COBOL 4.1, HRCDRHCDIR2J).
+    #[test]
+    fn micro_focus_dbspace_by_product_dbspace_8_9_changes_1_system_reference_2_35_cyadir() {
+        let of = |syntax: &str, line: &str| {
+            let mut settings = Settings::new(Rules::of(Dialect::MicroFocus).with_syntax(syntax));
+            assert_eq!(settings.apply(&Line::Set(line.into()), Place::BeforeAll), Vec::<String>::new(), "{syntax} {line}");
+            settings.dbcs_space
+        };
+        for (syntax, on) in [("MF:LEVEL-7", false), ("MF:LEVEL-8", false), ("MF:LEVEL-9", true), ("MF:COBOL-3.2", true), ("MF:OC-4.1", true), ("MF:LEVEL-11", true), ("MF", true)] {
+            assert_eq!(of(syntax, ""), on, "{syntax}");
+            assert!(of(syntax, "NODBSPACE DBSPACE") && !of(syntax, "DBSPACE NODBSPACE"), "{syntax}");
+        }
+        for name in ["MF", "MFLEVEL"] {
+            for level in 1..=8 {
+                assert!(!of("MF:LEVEL-8", &format!("{name}\"{level}\"")), "{name} {level}");
+                assert!(of("MF:LEVEL-8", &format!("DBSPACE {name}\"{level}\"")), "{name} {level}");
+                assert!(of("MF:LEVEL-9", &format!("{name}\"{level}\"")) && !of("MF:LEVEL-9", &format!("NODBSPACE {name}\"{level}\"")), "{name} {level}");
+            }
+            assert!(!of("MF:LEVEL-9", &format!("NODBSPACE {name}\"9\"")) && of("MF:OC-4.1", &format!("NODBSPACE {name}\"8\"")), "{name}");
+            assert!(!of("MF:OC-4.1", &format!("{name}\"7\"")), "{name}");
+            // Without a level it sets nothing that could change: not the point UDI070.
+            for syntax in ["MF:LEVEL-8", "MF:LEVEL-9"] {
+                assert!(!of(syntax, &format!("NODBSPACE {name}")) && of(syntax, &format!("DBSPACE {name}")), "{syntax} {name}");
+            }
+        }
+        for line in ["DBCS\"2\"", "SAA", "SAA\"1\"", "SAA\"2\"", "VSC2\"2\"", "VSC2\"3\"", "VSC2\"4\"", "VSC2", "COBOL370", "COBOL370\"1\""] {
+            assert!(of("MF:LEVEL-8", line) && !of("MF:LEVEL-8", &format!("{line} NODBSPACE")), "{line}");
+        }
+        for line in ["DBCS\"3\"", "VSC2\"1\"", "XOPEN", "NODBCS"] {
+            assert!(!of("MF:LEVEL-8", line), "{line}");
         }
     }
 
@@ -1286,8 +1321,8 @@ mod tests {
         assert_eq!(of("DBSPACE\"MIXED\" DBSPACE"), (true, false));
         assert_eq!(of("DBSPACE\"MIXED\" NODBSPACE"), (false, false));
         assert_eq!(of("NCHAR\"2\" DBSPACE\"MIXED\""), (true, true));
-        assert_eq!(dbspace_by("DBSPACE", &["\"MIXED\""], false), Some(true));
-        assert_eq!(dbspace_by("DBSPACE", &["mixed"], false), Some(true));
+        assert_eq!(dbspace_by("DBSPACE", &["\"MIXED\""], false, None), Some(true));
+        assert_eq!(dbspace_by("DBSPACE", &["mixed"], false, None), Some(true));
         let refused = |text: &str| refusals(Dialect::MicroFocus, Line::Set(text.into()), Place::BeforeAll);
         for (text, last) in [("DBSPACE\"MIXED\" NCHAR\"2\"", "NCHAR\"2\""), ("DBSPACE\"MIXED\" JAPANESE", "JAPANESE"), ("DBSPACE\"MIXED\" SAA", "SAA")] {
             let all = refused(text);

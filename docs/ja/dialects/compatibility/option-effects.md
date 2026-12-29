@@ -433,7 +433,7 @@
 - Micro Focus の `DPC-IN-DATA`（Visual COBOL 11.0 の GUID-CBAA6E54）：`DECIMAL-POINT IS COMMA` のとき、デフォルトの `"XML"` では `XML GENERATE` が、`"JSON"` では `JSON GENERATE` が、`"ALL"` では両方が、数値の小数点をコンマで書きます。`NODPC-IN-DATA` ではどちらもそうしません。IBM では `JSON GENERATE` はこの句に「かかわらず」ピリオドを書き（Enterprise COBOL 6.4 の Language Reference）、`XML GENERATE` の小数のある数値は拒否したままです。
 - Micro Focus の `NOMF`（HRCDRHCDIR4E）：30 文字を超える名前は拒否されます。そのページは `LANGLEVEL"10"` 以下でデータ名を 30 文字に切り詰めるとしていますが、`NOLANGLEVEL` がどのレベルかは述べていないからです。
 - Micro Focus の `LANGLEVEL"n"`、`MFLEVEL"n"`、`MF"n"`（HRCDRHCDIR4E）：1 からそのリリースのレベルまで、すべてのレベルを受け付けます。
-  - 予約語を選びます。`"7"` は `DBCS"2"` を、それより上のレベルは `DBCS"3"` と `DBSPACE` を設定します。`"7"` までは `NODBSPACE` が既定で（HRCDRHCDIR2J）、前後どちらにあっても `DBSPACE` を決める指令が優先します。
+  - 予約語を選びます。`"7"` は `DBCS"2"` を、それより上のレベルは `DBCS"3"` と `DBSPACE` を設定します。`"7"` までは `NODBSPACE` が既定で（HRCDRHCDIR2J）、前後どちらにあっても `DBSPACE` を決める指令が優先します。レベル 8 と 9 の製品には[別の規則](#製品ごとの-dbspace)があります。
   - `"10"` までは、30 文字を超えるデータ名を拒否します。ページがそれを切り詰めるとしているからです。レベル 11 の製品は除きます。そのページにこの記述はなく（cyadir）、語は 31 文字まで許されます（lrclan）。
   - レベル 10 までの製品では、どの指令があっても、30 文字を超える名前を拒否します。ファイルや手続きの名前も同じです。語は "not more than 30 characters" です（Object COBOL 4.1 の lrclan）。
   - `INITIALIZE` がポインタとオブジェクト参照を `NULL` にするのは、`"15"` 以上のとき、または `INITPTR` があるときだけです（[execution](execution.md)）。
@@ -560,3 +560,18 @@ Micro Focus の `OUTDD` があると、`UPON` のない、または `SYSOUT` か
 | `TRACE` のある `READY TRACE` | `OUTDD` の有無にかかわらず実行しません |
 
 ほかの装置と `NOOUTDD` は、この指令がないときと同じです。テスト：`apps/cobaltite-cli/tests/mf_outdd.rs`、`display_with_outdd_hrcdrhcdir4z`、`display_with_outdd_hrcdrhcdir4z_hrlhlhpdf80d`、`display_with_outdd_hrcdrhcdir4z_udi079_udi030`。
+
+## 製品ごとの DBSPACE
+
+指令がないときの `DBSPACE` と、`MF"n"` がそれを変えるかどうかは、製品（`--dialect MF:LEVEL-8`）で決まります。調査の記録は [evidence](../../../evidence/micro-focus.md#dbspace-default-by-level) にあります。
+
+| 製品 | 既定 | `MF"n"`、`MFLEVEL"n"` |
+| --- | --- | --- |
+| レベル 7 まで | `NODBSPACE` | 変えない |
+| レベル 8（リリース 3.0） | `NODBSPACE` | 変えない |
+| レベル 9（リリース 3.1） | `DBSPACE` | 変えない |
+| レベル 10 以降 | `DBSPACE` | 7 より上は `DBSPACE` を設定する。7 までは `NODBSPACE` が既定 |
+
+- レベル 8：`DBCS"2"`、`SAA`、`VSC2`、`VSC2"2"` から `"4"`、`COBOL370` は `DBSPACE` を設定します。`VSC2"1"`、`DBCS"3"`、`XOPEN` は設定しません。その後の `NODBSPACE` で元に戻ります。
+- `NODBSPACE` では、`NOCONVSPACE` がない限り、ソースの 2 バイト空白も 1 バイトの空白 2 個になります（[options.md](options.md)）。
+- これらの製品のプログラムで何が変わるか：[使い方の説明](../../using/directive-results.md#レベル-8-と-9-の製品の-dbspace)。

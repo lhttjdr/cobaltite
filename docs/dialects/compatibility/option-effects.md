@@ -1150,7 +1150,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - `NOMF` of Micro Focus (HRCDRHCDIR4E): names of more than 30 characters are refused, as the page says that
   `LANGLEVEL"10"` and below cut data names to 30 characters, but not which level `NOLANGLEVEL` is.
 - `LANGLEVEL"n"`, `MFLEVEL"n"` and `MF"n"` of Micro Focus (HRCDRHCDIR4E): every level from 1 to that of the release is taken.
-  - It chooses the reserved words; `"7"` sets `DBCS"2"`, and higher levels `DBCS"3"` and `DBSPACE`. Up to `"7"` `NODBSPACE` is the default (HRCDRHCDIR2J), which a directive that tells `DBSPACE` overrides, before or after it.
+  - It chooses the reserved words; `"7"` sets `DBCS"2"`, and higher levels `DBCS"3"` and `DBSPACE`. Up to `"7"` `NODBSPACE` is the default (HRCDRHCDIR2J), which a directive that tells `DBSPACE` overrides, before or after it. The products of level 8 and 9 have [their own rule](#dbspace-by-product).
   - Up to `"10"` a data name of more than 30 characters is refused, as the page cuts it. Not with the products of level 11, whose page does not say so (cyadir) and whose words may have 31 characters (lrclan).
   - With the products up to level 10 a name of more than 30 characters is refused with any directives, also that of a file or a procedure: a word has "not more than 30 characters" (lrclan of Object COBOL 4.1).
   - `INITIALIZE` sets pointers and object references to `NULL` only from `"15"` on, or with `INITPTR` ([execution](execution.md)).
@@ -1356,3 +1356,18 @@ With `OUTDD` of Micro Focus a `DISPLAY` without `UPON`, or upon `SYSOUT` or its 
 | `READY TRACE` with `TRACE` | Not executed, with or without `OUTDD` |
 
 Other devices and `NOOUTDD` are as without the directive. Tests: `apps/cobaltite-cli/tests/mf_outdd.rs`, `display_with_outdd_hrcdrhcdir4z`, `display_with_outdd_hrcdrhcdir4z_hrlhlhpdf80d` and `display_with_outdd_hrcdrhcdir4z_udi079_udi030`.
+
+## DBSPACE by product
+
+The product (`--dialect MF:LEVEL-8`) decides what `DBSPACE` is before any directive, and whether `MF"n"` changes it. The search is in [evidence](../../evidence/micro-focus.md#dbspace-default-by-level).
+
+| Product | Default | `MF"n"`, `MFLEVEL"n"` |
+| --- | --- | --- |
+| up to level 7 | `NODBSPACE` | leaves it |
+| level 8 (release 3.0) | `NODBSPACE` | leaves it |
+| level 9 (release 3.1) | `DBSPACE` | leaves it |
+| level 10 and later | `DBSPACE` | above 7 sets `DBSPACE`; up to 7 the default is `NODBSPACE` |
+
+- Level 8: `DBCS"2"`, `SAA`, `VSC2`, `VSC2"2"` to `"4"` and `COBOL370` set `DBSPACE`; `VSC2"1"`, `DBCS"3"` and `XOPEN` do not. `NODBSPACE` behind them takes it back.
+- With `NODBSPACE` a double-byte space in the source becomes two single-byte spaces too, unless `NOCONVSPACE` is set ([options.md](options.md)).
+- What changes for programs of these products: [the guide](../../using/directive-results.md#dbspace-with-products-of-level-8-and-9).

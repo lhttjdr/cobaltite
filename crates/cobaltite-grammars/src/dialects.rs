@@ -1073,9 +1073,8 @@ impl Dialect {
             return Characters::default();
         }
         let ends_at_1a = self.platform.map(|p| p == Platform::Windows);
-        // CONVSPACE is the default (HRCDRHCDIR26), and DBSPACE where MF"integer" is above 7 (HRCDRHCDIR2J),
-        // which MF without a level, the latest, is.
-        let dbcs_space = self.version.and_then(cobaltite_rules::micro_focus_level).is_none_or(|l| l > 7);
+        // CONVSPACE is the default (HRCDRHCDIR26).
+        let dbcs_space = cobaltite_rules::options::dbspace_at_first(self.version.and_then(cobaltite_rules::micro_focus_level));
         let first = Characters { ends_at_1a, null_escapes: true, tabs: Tabs::Stops(8), converts_spaces: true, dbcs_space, dbcs_space_given: false, as_written: false };
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c, self.version)))
     }
@@ -2735,7 +2734,7 @@ fn characters_by(text: &str, before: Characters, version: Option<&str>) -> Chara
                 let on = match (other, arguments.as_slice()) {
                     // MF without a level is MF"10" or that of the release (cyadir; UDI070).
                     ("MF" | "MFLEVEL" | "LANGLEVEL", []) => cobaltite_rules::options::dbspace_by_mf_alone(version, c.dbcs_space, c.dbcs_space_given),
-                    _ => cobaltite_rules::options::dbspace_by(other, &arguments, c.dbcs_space_given),
+                    _ => cobaltite_rules::options::dbspace_by(other, &arguments, c.dbcs_space_given, version.and_then(cobaltite_rules::micro_focus_level)),
                 };
                 if let Some(on) = on {
                     (c.dbcs_space, c.dbcs_space_given) = (on, true);

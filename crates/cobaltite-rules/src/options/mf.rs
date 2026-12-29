@@ -463,9 +463,14 @@ pub fn mapped_name(name: &str) -> String {
 /// SAA at any level (its page names none), VSC2"2" and "3", COBOL370 and MF above 7 set it
 /// (HRCDRHCDIR2I, HRCDRHCDIR2J), and so does DBSPACE"MIXED". Up to MF"7" NODBSPACE is only the default (HRCDRHCDIR2J),
 /// which counts if no directive before has turned it on or off (`is_given`). `None` if it does not change it.
-pub fn dbspace_by(name: &str, arguments: &[&str], is_given: bool) -> Option<bool> {
+/// `product`: the level of the product, `None` for the latest. The pages of MF of the levels 8 and 9 have it set DBCS or nothing, and those
+/// of DBSPACE do not name it (help of Microsoft COBOL 5.0; system-reference-2-35 and 2-38 of B2433-90046), so there it leaves DBSPACE. At level 8
+/// VSC2 without a value is VSC2"3", VSC2"4" is the same, and COBOL370 is COBOL370"1" (that help).
+pub fn dbspace_by(name: &str, arguments: &[&str], is_given: bool, product: Option<u32>) -> Option<bool> {
     let level = arguments.first().and_then(|a| a.trim().parse::<u8>().ok());
     match (name, arguments.len(), level) {
+        ("MF" | "MFLEVEL" | "LANGLEVEL", _, _) if matches!(product, Some(8 | 9)) => None,
+        ("VSC2", 0, _) | ("VSC2", 1, Some(4)) | ("COBOL370", 1, Some(1)) if product == Some(8) => Some(true),
         ("DBSPACE", 1, _) if is_mixed(arguments[0]) => Some(true),
         ("DBSPACE", 0, _) | ("DBCS", 1, Some(2)) | ("NCHAR" | "JAPANESE", 0, _) | ("NCHAR" | "JAPANESE", 1, Some(2)) | ("SAA", _, _) | ("VSC2", 1, Some(2 | 3)) | ("COBOL370", 0, _) => Some(true),
         ("MF" | "MFLEVEL" | "LANGLEVEL", 1, Some(n)) if n > 7 => Some(true),
@@ -473,6 +478,13 @@ pub fn dbspace_by(name: &str, arguments: &[&str], is_given: bool) -> Option<bool
         ("NODBSPACE", 0, _) => Some(false),
         _ => None,
     }
+}
+
+/// [MF] Whether DBSPACE is on before any directive, by the level of the product, `None` for the latest. Up to level 8 it is NODBSPACE (help of
+/// Microsoft COBOL 5.0, "Default: NODBSPACE"). Level 9 is release 3.1: "The default is NCHAR(2) DBSPACE" (changes.1 of COBOL 3.2,
+/// later than B2433-90046 of 1994, which has NODBSPACE). From level 10 on MF"integer" above 7 has it on (cyadir, HRCDRHCDIR2J).
+pub fn dbspace_at_first(product: Option<u32>) -> bool {
+    product.is_none_or(|l| l > 8)
 }
 
 /// [MF] The level which MF, MFLEVEL or LANGLEVEL without one is in a version of Micro Focus, as after `MF:`, and whether a page
@@ -491,7 +503,7 @@ pub fn mf_alone(version: Option<&str>) -> (u8, bool) {
 /// where no page tells the level, only if that changes DBSPACE, which `is_on` tells.
 pub fn dbspace_by_mf_alone(version: Option<&str>, is_on: bool, is_given: bool) -> Option<bool> {
     let (level, is_told) = mf_alone(version);
-    dbspace_by("MF", &[&level.to_string()], is_given).filter(|&on| is_told || on != is_on)
+    dbspace_by("MF", &[&level.to_string()], is_given, version.and_then(crate::micro_focus_level)).filter(|&on| is_told || on != is_on)
 }
 
 /// [MF] Whether the value of DBSPACE is MIXED (HRCDRHCDIR2J), with or without its quotes.

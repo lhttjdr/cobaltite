@@ -59,7 +59,7 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 
 - 文字はソースのコードページのもので、`--encoding` が Shift_JIS か EUC-JP として与えます。与えなければこれらの項目は拒否されます。
 - 固定形式と可変形式の桁はそのコードページのバイトで数えるので、EUC の半角カタカナは 2 桁です（FLAGEUC のメッセージ 1092、HRCDRHCDIRCH；HRLHLHINTR01U999）。IBM と GC も同じです（[input.md](../../using/input/README.md#ソースのエンコーディング)）。
-- `DBSPACE`（`MF"7"` より上で既定）では、DBCS の空白はシフト JIS で X'8140'、EUC で X'A1A1' です（HRLHLHEDBC0N）。`NODBSPACE` では x"2020" です（HRCDRHCDIR2J）。
+- `DBSPACE`（`MF"7"` より上で既定。[レベル 8 と 9 の製品](option-effects.md#製品ごとの-dbspace)）では、DBCS の空白はシフト JIS で X'8140'、EUC で X'A1A1' です（HRLHLHEDBC0N）。`NODBSPACE` では x"2020" です（HRCDRHCDIR2J）。
 - `DBSPACE"MIXED"` は 2.3 Update 1 から受け付けます。`MF:VC-2.3` 以前では拒否します。2.3 のページに MIXED がないためです（ED23 の HRCDRHCDIR2J）。`DBSPACE` の一形式なので、DBCS 空白と埋め方は `DBSPACE` と同じです。独自の規則は `SPACE` との比較だけです（HRCDRHCDIR2J）。
   - `IF`、`EVALUATE`、`PERFORM UNTIL` での、データ項目と `SPACE` の等しい・等しくないの比較はページのとおりです。PIC G または N の項目は、2 バイトの各組が 2 バイトの空白か 1 バイトの空白 2 つなら `SPACE` と等しくなります。英数字項目（集団項目と部分参照も）は、1 バイトの空白と 2 バイトの空白だけなら `SPACE` と等しくなります。2 バイトの空白はどのバイト位置でもよく、項目の長さの中に収まる必要があります。
   - 長さの違う 2 つのデータ項目は、短い方の長さの中で違いがなく、長い方の残りが上の規則で `SPACE` と等しければ等しくなります。
@@ -75,7 +75,7 @@ Micro Focus の UTF-8 項目（`PIC U`、`U"…"`、`UX"…"`）は、どのレ�
 - `MOVE`：DBCS 項目は英数字項目、英字項目と混ぜられ、バイトはそのまま、DBCS の受け側は DBCS の空白で埋められます（HRLHLHDBCS16）。拒否されるもの：奇数バイトの埋め、DBCS 以外の項目への DBCS 定数の転記。
 - DBCS 項目をより長い英数字項目に `MOVE` するのは `NODBSPACE` のときだけ実行し、x"20" で埋めます（[根拠](../../evidence/micro-focus.md#mf-dbcs-strictness)）。
   - `NODBSPACE` では DBCS の空白は 1 バイトの空白 2 個、x"2020" です（HRCDRHCDIR2J）。そのため HRLHLHDBCS16 の DBCS の空白と Mixed Data Items の 1 バイトの空白は同じバイトです。
-  - `DBSPACE`（`MF"7"` より上の既定）では拒否します。ページ同士が矛盾し（HRLHLHDBCS16 は DBCS の空白、Mixed Data Items は 1 バイトの空白、一般の `MOVE` のページはこの `MOVE` を認めない）、メッセージはそれらを挙げます。
+  - `DBSPACE`（`MF"7"` より上と、レベル 9 の製品の既定）では拒否します。ページ同士が矛盾し（HRLHLHDBCS16 は DBCS の空白、Mixed Data Items は 1 バイトの空白、一般の `MOVE` のページはこの `MOVE` を認めない）、メッセージはそれらを挙げます。
   - 奇数バイトの埋め、つまり DBCS の空白の半分は、示すページがないので拒否します。
   - 固定長でない送り側や受け側（部分参照、可変長）は拒否します。どれだけ埋めるかは実行時にしかわからないためです。
 - DBCS 項目の `VALUE` は DBCS 定数か `SPACE` です（HRLHLHDBCS0X、HRLHLHDBCS01U777）。引用符で囲んだ定数は DBCS 文字を含んでいても英数字なので拒否します（HRLHLHDBCS01S015）。引用符の NCHAR 定数は指令 `NCHAR` のもので、`NCHAR` は `DBCS` と相互排他的です（HRCDRHCDIR4J）。

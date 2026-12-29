@@ -902,6 +902,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 默认拒绝；`measured` 也拒绝，因为 MF 没有可实测的来源。单独的 `MF`、在 `NOMF` 之后或在该版本自身级别之后的 `MF` 不改变任何内容，予以接受。
   - `unguaranteed` 设置该版本的级别及其 `DBCS"3"` 和 `DBSPACE`，并给出警告。
   - 级别 10 和 11 的产品不在此列，在那里它设置 `MF"10"`（cyadir）。
+  - 在级别 8 和 9 的产品中不会因 `DBSPACE` 而询问它，因为 `MF` 在那里不改变 `DBSPACE`（[各产品的 DBSPACE](dialects/compatibility/option-effects.md#各产品的-dbspace)）。
 - `UDI071`（MF）：使用级别 13 和 14 的产品时，`INITIALIZE` 是否设置指针和对象引用。级别 14 的手册不一致：REUZE Developer 6.0d 设置它们（lhpdf90b），Studio Enterprise Edition 6.0 for UNIX 在 MF15 以下保持不变（HRLHLHPDF90B，[证据](evidence/micro-focus.md#mf-level-effects)）。
   - 默认拒绝；`measured` 也拒绝，因为 MF 没有可实测的来源。数据项本身或含有它的组都在执行任何内容之前被拒绝。`REPLACING` 只针对其他类别时不拒绝。
   - `unguaranteed` 把它们设为 `NULL` 并给出警告，与级别 12 相同。

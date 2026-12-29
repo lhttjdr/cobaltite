@@ -15,6 +15,7 @@
 | [`STICKY-LINKAGE"1"` 下的 `ENTRY`](#sticky-linkage1-下的-entry) | 运行在该参数处停止 | 上一次调用的参数仍然有效 |
 | [被包含的程序的 `RETURN-CODE`](#被包含的程序的-return-code) | 就是外层程序的 | 每个程序有自己的，最初为零 |
 | [`MS` 下的 `LOCKING IS EXCLUSIVE`](#ms-下的-locking-is-exclusive) | 对同一文件的两个 `OPEN INPUT` 都是 00 | 第二个是 9/065 |
+| [级别 8 和 9 的产品的 `DBSPACE`](#级别-8-和-9-的产品的-dbspace) | 级别 8 默认为 `DBSPACE`，`MF"n"` 会设置它 | 级别 8 默认为 `NODBSPACE`；`MF"n"` 不改变它 |
 
 ## RETURN-CODE 作为参数
 
@@ -213,3 +214,40 @@ SECOND 9/065
 - **办法，如果其中一个要独占文件：** 在另一个打开它之前先 `CLOSE`。
 - **`EXTERNAL` 文件**：拥有它的所有程序都要写这个短语，或者都不写。否则第二个程序的 `CALL` 会结束运行，消息中有 `whether it is shared with no other (LOCK MODE IS EXCLUSIVE, LOCKING IS EXCLUSIVE, SHARING WITH NO OTHER) is not the same for the EXTERNAL file`；Java 在运行之前就拒绝，消息中有 `not supported in Java: the EXTERNAL file`。原来这样的程序可以运行。
 - 不受影响：行顺序文件；没有该短语的文件；以及 `I-O`、`EXTEND` 和 `OUTPUT`，它们原来就是 9/065。在 Object COBOL 4.1 和级别 10 及以前，同一运行中的两个文件都能打开；另一个运行在那里也得到 9/065。
+
+## 级别 8 和 9 的产品的 DBSPACE
+
+**使用 `--dialect MF:LEVEL-8` 时，除非有指令设置 `DBSPACE`，DBCS 项中的 `SPACE` 是两个单字节空格**（Microsoft COBOL 5.0 的帮助；[哪些指令会设置](../dialects/compatibility/option-effects.md#各产品的-dbspace)）。原来这个程序显示 `DOUBLE-BYTE SPACES`：
+
+```cobol
+      $SET DBCS"3"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KANJI PIC G(2) DISPLAY-1.
+       01 KANJI-BYTES REDEFINES KANJI PIC X(4).
+       PROCEDURE DIVISION.
+           MOVE SPACE TO KANJI
+           IF KANJI-BYTES = X"20202020"
+               DISPLAY "SINGLE-BYTE SPACES"
+           ELSE
+               DISPLAY "DOUBLE-BYTE SPACES"
+           END-IF
+           STOP RUN.
+```
+
+```
+SINGLE-BYTE SPACES
+```
+
+```console
+$ cobaltite run --dialect MF:LEVEL-8 --rules MF --encoding Shift_JIS main.cbl
+```
+
+- **受影响的程序：** 以 `MF:LEVEL-8` 运行，没有 `DBSPACE`、`DBCS"2"`、`SAA`、`VSC2` 或 `COBOL370`，并且有 DBCS 项或源程序中有双字节空格的程序；以及以 `MF:LEVEL-9` 运行，并带有 `NODBSPACE` 和 `MF"n"` 的程序（现在以 `NODBSPACE` 为准），或带有 `MF"7"` 或更低级别的程序（现在保持 `DBSPACE`）。
+- **源程序中的双字节空格**在级别 8 会变成两个单字节空格，字面量中也一样。源程序为 UTF-8 时，如果空格的个数有影响，程序会被拒绝，消息中有 `the double-byte space U+3000`；原来程序可以运行，并保留该空格。
+- **办法：** 在程序之前写 `$SET DBSPACE`，或使用 `--directives DBSPACE`。结果与原来相同。
+- **办法，如果只要源程序保持不变：** `$SET NOCONVSPACE`。这时 `SPACE` 仍是两个单字节空格。
+- **办法，级别 9 的 `MF"7"`：** 加上 `NODBSPACE`。
+- 不受影响：其他所有产品，以及在更新的产品的程序中作为指令的 `MF"8"`。

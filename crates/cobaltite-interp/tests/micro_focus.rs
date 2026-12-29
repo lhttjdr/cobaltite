@@ -4100,10 +4100,19 @@ fn double_byte_spaces_of_the_source() {
     assert_eq!(run_sjis("MF", &["NODBSPACE"]), "A  B\n");
     assert_eq!(run_sjis("MF", &["NODBSPACE CONVSPACE"]), "A  B\n");
     assert_eq!(run("MF", &["NODBSPACE NOCONVSPACE"]), "A\u{3000}B\n");
-    // Up to MF"7" NODBSPACE is the default; MF"8" and the directives which set DBSPACE turn it on.
+    // Up to MF"7" NODBSPACE is the default; MF"8" and the directives which set DBSPACE turn it on. A product of level 8 starts with NODBSPACE too (help of
+    // Microsoft COBOL 5.0), and one of level 9, release 3.1, with DBSPACE (changes.1 of COBOL 3.2); MF"n" changes neither.
     assert_eq!(run_sjis("MF:LEVEL-7", &[]), "A  B\n");
     assert_eq!(run("MF:LEVEL-7", &["NOCONVSPACE"]), "A\u{3000}B\n");
-    assert_eq!(run("MF:LEVEL-8", &[]), "A\u{3000}B\n");
+    for sets in [&[][..], &["MF\"8\""], &["NODBSPACE MF\"8\""], &["VSC2\"1\""]] {
+        assert_eq!(run_sjis("MF:LEVEL-8", sets), "A  B\n", "{sets:?}");
+    }
+    for set in ["NOCONVSPACE", "DBSPACE", "DBSPACE MF\"8\"", "DBCS\"2\"", "SAA", "VSC2", "VSC2\"2\"", "VSC2\"4\"", "COBOL370", "COBOL370\"1\""] {
+        assert_eq!(run("MF:LEVEL-8", &[set]), "A\u{3000}B\n", "{set}");
+    }
+    assert_eq!(run("MF:LEVEL-9", &[]), "A\u{3000}B\n");
+    assert_eq!(run("MF:LEVEL-9", &["MF\"7\""]), "A\u{3000}B\n");
+    assert_eq!(run_sjis("MF:LEVEL-9", &["NODBSPACE MF\"9\""]), "A  B\n");
     // So with the directive (HRCDRHCDIR4E), unless another one tells DBSPACE, before it or after it.
     for name in ["MF", "MFLEVEL", "LANGLEVEL"] {
         assert_eq!(run_sjis("MF", &[&format!("{name}\"7\"")]), "A  B\n", "{name}");
@@ -4146,7 +4155,7 @@ fn double_byte_spaces_of_the_source() {
     // as it is, once for each line.
     let why = "in a source in UTF-8 with CONVSPACE and NODBSPACE";
     let executing = |dialect: &str| ParserConfig { executing: true, ..config(dialect) };
-    let converted: [(&str, &[&str]); 3] = [("MF", &["NODBSPACE"]), ("MF", &["NODBSPACE CONVSPACE"]), ("MF:LEVEL-7", &[])];
+    let converted: [(&str, &[&str]); 4] = [("MF", &["NODBSPACE"]), ("MF", &["NODBSPACE CONVSPACE"]), ("MF:LEVEL-7", &[]), ("MF:LEVEL-8", &[])];
     for (dialect, sets) in converted {
         let r = CobolParser::new(executing(dialect)).unwrap().parse_string(&source(sets, literal));
         assert!(!r.valid);
@@ -4157,7 +4166,8 @@ fn double_byte_spaces_of_the_source() {
     assert!(r.valid && r.tree.unwrap().tokens().iter().any(|t| t.text().contains('\u{3000}')));
     assert!(r.warnings.iter().any(|w| w.text.contains(why)), "{:?}", r.warnings);
     // Not refused where nothing is converted.
-    let kept: [(&str, &[&str]); 3] = [("MF", &[]), ("MF", &["NODBSPACE NOCONVSPACE"]), ("MF:LEVEL-8", &[])];
+    // Level 8: only with the directive, as its default is NODBSPACE (help of Microsoft COBOL 5.0).
+    let kept: [(&str, &[&str]); 5] = [("MF", &[]), ("MF", &["NODBSPACE NOCONVSPACE"]), ("MF:LEVEL-8", &["DBSPACE"]), ("MF:LEVEL-8", &["NOCONVSPACE"]), ("MF:LEVEL-9", &[])];
     for (dialect, sets) in kept {
         assert!(CobolParser::new(executing(dialect)).unwrap().parse_string(&source(sets, literal)).valid);
     }

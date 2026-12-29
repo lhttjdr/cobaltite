@@ -15,6 +15,7 @@
 | [`STICKY-LINKAGE"1"` での `ENTRY`](#sticky-linkage1-での-entry) | 引数のところで実行が止まる | 前の呼び出しの引数が残る |
 | [含まれるプログラムの `RETURN-CODE`](#含まれるプログラムの-return-code) | 外側のプログラムのものだった | プログラムごとに自分のものを持ち、最初はゼロ |
 | [`MS` での `LOCKING IS EXCLUSIVE`](#ms-での-locking-is-exclusive) | 同じファイルの 2 つの `OPEN INPUT` はどちらも 00 | 2 つ目は 9/065 |
+| [レベル 8 と 9 の製品の `DBSPACE`](#レベル-8-と-9-の製品の-dbspace) | レベル 8 の既定は `DBSPACE` で、`MF"n"` もそれを設定した | レベル 8 の既定は `NODBSPACE`。`MF"n"` は変えない |
 
 ## 引数としての RETURN-CODE
 
@@ -213,3 +214,40 @@ SECOND 9/065
 - **直し方、一方がファイルを独占する場合：** もう一方が開く前に `CLOSE` します。
 - **`EXTERNAL` ファイル**では、それを持つすべてのプログラムに句を書くか、どれにも書かないようにします。そうでなければ、2 つ目のプログラムの `CALL` で実行が終わり、メッセージに `whether it is shared with no other (LOCK MODE IS EXCLUSIVE, LOCKING IS EXCLUSIVE, SHARING WITH NO OTHER) is not the same for the EXTERNAL file` とあります。Java では実行の前に拒否し、メッセージに `not supported in Java: the EXTERNAL file` とあります。以前は、このようなプログラムも動きました。
 - 影響がないもの：行順ファイル、句のないファイル、そして以前から 9/065 だった `I-O`、`EXTEND`、`OUTPUT`。Object COBOL 4.1 とレベル 10 以前では、一つの実行の 2 つのファイルは両方とも開けます。別の実行は、そこでも 9/065 になります。
+
+## レベル 8 と 9 の製品の DBSPACE
+
+**`--dialect MF:LEVEL-8` では、指令が `DBSPACE` を設定しない限り、DBCS 項目の `SPACE` は 1 バイトの空白 2 個です**（Microsoft COBOL 5.0 のヘルプ。[どの指令が設定するか](../dialects/compatibility/option-effects.md#製品ごとの-dbspace)）。以前は、このプログラムは `DOUBLE-BYTE SPACES` と表示しました。
+
+```cobol
+      $SET DBCS"3"
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 KANJI PIC G(2) DISPLAY-1.
+       01 KANJI-BYTES REDEFINES KANJI PIC X(4).
+       PROCEDURE DIVISION.
+           MOVE SPACE TO KANJI
+           IF KANJI-BYTES = X"20202020"
+               DISPLAY "SINGLE-BYTE SPACES"
+           ELSE
+               DISPLAY "DOUBLE-BYTE SPACES"
+           END-IF
+           STOP RUN.
+```
+
+```
+SINGLE-BYTE SPACES
+```
+
+```console
+$ cobaltite run --dialect MF:LEVEL-8 --rules MF --encoding Shift_JIS main.cbl
+```
+
+- **影響するもの：** `MF:LEVEL-8` で実行し、`DBSPACE`、`DBCS"2"`、`SAA`、`VSC2`、`COBOL370` のどれもなく、DBCS 項目かソースの中の 2 バイト空白があるプログラム。また、`MF:LEVEL-9` で実行し、`NODBSPACE` と `MF"n"` があるプログラム（今は `NODBSPACE` が有効）と、`MF"7"` 以下があるプログラム（今は `DBSPACE` のまま）。
+- **ソースの中の 2 バイト空白**は、レベル 8 では定数の中でも 1 バイトの空白 2 個になります。UTF-8 のソースでは、空白の個数で結果が変わる所でプログラムを拒否し、メッセージに `the double-byte space U+3000` とあります。以前は空白をそのまま残して動きました。
+- **直し方：** プログラムの前に `$SET DBSPACE` と書くか、`--directives DBSPACE` を付けます。結果は以前と同じです。
+- **直し方、ソースだけをそのまま残す場合：** `$SET NOCONVSPACE`。`SPACE` は 1 バイトの空白 2 個のままです。
+- **直し方、レベル 9 の `MF"7"`：** `NODBSPACE` を加えます。
+- 影響がないもの：ほかのすべての製品と、それより後の製品のプログラムで指令として書いた `MF"8"`。
