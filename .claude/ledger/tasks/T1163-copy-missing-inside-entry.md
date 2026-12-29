@@ -2,7 +2,7 @@
 id: T1163
 title: A COPY inside a data description whose copybook is missing is ignored and the program runs
 short: 描述中的 COPY 缺文件仍执行
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 2
@@ -70,3 +70,15 @@ T1163 design, b978c23eb: **RETURN** (points 1 to 3; 4 is small). By reading, plu
    - T0964's **OLC-096**: its R6 is a parse error, so lowering, the only place with this message, is not reached (`both.cbl` shows it with a bad `$IF`: "Could not parse", nothing on the COPY left). The program is refused, but the inner COPY has only "Recursive inclusion". Correct that row, or tell the left COPY in the parser too. OLC-039 and OLC-095 do get their message.
 4. **Guess for the coder:** `GrammarParser` returns `preprocessing: Vec::new()` today. Say that the new `Problem` goes into that field as well as into `warnings`; the graph and the unit key read only the field.
 **Holds:** every COPY I put inside a sentence is refused today (CALL USING, IF, EVALUATE, DISPLAY, MOVE, PERFORM, ON SIZE ERROR, dead code), and the search of the whole unit covers the other places of the grammar, nested units included. REPLACE before IDENTIFICATION DIVISION (today rc 0 and no output, `r0.cbl`) falls under it. Comments, literals, comment-entries and names are no such nodes. run, java, test and `check --for` all lower. The old words are in the two tests named. The indexer gets one line per file, as only one of the two parsers reads a file.
+
+## Review 2 (RETURN)
+
+T1163 code review, a05e0c86f: **RETURN** (1 and 2 share a root, which is also in the design; 3 and 4 are small). By reading. For 1 and 2 I also ran small programs with main's binary; the patch leaves those branches as they were. No binary of the commit was run.
+1. **A COPY or REPLACE in a USE FOR DEBUGGING section, without WITH DEBUGGING MODE, still runs, with a wrong result.** `left_below` (semantics/src/syntax.rs:415) stops at `sentence`, trusting the lowering to refuse it, but ir/src/statements.rs:374 skips such a section as a comment. With `REPLACE ==OLD-X== BY ==NEW-X==.` in its paragraph and `DISPLAY OLD-X` in the main part, MF, IBM and GC show OLD without `--preprocess` and NEW with it. `COPY NOTHERE.` there gives RAN, rc 0, with and without `--preprocess`. This breaks the page ("wherever the statement stands") and the guide. CPL-015 has only USE AFTER ERROR; a row and test are missing. Compile and java use the same lowering.
+2. **A REPLACE in a sentence leaves `check` certain, against the guide and the design table.** `REPLACE ==OLD-X== BY ==X==.` in a paragraph, then `DISPLAY OLD-X`, gives "problem: OLD-X is not defined", rc 1, on a valid program. The guide says "uncertain" for a program with "such a COPY or REPLACE", and the design says "anywhere in the program". CPL-029 tests only WORKING-STORAGE. COPY in a sentence gives the same rc 1.
+   Way out for 1 and 2, back to the design: `left_in_text` also takes those in sentences. `fail` already drops an error with equal place and text. Then "outside the sentences" in the guide's table of affected programs (en, zh, ja) needs the debugging section too.
+3. **False warning with IGNOREEXEC** (reading only): parser/src/parser.rs:874 counts before `drop_ignored_exec` (:883). An `EXEC SQL INCLUDE M END-EXEC` of the procedure division, a comment there, is told as "was not read … give --preprocess". Count after the drop, and add a test. `GrammarParser` never drops these, so it needs the same care.
+4. **docs/ai/graph-export/units.md:129 is not updated.** With `expand = false` a unit now has one warning for all its statements, at the first one. The page tells only of a missing or refused copybook, with the place of its COPIES edge.
+**No fault found in:** entries of every data section, nested and second programs, prototypes, units without a heading; other files given to the same run (refused before output); the `lacks_clauses` readers; order of certainty; `check --for`; one warning per file; `as_written` for the formatter; dfl286; json.md and lint.md in three languages. OLC-039 and 095 will get this message. The two tests named for the 5 stopped programs fit the PANVALET change; I did not count the 5.
+**Doubt, for the design:** a REPLACE between two programs is a gap only of its own unit, so names in the next program stay "problem" though it covers them.
+**Proposed line for cases.md:** "Text which the lowering skips as a comment (USE FOR DEBUGGING without the mode, IGNOREEXEC): does a COPY, REPLACE or directive in it still count for the rest?"

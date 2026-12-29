@@ -146,6 +146,8 @@ Four loops for each task, in this order, and then two for its batch. The PM owns
 
 ## Convergence (user, 2026-12-29: tasks were added faster than closed)
 
+- **Push what is through** (2026-12-30): a batch is pushed in parts. As soon as about 5 tasks have passed all loops they are joined, tested and pushed; they do not wait for the others. No new study or design is given out while more than 5 tasks wait for their push.
+
 - In work (`running` + `review` + `blocked` with code written) at most 40 tasks. Above it nobody starts new code or a new audit; agents finish, compile, commit. `new-task.py` refuses above the limit.
 - Every finding gets its severity and a decision, now or later, from the PM in the turn its report arrives. A line in a list is not a decision (user, 2026-12-29).
 - Before a batch is joined, and once a day: `python3 -I batch-check.py <batch>` names tasks in work which no list has.

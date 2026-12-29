@@ -6,7 +6,7 @@ state: running
 priority: high
 size: S
 estimate_h: 3
-owner: grammar-engineer
+owner: runtime-engineer
 worktree: ../koopa-rs-comma298
 branch: comma298
 depends: [T1157]
@@ -166,6 +166,7 @@ Japanese, section:
 
 ## Log
 
+- 2026-12-30 01:45 runtime-engineer: code started on comma298 (fdb06b3fb).
 - 2026-12-30 01:28 Return 3 worked in: CR, DB, a fixed trailing sign and P before the last symbol.
 - 2026-12-30 01:26 Return 2 worked in: the symbol stays only in a valid picture, decided by `picture::string_of`; guide; T1157 first.
 - 2026-12-30 01:22 Return 1 (eight points) worked in; decisions of the PM on IBM p. 794 and ISO from 2002 on (UDT076).
@@ -176,6 +177,7 @@ Japanese, section:
 - 2026-12-30 00:52 → 2026-12-30 01:09 internal-designer (design)
 - 2026-12-30 01:17 → 2026-12-30 01:22 internal-designer (design, return 1; the start is that of the first trial file)
 - 2026-12-30 01:26 internal-designer (design, return 2; end, the start was not noted)
+- 2026-12-30 01:45 → (open) runtime-engineer (code)
 
 ## Result
 

@@ -8,7 +8,7 @@
 | CALLS | 1106 to 1113 | T1118 |
 | CALLS | 1114 to 1179 | T0886 |
 | CALLS | 1180 to 1199 | T1140 |
-| LKP | 114 to 159 | T1017 |
+| LKP | 114 to 198 | T1017 |
 | NUM | 680 to 699 | T1133 |
 | PRT | 035 to 049 | T1133 |
 | PHV | 401 to 409 | T0913, T1133 (405) |
@@ -54,3 +54,4 @@
 | UDT | 076 (point) | T1166 |
 | DAT | 660 to 669 | T1166 |
 | STF | 400 to 422 | T1133 (counters of GnuCOBOL) |
+| STF | 423, 424 | T1017 |

@@ -3,7 +3,7 @@ id: T0886
 title: CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE
 short: CALL 同名参数、CHAIN
 batch: 297
-state: review
+state: running
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0886-call-forms
@@ -12,9 +12,9 @@ depends: [T0885]
 claims: []
 size: M
 estimate_h: 5
-actual_min: 226
+actual_min: 227
 progress: 95
-updated: 2026-12-30 01:41
+updated: 2026-12-30 01:45
 ---
 
 ## Brief
@@ -80,8 +80,10 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-30 00:22 → 00:36 runtime-engineer (14 min, points 1 and 2 of review 9, STICKY-LINKAGE; session ended)
 - 2026-12-30 00:43 → 01:41 runtime-engineer (58 min, taken over: check against review 9 and the sticky design, row tests, corrections)
 - 2026-12-30 00:21 → 00:22 runtime-engineer (1 min, design for STICKY-LINKAGE after its review)
+- 2026-12-30 01:44 → 01:45 runtime-engineer (1 min, two rows of the design review of the late rows)
 
 ## Log
+- 2026-12-30 01:45 runtime-engineer: design review of the late rows: calls-1264-mf passes two arguments with UCA067 accepted and still ends with "A is used, but it has no address"; compiled refuses that CALL. CALLS-1160 names the second refusal of Java. call_cases and address_cases with COBALTITE_CASES of the two rows ok (t6.log). Patches written again.
 - 2026-12-30 01:41 runtime-engineer: the same tests fail on the base alone: linkage_part_cases (lkp-076, 085, 087, 098), semantics calls parts_beyond_a_parameter, table_cases (504, 508), arithmetic_cases, the_table_has_the_cases, the_guide_on_numbers, check_for groups_and_for, compile a_table_of_tables, java first_without_parameters (4), java unspecified (2: UAR020 and UAR027 are not generated), interp entries (4), cli unspecified two_storages, rules options_do_what_they_did, dialect_questions, design_cases, every_point_is_asked_for (UAR020). Not run on the base: micro_focus_prototypes examples_of_the_guide_on_calls, which stops at the missing warning of UCA066, as entries does. Logs: ~/.cobaltite/scratch-moved/t0886/logs (base*.log, t2 to t5.log).
 - 2026-12-30 PM: STICKY-LINKAGE"1": the page (HRCDRHCDIR6S) holds, an item that is not in USING keeps its link. Where that puts two items of one storage at two addresses, the design decides between own links and the point, never a silent value.
 - 2026-12-30 PM: the EXEC CICS halves of CALLS-1167 and 1263 leave the rows (no_repeated_names refuses such programs before). Whether STICKY-LINKAGE"1" may stop as it does now is for the code review: it is not in the design.
@@ -200,7 +202,7 @@ design/cases/calls.tsv; new rows there.
 **Loop 3 (2026-12-30 01:41), taken over:** `~/.cobaltite/patches/batch297/t0886/code/code.patch` and `design.patch`, both against b2e5eb195, uncommitted. They need the four fixes of the PM (semantics syntax.rs, ir statements.rs and unused_half.rs, java unused_half.rs), which are not in the patch.
 - Compile check of the workspace: no error, no warning. `call_cases` 841/841, `address_cases` 128/128, `address_beside_parameters` 7/7, three_ways of the new programs 0 differ.
 - Red before the corrections: 41 cases. Corrected in the code: the name in a REDEFINES or RENAMES clause counted as a use, so CALLS-1270 was refused; Java declared no area, or a second one, for a parameter which is not used (CALLS-1126, 1269, 1271, 1274; with STICKY-LINKAGE"2" also without REDEFINES, in 296 too); the register had the name of the parameter in messages (CALLS-1135, 1250); a private area (CALLS-947, 1043, red on the base).
-- Corrected in the cases and rows: MF with two parameters which redefine A passes one argument for both (CALLS-1177, 1253, 1263, 1264), else UCA067 comes first; Java refuses to pass on A or B for MF (CALLS-1160, HRLHLHPDF60L); Java runs CALLS-1138; new case calls-1166-second. In `call_cases.rs` a message of Java may say "a record" for the name.
+- Corrected in the cases and rows: MF with two parameters which redefine A passes one argument for both (CALLS-1177, 1253, 1263; CALLS-1264 two with UCA067 accepted), else UCA067 comes first; Java refuses to pass on A or B for MF (CALLS-1160, HRLHLHPDF60L); Java runs CALLS-1138; new case calls-1166-second. In `call_cases.rs` a message of Java may say "a record" for the name.
 - Red here and on the base b2e5eb195 with the same four fixes: see the log line.
 
 **Loop 2 (2026-12-30 00:10):** in the worktree, uncommitted, NOT compiled, NOT run. `~/.cobaltite/patches/batch297/t0886/code/code.patch` (against HEAD b2e5eb195) and `design.patch` beside it (the passed design with the test columns, two names). New: `crates/cobaltite-ir/src/one_storage.rs`, `apps/cobaltite-cli/tests/address_beside_parameters.rs`, `address_cases.txt`. First to run: `cargo check --workspace --tests`, then cobaltite-cli `call_cases`, `address_beside_parameters`, `unspecified`, `graph_cases`, `compile` (cics-call-address-*), cobaltite-interp `cics_options`, `entries`, cobaltite-rules `unspecified`, `manual_pages`.
@@ -472,3 +474,19 @@ T0886 code review, by reading; old behaviour tried with `cobaltite.296`. Paths a
 **Doubt, no change asked:** the CICS text of CALLS-1161 always comes beside "a name more than once after USING ... in a program for CICS", so a user sees two messages.
 **In order:** each row except 1145 (not yet) names a test, and each case id fits its row. UCA078 is tested at the default and at `unguaranteed` in its place, before anything runs. CALLS-1161/1262 are tested at both levels. Run, compiled and Java use the same `records`. The guide agrees in en, zh and ja, and its example is tested. No comparison with vendor compilers. Apart from point 1, I found no program right today that stops without the guide naming it.
 **Proposed line for cases.md:** "Two items made one storage: does a directive or page treat them differently (in USING or not), and does a test use each one alone?"
+
+## Review 10 (RETURN)
+
+T0886 code review, round 2, by reading. Old behaviour tried with `cobaltite.296`; the new behaviour comes from the code and the logs. Tree: /home/demo/Workspaces/koopa-rs-t0886-call-forms
+**Verdict: RETURN.** Point 1 is docs only, point 2 is test only. I found no defect in the product code.
+1. **The guide on STICKY-LINKAGE is false for the usual idiom** (docs/using/calls.md:499-504; zh and ja have the same rows and paragraph). The row "gives A an address, and uses only B" says the program runs. The code (`used_but_set`, crates/cobaltite-ir/src/one_storage.rs:298) and design/calls.md ("its address is read or passed BY REFERENCE") count reading or passing the address of A as a use of A.
+   - These two run in 296 and get UCA078 now: `IF ADDRESS OF A = NULL SET ADDRESS OF A TO ADDRESS OF C END-IF DISPLAY B`, and `CALL "T" USING BY REFERENCE ADDRESS OF A DISPLAY B`.
+   - Line 504 says that the NULL test "is false in the first CALL already". By default the program is refused; the sentence holds only with the point accepted.
+   - To correct: row 1 "uses B, and A too: as data, or its address is read or passed BY REFERENCE"; row 4 "A is named only where it is set"; line 504 "with the point accepted". Add both programs as cases of CALLS-1271: 1271-used and 1271-passed also show A, so none has B alone as data.
+2. **Missed before: the warning of an accepted UCA078 is tested only for `run`.** Rows 1155-1159, 1268 and 1271 promise it, with compiled `yes` (Java too in 1268 and 1271). `fits` in call_cases.rs does not look for it, and address_beside_parameters.rs calls `accepted()` only on `run`. Assert it for `compile` (guide test) and `java` (sticky test).
+**The three points of round 1 are closed:** A alone keeps its link (1269, 1274), B alone follows its argument (1270), both used is UCA078 (1267); `place_by_items` asks `is_only_asked_for` (1273); 1167 and 1263 are without EXEC CICS and `ok`.
+**Corrections after the takeover: in order.** Names in REDEFINES, RENAMES and OCCURS are no use, DEPENDING ON still is; Java's areas, the field that is no longer private, and the register names are right.
+**Loosened checks: neither hides a difference today.** Only Java's runtime has the text "a record is used", but `fits` allows it for all three ways; limiting it to Java is better (no condition). Status 3 is `run` refusing a CALL; MAIN shows "M" first and stdout must be empty, so nothing ran.
+**UCA078:** default and `unguaranteed` are reached at its place in all three ways, with nothing printed before the refusal. Unspecified.java differs from the registry only in UAR020/027. I ran the row programs with 296: apart from point 1, the guide names every kind that changed.
+**Logs:** call_cases, address_cases and address_beside_parameters are green. The other reds are also in the base logs, except `examples_of_the_guide_on_calls`: not run on the base, it stops at the UCA066 warning you listed. No vendor comparison.
+**Proposed line for cases.md:** "A guide table that says 'uses only B': is reading, testing or passing the address of A a use of A? Try the first-CALL test with NULL."

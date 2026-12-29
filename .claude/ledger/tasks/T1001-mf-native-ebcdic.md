@@ -2,17 +2,17 @@
 id: T1001
 title: Micro Focus - NATIVE EBCDIC alone: comparisons and sort keys in the order of EBCDIC
 short: MF：NATIVE EBCDIC 比较顺序
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 7
-actual_min: 44
+actual_min: 106
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t1001-ebcdic
 branch: t1001-ebcdic
 depends: [T0993]
 claims: [comparisons, SORT, functions of cobaltite-ir, runtime, java]
-progress: 35
+progress: 90
 batch: 298
 ---
 
@@ -27,6 +27,7 @@ The rows are in design/cases/mf-directive-values.tsv (worktree koopa-rs-t0993-mf
 - 2026-12-30 00:19 internal-designer: design of slice 1 committed (d2ad2a80b, t1001-ebcdic): design/mf-native-ebcdic.md, rows MDV-032, 118, 120 to 122, 125, 168, 171 to 173 rewritten, 164 to 167, 169, 170 joined from the patch, 200 to 237 new; evidence #mf-native-ebcdic-web (real browser). Point UDI084. Row 173 is split: its SQL part is 237. No code, no cargo.
 - 2026-12-30 00:32 internal-designer: the six points of review 1 corrected (141135cf9). 131, 166, 206, 230 rewritten, 238 to 253 new (the range in row-ids.md ends at 237). New leaf `MayBeBetween` in the IR for THRU. No code, no cargo.
 - 2026-12-30 00:44 internal-designer: the four points of review 2 corrected (1d52c1751): 242 and 253 rewritten, 254 to 258 new (row-ids.md ends at 253). No code, no cargo.
+- 2026-12-30 01:47 runtime-engineer: slice 1 coded and committed (0ae76dfb2). First run 7 of 143 cases red: six faults of the cases (words, lower-case names, a class written wrongly), one of a unit test; no fault of the code found. MDV-259 new (HOSTFD), within the range of row-ids.md. MDV-118 and 173 tell now what happens in words of ours: the WRITE is "writing I (i) failed with the status 21", and Java refuses ACCEPT FROM COMMAND-LINE.
 
 ## Time
 - 2026-12-29 09:15 → 09:31 manual-researcher (T1003, T1001 and T1000 together, search and tables), see T1003
@@ -35,11 +36,17 @@ The rows are in design/cases/mf-directive-values.tsv (worktree koopa-rs-t0993-mf
 
 - 2026-12-30 00:24 → 00:32 internal-designer (8 min, return 1)
 - 2026-12-30 00:33 → 00:44 internal-designer (return 2; with a stop by the usage limit in it, about 6 min of work)
-- 2026-12-30 00:45 → (open) runtime-engineer (code)
+- 2026-12-30 00:45 → 01:47 runtime-engineer (code, 62 min, with waits for the pool)
 
 ## Result
 
+- Commit 0ae76dfb2 in t1001-ebcdic (base 4df51b4d7). Meta::VERSION 50.
+- Rows of slice 1: `ok`, in the three ways; Java `no` for 131, 173 (ACCEPT; its DISPLAY part is mdv-173b), 229 and 255; 237 `read` for compiled. Rows of slices 2 and 3 have their case as `no` with the words of the refusal.
+- Guide: "The order of characters with NATIVE"EBCDIC"" in docs/using/directives.md; three rows in its table of messages.
+
 ## Notes for others
+
+- Found, not of this task (no NATIVE in it): CLASS-CONTROL before IDENTIFICATION DIVISION. `run` and `check` end with 0, show nothing and tell nothing, and no statement of the program is executed. Smallest program: `class-control. k is class "k". identification division. program-id. M. procedure division. display "A" goback.`
 
 ### Each row: settled or a point (manual-researcher, 2026-12-29 09:31)
 
