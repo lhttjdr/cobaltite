@@ -2812,6 +2812,59 @@ fn of_two_runs_which_read_and_then_update_one_is_refused_pcbl0134_pcbl0137() {
     assert_eq!(p.read("HASHED.tam"), "K001YYYYYYK003CCCCCCK005EEEEEE");
 }
 
+/// Changes of a relative or indexed file of Micro Focus which a killed run left beside a DAM file or TAM table are not in it: the first call which uses the file is
+/// refused, as each OPEN of a file of COBOL is, and nothing of either file changes (HRLHLHPDFA07; PCBL0043, PCBL0134). So it is with those of a later version,
+/// and with a file which the run may not read. What has no changes, and something else with the name, does not matter.
+#[test]
+fn changes_beside_a_dam_file_or_tam_table_are_told_hrlhlhpdfa07_pcbl0043_pcbl0134() {
+    // As `run_records` writes it: a relative file with records of 10 bytes, the state of the data file, no second one, and a REWRITE.
+    let sum = |bytes: &[u8]| bytes.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3));
+    let pending = |data: &[u8], state: u64| {
+        let mut entry = vec![2u8];
+        entry.extend([1u64.to_be_bytes(), 10u64.to_be_bytes()].concat());
+        entry.extend(10u32.to_be_bytes());
+        entry.extend(b"K001XXXXXX");
+        entry.extend(sum(&entry).to_be_bytes());
+        [&b"cobrec2\n"[..], &[0; 8], &[2], &10u64.to_be_bytes(), &0u32.to_be_bytes(), &(data.len() as u64).to_be_bytes(), &state.to_be_bytes(), &[0; 16], &entry].concat()
+    };
+    let read = [dam("OPEN", "BN", &[], "DAM OPEN"), dam("READ", "RN", &[(1, 0)], "READ")].concat();
+    for (file, what, call) in [("HASHED.tam", "the TAM table HASHED (", get("FCHR", "", "K001", "TAM")), ("ACCOUNT.dam", "the DAM file ACCOUNT (", read)] {
+        let p = Place::new(&format!("changes-{}", &file[..3])).with_files();
+        let side = format!("{file}.cobaltite-records");
+        let data = std::fs::read(p.0.join(file)).unwrap();
+        let refused = |why: &str| {
+            let (code, out, messages) = p.run(&files(), &(begun() + "    DISPLAY 'BEFORE'\n" + &call));
+            assert!(code != 0 && out.contains("BEFORE\n") && !out.contains(" 00000 ["), "{file} {why}: {code} {out}\n{messages}");
+            assert!(messages.contains(what) && messages.contains(&format!("{side} {why}")) && messages.contains("; nothing of the call was executed"), "{file} {why}: {messages}");
+            assert_eq!(std::fs::read(p.0.join(file)).unwrap(), data, "{file} {why}");
+        };
+        let goes_on = |of: &str| {
+            let (code, _, messages) = p.run(&files(), &(begun() + &call));
+            assert_eq!(code, 0, "{file} {of}: {messages}");
+        };
+        std::fs::write(p.0.join(&side), pending(&data, sum(&data))).unwrap();
+        refused("has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them");
+        std::fs::write(p.0.join(&side), pending(&data, 1)).unwrap();
+        refused("were written, so they cannot be applied");
+        p.write(&side, "cobrec3\n12345678changes");
+        refused("is of a later version of Cobaltite");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(p.0.join(&side), std::fs::Permissions::from_mode(0)).unwrap();
+            if std::fs::read(p.0.join(&side)).is_err() {
+                refused("cannot be read, and it can have changes which are not in the file yet");
+            }
+            std::fs::set_permissions(p.0.join(&side), std::fs::Permissions::from_mode(0o644)).unwrap();
+        }
+        for of in ["text", "cobrec1\n\0\0\0\0\0\0\0\x01"] {
+            p.write(&side, of);
+            goes_on(of);
+            assert_eq!(p.read(&side), of, "{file}");
+        }
+    }
+}
+
 /// The lock is that of the files of COBOL: an OPEN I-O of the table in another run has the status 9/065 (HRLHLHPDFA07), and beside that OPEN the
 /// table cannot be used, also where the file shares its records with other runs (LOCK MODE IS AUTOMATIC, HRLHLHPDF209).
 #[test]

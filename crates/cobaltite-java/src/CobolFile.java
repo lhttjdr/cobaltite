@@ -2730,7 +2730,7 @@ class CobolFile {
                 if (header.length == FILE_HEADER || tries <= 1) {
                     break;
                 }
-                RunLock.pause();
+                RunLock.pause(RunLock.PAUSE);
             }
         } else {
             header = readBytes(FILE_HEADER);
@@ -4187,7 +4187,7 @@ class CobolFile {
                         }
                     }
                 }
-                RunLock.pause();
+                RunLock.pause(RunLock.PAUSE);
             }
         }
 
@@ -4459,6 +4459,44 @@ class CobolFile {
 
         static void markRemoved(FileChannel ch) throws IOException {
             writeAt(ch, 0, new byte[] {'x'});
+        }
+
+        /** As `unreadable` there: why the file, which is there, cannot be read; null if it can, or if none is there. */
+        static String unreadable(Path path) {
+            if (ofThisRun(path) != null) {
+                return null;
+            }
+            for (int tried = 1;; tried++) {
+                // A pipe would wait for one who writes.
+                if (!Files.isRegularFile(path)) {
+                    return null;
+                }
+                try (FileChannel channel = FileChannel.open(path)) {
+                    readStart(channel);
+                    return null;
+                } catch (NoSuchFileException e) {
+                    return null;
+                } catch (IOException e) {
+                    // Windows does not open a file which its last user has removed while another run still has it.
+                    if (File.separatorChar == '/' || tried >= RunLock.TRIES) {
+                        return e.toString();
+                    }
+                }
+                RunLock.pause(RunLock.PAUSE);
+            }
+        }
+
+        /** As `is_foreign` there: whether the file is there and is none of these. */
+        static boolean isForeign(Path path) {
+            if (ofThisRun(path) != null || !Files.isRegularFile(path)) {
+                return false;
+            }
+            try (FileChannel channel = FileChannel.open(path)) {
+                byte[] start = readStart(channel);
+                return !isOurs(start) && !startsWith(start, FAMILY);
+            } catch (IOException e) {
+                return false;
+            }
         }
 
         /** As `side_state` there: what the side file says of the data beside it. A joined file is read by its own channel, as a close of any other drops the locks of the process on it. */
@@ -4793,6 +4831,15 @@ class CobolFile {
         }
     }
 
+    /** As `warn_foreign` there, for a relative or indexed file. */
+    final void warnForeign(Path path) {
+        Path place = RunLock.beside(path, ".cobaltite-records");
+        if (microFocus && !isWithoutRecords && RunRecords.isForeign(place) && WARNED.add(place)) {
+            System.err.println("warning: " + place + ", beside " + fileHere() + ", is not a file of changes of Cobaltite, and stays as it is");
+            System.err.flush();
+        }
+    }
+
     private boolean replacesRecords() {
         return openedAs == OpenMode.BOTH && kind != Kind.LINES;
     }
@@ -4997,6 +5044,12 @@ class CobolFile {
             return;
         }
         Path place = RunLock.beside(path, ".cobaltite-records");
+        String unreadable = RunRecords.unreadable(place);
+        if (unreadable != null) {
+            freeForRuns();
+            throw new IllegalStateException("not supported: OPEN " + shown(openedAs) + " of " + fileHere() + ": " + place
+                    + " cannot be read, and it can have changes which are not in the file yet: " + unreadable);
+        }
         if (isKeyed() && microFocus) {
             // The program reads the header and the entries itself, with the data it reads at OPEN.
             if (RunRecords.isOfLaterVersion(place)) {

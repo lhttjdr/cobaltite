@@ -448,6 +448,7 @@ key-in-data = true          # -s なら false。プログラムのレコード�
   - 実行は、最初に使ったときから終わるまでファイルを占有します。コミットやロールバックのあとも同じです。二つのシステムが一つのファイルを使う場合を述べたページはないので、ステータスコードはなく、実行は待ちもしません。順番に実行するか、それぞれにファイルのコピーを与えてください。
   - ロックはデータの隣の `<名前>.cobaltite-lock` に掛けます。Micro Focus のプログラムのファイルを実行の間で分けるロックと同じもので、別の実行での両立しない OPEN の状態は 9/065 です（HRLHLHPDFA07）。実行がどのように終わっても、システムが解放します。ロックは名前によるので、一つのファイルの二つのハードリンクは同じファイルとは見なしません。
   - ほかの方言のプログラムが、別の実行でそのファイルを COBOL のファイルとして使うときは、このロックを調べません。同時に実行しないでください。
+  - 終了させられた実行が `<name>.cobaltite-records` に残した、Micro Focus の相対ファイルや索引ファイルの変更は、データファイルにはありません。そのような DAM ファイルや TAM テーブルを使う最初の呼び出しは拒否され、メッセージに `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` があります。先に Micro Focus のプログラムでそのファイルを `I-O` で開いて閉じてください。変更がデータファイルに入ります。新しい版の `<name>.cobaltite-records` と、読めないものは、`OPEN` のときと同じように拒否されます。
   - データの隣にファイルを作れないときは、ロックなしで続行し、更新のときに警告を出します。
 - **CBLDCDAM**（PCBL0039 から PCBL0048）：OPEN、CLOS、READ、REWT、WRIT、STAT と、回復対象外のファイルのための STRT と END。
   - 回復対象のファイルを変更できるのはトランザクションの中だけです。外でできるのは排他なしの参照目的の READ だけで、ほかは 01600 です（PROG0143）。
@@ -884,6 +885,8 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 - `I-O` では、その実行だけがファイルを使い、警告します：`warning: no other run can have the file F (data) open until it is closed: no locks for records can be had at ...`。別の実行がファイルを開いていると、`OPEN` は拒否され、メッセージに `and no locks for records can be had at` があります。
 - `INPUT` と `EXTEND`、および `LINE SEQUENTIAL` ファイルの `I-O` では、ほかの実行と一緒に続け、警告します：`warning: the file F (data) is open without the locks between runs`。このとき `READ` は、別の実行が書いている途中のレコードの一部や、古いレコードを渡すことがあります。
 - メッセージに `is of a later version of Cobaltite and can have changes which are not in the file yet` がある場合（どのファイルでも、どの方言でも起こりえます）は、その版でファイルを開いてください。`<name>.cobaltite-records` を削除しないでください。中の変更が失われます。
+- メッセージに `cannot be read, and it can have changes which are not in the file yet` がある場合（どのファイルでも、どの方言でも起こりえます）は、プログラムを実行するユーザーに `<name>.cobaltite-records` を読む権限がありません。これがないとプログラムは古いレコードを読むことになるため、どの `OPEN` もファイルを開きません。そのユーザーに読み書きの権限を与えるか、それを作ったユーザーでプログラムを実行してください。削除しないでください。
+- 実行が単独で使う相対ファイルと索引ファイルにはレコードのロックが要らないので、その名前を別のものが使っていても、いつもどおり開きます。そのファイルは変更も削除もされません。Micro Focus のプログラムは警告を出します：`warning: ...data.cobaltite-records, beside the file F (data), ` と `is not a file of changes of Cobaltite, and stays as it is`。別の名前にすると警告は出なくなります。
 
 別の実行が `LOCK MODE IS MANUAL` または `AUTOMATIC`（`AUTOLOCK`、`FILESHARE`、`MS`、`RM` を含む）で `I-O` として開いている相対ファイルまたは索引ファイルは、一緒に開けて、レコードがロックされます。2 つの実行がレコードを別の形で記述しているときは、後から開いた実行が終了コード 3 で終わり、メッセージは `not supported: OPEN I-O of the file F (data), which another run has open, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed` で始まります。`I-O` で開いたファイルが別の実行のそばで `LOCK MODE` 句なしに `SHARING` だけを持つときは、点 `UFI033` です。既定では拒否され、`unguaranteed` ではレコードを何もロックしません。実行が残した横のファイルがレコードを別の形で記述していたときは拒否され、メッセージに `describes the records in another way, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed` があります。別の実行が `I-O` で開いている順ファイルを `SORT` が `USING` で読むときは、今も終了コード 3 で終わり、メッセージは `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` です。
 
