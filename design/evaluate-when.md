@@ -6,7 +6,7 @@ Cases: [cases/evaluate-when.tsv](cases/evaluate-when.tsv). STRING, UNSTRING and 
 
 A statement can change, by itself, what one of its later operands depends on: `MOVE C(I) TO I G`. **One place in `cobaltite-ir` says for a statement whether subscripts, reference modification, lengths and values are found once at the start or at the time of use. The lowerer holds what has to be found before, so `run`, compiled programs and Java get the same operations.**
 
-This page has the mechanism, and its use for MOVE, MOVE CORRESPONDING, STRING, UNSTRING and INSPECT. Every other statement has the answer `Unasked`: its operations stay as they are, and nothing is compared (section 10).
+This page has the mechanism, and its use for MOVE, for MOVE, ADD and SUBTRACT CORRESPONDING, STRING, UNSTRING and INSPECT. Every other statement has the answer `Unasked`: its operations stay as they are, and nothing is compared (section 10).
 
 Built are the parts for STRING, UNSTRING and INSPECT (`crates/cobaltite-ir/src/held.rs`) and for the item after RETURNING. The type `When` and the one place are not yet built.
 
@@ -37,7 +37,7 @@ pub enum When {
     Unasked,
 }
 
-pub enum Statement { Move, MoveCorresponding, Characters, Arithmetic, Set, Initialize, Search, Perform, Into, From, Call, Others, Single }
+pub enum Statement { Move, MoveCorresponding, ArithmeticCorresponding, Characters, Arithmetic, Set, Initialize, Search, Perform, Into, From, Call, Others, Single }
 
 /// `is_plain`: an item without a subscript and without reference modification.
 pub enum Role { Sent { is_plain: bool }, Received }
@@ -133,7 +133,8 @@ The general rule is that of ANSI X3.23-1985, IV-18: subscripts and reference mod
 | Statement | Sent | Received | Page | Now |
 | --- | --- | --- | --- | --- |
 | MOVE | once, before the first receiver; its length too. GC reads a plain item again for each receiver, with the length of that moment | each at its turn, from left to right | HRLHLHPDFA02; IBM p. 401; ANSI VI-103; measured | **wrong** if the receivers need several operations: a number and a group, edited, national. Refused if sender and subscript are in one record. **Wrong** with TRUNC"ACU", where COMP-5 receivers are stored last (refused in Java) |
-| MOVE CORRESPONDING | each pair at its turn, as a MOVE of its own | the same | the same pages | right |
+| MOVE CORRESPONDING | the subscripts of the group once, before the first pair. RM: again for each group which receives. GC: for each pair | the subscripts of a group once, before its first pair. GC: for each pair | IBM pp. 67, 787; ANSI IV-18 with FCD 2001, p. 824; HRLHLHPDFA02; RM p. 354; measured | **wrong**: found again for each pair; right for GC |
+| ADD, SUBTRACT CORRESPONDING | the subscripts of the group once. GC: for each pair | the same | IBM pp. 67, 787; ANSI IV-18 with FCD 2001, p. 824; measured | **wrong**: found again for each pair; right for GC |
 | STRING, UNSTRING, INSPECT | once | once | [string-subscripts.md](string-subscripts.md) | right |
 | All others | `Unasked` | `Unasked` | | as they are |
 
@@ -145,11 +146,13 @@ An operation is right by itself. **A result is wrong where one statement becomes
 2. Before the first operation: does an operand whose answer is `Once` depend on a place which an operation before its own changes? `held.rs` answers by the addresses, as for STRING. Two items of LINKAGE count as dependent where they could be one. A user function which the operation evaluates changes what it can reach: its arguments BY REFERENCE, and EXTERNAL and shared items; everything where that is not known. Only then it is held.
 3. If it does, what section 3 says goes into hidden items, before the first operation.
 4. If a receiver goes through a number of its own (COMP-5 with TRUNC"ACU", RETURN-CODE of an untold size) and what is in one receiver tells where another one is, there is one operation for each receiver, in the order of the statement. Otherwise these come after the others, as one group. Receivers of characters stay together in one operation in any other case, also where one of them is in the sender (WHN-129, 144).
+   - CORRESPONDING: `corresponding` in `statements.rs` gives the pairs for MOVE, ADD and SUBTRACT. Behind it, and before the first operation of a group which receives, the subscripts are held which a receiver of an earlier pair can change, each in one hidden item for all pairs. What is sent is held before the first group, but in RM/COBOL before each. Bit items and pointers have the same places.
 5. Checks of shared storage stand behind what is held, as `check_after_held` does.
 6. **The check of the finished list.** `add`, through which every operation goes, notes the operation. At the end of the statement each operation is compared with what those before it changed, by the same question as in step 2, user functions included. If one is sent such a place, or finds a place by it, and `wanted` says `Once`, that is an internal error with the name of the operand and the page, and the program is refused. It shows a gap in steps 2 to 4 instead of a wrong result.
    - Hidden items are left out: they are no operands of the statement.
    - `Shares` changes nothing, and so does not need `add`.
    - `Late` and `Unasked` are passed over.
+   - For CORRESPONDING only the subscripts are compared, for a group which receives from its own first pair on, and in RM/COBOL so for what is sent too.
    - For STRING, UNSTRING and INSPECT only where the operands are is compared, and not what is in them: the text after a counting is that of then. A function which is an operand itself is left out, as [string-subscripts.md](string-subscripts.md) refuses it where it depends on a counter. RM/COBOL is not compared there, as it has no value for the rule.
    - An implied MOVE (INTO, FROM, SOURCE, the arguments of a section) has one receiver, so no later operation finds its sender again. A second receiver there is an internal error (WHN-148).
 
@@ -200,7 +203,7 @@ Rows WHN-150 to 162 and 168 to 170. The variables, lambdas and conditions of a l
 | Case | What it says |
 | --- | --- |
 | URR061 which only the run can see, as the subscript decides (WHN-091, 018) | nothing. Where the descriptions alone tell it, `check.storage.shared`, as now |
-| The refusal of section 9 (WHN-100) | refused by run, compile and java |
+| The refusal of section 9 (WHN-100, MF) | refused by run, compile and java |
 | TRUNC"ACU" with COMP-5 (WHN-007, 101) | refused by java, by the rule `run.comp-5-moves` |
 | Sender and subscript in one record (WHN-010) | nothing: it runs |
 
@@ -208,7 +211,14 @@ Rows WHN-150 to 162 and 168 to 170. The variables, lambdas and conditions of a l
 
 - **The lowerer holds, not the three executors.** What is held in each of them has to be written three times.
 - **The order of the receivers is that of the statement.** One operation finds each of its receivers just before it stores it, so receivers of one kind stay together. A receiver which goes through a number of its own comes after the others only if no receiver tells where another one is (step 4).
-- **MOVE CORRESPONDING is late:** its page says that each pair is as a statement of its own.
+- **CORRESPONDING finds the subscripts of its groups once, in MOVE, ADD and SUBTRACT** (WHN-020, 021, 023 to 025). That "the results are the same as if" each pair had a statement of its own (IBM p. 401, ANSI VI-103) is no time of its own for the subscripts:
+  - Enterprise COBOL 6.4 Language Reference, p. 787, also 5.2, p. 619: "the evaluation of subscripts for the implied statements is done only once, at the start of the execution of the actual ADD, MOVE, or SUBTRACT statement. The previous COBOL standard implied this, but was not specific."
+  - FCD 2001, D.1 (16), p. 824, says the same of the standard of 1985; its rule is on pp. 408 and 486.
+  - Micro Focus has no page on it, so ANSI counts, as for the item after RETURNING. HRLHLHPDFA02 has the subscript of what is sent evaluated "only once" for all formats.
+  - GnuCOBOL finds them again for each pair, measured (WHN-026, 027, 189).
+- **Only the subscripts are found once there.** The contents and the length of what a pair sends are those at its turn, as in a statement of its own (WHN-193, 194).
+- **Several groups which receive:** each is found at its turn, after the one before has its items (WHN-022). What is sent is found once for all of them in Micro Focus (WHN-190), and once for each in RM/COBOL (WHN-191).
+- **Each receiver of a MOVE has the rule for shared storage which it has as the only receiver, no stricter one.** So IBM fills an item with one character also where a copy is sent (section 9).
 - **A sender which shares storage with a receiver stays the point URR061** for MF and IBM, also where it is held and where an earlier receiver brings the later one there. ISO 1985 calls the result undefined (VI-69), and Cobaltite does not look at it there: the MOVE runs (WHN-090, 133).
 - **A function which is sent is computed once**, before the first receiver, so CURRENT-DATE gives all receivers one moment (WHN-101, 134).
 
@@ -222,16 +232,18 @@ What falls away with MOVE:
 
 | Where | What | Why |
 | --- | --- | --- |
-| MOVE, MF and IBM | A MOVE of several operations changes the sender, and a later one moves its characters to an item which starts behind its first byte and within it (WHN-100). Refused today too | Characters go one by one there, and what is there then is sent: no copy has that |
+| MOVE, MF | A MOVE of several operations changes the sender, and a later one moves its characters to an item which starts behind its first byte and within it (WHN-100). Refused today too | Characters go one by one there, and what is there then is sent: no copy has that |
 | MOVE, STRING, UNSTRING and INSPECT, MF; at run time | A copy is needed of a part of a LINKAGE item which is longer than the item, with a length which only the run knows (WHN-181, 185 to 188) | The copy has a size known before the run. "Not yet" |
 | Java | TRUNC"ACU" with COMP-5 | As now, the rule `run.comp-5-moves` |
 | Java | A function which goes to RETURN-CODE and to an edited item, or one in floating point, whose place RETURN-CODE tells (WHN-173) | Java has no variable for such a result. It ran before, with a wrong result. Message: `MOVE of a function to E, which is edited or in floating point, and to RETURN-CODE, which numbers it` |
 
-**Refused before the run only where sender and receiver are certainly in one storage:** in one record of the program, by the addresses. Within that record a receiver whose subscript or position is no literal counts as one which can start behind the first byte, as today. A MOVE of one operation is never refused for this.
+**Refused before the run only for Micro Focus, and where sender and receiver are certainly in one storage:** in one record of the program, by the addresses. Within that record a receiver whose subscript or position is no literal counts as one which can start behind the first byte, as today. A MOVE of one operation is never refused for this.
 
-**Two items which only might be one storage, as in LINKAGE, refuse nothing before the run (WHN-176).** If a CALL or an address makes them overlap, the check of shared storage finds it at the turn of the receiver, with the original place of the sender. Where a copy is sent, a receiver which starts behind the first byte of the original stops the run before it is changed:
+**Two items which only might be one storage, as in LINKAGE, refuse nothing before the run (WHN-176).** If a CALL or an address makes them overlap, the check of shared storage finds it at the turn of the receiver, with the original place of the sender. Where a copy is sent, a receiver which starts behind the first byte of the original and within it is looked at before it is changed:
 
-- IBM: with URR061, as today (WHN-177). With `unguaranteed` the receiver gets the held bytes, with the warning.
+- IBM: the rule of a MOVE with one receiver, also where they are certainly in one storage (WHN-197).
+  - **It goes on as a fill** if the receiver is not longer than what is sent, and the characters before it are all the same: always so if it starts at the second byte. The receiver gets that character all over, taken from the copy: `1111zz` (WHN-195). The copy itself would give `1123zz`, so `Allows` has a value for a copy whose answer is stop, send the copy, or fill.
+  - Else the run stops with URR061 (WHN-177, 196). With `unguaranteed` the receiver gets the held bytes, with the warning.
 - Micro Focus: with a message of its own, `not supported: a MOVE from P, of which a copy is sent, to an item which starts within it`, which no level accepts (WHN-180). The pair gets a value of `Allows` of its own for it, as the page settles this MOVE with BYTE-MODE-MOVE and so it is not URR061.
 - ISO 1985 and GC have no such check and run it (WHN-178).
 
@@ -241,8 +253,8 @@ ISO 1985 and GC run WHN-100, as WHN-143.
 
 **Programs whose result changes, and who tells it.** A page `docs/using/move-subscripts.md` (en, zh, ja) has the old and the new result, with an example which a test runs, and a line in `docs/using/other-results.md`; the commit has `Changed-results:` lines.
 
-- Another result: MOVE to receivers of several kinds (all dialects), TRUNC"ACU" (MF). Also WHN-177 with `URR061=unguaranteed` (IBM): the held bytes are sent, "11234 ", and not what is in the storage at that time, "11111 ".
-- Runs now, was refused or stopped: WHN-010, 019, 092 to 097, 102, 103, 127, 128 with `unguaranteed`, 141, 143, 147, 155, 156, 158, 171; in Java also 162, NUM-529 and NUM-580.
+- Another result: MOVE to receivers of several kinds (all dialects), TRUNC"ACU" (MF). MOVE, ADD and SUBTRACT CORRESPONDING where a pair changes a subscript of the groups (MF, IBM, ISO 1985, RM): WHN-020, 021, 023 to 025, 190, 191 and 192, silently, so the page has a part of its own with WHN-020 (`273456`, was `223756`) and the way to the result of before: one statement for each pair. Also WHN-177 with `URR061=unguaranteed` (IBM): the held bytes are sent, "11234 ", and not what is in the storage at that time, "11111 ".
+- Runs now, was refused or stopped: WHN-197 with 3 bytes, WHN-010, 019, 092 to 097, 102, 103, 127, 128 with `unguaranteed`, 141, 143, 147, 155, 156, 158, 171; in Java also 162, NUM-529 and NUM-580.
 - **Stops now, ran before: WHN-091**, `MOVE X TO I G C(I)` where X is PIC 9 and on C(1), with URR061 (MF, IBM). With BYTE-MODE-MOVE also WHN-180, only where a CALL or an address makes sender and receiver overlap (MF). In Java also WHN-173. The guide names the three.
 - **Stops though a part behind the end of a LINKAGE item is accepted elsewhere: WHN-181 and 185 to 188** (MF). The page `move-subscripts.md` and the part on SSRANGE in `docs/using/directives.md` (en, zh, ja) tell it with the message and the ways out, which a test runs:
   - No receiver can change the part: put the length into an item of WORKING-STORAGE, and write one MOVE with it for each receiver (WHN-186). With the length as it was, the second MOVE could find another one, without a word.
@@ -258,6 +270,7 @@ A program without a dependent operand keeps its operations as they are. The list
 - No operation calls a user function yet, so `Evaluated` does not come up and nothing counts as changed by one. The place for it is one function in `when.rs` which `operands` and `known` ask.
 - `MOVE F(I) TO T(I)`, where F can change I, is refused: WHN-168 has the words of MUF-279, whose test is that of both.
 - A copy of a part which is longer than its item in the run: WHN-181 and 185 to 188.
+- CORRESPONDING with a function in a subscript which gives another value each time, as RANDOM: it is held only if a pair can change its argument, and so evaluated for each pair.
 - An argument of a user function is not `Sent`: arguments are found from left to right, and one BY REFERENCE is the storage itself. It gets a `Role` and a `Which` of its own with user functions.
 - Whether an operand depends on what is changed is asked of the addresses, with the limits of [string-subscripts.md](string-subscripts.md#known-limits).
 - A user function which is sent is evaluated before the subscript of a receiver (WHN-168, MUF-132). One in the subscript of a receiver is evaluated at the turn of that receiver; what it changes there for later receivers has no rows, as user functions are refused.
@@ -279,3 +292,4 @@ A program without a dependent operand keeps its operations as they are. The list
 - With WHN-141 the row SSC-030, its test in `string_subscripts.rs`, the line in `docs/using/string-subscripts.md` (en, zh, ja), and in [string-subscripts.md](string-subscripts.md) the refusal and the first known limit change in the same commit.
 - With WHN-177 two pages (en, zh, ja) get the exception from "each step takes what is in the storage at that time": `docs/using/overlapping-operands.md`, under "Go on with the steps in order", and the line on `URR061` in `docs/unspecified-behaviour.md`. It is a MOVE to receivers of several kinds, one of which can change the sender: what is sent is that of the start. The value of the point stays `in-order`.
 - WHN-181 to 188 need parts which can go behind their LINKAGE item (`can_leave_item`), and WHN-168 the refusal MUF-279. Their tests come with the tree that has both; without `can_leave_item` each such part ends with its item, and no copy is too short.
+- With CORRESPONDING the part of [the search](../docs/evidence/README.md#subscripts-by-the-general-rule) on ADD and SUBTRACT CORRESPONDING takes in MOVE and the pages of section 8, in the same commit.
