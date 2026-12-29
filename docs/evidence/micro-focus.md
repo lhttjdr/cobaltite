@@ -2195,22 +2195,25 @@ No page of Micro Focus forbids it. IBM's rule, that every program must use `ADVA
 
 ## Micro Focus: user functions, FUNCTION-ID
 
-The pages settle definition, reference, arguments and state. They do not tell whether `RETURN-CODE` changes, what the returning item has before it is set, nor whether a function behind a decided condition is activated.
+The pages settle definition, reference, arguments and state. They also settle, by consequence, that a function behind a decided condition is not activated. They do not tell whether `RETURN-CODE` changes, what the returning item has before it is set, nor which value an item has beside a function that changes it.
 
 - **Definition:** HRLHLHPDFX08, HRLHLHPDF101 and HRLHLHDPF602 of Enterprise Developer 7.0; `bja1742953035079` and `rxe1765796229471` of Visual COBOL 12.0. "The RETURNING phrase must be specified in a function definition"; up to 62 parameters.
 - **The name:** "must be either the name of the containing function definition or declared in the Repository paragraph of that or a containing source element" (HRLHLHCLANU013; `yga1742953018859`). HRLHLHPDF206 wants the definition "specified previously in this compilation group", else the external repository.
 - **`DIALECT"ENTCOBOL"`:** a chapter of its own (`laz1742952179288`, `ott1742953074932`, `mgf1742953075011`, `qic1742953075088`, `qve1742953075164`, `qhd1742953075256` of 12.0): "slightly different" from the default dialect. `REPOSITORY` is needed only without the word `FUNCTION`.
 - **Arguments:** HRLHLHCLANU045F004 (`vka1742953022502`) for the way they are passed and their order, HRLHLHDPF602 for the copy by content, HRLHLHPDF620S001 to HRLHLHPDF620S008 (`qzn1742953049704`, `bfy1742953049783`, `fnn1742953049945`, `ovk1742953050015`, `qmq1742953050103`, `nzk1742953050180`, `cpp1742953050268`) for conformance, "checked at compile time" (HRLHLHPDF620).
+  - `BY VALUE` wants an argument of class numeric, object or pointer (HRLHLHCLANU045F004), and a parameter of "any class except comp-1 and comp-2", at most 4 bytes for 32 bits and 8 for 64 bits (HRLHLHDPF602). In Visual COBOL 2.3 U2 the parameter is "of any class", at most 8 bytes.
   - The two pages differ on `BY VALUE`: "without conversion" (HRLHLHDPF602), and as by `COMPUTE` (HRLHLHPDF620S005).
 - **State:** HRLHLHCPRO01U052, HRLHLHCPRO01U955; `lyz1742953030681` and `wcf1742953030910` of 12.0. "Several instances of a function, method or program may be active at once."
 - **End:** HRLHLHPDF907 and HRLHLHPDF908: `GOBACK` in a function is `EXIT FUNCTION`.
-- **Conditions:** "Values are established for arithmetic expressions and functions if and when the conditions containing them are evaluated" (`pbj1742953047391` of 12.0). Whether the second condition is evaluated when the first one decides is not told.
-- **Releases:** the paragraph is in lrpdfx of Net Express 3.1 and Server Express 2.0, not in that of Net Express 3.0, Server Express 1.0 or Object COBOL 4.1.
+- **Conditions:** "Values are established for arithmetic expressions and functions if and when the conditions containing them are evaluated" (`pbj1742953047391` of 12.0). The evaluation goes on "until the final truth value is determined". Optimizing Conditional Statements (HHPFCHPERF0H of Enterprise Developer 7.0, `vir1742952952903` of 12.0; the same words in prwrit of Server Express 2.0 and Object COBOL 4.1): conditions "are evaluated in the order in which they occur. Therefore, put the conditions that are most likely to produce a false result before others". This helps only if the rest is left out once the value is known.
+  - The class library of Personal COBOL 1.1 (1996) relies on it: `until i = zero or instancedata(i:j) not = space` in picx.cbl, and the same form in behavior.cbl, comp5.cbl and systemd.cbl.
+  - No page has it as one sentence. "Short-circuit Evaluation" of Enterprise Developer is about Open PL/I and is no evidence.
+- **Releases:** the same rules are in the Japanese manual of Visual COBOL 2.3 U2 (HRLHLHCLANU045F004, HRLHLHPDF206, HRLHLHPDFX08, HRLHLHDPF602, HRLHLHPDF620, HRLHLHPDF907, HRLHLHPDFA02, HRLHLHPDF804). The paragraph is in lrpdfx of Net Express 3.1 and Server Express 2.0, not in that of Net Express 3.0, Server Express 1.0 or Object COBOL 4.1.
 - **Examples of the vendor:**
   - `usedef` (`qve1742953075164`) prints "Current balance = 000.010" for `PIC 999V999`, which has no point in `DISPLAY`. No second example shows a result.
   - `factorial` (HRLHLHEXAM05; `edi1742953059744`) refers to itself, lacks two periods, and has `FUNCTION-ID. factorial.` in one `REPOSITORY`. It shows no output.
 - **The directive:** the vendor compiles `factorial` with `repository(update on)` (HRLHLHEXAM05), and a post of its staff (D. Sacre, community.rocketsoftware.com, 1321) says that Net Express needs `REPOSITORY"UPDATE ON"` for a program with user functions, and that the source has the name of the main program.
-- **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: nothing on `RETURN-CODE`, on the returning item before it is set, or on conditions. The pages of COBOL-IT and IBM are no evidence here.
+- **Web, in English and Japanese:** searched with WebSearch/WebFetch, no browser: nothing on `RETURN-CODE`, on the returning item before it is set, or on the order in conditions. The pages of COBOL-IT and IBM are no evidence here.
 
 <a id="mf-points-in-12-0"></a>
 
