@@ -163,7 +163,7 @@ pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std:
     }
     if made.is_ok() {
         reported.iter().zip(files).for_each(|(errors, file)| crate::run::tell_reported(errors.iter(), file, sink));
-        models.iter().zip(files).for_each(|(model, file)| crate::run::warn_of_sqlca_copies(model, file, sink));
+        models.iter().zip(files).for_each(|(model, file)| crate::run::warn_as_check(model, file, sink));
     }
     let classes = match made {
         Ok(classes) => classes,

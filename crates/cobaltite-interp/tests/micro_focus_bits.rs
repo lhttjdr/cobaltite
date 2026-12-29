@@ -254,9 +254,13 @@ fn initialize_hrlhlhpdf90b() {
     assert_eq!(shown(data, groups), "00110000000000000000[ ]\n");
     refused(data, "    INITIALIZE G REPLACING BOOLEAN DATA BY 'XY'", "only the characters 0 and 1 can be moved to an item of the category BOOLEAN");
     refused(data, "    INITIALIZE G REPLACING BOOLEAN DATA BY N", "this cannot be moved to an item of the category BOOLEAN");
-    // Of variable length, and more than one statement can have.
+    // With DEPENDING ON all occurrences are set from 7.0 on; before, only as many as there are, which is not done for bits.
     let table = "01 N PIC 9 VALUE 2.\n01 T.\n  05 X PIC X.\n  05 E OCCURS 1 TO 3 DEPENDING ON N.\n    10 F PIC 1(4) BIT.";
-    refused_with("NOFASTINIT", table, "    INITIALIZE T", "not supported: INITIALIZE of T, which has bit data items and is of variable length");
+    let all = fixed("NOFASTINIT", table, "    MOVE 3 TO N\n    MOVE HIGH-VALUES TO T\n    MOVE 2 TO N\n    INITIALIZE T\n    MOVE 3 TO N\n    IF T = X'200F0F0F' DISPLAY 'YES' END-IF");
+    assert_eq!(output(lowered(&all, "MF", &[])), "YES\n");
+    let errors = lowered(&all, "MF:VC-6.0", &[]).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("not supported: INITIALIZE of T, which has bit data items and is of variable length")), "{errors:?}");
+    // More than one statement can have.
     let table = "01 T.\n  05 E OCCURS 100001.\n    10 F PIC 1(4) BIT.";
     refused(table, "    INITIALIZE T", "not supported: INITIALIZE of more than 100000 bit data items");
     // FASTINIT, the default, copies the FILLER of the first element of a table.

@@ -705,9 +705,9 @@ fn program<'a>(
     }
     // NOQUAL and NOQUALPROC of Micro Focus: the source has no qualified names, or no qualified procedure names
     // (HRCDRHCDIR5B, 5C); what one does then the pages do not tell.
-    let flags = l.program.settings.flags;
     for r in l.program.references.iter().filter(|r| !r.qualifiers.is_empty()) {
         let is_procedure = matches!(r.outcome, Outcome::Resolved(Target { definition: Definition::Procedure(_), .. }));
+        let flags = l.program.settings_at(&r.node).flags;
         let directive = match (flags.qual, flags.qual_proc) {
             (false, _) => "NOQUAL",
             (true, false) if is_procedure => "NOQUALPROC",
@@ -894,7 +894,7 @@ enum Last {
 /// cyadir of Server Express 2.0). So any other word there is not supported, and neither is such a
 /// name after a sentence without its period, for which the page only tells that the message is
 /// less severe than without AREACHECK. Free format has no area A.
-fn area_check(node: &Rc<Tree>, within: Within, (last, seen): (&mut Last, &mut (usize, i32)), errors: &mut Vec<Error>) {
+fn area_check(node: &Rc<Tree>, within: Within, (last, seen): (&mut Last, &mut (usize, i32)), errors: &mut Vec<(Rc<Tree>, Error)>) {
     if let Some(t) = node.token().filter(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT)) {
         let text = t.text().trim();
         if text.is_empty() {
@@ -908,7 +908,7 @@ fn area_check(node: &Rc<Tree>, within: Within, (last, seen): (&mut Last, &mut (u
                 Within::Name | Within::Header => None,
                 _ => Some(format!("not supported: {text} in area A with AREACHECK, which takes it for the name of a paragraph or section")),
             };
-            errors.extend(text.map(|text| Error { position: position(node), text }));
+            errors.extend(text.map(|text| (node.clone(), Error { position: position(node), text })));
         }
         *seen = (seen.0 + 1, line);
         *last = match (text, within) {
@@ -984,6 +984,28 @@ fn written_name(heading: &Rc<Tree>, name: &str, names: ProgramNames) -> String {
         Some(n) if names.has_case() => clean(&text_of(&n)),
         _ => clean(name).to_uppercase(),
     }
+}
+
+/// [MF] A subscript with BOUNDOPT: an item of USAGE DISPLAY has only as many digits as the number of occurrences, `max`: "for a
+/// table with 50 entries, a PIC 9(3) subscript is treated as PIC 9(2), with the most significant digit ignored" (HRCDRHCDIR1I).
+/// One whose sign is before its digits stays as it is, so that a number which is too large ends the run.
+fn last_digits(value: Expression, max: u64) -> Expression {
+    let Expression::Item(mut p) = value else { return value };
+    let digits = max.max(1).ilog10() + 1;
+    let number = match &*p.kind {
+        Kind::Number(n) if n.digits > digits && n.scale == 0 && p.size == n.digits as usize && p.part.is_none() => match n.repr {
+            Repr::Zoned(sign) if !n.signed || sign == SignPlace::Last => Some(Number { digits, ..n.clone() }),
+            _ => None,
+        },
+        _ => None,
+    };
+    if let Some(number) = number {
+        let less = p.size - digits as usize;
+        p.kind = Rc::new(Kind::Number(number));
+        p.address += less;
+        p.size -= less;
+    }
+    Expression::Item(p)
 }
 
 pub(crate) fn hidden(name: &str, address: usize, digits: u32) -> Place {
@@ -1155,13 +1177,13 @@ impl<'a> Lowerer<'a> {
             self.fail(Error { position: position(&i.node), text: i.text.clone() });
         }
         self.missing_periods(&self.program.node.clone(), &mut None);
-        if self.program.settings.area_check {
+        if self.program.all_settings().any(|s| s.area_check) {
             let mut errors = Vec::new();
             let divisions = ["procedureDivision", "procedureDivisionBodyWithoutHeader"].into_iter().filter_map(|name| below(&self.program.node, name));
             for division in divisions {
                 area_check(&division, Within::Other, (&mut Last::Header, &mut (0, -1)), &mut errors);
             }
-            for e in errors {
+            for (_, e) in errors.into_iter().filter(|(node, _)| self.program.settings_at(node).area_check) {
                 self.fail(e);
             }
         }
@@ -1325,6 +1347,7 @@ impl<'a> Lowerer<'a> {
         self.added_sqlca(model);
         let mut file_records: HashMap<FileId, (Area, usize)> = HashMap::new();
         let is_method = self.is_method();
+        let keeps_at_entries = self.keeps_links_at_entries();
         for (i, item) in p.items.iter().enumerate() {
             if item.parent.is_some() || item.section == Section::Other {
                 continue;
@@ -1340,11 +1363,12 @@ impl<'a> Lowerer<'a> {
             let place = match (item.section, shared) {
                 (_, Some(place)) => place,
                 // [MF] With STICKY-LINKAGE"2" a parameter which a call does not pass keeps its link from the call before
-                // (HRCDRHCDIR6S), which the address of a based record keeps (`Based::kept`).
+                // (HRCDRHCDIR6S), which the address of a based record keeps (`Based::kept`), and with "1" at a CALL of an ENTRY.
                 _ if self.is_based(i)
                     || self.is_by_reference_local(i)
                     || item.section == Section::Linkage
-                        && (self.unknown.addressed.contains(&(self.id, i)) || self.program.settings.keeps_all_links && self.parameters.contains(&i))
+                        && (self.unknown.addressed.contains(&(self.id, i))
+                            || (self.program.settings.keeps_all_links || keeps_at_entries) && self.parameters.contains(&i))
                         && self.returning != Some(i) =>
                 {
                     match self.based_record(i, self.parameters.iter().position(|&x| x == i)) {
@@ -1387,7 +1411,13 @@ impl<'a> Lowerer<'a> {
                         continue;
                     }
                 },
-                _ => (Area::Own, self.size),
+                _ => {
+                    // [MF] RDW: the length of the record comes right before the record area (HRCDRHCDIR95).
+                    if item.file.is_some_and(|f| p.has_record_words(f)) {
+                        self.temporary("(length of the record, by RDW)", RECORD_WORD);
+                    }
+                    (Area::Own, self.size)
+                }
             };
             if let Some(bits) = self.bits_in(i) {
                 let found = &p.items[bits];
@@ -1407,10 +1437,11 @@ impl<'a> Lowerer<'a> {
                 let string = item.node.descendant(&["pictureClause", "pictureString"]);
                 // Why its picture is not understood.
                 let why = string.as_ref().and_then(|s| self.program.issues.iter().find(|i| Rc::ptr_eq(&i.node, s)));
-                // What Cobaltite does not do with SYNCHRONIZED of RM/COBOL in this record (`layout.rs` of cobaltite-semantics).
+                // What Cobaltite does not do with SYNCHRONIZED of RM/COBOL in this record, or with SYNCHRONIZED or COMP-6 and the
+                // directives MFSYNC, ACUSYNC and COMP-6 of Micro Focus (`layout.rs` of cobaltite-semantics).
                 let not_done = self.program.issues.iter().find(|x| {
                     let is_in_record = || (0..p.items.len()).any(|n| Rc::ptr_eq(&p.items[n].node, &x.node) && p.record_of(n) == i);
-                    x.certainty == Certainty::Unsure && x.id == sem::ids::LAYOUT_ALIGNMENT && x.text.starts_with("not supported: ") && is_in_record()
+                    x.certainty == Certainty::Unsure && matches!(x.id, sem::ids::LAYOUT_ALIGNMENT | sem::ids::LAYOUT_LENGTH) && x.text.starts_with("not supported: ") && is_in_record()
                 });
                 let dynamic = self.dynamic_length_refused(i);
                 // [MF] Why it is not known where a bit data item in it is, or how long a bit group is.
@@ -1421,6 +1452,7 @@ impl<'a> Lowerer<'a> {
                 let text = match (string.map(|p| upper(&p)), why) {
                     // PIC U DYNAMIC LENGTH as well: its length is that of DYNAMIC LENGTH, whatever its class.
                     _ if dynamic.is_some() => dynamic.expect("it is some"),
+                    _ if self.managed_array_refused(i).is_some() => self.managed_array_refused(i).expect("it is some"),
                     (Some(p), _) if p.starts_with('U') => format!("not supported: {name}, which has USAGE UTF-8: {}", self.utf8_refused()),
                     (_, Some(why)) => format!("the length of {name} is not known: {}", why.text),
                     _ if not_done.is_some() => not_done.expect("it is some").text.clone(),
@@ -1569,13 +1601,25 @@ impl<'a> Lowerer<'a> {
         let p = self.program;
         let mut out = Vec::new();
         match self.rules.first_value {
-            FirstValue::LowValues if !self.rules.separate_signs_are_zero => return out,
+            FirstValue::LowValues if !self.rules.separate_signs_are_zero && !p.settings.init_by_type => return out,
             FirstValue::LowValues | FirstValue::Initialized => {}
             FirstValue::Spaces | FirstValue::Byte(_) => {
                 let byte = self.rules.first_value.byte(charset::local).unwrap_or_default();
                 let records = self.records.iter().filter(|(&i, r)| r.0 == Area::Own && p.items[i].file.is_none() && p.items[i].redefines.is_none());
                 for (&i, r) in records {
                     out.push((r.1, vec![byte; p.items[i].layout.map_or(0, |l| l.total() as usize)]));
+                }
+                // [MF] The null bytes of COMP-6"1".
+                for (i, item) in p.items.iter().enumerate() {
+                    let is_own = self.records.get(&p.record_of(i)).is_some_and(|r| r.0 == Area::Own) && p.items[p.record_of(i)].file.is_none();
+                    let is_redefined = std::iter::successors(Some(i), |&i| p.items[i].parent).any(|i| p.items[i].redefines.is_some());
+                    if !is_own || is_redefined || item.parent.is_none() || !sem::storage::null_byte_before(item, &p.settings.rules) {
+                        continue;
+                    }
+                    match self.everywhere(i, vec![0]) {
+                        Ok(values) => out.extend(values.into_iter().map(|(address, byte)| (address - 1, byte))),
+                        Err(e) => self.fail(e),
+                    }
                 }
                 out.extend(self.indexes.iter().filter(|i| i.0 == Area::Own).map(|&(_, address)| (address, vec![byte; self.index_size()])));
                 let has_object = p.items.iter().enumerate().any(|(i, item)| item.usage == Usage::ObjectReference && self.returning == Some(p.record_of(i)));
@@ -2016,6 +2060,21 @@ impl<'a> Lowerer<'a> {
         })
     }
 
+    /// [MF] Why an item is refused which is an array of managed COBOL, or has one in it: OCCURS ANY, more than one length, or OCCURS
+    /// more than once (format 3 of HRLHLHPDF40F). Such an array is an object, which has no place in a record.
+    fn managed_array_refused(&self, record: ItemId) -> Option<String> {
+        let items = &self.program.items;
+        let mut todo = vec![record];
+        while let Some(i) = todo.pop() {
+            if items[i].node.child_named("occursClause").is_some_and(|o| ["any", "jagged", "dimensions"].iter().any(|form| o.has_child(form))) {
+                let name = items[i].name.as_deref().unwrap_or("FILLER");
+                return Some(format!("not supported: the OCCURS clause of {name} is that of an array of managed COBOL (HRLHLHPDF40F)"));
+            }
+            todo.extend(items[i].children.iter().rev());
+        }
+        None
+    }
+
     pub fn layout(&self, id: ItemId, node: &Tree) -> Result<sem::Layout> {
         let item = &self.program.items[id];
         let name = item.name.as_deref().unwrap_or("FILLER");
@@ -2035,8 +2094,12 @@ impl<'a> Lowerer<'a> {
 
     /// Whether the length of a group depends on a number of occurrences.
     pub(crate) fn varies(&self, id: ItemId) -> bool {
-        let varies = |i: ItemId| self.program.items[i].occurs.is_some_and(|o| o.variable) || self.varies(i);
-        self.program.items[id].children.iter().any(|&c| varies(c))
+        self.program.items[id].children.iter().any(|&c| self.has_depending(c))
+    }
+
+    /// Whether an item, or one in it, has OCCURS DEPENDING ON.
+    pub(crate) fn has_depending(&self, id: ItemId) -> bool {
+        self.program.items[id].occurs.is_some_and(|o| o.variable) || self.varies(id)
     }
 
     /// The bytes of an address.
@@ -2050,7 +2113,7 @@ impl<'a> Lowerer<'a> {
     }
 
     /// How the place and the length of an item follow from the numbers of occurrences:
-    /// the first of the two if it only has a table at its end.
+    /// the first of the two if it only has a table at its end, and with NOODOSLIDE of Micro Focus nothing in its record follows.
     pub fn slides(&self, id: ItemId, name: &Tree) -> Result<(Option<Cut>, Option<Slides>)> {
         let no = |why: &str| error(name, format!("not supported: {}, as {why}", upper(name)));
         let within = "an OCCURS DEPENDING ON is in another table";
@@ -2076,7 +2139,9 @@ impl<'a> Lowerer<'a> {
         }
         let is_even = strides.iter().all(Vec::is_empty);
         let record = self.program.record_of(id);
-        if before.is_empty() && is_even {
+        // [MF] "all group items containing the table", also one which ends with it: see below.
+        let is_whole = rule == Some(AfterTable::Stays) && self.has_more_behind(id);
+        if before.is_empty() && is_even && !is_whole {
             match &size[..] {
                 [] => return Ok((None, None)),
                 [one] if one.within.is_empty() && self.is_at_end(id) => return Ok((size.into_iter().next(), None)),
@@ -2090,8 +2155,16 @@ impl<'a> Lowerer<'a> {
         }
         let is_nested = |cuts: &[Cut]| cuts.iter().any(|c| !c.within.is_empty());
         match rule {
-            None | Some(AfterTable::Stays) if !is_even || is_nested(&size) => return no(within),
-            None | Some(AfterTable::Stays) => return no("there is something after an OCCURS DEPENDING ON"),
+            None if !is_even || is_nested(&size) => return no(within),
+            None => return no("there is something after an OCCURS DEPENDING ON"),
+            // [MF] "When you use nested OCCURS DEPENDING clauses you must set the ODOSLIDE Compiler directive".
+            Some(AfterTable::Stays) if size.iter().any(has_two_counts) || !size.is_empty() && self.is_in_variable_table(id)? => {
+                return no("an OCCURS DEPENDING ON is in another one, which needs ODOSLIDE (GUID-C0AA0079-7BA3-4751-8DDB-5B2578DA5EB6)");
+            }
+            // [MF] "If the NOODOSLIDE Compiler directive is set, all group items containing the table are considered as always
+            // having the maximum number of occurrences, irrespective of the value of data-name-1 and therefore the position of
+            // the data items following the table is not changed" (HRLHLHPDF40F). Occurrences of a table around it follow too.
+            Some(AfterTable::Stays) => return Ok((None, None)),
             // See the rule.
             Some(AfterTable::MovesAsGnuCobol) if !is_even || is_nested(&size) || is_nested(&before) => return no(within),
             Some(_) => {}
@@ -2106,6 +2179,21 @@ impl<'a> Lowerer<'a> {
             return no("there are both SYNCHRONIZED and something after an OCCURS DEPENDING ON in the record");
         }
         Ok((None, Some(Slides { before, strides, size })))
+    }
+
+    /// Whether something is behind an item in its record: another item, or an occurrence of a table which it is in.
+    fn has_more_behind(&self, id: ItemId) -> bool {
+        let items = &self.program.items;
+        let is_placed = |&c: &ItemId| items[c].redefines.is_none() && items[c].renames.is_none();
+        std::iter::successors(Some(id), |&i| items[i].parent).any(|at| {
+            let around = items[at].parent.map_or(&[][..], |p| &items[p].children);
+            items[at].occurs.is_some() || around.iter().skip_while(|&&c| c != at).skip(1).any(is_placed)
+        })
+    }
+
+    /// Whether an item is an occurrence of a table with OCCURS DEPENDING ON, or in one.
+    fn is_in_variable_table(&self, id: ItemId) -> Result<bool> {
+        Ok(self.tables(id)?.iter().any(|(table, ..)| self.program.items[*table].occurs.is_some_and(|o| o.variable)))
     }
 
     /// Whether the one table with an OCCURS DEPENDING ON in a group is the last in it.
@@ -2152,7 +2240,7 @@ impl<'a> Lowerer<'a> {
             Some(_) if !within.is_empty() => {
                 let l = self.layout(id, name)?;
                 let count = Expression::Number(cobaltite_runtime::Decimal::new(l.occurrences as i128, 0));
-                vec![Cut { count, max: l.occurrences, min: l.occurrences, stride: l.size as usize, is_inside: false, within }]
+                vec![Cut { count, max: l.occurrences, min: l.occurrences, least: 0, is_point: false, stride: l.size as usize, is_inside: false, within }]
             }
             _ => within,
         })
@@ -2183,10 +2271,14 @@ impl<'a> Lowerer<'a> {
             around = items[i].parent;
         }
         let layout = self.layout(table, name)?;
+        let min = items[table].occurs.and_then(|o| o.min).unwrap_or(0).min(layout.occurrences);
+        self.needs("run.occurs-count", name)?;
         Ok(Cut {
             count: Expression::Item(count),
             max: layout.occurrences,
-            min: items[table].occurs.and_then(|o| o.min).unwrap_or(0).min(layout.occurrences),
+            min,
+            least: self.rules.occurs_count.least(min),
+            is_point: self.rules.occurs_count.below_is_point(),
             stride: layout.size as usize,
             is_inside: around.is_some(),
             within: Vec::new(),
@@ -2460,13 +2552,18 @@ impl<'a> Lowerer<'a> {
                 is_little: item.usage == Usage::NativeBinary && self.rules.is_little_endian,
             },
             Usage::NativeBinary => Repr::Native { is_little: self.rules.is_little_endian },
+            // [MF] COMP-6 as well, where a signed one is `Usage::Packed` with COMP-6"2" (HRCDRHCDIR21).
             // Packed without a sign, as the rules say of COMP-6 of RM/COBOL (p. 144 of its Language
             // Reference Manual), whose picture has no S.
-            Usage::Other(ref u) if matches!(self.program.settings.rules.storage.usage(u), Some(cobaltite_rules::UsageSize::TwoDigitsPerByte)) => {
+            Usage::Other(ref u) if matches!(self.program.settings.rules.storage.usage(u), Some(cobaltite_rules::UsageSize::TwoDigitsPerByte | cobaltite_rules::UsageSize::PackedBySign)) => {
                 if picture.signed {
                     return no(format!("has USAGE {u}, which has no sign, and S in its picture"));
                 }
                 Repr::UnsignedPacked
+            }
+            // [MF] COMP-6"1": COMP, in the bytes which the layout has.
+            Usage::Other(ref u) if self.program.settings.rules.storage.usage(u) == Some(&cobaltite_rules::UsageSize::AsComp) => {
+                if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary }
             }
             _ => return no(format!("has USAGE {}", usage())),
         };
@@ -2667,19 +2764,83 @@ impl<'a> Lowerer<'a> {
             true => return error(name, self.bits_not_here(id)),
             false => self.kind(id)?,
         };
-        let one = |((_, stride, max), value)| Subscript { value, max, stride };
+        let is_checked = slides.is_some() || self.is_bits(id);
+        let subscripts = self.numbered(tables, subscripts, (area, record), is_checked, name)?;
+        self.check_record_word(id, name, &subscripts, record)?;
         Ok(Place {
             name: text,
             area,
             address: record + layout.offset as usize,
             size: layout.size as usize,
             kind,
-            subscripts: tables.into_iter().zip(subscripts).map(one).collect(),
+            subscripts,
             cut: cut.map(Box::new),
             slides: slides.map(Box::new),
             part: None,
             item: Some(id),
         })
+    }
+
+    /// The subscripts of a place in these tables, whose record is at `record`. `is_checked`: each has to be from 1 to the number of
+    /// occurrences, whatever BOUND says.
+    ///
+    /// [MF] With BOUND "only the composite subscript is checked. If any of the individual subscripts or indices is beyond its limit,
+    /// but the reference remains within the table, no error is produced" (HRCDRHCDIR1H). NOBOUND checks nothing, and with BOUNDOPT "any
+    /// digits in a subscript above the size of the table" are ignored, of USAGE DISPLAY as the pages of 2.1 to 4.0 say (HRCDRHCDIR1I).
+    /// With RDW a table at the start of a record also reaches the length before the record area (HRCDRHCDIR95).
+    fn numbered(&self, tables: Vec<(ItemId, usize, u64)>, values: Vec<Expression>, record: (Area, usize), is_checked: bool, name: &Tree) -> Result<Vec<Subscript>> {
+        use cobaltite_runtime::statements::{Reach, Within};
+        let settings = &self.program.settings;
+        let is_composite = settings.rules.composite_subscripts == Some(true);
+        let is_free = is_composite && !settings.checks_bounds;
+        let (area, start) = record;
+        let within = match tables.first() {
+            Some(&(table, stride, max)) if is_composite && !is_checked && (is_free || tables.len() > 1 || self.record_word(table, start, name)? > 0) => {
+                let word = self.record_word(table, start, name)?;
+                Some(if is_free && !settings.cuts_subscripts {
+                    let end = match area {
+                        Area::Own | Area::Outer(_) => self.extents.get(&start).copied(),
+                        Area::External(n) => Some(self.externals[n].size),
+                        // The storage which is passed or addressed can go on, and its end is checked.
+                        _ => Some(i64::MAX as usize),
+                    };
+                    Within { from: start - word, to: end.unwrap_or(start), reach: Reach::Record }
+                } else {
+                    let from = start + self.layout(table, name)?.offset as usize;
+                    Within { from: from - word, to: from + stride * max as usize, reach: if is_free { Reach::Assumed } else { Reach::Table } }
+                })
+            }
+            _ => None,
+        };
+        let is_cut = is_free && settings.cuts_subscripts;
+        let one = |((_, stride, max), value)| Subscript { value: if is_cut { last_digits(value, max) } else { value }, max, stride, within };
+        Ok(tables.into_iter().zip(values).map(one).collect())
+    }
+
+    /// [MF] The bytes before the record at `start` which RDW fills, where a table at its start reaches them (HRCDRHCDIR95).
+    fn record_word(&self, table: ItemId, start: usize, name: &Tree) -> Result<usize> {
+        let file = self.program.items[self.program.record_of(table)].file;
+        let has_word = file.and_then(|f| self.files.get(f)).and_then(Option::as_ref).is_some_and(|f| f.record_word.is_some());
+        Ok(if has_word && start >= RECORD_WORD && self.layout(table, name)?.offset == 0 { RECORD_WORD } else { 0 })
+    }
+
+    /// [MF] A subscript 0 with RDW, which `types.rs` of cobaltite-semantics leaves to this, where no length is before the table.
+    fn check_record_word(&self, id: ItemId, name: &Tree, subscripts: &[Subscript], start: usize) -> Result<()> {
+        let is_outside = |s: &Subscript| matches!(&s.value, Expression::Number(n) if n.to_integer().is_some_and(|n| n < 1));
+        let has_word = subscripts.first().and_then(|s| s.within).is_some_and(|w| w.from < start);
+        let file = self.program.items[self.program.record_of(id)].file.filter(|&f| !has_word && self.program.has_record_words(f));
+        match file.filter(|_| subscripts.iter().any(is_outside)) {
+            Some(f) => error(
+                name,
+                format!(
+                    "{} has no occurrence 0: RDW has the length of a record only before the record area of a sequential file with records of \
+                     varying length which is not EXTERNAL (HRCDRHCDIR95), and here {} has none before the table",
+                    upper(name),
+                    self.program.files[f].name
+                ),
+            ),
+            None => Ok(()),
+        }
     }
 
     /// All occurrences of a table, with the subscripts for the tables which it
@@ -2711,14 +2872,14 @@ impl<'a> Lowerer<'a> {
             }
             None => (cut.map(Box::new), None),
         };
-        let one = |((_, stride, max), value)| Subscript { value, max, stride };
+        let is_checked = slides.is_some();
         let place = Place {
             name: text,
             area,
             address: record + self.layout(id, name)?.offset as usize,
             size: stride * max as usize,
             kind: Rc::new(Kind::Text),
-            subscripts: tables.into_iter().zip(subscripts).map(one).collect(),
+            subscripts: self.numbered(tables, subscripts, (area, record), is_checked, name)?,
             cut,
             slides,
             part: None,
@@ -2967,4 +3128,15 @@ pub(crate) fn mapname_refusal(what: &str, name: &str, bytes: usize) -> String {
     format!(
         "not supported: {what} {name} with MAPNAME, a name of characters other than ASCII in {bytes} bytes: MAPNAME keeps its \"first eight characters\", and no page tells whether a character of more than one byte counts as one or as its bytes (HRCDRHCDIR8X of Visual COBOL 11.0, and cyadir of Object COBOL 4.1 and Server Express 2.0 to 5.0, were read)"
     )
+}
+
+/// Whether an OCCURS DEPENDING ON is within another one.
+fn has_two_counts(cut: &Cut) -> bool {
+    fn has_count(cut: &Cut) -> bool {
+        matches!(cut.count, Expression::Item(_)) || cut.within.iter().any(has_count)
+    }
+    match cut.count {
+        Expression::Item(_) => cut.within.iter().any(has_count),
+        _ => cut.within.iter().any(has_two_counts),
+    }
 }

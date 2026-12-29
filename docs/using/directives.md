@@ -46,6 +46,13 @@ Related: [effects of the directives](../dialects/compatibility/option-effects.md
 | `not supported: ACCEPT AMOUNT at the end of the file SYSIN, which it reads by INDD … (UDI078 …`, or `opening SYSIN …` | `DIALECT"ENTCOBOL"` and the other dialects of the mainframe set `INDD`: `ACCEPT` reads the file `SYSIN`, not the terminal. The file is not there, or it has no more records | [Give the file, or write `NOINDD` after `DIALECT`](#dialects-of-the-mainframe) |
 | `not supported: a program with parameters with STICKY-LINKAGE without a value, which DIALECT"COBOL370" of this release sets … (UDI075 …` | From 2.1 to 2.2 Update 1 some of these dialects set `STICKY-LINKAGE` without its value | [Write `STICKY-LINKAGE"1"` or `"2"` after `DIALECT`](#dialects-of-the-mainframe) |
 | `not supported: …, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC …` | With `LEVEL78-PREC` no page tells whether `AND` or `+` comes first | [Put parentheses around the part which comes first](#operators-of-level-78-with-level78-prec) |
+| `a subscript of … is …: with NOBOUND, what is behind a table is read only with NOBOUNDOPT too …` | The program has `NOBOUND`, or a directive which sets it, and the subscript leads outside the table | [Correct the subscript, or see what the directives do](table-bounds.md) |
+| `not supported: opening …, an indexed file, whose SELECT has IDXFORMAT"0" and this statement IDXFORMAT"3" …` | `IDXFORMAT` or `FILETYPE` comes between the `SELECT` and the `OPEN` | [Set it before the `SELECT`](#directives-in-the-middle-of-a-program) |
+| `not supported: opening …, an indexed file, whose SELECT has KEYCHECK and this statement NOKEYCHECK …` | `KEYCHECK` or `NOKEYCHECK` comes between the `SELECT` and the statement which opens the file | [Set it before the `SELECT`](#directives-in-the-middle-of-a-program) |
+| `not supported: the option … behind the first statement of a program: its page lets it be in any $SET …` | `SWITCH-TYPE` and `REMAINDER` are one for the whole program here | [Set it before the first statement](#directives-in-the-middle-of-a-program), if it is for the whole program |
+| `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64` are one for the whole program here | [Set it before the program](#directives-in-the-middle-of-a-program), if it is for the whole program |
+| `not supported: …, a COMP-6 item of 11 digits or more with COMP-6"1" …` | A null byte is before such an item, and no page tells whether it counts in a table, in the record of a file, or where the item redefines one of another kind | Take `COMP-6"1"` away if the data is packed decimal; else put the item into a group: `05 T OCCURS 2.` with `10 A PIC 9(11) COMP-6.` in it |
+| `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | An item with `SYNC` has another size, such as 3 bytes | Give the item a size of 2, 4 or 8 bytes, or take `SYNC` away: `NOMFSYNC` does the same for all |
 
 ## ODOSLIDE with boolean data items
 
@@ -144,7 +151,7 @@ cobaltite run --dialect MF:VC-3.0 --rules MF PART.cbl
 ```
 
   Cobaltite checks the parts of items at every value. Only `SSRANGE"3"` lets a part have the length 0 when the program runs; with the others the program stops there.
-- **For `SSRANGE"2"` and `COMP-6"3"` in an earlier version** no page tells whether the compiler has the value. Cobaltite does the same with `SSRANGE"2"` as with `SSRANGE`, and nothing with `COMP-6"3"`. So leave the value or the directive out, or accept the point for one command or for the project:
+- **For `SSRANGE"2"` and `COMP-6"3"` in an earlier version** no page tells whether the compiler has the value. Cobaltite does the same with `SSRANGE"2"` as with `SSRANGE`, and takes `COMP-6"3"` as 2.2 Update 2 does: packed decimal without a sign. So leave the value or the directive out, or accept the point for one command or for the project:
 
 ```
 cobaltite run --dialect MF:VC-2.3-U2 --unspecified UDI073=unguaranteed PART.cbl
@@ -496,6 +503,79 @@ not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT 
 ```
       $SET NOLEVEL78-PREC
 ```
+
+## Subscripts outside a table with NOBOUND
+
+**Which subscripts end the run is told in [a subscript outside its table](table-bounds.md), with who is affected and what to do.** `NOBOUND` is also set by `NOCHECK` and by the dialects of the mainframe, such as `DIALECT"ENTCOBOL"`; to have the check again, write `BOUND` after `DIALECT`.
+
+## Directives in the middle of a program
+
+**A directive which its page allows anywhere counts from its `$SET` on, also within a program:** `RESTRICT-GOTO` for the statements after it, `IDXFORMAT` for the `SELECT` clauses after it, `RDW` for the `FD` entries after it ([list](../dialects/compatibility/option-effects.md)). Two cases are refused as no page settles them: an indexed file whose `SELECT` and `OPEN` have different formats, or one with `KEYCHECK` and the other with `NOKEYCHECK`.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT ORDERS ASSIGN "orders.dat"
+               ORGANIZATION INDEXED RECORD KEY ORDER-NO.
+      $SET IDXFORMAT"3"
+       DATA DIVISION.
+       FILE SECTION.
+       FD ORDERS.
+       01 ORDER-REC.
+          05 ORDER-NO PIC 9(4).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT ORDERS
+           CLOSE ORDERS
+           DISPLAY "done"
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF ORDERS.cbl
+```
+
+```
+not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" and this statement IDXFORMAT"3", as no page tells which of them counts (HRCDRHCDIR3N, HRCDRHCDIR37): set it before the SELECT
+```
+
+- **Remedy:** move the directive before the `SELECT` if it is for that file. Cobaltite has only the formats `"0"` and `"8"`, so the `OPEN` is refused with another one there too. If it is for other files, set `IDXFORMAT"0"` again after their `SELECT`s:
+
+```
+      $SET IDXFORMAT"0"
+```
+
+- **Who is affected by `KEYCHECK`:** a program with `$SET NOKEYCHECK` or `KEYCHECK` between the `SELECT` of an indexed file and its `OPEN`. It stops at the `OPEN`; move the directive before the `SELECT`.
+- **Not yet within a program:** `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64`; and `SWITCH-TYPE` and `REMAINDER` behind the first statement.
+
+## Constants of CONSTANT in $IF
+
+**`$IF` asks for a constant of `$SET CONSTANT` as for one of level 78, so `$IF RELEASE = 2` and `$IF RELEASE DEFINED` hold after `$SET CONSTANT RELEASE (2)`** (HRLHLHCOMP0N, HRCDRHCDIR24). This decides which lines are in the program:
+
+```cobol
+      $SET CONSTANT RELEASE (2)
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BUILD.
+       PROCEDURE DIVISION.
+      $IF RELEASE = 2
+           DISPLAY "release 2"
+      $ELSE
+           DISPLAY "another release"
+      $END
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF BUILD.cbl
+```
+
+```
+release 2
+```
+
+- **What to check:** a source which has both, `$SET CONSTANT` and a `$IF` with the same name: the lines after `$IF` are in the program if the value is the same, those after `$ELSE` if not.
 
 ## The record after a WRITE with FDCLEAR
 

@@ -21,6 +21,11 @@ impl<'a> Translator<'a> {
                 _ => None,
             })
             .collect();
+        for o in self.operations(s) {
+            if let Operation::CheckOccurrences { cut, name } = o {
+                self.check_counts(name, cut)?;
+            }
+        }
         let is_all = upper(s).starts_with("SEARCH ALL");
         // The index, and the number of occurrences, or what that is computed from first.
         let (index, highest, counter): (&'a Place, &'a Expression, Option<&'a Place>) = if is_all {
@@ -125,7 +130,7 @@ impl<'a> Translator<'a> {
     fn found(&mut self, when: &Rc<Tree>) -> Result<Reach> {
         let reach = match when.child_named("nestedStatements") {
             Some(body) => self.phrase(Some(&body)),
-            None if upper(when).ends_with("SENTENCE") && !self.program.old_next_sentences.contains(&(Rc::as_ptr(when) as usize)) => {
+            None if upper(when).ends_with("SENTENCE") && !self.program.settings_at(when).next_sentence_continues => {
                 self.method.skips_sentence = true;
                 self.method.line("break sentence;");
                 Reach::No

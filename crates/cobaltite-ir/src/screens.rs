@@ -141,7 +141,7 @@ impl<'a> Lowerer<'a> {
         }
         Ok(match upon {
             Some(name) => matches!(name.as_str(), "CRT" | "CRT-UNDER"),
-            None => self.console_is_screen() || (is_display && self.program.settings.displays_on_crt),
+            None => self.console_is_screen() || (is_display && self.program.settings_at(s).displays_on_crt),
         })
     }
 
@@ -479,7 +479,7 @@ impl<'a> Lowerer<'a> {
             "foregroundPhrase" | "foregroundColorClause" => o.colours.foreground = Some(self.colour(n)?),
             "backgroundPhrase" | "backgroundColorClause" => o.colours.background = Some(self.colour(n)?),
             // With OLDBLANKLINE of Micro Focus BLANK LINE is as ERASE EOL (HRCDRHCDIR4O).
-            "blankPhrase" | "blankClause" if text == "BLANK LINE" && self.program.settings.old_blank_line => o.erase = Some(Erase::Line),
+            "blankPhrase" | "blankClause" if text == "BLANK LINE" && self.program.settings_at(n).old_blank_line => o.erase = Some(Erase::Line),
             "blankPhrase" | "blankClause" => {
                 o.blank = Some(match text.as_str() {
                     "BLANK SCREEN" => Blank::Screen,

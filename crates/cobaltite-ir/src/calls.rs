@@ -177,6 +177,12 @@ pub fn check_return_codes(caller: &Program, called: &Program, returning: Option<
     Ok(())
 }
 
+/// Whether it is the special register RETURN-CODE. In the system area of Micro Focus it is COMP-5 (HRLHLHPDF907), whatever
+/// RTNCODE-TYPE makes of the register itself.
+pub fn is_register_code(p: &Place) -> bool {
+    p.item.is_none() && p.part.is_none() && p.name == "RETURN-CODE"
+}
+
 /// Both programs need RETURNING, with the same description. For GnuCOBOL programs do not have
 /// it, and give their RETURN-CODE. For Micro Focus a program without it gives what is in the
 /// system area, which has the size of an address, to an item of the same size (HRLHLHPDF804).
@@ -314,7 +320,7 @@ impl Lowerer<'_> {
         let mut all = nodes(&header);
         // [MF] The call convention of the program, see `conventions.rs`.
         let convention = all.iter().position(|n| n.is_node_named("mnemonicName")).map(|i| all.remove(i));
-        out.returning_is_first = self.has_returning_first(convention.as_ref())?;
+        out.returning_is_first = self.has_returning_first(convention.as_ref(), &header)?;
         let bare = convention.as_ref().map_or("PROCEDURE DIVISION".to_string(), |c| format!("PROCEDURE DIVISION {}", upper(c)));
         let mut giving = None;
         let mut first = None;
@@ -630,7 +636,7 @@ impl Lowerer<'_> {
         let prototyped = self.program.prototyped.get(&(Rc::as_ptr(s) as usize)).cloned();
         let returning_is_first = match (&convention, &prototyped) {
             (None, Some(p)) => p.returning_is_first,
-            _ => self.has_returning_first(convention.as_ref())?,
+            _ => self.has_returning_first(convention.as_ref(), s)?,
         };
         for n in nodes(s) {
             match n.name().unwrap_or_default() {
@@ -955,6 +961,7 @@ impl Lowerer<'_> {
         let Value::Operand(operand) = value else { return unsupported(node) };
         let (size, from) = match operand {
             Operand::Item(place) if by == By::Reference => {
+                let place = self.passed_whole(place);
                 return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: false, null: false });
             }
             // Its bytes as they are.
@@ -1067,7 +1074,7 @@ impl Lowerer<'_> {
             }
             // LITVAL-SIZE"1" to "3" (HRCDRHCDIR47): a numeric literal without SIZE has that many bytes. Its options
             // refuse it with addresses of 8 bytes, unless P64 came after it; a given "4" is kept as such for this.
-            let literal_size = self.program.settings.literal_value_size.filter(|_| !is_length && size.is_none());
+            let literal_size = self.program.settings_at(s).literal_value_size.filter(|_| !is_length && size.is_none());
             if literal_size.is_some() && area == 8 {
                 let why = "as the page of LITVAL-SIZE does not tell whether it or the system area of 8 bytes counts (HRCDRHCDIR47, HRLHLHPDF804)";
                 // The point UDI038 of the registry, as where the options refuse LITVAL-SIZE after P64 (ledger T0361).

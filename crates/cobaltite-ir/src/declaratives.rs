@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::options::Settings;
 use cobaltite_semantics::{Definition, Target};
 
 use crate::lower::Lowerer;
@@ -87,6 +88,8 @@ impl Lowerer<'_> {
     /// one, and so on, unless one for the file is first wherever it is.
     pub fn assign_declaratives(&mut self) {
         let mut wrong = None;
+        let mut reads = Vec::new();
+        reads_below(&self.program.node, &mut reads);
         for i in 0..self.files.len() {
             let Some(file) = self.files[i].as_ref().filter(|f| !f.is_for_sort) else { continue };
             let which = (self.described(i).0, file.outer.map_or(i, |o| o.1));
@@ -105,11 +108,20 @@ impl Lowerer<'_> {
                 }
                 all.extend(l.by_mode.iter().filter(|d| is_seen(d.1)).map(|(d, _)| Declarative { outer, ..*d }));
             }
+            // [MF] RETRYLOCK, "$SET: 任意", is for READ statements (HRCDRHCDIR5P): that of those which name the file.
+            let of_file = |r: &&Rc<Tree>| r.child_named("fileName").is_some_and(|n| upper(&n).eq_ignore_ascii_case(&file.name));
+            let settings: Vec<&Settings> = reads.iter().filter(of_file).map(|r| self.program.settings_at(r)).collect();
+            if file.record_locks.is_some() && settings.iter().any(|s| s.retries_locks != settings[0].retries_locks) {
+                let at = reads.iter().find(of_file).unwrap_or(&self.program.node);
+                let text = format!("not supported: READ statements for {} both with RETRYLOCK and with NORETRYLOCK in one program, which Cobaltite keeps for the file (HRCDRHCDIR5P)", file.name);
+                wrong = wrong.or(error::<()>(at, text).err());
+            }
+            let settings = settings.first().copied().unwrap_or(&self.program.settings);
             if let Some(file) = &mut self.files[i] {
                 // [MF] A USE for a mode names no file (HRCDRHCDIR5P).
                 let is_declared = all.iter().any(|d| d.mode.is_none());
                 if let Some(locks) = &mut file.record_locks {
-                    locks.retries = self.program.settings.repeats_reads(file.status.is_some(), is_declared);
+                    locks.retries = settings.repeats_reads(file.status.is_some(), is_declared);
                 }
                 file.declaratives = all;
             }
@@ -141,5 +153,15 @@ impl Lowerer<'_> {
     pub fn declarative_of(&self, procedure: Option<ProcedureId>) -> Option<ProcedureId> {
         let section = procedure.map(|p| self.program.procedures[p].section.unwrap_or(p))?;
         self.program.flow.declaratives.contains(&section).then_some(section)
+    }
+}
+
+/// The READ statements of a program, also those in other statements, without those of the programs in it.
+fn reads_below(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
+    for c in node.children().into_iter().filter(|c| c.is_node() && !c.is_node_named("sourceUnit")) {
+        if c.is_node_named("readStatement") {
+            out.push(c.clone());
+        }
+        reads_below(&c, out);
     }
 }

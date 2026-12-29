@@ -307,6 +307,55 @@ pub fn occurrence(n: Option<i128>, max: u64, name: &str) -> Result<usize, String
     }
 }
 
+/// How far the subscripts of Micro Focus reach which are not from 1 to the number of occurrences.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reach {
+    /// BOUND: "only the composite subscript is checked", so to where the outermost table ends (HRCDRHCDIR1H).
+    Table,
+    /// NOBOUND with BOUNDOPT: the same, as the program is taken to stay in the table (HRCDRHCDIR1I).
+    Assumed,
+    /// NOBOUND and NOBOUNDOPT: to where the record ends. What is behind that is not told.
+    Record,
+}
+
+impl Reach {
+    /// For the code of compiled programs.
+    pub fn code(self) -> u32 {
+        self as u32
+    }
+
+    pub fn of_code(code: u32) -> Reach {
+        [Reach::Table, Reach::Assumed, Reach::Record][code as usize]
+    }
+}
+
+/// Where in its area a place can be whose subscripts are not all from 1 to the number of occurrences.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Within {
+    pub from: usize,
+    pub to: usize,
+    pub reach: Reach,
+}
+
+/// The number, less one, of a subscript which is not from 1 to the number of occurrences. It is cut to 31 bits, with which
+/// no place is in its area, so that the address of any table can be computed.
+pub fn outside(n: i128) -> i64 {
+    (n - 1).clamp(-(1 << 31), 1 << 31) as i64
+}
+
+/// Checks a place at `at` in its area with the subscript `n`, the first one which is not from 1 to `max`.
+pub fn reached(at: i128, size: usize, within: Within, n: i128, max: u64, name: &str) -> Result<(), String> {
+    if at >= within.from as i128 && at + size as i128 <= within.to as i128 {
+        return Ok(());
+    }
+    let text = occurrence(Some(n), max, name).expect_err("is not from 1 to the number of occurrences");
+    Err(match within.reach {
+        Reach::Table => text,
+        Reach::Assumed => format!("{text}: with NOBOUND, what is behind a table is read only with NOBOUNDOPT too (HRCDRHCDIR1I)"),
+        Reach::Record => format!("{text}: with NOBOUND it reaches what is in the same record, and what is outside of that is not known (HRCDRHCDIR1I)"),
+    })
+}
+
 /// The bytes which reference modification takes of `size` bytes, with characters of `width`
 /// bytes. `start` and `length` are those of the characters; without a length it is the rest.
 /// The length can be 0 if `may_be_empty`, as with SSRANGE(ZLEN) of IBM; the start has to be
@@ -602,11 +651,21 @@ pub fn in_class(bytes: &[u8], class: &[u8]) -> bool {
     bytes.iter().all(|b| class.contains(b))
 }
 
-/// How many occurrences a table has which OCCURS DEPENDING ON: `n` is the value of the count.
-pub fn occurrences(n: Option<i128>, max: u64, name: &str) -> Result<usize, String> {
+/// How many occurrences a table has which OCCURS DEPENDING ON: `n` is the value of the count, which can be from `least` to `max`.
+/// `is_point`: whether one from 0 to below `least` is the point URR060.
+pub fn occurrences(n: Option<i128>, least: u64, max: u64, is_point: bool, name: &str) -> Result<usize, String> {
     let n = n.unwrap_or(-1);
-    if !(0..=max as i128).contains(&n) {
-        return Err(format!("the number of occurrences in {name} is {n}, and has to be from 0 to {max}"));
+    within(n, 0, least, max, is_point, || format!("the number of occurrences in {name} is {n}, and has to be from {least} to {max}"))
+}
+
+/// The number of occurrences `n`, which can be from `least` to `max`, or from `lowest` where the point URR060 is accepted;
+/// else the text of `place`.
+fn within(n: i128, lowest: i128, least: u64, max: u64, is_point: bool, place: impl Fn() -> String) -> Result<usize, String> {
+    if !(least as i128..=max as i128).contains(&n) {
+        if !is_point || n < lowest || n > max as i128 {
+            return Err(place());
+        }
+        crate::number::below_first_count(place)?;
     }
     Ok(n as usize)
 }
@@ -635,17 +694,36 @@ pub fn style(rules: &cobaltite_rules::RunRules) -> Style {
 }
 
 /// How many occurrences the subscript ALL goes through in a table, where `n` is the value of
-/// its count.
-pub fn all_occurrences(n: Option<i128>, max: u64, name: &str) -> Result<usize, String> {
+/// its count, which can be from `least` to `max`. `is_point`: whether one from 1 to below `least` is the point URR060.
+pub fn all_occurrences(n: Option<i128>, least: u64, max: u64, is_point: bool, name: &str) -> Result<usize, String> {
     let n = n.unwrap_or(0);
-    if !(1..=max as i128).contains(&n) {
-        return Err(format!("{name} has {n} occurrences for ALL, and has to have 1 to {max}"));
-    }
-    Ok(n as usize)
+    within(n, 1, least, max, is_point, || format!("{name} has {n} occurrences for ALL, and has to have {least} to {max}"))
 }
 
 /// The offsets of all that the subscript ALL stands for, with one more table of `n`
 /// occurrences, `stride` bytes apart. The last table is the fastest to go on.
 pub fn every_offset(offsets: &[usize], n: usize, stride: usize) -> Vec<usize> {
     offsets.iter().flat_map(|o| (0..n).map(move |i| o + i * stride)).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// HRCDRHCDIR1H and HRCDRHCDIR1I: where a place can be whose subscript is not from 1 to the number of occurrences.
+    #[test]
+    fn places_outside_a_table_hrcdrhcdir1h() {
+        let within = |reach| Within { from: 4, to: 10, reach };
+        for reach in [Reach::Table, Reach::Assumed, Reach::Record] {
+            assert_eq!(Reach::of_code(reach.code()), reach);
+            assert_eq!((reached(4, 1, within(reach), 0, 3, "E"), reached(9, 1, within(reach), 6, 3, "E")), (Ok(()), Ok(())));
+            for at in [3, 10] {
+                assert!(reached(at, 1, within(reach), 7, 3, "E").unwrap_err().starts_with("a subscript of E is 7, and has to be from 1 to 3"));
+            }
+            assert!(reached(9, 2, within(reach), 7, 3, "E").is_err());
+        }
+        assert!(reached(10, 1, within(Reach::Assumed), 7, 3, "E").unwrap_err().ends_with("only with NOBOUNDOPT too (HRCDRHCDIR1I)"));
+        assert!(reached(10, 1, within(Reach::Record), 7, 3, "E").unwrap_err().ends_with("what is outside of that is not known (HRCDRHCDIR1I)"));
+        assert_eq!((outside(0), outside(7), outside(i128::MAX), outside(i128::MIN + 1)), (-1, 6, 1 << 31, -(1 << 31)));
+    }
 }

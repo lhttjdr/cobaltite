@@ -73,6 +73,46 @@ fn versions_which_disagree_on_console_devices_prdevc_hrlhlhpdf209() {
     assert!(!disagrees(None));
 }
 
+/// INITIALIZE of a group with OCCURS DEPENDING ON: all occurrences from 7.0 on (HRLHLHPDF90B), which has the level of 6.0; as many as
+/// a receiver has from Net Express 4.0 and Server Express 4.0 SP1 on (lrpdf9, lhpdf90b); before that DEPENDING is only forbidden
+/// (lrpdf9 of Net Express 3.1 and Server Express 2.2 SP1, language-reference-55.htm of COBOL for UNIX 5.0). IBM does not have it for a group
+/// (Enterprise COBOL 6.4 Language Reference, p. 351), and X3.23-1985 not at all (VI-91).
+#[test]
+fn initialize_of_variable_groups_by_release_hrlhlhpdf90b() {
+    use cobaltite_rules::{Dialect, InitializeDepending::*};
+    let rule = |dialect: Dialect, syntax: &str| cobaltite_rules::Rules::of(dialect).with_syntax(syntax).run.initialize_depending;
+    for (value, all) in [
+        (All, &["MF", "MF:VC-7.0", "MF:VC-8.0", "MF:VC-11.0", "MF:VC-12.0", "MF:LEVEL-21"][..]),
+        (AsReceiver, &["MF:VC-6.0", "MF:VC-2.3-U2", "MF:SX-4.0-SP2", "MF:SX-4.0-SP1", "MF:NE-4.0", "MF:NE-5.1", "MF:LEVEL-12", "MF:LEVEL-20"]),
+        (Forbidden, &["MF:NE-3.1", "MF:NE-3.0", "MF:SX-2.2", "MF:SX-2.0", "MF:OC-4.1", "MF:COBOL-3.2", "MF:LEVEL-11"]),
+    ] {
+        for syntax in all {
+            assert_eq!(rule(Dialect::MicroFocus, syntax), Some(value), "{syntax}");
+        }
+    }
+    for syntax in ["IBM", "IBM:4.2", "IBM:6.4"] {
+        assert_eq!(rule(Dialect::Ibm, syntax), Some(ForbiddenForGroups), "{syntax}");
+    }
+}
+
+/// The number of occurrences of a table with OCCURS DEPENDING ON: "must fall within the range of integer-1 through integer-2"
+/// (HRLHLHPDF40F, general rule 4b, the same in every edition; Enterprise COBOL 6.4 Language Reference, p. 205; X3.23-1985, VI-27; RM/COBOL
+/// LRM p. 121). Micro Focus sets 0 for a table which "occurs 1 to 5" (abk1742952287635, cpb1742952288102). GnuCOBOL does not check it (PROBE68).
+#[test]
+fn occurs_count_by_dialect_hrlhlhpdf40f() {
+    use cobaltite_rules::{Dialect, OccursCount::*};
+    let rule = |dialect: Dialect, syntax: &str| cobaltite_rules::Rules::of(dialect).with_syntax(syntax).run.occurs_count;
+    for syntax in ["MF", "MF:OC-4.1", "MF:NE-3.1", "MF:SX-2.2", "MF:VC-6.0", "MF:VC-7.0", "MF:VC-11.0", "MF:VC-12.0"] {
+        assert_eq!(rule(Dialect::MicroFocus, syntax), Some(ZeroForOne), "{syntax}");
+    }
+    assert_eq!(rule(Dialect::Ibm, "IBM:6.4"), Some(InRange));
+    assert_eq!(rule(Dialect::GnuCobol, "GC"), Some(UpToMaximum));
+    let least = |rule: cobaltite_rules::OccursCount| [0, 1, 2].map(|min| rule.least(min));
+    assert_eq!((least(InRange), least(InRangeOrEnds), least(ZeroForOne), least(UpToMaximum)), ([0, 1, 2], [0, 1, 2], [0, 0, 2], [0, 0, 0]));
+    // Only where the manual does not say that the run ends is a number below the least the point URR060.
+    assert_eq!([InRange, ZeroForOne, InRangeOrEnds, UpToMaximum].map(|r| r.below_is_point()), [true, true, false, false]);
+}
+
 /// Net Express and Server Express are two lines from Object COBOL 4.1; a release comes from those before it on its line.
 #[test]
 fn releases_come_from_their_parents() {

@@ -1,10 +1,12 @@
 //! Text, and conditions.
 
+use cobaltite_core::trees::Tree;
 use cobaltite_ir::{style, Condition, Cut, Expression, Operand, Part, Place, Relation};
 use cobaltite_runtime::{figurative_bytes, Class, Decimal, Figurative, Floating, Kind, Number, Repr, SignPlace, Style};
 
 use crate::areas::{assigned, characters_setter, text_of_number};
 use crate::data::description_of;
+use crate::encoded::quoted_text;
 use crate::numbers::{floating_constant, is_scaled, power, shown, storage, Num, Type, PRIMARY, UNARY};
 use crate::places::{floating_of, literal, number_of};
 use crate::rules::{by_rule, has_hexadecimal_floats};
@@ -130,6 +132,17 @@ impl Test {
 /// [MF] The constant with what is decided for a binary item which has more digits than its picture (UAR013).
 pub(crate) const POINT_BEYOND_PICTURE: &str = "POINT_OF_DIGITS_BEYOND_PICTURE";
 
+/// The constant with what is decided for a number of occurrences below the first of OCCURS (URR060).
+pub(crate) const POINT_BELOW_FIRST_COUNT: &str = "POINT_OF_COUNT_BELOW_FIRST";
+
+/// What a check of a number of occurrences gets for one below `least`: the constant, or null where it is no point.
+pub(crate) fn point_of_count(is_point: bool, least: u64) -> &'static str {
+    match is_point && least > 0 {
+        true => POINT_BELOW_FIRST_COUNT,
+        false => "null",
+    }
+}
+
 impl Translator<'_> {
     /// Characters; `size` is for figurative constants.
     pub fn text(&mut self, o: &Operand, size: usize) -> Result<Text> {
@@ -163,13 +176,29 @@ impl Translator<'_> {
         p.item.is_some_and(|i| self.program.items[i].is_group())
     }
 
-    /// How many occurrences a group with an OCCURS DEPENDING ON has.
+    /// How many occurrences a group with an OCCURS DEPENDING ON has. Another number than one of the table ends the run,
+    /// as `statements::occurrences` of the runtime does.
     pub fn count_in(&mut self, p: &Place, cut: &Cut) -> Result<Num> {
-        let count = self.integer(&cut.count)?;
-        if count.can_be_negative {
-            return self.no(format!("{}, whose length depends on an item with a sign", p.name));
+        let count = self.number(&cut.count)?;
+        if self.is_count(&count, cut) {
+            return self.integer(&cut.count);
         }
-        Ok(count)
+        let code = format!("Cobol.occurrences({}, {}, {}, {}, {})", count.code, cut.least, cut.max, point_of_count(cut.is_point, cut.least), quoted_text(&p.name));
+        Ok(Num::new(code, PRIMARY, Type::Int, cut.max as u128, 0, false))
+    }
+
+    /// Whether a number of occurrences cannot be another one than the table can have.
+    fn is_count(&self, count: &Num, cut: &Cut) -> bool {
+        cut.least == 0 && !count.can_be_negative && count.max <= cut.max as u128 && !self.has_filled(&cut.count)
+    }
+
+    /// The same where only the check is needed: a statement for each number which can be wrong.
+    pub fn check_counts(&mut self, name: &str, cut: &Cut) -> Result<()> {
+        let count = self.number(&cut.count)?;
+        if !self.is_count(&count, cut) {
+            self.method.line(format!("Cobol.occurrences({}, {}, {}, {}, {});", count.code, cut.least, cut.max, point_of_count(cut.is_point, cut.least), quoted_text(name)));
+        }
+        cut.within.iter().try_for_each(|c| self.check_counts(name, c))
     }
 
     /// The length of a group with an OCCURS DEPENDING ON at its end, without
@@ -425,8 +454,8 @@ impl Translator<'_> {
     /// valid number stops the program there, as the interpreter does; a valid number is moved as without the
     /// directive. The guard is the branch which `check_moved` of the IR puts before the MOVE, written with the MOVE
     /// here because a statement is translated from its syntax tree.
-    pub fn host_num_move_guard(&mut self, from: &Operand) -> Result<Option<String>> {
-        if !self.program.host_num_move {
+    pub fn host_num_move_guard(&mut self, from: &Operand, s: &Tree) -> Result<Option<String>> {
+        if !self.program.settings_at(s).host_num_move {
             return Ok(None);
         }
         let Operand::Item(p) = from else { return Ok(None) };

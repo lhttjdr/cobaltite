@@ -209,7 +209,8 @@ impl<'a> Translator<'a> {
                 if self.is_based_outside(record) {
                     return self.no(format!("the address of {}, a record of the LINKAGE SECTION of a program around this one", p.name));
                 }
-                let view = self.area_of(item, p)?;
+                // Where it starts does not depend on the number of occurrences in it.
+                let view = self.area_of(item, &Place { cut: None, ..p.clone() })?;
                 let name = crate::encoded::quoted_text(&p.name);
                 if self.based_records().contains(&record) {
                     let area = self.area_name(record)?;

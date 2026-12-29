@@ -473,7 +473,9 @@ def mf =
       | %only(MF) ((inComment: (@FIXED <7..7> | @VARIABLE <7..7>) '*' '$') ++ SET)
       )
       ( sourceformat: SOURCEFORMAT parameter
-      | constant: (CONSTANT name (@STRING _ | @NUMBER _ | '(' (@STRING _ | @NUMBER _) ')'))
+      # The name is that of a constant as of level 78, and the name and its value may be in parentheses together
+      # (HRCDRHCDIR24 of Visual COBOL 11.0, whose example has EXP_DATE).
+      | constant: ((%only(MF) ('/' ++ CONSTANT) | CONSTANT) (constantAndValue | '(' constantAndValue ')'))
       # ADDSYN "word" = "word", ADDRSV "word" "word", OVERRIDE "word" = "word" "word" = "word"
       # Micro Focus lets a slash come before each (HRCDRHCDIR0X of Visual COBOL 11.0).
       | setting: (%only(MF) ('/' ++ optionName) | optionName) (parameter ['=' parameter] | '=' (parameter | anything))*
@@ -481,6 +483,10 @@ def mf =
       # What is left is kept, so that the line is not lost: cobaltite-rules reads the text of the
       # whole line and refuses what it does not understand.
       [unreadable: _+]
+
+    where private def constantAndValue =
+      (name: cdfName) (@STRING _ | @NUMBER _ | '(' (@STRING _ | @NUMBER _) ')')
+    end
 
     # [MF] `NAME=value`: the options of COBSQL and of Pro*COBOL after PREPROCESS(cobsql), such as
     # `csqlt=oracle8`, `mode=ansi` and `declare_section=yes`, and `list()` with nothing in the

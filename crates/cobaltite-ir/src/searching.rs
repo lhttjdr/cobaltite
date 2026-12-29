@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::OccursCount;
 use cobaltite_runtime::{Decimal, Kind};
 use cobaltite_semantics::{Definition, ItemId, ProgramId, Target};
 
@@ -23,6 +24,8 @@ struct Table {
     index: Place,
     /// The highest occurrence number: the maximum, or the item which has it.
     highest: Expression,
+    /// The number of occurrences, where a wrong one ends the run before anything is looked for.
+    checked: Option<Cut>,
 }
 
 impl Lowerer<'_> {
@@ -39,7 +42,10 @@ impl Lowerer<'_> {
             }
         }
         let Some(table) = table else { return unsupported(s) };
-        let table = self.searched(&table)?;
+        let mut table = self.searched(&table)?;
+        if let Some(cut) = table.checked.take() {
+            self.add(Operation::CheckOccurrences { cut, name: upper(&table.node) }, s);
+        }
         if is_all { self.search_sorted(s, table, context) } else { self.search_in_turn(s, table, varying, context) }
     }
 
@@ -58,18 +64,24 @@ impl Lowerer<'_> {
         let Some(first) = owner.program.indexes.iter().position(|x| x.item == id) else {
             return error(&node, format!("{} has no index, which SEARCH needs", upper(&node)));
         };
+        let mut checked = None;
         let highest = match occurs.variable {
-            true => match owner.cut_of(id, id, &node)?.count {
-                Expression::Item(count) => Expression::Item(self.seen(count, up)),
-                other => other,
-            },
+            true => {
+                let mut cut = owner.cut_of(id, id, &node)?;
+                if let Expression::Item(count) = cut.count {
+                    cut.count = Expression::Item(self.seen(count, up));
+                }
+                let highest = cut.count.clone();
+                checked = Some(cut).filter(|_| self.rules.occurs_count != OccursCount::UpToMaximum);
+                highest
+            }
             false => number(owner.layout(id, &node)?.occurrences),
         };
         let index = self.index_of(program, first, &node)?;
-        Ok(Table { program, id, node, index, highest })
+        Ok(Table { program, id, node, index, highest, checked })
     }
 
-    fn index_of(&self, program: ProgramId, index: usize, node: &Tree) -> Result<Place> {
+    pub(crate) fn index_of(&self, program: ProgramId, index: usize, node: &Tree) -> Result<Place> {
         let place = self.place_in(Some(Target { program, definition: Definition::Index(index) }), node, Vec::new())?;
         let (_, owner) = self.around(program).expect("the table was found there");
         Ok(Place { name: owner.program.indexes[index].name.to_uppercase(), ..place })
@@ -177,7 +189,7 @@ impl Lowerer<'_> {
     fn found(&mut self, when: &Rc<Tree>, after: BlockId, context: Context) {
         match when.child_named("nestedStatements") {
             None => {
-                let continues = self.program.old_next_sentences.contains(&(Rc::as_ptr(when) as usize));
+                let continues = self.program.settings_at(when).next_sentence_continues;
                 let to = if upper(when).ends_with("SENTENCE") && !continues { context.next_sentence } else { after };
                 self.end(End::Jump(to), when, after);
             }

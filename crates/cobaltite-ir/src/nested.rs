@@ -180,6 +180,7 @@ impl<'a> Lowerer<'a> {
                 record: see(f.record),
                 length: f.length.map(see),
                 length_read: f.length_read.map(see),
+                record_word: f.record_word.map(see),
                 status: f.status.map(see),
                 linage: f.linage.map(|l| Linage {
                     lines: seen(l.lines),

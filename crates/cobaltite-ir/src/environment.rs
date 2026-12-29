@@ -77,10 +77,33 @@ impl Lowerer<'_> {
         match statement.child_named("sequence") {
             None => Ok(otherwise),
             Some(phrase) => match &phrase.children_named("alphabetName")[..] {
-                [name] => self.alphabet(name),
+                [name] => match self.ebcdic_order(name) {
+                    Some(order) => Ok(order),
+                    None => self.alphabet(name),
+                },
                 _ => unsupported(&phrase),
             },
         }
+    }
+
+    /// [MF] The order of an alphabet which IS EBCDIC (HRLHLHPDF205; the table of HRLHLHACHA01), or `None` for another one: that of the
+    /// EBCDIC codes of the bytes, with the code pages 437 and 37 as for CHARSET"EBCDIC" (`cobaltite_runtime::charset`). Only SORT and
+    /// MERGE have it: elsewhere HIGH-VALUE and LOW-VALUE would depend on it too, which is not done yet.
+    fn ebcdic_order(&self, name: &Rc<Tree>) -> Option<Order> {
+        let wanted = upper(name);
+        let depth = if self.rules.inherits_collation { usize::MAX } else { 1 };
+        let clause = self.outwards().take(depth).filter(|_| self.program.settings.rules.sort_by_ebcdic_alphabet == Some(true)).find_map(|l| {
+            let mut all = Vec::new();
+            all_below(&l.program.node, "alphabetIs", &mut all);
+            all.into_iter().find(|a| a.child_named("identifier").is_some_and(|n| upper(&n) == wanted))
+        })?;
+        clause.child_named("alphabetType").and_then(|k| only(&k).ok()).filter(|k| k.is_node_named("ebcdicAlphabetType"))?;
+        // The bytes are EBCDIC then, in their own order.
+        if self.is_ebcdic() {
+            return Some(None);
+        }
+        let places: Vec<Vec<u8>> = (0..=255).map(|code| vec![cobaltite_runtime::charset::to_ascii(code)]).collect();
+        Collation::new(&places).ok().map(|order| Some(Rc::new(order)))
     }
 
     /// The order which an alphabet stands for.

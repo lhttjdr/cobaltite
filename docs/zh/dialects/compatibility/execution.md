@@ -12,7 +12,7 @@
 - `--dialect RM` 有 RM/COBOL 的存储规则，以及 63 条执行规则中取自其手册的 36 条（[RM-run.toml](../../../../crates/cobaltite-rules/rules/RM-run.toml)）；其余规则（如中间结果保留多少位）手册未说明，因此其程序仍会被拒绝，并给出这些规则的名称。
 - `--dialect HITACHI` 和 `--dialect FUJITSU` 各有一条取自其手册的执行规则 `run.communication`（[HITACHI-run.toml](../../../../crates/cobaltite-rules/rules/HITACHI-run.toml)、[FUJITSU-run.toml](../../../../crates/cobaltite-rules/rules/FUJITSU-run.toml)）：两者都没有标准的通信模块。Hitachi 的 `CD`、`SEND` 和 `RECEIVE` 属于 OpenTP1，其中只执行 `CALL` 接口（[input.md](../../using/input/README.md#opentp1)），不执行这些语句。其余规则尚不清楚，因此其程序仍会被拒绝，并给出这些规则的名称。
 
-IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rules/src/run.rs)。无效的数字和越界的下标对两者都会使程序出错终止，`USING` 或 `GIVING` 的文件无法读取或写入时也是如此。只有在文件无法打开时，GnuCOBOL 才会将其略去，并在 `SORT-RETURN` 中放入 16。
+IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rules/src/run.rs)。无效的数字和越界的下标对两者都会使程序出错终止，`USING` 或 `GIVING` 的文件无法读取或写入时也是如此，除非有针对该文件的 `USE` 过程（GnuCOBOL 除外，见 [sort-files.md](../../using/sort-files.md)）。只有在文件无法打开时，GnuCOBOL 才会将其略去，并在 `SORT-RETURN` 中放入 16。
 
 使用 `--input` 时，输入来自描述它的文件，参见 [input.md](../../using/input/README.md)。该文件没有说明的内容即为错误。不使用它时，`CALL` 一个不在给定源程序之中的程序也是错误，除非有 `ON EXCEPTION`。
 
@@ -574,7 +574,7 @@ GnuCOBOL 的保留字，以及 `-freserved-words` 的各列表（`acu`、`bs2000
 
 ## Micro Focus 中不存在的文件
 
-使用指令 `OPTIONAL-FILE`（默认，HRCDRHCDIR4W）时，`OPEN I-O` 和 `OPEN EXTEND` 把文件当作 `OPTIONAL`，除非它是 `NOT OPTIONAL`（HRLHLHPDFA07 中的 `OPEN`）：不存在的文件会被创建，状态为 05，即 `OPTIONAL` 文件原本不存在时的状态。顺序文件、行顺序文件、相对文件和索引文件都是如此。对 IBM 和 GnuCOBOL，只有带 `OPTIONAL` 的文件会被创建，其他文件给出 35。使用 `NOOPTIONAL-FILE` 时，`I-O` 给出 35。这时对这样的文件 `EXTEND` 会被拒绝，因为 `OPEN` 说会创建文件，而该指令说这是错误。
+使用指令 `OPTIONAL-FILE`（默认，HRCDRHCDIR4W）时，`OPEN I-O` 和 `OPEN EXTEND` 把文件当作 `OPTIONAL`，除非它是 `NOT OPTIONAL`（HRLHLHPDFA07 中的 `OPEN`）：不存在的文件会被创建，状态为 05，即 `OPTIONAL` 文件原本不存在时的状态。顺序文件、行顺序文件、相对文件和索引文件都是如此。对 IBM 和 GnuCOBOL，只有带 `OPTIONAL` 的文件会被创建，其他文件给出 35。使用 `NOOPTIONAL-FILE` 时，两者都给出 35，由 `RM` 设定该指令时也一样（BKCGCGRMCIS002F015，Enterprise Developer 2.3 Update 1）。
 
 ## IBM 中文件的环境变量
 
@@ -1196,7 +1196,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 
 | | 状态 |
 | --- | --- |
-| `MOVE`、`INITIALIZE`、`SET` | ✔ `BY` 之后为数据项的 `INITIALIZE REPLACING` 不适用于带 `OCCURS DEPENDING ON` 的组项 |
+| `MOVE`、`INITIALIZE`、`SET` | ✔ 对含 `OCCURS DEPENDING ON` 的组项执行 `INITIALIZE`：Micro Focus 7.0 及以后设置所有可能的出现次数，使用 `ODOSLIDE` 时拒绝（HRLHLHPDF90B）；从 Net Express 4.0 到 6.0 设置到当前次数为止，使用 `ODOSLIDE` 时为 `URR059`；更早的版本以及 IBM 和 X3.23-1985 则拒绝（[哪些程序受影响](../../using/initialize-depending.md)）。对这种组项，`BY` 之后为数据项的 `INITIALIZE REPLACING` 只适用于 Micro Focus 7.0 及以后。对 Micro Focus 还支持 `FILLER`、`VALUE` 和 `DEFAULT`（HRLHLHPDF90B），但含指针、对象引用或位数据项的组项以及 Java 尚未支持；其他方言尚未支持。 |
 | 带 `ROUNDED`、`ON SIZE ERROR` 的 `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE` | ✔ 对 Micro Focus（以及 RM/COBOL），手册说值未定义的、没有 `ON SIZE ERROR` 的长度错误会结束程序；`HOSTARITHMETIC`、`TRUNC` 和保留其字节的数据项按其页面执行（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)） |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`CONTINUE`、`STOP RUN`、带字面量的 `STOP`、`GOBACK` | ✔ |
 | `MOVE`、`ADD` 和 `SUBTRACT` 的 `CORRESPONDING` | ✔ 其中某个数据项的名称出现多次时不行，其中某次移动不被允许时也不行 |
@@ -1213,13 +1213,14 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | 顺序文件和 `LINE SEQUENTIAL` 文件、长度不同的记录、`FILE STATUS` | ✔ 对 Micro Focus，带其手册所描述的头部，但不含文件的创建时间。短记录连同头部占 8 字节，这是我们对手册的理解。磁盘已满时，即使每个 `WRITE` 都是 00，`CLOSE` 也可能失败：[如何提示](#a-full-disk-and-sequential-files) |
 | 索引文件，带备用键 | ✔ 以顺序文件形式保存；不读取其他产品的索引文件 |
 | 相对文件 | ✔ 按 GnuCOBOL 的方式保存 |
-| 用于文件的 `SORT` 和 `MERGE`、`RELEASE`、`RETURN` | ✔ |
+| 用于文件的 `SORT` 和 `MERGE`、`RELEASE`、`RETURN` | ✔ 也支持带 `RECORD VARYING DEPENDING ON` 的 `SD`（HRLHLHPDF40I），GnuCOBOL 除外。除 GnuCOBOL 外，不能写在声明部分或 `SORT`、`MERGE` 的过程中，`MERGE` 中同一文件也不能出现两次（[哪些程序受影响](../../using/sort-files.md)） |
 | 用于表的 `SORT` | ✔ |
 | `SORT-RETURN` | ✔ 对 IBM，在手册未说明会发生什么的情况下不能放入 16 |
 | 程序的 `COLLATING SEQUENCE`、`SORT` 和 `MERGE` 的 `COLLATING SEQUENCE` | ✔ 不能是 `EBCDIC`，也不适用于索引文件 |
 | `LINAGE`、`LINAGE-COUNTER`、带 `END-OF-PAGE` 的 `WRITE` | ✔ 不适用于 `EXTERNAL` 文件，这类文件也不能被读取，程序也不能修改 `LINAGE-COUNTER` |
 | `RECORD CONTAINS`，包括长度与记录不同的情况 | ✔ |
 | `RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF`、`LABEL RECORDS` | ✔ Micro Focus 4.0 及以后的 `RECORD DELIMITER` 写了另一种文件时会被拒绝：[`UFI053`](../../using/record-delimiter.md) |
+| `VALUE OF FILE-ID` | ✔ 对 Micro Focus [决定文件名](../../using/file-id.md)，对 RM/COBOL 仅在 `ASSIGN` 只有设备时如此；其他方言以 `ASSIGN` 中的名称为准。不支持与单独的 `ASSIGN TO PRINTER` 同用 |
 | `CODE-SET` | ✔ 只适用于由 ASCII 字符构成的字母表 |
 | `SAME RECORD AREA` | ✔ |
 | 带 `LOCK`、`REEL`、`UNIT` 和 `NO REWIND` 的 `CLOSE`，带 `NO REWIND` 的 `OPEN` | ✔ 没有磁带，因此 `REEL` 和 `UNIT` 使文件保持打开，`FILE STATUS` 为 07 |
@@ -1254,8 +1255,9 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `PIC U` | ✘ 拒绝并给出其三种形式的页码（IBM：总是 UTF-8，参见[那里](#其他方言的国家字符和-dbcs-数据项)）；Micro Focus 从 6.0（级别 21）起给出其页码拒绝，低于该级别则作为该版本没有的内容拒绝，参见[那里](national-dbcs.md#utf-8-items-of-micro-focus) |
 | `PIC X` 和 `PIC U` 的 `DYNAMIC LENGTH` | ✘ 在所有方言中拒绝，并给出页码：这种数据项的长度在运行时变化，从零到它的 `LIMIT`，包含它的组项也是如此（IBM：Enterprise COBOL 6.4 Language Reference，pp. 177、195–196；Micro Focus：Visual COBOL 7.0 到 12.0 的 GUID-281996F7；Hitachi：COBOL2002 言語 拡張仕様編 3021-3-605-60，22.5.1，p. 435；其他：ISO/IEC 1989:2014，13.18.19）。它们没有布局，`check` 报告 `check.layout.length`。cobc 3.2 没有这个子句（任何 `-std` 都是语法错误）。测试：`crates/cobaltite-interp/tests/dynamic_length.rs` |
 | 指针、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ 参见[上文](#指针) |
-| 位于组项末尾的 `OCCURS DEPENDING ON` | ✔ `LINKAGE SECTION` 之外的表，如果其个数是含有该表的组，则在运行之前被拒绝，即使没有语句使用它：`A is not an integer`（HRLHLHPDF40F） |
-| 其后还有内容或位于表内的 `OCCURS DEPENDING ON` | ✔ 对使用 `ODOSLIDE` 的 Micro Focus；使用默认的 `NOODOSLIDE` 时，对其后的数据项，而整个组项只在 `JSON GENERATE`、`JSON PARSE` 和 `XML GENERATE` 中。✔ 对 IBM：其后的内容随元素个数移动，元素的长度与其中的内容一致。对 GnuCOBOL 的 `-std=ibm`，只适用于其后还有内容的情况，且记录中不能有 `REDEFINES`，因为此时 cobc 3.2 找不到这些数据项。GnuCOBOL 的其他情况不适用：cobc 在 `-std=default` 下拒绝它，在 `-std=mf` 下行为不一致。记录中还有 `SYNCHRONIZED` 二进制数据项时不行，在 `RENAMES` 中、作为文件的键、在报表中或与下标 `ALL` 一起使用时也不行。对 IBM，对这类数据项 `INITIALIZE` 是错误 |
+| Micro Focus 的下标，`BOUND`、`NOBOUND` 和 `BOUNDOPT` | ✔ 按整个表检查，或直到记录或参数的末尾（[哪些程序受影响](../../using/table-bounds.md)）；Java 只支持 `BOUNDOPT` 忽略的数字 |
+| 位于组项末尾的 `OCCURS DEPENDING ON` | ✔ 值从 `OCCURS` 的第一个数到第二个数；Micro Focus 对 `1 TO` 还允许 0，GnuCOBOL 允许从 0 起的任何值。其他值使运行结束；从 0 起的较小的值可以接受（`URR060`）（[哪些程序受影响](../../using/occurs-count.md)）。`LINKAGE SECTION` 之外的表，如果其个数是含有该表的组，则在运行之前被拒绝，即使没有语句使用它：`A is not an integer`（HRLHLHPDF40F） |
+| 其后还有内容或位于表内的 `OCCURS DEPENDING ON` | ✔ 对 IBM：其后的内容随元素个数移动，元素的长度与其中的内容一致。对 GnuCOBOL 的 `-std=ibm`，只适用于其后还有内容的情况，且记录中不能有 `REDEFINES`，因为此时 cobc 3.2 找不到这些数据项。对使用 `NOODOSLIDE` 的 Micro Focus，记录中表之后还有内容时，含有该表的每个组项都具有所有出现（HRLHLHPDF40F，[哪些程序受影响](../../using/occurs-count.md)），位于另一个可变长表中的可变长表则需要 `ODOSLIDE`。不适用于其他方言：cobc 在 `-std=default` 下拒绝它，在 `-std=mf` 下行为不一致。记录中还有 `SYNCHRONIZED` 二进制数据项时不行，在 `RENAMES` 中、作为文件的键、在报表中或与下标 `ALL` 一起使用时也不行。对 IBM，对这类数据项 `INITIALIZE` 是错误 |
 | `GLOBAL` 数据、文件和说明性过程 | ✔ |
 | `EXTERNAL` 数据 | ✔ 对 IBM 不能带 `VALUE` |
 | `EXTERNAL` 文件 | ✔ 前提是所有程序以同样方式描述它们（[如何共享路径](#同一路径上打开的两个-micro-focus-文件)可以不同），且含有其名称、键和长度的数据项也是 `EXTERNAL` |

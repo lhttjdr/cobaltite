@@ -211,6 +211,10 @@ fn sticky_linkage_2_hrcdrhcdir6s() {
     let out = shown(&sticky_example("STICKY-LINKAGE\"2\"", false).replace("USING PARAM", "USING BY CONTENT PARAM"));
     assert!(out.starts_with("aa\n") && !out.starts_with("aa\naa"), "{out}");
     assert!(out.contains("not supported: LINK-1 is not passed") && out.contains("BY CONTENT") && out.contains("(HRCDRHCDIR6S)"), "{out}");
+    // So it is with "1" at the call of an ENTRY, which leaves the parameter of the header linked.
+    let out = shown(&sticky_example("STICKY-LINKAGE\"1\"", false).replace("USING PARAM", "USING BY CONTENT PARAM"));
+    assert!(out.starts_with("aa\n") && !out.starts_with("aa\naa"), "{out}");
+    assert!(out.contains("not supported: LINK-1 is not passed, and with STICKY-LINKAGE\"1\"") && out.contains("(HRCDRHCDIR6S)"), "{out}");
 }
 
 /// The levels other than the default, each with what the refusal of a point which records no value says at it for Micro
@@ -404,8 +408,8 @@ fn filetype_21_leaves_other_than_indexed_files_guid_8f9acee9_guid_d5474b13() {
 }
 
 /// "$SET: 任意" of FILETYPE (HRCDRHCDIR37, nip1742952235334): in a program FILETYPE"0" changes nothing, as before FILETYPE set
-/// IDXFORMAT with it, so a program with it runs and opens its indexed files as without it; FILETYPE"21" there is refused as
-/// IDXFORMAT is, as the settings of a program are those before it here.
+/// IDXFORMAT with it, so a program with it runs and opens its indexed files as without it. After a SELECT, FILETYPE"21" makes the
+/// OPEN of that file ambiguous, which is refused, and so is its FILE STATUS; between two SELECT it is for the second one only.
 #[test]
 fn filetype_in_a_program_hrcdrhcdir37() {
     let base = fixed(
@@ -419,7 +423,14 @@ fn filetype_in_a_program_hrcdrhcdir37() {
     let with = |line: &str| base.replace("PROCEDURE DIVISION.\n", &format!("PROCEDURE DIVISION.\n      $SET {line}\n"));
     assert_eq!(shown_in_a_folder("filetype-in", &with("FILETYPE\"0\"")), ("STARTED\nDONE\n".to_string(), vec!["F".to_string()]));
     let errors = lowered(&with("FILETYPE\"21\"")).unwrap_err();
-    assert!(errors.iter().any(|e| e == "not supported: the option FILETYPE\"21\", which is not before a program"), "{errors:?}");
+    let two = "not supported: opening F, an indexed file, whose SELECT has IDXFORMAT\"0\" and this statement IDXFORMAT\"21\", as no page tells which of them counts (HRCDRHCDIR3N, HRCDRHCDIR37): set it before the SELECT";
+    assert!(errors.iter().any(|e| e == two), "{errors:?}");
+    let status = with("FILETYPE\"21\"").replace("    RECORD KEY K.\n", "    RECORD KEY K FILE STATUS S.\n").replace("PROCEDURE DIVISION.\n", "WORKING-STORAGE SECTION.\n       01 S PIC XX.\n       PROCEDURE DIVISION.\n");
+    let errors = lowered(&status).unwrap_err();
+    assert!(errors.iter().any(|e| e.starts_with("not supported: FILE STATUS of F with FILETYPE\"21\" after its SELECT, as no page tells")), "{errors:?}");
+    // Back before the second SELECT: neither F nor its OPEN has it.
+    let around = base.replace("    RECORD KEY K.\n", "    RECORD KEY K.\n      $SET FILETYPE\"21\"\n       SELECT G ASSIGN TO 'G'.\n      $SET FILETYPE\"0\"\n").replace("PROCEDURE DIVISION.\n", "FD G.\n       01 Q PIC X.\n       PROCEDURE DIVISION.\n");
+    assert_eq!(shown_in_a_folder("filetype-around", &around), ("STARTED\nDONE\n".to_string(), vec!["F".to_string()]));
 }
 
 /// "FILETYPE"integer" sets IDXFORMAT"integer" immediately" (nip1742952235334 of 12.0; HRCDRHCDIR37): with FILETYPE"21" opening an

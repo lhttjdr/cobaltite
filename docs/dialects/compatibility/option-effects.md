@@ -12,7 +12,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 
 ²⁷ The directives of Micro Focus which change what programs do:
 `ACU-UNDERSCORE`, `ACUCOMMENT`, `ADV`, `ALPHA-LIT-CONT`, `ALPHASTART`, `ALTCOMMENT`, `APOST`, `AREACHECK`,
-`ARITHMETIC`, `ASSIGN`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECKDIV`, `CHECKREFMOD`, `COBOL370`,
+`ARITHMETIC`, `ASSIGN`, `BOUND`, `BOUNDOPT`, `BYTE-MODE-MOVE`, `CASE`, `CHARSET`, `CHECK`, `CHECKDIV`, `CHECKREFMOD`, `COBOL370`,
 `COMMAND-LINE-LINKAGE`, `COMP`, `COMP-1`, `COMP-2`, `COMP-5`, `COPYEXT`, `CURRENCY-SIGN`, `DBCS`, `DBCSSOSI`,
 `DECLARE`, `DEFAULTBYTE`, `DIALECT`, `DISPLAY`, `DISPLAY-AT`, `DISPLAY-PICU`, `DOSVS`, `DPC-IN-DATA`,
 `DPC-IN-SUBSCRIPT`, `DYNAM`, `EBC-COL-SEQ`, `ENTCOBOL`, `EOF-1A`, `EXITPROGRAM`, `EXTINDEX` (up to level 12),
@@ -149,8 +149,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     - `NESTCALL`, `NOCOBOLDIR` and
       `SWITCH-TYPE"2"` are refused without a reason, and were not looked into, as each comes only with directives
       which are refused for one (`ODOOSVS`, `BS2000`).
-- `FDCLEAR` of Micro Focus (HRCDRHCDIR35): set before the program, `FDCLEAR` or `FDCLEAR"1"` fills the record area
-  of a file with the byte of `DEFAULTBYTE` after each `WRITE`, except for files in `SAME RECORD AREA`, which the page
+- `FDCLEAR` of Micro Focus (HRCDRHCDIR35): `FDCLEAR` or `FDCLEAR"1"` fills the record area
+  of a file with the byte of `DEFAULTBYTE` after each `WRITE`. It counts for the `SELECT` clauses after it, so with
+  `$SET FDCLEAR` before and `$SET NOFDCLEAR` after a `SELECT` it is for that file only. Not for files in `SAME RECORD AREA`, which the page
   leaves out. A `WRITE` with an invalid key, or beyond the boundaries of a sequential file (status 34), leaves the area as it
   is (HRLHLHPDFC0E). That other failures, such as 48 and 9/007, clear it is our reading: no page names them. `FDCLEAR"2"`, which clears the area after
   the first `OPEN` as well, is refused, as the page does not tell whether that is the first `OPEN` of the file or of
@@ -267,9 +268,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   picture, "the behaviour of ACUCOBOL-GT and RM/COBOL" (GUID-45C29E5B; the rule `storage.comp-1 = "s9(4)-comp"`);
   an item with a `PICTURE` in a `COMP-1` group is so too, two bytes and signed, which sets the layout of its record
   ([what to check](../../using/directives.md#comp-1-groups-with-dialectacu); test `comp_1_group_with_dialect_acu_guid_45c29e5b`);
-  `COMP6"1"`, `"2"` and `"3"` change only `COMP-6` items (HRCDRHCDIR21), which are refused for Micro Focus; and with
+  `COMP6"1"`, `"2"` and `"3"` change only `COMP-6` items (HRCDRHCDIR21), whose format they give; and with
   `DISPLAY"CRT"` a `DISPLAY` without `UPON` is as with `UPON CRT` (GUID-4A9B6F3D), until `DISPLAY"CONSOLE"`. Its page
-  lets `$SET DISPLAY` be anywhere; within a program it is refused, as the other directives which count for a whole program.
+  lets `$SET DISPLAY` be anywhere: within a program it counts for the statements after it.
   With `IDENTIFIERLEN"n"` only the first 30 or 31 characters, or 62 or 128 bytes, of a name count (GUID-E0DE015B;
   128 is the default), so that names which differ only after them would be one: a longer name of an item, condition,
   index, constant, file, paragraph or section, or another name, is refused rather than cut. The parser takes words of
@@ -332,16 +333,16 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `MFSYNC`, `SYNC` since Visual COBOL 11.0,
     puts `COMP`, `COMP-X` and `COMP-5` items with `SYNC` of 2, 4 and 8 bytes on a boundary of their size, up to its
     value: 2, 4 (also without one) or 8 (HRCDRHCDIR83, which only Visual COBOL 11.0 has; `NOMFSYNC` is the default). It
-    does not tell the other sizes, nor how it goes with `NOIBMCOMP`, under which the clause is documentary only, so with
-    it such items are uncertain (the rules `storage.sync.binary` and `storage.sync.comp-x` are unknown), up to
-    `NOMFSYNC` for `COMP-X` and `IBMCOMP` or `NOIBMCOMP` for the others.
+    names no other size, so an item with `SYNC` of another one, such as `PIC 9(6) COMP` with its 3 bytes, is refused; one of 1 byte is where
+    it is. With `IBMCOMP`, which aligns `COMP` and `COMP-5` by their size too, only `MFSYNC"8"` says the same; `"2"` and `"4"` are
+    refused with it.
   - `ACUSYNC`, which `DIALECT"ACU"` sets, "changes
     SYNC to match ACU programs": a group is aligned on its most restrictive item with `SYNC` and padded to a multiple of
     it, so that one with a `DOUBLE SYNC` item is always on 8 bytes (GUID-363C40C7 of Visual COBOL 11.0, its only page).
     It tells neither the boundary of each usage nor how it goes with `IBMCOMP` or `REDEFINES`, so with it all items with
     `SYNC` but `DISPLAY`, national and packed ones are uncertain (the rule `storage.sync.groups` is unknown).
   - The tests
-    `micro_focus_sync_is_documentary_by_default`, `micro_focus_sync_with_ibmcomp`, `micro_focus_mfsync_is_uncertain`
+    `micro_focus_sync_is_documentary_by_default`, `micro_focus_sync_with_ibmcomp`, `micro_focus_mfsync_hrcdrhcdir83`
     and `micro_focus_acusync_is_uncertain` in `crates/cobaltite-semantics/tests/model.rs` give the offset and length of
     each usage with `SYNC`, and `synchronized_items` in `crates/cobaltite-interp/tests/micro_focus.rs` runs them.
 - Addresses of Micro Focus have 4 bytes where `P64` is not given, as in its 32-bit environment: `POINTER`, `PROCEDURE-POINTER` ("at least 4
@@ -480,7 +481,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `return-code-8-mf` and `return-code-8-area-4-mf` in `apps/cobaltite-cli/tests/compile`.
 - `RTNCODE-TYPE"COMP5"` of Micro Focus (GUID-A34A0AD2 of Visual COBOL 11.0) makes `RETURN-CODE` `COMP-5` in the size
   which `RTNCODE-SIZE` gives, so that with `RTNCODE-SIZE"2"` it holds what 2 bytes do with `TRUNC` too; `"COMP"` is
-  the default. The page says it is for native COBOL only, so Java refuses `"COMP5"`.
+  the default. A program which gets `RETURN-CODE` `BY REFERENCE` sees the bytes: the highest one first with `"COMP"`,
+  the order of the machine with `"COMP5"` ([what to do](../../using/directive-results.md#return-code-as-a-parameter)).
+  The page says it is for native COBOL only, so Java refuses `"COMP5"`.
 - `SORT-RETURN` of Micro Focus is `PIC S9(4) COMP` whatever size `RETURN-CODE` has: with `TRUNC` it holds 4 digits, without `TRUNC` what its 2 bytes do. This holds in the interpreter and in compiled programs; Java refuses `SORT-RETURN`.
   - Sources: HRLHLHCLANU020 of Visual COBOL 3.0 to 11.0 and Enterprise Developer 2.1 to 11.0, and lrclan of Net Express 3.0 to 4.0, Mainframe Express 2.5 SP1 and 3.0 and Object COBOL 4.1.
   - Note 5 of that page, on `XOPEN`, `RTNCODE-SIZE` and `RTNCODE-TYPE`, is on `RETURN-CODE` alone.
@@ -675,7 +678,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `OLDREADINTO`, `PROTECT-LINKAGE` and `SIGN-FIXUP` (`RWHARDPAGE` is accepted).
 - `HOSTARITHMETIC` is accepted anywhere, `NATIVE-FLOATING-POINT` before the first program.
   - `HOSTARITHMETIC` (HRCDRHCDIR8C of Visual COBOL 8.0 and 11.0; cyadir of Server Express 4.0 SP2, the same text) sets the rule `run.size-error-decimal = "host-arithmetic"`. Without `ON SIZE ERROR` a result too large for a `DISPLAY` or `COMP-3` target loses its high-order digits; with it the target is unchanged.
-  - The cases which its page leaves out (a source in floating point, `**` or a function, more than 31 digits) and numeric-edited targets stay undefined, as without it: the program ends at such a size error ([semantic-rules.md](../../execution/semantic-rules.md#micro-focus)). `COMP-6` items stay refused for Micro Focus.
+  - The cases which its page leaves out (a source in floating point, `**` or a function, more than 31 digits) and numeric-edited targets stay undefined, as without it: the program ends at such a size error ([semantic-rules.md](../../execution/semantic-rules.md#micro-focus)). `COMP-6` items, with `ADDRSV"COMP-6"`, are as `COMP-3`.
   - Its page lets a `$SET` anywhere count for the whole program: here it counts for the whole source, the last one counting.
   - `NATIVE-FLOATING-POINT` (HRCDRHCDIRBD) makes `COMP-1` and `COMP-2` IEEE whatever `MAINFRAME_FLOATING_POINT` or the tuner `mainframe_floating_point` says (HCOMCMFLTPS002, HCOMCMFLTPS007). IEEE is the only format here, so what it changes is that a run whose programs all have it starts when those ask for the hexadecimal format (see the run-time configuration below).
   - Its "$SET: Initial" keeps it before the first program; a later `$SET` is refused.
@@ -759,8 +762,9 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   clears them. With `PERFORM-TYPE"MF"` it has no effect.
 - `STICKY-LINKAGE` of Micro Focus (HRCDRHCDIR6S): without it each call unlinks the records of the linkage section which
   are not parameters, so that what `SET ADDRESS` gave them is gone in the next call. `STICKY-LINKAGE"1"` unlinks only the
-  parameters of the entry point which is called, and the others keep their address; as `ENTRY` with `USING` is refused,
-  those are the parameters of the header. `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
+  parameters of the entry point which is called, and the others keep their address: a call of an `ENTRY` without `USING`
+  leaves the parameters of the header linked, unless the call before passed them `BY CONTENT`, which `run` refuses at the
+  `CALL`, and compiled programs and Java before the run, where a copy can reach that program. `ENTRY` with `USING` is refused. `STICKY-LINKAGE"2"`, with which a call does not unlink the parameters which it does
   not pass either, keeps all links but in the initial state (see "Run-time directives, second batch"). Java refuses records which are
   unlinked in a program which is called.
 - `BYTE-MODE-MOVE` of Micro Focus (HRCDRHCDIR8G): a `MOVE` from an alphanumeric item or group to one which starts
@@ -780,8 +784,55 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - `HOSTCONTZERO` of Micro Focus (HRCDRHCDIRCT): with `RECORD CONTAINS 0` the length of the records comes from the
   catalog of Enterprise Server, so such a file is refused with it.
 - `RDW` of Micro Focus (HRCDRHCDIR95): the 4 bytes before the record area of a file have the length of the record which
-  `READ` gave. They are not kept here: a subscript which reaches them, 0 or less, ends the program as any subscript out
-  of range does, and pointers cannot go up or down with it, as one could point to them.
+  `READ` gave, as a number in the first two of them. Subscript 0 of a table at the start of the record reaches them, as in
+  the example of the page. They are there for a sequential file with records of varying length which is not `EXTERNAL`; for
+  another file such a subscript is refused. Pointers cannot go up or down with it, as they do not reach these bytes. Not yet in Java.
+- `COMP-6` of Micro Focus (HRCDRHCDIR21), a word which `ADDRSV"COMP-6"` or a dialect reserves:
+
+  | Value | An item without `S` | An item with `S` |
+  | --- | --- | --- |
+  | `"2"`, the default | two digits in each byte, no sign: `PIC 99 VALUE 87` is `x"87"` | as `COMP-3`: `PIC S99 VALUE 87` is `x"087C"` |
+  | `"3"`, also by `DIALECT"ACU"` and `"RM"` | the same as with `"2"` | refused, as this form has no sign |
+  | `"1"`, binary | as `COMP` (HRLHLHDRMF01U909 of Enterprise Developer 2.1) | as `COMP` |
+
+  With `"1"` an item of up to 10 digits has a byte for two digits, as in RM/COBOL: 1 in `PIC 9(7)` is `x"00000001"`. From 11 digits on `COMP` has a
+  byte less, and a null byte is before the item, which its groups have and a redefinition of the item alone has not
+  (compatibility-guide-32 of COBOL for UNIX, HP MPE/iX 5.0). So `C REDEFINES B PIC 9(11) COMP-6` has the bytes of `B`, and a group which redefines the
+  group of `B` has the null byte too. The byte is zero from the start in the storage of the program; in the records of files and in `EXTERNAL` items it is
+  what is there. Refused, as the page does not have them:
+
+  - such an item with `OCCURS` or as the record of a file;
+  - such an item which redefines another kind of item, and a group which starts with one and redefines such an item alone;
+  - more than 18 digits.
+
+- `NOBOUND` of Micro Focus (HRCDRHCDIR1H), which `NOCHECK` and the dialects of the mainframe set, and `BOUNDOPT` (HRCDRHCDIR1I):
+  [what a subscript outside its table does](../../using/table-bounds.md). `BOUND`, `CHECK` and `SSRANGE` set `BOUND`.
+- Directives of Micro Focus which their pages allow anywhere count from their `$SET` on, also within a program:
+
+  | Directive | For |
+  | --- | --- |
+  | `APOST`, `QUOTE` (HRCDRHCDIR19, HRCDRHCDIR5E) | `QUOTE` in the statements and data descriptions after it; a constant of level 78 keeps that of its definition |
+  | `FP-ROUNDING` (HRCDRHCDIR8R), `ZEROLENGTHFALSE` (HRCDRHCDIR7G) | the statements after it |
+  | `IGNOREEXEC` (GUID-BD48A3B0) | the `EXEC` statements after it |
+  | `ASSIGN` (HRCDRHCDIR1D), `FDCLEAR` (HRCDRHCDIR35) | the `SELECT` clauses after it |
+  | `FILETYPE` (HRCDRHCDIR37), `IDXFORMAT` (HRCDRHCDIR3N) | the `SELECT` clauses after it. An `OPEN` of an indexed file with another format than its `SELECT` has is refused, and so is `FILE STATUS` with `FILETYPE"21"` after the `SELECT`: no page tells which of the two counts |
+  | `RESTRICT-GOTO` (GUID-52D8FC04), `EXITPROGRAM` (GUID-4C982429), `OLDNEXTSENTENCE` (HRCDRHCDIR4Q), `IOCONV` (HRCDRHCDIR3U), `INTDATE` (HRCDRHCDIR3S), `DECLARE` (GUID-7A717371), `DISPLAY` (GUID-4A9B6F3D) | the statements after it |
+  | `BWZSTAR` (HRCDRHCDIR1L) | the `PICTURE`s after it |
+  | `QUAL` (HRCDRHCDIR5B), `QUALPROC` (HRCDRHCDIR5C) | the names in the statements and data descriptions after it |
+  | `HOST-NUMMOVE` (HRCDRHCDIR8U), `HOST-NUMCOMPARE` (HRCDRHCDIR8T) | the statements after it which move or compare numbers |
+  | `DBCSSOSI` (HRCDRHCDIR8M) | the literals after it |
+  | `AREACHECK` (HRCDRHCDIR8F) | the paragraph names and sections after it |
+  | `OLDBLANKLINE` (HRCDRHCDIR4O) | the statements and screen items after it |
+  | `PRESERVECASE` (HRCDRHCDIRC9) | the data names after it, in `XML GENERATE` and `PROPERTY` |
+  | `LITVAL-SIZE` (HRCDRHCDIR47), `PROTOTYPE` (HRCDRHCDIR7K), `DEFAULTCALLS` (HRCDRHCDIR2M) | the `CALL`s after it; `DEFAULTCALLS` also for a `PROCEDURE DIVISION` header |
+  | `RDW` (HRCDRHCDIR95) | the `FD` entries after it |
+  | `KEYCHECK` (HRCDRHCDIR3Z) | the `SELECT` clauses after it. A statement which opens the file with another setting than its `SELECT` has is refused, as no page tells which of the two counts |
+  | `RETRYLOCK` (HRCDRHCDIR5P) | the `READ` statements after it. `READ` statements with and without it for one file are refused: not yet |
+  | `SWITCH-TYPE` (HRCDRHCDIR6V), `REMAINDER` (HRCDRHCDIR96) | the whole program, if it is before the first statement; behind it refused: not yet |
+
+  `CASE` (HRCDRHCDIR1R), `FLAG` (HRCDRHCDIR39), `FLAGAS` (HRCDRHCDIR3A), `SAA` (HRCDRHCDIR97), `OOCTRL` (HRCDRHCDIR4U) and `P64` (HRCDRHCDIR92) can be anywhere too, but
+  within a program they are refused: not yet, as each of them is one for the whole program or the whole source here.
+
 - `EXITPROGRAM"GOBACK"` of Micro Focus (GUID-4C982429): `EXIT PROGRAM` is as `GOBACK`, which in a called program
   is as `EXIT PROGRAM` (HRLHLHPDF908), so that only the main program differs: there it ends the run, with
   `RETURNING` too, instead of going on to the next statement, in `run`, compiled programs and Java. With `RM` a called program closes its files as before.
@@ -790,7 +841,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
 - `INIT-BY-TYPE` of Micro Focus (GUID-FC6FFD2F): the items of the working-storage section without a `VALUE`, not
   `EXTERNAL` and not in a `REDEFINES`, get a value by their type: alphabetic, alphanumeric and edited items spaces,
   numeric edited ones zero with `OSVS` (which `DIALECT"OSVS"` sets), numeric items zero, pointers and object
-  references null, and the index names of its tables 1. `USAGE INDEX` items without a `VALUE` are refused with it, as
+  references null, and the index names of its tables 1, whatever `DEFAULTBYTE` is. `USAGE INDEX` items without a `VALUE` are refused with it, as
   the page ("index items are initialized to the value 1", the same in Visual COBOL 2.3 and 4.0) does not tell whether
   they are meant.
 - `RM-FILE-ERRORS"1"` of Micro Focus (GUID-E8684D0C): a file status whose first digit is greater than 2 ends the
@@ -1082,7 +1133,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   `cyadir.htm` of Server Express 2.0). `ADDRSV "w" ...` reserves one or more words; `REMOVE "w" ...` takes them out
   of the list, so that they can be names. `ADDSYN "r" = "w"` makes a word which is not reserved stand for the
   reserved word `r`; `OVERRIDE` does so for one or more pairs, and `r` is then no reserved word; `MAKESYN "r1" = "r2"`
-  makes the reserved word `r2` stand for `r1`. The `=` must have spaces around it. What is not a reserved word cannot
+  makes the reserved word `r2` stand for `r1`. The `=` must have spaces around it; `==`, which `cob` takes in its options, is refused in `$SET`. What is not a reserved word cannot
   be aliased, nor can a reserved word be the new word of `ADDSYN` or `OVERRIDE`; such a directive is an error. These
   were not compared with the compiler. The words of `[names.words]` of the rules are for Micro Focus as well.
 - For IBM, options are for the next program in the file, and the one after it starts anew. For Micro Focus and

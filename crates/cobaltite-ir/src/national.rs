@@ -199,7 +199,7 @@ impl Lowerer<'_> {
         if let Err(why) = self.micro_focus_dbcs(n) {
             return error(node, format!("not supported: the DBCS literal {text}, {why}"));
         }
-        if self.program.settings.dbcs_sosi {
+        if self.program.settings_at(node).dbcs_sosi {
             return error(node, format!("not supported: the DBCS literal {text} with DBCSSOSI, whose shift-out and shift-in characters are not taken here (HRCDRHCDIR8M)"));
         }
         let code = DoubleByteCode::of_source().expect("is known");

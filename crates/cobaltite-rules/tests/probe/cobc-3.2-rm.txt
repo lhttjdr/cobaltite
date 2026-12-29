@@ -413,3 +413,7 @@ RULE run.numval-f-sign before-or-after
 RULE run.files.into-with-varying move
 RULE run.abbreviated-not before-any-operator
 RULE run.set-condition as-move
+RULE run.initialize-depending as-receiver
+RULE run.occurs-count started
+RULE run.occurs-count zero-for-one
+RULE run.occurs-count up-to-maximum

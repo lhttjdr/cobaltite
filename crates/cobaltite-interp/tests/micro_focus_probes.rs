@@ -205,6 +205,9 @@ const PROBES: &[(&str, &str, Expected, &str)] = &[
     ("PROBE64", "run.files.into-with-varying", Shown("RULE run.files.into-with-varying group\n"), "RECORD VARYING: HRLHLHPDFB04; X3.23-1985 VII-45"),
     ("PROBE65", "run.abbreviated-not", Shown("RULE run.abbreviated-not before-simple-operators\n"), "HRLHLHPDF60Q"),
     ("PROBE66", "run.set-condition", Shown("RULE run.set-condition as-value\n"), "HRLHLHPDFC03, HRLHLHPDF40R"),
+    ("PROBE68", "run.occurs-count", Fails("RULE run.occurs-count started\nRULE run.occurs-count zero-for-one\nthe number of occurrences in U is 1, and has to be from 2 to 5"),
+        "HRLHLHPDF40F, general rule 4b; 0 for OCCURS 1 TO 5: abk1742952287635"),
+    ("PROBE67", "run.initialize-depending", Shown("RULE run.initialize-depending all\n"), "HRLHLHPDF90B, from 7.0 on"),
 ];
 
 /// The rules which no probe is for, with the test which pins each, its file from `tests/` on, and its page.

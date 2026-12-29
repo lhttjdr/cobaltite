@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
 
 /**
  * The work file of SORT and MERGE in a program which was made from COBOL: it gets records, sorts them, and gives them
@@ -21,6 +22,11 @@ final class CobolSort {
     private boolean isSorted;
     /** Those which were not given back yet. Null if nothing is sorted, or after the end. */
     private Iterator<String> rest;
+    /** What {@link #withLength} says, or -1. */
+    private long given = -1;
+    private boolean isGiven;
+    /** That of the record which {@link #next} gave last. */
+    private int length;
 
     CobolSort(String name, int size) {
         this.name = name;
@@ -58,6 +64,21 @@ final class CobolSort {
         return Comparator.comparing(record -> value.apply(record.substring(position - 1, position - 1 + length)));
     }
 
+    /** Orders by the COMP-1 or COMP-2 in this part of the record. */
+    static Comparator<String> floating(int position, int length, ToDoubleFunction<String> value) {
+        return Comparator.comparingDouble(record -> Cobol.valid(value.applyAsDouble(record.substring(position - 1, position - 1 + length))));
+    }
+
+    /** Before {@link #begin}: none of these, the others of the program, is sorted now, as in a procedure of a SORT there can be no other. */
+    CobolSort alone(CobolSort... others) {
+        for (CobolSort other : others) {
+            if (other.order != null) {
+                throw new IllegalStateException("the SORT or MERGE of " + name + " is executed in a procedure of that of " + other.name + ", where there can be none");
+            }
+        }
+        return this;
+    }
+
     /** From here on it gets records, which the first key orders, and the next one those which have the same. */
     @SafeVarargs
     final void begin(Comparator<String>... keys) {
@@ -70,9 +91,28 @@ final class CobolSort {
         }
     }
 
+    /** For the next record: the value of the item of RECORD VARYING DEPENDING ON, of which that many characters are taken. */
+    CobolSort withLength(long length) {
+        given = length;
+        isGiven = true;
+        return this;
+    }
+
+    /** How long the record is which was given back last. */
+    int length() {
+        return length;
+    }
+
     void add(String record) {
+        if (isGiven) {
+            isGiven = false;
+            if (given < smallest || given > size) {
+                throw new IllegalStateException("RELEASE for " + name + " failed, as the item of RECORD VARYING DEPENDING ON has no length which its records can have");
+            }
+            record = Cobol.pad(record, size).substring(0, (int) given);
+        }
         if (order == null || isSorted) {
-            throw new IllegalStateException("there is no SORT to which a record for " + name + " can be given");
+            throw new IllegalStateException("RELEASE for " + name + " is not in the INPUT PROCEDURE of its SORT");
         }
         String all = smallest == size ? Cobol.pad(record, size) : record;
         if (all.length() < smallest) {
@@ -81,19 +121,33 @@ final class CobolSort {
         records.add(all);
     }
 
-    /** Adds all records of a file. */
+    /**
+     * Adds all records of a file. An error for which the file has a declarative, as {@link CobolFile#declaring} told, ends that, and the caller
+     * performs the declarative.
+     */
     void addAll(CobolFile file) {
+        CobolFile.Declarative[] all = file.declaratives();
         if (!isOpened(file, file::openInput)) {
             return;
         }
-        for (String record = file.over("").read(); record != null; record = file.over("").read()) {
+        for (String record = file.declaring(all).over("").read(); record != null; record = file.declaring(all).over("").read()) {
             add(file.whole(record));
         }
-        if (!file.isAtEnd()) {
-            file.check("reading");
+        if (!file.isAtEnd() && !isDone(file, "reading")) {
+            file.leaveSort();
+            return;
         }
-        file.close();
-        file.check("closing");
+        file.declaring(all).close();
+        isDone(file, "closing");
+    }
+
+    /** Whether there was no error. One for which there is no declarative ends the program. */
+    private static boolean isDone(CobolFile file, String what) {
+        if (file.isDeclared()) {
+            return false;
+        }
+        file.check(what);
+        return true;
     }
 
     private boolean isOpened(CobolFile file, Runnable open) {
@@ -102,8 +156,7 @@ final class CobolSort {
             return file.tryOpen(open);
         }
         open.run();
-        file.check("opening");
-        return true;
+        return isDone(file, "opening");
     }
 
     /** The same for a file which has to be in order. */
@@ -112,7 +165,7 @@ final class CobolSort {
         addAll(file);
         for (int i = first + 1; i < records.size(); i++) {
             if (order.compare(records.get(i - 1), records.get(i)) > 0) {
-                throw new IllegalStateException("the records for " + name + " are not in the order of the keys of MERGE");
+                throw new IllegalStateException("the records of " + file.name + " are not in the order of the keys of MERGE");
             }
         }
     }
@@ -128,10 +181,12 @@ final class CobolSort {
     /** The next record, or null if there are no more. */
     String next() {
         if (rest == null) {
-            throw new IllegalStateException("there is no SORT which can give a record of " + name + ", or that is at its end");
+            throw new IllegalStateException("RETURN for " + name + " is not in the OUTPUT PROCEDURE of its SORT, or after the end");
         }
         if (rest.hasNext()) {
-            return Cobol.strip(rest.next());
+            String record = rest.next();
+            length = record.length();
+            return Cobol.strip(record);
         }
         if (!isGnuCobol) {
             rest = null;
@@ -146,6 +201,7 @@ final class CobolSort {
 
     /** The same for a file whose records have only so many characters now, as GnuCOBOL does it. */
     void writeTo(CobolFile file, long length) {
+        CobolFile.Declarative[] all = file.declaratives();
         if (!isOpened(file, file::openOutput)) {
             return;
         }
@@ -155,12 +211,15 @@ final class CobolSort {
             if (isGnuCobol) {
                 file.withLength(Math.max(0, Math.min(length, file.size))).write(number, Cobol.pad(record, file.size));
             } else {
-                file.write(number, record);
+                file.declaring(all).write(number, record);
             }
-            file.check("writing");
+            if (!isDone(file, "writing")) {
+                file.leaveSort();
+                return;
+            }
         }
-        file.close();
-        file.check("closing");
+        file.declaring(all).close();
+        isDone(file, "closing");
     }
 
     void end() {

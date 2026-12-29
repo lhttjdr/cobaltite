@@ -53,6 +53,7 @@ fn operation_refused(operation: &Operation) -> Option<&'static str> {
         | Operation::Divide { .. }
         | Operation::Display { .. }
         | Operation::Pause { .. }
+        | Operation::CheckOccurrences { .. }
         | Operation::ForgetException
         | Operation::Switch { .. }
         | Operation::Point { .. }

@@ -489,6 +489,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `URR053` | `unspecified.run.cobconfig-screen-lines-mf` | unknown | MF | refuse |
 | `URR054` | `unspecified.run.isam-open-key-check-false-mf` | unknown | MF | refuse |
 | `URR055` | `unspecified.run.nokeycheck-open-mf` | unknown | MF | refuse |
+| `URR059` | `unspecified.run.initialize-depending-odoslide-mf` | unknown | MF | refuse, unguaranteed |
+| `URR060` | `unspecified.run.occurs-count-below-first` | undefined | ISO | refuse, unguaranteed |
 | `USC003` | `unspecified.screens.cursor-in-window` | unknown | MF | refuse |
 | `USC004` | `unspecified.screens.before-time-other-key` | unknown | MF | refuse |
 | `USC005` | `unspecified.screens.below-window` | unknown | MF | refuse |
@@ -905,6 +907,8 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `URR054`: a program of COBOL 3.2 with `isam_open_key_check=FALSE`, its default (p. 19 of ch 26 of the System Reference Vol 2, B2433-90046; Language Reference pp. 58, 80, 85). Level 10 alone and a configuration read by a later level stay plain refusals, which ask for the product or say that the tunable was not read.
   - `URR055`: the directive `NOKEYCHECK` (HRCDRHCDIR3Z), in `run`, compiled programs and Java. For a file with the record of its keys: the first statement which uses the record key without naming it, if that is not the record key of the file, also in SORT and MERGE `USING`. For a file without it: the `OPEN`, if the records contradict the keys.
   - Tests: `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85` of `cobaltite-interp` (micro_focus_3_2_files), `key_check_hrcdrhcdir3z` and `key_check_sort_using_hrcdrhcdir3z` of `cobaltite-interp` (mf_run_time_directives), `sort_using_a_file_with_unchecked_keys_is_not_supported` of `cobaltite-cli` (compile), at the default level and at `unguaranteed`.
+- `URR059` (MF): `INITIALIZE` of an item with `OCCURS DEPENDING ON`, or with one in it, under `ODOSLIDE`, from Net Express 4.0 and Server Express 4.0 SP1 to 6.0. A syntax rule of HRLHLHPDF90B forbids such an item, a general rule tells how many occurrences are set, and the changes of 7.0 say that it was compiled and gave unexpected results, without telling them. It is refused by default, before anything runs. `unguaranteed` sets as many occurrences as a `MOVE` to the item. The search is in [evidence](evidence/micro-focus.md#mf-noodoslide-initialize), who is affected in [the guide](using/initialize-depending.md). Tests: `initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9` and `table_cases` of `cobaltite-cli`, at the default level and at `unguaranteed`, in `run`, compiled programs and Java.
+- `URR060` (Micro Focus, IBM, COBOL 85): the use of a group with `OCCURS DEPENDING ON`, or of the whole table, while the number of occurrences is below the first number of `OCCURS`. IBM calls the behavior undefined; Micro Focus and X3.23-1985 only say that the value must be within the range. It is refused by default at the statement which uses it. `unguaranteed` uses the number as it is, with a warning. Not a point: 0 for `1 TO` with Micro Focus, which is allowed; RM/COBOL, which names an error; a number below 0 or above the second number of `OCCURS`, which ends the run at every level; and the subscript `ALL` with no occurrence, which does too. The search is in [evidence](evidence/README.md#occurs-count), who is affected in [the guide](using/occurs-count.md). Tests: `numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f` and `table_cases` of `cobaltite-cli`, at the default level and at `unguaranteed`, in `run`, compiled programs and Java.
 - `USC003` to `USC046`: the screen of Micro Focus, 30 points (`USC025` retired, as no phrase of `DISPLAY WINDOW` reaches its place). None has a source or a choice, so every level refuses them; the refusal keeps its text and adds the code. The rows of GnuCOBOL are measured instead (next item); `USC026` (`BACK` and `FORE`) is no point, as the words are in no manual.
 - The 14 rows of GnuCOBOL (`USC001`, `USC002`, `USC006` to `USC014`, `USC027` to `USC029`) were measured with cobc 3.2 (`tools/screens`, cases `u01a` to `u28e`). For GnuCOBOL the measurement is the evidence, so they are rules, not points of the registry.
   - Executed as measured: `BEFORE TIME` in seconds, as `TIMEOUT` (`USC007`); `UPDATE` with `SIZE` (`USC009`); `SECURE`, `NO ECHO`, `UPPER` and `LOWER` with unsigned integers (`USC010`); one ring for each entry with `BELL`, two for the field of an accepted screen with one field (`USC011`, `USC012`); in `ACCEPT`, `BLANK SCREEN` clears and `BLANK LINE` and `ERASE` do nothing (`USC014`); Backspace and Delete in a number pull in a 0 (`USC027`); Left and Right at the ends go round (`USC028`, `USC029`).
@@ -1553,7 +1557,7 @@ The three must do the same at every level.
 
 | Prefix | Rows | Classes | Measured source |
 |---|---|---|---|
-| `URR` | 52 | 4 undefined, 9 unspecified, 39 unknown | GC values for `ISO1985` only |
+| `URR` | 54 | 5 undefined, 9 unspecified, 40 unknown | GC values for `ISO1985` only |
 | `UAR` | 18 | 4 undefined, 14 unknown | none |
 | `UDT` | 64 | 6 undefined, 58 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |

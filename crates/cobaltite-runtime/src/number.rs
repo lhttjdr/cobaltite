@@ -34,6 +34,16 @@ pub fn unpacked_text(byte: u8) -> String {
     }
 }
 
+/// How many occurrences a table has is a number below the first of OCCURS, where the manual does not say that the run then
+/// ends (URR060): decided with the policy of the running program. `Err` is `place` with the refusal.
+pub(crate) fn below_first_count(place: impl FnOnce() -> String) -> Result<(), String> {
+    use cobaltite_rules::unspecified::Policy;
+    match crate::running::decide("URR060", &Policy::default()).noted() {
+        Ok(_as_it_is) => Ok(()),
+        Err(refusal) => Err(refusal.with(&place())),
+    }
+}
+
 /// [MF] A binary item has the value `value`, with more digits than the `digits` of its picture, where its characters are
 /// asked for (UAR013): decided with the policy of the running program, `Err` with the refusal.
 fn beyond_picture(value: u128, digits: u32) -> Result<(), Fault> {

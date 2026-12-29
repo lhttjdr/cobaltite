@@ -2480,6 +2480,35 @@ final class Cobol {
         return time().format(DateTimeFormatter.ofPattern(pattern));
     }
 
+    /**
+     * {@code statements::occurrences}: the number of occurrences of a table in {@code name}, which has OCCURS DEPENDING ON. Another
+     * number than {@code least} to {@code max} ends the run; {@code point} is what is decided for one from 0 to below {@code least}
+     * (URR060: code, "accept" or "refuse", and the text), or null where that is no point.
+     */
+    static int occurrences(long count, long least, long max, String[] point, String name) {
+        return occurrences(BigDecimal.valueOf(count), least, max, point, name);
+    }
+
+    static int occurrences(BigDecimal count, long least, long max, String[] point, String name) {
+        return within(count.toBigInteger(), 0, least, max, point,
+                "the number of occurrences in " + name + " is " + count.toBigInteger() + ", and has to be from " + least + " to " + max);
+    }
+
+    /** {@code statements::within}. */
+    static int within(BigInteger count, long lowest, long least, long max, String[] point, String place) {
+        boolean isBelow = count.compareTo(BigInteger.valueOf(least)) < 0;
+        if (isBelow || count.compareTo(BigInteger.valueOf(max)) > 0) {
+            if (!isBelow || point == null || count.compareTo(BigInteger.valueOf(lowest)) < 0) {
+                throw new IllegalStateException(place);
+            }
+            if (point[1].equals("refuse")) {
+                throw new IllegalStateException(place + " (" + point[2] + ")");
+            }
+            noted(point[2]);
+        }
+        return count.intValueExact();
+    }
+
     /** ACCEPT FROM DAY-OF-WEEK: 1 for Monday. */
     static int dayOfWeek() {
         return time().getDayOfWeek().getValue();

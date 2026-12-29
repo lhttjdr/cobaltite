@@ -1281,7 +1281,7 @@ impl<'a> Machine<'a> {
         };
         let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), first_returned: self.pending_returned.take(), held, invoke_held: Vec::new() };
         self.callers.push(std::mem::replace(&mut self.current, frame));
-        self.tell_addresses()?;
+        self.tell_addresses_at(start != self.programs[id].entry)?;
         Ok(start)
     }
 
@@ -1531,7 +1531,12 @@ impl<'a> Machine<'a> {
             // The bytes of the system area, as the item is described as what is given.
             Some(Returning::Item(to)) if is_area => {
                 let range = gives_to.expect("an item has a place");
-                self.memory[range].copy_from_slice(&given);
+                // RETURN-CODE is COMP, and gets it as without GIVING, by a MOVE.
+                if cobaltite_ir::is_register_code(to) {
+                    move_to(&to.kind, &mut self.memory[range], Source::Item(&from.kind, &given)).map_err(|f| not_valid(f, &Operand::Item(from.clone()), &given))?;
+                } else {
+                    self.memory[range].copy_from_slice(&given);
+                }
             }
             Some(Returning::Item(to)) if cobaltite_ir::returns_bytes(program.rules.by_value, &to.kind) => {
                 let range = gives_to.expect("an item has a place");
@@ -1988,6 +1993,9 @@ impl<'a> Machine<'a> {
                 *self.switch_of_program(*number) = Some(*on);
                 self.set_by_program(*number);
             }
+            Operation::CheckOccurrences { cut, name } => {
+                self.left_out(std::slice::from_ref(cut), name)?;
+            }
             Operation::Pause { text } => self.pause(text)?,
             Operation::Accept { to, from } => self.accept(to, *from)?,
             Operation::Fill { to, pieces } => {
@@ -2298,22 +2306,31 @@ impl<'a> Machine<'a> {
 
     /// Where in its area a place starts, and how many bytes it has.
     fn within(&self, place: &Place, numbers: &[usize]) -> Result1<(usize, usize)> {
-        let mut address = place.address;
+        let (mut address, mut outside) = (place.address as i128, None);
         for (i, s) in place.subscripts.iter().enumerate() {
             let n = match numbers.get(i) {
                 Some(&n) => Some(n as i128 + 1),
                 None => self.evaluate(&s.value)?.to_integer(),
             };
+            if let (Some(within), Some(n)) = (s.within, n.filter(|&n| n < 1 || n > s.max as i128)) {
+                outside = outside.or(Some((within, n, s.max)));
+                address += statements::outside(n) as i128 * s.stride as i128;
+                continue;
+            }
             let n = statements::occurrence(n, s.max, &place.name).map_err(Problem::Text)?;
-            address += n * s.stride;
+            address += (n * s.stride) as i128;
             if let Some(stride) = place.slides.as_ref().map(|s| &s.strides[i]).filter(|s| !s.is_empty()) {
-                address -= n * self.left_out(stride, &place.name)?;
+                address -= (n * self.left_out(stride, &place.name)?) as i128;
             }
         }
         let mut size = place.size;
         if let Some(cut) = &place.cut {
             size -= self.left_out(std::slice::from_ref(cut), &place.name)?;
         }
+        if let Some((within, n, max)) = outside {
+            statements::reached(address, size, within, n, max, &place.name).map_err(Problem::Text)?;
+        }
+        let mut address = address as usize;
         if let Some(slides) = &place.slides {
             address -= self.left_out(&slides.before, &place.name)?;
             size -= self.left_out(&slides.size, &place.name)?;
@@ -2330,7 +2347,7 @@ impl<'a> Machine<'a> {
     fn left_out(&self, cuts: &[Cut], name: &str) -> Result1<usize> {
         let mut all = 0;
         for cut in cuts {
-            let n = statements::occurrences(self.memory.counting(|| self.evaluate(&cut.count))?.to_integer(), cut.max, name).map_err(Problem::Text)?;
+            let n = statements::occurrences(self.memory.counting(|| self.evaluate(&cut.count))?.to_integer(), cut.least, cut.max, cut.is_point, name).map_err(Problem::Text)?;
             all += cut.max as usize * cut.stride - n * (cut.stride - self.left_out(&cut.within, name)?);
         }
         Ok(all)

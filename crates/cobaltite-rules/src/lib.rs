@@ -31,7 +31,7 @@ use std::sync::{Arc, OnceLock};
 pub use file::{check_format, files_read, line_at, Evidence, Known, Problem, RuleError, FORMAT};
 pub use kinds::{ItemKind, Pairs};
 pub use layers::{has_releases, Has, Layers, Named, OfDirective, Origin};
-pub use run::{point_of, Decided, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, NumvalFSign, Objects, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents};
+pub use run::{point_of, Decided, FILE_RULES, IntoWithVarying, POINTS, AdvancingNames, ByValue, DivisionByZero, FirstValue, InitializeDepending, InvalidZoned, ZonedMoves, MissingForUpdate, NotAlone, Objects, OccursCount, Pointers, Precision, ProgramNames, RecordHeader, RecordLengths, Recursion, RestOfArea, ReturnCode, Run, Reports, RunRules, SameArea, Screens, Shown, SizeErrors, Surroundings, VariableContents, NumvalFSign};
 
 /// How a compiler behaves.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -124,6 +124,19 @@ pub struct Rules {
     /// STOP RUN takes an integer literal or an integer item of USAGE DISPLAY, which it stores in RETURN-CODE. RM and
     /// RM"ANSI" of Micro Focus, which take an integer item of any usage, are in [`Settings`](crate::options::Settings).
     pub stop_run_number: Option<bool>,
+    /// What a subscript which is an arithmetic expression can have in it.
+    pub computed_subscripts: Option<ComputedSubscripts>,
+    /// SORT of a table which is in another one and has no subscripts sorts the occurrence which the indexes of the tables around it
+    /// have. Otherwise the subscripts have to be written.
+    pub sort_table_by_indexes: Option<bool>,
+    /// SORT and MERGE of files cannot be in the declaratives nor in a procedure of a SORT or MERGE, and MERGE names a file once.
+    pub restricts_sort_places: Option<bool>,
+    /// The subscripts of an item are checked together: the place has to be within the table, not each subscript within its own limit.
+    pub composite_subscripts: Option<bool>,
+    /// INITIALIZE takes the phrases FILLER, VALUE and DEFAULT.
+    pub initialize_phrases: Option<bool>,
+    /// COLLATING SEQUENCE of SORT and MERGE takes an alphabet which IS EBCDIC.
+    pub sort_by_ebcdic_alphabet: Option<bool>,
     pub run: Run,
     /// What was read for each rule which has a value, by its key.
     pub known: BTreeMap<String, Known>,
@@ -496,6 +509,17 @@ pub enum ImplicitItems {
     AssumedWithMessage,
 }
 
+/// What a subscript which is an arithmetic expression can have in it (`types.computed-subscripts`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ComputedSubscripts {
+    /// There are none, or it is not told what they do: only `+` and `-` with an integer literal.
+    None,
+    /// Any numbers; the final result is truncated.
+    Truncated,
+    /// Only integers; the final result is truncated.
+    OfIntegers,
+}
+
 /// What CALL does with the figurative constant NULL as an argument
 /// (`calls.null-arguments`). The dialects which have no such rule refuse it by their pages.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -550,6 +574,11 @@ pub enum UsageSize {
     CompX,
     /// Packed, without a sign.
     TwoDigitsPerByte,
+    /// COMP-6"2" of Micro Focus (HRCDRHCDIR21): as `TwoDigitsPerByte` without S in the picture, and as COMP-3 with it.
+    PackedBySign,
+    /// COMP-6"1" of Micro Focus: as COMP, with null bytes on the left up to the bytes which RM/COBOL gives the item
+    /// (HRLHLHDRMF01U909 of Enterprise Developer 2.1; compatibility-guide-32 of COBOL for UNIX, HP MPE/iX 5.0).
+    AsComp,
     /// Two bytes for each position of a picture of N, B, / and 0, as USAGE
     /// NCHAR of Micro Focus.
     TwoBytesEach,
