@@ -196,6 +196,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UAR013` | `unspecified.arithmetic.digits-beyond-picture-mf` | unknown | MF | refuse, unguaranteed |
 | `UAR014` | `unspecified.arithmetic.signed-or-spaced-literal-mf` | unknown | MF | refuse |
 | `UAR015` | `unspecified.arithmetic.all-to-number-not-display-mf` | unknown | MF | refuse |
+| `UAR016` | `unspecified.arithmetic.bitwise-signed-operand-mf` | unknown | MF | refuse |
+| `UAR017` | `unspecified.arithmetic.bitwise-not-without-item-mf` | unknown | MF | refuse |
+| `UAR018` | `unspecified.arithmetic.bitwise-decimals-mf` | unknown | MF | refuse |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -214,6 +217,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UCA037` | `unspecified.calls.literal-of-a-program-prototype-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA040` | `unspecified.calls.returning-from-run-time-routine-mf` | undefined | MF | refuse, unguaranteed |
 | `UCA041` | `unspecified.calls.status-of-run-not-comp-5-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA042` | `unspecified.calls.case-inside-double-byte-character-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA044` | `unspecified.calls.overlapping-arguments-of-routine-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -333,6 +338,10 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT059` | `unspecified.data.constant-logical-order-mf` | unknown | MF | refuse |
 | `UDT060` | `unspecified.data.class-of-empty-group-mf` | unknown | MF | refuse |
 | `UDT061` | `unspecified.data.set-zero-with-blanks-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT062` | `unspecified.data.control-literal-ebcdic-mf` | unknown | MF | refuse |
+| `UDT063` | `unspecified.data.empty-control-literal-mf` | unknown | MF | refuse |
+| `UDT064` | `unspecified.data.octal-literal-mf` | unknown | MF | refuse |
+| `UDT065` | `unspecified.data.static-in-copies-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -358,6 +367,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UFI038` | `unspecified.files.read-next-before-first-record` | unknown | MF | refuse, unguaranteed |
 | `UFI039` | `unspecified.files.hostfd-file-not-open` | unknown | MF | refuse, unguaranteed |
 | `UFI040` | `unspecified.files.hostfd-after-open` | unknown | MF | refuse, unguaranteed |
+| `UFI052` | `unspecified.files.external-advancing-in-one-program` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -659,7 +669,7 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UCA020`: `RETURNING ADDRESS OF` with 1024: an address comes back in the system area (HRLHLHPDF804), which 1024 does not use. No level accepts it.
   - `UCA021`: 1024 between a program and the run-time system: a `CALL` of a routine for unit tests, DL/I, Pro*COBOL, OpenTP1 or the MQI or of `X"AF"`, `INVOKE` with `RETURNING`, and a method, a program for CICS or one which an entryCallback calls with `RETURNING` in its header. Of all routines the page of 12.0 names only the XML Extensions and those compatible with RM/COBOL (iik1742952253329); sjz1742952238557 adds that `CALL "SYSTEM"` is compatible with RM/COBOL only with 1024. No level accepts it.
   - A `CALL` by a literal is refused before the run, one of a name in an item or of a pointer where it is executed. Java refuses every program with the convention 1024.
-- `UCA022` (MF): an item after `RETURNING` or `GIVING` of a `CALL` with the standard call convention which is not a number and is larger than the system area, 4 bytes, or 8 with addresses of 8 bytes. The system "may" become "catastrophically corrupt" then (HRLHLHDPF602), so no level accepts it. It is refused before the run, whatever the `CALL` calls. What runs is in [execution.md](dialects/compatibility/execution.md#by-value-and-returning); the search is in [evidence](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26).
+- `UCA022` (MF): an item after `RETURNING` or `GIVING` of a `CALL` with the standard call convention which is not a number and is larger than the system area, 4 bytes, or 8 with addresses of 8 bytes. The system "may" become "catastrophically corrupt" then (HRLHLHDPF602), so no level accepts it. It is refused before the run, whatever the `CALL` calls. A part whose length is known only at the `CALL`, as `T(J:N)`, is refused there, before the program is entered; without such a program `ON EXCEPTION` is executed and nothing is refused. What runs is in [execution.md](dialects/compatibility/execution.md#by-value-and-returning); the search is in [evidence](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26).
 - `UCA030` to `UCA037` (MF): call prototypes. What runs is in [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus); the search is in [evidence](evidence/README.md#mf-prototypes). They are decided before anything runs, but for `UCA036` with an item, whose value is known where the `CALL` is executed. `measured` refuses, as no source may be measured for MF. With `unguaranteed`, with a warning:
   - `UCA030`, a `CALL` which does not fit its prototype (HRLHLHDPF602, HRLHLHCPRO01U905), or has none with `PROTOTYPE"REQUIRED"` (HRCDRHCDIR7K): it is executed as it is written, and takes nothing from the prototype. With `PROTOTYPE"SEVERE"` it is refused at every level.
   - `UCA031`, a program or an `ENTRY` of the source which is not described as its call prototype or program prototype: they are not compared; the `CALL` follows the prototype.
@@ -678,6 +688,10 @@ The points in the registry now, with the levels that can accept them. A test kee
   - It counts for an item with the size of the status: `COMP`, `COMP-3`, `DISPLAY`, `COMP-X`, floating point, text, a group or a part of an item, and `COMP-5` with decimals or `P` in the `PICTURE`. A pointer or an address, which no `MOVE` sends to a number, is refused at every level.
   - Refused by default. A program which is only called gives the item back, and no point is asked. The remedies are in the [user guide](using/status.md).
   - `unguaranteed` gives the system what a `MOVE` of the item to a `COMP-5` item gives, with a warning. Compiled programs and Java do the same.
+- `UCA042` (MF): `CBL_TOUPPER` or `CBL_TOLOWER` over a character of two bytes whose second byte is a letter of ASCII which the routine changes, as in "ア", X"8341" of Shift_JIS. The page of `C$TOUPPER`, which calls these routines, tells that only characters up to 128 are translated (BKPPPPLIBRS092); of characters of two bytes no page tells (HRCLRHCALL53, HRCLRHCALL52). The search is in [evidence](evidence/micro-focus.md#mf-library-text-logic).
+  - Refused by default at the `CALL`, with nothing changed. Any other byte above 127 is no point: it stays, and the letters around it change. With no encoding, or UTF-8, nothing tells where a character begins: in bytes which are not UTF-8 each letter which would change behind a byte above 127 is this point.
+  - `unguaranteed` leaves the character of two bytes as it is, with a warning. Compiled programs and Java do the same.
+- `UCA044` (MF): two arguments of a logic routine, `X"F4"` or `X"F5"` which overlap without being the same storage. No page tells what a byte is which the routine changed before it reads it. `unguaranteed` goes byte by byte from the left.
 - `UCI001` to `UCI052` (CICS): no level accepts them, as no source may be measured for CICS and none has a recorded choice. The search of each is in [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles).
   - The places found while running decide without the policy of the program, which gives the same refusal at every level; those found when lowering (`UCI051`, `UCI052`) use it.
   - With `--unspecified unguaranteed` (or `measured`) a CICS point still refuses: a place found while running gives the text of level `refuse`, one found when lowering says that the level was asked but no choice is recorded (or no source may be measured), and both end with "no level accepts it" (`cics_points_are_refused_at_every_level`).
@@ -727,6 +741,10 @@ The points in the registry now, with the levels that can accept them. A test kee
   - `UAR014`: whether digits with a sign or with spaces (`"-5"`, `" 12"`) represent an integer. HRLHLHPDFA02 moves zero where a literal does not, and an unsigned integer where it does. Write a numeric literal.
   - `UAR015`: how often `ALL` is repeated for a number which is not of USAGE DISPLAY or NATIONAL, as `COMP-3`: HRLHLHCLANU014F004 counts "character positions". Refused where the result depends on that count: `ALL "0"` is zero for each. Write the number.
   - Test: `arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-280, NUM-281, NUM-284, NUM-302, NUM-303, NUM-310, NUM-320, NUM-326).
+- `UAR016` to `UAR018` (MF): operands of `B-AND`, `B-OR`, `B-XOR` and `B-NOT` whose bits no page tells ([evidence](evidence/micro-focus.md#mf-bitwise-operands)). None has a value to take, so every level refuses them. What to do: [the user guide](using/bitwise.md).
+  - `UAR016`: an item with a sign, or a negative number (HRLHLPDF603S002). Refused before the run; an operand which is computed is refused at the statement, when it is below zero.
+  - `UAR017`: `B-NOT` of a literal or of an arithmetic result, and `B-OR` or `B-XOR` with a literal which is larger than the items; a computed operand is refused at the statement, when it is larger than the largest item used (with `B-AND`, when the result is). `UAR018`: an operand which may have decimals or has `P` in its picture. Refused before the run.
+  - Tests: `arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-348, NUM-351, NUM-352, NUM-353, NUM-356, NUM-357, NUM-361, NUM-364, NUM-365, NUM-366, NUM-367) and `bitwise_operands_no_page_tells_uar016_uar017_uar018_hrlhlpdf603s002` (`crates/cobaltite-interp/tests/micro_focus.rs`).
 - `UAR002` to `UAR007` and `UAR012` (MF): places of arithmetic and DISPLAY whose result no page of Visual COBOL tells. None has a value to take, so every level refuses them, when the program is lowered, before anything runs; `measured` refuses, as no source may be measured for MF.
   - `UAR002`: DISPLAY of a numeric literal with a sign or decimal places (HRLHLHPDF402, HRLHLHCLANU014F002).
   - `UAR003`: COMP-2 with COMP2"DECIMAL" and SIGN"VAX" (GUID-01D331BD; 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3).
@@ -784,6 +802,15 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UDT061` (MF): what `SET` condition-name `TO TRUE` gives to a numeric-edited item with `BLANK WHEN ZERO` if the value is the numeric literal 0. A numeric literal is as if it were moved, which gives spaces, and `BLANK WHEN ZERO` does not count for a `VALUE` (HRLHLHPDF40R) ([evidence](evidence/micro-focus.md#mf-set-zero-with-blanks)).
   - Refused by default before the program runs. `measured` refuses, as no source may be measured for MF.
   - `unguaranteed` moves the literal, which gives spaces, with a warning.
+- `UDT062` (MF): which characters the escape sequences of a control literal are with `CHARSET"EBCDIC"`. The page gives each the code it has in ASCII and names no other character set (8kfo6_Dgq24rHRNIhKKfRg) ([evidence](evidence/micro-focus.md#mf-control-literals)).
+- `UDT063` (MF): what the empty control literal `c""` stands for. The page has "a string of alphanumeric characters" there and gives no least length (8kfo6_Dgq24rHRNIhKKfRg).
+- `UDT064` (MF): whether native COBOL has the octal literal `o"52"`. Only pages on managed COBOL have it (Nskd_n6eAYpo1iRdMHiGag, GUID-B2EFD991); the page of numeric literals does not (HRLHLHCLANU014F002) ([evidence](evidence/micro-focus.md#mf-octal-literals)).
+  - All three are refused at every level, before the program runs, as no value is recorded. `h"2a"` is the number of `o"52"`.
+- `UDT065` (MF): whether `STATIC` on an item makes one item for all where each object or each call has a copy of its own ([evidence](evidence/micro-focus.md#mf-static-in-copies)). The pages have `STATIC` only on data directly below `CLASS-ID`.
+  - The places: the `OBJECT-STORAGE SECTION` of `OBJECT`, and its `WORKING-STORAGE` with `OOCTRL(+W)` (HRLHLHPDF305); the `LOCAL-STORAGE SECTION` of a program or method, and the `WORKING-STORAGE` of a method with `OOCTRL(+W)` (HRLHLHPDF306); the `WORKING-STORAGE` of a program with `INITIAL`, or contained in one (HRLHLHPDFX02).
+  - Refused by default before anything runs, at the item. `measured` refuses, as no source may be measured for MF.
+  - `unguaranteed` lets each object or call keep its copy, as without the word, with a warning.
+  - What to write instead: [the user guide](using/methods.md#static-on-an-item).
 - `UNC020` (MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
@@ -867,6 +894,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 - `UFI039` (MF): an item of the record area of a file compiled with `HOSTFD` used while the file is not open. The page tells that access before `OPEN` or after `CLOSE` "may" give COBRT203 or COBRT114 (HRCDRHCDIR8S, HRERRHRERR4D, 2B), which name a record area which is not there only among their possible causes, and no page tells that the error always comes. Refused by default before the statement; `unguaranteed` uses the area as without `HOSTFD`. `READ`, `WRITE` and the other statements for a file which is not open keep their status 47, 48 or 49. See [evidence](evidence/micro-focus.md#mf-entcobol-directives) and [the guide](using/input/README.md#record-areas-of-files-while-open-micro-focus).
 - `UFI040` (MF): bytes of the record area of a file compiled with `HOSTFD` used which nothing has filled since a successful `OPEN`. No page tells what the area holds after `OPEN` (HRCDRHCDIR8S). Refused by default before the statement; `unguaranteed` uses the bytes as they are, as without `HOSTFD`. `INITIALIZE` leaves `FILLER` bytes unfilled. See the same two places. Tests: `area_outside_open_is_ufi039_hrcdrhcdir8s`, `area_after_open_is_ufi040_hrcdrhcdir8s`, `what_other_statements_read_is_ufi040_hrcdrhcdir8s`, `what_allocate_and_free_read_is_ufi040_hrcdrhcdir8s`, `what_set_reads_is_ufi040_hrcdrhcdir8s`, `external_and_same_record_area_are_not_affected_hrcdrhcdir8s`, `statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`, `initialize_leaves_filler_undefined_hrcdrhcdir8s` and `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s` of `cobaltite-interp` and `cobaltite-java`.
   - Tests: `letter_case_of_the_name_ufi016_hrcdrhcdir1e`, `hyphens_with_external_ufi017_hrlhlhpdf209` and `extensions_which_no_page_tells_ufi018_hrcdrhcdir58` of `cobaltite-interp` (each at the default and at `unguaranteed`), `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58` of `cobaltite-rules`, `assign_printer_unspecified_ufi016_hrcdrhcdir1e` of `cobaltite-java`.
+- `UFI052` (MF): a `WRITE` without `ADVANCING` to an `EXTERNAL` record sequential file which another program of the run unit writes with `ADVANCING`. No page forbids it, and none tells what is written: only names and record sizes have to agree (HRLHLHPDF409), and what a `WRITE` without the phrase does is told for a line sequential file and a list device only (HRLHLHPDFC0E). Refused by default at the `WRITE`, by Java before the run. `unguaranteed` writes the record as with `AFTER ADVANCING 1 LINE`. A file with `ASSIGN TO PRINTER` is no such point. Tests: `external-advancing-mf`, `external-advancing-level-mf` and `external-advancing-printer-mf` of `apps/cobaltite-cli/tests/compile`, `external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e` of `cobaltite-java`.
 - `UFI026` (MF): the name of the file of an `ASSIGN` clause whose name is qualified, as `ASSIGN TO PRINTER N OF G`, with `ASSIGN"EXTERNAL"` (HRCDRHCDIR1D). The name is then an external-file-reference, a COBOL word (BKFHFHNAMES006), and no page tells what a qualifier does with it. No level accepts it. See [evidence](evidence/README.md#mf-assign-qualified-external). Test: `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209` of `cobaltite-interp`.
 - `UFI027` (MF): `ASSIGN TO` a word without `EXTERNAL` and `ASSIGN"EXTERNAL"`, which the program neither declares nor has anywhere else, in versions other than 2.3 Update 1, 2.3 Update 2 and 6.0. The word is an item which the program never sets (HRLHLHPDF209, BKFHFHNAMES005), and no page tells what `OPEN` does then. Refused by default before anything runs. `unguaranteed` opens the file of the word as it is written. What to write instead: [ASSIGN](using/input/README.md#assign). See [execution.md](dialects/compatibility/execution.md) and [evidence](evidence/README.md#mf-assign-undeclared-word). Test: `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209` of `cobaltite-interp`.
 - `UFI029` (MF): `ASSIGN TO KEYBOARD` or `DISPLAY` with the name of a file in Object COBOL 4.1 and Server Express 2.0 to 5.1 (levels 10 and 11 too). The chapter on devices makes the file line sequential (prdevc), and the language reference ignores the word (lrpdf2, lhpdf209). Refused by default; `unguaranteed` makes it line sequential. Not asked where the file is line sequential in any case, nor in other versions, where the word is ignored. See [evidence](evidence/README.md#mf-assign-console-with-name). Test: `keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209` of `cobaltite-interp`.
@@ -1413,11 +1441,11 @@ The three must do the same at every level.
 | Prefix | Rows | Classes | Measured source |
 |---|---|---|---|
 | `URR` | 52 | 4 undefined, 9 unspecified, 39 unknown | GC values for `ISO1985` only |
-| `UAR` | 12 | 4 undefined, 8 unknown | none |
-| `UDT` | 60 | 6 undefined, 54 unknown | 3 GnuCOBOL |
+| `UAR` | 15 | 4 undefined, 11 unknown | none |
+| `UDT` | 64 | 6 undefined, 58 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
-| `UFI` | 39 | 6 undefined, 33 unknown | 1 GnuCOBOL |
-| `UCA` | 32 | 5 undefined, 1 unspecified, 26 unknown | none |
+| `UFI` | 40 | 6 undefined, 34 unknown | 1 GnuCOBOL |
+| `UCA` | 35 | 5 undefined, 1 unspecified, 29 unknown | none |
 | `UCB` | 15 | 15 unknown | none |
 | `UDI` | 76 | 5 undefined, 71 unknown | none |
 | `USC` | 47 | 47 unknown | 14 GnuCOBOL |

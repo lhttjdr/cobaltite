@@ -367,6 +367,52 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 表 `cics` 给出 `EXEC CICS` 所提供的内容：文件、队列、来自终端的内容等。见 [cics.md](../../execution/cics.md)。
 
+程序取消自己的异常终止出口之后又执行 `HANDLE ABEND RESET` 时，下一次异常终止转到该出口，任务不会因此结束。`RESET` 重新激活被 `HANDLE ABEND CANCEL` 取消的出口，或因异常终止已转到那里而被 CICS 停用的出口（SC34-7402-00 第 315 页）。如果出口必须保持停用，就不要写 `RESET`：下面的程序显示 `exit after LATE`，去掉 `RESET` 则以 `the task ends with the abend LATE` 结束。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. RESETS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CODE-OF-ABEND PIC X(4).
+PROCEDURE DIVISION.
+    EXEC CICS HANDLE ABEND LABEL(ABEND-EXIT) END-EXEC
+    EXEC CICS HANDLE ABEND CANCEL END-EXEC
+    EXEC CICS HANDLE ABEND RESET END-EXEC
+    EXEC CICS ABEND ABCODE('LATE') END-EXEC
+    GOBACK.
+ABEND-EXIT.
+    EXEC CICS ASSIGN ABCODE(CODE-OF-ABEND) END-EXEC
+    DISPLAY 'exit after ' CODE-OF-ABEND
+    GOBACK.
+```
+
+`HANDLE ABEND PROGRAM` 指定的程序也是如此：它执行 `RESET` 之后，下一次异常终止会重新启动它，WORKING-STORAGE 是新的（SC34-7401-00 第 372 页）。因此这种程序只应在某个条件下执行 `RESET`，例如下面按异常终止码判断，否则会无休止地运行。下面的程序显示 `cleanup after ORD1` 和 `cleanup after CLN1`；去掉 `RESET` 则以 `the task ends with the abend CLN1` 结束。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ORDERS.
+PROCEDURE DIVISION.
+    EXEC CICS HANDLE ABEND PROGRAM('CLEANUP') END-EXEC
+    EXEC CICS ABEND ABCODE('ORD1') END-EXEC
+    GOBACK.
+END PROGRAM ORDERS.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. CLEANUP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CODE-OF-ABEND PIC X(4).
+PROCEDURE DIVISION.
+    EXEC CICS ASSIGN ABCODE(CODE-OF-ABEND) END-EXEC
+    DISPLAY 'cleanup after ' CODE-OF-ABEND
+    IF CODE-OF-ABEND = 'ORD1'
+        EXEC CICS HANDLE ABEND RESET END-EXEC
+        EXEC CICS ABEND ABCODE('CLN1') END-EXEC
+    END-IF
+    EXEC CICS RETURN END-EXEC.
+END PROGRAM CLEANUP.
+```
+
 ## IMS
 
 表 `ims` 给出 DL/I 提供给 `EXEC DLI`、`CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'` 的内容：PCB、数据库及其段和记录，以及输入消息。见 [dli.md](../../execution/dli.md)。PCB 就是程序的参数，所以这样的描述没有 `parameters` 或 `parm`。
@@ -1150,6 +1196,8 @@ unspecified = { rules = { UFI038 = "unguaranteed" } }
 给定源程序中的程序会被执行。对其他程序的每个条目对应它的一次调用，按文件中的顺序。使用 `repeat = true` 时，它适用于从那时起的所有调用。
 
 `sets` 包含调用方程序的数据项，或外层程序的 `GLOBAL` 数据项。它们必须在调用方 `BY REFERENCE` 传递的内容之中。不在 `sets` 中的内容保持其值。`return-code` 放入 `RETURN-CODE`；没有它时为 0，与不设置它的程序相同。如果 `CALL` 带有指定数据项的 `RETURNING`，则 `returning` 给出该数据项的值，并且没有 `return-code`，因为此时不设置 `RETURN-CODE`。使用 `missing = true` 时程序无法被调用，与 `ON EXCEPTION` 的情形相同。
+
+按编号调用的编译器库例程按源程序中的写法写编号，数字用大写：`program = 'X"91"'`。何时需要回答，见[编译器库的例程](../library-routines.md)。
 
 ## 消息
 

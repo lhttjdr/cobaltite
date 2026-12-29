@@ -75,6 +75,7 @@ impl Lowerer<'_> {
                     }
                     let subscripts = node.children_named("subscript");
                     let Some(name) = node.child_named("dataName") else { return unsupported(&node) };
+                    self.modified_member(&name, &modifier)?;
                     return Ok(Name { node: name, subscripts, modifier });
                 }
                 // [MF] Qualification format 5 with subscripts, which the analysis has resolved to
@@ -82,10 +83,16 @@ impl Lowerer<'_> {
                 // (cobaltite_semantics::high_low_names). Otherwise managed COBOL.
                 "managedExpression" => {
                     let names = cobaltite_semantics::high_low_names(&node).filter(|n| self.outcome(&n[n.len() - 1].0).is_some());
+                    // `SELF::N` and `TYPE C::N`, whose last name is resolved to data; otherwise a method or property.
+                    let names = names.or_else(|| {
+                        let is_data = |n: &Tree| matches!(self.outcome(n), Some(cobaltite_semantics::Outcome::Resolved(_)));
+                        cobaltite_semantics::member_names(&node).filter(|n| n.last().is_some_and(|(last, _)| is_data(last)))
+                    });
                     let Some(names) = names else { return unsupported(&node) };
                     let last = names[names.len() - 1].0.clone();
                     let subscripts = names.into_iter().flat_map(|(_, s)| s).collect();
                     let modifier = cobaltite_semantics::high_low_modifier(&node).or(modifier);
+                    self.modified_member(&last, &modifier)?;
                     return Ok(Name { node: last, subscripts, modifier });
                 }
                 // [MF] Pointer Dereferencing: the name of an item of the TYPEDEF, or for DATA the
@@ -153,6 +160,9 @@ impl Lowerer<'_> {
         let name = self.name(node)?;
         if name.modifier.is_some() {
             return unsupported(node);
+        }
+        if self.is_member(&name.node) {
+            return error(node, format!("not supported: the condition-name {} after SELF or the name of a class, which no page shows: write it without", upper(&name.node)));
         }
         let Some((_, there)) = self.around(program) else { return unsupported(node) };
         let definition = Definition::Item(there.program.conditions[condition].item);
@@ -563,15 +573,27 @@ impl Lowerer<'_> {
                 _ => error(node, format!("not supported: the literal {text}")),
             };
         }
+        // [MF] A control literal, of 12.0 (8kfo6_Dgq24rHRNIhKKfRg).
+        if let Some(quoted) = text.strip_prefix(['C', 'c']).filter(|q| is_micro_focus && q.starts_with(['"', '\''])) {
+            return match cobaltite_semantics::control_literal(quoted) {
+                Ok(t) => match cobaltite_semantics::control_literal_refused(text, &t, &self.program.settings.rules) {
+                    Some(why) => error(node, why),
+                    None => Ok(Operand::Text(self.alphanumeric_bytes_of(&t, node)?)),
+                },
+                Err(why) => error(node, format!("{text} is no control literal: {why}")),
+            };
+        }
+        // [MF] Octal only on the pages which compare managed COBOL with C# and Java; the pages on literals have none.
+        if is_micro_focus && upper.strip_prefix('O').and_then(unquoted).is_some() {
+            return error(node, cobaltite_semantics::octal_literal_refused(text, &self.program.settings.rules));
+        }
         // With ACU H"..." is the same, "a character literal" (GUID-E09B1605, "文字リテラル").
         let hex = upper.strip_prefix('X').or_else(|| upper.strip_prefix('H').filter(|_| self.program.settings.acu));
         if let Some(hex) = hex.and_then(unquoted).flatten() {
-            let digits: Option<Vec<u8>> = hex.chars().map(|c| c.to_digit(16).map(|d| d as u8)).collect();
-            return match digits {
-                Some(d) if !d.is_empty() && d.len() % 2 == 0 => {
-                    Ok(Operand::Text(d.chunks(2).map(|x| x[0] << 4 | x[1]).collect()))
-                }
-                _ => error(node, format!("{text} is not a hexadecimal literal")),
+            let odd = cobaltite_semantics::OddDigits::of(&self.program.settings);
+            return match cobaltite_semantics::hexadecimal_bytes(&hex, odd) {
+                Some(bytes) => Ok(Operand::Text(bytes)),
+                None => error(node, format!("{text} is not a hexadecimal literal")),
             };
         }
         // [MF] "hexadecimal binary values can be attributed to numeric literals by expressing
@@ -961,7 +983,12 @@ impl Lowerer<'_> {
                 }
                 Ok(out)
             }
+            "bitwiseInclusiveDisjunction" => self.bitwise(node, BitOperator::Or),
+            "bitwiseExclusiveDisjunction" => self.bitwise(node, BitOperator::ExclusiveOr),
+            "bitwiseConjunction" => self.bitwise(node, BitOperator::And),
             "base" => match nodes(node).as_slice() {
+                [sign, atom] if sign.is_node_named("bNOT") => self.bitwise_not(node, atom),
+                [_, atom] if crate::bitwise::is_not(atom) => self.two_unary(node),
                 [sign, atom] if sign.is_node_named("neg") => Ok(Expression::Negate(Box::new(self.raw(atom)?))),
                 [sign, atom] if sign.is_node_named("pos") => self.raw(atom),
                 _ => unsupported(node),

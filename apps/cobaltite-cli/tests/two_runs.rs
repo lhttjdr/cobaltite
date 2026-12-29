@@ -2209,6 +2209,13 @@ fn a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26
             let varying = opening("", organization, "OUTPUT", writes).replace("FD F.", "FD F RECORDING MODE V.");
             let (code, out, told, errors) = ran("varying", &varying);
             assert_eq!((code, out.as_str(), told), (Some(0), "9/007\n", 0), "{what}, varying: {errors}");
+            // FDCLEAR clears the record area after the status 9/007 too: our reading of HRLHLHPDFC0E and HRCDRHCDIR35.
+            if organization == "SEQUENTIAL" {
+                let clears = format!("$SET FDCLEAR\n{}", opening("", organization, "OUTPUT", "MOVE '003new' TO R WRITE R PERFORM TELL DISPLAY '[' R(1:6) ']'").trim_start());
+                let long = clears.replace(" 02 V PIC X(3).", " 02 V PIC X(9000).");
+                let (code, out, _, errors) = ran("clears", &long);
+                assert_eq!((code, out), (Some(0), format!("00\n{}\n[      ]\n00\n", full(dialect))), "{what}, FDCLEAR: {errors}");
+            }
             fs::write(folder.join("given"), "003new").unwrap();
             let (code, out, told, errors) = ran("gives", &giving(organization));
             assert_eq!((code, out.as_str(), told), (Some(3), "", 1), "{what}, GIVING: {errors}");

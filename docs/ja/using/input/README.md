@@ -367,6 +367,52 @@ Micro Focus の `CHARSET"EBCDIC"` では、テキストと数値はすべての�
 
 テーブル `cics` には、`EXEC CICS` が与えるもの（ファイル、キュー、端末からの入力など）を書きます。[cics.md](../../execution/cics.md) を参照してください。
 
+自分のアベンド出口を取り消したあとで `HANDLE ABEND RESET` を実行するプログラムでは、次のアベンドはその出口に行き、タスクはそのアベンドで終了しません。`RESET` は、`HANDLE ABEND CANCEL` で取り消された出口、またはアベンドがそこに行ったため CICS が無効にした出口を、再び有効にします（SC34-7402-00 の 315 ページ）。出口を無効のままにするには `RESET` を書きません。次のプログラムは `exit after LATE` を表示し、`RESET` がなければ `the task ends with the abend LATE` で終了します。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. RESETS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CODE-OF-ABEND PIC X(4).
+PROCEDURE DIVISION.
+    EXEC CICS HANDLE ABEND LABEL(ABEND-EXIT) END-EXEC
+    EXEC CICS HANDLE ABEND CANCEL END-EXEC
+    EXEC CICS HANDLE ABEND RESET END-EXEC
+    EXEC CICS ABEND ABCODE('LATE') END-EXEC
+    GOBACK.
+ABEND-EXIT.
+    EXEC CICS ASSIGN ABCODE(CODE-OF-ABEND) END-EXEC
+    DISPLAY 'exit after ' CODE-OF-ABEND
+    GOBACK.
+```
+
+`HANDLE ABEND PROGRAM` で指定したプログラムでも同じです。そのプログラムが `RESET` を実行すると、次のアベンドで、新しい WORKING-STORAGE で再び開始されます（SC34-7401-00 の 372 ページ）。そのため `RESET` は、次の例のアベンドコードのように、条件を付けて実行してください。そうしないと終わりなく実行されます。次のプログラムは `cleanup after ORD1` と `cleanup after CLN1` を表示し、`RESET` がなければ `the task ends with the abend CLN1` で終了します。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ORDERS.
+PROCEDURE DIVISION.
+    EXEC CICS HANDLE ABEND PROGRAM('CLEANUP') END-EXEC
+    EXEC CICS ABEND ABCODE('ORD1') END-EXEC
+    GOBACK.
+END PROGRAM ORDERS.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. CLEANUP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CODE-OF-ABEND PIC X(4).
+PROCEDURE DIVISION.
+    EXEC CICS ASSIGN ABCODE(CODE-OF-ABEND) END-EXEC
+    DISPLAY 'cleanup after ' CODE-OF-ABEND
+    IF CODE-OF-ABEND = 'ORD1'
+        EXEC CICS HANDLE ABEND RESET END-EXEC
+        EXEC CICS ABEND ABCODE('CLN1') END-EXEC
+    END-IF
+    EXEC CICS RETURN END-EXEC.
+END PROGRAM CLEANUP.
+```
+
 ## IMS
 
 テーブル `ims` には、DL/I が `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` に与えるものを書きます：PCB、セグメントとレコードを持つデータベース、入力メッセージです。[dli.md](../../execution/dli.md) を参照してください。PCB はプログラムのパラメータなので、このような記述には `parameters` も `parm` もありません。
@@ -1150,6 +1196,8 @@ unspecified = { rules = { UFI038 = "unguaranteed" } }
 与えられたソースの中にあるプログラムは実行されます。それ以外のプログラムに対する各エントリは、そのプログラムの 1 回の呼び出しに対応し、ファイル中の順に使われます。`repeat = true` の場合は、それ以降のすべての呼び出しに対応します。
 
 `sets` には、呼び出す側のプログラムのデータ項目、またはそれを囲むプログラムの `GLOBAL` なデータ項目を書きます。それらは `BY REFERENCE` で渡すものの中になければなりません。`sets` にないものは値を保ちます。`return-code` は `RETURN-CODE` に入ります。書かれていなければ、`RETURN-CODE` を設定しないプログラムと同じく 0 です。`CALL` がデータ項目付きの `RETURNING` を持つ場合、`returning` にその値を書き、`return-code` は書きません。そのとき `RETURN-CODE` は設定されないからです。`missing = true` の場合、`ON EXCEPTION` の場合と同じく、そのプログラムは呼び出せません。
+
+番号で呼ぶコンパイラのライブラリのルーチンには、ソースと同じ形で番号を書きます。数字は大文字です：`program = 'X"91"'`。答えが必要な場合は[コンパイラのライブラリのルーチン](../library-routines.md)にあります。
 
 ## メッセージ
 

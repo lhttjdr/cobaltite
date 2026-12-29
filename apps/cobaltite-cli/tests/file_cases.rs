@@ -401,6 +401,36 @@ fn older_indexed_files_of_java() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// Names which COPY PREFIXING, SUFFIXING and JOINING make, changed by REPLACE LEADING and TRAILING in the same program, cut
+/// before and behind the length of the name in the copybook (HRLHLHCOMP02): the program runs in the three ways.
+#[test]
+fn changed_names_of_copy_hrlhlhcomp02() {
+    let source = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. NAMES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       REPLACE LEADING ==LONGPREFA== BY ==XA==
+               LEADING ==S== BY ==T==
+               TRAILING ==-JJ== BY ==-KK==.
+       COPY \"BOOK1.CPY\" PREFIXING LONGPREF.
+       COPY \"BOOK2.CPY\" JOINING JJ AS SUFFIX.
+       COPY \"BOOK3.CPY\" SUFFIXING SUF.
+       REPLACE OFF.
+       PROCEDURE DIVISION.
+           MOVE \"p\" TO XAB. MOVE \"j\" TO GH-KK. MOVE \"s\" TO TFSUF.
+           DISPLAY XAB GH-KK TFSUF.
+           STOP RUN.
+";
+    let book = |name: &str| format!("       01 {name} PIC X.\n");
+    let books = [book("AB"), book("GH"), book("SF")];
+    let files = [("BOOK1.CPY", books[0].as_bytes()), ("BOOK2.CPY", books[1].as_bytes()), ("BOOK3.CPY", books[2].as_bytes())];
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("changed-names-{}", std::process::id()));
+    for (o, _) in in_the_ways(&work, "names.cbl", source, &["--dialect", "MF", "--preprocess", "-I", "."], &files) {
+        assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == "pjs", "{}", shown(&o));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// `docs/using/read-into.md`: the results of its program with RECORD VARYING, now and with the rule file there, for each dialect
 /// it names (Enterprise COBOL 6.5 READ; X3.23-1985 VII-45; HRLHLHPDFB04).
 #[test]

@@ -2,7 +2,7 @@
 id: T0964
 title: Micro Focus - registered points which vendor examples settle or narrow
 short: MF 示例已说明的未定点
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 6
@@ -11,7 +11,7 @@ worktree:
 branch:
 depends: []
 claims: [crates/cobaltite-rules/unspecified]
-progress: 0
+progress: 60
 batch: 294
 ---
 
@@ -21,9 +21,64 @@ OLDCOPY (UDI031, HRLHLHEXAM06); 32767 + 1 in S9(4) COMP-1 of RM source gives -32
 
 ## Log
 
+- 2026-12-29 08:43 manual-researcher: reading of the registered points (table only, no code).
+- 2026-12-29 08:59 manual-researcher: table written under Result; 1517 pages of VC 12.0 added to reference/.
+
 ## Time
 
+- 2026-12-29 08:43 → 08:59 manual-researcher
+
 ## Result
+
+**Counts** (batch293, 319 points of scope MF or RM): settled 14 (6 by manuals, 8 of the class library by the 1996 source), narrowed 31 (19 and 12), skipped 54 (batch 294: files, JSON, ACCEPT, library routines, giving and returning, locking and file tuners), still open 220. The open ones are of two kinds: compared with the 12.0 page without an answer (directives, OpenESQL, DISPLAY, XML, calls, USE, VALUE, USAGE), or not read again because no ordinary program meets them (bit data, BASIS, the window syntax, convention 1024, RM/COBOL, run-time tuners, SymbolTable and Filename).
+IDs without an edition are Visual COBOL 12.0. "Today" is the older main binary; try the newest build first.
+
+### Settled, with a refusal of valid programs today (in this order)
+
+| Point | Page | What the program should do | Who is hit |
+|---|---|---|---|
+| UAR012 | Returned Values of SQRT qah1742952186436, MEAN smh1742952184402, LOG ylg1742952184056, ANNUITY mks1742952180891 and 17 more: "Floating-point format is used for numeric non-integer results"; the same words in 21 pages of ED 2.1, VC 11.0, SX 5.1 WP2 and NX 5.1 WP1 (lhpdf702 and later), and in OC 4.1 and SX 2.0 | Give the result as a floating-point number, not one of 40 digits; an integer result stays exact. Storing it follows UAR001. Not told: single or double precision (double is the reading), and EXP, whose page lacks the sentence. MEAN is "defined as the sum ... divided by the number". The registry says that no page tells it: correct `searched` | Every program with FUNCTION SQRT, MEAN, LOG, SIN, ANNUITY and the like; refused before the run at every level |
+| UXJ001 | XMLPARSE acp1742952205058 and XML PARSE gla1742952204957: "When XMLPARSE"XMLSS" is set or when running under .NET COBOL, XML entities are converted to the single character ... generating a single event"; VC 11.0 in English (6j9vftl~HW1NQE2_I_161A) also has "or" (JVM) | One CONTENT-CHARACTERS (or attribute) event with the character in the text. The Japanese pages of 3.0 to 11.0 have "and": the later English page wins; for levels before 11.0 decide whether the point stays | XML PARSE of any document with `&amp;`, `&lt;` or `&apos;` with the default XMLSS |
+| USQ081 | Indicator Variables vid1742952468034: "the warning flag sqlwarn1 ... is set and the indicator variable is set to the size of the data contained in the database"; the same in dbhost.htm of SX 5.1 WP2, NX 3.0 to 5.1, SX 2.0 | Indicator = length of the value in the column. Not told: characters or bytes for other than ASCII, and a length above 32767 | OpenESQL programs which read a longer column into PIC X with an indicator |
+| USQ085 | SELECT INTO ahi1742952516498 ("more rows ... than the statement in the application is able to accept") and Host Arrays lld1742952467952 ("returns the number of rows defined in the array, and an SQLCODE message is issued") | Fill the tables; SQLCODE +1, SQLSTATE 21000, SQLWARN4 W; CHECKSINGLETON -811, NOCHECKSINGLETON 0 / 00000 / space, ANSI92ENTRY -1 | SELECT INTO host tables with more rows than elements |
+| UDI031 | COPY cmh1742952254017 (OLDCOPY: "the data-name preceding the COPY statement replaces the corresponding data-name in the text-name") and the example zzo1742953059363; HRLHLHEXAM06 of ED 2.1 to 11.0 | `01 PRODUCT-CODE COPY COPYPROD.` gives 01 PRODUCT-CODE with the items below PROD-CD; PROD-CD is not known | Old OS/VS sources with the directive OLDCOPY |
+| UDI077 | DISPSIGN gwe1742953112886: SEP "always formatted with a leading separate sign"; ROCKET "leading or trailing ..., depending on the data definition" | SEP: the sign in front, also for SIGN TRAILING SEPARATE. The words of the Cumulative Changes (p. 28) fit ROCKET | Programs with DISPSIGN"SEP"; few |
+
+### Settled by the class-library source of 1996 (Personal COBOL 1.1; pages and expected results in examples/micro-focus.tsv)
+
+UOO011 (the new handler replaces the old), UOO029 (identity of intrinsic data compares bytes), UOO070 (first byte set, the rest kept), UOO080 (exception 12), UOO083 (exception 10), UOO086 (0, or the end), UOO116 (size of an object reference), UOO130 (a CharacterArray of size 0). Who: OO COBOL with these methods. Evidence only where SE 4.0 SP2 is silent.
+
+### Narrowed
+
+| Point | Page | What is told, what stays open | Who is hit |
+|---|---|---|---|
+| UXJ016 | ing1742952209674: COMP-1 as PICTURE -9.9(8)E+99, COMP-2 -9.9(17)E+99, "as if they were moved" | A value which these digits hold exactly (1.5) can run; rounding of the others is open | XML GENERATE with COMP-1 or COMP-2 |
+| UXJ004 | ing1742952209674: of a value of only spaces "one space remains" | An item of spaces is told; an element with nothing in it is not | XML GENERATE |
+| UXJ019 | ing1742952209674: index items "as if ... COMP-5 PICTURE S9(9)" | Points to numeric; the class for SUPPRESS is not named | few |
+| USQ089 | wyi1742952484157 ("SQLERRD(3) ... the number of rows actually fetched"), BKDBDBESQLS028 | Rows and SQLERRD(3) told; SQLCODE of the last short FETCH open | every array FETCH loop: high |
+| UAR001 | FP-ROUNDING cwc1742953133893, HRCDRHCDIR8R | 7.7 + 1: 9 8 / 8 8 / 8 7; other digits open (T0993) | COMP-1, COMP-2; also the store of UAR012 |
+| UAR006 | DIVIDE svo1742952402234: for the remainder "truncation (not rounding)" | FP-ROUNDING "all receiving fields are rounded": two rules; the one for the remainder is the more special | few |
+| UAR007 | CHECKDIV ygc1742952957065, HRLHLHPDF60T | NOT ON SIZE ERROR not executed after a size error; ACOS alone open | few |
+| UDI038 | LITVAL-SIZE mmv1742953129579 and awc1742952400451: 4 bytes; CALL iaq1742951816041: the size of a pointer | The pages disagree for 64 bits. A callee with 4 bytes or fewer reads the same; an 8-byte callee with a literal stays open | CALL ... BY VALUE literal |
+| USC015 | DISPLAY qmo1742952236007: SIZE repeats a figurative constant "that has no special effect"; SPACE has one | SPACE still clears to the end of the screen; not said in one sentence | screens with DISPLAY SPACE ... SIZE |
+| USC038 | study: DISPLAY SPACES UPON CRT keeps the attributes | other ways of clearing | windows |
+| UDI033 | DE-EDIT voo1742953134838 | 1: 30456, 2: 00034; other pictures open (T0993) | DE-EDIT"1" |
+| UDI034 | FASTCALL nfe1742952957145: "always assumes that it is not a main program" | what EXIT PROGRAM does in the first program | few |
+| UDI035 | INITCALL zyp1742953132228: called "before any procedural code is executed" | whether again at a second CALL | few |
+| UDI030, UDI021, UDI019 | OUTDD otm1742953132578 and the study; SIGN-FIXUP; RM kqr1742952256478 | OUTDD opened at the first DISPLAY; BEEP presumes RM"ANSI" | OUTDD: batch jobs |
+| UDT046 | bbu1742952254820; community thread 20793 | a value which fits is kept; overflow open. The thread is not a manual and does not count as evidence | BINARY (n) |
+| UDT047, UDT048 | VALUE dtw1742952255520 | differences of two offsets can be used; NEXT of a table is behind its first element; LENGTH OF a table open | level 78 |
+| UOO004, 007, 026, 037, 049, 060, 071, 075, 077, 084, 087, 101 | 1996 source, study | in the study | OO COBOL |
+
+### Still open and common, so candidates for an `unguaranteed` value (today refused at every level)
+
+- UAR002: DISPLAY of -5 or 1.5. DISPLAY says that a numeric literal "must be an unsigned integer" and "This restriction can be ignored", not what is shown; no example in the new pages, SX 4.0 SP2, NX 5.1 or the community pages.
+- UAR004: a power with a fraction as exponent. The 12.0 pages tell the method for .NET only (ILEXPONENTIATION vmh1742952208291).
+- UDT060: Class Condition and ZEROLENGTHFALSE ego1742953133019 still contradict each other.
+
+### Beside the points
+
+- For T0940: with LINE ADVANCING FILE, "AFTER ADVANCING 1 LINE" is the default (rdi1742952335634 of VC 13.0).
 
 ## Notes for others
 

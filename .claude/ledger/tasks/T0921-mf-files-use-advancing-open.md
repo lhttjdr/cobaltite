@@ -2,7 +2,7 @@
 id: T0921
 title: Micro Focus - USE ON INPUT/OUTPUT/I-O/EXTEND, WRITE ADVANCING of line sequential files, status of OPEN OUTPUT of a folder, compiled RELATIVE KEY without VALUE
 short: MF 文件声明部分与写入
-state: review
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0921-mf-file-declaratives
@@ -11,11 +11,11 @@ depends: [T0894, T0920]
 claims: []
 size: M
 estimate_h: 6
-progress: 95
+progress: 90
 started: 2026-12-29 04:17
-updated: 2026-12-29 06:44
+updated: 2026-12-29 07:08
 commits: [c2f7b4ab8, 02ff8ca15]
-actual_min: 131
+actual_min: 149
 ---
 
 ## Brief
@@ -42,6 +42,7 @@ Claims to correct with the code: design/files.md, compatibility (README, executi
 - 2026-12-29 04:17 → 2026-12-29 04:20 runtime-engineer (paused for T0920)
 - 2026-12-29 04:35 → 2026-12-29 04:46 runtime-engineer (mostly on T0920)
 - 2026-12-29 04:47 → 2026-12-29 06:44 runtime-engineer
+- 2026-12-29 06:50 → 2026-12-29 07:08 runtime-engineer (review 1, written, not compiled)
 
 ## Log
 
@@ -53,6 +54,8 @@ Claims to correct with the code: design/files.md, compatibility (README, executi
 
 - 2026-12-29 06:41 runtime-engineer: c2f7b4ab8 (code, tests, docs) and 02ff8ca15 (merge of batch292 at 3f53c385f). On i-08c0835d41f384824, merged tree: rules, interp and java whole, cli file_cases, compile, unspecified, rules: 3059 passed, 0 failed; runtime 221 passed. `cargo check --workspace --tests` without warnings. Precheck of 02ff8ca15 against 3f53c385f: ok (all six steps).
 
+- 2026-12-29 07:08 Review 1: all eight points written in the worktree, uncommitted, never compiled. Next, on a pool machine: regenerate Unspecified.java (COBALTITE_WRITE_UNSPECIFIED=1, cobaltite-java --test unspecified) and hashes.tsv (COBALTITE_WRITE_OPTIONS_DUMP=1, cobaltite-rules --lib options::dump); check --workspace --tests; rules, runtime, interp, java whole; cli file_cases, compile, unspecified, rules; commit; precheck 3f53c385f.
+
 ## Result
 
 - Defect 5: OPEN OUTPUT of a Micro Focus program in a folder which is not there gives 9/009 (before: 30), of a folder 9/021 (before: 37); run, compiled, Java. OPEN I-O and EXTEND in a missing folder are rows 282 and 283 (T0947).
@@ -62,6 +65,74 @@ Claims to correct with the code: design/files.md, compatibility (README, executi
 - Guide: docs/using/files.md (en, zh, ja), its examples run by `files_as_the_guide_tells`. Rows FILES-336 to 369 are new.
 - Open: the books disagree on error 021: recoverable in the Japanese contents of Enterprise Developer 6.0 to 11.0, fatal in the English ones (7.0, 8.0, 12.0) and in Server Express. 9/021 rests on emrunt; the docs state the conflict.
 
+Review 1 (written, not tested; HRLHLHPDFC04, HRLHLHPDFA01, VII-51):
+
+- 1: USE procedures of the files of SORT and MERGE run, by name and by mode, in run, compiled and Java, for Micro Focus. After a WRITE beyond the boundaries SORT goes on (settled); after other errors a procedure which comes back asks for UFI043.
+- 2: the mode of an OPEN is set before the name is looked up; 38, 41 and 9/065 come after that already.
+- 3: the six old long names of retired points are told as their codes are.
+- 4: OPEN of a file open in another mode: one USE for either mode runs; with one for each UFI044. Search: docs/evidence/README.md#mf-use-second-open.
+- 5, 6: guide, with a tested program for SORT and tests of its messages. 7: the `no` rows want UFI042. 8: rows 400-403, 404. New rows FILES-370 to 404.
+- Open: IBM and ISO have the same rule for SORT (XI-11, XI-19), not executed; Java refuses the file mapping of COBOL 3.2 (rows 390-393).
+
 ## Added by the PM
 
 From "Review 1" of T0894: points 18 (REWRITE of a line sequential record by a shorter one is stopped, HRLHLHPDFB05 format 1 and U908 call it successful: a valid program), 19 (by a longer one), 12 (065: a part record at the end of the file is 9/018, not 04), 9 (037: editions; OPEN INPUT, I-O, EXTEND in a folder which is not there).
+
+## Review 1 (RETURN)
+
+T0921 review 1 of c2f7b4ab8 / 02ff8ca15 against 3f53c385f: **RETURN** (2 must-fix, 6 minor)
+
+How checked: by reading the whole diff. Where marked "run", I ran the older main binary with `URR014` and `URR015` = unguaranteed. The declarative and sort code there is unchanged by this branch, and those levels give the values the branch now makes the default. I did not run the branch itself. Compiled programs were checked by reading only.
+
+**Must fix**
+
+1. **`USE ON OUTPUT` / `ON INPUT` is not executed for the files of `SORT`/`MERGE` `GIVING` and `USING`, and this is now reached by default.**
+   - Places: `crates/cobaltite-interp/src/sorting.rs:100` (`sort_file_done`), native `lib.rs:2342`, `CobolSort.java` (`isOpened`, no `declaring`).
+   - Input: `use after error procedure on output`, `select f assign to "no/f.dat" file status is s`, `sort w ... input procedure inp giving f`.
+   - Result: shows `start`, then the run ends with "opening F for SORT failed with the status ...". The USE procedure does not run. Confirmed by a run in `run` and Java. `USE ON f` does the same.
+   - Page: HRLHLHPDFC04 (ED 2.1 en) says `GIVING` is "as if an OPEN statement with the OUTPUT phrase", and "any associated USE AFTER EXCEPTION procedures are executed".
+   - On main the mode form was refused before anything ran (`URR014`). Now the program does its work and then stops at the `SORT`.
+   - `execution.md:1759` says "not for the files of USING and GIVING", but there is no row, and nothing in `design/files.md` "Not yet" or in the guide.
+   - Needed: execute it, or refuse the combination before the run. At the least, add `defect` rows (GIVING, USING, MERGE; by name and by mode) with this page, and list it under "Not yet".
+
+2. **`USE` for a mode does not run when the name gives a status before the file is opened.**
+   - Places: interp `files.rs:359`, native `lib.rs:1735` (`Err(status) => status`). `connection.open` is never called, so `connection.mode` stays `None`.
+   - Input: `--dialect MF:COBOL-3.2`, `assign to "$file1"` with no `dd_file1`, `USE ON INPUT`, `OPEN INPUT F`.
+   - Result: only `next 35`. With `assign to "none.dat"`, or with `USE ON f`, it is `use 35 / next 35`. Confirmed by a run.
+   - X3.23-1985 VII-51 GR 5 has "in the process of being opened", so the procedure has to run. Without `FILE STATUS` the run ends although there is a USE procedure (by reading).
+   - Compiled has the same code. Java refuses this mapping, so it is not affected.
+   - The docs claim USE for a mode "in every version". Set the mode before the path is looked up, and add a row.
+
+**Minor**
+
+3. **A retired point set by its long name gets no help.** `code_of` in `crates/cobaltite-rules/src/unspecified.rs` looks up `retired` by code only. `unspecified.run.declaratives-after-close-mf = "unguaranteed"` was valid; now it gives "is no code, prefix, name or class ...". The guide promises "is no longer a point, so remove this setting". Keep the old names with the retired codes, and test it. (By reading.)
+
+4. **`OPEN OUTPUT` of a file already open `INPUT` (41), with a USE for each mode, has no row.** The code runs the INPUT one (`in 41`, run and Java). By GR 5 both conditions hold: open in input mode, and being opened in output mode. Add an `unsettled` row or a point, not a silent choice.
+
+5. **Guide, `docs/using/files.md` (en, zh, ja), who is affected:**
+   - `SORT`/`MERGE GIVING` into a missing folder or onto a folder also changes its message, from 30/37 to 9/009 and 9/021. It is not named.
+   - Defect 6 is not told: compiled programs with a RELATIVE KEY item without a value, in sequential access, now give another result.
+   - The ADVANCING section does not say that older versions refused every ADVANCING of a line sequential file, so only `BEFORE n` changed.
+
+6. **Guide, line 67: "This gives the same file with every version" is wrong as written.** On this page "older versions" means Cobaltite, and those refuse `BEFORE ADVANCING` here. Say "every version of Micro Focus", in zh and ja too.
+
+7. **The `no` rows FILES-209, 211 and 361 to 365 do not check their message.** `refused()` in `file_cases.rs:110` only wants exit 1 and `m.cbl:`, so a parse error would pass in compiled and Java. The interp test checks the UFI042 text for four phrases, but not for an item after `AFTER` or for `C01`. Let these rows require `UFI042`.
+
+8. **Missing rows, correct by reading:** `SELECT OPTIONAL` with `OPEN OUTPUT` in a missing folder (9/009 in all organizations), and USE for a mode with an EXTERNAL file opened in a called program.
+
+**Your questions**
+
+- **Does UFI042 stop anything that ran?** No. Main refused every `ADVANCING` of a line sequential file (`ir/src/files.rs`, "not supported: ADVANCING for a file which is LINE SEQUENTIAL"). The branch only lifts `BEFORE n`. The refusal is justified: the page gives no bytes.
+- **UFI042 levels:** reached at the default before the run and at the statement (FILES-359), and at `unguaranteed` (FILES-366 to 369).
+- **Three ways:** equal by reading for status, bytes, the 48 check before the zero check, and the message without `FILE STATUS`. Points 1 and 2 are wrong rather than unequal.
+- **Other dialects:** unchanged. The new statuses depend on the Micro Focus mapping, and other dialects still refuse ADVANCING (tested in `programs.rs`).
+- **Pages:** VII-51 GR 5 b to e, X-34 GR 1, HRLHLHPDFC0E (format 1 for line sequential; "usually as if ... BEFORE ADVANCING 1 LINE") and emrunt 009, 021 and 4.2.2 say what is cited.
+- **`ok` rows FILES-336 to 369:** each has a program that checks its result in the three ways, and `every_row_has_its_program` ties the ids.
+- **en, zh, ja:** the same content; spacing is fine; no history or task ids. No vendor comparison. Trailers are present.
+
+**Lines for cases.md**
+
+- (Files) A USE procedure, by name and by mode: also for the files of SORT and MERGE (USING, GIVING), whose page says that it runs.
+- (Files) A status that is given before the file is opened (name not mapped, locked, already open): does the USE for the mode of that OPEN run?
+- (Rules) A point is retired: its long name in a setting gets the same message as its code.
+- (Common) A refusal is lifted: what else did it keep from running (here SORT GIVING with USE for a mode)?

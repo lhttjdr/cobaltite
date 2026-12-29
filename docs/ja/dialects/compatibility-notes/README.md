@@ -305,7 +305,7 @@ cobc 3.2 の `GOBACK RETURNING` の扱い（`GIVING` も同じ）：
 
 | オペランド | cobc 3.2 |
 | --- | --- |
-| `1`、`1.5`、`-1`、`+1`、`"1"`、`X"01"`、`ZERO`、`A`、`A(1:1)`、`FUNCTION LENGTH(A)`、`LENGTH OF A` | 受け付ける |
+| `1`、`1.5`、`-1`、`+1`、`"1"`、`X"01"`、`H"07"`、`ZERO`、`A`、`A(1:1)`、`FUNCTION LENGTH(A)`、`LENGTH OF A` | 受け付ける |
 | `1 + 2`、`A + 1`、`A * 2`、`-A`、`(1)` | 拒否：「syntax error」 |
 | `ADDRESS OF A`、ポインタ | 構文解析は通り、`RETURN-CODE` への `MOVE` として拒否される |
 | `GOBACK 1`（キーワードなし） | 拒否。`-std=acu` でも同じ |

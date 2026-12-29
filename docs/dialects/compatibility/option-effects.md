@@ -151,7 +151,8 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
       which are refused for one (`ODOOSVS`, `BS2000`).
 - `FDCLEAR` of Micro Focus (HRCDRHCDIR35): set before the program, `FDCLEAR` or `FDCLEAR"1"` fills the record area
   of a file with the byte of `DEFAULTBYTE` after each `WRITE`, except for files in `SAME RECORD AREA`, which the page
-  leaves out. `FDCLEAR"2"`, which clears the area after
+  leaves out. A `WRITE` with an invalid key, or beyond the boundaries of a sequential file (status 34), leaves the area as it
+  is (HRLHLHPDFC0E). That other failures, such as 48 and 9/007, clear it is our reading: no page names them. `FDCLEAR"2"`, which clears the area after
   the first `OPEN` as well, is refused, as the page does not tell whether that is the first `OPEN` of the file or of
   the run, and so is `FDCLEAR"3"`, as it does not tell which files are print files. Of the copies here only Visual COBOL
   11.0 has the page with the numbers; Object COBOL 4.1 and Server Express 1.0 to 2.2 SP1 (cyadir) have `FDCLEAR` without
@@ -1191,7 +1192,7 @@ programs which follow. After `ASSIGN"EXTERNAL"` such a name is not made an item 
 | `PRESERVECASE` with `"ENTCOBOL"`: the default up to 2.3 (HRCDRHCDIRC9) | The names of `XML GENERATE` keep their case, unless `NOPRESERVECASE` is given, before or after `DIALECT`. |
 | `CHARSET"EBCDIC"` (HRCDRHCDIR1Q) | As by itself. |
 | For `cobaltite java` | `CHARSET"EBCDIC"`, `MAPNAME`, `PERFORM-TYPE` and `NOTRUNC` are refused there, and `ARITHMETIC"ENTCOBOL"` and `"OS390"` of the dialects of these names. With `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC` after `DIALECT`, and `ARITHMETIC"VSC2"` for these two, a program is translated. |
-| `FDCLEAR` (HRCDRHCDIR35) with `DEFAULTBYTE"0"` | The record area holds `LOW-VALUES` after each `WRITE`. |
+| `FDCLEAR` (HRCDRHCDIR35) with `DEFAULTBYTE"0"` | The record area holds `LOW-VALUES` after each `WRITE`, but not after one with an invalid key. |
 | `HOSTFD` (HRCDRHCDIR8S), in the versions whose page has it | As by itself: the record area is there only while the file is open. |
 | `FCDCAT` | Left out, see above. |
 

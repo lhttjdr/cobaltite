@@ -160,9 +160,9 @@ writes LLVM IR as text. What the generated code does itself:
     but for Micro Focus, where both are the same storage; else the
     RETURN-CODE of the program which was called becomes that of the caller.
   - Whether a program has come back, was called, and is to start anew is kept in the runtime:
-    - `cbl_calls` ends the run for a program which is called before it came back unless it is
-      `RECURSIVE`, and for one of IBM which is called both with a literal under `NODYNAM` and
-      dynamically, as the interpreter does;
+    - `cbl_calls` ends the run for a program of IBM which is called both with a literal under
+      `NODYNAM` and dynamically, and `cbl_called_again`, after the arguments, for one which is
+      called before it came back unless it is `RECURSIVE`, as the interpreter does;
     - `cbl_enter` tells whether the program is to start anew, as it is `INITIAL`, in one, or was
       cancelled, and then the code copies its data as they were at first and undoes what `ALTER`
       did.
@@ -467,6 +467,7 @@ runtime checks, as a program and its runtime have to be of the same version of c
 | `cbl_n_literal`, `cbl_n_item`, `cbl_n_binary`, `cbl_n_negate`, `cbl_n_decimal`, `cbl_not_a_number` | Numbers. |
 | `cbl_arithmetic`, `cbl_computed`, `cbl_store`, `cbl_compute_start`, `cbl_compute_end` | Arithmetic statements, with `ON SIZE ERROR`. |
 | `cbl_limited_division`, `cbl_whole_quotient`, `cbl_remainder`, `cbl_puts_remainder` | `DIVIDE … REMAINDER`. |
+| `cbl_area_kept` | Whether the last `WRITE` left the record area as it is, so that `FDCLEAR` of Micro Focus does not clear it. |
 | `cbl_outcome`, `cbl_succeed` | Whether the last statement failed, for `ON SIZE ERROR`, `AT END` and the like. |
 | `cbl_occurrence`, `cbl_bad_occurrence`, `cbl_occurrences`, `cbl_part`, `cbl_beyond_parameter`, `cbl_missing_parameter` | Places. |
 | `cbl_order`, `cbl_order_floating`, `cbl_compare`, `cbl_class`, `cbl_characters`, `cbl_switch`, `cbl_target` | Conditions, and `GO TO … DEPENDING ON`. `cbl_compare` takes the program, for its collating sequence. |
@@ -498,7 +499,7 @@ runtime checks, as a program and its runtime have to be of the same version of c
 | `cbl_markup`, `cbl_xml_start`, `cbl_xml_event`, `cbl_given_occurrence` | `JSON GENERATE`, `JSON PARSE`, `XML GENERATE` and `XML PARSE`: statement `n` of the metadata, with the function which finds where its places are, as for `cbl_cics`, which also gets the numbers of occurrences (`cobaltite_native::markup::MarkupLocate`); `cbl_xml_event` gives whether the processing procedure is performed for another event. |
 | `cbl_receive`, `cbl_message_count`, `cbl_send_advances`, `cbl_send_lines`, `cbl_send`, `cbl_purge`, `cbl_switch_paths` | The communication module, with `cobaltite_mcs::cd`, which the interpreter uses too. The program gives the area of the CD; its name and direction are in the metadata. The number of lines of `ADVANCING` is only evaluated when they count, as `cbl_send_advances` tells for an item at the end. |
 | `cbl_is_new`, `cbl_initial_cd` | The area of a CD with `INITIAL` when its program is made anew; in the program which the run starts with it tells what the run was started for. |
-| `cbl_find_program`, `cbl_no_program`, `cbl_calls`, `cbl_enter`, `cbl_came_back`, `cbl_leave`, `cbl_cancel` | `CALL` and `CANCEL`, with `cobaltite_runtime::programs`, which the interpreter uses too. `cbl_came_back` is after what the program gives back was taken, `cbl_leave` after it was put where it goes. |
+| `cbl_find_program`, `cbl_no_program`, `cbl_calls`, `cbl_called_again`, `cbl_enter`, `cbl_came_back`, `cbl_leave`, `cbl_cancel` | `CALL` and `CANCEL`, with `cobaltite_runtime::programs`, which the interpreter uses too. `cbl_came_back` is after what the program gives back was taken, `cbl_leave` after it was put where it goes. |
 | `cbl_with_1024` | Before a `CALL` of a name in an item, which no program has, with the call convention 1024 of Micro Focus: ends the run if it is a routine of the run-time system (`UCA021`), as `cobaltite_description::services` tells the interpreter too. |
 | `cbl_returning_from` | Before a routine of the run-time system does anything, where its `CALL` has an item after `RETURNING`: ends the run (`UCA040`), as `cobaltite_description::services` tells the interpreter too. At the level which accepts it the program goes on, and the warning comes when the run ends. |
 | `cbl_activation`, `cbl_local` | What each call of a program has of its own: making it as at first for a call, and where the last call which has not come back has it. |

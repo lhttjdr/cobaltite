@@ -1033,7 +1033,12 @@ fn literal_text(text: &str, n_is_dbcs: bool) -> Given {
     match text[..start].trim().to_ascii_uppercase().as_str() {
         "" => Given::Text { least: characters, is_exact: inner.is_ascii() },
         "Z" => Given::Text { least: characters + 1, is_exact: inner.is_ascii() },
-        "X" => Given::Text { least: characters / 2, is_exact: true },
+        // An odd number of digits is one byte more (HRLHLHCLANU014F001).
+        "X" => Given::Text { least: characters.div_ceil(2), is_exact: true },
+        "C" => match crate::syntax::control_literal(quoted) {
+            Ok(t) => Given::Text { least: t.chars().count() as u64, is_exact: t.is_ascii() },
+            Err(_) => Given::Unknown,
+        },
         "H" => Given::Number { is_integer: true },
         "G" => Given::Text { least: 2 * characters, is_exact: true },
         "N" if n_is_dbcs => Given::Text { least: 2 * characters, is_exact: true },
@@ -1340,6 +1345,11 @@ mod tests {
         assert_eq!(text("\"Hello\""), Some((5, true)));
         assert_eq!(text("'it''s'"), Some((4, true)));
         assert_eq!(text("X\"0D0A\""), Some((2, true)));
+        // An odd number of digits has a zero before them; a control literal has one character for each escape sequence
+        // (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0).
+        assert_eq!(text("X\"142\""), Some((2, true)));
+        assert_eq!(text("c\"a\\n\\\"\""), Some((3, true)));
+        assert!(matches!(literal_text("C\"\\q\"", true), Given::Unknown));
         assert_eq!(text("Z\"ab\""), Some((3, true)));
         assert_eq!(text("\"日本\""), Some((2, false)));
         assert!(matches!(literal_text("99", true), Given::Number { is_integer: true }));

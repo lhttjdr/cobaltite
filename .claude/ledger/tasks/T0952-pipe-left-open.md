@@ -2,7 +2,7 @@
 id: T0952
 title: Pipes - a pipe left open at the end of a run loses its point UFI020 without a word
 short: 未关闭的管道丢失提示
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
 depends: [T0877]

@@ -27,6 +27,8 @@ pub(crate) struct Described {
     pub(crate) calls: Calls,
     /// The call of a program which is not there, which goes on.
     call: Option<(String, Call, u32)>,
+    /// What that call gives back, until the item of RETURNING has it.
+    returned: Option<Value>,
     /// How often each answer to SQL statements was given, and what the statements left behind.
     pub(crate) answers: Vec<usize>,
     pub(crate) sql: cobaltite_description::sql::Session<crate::sql::Spot>,
@@ -93,7 +95,7 @@ pub(crate) fn read(has_arguments: bool, encoding: Option<&str>) -> (Option<Descr
         let (calls, answers) = (Calls::new(&description), vec![0; description.sql.len()]);
         let taken = Taken::new(&description);
         let dli = cobaltite_description::dli::exec::Counts::new(&description);
-        Described { description, time: Time::default(), accepted: 0, calls, call: None, answers, sql: Default::default(), taken, dli, typed: Default::default() }
+        Described { description, time: Time::default(), accepted: 0, calls, call: None, returned: None, answers, sql: Default::default(), taken, dli, typed: Default::default() }
     });
     let described_one = described.as_ref().and_then(|d| d.description.communication(&now, encoding).unwrap_or_else(|e| wrong(&e)));
     let variable = |name: &str| std::env::var_os(name).map(|v| v.into_string().unwrap_or_else(|v| wrong(&format!("{name} is not Unicode: {v:?}"))));
@@ -390,6 +392,9 @@ pub extern "C" fn cbl_parameters(ctx: &mut Ctx) -> u64 {
         ctx.not_given(&text);
     }
     ctx.prepare_mq();
+    if let Err(text) = ctx.first_needs_cics() {
+        ctx.fail(&text);
+    }
     ctx.make_parameters();
     ctx.addresses = ctx.parameters.iter_mut().map(|p| p.as_mut_ptr()).collect();
     ctx.lengths = ctx.parameters.iter().map(|p| p.len() as u64).collect();
@@ -446,6 +451,10 @@ pub const RETURNS_ITEM: u32 = 2;
 #[no_mangle]
 pub unsafe extern "C" fn cbl_described(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, returning: u32, returning_name: u32) -> bool {
     let name = crate::programs::name_in(ctx, name, len);
+    // The last which is asked about a name that no program has, with ON EXCEPTION and without.
+    if let Some(text) = ctx.lacks_routine(caller, &name, "CALL") {
+        ctx.fail(&text);
+    }
     let has_case = ctx.meta.programs[caller as usize].rules.program_names.has_case();
     // Only a CALL with RETURNING has a name there.
     let returning_name = if returning == RETURNS_ITEM { ctx.meta.texts[returning_name as usize].clone() } else { String::new() };
@@ -469,7 +478,8 @@ pub unsafe extern "C" fn cbl_described(ctx: &mut Ctx, caller: u32, name: *const 
 
 /// A CALL which the description tells, after [`cbl_described`]: the arguments BY REFERENCE
 /// (`count` of them, as pointers and lengths), what the program which calls was called with,
-/// its RETURN-CODE, and the item of RETURNING, a null pointer without one.
+/// and its RETURN-CODE. The item of RETURNING gets its value after that, by [`cbl_described_given`], as what is set here can be
+/// a subscript of it.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_described_call(
     ctx: &mut Ctx,
@@ -483,10 +493,6 @@ pub unsafe extern "C" fn cbl_described_call(
     code: *mut u8,
     code_len: u64,
     code_kind: u32,
-    returning: *mut u8,
-    returning_len: u64,
-    returning_kind: u32,
-    returning_name: u32,
 ) {
     let (name, call, how) = ctx.described.as_mut().and_then(|d| d.call.take()).expect("cbl_described came before");
     let Does::Returns { sets, return_code, returns } = &call.does else { unreachable!("it can be called") };
@@ -507,18 +513,24 @@ pub unsafe extern "C" fn cbl_described_call(
             ctx.fail(&text_of(w));
         }
     }
-    let result = match (how, returns) {
-        (RETURNS_ITEM, Some(value)) => {
-            let kind = ctx.kind(returning_kind).clone();
-            given::give_in(&ctx.meta.texts[returning_name as usize], &kind, bytes_mut(returning, returning_len), value, ctx.meta.source_encoding.as_deref())
+    if how == RETURNS_NONE {
+        let kind = ctx.kind(code_kind).clone();
+        if let Err(w) = given::give("RETURN-CODE", &kind, bytes_mut(code, code_len), &Value::Number(return_code.unwrap_or(Decimal::new(0, 0)))) {
+            ctx.fail(&text_of(w));
         }
-        (RETURNS_ITEM | RETURNS_NOTHING, _) => Ok(()),
-        _ => {
-            let kind = ctx.kind(code_kind).clone();
-            given::give("RETURN-CODE", &kind, bytes_mut(code, code_len), &Value::Number(return_code.unwrap_or(Decimal::new(0, 0))))
-        }
-    };
-    if let Err(w) = result {
+    }
+    let returned = if how == RETURNS_ITEM { returns.clone() } else { None };
+    ctx.described.as_mut().expect("cbl_described came before").returned = returned;
+}
+
+/// What the program of [`cbl_described_call`] gives back, for the item of RETURNING of the CALL.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_described_given(ctx: &mut Ctx, to: *mut u8, len: u64, kind: u32, name: u32) {
+    let Some(value) = ctx.described.as_mut().and_then(|d| d.returned.take()) else { return };
+    let kind = ctx.kind(kind).clone();
+    // SAFETY: the item of the program which calls.
+    let target = bytes_mut(to, len);
+    if let Err(w) = given::give_in(&ctx.meta.texts[name as usize], &kind, target, &value, ctx.meta.source_encoding.as_deref()) {
         ctx.fail(&text_of(w));
     }
 }

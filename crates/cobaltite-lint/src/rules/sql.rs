@@ -1,13 +1,13 @@
 //! Embedded SQL (group `lint.sql`).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::dataflow::{own_select, query_of_with};
-use cobaltite_semantics::flow::StepKind;
-use cobaltite_semantics::Model;
+use cobaltite_semantics::flow::{Flow, Reach, StepId, StepKind};
+use cobaltite_semantics::{text_of, Model, Program};
 
 use crate::{DbColumn, Schema, Settings};
 
@@ -57,7 +57,7 @@ fn sql(node: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
             "updateStatement" | "deleteStatement" => {
                 // Oracle: the table can be an inline view, whose WHERE selects the rows to change.
                 let inline_where = c.child_named("targetTable").is_some_and(|t| first_below(&t, "where").is_some());
-                if !c.has_child("where") && !inline_where {
+                if !c.has_child("where") && !c.has_child("plsqlDeleteWhere") && !c.has_child("plsqlUpdateWhere") && !inline_where {
                     let text = if c.is_node_named("updateStatement") {
                         "UPDATE without WHERE changes every row of the table"
                     } else {
@@ -72,115 +72,150 @@ fn sql(node: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
     }
 }
 
-/// Embedded SQL statements which require no WHENEVER SQLERROR and whose SQLCODE or SQLSTATE is
-/// not tested before the next SQL statement which control can reach.
+/// Embedded SQL statements with no WHENEVER SQLERROR in effect, and whose SQLCODE or SQLSTATE is not tested
+/// before the next SQL statement which control can reach. A WHENEVER "tests all executable SQL statements that
+/// follow it in the source file" (Pro*COBOL Programmer's Guide 10.2, 8-15), so what holds at the end of a program
+/// holds in the next one and in those which it contains.
 fn unchecked_sql(model: &Model, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
-    use std::collections::HashSet;
-    use cobaltite_semantics::flow::StepId;
-    let programs: HashSet<*const Tree> = model.programs.iter().map(|p| Rc::as_ptr(&p.node)).collect();
-    for p in &model.programs {
+    let programs: HashMap<*const Tree, usize> = model.programs.iter().enumerate().map(|(i, p)| (Rc::as_ptr(&p.node), i)).collect();
+    let checks: Vec<Checks> = model.programs.iter().enumerate().map(|(id, p)| Checks::new(model, p, id)).collect();
+    let mut walk = SqlWalk { programs, checks, sqlerror: String::new(), found };
+    for (id, p) in model.programs.iter().enumerate().filter(|(_, p)| p.parent.is_none()) {
+        walk.walk(&p.node, id);
+    }
+}
+
+/// What is needed to know whether a program tests SQLCODE after a statement.
+struct Checks<'a> {
+    flow: &'a Flow,
+    /// None if the flow of control is not known: nothing is reported then.
+    reach: Option<Reach>,
+    /// Which step each EXEC SQL statement is.
+    steps: HashMap<*const Tree, StepId>,
+    runs_sql: Vec<bool>,
+    tests: Vec<bool>,
+}
+
+impl<'a> Checks<'a> {
+    fn new(model: &Model, p: &'a Program, id: usize) -> Checks<'a> {
         let flow = &p.flow;
-        if !flow.complete || flow.entries.is_empty() {
-            continue;
-        }
-        let reach = flow.reach();
-        // Which step each EXEC SQL statement is.
-        let mut steps: HashMap<*const Tree, StepId> = HashMap::new();
+        let reach = (flow.complete && !flow.entries.is_empty()).then(|| flow.reach());
+        let mut steps = HashMap::new();
+        let mut moves = HashSet::new();
+        let (mut runs_sql, mut tests) = (vec![false; flow.steps.len()], vec![false; flow.steps.len()]);
         for (s, step) in flow.steps.iter().enumerate() {
-            let StepKind::Statement(n) = &step.kind else { continue };
-            let mut stack = vec![n.clone()];
-            while let Some(x) = stack.pop() {
-                if x.is_node_named("execSQLStatement") {
-                    steps.insert(Rc::as_ptr(&x), s);
-                    continue;
-                }
-                stack.extend(x.children());
+            let StepKind::Statement(statement) = &step.kind else { continue };
+            for exec in super::own_nodes(statement, &["execSQLStatement"]) {
+                steps.insert(Rc::as_ptr(&exec), s);
+                runs_sql[s] |= is_executable(&exec);
+            }
+            tests[s] = tests_sqlcode(statement);
+            if moves_sqlcode(statement) {
+                moves.insert(s);
             }
         }
-        // Whether control from `step` tests SQLCODE or SQLSTATE before the next SQL statement.
-        let tested_after = |step: StepId| -> bool {
-            let mut seen = HashSet::new();
-            let mut todo = vec![step];
-            while let Some(s) = todo.pop() {
-                if !seen.insert(s) {
-                    continue;
+        // By a condition-name too, a level 88 of the item, which can be one of a program around this one.
+        let is_code = |name: &str| name.eq_ignore_ascii_case("SQLCODE") || name.eq_ignore_ascii_case("SQLSTATE");
+        for owner in &model.programs {
+            for u in owner.uses.iter().filter(|u| u.program == id && super::is_test(u) && owner.items[u.item].name.as_deref().is_some_and(is_code)) {
+                if let Some(s) = u.step {
+                    tests[s] = true;
                 }
-                for &n in &flow.steps[s].next {
-                    if !reach.steps[n] {
-                        continue;
-                    }
-                    if let StepKind::Statement(node) = &flow.steps[n].kind {
-                        if has_exec_sql(node) {
-                            continue;
-                        }
-                        if tests_sqlcode(node) {
-                            return true;
-                        }
-                    }
-                    todo.push(n);
-                }
-            }
-            false
-        };
-        // WHENEVER holds from where it is to the end of the program; the conditions and actions.
-        fn walk(node: &Rc<Tree>, p: &cobaltite_semantics::Program, programs: &HashSet<*const Tree>, state: &mut std::collections::HashMap<String, String>, steps: &HashMap<*const Tree, StepId>, reach: &cobaltite_semantics::flow::Reach, tested_after: &dyn Fn(StepId) -> bool, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
-            for c in node.children() {
-                if c.is_node_named("execSQLStatement") {
-                    let text = c.tokens().iter().map(|t| t.text()).collect::<String>().to_uppercase();
-                    let words: Vec<&str> = text.split(|ch: char| ch.is_whitespace() || ch == ':' || ch == '.' || ch == '-').filter(|w| !w.is_empty()).collect();
-                    match words.get(2..).unwrap_or_default() {
-                        ["WHENEVER", rest @ ..] => {
-                            let is_action = |w: &&&str| matches!(**w, "GO" | "GOTO" | "CONTINUE" | "STOP" | "DO" | "PERFORM");
-                            let condition = rest.iter().take_while(|w| !is_action(w)).copied().collect::<Vec<_>>().join(" ");
-                            let condition = if condition == "NOTFOUND" { "NOT FOUND".to_string() } else { condition };
-                            let action = rest.iter().find(is_action).copied().unwrap_or("CONTINUE");
-                            state.insert(condition, action.to_string());
-                        }
-                        [] => {}
-                        // Declarations and includes are no statements which run.
-                        [first, ..] if matches!(*first, "INCLUDE" | "DECLARE" | "BEGIN" | "END") => {}
-                        _ => {
-                            let by_whenever = matches!(state.get("SQLERROR").map(String::as_str), Some("GO" | "GOTO" | "DO" | "PERFORM" | "STOP"));
-                            let by_test = steps.get(&Rc::as_ptr(&c)).is_some_and(|&s| reach.steps[s] && tested_after(s));
-                            if !by_whenever && !by_test {
-                                found.push((UNCHECKED, c.clone(), "EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it".into()));
-                            }
-                        }
-                    }
-                    continue;
-                }
-                if !Rc::ptr_eq(&c, &p.node) && programs.contains(&Rc::as_ptr(&c)) {
-                    continue;
-                }
-                walk(&c, p, programs, state, steps, reach, tested_after, found);
             }
         }
-        walk(&p.node, p, &programs, &mut std::collections::HashMap::new(), &steps, &reach, &tested_after, found);
+        // A copy which a condition tests: a common paragraph often gets the code so.
+        for s in super::moves_to_tested(p, id, &moves) {
+            tests[s] = true;
+        }
+        Checks { flow, reach, steps, runs_sql, tests }
+    }
+
+    fn is_tested(&self, exec: &Rc<Tree>, reach: &Reach) -> bool {
+        let step = self.steps.get(&Rc::as_ptr(exec)).filter(|&&s| reach.steps[s]);
+        step.is_some_and(|&s| super::tested_after(self.flow, reach, s, &|s| self.tests[s], &|s| self.runs_sql[s]))
     }
 }
 
-fn has_exec_sql(node: &Rc<Tree>) -> bool {
-    node.is_node_named("execSQLStatement") || node.children().iter().any(has_exec_sql)
+struct SqlWalk<'a> {
+    programs: HashMap<*const Tree, usize>,
+    checks: Vec<Checks<'a>>,
+    /// The action of the last WHENEVER SQLERROR.
+    sqlerror: String,
+    found: &'a mut Vec<(&'static str, Rc<Tree>, String)>,
 }
 
-/// Whether the statement tests SQLCODE or SQLSTATE: in a condition, or as the subject of EVALUATE.
+impl SqlWalk<'_> {
+    fn walk(&mut self, node: &Rc<Tree>, program: usize) {
+        for c in node.children() {
+            if c.is_node_named("execSQLStatement") {
+                self.statement(&c, program);
+            } else {
+                let program = self.programs.get(&Rc::as_ptr(&c)).copied().unwrap_or(program);
+                self.walk(&c, program);
+            }
+        }
+    }
+
+    fn statement(&mut self, exec: &Rc<Tree>, program: usize) {
+        if first_below(exec, "wheneverStatement").is_some() {
+            let text = text_of(exec).to_uppercase();
+            let mut words = text.split(|c: char| c.is_whitespace() || matches!(c, ':' | '.' | '-')).skip_while(|w| *w != "WHENEVER").skip(1);
+            if words.find(|w| !w.is_empty()) == Some("SQLERROR") {
+                self.sqlerror = words.find(|w| !w.is_empty()).unwrap_or_default().to_string();
+            }
+            return;
+        }
+        let checks = &self.checks[program];
+        let Some(reach) = &checks.reach else { return };
+        if !is_executable(exec) || matches!(self.sqlerror.as_str(), "GO" | "GOTO" | "DO" | "PERFORM" | "STOP") || checks.is_tested(exec, reach) {
+            return;
+        }
+        self.found.push((UNCHECKED, exec.clone(), "EXEC SQL without WHENEVER SQLERROR, and SQLCODE or SQLSTATE is not tested after it".into()));
+    }
+}
+
+/// Whether the statement runs: declarations and what is only for the precompiler do not. One which the grammar
+/// does not know is taken as one which does.
+fn is_executable(exec: &Rc<Tree>) -> bool {
+    first_below(exec, "sqlStatement").is_none() || cobaltite_semantics::sets_sqlcode(exec)
+}
+
+/// Whether the statement itself tests SQLCODE or SQLSTATE: in a condition, or in the subjects and objects of
+/// EVALUATE. What the statements in it do is a matter of their own steps.
 fn tests_sqlcode(statement: &Rc<Tree>) -> bool {
-    fn walk(node: &Rc<Tree>) -> bool {
-        let name = node.name().unwrap_or_default();
-        let text = || node.tokens().iter().map(|t| t.text()).collect::<String>().to_uppercase();
-        if name == "condition" {
-            let t = text();
-            return t.contains("SQLCODE") || t.contains("SQLSTATE");
-        }
-        if name == "evaluateStatement" {
-            let t = text();
-            if t.contains("SQLCODE") || t.contains("SQLSTATE") {
-                return true;
+    super::own_nodes(statement, &["condition", "until", "subject", "object"]).iter().any(|n| {
+        let text = text_of(n).to_uppercase();
+        without_literals(&text).split(|c: char| !(c.is_alphanumeric() || matches!(c, '-' | '_'))).any(|w| w == "SQLCODE" || w == "SQLSTATE")
+    })
+}
+
+/// The text without what is between quotation marks or apostrophes.
+fn without_literals(text: &str) -> String {
+    let mut quote = None;
+    let outside = |c: char| match quote {
+        Some(q) => {
+            if c == q {
+                quote = None;
             }
+            ' '
         }
-        node.children().iter().any(walk)
-    }
-    walk(statement)
+        None if matches!(c, '"' | '\'') => {
+            quote = Some(c);
+            ' '
+        }
+        None => c,
+    };
+    text.chars().map(outside).collect()
+}
+
+/// Whether the statement is a MOVE of SQLCODE or SQLSTATE, qualified or not.
+fn moves_sqlcode(statement: &Rc<Tree>) -> bool {
+    let sending = statement.child_named("moveStatement").and_then(|m| m.child_named("sending"));
+    sending.and_then(|s| s.child_named("identifier")).is_some_and(|i| {
+        let text = text_of(&i);
+        let name = text.split(|c: char| c.is_whitespace() || c == '(').next().unwrap_or_default();
+        name.eq_ignore_ascii_case("SQLCODE") || name.eq_ignore_ascii_case("SQLSTATE")
+    })
 }
 
 /// What the rules of this group find in the tree.
@@ -202,7 +237,6 @@ pub(super) fn find(tree: &Rc<Tree>, _settings: &Settings, found: &mut Vec<(&'sta
 /// finding a line (`IDENTIFICATION_AREA`). The tree has the identification area as tokens of its own, which
 /// no statement node holds: they are matched to a block by their resource and line.
 fn identification_area(tree: &Rc<Tree>, found: &mut Vec<(&'static str, Rc<Tree>, String)>) {
-    use std::collections::HashSet;
     // The blocks of the sentence of 8.0.5, 3-2: EXEC SQL, and EXEC ORACLE as a statement (OPTION and the
     // others, read as text) or as a directive (DEFINE, IFDEF, IFNDEF, ELSE, ENDIF).
     fn blocks(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
@@ -278,7 +312,6 @@ pub(super) fn model_rules(model: &Model, settings: &Settings, schema: Option<&mu
 
 /// Host variables shorter than the columns which they get (docs/using/lint.md, lint.sql.host-length).
 fn host_length(model: &Model, schema: &mut dyn Schema, found: &mut Vec<(&'static str, Rc<Tree>, String)>) -> Result<(), String> {
-    use std::collections::{HashMap, HashSet};
     let programs: HashSet<*const Tree> = model.programs.iter().map(|p| Rc::as_ptr(&p.node)).collect();
     for p in &model.programs {
         // The SELECT of each cursor declared in the program, by its name: after a WITH, not one of the queries in it.
@@ -331,7 +364,7 @@ fn find_node(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
 
 /// The text of `node` without spaces, in upper case.
 fn compact(node: &Rc<Tree>) -> String {
-    node.tokens().iter().map(|t| t.text()).collect::<String>().chars().filter(|c| !c.is_whitespace()).collect::<Vec<_>>().into_iter().collect()
+    text_of(node).chars().filter(|c| !c.is_whitespace()).collect()
 }
 
 /// The name which a node has: its first `regularIdentifier`, in upper case.

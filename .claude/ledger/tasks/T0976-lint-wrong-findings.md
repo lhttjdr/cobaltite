@@ -2,7 +2,7 @@
 id: T0976
 title: Lint: wrong findings of SQL005, DAT003 and the other rows of the audit
 short: lint 误报与漏报
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 6
@@ -51,17 +51,21 @@ The rows are in design/cases/format-lint.tsv of the branch (FML-009 to FML-088);
 - 2026-12-29 06:15 Commit 4175764ae. lint, semantics, graph, the CLI tests of format, lint, graph, calls, check_for: 46 binaries, 0 failed. Precheck of 4175764ae against 3f53c385f: ok, all six steps.
 - 2026-12-29 06:38 The programs of tests/compile before and after `format`: all in five styles once (2130 runs, 508 s), the same but for `debugging`, which shows its line numbers. The test now takes each program in one style in turn, all with COBALTITE_GOLDEN=full (format 53 passed, 318 s with the full cobol85 tests). Interp: 59 binaries passed, before the last change, which is of that test and its row only. Pool folders deleted.
 - 2026-12-29 06:39 SQL005 follows FML-067 (decision of the PM): row FML-090, code, test, docs (en, zh, ja) and page are written as an uncommitted change on 4175764ae, not compiled and not tested; it becomes a commit of its own. Copy: scratchpad t0976/sqlcode-copy.patch.
+- 2026-12-29 06:49 review points 1 to 10 written, uncommitted, not built or tested: waits for a machine. Copy: /tmp/claude-1000/s/124976812947/scratchpad/t0976/review1.patch
 
 ## Time
 
 - 2026-12-29 05:49 → 06:01 runtime-engineer (written, not built)
 - 2026-12-29 06:02 → 06:38 runtime-engineer
+- 2026-12-29 06:43 → 06:49 runtime-engineer (review points written, not built)
 
 ## Result
 
 Commit 4175764ae in t0903-audit-format-lint, on main 3f53c385f.
 
 ## Notes for others
+
+- A line with only x"00" in column 1 makes the reader panic (`crates/cobaltite-core/src/data.rs:393`, `!ranges.is_empty()`), in `run` and `format`; binary of batch 292, dialect MF. Not touched here.
 
 - T0959 (flow.rs): FLW001 says nothing of GO TO, STOP RUN, GOBACK or EXIT which no path reaches (FML-036: the page lint.md must say so, or they are reported), and reports a section which only an expression calls as a function (FML-037, GUID-5F718DAC).
 - T0916 (types.rs): DAT008 reports NAME OF, CONVERTING and SUPPRESS of JSON GENERATE with an item of a table (FML-053), and COUNT OF, COUNT-MAX OF, COUNT-MIN OF of RM (FML-054).
@@ -200,3 +204,4 @@ I reviewed the commit, not the worktree. The worktree now has uncommitted edits 
 - "A rule on a range of procedures: a THRU whose last name is a section with paragraphs."
 
 Test inputs are in /tmp/claude-1000/s/124976812947/scratchpad/t0903rev/: `wide1.cbl`, `ex.cbl` (already formatted in place, U+3000 gone), `w.cbl`, `w2.cbl`, `c88.cbl`, `perf.cbl`, `thr.cbl`, `cg.cbl`.
+- 2026-12-29 06:49 pm: blocked: review 1 written in full, waits for a machine.

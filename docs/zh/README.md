@@ -18,16 +18,24 @@
 - [copybooks](using/copybooks.md)：找不到 Micro Focus 项目的副本时要设置什么：大小写、文件夹、扩展名。
 - [input](using/input/README.md)：`cobaltite run` 的程序输入，以及 `EXEC SQL`：Pro*COBOL、Oracle 数据库、PL/SQL 解释器、OpenESQL、查找动态 SQL、Micro Focus 的指令。
 - [calls](using/calls.md)：Micro Focus 的 `CALL` 因原型被拒绝，或第一个程序因其 `RETURNING` 被拒绝时，应该修改或设置什么。
+- [编译器库的例程](using/library-routines.md)：程序调用 Cobaltite 没有的例程（如 `PC_PRINT_FILE`、`X"91"`、`CEEDAYS`）时应该做什么，以及与早期构建的不同。
+- [Java 中的调用](using/java-calls.md)：哪些程序重新翻译成 Java 后结果会不同，调用被拒绝时应该修改什么。
 - [status](using/status.md)：Micro Focus 的 `STOP RUN` 或 `GOBACK` 的 `GIVING` 之后的数据项被拒绝时，应该修改或设置什么；以及哪些测试套件的结果和翻译成 Java 的程序的退出码与较早的 Cobaltite 不同。
+- [返回的值](using/returning.md)：为什么 `CALL` 或 `INVOKE` 的 `RETURNING` 或 `GIVING` 之后的数据项或 `RETURN-CODE` 与较早的版本不同，以及应该怎样写。
 - [methods](using/methods.md)：Micro Focus 的 `METHOD-ID` 中的短语被拒绝时，应该改写成什么。
 - [控制流](using/control-flow.md)：Micro Focus 的 `PERFORM`、`NOT` 或 `SET … TO TRUE` 结果出乎意料或使运行停止时，应该修改什么。
+- [`WITH DATA`](using/with-data.md)：Micro Focus 中名字带数字的类，结果为什么与旧版不同，或者为什么现在可以执行。
 - [numbers](using/numbers.md)：Micro Focus 的程序在数字的 `MOVE` 或比较处停止、在运行之前被拒绝或得到零时，应该修改或设置什么。
+- [literals](using/literals.md)：Micro Focus 的程序因数据项 `O` 紧挨着字面量而停止时，应该修改什么。
+- [位运算符](using/bitwise.md)：Micro Focus 的 `B-AND`、`B-OR`、`B-XOR` 或 `B-NOT` 的操作数被拒绝时，应该修改什么。
 - [directives](using/directives.md)：Micro Focus 的指令或指令的值被拒绝时，应该修改或设置什么。
 - [严格模式](using/strict.md)：`--strict` 报告较晚版本的 Micro Focus 语法时，应改写或设置什么。
 - [版本的名字](using/versions.md)：设置中 Micro Focus 各版本的写法，附新旧名字对照表。
 - [Java 写出的索引文件](using/java-files.md)：如何转换旧的 Java 运行时写出的、记录长度不同的索引文件。
+- [编译后的程序](using/compiled.md)：用 `cobaltite compile` 生成的程序为什么停止或显示的内容与旧版不同，以及怎么办。
 - [带 `RECORD VARYING` 的 `READ INTO`](using/read-into.md)：结果为什么与旧版不同，以及应写什么或设置什么。
 - [未使用的值](using/unused-values.md)：`check` 和 `lint` 对它们的提示为什么与旧版不同。
+- [JSON 和 XML 中带 `#` 的数据名](using/json-names.md)：Micro Focus 程序读写的名字为什么与以前不同，以及如何保留 `#`。
 - [自己的规则文件](using/rule-files.md)：如何添加 Cobaltite 不知道的发行版、随发行版而不同的规则和指令，以及规则来自哪里。
 - [覆盖哪些文件](using/written-files.md)：`-o` 会覆盖哪些文件，以及命令拒绝写入时怎么办。
 - [formatter](using/formatter.md)：只改变版式的 `cobaltite format`。

@@ -245,6 +245,7 @@ fn runtime() -> Vec<(&'static str, &'static str)> {
         uses_unit_test: true,
         uses_sql: true,
         uses_markup: true,
+        uses_library: true,
     };
     cobaltite_java::runtime(&[every])
 }

@@ -329,7 +329,7 @@ What cobc 3.2 does with `GOBACK RETURNING` (the same with `GIVING`):
 
 | Operand | cobc 3.2 |
 | --- | --- |
-| `1`, `1.5`, `-1`, `+1`, `"1"`, `X"01"`, `ZERO`, `A`, `A(1:1)`, `FUNCTION LENGTH(A)`, `LENGTH OF A` | taken |
+| `1`, `1.5`, `-1`, `+1`, `"1"`, `X"01"`, `H"07"`, `ZERO`, `A`, `A(1:1)`, `FUNCTION LENGTH(A)`, `LENGTH OF A` | taken |
 | `1 + 2`, `A + 1`, `A * 2`, `-A`, `(1)` | refused: "syntax error" |
 | `ADDRESS OF A`, a pointer | parsed, then refused as a `MOVE` to `RETURN-CODE` |
 | `GOBACK 1` (no keyword) | refused, under `-std=acu` too |

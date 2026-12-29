@@ -2,7 +2,7 @@
 id: T0912
 title: Pro*COBOL - values in host variables: NULL, floating point, STRING, JUSTIFIED, conversions
 short: Pro*COBOL 变量取值与转换
-state: planned
+state: running
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0912-procobol-values
@@ -11,7 +11,8 @@ depends: [T0870, T0911]
 claims: [crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-rules, crates/cobaltite-runtime/src/floating.rs, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, design, docs]
 size: M
 estimate_h: 6
-progress: 0
+progress: 50
+actual_min: 56
 ---
 
 ## Brief
@@ -37,23 +38,115 @@ Pages: Programmer's Guide 10.2 unless named. "M" = measured at Oracle Database F
 - C15 '65543' into S9(4) COMP, '1000' into S9(3) COMP-3: as a NUMBER too large | 4-31
 - C16 DATE, TIMESTAMP, INTERVAL, RAW, ROWID, LONG, CLOB into a number: error of Oracle, also where the text would be digits (NLS_DATE_FORMAT YYYYMMDD, RAW 1234) | Table 4-9; codes to measure
 - C17 .5, -.5, 0, 12.50, 100 into PIC X and VARCHAR: no 0 before the point; 1/3 into 8: refused as today | 4-8; M
-- C18 1.999 into DISPLAY forms: cut; also by VAR IS DISPLAY | 4-5; M
+- C18 1.999 into DISPLAY forms: cut; also by VAR IS DISPLAY without a scale | measured only (oci-4.txt); 4-5 does not speak of DISPLAY. DONE: PHV-009, hostcut
 - C19 a cut text in a host table without an indicator table, DBMS=V7/V8: cut, SQLWARN1, counted, the rows after it too (to measure); release 8.0: refused as today, 8.0.5 stops (10-6) | 7-4, 7-7; 8.0.5, 10-6
 - C20 OpenESQL through ODBC: unchanged; floating point goes by its bytes already (to_odbc.rs); JUSTIFIED has no page | -
 - C21 SQLWARN(5) of UPDATE/DELETE without WHERE (point of T0906): settled as USQ115, PHV098, with 8.0 SQLWARN4 | 5-8, 8-9, E-66; 8.0.5, 9-25
+
+A NUMBER of 39 or 40 digits. "Oracle guarantees the portability of numbers with precision of up to 20 base-100 digits, which is equivalent to 39 or 40 decimal digits depending on the position of the decimal point" (SQL Language Reference 10.2, 2-10; the same in 19 and 23, ch. 2, NUMBER Data Type). 1/3 has 40 digits, 12/7 has 39, and so has nearly every AVG or division. Today run, compiled and Java refuse each of them: "is no NUMBER of Oracle (SQL Language Reference 23, 2-12)" (`oracle_number`, `oracleNumber`).
+- C22 `SELECT 1 / 3`, `12 / 7`, `-1 / 3`, AVG of 1, 2 and 2 (1.66...67) INTO S9(4) COMP, S9(3)V9(4) COMP-3, S9(5)V99 DISPLAY: 0, 1, 0, 1 and .3333, 1.7142, -.3333, 1.6666, and .33, 1.71, -.33, 1.66: cut, never rounded; 2/3 into V99 is .66 | 4-5; DISPLAY measured only. PHV-217
+- C23 the same by FETCH, into a host table, from a cursor variable, RETURNING, OUT and IN OUT of a block, CALL ... INTO, an ANSI descriptor and an SQLDA (DECIMAL, INTEGER): as C22 | 4-5, 10-12, 11-12; DISPLAY set by a block: to measure. PHV-222
+- C24 into COMP-2 and COMP-1: the nearest binary number of all 40 digits, not of the first 38 | 4-5; 1/3: to measure (oci-4.txt has only .1). With C09; refused until then, PHV-223
+- C25 a tie: 18014398509481986 + 1/POWER(10,22) (39 digits) into COMP-2 is 18014398509481988; the first 38 digits alone give ...984. With POWER(10,23) the 1 is lost, as 17 digits before the point take 9 of the 20 pairs | 4-5; to measure. With C09
+- C26 into PIC X(45) and VARCHAR: '.' and 40 digits; 12/7 '1.' and 38 digits; -1/3, 1/30, 1E-20/3; into X(8) cut, with the indicator 41 | 4-8; measured is only the length 41 of 1/3 in 8 characters, the texts are to measure. Refused until then, PHV-223
+- C27 1E30/3 into S9(18) COMP and COMP-3: ORA-01455, ORA-01457, items as for other numbers too large; 196630/3 into S9(4) COMP: -1455 and the low-order bytes, 7; 100000/3 likewise | 4-31, 8-24; oci-3.txt. PHV-219. 1E125/3 into COMP-2 and COMP-1: to measure, with C09
+- C28 1E-20/3 (40 digits and an exponent) into S9(4) COMP and V9(4) COMP-3: 0 | 4-5. PHV-220. Into COMP-2: its nearest, with C09
+- C29 `WHERE V = :D` with D fetched from 1/3 finds no row for COMP-3, as D has fewer digits | inferred from 4-5; to measure
+- C30 what is a NUMBER is told by its 20 pairs from the point, not by its length: 40 digits with an odd count before the point, and 41 digits, are none and refused; the same for answers (`rows`, `sets`); answers for Db2 and OpenESQL stay at 38 | SQL Language Reference 10.2, 2-10. PHV-225, PHV-227
+- C31 through ODBC (`to_odbc.rs`): a limit of its own, 38 digits, with a test | -. PHV-227
+- C32 the PL/SQL interpreter: a host variable OUT which gets 2/3 or -12/7 there: the same as with the database | PL/SQL Language Reference 23, NUMBER Data Types. PHV-226
+- C33 a cut number: indicator 0, SQLWARN blank | 5-3, 8-9. PHV-218
+- C34 -1/3 into COMP-3 and DISPLAY with a sign and no decimals: 0; whether its bytes have the sign C or D: to measure. Into an item without a sign: 0; -12/7 there is refused as PHV-012 | 4-5. PHV-221, unsettled
+- C35 VAR IS DECIMAL(5,2) and DISPLAY(5,2): 2/3 is .67, rounded | 4-35. PHV-224. VAR IS FLOAT and STRING: refused, PHV-223
+- C36 V9(38) (Micro Focus), COMP-5 and VAR IS INTEGER, UNSIGNED: cut | 4-5. PHV-217
+- C37 VAR IS NUMBER and VARNUM both ways: all 20 pairs; fetched, sent back, `WHERE V = :D` finds the row (`oracle_number_of` overflows i128 with 20 pairs: to correct with it) | 8.0.5, 4-13, 4-19. Refused until then, PHV-223
+- C38 COMP-1: a tie of floats plus 1E-30 (rounded once or twice?), 1E125/3 | 4-5; to measure, with C09
+Form decided: `Value::Long`, the number cut to 38 digits and the text of all; Java keeps the BigDecimal (design/procobol-host-variables.md, "Decisions").
 
 Places in the code: put_row, set_host, set_external_host, give_as, host_text, without_decimals, number_as_characters, cut_refused of sql.rs; given.rs; column_define of sql/oracle.rs (DATE and RAW come as text); cobaltite_ir::undefined and native/src/undefined.rs for C06.
 
 ## Time
 - 2026-12-29 04:10 → 2026-12-29 04:14 procobol-engineer
+- 2026-12-29 08:16 (time counted in T0911)
+- 2026-12-29 08:20 → 2026-12-29 08:55 procobol-engineer (08:21 to 08:33 were T0911)
+- 2026-12-29 08:55 → 2026-12-29 09:20 procobol-engineer
+- 2026-12-29 09:23 → (open) procobol-engineer
 
 ## Log
 - 2026-12-29 04:14 Cases written, code read, no code yet. Stopped for the review points of T0911
+- 2026-12-29 08:16 Cases C22 to C32 for a NUMBER of 39 or 40 digits, with the form proposed and three questions. No code. Stopped for the review of the case table
+- 2026-12-29 08:55 Table corrected (C18 to C38), first step written: PHV-009, PHV-217 to PHV-227. Not built, not run, not committed: no machine. Patch ~/.cobaltite/patches/batch294/t0912/t0912-step1-on-t0911-review3.patch, on T0911's tree
+- 2026-12-29 09:20 Points of the last review for step 1 done (all rows checked before anything is set, USQ128). m8 to m11 ran at Oracle (oci-8 to oci-11.txt): PHV-214, 221, 222 settled, a block rounds where a fetch cuts (PHV-232), new defect PHV-231. Step 1 joined on tree 1d1f51ee9: join-sql/11-t0912.patch, commands3.txt. No Rust compiled, no COBOL program run at a database
 
 ## Result
+
+First step (C18, C22, C23, C27, C28, C30 to C36), only checked by javac, a rustfmt parse, `cobaltite check` of the programs and the check of the table. To run on a machine, in this order:
+1. `cargo check --locked --workspace --tests`, warnings read (the Rust code was never type-checked).
+2. `-p cobaltite-description`, `-p cobaltite-interp --test sql`, `-p cobaltite-java --test sql --test descriptions`, `-p cobaltite-rules --test manual_pages`, precheck.sh.
+3. At the database, run, compiled and Java: `oracle.rs` with hostcut, hostlong, hostlong-ansi, hostlong-method4, refused long-*.
+4. `design/probes/procobol-sqlca/m9.py` as the other probes: output to oci-9.txt, README table; settles PHV-221, the DISPLAY of PHV-222, C24 to C26, C29, C37, C38.
+
+Changed results: a DECIMAL of an SQLDA whose format has fewer decimals than the number stops with USQ128 (PHV-228); a block rounds COMP-3 and DISPLAY.
+Step 4 is done. Measured and used by step 2 (oci-9, oci-10): a double is sent with 15 digits, half away from zero; a double fetched is not always the nearest; STRING has X'00' right after its text; texts into numbers have their codes.
+Left: C01 to C17, C19 to C21, C24 to C26, C29, PHV-231, and points 6 to 8 of T0911 (last review).
 
 - From T0906: UPDATE or DELETE without WHERE sets SQLWARN(5) by chapter 5 of the guide; the table of chapters 8 and 9 calls SQLWARN4 "no longer in use". Settle which field it is (count from 0 or 1), correct or register it, with a row.
 
 ## Notes for others
 
+- USQ128 is taken (DECIMAL of an SQLDA). A client which fetched rows ahead still gives them after COMMIT for a FOR UPDATE cursor (oci-8.txt), against 3-16; nothing ahead is fetched here, so the page holds.
+
 - 2026-12-29 pm: web search for USQ115 to USQ119, FOR 0, P in PICTURE, PST084/096: `~/.cobaltite/patches/batch292/web-search-procobol.md`. FOR 0 processes no rows (Precompilers 21, 9.7), P entry lacks PCB-00209; the rest stays as registered. What T0911 does not take is done here.
+
+## Review 1 (RETURN)
+
+T0912, case table before code, by reading (I calculated C25; nothing was run at Oracle). **RETURN: correct the table; the plan is sound.**
+
+**Must fix**
+1. C25 is wrong. A NUMBER has 20 base-100 digits, aligned at the point: 17 digits before it take 9, so 22 decimals are left. 1/POWER(10,23) is lost, and the tie gives ...984. Use POWER(10,22), 39 digits: ...988.
+2. C30: 40 digits are not always a NUMBER; with an odd count before the point only 39 fit. Test the 20 pairs, not the length, also for answers. Add rows: 40 digits badly aligned; Db2 and OpenESQL answers stay at 38.
+3. The form forgets VAR IS NUMBER and VARNUM, which need all digits (`oracle_number_bytes`). The way back, `oracle_number_of`, overflows i128 with 20 pairs. Rows: fetch 1/3 there, send it back, `WHERE V = :D` finds the row (unlike C29).
+4. Sources. DISPLAY (C18, C22): 4-5 does not speak of cutting; it is measured only (oci-4.txt, 1.999). C24: oci-4.txt has .1 into COMP-2, not 1/3: to measure. C29 is inferred from 4-5. C26: only the length 41 is measured.
+5. C31: `to_odbc.rs`:2632 calls the same `oracle_number`. ODBC needs its own limit of 38 and a test, or it changes unnoticed.
+
+**Missing rows**
+- SQLWARN and indicator: a cut number gives indicator 0 and no SQLWARN1 (5-5, 8-9); 1/3 cut in PIC X has indicator 41 at OCI.
+- -1/3 into COMP-3 and DISPLAY without decimals: is the zero positive or negative (X'0C', X'0D')? Measure. -1/3 into an unsigned item: PHV-012 refuses numbers below 0; say if a cut to 0 is one.
+- 100000/3 into S9(4) COMP: -1455 and the low-order bytes (PHV-011). COMP-1: a tie (rounded once or twice?) and 1E125/3.
+- V9(38), COMP with V, COMP-5; VAR IS DECIMAL, DISPLAY, FLOAT, STRING; -1/3, 1/30 and 1E-20/3 into PIC X(45). Give AVG its values.
+
+**Where two ways can differ**: Rust cuts to 38 digits, Java keeps BigDecimal. Compare V9(38), the text and COMP-2 in all three.
+
+**Questions**
+1. A value of its own (cut number and text with all digits). A second field can be ignored with `_`, which cuts without a word; a new variant is met by the compiler, but check each `_ =>` arm. Cutting to 38, not rounding, is right for COMP, COMP-3 and DISPLAY.
+2. Keep C25, corrected; what the client of Oracle gives must be measured.
+3. Yes for C22 and C23 as a first step, with C18 (DISPLAY is refused today) and C27, C28, C30 to C32. In that step COMP-1/2, PIC X, VARCHAR and NUMBER/VARNUM stay refused by a message of their own, each with a test. C24 comes with C09: the conversion to COMP-2 is one bit off today (S6), so C24 cannot be right before it.
+
+### PM decision, 2026-12-29
+
+The review is accepted. First step: C22, C23 with C18, C27, C28, C30 to C32; COMP-1/2, PIC X, VARCHAR and NUMBER/VARNUM stay refused there, each by a message of its own with a test. C24 comes with C09. What only Oracle can show gets a script now and runs when a machine is there.
+
+## Review 2 (RETURN)
+
+T0912 step 1 and T0911, by reading only: nothing compiled or run, m8.py and m9.py not run.
+The T0912 patch changed while I read. This is about the one of 08:57:40 (174473 bytes), which **no longer has the cut you ask about**: a DECIMAL of an SQLDA is rounded again (1.99999 gives 2.0000, "no changed result", PHV-228 `unsettled`).
+
+**T0912 step 1: RETURN (small)**
+Answer (1): neither way is settled.
+- For the cut: Programmer's Guide 10.2, 4-5, DECIMAL ("truncated to the declared length"), and oci-4.txt lines 27-35 (DECIMAL define with precision/scale 5,2: 1.999 gives 1.99).
+- For rounding: 11-14 ("3.456 becomes 3.46"), which is about the scale of the described column. 11-7 (the format) is silent. That SQLLIB passes the format to OCI as these attributes is inferred. Keeping the old result is defensible.
+
+Answer (2): the types are refused at their place, with the same texts in Rust and Java and a test for each, but **not before anything is changed**.
+1. Must: `put_row` (crates/cobaltite-description/src/sql.rs:5295; Java CobolSql.java, about 10665) checks in advance only `if !self.oracle`. For Oracle, `SELECT 1, 1/3 INTO :A, :D2` (D2 COMP-2) sets A, then refuses. Host tables have their earlier rows set, `oracle_put_row` (sql.rs:5002) goes item by item, and RETURNING has already run its INSERT. Only `give_back` (blocks, CALL) checks all first. Do the same for rows and the SQLDA; for RETURNING say in the design that the statement has run. Each refusal test has one host variable: add one with two, and one with two rows.
+2. Must: sqlca.md (en, zh, ja) and design/procobol-host-variables.md:52 state the SQLDA rounding as a fact of 11-14, while PHV-228 is `unsettled`. Say that 4-5 reads the other way and that SQLLIB is not measured. PHV-228 cites 11-7 and 11-14 but not 4-5. An OCI probe such as m9.py cannot settle it; only a page on SQLLIB can. PM: register it as an unspecified point?
+3. Minor: a long number into PIC N passes `long_not_yet` and ends with "needs a text, not a number", as every number there does. No wrong data, but no row or test.
+4. Minor: -12/7 into an unsigned item is refused as "-1", the cut number, not the one the database gave.
+5. Read as right: 20 pairs, cut to 38 digits and then to the item, ODBC and other SQL stay at 38, ROUND/TO_CHAR remedies in all three languages.
+
+**T0911: PASS by reading**, subject to compile, the Oracle run and m8.py (PHV-214 is `unsettled` until then).
+Answer (3): yes, Rust and Java test the text sent at OPEN, after CURRENT OF has added FOR UPDATE. So a prepared FOR UPDATE query counts, and so does a CURRENT OF later in the source or in another of its programs. Cursor variables fetch nothing ahead.
+6. A CURRENT OF that is only inside a prepared statement's text does not mark the cursor, unless its query says FOR UPDATE. No row names this.
+7. Java, SCROLL with FOR UPDATE: executeQuery fetches the first row, so OPEN, COMMIT, FETCH may give a row where run gives ORA-01002. The design names the exception; I found no row, test or guide line.
+8. No tests for: prepared FOR UPDATE, then COMMIT and FETCH; CURRENT OF only in another program of the source; a cursor variable FOR UPDATE over COMMIT.
+
+For cases.md: "A refusal for one item of a row: also with an item before it, and in the second row of a host table."

@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 22)
+# Graph export: control flow and data flow as JSON lines (format 23)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 22. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 23. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -293,7 +293,7 @@ Only here are the properties flat.
 
 | Type | What | Properties besides `id`, `unit` and the position |
 |---|---|---|
-| `Program` | a program, a nested one included | `name`, `source` (its file), `dialect`, `entries` (the ENTRY names), `using` (the ids of the formal parameters, in order), `analysed` (false if the analysis failed), `storage_unknown` (why no data item has an offset or a length: [Storage rules not known](#storage-rules-not-known)) |
+| `Program` | a program, a nested one included | `name`, `source` (its file), `dialect`, `entries` (the ENTRY names), `using` (the ids of the formal parameters, in order), `analysed` (false if the analysis failed), `cut` (the source could not be read to the end of the program: [Incomplete units](units.md#incomplete-units)), `storage_unknown` (why no data item has an offset or a length: [Storage rules not known](#storage-rules-not-known)), `refused_options` (why options for it are refused: [Unknown](#unknown)) |
 | `Section` | a section of the procedure division | `name`, `declarative` |
 | `Paragraph` | a paragraph | `name` |
 | `Statement` | a statement | `verb` (`MOVE`, `EXEC SQL`, `EXEC CICS`, ...), `text` (the source as written, at most 200 characters, from the tokens in order: each run of spaces, line ends and comments between them is one space, tokens with nothing between them stay together, as in `G-1` or `A-1B (3:2)`, a continued word or literal is one piece, and the text of COPY REPLACING or REPLACE stands where it replaces, as `PAYROLL-WEEK` for `(TAG)-WEEK`), `ends` for STOP RUN, GOBACK and EXIT PROGRAM (`stop-run`, `goback`, `exit-program`), `mqi` for a CALL of IBM MQ (`MQOPEN`, ...; [IBM MQ](#ibm-mq)), `bytes` where a character of `text` has a code of the encoding which the text does not tell ([Characters with two codes](#characters-with-two-codes)) |
@@ -305,7 +305,7 @@ Only here are the properties flat.
 | `Table` | an SQL table or view | `name`, `schema` |
 | `Column` | a column of a table | `name` |
 | `Copybook` | a copybook which a COPY statement names | `path` (relative to the project; `<builtin>/...` for one which comes with cobaltite), `found`, `builtin`; for one which was not found, `name` and `library` as written. The reason a COPY did not happen is in `warnings` of the unit in the manifest ([Units](units.md#units-keys-and-the-manifest)) |
-| `Routine` | a routine of the run-time system which a CALL names: of the Micro Focus Unit Testing Framework, of DL/I, of Pro*COBOL; a call of IBM MQ | `name`, `kind` (`unit-test`, `dli`, `oracle`, `mq`), `page` for `mq` (the page of the IBM MQ reference) |
+| `Routine` | a routine of the run-time system which a CALL names: of the Micro Focus Unit Testing Framework, of DL/I, of Pro*COBOL; a call of IBM MQ; a routine of the compiler's library | `name`, `kind` (`unit-test`, `dli`, `oracle`, `mq`; `mf-library`, `gc-library`, `ibm-library`, `rm-library`, `acu-library`), `page` for `mq` (the page of the IBM MQ reference) and for a library, there with `book` and `executed` (`true` for those which Cobaltite executes, as `CBL_TOUPPER`, and for `X"AF"`, of which some functions are) |
 | `Container` | a CICS container | `channel`, `name` |
 | `Transaction` | a CICS transaction | `name` |
 
@@ -375,7 +375,7 @@ Each `FLOWS_TO` edge has a `case`:
 | `return` | from the last block of the procedure performed back to the block after the PERFORM |
 | `loop`, `loop-exit` | the test of PERFORM TIMES, UNTIL and VARYING: back into the loop, and out |
 | `sqlerror`, `sqlwarning`, `notfound` | EXEC SQL, through the WHENEVER in force |
-| `cics:<condition>` | EXEC CICS, through HANDLE CONDITION or RESP |
+| `cics:<condition>` | EXEC CICS, to a label of HANDLE CONDITION, AID or ABEND |
 | `declarative` | from a statement to a USE procedure which can run for it |
 
 A block with no `FLOWS_TO` edge out ends the run unit or the program. Its last statement has `ends`.
@@ -408,9 +408,21 @@ How the edges are made:
   last statement goes back to it with `next`.
 - The end of a procedure also goes on to the next procedure (`next`), as when it is not performed.
 - EXEC SQL keeps the case of its WHENEVER also when it performs (DO PERFORM).
-- EXEC CICS goes to the labels of HANDLE CONDITION, AID and ABEND from the command that sets them,
-  `cics:<condition>` as written (`cics:NOTFND`; `cics:ABEND` for HANDLE ABEND LABEL). CICS goes there
-  at some later command; the edge stands for that.
+- EXEC CICS goes to a label of HANDLE CONDITION, AID or ABEND from each command at which that may be active and which
+  can fail so, `cics:<condition>` as written (`cics:NOTFND`; `cics:PF3`; `cics:ABEND` for HANDLE ABEND LABEL), not
+  from the HANDLE (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 314 to 320, 418, 424):
+  - a later HANDLE or IGNORE CONDITION of the same condition, PUSH HANDLE and POP HANDLE are followed along the control flow;
+  - with RESP or NOHANDLE a command goes to no label of HANDLE CONDITION or AID;
+  - a command goes to the label only for a condition which its section of the reference lists, and to that of ERROR for one which
+    nothing names and which ends the task by default. A command which the reference does not have, such as INQUIRE FILE, can have any;
+  - of the older conditions, DSIDERR is FILENOTFOUND, also in the case (`cics:FILENOTFOUND`), and INVTSREQ is one of RETRIEVE
+    (CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1, pp. 98, 283). One which no command has: [Unknown](#unknown);
+  - HANDLE AID: from RECEIVE and RECEIVE MAP;
+  - HANDLE ABEND: from ABEND without CANCEL, and from each command that has conditions, with RESP too, since the program which LINK
+    starts may abend. A program check at another statement goes to the label too: these ways have no edges, and the HANDLE ABEND
+    has `unknown: ["abend"]`.
+- XML PARSE performs its processing procedure for each event: the end of the procedure goes back to the XML PARSE with `loop`,
+  and to what follows it with `return` (Enterprise COBOL 6.4 Language Reference SC27-8713-03, pp. 491, 493).
 - `declarative`: from an OPEN, CLOSE, READ, WRITE, REWRITE, DELETE, START or UNLOCK to a USE AFTER
   ERROR section of the program, when the section names one of the files of the statement, or names
   a mode (INPUT, OUTPUT, I-O, EXTEND) that an OPEN of the program opens one of them in. The end of
@@ -426,10 +438,6 @@ How the edges are made:
   - GIVING: `declarative` from the end of the input procedure, or from the statement if there is none.
   - The end of the section also goes to its start, and from USING to a section for GIVING, `declarative`: more than one of
     these operations can fail.
-- Two more ways have no edges yet, so writes on them do not reach the reads behind them:
-  - XML PARSE: from the end of the processing procedure back to its start, for the next event;
-  - HANDLE CONDITION, AID and ABEND: from the command at which CICS goes to the label. A write between
-    the HANDLE and that command does not reach the label.
 
 ## Data flow
 
@@ -451,11 +459,21 @@ How the edges are made:
     - an argument which is a host variable alone, with its indicator, is `update`, as only the procedure knows its
       direction; so are a bind `IN OUT` and a cursor variable;
     - an argument which is an expression, as in `P(:A + 1)`, and the index of a host table are `read`;
+    - the host variables of `EXECUTE ... USING` are `update` if the prepared text can give them a value (Pro*COBOL Programmer's
+      Guide 10.2, 9-22): a block of PL/SQL, a CALL, RETURNING, or a text which is not a literal in the file. Else they are `read`,
+      and always for Db2 and OpenESQL;
     - for OpenESQL a parameter of CALL goes the way its word says and is an input without one, one of EXECSP is an
       output only with OUT or OUTPUT (Visual COBOL 11.0, HRDBRHESQL04, HRDBRHESQL0F);
     - none of these ends an earlier write: the statement may fail, or not get to the assignment;
   - WRITE FROM and REWRITE FROM read the FROM item and write the record;
   - READ and RETURN write every 01 record of the file, which share their storage (HRLHLHPDFB02);
+  - with FDCLEAR of Micro Focus, which DIALECT"ENTCOBOL" sets too, a WRITE also writes every 01 record of the file after it
+    has read the record, so nothing moved there before reaches a later read (HRCDRHCDIR35); not with SAME RECORD AREA. With SAME
+    AREA alone, of which the page does not speak, the WRITE only may clear: both values reach the read.
+    So they do where the program goes on after a WRITE that failed, which leaves the area as it is (HRLHLHPDFC0E): it has INVALID KEY,
+    the file has FILE STATUS, or there is a USE procedure for errors;
+  - the pointer of a Micro Focus dereference (`P1::X`, `X AT P1`, `DATA AT P1`) is `read`, also where the storage at its address is
+    written (la9sNSuv1cVrJ577_SFSKA);
   - `length`: only the length of the item matters; `any`: its address is used, or a clause of a file names it and the
     statement is not known to read or set it;
   - implicit uses (FILE STATUS, SQLCODE and the SQLCA, CRT STATUS, the records and keys of a file) have
@@ -508,7 +526,10 @@ How the edges are made:
     record.
   - A write by one name does not end the writes by the other.
   - Where the address is not known, as that of a pointer which the caller or a called program sets, the SET statement has
-    `address` in `unknown`; so has a CALL or INVOKE which passes ADDRESS OF an item BY REFERENCE.
+    `address` in `unknown`; so has a CALL or INVOKE which passes ADDRESS OF an item BY REFERENCE,
+    and an EXEC CICS which gives it one, as `ADDRESS CWA(ADDRESS OF LK)` or `GETMAIN SET(ADDRESS OF LK)`. Such a command ends
+    what SET ADDRESS OF gave before, unless the program goes on after a condition: RESP, RESP2, NOHANDLE, HANDLE CONDITION,
+    IGNORE CONDITION.
 - What one call of a program leaves is there in the next one (HRLHLHPDF804): a write that is there when the program goes back
   reaches the reads from the start of the program and from its ENTRY statements on.
   - Not for LOCAL-STORAGE. Not for a program that is INITIAL or is in one that is, but for its records with EXTERNAL
@@ -522,8 +543,21 @@ How the edges are made:
     a loop, or from a program that is called again.
   - Where the source does not tell it, and what is left would reach a read, the `Program` has `next-call` in `unknown`.
 - A program which calls itself, directly or through others of its file, has one WORKING-STORAGE for all its calls: `REACHES`
-  follows these CALLs as those between programs. If it could be called while it calls a program that is not in its file (it has
-  LOCAL-STORAGE (HRLHLHPDF306) or RECURSIVE), the `Program` has `next-call` in `unknown`.
+  follows these CALLs as those between programs. A program with LOCAL-STORAGE (HRLHLHPDF306) or RECURSIVE could be called while
+  it is running: if it, or a program of the file which it calls, calls a program that is not in the file or has an INVOKE, and an
+  item that stays is written and read, the `Program` has `next-call` in `unknown`. The same holds for a method with
+  LOCAL-STORAGE (HRLHLHOOXT07).
+- The data of a class, a class object or an object (HRLHLHOOXT04 to HRLHLHOOXT06) stays between the invocations of its methods, and
+  the source does not tell which method is invoked next: what a method leaves when it goes back reaches the reads of every method
+  of the class.
+  - What is there at an INVOKE, at `OB::Method()`, `OB::Prop` or `NEW`, and at a CALL of a program that is not in the file reaches the other
+    methods too, and after it there can be what they wrote.
+  - The objects of one class are not told apart: a write to the data of one reaches the reads of that of another.
+  - Not between classes: a record which methods of other classes can use has `external` in `unknown` of its `DataItem`. That is
+    inherited data (DATA IS PROTECTED or RESTRICTED, and what WITH DATA brings: HRLHLHOOXT02), and an item with PROPERTY, PUBLIC,
+    PROTECTED or INTERNAL.
+  - An INVOKE which passes such an item by reference to a method of the class that also uses it by its name has `alias` in
+    `unknown`.
 - Between the programs of one source file `REACHES` follows a CALL for the storage that they share: the items with
   GLOBAL (HRLHLHPDF40A), the records with EXTERNAL of the same external name (HRLHLHPDF409), and the records of the files
   with these clauses.
@@ -538,6 +572,10 @@ How the edges are made:
     `DataItem`, also in a method. Programs of other files can write and read it.
   - A CALL which passes such an item by reference to a program which also uses it by its own name, or calls one that does, has
     `alias` in `unknown`: what is done by one of the two names is not told of the other.
+  - So has a CALL or INVOKE which passes one storage by reference at two places, as `USING A A` or a group and an item in it
+    (HRLHLHPDF804): what the called program writes by one parameter can be read by the other. It is told too if the called program only
+    reads them. Not for parts which literals say to be apart, `T(1) T(2)` and `A(1:4) A(5:4)`, and not a call of IBM MQ. The
+    arguments in the parentheses after a method, `OB::M(A A)`, are those of an INVOKE.
 - Since format 12 the writes that reach a read go through a `Definitions` vertex, the set of them:
   `write -DEFINES_INTO-> Definitions -REACHES-> read`. Reads of one item that the same writes reach
   share the vertex, so the graph holds each set once instead of an edge for every write and read.
@@ -842,24 +880,45 @@ What the analysis cannot know is said so, never guessed.
   - `sql-name`: the text does not tell which table a column is of, or which table is changed. The edges of the
     other names are there;
   - `cics-dynamic`: PROGRAM, CHANNEL, CONTAINER or TRANSID names that are data items;
+  - `abend`: HANDLE ABEND LABEL. A program check at any statement goes to the label, and only commands of CICS have an edge to it;
+  - `abend-program`: HANDLE ABEND PROGRAM. That program gets control when the task ends abnormally, at any statement; there is no edge to it;
+  - `handle-label`: a HANDLE names a paragraph or section which the program does not have, as when its copybook is missing: no edge goes there;
+  - `handle-condition`: HANDLE or IGNORE CONDITION names a condition which no command of the reference has. Each command after it
+    without RESP or NOHANDLE has an edge to its label;
+  - `option`: FDCLEAR of Micro Focus is refused, as with `"2"`, `"3"` or between the SELECT statements: the WRITE, with `"2"` the
+    OPEN too, may clear the record area. Both values reach the read;
+  - `pointer`: a Micro Focus dereference whose storage is not known, as `DATA(1:4) AT P1` of a pointer without a type, or a
+    TYPEDEF of the containing program. The pointer is `read`; there is no edge to what is there;
   - `alter`: ALTER of a procedure that is not known;
   - `file`: an input-output statement, SORT, MERGE, GENERATE or TERMINATE that names a file, a record or a report which is
     not declared, as when its copybook is missing, or a record name which more than one file has. Its `READS`, `WRITES`,
     `declarative` edges and the `USES` of the items of that file are missing;
   - `not-found`: a CALL whose program is not in the project;
-  - `address`: SET ADDRESS OF an item to an address which is not known, or a CALL or INVOKE which passes ADDRESS OF an item BY
-    REFERENCE: which item is written and read by its name after that is not told ([Data flow](#data-flow));
-  - `alias`: a CALL which passes a GLOBAL or EXTERNAL item to a program that also uses it by its own name: `REACHES` does not
-    have what is written by one name and read by the other ([Data flow](#data-flow));
+  - `address`: SET ADDRESS OF an item to an address which is not known, a CALL or INVOKE which passes ADDRESS OF an item BY
+    REFERENCE, or an EXEC CICS which gives it one: which item is written and read by its name after that is not told ([Data flow](#data-flow));
+  - `alias`: a CALL which passes a GLOBAL or EXTERNAL item to a program that also uses it by its own name, or a CALL or INVOKE
+    which passes one storage at two places: something can be written by one name and read by the other, which `REACHES` does not
+    have ([Data flow](#data-flow));
+  - `inherited-data`: a name in a class with WITH DATA whose data is not known, as when the source of the other class is not
+    in the project: the name may be in that data, and the statement has no `USES` and `REACHES` for it;
+  - `member`: a name of a class after `TYPE C::` or `C::` (Micro Focus) which is no STATIC item, constant, method or property that
+    is found: it may be an item of a class elsewhere, and the statement has no `USES` for it;
   - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page.
   The edges of what is not known are left out, except for `mq-arguments`: its arguments keep
   the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE.
+- A `Program` with options which are refused has `refused_options`, the text of `check` for each: the graph is without what they
+  would change, such as the length of an item. Those before an earlier program of the source are there too.
 - A `DataItem` whose place in its record cannot be told has `unknown: ["layout"]` and no `offset`
   or `length`.
-- A `DataItem` of level 01 or 77 has `unknown: ["external"]` if it is EXTERNAL, or a record of a file with EXTERNAL: programs of
+- A `DataItem` with `STATIC` (Micro Focus) has `unknown: ["static"]` where each object or each call has a copy of its own: whether they share one with this
+  word no page tells ([UDT065](../../unspecified-behaviour.md#registered-points)), so a `REACHES` from one to the next can be missing.
+- A `DataItem` of level 01 or 77 has `unknown: ["external"]` if it is EXTERNAL, a record of a file with EXTERNAL, or data of a class
+  or an object which other classes can use: programs of
   other source files can write and read it, and `REACHES` does not have that ([Data flow](#data-flow)).
 - A `Program` has `unknown: ["next-call"]` if what one call of it leaves would reach a read in the next one, and the source does not
   tell whether there is a next one ([Data flow](#data-flow)).
+- The `Program` of a property (PROPERTY-ID) has the statements after GETTER and SETTER: each of the two is entered on its own,
+  whenever the property is accessed.
 - A called program that is in no unit is a `Program` with `found: false`, unless it is a routine of
   the run-time system (`Routine`).
 - A program whose analysis failed has `analysed: false` and the reason in the manifest. Its vertices
@@ -868,7 +927,7 @@ What the analysis cannot know is said so, never guessed.
 
 ## A graph written by an older version
 
-**A base layer of an older format is refused, so write a new one with `analyze -o` and load it anew.** The same sources give another graph where they have what this table names (tested by the cases of `apps/cobaltite-cli/tests/graph/cases`).
+**A base layer of an older format is refused, so write a new one with `analyze -o` and load it anew.** The same sources give another graph where they have what this table names (tested by the cases of `apps/cobaltite-cli/tests/graph/cases` and `apps/cobaltite-cli/tests/graph_warnings.rs`).
 
 | In the source | Graph of format 21 | Graph of format 22 |
 | --- | --- | --- |
@@ -882,7 +941,34 @@ What the analysis cannot know is said so, never guessed.
 | a performed procedure which ends with a PERFORM, SORT, MERGE or another statement that executes procedures | the `return` to what follows the outer PERFORM can be missing, and the `REACHES` through it | both are there |
 | PERFORM VARYING | a write before the loop reaches BY and the condition of later rounds | FROM and each round end it |
 
-The `unknown` of a `Program` and of a `DataItem` is what a reader of format 21 may not look at: without it an edge which is not known looks like one that is not there.
+| In the source | Graph of format 22 | Graph of format 23 |
+| --- | --- | --- |
+| `EXECUTE ... USING :A` of Pro*COBOL | `read` | `update`, unless the prepared text only reads it |
+| data of a class or an object | no `REACHES` from one method to another | `REACHES`; `external` in `unknown` of what other classes can use |
+| WITH DATA with a digit in the name of a class | the inherited data missing, or that of another class | the data of the class named; `inherited-data` in `unknown` where it is not known |
+| statements after GETTER or SETTER | missing | in the graph, with an entry for each |
+| `SELF::N`, an item of the object | no `USES` | `USES` and `REACHES` of N |
+| `T(1)::E(2)`, `SET OB::P TO 5` | `USES` of T as of E; OB written | only E; OB read |
+| a column of JSON_TABLE with a digit in its name | `READS` of a column of another table | none |
+| one storage passed at two places, as `USING A A` | nothing told | `alias` in `unknown` |
+| an argument in the parentheses after a method, `OB::M(A)` (Micro Focus) | `read` | `update`, unless BY VALUE, BY CONTENT or an expression |
+| `C::N`, `N OF C`, `TYPE C::N`: a `STATIC` item of the class C, in it or elsewhere in its file (Micro Focus) | no `USES` | `USES` and `REACHES` of N; `member` in `unknown` where N is not found, is private or C is in another file |
+| a `VALUETYPE-ID` (Micro Focus) | `program:PROGRAM` | the id has its name |
+| an EXEC CICS which gives an item an address, as `GETMAIN SET(ADDRESS OF LK)` | nothing told | `address` in `unknown` |
+| HANDLE CONDITION, AID or ABEND with a label | the way to the label starts at the HANDLE | it starts at each command which can fail so while the HANDLE may be active; `abend`, `abend-program`, `handle-label` or `handle-condition` in `unknown` where a way is not known |
+| XML PARSE with a processing procedure | no way back for the next event | `loop` from its end to the XML PARSE, and the `REACHES` through it |
+| `P1::X`, `X AT P1`, `DATA AT P1`: a dereference (Micro Focus) | no `read` of the pointer; P1 written by `MOVE 'X' TO DATA(1:4) AT P1` | the pointer is `read`; `pointer` in `unknown` where the storage is not known |
+| WRITE with FDCLEAR or DIALECT"ENTCOBOL" (Micro Focus) | the record is only read | every 01 record of the file is written too; `option` in `unknown` where FDCLEAR is refused |
+| an option which `check` refuses | nothing told | `refused_options` of the `Program` |
+| a file which cannot be parsed to its end | the programs before the place, without a word | the same programs; the unit in the manifest has the error and `incomplete` ([Incomplete units](units.md#incomplete-units)) |
+| a program in which the error is | as if it were whole | `cut: true`, and in `cut` of the unit; an upper layer keeps the whole one of its base |
+| what the parser warns of, such as a line which is not supported | only `check` tells it | in `warnings` of the unit too |
+| `CALL` of a routine of the compiler's library which Cobaltite does not have, as `PC_PRINT_FILE` or `X"91"` | a `Program` with `found: false`, and `not-found` in `unknown` of the statement; nothing for a number | a `Routine` with its page, and `CALLS` |
+| `CALL` of a routine which Cobaltite executes, as `CBL_TOUPPER` or `X"F4"` | the same as above, and `USES` with `update` for each argument `BY REFERENCE` | a `Routine` with `executed: true`; `USES` has `read`, `write` or `update` as the page of the routine tells, and `REACHES` follows it. A program of the name in another file is not looked at for `USES` |
+| `CALL` of a hexadecimal literal | no program | the program or routine it names |
+| `STATIC` on an item of which each object or call has a copy (Micro Focus) | nothing told | `static` in `unknown` |
+
+The `unknown` of a `Program` and of a `DataItem` is what a reader of format 21 or 22 may not look at, as `external`, `next-call` and `address` came with 22, and `member`, `alias`, `inherited-data` and `static` with 23: without it an edge which is not known looks like one that is not there.
 
 - [Units, keys and the manifest](units.md#units-keys-and-the-manifest)
 - [The upper layer](units.md#the-upper-layer)

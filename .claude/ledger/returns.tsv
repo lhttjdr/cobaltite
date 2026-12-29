@@ -102,3 +102,112 @@ batch	task	first review	cause of each return
 293	T0975	return	U+3000 at line ends refused as own defect; WHENEVER action read with sequence numbers and comments; shared analysis changed with lint tests only
 293	T0976	return	U+3000 at line ends refused as own defect; WHENEVER action read with sequence numbers and comments; shared analysis changed with lint tests only
 293	T0927	pass	third round, by the pm
+293	T0959	return	a condition no row has loses its path; untyped pointer of DATA AT; refused FDCLEAR silent in the graph; RESP taken for a label
+293	T0977	return	see T0959, points 2, 3, 6, 7
+293	T0978	return	see T0959, points 2, 3, 6, 7
+294	T0921	return	USE not run for USING and GIVING of SORT, now reached; USE for a mode not run when the name gives the status
+293	T0794	return	the mark carried by a group MOVE is not seen by file statements; STICKY-LINKAGE 2 keeps a link; a failed CALL RETURNING clears it; three refused rows without a test
+293	T0885	return	two copies with one AS refused before the run; wrong reason for contained programs; docs do not say that Java refuses the translation
+293	T0916	return	the sentence after the cited one speaks against the result (BLANK WHEN ZERO); check wrong under RM and silent for level 78, hex and signed VALUE; two points tested at the default only
+293	T0896	return	refused rows for a setting the program left out (DBCS, screen) or whose page gives the result; 28 stops without told; cited page without the value
+293	T0708	pass	second review; a longer line is cut only where a page says so (OC 4.1), refused before it
+293	T0709	pass	second review; a longer line is cut only where a page says so (OC 4.1), refused before it
+294	T0993	return	case table before the code: 14 findings, about 60 rows missing
+293	T0879	pass	second review: the nine points done; five older losses found go to T1010
+293	T0883	return	USE GLOBAL declaratives and recursive programs not followed; CALL by item refused for a program never called; new refusals without test or guide
+294	T0884	return	subscript of a group cut by OCCURS DEPENDING ON taken after the CALL; address of a LINKAGE item fixed before the CALL without a page, programs that ran now stop
+294	T0988	return	case table before the code: 12 findings; open points make the other rows of their statement unreachable at the default level
+294	T0989	return	case table before the code: 12 findings; nested table without ODOSLIDE against its page, the tutorial program still stops
+293	T0979	return	a jump out of CALL of a literal is still lost in Java; base value without a page before 4.0; an unsettled point runs without a word; IBM pages overlooked; Affected missing
+293	T0893	return	26 rows that stop without the words of the message; count below the minimum not stopped; rows that cannot fail
+294	T0695	return	case table before the code: ten points; NOKEYCHECK differs by release, order of duplicates lost by the way out, a file cut in its header read as records, Affected missing
+293	T0933	return	EXECUTE of a prepared DDL at another connection does nothing with SQLCODE 0; Affected incomplete; sql.md contradicts; DESCRIBE row can pass empty; text with unknown first word taken as no query
+293	T0954	return	DESCRIBE of a non-query only in a test that can skip; a text with unknown first word becomes EXECUTE
+293	T0883	return	third look, by reading: recursion and CANCEL do not follow the declaratives; LINAGE-COUNTER of one file refused for a WRITE to another
+293	T0909	return	second review: FETCH after a statement with 0 rows taken as SELECT INTO without a row; prepared block taken as table operation; two refusals without a test; one changed result not in the guide
+293	T0933	return	second look, by reading: CURRENT OF of a stale cursor, three effects not in the guide, two rules for FETCH after a failed OPEN, PST-210 against its page
+293	T0954	return	second look with T0933
+294	T0884	return	second look, by reading: code right; docs say without limit what is false for a program with RETURNING in its header
+294	T0936	pass	by reading, minor points only
+293	T0909	return	third look, by reading: code right; one new effect (UPL002 after NO_DATA_FOUND from a subscript) not in the guide
+294	T0989	return	code, by reading: right, but the guide shows a program that never ran; lower limit not tested compiled; two refusals and JOD-014 without test or point; no search record; Affected missing
+294	T0988	return	WITH DETAIL by reading: a doc comment torn off, two default stops not tested compiled
+294	T1011	return	the cause of the panic (nest.rs, item numbers of a GLOBAL based record) is not touched; with enough items another item is taken
+293	T0883	return	fourth look: calls out of the class library into a running program
+294	T1020	return	case table before the code: numbers without a remedy, ON EXCEPTION can be right where the page limits a routine to some systems, wrong pages, Affected not planned
+294	T1022	return	three tables before the code: the later manual (ED 7.0) was not read; it settles many rows; rows for the call itself missing
+294	T1021	return	case table, with T1022
+294	T1023	return	case table, with T1022
+293	T0939	return	by reading: OpenESQL still refuses at the statement, its test would fail; inlined arithmetic lost without need; Affected missing
+293	T0953	return	second review: only the guide and one test: Java programs with the called program given first ran and are refused now
+294	T1026	return	arguments of OB::M(I) without a keyword taken as only read; with it T1019: two more places that cut names, compiled test and Java missing in the guide
+294	T1019	return	points 2 to 4
+294	T1010	pass	by reading; alias of two constant elements to be left out
+294	T0981	pass	by reading
+293	T1014	return	by reading: CALL BY REFERENCE, WRITE FROM and ADDRESS OF stop though only the address or the maximum length is needed; Java raised too early; guide incomplete
+293	T0979	pass	second look, by reading
+293	T0893	return	second look, by reading
+294	T1025	return	INVOKE evaluates start and length again after a callback of the class library, Java does not; the page of UCA022 is wrong
+294	T0884	pass	second look at GIV-092 and 093, by reading; tests not run
+294	T0911	return	an error moved to OPEN stops programs which do not test there, FETCH after COMMIT gives a row from the client's buffer, a row against USQ115, a remedy which hides the warning
+294	T0991	return	table: which key restarts the time is not settled by the pages, format 1 without CONSOLE IS CRT, empty keys list, no page of the guide named
+294	T0695	return	Java keeps the mark 'no KEY given' after status 47, a Micro Focus status reaches other dialects, a group of affected users missing in the guide, broken evidence text
+294	T0939	return	second look: only the guide, no remedy against the committed change
+294	T1028	pass	by reading; tests not run
+294	T0883	pass	by reading; not compiled
+294	T1011	pass	by reading; not compiled
+294	T1014	return	guide without the exception of GnuCOBOL ibm and mvs, FROM change without rows for GC and RM
+294	T0893	pass	point 4, by reading; tests not run
+294	T0695	return	second look: only the data of one test case (IXF-133); no third look
+294	T0934	return	a choice between two pages not registered, unclear message, a point tested only at the default, no second program or copybook, affected groups missing
+294	T1037	return	compiled programs still cut the status to 8 bits on Windows
+294	T1024	return	tables: one rule for every way a transaction ends, OPEN and DESCRIBE of a non-query, no measured level, missing rows
+294	T0912	return	table: a wrong expected value, a rule by length instead of the 20 pairs, NUMBER and VARNUM forgotten, sources which are measurements only
+294	T1032	return	an OBJECT method does not see the method of CLASS-OBJECT: run takes the item; a false not defined from a GETTER; missing tests of equal names
+294	T1026	return	second look: two tests still expect graph format 22
+294	T0911	return	third look: a COMMIT inside a block is not seen, FETCH gives a row from the buffer
+294	T1020	return	a remark on cobc told to Micro Focus and IBM programs, the library of the first program taken in compiled runs, reachable rows without a test
+294	T0940	return	the rule on EXTERNAL files with ADVANCING told for Micro Focus with the page of IBM; the guide misses programs that never reach their EXEC
+294	T1025	pass	by reading; not compiled
+294	T1021	return	second look at the tables T1021 to T1023: small points; a user program of the same name must win as in T1020
+294	T1022	return	second look at the table, small points
+294	T1023	return	second look at the table, small points
+294	T1017	return	table: SSRANGE without a number by release, half rows, other dialects and Java without rows, places missing, no exact results
+294	T0991	pass	code by reading; two small corrections before the commit
+294	T0961	pass	by reading; not compiled
+294	T1038	return	forms not on the page cited, a private item of another class has another message than the guide says
+294	T1032	pass	by reading, two tests to add
+294	T1026	pass	by reading, two tests to add
+294	T1015	return	Java marks of five cases wrong, the harness counts a refused translation as wrong, KEYCHECK=ON against NOKEYCHECK is a point
+294	T0934	return	second look: USQ125 stops the form the guide asks for; only two written values are open
+294	T1016	pass	by reading; not compiled
+294	T1024	return	a COMMIT in an autonomous block taken as the end of the transaction; EXECUTE of a prepared query contradicts the text
+294	T0966	return	case table (a): releases, refusal before the run, BY VALUE limits, short-circuit, receivers and result types missing
+294	T0962	return	case table: a missing name is settled and runs, code 32 for the open null, IBM row split, rows missing
+294	T0914	return	arithmetic without ON SIZE ERROR counted as always giving a value, gc keeps the old one; guide does not say who gets DAT002
+294	T0999	return	a program cut by an error is told as whole in the graph
+294	T0980	return	floating-point keys refused though the page settles them; procedure left by GO TO stops without the guide saying so; group that ends with the table
+294	T0907	return	failed COMMIT with a deferred constraint, session formats changed by another way, CREATE of a name the database has, known wrong data
+294	T0957	return	guide wrong about ENTER in MF and IBM; columns counted by characters although IBM and GC keep tabs
+294	T0958	pass	RECORD BINARY SEQUENTIAL row, cobc measurements in the evidence, README line
+294	T0965	return	check gives a wrong reason for an octal literal; two refusals not registered; escaped delimiter unknown to the scan of names
+294	T0974	pass	evidence link, a decision of ours to be marked
+294	T0983	return	RESET inside an exit program does nothing without a word; guide states the rule without it
+294	T0963	return	renumbering not done, B-NOT of a bitwise result refused, remedy does not run, points without a non-default level
+294	T0996	return	no design rows, format loses the character without a word, compile and java untested
+294	T0968	return	COMP-6"1" adds the null byte to a redefinition too, wrong data without a word; $SET RDW and others within a program still refused; refusals untested at their place
+294	T0967	return	refuses a run for a copy passed to any program; two refusals not reached by a test
+294	T0912	return	step 1: a refusal in a row comes after earlier items were set; SQLDA rounding told as a fact although two pages differ
+294	T0911	pass	rows for a prepared FOR UPDATE, CURRENT OF in another program, SCROLL in Java
+294	T1030	return	MOVE ALL and figurative constants lose the size in every ordinary program; BYTE-MODE-MOVE differs from run; programs that never overlap refused; guide without an example
+294	T0892	return	expected results without support in some rows, Java marks assumed and wrong, releases older than 11.0 missing
+294	T1044	return	the file is checked once per JVM, not per translation, so a second start runs without a word; unit test driver untested
+294	T1021	return	check does not tell two cases the guide names; effects list incomplete; refusals in Java and of X"F4" untested at their place
+294	T1020	pass	code by reading
+294	T0917	return	expected results without support in 7 rows, marks not measured, programs that do not test their title, defects missing
+294	T1049	return	NOBOUND and the composite rule built twice with opposite results (T0967, T0968); guide example untrue; graph does not tell the effect
+294	T0895	return	expected results of 7 rows without support of the cited page, rows that pass on any error, settings from outside the source missing
+294	T1060	return	Oracle's own sample has tabs in a block and fits stops of 8; we would refuse it; remedy misleads
+294	T0998	return	message cites a page the release lacks; rows only in run
+294	T1055	return	float functions as start of a reference modification are cut, not rounded; unregistered refusal; NUMVAL-F over 16 digits
+294	T1056	pass	a590a9906d74e9161	by reading; name the editions read; user function named TRIM or REVERSE needs a test

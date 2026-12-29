@@ -157,8 +157,9 @@ enum Then {
     /// The level ends.
     Back,
     /// It starts again with a program, which gets a COMMAREA, as XCTL says, and was started by
-    /// the program which is named.
-    Transfer(usize, Passed, String),
+    /// the program which is named. After an abend it is the exit of the level, whose name is
+    /// that of HANDLE ABEND PROGRAM.
+    Transfer(usize, Passed, String, Option<String>),
     /// The program which so many programs called goes to its label of HANDLE ABEND.
     Label(usize, usize),
 }
@@ -227,6 +228,15 @@ impl Ctx {
 
     fn eib(&self) -> Result<*mut u8, Problem> {
         self.cics.eib.ok_or_else(|| Problem::Text("the program needs CICS, but there is no `cics` in the description of the input".into()))
+    }
+
+    /// Whether there is an EIB if the first program has one, also without EXEC CICS, as for DFHCOMMAREA: the interpreter
+    /// finds it when it loads the program.
+    pub(crate) fn first_needs_cics(&self) -> Result<(), String> {
+        match self.meta.programs[0].externals.iter().any(|e| e.1 == EIB_NAME) {
+            true => self.eib().map(|_| ()).map_err(text_of_problem),
+            false => Ok(()),
+        }
     }
 
     /// Whether what program `id` uses of the EIB is known.
@@ -354,7 +364,7 @@ impl Ctx {
     /// XCTL or the end of the program which LINK started: the current level starts again with
     /// another program, or ends. Gives what the function after the LINK of the level gives.
     fn next_in_level(&mut self, then: Then) -> Result<i32, Problem> {
-        let Then::Transfer(id, passed, invoked_by) = then else { return Ok(GOES_ON) };
+        let Then::Transfer(id, passed, invoked_by, exit) = then else { return Ok(GOES_ON) };
         let level = self.cics.levels.last().expect("there is a level");
         let commarea = match passed {
             Passed::None => None,
@@ -369,7 +379,12 @@ impl Ctx {
             }
         };
         self.restart_level();
-        self.cics.levels.last_mut().expect("there is a level").invoked_by = invoked_by;
+        let level = self.cics.levels.last_mut().expect("there is a level");
+        level.invoked_by = invoked_by;
+        // Only here, as what the programs of the level said is dropped when they come back.
+        if let Some(exit) = exit {
+            self.cics.state.entered_exit(level.depth, exit);
+        }
         self.enters(id, commarea)?;
         Ok(CALLS - id as i32)
     }
@@ -524,7 +539,7 @@ impl Run<'_> {
                 self.state_mut().left(level_depth);
                 self.state_mut().handles.retain(|h| h.depth < level_depth);
                 self.leave_channels(level, channel);
-                self.ctx_mut().cics.unwinding = Some(Unwinding { level, then: Then::Transfer(id, Passed::Same, invoked_by) });
+                self.ctx_mut().cics.unwinding = Some(Unwinding { level, then: Then::Transfer(id, Passed::Same, invoked_by, Some(name)) });
                 return Ok(LEAVES);
             }
         };
@@ -627,7 +642,7 @@ impl Run<'_> {
             // SAFETY: the COMMAREA, which the program found.
             Some((at, length)) => Passed::Copy(unsafe { bytes(at as *const u8, length as u64) }.into()),
         };
-        ctx.cics.unwinding = Some(Unwinding { level, then: Then::Transfer(id, passed, invoked_by) });
+        ctx.cics.unwinding = Some(Unwinding { level, then: Then::Transfer(id, passed, invoked_by, None) });
         Ok(Some(LEAVES))
     }
 

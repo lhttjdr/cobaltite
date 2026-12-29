@@ -1,0 +1,2229 @@
+=== mlt-001 CBL_TOUPPER changes the first bytes only (HRCLRHCALL53)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(6) value "abcdef".
+procedure division.
+call "CBL_TOUPPER" using s by value 3
+display s
+stop run.
+--- out
+ABCdef
+=== mlt-002 CBL_TOLOWER changes the first bytes only (HRCLRHCALL52)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(6) value "ABCDEF".
+procedure division.
+call "CBL_TOLOWER" using s by value 3
+display s
+stop run.
+--- out
+abcDEF
+=== mlt-003 digits, spaces and signs stay (HRCLRHCALL53 HRCLRHCALL52)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(9) value "a1 -b.@[z".
+procedure division.
+call "CBL_TOUPPER" using s by value 9
+display s
+call "CBL_TOLOWER" using s by value 9
+display s
+stop run.
+--- out
+A1 -B.@[Z
+a1 -b.@[z
+=== mlt-004 the status of a text routine, with RETURNING and without (HRCLRHCALL18 HRCLRHCALL53)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 st pic s9(4) comp-5 value 9.
+01 d pic 999.
+procedure division.
+move 7 to return-code
+call "CBL_TOUPPER" using s by value 3 returning st
+move return-code to d
+display d
+move st to d
+display d
+call "CBL_TOLOWER" using s by value 3
+move return-code to d
+display d
+stop run.
+--- out
+007
+000
+000
+=== mlt-005 the length as LENGTH OF the item (HRCLRHCALL53 HRCLRHCALL0E)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(6) value "abcdef".
+procedure division.
+call "CBL_TOUPPER" using s by value length of s
+display s
+stop run.
+--- out
+ABCDEF
+=== mlt-006 the directive NLS (prnals)
+--- status stops dialect MF compiled no java refused
+$set nls
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+procedure division.
+display "start"
+call "CBL_TOUPPER" using s by value 3
+stop run.
+--- out
+--- told
+the option nls, as programs do not take the locale here (HRCDRHCDIR4L)
+--- java
+the option nls, as programs do not take the locale here (HRCDRHCDIR4L)
+=== mlt-007 a byte above 127 within the length (HRCLRHCALL53 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 97.
+  03 t2 pic x comp-x value 233.
+01 v1 pic 999.
+01 v2 pic 999.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using t by value 2
+move t1 to v1
+move t2 to v2
+display v1 " " v2
+stop run.
+--- out
+start
+065 233
+=== mlt-008 the length 0 changes nothing (HRCLRHCALL53 HRCLRHCALL0E HRCLRHCALL18)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(2) value "ab".
+01 u pic x(2) value "CD".
+01 st pic s9(4) comp-5 value 9.
+01 d pic 999.
+procedure division.
+call "CBL_TOUPPER" using s by value 0 returning st
+move st to d
+display s d
+call "CBL_OR" using s u by value 0
+display u
+call "CBL_NOT" using u by value 0
+display u
+stop run.
+--- out
+ab000
+CD
+CD
+=== mlt-009 a length over the end of the item, in its group (HRCLRHCALL53 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  03 a pic x(2) value "ab".
+  03 b pic x(2) value "cd".
+procedure division.
+display "start"
+call "CBL_TOUPPER" using a by value 3
+display g
+stop run.
+--- out
+start
+ABCd
+=== mlt-009-lower CBL_TOLOWER over the end of the item, up to the end of the record (HRCLRHCALL52 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  03 a pic x(2) value "AB".
+  03 b pic x(2) value "CD".
+01 n pic s9(9) comp-5 value 4.
+procedure division.
+call "CBL_TOLOWER" using a by value n
+display g
+stop run.
+--- out
+abcd
+=== mlt-010 CBL_AND of X"03" and X"05" (HRCLRHCALL1E)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x comp-x value 3.
+01 t pic x comp-x value 5.
+01 v1 pic 999.
+01 v2 pic 999.
+procedure division.
+call "CBL_AND" using s t by value 1
+move s to v1
+move t to v2
+display v1 " " v2
+stop run.
+--- out
+003 001
+=== mlt-011 CBL_OR of X"03" and X"05" (HRCLRHCALL3I)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x comp-x value 3.
+01 t pic x comp-x value 5.
+01 v1 pic 999.
+01 v2 pic 999.
+procedure division.
+call "CBL_OR" using s t by value 1
+move s to v1
+move t to v2
+display v1 " " v2
+stop run.
+--- out
+003 007
+=== mlt-012 CBL_XOR of X"03" and X"05" (HRCLRHCALL5H)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x comp-x value 3.
+01 t pic x comp-x value 5.
+01 v1 pic 999.
+01 v2 pic 999.
+procedure division.
+call "CBL_XOR" using s t by value 1
+move s to v1
+move t to v2
+display v1 " " v2
+stop run.
+--- out
+003 006
+=== mlt-013 CBL_EQ of X"03" and X"05" (HRCLRHCALL1T)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x comp-x value 3.
+01 t pic x comp-x value 5.
+01 v1 pic 999.
+01 v2 pic 999.
+procedure division.
+call "CBL_EQ" using s t by value 1
+move s to v1
+move t to v2
+display v1 " " v2
+stop run.
+--- out
+003 249
+=== mlt-014 CBL_IMP of X"03" and X"05" (HRCLRHCALL2Q)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x comp-x value 3.
+01 t pic x comp-x value 5.
+01 v1 pic 999.
+01 v2 pic 999.
+procedure division.
+call "CBL_IMP" using s t by value 1
+move s to v1
+move t to v2
+display v1 " " v2
+stop run.
+--- out
+003 253
+=== mlt-015 CBL_NOT of X"05" (HRCLRHCALL3F)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic x comp-x value 5.
+01 v1 pic 999.
+procedure division.
+call "CBL_NOT" using t by value 1
+move t to v1
+display v1
+stop run.
+--- out
+250
+=== mlt-016 CBL_XOR of 2 of 4 bytes (HRCLRHCALL5H)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s.
+  03 s1 pic x comp-x value 1.
+  03 s2 pic x comp-x value 2.
+  03 s3 pic x comp-x value 3.
+  03 s4 pic x comp-x value 4.
+01 t.
+  03 t1 pic x comp-x value 1.
+  03 t2 pic x comp-x value 1.
+  03 t3 pic x comp-x value 1.
+  03 t4 pic x comp-x value 1.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+01 v4 pic 999.
+procedure division.
+call "CBL_XOR" using s t by value 2
+move t1 to v1
+move t2 to v2
+move t3 to v3
+move t4 to v4
+display v1 " " v2 " " v3 " " v4
+stop run.
+--- out
+000 003 001 001
+=== mlt-017 CBL_IMP with the operands exchanged (HRCLRHCALL2Q HRCLRHCALL0E)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x comp-x value 5.
+01 t pic x comp-x value 3.
+01 v1 pic 999.
+procedure division.
+call "CBL_IMP" using s t by value 1
+move t to v1
+display v1
+stop run.
+--- out
+251
+=== mlt-018 CBL_AND of items of other types (HRCLRHCALL1E)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic 9(9) comp-5 value 12.
+01 t pic 9(9) comp-5 value 10.
+01 m pic x(2) value x"DFDF".
+01 u pic x(2) value "ab".
+01 x pic x(4) comp-x value 6.
+01 y pic x(4) comp-x value 3.
+procedure division.
+call "CBL_AND" using s t by value 4
+if t = 8 display "8" else display "wrong" end-if
+call "CBL_AND" using m u by value 2
+display u
+call "CBL_AND" using x y by value 4
+if y = 2 display "2" else display "wrong" end-if
+stop run.
+--- out
+8
+AB
+2
+=== mlt-019 the length of a logic routine as LENGTH OF (HRCLRHCALL0E)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(2) value x"2020".
+01 t pic x(2) value "AB".
+01 m pic x(2) value x"DFDF".
+procedure division.
+call "CBL_OR" using s t by value length of s
+display t
+call "CBL_AND" using m t by value length of t
+display t
+stop run.
+--- out
+ab
+AB
+=== mlt-020 a length over the end of the items of a logic routine (HRCLRHCALL0E)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  03 s pic x value x"20".
+  03 s2 pic x value x"20".
+  03 t pic x value "A".
+  03 t2 pic x value "B".
+procedure division.
+call "CBL_OR" using s t by value 2
+display t t2
+stop run.
+--- out
+ab
+=== mlt-021 a length over the end of the storage (HRCLRHCALL0E)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(2) value x"2020".
+01 t pic x value "A".
+procedure division.
+display "start"
+call "CBL_OR" using s t by value 2
+display "end"
+stop run.
+--- out
+start
+--- told
+not supported: CALL "CBL_OR" with the length 2, more than the 1 bytes from the start of target to the end of the storage which it is in, and what is behind that storage is not used yet (HRCLRHCALL3I)
+=== mlt-022 a logic routine leaves RETURN-CODE (HRCLRHCALL0E)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic x value "A".
+01 st pic s9(4) comp-5 value 9.
+01 d pic 999.
+procedure division.
+move 7 to return-code
+call "CBL_NOT" using t by value 1
+move return-code to d
+display d
+move 0 to return-code
+stop run.
+--- out
+007
+=== mlt-023 the status of a logic routine with RETURNING (HRCLRHCALL18 HRCLRHCALL0E)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x value "A".
+01 t pic x value "A".
+01 st pic s9(4) comp-5 value 9.
+01 d pic 999.
+procedure division.
+move 7 to return-code
+call "CBL_OR" using s t by value 1 returning st
+move return-code to d
+display d
+move st to d
+display d
+move 0 to return-code
+stop run.
+--- out
+007
+000
+=== mlt-024 two arguments which overlap (HRCLRHCALL1E)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  03 g1 pic x comp-x value 1.
+  03 g2 pic x comp-x value 2.
+  03 g3 pic x comp-x value 4.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+display "start"
+call "CBL_OR" using g(1:2) g(2:2) by value 2
+move g1 to v1
+move g2 to v2
+move g3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+start
+--- told
+UCA044 unspecified.calls.overlapping-arguments-of-routine-mf
+=== mlt-024-accepted two arguments which overlap, accepted (HRCLRHCALL1E)
+--- status 0 dialect MF compiled yes java yes accept UCA044
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  03 g1 pic x comp-x value 1.
+  03 g2 pic x comp-x value 2.
+  03 g3 pic x comp-x value 4.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+display "start"
+call "CBL_OR" using g(1:2) g(2:2) by value 2
+move g1 to v1
+move g2 to v2
+move g3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+start
+001 003 007
+--- told
+UCA044
+=== mlt-024-left the target before the source, accepted (HRCLRHCALL1E)
+--- status 0 dialect MF compiled yes java yes accept UCA044
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  03 g1 pic x comp-x value 1.
+  03 g2 pic x comp-x value 2.
+  03 g3 pic x comp-x value 4.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+call "CBL_OR" using g(2:2) g(1:2) by value 2
+move g1 to v1
+move g2 to v2
+move g3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+003 006 004
+--- told
+UCA044
+=== mlt-025 source and target are the same item (HRCLRHCALL5H)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic x comp-x value 90.
+01 v1 pic 999.
+procedure division.
+call "CBL_XOR" using t t by value 1
+move t to v1
+display v1
+stop run.
+--- out
+000
+=== mlt-026 X"F4" packs eight bytes (HRCLRHCALL74)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic x comp-x value 0.
+01 t.
+  03 t1 pic x comp-x value 1.
+  03 t2 pic x comp-x value 1.
+  03 t3 pic x comp-x value 0.
+  03 t4 pic x comp-x value 0.
+  03 t5 pic x comp-x value 1.
+  03 t6 pic x comp-x value 0.
+  03 t7 pic x comp-x value 1.
+  03 t8 pic x comp-x value 1.
+01 v1 pic 999.
+procedure division.
+call x"F4" using b t
+move b to v1
+display v1
+stop run.
+--- out
+203
+=== mlt-027 X"F4" takes the lowest bit of each byte (HRCLRHCALL74)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic x comp-x value 255.
+01 t.
+  03 t1 pic x comp-x value 2.
+  03 t2 pic x comp-x value 3.
+  03 t3 pic x comp-x value 2.
+  03 t4 pic x comp-x value 3.
+  03 t5 pic x comp-x value 254.
+  03 t6 pic x comp-x value 255.
+  03 t7 pic x comp-x value 48.
+  03 t8 pic x comp-x value 49.
+01 v1 pic 999.
+procedure division.
+call x"F4" using b t
+move b to v1
+display v1
+stop run.
+--- out
+085
+=== mlt-028 X"F5" unpacks a byte (HRCLRHCALL75)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic x comp-x value 179.
+01 t.
+  03 t1 pic x comp-x value 9.
+  03 t2 pic x comp-x value 9.
+  03 t3 pic x comp-x value 9.
+  03 t4 pic x comp-x value 9.
+  03 t5 pic x comp-x value 9.
+  03 t6 pic x comp-x value 9.
+  03 t7 pic x comp-x value 9.
+  03 t8 pic x comp-x value 9.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+01 v4 pic 999.
+01 v5 pic 999.
+01 v6 pic 999.
+01 v7 pic 999.
+01 v8 pic 999.
+procedure division.
+call x"F5" using b t
+move t1 to v1
+move t2 to v2
+move t3 to v3
+move t4 to v4
+move t5 to v5
+move t6 to v6
+move t7 to v7
+move t8 to v8
+display v1 " " v2 " " v3 " " v4 " " v5 " " v6 " " v7 " " v8
+stop run.
+--- out
+001 000 001 001 000 000 001 001
+=== mlt-029 the status of X"F4" and X"F5" (HRCLRHCALL18 HRCLRHCALL74 HRCLRHCALL75)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic x comp-x value 0.
+01 t.
+  03 t1 pic x comp-x value 1.
+  03 t2 pic x comp-x value 1.
+  03 t3 pic x comp-x value 1.
+  03 t4 pic x comp-x value 1.
+  03 t5 pic x comp-x value 1.
+  03 t6 pic x comp-x value 1.
+  03 t7 pic x comp-x value 1.
+  03 t8 pic x comp-x value 1.
+01 st pic s9(4) comp-5 value 9.
+01 d pic 999.
+procedure division.
+move 7 to return-code
+call x"F4" using b t
+move return-code to d
+display d
+move 7 to return-code
+call x"F5" using b t
+move return-code to d
+display d
+stop run.
+--- out
+000
+000
+=== mlt-030 CBL_NOR and CBL_NIMP are missing programs (HRCLRHCALL0E)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic x value "A".
+procedure division.
+call "CBL_NOR" using t t by value 1 on exception display "E1" end-call
+call "CBL_NIMP" using t t by value 1 on exception display "E2" end-call
+stop run.
+--- out
+E1
+E2
+=== mlt-031 the name in lower case (HRCLRHCALL79)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+procedure division.
+call "cbl_toupper" using s by value 3
+display s
+stop run.
+--- out
+ABC
+=== mlt-031-case the name in lower case with CASE (HRCLRHCALL79 HHMXCHMIXL19)
+--- status 0 dialect MF compiled yes java yes
+$set case
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+procedure division.
+call "cbl_toupper" using s by value 3
+display s
+stop run.
+--- out
+ABC
+=== mlt-035 the second byte of a character of Shift_JIS is a letter (HRCLRHCALL53 HRCLRHCALL52)
+--- status stops dialect MF compiled yes java yes encoding Shift_JIS
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 131.
+  03 t2 pic x comp-x value 65.
+  03 t3 pic x comp-x value 65.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+display "start"
+call "CBL_TOLOWER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+start
+--- told
+UCA042 unspecified.calls.case-inside-double-byte-character-mf
+=== mlt-035-accepted the second byte of a character of Shift_JIS is a letter, accepted (HRCLRHCALL53 HRCLRHCALL52)
+--- status 0 dialect MF compiled yes java yes encoding Shift_JIS accept UCA042
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 131.
+  03 t2 pic x comp-x value 65.
+  03 t3 pic x comp-x value 65.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+display "start"
+call "CBL_TOLOWER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+start
+131 065 097
+--- told
+UCA042
+=== mlt-035-upper the same for CBL_TOUPPER (HRCLRHCALL53 HRCLRHCALL52)
+--- status stops dialect MF compiled yes java yes encoding Shift_JIS
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 131.
+  03 t2 pic x comp-x value 97.
+  03 t3 pic x comp-x value 97.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+start
+--- told
+UCA042 unspecified.calls.case-inside-double-byte-character-mf
+=== mlt-035-upper-accepted the same for CBL_TOUPPER, accepted (HRCLRHCALL53 HRCLRHCALL52)
+--- status 0 dialect MF compiled yes java yes encoding Shift_JIS accept UCA042
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 131.
+  03 t2 pic x comp-x value 97.
+  03 t3 pic x comp-x value 97.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+start
+131 097 065
+--- told
+UCA042
+=== mlt-075 a character of two bytes whose second byte is no letter (HRCLRHCALL53 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes encoding Shift_JIS
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 131.
+  03 t2 pic x comp-x value 131.
+  03 t3 pic x comp-x value 97.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+call "CBL_TOUPPER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+131 131 065
+=== mlt-075-same a second byte which is a letter that stays (HRCLRHCALL53 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes encoding Shift_JIS
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 131.
+  03 t2 pic x comp-x value 65.
+  03 t3 pic x comp-x value 97.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+call "CBL_TOUPPER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+131 065 065
+=== mlt-075-end a first byte at the end of the length (HRCLRHCALL53 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes encoding Shift_JIS
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 97.
+  03 t2 pic x comp-x value 97.
+  03 t3 pic x comp-x value 131.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+call "CBL_TOUPPER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+065 065 131
+=== mlt-076 the bytes of a character of Shift_JIS in a program in Latin-1, where each is one (HRCLRHCALL53 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes encoding ISO-8859-1
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 131.
+  03 t2 pic x comp-x value 65.
+  03 t3 pic x comp-x value 65.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+call "CBL_TOLOWER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+131 097 097
+=== mlt-077 the bytes of a katakana of Shift_JIS, and no encoding is set (HRCLRHCALL53 HRCLRHCALL52 BKPPPPLIBRS092)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 131.
+  03 t2 pic x comp-x value 65.
+  03 t3 pic x comp-x value 65.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+display "start"
+call "CBL_TOLOWER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+start
+--- told
+UCA042 unspecified.calls.case-inside-double-byte-character-mf
+=== mlt-077-accepted the same, accepted (HRCLRHCALL53 HRCLRHCALL52 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes accept UCA042
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 131.
+  03 t2 pic x comp-x value 65.
+  03 t3 pic x comp-x value 65.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+display "start"
+call "CBL_TOLOWER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+start
+131 065 097
+--- told
+UCA042
+=== mlt-077-upper a katakana behind one of one byte, and no encoding is set (HRCLRHCALL53 HRCLRHCALL52 BKPPPPLIBRS092)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 177.
+  03 t2 pic x comp-x value 131.
+  03 t3 pic x comp-x value 97.
+  03 t4 pic x comp-x value 97.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+01 v4 pic 999.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using t by value 4
+move t1 to v1
+move t2 to v2
+move t3 to v3
+move t4 to v4
+display v1 " " v2 " " v3 " " v4
+stop run.
+--- out
+start
+--- told
+UCA042 unspecified.calls.case-inside-double-byte-character-mf
+=== mlt-077-upper-accepted the same, accepted (HRCLRHCALL53 HRCLRHCALL52 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes accept UCA042
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 177.
+  03 t2 pic x comp-x value 131.
+  03 t3 pic x comp-x value 97.
+  03 t4 pic x comp-x value 97.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+01 v4 pic 999.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using t by value 4
+move t1 to v1
+move t2 to v2
+move t3 to v3
+move t4 to v4
+display v1 " " v2 " " v3 " " v4
+stop run.
+--- out
+start
+177 131 097 065
+--- told
+UCA042
+=== mlt-078 no letter behind such a byte would change, and no encoding is set (HRCLRHCALL53 HRCLRHCALL52 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 97.
+  03 t2 pic x comp-x value 131.
+  03 t3 pic x comp-x value 65.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+start
+065 131 065
+=== mlt-078-cut UTF-8 which the length cuts within a character, and no encoding is set (HRCLRHCALL53 HRCLRHCALL52 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 195.
+  03 t2 pic x comp-x value 169.
+  03 t3 pic x comp-x value 97.
+  03 t4 pic x comp-x value 195.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+01 v4 pic 999.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using t by value 4
+move t1 to v1
+move t2 to v2
+move t3 to v3
+move t4 to v4
+display v1 " " v2 " " v3 " " v4
+stop run.
+--- out
+start
+195 169 065 195
+=== mlt-036 half-width katakana (HRCLRHCALL53 HRCLRHCALL52 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes encoding Shift_JIS
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 177.
+  03 t2 pic x comp-x value 97.
+01 v1 pic 999.
+01 v2 pic 999.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using t by value 2
+move t1 to v1
+move t2 to v2
+display v1 " " v2
+stop run.
+--- out
+start
+177 065
+=== mlt-037 a character of UTF-8 (HRCLRHCALL53 BKPPPPLIBRS092)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 195.
+  03 t2 pic x comp-x value 169.
+  03 t3 pic x comp-x value 97.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using t by value 3
+move t1 to v1
+move t2 to v2
+move t3 to v3
+display v1 " " v2 " " v3
+stop run.
+--- out
+start
+195 169 065
+=== mlt-038 a byte above 127 behind the length (HRCLRHCALL53)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 97.
+  03 t2 pic x comp-x value 233.
+01 v1 pic 999.
+01 v2 pic 999.
+procedure division.
+call "CBL_TOUPPER" using t by value 1
+move t1 to v1
+move t2 to v2
+display v1 " " v2
+stop run.
+--- out
+065 233
+=== mlt-039 a negative length (HRCLRHCALL53)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 n pic s9(9) comp-5 value -1.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using s by value n
+display "end"
+stop run.
+--- out
+start
+--- told
+not supported: CALL "CBL_TOUPPER" with the length -1, and no page tells what a negative one does (HRCLRHCALL53)
+=== mlt-040 the length in an item of 4 bytes (HRCLRHCALL53)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 n pic x(4) comp-5 value 2.
+procedure division.
+call "CBL_TOUPPER" using s by value n
+display s
+stop run.
+--- out
+ABc
+=== mlt-040-64 the length in an item of 8 bytes, 64 bits (HRCLRHCALL53 HRCLRHCALL1E)
+--- status 0 dialect MF compiled yes java yes
+$set p64 rtncode-size"4"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 n pic x(8) comp-5 value 2.
+procedure division.
+call "CBL_TOUPPER" using s by value n
+display s
+stop run.
+--- out
+ABc
+=== mlt-040-32 the length in an item of 8 bytes, 32 bits (HRCLRHCALL53 HRCLRHCALL1E)
+--- status stops dialect MF compiled no java refused
+$set nop64
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 n pic x(8) comp-5 value 2.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using s by value n
+stop run.
+--- out
+--- told
+n cannot be passed BY VALUE, as it has more than 4 bytes
+--- java
+n cannot be passed BY VALUE, as it has more than 4 bytes
+=== mlt-041 the length BY REFERENCE (HRCLRHCALL53 HRCLRHCALL0E)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 n pic x(4) comp-5 value 2.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using s n
+stop run.
+--- out
+--- told
+not supported: CALL "CBL_TOUPPER" with length BY REFERENCE, which its page has BY VALUE (HRCLRHCALL53)
+--- java
+CALL "CBL_TOUPPER" with length BY REFERENCE, which its page has BY VALUE (HRCLRHCALL53)
+=== mlt-042 CBL_NOT of 2 of 4 bytes (HRCLRHCALL3F)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 0.
+  03 t2 pic x comp-x value 255.
+  03 t3 pic x comp-x value 3.
+  03 t4 pic x comp-x value 4.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+01 v4 pic 999.
+procedure division.
+call "CBL_NOT" using t by value 2
+move t1 to v1
+move t2 to v2
+move t3 to v3
+move t4 to v4
+display v1 " " v2 " " v3 " " v4
+stop run.
+--- out
+255 000 003 004
+=== mlt-043 the string BY CONTENT and as a literal (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 st pic s9(4) comp-5 value 9.
+01 d pic 999.
+procedure division.
+call "CBL_TOUPPER" using by content s by value 3 returning st
+move st to d
+display s d
+call "CBL_TOUPPER" using "abc" by value 3
+display s
+stop run.
+--- out
+abc000
+abc
+=== mlt-044 the number in lower case (HRCLRHCALL74)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic x comp-x value 0.
+01 t.
+  03 t1 pic x comp-x value 1.
+  03 t2 pic x comp-x value 1.
+  03 t3 pic x comp-x value 1.
+  03 t4 pic x comp-x value 1.
+  03 t5 pic x comp-x value 1.
+  03 t6 pic x comp-x value 1.
+  03 t7 pic x comp-x value 1.
+  03 t8 pic x comp-x value 1.
+01 v1 pic 999.
+procedure division.
+call x"f4" using b t
+move b to v1
+display v1
+stop run.
+--- out
+255
+=== mlt-045 a text routine with CHARSET"EBCDIC" (HRCLRHCALL13)
+--- status stops dialect MF compiled no java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+procedure division.
+display "start"
+call "CBL_TOUPPER" using s by value 3
+stop run.
+--- out
+--- told
+not supported: CALL "CBL_TOUPPER" with CHARSET"EBCDIC", with which this routine is not supported (HRCLRHCALL13)
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== mlt-046 a logic routine with CHARSET"EBCDIC" (HRCLRHCALL0E)
+--- status 0 dialect MF compiled yes java refused
+$set charset"ebcdic"
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x comp-x value 3.
+01 t pic x comp-x value 5.
+procedure division.
+call "CBL_OR" using s t by value 1
+if t = 7 display "7" else display "wrong" end-if
+stop run.
+--- out
+7
+--- java
+not supported in Java: EBCDIC data (CHARSET"EBCDIC")
+=== mlt-047 PC_WIN_SET_CHARSET is not there (HRCLRHCALL7P)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x.
+procedure division.
+display "start"
+call "PC_WIN_SET_CHARSET" using s on exception display "E" end-call
+stop run.
+--- out
+start
+--- warned
+CALL "PC_WIN_SET_CHARSET": a routine of the Micro Focus library (HRCLRHCALL7P, Enterprise Developer 11.0)
+--- told
+CALL "PC_WIN_SET_CHARSET", a routine of the Micro Focus library (HRCLRHCALL7P, Enterprise Developer 11.0), which Cobaltite does not have
+=== mlt-048 the name in an item (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java stops
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(20) value "CBL_TOUPPER".
+01 s pic x(3) value "abc".
+procedure division.
+display "start"
+call r using s by value 3
+display s
+stop run.
+--- out
+start
+ABC
+--- java
+not supported: CALL "CBL_TOUPPER", a routine of the Micro Focus library (HRCLRHCALL53, Enterprise Developer 11.0), which Cobaltite executes in Java only for a CALL with its name in a literal. A given program of that name takes its place; the answers of [[calls]] are not for Java
+--- java out
+start
+=== mlt-048-fault a fault of a CALL by an item (HRLHLHPDF804 HRCLRHCALL53)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(20) value "CBL_TOUPPER".
+01 s pic x(3) value "abc".
+procedure division.
+display "start"
+call r using s
+display s
+stop run.
+--- out
+start
+--- told
+not supported: CALL "CBL_TOUPPER" with 1 of the 2 parameters of its page: string, BY VALUE length (HRCLRHCALL53)
+--- java
+not supported: CALL "CBL_TOUPPER", a routine of the Micro Focus library (HRCLRHCALL53, Enterprise Developer 11.0), which Cobaltite executes in Java only for a CALL with its name in a literal. A given program of that name takes its place; the answers of [[calls]] are not for Java
+=== mlt-049 a program of the user with the name (HRLHLHPDF804 HRCLRHCALL18)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+procedure division.
+call "CBL_TOUPPER" using s
+display s
+stop run.
+end program M.
+identification division.
+program-id. CBL_TOUPPER.
+data division.
+linkage section.
+01 s pic x(3).
+procedure division using s.
+move "own" to s
+goback.
+end program CBL_TOUPPER.
+--- out
+own
+=== mlt-050 ON EXCEPTION is not taken, NOT ON EXCEPTION is (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 r pic x value "-".
+procedure division.
+call "CBL_TOUPPER" using s by value 3 on exception move "E" to r not on exception move "N" to r end-call
+display r
+display s
+stop run.
+--- out
+N
+ABC
+=== mlt-051 the call convention 4 (HHMXCHMIXL19 HRCDRHCDIR2M)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+    call-convention 4 is other-way.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 st pic s9(4) comp-5.
+procedure division.
+display "start"
+call other-way "CBL_TOUPPER" using s by value 3 returning st
+stop run.
+--- out
+--- told
+CALL-CONVENTION 4 IS OTHER-WAY, as of the call conventions only 0 and 1024 are supported here
+--- java
+CALL-CONVENTION 4 IS OTHER-WAY, as of the call conventions only 0 and 1024 are supported here
+=== mlt-068 the call convention 1024 (HHMXCHMIXL19)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+environment division.
+configuration section.
+special-names.
+    call-convention 1024 is other-way.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 st pic s9(4) comp-5.
+procedure division.
+display "start"
+call other-way "CBL_TOUPPER" using s by value 3 returning st
+stop run.
+--- out
+--- told
+not supported: CALL "CBL_TOUPPER", a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19) (UCA021
+--- java
+not supported in Java: the call convention 1024, by which the first parameter is the item of RETURNING (HHMXCHMIXL19)
+=== mlt-052 too few parameters (HRCLRHCALL53)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+procedure division.
+display "start"
+call "CBL_TOUPPER" using s
+stop run.
+--- out
+--- told
+not supported: CALL "CBL_TOUPPER" with 1 of the 2 parameters of its page: string, BY VALUE length (HRCLRHCALL53)
+--- java
+CALL "CBL_TOUPPER" with 1 of the 2 parameters of its page: string, BY VALUE length (HRCLRHCALL53)
+=== mlt-052-many too many parameters (HRCLRHCALL1E)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x value "a".
+01 t pic x value "a".
+procedure division.
+display "start"
+call "CBL_AND" using s t by value 1 by value 1
+stop run.
+--- out
+--- told
+not supported: CALL "CBL_AND" with 4 of the 3 parameters of its page: source, target, BY VALUE length (HRCLRHCALL1E)
+--- java
+CALL "CBL_AND" with 4 of the 3 parameters of its page: source, target, BY VALUE length (HRCLRHCALL1E)
+=== mlt-053 OMITTED (HRLHLHPDF804)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic x value "a".
+procedure division.
+display "start"
+call "CBL_OR" using omitted t by value 1
+stop run.
+--- out
+--- told
+not supported: CALL "CBL_OR" with OMITTED for source, which its page does not make optional (HRCLRHCALL3I)
+--- java
+CALL "CBL_OR" with OMITTED for source, which its page does not make optional (HRCLRHCALL3I)
+=== mlt-054 the length in a DISPLAY item (HRCLRHCALL53)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 n pic 9(4) value 2.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using s by value n
+stop run.
+--- out
+--- told
+not supported: CALL "CBL_TOUPPER" with length in an item which is no binary integer of 4 bytes, or of 8 in a program for 64 bits: it is X(4) COMP-5 or X(8) COMP-5
+--- java
+CALL "CBL_TOUPPER" with length in an item which is no binary integer of 4 bytes, or of 8 in a program for 64 bits: it is X(4) COMP-5 or X(8) COMP-5
+=== mlt-054-short the length in an item of 2 bytes (HRCLRHCALL53)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 n pic x(2) comp-5 value 2.
+procedure division.
+display "start"
+call "CBL_TOUPPER" using s by value n
+stop run.
+--- out
+--- told
+not supported: CALL "CBL_TOUPPER" with length in an item which is no binary integer of 4 bytes, or of 8 in a program for 64 bits: it is X(4) COMP-5 or X(8) COMP-5
+--- java
+CALL "CBL_TOUPPER" with length in an item which is no binary integer of 4 bytes, or of 8 in a program for 64 bits: it is X(4) COMP-5 or X(8) COMP-5
+=== mlt-054-binary the length in COMP, COMP-4, BINARY and COMP-X of 4 bytes (HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(4) value "abcd".
+01 a pic s9(9) comp value 1.
+01 b pic s9(9) comp-4 value 2.
+01 c pic 9(9) binary value 3.
+01 e pic x(4) comp-x value 4.
+procedure division.
+call "CBL_TOUPPER" using s by value a
+display s
+call "CBL_TOUPPER" using s by value b
+display s
+call "CBL_TOUPPER" using s by value c
+display s
+call "CBL_TOUPPER" using s by value e
+display s
+stop run.
+--- out
+Abcd
+ABcd
+ABCd
+ABCD
+=== mlt-055 a part, an element of a table, a parameter (HRCLRHCALL53 HRCLRHCALL1E)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(5) value "abcde".
+01 g.
+  03 e pic x(2) occurs 3.
+01 i pic 9 value 2.
+01 q pic x(4) value "QRST".
+procedure division.
+call "CBL_TOUPPER" using s(2:3) by value 3
+display s
+move "aabbcc" to g
+call "CBL_TOUPPER" using e(i) by value 2
+display g
+call "SUB" using q
+display q
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+linkage section.
+01 p pic x(4).
+procedure division using p.
+call "CBL_TOLOWER" using p by value 2
+goback.
+end program SUB.
+--- out
+aBCDe
+aaBBcc
+qrST
+=== mlt-058 the source as a literal (HRLHLHPDF804 HRCLRHCALL3I)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic x value "A".
+procedure division.
+call "CBL_OR" using x"20" t by value 1
+display t
+stop run.
+--- out
+a
+=== mlt-059 the source as a number, of 4 bytes (HRLHLHPDF804 HRCLRHCALL3I)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic x(4) value "ABCD".
+procedure division.
+call "CBL_OR" using 32 t by value 4
+display t
+stop run.
+--- out
+ABCd
+=== mlt-060 the length as LENGTH OF with SIZE 4 (HRCLRHCALL2C HRLHLHPDF804)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+procedure division.
+call "CBL_TOUPPER" using s by value length of s size 4
+display s
+stop run.
+--- out
+ABC
+=== mlt-061 a length which goes into the next record (HRCLRHCALL53)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 u pic x(3) value "def".
+procedure division.
+display "start"
+call "CBL_TOUPPER" using s by value 4
+display "end"
+stop run.
+--- out
+start
+--- told
+not supported: CALL "CBL_TOUPPER" with the length 4, more than the 3 bytes from the start of string to the end of the storage which it is in, and what is behind that storage is not used yet (HRCLRHCALL53)
+=== mlt-062 an item for the bits which is too short (HRCLRHCALL74)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic x comp-x value 0.
+01 t pic x(7).
+procedure division.
+display "start"
+call x"F4" using b t
+stop run.
+--- out
+--- told
+not supported: CALL X"F4" with an item for array which is shorter than its 8 bytes (HRCLRHCALL74)
+--- java
+CALL X"F4" with an item for array which is shorter than its 8 bytes (HRCLRHCALL74)
+=== mlt-063 RETURNING of an item which is no number (HRCLRHCALL18)
+--- status stops dialect MF compiled no java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+01 r pic x(3).
+procedure division.
+display "start"
+call "CBL_TOUPPER" using s by value 3 returning r
+stop run.
+--- out
+--- told
+which is no fixed-point number: the status is one (HRCLRHCALL18)
+--- java
+which is no fixed-point number: the status is one (HRCLRHCALL18)
+=== mlt-064 an answer of [[calls]] comes before the routine (HRCLRHCALL53)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+procedure division.
+call "CBL_TOUPPER" using s by value 3
+display s
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'CBL_TOUPPER'
+return-code = 0
+--- out
+abc
+=== mlt-064-fault an answer also for a CALL which the routine refuses (HRCLRHCALL53)
+--- status 0 dialect MF compiled yes java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+procedure division.
+call "CBL_TOUPPER" using s
+display s
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'CBL_TOUPPER'
+return-code = 0
+--- out
+abc
+--- java
+CALL "CBL_TOUPPER" with 1 of the 2 parameters
+=== mlt-065 SET ... TO ENTRY of a routine which is executed (HRCLRHCALL53)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 p usage procedure-pointer.
+procedure division.
+display "start"
+set p to entry "CBL_TOUPPER"
+display "end"
+stop run.
+--- out
+start
+--- warned
+CBL_TOUPPER": a routine of the Micro Focus library (HRCLRHCALL53, Enterprise Developer 11.0), which Cobaltite executes only for a CALL of its name
+--- told
+CBL_TOUPPER", a routine of the Micro Focus library (HRCLRHCALL53, Enterprise Developer 11.0), which Cobaltite executes only for a CALL of its name. So there is no address to give
+=== mlt-069 a length over the parameter, within the record of the caller (HRCLRHCALL0E)
+--- status 0 dialect MF compiled yes java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  03 a pic x(2) value "AB".
+  03 b pic x(2) value "CD".
+procedure division.
+display "start"
+call "SUB" using a
+display g
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 k pic x(4) value spaces.
+01 n pic 9(9) comp-5 value 4.
+linkage section.
+01 p pic x(2).
+procedure division using p.
+call "CBL_OR" using k p by value 4
+goback.
+end program SUB.
+--- out
+start
+abcd
+--- java
+with a length which goes over the end of P, an item of the LINKAGE SECTION
+=== mlt-069-item the same with the length in an item (HRCLRHCALL0E)
+--- status 0 dialect MF compiled yes java stops
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  03 a pic x(2) value "AB".
+  03 b pic x(2) value "CD".
+procedure division.
+display "start"
+call "SUB" using a
+display g
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 k pic x(4) value spaces.
+01 n pic 9(9) comp-5 value 4.
+linkage section.
+01 p pic x(2).
+procedure division using p.
+call "CBL_OR" using k p by value n
+goback.
+end program SUB.
+--- out
+start
+abcd
+--- java
+with a length which goes over the end of P, an item of the LINKAGE SECTION
+--- java out
+start
+=== mlt-070 two parameters which the caller gives so that they overlap (HRCLRHCALL1E)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  03 g1 pic x comp-x value 1.
+  03 g2 pic x comp-x value 2.
+  03 g3 pic x comp-x value 4.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+display "start"
+call "SUB" using g(1:2) g(2:2)
+move g1 to v1
+move g2 to v2
+move g3 to v3
+display v1 " " v2 " " v3
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 k pic x(4) value spaces.
+01 n pic 9(9) comp-5 value 4.
+linkage section.
+01 p pic x(2).
+01 q pic x(2).
+procedure division using p q.
+call "CBL_OR" using p q by value 2
+goback.
+end program SUB.
+--- out
+start
+--- told
+UCA044 unspecified.calls.overlapping-arguments-of-routine-mf
+=== mlt-070-accepted two parameters which the caller gives so that they overlap, accepted (HRCLRHCALL1E)
+--- status 0 dialect MF compiled yes java yes accept UCA044
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g.
+  03 g1 pic x comp-x value 1.
+  03 g2 pic x comp-x value 2.
+  03 g3 pic x comp-x value 4.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+procedure division.
+display "start"
+call "SUB" using g(1:2) g(2:2)
+move g1 to v1
+move g2 to v2
+move g3 to v3
+display v1 " " v2 " " v3
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 k pic x(4) value spaces.
+01 n pic 9(9) comp-5 value 4.
+linkage section.
+01 p pic x(2).
+01 q pic x(2).
+procedure division using p q.
+call "CBL_OR" using p q by value 2
+goback.
+end program SUB.
+--- out
+start
+001 003 007
+--- told
+UCA044
+=== mlt-070-same two parameters which the caller gives the same storage (HRCLRHCALL5H)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t pic x(2) value "AB".
+procedure division.
+call "SUB" using t t
+if t = low-values display "0" else display "wrong" end-if
+stop run.
+end program M.
+identification division.
+program-id. SUB.
+data division.
+working-storage section.
+01 k pic x(4) value spaces.
+01 n pic 9(9) comp-5 value 4.
+linkage section.
+01 p pic x(2).
+01 q pic x(2).
+procedure division using p q.
+call "CBL_XOR" using p q by value 2
+goback.
+end program SUB.
+--- out
+0
+=== mlt-071 X"F4" with its byte in the array (HRCLRHCALL74)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 1.
+  03 t2 pic x comp-x value 1.
+  03 t3 pic x comp-x value 0.
+  03 t4 pic x comp-x value 0.
+  03 t5 pic x comp-x value 1.
+  03 t6 pic x comp-x value 0.
+  03 t7 pic x comp-x value 1.
+  03 t8 pic x comp-x value 1.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+01 v4 pic 999.
+01 v5 pic 999.
+01 v6 pic 999.
+01 v7 pic 999.
+01 v8 pic 999.
+procedure division.
+display "start"
+call x"F4" using t3 t
+move t1 to v1
+move t2 to v2
+move t3 to v3
+move t4 to v4
+move t5 to v5
+move t6 to v6
+move t7 to v7
+move t8 to v8
+display v1 " " v2 " " v3 " " v4 " " v5 " " v6 " " v7 " " v8
+stop run.
+--- out
+start
+--- told
+UCA044 unspecified.calls.overlapping-arguments-of-routine-mf
+=== mlt-071-accepted X"F4" with its byte in the array, accepted (HRCLRHCALL74)
+--- status 0 dialect MF compiled yes java yes accept UCA044
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 1.
+  03 t2 pic x comp-x value 1.
+  03 t3 pic x comp-x value 0.
+  03 t4 pic x comp-x value 0.
+  03 t5 pic x comp-x value 1.
+  03 t6 pic x comp-x value 0.
+  03 t7 pic x comp-x value 1.
+  03 t8 pic x comp-x value 1.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+01 v4 pic 999.
+01 v5 pic 999.
+01 v6 pic 999.
+01 v7 pic 999.
+01 v8 pic 999.
+procedure division.
+display "start"
+call x"F4" using t3 t
+move t1 to v1
+move t2 to v2
+move t3 to v3
+move t4 to v4
+move t5 to v5
+move t6 to v6
+move t7 to v7
+move t8 to v8
+display v1 " " v2 " " v3 " " v4 " " v5 " " v6 " " v7 " " v8
+stop run.
+--- out
+start
+001 001 203 000 001 000 001 001
+--- told
+UCA044
+=== mlt-071-F5 X"F5" with its byte in the array (HRCLRHCALL75)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 9.
+  03 t2 pic x comp-x value 9.
+  03 t3 pic x comp-x value 179.
+  03 t4 pic x comp-x value 9.
+  03 t5 pic x comp-x value 9.
+  03 t6 pic x comp-x value 9.
+  03 t7 pic x comp-x value 9.
+  03 t8 pic x comp-x value 9.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+01 v4 pic 999.
+01 v5 pic 999.
+01 v6 pic 999.
+01 v7 pic 999.
+01 v8 pic 999.
+procedure division.
+display "start"
+call x"F5" using t3 t
+move t1 to v1
+move t2 to v2
+move t3 to v3
+move t4 to v4
+move t5 to v5
+move t6 to v6
+move t7 to v7
+move t8 to v8
+display v1 " " v2 " " v3 " " v4 " " v5 " " v6 " " v7 " " v8
+stop run.
+--- out
+start
+--- told
+UCA044 unspecified.calls.overlapping-arguments-of-routine-mf
+=== mlt-071-F5-accepted X"F5" with its byte in the array, accepted (HRCLRHCALL75)
+--- status 0 dialect MF compiled yes java yes accept UCA044
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 t.
+  03 t1 pic x comp-x value 9.
+  03 t2 pic x comp-x value 9.
+  03 t3 pic x comp-x value 179.
+  03 t4 pic x comp-x value 9.
+  03 t5 pic x comp-x value 9.
+  03 t6 pic x comp-x value 9.
+  03 t7 pic x comp-x value 9.
+  03 t8 pic x comp-x value 9.
+01 v1 pic 999.
+01 v2 pic 999.
+01 v3 pic 999.
+01 v4 pic 999.
+01 v5 pic 999.
+01 v6 pic 999.
+01 v7 pic 999.
+01 v8 pic 999.
+procedure division.
+display "start"
+call x"F5" using t3 t
+move t1 to v1
+move t2 to v2
+move t3 to v3
+move t4 to v4
+move t5 to v5
+move t6 to v6
+move t7 to v7
+move t8 to v8
+display v1 " " v2 " " v3 " " v4 " " v5 " " v6 " " v7 " " v8
+stop run.
+--- out
+start
+001 000 001 001 000 000 001 001
+--- told
+UCA044
+=== mlt-062-part X"F4" with a part of 7 bytes, by an item (HRCLRHCALL74)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic x comp-x value 0.
+01 t pic x(8) value low-values.
+01 n pic 9 value 7.
+procedure division.
+display "start"
+call x"F4" using b t(1:n)
+display "end"
+stop run.
+--- out
+start
+--- told
+not supported: CALL X"F4" with an item for array which is shorter than its 8 bytes (HRCLRHCALL74)
+=== mlt-062-F5 X"F5" with a part of 7 bytes, by an item (HRCLRHCALL75)
+--- status stops dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 b pic x comp-x value 0.
+01 t pic x(8) value low-values.
+01 n pic 9 value 7.
+procedure division.
+display "start"
+call x"F5" using b t(1:n)
+display "end"
+stop run.
+--- out
+start
+--- told
+not supported: CALL X"F5" with an item for array which is shorter than its 8 bytes (HRCLRHCALL75)
+=== mlt-072 a group with OCCURS DEPENDING ON (HRCLRHCALL53)
+--- status 0 dialect MF compiled yes java refused
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 v.
+  03 k pic 9 value 3.
+  03 e pic x occurs 1 to 5 depending on k.
+procedure division.
+move "abc" to v(2:3)
+call "CBL_TOUPPER" using v by value 4
+display v
+stop run.
+--- out
+3ABC
+--- java
+CALL "CBL_TOUPPER" with V, whose place or length depends on an OCCURS DEPENDING ON or can be none
+=== mlt-049-item a program of the user with the name, called by an item (HRLHLHPDF804 HRCLRHCALL18)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(20) value "CBL_TOUPPER".
+01 s pic x(3) value "abc".
+procedure division.
+call r using s
+display s
+stop run.
+end program M.
+identification division.
+program-id. CBL_TOUPPER.
+data division.
+linkage section.
+01 s pic x(3).
+procedure division using s.
+move "own" to s
+goback.
+end program CBL_TOUPPER.
+--- out
+own
+=== mlt-049-entry an ENTRY of the name in a program called before (HRLHLHPDF902)
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 s pic x(3) value "abc".
+procedure division.
+call "SUB1"
+call "CBL_TOUPPER" using s by value 3
+display s
+stop run.
+end program M.
+identification division.
+program-id. SUB1.
+procedure division.
+display "sub"
+goback.
+entry "CBL_TOUPPER".
+display "ent"
+goback.
+end program SUB1.
+--- out
+sub
+ent
+abc
+=== mlt-073 the number in an item (HRCLRHCALL74)
+--- status 0 dialect MF compiled yes java stops
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x value x"F4".
+01 b pic x comp-x value 0.
+01 t.
+  03 t1 pic x comp-x value 1.
+  03 t2 pic x comp-x value 1.
+  03 t3 pic x comp-x value 1.
+  03 t4 pic x comp-x value 1.
+  03 t5 pic x comp-x value 1.
+  03 t6 pic x comp-x value 1.
+  03 t7 pic x comp-x value 1.
+  03 t8 pic x comp-x value 1.
+01 v1 pic 999.
+procedure division.
+display "start"
+call r using b t
+move b to v1
+display v1
+stop run.
+--- out
+start
+255
+--- java
+not supported: CALL X"F4", a routine of the Micro Focus library (HRCLRHCALL74, Enterprise Developer 11.0), which Cobaltite executes in Java only for a CALL with its name in a literal. Nothing takes its place in Java
+--- java out
+start
+=== mlt-073-sjis the number in an item, Shift_JIS (HRCLRHCALL74)
+--- status 0 dialect MF compiled yes java stops encoding Shift_JIS
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x value x"F4".
+01 b pic x comp-x value 0.
+01 t.
+  03 t1 pic x comp-x value 1.
+  03 t2 pic x comp-x value 1.
+  03 t3 pic x comp-x value 1.
+  03 t4 pic x comp-x value 1.
+  03 t5 pic x comp-x value 1.
+  03 t6 pic x comp-x value 1.
+  03 t7 pic x comp-x value 1.
+  03 t8 pic x comp-x value 1.
+01 v1 pic 999.
+procedure division.
+display "start"
+call r using b t
+move b to v1
+display v1
+stop run.
+--- out
+start
+255
+--- java
+not supported: CALL X"F4", a routine of the Micro Focus library (HRCLRHCALL74, Enterprise Developer 11.0), which Cobaltite executes in Java only for a CALL with its name in a literal. Nothing takes its place in Java
+--- java out
+start
+=== mlt-074 an answer of [[calls]] for the name in an item (HRCLRHCALL53)
+--- status 0 dialect MF compiled yes java no
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 r pic x(20) value "CBL_TOUPPER".
+01 s pic x(3) value "abc".
+procedure division.
+call r using s by value 3
+display s
+stop run.
+--- input
+format = 1
+[[calls]]
+program = 'CBL_TOUPPER'
+return-code = 0
+--- out
+abc

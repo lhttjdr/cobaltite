@@ -231,6 +231,28 @@ class LineEnds(unittest.TestCase):
         self.assertEqual(self.found(self.source.replace("\\n", "")), [])
 
 
+class OnWindows(unittest.TestCase):
+    path = 'let place = 1;\nrefused(given("OWN"), &["not supported:", "s/OWN.cpy"]);\n'
+
+    def found(self, source, path="apps/a/tests/a.rs", added=frozenset(range(1, 9))):
+        return [n.split(": ")[0] for n in p.on_windows(path, source, added)]
+
+    def test_a_path_in_a_message(self):
+        self.assertEqual(self.found(self.path), ["apps/a/tests/a.rs:2"])
+        self.assertEqual(self.found('assert!(messages.contains("d1/BOOK.cpy"));\n'), ["apps/a/tests/a.rs:1"])
+        self.assertEqual(self.found(self.path, added={1}), [])
+        self.assertEqual(self.found(self.path, "apps/a/src/a.rs"), [])
+        self.assertEqual(self.found(self.path + "let m = m.replace('\\\\', \"/\");\n"), [])
+        self.assertEqual(self.found('f.write("s/OWN.cpy", "x");\n'), [])
+
+    def test_a_status_of_8_bits(self):
+        self.assertEqual(self.found("assert_eq!(o.status.code(), Some(255));\n"), ["apps/a/tests/a.rs:1"])
+        self.assertEqual(self.found("assert_eq!(o.status.code(), Some(38));\n"), [])
+        cases = "apps/a/tests/call_cases.txt"
+        self.assertEqual(self.found("--- status 255 dialect MF\n", cases), [cases + ":1"])
+        self.assertEqual(self.found("--- status 255 windows -1 dialect MF\n", cases), [])
+
+
 class Clippy(unittest.TestCase):
     source = ("fn f(o: &Operation) {\n    match o {\n        Operation::A | Operation::B | Operation::C => 1,\n"
               "        Operation::D => 2,\n        Operation::E => 3,\n        _ => 0,\n    }\n}\n")

@@ -16,6 +16,7 @@ pub mod programs;
 pub mod undefined;
 pub mod unknown;
 mod bits;
+mod bitwise;
 mod calls;
 mod conventions;
 mod cics;
@@ -32,6 +33,7 @@ pub mod externals;
 pub mod line_endings;
 mod files;
 mod functions;
+pub mod library;
 mod lower;
 mod markup;
 mod national;
@@ -66,7 +68,7 @@ use cobaltite_runtime::{Class, Collation, DateTimeFormat, Decimal, Figurative, F
 
 pub use communication::{Communication, Direction, Ending, PathKind};
 pub use conventions::{check_called_by_system, refused_calls, returning_first, Convention, ReturningFirst};
-pub use calls::{check_main_program, check_parameter_count, check_return_codes, check_returning, is_little, is_of_type, misplaced, not_of_type, passed, returns_bytes, system_area, with_giving, Passed};
+pub use calls::{beyond_system_area, check_main_program, check_parameter_count, check_return_codes, check_returning, given_size, holds_returning_subscripts, is_little, is_of_type, misplaced, not_of_size, not_of_type, passed, returned_size, returns_bytes, system_area, with_giving, Passed};
 pub use syntax::{copies, Copies};
 pub use data::Datum;
 pub use lower::{join, lower, lower_debugging, lower_suite, Options};
@@ -167,6 +169,8 @@ pub struct Program {
     /// [GC] By the rules of GnuCOBOL: a parameter passed on while omitted, and a null address as an argument, are the
     /// points UCA001 and UCA002, as no document of GnuCOBOL tells them.
     pub gnucobol_omitted: bool,
+    /// The library of run-time routines of its dialect.
+    pub library: Option<cobaltite_rules::libraries::Library>,
     /// For each of these, if it is BY VALUE: what it is described as.
     pub by_value: Vec<Option<Place>>,
     /// With [`ByValue::GivingByReference`]: the last of `parameters` is the item of GIVING of the
@@ -362,6 +366,13 @@ impl Program {
     /// with U+FFFD would find another program or file, or none.
     pub fn name_of_bytes(&self, bytes: &[u8]) -> std::result::Result<String, String> {
         cobaltite_core::util::decode_strict_with(bytes, self.source_encoding.as_deref())
+    }
+
+    /// The name of a program in these bytes, as [`Program::name_of_bytes`], or the number of a routine of the library,
+    /// `X"91"` (`cobaltite_rules::libraries::called_name`), without the spaces and NULs around it.
+    pub fn called_name(&self, bytes: &[u8]) -> std::result::Result<String, String> {
+        let name = cobaltite_rules::libraries::called_name(bytes, self.library, |b| self.name_of_bytes(b))?;
+        Ok(name.trim_matches([' ', '\0']).to_string())
     }
 
     /// [MF] Whether it has STICKY-LINKAGE"2", with which a parameter which a call does not pass keeps the link of the
@@ -886,7 +897,7 @@ pub struct TextCall {
     pub is_national: bool,
 }
 
-pub use cobaltite_runtime::calls::{NumberFunction, TextFunction};
+pub use cobaltite_runtime::calls::{BitOperator, NumberFunction, TextFunction};
 
 /// An intrinsic function which gives a number.
 #[derive(Clone, Debug)]
@@ -1025,6 +1036,21 @@ impl Place {
     /// Whether where it is, or how long, depends on an OCCURS DEPENDING ON.
     pub fn varies(&self) -> bool {
         self.cut.is_some() || self.slides.is_some()
+    }
+
+    /// How many bytes it has with all occurrences. With reference modification those of the part, if its length is told by
+    /// numbers in the program: None if it is only known when the program is executed.
+    pub fn known_size(&self) -> Option<usize> {
+        let Some(part) = &self.part else { return Some(self.size) };
+        let number = |e: &Expression| match e {
+            Expression::Number(n) => n.to_integer().and_then(|n| usize::try_from(n).ok()),
+            _ => None,
+        };
+        let characters = match &part.length {
+            Some(length) => number(length)?,
+            None => (self.size / part.width + 1).checked_sub(number(&part.start)?)?,
+        };
+        Some(characters * part.width)
     }
 
     pub(crate) fn has_fixed_length(&self) -> bool {
@@ -1197,6 +1223,9 @@ pub enum Condition {
     Failed,
     /// After a READ: not the same as not failed, as there can be errors.
     Succeeded,
+    /// [MF] After a WRITE: whether it left the record area as it is
+    /// ([`cobaltite_runtime::files::leaves_record_area`]), so that FDCLEAR does not clear it.
+    AreaKept,
     /// How the last SQL statement ended.
     Sql(SqlOutcome),
     /// Stops the program with this text: what the condition gives is not known.

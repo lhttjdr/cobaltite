@@ -985,7 +985,7 @@ impl Dialect {
         // CONVSPACE is the default (HRCDRHCDIR26), and DBSPACE where MF"integer" is above 7 (HRCDRHCDIR2J),
         // which MF without a level, the latest, is.
         let dbcs_space = self.version.and_then(cobaltite_rules::micro_focus_level).is_none_or(|l| l > 7);
-        let first = Characters { ends_at_1a, null_escapes: true, tabs: Tabs::Stops(8), converts_spaces: true, dbcs_space, dbcs_space_given: false };
+        let first = Characters { ends_at_1a, null_escapes: true, tabs: Tabs::Stops(8), converts_spaces: true, dbcs_space, dbcs_space_given: false, as_written: false };
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c, self.version)))
     }
 

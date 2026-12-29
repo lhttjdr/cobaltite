@@ -520,10 +520,10 @@ pub const SQL_ERROR: u32 = 1;
 pub const SQL_WARNING: u32 = 2;
 
 impl Ctx {
-    /// As `cobaltite run`, a run of programs with EXEC SQL needs a description of the input,
+    /// As `cobaltite run`, a run of programs with EXEC CICS, EXEC DLI or EXEC SQL needs a description of the input,
     /// which has the answers: else it ends before the first program starts.
     pub(crate) fn needs_description(&mut self) {
-        if let (None, Some((position, text))) = (&self.described, self.meta.sql_needs.clone()) {
+        if let (None, Some((position, text))) = (&self.described, self.meta.needs.clone()) {
             self.position = position;
             self.fail(&text);
         }

@@ -301,6 +301,19 @@ fn what_a_loop_evaluates_later() {
     check("PERFORM P WITH TEST AFTER UNTIL B = 5. MOVE 5 TO B. STOP RUN.\nP. CONTINUE.", &[B]);
 }
 
+/// XML PARSE performs its procedure for each event, so what one event leaves is there for the next one (Enterprise COBOL 6.4
+/// Language Reference SC27-8713-03, pp. 491, 493). A PERFORM does it once.
+#[test]
+fn a_value_left_for_the_next_event_of_xml_parse() {
+    const P: &str = "STOP RUN.\nP. DISPLAY A. MOVE 1 TO A.\nQ. STOP RUN.";
+    check(&format!("XML PARSE V PROCESSING PROCEDURE P. {P}"), &[]);
+    check(&format!("PERFORM P. {P}"), &[EARLY]);
+    // Nothing gives it a value.
+    check("XML PARSE V PROCESSING PROCEDURE P. STOP RUN.\nP. DISPLAY A.", &[NEVER]);
+    // A procedure which ends the run has no next event.
+    check("XML PARSE V PROCESSING PROCEDURE P. STOP RUN.\nP. DISPLAY A. MOVE 1 TO A. STOP RUN.", &[EARLY]);
+}
+
 #[test]
 fn corresponding_items() {
     const GROUPS: &str = "01 G.\n 02 A PIC 9.\n 02 B PIC 9.\n 02 N PIC X.\n01 H.\n 02 A PIC 9.\n 02 C PIC 9.\n 02 N PIC X.";
@@ -365,6 +378,54 @@ fn descriptor_ref_of_pro_cobol() {
     let m = analyzed(data, procedure, Options { pro_cobol: true, ..Options::default() });
     let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
     assert_eq!(found, &[] as &[&str]);
+}
+
+/// The word REF counts only before the name of the item: `:REF1` without it is read, as the page says of SET DESCRIPTOR
+/// (Pro*COBOL Programmer's Guide 10.2, 10-7 and 10-14).
+#[test]
+fn descriptor_item_of_a_host_variable_named_ref() {
+    for (item, expected) in [("DATA = :REF1", &["REF1 is used, but never given a value"][..]), ("REF DATA = :REF1", &[])] {
+        let m = analyzed("01 REF1 PIC 9.", &format!("EXEC SQL SET DESCRIPTOR 'out' VALUE 1 {item} END-EXEC. STOP RUN."), Options { pro_cobol: true, ..Options::default() });
+        let found: Vec<&str> = m.programs[0].issues.iter().map(|i| i.text.as_str()).collect();
+        assert_eq!(found, expected, "{item}");
+    }
+}
+
+/// [MF] Only SAME RECORD AREA makes the records of its files share their storage (HRLHLHPDF20A), not a file whose name begins
+/// with RECORD.
+#[test]
+fn same_area_of_a_file_named_record1_hrlhlhpdf20a() {
+    for (clause, is_shared) in [("SAME AREA FOR RECORD1 F2", false), ("SAME RECORD AREA FOR RECORD1 F2", true)] {
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+             SELECT RECORD1 ASSIGN TO 'A'.\nSELECT F2 ASSIGN TO 'B'.\nI-O-CONTROL.\n{clause}.\nDATA DIVISION.\nFILE SECTION.\n\
+             FD RECORD1.\n01 R1 PIC X.\nFD F2.\n01 R2 PIC X.\nPROCEDURE DIVISION.\nSTOP RUN.\n"
+        );
+        let config = ParserConfig { format: SourceFormat::FREE, ..Default::default() };
+        let results = CobolParser::new(config).unwrap().parse_string(&source);
+        assert!(results.valid, "{:?}\n{source}", results.errors);
+        let m = analyze(&results.tree.unwrap(), Options::of(Dialect::MicroFocus));
+        let p = &m.programs[0];
+        let item = |name: &str| p.items.iter().position(|i| i.name.as_deref() == Some(name)).unwrap();
+        assert_eq!(share_storage(p, item("R1"), item("R2")), is_shared, "{clause}");
+    }
+}
+
+/// [MF] An argument in the parentheses after a method is that of the same INVOKE (HRLHLHCLANU045F009), and the invocation does
+/// not say whether the method gives it a value (`invoke type MyUtils::CheckByReference(a)`, GUID-6B8BB4BF): so it is neither
+/// unused nor never given one, unless it is BY VALUE, BY CONTENT or in an expression.
+#[test]
+fn arguments_in_parentheses_hrlhlhclanu045f009_guid_6b8bb4bf() {
+    let of = |statement: &str| {
+        let m = analyzed("01 O OBJECT REFERENCE.\n01 A PIC 9.", &format!("INVOKE O \"new\" RETURNING O. {statement} STOP RUN."), Options::of(Dialect::MicroFocus));
+        m.programs[0].issues.iter().filter(|i| i.text.starts_with("A ")).map(|i| i.text.clone()).collect::<Vec<_>>()
+    };
+    for statement in ["INVOKE O::M(A).", "MOVE 1 TO A. INVOKE O::M(A).", "INVOKE O::M(A). DISPLAY A.", "DISPLAY O::M(A).", "INVOKE O::M(BY REFERENCE A)."] {
+        assert_eq!(of(statement), Vec::<String>::new(), "{statement}");
+    }
+    for statement in ["INVOKE O::M(BY VALUE A).", "INVOKE O::M(BY CONTENT A).", "INVOKE O::M(A + 1).", "DISPLAY O::M(A * 2)."] {
+        assert_eq!(of(statement), [NEVER], "{statement}");
+    }
 }
 
 /// A program of Micro Focus which calls another one with an item R after RETURNING, and what is before it in the source, its
@@ -504,4 +565,110 @@ fn host_variables_of_plsql_and_call() {
     assert_eq!(remarks("EXECUTE BEGIN EXECUTE IMMEDIATE 'X' USING IN OUT :A; END;"), none);
     assert_eq!(remarks("EXECUTE BEGIN :A := 1; END;"), ["A is given a value, but it is never used"]);
     assert_eq!(remarks("EXECUTE BEGIN SELECT X INTO :A FROM T; P1(:A); END;"), none);
+}
+
+/// EXECUTE ... USING of a prepared statement: a placeholder of a block of PL/SQL gets a value or gives one, and only its text
+/// tells it (Pro*COBOL Programmer's Guide 10.2, 9-22).
+#[test]
+fn host_variables_of_a_prepared_statement() {
+    let remarks = |text: &str, pro_cobol: bool| {
+        let prepare = if text.is_empty() { String::new() } else { format!("EXEC SQL PREPARE S1 FROM {text} END-EXEC. ") };
+        let procedure = format!("{prepare}EXEC SQL EXECUTE S1 USING :A END-EXEC. STOP RUN.");
+        let m = analyzed("01 A PIC S9(4) COMP.\n01 B PIC X(80) VALUE \"X\".", &procedure, Options { pro_cobol, ..Options::default() });
+        m.programs[0].issues.iter().map(|i| i.text.clone()).filter(|t| t.starts_with("A ")).collect::<Vec<_>>()
+    };
+    let none: [&str; 0] = [];
+    let unset = ["A is used, but never given a value"];
+    for text in [
+        "'BEGIN :X := 5; END;'",
+        "'declare N NUMBER; begin :X := 5; end;'",
+        "'<<L>> BEGIN :X := 5; END;'",
+        "'/* C */ BEGIN :X := 5; END;'",
+        "'CALL P1(:X)'",
+        "'DELETE FROM T RETURNING C INTO :X'",
+        "'DELETE FROM T RETURN C INTO :X'",
+        // The text is not known, or no PREPARE is in the file.
+        ":B",
+        "",
+    ] {
+        assert_eq!(remarks(text, true), none, "{text}");
+    }
+    assert_eq!(remarks("'DELETE FROM T WHERE C = :X'", true), unset);
+    assert_eq!(remarks("'UPDATE T SET BEGIN_AT = :X'", true), unset);
+    // Of Db2 and OpenESQL they are inputs.
+    assert_eq!(remarks("'DELETE FROM T WHERE C = ?'", false), unset);
+}
+
+/// [MF] `T(1)::E(2)` is `E(1 2)`, "DATA-NAME-1::DATA-NAME-2" of HRLHLHCLANU045F001: the same is said of both, whatever the
+/// statement does, and nothing of the table T itself.
+#[test]
+fn names_after_a_group_hrlhlhclanu045f001() {
+    let data = "01 G.\n 05 T OCCURS 3.\n  10 E PIC 9 OCCURS 2.\n  10 H PIC 9.\n01 I PIC 9 VALUE 1.";
+    let issues = |procedure: &str| analyzed(data, procedure, Options::default()).programs[0].issues.iter().map(|i| i.text.clone()).collect::<Vec<_>>();
+    let (unused, never) = ("E is given a value, but it is never used", "H is used, but never given a value");
+    for (statement, expected) in [
+        ("MOVE 3 TO #. DISPLAY H(1).", &[unused, never][..]),
+        ("COMPUTE # = 1. DISPLAY H(1).", &[unused, never]),
+        ("COMPUTE # = # + 1.", &[unused]),
+        ("ADD 1 TO #.", &[unused]),
+        ("MOVE 3 TO #. DISPLAY #.", &[]),
+        ("DISPLAY #.", &["E is used, but never given a value"]),
+    ] {
+        assert_eq!(issues(&statement.replace('#', "T(I)::E(2)")), expected, "{statement}");
+        assert_eq!(issues(&statement.replace('#', "E(I 2)")), expected, "{statement}");
+    }
+}
+
+/// The uses of the items `names` of a program in free form, in the order of the program.
+fn uses_of(source: &str, dialect: Option<&str>, options: Options, names: &[&str]) -> Vec<String> {
+    let dialect = dialect.map(|d| cobaltite_parser::Dialect::from_name(d).unwrap());
+    let config = ParserConfig { format: SourceFormat::FREE, dialect, ..Default::default() };
+    let results = CobolParser::new(config).unwrap().parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let m = analyze(&results.tree.unwrap(), options);
+    let p = &m.programs[0];
+    let name = |u: &Use| p.items[u.item].name.clone().unwrap_or_default();
+    p.uses.iter().filter(|u| names.contains(&name(u).as_str())).map(|u| format!("{} {:?}", name(u), u.access)).collect()
+}
+
+/// START of a thread gives the handle and the return code, and reads what USING names (fku0q6E4gsbdnxs7LoAIHg, VC 11.0 en).
+#[test]
+fn start_of_a_thread_writes_its_status_and_handle_fku0q6e4gsbdnxs7loaihg() {
+    for (phrases, expected) in [
+        ("USING A RETURNING H STATUS S", ["A Read", "H Write", "S Write"]),
+        ("USING A IDENTIFIED BY H STATUS IS S", ["A Read", "H Write", "S Write"]),
+    ] {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC X.\n01 H USAGE POINTER.\n01 S PIC S9(9) COMP-5.\nPROCEDURE DIVISION.\n    START \"SUB\" {phrases}.\n    STOP RUN.\n");
+        let mut uses = uses_of(&source, Some("MF"), Options::of(Dialect::MicroFocus), &["A", "H", "S"]);
+        uses.sort();
+        assert_eq!(uses, expected, "{phrases}");
+    }
+}
+
+/// The run-time library of Pro*COBOL reads the flags of the ORACA at each SQL statement which runs, not at a declaration
+/// (Programmer's Guide 10.2, 8-18, 8-19).
+#[test]
+fn sql_statements_read_the_flags_of_the_oraca_8_18_8_19() {
+    let of = |sql: &str| {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 ORACA.\n   05 ORACCHF PIC S9(9) COMP.\n   05 ORASTXTF PIC S9(9) COMP.\nPROCEDURE DIVISION.\n    {sql}\n    STOP RUN.\n");
+        let mut uses = uses_of(&source, None, Options::default(), &["ORACCHF", "ORASTXTF"]);
+        uses.sort();
+        uses
+    };
+    assert_eq!(of("EXEC SQL COMMIT END-EXEC. EXEC SQL DELETE FROM T END-EXEC."), ["ORACCHF Read", "ORACCHF Read", "ORASTXTF Read", "ORASTXTF Read"]);
+    assert_eq!(of("EXEC SQL DECLARE C CURSOR FOR SELECT X FROM T END-EXEC."), [""; 0]);
+}
+
+/// Behind DYNAMIC in ASSIGN the name is that of an item in every dialect, which OPEN reads (HRLHLHPDF209, VC 11.0 ja); without
+/// the word it is none for IBM.
+#[test]
+fn assign_to_dynamic_reads_the_item_hrlhlhpdf209() {
+    let of = |to: &str, options: Options| {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\nSELECT F ASSIGN TO {to}.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(9).\nWORKING-STORAGE SECTION.\n01 F-NAME PIC X(9).\nPROCEDURE DIVISION.\n    OPEN INPUT F.\n    STOP RUN.\n");
+        uses_of(&source, None, options, &["F-NAME"])
+    };
+    for options in [Options::default(), Options::of(Dialect::MicroFocus), Options::of(Dialect::Ibm)] {
+        assert_eq!(of("DYNAMIC F-NAME", options), ["F-NAME Read"]);
+    }
+    assert_eq!(of("F-NAME", Options::of(Dialect::Ibm)), [""; 0]);
 }

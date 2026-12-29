@@ -714,7 +714,8 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   on the standard error, and the program ends with 3. Each class has a field `COBOL_LINES`, which gives for
   a line of the Java source the place of the COBOL statement it was translated from (the file as given to
   `cobaltite java`, a copybook relative to the folder of the program); `main` catches the exception and
-  `Cobol.failed` looks up the first frame of a translated class in it.
+  `Cobol.failed` looks up the first frame of a translated class in it. If the class library starts a program or method and that
+  fails before its first statement, the statement which called the library is told.
 
 ### Programs and calls
 
@@ -738,10 +739,30 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   between calls. Parameters are its fields: the caller sets them, calls `run()`,
   and takes back those which can be changed there. That is a copy, which is as good
   as the storage itself while nothing else can see it.
-- **Parameters which share storage:** if the same storage is passed twice, or is also
-  GLOBAL for a program which is called, and one of them changes it, then both are
-  a `Cobol.Area`, and the parameter gets the place of the other one with
-  `shareWith`.
+- **Parameters which share storage:** if something else can see the storage of an argument during the call, and one of them
+  changes it, then both are a `Cobol.Area`, and the parameter gets the place of the other one with `shareWith`
+  (`sharing.rs`). This counts for `CALL` and `INVOKE`, also through the programs which these call:
+  - the same storage passed twice, also as records of files in SAME RECORD AREA;
+  - `GLOBAL` and `EXTERNAL` items and the data of an object, which the program or method has by their names;
+  - `WORKING-STORAGE` of a recursive program which is called again.
+- **What comes back from a call:** first the parameters which are copies, then what the program gives back, so that an item
+  which is an argument and after `GIVING`, or `RETURN-CODE` as an argument, has what was given back.
+  - What EXEC SQL sets of a parameter comes back as well.
+  - An argument with a subscript is the occurrence of the time of the `CALL`: a subscript which the call can change is kept
+    in a local variable.
+  - What can be executed during the `CALL` is found in one place (`executed.rs`): the programs and methods called, also
+    through others, and the `GLOBAL` declaratives which are performed there, with what these call.
+  - A program which such a declarative, a method or an entryCallback of the class library can call or cancel while it is
+    running is counted (`Cobol.enters`), also the first one and a suite of `cobaltite test`: the run ends as in the
+    interpreter. One which can be called again by `CALL` alone is refused, if it is not `RECURSIVE`.
+  - A record which is where a pointer says can be any storage whose address some program takes: an argument with such an
+    address is shared with the called program if that has such a record. `SET ADDRESS OF` and `ADDRESS OF` a `GLOBAL`
+    record of `LINKAGE` are refused in a contained program.
+  - Refused: an object reference which would have to be shared, and `RETURN-CODE` as an
+    argument, if it is given twice, or a contained program uses it as well: by its name, by a `CALL` without `RETURNING`
+    or `GIVING`, which sets it, or by `STOP RUN` or the end of a further contained program, which read it. A `GLOBAL`
+    index-name, `JSON-CODE`, `JSON-STATUS`, `XML-CODE` and `LINAGE-COUNTER` are refused alike. For `INVOKE`, and for a
+    `CALL` of a name in an item, the run ends there when it is made ([what to do](../using/java-calls.md#return-code-for-a-contained-program)).
 - **Parameters with zoned numbers**, alone or in a group, are a `Cobol.Area`, as the argument need not have numbers in
   them when the program is called, and a copy `BY CONTENT` may only fill a part of them. Their bytes are read only where
   the program reads the parameter, so a number which is not one ends the program there, by `run.invalid-zoned`, as in
@@ -773,7 +794,8 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
   `case`s of the `switch` for the programs which are not in another one.
 - **CALL of a literal name which is not among the given programs** does what `cobaltite run` does without
   a description of the input which tells of the program (`not_given` in `calls.rs`): `ON EXCEPTION` or
-  `ON OVERFLOW` if it has one, or else the run ends with "there is no program". Before that it
+  `ON OVERFLOW` if it has one, or else the run ends with "there is no program". A routine of the compiler's library is
+  [executed or ends the run](../using/library-routines.md). Before that it
   ends, as `check_known` of the interpreter, if an item which it gives has bytes which are not known: a parameter
   which the description of the input tells only in part, or what EXEC SQL left. Where a program runs with a
   description, which cannot tell of calls in Java (`calls` is refused), the run ends there, also with `ON
@@ -1190,8 +1212,9 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
 ### Files and reports
 
 - **Files:** `read()` gives null at the end. With `FDCLEAR` of Micro Focus the record area gets the byte
-  of `DEFAULTBYTE` after each `write`, also one which fails, and for a file with keys before `INVALID KEY`,
-  `NOT INVALID KEY` and the declaratives (`clear_record`). A record which is only used by
+  of `DEFAULTBYTE` after each `write`, for a file with keys before `INVALID KEY`,
+  `NOT INVALID KEY` and the declaratives (`clear_record`). A `write` with an invalid key, or beyond the boundaries of the
+  file, leaves it as it is (`leavesRecordArea()`). A record which is only used by
   `WRITE ... FROM` and `READ ... INTO` gets no field if it is a group or plain text, for which the `MOVE` changes
   no characters. A number, an edited or a `JUSTIFIED` record has its field, and is moved by the rules of `MOVE`.
 - **RECORD VARYING ... DEPENDING ON:** `length()` gives the length of what was read,

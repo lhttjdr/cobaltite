@@ -2,18 +2,18 @@
 id: T0911
 title: Pro*COBOL - SQLCA warnings and errors in a row of a host table
 short: Pro*COBOL 状态区与行内错误
-state: running
+state: blocked
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0911-procobol-sqlca
 branch: t0911-procobol-sqlca
 depends: [T0870]
-claims: [crates/cobaltite-ir/src/sql.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-runtime/src/sql.rs, crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-java/src/Unspecified.java, crates/cobaltite-rules, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/src/schema.rs, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, vendor/oracle, vendor/odpic-sys, Cargo.toml, Cargo.lock, AGENTS.md, design, docs]
+claims: [crates/cobaltite-ir/src/sql.rs, crates/cobaltite-ir/src/lower.rs, crates/cobaltite-runtime/src/sql.rs, crates/cobaltite-description, crates/cobaltite-java/src/CobolDatabase.java, crates/cobaltite-java/src/CobolSql.java, crates/cobaltite-java/src/CobolDescription.java, crates/cobaltite-java/src/Unspecified.java, crates/cobaltite-rules, crates/cobaltite-interp/tests/sql, apps/cobaltite-cli/src/schema.rs, apps/cobaltite-cli/tests/oracle, apps/cobaltite-cli/tests/oracle-refused, apps/cobaltite-cli/tests/oracle-defects, apps/cobaltite-cli/tests/oracle.rs, vendor/oracle, vendor/odpic-sys, Cargo.toml, Cargo.lock, AGENTS.md, design, docs, crates/cobaltite-java/src/sharing.rs, crates/cobaltite-java/tests/sql.rs, crates/cobaltite-semantics/src/build.rs]
 size: M
 estimate_h: 5
-progress: 95
-actual_min: 126
-commits: [20344cbcb, dcd85443f, debdb8dad]
+progress: 96
+actual_min: 372
+commits: [20344cbcb, dcd85443f, debdb8dad, 0845060c4, 369fc56a9]
 ---
 
 ## Brief
@@ -52,7 +52,9 @@ Also answers without a database
 
 ## Time
 - 2026-12-29 02:03 → 2026-12-29 04:09 procobol-engineer (126 min)
-- 2026-12-29 04:16 → (open) procobol-engineer
+- 2026-12-29 04:16 → 2026-12-29 07:59 procobol-engineer (223 min, much of it waiting for loaded machines)
+- 2026-12-29 08:05 → 2026-12-29 08:16 procobol-engineer (11 min, review 2, without a machine; the first part of T0912 is in it)
+- 2026-12-29 08:21 → 2026-12-29 08:33 procobol-engineer (12 min, point 2 of the third look, without a machine)
 
 ## Log
 - 2026-12-29 02:19 Rust side written and compiles; case table written after it (order wrong); Java next
@@ -61,6 +63,21 @@ Also answers without a database
 - 2026-12-29 03:35 All related suites green, committed 20344cbcb (one commit: the test of the defects ties code, programs and table together, so D and E are in it)
 - 2026-12-29 03:52 main (batch 291) merged, all of it run again and green, dcd85443f. Database user T0911 dropped, probe folders removed
 - 2026-12-29 04:09 Precheck of debdb8dad ok (counts of the inventory corrected); new tests shown to fail on main
+- 2026-12-29 07:59 Round 2 done, main bdf588081 merged, 0845060c4 and 369fc56a9. All 78 Oracle tests green, precheck ok
+- 2026-12-29 08:16 Review 2, all points and the minor ones written, nothing built with cargo or run at a database, nothing committed: `~/.cobaltite/patches/batch294/t0911/t0911-review2-on-369fc56a9.patch` (also the work tree). Checked here only: javac of the runtime, rustfmt parses the Rust, `cobaltite check` of two of the new COBOL programs, the table (208 rows, 0 faults). See "To run after review 2".
+- 2026-12-29 08:33 Point 2 of the third look, as the PM decided: nothing fetched ahead for FOR UPDATE and CURRENT OF, the database answers each FETCH; `out_of_sequence` is gone from Rust and Java. In Java executeQuery fetches row 1 itself, so such a cursor opens as a REF CURSOR of a block (`openedForUpdate`). Test `a_cursor_for_update_is_answered_by_the_database_3_16`, PHV-209 to 216. Patch `~/.cobaltite/patches/batch294/t0911/t0911-review3-on-369fc56a9.patch` (tree d7d481a89), nothing committed. Checked here only: javac, rustfmt parses, `cobaltite check` of the five new programs, 216 rows and 0 faults, the text step of precheck. The rest of precheck started a `cargo check` on the devbox by my mistake; stopped after about a minute and its target removed.
+
+## To run after review 2
+Machine with Oracle; user of its own for the probe (`m1lib.py`/`ocilib.py` have T0911).
+1. Measurements `design/probes/procobol-sqlca/m8.py` > `oci-8.txt` and `J8.java` > `jdbc-8.txt` (name them in the README of the probes and in PHV-203, 204, 209, 214, 215): FOR UPDATE with PREFETCH 0, 1, 2, 5 and 0 to 7 fetches; COMMIT, ROLLBACK, COMMENT, COMMIT in a block and in a procedure; ROLLBACK TO; an error in the select list and in the WHERE. The rows with PREFETCH=0 and those of the REF CURSOR are what run and Java do now.
+   - PHV-214 (ROLLBACK TO a savepoint from before the OPEN) expects -1002 without a measurement, state `unsettled`: correct row and `fuasave` after it.
+   - A FETCH after NOT FOUND and then COMMIT (7 fetches) is in no test: the client may answer NOT FOUND without asking. Add it with what m8 and J8 show.
+   - The error in the WHERE at OPEN (PHV-215) rests on "locks the rows" of 3-16: confirm.
+2. `cargo check --locked --workspace --tests` (0 warnings).
+3. `-p cobaltite-cli --test oracle` with `--ignored`: `rows_which_an_open_fetches_ahead_14_26_5_13_usq121`, `no_row_of_a_cursor_for_update_after_commit_or_rollback_3_16`, `a_cursor_for_update_is_answered_by_the_database_3_16`, `flags_of_sqlwarn_which_are_not_known_8_9_5_8_usq115`, `the_units_of_plsql_which_a_program_makes_6_15_8_9`, `statements_on_a_closed_cursor_usq077`, the test with `failed_open` (texts over 32767 bytes, ORA-01461), `statements_of_pro_cobol`, `with_the_database_and_with_the_answers`, `in_java_with_the_database` (forupdate, hostcurs); then the whole suite once.
+4. `-p cobaltite-description`, `-p cobaltite-rules`, `-p cobaltite-interp --test sql`, `-p cobaltite-java --test sql`; `-p cobaltite-cli` docs and design tests (`docs_contents`, the case tables); `tools/dev/precheck.sh`.
+5. The new tests `untested`, `ahead1`, `fuablock`, `fuatwo`, `mviewtable`, `sumfirst` on 369fc56a9: they must fail there.
+6. The Java tests of `raw-forupdate` in tests/oracle-sjis (JA16SJIS): such a query now opens in a block too.
 
 ## Result
 
@@ -94,9 +111,13 @@ The web search on USQ115 to 119, FOR 0 and P in a picture is in docs/evidence/sq
 **Programs which ran and stop or change now**, beside those above: with a database and the default PREFETCH=1 the error of the first row comes at OPEN, not at the first FETCH, and that of a later row with its batch; remedy `PREFETCH=0`. With a scrollable cursor, MEMFORPREFETCH other than 0, or both kinds of FETCH, such an error stops the program (USQ121). `CREATE TABLE ... AS SELECT` and `CREATE MATERIALIZED VIEW` with a group function are in USQ115 as INSERT is (OCI gives no warning for them, only JDBC: oci-7.txt); T0906's test of `sNUL` now accepts USQ115. NEXTVAL in the select list advances for the rows fetched ahead as well.
 
 ## Notes for others
+- Patch for the join: ~/.cobaltite/patches/batch294/t0911/t0911-review3-on-369fc56a9.patch (in join-sql as 06-t0911.patch). m8.py ran: design/probes/procobol-sqlca/oci-8.txt, in the patch of T0912.
+- T0939 (merge note, by order of the PM): it removes `marks_unknown()`, which this branch calls in description/sql.rs, so the marking branch must hold for compiled programs too. `not_known_part` in crates/cobaltite-native/src/sql.rs always refuses: add a `mark_not_known_part`, or a look at SQLWARN1 alone still stops. The rows PHV-098, 172, 177, 184, 189, 195, 196 and "Flags which are not known" of sqlca.md (en, zh, ja) say "stops at the statement" for compiled programs: whoever is merged second changes them.
 - T0906: when it merges, `defects_with_the_database` fails for PHV122, 145, 166 and 169 on purpose: move these programs to tests/oracle and set the rows to ok. It conflicts with this branch in lib.rs, sql.rs, sql/oracle.rs, CobolDatabase.java, CobolSql.java and sqlca.md (three languages); both change the warning ORA-24344.
 - main merges without a conflict since dcd85443f.
 - Found, not changed here: a NUMBER with 39 or 40 digits, as the database gives for `SELECT 1 / 3 INTO :D`, is refused ("is no NUMBER of Oracle", oracle_number in sql/database.rs and in CobolDatabase.java; also on main since 731e88b72). Valid code refused: goes into T0912.
+- sccache does not look at C libraries which a crate links: a change in a vendored C source was not in the build, also after cargo ran build.rs. vendor/odpic-sys now has a hash of its sources as a constant; vendored C elsewhere needs the same.
+- Tests which run `cobaltite compile` without `native::options()` take the library next to cobaltite, which may be built without Oracle. Three in tests/oracle.rs corrected.
 
 ## Review 1 (RETURN)
 
@@ -112,3 +133,48 @@ T0911 at debdb8dad: **RETURN**. By reading only, nothing run. sql.rs = crates/co
 9. **PHV184:** 8-9 names only PROCEDURE, FUNCTION, PACKAGE and PACKAGE BODY for SQLWARN5, and says to rely only on SQLCODE and SQLERRM after a block. TRIGGER, VIEW, ALTER and "in a block" rest on OCI alone: say so in row and docs, or add them to USQ115.
 No fault found: rows before an error and the running total, ORA-01455/01457 with low-order bytes, SQLWARN2/3 on queries, USQ116/117 with their tests, Cargo.lock, vendor patch. en, zh and ja agree.
 **Later:** web search for USQ115-117, merge with T0906, T0939. Proposed lines for cases.md: "a release limit is tested with the numbers `release_of` gives, on both sides"; "a measurement that depends on an option names the option's default".
+
+### PM, 2026-12-29: overlap with T0909
+
+T0909 (branch t0909-undefined) has `stopped_at` where T0911 has `before_error`, in the same functions; 13 files conflict. T0909 is merged first; then T0911 merges it and keeps one. Your rule that an answer with `rows` and a negative `sqlcode` counts its rows holds in both. The comment that SQLERRD(3) stays as it is after other errors is replaced by USQ118. T0933 runs DDL at PREPARE: whoever is merged later needs a case for SQLERRD(3) after PREPARE of CREATE TABLE AS SELECT.
+
+## Review 2 (RETURN)
+
+**T0911 at 369fc56a9, second review: RETURN**, for points 1 to 4. By reading only; nothing run.
+The nine points of Review 1 are done. I found no difference between Rust and Java in the PREFETCH and USQ115 code, and the batches agree with `oci-5.txt`. en, zh and ja agree.
+
+**Must fix**
+1. **An error at OPEN stops the usual program, and the guide does not say so.** With PREFETCH=1 the first row's error comes at OPEN, so the cursor is not open. A program that does not test SQLCODE after OPEN is then stopped at FETCH (or CLOSE) by USQ077 (`sql.rs` `not_closed`: "it was not opened, or its OPEN failed"). On main it ran and got -1476 at FETCH. The guide's "Rows fetched ahead" (databases.md, three languages) names only the moved error, and the message does not name PREFETCH. The test avoids the case with `IF SQLCODE = 0 PERFORM FETCH-IT`. Add the case to the test (run, compiled, Java), and the stop, its message and the remedy to the guide.
+2. **FETCH of a FOR UPDATE cursor after COMMIT can now give a row.** `databases.md:134` and 3-16 say ORA-01002. Input: OPEN, FETCH, FETCH (gets rows 2 and 3), COMMIT, FETCH. `to_database.rs:1009` lets it through; Java's `Ahead.next` returns row 3 from its buffer without asking the database, and OCI's buffer probably does too (not measured). OPEN, COMMIT, FETCH is the same with row 1. `forupdate.cbl` commits after one FETCH, when the buffer is empty, so it cannot show this. Measure both orders with OCI, for ROLLBACK too, then follow 3-16 or register a point; add rows, tests and the guide.
+3. **PSU-029 contradicts USQ115.** It says CREATE MATERIALIZED VIEW with NULLs leaves SQLWARN blank, state `ok`, but the code and guide refuse the look by default; its test passes only because it now has `USQ115=unguaranteed`. Correct the row as PSU-028 was, and the comment above that test in `oracle.rs`, which says CREATE TABLE AS SELECT "is SQLWARN2 (8-9)".
+4. **The remedy for group functions hides the warning.** After `SELECT SUM(V) INTO :N` and then INSERT, SQLWARN2 is set by the SELECT and blank after the INSERT; test `sumfirst` shows blank although V has a NULL. The guide must say to look at SQLWARN2 after the SELECT, and the example and test must do so.
+
+**Your questions**
+- **USQ115 for CREATE ... AS SELECT: the ground is enough.** 8-9 sets SQLWARN2 for ignored NULLs without limiting it to queries, and OCI does not tell, so neither W nor blank is certain. "Only JDBC warns" holds for the table only: for the materialized view neither does (evidence/sql.md), and `oci-7.txt` does not have it. Rest that case on 8-9.
+- **PREFETCH (group 1): for the PM to decide.** 5-13 and 14-26 support "n rows at OPEN". The n + 1 rows per later batch, the lost good rows and the extra NEXTVAL are measured with OCI only, and the guide says no page tells which statement gets the error. design.md wants such behaviour as a point (refused by default, `measured` with a warning); here it is the silent default. Either register it or record why OCI counts as settled.
+
+**Minor:** the guide should say that the inline `PREFETCH=0` must stand before the OPEN (5-13). USQ115 also catches CREATE MATERIALIZED VIEW ... ON PREBUILT TABLE, which may not execute its query (not checked).
+**Not checked:** test results, golden full, NIST, the workspace, and the vendored ODPI-C beyond the prefetch change.
+**For cases.md:** "rows held by the client: COMMIT, ROLLBACK and CLOSE while some are left"; "an error that moves to an earlier statement: the program that does not test there".
+
+### PM decision, 2026-12-29 (after review 2)
+
+Rows fetched ahead are no registered point. 5-13 and 14-26 state that n rows come at OPEN, and the rows are fetched by Oracle's own client and database, not by rules of ours. What is measured only (n + 1 rows in later batches, the extra NEXTVAL, the statement that gets the error of a later row) is told in the guide as measured with Oracle Database Free, and design/ records this reason. The reading after COMMIT and ROLLBACK (point 2) is different: 3-16 states a result, so it is followed or registered.
+
+## Review 3 (RETURN)
+
+T0911 third look: RETURN, for point 2 only. By reading; nothing compiled or run, and `m8.py` is still unmeasured.
+1. **Passes.** USQ077 names PREFETCH and the ORA number, and `untested`, `unclosed` and `untestedok` go through run, compiled and Java. The guide has the stop, message and remedy in en, zh and ja.
+2. **Must fix: FETCH of a FOR UPDATE cursor is not always ORA-01002.** `out_of_sequence` needs `ended_by`, which only COMMIT, ROLLBACK and DDL statements of the program set. After a COMMIT in a PL/SQL block or a procedure it calls, nothing is marked. Input: PREFETCH=1; OPEN; FETCH; FETCH; `EXECUTE BEGIN COMMIT; END; END-EXEC`; FETCH. The buffer still holds row 3: Java's `Ahead` gives it, OCI probably too, against 3-16. After REQUEST BEGIN/END the comment says "only the database tells", but a buffered row comes without asking it. Fetch nothing ahead for FOR UPDATE and CURRENT OF cursors (needs a decision, as 14-26 names no such exception), or ask the database whether the transaction still lives. Add rows, a test in three ways, and `m8.py` with a block.
+   By reading, these are right in Rust and Java: several open cursors, COMMIT in another program (the session keeps the cursors), COMMIT at another connection (not closed), and an ordinary cursor. WITH HOLD with FOR UPDATE or CURRENT OF closes too. The test never has two cursors open at once and has no second program, second connection or WITH HOLD: add them.
+3. **Passes.** PSU-029, its comment and PHV-208 agree with the code, and ON PREBUILT TABLE is out in both languages. SQL Language Reference 19 supports it ("to avoid the expense of executing the query").
+4. **Passes.** `sumfirst` looks after the SELECT (W) and after the INSERT (blank), and the guide says so in en, zh and ja.
+**Minor:** ROLLBACK TO a savepoint set before the OPEN also gives buffered rows. No page I read settles it; `m8.py` measures it, so add a row with the result.
+
+### PM decision, 2026-12-29 (after the third look)
+
+Nothing is fetched ahead for a FOR UPDATE cursor or one that CURRENT OF names: PREFETCH only saves round trips (14-26), and a row given after the transaction ended contradicts 3-16. The database then answers each FETCH itself, whatever ended the transaction. The guide says that an error of such a cursor comes at the FETCH of its row.
+
+## Review 4
+
+Pass by reading, subject to compile, Oracle and m8.py; points 6 to 8 (rows and tests) in `tasks/T0912-procobol-host-values.md`, last review.

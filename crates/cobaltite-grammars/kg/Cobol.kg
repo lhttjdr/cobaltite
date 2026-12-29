@@ -6492,7 +6492,7 @@ def returningPhrase =
     # is neither an identifier nor an integer (HRLHLHPDF907); cobc 3.2 takes them all (measured 2026-12-29).
     ( %except(MF) (%at (ADDRESS (%not OF))) addressOf
     | (%not (ADDRESS (%not OF))) addressOf
-    | %only(MF) hexadecimal      # [MF] H"nn" is a numeric literal, an integer (HRLHLHCLANU014F002)
+    | %only(MF GC) hexadecimal      # [MF] H"nn" is a numeric literal, an integer (HRLHLHCLANU014F002); cobc 3.2 takes it (measured 2026-12-29)
     | %only(MF ACU GC) identifier
     | %only(MF GC) zero
     | integer
@@ -6545,7 +6545,7 @@ def gobackStatement = %except(TANDEM MF<5 ISO<2002 ICONOSVS ICONVSC2 ICONMF)
           # HRLHLHPDF912IMG of 5.0 to 11.0 does not.
           ( ( %except(ACU MF<20) (%at (ADDRESS (%not OF))) addressOf
             | %except(ACU) (%not (ADDRESS (%not OF))) addressOf
-            | %only(MF) hexadecimal      # [MF] H"nn" is a numeric literal, as in returningPhrase (HRLHLHCLANU014F002)
+            | %only(MF GC) hexadecimal      # [MF] H"nn" is a numeric literal, as in returningPhrase (HRLHLHCLANU014F002); cobc 3.2 takes it (measured 2026-12-29)
             | identifier
             | %except(ACU) zero      # [MF] as in returningPhrase
             | integer
@@ -7860,7 +7860,7 @@ def stopStatement =
         # HRLHLHPDFC06), or ZERO, as in returningPhrase; cobc 3.2 takes every literal (measured 2026-12-29).
         ( %except(MF) (%at (ADDRESS (%not OF))) addressOf
         | (%not (ADDRESS (%not OF))) addressOf
-        | %only(MF) hexadecimal      # [MF] H"nn" is a numeric literal, as in returningPhrase (HRLHLHCLANU014F002)
+        | %only(MF GC) hexadecimal      # [MF] H"nn" is a numeric literal, as in returningPhrase (HRLHLHCLANU014F002); cobc 3.2 takes it (measured 2026-12-29)
         | identifier
         | %only(MF GC) zero
         | integer [%except(GC) SIZE [IS] integer]      # cobc 3.2 has no SIZE (measured 2026-12-29)
@@ -9263,20 +9263,23 @@ end
 # - [SPEC-XX] 8.8.1.1 Native, standard, standard-binary, and standard-decimal
 #   arithmetic
 
+# [MF] The bitwise operators came with Server Express 4.0 SP2, Mainframe Express 3.0, Net Express 5.0 and Server Express 5.0
+# (lhpdf603, HRLHLPDF603S002): the chapter of Net Express 4.0 and Server Express 4.0 SP1, both of level 12, has none.
+
 def arithmeticExpression =
     bitwiseInclusiveDisjunction
 end
 
 hiding def bitwiseInclusiveDisjunction =
-    bitwiseExclusiveDisjunction (%except(IBM ILE TANDEM ISO<2002) B-OR bitwiseExclusiveDisjunction)*
+    bitwiseExclusiveDisjunction (%except(IBM ILE TANDEM MF<12 MF=NE-4.0 MF=SX-4.0-SP1 ISO<2002) B-OR bitwiseExclusiveDisjunction)*
 end
 
 hiding def bitwiseExclusiveDisjunction =
-    bitwiseConjunction (%except(IBM ILE TANDEM FUJITSU ACU RM ISO<2002) (B-XOR | %except(GC) B-EXOR) bitwiseConjunction)*
+    bitwiseConjunction (%except(IBM ILE TANDEM FUJITSU ACU RM MF<12 MF=NE-4.0 MF=SX-4.0-SP1 ISO<2002) (B-XOR | %except(GC) B-EXOR) bitwiseConjunction)*
 end
 
 hiding def bitwiseConjunction =
-    shifted (%except(IBM ILE TANDEM ISO<2002) B-AND shifted)*
+    shifted (%except(IBM ILE TANDEM MF<12 MF=NE-4.0 MF=SX-4.0-SP1 ISO<2002) B-AND shifted)*
 end
 
 hiding def shifted =
@@ -9342,7 +9345,7 @@ end
 hiding def base =
     [ pos  : %except(STDNUC2) '+'
     | neg  : %except(STDNUC2) '-'
-    | %except(IBM ILE TANDEM ISO<2002) bNOT : B-NOT
+    | %except(IBM ILE TANDEM MF<12 MF=NE-4.0 MF=SX-4.0-SP1 ISO<2002) bNOT : B-NOT
     ]
     # [MF] unary-expression is recursive in the managed COBOL reference: - - ID1 (GUID-CF8F85BD-C0EF-4A90-AEDD-A99D60AE3F16,
     # image GUID-461206A0, the same bytes from Enterprise Developer 2.1 (level 16) to 11.0)
@@ -9362,7 +9365,7 @@ end
 
 # This is a helper for use in other rules.
 private def moreArithmeticOp =
-    ( B-AND | B-OR | B-XOR | %except(GC) B-EXOR
+    ( %except(MF<12 MF=NE-4.0 MF=SX-4.0-SP1) (B-AND | B-OR | B-XOR | %except(GC) B-EXOR)
     # As in shifted: a dialect without them may have a data item of such a name after an operand.
     | %except(IBM ILE TANDEM FUJITSU ACU RM MF ISO<2023) (B-SHIFT-L | B-SHIFT-R | B-SHIFT-LC | B-SHIFT-RC)
     | (%not signOfNext) ('+' | '-')
@@ -9751,7 +9754,8 @@ def lessOrEqualOp    = %except(FLAGOSVS FLAGDOSVS ICONANS85) (LESS    [THAN] OR 
 # - [MF - Relation Conditions]
 # [Fujitsu] "IS <>" came with V12: V12.2 draws it in the relation condition (6.3.3.1, p. 244), V11.1
 # (p. 244) and V11.0 do not.
-def unequalToOp      = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%only(MF ILE ACU FUJITSU HITACHI) UNEQUAL [TO]                 | %except(ISO<2014 FUJITSU<12) spaceBeforeRelation ('<' ++ '>') spaceAroundOperator)  end
+# [MF] With a space, `if t-status < > 0`, as the examples of FS_STATUS write it (fhfsha of Object COBOL 4.1.20).
+def unequalToOp      = %except(FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF) (%only(MF ILE ACU FUJITSU HITACHI) UNEQUAL [TO]                 | %except(ISO<2014 FUJITSU<12) spaceBeforeRelation ('<' ++ '>' | %only(MF) '<' '>') spaceAroundOperator)  end
 
 # "EXCEEDS" and "EQUALS" are found in MicroFocus. 
 # - [MF - Relation Conditions]
@@ -9819,6 +9823,7 @@ end
 private def justAName =
     (%not hexadecimalLiteral)
     (%not (('Z' | 'U' | 'UX' | 'B' | 'N' | 'NC' | 'ND' | 'G' | 'C') ++ (@STRING _)))
+    (%not (%only(MF) 'O' ++ (@STRING _)))
     (%not verbPhrase)
     ( cobolWord
     | cobolWord: 'OPTIONS'             # Issue 2: only a keyword as the start of a paragraph.
@@ -9826,6 +9831,9 @@ private def justAName =
     | cobolWord: ('TITLE' (%not (@STRING _)) (%not titleOfDisplay))
     | %only(GC) cobolWord: ('READY' (%not TRACE))   # cobc 3.2 has READY TRACE, and READY is a name elsewhere.
     | cobolWord: ('#' ++ anyWord)      # [MF managed COBOL] A reserved word as a name.
+    # [MF] # stands before a data name (AseJ0ppO6JrB4gBS5rE5FA of Visual COBOL 11.0), and a name can begin
+    # with a digit if it has a letter (HRLHLHCLANU005), as #1st. #12 has none.
+    | %only(MF) cobolWord: ('#' ++ ( (%at ( (@NUMBER _) [(@NUMBER _ | '-' | '_')+] (@WORD _) )) word ))
     )
 end 
 
@@ -10216,8 +10224,12 @@ end
 
 # [GnuCOBOL] An octal literal of HP COBOL: %377 is the number 255, measured with cobc 3.2.
 # It only takes it with -fhp-octal-literals, which is the rule types.hp-octal-literals.
-def octalLiteral = %only(GC)
-    '%' ++ @NUMBER _
+# [MF] o"52", "octal", only on the pages which compare managed COBOL with C# and Java
+# (Nskd_n6eAYpo1iRdMHiGag of 12.0, GUID-B2EFD991 of 2.1); cobaltite-ir refuses it with the page.
+def octalLiteral =
+    ( %only(GC) '%' ++ @NUMBER _
+    | %only(MF) 'O' ++ str
+    )
 end
 
 def integer =

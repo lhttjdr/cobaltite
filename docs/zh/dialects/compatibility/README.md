@@ -110,6 +110,7 @@
 - 2.1 到 2.3 Update 2 的指令在 `DBSPACE"MIXED"`、`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ`、`cobol.dir`，`DBCS`、`PRESERVECASE`、`FASTINIT` 和 `SOURCE-ENCODING` 的默认值，`ARITHMETIC` 和 `DBSPACE` 的 `$SET`（前者在 2.2、2.2 Update 1 和级别 15 及以前不允许，见[表](options.md)；后者在程序中从所在行起生效）以及拒绝 `CHECKREFMOD` 的理由上按各自的页面处理。2.3 之后才有的取值（`SIGN`、`RECMODE`、`COMP`、`SOURCETABSTOP`、`DIALECT`、`CHECKDIV` 和 `PRINT-EXT` 的取值，以及 11.0 的参数 `ROCKET`）在其产品之前被拒绝；`DIALECT` 设定的内容以及 `DIALECT`、`RECMODE` 和 `PERFORM-TYPE` 的名称 `COB370` 从 2.1 到 5.0 按各产品的页面处理（[列表](../../evidence/micro-focus.md#mf-amc-ja-editions)）。`COMP5-BYTE-ORDER` 只在 2.1 到 2.2 Update 2 中被接受（HRCDRHCDIRCD）；级别 16 之前 `DIALECT"MF"` 和 `DIALECT"ANS85"` 设定各产品联机帮助中的列表（级别 12 到 15 依据 Server Express 4.0 到 5.1、Net Express 5.0 和 5.1、REUZE Developer 6.0d），在级别 11 因 cyadir 的表所设定的内容被拒绝，到级别 10 为止因没有 `DIALECT` 被拒绝（[dialect-versions.md](../dialect-versions.md)）。`FILETYPE"21"` 从 2.2 Update 2 起接受，这是其页面有该值的第一个产品（HRCDRHCDIR37；之前 12 到 255 为保留值）；有它时，只拒绝索引文件或 `FILE STATUS`（[execution.md](execution.md#micro-focus-的文件处理器配置)）。`DIALECT"RM"` 在它出现的 2.3 Update 1 之前（GUID-FFB75D4D）被拒绝，因此在 Server Express 和 Net Express 中也被拒绝；从 2.3 Update 1 起，它设定各版本其页面的列表（2.3 Update 1 和 2 为 26 个指令，3.0 起为 27 个）：在 2.3 Update 1 中该列表的 `COMP"UNPACKED"` 被拒绝，从 2.3 Update 2 起，带该方言的程序在运行前被拒绝，因为该方言改变的其他行为这里没有全部实现（sjz1742952238557，[option-effects.md](option-effects.md)）。`COMP"UNPACKED"` 是 2.3 Update 2 起 `COMP` 的一个值，使 `COMP` 数据项采用 RM/COBOL 12 的字节，每字节一位数字，符号字节为 0Dh 或 0Ch（[options.md](options.md)）。`ASSIGN-PRINTER` 带空值时（所有版本写作 `()`，2.3 Update 1 起也可写作 `""`），`ASSIGN TO PRINTER` 的文件以其 `SELECT` 命名，并加上 `PRINT-EXT` 的扩展名（[option-effects.md](option-effects.md)）；默认情况下，没有名称的子句在 UNIX 上写入文件 `LPT1`，由 `dd_LPT1` 映射，在 Windows 上是设备 `LST:`，因此被拒绝。
 - `PERFORM-TYPE"OSVS"` 及同类取值：节的结尾和其最后一个段落的结尾，从 Server Express 4.0 SP2 起（包括 2.1 到 11.0）是不同处，在此之前的版本中是同一处（HRCDRHCDIR53、cyadir；[效果](option-effects.md)、[依据](../../evidence/micro-focus.md#mf-perform-type-section-ends)）。`run` 和 `compile` 两种都执行；Java 拒绝这些取值。
 - `LEVEL78-PREC` 从引入它的 11.0 起接受（chq1747658133654）：78 级的运算符按算术表达式的次序计算，没有它时从左到右计算（[options.md](options.md#level78-prec)）。78 级中的 `**`、`B-AND`、`B-OR` 和 `B-XOR` 也从 11.0 起计算。
+- 算术表达式中的 `B-AND`、`B-OR`、`B-XOR`、`B-EXOR` 和 `B-NOT` 可以执行（`run`、编译后的程序和 Java），操作数为不带符号、不超过 8 字节的 `COMP-5` 和 `COMP-X` 数据项以及数字字面量（HRLHLPDF603S002）。它们从 Server Express 4.0 SP2 和 Net Express 5.0 起才有，对更早的版本严格模式会报告。被拒绝的情况见[指南](../../using/bitwise.md)。
 - `COPYDIR` 和 `NOCOPYDIR` 从引入它们的 11.0 起接受（nge1742953117033）：先于 COPYPATH 的文件夹查找副本的文件夹。程序所在的文件夹或副本路径中有同名的另一个文件时，拒绝这个 `COPY`，因为没有任何一页说明谁先（[sources.md](sources.md#cobcpy-与-copypath)）。
 - 使用 `ODOSLIDE` 时，同一记录中的布尔数据项和可变长表在页面不允许之处被拒绝，其中表在该项之后的情形只从 5.0 起（GUID-653C3E8B、HRCDRHCDIR4N；[效果](option-effects.md)）。
 - 指令的取值按产品处理：`SSRANGE"2"` 和 `"3"` 从 3.0 起，`COMP-6"3"` 从 2.2 Update 2 起（HRCDRHCDIR6Q、HRCDRHCDIR21、GUID-338E190E）。面向更早产品的项目若给出 `SSRANGE"3"`，会被拒绝并指明页面；另外两个值在那里是点 `UDI073` 和 `UDI074`，默认拒绝，用 `unguaranteed` 时接受（[列表](../dialect-versions.md)）。
@@ -129,7 +130,7 @@
 - 调用约定 1024（`DEFAULTCALLS"1024"`、`CALL-CONVENTION 1024`）把 `RETURNING` 的数据项作为第一个参数，从 2.1（级别 16）起可以运行和编译（HHMXCHMIXL19、HRCDRHCDIR2M）。更早的版本拒绝它，因为找到的页面中位 10 是保留的；对 Net Express 4.0 至 5.1 和 Server Express 4.0 至 5.1，这是推断。首部中 `RETURNING` 的非数字数据项需要源程序中有约定为 1024 的原型（sjz1742952238557）。Java 在所有版本中都拒绝它。见[调用约定 1024](execution.md#the-call-convention-1024)。
 - `>>IF` 和 `>>EVALUATE` 见于级别 11 和 12 直到 Server Express 4.0 SP2 的手册，之后从 5.0（级别 20）起才再有：严格模式在 20 之前的其他级别以及 `MF:NE-5.0`、`MF:SX-5.0` 报告它们，`>>DEFINE` 则在 20 之前的每个级别都报告。见[兼容性说明](../compatibility-notes/diagrams.md)。
 - 调用原型（`PROGRAM-ID. X IS EXTERNAL.`，HRLHLHPDFX02）起作用，手册从 COBOL 3.2（级别 10）起有它：原型本身不执行；带字面量的 `CALL` 按原型检查，`CALL` 没有写明的内容取自原型（HRLHLHDPF602、HRLHLHPDF804）。程序原型（`IS PROTOTYPE`）以及使用它或 `NESTED` 的 `CALL ... AS` 从级别 12（Net Express 4.0、Server Express 4.0 SP1）起接受，因为更早的手册没有它们；不读取外部存储库（HRLHLHPDF206）。`PROTOTYPE` 的 `REQUIRED`、`OPTIONAL` 和严重级别从 6.0（级别 21）起接受（HRCDRHCDIR7K）。见 [Micro Focus 的调用原型](execution.md#call-prototypes-of-micro-focus)。
-- 标准约定下，`CALL` 的 `RETURNING` 或 `GIVING` 之后的数据项在任何版本中都不必是数字（HRLHLHPDF804），`run` 和编译后的程序如此，Java 也是，但某些种类的数据项除外。字节数超过系统区的数据项被拒绝（`UCA022`）；如果 `CALL` 的是不返回值的运行时系统例程（如 DL/I 或 SQLLIB），任何数据项都被拒绝（`UCA040`）。首部的 `RETURNING` 数据项就是该数据项的存储，数字和 `INVOKE` 也是如此（HRLHLHDPF602、HRLHLHPDF307）。见 [BY VALUE 和 RETURNING](execution.md#by-value-和-returning)。
+- 标准约定下，`CALL` 的 `RETURNING` 或 `GIVING` 之后的数据项在任何版本中都不必是数字（HRLHLHPDF804），`run` 和编译后的程序如此，Java 也是，但某些种类的数据项除外。它可以是数据项的一部分，如 `T(2:4)` 或 `T(J:N)`，`INVOKE` 的 `RETURNING` 之后也可以（HRLHLHCLANU045F005）。字节数超过系统区的数据项被拒绝（`UCA022`）；如果 `CALL` 的是不返回值的运行时系统例程（如 DL/I 或 SQLLIB），任何数据项都被拒绝（`UCA040`）。首部的 `RETURNING` 数据项就是该数据项的存储，数字和 `INVOKE` 也是如此（HRLHLHDPF602、HRLHLHPDF307）。见 [BY VALUE 和 RETURNING](execution.md#by-value-和-returning)。
 
 IBM Enterprise COBOL for z/OS 语言参考（4.2、5.2 及 6.1 至 6.4）的语法图以同样的方式转写，由测试 `diagrams_of_ibm` 检查。已转写：300 个中的 298 个（99.3%），全部九个部分及附录；剩下的 2 个属于 `no-rule`。`NUMVAL` 和 `NUMVAL-F` 的实参、assignment-name 以及文件环境变量的内容对照运行时检查。方法以及语法从中得到的内容见 [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams)。
 
@@ -556,6 +557,37 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
 
 `Z"…"` 是字符之后带一个 null 字节 `X"00"` 的字母数字字面量，`LENGTH OF` 把它计算在内："a nonnumeric literal can be null-terminated (i.e. have a null byte x"00" at the end of the lietral) by expressing it as: Z"string""（Server Express 5.1、Net Express 5.0 WS3 和 6.0 的 lhclan；HRLHLHCLANU014F001）。较早的 Language Reference 没有这句话，但 Server Express 2.0 和 4.0 SP2 的手册使用这种字面量（prenvi，其中 C 的 `strlen` 量出的 `z"Hello world"` 长度不含 null；以及 opfwcm），因此从级别 11 起接受；级别 10 的 Object COBOL 4.1 中没有，级别 11 以下严格模式会报告（解析器和解释器的测试 `null_terminated_literals`，以及 `oo-components-mf` 编译后和在 Java 中）。其他方言拒绝。
 
+### Micro Focus 的控制字面量
+
+`C"…"` 或 `c'…'` 是字母数字字面量，其中反斜杠和它后面的字符合为一个字符，从 Visual COBOL 和 Enterprise Developer 12.0 起有（8kfo6_Dgq24rHRNIhKKfRg）；低于 12.0 时严格模式会报告。凡是可以写字母数字字面量的地方，`run`、编译的程序和 Java 都接受它。
+
+| 写法 | 字节 | 写法 | 字节 |
+| --- | --- | --- | --- |
+| `\'` | `X"27"` | `\b` | `X"08"` |
+| `\"` | `X"22"` | `\f` | `X"0C"` |
+| `\\` | `X"5C"` | `\n` | `X"0A"` |
+| `\0` | `X"00"` | `\r` | `X"0D"` |
+| `\a` | `X"07"` | `\t` | `X"09"` |
+| | | `\v` | `X"0B"` |
+
+- `LENGTH OF c"\n"` 为 1。
+- 拒绝：反斜杠后的其他任何字符，包括 `\N`，因为转义序列区分大小写；空的控制字面量（`UDT063`）；`CHARSET"EBCDIC"` 下的转义序列，因为该页给出的是 ASCII 代码（`UDT062`）。
+- 没有 `C` 的字面量中，反斜杠就是它本身。
+- 测试：解析器和解释器的 `control_literals_8kfo6_dgq24rhrnihkkfrg`、`control_literals_refused_8kfo6_dgq24rhrnihkkfrg`，以及编译的 `literals-mf`。
+
+### 位数为奇数的字符十六进制字面量
+
+对 Micro Focus，`X"0"` 就是 `X"00"`，`X"142"` 就是 `X"0142"`："the number of hexadecimal digits may be odd"（HRLHLHCLANU014F001；Object COBOL 4.1 起的 lrclan），并在前面补一个零（消息 1080，Server Express 4.0 SP2 的 emsynt）。`check` 和 `lint` 用 [`DAT012`](../../using/lint.md) 提示。
+
+- 在 `DIALECT"ACU"` 或 `ACU` 下，零补在后面：`X"414"` 是 `X"4140"`（BKRFRFSTRCRF2.1.2.2）。
+- 其他方言拒绝这种字面量。
+- 测试：`odd_hexadecimal_literals_hrlhlhclanu014f001`、`odd_hexadecimal_literals_with_acu_bkrfrfstrcrf2_1_2_2`。
+
+### Micro Focus 的带空格的 `< >` 和八进制字面量
+
+- `IF A < > B` 就是 `IF A <> B`，`FS_STATUS` 的示例就是这样写的（Object COBOL 4.1.20 的 fhfsha；测试 `not_equal_with_a_space_fhfsha`）。对其他方言这是错误。
+- `o"52"` 被拒绝（`UDT064`）：只有关于托管 COBOL 的页面有它（[检索记录](../../../evidence/micro-focus.md#mf-octal-literals)）。`h"2a"` 是同一个数。
+
 ### Micro Focus 的十六进制数值字面量
 
 `H"nn"` 是一个数，其值为十六进制数字的二进制值："hexadecimal binary values can be attributed to numeric literals by expressing literals as: H"nn" ... nn can be repeated up to 8 times, but the number of hexadecimal digits must be even"（Visual COBOL 和 Enterprise Developer 3.0 至 11.0 的 HRLHLHCLANU014F002；Object COBOL 4.1 至 Net Express 6.0 的 lrclan）。因此 `COMP-5` 项的 `VALUE H"8AE9"` 是 35561；接受 2 至 16 个数字，且个数为偶数，其他的会带页面拒绝。级别 10 之前的手册没有它（MPE/iX 5.0 上的 COBOL for UNIX、DG/UX 的 cobol-4.0.5、Level II COBOL），因此级别 10 以下严格模式会报告。页面没有说明 `DISPLAY` 显示什么，因此拒绝。在 `ACU` 下，`H"…"` 与 `X"…"` 一样是字符字面量（BKRFRFSTRCRF2.1.2.2），保持不变（解析器和解释器的测试 `hexadecimal_numeric_literals`，以及 `acu_extensions`）。
@@ -664,6 +696,33 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 - 调用原型的示例把 C 的基本类型声明为“将所有 C 基本数据类型映射到 COBOL typedef 的 77 级项”（HRLHLHEXAM02 和 HRLHLHEXAM01 的 `sample.cpy`、Server Express 4.0 SP2 的 lhexam02、COBOL 3.2 的 Additional Topics），h2cpy 也生成 77 级的 typedef（prh2cp）。
 - 没有任何 COBCH 消息把 `TYPEDEF` 与级别联系起来，因此按示例处理（PM 裁定）。检索记录：[证据](../../evidence/README.md#mf-typedef-level-77)。
 - 测试：`cobaltite-semantics` 的 `micro_focus_typedef_at_level_77_hrlhlhexam02`（原样的 `sample.cpy`），解释器和 Java 的 `typedef_at_level_77_hrlhlhexam02`。
+
+### 编译器库的例程
+
+**对 Cobaltite 没有的库例程的 `CALL` 在第一条语句之前列出，运行到达它时在那里结束，有 `ON EXCEPTION` 时也是如此。** 应该做什么：[编译器库的例程](../../using/library-routines.md)。
+
+| 方言 | 列表 | `run`、编译、Java | `check`、`lint`、图 |
+| --- | --- | --- | --- |
+| Micro Focus | Enterprise Developer 11.0、Visual COBOL 11.0 和 Object COBOL 4.1 手册以及少数更早手册中的名字和编号，适用于所有版本 | ◐ 执行其中十个，[见下文](#执行的-micro-focus-例程)；`X"AF"`（HRCLRHCALL6W）的部分功能会执行；其余列出但不执行 | ✔ |
+| GnuCOBOL | 3.2 的 `cobc --list-system`，只限大写 | ◐ 列出但不执行，给出的程序同名时也是如此 | ✔ |
+| IBM | Enterprise COBOL 6.4 的 Programming Guide 和 Migration Guide 提到的服务 | ◐ 列出但不执行 | ✔ |
+| RM/COBOL、ACUCOBOL-GT | 其手册中的子程序库 | ✘ 不执行任何 `CALL` | ✔ |
+
+- 其他名字是缺少的程序：执行 `ON EXCEPTION`。
+- 给出的同名程序代替例程，GnuCOBOL 除外。Java 不接受 `[[calls]]`。
+- 尚未支持：Fujitsu 和 Hitachi 的列表，因为还没有从其手册中整理。
+
+#### 执行的 Micro Focus 例程
+
+| 例程 | 页面（Enterprise Developer 7.0） | `run`、编译 | Java | `check`、图 |
+| --- | --- | --- | --- | --- |
+| `CBL_TOUPPER`、`CBL_TOLOWER` | HRCLRHCALL53、HRCLRHCALL52、BKPPPPLIBRS092 | ◐ 第二个字节是字母的双字节字符除外，没有页面说明（`UCA042`），`CHARSET"EBCDIC"` 也除外（HRCLRHCALL13） | ◐ 用字面量 | ✔ |
+| `CBL_AND`、`CBL_OR`、`CBL_XOR`、`CBL_EQ`、`CBL_IMP`、`CBL_NOT` | HRCLRHCALL0E、HRCLRHCALL1E、HRCLRHCALL3I、HRCLRHCALL5H、HRCLRHCALL1T、HRCLRHCALL2Q、HRCLRHCALL3F | ✔ | ◐ 用字面量 | ✔ |
+| `X"F4"`、`X"F5"` | HRCLRHCALL74、HRCLRHCALL75 | ✔ | ◐ 用字面量 | ✔ |
+
+- 状态总是 0，放入 `RETURNING` 的数据项，没有时放入 `RETURN-CODE`（HRCLRHCALL18）；逻辑例程不改变 `RETURN-CODE`（HRCLRHCALL0E）。
+- Java 还拒绝：长度或位置取决于 `OCCURS DEPENDING ON` 的参数，以及超出 `LINKAGE SECTION` 数据项末尾的长度。
+- 每个 `CALL` 都接受 `BY VALUE LENGTH OF item SIZE 4`，与 HRCLRHCALL2C 的写法相同。
 
 ### 程序所用的产品
 
@@ -807,7 +866,7 @@ Micro Focus 中没有语句的 `ELSE` 或 `WHEN OTHER` 当作 `CONTINUE`，位�
 | `CLASS`、用于表的 `SORT`、`SORT-RETURN`、`SORT` 文件中长度与记录不同的 `RECORD CONTAINS`、通信模块、Micro Focus 的 `SIGN"EBCDIC"` 和 `CHARSET"EBCDIC"` | ✘ |
 | 开关 | ✔ 初值由 `cobaltite java --switches` 给出，所有程序共用类 `CobolSwitches` 中的开关 |
 | `LINAGE`、`LINAGE-COUNTER`、带 `END-OF-PAGE` 的 `WRITE` | ✔ 页面与 `cobaltite run` 相同，但不能用外层程序的文件的 `LINAGE-COUNTER` |
-| `EXTERNAL` 数据和文件 | ✔ 与 `cobaltite run` 相同，由所有程序共用。把 `EXTERNAL` 记录描述得比之前的程序更长的程序在第一次被调用时失败，即使它不使用该记录。一起翻译的所有程序中，`EXTERNAL` 文件的描述必须相同，是否有 `FILE STATUS`、是否用 `ADVANCING` 也必须一致 |
+| `EXTERNAL` 数据和文件 | ✔ 与 `cobaltite run` 相同，由所有程序共用。把 `EXTERNAL` 记录描述得比之前的程序更长的程序在第一次被调用时失败，即使它不使用该记录。一起翻译的所有程序中，`EXTERNAL` 文件的描述必须相同，是否有 `FILE STATUS`、是否用 `ADVANCING` 也必须一致；对于 Micro Focus，`UFI052` 允许只有部分程序使用 `ADVANCING` |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` | ✔ 与 `cobaltite run` 相同：文本、`COUNT`、`JSON-CODE`、`JSON-STATUS`、`XML-CODE` 和异常都一致，适用于 IBM、GnuCOBOL 和 Micro Focus；它拒绝的，Java 以相同的文本拒绝。如果数据项的位置或长度取决于不在末尾的 `OCCURS DEPENDING ON`，或者使用长度取决于某个数据项的组的一部分，则不支持 |
 | `XML PARSE` | ✘ |
 | `STRING`、`UNSTRING`、`INSPECT`、`ACCEPT` | ◐ 对 IBM，`ACCEPT` 不能超过 80 个字符，`FROM CONSOLE` 除外；不支持 `STRING` 送入 USAGE DISPLAY 的数字项，ISO、IBM 和 GnuCOBOL 允许它，`cobaltite run` 也执行它；`ACCEPT ... FROM ENVIRONMENT`（HRLHLHPDF801）尚未实现 |

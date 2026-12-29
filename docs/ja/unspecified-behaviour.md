@@ -196,6 +196,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UAR013` | `unspecified.arithmetic.digits-beyond-picture-mf` | unknown | MF | refuse, unguaranteed |
 | `UAR014` | `unspecified.arithmetic.signed-or-spaced-literal-mf` | unknown | MF | refuse |
 | `UAR015` | `unspecified.arithmetic.all-to-number-not-display-mf` | unknown | MF | refuse |
+| `UAR016` | `unspecified.arithmetic.bitwise-signed-operand-mf` | unknown | MF | refuse |
+| `UAR017` | `unspecified.arithmetic.bitwise-not-without-item-mf` | unknown | MF | refuse |
+| `UAR018` | `unspecified.arithmetic.bitwise-decimals-mf` | unknown | MF | refuse |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -214,6 +217,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA037` | `unspecified.calls.literal-of-a-program-prototype-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA040` | `unspecified.calls.returning-from-run-time-routine-mf` | undefined | MF | refuse, unguaranteed |
 | `UCA041` | `unspecified.calls.status-of-run-not-comp-5-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA042` | `unspecified.calls.case-inside-double-byte-character-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA044` | `unspecified.calls.overlapping-arguments-of-routine-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -333,6 +338,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT059` | `unspecified.data.constant-logical-order-mf` | unknown | MF | refuse |
 | `UDT060` | `unspecified.data.class-of-empty-group-mf` | unknown | MF | refuse |
 | `UDT061` | `unspecified.data.set-zero-with-blanks-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT062` | `unspecified.data.control-literal-ebcdic-mf` | unknown | MF | refuse |
+| `UDT063` | `unspecified.data.empty-control-literal-mf` | unknown | MF | refuse |
+| `UDT064` | `unspecified.data.octal-literal-mf` | unknown | MF | refuse |
+| `UDT065` | `unspecified.data.static-in-copies-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -358,6 +367,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI038` | `unspecified.files.read-next-before-first-record` | unknown | MF | refuse, unguaranteed |
 | `UFI039` | `unspecified.files.hostfd-file-not-open` | unknown | MF | refuse, unguaranteed |
 | `UFI040` | `unspecified.files.hostfd-after-open` | unknown | MF | refuse, unguaranteed |
+| `UFI052` | `unspecified.files.external-advancing-in-one-program` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -659,7 +669,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA020`：1024 での `RETURNING ADDRESS OF`：アドレスはシステム領域で戻りますが（HRLHLHPDF804）、1024 はそれを使いません。受け入れるレベルはありません。
   - `UCA021`：プログラムと実行時システムの間の 1024：単体テスト、DL/I、Pro*COBOL、OpenTP1、MQI のルーチンや `X"AF"` の `CALL`、`RETURNING` のある `INVOKE`、および見出しに `RETURNING` があるメソッド、CICS のプログラム、entryCallback が呼ぶプログラム。ルーチンのうち 12.0 のページが挙げるのは XML Extensions と RM/COBOL 互換のものだけです（iik1742952253329）。sjz1742952238557 は、`CALL "SYSTEM"` が RM/COBOL と互換になるのは 1024 のときだけだとも述べています。受け入れるレベルはありません。
   - 定数による `CALL` は実行の前に、項目中の名前やポインタによるものは実行する箇所で拒否します。Java は規則 1024 のプログラムをすべて拒否します。
-- `UCA022`（MF）：標準の呼び出し規則で、`CALL` の `RETURNING` または `GIVING` の後の項目が数字でなく、システム領域（4 バイト、アドレスが 8 バイトなら 8 バイト）より大きいこと。システムは "catastrophically corrupt" になることがあるので（HRLHLHDPF602）、受け入れるレベルはありません。`CALL` が何を呼ぶかにかかわらず、実行の前に拒否します。動くものは [execution.md](dialects/compatibility/execution.md#by-value-と-returning) に、検索の記録は[証拠](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)にあります。
+- `UCA022`（MF）：標準の呼び出し規則で、`CALL` の `RETURNING` または `GIVING` の後の項目が数字でなく、システム領域（4 バイト、アドレスが 8 バイトなら 8 バイト）より大きいこと。システムは "catastrophically corrupt" になることがあるので（HRLHLHDPF602）、受け入れるレベルはありません。`CALL` が何を呼ぶかにかかわらず、実行の前に拒否します。`T(J:N)` のように長さが `CALL` のときに初めてわかる部分は、プログラムに入る前に `CALL` で拒否します。そのプログラムがなければ `ON EXCEPTION` を実行し、拒否しません。動くものは [execution.md](dialects/compatibility/execution.md#by-value-と-returning) に、検索の記録は[証拠](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)にあります。
 - `UCA030` から `UCA037`（MF）：呼び出しプロトタイプ。動くものは [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)、検索の記録は[証拠](evidence/README.md#mf-prototypes)にあります。どれも実行の前に決まります。ただし引数が項目の `UCA036` は、値が `CALL` の実行時にわかるので、そこで決まります。MF には測定できるものがないので、`measured` は拒否します。`unguaranteed` は警告を出し、次のようにします：
   - `UCA030`、プロトタイプに合わない `CALL`（HRLHLHDPF602、HRLHLHCPRO01U905）と、`PROTOTYPE"REQUIRED"` でプロトタイプのない `CALL`（HRCDRHCDIR7K）：書かれたとおりに実行し、プロトタイプからは何も取りません。`PROTOTYPE"SEVERE"` ではどのレベルでも拒否します。
   - `UCA031`、ソースの中のプログラムや `ENTRY` の記述が、その呼び出しプロトタイプかプログラム プロトタイプと違うもの：比べません。`CALL` はプロトタイプに従います。
@@ -678,6 +688,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 状態と同じ大きさの項目が対象です：`COMP`、`COMP-3`、`DISPLAY`、`COMP-X`、浮動小数点、文字、集団項目、項目の一部、そして `PICTURE` に小数部や `P` のある `COMP-5`。`MOVE` で数字に送れないポインターとアドレスは、どのレベルでも拒否します。
   - 既定では拒否します。呼び出されるだけのプログラムは項目を返し、この点は問われません。対処は[使い方のページ](using/status.md)にあります。
   - `unguaranteed` では、項目を `COMP-5` の項目に `MOVE` した結果をシステムに渡し、警告を出します。コンパイルしたプログラムと Java も同じです。
+- `UCA042`（MF）：`CBL_TOUPPER` または `CBL_TOLOWER` の範囲に、2 バイト目がルーチンの変える ASCII の英字である 2 バイト文字がある場合。Shift_JIS の "ア" X"8341" など。これらのルーチンを呼ぶ `C$TOUPPER` のページは、128 までの文字だけを変換すると述べています（BKPPPPLIBRS092）。2 バイト文字について述べるページはありません（HRCLRHCALL53、HRCLRHCALL52）。検索の記録は[証拠](../evidence/micro-focus.md#mf-library-text-logic)にあります。
+  - 既定では `CALL` で拒否し、何も変えません。127 より大きいほかのバイトはこの点に当たりません。そのまま残り、前後の英字は変わります。エンコーディングの指定がないか UTF-8 のときは、文字の始まりがわかりません。UTF-8 でないバイト列では、127 より大きいバイトの直後にある、変わるはずの英字がこの点に当たります。
+  - `unguaranteed` は 2 バイト文字をそのまま残し、警告を出します。コンパイルしたプログラムと Java も同じです。
+- `UCA044`（MF）：論理ルーチン、`X"F4"`、`X"F5"` の 2 つの引数が、同じ記憶域ではないのに重なる場合。ルーチンが先に変えたバイトを後で読むとき何になるかを述べるページはありません。`unguaranteed` は左から 1 バイトずつ処理します。
 - `UCI001` から `UCI052`（CICS）：受け入れるレベルはありません。CICS には許可された実測元がなく、記録された選択もないためです。各点の調査記録は [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles) にあります。
   - 実行中に見つかる点はプログラムのポリシーを使わずに判定し、どのレベルでも同じ拒否になります。lowering 時に見つかる点（`UCI051`、`UCI052`）はプログラムのポリシーを使います。
   - `--unspecified unguaranteed`（または `measured`）を指定しても CICS の点は拒否されます。実行中に見つかる点は `refuse` レベルのテキストを、lowering 時に見つかる点はそのレベルが求められたが記録された選択がない（または実測してよい情報源がない）ことを示し、どちらも「no level accepts it」で終わります（`cics_points_are_refused_at_every_level`）。
@@ -727,6 +741,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UAR014`：符号や空白の付いた数字（`"-5"`、`" 12"`）が整数を表すかどうか。HRLHLHPDFA02 は、整数を表さない定数ではゼロを、表す定数では符号なし整数を転記します。数字定数で書いてください。
   - `UAR015`：USAGE が DISPLAY でも NATIONAL でもない数（`COMP-3` など）に対して `ALL` を何回繰り返すか。HRLHLHCLANU014F004 は "character positions" で数えます。結果がその数によって変わる場合だけ拒否し、`ALL "0"` は常にゼロです。数をそのまま書いてください。
   - テスト：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`、NUM-280、NUM-281、NUM-284、NUM-302、NUM-303、NUM-310、NUM-320、NUM-326）。
+- `UAR016` から `UAR018`（MF）：`B-AND`、`B-OR`、`B-XOR`、`B-NOT` の作用対象で、どのビットになるかを述べるページがないものです（[証拠](../evidence/micro-focus.md#mf-bitwise-operands)）。どれにも採れる値がないので、すべてのレベルで拒否します。対処は[使い方](using/bitwise.md)にあります。
+  - `UAR016`：符号付きの項目、または負の数（HRLHLPDF603S002）。実行の前に拒否します。計算した作用対象は、値が 0 より小さいときにその文で拒否します。
+  - `UAR017`：定数または算術の結果に対する `B-NOT` と、項目より大きい定数との `B-OR`、`B-XOR`。計算した作用対象は、使われた最大の項目より大きいときにその文で拒否します（`B-AND` では結果が大きいとき）。`UAR018`：小数を持ち得る、または PICTURE に `P` のある作用対象。ほかは実行の前に拒否します。
+  - テスト：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`、NUM-348、NUM-351、NUM-352、NUM-353、NUM-356、NUM-357、NUM-361、NUM-364、NUM-365、NUM-366、NUM-367）と `bitwise_operands_no_page_tells_uar016_uar017_uar018_hrlhlpdf603s002`（`crates/cobaltite-interp/tests/micro_focus.rs`）。
 - `UAR002` ～ `UAR007` と `UAR012`（MF）：結果を Visual COBOL のどのページも述べていない算術と DISPLAY の箇所です。どれも採る値がないため、どのレベルでもプログラムを下げるときに拒否し、何も実行しません。`measured` は拒否します。MF には測定してよいソースがないためです。
   - `UAR002`：符号または小数部のある数字定数の DISPLAY（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" と SIGN"VAX" のもとの COMP-2（GUID-01D331BD、ACUCOBOL-GT 8.1.3 リファレンスマニュアル 5-70）。
@@ -784,6 +802,15 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT061`（MF）：`BLANK WHEN ZERO` のある数字編集項目で、条件名の値が数字定数 0 のとき、`SET` 条件名 `TO TRUE` が何を入れるか。数字定数は転記したのと同じなので空白になりますが、`VALUE` には `BLANK WHEN ZERO` が効きません（HRLHLHPDF40R）（[証拠](../evidence/micro-focus.md#mf-set-zero-with-blanks)）。
   - 既定ではプログラムの実行前に拒否します。`measured` は MF に実測できる情報源がないので拒否します。
   - `unguaranteed` は定数を転記して空白にし、警告を出します。
+- `UDT062`（MF）：`CHARSET"EBCDIC"` での制御定数のエスケープシーケンスがどの文字になるか。ページは ASCII でのコードを示し、ほかの文字集合には触れていません（8kfo6_Dgq24rHRNIhKKfRg）（[根拠](../evidence/micro-focus.md#mf-control-literals)）。
+- `UDT063`（MF）：空の制御定数 `c""` が何を表すか。ページは "a string of alphanumeric characters" と書き、最小の長さを示していません（8kfo6_Dgq24rHRNIhKKfRg）。
+- `UDT064`（MF）：ネイティブ COBOL に 8 進定数 `o"52"` があるか。マネージ COBOL のページにだけあり（Nskd_n6eAYpo1iRdMHiGag、GUID-B2EFD991）、数字定数のページにはありません（HRLHLHCLANU014F002）（[根拠](../evidence/micro-focus.md#mf-octal-literals)）。
+  - 3 つとも、値が記録されていないため、どのレベルでもプログラムの実行前に拒否します。`o"52"` の数は `h"2a"` です。
+- `UDT065`（MF）：オブジェクトごと、または呼び出しごとに別のコピーがある場所で、項目の `STATIC` が全体で 1 つの項目にするかどうか（[証拠](../evidence/micro-focus.md#mf-static-in-copies)）。マニュアルで `STATIC` があるのは、`CLASS-ID` のすぐ下のデータだけです。
+  - 場所：`OBJECT` の `OBJECT-STORAGE SECTION` と、`OOCTRL(+W)` のときのその `WORKING-STORAGE`（HRLHLHPDF305）。プログラムやメソッドの `LOCAL-STORAGE SECTION` と、`OOCTRL(+W)` のときのメソッドの `WORKING-STORAGE`（HRLHLHPDF306）。`INITIAL` のあるプログラムと、それに含まれるプログラムの `WORKING-STORAGE`（HRLHLHPDFX02）。
+  - 既定では、何も実行する前にその項目の位置で拒否します。`measured` は MF に実測できる情報源がないので拒否します。
+  - `unguaranteed` では、この語がないときと同じく、オブジェクトごと、呼び出しごとのコピーのままになり、警告を出します。
+  - 代わりに何を書くか：[使い方](using/methods.md#項目の-static)。
 - `UNC020`（MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
@@ -867,6 +894,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UFI039`（MF）：`HOSTFD` でコンパイルしたファイルのレコード領域の項目を、ファイルが開いていないときに使うこと。ページは、`OPEN` の前または `CLOSE` の後にアクセスすると COBRT203 または COBRT114 が「発生することがある」と述べ（HRCDRHCDIR8S、HRERRHRERR4D、2B）、それらは存在しないレコード領域を考えられる原因の一つとして挙げるだけです。エラーが必ず起きることを述べたページはありません。既定では文の実行前に拒否し、`unguaranteed` では `HOSTFD` が無いときと同じように領域を使います。開いていないファイルに対する `READ`、`WRITE` などの文は状態 47、48、49 のままです。[証拠](evidence/micro-focus.md#mf-entcobol-directives)と[利用ガイド](using/input/README.md#record-areas-of-files-while-open-micro-focus)を参照。
 - `UFI040`（MF）：`HOSTFD` でコンパイルしたファイルのレコード領域で、成功した `OPEN` 以来何も書き込んでいないバイトを使うこと。`OPEN` の後に領域に何があるかを述べたページはありません（HRCDRHCDIR8S）。既定では文の実行前に拒否し、`unguaranteed` では `HOSTFD` が無いときと同じく、そのままのバイトを使います。`INITIALIZE` は `FILLER` のバイトを埋めません。上の 2 か所を参照。テスト：`cobaltite-interp` と `cobaltite-java` の `area_outside_open_is_ufi039_hrcdrhcdir8s`、`area_after_open_is_ufi040_hrcdrhcdir8s`、`what_other_statements_read_is_ufi040_hrcdrhcdir8s`、`what_allocate_and_free_read_is_ufi040_hrcdrhcdir8s`、`what_set_reads_is_ufi040_hrcdrhcdir8s`、`external_and_same_record_area_are_not_affected_hrcdrhcdir8s`、`statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`、`initialize_leaves_filler_undefined_hrcdrhcdir8s`、`hostfd_refuses_what_is_not_followed_hrcdrhcdir8s`。
   - テスト：`cobaltite-interp` の `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209`、`extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（それぞれ既定と `unguaranteed` で）、`cobaltite-rules` の `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`、`cobaltite-java` の `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
+- `UFI052`（MF）：実行単位の別のプログラムが `ADVANCING` 付きで書く `EXTERNAL` のレコード順ファイルに、`ADVANCING` のない `WRITE` で書くこと。禁じるページはなく、何が書かれるかを述べたページもありません。一致が必要なのは名前とレコードの長さだけで（HRLHLHPDF409）、句のない `WRITE` の動作は行順ファイルとリスト装置についてだけ述べられています（HRLHLHPDFC0E）。既定では `WRITE` で拒否し、Java は実行前に拒否します。`unguaranteed` では `AFTER ADVANCING 1 LINE` としてレコードを書きます。`ASSIGN TO PRINTER` のファイルはこれに当たりません。テスト：`apps/cobaltite-cli/tests/compile` の `external-advancing-mf`、`external-advancing-level-mf`、`external-advancing-printer-mf`、`cobaltite-java` の `external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e`。
 - `UFI026`（MF）：`ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）のとき、`ASSIGN TO PRINTER N OF G` のように `ASSIGN` 句の名前が修飾されている場合のファイル名。このとき名前は外部ファイル参照、つまり 1 つの COBOL の語です（BKFHFHNAMES006）。修飾語が何をするかはどのページにもありません。どのレベルも拒否します。[evidence](evidence/README.md#mf-assign-qualified-external) を参照。テスト：`cobaltite-interp` の `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
 - `UFI027`（MF）：`EXTERNAL` も `ASSIGN"EXTERNAL"` もない `ASSIGN TO` の語で、プログラムが宣言せず、ほかのどこにも書いていないもの。2.3 Update 1、2.3 Update 2、6.0 以外の版が対象です。語はプログラムが値を入れないデータ項目で（HRLHLHPDF209、BKFHFHNAMES005）、そのとき `OPEN` が何をするかを述べたページはありません。既定では何も実行しないうちに拒否します。`unguaranteed` は、書かれたとおりの語の名前のファイルを開きます。書き換え方は [ASSIGN](using/input/README.md#assign) にあります。[execution.md](dialects/compatibility/execution.md) と [evidence](evidence/README.md#mf-assign-undeclared-word) も参照。テスト：`cobaltite-interp` の `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209`。
 - `UFI029`（MF）：Object COBOL 4.1 と Server Express 2.0 から 5.1（レベル 10 と 11 も含む）で、ファイル名の付いた `ASSIGN TO KEYBOARD` または `DISPLAY`。デバイスの章ではファイルが行順になり（prdevc）、言語リファレンスでは語を無視します（lrpdf2、lhpdf209）。既定では拒否し、`unguaranteed` では行順にします。もともと行順のファイルと、語を無視するほかの版では、この点は関係しません。[evidence](evidence/README.md#mf-assign-console-with-name) を参照。テスト：`cobaltite-interp` の `keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209`。
@@ -1413,11 +1441,11 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 | 接頭辞 | 行数 | 分類 | 測定元 |
 |---|---|---|---|
 | `URR` | 52 | undefined 4、unspecified 9、unknown 39 | `ISO1985` だけ GC の値 |
-| `UAR` | 12 | undefined 4、unknown 8 | なし |
-| `UDT` | 60 | undefined 6、unknown 54 | GnuCOBOL 3 |
+| `UAR` | 15 | undefined 4、unknown 11 | なし |
+| `UDT` | 64 | undefined 6、unknown 58 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
-| `UFI` | 39 | undefined 6、unknown 33 | GnuCOBOL 1 |
-| `UCA` | 32 | undefined 5、unspecified 1、unknown 26 | なし |
+| `UFI` | 40 | undefined 6、unknown 34 | GnuCOBOL 1 |
+| `UCA` | 35 | undefined 5、unspecified 1、unknown 29 | なし |
 | `UCB` | 15 | unknown 15 | なし |
 | `UDI` | 76 | undefined 5、unknown 71 | なし |
 | `USC` | 47 | unknown 47 | GnuCOBOL 14 |

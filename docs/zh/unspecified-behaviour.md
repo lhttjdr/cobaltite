@@ -196,6 +196,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UAR013` | `unspecified.arithmetic.digits-beyond-picture-mf` | unknown | MF | refuse, unguaranteed |
 | `UAR014` | `unspecified.arithmetic.signed-or-spaced-literal-mf` | unknown | MF | refuse |
 | `UAR015` | `unspecified.arithmetic.all-to-number-not-display-mf` | unknown | MF | refuse |
+| `UAR016` | `unspecified.arithmetic.bitwise-signed-operand-mf` | unknown | MF | refuse |
+| `UAR017` | `unspecified.arithmetic.bitwise-not-without-item-mf` | unknown | MF | refuse |
+| `UAR018` | `unspecified.arithmetic.bitwise-decimals-mf` | unknown | MF | refuse |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -214,6 +217,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA037` | `unspecified.calls.literal-of-a-program-prototype-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA040` | `unspecified.calls.returning-from-run-time-routine-mf` | undefined | MF | refuse, unguaranteed |
 | `UCA041` | `unspecified.calls.status-of-run-not-comp-5-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA042` | `unspecified.calls.case-inside-double-byte-character-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA044` | `unspecified.calls.overlapping-arguments-of-routine-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -333,6 +338,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT059` | `unspecified.data.constant-logical-order-mf` | unknown | MF | refuse |
 | `UDT060` | `unspecified.data.class-of-empty-group-mf` | unknown | MF | refuse |
 | `UDT061` | `unspecified.data.set-zero-with-blanks-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT062` | `unspecified.data.control-literal-ebcdic-mf` | unknown | MF | refuse |
+| `UDT063` | `unspecified.data.empty-control-literal-mf` | unknown | MF | refuse |
+| `UDT064` | `unspecified.data.octal-literal-mf` | unknown | MF | refuse |
+| `UDT065` | `unspecified.data.static-in-copies-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -358,6 +367,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI038` | `unspecified.files.read-next-before-first-record` | unknown | MF | refuse, unguaranteed |
 | `UFI039` | `unspecified.files.hostfd-file-not-open` | unknown | MF | refuse, unguaranteed |
 | `UFI040` | `unspecified.files.hostfd-after-open` | unknown | MF | refuse, unguaranteed |
+| `UFI052` | `unspecified.files.external-advancing-in-one-program` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -659,7 +669,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA020`：1024 下的 `RETURNING ADDRESS OF`：地址通过系统区返回（HRLHLHPDF804），而 1024 不使用系统区。没有级别接受它。
   - `UCA021`：程序与运行时系统之间的 1024：对单元测试、DL/I、Pro*COBOL、OpenTP1、MQI 的例程或 `X"AF"` 的 `CALL`，带 `RETURNING` 的 `INVOKE`，以及首部有 `RETURNING` 的方法、CICS 程序或由 entryCallback 调用的程序。所有例程中，12.0 的页面只提到 XML Extensions 和与 RM/COBOL 兼容的例程（iik1742952253329）；sjz1742952238557 还说 `CALL "SYSTEM"` 只有在 1024 下才与 RM/COBOL 兼容。没有级别接受它。
   - 用字面量的 `CALL` 在运行之前被拒绝；用数据项中的名称或指针的 `CALL` 在执行处被拒绝。Java 拒绝所有使用约定 1024 的程序。
-- `UCA022`（MF）：标准调用约定下，`CALL` 的 `RETURNING` 或 `GIVING` 之后的数据项不是数字，并且大于系统区（4 字节，地址为 8 字节时是 8 字节）。此时系统“may”变得“catastrophically corrupt”（HRLHLHDPF602），所以没有级别接受它。无论 `CALL` 调用什么，都在运行之前拒绝。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#by-value-和-returning)；检索记录见[证据](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)。
+- `UCA022`（MF）：标准调用约定下，`CALL` 的 `RETURNING` 或 `GIVING` 之后的数据项不是数字，并且大于系统区（4 字节，地址为 8 字节时是 8 字节）。此时系统“may”变得“catastrophically corrupt”（HRLHLHDPF602），所以没有级别接受它。无论 `CALL` 调用什么，都在运行之前拒绝。长度到 `CALL` 时才知道的部分，如 `T(J:N)`，在 `CALL` 处拒绝，不进入程序；没有该程序时执行 `ON EXCEPTION`，不拒绝。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#by-value-和-returning)；检索记录见[证据](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)。
 - `UCA030` 至 `UCA037`（MF）：调用原型。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)；检索记录见[证据](evidence/README.md#mf-prototypes)。它们在运行之前决定；只有 `UCA036` 的实参是数据项时例外，因为其值在执行 `CALL` 时才知道。`measured` 拒绝，因为 MF 没有可以测量的来源。`unguaranteed` 给出警告，并且：
   - `UCA030`，不符合原型的 `CALL`（HRLHLHDPF602、HRLHLHCPRO01U905），或在 `PROTOTYPE"REQUIRED"` 下没有原型的 `CALL`（HRCDRHCDIR7K）：按所写执行，不从原型取得任何内容。在 `PROTOTYPE"SEVERE"` 下每个级别都拒绝。
   - `UCA031`，源程序中的程序或 `ENTRY` 的描述与其调用原型或程序原型不同：不作比较，`CALL` 按原型执行。
@@ -678,6 +688,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 适用于大小与状态相同的数据项：`COMP`、`COMP-3`、`DISPLAY`、`COMP-X`、浮点数、文本、组或数据项的一部分，以及 `PICTURE` 中有小数位或 `P` 的 `COMP-5`。指针和地址不能用 `MOVE` 送入数字，在每个级别都被拒绝。
   - 默认拒绝。只被调用的程序会返回该数据项，不询问这个点。解决办法见[用户指南](using/status.md)。
   - `unguaranteed` 让系统得到把数据项 `MOVE` 到 `COMP-5` 数据项的结果，并给出警告。编译后的程序和 Java 也是这样。
+- `UCA042`（MF）：`CBL_TOUPPER` 或 `CBL_TOLOWER` 遇到第二个字节是会被例程改变的 ASCII 字母的双字节字符，例如 Shift_JIS 的“ア”X"8341"。调用这两个例程的 `C$TOUPPER` 的页面说明只转换值不超过 128 的字符（BKPPPPLIBRS092）；没有页面说明双字节字符（HRCLRHCALL53、HRCLRHCALL52）。检索记录见[证据](../evidence/micro-focus.md#mf-library-text-logic)。
+  - 默认在 `CALL` 处拒绝，不改变任何内容。其他大于 127 的字节不属于这个点：它们保持不变，周围的字母改变。没有给出编码或为 UTF-8 时，无从得知字符从哪里开始：在不是 UTF-8 的字节中，大于 127 的字节之后每个会改变的字母都属于这个点。
+  - `unguaranteed` 保留该双字节字符不变，并给出警告。编译后的程序和 Java 相同。
+- `UCA044`（MF）：逻辑例程、`X"F4"` 或 `X"F5"` 的两个参数重叠，但不是同一存储。没有页面说明例程读取它先前已改变的字节时得到什么。`unguaranteed` 从左起逐字节处理。
 - `UCI001` 至 `UCI052`（CICS）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。
   - 使用 `--unspecified unguaranteed`（或 `measured`）时 CICS 的点仍然拒绝：运行时发现的点给出 `refuse` 级别的文本，降低时发现的点说明请求了该级别但没有记录的选择（或没有可实测的来源），两者都以 “no level accepts it” 结尾（`cics_points_are_refused_at_every_level`）。
@@ -727,6 +741,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UAR014`：带符号或空格的数字（`"-5"`、`" 12"`）是否表示整数。HRLHLHPDFA02 对不表示整数的常量传送零，对表示整数的常量按无符号整数传送。请改写成数字常量。
   - `UAR015`：对于 USAGE 不是 DISPLAY 或 NATIONAL 的数字项（如 `COMP-3`），`ALL` 重复多少次：HRLHLHCLANU014F004 按 "character positions" 计算。结果取决于这个数目时才拒绝：`ALL "0"` 总是零。请直接写出数字。
   - 测试：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`，NUM-280、NUM-281、NUM-284、NUM-302、NUM-303、NUM-310、NUM-320、NUM-326）。
+- `UAR016` 至 `UAR018`（MF）：`B-AND`、`B-OR`、`B-XOR` 和 `B-NOT` 的操作数，其各位没有页面说明（[证据](../evidence/micro-focus.md#mf-bitwise-operands)）。都没有可取的值，所以每个级别都拒绝。处理办法见[使用说明](using/bitwise.md)。
+  - `UAR016`：带符号的数据项或负数（HRLHLPDF603S002）。在运行之前拒绝；计算得到的操作数小于零时，在该语句处拒绝。
+  - `UAR017`：对字面量或算术结果使用 `B-NOT`，以及 `B-OR` 或 `B-XOR` 与大于各数据项的字面量；计算得到的操作数大于所用的最大数据项时，在该语句处拒绝（`B-AND` 则在结果大于它时）；`UAR018`：可能有小数，或 PICTURE 中有 `P` 的操作数。其余在运行之前拒绝。
+  - 测试：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`，NUM-348、NUM-351、NUM-352、NUM-353、NUM-356、NUM-357、NUM-361、NUM-364、NUM-365、NUM-366、NUM-367）和 `bitwise_operands_no_page_tells_uar016_uar017_uar018_hrlhlpdf603s002`（`crates/cobaltite-interp/tests/micro_focus.rs`）。
 - `UAR002` 到 `UAR007` 和 `UAR012`（MF）：Visual COBOL 没有页面说明其结果的算术和 DISPLAY 位置。它们都没有可采用的值，所以所有级别都在降低程序时拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。
   - `UAR002`：DISPLAY 带符号或小数位的数字文字（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" 和 SIGN"VAX" 下的 COMP-2（GUID-01D331BD；ACUCOBOL-GT 8.1.3 参考手册 5-70）。
@@ -784,6 +802,15 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT061`（MF）：对带 `BLANK WHEN ZERO` 的数字编辑项，条件名的值是数字字面量 0 时，`SET` 条件名 `TO TRUE` 给出什么。数字字面量如同传送，结果是空格；而 `BLANK WHEN ZERO` 对 `VALUE` 不起作用（HRLHLHPDF40R）（[证据](../evidence/micro-focus.md#mf-set-zero-with-blanks)）。
   - 默认在程序执行之前拒绝。`measured` 拒绝，因为 MF 没有可实测的来源。
   - `unguaranteed` 传送该字面量，得到空格，并给出警告。
+- `UDT062`（MF）：`CHARSET"EBCDIC"` 下控制字面量的转义序列是哪些字符。该页给出的是各自的 ASCII 代码，没有提到其他字符集（8kfo6_Dgq24rHRNIhKKfRg）（[依据](../evidence/micro-focus.md#mf-control-literals)）。
+- `UDT063`（MF）：空的控制字面量 `c""` 代表什么。该页在此处写的是 "a string of alphanumeric characters"，没有给出最小长度（8kfo6_Dgq24rHRNIhKKfRg）。
+- `UDT064`（MF）：原生 COBOL 是否有八进制字面量 `o"52"`。只有关于托管 COBOL 的页面有它（Nskd_n6eAYpo1iRdMHiGag、GUID-B2EFD991），数值字面量的页面没有（HRLHLHCLANU014F002）（[依据](../evidence/micro-focus.md#mf-octal-literals)）。
+  - 三者在每个级别都在程序运行之前被拒绝，因为没有记录值。`h"2a"` 就是 `o"52"` 的数。
+- `UDT065`（MF）：在每个对象或每次调用各有一份的地方，数据项上的 `STATIC` 是否让大家共用一份（[证据](../evidence/micro-focus.md#mf-static-in-copies)）。手册中只有直接写在 `CLASS-ID` 之下的数据带 `STATIC`。
+  - 位置：`OBJECT` 的 `OBJECT-STORAGE SECTION`，以及 `OOCTRL(+W)` 时它的 `WORKING-STORAGE`（HRLHLHPDF305）；程序或方法的 `LOCAL-STORAGE SECTION`，以及 `OOCTRL(+W)` 时方法的 `WORKING-STORAGE`（HRLHLHPDF306）；带 `INITIAL` 的程序及其所含程序的 `WORKING-STORAGE`（HRLHLHPDFX02）。
+  - 默认在执行任何内容之前拒绝，位置是该数据项。`measured` 拒绝，因为 MF 没有可实测的来源。
+  - `unguaranteed` 让每个对象或每次调用保留自己的一份，与不写该词时相同，并给出警告。
+  - 应该改写成什么：[使用说明](using/methods.md#数据项上的-static)。
 - `UNC020`（MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
   - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。
@@ -867,6 +894,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UFI039`（MF）：在文件未打开时使用以 `HOSTFD` 编译的文件的记录区中的数据项。页面说明在 `OPEN` 之前或 `CLOSE` 之后访问“可能”产生 COBRT203 或 COBRT114（HRCDRHCDIR8S、HRERRHRERR4D、2B），它们只把不存在的记录区列为可能的原因之一，没有页面说明这个错误一定会出现。默认在语句执行之前拒绝；`unguaranteed` 按没有 `HOSTFD` 一样使用记录区。对未打开文件的 `READ`、`WRITE` 等语句保持状态 47、48 或 49。见[证据](evidence/micro-focus.md#mf-entcobol-directives)和[用户指南](using/input/README.md#record-areas-of-files-while-open-micro-focus)。
 - `UFI040`（MF）：使用以 `HOSTFD` 编译的文件的记录区中自成功 `OPEN` 以来没有任何内容填入的字节。没有页面说明 `OPEN` 之后记录区里有什么（HRCDRHCDIR8S）。默认在语句执行之前拒绝；`unguaranteed` 按字节的实际内容使用，如同没有 `HOSTFD`。`INITIALIZE` 不会填入 `FILLER` 字节。见同样的两处。测试：`cobaltite-interp` 和 `cobaltite-java` 的 `area_outside_open_is_ufi039_hrcdrhcdir8s`、`area_after_open_is_ufi040_hrcdrhcdir8s`、`what_other_statements_read_is_ufi040_hrcdrhcdir8s`、`what_allocate_and_free_read_is_ufi040_hrcdrhcdir8s`、`what_set_reads_is_ufi040_hrcdrhcdir8s`、`external_and_same_record_area_are_not_affected_hrcdrhcdir8s`、`statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`、`initialize_leaves_filler_undefined_hrcdrhcdir8s` 和 `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s`。
   - 测试：`cobaltite-interp` 的 `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209` 和 `extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（各在默认级别和 `unguaranteed` 下），`cobaltite-rules` 的 `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`，`cobaltite-java` 的 `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
+- `UFI052`（MF）：对运行单元中另一个程序用 `ADVANCING` 写的 `EXTERNAL` 记录顺序文件执行没有 `ADVANCING` 的 `WRITE`。没有页面禁止它，也没有页面说明会写入什么：只有名称和记录长度必须一致（HRLHLHPDF409），而没有该短语的 `WRITE` 的作用只对行顺序文件和列表设备有说明（HRLHLHPDFC0E）。默认在 `WRITE` 处拒绝，Java 在运行之前拒绝。`unguaranteed` 按 `AFTER ADVANCING 1 LINE` 写入记录。使用 `ASSIGN TO PRINTER` 的文件不是这种情况。测试：`apps/cobaltite-cli/tests/compile` 的 `external-advancing-mf`、`external-advancing-level-mf` 和 `external-advancing-printer-mf`，`cobaltite-java` 的 `external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e`。
 - `UFI026`（MF）：带 `ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）时，`ASSIGN` 子句中的名称带限定词，例如 `ASSIGN TO PRINTER N OF G`，此时的文件名。这时名称是外部文件引用，即一个 COBOL 单词（BKFHFHNAMES006），没有页面说明限定词对它的作用。每一级都拒绝。见 [evidence](evidence/README.md#mf-assign-qualified-external)。测试：`cobaltite-interp` 的 `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
 - `UFI027`（MF）：不带 `EXTERNAL` 和 `ASSIGN"EXTERNAL"` 的 `ASSIGN TO` 单词，程序既没有声明它，其他地方也没有它；适用于 2.3 Update 1、2.3 Update 2 和 6.0 以外的版本。该单词是程序从不赋值的数据项（HRLHLHPDF209、BKFHFHNAMES005），没有页面说明此时 `OPEN` 会怎样。默认在执行任何内容之前拒绝。`unguaranteed` 打开以所写单词为名的文件。改写方法见 [ASSIGN](using/input/README.md#assign)。另见 [execution.md](dialects/compatibility/execution.md) 和 [evidence](evidence/README.md#mf-assign-undeclared-word)。测试：`cobaltite-interp` 的 `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209`。
 - `UFI029`（MF）：Object COBOL 4.1 和 Server Express 2.0 到 5.1（也包括级别 10 和 11）中带文件名的 `ASSIGN TO KEYBOARD` 或 `DISPLAY`。设备一章说文件是行顺序文件（prdevc），语言参考说该词被忽略（lrpdf2、lhpdf209）。默认拒绝；`unguaranteed` 时为行顺序文件。文件本来就是行顺序文件时不涉及此点；在其他版本中该词被忽略，也不涉及。见 [evidence](evidence/README.md#mf-assign-console-with-name)。测试：`cobaltite-interp` 的 `keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209`。
@@ -1412,11 +1440,11 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | 前缀 | 行数 | 分类 | 实测来源 |
 |---|---|---|---|
 | `URR` | 52 | 4 undefined、9 unspecified、39 unknown | 只有 `ISO1985` 采用 GC 的值 |
-| `UAR` | 12 | 4 undefined、8 unknown | 无 |
-| `UDT` | 60 | 6 undefined、54 unknown | 3 个 GnuCOBOL |
+| `UAR` | 15 | 4 undefined、11 unknown | 无 |
+| `UDT` | 64 | 6 undefined、58 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
-| `UFI` | 39 | 6 undefined、33 unknown | 1 个 GnuCOBOL |
-| `UCA` | 32 | 5 undefined、1 unspecified、26 unknown | 无 |
+| `UFI` | 40 | 6 undefined、34 unknown | 1 个 GnuCOBOL |
+| `UCA` | 35 | 5 undefined、1 unspecified、29 unknown | 无 |
 | `UCB` | 15 | 15 unknown | 无 |
 | `UDI` | 76 | 5 undefined、71 unknown | 无 |
 | `USC` | 47 | 47 unknown | 14 个 GnuCOBOL |

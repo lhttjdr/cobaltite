@@ -110,6 +110,7 @@ Micro Focus では、文法はここにある言語リファレンスに従い�
 - 2.1 から 2.3 Update 2 の指令は、`DBSPACE"MIXED"`、`NATIONAL`、`COMMAND-LINE-LINKAGE`、`EBC-COL-SEQ`、`cobol.dir`、`DBCS`・`PRESERVECASE`・`FASTINIT`・`SOURCE-ENCODING` の既定値、`ARITHMETIC` と `DBSPACE` の `$SET`（前者は 2.2、2.2 Update 1 とレベル 15 以前では不可、[表](options.md)を参照。後者はプログラムの中ではその行から）、`CHECKREFMOD` を拒否する理由ではそれぞれのページに従います。2.3 より後に加わった値（`SIGN`、`RECMODE`、`COMP`、`SOURCETABSTOP`、`DIALECT`、`CHECKDIV`、`PRINT-EXT` の値と 11.0 のパラメータ `ROCKET`）は、その製品より前では拒否します。`DIALECT` が設定する内容と、`DIALECT`・`RECMODE`・`PERFORM-TYPE` の名前 `COB370` は、2.1 から 5.0 まで各製品のページに従います（[一覧](../../evidence/micro-focus.md#mf-amc-ja-editions)）。`COMP5-BYTE-ORDER` は 2.1 ～ 2.2 Update 2 でだけ受け付けます（HRCDRHCDIRCD）。レベル 16 より前の `DIALECT"MF"` と `DIALECT"ANS85"` は各製品のオンラインヘルプの一覧を設定します（レベル 12 ～ 15 は Server Express 4.0 ～ 5.1、Net Express 5.0、5.1、REUZE Developer 6.0d）。レベル 11 では cyadir の表が設定する内容のために拒否し、レベル 10 までは `DIALECT` がないので拒否します（[dialect-versions.md](../dialect-versions.md)）。`FILETYPE"21"` は、そのページにこの値がある最初の製品である 2.2 Update 2 から受け付けます（HRCDRHCDIR37。それより前は 12 から 255 が予約済みです）。これがあると拒否するのは索引ファイルと `FILE STATUS` だけです（[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成)）。`DIALECT"RM"` は、それが現れた 2.3 Update 1（GUID-FFB75D4D）より前では拒否し、したがって Server Express と Net Express でも拒否します。2.3 Update 1 以降は各版のページのリスト（2.3 Update 1 と 2 は 26 の指令、3.0 以降は 27）を設定します：2.3 Update 1 ではそのリストの `COMP"UNPACKED"` を拒否し、2.3 Update 2 以降は、この方言が変えるほかの動作をここで全部は実装していないため、この方言のあるプログラムは実行の前に拒否します（sjz1742952238557、[option-effects.md](option-effects.md)）。`COMP"UNPACKED"` は 2.3 Update 2 からの `COMP` の値で、`COMP` 項目に RM/COBOL 12 のバイト（1 バイトに 1 桁、符号バイトは 0Dh または 0Ch）を持たせます（[options.md](options.md)）。空の値の `ASSIGN-PRINTER`（すべての版で `()`、2.3 Update 1 以降は `""` も可）は、`ASSIGN TO PRINTER` のファイルに `SELECT` の名前を付け、`PRINT-EXT` の拡張子を加えます（[option-effects.md](option-effects.md)）。既定では、名前のない句は UNIX ではファイル `LPT1` に書き、`dd_LPT1` でマップされます。Windows では装置 `LST:` なので拒否します。
 - `PERFORM-TYPE"OSVS"` と同類の値：節の終わりとその最後の段落の終わりは、Server Express 4.0 SP2 から（2.1 から 11.0 を含む）別の場所で、それより前のリリースでは同じ場所です（HRCDRHCDIR53、cyadir。[効果](option-effects.md)、[根拠](../../evidence/micro-focus.md#mf-perform-type-section-ends)）。`run` と `compile` は両方を実行し、Java はこれらの値を拒否します。
 - `LEVEL78-PREC` は、導入された 11.0 から受け入れます（chq1747658133654）。レベル 78 の演算子を算術式の順序で計算し、この指令がなければ左から右へ計算します（[options.md](options.md#level78-prec)）。レベル 78 の `**`、`B-AND`、`B-OR`、`B-XOR` も 11.0 から計算します。
+- 算術式の `B-AND`、`B-OR`、`B-XOR`、`B-EXOR`、`B-NOT` を、`run`、コンパイルしたプログラム、Java で実行します。作用対象は、符号のない 8 バイトまでの `COMP-5` と `COMP-X` の項目と数字定数です（HRLHLPDF603S002）。Server Express 4.0 SP2 と Net Express 5.0 で入ったので、それより前の版では厳格モードが報告します。拒否されるものは[ガイド](../../using/bitwise.md)にあります。
 - `COPYDIR` と `NOCOPYDIR` は、導入された 11.0 から受け入れます（nge1742953117033）。COPYPATH のフォルダーより先にコピーブックを探すフォルダーです。プログラムのフォルダーかコピーブックのパスに同じ名前の別のファイルがあれば、どちらが先かを書いたページがないため、その `COPY` を拒否します（[sources.md](sources.md#cobcpy-と-copypath)）。
 - `ODOSLIDE` で同じレコードにブール項目と可変長テーブルがあるとき、ページが許さない場合は拒否します。項目の後のテーブルは 5.0 からだけです（GUID-653C3E8B、HRCDRHCDIR4N。[効果](option-effects.md)）。
 - 指令の値は製品に従います：`SSRANGE"2"` と `"3"` は 3.0 から、`COMP-6"3"` は 2.2 Update 2 からです（HRCDRHCDIR6Q、HRCDRHCDIR21、GUID-338E190E）。それより前の製品向けのプロジェクトが `SSRANGE"3"` を指定すると、ページを示して拒否します。ほかの二つは、そこでは点 `UDI073` と `UDI074` で、既定では拒否し、`unguaranteed` では受け付けます（[一覧](../dialect-versions.md)）。
@@ -129,7 +130,7 @@ Micro Focus では、文法はここにある言語リファレンスに従い�
 - `RETURNING` の項目を最初のパラメータにする呼び出し規則 1024（`DEFAULTCALLS"1024"`、`CALL-CONVENTION 1024`）は、2.1（レベル 16）から実行もコンパイルもできます（HHMXCHMIXL19、HRCDRHCDIR2M）。それより前の版では、見つかったページでビット 10 が予約なので拒否します。Net Express 4.0 から 5.1 と Server Express 4.0 から 5.1 については推定です。見出しの `RETURNING` の数字でない項目には、ソースに規則 1024 のプロトタイプが必要です（sjz1742952238557）。Java はどの版でも拒否します。[呼び出し規則 1024](execution.md#the-call-convention-1024)を参照してください。
 - `>>IF` と `>>EVALUATE` は、レベル 11 と 12 のうち Server Express 4.0 SP2 までのマニュアルにあり、次に現れるのは 5.0（レベル 20）からです。厳格モードは、20 より前のほかのレベルと `MF:NE-5.0`、`MF:SX-5.0` でこれらを指摘し、`>>DEFINE` は 20 より前のすべてのレベルで指摘します。[互換性の注記](../compatibility-notes/diagrams.md)を参照してください。
 - 呼び出しプロトタイプ（`PROGRAM-ID. X IS EXTERNAL.`、HRLHLHPDFX02）が働きます。本には COBOL 3.2（レベル 10）からあります。プロトタイプ自体は実行されません。定数の `CALL` をプロトタイプと照合し、`CALL` に書かれていないものをプロトタイプから取ります（HRLHLHDPF602、HRLHLHPDF804）。プログラム プロトタイプ（`IS PROTOTYPE`）と、それか `NESTED` を使う `CALL ... AS` は、それより前の本にないので、レベル 12（Net Express 4.0、Server Express 4.0 SP1）から受け付けます。外部リポジトリは読みません（HRLHLHPDF206）。`PROTOTYPE` の `REQUIRED`、`OPTIONAL`、重大度は 6.0（レベル 21）から受け付けます（HRCDRHCDIR7K）。[Micro Focus の呼び出しプロトタイプ](execution.md#call-prototypes-of-micro-focus)を参照してください。
-- 標準の規則では、`CALL` の `RETURNING` または `GIVING` の後の項目は、どの版でも数字でなくてかまいません（HRLHLHPDF804）。`run` とコンパイルしたプログラムで実行でき、一部の種類の項目を除いて Java でもできます。システム領域よりバイト数の多い項目は拒否します（`UCA022`）。DL/I や SQLLIB のように値を返さない実行時システムのルーチンの `CALL` では、どの項目も拒否します（`UCA040`）。見出しの `RETURNING` の項目はその項目の記憶域そのもので、数字や `INVOKE` でも同じです（HRLHLHDPF602、HRLHLHPDF307）。[BY VALUE と RETURNING](execution.md#by-value-と-returning) を参照してください。
+- 標準の規則では、`CALL` の `RETURNING` または `GIVING` の後の項目は、どの版でも数字でなくてかまいません（HRLHLHPDF804）。`run` とコンパイルしたプログラムで実行でき、一部の種類の項目を除いて Java でもできます。`T(2:4)` や `T(J:N)` のように項目の一部でもかまわず、`INVOKE` の `RETURNING` の後でも同じです（HRLHLHCLANU045F005）。システム領域よりバイト数の多い項目は拒否します（`UCA022`）。DL/I や SQLLIB のように値を返さない実行時システムのルーチンの `CALL` では、どの項目も拒否します（`UCA040`）。見出しの `RETURNING` の項目はその項目の記憶域そのもので、数字や `INVOKE` でも同じです（HRLHLHDPF602、HRLHLHPDF307）。[BY VALUE と RETURNING](execution.md#by-value-と-returning) を参照してください。
 
 IBM Enterprise COBOL for z/OS の言語解説書（4.2、5.2、6.1 から 6.4）の構文図も同じ方法で書き写し、テスト `diagrams_of_ibm` が照合します。書き写したもの：300 のうち 298（99.3%）、九つの部すべてと付録。残る 2 は `no-rule` です。`NUMVAL` と `NUMVAL-F` の引数、assignment-name、ファイルの環境変数の内容は実行時ライブラリーと照合します。方法と、文法がそこから取り入れたものは [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams) を参照してください。
 
@@ -556,6 +557,37 @@ GnuCOBOL はフリーソフトウェアであり、比較できます。オプ�
 
 `Z"…"` は文字の後に null バイト `X"00"` が付く英数字定数で、`LENGTH OF` はそれを数えます："a nonnumeric literal can be null-terminated (i.e. have a null byte x"00" at the end of the lietral) by expressing it as: Z"string""（Server Express 5.1、Net Express 5.0 WS3 と 6.0 の lhclan。HRLHLHCLANU014F001）。それより古い Language Reference にはこの文がありませんが、Server Express 2.0 と 4.0 SP2 のマニュアルはこの定数を使っています（prenvi では C の `strlen` が `z"Hello world"` を null を含めずに数えます。opfwcm も）。そのためレベル 11 から受け付けます。レベル 10 の Object COBOL 4.1 にはなく、11 未満では厳密モードが報告します（パーサーとインタープリターのテスト `null_terminated_literals`、および `oo-components-mf` をコンパイルしたものと Java で）。ほかの方言では拒否します。
 
+### Micro Focus の制御定数
+
+`C"…"` または `c'…'` は、逆斜線とその次の文字が 1 文字になる英数字定数で、Visual COBOL と Enterprise Developer 12.0 からあります（8kfo6_Dgq24rHRNIhKKfRg）。12.0 より前では厳密モードが報告します。英数字定数を書ける所ならどこでも、`run`、コンパイルしたプログラム、Java が受け付けます。
+
+| 書き方 | バイト | 書き方 | バイト |
+| --- | --- | --- | --- |
+| `\'` | `X"27"` | `\b` | `X"08"` |
+| `\"` | `X"22"` | `\f` | `X"0C"` |
+| `\\` | `X"5C"` | `\n` | `X"0A"` |
+| `\0` | `X"00"` | `\r` | `X"0D"` |
+| `\a` | `X"07"` | `\t` | `X"09"` |
+| | | `\v` | `X"0B"` |
+
+- `LENGTH OF c"\n"` は 1 です。
+- 拒否：逆斜線の後のほかの文字（大文字と小文字を区別するので `\N` も）、空の制御定数（`UDT063`）、`CHARSET"EBCDIC"` でのエスケープシーケンス（ページのコードは ASCII のものなので。`UDT062`）。
+- `C` のない定数では、逆斜線はその文字そのものです。
+- テスト：パーサーとインタープリターの `control_literals_8kfo6_dgq24rhrnihkkfrg`、`control_literals_refused_8kfo6_dgq24rhrnihkkfrg`、コンパイルした `literals-mf`。
+
+### 桁数が奇数の文字の 16 進定数
+
+Micro Focus では `X"0"` は `X"00"`、`X"142"` は `X"0142"` です："the number of hexadecimal digits may be odd"（HRLHLHCLANU014F001。Object COBOL 4.1 以降の lrclan）で、前にゼロを 1 個補います（メッセージ 1080、Server Express 4.0 SP2 の emsynt）。`check` と `lint` は [`DAT012`](../../using/lint.md) で知らせます。
+
+- `DIALECT"ACU"` または `ACU` では、ゼロは後ろに補います：`X"414"` は `X"4140"` です（BKRFRFSTRCRF2.1.2.2）。
+- ほかの方言ではこの定数を拒否します。
+- テスト：`odd_hexadecimal_literals_hrlhlhclanu014f001`、`odd_hexadecimal_literals_with_acu_bkrfrfstrcrf2_1_2_2`。
+
+### Micro Focus の空白を挟んだ `< >` と 8 進定数
+
+- `IF A < > B` は `IF A <> B` です。`FS_STATUS` の例がこう書いています（Object COBOL 4.1.20 の fhfsha。テスト `not_equal_with_a_space_fhfsha`）。ほかの方言では誤りです。
+- `o"52"` は拒否します（`UDT064`）。マネージ COBOL のページにしかないためです（[調査記録](../../../evidence/micro-focus.md#mf-octal-literals)）。`h"2a"` が同じ数です。
+
 ### Micro Focus の 16 進数値定数
 
 `H"nn"` は数で、その 16 進数字の 2 進値です："hexadecimal binary values can be attributed to numeric literals by expressing literals as: H"nn" ... nn can be repeated up to 8 times, but the number of hexadecimal digits must be even"（Visual COBOL と Enterprise Developer 3.0 から 11.0 の HRLHLHCLANU014F002。Object COBOL 4.1 から Net Express 6.0 の lrclan）。そのため `COMP-5` 項目の `VALUE H"8AE9"` は 35561 です。2 から 16 桁で偶数個のものを受け付け、それ以外はページを示して拒否します。レベル 10 より前のマニュアルにはありません（MPE/iX 5.0 の COBOL for UNIX、DG/UX の cobol-4.0.5、Level II COBOL）。そのため 10 未満では厳密モードが報告します。`DISPLAY` が何を表示するかはページに書かれていないので、拒否します。`ACU` では `H"…"` は `X"…"` と同じく文字定数で（BKRFRFSTRCRF2.1.2.2）、そのままです（パーサーとインタープリターのテスト `hexadecimal_numeric_literals`、および `acu_extensions`）。
@@ -664,6 +696,33 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 - 呼び出しプロトタイプの例は C の基本型を「C の基本的なデータ型を COBOL の型定義にマッピングするレベル 77 のデータ項目」として宣言し（HRLHLHEXAM02 と HRLHLHEXAM01 の `sample.cpy`、Server Express 4.0 SP2 の lhexam02、COBOL 3.2 の Additional Topics）、h2cpy もレベル 77 の型定義を出力します（prh2cp）。
 - `TYPEDEF` をレベルに結び付ける COBCH メッセージはないため、例に従います（PM の裁定）。検索記録：[証拠](../../evidence/README.md#mf-typedef-level-77)。
 - テスト：`cobaltite-semantics` の `micro_focus_typedef_at_level_77_hrlhlhexam02`（`sample.cpy` をそのまま）、インタープリターと Java の `typedef_at_level_77_hrlhlhexam02`。
+
+### コンパイラのライブラリのルーチン
+
+**Cobaltite にないライブラリのルーチンの `CALL` は最初の文の前に示し、実行はそこに達したところで終わります。`ON EXCEPTION` があっても同じです。** 何をするか：[ライブラリのルーチン](../../using/library-routines.md)。
+
+| 方言 | 一覧 | `run`、コンパイル、Java | `check`、`lint`、グラフ |
+| --- | --- | --- | --- |
+| Micro Focus | Enterprise Developer 11.0、Visual COBOL 11.0、Object COBOL 4.1 のマニュアルと、少数はさらに古いマニュアルにある名前と番号。すべてのバージョンに使う | ◐ 10 個を実行する。[下記](#実行する-micro-focus-のルーチン)を参照。`X"AF"`（HRCLRHCALL6W）は一部の機能を実行する。ほかは示すが実行しない | ✔ |
+| GnuCOBOL | 3.2 の `cobc --list-system`。大文字だけ | ◐ 示すが実行しない。与えられたプログラムが同じ名前でも同じ | ✔ |
+| IBM | Enterprise COBOL 6.4 の Programming Guide と Migration Guide が挙げるサービス | ◐ 示すが実行しない | ✔ |
+| RM/COBOL、ACUCOBOL-GT | マニュアルのサブプログラム ライブラリ | ✘ `CALL` は実行しない | ✔ |
+
+- ほかの名前は足りないプログラムで、`ON EXCEPTION` を実行します。
+- 与えられた同じ名前のプログラムがルーチンの代わりになります。GnuCOBOL は除きます。Java は `[[calls]]` を受け付けません。
+- 未対応：Fujitsu と Hitachi の一覧。マニュアルからまだ作っていません。
+
+#### 実行する Micro Focus のルーチン
+
+| ルーチン | ページ（Enterprise Developer 7.0） | `run`、コンパイル | Java | `check`、グラフ |
+| --- | --- | --- | --- | --- |
+| `CBL_TOUPPER`、`CBL_TOLOWER` | HRCLRHCALL53、HRCLRHCALL52、BKPPPPLIBRS092 | ◐ どのページも述べない、2 バイト目が英字である 2 バイト文字（`UCA042`）と、`CHARSET"EBCDIC"`（HRCLRHCALL13）を除く | ◐ リテラルで | ✔ |
+| `CBL_AND`、`CBL_OR`、`CBL_XOR`、`CBL_EQ`、`CBL_IMP`、`CBL_NOT` | HRCLRHCALL0E、HRCLRHCALL1E、HRCLRHCALL3I、HRCLRHCALL5H、HRCLRHCALL1T、HRCLRHCALL2Q、HRCLRHCALL3F | ✔ | ◐ リテラルで | ✔ |
+| `X"F4"`、`X"F5"` | HRCLRHCALL74、HRCLRHCALL75 | ✔ | ◐ リテラルで | ✔ |
+
+- 状態は常に 0 で、`RETURNING` の項目に入り、なければ `RETURN-CODE` に入ります（HRCLRHCALL18）。論理ルーチンは `RETURN-CODE` を変えません（HRCLRHCALL0E）。
+- Java がさらに拒否するもの：長さや位置が `OCCURS DEPENDING ON` で決まる引数と、`LINKAGE SECTION` の項目の終わりを越える長さ。
+- `BY VALUE LENGTH OF item SIZE 4` は、HRCLRHCALL2C の書き方のとおり、どの `CALL` でも受け付けます。
 
 ### プログラムが使用する製品
 
@@ -816,7 +875,7 @@ Micro Focus では次のものも含みます：
 | `CLASS`、表の `SORT`、`SORT-RETURN`、`SORT` ファイルでレコードと異なる長さの `RECORD CONTAINS`、通信モジュール、Micro Focus の `SIGN"EBCDIC"` と `CHARSET"EBCDIC"` | ✘ |
 | スイッチ | ✔ 初期値は `cobaltite java --switches` が与え、すべてのプログラムがクラス `CobolSwitches` のスイッチを共有する |
 | `LINAGE`、`LINAGE-COUNTER`、`END-OF-PAGE` 付きの `WRITE` | ✔ ページは `cobaltite run` と同じ。ただし外側のプログラムのファイルの `LINAGE-COUNTER` は不可 |
-| `EXTERNAL` のデータとファイル | ✔ `cobaltite run` と同じく、すべてのプログラムが共有する。`EXTERNAL` レコードを前のプログラムより長く記述したプログラムは、そのレコードを使わなくても、最初に呼ばれたときに失敗する。一緒に翻訳するすべてのプログラムで、`EXTERNAL` ファイルの記述、`FILE STATUS` の有無、`ADVANCING` の有無が同じでなければならない |
+| `EXTERNAL` のデータとファイル | ✔ `cobaltite run` と同じく、すべてのプログラムが共有する。`EXTERNAL` レコードを前のプログラムより長く記述したプログラムは、そのレコードを使わなくても、最初に呼ばれたときに失敗する。一緒に翻訳するすべてのプログラムで、`EXTERNAL` ファイルの記述、`FILE STATUS` の有無、`ADVANCING` の有無が同じでなければならない。Micro Focus では `UFI052` により、一部のプログラムだけが `ADVANCING` を使うことを認められる |
 | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` | ✔ `cobaltite run` と同じ：テキスト、`COUNT`、`JSON-CODE`、`JSON-STATUS`、`XML-CODE`、例外が一致します。IBM、GnuCOBOL、Micro Focus が対象で、`run` が拒否するものは同じ文で拒否します。位置や長さが末尾にない `OCCURS DEPENDING ON` に依存する項目と、長さが項目に依存する集団の一部分は未対応です |
 | `XML PARSE` | ✘ |
 | `STRING`、`UNSTRING`、`INSPECT`、`ACCEPT` | ◐ IBM では 80 文字を超える `ACCEPT` は不可。ただし `FROM CONSOLE` は除く。USAGE DISPLAY の数字項目への `STRING` は不可（ISO、IBM、GnuCOBOL が認め、`cobaltite run` は実行する）。`ACCEPT ... FROM ENVIRONMENT`（HRLHLHPDF801）は未対応 |

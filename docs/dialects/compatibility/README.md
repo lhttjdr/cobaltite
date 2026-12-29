@@ -130,6 +130,7 @@ The Japanese books of 2.1 to 11.0 come from the index `manuals.asp` of amc, and 
 - The directives of 2.1 to 2.3 Update 2 follow their own pages where they differ in `DBSPACE"MIXED"`, `NATIONAL`, `COMMAND-LINE-LINKAGE`, `EBC-COL-SEQ`, `cobol.dir`, the defaults of `DBCS`, `PRESERVECASE`, `FASTINIT` and `SOURCE-ENCODING`, the `$SET` of `ARITHMETIC` (not allowed in 2.2 and 2.2 Update 1, nor up to level 15: [table](options.md)) and of `DBSPACE` (in a program from its line on) and the reason which refuses `CHECKREFMOD`. Values which came after 2.3 (of `SIGN`, `RECMODE`, `COMP`, `SOURCETABSTOP`, `DIALECT`, `CHECKDIV` and `PRINT-EXT`, and the parameter `ROCKET` of 11.0) are refused before their product; what `DIALECT` sets and the names `COB370` of `DIALECT`, `RECMODE` and `PERFORM-TYPE` follow the pages of each product from 2.1 to 5.0 ([list](../../evidence/micro-focus.md#mf-amc-ja-editions)). `COMP5-BYTE-ORDER` is taken in 2.1 to 2.2 Update 2 only (HRCDRHCDIRCD); before level 16 `DIALECT"MF"` and `DIALECT"ANS85"` set the lists of the online help of each product (Server Express 4.0 to 5.1, Net Express 5.0 and 5.1, REUZE Developer 6.0d for levels 12 to 15), are refused at level 11 for what the table of cyadir sets, and up to level 10, which has no `DIALECT` ([dialect-versions.md](../dialect-versions.md)). `FILETYPE"21"` is taken from 2.2 Update 2 on, the first product whose page has it (HRCDRHCDIR37; before, 12 to 255 are reserved), and with it only an indexed file or a `FILE STATUS` is refused ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)). `DIALECT"RM"` is refused before 2.3 Update 1, where it came (GUID-FFB75D4D), and so in Server Express and Net Express; from 2.3 Update 1 on it sets the list of its page of each version (26 directives in 2.3 Update 1 and 2, 27 from 3.0 on): in 2.3 Update 1 `COMP"UNPACKED"` of it is refused, and from 2.3 Update 2 on a program with the dialect is refused before it runs, as what else it changes is not all done here (sjz1742952238557, [option-effects.md](option-effects.md)). `COMP"UNPACKED"`, a value of `COMP` from 2.3 Update 2 on, gives `COMP` items the bytes of RM/COBOL 12, a digit a byte and a sign byte of 0Dh or 0Ch ([options.md](options.md)). `ASSIGN-PRINTER` with its empty value (`()` in every version, `""` from 2.3 Update 1 on) names the file of `ASSIGN TO PRINTER` after its `SELECT`, with the extension of `PRINT-EXT` ([option-effects.md](option-effects.md)); at the default, a clause without a name writes the file `LPT1` on UNIX, mapped by `dd_LPT1`, and is refused on Windows, where it is the device `LST:`.
 - `PERFORM-TYPE"OSVS"` and those like it: the ends of a section and of its last paragraph are separate places from Server Express 4.0 SP2 on, 2.1 to 11.0 included, and the same place in the releases before (HRCDRHCDIR53, cyadir; [effects](option-effects.md), [evidence](../../evidence/micro-focus.md#mf-perform-type-section-ends)). `run` and `compile` do both; Java refuses these types.
 - `LEVEL78-PREC` is taken from 11.0 on, the version which brought it (chq1747658133654): the operators of a level 78 then have the order of arithmetic expressions, and go from left to right without it ([options.md](options.md#level78-prec)). `**`, `B-AND`, `B-OR` and `B-XOR` in a level 78 are worked out from 11.0 on too.
+- `B-AND`, `B-OR`, `B-XOR`, `B-EXOR` and `B-NOT` in arithmetic expressions are executed, by `run`, compiled and in Java, with `COMP-5` and `COMP-X` items of up to 8 bytes without a sign and numeric literals (HRLHLPDF603S002). They came with Server Express 4.0 SP2 and Net Express 5.0; strict mode reports them before. What is refused: [guide](../../using/bitwise.md).
 - `COPYDIR` and `NOCOPYDIR` are taken from 11.0 on, the version which brought them (nge1742953117033): folders looked in for copybooks before those of COPYPATH. A `COPY` is refused where the folder of the program or a copybook path has another file of the name, as no page tells which comes first ([sources.md](sources.md#cobcpy-and-copypath)).
 - `ODOSLIDE` with boolean data items and a variable-length table in one record is refused where the pages do not allow it, the table after the item from 5.0 on only (GUID-653C3E8B, HRCDRHCDIR4N; [effects](option-effects.md)).
 - Values of directives follow the product: `SSRANGE"2"` and `"3"` from 3.0 on, `COMP-6"3"` from 2.2 Update 2 on (HRCDRHCDIR6Q, HRCDRHCDIR21, GUID-338E190E). A project for an earlier product which gives `SSRANGE"3"` is refused, with the page; the other two are the points `UDI073` and `UDI074` there, refused by default and taken with `unguaranteed` ([list](../dialect-versions.md)).
@@ -149,7 +150,7 @@ The Japanese books of 2.1 to 11.0 come from the index `manuals.asp` of amc, and 
 - The call convention 1024 (`DEFAULTCALLS"1024"`, `CALL-CONVENTION 1024`), by which the item of `RETURNING` is the first parameter, is executed and compiled from 2.1 (level 16) on (HHMXCHMIXL19, HRCDRHCDIR2M). In the versions before it is refused, as bit 10 is reserved in the pages found; for Net Express 4.0 to 5.1 and Server Express 4.0 to 5.1 that is inferred. A nonnumeric item of `RETURNING` in a header needs a prototype in the source with 1024 (sjz1742952238557). Java refuses it in every version. See [The call convention 1024](execution.md#the-call-convention-1024).
 - `>>IF` and `>>EVALUATE` are in the books of levels 11 and 12 up to Server Express 4.0 SP2, and again from 5.0 (level 20) on: strict mode reports them at the other levels before 20 and for `MF:NE-5.0` and `MF:SX-5.0`, and `>>DEFINE` at every level before 20. See [the syntax by the release which brought it](../compatibility-notes/diagrams.md#syntax-by-the-release-which-brought-it).
 - Call prototypes (`PROGRAM-ID. X IS EXTERNAL.`, HRLHLHPDFX02), which the books have from COBOL 3.2 (level 10) on, are followed: they are not executed, and a `CALL` with a literal is checked against them and takes from them what it does not say (HRLHLHDPF602, HRLHLHPDF804). Program prototypes (`IS PROTOTYPE`) and `CALL ... AS` with them or with `NESTED` are taken from level 12 (Net Express 4.0, Server Express 4.0 SP1) on, as the books before do not have them; the external repository is not read (HRLHLHPDF206). Of `PROTOTYPE`, `REQUIRED`, `OPTIONAL` and the severity are taken from 6.0 (level 21) on (HRCDRHCDIR7K). See [Call prototypes of Micro Focus](execution.md#call-prototypes-of-micro-focus).
-- The item after `RETURNING` or `GIVING` of a `CALL` with the standard convention need not be a number in any version (HRLHLHPDF804), in `run`, compiled programs and, but for some kinds of items, Java. One of more bytes than the system area has is refused (`UCA022`), and any item where the `CALL` is of a routine of the run-time system, as DL/I or SQLLIB, which gives no value back (`UCA040`). The item of `RETURNING` in the header is the storage of that item, for numbers and `INVOKE` too (HRLHLHDPF602, HRLHLHPDF307). See [BY VALUE and RETURNING](execution.md#by-value-and-returning).
+- The item after `RETURNING` or `GIVING` of a `CALL` with the standard convention need not be a number in any version (HRLHLHPDF804), in `run`, compiled programs and, but for some kinds of items, Java. It can be a part of an item, as `T(2:4)` or `T(J:N)`, also after `RETURNING` of `INVOKE` (HRLHLHCLANU045F005). One of more bytes than the system area has is refused (`UCA022`), and any item where the `CALL` is of a routine of the run-time system, as DL/I or SQLLIB, which gives no value back (`UCA040`). The item of `RETURNING` in the header is the storage of that item, for numbers and `INVOKE` too (HRLHLHDPF602, HRLHLHPDF307). See [BY VALUE and RETURNING](execution.md#by-value-and-returning).
 
 The syntax diagrams of the Language References of IBM Enterprise COBOL for z/OS (4.2, 5.2 and 6.1 to 6.4) are transcribed the same way and checked by the test `diagrams_of_ibm`. Transcribed: 298 of 300 (99.3%), all nine parts and the appendixes; the 2 left are `no-rule`. The arguments of `NUMVAL` and `NUMVAL-F`, the assignment-names and the contents of the environment variables of files are checked against the run time. How, and what the grammar took from them: [compatibility-notes.md](../compatibility-notes/diagrams.md#ibm-diagrams).
 
@@ -726,6 +727,37 @@ they are taken from level 11 on; Object COBOL 4.1, level 10, has none, and below
 them (tests `null_terminated_literals` of the parser and the interpreter, and `oo-components-mf` compiled
 and in Java). For the other dialects they are refused.
 
+### Control literals of Micro Focus
+
+`C"…"` or `c'…'` is an alphanumeric literal in which a backslash and the character after it are one character, from Visual COBOL and Enterprise Developer 12.0 on (8kfo6_Dgq24rHRNIhKKfRg); below 12.0 strict mode reports it. `run`, compiled programs and Java take it wherever an alphanumeric literal can be.
+
+| Written | Byte | Written | Byte |
+| --- | --- | --- | --- |
+| `\'` | `X"27"` | `\b` | `X"08"` |
+| `\"` | `X"22"` | `\f` | `X"0C"` |
+| `\\` | `X"5C"` | `\n` | `X"0A"` |
+| `\0` | `X"00"` | `\r` | `X"0D"` |
+| `\a` | `X"07"` | `\t` | `X"09"` |
+| | | `\v` | `X"0B"` |
+
+- `LENGTH OF c"\n"` is 1.
+- Refused: every other character after a backslash, also `\N`, as the sequences are case sensitive; an empty control literal (`UDT063`); an escape sequence with `CHARSET"EBCDIC"`, as the codes on the page are those of ASCII (`UDT062`).
+- In a literal without the `C` a backslash is itself.
+- Tests: `control_literals_8kfo6_dgq24rhrnihkkfrg` of the parser and the interpreter, `control_literals_refused_8kfo6_dgq24rhrnihkkfrg`, and `literals-mf` compiled.
+
+### Hexadecimal literals of characters with an odd number of digits
+
+`X"0"` is `X"00"` for Micro Focus, and `X"142"` is `X"0142"`: "the number of hexadecimal digits may be odd" (HRLHLHCLANU014F001; lrclan from Object COBOL 4.1 on), and one zero is taken before them (message 1080, emsynt of Server Express 4.0 SP2). `check` and `lint` tell it with [`DAT012`](../../using/lint.md).
+
+- With `DIALECT"ACU"` or `ACU` the zero comes after the digits: `X"414"` is `X"4140"` (BKRFRFSTRCRF2.1.2.2).
+- For the other dialects such a literal is refused.
+- Tests: `odd_hexadecimal_literals_hrlhlhclanu014f001`, `odd_hexadecimal_literals_with_acu_bkrfrfstrcrf2_1_2_2`.
+
+### `< >` with a space, and octal literals of Micro Focus
+
+- `IF A < > B` is `IF A <> B`, as the examples of `FS_STATUS` write it (fhfsha of Object COBOL 4.1.20; test `not_equal_with_a_space_fhfsha`). For the other dialects it is an error.
+- `o"52"` is refused (`UDT064`): only pages on managed COBOL have it ([search record](../../evidence/micro-focus.md#mf-octal-literals)). `h"2a"` is the same number.
+
 ### Hexadecimal numeric literals of Micro Focus
 
 `H"nn"` is a number, the binary value of its hexadecimal digits: "hexadecimal binary values can be
@@ -866,6 +898,33 @@ Not yet:
 - The example of call prototypes declares the C base types as "Level 77's that map all the basic C data types to COBOL typedefs" (`sample.cpy` of HRLHLHEXAM02 and HRLHLHEXAM01, lhexam02 of Server Express 4.0 SP2, Additional Topics of COBOL 3.2), and h2cpy writes level-77 typedefs (prh2cp).
 - No COBCH message ties `TYPEDEF` to a level, so the example is followed (PM ruling). Search record: [evidence](../../evidence/README.md#mf-typedef-level-77).
 - Tests: `micro_focus_typedef_at_level_77_hrlhlhexam02` of `cobaltite-semantics` (`sample.cpy` as written), `typedef_at_level_77_hrlhlhexam02` of the interpreter and of Java.
+
+### Routines of the compiler's library
+
+**A `CALL` of a routine of the library which Cobaltite does not have is named before the first statement, and the run ends where it is reached, also with `ON EXCEPTION`.** What to do: [library routines](../../using/library-routines.md).
+
+| Dialect | List | `run`, compiled, Java | `check`, `lint`, graph |
+| --- | --- | --- | --- |
+| Micro Focus | the names and numbers in the books of Enterprise Developer 11.0, Visual COBOL 11.0 and Object COBOL 4.1, and a few in older ones, for all versions | ◐ ten are executed, [see below](#routines-of-micro-focus-which-are-executed); of `X"AF"` (HRCLRHCALL6W) some functions are; the others are named, not executed | ✔ |
+| GnuCOBOL | `cobc --list-system` of 3.2, in capitals only | ◐ named, not executed, also if a given program has the name | ✔ |
+| IBM | the services which the Programming Guide and the Migration Guide of Enterprise COBOL 6.4 name | ◐ named, not executed | ✔ |
+| RM/COBOL, ACUCOBOL-GT | the subprogram libraries of their books | ✘ no `CALL` is executed | ✔ |
+
+- Other names are missing programs: `ON EXCEPTION` is taken.
+- A given program of the name takes the place of the routine, but for GnuCOBOL. In Java `[[calls]]` is not taken.
+- Not yet: a list for Fujitsu and Hitachi, as none is made from their books.
+
+#### Routines of Micro Focus which are executed
+
+| Routines | Pages (Enterprise Developer 7.0) | `run`, compiled | Java | `check`, graph |
+| --- | --- | --- | --- | --- |
+| `CBL_TOUPPER`, `CBL_TOLOWER` | HRCLRHCALL53, HRCLRHCALL52, BKPPPPLIBRS092 | ◐ but for a character of two bytes whose second byte is a letter, which no page settles (`UCA042`), and `CHARSET"EBCDIC"` (HRCLRHCALL13) | ◐ by a literal | ✔ |
+| `CBL_AND`, `CBL_OR`, `CBL_XOR`, `CBL_EQ`, `CBL_IMP`, `CBL_NOT` | HRCLRHCALL0E, HRCLRHCALL1E, HRCLRHCALL3I, HRCLRHCALL5H, HRCLRHCALL1T, HRCLRHCALL2Q, HRCLRHCALL3F | ✔ | ◐ by a literal | ✔ |
+| `X"F4"`, `X"F5"` | HRCLRHCALL74, HRCLRHCALL75 | ✔ | ◐ by a literal | ✔ |
+
+- The status, always 0, goes to the item of `RETURNING`, else to `RETURN-CODE` (HRCLRHCALL18); the logic routines leave `RETURN-CODE` as it is (HRCLRHCALL0E).
+- In Java also refused: an argument whose length or place depends on `OCCURS DEPENDING ON`, and a length which goes over the end of an item of the `LINKAGE SECTION`.
+- `BY VALUE LENGTH OF item SIZE 4` is taken for every `CALL`, as HRCLRHCALL2C has it.
 
 ### Products which programs use
 
@@ -1052,7 +1111,7 @@ For Micro Focus these are also:
 | `CLASS`, `SORT` for tables, `SORT-RETURN`, `RECORD CONTAINS` with another length than the records have in a `SORT` file, the communication module, `SIGN"EBCDIC"` and `CHARSET"EBCDIC"` of Micro Focus | ✘ |
 | Switches | ✔ at first as `cobaltite java --switches` tells, which all programs have together in the class `CobolSwitches` |
 | `LINAGE`, `LINAGE-COUNTER`, `WRITE` with `END-OF-PAGE` | ✔ the same pages as with `cobaltite run`, but not `LINAGE-COUNTER` of a file of a program around this one |
-| `EXTERNAL` data and files | ✔ all programs share them, as with `cobaltite run`. A program which describes an `EXTERNAL` record longer than a program before it fails when it is first called, also if it does not use the record. An `EXTERNAL` file has to have the same description, `FILE STATUS` or not, and `ADVANCING` or not in all programs which are translated together |
+| `EXTERNAL` data and files | ✔ all programs share them, as with `cobaltite run`. A program which describes an `EXTERNAL` record longer than a program before it fails when it is first called, also if it does not use the record. An `EXTERNAL` file has to have the same description, `FILE STATUS` or not, and `ADVANCING` or not in all programs which are translated together; for Micro Focus `UFI052` accepts `ADVANCING` in only some of them |
 | `JSON GENERATE`, `JSON PARSE`, `XML GENERATE` | ✔ as with `cobaltite run`: the same text, `COUNT`, `JSON-CODE`, `JSON-STATUS`, `XML-CODE` and exceptions, for IBM, GnuCOBOL and Micro Focus, and refused with the same text where it refuses; not with items whose place or length depends on an `OCCURS DEPENDING ON` which is not at the end, nor with a part of a group whose length depends on an item |
 | `XML PARSE` | ✘ |
 | `STRING`, `UNSTRING`, `INSPECT`, `ACCEPT` | ◐ for IBM `ACCEPT` not with more than 80 characters, except `FROM CONSOLE`; not `STRING` into a number of USAGE DISPLAY, which ISO, IBM and GnuCOBOL allow and `cobaltite run` executes; not yet `ACCEPT ... FROM ENVIRONMENT` (HRLHLHPDF801) |

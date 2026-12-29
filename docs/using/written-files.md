@@ -43,6 +43,7 @@ cobaltite java -o out2 hello.cbl
 ```
 
 - **A Java class or a probe which you changed**: two comment lines at its end tell cobaltite whether it was changed. To have the new translation, move your file away, translate again, and compare the two. Line ends changed by Git do not count.
+- **Two files of one command at one place**, such as `export -o out --index ./out/calls.csv`: `two of the files to write have this name`, however the path is written. An earlier Cobaltite ended with 0 for `--index ./out/calls.csv`, and the table took the place of the index. Give the index another name.
 - **Java classes and probes of a cobaltite which did not write these two lines** are written over only if the new text is the same. Remove them once, the Java classes together with their `.class` files.
 
 `run` and a compiled program which find another file at the place of the counts execute the program as always, and tell at the end:

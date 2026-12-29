@@ -1534,6 +1534,14 @@ class CobolFile {
         return status;
     }
 
+    /**
+     * [MF] Whether a WRITE with this status leaves the record area as it is, so that FDCLEAR does not clear it: an
+     * invalid key, or beyond the boundaries of the file (HRLHLHPDFC0E).
+     */
+    boolean leavesRecordArea() {
+        return status.startsWith("2") || status.equals("34");
+    }
+
     /** Whether there was nothing more to read. */
     boolean isAtEnd() {
         return status.startsWith("1");

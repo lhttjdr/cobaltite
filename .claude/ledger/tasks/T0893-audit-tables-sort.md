@@ -2,7 +2,7 @@
 id: T0893
 title: Audit of finished work - Tables, OCCURS DEPENDING ON, SEARCH, SORT and MERGE
 short: 补查：表和排序
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0893-audit-tables-sort
@@ -13,7 +13,7 @@ commits: [e564d4ad9, 4a93463f3]
 size: M
 estimate_h: 2
 actual_min: 90
-progress: 100
+progress: 90
 updated: 2026-12-29
 ---
 
@@ -119,3 +119,22 @@ My folders are removed from both machines.
 - Point 3 for 6.0: a general rule of the same page says how many occurrences are set, against the syntax rule, and the notes on 7.0 say that such programs were compiled. So TABLE-225 and 227 are `unsettled`, and not refused.
 - New defects: TABLE-229 (BOUNDOPT), 233 (MERGE with one file twice), 235 to 237 (USE of GIVING and of MERGE), 240 (SORT-RETURN in USE), 241 to 243 (SORT in declaratives and in procedures of SORT runs).
 - Outside the area: VALUE OF FILE-ID of an ordinary file with a literal in ASSIGN is ignored without a word, and the file of ASSIGN is written; HRLHLHPDF40S says that FILE-ID counts.
+- table_cases ran on the machine: 245 of 249 cases held with the changes of T0979. The other four were TABLE-054, 226 and 248 (`check` does not tell them) and TABLE-246, where the test looked for a warning in the output of the program and not of the translation. All are corrected in a632f396f, the commit of T0979, so the two are merged together. Precheck of a632f396f against bbe682b59: ok (708 s), all six steps; 40, 6, 21, 4, 6, 176 passed, 0 failed.
+
+## Review 1 (RETURN)
+
+Reviewed together with T0979: points 8 to 12 of the last review in tasks/T0979-*.md (26 rows that stop without `told`, count below the minimum, rows that cannot fail). Point 9 is T1014.
+
+Answered with T0979 ("Answer to review 1" there, points 8 and 10 to 12). 267 rows, 36 of them defects. Affected: only through T0979.
+
+## Review 3 (RETURN)
+
+By reading, with T1014: point 4: four rows expect contents above a lowered count. Text: last review in tasks/T1014-*.md.
+
+## Answer to review 3
+
+TABLE-255 and 262 set the bytes after lowering the count, 256 and 258 do not show the third number. In the patch of T1014 (its task file, "Answer to review 1"). Not tested.
+
+## Review 4 (2026-12-29, pass by reading)
+
+Point 4 done. Text: last review of T1014.

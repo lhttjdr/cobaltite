@@ -26,9 +26,10 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
 | 形参 | 同样为 `BY VALUE`，大小和种类相同 | 同样为 `BY VALUE`，且为 `COMP-5`（可以更短），或相同的 `COMP-1` 或 `COMP-2` |
 | `BY REFERENCE` 或 `BY CONTENT` 的数值字面量 | 拒绝 | 4 字节的 `COMP-5` 数据项，有小数或更大时为 8 字节 |
 | `CALL ... RETURNING` | 另一程序头部中 `RETURNING` 之后的数据项，其描述须相同 | 另一程序的 `RETURN-CODE` |
+| 程序改变了该数据项的下标时 | 程序返回时下标所指的元素：值按 `MOVE` 的规则传送，下标和长度 “evaluated immediately before the data is moved into that receiving field”（Enterprise COBOL 6.4 Language Reference 第 323 页和第 401 页） | 程序返回时下标所指的元素 |
 | 头部中的 `RETURNING` | 在被调用且非嵌套的程序中 | 拒绝：cobc 不为该数据项分配存储，使用它会导致崩溃 |
 
-对 RM/COBOL（`by-value = "giving-by-reference"`，RM/COBOL 12 的 Language Reference Manual 第 189-191 页和第 283 页）：没有 `BY VALUE`。`CALL` 和头部的 `GIVING` 或 `RETURNING` 是 `USING` 之后多出的一个 `BY REFERENCE` 实参；在头部它也可以在 `USING` 之前，其数据项须为 `LINKAGE SECTION` 中层号 01 或 77 且没有 `REDEFINES` 的数据项。`CALL` 的 `USING` 实参较少时，该数据项仍然对应 `GIVING` 的数据项。头部没有 `GIVING` 时，`CALL` 的数据项不变；`CALL` 没有 `GIVING` 时，头部的数据项只能作为 `ADDRESS OF` 的操作数，其值为 `NULL`。在解释器和编译后的程序中都测过（`apps/cobaltite-cli/tests/compile` 中的 `giving-rm`）；Java 拒绝 RM/COBOL。
+对 RM/COBOL（`by-value = "giving-by-reference"`，RM/COBOL 12 的 Language Reference Manual 第 189-191 页和第 283 页）：没有 `BY VALUE`。`CALL` 和头部的 `GIVING` 或 `RETURNING` 是 `USING` 之后多出的一个 `BY REFERENCE` 实参；在头部它也可以在 `USING` 之前，其数据项须为 `LINKAGE SECTION` 中层号 01 或 77 且没有 `REDEFINES` 的数据项。`CALL` 的 `USING` 实参较少时，该数据项仍然对应 `GIVING` 的数据项。头部没有 `GIVING` 时，`CALL` 的数据项不变；`CALL` 没有 `GIVING` 时，头部的数据项只能作为 `ADDRESS OF` 的操作数，其值为 `NULL`。这些尚不能执行：对于 RM/COBOL，`run` 和编译后的程序拒绝所有 `CALL`，因为没有手册说明程序名是否区分大小写（`URR042`），也拒绝 `ADDRESS OF`，因为没有 `run.pointers` 的规则。Java 拒绝 RM/COBOL。
 
 对 Micro Focus，依据其 Language Reference：
 
@@ -49,8 +50,10 @@ IBM 与 GnuCOBOL 的不同之处列于 [run.rs](../../../../crates/cobaltite-rul
   - 程序返回给另一程序的内容的大小是地址的大小（HRLHLHPDF804）。只适合作为状态的数据项或整数，在被调用的程序中于该语句处结束运行；只适合返回给调用者的，在从该程序开始的运行之前就被拒绝。
   - 状态需要 `COMP-5` 数据项：HRLHLHPDFC06 要求操作系统所期望的类型和用法，没有说明其他类型和用法时系统得到什么。其他数字（包括 `PICTURE` 中有小数位或 `P` 的 `COMP-5` 数据项）、文本、组或数据项的一部分属于 [UCA041](../../unspecified-behaviour.md#已登记的点)：任何程序中的 `STOP RUN` 和最先运行的程序中的 `GOBACK` 都在运行任何内容之前被拒绝。只被调用的程序不受影响。指针在每个级别都被拒绝。应该改写成什么，见[用户指南](../../using/status.md)。
   - `STOP RUN` 的整数之后的 `SIZE` 会被拒绝：只有语法图中有它（HRLHLHPDFC20IMG）。
-- 如果另一程序的头部没有 `RETURNING`，`CALL ... GIVING`（或 `RETURNING`，带或不带 `INTO`）需要一个大小与系统区相同的数据项，并得到系统区的字节。没有 `GIVING` 时，`RETURN-CODE` 得到系统区，如同对该大小的 `COMP-5` 进行 `MOVE`。程序返回时，该数据项的类型和 `USAGE` 必须与对方返回的内容一致：整数或 `RETURN-CODE` 为 `COMP-5`，`ADDRESS OF` 为 `USAGE POINTER`，否则与 `GIVING` 之后的数据项相同。对于数字，只看 `USAGE`。否则运行以错误停止。`COMP-5` 和 `COMP-X` 靠字节顺序区分，因此在高位字节在前的机器上不行。另一程序有 `RETURNING` 时，两个数据项的描述必须相同，与 IBM 一样。
-  - 编译后的程序尚未实现：字符、数据项的一部分、`USAGE POINTER` 的数据项或 `ADDRESS OF` 返回给没有 `GIVING` 的 `CALL`。`run` 和 Java 把它们送入 `RETURN-CODE`；编译后的程序在该处以消息结束。
+- 如果另一程序的头部没有 `RETURNING`，`CALL ... GIVING`（或 `RETURNING`，带或不带 `INTO`）需要一个大小与系统区相同的数据项，并得到系统区的字节。没有 `GIVING` 时，`RETURN-CODE` 得到程序返回的内容，如同对它进行 `MOVE`，不论其 `USAGE` 是什么。程序返回时，该数据项的类型和 `USAGE` 必须与对方返回的内容一致：整数或 `RETURN-CODE` 为 `COMP-5`，`ADDRESS OF` 为 `USAGE POINTER`，否则与 `GIVING` 之后的数据项相同。对于数字，只看 `USAGE`。否则运行以错误停止。`COMP-5` 和 `COMP-X` 靠字节顺序区分，因此在高位字节在前的机器上不行。另一程序有 `RETURNING` 时，两个数据项的描述必须相同，与 IBM 一样。
+  - 返回给没有 `GIVING` 的 `CALL` 的字符必须是一个数字，数据项的一部分、指针或地址的字符也一样。否则运行以错误 163 结束。尚未支持：返回对象引用的程序，Java 会拒绝，因为对象引用在那里没有字节。
+  - `GIVING` 之后的数据项，是 `CALL` 之前下标所指的那一个，不管程序怎样改变下标：ANSI X3.23-1985 4.3.8，第 IV-18 页（[证据](../../../evidence/README.md#subscript-of-returning)）。`run`、编译后的程序和 Java 都如此。如果程序设置了 `LINKAGE SECTION` 中数据项的地址，值放入该数据项在 `CALL` 之后所在的位置。如果程序的头部有 `RETURNING`，该数据项从 `CALL` 起就是头部数据项的存储区（HRLHLHDPF602）：值放入它在 `CALL` 时所在的位置，没有地址时运行在该处结束。Java 尚不支持把这种数据项的 `ADDRESS OF` 作为实参，会拒绝这样的程序。
+  - `GIVING` 或 `RETURNING` 之后可以是数据项的一部分，如 `T(2:4)`：凡可以使用字母数字数据项的地方，都允许引用修改（HRLHLHCLANU045F005）。只设置这一部分，其起始位置按 `CALL` 之前的值。这一部分的大小须与返回的值相同，长度由数据项或表达式给出时，也按 `CALL` 之前的值：大小不同或超出数据项末尾时，运行在该处结束，不进入程序。`INVOKE` 的 `RETURNING` 之后也可以是数据项的一部分（HRLHLHPDF90D），类库的方法也一样，它们返回的内容可以比这一部分短。`INVOKE` 的数据项只确定一次：在类初始化之前，也在类库调用 "hash" 之类的方法之前。IBM 在 `CALL` 和 `INVOKE` 中都不允许使用数据项的一部分（Enterprise COBOL 6.4 Language Reference 第 323 和 364 页），cobc 3.2 在 `CALL` 中也不接受。
 - 程序或方法首部的 `RETURNING` 数据项，用的就是 `CALL` 或 `INVOKE` 的 `RETURNING` 之后的数据项的存储：“the storage for the returning item is allocated in the activating source unit”（HRLHLHDPF602；较旧版本为 HRLHLHPDF307；[证据](../../evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)）。数字和其他数据项都是如此，所有版本都一样：
   - 被调用程序看到该数据项原有的值，第二次调用和递归调用时也是如此。如果它不设置该数据项，值保持不变。
   - 它放入的内容立即生效，用别的名称也能看到：例如同时在 `USING` 之后的同一数据项，或方法使用的对象数据。
@@ -458,6 +461,7 @@ Visual COBOL 和 Enterprise Developer 关于 `JSON GENERATE`（GUID-EA039140，3
 - `JSON-CODE` 没有 102、103、107 和 108，也没有 `JSON-STATUS` 4。因此程序运行时拒绝：JSON 值之后还有文本、一个对象中出现两次同一名字、以及为数组的 JSON 文本。对非数字数据项的 JSON 数字（IBM 将其作为整数移动），以及其名字不在文本中的数据项的 `SUPPRESS`（唯一的例子是有名字的）也会被拒绝。
 - `JSON GENERATE` 在程序运行时拒绝：没有出现次数的表，对此语句页面写 `[]`，而其附录 B 省略该表或写 `null`；什么都不剩的 `SUPPRESS`，3.0 和 4.0 写 `null`，5.0 起写 `{}`；以及字母数字数据项中 ASCII 以外的字符，因为没有页面说明它们从哪个代码页变成 UTF-8。程序运行前拒绝 `COMP-1` 和 `COMP-2`，因为附录 C 给 `COMP-2` 的图形被它自己称为无效，也没有说明 `COMP-1` 如何舍入。`NAME` 中 ASCII 以外的名字出于与字符相同的理由被拒绝。
 - `WITH DETAIL` 与 IBM 一样被拒绝：它写出运行时的消息。
+- 数据名开头的 `#` 在 JSON 中不属于名字（Visual COBOL 11.0 的 AseJ0ppO6JrB4gBS5rE5FA、c5hUvFM3~REdTprn24lLIg），只去掉一个，`XML GENERATE` 也是如此（Su1UnFQnEH6nn8hS27gU_Q）。`NAME` 给出的名字保留它。更早的版本没有提到，这里按同一规则。[对程序的影响](../../using/json-names.md)。
 
 ### Micro Focus 的 XML
 
@@ -1210,6 +1214,7 @@ JVM 翻译目前只读取文件处理器配置文件中的 `WRITETHRU` 和 `CONV
 | `DISPLAY`、`COMP`、`COMP-3`、`COMP-5` 和编辑型数据项 | ✔ |
 | Micro Focus 的 `BINARY (n)`、`COMP-5 (n)` 等，占 n 个字节，使用 `IBMCOMP` 时占下一个字的字节数（2、4、8 或 16） | ◐ 字节能容纳 PICTURE 的所有值时，与其他二进制数据项相同；字节更少时，没有哪一页说明放不下的数会怎样（HRLHLHPDF40Q） |
 | Micro Focus 带表达式的 78 级常量 | ◐ 整数，从左到右计算，使用 `LEVEL78-PREC` 时按算术表达式的次序（[options.md](options.md#level78-prec)）；11.0 起还有 `**`、`B-AND`、`B-OR` 和 `B-XOR`，但没有 `B-NOT`；不带 `OCCURS` 的数据项或字面量的 `LENGTH OF` 和 `SIZE OF`（常量之后的 `PICTURE` 需要它时也计算，如 `PIC X(L)`，前提是该数据项在那里已完整；测试 `length_of_an_item_in_a_picture_hrlhlhpdf40r`），以及 `LINKAGE SECTION` 中或 `EXTERNAL` 记录中数据项的 `NEXT` 和 `START OF`，此时从其 01 级数据项起算（HRLHLHPDF40R、HRLHLHEXAM0B）。其他情况从 `DATA DIVISION` 的起点起算，而其记录位于何处没有说明，所以只计算同一记录中两个这样的偏移之差，如 `NEXT - START OF R`（记录本身的布局是确定的；Personal COBOL 1.1 的 `widget.cbl`）；带 `OCCURS` 的数据项的 `LENGTH OF` 是否为一次出现的长度也没有说明。这些在使用常量的地方（也包括 PICTURE、OCCURS 或 VALUE 子句）作为登记表的点 UDT047 和 UDT048 被拒绝（测试 `constants_with_offsets_outside_linkage_and_lengths_of_tables_are_points_udt047_udt048_hrlhlhpdf40r`）。`DATE-COMPILED` 是编译开始的日期，格式为 YYYYMMDD（5.0 至 11.0 的 HRLHLHPDF40R）：这里是分析的日期，`run`、`java` 和编译器都先做分析；设置了环境变量 `SOURCE_DATE_EPOCH`（自 1970 年起的秒数，UTC）时为其日期；索引缓存以该日期作为使用它的单元的键的一部分（测试 `date_compiled_in_a_constant_hrlhlhpdf40r`）；3.0、4.0 和 2.3 Update 2 的页面没有它，所以严格模式在 5.0 之前报告它（测试 `micro_focus_date_compiled_in_a_constant_from_5_0_hrlhlhpdf40r`） |
+| Micro Focus 算术表达式中的 `B-AND`、`B-OR`、`B-XOR`、`B-EXOR` 和 `B-NOT` | ◐ 操作数为不带符号、不超过 8 字节的 `COMP-5` 和 `COMP-X` 数据项以及数字字面量；其他操作数被拒绝，因为页面不允许，或没有页面说明其各位（[指南](../../using/bitwise.md)）；使用 `ARITHMETIC"OSVS"` 时拒绝 |
 | `COMP-1`、`COMP-2` | ✔，但不能用于函数需要整数之处，不能与 `REMAINDER` 一起使用，对 GnuCOBOL 也不能与 `ROUNDED` 一起使用 |
 | 国家字符数据项、`PIC N` | ◐ 只对 IBM，参见[上文](#执行程序)；对 Micro Focus 拒绝并给出理由，参见[那里](national-dbcs.md#micro-focus-的国家字符和-dbcs-数据项)；其他方言拒绝并说出所需的选项或说明没有这种数据项，参见[那里](#其他方言的国家字符和-dbcs-数据项) |
 | DBCS 数据项、`PIC G` | ◐ 对 IBM 只限不依赖于其代码页的内容；对 Micro Focus 在指令 `DBCS` 下按源程序的代码页（Shift_JIS 或 EUC-JP）执行，拒绝的内容见[那里](national-dbcs.md#micro-focus-的国家字符和-dbcs-数据项) |

@@ -31,12 +31,15 @@ pub struct Characters {
     pub dbcs_space: bool,
     /// A directive has turned DBSPACE on or off, so that it is no longer the default.
     pub dbcs_space_given: bool,
+    /// The characters are to be written back, as the formatter does, so none is taken away: a character x"00"
+    /// stays before the one which it escapes, and a double-byte space stays one. What ends the source ends it.
+    pub as_written: bool,
 }
 
 /// The characters as they are.
 impl Default for Characters {
     fn default() -> Characters {
-        Characters { ends_at_1a: Some(false), null_escapes: false, tabs: Tabs::default(), converts_spaces: false, dbcs_space: true, dbcs_space_given: false }
+        Characters { ends_at_1a: Some(false), null_escapes: false, tabs: Tabs::default(), converts_spaces: false, dbcs_space: true, dbcs_space_given: false, as_written: false }
     }
 }
 
@@ -51,7 +54,7 @@ impl Characters {
     /// spaces it becomes there, so it is refused where that number matters ([`crate::sources::ProgramArea::problems`], T0218). Everywhere in
     /// the source, as the pages make no exception.
     pub fn splits_spaces(self) -> bool {
-        self.converts_spaces && !self.dbcs_space
+        self.converts_spaces && !self.dbcs_space && !self.as_written
     }
 }
 
@@ -182,6 +185,10 @@ impl SourceCharacters {
             let mut i = 0;
             while i < text.len() {
                 match text[i] {
+                    '\0' if characters.null_escapes && characters.as_written => {
+                        i += 2;
+                        continue;
+                    }
                     '\0' if characters.null_escapes => {
                         let problem = match text.get(i + 1) {
                             None => Some("the end of a line"),
@@ -222,9 +229,14 @@ impl SourceCharacters {
                 }
                 i += 1;
             }
+            // Of a line with nothing but a NUL character nothing is left: it is an empty line, which has only its end.
+            let rest_of = |t: &TokenRef| match left_out.is_empty() {
+                true => Some(t.clone()),
+                false => tokens::without(t, &left_out),
+            };
             let Some(end) = end else {
-                let read = Data::Token(tabs(if left_out.is_empty() { t.clone() } else { tokens::without(t, &left_out) }));
-                return Some(Self::mark_kept_spaces(characters, in_utf8, read));
+                let Some(rest) = rest_of(t) else { continue };
+                return Some(Self::mark_kept_spaces(characters, in_utf8, Data::Token(tabs(rest))));
             };
             // The rest of the file is not there, but for the end of this line.
             self.ended = Some(file);
@@ -232,9 +244,8 @@ impl SourceCharacters {
             if end == 0 {
                 continue;
             }
-            let head = tokens::subtoken(t, 0, end);
-            let read = Data::Token(tabs(if left_out.is_empty() { head } else { tokens::without(&head, &left_out) }));
-            return Some(Self::mark_kept_spaces(characters, in_utf8, read));
+            let Some(rest) = rest_of(&tokens::subtoken(t, 0, end)) else { continue };
+            return Some(Self::mark_kept_spaces(characters, in_utf8, Data::Token(tabs(rest))));
         }
     }
 }

@@ -2,7 +2,7 @@
 id: T0959
 title: Graph - paths of XML PARSE procedures and HANDLE CONDITION are missing
 short: 图：XML PARSE、HANDLE CONDITION 路径
-state: review
+state: blocked
 priority: high
 size: M
 estimate_h: 3
@@ -12,9 +12,9 @@ branch: t0959-handler-paths
 depends: [T0923]
 updated: 2026-12-29
 claims: [crates/cobaltite-graph, crates/cobaltite-semantics/src/flow.rs]
-progress: 95
+progress: 90
 commits: [6686d7c16, 9c4a04ec5, c38a699ba]
-actual_min: 95
+actual_min: 106
 batch: 294
 ---
 
@@ -73,10 +73,16 @@ APR = CICS TS 5.3 Application Programming Reference SC34-7402-00, APG = Applicat
 - 2026-12-29 06:44 runtime-engineer: c38a699ba alone: 417 tests of semantics, graph --lib, lint flow, cli graph, graph_cases, flow_trace green. Precheck of the tip with T0977 and T0978 against 9c4a04ec5 ok, then only DFL-437 corrected
 
 - 2026-12-29 06:45 runtime-engineer: docs/using/lint.md (en, zh, ja), row DAT002: the value left for the next event of XML PARSE. Uncommitted in the worktree, goes in with the findings of the review; docs tests not run
+- 2026-12-29 06:57 runtime-engineer: the seven points of review 2 written, uncommitted, NOT built and not tested (no machine): DSIDERR as FILENOTFOUND, INVTSREQ, `handle-condition`; `pointer` (T0977); `option` and `refused_options` on the Program (T0978); RESP no label; EOC of RECEIVE; FDCLEAR and REWRITE in docs/evidence/micro-focus.md; DFL-451 to 461, one new test in graph.rs. To run: semantics, graph --lib, lint, rules design_cases/manual_pages/docs_contents, cli graph, graph_cases, flow_trace, analyze_output; then commit, precheck
+
+- 2026-12-29 06:56 runtime-engineer: waits for a machine (13th). To do with it too: check and lint on programs with a refused FDCLEAR and with a dereference of unknown storage, before and after; changes of remarks go into docs/using/lint.md (en, zh, ja)
+- 2026-12-29 08:59 runtime-engineer: patches for batch 294, in this order, on koopa-rs-join-graph-294 (tree 6fc4db1ff) with t0914.patch: ~/.cobaltite/patches/batch294/t0959.patch, t0977.patch, t0978.patch. Applied one after the other to a copy: ok; NOT built. All seven points of review 2 found in the code. Rows DFL-401 to 403 are now 462 to 464 (T0879 has 385 to 403); format 23, rows in the table "22 | 23" (en, zh, ja). By hand: graph/src/lib.rs, semantics/src/uses.rs, cli tests graph.rs, with_data.rs, expected.tsv, design/dataflow.md, cases/dataflow.tsv, graph-export README, arcadedb, speed, units (three languages), using/lint.md (DAT002, with the sentence of T0914), evidence/micro-focus.md. Check and lint on refused FDCLEAR and unknown dereferences still to do on a machine
 
 ## Time
 - 2026-12-29 05:10 → 06:14 runtime-engineer (64 min, some of it T0888)
 - 2026-12-29 06:14 → 2026-12-29 06:44 runtime-engineer (with T0977 and T0978)
+- 2026-12-29 06:46 → 2026-12-29 06:57 runtime-engineer (review 2, with T0977 and T0978)
+- 2026-12-29 08:54 → 2026-12-29 08:59 runtime-engineer (patches, with T0977 and T0978)
 
 ## Result
 
@@ -101,3 +107,68 @@ Time: 64 minutes, part of it T0888; progress 100 %
 Open: (1) no test for `check`/`lint` with the XML PARSE way back. (2) Possible defect in `run`, only read, not run: after HANDLE ABEND CANCEL, RESET should reactivate the exit (SC34-7402-00, p. 315), but crates/cobaltite-description/src/cics/exec/control.rs forgets it at CANCEL.
 Needs: a task for Open (2), and your decision whether (1) belongs to this review. T0977 and T0978 are not started; send me a message to begin.
 Details: /home/demo/Workspaces/koopa-rs/.claude/ledger/tasks/T0959-graph-handler-paths.md; my folder on i-02ce7c4a7bf3fb690 is cleaned.
+
+## Review 2 (RETURN)
+
+**RETURN**: t0959-handler-paths, tip 38ecfff2d (c38a699ba, 1449e1964, 38ecfff2d). 4 must-fix, 3 minor.
+
+"Run" below means the older `target/debug/cobaltite` of the main checkout. I use it only where the branch leaves that code unchanged, or to show the behaviour before the branch. Everything else is by reading.
+
+Must fix
+
+1. **A path is lost without `unknown` when HANDLE CONDITION names a condition that is in no row of the table.**
+   - Place: `crates/cobaltite-graph/src/handles.rs`, `Handles::labels` (`can_have`, `is_open`), and `cics_conditions.tsv`.
+   - Input: `HANDLE CONDITION DSIDERR(P8)`, then `READ FILE('F') …`.
+   - Evidence: SC33-0512-1 (CICS/MVS 2.1.2, allowed where CICS TS is silent) says at READ, WRITE, DELETE and others "DSIDERR is equivalent" to FILENOTFOUND. SC34-7402-00 and SC34-7401-00 do not have the name.
+   - Result: no command has an edge to P8, and HANDLE has no `unknown`, because `handle-label` only looks at whether the paragraph exists. The older binary gives `cics:DSIDERR` from the HANDLE (run), so this is a regression.
+   - With `ERROR(P9)` as well, the READ goes to P9 for FILENOTFOUND, which is the wrong label.
+   - INVTSREQ (RETRIEVE in the same 1991 manual) is lost the same way.
+   - Fix: treat DSIDERR as FILENOTFOUND. A name that no row has must be possible at any command, or be told as `unknown`. Add rows for both.
+
+2. **The pointer of `DATA(1:n) AT P1` with an untyped pointer is still wrong (T0977).**
+   - Place: `crates/cobaltite-semantics/src/resolve.rs`, `pointer_dereference`. It returns before a `Dereference` is pushed, so the new code in `uses.rs` `visit` never sees the pointer.
+   - Input: `01 P1 POINTER.` … `MOVE 'X' TO DATA(1:4) AT P1`. The page allows this form ("must be typed unless used with the DATA keyword").
+   - Result (run; the branch does not change this path): the statement has `write` on P1 and no `read`. That false write is in the definitions which reach the next read of P1. There is no `unknown`, and `errors` in the manifest is `[]`.
+   - Same cause: with the TYPEDEF in the containing program, `P1::F1` in the contained one gives no read of P1 and no `unknown` (run). My sample also had GLOBAL beside TYPEDEF, which `check` reports.
+   - `check` refuses both forms, but the graph exports them without a word. The docs in three languages say that the pointer is `read` "also where the storage at its address is written".
+   - DFL-427 to 430 use typed pointers only.
+
+3. **FDCLEAR that is refused as an option disappears from the graph (T0978).**
+   - Place: `crates/cobaltite-semantics/src/uses.rs`, `file_of`. It asks only `settings.clears_after_write`.
+   - Input: the example of HRCDRHCDIR35 itself, `$set fdclear` before `select file-2` and `$set nofdclear` after it. Also `FDCLEAR"2"` and `FDCLEAR"3"`.
+   - `check` says "not supported: the option fdclear, which is not before the first program" (run). The manifest has `errors: []` and no `unknown` (run).
+   - By reading, a refused option is not applied, so the clearing WRITE of file-2 is missing and the old value reaches later reads.
+   - Fix: tell it as `unknown`, or let the WRITE be one that may clear. Add a row for each of the three forms.
+
+4. **False `handle-label` when a HANDLE has RESP or RESP2.**
+   - Place: `crates/cobaltite-graph/src/cics.rs`, `unknowns`. Every option with a value except PROGRAM is taken for a label.
+   - Input: `HANDLE ABEND LABEL(P8) RESP(R)`, where P8 exists.
+   - Result: `unknown: ["abend", "handle-label"]`. By the docs that means a paragraph is missing, which is not true.
+   - Fix: skip RESP and RESP2. Add a row.
+
+Minor
+
+5. **`cics_conditions.tsv`, RECEIVE: `EOC` needs brackets.** SC34-7402-00 pp. 500 and 511 both say "Default action: ignore the condition". As it stands, EOC alone can cause an edge to ERROR when the program names all the other conditions. `conditions_which_do_not_end_the_task` checks EOC only for RECEIVE MAP.
+
+6. **`docs/ai/graph-export/README.md` (en, zh, ja), the FDCLEAR line, leaves out SAME AREA without RECORD.** There the WRITE only may clear, and both values reach the read (DFL-433). The text reads as if it always clears.
+
+7. **DFL-434 (REWRITE does not clear) cites HRCDRHCDIR35, which does not say so.** The page says "書き込み操作のたびに" (at each write operation) and does not name REWRITE. The graph agrees with `run`, but the expected value is our reading. Say that in the row, or record the search.
+
+Checked, nothing wrong found
+
+- **First return:** I checked the five points as the task log lists them, since the file has no text of the reasons. Four are done: comments in commands, facts handed on by a program check, unreached code independent of order, edges computed once. The fifth, XCTL, default actions and the new `unknown` values, is done except for findings 4 and 5.
+- **Table:** compared by script with all 298 `Conditions:` lines of the PDF. No condition of the book is missing. Of the default actions that the script could read, only EOC of RECEIVE differs. Many sections state no default action in a form it could read.
+- **HANDLE:** PUSH and POP, CANCEL and RESET, RESP and NOHANDLE, HANDLE AID.
+- **XML PARSE:** way back with `loop`, THRU, a procedure which never returns.
+- **FDCLEAR:** set before the program, WRITE FROM, SAME RECORD AREA.
+- **Rows:** DFL-401 to 450 all have a program and lines in `expected.tsv`.
+- **Docs:** en, zh and ja say the same, with conclusions only; format 22 is described in all three.
+- I built nothing and did not run the tests of the branch.
+
+Lines for `cases.md`
+
+- A table of names taken from one manual: what happens to a name which no row has (older synonyms such as DSIDERR)? It must not count as "cannot happen".
+- An analysis which relies on what the resolver or the options accept: try each form that `check` refuses. The graph still exports it, so it needs `unknown`.
+- Code that takes every option with a value as one kind (label, file, item): try it with RESP and RESP2.
+- A directive which counts from its place on: try it between the SELECT clauses, as on its page.
+- 2026-12-29 07:07 pm: T0879 (ccad0fab3) has the rows DFL-385 to 403: yours from 401 on move up by three or more in the merge.

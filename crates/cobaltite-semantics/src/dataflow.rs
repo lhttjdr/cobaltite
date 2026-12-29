@@ -956,7 +956,7 @@ pub fn has_literal_text(s: &Rc<Tree>) -> bool {
 }
 
 /// The literal text of a PREPARE or EXECUTE IMMEDIATE statement.
-fn literal_text(s: &Rc<Tree>) -> Option<String> {
+pub(crate) fn literal_text(s: &Rc<Tree>) -> Option<String> {
     let mut from = s.children().into_iter().filter(|c| !c.is_node() || !["identifier", "prepareInto"].iter().any(|n| c.is_node_named(n)));
     // After FROM or IMMEDIATE; an expression has more than that one part.
     from.by_ref().find(|c| c.token().is_some_and(|t| matches!(t.text().to_uppercase().as_str(), "FROM" | "IMMEDIATE")));

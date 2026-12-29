@@ -18,6 +18,7 @@ pub mod communication;
 mod described;
 pub mod dli;
 mod levels;
+pub mod library;
 mod meta;
 pub mod markup;
 pub mod mq;
@@ -104,6 +105,8 @@ pub struct Ctx {
     is_checked: bool,
     zero_power: bool,
     outcome: Outcome,
+    /// See `Condition::AreaKept` of cobaltite-ir.
+    is_area_kept: bool,
     position: u32,
     /// The source of a MOVE, copied, and its description and name.
     moved: Vec<u8>,
@@ -292,6 +295,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         is_checked: false,
         zero_power: false,
         outcome: Outcome::Succeeded,
+        is_area_kept: false,
         position: u32::MAX,
         moved: Vec::new(),
         moved_from: (0, 0, 0),
@@ -363,11 +367,12 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         console: (io::stdin().is_terminal() && io::stdout().is_terminal()).then(cobaltite_console::Console::default),
     };
     let mut ctx = Box::new(ctx);
+    ctx.check_communication();
     ctx.needs_description();
     ctx.switches = ctx.first_switches();
     ctx.debugging = ctx.first_debugging(debugging);
     ctx.started = ctx.time_now().ok();
-    ctx.check_communication();
+    ctx.refuse_routines();
     ctx.load(0);
     Box::into_raw(ctx)
 }
@@ -396,7 +401,7 @@ fn end_before(text: &str) -> ! {
 
 impl Ctx {
     /// The program whose statement is executed: each function of a program has its PERFORMs until it comes back.
-    fn running(&self) -> usize {
+    pub(crate) fn running(&self) -> usize {
         self.stacks.last().map_or(0, |&s| unsafe { (*s).program as usize })
     }
 
@@ -524,6 +529,17 @@ pub unsafe extern "C" fn cbl_fail(ctx: *mut Ctx, text: u32) -> ! {
     ctx.fail(&text)
 }
 
+/// What stands in a text for a number which is only known when the program is executed, see [`cbl_fail_number`].
+pub const NUMBER_MARK: &str = "\u{1}";
+
+/// Ends the run with one of [`Meta::texts`], in which [`NUMBER_MARK`] stands for `n`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_fail_number(ctx: *mut Ctx, text: u32, n: u64) -> ! {
+    let ctx = &mut *ctx;
+    let text = ctx.text(text).replace(NUMBER_MARK, &n.to_string());
+    ctx.fail(&text)
+}
+
 /// Ends the run with the RETURN-CODE in this item, as STOP RUN or the end of the first program.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len: u64) -> ! {
@@ -562,7 +578,8 @@ pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len:
         ctx.exit(3);
     }
     ctx.done_for_runner();
-    ctx.exit(code as u8 as i32)
+    // All of the number: Windows takes it, UNIX keeps the low 8 bits.
+    ctx.exit(code)
 }
 
 // -- numbers ------------------------------------------------------------------
@@ -822,6 +839,12 @@ pub unsafe extern "C" fn cbl_outcome(ctx: *mut Ctx) -> u32 {
         Outcome::Failed => 1,
         Outcome::Error => 2,
     }
+}
+
+/// [MF] Whether the last WRITE left the record area as it is, so that FDCLEAR does not clear it.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_area_kept(ctx: *mut Ctx) -> bool {
+    (*ctx).is_area_kept
 }
 
 #[no_mangle]
@@ -1571,6 +1594,7 @@ impl Ctx {
             Ending::Error => Outcome::Error,
         };
         self.declared = done.declared;
+        self.is_area_kept = files::leaves_record_area(status);
         let (at, _) = self.reached(Some(areas), areas.status, 2, &areas.status_reach);
         if !at.is_null() {
             self.undefined.defines(at, 2);
@@ -1871,10 +1895,17 @@ pub const NO_ADVANCING: u32 = 0;
 pub const LINES: u32 = 1;
 pub const PAGE: u32 = 2;
 
+/// `PlainWrite` of cobaltite-ir for [`cbl_write_begin`].
+pub const PLAIN_WRITTEN: u32 = 0;
+pub const PLAIN_POINT: u32 = 1;
+pub const PLAIN_REFUSED: u32 = 2;
+
 /// The start of WRITE: its ADVANCING, with `lines` a decimal for ADVANCING lines. The program
-/// then works out the LINAGE of the file, if it has one, and calls [`cbl_write`].
+/// then works out the LINAGE of the file, if it has one, and calls [`cbl_write`]. `plain`: what it does without
+/// ADVANCING to an EXTERNAL file which another program writes with it, one of [`PLAIN_WRITTEN`] and those after it, as
+/// `program` describes the file.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_write_begin(ctx: *mut Ctx, file: u32, advance: u32, lines: u32, before: bool) {
+pub unsafe extern "C" fn cbl_write_begin(ctx: *mut Ctx, file: u32, advance: u32, lines: u32, before: bool, plain: u32, program: u32) {
     let ctx = &mut *ctx;
     let advance = match advance {
         NO_ADVANCING => None,
@@ -1884,10 +1915,19 @@ pub unsafe extern "C" fn cbl_write_begin(ctx: *mut Ctx, file: u32, advance: u32,
             None => ctx.fail("the number of lines to advance is not valid"),
         },
     };
-    let f = &ctx.meta.files[file as usize];
-    let is_print = f.shape.organization == Organization::Print;
     // For IBM the first byte could then be one which tells how to advance.
-    ctx.check_print(file, "writing without ADVANCING to", is_print || f.shape.rules.writes_without_line);
+    let refused = match plain {
+        PLAIN_POINT if ctx.meta.files[file as usize].shape.organization == Organization::Print => {
+            let policy = &ctx.meta.programs[program as usize].unspecified;
+            cobaltite_rules::unspecified::registry().decide("UFI052", policy).noted().err()
+        }
+        _ => None,
+    };
+    if let Some(r) = refused {
+        let text = r.with(&files::print_only_text("writing without ADVANCING to", &ctx.meta.files[file as usize].name));
+        ctx.fail(&text);
+    }
+    ctx.check_print(file, "writing without ADVANCING to", plain != PLAIN_REFUSED);
     ctx.advance = advance.map(|a| (a, before));
 }
 

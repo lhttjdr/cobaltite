@@ -2,7 +2,7 @@
 id: T0885
 title: CALL - valid code refused: parameters in WORKING-STORAGE, COMMON programs, PROGRAM-ID AS, ADDRESS OF, OMITTED, ENTRY
 short: CALL 正确写法被拒绝
-state: running
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0885-call-refused
@@ -11,10 +11,10 @@ depends: [T0869]
 claims: [PROCEDURE DIVISION USING, finding of programs, CALL arguments ADDRESS OF and OMITTED, SET TO ENTRY]
 size: L
 estimate_h: 4
-actual_min: 263
-progress: 100
+actual_min: 314
+progress: 95
 started: 2026-12-29 01:20
-updated: 2026-12-29 06:10
+updated: 2026-12-29 07:04
 ---
 
 ## Brief
@@ -33,6 +33,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 01:20 → 02:43 runtime-engineer (83 min)
 - 2026-12-29 03:09 → 04:37 runtime-engineer (88 min)
 - 2026-12-29 04:38 → 06:10 runtime-engineer (92 min)
+- 2026-12-29 06:12 → 06:51 runtime-engineer (39 min)
 
 ## Log
 - 2026-12-29 01:20 runtime-engineer: started
@@ -54,6 +55,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 05:28 runtime-engineer: batch292 merged (rows CALLS-378 to 385), the four points of the review and the small ones in 1115d9c97. 1: Java knows what an entryCallback can call; the same root in a method which cancels the program that sent it the message (row 389). 2: docs/using/program-names.md in three languages, each example and row tested. 3: `refused_calls` refuses a name of several programs in CALL, CANCEL and SET TO ENTRY with a literal; a name in an item stops the run there (row 392). 4: row 394, test in cics.rs.
 - 2026-12-29 05:30 runtime-engineer: the finished batch292 (94d0b1adb) is merged on top; it adds a run rule too, so 71 in tests/files.rs and in semantic-rules.md, and `files.into-with-varying` was missing in the list of rules the probe does not measure. i-08c0835d41f384824 has a load of 200 to 350, so the tests of compiled programs take long.
 - 2026-12-29 06:10 runtime-engineer: precheck of 6408a0c6c against 94d0b1adb ok; in review.
+- 2026-12-29 07:04 runtime-engineer: points 1 to 6 of review 3 written without a machine, uncommitted and never compiled; needs a machine (see "Fourth round").
 
 ## Result
 
@@ -126,11 +128,87 @@ Needs: review of T0885, then start me on T0886.
 
 ## Third round (points of review 2)
 
-Written, not compiled, not tested, not committed: the worktree has the merge of main (bdf588081) in progress, staged, and the corrections unstaged on top. Copy of the corrections: `git stash` 62d3cea76.
-Tests to run: /tmp/claude-1000/s/124976812947/scratchpad/t0885c/tests.sh, then precheck.
+Commits: a2cde51ea merge of main (70eb14635), b7c16292f corrections.
+
+Tests, all green:
+- On the committed files: call_cases, json, guide_program_names and all of cobaltite-java.
+- Before the last corrections (Java, its tests and rows 410 and 411 only): check_for, calls, all of cobaltite-rules and cobaltite-semantics.
+- precheck of b7c16292f against main: commit, text, check, clippy and rules ok. Its last step, tests, had no result when the machine ended (06:51).
+
+Not reached: that last step; compile and graph of the CLI, cobaltite-ir, cobaltite-interp; golden, NIST.
+
+Found by the tests and corrected:
+- calls-399: an INITIAL program that an entryCallback enters kept its data in Java. It starts anew now, also a contained one (rows 410, 411).
+- `test --java` did not compile: Cobol.java used CobolSql. The code is in Cobol.java now.
 
 1. Java CANCEL: a program marks itself while it is executed (`Cobol.entered`, `left`, `isActive`; `marks_active` in procedures.rs), and `cancel_one` asks in the run. `can_be_active` only selects which programs mark themselves. Nothing is refused in the translation any more: rows 032, 033, 388, 389 are `yes` for Java. IBM: CANCEL of the main program does nothing, as with run. Rows 395 to 402.
 2. Same name without AS: the run ends at the CALL, CANCEL or SET, as on main (`shared_names`, `is_shared_by_as` in cobaltite-ir). `check --for run,compile` warns: ID run.program.shared-name, kind not-executable, severity warning, page HRLHLHCLANU008, HRLHLHPDF902 for entry points. Rows 403 to 409. Guide, json.md, compatibility README (en, zh, ja), java.md, design/calls.md changed. HRLHLHCLANU008 in the guide and in rows 390 to 393, reason in 393.
 3. "there are several entry points": rows 408 (CALL) and 409 (SET TO ENTRY), and check_for.rs.
 
 The binary of main gives the expected output for the `run` side of rows 395 to 409; 409 stops there with another message, as main does not look for entry points in SET.
+
+## Review 3 (RETURN)
+
+T0885 third review (a2cde51ea, b7c16292f): **RETURN**, 3 must-fix, 3 minor.
+Basis: I read the code. "On main" below means a run of the older binary in the main checkout. The branch itself was not run.
+The ledger's "Review 2" section holds the author's report, not that review's findings, so I took its points from "Third round".
+
+**Must fix**
+
+1. **Two copies of one program that has AS are refused before the run.** This is the case the commit wants to leave to the run.
+   - Place: `crates/cobaltite-ir/src/programs.rs`, `is_shared_by_as`, used by `refused_calls` in `conventions.rs`.
+   - Input (MF): `PROGRAM-ID. DATEUTIL AS "DU".` twice, and `IF F = "Y" CALL "DU"` that is never reached.
+   - Main shows `a b`, exit 0. On the branch, "DU" finds nothing without AS, so the clash counts as made by AS and the run is refused.
+   - `CALL "DATEUTIL"` for the same two copies only warns.
+   - The guide's table and section only cover `S2 AS "EXTY"` beside a program `EXTY`. No row has this case.
+   - Fix: treat it as a shared name without AS, or tell it in the guide in en, zh and ja. Either way add a row.
+
+2. **The new warning gives a wrong reason for contained programs.**
+   - Place: `apps/cobaltite-cli/src/refusals.rs`, `shared_names`, the `why` text.
+   - Input: M contains two programs S and has `CALL "S"`. Main's run stops with "there are several programs S".
+   - The branch's check will say "two programs of a run which are not in others cannot have the same name (HRLHLHCLANU008)". Both S are in M.
+   - The page for this case is HRLHLHPDFX02: a contained program must not have the name of any other program contained in the same compilation unit.
+   - No row and no `check_for` test has this case.
+
+3. **Java does not stop at the statement; it refuses the translation.** Your criterion "in all three ways, with the same message" is not met.
+   - Places: `crates/cobaltite-java/src/calls.rs:132` for programs; `Err(text) => return self.no(text)` in the CALL code and in `program_address` for entry points.
+   - Rows CALLS-403 to 409 all have `no` for Java. 403 and 407 end with status 0 in run and compiled.
+   - Main's `java` refuses two programs of one name too, so for programs this is not a regression.
+   - The docs do not say so. `docs/using/program-names.md` (en, zh, ja) names Java only for the AS case. Its text without AS, "treated in the same way" for ENTRY, the compatibility README and `design/calls.md` ("In the run…") read as if they held for Java.
+   - Fix: throw at the statement, or decide "not yet" and write it in those places.
+
+**Minor**
+
+4. **Shared names without AS are tested only with literals and separate programs.** There is no row for CALL, CANCEL or SET by identifier (392 is with AS), nor for contained or COMMON namesakes. By reading, run and compiled share `find_program` and stop there; main's run does so for `CALL N`.
+5. **`crates/cobaltite-semantics/src/ids.rs:153`:** `RUN_SHARED_NAME` stands under "Of run and test only", but only `check --for` gives it.
+6. **State of rows 403 to 409:** `ok` with `no` for Java follows `design/README.md` and 58 rows in total, but `cases.md` calls that a defect. The PM should settle which one holds.
+
+**In order**
+- **Review 2, point 1 (CANCEL in Java):** done. A program marks itself in `run` and `enterAt`, and `finally` removes the mark; recursion is counted. The message is the interpreter's. Rows 032, 033, 388, 389 and 395 to 402 fit the code.
+- **Point 2 (names without AS):** done for run and compiled, except findings 1 and 2. **Point 3 (several entry points):** done, rows 408 and 409 and `check_for.rs`.
+- **Merge:** only the three `docs/README.md` files conflicted, and both sides' lines are there. The `fn` lists of the 49 Rust files that differ between the merge and either parent are complete, except `is_common` in `prototypes/called_as.rs`. Only main's side has it, and that file was not changed on both sides, so the branch had removed it before.
+- **INITIAL program entered by an entryCallback:** rows 410 and 411 would show other output without the correction (`12`; a second OPEN of an open file).
+- **`test --java`:** no new test, but the existing `--java` runs in `tests/json.rs` compile `Cobol.java` and fail without the correction. The `CobolSql` reference was the branch's own; main has none.
+- **Pages:** I read HRLHLHCLANU008, HRLHLHPDFX02, HRLHLHPDF902 and p. 355 of the IBM 6.4 Language Reference. They support rows 402 to 404, 407, 408, 410 and 411. I did not reread HRLHLHPDF805 or HRLHLHPDFC03.
+- **Docs:** the changed passages say the same in en, zh and ja. The guide has who, old, new and what to do, except for findings 1 and 3.
+- **A program found as a file:** a short search for a lookup by file name in run found none, so I checked only several source files given together.
+
+**For cases.md (Common)**
+- A clash of names: also two copies of the same program with the same AS name, called by each of its names, reached and not reached.
+- A message that gives a reason: try it on contained programs too; the rule for separate programs has another page than the one for contained programs.
+- "The run stops there" in a guide: say for Java too whether it is the run or the translation.
+
+My test programs are in `/tmp/claude-1000/s/124976812947/scratchpad/t0885-r3/` (`du.cbl`, `dup-in.cbl`, `dupitem.cbl`). I first wrote two work files, `p` and `files`, into the shared scratchpad root and then moved them there. If another agent had files of those names, they were overwritten.
+
+## Fourth round (points of review 3)
+
+Uncommitted in the worktree, on top of b7c16292f. Not compiled, not tested.
+
+1. `is_shared_by_as`: copies with the same name after AS and the same own name share it without AS. Rows 412 to 415; 416 is a third program with the name after AS, still refused before the run.
+2. `SharedName::is_contained`; the warning names HRLHLHPDFX02 for contained programs, HRLHLHCLANU008 for separate ones (`check_for.rs`).
+3. Java throws at the statement: `lookup`, `ends_here`, `may_end_here`, `case_of_several`, `names_shared` in `calls.rs`; also WHENEVER DO CALL and entryCallback. It uses `programs_named` of the runtime, like run. Still refused in the translation: what run refuses before the run (by AS), and classes or methods with the same name.
+4. Rows 417 to 436: contained, COMMON and separate namesakes and entry points; CALL, CANCEL and SET by literal and by item; ON EXCEPTION; IBM modules.
+5. `RUN_SHARED_NAME` stands under "Of check --for only", and in the same order in json.md (en, zh, ja).
+6. Rows 392, 393 and 403 to 409 have `yes` for Java. 390, 391 and 416 keep `no`: refused before the run in all three.
+
+To run: check, clippy; call_cases, check_for, json, guide_program_names; all of cobaltite-java, cobaltite-interp, cobaltite-ir, cobaltite-runtime, cobaltite-semantics; compile and graph of the CLI; precheck.

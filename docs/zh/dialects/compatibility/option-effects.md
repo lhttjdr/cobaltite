@@ -59,7 +59,7 @@
     - `"BS2000"` 和 `"BS2000-OFFLOAD"`：因 `NOANS85`、`BS2000`、`ISO2002`、与 `FLAG"BS2000"` 同用的 `FLAGAS"S"` 以及 `SWITCH-TYPE"3"` 或 `"2"`。
     - `"SAA1"` 和 `"SAA2"`：因 `COMS85`、`FLAGCD"W"`、`NESTCALL`、`NOCOBOLDIR` 和 `ODOOSVS`（`"SAA1"` 还因 `NOANS85`）。
     - `NESTCALL`、`NOCOBOLDIR` 和 `SWITCH-TYPE"2"` 被拒绝但没有理由，也未调查，因为它们都只与有拒绝理由的指令（`ODOOSVS`、`BS2000`）一起出现。
-- Micro Focus 的 `FDCLEAR`（HRCDRHCDIR35）：在程序之前设定时，`FDCLEAR` 或 `FDCLEAR"1"` 在每次 `WRITE` 之后用 `DEFAULTBYTE` 的字节填满文件的记录区，`SAME RECORD AREA` 中的文件除外，页面把它们排除在外。`FDCLEAR"2"` 还在第一次 `OPEN` 之后清空记录区，它被拒绝，因为页面没有说明那是文件的第一次 `OPEN` 还是运行中的第一次；`FDCLEAR"3"` 也被拒绝，因为页面没有说明哪些文件是打印文件。这里的副本中只有 Visual COBOL 11.0 有带数字的这一页；Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1（cyadir）的 `FDCLEAR` 没有数字，也没有别的页面说明什么是打印文件：`ASSIGN-PRINTER`（HRCDRHCDIR1E）和 `FILETYPE"11"` 的大型机打印文件（HRCDRHCDIR37，Object COBOL 4.1 的 fhexfh）都没有说就是它所指的。
+- Micro Focus 的 `FDCLEAR`（HRCDRHCDIR35）：在程序之前设定时，`FDCLEAR` 或 `FDCLEAR"1"` 在每次 `WRITE` 之后用 `DEFAULTBYTE` 的字节填满文件的记录区，`SAME RECORD AREA` 中的文件除外，页面把它们排除在外。键无效或超出顺序文件边界（状态 34）的 `WRITE` 不改变记录区（HRLHLHPDFC0E）。其他失败（例如 48 和 9/007）会清空它，这是我们的理解：没有页面提到这些情况。`FDCLEAR"2"` 还在第一次 `OPEN` 之后清空记录区，它被拒绝，因为页面没有说明那是文件的第一次 `OPEN` 还是运行中的第一次；`FDCLEAR"3"` 也被拒绝，因为页面没有说明哪些文件是打印文件。这里的副本中只有 Visual COBOL 11.0 有带数字的这一页；Object COBOL 4.1 和 Server Express 1.0 至 2.2 SP1（cyadir）的 `FDCLEAR` 没有数字，也没有别的页面说明什么是打印文件：`ASSIGN-PRINTER`（HRCDRHCDIR1E）和 `FILETYPE"11"` 的大型机打印文件（HRCDRHCDIR37，Object COBOL 4.1 的 fhexfh）都没有说就是它所指的。
 - 严格模式下，Micro Focus 的指令 `COBOL370`、`ENTCOBOL`、`MVS`、`OS390`、`SAA`、`ISO2002`、`BS2000` 和 `XOPEN` 保留保留字表（HRLHLHARES01U005）中 `C370`、`ENT`、`MVS`、`OS390`、`SAA`、`I2`、`BS` 和 `XO` 各列的词，与 `OSVS`、`DOSVS` 和 `VSC2` 保留各自的词一样；不带级别的 `COBOL370` 和 `SAA` 是级别 2（HRCDRHCDIR8L、97）。
   - 无论对应的 `DIALECT` 是否被拒绝，保留字都按其页面设定（HRCDRHCDIRB0 到 BC）：`DIALECT"MF"` 的页面没有 `MVS`、`ISO2002` 和 `BS2000`，所以它们保持原样。
   - `XOPEN` 的级别是 3 和 4（HRCDRHCDIR7E），`XO` 列的级别是 1 和 2，但该列每个词都同时有这两个级别，Net Express 4.0 的该列（lrares）也没有级别，所以级别不影响保留字。`XOPEN` 无论是否在严格模式下，还会立即设置 `RTNCODE-SIZE"4"`（HRCDRHCDIR7E）；3 和 4 以外的级别被拒绝。
@@ -424,7 +424,7 @@
 | `"ENTCOBOL"` 的 `PRESERVECASE`：到 2.3 为止的默认值（HRCDRHCDIRC9） | `XML GENERATE` 的名称保留大小写，除非在 `DIALECT` 之前或之后给出 `NOPRESERVECASE`。 |
 | `CHARSET"EBCDIC"`（HRCDRHCDIR1Q） | 与单独给出时相同。 |
 | 对于 `cobaltite java` | 那里拒绝 `CHARSET"EBCDIC"`、`MAPNAME`、`PERFORM-TYPE` 和 `NOTRUNC`，以及同名方言的 `ARITHMETIC"ENTCOBOL"` 和 `"OS390"`。在 `DIALECT` 后面写 `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC`，这两个方言再加 `ARITHMETIC"VSC2"`，就可以翻译。 |
-| `FDCLEAR`（HRCDRHCDIR35），连同 `DEFAULTBYTE"0"` | 每次 `WRITE` 之后记录区是 `LOW-VALUES`。 |
+| `FDCLEAR`（HRCDRHCDIR35），连同 `DEFAULTBYTE"0"` | 每次 `WRITE` 之后记录区是 `LOW-VALUES`，键无效时除外。 |
 | `HOSTFD`（HRCDRHCDIR8S），在页面上有它的版本中 | 与单独给出时一样：记录区只在文件打开期间存在。 |
 | `FCDCAT` | 省略，见上文。 |
 

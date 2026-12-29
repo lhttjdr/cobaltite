@@ -546,6 +546,8 @@ fn commareas_which_are_missing() {
     cics("LINK PROGRAM('SUB')", AREA, "DISPLAY CA-1.", &[none]);
     cics("LINK PROGRAM('SUB') CHANNEL('C')", AREA, "DISPLAY CA-1.", &[none]);
     cics("LINK PROGRAM('SUB')", AREA, "IF EIBCALEN > 0 DISPLAY CA-1.", &[]);
+    // A name which begins as EIBCALEN is not it.
+    cics("LINK PROGRAM('SUB')", &format!("{AREA} 01 EIBCALEN2 PIC 9."), "IF EIBCALEN2 > 0 DISPLAY CA-1.", &[none]);
     cics("LINK PROGRAM('SUB')", AREA, "CONTINUE.", &[]);
     let unused = "SUB does not use DFHCOMMAREA, but gets V";
     cics("XCTL PROGRAM('SUB') COMMAREA(V)", P, "CONTINUE.", &[unused]);
@@ -831,6 +833,32 @@ fn an_item_at_two_places_of_a_call_is_one_storage_hrlhlhdpf602() {
     assert_eq!(on("DISPLAY P."), [needed]);
 }
 
+/// [MF] A program without RETURNING in its header gives the item of the CALL a value only when it comes back, from the system area
+/// (HRLHLHPDF804): what it uses of the same item through USING was not given a value by that.
+#[test]
+fn value_of_the_system_area_comes_after_the_program_hrlhlhpdf804() {
+    let of = |caller: &str, using: &str, sub: &str| findings_of(Dialect::MicroFocus, caller, P, using, sub);
+    let early = "A is used by SUB, but it is not given a value before that";
+    let call = "CALL 'SUB' USING A RETURNING A. DISPLAY A. STOP RUN.";
+    for sub in ["DISPLAY P. MOVE 3 TO RETURN-CODE.", "ADD 1 TO P.", "DISPLAY P."] {
+        assert_eq!(of(call, " USING P", sub), [early], "{sub}");
+        assert_eq!(of(&call.replace("RETURNING", "GIVING"), " USING P", sub), [early], "{sub}");
+        // It has a value.
+        assert_eq!(of(&format!("MOVE 1 TO A. {call}"), " USING P", sub), [] as [&str; 0], "{sub}");
+    }
+    // It does not need it, or gives it a value itself, by the same parameter or by another.
+    assert_eq!(of(call, " USING P", "GOBACK."), [] as [&str; 0]);
+    assert_eq!(of(call, " USING P", "MOVE 2 TO P. DISPLAY P."), [] as [&str; 0]);
+    assert_eq!(of("CALL 'SUB' USING A A RETURNING A. DISPLAY A. STOP RUN.", " USING P Q", "MOVE 2 TO P. DISPLAY Q."), [] as [&str; 0]);
+    // With RETURNING in its header the two are one storage while it runs.
+    assert_eq!(of(call, " USING P RETURNING Q", "MOVE 2 TO Q. DISPLAY P."), [] as [&str; 0]);
+    // A group and its field; the program passes both on.
+    assert_eq!(findings_of(Dialect::MicroFocus, "CALL 'SUB' USING G RETURNING G1. DISPLAY G. STOP RUN.", "01 P PIC X(4).", " USING P", "DISPLAY P. MOVE 3 TO RETURN-CODE."), ["G is used by SUB, but it is not given a value before that"]);
+    let files = [("MAIN", "", "CALL 'SUB' USING A. DISPLAY A. STOP RUN."), ("SUB", " USING P", "CALL 'SUB2' USING P RETURNING P."), ("SUB2", " USING Q", "DISPLAY Q.")]
+        .map(|(name, using, procedure)| units_of(&program(name, P, using, procedure), Dialect::MicroFocus));
+    assert_eq!(link(&files)[0].iter().map(|f| f.text.clone()).collect::<Vec<_>>(), ["A is used by SUB, but never given a value"]);
+}
+
 /// [MF] An item which only RETURNING of a CALL gives a value, and which nothing uses: the remark is there if the program is known and
 /// only gives it one, by its item of RETURNING (HRLHLHDPF602) or by RETURN-CODE (HRLHLHPDF804), and not if it is not known or
 /// reads the item.
@@ -881,4 +909,92 @@ fn unknown_ends_of_returning_hhmxchmixl19_hrlhlhpdf804() {
     // Between two programs of that dialect the arguments are compared as before.
     let both = [("MAIN", "", "CALL 'SUB'."), ("SUB", " USING P RETURNING Q", "DISPLAY P. MOVE 1 TO Q.")].map(|(n, u, s)| units_of(&program(n, P, u, s), Dialect::Ibm));
     assert_eq!(link(&both)[0].iter().map(|f| f.text.as_str()).collect::<Vec<_>>(), ["SUB uses its parameter P, which is not given"]);
+}
+
+/// [MF] The routines of the library which are executed: what each does with its arguments (HRCLRHCALL53, HRCLRHCALL52,
+/// HRCLRHCALL0E, HRCLRHCALL3F, HRCLRHCALL74, HRCLRHCALL75) and with the item after RETURNING (HRCLRHCALL18).
+#[test]
+fn arguments_of_library_routines_which_are_executed() {
+    let of = |call: &str, a: usize| {
+        let m = model(&program("MAIN", P, "", call), Dialect::MicroFocus);
+        calls::of_executed_routine(&m, 0, (0, a)).map(|d| (d.reads, d.writes))
+    };
+    let (read, written, changed) = (Some((true, false)), Some((false, true)), Some((true, true)));
+    for name in ["CBL_TOUPPER", "CBL_TOLOWER", "cbl_toupper"] {
+        let call = format!("CALL '{name}' USING W BY VALUE 8 RETURNING A.");
+        assert_eq!([of(&call, 0), of(&call, 1), of(&call, calls::RETURNED)], [changed, read, written], "{name}");
+    }
+    for name in ["CBL_AND", "CBL_OR", "CBL_XOR", "CBL_EQ", "CBL_IMP"] {
+        let call = format!("CALL '{name}' USING A W BY VALUE 4.");
+        assert_eq!([of(&call, 0), of(&call, 1), of(&call, 2)], [read, changed, read], "{name}");
+    }
+    assert_eq!(of("CALL 'CBL_NOT' USING W BY VALUE 8.", 0), changed);
+    assert_eq!([of("CALL X'F4' USING A W.", 0), of("CALL X'F4' USING A W.", 1)], [written, read]);
+    assert_eq!([of("CALL X'F5' USING A W.", 0), of("CALL X'F5' USING A W.", 1)], [read, written]);
+    // Another routine, one which is refused, and a program of the user with the name (HRLHLHPDF804).
+    assert_eq!(of("CALL 'PC_PRINT_FILE' USING W.", 0), None);
+    assert_eq!(of("CALL 'CBL_TOUPPER' USING W.", 0), None);
+    let own = program("MAIN", P, "", "CALL 'CBL_TOUPPER' USING W BY VALUE 8.") + "END PROGRAM MAIN.\n" + &program("CBL_TOUPPER", P, " USING P", "GOBACK.") + "END PROGRAM CBL_TOUPPER.\n";
+    assert_eq!(calls::of_executed_routine(&model(&own, Dialect::MicroFocus), 0, (0, 0)), None);
+    // GnuCOBOL has its own rules.
+    assert_eq!(calls::of_executed_routine(&model(&program("MAIN", P, "", "CALL 'CBL_TOUPPER' USING W BY VALUE 8."), Dialect::GnuCobol), 0, (0, 0)), None);
+}
+
+/// [MF] What check tells of such a CALL before it is refused: the number of the parameters, OMITTED (HRLHLHPDF804), the way
+/// they are passed, the length (HRCLRHCALL53), items which are too short (HRCLRHCALL74), and a result which is lost.
+#[test]
+fn wrong_calls_of_library_routines_which_are_executed() {
+    let of = |call: &str| findings_of(Dialect::MicroFocus, call, P, " USING P", "DISPLAY P.");
+    let one = |call: &str, expected: &str| assert_eq!(of(call), [expected], "{call}");
+    let page = "CALL \"CBL_TOUPPER\"";
+    one("CALL 'CBL_TOUPPER' USING W.", &format!("!{page} with 1 of the 2 parameters of its page: string, BY VALUE length (HRCLRHCALL53); it is refused"));
+    one("CALL 'CBL_TOUPPER' USING W BY VALUE 1 BY VALUE 1.", &format!("!{page} with 3 of the 2 parameters of its page: string, BY VALUE length (HRCLRHCALL53); it is refused"));
+    one("CALL 'CBL_TOUPPER' USING OMITTED BY VALUE 1.", &format!("!{page} with OMITTED for string, which its page does not make optional (HRCLRHCALL53); it is refused"));
+    one("CALL 'CBL_TOUPPER' USING W V.", &format!("!{page} with length BY REFERENCE, which its page has BY VALUE (HRCLRHCALL53); it is refused"));
+    one("CALL 'CBL_TOUPPER' USING W BY VALUE V.", &format!("!{page} with length in an item which is no binary integer of 4 bytes, or of 8 in a program for 64 bits: it is X(4) COMP-5 or X(8) COMP-5 (HRCLRHCALL53); it is refused"));
+    // Items which are taken as text: G1 is X(2), G a group of 4 bytes, W(1:4) a part.
+    for text in ["G1", "G", "W(1:4)", "'abcd'"] {
+        one(&format!("CALL 'CBL_TOUPPER' USING W BY VALUE {text}."), &format!("!{page} with length in an item which is no binary integer of 4 bytes, or of 8 in a program for 64 bits: it is X(4) COMP-5 or X(8) COMP-5 (HRCLRHCALL53); it is refused"));
+    }
+    // X(n) COMP-5 by its size.
+    let of_size = |n: u32| {
+        let main = program("MAIN", P, "", "CALL 'CBL_TOUPPER' USING W BY VALUE N.").replace("LINKAGE SECTION.", &format!("01 N PIC X({n}) COMP-5 VALUE 1.\nLINKAGE SECTION."));
+        link(&[units_of(&main, Dialect::MicroFocus)])[0].len()
+    };
+    assert_eq!((of_size(4), of_size(2)), (0, 1));
+    // RETURNING of what is no number (HRCLRHCALL18), and a text routine with CHARSET"EBCDIC" (HRCLRHCALL13).
+    for text in ["G1", "G", "W(1:4)"] {
+        one(&format!("CALL 'CBL_TOUPPER' USING W BY VALUE 8 RETURNING {text}."), &format!("!{text} after RETURNING of {page}, which is no fixed-point number: the status is one (HRCLRHCALL18); it is refused"));
+    }
+    let ebcdic = |name: &str| {
+        let main = format!("$SET CHARSET\"EBCDIC\"\n{}", program("MAIN", P, "", &format!("CALL '{name}' USING W BY VALUE 8.")));
+        link(&[units_of(&main, Dialect::MicroFocus)])[0].iter().map(|f| f.text.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(ebcdic("CBL_TOUPPER"), [format!("{page} with CHARSET\"EBCDIC\", with which this routine is not supported (HRCLRHCALL13); it is refused")]);
+    assert_eq!(ebcdic("CBL_NOT"), [] as [&str; 0]);
+    one("CALL X'F4' USING V 'abc'.", "!CALL X\"F4\" with an item for array which is shorter than its 8 bytes (HRCLRHCALL74); it is refused");
+    one("CALL 'CBL_TOUPPER' USING BY CONTENT W BY VALUE 8.", &format!("{page} changes only a copy of W, which is passed for string: what it gives is lost"));
+    // LENGTH OF, also with SIZE, is a length (HRCLRHCALL0E, HRCLRHCALL2C).
+    for right in ["BY VALUE 8", "BY VALUE LENGTH OF W", "BY VALUE LENGTH OF W SIZE 4"] {
+        assert_eq!(of(&format!("CALL 'CBL_TOUPPER' USING W {right}.")), [] as [&str; 0], "{right}");
+    }
+    // A program of the name takes the place of the routine.
+    let files = [units_of(&program("MAIN", P, "", "CALL 'CBL_TOUPPER' USING V."), Dialect::MicroFocus), units_of(&program("CBL_TOUPPER", P, " USING P", "DISPLAY P."), Dialect::MicroFocus)];
+    assert_eq!(link(&files)[0].iter().map(|f| f.text.as_str()).collect::<Vec<_>>(), [] as [&str; 0]);
+}
+
+/// The translator of CICS gives a program without USING the parameters DFHEIBLK and DFHCOMMAREA, which its source does not show
+/// (CICS TS 5.3 Application Programming Guide, SC34-7401-00, pp. 34, 89): what it does with the arguments is not known, so they
+/// may be read and written. A program without CICS commands has no parameters.
+#[test]
+fn a_program_with_cics_has_unknown_parameters_sc34_7401() {
+    let of = |caller: &str, sub: &str| findings(caller, P, "", sub);
+    let cics = "EXEC CICS ASKTIME END-EXEC. GOBACK.";
+    assert_eq!(of("MOVE 1 TO A. CALL 'SUB' USING A.", cics), [""; 0]);
+    assert_eq!(of("CALL 'SUB' USING A. DISPLAY A.", cics), [""; 0]);
+    let without = of("MOVE 1 TO A. CALL 'SUB' USING A.", "GOBACK.");
+    assert!(without.iter().any(|t| t.contains("SUB has only 0 parameters, but gets 1 argument")), "{without:?}");
+    // With USING the source shows them.
+    let with_using = findings("MOVE 1 TO A. CALL 'SUB' USING A B.", P, " USING P", cics);
+    assert!(with_using.iter().any(|t| t.contains("SUB has only 1 parameter, but gets 2 arguments")), "{with_using:?}");
 }

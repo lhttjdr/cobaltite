@@ -143,6 +143,29 @@ MFUT_CODE: failed
 
 プログラムを翻訳し直し、それを起動するスクリプトを確かめてください。0 を成功とみなしていたステップは、今はこのコードを受け取ります。仕組みは [java.md](../translation/java.md) にあります。
 
+<a id="a-translated-java-program-with-a-record-without-storage-or-external-numbers"></a>
+## Java に翻訳したプログラムの記憶域のないレコードと EXTERNAL の数値項目
+
+**次の 2 つの場合に、Java プログラムは `cobaltite run` と同じ動作をします。以前は違っていました。** プログラムを翻訳し直してください。IBM と Micro Focus が対象です。
+
+| プログラムの中 | 以前の Cobaltite が翻訳した Java | 今、`run` と同じ | すること |
+| --- | --- | --- | --- |
+| `LINKAGE SECTION` のレコードに `SET ADDRESS OF ... TO NULL` を行った後、`CALL` でそれを渡し、呼び出されたプログラムはそのパラメータを使わない | `CALL` を実行した | 実行が `CALL` で終わる：`L is used, but it has no address` | `CALL` の前にレコードにアドレスを与えるか、その引数を外す |
+| 何も設定していない `EXTERNAL` のレコードの数値項目に対する `DISPLAY`、`ACCEPT`、`INSPECT` | 実行が終わった | 文字をそのまま使う | 何もしなくてよい |
+
+<a id="the-exit-status-on-windows"></a>
+## Windows での終了コード
+
+**Windows は戻りコードの全体を受け取り、Linux と macOS は下位 8 ビットだけを残します。** `cobaltite run`、コンパイルしたプログラム、Java のどれも同じです。影響を受けるのは、Windows で `cobaltite run` かコンパイルしたプログラム（`cobaltite compile`）を起動するか、`run --json` の `exit` を読むスクリプトのうち、プログラムの戻りコードが負か 255 より大きいものです。
+
+| プログラムの中 | Linux、macOS | Windows | 以前の Cobaltite の `run` とコンパイルしたプログラム（Windows） |
+| --- | --- | --- | --- |
+| `MOVE 300 TO RETURN-CODE` | 44 | 300 | 44 |
+| `MOVE 256 TO RETURN-CODE` | 0 | 256 | 0 |
+| `MOVE -1 TO RETURN-CODE` | 255 | -1 | 255 |
+
+数の全体を受け取るには、プログラムをコンパイルし直してください。終了コードをこのような数と比べるスクリプトを確認してください。0 から 255 の戻りコードはどのシステムでも同じなので、この範囲を使ってください。
+
 <a id="accept-the-point"></a>
 ## この点を受け入れる
 

@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t0974-json-name-hash
 branch: t0974-json-name-hash
 depends: []
 claims: [crates/cobaltite-runtime (JSON, XML), crates/cobaltite-java]
-progress: 75
+progress: 85
 batch: 294
 ---
 
@@ -24,11 +24,20 @@ design/cases/json-xml-names.tsv in the worktree, 13 rows (JXN-001 to JXN-013), o
 
 ## Log
 - 2026-12-29 06:25 The name is made at one place for run, compiled and Java (`element` in crates/cobaltite-ir/src/markup.rs): one # at the start goes for MF, all levels. ##a in XML is refused, pid beside #pid and #xml-a fall under the refusals which are there. Code, tests, guide json-names.md (en, zh, ja), design page written. NOT compiled, not committed: no machine.
+- 2026-12-29 09:03 Review 1 done, not compiled: record linked, `##a` marked as our own reading (design, JXN-003, JXN-012). Patch: ~/.cobaltite/patches/batch294/t0974.patch on 6392beb6e; precheck.py text: nothing found. To run: interp markup, java markup, cli compile, rules (design_cases, docs_contents, manual_pages).
 
 ## Time
 - 2026-12-29 06:12 → 06:26 runtime-engineer (with T0927 in between)
 
 ## Result
 
+One `#` at the start of a data name is left out in JSON and XML of Micro Focus. Written, not compiled, not tested.
+
+Affected: Micro Focus programs with such names: GENERATE writes `pid` for `#pid`, PARSE fills it from `pid` and not from `#pid`; `pid` beside `#pid`, and `#xml-a` and `##a` in XML, are refused. docs/using/json-names.md (en, zh, ja) has old, new and the remedy (`NAME`), with a tested example.
+
 ## Notes for others
 - 2026-12-29 06:47 pm: blocked: written, waits for a machine.
+
+## Review 1
+
+Pass by reading, two small points; text in `tasks/T0965-mf-valid-forms-refused.md`, last review. Affected is missing in the Result.

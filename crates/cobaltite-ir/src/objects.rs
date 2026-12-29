@@ -947,6 +947,25 @@ impl<'a> Lowerer<'a> {
         }
     }
 
+    /// [MF] The point UDT065: STATIC on an item of which each object or each call has a copy of its own. Refused, or with
+    /// `unguaranteed` the copies stay, as without the word.
+    pub(crate) fn static_in_copies(&mut self, model: &cobaltite_semantics::Model) {
+        use cobaltite_semantics::{static_in_copies, StaticInCopies};
+        for i in 0..self.program.items.len() {
+            let place = match static_in_copies(&model.programs, self.id, i) {
+                None => continue,
+                Some(StaticInCopies::Object) => "the OBJECT paragraph, where each object has a copy of its own (HRLHLHPDF305)",
+                Some(StaticInCopies::LocalStorage) => "local storage, of which each call has a copy of its own (HRLHLHPDF306)",
+                Some(StaticInCopies::Initial) => "a program with INITIAL, whose items each call finds in their initial state (HRLHLHPDFX02)",
+            };
+            let text = format!("not supported: STATIC of {} in {place}: no page tells whether there is then one item for all", self.program.qualified_name(i));
+            if let Err(text) = self.decide("UDT065", &text) {
+                let position = crate::syntax::position(&self.program.items[i].node);
+                self.fail(Error { position, text });
+            }
+        }
+    }
+
     /// [MF] [`Program::shared`]: the records of the WORKING-STORAGE of an object or class object
     /// with OOCTRL(-W), which "the Compiler interprets .. as a Working-Storage Section" (opmfdi of
     /// Server Express 4.0 SP2), so that its objects do not each have a copy.
@@ -1067,7 +1086,7 @@ impl<'a> Lowerer<'a> {
                 Part::Node(n) if is_returning => {
                     let place = self.any_place(&n)?;
                     if place.part.is_some() {
-                        return error(&n, format!("a part of {} cannot be after RETURNING", place.name));
+                        return error(&n, format!("a part of {} cannot be after RETURNING: identifier-4 \"Must not be reference-modified\" (Enterprise COBOL 6.4 Language Reference, p. 364)", place.name));
                     }
                     returning_type = self.java_of(&place, &n)?;
                     returning = Returning::Item(place);
@@ -1249,10 +1268,16 @@ impl<'a> Lowerer<'a> {
                         return self.no_returning_first(&n, "INVOKE with RETURNING");
                     }
                     let place = self.any_place(&n)?;
-                    if place.part.is_some() {
-                        return error(&n, format!("a part of {} cannot be after RETURNING", place.name));
-                    }
-                    returning = Returning::Item(place);
+                    // [MF] Reference modification "is allowed anywhere an identifier referencing a data item of the class alphanumeric or
+                    // national is permitted" (HRLHLHCLANU045F005), and the page of INVOKE does not say otherwise (HRLHLHPDF90D). Of an item
+                    // with an OCCURS DEPENDING ON "the maximum length is used" (HRLHLHPDF620S007).
+                    returning = Returning::Item(match place.part.is_some() {
+                        true => {
+                            self.check_not_moved(&place, &n)?;
+                            Place { cut: None, ..place }
+                        }
+                        false => place,
+                    });
                     is_returning = false;
                 }
                 Part::Node(n) if n.is_node_named("onException") || n.is_node_named("notOnException") => {

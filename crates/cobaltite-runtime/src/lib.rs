@@ -35,6 +35,7 @@ pub mod functions;
 mod headed;
 pub mod json;
 pub mod keyed;
+pub mod library;
 pub mod markup;
 pub mod objects;
 mod moves;

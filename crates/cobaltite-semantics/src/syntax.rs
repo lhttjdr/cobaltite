@@ -4,6 +4,7 @@ use std::rc::Rc;
 
 use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::unspecified::{registry, Decision};
 
 pub(crate) fn counts(t: &TokenRef) -> bool {
     // The part of a literal which is on a line of its own may be blank.
@@ -118,6 +119,110 @@ pub fn octal_literal(text: &str) -> Option<String> {
     is_octal.then(|| u128::from_str_radix(digits, 8).ok()).flatten().map(|n| n.to_string())
 }
 
+/// [MF] Why the literal `o"52"` is refused: no page of native COBOL has it (UDT064, which no level accepts).
+pub fn octal_literal_refused(text: &str, rules: &cobaltite_rules::Rules) -> String {
+    let place = format!("not supported: the octal literal {text}; H\"nn\" is the same number in hexadecimal");
+    refused_at(registry().decide("UDT064", &rules.unspecified), &place)
+}
+
+/// The refusal at a point of the registry which no level accepts.
+fn refused_at(decision: Decision, place: &str) -> String {
+    match decision.noted() {
+        Err(refusal) => refusal.with(place),
+        Ok(value) => unreachable!("a point without a value, which the registry accepts: {value}"),
+    }
+}
+
+/// [MF] Why a control literal, given as `C"a\tb"`, is refused by a point of the registry, if it is: one without a character
+/// (UDT063), or an escape sequence with CHARSET"EBCDIC" (UDT062). No level accepts them.
+pub fn control_literal_refused(text: &str, characters: &str, rules: &cobaltite_rules::Rules) -> Option<String> {
+    if characters.is_empty() {
+        return Some(refused_at(registry().decide("UDT063", &rules.unspecified), &format!("not supported: the literal {text}, without a character")));
+    }
+    let is_ebcdic = rules.storage.ebcdic == Some(true);
+    (is_ebcdic && text.contains('\\')).then(|| refused_at(registry().decide("UDT062", &rules.unspecified), &format!("not supported: the control literal {text} with CHARSET\"EBCDIC\"")))
+}
+
+/// What a hexadecimal literal of characters with an odd number of digits, as `X"0"`, is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OddDigits {
+    /// No literal.
+    Refused,
+    /// [MF] "The number of hexadecimal digits may be odd" (HRLHLHCLANU014F001 of Enterprise Developer 2.1, lrclan of Object
+    /// COBOL 4.1 on): one zero is taken before them (message 1080, emsynt of Server Express 4.0 SP2). So `X"0"` is `X"00"`.
+    ZeroBefore,
+    /// [ACU] "The low-order 4 bits of the last character are treated as zeros" (iCfMDn2pcNIdSX2dqfx_6w of ACUCOBOL-GT
+    /// 9.2.5; BKRFRFSTRCRF2.1.2.2 of Enterprise Developer 10.0).
+    ZeroAfter,
+}
+
+impl OddDigits {
+    pub fn of(settings: &cobaltite_rules::options::Settings) -> OddDigits {
+        match settings.rules.odd_hexadecimal_digits {
+            _ if settings.acu => OddDigits::ZeroAfter,
+            Some(true) => OddDigits::ZeroBefore,
+            _ => OddDigits::Refused,
+        }
+    }
+}
+
+/// The bytes which the digits of a hexadecimal literal of characters stand for, if they are right.
+pub fn hexadecimal_bytes(digits: &str, odd: OddDigits) -> Option<Vec<u8>> {
+    let mut digits: Vec<u8> = digits.chars().map(|c| c.to_digit(16).map(|d| d as u8)).collect::<Option<_>>()?;
+    if digits.is_empty() {
+        return None;
+    }
+    if digits.len() % 2 != 0 {
+        match odd {
+            OddDigits::Refused => return None,
+            OddDigits::ZeroBefore => digits.insert(0, 0),
+            OddDigits::ZeroAfter => digits.push(0),
+        }
+    }
+    Some(digits.chunks(2).map(|d| d[0] << 4 | d[1]).collect())
+}
+
+/// [MF] The characters of a control literal, given as it is after its C: `"a\tb"` with the quotes. The backslash and the
+/// character after it are one character, "and must be one of the following combinations", which "are case sensitive"
+/// (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0). `Err` says why it is none.
+pub fn control_literal(quoted: &str) -> Result<String, String> {
+    let page = "8kfo6_Dgq24rHRNIhKKfRg";
+    let quote = quoted.chars().next().filter(|c| matches!(c, '"' | '\''));
+    let Some((quote, inner)) = quote.and_then(|q| Some((q, quoted[1..].strip_suffix(q)?))) else {
+        return Err(format!("it does not end with its quotation mark ({page})"));
+    };
+    let mut out = String::new();
+    let mut rest = inner.chars();
+    while let Some(c) = rest.next() {
+        if c == quote {
+            // Two of them are one, as in every literal.
+            if rest.next() != Some(quote) {
+                return Err(format!("it does not end with its quotation mark ({page})"));
+            }
+            out.push(quote);
+            continue;
+        }
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        out.push(match rest.next() {
+            Some(c @ ('\'' | '"' | '\\')) => c,
+            Some('0') => '\0',
+            Some('a') => '\u{07}',
+            Some('b') => '\u{08}',
+            Some('f') => '\u{0C}',
+            Some('n') => '\n',
+            Some('r') => '\r',
+            Some('t') => '\t',
+            Some('v') => '\u{0B}',
+            Some(c) => return Err(format!("\\{c} is no escape sequence: they are \\' \\\" \\\\ \\0 \\a \\b \\f \\n \\r \\t \\v, in lower case ({page})")),
+            None => return Err(format!("a backslash at its end is no escape sequence; a backslash is written \\\\ ({page})")),
+        });
+    }
+    Ok(out)
+}
+
 /// The names in the qualifier of a qualified data name, innermost first: those after OF or IN as
 /// they come, those before `::` (format 5 of Micro Focus, HRLHLHCLANU045F001 of 9.0), which come
 /// outermost first, the other way round.
@@ -151,6 +256,30 @@ pub fn high_low_names(node: &Tree) -> Option<Vec<(Rc<Tree>, Vec<Rc<Tree>>)>> {
         return None;
     }
     let mut out = vec![(qualified.child_named("dataName")?, qualified.children_named("subscript"))];
+    out.extend(members_with_subscripts(members, false)?);
+    Some(out)
+}
+
+/// [MF] The names after `SELF::`, `TYPE C::` or `C::`, as those of [`high_low_names`] without the first. They are data only if
+/// the last one is resolved to an item, a condition or a constant. After SELF a name can be a literal, as in `self::"gpa"` (GUID-C5989ABA of
+/// Enterprise Developer 11.0). `None` if there is anything else, as a subscript in square brackets.
+pub fn member_names(node: &Tree) -> Option<Vec<(Rc<Tree>, Vec<Rc<Tree>>)>> {
+    if !node.is_node_named("managedExpression") {
+        return None;
+    }
+    let parts: Vec<Rc<Tree>> = node.children().into_iter().filter(|c| !c.is_token()).collect();
+    let (first, members) = parts.split_first()?;
+    let is_base = ["type", "identifier_format2", "identifier_format6"].iter().any(|n| first.is_node_named(n));
+    if members.is_empty() || !is_base || !members.iter().all(|m| m.is_node_named("memberAccess")) {
+        return None;
+    }
+    members_with_subscripts(members, first.is_node_named("identifier_format6"))
+}
+
+/// The names of `memberAccess` nodes, each with its subscripts.
+fn members_with_subscripts(members: &[Rc<Tree>], takes_literals: bool) -> Option<Vec<(Rc<Tree>, Vec<Rc<Tree>>)>> {
+    let own = |n: &Tree| n.children().into_iter().filter(|c| !c.is_token()).collect::<Vec<_>>();
+    let mut out = Vec::new();
     for (i, m) in members.iter().enumerate() {
         // A reference modification after the last one (see [`high_low_modifier`]).
         let mut parts = own(m);
@@ -174,7 +303,7 @@ pub fn high_low_names(node: &Tree) -> Option<Vec<(Rc<Tree>, Vec<Rc<Tree>>)>> {
             }
             _ => return None,
         };
-        if !member.is_node_named("memberName") || !is_word(&text_of(&member)) {
+        if !member.is_node_named("memberName") || !takes_literals && !is_word(&text_of(&member)) {
             return None;
         }
         out.push((member, arguments));
@@ -227,6 +356,17 @@ pub(crate) fn all_below(node: &Rc<Tree>, name: &str) -> Vec<Rc<Tree>> {
 
 pub(crate) fn first_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     node.children().iter().find_map(|c| if c.is_node_named(name) { Some(c.clone()) } else { first_below(c, name) })
+}
+
+/// Whether a method, property or iterator has the name, which METHOD-ID can give as a literal (HRLHLHPDFX06).
+pub fn is_member_called(p: &crate::Program, name: &str) -> bool {
+    let of_literal = || {
+        let heading = first_below(&p.node, "methodIdParagraph")?;
+        let literal = heading.child_named("alphanumericLiteral")?;
+        Some(name_of(&literal).trim_matches(['"', '\'']).to_string())
+    };
+    let own = Some(p.name.trim()).filter(|n| !n.is_empty()).map(String::from).or_else(of_literal);
+    own.is_some_and(|own| own.eq_ignore_ascii_case(name))
 }
 
 /// Whether a word is in the node's text.

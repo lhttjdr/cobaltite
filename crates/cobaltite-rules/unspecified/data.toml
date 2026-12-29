@@ -201,5 +201,38 @@ values = ["spaces"]
 value = "spaces"
 why = "the literal is moved, and BLANK WHEN ZERO counts for a MOVE, as RM/COBOL tells for the same case (The VALUE Clause, rule 3 of the Language Reference of version 12); no page of Micro Focus tells which of its two sentences is the exception"
 
+[UDT062]
+name = "unspecified.data.control-literal-ebcdic-mf"
+class = "unknown"
+scope = "MF"
+what = "which characters the escape sequences of a control literal, as c\"\\n\", are with CHARSET\"EBCDIC\""
+searched = "Control Literals (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0) gives each the code it has in ASCII, as 0x000A for \\n, and names no other character set; docs/evidence/micro-focus.md#mf-control-literals"
+
+[UDT063]
+name = "unspecified.data.empty-control-literal-mf"
+class = "unknown"
+scope = "MF"
+what = "what the control literal c\"\", without a character, stands for"
+searched = "Control Literals (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0) has \"a string of alphanumeric characters\" there and gives no least length; docs/evidence/micro-focus.md#mf-control-literals"
+
+[UDT064]
+name = "unspecified.data.octal-literal-mf"
+class = "unknown"
+scope = "MF"
+what = "whether native COBOL has the octal literal o\"52\""
+searched = "only pages which compare managed COBOL with C#, Visual Basic and Java have it (Nskd_n6eAYpo1iRdMHiGag of Visual COBOL 12.0, GUID-B2EFD991 of Enterprise Developer 2.1); the page of numeric literals has hexadecimal ones only (HRLHLHCLANU014F002); docs/evidence/micro-focus.md#mf-octal-literals"
+
+[UDT065]
+name = "unspecified.data.static-in-copies-mf"
+class = "unknown"
+scope = "MF"
+what = "whether STATIC on an item of the object storage, the local storage or a program with INITIAL makes one item for all objects or calls, of which each has a copy of its own there without the word"
+searched = "the Object-Storage Section (HRLHLHPDF305), the Local-Storage Section (HRLHLHPDF306) and INITIAL (HRLHLHPDFX02) do not name STATIC; the diagram of a field (GUID-718D1097), HRLHLHCPRO01U992, GUID-AD6B1202 and GUID-09EFFEEC have it only for data directly below CLASS-ID, as all examples in the books here; docs/evidence/micro-focus.md#mf-static-in-copies"
+values = ["ignored"]
+
+[UDT065.unguaranteed]
+value = "ignored"
+why = "each object or call keeps its own copy, which the pages of the section tell without an exception; no page of Micro Focus tells whether STATIC is one"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"

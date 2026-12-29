@@ -3,6 +3,7 @@
 mod common;
 use common::*;
 use cobaltite_lint::*;
+use cobaltite_parser::SourceFormat;
 
 /// `lint.sql.select-star` where the columns go into host variables (INTO, a cursor), not in a
 /// subquery nor in INSERT ... SELECT; `lint.sql.no-where` for UPDATE and DELETE without a WHERE of
@@ -270,4 +271,161 @@ fn sql_identification_area_of_exec_oracle_by_programmers_guide_805_page_3_2() {
     assert_eq!(lines, [(4, 73, Severity::Info), (6, 12, Severity::Info)], "{found:?}");
     assert!(found[1].3.starts_with("`ORA00006` in the identification area"), "{}", found[1].3);
     assert!(found[0].3.starts_with("`ORA00004` in the identification area of a line of EXEC SQL or EXEC ORACLE"), "{}", found[0].3);
+}
+
+/// A program with `body` from line 6 on.
+fn sql_program(body: &str) -> String {
+    format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\nPROCEDURE DIVISION.\n{body}")
+}
+
+/// `lint.sql.unchecked`, FML-073: a test in a paragraph which a PERFORM executes after the statement, and one which
+/// follows the PERFORM of the paragraph with the statement, come before the next SQL statement.
+#[test]
+fn sql_checked_through_performs() {
+    let source = sql_program(
+        "    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    PERFORM CHECK-SQL.\n    EXEC SQL DELETE FROM T WHERE X = 2 END-EXEC.\n    PERFORM NO-CHECK.\n    PERFORM DEL-P.\n    IF SQLCODE NOT = 0 DISPLAY 'E' END-IF.\n    STOP RUN.\nCHECK-SQL.\n    IF SQLCODE NOT = 0 DISPLAY 'E' END-IF.\nNO-CHECK.\n    DISPLAY 'N'.\nDEL-P.\n    EXEC SQL DELETE FROM T WHERE X = 3 END-EXEC.\n",
+    );
+    assert_eq!(lines(&source, UNCHECKED), [8]);
+    // Two PERFORMs of the paragraph with the statement: a test after one of them is reached.
+    let twice = sql_program("    PERFORM DEL-P.\n    PERFORM DEL-P.\n    IF SQLCODE NOT = 0 DISPLAY 'E' END-IF.\n    STOP RUN.\nDEL-P.\n    EXEC SQL DELETE FROM T WHERE X = 3 END-EXEC.\n");
+    assert_eq!(lines(&twice, UNCHECKED), [0; 0]);
+    // A paragraph which performs itself comes to an end, and is reported.
+    let itself = sql_program("    PERFORM P.\n    STOP RUN.\nP.\n    EXEC SQL DELETE FROM T WHERE X = 3 END-EXEC.\n    PERFORM P.\n");
+    assert_eq!(lines(&itself, UNCHECKED), [9]);
+}
+
+/// FML-074: the condition of PERFORM UNTIL is evaluated after each round, in line and out of line, also when the
+/// loop is in an IF. A loop which tests nothing is reported.
+#[test]
+fn sql_checked_by_perform_until() {
+    let loops = sql_program(
+        "    PERFORM UNTIL SQLCODE NOT = 0\n        EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC\n    END-PERFORM.\n    PERFORM P UNTIL SQLSTATE NOT = '00000'.\n    PERFORM 3 TIMES\n        EXEC SQL DELETE FROM T WHERE X = 2 END-EXEC\n    END-PERFORM.\n    STOP RUN.\nP.\n    EXEC SQL DELETE FROM T WHERE X = 3 END-EXEC.\n",
+    );
+    assert_eq!(lines(&loops, UNCHECKED), [11]);
+}
+
+/// A statement with SQL in one of its branches tests SQLCODE all the same: IF SQLCODE = 0 with a COMMIT in it.
+#[test]
+fn sql_checked_by_an_if_with_sql_in_it() {
+    let source = sql_program("    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    IF SQLCODE = 0\n        EXEC SQL COMMIT END-EXEC\n    END-IF.\n    STOP RUN.\n");
+    assert_eq!(lines(&source, UNCHECKED), [8]);
+}
+
+/// FML-075: WHENEVER SQLERROR "tests all executable SQL statements that follow it in the source file" (Pro*COBOL
+/// Programmer's Guide 10.2, 8-15), also in the next program of the source and in a contained one.
+#[test]
+fn sql_whenever_holds_in_the_source_file_pro_cobol_8_15() {
+    let del = "    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    STOP RUN.\n";
+    let next = |action: &str| {
+        let first = sql_program(&format!("    EXEC SQL WHENEVER SQLERROR {action} END-EXEC.\n{del}"));
+        format!("{first}END PROGRAM T.\n{}END PROGRAM U.\n", sql_program(del).replace("PROGRAM-ID. T.", "PROGRAM-ID. U."))
+    };
+    assert_eq!(lines(&next("STOP"), UNCHECKED), [0; 0]);
+    // The first program has lines 1 to 9; the DELETE of the second is on its line 6.
+    assert_eq!(lines(&next("CONTINUE"), UNCHECKED), [7, 15]);
+    let contained = |action: &str| {
+        let outer = sql_program(&format!("    EXEC SQL WHENEVER SQLERROR {action} END-EXEC.\n    CALL 'U'.\n    STOP RUN.\n"));
+        format!("{outer}{}END PROGRAM U.\nEND PROGRAM T.\n", sql_program(del).replace("PROGRAM-ID. T.", "PROGRAM-ID. U."))
+    };
+    assert_eq!(lines(&contained("STOP"), UNCHECKED), [0; 0]);
+    assert_eq!(lines(&contained("CONTINUE"), UNCHECKED), [14]);
+}
+
+/// FML-076: declarations are no "executable SQL statements" (8-15): not reported, and a test behind them is reached.
+#[test]
+fn sql_declarations_are_not_executed_pro_cobol_8_15() {
+    let source = sql_program(
+        "    EXEC SQL AT DB-1 DECLARE C1 CURSOR FOR SELECT A FROM T END-EXEC.\n    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    EXEC SQL DECLARE C2 CURSOR FOR SELECT A FROM T END-EXEC.\n    IF SQLCODE NOT = 0 DISPLAY 'E' END-IF.\n    STOP RUN.\n",
+    )
+    .replace("WORKING-STORAGE SECTION.", "WORKING-STORAGE SECTION. 01 S PIC X(5). EXEC SQL VAR S IS VARCHAR2(5) END-EXEC.");
+    assert_eq!(lines(&source, UNCHECKED), [0; 0]);
+}
+
+/// `lint.sql.no-where` in a block of PL/SQL, and not for MERGE, whose UPDATE has the ON of the MERGE.
+#[test]
+fn sql_no_where_in_plsql_and_merge() {
+    let source = sql_program(
+        "    EXEC SQL EXECUTE\n    BEGIN\n    UPDATE T SET N = 1;\n    DELETE FROM T;\n    DELETE FROM T WHERE N = 1;\n    END;\n    END-EXEC.\n    EXEC SQL MERGE INTO T USING U ON (T.A = U.A)\n    WHEN MATCHED THEN UPDATE SET T.B = U.B END-EXEC.\n    STOP RUN.\n",
+    );
+    assert_eq!(lines(&source, NO_WHERE), [8, 9]);
+}
+
+/// FML-090: a MOVE of SQLCODE or SQLSTATE to an item which a condition of the program tests counts as a test, as for FILE STATUS
+/// (`lint.file.status-unchecked`). Not one which nothing tests, one before the statement, one behind the next SQL statement, a
+/// literal with that text, or another item.
+#[test]
+fn sql_checked_by_a_copy_of_sqlcode() {
+    let of = |before: &str, after: &str| {
+        let body = format!("    {before}\n    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    {after}\n    STOP RUN.\nCHECK-P.\n    IF WS-C NOT = 0 DISPLAY 'E' END-IF.\n    EVALUATE WS-S WHEN '00000' CONTINUE END-EVALUATE.\n");
+        let items = "WORKING-STORAGE SECTION. 01 WS-C PIC S9(9). 01 WS-S PIC X(5). 01 WS-N PIC S9(9). 01 WS-X PIC X(9).";
+        lines(&sql_program(&body).replace("WORKING-STORAGE SECTION.", items), UNCHECKED)
+    };
+    for after in ["MOVE SQLCODE TO WS-C. PERFORM CHECK-P.", "MOVE SQLCODE OF SQLCA TO WS-C.", "MOVE sqlcode TO WS-N WS-C.", "MOVE SQLSTATE TO WS-S.", "PERFORM CHECK-P. MOVE SQLCODE TO WS-C."] {
+        assert_eq!(of("CONTINUE.", after), [0; 0], "{after}");
+    }
+    for after in ["MOVE SQLCODE TO WS-N. DISPLAY WS-N.", "MOVE WS-N TO WS-C.", "MOVE 'SQLCODE' TO WS-S.", "DISPLAY SQLCODE."] {
+        assert_eq!(of("CONTINUE.", after), [7], "{after}");
+    }
+    assert_eq!(of("MOVE SQLCODE TO WS-C.", "CONTINUE."), [7]);
+    assert_eq!(of("CONTINUE.", "EXEC SQL COMMIT END-EXEC. MOVE SQLCODE TO WS-C."), [7]);
+}
+
+/// FML-091: WHENEVER over two lines with sequence numbers, or with a comment line between them, has its action, and SQLCODE in a
+/// comment inside a condition is no test. Fixed format (Pro*COBOL Programmer's Guide 10.2, 8-15).
+#[test]
+fn sql_whenever_and_conditions_over_lines_pro_cobol_8_15() {
+    let of = |whenever: &str, after: &str| {
+        let source = format!("000100 IDENTIFICATION DIVISION.\n000200 PROGRAM-ID. T.\n000300 DATA DIVISION.\n000400 WORKING-STORAGE SECTION.\n000500 01 N PIC 9 VALUE 1.\n000600 PROCEDURE DIVISION.\n{whenever}000900     EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n{after}001200     STOP RUN.\n001300 ERR.\n001400     STOP RUN.\n");
+        lint_in(&source, SourceFormat::FIXED, &[]).into_iter().filter(|f| f.1 == UNCHECKED).count()
+    };
+    assert_eq!(of("000700     EXEC SQL WHENEVER SQLERROR\n000800         GOTO ERR END-EXEC.\n", ""), 0);
+    assert_eq!(of("000700     EXEC SQL WHENEVER SQLERROR\n000750*    to the error paragraph\n000800         GOTO ERR END-EXEC.\n", ""), 0);
+    assert_eq!(of("000700     EXEC SQL WHENEVER\n000800         SQLERROR CONTINUE END-EXEC.\n", ""), 1);
+    assert_eq!(of("", "001000     IF N =\n001050*    not SQLCODE\n001100         1 DISPLAY 'A' END-IF.\n"), 1);
+    assert_eq!(of("", "001000     IF\n001050*    a comment\n001100         SQLCODE = 1 DISPLAY 'A' END-IF.\n"), 0);
+    assert_eq!(of("", "001000     MOVE\n001050*    a comment\n001100         SQLCODE TO N. IF N = 1 DISPLAY 'A' END-IF.\n"), 0);
+}
+
+/// FML-092: a condition-name of SQLCODE or SQLSTATE is a test of it, in IF, UNTIL and EVALUATE TRUE, and in a program inside the
+/// one with the item; one of another item is none.
+#[test]
+fn sql_checked_by_a_condition_name() {
+    let items = "WORKING-STORAGE SECTION. 01 SQLCODE GLOBAL PIC S9(9) COMP-5. 88 SQL-OK VALUE 0. 01 SQLSTATE PIC X(5). 88 STATE-OK VALUE '00000'. 01 N PIC 9 VALUE 1. 88 N-OK VALUE 1.";
+    let of = |after: &str| lines(&sql_program(&format!("    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    {after}\n    STOP RUN.\n")).replace("WORKING-STORAGE SECTION.", items), UNCHECKED);
+    for after in ["IF NOT SQL-OK DISPLAY 'E' END-IF.", "IF STATE-OK CONTINUE END-IF.", "EVALUATE TRUE WHEN SQL-OK CONTINUE WHEN OTHER DISPLAY 'E' END-EVALUATE.", "PERFORM UNTIL SQL-OK CONTINUE END-PERFORM."] {
+        assert_eq!(of(after), [0; 0], "{after}");
+    }
+    for after in ["IF N-OK DISPLAY 'E' END-IF.", "SET SQL-OK TO TRUE."] {
+        assert_eq!(of(after), [6], "{after}");
+    }
+    let inner = "PROGRAM-ID. U.\nPROCEDURE DIVISION.\n    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    IF NOT SQL-OK DISPLAY 'E' END-IF.\n    GOBACK.\nEND PROGRAM U.\nEND PROGRAM T.\n";
+    let nested = sql_program(&format!("    CALL 'U'.\n    STOP RUN.\nIDENTIFICATION DIVISION.\n{inner}")).replace("WORKING-STORAGE SECTION.", items);
+    assert_eq!(lines(&nested, UNCHECKED), [0; 0]);
+}
+
+/// FML-102: WITH TEST AFTER the condition is tested behind the body, whose EXEC SQL overwrites SQLCODE before.
+#[test]
+fn sql_with_test_after() {
+    let of = |body: &str| lines(&sql_program(&format!("    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n{body}")), UNCHECKED);
+    let until = "UNTIL SQLCODE NOT = 0";
+    let commit = "    EXEC SQL COMMIT END-EXEC";
+    for test in ["WITH TEST AFTER", "TEST AFTER"] {
+        assert_eq!(of(&format!("    PERFORM {test} {until}\n{commit}\n    END-PERFORM.\n    STOP RUN.\n")), [6], "{test}");
+        assert_eq!(of(&format!("    PERFORM P1 {test} {until}.\n    STOP RUN.\nP1.\n{commit}.\n")), [6], "{test}");
+        assert_eq!(of(&format!("    PERFORM {test} {until}\n    CONTINUE\n    END-PERFORM.\n    STOP RUN.\n")), [0; 0], "{test}");
+        assert_eq!(of(&format!("    PERFORM P1 {test} {until}.\n    STOP RUN.\nP1.\n    CONTINUE.\n")), [0; 0], "{test}");
+    }
+    assert_eq!(of(&format!("    PERFORM WITH TEST BEFORE {until}\n{commit}\n    END-PERFORM.\n    STOP RUN.\n")), [0; 0]);
+}
+
+/// FML-104: another item with SQLCODE in its name, or a literal, is no test of it.
+#[test]
+fn sql_checked_by_whole_names() {
+    let of = |condition: &str| lines(&sql_program(&format!("    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    IF {condition} DISPLAY 'E' END-IF.\n    STOP RUN.\n")), UNCHECKED);
+    for other in ["WS-SQLCODE NOT = 0", "SQLCODE-OLD NOT = 0", "WS-X = 'SQLCODE'", "WS-X = \"IT'S SQLSTATE \""] {
+        assert_eq!(of(other), [6], "{other}");
+    }
+    for own in ["SQLCODE NOT = 0", "sqlcode= 0", "SQLCODE OF SQLCA < 0", "(SQLSTATE = '00000')", "WS-X = 'A' AND SQLCODE = 0"] {
+        assert_eq!(of(own), [0; 0], "{own}");
+    }
 }

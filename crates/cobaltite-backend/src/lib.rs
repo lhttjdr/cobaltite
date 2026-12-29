@@ -37,6 +37,7 @@ use cobaltite_api::{
     ProgramEntry, QueryHit, QueryResult, ReadInputs, Semantics, Severity, SkippedEntry, TableEntry, PREPROCESSING_PROBLEMS,
 };
 use cobaltite_parser::KeptParse;
+use cobaltite_rules::unspecified::take_reached;
 use cobaltite_rules::Rules;
 use cobaltite_semantics::calls::{link_all, summarize, Finding, Settled, Unit};
 use cobaltite_semantics::Model;
@@ -321,17 +322,28 @@ impl CobaltiteBackend {
         let (job, root, unit, shared_names) = (job.clone(), root.to_path_buf(), unit.to_string(), shared_names.to_vec());
         let answer = self.batch.call(move |w| {
             let (lines, read) = cobaltite_core::inputs::recorded(|| -> Result<cobaltite_graph::Unit, ApiError> {
-                let mut parsed = w.session.parse_file(&job.file, &job.settings)?;
+                // The points accepted for an earlier file of this thread are not those of this one.
+                take_reached();
+                let mut parsed = w.session.parse_file_as_check(&job.file, &job.settings)?;
                 w.inherit(&mut parsed, &job.settings)?;
-                let session::Parsed { result, retained, endings } = parsed;
-                let tree = retained.tree.clone().ok_or_else(|| ApiError::new(format!("{}: could not be parsed", job.file)))?;
+                let session::Parsed { result, retained, endings, told } = parsed;
+                // A file which could not be parsed has the programs before the place of the error, as far as the parser
+                // matched them. As for check, only what reading reached counts for it, not what its model reaches.
+                let failed = (!result.valid_input).then(|| format!("{}: could not be parsed", job.file));
+                let read_until_error = failed.is_some().then(take_reached);
                 let model = semantics::model(&retained, session::rules(&job.settings)?);
+                let reached = read_until_error.unwrap_or_else(take_reached);
                 let parse_sql = |sql: &str| w.session.parse_sql(sql);
                 // Where the storage rules of the version are not known, the graph tells no offsets, lengths or sizes
                 // either, and says why (T0436), as names and semantics_with do ([`withhold_storage`]).
                 let storage = cobaltite_project::storage_unknown(&job.settings);
-                let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql, shared_names: &shared_names, storage_unknown: storage.as_deref() };
-                let mut graph = cobaltite_graph::unit_with(&tree, &model, &source, with_reaches);
+                let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql, shared_names: &shared_names, storage_unknown: storage.as_deref(), is_broken: failed.is_some() };
+                let mut graph = match &retained.tree {
+                    Some(tree) => cobaltite_graph::unit_with(tree, &model, &source, with_reaches),
+                    None => cobaltite_graph::Unit { lines: Vec::new(), interface: Vec::new(), bad_bytes: Vec::new(), warnings: Vec::new(), failed: None },
+                };
+                graph.failed = failed;
+                graph.warnings = noticed(reached, &job.file);
                 // Bytes which are no character of the encoding, which the graph has as U+FFFD (cobaltite_parser::bad_bytes).
                 graph.bad_bytes = result
                     .messages
@@ -345,22 +357,16 @@ impl CobaltiteBackend {
                         in_comment: cobaltite_parser::bad_bytes::is_in_comment(&m.text),
                     })
                     .collect();
+                // The errors and warnings of the parser, such as a line which is not supported.
+                graph.warnings.extend(told.iter().map(|m| told_warning(m, &retained.file, &job.file)));
                 // The warnings of its line endings, a point accepted as `check --json` names it (T0429).
-                graph.warnings = endings
-                    .into_iter()
-                    .map(|e| cobaltite_graph::Warning {
-                        file: e.file,
-                        line: Some(e.line),
-                        column: Some(e.column),
-                        id: e.notice.as_ref().map_or(cobaltite_semantics::ids::SOURCE_LONE_CR.to_string(), |n| n.code.clone()),
-                        kind: if e.notice.is_some() { "unspecified" } else { "source" }.to_string(),
-                        name: e.notice.as_ref().map(|n| n.name.clone()),
-                        class: e.notice.as_ref().map(|n| n.class.name().to_string()),
-                        level: e.notice.as_ref().map(|n| n.level.name().to_string()),
-                        source: e.notice.as_ref().and_then(|n| n.source.as_ref()).map(|s| (s.name.clone(), s.version.clone())),
-                        text: e.text,
-                    })
-                    .collect();
+                graph.warnings.extend(endings.into_iter().map(|e| {
+                    let warning = match &e.notice {
+                        Some(n) => notice_warning(n),
+                        None => cobaltite_graph::Warning { id: cobaltite_semantics::ids::SOURCE_LONE_CR.to_string(), kind: "source".to_string(), ..Default::default() },
+                    };
+                    cobaltite_graph::Warning { file: e.file, line: Some(e.line), column: Some(e.column), text: e.text, ..warning }
+                }));
                 // A class whose data is not known, so that names of it have no edges (HRLHLHOOXT02).
                 graph.warnings.extend(retained.lacks().iter().map(|i| {
                     let at = semantics::place(&retained, &i.node);
@@ -370,11 +376,8 @@ impl CobaltiteBackend {
                         column: Some(at.column.unwrap_or(0)),
                         id: i.id.to_string(),
                         kind: if i.certainty == cobaltite_semantics::Certainty::Sure { "problem" } else { "uncertain" }.to_string(),
-                        name: None,
-                        class: None,
-                        level: None,
-                        source: None,
                         text: i.text.clone(),
+                        ..Default::default()
                     }
                 }));
                 // The problems of preprocessing, such as a missing or refused copybook, at the place of the
@@ -384,18 +387,7 @@ impl CobaltiteBackend {
                         Some(at) => (at.file.clone(), Some(at.line), Some(at.column)),
                         None => (job.file.clone(), None, None),
                     };
-                    cobaltite_graph::Warning {
-                        file,
-                        line,
-                        column,
-                        id: cobaltite_semantics::ids::PREPROCESSING.to_string(),
-                        kind: "preprocessing".to_string(),
-                        name: None,
-                        class: None,
-                        level: None,
-                        source: None,
-                        text: p.text.clone(),
-                    }
+                    cobaltite_graph::Warning { file, line, column, id: cobaltite_semantics::ids::PREPROCESSING.to_string(), kind: "preprocessing".to_string(), text: p.text.clone(), ..Default::default() }
                 }));
                 record_problems(&retained.preprocessing);
                 Ok(graph)
@@ -413,7 +405,7 @@ impl CobaltiteBackend {
         let job = job.clone();
         let answer = self.batch.call(move |w| {
             let (names, read) = cobaltite_core::inputs::recorded(|| -> Result<Vec<String>, ApiError> {
-                let session::Parsed { retained, .. } = w.session.parse_file(&job.file, &job.settings)?;
+                let session::Parsed { retained, .. } = w.session.parse_file_as_check(&job.file, &job.settings)?;
                 let model = semantics::model(&retained, session::rules(&job.settings)?);
                 Ok(cobaltite_graph::top_program_ids(&model))
             });
@@ -522,6 +514,45 @@ fn withhold_storage(why: String, definitions: &mut [cobaltite_api::DefinitionInf
     }
     let text = format!("{why} Offsets and lengths of data items are not shown.");
     messages.push(Message { severity: Severity::Warning, text, line: None, column: None, start: None, end: None, token_text: None, resource: None });
+}
+
+/// The points of behaviour no manual settles which were accepted for `file`, as `check --json` tells them, without a place in it.
+fn noticed(reached: Vec<(cobaltite_rules::unspecified::Notice, u64)>, file: &str) -> Vec<cobaltite_graph::Warning> {
+    reached.iter().map(|(n, _)| cobaltite_graph::Warning { file: file.to_string(), ..notice_warning(n) }).collect()
+}
+
+/// The warning of an accepted point, without its place.
+fn notice_warning(n: &cobaltite_rules::unspecified::Notice) -> cobaltite_graph::Warning {
+    cobaltite_graph::Warning {
+        id: n.code.clone(),
+        kind: "unspecified".to_string(),
+        name: Some(n.name.clone()),
+        class: Some(n.class.name().to_string()),
+        level: Some(n.level.name().to_string()),
+        source: n.source.as_ref().map(|s| (s.name.clone(), s.version.clone())),
+        text: n.text.clone(),
+        ..Default::default()
+    }
+}
+
+/// A message of the parser for the graph, with the place which `check --json` gives it: that of its word, with the COPY
+/// statements it came through.
+fn told_warning(m: &parser::Told, main: &convert::MainFile, file: &str) -> cobaltite_graph::Warning {
+    let point = |p: &cobaltite_core::data::Position| (p.linenumber.max(0) as u32, p.position_in_line.max(0) as u32);
+    let mut warning = cobaltite_graph::Warning { is_error: m.severity == Severity::Error, file: file.to_string(), id: m.id.to_string(), kind: m.kind.to_string(), text: m.text.clone(), ..Default::default() };
+    if let Some(token) = &m.token {
+        let (line, column) = point(token.start());
+        warning.file = main.name_at(token.start()).to_string();
+        (warning.line, warning.column, warning.end) = (Some(line), Some(column), Some(point(token.end())));
+        let mut at = token.replaced();
+        while let Some(r) = at {
+            let (line, column) = point(&r.start);
+            warning.copy.push((main.name_at(&r.start).to_string(), line, column));
+            at = r.context.as_ref();
+        }
+        warning.copy.reverse();
+    }
+    warning
 }
 
 /// Records the preprocessing problems of a file among the inputs read from it, as `PREPROCESSING-PROBLEMS=<hash>`

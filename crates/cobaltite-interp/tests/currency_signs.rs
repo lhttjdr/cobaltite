@@ -64,7 +64,7 @@ fn refused(names: &str, picture: &str, dialect: Dialect, expected: &str) {
 fn hexadecimal_literals() {
     for dialect in DIALECTS {
         // Only hexadecimal digits, in pairs: no sign, as `from_str_radix` would take.
-        for literal in ["X\"+4\"", "X\"-1\"", "X\"4\"", "X\"G0\""] {
+        for literal in ["X\"+4\"", "X\"-1\"", "X\"G0\""] {
             refused(&format!("CURRENCY SIGN IS {literal}"), "9", dialect, "as it is not a right hexadecimal literal");
         }
         assert_eq!(shown("CURRENCY SIGN IS X\"40\"", "@@9.99", dialect), "[ @5.00]\n", "{dialect:?}");
@@ -72,7 +72,11 @@ fn hexadecimal_literals() {
         assert_eq!(shown("CURRENCY SIGN IS X\"24\"", "$$9.99", dialect), "[ $5.00]\n", "{dialect:?}");
         assert_eq!(shown("CURRENCY SIGN IS \"@\"", "@@9.99", dialect), "[ @5.00]\n", "{dialect:?}");
         // Not hexadecimal.
-        refused("CURRENCY SIGN IS X\"4\"", "9", dialect, "not a right hexadecimal literal");
+        // An odd number of digits only for Micro Focus, with a zero before them (HRLHLHCLANU014F001): X"4" is X"04".
+        match dialect {
+            Dialect::MicroFocus => assert_eq!(shown("CURRENCY SIGN IS X\"4\"", "9", dialect), "[5]\n"),
+            _ => refused("CURRENCY SIGN IS X\"4\"", "9", dialect, "not a right hexadecimal literal"),
+        }
         refused("CURRENCY SIGN IS X\"4G\"", "9", dialect, "not a right hexadecimal literal");
     }
 }
@@ -289,4 +293,20 @@ fn currency_sign_92_in_shift_jis_hrcdrhcdir2b() {
     assert_eq!(out, b"[  \x5C5]\n");
     let errors = dollar.unwrap_err();
     assert!(errors.iter().any(|e| e == r#"the length of E is not known: unsupported symbol $ in picture $$$9, which is no currency symbol with CURRENCY-SIGN"92", that is \ alone (HRCDRHCDIR2B)"#), "{errors:?}");
+}
+
+/// literal-6 and literal-7 "must be an alphanumeric literal" (HRLHLHPDF205 of Enterprise Developer 2.1, oLEqF36k47ngfVeYoHp92w
+/// of Visual COBOL 12.0), and a control literal is one (sDXRGYUoaJHOkfAISrLPSQ of 12.0). What is refused in one is refused here:
+/// a wrong escape sequence, the empty one (UDT063), and an escape sequence with CHARSET"EBCDIC" (UDT062).
+#[test]
+fn control_literals_as_currency_sign_oleqf36k47ngfveyohp92w() {
+    let mf = Dialect::MicroFocus;
+    assert_eq!(shown("CURRENCY SIGN IS c\"@\"", "@@9.99", mf), "[ @5.00]\n");
+    assert_eq!(shown("CURRENCY SIGN IS C'@'", "@@9.99", mf), "[ @5.00]\n");
+    assert_eq!(shown("CURRENCY SIGN IS c\"\\\\\" PICTURE SYMBOL C\"@\"", "@@9.99", mf), "[ \\5.00]\n");
+    refused("CURRENCY SIGN IS c\"\\N\"", "9", mf, "\\N is no escape sequence");
+    refused("CURRENCY SIGN IS c\"\"", "9", mf, "(UDT063 unspecified.data.empty-control-literal-mf");
+    let ebcdic = format!("      $SET CHARSET\"EBCDIC\"\n{}", source("CURRENCY SIGN IS c\"\\\\\" PICTURE SYMBOL \"@\"", "9"));
+    let e = lowered(&ebcdic, mf).map(|_| ()).unwrap_err();
+    assert!(e.iter().any(|e| e.contains("(UDT062 unspecified.data.control-literal-ebcdic-mf")), "{e:?}");
 }

@@ -1130,3 +1130,16 @@ A FETCH of Pro\*COBOL needs INTO or USING. One drawing shows INTO as optional; i
 - **FETCH** (Programmer's Guide 19c, 5-11, E-37): "the INTO clause and list of output host variables are part of the FETCH statement". The drawing has no way around INTO and USING, nor has that of FETCH DESCRIPTOR.
 - **Figure 7-2, "Additional Fetch Syntax"** (19c, 7-20; the same in the guides 11.1 to 26): INTO can be left out. It holds only with `DB2_ARRAY=YES` (7-21), an option which is refused. Whoever adds that option has to lift the refusal of FETCH without INTO for it.
 - **Tests**: `two_hyphens_inside_the_name_of_a_cursor_2_2_6` for the refusal; `EXEC ORACLE OPTION (DB2_ARRAY=YES)` is refused in the tests of the options (cobaltite-interp).
+
+<a id="procobol-web-search-of-points"></a>
+
+## Pro\*COBOL and PL/SQL: open points searched on the web
+
+Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese (`UPL002` in English and Japanese). No page of Oracle settles one of them.
+
+- **`USQ122`, a data definition statement executed again after one `PREPARE`:** two posts by Oracle staff bear out that the `PREPARE` executes it. "When you parse a DDL statement (which is what PREPARE does), it is also then executed", and "doing an execute after a DDL parse is just a no-op" (T. Smith, languages documentation, 1993: https://www.orafaq.com/usenet/comp.databases.oracle/1993/07/14/0255.htm); "DDL statements are executed at the parse, which is the PREPARE" (S. Urman, 1994: https://www.orafaq.com/usenet/comp.databases.oracle/1994/06/10/0309.htm). Neither speaks of a second `EXECUTE`; the measured value stays the only source for it.
+- **`USQ126`, `USQ127`, `USQ129`, a statement executed at another connection, after a transaction with MODE=ANSI, or with RELEASE_CURSOR=YES, without another `PREPARE`:** the guides of Pro\*C/C++ and Pro\*COBOL say only that it has to be prepared again. No error number is given.
+- **`USQ128`, more decimals than the format of a DECIMAL of an SQLDA:** the chapters on datatypes and Method 4 of 8.1.7 to 26, nothing more than the guides at hand.
+- **`USQ124`, `USQ125`:** the chapters on dynamic SQL; "each appearance must correspond to a host variable", nothing on two values for one, nor on VALUE above MAX.
+- **`UPL002`:** "If the statement affects no rows, then the values of the variables are undefined" (PL/SQL Language Reference 11.1, RETURNING INTO Clause). Oracle calls the values after TOO_MANY_ROWS undefined too. It stays undefined.
+- **`USR013`, `REPLACE` of text in `EXEC SQL`:** nothing for Pro\*COBOL; what IBM says of its own precompiler is no evidence here.

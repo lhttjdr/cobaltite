@@ -2,7 +2,7 @@
 id: T0870
 title: Audit of finished work - host variables, indicators, arrays and SQLCA of Pro*COBOL
 short: 补查：宿主变量
-state: review
+state: running
 worktree: ../koopa-rs-t0870-audit-hostvars
 branch: t0870-audit-hostvars
 priority: high
@@ -10,7 +10,7 @@ owner: procobol-engineer
 size: M
 estimate_h: 2.0
 actual_min: 71
-progress: 95
+progress: 90
 depends: []
 claims: [design/cases/procobol-host-variables.tsv, apps/cobaltite-cli/tests/oracle/host*.cbl, crates/cobaltite-interp/tests/sql/cases.rs, apps/cobaltite-cli/tests/input.rs]
 commits: [fbb54e27a, ab2f0d1a5]

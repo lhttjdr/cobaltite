@@ -407,6 +407,52 @@ For a program with `EXEC CICS` it is in `cics.commarea` instead.
 
 The table `cics` has what `EXEC CICS` gives: files, queues, what comes from the terminal, and more. See [cics.md](../../execution/cics.md).
 
+A program which cancels its abend exit and then says `HANDLE ABEND RESET` gets the next abend at that exit; the task does not end with it. `RESET` reactivates an exit which `HANDLE ABEND CANCEL` canceled, or which CICS made inactive because an abend went there (SC34-7402-00, p. 315). For an exit which has to stay off, leave out the `RESET`: this program shows `exit after LATE`, and without the `RESET` it ends with `the task ends with the abend LATE`.
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. RESETS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CODE-OF-ABEND PIC X(4).
+PROCEDURE DIVISION.
+    EXEC CICS HANDLE ABEND LABEL(ABEND-EXIT) END-EXEC
+    EXEC CICS HANDLE ABEND CANCEL END-EXEC
+    EXEC CICS HANDLE ABEND RESET END-EXEC
+    EXEC CICS ABEND ABCODE('LATE') END-EXEC
+    GOBACK.
+ABEND-EXIT.
+    EXEC CICS ASSIGN ABCODE(CODE-OF-ABEND) END-EXEC
+    DISPLAY 'exit after ' CODE-OF-ABEND
+    GOBACK.
+```
+
+The same holds in the program which `HANDLE ABEND PROGRAM` names: after its `RESET` the next abend starts it again, with new WORKING-STORAGE (SC34-7401-00, p. 372). So let such a program say `RESET` only under a condition, as here with the code of the abend, or it runs without end. This one shows `cleanup after ORD1` and `cleanup after CLN1`; without the `RESET` it ends with `the task ends with the abend CLN1`.
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ORDERS.
+PROCEDURE DIVISION.
+    EXEC CICS HANDLE ABEND PROGRAM('CLEANUP') END-EXEC
+    EXEC CICS ABEND ABCODE('ORD1') END-EXEC
+    GOBACK.
+END PROGRAM ORDERS.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. CLEANUP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CODE-OF-ABEND PIC X(4).
+PROCEDURE DIVISION.
+    EXEC CICS ASSIGN ABCODE(CODE-OF-ABEND) END-EXEC
+    DISPLAY 'cleanup after ' CODE-OF-ABEND
+    IF CODE-OF-ABEND = 'ORD1'
+        EXEC CICS HANDLE ABEND RESET END-EXEC
+        EXEC CICS ABEND ABCODE('CLN1') END-EXEC
+    END-IF
+    EXEC CICS RETURN END-EXEC.
+END PROGRAM CLEANUP.
+```
+
 ## IMS
 
 The table `ims` has what DL/I gives to `EXEC DLI`, `CALL 'CBLTDLI'` and `CALL 'AIBTDLI'`: the PCBs, the databases with their
@@ -1204,6 +1250,9 @@ be in what it passes `BY REFERENCE`. What is not in `sets` keeps its value.
 `return-code` goes into `RETURN-CODE`; it is 0 if it is not there, as for a program which does
 not set it. If the `CALL` has `RETURNING` with an item, `returning` has the value for that, and there is no
 `return-code`, as `RETURN-CODE` is not set then. With `missing = true` the program cannot be called, as for `ON EXCEPTION`.
+
+A routine of the compiler's library which is called by number has its number as in the source, with capital digits:
+`program = 'X"91"'`. [Routines of the compiler's library](../library-routines.md) tells when an answer is needed.
 
 ## Messages
 

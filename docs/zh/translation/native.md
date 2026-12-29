@@ -95,7 +95,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
   - 实参是否与形参相符（`BY VALUE` 与否），以及 `BY VALUE` 副本的字节是否要按相反顺序排列（`cbl_reverse`），在编译时用解释器的函数（`cobaltite_ir::passed`）确定；`RETURNING` 是否与程序相符（`cobaltite_ir::check_returning`）也是如此；不相符时，代码以解释器的消息结束运行。
   - 有 `RETURNING` 时，程序返回的内容像 `MOVE` 那样传送到其数据项（对 Micro Focus 则不传送，因为两者是同一存储）；否则被调用程序的 RETURN-CODE 成为调用方的 RETURN-CODE。
   - 程序是否已返回、是否被调用过、是否要重新开始，都保存在运行时中：
-    - `cbl_calls` 会结束运行，如果一个程序在返回前再次被调用而它不是 `RECURSIVE`，或者一个 IBM 程序既在 `NODYNAM` 下以字面量调用、又被动态调用，与解释器相同；
+    - `cbl_calls` 会结束运行，如果一个 IBM 程序既在 `NODYNAM` 下以字面量调用、又被动态调用；`cbl_called_again` 在处理完参数之后结束运行，如果一个程序在返回前再次被调用而它不是 `RECURSIVE`，与解释器相同；
     - `cbl_enter` 告知程序是否要重新开始（因为它是 `INITIAL`、在 `INITIAL` 程序中，或已被取消），此时代码把其数据复制为初始状态，并撤销 `ALTER` 所做的改动。
   - 不存在的程序可以是输入描述中说明的程序：`cbl_described` 告知是否如此，此时代码找出 `BY REFERENCE` 的实参，`cbl_described_call` 用解释器也使用的 `cobaltite_description::given` 中的函数设置描述所说的内容。为此，元数据中有调用不存在程序的那些程序及其外层程序的数据项。
   - `CANCEL`（`cbl_cancel`）关闭该程序及其中包含程序的文件，这些程序在下次调用时重新开始；对于只在 `NODYNAM` 下以字面量调用过的 IBM 程序，它什么也不做。
@@ -219,6 +219,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_n_literal`、`cbl_n_item`、`cbl_n_binary`、`cbl_n_negate`、`cbl_n_decimal`、`cbl_not_a_number` | 数字。 |
 | `cbl_arithmetic`、`cbl_computed`、`cbl_store`、`cbl_compute_start`、`cbl_compute_end` | 算术语句，带 `ON SIZE ERROR`。 |
 | `cbl_limited_division`、`cbl_whole_quotient`、`cbl_remainder`、`cbl_puts_remainder` | `DIVIDE … REMAINDER`。 |
+| `cbl_area_kept` | 上一条 `WRITE` 是否没有改变记录区；如果没有，Micro Focus 的 `FDCLEAR` 就不清空它。 |
 | `cbl_outcome`、`cbl_succeed` | 上一条语句是否失败，用于 `ON SIZE ERROR`、`AT END` 等。 |
 | `cbl_occurrence`、`cbl_bad_occurrence`、`cbl_occurrences`、`cbl_part`、`cbl_beyond_parameter`、`cbl_missing_parameter` | 位置。 |
 | `cbl_order`、`cbl_order_floating`、`cbl_compare`、`cbl_class`、`cbl_characters`、`cbl_switch`、`cbl_target` | 条件，以及 `GO TO … DEPENDING ON`。`cbl_compare` 接受程序，以使用其排序序列。 |
@@ -250,7 +251,7 @@ sources ──cobaltite run's front end──▶ cobaltite_ir::Program ──cob
 | `cbl_markup`、`cbl_xml_start`、`cbl_xml_event`、`cbl_given_occurrence` | `JSON GENERATE`、`JSON PARSE`、`XML GENERATE` 和 `XML PARSE`：元数据中的第 `n` 条语句，带有找出其位置的函数，与 `cbl_cics` 相同，该函数还得到出现的编号（`cobaltite_native::markup::MarkupLocate`）；`cbl_xml_event` 给出是否为另一个事件执行处理过程。 |
 | `cbl_receive`、`cbl_message_count`、`cbl_send_advances`、`cbl_send_lines`、`cbl_send`、`cbl_purge`、`cbl_switch_paths` | 通信模块，使用解释器也使用的 `cobaltite_mcs::cd`。程序给出 CD 的区域；其名字和方向在元数据中。`ADVANCING` 的行数只在有意义时才求值，对末尾的数据项由 `cbl_send_advances` 告知。 |
 | `cbl_is_new`、`cbl_initial_cd` | 带 `INITIAL` 的 CD 在其程序重新生成时的区域；在运行开始的那个程序中，它说明运行是为什么而启动的。 |
-| `cbl_find_program`、`cbl_no_program`、`cbl_calls`、`cbl_enter`、`cbl_came_back`、`cbl_leave`、`cbl_cancel` | `CALL` 和 `CANCEL`，使用解释器也使用的 `cobaltite_runtime::programs`。`cbl_came_back` 在取走程序返回的内容之后，`cbl_leave` 在把它放到目标位置之后。 |
+| `cbl_find_program`、`cbl_no_program`、`cbl_calls`、`cbl_called_again`、`cbl_enter`、`cbl_came_back`、`cbl_leave`、`cbl_cancel` | `CALL` 和 `CANCEL`，使用解释器也使用的 `cobaltite_runtime::programs`。`cbl_came_back` 在取走程序返回的内容之后，`cbl_leave` 在把它放到目标位置之后。 |
 | `cbl_with_1024` | 在 Micro Focus 的调用约定 1024 下，`CALL` 数据项中的名称而没有程序叫这个名称时：如果它是运行时系统的例程（`UCA021`）就结束运行，与解释器一样由 `cobaltite_description::services` 判断。 |
 | `cbl_returning_from` | 运行时系统的例程的 `CALL` 在 `RETURNING` 之后有数据项时，在例程做任何事之前结束运行（`UCA040`），与解释器一样由 `cobaltite_description::services` 判断。在接受它的级别下程序继续运行，运行结束时给出警告。 |
 | `cbl_activation`、`cbl_local` | 程序每次调用自己拥有的东西：为一次调用将其设为初始状态，以及最后一个尚未返回的调用把它放在哪里。 |

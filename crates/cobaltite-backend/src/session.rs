@@ -21,7 +21,7 @@ use cobaltite_xpath::Mode;
 use crate::convert::{self, Retained};
 use crate::grammars::GrammarCache;
 use crate::index;
-use crate::parser::{GrammarParser, ParseOptions, ParseOutcome, Parser, PreprocessingParser};
+use crate::parser::{GrammarParser, ParseOptions, ParseOutcome, Parser, PreprocessingParser, Told};
 
 /// See [`Session::checking`].
 pub struct Checking {
@@ -61,6 +61,8 @@ pub struct Parsed {
     /// The warnings of the line endings of the files read (T0411, T0429), which `result.messages` has too: for the
     /// graph of `analyze`, which has no messages of its own.
     pub endings: Vec<EndingsWarning>,
+    /// The messages of the parser as `check --json` names them ([`ParseOutcome::told`]), for the graph too.
+    pub told: Vec<Told>,
 }
 
 /// A warning of the line endings of a file read ([`cobaltite_semantics::line_endings::decide`]): the point USR001
@@ -311,6 +313,11 @@ pub fn oracle(settings: &ParserSettings) -> Result<OracleOptions, ApiError> {
     options.for_release(&levels, release).map_err(ApiError::new)
 }
 
+/// Whether the lines end as the parser of cobaltite_parser reads them.
+fn has_usual_line_endings(opts: &ParseOptions, settings: &ParserSettings) -> bool {
+    opts.line_endings == line_endings::cobol_source_with(cr_ends_lines(settings)) && settings.sticky_line_endings == ParserSettings::default().sticky_line_endings
+}
+
 fn first(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     if node.is_node_named(name) {
         return Some(node.clone());
@@ -320,10 +327,10 @@ fn first(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
 
 impl Session {
     /// The parser to use for the given settings: the full `CobolParser` port
-    /// when preprocessing is on, the plain grammar parser otherwise.
-    fn parser(&mut self, settings: &ParserSettings) -> Result<Box<dyn Parser>, ApiError> {
+    /// when preprocessing is on or `is_full`, the plain grammar parser otherwise.
+    fn parser(&mut self, settings: &ParserSettings, is_full: bool) -> Result<Box<dyn Parser>, ApiError> {
         let set = self.grammars.get(settings)?;
-        if settings.preprocessing {
+        if settings.preprocessing || is_full {
             return Ok(Box::new(PreprocessingParser { grammars: set.grammars.clone() }));
         }
         Ok(Box::new(GrammarParser { grammars: set.grammars.clone(), cobol: set.ids.cobol }))
@@ -331,7 +338,7 @@ impl Session {
 
     /// Parses `text` as the contents of `path`.
     pub fn parse_text(&mut self, path: &str, text: String, settings: &ParserSettings) -> Result<Parsed, ApiError> {
-        self.parse(path, text, None, settings, None)
+        self.parse(path, text, None, settings, None, false)
     }
 
     /// As [`Session::parse_text`], for text read with [`read_source_checked`]: `read` is what reading
@@ -341,7 +348,12 @@ impl Session {
     /// of `analyze` and `export` have it; accepted, the warning of its point is in the messages and in
     /// [`Parsed::endings`], with one at each lone CR with text after it (T0429).
     pub fn parse_read(&mut self, path: &str, text: String, read: ReadBytes, settings: &ParserSettings) -> Result<Parsed, ApiError> {
-        let mut parsed = self.parse(path, text, Some(read), settings, None)?;
+        self.parse_read_with(path, text, read, settings, false)
+    }
+
+    /// [`Session::parse_read`]; `as_check`: with the parser of `check` ([`Session::checking`]), without preprocessing too.
+    fn parse_read_with(&mut self, path: &str, text: String, read: ReadBytes, settings: &ParserSettings, as_check: bool) -> Result<Parsed, ApiError> {
+        let mut parsed = self.parse(path, text, Some(read), settings, None, as_check)?;
         let outside = directives(settings)?;
         let terminal = parsed.retained.tree.as_ref().is_some_and(|t| cobaltite_semantics::names_terminal_format(t, &outside));
         let found = cobaltite_semantics::line_endings::decide(&parsed.retained.source_bytes, &*rules(settings)?, terminal);
@@ -378,7 +390,7 @@ impl Session {
         settings: &ParserSettings,
         kept: &mut KeptParse,
     ) -> Result<Parsed, ApiError> {
-        self.parse(path, text, None, settings, Some(kept))
+        self.parse(path, text, None, settings, Some(kept), false)
     }
 
     fn parse(
@@ -388,6 +400,7 @@ impl Session {
         read: Option<ReadBytes>,
         settings: &ParserSettings,
         kept: Option<&mut KeptParse>,
+        as_check: bool,
     ) -> Result<Parsed, ApiError> {
         let started = Instant::now();
         // Copybooks get read while parsing, with the reading of a lone CR of these settings (T0411), whatever this
@@ -404,10 +417,11 @@ impl Session {
             SourceFormat::VARIABLE => ApiFormat::Variable,
             SourceFormat::TANDEM => ApiFormat::Tandem,
         };
-        let parser = self.parser(settings)?;
+        let parser = self.parser(settings, as_check && has_usual_line_endings(&opts, settings))?;
         let is_shown = kept.is_none();
-        let outcome = parser.parse(&text, path, &opts, kept);
+        let mut outcome = parser.parse(&text, path, &opts, kept);
         let accepted = outcome.accepted;
+        let told = std::mem::take(&mut outcome.told);
         let mode = if settings.java_xpath { Mode::Java } else { Mode::Standard };
         let mut c = convert::convert(outcome, path, mode, settings, encoding, outside, oracle, is_shown);
         index::place_missing_copybooks(&c.retained, settings, &mut c.messages)?;
@@ -428,7 +442,7 @@ impl Session {
             metrics: c.metrics,
             elapsed_ms: started.elapsed().as_millis() as u64,
         };
-        Ok(Parsed { result, retained: c.retained, endings: Vec::new() })
+        Ok(Parsed { result, retained: c.retained, endings: Vec::new(), told })
     }
 
     /// Parses a file which is to be executed, without preparing anything to show it.
@@ -436,7 +450,7 @@ impl Session {
         // Copybooks are read with the same encoding, which this sets.
         let (text, read) = read_source_checked(path, settings)?;
         let opts = ParseOptions { executing: true, target, read: Some(read), ..options(path, &text, settings)? };
-        Ok(self.parser(settings)?.parse(&text, path, &opts, None))
+        Ok(self.parser(settings, false)?.parse(&text, path, &opts, None))
     }
 
     /// How `cobaltite check` reads a file of a project: a parser with the settings for it, which
@@ -463,7 +477,7 @@ impl Session {
     fn parser_for_text(&mut self, path: &str, text: &str, settings: &ParserSettings, preprocessing: Option<bool>) -> Result<cobaltite_parser::CobolParser, ApiError> {
         let opts = options(path, text, settings)?;
         // The parser of cobaltite_parser does not take them for one parse; only the GrammarParser does.
-        if opts.line_endings != line_endings::cobol_source_with(cr_ends_lines(settings)) || settings.sticky_line_endings != ParserSettings::default().sticky_line_endings {
+        if !has_usual_line_endings(&opts, settings) {
             return Err(ApiError::new("check, lint and format do not read with other line endings than the usual ones yet."));
         }
         let extensions: Vec<&str> = opts.copybook_extensions.iter().map(|e| e.trim().trim_start_matches('.')).collect();
@@ -503,6 +517,14 @@ impl Session {
         // The line endings are decided by parse_read (T0411).
         let (text, bad) = read_source_checked(path, settings)?;
         self.parse_read(path, text, bad, settings)
+    }
+
+    /// [`Session::parse_file`] with the parser of `check`, whose messages the graph tells: without preprocessing the
+    /// plain grammar parser finds fewer. With other line endings than the usual ones, which check does not read, it
+    /// is the plain one.
+    pub fn parse_file_as_check(&mut self, path: &str, settings: &ParserSettings) -> Result<Parsed, ApiError> {
+        let (text, bad) = read_source_checked(path, settings)?;
+        self.parse_read_with(path, text, bad, settings, true)
     }
 
     /// For which compiler a file was written, by what is in it: as `cobaltite detect`

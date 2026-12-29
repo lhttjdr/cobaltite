@@ -2,7 +2,7 @@
 id: T0975
 title: Formatter: member names after ::, text of EXEC blocks, x"00" in literals and text behind x"1A" are kept
 short: 格式化工具改变程序含义的 4 处
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 4
@@ -40,6 +40,7 @@ Existing check: `shape` of the tree before and after. Its gaps: spaces are left 
 
 - 2026-12-29 05:49 Code, tests, docs (en, zh, ja), table and page are written; nothing is built, tested or committed, as no machine is up. Changed: apps/cobaltite-cli/src/format.rs, crates/cobaltite-parser (parse_as_written), crates/cobaltite-cobol/src/sources/source_characters.rs, one field in crates/cobaltite-grammars/src/dialects.rs. A file with x"00" before a tab is now refused; it was written without the x"00" before. Progress 70 %: build, tests, format_corpus, precheck are left.
 - 2026-12-29 06:15 Main (3f53c385f) merged as a7705ad2c. Built and tested alone: format 48, format_corpus, format_encoding, parser micro_focus 23, cobol, grammars, design_cases, manual_pages, docs_contents: all passed. Commit 2a079697e.
+- 2026-12-29 06:49 review points 1 to 10 written, uncommitted, not built or tested: waits for a machine. Copy: /tmp/claude-1000/s/124976812947/scratchpad/t0976/review1.patch
 
 ## Time
 

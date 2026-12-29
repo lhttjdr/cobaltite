@@ -98,6 +98,9 @@ pub enum NumberFunction {
     IntegerPart,
     Modulo,
     Remainder,
+    /// [MF] No function of COBOL: B-AND and the like in an arithmetic expression, of two integers without a sign. A third
+    /// number is the largest value of the largest item used, where an operand can be above it.
+    Bits(BitOperator),
     Maximum,
     Minimum,
     PlaceOfMaximum,
@@ -159,6 +162,60 @@ impl NumberFunction {
         matches!(self, Absolute | FractionPart | Remainder | Maximum | Minimum | Sum | Range)
     }
 }
+
+/// [MF] The bitwise operators of two operands (HRLHLPDF603S002). B-NOT is an exclusive OR with all bits of its item.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum BitOperator {
+    And,
+    Or,
+    ExclusiveOr,
+}
+
+impl BitOperator {
+    fn apply(self, a: i128, b: i128) -> i128 {
+        match self {
+            BitOperator::And => a & b,
+            BitOperator::Or => a | b,
+            BitOperator::ExclusiveOr => a ^ b,
+        }
+    }
+
+    /// No result is larger, of operands which are not larger than these.
+    pub fn largest(self, a: u128, b: u128) -> u128 {
+        match (self, a.max(b)) {
+            (BitOperator::And, _) => a.min(b),
+            (_, 0) => 0,
+            (_, most) => u128::MAX >> most.leading_zeros(),
+        }
+    }
+}
+
+/// [MF] Why an operand of a bitwise operator which was computed and is below zero is refused (UAR016); the Java translation
+/// throws the same text.
+pub fn negative_bits_text(policy: &cobaltite_rules::unspecified::Policy) -> String {
+    use cobaltite_rules::unspecified::{registry, Decision};
+    let place = "not supported: a negative number as an operand of a bitwise operator, as no page tells whether the item which it is moved to has a sign (HRLHLPDF603S002)";
+    match registry().decide("UAR016", policy) {
+        Decision::Refuse(r) => r.with(place),
+        // UAR016 has no value, so no level accepts it: a value recorded for it later needs its reading here first.
+        Decision::Accept { value, .. } => format!("internal error: UAR016 accepts {value}, which is not done here; {place}"),
+    }
+}
+
+/// [MF] Why a computed value which the largest item used has no room for is refused (UAR017); the Java translation throws the same
+/// text.
+pub fn bits_beyond_text(policy: &cobaltite_rules::unspecified::Policy) -> String {
+    use cobaltite_rules::unspecified::{registry, Decision};
+    let place = "not supported: a computed value in a bitwise operation which is larger than the largest item used, as the result has the size of that item, and no page tells whether the higher bits are lost (HRLHLPDF603S002)";
+    match registry().decide("UAR017", policy) {
+        Decision::Refuse(r) => r.with(place),
+        // UAR017 has no value either.
+        Decision::Accept { value, .. } => format!("internal error: UAR017 accepts {value}, which is not done here; {place}"),
+    }
+}
+
+/// [MF] An operand of a bitwise operator with more than 127 bits; `Cobol.bits` has the same text.
+const TOO_MANY_BITS: &str = "not supported: a number of more than 127 bits as an operand of a bitwise operator";
 
 /// What functions get from where they are called.
 pub trait Surroundings {
@@ -511,6 +568,21 @@ fn number_function_of<N: Arithmetic>(s: &dyn Surroundings, function: NumberFunct
         NumberFunction::FractionPart => first().sum(&first().integer_part(false)?.opposite(), wide)?,
         NumberFunction::Modulo => remainder(true)?,
         NumberFunction::Remainder => remainder(false)?,
+        NumberFunction::Bits(operator) => {
+            // What is lowered to it has no decimals.
+            let bits = |i: usize| match numbers[i].decimal().and_then(Decimal::to_integer) {
+                _ if numbers[i].order(&of(0)).is_lt() => Err(Wrong::Text(crate::running::with_policy(&cobaltite_rules::unspecified::Policy::default(), negative_bits_text))),
+                n => n.ok_or_else(|| Wrong::Text(TOO_MANY_BITS.into())),
+            };
+            let (a, b) = (bits(0)?, bits(1)?);
+            let result = operator.apply(a, b);
+            // The higher bits of AND are lost in any size, if one of the two has none.
+            let most = if operator == BitOperator::And { result } else { a.max(b) };
+            if numbers.get(2).is_some_and(|room| of(most).order(room).is_gt()) {
+                return Err(Wrong::Text(crate::running::with_policy(&cobaltite_rules::unspecified::Policy::default(), bits_beyond_text)));
+            }
+            of(result)
+        }
         NumberFunction::Maximum => numbers[maximum()].clone(),
         NumberFunction::Minimum => numbers[minimum()].clone(),
         NumberFunction::PlaceOfMaximum => of(maximum() as i128 + 1),

@@ -221,6 +221,7 @@ CICS トランスレータのオプションのうち、プログラムの動作
 - `HANDLE ABEND PROGRAM` は、そのプログラム（ソースの中にある必要があります）を、それを発行したプログラムのレベルで、そのレベルの COMMAREA とチャネルで実行します。CICS の「How it works: Abend exit code」（dfht2c00140）と「Creating a program-level abend program or routine」（dfhp3mh）のとおりです。
   - 出口はプログラムが動く前に非活動化されるので、その中のアベンドは上のレベルの出口に行きます。
   - その `RETURN` は上のレベルの `LINK` の後に戻り、最上位のレベルではタスクを正常に終了させます。
+- `HANDLE ABEND CANCEL`（および `HANDLE ABEND` だけ）はそのプログラムの出口を無効にし、`HANDLE ABEND RESET` は再び有効にします。アベンドがその出口に行ったあとも、`HANDLE ABEND PROGRAM` で指定したプログラムの中でも同じです（SC34-7402-00 の 315 ページ、SC34-7401-00 の 372 ページ。例は[ガイド](../using/input/README.md#cics)）。どちらも、それを発行したプログラムの出口に対するもので、ほかのレベルの出口には影響しません。
 
 #### 時刻とタスク
 

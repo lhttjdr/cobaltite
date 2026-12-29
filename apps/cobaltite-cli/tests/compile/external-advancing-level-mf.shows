@@ -1,0 +1,8 @@
+OPEN
+[aaaa]
+[bbbb]
+[eeee]
+[cccc]
+END
+warning: UFI052 unspecified.files.external-advancing-in-one-program
+exit Some(0)

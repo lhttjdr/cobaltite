@@ -115,6 +115,7 @@ Refused:
 
 - `METHOD-ID` with the name as a literal or a word; `USING`, also `BY VALUE`, and `RETURNING`, which are as for a program which is called (11.6.1, 13.1.13 of lrpdf9); `LOCAL-STORAGE`, `EXIT METHOD`.
 - `METHOD-ID` with `PUBLIC`, `PRIVATE`, `PROTECTED`, `INTERNAL`, `FINAL`, `OVERRIDE` and `SYNC`, and with `STATIC` in the `CLASS-OBJECT` paragraph (HRLHLHPDFX06).
+- `C::N`, `TYPE C::N` and `N OF C` in the methods of the class `C`, also with subscripts: its item `N` with `STATIC`, or its constant of level 78 (HRLHLHCLANU911, GUID-CF8F85BD, GUID-AD6B1202); `SELF::N` and `SELF::"N"`: the item of the object (GUID-C5989ABA). Refused, as no page has them: `C::"N"`, and a reference modifier or a condition-name after `C::` or `SELF::`. An item of another class, `D::N`, not yet: refused. Refused too: an item of the `CLASS-OBJECT` or `OBJECT` paragraph by the name of the class.
   - They change nothing in a correct program: they tell who may invoke or override the method, and a method is found by its name from the class of the object on, with `OVERRIDE` or without.
   - `SYNC`, "equivalent to wrapping the whole method in a SYNC statement", keeps other threads out, and a program has only one: `START` of a thread (HRLHLHPDFC05) and ThreadedCallback (clmclb02) are refused, and there are no `CBL_THREAD_…` routines (test `micro_focus_starts_no_threads_hrlhlhpdfc05`). The `SYNC` statement itself is refused.
   - Not checked: that a program keeps to them, such as an `INVOKE` of a `PRIVATE` method from another class, or an `OVERRIDE` without such a method in a superclass.
@@ -128,6 +129,7 @@ Refused:
 - A method with the name of a `PRIVATE` one of a superclass is refused by default ([UDT058](../../unspecified-behaviour.md#registered-points)): no page tells which of the two `INVOKE SELF` executes in the superclass ([evidence](../../evidence/micro-focus.md#mf-oo-private-same-name)).
   - `UDT058=unguaranteed` executes that of the class of the object, with a warning.
   - Test `micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06`, and `oo-method-private-mf` compiled and in Java.
+- `STATIC` on an item of which each object or each call has a copy of its own is refused by default ([UDT065](../../unspecified-behaviour.md#registered-points)): no page has it there. `UDT065=unguaranteed` keeps the copies, with a warning. Tests `…static_on_items_with_copies_udt065…`, in `run`, compiled and in Java.
 - `INVOKE` of a class, an object reference, `SELF`, `SELFCLASS`, `SUPER` and `NIL`, with the name of the method as a literal or in an item.
 - `USING` `BY REFERENCE`, `BY CONTENT` and `BY VALUE`, with `SELF`, `SELFCLASS`, `NIL` and the names of classes as arguments too; `RETURNING` and `GIVING`.
 - For Micro Focus, unlike ISO2002, `BY CONTENT`, `BY VALUE` and the name in an item are for any object reference (13.1.13 of lrpdf9, HRLHLHPDF90D).
@@ -337,7 +339,10 @@ Five classes of the Personal COBOL 1.1 class library run as they are, each with 
 
 - It reads the sources from `reference/` or from the folder that COBALTITE_PCW names, and says "Skipped" without them, as they are not in the repository.
 - All 76 sources of the library parse with `check --dialect MF:OC-4.1 --preprocess`; guibase.cbl was the last, with a method which has neither a DATA DIVISION nor a WORKING-STORAGE SECTION header (test `micro_focus_method_without_data_headers`).
-- Run in the order of their inheritance (`run --dialect MF:OC-4.1 --rules MF --preprocess`), they give 89 messages, which the test `class_library_refusals_pcw` pins (`tests/pcw/library-refusals.txt`).
+- Run in the order of their inheritance (`run --dialect MF:OC-4.1 --rules MF --preprocess`), they give 81 messages, which the test `class_library_refusals_pcw` pins (`tests/pcw/library-refusals.txt`).
+- Four statements with a part of an item after `RETURNING` are not among them, but end the run where they are executed:
+  - associtn.cbl, lines 405 and 412: `"finalize"` gives back an object reference, and the part has characters;
+  - collectn.cbl, lines 1280 and 1284: the part is beyond the one character of `lnkRealString`.
 
 Refused:
 

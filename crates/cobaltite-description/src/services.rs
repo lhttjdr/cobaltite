@@ -47,13 +47,14 @@ pub fn returning_from(name: &str, item: &str, policy: &Policy) -> Result<Notice,
 }
 
 /// [MF] Why a CALL of `name` with the call convention 1024 is refused, if it is a routine of the run-time system: the point
-/// UCA021 (HHMXCHMIXL19).
+/// UCA021 (HHMXCHMIXL19). So is one of its library which is executed.
 pub fn refused_with_1024(name: &str, policy: &Policy) -> Option<String> {
     let name = name.trim_matches([' ', '\0']);
-    if !is_routine(name) {
+    let of_library = cobaltite_rules::libraries::executed(Some(cobaltite_rules::libraries::Library::MicroFocus), name).is_some();
+    if !is_routine(name) && !of_library {
         return None;
     }
-    let place = format!("not supported: CALL {name:?}, a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19)");
+    let place = format!("not supported: CALL {}, a routine of the run-time system, with the call convention 1024 (HHMXCHMIXL19)", cobaltite_rules::libraries::shown(name));
     Some(match registry().decide("UCA021", policy) {
         Decision::Refuse(r) => r.with(&place),
         Decision::Accept { notice, .. } => unreachable!("{} has no value to accept", notice.code),

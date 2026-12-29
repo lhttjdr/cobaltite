@@ -170,6 +170,11 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn put_address(&mut self, to: &Place, address: u64) -> Result1<()> {
         let range = self.range(to)?;
+        self.put_address_at(to, range, address)
+    }
+
+    /// The same where the pointer `to` was found before.
+    pub(crate) fn put_address_at(&mut self, to: &Place, range: Range<usize>, address: u64) -> Result1<()> {
         let Kind::Pointer(p) = &*to.kind else { unreachable!("it is a pointer") };
         match p.put(&mut self.memory[range], address) {
             true => Ok(()),
@@ -267,6 +272,9 @@ impl<'a> Machine<'a> {
         let name = self.name_of_program(name_operand)?;
         let found = self.find(&name, self.is_dynamic(name_operand))?.map(|id| (id, self.programs[id].parent.is_some()));
         let is_described = found.is_none() && self.is_described(&name);
+        if let Some(text) = self.lacks_routine(&name, "SET ... TO ENTRY").filter(|_| found.is_none()) {
+            return Err(Problem::Text(text));
+        }
         let callable = addresses::entry(&name, found, is_described, self.rules().has_gnucobol_pointers()).map_err(Problem::Text)?;
         let Some(callable) = callable else { return Ok(0) };
         if let Callable::Program(id) = callable {

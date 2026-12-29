@@ -113,6 +113,7 @@ OOCTRL のオプション（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U）：
 
 - 名前がリテラルまたは語の `METHOD-ID`。`USING`（`BY VALUE` も）と `RETURNING` は呼ばれるプログラムと同じです（11.6.1、lrpdf9 の 13.1.13）。`LOCAL-STORAGE`、`EXIT METHOD`。
 - `PUBLIC`、`PRIVATE`、`PROTECTED`、`INTERNAL`、`FINAL`、`OVERRIDE`、`SYNC` のある `METHOD-ID`、および `CLASS-OBJECT` 段落の中の `STATIC` のあるもの（HRLHLHPDFX06）。
+- クラス `C` のメソッドの中の `C::N`、`TYPE C::N`、`N OF C`（添字付きも可）：そのクラスの `STATIC` の項目 `N`、またはレベル 78 の定数（HRLHLHCLANU911、GUID-CF8F85BD、GUID-AD6B1202）。`SELF::N` と `SELF::"N"` はオブジェクトの項目（GUID-C5989ABA）。ページがないため拒否：`C::"N"`、および `C::` や `SELF::` の後の部分参照と条件名。別のクラスの項目 `D::N` は未対応：拒否。`CLASS-OBJECT` 段落や `OBJECT` 段落の項目をクラスの名前で指すことも拒否。
   - 正しいプログラムでは何も変えません。誰がメソッドを呼び出せるか、上書きできるかを示すもので、メソッドは `OVERRIDE` の有無にかかわらず、オブジェクトのクラスから順に名前で探されます。
   - プログラムがこれらを守っているかは検査しません。たとえば、別のクラスからの `PRIVATE` メソッドの `INVOKE` や、スーパークラスにそのメソッドがない `OVERRIDE` です。
   - `SYNC`（"equivalent to wrapping the whole method in a SYNC statement"）はほかのスレッドを締め出すものですが、プログラムのスレッドは 1 つだけです。スレッドの `START`（HRLHLHPDFC05）と ThreadedCallback（clmclb02）は拒否し、`CBL_THREAD_…` ルーチンはありません（テスト `micro_focus_starts_no_threads_hrlhlhpdfc05`）。`SYNC` 文そのものは拒否します。
@@ -126,6 +127,7 @@ OOCTRL のオプション（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR4U）：
 - スーパークラスの `PRIVATE` メソッドと同じ名前のメソッドは既定で拒否します（[UDT058](../../unspecified-behaviour.md#登録済みの点)）。スーパークラスの中の `INVOKE SELF` がどちらを実行するかを述べるページはありません（[証拠](../../evidence/micro-focus.md#mf-oo-private-same-name)）。
   - `UDT058=unguaranteed` はオブジェクトのクラスのメソッドを実行し、警告を出します。
   - テスト `micro_focus_private_method_of_the_same_name_udt058_hrlhlhpdfx06`、およびコンパイルしたものと Java での `oo-method-private-mf`。
+- オブジェクトごと、または呼び出しごとにコピーがある項目の `STATIC` は既定で拒否します（[UDT065](../../unspecified-behaviour.md#登録済みの点)）。そこに `STATIC` を書いたページはありません。`UDT065=unguaranteed` はそれぞれのコピーのままにし、警告を出します。テスト `…static_on_items_with_copies_udt065…`（`run`、コンパイルしたもの、Java）。
 - クラス、オブジェクト参照、`SELF`、`SELFCLASS`、`SUPER`、`NIL` の `INVOKE`。メソッド名はリテラルまたは項目の中。
 - `USING` `BY REFERENCE`、`BY CONTENT`、`BY VALUE`。`SELF`、`SELFCLASS`、`NIL`、クラス名も引数にできます。`RETURNING` と `GIVING`。
 - ISO2002 と違い、Micro Focus では `BY CONTENT`、`BY VALUE`、項目の中のメソッド名はどのオブジェクト参照にも使えます（lrpdf9 の 13.1.13、HRLHLHPDF90D）。
@@ -336,7 +338,10 @@ Personal COBOL 1.1 のクラスライブラリのうち 5 つのクラスがそ�
 
 - ソースは `reference/` か COBALTITE_PCW が指すフォルダから読みます。ソースはリポジトリにないので、なければ "Skipped" と出します。
 - ライブラリの 76 のソースはすべて `check --dialect MF:OC-4.1 --preprocess` で解析できます。最後は guibase.cbl で、DATA DIVISION の見出しも WORKING-STORAGE SECTION の見出しもないメソッドがありました（テスト `micro_focus_method_without_data_headers`）。
-- 継承の順に実行すると（`run --dialect MF:OC-4.1 --rules MF --preprocess`）89 のメッセージが出て、テスト `class_library_refusals_pcw` がそれを固定しています（`tests/pcw/library-refusals.txt`）。
+- 継承の順に実行すると（`run --dialect MF:OC-4.1 --rules MF --preprocess`）81 のメッセージが出て、テスト `class_library_refusals_pcw` がそれを固定しています（`tests/pcw/library-refusals.txt`）。
+- `RETURNING` の後に項目の一部を書いた四つの文は、その中に入っていませんが、実行されるとそこで実行が終わります。
+  - associtn.cbl の 405 行と 412 行：`"finalize"` はオブジェクト参照を返しますが、その部分は文字です。
+  - collectn.cbl の 1280 行と 1284 行：その部分は `lnkRealString` の 1 文字を越えています。
 
 拒否するもの：
 

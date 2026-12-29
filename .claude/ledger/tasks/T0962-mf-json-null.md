@@ -2,16 +2,16 @@
 id: T0962
 title: Micro Focus - INDICATING and JSON NULL of JSON GENERATE and PARSE are refused
 short: MF JSON NULL
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 4
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t0962-json-indicating
+branch: t0962-json-indicating
 depends: [T0889]
 claims: [crates/cobaltite-ir/src/markup.rs, JSON runtime]
-progress: 0
+progress: 80
 batch: 294
 ---
 
@@ -84,8 +84,51 @@ Also: a registered point for the texts of WITH DETAIL (number, prefix, device, o
 ## Log
 - 2026-12-29 05:27 manual-researcher: section Evidence written (pages, cases, what no page tells); no code, state unchanged.
 
+- 2026-12-29 08:37 Case table (69 rows: 62 defect, 4 unsettled, 3 no-test) and design page written, uncommitted: design/cases/json-null.tsv, design/json-null.md. No code. Waits for the review of the table. "Now" was tried with target/debug/cobaltite of 00:53 (MF: refused; the path of IBM 6.4, which would be used: runs).
+- The Programming Guide of IBM 6.4 is in reference/ now: p. 614-615 and 621 have both phrases with output, but not JSON-STATUS.
+- Found in the shared code: a second INDICATING or CONVERTING NULL for one item is lost without a word; in an array shorter than its table the indicators of the missing occurrences stay as they were; `uses` has "set or used" for the items of all these phrases.
+- Not here: WITH DETAIL (T0988) and a table without occurrences (T0989) are in the applied patches.
+- 2026-12-29 08:53 runtime-engineer: review 1 read, no code yet (T0965 and T0974 go first). Decided for the code:
+  - The examples of both pages (JdHd..., 2MMd...) name neither NAME/SUPPRESS of the indicator nor its name in the text: both become points.
+  - JSON-STATUS can only be read by the program, so "not told" is a value which S9(9) cannot have (4 bytes X"80"), put by JSON PARSE; the check is at each operation, end and leaf condition that reads the register, as `hostfd` does it for run, compiled and Java.
+  - `Element` gets lists for indicators and constants, and the names of the indicators of its group; new codes from UXJ032, one for each vendor.
+
+- 2026-12-29 09:26 Table corrected (86 rows), code for run, compiled and Java, tests, guide (en, zh, ja) written. NOT compiled, not committed. Patch ~/.cobaltite/patches/batch294/t0962.patch, on 2c4b76e1e + T0989.patch + T0988.patch (tree dfade5142). precheck.py text: nothing found. Points UXJ032 to 042.
+- To run: check of the workspace; runtime undefined; interp markup, unspecified_markup; java markup, unspecified (generate first); semantics uses; cli compile; rules (all).
+
 ## Time
+
+- 2026-12-29 09:05 → 2026-12-29 09:26 runtime-engineer
+- 2026-12-29 08:26 → 2026-12-29 08:37 runtime-engineer
 
 ## Result
 
+INDICATING, IGNORING, CONVERTING ... NULL and `b1(ALL)` run for Micro Focus as for IBM. What no page tells is a point (UXJ032 to 042) at its default refused. Written, not compiled, not tested.
+
+Affected: IBM programs which ran: JSON-STATUS read after an indicated null (gave 0), an array shorter than its table with INDICATING, the name of the indicator in the text, NAME/SUPPRESS of the indicator, contradictory phrases for one item, ZERO for an alphabetic item at PARSE: all refused now, most can be accepted by policy. Micro Focus: refused before. docs/using/json-null.md (en, zh, ja) has old, new and the remedy, with a tested example.
+
 ## Notes for others
+
+### PM decision, 2026-12-29
+
+The four proposals are accepted, unless the review finds a page: 1. JSON-STATUS after an indicated null is a point only where the program reads JSON-STATUS or has WITH DETAIL. 2. No value in the text for an indicated item, or a short array: a point, `unguaranteed` sets the "not null" value. 3. One indicator for two items at PARSE, SUPPRESS with INDICATING, two constants for one item: refused at every level. 4. `(ALL)` without NAME ... OMITTED: refused at every level. The second INDICATING or CONVERTING NULL that is lost without a word, IBM too, is corrected here.
+
+## Review 1 (RETURN)
+
+T0962 case table: **RETURN**, by reading only. The examples (JNU-006, 017, 026, 041) match the pages of both vendors. LR and PG are IBM 6.4.
+**The four decisions**
+1. **No. 2 (JNU-039): split it; the missing name is settled, so run it.** Both vendors know two cases only: null found, or "if no null value was found" the other value (rO5PKRtYxXpyRfrc_2cbqw; LR p. 386-387: "whether a JSON null value was encountered or not"). A missing name is "not found": N, item unchanged, JSON-STATUS 1. Optional fields are everyday JSON, so the default must not stop there; UXJ024 (MF) and UXJ006 (IBM) lose this case. The short array stays a point: PG p. 612 says the items of a missing occurrence "are not assigned", and the indicator can be one of them.
+2. **No. 1 (JNU-038): open, but `unguaranteed` 0 is the weaker value.** Code 32 says "unmodified because of value null", which is true here, and the notes give 32 for nulls not ignored: I would take 32 (64 in a table). Raise the point when the status is read, as decided for RETURN-CODE in T1022; else a program that reads JSON-STATUS only after another PARSE stops too.
+3. **No. 3 (JNU-040) and no. 4 (JNU-063): no page settles them, keep.** But the same phrase written twice with the same values is harmless: a row, and it runs.
+**Wrong or unsupported rows**
+4. **JNU-052** contradicts 038: IGNORING ALL excepts A, so A's status is the same open point, not 0. **JNU-046:** no page says CONVERTING clears 32; mark it `ours:`.
+5. **JNU-013:** c5hUvFM3~REdTprn24lLIg forbids NAME and SUPPRESS of an item which GENERATE ignores, and IBM calls the indicator "otherwise ignored". So "no effect" is not settled: an error or a point. PARSE has no such row.
+6. **JNU-035:** the text "should not" (IBM "shall not") contain the indicator's name, so status 2 is our conclusion: `ours:` or a point.
+7. **JNU-015, and "the item itself" in 014:** no page forbids these for GENERATE. They need a code, or `ours:` with the reason. **JNU-012:** SUPPRESS WHEN before the indicator is `ours:` too.
+8. **JNU-069** is one row for a whole vendor. Split it: missing name, short array, indicator outside the group, two phrases for one item, IGNORING with CONVERTING BOOLEAN (IBM allows it, MF does not, 054), and JSON-STATUS, where IBM programs get 0 today without a word. The guide must tell IBM users what changes.
+9. **JNU-065:** say whether the program runs below level 24 after the warning.
+**Missing rows**
+10. PARSE: null for the parent group of an indicated item, or that group missing; null in place of the whole array of a table with INDICATING or CONVERTING; an exception after an indicator was set (JSON-CODE, ON EXCEPTION, which indicators stay).
+11. Both: the condition under a FILLER PIC X; NAME OF the indicated item; an OCCURS DEPENDING ON table with indicators; generic SUPPRESS WHEN SPACE with INDICATING.
+12. Item kinds for CONVERTING: PIC N, numeric-edited, COMP-5, signed DISPLAY, PIC 9 with LOW-VALUE, and PARSE ZERO into PIC X.
+**Java:** refused today in 64 rows; `CobolMarkup.java` already reads the null fields, but holds one indicator and one constant for each item. JNU-010, 021 and 033 need lists there and in Rust. Test each row in run, compiled and Java, the points at both levels.

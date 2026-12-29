@@ -7,6 +7,8 @@ use std::process::Command;
 
 use serde_json::{json, Value};
 
+mod native;
+
 fn folder(name: &str, files: &[(&str, String)]) -> PathBuf {
     let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("with-data-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -259,7 +261,7 @@ fn the_graph_has_the_data_of_the_class_11_3_2_1() {
     };
     let (base, upper) = (outside("base"), outside("upper"));
     let (manifest, errors) = analyze(&base, None);
-    assert!(errors.is_empty() && manifest["format"] == 22, "{errors}{manifest}");
+    assert!(errors.is_empty() && manifest["format"] == cobaltite_graph::FORMAT, "{errors}{manifest}");
     let lines = unit_lines(&base, "Savings.cbl");
     let item = lines.iter().find(|v| v["labels"][0] == "DataItem" && v["properties"]["name"] == "ITEM").unwrap_or_else(|| panic!("{lines:#?}"));
     assert_eq!((&item["properties"]["file"], &item["properties"]["line"], &item["properties"]["unit"]), (&json!("Account.cbl"), &json!(10), &json!("Savings.cbl")));
@@ -440,4 +442,106 @@ fn an_opened_circle_15_2_1() {
     for d in [dir.clone(), outside("one"), outside("threads"), outside("upper"), outside("full")] {
         let _ = std::fs::remove_dir_all(d);
     }
+}
+
+/// A class as [`class`], whose CLASS-CONTROL has the entries given, a class and its file.
+fn class_of(head: &str, controls: &[(&str, &str)], entry: &str, shown: &str) -> String {
+    let entries: Vec<String> = controls.iter().map(|(name, file)| format!("    {name} IS CLASS \"{file}\"")).collect();
+    let root = "           Root IS CLASS \"root\"\n           Account IS CLASS \"account\"\n           Savings IS CLASS \"savings\"\n           Base IS CLASS \"base\".\n";
+    let text = class("Name", "", entry, shown);
+    assert!(text.contains(root) && text.contains("CLASS-ID. Name .") && text.contains("END CLASS Name."), "{text}");
+    let text = text.replace(root, &format!("       {}.\n", entries.join("\n       ")));
+    text.replace("CLASS-ID. Name .", &format!("CLASS-ID. {head}.")).replace("END CLASS Name.", &format!("END CLASS {}.", head.split(' ').next().unwrap()))
+}
+
+/// The names of the classes are user-defined words, with digits, hyphens, underscores and either case: the data is found by the
+/// whole name (HRLHLHOOXT02), also with AS and for a class extension (HRLHLHOOXT03).
+#[test]
+fn the_names_of_the_classes_are_whole_hrlhlhooxt02() {
+    let with = "INHERITS FROM";
+    let names = [
+        // The parent as its own source writes it, and as the other one does; the class; its phrase.
+        ("DFL512", "DFL512", "DFL504", with),
+        ("A1B2", "A1B2", "A1C2", with),
+        ("Acc-1", "Acc-1", "Acc-2", with),
+        ("Acc_1", "Acc_1", "Acc_2", with),
+        ("acc-1b", "ACC-1B", "Acc-2b", with),
+        ("9Acc", "9Acc", "9Bcc", with),
+        ("Data-1", "Data-1", "With-1", with),
+        ("Extend-1", "Extend-1", "Inherits-1", with),
+        ("DFL512", "DFL512", "DFL504 AS \"x\"", with),
+        ("DFL512", "DFL512", "DFL504", "INHERITS"),
+        ("DFL512", "DFL512", "DFL504", "EXTEND"),
+    ];
+    for (parent, written, child, phrase) in names {
+        let own = child.split(' ').next().unwrap();
+        let of_parent = class_of(&format!("{parent} DATA IS PROTECTED INHERITS FROM Base"), &[(parent, "par"), ("Base", "base")], "Item PIC X(5)", "Item");
+        // A longer name which begins as the parent's comes first.
+        let longer = format!("{parent}0");
+        let controls = [(own, "chi"), (longer.as_str(), "other"), (written, "par")];
+        let of_child = class_of(&format!("{child} {phrase} {written} WITH DATA"), &controls, "Own PIC X(5)", "Item");
+        // A class extension has no data of its own (17.3).
+        let of_child = if phrase == "EXTEND" { of_child.replace("       01 Own PIC X(5).\n", "") } else { of_child };
+        let dir = folder("names", &[("par.cbl", of_parent), ("chi.cbl", of_child)]);
+        assert_eq!(check(&dir, &[&MF[..], &["par.cbl", "chi.cbl"]].concat()), (vec![], Some(0)), "{parent} {child} {phrase}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// What is told of a class whose data is not found has the whole names (HRLHLHOOXT02): one which is in no source, one which only
+/// the REPOSITORY names, and one with DATA IS PRIVATE whose name is a word which would share its data.
+#[test]
+fn messages_have_the_whole_names_hrlhlhooxt02() {
+    let child = |parent: &str, controls: &[(&str, &str)]| class_of(&format!("DFL504 INHERITS FROM {parent} WITH DATA"), controls, "Own PIC X(5)", "Item");
+    let own = ("DFL504", "dfl504");
+    let dir = folder("whole", &[("chi.cbl", child("DFL512", &[own, ("DFL512", "dfl512")]))]);
+    let (told, code) = check(&dir, &[&MF[..], &["chi.cbl"]].concat());
+    let text = "DFL504 inherits from DFL512 WITH DATA, but the class \"dfl512\" was not found in the sources given or in the project: names of its data are not checked (15.2.1, HRLHLHOOXT02)";
+    assert_eq!((of_with_data(&told), code), (vec![("warning", "chi.cbl", 1, text)], Some(0)));
+
+    let only_there = child("DFL512", &[own]).replace("       OBJECT SECTION.\n", "       ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       REPOSITORY.\n           CLASS DFL512 AS \"y\".\n       OBJECT SECTION.\n");
+    std::fs::write(dir.join("chi.cbl"), only_there).unwrap();
+    let (told, code) = check(&dir, &[&MF[..], &["chi.cbl"]].concat());
+    assert_eq!((of_with_data(&told), code), (vec![("error", "chi.cbl", 1, "DFL512 is not a class in the CLASS-CONTROL paragraph of DFL504")], Some(1)));
+
+    let parent = class_of("Restricted DATA IS PRIVATE INHERITS FROM Base", &[("Restricted", "par"), ("Base", "base")], "Item PIC X(5)", "Item");
+    std::fs::write(dir.join("par.cbl"), parent).unwrap();
+    std::fs::write(dir.join("chi.cbl"), child("Restricted", &[own, ("Restricted", "par")])).unwrap();
+    let (told, code) = check(&dir, &[&MF[..], &["par.cbl", "chi.cbl"]].concat());
+    let text = "DFL504 inherits WITH DATA from RESTRICTED, whose data is private, as it has no DATA IS PROTECTED or DATA IS RESTRICTED (HRLHLHOOXT02)";
+    assert_eq!((of_with_data(&told), code), (vec![("error", "chi.cbl", 1, text)], Some(1)));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The example of docs/using/with-data.md (HRLHLHOOXT02), as the guide says in each language: `run` and the compiled program
+/// display the value of ACC2, and `java` refuses the class, as it does not know the data WITH DATA of a class in another source.
+#[test]
+fn example_of_the_user_guide_compiled_and_in_java_hrlhlhooxt02() {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let pages = ["", "zh/", "ja/"].map(|l| std::fs::read_to_string(docs.join(l).join("using/with-data.md")).unwrap().replace("\r\n", "\n"));
+    let examples = pages.each_ref().map(|p| p.split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect::<Vec<_>>());
+    assert!(examples[0].len() == 3 && examples.iter().all(|e| *e == examples[0]));
+    let client = "PROGRAM-ID. Bank.\nENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    SAV3 IS CLASS \"sav\".\n\
+                  DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A OBJECT REFERENCE.\nPROCEDURE DIVISION.\n\
+                  INVOKE SAV3 \"new\" RETURNING A\nINVOKE A \"show\"\n    STOP RUN.\n";
+    let [one, two, sav] = [0, 1, 2].map(|i| examples[0][i].clone());
+    let dir = folder("guide", &[("bank.cbl", client.to_string()), ("one.cbl", one), ("two.cbl", two), ("sav.cbl", sav)]);
+    let files = ["--format", "FREE", "bank.cbl", "one.cbl", "two.cbl", "sav.cbl"];
+    let (code, out, errors) = cobaltite(&dir, &[&["run"], &MF[..], &files].concat());
+    assert_eq!((code, out.trim_end()), (Some(0), "2"), "{errors}");
+    match native::options() {
+        Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+        Ok(options) => {
+            let options: Vec<&str> = options.iter().map(String::as_str).collect();
+            let (code, out, errors) = cobaltite(&dir, &[&["compile"], &MF[..], &files, &options[..], &["-o", "program"]].concat());
+            assert_eq!(code, Some(0), "{out}{errors}");
+            let ran = Command::new(dir.join("program")).current_dir(&dir).output().unwrap();
+            assert_eq!((ran.status.code(), String::from_utf8_lossy(&ran.stdout).trim_end()), (Some(0), "2"), "{}", String::from_utf8_lossy(&ran.stderr));
+        }
+    }
+    let (code, out, errors) = cobaltite(&dir, &[&["java"], &MF[..], &files, &["-o", "java"]].concat());
+    let told = "N is not defined";
+    assert!(code != Some(0) && format!("{out}{errors}").contains(&format!("sav.cbl:10:13: {told}")), "{code:?} {out}{errors}");
+    assert!(pages.iter().all(|p| p.contains(&format!("`{told}`"))));
+    let _ = std::fs::remove_dir_all(&dir);
 }

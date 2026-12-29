@@ -22,6 +22,7 @@ mod boolean_tables;
 mod build;
 pub mod class_body;
 pub use build::oracle_option;
+pub use embedded::sets_sqlcode;
 mod constant_expressions;
 pub use constant_expressions::{compile_date, why_constant_has_no_value};
 pub mod calls;
@@ -73,7 +74,7 @@ pub use cobaltite_rules::options::Settings;
 pub use cobaltite_rules::{Dialect, EmbeddedSign, NumericArguments, Platform, Rules, UsageSize};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
 pub use uses::{correspond, first_there, share_storage, Access, Use};
-pub use syntax::{at_pointer, high_low_modifier, high_low_names, is_copied, screen_at, not_understood, octal_literal, qualifier_names, NotUnderstood, text_of, word_count};
+pub use syntax::{at_pointer, control_literal, control_literal_refused, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, word_count};
 
 #[derive(Clone, Debug)]
 pub struct Options {
@@ -173,6 +174,56 @@ pub struct Dereference {
     pub record: ItemId,
 }
 
+/// [MF] When the record area of a file may be cleared by a FDCLEAR which is refused (HRCDRHCDIR35).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct MayClear {
+    pub after_write: bool,
+    /// FDCLEAR"2": also after "the first OPEN", of which the page does not tell more.
+    pub after_open: bool,
+}
+
+/// [MF] Where an item with STATIC has more than one copy, see [`static_in_copies`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StaticInCopies {
+    /// The object storage of the OBJECT paragraph: "Each new instance object is allocated its own unique storage"
+    /// (HRLHLHPDF305).
+    Object,
+    /// "A separate copy of the Local-Storage Section is created each time the runtime element is activated" (HRLHLHPDF306).
+    LocalStorage,
+    /// The WORKING-STORAGE of a program with INITIAL, which each call finds in its initial state (HRLHLHPDFX02).
+    Initial,
+}
+
+/// [MF] The storage of an item with STATIC of which each object, or each call, has a copy of its own. No page has STATIC
+/// there (GUID-718D1097 draws it for a field of a class): whether there is then one item for all of them is not known.
+/// `None` where there is one item anyway, as in the WORKING-STORAGE of an object with OOCTRL(-W).
+pub fn static_in_copies(programs: &[Program], id: ProgramId, item: ItemId) -> Option<StaticInCopies> {
+    let p = &programs[id];
+    let x = &p.items[item];
+    if x.copy_of.is_some() || !x.node.child_tokens().iter().any(|w| w.text().eq_ignore_ascii_case("STATIC")) {
+        return None;
+    }
+    let is_object_storage = p.settings.working_storage_of_objects() == Some(true);
+    match x.section {
+        Section::LocalStorage => Some(StaticInCopies::LocalStorage),
+        Section::WorkingStorage if p.node.is_node_named("instanceDefinition") => (is_object_storage || x.node.ancestor("objectStorageSection").is_some()).then_some(StaticInCopies::Object),
+        // With OOCTRL(+W) that of a method is its Local-Storage Section.
+        Section::WorkingStorage if p.node.is_node_named("methodDefinition") => is_object_storage.then_some(StaticInCopies::LocalStorage),
+        // "it and any programs contained within it are placed in their initial state".
+        Section::WorkingStorage => std::iter::successors(Some(id), |&id| programs[id].parent).any(|id| programs[id].is_initial).then_some(StaticInCopies::Initial),
+        _ => None,
+    }
+}
+
+/// [MF] A dereference of a pointer whose storage is not known, as the pointer has no type, or the type is of a program
+/// which contains this one, or does not have the name.
+#[derive(Clone, Debug)]
+pub struct UnknownDereference {
+    /// The `pointerDereference`, or the name with `::`.
+    pub node: Rc<Tree>,
+    pub pointer: Rc<Tree>,
+}
+
 #[derive(Debug)]
 pub struct Program {
     pub name: String,
@@ -208,6 +259,11 @@ pub struct Program {
     /// Options and other directives which are not supported, and why. They are in the program, before
     /// it, or after it if it is the last one.
     pub refused: Vec<(Rc<Tree>, String)>,
+    /// Why options are refused which come before the end of the program, also those before an earlier one: what they would
+    /// change is not known.
+    pub refused_options: Vec<String>,
+    /// [MF] What a FDCLEAR among them may clear.
+    pub may_clear: MayClear,
     /// A class, or an object, factory or property in it: its methods, which are
     /// programs as well, see all of its data.
     pub is_object: bool,
@@ -236,6 +292,8 @@ pub struct Program {
     pub references: Vec<Reference>,
     /// [MF] What stands for the storage at the address in a pointer.
     pub dereferences: Vec<Dereference>,
+    /// [MF] Those of which the storage is not known: each has an issue, and only the pointer is known to be read.
+    pub unknown_dereferences: Vec<UnknownDereference>,
     pub flow: Flow,
     /// Those of the program's items, also in the programs it contains.
     pub uses: Vec<Use>,
@@ -606,6 +664,8 @@ pub mod remarks {
     pub const UNDEFINED_AFTER_CONSTANT: &str = "lint.data.undefined-after-constant";
     /// A CALL whose programs are not all known.
     pub const UNKNOWN_PROGRAM: &str = "lint.call.unknown-program";
+    /// A CALL of a routine of the library of the compiler which Cobaltite does not have (`cobaltite_rules::libraries`).
+    pub const LIBRARY_ROUTINE: &str = "lint.call.library-routine";
     /// Arguments which may not fit the parameters of the program called, as far as is known.
     pub const ARGUMENTS: &str = "lint.call.arguments";
     /// What not all compilers can do: move, compare, calculate with or pass some kinds of data.
@@ -628,6 +688,8 @@ pub mod remarks {
     pub const EMPTY_GROUP: &str = "lint.data.empty-group";
     /// A data-name which is not defined and for which DIALECT"RM" assumes an item in the Working-Storage Section.
     pub const IMPLICIT_DATA_NAME: &str = "lint.names.implicit-data-name";
+    /// A hexadecimal literal of Micro Focus with an odd number of digits, which has one zero before them (message 1080).
+    pub const ODD_HEXADECIMAL: &str = "lint.data.odd-hexadecimal";
 
     pub const ALL: &[&str] = &[
         NEVER_EXECUTED,
@@ -642,6 +704,7 @@ pub mod remarks {
         UNDEFINED_AFTER_CONSTANT,
         UNKNOWN_PROGRAM,
         ARGUMENTS,
+        LIBRARY_ROUTINE,
         NOT_ALL_COMPILERS,
         COMMAREA,
         ORACLE_IFDEF,
@@ -652,6 +715,7 @@ pub mod remarks {
         ASSIGNED_WORD,
         EMPTY_GROUP,
         IMPLICIT_DATA_NAME,
+        ODD_HEXADECIMAL,
     ];
 }
 
@@ -665,6 +729,29 @@ pub struct Issue {
 }
 
 impl Program {
+    /// The library of run-time routines of its dialect.
+    pub fn library(&self) -> Option<cobaltite_rules::libraries::Library> {
+        self.settings.rules.library()
+    }
+
+    /// The routine of the library which `call` names by `name`, which Cobaltite does not have, or which it executes
+    /// ([`Program::executes_routine`]), and whether it is before a program of that name.
+    pub fn library_routine(&self, call: &calls::Call, name: &str) -> Option<(&'static cobaltite_rules::libraries::Routine, bool)> {
+        let written = calls::text_in(call.text.trim()).map(|t| t.trim_matches([' ', '\0']).to_string());
+        let name = written.as_deref().filter(|w| w.eq_ignore_ascii_case(name)).unwrap_or(name);
+        let executed = || cobaltite_rules::libraries::executed(self.library(), name).map(|e| &e.routine);
+        let routine = cobaltite_rules::libraries::routine(self.library(), name).or_else(executed).filter(|_| !call.by_cics)?;
+        Some((routine, cobaltite_rules::libraries::is_before_programs(self.library(), name)))
+    }
+
+    /// Whether the routine is executed for this CALL, or some functions of it: those of X"AF" by a literal.
+    pub fn executes_routine(&self, call: &calls::Call, routine: &cobaltite_rules::libraries::Routine) -> bool {
+        if cobaltite_rules::libraries::executed(Some(routine.library), routine.name).is_some() {
+            return true;
+        }
+        call.text.contains(['"', '\'']) && cobaltite_rules::libraries::has_functions(routine.name)
+    }
+
     /// The rules for the name in an ASSIGN clause: see [`Program::assigned`].
     pub fn rules_of_assigned(&self, name: &Rc<Tree>) -> &Rules {
         &self.settings_of_assigned(name).rules

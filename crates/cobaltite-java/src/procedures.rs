@@ -1030,9 +1030,13 @@ impl Translator<'_> {
         if is_kept {
             out.push(if code.is_some() { "        int code;" } else { "        int code = 0;" }.into());
         }
+        let run = match self.world.sharing.running.is_counted(self.id) {
+            true => format!("Cobol.counted(\"{class}\", program::run);"),
+            false => "program.run();".to_string(),
+        };
         if stops || has_files {
             out.push("        try {".into());
-            out.push("            program.run();".into());
+            out.push(format!("            {run}"));
             if let Some(code) = code.as_ref().filter(|_| is_kept) {
                 out.push(format!("            code = {code};"));
             }
@@ -1053,7 +1057,7 @@ impl Translator<'_> {
                 out.push("        CobolFile.closeAll();".into());
             }
         } else {
-            out.push("        program.run();".into());
+            out.push(format!("        {run}"));
         }
         if is_kept {
             out.push("        Cobol.ends(code);".into());

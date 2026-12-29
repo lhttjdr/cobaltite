@@ -11,9 +11,9 @@ depends: [T0885]
 claims: []
 size: M
 estimate_h: 3
-actual_min: 0
-progress: 0
-updated: 2026-12-29
+actual_min: 16
+progress: 15
+updated: 2026-12-29 06:52
 ---
 
 ## Brief
@@ -63,7 +63,7 @@ Written before the code; expected results from the pages. All rows in run, compi
 | 428 | SET C1 C2 TO FALSE C3 TO TRUE | each phrase for the names before it | HRLHLHPDFC03 |
 
 ## Time
-- 2026-12-29 06:10 → (open) runtime-engineer
+- 2026-12-29 06:36 → 06:52 runtime-engineer (16 min, beside the tests of T0885)
 
 ## Log
 

@@ -1,0 +1,8 @@
+format = 1
+name = "described-returning-part"
+
+[[calls]]
+program = "OUTSIDE"
+returning = "wxyz"
+[calls.sets]
+J = 5

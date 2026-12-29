@@ -8,11 +8,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use cobaltite_ir::{Condition, End, Operand, Operation, Place};
+use cobaltite_ir::{Condition, End, Operand, Operation, Place, Returning};
 use cobaltite_runtime::{figurative_bytes, Class, Repr, SignPlace};
 use cobaltite_semantics::{ItemId, Section};
 
-use crate::calls::changed_places;
+use crate::calls::set_places;
 use crate::data::{is_text, number_of_item, size_of};
 use crate::nest::Program;
 use crate::places::number_of;
@@ -171,7 +171,12 @@ impl Translator<'_> {
         let mut externals: Vec<ItemId> = self.fields.externals.keys().copied().filter(|r| !is_record_of_file(p, *r)).collect();
         externals.sort_unstable();
         for first in externals {
-            self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![first]));
+            let members = in_use.get(&first).cloned().unwrap_or(vec![first]);
+            // They start with bytes which are no number, as those without a value below, and other programs put there what they like.
+            let mut numbers = HashSet::new();
+            members.iter().for_each(|&m| self.with_characters(m, &mut numbers));
+            self.fields.areas.tested.extend(numbers);
+            self.add_views(first, members);
         }
         for (&first, members) in in_use {
             // Who calls the program knows only the first one.
@@ -312,6 +317,13 @@ impl Translator<'_> {
         for r in sql_items {
             self.add_own_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
         }
+        // [MF] What the routines of the library read and change by its bytes, which need not be those of a number (`library.rs`).
+        let mut library_items: Vec<ItemId> = self.programs_below().into_iter().flat_map(|(_, l)| crate::library::records(self.program, l)).filter(|&i| self.program.has(i)).collect();
+        library_items.sort_unstable();
+        library_items.dedup();
+        for r in library_items {
+            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+        }
         // The same for JSON and XML (`markup.rs`). COUNT and JSON PARSE can store more than a PICTURE has.
         let mut markup_items: Vec<(ItemId, bool)> = self.programs_below().into_iter().flat_map(|(_, l)| crate::markup::records(self.program, l)).filter(|r| self.program.has(r.0)).collect();
         markup_items.sort_unstable_by_key(|(i, is_set)| (*i, !is_set));
@@ -374,7 +386,7 @@ impl Translator<'_> {
             let a = self.fields.areas.by_member.remove(&i).expect("a member");
             self.fields.areas.all[a].members.clear();
         }
-        self.fields.areas.set = self.lowered_below().flat_map(changed_places).filter_map(|p| p.item).collect();
+        self.fields.areas.set = self.lowered_below().flat_map(set_places).filter_map(|p| p.item).collect();
     }
 
     fn add_views(&mut self, first: ItemId, members: Vec<ItemId>) {
@@ -440,6 +452,15 @@ impl Translator<'_> {
                 numbers.extend(as_characters.iter().filter(|&&i| number_of_item(self.program, i).is_some()));
                 out.extend(as_characters.into_iter().filter(|&i| self.program.items[i].is_group() && self.has_numbers(i)));
             }
+            // [MF] A part of a number after RETURNING gets characters, which need not be digits.
+            let returning = match &b.end {
+                End::Call { returning, .. } => returning.as_ref(),
+                End::Invoke(i) => Some(&i.returning),
+                _ => None,
+            };
+            if let Some(Returning::Item(Place { item: Some(i), part: Some(_), .. })) = returning {
+                numbers.extend(number_of_item(self.program, *i).map(|_| *i));
+            }
             if let End::Branch { condition, .. } = &b.end {
                 tested(condition, &mut numbers);
             }
@@ -482,6 +503,15 @@ impl Translator<'_> {
                 Some(_) => {}
                 None => self.zoned_below(c, out),
             }
+        }
+    }
+
+    /// The zoned and packed numbers of an item: it, or those in it.
+    fn with_characters(&self, item: ItemId, out: &mut HashSet<ItemId>) {
+        match number_of_item(self.program, item) {
+            Some(n) if matches!(n.repr, Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked) => _ = out.insert(item),
+            Some(_) => {}
+            None => self.program.items[item].children.iter().for_each(|&c| self.with_characters(c, out)),
         }
     }
 

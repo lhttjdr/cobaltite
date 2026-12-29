@@ -1936,6 +1936,41 @@ No family of routines gives a value back for the item after `RETURNING` or `GIVI
   - Bing: no hits, or none about DL/I.
   - No answer: Google (CAPTCHA, 429), DuckDuckGo (challenge), the Wayback Machine (offline).
 
+<a id="subscript-of-returning"></a>
+
+## When a subscript of the item after RETURNING of a CALL is evaluated
+
+`CALL "S" USING I GIVING T(I)`, where S changes I: before S runs for Micro Focus, when S has come back for IBM and GnuCOBOL.
+
+- ANSI X3.23-1985, 4.3.8, Uniqueness of Reference, page IV-18: "Unless otherwise specified by the rules for a statement, any subscripting and reference modification are evaluated only once as the first operation of the execution of that statement."
+- ISO drafts, "Item identification" (FCD 2001, 14.7.3; CD 2009 and FCD 2010, 14.6.4): "the identifiers within a statement are evaluated in left to right order as the first operation of the execution of that statement", unless otherwise specified.
+- IBM specifies otherwise for this item:
+  - The general rule is "as the first step in executing that statement", "unless otherwise specified by the rules for a statement": COBOL for OS/390 & VM 2.2 Language Reference, p. 39; Enterprise COBOL 4.2, p. 67, and 6.4, p. 67; COBOL for Linux on x86 1.2, p. 57.
+  - `CALL`, RETURNING phrase: the return value is assigned "using the rules for the SET statement" for an index, pointer or object reference, else "the rules for the MOVE statement are used" (Enterprise COBOL 6.4, p. 323; 4.2, p. 332; COBOL for Linux 1.2, p. 290; also OS/390 & VM 2.2 and 6.5).
+  - `MOVE`: "Any length evaluation, subscripting, or reference-modification associated with a receiving field (identifier-2) is evaluated immediately before the data is moved into that receiving field" (Enterprise COBOL 6.4, p. 401, with the example `MOVE A(B) TO B, C(B)`; VSE/ESA 1.1, p. 273; also OS/390 & VM 2.2, 4.2, 6.5 and Linux 1.2). `SET`: "immediately before that receiving field is acted upon" (6.4, p. 442).
+  - So a number of occurrences which the program changes counts as it is after the `CALL` too. This agrees with the Programming Guide, "Effects of change in ODO object value" (6.4, pp. 78-83): a changed value has an effect on every later reference.
+  - The Programming Guides on `CALL ... RETURNING` (6.4, pp. 571-572; 6.5; 6.2; 4.2, p. 475; OS/390 & VM 2.2; Linux 1.2, p. 479) have only `RETURNING dataname2`, "stored into dataname2": no example has a subscript there.
+- Micro Focus does not repeat the general rule and has no other for `CALL`: "identifier-8 contains the return value" (HRLHLHPDF804). Its page of `MOVE` has the sentence of IBM: "Any subscripting or indexing associated with identifier-2, is evaluated immediately before the data is moved to the respective data item" (HRLHLHPDFA02). It does not decide here, as HRLHLHPDF804 applies the rules of `MOVE` only to `RETURN-CODE` without `GIVING`, and those of `SET` only to `GIVING ADDRESS OF`. It has rules of its own for `READ INTO` (HRLHLHPDFB02), `RETURN INTO` (HRLHLHPDFB05), `INSPECT` (HRLHLHPDF90C), `PERFORM` (HRLHLHPDFB01), `SET` (HRLHLHPDFC03) and `UNSTRING` (HRLHLHPDFC0B). Searched: all pages in `reference/micro-focus/`, English and Japanese, for subscripts and identifiers which are evaluated.
+- GnuCOBOL, cobc 3.2.0, measured with T = 1 2 3, I = 2, S sets I to 3 and RETURN-CODE to 7, `RETURNING T(I)`: 1 2 7.
+- RM/COBOL passes the item as an argument, so it is found before the program runs.
+- The page of ANSI names subscripting and reference modification only. For the address of an item of the `LINKAGE SECTION` which the program changes, none has a rule for Micro Focus where the value comes from the system area. With `RETURNING` in the header of the program the storage of the item is that of the `CALL`: it "is allocated in the activating source unit" (HRLHLHDPF602).
+
+<a id="part-after-returning"></a>
+
+## A part of an item after RETURNING or GIVING of a CALL or INVOKE
+
+`CALL "S" RETURNING T(2:3)`: allowed for Micro Focus and RM/COBOL, not for IBM and GnuCOBOL.
+
+- Micro Focus: reference modification is "allowed anywhere an identifier referencing a data item of the class alphanumeric or national is permitted", unless otherwise specified (HRLHLHCLANU045F005). The rules of `CALL` for identifier-8 exclude a function-identifier and `ANY LENGTH` only, and want the size, type and usage of the value given back (HRLHLHPDF804).
+  - Searched: every page in `reference/micro-focus/`, English and Japanese, for `CALL` with a part after `RETURNING` or `GIVING`, and for a rule on it. There is no example and no prohibition.
+  - Examples for `INVOKE`, in the class library of Personal COBOL 1.1: `base.cbl` line 299, `associtn.cbl` 405 and 412, `behavior.cbl` 657 (`returning lsClassDescription(11:)`), `chararry.cbl` 573 and 1075, `collectn.cbl` 1280 and 1284.
+  - `INVOKE`: identifier-9 is a data item of any section, "no more than 8 bytes in size", and a receiving operand; no rule names reference modification (HRLHLHPDF90D, Enterprise Developer 2.1, English). The size is not checked, as methods of the class library give more: "Check that the buffer lnkString is long enough" (clchar0p).
+- IBM, `INVOKE`: identifier-4 "Must not be reference-modified", Enterprise COBOL 6.4 Language Reference, p. 364; the same in 4.2, 6.5 and COBOL for OS/390 & VM 2.2 (identifier-6).
+- IBM, `CALL`: "identifier-5 must not be reference-modified", Enterprise COBOL 6.4 Language Reference, p. 323; the same in 4.2, p. 333, 6.5, COBOL for OS/390 & VM 2.2 and COBOL for Linux on x86 1.2, p. 291.
+- RM/COBOL 12 Language Reference, p. 283: the item is "functionally the same as any of the USING arguments", which can be elementary items (p. 282).
+- GnuCOBOL, cobc 3.2.0, measured with `-std=default`, `mf`, `ibm` and `rm`: "invalid RETURNING field".
+- ISO drafts (FCD 2001, CD 2009, FCD 2010): the rules for reference modification name no exception for `RETURNING` of `CALL`.
+
 <a id="mf-prototypes"></a>
 ## Micro Focus: call prototypes and program prototypes
 
@@ -2109,3 +2144,54 @@ Question: the byte layout of RM/COBOL sequential, line sequential, relative and 
 - **No answer, so not searched:** Google (429), DuckDuckGo (8 queries, no results shown; probably blocked), SourceForge (403), grep.app and Reddit (human check), narkive (503), microfocus.com (444, Access Denied), supportline (no answer), jrecord pages (403).
 - GitHub, 10 repository searches: no reader of RM files seen; not all hits were looked at. gchiesa/php-mfcobol is GPL-2, not opened.
 - Not looked at: Experts-Exchange; manuals of Relativity, Open File Manager, Parkway, Easysoft, Data Junction, FlexGen, Veryant (one common web query, no hit).
+
+## ACUCOBOL-GT: H"nn" after GIVING
+
+`H"nn"` is a nonnumeric literal in ACUCOBOL-GT, so it is not allowed after `GIVING` or `RETURNING`, and strict mode is right to report it. The numeric hexadecimal literal is `H#nn` or `X#nn`, which is allowed there.
+
+- **Nonnumeric:** `X"…"` and `H"…"` are both forms of the nonnumeric literal: BKRFRFSTRCRF2.1.2.2 of extend 10.0 to 10.2, `rEwoTIBBRj5qkF57m8lTeA` of 9.2.5, Reference Manual 8.1.3, 2.1.2.2 (p. 2-6). `H"6E"` is equivalent to `"n"`. The pages of 9.2.5 and 10.2 add: "In ACUCOBOL-GT h"123" is a nonnumeric literal and not numeric literal for all other dialects".
+- **Numeric:** `B#`, `O#`, `X#` and `H#` before the digits (`E5IY7Obfay1N~6yxpxvl8A` of 9.2.5; Reference Manual 8.1.3, 2.1.2.1); `H#FF` is 255.
+- **After GIVING:** "return-value must be a numeric literal or data item" for `EXIT PROGRAM` (BKRFRFPROC00000001S146), `GOBACK` (S147) and `STOP RUN` (S216) of extend 10.2. A literal with a sign or decimals is numeric too.
+- **The example with `VALUE H"0A"`:** `78 NEWLINE VALUE H"0A"` in `DISPLAY MESSAGE BOX` (BKRFRFPROC00000001S138; `FLMgboAJJcvDqXjJ4SxvaQ` of 9.2.5) is a line feed in a text. It fits the nonnumeric form and says nothing on `GIVING`.
+- **Micro Focus differs:** there `H"nn"` is numeric (HRLHLHCLANU014F002).
+- **Searched:** the reference manuals 8.1.3, 9.2.5 and 10.0 to 10.2, the appendices of 8.1.3 and the release notes of 9.0 to 10.2 for hexadecimal literals and for examples of `GIVING` with a literal. No example has a hexadecimal literal there.
+
+## Micro Focus: which forms may follow the name of a class or SELF and `::`
+
+Question: beside `type-specifier::member-name` (GUID-CF8F85BD), which page has a subscript, a reference modifier, a literal or a condition-name (level 88) there?
+
+Searched: every page and sample with `::` in all folders of `reference/micro-focus`, in English and Japanese. The web was not searched.
+
+- Subscript in parentheses, `C::T(2)`: yes. GUID-CF8F85BD (subscript-expression): counted from 1, only for items defined with OCCURS in the COBOL program, not for the elements of an array which a member access gives. A table of level 02 to 49 in a STATIC group is defined with OCCURS and gives no array object. Samples of the form with a group: `n1::array1(1)` (SxqxYvQ3NfNo9YB4zwNvCw of Visual COBOL 10.0), `grp1::x1(1,1)` (MINrWe_o30Xc_kMAiR6GUg).
+- Reference modifier in parentheses, `C::S(2:3)`: no. After `::` it is shown for a group and a pointer (`n1::array1(2)(2:5)`, `p1::buff1(3:2)`, SxqxYvQ3NfNo9YB4zwNvCw); after a member GUID-CF8F85BD has only `[offset:length]`, counted from 0. Refused.
+- Literal: `self::"gpa"` (GUID-C5989ABA). After the name of a class a literal is only shown for a method (HRLHLHCLANU045F009), and after an object reference for a property (8m4wJvsnzx4lF9Lvirx8zg of Visual COBOL 11.0). `C::"N"` for an item is refused, `SELF::"N"` runs.
+- Condition-name: only with the name of its item, `ACCOUNT-STATUS::ACCOUNT-ACTIVE` (rlRppUBKNCDXgMM6GkykxA of Visual COBOL 11.0, OwYk6qVkCsqGtjdp2nZbLA of 12.0). After a class or SELF refused.
+
+<a id="gnucobol-library-routines"></a>
+
+## GnuCOBOL: which program a CALL of a library routine finds
+
+cobc takes its own routine whenever the name is on `cobc --list-system`, in capitals. Measured with cobc 3.2.0, `-x`, with `-std=mf` where no other is named; the program shows `start`, calls with an item `abc`, shows `E` in ON EXCEPTION, then the item and `end`.
+
+| CALL | Shown |
+| --- | --- |
+| `"CBL_TOUPPER"`, literal or in an item, with or without ON EXCEPTION | start, ABC end |
+| the same, with a program CBL_TOUPPER which moves `usr`: in the same executable, contained, or as a module in COB_LIBRARY_PATH | start, ABC end |
+| `"CBL_TOUPPER"`, literal and in an item, with a program of that name in the same source, with `-std=default`, `mf`, `ibm` and `cobol2014` | ABC: its own routine each time |
+| the same with an ENTRY of that name in a program called before, with `-std=default`, `mf` and `ibm` (`cobol2014` has no ENTRY) | ABC: its own routine each time |
+| `"cbl_toupper"`, literal or in an item | start, E, abc end |
+| `"CBL_ALLOC_MEM"` and `X"A7"`, not on the list | start, E, abc end |
+| `"C$TOUPPER"`, with `-std=default` | start, ABC end |
+| CALL of a pointer after SET pointer TO ENTRY `"CBL_TOUPPER"` | start, ABC end |
+| CANCEL `"CBL_TOUPPER"` | start, abc end |
+
+<a id="mf-library-name-clash"></a>
+
+## Micro Focus: a program of the user with the name of a library routine
+
+No page found tells which of the two a CALL takes. That names have to be in capitals is in chapters prcblr and fhdire of Server Express 2.0 and prcblr of Object COBOL 4.1.
+
+Searched, local only:
+
+- the pages of CALL and CANCEL and of FOLD-CALL-NAME (HRLHLHPDF804, HRLHLHPDF805, HRCDRHCDIR3F of Visual COBOL 11.0);
+- chapters prcall, prwrit and prprep of Server Express 4.0 SP2, and the chapters on library routines of Server Express 2.0 and Object COBOL 4.1, for the order of the search, precedence and equal names.

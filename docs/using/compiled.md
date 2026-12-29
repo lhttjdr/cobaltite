@@ -1,0 +1,84 @@
+# When a compiled program differs from an earlier one (`cobaltite compile`)
+
+What to know when a program made with `cobaltite compile` stops or shows something else than one made with an earlier Cobaltite. `cobaltite run` does the same as before in all these cases; compiled programs now do what it does.
+
+Related: [compiled programs](../translation/native.md) · [the input of a program](input/README.md) · [all docs](../README.md)
+
+| Program | earlier | now | What to do |
+| --- | --- | --- | --- |
+| It has `EXEC CICS` or `EXEC DLI`, or `DFHCOMMAREA` in the first program, and is started without a description of the input | ran up to the first `EXEC`, and to its end with its own exit code if it never reached one | ends before anything is executed, with exit code 3, also if the run would never reach the `EXEC` | [Give a description](#cics-or-dli-without-a-description) |
+| IBM and Micro Focus: a record sequential `EXTERNAL` file which one program writes with `ADVANCING` and another without | wrote the file | ends at the `WRITE` without `ADVANCING`, with exit code 3 | [Write `ADVANCING` in all programs](#an-external-file-with-and-without-advancing) |
+| A recursive program whose parameter is in the `LOCAL-STORAGE SECTION` of the call before | after a call inside it came back, the parameter had the value `X'00'` | the parameter keeps its value | nothing |
+| GnuCOBOL: a record without an address as an argument | ended: `L is used, but it has no address` | the program gets the address `NULL`, as with cobc 3.2 | nothing |
+
+## CICS or DL/I without a description
+
+**The program ends with `EXEC CICS is only executed with a description of the input, which has what it gives`**, and the like for `EXEC DLI`. Name the [description](input/README.md) in the environment variable: `COBALTITE_INPUT=case.toml ./program`. All programs which were compiled together count, also one which this run never calls: compile only those which are needed, or give a description.
+
+A program with `EXEC CICS` or `DFHCOMMAREA` needs `[cics]` in it, with the COMMAREA if it reads one:
+
+```toml
+format = 1
+
+[cics]
+commarea = { value = '0012' }
+```
+
+## An EXTERNAL file with and without ADVANCING
+
+**If one program of the run writes the file with `ADVANCING`, a `WRITE` without it in another program ends the run.**
+
+- IBM: the manual asks for it (Enterprise COBOL 6.4 Language Reference, p. 474).
+- Micro Focus: no page forbids it, but none tells what is written, so it is refused by default (`UFI052`).
+  - A file with `ASSIGN TO PRINTER` is not affected: a `WRITE` without the phrase is as `AFTER ADVANCING 1 LINE` there (HRLHLHPDFC0E).
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. T.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO OUTF.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F EXTERNAL.
+       01 R PIC X(4).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F
+           DISPLAY "OPEN"
+           WRITE R FROM "aaaa"
+           CALL "S"
+           WRITE R FROM "cccc"
+           CLOSE F
+           DISPLAY "END"
+           STOP RUN.
+       END PROGRAM T.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. S.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F ASSIGN TO OUTF.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F EXTERNAL.
+       01 R PIC X(4).
+       PROCEDURE DIVISION.
+           WRITE R FROM "bbbb" AFTER 1
+           WRITE R FROM "eeee"
+           GOBACK.
+       END PROGRAM S.
+```
+
+| Result | shown |
+| --- | --- |
+| now | `OPEN`, then `writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING` |
+| earlier | `OPEN`, `END` |
+
+**What to do:** write `AFTER ADVANCING 1 LINE` in every `WRITE` where the phrase is missing, in all programs, which is what a `WRITE` without it means there.
+
+For Micro Focus the programs can also stay as they are. The file is then written as before, as with `AFTER ADVANCING 1 LINE`, with a warning:
+
+```
+cobaltite compile --dialect MF --unspecified UFI052=unguaranteed program.cbl -o program
+```

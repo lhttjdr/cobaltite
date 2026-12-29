@@ -326,6 +326,7 @@ impl<'a> Machine<'a> {
             files::Ending::Error => Outcome::Error,
         };
         self.declared = done.declared;
+        self.is_area_kept = files::leaves_record_area(status);
         if let Some(place) = &file.status {
             let range = self.range(place)?;
             self.defines(&range);
@@ -576,8 +577,16 @@ impl<'a> Machine<'a> {
             }
         };
         // For IBM the first byte could then be one which tells how to advance.
-        let is_print = self.programs[self.current.program].files[id].organization == Organization::Print;
-        self.check_print(id, "writing without ADVANCING to", is_print || self.rules().writes_without_line)?;
+        let programs = self.programs;
+        let program = &programs[self.current.program];
+        let plain = externals::plain_write(program, &program.files[id]);
+        match self.check_print(id, "writing without ADVANCING to", plain == externals::PlainWrite::Written) {
+            Err(Problem::Text(text)) if plain == externals::PlainWrite::Point => {
+                let decided = cobaltite_rules::unspecified::registry().decide(externals::PLAIN_WRITE, &program.unspecified).noted();
+                decided.map_err(|r| Problem::Text(r.with(&text)))?;
+            }
+            checked => checked?,
+        }
         let page = self.page(id)?;
         let file = &self.programs[self.current.program].files[id];
         // NOADV of IBM: that byte is for the printer.

@@ -1551,8 +1551,9 @@ impl Lowerer<'_> {
         self.either_key(file, s, context)
     }
 
-    /// FDCLEAR of Micro Focus (HRCDRHCDIR35): after each WRITE, also one which fails, the record
-    /// area has the value of DEFAULTBYTE, unless the file has SAME RECORD AREA.
+    /// FDCLEAR of Micro Focus (HRCDRHCDIR35): after each WRITE the record area has the value of DEFAULTBYTE, unless the
+    /// file has SAME RECORD AREA. A WRITE with an invalid key or beyond the boundaries of the file leaves the area as
+    /// it is (HRLHLHPDFC0E); one which fails otherwise, as for a closed file, clears it: our reading.
     fn clear_after_write(&mut self, file: FileId, s: &Rc<Tree>) -> Result<()> {
         if !self.program.settings.clears_after_write {
             return Ok(());
@@ -1571,7 +1572,10 @@ impl Lowerer<'_> {
         };
         let to = f.record.clone();
         let pieces = vec![(0, vec![byte; to.size])];
+        let (fill, next) = (self.block(), self.block());
+        self.end(End::Branch { condition: Condition::AreaKept, yes: next, no: fill }, s, fill);
         self.add(Operation::Fill { to, pieces }, s);
+        self.end(End::Jump(next), s, next);
         Ok(())
     }
 

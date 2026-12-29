@@ -2144,7 +2144,7 @@ subtract 1 from c move c to n display n
 18446744073709551615
 00999999999999999998
 === NUM-158 Bitwise operators: the example of the page (HRLHLPDF603S002)
---- run refused compiled refused java refused
+--- run right compiled right java right
 01 n1 pic 9(9).
 01 n2 pic xx comp-5.
 01 n3 pic xxxx comp-5.
@@ -2158,7 +2158,6 @@ compute n1 = n2 b-xor n3 + 1 display n1
 compute n1 = n2 b-and 2 display n1
 --- out
 000000006
-true
 000065533
 000000007
 000000002
@@ -4176,7 +4175,7 @@ display "[" g "]"
 [000  0]
 
 === NUM-312 An edited item which GOBACK GIVING gives a CALL without GIVING is moved to RETURN-CODE: the number, or zero where its characters do not fit (HRLHLHPDFA02 HRLHLHPDF907)
---- run right compiled wrong java right
+--- run right compiled right java right
 identification division.
 program-id. M.
 procedure division.
@@ -4430,3 +4429,343 @@ display "S"
 move all "1" to n
 --- unsettled
 MOVE ALL to N, as no page tells how many character positions
+=== NUM-341 The order of the bitwise operators: B-AND, B-XOR and B-EXOR, B-OR, after + - * / (HRLHLPDF603U007 HRLHLPDF603S002)
+--- run right compiled right java right
+01 r pic 9(9).
+procedure division.
+compute r = 1 b-or 2 b-xor 3 b-and 6 display r
+compute r = 4 b-or 1 * 2 display r
+compute r = (4 b-or 1) * 2 display r
+compute r = 7 b-xor 2 b-xor 1 display r
+compute r = 7 b-exor 2 display r
+--- out
+000000001
+000000006
+000000010
+000000004
+000000005
+=== NUM-342 Bitwise operators in conditions: the relation comes after them (HRLHLPDF603S002)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 n3 pic xxxx comp-5 value 6.
+01 r pic 9(9).
+procedure division.
+if n2 b-and n3 = n2 display "1" end-if
+move 4 to n3
+if n2 b-and n3 = n2 display "2" end-if
+evaluate true when n2 b-and 2 = 2 display "3" end-evaluate
+evaluate n2 b-or 1 when 3 display "4" end-evaluate
+perform until n2 b-and 8 = 8 add 2 to n2 end-perform
+move n2 to r display r
+--- out
+1
+3
+4
+000000008
+=== NUM-343 Bitwise operators in reference modification (HRLHLPDF603S002)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 x pic x(4) value "abcd".
+procedure division.
+display x(n2 b-and 3:n2 b-or 1)
+--- out
+bcd
+=== NUM-344 Bitwise operators with items of two sizes and types: the smaller is moved, so its value counts (HRLHLPDF603S002)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 n3 pic xxxx comp-5 value 65540.
+01 x2 pic xx comp-x value 258.
+01 b binary-long unsigned value 5.
+01 r pic 9(9).
+procedure division.
+compute r = n2 b-or n3 display r
+move 1 to n3
+compute r = x2 b-or n3 display r
+compute r = n3 b-or x2 display r
+compute r = b b-and 4 display r
+--- out
+000065542
+000000259
+000000259
+000000004
+=== NUM-345 B-NOT has the size of its item, not the digits of its picture (HRLHLPDF603S002 HRLHLPDF603S003)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 n3 pic xxxx comp-5 value 6.
+01 a pic x comp-5 value 0.
+01 b pic 9(4) comp-5 value 2.
+01 c pic x(3) comp-x value 0.
+01 d pic x(4) comp-x value 0.
+01 e pic x(8) comp-5 value 0.
+01 r pic 9(20).
+procedure division.
+compute r = b-not a display r
+compute r = b-not b display r
+compute r = b-not c display r
+compute r = b-not d display r
+compute r = b-not e display r
+compute r = b-not (n2) display r
+compute r = n3 b-and b-not n2 display r
+--- out
+00000000000000000255
+00000000000000065533
+00000000000016777215
+00000000004294967295
+18446744073709551615
+00000000000000065533
+00000000000000000004
+=== NUM-346 A level 78 and a hexadecimal numeric literal as operands of bitwise operators (HRLHLPDF603S002)
+--- run right compiled right java right
+78 k value 4.
+01 n2 pic xx comp-5 value 2.
+01 r pic 9(9).
+procedure division.
+compute r = n2 b-or k display r
+compute r = n2 b-or h"0C" display r
+--- out
+000000006
+000000014
+=== NUM-347 The result of bitwise operators into several items, too small, edited and signed (HRLHLPDF603S002 HRLHLHPDF809)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 s pic 9 value 7.
+01 e pic zz9.
+01 g pic s9(3).
+01 r pic 9(9).
+procedure division.
+compute s e g = 12 b-or 3 on size error display "E" end-compute
+move g to r
+display s "/" e "/" r
+compute r rounded = n2 b-xor 3 not on size error display "N" end-compute
+display r
+--- out
+E
+7/ 15/000000015
+N
+000000001
+=== NUM-348 A computed operand of a bitwise operator: its value, but one below zero no page tells (HRLHLPDF603S002)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 n3 pic xxxx comp-5 value 8.
+01 r pic 9(9).
+procedure division.
+compute r = n2 b-and n3 - 5 display r
+compute r = n2 b-or 2 ** 3 display r
+compute r = n2 b-or n3 - 9 display r
+--- unsettled
+(UAR016 
+--- out
+000000002
+000000010
+=== NUM-349 B-NOT before another unary operator is an error (HRLHLPDF603S003)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 r pic 9(9).
+procedure division.
+display "S"
+compute r = b-not - n2
+--- told
+a unary operator cannot follow another one (HRLHLPDF603S003)
+=== NUM-350 A DISPLAY item as an operand of a bitwise operator is an error (HRLHLPDF603S002)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 d1 pic 9(4) value 4.
+01 r pic 9(9).
+procedure division.
+display "S"
+compute r = n2 b-and d1
+--- told
+of USAGE DISPLAY, is an operand of a bitwise operator, which takes only COMP-5 and COMP-X items and numeric literals
+=== NUM-351 An item with a sign as an operand of a bitwise operator: no page tells (HRLHLPDF603S002)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 s1 pic s9(4) comp-5 value 4.
+01 r pic 9(9).
+procedure division.
+display "S"
+compute r = n2 b-and s1
+--- unsettled
+(UAR016 
+=== NUM-352 B-NOT of a literal: no page tells its size (HRLHLPDF603S002)
+--- run right compiled right java right
+01 r pic 9(9).
+procedure division.
+display "S"
+compute r = b-not 3
+--- unsettled
+(UAR017 
+=== NUM-353 A quotient as an operand of a bitwise operator: no page tells the bits of decimals (HRLHLPDF603S002)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 r pic 9(9).
+procedure division.
+display "S"
+compute r = n2 b-or n2 / 4
+--- unsettled
+(UAR018 
+=== NUM-354 An item of 16 bytes as an operand of a bitwise operator: not yet (HRLHLPDF603S002)
+--- run right compiled right java right
+01 a pic x(16) comp-x value 4.
+01 r pic 9(9).
+procedure division.
+display "S"
+compute r = a b-and 4
+--- told
+an item of 16 bytes, as an operand of a bitwise operator
+=== NUM-355 B-NOT of the result of bitwise operators: the size of the largest item used (HRLHLPDF603S002)
+--- run right compiled right java right
+01 f pic xx comp-5 value 7.
+01 m1 pic xx comp-5 value 1.
+01 m2 pic xx comp-x value 4.
+01 n4 pic xxxx comp-5 value 8.
+01 r pic 9(10).
+procedure division.
+compute r = f b-and b-not (m1 b-or m2) display r
+compute r = b-not (m1 b-or m2) display r
+compute r = b-not (m1 b-or n4) display r
+compute r = b-not (m1 b-or 2) display r
+compute r = b-not (m1 b-or (4 b-or 8)) display r
+compute r = b-not (b-not m1) display r
+if f b-and b-not (m1 b-or m2) = 2 display "T" end-if
+--- out
+0000000002
+0000065530
+4294967286
+0000065532
+0000065522
+0000000001
+T
+=== NUM-356 B-NOT of a bitwise result with a computed operand, or with a literal larger than the item: no page tells its size (HRLHLPDF603S002)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 r pic 9(10).
+procedure division.
+display "S"
+compute r = b-not (n2 b-or n2 + 1)
+compute r = b-not (n2 b-and 70000)
+--- unsettled
+(UAR017 
+=== NUM-357 B-OR of an item and a literal which is larger: no page tells the size of the result (HRLHLPDF603S002)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 r pic 9(10).
+procedure division.
+display "S"
+compute r = n2 b-or 70000
+--- unsettled
+(UAR017 
+=== NUM-358 B-AND of an item and a literal which is larger: the bits of the item, whatever the size (HRLHLPDF603S002)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 4464.
+01 r pic 9(10).
+procedure division.
+compute r = n2 b-and 70000 display r
+--- out
+0000004464
+=== NUM-359 The example of the page from 6.0 on, with a DISPLAY item: its own rule forbids it (xm0i7mmT6SRu4sTHKImiUQ)
+--- run right compiled right java right
+01 n1 pic 9(9).
+01 n2 pic xx comp-5.
+01 n3 pic xxxx comp-5.
+procedure division.
+move 2 to n2
+move 4 to n3
+compute n1 = n2 b-or n1
+if n2 b-and n1 = n2
+display "true"
+end-if
+compute n1 = b-not n2
+compute n1 = n2 b-xor n3 + 1
+compute n1 = n2 b-and 2
+--- told
+of USAGE DISPLAY, is an operand of a bitwise operator, which takes only COMP-5 and COMP-X items and numeric literals
+=== NUM-360 A computed operand of a bitwise operator with more than 127 bits: not yet (HRLHLPDF603S002)
+--- run right compiled right java right
+01 e pic x(8) comp-5.
+01 r pic 9(9).
+procedure division.
+move 18446744073709551615 to e
+display "S"
+compute r = 1 b-and e * e
+--- told
+a number of more than 127 bits as an operand of a bitwise operator
+--- out
+S
+=== NUM-361 An item with P in its picture as an operand of a bitwise operator: no page tells its bits (HRLHLPDF603S002)
+--- run right compiled right java right
+01 p pic 9p comp-5 value 10.
+01 r pic 9(9).
+procedure division.
+display "S"
+compute r = p b-and 2
+--- unsettled
+(UAR018 
+=== NUM-362 A bitwise operator in a subscript, where each arithmetic expression but a name + or - a number is refused (HRLHLHCLANU045F002)
+--- run refused compiled refused java refused
+01 n2 pic xx comp-5 value 2.
+01 x pic x(4) value "abcd".
+01 t redefines x.
+   02 e pic x occurs 4.
+procedure division.
+display e(n2 b-or 1)
+--- out
+c
+=== NUM-363 A computed operand of a bitwise operator: within the largest item used anywhere in the operands, it runs (HRLHLPDF603S002)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 n3 pic xxxx comp-5 value 4.
+01 r pic 9(10).
+procedure division.
+compute r = n2 b-xor n3 + 1 display r
+compute r = n2 b-or n2 + 65533 display r
+compute r = n2 b-or n3 + 70000 display r
+compute r = n2 b-and n2 + 70000 display r
+if n2 b-xor n3 + 1 = 7 display "T" end-if
+--- out
+0000000007
+0000065535
+0000070006
+0000000002
+T
+=== NUM-364 A computed operand of B-OR above the largest item used: no page tells the size of the result (HRLHLPDF603S002)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 r pic 9(10).
+procedure division.
+display "S"
+compute r = n2 b-or n2 + 70000 display r
+--- unsettled
+(UAR017 
+--- out
+S
+=== NUM-365 The same for B-XOR, where the higher bits cancel each other (HRLHLPDF603S002)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 r pic 9(10).
+procedure division.
+display "S"
+compute r = n2 + 70000 b-xor n2 + 70000 display r
+--- unsettled
+(UAR017 
+--- out
+S
+=== NUM-366 The result of B-AND of two computed operands above the largest item used (HRLHLPDF603S002)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 r pic 9(10).
+procedure division.
+display "S"
+if n2 + 70000 b-and n2 + 70000 > 0 display "T" end-if
+--- unsettled
+(UAR017 
+--- out
+S
+=== NUM-367 B-OR of a computed operand and a literal which is larger than each item in it (HRLHLPDF603S002)
+--- run right compiled right java right
+01 n2 pic xx comp-5 value 2.
+01 r pic 9(10).
+procedure division.
+display "S"
+compute r = n2 + 1 b-or 70000 display r
+--- unsettled
+(UAR017 

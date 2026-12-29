@@ -23,11 +23,13 @@ mod lines;
 pub mod smap;
 mod data;
 mod encoded;
+mod executed;
 mod files;
 mod filled;
 mod functions;
 mod hexadecimal;
 mod keyed;
+mod library;
 mod markup;
 mod missing;
 mod names;
@@ -181,6 +183,22 @@ pub const SQL: &str = include_str!("CobolSql.java");
 /// `cobaltite_description::markup` in Java, see `markup.rs`.
 pub const MARKUP: &str = include_str!("CobolMarkup.java");
 
+/// The source of the class `CobolLibrary`, for the names of programs in items: `cobaltite_rules::libraries` in Java, with
+/// the routines of the libraries of the dialects which Java has; and for the routines which are executed (`library.rs`).
+pub fn library() -> &'static str {
+    use cobaltite_rules::libraries::{all_executed, routines, what, Library};
+    static SOURCE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    SOURCE.get_or_init(|| {
+        [Library::MicroFocus, Library::GnuCobol, Library::Ibm].into_iter().fold(include_str!("CobolLibrary.java").to_string(), |source, library| {
+            let line = |name: &str| format!("{name}\t{}\n", what(Some(library), name).expect("it is on the list"));
+            let lines: String = routines().iter().filter(|r| r.library == library).map(|r| line(r.name)).collect();
+            let source = source.replace(&format!("@{}@", library.kind()), &lines);
+            let executed = all_executed().iter().filter(|e| e.routine.library == library);
+            source.replace(&format!("@{}-executed@", library.kind()), &executed.map(|e| line(e.routine.name)).collect::<String>())
+        })
+    })
+}
+
 /// The source of the class `CobolDescription`, which reads the SQL of a description of the input.
 pub const DESCRIPTION: &str = include_str!("CobolDescription.java");
 
@@ -203,6 +221,7 @@ pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
         // The decisions at the points of behaviour no manual settles which CobolSql asks for.
         (uses(|c| c.uses_sql), "Unspecified", UNSPECIFIED),
         (uses(|c| c.uses_markup), "CobolMarkup", MARKUP),
+        (uses(|c| c.uses_library), "CobolLibrary", library()),
         (!classes.is_empty(), "Cobol", RUNTIME),
         (uses(|c| c.uses_files), "CobolFile", FILES),
         (uses(|c| c.uses_keys), "KeyedFile", KEYED_FILES),
@@ -243,6 +262,8 @@ pub struct Class {
     pub uses_sql: bool,
     /// Whether [`MARKUP`] is needed.
     pub uses_markup: bool,
+    /// Whether [`library`] is needed.
+    pub uses_library: bool,
 }
 
 /// Makes a class from each program of some source files, which can call each
@@ -515,7 +536,8 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
             }
         }
     }
-    let refused = ir::undefined::refused_calls(&lowered).into_iter();
+    let routines = ir::library::refused_routines(&lowered).into_iter().map(|r| (r.program, r.position, r.text));
+    let refused = ir::undefined::refused_calls(&lowered).into_iter().chain(routines);
     let errors = placed(refused.map(|(n, position, text)| (n, Error { position, text: text.replacen("not supported: ", "not supported in Java: ", 1) })).collect());
     if !errors.is_empty() {
         return Err(errors);
@@ -657,7 +679,7 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     }
     if options.unit_test && errors.is_empty() {
         let uses_files = out.iter().any(|c| c.uses_files);
-        out.push(unit::driver(&world.classes[0], &lowered[0], uses_files));
+        out.push(unit::driver(&world.classes[0], &lowered[0], uses_files, world.sharing.running.is_counted(0)));
     }
     if errors.is_empty() { Ok(out) } else { Err(errors) }
 }
@@ -694,6 +716,7 @@ fn switches_class(given: &[bool], highest: u8) -> Class {
         uses_unit_test: false,
         uses_sql: false,
         uses_markup: false,
+        uses_library: false,
     }
 }
 
@@ -826,6 +849,9 @@ struct Translator<'a> {
     method: statements::Method,
     /// [MF] The invocation of a method which INVOKE calls, in place of the object of a program.
     invoked: Option<String>,
+    /// The CALL which is translated finds the program by a name in an item: what cannot be done ends the run there, as the
+    /// program is only one which it can be for.
+    by_item: bool,
     /// [MF] Where the item after RETURNING of the call which was made last is, whose subscripts were read before the call
     /// (`give_returning`).
     returned_at: Option<cobaltite_ir::Place>,
@@ -918,6 +944,7 @@ impl<'a> Translator<'a> {
             errors: Vec::new(),
             method: Default::default(),
             invoked: None,
+            by_item: false,
             returned_at: None,
             inherited: HashSet::new(),
         }
@@ -989,6 +1016,7 @@ impl<'a> Translator<'a> {
         // main reads the description of the input of every run (`CobolDescription.describe`), so every program with a
         // main has the runtime of EXEC SQL, whose rules the description uses.
         let uses_markup = uses("CobolMarkup.");
+        let uses_library = uses("CobolLibrary.");
         let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql.") || uses("CobolDescription.") || uses_markup);
         // COMMIT and ROLLBACK of a program without files.
         let calls_files = uses("CobolFile.");
@@ -1014,6 +1042,7 @@ impl<'a> Translator<'a> {
             uses_unit_test: false,
             uses_sql,
             uses_markup,
+            uses_library,
             notes,
             name: self.class,
         }

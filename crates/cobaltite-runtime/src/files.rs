@@ -103,6 +103,13 @@ pub const RECORD_LOCKED: Status = [b'9', 68];
 /// Visual COBOL 2.3 Update 2 to 11.0; hfq1742952287070 of 12.0). 34 and 24 are for boundaries defined outside (HRFLRHFSTA01).
 pub const DISK_FULL: Status = [b'9', 7];
 
+/// [MF] Whether a WRITE with this status leaves the record area as it is: "the contents of the record area are unaffected"
+/// at an invalid key and at an attempt to write beyond the boundaries of the file (HRLHLHPDFC0E),
+/// which is 34 for a sequential file. That it does not after the others, such as 48 and 9/007, is our reading: no page names them.
+pub fn leaves_record_area(status: Status) -> bool {
+    status[0] == b'2' || status == *b"34"
+}
+
 /// Whether it is an extended file status, whose second byte is a number.
 fn is_extended(status: Status) -> bool {
     matches!(status, BROKEN_PIPE | FILE_LOCKED | RECORD_LOCKED | DISK_FULL)
@@ -3020,6 +3027,9 @@ mod tests {
         assert_eq!((status_bytes(BROKEN_PIPE), status_text(BROKEN_PIPE)), ([b'9', 0x2A], "9/042".to_string()));
         assert_eq!((status_bytes(FILE_LOCKED), status_text(FILE_LOCKED)), ([b'9', 0x41], "9/065".to_string()));
         assert_eq!((status_bytes(RECORD_LOCKED), status_text(RECORD_LOCKED)), ([b'9', 0x44], "9/068".to_string()));
+        // Which of them leave the record area as it is, so that FDCLEAR does not clear it (HRLHLHPDFC0E).
+        assert_eq!([*b"21", *b"22", *b"24", *b"34"].map(leaves_record_area), [true; 4]);
+        assert_eq!([OK, *b"02", FAILED, *b"44", *b"48", DISK_FULL, RECORD_LOCKED].map(leaves_record_area), [false; 7]);
         assert_eq!((status_bytes(DISK_FULL), status_text(DISK_FULL)), ([b'9', 7], "9/007".to_string()));
         assert_eq!((status_bytes(OK), status_text(*b"35")), (*b"00", "35".to_string()));
     }
