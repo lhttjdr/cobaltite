@@ -149,7 +149,7 @@ fn flag_with_flagstd_after_all_directives_hrcdrhcdir3e() {
     }
     // In a program FLAG is refused for its place.
     let inside = a.replacen("       DATA DIVISION.", "      $SET FLAG\"OSVS\"\n       DATA DIVISION.", 1);
-    assert_eq!(with("FLAGSTD\"H\" FLAGAS\"S\"", &inside), ["not supported: the option FLAG\"OSVS\", which is not before a program"]);
+    assert_eq!(with("FLAGSTD\"H\" FLAGAS\"S\"", &inside), ["not supported: the option FLAG\"OSVS\", which is not before a program: its page lets it be in any $SET (HRCDRHCDIR39), but only one before a program is done here"]);
     let _ = std::fs::remove_dir_all(&folder);
 }
 

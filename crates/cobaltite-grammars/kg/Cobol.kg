@@ -3138,14 +3138,15 @@ def dataRecords =
     ( DATA ( RECORD [IS] | RECORDS [ARE] )
     | %except(MF) ( RECORD [IS] | RECORDS [ARE] )
     )
-    (dataName)+
+    # [MF] The diagrams let the names be qualified (HRLHLHPDF304), by that of the file: the lowering looks at the name.
+    (dataName [%only(MF) qualifier])+
 end
 
 def labelRecords =
     %except(ISO>=2002 STDSEQ1 STDREL1 STDINX1 STDRPW1 STDOBS) LABEL ( RECORD [IS] | RECORDS [ARE] )
     ( OMITTED
     | STANDARD
-    | %except(ICONOSVS ICONVSC2) ((%not 'TOTALING') dataName)+
+    | %except(ICONOSVS ICONVSC2) ((%not 'TOTALING') dataName [%only(MF) qualifier])+
       [ %except(MF) 'TOTALING' [AREA] [IS] dataName 'TOTALED' [AREA] [IS] dataName ]
     )
 end
@@ -3155,7 +3156,9 @@ def recordingMode =
 end
 
 def valueOfFileId = %except(ISO FLAGOSVS FLAGDOSVS FLAGVSC2 ICONMF)
-    VALUE OF FILE-ID [IS] (dataName | literal)
+    # Micro Focus: "data-name-1 should be qualified when necessary" (HRLHLHPDF40S). RM/COBOL: "data-name-2 may be qualified"
+    # (p. 107 of the Language Reference 12).
+    VALUE OF FILE-ID [IS] (dataName [%except(IBM ILE TANDEM HITACHI ISO) qualifier] | literal)
 end
 
 def valueOf = %except(ISO>=2002 STDSEQ1 STDREL1 STDINX1 STDRPW1 STDOBS)
@@ -3794,7 +3797,8 @@ def recordIsVaryingClause = %except(FLAGOSVS FLAGDOSVS ICONANS85 STDSEQ2 STDREL2
     | %only(MF IBM FUJITSU RM HITACHI ACU) TO integer [CHARACTERS]
     | CHARACTERS                               # [IBM] the same page: FROM, TO and CHARACTERS are each optional; [MF] HRLHLHPDF301IMG draws it too
     ]
-    [DEPENDING [ON] fileName]
+    # The item can be qualified: [MF] HRLHLHPDF40I, HRLHLHPDF304IMG.
+    [DEPENDING [ON] ( fileName (%not (IN | OF)) | qualifiedDataName )]
 end
 
 
@@ -7557,6 +7561,8 @@ def sortStatement = %except(STDSRT1)
 
         [ duplicates : [WITH] DUPLICATES [IN] [ORDER] ]
         [ sequence   : [COLLATING] SEQUENCE [IS] alphabetName ]
+        # [MF] With DIALECT"BS2000" alone (HRLHLHDSNI01U962), which is refused as a directive; without it the lowering refuses USING.
+        [ usingTable : %only(MF) USING qualifiedDataName ]
     )
 end
 

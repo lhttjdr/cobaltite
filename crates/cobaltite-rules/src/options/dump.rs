@@ -181,13 +181,13 @@ fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
         out, "", Settings, before, after;
         return_code_unknown is_initial currency n_is_dbcs dbcs dbcs_space dbcs_space_given dbcs_space_mixed dbcs_sosi dbcs_check
         nchar dbcs_given completes_qualifiers is_dynamic removes_signs has_control_byte checks_varying
-        allows_empty_parts init_pointers_given fast_init object_working_storage parameter_types
+        allows_empty_parts checks_bounds cuts_subscripts init_pointers_given fast_init object_working_storage parameter_types
         class_object_paragraph native_ebcdic ms open_esql error_map sql_login accept_refresh flag flag_as flag_std
         flag_cd zero_length_false rounds_after_floating rounds_with_floating_receiver call_names_cut
         comma_in_subscripts comma_in_xml comma_in_json return_code_comp5 no_mf given_mf_level folds_call_names folds_to_lower names_folded_by_directive
         clears_after_write acu mf_dialect displays_on_crt host_num_move host_num_compare spaces_zero constants_in_normal_order binary_literals_are_boolean perform_depth
         sticky_perform area_check keeps_links keeps_all_links identifier_length ignores_cancel maps_names
-        byte_mode_move length_from_catalog record_words native_floats converts_file_status hostfd indd outdd links_untold display_sign_separate traces ignores_exec source_encoding
+        byte_mode_move length_from_catalog record_words synchronizes_up_to native_floats converts_file_status hostfd indd outdd links_untold display_sign_separate traces ignores_exec source_encoding
         runtime_encoding source_unknown tab_stop report_line rm sign_before_rm shown_before_dialect sequential_lines
         sequential_advancing names_printer_files printer_file print_extension exit_program_goes_back restricts_go_to
         next_sentence_continues own_switches iso_switches checks_keys key_check_given shares_files locks_files write_locks writes_through
@@ -214,7 +214,8 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         name platform name_length assign_to_items assign_defines_items assign_devices implicit_items keys_qualified_by_file rename_records reserved_words
         warns_after_constant_conditions add_to_types micro_focus_types compute_addresses numeric_arguments
         null_arguments moves comparisons move_decimal_literals move_spaces_to_edited numbers_for_edited moved_edited_values texts_as_integers
-        string_computational constant_logic constant_powers_and_bits hp_octal_literals odd_hexadecimal_digits stop_run_number unspecified
+        string_computational constant_logic constant_powers_and_bits hp_octal_literals odd_hexadecimal_digits stop_run_number computed_subscripts sort_table_by_indexes restricts_sort_places composite_subscripts
+        initialize_phrases sort_by_ebcdic_alphabet unspecified
         ; without syntax own_release stands_in_for layers storage words provided run known
     );
     write_parts!(
@@ -244,7 +245,7 @@ fn write_rules(out: &mut Out, before: Option<&Rules>, after: &Rules) {
         bytes_size_errors not_alone_size_errors renews_segments invalid_zoned zoned_moves length_digits
         has_binary_floats shown shows_native_integers only_moves_fill_groups display_has_exceptions markup_is_gnucobol
         quote_is_apostrophe has_lilian_dates screens surroundings program_names inspects_by_phrase
-        sets_varying_to_index negates_relations sets_like_value performs_stay accepts_numbers externals_can_be_shorter by_value is_little_endian pointers objects
+        sets_varying_to_index occurs_count negates_relations sets_like_value performs_stay initialize_depending accepts_numbers externals_can_be_shorter by_value is_little_endian pointers objects
         dbcs_environment recursion inherits_collation numbers_by_collation numval_f_sign
         takes_fractional_positions unstrings_any_usage numval_has_comma
         checks_string_operands debugs_by_cause

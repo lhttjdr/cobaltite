@@ -1271,11 +1271,16 @@ impl Checker<'_> {
             }
             return;
         }
+        let has_record_word = p.items[p.record_of(item)].file.is_some_and(|f| p.has_record_words(f));
         for (s, max) in given.iter().zip(tables) {
             let Some(s) = s.child_named("directSubscript").or_else(|| s.child_named("relativeSubscript")) else { continue };
             if let Some(n) = s.child_named("identifier") {
                 self.integer(&n);
             } else if let (Some(n), Some(max)) = (integer(&s), max) {
+                // [MF] With RDW it is the length of the record (HRCDRHCDIR95): `check_record_word` of cobaltite-ir.
+                if n == 0 && has_record_word {
+                    continue;
+                }
                 if n == 0 || n > max {
                     self.report(Certainty::Sure, ids::SUBSCRIPTS_RANGE, &s, format!("{text} has no occurrence {n}, only 1 to {max}"));
                 }

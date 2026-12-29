@@ -197,6 +197,9 @@
 | `check.calls.routine` | 对编译器库例程的调用，其页面不允许 |
 | `check.calls.literal` | 编译器不接受或不这样传递的常量实参 |
 | `check.files.xml-phrase` | 对 Micro Focus 的 XML 文件的 READ 或 WRITE 带 AT END 或 INVALID KEY |
+| `check.files.file-id` | ASSIGN 中的名称被 Micro Focus 的 VALUE OF FILE-ID 覆盖的文件（[哪些程序受影响](file-id.md)） |
+| `check.sort.place` | 在声明部分或 SORT、MERGE 的过程中对文件的 SORT 或 MERGE |
+| `check.sort.repeated` | MERGE 两次指定的文件 |
 | `check.objects.invoked` | INVOKED 的 verb-signature 没有 `<OBJECT>`、`<SELF>`、`<THIS>` 之一，或有不止一个（HRLHLHOOXT08） |
 | `check.objects.invoked-place` | INVOKED 出现在既不是外部类的方法、也不是调用原型的单元的 PROCEDURE DIVISION 首部（HRLHLHOOXT08） |
 | `check.objects.inherited-data` | 类以 WITH DATA 得到的数据：因另一个类的源程序找不到、有好几个、无法读取、就是同一个源程序或又反过来取得数据而未知，或不能继承（15.2.1、HRLHLHOOXT02） |

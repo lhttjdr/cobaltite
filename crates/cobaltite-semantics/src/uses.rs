@@ -333,7 +333,7 @@ impl<'a> Finder<'a> {
                 let described = |f: &File| f.description.as_ref().is_some_and(|d| Rc::ptr_eq(d, c) || Rc::ptr_eq(d, node));
                 place.file = p.files.iter().position(described);
             }
-            "recordKeyClause" | "alternateRecordKeyClause" | "relativeKeyClause" | "acuRelativeKey" | "recordIsVaryingClause" | "linageClause" | "fileStatusClause" | "assignClause" | "crtStatusIs" | "cursorIs" | "occursClause" | "reportSection" => {
+            "recordKeyClause" | "alternateRecordKeyClause" | "relativeKeyClause" | "acuRelativeKey" | "recordIsVaryingClause" | "linageClause" | "fileStatusClause" | "assignClause" | "valueOfFileId" | "crtStatusIs" | "cursorIs" | "occursClause" | "reportSection" => {
                 place.clause = &name;
             }
             "execSQLStatement" | "execCICSStatement" | "execHTMLStatement" => {
@@ -470,10 +470,14 @@ impl<'a> Finder<'a> {
                 ("crtStatusIs", _) => self.behind.accept.push((named, Access::Write)),
                 ("cursorIs", _) => self.behind.accept.push((named, Access::ReadWrite)),
                 (clause, Some(f)) => {
+                    let p = &self.model.programs[self.id];
+                    let is_file_id = p.named_by_file_id(&p.files[f]).is_some();
                     let of_file = self.files.entry((self.id, f)).or_default();
                     match clause {
                         "fileStatusClause" => of_file.status.push(named),
-                        "assignClause" => of_file.at_open.push(named),
+                        "assignClause" | "valueOfFileId" if (clause == "valueOfFileId") == is_file_id => of_file.at_open.push(named),
+                        // It does not name the file: the other clause does.
+                        "assignClause" | "valueOfFileId" => {}
                         _ => {
                             let role = match clause {
                                 "recordKeyClause" => Role::Prime,
@@ -594,7 +598,10 @@ impl<'a> Finder<'a> {
             self.may_set(&self.records(t.program, file), step);
         }
         let p = &self.model.programs[self.id];
-        if statement.is_node_named("writeStatement") && (p.settings.clears_after_write || p.may_clear.after_write) {
+        // As at the SELECT of the file: with `$SET` before and after a SELECT it is for that file only.
+        let owner = &self.model.programs[t.program];
+        let clears = owner.files[file].select.as_ref().map_or(&*owner.settings, |s| owner.settings_of_select(s)).clears_after_write;
+        if statement.is_node_named("writeStatement") && (clears || p.may_clear.after_write) {
             let is_sure = !p.may_clear.after_write && !self.goes_on_after_failure(t.program, file, statement);
             let records = self.records(t.program, file);
             match self.clears(t.program, file) {
@@ -1190,6 +1197,8 @@ struct Judge<'a> {
     returns: HashMap<usize, Vec<StepId>>,
     /// The steps which return to the program which called this one.
     leaves: HashSet<StepId>,
+    /// The roots of the records of which [`leaves_its_table`] makes unknown which item is used.
+    unsure: HashSet<ItemId>,
     /// What can follow what, for data which is not kept and which is; made when first asked.
     later: [OnceCell<Later>; 2],
 }
@@ -1242,7 +1251,8 @@ impl<'a> Judge<'a> {
         }
         let leaves = p.flow.steps.iter().enumerate().filter(|(_, s)| gives_back(&s.kind)).map(|(i, _)| i).collect();
         let later = [OnceCell::new(), OnceCell::new()];
-        Judge { p, id, all_complete, options, roots, items, uses, by_item, by_step, returns, leaves, later }
+        let unsure = p.uses.iter().filter(|u| leaves_its_table(p, u)).map(|u| roots[u.item]).collect();
+        Judge { p, id, all_complete, options, roots, items, uses, by_item, by_step, returns, leaves, unsure, later }
     }
 
     /// The uses of an item in this program which say what they do with it, at a step.
@@ -1634,7 +1644,8 @@ impl<'a> Judge<'a> {
     fn is_own(&self, item: ItemId) -> bool {
         let p = self.p;
         let root = self.roots[item];
-        matches!(p.items[item].section, Section::WorkingStorage | Section::LocalStorage)
+        !self.unsure.contains(&root)
+            && matches!(p.items[item].section, Section::WorkingStorage | Section::LocalStorage)
             && p.items[item].layout.is_some()
             && !matches!(
                 p.items[item].usage,
@@ -1925,6 +1936,19 @@ pub fn gives_back(step: &StepKind) -> bool {
     kind.is_node_named("gobackStatement")
         || (kind.is_node_named("exitStatement")
             && kind.child_named("endpoint").is_some_and(|e| matches!(name_of(&e).as_str(), "PROGRAM" | "METHOD" | "FUNCTION")))
+}
+
+/// [MF] Whether a use of an item of `p` can be one of another item of its record: with NOBOUND and NOBOUNDOPT a subscript which is
+/// not a literal can lead to what is before or behind the table (HRCDRHCDIR1H, HRCDRHCDIR1I).
+pub fn leaves_its_table(p: &Program, u: &Use) -> bool {
+    if p.settings.checks_bounds || p.settings.cuts_subscripts {
+        return false;
+    }
+    let is_name = |n: &Rc<Tree>| ["dataName", "qualifiedDataName", "identifier_format2", "identifier"].iter().any(|k| n.is_node_named(k));
+    let is_known = |s: &Rc<Tree>| s.all_text().trim().bytes().all(|b| b.is_ascii_digit());
+    std::iter::successors(Some(u.node.clone()), |n| n.parent().filter(is_name)).any(|n| {
+        ["subscript", "arithmeticSubscript"].iter().any(|k| n.children_named(k).iter().any(|s| !is_known(s)))
+    })
 }
 
 /// The item of which one redefines the storage, or itself; for a record of a file the first one in the record area.

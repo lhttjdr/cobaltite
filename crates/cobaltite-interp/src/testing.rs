@@ -88,7 +88,7 @@ impl Machine<'_> {
         let base = self.load(0).map_err(|p| p.at(0, &Position::default()))?;
         self.current = Frame { program: 0, base, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: base, saved: Default::default(), again: None, given_null: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
         (self.given, self.has_stopped) = (None, false);
-        self.tell_addresses().map_err(|p| p.at(0, &Position::default()))?;
+        self.tell_addresses_at(at != self.programs[0].entry).map_err(|p| p.at(0, &Position::default()))?;
         self.run_at(at)
     }
 

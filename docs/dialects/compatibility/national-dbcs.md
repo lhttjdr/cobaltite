@@ -653,7 +653,7 @@ the `FILE STATUS` 71, and reading a line which has one gives 09. Tabs and a few 
 error when they are read. For IBM they are written and read like others.
 
 `RECORD DELIMITER`, `PADDING CHARACTER` and `VALUE OF` do nothing, as there are no blocks and
-no tapes. For GnuCOBOL `RECORD DELIMITER IS LINE-SEQUENTIAL` makes a file `LINE SEQUENTIAL`. For Micro Focus from 4.0 on `LINE-SEQUENTIAL` and `BINARY-SEQUENTIAL` are refused
+no tapes; only [`VALUE OF FILE-ID`](../../using/file-id.md) can name the file. For GnuCOBOL `RECORD DELIMITER IS LINE-SEQUENTIAL` makes a file `LINE SEQUENTIAL`. For Micro Focus from 4.0 on `LINE-SEQUENTIAL` and `BINARY-SEQUENTIAL` are refused
 where they name another kind than the file has, as the pages disagree: [`UFI053`](../../using/record-delimiter.md).
 
 The same goes for a number which is too long for a picture with floating signs. cobc 3.2

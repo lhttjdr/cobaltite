@@ -903,9 +903,12 @@ What the analysis cannot know is said so, never guessed.
     in the project: the name may be in that data, and the statement has no `USES` and `REACHES` for it;
   - `member`: a name of a class after `TYPE C::` or `C::` (Micro Focus) which is no STATIC item, constant, method or property that
     is found: it may be an item of a class elsewhere, and the statement has no `USES` for it;
-  - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page.
-  The edges of what is not known are left out, except for `mq-arguments`: its arguments keep
-  the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE.
+  - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page;
+  - `subscript`: Micro Focus with `NOBOUND` and `NOBOUNDOPT`, and a subscript which is not a literal: it can lead outside its table, to
+    another item of the record. `check` and `lint` tell nothing of the values of the items of such a record. With other settings each subscript is
+    taken to be in its own range, also in a table in another one, where `BOUND` looks only at the whole table.
+  The edges of what is not known are left out, except for `mq-arguments` and `subscript`: the arguments keep
+  the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE, and the item with the subscript has its own.
 - A `Program` with options which are refused has `refused_options`, the text of `check` for each: the graph is without what they
   would change, such as the length of an item. Those before an earlier program of the source are there too.
 - A `DataItem` whose place in its record cannot be told has `unknown: ["layout"]` and no `offset`

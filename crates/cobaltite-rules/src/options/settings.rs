@@ -137,6 +137,12 @@ pub struct Settings {
     /// ("SSRANGE" in the Programming Guide of 6.4, "Reference modification" in the Language
     /// Reference of 6.4).
     pub allows_empty_parts: bool,
+    /// BOUND of Micro Focus, its default: a subscript which leaves its table ends the run (HRCDRHCDIR1H). CHECK and SSRANGE set it
+    /// too, and NOCHECK sets NOBOUND (HRCDRHCDIR8E, HRCDRHCDIR6Q).
+    pub checks_bounds: bool,
+    /// BOUNDOPT of Micro Focus, its default: with NOBOUND, a subscript of USAGE DISPLAY has only as many digits as the number of
+    /// occurrences (HRCDRHCDIR1I).
+    pub cuts_subscripts: bool,
     /// INITPTR or NOINITPTR of Micro Focus, if one is given: see [`Settings::initializes_pointers`].
     pub init_pointers_given: Option<bool>,
     /// FASTINIT of Micro Focus, its default from 3.0 on, which DIALECT"MF" sets as well from 3.0 on (HRCDRHCDIRB7; not in 2.1 to 2.3 Update 2): in a table of groups
@@ -294,11 +300,13 @@ pub struct Settings {
     /// HOSTCONTZERO of Micro Focus: with RECORD CONTAINS 0 the length of the records is that of
     /// the catalog of Enterprise Server (HRCDRHCDIRCT), so such files are refused.
     pub length_from_catalog: bool,
-    /// RDW of Micro Focus: the 4 bytes before the record area of a file have the length of the
-    /// record which READ gave (HRCDRHCDIR95). They are not kept: subscripts which reach them end the
-    /// program as all subscripts out of range, and pointers, which could point to a record of another
-    /// program, cannot go up or down.
+    /// RDW of Micro Focus: the 4 bytes before the record area of a sequential file with records of varying length have the
+    /// length of the record which READ gave (HRCDRHCDIR95), which a subscript of 0 or less reaches; see `Reach` of
+    /// cobaltite-ir. Pointers, which could point to a record of another program, cannot go up or down.
     pub record_words: bool,
+    /// MFSYNC of Micro Focus: the largest boundary, 2, 4 or 8, of a binary item of 2, 4 or 8 bytes with SYNCHRONIZED, which goes on
+    /// one of its size up to this (HRCDRHCDIR83); 0: NOMFSYNC, the default.
+    pub synchronizes_up_to: u64,
     /// NATIVE-FLOATING-POINT of Micro Focus: COMP-1 and COMP-2 are IEEE whatever the environment variable
     /// MAINFRAME_FLOATING_POINT and the run-time tuner mainframe_floating_point say; with NONATIVE-FLOATING-POINT, its
     /// default, they decide (HRCDRHCDIRBD of Visual COBOL 8.0 and 11.0; HCOMCMFLTPS002 and HCOMCMFLTPS007 of Enterprise
@@ -640,6 +648,10 @@ pub(crate) enum Effect {
     ControlByte(bool),
     CheckVarying(bool),
     EmptyParts(bool),
+    /// SSRANGE of Micro Focus, with whether a part can be empty: it sets BOUND too.
+    SsRange(bool),
+    Bounds(bool),
+    CutsSubscripts(bool),
     InitializePointers(bool),
     FastInit(bool),
     /// OOCTRL: W, if it is given, and P, if it is given.
@@ -696,6 +708,8 @@ pub(crate) enum Effect {
     ByteModeMove(bool),
     LengthFromCatalog(bool),
     RecordWords(bool),
+    /// BOUND and CHECK, or with NO
+    SynchronizesUpTo(u64),
     NativeFloats(bool),
     ConvertsFileStatus(bool),
     HostFd(bool),
@@ -840,6 +854,8 @@ impl Settings {
             has_control_byte: false,
             checks_varying,
             allows_empty_parts: false,
+            checks_bounds: true,
+            cuts_subscripts: true,
             init_pointers_given: None,
             fast_init,
             object_working_storage: None,
@@ -886,6 +902,7 @@ impl Settings {
             byte_mode_move: false,
             length_from_catalog: false,
             record_words: false,
+            synchronizes_up_to: 0,
             native_floats: false,
             converts_file_status: false,
             hostfd: false,
@@ -1200,6 +1217,11 @@ impl Settings {
             } else if is_micro_focus && matches!(s.name.as_str(), "CONSTANT" | "DEFINE") && matches!(line, Line::Set(_)) {
                 // CONSTANT and DEFINE of Micro Focus, each with a name and a value: they count when the
                 // source is read, and are no options. See `definition_of_micro_focus`.
+                if let Some(named) = in_parentheses_together(s) {
+                    let alone = Setting { name: s.name.clone(), text: s.name.clone(), arguments: Vec::new(), whole: Vec::new(), ..*s };
+                    out.extend(definition_of_micro_focus(&alone, Some(&named)));
+                    continue;
+                }
                 let named = rest.next();
                 if named.is_some_and(|n| n.whole.is_empty()) {
                     // `CONSTANT A 1`: the value, which is refused, goes with it.
@@ -1373,6 +1395,9 @@ impl Settings {
             Effect::ControlByte(has) => self.has_control_byte = has,
             Effect::CheckVarying(checks) => self.checks_varying = Some(checks),
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
+            Effect::SsRange(allows) => (self.allows_empty_parts, self.checks_bounds) = (allows, true),
+            Effect::Bounds(checks) => self.checks_bounds = checks,
+            Effect::CutsSubscripts(cuts) => self.cuts_subscripts = cuts,
             Effect::InitializePointers(does) => self.init_pointers_given = Some(does),
             Effect::FastInit(is_fast) => self.fast_init = is_fast,
             Effect::ObjectControls(w, p, n) => {
@@ -1491,7 +1516,6 @@ impl Settings {
             // "FILETYPE"integer" sets IDXFORMAT"integer" immediately", "$SET: 任意" (HRCDRHCDIR37). In a program the settings
             // are those before it here, as for IDXFORMAT; FILETYPE"0" changed nothing there before FILETYPE set IDXFORMAT
             // with it, and a program with it runs as before, so it changes nothing there either.
-            Effect::FileType(0) if place == Place::InProgram => {}
             Effect::FileType(format) => (self.file_type, self.index_format) = (format, Some(format)),
             Effect::CompOverflow(undefined) => self.comp_overflow_undefined = undefined,
             Effect::IgnoreCancel(ignores) => self.ignores_cancel = ignores,
@@ -1532,6 +1556,7 @@ impl Settings {
             Effect::DisplayAt(colours) => self.display_at = colours,
             Effect::LengthFromCatalog(from_catalog) => self.length_from_catalog = from_catalog,
             Effect::RecordWords(has_them) => self.record_words = has_them,
+            Effect::SynchronizesUpTo(most) => self.synchronizes_up_to = most,
             Effect::NativeFloats(native) => self.native_floats = native,
             Effect::ConvertsFileStatus(converts) => self.converts_file_status = converts,
             Effect::HostFd(hostfd) => self.hostfd = hostfd,
@@ -1713,19 +1738,8 @@ impl Settings {
             *self = before;
             return Err(refused(&format!("the option {}", s.text), &why));
         }
-        // LITVAL-SIZE: "$SET: 任意" (HRCDRHCDIR47), but here the settings of a program are those before it.
-        let is_literal_size = family == Family::MicroFocus && s.name.replace('-', "").eq_ignore_ascii_case("LITVALSIZE");
-        if is_late && is_literal_size && !self.does_same(&before) {
-            *self = before;
-            return Err(refused(
-                &format!("the option {}", s.text),
-                "which is not before a program: its page lets it be in any $SET, but the settings of a program are those before it here (HRCDRHCDIR47)",
-            ));
-        }
         // SPZERO and NOSPZERO: "$SET: Any", Phase Both, each statement after them has its setting (HRCDRHCDIR64), see
         // `Program::spaces_zero` of cobaltite-semantics.
-        // OLDNEXTSENTENCE and NOOLDNEXTSENTENCE: "$SET: Any" too (HRCDRHCDIR4Q; cyadir of Object COBOL 4.1), see
-        // `Program::old_next_sentences`.
         // DBSPACE and NODBSPACE where their page has "$SET: 任意" (HRCDRHCDIR2J of 2.1 to 2.3; cyadir of Object COBOL
         // 4.1, Server Express 2.2 SP1 and 4.0 SP2): between programs they are for the programs after them, in a program
         // for what is compiled after their $SET (HHBUCHCOMP08 of Enterprise Developer 2.3), each statement and data
@@ -1734,12 +1748,22 @@ impl Settings {
         // `Program::normal_order` of cobaltite-semantics.
         // BINLIT: each literal B"..." after it has its setting (GUID-9B910ADC), see `Program::boolean_literals` of
         // cobaltite-semantics.
-        let is_for_statements_after = can_be == Some(InSource::Anywhere)
-            && matches!(s.name.replace('-', "").to_uppercase().as_str(), "DBSPACE" | "NODBSPACE" | "SPZERO" | "NOSPZERO" | "LEVEL78PREC" | "NOLEVEL78PREC" | "BINLIT" | "OLDNEXTSENTENCE" | "NOOLDNEXTSENTENCE");
+        // APOST and QUOTE (HRCDRHCDIR19, HRCDRHCDIR5E), FP-ROUNDING (HRCDRHCDIR8R) and ZEROLENGTHFALSE (HRCDRHCDIR7G), each
+        // "$SET: 任意": see `Program::settings_at` of cobaltite-semantics.
+        // IGNOREEXEC and NOIGNOREEXEC: the EXEC statements after it (GUID-BD48A3B0), see `Dialect::drop_ignored_exec` of
+        // cobaltite-grammars.
+        // The others of `COUNTS_BY_PLACE`, as OLDNEXTSENTENCE ("$SET: Any", HRCDRHCDIR4Q; cyadir of Object COBOL 4.1): see
+        // `Program::settings_at` too.
+        let is_anywhere = can_be == Some(InSource::Anywhere);
+        let is_for_statements_after = is_anywhere && counts_by_place(&s.name);
         if is_late && !is_for_clauses_after(family, s) && !is_for_statements_after && (s.is_definition() || !self.does_same(&before)) {
             *self = before;
             let what = if is_for_all { "the first program" } else { "a program" };
-            return Err(refused(&format!("the option {}", s.text), &format!("which is not before {what}")));
+            let why = match is_anywhere {
+                true => format!("which is not before {what}: its page lets it be in any $SET ({}), but only one before a program is done here", page_of(&s.name, &self.rules)),
+                false => format!("which is not before {what}"),
+            };
+            return Err(refused(&format!("the option {}", s.text), &why));
         }
         Ok(())
     }

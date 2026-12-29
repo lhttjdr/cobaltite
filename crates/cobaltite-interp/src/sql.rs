@@ -144,7 +144,7 @@ impl Memory for Machine<'_> {
     }
 
     fn table(&self, p: &Place, count: u64, size: usize, kind: Kind) -> Place {
-        let first = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: count, stride: size };
+        let first = Subscript { value: Expression::Number(Decimal::new(1, 0)), max: count, stride: size, within: None };
         Place { size, kind: Rc::new(kind), subscripts: vec![first], ..p.clone() }
     }
 }

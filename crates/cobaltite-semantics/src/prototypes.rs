@@ -304,9 +304,11 @@ fn signatures_in(model: &Model, id: ProgramId, definition: &Rc<Tree>) -> Vec<Sig
     };
     // "This calling convention is also used for subsequent entry points unless those entry points specify a calling
     // convention explicitly" (HRLHLHDPF602, general rule 1 of format 1).
-    let mut convention = Convention::Default(p.settings.default_returning_first.unwrap_or(false));
+    let header = definition.child_named("procedureDivision").and_then(|d| d.child_named("header"));
+    let settings = header.as_ref().map_or(&*p.settings, |h| p.settings_at(h));
+    let mut convention = Convention::Default(settings.default_returning_first.unwrap_or(false));
     let mut out = Vec::new();
-    if let Some(header) = definition.child_named("procedureDivision").and_then(|d| d.child_named("header")) {
+    if let Some(header) = header {
         if let Some(name) = header.child_named("mnemonicName") {
             convention = named(&name);
         }
@@ -431,7 +433,7 @@ pub(crate) fn check(model: &mut Model) {
     let described = program_prototypes(model);
     let is_checked = |id: ProgramId| {
         let p = &model.programs[id];
-        p.settings.prototypes_are_no_programs && (p.settings.prototype.is_required || called_as::is_used(model, id))
+        p.settings.prototypes_are_no_programs && (p.all_settings().any(|s| s.prototype.is_required) || called_as::is_used(model, id))
     };
     if all.is_empty() && described.is_empty() && !(0..model.programs.len()).any(is_checked) {
         return;
@@ -442,10 +444,9 @@ pub(crate) fn check(model: &mut Model) {
             continue;
         }
         let policy = &p.settings.rules.unspecified;
-        let PrototypeCheck { is_required, severity, .. } = p.settings.prototype;
         // What is wrong is an error of the severity which PROTOTYPE gives: of SEVERE no program comes, at every level. Of the others it
         // does, but no page tells what it passes.
-        let decide = |place: &str| match severity {
+        let decide = |place: &str, severity: PrototypeSeverity| match severity {
             PrototypeSeverity::Severe => Err(format!("{place}: with PROTOTYPE\"SEVERE\" that is an error of severity S, with which no program is made (HRCDRHCDIR7K)")),
             _ => registry().decide("UCA030", policy).noted().map(drop).map_err(|r| r.with(place)),
         };
@@ -454,6 +455,8 @@ pub(crate) fn check(model: &mut Model) {
         let mut calls = Vec::new();
         calls_of(&p.node, &mut calls);
         for call in calls {
+            // [MF] "$SET: どこでも可" (HRCDRHCDIR7K): the PROTOTYPE of the place of the CALL.
+            let PrototypeCheck { is_required, severity, .. } = p.settings_at(&call).prototype;
             if let Some(what) = checker.called_as(&call) {
                 let (prototyped, findings) = checker.compare_as(&call, &what);
                 refused.extend(findings.into_iter().map(|f| (f.node, f.text)));
@@ -466,7 +469,7 @@ pub(crate) fn check(model: &mut Model) {
                 // With INFO and WARNING it is no error, and the CALL is one without a prototype.
                 if is_required && matches!(severity, PrototypeSeverity::Error | PrototypeSeverity::Severe) {
                     let place = format!("CALL of {name}, which has no call prototype in this source, while PROTOTYPE\"REQUIRED\" asks for one (COBCH1956 Prototype not declared, HRCDRHCDIR7K)");
-                    if let Err(text) = decide(&place) {
+                    if let Err(text) = decide(&place, severity) {
                         refused.push((call.clone(), text));
                     }
                 }
@@ -501,7 +504,7 @@ pub(crate) fn check(model: &mut Model) {
                     continue;
                 };
                 let decided = match code {
-                    Point::Mismatch => decide(&f.text),
+                    Point::Mismatch => decide(&f.text, severity),
                     _ => code.decide(policy).noted().map(drop).map_err(|r| r.with(&f.text)),
                 };
                 match decided {
@@ -595,9 +598,9 @@ impl Checker<'_> {
         }
     }
 
-    /// The level of PROTOTYPE.
-    fn level(&self) -> PrototypeLevel {
-        self.model.programs[self.id].settings.prototype.level
+    /// The level of PROTOTYPE for the CALL which this node is in.
+    fn level(&self, node: &Tree) -> PrototypeLevel {
+        self.model.programs[self.id].settings_at(node).prototype.level
     }
 
     fn item(&self, program: ProgramId, item: ItemId) -> &DataItem {
@@ -637,7 +640,7 @@ impl Checker<'_> {
                 }
                 let mut all = written(&using);
                 // "PROTOTYPE"STRICT" does not copy the attributes of the parameters: the CALL is processed by the normal rules".
-                if self.level() == PrototypeLevel::Strict {
+                if self.level(call) == PrototypeLevel::Strict {
                     all.iter_mut().for_each(|a| a.phrase = Some(a.by_rule));
                 }
                 all
@@ -683,7 +686,7 @@ impl Checker<'_> {
             }
             return false;
         }
-        if self.level() == PrototypeLevel::Strict && s.kind == "call prototype" {
+        if self.level(call) == PrototypeLevel::Strict && s.kind == "call prototype" {
             let what = format!("it names no call convention, which PROTOTYPE\"STRICT\" does not take from the prototype, whose convention is {} (HRCDRHCDIR7K)", s.convention.text());
             out.push(mismatch(call, &s.name, what, Some("1056")));
         }
@@ -748,7 +751,7 @@ impl Checker<'_> {
                 out.push(unknown(&format!("the parameter {to} is DELIMITED and BY VALUE")));
                 return derived;
             }
-            if self.level() == PrototypeLevel::Strict {
+            if self.level(&a.node) == PrototypeLevel::Strict {
                 out.push(unknown(&format!(
                     "the parameter {to} is DELIMITED, and the page of PROTOTYPE\"STRICT\", with which the attributes of a parameter are not taken from the prototype, does not tell whether the copy is made (HRCDRHCDIR7K)"
                 )));
@@ -791,7 +794,7 @@ impl Checker<'_> {
                 Given::Item { program, item, is_part: false, .. } if self.is_same((program, item), described) => {}
                 // PROTOTYPE"RELAXED" (HRCDRHCDIR7K): binary items BY VALUE only have to be binary; a value which is too large is cut.
                 Given::Item { program, item, is_part: false, .. }
-                    if p.by_value && self.level() == PrototypeLevel::Relaxed && is_binary_as(self.item(program, item), parameter) =>
+                    if p.by_value && self.level(&a.node) == PrototypeLevel::Relaxed && is_binary_as(self.item(program, item), parameter) =>
                 {
                     derived.binary = binary_of(parameter);
                 }
@@ -801,9 +804,9 @@ impl Checker<'_> {
                     let size = binary_of(parameter).filter(|b| b.picture.scale == 0 && is_integer && p.by_value).map(|b| b.size);
                     // With STRICT a literal without SIZE has the size of LITVAL-SIZE (HRCDRHCDIR47), and else that of the system area
                     // (HRLHLHPDF804), as nothing is taken from the prototype.
-                    let settings = &self.model.programs[self.id].settings;
+                    let settings = self.model.programs[self.id].settings_at(&a.node);
                     let of_literal = settings.literal_value_size.filter(|_| !matches!(given, Given::Length)).map(|bytes| bytes as u64);
-                    let own = match self.level() {
+                    let own = match self.level(&a.node) {
                         PrototypeLevel::Strict => a.size.or(of_literal).or(settings.rules.storage.address),
                         _ => a.size,
                     };
@@ -868,7 +871,7 @@ impl Checker<'_> {
         let (described, parameter) = ((program, item), self.item(program, item));
         match given {
             Given::Item { program, item, is_part: false, .. } if self.is_same_with_class((program, item), described) => {}
-            Given::Item { program, item, is_part: false, .. } if self.level() == PrototypeLevel::Relaxed && is_binary_as(self.item(program, item), parameter) => {
+            Given::Item { program, item, is_part: false, .. } if self.level(&giving) == PrototypeLevel::Relaxed && is_binary_as(self.item(program, item), parameter) => {
                 return binary_of(parameter);
             }
             Given::Address if parameter.usage == Usage::Pointer => {}
@@ -1261,7 +1264,7 @@ fn differs(model: &Model, id: ProgramId, header: &calls::Header, s: &Signature) 
     let word = own.child_named("mnemonicName").map(|n| name_of(&n));
     let number = match &word {
         Some(word) => conventions_of(model, id).into_iter().find(|(n, _)| n == word).map(|(_, n)| n),
-        None => Some(if p.settings.default_returning_first == Some(true) { "1024" } else { "0" }.to_string()),
+        None => Some(if p.settings_at(&own).default_returning_first == Some(true) { "1024" } else { "0" }.to_string()),
     };
     let number = number.filter(|n| s.convention.is(n) == Some(false))?;
     Some(format!("its call convention is {number}, and that of the prototype {}", s.convention.text()))
@@ -1282,7 +1285,7 @@ pub(crate) fn returning_is_first(model: &Model, id: ProgramId, call: &Rc<Tree>) 
     if let Some(prototyped) = p.prototyped.get(&(Rc::as_ptr(call) as usize)) {
         return Some(prototyped.returning_is_first);
     }
-    p.settings.default_returning_first.map_or_else(|| header_is_first(model, id), Some)
+    p.settings_at(call).default_returning_first.map_or_else(|| header_is_first(model, id), Some)
 }
 
 /// [MF] The same of the PROCEDURE DIVISION header of a program (HRLHLHDPF602).
@@ -1292,9 +1295,10 @@ pub(crate) fn header_is_first(model: &Model, id: ProgramId) -> Option<bool> {
         return Some(false);
     }
     let header = first_below(&p.node, "procedureDivision").and_then(|d| d.child_named("header"));
-    match header.and_then(|h| h.child_named("mnemonicName")) {
+    let settings = header.as_ref().map_or(&*p.settings, |h| p.settings_at(h));
+    match header.as_ref().and_then(|h| h.child_named("mnemonicName")) {
         Some(name) => names_first(model, id, &name),
-        None => Some(p.settings.default_returning_first.unwrap_or(false)),
+        None => Some(settings.default_returning_first.unwrap_or(false)),
     }
 }
 

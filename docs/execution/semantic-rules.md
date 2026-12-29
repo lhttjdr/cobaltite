@@ -627,7 +627,7 @@ Findings:
 ## Run-time rules
 
 What programs do when they are executed is in the sections `run`, `run.files` and
-`run.sort`: 73 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
+`run.sort`: 76 rules, such as `inspect = "by-phrase"` or `"by-position"`. Two files have
 all of them, [IBM-run](../../crates/cobaltite-rules/rules/IBM-run.toml) and
 [GC-run](../../crates/cobaltite-rules/rules/GC-run.toml), which the dialects `IBM` and `GC`
 extend. What each rule means is told in
@@ -665,7 +665,7 @@ standard.
 
 ### Micro Focus
 
-[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 70 of the 73, most
+[MF-run](../../crates/cobaltite-rules/rules/MF-run.toml), which `MF` extends, has 73 of the 76, most
 from the manuals of Visual COBOL 8.0 and with its default directives.
 
 - Each tells the page where it is.
@@ -725,6 +725,25 @@ These rules have values which are only for Micro Focus:
 - `files.record-contains = "fixed"`: only `RECORD VARYING` and `RECORDING MODE V` make such files.
   - `"by-records"`: as `"all-records"`, but `RECORD CONTAINS` with one number does not give records
     which are described with different lengths the same one (`RECMODE"OSVS"`, HRCDRHCDIR5H).
+- `occurs-count`: which values the item after `DEPENDING ON` can have where the length of the group or the whole table is used. With any other value the run ends ([who is affected](../using/occurs-count.md)). A number from 0 to below the first is the point `URR060` with the first two values, so `--unspecified URR060=unguaranteed` lets it be used.
+  - `"in-range"`: from the first number of `OCCURS` to the second (Enterprise COBOL 6.4 Language Reference, p. 205; X3.23-1985, VI-27).
+  - `"zero-for-one"`: the same, and 0 where the first number is 1 (Micro Focus, HRLHLHPDF40F and the example of abk1742952287635).
+  - `"in-range-or-ends"`: as `"in-range"`, where the manual names an error for any other number, so no point (RM/COBOL, LRM p. 121 and error 102 of the User's Guide).
+  - `"up-to-maximum"`: from 0 to the second number (GnuCOBOL without `-debug`, measured).
+- `initialize-depending`: how many occurrences `INITIALIZE` of a group with `OCCURS DEPENDING ON` sets if the item with their number is outside the group.
+  - `"as-receiver"`: as many as `MOVE` to the group, up to the number (GnuCOBOL, measured; RM/COBOL, LRM p. 335; Micro Focus from Net Express 4.0 and Server Express 4.0 SP1 to 6.0, HRLHLHPDF90B). With `ODOSLIDE` of Micro Focus it is refused as `URR059`.
+  - `"forbidden"`: refused, for an occurrence of the table too (Micro Focus before that, lrpdf9; X3.23-1985, VI-91).
+  - `"forbidden-for-groups"`: refused for a group with such a table in it, but not for an occurrence (Enterprise COBOL 6.4 Language Reference, p. 351).
+  - `"all"`: all there can be; with `ODOSLIDE` it is refused (Micro Focus from 7.0 on, HRLHLHPDF90B; [who is affected](../using/initialize-depending.md)).
+- `types.computed-subscripts`: what a subscript which is an arithmetic expression can have in it. The result is truncated.
+  - `"truncated"`: any numbers (Micro Focus, HRLHLHCLANU045F002; `ISO:1985`).
+  - `"of-integers"`: only integers, so an item with decimals is refused (GnuCOBOL, measured).
+  - `"none"`: such a subscript is refused (IBM, RM/COBOL, Fujitsu, Hitachi).
+- `types.sort-table-by-indexes = true`: `SORT` of a table in another one, without subscripts, sorts the occurrence which the first index of each table around it has (Micro Focus, HRLHLHPDFC04). Otherwise the subscripts have to be written.
+- `types.sort-places = "restricted"`: `SORT` and `MERGE` of files are refused in the declaratives and in a procedure of a `SORT` or `MERGE`, and a file named twice in a `MERGE` (Micro Focus, HRLHLHPDFC04 and HRLHLHPDFA01; Enterprise COBOL 6.4 Language Reference, pp. 396 and 453; RM/COBOL, LRM p. 410; X3.23-1985, XI-16). `"any"`: they are not (the other dialects).
+- `types.composite-subscripts = true`: the subscripts of an item are checked together, so the place has to be within the table (Micro Focus, HRCDRHCDIR1H). `false`: each has to be from 1 to its number of occurrences (the other dialects).
+- `types.initialize-phrases = true`: `INITIALIZE` takes `WITH FILLER`, `TO VALUE` and `TO DEFAULT` (Micro Focus, HRLHLHPDF90B). `false`: it is refused with them (the other dialects).
+- `types.sort-by-ebcdic-alphabet = true`: `COLLATING SEQUENCE` of `SORT` and `MERGE` takes an alphabet which `IS EBCDIC` (Micro Focus, HRLHLHPDF205). `false`: it is refused (the other dialects).
 - `files.into-with-varying`: how `INTO` of `READ` and `RETURN` moves the record if the `FD` or `SD` has `RECORD VARYING`.
   - `"group"`: as a group is moved, without conversion (the standard, X3.23-1985 VII-45; IBM, Enterprise COBOL 4.2 and 6.5).
   - `"group-except-lines"`: the same, but by the rules of `MOVE` for line sequential files, where the clause has no effect
@@ -856,9 +875,8 @@ These rules have values which are only for Micro Focus:
 - `files.missing-for-update = "created"`: `OPEN I-O` and `EXTEND` take a file which is neither
   `OPTIONAL` nor `NOT OPTIONAL` as `OPTIONAL`, and make it with the status 05 if it is not there, as
   the default directive `OPTIONAL-FILE` has it.
-  - `NOOPTIONAL-FILE` gives `"error-for-i-o"`: then `I-O` gives 35, and `EXTEND` of such a file is
-    refused, as the manual makes the file in `OPEN` but the directive tells otherwise.
-  - The others have `"error"`, 35 for both.
+  - The others have `"error"`, 35 for both, and so has `NOOPTIONAL-FILE` (BKCGCGRMCIS002F015,
+    Enterprise Developer 2.3 Update 1).
 - `display-numbers = "micro-focus"`: what `DISPLAY` shows of numbers.
   - There is no decimal point.
   - Binary numbers have a sign in front if they can have one, also a `+`, and those of USAGE
@@ -1004,7 +1022,7 @@ IBM, Micro Focus, Fujitsu and Hitachi we [do not](../dialects/compatibility/READ
 the built-in rules for these are only from documents.
 
 The first kind is **done**, for the sizes and the alignment of the usages which most
-compilers have. So is the second, for 50 of the 73 rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `performs-left`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, the four for size errors, `size-error-decimal`, `size-error-binary`, `size-error-bytes` and `not-on-size-error-alone`, and `zoned-moves`, measured by hand with cobc 3.2 (see GC-run.toml), and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`, and `json-and-xml`, whose statements were measured by themselves; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
+compilers have. So is the second, for 53 of the 76 rules in `run`, `run.files` and `run.sort` (not `remainder`, which was measured by hand, `by-value`, `communication`, `pointers`, `environment`, `integer-dates`, `quote`, `objects`, `recursion`, `performs-left`, `dbcs-environment`, `files.line-sequential`, `files.variable-contents`, measured by hand too, the four for size errors, `size-error-decimal`, `size-error-binary`, `size-error-bytes` and `not-on-size-error-alone`, and `zoned-moves`, measured by hand with cobc 3.2 (see GC-run.toml), and the four for Micro Focus, `comp-5`, `comp-5-moves`, `screens` and `configuration`, and `json-and-xml`, whose statements were measured by themselves; `pointers` is from the manual of IBM and from running cobc 3.2), and the third, for moves
 and comparisons:
 
 ```

@@ -1151,6 +1151,40 @@ fn files() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// VALUE OF FILE-ID names the file of Micro Focus, whatever ASSIGN has (HRLHLHPDF40S), and that of an item is `unknown`; for RM/COBOL
+/// it does so only beside a device alone (p. 107 of the Language Reference 12), and for GnuCOBOL ASSIGN counts (cobc 3.2).
+#[test]
+fn files_named_by_file_id_hrlhlhpdf40s() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-file-id-{}", std::process::id()));
+    let out = root.join("out");
+    for (dialect, assign, id, file) in [
+        ("mf", "\"a.dat\"", "\"v.dat\"", Some("v.dat")),
+        ("mf", "WS-NAME", "\"v.dat\"", Some("v.dat")),
+        ("mf", "DISK", "\"v.dat\"", Some("v.dat")),
+        ("mf", "\"a.dat\"", "WS-NAME", None),
+        ("mf", "\"a.dat\"", "N OF G", None),
+        ("rm", "\"a.dat\"", "\"v.dat\"", Some("a.dat")),
+        ("rm", "DISC", "\"v.dat\"", Some("v.dat")),
+        ("gc", "\"a.dat\"", "\"v.dat\"", Some("a.dat")),
+    ] {
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::write(root.join("cobaltite.toml"), format!("[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"{dialect}\"\n")).unwrap();
+        let source = format!(
+            "IDENTIFICATION DIVISION.\nPROGRAM-ID. W.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO {assign}.\n\
+             DATA DIVISION.\nFILE SECTION.\nFD F VALUE OF FILE-ID {id}.\n01 R PIC X(10).\nWORKING-STORAGE SECTION.\n01 WS-NAME PIC X(8).\n01 G.\n05 N PIC X(8).\nPROCEDURE DIVISION.\n    STOP RUN.\n"
+        );
+        std::fs::write(root.join("src/w.cbl"), source).unwrap();
+        analyze(&root, &out);
+        let graph = json_lines(&out.join("graph.ndjson"));
+        let ends = graph.iter().filter(|v| v["label"] == "ASSIGNED_TO").map(|v| v["end"]["id"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        assert_eq!(ends, file.map(|f| format!("file:{f}")).into_iter().collect::<Vec<_>>(), "{dialect} {assign} {id}");
+        let fd = graph.iter().find(|v| v["id"] == "fd:W/F").unwrap();
+        assert_eq!(fd["properties"]["unknown"] == serde_json::json!(["assign"]), file.is_none(), "{dialect} {assign} {id}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// ASSIGN to a word: the graph has the name with which `run` opens the file, or `unknown` `assign`.
 /// - Micro Focus: after EXTERNAL what follows the last hyphen (HRLHLHPDF209), in upper case (HRLHLHCLANU005), and so for
 ///   every word with ASSIGN"EXTERNAL" (HRCDRHCDIR1D), not with ASSIGN"DYNAMIC"; PRINTER before a name is ignored

@@ -493,7 +493,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 ## 実行時の規則
 
-実行されたときにプログラムが何をするかは、セクション `run`、`run.files`、`run.sort` にあります：`inspect = "by-phrase"` または `"by-position"` のような 73 の規則です。二つのファイル [IBM-run](../../../crates/cobaltite-rules/rules/IBM-run.toml) と [GC-run](../../../crates/cobaltite-rules/rules/GC-run.toml) がそのすべてを持ち、方言 `IBM` と `GC` がそれを拡張します。各規則の意味は [run.rs](../../../crates/cobaltite-rules/src/run.rs) にあります。
+実行されたときにプログラムが何をするかは、セクション `run`、`run.files`、`run.sort` にあります：`inspect = "by-phrase"` または `"by-position"` のような 76 の規則です。二つのファイル [IBM-run](../../../crates/cobaltite-rules/rules/IBM-run.toml) と [GC-run](../../../crates/cobaltite-rules/rules/GC-run.toml) がそのすべてを持ち、方言 `IBM` と `GC` がそれを拡張します。各規則の意味は [run.rs](../../../crates/cobaltite-rules/src/run.rs) にあります。
 
 ### ソース中のオプション
 
@@ -519,7 +519,7 @@ Micro Focus では、ソース外の指令がソースの指令より先に来�
 
 ### Micro Focus
 
-[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、73 のうち 70 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。
+[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、76 のうち 73 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。
 
 - それぞれがその記載ページを示します。
 - 残りの 3 つはわかっておらず、ファイルにその理由があります。一部しかわかっていない `display-numbers` についても、ファイルに理由があります。これらに依存するプログラムはわずかです。そのようなプログラムは規則の名前とともに拒否され、それ以外はすべて実行されます。
@@ -553,6 +553,25 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - `files.length-of-record = "micro-focus"`：長さの異なるレコードを持つファイルは独自のヘッダを持ちます。
 - `files.record-contains = "fixed"`：そのようなファイルを作るのは `RECORD VARYING` と `RECORDING MODE V` だけです。
   - `"by-records"`：`"all-records"` と同じですが、数が 1 つの `RECORD CONTAINS` は、異なる長さで記述されたレコードを同じ長さにしません（`RECMODE"OSVS"`、HRCDRHCDIR5H）。
+- `occurs-count`：集団項目の長さまたは表全体を使うところで、`DEPENDING ON` の後の項目がどの値を持てるか。それ以外の値では実行が終わります（[影響を受けるプログラム](../using/occurs-count.md)）。最初の二つの値では、0 から最初の数より小さい回数までが `URR060` の点なので、`--unspecified URR060=unguaranteed` で使えます。
+  - `"in-range"`：`OCCURS` の最初の数から 2 番目の数まで（Enterprise COBOL 6.4 Language Reference、p. 205、X3.23-1985、VI-27）。
+  - `"zero-for-one"`：同じですが、最初の数が 1 なら 0 も使えます（Micro Focus、HRLHLHPDF40F と abk1742952287635 の例）。
+  - `"in-range-or-ends"`：`"in-range"` と同じですが、それ以外の回数にマニュアルがエラーを定めているので、この点ではありません（RM/COBOL、LRM p. 121 と User's Guide のエラー 102）。
+  - `"up-to-maximum"`：0 から 2 番目の数まで（`-debug` のない GnuCOBOL、実測）。
+- `initialize-depending`：回数を持つ項目が集団の外にあるとき、`OCCURS DEPENDING ON` のある集団項目の `INITIALIZE` がいくつの反復を設定するか。
+  - `"as-receiver"`：その集団への `MOVE` と同じで、現在の回数まで（GnuCOBOL は実測、RM/COBOL は LRM p. 335、Micro Focus は Net Express 4.0 と Server Express 4.0 SP1 から 6.0 まで HRLHLHPDF90B）。Micro Focus の `ODOSLIDE` があると `URR059` として拒否します。
+  - `"forbidden"`：拒否します。表の一つの反復も同じです（それより前の Micro Focus は lrpdf9、X3.23-1985 は VI-91）。
+  - `"forbidden-for-groups"`：このような表を含む集団項目は拒否しますが、一つの反復は拒否しません（Enterprise COBOL 6.4 Language Reference、p. 351）。
+  - `"all"`：ありうるすべての反復。`ODOSLIDE` があると拒否します（Micro Focus の 7.0 以降、HRLHLHPDF90B。[影響を受けるプログラム](../using/initialize-depending.md)）。
+- `types.computed-subscripts`：算術式である添字に何を書けるか。結果は切り捨てられます。
+  - `"truncated"`：どの数でもよい（Micro Focus、HRLHLHCLANU045F002。`ISO:1985`）。
+  - `"of-integers"`：整数だけで、小数部のある項目は拒否します（GnuCOBOL、実測）。
+  - `"none"`：このような添字を拒否します（IBM、RM/COBOL、Fujitsu、Hitachi）。
+- `types.sort-table-by-indexes = true`：ほかの表の中の表を添字なしで `SORT` すると、外側の各表の最初の指標が示す反復を整列します（Micro Focus、HRLHLHPDFC04）。そうでなければ添字を書く必要があります。
+- `types.sort-places = "restricted"`：宣言部分と、`SORT` または `MERGE` の手続きの中で、ファイルの `SORT` と `MERGE` を拒否し、一つの `MERGE` に同じファイルを二度書くことも拒否します（Micro Focus、HRLHLHPDFC04 と HRLHLHPDFA01。Enterprise COBOL 6.4 Language Reference、396 ページと 453 ページ。RM/COBOL、LRM 410 ページ。X3.23-1985、XI-16）。`"any"`：拒否しません（ほかの方言）。
+- `types.composite-subscripts = true`：項目の添字をまとめて検査し、指す場所が表の中にあることを求めます（Micro Focus、HRCDRHCDIR1H）。`false`：どの添字も 1 からその反復回数までであることを求めます（ほかの方言）。
+- `types.initialize-phrases = true`：`INITIALIZE` に `WITH FILLER`、`TO VALUE`、`TO DEFAULT` を書けます（Micro Focus、HRLHLHPDF90B）。`false`：それらがあると拒否します（ほかの方言）。
+- `types.sort-by-ebcdic-alphabet = true`：`SORT` と `MERGE` の `COLLATING SEQUENCE` に `IS EBCDIC` のアルファベットを指定できます（Micro Focus、HRLHLHPDF205）。`false`：拒否します（ほかの方言）。
 - `files.into-with-varying`：`FD` または `SD` に `RECORD VARYING` があるとき、`READ` と `RETURN` の `INTO` がレコードをどう転記するか。
   - `"group"`：変換せず、集団項目として転記します（規格 X3.23-1985 VII-45、IBM の Enterprise COBOL 4.2 と 6.5）。
   - `"group-except-lines"`：同じですが、句に効果のない行順ファイルでは `MOVE` の規則に従います（Micro Focus、HRLHLHPDFB04、HRLHLHPDF40I）。
@@ -607,8 +626,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - `files.line-sequential = "micro-focus"`：既定の実行時スイッチのときの `LINE SEQUENTIAL` ファイル。各制御文字の前に NUL を置きます；読まれたタブは空白になります；そのようなファイルは `I-O` で開くことができます。[compatibility](../dialects/compatibility/execution.md#micro-focus-の-line-sequential-ファイル) を参照してください。
   - それ以外は `as-bytes` を持ちます：IBM のマニュアルが述べるとおり、制御文字はデータです。
 - `files.missing-for-update = "created"`：`OPEN I-O` と `EXTEND` は、`OPTIONAL` でも `NOT OPTIONAL` でもないファイルを `OPTIONAL` として扱い、存在しなければ状態 05 で作ります。既定の指令 `OPTIONAL-FILE` のとおりです。
-  - `NOOPTIONAL-FILE` では `"error-for-i-o"` になります。このとき `I-O` は 35 になり、そのようなファイルの `EXTEND` は拒否します。マニュアルは `OPEN` でファイルを作るとしていますが、指令は別のことを述べているからです。
-  - ほかは `"error"` で、どちらも 35 です。
+  - ほかは `"error"` で、どちらも 35 です。`NOOPTIONAL-FILE` でもそうです（BKCGCGRMCIS002F015、Enterprise Developer 2.3 Update 1）。
 - `display-numbers = "micro-focus"`：`DISPLAY` が数値について何を表示するか。
   - 小数点はありません。
   - 2 進数は、符号を持ちうる場合は前に符号を持ち、`+` も表示します。USAGE `DISPLAY` のものは末尾に持ちます：`12345-`。
@@ -699,7 +717,7 @@ byte-order = "big-endian"
 
 **まずお使いのコンパイラのライセンスを確認してください**：これが許されるかどうか、また結果を公開してよいかどうか。私たちがこれらのプログラムを実行するのは GnuCOBOL だけで、その `-std=ibm` と `-std=mf` でも実行します。IBM、Micro Focus、Fujitsu、Hitachi のコンパイラでは[実行しません](../dialects/compatibility/README.md#比較していないコンパイラ)。それらの内蔵の規則は文書だけによるものです。
 
-最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の 73 の規則のうち 50 について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同じく手で測った `files.variable-contents`、cobc 3.2 で手で測ったサイズエラーの四つ `size-error-decimal`、`size-error-binary`、`size-error-bytes`、`not-on-size-error-alone`、`zoned-moves`（GC-run.toml を参照）、および Micro Focus 用の四つ `comp-5`、`comp-5-moves`、`screens`、`configuration`、文を別に測った `json-and-xml` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
+最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の 76 の規則のうち 53 について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同じく手で測った `files.variable-contents`、cobc 3.2 で手で測ったサイズエラーの四つ `size-error-decimal`、`size-error-binary`、`size-error-bytes`、`not-on-size-error-alone`、`zoned-moves`（GC-run.toml を参照）、および Micro Focus 用の四つ `comp-5`、`comp-5-moves`、`screens`、`configuration`、文を別に測った `json-and-xml` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on

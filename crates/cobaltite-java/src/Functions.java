@@ -239,11 +239,9 @@ final class Functions {
     }
 
     /** How many occurrences a table has for the subscript ALL. */
-    static int occurrences(int count, int max, String name) {
-        if (count < 1 || count > max) {
-            throw new IllegalStateException(name + " has " + count + " occurrences for ALL, and has to have 1 to " + max);
-        }
-        return count;
+    static int occurrences(int count, int least, int max, String[] point, String name) {
+        return Cobol.within(BigInteger.valueOf(count), 1, least, max, point,
+                name + " has " + count + " occurrences for ALL, and has to have " + least + " to " + max);
     }
 
     static BigDecimal mean(BigDecimal... all) {

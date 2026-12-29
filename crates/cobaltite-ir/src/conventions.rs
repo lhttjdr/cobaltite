@@ -156,18 +156,18 @@ pub(crate) use sem::prototypes::conventions_of;
 
 impl Lowerer<'_> {
     /// Whether the call convention has bit 10, 1024: that of `named`, the mnemonic name in a CALL or a header, or that of
-    /// DEFAULTCALLS. Without a value that is the convention which the header of the program names (HRCDRHCDIR2M).
-    pub(crate) fn has_returning_first(&self, named: Option<&Rc<Tree>>) -> Result<bool> {
+    /// DEFAULTCALLS where `at` is, the CALL or the header. Without a value that is the convention which the header of the program names (HRCDRHCDIR2M).
+    pub(crate) fn has_returning_first(&self, named: Option<&Rc<Tree>>, at: &Tree) -> Result<bool> {
         if !self.is_micro_focus() {
             return named.map_or(Ok(false), |n| unsupported(n));
         }
         let Some(name) = named else {
-            return match self.program.settings.default_returning_first {
+            return match self.program.settings_at(at).default_returning_first {
                 Some(first) => Ok(first),
                 None => {
                     let header = below(&self.program.node, "procedureDivision").and_then(|d| d.child_named("header"));
                     match header.and_then(|h| h.child_named("mnemonicName")) {
-                        Some(name) => self.has_returning_first(Some(&name)),
+                        Some(name) => self.has_returning_first(Some(&name), at),
                         None => Ok(false),
                     }
                 }

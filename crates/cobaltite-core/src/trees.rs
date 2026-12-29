@@ -568,6 +568,22 @@ fn index_of(i: usize) -> i32 {
     i32::try_from(i).expect("fewer children than i32::MAX")
 }
 
+/// The name and the value, with its quotes, in the `constant` node of `$SET CONSTANT`: `NAME "value"`, `NAME(1)` and
+/// `(NAME(1))` (HRCDRHCDIR24).
+pub fn constant_of_directive(node: &Rc<Tree>) -> Option<(Rc<Tree>, String)> {
+    let name = node.child_named("name")?;
+    let text = |parts: &[Rc<Tree>]| parts.iter().map(|c| c.all_text()).collect::<String>();
+    let children = node.children();
+    let at = children.iter().position(|c| c.is_node_named("name"))?;
+    let mut value = text(&children[at + 1..]);
+    if text(&children[..at]).contains('(') {
+        value.truncate(value.rfind(')')?);
+    }
+    let value = value.trim();
+    let value = value.strip_prefix('(').and_then(|v| v.strip_suffix(')')).unwrap_or(value).trim();
+    Some((name, value.to_string()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

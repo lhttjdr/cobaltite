@@ -10,7 +10,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_semantics::assigned::FileName;
 use cobaltite_semantics::dataflow::files_by_step;
 use cobaltite_semantics::flow::{StepId, StepKind};
-use cobaltite_semantics::{first_there, share_storage, Access, Model, Program, Section, Use};
+use cobaltite_semantics::{first_there, leaves_its_table, share_storage, Access, Model, Program, Section, Use};
 use serde_json::json;
 
 use super::{Graph, Places};
@@ -257,10 +257,9 @@ pub(crate) enum Assign {
     Item,
 }
 
-/// By the rule with which the lowering opens the file (`Program::file_name`). `None` without a clause.
-pub(crate) fn assign_of(p: &Program, select: &Rc<Tree>) -> Option<Assign> {
-    let clause = find(select, "assignClause")?;
-    Some(match p.file_name(&clause) {
+/// By the rule with which the lowering opens the file (`Program::name_of_file`). `None` without a clause.
+pub(crate) fn assign_of(p: &Program, file: &cobaltite_semantics::File) -> Option<Assign> {
+    Some(match p.name_of_file(file)? {
         FileName::Literal(raw) => Assign::Literal(raw.trim().trim_matches('"').trim_matches('\'').replace("\"\"", "\"").replace("''", "'")),
         FileName::Word(name) => Assign::Literal(name),
         FileName::Unknown => Assign::Item,
@@ -291,7 +290,7 @@ fn files(g: &mut Graph, places: &Places, p: &Program, prog: &str, ids: &[String]
                 props.insert("assign".into(), json!(w[skip..].join(" ")));
             }
             // The SD of a work file of SORT names no file which is opened, and has no File (crate::calls).
-            match Some(select).filter(|_| !file.is_sort_file).and_then(|s| assign_of(p, s)) {
+            match Some(file).filter(|f| !f.is_sort_file).and_then(|f| assign_of(p, f)) {
                 Some(Assign::Literal(name)) => {
                     g.edge("ASSIGNED_TO", ("FileDescription", &fd), ("File", &format!("file:{name}")), places.unit());
                 }
@@ -334,6 +333,16 @@ pub(crate) fn files_unknown(programs: &[Program], q: usize) -> HashMap<*const Tr
         _ => None,
     };
     files_by_step(programs, q).into_iter().filter_map(of_statement).collect()
+}
+
+/// The statements with a subscript which can lead outside its table (`leaves_its_table`): they can use another item of its record.
+pub(crate) fn subscripts_unknown(programs: &[Program], q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
+    let uses = programs.iter().flat_map(|p| p.uses.iter().filter(|u| u.program == q && leaves_its_table(p, u)));
+    let of_use = |u: &Use| match &programs[q].flow.steps[u.step?].kind {
+        StepKind::Statement(t) => Some((Rc::as_ptr(t), vec!["subscript"])),
+        _ => None,
+    };
+    uses.filter_map(of_use).collect()
 }
 
 /// [MF] The reasons `pointer`, for the storage at an address which is not known, and `option`, for a FDCLEAR which is refused:

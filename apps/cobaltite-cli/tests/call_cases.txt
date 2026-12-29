@@ -6361,7 +6361,7 @@ identification division.
 program-id. S.
 data division.
 linkage section.
-01 a pic s9(9) comp-5.
+01 a pic s9(9) comp.
 procedure division using a.
 call "T" display a goback.
 end program S.
@@ -6372,7 +6372,7 @@ procedure division.
 goback giving 7.
 end program T.
 --- out
-+0000000007
++000000007
 +000000007
 === calls-441 java-return-code-both: The same, where the contained program changes its parameter as well (HRLHLHPDF804)
 --- status 7 dialect MF compiled yes java no
@@ -6384,7 +6384,7 @@ identification division.
 program-id. S.
 data division.
 linkage section.
-01 a pic s9(9) comp-5.
+01 a pic s9(9) comp.
 procedure division using a.
 move 5 to a call "T" display a goback.
 end program S.
@@ -6395,7 +6395,7 @@ procedure division.
 goback giving 7.
 end program T.
 --- out
-+0000000007
++000000007
 +000000007
 === calls-442 java-return-code-twice: RETURN-CODE twice as argument: one storage (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
@@ -6425,7 +6425,7 @@ identification division.
 program-id. S.
 data division.
 linkage section.
-01 a pic s9(9) comp-5.
+01 a pic s9(9) comp.
 procedure division using a.
 move 5 to a stop run.
 end program S.
@@ -6445,7 +6445,7 @@ identification division.
 program-id. S.
 data division.
 linkage section.
-01 a pic s9(9) comp-5.
+01 a pic s9(9) comp.
 procedure division using a.
 add 2 to a goback.
 end program S.
@@ -6621,13 +6621,13 @@ identification division.
 program-id. S.
 data division.
 linkage section.
-01 a pic s9(9) comp-5.
+01 a pic s9(9) comp.
 procedure division using a.
 open input f display a goback.
 end program S.
 end program M.
 --- out
-+0000000007
++000000007
 === calls-452 java-return-code-again: RETURN-CODE as argument of a contained program which calls itself with GIVING after it changed its parameter (HRLHLHPDF804)
 --- status 5 dialect MF compiled yes java no
 identification division.
@@ -6643,7 +6643,7 @@ working-storage section.
 local-storage section.
 01 l pic 9 value 0.
 linkage section.
-01 a pic s9(9) comp-5.
+01 a pic s9(9) comp.
 procedure division using a.
 add 1 to depth
 if depth = 1 move 5 to a call "S" using a giving n display "n " n end-if
@@ -6665,7 +6665,7 @@ data division.
 working-storage section.
 01 n pic s9(9) comp-5.
 linkage section.
-01 a pic s9(9) comp-5.
+01 a pic s9(9) comp.
 procedure division using a.
 move 5 to a call "T" giving n display n goback.
 identification division.
@@ -6690,7 +6690,7 @@ identification division.
 program-id. INNER.
 data division.
 linkage section.
-01 n pic s9(9) comp-5.
+01 n pic s9(9) comp.
 procedure division using n.
 add 1 to n display return-code goback.
 end program INNER.
@@ -6699,12 +6699,12 @@ identification division.
 program-id. OUTER.
 data division.
 linkage section.
-01 n pic s9(9) comp-5.
+01 n pic s9(9) comp.
 procedure division using n.
 display "outer " n goback giving 3.
 end program OUTER.
 --- out
-outer +0000000003
+outer +000000003
 === calls-456 java-return-code-read-first: The contained program only reads its parameter, which is RETURN-CODE, and then a CALL there sets RETURN-CODE (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
 identification division.
@@ -6715,7 +6715,7 @@ identification division.
 program-id. S.
 data division.
 linkage section.
-01 a pic s9(9) comp-5.
+01 a pic s9(9) comp.
 procedure division using a.
 display a call "T" goback.
 end program S.
@@ -6726,7 +6726,7 @@ procedure division.
 display "log" goback.
 end program T.
 --- out
-+0000000003
++000000003
 log
 === calls-457 java-index-name: A GLOBAL index-name as argument of a contained program which sets it (HRLHLHPDF804)
 --- status 0 dialect MF compiled yes java no
