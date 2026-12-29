@@ -542,8 +542,9 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
   - `not-found`：被调程序不在项目里的 CALL；
   - `address`：把某项的 ADDRESS 设为不可知的地址的 SET，或以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE：此后用它的名字读写的是哪个项，图中没有（[数据流](#数据流)）；
   - `alias`：CALL 把 GLOBAL 或 EXTERNAL 项传给一个也用自己的名字使用它的程序：用一个名字写、用另一个名字读的情况，`REACHES` 中没有（[数据流](#数据流)）；
-  - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符。
-  本应生成的边不输出；`mq-arguments` 例外：它的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`。
+  - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符；
+  - `subscript`：Micro Focus 指定 `NOBOUND` 和 `NOBOUNDOPT`，且下标不是字面量：它可能指到表外，即记录中的另一个项。对这种记录中各项的值，`check` 和 `lint` 不作提示。其他设置下，认为每个下标都在自己的范围内；嵌套在另一个表中的表也是如此，虽然 `BOUND` 在那里只看整个表。
+  本应生成的边不输出；`mq-arguments` 和 `subscript` 例外：前者的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`，后者保留带下标的项自己的边。
 - 不在任何单元里的被调程序是 `found: false` 的 `Program`，运行时例程（`Routine`）除外。
 - 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
 - 找不到的 copybook 带 `found: false`；原因在清单中该单元的 `warnings` 里（[单元](units.md#单元键与清单)）。

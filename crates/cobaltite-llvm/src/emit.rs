@@ -50,6 +50,9 @@ declare i32 @cbl_whole_quotient(ptr, i32, i32)
 declare i32 @cbl_remainder(ptr, i32, i32, i32, i32, i32)
 declare zeroext i1 @cbl_puts_remainder(ptr, i32)
 declare i64 @cbl_occurrence(ptr, i32, i64, i32)
+declare i64 @cbl_occurrence_or_outside(ptr, i32, i64, i32, ptr)
+declare i64 @cbl_beside_table(ptr, i64, i64, i64, ptr)
+declare void @cbl_reached(ptr, i64, i64, i64, i64, i32, i32, ptr)
 declare i64 @cbl_part(ptr, i32, i32, i64, i64, i1 zeroext, i32, ptr)
 declare void @cbl_beyond_parameter(ptr, i32, i64, i64) noreturn
 declare void @cbl_missing_parameter(ptr, i32) noreturn
@@ -1156,13 +1159,32 @@ impl<'a> Gen<'a> {
     }
 
     /// The occurrence, from 0, which a subscript with the value of `e` stands for in a table of
-    /// `max`.
-    fn occurrence(&mut self, e: &Expression, max: u64, name: u32) -> String {
-        if let Some(n) = self.inline_occurrence(e, max, name) {
+    /// `max`. `outside` as for `inline_occurrence`.
+    fn occurrence(&mut self, e: &Expression, max: u64, name: u32, outside: Option<&str>) -> String {
+        if let Some(n) = self.inline_occurrence(e, max, name, outside) {
             return n;
         }
         let h = self.evaluate(e);
+        if let Some(outside) = outside {
+            return self.call("i64", "cbl_occurrence_or_outside", &format!("ptr %ctx, i32 {h}, i64 {max}, i32 {name}, ptr {outside}"));
+        }
         self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {max}, i32 {name}"))
+    }
+
+    /// Ends the run if a subscript was noted in `outside` and the place, of `len` bytes at `offset`, is not `within`, as the
+    /// interpreter's `within` does.
+    fn stays_within(&mut self, within: cobaltite_runtime::statements::Within, outside: &str, offset: &str, len: &str, name: u32) {
+        let (at, max, is_outside) = (self.value(), self.value(), self.value());
+        self.line(format!("{at} = getelementptr i64, ptr {outside}, i64 1"));
+        self.line(format!("{max} = load i64, ptr {at}"));
+        self.line(format!("{is_outside} = icmp ne i64 {max}, 0"));
+        let (check, after) = (self.label(), self.label());
+        self.line(format!("br i1 {is_outside}, label %{check}, label %{after}"));
+        self.start(&check);
+        let (from, to, reach) = (within.from, within.to, within.reach.code());
+        self.line(format!("call void @cbl_reached(ptr %ctx, i64 {offset}, i64 {len}, i64 {from}, i64 {to}, i32 {reach}, i32 {name}, ptr {outside})"));
+        self.line(format!("br label %{after}"));
+        self.start(&after);
     }
 
     /// Where a place is in its area, which starts at `base`; `known` is how many bytes there
@@ -1179,6 +1201,14 @@ impl<'a> Gen<'a> {
         // In the function of a statement of JSON or XML, the first `%given.count` subscripts
         // are the numbers at `%given`, as the interpreter's `within` takes them.
         let is_given = self.given_numbers == Some(p as *const Place);
+        // The first subscript which is not from 1 to the number of occurrences, and that number, which is 0 if there is none.
+        let within = p.subscripts.first().and_then(|s| s.within);
+        let outside = within.map(|_| {
+            let slot = self.alloca("[2 x i64]");
+            self.line(format!("store [2 x i64] zeroinitializer, ptr {slot}"));
+            slot
+        });
+        let outside = outside.as_deref();
         for (i, s) in p.subscripts.iter().enumerate() {
             let n = match last {
                 Some(h) if i + 1 == count => self.call("i64", "cbl_occurrence", &format!("ptr %ctx, i32 {h}, i64 {}, i32 {name}", s.max)),
@@ -1197,7 +1227,7 @@ impl<'a> Gen<'a> {
                     self.line(format!("store i64 {n}, ptr {slot}"));
                     self.line(format!("br label %{after}"));
                     self.start(&own);
-                    let n = self.occurrence(&s.value, s.max, name);
+                    let n = self.occurrence(&s.value, s.max, name, outside);
                     self.line(format!("store i64 {n}, ptr {slot}"));
                     self.line(format!("br label %{after}"));
                     self.start(&after);
@@ -1205,7 +1235,7 @@ impl<'a> Gen<'a> {
                     self.line(format!("{n} = load i64, ptr {slot}"));
                     n
                 }
-                _ => self.occurrence(&s.value, s.max, name),
+                _ => self.occurrence(&s.value, s.max, name, outside),
             };
             let m = self.value();
             self.line(format!("{m} = mul i64 {n}, {}", s.stride));
@@ -1221,6 +1251,9 @@ impl<'a> Gen<'a> {
             let less = self.left_out(std::slice::from_ref(cut), name);
             len = self.op("sub", &len, &less);
             fixed = None;
+        }
+        if let (Some(within), Some(outside)) = (within, outside) {
+            self.stays_within(within, outside, &offset, &len, name);
         }
         if let Some(slides) = &p.slides {
             let before = self.left_out(&slides.before, name);

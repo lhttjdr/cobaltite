@@ -543,7 +543,8 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `address`：わからないアドレスへの SET ADDRESS OF、または項目の ADDRESS OF を BY REFERENCE で渡す CALL か INVOKE。その後その名前で読み書きされるのがどの項目かは示さない（[データフロー](#データフロー)）
   - `alias`：GLOBAL または EXTERNAL の項目を、自分の名前でもそれを使うプログラムに渡す CALL。一方の名前で書き、もう一方の名前で読むことは `REACHES` にない（[データフロー](#データフロー)）
   - `mq-arguments`：実引数がページのパラメーターと合わない IBM MQ の CALL
-  作られるはずだった辺は出力しない。ただし `mq-arguments` は例外で、その実引数は普通の CALL BY REFERENCE の `USES`（`update`）と `REACHES` を保つ。
+  - `subscript`：Micro Focus で `NOBOUND` と `NOBOUNDOPT` を指定し、添え字がリテラルでないもの。表の外、つまりレコードの別の項目を指すことがある。このようなレコードの項目の値について、`check` と `lint` は何も示さない。ほかの設定では、添え字はそれぞれの範囲内にあるものとする。別の表の中の表でも同じで、`BOUND` はそこでは表全体だけを見る
+  作られるはずだった辺は出力しない。ただし `mq-arguments` と `subscript` は例外で、前者の実引数は普通の CALL BY REFERENCE の `USES`（`update`）と `REACHES` を、後者は添え字のある項目自身の辺を保つ。
 - どの単位にもない呼び先のプログラムは `found: false` の `Program` である。ただし実行時のルーチン（`Routine`）は除く。
 - 解析に失敗したプログラムは `analysed: false` を持ち、理由はマニフェストに載る。構文解析で得た頂点だけを持ち、`FLOWS_TO`、`USES`、`REACHES` の辺はない。
 - 見つからなかった copybook は `found: false` を持つ。理由は、マニフェストのその単位の `warnings` にある（[単位](units.md#単位キーマニフェスト)）。

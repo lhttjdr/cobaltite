@@ -45,7 +45,7 @@ Cases: [cases/flow-trace.tsv](cases/flow-trace.tsv).
 - **A file which cannot be written** is a message; the run is as without it, and the comparison misses the record.
 - **The COBOL 85 suite** records only where it runs neither compiled programs nor Java: next to Java, `run` is executed as users do it. The record does not count for how much a program may write.
 
-- **Told** is `analysed: false`, `sql-text` and `mq-arguments` of the statement, `layout` and `storage-rules` of the item, and for `REACHES` an `alter` in the program. `any` is not told: it has no flow, and the graph does not say so there.
+- **Told** is `analysed: false`, `sql-text`, `mq-arguments` and `subscript` of the statement, `layout` and `storage-rules` of the item, and for `REACHES` an `alter` in the program. `any` is not told: it has no flow, and the graph does not say so there.
 - **Known defects** are lines of `known.tsv`: the edge, what the graph has instead, the verbs, the kind of item, and the programs where it may be (`*` for all). A finding which no line covers fails. A line fails when the program it names no longer shows it, so the list gets shorter with each correction.
 - **What the graph has instead** of a `REACHES`: `no-path`, its control flow has no way from the writer to the reader; `ended`, each way goes through a statement which it has as writing the item; `later-call`; `-`, the way is open.
 - **No cost for a run**: without the recorder each access asks once whether there is one.

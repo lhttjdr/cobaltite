@@ -301,6 +301,55 @@ pub fn occurrence(n: Option<i128>, max: u64, name: &str) -> Result<usize, String
     }
 }
 
+/// How far the subscripts of Micro Focus reach which are not from 1 to the number of occurrences.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reach {
+    /// BOUND: "only the composite subscript is checked", so to where the outermost table ends (HRCDRHCDIR1H).
+    Table,
+    /// NOBOUND with BOUNDOPT: the same, as the program is taken to stay in the table (HRCDRHCDIR1I).
+    Assumed,
+    /// NOBOUND and NOBOUNDOPT: to where the record ends. What is behind that is not told.
+    Record,
+}
+
+impl Reach {
+    /// For the code of compiled programs.
+    pub fn code(self) -> u32 {
+        self as u32
+    }
+
+    pub fn of_code(code: u32) -> Reach {
+        [Reach::Table, Reach::Assumed, Reach::Record][code as usize]
+    }
+}
+
+/// Where in its area a place can be whose subscripts are not all from 1 to the number of occurrences.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Within {
+    pub from: usize,
+    pub to: usize,
+    pub reach: Reach,
+}
+
+/// The number, less one, of a subscript which is not from 1 to the number of occurrences. It is cut to 31 bits, with which
+/// no place is in its area, so that the address of any table can be computed.
+pub fn outside(n: i128) -> i64 {
+    (n - 1).clamp(-(1 << 31), 1 << 31) as i64
+}
+
+/// Checks a place at `at` in its area with the subscript `n`, the first one which is not from 1 to `max`.
+pub fn reached(at: i128, size: usize, within: Within, n: i128, max: u64, name: &str) -> Result<(), String> {
+    if at >= within.from as i128 && at + size as i128 <= within.to as i128 {
+        return Ok(());
+    }
+    let text = occurrence(Some(n), max, name).expect_err("is not from 1 to the number of occurrences");
+    Err(match within.reach {
+        Reach::Table => text,
+        Reach::Assumed => format!("{text}: with NOBOUND, what is behind a table is read only with NOBOUNDOPT too (HRCDRHCDIR1I)"),
+        Reach::Record => format!("{text}: with NOBOUND it reaches what is in the same record, and what is outside of that is not known (HRCDRHCDIR1I)"),
+    })
+}
+
 /// The bytes which reference modification takes of `size` bytes, with characters of `width`
 /// bytes. `start` and `length` are those of the characters; without a length it is the rest.
 /// The length can be 0 if `may_be_empty`, as with SSRANGE(ZLEN) of IBM; the start has to be
@@ -578,4 +627,26 @@ pub fn all_occurrences(n: Option<i128>, least: u64, max: u64, is_point: bool, na
 /// occurrences, `stride` bytes apart. The last table is the fastest to go on.
 pub fn every_offset(offsets: &[usize], n: usize, stride: usize) -> Vec<usize> {
     offsets.iter().flat_map(|o| (0..n).map(move |i| o + i * stride)).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// HRCDRHCDIR1H and HRCDRHCDIR1I: where a place can be whose subscript is not from 1 to the number of occurrences.
+    #[test]
+    fn places_outside_a_table_hrcdrhcdir1h() {
+        let within = |reach| Within { from: 4, to: 10, reach };
+        for reach in [Reach::Table, Reach::Assumed, Reach::Record] {
+            assert_eq!(Reach::of_code(reach.code()), reach);
+            assert_eq!((reached(4, 1, within(reach), 0, 3, "E"), reached(9, 1, within(reach), 6, 3, "E")), (Ok(()), Ok(())));
+            for at in [3, 10] {
+                assert!(reached(at, 1, within(reach), 7, 3, "E").unwrap_err().starts_with("a subscript of E is 7, and has to be from 1 to 3"));
+            }
+            assert!(reached(9, 2, within(reach), 7, 3, "E").is_err());
+        }
+        assert!(reached(10, 1, within(Reach::Assumed), 7, 3, "E").unwrap_err().ends_with("only with NOBOUNDOPT too (HRCDRHCDIR1I)"));
+        assert!(reached(10, 1, within(Reach::Record), 7, 3, "E").unwrap_err().ends_with("what is outside of that is not known (HRCDRHCDIR1I)"));
+        assert_eq!((outside(0), outside(7), outside(i128::MAX), outside(i128::MIN + 1)), (-1, 6, 1 << 31, -(1 << 31)));
+    }
 }

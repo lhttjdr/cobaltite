@@ -851,9 +851,12 @@ What the analysis cannot know is said so, never guessed.
     REFERENCE: which item is written and read by its name after that is not told ([Data flow](#data-flow));
   - `alias`: a CALL which passes a GLOBAL or EXTERNAL item to a program that also uses it by its own name: `REACHES` does not
     have what is written by one name and read by the other ([Data flow](#data-flow));
-  - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page.
-  The edges of what is not known are left out, except for `mq-arguments`: its arguments keep
-  the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE.
+  - `mq-arguments`: a CALL of IBM MQ whose arguments are not as the parameters of its page;
+  - `subscript`: Micro Focus with `NOBOUND` and `NOBOUNDOPT`, and a subscript which is not a literal: it can lead outside its table, to
+    another item of the record. `check` and `lint` tell nothing of the values of the items of such a record. With other settings each subscript is
+    taken to be in its own range, also in a table in another one, where `BOUND` looks only at the whole table.
+  The edges of what is not known are left out, except for `mq-arguments` and `subscript`: the arguments keep
+  the `USES` (`update`) and `REACHES` of any CALL BY REFERENCE, and the item with the subscript has its own.
 - A `DataItem` whose place in its record cannot be told has `unknown: ["layout"]` and no `offset`
   or `length`.
 - A `DataItem` of level 01 or 77 has `unknown: ["external"]` if it is EXTERNAL, or a record of a file with EXTERNAL: programs of

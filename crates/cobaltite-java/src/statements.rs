@@ -2246,7 +2246,7 @@ fn occurrences(given: &[cobaltite_ir::Subscript], tables: &[(usize, u64)], mut o
             return None;
         }
         let value = Expression::Number(cobaltite_runtime::Decimal::new(n as i128 + 1, 0));
-        out.push(cobaltite_ir::Subscript { value, max, stride });
+        out.push(cobaltite_ir::Subscript { value, max, stride, within: None });
     }
     (offset == 0).then_some(out)
 }

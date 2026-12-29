@@ -962,6 +962,28 @@ fn written_name(heading: &Rc<Tree>, name: &str, names: ProgramNames) -> String {
     }
 }
 
+/// [MF] A subscript with BOUNDOPT: an item of USAGE DISPLAY has only as many digits as the number of occurrences, `max`: "for a
+/// table with 50 entries, a PIC 9(3) subscript is treated as PIC 9(2), with the most significant digit ignored" (HRCDRHCDIR1I).
+/// One whose sign is before its digits stays as it is, so that a number which is too large ends the run.
+fn last_digits(value: Expression, max: u64) -> Expression {
+    let Expression::Item(mut p) = value else { return value };
+    let digits = max.max(1).ilog10() + 1;
+    let number = match &*p.kind {
+        Kind::Number(n) if n.digits > digits && n.scale == 0 && p.size == n.digits as usize && p.part.is_none() => match n.repr {
+            Repr::Zoned(sign) if !n.signed || sign == SignPlace::Last => Some(Number { digits, ..n.clone() }),
+            _ => None,
+        },
+        _ => None,
+    };
+    if let Some(number) = number {
+        let less = p.size - digits as usize;
+        p.kind = Rc::new(Kind::Number(number));
+        p.address += less;
+        p.size -= less;
+    }
+    Expression::Item(p)
+}
+
 pub(crate) fn hidden(name: &str, address: usize, digits: u32) -> Place {
     let kind = Rc::new(Kind::Number(Number::counter(digits)));
     let size = if digits <= 4 { 2 } else if digits <= 9 { 4 } else { 8 };
@@ -2629,19 +2651,52 @@ impl<'a> Lowerer<'a> {
             true => return error(name, self.bits_not_here(id)),
             false => self.kind(id)?,
         };
-        let one = |((_, stride, max), value)| Subscript { value, max, stride };
+        let is_checked = slides.is_some() || self.is_bits(id);
         Ok(Place {
             name: text,
             area,
             address: record + layout.offset as usize,
             size: layout.size as usize,
             kind,
-            subscripts: tables.into_iter().zip(subscripts).map(one).collect(),
+            subscripts: self.numbered(tables, subscripts, (area, record), is_checked, name)?,
             cut: cut.map(Box::new),
             slides: slides.map(Box::new),
             part: None,
             item: Some(id),
         })
+    }
+
+    /// The subscripts of a place in these tables, whose record is at `record`. `is_checked`: each has to be from 1 to the number of
+    /// occurrences, whatever BOUND says.
+    ///
+    /// [MF] With BOUND "only the composite subscript is checked. If any of the individual subscripts or indices is beyond its limit,
+    /// but the reference remains within the table, no error is produced" (HRCDRHCDIR1H). NOBOUND checks nothing, and with BOUNDOPT "any
+    /// digits in a subscript above the size of the table" are ignored, of USAGE DISPLAY as the pages of 2.1 to 4.0 say (HRCDRHCDIR1I).
+    fn numbered(&self, tables: Vec<(ItemId, usize, u64)>, values: Vec<Expression>, record: (Area, usize), is_checked: bool, name: &Tree) -> Result<Vec<Subscript>> {
+        use cobaltite_runtime::statements::{Reach, Within};
+        let settings = &self.program.settings;
+        let is_free = self.is_micro_focus() && !settings.checks_bounds;
+        let within = match tables.first() {
+            Some(&(table, stride, max)) if self.is_micro_focus() && !is_checked && (is_free || tables.len() > 1) => {
+                let (area, start) = record;
+                Some(if is_free && !settings.cuts_subscripts {
+                    let end = match area {
+                        Area::Own | Area::Outer(_) => self.extents.get(&start).copied(),
+                        Area::External(n) => Some(self.externals[n].size),
+                        // The storage which is passed or addressed can go on, and its end is checked.
+                        _ => Some(i64::MAX as usize),
+                    };
+                    Within { from: start, to: end.unwrap_or(start), reach: Reach::Record }
+                } else {
+                    let from = start + self.layout(table, name)?.offset as usize;
+                    Within { from, to: from + stride * max as usize, reach: if is_free { Reach::Assumed } else { Reach::Table } }
+                })
+            }
+            _ => None,
+        };
+        let is_cut = is_free && settings.cuts_subscripts;
+        let one = |((_, stride, max), value)| Subscript { value: if is_cut { last_digits(value, max) } else { value }, max, stride, within };
+        Ok(tables.into_iter().zip(values).map(one).collect())
     }
 
     /// All occurrences of a table, with the subscripts for the tables which it
@@ -2673,14 +2728,14 @@ impl<'a> Lowerer<'a> {
             }
             None => (cut.map(Box::new), None),
         };
-        let one = |((_, stride, max), value)| Subscript { value, max, stride };
+        let is_checked = slides.is_some();
         let place = Place {
             name: text,
             area,
             address: record + self.layout(id, name)?.offset as usize,
             size: stride * max as usize,
             kind: Rc::new(Kind::Text),
-            subscripts: tables.into_iter().zip(subscripts).map(one).collect(),
+            subscripts: self.numbered(tables, subscripts, (area, record), is_checked, name)?,
             cut,
             slides,
             part: None,

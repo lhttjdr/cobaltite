@@ -498,12 +498,12 @@ set = "first-line"
 
 [[BOUND.form]]
 any = true
-nothing = true
+setting = { "checks_bounds" = true }
 
 [[BOUND.form]]
 no = true
 any = true
-nothing = true
+setting = { "checks_bounds" = false }
 
 [BOUNDOPT]
 page = "HRCDRHCDIR1I"
@@ -511,12 +511,12 @@ set = "first-line"
 
 [[BOUNDOPT.form]]
 any = true
-nothing = true
+setting = { "cuts_subscripts" = true }
 
 [[BOUNDOPT.form]]
 no = true
 any = true
-nothing = true
+setting = { "cuts_subscripts" = false }
 
 [BROWSE]
 since."LEVEL-13" = { has = false }
@@ -684,12 +684,12 @@ set = "first-line"
 
 [[CHECK.form]]
 any = true
-nothing = true
+setting = { "checks_bounds" = true }
 
 [[CHECK.form]]
 no = true
 any = true
-nothing = true
+setting = { "checks_bounds" = false }
 
 [CHECKDIV]
 page = "HRCDRHCDIR1U"
@@ -4704,22 +4704,22 @@ value = "3"
 has = false
 why = "ssrange-3-came-with-3.0"
 since."VC-3.0" = { has = true }
-setting = { "allows_empty_parts" = true }
+setting = { "ssrange" = "empty-parts" }
 
 [[SSRANGE.form]]
 value = "2"
 point = "UDI073"
 why = "ssrange-2-untold"
 since."VC-3.0" = { has = true }
-setting = { "allows_empty_parts" = false }
+setting = { "ssrange" = "no-empty-parts" }
 
 [[SSRANGE.form]]
 value = "1"
-setting = { "allows_empty_parts" = false }
+setting = { "ssrange" = "no-empty-parts" }
 
 [[SSRANGE.form]]
 no-value = true
-setting = { "allows_empty_parts" = false }
+setting = { "ssrange" = "no-empty-parts" }
 
 [[SSRANGE.form]]
 no = true

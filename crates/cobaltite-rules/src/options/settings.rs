@@ -137,6 +137,12 @@ pub struct Settings {
     /// ("SSRANGE" in the Programming Guide of 6.4, "Reference modification" in the Language
     /// Reference of 6.4).
     pub allows_empty_parts: bool,
+    /// BOUND of Micro Focus, its default: a subscript which leaves its table ends the run (HRCDRHCDIR1H). CHECK and SSRANGE set it
+    /// too, and NOCHECK sets NOBOUND (HRCDRHCDIR8E, HRCDRHCDIR6Q).
+    pub checks_bounds: bool,
+    /// BOUNDOPT of Micro Focus, its default: with NOBOUND, a subscript of USAGE DISPLAY has only as many digits as the number of
+    /// occurrences (HRCDRHCDIR1I).
+    pub cuts_subscripts: bool,
     /// INITPTR or NOINITPTR of Micro Focus, if one is given: see [`Settings::initializes_pointers`].
     pub init_pointers_given: Option<bool>,
     /// FASTINIT of Micro Focus, its default from 3.0 on, which DIALECT"MF" sets as well from 3.0 on (HRCDRHCDIRB7; not in 2.1 to 2.3 Update 2): in a table of groups
@@ -635,6 +641,10 @@ pub(crate) enum Effect {
     ControlByte(bool),
     CheckVarying(bool),
     EmptyParts(bool),
+    /// SSRANGE of Micro Focus, with whether a part can be empty: it sets BOUND too.
+    SsRange(bool),
+    Bounds(bool),
+    CutsSubscripts(bool),
     InitializePointers(bool),
     FastInit(bool),
     /// OOCTRL: W, if it is given, and P, if it is given.
@@ -829,6 +839,8 @@ impl Settings {
             has_control_byte: false,
             checks_varying,
             allows_empty_parts: false,
+            checks_bounds: true,
+            cuts_subscripts: true,
             init_pointers_given: None,
             fast_init,
             object_working_storage: None,
@@ -1333,6 +1345,9 @@ impl Settings {
             Effect::ControlByte(has) => self.has_control_byte = has,
             Effect::CheckVarying(checks) => self.checks_varying = Some(checks),
             Effect::EmptyParts(allows) => self.allows_empty_parts = allows,
+            Effect::SsRange(allows) => (self.allows_empty_parts, self.checks_bounds) = (allows, true),
+            Effect::Bounds(checks) => self.checks_bounds = checks,
+            Effect::CutsSubscripts(cuts) => self.cuts_subscripts = cuts,
             Effect::InitializePointers(does) => self.init_pointers_given = Some(does),
             Effect::FastInit(is_fast) => self.fast_init = is_fast,
             Effect::ObjectControls(w, p, n) => {

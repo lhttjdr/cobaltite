@@ -1159,7 +1159,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 
 | | 状態 |
 | --- | --- |
-| `MOVE`、`INITIALIZE`、`SET` | ✔ `OCCURS DEPENDING ON` を持つ集団項目の `INITIALIZE`：Micro Focus の 7.0 以降はありうるすべての反復を設定し、`ODOSLIDE` があると拒否する（HRLHLHPDF90B）。Net Express 4.0 から 6.0 までは現在の回数まで設定し、`ODOSLIDE` があると `URR059` とする。それより前の版と、IBM、X3.23-1985 では拒否する（[影響を受けるプログラム](../../using/initialize-depending.md)）。このような集団項目で `BY` の後に項目を持つ `INITIALIZE REPLACING` は、Micro Focus の 7.0 以降だけで使える |
+| `MOVE`、`INITIALIZE`、`SET` | ✔ `OCCURS DEPENDING ON` を持つ集団項目の `INITIALIZE`：Micro Focus の 7.0 以降はありうるすべての反復を設定し、`ODOSLIDE` があると拒否する（HRLHLHPDF90B）。Net Express 4.0 から 6.0 までは現在の回数まで設定し、`ODOSLIDE` があると `URR059` とする。それより前の版と、IBM、X3.23-1985 では拒否する（[影響を受けるプログラム](../../using/initialize-depending.md)）。このような集団項目で `BY` の後に項目を持つ `INITIALIZE REPLACING` は、Micro Focus の 7.0 以降だけで使える。Micro Focus では `FILLER`、`VALUE`、`DEFAULT` も使える（HRLHLHPDF90B）。ポインター、オブジェクト参照、ビットデータ項目を持つ集団項目と Java はまだです。他の方言もまだです。 |
 | `ROUNDED`、`ON SIZE ERROR` を伴う `ADD`、`SUBTRACT`、`MULTIPLY`、`DIVIDE`、`COMPUTE` | ✔ Micro Focus（と RM/COBOL）では、マニュアルが値を未定義とする `ON SIZE ERROR` なしのサイズエラーでプログラムが終わります。`HOSTARITHMETIC`、`TRUNC`、バイトを保つ項目はそのページのとおり実行します（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)） |
 | `IF`、`EVALUATE`、`PERFORM`、`GO TO`、`EXIT`、`CONTINUE`、`STOP RUN`、定数付きの `STOP`、`GOBACK` | ✔ |
 | `MOVE`、`ADD`、`SUBTRACT` の `CORRESPONDING` | ✔ 項目のどれかが複数存在する名前を持つ場合、または転記のどれかが認められない場合は不可 |
@@ -1217,6 +1217,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | `PIC U` | ✘ 三つの形のページを挙げて拒否（IBM：常に UTF-8。[そこ](#他の方言の国別項目と-dbcs-項目)を参照）。Micro Focus は 6.0（レベル 21）からそのページを挙げて拒否し、それより前はその版にないものとして拒否。[そこ](national-dbcs.md#utf-8-items-of-micro-focus)を参照 |
 | `PIC X` と `PIC U` の `DYNAMIC LENGTH` | ✘ すべての方言でページを挙げて拒否：この項目の長さは実行時にゼロから `LIMIT` まで変わり、それを含む集団項目も同じです（IBM：Enterprise COBOL 6.4 Language Reference、pp. 177、195–196；Micro Focus：Visual COBOL 7.0 から 12.0 の GUID-281996F7；Hitachi：COBOL2002 言語 拡張仕様編 3021-3-605-60、22.5.1、p. 435；その他：ISO/IEC 1989:2014、13.18.19）。レイアウトはなく、`check` は `check.layout.length` を報告します。cobc 3.2 にはこの句がありません（どの `-std` でも構文エラー）。テスト：`crates/cobaltite-interp/tests/dynamic_length.rs` |
 | ポインタ、`ADDRESS OF`、`ALLOCATE`、`FREE`、`BASED` | ◐ [上述](#ポインタ)を参照 |
+| Micro Focus の添え字、`BOUND`、`NOBOUND`、`BOUNDOPT` | ✔ 表全体で検査するか、レコードやパラメーターの終わりまで（[影響を受けるプログラム](../../using/table-bounds.md)）。Java はまだ |
 | 集団項目の終わりにある `OCCURS DEPENDING ON` | ✔ 値は `OCCURS` の最初の数から 2 番目の数まで。Micro Focus は `1 TO` で 0 も、GnuCOBOL は 0 からのどの値も使える。それ以外の値では実行が終わる。0 以上の小さい値は受け入れられる（`URR060`）（[影響を受けるプログラム](../../using/occurs-count.md)）。`LINKAGE SECTION` の外の表で、その個数がその表を持つ集団項目であるものは、どの文も使わなくても実行前に拒否します：`A is not an integer`（HRLHLHPDF40F） |
 | 後に何かが続く、または表の中にある `OCCURS DEPENDING ON` | ✔ IBM について：後にあるものは出現数とともに移動し、出現の長さはその中にあるものの長さになる。GnuCOBOL の `-std=ibm` では後に何かが続く場合だけで、レコードに `REDEFINES` がある場合は不可（cobc 3.2 がその場合に項目を見つけないため）。`NOODOSLIDE` の Micro Focus では、レコードの中で表の後に何かが続くと、その表を持つどの集団項目もすべての反復を持ち（HRLHLHPDF40F、[影響を受けるプログラム](../../using/occurs-count.md)）、別の可変長の表の中にある可変長の表には `ODOSLIDE` が要る。その他については不可：cobc は `-std=default` ではこれを拒否し、`-std=mf` では一貫していない。レコードに `SYNCHRONIZED` の 2 進項目もある場合、`RENAMES` の中、ファイルのキーとして、報告書の中、添字 `ALL` を伴う場合は不可。そのような項目の `INITIALIZE` は IBM ではエラー |
 | `GLOBAL` のデータ、ファイル、宣言部分 | ✔ |

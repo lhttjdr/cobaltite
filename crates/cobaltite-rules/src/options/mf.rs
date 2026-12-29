@@ -556,6 +556,10 @@ pub(crate) fn setting_effect(fields: &[(&'static str, SettingValue)], s: &Settin
         ("area_check", SettingValue::Bool(b)) => Some(Effect::AreaCheck(b)),
         ("binary_literals_are_boolean", SettingValue::Bool(b)) => Some(Effect::BinaryLiterals(b)),
         ("byte_mode_move", SettingValue::Bool(b)) => Some(Effect::ByteModeMove(b)),
+        ("checks_bounds", SettingValue::Bool(b)) => Some(Effect::Bounds(b)),
+        ("cuts_subscripts", SettingValue::Bool(b)) => Some(Effect::CutsSubscripts(b)),
+        ("ssrange", SettingValue::Text("no-empty-parts")) => Some(Effect::SsRange(false)),
+        ("ssrange", SettingValue::Text("empty-parts")) => Some(Effect::SsRange(true)),
         ("call_names_cut", SettingValue::Bool(false)) => Some(Effect::CallNamesCut(None)),
         ("checks_keys", SettingValue::Bool(b)) => Some(Effect::KeyCheck(b)),
         ("checks_parameter_count", SettingValue::Bool(b)) => Some(Effect::ParameterCountCheck(b)),
@@ -649,7 +653,7 @@ pub(crate) fn knows_setting(key: &str) -> bool {
         key,
         "flags.alter" | "flags.bwz_star" | "flags.io_conv" | "flags.qual" | "flags.qual_proc" | "flags.rewrite_ls"
             | "flags.term_page" | "flags.rw_hard_page" | "accept_refresh" | "acu" | "allows_empty_parts" | "area_check"
-            | "binary_literals_are_boolean" | "byte_mode_move" | "call_names_cut" | "checks_keys" | "checks_parameter_count"
+            | "binary_literals_are_boolean" | "byte_mode_move" | "call_names_cut" | "checks_bounds" | "cuts_subscripts" | "ssrange" | "checks_keys" | "checks_parameter_count"
             | "cics_ecm" | "clears_after_write" | "comma_in_data" | "comma_in_subscripts" | "command_line_linkage"
             | "comp_overflow_undefined" | "constants_in_normal_order" | "converts_file_status" | "declare_in_local_storage" | "default_returning_first"
             | "detects_locks" | "display_at" | "display_sign_separate" | "displays_on_crt" | "exit_program_goes_back" | "external_indexes" | "fast_init"

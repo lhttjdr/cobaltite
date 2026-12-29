@@ -21,7 +21,6 @@
 //!   item which ASSIGN names), which the statements for files read and set without a statement which names them;
 //! - host variables of DECLARE CURSOR in it.
 
-use std::ops::Range;
 
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
 
@@ -58,15 +57,9 @@ pub fn after_open_text(place: &str, file: &str) -> String {
     format!("not supported: {place} is used, but nothing has filled it since the file {file} was opened (HOSTFD, HRCDRHCDIR8S)")
 }
 
-/// The bytes which a place can have: with all occurrences of the tables it is in.
-fn extent(p: &Place) -> Range<usize> {
-    let tables: usize = p.subscripts.iter().map(|s| s.stride * (s.max.max(1) as usize - 1)).sum();
-    p.address..p.address + p.size.max(1) + tables
-}
-
 /// Whether a place reaches the record area of the file.
 fn overlaps(p: &Place, f: &File) -> bool {
-    let e = extent(p);
+    let e = p.extent();
     let r = &f.record;
     p.area == r.area && r.address < e.end && e.start < r.address + r.size
 }

@@ -2167,22 +2167,31 @@ impl<'a> Machine<'a> {
 
     /// Where in its area a place starts, and how many bytes it has.
     fn within(&self, place: &Place, numbers: &[usize]) -> Result1<(usize, usize)> {
-        let mut address = place.address;
+        let (mut address, mut outside) = (place.address as i128, None);
         for (i, s) in place.subscripts.iter().enumerate() {
             let n = match numbers.get(i) {
                 Some(&n) => Some(n as i128 + 1),
                 None => self.evaluate(&s.value)?.to_integer(),
             };
+            if let (Some(within), Some(n)) = (s.within, n.filter(|&n| n < 1 || n > s.max as i128)) {
+                outside = outside.or(Some((within, n, s.max)));
+                address += statements::outside(n) as i128 * s.stride as i128;
+                continue;
+            }
             let n = statements::occurrence(n, s.max, &place.name).map_err(Problem::Text)?;
-            address += n * s.stride;
+            address += (n * s.stride) as i128;
             if let Some(stride) = place.slides.as_ref().map(|s| &s.strides[i]).filter(|s| !s.is_empty()) {
-                address -= n * self.left_out(stride, &place.name)?;
+                address -= (n * self.left_out(stride, &place.name)?) as i128;
             }
         }
         let mut size = place.size;
         if let Some(cut) = &place.cut {
             size -= self.left_out(std::slice::from_ref(cut), &place.name)?;
         }
+        if let Some((within, n, max)) = outside {
+            statements::reached(address, size, within, n, max, &place.name).map_err(Problem::Text)?;
+        }
+        let mut address = address as usize;
         if let Some(slides) = &place.slides {
             address -= self.left_out(&slides.before, &place.name)?;
             size -= self.left_out(&slides.size, &place.name)?;

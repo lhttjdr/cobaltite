@@ -374,7 +374,7 @@ impl Lowerer<'_> {
         })
     }
 
-    fn changeable(&self, node: &Rc<Tree>) -> Result<Place> {
+    pub fn changeable(&self, node: &Rc<Tree>) -> Result<Place> {
         if linage_counter(node).is_some() {
             return error(node, "only WRITE can change LINAGE-COUNTER");
         }

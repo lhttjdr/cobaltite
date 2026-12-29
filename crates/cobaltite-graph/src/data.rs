@@ -10,7 +10,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_semantics::assigned::FileName;
 use cobaltite_semantics::dataflow::files_by_step;
 use cobaltite_semantics::flow::{StepId, StepKind};
-use cobaltite_semantics::{first_there, share_storage, Access, Model, Program, Section, Use};
+use cobaltite_semantics::{first_there, leaves_its_table, share_storage, Access, Model, Program, Section, Use};
 use serde_json::json;
 
 use super::{Graph, Places};
@@ -327,6 +327,16 @@ pub(crate) fn files_unknown(programs: &[Program], q: usize) -> HashMap<*const Tr
         _ => None,
     };
     files_by_step(programs, q).into_iter().filter_map(of_statement).collect()
+}
+
+/// The statements with a subscript which can lead outside its table (`leaves_its_table`): they can use another item of its record.
+pub(crate) fn subscripts_unknown(programs: &[Program], q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
+    let uses = programs.iter().flat_map(|p| p.uses.iter().filter(|u| u.program == q && leaves_its_table(p, u)));
+    let of_use = |u: &Use| match &programs[q].flow.steps[u.step?].kind {
+        StepKind::Statement(t) => Some((Rc::as_ptr(t), vec!["subscript"])),
+        _ => None,
+    };
+    uses.filter_map(of_use).collect()
 }
 
 fn fd_id(prog: &str, file: &str) -> String {

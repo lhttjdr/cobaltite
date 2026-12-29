@@ -3138,14 +3138,15 @@ def dataRecords =
     ( DATA ( RECORD [IS] | RECORDS [ARE] )
     | %except(MF) ( RECORD [IS] | RECORDS [ARE] )
     )
-    (dataName)+
+    # [MF] The diagrams let the names be qualified (HRLHLHPDF304), by that of the file: the lowering looks at the name.
+    (dataName [%only(MF) qualifier])+
 end
 
 def labelRecords =
     %except(ISO>=2002 STDSEQ1 STDREL1 STDINX1 STDRPW1 STDOBS) LABEL ( RECORD [IS] | RECORDS [ARE] )
     ( OMITTED
     | STANDARD
-    | %except(ICONOSVS ICONVSC2) ((%not 'TOTALING') dataName)+
+    | %except(ICONOSVS ICONVSC2) ((%not 'TOTALING') dataName [%only(MF) qualifier])+
       [ %except(MF) 'TOTALING' [AREA] [IS] dataName 'TOTALED' [AREA] [IS] dataName ]
     )
 end
@@ -7557,6 +7558,8 @@ def sortStatement = %except(STDSRT1)
 
         [ duplicates : [WITH] DUPLICATES [IN] [ORDER] ]
         [ sequence   : [COLLATING] SEQUENCE [IS] alphabetName ]
+        # [MF] With DIALECT"BS2000" alone (HRLHLHDSNI01U962), which is refused as a directive; without it the lowering refuses USING.
+        [ usingTable : %only(MF) USING qualifiedDataName ]
     )
 end
 

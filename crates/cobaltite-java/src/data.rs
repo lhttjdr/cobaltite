@@ -499,7 +499,12 @@ impl<'a> Translator<'a> {
             // The address is that of the first occurrence of the tables whose subscripts it has.
             // INITIALIZE with an item after BY moves to the others at their addresses, without
             // their subscripts (see `element_of`): those are after the start, and the first is not.
-            let base = matches!(place.area, Area::Own | Area::Outer(_)).then(|| place.address - offset);
+            // A subscript of which only the last digits count (`last_digits` of the lowering) is behind the start of its item.
+            let cut = match (&*place.kind, &place.part, p.items[item].layout) {
+                (Kind::Number(n), None, Some(l)) if matches!(n.repr, Repr::Zoned(_)) => (l.size as usize).saturating_sub(place.size),
+                _ => 0,
+            };
+            let base = matches!(place.area, Area::Own | Area::Outer(_)).then(|| place.address - offset - cut);
             match bases.get(&chain[0]) {
                 Some(&Some(b)) if base.is_some_and(|a| a > b) => {}
                 _ => {

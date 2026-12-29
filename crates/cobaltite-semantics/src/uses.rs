@@ -1028,6 +1028,8 @@ struct Judge<'a> {
     returns: HashMap<usize, Vec<StepId>>,
     /// The steps which return to the program which called this one.
     leaves: HashSet<StepId>,
+    /// The roots of the records of which [`leaves_its_table`] makes unknown which item is used.
+    unsure: HashSet<ItemId>,
     /// What can follow what, for data which is not kept and which is; made when first asked.
     later: [OnceCell<Later>; 2],
 }
@@ -1080,7 +1082,8 @@ impl<'a> Judge<'a> {
         }
         let leaves = p.flow.steps.iter().enumerate().filter(|(_, s)| gives_back(&s.kind)).map(|(i, _)| i).collect();
         let later = [OnceCell::new(), OnceCell::new()];
-        Judge { p, id, all_complete, options, roots, items, uses, by_item, by_step, returns, leaves, later }
+        let unsure = p.uses.iter().filter(|u| leaves_its_table(p, u)).map(|u| roots[u.item]).collect();
+        Judge { p, id, all_complete, options, roots, items, uses, by_item, by_step, returns, leaves, unsure, later }
     }
 
     /// The uses of an item in this program which say what they do with it, at a step.
@@ -1385,7 +1388,8 @@ impl<'a> Judge<'a> {
     fn is_own(&self, item: ItemId) -> bool {
         let p = self.p;
         let root = self.roots[item];
-        matches!(p.items[item].section, Section::WorkingStorage | Section::LocalStorage)
+        !self.unsure.contains(&root)
+            && matches!(p.items[item].section, Section::WorkingStorage | Section::LocalStorage)
             && p.items[item].layout.is_some()
             && !matches!(
                 p.items[item].usage,
@@ -1676,6 +1680,19 @@ pub fn gives_back(step: &StepKind) -> bool {
     kind.is_node_named("gobackStatement")
         || (kind.is_node_named("exitStatement")
             && kind.child_named("endpoint").is_some_and(|e| matches!(name_of(&e).as_str(), "PROGRAM" | "METHOD" | "FUNCTION")))
+}
+
+/// [MF] Whether a use of an item of `p` can be one of another item of its record: with NOBOUND and NOBOUNDOPT a subscript which is
+/// not a literal can lead to what is before or behind the table (HRCDRHCDIR1H, HRCDRHCDIR1I).
+pub fn leaves_its_table(p: &Program, u: &Use) -> bool {
+    if p.settings.checks_bounds || p.settings.cuts_subscripts {
+        return false;
+    }
+    let is_name = |n: &Rc<Tree>| ["dataName", "qualifiedDataName", "identifier_format2", "identifier"].iter().any(|k| n.is_node_named(k));
+    let is_known = |s: &Rc<Tree>| s.all_text().trim().bytes().all(|b| b.is_ascii_digit());
+    std::iter::successors(Some(u.node.clone()), |n| n.parent().filter(is_name)).any(|n| {
+        ["subscript", "arithmeticSubscript"].iter().any(|k| n.children_named(k).iter().any(|s| !is_known(s)))
+    })
 }
 
 /// The item of which one redefines the storage, or itself; for a record of a file the first one in the record area.

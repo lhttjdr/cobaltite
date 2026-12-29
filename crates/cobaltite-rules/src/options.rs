@@ -3353,6 +3353,24 @@ mod tests {
         assert_eq!(mf("INITIAL"), ["not supported: the option INITIAL"]);
         // HRCDRHCDIR6Q: SSRANGE"3" lets a reference modification have the length 0 at run time, as SSRANGE(ZLEN).
         assert!(set(Dialect::MicroFocus, "SSRANGE\"3\"").allows_empty_parts);
+        // HRCDRHCDIR1H, HRCDRHCDIR1I, HRCDRHCDIR8E, HRCDRHCDIR6Q: BOUND and BOUNDOPT are the defaults; CHECK and SSRANGE set BOUND.
+        for (given, bounds, digits) in [
+            ("ADV", true, true),
+            ("NOBOUND", false, true),
+            ("NOBOUND NOBOUNDOPT", false, false),
+            ("NOBOUND BOUND", true, true),
+            ("NOBOUNDOPT BOUNDOPT", true, true),
+            ("NOCHECK", false, true),
+            ("NOCHECK CHECK", true, true),
+            ("NOBOUND SSRANGE", true, true),
+            ("NOBOUND SSRANGE\"3\"", true, true),
+            ("NOBOUND NOSSRANGE", false, true),
+            ("DIALECT\"ENTCOBOL\"", false, true),
+            ("DIALECT\"ENTCOBOL\" BOUND", true, true),
+        ] {
+            let s = set(Dialect::MicroFocus, given);
+            assert_eq!((s.checks_bounds, s.cuts_subscripts), (bounds, digits), "{given}");
+        }
         for other in ["SSRANGE", "SSRANGE\"1\"", "SSRANGE\"2\"", "NOSSRANGE", "SSRANGE\"3\" SSRANGE\"2\"", "SSRANGE\"3\" NOSSRANGE"] {
             assert!(!set(Dialect::MicroFocus, other).allows_empty_parts, "{other}");
         }

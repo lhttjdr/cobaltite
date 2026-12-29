@@ -378,7 +378,7 @@ pub fn compare(file: &Path) -> Outcome {
         (is_there, all.into_iter().collect::<Vec<_>>().join("+"))
     };
     let is_told = |s: &Statement, b: &Bytes| {
-        s.unknown.iter().any(|u| matches!(u.as_str(), "sql-text" | "mq-arguments"))
+        s.unknown.iter().any(|u| matches!(u.as_str(), "sql-text" | "mq-arguments" | "subscript"))
             || c.g.not_analysed.contains(program_of(&s.id))
             || b.item.as_ref().is_some_and(|i| c.g.without_layout.contains(i))
     };

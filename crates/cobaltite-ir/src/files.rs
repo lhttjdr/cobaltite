@@ -371,6 +371,14 @@ impl Lowerer<'_> {
         let mut bounds = (None, None);
         for c in nodes(description) {
             match c.name().unwrap_or_default() {
+                // [MF] A label record is a record outside of the file, which no name can qualify (HRLHLHPDF40C).
+                "labelRecords" if c.has_child("qualifier") => {
+                    return error(&c, format!("not supported: {}, as LABEL RECORD names records, and a qualified name is that of an item in one (HRLHLHPDF40C)", text_of(&c)));
+                }
+                // [MF] A record can be qualified by its file only (HRLHLHPDF304).
+                "dataRecords" if c.children_named("qualifier").iter().any(|q| upper(q).split_whitespace().last() != Some(name.as_str())) => {
+                    return error(&c, format!("{} has a name which is not qualified by the file {name}", upper(&c)));
+                }
                 "fileName" | "globalClause" | "blockContainsClause" | "labelRecords" | "dataRecords" => {}
                 // FILE-ID names the file: see [`Lowerer::file_id`].
                 "valueOf" | "valueOfFileId" => {}

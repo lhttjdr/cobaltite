@@ -8,7 +8,8 @@
 //! - `yes`;
 //! - `no`: refused there as not yet; for `check --for run`, that the run stops without having shown anything, which only the run tells;
 //! - `wrong`: a known defect, `defect` in the table. It is executed too, and the test fails when it is right, so that who
-//!   corrects it writes `yes`.
+//!   corrects it writes `yes`;
+//! - `unknown`, for the graph: it tells that it does not know something.
 //!
 //! `level UAR001=unguaranteed` at its end gives `--unspecified`: the level of a point which no manual settles.
 
@@ -124,8 +125,7 @@ fn table_cases() {
         if case.dialect == "RM" {
             c.arg("--rules").arg(&files_of_rm);
         }
-        // The graph is the same at each level: analyze has no such option.
-        if let Some(level) = case.level.as_ref().filter(|_| command != "analyze") {
+        if let Some(level) = &case.level {
             c.args(["--unspecified", level]);
         }
         c.arg("../m.cbl").current_dir(folder).stdin(Stdio::null());
@@ -196,10 +196,27 @@ fn table_cases() {
         let checked = cobaltite("check", case, &run).args(["--json", "--for", "run"]).output().unwrap();
         let tells = checked.status.success() == case.is_accepted();
         tell("check", &case.check, if case.check == "no" { !tells } else { tells }, &checked);
-        let graph = here.join("graph");
-        let analyzed = cobaltite("analyze", case, &run).args(["--compress", "none", "-o"]).arg(&graph).output().unwrap();
-        let has_unknown = fs::read_to_string(graph.join("graph.ndjson")).is_ok_and(|g| g.contains("\"unknown"));
-        tell("graph", &case.graph, analyzed.status.success() && (!has_unknown || !case.is_accepted()), &analyzed);
+        // `analyze` reads a project. The graph is the same at each level.
+        let (graph, project) = (here.join("graph"), here.join("p"));
+        fs::create_dir_all(&project).unwrap();
+        fs::write(project.join("m.cbl"), &case.source).unwrap();
+        let (dialect, standard) = case.dialect.split_once('+').map_or((case.dialect.as_str(), None), |(d, _)| (d, Some(&case.dialect)));
+        // A project writes a dialect in small letters, but with a version as it is.
+        let named = if dialect.starts_with("MF:") { dialect.to_string() } else { dialect.to_lowercase() };
+        let more = match standard {
+            Some(standard) => vec![dialect.to_string(), standard.clone()],
+            None if case.dialect.starts_with("MF") => vec![rules.display().to_string()],
+            None if case.dialect == "RM" => vec![files_of_rm.display().to_string()],
+            None => Vec::new(),
+        };
+        fs::write(project.join("cobaltite.toml"), format!("[project]\nname = 'm'\nsources = ['.']\n[source]\nformat = 'free'\ndialect = '{named}'\nrules = {more:?}\n")).unwrap();
+        let mut analyze = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+        let analyzed = analyze.args(["analyze", "--compress", "none", "--project"]).arg(&project).arg("-o").arg(&graph).stdin(Stdio::null()).output().unwrap();
+        // It has the program, and tells what it does not know of it.
+        let written = fs::read_to_string(graph.join("graph.ndjson")).unwrap_or_default();
+        let has_unknown = written.contains("\"unknown");
+        let is_told = written.contains("\"Program\"") && if case.graph == "unknown" { has_unknown } else { !has_unknown || !case.is_accepted() };
+        tell("graph", &case.graph, analyzed.status.success() && is_told, &analyzed);
         (!wrong.is_empty()).then(|| format!("{}\n{}", case.title, wrong.join("\n")))
     })
     .into_iter()

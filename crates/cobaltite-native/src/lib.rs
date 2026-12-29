@@ -158,7 +158,7 @@ pub struct Ctx {
     /// With STICKY-PERFORM, for each program the PERFORMs which had not come back when it did.
     sticky: Vec<Vec<Performed>>,
     /// The arguments of the run, without the name of the program, what programs have done to
-    /// them and to the environment, and the operands of the next `cbl_outside`.
+    /// them and to the environment, and the operands of the next `cbl_beside_table`.
     arguments: Vec<Vec<u8>>,
     changed: cobaltite_runtime::outside::Changed,
     /// [MF] What took the command line with `command_line_accept` (HRRTRHRTCF0R).
@@ -936,6 +936,47 @@ pub unsafe extern "C" fn cbl_bad_occurrence(ctx: *mut Ctx, lo: u64, hi: u64, max
     let n = ((hi as u128) << 64 | lo as u128) as i128;
     let text = statements::occurrence(Some(n), max, ctx.text(name)).expect_err("is not within the table");
     ctx.fail(&text)
+}
+
+/// The same as `cbl_occurrence`, but a number which is not from 1 to `max` is noted in `noted`, if it is the first one, and the
+/// result is what `statements::outside` makes of it. `cbl_reached` decides about it.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_occurrence_or_outside(ctx: *mut Ctx, h: u32, max: u64, name: u32, noted: *mut [i64; 2]) -> i64 {
+    let ctx = &mut *ctx;
+    if ctx.skips() {
+        return 0;
+    }
+    match integer(ctx, h) {
+        Some(n) if n < 1 || n > max as i128 => note_outside(n, max, &mut *noted),
+        n => match statements::occurrence(n, max, ctx.text(name)) {
+            Ok(n) => n as i64,
+            Err(text) => ctx.fail(&text),
+        },
+    }
+}
+
+/// The same for a number which the code computed, of 128 bits in two halves, and which is not from 1 to `max`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_beside_table(_ctx: *mut Ctx, lo: u64, hi: u64, max: u64, noted: *mut [i64; 2]) -> i64 {
+    note_outside(((hi as u128) << 64 | lo as u128) as i128, max, &mut *noted)
+}
+
+fn note_outside(n: i128, max: u64, noted: &mut [i64; 2]) -> i64 {
+    if noted[1] == 0 {
+        *noted = [n.clamp(i64::MIN as i128, i64::MAX as i128) as i64, max as i64];
+    }
+    statements::outside(n)
+}
+
+/// Ends the run if a place of `size` bytes at `at` in its area is not in what its subscripts reach: see [`statements::reached`].
+#[no_mangle]
+pub unsafe extern "C" fn cbl_reached(ctx: *mut Ctx, at: i64, size: u64, from: u64, to: u64, reach: u32, name: u32, noted: *const [i64; 2]) {
+    let ctx = &mut *ctx;
+    let [n, max] = *noted;
+    let within = statements::Within { from: from as usize, to: to as usize, reach: statements::Reach::of_code(reach) };
+    if let Err(text) = statements::reached(at as i128, size as usize, within, n as i128, max as u64, ctx.text(name)) {
+        ctx.fail(&text);
+    }
 }
 
 /// How many occurrences a table has which OCCURS DEPENDING ON, with the count `h`, from `least` to `max`: see

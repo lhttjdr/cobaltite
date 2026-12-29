@@ -1044,6 +1044,18 @@ impl Place {
     }
 }
 
+impl Place {
+    /// The bytes which it can have: with all occurrences of the tables it is in, and what its subscripts reach besides them.
+    pub fn extent(&self) -> std::ops::Range<usize> {
+        let tables: usize = self.subscripts.iter().map(|s| s.stride * (s.max.max(1) as usize - 1)).sum();
+        let all = self.address..self.address + self.size.max(1) + tables;
+        match self.subscripts.first().and_then(|s| s.within) {
+            Some(w) => all.start.min(w.from)..all.end.max(w.to),
+            None => all,
+        }
+    }
+}
+
 /// A piece of memory.
 #[derive(Clone, Debug)]
 pub struct Place {
@@ -1115,6 +1127,9 @@ pub struct Subscript {
     pub max: u64,
     /// Bytes from one occurrence to the next.
     pub stride: usize,
+    /// For Micro Focus: where the place may be with a number which is not from 1 to `max`. It is the same for all subscripts of a
+    /// place, which has no `slides` then. `None`: each number has to be from 1 to `max`.
+    pub within: Option<cobaltite_runtime::statements::Within>,
 }
 
 #[derive(Clone, Debug)]

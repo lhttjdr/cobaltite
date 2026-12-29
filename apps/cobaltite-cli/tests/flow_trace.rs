@@ -266,7 +266,7 @@ fn what_the_graph_tells_is_counted_as_told() {
     assert!(uses > 0 && none == 0);
     let (reaches, none) = told("REACHES", "Statement", "none", json!(true));
     assert!(reaches > 0 && none == 0);
-    for (vertex, key, value) in [("Statement", "unknown", json!(["sql-text"])), ("Statement", "unknown", json!(["mq-arguments"])), ("DataItem", "unknown", json!(["layout"])), ("Program", "analysed", json!(false))] {
+    for (vertex, key, value) in [("Statement", "unknown", json!(["sql-text"])), ("Statement", "unknown", json!(["mq-arguments"])), ("Statement", "unknown", json!(["subscript"])), ("DataItem", "unknown", json!(["layout"])), ("Program", "analysed", json!(false))] {
         for (label, least) in [("USES", uses), ("REACHES", reaches)] {
             let (wrong, told) = told(label, vertex, key, value.clone());
             assert!(wrong == 0 && told >= least, "{label} {vertex} {value}: {wrong} wrong, {told} told");

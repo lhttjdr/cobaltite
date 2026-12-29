@@ -24,6 +24,32 @@ type Replacing = Vec<(String, Operand, Rc<Tree>, bool)>;
 /// PROGRAM-POINTER gives: whether they are for program pointers, and the address.
 type Addresses = Vec<(bool, Address, Rc<Tree>)>;
 
+/// [MF] The phrases of INITIALIZE besides REPLACING (HRLHLHPDF90B).
+#[derive(Default)]
+struct Phrases {
+    /// WITH FILLER: also the elementary items without a name.
+    fillers: bool,
+    /// VALUE: the items which have a VALUE clause, of the category here, or of all with `Some(None)`.
+    values: Option<Option<(String, Operand, Rc<Tree>, bool)>>,
+    /// DEFAULT: all which neither VALUE nor REPLACING is for.
+    default: bool,
+}
+
+impl Phrases {
+    fn are_given(&self) -> bool {
+        self.fillers || self.values.is_some() || self.default
+    }
+}
+
+/// What INITIALIZE gives an elementary item.
+enum Given<'r> {
+    /// The bytes of its VALUE clause.
+    Value(Vec<u8>),
+    Replacing(&'r (String, Operand, Rc<Tree>, bool)),
+    /// ZERO or SPACE.
+    Default,
+}
+
 impl Lowerer<'_> {
     /// An item or literal of which the characters are used.
     pub fn characters(&self, node: &Rc<Tree>) -> Result<Operand> {
@@ -81,6 +107,7 @@ impl Lowerer<'_> {
 
     pub fn initialize(&mut self, s: &Rc<Tree>) -> Result<()> {
         let (mut targets, mut replacing, mut addresses) = (Vec::new(), None, Addresses::new());
+        let mut phrases = Phrases::default();
         let is_mf = self.rules.pointers == Pointers::MicroFocus;
         // Object references of Micro Focus are as pointers here (HRLHLHPDF90B): what REPLACING
         // OBJECT-REFERENCE sets them to, NULL for NIL.
@@ -157,6 +184,19 @@ impl Lowerer<'_> {
                     }
                     replacing = Some(all);
                 }
+                // The pages of the other dialects are not done yet.
+                "withFiller" if self.is_micro_focus() => phrases.fillers = true,
+                "toDefault" if self.is_micro_focus() => phrases.default = true,
+                "toValue" if self.is_micro_focus() => {
+                    let Some(category) = n.child_named("categoryName") else { return unsupported(&n) };
+                    phrases.values = Some(match upper(&category).as_str() {
+                        "ALL" => None,
+                        c @ ("DATA-POINTER" | "PROGRAM-POINTER" | "FUNCTION-POINTER" | "OBJECT-REFERENCE" | "BOOLEAN") => {
+                            return error(&n, format!("not supported: INITIALIZE with {c} TO VALUE"));
+                        }
+                        c => Some((c.to_string(), Operand::Figurative(Figurative::Space), category.clone(), false)),
+                    });
+                }
                 _ => return unsupported(&n),
             }
         }
@@ -166,6 +206,9 @@ impl Lowerer<'_> {
         // Whether pointers and object references get a value here at all: not with REPLACING of other categories.
         let (asks_pointers, asks_objects) = (is_mf && (replacing.is_none() || !addresses.is_empty()), is_mf && (replacing.is_none() || objects.is_some()));
         for t in targets {
+            if phrases.are_given() {
+                self.has_plain_items(&t)?;
+            }
             if let Some(place) = self.bits_place(&t)? {
                 self.can_initialize(&place, &t)?;
                 let item = place.item.expect("it is an item");
@@ -218,6 +261,9 @@ impl Lowerer<'_> {
             if let Some(cut) = unused {
                 self.add(Operation::CheckOccurrences { cut: *cut, name: place.name.clone() }, s);
             }
+            if place.part.is_some() && phrases.are_given() {
+                return error(&t, format!("not supported: INITIALIZE of a part of {} with FILLER, VALUE or DEFAULT", place.name));
+            }
             if place.part.is_some() && replacing.is_none() {
                 self.add(Operation::Move { from: Operand::Figurative(Figurative::Space), to: vec![place] }, s);
                 continue;
@@ -245,9 +291,9 @@ impl Lowerer<'_> {
                 nchar && matches!(r.0.as_str(), "NCHAR" | "JAPANESE") && !r.3 && !matches!(r.1, Operand::Figurative(Figurative::Space))
             };
             if replacing.iter().flatten().any(|r| matches!(r.1, Operand::Item(_)) || comp && matches!(r.1, Operand::Number(..)) || converts(r)) {
-                self.initialize_by_moves(&place, item, replacing.as_deref().unwrap_or_default(), sets_pointers, s)?;
+                self.initialize_by_moves(&place, item, replacing.as_deref().unwrap_or_default(), &phrases, sets_pointers, s)?;
             } else {
-                let pieces = self.owner(&place).initial(item, &replacing, sets_pointers)?;
+                let pieces = self.owner(&place).initial(item, &replacing, &phrases, sets_pointers)?;
                 if !pieces.is_empty() {
                     self.add(Operation::Fill { to: place.clone(), pieces }, s);
                 }
@@ -270,7 +316,7 @@ impl Lowerer<'_> {
             return error(s, format!("not supported: INITIALIZE with REPLACING of pointers for {}, which is of variable length", place.name));
         }
         let mut all = Vec::new();
-        self.owner(place).elementary(item, 0, true, &mut all)?;
+        self.owner(place).elementary(item, 0, true, false, &mut all)?;
         for (of_program, at, node) in addresses {
             let mut to = Vec::new();
             for &(offset, id) in &all {
@@ -297,7 +343,7 @@ impl Lowerer<'_> {
             return error(s, format!("not supported: INITIALIZE with REPLACING OBJECT-REFERENCE for {}, which is of variable length", place.name));
         }
         let mut all = Vec::new();
-        self.owner(place).elementary(item, 0, true, &mut all)?;
+        self.owner(place).elementary(item, 0, true, false, &mut all)?;
         for &(offset, id) in &all {
             let owner = self.owner(place);
             if owner.is_bits(id) {
@@ -403,12 +449,12 @@ impl Lowerer<'_> {
 
     /// With items after BY: a MOVE for each elementary item, as their values
     /// are only known then.
-    fn initialize_by_moves(&mut self, place: &Place, item: ItemId, replacing: &[(String, Operand, Rc<Tree>, bool)], sets_pointers: bool, s: &Rc<Tree>) -> Result<()> {
+    fn initialize_by_moves(&mut self, place: &Place, item: ItemId, replacing: &[(String, Operand, Rc<Tree>, bool)], phrases: &Phrases, sets_pointers: bool, s: &Rc<Tree>) -> Result<()> {
         if place.cut.is_some() {
             return error(s, format!("not supported: INITIALIZE with an item after BY for {}, which is of variable length", place.name));
         }
         let mut all = Vec::new();
-        self.owner(place).elementary(item, 0, sets_pointers, &mut all)?;
+        self.owner(place).elementary(item, 0, sets_pointers, phrases.fillers, &mut all)?;
         for (offset, id) in all {
             let owner = self.owner(place);
             if owner.is_bits(id) {
@@ -423,8 +469,21 @@ impl Lowerer<'_> {
             if let Kind::Pointer(_) | Kind::Object = kind {
                 continue;
             }
-            let Some((_, value, node, is_dbcs)) = owner.replacement(item, &kind, replacing)? else { continue };
+            let given = owner.given(id, item, &kind, Some(replacing), phrases)?;
             let to = owner.part_of(place, id, offset, kind)?;
+            let (value, node, is_dbcs) = match given {
+                None => continue,
+                Some(Given::Value(bytes)) => {
+                    self.add(Operation::Fill { to, pieces: vec![(0, bytes)] }, s);
+                    continue;
+                }
+                Some(Given::Default) => {
+                    let value = Operand::Figurative(zero_or_space(&to.kind).clone());
+                    self.move_to(value, vec![(to, s.clone())], s)?;
+                    continue;
+                }
+                Some(Given::Replacing((_, value, node, is_dbcs))) => (value, node, is_dbcs),
+            };
             let before = self.moved_dbcs_literal.replace(*is_dbcs);
             let moved = self.move_to(value.clone(), vec![(to, node.clone())], s);
             self.moved_dbcs_literal.set(before);
@@ -434,8 +493,8 @@ impl Lowerer<'_> {
     }
 
     /// The items of one occurrence which INITIALIZE sets, and where they are. Pointers are
-    /// among them if `sets_pointers`, see [`Self::is_initialized`].
-    fn elementary(&self, id: ItemId, at: usize, sets_pointers: bool, out: &mut Vec<(usize, ItemId)>) -> Result<()> {
+    /// among them if `sets_pointers`, see [`Self::is_initialized`], and those without a name with `fillers`.
+    fn elementary(&self, id: ItemId, at: usize, sets_pointers: bool, fillers: bool, out: &mut Vec<(usize, ItemId)>) -> Result<()> {
         let item = &self.program.items[id];
         if !item.is_group() {
             if out.len() >= MOST_MOVES {
@@ -445,10 +504,10 @@ impl Lowerer<'_> {
             return Ok(());
         }
         let start = self.layout(id, &item.node)?.offset;
-        for &c in item.children.iter().filter(|&&c| self.is_initialized(c, sets_pointers)) {
+        for &c in item.children.iter().filter(|&&c| self.is_receiver(c, sets_pointers, fillers)) {
             let l = self.layout(c, &self.program.items[c].node)?;
             for n in 0..l.occurrences {
-                self.elementary(c, at + (l.offset - start + n * l.size) as usize, sets_pointers, out)?;
+                self.elementary(c, at + (l.offset - start + n * l.size) as usize, sets_pointers, fillers, out)?;
             }
         }
         Ok(())
@@ -466,16 +525,59 @@ impl Lowerer<'_> {
     /// and for Micro Focus unless `sets_pointers`; object references are only there for IBM,
     /// which leaves them out (HRLHLHPDF90B: for Micro Focus they are set as pointers are).
     pub(crate) fn is_initialized(&self, id: ItemId, sets_pointers: bool) -> bool {
+        self.is_receiver(id, sets_pointers, false)
+    }
+
+    /// The same, with `fillers` also for an elementary item without a name.
+    fn is_receiver(&self, id: ItemId, sets_pointers: bool, fillers: bool) -> bool {
         let item = &self.program.items[id];
-        let is_unnamed = item.name.is_none() && !item.is_group();
+        let is_unnamed = item.name.is_none() && !item.is_group() && !fillers;
         let is_ibm = self.rules.pointers == Pointers::Ibm;
         let is_pointer = self.pointer_usage(&item.usage).is_some() || item.usage == Usage::ObjectReference && !is_ibm;
         let is_left = is_pointer && (is_ibm || !sets_pointers) || item.usage == Usage::ObjectReference && is_ibm;
         item.redefines.is_none() && item.usage != Usage::Index && !is_unnamed && !is_left
     }
 
+    /// [MF] Refuses pointers, object references and bit data items in what INITIALIZE with FILLER, VALUE or DEFAULT names: not yet.
+    fn has_plain_items(&self, node: &Rc<Tree>) -> Result<()> {
+        let refused = |name: &str| error(node, format!("not supported: INITIALIZE of {name} with FILLER, VALUE or DEFAULT, as it has pointers, object references or bit data items"));
+        if self.bits_place(node)?.is_some() || self.pointer_target(node)?.is_some() || self.object_target(node)?.is_some() {
+            return refused(&text_of(node));
+        }
+        let place = self.changeable(node)?;
+        let owner = self.owner(&place);
+        let mut waiting: Vec<ItemId> = place.item.into_iter().collect();
+        while let Some(id) = waiting.pop() {
+            let item = &owner.program.items[id];
+            if !item.is_group() && (owner.pointer_usage(&item.usage).is_some() || item.usage == Usage::ObjectReference || owner.is_bits(id)) {
+                return refused(&place.name);
+            }
+            waiting.extend(item.children.iter().filter(|&&c| owner.program.items[c].redefines.is_none()));
+        }
+        Ok(())
+    }
+
+    /// What an elementary item gets, or `None`: the VALUE phrase comes first, then REPLACING, and then DEFAULT, which also holds if
+    /// neither of the others is there (HRLHLHPDF90B, the sending operand of the implicit statements).
+    fn given<'r>(&self, id: ItemId, item: &sem::DataItem, kind: &Kind, replacing: Option<&'r [(String, Operand, Rc<Tree>, bool)]>, phrases: &Phrases) -> Result<Option<Given<'r>>> {
+        let is_named = match &phrases.values {
+            Some(Some(category)) => self.replacement(item, kind, std::slice::from_ref(category))?.is_some(),
+            all => all.is_some(),
+        };
+        if is_named && item.value.is_some() {
+            // All occurrences have the same.
+            let bytes = self.initial_value(id)?.into_iter().next().map(|(_, bytes)| bytes);
+            return Ok(bytes.map(Given::Value));
+        }
+        if let Some(found) = replacing.map(|all| self.replacement(item, kind, all)).transpose()?.flatten() {
+            return Ok(Some(Given::Replacing(found)));
+        }
+        let is_plain = replacing.is_none() && phrases.values.is_none();
+        Ok((is_plain || phrases.default).then_some(Given::Default))
+    }
+
     /// What one occurrence of an item gets.
-    fn initial(&self, id: ItemId, replacing: &Option<Replacing>, sets_pointers: bool) -> Result<Vec<(usize, Vec<u8>)>> {
+    fn initial(&self, id: ItemId, replacing: &Option<Replacing>, phrases: &Phrases, sets_pointers: bool) -> Result<Vec<(usize, Vec<u8>)>> {
         let item = &self.program.items[id];
         let layout = self.layout(id, &item.node)?;
         let mut out: Vec<(usize, Vec<u8>)> = Vec::new();
@@ -489,10 +591,11 @@ impl Lowerer<'_> {
             if let Kind::Pointer(_) | Kind::Object = kind {
                 return Ok(if replacing.is_none() { vec![(0, vec![0; layout.size as usize])] } else { out });
             }
-            let value = match replacing {
-                None => Operand::Figurative(zero_or_space(&kind).clone()),
-                Some(all) => {
-                    let Some((_, value, node, is_dbcs)) = self.replacement(item, &kind, all)? else { return Ok(out) };
+            let value = match self.given(id, item, &kind, replacing.as_deref(), phrases)? {
+                None => return Ok(out),
+                Some(Given::Value(bytes)) => return Ok(vec![(0, bytes)]),
+                Some(Given::Default) => Operand::Figurative(zero_or_space(&kind).clone()),
+                Some(Given::Replacing((_, value, node, is_dbcs))) => {
                     let name = item.name.as_deref().unwrap_or("FILLER");
                     match &kind {
                         // [MF] A DBCS literal or SPACE (HRLHLHDBCS16, HRLHLHDBCS01U777).
@@ -519,10 +622,10 @@ impl Lowerer<'_> {
         }
         for &c in &item.children {
             let child = &self.program.items[c];
-            if !self.is_initialized(c, sets_pointers) {
+            if !self.is_receiver(c, sets_pointers, phrases.fillers) {
                 continue;
             }
-            let pieces = self.initial(c, replacing, sets_pointers)?;
+            let pieces = self.initial(c, replacing, phrases, sets_pointers)?;
             let l = self.layout(c, &child.node)?;
             for n in 0..l.occurrences {
                 let start = (l.offset - layout.offset + n * l.size) as usize;

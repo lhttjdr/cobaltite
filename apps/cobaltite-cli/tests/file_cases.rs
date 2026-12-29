@@ -537,6 +537,41 @@ fn groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f() {
     fs::remove_dir_all(&work).unwrap();
 }
 
+/// `docs/using/table-bounds.md`: a subscript beyond its table with and without NOBOUND and NOBOUNDOPT (HRCDRHCDIR1H, HRCDRHCDIR1I).
+/// Java ends the run at each of them.
+#[test]
+fn subscripts_outside_as_the_guide_tells_hrcdrhcdir1i() {
+    let (pages, source) = guide("table-bounds.md", "cobol");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("table-bounds-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let text = "a subscript of E is 5, and has to be from 1 to 3";
+    let alone = format!("{text}: with NOBOUND, what is behind a table is read only with NOBOUNDOPT too (HRCDRHCDIR1I)");
+    assert!(pages.iter().all(|p| ["`Y`", &format!("`{text}`"), &format!("`{alone}`")].iter().all(|t| p.contains(t))));
+    let (_, plain) = source.split_once('\n').unwrap();
+    let nested = block_after(&pages, ["Example", "示例", "例"], 1);
+    let within = "a subscript of B is 4, and has to be from 1 to 3";
+    assert!(nested.contains("b(1 i)") && pages.iter().all(|p| p.contains("`b(2 i)`") && p.contains(&format!("`{within}`"))));
+    let cases = [
+        ("both", source.clone(), "Y", text),
+        ("plain", plain.to_string(), "", text),
+        ("alone", source.replace(" NOBOUNDOPT", ""), "", &alone),
+        ("nested", nested.clone(), "4", within),
+        ("nested-out", nested.replace("b(1 i)", "b(2 i)"), "", within),
+    ];
+    for (name, source, shows, told) in cases {
+        let all = in_the_ways(&work.join(name), "bounds.cbl", &source, &["--dialect", "MF"], &[]);
+        let java = all.len() - 1;
+        for (i, (o, _)) in all.iter().enumerate() {
+            // Java has a message of its own.
+            let (shows, told) = if i == java { ("", "") } else { (shows, told) };
+            let is_right = String::from_utf8_lossy(&o.stdout).trim_end() == shows && o.status.success() != shows.is_empty();
+            assert!(is_right && (o.status.success() || String::from_utf8_lossy(&o.stderr).contains(told)), "{name}, way {i}: {}", shown(o));
+        }
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
 /// `docs/using/initialize-depending.md`: INITIALIZE of a group with OCCURS DEPENDING ON by the dialect and its version, what is refused,
 /// and what it says to write (HRLHLHPDF90B; lrpdf9 of Net Express 3.1; Enterprise COBOL 6.4 Language Reference, p. 351; X3.23-1985 VI-91).
 #[test]
