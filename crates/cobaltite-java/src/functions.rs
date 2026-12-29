@@ -25,6 +25,15 @@ const SIZE_OF_SHOWN: usize = 128;
 /// How many NUMVAL-F takes for GnuCOBOL and Micro Focus.
 const DIGITS_OF_NUMVAL_F: usize = 38;
 
+/// The operator of Java.
+fn sign_of(operator: BitOperator) -> char {
+    match operator {
+        BitOperator::And => '&',
+        BitOperator::Or => '|',
+        BitOperator::ExclusiveOr => '^',
+    }
+}
+
 impl Translator<'_> {
     /// A function which gives characters.
     pub fn text_function(&mut self, call: &TextCall) -> Result<Text> {
@@ -81,6 +90,24 @@ impl Translator<'_> {
                 };
                 return self.with_part(call, Text { code: format!("Cobol.strip({full})"), full, size, is_constant: false, varies: text.varies });
             }
+            // [MF] Characters 0 and 1, which have no spaces at the end.
+            (TextFunction::Boolean(operator), all) => {
+                let texts = self.all_texts(all)?;
+                let size = texts.iter().map(|t| t.size).max().unwrap_or(0);
+                let full = format!("Cobol.booleans('{}', {}, {})", sign_of(operator), texts[0].full, texts[1].full);
+                return self.with_part(call, Text { code: full.clone(), full, size, is_constant: false, varies: texts.iter().any(|t| t.varies) });
+            }
+            (TextFunction::BooleanOfInteger { zero }, _) => {
+                let (value, length) = (self.number(&call.numbers[0])?, self.number(&call.numbers[1])?);
+                let known = if let Expression::Number(n) = &call.numbers[1] { n.to_integer() } else { None };
+                let refused = match zero {
+                    true => "null".into(),
+                    false => crate::encoded::quoted_text(&cobaltite_runtime::calls::boolean_of_zero_text(&self.ir.unspecified)),
+                };
+                let full = format!("Cobol.booleanOfInteger({}, {}, {refused})", value.big(), length.big());
+                let size = known.unwrap_or(cobaltite_runtime::calls::MOST_POSITIONS) as usize;
+                return self.with_part(call, Text { code: full.clone(), full, size, is_constant: false, varies: known.is_none() });
+            }
             (TextFunction::Formatted(_), _) => return self.no("a function which formats a date or a time"),
             (TextFunction::Maximum | TextFunction::Minimum, _) if call.is_national => return self.no("FUNCTION MAX or MIN of national characters"),
             (TextFunction::Maximum | TextFunction::Minimum, all) => {
@@ -130,6 +157,8 @@ impl Translator<'_> {
             | TextFunction::Bits
             | TextFunction::OfHexadecimal
             | TextFunction::OfBits
+            | TextFunction::Boolean(_)
+            | TextFunction::BooleanOfInteger { .. }
             | TextFunction::Formatted(_)
             | TextFunction::Maximum
             | TextFunction::Minimum
@@ -311,6 +340,12 @@ impl Translator<'_> {
             }
             NumberFunction::NumvalFloat { .. } => return self.no("FUNCTION NUMVAL-F"),
             NumberFunction::NumvalFloatError { .. } => return self.no("FUNCTION TEST-NUMVAL-F"),
+            // [MF] More than 63 positions are no long.
+            NumberFunction::OfBoolean => {
+                let max = 1u128.checked_shl(text.size as u32).map_or(u128::MAX, |n| n - 1);
+                let (method, kind) = if text.size < 64 { ("integerOfBoolean", Type::Long) } else { ("bigOfBoolean", Type::Big) };
+                Num::new(format!("Cobol.{method}({})", text.full), PRIMARY, kind, max, 0, false)
+            }
             NumberFunction::StoredLength => return self.no("FUNCTION STORED-CHAR-LENGTH"),
             NumberFunction::IntegerOfFormatted(_) | NumberFunction::SecondsOfFormatted(_) | NumberFunction::FormattedError(_) => {
                 return self.no("a function which reads a formatted date or time");
@@ -416,11 +451,7 @@ impl Translator<'_> {
                 let second = &all[1];
                 let room = all.get(2).map(|room| room.whole);
                 let max = operator.largest(first.whole, second.whole).min(room.unwrap_or(u128::MAX));
-                let sign = match operator {
-                    BitOperator::And => '&',
-                    BitOperator::Or => '|',
-                    BitOperator::ExclusiveOr => '^',
-                };
+                let sign = sign_of(operator);
                 let is_plain = |n: &Num| n.kind < Type::Big && n.scale == 0 && !n.can_be_negative;
                 if room.is_none() && is_plain(&first) && is_plain(second) {
                     let code = format!("({} {sign} {})", first.at(ADDITIVE), second.at(ADDITIVE));

@@ -345,6 +345,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UDT063` | `unspecified.data.empty-control-literal-mf` | unknown | MF | refuse |
 | `UDT064` | `unspecified.data.octal-literal-mf` | unknown | MF | refuse |
 | `UDT065` | `unspecified.data.static-in-copies-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT070` | `unspecified.data.boolean-operand-lengths-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT071` | `unspecified.data.boolean-of-zero-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -854,6 +856,13 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Refused by default before anything runs, at the item. `measured` refuses, as no source may be measured for MF.
   - `unguaranteed` lets each object or call keep its copy, as without the word, with a warning.
   - What to write instead: [the user guide](using/methods.md#static-on-an-item).
+- `UDT070` (MF): what `B-AND`, `B-OR`, `B-XOR` and `B-EXOR` give for boolean operands of different lengths. The page of `COMPUTE` tells only how long the result is (HRLHLHPDF809) ([evidence](evidence/micro-focus.md#mf-boolean-expressions)).
+  - An operand whose length is known at run time only, as `BOOLEAN-OF-INTEGER` with an item as argument-2, counts as one of another length.
+  - Refused by default before the program runs. `measured` refuses, as no source may be measured for MF.
+  - `unguaranteed` fills the shorter operand with zeros on the right, as in ISO/IEC 1989 (FCD of 2001, page 127; FCD of 2010, page 141), with a warning.
+- `UDT071` (MF): whether argument-1 of `BOOLEAN-OF-INTEGER` can be 0. The page has "a positive integer" for it, and "a positive nonzero integer" for argument-2 (HRLHLHPDF910) ([evidence](evidence/micro-focus.md#mf-boolean-expressions)).
+  - Refused by default: a literal before the program runs, an item when it is 0. `measured` refuses, as no source may be measured for MF.
+  - `unguaranteed` gives zeros at each position, with a warning.
 - `UNC020` (MF): what `FUNCTION LENGTH` gives for a DBCS literal (`G"..."`, `N"..."` under `DBCS`) or an NCHAR literal (`N"..."` under `NCHAR`, and up to level 15 a quoted literal of DBCS characters only). The Returned Values of `LENGTH` name only an "alphanumeric literal" and a "national literal" at every level (HRLHLHPDF70O, lhpdf70o.htm), so no page settles it ([evidence](evidence/README.md#length-nchar-t0443)).
   - Refused by default. `unguaranteed` counts characters, as for an item of the same class, with a warning; `measured` refuses, as no source may be measured for MF. Test `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`.
 - `UMQ001`: the IBM MQ developer queue manager is an allowed source, but nothing is measured yet, so `measured` still refuses.
@@ -1560,7 +1569,7 @@ The three must do the same at every level.
 |---|---|---|---|
 | `URR` | 54 | 5 undefined, 9 unspecified, 40 unknown | GC values for `ISO1985` only |
 | `UAR` | 18 | 4 undefined, 14 unknown | none |
-| `UDT` | 64 | 6 undefined, 58 unknown | 3 GnuCOBOL |
+| `UDT` | 66 | 6 undefined, 60 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
 | `UFI` | 49 | 7 undefined, 42 unknown | 1 GnuCOBOL |
 | `UCA` | 35 | 5 undefined, 1 unspecified, 29 unknown | none |

@@ -234,5 +234,29 @@ values = ["ignored"]
 value = "ignored"
 why = "each object or call keeps its own copy, which the pages of the section tell without an exception; no page of Micro Focus tells whether STATIC is one"
 
+[UDT070]
+name = "unspecified.data.boolean-operand-lengths-mf"
+class = "unknown"
+scope = "MF"
+what = "what B-AND, B-OR and B-XOR give for boolean operands of different lengths"
+searched = "COMPUTE (HRLHLHPDF809) tells only how long the result is, as the largest item; the pages of the operators (HRLHLPDF603S002, HRLHLPDF603U007) tell each matched pair of bits, and different sizes only for numeric operands; docs/evidence/micro-focus.md#mf-boolean-expressions"
+values = ["zeros"]
+
+[UDT070.unguaranteed]
+value = "zeros"
+why = "the shorter operand gets zeros on the right, as in ISO/IEC 1989 (FCD of 2001, page 127; FCD of 2010, page 141); no page of Micro Focus tells it"
+
+[UDT071]
+name = "unspecified.data.boolean-of-zero-mf"
+class = "unknown"
+scope = "MF"
+what = "whether argument-1 of BOOLEAN-OF-INTEGER can be 0"
+searched = "HRLHLHPDF910 has \"a positive integer\" for argument-1 and \"a positive nonzero integer\" for argument-2, and no example; docs/evidence/micro-focus.md#mf-boolean-expressions"
+values = ["zeros"]
+
+[UDT071.unguaranteed]
+value = "zeros"
+why = "the binary value of 0 is zeros at each position; the page says nonzero for the other argument only"
+
 [retired]
 UDT011 = "proposed by the inventory (T0356) for BINARY (n) with fewer bytes than its picture needs, which is UDT046 (T0463)"

@@ -4046,3 +4046,230 @@ compute n = function test-numval-f("12345678901234567E+0") display n
 --- out
 00
 17
+=== STF-377 BOOLEAN-OF-INTEGER(5 8) moved to a bit data item: filled with zeros on the left (HRLHLHPDF910)
+--- run right compiled refused java refused
+--- edition ED 2.1 en
+01 b pic 1(8) bit.
+procedure division.
+move function boolean-of-integer(5 8) to b
+display b
+--- out
+00000101
+=== STF-378 BOOLEAN-OF-INTEGER of more bits than positions: cut on the left (HRLHLHPDF910)
+--- run right compiled right java right
+--- edition ED 2.1 en
+procedure division.
+display function boolean-of-integer(300 8)
+display function boolean-of-integer(5 2)
+--- out
+00101100
+01
+=== STF-380 BOOLEAN-OF-INTEGER of an item which is 0: no page tells whether 0 is positive there (HRLHLHPDF910)
+--- run right compiled right java right
+--- edition ED 2.1 en
+01 n pic 9(4) value 0.
+procedure division.
+display "A"
+display function boolean-of-integer(n 8)
+--- out
+A
+--- told
+UDT071
+--- unguaranteed UDT071
+A
+00000000
+=== STF-381 BOOLEAN-OF-INTEGER of an item below 0 (HRLHLHPDF910)
+--- run right compiled right java right
+--- edition ED 2.1 en
+01 n pic s9(4) value -5.
+procedure division.
+display "A"
+display function boolean-of-integer(n 8)
+--- out
+A
+--- told
+argument-1 of BOOLEAN-OF-INTEGER is -5, and has to be a positive integer (HRLHLHPDF910)
+=== STF-383 BOOLEAN-OF-INTEGER whose argument-2 is an item: of 8 and of 4 positions, moved to 8, with zeros on the right (HRLHLHPDF910 HRLHLHPDFA02)
+--- run right compiled refused java refused
+--- edition ED 2.1 en
+01 n pic 9(4) value 8.
+01 b pic 1(8) bit.
+procedure division.
+move function boolean-of-integer(5 n) to b
+display b
+move 4 to n
+move function boolean-of-integer(5 n) to b
+display b
+--- out
+00000101
+01010000
+=== STF-384 INTEGER-OF-BOOLEAN of a literal (HRLHLHPDF911)
+--- run right compiled right java right
+--- edition ED 2.1 en
+$set binlit"boolean"
+01 r pic 9(4).
+procedure division.
+compute r = function integer-of-boolean(b"00000101")
+display r
+--- out
+0005
+=== STF-385 INTEGER-OF-BOOLEAN of 63 and of 64 positions: no sign (HRLHLHPDF911 HRLHLHPDF40G)
+--- run right compiled right java right
+--- edition ED 2.1 en
+$set binlit"boolean"
+01 r pic 9(20).
+procedure division.
+compute r = function integer-of-boolean(function boolean-of-integer(9223372036854775807 63))
+display r
+compute r = function integer-of-boolean(b"1111111111111111111111111111111111111111111111111111111111111111")
+display r
+--- out
+09223372036854775807
+18446744073709551615
+=== STF-387 INTEGER-OF-BOOLEAN of BOOLEAN-OF-INTEGER, whose argument-2 is a literal (HRLHLHPDF910 HRLHLHPDF911)
+--- run right compiled right java right
+--- edition ED 2.1 en
+01 r pic 9(4).
+procedure division.
+compute r = function integer-of-boolean(function boolean-of-integer(5 8))
+display r
+--- out
+0005
+=== STF-388 BOOLEAN-OF-INTEGER whose argument-2 is an item with 0 (HRLHLHPDF910)
+--- run right compiled right java right
+--- edition ED 2.1 en
+01 n pic 9(4) value 0.
+procedure division.
+display "A"
+display function boolean-of-integer(5 n)
+--- out
+A
+--- told
+argument-2 of BOOLEAN-OF-INTEGER is 0, and has to be a positive nonzero integer (HRLHLHPDF910)
+=== STF-389 BOOLEAN-OF-INTEGER whose argument-2 is an item with 65: a boolean item has 64 positions at most (HRLHLHPDF910 HRLHLHPDF40G)
+--- run right compiled right java right
+--- edition ED 2.1 en
+01 n pic 9(4) value 65.
+procedure division.
+display "A"
+display function boolean-of-integer(5 n)
+--- out
+A
+--- told
+argument-2 of BOOLEAN-OF-INTEGER is 65, and a boolean item has 64 positions at most (HRLHLHPDF40G)
+=== STF-390 B-AND, B-OR, B-XOR, B-EXOR and B-NOT of boolean literals, position by position (HRLHLHPDF809 HRLHLHPDF911)
+--- run right compiled right java right
+--- edition ED 2.1 en
+$set binlit"boolean"
+01 r pic 9(4).
+procedure division.
+compute r = function integer-of-boolean(b"1100" b-and b"1010")
+display r
+compute r = function integer-of-boolean(b"1100" b-or b"1010")
+display r
+compute r = function integer-of-boolean(b"1100" b-xor b"1010")
+display r
+compute r = function integer-of-boolean(b"1100" b-exor b"1010")
+display r
+compute r = function integer-of-boolean(b-not b"1100")
+display r
+--- out
+0008
+0014
+0006
+0006
+0003
+=== STF-391 The order of the boolean operators: B-NOT, B-AND, B-XOR, B-OR, and parentheses first (HRLHLPDF603U007)
+--- run right compiled right java right
+$set binlit"boolean"
+01 r pic 9(4).
+procedure division.
+compute r = function integer-of-boolean(b"1100" b-or b"1010" b-and b"0110")
+display r
+compute r = function integer-of-boolean((b"1100" b-or b"1010") b-and b"0110")
+display r
+compute r = function integer-of-boolean(b"1100" b-or b"1010" b-xor b"1110")
+display r
+compute r = function integer-of-boolean(b"1100" b-xor b"1010" b-and b"0110")
+display r
+compute r = function integer-of-boolean(b-not b"1100" b-and b"1010")
+display r
+compute r = function integer-of-boolean(b-not (b"1100" b-and b"1010"))
+display r
+--- out
+0014
+0006
+0012
+0014
+0002
+0007
+=== STF-392 ALL with a boolean literal and ZERO in an expression: as long as the other operand (HRLHLHPDF809)
+--- run right compiled right java right
+--- edition ED 2.1 en
+$set binlit"boolean"
+01 r pic 9(4).
+procedure division.
+compute r = function integer-of-boolean(b"110011" b-and all b"10")
+display r
+compute r = function integer-of-boolean(b"110011" b-or zero)
+display r
+compute r = function integer-of-boolean(b-not zero b-xor b"0101")
+display r
+--- out
+0034
+0051
+0010
+=== STF-393 A boolean expression with operands of different lengths: no page tells it (HRLHLHPDF809)
+--- run right compiled right java right
+--- edition ED 2.1 en
+$set binlit"boolean"
+01 r pic 9(4).
+procedure division.
+compute r = function integer-of-boolean(b"11" b-or b"0001")
+display r
+--- told
+UDT070
+--- unguaranteed UDT070
+0013
+=== STF-394 A boolean expression of one position as a condition, and with EVALUATE TRUE (HRLHLHPDF903)
+--- run right compiled right java right
+--- edition ED 2.1 en
+$set binlit"boolean"
+01 n pic 9(4) value 1.
+procedure division.
+if function boolean-of-integer(n 1) b-and b"1" display "A" end-if
+if b-not b"1" display "B" else display "C" end-if
+if not b"1" b-xor b"1" and n = 1 display "D" end-if
+evaluate true
+when b"1" b-xor b"1" display "E"
+when function boolean-of-integer(n 1) display "F"
+end-evaluate
+--- out
+A
+C
+D
+F
+=== STF-395 EVALUATE with a bitwise operator of numbers in the subject and in the object (HRLHLHPDF903 HRLHLPDF603S002)
+--- run right compiled right java right
+01 n pic 9(4) comp-5 value 5.
+procedure division.
+evaluate n
+when n b-and 4 display "A"
+when n b-or 1 display "B"
+end-evaluate
+evaluate n b-and 4
+when 4 display "C"
+end-evaluate
+--- out
+B
+C
+=== STF-396 INTEGER-OF-BOOLEAN of a literal of 65 positions: a boolean item has 64 at most (HRLHLHPDF911 HRLHLHPDF40G)
+--- run right compiled right java right
+--- edition ED 2.1 en
+$set binlit"boolean"
+01 r pic 9(20).
+procedure division.
+compute r = function integer-of-boolean(b"11111111111111111111111111111111111111111111111111111111111111111")
+display r
+--- told
+has 65 positions, and a boolean item has 64 at most (HRLHLHPDF40G)

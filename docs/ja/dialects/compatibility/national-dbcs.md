@@ -210,15 +210,16 @@ Micro Focus でも同じく、`syntax` にある `MFLEVEL` のレベル（`synta
 
 - Net Express 3.0、3.1、4.0、Server Express 2.0、Visual COBOL と Enterprise Developer の 3.0 と 4.0（レベル 11 から 19）は同じ 56 の関数を持ちます（`lrpdf7.htm`、`HRLHLHPDF795`）。
 - 2.2 Update 2 と 2.3（レベル 18）は、UTF-8 テキストの英字または英数字の引数に対する `ULENGTH`、`UPOS`、`USUBSTR`、`USUPPLEMENTARY`、`UVALID`、`UWIDTH` を加えます（ED22U2 の ULENGTH、GUID-B1074B5A。ED21、ED22、ED22U1 では 404）。その表 HRLHLHPDF795 には載っていませんが、ページはあるので、3.0 から 5.0（19、20）にもあります。6.0 は国別と UTF-8 の引数を加えます（GUID-60E2DD1E）。まだ実行しないものとして、このページを挙げて拒否します（[evidence.md](../../evidence/micro-focus.md#mf-pic-u)）。レベル 18 未満では、そのレベルにない関数として拒否します。
-- 6.0（21）は `BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`HEX-OF`、`HEX-TO-CHAR`、`NUMVAL-F`、`TEST-NUMVAL`、`TEST-NUMVAL-C`、`TEST-NUMVAL-F`、`TRIM`、およびページはあるが表に行のない `BOOLEAN-OF-INTEGER` と `INTEGER-OF-BOOLEAN` を加えます。
+- 6.0（21）は `BIT-OF`、`BIT-TO-CHAR`、`BYTE-LENGTH`、`HEX-OF`、`HEX-TO-CHAR`、`NUMVAL-F`、`TEST-NUMVAL`、`TEST-NUMVAL-C`、`TEST-NUMVAL-F`、`TRIM` を加えます。
 - 同じレベルの 7.0 は `TEST-DATE-YYYYMMDD` と `TEST-DAY-YYYYDDD` を加えます。
 - 8.0（22）は `COMBINED-DATETIME`、五つの `FORMATTED-` 関数、`INTEGER-OF-FORMATTED-DATE`、`SECONDS-FROM-FORMATTED-TIME`、`SECONDS-PAST-MIDNIGHT`、`TEST-FORMATTED-DATETIME`、`UUID4` を加えます。
 - 9.0 は `CONTENT-OF` を加えますが、これは 10.0 と 11.0 のマニュアルにはなく、12.0 のものにはまたあります。
 - Visual COBOL と Enterprise Developer の 2.1 から 2.3（レベル 16 から 18）も同じ 56 を持ちます（amc.rocketsoftware.co.jp の ED21、ED22、ED22U1、ED22U2、ED23 の HRLHLHPDF795）。Net Express 5.0、5.0 WS3、5.1 WS1 と Server Express 5.1（レベル 12。目次 `lhtocc.htm` と `lrtocc.htm` の「... Function」の項目）も同じです。
 - Visual COBOL 12.0 はレベル 24 で（その Directives の `LANGLEVEL` の「11.0 or later」）、その 87 の関数（「Definitions of Functions」の下の「The ... Function」のトピック）は 8.0 のものと同じで、`CONTENT-OF` も含みます。
-- レベル 13 から 15（Net Express 5.1 WS2 から 6.0 SP1、Visual COBOL R1、HRCDRHCDIR4E）は、関数の一覧が見つからないため、前後のレベルがともに持つ 56 の関数を持つとみなします。レベル 12 より後に加わった関数（たとえば `TRIM`）は、これらのレベルでは、ないものとしてではなく、あるかどうか分からないものとして拒否されます。
-  - アーカイブで切れた Studio Enterprise Edition 6.0 SP1 for UNIX のヘルプはこれと合います：そのディレクトリは Enterprise Developer 2.1 と同じコードの 56 の関数ページを挙げ、まだ完全な 23 ページ（ABS から INTEGER-PART）の名前も同じです。関数の表（`HRLHLHPDF795`）は失われ、MFLEVEL のページはレベル 12 までしか挙げません。
-  - 調査の記録：[evidence.md](../../evidence/micro-focus.md#mf-functions-13-15)。
+- Net Express 6.0（14）以降はすべて `BOOLEAN-OF-INTEGER` と `INTEGER-OF-BOOLEAN` を持ちます（REUZE Developer 6.0d の `lhpdf910` と `lhpdf911`、HRLHLHPDF910、HRLHLHPDF911）。ページはありますが、表に行はありません。どちらも実行します。ブール値を使える箇所は、[ビット項目](README.md)の注にあります。
+- レベル 13 から 15（Net Express 5.1 WS2 から 6.0 SP1、Visual COBOL R1、HRCDRHCDIR4E）は、レベル 12 と 16 の 56 の関数を持ち、レベル 18 以降の関数は持ちません。`TRIM` は、これらのレベルでは、そのレベルにない関数として拒否されます。
+  - レベル 13 が二つのブール関数を持つかどうかを述べる本はないため、そのレベルではその理由で拒否します。
+  - 根拠：[evidence.md](../../evidence/micro-focus.md#mf-functions-13-15)。
 - Object COBOL 4.1（レベル 10、そのデフォルト）は 56 のうち `YEAR-TO-YYYY`、`DATE-TO-YYYYMMDD`、`DAY-TO-YYYYDDD` を除く 53 を持ちます（`lrpdf7.htm` の 11.9 節）。レベル 10 は、レベルがその製品すべての関数を持つので、Object COBOL 4.1 の 53 を持ちます。
 - レベル 9（COBOL 3.1、COBOL Workbench 3.1）も 1989 年の Addendum の 42 を持ち、残りの 11 はレベル 9 では拒否されます（後述）。
 - レベル 7 と 8 は 1989 年の Addendum の 42 の関数を持ち、残りの 11 は拒否されます：Microsoft COBOL 4.5（レベル 7、「MF(7)」）はそれらを完全にサポートし（最初のディスクの README.DOC、「Intrinsic Functions」）、デフォルトが `MF "8"` である Microsoft COBOL 5.0 のヘルプ（cobol2.hlp のトピック MF）はこの 42 を挙げます（cobol1.hlp のトピック「Intrinsic Functions」）。

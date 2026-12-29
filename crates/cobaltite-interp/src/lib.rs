@@ -2367,11 +2367,15 @@ impl<'a> Machine<'a> {
         statements::reference_part(start, length, all, part.width, part.may_be_empty, name).map_err(Problem::Text)
     }
 
-    /// The bytes of an operand as they are. `length` is for figurative
+    /// The bytes of an operand as they are, and of a bit data item its characters 0 and 1. `length` is for figurative
     /// constants.
     fn characters(&self, operand: &Operand, length: usize) -> Result1<Vec<u8>> {
         Ok(match operand {
-            Operand::Item(p) => self.memory[self.range(p)?].to_vec(),
+            Operand::Item(p) => {
+                let bytes = &self.memory[self.range(p)?];
+                // "Each bit or character has a value of 0 or 1" (HRLHLHPDF40G).
+                if let Kind::Bits(bits) = &*p.kind { bits.characters(bytes) } else { bytes.to_vec() }
+            }
             Operand::Text(t) | Operand::National(t) => t.clone(),
             Operand::Function(_) => match self.settled(operand)? {
                 Some(Operand::Text(t) | Operand::National(t)) => t,

@@ -486,13 +486,16 @@ GnuCOBOL 是自由软件，可以与之比较，也可以使用其选项 `-std=i
   - `MOVE`，包括 `CORRESPONDING`：在布尔项和字母数字项之间，以及到字母数字编辑项（HRLHLHPDFA02），从第一位开始（HHPTCHPTIP05），并补零（HRLHLHPDFA02），因此补在右边；字母数字项中有 `0` 和 `1` 以外的字符时，程序停止；
   - 关系条件，只有等于和不等于（HHPTCHPTIP05），与另一个位数据项、布尔字面量、`ZERO` 或带布尔字面量的 `ALL` 比较（HRLHLHPDF60A）；
   - `INITIALIZE`，包括 `REPLACING BOOLEAN`（HRLHLHPDF90B）；
-  - `DISPLAY`，每一位显示一个字符 `0` 或 `1`（HRLHLHPDF80D）。
-- 没有页面说明、因此在程序执行之前拒绝的：比较中长度不同的操作数（[UDT055](../../unspecified-behaviour.md#已登记的点)）、位数据项与字母数字组一起使用（[UDT056](../../unspecified-behaviour.md#已登记的点)）以及 `INIT-BY-TYPE`（[UDT057](../../unspecified-behaviour.md#已登记的点)）。
+  - `DISPLAY`，每一位显示一个字符 `0` 或 `1`（HRLHLHPDF80D）；
+  - `COMPUTE`、比较和条件中带 `B-AND`、`B-OR`、`B-XOR`、`B-EXOR` 和 `B-NOT` 的布尔表达式（HRLHLHPDF809、HRLHLPDF603S002、HRLHLPDF603U007）；
+  - 把一位的数据项或表达式作为条件，`1` 为真（HHPTCHPTIP05），以及主体和对象为布尔值的 `EVALUATE`，不带 `THRU`（HRLHLHPDF903）；
+  - 在以上各处的 `BOOLEAN-OF-INTEGER`（HRLHLHPDF910），以及 `INTEGER-OF-BOOLEAN`（HRLHLHPDF911）。
+- 没有页面说明、因此在程序执行之前拒绝的：比较中（[UDT055](../../unspecified-behaviour.md#已登记的点)）和布尔表达式中（[UDT070](../../unspecified-behaviour.md#已登记的点)）长度不同的操作数、0 的 `BOOLEAN-OF-INTEGER`（[UDT071](../../unspecified-behaviour.md#已登记的点)；数据项在其值为 0 时拒绝）、位数据项与字母数字组一起使用（[UDT056](../../unspecified-behaviour.md#已登记的点)）以及 `INIT-BY-TYPE`（[UDT057](../../unspecified-behaviour.md#已登记的点)）。
 - 布尔数据项的已知问题（GUID-653C3E8B）不允许、因此拒绝的：引用修改、`JUSTIFIED` 和 `CHARSET"EBCDIC"`。
 - 只有 `BINLIT` 能使 `b""` 字面量成为布尔值，`PICTURE 1` 的数据项会设置它（GUID-9B910ADC，[选项](options.md)）。
 - 用一个 `MOVE` 把位数据项同时移动到组和其他数据项会被拒绝，因为只有移动到其他数据项时才转换（HRLHLHPDFA02）。
-- 尚不执行、在程序执行之前拒绝的：布尔表达式和 `COMPUTE`、把位数据项作为条件、`EVALUATE`、函数、`CALL` 及其他语句、`USAGE DISPLAY` 的 `PIC 1`，以及各次出现不从字节开始的表。
-- `java` 和 `compile` 拒绝含有这类数据项的程序："… has USAGE BIT (HRLHLHPDF40Q)"。
+- 尚不执行、在程序执行之前拒绝的：其他函数、`CALL` 及其他语句、`USAGE DISPLAY` 的 `PIC 1`，以及各次出现不从字节开始的表。
+- `java` 和 `compile` 拒绝含有这类数据项的程序："… has USAGE BIT (HRLHLHPDF40Q)"。不含这类数据项的布尔表达式和那两个函数在那里也能执行。
 - 测试：`crates/cobaltite-semantics/tests/model.rs` 的 `micro_focus_bit_items_hhpfchperf1k_hrlhlhpdf40v` 和 `crates/cobaltite-interp/tests/micro_focus_bits.rs`。依据：[micro-focus.md](../../evidence/micro-focus.md#mf-bit-items)。
 
 ### 与方言无关的内容

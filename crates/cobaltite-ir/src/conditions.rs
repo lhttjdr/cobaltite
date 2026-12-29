@@ -163,14 +163,24 @@ impl Lowerer<'_> {
                 }
                 match self.condition_name(&name) {
                     Some(i) => out.push(Item::Condition(self.observed(self.named_condition(&name, i)?, &name))),
-                    None if self.bits_place(&name)?.is_some() => {
-                        return error(node, format!(
-                            "not supported: the bit data item {} as a boolean condition (HHPTCHPTIP05), which Cobaltite does not execute yet",
-                            text_of(node)
-                        ))
-                    }
-                    None => return error(node, format!("{} is not a condition", text_of(node))),
+                    // [MF] A bit data item of one position (HHPTCHPTIP05).
+                    None => match self.bit_value(&name)? {
+                        Some(value) => {
+                            let c = self.written_boolean_condition(node, &value)?;
+                            out.push(Item::Condition(self.observed(c, &name)));
+                        }
+                        None => return error(node, format!("{} is not a condition", text_of(node))),
+                    },
                 }
+            }
+            // [MF] A boolean expression of one position.
+            "booleanCondition" => {
+                let e = only(node)?;
+                let c = match self.boolean_operand(&e)? {
+                    Some(value) => self.written_boolean_condition(node, &value)?,
+                    None => return error(node, format!("{} is not a condition, as its operands are not boolean (HRLHLHPDF903)", upper(node))),
+                };
+                out.push(Item::Condition(self.observed(c, node)));
             }
             "omittedArgumentCondition" => out.push(Item::Condition(self.observed(self.omitted(node)?, node))),
             "instanceCondition" => out.push(Item::Condition(self.observed(self.instance_condition(node)?, node))),
@@ -633,7 +643,7 @@ impl Lowerer<'_> {
     /// rule 6a and general rule 1c), so it is checked as [`Self::parenthesized_operand`] does. Its value: that of the
     /// arithmetic expression if the name is numeric, else that of the name where the parentheses are taken away.
     /// `None` if `node` is no such name; a condition in parentheses stays one.
-    fn parenthesized_name(&self, node: &Rc<Tree>) -> Option<Result<Value>> {
+    fn parenthesized_name(&self, node: &Rc<Tree>) -> Option<Result<(Value, DbcsLiteral)>> {
         let written = match nodes(node).as_slice() {
             [n] if node.is_node_named("condition") => n.clone(),
             _ => node.clone(),
@@ -647,15 +657,27 @@ impl Lowerer<'_> {
         }
         let name = only(&inner).ok().filter(|_| self.is_value(&inner))?;
         Some(match self.parenthesized_is_numeric(&written, &name) {
-            Ok(true) => self.raw(&name).map(Value::Expression),
-            Ok(false) => self.value(&name),
+            Ok(true) => self.raw(&name).map(|e| (Value::Expression(e), DbcsLiteral::No)),
+            Ok(false) => self.named_value(&name),
             Err(e) => Err(e),
         })
+    }
+
+    /// The value of a name which is no condition; [MF] also a bit data item.
+    fn named_value(&self, name: &Rc<Tree>) -> Result<(Value, DbcsLiteral)> {
+        match self.bit_value(name)? {
+            Some((operand, literal)) => Ok((Value::Operand(operand), literal)),
+            None => Ok((self.value(name)?, DbcsLiteral::No)),
+        }
     }
 
     /// Whether the identifier `atom`, written in parentheses at `node`, is numeric; if it is not, whether the dialect (or
     /// the policy, for Micro Focus) takes it as without the parentheses (`false`), else the refusal with its pages.
     fn parenthesized_is_numeric(&self, node: &Rc<Tree>, atom: &Rc<Tree>) -> Result<bool> {
+        // [MF] Parentheses are those of a boolean expression too (HRLHLPDF603U007).
+        if self.bit_value(atom)?.is_some() {
+            return Ok(false);
+        }
         let numeric = match self.value(atom)? {
             Value::Operand(Operand::Item(p)) => matches!(&*p.kind, Kind::Number(_) | Kind::Floating(_)),
             Value::Operand(Operand::Figurative(f)) => matches!(f, Figurative::Zero),
@@ -704,18 +726,22 @@ impl Lowerer<'_> {
     pub fn subject(&self, node: &Rc<Tree>) -> Result<Subject> {
         let inner = only(node)?;
         if !inner.is_node_named("condition") {
-            let (value, is_dbcs) = self.value_or_dbcs_literal(&self.parenthesized_operand(&inner)?)?;
+            let (value, is_dbcs) = self.relation_operand(&self.parenthesized_operand(&inner)?)?;
             return Ok(Subject::Value(value, is_dbcs));
         }
         // `(X)` of a name X which is no condition.
         if let Some(value) = self.parenthesized_name(&inner) {
-            return Ok(Subject::Value(value?, DbcsLiteral::No));
+            let (value, is_dbcs) = value?;
+            return Ok(Subject::Value(value, is_dbcs));
         }
         match nodes(&inner).as_slice() {
             [n] if n.is_node_named("true") => Ok(Subject::Truth(true)),
             [n] if n.is_node_named("false") => Ok(Subject::Truth(false)),
             // Any name is taken for that of a condition.
-            [n] if self.is_value(n) => Ok(Subject::Value(self.value(&only(n)?)?, DbcsLiteral::No)),
+            [n] if self.is_value(n) => {
+                let (value, is_dbcs) = self.named_value(&only(n)?)?;
+                Ok(Subject::Value(value, is_dbcs))
+            }
             _ => Ok(Subject::Condition(self.condition(&inner)?)),
         }
     }
@@ -745,12 +771,12 @@ impl Lowerer<'_> {
         // An error of the comparison is told at the operand it is with, which in a range is not where the object starts.
         // An operand in parentheses is checked as in a relation condition (HRLHLHPDF903, syntax rule 6a), see
         // `parenthesized_operand`; `named` is the value of a name in parentheses, see `parenthesized_name`.
-        let compare = |relation: Relation, n: &Rc<Tree>, named: Option<Value>| {
+        let compare = |relation: Relation, n: &Rc<Tree>, named: Option<(Value, DbcsLiteral)>| {
             let whole = crate::syntax::position(node);
             let a = value()?;
             let b = match named {
-                Some(b) => (b, DbcsLiteral::No),
-                None => self.value_or_dbcs_literal(&self.parenthesized_operand(n)?)?,
+                Some(b) => b,
+                None => self.relation_operand(&self.parenthesized_operand(n)?)?,
             };
             compared_with_literals(self, a, relation, b, node).map_err(|mut e| {
                 if e.position == whole {
@@ -759,7 +785,24 @@ impl Lowerer<'_> {
                 e
             })
         };
-        let relation = |relation: Relation, n: &Rc<Tree>| compare(relation, n, None);
+        // [MF] With the subject TRUE or FALSE a boolean value of one position is a boolean condition, and it is one as the subject
+        // with the object TRUE or FALSE (HRLHLHPDF903, general rule 1).
+        let relation = |relation: Relation, n: &Rc<Tree>| {
+            if let (Subject::Truth(_), Relation::Equal | Relation::NotEqual) = (subject, relation) {
+                if let Some(value) = self.boolean_operand(n)? {
+                    let c = self.observed(self.written_boolean_condition(n, &value)?, n);
+                    return is(if relation == Relation::Equal { c } else { not(c) });
+                }
+            }
+            compare(relation, n, None)
+        };
+        let truth = |is_true: bool| match subject {
+            Subject::Value(Value::Operand(o), literal) => match self.boolean_condition(&(o.clone(), *literal)) {
+                Some(c) => Ok(if is_true { c } else { not(c) }),
+                None => is(Condition::Always(is_true)),
+            },
+            _ => is(Condition::Always(is_true)),
+        };
         let no_word = |n: &Rc<Tree>| parts(n).iter().all(|p| matches!(p, Part::Node(_)));
         // `(X)` and `NOT (X)` of a name X which is no condition, compared with a value.
         let named = |n: &Rc<Tree>| matches!(subject, Subject::Value(..)).then(|| self.parenthesized_name(n)).flatten();
@@ -773,8 +816,8 @@ impl Lowerer<'_> {
             // syntax rules 2 and 9b, general rules 1c and 2b).
             [Part::Word(w), Part::Node(n)] if w == "=" && n.is_node_named("condition") => is(self.condition(n)?),
             [Part::Node(n)] => match n.name().unwrap_or_default() {
-                "true" => is(Condition::Always(true)),
-                "false" => is(Condition::Always(false)),
+                "true" => truth(true),
+                "false" => truth(false),
                 "condition" => match nodes(n).as_slice() {
                     [c] if self.is_value(c) => relation(Relation::Equal, &only(c)?),
                     [c] if c.is_node_named("negation") && !no_word(c) && only(c).is_ok_and(|x| self.is_value(&x)) => {

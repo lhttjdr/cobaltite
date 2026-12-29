@@ -137,29 +137,26 @@ const OF_MF: &[(u8, &[&str])] = &[
     // so have Net Express 5.0, 5.0 WS3 and 5.1 WS1 and Server Express 5.1 (12; the entries "... Function"
     // of their contents, lhtocc.htm and lrtocc.htm), Visual COBOL and Enterprise Developer 2.1 and 2.2
     // (16), 2.2 Update 1 (17), 2.2 Update 2 and 2.3 (18) (HRLHLHPDF795 of ED21, ED22, ED22U1, ED22U2 and
-    // ED23 on amc.rocketsoftware.co.jp; level 18 adds the U functions, below), 3.0 and 4.0 (19). No list of the functions of levels 13 to 15
-    // (Net Express 5.1 WS2 to 6.0 SP1, Visual COBOL R1) was found: of Net Express 6.0 only the first
-    // page of the chapter (lhpdf790.htm) is here, and the help of Studio Enterprise Edition 6.0 SP1
-    // for UNIX (SEUX60SP1.chm) is cut in the Wayback Machine before its table (HRLHLHPDF795); its
-    // directory names 56 function pages with the codes of ED21, the 23 still whole (ABS to
-    // INTEGER-PART) with their names, and its MFLEVEL page (HRCDRHCDIR4E) goes up to 12 (search record
-    // in docs/evidence/micro-focus.md, mf-functions-13-15). With the same functions before and after them, they
-    // are taken to have these too; one which came after level 12 is refused there as not known
-    // (`mf_without_book`), not as one which they do not have.
+    // ED23 on amc.rocketsoftware.co.jp; level 18 adds the U functions, below), 3.0 and 4.0 (19). Levels 13 to
+    // 15 have them as well, and none of level 18 or later (docs/evidence/micro-focus.md, mf-functions-13-15).
     (11, &["DATE-TO-YYYYMMDD", "DAY-TO-YYYYDDD", "YEAR-TO-YYYY"]),
+    // Net Express 6.0 (level 14) and every later one: the two boolean functions, which have pages of their own (lhpdf910
+    // and lhpdf911 of REUZE Developer 6.0d; HRLHLHPDF910 and HRLHLHPDF911 of Enterprise Developer 2.1 and Visual COBOL
+    // 2.3 Update 2, 3.0 and 5.0) but no line in the table HRLHLHPDF795. Level 12 has no page of them, and no book of
+    // level 13 is here, see `mf_not_told`.
+    (14, OF_MF_BOOLEANS),
     // Visual COBOL and Enterprise Developer 2.2 Update 2 and 2.3 (level 18): the U functions on alphabetic and
     // alphanumeric arguments of UTF-8 text, "argument-1 must be alphabetic or alphanumeric, and must contain valid
     // UTF-8 encoded characters" (ULENGTH, GUID-B1074B5A, and its siblings of ED22U2; the page of ED21, ED22 and
     // ED22U1 answers 404). The table HRLHLHPDF795 of those books does not list them, but their pages are there; 6.0
     // (21) adds national and UTF-8 arguments (GUID-60E2DD1E). Search record: docs/evidence/micro-focus.md, mf-pic-u.
     (18, &["ULENGTH", "UPOS", "USUBSTR", "USUPPLEMENTARY", "UVALID", "UWIDTH"]),
-    // 6.0 and 7.0; BOOLEAN-OF-INTEGER and INTEGER-OF-BOOLEAN have pages (HRLHLHPDF910, 911) but
-    // no line in the table. TEST-DATE-YYYYMMDD and TEST-DAY-YYYYDDD came with 7.0.
+    // 6.0 and 7.0. TEST-DATE-YYYYMMDD and TEST-DAY-YYYYDDD came with 7.0.
     (
         21,
         &[
-            "BIT-OF", "BIT-TO-CHAR", "BOOLEAN-OF-INTEGER", "BYTE-LENGTH", "HEX-OF", "HEX-TO-CHAR", "INTEGER-OF-BOOLEAN",
-            "NUMVAL-F", "TEST-DATE-YYYYMMDD", "TEST-DAY-YYYYDDD", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F", "TRIM",
+            "BIT-OF", "BIT-TO-CHAR", "BYTE-LENGTH", "HEX-OF", "HEX-TO-CHAR", "NUMVAL-F", "TEST-DATE-YYYYMMDD",
+            "TEST-DAY-YYYYDDD", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F", "TRIM",
         ],
     ),
     // 8.0 to 11.0, and Visual COBOL 12.0, of level 24 ("11.0 or later", LANGLEVEL of its Directives),
@@ -320,15 +317,13 @@ fn other_has(functions: &Functions, name: &str) -> Option<bool> {
     if has || functions.complete { Some(has) } else { None }
 }
 
-/// Whether a level of Micro Focus is one of 13 to 15, whose books are not here: they are taken to
-/// have the 56 of levels 12 and 16, but whether they have one which came after level 12 is not known.
-fn mf_without_book(level: Option<&str>) -> Option<u32> {
-    level.and_then(cobaltite_rules::micro_focus_level).filter(|l| (13..=15).contains(l))
-}
+/// The functions of Micro Focus with items of class boolean.
+const OF_MF_BOOLEANS: &[&str] = &["BOOLEAN-OF-INTEGER", "INTEGER-OF-BOOLEAN"];
 
-/// Whether a function is one which came after level 12 of Micro Focus.
-fn mf_after_12(name: &str) -> bool {
-    OF_MF.iter().any(|(l, added)| *l > 12 && added.contains(&name))
+/// Whether no book tells if a level of Micro Focus has a function: level 13 (Net Express 5.1 WS2), whose books are not
+/// here, for the two which level 14 has and level 12 does not have.
+fn mf_not_told(level: Option<&str>, name: &str) -> bool {
+    OF_MF_BOOLEANS.contains(&name) && level.and_then(cobaltite_rules::micro_focus_level) == Some(13)
 }
 
 /// Whether a level of Micro Focus has a function, the latest without one; `None` for a level
@@ -455,16 +450,14 @@ impl Lowerer<'_> {
                 (other_has(&f, &name), of)
             }),
         };
-        if dialect == "MF" && mf_after_12(&name) {
-            if let Some(level) = mf_without_book(version) {
-                return error(
-                    node,
-                    format!(
-                        "not supported: FUNCTION {name}, as whether Micro Focus level {level} has it is not known: it came after \
-                         level 12, and the books of levels 13 to 15 are not here"
-                    ),
-                );
-            }
+        if dialect == "MF" && mf_not_told(version, &name) {
+            return error(
+                node,
+                format!(
+                    "not supported: FUNCTION {name}, as whether Micro Focus level 13 has it is not known: level 12 has no page of it, \
+                     level 14 has one (lhpdf910, lhpdf911), and no book of level 13 is here"
+                ),
+            );
         }
         // Only these have functions of the user besides the intrinsic ones.
         let of_user = matches!(dialect, "IBM" | "MF" | "GC") || (dialect == "ISO" && version != Some("1985"));
@@ -494,6 +487,12 @@ impl Lowerer<'_> {
         if matches!(name.as_str(), "ULENGTH" | "UPOS" | "USUBSTR" | "USUPPLEMENTARY" | "UVALID" | "UWIDTH") {
             let page = if dialect == "MF" { " (Micro Focus from level 18, GUID-B1074B5A)" } else { "" };
             return error(node, format!("not supported: FUNCTION {name}, a function of UTF-8 text{page}, which is not executed yet"));
+        }
+        // [MF] The functions of boolean items, see `booleans.rs`.
+        match name.as_str() {
+            "BOOLEAN-OF-INTEGER" if self.program.settings.rules.has_micro_focus_bits() => return self.boolean_of_integer(node, &arguments),
+            "INTEGER-OF-BOOLEAN" if self.program.settings.rules.has_micro_focus_bits() => return self.integer_of_boolean(node, &arguments),
+            _ => {}
         }
         let count = |n: usize| {
             if arguments.len() == n { Ok(()) } else { error(node, format!("{name} needs {n} arguments")) }
@@ -1092,7 +1091,7 @@ impl Lowerer<'_> {
     }
 
     /// An argument which has to be an integer.
-    fn integer(&self, node: &Rc<Tree>, function: &str) -> Result<Expression> {
+    pub(crate) fn integer(&self, node: &Rc<Tree>, function: &str) -> Result<Expression> {
         let mut e = self.integer_of(self.value(node)?, node)?;
         self.computed_argument(&e, node)?;
         if has_floating(&e) {

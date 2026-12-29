@@ -135,6 +135,9 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) bit_items: Vec<(Position, String)>,
     /// [MF] The bit data item or bit group whose place is being lowered as bits, see `bits.rs`; elsewhere it is refused.
     pub(crate) bits_shown: Cell<Option<ItemId>>,
+    /// [MF] Set where BOOLEAN-OF-INTEGER, which is lowered next, can be, see `booleans.rs`: whether its argument-2 has to be a
+    /// literal there. Elsewhere it is refused.
+    pub(crate) takes_boolean: Cell<Option<bool>>,
     /// [MF] The VALUE clauses of bit data items.
     pub(crate) bit_values: Vec<crate::bits::BitValue>,
     /// Those which are BY VALUE.
@@ -496,6 +499,7 @@ fn program<'a>(
         prototype_copies: Vec::new(),
         bit_items: Vec::new(),
         bits_shown: Cell::new(None),
+        takes_boolean: Cell::new(None),
         bit_values: Vec::new(),
         by_value: Vec::new(),
         returning: None,

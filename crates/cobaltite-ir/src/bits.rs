@@ -1,6 +1,7 @@
 //! [MF] Bit data items: USAGE BIT (HRLHLHPDF40Q) and bit groups (HRLHLHPDF40V), whose places are bits.
 //!
-//! They are executed in VALUE, MOVE, INITIALIZE, DISPLAY, condition-names and relation conditions with equal and not equal.
+//! They are executed in VALUE, MOVE, INITIALIZE, DISPLAY, condition-names, relation conditions with equal and not equal, and in
+//! the boolean expressions of `booleans.rs`.
 //! Only the functions here give a place as bits ([`Lowerer::bits_place`]); everywhere else [`Lowerer::kind_of`] refuses the
 //! item, so that no statement takes the bytes which have its bits for the item.
 
@@ -10,6 +11,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_runtime::{charset, move_to, Bits};
 use cobaltite_semantics::{self as sem, Category, Definition, ItemId, Target, Usage};
 
+use crate::booleans::{is_boolean_call, positions, Positions};
 use crate::lower::{source_of, Lowerer};
 use crate::national::DbcsLiteral;
 use crate::operands::{unquoted, Value};
@@ -18,6 +20,10 @@ use crate::*;
 
 /// What a VALUE clause gives an occurrence of a bit data item or bit group: its address, its bits there, and the value.
 pub(crate) type BitValue = (usize, Bits, Operand);
+
+/// Where they are executed.
+pub(crate) const EXECUTED: &str = "VALUE, MOVE, INITIALIZE, DISPLAY, COMPUTE, EVALUATE, boolean expressions, INTEGER-OF-BOOLEAN, condition-names and \
+                                   conditions with = and NOT = yet";
 
 /// INITIALIZE makes no more than so many of them.
 const MOST_MOVES: usize = 100_000;
@@ -52,8 +58,7 @@ impl Lowerer<'_> {
     pub(crate) fn bits_not_here(&self, id: ItemId) -> String {
         let what = if self.program.items[id].is_group() { "is a bit group (HRLHLHPDF40V)" } else { "has USAGE BIT (HRLHLHPDF40Q)" };
         format!(
-            "not supported: {} here, as it {what}, and Cobaltite executes bit data items only in VALUE, MOVE, INITIALIZE, DISPLAY, \
-             condition-names and relation conditions with = and NOT = yet",
+            "not supported: {} here, as it {what}, and Cobaltite executes bit data items only in {EXECUTED}",
             self.name_of_item(id)
         )
     }
@@ -171,17 +176,21 @@ impl Lowerer<'_> {
         Ok(Some(if is_all { Operand::Figurative(Figurative::All(characters)) } else { Operand::Text(characters) }))
     }
 
-    /// A bit data item, a bit group or a boolean literal, and whether it is the literal; `None` if it is something else.
+    /// A bit data item, a bit group, a boolean literal or FUNCTION BOOLEAN-OF-INTEGER, and whether it is the literal; `None` if it
+    /// is something else.
     pub(crate) fn bit_value(&self, node: &Rc<Tree>) -> Result<Option<(Operand, DbcsLiteral)>> {
         if let Some(literal) = self.boolean_literal(node)? {
             return Ok(Some((literal, DbcsLiteral::Boolean)));
         }
+        if let Some(function) = self.boolean_function(node, false)? {
+            return Ok(Some((function, DbcsLiteral::No)));
+        }
         Ok(self.bits_place(node)?.map(|p| (Operand::Item(p), DbcsLiteral::No)))
     }
 
-    /// An operand of a relation: also a bit data item or a boolean literal, or [MF] a DBCS literal.
+    /// An operand of a relation, also as a selection subject or object of EVALUATE: also a boolean value, or [MF] a DBCS literal.
     pub(crate) fn relation_operand(&self, node: &Rc<Tree>) -> Result<(Value, DbcsLiteral)> {
-        match self.bit_value(node)? {
+        match self.boolean_operand(node)? {
             Some((operand, literal)) => Ok((Value::Operand(operand), literal)),
             None => self.value_or_dbcs_literal(node),
         }
@@ -257,8 +266,7 @@ impl Lowerer<'_> {
             };
             receivers.push((place, node.clone()));
         }
-        let is_literal = self.boolean_literal(from)?.is_some();
-        self.move_bits(sent, is_literal, receivers, s)?;
+        self.move_bits(sent, self.boolean_literal(from)?.is_some(), receivers, s)?;
         Ok(true)
     }
 
@@ -271,6 +279,7 @@ impl Lowerer<'_> {
     /// It is one operation, as subscripts of what is sent are evaluated "only once, immediately before data is moved to the
     /// first of the receiving operands" (HRLHLHPDFA02), and a receiver can change them, or what is sent.
     pub(crate) fn move_bits(&mut self, from: Operand, is_literal: bool, to: Vec<(Place, Rc<Tree>)>, s: &Rc<Tree>) -> Result<()> {
+        let is_literal = is_literal || is_boolean_call(&from);
         let has_bits = |p: &Place| matches!(&*p.kind, Kind::Bits(_));
         let as_bytes = |p: Place| Place { kind: Rc::new(Kind::Text), ..p };
         if !is_literal && !matches!(&from, Operand::Item(p) if has_bits(p)) {
@@ -305,7 +314,7 @@ impl Lowerer<'_> {
                     self.has_whole_bytes(p, &node, "a MOVE of it to a group")?;
                     groups.push(place);
                 }
-                _ if self.is_group_of(&place) => return self.bits_with_group("a boolean literal", &node, "a MOVE of it to a group"),
+                _ if self.is_group_of(&place) => return self.bits_with_group(if is_boolean_call(&from) { "a boolean value" } else { "a boolean literal" }, &node, "a MOVE of it to a group"),
                 _ => {
                     let is_alphanumeric = matches!(&*place.kind, Kind::Text | Kind::RightText | Kind::Edited(_)) && place.kind.numeric_editing().is_none();
                     if !is_alphanumeric || self.is_alphabetic(&place) {
@@ -338,6 +347,7 @@ impl Lowerer<'_> {
             Operand::Item(p) if matches!(&*p.kind, Kind::Text | Kind::RightText) && !self.is_alphabetic(p) => Ok(()),
             Operand::Text(t) | Operand::Figurative(Figurative::All(t)) if are_boolean(t) => Ok(()),
             Operand::Figurative(Figurative::Zero) => Ok(()),
+            o if is_boolean_call(o) => Ok(()),
             Operand::Text(_) => error(node, format!("only the characters 0 and 1 can be moved to {name}, a bit data item (HRLHLHPDFA02)")),
             Operand::Function(_) => error(node, format!("not supported: moving what a function gives to {name}, a bit data item")),
             _ => error(
@@ -391,7 +401,11 @@ impl Lowerer<'_> {
     /// the same usage (HRLHLHPDF60A), so the other is a bit data item, a boolean literal, or a figurative constant of boolean
     /// characters. `None` if neither operand is one of the two.
     pub(crate) fn compared_bits(&self, a: &(Value, DbcsLiteral), relation: Relation, b: &(Value, DbcsLiteral), node: &Tree) -> Result<Option<Condition>> {
-        let is_bit_item = |v: &(Value, DbcsLiteral)| matches!(&v.0, Value::Operand(Operand::Item(p)) if matches!(&*p.kind, Kind::Bits(_)));
+        let is_bit_item = |v: &(Value, DbcsLiteral)| match &v.0 {
+            Value::Operand(Operand::Item(p)) => matches!(&*p.kind, Kind::Bits(_)),
+            Value::Operand(o) => is_boolean_call(o),
+            _ => false,
+        };
         let is_literal = |v: &(Value, DbcsLiteral)| v.1 == DbcsLiteral::Boolean;
         if ![a, b].iter().any(|v| is_bit_item(v) || is_literal(v)) {
             return Ok(None);
@@ -404,21 +418,15 @@ impl Lowerer<'_> {
                 if self.is_group_of(group) {
                     let name = match &other.0 {
                         Value::Operand(Operand::Item(p)) => p.name.as_str(),
+                        Value::Operand(o) if is_boolean_call(o) => "a boolean value",
                         _ => "a boolean literal",
                     };
                     return self.bits_with_group(name, node, &format!("comparing it with {}", group.name));
                 }
             }
         }
-        // How many positions it has; none for a figurative constant.
         let positions = |v: &(Value, DbcsLiteral)| match &v.0 {
-            Value::Operand(Operand::Item(p)) => match &*p.kind {
-                Kind::Bits(b) => Some(Some(usize::from(b.length))),
-                _ => None,
-            },
-            Value::Operand(Operand::Text(t)) if is_literal(v) => Some(Some(t.len())),
-            Value::Operand(Operand::Figurative(Figurative::All(_))) if is_literal(v) => Some(None),
-            Value::Operand(Operand::Figurative(Figurative::Zero)) => Some(None),
+            Value::Operand(o) => positions(o, is_literal(v)),
             _ => None,
         };
         let (Some(first), Some(second), true) = (positions(a), positions(b), is_bit_item(a) || is_bit_item(b)) else {
@@ -428,18 +436,17 @@ impl Lowerer<'_> {
                  the same usage (HRLHLHPDF60A), and a boolean literal only with a bit data item",
             );
         };
-        if let (Some(first), Some(second)) = (first, second) {
-            if first != second {
-                let place = format!("not supported: comparing a bit data item with one or with a boolean literal of another length, of {first} and {second} positions");
-                if let Err(text) = self.decide("UDT055", &place) {
-                    return error(node, text);
-                }
+        let (Value::Operand(a), Value::Operand(b)) = (&a.0, &b.0) else { unreachable!("only operands have positions") };
+        let (mut a, mut b) = (a.clone(), b.clone());
+        if first != Positions::Any && second != Positions::Any && (first != second || first == Positions::Varying) {
+            let (first, second) = (first.told(), second.told());
+            let place = format!("not supported: comparing a bit data item with one or with a boolean literal of another length, of {first} and {second} positions");
+            if let Err(text) = self.decide("UDT055", &place) {
+                return error(node, text);
             }
+            (a, b) = self.same_positions(a, b);
         }
-        match (&a.0, &b.0) {
-            (Value::Operand(a), Value::Operand(b)) => Ok(Some(Condition::Texts(a.clone(), relation, b.clone()))),
-            _ => unreachable!("only operands have positions"),
-        }
+        Ok(Some(Condition::Texts(a, relation, b)))
     }
 
     // -- INITIALIZE --------------------------------------------------------------

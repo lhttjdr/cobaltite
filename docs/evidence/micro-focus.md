@@ -1568,6 +1568,23 @@ COBOL and Visual COBOL 2.3, with its updates, have `COMP`, `COMP-5` and `COMP-X`
   - The web in English, Japanese and Chinese (Bing, Google, Yahoo! JAPAN), for boolean items with `MOVE`, comparisons of unequal size, `GROUP-USAGE BIT` with groups, and `INIT-BY-TYPE`: of Micro Focus only Manipulating Bits, `GROUP-USAGE` and `lhclan` of REUZE Developer.
   - ISO/IEC 1989, no evidence for Micro Focus: 8.8.4.1.1.7 of the draft of 2009 extends the shorter boolean operand with zeros on the right, which is what `unguaranteed` of UDT055 does.
 
+<a id="mf-boolean-expressions"></a>
+## Micro Focus: boolean expressions, and BOOLEAN-OF-INTEGER of 0
+
+Two questions no page tells: what an operator gives for boolean operands of different lengths (UDT070 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points)), and whether argument-1 of `BOOLEAN-OF-INTEGER` can be 0 (UDT071).
+
+- What the pages tell:
+  - `COMPUTE`, format 2 (HRLHLHPDF809 of 2.1): the value has "the number of boolean positions in the largest boolean item referenced in the expression", and is moved to each receiver by the rules of `MOVE`; an expression is not only `ALL` with a literal.
+  - The operators (HRLHLPDF603S002, HRLHLPDF603U007; xm0i7mmT6SRu4sTHKImiUQ of Visual COBOL 11.0, fjs1742953045712 of 12.0): the result comes from "each positionally-matched pair of bits". What they tell on different sizes is for COMP-5, COMP-X and numeric literals.
+  - `BOOLEAN-OF-INTEGER` (HRLHLHPDF910): argument-1 is "a positive integer", argument-2 "a positive nonzero integer".
+  - argument-2 is a numeric literal "in an expression with B-NOT, or as part of a boolean expression which is used as an argument in INTEGER-OF-BOOLEAN" (GUID-653C3E8B, xyt1742952328168 of Enterprise Developer 11.0). The text of 12.0 (hih1742953050802) has the two without "or"; the reading with it is taken.
+- ISO/IEC 1989, no evidence for Micro Focus:
+  - Operands of different lengths, page 127 of the FCD of 2001: "the shorter operand were extended on the low-order end by a sufficient number of boolean zeros"; page 141 of the FCD of 2010 (N4561): "extended on the right by a sufficient number of boolean zeros". `unguaranteed` of UDT070 does this.
+  - `COMPUTE`, page 438 of the FCD of 2001, has the words of HRLHLHPDF809 on the length of the result. HRLHLHPDF809 does not have the rule on different lengths.
+  - `BOOLEAN-OF-INTEGER`, page 585 of the FCD of 2001 and page 631 of that of 2010, has the words of HRLHLHPDF910. For `RANDOM` the same draft has "zero or a positive integer". Neither draft defines "positive".
+- Examples: none with a result in the books here.
+- The web, in English, Japanese and Chinese (WebSearch, and Bing without a browser; DuckDuckGo asked for a captcha): no page of Micro Focus settles either, and no forum post was found. Not read, as www.microfocus.com answers 403: HHPTCHPTIP05 of Visual COBOL 3.0, whose example by the summaries is a `MOVE` of `BOOLEAN-OF-INTEGER` to a longer item.
+
 <a id="mf-without-level"></a>
 ## Micro Focus: MF, MFLEVEL and LANGLEVEL without a level
 

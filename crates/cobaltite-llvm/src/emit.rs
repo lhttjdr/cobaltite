@@ -2678,6 +2678,12 @@ impl<'a> Gen<'a> {
                             let h = self.evaluate(n);
                             self.line(format!("call void @cbl_call_integer(ptr %ctx, i32 {h})"));
                         }
+                        (TextFunction::BooleanOfInteger { .. }, [value, positions]) => {
+                            for e in [value, positions] {
+                                let h = self.evaluate(e);
+                                self.line(format!("call void @cbl_call_integer(ptr %ctx, i32 {h})"));
+                            }
+                        }
                         (TextFunction::Formatted(_), [day, seconds, offset]) => {
                             let s = self.expression(seconds, cobaltite_native::EXACT, None);
                             self.line(format!("call void @cbl_call_seconds(ptr %ctx, i32 {s})"));

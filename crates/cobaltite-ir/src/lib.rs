@@ -17,6 +17,7 @@ pub mod undefined;
 pub mod unknown;
 mod bits;
 mod bitwise;
+mod booleans;
 mod calls;
 mod conventions;
 mod cics;
@@ -917,7 +918,7 @@ pub struct TextCall {
     pub function: TextFunction,
     /// Of characters.
     pub arguments: Vec<Given<Operand>>,
-    /// One of `Character`, `ShownNumber` and `ShownArgument`. Those of `Formatted` are
+    /// One of `Character`, `ShownNumber` and `ShownArgument`, and two of `BooleanOfInteger`. Those of `Formatted` are
     /// the date, the seconds and the minutes of the offset. If there are none, it is
     /// the time now.
     pub numbers: Vec<Expression>,
@@ -970,7 +971,7 @@ impl NumberCall {
         match self.function {
             Numval { .. } => &[Found::Numbers, Found::Text, Found::Currency],
             NumvalError { .. } => &[Found::Numbers, Found::Currency, Found::Text],
-            Length | NationalLength | Ord | NumvalFloat { .. } | NumvalFloatError { .. } | StoredLength | IntegerOfFormatted(_)
+            Length | NationalLength | Ord | NumvalFloat { .. } | NumvalFloatError { .. } | StoredLength | OfBoolean | IntegerOfFormatted(_)
             | SecondsOfFormatted(_) | FormattedError(_) => &[Found::Numbers, Found::Text],
             _ => &[Found::Numbers],
         }

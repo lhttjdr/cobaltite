@@ -345,6 +345,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT063` | `unspecified.data.empty-control-literal-mf` | unknown | MF | refuse |
 | `UDT064` | `unspecified.data.octal-literal-mf` | unknown | MF | refuse |
 | `UDT065` | `unspecified.data.static-in-copies-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT070` | `unspecified.data.boolean-operand-lengths-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT071` | `unspecified.data.boolean-of-zero-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -854,6 +856,13 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 既定では、何も実行する前にその項目の位置で拒否します。`measured` は MF に実測できる情報源がないので拒否します。
   - `unguaranteed` では、この語がないときと同じく、オブジェクトごと、呼び出しごとのコピーのままになり、警告を出します。
   - 代わりに何を書くか：[使い方](using/methods.md#項目の-static)。
+- `UDT070`（MF）：`B-AND`、`B-OR`、`B-XOR`、`B-EXOR` のブール作用対象の長さが異なるときの結果。`COMPUTE` のページが述べるのは結果の長さだけです（HRLHLHPDF809）（[証拠](../evidence/micro-focus.md#mf-boolean-expressions)）。
+  - 長さが実行時にしか分からない作用対象は、長さの異なるものとして扱います。argument-2 が項目の `BOOLEAN-OF-INTEGER` がその例です。
+  - 既定ではプログラムの実行前に拒否します。MF には測定してよい対象がないので、`measured` も拒否します。
+  - `unguaranteed` は、ISO/IEC 1989 と同じく（2001 年の FCD の 127 ページ、2010 年の FCD の 141 ページ）短い作用対象の右を 0 で埋め、警告を出します。
+- `UDT071`（MF）：`BOOLEAN-OF-INTEGER` の argument-1 が 0 でもよいか。ページは argument-1 を "a positive integer"、argument-2 を "a positive nonzero integer" としています（HRLHLHPDF910）（[証拠](../evidence/micro-focus.md#mf-boolean-expressions)）。
+  - 既定では拒否します。定数はプログラムの実行前に、項目は値が 0 のときに拒否します。MF には測定してよい対象がないので、`measured` も拒否します。
+  - `unguaranteed` はすべての桁を 0 とし、警告を出します。
 - `UNC020`（MF）：DBCS 定数（`DBCS` のもとの `G"..."`、`N"..."`）または NCHAR 定数（`NCHAR` のもとの `N"..."`、およびレベル 15 までの DBCS 文字だけの引用符付き定数）に対して `FUNCTION LENGTH` が返す値。どのレベルでも `LENGTH` の Returned Values が挙げるのは "alphanumeric literal" と "national literal" だけなので（HRLHLHPDF70O、lhpdf70o.htm）、これを決めるページはありません（[証拠](evidence/README.md#length-nchar-t0443)）。
   - 既定では拒否します。`unguaranteed` は同じ字類の項目と同じく文字数を数え、警告を出します。`measured` は MF に実測できる情報源がないので拒否します。テスト `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ の開発者向けキュー・マネージャーは認められた測定元ですが、まだ何も測っていないので、`measured` でも拒否します。
@@ -1560,7 +1569,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 |---|---|---|---|
 | `URR` | 54 | undefined 5、unspecified 9、unknown 40 | `ISO1985` だけ GC の値 |
 | `UAR` | 18 | undefined 4、unknown 14 | なし |
-| `UDT` | 64 | undefined 6、unknown 58 | GnuCOBOL 3 |
+| `UDT` | 66 | undefined 6、unknown 60 | GnuCOBOL 3 |
 | `UNC` | 20 | undefined 1、unknown 19 | なし |
 | `UFI` | 49 | undefined 7、unknown 42 | GnuCOBOL 1 |
 | `UCA` | 35 | undefined 5、unspecified 1、unknown 29 | なし |

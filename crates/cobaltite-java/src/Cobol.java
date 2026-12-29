@@ -2768,6 +2768,50 @@ final class Cobol {
         return all;
     }
 
+    /** [MF] '&amp;', '|' or '^' of two boolean values, position by position. The shorter one has zeros after it. */
+    static String booleans(char operator, String left, String right) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < Math.max(left.length(), right.length()); i++) {
+            boolean a = i < left.length() && left.charAt(i) == '1';
+            boolean b = i < right.length() && right.charAt(i) == '1';
+            out.append((operator == '&' ? a && b : operator == '|' ? a || b : a != b) ? '1' : '0');
+        }
+        return out.toString();
+    }
+
+    /** [MF] BOOLEAN-OF-INTEGER: the low-order bits of a number. `zero` is the text of the error for 0, or null if that is accepted. */
+    static String booleanOfInteger(BigDecimal value, BigDecimal positions, String zero) {
+        if (value.signum() < 0) {
+            throw new IllegalStateException("argument-1 of BOOLEAN-OF-INTEGER is " + value.toBigInteger() + ", and has to be a positive integer (HRLHLHPDF910)");
+        }
+        if (value.signum() == 0 && zero != null) {
+            throw new IllegalStateException(zero);
+        }
+        BigInteger length = positions.toBigInteger();
+        if (length.signum() < 1) {
+            throw new IllegalStateException("argument-2 of BOOLEAN-OF-INTEGER is " + length + ", and has to be a positive nonzero integer (HRLHLHPDF910)");
+        }
+        if (length.compareTo(BigInteger.valueOf(64)) > 0) {
+            throw new IllegalStateException("argument-2 of BOOLEAN-OF-INTEGER is " + length + ", and a boolean item has 64 positions at most (HRLHLHPDF40G)");
+        }
+        BigInteger bits = value.toBigInteger();
+        StringBuilder out = new StringBuilder();
+        for (int at = length.intValue() - 1; at >= 0; at--) {
+            out.append(bits.testBit(at) ? '1' : '0');
+        }
+        return out.toString();
+    }
+
+    /** [MF] INTEGER-OF-BOOLEAN of up to 63 positions. */
+    static long integerOfBoolean(String positions) {
+        return Long.parseLong(positions, 2);
+    }
+
+    /** The same of more. */
+    static BigDecimal bigOfBoolean(String positions) {
+        return new BigDecimal(new BigInteger(positions, 2));
+    }
+
     static BigDecimal factorial(long n) {
         if (n < 0 || n > 28) {
             throw new IllegalArgumentException("there is no room for the factorial of " + n);
