@@ -29,7 +29,7 @@ The cases are in [cases/source-characters.tsv](cases/source-characters.tsv). Wha
 
 ## 5. Decisions
 
-- A x"00" before the end of a line, a tab or a character which can be printed is told, with its line, by every command. A program which is to be executed is refused; `check`, `lint` and `analyze` go on without the character.
+- A x"00" before the end of a line, a tab or a character which can be printed is told, with its line. A program which is to be executed is refused; `check` and `lint` warn and, as `analyze`, go on without the character.
 - Characters which share a place have no code of their own in `SourceBytes::char_codes`, as only one of them was read there. So REPLACE compares them by their text.
 
 ## 6. Refusals

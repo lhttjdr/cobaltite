@@ -157,7 +157,7 @@ fn walk(flow: &Flow, reach: &Reach, starts: &[(Option<(usize, usize)>, StepId)],
 }
 
 /// Whether control can reach a step which `tests` after `from`, before one which `stops`. The round of a PERFORM evaluates
-/// its condition, so it tests what the PERFORM tests.
+/// its condition, so it tests what the PERFORM tests; WITH TEST AFTER only the round does, behind what the PERFORM executes.
 fn tested_after(flow: &Flow, reach: &Reach, from: StepId, tests: &dyn Fn(StepId) -> bool, stops: &dyn Fn(StepId) -> bool) -> bool {
     let starts: Vec<_> = flow.steps[from].next.iter().map(|&n| (None, n)).collect();
     walk(flow, reach, &starts, true, &mut |_, step| {
@@ -166,10 +166,16 @@ fn tested_after(flow: &Flow, reach: &Reach, from: StepId, tests: &dyn Fn(StepId)
         }
         match flow.steps[step].kind {
             StepKind::Round(perform) if tests(perform) => Next::Found,
-            _ if tests(step) => Next::Found,
+            _ if tests(step) && !is_test_after(&flow.steps[step].kind) => Next::Found,
             _ => Next::On,
         }
     })
+}
+
+/// Whether a step is a PERFORM WITH TEST AFTER, in line or of paragraphs.
+fn is_test_after(kind: &StepKind) -> bool {
+    let StepKind::Statement(statement) = kind else { return false };
+    own_nodes(statement, &["testPosition"]).iter().any(|t| cobaltite_semantics::text_of(t).to_uppercase().split_whitespace().any(|w| w == "AFTER"))
 }
 
 /// For each section and paragraph, whether control can go on from its end to what follows it other than inside the range

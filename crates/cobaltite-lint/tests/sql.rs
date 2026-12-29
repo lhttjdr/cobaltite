@@ -402,3 +402,30 @@ fn sql_checked_by_a_condition_name() {
     let nested = sql_program(&format!("    CALL 'U'.\n    STOP RUN.\nIDENTIFICATION DIVISION.\n{inner}")).replace("WORKING-STORAGE SECTION.", items);
     assert_eq!(lines(&nested, UNCHECKED), [0; 0]);
 }
+
+/// FML-102: WITH TEST AFTER the condition is tested behind the body, whose EXEC SQL overwrites SQLCODE before.
+#[test]
+fn sql_with_test_after() {
+    let of = |body: &str| lines(&sql_program(&format!("    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n{body}")), UNCHECKED);
+    let until = "UNTIL SQLCODE NOT = 0";
+    let commit = "    EXEC SQL COMMIT END-EXEC";
+    for test in ["WITH TEST AFTER", "TEST AFTER"] {
+        assert_eq!(of(&format!("    PERFORM {test} {until}\n{commit}\n    END-PERFORM.\n    STOP RUN.\n")), [6], "{test}");
+        assert_eq!(of(&format!("    PERFORM P1 {test} {until}.\n    STOP RUN.\nP1.\n{commit}.\n")), [6], "{test}");
+        assert_eq!(of(&format!("    PERFORM {test} {until}\n    CONTINUE\n    END-PERFORM.\n    STOP RUN.\n")), [0; 0], "{test}");
+        assert_eq!(of(&format!("    PERFORM P1 {test} {until}.\n    STOP RUN.\nP1.\n    CONTINUE.\n")), [0; 0], "{test}");
+    }
+    assert_eq!(of(&format!("    PERFORM WITH TEST BEFORE {until}\n{commit}\n    END-PERFORM.\n    STOP RUN.\n")), [0; 0]);
+}
+
+/// FML-104: another item with SQLCODE in its name, or a literal, is no test of it.
+#[test]
+fn sql_checked_by_whole_names() {
+    let of = |condition: &str| lines(&sql_program(&format!("    EXEC SQL DELETE FROM T WHERE X = 1 END-EXEC.\n    IF {condition} DISPLAY 'E' END-IF.\n    STOP RUN.\n")), UNCHECKED);
+    for other in ["WS-SQLCODE NOT = 0", "SQLCODE-OLD NOT = 0", "WS-X = 'SQLCODE'", "WS-X = \"IT'S SQLSTATE \""] {
+        assert_eq!(of(other), [6], "{other}");
+    }
+    for own in ["SQLCODE NOT = 0", "sqlcode= 0", "SQLCODE OF SQLCA < 0", "(SQLSTATE = '00000')", "WS-X = 'A' AND SQLCODE = 0"] {
+        assert_eq!(of(own), [0; 0], "{own}");
+    }
+}

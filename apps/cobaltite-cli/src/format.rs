@@ -973,12 +973,16 @@ enum OutLine {
     Raw { origin: usize, text: String },
 }
 
-/// The column for a line of free format laid out at `col`: not the first one if `*`, `/` or `D` and a space would
-/// make a comment or a debugging line of it there (XXEVosWDQ2d60fSqs5d3mw, VC 11.0 en). Only free format begins at
-/// column 1.
+/// The column for a line of free format laid out at `col`: not the first one if `*`, `/`, `$` or `D` and a space would
+/// make a comment, a directive or a debugging line of it there (XXEVosWDQ2d60fSqs5d3mw, VC 11.0 en). Only free format
+/// begins at column 1.
 fn clear_of_column_1(col: i32, text: &str) -> i32 {
-    let is_marked = (text.starts_with('*') && !text.starts_with("*>")) || text.starts_with('/') || matches!(text.split(' ').next(), Some("D" | "d"));
-    if col == 1 && is_marked { 2 } else { col }
+    if col == 1 && is_marked_in_column_1(text) { 2 } else { col }
+}
+
+/// Whether a line of free format with this text in column 1 is a comment, a directive or a debugging line.
+fn is_marked_in_column_1(text: &str) -> bool {
+    (text.starts_with('*') && !text.starts_with("*>")) || text.starts_with(['/', '$']) || matches!(text.split(' ').next(), Some("D" | "d"))
 }
 
 /// Whether the token at `i` is a `.` or `,` with a digit right behind it: the point of a decimal literal like
@@ -1156,6 +1160,9 @@ fn lay_out_sentence(
                         target_first
                     } else if align_end && *end_alone {
                         target_first
+                    } else if format == LineFormat::Free {
+                        // What is marked in column 1 stays there, and nothing else comes to be.
+                        if *orig == 1 && is_marked_in_column_1(text) { 1 } else { clear_of_column_1((orig + delta).max(1), text) }
                     } else {
                         orig + delta
                     };

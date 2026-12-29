@@ -185,8 +185,27 @@ fn is_executable(exec: &Rc<Tree>) -> bool {
 fn tests_sqlcode(statement: &Rc<Tree>) -> bool {
     super::own_nodes(statement, &["condition", "until", "subject", "object"]).iter().any(|n| {
         let text = text_of(n).to_uppercase();
-        text.contains("SQLCODE") || text.contains("SQLSTATE")
+        without_literals(&text).split(|c: char| !(c.is_alphanumeric() || matches!(c, '-' | '_'))).any(|w| w == "SQLCODE" || w == "SQLSTATE")
     })
+}
+
+/// The text without what is between quotation marks or apostrophes.
+fn without_literals(text: &str) -> String {
+    let mut quote = None;
+    let outside = |c: char| match quote {
+        Some(q) => {
+            if c == q {
+                quote = None;
+            }
+            ' '
+        }
+        None if matches!(c, '"' | '\'') => {
+            quote = Some(c);
+            ' '
+        }
+        None => c,
+    };
+    text.chars().map(outside).collect()
 }
 
 /// Whether the statement is a MOVE of SQLCODE or SQLSTATE, qualified or not.

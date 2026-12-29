@@ -84,3 +84,15 @@ fn status_checked_by_a_part_and_after_a_perform() {
     let until = format!("{HEAD}    PERFORM READ-P UNTIL WS-FS NOT = '00'.\n    STOP RUN.\nREAD-P.\n    READ F.\n");
     assert_eq!(lines(&until, STATUS_UNCHECKED), [0; 0]);
 }
+
+/// FML-103: WITH TEST AFTER the condition is tested behind the body, whose READ overwrites the status before.
+#[test]
+fn status_with_test_after() {
+    let of = |body: &str| lines(&format!("{HEAD}    OPEN INPUT F.\n{body}"), STATUS_UNCHECKED);
+    let until = "UNTIL WS-FS NOT = '00'";
+    for (work, found) in [("    READ F", vec![18]), ("    CONTINUE", vec![])] {
+        assert_eq!(of(&format!("    PERFORM WITH TEST AFTER {until}\n{work}\n    END-PERFORM.\n    STOP RUN.\n")), found, "{work}");
+        assert_eq!(of(&format!("    PERFORM P1 WITH TEST AFTER {until}.\n    STOP RUN.\nP1.\n{work}.\n")), found, "{work}");
+    }
+    assert_eq!(of(&format!("    PERFORM {until}\n    READ F\n    END-PERFORM.\n    STOP RUN.\n")), [0; 0]);
+}

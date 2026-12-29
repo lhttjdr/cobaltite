@@ -131,7 +131,8 @@ pub(super) fn fall_through(model: &Model, found: &mut Vec<(&'static str, Rc<Tree
                 continue;
             }
             if performed[i] && falls_out[i] {
-                found.push((FALL_THROUGH, proc.name_node.clone(), format!("paragraph {} is performed, and also falls through to the next one", proc.name)));
+                let to = if i + 1 < p.procedures.len() { "next one" } else { "end of the program" };
+                found.push((FALL_THROUGH, proc.name_node.clone(), format!("paragraph {} is performed, and also falls through to the {to}", proc.name)));
             }
         }
     }

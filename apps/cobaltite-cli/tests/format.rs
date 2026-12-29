@@ -1727,6 +1727,32 @@ fn free_lines_stay_out_of_column_1_xxevoswdq2d60fsqs5d3mw() {
     }
 }
 
+/// FML-105: a line of an EXEC block, or one which begins with `$`, does not come to column 1 either, where it would be a comment
+/// or a directive; a block with a comment line which is there stays as it is (XXEVosWDQ2d60fSqs5d3mw, VC 11.0 en).
+#[test]
+fn free_lines_of_exec_blocks_stay_out_of_column_1_xxevoswdq2d60fsqs5d3mw() {
+    let free = parser(ParserConfig { format: SourceFormat::FREE, dialect: Some(Dialect::from_name("MF").unwrap()), ..ParserConfig::default() });
+    let program = |items: &str, body: &str| format!("identification division.\nprogram-id. P.\ndata division.\nworking-storage section.\n01 a pic 99.\n{items}procedure division.\n{body}stop run.\n");
+    let hint = "exec sql select\n /*+ full(t) */ n into :a from t end-exec.\n";
+    let star = "exec sql select n\n * 2 into :a from t end-exec.\n";
+    let slash = "exec sql select n\n / 2 into :a from t end-exec.\n";
+    for (items, body, expected) in [
+        ("", "    exec sql select\n    /*+ full(t) */ n into :a from t end-exec.\n", ("", hint)),
+        ("", "    exec sql select n\n    * 2 into :a from t end-exec.\n", ("", star)),
+        ("", "    exec sql select n\n  / 2 into :a from t end-exec.\n", ("", slash)),
+        ("", "    exec sql select n\n* a comment\n     into :a from t end-exec.\n", ("", "    exec sql select n\n* a comment\n     into :a from t end-exec.\n")),
+        ("01 b pic\n *> note\n    $$9.\n", "", ("01 b pic\n *> note\n $$9.\n", "")),
+    ] {
+        let got = format_text_with(&free, None, &program(items, body), &Style { indent: 0, ..Style::default() }).unwrap_or_else(|e| panic!("{items}{body}: {e}"));
+        assert_eq!(got, program(expected.0, expected.1));
+        assert_eq!(format_text_with(&free, None, &got, &Style { indent: 0, ..Style::default() }).as_deref(), Ok(got.as_str()));
+    }
+    // A debugging line in the block stays in column 1 too.
+    let source = program("", "    exec sql select n\nd + 1\n     into :a from t end-exec.\n");
+    let got = format_text_with(&free, None, &source, &Style { indent: 0, ..Style::default() }).unwrap();
+    assert!(got.contains("\nd + 1\n"), "{got}");
+}
+
 /// A comma between two numbers with a digit right behind it keeps its space: without it, `1,2` is one number where
 /// DECIMAL-POINT IS COMMA holds.
 #[test]

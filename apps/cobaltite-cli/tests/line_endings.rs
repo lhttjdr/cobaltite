@@ -499,7 +499,7 @@ fn the_refusal_comes_before_the_parse_usr001_usr002() {
 
 /// A line with only x"00" is read as an empty line, and told, as x"00" at the end of a line is not supported with NULL-ESCAPE
 /// (GUID-4B78F3D5): `run` executes nothing, `compile` and `java` write nothing, `check` and `lint` warn, and the graph has the
-/// program with its lines and the warning.
+/// program with its lines.
 #[test]
 fn a_line_with_only_null_guid_4b78f3d5() {
     let source = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. P.\n       PROCEDURE DIVISION.\n\0\n           DISPLAY \"A\".\n           STOP RUN.\n";

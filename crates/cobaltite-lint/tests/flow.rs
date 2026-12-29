@@ -3,7 +3,17 @@
 mod common;
 use common::*;
 use cobaltite_lint::*;
-use cobaltite_parser::SourceFormat;
+use cobaltite_parser::{CobolParser, ParserConfig, SourceFormat};
+use cobaltite_semantics::{analyze, Options};
+
+/// The messages of the findings of `rule` in a program in free form.
+fn messages(source: &str, rule: &str) -> Vec<String> {
+    let results = CobolParser::new(ParserConfig { format: SourceFormat::FREE, ..Default::default() }).unwrap().parse_string(source);
+    let tree = results.tree.unwrap();
+    let model = analyze(&tree, Options::default());
+    let found = model_rules(&model, &Settings::default(), &mut Suppressions::of(&tree, &model));
+    found.into_iter().filter(|f| f.rule == rule).map(|f| f.text).collect()
+}
 
 /// `lint.flow.alter`: ANSI X3.23-1985 lists ALTER among the obsolete elements (Appendix C), and
 /// ISO/IEC 1989:2002 has none; GnuCOBOL 3.2 says the same in config/cobol85.conf
@@ -39,6 +49,10 @@ fn fall_through() {
     // Main line after PERFORM P1 falls into P1, which is also performed: its end goes on to P2.
     let mainline = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    PERFORM P1.\nP1.\n    DISPLAY 'P1'.\nP2.\n    DISPLAY 'P2'.\n    EXIT.\n";
     assert_eq!(ours(mainline), [(6, Severity::Info)]);
+    // FML-106: the last paragraph has no next one.
+    let last = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nPROCEDURE DIVISION.\nMAIN.\n    PERFORM P1.\nP1.\n    DISPLAY 'P1'.\n";
+    assert_eq!(messages(last, FALL_THROUGH), ["paragraph P1 is performed, and also falls through to the end of the program"]);
+    assert_eq!(messages(mainline, FALL_THROUGH), ["paragraph P1 is performed, and also falls through to the next one"]);
     assert_eq!(lint_with(mainline, &[(FALL_THROUGH, "off")]).into_iter().filter(|f| f.1 == FALL_THROUGH).count(), 0);
 }
 
