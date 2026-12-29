@@ -2191,6 +2191,7 @@ fn constant(c: &Condition) -> Option<bool> {
         | Condition::Debugging
         | Condition::Failed
         | Condition::Succeeded
+        | Condition::AreaKept
         | Condition::Sql(_)
         | Condition::Fail(_)
         | Condition::Like(..)
@@ -2244,6 +2245,7 @@ fn is_without_items(c: &Condition) -> bool {
         | Condition::Debugging
         | Condition::Failed
         | Condition::Succeeded
+        | Condition::AreaKept
         | Condition::Sql(_)
         | Condition::Fail(_)
         | Condition::Like(..)
