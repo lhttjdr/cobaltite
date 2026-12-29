@@ -205,12 +205,13 @@ If no program of the run is open, no `CALL` has a mark and no program has `lower
 
 - `Cobol.Letters` has `static Boolean capitals`, `null` while nothing is settled, and the open programs which the run has entered. `main` of a translated program calls `start`, which sets both back. A `CALL` of an open program notes it, a `CANCEL` takes it away: a program can be entered while nothing is settled, by a `CALL` which both readings carry out (`CALL pp`; the further programs of CALLS-1289).
 - The texts are written by the translation with the function that run uses (`text_shown`), with a place for the name of an item.
-- `Letters.find(key, shown, goesOn, groups…)` is the table of step 2: each group has a name in doubt, a label for what each reading finds ("" for nothing, "!" before a text which ends the run), and the text of the point. It gives the label. `Letters.cancel` is the same for a `CANCEL`, with line 4.
+- `Letters.find(key, shown, goesOn, groups…)` is the table of step 2: each group has a name in doubt, a label for what each reading finds ("" for nothing, "!" before a text which ends the run), the text of the point, and "answered" if a routine or a class extension answers a `CALL` of the name, so that the run would go on without a program (calls-1299-item, 1300-item). It gives the label. `Letters.cancel` is the same for a `CANCEL`, with line 4.
 - By a literal the code branches on the label. What follows a `CALL` that finds one of two programs is there once, behind both.
 - By an item the names in doubt are known while translating: both names of each open program. `find` stands around the name in the `switch` over all programs, where an open program has a label of its own, `#` and its number, so that no two labels are the same. A contained program has "/" before its name where the letters of the others count (`containedApart`), as it is found first in any letters.
 - `Letters.ofSet` compares the name in a `SET … TO ENTRY` of an item in both ways, for `lower-case`.
 - `Letters.prototype(counts, text, notYet)` is asked right before the arguments of a `CALL` with a mark.
 - `WHENEVER … DO CALL` of Pro*COBOL is a `CALL` without a phrase, in all three ways.
+- A `CALL pp` whose two names find two single programs, one of them with a name twice after USING, is refused while translating: which arguments the `CALL` passes is only known when it runs (calls-1350-repeated). Where one reading finds such a program and the other none, its arguments are arranged as for a certain one (calls-1282-repeated, 1304-repeated).
 - Java takes only the default level of UCA082. A level which accepts it is refused while translating, before anything is written, as for UCA066.
 
 ### 8. What asks before the run
