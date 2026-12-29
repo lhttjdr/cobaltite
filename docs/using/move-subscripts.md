@@ -142,6 +142,7 @@ Older versions refused these before the run, or stopped:
 - `MOVE C(I) TO I G`, where `I` and the table `C` are in one record.
 - `MOVE A TO A G`, where `A` is a number and `G` a group: `G` gets the characters of `A` as they stand, with the sign.
 - `MOVE CORRESPONDING` whose first pair makes the subscript of the group too large: that does not count any more.
+- GnuCOBOL: `MOVE P(I) TO LG V`, where `P` is a table of numbers of `USAGE DISPLAY`, `LG` an item of `LINKAGE` and `V` shares bytes with `P(I)`: `V` gets the number of before, as with cobc 3.2. In such a `MOVE` a sign of `P(I)` which is not valid stays as it is, which older versions corrected.
 - `STRING` and `UNSTRING` with a function which can have decimals, such as `NUMVAL`, in a subscript, where the statement changes its argument.
 
 With `MF` a `MOVE` stays refused which changes its sender and then moves its characters to a group which starts behind the first byte of the sender and within it: `moving A to itself or to what is in the same record, and then its characters to R, which can start within it`. Move `A` to an item of its own, and send that.

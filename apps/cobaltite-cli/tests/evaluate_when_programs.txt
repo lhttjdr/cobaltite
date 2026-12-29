@@ -2537,6 +2537,113 @@ rest = 'unknown'
 'TN(1)' = 1
 --- out
 1123
+=== WHN-279 IBM
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 rec.
+   02 a pic 9(4) value 1234.
+   02 filler pic xx value "zz".
+01 rec1 redefines rec.
+   02 filler pic x.
+   02 r1.
+      03 filler pic x(3).
+01 rec2 redefines rec.
+   02 filler pic xx.
+   02 r2.
+      03 filler pic x(3).
+procedure division.
+call "S" using a r1 r2
+display rec "."
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 w pic 9(4).
+01 n pic 9(4).
+linkage section.
+01 p pic 9(4).
+01 g1.
+   02 filler pic x(3).
+01 g2.
+   02 filler pic x(3).
+procedure division using p g1 g2.
+move p to g1 n g2
+display n
+goback.
+end program S.
+--- told
+(URR061 
+--- out
+--- unguaranteed URR061
+1234
+11123z.
+=== WHN-280 GC
+--- java a numeric item of USAGE DISPLAY whose characters are not all digits
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(3) value "---".
+procedure division.
+call "S" using w
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 t value "12A456".
+   02 p pic s9(3) occurs 2.
+01 tb redefines t.
+   02 filler pic x.
+   02 v pic 9(3).
+01 n pic s9(4) sign leading separate.
+linkage section.
+01 lg.
+   02 filler pic x(3).
+procedure division using lg.
+move p(i) to lg n
+display t " " lg " " n
+goback.
+end program S.
+--- out
+12A456 12A +0120
+=== WHN-281 GC
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 w pic x(3) value "---".
+procedure division.
+call "S" using w
+goback.
+end program M.
+identification division.
+program-id. S.
+data division.
+working-storage section.
+01 i pic 9 value 1.
+01 t value "123456".
+   02 p pic s9(3) occurs 2.
+01 tb redefines t.
+   02 filler pic x.
+   02 v pic 9(3).
+01 n pic s9(4) sign leading separate.
+linkage section.
+01 lg.
+   02 filler pic x(3).
+procedure division using lg.
+move p(i) to lg v
+display t " " lg " " v
+goback.
+end program S.
+--- out
+112356 123 123
 === WHN-290a IBM
 identification division.
 program-id. M.

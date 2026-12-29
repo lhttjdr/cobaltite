@@ -144,6 +144,7 @@
 - `I` と表 `C` が同じレコードにある `MOVE C(I) TO I G`。
 - `A` が数字項目、`G` が集団項目の `MOVE A TO A G`。`G` には `A` の文字が符号も含めてそのまま入ります。
 - 最初の組が集団項目の添字を大きくしすぎる `MOVE CORRESPONDING`。その値はもう使われません。
+- GnuCOBOL：`P` が `USAGE DISPLAY` の数字の表、`LG` が `LINKAGE` の項目で、`V` が `P(I)` とバイトを共有する `MOVE P(I) TO LG V`。`V` には、cobc 3.2 と同じく前の数字が入ります。このような `MOVE` では、`P(I)` の正しくない符号はそのまま残ります。古い版はそれを直していました。
 - `NUMVAL` のような小数を持ち得る関数が添字にあり、その引数を文が変える `STRING` と `UNSTRING`。
 
 `MF` では、`MOVE` が送出し側を変え、その後で送出し側の先頭バイトより後、その中から始まる集団項目に文字を移す場合は、引き続き拒否します：`moving A to itself or to what is in the same record, and then its characters to R, which can start within it`。`A` を別の項目に移し、それを送ってください。
