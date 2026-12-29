@@ -587,7 +587,7 @@ impl<'a> Gen<'a> {
             (self.program, self.position) = (before, at);
         }
         // [MF] The call conventions of a CALL and of what it calls (HRLHLHPDF804, HHMXCHMIXL19).
-        for (program, position, text) in cobaltite_ir::refused_calls(programs, &cobaltite_native::refused_with_1024) {
+        for (program, position, text) in cobaltite_ir::refused_calls(programs, &cobaltite_native::refused_with_1024, &|p, name| cobaltite_native::can_answer(p.library, p.oracle.is_some(), name)) {
             let (before, at) = (self.program, self.position.clone());
             (self.program, self.position) = (program, position);
             self.refuse(text);
@@ -794,8 +794,8 @@ impl<'a> Gen<'a> {
         needs[0] = !programs[0].parameters.is_empty();
         for (i, p) in programs.iter().enumerate() {
             let calls_others = p.blocks.iter().any(|b| match &b.end {
-                End::Call { program: Operand::Text(bytes), .. } => match p.called_name(bytes) {
-                    Ok(name) => cobaltite_ir::programs::can_miss(programs, i, By::Call, &name, !p.calls_statically),
+                End::Call { program: Operand::Text(bytes), letters, .. } => match p.called_name(bytes) {
+                    Ok(name) => cobaltite_ir::programs::can_miss(programs, i, By::Call, (&name, cobaltite_ir::second_name(letters)), !p.calls_statically),
                     // The CALL ends the run.
                     Err(_) => false,
                 },

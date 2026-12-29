@@ -264,7 +264,7 @@ pub fn warn_as_first(all: &Lowered, sink: &mut Sink) {
 /// the run ends at one which is reached. Not those which the description of the input answers.
 pub fn warn_of_library(all: &Lowered, description: Option<&Description>, sink: &mut Sink) {
     let is_answered = |p: &Program, name: &str| description.is_some_and(|d| cobaltite_interp::description::given::tells_of(d, name, p.rules.program_names.has_case()));
-    for (program, position, text) in cobaltite_ir::programs::missing_routines(&all.programs, &is_answered) {
+    for (program, position, text) in cobaltite_ir::programs::missing_routines(&[&all.programs], &is_answered) {
         let line = format!("{}: warning: {text}", all.place(program, &position));
         sink.warning(&line, "library", ids::RUN_LIBRARY, &text, |paths| crate::json::ir_position(paths, &all.sources[program], &position));
     }

@@ -169,3 +169,73 @@ fn check_tells_before_the_run_hrcdrhcdir1r_hrlhlhclanu005() {
     let o = f.cobaltite(&["check", "--json", "--dialect", "MF", "short-argument.cbl"]);
     assert!(String::from_utf8_lossy(&o.stdout).contains("check.calls.size"), "{}", String::from_utf8_lossy(&o.stdout));
 }
+
+/// A program in fixed format with these statements, and one with the name `own`, whose PROGRAM-ID has no quotation marks.
+fn with_program(statements: &str, own: &str) -> String {
+    let lines: String = statements.lines().map(|l| format!("           {l}\n")).collect();
+    format!("      $set case\n       program-id. M.\n       procedure division.\n{lines}           stop run.\n       end program M.\n{}", program(own))
+}
+
+fn program(own: &str) -> String {
+    format!("       program-id. {own}.\n       procedure division.\n           display \"called\"\n           goback.\n       end program {own}.\n")
+}
+
+/// What else can answer the name is the same for `check` as for the run: a routine of SQLLIB in Pro*COBOL, and a call of IBM MQ, DL/I or OpenTP1,
+/// which a description of the input can have. Another name is settled by the CALL (HRCDRHCDIR1R, HRLHLHCLANU005; CALLS-1299).
+#[test]
+fn check_knows_what_answers_a_name_hrcdrhcdir1r() {
+    let f = Folder::with("answered", &[]);
+    for (name, options, told) in [("sqlglm", &["--sql", "oracle"][..], 1), ("sqlglm", &[], 0), ("mqopen", &[], 1), ("cbltdli", &[], 1), ("cbldcrpc", &[], 1), ("cbl_or", &[], 1), ("other", &[], 0)] {
+        std::fs::write(f.0.join("p.cbl"), with_program(&format!("call \"{name}\""), name)).unwrap();
+        let o = f.cobaltite(&[&["check", "--json", "--for", "run,compile", "--dialect", "MF"], options, &["p.cbl"]].concat());
+        let text = String::from_utf8_lossy(&o.stdout);
+        assert_eq!(text.matches("\"run.program.letters\"").count(), told, "{name} {options:?}: {text}");
+    }
+    // The run stops where the routine answers by the other reading.
+    std::fs::write(f.0.join("p.cbl"), with_program("display \"start\"\ncall \"sqlglm\"", "sqlglm")).unwrap();
+    let (ended, out, errors) = f.both(&["--sql", "oracle"], "p.cbl");
+    assert!(!ended && out == "start\n" && errors.contains("UCA082"), "{out}{errors}");
+    let (ended, out, errors) = f.both(&[], "p.cbl");
+    assert_eq!((ended, out.as_str()), (true, "start\ncalled\n"), "{errors}");
+}
+
+/// Two programs without quotation marks and with an answer of the routine are not one name of several (HRLHLHCLANU008): the CALL is the point.
+#[test]
+fn two_programs_and_a_routine_hrlhlhclanu008() {
+    let f = Folder::with("two-and-routine", &[]);
+    std::fs::write(f.0.join("p.cbl"), with_program("call \"sqlglm\"", "sqlglm") + &program("sqlglm")).unwrap();
+    let o = f.cobaltite(&["check", "--json", "--for", "run", "--dialect", "MF", "--sql", "oracle", "p.cbl"]);
+    let text = String::from_utf8_lossy(&o.stdout);
+    assert_eq!((text.matches("run.program.letters").count(), text.matches("run.program.shared-name").count()), (1, 0), "{text}");
+    let (ended, _, errors) = f.both(&["--sql", "oracle"], "p.cbl");
+    assert!(!ended && errors.contains("UCA082"), "{errors}");
+}
+
+/// A program of another file which the CALL finds by one reading is there: `java` warns of no missing routine, as `run` does not; one whose name is
+/// certain in other letters is not found (HRLHLHCLANU005).
+#[test]
+fn java_finds_the_programs_of_all_files_hrlhlhclanu005() {
+    let f = Folder::with("other-file", &[]);
+    let call = with_program("call \"CBL_THREAD_CREATE\"", "other");
+    std::fs::write(f.0.join("m.cbl"), call).unwrap();
+    for (own, warned) in [("cbl_thread_create", false), ("\"cbl_thread_create\"", true), ("CBL_THREAD_CREATE", false)] {
+        std::fs::write(f.0.join("s.cbl"), format!("      $set case\n{}", program(own))).unwrap();
+        for command in [&["run", "--dialect", "MF"][..], &["java", "--dialect", "MF", "-o", "out"]] {
+            let o = f.cobaltite(&[command, &["m.cbl", "s.cbl"]].concat());
+            let errors = String::from_utf8_lossy(&o.stderr);
+            assert_eq!(errors.contains("warning: CALL \"CBL_THREAD_CREATE\": a routine of the Micro Focus library"), warned, "{own} {command:?}: {errors}");
+        }
+    }
+}
+
+/// The second name of `CALL pp`: once a CALL has settled that names are in capitals it is PP, which the program `"pp"` has not, but an answer of the
+/// description has, with an item which it sets (HRLHLHPDFX02, HRCDRHCDIR1R).
+#[test]
+fn description_answers_the_second_name_of_a_prototype_hrlhlhpdfx02() {
+    let f = Folder::with("second-name", &[]);
+    let source = "      $set case\n       program-id. pp is prototype.\n       data division.\n       linkage section.\n       01 a pic x(4).\n       procedure division using a.\n       end program pp.\n       program-id. M.\n       environment division.\n       configuration section.\n       repository.\n           program pp.\n       data division.\n       working-storage section.\n       01 x pic x(4) value \"none\".\n       procedure division.\n           call \"OTH\"\n           call pp using x\n           display x\n           stop run.\n       end program M.\n";
+    std::fs::write(f.0.join("p.cbl"), format!("{source}{}       program-id. \"pp\".\n       data division.\n       linkage section.\n       01 a pic x(4).\n       procedure division using a.\n           display \"no\"\n           goback.\n       end program \"pp\".\n", program("oth"))).unwrap();
+    std::fs::write(f.0.join("in.toml"), "format = 1\n[[calls]]\nprogram = \"PP\"\n[calls.sets]\nX = \"k\"\n").unwrap();
+    let (ended, out, errors) = f.both(&["--input=in.toml"], "p.cbl");
+    assert_eq!((ended, out.trim_end()), (true, "called\nk"), "{errors}");
+}

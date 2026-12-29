@@ -597,11 +597,11 @@ pub(crate) fn refused_call(programs: &[cobaltite_ir::Program], o: &OpenTp1, desc
     }
     for (i, program) in programs.iter().enumerate() {
         for b in &program.blocks {
-            let cobaltite_ir::End::Call { program: cobaltite_ir::Operand::Text(name), .. } = &b.end else { continue };
+            let cobaltite_ir::End::Call { program: cobaltite_ir::Operand::Text(name), letters, .. } = &b.end else { continue };
             let Ok(name) = std::str::from_utf8(name) else { continue };
             let Some(text) = opentp1::refused_program(name) else { continue };
             let (name, dynamic) = (name.trim(), !program.calls_statically);
-            let is_program = can_find(programs, i, By::Call, name, dynamic);
+            let is_program = can_find(programs, i, By::Call, (name, cobaltite_ir::second_name(letters)), dynamic);
             if is_program || described.iter().any(|c| c.trim().eq_ignore_ascii_case(name)) {
                 continue;
             }

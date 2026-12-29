@@ -91,7 +91,7 @@ impl Machine<'_> {
     /// Whether something else than a program answers a CALL of this name.
     pub(crate) fn answers(&self, name: &str) -> bool {
         let program = &self.programs[self.current.program];
-        let is_extension = self.programs.iter().any(|p| matches!(&p.unit, cobaltite_ir::Unit::Class { name: n, extends: Some(_), .. } if *n == name.to_lowercase()));
+        let is_extension = cobaltite_ir::programs::is_extension(self.programs, name);
         let answering = crate::description::given::Answering {
             library: program.library,
             description: self.described.as_ref().map(|d| &*d.description),

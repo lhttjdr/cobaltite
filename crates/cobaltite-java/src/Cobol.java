@@ -2126,7 +2126,8 @@ final class Cobol {
 
         /**
          * What the name `key` finds: of each name in doubt `open` has it, what it finds as it is written and in capitals ("" for nothing), and
-         * the text of the point, where U+0001 is for the name `shown` of the statement. "!" before a text: the run ends with it and the name.
+         * the text of the point, where U+0001 is for the name `shown` of the statement, and "answered" if a routine or a class extension answers
+         * the name, so that the run would go on without a program. "!" before a text: the run ends with it and the name.
          * `goesOn`: the run would go on where nothing is found. Another name is what it finds itself.
          */
         static String find(String key, String shown, boolean goesOn, String... open) {
@@ -2139,7 +2140,7 @@ final class Cobol {
         }
 
         private static String find(String key, String shown, boolean goesOn, java.util.Map<String, String> classes, String... open) {
-            for (int i = 0; i < open.length; i += 4) {
+            for (int i = 0; i < open.length; i += 5) {
                 if (!open[i].equals(key)) {
                     continue;
                 }
@@ -2151,7 +2152,7 @@ final class Cobol {
                     if (isOne && classes != null && classes.containsKey(only) && !ENTERED.contains(classes.get(only))) {
                         return "";
                     }
-                    if (goesOn || !isOne || asks) {
+                    if (goesOn || !isOne || asks || !open[i + 4].isEmpty()) {
                         throw new IllegalStateException(open[i + 3].replace("\u0001", shown));
                     }
                     capitals = written.isEmpty();

@@ -312,7 +312,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - ポリシーが受け入れた点は、`run` が示すのと同じ警告で、拒否ではありません。
 - Cobaltite にない[コンパイラのライブラリのルーチン](library-routines.md)の `CALL` は拒否ではありません。実行はそこに達したときだけ終わるからです。`--for` があるとき、注意 `CAL003` の重大度は `[lint]` のそのルールの重大度で、既定は `warning` です。警告かエラーなら終了コードは 1 です。
 - 複数のプログラムまたは入口点が持つ名前の `CALL`、`CANCEL`、`SET ... TO ENTRY` も警告で（`run.program.shared-name`）、`refused_by` は付きません。実行はそこに来たときにだけ終わります（[program-names.md](program-names.md#as-with-the-name-of-another-program)）。
-- Micro Focus の指令 `CASE` で、`CALL`、`CANCEL`、`SET ... TO ENTRY` の結果が引用符のないプログラム名の大文字と小文字で変わるときも警告で（`run.program.letters`）、`refused_by` は付きません。実行がそこに来ると `UCA082` で終わることがありますが、その前の `CALL` で名前が決まっていることもあります（[program-names.md](program-names.md#small-letters-with-case)）。ポリシーがその点を受け入れるときと、名前が項目にあるときは出ません。
+- Micro Focus の指令 `CASE` で、`CALL`、`CANCEL`、`SET ... TO ENTRY` の結果が引用符のないプログラム名の大文字と小文字で変わるときも警告で（`run.program.letters`）、`refused_by` は付きません。実行がそこに来ると `UCA082` で終わることがありますが、その前の `CALL` で名前が決まっていることもあります（[program-names.md](program-names.md#small-letters-with-case)）。ポリシーがその点を受け入れるときと、名前が項目にあるときは出ません。入力の記述がないと、`check` はその `[[calls]]` がどの名前に応答するかを知りません。そのような名前の `CALL` でも実行が終わることがあります。
 
 オブジェクト `for` には、書いたコマンドごとに項目があります。
 

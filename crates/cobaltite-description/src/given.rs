@@ -411,6 +411,13 @@ impl Answering<'_> {
     }
 }
 
+/// [MF] Whether something else than a program, an entry point or a class extension can answer a CALL of this name in some run of the program
+/// with the CALL: what is known before one, but for `[[calls]]` of a description, which can have any name.
+pub fn can_answer(library: Option<cobaltite_rules::libraries::Library>, is_oracle: bool, name: &str) -> bool {
+    let with_all = Answering { library, description: None, has_case: true, is_oracle, is_unit_test: true, has_mq: true };
+    with_all.answers(name) || crate::dli::exec::is_dli_call(name).is_some() || crate::opentp1::program(name).is_some() && crate::opentp1::refused_program(name).is_none()
+}
+
 /// The calls which a description tells, and how often each happened.
 #[derive(Clone, Debug, Default)]
 pub struct Calls {
@@ -488,8 +495,11 @@ mod tests {
         assert_eq!([none.answers("sqlglm"), Answering { is_oracle: true, ..none }.answers("sqlglm")], [false, true]);
         assert_eq!([none.answers("mqopen"), Answering { has_mq: true, ..none }.answers("mqopen")], [false, true]);
         assert_eq!([none.answers("cbltdli"), with.answers("cbltdli"), none.answers("cbldcrpc"), with.answers("cbldcrpc")], [false; 4]);
+        // Before a run each of them can be.
+        let can = |is_oracle, name| can_answer(Some(Library::MicroFocus), is_oracle, name);
+        assert_eq!(["cbl_or", "mfu_assert_fail", "mqopen", "cbltdli", "cbldcrpc", "sub"].map(|n| can(false, n)), [true, true, true, true, true, false]);
+        assert_eq!([can(false, "sqlglm"), can(true, "sqlglm")], [false, true]);
     }
-
 
     /// A number which SQL, CICS or a CALL gives to COMP-5 or COMP-X of Micro Focus is stored where the bytes hold it, "to
     /// the largest binary number for which the allocated storage has space" (HRLHLHCLANU943; gor1gbCfj_mv7KpGDb7mTQ), and
