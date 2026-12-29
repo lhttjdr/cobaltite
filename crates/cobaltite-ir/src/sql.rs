@@ -2650,7 +2650,7 @@ impl Lowerer<'_> {
         let one = |name| Host { name, value: HostValue::Item(self.return_code.clone()), indicator: None, occurs: None, external: None, arraylen: None, handle: None, binary: false, form: None, shares_indicator: false };
         let query = match query.child_named("statementName") {
             Some(s) => Query::Prepared(upper(&s)),
-            None => Query::Text { text: text_of(&query), uses: names.into_iter().map(one).collect() },
+            None => Query::Text { text: text_of(&query), substituted: None, uses: names.into_iter().map(one).collect() },
         };
         // A host variable of the other program cannot be used here: OPEN refuses it.
         let at = match (at_of(d), &query) {
@@ -2764,7 +2764,9 @@ impl Lowerer<'_> {
                     Some(more) => format!("{} {}", text_of(&query), text_of(more)),
                     None => text_of(&query),
                 };
-                Query::Text { text, uses }
+                // `moreQueries` is only of OpenESQL, which has nothing to put together.
+                let substituted = self.with_items(&query)?;
+                Query::Text { text, substituted, uses }
             }
         };
         let at = match (at_of(d), &query) {

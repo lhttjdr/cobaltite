@@ -1613,7 +1613,7 @@ fn the_guide_of_groups_and_for() {
 
 /// Pro*COBOL: the text which a database gets: each group is its items (Programmer's Guide 10.2, 4-17), without its indicators, which the host
 /// variables have, also where the group of indicators is a value too; a name on two lines is in one piece. The text of the program stays
-/// that of messages and answers. PHV-402 and PHV-403 of design/cases/procobol-host-variables.tsv.
+/// that of messages and answers. So too the query of a cursor at OPEN (5-10). PHV-402, PHV-403 and PHV-406 of design/cases/procobol-host-variables.tsv.
 #[test]
 fn text_for_the_database_with_groups_4_17() {
     let more = "01 OUTR. 05 INR. 10 IK PIC S9(4) COMP. 10 IV PIC X(3).";
@@ -1638,6 +1638,30 @@ fn text_for_the_database_with_groups_4_17() {
         ("INSERT INTO T VALUES (:GRP.GK, :V :I)", "INSERT INTO T VALUES (:GRP.GK, :V :I)"),
     ] {
         assert_eq!(texts(statement), (statement.replace('\n', " "), sent.to_string()));
+    }
+    // The values. PHV-402: a name in two pieces, as an item, as an indicator and as a group.
+    let fill = "MOVE 7 TO IK. MOVE 'iv' TO IV. MOVE -1 TO GVI.";
+    for between in ["", " ", "\n"] {
+        sends(more, &format!("{fill} SQL{{INSERT INTO T VALUES (:GRP.{between}GK, :V:GRI.{between}GVI)}}."), &[(":GRP.GK", "1"), (":V", "NULL")]);
+        sends(more, &format!("{fill} SQL{{INSERT INTO T VALUES (:OUTR.{between}INR, :K)}}."), &[(":OUTR.INR.IK", "7"), (":OUTR.INR.IV", "iv"), (":K", "5")]);
+    }
+    // PHV-403: the group of indicators is a value too.
+    sends(more, &format!("{fill} SQL{{INSERT INTO T VALUES (:GRP:GRI, :GRI)}}."), &[(":GRP.GK", "1"), (":GRP.GV", "NULL"), (":GRI.GKI", "0"), (":GRI.GVI", "-1")]);
+    // PHV-406: the query of a cursor, which OPEN sends. An answer has the query as the program has it.
+    for (between, shown) in [("", ""), (" ", " "), ("\n", " ")] {
+        let declare = format!("SQL{{DECLARE C1 CURSOR FOR SELECT V FROM T WHERE K = :GRP.{between}GK AND V <> ':GRP. GK'}}.");
+        let program = group_program(more, &format!("{declare} SQL{{OPEN C1}}. SQL{{FETCH C1 INTO :V}}. DISPLAY V."));
+        let programs = lowered_for(&program, true).unwrap();
+        let queries: Vec<_> = programs.iter().flat_map(|p| &p.cursors).map(|c| match &c.query {
+            cobaltite_runtime::sql::Query::Text { text, .. } => (text.clone(), c.query.sent().unwrap().to_string()),
+            cobaltite_runtime::sql::Query::Prepared(name) => panic!("{name}"),
+        }).collect();
+        let query = format!("SELECT V FROM T WHERE K = :GRP.{shown}GK AND V <> ':GRP. GK'");
+        assert_eq!(queries, [(query.clone(), "SELECT V FROM T WHERE K = :GRP.GK AND V <> ':GRP. GK'".to_string())]);
+        let (out, result, d) = outcome_for(&answer(&query, "rows = [[\"row\"]]"), &program, true);
+        assert_eq!((out.as_str(), result), ("row\n", Ok(0)), "{between:?}");
+        let open = d.statements().iter().find(|s| s.values.iter().any(|(name, _)| name == ":GRP.GK")).unwrap();
+        assert_eq!(open.values, [(":GRP.GK".to_string(), Some("1".to_string()))], "{between:?}");
     }
 }
 
@@ -14036,6 +14060,38 @@ fn static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1b
     let bound = "DELETE FROM T WHERE A = :NAME";
     let value = format!("{}{}", nls("JAPANESE_JAPAN.JA16SJIS"), answer(bound, "with = { NAME = '\u{3042}' }\nsqlcode = 0"));
     assert_eq!(run(value, &format!("MOVE X'82A0' TO NAME. SQL{{{bound}}}. DISPLAY 'SENT'.")), sent());
+    // So too a name on two lines (Pro*COBOL Programmer's Guide 10.2, 2-9), in a statement and in the query of a cursor, whatever
+    // NLS_LANG is and where it is not told. With a literal which is not ASCII beside it, it is still refused, for the literal.
+    // PHV-407 of design/cases/procobol-host-variables.tsv.
+    let data = "01 \u{96C6}\u{56E3}. 05 \u{9805}\u{76EE} PIC X(3).";
+    let split = |procedure: &str, set: &str| {
+        let head = if set.is_empty() { String::new() } else { nls(set) };
+        let toml = format!("{head}{}{}", answer("INSERT INTO ...", "sqlcode = 0"), answer("SELECT V ...", "rows = [['row']]"));
+        let program = group_program(data, &format!("MOVE 'ab' TO \u{9805}\u{76EE}. {procedure}"));
+        let (out, result, d) = shift_jis(|| outcome_for(&toml, &program, true));
+        let name = ":\u{96C6}\u{56E3}.\u{9805}\u{76EE}";
+        let values: Vec<_> = d.statements().iter().flat_map(|s| &s.values).filter(|(n, _)| n == name).map(|(_, v)| v.as_deref().unwrap_or("NULL").trim_end().to_string()).collect();
+        (out, result, values)
+    };
+    for between in ["", " ", "\n"] {
+        let host = format!(":\u{96C6}\u{56E3}.{between}\u{9805}\u{76EE}");
+        let insert = |more: &str| format!("SQL{{INSERT INTO T VALUES ({host}{more})}}. DISPLAY 'SENT'.");
+        let open = |more: &str| format!("SQL{{DECLARE C1 CURSOR FOR SELECT V FROM T WHERE V = {host}{more}}}. SQL{{OPEN C1}}. SQL{{FETCH C1 INTO :V}}. DISPLAY V.");
+        for set in ["JAPANESE_JAPAN.JA16SJIS", "AMERICAN_AMERICA.AL32UTF8", "JAPANESE_JAPAN.JA16EUC", ""] {
+            assert_eq!(split(&insert(""), set), ("SENT\n".to_string(), Ok(0), vec!["ab".to_string()]), "{between:?} {set}");
+            assert_eq!(split(&open(""), set), ("row\n".to_string(), Ok(0), vec!["ab".to_string()]), "{between:?} {set}");
+        }
+        for (procedure, what) in [(insert(", '\u{3042}'"), "its text"), (open(" AND V <> '\u{3042}'"), "the query of the cursor C1")] {
+            for (set, why) in [("AMERICAN_AMERICA.AL32UTF8", unicode), ("JAPANESE_JAPAN.JA16EUC", other)] {
+                let (out, result, _) = split(&procedure, set);
+                let error = result.unwrap_err();
+                assert!(out.is_empty() && error.contains(&format!("as {what} has the character \u{3042} (U+3042) from the source")) && error.contains(why), "{between:?} {set}: {error}");
+            }
+            let (out, result, _) = split(&procedure, "");
+            let error = result.unwrap_err();
+            assert!(out.is_empty() && error.starts_with("the description of the input does not tell NLS_LANG") && error.contains(&format!("and {what} has characters other than ASCII")), "{between:?}: {error}");
+        }
+    }
 }
 
 /// PICX (Pro*COBOL Programmer's Guide 10.2, 4-23, 14-25): with CHARF, the default, a `PIC X` host

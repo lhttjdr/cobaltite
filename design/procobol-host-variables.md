@@ -88,12 +88,14 @@ What a static or dynamic statement of `EXEC SQL` sends from host variables, puts
 
 ## Groups, indicators, FOR and forms of host variables
 
-The rules for PHV-268 to PHV-404. "PCB-" is a message of the precompiler in Database Error Messages 10.2, 55-5 to 55-14; the books of 8.1.5 to 11.2 have the same ones, 8.0.5 has them without PCB-00238 to PCB-00240, and those from 12.1 on have no such chapter.
+The rules for PHV-268 to PHV-404, PHV-406 and PHV-407. "PCB-" is a message of the precompiler in Database Error Messages 10.2, 55-5 to 55-14; the books of 8.1.5 to 11.2 have the same ones, 8.0.5 has them without PCB-00238 to PCB-00240, and those from 12.1 on have no such chapter.
 
 - **Where a group may be**: in INTO of SELECT and FETCH and in VALUES of INSERT (4-17), `group_allowed` in crates/cobaltite-ir/src/sql.rs. PCB-00204 forbids every other clause, so WHERE, SET, a select list, an expression, a call in a block, CALL, USING, CONNECT, PREPARE FROM and EXECUTE IMMEDIATE have none.
   - INTO of RETURNING, VALUES of MERGE and the statements of a block are the point USQ137. Ruled out: to accept them by the words "INTO or VALUES clause" of PCB-00204, as the message is older than RETURNING and MERGE and grants nothing.
 - **How it is sent**: `:G` is replaced by `:G.K, :G.V` ("the semantics of substituting the group item with elementary items", 4-17), once, when the program is read (`with_items`): `Sql::substituted`, which `Sql::sent` gives to the database, to CALL and to the interpreter of PL/SQL. Messages, records and answers keep the text of the program. Literals, comments and quoted names stay.
-  - The host variables are those of the syntax tree, not what the text looks like, so the colon of `JSON_OBJECT('id' : UPPER(NAME))` is none and a name can be on two lines. The indicators of a replaced group are left out of the text; the host variables have them.
+  - The host variables are those of the syntax tree, not what the text looks like, so the colon of `JSON_OBJECT('id' : UPPER(NAME))` is none and a name can be on two lines (PHV-402). The indicators of a replaced group are left out of the text; the host variables have them.
+  - The query of a cursor has the same: DECLARE makes `substituted` of `Query::Text`, which `Query::sent` gives to the database at OPEN (PHV-406). A group is refused there, so only names are put together.
+  - The check for characters other than ASCII (`text_in_nls_lang`) reads the sent text, of a statement and of a query, so a name on two lines which is not ASCII is no text for the database (PHV-407).
   - The n-th use of a name in the text takes the n-th host variable of that name, as two FILLERs have one name, and one item can have an indicator at one place only (PHV-400).
 - **Which items it has**: those one level below, without what redefines another (2-13), with FILLER (2-12, inferred). A VARYING item and, with VARCHAR=YES, a group of two items of level 49 are one value (4-17, 4-21). Any other group in it is refused (PCB-00203), a table in a table of groups too (PCB-00238).
 - **Its indicators**: a group, or a table of half-words, for the first items (4-20, PCB-00202); for a group with tables only a group of tables (7-4, PCB-00201); for a table of groups a table of groups, or one elementary table (7-16). With that one, a row which is sent with an indicator below 0, or whose columns give different ones, is the point USQ139 (`Host::shares_indicator`), as no page tells which column the element is of. An indicator is a signed integer of 2 bytes (4-18, PCB-00229). A single item (4-20) or, for tables, one table (7-4) is refused.
@@ -106,6 +108,10 @@ The rules for PHV-268 to PHV-404. "PCB-" is a message of the precompiler in Data
   - Of 0 no row is processed (8.0.5, 10-12). What the SQLCA has then is the point USQ138, met where the program looks at it, or at the statement where WHENEVER looks (`executes_none`). An OPEN is refused at every level. Below 0 is refused from 8.1 on (7-13), and is as 0 in the release 8.0, whose sentence has both.
   - With RETURNING and tables it is not there yet: no page tells where the values of several executions go.
 - **No host variable of Pro\*COBOL**: an item with a subscript outside a block (7-3), an item of a table of groups by itself (PCB-00240), PIC A and an edited item (4-16), a binary item with decimals (4-13, PCB-00209). Refused when the program is read, with the page and the remedy, so also in a paragraph which is never reached.
+- **check, lint and graph** go by the same rules for all rows of this section, which PHV-401 stands for:
+  - `check --for run`, `compile` and `java` tell each form that is refused when the program is read, at its line, with the text of the run or the code of its point; a program of accepted forms has none (`groups_and_for_of_pro_cobol_4_17_7_13_usq137`). What is only known at the statement, is told by the run: FOR of 0 (USQ138) and below 0, `FOR :n OPEN` of a prepared query, and the value of an indicator (USQ139).
+  - The graph has a `USES` edge with access `read` to each item of a group in VALUES and of its indicators, and to the host variable of FOR (the same test).
+  - lint has one rule here, the literal in FOR (`a_literal_in_for_is_a_remark_7_13_e_40`).
 
 ### Valid programs which look like a refused one
 

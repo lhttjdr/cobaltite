@@ -1007,8 +1007,15 @@ final class CobolSql {
     /** `Query`: a text with its host variables, or the name of a prepared statement. */
     static final class Query {
         String text;
+        /** `Query::Text::substituted`: the text for a database, with each name of a host variable of Pro*COBOL in one piece, or null. */
+        String substituted;
         List<Host> uses;
         String prepared;
+
+        /** `Query::sent`: the text for a database, or null for a prepared statement. */
+        String sent() {
+            return substituted == null ? text : substituted;
+        }
     }
 
     /** `Cursor`: DECLARE CURSOR. */
@@ -1538,6 +1545,7 @@ final class CobolSql {
             if (variant(q).equals("Text")) {
                 Map<String, Object> t = object(content(q));
                 c.query.text = (String) t.get("text");
+                c.query.substituted = (String) t.get("substituted");
                 c.query.uses = hosts(t.get("uses"));
             } else {
                 c.query.prepared = (String) content(q);
@@ -5957,13 +5965,13 @@ final class CobolSql {
             String text;
             String what = "its text";
             switch (s.action.kind) {
-                case "Execute", "Call" -> text = CobolDatabase.bound(s.text).first;
+                case "Execute", "Call" -> text = CobolDatabase.bound(s.sent()).first;
                 case "Open" -> {
                     Query q = cursor().query;
                     if (q.text == null) {
                         return;
                     }
-                    text = CobolDatabase.bound(q.text).first;
+                    text = CobolDatabase.bound(q.sent()).first;
                     what = "the query of the cursor " + cursor().name;
                 }
                 case "Prepare", "ExecuteImmediate" -> {
@@ -10361,7 +10369,9 @@ final class CobolSql {
                     }
                     case "Open" -> {
                         Cursor c = declared;
-                        CobolDescription.Pair<String, List<Integer>> b = toBind(other == null ? "" : other, isDynamic, binds, hosts);
+                        // `other` is the query as the program has it, for messages and answers.
+                        String query = c.query.sent() != null ? c.query.sent() : other == null ? "" : other;
+                        CobolDescription.Pair<String, List<Integer>> b = toBind(query, isDynamic, binds, hosts);
                         String t = b.first;
                         // CURRENT OF makes Pro*COBOL add FOR UPDATE (3-16); each row brings its ROWID, which the FETCH keeps.
                         if (c.currentOf) {

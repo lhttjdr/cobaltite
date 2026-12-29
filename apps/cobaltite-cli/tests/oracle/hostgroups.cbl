@@ -71,6 +71,9 @@
            MOVE 2 TO N.
            EXEC SQL DECLARE CR CURSOR FOR SELECT K||' ['||V||']' FROM
              CBL_HG ORDER BY K, V END-EXEC.
+           EXEC SQL DECLARE CS CURSOR FOR SELECT V FROM CBL_HG
+             WHERE K = :GRP.
+             GK END-EXEC.
       * a group, with the columns and without them, beside others (4-17)
            EXEC SQL INSERT INTO CBL_HG VALUES (:GRP)
              END-EXEC.
@@ -141,6 +144,12 @@
            EXEC SQL INSERT INTO CBL_HG VALUES (:GRP.
              GK, 'z') END-EXEC.
            PERFORM SHOW.
+      * and in the query of a cursor, which OPEN sends (5-10)
+           EXEC SQL OPEN CS END-EXEC.
+           MOVE SQLCODE TO C-ED. DISPLAY C-ED.
+           EXEC SQL FETCH CS INTO :V END-EXEC.
+           MOVE SQLCODE TO C-ED. DISPLAY C-ED " " V.
+           EXEC SQL CLOSE CS END-EXEC.
            EXEC SQL INSERT INTO CBL_HG
              SELECT 4, SUBSTR(JSON_OBJECT('i' : UPPER('x')), 2, 7)
              FROM DUAL END-EXEC.

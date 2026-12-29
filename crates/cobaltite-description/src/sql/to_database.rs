@@ -1013,7 +1013,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             SqlAction::Open { .. } => {
                 let c = declared.expect("the statement is for a cursor");
-                let (mut t, at) = to_bind(other.unwrap_or_default())?;
+                // `other` is the query as the program has it, for messages and answers.
+                let (mut t, at) = to_bind(c.query.sent().or(other).unwrap_or_default())?;
                 // CURRENT OF makes Pro*COBOL add FOR UPDATE (3-16); each row brings its ROWID,
                 // which the FETCH keeps for CURRENT OF.
                 if c.current_of {

@@ -2461,9 +2461,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         let sent = |text: &str| -> Done<String> { database::bound(text).map(|(t, _)| t).map_err(Wrong::Text) };
         let (text, what) = match &s.action {
-            SqlAction::Execute | SqlAction::Call => (sent(&s.text)?, "its text".to_string()),
+            SqlAction::Execute | SqlAction::Call => (sent(s.sent())?, "its text".to_string()),
             SqlAction::Open { .. } => match &self.cursor().query {
-                Query::Text { text, .. } => (sent(text)?, format!("the query of the cursor {}", self.cursor().name)),
+                query @ Query::Text { .. } => (sent(query.sent().unwrap_or_default())?, format!("the query of the cursor {}", self.cursor().name)),
                 Query::Prepared(_) => return Ok(()),
             },
             SqlAction::Prepare { from: SqlText::Literal(t), .. } | SqlAction::ExecuteImmediate { from: SqlText::Literal(t) } => (t.clone(), "its text".to_string()),
@@ -2973,7 +2973,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 match &self.cursor().query {
                     Query::Prepared(name) if self.unconnected(name) || self.is_unparsed(s, name) => {}
                     Query::Prepared(name) => (other, codes, not_known) = self.prepared(name).map(|(t, c, n)| (Some(t), c, n))?,
-                    Query::Text { text, uses } if own.is_empty() => {
+                    Query::Text { text, uses, .. } if own.is_empty() => {
                         // Of a stored procedure of OpenESQL, what only comes back is not read: through ODBC the result and the
                         // parameters with OUT; with the answers the result, as `with` can have the parameters.
                         let is_call = s.open_esql.is_some() && to_odbc::is_open_esql_call(text);
@@ -4677,7 +4677,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // "when the cursor of a call of a stored procedure is closed".
         let closes_call = match (&s.action, s.open_esql) {
             (SqlAction::Close { .. }, Some(_)) => match &self.cursor().query {
-                Query::Text { text, uses } if to_odbc::is_open_esql_call(text) => Some(uses.clone()),
+                Query::Text { text, uses, .. } if to_odbc::is_open_esql_call(text) => Some(uses.clone()),
                 _ => None,
             },
             _ => None,

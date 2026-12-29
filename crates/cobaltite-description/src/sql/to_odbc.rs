@@ -593,7 +593,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return wrong(format!("not supported: CLOSE of the cursor {}, which is not open, as the pages of OpenESQL do not give its SQLCODE: {text}", k.1));
                 }
                 let cursor = cursor.expect("it is a cursor");
-                if let Query::Text { text: query, uses } = &self.cursor().query {
+                if let Query::Text { text: query, uses, .. } = &self.cursor().query {
                     if is_open_esql_call(query) {
                         let (query, uses) = (query.clone(), uses.clone());
                         return self.closed_call(s, &cursor, &query, &uses);

@@ -788,7 +788,13 @@ pub struct Cursor<P> {
 pub enum Query<P> {
     /// What is used by it gets its value when the cursor is opened. It is only opened in
     /// another program than the one which declares it if it does not use anything.
-    Text { text: String, uses: Vec<Host<P>> },
+    Text {
+        text: String,
+        /// Pro*COBOL: the text for a database, with each name of a host variable in one piece, as [`Sql::substituted`].
+        #[serde(default)]
+        substituted: Option<String>,
+        uses: Vec<Host<P>>,
+    },
     /// The name of a prepared statement.
     Prepared(String),
 }
@@ -1218,6 +1224,16 @@ impl<P> HostValue<P> {
     }
 }
 
+impl<P> Query<P> {
+    /// The text for a database, as [`Sql::sent`]; `None` for a prepared statement.
+    pub fn sent(&self) -> Option<&str> {
+        match self {
+            Query::Text { text, substituted, .. } => Some(substituted.as_deref().unwrap_or(text)),
+            Query::Prepared(_) => None,
+        }
+    }
+}
+
 impl<P> Cursor<P> {
     /// Each of the places of the cursor, in the order of the fields.
     pub fn each_place<'a>(&'a self, f: &mut impl FnMut(&'a P)) {
@@ -1226,7 +1242,7 @@ impl<P> Cursor<P> {
 
     pub fn map<'a, Q>(&'a self, f: &mut impl FnMut(&'a P) -> Q) -> Cursor<Q> {
         let query = match &self.query {
-            Query::Text { text, uses } => Query::Text { text: text.clone(), uses: uses.iter().map(|h| h.map(f)).collect() },
+            Query::Text { text, substituted, uses } => Query::Text { text: text.clone(), substituted: substituted.clone(), uses: uses.iter().map(|h| h.map(f)).collect() },
             Query::Prepared(name) => Query::Prepared(name.clone()),
         };
         let Cursor { holds, scrolls, counts_rows, has_rowsets, is_foreign, current_of, row_fetches, table_fetches, .. } = *self;
