@@ -99,6 +99,7 @@ fn edition(page: &str) -> &'static str {
     match page {
         p if p.starts_with("HRCDRH") => "ED 2.1 ja",
         p if p.starts_with("HRRTRH") => "VC 11.0 ja",
+        "xm0i7mmT6SRu4sTHKImiUQ" => "VC 11.0 en",
         _ => "ED 2.1 en",
     }
 }
@@ -414,5 +415,108 @@ fn the_guide_on_numbers_hrlhlhpdfa02() {
     fs::write(work.join("cobaltite.toml"), settings).unwrap();
     let in_project = in_the_text("`cobaltite run --project ");
     shows(&run(&in_project), "5535");
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// The examples of the user guide on the bitwise operators (docs/using/bitwise.md, the same in the three languages): the program
+/// is refused with its message in run, compiled and Java, and each remedy shows what the guide says (HRLHLPDF603S002).
+#[test]
+fn the_guide_on_bitwise_operators_hrlhlpdf603s002() {
+    const PAGES: [&str; 3] = [
+        include_str!("../../../docs/using/bitwise.md"),
+        include_str!("../../../docs/zh/using/bitwise.md"),
+        include_str!("../../../docs/ja/using/bitwise.md"),
+    ];
+    let [english, chinese, japanese] =
+        PAGES.map(|page| page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>());
+    assert_eq!(english, chinese);
+    assert_eq!(english, japanese);
+    let [program, message, remedy, lines] = &english[..] else { panic!("{english:?}") };
+
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-bitwise-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    let folders = WAYS.map(|w| work.join(w));
+    folders.iter().for_each(|f| fs::create_dir_all(f).unwrap());
+    let runtimes = Runtimes::default();
+    let every_at = |source: &str, level: Option<&str>| -> Vec<Output> {
+        fs::write(work.join("m.cbl"), source.replace("PROGRAM-ID. FLAGS.", "PROGRAM-ID. M.")).unwrap();
+        let mut all = vec![cobaltite("run", &folders[0], level).output().unwrap(), in_java(&folders[2], &work, &runtimes, level).output];
+        if let Ok(options) = native::options() {
+            let made = cobaltite("compile", &folders[1], level).args(options).args(["-o", "program"]).output().unwrap();
+            all.push(match made.status.success() {
+                true => Command::new(folders[1].join("program")).current_dir(&folders[1]).stdin(Stdio::null()).output().unwrap(),
+                false => made,
+            });
+        }
+        all
+    };
+    let every = |source: &str| every_at(source, None);
+    let refused = |source: &str, message: &str| {
+        for o in every(source) {
+            assert!(!o.status.success() && o.stdout.is_empty() && String::from_utf8_lossy(&o.stderr).contains(message), "{message}: {}", shown(&o));
+        }
+    };
+    let shows = |source: &str, expected: &str| {
+        for o in every(source) {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == expected, "{expected}: {}", shown(&o));
+        }
+    };
+    refused(program, message.trim());
+    shows(remedy, "0002");
+    let compute = "           COMPUTE FLAG-D = FLAG-B B-AND 3\n";
+    assert_eq!(remedy.matches(compute).count(), 1);
+    shows(&remedy.replace(compute, lines), "0008");
+    refused(&remedy.replace(compute, "           COMPUTE FLAG-D = B-NOT (FLAG-B + 1) B-AND 15\n"), "(UAR017 ");
+
+    // Each row of the table: an item, what is refused with which message, and what to write instead. FLAG-B is 6.
+    let with = |item: &str, statements: &str| {
+        let data = "       01 FLAG-D PIC 9(4).\n";
+        assert_eq!((remedy.matches(data).count(), remedy.matches("           DISPLAY FLAG-D\n").count()), (1, 1));
+        let statements: String = statements.split(" ; ").map(|s| format!("           {s}\n")).collect();
+        let items = format!("       01 FLAG-R PIC 9(9).\n{}", if item.is_empty() { String::new() } else { format!("       01 FLAG-X {item}.\n") });
+        remedy.replace(data, &items).replace(compute, &statements).replace("DISPLAY FLAG-D", "DISPLAY FLAG-R")
+    };
+    let usage = "is an operand of a bitwise operator, which takes only COMP-5 and COMP-X items and numeric literals";
+    let of_item = "MOVE 6 TO FLAG-X ; COMPUTE FLAG-R = FLAG-X B-AND 3";
+    let moved = "MOVE 6 TO FLAG-X ; MOVE FLAG-X TO FLAG-B ; COMPUTE FLAG-R = FLAG-B B-AND 3";
+    let computed = "MOVE 6 TO FLAG-X ; COMPUTE FLAG-B = FLAG-X ; COMPUTE FLAG-R = FLAG-B B-AND 3";
+    let unary = "a unary operator cannot follow another one (HRLHLPDF603S003)";
+    let table: [(&str, &str, &str, &str, &str); 17] = [
+        ("PIC 9(4)", of_item, usage, moved, "000000002"),
+        ("PIC 9(4) COMP", of_item, usage, moved, "000000002"),
+        ("PIC 9(4) COMP-3", of_item, usage, moved, "000000002"),
+        ("COMP-1", of_item, "(UAR001 ", moved, "000000002"),
+        ("COMP-2", of_item, "(UAR001 ", moved, "000000002"),
+        ("", "COMPUTE FLAG-R = FUNCTION MOD(FLAG-B 4) B-OR 1", usage, "MOVE FUNCTION MOD(FLAG-B 4) TO FLAG-B ; COMPUTE FLAG-R = FLAG-B B-OR 1", "000000003"),
+        ("PIC S9(4) COMP-5", of_item, "(UAR016 ", moved, "000000002"),
+        ("", "COMPUTE FLAG-R = FLAG-B B-AND FLAG-B - 7", "(UAR016 ", "COMPUTE FLAG-R = FLAG-B B-AND FLAG-B - 1", "000000004"),
+        ("", "COMPUTE FLAG-R = B-NOT 6 B-AND 15", "(UAR017 ", "COMPUTE FLAG-R = B-NOT FLAG-B B-AND 15", "000000009"),
+        ("", "COMPUTE FLAG-R = B-NOT (FLAG-B * 2)", "(UAR017 ", "COMPUTE FLAG-R = B-NOT (FLAG-B B-OR FLAG-B)", "000065529"),
+        ("PIC 9(9) COMP-5", "COMPUTE FLAG-R = FLAG-B B-OR 70000", "(UAR017 ", "MOVE 70000 TO FLAG-X ; COMPUTE FLAG-R = FLAG-B B-OR FLAG-X", "000070006"),
+        ("PIC 9(9) COMP-5", "COMPUTE FLAG-R = FLAG-B B-OR FLAG-B + 70000", "(UAR017 ", "COMPUTE FLAG-X = FLAG-B + 70000 ; COMPUTE FLAG-R = FLAG-B B-OR FLAG-X", "000070006"),
+        ("PIC 9(3)V9 COMP-5", of_item, "(UAR018 ", computed, "000000002"),
+        ("PIC 9P COMP-5", "MOVE 10 TO FLAG-X ; COMPUTE FLAG-R = FLAG-X B-AND 3", "(UAR018 ", "MOVE 10 TO FLAG-X ; COMPUTE FLAG-B = FLAG-X ; COMPUTE FLAG-R = FLAG-B B-AND 3", "000000002"),
+        ("", "COMPUTE FLAG-R = FLAG-B / 2 B-AND 3", "(UAR018 ", "COMPUTE FLAG-B = FLAG-B / 2 ; COMPUTE FLAG-R = FLAG-B B-AND 3", "000000003"),
+        ("", "COMPUTE FLAG-R = - B-NOT FLAG-B", unary, "COMPUTE FLAG-R = - (B-NOT FLAG-B)", "000065529"),
+        ("", "COMPUTE FLAG-R = B-NOT - FLAG-B", unary, "COMPUTE FLAG-R = B-NOT FLAG-B", "000065529"),
+    ];
+    for (item, statements, message, instead, shown) in table {
+        refused(&with(item, statements), message);
+        shows(&with(item, instead), shown);
+    }
+    refused(&with("", "COMPUTE FLAG-R = B-NOT (- FLAG-B)"), "(UAR016 ");
+    refused(&with("PIC X(16) COMP-X", of_item), "an item of 16 bytes, as an operand of a bitwise operator");
+
+    // "No level of `--unspecified` accepts them", also where the value is computed and the program has started.
+    for (code, operand) in [("UAR016", "B-AND FLAG-B - 7"), ("UAR017", "B-OR FLAG-B + 70000")] {
+        let started = with("", &format!("DISPLAY \"S\" ; COMPUTE FLAG-R = FLAG-B {operand}"));
+        for level in ["unguaranteed", "measured"] {
+            for o in every_at(&started, Some(&format!("{code}={level}"))) {
+                let errors = String::from_utf8_lossy(&o.stderr);
+                assert!(!o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == "S", "{level}: {}", shown(&o));
+                assert!(errors.contains(&format!("({code} ")) && errors.contains(&format!("{level} was asked")), "{level}: {}", shown(&o));
+            }
+        }
+    }
     fs::remove_dir_all(&work).unwrap();
 }

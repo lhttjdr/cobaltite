@@ -2409,3 +2409,20 @@ Question: does FDCLEAR clear the record area after a REWRITE too? No page says s
 - A WRITE that fails, HRLHLHPDFC0E: at an invalid key, and beyond the boundaries of a sequential file, "the contents of the record area are unaffected".
 - Searched: all HTML pages of `reference/micro-focus` for FDCLEAR.
 - The web, with a browser, FDCLEAR with REWRITE, with WRITE and with INVALID KEY, in English, Japanese and Chinese: Yahoo! JAPAN finds the pages named here, in several versions, and lists of directives ("Clear record buffer after write"), none with REWRITE. Bing finds nothing on the word, DuckDuckGo showed no results, and Google asked for a captcha.
+
+<a id="mf-bitwise-operands"></a>
+## Micro Focus: operands of B-AND, B-OR, B-XOR and B-NOT
+
+The page of the operators (HRLHLPDF603S002) gives the operands (`COMP-5`, `COMP-X`, numeric literals), the size of the result ("the size of the largest item used") and the move of the smaller operand. It does not tell whether the temporary item has a sign, which size `B-NOT` of a literal or of an arithmetic result has, or what the bits of an operand with decimals are. These are the points UAR016 to UAR018 of [unspecified-behaviour.md](../unspecified-behaviour.md#registered-points).
+
+- Releases: the chapter is in Server Express 4.0 SP2, Mainframe Express 3.0, Net Express 5.0 and Server Express 5.0 (`lhpdf603`) and in every later release. That of Net Express 4.0 and Server Express 4.0 SP1 has no bitwise operators, nor have Net Express 3.0 and Server Express 2.2.
+- The examples of Enterprise Developer 2.1 to 5.0 have results; those of Enterprise Developer and Visual COBOL 6.0 to 11.0 (HRLHLPDF603S002 of their Japanese pages, xm0i7mmT6SRu4sTHKImiUQ of 11.0) and 12.0 (d2qVQfunM6pOOH13U6Vd4A, fjs1742953045712) have the `DISPLAY` item `n1` for `n3`, against their own rule and with values which do not fit, a slip.
+- The size of `B-NOT (A B-OR B)` is told: the result of `B-OR` is "a temporary data item the size of the largest item used". That of a literal is not, so a literal within the size of the items is taken as not changing it, and a larger one with `B-OR`, `B-XOR` or under `B-NOT` is the point UAR017. So is a computed value above the largest item used: `N3 + 1` of the example of the page is within its item.
+- Two items of the same size, one `COMP-5` and one `COMP-X`: "the smaller operand is moved" has no smaller one there. The values are taken, as for other sizes, which is a reading of ours.
+
+Searched without result:
+
+- All HTML pages of `reference/micro-focus` for the operators: the pages above, the iterator example with `b-and` (GUID-A1AEE158, managed COBOL) and the table of managed operators (GUID-D846BEBD), whose `B-NOT 3` has no result.
+- The library routines `CBL_AND`, `CBL_NOT` and `CBL_XOR`, "as if" which the operators work (PJCQqicIncqpVa0OC3yY2w, yZszGkM66BegkFyN8CMKRg, 7UfQnxMp6JZrMRiooPPyoA of Visual COBOL 12.0; `prcblr` of Server Express 4.0 SP2): bytes from the left, no word of a sign.
+- The titles of the compiler messages of Visual COBOL 12.0: only COBCH0759, "Illegal use of logical operator".
+- The web, in English and Japanese: copies of the same pages.

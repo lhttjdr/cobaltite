@@ -15,6 +15,7 @@ How numbers and texts are kept, moved, computed, edited and compared, for progra
 | --- | --- | --- |
 | `crates/cobaltite-semantics/src/types.rs` | Which category can be moved to and compared with which | check, and the refusals of the three ways |
 | `crates/cobaltite-ir/src/operands.rs`, `conditions.rs`, `statements.rs` | Operands, expressions, conditions; what is refused when the program is lowered | run, compiled, Java |
+| `crates/cobaltite-ir/src/bitwise.rs` | B-AND, B-OR, B-XOR and B-NOT: which operands, the size of B-NOT; a call of `NumberFunction::Bits` | run, compiled, Java |
 | `crates/cobaltite-ir/src/arithmetic.rs` | Which kind of numbers an expression is computed in | run, compiled |
 | `crates/cobaltite-ir/src/os_vs.rs` | Digits of intermediate results with ARITHMETIC"OSVS" | run, compiled, Java |
 | `crates/cobaltite-runtime/src/number.rs` | `Number`: usage, sign, digits and scale; `put` stores, `cuts` tells what would be lost | run, compiled |
@@ -45,6 +46,12 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 4. A result that fits is stored. With ON SIZE ERROR the picture of a NOTRUNC binary item decides, not its bytes (HRLHLHCLANU939); with NOT ON SIZE ERROR alone the picture only decides whether the phrase is carried out. Where it does not fit, the item keeps its value if the statement has ON SIZE ERROR. Without the phrase the value is undefined, so the run stops, except where a page gives the value (HOSTARITHMETIC, TRUNC, and NOTRUNC, COMP-5 and COMP-X while the bytes hold it).
 5. After the last item, one of the phrases is carried out, once.
 
+### A bitwise operator
+
+1. Each operand is lowered as any expression. Its items have to be COMP-5 or COMP-X, without decimals.
+2. B-NOT becomes B-XOR with the number whose bits are all those of its operand (`bytes_of`): an item, or the result of bitwise operators, which has the size of the largest item in it. A literal within that size does not change it.
+3. The two values are computed; one below zero stops the run. The result is an integer without a sign.
+
 ### MOVE
 
 1. What is sent is evaluated once, before the first item.
@@ -68,6 +75,10 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 - **De-editing follows the picture of the item which is sent** (HRCDRHCDIR2K, DE-EDIT"2").
 - **COMP-5 and COMP-X of `X(n)` are moved to characters with the digits of their type**, 2, 4, 7, 9, 12 and so on; digits before them are lost (HRLHLHPDF40Q and the vendor's forum, [evidence](../docs/evidence/micro-focus.md#mf-binary-beyond-picture)). Showing all digits of the value was ruled out by the output which the vendor gives.
 - **A numeric picture has no such page**, so a value with more digits than the picture is the point UAR013, asked where the characters are needed (`Number::characters`, `Cobol.digitsOfPicture`): DISPLAY, arithmetic and moves to numbers have all digits.
+- **Bitwise operators work on values, not on bytes.** The smaller operand is moved to an item of the size and type of the larger one (HRLHLPDF603S002), so its value counts; for integers without a sign the size changes the result of B-NOT only.
+- **A literal larger than the items is refused with B-OR and B-XOR**: with a result of "the size of the largest item used" its high bits are lost, with one of its own size they are not, and no page tells. With B-AND both give the same. A computed operand counts with its value, and is looked at when the program has it: `Bits` then has the largest value of the largest item used anywhere in the operands as its third number. So `N2 B-XOR N3 + 1` of the page runs.
+- **B-NOT takes the size of the storage**, 65533 for 2 in two bytes, not the digits of the picture (HRLHLPDF603S002).
+- **The rule for the operands wins over the examples of 6.0 to 12.0**, which have a DISPLAY item ([evidence](../docs/evidence/micro-focus.md#mf-bitwise-operands)).
 - **A COMP-3 item holds 38 digits at most.** Its bytes have room for one more, which is error 163 as other bytes that are no number.
 
 ## Refusals
@@ -76,6 +87,12 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 | --- | --- | --- |
 | COMP-1 and COMP-2 in an expression or a comparison | before the run | UAR001 |
 | An exponent that may not be an integer | before the run | UAR004 |
+| A bitwise operator with an item which is not COMP-5 or COMP-X, or B-NOT next to another unary operator | before the run | - |
+| An operand of a bitwise operator with a sign; one computed and below zero | before the run; at the statement | UAR016 |
+| B-NOT of a literal or of an arithmetic result; B-OR and B-XOR with a literal larger than the items | before the run | UAR017 |
+| B-OR and B-XOR with a computed operand larger than the largest item used; B-AND with such a result | at the statement | UAR017 |
+| An operand of a bitwise operator which may have decimals, or with P | before the run | UAR018 |
+| A computed operand of a bitwise operator with more than 127 bits | at the statement | - |
 | Division by zero without ON SIZE ERROR | at the statement | - |
 | A size error without ON SIZE ERROR whose value no page gives | at the statement | - |
 | Characters that are no number | at the statement, error 163 | - |
@@ -85,6 +102,7 @@ Java refuses, before it translates: NOTRUNC binary items, the signs of SIGN"EBCD
 
 ## Known limits
 
-- External floating-point pictures (`+9.9(3)E+99`) and the bitwise operators B-AND, B-OR, B-XOR and B-NOT are not there yet: programs with them are refused.
+- An arithmetic expression as a subscript other than a name + or - a number is refused, so also one with a bitwise operator.
+- External floating-point pictures (`+9.9(3)E+99`) are not there yet: programs with them are refused. So are items of more than 8 bytes as operands of bitwise operators, and these operators with ARITHMETIC"OSVS".
 - The rows with the state `defect` in the table are known to differ from the page.
 - Rows with the state `unsettled` rest on no page. Where such a program is accepted, the three ways agree with each other, which is no evidence.

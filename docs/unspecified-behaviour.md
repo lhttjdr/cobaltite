@@ -194,6 +194,9 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UAR007` | `unspecified.arithmetic.not-on-size-error-checkdiv-acos` | unknown | MF | refuse |
 | `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse |
 | `UAR013` | `unspecified.arithmetic.digits-beyond-picture-mf` | unknown | MF | refuse, unguaranteed |
+| `UAR016` | `unspecified.arithmetic.bitwise-signed-operand-mf` | unknown | MF | refuse |
+| `UAR017` | `unspecified.arithmetic.bitwise-not-without-item-mf` | unknown | MF | refuse |
+| `UAR018` | `unspecified.arithmetic.bitwise-decimals-mf` | unknown | MF | refuse |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -729,6 +732,10 @@ The points in the registry now, with the levels that can accept them. A test kee
   - Refused at the statement, and only when the value has more digits. `unguaranteed` takes the last digits, as many as the picture has, with a warning. `measured` refuses.
   - No point: `PIC X(n)` of `COMP-5` and `COMP-X`, whose digits are told (HRLHLHPDF40Q).
   - Tests: `arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-267, NUM-268, NUM-270, NUM-271, NUM-292, NUM-293).
+- `UAR016` to `UAR018` (MF): operands of `B-AND`, `B-OR`, `B-XOR` and `B-NOT` whose bits no page tells ([evidence](evidence/micro-focus.md#mf-bitwise-operands)). None has a value to take, so every level refuses them. What to do: [the user guide](using/bitwise.md).
+  - `UAR016`: an item with a sign, or a negative number (HRLHLPDF603S002). Refused before the run; an operand which is computed is refused at the statement, when it is below zero.
+  - `UAR017`: `B-NOT` of a literal or of an arithmetic result, and `B-OR` or `B-XOR` with a literal which is larger than the items; a computed operand is refused at the statement, when it is larger than the largest item used (with `B-AND`, when the result is). `UAR018`: an operand which may have decimals or has `P` in its picture. Refused before the run.
+  - Tests: `arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-348, NUM-351, NUM-352, NUM-353, NUM-356, NUM-357, NUM-361, NUM-364, NUM-365, NUM-366, NUM-367) and `bitwise_operands_no_page_tells_uar016_uar017_uar018_hrlhlpdf603s002` (`crates/cobaltite-interp/tests/micro_focus.rs`).
 - `UAR002` to `UAR007` and `UAR012` (MF): places of arithmetic and DISPLAY whose result no page of Visual COBOL tells. None has a value to take, so every level refuses them, when the program is lowered, before anything runs; `measured` refuses, as no source may be measured for MF.
   - `UAR002`: DISPLAY of a numeric literal with a sign or decimal places (HRLHLHPDF402, HRLHLHCLANU014F002).
   - `UAR003`: COMP-2 with COMP2"DECIMAL" and SIGN"VAX" (GUID-01D331BD; 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3).

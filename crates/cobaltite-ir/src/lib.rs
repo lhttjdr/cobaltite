@@ -16,6 +16,7 @@ pub mod programs;
 pub mod undefined;
 pub mod unknown;
 mod bits;
+mod bitwise;
 mod calls;
 mod conventions;
 mod cics;
@@ -893,7 +894,7 @@ pub struct TextCall {
     pub is_national: bool,
 }
 
-pub use cobaltite_runtime::calls::{NumberFunction, TextFunction};
+pub use cobaltite_runtime::calls::{BitOperator, NumberFunction, TextFunction};
 
 /// An intrinsic function which gives a number.
 #[derive(Clone, Debug)]

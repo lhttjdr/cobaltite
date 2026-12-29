@@ -25,6 +25,7 @@
 | 带 `RETURNING NATIONAL` 的 `XML PARSE` | 级别 14 | 不带该短语的 `XML PARSE` |
 | `ASSEMBLY-ATTRIBUTES` | Net Express 5.0、Server Express 5.0 | 没有替代：它属于托管 COBOL |
 | 作为下标的算术表达式，如 `E(J * 2)` | Server Express 4.0 SP1 | 用 `COMPUTE` 存入数据项，再用该项作下标。`E(J + 1)` 在每个版本都接受 |
+| 算术表达式中的 `B-AND`、`B-OR`、`B-XOR`、`B-EXOR` 和 `B-NOT` | Server Express 4.0 SP2、Net Express 5.0 | `CALL` 库例程 `CBL_AND`、`CBL_OR`、`CBL_XOR` 和 `CBL_NOT`（[它们的作用](library-routines.md)） |
 | 作为 `CALL` 或 `INVOKE` 参数的算术表达式 | Net Express 4.0（级别 12） | 用 `COMPUTE` 存入数据项，再用该项作参数 |
 | 带 `AS NESTED` 或 `AS` 原型的 `CALL` | Net Express 4.0（级别 12） | 只写名称的 `CALL` |
 | `INVOKE` 中的 `OMITTED` | Net Express 4.0（级别 12） | 写一个参数 |

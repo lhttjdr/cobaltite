@@ -2556,6 +2556,34 @@ final class Cobol {
         return rest.signum() != 0 && rest.signum() != divisor.signum() ? rest.add(divisor) : rest;
     }
 
+    /** [MF] '&amp;', '|' or '^' of two integers. `negative` is the text of the error for one below zero. */
+    static BigDecimal bits(char operator, BigDecimal left, BigDecimal right, String negative) {
+        BigInteger a = bitsOf(left, negative);
+        BigInteger b = bitsOf(right, negative);
+        return new BigDecimal(operator == '&' ? a.and(b) : operator == '|' ? a.or(b) : a.xor(b));
+    }
+
+    /** The same with a computed operand. `size` is the bits of the largest item used, and `beyond` the text of the error for more. */
+    static BigDecimal bits(char operator, BigDecimal left, BigDecimal right, String negative, int size, String beyond) {
+        BigDecimal result = bits(operator, left, right, negative);
+        BigDecimal most = operator == '&' ? result : left.max(right);
+        if (most.toBigIntegerExact().bitLength() > size) {
+            throw new IllegalStateException(beyond);
+        }
+        return result;
+    }
+
+    private static BigInteger bitsOf(BigDecimal value, String negative) {
+        if (value.signum() < 0) {
+            throw new IllegalStateException(negative);
+        }
+        BigInteger all = value.toBigIntegerExact();
+        if (all.bitLength() > 127) {
+            throw new IllegalStateException("not supported: a number of more than 127 bits as an operand of a bitwise operator");
+        }
+        return all;
+    }
+
     static BigDecimal factorial(long n) {
         if (n < 0 || n > 28) {
             throw new IllegalArgumentException("there is no room for the factorial of " + n);

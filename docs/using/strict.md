@@ -25,6 +25,7 @@ Related: [syntax by version, with the evidence](../dialects/compatibility-notes/
 | `XML PARSE` with `RETURNING NATIONAL` | level 14 | `XML PARSE` without the phrase |
 | `ASSEMBLY-ATTRIBUTES` | Net Express 5.0, Server Express 5.0 | nothing: it is managed COBOL |
 | An arithmetic expression as a subscript, as `E(J * 2)` | Server Express 4.0 SP1 | `COMPUTE` into an item, and that item as the subscript. `E(J + 1)` is taken at every version |
+| `B-AND`, `B-OR`, `B-XOR`, `B-EXOR` and `B-NOT` in an arithmetic expression | Server Express 4.0 SP2, Net Express 5.0 | `CALL` of the library routines `CBL_AND`, `CBL_OR`, `CBL_XOR` and `CBL_NOT` ([what they do](library-routines.md)) |
 | An arithmetic expression as an argument of `CALL` or `INVOKE` | Net Express 4.0 (level 12) | `COMPUTE` into an item, and that item as the argument |
 | `CALL` with `AS NESTED` or `AS` a prototype | Net Express 4.0 (level 12) | `CALL` with the name alone |
 | `OMITTED` in `INVOKE` | Net Express 4.0 (level 12) | an argument |
