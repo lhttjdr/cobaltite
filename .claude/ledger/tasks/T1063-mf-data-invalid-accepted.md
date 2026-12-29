@@ -2,13 +2,13 @@
 id: T1063
 title: Data descriptions - forbidden forms executed
 short: 数据描述：非法写法未报
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: ../koopa-rs-t1063-slice1
-branch: t1063-slice1
+worktree: ../koopa-rs-c-t1063-slice1
+branch: t1063-slice1-code
 depends: [T0917, T1157]
 claims: [crates/cobaltite-semantics (rules of data descriptions)]
 progress: 30

@@ -11,12 +11,12 @@ worktree: ../koopa-rs-t1126-evaluate-when
 branch: t1126-evaluate-when
 depends: [T1122, T1046]
 claims: []
-progress: 95
+progress: 96
 batch: 297
 commits: [420d9d549, db5729cb4, 10a4f15c2, 3d50e85df, 2c8226e15, ccbe17a0d, b5e289f98, 7c05b004f, 3bee8f855, 42597097f, a743dbf69]
 started: 2026-12-29
-updated: 2026-12-30 02:46
-actual_min: 249
+updated: 2026-12-30 04:11
+actual_min: 331
 ---
 
 ## Brief
@@ -24,6 +24,9 @@ actual_min: 249
 Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 
 ## Log
+- 2026-12-30 04:11 runtime-engineer 2: gc-copy.patch on 2e7fc4890: GnuCOBOL sends a zoned item with a subscript to several receivers from a copy from the first operation on (`is_sent_from_copy`), WHN-282 to 285, measured with cobc 3.2 (zoned-copy*.cob beside the patch). This settles the open point of the line below. ZONED_MOVED_SOURCE is an internal error now, as no program reaches it. Tests: evaluate_when 10/10, gnucobol of interp 80 and Java 40; on 6e5849c96 also call_cases 6, string_subscripts 16, arithmetic_cases 16, results_of_run (no GC program of the list with another result).
+- 2026-12-30 03:45 runtime-engineer 2: last.patch (words, rows WHN-279 to 281, no product code). GnuCOBOL, measured with cobc 3.2 (-std=default, ibm, mf; zoned-copy.cob beside the patch): a zoned sender with a subscript goes to several receivers from a copy, which alone is corrected, and an overlapping receiver gets the held characters. So the two programs of code review 3 are right on the join, and main is wrong. Open: without a LINKAGE receiver, and by the first operation, main and the join still correct the item or refuse the overlap, which cobc does not.
+- 2026-12-30 03:40 runtime-engineer 2: code-review-1 and 2 and the design points answered. Third state: since-second-hand-in.patch; on the joined tree 9b143599b: wording.patch (docs, design) and one-by-one.patch (code, cases), tested there: evaluate_when 8/8, string_subscripts 16/16, design_cases, docs_contents, manual_pages.
 - 2026-12-30 02:46 runtime-engineer 2: design-review-late-rows.md, points 1 to 4 done (page, table, guide, 291b/c with ISO:1985); rows9: all green. The difference to the first hand-in is since-first-hand-in.patch.
 - 2026-12-30 02:42 runtime-engineer 2: code of part (a) finished and handed in, see Result.
 - 2026-12-30 PM: WHN-180 stays (MF, BYTE-MODE-MOVE with several receivers: not yet).
@@ -54,6 +57,9 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 4.
 - 2026-12-29 23:49 → 2026-12-30 00:33 runtime-engineer, 44 min (code of part (a), loop 2; session ended, end taken from the file times)
 - 2026-12-30 00:43 → 2026-12-30 02:42 runtime-engineer 2, 119 min (code of part (a), taken over)
 - 2026-12-30 02:44 → 2026-12-30 02:46 runtime-engineer 2, 2 min (review of the late rows)
+- 2026-12-30 02:47 → 2026-12-30 03:40 runtime-engineer 2, 54 min (code reviews 1 and 2, no refusal for 291)
+- 2026-12-30 03:42 → 2026-12-30 03:45 runtime-engineer 2, 4 min (design review, code review 3, measurement)
+- 2026-12-30 03:47 → 2026-12-30 04:11 runtime-engineer 2, 24 min (code review 4, the copy of GnuCOBOL)
 - 2026-12-29 23:59 → 2026-12-30 00:01 runtime-engineer (designer), 2 min (K2, K10)
 - 2026-12-30 00:05 → 2026-12-30 00:06 runtime-engineer (designer), 2 min (K2, ways out)
 - 2026-12-30 00:08 → 2026-12-30 00:14 runtime-engineer (designer), 6 min (CORRESPONDING, fill)
@@ -111,6 +117,13 @@ The saved code does not follow this design yet: function results and arguments, 
 - For the reviewer: WHN-275 with the group as a parameter: `Turn` for Y, `Filled` with both in WORKING-STORAGE. WHN-123: a LINKAGE receiver before another kind costs a copy, as `can_share` takes it for possibly the sender.
 - Older defect found: Java does not read a national item as a number in any MOVE ("' 3' is not a number"); run does (WHN-006).
 - Changed-results: IBM, crates/cobaltite-interp/tests/gnucobol.rs::corresponding: Enterprise COBOL 6.4 Language Reference p. 787, docs/using/move-subscripts.md
+
+### Third state (after code-review-1 and 2)
+
+- These replace what is said above on 291 and 180: Java evaluates the function again at the turn of the receiver (`NumberCall::copies`), so nothing is refused; WHN-180 runs, and WHN-298 is the stop where P really was changed.
+- A receiver which only might share changes neither result nor stop: the bytes of the sender are compared with the copy at the turn. WHN-299: the stop of CALLS-577 stays. Found in the same round: IBM with URR061=unguaranteed, WHN-177 and 197, now "11111 " as before this task; the passed design had "11234 ".
+- Still hidden by a copy, by reading only, not run: GnuCOBOL, run.zoned-moves, a zoned sender with a subscript or part and a LINKAGE receiver (design/evaluate-when.md, section 10).
+- WHN-294 in Java: the refusal of the CALL does not know the program of the parameter in `shared_storage`, so the row has the words both forms share.
 
 ## Notes for others
 

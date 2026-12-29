@@ -2,13 +2,13 @@
 id: T0997
 title: Micro Focus - CASE is the default on UNIX
 short: MF：UNIX 上程序名区分大小写
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 6
 owner: runtime-engineer
-worktree: ../koopa-rs-t0997-names
-branch: t0997-names
+worktree: ../koopa-rs-c-t0997-names
+branch: t0997-names-code
 depends: [T0967, T0987, T0886]
 claims: [rules of CASE and FOLD-CALL-NAME, names of programs]
 progress: 0

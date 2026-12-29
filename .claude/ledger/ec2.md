@@ -804,3 +804,6 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-29 21:09 pm: batch 296 pushed (62060e865, 6ca964923). Last runs: i-04d00d1f5c3b0a27b 20:36-21:08, i-09b3a4dcb258c93d6 19:49-21:08 (batch 297). All machines are down. 44.1 USD of the day by the estimate (limit 45); nothing more today.
 - 2026-12-29 21:25 pm: /tmp was full; scratch folders without a change since 15:00 are in ~/.cobaltite/scratch-1229 (same names).
 - 2026-12-30 03:13 pm: first part of batch 297 pushed (6a6b5bda6): full test on 3 machines 02:32-02:53 (1218 s), three_ways again 02:53-03:05, rest 02:56-03:13 on a shared machine. Two machines stay for the second part.
+- 2026-12-30 03:26 pm: the joined tree of 297b (8264d768c) runs the whole workspace once on i-0a6bd38292900fc3a, which was idle (b297b-first.log); the full test follows after T1126.
+- 2026-12-30 04:09 pm: i-0a6bd38292900fc3a ended (idle after the first whole run of 297b: 374 binaries, 6 red, all corrected).
+- 2026-12-30 04:13 pm: full test of 297b (260b00775) on 3 machines; i-0a6b7f36b5ba4dcc1 stays for ODBC and short runs.

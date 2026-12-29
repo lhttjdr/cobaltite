@@ -2,7 +2,7 @@
 id: T0964
 title: Micro Focus - registered points which vendor examples settle or narrow
 short: MF 示例已说明的未定点
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -11,8 +11,8 @@ worktree: ../koopa-rs-oldcopy298
 branch: oldcopy298
 depends: [T1163]
 claims: [crates/cobaltite-rules/unspecified, crates/cobaltite-rules/directives/MF.toml, crates/cobaltite-grammars/src/dialects.rs, crates/cobaltite-parser/src, crates/cobaltite-core/src/trees.rs, crates/cobaltite-semantics/src/pro_cobol.rs, crates/cobaltite-semantics/src/resolve.rs, design/mf-oldcopy.md, design/cases/mf-oldcopy.tsv, docs/using/copybooks.md]
-progress: 90
-batch: 298
+progress: 97
+batch: 297
 ---
 
 ## Brief

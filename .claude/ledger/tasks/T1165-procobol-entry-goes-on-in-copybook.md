@@ -2,13 +2,13 @@
 id: T1165
 title: Pro*COBOL: a host variable whose entry begins in the program and goes on in a copybook is accepted
 short: Pro*COBOL：描述写到 COPY 里的宿主变量未报错
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 2
 owner: procobol-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1165-entry-in-copybook
+branch: t1165-entry-in-copybook
 depends: [T0964]
 claims: []
 progress: 0

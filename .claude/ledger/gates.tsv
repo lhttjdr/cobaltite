@@ -394,3 +394,27 @@ time	task	verb	gate	who	what	back to
 2026-12-30 03:15	T1126	submit	design	a56a171227c3a6266	small: late rows 290 to 298	
 2026-12-30 03:15	T1126	return	design	a9f61cc449423208f	small: sentence 'never stops a statement' untrue for WHN-100, 185, 188, 292: named exceptions by the PM's decision, wording only	
 2026-12-30 03:15	T1118	return	code	a717ebf9fa5ba5399	coverage jacoco: text from a copybook inside the statement; one copybook copied twice	
+2026-12-30 03:16	T0964	pass	code	ada95ab7883100612	PASS at cd6b47fd6	
+2026-12-30 03:16	T0964	submit	unit	afa22e902d9fa4208	small: rows, guide test, parser suite 463; golden full with the full test	
+2026-12-30 03:20	T1118	submit	code	ab43c5320f79d2476	small: d255cacab, copied statements and loops copied twice; coverage 11/11	
+2026-12-30 03:20	T1118	pass	code	a717ebf9fa5ba5399	PASS at d255cacab; the older fault of copybooks is in found.md	
+2026-12-30 03:20	T1118	submit	unit	ab43c5320f79d2476	looks 14, files_and_calls 45, sql 33, coverage 11 with JaCoCo; the rest seen in the join	
+2026-12-30 03:20	T1017	submit	code	aa06fdb4a1cbc3f03	small: since-join.patch: given.rs asks T1009's table of routines, as the design says; graph_cases 24, given_away 26	
+2026-12-30 03:21	T1009	submit	code	ae11c621a23555bd5	four points of code-review-loop2 corrected; two more defects of compiled programs	
+2026-12-30 03:22	T1017	return	code	a84bc5504af56a694	SQLLIB routines taken as known without Pro*COBOL; no row for a routine by a name in an item	
+2026-12-30 03:23	T1009	pass	code	a052537e29e83ae5d	PASS, patches of 03:21	
+2026-12-30 03:23	T1009	submit	unit	ae11c621a23555bd5	library cases in three ways, tests-for suites, three_ways named, results_of_run 0 of 41848 changed; rest in the join	
+2026-12-30 03:28	T1017	submit	code	aa06fdb4a1cbc3f03	small: since-join-2.patch, SQLLIB only with Pro*COBOL; LKP-201 to 203	
+2026-12-30 03:28	T1017	return	code	a84bc5504af56a694	small: BY VALUE and BY REFERENCE of the unit-test routines, one row	
+2026-12-30 03:30	T1017	submit	code	aa06fdb4a1cbc3f03	small: LKP-204	
+2026-12-30 03:30	T1017	pass	code	a84bc5504af56a694	review 12 PASS, since-join-2.patch	
+2026-12-30 03:30	T1017	submit	unit	aa06fdb4a1cbc3f03	given_away 29, graph_cases 25, lint; rest in the join	
+2026-12-30 03:41	T1126	submit	design	a56a171227c3a6266	small: wording.patch: four named exceptions, 299a/b, 177 and 197	
+2026-12-30 03:41	T1126	return	design	a9f61cc449423208f	small: other-results.md against WHN-177, a row for IBM, GnuCOBOL by-characters hides a refusal	
+2026-12-30 03:46	T1126	submit	design	a56a171227c3a6266	small: last.patch: WHN-279 to 281, other-results	
+2026-12-30 03:46	T1126	pass	design	a9f61cc449423208f	last.patch PASS; cobc run by the reviewer too	
+2026-12-30 03:46	T1126	submit	code	a56a171227c3a6266	small: one-by-one.patch and last.patch, corrections after two reviews of the whole code	
+2026-12-30 03:47	T1126	return	code	a51cb69a03f57039a	GnuCOBOL: the first operation reads the original and corrects its sign, the next one gets the uncorrected copy	
+2026-12-30 04:11	T1126	submit	code	a56a171227c3a6266	small: gc-copy.patch, GnuCOBOL zoned sender always from the copy; WHN-282 to 285	
+2026-12-30 04:12	T1126	pass	code	a51cb69a03f57039a	round 5 PASS, cobc run for ten programs	
+2026-12-30 04:12	T1126	submit	unit	a56a171227c3a6266	evaluate_when 10/10, GnuCOBOL tables 80 and 40, call_cases, string_subscripts, arithmetic_cases, ir; rest in the join	

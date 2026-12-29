@@ -2,13 +2,13 @@
 id: T1137
 title: INITIALIZE whose subscript lies in what it changes: what the pages say, and the point
 short: INITIALIZE 下标在被改内容内
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3.5
 owner: internal-designer
-worktree: ../koopa-rs-t1137-initialize
-branch: t1137-initialize
+worktree: ../koopa-rs-c-t1137-initialize
+branch: t1137-initialize-code
 depends: [T1126]
 claims: []
 progress: 30

@@ -2,13 +2,13 @@
 id: T1132
 title: Graph - data flow causes which tests/flow/known.tsv still lists
 short: 数据流图：清单里剩下的缺失
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 4
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t1132-uses
-branch: t1132-uses
+worktree: ../koopa-rs-c-t1132-uses
+branch: t1132-uses-code
 depends: [T0880, T1017, T0886]
 claims: []
 progress: 30
