@@ -587,7 +587,7 @@ impl<'a> Finder<'a> {
         }
         let p = &self.model.programs[self.id];
         if statement.is_node_named("writeStatement") && (p.settings.clears_after_write || p.may_clear.after_write) {
-            let is_sure = !p.may_clear.after_write;
+            let is_sure = !p.may_clear.after_write && !self.goes_on_after_failure(t.program, file, statement);
             let records = self.records(t.program, file);
             match self.clears(t.program, file) {
                 Some(true) if is_sure => self.implicit(&records, Access::Write, step),
@@ -612,6 +612,16 @@ impl<'a> Finder<'a> {
             }
         }
         self.implicit(&status, Access::Write, step);
+    }
+
+    /// [MF] Whether what follows a WRITE can be executed when it failed, which leaves the record area as it is (HRLHLHPDFC0E):
+    /// it has INVALID KEY, the file has FILE STATUS, or there is a USE procedure for errors.
+    fn goes_on_after_failure(&self, program: ProgramId, file: usize, statement: &Rc<Tree>) -> bool {
+        let handles_key = ["invalidKey", "notInvalidKey"].iter().any(|n| statement.has_child(n));
+        let has_status = self.files.get(&(program, file)).is_some_and(|f| !f.status.is_empty());
+        let has_use = |p: &Program| all_below(&p.node, "useStatement").iter().any(|u| says(u, "ERROR") || says(u, "EXCEPTION"));
+        let programs = &self.model.programs;
+        handles_key || has_status || std::iter::successors(Some(self.id), |&id| programs[id].parent).any(|id| has_use(&programs[id]))
     }
 
     /// [MF] Whether FDCLEAR clears the record area of a file after each WRITE: not if it is in SAME RECORD AREA
