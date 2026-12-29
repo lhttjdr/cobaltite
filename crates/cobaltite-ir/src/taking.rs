@@ -156,9 +156,9 @@ pub fn taken(caller: &Program, called: &Program, entry: Option<usize>, arguments
                 continue;
             };
             let names = [first, second].map(|i| called.parameter_name(takes.numbers[i]));
-            let (code, what) = match is_twice {
-                true => ("UCA066", format!("{} is more than once after USING of {whom}", names[0])),
-                false => ("UCA067", format!("{} and {}, which have the same storage, are both after USING of {whom}", names[0], names[1])),
+            let (decided, what) = match is_twice {
+                true => (registry().decide("UCA066", policy), format!("{} is more than once after USING of {whom}", names[0])),
+                false => (registry().decide("UCA067", policy), format!("{} and {}, which have the same storage, are both after USING of {whom}", names[0], names[1])),
             };
             let place = format!(
                 "not supported: {what}, and the CALL gives them two storages, {} as argument {} and {} as argument {}: no page tells which one counts (HRLHLHDPF602)",
@@ -167,7 +167,7 @@ pub fn taken(caller: &Program, called: &Program, entry: Option<usize>, arguments
                 arguments[second].place.name,
                 second + 1
             );
-            let decision = match registry().decide(code, policy) {
+            let decision = match decided {
                 Decision::Refuse(r) => Err(r.with(&place)),
                 Decision::Accept { notice, .. } => Ok(notice),
             };
