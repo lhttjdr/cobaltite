@@ -2,18 +2,18 @@
 id: T0963
 title: Micro Focus - B-AND, B-OR, B-XOR, B-NOT in COMPUTE are refused
 short: MF 位运算 B-AND 等
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 4
 owner: runtime-engineer
-worktree: ../koopa-rs-t0983-cics-abend-reset
+worktree: ../koopa-rs-t0963-b293
 branch: t0983-cics-abend-reset
 depends: []
 claims: [expressions in crates/cobaltite-ir and runtime]
-progress: 60
+progress: 85
 started: 2026-12-29 06:26
-updated: 2026-12-29 06:36
+updated: 2026-12-29 09:04
 batch: 294
 ---
 
@@ -82,9 +82,16 @@ BIT-030	Level 78 with B-AND, B-OR, B-XOR	done already: LVP-005 of design/cases/m
 - 2026-12-29 06:36 runtime-engineer: written, not compiled, not tested, not committed (unstaged in the worktree; the index is T0983). `crates/cobaltite-ir/src/bitwise.rs`, `NumberFunction::Bits`, `Cobol.bits`; limit by version in `Cobol.kg`; points UAR014 to UAR016; rows NUM-158 (the "true" of it was wrong: 2 B-AND 4 is 0) and NUM-309 to NUM-322; guide `docs/using/bitwise.md`.
   - Choices: BINARY-LONG UNSIGNED and the like are taken as COMP-5 (HRLHLHPDF40Q); every item inside a computed operand has to be COMP-5 or COMP-X too; items over 8 bytes and ARITHMETIC"OSVS" refused.
   - To run: parser `--test dialects --test diagrams`, ir, interp `--test micro_focus`, java `--test unspecified --test micro_focus`, rules (all), cli `--test arithmetic_cases --test guide_strict`, golden full (grammar).
+- 2026-12-29 09:04 runtime-engineer: review 1 done, all eight points, not compiled. Patch ~/.cobaltite/patches/batch294/t0963.patch on 6392beb6e, worktree ../koopa-rs-t0963-b293.
+  - Codes UAR016 to UAR018, rows NUM-341 to NUM-361 (NUM-309 to 340 left for T0916 and others).
+  - `B-NOT (A B-OR B)` has the size of its largest item (`bytes_of`); a literal larger than the items is UAR017 under B-NOT and with B-OR, B-XOR.
+  - Found besides: `number::with_policy` used a name which is gone since T0877; now `running::with_policy`, that of the running program.
+  - 127 bits: reached by `1 B-AND E * E` with 8 bytes (NUM-360). Negative operand at `unguaranteed` and `measured` in three ways: in the guide test.
+  - To run: as above, and cli `--test guide_strict`.
 
 ## Time
 - 2026-12-29 06:26 → 2026-12-29 06:36 runtime-engineer
+- 2026-12-29 09:00 → 2026-12-29 09:04 runtime-engineer (after review 1)
 
 ## Result
 

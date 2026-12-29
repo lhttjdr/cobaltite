@@ -2,7 +2,7 @@
 id: T0957
 title: Micro Focus - READY TRACE. alone on a line is dropped without a word under TRACE
 short: MF READY TRACE 单独一行被丢掉
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 1.5

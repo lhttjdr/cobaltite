@@ -2,7 +2,7 @@
 id: T1021
 title: Micro Focus library: CBL_TOUPPER, CBL_TOLOWER and the logic routines
 short: MF 库例程：大小写与位运算
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 4

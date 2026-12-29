@@ -2,7 +2,7 @@
 id: T1046
 title: STRING and UNSTRING: subscripts and reference modification are taken once at the start (IBM), run and compiled take them late
 short: STRING/UNSTRING：下标取值时机
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3

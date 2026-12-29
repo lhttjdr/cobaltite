@@ -2,7 +2,7 @@
 id: T1027
 title: Micro Focus classes: check refuses PROPERTY-VALUE in a GETTER, Java refuses a WITH DATA class which run accepts
 short: MF 类：check 与 Java 误拒
-state: planned
+state: running
 priority: high
 size: S
 estimate_h: 3

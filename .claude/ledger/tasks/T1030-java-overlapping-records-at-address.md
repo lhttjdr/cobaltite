@@ -2,7 +2,7 @@
 id: T1030
 title: Java: STRING and MOVE between records which overlap at an address
 short: Java：同址重叠记录的 STRING 与 MOVE
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 7
@@ -132,3 +132,24 @@ Patch `/home/demo/.cobaltite/patches/batch294/t1030-on-t1011.patch`, on the T101
 ### PM decision, 2026-12-29
 
 1. Part B: Java takes the values of run now; T1045 registers overlap as a point in all three ways later. 2. A11 to A13 in run and compiled, and A13 in Java: T1046. 3. C2 (DISPLAY of a number overwritten through an address): in this task.
+
+## Review 1 (RETURN)
+
+**T1030: RETURN** (tree e9bb3c760, by reading). "Run" and "old Java" below are main's older binary with JDK 17. The new Java was never compiled, so its results are read from the code. I read the text of 12 of the rows CALLS-560 to 602 and the table for the rest; I did not run them.
+
+**Must-fix**
+1. **Every ordinary program, wrong value without a message:** java/src/sent.rs, `text_of_sent`, `(None, false) => self.text(sent.from, 1)`. `text()` asks `sent_text` first, so the caller's size is lost for figurative constants. `MOVE ALL "ab" TO x` (PIC X(6)) gives `a     ` and `MOVE ZEROS TO y` (PIC X(4)) gives `0   `; run and old Java give `ababab` and `0000`. HIGH-VALUES, LOW-VALUES and QUOTE go the same way. Pass the size on, or answer only when the sender is taken or has a distance. Add a row without a pointer.
+2. **MF with BYTE-MODE-MOVE, another value than run:** `move x(3:6) to x(1:6) x(5:4)`, x = "abcdefgh". Run shows `cdefefef`, as it moves what is there now (interp/src/lib.rs, `let now = …`). Java applies `movedOver` to the text taken before the first item and gives `cdefcdcd`. Old Java refused it. Follow run or refuse; add a row.
+3. **GC, silent:** n PIC 9(4), b PIC X(4) at the address of n, `move n to b`. Run stops ("shares bytes with it", run.zoned-moves); old Java shows 1234. `zoned_move_guard` (texts.rs:388) still asks `can_overlap` and not `can_touch`, so the patch leaves it. Case C7 names this refusal, but no row tests it in Java.
+4. **Right programs newly refused:** `is_taken` refuses floating point as soon as `can_touch` holds, which is so for any two records at addresses. `MOVE pf TO pa pc`, with pf COMP-2 in one LINKAGE record and pa, pc in another, gives 1515 in run and old Java, and is now not translated. Take the number into a local variable too, or check when it runs. The only test has the overlap by name.
+5. **The same in `within`** for MF: an item after an OCCURS DEPENDING ON (`slides`), or a part of such a group, moved to or from a record at an address is refused for the whole program, although the two may never overlap. Check the distance at run time, or tell it in the guide.
+6. **Guide:** you are right, java-calls.md has only table rows. It needs, in en, zh and ja, an example with `SET ADDRESS OF` and a forward MOVE, the quoted message of the stop, and what to do (`BYTE-MODE-MOVE`, or a MOVE through another item), with a test in files_and_calls.rs. What stays refused under 4 and 5 goes into "Refused now".
+
+**No fault found**
+7. The sender is taken once for subscripts, reference modification and functions; the receivers' subscripts are still read just before each move. For GC a plain sender is read again, as measured (603 to 605, `defect` for run and compiled).
+8. The stop without BYTE-MODE-MOVE has run's words and condition (`forward_overlap`), also for READ INTO. STRING item by item, overflow, POINTER at the end and the kept `MOVE SPACES` agree with run in the rows I read.
+9. Cost without a pointer: no run-time checks, except for MF where parts, table elements or redefinitions of one record can overlap. A function moved to several items now goes through one local variable. The only harm to ordinary programs is point 1.
+
+**For the machine:** besides CALLS-560 to 605 and NUM-049, run the whole cobaltite-java suite. tests/programs.rs has `MOVE ALL '10' TO H`, which should show point 1.
+
+**cases.md:** "a helper put in front of a common function: does it pass on every argument (size, figurative constants)?"; "a value taken before the first receiver: does run read it again for one kind of move?"; "a compile-time test widened to pointers: list each refusal behind it, as it now meets programs whose records never overlap".

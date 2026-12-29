@@ -4,6 +4,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A test at translation widened to pointers: list each refusal behind it, as it now meets programs whose records never overlap.
+- A helper put in front of a common function: does it pass on every argument (size, figurative constants)? Test it with a program that has nothing to do with the feature.
 - A directive made valid anywhere: list every page with the same $SET line.
 - Bytes added before an item: also an item of the same kind that redefines it, and a group that starts with it.
 - A remedy that names a library routine or another form: does Cobaltite run it? Try each remedy of the guide.
