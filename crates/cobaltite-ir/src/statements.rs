@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
-use cobaltite_rules::{ByValue, Shown};
+use cobaltite_rules::{ByValue, PerformsLeft, Shown};
 use cobaltite_runtime::{nchar_converted, Class, DbcsForm, Decimal, Figurative, Kind, Number, Signs, Pointer, Repr, SignPlace};
 use cobaltite_semantics as sem;
 use sem::Definition;
@@ -2031,7 +2031,7 @@ impl Lowerer<'_> {
     /// Whether a PERFORM is active until the end of its range is reached, also when it was left by a GO TO and is
     /// executed again (run.performs-left). A PERFORM-TYPE of Micro Focus other than "MF" has its own rules for that.
     pub fn performs_stay(&self) -> bool {
-        self.rules.performs_stay && self.program.settings.perform_depth.is_none()
+        self.rules.performs_left.stays() && self.program.settings.perform_depth.is_none()
     }
 
     /// Those for debugging are only for each other.
@@ -2131,6 +2131,7 @@ impl Lowerer<'_> {
                 self.no_mentions(&n)?;
                 let times = self.integer_of(self.value(&n)?, &n)?;
                 let left = self.counter("(times)", 18);
+                self.sections.counts.push(left.address..left.address + left.size);
                 self.assign(left.clone(), times, s);
                 let (test, start) = (self.block(), self.block());
                 self.end(End::Jump(test), s, test);
@@ -2139,8 +2140,9 @@ impl Lowerer<'_> {
                 self.cases = Some(Cases::both("loop", "loop-exit"));
                 self.end(End::Branch { condition, yes: start, no: after }, s, start);
                 // "The number of times specified by ... the initial value ... for that execution" (HRLHLHPDFB01): one
-                // which is executed within itself has a count of its own.
-                let is_within_itself = self.performs_stay() && context.procedure.is_some_and(|p| self.can_come_to(s, p));
+                // which is executed within itself has a count of its own. With cobc 3.2 it is the same one.
+                let has_own_count = self.performs_stay() && self.rules.performs_left == PerformsLeft::Stay;
+                let is_within_itself = has_own_count && context.procedure.is_some_and(|p| self.can_come_to(s, p));
                 let count = is_within_itself.then(|| self.frame_of(Kept::Count(left.address..left.address + left.size)));
                 if let Some(count) = count {
                     self.add(Operation::SaveFrame(count), s);

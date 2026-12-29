@@ -8,6 +8,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_ir::undefined;
 use cobaltite_ir::{Advance, Area, Closing, Expression, File, FileId, Operand, Operation, Place, Reading};
 use cobaltite_rules::unspecified::{registry, Decision};
+use cobaltite_rules::PerformsLeft;
 use cobaltite_runtime::files::{OpenMode, Organization};
 use cobaltite_runtime::one_path::{Locking, Shares};
 use cobaltite_runtime::record_locks::{Locks, ReadLock};
@@ -589,7 +590,11 @@ impl<'a> Translator<'a> {
             // A GLOBAL one of a program around this one, whose class is around this one's.
             up => {
                 let owner = (0..up).fold(self.id, |i, _| world.parents[i].expect("there are as many"));
-                format!("{}.this.{}", world.classes[owner], self.interfaces[owner].declaratives[&d.last])
+                let field = format!("{}.this.{}", world.classes[owner], self.interfaces[owner].declaratives[&d.last]);
+                match self.ir.rules.performs_left {
+                    PerformsLeft::AnyEndComesBack => field + ".apart()",
+                    _ => field,
+                }
             }
         };
         let all: Vec<String> = self.ir.files[file].declaratives.iter().map(field).collect();

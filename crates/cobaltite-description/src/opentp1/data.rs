@@ -486,8 +486,7 @@ impl Change {
         let path = std::fs::canonicalize(path)?;
         let change = Change::Whole { new: beside(&path, "new"), old: copy_beside(&path)?, path, step: Step::Prepared };
         if let Change::Whole { path, new, .. } = &change {
-            std::fs::write(new, content)?;
-            std::fs::set_permissions(new, std::fs::metadata(path)?.permissions())?;
+            write_as(path, new, content)?;
         }
         Ok(change)
     }
@@ -557,6 +556,37 @@ impl Drop for Change {
     }
 }
 
+/// Removes a file which a killed run with the same process number left at `path`. It has its own permissions, and who has it open would read
+/// what is written into it.
+fn remove_left(path: &Path) -> std::io::Result<()> {
+    match std::fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
+}
+
+/// Writes the file `new`, which nobody can read who cannot read the one at `path`: it has the permissions of that one before anything is in it.
+fn write_as(path: &Path, new: &Path, content: &[u8]) -> std::io::Result<()> {
+    remove_left(new)?;
+    let permissions = std::fs::metadata(path)?.permissions();
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+        options.mode(permissions.mode() & 0o777);
+    }
+    let mut file = options.open(new)?;
+    // The mode at the creation loses what the umask has.
+    #[cfg(unix)]
+    file.set_permissions(permissions)?;
+    file.write_all(content)?;
+    // Elsewhere the only one is read-only, which keeps nobody from reading.
+    #[cfg(not(unix))]
+    std::fs::set_permissions(new, permissions)?;
+    Ok(())
+}
+
 /// Makes a copy of the file at `path` beside it, which has its name only once it is whole. It is no hard link: after a kill that would change with
 /// the file. A copy which is there stays as it is, as it can have what an earlier run could not put back.
 fn copy_beside(path: &Path) -> std::io::Result<PathBuf> {
@@ -569,6 +599,7 @@ fn copy_beside(path: &Path) -> std::io::Result<PathBuf> {
         n += 1;
     };
     let part = beside(path, "new");
+    remove_left(&part)?;
     if let Err(e) = std::fs::copy(path, &part).and_then(|_| std::fs::rename(&part, &old)) {
         let _ = std::fs::remove_file(&part);
         return Err(e);
@@ -867,7 +898,8 @@ impl Call<'_> {
     /// Before the first use of a file, and before the first one which locks it for updates: keeps other runs from it until this run ends. As long
     /// as all of them only read, they have it together. No page tells of two systems with one file, so this is no status code.
     ///
-    /// What another run wrote before that is read now. Where the lock cannot be made, as in a folder which is read-only, the run goes on, and an update
+    /// What another run wrote before that is read now, and once more where the lock is made one for updates, as another run can come between where the
+    /// system has to give the lock back for that. Where the lock cannot be made, as in a folder which is read-only, the run goes on, and an update
     /// is told, as at the OPEN of a file of COBOL.
     fn has_file(&self, tam: bool, file: usize, updates: bool, files: &mut Files) -> Ends<()> {
         let (path, name) = match tam {
@@ -892,7 +924,13 @@ impl Call<'_> {
             files.from_runs.remove(&(tam, file));
         }
         match files.from_runs.get_mut(&(tam, file)) {
-            Some(FromRuns::Apart(a)) => return if !updates || a.for_updates().map_err(no_lock)? { Ok(()) } else { elsewhere() },
+            Some(FromRuns::Apart(a)) if !updates || a.is_for_updates() => return Ok(()),
+            Some(FromRuns::Apart(a)) => {
+                if !a.for_updates().map_err(no_lock)? {
+                    return elsewhere();
+                }
+                return self.read_again(tam, file, files);
+            }
             Some(FromRuns::Unlocked(is_told)) => {
                 if updates && !std::mem::replace(is_told, true) {
                     files.warnings.push(warning(None));
@@ -911,12 +949,18 @@ impl Call<'_> {
                 FromRuns::Unlocked(updates)
             }
         };
+        self.read_again(tam, file, files)?;
+        files.from_runs.insert((tam, file), had);
+        Ok(())
+    }
+
+    /// Counts the blocks of a DAM file, or reads a TAM table if the file has something else.
+    fn read_again(&self, tam: bool, file: usize, files: &mut Files) -> Ends<()> {
         if !tam {
             files.blocks[file] = blocks_of(&self.services.dam()[file], END)?;
         } else if !files.tables[file].are_in(&self.services.tam()[file]) {
             files.tables[file] = Records::read(&self.services.tam()[file], END)?;
         }
-        files.from_runs.insert((tam, file), had);
         Ok(())
     }
 
@@ -1834,6 +1878,47 @@ mod tests {
         let mut changes = [Change::Parts { path: at("blocks"), file, size: 6, parts: vec![(0, b"XX".to_vec(), b"aa".to_vec())] }];
         let text = take_back(&mut changes, "it failed".into());
         assert!(text.contains("blocks could not be taken back: ") && text.ends_with("; there is no copy of what it had before the transaction"), "{text}");
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// The files beside a table which only its owner can read are never open to others: the new one has the mode before it has a record, also where one
+    /// was left there, and the copy of the old one too.
+    #[cfg(unix)]
+    #[test]
+    fn files_beside_a_table_have_its_mode() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = std::env::temp_dir().join(format!("cobaltite-opentp1-mode-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let folder = std::fs::canonicalize(folder).unwrap();
+        let table = folder.join("table");
+        let mode = |path: &Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
+        for wanted in [0o600, 0o640, 0o666] {
+            std::fs::write(&table, "old").unwrap();
+            std::fs::set_permissions(&table, std::fs::Permissions::from_mode(wanted)).unwrap();
+            // A left one which all can read, and which somebody has open.
+            let (new, old) = (beside(&table, "new"), beside(&table, "old"));
+            write_as(&table, &new, b"").unwrap();
+            std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o644)).unwrap();
+            let mut left = std::fs::File::open(&new).unwrap();
+            write_as(&table, &new, b"secret").unwrap();
+            let mut seen = Vec::new();
+            left.read_to_end(&mut seen).unwrap();
+            assert_eq!((seen, mode(&new)), (Vec::new(), wanted), "{wanted:o}");
+            // The copy of the old one goes through the same name.
+            std::fs::write(&new, "").unwrap();
+            std::fs::set_permissions(&new, std::fs::Permissions::from_mode(0o644)).unwrap();
+            let mut left = std::fs::File::open(&new).unwrap();
+            let copy = copy_beside(&table).unwrap();
+            let mut seen = Vec::new();
+            left.read_to_end(&mut seen).unwrap();
+            assert_eq!((seen, mode(&copy), std::fs::read(&copy).unwrap()), (Vec::new(), wanted, b"old".to_vec()), "{wanted:o}");
+            std::fs::remove_file(&copy).unwrap();
+            let mut change = Change::whole(&table, b"renewed").unwrap();
+            assert_eq!((mode(&new), mode(&old)), (wanted, wanted), "{wanted:o}");
+            change.apply().unwrap();
+            drop(change);
+            assert_eq!((mode(&table), std::fs::read_to_string(&table).unwrap().as_str()), (wanted, "renewed"), "{wanted:o}");
+        }
         std::fs::remove_dir_all(&folder).unwrap();
     }
 }

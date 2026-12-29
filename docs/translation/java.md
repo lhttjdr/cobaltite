@@ -671,9 +671,12 @@ Java as not done there yet; Rust does them. Measured with ojdbc11 23.26.4.0.0 on
 - **PERFORM and GO TO:** a paragraph which is only performed is a method. If
   there are jumps which are not just an early return, a method gives the next
   paragraph, and a loop goes on with it.
-- **PERFORM which is executed again before it has come back** does in Java what
-  it does with GnuCOBOL. The interpreter does as Enterprise COBOL does. A note
-  (`AGAIN`) tells of it.
+- **PERFORM which is executed again before it has come back** comes back in Java
+  to each place, as with GnuCOBOL. For Micro Focus, GnuCOBOL and ISO:1985 the interpreter does the
+  same. For the other dialects it does as Enterprise COBOL does, and a note (`AGAIN`) tells of the difference.
+- **With `--rules GC,GC+IBM` and `GC,GC+MVS`** the end of any active PERFORM comes back. Where a program can come to
+  another end than that of the innermost, `Cobol.Performs` keeps the active ones, and the exception `Cobol.CameBack`
+  leaves the methods down to the one which comes back. In other programs a PERFORM is a call as above.
 - **PERFORM WITH TEST AFTER VARYING with AFTER** is a `while (true)` whose end tests the innermost
   item first, and goes on with `continue` (`perform_varying_after`).
 - **`SEARCH`** is a `while (true)` loop, as the interpreter has it (`cobaltite-ir/src/searching.rs`): `AT END` when
@@ -1296,7 +1299,8 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   If it does, the rest of the statement is left out: `if (!f.declare()) { ... }`. `unexpected()` says
   that the end of the file or an invalid key is an error, as the statement has no phrase for it.
   A `USE GLOBAL` one of a program around the one of the file is the field of that program's class, which is
-  around the class of this one: `Outer.this.errUse`.
+  around the class of this one: `Outer.this.errUse`. With `--rules GC,GC+IBM` and `GC,GC+MVS` it is `Outer.this.errUse.apart()`,
+  which has the PERFORMs of its own.
 - **SORT** is a `CobolSort` (`sorting.rs`), a list in memory. Each key is a
   comparator which takes its part out of the text of the record. A zoned number is read as the interpreter reads it
   (`Cobol.fromZoned`), also where its characters are not digits: by the rule `run.invalid-zoned`, for GnuCOBOL by the

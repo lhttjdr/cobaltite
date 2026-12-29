@@ -88,6 +88,80 @@ final class Cobol {
         }
     }
 
+    /**
+     * [GC] The PERFORMs of a program which have not come back, each by the paragraph or section which its range ends
+     * with, where the end of any of them comes back: the last of those which end there does, and those which were
+     * executed after it are ended (measured with cobc 3.2 -std=ibm and -std=mvs).
+     */
+    static final class Performs {
+        private int[] lasts = new int[16];
+        private int count;
+        private boolean leavesParagraph;
+
+        /** A PERFORM which comes back at the end of {@code last}: gives its number. */
+        int start(int last) {
+            if (count == lasts.length) {
+                lasts = java.util.Arrays.copyOf(lasts, 2 * count);
+            }
+            lasts[count] = last;
+            return count++;
+        }
+
+        /** It came back, or was ended, and so are those after it. */
+        void end(int number) {
+            count = number;
+        }
+
+        /** EXIT SECTION: control does not come to the end of the last paragraph of the section, but to that of the section. */
+        void leaveParagraph() {
+            leavesParagraph = true;
+        }
+
+        /** The number of the PERFORM which comes back at the end of a paragraph, or then at that of its section; -1 for none. */
+        int ended(int paragraph, int section) {
+            int ended = leavesParagraph ? -1 : last(paragraph);
+            leavesParagraph = false;
+            return ended >= 0 ? ended : last(section);
+        }
+
+        private int last(int procedure) {
+            int i = procedure < 0 ? -1 : count - 1;
+            while (i >= 0 && lasts[i] != procedure) {
+                i--;
+            }
+            return i;
+        }
+
+        /** What this call of a recursive program has, before another one, which has none. */
+        Object saved() {
+            Performs own = new Performs();
+            int[] none = own.lasts;
+            own.lasts = lasts;
+            own.count = count;
+            lasts = none;
+            count = 0;
+            return own;
+        }
+
+        void restore(Object saved) {
+            Performs own = (Performs) saved;
+            lasts = own.lasts;
+            count = own.count;
+        }
+    }
+
+    /** Control came to where the PERFORM with this number ends, which comes back: those which were executed after it are ended. */
+    static final class CameBack extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        final int at;
+
+        CameBack(int at) {
+            super("the end of another PERFORM", null, false, false);
+            this.at = at;
+        }
+    }
+
     // -- errors -------------------------------------------------------------
 
     /** A file which the program left open could not be written: `not_closed_text` of cobaltite-runtime. It is told without a place. */

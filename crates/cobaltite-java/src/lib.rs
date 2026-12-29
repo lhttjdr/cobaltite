@@ -776,6 +776,9 @@ struct Translator<'a> {
     ranges: Vec<(String, (usize, usize))>,
     /// The method `perform` is needed, which follows jumps.
     follows_jumps: bool,
+    /// The field with the PERFORMs which have not come back, if the program can come to where another one than the
+    /// innermost ends, which then comes back (`any-end-comes-back` of `run.performs-left`).
+    any_end: Option<String>,
     /// The fields with where the GO TO of each paragraph which ALTER changes goes, by the
     /// paragraph: `null` where it went at first.
     altered: HashMap<usize, String>,
@@ -860,7 +863,7 @@ struct Translator<'a> {
 }
 
 /// The note for a PERFORM which can be executed within itself, also after a
-/// jump out of it. COBOL does not define that.
+/// jump out of it, for a dialect in which the first one does not stay active. COBOL does not define that.
 pub const AGAIN: &str = "This PERFORM can be executed again before it has come back, which COBOL does not define. \
     In Java each one comes back, as with GnuCOBOL; Enterprise COBOL forgets the first one";
 
@@ -910,6 +913,7 @@ impl<'a> Translator<'a> {
             first_declarative: 0,
             ranges: Vec::new(),
             follows_jumps: false,
+            any_end: None,
             altered: HashMap::new(),
             segment_field: None,
             // Who calls it looks at it.

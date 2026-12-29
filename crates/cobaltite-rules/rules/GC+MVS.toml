@@ -9,6 +9,12 @@ name = "GC+MVS"
 binary = "bytes"
 data-without-value = "low-values"
 display-numbers = "digits-and-sign"
+# A PERFORM stays active as with -std=default, but the end of the range of any active one comes back, not only that of the
+# innermost: the last of those which end there does, and all which were executed after it are ended. The end of a paragraph and
+# that of its section are two places, also for the last paragraph (measured with cobc 3.2 -std=mvs: CTL-198 and after it of
+# design/cases/control-flow.tsv).
+# bs2000 and realia do as -std=default there.
+performs-left = "any-end-comes-back"
 # What cobc shows on the screen with -std=mvs is not as with -std=default
 # (tools/screens/gnucobol-mvs.out), and it was not looked into.
 screens = "not-supported"
@@ -29,6 +35,7 @@ computational-decimal = { alphanumeric = true, alphanumeric-edited = true, natio
 floating-point = { alphanumeric = true, alphanumeric-edited = true, national = true }
 
 [evidence]
+"run.performs-left" = "measured"
 "storage" = "measured"
 "run" = "measured"
 "move" = "measured"

@@ -317,6 +317,23 @@ fn rules_for_executing() {
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));
 }
 
+/// What becomes of a PERFORM which is left (`run.performs-left`), measured with cobc 3.2 for each layer: only with -std=ibm
+/// and -std=mvs the end of any active one comes back (CTL-198 to CTL-217 of design/cases/control-flow.tsv).
+#[test]
+fn performs_which_were_left() {
+    use cobaltite_rules::PerformsLeft;
+    let f = Folder::new("performs-left");
+    for std in ["GC+ACU", "GC+COBOL85", "GC+GCOS", "GC+MF", "GC+RM"] {
+        assert_eq!(f.load(&["GC", std]).unwrap().run.performs_left, Some(PerformsLeft::StayWithOneCount), "{std}");
+    }
+    for std in ["GC+IBM", "GC+MVS"] {
+        let rules = f.load(&["GC", std]).unwrap();
+        assert_eq!(rules.run.performs_left, Some(PerformsLeft::AnyEndComesBack), "{std}");
+    }
+    f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\nperforms-left = 'any-end-comes-back'\n");
+    assert_eq!(f.load(&["x.toml"]).unwrap().run.performs_left, Some(PerformsLeft::AnyEndComesBack));
+}
+
 /// Whose JSON GENERATE, JSON PARSE, XML GENERATE and XML PARSE a dialect has (`run.json-and-xml`): those of IBM for Micro
 /// Focus too (GUID-EA039140, GUID-B0078DBA), and those of cobc 3.2 for GnuCOBOL with each value of -std.
 #[test]

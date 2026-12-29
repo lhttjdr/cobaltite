@@ -1167,8 +1167,8 @@ For Micro Focus these are also:
 - `ON EXCEPTION` of `INVOKE` is not in the format of Micro Focus, and the IR refuses it.
 
 Two things are not defined in COBOL, and can differ from `cobaltite run`: what is in
-an item without `VALUE`, and, for dialects other than Micro Focus, a `PERFORM` which is
-executed again before it has come back. A note tells of the second.
+an item without `VALUE`, and, for dialects other than Micro Focus, GnuCOBOL and ISO:1985, a
+`PERFORM` which is executed again before it has come back. A note tells of the second.
 
 ## Compiling programs
 

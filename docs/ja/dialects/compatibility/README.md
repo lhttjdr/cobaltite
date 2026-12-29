@@ -913,7 +913,7 @@ Micro Focus では次のものも含みます：
 - 拒否：メソッドの WORKING-STORAGE の集団項目や領域、`WITH DATA` で継承する集団項目・表・再定義、クラス拡張のクラス WORKING-STORAGE または `PROCEDURE DIVISION`、データに集団項目や表を持つオブジェクトの "copy"、同じ段落の中で名前が大文字小文字だけ異なる二つのメソッド。
 - `INVOKE` の `ON EXCEPTION` は Micro Focus の形式になく、IR が拒否します。
 
-COBOL で定義されていないことが二つあり、`cobaltite run` と異なることがあります：`VALUE` のない項目に何が入っているか、および（Micro Focus 以外の方言で）戻る前に再び実行される `PERFORM` です。後者については注意書きで示されます。
+COBOL で定義されていないことが二つあり、`cobaltite run` と異なることがあります：`VALUE` のない項目に何が入っているか、および（Micro Focus、GnuCOBOL、ISO:1985 以外の方言で）戻る前に再び実行される `PERFORM` です。後者については注意書きで示されます。
 
 ## プログラムのコンパイル
 

@@ -48,9 +48,10 @@ search-varying = "as-index"
 abbreviated-not = "before-any-operator"
 # Measured with cobc 3.2 (PROBE66), the same with all values of -std.
 set-condition = "as-move"
-# Not what cobc 3.2 does: with -std=default and mf each one stays active, so that a paragraph can perform itself, and with
-# -std=ibm the first end which is reached comes back (measured). Not yet executed like that, so its evidence is `open` (GC.toml).
-performs-left = "end-when-repeated"
+# Measured with cobc 3.2, the same with all values of -std but ibm and mvs (see GC+IBM.toml): each one stays active, so that a
+# paragraph can perform itself, and the count of TIMES is one for all executions of the statement. There is room for 253 which
+# have not come back: with more, -debug ends the run, and without it the memory is overwritten.
+performs-left = "stay-active-with-one-count"
 # Not checked without -debug, with any -std.
 occurs-count = "up-to-maximum"
 initialize-depending = "as-receiver"

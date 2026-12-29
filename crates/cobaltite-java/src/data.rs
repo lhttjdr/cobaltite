@@ -871,6 +871,9 @@ impl<'a> Translator<'a> {
         if let Err(e) = self.report_declarations(&mut fields) {
             self.fail(e);
         }
+        if let Some(name) = &self.any_end {
+            fields.push(format!("    /** The PERFORMs which have not come back. The end of the range of any of them does, and ends those after it. */\n    private final Cobol.Performs {name} = new Cobol.Performs();"));
+        }
         for (kind, name) in &self.counters {
             fields.push(format!("    /** Counts for a loop which can come to itself again. */\n    private {kind} {name};"));
         }

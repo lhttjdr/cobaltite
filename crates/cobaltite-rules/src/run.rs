@@ -310,6 +310,27 @@ pub enum SizeErrors {
     NotruncCut,
 }
 
+/// What becomes of a PERFORM which was left by a GO TO, or is executed again within itself (`run.performs-left`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum PerformsLeft {
+    /// The same PERFORM executed again ends it and all since then.
+    End,
+    /// It stays active, and each execution of PERFORM TIMES has a count of its own.
+    Stay,
+    /// It stays active, and a PERFORM TIMES has one count for all of its executions (measured with cobc 3.2).
+    StayWithOneCount,
+    /// As `StayWithOneCount`, and the end of the range of any active PERFORM comes back, not only that of the innermost
+    /// one: the last of those which end there does, and all which were executed after it are ended (measured with
+    /// cobc 3.2 -std=ibm and -std=mvs).
+    AnyEndComesBack,
+}
+
+impl PerformsLeft {
+    pub fn stays(self) -> bool {
+        self != PerformsLeft::End
+    }
+}
+
 /// What an arithmetic statement with NOT ON SIZE ERROR but without ON SIZE ERROR does on a size
 /// error (`run.not-on-size-error-alone`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -991,9 +1012,11 @@ run_rules! {
     /// edited item takes a nonnumeric literal as it is written. Otherwise it is a MOVE.
     sets_like_value: bool = "set-condition", |v| choice(v, &[("as-move", false), ("as-value", true)]);
     /// A PERFORM is active until the end of its range is reached, also when a GO TO left it and it is executed again:
-    /// so a procedure can perform itself, and only the end of the last one is looked for. Otherwise the same PERFORM
-    /// executed again ends the one before and all since then.
-    performs_stay: bool = "performs-left", |v| choice(v, &[("end-when-repeated", false), ("stay-active", true)]);
+    /// so a procedure can perform itself, and only the end of the last one is looked for, but with `any-end-comes-back`
+    /// that of each. Otherwise the same PERFORM executed again ends the one before and all since then.
+    performs_left: PerformsLeft = "performs-left", |v| {
+        choice(v, &[("end-when-repeated", PerformsLeft::End), ("stay-active", PerformsLeft::Stay), ("stay-active-with-one-count", PerformsLeft::StayWithOneCount), ("any-end-comes-back", PerformsLeft::AnyEndComesBack)])
+    };
     /// See [`OccursCount`].
     occurs_count: OccursCount = "occurs-count", |v| {
         choice(v, &[("in-range", OccursCount::InRange), ("in-range-or-ends", OccursCount::InRangeOrEnds), ("zero-for-one", OccursCount::ZeroForOne), ("up-to-maximum", OccursCount::UpToMaximum)])

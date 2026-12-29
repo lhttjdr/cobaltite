@@ -26,8 +26,8 @@ How `cobaltite run` keeps the files of an OpenTP1 run right between its processe
 ## Steps
 
 1. At the start every table and DAM file is checked. A table which cannot be right while another run has it is left for step 2.
-2. The first call which uses the data of a file takes the lock, then reads the table again if the file has something else, or counts the blocks of a DAM file. A block number is checked only after that. STAT counts the blocks without a lock. The first call which locks for updates makes the lock one for this run alone. Both come after the status codes of the arguments and before anything is changed.
-3. A commit prepares all files: opens those changed in place and notes the old bytes; writes `.new` for a table which loses records, and makes a copy of the old one, `.old`, which gets that name once it is whole. Then it changes them one by one. After a failure it goes back in the other order.
+2. The first call which uses the data of a file takes the lock, then reads the table again if the file has something else, or counts the blocks of a DAM file. A block number is checked only after that. STAT counts the blocks without a lock. The first call which locks for updates makes the lock one for this run alone, and then reads the table or counts the blocks again. Both come before anything is changed. READ, REWT and WRIT of a DAM file take the lock as soon as the block numbers are read, so before 01606 for a block behind the end, 01600 outside a transaction, 01604, 01605, 01641, and 01611 of WRIT: beside a run which updates such a call is refused and has no status code. Only the codes before that come first: 01603, 01609, 01606 for a range which is none, and 01611 of READ and REWT. For OPEN of a whole DAM file and for a TAM table all codes of the arguments come first.
+3. A commit prepares all files: opens those changed in place and notes the old bytes; writes `.new` for a table which loses records, and makes a copy of the old one, `.old`, which gets that name once it is whole. Both have the permissions of the table before a record is in them. Then it changes them one by one. After a failure it goes back in the other order.
 4. At a normal end the open transaction is committed first, and the locks go after that.
 
 ## Decisions
@@ -42,7 +42,7 @@ How `cobaltite run` keeps the files of an OpenTP1 run right between its processe
 ## Refusals
 
 - Any use beside a run which updates, and an update beside a run which reads: at the call, in `Call::has_file`.
-- A READ which waits for a lock of another process: at the READ. The text of the runtime names a file of the run unit; the interpreter puts the process in its place (`told_of_lock`).
+- A READ which waits for a lock of another process: at the READ. The text of the runtime names a file of the run unit; the interpreter puts the process in its place (`told_of_lock`), where the lock found last belongs to one. The runtime itself names another run.
 - The points UFI028, UFI033, UFI034, UFI035 and UFI037 as inside a run unit; UFI036 only inside one process.
 
 ## Known limits
@@ -50,5 +50,5 @@ How `cobaltite run` keeps the files of an OpenTP1 run right between its processe
 - Programs of other dialects which open such a file in another run take no lock.
 - Hard links are two files between runs, as the lock goes by the name.
 - Where no lock can be made beside the data the run goes on; an update gives a warning.
-- Where the system cannot change a lock without giving it back (not Linux or macOS), another run can come between the first READ and the first update.
+- Where the system cannot change a lock without giving it back (not Linux or macOS), another run can come between the first READ and the first update; the update finds what it wrote, and what was read before is old.
 - No locks for records with SORT USING.

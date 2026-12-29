@@ -43,8 +43,9 @@ use cobaltite_ir::{
     Area, Argument, Block, BlockId, ByValue, Condition, Cut, Declarative, End, External, Expression, Operand, Operation, Operator, Place, Part, Position, Precision, ProcedureId,
     Passing, Program, Returning, Rules, Store, LAST_SWITCH,
 };
+use cobaltite_rules::PerformsLeft;
 use cobaltite_runtime::functions::Now;
-use cobaltite_runtime::performs::{too_deep, KeptFrames, MOST_PERFORMS};
+use cobaltite_runtime::performs::{too_deep, Ends, KeptFrames, MOST_PERFORMS};
 use cobaltite_runtime::statements::{self, Unchecked};
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::undefined;
@@ -355,7 +356,7 @@ fn machine<'a>(programs: &'a [Program], world: World<'a>) -> Machine<'a> {
     let terminal = terminal.map(|t| -> &mut dyn Terminal { t });
     let mcs = mcs.map(|m| -> &mut dyn cobaltite_mcs::Control { m });
     let loaded = programs.iter().map(|_| None).collect();
-    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
+    let current = Frame { program: 0, base: 0, parameters: Vec::new(), returning: None, performs: Vec::new(), ends: Ends::default(), then: 0, declarative: None, copies: Vec::new(), object: None, local: 0, saved: KeptFrames::default(), again: None, given_null: Vec::new(), first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
     let outcome = Outcome::Succeeded;
     let (memory, callers) = (Default::default(), Vec::new());
     let (started, random) = (None, Cell::new(0));
@@ -435,6 +436,8 @@ struct Frame<'a> {
     /// Where the CALL takes what this program gives back.
     returning: Option<&'a Returning>,
     performs: Vec<Performed>,
+    /// Where those are, if the end of any of them comes back, see [`Machine::start_perform`].
+    ends: Ends,
     /// Where the program which called it goes on.
     then: BlockId,
     /// It was not called, but only executes this GLOBAL declarative for a
@@ -1279,7 +1282,7 @@ impl<'a> Machine<'a> {
             false => std::mem::take(&mut self.loaded[id].as_mut().expect("it was loaded").sticky),
             true => Vec::new(),
         };
-        let frame = Frame { program: id, base, parameters, returning, performs, then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), first_returned: self.pending_returned.take(), held, invoke_held: Vec::new() };
+        let frame = Frame { program: id, base, parameters, returning, performs, ends: Ends::default(), then, declarative: None, copies, object: None, local, saved: KeptFrames::default(), again: None, given_null: std::mem::take(&mut self.pending_nulls), first_returned: self.pending_returned.take(), held, invoke_held: Vec::new() };
         self.callers.push(std::mem::replace(&mut self.current, frame));
         self.tell_addresses_at(start != self.programs[id].entry)?;
         Ok(start)
@@ -1449,16 +1452,66 @@ impl<'a> Machine<'a> {
         Ok(range.start..end)
     }
 
+    /// Whether the end of the range of any active PERFORM of the program which is executed comes back, not only that of
+    /// the innermost one (run.performs-left).
+    fn any_end_comes_back(&self) -> bool {
+        self.programs[self.current.program].rules.performs_left == PerformsLeft::AnyEndComesBack
+    }
+
+    /// Keeps one of the frames of the program which is executed.
+    fn save_frame(&mut self, n: usize) {
+        let (base, programs) = (self.current.base, self.programs);
+        let (memory, ranges) = (&self.memory, &programs[self.current.program].frames[n]);
+        let parts = ranges.iter().map(|r| memory.peek(base + r.start..base + r.end));
+        self.current.saved.keep(n, self.current.performs.len(), parts);
+        for r in ranges {
+            memory.writers(base + r.start..base + r.end).iter().for_each(|w| self.current.saved.add(&w.to_ne_bytes()));
+        }
+    }
+
+    /// Gives it back. What was kept by a PERFORM which did not come back is left.
+    fn restore_frame(&mut self, n: usize) {
+        let (base, programs) = (self.current.base, self.programs);
+        let (memory, ranges) = (&mut self.memory, &programs[self.current.program].frames[n]);
+        self.current.saved.give_back(n, self.current.performs.len(), |kept| {
+            let (kept, writers) = kept.split_at(ranges.iter().map(|r| r.len()).sum());
+            let writers: Vec<u32> = writers.chunks_exact(4).map(|w| u32::from_ne_bytes(w.try_into().unwrap())).collect();
+            let mut at = 0;
+            for r in ranges {
+                let writers = writers.get(at..at + r.len()).unwrap_or_default();
+                memory.put_back(base + r.start..base + r.end, writers).copy_from_slice(&kept[at..at + r.len()]);
+                at += r.len();
+            }
+        });
+    }
+
+    /// The PERFORM is active from now on.
+    fn start_perform(&mut self, performed: Performed) {
+        if self.any_end_comes_back() {
+            self.current.ends.add(self.current.performs.len(), performed.last);
+        }
+        self.current.performs.push(performed);
+    }
+
     /// The PERFORM which comes back at the end of `procedure`, if one does: the innermost one, if
     /// it ends there, or with PERFORM-TYPE"OSVS" and the like the last of those which do, see
-    /// [`cobaltite_runtime::performs`].
+    /// [`cobaltite_runtime::performs`]. With `any-end-comes-back` it is the last of those which do too, and ends all after it.
     fn returned(&mut self, procedure: ProcedureId) -> Option<Performed> {
-        let performs = &mut self.current.performs;
-        let Some(buckets) = &self.programs[self.current.program].buckets else {
+        let (any_end, program) = (self.any_end_comes_back(), self.current.program);
+        let Frame { performs, ends, .. } = &mut self.current;
+        if let Some(buckets) = &self.programs[program].buckets {
+            let i = buckets.returning(performs.iter().map(|p| p.last), procedure);
+            return i.map(|i| performs.remove(i));
+        }
+        if !any_end {
             return performs.pop_if(|p| p.last == procedure);
-        };
-        let i = buckets.returning(performs.iter().map(|p| p.last), procedure)?;
-        Some(performs.remove(i))
+        }
+        if let Some(i) = ends.find(procedure, |i| performs.get(i).map(|p| p.last)) {
+            performs.truncate(i + 1);
+            return performs.pop();
+        }
+        // One of the call around this one, as of a GLOBAL declarative, does not come back here (measured, CTL-242).
+        None
     }
 
     /// Back to the program which called this one. `giving` is what GIVING put into the
@@ -1689,7 +1742,7 @@ impl<'a> Machine<'a> {
                     if let Some(text) = buckets.refused(active, at, last) {
                         return Err(Problem::Text(text));
                     }
-                    self.current.performs.push(Performed { by: at, last, then, debugs: None });
+                    self.start_perform(Performed { by: at, last, then, debugs: None });
                     return Ok(Some(first));
                 }
                 // If this one is still active it was left by a GO TO, where a
@@ -1703,7 +1756,7 @@ impl<'a> Machine<'a> {
                 if again && self.current.performs.len() >= MOST_PERFORMS {
                     return Err(Problem::Text(too_deep()));
                 }
-                self.current.performs.push(Performed { by: at, last, then, debugs: None });
+                self.start_perform(Performed { by: at, last, then, debugs: None });
                 first
             }
             End::Debug { first, last, then, ref subscripts } => {
@@ -1712,7 +1765,7 @@ impl<'a> Machine<'a> {
                     let n = self.evaluate(n)?;
                     self.put(to, n, false, false)?;
                 }
-                self.current.performs.push(Performed { by: at, last, then, debugs });
+                self.start_perform(Performed { by: at, last, then, debugs });
                 first
             }
             End::Return { procedure, next } => match self.returned(procedure) {
@@ -1724,6 +1777,9 @@ impl<'a> Machine<'a> {
                     p.then
                 }
                 None if self.current.declarative == Some(procedure) => {
+                    if let Some(n) = self.programs[self.current.program].declared_counts {
+                        self.restore_frame(n);
+                    }
                     let needed_by = self.callers.pop().expect("the program which had the error");
                     self.came_back_to(self.callers.len());
                     std::mem::replace(&mut self.current, needed_by).then
@@ -1741,15 +1797,18 @@ impl<'a> Machine<'a> {
                         return Err(Problem::Text(format!("the declarative {name} is needed again before it has come to its end")));
                     }
                     if outer == 0 {
-                        self.current.performs.push(Performed { by: at, last, then, debugs: None });
+                        self.start_perform(Performed { by: at, last, then, debugs: None });
                         return Ok(Some(first));
                     }
                     let (base, _) = self.area_of(Area::Outer(outer))?;
                     let around = self.callers.iter().rev().find(|f| f.program == program);
                     let (parameters, given_null) = around.map_or((Vec::new(), Vec::new()), |f| (f.parameters.clone(), f.given_null.clone()));
                     let local = self.local_of(program);
-                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: KeptFrames::default(), again: None, given_null, first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
+                    let frame = Frame { program, base, parameters, returning: None, performs: Vec::new(), ends: Ends::default(), then, declarative: Some(last), copies: Vec::new(), object: None, local, saved: KeptFrames::default(), again: None, given_null, first_returned: None, held: Vec::new(), invoke_held: Vec::new() };
                     self.callers.push(std::mem::replace(&mut self.current, frame));
+                    if let Some(n) = self.programs[program].declared_counts {
+                        self.save_frame(n);
+                    }
                     first
                 }
             },
@@ -2048,30 +2107,8 @@ impl<'a> Machine<'a> {
             Operation::Print { file, lines, text } => self.print(*file, lines, text.as_ref())?,
             Operation::PrintPage { file, starts } => self.print_page(*file, *starts)?,
             Operation::Fail(text) => return Err(Problem::Text(text.clone())),
-            Operation::SaveFrame(n) => {
-                let (base, programs) = (self.current.base, self.programs);
-                let (memory, ranges) = (&self.memory, &programs[self.current.program].frames[*n]);
-                let parts = ranges.iter().map(|r| memory.peek(base + r.start..base + r.end));
-                self.current.saved.keep(*n, self.current.performs.len(), parts);
-                for r in ranges {
-                    memory.writers(base + r.start..base + r.end).iter().for_each(|w| self.current.saved.add(&w.to_ne_bytes()));
-                }
-            }
-            // What was kept by a PERFORM which did not come back is left.
-            Operation::RestoreFrame(n) => {
-                let (base, programs) = (self.current.base, self.programs);
-                let (memory, ranges) = (&mut self.memory, &programs[self.current.program].frames[*n]);
-                self.current.saved.give_back(*n, self.current.performs.len(), |kept| {
-                    let (kept, writers) = kept.split_at(ranges.iter().map(|r| r.len()).sum());
-                    let writers: Vec<u32> = writers.chunks_exact(4).map(|w| u32::from_ne_bytes(w.try_into().unwrap())).collect();
-                    let mut at = 0;
-                    for r in ranges {
-                        let writers = writers.get(at..at + r.len()).unwrap_or_default();
-                        memory.put_back(base + r.start..base + r.end, writers).copy_from_slice(&kept[at..at + r.len()]);
-                        at += r.len();
-                    }
-                });
-            }
+            Operation::SaveFrame(n) => self.save_frame(*n),
+            Operation::RestoreFrame(n) => self.restore_frame(*n),
             Operation::Rewrite { file, record, handled } => self.rewrite(*file, record, *handled)?,
             Operation::Delete { file, handled } => self.delete(*file, *handled)?,
             Operation::Start { file, key, length, relation, handled, is_named } => {

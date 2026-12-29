@@ -182,7 +182,7 @@ impl<'a> Translator<'a> {
             }
             let code = match &action.end {
                 // `procedures` made it a range which is performed.
-                End::Perform { last, .. } if is_own => self.call(self.span(*last)),
+                End::Perform { last, .. } if is_own => self.call_procedure(*last),
                 End::Stop { .. } if is_own => None,
                 _ => return self.no("WHENEVER ... GO TO a block which is not a paragraph"),
             };

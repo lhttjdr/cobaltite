@@ -915,6 +915,33 @@ fn shown_by(rules: &[&str], data: &str, procedure: &str) -> String {
     String::from_utf8(out).unwrap()
 }
 
+/// The examples of docs/using/control-flow.md by the rules of cobc -std=ibm and -std=mvs, with which the end of any active
+/// PERFORM comes back, and those of -std=default: as cobc 3.2 shows them. What the guide tells of them is in each language.
+#[test]
+fn examples_of_the_user_guide_by_the_rules_of_ibm_and_mvs() {
+    let pages = [
+        include_str!("../../../docs/using/control-flow.md"),
+        include_str!("../../../docs/zh/using/control-flow.md"),
+        include_str!("../../../docs/ja/using/control-flow.md"),
+    ];
+    let examples: Vec<String> = pages[0].replace("\r\n", "\n").split("```cobol\n").skip(1).map(|b| b.split("```").next().unwrap().to_string()).collect();
+    let shown = |rules: &[&str], example: &str| {
+        let names: Vec<String> = rules.iter().map(|r| r.to_string()).collect();
+        let rules = std::sync::Arc::new(cobaltite_rules::Rules::load(&names, std::path::Path::new("")).unwrap());
+        let free: String = example.lines().map(|l| format!("{}\n", l.trim_start())).collect();
+        let mut out = Vec::new();
+        run(&lowered_with(&format!("IDENTIFICATION DIVISION.\n{free}"), rules).unwrap(), &mut out, &mut Vec::new()).unwrap();
+        String::from_utf8(out).unwrap()
+    };
+    let all = |rules: &[&str]| -> Vec<String> { examples.iter().map(|e| shown(rules, e)).collect() };
+    assert_eq!(all(&["GC"]), ["OK\nCHECKED\nBACK\n", "BACK\n", "O\nN\n", "O\nBACK\n"]);
+    for std in ["GC+IBM", "GC+MVS"] {
+        assert_eq!(all(&["GC", std]), ["BACK\n", "BACK\n", "O\nBACK\n", "O\nBACK\n"], "{std}");
+    }
+    // The refusal whose program is CTL-229 of design/cases/control-flow.tsv.
+    assert!(pages.iter().all(|p| p.contains("is sorted again before that came to its end")));
+}
+
 /// Indexes as GnuCOBOL keeps them, by the rule `return-code = "s9(9)-comp-5"`, are in the
 /// order of the bytes which the rule run.byte-order gives, as COMP-5 is.
 #[test]

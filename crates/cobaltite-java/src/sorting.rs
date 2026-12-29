@@ -107,8 +107,8 @@ impl Translator<'_> {
 
     fn sort_procedure(&mut self, s: &Rc<Tree>, phrase: &str) -> Result<()> {
         let Some(phrase) = s.child_named(phrase) else { return Ok(()) };
-        let Some(range) = self.performed_by(&phrase)? else { return unsupported(s) };
-        if let Some(call) = self.call(range) {
+        let (Some(range), Some(last)) = (self.performed_by(&phrase)?, self.last_performed(&phrase)?) else { return unsupported(s) };
+        if let Some(call) = self.call(range, last) {
             self.method.line(call);
         }
         Ok(())

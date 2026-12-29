@@ -1877,7 +1877,7 @@ final class KeyedFile extends CobolFile {
             if (followedKey != null) {
                 markNumberOfLocked(followedKey, keyOwner);
             } else {
-                decideNumberOfLocked();
+                decideNumberOfLocked(!here && !isLockQueryFailed);
             }
         }
         return true;

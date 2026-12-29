@@ -35,10 +35,11 @@ mod unit;
 use std::io::{self, BufRead, BufWriter, IsTerminal, Write};
 use std::path::PathBuf;
 
+use cobaltite_rules::PerformsLeft;
 use cobaltite_runtime::connection::{self, Closing, Connection, Opened, Reading};
 use cobaltite_runtime::files::{self, Advance, Ending, OpenMode, Organization, Page, Status};
 use cobaltite_runtime::keyed::Start;
-use cobaltite_runtime::performs::{too_deep, KeptFrames, MOST_PERFORMS};
+use cobaltite_runtime::performs::{too_deep, Ends, KeptFrames, MOST_PERFORMS};
 use cobaltite_runtime::sorting::{self, Lengths, Work};
 use cobaltite_runtime::output::Characters;
 use cobaltite_runtime::record_locks::{self, ReadLock};
@@ -2211,6 +2212,8 @@ pub const DECLARED: u32 = u32::MAX - 1;
 /// the call is for a declarative of it which a program in it needs, the last procedure of that.
 pub struct Performs {
     all: Vec<Performed>,
+    /// Where those are, if the end of any of them comes back (`run.performs-left`).
+    ends: Option<Ends>,
     ctx: *mut Ctx,
     program: u32,
     declarative: Option<u32>,
@@ -2230,7 +2233,25 @@ struct Performed {
 
 impl Performs {
     fn push(&mut self, by: u32, last: u32, then: u32) {
-        self.all.push(Performed { by, last, then, debugs: None });
+        self.start(Performed { by, last, then, debugs: None });
+    }
+
+    fn start(&mut self, performed: Performed) {
+        if let Some(ends) = &mut self.ends {
+            ends.add(self.all.len(), performed.last as usize);
+        }
+        self.all.push(performed);
+    }
+
+    /// With `any-end-comes-back`, the last of those which end with `procedure`: all after it are ended.
+    unsafe fn returned_at_any_end(&mut self, procedure: u32) -> Option<Performed> {
+        let all = &self.all;
+        let found = self.ends.as_mut()?.find(procedure as usize, |i| all.get(i).map(|x| x.last as usize));
+        if let Some(i) = found {
+            self.cut(i + 1);
+            return self.all.pop();
+        }
+        None
     }
 
     /// Leaves all after the first `len`.
@@ -2249,7 +2270,9 @@ pub unsafe extern "C" fn cbl_performs(ctx: *mut Ctx, program: u32) -> *mut Perfo
         false => std::mem::take(&mut ctx.sticky[program as usize]),
         true => Vec::new(),
     };
-    let p = Box::into_raw(Box::new(Performs { all, ctx, program, declarative: None, frames: KeptFrames::default() }));
+    let any_end = ctx.meta.programs[program as usize].rules.performs_left == PerformsLeft::AnyEndComesBack;
+    let ends = any_end.then(Ends::default);
+    let p = Box::into_raw(Box::new(Performs { all, ends, ctx, program, declarative: None, frames: KeptFrames::default() }));
     ctx.stacks.push(p);
     cobaltite_runtime::set_running(program as usize);
     p
@@ -2395,7 +2418,7 @@ pub unsafe extern "C" fn cbl_debug(p: *mut Performs, by: u32, last: u32, then: u
     let p = &mut *p;
     let ctx = &mut *p.ctx;
     ctx.debugs[p.program as usize] += 1;
-    p.all.push(Performed { by, last, then, debugs: Some(Box::new((ctx.outcome, ctx.declared.take()))) });
+    p.start(Performed { by, last, then, debugs: Some(Box::new((ctx.outcome, ctx.declared.take()))) });
 }
 
 /// Whether the switch for USE FOR DEBUGGING is on, and no section for it is performed in the
@@ -2427,6 +2450,7 @@ pub unsafe extern "C" fn cbl_return(p: *mut Performs, procedure: u32, next: u32)
     // `cobaltite_runtime::performs`.
     let ctx = &*p.ctx;
     let returned = match &ctx.meta.programs[p.program as usize].buckets {
+        None if p.ends.is_some() => p.returned_at_any_end(procedure),
         None => p.all.pop_if(|x| x.last == procedure),
         Some(buckets) => buckets.returning(p.all.iter().map(|x| x.last as usize), procedure as usize).map(|i| p.all.remove(i)),
     };

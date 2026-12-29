@@ -482,9 +482,13 @@ fn notes() {
         "N can lose the first digits of a large number here"
     ]);
     assert!(notes("MOVE I TO N. COMPUTE B = I * J.").is_empty());
-    let is_again = |procedure: &str| notes(procedure).iter().any(|n| n == cobaltite_java::AGAIN);
+    let is_again_by = |procedure: &str, dialect| translated_together(&[source("T", N, procedure)], dialect).unwrap().iter().flat_map(|c| &c.notes).any(|n| n.text == cobaltite_java::AGAIN);
+    let is_again = |procedure: &str| is_again_by(procedure, Dialect::Ibm);
     assert!(is_again("A. PERFORM B. STOP RUN. B. IF N = 0 PERFORM B."));
     assert!(is_again("A. PERFORM B. B. IF N = 0 GO TO A."));
+    // As cobc 3.2 does it.
+    assert!(!is_again_by("A. PERFORM B. B. IF N = 0 GO TO A.", Dialect::GnuCobol));
+    assert!(!is_again_by("A. PERFORM B. B. IF N = 0 GO TO A.", Dialect::Iso1985));
     assert!(!is_again("A. PERFORM B. PERFORM B 2 TIMES. STOP RUN. B. DISPLAY N."));
 }
 
