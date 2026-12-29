@@ -1,0 +1,14 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SECT.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TD PIC X(8) TYPEDEF.
+       01 V PIC X(8) VALUE "ABCDEFGH".
+       PROCEDURE DIVISION.
+       M1 SECTION.
+           PERFORM S1(REFERENCE V)
+           DISPLAY "[" V "]"
+           STOP RUN.
+       S1 SECTION (REFERENCE H AS TD).
+           MOVE H(3:6) TO V(1:6).
+       END PROGRAM SECT.

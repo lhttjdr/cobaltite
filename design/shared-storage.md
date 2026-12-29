@@ -37,7 +37,7 @@ Lines are those of the commit which this page was written on. "Needs" is what th
 | `shared.rs` 288 `bytes`, 334 `meet`, 339 `can_share`, 349 `can_share_bits`, 367 `is_elsewhere` | the pairs of URR061 | possibly | the base of the new module |
 | `shared.rs` 372 `is_certain` | Java: no question at run time | certainly | right |
 | `shared.rs` 380 `keep_possible` | which pairs are asked at run time | certainly not | drops an own item against a parameter unless it is GLOBAL, EXTERNAL or its address is taken here (SHS-001 to 005) |
-| `shared.rs` 407 `check_shared`, `pairs` | which operands are compared | | INSPECT TALLYING within one phrase (SHS-014 to 016); no SET (SHS-019) |
+| `shared.rs` 407 `check_shared`, `pairs` | which operands are compared, and when | | INSPECT TALLYING within one phrase (SHS-014 to 016); no SET (SHS-019); finds operands which control does not come to (SHS-058 to 065) |
 | `held.rs` 19 `overlap`, 26 `can_share`, 31 `moves_with` | hold an operand | possibly | right |
 | `held.rs` 176 `shares` | refuse a statement | certainly | takes two parameters for two items, and two other addresses for one (SHS-014, 017) |
 | `statements.rs` 3398 `overlaps` | ACCEPT FROM ENVIRONMENT: what stays undefined | certainly not, else by bytes at run time | the whole table for one element (SHS-037) |
@@ -79,6 +79,7 @@ pub enum Share { Never, Always, Maybe }
 
 - **Always**: each time the statement runs the two have a byte in common. The storage of both is known and the same, and the bytes of both are known.
 - **Never**: no run can bring them together.
+- An item whose place moves, behind a table with OCCURS DEPENDING ON, is never `Always`.
 - **Maybe**: everything else, *also what the module does not know*. A place without a known storage is `Maybe`, not `Never`.
 
 **What an asker does with it** is the rule which today's defects break:
@@ -126,11 +127,21 @@ Each level asks the one below first and can only make `Maybe` narrower.
 **Given away** is a record, with all of its root, which
 
 - is GLOBAL or EXTERNAL, or of a GLOBAL or EXTERNAL file;
-- has its address taken by the program;
-- is an argument BY REFERENCE of a CALL or INVOKE, or stands after RETURNING of one;
-- is known to a routine of the library or a translator which keeps its address.
+- has its address taken: `ADDRESS OF` in any statement, also in a command of CICS;
+- is an argument by reference of a CALL or INVOKE, or of `OB::M(A)`, or stands after RETURNING of one (SHS-001, 068);
+- is an argument of a user function which is an item (SHS-069);
+- is an argument of PERFORM for a parameter `BY REFERENCE` of a section (SHS-066);
+- is the COMMAREA of LINK or XCTL (SHS-067). START and RETURN pass a copy.
 
-The third line is what `keep_possible` lacks. The called program can keep the address, give it back, or call this program again. `keep_possible` therefore keeps the pair, and the run answers it. A program which gives nothing away has no more questions than today.
+What gets it can keep the address, give it back, or call this program again. `keep_possible` therefore keeps the pair, and the run answers it. A program which gives nothing away has no more questions than today.
+
+- **One function finds it for all.** `crates/cobaltite-semantics/src/` gets `given.rs` with `Program::gives_away: Vec<Given>` from the design of the parts of LINKAGE items ([mf-linkage-parts](mf-linkage-parts.md)), which builds it first, for Micro Focus. Slice 1 changes this in it:
+  - `find(model: &Model) -> Vec<(Vec<Given>, bool)>` keeps its signature. It no longer returns early without a program of Micro Focus, and fills `gives_away` for every dialect. The second value, whether something can leave an item, stays `false` for other dialects.
+  - What makes remarks and marks looks only at statements of programs for which `is_micro_focus()` holds: `ways`, and the loop over `gives_away` in `crates/cobaltite-graph/src/calls.rs`. So IBM and GnuCOBOL get no new words and no `linkage-memory` (SHS-071).
+  - New: `pub fn reachable(model: &Model) -> Vec<BTreeSet<ItemId>>`. For each program it has the roots, `first_there(p, p.record_of(item))`, of all `Given` whose `owner` it is. So a contained program which gives away a GLOBAL item of its container counts for the container.
+- **How items become bytes:** `lower.rs` makes `Program::given_storage: Vec<Range<usize>>`. It has one range for each record of level 01 or 77 in the program's own storage whose root is in `reachable`: from its address there to its longest length. The records of one root begin at the same byte, so together they are the whole storage, also where a shorter record was given away.
+- **`global_storage` stays as it is**, as `undefined.rs` asks it other questions. `keep_possible` asks both.
+- **A routine of the library:** what the table of the routines proves to stay in the item (`Given::kept_by`) is not given away, unless a program of the run has that name. A routine or an argument which the table does not have is **given away** (SHS-070). That costs a comparison when the program runs and stops nothing by itself.
 
 - **Bits:** two bit items share storage only by a common bit (HRLHLHPDF40V; NUM-581, 582). `can_share_bits` stays.
 - **Parts of a LINKAGE item which can go beyond it** have an open end (`OPEN`), and never the answer `Always` from that end.
@@ -144,6 +155,27 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 - `can_be(program, place)`: the storages, each with its bytes, and `anything` where a program which is called is not known.
 - `share(program, a, b)`: `Always` only if both have exactly one storage and known bytes. What one CALL out of several gives is `Maybe` (SHS-043).
 - A place without an item, as the record of a file with several descriptions, has the storage of its area (SHS-021).
+
+### When a pair is asked
+
+**An operand which control does not come to is no operand of that execution.** It is not looked for, so it cannot stop the run with "has no address", a wrong subscript or a missing argument, and it is in no pair. This is the rule of CALLS-1106 for a STRING without a pair, and it holds with one.
+
+`Operation::Shares` finds both places of each pair at the start of the statement today. So the moment of a pair follows from its later operand, with `Late` (`first`: the turn at which the first place is found, `second`: the turn at which the pair is asked):
+
+| Statement | Asked at the start | Asked at a turn |
+| --- | --- | --- |
+| MOVE, INITIALIZE, WRITE, REWRITE and RELEASE with FROM | all, but for a receiver which an earlier one numbers, as now | |
+| INSPECT | all: every operand is read before anything is compared | |
+| ADD, SUBTRACT, MULTIPLY, DIVIDE, COMPUTE without ON SIZE ERROR | as MOVE: a size error ends the run | |
+| The same with ON SIZE ERROR | none | turn n is receiver n; `first: Some(n)`, `second: n`. A value with a size error has no turns (SHS-061) |
+| STRING | POINTER with INTO | turn n is item n: the item and its delimiter with INTO and with POINTER; `first: Some(n)`, `second: n`. After an overflow, or with a POINTER outside INTO, no turn comes (SHS-058, 059, 062, 065) |
+| UNSTRING | the sender and the delimiters with POINTER | turn n is receiver n with its DELIMITER IN and COUNT IN: each with the sender, the delimiters, POINTER and TALLYING. The sender and the delimiters with TALLYING, and POINTER with TALLYING, are of turn 0 (SHS-060, 063) |
+| READ and RETURN with INTO | an item of the program's own | an item of LINKAGE: right before the move of the record, which there is not at the end of the file (SHS-064) |
+| SET | none | right before its own operation, see section 8 |
+
+- An operand of a value whose place an earlier receiver changes has to be found before that receiver: `first: None`, as now. It is then found also where ON SIZE ERROR keeps control from it (section 13).
+- Nothing which a program shows, writes or gives back tells whether STRING, UNSTRING or READ stopped at the start or at a turn, as the run ends there. The guide says now that a statement stops before it changes anything, with two exceptions; it gets these.
+- `string` and `unstring` of the interpreter, and `string` and `unstring` of `emit.rs`, call their `shares_late` at the start of each turn. Java writes the test at the start of each item in `string_by_items`, which it takes already for operands that can touch INTO, and in the branch of each receiver of UNSTRING.
 
 ## 5. LINKAGE items and addresses
 
@@ -175,20 +207,44 @@ It is built after all programs of the run are lowered, so the lowering itself ca
 ## 8. Decisions
 
 - **Which pairs are asked belongs to the statement, not to this module.**
-  - INSPECT TALLYING: every pattern and region with every counter of the statement, also of another phrase. The page speaks of identifier-1, -3 and -4 in the storage of identifier-2, for the statement (HRLHLHPDF90C). `check` has it so already (SHS-016).
-  - SET of pointers and indexes has the pair of sender and receiver: IBM names SET (Language Reference of Enterprise COBOL 6.4, PDF p. 327), and Micro Focus speaks of any statement (HRLHLHDPF60RU031).
-- **GnuCOBOL has no point here.** What it does with a shared byte is measured ([cobc-3.2.txt](probes/shared-storage/cobc-3.2.txt)). Where the order matters, as in INSPECT TALLYING, `Maybe` is asked at run time; a result is never shown on the guess that two parameters are two items.
+- **INSPECT TALLYING, Micro Focus and IBM:** every pattern and every text after BEFORE or AFTER with every counter of the statement, also of another phrase. The page speaks of identifier-1, -3 and -4 in the storage of identifier-2, for the statement and "even if they are defined by the same data description entry" (HRLHLHPDF90C). `check` has it so already (SHS-016). Two counters are no pair.
+- **INSPECT TALLYING, GnuCOBOL: one phrase after the other, each with what is in storage then.** That is what cobc 3.2 does in all forms which were measured ([cobc-3.2.txt](probes/shared-storage/cobc-3.2.txt)), so none is refused:
+  1. Where the item is, and how long, is found once at the start (SHS-077). `add_tally` of `held.rs` holds it where a counter changes it.
+  2. For each phrase the item is read again, and then its pattern and its texts after BEFORE and AFTER, with their subscripts, lengths and functions (SHS-072, 074, 075).
+  3. It looks in the characters which no phrase before has counted. These stay counted, whatever is there now (SHS-073).
+  4. The counter gets its number at the end of the phrase, and only then the next phrase begins (SHS-076). Each `ALL "a" "b"` is two phrases.
+  - `Inspecting` gets two steps for this: `read_again(text)`, and `search_next()`, which searches the last phrase alone and keeps `taken`; `inspect_by_phrase` becomes a loop over the same step. The interpreter, `cbl_inspect_again` and `cbl_inspect_next` of compiled programs, and a class in `Cobol.java` use them. Java takes them where a counter can touch what a later phrase reads, and else writes what it writes now.
+  - It needs no question about shared storage at run time, as each phrase reads what is there. So it is right for two parameters too (SHS-014).
+  - With REPLACING behind it the two are done one after the other, as now (SHS-078).
+- **SET, Micro Focus and IBM:** the sender with each receiver. IBM: "When the sending and receiving fields in a SET statement share part of their storage (that is, the operands overlap), the result of the execution of that SET statement is undefined" (Language Reference of Enterprise COBOL 6.4, PDF p. 468); Micro Focus speaks of any statement (HRLHLHDPF60RU031).
+
+  | Operation of `setStatement` | Pairs | `Allows` |
+  | --- | --- | --- |
+  | `Compute`, for TO and UP or DOWN BY of numbers, index data items and indexes | each item of the value with the receiver | `itself` |
+  | `Point` | `Address::In(p)` with each receiver; the name in an item after ENTRY too. `Address::Of`, NULL and a literal read no storage | `itself` for `In`, else `Nothing` |
+  | `PointBy` | each item of `by` with the pointer | `Nothing` |
+  | `SetObject` without `returned` | the sender with the receiver | `itself` |
+  | `Move` of a literal for TO TRUE and TO FALSE, `Switch`, `SetClass`, `ForgetException` | none | |
+
+  - `itself` lets `SET P1 TO P1` go on (SHS-083). Another item with all the same bytes is another entry and overlaps, so it stops (SHS-080), as a MOVE of a number to its redefinition does.
+  - The two items of `UP BY` which are one, the receiver as it was and as it will be, are no pair.
+  - Two receivers are no pair: both pages speak of the sending and the receiving item.
+  - With several receivers the value is that at the beginning, and the subscript of each is found at its turn (PDF p. 470; HRLHLHPDFC03). `Point` has them all, so `receivers` names them and the pairs of a later one are `Late` where an earlier one numbers it. The others are one operation each, whose check stands right before it (SHS-081).
+  - `check` has the same answer: `STATEMENTS` in `overlaps.rs` gets `setStatement`, with `Read` against `Write` and `Update`. `ADDRESS OF` an item is not that item, which `is_whole` sees to. It tells nothing where the length of a pointer is not known, as for Micro Focus without P64 or NOP64 (SHS-084, 085).
+- **`URR061=unguaranteed` runs the steps in the order of the program, each with what is in storage at that time.** For INSPECT of Micro Focus and IBM these are: read all operands; compare from the left, at each position all phrases in their order; add to the counters. So it shows 40 where GnuCOBOL shows 42, which is the order of phrase after phrase (SHS-088, 089). SET reads the sender, and then changes each receiver (SHS-090). No result of a program which ran before changes at this level; it gets the warning (SHS-086 to 090).
 - **SAME AREA is one storage for Micro Focus.** "The area being shared includes all storage areas assigned to the files specified" (HRLHLHPDF20A). The run has it so; the graph and `check` follow, and DFL-279 changes. That only one of the files may be open does not matter: the record of a closed file can still be named.
 - **More pairs at run time were taken, not an analysis which proves that a parameter is no own item.** The question costs a comparison of two addresses. A proof over all programs comes with level 2 and may then drop pairs.
 - **Ruled out: a flag "assume that they are apart"**, as `held.rs` has it. It is the guess behind SHS-014.
+- **Ruled out for GnuCOBOL's INSPECT: to refuse where the counter can be the pattern.** The order is measured, and two parameters would be refused with it, or be guessed at.
 - **Ruled out: refusing each `Maybe`.** Two parameters are the common case of a subprogram.
 
 ## 9. Refusals
 
 | What | Where | Code |
 | --- | --- | --- |
-| Operands which share a byte, Micro Focus and IBM | at the statement, before it changes anything; for `Late` pairs at the turn of the receiver | URR061 |
+| Operands which share a byte, Micro Focus and IBM | at the start of the statement, or at the turn of the operand ("When a pair is asked", section 4) | URR061 |
 | GnuCOBOL: a zoned number to characters of the same bytes | before the run only on `Always`; else at run time | none; not yet (SHS-040, 041) |
+| GnuCOBOL: INSPECT TALLYING whose pattern or text depends on an earlier counter | refused by `held.rs` until slice 2, then done | none |
 | The address of the EIB in a pointer which another record has too | before the run | none (SHS-054) |
 
 The message names both operands by their own names. The record of READ INTO has the name of the record, not of the item of INTO (SHS-022).
@@ -200,25 +256,27 @@ Each cell has the rows which hold it. SHS rows are in the table of this page, th
 | Relation | URR061 at run time | Held, or GC's order | `check` | Remarks and lint | Graph | Java's areas | Undefined contents |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Parts of one item | NUM-421 to 423, 431 to 433 | NUM-444, 445 | whole items only | one item, no question | DFL-072, 557 | CALLS-220, 579 | UKC-047, 054 |
-| REDEFINES, a group and its items | NUM-420, 434, 574 | SHS-017, 040 | SHS-016, 024 | SHS-029, 030 | DFL-065 | SHS-027 | SHS-038 |
+| REDEFINES, a group and its items | NUM-420, 434, 574; SHS-080 to 082 | SHS-017, 040, 072 to 078 | SHS-016, 024, 084 | SHS-029, 030 | DFL-065 | SHS-027 | SHS-038 |
 | RENAMES | SHS-046 | as a group | SHS-046 | as a group | as a group | as a group | as a group |
 | Subscripts and parts known only at run time | NUM-441, 442 | SHS-044, 045 | never certain, not told | possibly, so not told | DFL-556, 557 | CALLS-579 | SHS-037, 038, 039 |
 | Records of one FD | SHS-050, 051; FILES-520, 521 | as REDEFINES | SHS-024 | SHS-030 | as SAME RECORD AREA | CALLS-1042, 1043 | SHS-052, 054 |
 | SAME RECORD AREA | SHS-028, 050; FILES-523 | as REDEFINES | SHS-025, 026, 028 | SHS-030 | DFL-016 | SHS-027; CALLS-405 | SHS-052 |
 | SAME AREA | SHS-034, 035 | as REDEFINES | SHS-034 | as SAME RECORD AREA, with slice 4 | SHS-033 | SHS-031, 032, 036 | as SAME RECORD AREA |
 | GLOBAL, EXTERNAL and a parameter | SHS-010, 011, 013, 021 to 023 | as two parameters | only the run knows | possibly, so not told | DFL-402, 015, 261 | SHS-021 | as two parameters |
-| Two parameters | SHS-015, 047, 048; CALLS-651 | SHS-014, 018, 020, 041 to 045, 049 | only the run knows | possibly, so not told | DFL-489 to 493 | SHS-043 | SHS-052 |
-| An own item which is given away | SHS-001, 002, 008 | SHS-006 | only the run knows | the CALL is a use | SHS-056 | SHS-001 | SHS-052 |
+| Two parameters | SHS-015, 047, 048, 079; CALLS-651 | SHS-014, 018, 020, 041 to 045, 049 | only the run knows | possibly, so not told | DFL-489 to 493 | SHS-043 | SHS-052 |
+| An own item which is given away | SHS-001, 002, 008, 066 to 070, 091 | SHS-006 | only the run knows | the CALL is a use | SHS-056 | SHS-001 | SHS-052 |
 | An address, SET ADDRESS OF | SHS-003 to 005, 012; CALLS-580 to 596 | SHS-006 | only the run knows | ADDRESS OF is a use | SHS-055; DFL-362 to 370 | CALLS-497 | SHS-053 |
 | Storage of another call, a copy | SHS-007, 009 | never the same | never the same | never the same | DFL-491 | CALLS-138 | never the same |
 
-SET and the bits stand beside this: SHS-019, and NUM-581 and 582. "Same start" has CALLS-1040 to 1046.
+Beside this stand partly overlapping pointers (SHS-019), bits (NUM-581, 582), operands which control does not come to (SHS-058 to 065), and the point accepted (SHS-086 to 090). "Same start" has CALLS-1040 to 1046.
 
 ## 11. The other designs which ask
 
-- **EVALUATE and operands which are evaluated once.** It holds an operand on `Always` and on `Maybe`, and asks URR061 about the original place of what is held: both as in sections 3 and 4. Its rule that two items of LINKAGE refuse nothing before the run is the first line of section 3. It replaces the refusals of `held.rs` for STRING, UNSTRING and INSPECT; `shares` in `held.rs` then remains only for what GnuCOBOL does item by item, and asks level 1.
+- **EVALUATE and operands which are evaluated once.** It holds an operand on `Always` and on `Maybe`, and asks URR061 about the original place of what is held: both as in sections 3 and 4. Its rule that two items of LINKAGE refuse nothing before the run is the first line of section 3.
+  - Of the refusals of `held.rs` it removes one, that of a function which can have decimals. The one of GnuCOBOL's INSPECT TALLYING stays there, and goes with slice 2 of this page. That of a function after REPLACING, and those of GnuCOBOL's STRING, stay; `shares` in `held.rs` is then left for these.
+  - It gives each operation of a MOVE a check of its own in Java. Slices 1 and 2 need that for arithmetic with several receivers, and slice 2 changes `add_tally` in `held.rs`. So both are written after it.
 - **Forms of CALL and headers** ([calls](calls.md)). `is_same_storage` for UCA066 and UCA067 is `starts_together`. The records of one `Based` are one storage of level 1, and `by_pointer` and `find_pointed` are level 2. Parameters which redefine each other are one root of level 0, wherever the caller puts them.
-- **Parts behind the end of a LINKAGE item** ([mf-linkage-parts](mf-linkage-parts.md)). `shared::bytes`, `Place::extent` and `extent` in Java become the one range with an open end. What its analysis calls the storage which a program gives away is "given away" of section 4: one function of cobaltite-semantics for both, for all dialects and not only for Micro Focus. "The other items of the same storage" is the root of level 0 with its bytes.
+- **Parts behind the end of a LINKAGE item** ([mf-linkage-parts](mf-linkage-parts.md)). `shared::bytes`, `Place::extent` and `extent` in Java become the one range with an open end. What its analysis calls the storage which a program gives away is "given away" of section 4. It builds `given.rs` for Micro Focus, and slice 1 widens it to all dialects; its remarks and marks stay with Micro Focus. "The other items of the same storage" is the root of level 0 with its bytes.
 
 ## 12. Slices
 
@@ -226,8 +284,8 @@ Each can be coded and tested alone. Wrong results come first.
 
 | | What | Rows | Results which change |
 | --- | --- | --- | --- |
-| 1 | `keep_possible` keeps the pairs of an own item which is given away | SHS-001 to 013, 055, 056 | programs which ran to the end stop with URR061 |
-| 2 | Pairs of INSPECT TALLYING over all phrases; GnuCOBOL's INSPECT asks at run time; SET | SHS-014 to 020 | the same for MF and IBM; GnuCOBOL shows what cobc shows |
+| 1 | `given.rs` for all dialects, `given_storage`, `keep_possible`; the turns of STRING, UNSTRING, arithmetic and INTO | SHS-001 to 013, 055, 056, 058 to 071, 086, 087, 091 | programs which ran to the end stop with URR061; some which stopped run |
+| 2 | Pairs of INSPECT TALLYING over all phrases; GnuCOBOL's INSPECT phrase by phrase; SET, with `check` | SHS-014 to 020, 072 to 085, 088 to 090 | the same for MF and IBM; GnuCOBOL shows what cobc shows |
 | 3 | A place without an item has its storage in Java; the name of the record in READ INTO | SHS-021 to 023 | Java stops as `run` does; the text for MF |
 | 4 | Level 0, with SAME AREA: `count_items`, `room`, `overlaps.rs`, the graph; DFL-279 | SHS-024 to 026, 028, 031 to 036 | `check` and graph only |
 | 5 | ACCEPT FROM ENVIRONMENT, and the pointer to the EIB, by level 1 | SHS-037 to 039, 054 | a program which was stopped runs; one more refusal for CICS |
@@ -235,11 +293,20 @@ Each can be coded and tested alone. Wrong results come first.
 | 7 | Level 2 in cobaltite-ir, with the askers of Java | SHS-027, 043 to 045 | Java runs more programs |
 | 8 | Remarks and DAT010 by bytes | SHS-029, 030 | more remarks |
 
-- Slice 4 needs nothing of 1 to 3. Slice 6 needs 4, slice 7 needs 6, slice 8 needs 4. Slice 6 waits for the design of operands which are evaluated once, as both change `held.rs`.
-- Slices 1 and 2 stop programs which run today. The guide on overlapping operands has to say so in the same commit, in the three languages, with an example: a recursive program which moves between its own item and the parameter that it gave itself, and INSPECT with a counter and a pattern in one storage.
+- **Slices 1, 2 and 6 are written on a tree which has the operands that are evaluated once** (`held.rs`, the checks of Java by operation) **and the parts of LINKAGE items** (`given.rs`). Slice 1 comes before slice 2, as both change `shared.rs`.
+- Slice 4 needs nothing of 1 to 3. Slice 6 needs 4, slice 7 needs 6, slice 8 needs 4.
+- Slice 2 also changes what says today that GnuCOBOL's INSPECT is refused or that SET is not checked:
+  - [string-subscripts](string-subscripts.md): the row of INSPECT TALLYING under "Refusals", the limit on two parameters (which then holds for STRING alone), and the rows SSC-026 and INS-006;
+  - `docs/using/string-subscripts.md`, in the three languages: the row of `INSPECT TALLYING` for `GC`, and "Two parameters are taken for two items";
+  - `apps/cobaltite-cli/tests/string_subscripts.rs`: `storage_at_an_address_is_refused_as_cobc_3_2_finds_it_once`, and the test of INSPECT TALLYING whose programs `pattern` and `before` are refused for `GC`. They then show what cobc shows, measured anew;
+  - `docs/unspecified-behaviour.md`, in the three languages: URR061 names SET among what is not checked yet, and so does [move-arithmetic](move-arithmetic.md). ACCEPT, JSON and XML stay there.
+- Slices 1 and 2 stop programs which run today. The guide on overlapping operands has to say so in the same commit, in the three languages, with an example: a recursive program which moves between its own item and the parameter that it gave itself, INSPECT with a counter and a pattern in one storage, and SET between two pointers of which one redefines the other. It also gets the turns of STRING and UNSTRING, and the order of INSPECT with the point accepted.
 
 ## 13. Known limits
 
+- An operand of a value which stands behind a size error, and whose place an earlier receiver of the same statement changes, is still looked for at the start, though control does not come to it.
+- A receiver of `SET` whose subscript the statement changes by a pointer which shares storage with that number is asked at its turn, and has no row.
+- `check` tells an overlap with an operand which control may not come to, as `uncertain` (SHS-062).
 - The table has no row for compiled programs which was run: they take the pairs from the same IR, and ask with `cbl_shares`. Each slice runs its rows in the three ways.
 - URR061 is asked for the operands of one statement. Two receivers which share storage and only get something are not told (NUM-426, 427).
 - `check` compares whole items. Parts with literals could be compared by level 0; not yet, as the run tells them.

@@ -1,0 +1,33 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RDE.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT F1 ASSIGN TO F1.
+       DATA DIVISION.
+       FILE SECTION.
+       FD F1.
+       01 R1 PIC X(8).
+       WORKING-STORAGE SECTION.
+       01 PT USAGE POINTER.
+       LINKAGE SECTION.
+       01 L PIC X(8).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT F1
+           CALL "RDG" USING R1
+           CLOSE F1
+           OPEN INPUT F1
+           SET ADDRESS OF L TO NULL
+           READ F1 INTO L AT END DISPLAY "END" END-READ
+           CLOSE F1
+           GOBACK.
+       END PROGRAM RDE.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. RDG.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 Q PIC X(8).
+       PROCEDURE DIVISION USING Q.
+           MOVE "z" TO Q(1:1)
+           GOBACK.
+       END PROGRAM RDG.

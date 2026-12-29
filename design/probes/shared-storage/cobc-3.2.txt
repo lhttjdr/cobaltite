@@ -3,7 +3,29 @@ cobc par: [ABCDEFGH][1ABCD678]
 [AABCDFGH]
 cobc in1: 42
 cobc in2: 42
+cobc in4: 42
 cobc ins3: 42
+cobc gi1: 33
+cobc gi2: 12131443 5
+cobc ga1: 42
+cobc ga2: 41
+cobc ga3: 42
+cobc ga4: 50
+cobc ga5: 50
+cobc ga6: 70
+cobc gb1: 221314411
+cobc gb2: 121314421
+cobc gb3: 521314410
+cobc gb4: 221314410
+cobc gb5: 121314421
+cobc gb6: 1x13144x2
+cobc gc1: 50
+cobc gc2: 22
+cobc gc3: 31
+cobc gc4: 31
+cobc gc5: 30
+cobc gc6: 11
+cobc un0: 221314414
 cobc gz1: [1234    ]
 cobc gz3: [123456781234    ]
 cobc gz4: [1234    ]
