@@ -496,7 +496,10 @@ impl Run<'_> {
                 if let Some(d) = dialect_of(&last).filter(|_| p.path.segments.iter().any(|s| s.ident == "Dialect")) {
                     self.dialects.insert(d.to_string());
                 }
-                if last == "None" {
+                // That of another crate is in no file here, but one here can have its name: `const RUNTIME: … = cobaltite_java::RUNTIME`.
+                let first = p.path.segments[0].ident.to_string();
+                let is_of_a_crate = p.path.segments.len() > 1 && (first.starts_with("cobaltite_") || first == "std");
+                if last == "None" || is_of_a_crate {
                     return Ok(Unknown);
                 }
                 match self.all.constant(&env.module, &last) {

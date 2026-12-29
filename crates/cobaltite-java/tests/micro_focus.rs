@@ -3806,7 +3806,7 @@ fn return_code_given_to_a_contained_program_hrlhlhpdf804() {
     // By a name in an item the program is only one which can be called: the run ends when it is, and a note tells it. calls-454
     // is one which finds another program; this is calls-455.
     let by_item = nested("ADD 1 TO A DISPLAY RETURN-CODE").replace("RCN.\nPROCEDURE", "RCN.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P PIC X(8) VALUE 'RCS'.\nPROCEDURE");
-    let by_item = by_item.replace("CALL 'RCS' USING RETURN-CODE DISPLAY RETURN-CODE", "CALL P USING RETURN-CODE").replace("S9(9) COMP.", "S9(9) COMP-5.");
+    let by_item = by_item.replace("CALL 'RCS' USING RETURN-CODE DISPLAY RETURN-CODE", "CALL P USING RETURN-CODE");
     assert_eq!(common::interpreted_by(&[by_item.clone()], Dialect::MicroFocus), "+000000004\nENDED WITH 4");
     let classes = translated_together(&[by_item.clone()], Dialect::MicroFocus).unwrap();
     let notes: Vec<String> = classes.iter().flat_map(|c| &c.notes).map(|n| n.text.clone()).collect();

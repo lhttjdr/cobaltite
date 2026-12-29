@@ -2191,8 +2191,8 @@ class-control.
 class-object.
 method-id. "two".
 linkage section.
-01 a pic s9(9) comp-5.
-01 b pic s9(9) comp-5.
+01 a pic s9(9) comp.
+01 b pic s9(9) comp.
 procedure division using a b.
 move 5 to a display b exit method.
 end method "two".

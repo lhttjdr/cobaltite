@@ -104,23 +104,23 @@ const NOT_IMAGES: &[&str] = &["blankbtn", "about:", "javascript:"];
 /// version table in docs/dialects/compatibility/README.md gives, in all three languages, with the mark of each
 /// version (✔ where it has no gap and no image is missing). A change here changes that note too.
 const MF_COVERAGE: &[(&str, Coverage)] = &[
-    ("2.1", coverage(544, 0, 4135, 80, 0, 0)),
-    ("2.2", coverage(544, 0, 4135, 80, 0, 0)),
-    ("2.2U1", coverage(555, 0, 4318, 84, 0, 0)),
-    ("2.2U2", coverage(561, 0, 4324, 84, 0, 0)),
-    ("2.3", coverage(568, 0, 4457, 84, 0, 1)),
-    ("2.3U1", coverage(570, 0, 4469, 84, 0, 0)),
-    ("2.3U2", coverage(572, 0, 4472, 84, 0, 0)),
-    ("3.0", coverage(588, 0, 4568, 84, 0, 1)),
-    ("4.0", coverage(510, 0, 4106, 56, 0, 3)),
-    ("5.0", coverage(601, 0, 4622, 83, 0, 6)),
-    ("6.0", coverage(614, 0, 4719, 82, 0, 0)),
-    ("7.0", coverage(618, 0, 4759, 82, 0, 0)),
-    ("8.0", coverage(625, 0, 4861, 82, 0, 0)),
-    ("9.0", coverage(631, 0, 4873, 81, 0, 0)),
-    ("10.0", coverage(629, 0, 4876, 82, 0, 0)),
-    ("11.0", coverage(687, 0, 5646, 89, 0, 0)),
-    ("12.0", coverage(647, 0, 4996, 82, 0, 0)),
+    ("2.1", coverage(544, 0, 4136, 80, 0, 0)),
+    ("2.2", coverage(544, 0, 4136, 80, 0, 0)),
+    ("2.2U1", coverage(555, 0, 4319, 84, 0, 0)),
+    ("2.2U2", coverage(561, 0, 4325, 84, 0, 0)),
+    ("2.3", coverage(568, 0, 4458, 84, 0, 1)),
+    ("2.3U1", coverage(570, 0, 4470, 84, 0, 0)),
+    ("2.3U2", coverage(572, 0, 4473, 84, 0, 0)),
+    ("3.0", coverage(588, 0, 4569, 84, 0, 1)),
+    ("4.0", coverage(510, 0, 4107, 56, 0, 3)),
+    ("5.0", coverage(601, 0, 4623, 83, 0, 6)),
+    ("6.0", coverage(614, 0, 4720, 82, 0, 0)),
+    ("7.0", coverage(618, 0, 4760, 82, 0, 0)),
+    ("8.0", coverage(625, 0, 4862, 82, 0, 0)),
+    ("9.0", coverage(631, 0, 4874, 81, 0, 0)),
+    ("10.0", coverage(629, 0, 4877, 82, 0, 0)),
+    ("11.0", coverage(687, 0, 5647, 89, 0, 0)),
+    ("12.0", coverage(647, 0, 4997, 82, 0, 0)),
 ];
 
 /// A [`Coverage`], with its fields in their order.
@@ -1778,7 +1778,7 @@ struct Reading {
 const READINGS: &[Reading] = &[
     Reading { table: "mf-ne30-ja-reading.tsv", spec: 0, verdict: 2, against: &["3.0"], dialect: "MF:NE-3.0", same: (298, 2170), without: NO_FUNCTIONS },
     Reading { table: "mf-ne40-ja-reading.tsv", spec: 0, verdict: 2, against: &["4.0", "3.0"], dialect: "MF:NE-4.0", same: (329, 1924), without: &[] },
-    Reading { table: "mf-sx40sp1-reading.tsv", spec: 1, verdict: 3, against: &[], dialect: "MF:SX-4.0-SP1", same: (402, 2993), without: &[] },
+    Reading { table: "mf-sx40sp1-reading.tsv", spec: 1, verdict: 3, against: &[], dialect: "MF:SX-4.0-SP1", same: (402, 2994), without: &[] },
 ];
 
 /// The repository-entry of Net Express 3.0 has no function-specifier (p. 132 of its Japanese book).
