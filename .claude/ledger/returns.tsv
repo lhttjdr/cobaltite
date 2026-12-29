@@ -403,3 +403,12 @@ batch	task	first review	cause of each return
 295	T1104	return	REMAINDER 2 with P is not settled by the page, two dialect values untested
 295	T1062	return	function names refused by a list joined from all dialects; refusal tested for items only
 295	T0928	return	one refusal cause untested, a false message for WHEN NUMERIC of a function, WHEN DBCS refused and not told
+295	T0912	return	step 3: texts that are not ASCII differ between Rust and Java, inferred results told as fact, change table
+295	T0910	pass	answered
+295	T0935	pass	answered
+295	T1101	return	false claim that cobc hangs, valid GLOBAL declaratives refused, rows marked yes which are refused
+295	T0952	pass	answered
+295	T1042	return	the item and the constant which hold the number take ON EXCEPTION without a word; a test with a second first-line $SET
+295	T1052	return	a program no page forbids stops and no level keeps it
+295	T1022	return	Java drops a trailing slash and changes the file; side file of a killed run not looked at
+295	T1023	return	RENAME into another folder runs, trailing slash in Java, side file

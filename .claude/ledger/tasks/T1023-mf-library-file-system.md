@@ -2,7 +2,7 @@
 id: T1023
 title: Micro Focus library: files and folders
 short: MF 库例程：文件与目录
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 5
@@ -54,3 +54,51 @@ RETURN-CODE may have the state "not 0, number not told": a comparison with 0 run
 Text: last review in the file of T1021, points 1 and 7 to 10. PM: MLF-012 is run (0, replaced) as `ours:` with fhdire (OC 4.1) and mgcblr (SE 4.0 SP2); a read-only target gives 9/37. After the corrections the table needs no third look.
 
 - 2026-12-29 08:41 (manual-researcher), after review 2: MLF-012, 074, 088 corrected, MLF-100 added (100 rows, 24 unsettled). A copy replaces a target which exists; join puts no quotation marks around its result. Commit 363142450.
+
+## Review 3 (RETURN)
+
+Review of T1022 and T1023, by reading only. I compiled nothing and ran neither patch; what I tried with other tools is marked.
+
+**T1022: RETURN (small). T1023: RETURN.**
+
+The core is sound:
+- Path after CBL_CHANGE_DIR: the folder of the process never changes. OPEN, the routines, Filename and commands started by OPEN all use the state of the run, and paths of `--input` stay where they are.
+- COPY replaces an existing target. RENAME onto an existing name, wildcards in names of files, a copy onto itself (also by hard link) and files open in this run are refused before anything changes.
+- DELETE_DIR removes only empty folders.
+- ON EXCEPTION, RETURNING and the marks on the status agree in run, compiled and Java, as far as reading shows.
+- I found no compile error in the parts I read.
+
+Paths below are under /home/demo/Workspaces/koopa-rs-t1023-library-files.
+
+**Confirmed by reading**
+1. **Both: Java changes a file where run changes nothing.** `Path.of` drops a trailing "/" (crates/cobaltite-java/src/CobolWholeFiles.java:150, CobolByteFiles.java `open`).
+   - `CBL_DELETE_FILE using "a.dat/"`: Java deletes a.dat. In run, lstat gives "Not a directory", so 9/009 and the file stays. The same for COPY onto "a.dat/", and CBL_CREATE_FILE "a.dat/" empties the file in Java.
+   - "link/" to a folder: Java deletes the link, run says it is a folder.
+   - Tried: Java 17 deletes the file through such a path. The older binary of main gives status 30 for OPEN of "a.dat/", so run keeps the slash.
+   - Needs a row for each routine that takes a file name, in three ways.
+2. **Both: changes of a killed run in `.cobaltite-records` are lost without a word.** COBOL OPEN applies or refuses them (one_path.rs:410, keyed.rs:1343). whole_files.rs, byte_files.rs and the two Java classes never look at the side file.
+   - COPY copies the old data. RENAME leaves the changes behind under the old name. DELETE leaves a side file which then blocks a new file of that name. CBL_READ_FILE gives old bytes, CBL_WRITE_FILE makes the changes unusable.
+   - Refuse as OPEN does, before the change, with a test in three ways.
+3. **T1023: RENAME moves a file to another folder.** whole_files.rs:229 and CobolWholeFiles.java:327 compare folders only if the old name has one, so `"a.dat"` to `"sub/b.dat"` runs.
+   - HRCLRHCALL3R: without a path "the current directory is assumed", and the new name must have the same one. The guide, UCA060 and the design say "into another folder" is refused.
+   - mlf-020 tests only the other direction ("./a.dat" to "b.dat"), and mlf-080 (`a` to "no/b.dat", 14601) rests on the gap. Refuse it, or register and tell it; then correct MLF-080.
+4. **Both: `VERSION` stays 41** (crates/cobaltite-native/src/meta.rs:12), as on cc1a57c89. `cbl_library_call` has a new argument, and `ProgramMeta` and `LibraryMeta` have new fields. postcard does not name fields, so `serde(default)` does not help an older program.
+5. **T1023: the design contradicts the code.** design/mf-library-files.md, Known limits: a relative path in a variable which names a configuration file counts from the first folder. But files.rs:3364 reads mfextmap.dat (MFEXTMAP, COBDIR, or none) through `current_folder::at`, so after CBL_CHANGE_DIR OPEN looks for it in the new folder. Decide which, with a test, and see that Java does the same.
+
+**Missing evidence, tests and docs**
+6. **Both: the web search was made without a browser** (docs/evidence/micro-focus.md, both sections say so). UCA051 to UCA065 need the full search before they are registered, as in T0990.
+7. **T1023: a file which another run has open** is refused without a point code (`ELSEWHERE`, whole_files.rs:34). The lock is exclusive for the source of a COPY too (line 156), so copying a file which another run only reads stops the run. A shared lock is enough for the source; test it with a holder that has INPUT, as two_runs.rs has only I-O. Register the rest, or say why it is no point.
+8. **T1023: wildcards in names of folders** are not looked at: `CBL_CREATE_DIR "x*"` makes a folder "x*". Pages 1N, 1R and 1H have no sentence on it. Add a row with the decision.
+9. **T1023: a copy which fails half way** (full disk) has already emptied the old target, and a partial file stays. The /dev/full test cannot show it. Tell it in the guide and add a row.
+10. **T1022: the guide row on files which really change** (docs/using/library-routines.md:141, zh:143, ja) names only delete, rename, copy and folders. With ON EXCEPTION, CBL_CREATE_FILE now empties an existing file and CBL_WRITE_FILE changes one. Add both.
+
+**Doubt**
+- On Windows, `folder` in both library.rs gives None for a name which is not UTF-8. The user is then told that `--input` names no folder.
+
+**Docs:** no task ids, history wording or CJK spacing faults in the added lines. I did not compare zh and ja sentence by sentence.
+
+**Still to run:** everything. That is compile and warnings, `Unspecified.java` made anew (it has no UCA051 to UCA065 yet), library_cases in three ways, library_files, library_byte_files, two_runs, manual_pages, precheck.
+
+**Proposed lines for cases.md**
+- "A name of a file with a separator at its end, and a link to a folder with one: Java drops it, the system does not."
+- "A routine that copies, renames, deletes or reads a data file by its bytes: what about the side file with changes of a killed run?"

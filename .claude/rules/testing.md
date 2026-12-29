@@ -21,6 +21,12 @@ Tests are the external design (外部設計): they pin every conclusion so nothi
 ## Which tests to run
 
 - While working: only the tests related to the change (`-p <crate> --test <file> <name>`, `COBALTITE_NIST=<programs>`). The full suite runs once per merge batch. Say plainly what has not been fully tested.
+- The scope follows the change (user, 2026-12-29), never more:
+  - a case added or changed: that case only (`COBALTITE_CASES=<ids>`; tables without a selection yet: T1115);
+  - a source file corrected: the tests and cases named for it, not the whole crate;
+  - the joined tree of an area: the whole tables of that area, once;
+  - the merged batch: everything, once;
+  - after the full test, tests, lists or docs corrected: what was red and what changed, not everything again. Code changed: also the area's tables and `three_ways`.
 - Grammar (`*.kg`) or `cobaltite-core` changes: also `COBALTITE_GOLDEN=full cargo test --release -p cobaltite-cli --test golden`, and `-p cobaltite-semantics -p cobaltite-interp`. The default golden run samples only 1/16 of the files.
 - NIST samples unless `COBALTITE_GOLDEN=full` is set; with `COBALTITE_NIST_COMPILE=1` it prints `Skipped:` and passes when native options are missing. Final runs: `COBALTITE_GOLDEN=full`, `-- --nocapture`, and grep for `Skipped` and the per-dialect counts.
 - Always `--no-fail-fast` and `--locked`.

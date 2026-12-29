@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t0991-on-t0988
-branch: t0988-t0991
+worktree: /home/demo/Workspaces/koopa-rs-t0988-on-b294
+branch: t0988-t0991-b294
 depends: []
 claims: [crates/cobaltite-ir screens, runtime screens, docs/using/screens.md]
 progress: 80
@@ -32,6 +32,8 @@ TIME-OUT AFTER of ACCEPT; docs/using/screens.md says not yet. Evidence and expec
 
 - 2026-12-29 11:18 Applied on top of T0988 on batch294, uncommitted, NOT compiled; ten files conflicted, all with both sides kept. `precheck.py text` finds nothing. Saved: ~/.cobaltite/patches/T0991-on-T0988.patch, to apply after T0988-rest-on-batch294.patch.
 - 2026-12-29 11:33 Return worked in, one commit of T0988 and T0991: fa5b72cb1 on 0c0a57342 (branch t0988-t0991). NOT compiled since 11:22 (java and what is behind it never), no test run; precheck text rc=0. Runs: see T0988.
+
+- 2026-12-29 11:58 Moved onto batch294 with T0988: e600f23b1. NOT compiled, no test run. Run: see T0988.
 
 ## Time
 

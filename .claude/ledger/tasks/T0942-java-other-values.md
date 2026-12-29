@@ -9,8 +9,8 @@ estimate_h: 8
 owner: runtime-engineer
 depends: [T0887]
 claims: [crates/cobaltite-java/src, crates/cobaltite-java/tests, apps/cobaltite-cli/tests/three_ways/differences.tsv, crates/cobaltite-runtime/src/decimal.rs, crates/cobaltite-runtime/src/functions.rs, crates/cobaltite-runtime/src/connection.rs, crates/cobaltite-runtime/src/files.rs, crates/cobaltite-runtime/src/keyed.rs, apps/cobaltite-cli/tests/arithmetic_cases.rs, apps/cobaltite-cli/tests/arithmetic_cases.txt, apps/cobaltite-cli/tests/file_cases.txt, design/cases/move-arithmetic.tsv, design/cases/files.tsv, docs/using/other-results.md]
-worktree: ../koopa-rs-java-295
-branch: java-values-295
+worktree: ../koopa-rs-java-values-294
+branch: java-values-294
 progress: 97
 ---
 
@@ -41,17 +41,18 @@ Programs in `arithmetic_cases.txt` (NUM) and `file_cases.txt` (FILES), each in r
 - 11:22: committed baec77194 (T0942) and 2c10dc610 (T1076) on 564441760. cobaltite-interp, cobaltite-java, docs_contents, manual_pages, unspecified_files, dialect_questions and the guide tests: 93 results, 0 failed. baec77194 by itself: check 0 warnings, guide, java lib and unspecified passed. precheck --no-tests of the tree before the last correction: commit, text, check, clippy ok; rules failed on one label (NUM-349 named the wrong edition), corrected, design_cases not run again. three_ways in full is open.
 
 - 11:33: Review 2 answered on one tree with T0941 and T1076: branch java-values-295 on 06c4c4e13, 8209fb2bb (T0941), b1b4cc1d9 (T0942), 8b440b694 (T1076); patches ~/.cobaltite/patches/batch295/java-295/. **Not compiled and not run since the join.** Rows FILES-456 to 458 (too long), the guide test has TOOLONG and VSC2, the line #438e886c is out, X3.23-1985 (pp. VII-3, VIII-3, IX-3, XVII-90) is in the evidence, calls.md limits "the same reason" with a test. Against batch294 (569d9b11d) T0960 conflicts in 15 files, T0941 in 11 and T0942 in 26, mostly tables and docs.
+- 12:02: moved onto 569d9b11d as branch java-values-294: 5de0ca0ae (T0960), 47fb7e196 (T0941), f0b93ad7a (T0942), 6a0678cee (T1076); patches ~/.cobaltite/patches/batch295/java-294/. **Never compiled**; merges with b294-fix-rest and main without conflicts, no test fn lost. Row ids: CALLS-710 to 734, CTL-270 to 275, FILES-790 to 808, NUM-460 to 476. Changed with batch 294: CobolSort joins its performed declaratives with the MERGE and place checks; 59 lines out of differences.tsv whose cause T0960 corrected; class names of `CobolLibrary` reserved; EXIT PROGRAM in missing.rs by the settings of the statement. java-values-295 is replaced; koopa-rs-t1104-vsc2-remainder still stands on it.
 
-## The one common run (T0941, T0942, T1076; about 25 minutes on 32 cores with a seed)
+## The one common run (T0960, T0941, T0942, T1076; branch java-values-294 on 569d9b11d, never compiled; about 25 minutes on 32 cores with a seed)
 
-`R=/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh; W=/home/demo/Workspaces/koopa-rs-java-295; M=<machine>`, one after the other:
+`R=/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh; W=/home/demo/Workspaces/koopa-rs-java-values-294; M=<machine>`, one after the other:
 
 1. `$R $M $W 'cargo check --locked --workspace --tests 2>&1 | grep -E "^(warning|error)|-->|Finished"'` (0 warnings)
 2. `$R $M $W 'cargo test --locked --no-fail-fast -p cobaltite-java -p cobaltite-interp -p cobaltite-runtime 2>&1 | grep -E "test result|FAILED|panicked|error:|overflow|signal"'`
 3. `$R $M $W 'cargo test --locked --no-fail-fast -p cobaltite-rules --test unspecified_files --test design_cases --test manual_pages --test docs_contents --test dialect_questions 2>&1 | grep -E "test result|FAILED|panicked|error"'`
 4. `$R $M $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases --test file_cases --test java_names --test control_cases --test call_cases --test compile 2>&1 | grep -E "test result|FAILED|panicked|error:|signal|FILES-|NUM-"'`
 5. `$R $M $W 'COBALTITE_GOLDEN=full cargo test --locked -p cobaltite-cli --test three_ways -- --nocapture > ~/t/three_ways.log 2>&1; grep -E "test result|FAILED|panicked|does not differ|Skipped|#" ~/t/three_ways.log | head -60'`. It has to be green without the lines #438e886c, #72069a8f and #76d03cee.
-6. `$R $M $W 'tools/dev/precheck.sh 06c4c4e13'`
+6. `$R $M $W 'tools/dev/precheck.sh 569d9b11d'`
 7. With cobc 3.2 there: the program TOOLONG of docs/using/other-results.md, `cobc -x -free`. Expected 48, 49, 00: the table says that of GnuCOBOL a too long record changes only for REWRITE. If not, correct row 2 of the table.
 
 ## Result

@@ -1,0 +1,29 @@
+---
+id: T1115
+title: Tests: run one case, or only the changed ones, of every case table and of three_ways
+short: 测试只跑改动的 case
+state: running
+priority: high
+size: S
+estimate_h: 3
+owner: runtime-engineer
+worktree:
+branch:
+depends: []
+claims: []
+progress: 0
+batch: 295
+---
+
+## Brief
+
+User, 2026-12-29: adding one case must not run all the others. Today only arithmetic_cases can take a selection (COBALTITE_CASES=NUM-024,NUM-199); the other tables run whole (100 to 450 cases, each in run, compiled and Java).
+Wanted: 1. COBALTITE_CASES=<ids> in every table test, by one shared helper. 2. COBALTITE_CASES=changed: the cases whose text or row differs from the merge base (list given by the script on the devbox, as the pool has no git). 3. the same for three_ways: only the programs of tests which changed, and a file or test name. 4. A selection that matches nothing fails; a selected run says 'n of m cases' so that it is never taken for a whole run; the batch's full test refuses a selection. 5. tools/dev/pool-run.sh or a small script prints the test commands for a diff: which tables and tests a changed source file needs. 6. .claude/rules/testing.md and design/README.md say how.
+
+## Log
+
+## Time
+
+## Result
+
+## Notes for others

@@ -2,7 +2,7 @@
 id: T0924
 title: Graph - special registers, CD items and parameters nowhere told
 short: 图：特殊寄存器等缺失
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0924-graph-registers
@@ -11,7 +11,7 @@ depends: [T0880, T1059]
 claims: []
 size: M
 estimate_h: 4
-progress: 25
+progress: 35
 ---
 
 ## Brief
@@ -20,17 +20,21 @@ Lines of the corrected defect leave tests/flow/known.tsv and design/flow-trace.m
 
 ## Cases
 
-DFL-586 to 631 (46 rows, 116 lines) in `design/cases/dataflow.tsv` and `tests/graph/cases` of the worktree, uncommitted; the rules in `design/dataflow.md`, "Special registers and CD areas". Copy: ~/.cobaltite/patches/T0924-cases.patch on 569d9b11d.
+DFL-640 to 704 (65 rows, 186 lines: 158 defect, 28 ok) in `design/cases/dataflow.tsv` and `tests/graph/cases` of the worktree, uncommitted; new folder `fj` for NetCOBOL. Rules in `design/dataflow.md`. Copy: ~/.cobaltite/patches/T0924-cases.patch on 569d9b11d.
+The rows of RETURN-CODE left this table: DFL-585 to 601 of T1059 have them. What T1059 lacks: ~/.cobaltite/patches/T0924-return-code-rows.md.
 
 ## Time
 
 - 2026-12-29 11:25 → 11:41 runtime-engineer (code only)
+- 2026-12-29 11:41 → 2026-12-29 11:58 runtime-engineer (table only)
 
 ## Log
 
 - 2026-12-29 11:41 runtime-engineer: cases and design written from the manuals, no product code. The states come from the old binary of 00:53 (main before batch 292) through a script of mine, not from the test: 94 lines defect, 22 ok; `graph_cases` on the base has to confirm them. All 46 programs are read without an error by it. Waits for the review of the table.
 - For the review: is a register an item only where the program names it; `told ...=register` for registers whose writers are not known; the buffer of LOB READ as in and out (guide 13-15).
 - LINK COMMAREA of defect 10 already holds (DFL-614). With the code the lines registers, communication, sql-context, sql-locators, allocate, windows, exec-dli, link-commarea and section-parameters leave known.tsv.
+
+- 2026-12-29 11:58 runtime-engineer: review 1 worked in, ids from DFL-640. Differs from the review in one point: COMMIT does not save its text in the ORACA (guide 8-20), so DFL-661 and 699 use DELETE, and DFL-700 has COMMIT. Micro Focus does not tell whether SORT-RETURN is shared with contained programs: taken as shared and told `register` (DFL-682). States from the old binary of 00:53; `graph_cases` has to confirm them.
 
 ## Result
 

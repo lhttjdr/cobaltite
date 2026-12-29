@@ -2,13 +2,13 @@
 id: T0988
 title: Micro Focus - valid statements of vendor examples which are refused
 short: MF 有效语句被拒绝
-state: review
+state: blocked
 priority: high
 size: S
 estimate_h: 5
 owner: runtime-engineer
-worktree: /home/demo/Workspaces/koopa-rs-t0991-on-t0988
-branch: t0988-t0991
+worktree: /home/demo/Workspaces/koopa-rs-t0988-on-b294
+branch: t0988-t0991-b294
 depends: [T0989, T0965, T0708, T0957, T0984, T0916, T0884]
 claims: [crates/cobaltite-ir statements, Cobol.kg]
 progress: 80
@@ -55,6 +55,8 @@ EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04), EXHIBIT NAMED, also qualified (
 - batch294 has moved from 0c0a57342 to 569d9b11d; the patches are for 0c0a57342. A trial merge has 13 conflicts, to be settled when batch294 is final.
 - 2026-12-29 11:33 Return worked in, one commit of T0988 and T0991: fa5b72cb1 on 0c0a57342 (branch t0988-t0991). NOT compiled since 11:22 (java and what is behind it never), no test run; precheck text rc=0. UDT066 has the level unguaranteed (bytes) and marks layout/graph as assumed; UCA050 quotes both MOVE rules; docs/using/exhibit.md with guide_exhibit.rs; constant of level 78 as its literal. To run: `cargo check --locked --workspace --tests`; interp (mf_statements, currency_signs, micro_focus, micro_focus_dialects, screens_time_out, unspecified_screens, screens, screens_gnucobol); java (mf_statements, micro_focus, unspecified); semantics, runtime, console, description, parser, rules; cli (compile, mf_outdd, check_for, graph_cases, guide_exhibit); golden full; diagram overview; precheck. Merge with the tip of batch294 (569d9b11d) had 13 conflicts in a trial.
 
+- 2026-12-29 11:58 Moved onto batch294 (569d9b11d) after the PASS by reading: one commit of T0988 and T0991, e600f23b1, in place of fa5b72cb1. 13 conflicts, both sides kept; the zeros for other characters of `texts_as_integers` went from the removed function into currency.rs `numeric_editing`. NOT compiled, no test run; precheck text rc=0. The one common run: `bash ~/.cobaltite/patches/T0988-common-run.sh <machine>`; it prints the regenerated overview as a patch between OVERVIEW-PATCH-BEGIN and END, to be applied and committed.
+
 ## Time
 
 - 2026-12-29 06:56 → 2026-12-29 07:10 runtime-engineer
@@ -63,6 +65,7 @@ EXIT PROGRAM RETURNING a pointer (HRLHLHEXAM04), EXHIBIT NAMED, also qualified (
 - 2026-12-29 09:29 → 2026-12-29 10:23 runtime-engineer (in the time of T0962)
 - 2026-12-29 10:27 → 2026-12-29 10:34 runtime-engineer (the four other statements, code only)
 - 2026-12-29 10:50 → 2026-12-29 11:18 runtime-engineer (the four other statements, code only)
+- 2026-12-29 11:41 → 2026-12-29 11:58 runtime-engineer (move onto batch294, with T0924)
 
 ## Result
 

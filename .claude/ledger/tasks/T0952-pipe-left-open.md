@@ -76,3 +76,70 @@ The choice "call from the main program of the MHP" is not supported, and a page 
 **Read as right:** BEGIN, U-ROLL, TXBEGIN and TXROLLBACK are refused only where they would do something, at every level. Calls with a status keep it. INFO and TXINFORM run. Nothing is refused below a SUP. The mark is set anew at each service, so a later client which is no MHP is not affected.
 
 For `cases.md`: "A ban for a kind of program (MHP, SPP): look for the page which excepts its main program."
+
+## Review 2 (PASS)
+
+**T1042: RETURN. T1052: RETURN, one point; it depends on your rule "nothing that runs today is lost". T0952: PASS.** Read only: nothing of the three patches was compiled or run. Where I ran something, it was the old build of Dec 29 00:53.
+
+1. T1042: RETURN
+
+**Confirmed**
+
+1. **A new test will be red:** `apps/cobaltite-cli/tests/library_cases.txt:2537`, "a program j called by its letter".
+   - It has a second `$set charset"ebcdic"` after `end program M.`. CHARSET is `set = "first-line"` (`crates/cobaltite-rules/directives/MF.toml:672`).
+   - The old build stops this program with "not supported: the option charset"ebcdic", which is not before the first line of COBOL code (HRCDRHCDIR1T …)", status 1. Without the second `$set` it shows `program j`, status 0.
+   - Correction: delete that line.
+
+2. **LIB-149 belongs into this task, and so does a constant, which has no row.**
+   - Both programs start with `$set charset"ebcdic"`: `01 n pic x value x"91".` with `call n on exception display "E" end-call`, and `78 prt value x"91".` with `call prt on exception …`. The old build shows `E`, `end`, status 0, for both.
+   - The patch does not change this. `number_of_routine(&text_of(node))` (`crates/cobaltite-ir/src/calls.rs:512`) sees `prt`, not the literal.
+   - ON EXCEPTION is taken without a word. `design/library-routines.md` rules that out: "can give a wrong result with status 0". It is the defect of the brief in another place.
+   - The guide says only that a number in an item "is not recognised". It does not say that ON EXCEPTION is taken, nor name constants.
+   - Correction, constant: use its value at lowering.
+   - Correction, item: in `name_of_program` (`crates/cobaltite-interp/src/lib.rs:1027`) and `name_in` (`crates/cobaltite-native/src/programs.rs:45`), look at the byte before it is converted. If it is a number on the list and no program, entry or answer is called `j`, treat it as the number. A program J that is there still runs.
+   - A program that today goes on in ON EXCEPTION would then stop: put that under "Affected".
+   - If you want the patch in this batch without it, LIB-149 needs its own task (high), and the guide must tell about ON EXCEPTION and constants.
+
+**Read as right**
+- `check` and `lint` tell `SET ... TO ENTRY` for a literal, a number and an item with a known value, in the words of `run`. The comment and the rule setting turn it off, and a program of that name in another file takes the routine's place.
+- The CALL findings keep their conditions after the move into `lacking`.
+- X"AF" is now refused before the run instead of at the CALL.
+
+**Note:** for an item or constant holding X"91", `check` gives only CAL001 at a CALL, and nothing at SET ... TO ENTRY.
+
+2. T1052: RETURN, one point
+
+**The correction of review 1 is right.**
+- `called_by` now marks only an SPP called while an MHP service program runs (`is_serving()`), or one below it.
+- `is_serving()` ends with the service, so the main program is free before and after MAINLOOP. The mark is set anew at each service.
+- The former `in_main` case is now one that must run: before MAINLOOP, through a second SPP, and after MAINLOOP. The wording separates the two kinds of SPP in all three languages.
+
+**What programs on main still lose.** None of the three T1052 commits is in main, and the new refusals have no level that accepts them:
+
+| Program | On main | With the patch | Page |
+| --- | --- | --- | --- |
+| SPP called by an SPP below an MHP: BEGIN, U-ROLL, TXBEGIN, TXROLLBACK | runs | UTP034 | none forbids it; PCBL0139 and PCBL0145 allow it |
+| SPP called by the MHP service: the same calls | runs | UTP034 | guide forbids (PROG0059, PROG0112), call pages allow |
+| MHP, main program too: TXBEGIN outside a transaction | runs | UTP032 | table 4-2 allows, PCBL0180 forbids |
+| MHP: TXOPEN outside a transaction | runs | UTP025 | table 4-2 does not allow it |
+
+- **Holding up, row 1:** a program that no page forbids stops, and the user cannot switch it on. In review 1 I said this refusal can stay; under your rule it cannot.
+- **Correction:** give UTP034 an `unguaranteed` value, "executed as in every SPP". The call pages say what the calls do, so there is a value to record, as UTP018 has one. It covers rows 1 and 2. Test it at that level and name it in the guide.
+- **Your decision:** the same for UTP032, where two pages contradict each other. UTP025 also covers TXOPEN in a transaction, which main refuses already.
+- **Also changed:** in an MHP the other TX calls now give TX-PROTOCOL-ERROR, and TPCALL gives TPEPROTO. TXINFORM gave 0 or 1 on main. The pages support this, but "Affected" must name it.
+- The guide has a remedy for UTP034, but does not say that such programs ran before.
+
+3. T0952: PASS
+
+- `close_servers` gets the result of the run's own files and passes on that something has already failed. So each later refusal is written as a line, and the run ends with the first. The exit code stays 3.
+- After an error of the program, all refusals are lines before it, as before.
+- The new test covers the client and two service groups in five combinations, refused and `unguaranteed`. It checks the count, each text once, the order, the files and the exit code. Its description and options fit the harness.
+
+**Notes**
+- Only refusals of pipes (UFI020) are all told. If two ordinary files cannot be closed, only the first is, as before.
+- PRT-031 is marked `ok` before any run: set it from the run.
+
+**Proposed lines for `cases.md`**
+- "A literal treated specially: also the constant (level 78) and the item that hold it."
+- "A new refusal of something that runs on main: which level lets the user keep it? If the pages tell what the call does, record that as `unguaranteed`."
+- "A test with several programs in one file: a `$SET` that is allowed only before the first line stands there once."

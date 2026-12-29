@@ -2,7 +2,7 @@
 id: T1101
 title: GnuCOBOL - GC+IBM and GC+MVS come back at the end of any active PERFORM range, as cobc -std=ibm and -std=mvs do
 short: GC+IBM 的活动 PERFORM
-state: review
+state: running
 priority: medium
 size: S
 estimate_h: 4
@@ -83,3 +83,43 @@ Tests to look at by name: `ends_of_active_performs` (runtime), `performs_which_w
 - Java, all dialects, found by reading and not run: EXIT SECTION in a last paragraph which is itself performed comes back from that PERFORM, while run goes on behind the section (`ends_section` in procedures.rs). With GC+IBM and GC+MVS it is right here (CTL-218). Needs a task.
 - The layer GC+MVS also stands for -std=bs2000 and realia, which do as -std=default with PERFORM. No layer of their own.
 
+## Review 1 (RETURN)
+
+Read only, nothing built. "Measured" = cobc 3.2 run here by me. "Old binary" = target/debug/cobaltite of the main checkout, Dec 29 00:53, older than this tree. Worktree: /home/demo/Workspaces/koopa-rs-t0910-dam-small.
+
+**T0910, 1d051d3fa: PASS.** My note is answered: the left `.new` file is removed before the copy, with a test of mode and content.
+
+**T0935, 5f945fb3b: PASS.** The three earlier points are answered (ISO:1985 in the guide en/zh/ja, row CTL-197, Java programs for Iso1985). Not known by reading: whether hashes.tsv from ca5b7b30b still fits the later rule changes. That is step 1 of the author's run list.
+
+**T1101, 4babf4999: RETURN**
+
+By reading, the PERFORM rule is the same in run, compiled and Java, the other dialects keep their old paths, and I found no compile error. I measured CTL-187 to 228 and 231 to 241: every expected output is right. What holds it up:
+
+1. **False statement about cobc, and valid programs refused (GLOBAL declarative).**
+   - The claim: "programs with such a declarative do not end" / "not measured". It stands in crates/cobaltite-runtime/src/performs.rs:41, row CTL-230, design/control-flow.md:58 and docs/using/control-flow.md:162 (zh, ja :164).
+   - Measured: the program of CTL-230 itself ends with `on`, rc 0, with -std=default, ibm and mvs. Three variants of it end too. Others do hang (`PERFORM P1` with P1 the last paragraph), so the claim is true only of some.
+   - The measured programs fit one rule: the declarative has PERFORMs of its own, and the outer PERFORM does not come back there.
+   - **Run and compiled** refuse at crates/cobaltite-interp/src/lib.rs:1490 and crates/cobaltite-native/src/lib.rs:2207. By reading, this valid program is now refused: `/tmp/claude-1000/s/124976812947/scratchpad/t1101/z1.cbl` (main does `PERFORM D1`; D1 calls S; S does `CLOSE F`, which starts the GLOBAL declarative D1/D2). cobc -std=ibm and the old binary both give `d1 d2 e s c back`.
+   - **Java** refuses far more, at crates/cobaltite-java/src/procedures.rs:467-475: any program with a used GLOBAL declarative plus any GO TO or overlapping range. `/tmp/claude-1000/s/124976812947/scratchpad/t1101/k.f` gives `d e back` in cobc and the old binary, and the old binary translates it.
+   - Remedy: give the declarative its own stack (`saved`/`restore` exist in Java), go on where only an outer PERFORM ends, and drop both refusals. z1 and CTL-230 then become rows with their output.
+
+2. **Rows marked `yes` which this tree refuses** (confirmed in its source):
+   - CTL-222, 223, 230: `GO TO` out of the DECLARATIVES is refused for every dialect, crates/cobaltite-ir/src/statements.rs:2200. CTL-230 therefore never reaches its refusal, and its `told` text is not in that message, so GLOBAL_DECLARATIVE_ENDS has no test at its place. z1 reaches it.
+   - CTL-226, 227: `RR RECURSIVE` is refused, `recursion = "not-supported"` in crates/cobaltite-rules/rules/GC-run.toml:65, crates/cobaltite-ir/src/objects.rs:382.
+   - CTL-228: XML PARSE is refused for GC, crates/cobaltite-ir/src/markup.rs:282.
+   - CTL-220 to 223 and 230 also do not parse: the test runs with `--format FREE`, and `D SECTION.` in column 1 is taken as a debugging line (crates/cobaltite-cobol/src/sources/program_area.rs:1038). With `DD SECTION` CTL-220 parses.
+   - Either support these forms or mark the rows as refused with their message. Their measured outputs are right and can stay as the target.
+
+3. **Refusal without a test:** `EXIT SECTION before an empty paragraph at the end of the section which is performed, …`, procedures.rs:332. No test, case row or guide text names it.
+
+Notes, not holding:
+- CTL-229: measured, this program ends normally with `oioi/`, rc 0. The row says "some such programs end abnormally"; it should say what this one gives.
+- cobc accepts `D SECTION.` in column 1 of free format; we do not parse it. Valid GC code, older than this commit, needs its own task.
+- Java `Performs.last` searches all active PERFORMs at each paragraph end; run and compiled use an index. Slow for programs which leave a PERFORM by GO TO many thousand times.
+- The author's own finding needs a task: in Java, all dialects, EXIT SECTION in a last performed paragraph comes back there, while run goes on.
+
+Proposed lines for cases.md:
+- "'Could not be measured' names the program tried and what it did; the program of the row itself is run."
+- "A row marked `yes` without a run: does the front end take every form in it (section `D` in column 1 of free format, GO TO out of DECLARATIVES, RECURSIVE, XML PARSE)?"
+
+Still to do: T0993, then T0758 and T1087. This report ends my run, so please call me again for them.

@@ -9,8 +9,8 @@ estimate_h: 8
 actual_min: 0
 progress: 0
 state: running
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t0614-hitachi
+branch: detached, from b294-fix-rest 183f1c474
 depends: T0589 T0607 T0608 T0609 T0610 T0611
 claims: OpenTP1 runtime (HITACHI-run.toml, interp dialect rules)
 ---
@@ -20,6 +20,8 @@ claims: OpenTP1 runtime (HITACHI-run.toml, interp dialect rules)
 Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes and pages) and tasks/done/T0066-*.md (Result). Builds on T0589 piece 1. Tests name the PCBL pages; docs en/zh/ja (docs/using/input/README.md#opentp1, compatibility row "Hitachi OpenTP1").
 
 ## Time
+
+- 2026-12-29 11:58 → (open) procobol-engineer (design and table only)
 
 ## Log
 

@@ -3,7 +3,7 @@ id: T0881
 title: Data flow - CICS options and HANDLE CONDITION, Report Writer GENERATE
 short: 数据流：CICS、报表
 after: [T0880]
-state: planned
+state: running
 priority: high
 owner: runtime-engineer
 worktree: 

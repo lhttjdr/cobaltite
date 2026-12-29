@@ -4,6 +4,16 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A new refusal of something that runs on main: which level lets the user keep it? If the pages tell what the call does, record that as unguaranteed
+- A literal treated specially: also the constant (level 78) and the item that hold it
+- 'Could not be measured' names the program tried and what it did; the program of the row itself is run
+- A refusal with a list of causes: one test for each cause, not for the message
+- A refusal by a list of names (functions, reserved words): is it the list of this dialect and level? Test a name that only another dialect has
+- A page that names two models for one rule (IBM and the standard): compare what we have for each; if they differ, the page does not settle it
+- A rule changed for one dialect in shared code: run the same program with the other dialects and say old and new for each
+- A check that finds an operand earlier than the statement does: the subscript is still 0 or out of range then (ADD 1 TO I T(I) with I = 0)
+- A second try after an error: what if the second one is refused, or fails for another reason? The program must still get the first error; and how is it known that nothing of the first ran?
+- A sentence quoted from a page: read the one after it. It often says when or where the effect happens
 - A table laid out with a very large maximum: does Java read the whole laid-out size before it cuts to the length by the number?
 - A new refusal in a shared function (argument_of): search the existing tests of every statement which uses it (INVOKE beside CALL), not only those of the statement of the task
 - An operand which is read again in a loop: also as a function, whose argument the loop changes
@@ -156,6 +166,8 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A name of a file with a separator at its end, and a link to a folder with one: Java drops it, the system does not
+- A routine that copies, renames, deletes or reads a data file by its bytes: what about the side file with changes of a killed run?
 - A check that walks all tokens of a program: comment entries (AUTHOR and the others, the text after PROGRAM-ID), embedded languages, pictures, literals and COPY/REPLACE text each need a valid look-alike that still runs
 - A flag set from the program's own description, while the run uses the description recorded in the file (NOKEYCHECK, EXTERNAL): test a program whose description lacks the clause
 - Words with _, # or a digit first, in every rule that counts, splits or matches words: they are several tokens here
@@ -200,6 +212,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A rule on the characters of a text, written twice: also with bytes which are not ASCII, given as the database gives them
 - A parameter table that allows two things (statement or PL/SQL block) and limits only one of them: test both
 - A rule for a host variable in a PL/SQL block: does it also catch the binds of a nested EXECUTE IMMEDIATE, which are variables of the outer block?
 - A claim 'each measured number is so' is checked by a script over every line of the probe files: query, CALL and block
@@ -286,6 +299,7 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A register or area shared by several programs: rows where only the inner program names it, where none in the middle does, and where a statement changes the old value instead of replacing it
 - A stack of patches which becomes several commits: each one compiles with its tests alone; a test helper is in the first patch which uses it
 - Two tasks of a batch touch one directive or rule: compare their rows for the same program before the join.
 - A panic removed from a command that writes files: what does it write now?

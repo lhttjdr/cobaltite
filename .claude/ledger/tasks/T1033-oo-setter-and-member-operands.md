@@ -22,7 +22,7 @@ Found by T1026: a SETTER after a GETTER with a PROCEDURE DIVISION of its own doe
 ## Cases
 
 - Pages: format 5 of qualification has subscripts from 10.0 on (MINrWe_o30Xc_kMAiR6GUg, `x0(2)::x1(2)`), so it stands wherever a data name may; GETTER and SETTER have only a statement block (GUID-DC9A6B61, GUID-3148BD21), so a PROCEDURE DIVISION of their own is read, not documented.
-- design/cases/tables-sort.tsv TABLE-560 to 571, design/cases/mf-classes.tsv MFC-030.
+- design/cases/tables-sort.tsv TABLE-560 to 572, design/cases/mf-classes.tsv MFC-030.
 - How the list of statements was found: 151 forms of statements with `E(1 2)` and with `TT(1)::E(2)`, compared with `run` of the old binary (the statement behind a GOBACK). Different: ACCEPT FROM (date, mnemonic, others), ADD CORR, MULTIPLY, DIVIDE, INSPECT TALLYING, READ INTO, ALLOCATE RETURNING, FREE, and COMPUTE, which parsed and was refused by run. Left: KEY of READ, DELETE and SORT, no subscripts there.
 
 ## Log
@@ -52,6 +52,6 @@ Affected: none. These programs did not parse, or were refused by run (COMPUTE).
 
 ## Notes for others
 
-- `EXIT PROGRAM RETURNING E(1 2)` does not parse either, with or without `::` (HRLHLHPDF907 not read for it).
+- `EXIT PROGRAM RETURNING E(1 2)` does not parse in main, but does in batch 294 (15f75671a, T0858); see T1113, TABLE-572.
 - `check` without `--for run` says nothing where the parser skipped text: `ADD CORR GB::TB(1) TO GA::TA(1)` was `not understood` in run only.
 - Type checks of `check` (types.rs `target`) do not look at `T(1)::E(2)`: `MULTIPLY K BY U(1)::X(2)` with X alphanumeric is told by run and `check --for run` alone.

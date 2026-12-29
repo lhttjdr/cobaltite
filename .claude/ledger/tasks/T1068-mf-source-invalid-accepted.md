@@ -2,7 +2,7 @@
 id: T1068
 title: COPY, REPLACE and directives - invalid code accepted, check silent
 short: COPY/REPLACE：非法写法未报
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 4
@@ -43,6 +43,7 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
   - Code to change: `at_dummy_operand` and `building_dummy_operand` in cobaltite-parser `replacing.rs` go; a hyphen after a digit (`:N1-T:`) is then held by `word_goes_on` alone.
   - `refused_operand` is called for MF only. `LEADING ==:TAG:==` has to stop in the others too (IBM: "partial-word-1 consists of one text word", 6.5 pdf pp. 733, 743; cobc: syntax error), so its rule on the count needs a call and a page for each dialect.
   - Tests which must stay green: `ibm_replaces_parts_of_words_in_parentheses_lr_6_4_p_694`, `micro_focus_replaces_parts_of_words_between_separators` (parser issues.rs), DIFFERENCES_COPIED (interp, Java programs.rs), `a_tag_between_colons_is_one_text_word_hrlhlhglos01` (guide_replace.rs: its name is wrong then).
+- 2026-12-29 12:06 Review 2 and the colon written, not built. 145452925 is merged into the tree without a commit (MERGE_HEAD), T1068, T1073 and T1096 on top, all in the index. Patch: `~/.cobaltite/scratch-moved/t1068/after-join.patch` (against 145452925). rustfmt reads each changed file; the table and its programs agree (322 rows, 317 programs); `precheck.py text` on an unreferenced commit of the index tells one thing, see Result.
 
 ## Time
 
@@ -52,6 +53,7 @@ From the reviews of T1066/T1067: MIF-037 ($IF in a copybook, $END in the source)
 - 2026-12-29 11:35 to 11:43
 - 2026-12-29 11:44 to 11:46
 - 2026-12-29 11:47 to 11:50 (rows for the colon)
+- 2026-12-29 11:51 to 12:06 (review 2, colon, join)
 
 ## Result
 
@@ -59,9 +61,11 @@ Not finished: code written, nothing built. The common run below stands for 10303
 
 ### The common run
 
-One tree: the worktree `koopa-rs-t1068-invalid-forms` (it stands on c0e4fd871, which stands on 103031575). None of the commands below has been tried in this form.
+One tree: the worktree `koopa-rs-t1068-invalid-forms`: c0e4fd871 (on 103031575) with 145452925 merged in, not committed, and T1068, T1073 and T1096 on top, not committed. None of the commands below has been tried in this form.
 
-T1073 and T1096 are in this tree, rows with new ids included; nothing is left to join.
+After a green run: the merge commit has to be green as well, so commit the whole tree as the merge (`git commit` with MERGE_HEAD), naming T1068, T1073 and T1096. Single commits for each would need a split, with a build of each.
+
+`precheck.py text` (base 145452925): one finding, `program_area.rs`, "not supported: {why} (HRLHLHCPRO01U070)". The message is put together from other texts, and rows drive a program to each: area A SRF-008 and 047, prefix and quote on two lines SRF-043 to 045 and 048.
 
 The run (W = `/home/demo/Workspaces/koopa-rs-t1068-invalid-forms`, R = `/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh <machine> $W`; each output into a file of its own):
 
@@ -72,14 +76,15 @@ $R "$E cargo check --locked --workspace --tests --examples"
 # 2 the related suites
 $R "$E cargo test --locked --no-fail-fast -p cobaltite-core -p cobaltite-cobol -p cobaltite-grammars -p cobaltite-parser -p cobaltite-rules -p cobaltite-semantics -p cobaltite-backend -p cobaltite-interp;
     cargo test --locked --no-fail-fast -p cobaltite-cli --test source_cases --test conditions --test copybooks --test copy_positions --test guide_replace --test guide_directives --test guide_copybooks --test input --test json --test unspecified;
+    cargo test --locked --no-fail-fast -p cobaltite-rules --test design_cases --test manual_pages;
     cargo test --locked --no-fail-fast -p cobaltite-java --test unspecified --test micro_focus --test programs"
 # 3 golden full (grammar and parser changed)
 $R "$E export COBALTITE_GOLDEN=full CARGO_TARGET_DIR=\$HOME/t/release;
     cargo test --locked --release --no-fail-fast -p cobaltite-cli --test golden -- --nocapture"
 # 4 the programs of the changed tests in the three ways
 $R "$E COBALTITE_THREE_WAYS=/conditions.rs::,/guide_replace.rs::,/guide_directives.rs::,/copybooks.rs:: cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways -- --nocapture"
-# 5 after the commits
-$R 'tools/dev/precheck.sh 6392beb6e'
+# 5 after the commit
+$R 'tools/dev/precheck.sh 145452925'
 ```
 
 - Read each output with `grep -nE 'test result|FAILED|panicked|^error|^warning|overflow|signal|Skipped|_exit='`; the exit code is that of the last command only.
@@ -159,8 +164,9 @@ What was searched for MIF-037 (for `docs/evidence`):
 - `_` in GnuCOBOL, measured with cobc 3.2.0 (`-E`; default, ibm, mf, cobol2014; COPY and REPLACE alike): `==W==` leaves `W_A` and `A_W`, `LEADING ==WS_==` and `TRAILING ==_A==` match, `==1==` leaves `1ST-A` and `1_A`. As in the tree.
 - `REPLACING ==TAG==` against `:TAG:` is right, not a wrong result: the colon is a separator and `TAG` a text-word of its own.
   - Micro Focus: HRLHLHCLANU904 (ED 2.1 en, VC 11.0 ja; vtv1742953018188 of VC 12.0), HRLHLHGLOS01 (VC 11.0 ja). IBM: Enterprise COBOL 6.4 and 6.5 Language Reference, COPY (6.5: pdf p. 735 en, 729 ja; 6.4: pdf p. 721: TAG is a standalone operand as the colons are separators). ISO: FCD 1989:2001 and CD 2009, "Text-words", rule 1. cobc: `:X:`.
-  - The other way round differs, from reading `at_dummy_operand` (not run): `:TAG:` in library text is one text-word here, so `==:TAG==` does not match in it and `==:==` only its second colon; `LEADING ==:TAG:==` is counted as one text-word. By the pages it is three; cobc gives `X:`, `XTAGX` and a syntax error.
-  - To correct in the tree: the line under "Known limits", "`:TAG:` is one with its colons" in design/copy-replace.md, "is still one" in docs/using/replace.md (en, zh, ja).
+  - Written in the tree for every dialect: `==:TAG==` gives `X:`, `==:==` gives `XTAGX`, and `LEADING ==:TAG:==` is refused for MF, IBM and GC. Other dialects have no rule about the number of text-words after LEADING and TRAILING.
+  - Open: `::` is two colons here, so `==:==` matches in `A::B`, as cobc does (`AXXB`); the page of Micro Focus excludes the invocation operator. Under Known limits in design/copy-replace.md.
+- The check for a COPY or REPLACE left in the text is not needed in crates/cobaltite-backend/src/parser.rs: `session.rs` takes `PreprocessingParser`, which is `CobolParser` with the check, whenever preprocessing is on; `GrammarParser` runs only without it, where no COPY or REPLACE is done and `CobolParser` does not check either.
 
 The corrected rows count: last review of tasks/T0895-*.md (points 1 to 7, 13 to 17, 21 add or change defects).
 

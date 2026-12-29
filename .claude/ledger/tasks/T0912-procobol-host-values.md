@@ -2,7 +2,7 @@
 id: T0912
 title: Pro*COBOL - values in host variables: NULL, floating point, STRING, JUSTIFIED, conversions
 short: Pro*COBOL 变量取值与转换
-state: review
+state: running
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0912-procobol-values
@@ -132,6 +132,13 @@ Left, step 3: C05 to C07 (UNSAFE_NULL and SQL-02112 in compiled programs: PHV-04
 - USQ128 is taken (DECIMAL of an SQLDA). A client which fetched rows ahead still gives them after COMMIT for a FOR UPDATE cursor (oci-8.txt), against 3-16; nothing ahead is fetched here, so the page holds.
 
 - 2026-12-29 pm: web search for USQ115 to USQ119, FOR 0, P in PICTURE, PST084/096: `~/.cobaltite/patches/batch292/web-search-procobol.md`. FOR 0 processes no rows (Precompilers 21, 9.7), P entry lacks PCB-00209; the rest stays as registered. What T0911 does not take is done here.
+- 2026-12-29 researcher: which error a fetch of a text that is no number, or of a DATE, into a numeric host variable gives, by release. **Still not settled before 23: keep the refusal**, but three statements of the evidence can be made exact (docs/evidence/sql.md#procobol-text-into-number).
+  - **ORA-03400 belongs to the new release.** Its page of Error Help (https://docs.oracle.com/en/error-help/db/ora-03400/) offers 26ai only, and none of our Error Messages books 8.0.5 to 21 has it. Text: "Conversion failed from column type ... to define type ... for column name ... at define position or name ..."; cause: "Attempted conversion from column type to define type failed on server side". So the server makes this error. That an older server with a new client gives another one follows from it, but is not written.
+  - **There are two candidates before 23, not one.** ORA-01454 "cannot convert column into numeric datatype", cause "A non-numeric value could not be converted into a number value", stands beside ORA-01455, which a fetch does give: Error Messages 8.0.5 (PDF p. 366), 8.1.5 to 9.0, 9.2 (p. 171), 19 (p. 2193), 21 (p. 2347), with the message alone in 12.1, 12.2 and 18. The books 10.2 and 11.2 leave out both 01454 and 01455. ORA-01722 "invalid number" is in the same books, and its cause up to 9.2 speaks of "arithmetic functions or expressions". No page says which of the two a fetch gives. The refusal and the evidence should name both; today they name ORA-01722 alone.
+  - **DATE:** ORA-00932 "inconsistent datatypes" is in the books of every release looked at (8.0.5, 9.2, 19, 21), with operations and database objects as causes, not a fetch. Error Help has a new text for it beside the old one. That a fetch of a DATE gives it before 23 is likely, and not written.
+  - **Guides:** the sentence on 1234, 65543 and 10F is the same in Pro*COBOL 1.8 (supplement, ch. 1), 8.0.5 to 26, Pro*C 19 (5.2) and Precompilers 1.8 (ch. 3), which adds "It is your responsibility to make sure that values are convertible". OCI 7.3 (ch. 3): "you will get an error when you execute the statement", for an INSERT. None names a number.
+  - **Searched without result:** all of reference/oracle (Error Messages, Pro*COBOL, Pro*C, Precompilers, OCI 7.3, 19 and 26, the sample programs); the web in English, Japanese and Chinese, searched with WebSearch/WebFetch, no browser: ORA-01722, 01454, 03400 and 00932 with fetch, define, OCIStmtFetch, Pro*C, Pro*COBOL, ODPI-C, python-oracledb, node-oracledb, DBD::Oracle. Oracle Support 2957120.1 and 2099286.1 came back empty (a search excerpt of one has ORA-01722 at OCIStmtFetch, without the statement), and a Chinese blog on OCI (csdn, haiross 49153317), whose excerpt says the conversion fails at the fetch, answered with an error. A hint for ORA-01722, no evidence.
+  - What would settle it: a measurement on an Oracle Database Free of release 21 (Express Edition). That is a decision of the PM.
 
 ## Review 1 (RETURN)
 
@@ -293,3 +300,40 @@ I read everything and compiled nothing. I ran only cobc 3.2, main's old binary a
 - Not run here: the new Oracle program hostfloat-digits, the changed long-comp1, long-comp2 and long-second, and the Java `sql` tests.
 
 Proposed line for `cases.md`: "An operand which is read again in a loop: also as a function, whose argument the loop changes."
+
+## Review 6 (RETURN)
+
+T0912 step 3, change alone (step3-alone-after-floating.patch): **RETURN, short: 4 points.** Reviewed by reading. I also ran the Java `numberOfColumn` on byte texts, and one DISPLAY with main's binary. No cargo, no Oracle; m17.py has not run.
+
+**Must correct**
+1. **Rust and Java differ for texts that are not ASCII.**
+   - Java `numberOfText` (CobolSql.java) reads the bytes as ISO 8859-1, so 80 to 9F count as control characters. Rust `number_of_text` (sql.rs) looks at the decoded characters.
+   - Java, by trial, NLS_LANG JA16SJIS: '東' (93 8C) and '・' (81 45) are **refused**; '漢' is -3400. Rust by reading gives -3400 for all three.
+   - The other way round, U+3000 (81 40, or E3 80 80 in UTF-8) is -3400 in Java, while Rust refuses it as a form not measured.
+   - This contradicts Java's own comment "Bytes which are not ASCII are in no number". The shared table has only ASCII texts, and the Java test uses only `Value.text`, never `Value.chars`.
+   - Correct: one rule for any character outside ASCII in both. Add lines for these texts, given as bytes.
+2. **`oracle/hostmanyrows.out` is wrong, so PHV-067 fails at its first run.** C-ED is `-(6)9`, so `DISPLAY "#" C-ED` gives `#  -2112` (two spaces; tried with main's binary). The file has three.
+3. **Behaviour inferred from no page is stated as fact, or not told.** The task file says so itself; the guide, design page and case table do not.
+   - sqlca.md (en, zh, ja): "A DATE ... column is SQLCODE -932", without exception. With NULL in the DATE column the code gives indicator -1 or ORA-01405, and with no row 1403. The same holds for RAW, ROWID, CLOB, TIMESTAMP. If Oracle checks the types before the value, this is a wrong result without a word.
+   - `SELECT 5, SYSDATE INTO :A, :B`: A gets 5. Also inferred.
+   - PHV-250 is `ok` and "measured", but oci-10.txt has no array. SQLERRD(3) = 1 is a reading of 7-6.
+   - Correct: run m17.py before the commit, or refuse NULL and no row there (the types are known from the query). At least add rows as `unsettled` and say it in the guide.
+4. **Change table of sqlca.md, line 201 (all three languages).**
+   - It stands under "had another result without a word", but these programs stopped with a message. Change the sentence or move the row.
+   - It names only CHAR, VARCHAR2 and DATE. RAW, ROWID, CLOB, TIMESTAMP and INTERVAL change too.
+   - It promises "the number, or -3400 or -932". Other forms ('5.'), and the errors of a release before 23, still stop. "What to do" should name `TO_NUMBER`.
+   - The UNSAFE_NULL change has no row: a compiled program stopped at the statement and now goes on until it looks at the item. The same for the other items of a block after ORA-01405.
+
+**Your questions**
+- Same rule: yes for ASCII, all 36 lines of the table. Otherwise point 1.
+- Measured: the forms, -3400, and -932 with its type names are in oci-10.txt, and the guide names 23.26.4. The decimal comma is from 4-31 only, and the table's header says so. sqlca.md cites the page, which is right.
+- Refusals: form, NVARCHAR2 and SQLERRMC are each reached by a program, in all three ways. LONG and BINARY_DOUBLE have only the table test. "Before 23" is tested only by calling `number_of_column` / `numberOfColumn` with 19. That is the place of the refusal, but the way from the server's version to it is not tested. With only Oracle 23 here I accept that; the row should say so.
+- Compile errors: I found none in Rust (borrows of `db` and `self.columns`, moves of `Put`, closures, imports). The Java sources compile here with javac 17.
+
+**Notes, not holding**
+- `columns_of` drops an error of the database (`.ok().flatten()`), and the program then stops with "needs a number, not a text". Java names the error. Tell it in Rust too.
+- UROWID: by reading, Rust takes `OracleType::Rowid` as DTYRID, while Java knows only "ROWID" and would refuse. Not tried, and oci-10.txt has only ROWID.
+- For the PM: the forms and the errors before 23 are points no page settles, but they are plain refusals without a code, and docs/evidence/sql.md says the web is not searched yet. Search, then register, or decide that "not yet" is enough.
+- PHV-146 (5-4 "undefined" against 4-8 "blanks"): refusing at the look is sound, and the row names both pages.
+
+**Proposed line for cases.md:** "A rule on the characters of a text, written twice: also with bytes which are not ASCII (SJIS trail bytes, U+3000, UTF-8), given as the database gives them, not as a Java String."

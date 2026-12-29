@@ -2,7 +2,7 @@
 id: T0971
 title: Pro*COBOL - forms which the guide shows and we refuse: PREPARE FROM without colon or quotes, GRANT ON DIRECTORY, DESCRIBE BIND lengths
 short: Pro*COBOL 示例写法被拒绝
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 4

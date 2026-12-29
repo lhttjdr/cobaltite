@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 1.5
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1112-number-in-item
+branch: t1112-number-in-item
 depends: [T1042]
 claims: []
 progress: 0
@@ -22,6 +22,8 @@ X"91" in an item under CHARSET"EBCDIC" is read as the letter j (row LIB-149 of T
 ## Log
 
 ## Time
+
+- 2026-12-29 11:59 → (open) runtime-engineer
 
 ## Result
 

@@ -2,7 +2,7 @@
 id: T0993
 title: Micro Focus - FP-ROUNDING and DE-EDIT 1; case table of five directives
 short: MF：FP-ROUNDING、DE-EDIT 与案例表
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 4

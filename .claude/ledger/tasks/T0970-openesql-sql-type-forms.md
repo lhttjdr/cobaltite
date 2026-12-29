@@ -2,7 +2,7 @@
 id: T0970
 title: OpenESQL - SQL TYPE IS CHAR, CHAR-VARYING, LONG-VARCHAR, DATE, TIME, TIMESTAMP and the -RECORD forms are refused
 short: OpenESQL 的 SQL TYPE 各形式
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 4
@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t0970-openesql-forms
 branch: t0970-openesql-forms
 depends: []
 claims: [sql_type in crates/cobaltite-sql or ir]
-progress: 0
+progress: 85
 batch: 295
 ---
 
@@ -44,10 +44,31 @@ Pages of Visual COBOL 12.0: szi1742952543271 CHAR, vae1742952543366 CHAR-VARYING
 | 17 | NULL received, indicator | the parts stay, the indicator is -1 |
 
 ## Log
+- 2026-12-29 12:03 Code, tests, docs and design written together with T0972, staged in the worktree, not committed. Not compiled and no test run, as there is no machine. precheck text and javac printed nothing.
 
 ## Time
-- 2026-12-29 11:36 → (open) docs-writer
+- 2026-12-29 11:36 → 12:03 docs-writer
 
 ## Result
+Patch: /home/demo/.cobaltite/patches/batch295/t0970/t0970-t0972-on-569d9b11d.patch (T0972 included). Blocked: needs a machine.
+
+- The types of OpenESQL of text, dates and times make their items and are host variables with OpenESQL (run, compiled, Java; through ODBC run and compiled). Design: design/openesql-sql-types.md, rows OST-001 to OST-032.
+- New points USQ135 (fraction of a record; unguaranteed: digits-of-the-value) and USQ136 (minutes of an offset before UTC; no value).
+- Affected: none, as these declarations were reported as not understood.
+
+Tests, in this order (pool):
+
+```
+cargo check --locked --workspace --tests
+cargo test --locked --no-fail-fast -p cobaltite-rules --test unspecified_sql --test design_cases --test manual_pages --test every_form
+cargo test --locked --no-fail-fast -p cobaltite-rules -p cobaltite-parser -p cobaltite-semantics -p cobaltite-cobol -p cobaltite-copybooks -p cobaltite-description -p cobaltite-ir
+cargo test --locked --no-fail-fast -p cobaltite-interp --test sql
+cargo test --locked --no-fail-fast -p cobaltite-java --test sql --test unspecified
+cargo test --locked --no-fail-fast -p cobaltite-cli --test graph --test input --test compile
+COBALTITE_GOLDEN=full cargo test --locked --release -p cobaltite-cli --test golden --no-fail-fast
+bash tools/odbc-test.sh --no-fail-fast
+```
+
+Without a test: a fraction or an offset for a record through ODBC (OST-025).
 
 ## Notes for others
