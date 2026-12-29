@@ -2,7 +2,7 @@
 id: T1049
 title: Tables and SORT: the rows still marked defect after T0980
 short: 表与 SORT：余下的缺陷
-state: blocked
+state: review
 priority: high
 size: S
 estimate_h: 5

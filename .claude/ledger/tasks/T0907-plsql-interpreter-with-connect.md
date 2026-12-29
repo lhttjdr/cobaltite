@@ -2,17 +2,17 @@
 id: T0907
 title: PL/SQL interpreter with a database - failed blocks, territory, time zones, DDL, procedures of the database
 short: PL/SQL 解释器连数据库
-state: running
+state: blocked
 priority: high
 owner: procobol-engineer
-worktree: ../koopa-rs-t0907-plsql-db
-branch: t0907-plsql-db
+worktree: ../koopa-rs-t0907-on-join
+branch: detached on tree 1b40d86ae (old: t0907-plsql-db)
 depends: [T0659, T0906]
 claims: [cobaltite-plsql, cobaltite-plsql-base, crates/cobaltite-description/src/sql/interpreted.rs]
 size: M
 estimate_h: 4
 actual_min: 136
-progress: 85
+progress: 90
 updated: 2026-12-29
 ---
 
@@ -23,6 +23,7 @@ Defects 5, 6, 7, 8 and 11 of T0873 (task file, by number, with programs), all wi
 ## Time
 - 2026-12-29 03:06 → 03:18 procobol-engineer
 - 2026-12-29 03:28 → 05:32 procobol-engineer (T0906 beside it until 03:50)
+- 2026-12-29 09:00 → 09:23 procobol-engineer (review 1, points 2 to 9; no machine)
 
 ## Cases
 
@@ -72,14 +73,31 @@ Java: the interpreter is not there; does not apply.
 - 2026-12-29 05:32 After run k5, neither compiled nor run: tests and rows for three refusals (PID-031 to PID-033), four unreachable messages made internal errors, `plsqltran` raises TOO_MANY_ROWS, docs in three languages.
 - 2026-12-29 06:46 Blocked: waits for a machine with Oracle (05:32 to 06:46 waiting, not counted). HEAD b89bea34f, all work uncommitted; copy with the new files: /home/demo/.cobaltite/t0907/wip.patch, log beside it.
 
+- 2026-12-29 09:23 Points 2 to 9 of review 1 written on tree 1b40d86ae in koopa-rs-t0907-on-join. Nothing compiled or run: only rustfmt as a parse check and `precheck.py text` (clean).
+
 ## Result
 
-Not finished, nothing committed. Left, about 1.5 h with a machine: the five failed cli tests by `tools/oracle-test.sh <name>` (databases of its own), then cobaltite-plsql, the description lib with Oracle and the cli Oracle suite; commit; merge main (`design/cases/plsql-binds.tsv`: take ours); design_cases, precheck.
+Blocked: needs a machine, with Oracle in both character sets. Patch: `~/.cobaltite/patches/batch294/t0907.patch`, on tree 1b40d86ae (join-sql 01 to 07), uncommitted. **Not compiled, no test run.** After join-sql 08 to 11 and the note it conflicts in two files, only by added lines (keep both): `guide_sqlerrd.rs` (end of the file), `sql/database.rs` (`use` lines).
+
+Points of review 1:
+1. Open: the five red Oracle tests get their causes on the machine, each alone first by `tools/oracle-test.sh <name>`: `in_java_with_the_database`, `with_the_database_and_with_the_answers`, `a_host_table_which_a_block_only_gives_values_t0656`, `a_host_table_of_raw_in_a_block_t0656`, `an_element_of_a_host_table_sized_to_it_t0569`.
+2. The open transaction is asked for after a failed COMMIT too (PID-034).
+3. ALTER SESSION by the lexer; formats and zones read again after it and after a CALL sent to the database (PID-035, 036).
+4. Without `connect`: refused at the conversion after the program's ALTER SESSION, and at EXECUTE IMMEDIATE (PID-037, 038).
+5. ORA-00955 for a name of the schema; OR REPLACE and a PACKAGE BODY of a unit of the database refused by name (PID-039, 040).
+6. A column with a time zone into DATE or TIMESTAMP, and RETURNING INTO a TIMESTAMP, refused where the format leaves out a part (PID-028, 041 to 044). SYSTIMESTAMP and CURRENT_TIMESTAMP alone are taken, as they are common and their century is known.
+7. Searched, silent: point UPL003, `measured` = no error (PID-024).
+8. `plsqltran` named at six rows; the test of ids finds each T and four digits, in oracle.rs and to_database.rs too.
+9. Guide in three languages: table of who is affected with a tested example.
+
+Affected: programs with `plsql = "interpreter"`: docs/using/input/interpreters.md (en, zh, ja), "Who is affected", eight rows with old, new and what to do.
+
+To run: cargo check --workspace --tests; `-p cobaltite-plsql`, `-p cobaltite-description`, `-p cobaltite-rules`, `-p cobaltite-interp --test sql`, `-p cobaltite-java --test unspecified`, `-p cobaltite-cli --test guide_sqlerrd`; with Oracle the description lib and the cli suite; precheck; commit.
 
 Open points:
-- The SQLCODE of a CALL which NO_DATA_FOUND ends: 0 by ODPI-C and JDBC; the Pro*COBOL guide does not say it. The full search is not done.
-- TIMESTAMP WITH TIME ZONE columns before 1950 lose the century (PID-028, defect).
-- UPL002 waits for T0909. ORA-06512 has no name of the unit. USER_ERRORS lacks the errors of units of the interpreter.
+- The expected results of the new Oracle cases (failing COMMIT, whole formats, DBMS_SESSION) are compared with Oracle by the test itself; none was measured beforehand.
+- `--preprocess` prints "Could not parse REPLACE PROCEDURE ..." for EXEC SQL CREATE OR REPLACE (seen with the build of main of 2026-12-29 00:53); the program runs. Not of this task.
+- ORA-06512 has no name of the unit. USER_ERRORS lacks the errors of units of the interpreter.
 
 ## Added by the PM
 
