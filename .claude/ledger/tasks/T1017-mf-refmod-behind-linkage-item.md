@@ -8,11 +8,11 @@ size: S
 estimate_h: 5
 owner: runtime-engineer
 worktree: ../koopa-rs-t1017-on-296
-branch: t1017-on-296
+branch: t1017-arguments-of-sections
 depends: []
 claims: [crates/cobaltite-interp, crates/cobaltite-llvm, crates/cobaltite-java]
 progress: 85
-actual_min: 68
+actual_min: 74
 batch: 297
 ---
 
@@ -21,6 +21,7 @@ batch: 297
 Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), without any directive; we stop (L(1:64) is not within its 1 characters). By default Micro Focus does not check (HRLHLHCLANU045F005: the result is undefined); SSRANGE 2 and 3 check it (HRCDRHCDIR6Q). Decision of the PM: a part of a LINKAGE item runs by default when it stays inside the memory at that address (the item passed with its whole level 01, or a block of CBL_ALLOC_MEM); with SSRANGE 2 or 3 it stops; what leaves that memory, or a WORKING-STORAGE item, stays refused as today. The data flow (graph) counts the bytes really touched or says unknown. Evidence: c801085f7, docs/evidence/micro-focus.md#mf-refmod-beyond. Case table first, in run, compiled and Java; Affected.
 
 ## Log
+- 2026-12-29 23:12 pm: decided: LKP-121 keeps DAT001 with "unless T …" (the remark says what is not known); ADDRESS OF stays in this task (same place in the code, found.md line B is closed by it)
 
 - 2026-12-29 22:18 pm: moved onto main 6ca964923 tonight without a machine.
 - 2026-12-29 08:55 grammar-engineer: paused for T0968. Code of run, compiled, Java, graph and lint written, never compiled; case file, table, design page and guide not yet; ~/.cobaltite/patches/batch294/t1017-wip.patch.
@@ -42,12 +43,15 @@ Vendor examples use the bytes behind a PIC X of LINKAGE, as in call-area(1:64), 
 
 - 2026-12-29 22:51 runtime-engineer: second review, ~/.cobaltite/patches/batch297/t1017/on-join2.patch on refs/join297/2 (78df6b241), staged in the worktree, never compiled. Parameters of sections stop at the item (LKP-106, 107). Passed whole to a program they go on (LKP-110, 111): only this reaches what Java has for sections (`sections_pass_behind`, `passes_pointed` of `find_behind`), the rest of it is out. An argument of a section with OCCURS DEPENDING ON is refused in Java with its own message (LKP-112, 113). precheck.py text and notes: clean.
 
+- 2026-12-29 23:11 runtime-engineer: design and tables after review 4, no code: ~/.cobaltite/patches/batch297/t1017/design-on-join3.patch on refs/join297/3 (b2e5eb195), staged on branch t1017-arguments-of-sections. design/mf-linkage-parts.md, "Check, lint and graph": five rules, to which each row points; new rows LKP-114 to 124 and DFL-800 to 809. Seen with cobaltite.296: the false DAT001 is there for a section, INVOKE and ADDRESS OF (the last is the line of found.md on SET ADDRESS OF L). The new rows are `defect` or `no-test` without a test until the code is written. precheck.py text and notes: clean.
+
 ## Time
 - 2026-12-29 08:27 → 08:55 grammar-engineer (writing, 28 min, no machine)
 - 2026-12-29 09:39 → 09:52 grammar-engineer (docs, tests, patch, 13 min, no machine)
 - 2026-12-29 22:15 → 22:33 runtime-engineer (onto main 6ca964923, no machine, 18 min)
 - 2026-12-29 22:38 → 22:46 runtime-engineer (points 1 to 8 of the review, onto refs/join297/1, no machine, 8 min)
 - 2026-12-29 22:49 → 22:51 runtime-engineer (second review, onto refs/join297/2, no machine, 2 min)
+- 2026-12-29 23:05 → 23:11 runtime-engineer (design after review 4, no code, 6 min)
 
 ## Result
 
@@ -135,3 +139,36 @@ T1017, refs/join297/3 (78df6b241 + b2e5eb195), read against my last return. Noth
 **Last patch and join:** no fault found in Java. No use of `sections_go_beyond` is left; copies BY CONTENT are again as before T1017. No id is there twice, and each case in the file has its row.
 Only the compile and the tests can show the rest; I did not try LKP-112/113 compiled.
 Proposed line for cases.md: "Storage passed on by PERFORM of a section with parameters: do lint and graph follow it as they follow a CALL?"
+
+## Review 5 (RETURN)
+
+T1017, third design round (design-on-join3.patch, staged on t1017-arguments-of-sections): **RETURN**. Read only; small programs tried with cobaltite.296.
+
+My last point is met for sections which pass to a CALL (DFL-800 to 805, LKP-114 to 118, 123). LKP-121 and DAT010 are clear.
+
+**To change in the design**
+1. **Rule 4, `ADDRESS OF`: "each item of LINKAGE which is no parameter" leaves out programs which run today.** In each, `QD` stands behind `QA`, and lint says DAT001 for `QD`. By the text it would stay, falsely, once N = 2 runs:
+   - a parameter gets the address: `PROCEDURE DIVISION USING K N … SET ADDRESS OF K TO ADDRESS OF QA DISPLAY K(1:N)`;
+   - the item is passed on: `SET ADDRESS OF L TO ADDRESS OF QA CALL "T" USING L N`, where only T has the part `K(1:N)`;
+   - the address is that of a section parameter: `PERFORM S(REFERENCE QA)`, in S `SET P1 TO ADDRESS OF H SET ADDRESS OF L TO P1 DISPLAY L(1:N)`. The PERFORM line lists only a CALL, a section and a method. The same holds for `ADDRESS OF` a LINKAGE parameter, where the items stand in the caller.
+   Say that any LINKAGE item can get the address, that "goes beyond" includes passing on, and that each line of the table can follow another. Add rows for these.
+2. **The walk: "each parameter once" ends, but can lose an argument.** S2 has `PERFORM S(REFERENCE Q2 OF H) PERFORM S(REFERENCE Q1 OF H)`, and S passes its parameter to T. If H is reached first from Q2, the way from Q1 is skipped, and Q2 in the caller's argument is not seen as behind. Take each pair (parameter, item or place in it) once: it still ends, as the items are finite. `given_away` must give all arguments, not "the argument" (DFL-804 has two). Add this row; LKP-116 covers only the end.
+3. **"In its level 01" leaves out other descriptions of the same storage**: `01 R2 REDEFINES R`, or a second record of an FD. `CALL "T" USING A` with A in R, and Z in R2 behind it: `arguments_before` (uses.rs:1961) compares the record, so by reading DAT001 for Z stays falsely. Say "in the same storage" and add a lint and a graph row. Also add a lint row for a GLOBAL item whose CALL is in a contained program: line 1961 takes only uses of the program itself. Missed before.
+4. **LKP-121 is not complete:**
+   - DAT002 and DAT003 can be wrong in the same way (`CALL "T" USING A DISPLAY D`): give their words;
+   - which words come with two unknown programs;
+   - no such words for a library routine whose effect is known (`CALL "CBL_TOUPPER" USING QA …`).
+5. **Incremental analysis:** by rule 4, a part in one source changes the marks of `ADDRESS OF` and INVOKE in others. Add a row: the called source changes, the unit with `ADDRESS OF` or INVOKE is reused, and gets or loses `linkage-memory`.
+
+**Your questions**
+- Does the walk end? Yes, also for sections that perform each other; but see 2.
+- INVOKE without its class: yes, something false can still be told. Methods are found by name in any class. If the class is not among the files, but another class has a method `go` which stays in its parameter, DAT001 stays without "unless". The words must depend on whether the class of the INVOKE is known, not on whether the name is found; also for an object reference without a class, and a class whose parent is missing. Add this row beside LKP-124.
+- The graph tells nothing false there, but it is silent, and only the Known limit says so. The gap is older than this task, so it can be a task of its own: C 4, M 2, R 8, G 2, U 8 = 44 (M and G estimated).
+
+Proposed line for cases.md: "Storage given away: can each way (CALL, PERFORM, INVOKE, ADDRESS OF) follow each other, and can a parameter get a new address?"
+
+## Cause of the returns (pm, 2026-12-29 23:14)
+
+The task is about executing references beyond an item; an exact analysis of given-away storage grew inside it. Split: the exact walk is T1139. Here only a careful simple rule for lint and graph, that never tells something false and needs no walk:
+- Storage is given away by reference (CALL, PERFORM, INVOKE) or its address is taken, and any source of the analysis has a part that goes beyond an item of LINKAGE, or a receiver is not among the files: every remark DAT001 to 003 on another item of the same storage says that it may be reached so ("unless …"), and the graph gives `linkage-memory` at that statement.
+- Nothing is dropped without a word; nothing is followed.

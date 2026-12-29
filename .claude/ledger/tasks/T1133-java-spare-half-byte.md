@@ -2,7 +2,7 @@
 id: T1133
 title: Java: a COMP-3 item with an even number of digits has a spare half byte, which run reads as one more digit and Java stops at
 short: Java：COMP-3 偶数位的多余半字节
-state: review
+state: running
 priority: high
 size: M
 estimate_h: 8
@@ -164,3 +164,39 @@ T1133 at aed0d1303, by reading, nothing compiled. I read everything that differs
 - Right: the check is for GC only, at the one place where such comparisons are built (conditions.rs:1307), so it serves run, compiled and Java. Zoned items, tables with an odd number of digits, and SUM alone still run (NUM-679). The guide has the remedy in 3 languages.
 
 The next round needs only these four places and the new case.
+
+## Review 4 (RETURN)
+
+T1133, 4th review, by reading. Both patches apply on refs/join297/3, design first. Nothing compiled. Trials with cobaltite.296.
+
+**(1) Design and rows: RETURN. (2) code.patch: RETURN (tests only; I found nothing wrong in the product code).**
+
+My four points of review 3 are met: rows added, false sentence on `main` corrected, `counted` shared by `refused` and `compared`, execution.md in three languages. RM stays NUMERIC, as `pointsOfNumbers` changes only the decision.
+
+**Confirmed**
+1. **Java does not translate RM/COBOL with its own settings, so the new RM tests go red.** `crates/cobaltite-rules/rules/RM.toml:30` has `embedded-sign = "ebcdic"`, and `crates/cobaltite-java/src/lib.rs:407` refuses every such program: "not supported in Java: signs in digits other than those of SIGN"ASCII"". Tried with 296, an RM program with one unsigned COMP-3: `java --dialect RM` refuses it. In a project with `dialect = "rm"`, `run` prints NUMERIC and `java` exits 1. Both lines are also on the join.
+   - PRT-041, `numeric_of_rm_with_another_level_uar027` (policy_of_file.rs): `f.java` asserts success and fails.
+   - PRT-036 to 038, `each_main_tells_its_rule_of_the_unused_half_byte` (programs.rs): `translated_together(.., Dialect::Rm).unwrap()` panics on CLASSRM, so the MF, IBM and GC steps do not run either.
+   - **Missed before:** NUM-610, 636 and 637 say `java right dialect RM`. `arithmetic_cases.rs:237` passes only `--dialect`, so all three go red. NUM-610 is refused too, but without `(UAR027 `.
+   - To do in the design: say that RM reaches Java only with ASCII signs, and set the Java column of these rows by that. In programs.rs, translate CLASSRM under `with_rules`, with the RM rules and `embedded_sign = Ascii`, as `crates/cobaltite-java/tests/rm_cobol.rs:12-17` does. For PRT-041 and the NUM rows, either expect Java's refusal or give the case such a rules file (I did not try one with the command).
+   - `docs/using/numbers.md:339` (and zh, ja) says of IBM, ISO and RM together that "Java stopped"; for RM, say that Java does not translate it with the settings of the dialect.
+2. **No statement on check, lint and graph for the new rows** (ledger README, "Stages"). There is no "not looked at", but design/move-arithmetic.md and design/policy-at-run-time.md say nothing for them either. One tested sentence for each group is enough. Fact for it: for GC `IF N = FUNCTION MAX(U(ALL))`, `check` of 296 says nothing and exits 0, while the patched `run` refuses it before the start. Decide whether `check` tells it, then write and test that. I did not try lint and graph.
+
+**Small, in the same round**
+3. Sources "cobc 3.2, measured" (NUM-680 to 687) and "cobc 3.2" (PRT-035, 038) are not in the form of design/README.md, `measured: <file>`. For NUM-680 to 685, say in the row that cobc does not compile `T(ALL)`.
+4. docs/translation/java.md (three languages) does not tell the limit of PRT-040, IBM by its `main` after MF in one JVM.
+
+**Not to be corrected here** (for found.md; scores C M R G U)
+- PRT-039, `run` alone after GnuCOBOL reads 2345 without a word: 6 0 1 0 4.
+- PRT-040, UAR022 stays in the JVM; older than this task: 6 0 1 0 4.
+
+**Checked and right**
+- Expected results of NUM-680 to 687 against `counted`. The nested forms of 686 and the first comparison of 687 also ran in `run` and Java of 296, with the expected output.
+- No id is taken twice.
+- `Unspecified.java` still lacks UAR027; it is generated in loop 3.
+
+I edited nothing in the repository, the worktrees or the patches, and removed my scratch copies.
+
+## Cause of the returns (pm, 2026-12-29 23:14)
+
+The rows were written from the source text; what the dialects can do at all in Java was not looked at, and no machine showed it. The binary of batch 296 is enough for that: each new program is tried with `run` and `java` of it before the row says yes. Decided: `check --for run` (and compile, java) tells the refusal of ALL; plain `check` stays silent. PRT-039 and 040 stay known defects (found.md).

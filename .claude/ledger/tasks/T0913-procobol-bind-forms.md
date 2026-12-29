@@ -3,16 +3,16 @@ id: T0913
 title: Pro*COBOL - groups, indicators and FOR in statements; forms accepted or refused wrongly
 short: Pro*COBOL 变量写法
 batch: 297
-state: running
+state: review
 priority: high
 owner: procobol-engineer
 worktree: ../koopa-rs-t0913-host-groups
-branch: t0913-host-groups
+branch: t0913-round3
 depends: [T0870, T0912]
 claims: [apps/cobaltite-cli/tests/compile.rs, crates/cobaltite-semantics/src/syntax.rs, crates/cobaltite-semantics/src/lib.rs, crates/cobaltite-ir/src/syntax.rs, SQL.kg, apps/cobaltite-cli/tests/check_for.rs, apps/cobaltite-cli/tests/compile.rs, crates/cobaltite-semantics/src/syntax.rs, crates/cobaltite-semantics/src/lib.rs, crates/cobaltite-ir/src/syntax.rs, crates/cobaltite-rules/unspecified/sql.toml, crates/cobaltite-interp, crates/cobaltite-runtime/src/sql.rs, crates/cobaltite-ir/src/sql.rs, crates/cobaltite-ir/src/unknown.rs, crates/cobaltite-semantics/src/pro_cobol.rs, crates/cobaltite-lint, crates/cobaltite-description, CobolSql.java, CobolDatabase.java, Unspecified.java]
 size: M
 estimate_h: 5
-actual_min: 121
+actual_min: 126
 progress: 85
 ---
 
@@ -99,6 +99,7 @@ To run at Oracle, in the one run of T0912 ("To run"): the suite `oracle` with th
 - 2026-12-29 19:55 → 2026-12-29 20:28 procobol-engineer: table after its second review, then the code, tests and guide (33 min)
 - 2026-12-29 20:28 → 21:15 procobol-engineer: compile and test without a database
 - 2026-12-29 21:18 → 21:25 procobol-engineer: returned by the review, corrected without compiling; worktree on main
+- 2026-12-29 23:08 → 23:13 procobol-engineer: design and table after review 2; the code patch prepared, not compiled (5 min)
 
 ## Log
 - 2026-12-29 12:15 procobol-engineer: case table written; base of the worktree renewed (joined SQL tree and step 3 of T0912, tree a95cc0b06, staged). No code yet. phv039.cbl and phv042.cbl in tests/oracle-defects have `PIC C17-A(5)` and `PIC C20-X(2)` by an error of their generator: correct them when they move
@@ -140,7 +141,7 @@ To run at Oracle, in the one run of T0912 ("To run"): the suite `oracle` with th
 ## Result
 
 ## Notes for others
-- With a database, the colon of JSON right before a name, `JSON_OBJECT('id':NAME)`, is taken for a host variable by `bound_text` (cobaltite-description/src/sql/database.rs), as on main: by reading. With a blank after the colon it is not. The names of a cursor's query on two lines (`:G.` / `K`) are not put together either.
+- With a database, the colon of JSON right before a name, `JSON_OBJECT('id':NAME)`, is taken for a host variable by `bound_text` (cobaltite-description/src/sql/database.rs), as on main: by reading. With a blank after the colon it is not.
 - PCB-00214 (JUSTIFIED is not allowed for a host variable; Error Messages 8.0.5 to 11.2) contradicts row PHV-137, which accepts it as inferred. The guide is silent. Not in this task's rows.
 - PCB-00231, PCB-00580 and PCB-00581: one item as host variable and as its own indicator, or one host variable with two different indicators in a block, are refused by Pro*COBOL and accepted here with answers.
 - A group in VALUES for OpenESQL through ODBC (`bound_odbc`) has the same gap as R1: a task of its own.
@@ -185,6 +186,10 @@ T0913, review by reading: **RETURN**. 1 valid form is newly refused, 1 test gap,
 No scores: every point belongs in this task. For `cases.md`: "A check on the text of a statement: which other meanings has the character (`:` in JSON_OBJECT, `:=`, `..`)?"
 - 2026-12-29 21:33 pm: the added claims are confirmed. Blocked only by the machine of 2026-12-30.
 - 2026-12-29 22:20 pm: joined with the other written tasks of batch 297 in refs/join297/1 (../koopa-rs-join297); list ~/.cobaltite/patches/batch297.md. Corrections after the first compile go on that tree.
+- 2026-12-29 23:13 procobol-engineer: design after review 2, on refs/join297/3 (branch t0913-round3, uncommitted; the worktree has both patches below).
+  - Design, for loop 1: ~/.cobaltite/patches/batch297/t0913/round3-design-on-join297-3.patch. PHV-404 names the right Java test; new row PHV-406 (names on two lines in the query of a cursor, 2-9, 5-10); PHV-402, 403 and 406 name a test that looks at the values, 402 and 406 also hostgroups.cbl; a paragraph on check, lint and graph, for which PHV-401 stands.
+  - Code, for loop 2 after the pass: ~/.cobaltite/patches/batch297/t0913/round3-code-on-join297-3.patch, applied after the design. `Query::Text::substituted` and `Query::sent` (Rust, Java), sent at OPEN; the look for characters other than ASCII (`text_in_nls_lang`) takes the sent text too, for statements and queries. Value tests in `text_for_the_database_with_groups_4_17`; hostgroups.cbl has the cursor. Not compiled, no test run; hostgroups.out is by hand.
+  - The values that PHV-402, 403 and 406 tell are true only with the code patch: do not merge the design alone.
 
 ## Review 2 (RETURN)
 

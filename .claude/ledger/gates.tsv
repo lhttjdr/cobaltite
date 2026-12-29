@@ -26,3 +26,8 @@ time	task	verb	gate	who	what	back to
 2026-12-29 23:09	T1136	submit	code	aa2184d9701283947	patches/batch297/t1136/t1136.patch	
 2026-12-29 23:09	T1136	pass	code	a12c2493da6b5aa05	same result, whole copy captured	
 2026-12-29 23:10	T1133	submit	design	a5998962d6c1dd601	patches/batch297/t1133/round3/design.patch on refs/join297/3	
+2026-12-29 23:12	T1017	submit	design	a0b3be8e0af3100eb	patches/batch297/t1017/design-on-join3.patch on refs/join297/3	
+2026-12-29 23:13	T0913	submit	design	a01d6238451c6b543	patches/batch297/t0913/round3-design-on-join297-3.patch	
+2026-12-29 23:13	T0886	submit	design	a70b0296274df26c6	patches/batch297/t0886/round4/design.patch on refs/join297/3; DFL-800 renumbered DFL-810 by the PM	
+2026-12-29 23:14	T1017	return	design	a9d3ad5529121b558	walk of given-away storage incomplete: ADDRESS OF to parameters, pairs, same storage, DAT002/003, INVOKE of an unknown class	
+2026-12-29 23:14	T1133	return	design	a8202402fd36e5db0	RM rows for Java not possible; check, lint, graph not told	

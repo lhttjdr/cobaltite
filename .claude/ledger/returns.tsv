@@ -530,3 +530,5 @@ batch	task	first review	cause of each return
 297	T1126	return	design round 2: INITIALIZE refuses ordinary LINKAGE programs and lacks the search; step 6 stops valid programs; GC sender read again without a row; check, lint and graph not told
 297	T0913	return	round 2, design and code: a name on two lines not joined in the query of a cursor (valid program refused at OPEN); PHV-402/403 claim more than their test; PHV-404 names the wrong test
 297	T1136	pass	design and code passed by reading; waits for 1.91.1 in the pool
+297	T1017	return	design round 5: exact walk of storage given away by CALL, PERFORM, INVOKE, ADDRESS OF incomplete in five ways
+297	T1133	return	design round 4: Java refuses every RM/COBOL program with its own settings (embedded-sign ebcdic), so the RM rows and tests expect the impossible; nothing on check, lint, graph

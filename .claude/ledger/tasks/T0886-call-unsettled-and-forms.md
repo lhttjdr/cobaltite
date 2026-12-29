@@ -3,7 +3,7 @@ id: T0886
 title: CALL - same name twice, parameter that redefines another, RETURN-CODE of a contained program; ENTRY USING, CHAIN, SET TO FALSE
 short: CALL 同名参数、CHAIN
 batch: 297
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: ../koopa-rs-t0886-call-forms
@@ -12,9 +12,9 @@ depends: [T0885]
 claims: []
 size: M
 estimate_h: 5
-actual_min: 102
+actual_min: 108
 progress: 80
-updated: 2026-12-29 21:42
+updated: 2026-12-29 23:13
 ---
 
 ## Brief
@@ -70,7 +70,7 @@ design/cases/calls.tsv; new rows there.
 - 2026-12-29 20:35 → 20:45 runtime-engineer (10 min, cargo check and call_cases on i-09b3a4dcb258c93d6, guide)
 - 2026-12-29 21:16 → 21:36 runtime-engineer (20 min, corrections of review 1, onto main; nothing compiled)
 - 2026-12-29 21:39 → 21:42 runtime-engineer (3 min, the two points of review 2; nothing compiled)
-- 2026-12-29 23:07 → (open) runtime-engineer
+- 2026-12-29 23:07 → 23:13 runtime-engineer (6 min, design and table after review 3, no code)
 
 ## Log
 
@@ -130,6 +130,13 @@ design/cases/calls.tsv; new rows there.
   - SET ADDRESS OF an item which a parameter redefines: refused for Micro Focus only. Lifting the refusal alone would have shown the old argument in B for IBM, since a parameter has its own storage: `redefining_parameter` (taking.rs) makes the item and its only redefining parameter one based record (lower.rs, `storage`). CALLS-1059, 1060. Two such parameters for IBM stay refused, no page tells which goes with it: CALLS-1061 (batch 296 moved both).
   - CICS header with an item which redefines DFHCOMMAREA and not DFHCOMMAREA: refused, CALLS-1062 (interp entries.rs, IBM and MF); the remedy runs, CALLS-1063 (HDRE, HDRF of cics-call-headers-*; batch 296 shows the same lines).
   - Look at first on the machine: CALLS-1059 and 1060 in Java. Batch 296 wrote Java for adr2.cbl which javac refuses, and stopped at B before SET ADDRESS OF in run ("A is used, but it has no address").
+
+- 2026-12-29 23:13 runtime-engineer: loop 1 again, no code. The branch was moved to refs/join297/3 (its uncommitted work was byte for byte after-review-2.patch, and is in the join). Not committed; patch round4/design.patch.
+  - design/calls.md, "The address of an item which a parameter redefines": `Based.records` takes the place of `Based.record`, asked by `has` and `based_with`; the table names each place which looks up a record. Rows CALLS-1114 to 1148 and DFL-810.
+  - Decided: a mere read of ADDRESS OF A does not make A usable (p. 264); its value is the address of B's argument, as records which redefine each other have one register (Enterprise COBOL 3.2 LR p. 11, not in 3.3 and later).
+  - Found on the way: `USING A B`, B REDEFINES A, with SET ADDRESS OF A runs today and moves A alone, for MF and IBM (CALLS-1140, 1141; read, not run): to be refused. SET ADDRESS OF B is refused though p. 443 allows it (CALLS-1145, left as a defect).
+  - Measured: cobc 3.2 refuses a record of an FD after USING with -std=default, ibm, ibm-strict, mf, cobol2014. Batch 296: the review programs g2 to g6 show in run what the rows expect; a pointer from a mere read of ADDRESS OF A is NULL there. The graph of 296 has the edges of DFL-810.
+  - For loop 2 also: the guide (en, zh, ja) has to tell CALLS-1125, 1140 and 1141 as programs which ran before.
 
 ## Result
 
