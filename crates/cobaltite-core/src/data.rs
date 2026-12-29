@@ -213,10 +213,13 @@ pub enum Tag {
     // The rest of a COBOL word after what counts of it with IDENTIFIERLEN of Micro Focus (GUID-E0DE015B): it is
     // SKIPPED too, and no program text.
     CUT_OFF,
+    // A word which REPLACE or REPLACING wrote over text of a copybook of COPY. Its place is that of the operand, and it has no
+    // `Replaced`; Pro*COBOL does not read it, as it reads no copybook (Programmer's Guide 26, 2.2.8, GUID-0499C071).
+    OVER_COPYBOOK,
 }
 
 impl Tag {
-    pub const ALL: [Tag; 25] = [
+    pub const ALL: [Tag; 26] = [
         Tag::PROGRAM_TEXT_AREA,
         Tag::COMMENT,
         Tag::SKIPPED,
@@ -242,6 +245,7 @@ impl Tag {
         Tag::LINE_END_LITERALS,
         Tag::KEPT_DOUBLE_BYTE_SPACES,
         Tag::CUT_OFF,
+        Tag::OVER_COPYBOOK,
     ];
 
     pub fn name(self) -> &'static str {
@@ -271,6 +275,7 @@ impl Tag {
             Tag::LINE_END_LITERALS => "LINE_END_LITERALS",
             Tag::KEPT_DOUBLE_BYTE_SPACES => "KEPT_DOUBLE_BYTE_SPACES",
             Tag::CUT_OFF => "CUT_OFF",
+            Tag::OVER_COPYBOOK => "OVER_COPYBOOK",
         }
     }
 

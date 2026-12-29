@@ -3,7 +3,8 @@
 //! and of `design/cases/procobol-copybooks.tsv`, `PHC-`, also compiled and in Java; a row with several programs has a letter behind its number for each.
 //!
 //! `source_cases.json` has for each row its files (`a.cbl` is the program), what it shows, or for a program which has to be refused
-//! what is told, `told` and further texts in `also`; both for a message which does not stop it. A row whose state is `wrong` is a known defect, `defect` in the table. It is run too: one which holds fails the
+//! what is told, `told` and further texts in `also`; both for a message which does not stop it. `java`: the words with which the translation
+//! refuses what it does not do yet. A row whose state is `wrong` is a known defect, `defect` in the table. It is run too: one which holds fails the
 //! test, so who corrects the defect writes `holds` here and `ok` or `refused` there.
 
 use std::collections::BTreeSet;
@@ -157,7 +158,15 @@ fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
                 o = with_input(&mut Command::new("java"), &folder).args(["-XX:TieredStopAtLevel=1", "-XX:-UsePerfData", "-cp", "java", "A"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
             }
         }
-        faults.extend(differs("java", &o));
+        // What Java does not do yet is refused by the translation, with these words.
+        match case["java"].as_str() {
+            Some(why) => {
+                let told = String::from_utf8_lossy(&o.stderr);
+                let holds = o.status.code() == Some(1) && files.is_empty() && told.contains(why);
+                faults.extend((!holds).then(|| format!("{} java: {:?}\n{told}", text(case, "id"), o.status.code())));
+            }
+            None => faults.extend(differs("java", &o)),
+        }
         faults
     });
     let faults: Vec<String> = faults.into_iter().flatten().collect();

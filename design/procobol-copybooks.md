@@ -27,16 +27,19 @@ Pro\*COBOL runs before the compiler and does not read `COPY`. This area is about
 | `crates/cobaltite-semantics/src/pro_cobol.rs`, `CopyStatements` | The one answer to "what does Pro\*COBOL not read". Made once for a source and kept in `Model::copies` |
 | `refuse_host_variables_in_copybooks`, there | Refuses `:P`, or asks the point USQ140 |
 | `is_host_variable`, there | Whether a name in SQL is a host variable: all but the parameters of `WHENEVER … DO CALL`. Asked by the refusal, the check of Declare Sections, the bytes of the areas of SQLLIB (UDT053) and the resolver |
-| `native_binaries`, there | COMP5=YES leaves an item whose `USAGE` begins with a word that Pro\*COBOL does not read |
+| `unread_of`, there | What is not read of all that describes an item: its entry, the groups above, the items below, and the entries of the decision below. Asked by the refusal and for the remedies |
+| `native_binaries`, there | COMP5=YES leaves an item whose `USAGE` begins with a word that Pro\*COBOL does not read, and asks the point USQ141 where the `USAGE` is in the program and another part of its entry is not read |
+| `over_copybook` of `crates/cobaltite-parser/src/preprocessing/replacing.rs` | Puts the tag `OVER_COPYBOOK` on a word which a replacement writes over text of a copybook |
 | `host_candidates`, `generated_qualifiers`, `partly_unread` of `resolve.rs` | Which of several entries of a name is meant, and what is told if that is not known |
 
-The refusal is of the program (`Program::refused`), found before anything is lowered. `run`, `compile` and `java` give it as an error, `check` and `lint` as `uncertain`, the point USQ140 as an error, with the same words. The graph has the data flow as the compiler sees it, copybooks included, and does not tell the refusal, as with a host variable wholly in a copybook.
+The refusal is of the program (`Program::refused`), found before anything is lowered. `run`, `compile` and `java` give it as an error, `check` and `lint` as `uncertain`, the points USQ140 and USQ141 as errors, with the same words. The graph has the data flow as the compiler sees it, copybooks included, and does not tell the refusal, as with a host variable wholly in a copybook.
 
 ## Data
 
 A token is not read by Pro\*COBOL if one of these holds:
 
 - its `replaced()` has a `copybook()`: it is of a copybook of `COPY`, `-INC` or `++INCLUDE`, not of a member of `EXEC SQL INCLUDE`;
+- it has the tag `OVER_COPYBOOK`: a replacement wrote it over such text;
 - its place in the file is within a `copyStatement` which was done: it is of `REPLACING`. Such a token has no `replaced()` of its own.
 
 `CopyStatements` has the places of these statements by file. A statement in a copybook has its place there too, but its words are caught by the first line already.
@@ -48,15 +51,15 @@ A token is not read by Pro\*COBOL if one of these holds:
 
    | `How` | When |
    | --- | --- |
-   | `Copied` | the first word is of a copybook |
+   | `Copied` | the first word is of a copybook, or REPLACE wrote it over one |
    | `Written` | the first word is of `REPLACING` |
    | `Goes` | it begins in the program, and all words which are not read are of its `VALUE` clause or its period; or none is, and a `COPY` which was done stands in it |
    | `Partly` | it begins in the program, and another word is not read: of `PICTURE`, `USAGE`, `OCCURS`, `VARYING`, `SIGN` and every other clause |
 
-3. **`:P` is refused** if there is one of them for the entry of P, of a group which holds it or of an item in it. `Goes` is the point USQ140, and counts only where none of the others is there. A level 66 or 88 below P is none of these entries (PHC-036).
-4. **The place told**: the `COPY` statement in the program or in the member, and in brackets the first word of the entry which is of a copybook, that of the inner one for a `COPY` in a copybook. For `Copied` only the word.
-5. **Of several entries named P** those which begin in COPY do not count. If two are left and one is `Partly` or `Goes`, `:P` is refused with a text of its own, which names the group of the other one.
-6. **A parameter of `DO CALL`** is resolved as a name of COBOL: it can be in a copybook and outside a Declare Section, and a second entry of the name makes it ambiguous.
+3. **`:P` is refused** if there is one of them for the entry of P, of a group which holds it, of an item in it or of what else describes one of these (`unread_of`). `Goes` is the point USQ140, and counts only where none of the others is there. A level 66 or 88 below P is none of these entries (PHC-036).
+4. **The place told**: the `COPY` statement in the program or in the member, and in brackets the first word of the entry which is of a copybook, that of the inner one for a `COPY` in a copybook. For `Copied` only the word. Where REPLACE wrote the whole entry, its place there stands for it.
+5. **Of several entries named P** those which begin in COPY do not count. If two are left and one is `Partly` or `Goes`, `:P` is refused with a text of its own. It names what is taken then: the entry which is whole, by its group or with another name; if none is whole, an entry to be written in a group of its own.
+6. **A parameter of `DO CALL`** is resolved as a name of COBOL: it can be in a copybook and outside a Declare Section, and a second entry of the name makes it ambiguous. The way out told is a name of its own: no page shows a parameter with a group before it.
 
 ## Decisions
 
@@ -65,20 +68,24 @@ A token is not read by Pro\*COBOL if one of these holds:
 - **Only `VALUE` and the period are no definition.** `SIGN`, `SYNCHRONIZED`, `JUSTIFIED`, `REDEFINES` and the like change what is stored or where, so they are treated as `PICTURE`.
 - **An entry which only begins in the program still counts as one of the name** (PHC-020). Pro\*COBOL takes `01 myvar COPY somefile.cpy` without an error (bug 616243). That it would not know `myvar` then is told nowhere. So another entry does not take its place in silence. With `OLDCOPY` alike. It is no point: a level 01 is generated without qualifiers, so where the precompiler knows this entry, `P` is ambiguous for the compiler too, and `:G.P` names the other entry, or another name where it is in no group.
 - **An entry of `REPLACING` does not count** (PHC-022), as the whole statement is not parsed.
-- **COMP5=YES and `01 N COMP COPY P9.`**: the `COMP` stands in the program, in an entry which Pro\*COBOL takes, and "All COMP data items" are converted (A96113-04, 2-2), so N is COMP-5 (PHC-048).
+- **COMP5=YES and an entry which is partly in a COPY is a point** (USQ141; PHC-048, 050, 051), whatever part it is, and also for an item which no SQL uses. The pages disagree: "All COMP data items (if they are potential host variables)" (A96113-04, 2-2) against "all COMP, BINARY or COMP-4 data items" (wsr1742952511382). Under the first it depends on whether the item can be a host variable, which is USQ140. The entry asked is the one in which the `USAGE` stands: an item below a group `01 G COMP.` whose entry is whole is converted. The length of a `VARYING` item, which the precompiler makes, goes the same way. The refusal is at the entry, one for each.
+- **A word which REPLACE writes over a copybook is of the copybook** (PHC-052). Pro\*COBOL reads neither the text which is replaced nor, in the place of the entry, what comes instead. The word has the tag `OVER_COPYBOOK`, and no `Replaced`, as its place is in the REPLACE statement: messages, JSON and the graph go by that.
+- **What describes an item from outside of its entry counts** (PHC-053, 054): the items a level 66 renames, the item or type of `SAME AS`, `TYPE` and `USAGE`, a level 78 in `PICTURE` or `OCCURS`. Without it Pro\*COBOL does not have the size. An item which `REDEFINES` one in a copybook has its whole description itself (PHC-033), and a level 78 in `VALUE` says nothing of it (PHC-055).
 
 ## Refusals
 
-`not supported: the host variable <name>, <how>, which Pro*COBOL does not read: …; write the whole of it, with the groups which hold it and the items in it, in the program or in a member of EXEC SQL INCLUDE`
+`not supported: the host variable <name>, <how>, which Pro*COBOL does not read: …; write the whole of it, with the groups which hold it, the items in it and what else describes it, in the program or in a member of EXEC SQL INCLUDE`
 
 | `How` | `<how>` |
 | --- | --- |
-| `Copied` | `declared in a copybook of COPY (<word>)`; for another entry `as the entry of <F> is in a copybook of COPY (<word>)` |
+| `Copied` | `declared in a copybook of COPY (<word>)`, or `(its text is replaced by REPLACE at <place>)`; for another entry `as the entry of <F> is in a copybook of COPY (<word>)` |
 | `Written` | `whose entry is written by the COPY at <statement> (<word>)` |
 | `Partly` | `whose entry is partly in the COPY at <statement> (<word>)` |
 | `Goes` | `whose entry has its definition in the program and goes on in the COPY at <statement> (<word>)`; behind "does not read": `, and no page tells whether it then takes <name>`; at the end the text of USQ140 |
 
-For the entry of a group or of an item in it, `as the entry of <F> is …` stands for `whose entry is …`.
+For USQ141: `not supported: <item>, a binary item` (or `an item with VARYING, which has a binary length, and`) `whose entry is partly in the COPY at <statement> (<word>), with COMP5=YES of Pro*COBOL, …`.
+
+For the entry of a group, of an item in it or of what else describes it, `as the entry of <F> is …` stands for `whose entry is …`.
 
 ## What changes for existing programs
 
@@ -88,13 +95,17 @@ For the entry of a group or of an item in it, `as the entry of <F> is …` stand
 | the same with only `VALUE`, the period or a comment in the copybook | gave the result of the whole entry | refused; `USQ140=unguaranteed` keeps it |
 | the same with a second entry of the name, where the first begins with words of `REPLACING` | was refused as ambiguous | runs with the second (PHC-022) |
 | `WHENEVER … DO CALL "SUB" USING P`, P wholly in a copybook, or outside a Declare Section with DECLARE_SECTION=YES | was refused | runs (PHC-045) |
-| the same with a second entry of the name, wholly in a copybook | took the one in the program | refused as ambiguous for COBOL; `USING G.P` runs |
+| the same with a second entry of the name, wholly in a copybook | took the one in the program | refused as ambiguous for COBOL, and the text says to give the item a name of its own (PHC-045) |
 | COMP5=YES, `DO CALL "SUB" USING SQLCA` | ran | refused as `CALL`, UDT053 (PHC-046) |
-| COMP5=YES, a binary item whose `USAGE` is of `REPLACING`, used in no SQL | COMP-5 | COMP (PHC-040) |
+| COMP5=YES, a binary item whose `USAGE` is of `REPLACING`, or written by REPLACE over a copybook | COMP-5 | COMP (PHC-040) |
+| COMP5=YES, a binary or `VARYING` item with the `USAGE` in the program and a `COPY` in its entry | COMP-5 | refused; `USQ141=unguaranteed` keeps it (PHC-048, 050, 051) |
+| `:P`, P written by REPLACE over a whole entry of a copybook | ran | refused (PHC-052) |
+| `:P`, P a level 66, or with `SAME AS`, a type or a level 78 in `PICTURE` or `OCCURS`, where what it names is in a copybook | ran | refused (PHC-053, 054) |
 | `:P`, a group whole in the program, with a level 66 from a copybook | was refused | runs (PHC-036) |
 
 ## Known limits
 
-- An entry whose words `REPLACE` writes, `01 P XX X(5)` with `REPLACE ==XX== BY ==PIC==`, runs: not yet settled what Pro\*COBOL makes of it. For text in `EXEC SQL` that is `USR013`.
+- `DO CALL "SUB" USING G.P` runs with P of G. No page shows such a parameter, and the guide does not name it.
+- An entry of the program whose words `REPLACE` writes, `01 P XX X(5)` with `REPLACE ==XX== BY ==PIC==`, runs: not yet settled what Pro\*COBOL makes of it. For text in `EXEC SQL` that is `USR013`.
 - A block of `EXEC SQL` in the text of `REPLACING` runs: not refused yet, as the check of the blocks goes by lines of copybooks.
 - COBSQL refuses pointers, level 88 and the like "outside a copybook" by the file in which the entry begins (`cobsql.rs`), so also one whose clause is in a copybook: refused, not run wrongly.

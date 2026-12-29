@@ -704,6 +704,7 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `USQ138` | `unspecified.sql.for-of-zero` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ139` | `unspecified.sql.one-indicator-table-for-a-table-of-groups` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ140` | `unspecified.sql.host-variable-goes-on-in-copy` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ141` | `unspecified.sql.comp5-of-entry-partly-in-copy` | unknown | ORACLE | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1698,6 +1699,13 @@ All of them are refused before a host variable gets anything, but `WHENEVER`, wh
 - `unguaranteed`: the item is the host variable which the whole entry describes, with the warning of the point.
 - What to do: write the entry whole in the program or in a member of `EXEC SQL INCLUDE` ([guide](using/input/procobol-options.md#procobol-host-partly-in-copy)).
 - Not a point: a word of the description, such as `PICTURE`, in the copybook. That is a definition there, and is refused at every level.
+- What was searched is in [evidence/sql.md](evidence/sql.md#procobol-entry-partly-in-copy).
+
+`USQ141`: with COMP5=YES of Pro\*COBOL, a `COMP`, `COMP-4` or `BINARY` item whose `USAGE` is in the program and whose entry has a `COPY` in it, such as `01 N COMP COPY P9.` or `01 N PIC S9(4) COMP COPY VAL.`, also if no SQL statement uses it, and an item with `VARYING`, whose length the precompiler makes. The pages disagree: "All COMP data items (if they are potential host variables)" are converted (Getting Started for Windows 10.2, A96113-04, 2-2), or "all COMP, BINARY or COMP-4 data items" (Visual COBOL 12.0, wsr1742952511382). None tells whether such an item can be a host variable.
+
+- By default the program is refused before anything runs.
+- `unguaranteed`: the item is COMP-5, with the warning of the point.
+- What to do: write the entry whole in the program or in a member of `EXEC SQL INCLUDE`, or declare the item COMP-5 ([guide](using/input/procobol-options.md#procobol-comp5)).
 - What was searched is in [evidence/sql.md](evidence/sql.md#procobol-entry-partly-in-copy).
 
 `USQ134`: `EXECUTE` of Pro\*COBOL whose `USING` has host tables beside single items, without `ARRAYLEN ... EXECUTE`. They "must be either all scalars or all arrays" (Pro\*COBOL Programmer's Guide 10.2, E-30), and no page tells what `EXECUTE` does with both.

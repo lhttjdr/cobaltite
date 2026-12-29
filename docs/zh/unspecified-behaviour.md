@@ -704,6 +704,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ138` | `unspecified.sql.for-of-zero` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ139` | `unspecified.sql.one-indicator-table-for-a-table-of-groups` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ140` | `unspecified.sql.host-variable-goes-on-in-copy` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ141` | `unspecified.sql.comp5-of-entry-partly-in-copy` | unknown | ORACLE | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1698,6 +1699,13 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 - `unguaranteed`：该项就是整个条目所描述的宿主变量，并给出该点的警告。
 - 怎么做：把整个条目写在程序中，或写在 `EXEC SQL INCLUDE` 的成员中（[指南](using/input/procobol-options.md#procobol-host-partly-in-copy)）。
 - 不属于该点：副本文件中有描述的词，如 `PICTURE`。那就是写在那里的定义，在任何级别都被拒绝。
+- 查找记录见 [evidence/sql.md](../evidence/sql.md#procobol-entry-partly-in-copy)。
+
+`USQ141`：在 Pro\*COBOL 的 COMP5=YES 下，`USAGE` 写在程序中、条目中有 `COPY` 的 `COMP`、`COMP-4` 或 `BINARY` 项，例如 `01 N COMP COPY P9.` 或 `01 N PIC S9(4) COMP COPY VAL.`，即使没有 SQL 语句使用它；还有带 `VARYING` 的项，其长度由预编译器生成。各页面说法不一：转换的是“All COMP data items (if they are potential host variables)”（Getting Started for Windows 10.2，A96113-04，2-2），还是“all COMP, BINARY or COMP-4 data items”（Visual COBOL 12.0，wsr1742952511382）。没有页面说明这样的项能否作为宿主变量。
+
+- 默认情况下，在运行任何内容之前拒绝程序。
+- `unguaranteed`：该项为 COMP-5，并给出该点的警告。
+- 怎么做：把整个条目写在程序中，或写在 `EXEC SQL INCLUDE` 的成员中，或把该项声明为 COMP-5（[指南](using/input/procobol-options.md#procobol-comp5)）。
 - 查找记录见 [evidence/sql.md](../evidence/sql.md#procobol-entry-partly-in-copy)。
 
 `USQ134`：Pro\*COBOL 的 `EXECUTE` 的 `USING` 中宿主表与单个数据项并列，且没有 `ARRAYLEN ... EXECUTE`。它们 "must be either all scalars or all arrays"（Pro\*COBOL Programmer's Guide 10.2，E-30），没有页面说明两者并列时 `EXECUTE` 做什么。

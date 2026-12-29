@@ -192,10 +192,20 @@ struct Builder {
 impl Builder {
     fn tokens(&mut self, all: &[TokenRef]) {
         let mut previous_end = 0usize;
+        let mut operands: FastMap<(Option<Rc<str>>, i32), usize> = FastMap::default();
         for t in all {
             if self.index.contains_key(&key(t)) {
                 continue;
             }
+            // A word which REPLACING or REPLACE wrote over a copybook is the one of its operand, with a tag.
+            let place = (t.start().resource().cloned(), t.start().position_in_file);
+            if t.has_tag(Tag::OVER_COPYBOOK) && !t.is_replacement() {
+                if let Some(&operand) = operands.get(&place) {
+                    self.index.insert(key(t), operand);
+                    continue;
+                }
+            }
+            operands.entry(place).or_insert(self.tokens.len());
             let ranges: Vec<_> =
                 t.ranges().iter().filter(|r| self.file.has(&r.start)).collect();
             let from_main = !ranges.is_empty() && !t.is_replacement();

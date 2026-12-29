@@ -704,6 +704,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ138` | `unspecified.sql.for-of-zero` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ139` | `unspecified.sql.one-indicator-table-for-a-table-of-groups` | unknown | ORACLE | refuse, unguaranteed |
 | `USQ140` | `unspecified.sql.host-variable-goes-on-in-copy` | unknown | ORACLE | refuse, unguaranteed |
+| `USQ141` | `unspecified.sql.comp5-of-entry-partly-in-copy` | unknown | ORACLE | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -1699,6 +1700,13 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - `unguaranteed`：項目は記述項全体が表すホスト変数で、この点の警告が出ます。
 - すること：記述項の全体をプログラムか `EXEC SQL INCLUDE` のメンバーに書いてください（[ガイド](using/input/procobol-options.md#procobol-host-partly-in-copy)）。
 - この点ではないもの：`PICTURE` など、記述の語が登録集にある場合。それは登録集にある定義で、どの水準でも拒否します。
+- 調べた記録は [evidence/sql.md](../evidence/sql.md#procobol-entry-partly-in-copy) にあります。
+
+`USQ141`：Pro\*COBOL の COMP5=YES で、`USAGE` がプログラムにあり、記述項の中に `COPY` がある `COMP`、`COMP-4`、`BINARY` の項目。たとえば `01 N COMP COPY P9.` や `01 N PIC S9(4) COMP COPY VAL.` で、SQL 文が使わない場合も含みます。長さをプリコンパイラが作る `VARYING` の項目も同じです。ページの説明は一致しません。変換するのは「All COMP data items (if they are potential host variables)」（Getting Started for Windows 10.2、A96113-04、2-2）とも、「all COMP, BINARY or COMP-4 data items」（Visual COBOL 12.0、wsr1742952511382）とも書かれています。このような項目がホスト変数になりうるかを述べたページはありません。
+
+- 既定では、何も実行する前にプログラムを拒否します。
+- `unguaranteed`：項目は COMP-5 で、この点の警告が出ます。
+- すること：記述項の全体をプログラムか `EXEC SQL INCLUDE` のメンバーに書くか、項目を COMP-5 と宣言してください（[ガイド](using/input/procobol-options.md#procobol-comp5)）。
 - 調べた記録は [evidence/sql.md](../evidence/sql.md#procobol-entry-partly-in-copy) にあります。
 
 `USQ134`：Pro\*COBOL の `EXECUTE` の `USING` に、`ARRAYLEN ... EXECUTE` なしでホスト表と単独の項目が並ぶ場合。両者は "must be either all scalars or all arrays" です（Pro\*COBOL Programmer's Guide 10.2、E-30）。両方が並ぶときに `EXECUTE` が何をするかを述べるページはありません。

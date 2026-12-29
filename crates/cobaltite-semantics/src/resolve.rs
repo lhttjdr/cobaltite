@@ -1467,18 +1467,19 @@ impl Resolver<'_> {
     }
 
     /// Of several entries of one name, whether one begins in the program and goes on in a COPY: where, and the nearest group with a
-    /// name which holds another one.
-    fn partly_unread(&self, all: &[Target]) -> Option<(String, Option<String>)> {
+    /// name of another one of which Pro*COBOL reads all, if there is such an entry.
+    fn partly_unread(&self, all: &[Target]) -> Option<(String, Option<Option<String>>)> {
         let unread = |t: &Target| {
             let entry = &self.model.programs[t.program].items[self.item_of(*t)?].node;
             self.model.copies.unread(entry).filter(|u| matches!(u.how, crate::pro_cobol::How::Partly | crate::pro_cobol::How::Goes))
         };
-        let (at, one) = all.iter().find_map(|t| Some((unread(t)?.place(), *t)))?;
-        let group = all.iter().filter(|t| **t != one).find_map(|t| {
-            let items = &self.model.programs[t.program].items;
-            std::iter::successors(items[self.item_of(*t)?].parent, |&i| items[i].parent).find_map(|i| items[i].name.clone())
-        });
-        Some((at, group))
+        let at = all.iter().find_map(unread)?.place();
+        let whole = all.iter().find_map(|t| Some((t.program, self.item_of(*t)?)).filter(|&(p, i)| crate::pro_cobol::unread_of(self.model, p, i).is_empty()));
+        let group = |(p, i): (ProgramId, ItemId)| {
+            let items = &self.model.programs[p].items;
+            std::iter::successors(items[i].parent, |&i| items[i].parent).find_map(|i| items[i].name.clone())
+        };
+        Some((at, whole.map(group)))
     }
 
     /// Definitions with this name and these qualifiers; from the innermost
@@ -1732,6 +1733,23 @@ impl Resolver<'_> {
             // Pro*COBOL: "Qualify elementary names to avoid ambiguity", as GROUP.ITEM (Pro*COBOL
             // Programmer's Guide 10.2, 4-17 and 4-18; 12.2, 4-18 and 4-19); its message PCB-00224
             // (Error Messages 9.2 to 11.2).
+            // One of them begins in the program and goes on in a COPY. What is told to write is an entry which is taken then.
+            Outcome::Ambiguous(t) if self.pro_cobol && self.in_host_name && self.partly_unread(t).is_some() => self.partly_unread(t).map(|(at, whole)| {
+                let way = match whole {
+                    Some(Some(group)) => format!("qualify the one which is whole in the program, as :{group}.{name}"),
+                    Some(None) => "give the one which is whole in the program another name, and use that".into(),
+                    None => format!(
+                        "write the whole of an entry in the program or in a member of EXEC SQL INCLUDE, in a group whose name no other definition \
+                         has, and qualify {name} with it"
+                    ),
+                };
+                format!(
+                    "{full} is ambiguous: it has {} definitions, and the entry of one goes on in {at}, which Pro*COBOL does not read \
+                     (Programmer's Guide 26, 2.2.8, GUID-0499C071). It takes such an entry without an error (README of 11.1, bug 616243), \
+                     and no page tells whether it then knows {name} by it; {way} (10.2, 4-18)",
+                    t.len()
+                )
+            }),
             // One entry which Pro*COBOL takes, which its generated code names by qualifiers that do not tell
             // it apart from the others for the compiler (`Self::host_candidates`).
             Outcome::Ambiguous(t) if self.clash => Some(format!(
@@ -1743,20 +1761,13 @@ impl Resolver<'_> {
                  reads and whose name no other definition has",
                 t.len()
             )),
-            // One of them begins in the program and goes on in a COPY.
-            Outcome::Ambiguous(t) if self.pro_cobol && self.in_host_name && self.partly_unread(t).is_some() => self.partly_unread(t).map(|(at, group)| {
-                let way = match group {
-                    Some(g) => format!("qualify the other one, as :{g}.{name}, or"),
-                    None => "give the other one another name, or".into(),
-                };
-                format!(
-                    "{full} is ambiguous: it has {} definitions, and the entry of one goes on in {at}, which Pro*COBOL does not read \
-                     (Programmer's Guide 26, 2.2.8, GUID-0499C071). It takes such an entry without an error (README of 11.1, bug 616243), \
-                     and no page tells whether it then knows {name} by it; {way} write the whole of that entry in the program or in a \
-                     member of EXEC SQL INCLUDE and qualify {name} (10.2, 4-18)",
-                    t.len()
-                )
-            }),
+            // A parameter of WHENEVER ... DO CALL: a name of COBOL, so those in copybooks of COPY count.
+            Outcome::Ambiguous(t) if self.pro_cobol && node.ancestor("doCall").is_some() => Some(format!(
+                "{full} is ambiguous: it has {} definitions, and the CALL of COBOL which WHENEVER ... DO CALL becomes (Pro*COBOL Programmer's Guide \
+                 10.2, 8-12, 8-13) sees those in copybooks of COPY too; give the item a name which no other one has, or move it to an item of \
+                 its own and name that one",
+                t.len()
+            )),
             Outcome::Ambiguous(t) if self.pro_cobol && self.in_host_name => Some(format!(
                 "{full} is ambiguous: it has {} definitions; Pro*COBOL refuses it with PCB-00224 \"Ambiguously referenced variable\", \
                  and asks to qualify it as GROUP.ITEM (Pro*COBOL Programmer's Guide 10.2, 4-17 and 4-18). It runs if it is \
