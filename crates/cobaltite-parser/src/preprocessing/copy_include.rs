@@ -16,7 +16,7 @@ use cobaltite_core::trees::Tree;
 use cobaltite_core::{Data, Position, Replaced, Tag};
 
 use cobaltite_cobol::sources::ReplacingPhrase;
-use cobaltite_grammars::dialects::{as_directive, Dialect, Platform};
+use cobaltite_grammars::dialects::{as_directive, CopyRenaming, Dialect, Platform};
 
 use super::replacing::{all_phrases_from, phrases_for_joining, RenameNames, Renaming};
 use super::statement::{self, Line};
@@ -109,8 +109,7 @@ impl CopyInclude {
             return Err("as the dialect is not known, and so neither which words are names".into());
         };
         if let Some(prefixing) = prefixing {
-            // Hitachi has them too, but its standard part, which tells of them, is not among our manuals.
-            if dialect.name != "MF" {
+            if dialect.copy_renaming() != CopyRenaming::Any {
                 return Err(format!("as PREFIXING and SUFFIXING are only known for Micro Focus, not {}", dialect.title));
             }
             let (mut prefix, mut suffix, mut last) = (None, None, String::new());
@@ -130,14 +129,13 @@ impl CopyInclude {
         let joining = joining.expect("one of them is there");
         let word = joining.child_named("joined").map(|w| w.all_text().trim().to_uppercase()).unwrap_or_default();
         let is_prefix = joining.has_child("prefix");
-        match dialect.name {
-            "MF" => Ok(Some(Renaming::Joining { word, is_prefix, redefines_of_01: false })),
-            // Only for the descriptors in these libraries (NetCOBOL V11.1 Language Reference, COPY).
-            "FUJITSU" if library.is_some_and(|l| eq_ignore_case(l, "XMDLIB") || eq_ignore_case(l, "XFDLIB")) => {
+        match dialect.copy_renaming() {
+            CopyRenaming::Any => Ok(Some(Renaming::Joining { word, is_prefix, redefines_of_01: false })),
+            CopyRenaming::JoiningOfDescriptors if library.is_some_and(|l| eq_ignore_case(l, "XMDLIB") || eq_ignore_case(l, "XFDLIB")) => {
                 Ok(Some(Renaming::Joining { word, is_prefix, redefines_of_01: true }))
             }
-            "FUJITSU" => Err(format!("as {} has JOINING without DISJOINING only for XMDLIB and XFDLIB", dialect.title)),
-            _ => Err(format!("as {} has no JOINING", dialect.title)),
+            CopyRenaming::JoiningOfDescriptors => Err(format!("as {} has JOINING without DISJOINING only for XMDLIB and XFDLIB", dialect.title)),
+            CopyRenaming::None => Err(format!("as {} has no JOINING", dialect.title)),
         }
     }
 
@@ -256,7 +254,7 @@ impl CopyInclude {
             let mut d = line.pop_front().unwrap();
             // TRUNCCOPY, which changes the names of the COPY statements after it.
             if let (Data::Tree(t), Some(dialect)) = (&d, self.dialect) {
-                if let Some(directive) = as_directive(t).filter(|_| dialect.name == "MF") {
+                if let Some(directive) = as_directive(t).filter(|_| dialect.follows_directives_in_source()) {
                     let place = t.start_position().as_ref().and_then(ProblemPlace::of);
                     self.dialect = Some(dialect.with_directives([directive]));
                     self.warn_of_both(place);
@@ -280,7 +278,7 @@ impl CopyInclude {
     /// these pages say nothing, any column is refused (`FREE_INCLUDE`). `first` is the first token of
     /// program text of the line, still at the front of `line`.
     fn misplaced_include(&mut self, first: &cobaltite_core::TokenRef, line: &Line) {
-        if !self.dialect.is_some_and(|d| d.name == "MF" && d.word_directives.panvalet.is_some()) {
+        if !self.dialect.and_then(|d| d.directives_of_libraries()).is_some_and(|w| w.panvalet.is_some()) {
             return;
         }
         let token = |i: usize| match line.get(i) {
@@ -316,8 +314,8 @@ impl CopyInclude {
     /// without its copybook; without its directive Micro Focus does not recognise it and gives an error
     /// (HRCDRHCDIR8W, 93). Whether the file was put on the input stack, after the rest of the line.
     fn library_include(&mut self, d: &mut Data, line: &mut Line) -> bool {
-        let Some(dialect) = self.dialect.filter(|d| d.name == "MF") else { return false };
-        let w = dialect.word_directives;
+        let Some(dialect) = self.dialect else { return false };
+        let Some(w) = dialect.directives_of_libraries() else { return false };
         let (statement, replaced) = match &*d {
             Data::Tree(t) => {
                 let Some(directive) = as_directive(t) else { return false };
@@ -457,7 +455,7 @@ impl CopyInclude {
     /// PANVALET and LIBRARIAN together: "the compiled program is not compatible with the mainframe",
     /// a warning (HRCDRHCDIR93 of Visual COBOL 11.0; COBCH1155), once.
     fn warn_of_both(&mut self, place: Option<ProblemPlace>) {
-        let Some(w) = self.dialect.filter(|d| d.name == "MF").map(|d| d.word_directives) else { return };
+        let Some(w) = self.dialect.and_then(|d| d.directives_of_libraries()) else { return };
         if w.librarian.is_some() && w.panvalet.is_some() && !self.warned_of_both {
             self.warned_of_both = true;
             self.problems.push(Problem::new("PANVALET and LIBRARIAN together: the compiled program is not compatible with the mainframe (HRCDRHCDIR93, COBCH1155)", place));
@@ -545,7 +543,7 @@ impl CopyInclude {
         // Formats 2 to 4 of Micro Focus have no dialect icon (HRLHLHCOMP02 of Visual COBOL 7.0, in
         // English, and 11.0), so they are there where their words are reserved: from MF"13" of the
         // products whose table has them (HRLHLHARES01U005), not with NOMF.
-        if let Some(why) = self.dialect.filter(|d| d.name == "MF").and_then(|d| unreserved_copy_word(&d, copy)) {
+        if let Some(why) = self.dialect.filter(Dialect::copy_needs_reserved_words).and_then(|d| unreserved_copy_word(&d, copy)) {
             self.problems.push(Problem::new(format!("COPY {text_name}: {why}"), at()));
             return false;
         }
@@ -713,7 +711,7 @@ fn basis_not_taken(text: &str, dialect: Dialect) -> String {
         return format!("not supported: {text}, as BASIS, INSERT and DELETE are statements of the edit control file, the file compiled with PREPROCESS(BASIS) from outside it, whose first line is the BASIS statement (HRLHLHCOMP0C, HRLHLHCOMP0D; vTyNVv4vLDFqVfCDM8LkGA of Visual COBOL 12.0)");
     }
     let needs = format!("{text}, as the BASIS mechanism needs PREPROCESS(BASIS) or P(BASIS) from outside the source (VXx5lDb2L5_aJr7hhpO9UQ of Visual COBOL 12.0; HRLHLHCOMP0C of 5.0 to 11.0)");
-    match dialect.micro_focus_level().filter(|l| *l < 20) {
+    match dialect.level_without_basis_directive() {
         None => format!("not supported: {needs}"),
         Some(level) => match registry().decide("UDI069", &Policy::all(dialect.basis_levels.of("UDI069"))) {
             Decision::Refuse(r) => format!("not supported: {}", r.with(&format!("{text}, the BASIS mechanism at MFLEVEL {level}, before 5.0"))),

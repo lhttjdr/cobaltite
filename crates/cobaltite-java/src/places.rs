@@ -1,10 +1,15 @@
 //! Where data are in Java.
 
-use cobaltite_ir::{Area, Every, Expression, Operator, Place};
-use cobaltite_runtime::{Floating, Kind, Number};
+use std::rc::Rc;
 
+use cobaltite_ir::{Area, Every, Expression, Operator, Place};
+use cobaltite_runtime::{Floating, Kind, Number, Repr};
+
+use crate::data::number_of_item;
 use crate::functions::is_random;
+use crate::nest::Program;
 use crate::numbers::{Num, Type, ADDITIVE, UNARY};
+use crate::rules::by_rule;
 use crate::syntax::Result;
 use crate::{Error, Translator};
 
@@ -32,6 +37,10 @@ impl Translator<'_> {
             }
             if let Some(field) = crate::markup::register(p) {
                 self.markup_registers.insert(field);
+                // It can have a value which no page tells, whose use ends the program.
+                if cobaltite_ir::undefined::is_json_status(p) && cobaltite_ir::undefined::untold(self.ir).next().is_some() {
+                    return Ok(format!("CobolMarkup.told({field})"));
+                }
                 return Ok(field.into());
             }
             if p.name == "LINAGE-COUNTER" {
@@ -50,6 +59,11 @@ impl Translator<'_> {
             let owner = self.world.owner(self.id, p.area);
             return match self.fields.indexes.get(&(owner, p.name.clone())) {
                 Some(n) => Ok(n.clone()),
+                // [MF] TRUNC"ACU": the packed number through which such a MOVE goes (`cut_comp_5` of cobaltite-ir) has no field.
+                None if self.ir.rules.cuts_comp_5_moves && matches!(&*p.kind, Kind::Number(n) if n.repr == Repr::Packed) => {
+                    let source = if self.ir.rules.shown.follows_micro_focus() { ", which TRUNC\"ACU\" sets" } else { "" };
+                    self.no(by_rule(&format!("MOVE to {}, which is COMP-5,", p.name), "comp-5-moves", "picture") + source)
+                }
                 None => self.no(&p.name),
             };
         };
@@ -64,6 +78,11 @@ impl Translator<'_> {
         }
         let mut indexes = Vec::new();
         for s in &p.subscripts {
+            // [MF] RDW: a table is an array here, which has nothing before it. Where a subscript which is not a literal leads there,
+            // Java stops.
+            if let Some(n) = literal(&s.value).filter(|&n| s.within.is_some() && (n < 1 || n > s.max as i128)) {
+                return self.no(format!("occurrence {n} of {}, outside its table, with RDW", p.name));
+            }
             indexes.push(self.index(&s.value)?);
         }
         Ok(self.path_with(item, indexes))
@@ -212,4 +231,14 @@ pub(crate) fn number_of(p: &Place) -> Option<Number> {
         Kind::Number(n) => Some(*n),
         _ => None,
     }
+}
+
+/// [MF] The item of a subscript of which only the last digits count, by NOBOUND with BOUNDOPT (HRCDRHCDIR1I): `last_digits` of
+/// cobaltite-ir makes a shorter place of it, which has no field here.
+pub(crate) fn whole_of_last_digits(program: &Program, p: &Place) -> Option<Place> {
+    let item = p.item.filter(|_| p.part.is_none())?;
+    let (short, long) = (number_of(p)?, number_of_item(program, item)?);
+    let size = program.items[item].layout?.size as usize;
+    let is_cut = short.digits < long.digits && short.repr == long.repr && matches!(short.repr, Repr::Zoned(_)) && size > p.size;
+    is_cut.then(|| Place { address: p.address - (size - p.size), size, kind: Rc::new(Kind::Number(long)), ..p.clone() })
 }

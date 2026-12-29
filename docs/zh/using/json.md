@@ -119,7 +119,7 @@
 | `check.qualification.level` | Micro Focus 该级别还没有的 `::` 限定 |
 | `check.qualification.flag` | FLAG 和 FLAGAS 拒绝的 `::` 限定 |
 | `check.qualification.subscripts` | 限定里的下标比表多 |
-| `check.literals.octal` | HP COBOL 的八进制字面量 |
+| `check.literals.octal` | HP COBOL 或 Micro Focus 的八进制字面量 |
 | `check.dereference.level` | 使用 Micro Focus 等级没有的指针解引用 |
 | `check.dereference.flag` | FLAG 和 FLAGAS 拒绝的指针解引用 |
 | `check.dereference.not-pointer` | 读取其地址的项不是指针 |
@@ -166,11 +166,16 @@
 | `check.value.alphabetic` | 字母项的 VALUE 是 ZERO |
 | `check.moves.kinds` | 不能互相传送的两种数据项之间的传送 |
 | `check.moves.literal` | 不能传送给该项的字面量 |
+| `check.moves.not-integer` | 不表示整数的文字常量传送到数字项，得到零 |
 | `check.moves.decimals` | 带小数的数传送到不接受小数的地方 |
 | `check.arithmetic.not-numeric` | 算术运算里不是数的东西 |
 | `check.arithmetic.not-integer` | 需要整数的地方不是整数 |
 | `check.compare.kinds` | 不能互相比较的两种数据项的比较 |
 | `check.string.operand` | 不能用在 STRING 里的数据项 |
+| `check.string.receiver` | 集团项作为 STRING 的接收项（HRLHLHPDFC07） |
+| `check.string.pointer` | STRING 或 UNSTRING 的 POINTER 容不下比文本长度多 1 的值（HRLHLHPDFC07、HRLHLHPDFC0B） |
+| `check.string.delimited` | 没有 DELIMITED BY 的 UNSTRING 中的 DELIMITER IN 或 COUNT IN（HRLHLHPDFC0B） |
+| `check.string.argument` | REVERSE、UPPER-CASE、LOWER-CASE 或 TRIM 的实参是数（HRLHLHPDF71A、HRLHLHPDF71H、HRLHLHPDF70S、GUID-9DE0BF67） |
 | `check.inspect.lengths` | INSPECT 中必须等长的操作数 |
 | `check.subscripts.not-table` | 不在表里的项带下标 |
 | `check.subscripts.count` | 下标个数与表的层数不符 |
@@ -189,6 +194,7 @@
 | `check.calls.passing` | 需要 BY REFERENCE 却是 BY VALUE，或反过来 |
 | `check.calls.size` | 比形参短的实参 |
 | `check.calls.numbers` | 形式、小数位或字节序与形参不同的数值实参 |
+| `check.calls.routine` | 对编译器库例程的调用，其页面不允许 |
 | `check.calls.literal` | 编译器不接受或不这样传递的常量实参 |
 | `check.files.xml-phrase` | 对 Micro Focus 的 XML 文件的 READ 或 WRITE 带 AT END 或 INVALID KEY |
 | `check.files.file-id` | ASSIGN 中的名称被 Micro Focus 的 VALUE OF FILE-ID 覆盖的文件（[哪些程序受影响](file-id.md)） |
@@ -203,6 +209,7 @@
 | `run.program.not-executable` | 源程序里无法执行的内容 |
 | `run.program.inherited-data` | 无法继承的类的数据 |
 | `run.rules.assumed` | 程序的行为所依赖的、只是假定的规则 |
+| `run.call.library-routine` | 对 Cobaltite 没有的编译器库例程的 `CALL` 或 `SET ... TO ENTRY`（[编译器库的例程](library-routines.md)） |
 | `run.input.unused` | 输入描述里有、但程序没用到的内容 |
 | `run.sql.not-done` | SQL 语句在结果之外要求、但没有执行的内容，如跟踪 |
 
@@ -287,6 +294,7 @@ cobaltite check --json --dialect mf --for run,compile,java P.cbl
 - `refused_by` 是拒绝它的命令。只有一个命令做不到的内容，就只有那个命令的名字，如 `["java"]`。
 - check 自己发现的错误（例如没有定义的名字）不会重复报告，只是加上 `refused_by`。
 - 策略接受的点是警告，与 `run` 给出的相同，不算拒绝。
+- 对 Cobaltite 没有的[编译器库例程](library-routines.md)的 `CALL` 不算拒绝，因为运行只在到达它时结束。使用 `--for` 时，提示 `CAL003` 的严重程度是 `[lint]` 中该规则的严重程度，默认为 `warning`；警告或错误时退出码为 1。
 
 对象 `for` 为每个写出的命令各有一项：
 
@@ -370,13 +378,14 @@ COPY 链需要 `--preprocess`。没有它就不读 copybook，其中的文本也
 - `diagnostics`：
   - 读取源程序时的诊断，与 check 相同；
   - `not-executable`：源程序里无法执行的内容；
+  - `library`：对 Cobaltite 没有的编译器库例程的每个 `CALL` 处的 `warning`（[编译器库的例程](library-routines.md)）；
   - 之后是没有位置的 `info`：`assumed` 指程序的行为依赖于只是假定的规则，`unused` 指输入描述里有、但程序没用到的内容；
   - 没有位置的 `warning`：`not-done` 指 SQL 语句在结果之外要求、但没有执行的内容，如 OpenESQL 的 `SET TRACELEVEL` 的跟踪。
 - `end`：运行如何结束。
 
 | `end` | 发生了什么 | `exit` |
 |---|---|---|
-| `returned` | 运行单元结束：STOP RUN，或第一个程序的 GOBACK | 返回码的低 8 位 |
+| `returned` | 运行单元结束：STOP RUN，或第一个程序的 GOBACK | 返回码：低 8 位，在 Windows 上是[整个数](status.md#the-exit-status-on-windows) |
 | `error` | 程序做了错误的事，或做了不支持的事；`failure` 说明是什么、在哪里 | 3 |
 | `input` | 输入描述与程序不符；什么也没执行 | 3 |
 | `output` | 程序显示的内容无法写出 | 3 |

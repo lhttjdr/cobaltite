@@ -398,56 +398,62 @@ pub(crate) fn warn_without_records(name: &str, path: &Path, is_alone: bool, plac
     }
 }
 
-/// Before OPEN of a file of any dialect: `Err` if changes beside it cannot be read by this program: a file of a later version, changes of
-/// relative or indexed files which are not in the data yet and which it cannot apply (`can_apply`: a program of Micro Focus which will read
-/// them), or a data file which fits neither of the states the changes name. `mode` OUTPUT of a relative or indexed file discards changes of
-/// this version which are there: it empties the file.
+/// Tells, once for each file, if something else has the name of the file of changes beside the relative or indexed file `name`. Where the file
+/// is shared [`warn_without_records`] tells more.
+pub(crate) fn warn_foreign(name: &str, path: &Path) {
+    let place = run_lock::beside(path, RECORDS);
+    if !run_records::is_foreign(&place) {
+        return;
+    }
+    let text = format!("warning: {}, beside the file {name} ({}), is not a file of changes of Cobaltite, and stays as it is", place.display(), path.display());
+    if WARNED.with_borrow_mut(|warned| warned.insert(place)) {
+        eprintln!("{text}");
+    }
+}
+
+/// Before OPEN of a file of any dialect: `Err` if changes beside it cannot be read by this program: a file which this run may not read, one of a
+/// later version, changes of relative or indexed files which are not in the data yet and which it cannot apply (`can_apply`: a program of Micro
+/// Focus which will read them), or a data file which fits neither of the states the changes name. `mode` OUTPUT of a relative or indexed file
+/// discards changes of this version which are there: it empties the file.
 pub(crate) fn refused_by_side_file(name: &str, path: &Path, mode: OpenMode, is_keyed: bool, can_apply: bool) -> Result<(), String> {
     if path.as_os_str().is_empty() || path.is_dir() {
         return Ok(());
     }
     let place = run_lock::beside(path, RECORDS);
-    if is_keyed && can_apply {
+    let why = match unreadable_text(&place) {
+        Some(why) => Some(why),
         // The program reads the header and the entries of the side file itself, with the data it reads at OPEN.
-        if run_records::is_of_later_version(&place) {
-            return Err(format!(
-                "not supported: OPEN {} of the file {name} ({}): {} is of a later version of Cobaltite and can have changes which are not in the file yet, so only that version can open it",
-                shown(mode),
-                path.display(),
-                place.display()
-            ));
-        }
-        return Ok(());
+        None if is_keyed && can_apply => run_records::is_of_later_version(&place).then(|| state_text(SideState::Later, &place)).flatten(),
+        None => match run_records::side_state(&place, path) {
+            SideState::Differs | SideState::Pending if is_keyed && mode == OpenMode::Output => None,
+            state => state_text(state, &place),
+        },
+    };
+    match why {
+        Some(why) => Err(format!("not supported: OPEN {} of the file {name} ({}): {why}", shown(mode), path.display())),
+        None => Ok(()),
     }
-    match run_records::side_state(&place, path) {
-        SideState::Current => Ok(()),
-        SideState::Later => Err(format!(
-            "not supported: OPEN {} of the file {name} ({}): {} is of a later version of Cobaltite and can have changes which are not in the file yet, so only that version can open it",
-            shown(mode),
-            path.display(),
-            place.display()
-        )),
-        SideState::Differs if is_keyed && mode == OpenMode::Output => Ok(()),
-        SideState::Differs => Err(format!(
-            "not supported: OPEN {} of the file {name} ({}): the data file does not have the length and checksum which it had when the changes in {} were written, so they cannot be applied",
-            shown(mode),
-            path.display(),
-            place.display()
-        )),
-        SideState::Broken => Err(format!(
-            "not supported: OPEN {} of the file {name} ({}): the changes in {} cannot be read: a full entry has a wrong checksum, or the bytes are not entries",
-            shown(mode),
-            path.display(),
-            place.display()
-        )),
-        SideState::Pending if is_keyed && (mode == OpenMode::Output || can_apply) => Ok(()),
-        SideState::Pending => Err(format!(
-            "not supported: OPEN {} of the file {name} ({}): {} has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them",
-            shown(mode),
-            path.display(),
-            place.display()
-        )),
-    }
+}
+
+/// Why the data file `path` cannot be used by a program which reads it without a file of COBOL and applies no changes: see [`refused_by_side_file`].
+pub fn changes_beside(path: &Path) -> Option<String> {
+    let place = run_lock::beside(path, RECORDS);
+    unreadable_text(&place).or_else(|| state_text(run_records::side_state(&place, path), &place))
+}
+
+fn unreadable_text(place: &Path) -> Option<String> {
+    run_records::unreadable(place).map(|e| format!("{} cannot be read, and it can have changes which are not in the file yet: {e}", place.display()))
+}
+
+fn state_text(state: SideState, place: &Path) -> Option<String> {
+    let place = place.display();
+    Some(match state {
+        SideState::Current => return None,
+        SideState::Later => format!("{place} is of a later version of Cobaltite and can have changes which are not in the file yet, so only that version can open it"),
+        SideState::Differs => format!("the data file does not have the length and checksum which it had when the changes in {place} were written, so they cannot be applied"),
+        SideState::Broken => format!("the changes in {place} cannot be read: a full entry has a wrong checksum, or the bytes are not entries"),
+        SideState::Pending => format!("{place} has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them"),
+    })
 }
 
 /// Why two relative or indexed files of different records cannot be open together between runs.

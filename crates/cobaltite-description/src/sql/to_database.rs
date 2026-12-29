@@ -5,7 +5,7 @@
 use super::interpreted::Answers;
 use super::database::{Answered, Failed};
 
-use super::database::{bound, bound_dynamic, host_name_end, literal_end, makes_subprogram, national_chars, national_text, state_of_ora, Bind, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
+use super::database::{parsed_dynamic, bound, bound_dynamic, host_name_end, literal_end, makes_subprogram, national_chars, national_text, state_of_ora, Bind, BindKind, Bound, Chars, Database, Described, LobDone, LobInto, LobKind, LobOp, LobType, Returning, Scroll, TableKind, Texts};
 use super::*;
 use crate::ItemName;
 
@@ -13,6 +13,28 @@ use crate::ItemName;
 const SELECTED: &str = "SELECT INTO";
 
 impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
+    /// ORA-01012, if the program is not logged on to the database of the statement (`Executing::not_parsed`); `None` too
+    /// where the answers of the description stand for the database.
+    pub(super) fn not_connected(&mut self) -> Done<Option<Ending>> {
+        if !self.description.database.as_ref().is_some_and(|d| !d.server.is_odbc() && d.connect.is_some()) {
+            return Ok(None);
+        }
+        if self.session.database.is_none() {
+            self.session.database = Some(database::open(self.description).or_else(wrong)?);
+        }
+        let context = self.context.map_or(String::new(), |c| c.to_string());
+        let connection = format!("{context}@{}", self.at.as_ref().map_or("", |(_, name)| name));
+        let db = self.session.database.as_mut().expect("it is opened");
+        db.at(&connection);
+        match db.connected() {
+            Ok(()) => Ok(None),
+            Err(Failed::Refused(why)) => wrong(why),
+            Err(Failed::Database { code, .. }) => {
+                Ok(Some(Ending { code: -code, state: Some(state_of_ora(code).into()), message: Some(NOT_LOGGED_ON.into()), ..Ending::default() }))
+            }
+        }
+    }
+
     /// What the database of `[database]` gives to a statement.
     pub(super) fn from_database(&mut self, s: &Sql<M::Place>, other: Option<&str>, codes: &Codes, values: &[(String, Option<HostSent>)]) -> Done<Answer> {
         let text = short(&s.text);
@@ -51,8 +73,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             true => Some(self.row_count(s, None)? as usize),
             false => None,
         };
-        if (s.into_ansi.is_some() || s.into_oracle.is_some()) && !matches!(s.action, SqlAction::Fetch { .. }) {
-            return refuse("INTO a descriptor or an SQLDA other than that of FETCH");
+        // The INTO descriptor of EXECUTE is for RETURNING (10-17; `Executing::returning_into`).
+        let is_returning = s.into_ansi.is_some() && matches!(s.action, SqlAction::ExecutePrepared { .. });
+        if (s.into_ansi.is_some() || s.into_oracle.is_some()) && !matches!(s.action, SqlAction::Fetch { .. }) && !is_returning {
+            return refuse("INTO a descriptor or an SQLDA other than that of FETCH and of RETURNING");
         }
         // With TYPE_CODE=ANSI the code of a column is that of ANSI "when ANSI type exists"
         // (Pro*COBOL Programmer's Guide 10.2, Table 10-3 on 10-9; Table 10-1 on 10-3, Table 10-4
@@ -441,7 +465,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             };
             match at {
                 Some(at) => Ok((t, at)),
-                None if is_dynamic => wrong(format!("not supported with a database yet: bind variables which are not one for one with the host variables of USING: {text}")),
+                None if is_dynamic => wrong(refused_at(super::decide("USQ123", s), not_one_for_one(text, &names, &hosts.iter().map(|h| h.name.as_str()).collect::<Vec<_>>(), text))),
                 None => wrong(format!("not supported with a database yet: host variables which are not those of the statement: {text}")),
             }
         };
@@ -449,12 +473,18 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let chosen_rows = |at: &[usize]| -> Vec<Vec<Bind>> { rows_of_binds.iter().map(|r| at.iter().map(|&i| r[i].clone()).collect()).collect() };
         // What a block of PL/SQL gave back, for the host variables: NULL is `None` (6-2, 14-30).
         // `reads`: which of them the block only reads (`raw_reads`).
-        let sets = |reads: &[bool], at: &[usize], given: &[Bind]| -> Done<Vec<(ItemName, Option<Value>)>> {
+        let levels = self.unspecified.clone();
+        let sets = |t: &str, reads: &[bool], at: &[usize], given: &[Bind]| -> Done<Vec<(ItemName, Option<Value>)>> {
             let mut sets = Vec::new();
+            let gives = gives(t);
             for (k, (&i, after)) in at.iter().zip(given).enumerate() {
                 // A locator of a LOB is no item of the program which a value goes into: the
                 // statements of LOBs work on its LOB.
-                if is_lob(hosts[i]) || raw_kept(reads, k, &binds[i], after) {
+                if is_lob(hosts[i]) {
+                    continue;
+                }
+                let of_name = |j: usize| hosts[at[j]].name.eq_ignore_ascii_case(&hosts[i].name);
+                if !is_taken(k, given, |j| of_name(j).then(|| &binds[at[j]]), &gives, reads, &levels, &hosts[i].name, &text)? || raw_kept(reads, k, &binds[i], after) {
                     continue;
                 }
                 let value = match &after.value {
@@ -536,6 +566,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let database = self.session.database.as_mut().expect("it is opened");
         database.at(&connection);
         database.out_char(decide_at("UPL001", &self.unspecified));
+        database.undefined_into(decide_at("UPL002", &self.unspecified));
         // Bytes which would not reach a database of the character set of the client as they are
         // (GUID-372A5104), now that it is known which database that is.
         self.as_they_are()?;
@@ -545,6 +576,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let ansi_raws: Vec<bool> = match (&s.into_ansi, &s.into_oracle, &s.action) {
             (Some(d), _, SqlAction::Fetch { .. }) => self.ansi_raws(s.oracle.unwrap_or_default(), d)?,
             (None, Some(d), SqlAction::Fetch { .. }) => self.oracle_raws(d)?,
+            _ => Vec::new(),
+        };
+        // What the items of the INTO descriptor of RETURNING get, as the host variables of a static one.
+        let returned: Vec<Returning> = match (&s.into_ansi, is_returning) {
+            (Some(d), true) => self.ansi_returned(s.oracle.unwrap_or_default(), d)?,
             _ => Vec::new(),
         };
         let db = &mut InText { db: &mut **self.session.database.as_mut().expect("it is opened"), texts, codes: codes.clone() };
@@ -609,39 +645,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             None => Returning::Text,
                         })
                         .collect();
-                    let (count, rows) = match db.returning(&t, &chosen(&at), &returning) {
-                        Ok(r) => r,
-                        Err(Failed::Database { code, message, offset }) => {
-                            let ending = back.ending(code, message, offset);
-                            return Ok(Answer::of_database(None, Vec::new(), ending));
-                        }
-                        Err(Failed::Refused(why)) => return wrong(format!("{why}: {text}")),
-                    };
-                    let ending = changed(first, count, nothing_found, mode).ending;
-                    return match rows.as_slice() {
-                        [] if ending.code != 0 => Ok(Answer::of_database(None, Vec::new(), ending)),
-                        [one] => {
-                            let mut row = Vec::new();
-                            for (v, r) in one.iter().zip(&returning) {
-                                row.push(match (v, r) {
-                                    (None, _) => Cell::Null,
-                                    (Some(v), Returning::Number) => Cell::Value(back.value(v, BindKind::Number).or_else(wrong)?),
-                                    (Some(v), Returning::Text) => Cell::Value(back.value(v, BindKind::Text).or_else(wrong)?),
-                                    (Some(v), Returning::National) => Cell::Value(back.value(v, BindKind::National).or_else(wrong)?),
-                                    (Some(v), Returning::Boolean) => Cell::Boolean(v.ascii().is_some_and(|t| t.eq_ignore_ascii_case("TRUE"))),
-                                    (Some(v), Returning::Raw) => Cell::Value(Value::Bytes(v.0.clone())),
-                                    (Some(_), Returning::Lob(..)) => Cell::Value(Value::Text(String::new())),
-                                });
-                            }
-                            Ok(Answer::of_database(Some(vec![row]), Vec::new(), ending))
-                        }
-                        // No row without NOT FOUND: only MERGE does that (Oracle Database Free 23ai,
-                        // docs/unspecified-behaviour.md, USQ013 retired), whose RETURNING the grammar
-                        // does not take; UPDATE and DELETE of no row end with NOT FOUND above.
-                        [] => wrong(format!("RETURNING returned no row and the statement did not end with NOT FOUND, which only MERGE does, whose RETURNING Cobaltite does not take: a defect of Cobaltite: {text}")),
-                        // The server returns them all, ODPI-C with no error: see `RETURNING_ROWS`.
-                        _ => wrong(format!("{RETURNING_ROWS}: {text}")),
-                    };
+                    return returned_row(db, &t, &chosen(&at), &returning, first, nothing_found, mode, &text);
                 }
                 let (t, at) = to_bind(&s.text)?;
                 // As many rows as it can take, a row or as many as the smallest table has (7-5), and
@@ -649,12 +653,19 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 // fetched as locators, and each row which a locator takes keeps its LOB for it.
                 let most = select_rows.unwrap_or(1);
                 let locators: Vec<bool> = lob_into.iter().map(Option::is_some).collect();
-                let rows = db.open(SELECTED, &t, &chosen(&at), false, &locators, &into_nationals, &into_raws).and_then(|()| db.fetch(SELECTED, most + 1, &lob_into));
-                let _ = db.close(SELECTED);
-                let rows = match rows {
-                    Ok(rows) => rows,
-                    Err(e) => return finish(back, Err(e), &text),
+                let (mut rows, done) = match db.open(SELECTED, &t, &chosen(&at), false, &locators, &into_nationals, &into_raws) {
+                    Ok(()) => db.fetch_until_error(SELECTED, most + 1, &lob_into),
+                    Err(e) => (Vec::new(), Err(e)),
                 };
+                let _ = db.close(SELECTED);
+                match done {
+                    Ok(()) => {}
+                    Err(e) if select_rows.is_some() => {
+                        rows.truncate(most);
+                        return stopped_at(back, rows, e, &text);
+                    }
+                    Err(e) => return finish(back, Err(e), &text),
+                }
                 match rows.len() {
                     // Without tables: no row is NOT FOUND, which `answered` makes of no rows.
                     0 if select_rows.is_none() => Ok(Answer::of_database(Some(rows), Vec::new(), Ending::default())),
@@ -699,7 +710,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return finish(back, many(db, &t, &chosen_rows(&at), &first, nothing_found, mode), &text);
                 }
                 if let Some((from, to, name)) = current_of(&t) {
-                    let open = self.session.open.iter().find(|(k, o)| k.0 == source && k.1.eq_ignore_ascii_case(&name) && o.ended_by.is_none());
+                    let open = self.session.open.iter().find(|(k, o)| k.0 == source && is_cursor(&k.1, &name) && o.ended_by.is_none());
                     let Some(rowid) = open.and_then(|(k, _)| self.session.current_rows.get(k)) else {
                         let message = Some("SQL-02118: Invalid row for a WHERE CURRENT OF operation".into());
                         return Ok(Answer::of_database(None, Vec::new(), Ending { code: -2118, state: Some("24000".into()), message, ..Ending::default() }));
@@ -747,12 +758,12 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Some(i) => Bound::One(binds[*i].clone()),
                     None => Bound::One(Bind { value: None, kind: returns_kind, declared: 0 }),
                 }).collect();
-                let reads = raw_reads(db, &t, &scalars(&given));
+                let reads = raw_reads(db, &t, &scalars(&given), &[]);
                 let mut answers = Answers::new(self.description, &mut *self.given, names.clone());
                 match executed_block(db, &self.unspecified, &t, &mut given, &mut answers, &text)? {
                     Err(e) => Err(e),
                     Ok(_) => {
-                        let sets = table_sets(back, &reads, &places, &columns, &given, &hosts)?;
+                        let sets = table_sets(back, &t, &self.unspecified, &reads, &places, &columns, &given, &hosts, &text)?;
                         let row = match places.iter().position(Option::is_none).map(|i| &given[i]) {
                             None => None,
                             Some(Bound::One(Bind { value: None, .. })) => Some(vec![vec![Cell::Null]]),
@@ -763,6 +774,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         // rows in the database.
                         let mut a = Answer::of_database(row, sets, Ending::default());
                         a.opens = places.iter().flatten().filter(|&&i| variables.contains_key(&hosts[i].name)).map(|&i| (item_name(&hosts[i].name), Rc::from(Vec::new()))).collect();
+                        a.undefined = undefined_hosts(db, |k| places[k], &hosts);
                         Ok(a)
                     }
                 }
@@ -798,7 +810,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Some(i) => binds[*i].clone(),
                     None => Bind { value: None, kind: returns_kind, declared: 0 },
                 }).collect();
-                let reads = raw_reads(db, &t, &given.iter().map(Some).collect::<Vec<_>>());
+                let reads = raw_reads(db, &t, &given.iter().map(Some).collect::<Vec<_>>(), &[]);
                 let mut answers = Answers::new(self.description, &mut *self.given, names.clone());
                 match executed_call(db, &self.unspecified, &t, &mut given, &mut answers, &text)? {
                     Err(e) => Err(e),
@@ -809,14 +821,43 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             Some(Bind { value: None, .. }) => Some(vec![vec![Cell::Null]]),
                             Some(Bind { value: Some(v), kind, .. }) => Some(vec![vec![Cell::Value(back.value(v, *kind).or_else(wrong)?)]]),
                         };
-                        Ok(Answer::of_database(row, sets(&reads, &at, &gave)?, Ending::default()))
+                        let mut a = Answer::of_database(row, sets(&t, &reads, &at, &gave)?, Ending::default());
+                        a.undefined = undefined_hosts(db, |k| places[k], &hosts);
+                        Ok(a)
                     }
                 }
             }
-            // It is parsed when it is executed.
-            SqlAction::Prepare { .. } => Ok(done(None)),
+            // `other`: the text which the database parses, or executes as a data definition statement
+            // (`Executing::parses_at_prepare`, `defines_at_prepare`); any other text waits for EXECUTE.
+            SqlAction::Prepare { .. } => match other {
+                None => Ok(done(None)),
+                Some(prepared) => {
+                    if defines_at_prepare(prepared) {
+                        let (t, names) = bound_dynamic(prepared).or_else(wrong)?;
+                        let mut answers = Answers::new(self.description, &mut *self.given, names);
+                        match db.execute_answered(&t, &mut [], &mut answers) {
+                            Err(e) => Err(e),
+                            Ok(_) => Ok(compiled(db, &self.unspecified, false, &text)?),
+                        }
+                    } else {
+                        db.parse(&parsed_dynamic(prepared).or_else(wrong)?).map(|()| done(None))
+                    }
+                }
+            },
             SqlAction::ExecuteImmediate { .. } | SqlAction::ExecutePrepared { .. } => {
                 let (t, at) = to_bind(other.unwrap_or_default())?;
+                // The host variable of each bind variable of a block, of which USING can have one more than once. A descriptor or
+                // an SQLDA, whose values are no host variables, has no block.
+                let of_using: Vec<&str> = if is_plsql_block(&t) { at.iter().map(|&i| hosts[i].name.as_str()).collect() } else { Vec::new() };
+                if is_plsql_block(&t) {
+                    refuse_two_places(&t, &of_using, &self.unspecified, &text)?;
+                }
+                if is_returning {
+                    let marks: Vec<String> = (1..=returned.len()).map(|k| format!(":{}", at.len() + k)).collect();
+                    let t = format!("{} INTO {}", t.trim_end(), marks.join(", "));
+                    let first = words(&t).into_iter().next().unwrap_or_default();
+                    return returned_row(db, &t, &chosen(&at), &returned, &first, nothing_found, mode, &text);
+                }
                 if table_rows.is_some() {
                     let first = words(&t).into_iter().next().unwrap_or_default();
                     return finish(back, many(db, &t, &chosen_rows(&at), &first, nothing_found, mode), &text);
@@ -834,7 +875,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     usq051_before(db, &self.unspecified, charf, &text)?;
                     // Asked once for all the times, where one of them has a short RAW.
                     let asked: Vec<&Bind> = (0..at.len()).filter_map(|k| rows.iter().map(|r| &r[k]).find(|b| short_raw(b)).or(rows.first().map(|r| &r[k]))).collect();
-                    let reads = raw_reads(db, &t, &asked.into_iter().map(Some).collect::<Vec<_>>());
+                    let reads = raw_reads(db, &t, &asked.into_iter().map(Some).collect::<Vec<_>>(), &of_using);
+                    let gives = gives(&t);
+                    let mut undefined = Vec::new();
                     for (r, row) in rows.into_iter().enumerate() {
                         let mut given = row.clone();
                         let executed = db.execute(&t, &mut given);
@@ -850,8 +893,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             }
                             Err(e) => return finish(back, Err(e), &text),
                         }
+                        undefined.extend(undefined_hosts(db, |k| Some(at[k]), &hosts));
                         for (k, (&i, after)) in at.iter().zip(&given).enumerate() {
-                            if raw_kept(&reads, k, &row[k], after) {
+                            let of_name = |j: usize| hosts[at[j]].name.eq_ignore_ascii_case(&hosts[i].name);
+                            if !is_taken(k, &given, |j| of_name(j).then(|| &row[j]), &gives, &reads, &self.unspecified, &hosts[i].name, &text)? || raw_kept(&reads, k, &row[k], after) {
                                 continue;
                             }
                             let value = match &after.value {
@@ -861,7 +906,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             items.push((item_name_at(&hosts[i].name, r as u64 + 1), value));
                         }
                     }
-                    return Ok(Answer::of_database(None, items, ending));
+                    let mut a = Answer::of_database(None, items, ending);
+                    a.undefined = undefined;
+                    return Ok(a);
                 }
                 if block_rows.is_some() {
                     // The host variables of USING, one for each bind variable of the block, the
@@ -871,18 +918,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         Some(_) => table_of(kinds[i], &columns[i]),
                         None => Bound::One(binds[i].clone()),
                     }).collect();
-                    let names = bound(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
-                    let reads = raw_reads(db, &t, &scalars(&given));
+                    let names = bound_dynamic(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
+                    let reads = raw_reads(db, &t, &scalars(&given), &of_using);
                     let mut answers = Answers::new(self.description, &mut *self.given, names);
                     return match executed_block(db, &self.unspecified, &t, &mut given, &mut answers, &text)? {
                         Err(e) => finish(back, Err(e), &text),
-                        Ok(_) => Ok(Answer::of_database(None, table_sets(back, &reads, &places, &columns, &given, &hosts)?, Ending::default())),
+                        Ok(_) => {
+                            let mut a = Answer::of_database(None, table_sets(back, &t, &self.unspecified, &reads, &places, &columns, &given, &hosts, &text)?, Ending::default());
+                            a.undefined = undefined_hosts(db, |k| places[k], &hosts);
+                            Ok(a)
+                        }
                     };
                 }
                 let mut given = chosen(&at);
                 // The bind variables of a block of dynamic SQL go by their own names.
-                let names = bound(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
-                let reads = if is_plsql_block(&t) { raw_reads(db, &t, &given.iter().map(Some).collect::<Vec<_>>()) } else { Vec::new() };
+                let names = bound_dynamic(other.unwrap_or_default()).map(|(_, n)| n).unwrap_or_default();
+                let reads = if is_plsql_block(&t) { raw_reads(db, &t, &given.iter().map(Some).collect::<Vec<_>>(), &of_using) } else { Vec::new() };
                 let mut answers = Answers::new(self.description, &mut *self.given, names);
                 // A block or CALL, which ODPI-C takes for PL/SQL: its CHARF host variables go as a CHAR of
                 // their bytes (`Oracle::bind_one`), with USQ051.
@@ -900,7 +951,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                             false => compiled(db, &self.unspecified, false, &text)?,
                         })
                     }
-                    Ok(_) => Ok(Answer::of_database(None, sets(&reads, &at, &given)?, Ending::default())),
+                    Ok(_) => {
+                        let mut a = Answer::of_database(None, sets(&t, &reads, &at, &given)?, Ending::default());
+                        a.undefined = undefined_hosts(db, |k| Some(at[k]), &hosts);
+                        Ok(a)
+                    }
                 }
             }
             SqlAction::Open { .. } => {
@@ -994,6 +1049,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         }
                     }
                 }
+                let current_of = declared.is_some_and(|c| c.current_of);
                 let fetched = if !is_open && !ended_for_update {
                     // Not opened, closed by CLOSE, or closed by COMMIT or ROLLBACK as the options of the
                     // precompiler have it (see `closes_cursors`): the point USQ077, which only `unguaranteed`
@@ -1009,19 +1065,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         }
                         None => Vec::new(),
                     })
+                } else if fetches_tables || fetches_n.is_some() {
+                    match db.fetch_until_error(&cursor, rows_wanted, &lob_into) {
+                        (rows, Ok(())) => Ok(rows),
+                        (mut rows, Err(e)) => {
+                            if let (true, Some(k)) = (current_of, &key) {
+                                take_rowids(&mut self.session.current_rows, k, &mut rows);
+                            }
+                            return stopped_at(back, rows, e, &text);
+                        }
+                    }
                 } else {
                     db.fetch(&cursor, rows_wanted, &lob_into)
                 };
-                let current_of = declared.is_some_and(|c| c.current_of);
                 fetched.map(|mut rows| {
-                    if current_of {
-                        let k = key.clone().expect("it is a cursor");
-                        match rows.first_mut().and_then(Vec::pop) {
-                            Some(Cell::Value(Value::Text(rowid))) => self.session.current_rows.insert(k, rowid),
-                            // The ROWID as CHAR data, which is ASCII (SQL Language Reference 23, "ROWID Pseudocolumn").
-                            Some(Cell::Value(Value::Chars(c))) if c.ascii().is_some() => self.session.current_rows.insert(k, String::from_utf8_lossy(&c.0).into_owned()),
-                            _ => self.session.current_rows.remove(&k),
-                        };
+                    if let (true, Some(k)) = (current_of, &key) {
+                        take_rowids(&mut self.session.current_rows, k, &mut rows);
                     }
                     // The number of the row, for SQLERRD(3).
                     let at = position.and_then(|at| i32::try_from(at).ok());
@@ -1121,7 +1180,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         open.nationals = Some((nationals, raws));
                     }
                 }
-                defined.and_then(|()| db.fetch(&cursor, rows_wanted, &[])).map(|rows| {
+                let fetched = match defined {
+                    Ok(()) if fetches_tables => match db.fetch_until_error(&cursor, rows_wanted, &[]) {
+                        (rows, Ok(())) => Ok(rows),
+                        (rows, Err(e)) => return stopped_at(back, rows, e, &text),
+                    },
+                    Ok(()) => db.fetch(&cursor, rows_wanted, &[]),
+                    Err(e) => Err(e),
+                };
+                fetched.map(|rows| {
                     let code = if fetches_tables && rows.len() < rows_wanted { nothing_found } else { 0 };
                     Answer::of_database(Some(rows), Vec::new(), Ending { code, ..Ending::default() })
                 })
@@ -1149,6 +1216,27 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let host = self.ansi_typed(o, entry.kind, host, d.is_little);
             let (code, length) = self.ansi_external(o, &what, &host.occurrence(1), entry)?;
             out.push(sent_kind(code, length, &what)?);
+        }
+        Ok(out)
+    }
+
+    /// For each item of the INTO descriptor `d` of RETURNING, whose REF DATA is a host variable (`Executing::returning_into`), what it
+    /// gets, as INTO of a static RETURNING has it.
+    fn ansi_returned(&self, o: OracleOptions, d: &AnsiDescriptor<M::Place>) -> Done<Vec<Returning>> {
+        let key = self.ansi_key(d)?;
+        let Some(area) = self.session.descriptors.get(&key) else { return wrong(format!("the descriptor {} is not allocated", key.1)) };
+        let mut out = Vec::new();
+        for (i, entry) in area.items.iter().enumerate() {
+            let what = format!("the DATA of VALUE {} of the descriptor {}", i + 1, key.1);
+            let Some(AnsiData::Value(host, _) | AnsiData::Ref(host)) = &entry.data else { return Err(ansi_not_set(&what)) };
+            let host = self.ansi_typed(o, entry.kind, host, d.is_little);
+            let (code, _) = self.ansi_external(o, &what, &host.occurrence(1), entry)?;
+            out.push(match code {
+                15 | 23 | 24 | 95 => Returning::Raw,
+                _ if self.is_number(&host) => Returning::Number,
+                _ if self.is_national(&host) => Returning::National,
+                _ => Returning::Text,
+            });
         }
         Ok(out)
     }
@@ -1365,6 +1453,12 @@ impl InText<'_> {
         self.db.nationals(cursor, nationals, raws).map_err(|f| self.failed(f, None))
     }
 
+    /// Has the database parse a text ([`Database::parse`]).
+    fn parse(&mut self, text: &str) -> Answered<()> {
+        let sent = self.chars(text)?;
+        self.db.parse(&sent).map_err(|f| self.failed(f, Some(text)))
+    }
+
     /// The columns, each with its name as it is shown (its bytes stay in [`Described::name`]).
     fn describe(&mut self, text: &str) -> Answered<Vec<(String, Described)>> {
         let sent = self.chars(text)?;
@@ -1378,6 +1472,11 @@ impl InText<'_> {
 
     fn fetch(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> Answered<Vec<Vec<Cell>>> {
         self.db.fetch(cursor, n, into).map_err(|f| self.failed(f, None))
+    }
+
+    fn fetch_until_error(&mut self, cursor: &str, n: usize, into: &[Option<LobInto>]) -> (Vec<Vec<Cell>>, Answered<()>) {
+        let (rows, done) = self.db.fetch_until_error(cursor, n, into);
+        (rows, done.map_err(|f| self.failed(f, None)))
     }
 
     fn close(&mut self, cursor: &str) -> Answered<()> {
@@ -1496,6 +1595,39 @@ fn finish(back: Back, answered: Answered<Answer>, text: &str) -> Done<Answer> {
             Ok(Answer::of_database(None, Vec::new(), ending))
         }
     }
+}
+
+/// The ROWID which a FETCH of a cursor of CURRENT OF gets behind the columns, also as CHAR data, which is ASCII (SQL Language
+/// Reference 23, "ROWID Pseudocolumn").
+fn rowid_of(cell: Cell) -> Option<String> {
+    match cell {
+        Cell::Value(Value::Text(rowid)) => Some(rowid),
+        Cell::Value(Value::Chars(c)) if c.ascii().is_some() => Some(String::from_utf8_lossy(&c.0).into_owned()),
+        _ => None,
+    }
+}
+
+/// Takes the ROWID behind the columns, which is none of them, from each row of a FETCH of a cursor of CURRENT OF, and keeps that of the
+/// last: CURRENT OF is "the latest row returned by a FETCH" (Pro*COBOL Programmer's Guide 10.2, 7-13). Without a row there is none.
+fn take_rowids(current_rows: &mut HashMap<(usize, String), String>, cursor: &(usize, String), rows: &mut [Vec<Cell>]) {
+    current_rows.remove(cursor);
+    for row in rows {
+        match row.pop().and_then(rowid_of) {
+            Some(rowid) => current_rows.insert(cursor.clone(), rowid),
+            None => current_rows.remove(cursor),
+        };
+    }
+}
+
+/// FETCH or SELECT INTO with host tables which an error stopped after `rows`: "An error is detected while processing a
+/// row" is one of the cases in which "fewer rows are returned", and SQLERRD(3) has the rows returned (Pro*COBOL
+/// Programmer's Guide 10.2, 7-6; 8-9: "the number of rows processed successfully"). For FETCH `Executing` adds those of
+/// the fetches before.
+fn stopped_at(back: Back, rows: Vec<Vec<Cell>>, e: Failed, text: &str) -> Done<Answer> {
+    let mut answer = finish(back, Err(e), text)?;
+    answer.ending.rows = i32::try_from(rows.len()).ok();
+    answer.rows = Some(rows.into());
+    Ok(answer)
 }
 
 /// The point USQ051 of behaviour no manual settles: what becomes of a value which a block of PL/SQL
@@ -1633,6 +1765,11 @@ fn usq068_after(db: &mut InText<'_>, levels: &[(String, String)], text: &str) ->
     ))
 }
 
+/// The host variables which a block of the interpreter of PL/SQL left without a defined value (UPL002), by the place of each bind variable.
+fn undefined_hosts<P>(db: &mut InText<'_>, place: impl Fn(usize) -> Option<usize>, hosts: &[&Host<P>]) -> Vec<String> {
+    db.db.undefined_binds().into_iter().filter_map(|k| place(k).map(|i| hosts[i].name.clone())).collect()
+}
+
 /// The host table of `kind` whose elements have the binds `column`, for a block of PL/SQL.
 fn table_of(kind: TableKind, column: &[Bind]) -> Bound {
     Bound::Table { kind, elements: column.iter().map(|b| b.value.clone()).collect(), declared: column.first().map_or(0, |b| b.declared) }
@@ -1682,6 +1819,127 @@ fn raw_kept(reads: &[bool], k: usize, before: &Bind, after: &Bind) -> bool {
     after.kind == BindKind::Raw && bytes(after) == bytes(before) && reads.get(k) == Some(&true)
 }
 
+/// Whether the host variable of the bind variable `k` takes the value which that came back with. USING may give one host variable for more
+/// than one place-holder of a block of dynamic SQL ("each appearance must correspond to a host variable", Pro*COBOL Programmer's Guide
+/// 10.2, 9-22; `USING :INTTAB, :II, :INTTAB`, 6-14). "Output (column) values are assigned to output host variables" (9-22): a place-holder
+/// which the block only reads (`reads`, of [`raw_reads`]) gives none. Where one is left, or all have one value, the host variable takes
+/// it. Else no page says which one it keeps, and `Err` has the place-holder which the point USQ125 takes: the last one in the text of those
+/// which the block surely gives a value (`gives`) or which came back with another one than was sent. `sent`: the bind variable `j` as it
+/// was sent, where it is of the host variable of `k`.
+fn one_value<'b>(k: usize, given: &[Bind], sent: impl Fn(usize) -> Option<&'b Bind>, gives: &[Gives], reads: &[bool]) -> Result<bool, usize> {
+    let all = (0..given.len()).filter_map(|j| sent(j).map(|before| (j, before)));
+    let own: Vec<(usize, &Bind)> = all.filter(|&(j, _)| reads.get(j) != Some(&true)).collect();
+    // The block only reads each of them.
+    let Some(&(first, _)) = own.first() else { return Ok(true) };
+    if own.iter().all(|&(j, _)| same_value(&given[first], &given[j])) {
+        return Ok(own.iter().any(|&(j, _)| j == k));
+    }
+    let written = |&&(j, before): &&(usize, &Bind)| gives.get(j) == Some(&Gives::Surely) || !same_value(before, &given[j]);
+    Err(own.iter().rev().find(written).map_or(first, |&(j, _)| j))
+}
+
+/// Whether the host variable `host` of the bind variable `k` takes the value which that came back with ([`one_value`]). Where its
+/// place-holders came back with different ones, it is the point USQ125: refused, or the value of one of them, asked once for the
+/// host variable.
+#[allow(clippy::too_many_arguments)]
+fn is_taken<'b>(k: usize, given: &[Bind], sent: impl Fn(usize) -> Option<&'b Bind>, gives: &[Gives], reads: &[bool], levels: &[(String, String)], host: &str, text: &str) -> Done<bool> {
+    let last = match one_value(k, given, &sent, gives, reads) {
+        Ok(taken) => return Ok(taken),
+        Err(last) => last,
+    };
+    if (0..k).all(|j| sent(j).is_none()) {
+        decided(decide_at("USQ125", levels), two_values(host, text))?;
+    }
+    Ok(k == last)
+}
+
+/// Whether the text of a block tells that it gives the host variable of the bind variable `k` a value at another place-holder before `k` too
+/// (the point USQ125). `hosts`: the host variable of each bind variable.
+fn given_before(gives: &[Gives], hosts: &[&str], k: usize) -> bool {
+    let surely = |j: usize| gives.get(j) == Some(&Gives::Surely);
+    surely(k) && (0..k).any(|j| surely(j) && hosts[j].eq_ignore_ascii_case(hosts[k]))
+}
+
+/// Before a block of dynamic SQL (or CALL) `t` runs: refuses, by the point USQ125, one whose text gives a host variable of USING a value at two
+/// place-holders ([`given_before`]), so that the database does nothing. Where the policy accepts the point, [`is_taken`] takes a value after the block.
+fn refuse_two_places(t: &str, hosts: &[&str], levels: &[(String, String)], text: &str) -> Done<()> {
+    let gives = gives(t);
+    let Some(k) = (0..hosts.len()).find(|&k| given_before(&gives, hosts, k)) else { return Ok(()) };
+    match decide_at("USQ125", levels) {
+        Ok(Decision::Accept { .. }) => Ok(()),
+        refused => decided(refused, two_places(hosts[k], text)),
+    }
+}
+
+/// Whether two values of the same host variable are one: numbers by what they are, those of a CHAR without the blanks at their end,
+/// which it has or not. Those of the others count, as the length field of a VARCHAR tells them.
+fn same_value(a: &Bind, b: &Bind) -> bool {
+    let of = |b: &Bind| b.value.as_ref().map(|v| v.0.as_slice()).filter(|v| !v.is_empty()).map(<[u8]>::to_vec);
+    match (of(a), of(b)) {
+        (Some(x), Some(y)) if a.kind == BindKind::Number => {
+            let number = |v: &[u8]| std::str::from_utf8(v).ok().and_then(super::database::oracle_number);
+            x == y || matches!((number(&x), number(&y)), (Some(x), Some(y)) if x.compare(y).is_eq())
+        }
+        (Some(x), Some(y)) if !matches!(a.kind, BindKind::Char(_)) => x == y,
+        (Some(x), Some(y)) => {
+            let end = |v: &[u8]| v.iter().rposition(|c| *c != b' ').map_or(0, |i| i + 1);
+            x[..end(&x)] == y[..end(&y)]
+        }
+        (None, None) => true,
+        _ => false,
+    }
+}
+
+/// The refusal of [`refuse_two_places`], before the block.
+fn two_places(host: &str, text: &str) -> String {
+    format!("not supported: the block gives {host} a value at more than one place-holder, as USING has it for each of them (Pro*COBOL Programmer's Guide 10.2, 9-22), and no page says which value it keeps: give each of them its own host variable; the block was not executed: {text}")
+}
+
+/// The refusal of [`is_taken`], after the block. "Oracle9i rolls back changes automatically if your program terminates abnormally" (10.2, 3-14).
+fn two_values(host: &str, text: &str) -> String {
+    format!("not supported: the block gave {host} two values, as USING has it for more than one place-holder (Pro*COBOL Programmer's Guide 10.2, 9-22), and no page says which one it keeps: give each of them its own host variable; the block was executed: what it committed stays in the database, and its other changes are rolled back, as the program ends here without COMMIT: {text}")
+}
+
+/// Why the place-holders `names` of the statement `prepared`, one for each appearance, and the host variables `hosts` of USING are not one for
+/// one (the point USQ123); `text`: the statement which has USING. Where a place-holder appears more than once and USING has one host variable
+/// for each name, what to write: the same one again, but where the block gives, or may give, it a value at two appearances ([`gives`]), as
+/// one host variable cannot keep both (USQ125).
+pub(super) fn not_one_for_one(prepared: &str, names: &[String], hosts: &[&str], text: &str) -> String {
+    let mut distinct: Vec<&String> = Vec::new();
+    for n in names {
+        if !distinct.contains(&n) {
+            distinct.push(n);
+        }
+    }
+    let count = |n: &String| names.iter().filter(|m| *m == n).count();
+    let again: Vec<&String> = distinct.iter().copied().filter(|n| count(n) > 1).collect();
+    if again.is_empty() || distinct.len() != hosts.len() {
+        return format!("not supported: bind variables which are not one for one with the host variables of USING, for which the manual does not tell what happens (Pro*COBOL Programmer's Guide 10.2, 9-11): {text}");
+    }
+    let is_block = is_plsql_block(prepared) || words(prepared).first().is_some_and(|w| w == "CALL");
+    let gives = match bound_dynamic(prepared) {
+        Ok((t, _)) if is_block => gives(&t),
+        _ => Vec::new(),
+    };
+    let given = |n: &String| names.iter().zip(&gives).filter(|(m, g)| *m == n && **g != Gives::Not).count();
+    let several: Vec<String> = again.iter().filter(|n| given(n) > 1).map(|n| format!(":{n}")).collect();
+    let write = match several.is_empty() {
+        true => {
+            let using: Vec<&str> = names.iter().map(|n| hosts[distinct.iter().position(|d| *d == n).expect("it is one of them")]).collect();
+            format!("write USING {}", using.join(", "))
+        }
+        false => format!(
+            "give a host variable for each appearance, and a different one for each to which the block gives, or as an argument of a call may give, a value, as for {}",
+            several.join(", ")
+        ),
+    };
+    format!(
+        "not supported: the place-holder {}, and each appearance must correspond to a host variable of USING, which has {} (Pro*COBOL Programmer's Guide 10.2, 9-11, 9-22): {write}; no page says what happens otherwise: {text}",
+        again.iter().map(|n| format!(":{n} appears {} times", count(n))).collect::<Vec<_>>().join(", "),
+        hosts.len()
+    )
+}
+
 /// Whether `b` is a VARRAW or LONG VARRAW whose length field is less than the most of its data (`declared`).
 /// Its value is two hexadecimal characters for each byte.
 fn short_raw(b: &Bind) -> bool {
@@ -1695,20 +1953,22 @@ fn scalars(given: &[Bound]) -> Vec<Option<&Bind>> {
 
 /// For each bind variable of the block of PL/SQL (or CALL) `t`, whether the block only reads it: by its
 /// text ([`gives`]), and for a short VARRAW ([`short_raw`]) which is an argument of a call by its
-/// parameter, IN or not. No text tells that, so the database is asked before the block runs: it compiles,
+/// parameter, IN or not; so too for one whose host variable USING gives for another place-holder which may get
+/// a value ([`one_value`]; `hosts`: the host variable of each, nothing for a static block). No text tells that, so the database is asked before the block runs: it compiles,
 /// and does not execute, the block with an expression in the place of the bind variable
 /// ([`compiled_only`]). Where it does not compile, or cannot be asked (a host table or a cursor variable
 /// in the block, the interpreter of PL/SQL), the variable counts as one which gets a value, and the rest
 /// of its data is the point USQ078 after the block (T0526).
-fn raw_reads(db: &mut InText<'_>, t: &str, given: &[Option<&Bind>]) -> Vec<bool> {
+fn raw_reads(db: &mut InText<'_>, t: &str, given: &[Option<&Bind>], hosts: &[&str]) -> Vec<bool> {
     let gives = gives(t);
+    let again = |k: usize| hosts.get(k).is_some_and(|host| (0..hosts.len()).any(|j| j != k && hosts[j].eq_ignore_ascii_case(host) && gives.get(j).is_some_and(|g| *g != Gives::Not)));
     let kinds: Option<Vec<BindKind>> = given.iter().map(|b| b.map(|b| b.kind)).collect();
     given
         .iter()
         .enumerate()
         .map(|(k, b)| match gives.get(k) {
             Some(Gives::Not) => true,
-            Some(Gives::Perhaps) if b.is_some_and(short_raw) => {
+            Some(Gives::Perhaps) if b.is_some_and(short_raw) || again(k) => {
                 let asked = kinds.as_ref().and_then(|kinds| compiled_only(t, kinds, k));
                 asked.is_some_and(|asked| db.execute(&asked, &mut []).is_ok())
             }
@@ -1718,7 +1978,7 @@ fn raw_reads(db: &mut InText<'_>, t: &str, given: &[Option<&Bind>]) -> Vec<bool>
 }
 
 /// A block of PL/SQL which has the database compile, but not execute, the block of PL/SQL (or CALL) `t`
-/// with bind variables of `kinds`, the one `k` (from 0) as the expression HEXTORAW('00') and the others as
+/// with bind variables of `kinds`, the one `k` (from 0) as an expression of its type and the others as
 /// local variables. The actual parameter of OUT and IN OUT "must be a variable" (PL/SQL Language Reference
 /// 19, Table 8-2), PLS-00363, so that it compiles only where `t` just reads `k`. DBMS_SQL.PARSE parses a
 /// statement, and runs only DDL statements (PL/SQL Packages and Types Reference 19, GUID-9723D6EA). `None`
@@ -1753,7 +2013,21 @@ fn compiled_only(t: &str, kinds: &[BindKind], k: usize) -> Option<String> {
             }
         }
     };
-    let body = with_binds(&body, |i| if i == k + 1 { "HEXTORAW('00')".to_string() } else { format!("COBALTITE_B{i}") });
+    // No literal where another overloaded subprogram could take it (PL/SQL Language Reference 19, "Overloaded Subprograms").
+    let expression = match kinds[k] {
+        BindKind::Number => "TO_NUMBER('0')",
+        BindKind::Text => "TO_CHAR(0)",
+        BindKind::Char(_) => "'0'",
+        BindKind::National => "TO_NCHAR(0)",
+        BindKind::Date => "SYSDATE",
+        BindKind::Boolean => "TRUE",
+        BindKind::Raw => "HEXTORAW('00')",
+        BindKind::Locator(LobType::Blob) => "EMPTY_BLOB()",
+        BindKind::Locator(LobType::Clob) => "EMPTY_CLOB()",
+        BindKind::Locator(LobType::Nclob) => "TO_NCLOB('0')",
+        BindKind::Locator(LobType::Bfile) => "BFILENAME('0', '0')",
+    };
+    let body = with_binds(&body, |i| if i == k + 1 { expression.to_string() } else { format!("COBALTITE_B{i}") });
     let declare = if declared.is_empty() { "" } else { "DECLARE " };
     let quoted = format!("{declare}{declared}BEGIN {body}\nEND;").replace('\'', "''");
     (quoted.len() <= 32767).then(|| {
@@ -2142,14 +2416,33 @@ fn item_name_at(host: &str, n: u64) -> ItemName {
 /// scalar, and for a host table an item for each element which its PL/SQL table has after the
 /// block, as `"EMP-NAME(1)"`. A host table of the block which is not bound to a parameter keeps
 /// its elements, as none comes back. `columns`: what each host variable sent, for [`raw_kept`].
-fn table_sets<P>(back: Back, reads: &[bool], places: &[Option<usize>], columns: &[Vec<Bind>], given: &[Bound], hosts: &[&Host<P>]) -> Done<Vec<(ItemName, Option<Value>)>> {
+#[allow(clippy::too_many_arguments)]
+fn table_sets<P>(back: Back, t: &str, levels: &[(String, String)], reads: &[bool], places: &[Option<usize>], columns: &[Vec<Bind>], given: &[Bound], hosts: &[&Host<P>], text: &str) -> Done<Vec<(ItemName, Option<Value>)>> {
     let mut sets = Vec::new();
+    // What the element `n` (from 0) of the bind variable `j` was sent as and came back as, where it is of the host variable `i`.
+    let one = |i: usize, j: usize, n: usize| -> Option<(&Bind, Bind)> {
+        let at = places[j].filter(|&at| hosts[at].name.eq_ignore_ascii_case(&hosts[i].name))?;
+        let before = columns[at].get(n)?;
+        match &given[j] {
+            Bound::Cursor(_) => None,
+            Bound::One(b) => (n == 0).then(|| (before, b.clone())),
+            Bound::Table { elements, .. } => Some((before, Bind { value: elements.get(n)?.clone(), ..before.clone() })),
+        }
+    };
+    let gives = gives(t);
+    let taken = |i: usize, k: usize, n: usize| -> Done<bool> {
+        let all: Vec<Option<(&Bind, Bind)>> = (0..places.len()).map(|j| one(i, j, n)).collect();
+        let Some((_, own)) = &all[k] else { return Ok(true) };
+        let after: Vec<Bind> = all.iter().map(|b| b.as_ref().map_or_else(|| own.clone(), |(_, a)| a.clone())).collect();
+        is_taken(k, &after, |j| all[j].as_ref().map(|(b, _)| *b), &gives, reads, levels, &hosts[i].name, text)
+    };
     for (k, (p, b)) in places.iter().zip(given).enumerate() {
         let Some(i) = p else { continue };
         let host = hosts[*i].name.as_str();
         match b {
             // The database keeps it, as the cursor of its name.
             Bound::Cursor(_) => {}
+            Bound::One(_) if !taken(*i, k, 0)? => {}
             Bound::One(b) if raw_kept(reads, k, &columns[*i][0], b) => {}
             Bound::One(b) => {
                 let value = match &b.value {
@@ -2166,7 +2459,7 @@ fn table_sets<P>(back: Back, reads: &[bool], places: &[Option<usize>], columns: 
                 };
                 for (j, e) in elements.iter().enumerate() {
                     let after = Bind { value: e.clone(), kind, declared: 0 };
-                    if columns[*i].get(j).is_some_and(|before| raw_kept(reads, k, before, &after)) {
+                    if !taken(*i, k, j)? || columns[*i].get(j).is_some_and(|before| raw_kept(reads, k, before, &after)) {
                         continue;
                     }
                     let value = match e {
@@ -2179,6 +2472,46 @@ fn table_sets<P>(back: Back, reads: &[bool], places: &[Option<usize>], columns: 
         }
     }
     Ok(sets)
+}
+
+/// INSERT, UPDATE or DELETE with RETURNING ... INTO, whose text ends with the bind variables of INTO, one for each of `returning`:
+/// the row which it returned, and how it ended.
+#[allow(clippy::too_many_arguments)]
+fn returned_row(db: &mut InText<'_>, t: &str, binds: &[Bind], returning: &[Returning], first: &str, nothing_found: i32, mode: Option<Mode>, text: &str) -> Done<Answer> {
+    let back = db.back();
+    let (count, rows) = match db.returning(t, binds, returning) {
+        Ok(r) => r,
+        Err(Failed::Database { code, message, offset }) => {
+            let ending = back.ending(code, message, offset);
+            return Ok(Answer::of_database(None, Vec::new(), ending));
+        }
+        Err(Failed::Refused(why)) => return wrong(format!("{why}: {text}")),
+    };
+    let ending = changed(first, count, nothing_found, mode).ending;
+    match rows.as_slice() {
+        [] if ending.code != 0 => Ok(Answer::of_database(None, Vec::new(), ending)),
+        [one] => {
+            let mut row = Vec::new();
+            for (v, r) in one.iter().zip(returning) {
+                row.push(match (v, r) {
+                    (None, _) => Cell::Null,
+                    (Some(v), Returning::Number) => Cell::Value(back.value(v, BindKind::Number).or_else(wrong)?),
+                    (Some(v), Returning::Text) => Cell::Value(back.value(v, BindKind::Text).or_else(wrong)?),
+                    (Some(v), Returning::National) => Cell::Value(back.value(v, BindKind::National).or_else(wrong)?),
+                    (Some(v), Returning::Boolean) => Cell::Boolean(v.ascii().is_some_and(|t| t.eq_ignore_ascii_case("TRUE"))),
+                    (Some(v), Returning::Raw) => Cell::Value(Value::Bytes(v.0.clone())),
+                    (Some(_), Returning::Lob(..)) => Cell::Value(Value::Text(String::new())),
+                });
+            }
+            Ok(Answer::of_database(Some(vec![row]), Vec::new(), ending))
+        }
+        // No row without NOT FOUND: only MERGE does that (Oracle Database Free 23ai,
+        // docs/unspecified-behaviour.md, USQ013 retired), whose RETURNING the grammar
+        // does not take; UPDATE and DELETE of no row end with NOT FOUND above.
+        [] => wrong(format!("RETURNING returned no row and the statement did not end with NOT FOUND, which only MERGE does, whose RETURNING Cobaltite does not take: a defect of Cobaltite: {text}")),
+        // The server returns them all, ODPI-C with no error: see `RETURNING_ROWS`.
+        _ => wrong(format!("{RETURNING_ROWS}: {text}")),
+    }
 }
 
 /// How what the database gives back is taken (T0271 S2b). With a connection in the character set
@@ -2296,8 +2629,14 @@ pub(super) fn of_one_table(query: &str) -> Result<(), String> {
     }
 }
 
+/// Whether CURRENT OF `name` is of the cursor which goes by `key`: "only the first 31 characters are significant" (Pro*COBOL
+/// Programmer's Guide 10.2, 5-9), as the name in the text of the statement is whole.
+pub(super) fn is_cursor(key: &str, name: &str) -> bool {
+    key.eq_ignore_ascii_case(name) || key.chars().count() == 31 && key.eq_ignore_ascii_case(&name.chars().take(31).collect::<String>())
+}
+
 /// Where `CURRENT OF name` is in a text, and the name.
-fn current_of(text: &str) -> Option<(usize, usize, String)> {
+pub(super) fn current_of(text: &str) -> Option<(usize, usize, String)> {
     let (words, _) = words_at(text);
     words.windows(3).find(|w| w[0].2 == "CURRENT" && w[1].2 == "OF").map(|w| (w[0].0, w[2].1, w[2].2.clone()))
 }
@@ -2355,6 +2694,23 @@ fn connect_at(text: &str) -> Option<Named> {
 mod tests {
     use super::*;
 
+    /// The ROWID behind the columns goes from each row of a FETCH, and CURRENT OF is "the latest row returned by a FETCH statement"
+    /// (Pro*COBOL Programmer's Guide 10.2, 7-13); a FETCH of no row leaves none (5-12). At a database, also in Java:
+    /// `current_of_after_a_fetch_of_host_tables_7_13`.
+    #[test]
+    fn the_row_of_current_of_is_the_last_of_a_fetch_7_13() {
+        let text = |t: &str| Cell::Value(Value::Text(t.into()));
+        let (cursor, other) = ((0, "C1".to_string()), (0, "C2".to_string()));
+        let mut current = HashMap::from([(cursor.clone(), "AAA0".to_string()), (other.clone(), "BBB0".to_string())]);
+        let mut rows = vec![vec![text("1"), text("AAA1")], vec![text("2"), text("AAA2")], vec![text("3"), text("AAA3")]];
+        take_rowids(&mut current, &cursor, &mut rows);
+        assert!(rows.iter().all(|r| r.len() == 1), "a ROWID is left behind the columns");
+        assert_eq!(current.get(&cursor).map(String::as_str), Some("AAA3"));
+        take_rowids(&mut current, &cursor, &mut []);
+        assert_eq!(current.get(&cursor), None);
+        assert_eq!(current.get(&other).map(String::as_str), Some("BBB0"));
+    }
+
     /// Which bind variables of a block of PL/SQL it may give a value (`given_values`), for USQ051
     /// with NLS_LANG in another character set than the database (Pro*COBOL Programmer's Guide 19c,
     /// 6.1.3.2 GUID-EDB24807; T0387): `:=`, INTO, OUT and the arguments of a call may; an
@@ -2382,6 +2738,105 @@ mod tests {
         assert_eq!(compiled_only("CALL P(:1)", &[BindKind::Raw], 0), asked("BEGIN P(HEXTORAW(''00''));\nEND;"));
         assert_eq!(compiled_only(&format!("BEGIN P(:1); /* {} */ END;", "x".repeat(32767)), &[BindKind::Raw], 0), None);
         assert_eq!(gives("BEGIN P(:A); :B := F(:C); G(UPPER(:D)); END;"), [Gives::Perhaps, Gives::Surely, Gives::Perhaps, Gives::Not]);
+    }
+
+    /// One host variable of USING for more than one place-holder of a block (Pro*COBOL Programmer's Guide 10.2, 9-22, 6-14): it takes the value
+    /// of the one which the block does not only read, or of all where they have one; no page says which of two (USQ125).
+    #[test]
+    fn one_host_variable_for_two_place_holders_usq125_9_22() {
+        let bind = |kind: BindKind, v: &str| Bind { value: (!v.is_empty()).then(|| Chars::from(v)), kind, declared: 0 };
+        // `reads`: what the database told of arguments of a call, beside what the text tells.
+        let both = |text: &str, kind: BindKind, sent: &str, after: [&str; 2], reads: [bool; 2]| {
+            let sent = bind(kind, sent);
+            let after = after.map(|v| bind(kind, v));
+            let gives = gives(text);
+            let reads = [0, 1].map(|k| reads[k] || gives[k] == Gives::Not);
+            [0, 1].map(|k| one_value(k, &after, |_| Some(&sent), &gives, &reads))
+        };
+        let number = |text: &str, after: [&str; 2]| both(text, BindKind::Number, "5", after, [false, false]);
+        let twice = "BEGIN :1 := 5; :2 := 7; END;";
+        // The first one is written with the value which was sent.
+        assert_eq!(number(twice, ["5", "7"]), [Err(1), Err(1)]);
+        assert_eq!(number("BEGIN :1 := 7; :2 := 5; END;", ["7", "5"]), [Err(1), Err(1)]);
+        assert_eq!(number(twice, ["7", "7.0"]), [Ok(true), Ok(true)]);
+        assert_eq!(number(twice, ["5", ""]), [Err(1), Err(1)]);
+        // One is only read: the other one has the value.
+        assert_eq!(number("BEGIN :1 := 40 + :2; END;", ["45", "5"]), [Ok(true), Ok(false)]);
+        assert_eq!(number("BEGIN IF :1 = 5 THEN :2 := 6; END IF; END;", ["5", "6"]), [Ok(false), Ok(true)]);
+        assert_eq!(number("BEGIN :1 := 0 + :2; END;", ["5", "5"]), [Ok(true), Ok(false)]);
+        assert_eq!(number("BEGIN INSERT INTO T VALUES (:1, :2); END;", ["5", "5"]), [Ok(true), Ok(true)]);
+        // Arguments of a call: IN and OUT, as the database tells; where it does not, no page says which value.
+        let call = |after: [&str; 2], reads: [bool; 2]| both("BEGIN P(:1, :2); END;", BindKind::Number, "5", after, reads);
+        assert_eq!(call(["5", "6"], [true, false]), [Ok(false), Ok(true)]);
+        assert_eq!(call(["6", "5"], [false, true]), [Ok(true), Ok(false)]);
+        assert_eq!(call(["6", "5"], [false, false]), [Err(0), Err(0)]);
+        assert_eq!(call(["5", "5"], [false, false]), [Ok(true), Ok(true)]);
+        // The blanks at the end count but for a CHAR.
+        assert_eq!(both(twice, BindKind::Char(5), "A", ["B", "B    "], [false, false]), [Ok(true), Ok(true)]);
+        assert_eq!(both(twice, BindKind::Text, "A", ["B", "B "], [false, false]), [Err(1), Err(1)]);
+        // Another host variable has nothing to do with it.
+        let (a, b, after) = (bind(BindKind::Number, "5"), bind(BindKind::Number, "6"), [bind(BindKind::Number, "1"), bind(BindKind::Number, "2")]);
+        assert_eq!(one_value(0, &after, |j| (j == 0).then_some(&a), &gives(twice), &[false, false]), Ok(true));
+        assert_eq!(one_value(1, &after, |j| (j == 1).then_some(&b), &gives(twice), &[false, false]), Ok(true));
+        // Refused by default, with what happened to the changes of the block; taken once with `unguaranteed`.
+        let sent = bind(BindKind::Number, "5");
+        let given = [bind(BindKind::Number, "6"), bind(BindKind::Number, "7")];
+        let levels = |level: &str| [("USQ125".to_string(), level.to_string())];
+        let taken = |k: usize, level: &str| is_taken(k, &given, |_| Some(&sent), &gives("BEGIN P(:1, :2); END;"), &[false, false], &levels(level), ":A", "EXECUTE S1 USING :A, :A");
+        for level in ["refuse", "measured"] {
+            assert!(taken(0, level).is_err());
+        }
+        assert!(two_values(":A", "T").contains("the block was executed: what it committed stays in the database, and its other changes are rolled back"));
+        assert!(matches!((taken(0, "unguaranteed"), taken(1, "unguaranteed")), (Ok(false), Ok(true))));
+        // Two which the text gives a value are refused before the block; a call and a place-holder which is only read are not.
+        let before = |text: &str, hosts: [&str; 2], level: &str| refuse_two_places(text, &hosts, &levels(level), "T").is_ok();
+        for level in ["refuse", "measured"] {
+            assert!(!before(twice, [":A", ":a"], level));
+            assert!(!before("BEGIN SELECT A, B INTO :1, :2 FROM T; END;", [":A", ":A"], level));
+        }
+        assert!(before(twice, [":A", ":A"], "unguaranteed"));
+        assert!(before(twice, [":A", ":B"], "refuse"));
+        for text in ["BEGIN :1 := :2 + 1; END;", "BEGIN P(:1, :2); END;", "BEGIN P(:1); :2 := 1; END;"] {
+            assert!(before(text, [":A", ":A"], "refuse"), "{text}");
+        }
+        assert!(two_places(":A", "T").contains("the block was not executed"));
+    }
+
+    /// The question whether a parameter takes an expression, for a bind variable of each type (PL/SQL Language Reference 19, Table 8-2).
+    #[test]
+    fn asked_for_each_type_table_8_2() {
+        let of = |kind: BindKind| compiled_only("BEGIN P(:1); END;", &[kind], 0).unwrap();
+        for (kind, expression) in [
+            (BindKind::Number, "TO_NUMBER(''0'')"),
+            (BindKind::Text, "TO_CHAR(0)"),
+            (BindKind::Char(3), "''0''"),
+            (BindKind::National, "TO_NCHAR(0)"),
+            (BindKind::Date, "SYSDATE"),
+            (BindKind::Boolean, "TRUE"),
+            (BindKind::Locator(LobType::Clob), "EMPTY_CLOB()"),
+        ] {
+            assert!(of(kind).contains(&format!("BEGIN P({expression}); END;")), "{}", of(kind));
+        }
+    }
+
+    /// What the refusal of another number of host variables says where a place-holder appears more than once (Pro*COBOL Programmer's Guide
+    /// 10.2, 9-11, 9-22; USQ123).
+    #[test]
+    fn a_place_holder_which_appears_twice_9_22() {
+        let of = |prepared: &str, names: &[&str], hosts: &[&str]| not_one_for_one(prepared, &names.iter().map(|n| n.to_string()).collect::<Vec<_>>(), hosts, "T");
+        // One appearance gets a value: the same host variable again.
+        let one = of("BEGIN :P := :P + 1; END;", &["P", "P"], &[":X"]);
+        assert!(one.contains("the place-holder :P appears 2 times") && one.contains("9-22") && one.contains("write USING :X, :X; no page"), "{one}");
+        let two = of("DELETE FROM T WHERE :P = :Q OR :P = :Q OR :P = 1", &["P", "Q", "P", "Q", "P"], &[":A", ":B"]);
+        assert!(two.contains("the place-holder :P appears 3 times, :Q appears 2 times") && two.contains("write USING :A, :B, :A, :B, :A;"), "{two}");
+        // Two appearances get one, or may: different ones.
+        for prepared in ["BEGIN :P := 1; :P := 2; END;", "BEGIN F(:P, :P); END;"] {
+            let several = of(prepared, &["P", "P"], &[":X"]);
+            assert!(!several.contains("write USING") && several.contains("a different one for each to which the block gives, or as an argument of a call may give, a value, as for :P;"), "{several}");
+        }
+        for (names, hosts) in [(&["P", "Q"][..], &[":A"][..]), (&["P", "P", "Q"], &[":A"]), (&["P"], &[":A", ":B"]), (&["P", "P"], &[":A", ":B", ":C"])] {
+            assert!(of("BEGIN NULL; END;", names, hosts).starts_with("not supported: bind variables which are not one for one with the host variables of USING"));
+        }
     }
 
     #[test]

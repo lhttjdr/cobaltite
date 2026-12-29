@@ -93,6 +93,8 @@ const FAILED: Status = *b"30";
 /// [MF] The extended file status 9/042, whose second byte is that number: "Attempt to write on broken pipe", a record for a
 /// process which was not created properly or has ended (HRERRHRERR18; 042 of fhscod, Server Express 2.0).
 pub const BROKEN_PIPE: Status = [b'9', 42];
+/// [MF] The extended file status 9/041 of an OPEN: "Corrupt index file" (RT041, emfsta of Server Express 4.0 SP2; fhscod of Object COBOL 4.1).
+pub const BROKEN_INDEX: Status = [b'9', 41];
 /// [MF] The extended file status 9/065 of an OPEN: another one has the file (BKFHFHSHAFS012), see [`crate::one_path`].
 pub const FILE_LOCKED: Status = [b'9', 65];
 /// [MF] The extended file status 9/068 of a READ, REWRITE or DELETE: another file has locked the record (BKFHFHSHAFS012), see
@@ -103,9 +105,16 @@ pub const RECORD_LOCKED: Status = [b'9', 68];
 /// Visual COBOL 2.3 Update 2 to 11.0; hfq1742952287070 of 12.0). 34 and 24 are for boundaries defined outside (HRFLRHFSTA01).
 pub const DISK_FULL: Status = [b'9', 7];
 
+/// [MF] Whether a WRITE with this status leaves the record area as it is: "the contents of the record area are unaffected"
+/// at an invalid key and at an attempt to write beyond the boundaries of the file (HRLHLHPDFC0E),
+/// which is 34 for a sequential file. That it does not after the others, such as 48 and 9/007, is our reading: no page names them.
+pub fn leaves_record_area(status: Status) -> bool {
+    status[0] == b'2' || status == *b"34"
+}
+
 /// Whether it is an extended file status, whose second byte is a number.
 fn is_extended(status: Status) -> bool {
-    matches!(status, BROKEN_PIPE | FILE_LOCKED | RECORD_LOCKED | DISK_FULL)
+    matches!(status, BROKEN_PIPE | BROKEN_INDEX | FILE_LOCKED | RECORD_LOCKED | DISK_FULL)
 }
 
 /// A status as FILE STATUS has it, in the characters of the run; the number of an extended one is no character.
@@ -383,6 +392,9 @@ pub struct FileRules {
     /// The status codes are those of Micro Focus, with extended ones: a full disk is [`DISK_FULL`].
     #[serde(default)]
     pub has_micro_focus_statuses: bool,
+    /// [MF] What does not fit into a record is dropped, when it is read and by DISPLAY: the files of INDD and OUTDD in Object COBOL 4.1.
+    #[serde(default)]
+    pub cuts_longer: bool,
     /// With LINAGE each record is a whole line, also with AFTER ADVANCING.
     pub pages_have_whole_lines: bool,
     /// The pages of reports are only empty lines, and nothing for the printer.
@@ -1240,7 +1252,7 @@ impl SequentialFile {
             Stream::Lines(r) | Stream::Reader(r) | Stream::TwoWay(r) if self.rules.lines_of_micro_focus && self.organization == Organization::Lines => {
                 let Ok(start) = r.stream_position() else { return FAILED };
                 let Some(windows) = self.rules.windows else { return NO_PLATFORM };
-                return match line_of_micro_focus(r, record, length, windows) {
+                return match line_of_micro_focus(r, record, length, windows, self.rules.cuts_longer) {
                     Ok(None) => {
                         open.at_end = true;
                         AT_END
@@ -1685,9 +1697,9 @@ fn on_disk(record: &[u8]) -> Vec<u8> {
 /// How Micro Focus reads a line with its run-time switch N on: the NUL before a control
 /// character is taken away, and a tab without one becomes spaces up to the next column after
 /// a multiple of 8. Spaces fill the rest of the record. Gives the length of the line on disk,
-/// without its end; or what is not known, which is a line longer than the record, and any other
+/// without its end; or what is not known, which is a line longer than the record, but for `cuts_longer`, and any other
 /// control character without a NUL.
-fn line_of_micro_focus(r: &mut BufReader<Handle>, record: &mut [u8], length: &mut usize, windows: bool) -> io::Result<Option<Result<usize, Status>>> {
+fn line_of_micro_focus(r: &mut BufReader<Handle>, record: &mut [u8], length: &mut usize, windows: bool, cuts_longer: bool) -> io::Result<Option<Result<usize, Status>>> {
     let (mut n, mut on_disk) = (0, 0);
     let mut put = |b: u8, n: &mut usize| match record.get_mut(*n) {
         Some(at) => {
@@ -1695,6 +1707,7 @@ fn line_of_micro_focus(r: &mut BufReader<Handle>, record: &mut [u8], length: &mu
             *n += 1;
             Ok(())
         }
+        None if cuts_longer => Ok(()),
         None => Err(LONGER_LINE),
     };
     let Some(mut b) = next_byte(r)? else { return Ok(None) };
@@ -2664,8 +2677,8 @@ mod tests {
             assert_eq!(V::of(Some(v)), V::ReservedCobdata, "{v}");
         }
         for v in [V::EveryElement, V::ReservedCobdata] {
-            assert_eq!(v.procedures(true), &[Procedure::EVERY]);
-            assert_eq!(v.procedures(false), &[Procedure::EVERY]);
+            assert_eq!(procedures(v, true), &[Procedure::EVERY]);
+            assert_eq!(procedures(v, false), &[Procedure::EVERY]);
         }
         let env = |more: &'static [(&'static str, &'static str)]| move |name: &str| more.iter().find(|(n, _)| *n == name).map(|(_, v)| (*v).into());
         let there = |p: &std::path::Path| matches!(p.to_str(), Some("/b/f" | "c:\\b\\f" | "f"));
@@ -3020,6 +3033,9 @@ mod tests {
         assert_eq!((status_bytes(BROKEN_PIPE), status_text(BROKEN_PIPE)), ([b'9', 0x2A], "9/042".to_string()));
         assert_eq!((status_bytes(FILE_LOCKED), status_text(FILE_LOCKED)), ([b'9', 0x41], "9/065".to_string()));
         assert_eq!((status_bytes(RECORD_LOCKED), status_text(RECORD_LOCKED)), ([b'9', 0x44], "9/068".to_string()));
+        // Which of them leave the record area as it is, so that FDCLEAR does not clear it (HRLHLHPDFC0E).
+        assert_eq!([*b"21", *b"22", *b"24", *b"34"].map(leaves_record_area), [true; 4]);
+        assert_eq!([OK, *b"02", FAILED, *b"44", *b"48", DISK_FULL, RECORD_LOCKED].map(leaves_record_area), [false; 7]);
         assert_eq!((status_bytes(DISK_FULL), status_text(DISK_FULL)), ([b'9', 7], "9/007".to_string()));
         assert_eq!((status_bytes(OK), status_text(*b"35")), (*b"00", "35".to_string()));
     }
@@ -3674,7 +3690,7 @@ fn listed_path(
             return refused(format!(
                 "which is opened OUTPUT and is in {there}, not in the first of the paths {paths}: {OUTPUT_OF_LISTS}, and the \
                  version is {}",
-                version.told()
+                told(version)
             ));
         }
         return Ok(there.into());
@@ -4249,7 +4265,7 @@ fn micro_focus_mapped_path(
 ) -> Result<Mapped, Unlocated> {
     let by = |separator| {
         // The products of a level are for Windows or for UNIX: those of the platform whose separator this is.
-        let procedures = version.procedures(separator == '\\');
+        let procedures = procedures(version, separator == '\\');
         let mut mapped = Vec::new();
         for procedure in procedures {
             mapped.push((*procedure, mapped_by(name, separator, external, *procedure, found)?));
@@ -4264,7 +4280,7 @@ fn micro_focus_mapped_path(
                 first.told(),
                 elsewhere.shown(),
                 other.told(),
-                version.told()
+                told(version)
             ))),
         }
     };
@@ -4288,120 +4304,41 @@ fn micro_focus_mapped_path(
     }
 }
 
-/// Which procedure of filename mapping a version of Micro Focus has, by the pages of that version. They differ in
-/// three ways:
-///
-/// - Every element of the name is mapped ("This procedure is then repeated for the next element in the filename":
-///   fhname of Server Express 4.0 SP2, 5.0 and 5.1 WrapPack 2, of Net Express 5.0 and 5.1 WrapPack 1, and
-///   BKFHFHNAMEU002 of Enterprise Developer 3.0 to 11.0), or only the first (fhname of Server Express 1.0 and 2.0,
-///   of Net Express 3.0, 3.1 and 4.0, and the Japanese one of Server Express 2.2, which those of 4.0, 5.0 and 5.1 copy).
-/// - `DD_` as well as `dd_` (mgfile of Server Express 4.0 SP2, BKFHFHNAMEU002), or only `dd_` (each fhname).
-/// - `.` written `_` in the name of the variable ("you must replace the "." with the underscore character": fhname
-///   of Server Express 1.0 and 2.0, and 2.3 of Object COBOL 4.1); not in those of Net Express, nor from Server
-///   Express 4.0 SP2 on.
-///
-/// Object COBOL 4.1 has a procedure of its own (2.3 of fhname). A version whose pages do not tell which it has gets
-/// all that it can have, and a name is refused where they give different files.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum MappingVersion {
-    /// Every element, with `dd_` and `DD_`: the last version, level 13 on, Server Express 4.0 SP2 and 5.0, Net
-    /// Express 5.0 and 5.1. Levels 16 to 18 too (Enterprise Developer and Visual COBOL 2.1 to 2.3 Update 2): the
-    /// same procedure is on ファイル名マッピング (BKFHFHNAMEU002 of Visual COBOL 2.3 Update 2, and `BKFHFHNAME` of
-    /// Enterprise Developer 2.1 to 2.3 Update 1, for Windows); `DD_` is named for Windows (HRENRHENVV01 of 2.1 to 2.3
-    /// Update 2), and its order after `dd_` is that of mgfile of Server Express 4.0 SP2.
-    #[default]
-    EveryElement,
-    /// [`MappingVersion::EveryElement`], but COBDATA is "システムで使用するために予約されています" on Windows (HRENRHENVV01
-    /// of 2.1 to 2.2 Update 2), see [`reserved_cobdata`]: Enterprise Developer 2.1, 2.2, 2.2 Update 1 and 2.2 Update 2,
-    /// and levels 16 to 18 without a product (18 is 2.2 Update 2 or 2.3).
-    ReservedCobdata,
-    /// Net Express 3.0, 3.1 and 4.0: the first element, `dd_`.
-    NetExpress,
-    /// Server Express 2.0 and 2.2: the first element, `dd_`, `.` written `_`.
-    ServerExpress,
-    /// Level 11 without its product: Net Express 3.0 and 3.1 on Windows, Server Express 2.0 and 2.2 on UNIX.
-    Level11,
-    /// Level 12 without its product: Net Express 4.0 and 5.0 and 5.1 on Windows, Server Express 4.0 SP1, 4.0 SP2
-    /// and 5.0 on UNIX.
-    Level12,
-    /// Server Express 4.0 SP1, whose page is on no mirror: that of 2.2 or that of 4.0 SP2.
-    ServerExpress40Sp1,
-    /// Object COBOL 4.1, level 10 (2.3 of fhname).
-    ObjectCobol,
-    /// COBOL 3.2, level 10: its own procedure (ch 11, p. 51 of the System Reference Vol 1, B2433-90044, Issue 2 April
-    /// 1994), see `cobol32_path`.
-    Cobol32,
-    /// Level 10 without its product: COBOL 3.2 or Object COBOL 4.1, refused where the two give different files.
-    Level10,
-    /// Levels 1 to 9, whose pages are not here: any of them.
-    Older,
+pub use cobaltite_rules::run_time_files::MappingVersion;
+
+/// The procedures which a version can have, on Windows or on UNIX.
+fn procedures(version: MappingVersion, windows: bool) -> &'static [Procedure] {
+    use Procedure as P;
+    const EVERY: &[Procedure] = &[P::EVERY];
+    const NET: &[Procedure] = &[P::FIRST, P::FIRST_UPPER];
+    const SERVER: &[Procedure] = &[P::PERIODS, P::PERIODS_UPPER];
+    const NET_12: &[Procedure] = &[P::FIRST, P::FIRST_UPPER, P::EVERY];
+    const SERVER_12: &[Procedure] = &[P::PERIODS, P::PERIODS_UPPER, P::EVERY];
+    const OLDER: &[Procedure] = &[P::FIRST, P::FIRST_UPPER, P::PERIODS, P::PERIODS_UPPER, P::EVERY, P::OBJECT_COBOL];
+    match (version, windows) {
+        (MappingVersion::EveryElement | MappingVersion::ReservedCobdata, _) => EVERY,
+        (MappingVersion::NetExpress, _) | (MappingVersion::Level11, true) => NET,
+        (MappingVersion::ServerExpress, _) | (MappingVersion::Level11, false) => SERVER,
+        (MappingVersion::Level12, true) => NET_12,
+        (MappingVersion::Level12, false) | (MappingVersion::ServerExpress40Sp1, _) => SERVER_12,
+        (MappingVersion::ObjectCobol, _) => &[P::OBJECT_COBOL],
+        // Never asked: `micro_focus_path_on` takes these aside, as the procedure of 3.2 is not one of an element.
+        (MappingVersion::Cobol32 | MappingVersion::Level10, _) => unreachable!("the mapping of COBOL 3.2 is not a procedure of elements"),
+        (MappingVersion::Older, _) => OLDER,
+    }
 }
 
-impl MappingVersion {
-    /// That of `MF:<version>`: `version` is a level, as `LEVEL-12`, or a product, as `NE-4.0`; none is the last.
-    pub fn of(version: Option<&str>) -> MappingVersion {
-        let Some(version) = version else { return MappingVersion::EveryElement };
-        match version.to_ascii_uppercase().as_str() {
-            "OC-4.1" => MappingVersion::ObjectCobol,
-            "COBOL-3.2" => MappingVersion::Cobol32,
-            "NE-3.0" | "NE-3.1" | "NE-4.0" => MappingVersion::NetExpress,
-            "SX-2.0" | "SX-2.2" => MappingVersion::ServerExpress,
-            "SX-4.0-SP1" => MappingVersion::ServerExpress40Sp1,
-            "SX-4.0-SP2" | "NE-5.0" | "SX-5.0" | "NE-5.1" => MappingVersion::EveryElement,
-            "VC-2.3" | "VC-2.3-U1" | "VC-2.3-U2" => MappingVersion::EveryElement,
-            _ => match cobaltite_rules::micro_focus_level(version) {
-                Some(1..=9) => MappingVersion::Older,
-                Some(10) => MappingVersion::Level10,
-                Some(11) => MappingVersion::Level11,
-                Some(12) => MappingVersion::Level12,
-                Some(16..=18) => MappingVersion::ReservedCobdata,
-                _ => MappingVersion::EveryElement,
-            },
+/// Why a version does not tell which procedure it has.
+fn told(version: MappingVersion) -> &'static str {
+    match version {
+        MappingVersion::Level11 => "level 11, Net Express 3.0 and 3.1 or Server Express 2.0 and 2.2 (name the product, as MF:NE-3.1)",
+        MappingVersion::Level12 => {
+            "level 12, Net Express 4.0, which maps only the first element, or Server Express 4.0 SP2, 5.0 and Net \
+             Express 5.0, 5.1, which map every one (name the product, as MF:NE-4.0)"
         }
-    }
-
-    /// Whether the pages of the version tell that OPEN looks at the other files of the same run unit: the Sharing Mode of Net
-    /// Express 3.0 and Server Express 1.0 on (lrcpro; HRLHLHCPRO01U019). COBOL 3.2 and Object COBOL 4.1 do not look at them
-    /// on UNIX (`same_proc_excl_detection`, FALSE by default), and of older levels no page is here. See
-    /// [`crate::one_path`].
-    pub fn looks_at_one_path(self) -> bool {
-        !matches!(self, MappingVersion::ObjectCobol | MappingVersion::Cobol32 | MappingVersion::Level10 | MappingVersion::Older)
-    }
-
-    /// The procedures which it can have, on Windows or on UNIX.
-    fn procedures(self, windows: bool) -> &'static [Procedure] {
-        use Procedure as P;
-        const EVERY: &[Procedure] = &[P::EVERY];
-        const NET: &[Procedure] = &[P::FIRST, P::FIRST_UPPER];
-        const SERVER: &[Procedure] = &[P::PERIODS, P::PERIODS_UPPER];
-        const NET_12: &[Procedure] = &[P::FIRST, P::FIRST_UPPER, P::EVERY];
-        const SERVER_12: &[Procedure] = &[P::PERIODS, P::PERIODS_UPPER, P::EVERY];
-        const OLDER: &[Procedure] = &[P::FIRST, P::FIRST_UPPER, P::PERIODS, P::PERIODS_UPPER, P::EVERY, P::OBJECT_COBOL];
-        match (self, windows) {
-            (MappingVersion::EveryElement | MappingVersion::ReservedCobdata, _) => EVERY,
-            (MappingVersion::NetExpress, _) | (MappingVersion::Level11, true) => NET,
-            (MappingVersion::ServerExpress, _) | (MappingVersion::Level11, false) => SERVER,
-            (MappingVersion::Level12, true) => NET_12,
-            (MappingVersion::Level12, false) | (MappingVersion::ServerExpress40Sp1, _) => SERVER_12,
-            (MappingVersion::ObjectCobol, _) => &[P::OBJECT_COBOL],
-            // Never asked: `micro_focus_path_on` takes these aside, as the procedure of 3.2 is not one of an element.
-            (MappingVersion::Cobol32 | MappingVersion::Level10, _) => unreachable!("the mapping of COBOL 3.2 is not a procedure of elements"),
-            (MappingVersion::Older, _) => OLDER,
-        }
-    }
-
-    /// Why it does not tell which procedure it has.
-    fn told(self) -> &'static str {
-        match self {
-            MappingVersion::Level11 => "level 11, Net Express 3.0 and 3.1 or Server Express 2.0 and 2.2 (name the product, as MF:NE-3.1)",
-            MappingVersion::Level12 => {
-                "level 12, Net Express 4.0, which maps only the first element, or Server Express 4.0 SP2, 5.0 and Net \
-                 Express 5.0, 5.1, which map every one (name the product, as MF:NE-4.0)"
-            }
-            MappingVersion::ServerExpress40Sp1 => "Server Express 4.0 SP1, whose File Handling is on no mirror",
-            MappingVersion::Older => "a level before 10, whose File Handling is not here",
-            _ => "the File Handling of the version",
-        }
+        MappingVersion::ServerExpress40Sp1 => "Server Express 4.0 SP1, whose File Handling is on no mirror",
+        MappingVersion::Older => "a level before 10, whose File Handling is not here",
+        _ => "the File Handling of the version",
     }
 }
 

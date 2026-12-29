@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::of_dialect::{CommasInSubscripts, Concatenation};
 use cobaltite_rules::{AfterTable, ComputedSubscripts, InitializeDepending, UnboundedReceiver};
 use cobaltite_runtime::{Decimal, Figurative, Form, Kind, Repr};
 use cobaltite_semantics::{Definition, ProgramId, Target};
@@ -69,12 +70,12 @@ impl Lowerer<'_> {
                     // general rule 14; [IBM] Enterprise COBOL 6.4 Language Reference, p. 131), which is no
                     // subscript; cobc 3.2 refuses E(1,2) there. Only Micro Focus reads two subscripts, with
                     // NODPC-IN-SUBSCRIPT (HRCDRHCDIRCG), and so does a program without a dialect.
-                    let syntax = self.program.settings.rules.syntax.as_deref().map(|s| s.split(':').next().unwrap_or(s));
-                    if !matches!(syntax, None | Some("MF")) && self.program.pictures.decimal_point_is_comma && has_decimal_comma(&node) {
+                    if self.dialect().commas_in_subscripts == CommasInSubscripts::Decimal && self.program.pictures.decimal_point_is_comma && has_decimal_comma(&node) {
                         return error(&node, "not supported: a comma between digits in subscripts with DECIMAL-POINT IS COMMA, which makes them one decimal literal");
                     }
                     let subscripts = node.children_named("subscript");
                     let Some(name) = node.child_named("dataName") else { return unsupported(&node) };
+                    self.modified_member(&name, &modifier)?;
                     return Ok(Name { node: name, subscripts, modifier });
                 }
                 // [MF] Qualification format 5 with subscripts, which the analysis has resolved to
@@ -82,10 +83,16 @@ impl Lowerer<'_> {
                 // (cobaltite_semantics::high_low_names). Otherwise managed COBOL.
                 "managedExpression" => {
                     let names = cobaltite_semantics::high_low_names(&node).filter(|n| self.outcome(&n[n.len() - 1].0).is_some());
+                    // `SELF::N` and `TYPE C::N`, whose last name is resolved to data; otherwise a method or property.
+                    let names = names.or_else(|| {
+                        let is_data = |n: &Tree| matches!(self.outcome(n), Some(cobaltite_semantics::Outcome::Resolved(_)));
+                        cobaltite_semantics::member_names(&node).filter(|n| n.last().is_some_and(|(last, _)| is_data(last)))
+                    });
                     let Some(names) = names else { return unsupported(&node) };
                     let last = names[names.len() - 1].0.clone();
                     let subscripts = names.into_iter().flat_map(|(_, s)| s).collect();
                     let modifier = cobaltite_semantics::high_low_modifier(&node).or(modifier);
+                    self.modified_member(&last, &modifier)?;
                     return Ok(Name { node: last, subscripts, modifier });
                 }
                 // [MF] Pointer Dereferencing: the name of an item of the TYPEDEF, or for DATA the
@@ -153,6 +160,9 @@ impl Lowerer<'_> {
         let name = self.name(node)?;
         if name.modifier.is_some() {
             return unsupported(node);
+        }
+        if self.is_member(&name.node) {
+            return error(node, format!("not supported: the condition-name {} after SELF or the name of a class, which no page shows: write it without", upper(&name.node)));
         }
         let Some((_, there)) = self.around(program) else { return unsupported(node) };
         let definition = Definition::Item(there.program.conditions[condition].item);
@@ -243,7 +253,7 @@ impl Lowerer<'_> {
                 }
                 _ => (Expression::Number(Decimal::new(max as i128, 0)), 1, false),
             };
-            tables.push(Table { count, least, is_point, max, stride });
+            tables.push(Table { count, least, is_point, min: 0, max, stride });
         }
         Ok(Every { place, tables, all })
     }
@@ -405,7 +415,7 @@ impl Lowerer<'_> {
         })
     }
 
-    fn changeable(&self, node: &Rc<Tree>) -> Result<Place> {
+    pub fn changeable(&self, node: &Rc<Tree>) -> Result<Place> {
         if linage_counter(node).is_some() {
             return error(node, "only WRITE can change LINAGE-COUNTER");
         }
@@ -434,10 +444,60 @@ impl Lowerer<'_> {
 
     /// `(1:8)`
     pub fn modifier(&self, node: &Rc<Tree>) -> Result<crate::Part> {
-        let mut numbers = nodes(node).into_iter().map(|n| self.expression(&n, 0));
+        let mut numbers = nodes(node).into_iter().map(|n| self.position_in_item(&n));
         let Some(start) = numbers.next() else { return unsupported(node) };
         let may_be_empty = self.program.settings.allows_empty_parts;
         Ok(crate::Part { start: start?, length: numbers.next().transpose()?, width: 1, may_be_empty })
+    }
+
+    /// A start or length of reference modification. [MF] A result which is no integer is cut if it is in fixed point,
+    /// and rounded if it is in floating point (HRLHLHCLANU045F005). What is in floating point: a COMP-1 or COMP-2 item,
+    /// NUMVAL, NUMVAL-C, MAX, MIN, RANGE, REM and SUM whose result is no integer (HRLHLHPDF710, HRLHLHPDF711, HRLHLHPDF70T,
+    /// HRLHLHPDF70X, HRLHLHPDF718, HRLHLHPDF719, HRLHLHPDF71F), NUMVAL-F (GUID-5166B535), and the functions of UAR012.
+    fn position_in_item(&self, node: &Rc<Tree>) -> Result<Expression> {
+        if !self.rules.takes_fractional_positions || self.rules.precision == Precision::OsVs {
+            return self.expression(node, 0);
+        }
+        // Rounding it needs no digits which UAR001 leaves open.
+        let floating = match alone(node).map(|n| self.value(&n)).transpose()? {
+            Some(Value::Operand(Operand::Item(p))) if is_floating(&p) && self.rules.precision == Precision::Forty => Some(Expression::Item(p)),
+            _ => None,
+        };
+        let is_item = floating.is_some();
+        let e = match floating {
+            Some(e) => e,
+            None => self.expression(node, 0)?,
+        };
+        let mut mixed = Vec::new();
+        let is_approximate = is_item || has_approximate(&e, &mut mixed);
+        let divides = computes(&e, &[Operator::Divide, Operator::Power]);
+        if let Expression::Number(n) = &e {
+            return Ok(if n.scale <= 0 { e } else { Expression::Number(Decimal::new(n.value / 10i128.pow(n.scale as u32), 0)) });
+        }
+        if !is_approximate && !divides && decimals(&e) == 0 {
+            return Ok(e);
+        }
+        let number = |n: i128, scale: i32| Expression::Number(Decimal::new(n, scale));
+        let half = if is_approximate || matches!(&e, Expression::Function(f) if is_floating_with_decimals(f)) {
+            Some(number(5, 1))
+        } else {
+            // With one of these among others it is in floating point only if one of them gave no integer.
+            let rests = mixed.into_iter().map(|n| {
+                let whole = called(NumberFunction::IntegerPart, vec![n.clone()], Form { integer: 18, decimals: 0 });
+                called(NumberFunction::Absolute, vec![binary(Operator::Subtract, n, whole)], Form { integer: 18, decimals: 18 })
+            });
+            rests.reduce(|a, b| binary(Operator::Add, a, b)).map(|rest| {
+                let all = binary(Operator::Multiply, rest, number(10i128.pow(18), 0));
+                binary(Operator::Multiply, called(NumberFunction::Minimum, vec![number(1, 0), all], Form { integer: 18, decimals: 18 }), number(5, 1))
+            })
+        };
+        let digits = Form { integer: 18, decimals: 0 };
+        let mut whole = match half {
+            Some(half) => called(NumberFunction::Integer, vec![binary(Operator::Add, e, half)], digits),
+            None => called(NumberFunction::IntegerPart, vec![e], digits),
+        };
+        shape_arguments(&mut whole, most_digits(&self.rules));
+        Ok(whole)
     }
 
     pub fn subscripts(&self, all: &[Rc<Tree>]) -> Result<Vec<Expression>> {
@@ -563,8 +623,8 @@ impl Lowerer<'_> {
             let operand = operand?;
             operands.push((operand, p));
         }
-        let is_gnucobol = self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("GC");
-        if let Some((_, p)) = operands.iter().find(|(o, _)| is_gnucobol && matches!(o, Operand::Figurative(Figurative::Zero))) {
+        let joined = self.dialect().concatenation;
+        if let Some((_, p)) = operands.iter().find(|(o, _)| joined == Concatenation::SameCategory && matches!(o, Operand::Figurative(Figurative::Zero))) {
             return error(p, format!("{} is numeric, and a concatenation expression of GnuCOBOL joins only literals of the same category", text_of(p)));
         }
         let is_national = operands.iter().any(|(o, _)| matches!(o, Operand::National(_)));
@@ -586,7 +646,7 @@ impl Lowerer<'_> {
         }
         let characters = if is_national { value.len() / 2 } else { value.len() };
         // cobc 3.2 joins more, also with -std=mf (measured with 200).
-        if characters > 160 && self.is_micro_focus() {
+        if characters > 160 && joined == Concatenation::UpTo160 {
             return error(node, format!("the concatenation expression has {characters} characters, and it can have 160 at most"));
         }
         Ok(if is_national { Operand::National(value) } else { Operand::Text(value) })
@@ -649,6 +709,12 @@ impl Lowerer<'_> {
         Ok(Operand::Number(n, (value.unsigned_abs().to_string().len() as u32).max(n.scale as u32)))
     }
 
+    fn quote_is_apostrophe(&self, node: &Tree) -> bool {
+        let origin = self.codes_of.borrow().clone();
+        let settings = self.program.settings_at(origin.as_deref().unwrap_or(node));
+        settings.rules.run.quote_is_apostrophe.unwrap_or(self.rules.quote_is_apostrophe)
+    }
+
     /// Literals are known by their text; that of constants is all there is.
     pub fn literal_text(&self, text: &str, node: &Tree) -> Result<Operand> {
         let upper = text.to_uppercase();
@@ -662,7 +728,8 @@ impl Lowerer<'_> {
             "LOW-VALUE" | "LOW-VALUES" => {
                 return figurative(self.order.as_ref().map_or(Figurative::LowValue, |o| Figurative::Character(o.lowest())));
             }
-            "QUOTE" | "QUOTES" if self.rules.quote_is_apostrophe => return figurative(Figurative::Character(b'\'')),
+            // [MF] APOST and QUOTE count from their place on (HRCDRHCDIR19, HRCDRHCDIR5E), for a constant that of its definition.
+            "QUOTE" | "QUOTES" if self.quote_is_apostrophe(node) => return figurative(Figurative::Character(b'\'')),
             "QUOTE" | "QUOTES" => return figurative(Figurative::Quote),
             _ => {}
         }
@@ -688,8 +755,8 @@ impl Lowerer<'_> {
         // of the lietral) by expressing it as: Z"string"" (lhclan of Server Express 5.1, Net
         // Express 5.0 WS3 and 6.0), which `strlen` of C measures without the null (prenvi of
         // Server Express 2.0 and 4.0 SP2). The grammar takes it from level 11 on.
-        let is_micro_focus = self.program.settings.rules.syntax.as_deref().is_some_and(|s| s.split(':').next() == Some("MF"));
-        if let Some(quoted) = upper.strip_prefix('Z').filter(|_| is_micro_focus).and_then(|_| unquoted(&text[1..])) {
+        let has_z_and_h = self.dialect().z_and_h_literals;
+        if let Some(quoted) = upper.strip_prefix('Z').filter(|_| has_z_and_h).and_then(|_| unquoted(&text[1..])) {
             return match quoted {
                 Some(t) if !t.is_empty() => {
                     let mut bytes = self.alphanumeric_bytes_of(&t, node)?;
@@ -699,22 +766,35 @@ impl Lowerer<'_> {
                 _ => error(node, format!("not supported: the literal {text}")),
             };
         }
+        let has_c_and_o = self.dialect().c_and_o_literals;
+        // [MF] A control literal, of 12.0 (8kfo6_Dgq24rHRNIhKKfRg).
+        if let Some(quoted) = text.strip_prefix(['C', 'c']).filter(|q| has_c_and_o && q.starts_with(['"', '\''])) {
+            return match cobaltite_semantics::control_literal(quoted) {
+                Ok(t) => match cobaltite_semantics::control_literal_refused(text, &t, &self.program.settings.rules) {
+                    Some(why) => error(node, why),
+                    None => Ok(Operand::Text(self.alphanumeric_bytes_of(&t, node)?)),
+                },
+                Err(why) => error(node, format!("{text} is no control literal: {why}")),
+            };
+        }
+        // [MF] Octal only on the pages which compare managed COBOL with C# and Java; the pages on literals have none.
+        if has_c_and_o && upper.strip_prefix('O').and_then(unquoted).is_some() {
+            return error(node, cobaltite_semantics::octal_literal_refused(text, &self.program.settings.rules));
+        }
         // With ACU H"..." is the same, "a character literal" (GUID-E09B1605, "文字リテラル").
         let hex = upper.strip_prefix('X').or_else(|| upper.strip_prefix('H').filter(|_| self.program.settings.acu));
         if let Some(hex) = hex.and_then(unquoted).flatten() {
-            let digits: Option<Vec<u8>> = hex.chars().map(|c| c.to_digit(16).map(|d| d as u8)).collect();
-            return match digits {
-                Some(d) if !d.is_empty() && d.len() % 2 == 0 => {
-                    Ok(Operand::Text(d.chunks(2).map(|x| x[0] << 4 | x[1]).collect()))
-                }
-                _ => error(node, format!("{text} is not a hexadecimal literal")),
+            let odd = cobaltite_semantics::OddDigits::of(&self.program.settings);
+            return match cobaltite_semantics::hexadecimal_bytes(&hex, odd) {
+                Some(bytes) => Ok(Operand::Text(bytes)),
+                None => error(node, format!("{text} is not a hexadecimal literal")),
             };
         }
         // [MF] "hexadecimal binary values can be attributed to numeric literals by expressing
         // literals as: H"nn" ... nn can be repeated up to 8 times, but the number of hexadecimal
         // digits must be even" (HRLHLHCLANU014F002 of Visual COBOL and Enterprise Developer 3.0
         // to 11.0; lrclan of Object COBOL 4.1 to Net Express 6.0): a number, H"8AE9" is 35561.
-        if let Some(hex) = upper.strip_prefix('H').filter(|_| is_micro_focus).and_then(unquoted).flatten() {
+        if let Some(hex) = upper.strip_prefix('H').filter(|_| has_z_and_h).and_then(unquoted).flatten() {
             let even = hex.len() % 2 == 0 && (2..=16).contains(&hex.len());
             return match u64::from_str_radix(&hex, 16).ok().filter(|_| even && hex.chars().all(|c| c.is_ascii_hexdigit())) {
                 Some(n) => Ok(Operand::Number(Decimal::new(n.into(), 0), n.to_string().len() as u32)),
@@ -742,7 +822,7 @@ impl Lowerer<'_> {
                 }
                 Ok(Operand::Number(n, digits))
             }
-            None if is_micro_focus && upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start().strip_prefix('B').and_then(unquoted).is_some() => {
+            None if self.program.settings.rules.has_micro_focus_bits() && upper.strip_prefix("ALL ").unwrap_or(&upper).trim_start().strip_prefix('B').and_then(unquoted).is_some() => {
                 self.binary_literal_refused(node)
             }
             None => unsupported(node),
@@ -997,7 +1077,7 @@ impl Lowerer<'_> {
     /// Micro Focus set the same arithmetic, but no page of Micro Focus tells how it computes in floating point then
     /// (HRLHLPDF603S005), so what p. 800 of the Programming Guide of 6.4 allows is for IBM only.
     pub(crate) fn ibm_arith_extend(&self) -> bool {
-        self.rules.precision == Precision::Limited31 && self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("IBM")
+        self.rules.precision == Precision::Limited31 && self.dialect().arith_extend_in_floating_point
     }
 
     /// An operand of an arithmetic expression or statement, where a COMP-1 or COMP-2 item of Micro Focus is the point
@@ -1097,7 +1177,12 @@ impl Lowerer<'_> {
                 }
                 Ok(out)
             }
+            "bitwiseInclusiveDisjunction" => self.bitwise(node, BitOperator::Or),
+            "bitwiseExclusiveDisjunction" => self.bitwise(node, BitOperator::ExclusiveOr),
+            "bitwiseConjunction" => self.bitwise(node, BitOperator::And),
             "base" => match nodes(node).as_slice() {
+                [sign, atom] if sign.is_node_named("bNOT") => self.bitwise_not(node, atom),
+                [_, atom] if crate::bitwise::is_not(atom) => self.two_unary(node),
                 [sign, atom] if sign.is_node_named("neg") => Ok(Expression::Negate(Box::new(self.raw(atom)?))),
                 [sign, atom] if sign.is_node_named("pos") => self.raw(atom),
                 _ => unsupported(node),
@@ -1192,7 +1277,7 @@ pub(crate) fn report_counter(node: &Rc<Tree>) -> Option<Rc<Tree>> {
     }
 }
 
-fn is_all(subscript: &Rc<Tree>) -> bool {
+pub(crate) fn is_all(subscript: &Rc<Tree>) -> bool {
     upper(subscript) == "ALL"
 }
 
@@ -1295,6 +1380,71 @@ fn multiply_powers(e: &mut Expression) {
             if let Some(times) = times {
                 *e = (1..times).fold((**left).clone(), |out, _| binary(Operator::Multiply, out, (**left).clone()));
             }
+        }
+        _ => {}
+    }
+}
+
+/// The one operand which an expression has without any operator.
+fn alone(node: &Rc<Tree>) -> Option<Rc<Tree>> {
+    match node.name().unwrap_or_default() {
+        "arithmeticExpression" | "nested" | "bitwiseInclusiveDisjunction" | "bitwiseExclusiveDisjunction" | "bitwiseConjunction" | "expression" | "term" | "factor" | "base" => match nodes(node).as_slice() {
+            [n] => alone(n),
+            _ => None,
+        },
+        _ => Some(node.clone()),
+    }
+}
+
+/// [MF] Whether the result of the function is in floating point just where it is no integer.
+fn is_floating_with_decimals(f: &NumberCall) -> bool {
+    use NumberFunction::*;
+    matches!(f.function, Numval { .. } | Maximum | Minimum | Range | Remainder | Sum)
+}
+
+/// Whether a COMP-1 or COMP-2 item or a function with an approximate result is computed with. `mixed` gets each
+/// function which [`is_floating_with_decimals`].
+fn has_approximate(e: &Expression, mixed: &mut Vec<Expression>) -> bool {
+    match e {
+        Expression::Function(f) if f.function.is_approximate() => true,
+        Expression::Function(f) if is_floating_with_decimals(f) => {
+            mixed.push(e.clone());
+            // The result tells what those in its arguments gave.
+            let mut inside = Vec::new();
+            f.numbers.iter().any(|n| matches!(n, Given::One(e) if has_approximate(e, &mut inside)))
+        }
+        // What one of them gives can be one of its arguments, or come from it.
+        Expression::Function(f) => f.numbers.iter().filter(|_| f.function.is_mixed()).fold(false, |found, n| {
+            matches!(n, Given::One(e) if has_approximate(e, mixed)) || found
+        }),
+        Expression::Negate(e) => has_approximate(e, mixed),
+        Expression::Binary { left, right, .. } => {
+            let found = has_approximate(left, mixed);
+            has_approximate(right, mixed) || found
+        }
+        _ => has_floating(e),
+    }
+}
+
+/// `function` of these numbers.
+fn called(function: NumberFunction, numbers: Vec<Expression>, form: Form) -> Expression {
+    let numbers = numbers.into_iter().map(Given::One).collect();
+    Expression::Function(Box::new(NumberCall { function, text: None, numbers, texts: Vec::new(), form }))
+}
+
+/// [`shape`] for what functions which [`called`] made have as arguments.
+fn shape_arguments(e: &mut Expression, most: u32) {
+    match e {
+        Expression::Function(f) => f.numbers.iter_mut().for_each(|n| {
+            if let Given::One(e) = n {
+                shape_arguments(e, most);
+                shape(e, 0, most);
+            }
+        }),
+        Expression::Negate(e) => shape_arguments(e, most),
+        Expression::Binary { left, right, .. } => {
+            shape_arguments(left, most);
+            shape_arguments(right, most);
         }
         _ => {}
     }

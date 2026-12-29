@@ -32,13 +32,15 @@ pub(crate) struct Operators {
     in_normal_order: bool,
     /// `**`, `B-AND`, `B-OR` and `B-XOR` are operators: the rule `types.constant-powers-and-bits`.
     has_powers_and_bits: bool,
+    /// What `LENGTH OF X"0"` counts.
+    odd: OddDigits,
 }
 
 impl Operators {
     pub fn of(settings: &cobaltite_rules::options::Settings, in_normal_order: bool) -> Operators {
         let rules = &settings.rules;
         let has_powers_and_bits = rules.constant_powers_and_bits == Some(true) && !settings.acu;
-        Operators { logic: rules.constant_logic, in_normal_order, has_powers_and_bits }
+        Operators { logic: rules.constant_logic, in_normal_order, has_powers_and_bits, odd: OddDigits::of(settings) }
     }
 
     fn has(&self, word: &str) -> bool {
@@ -314,7 +316,7 @@ impl Evaluation<'_> {
             return match (is_name, figurative) {
                 (true, _) => (self.length)(&text.to_uppercase()),
                 (false, true) => Some(1),
-                (false, false) => length(text),
+                (false, false) => length(text, self.operators.odd),
             }
             .map(Number::plain);
         }
@@ -335,7 +337,7 @@ fn integer(text: &str) -> Option<i64> {
 
 /// LENGTH OF a literal: the bytes of characters, or the digits of a number
 /// without its sign and point.
-fn length(text: &str) -> Option<i64> {
+fn length(text: &str, odd: OddDigits) -> Option<i64> {
     let quote = text.chars().next()?;
     if matches!(quote, '"' | '\'') {
         let inner = text.strip_prefix(quote)?.strip_suffix(quote)?;
@@ -343,12 +345,16 @@ fn length(text: &str) -> Option<i64> {
     }
     // [MF] Z"abc" has a null at the end (lhclan of Server Express 5.1).
     if let Some(quoted) = text.strip_prefix(['Z', 'z']).filter(|q| q.starts_with(['"', '\''])) {
-        return length(quoted).map(|n| n + 1);
+        return length(quoted, odd).map(|n| n + 1);
+    }
+    // [MF] C"a\tb" has one character for each escape sequence (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0).
+    if let Some(quoted) = text.strip_prefix(['C', 'c']).filter(|q| q.starts_with(['"', '\''])) {
+        return control_literal(quoted).ok().filter(|t| t.is_ascii()).map(|t| t.len() as i64);
     }
     if let Some(hex) = text.strip_prefix(['X', 'x']) {
         let quote = hex.chars().next().filter(|q| matches!(q, '"' | '\''))?;
         let digits = hex.strip_prefix(quote)?.strip_suffix(quote)?;
-        return (digits.len() % 2 == 0 && digits.bytes().all(|b| b.is_ascii_hexdigit())).then(|| digits.len() as i64 / 2);
+        return hexadecimal_bytes(digits, odd).map(|b| b.len() as i64);
     }
     let number = text.trim_start_matches(['+', '-']);
     let digits = number.bytes().filter(u8::is_ascii_digit).count();
@@ -361,7 +367,7 @@ fn length(text: &str) -> Option<i64> {
 /// or of one whose size varies, is not worked out.
 pub(crate) fn after_layout(p: &mut Program) {
     let compiled = date_compiled(&p.settings);
-    let is_micro_focus = cobaltite_rules::options::is_micro_focus(&p.settings.rules) && !p.settings.acu;
+    let has_lengths = p.settings.rules.dialect().level_78_lengths_and_dates && !p.settings.acu;
     // Those which are offsets in a record whose place is not known: they have no value, but those
     // after them may, as `NEXT - START OF R`.
     let mut relative: Vec<Option<Number>> = vec![None; p.constants.len()];
@@ -415,7 +421,7 @@ pub(crate) fn after_layout(p: &mut Program) {
             Some(Number { record: None, n }) => p.constants[i].value = n.to_string(),
             v => {
                 relative[i] = v;
-                p.constants[i].unknown = unknown.filter(|_| is_micro_focus);
+                p.constants[i].unknown = unknown.filter(|_| has_lengths);
             }
         }
     }
@@ -479,15 +485,25 @@ pub(crate) fn refuse_in_data(p: &mut Program) {
 }
 
 /// `text` without its string literals, with the letters before them (`"W1"`, `'L1'`, `X"5731"`, `N"..."`): spaces
-/// instead, so that a literal which looks like a name is not taken for it.
+/// instead, so that a literal which looks like a name is not taken for it. In a control literal, `C"\"W1\""`, a backslash
+/// and the character after it do not end it, as where the line is split (`starts_control_literal` of
+/// cobaltite-core/src/sources/separation.rs; 8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0).
 fn without_literals(text: &str) -> String {
+    let is_of_word = |c: char| c.is_alphanumeric() || c == '-' || c == '_';
     let mut out = String::new();
     let mut quote = None;
-    for c in text.chars() {
+    let mut is_control = false;
+    let mut characters = text.chars();
+    while let Some(c) = characters.next() {
         match quote {
+            Some(_) if is_control && c == '\\' => {
+                characters.next();
+            }
             Some(q) if c == q => quote = None,
             Some(_) => {}
             None if c == '"' || c == '\'' => {
+                let word = out.trim_end_matches(is_of_word).len();
+                is_control = out[word..].eq_ignore_ascii_case("C");
                 while out.ends_with(|l: char| l.is_ascii_alphabetic()) {
                     out.pop();
                 }
@@ -553,7 +569,7 @@ fn entries_in(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
 /// of that time, so that a build or a test can fix it. `None` for ACU and the other dialects, RM/COBOL among them,
 /// whose manuals were not read for it: the constant is then not worked out.
 pub(crate) fn date_compiled(settings: &cobaltite_rules::options::Settings) -> Option<i64> {
-    if !cobaltite_rules::options::is_micro_focus(&settings.rules) || settings.acu {
+    if !settings.rules.dialect().level_78_lengths_and_dates || settings.acu {
         return None;
     }
     compile_date().ok()
@@ -579,7 +595,7 @@ pub fn compile_date() -> Result<i64, String> {
 /// [MF] A refusal where a level 78 constant has DATE-COMPILED (HRLHLHPDF40R) and SOURCE_DATE_EPOCH is not a number, see
 /// [`compile_date`]: the constant has no value then.
 pub(crate) fn refuse_wrong_date(p: &mut Program) {
-    if date_compiled(&p.settings).is_some() || !cobaltite_rules::options::is_micro_focus(&p.settings.rules) || p.settings.acu {
+    if date_compiled(&p.settings).is_some() || !p.settings.rules.dialect().level_78_lengths_and_dates || p.settings.acu {
         return;
     }
     let Err(why) = compile_date() else { return };

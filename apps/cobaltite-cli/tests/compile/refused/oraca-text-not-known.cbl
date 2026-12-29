@@ -3,8 +3,8 @@
       * Pro*COBOL with ORACA=YES: with X'8790' and X'81E0', the two
       * codes of U+2252 in Shift_JIS, in one statement, the bytes
       * which ORASTXTC holds are not known (Pro*COBOL Programmer's
-      * Guide 19, 8.4.5.8, 8-22). run marks it not known; a compiled
-      * program, which cannot, stops at the statement, as it reads it.
+      * Guide 19, 8.4.5.8, 8-22). The program goes on
+      * after it and ends where it looks at the field.
        DATA DIVISION.
        WORKING-STORAGE SECTION.
        01 SQLCA.
@@ -38,5 +38,6 @@
            MOVE 3 TO ORASTXTF.
            DISPLAY "STARTED".
            EXEC SQL INSERT INTO T VALUES ('áêÅ‡') END-EXEC.
+           DISPLAY "SENT".
            DISPLAY ORASTXTC.
            STOP RUN.

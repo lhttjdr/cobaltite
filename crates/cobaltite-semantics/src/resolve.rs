@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::of_dialect::Colons;
 
 use crate::assigned::Part;
 use crate::syntax::*;
@@ -96,11 +97,12 @@ pub(crate) fn references(model: &mut Model, options: &Options) {
         let written = items.iter().enumerate().filter(|(_, x)| x.copy_of.is_none());
         let entries = written.map(|(i, x)| (Rc::as_ptr(&x.node), i)).collect();
         let (references, issues, reported) = (Vec::new(), Vec::new(), HashSet::new());
-        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, clash: false, entries, in_type: None, provided: None, procedure_names: model.programs[id].procedures.iter().map(|p| p.name.as_str()).collect(), locals: HashSet::new(), visible: HashSet::new(), references, issues, reported, dereferences: Vec::new(), codes: &options.source_bytes, written: None, in_other_codes: false };
+        let mut r = Resolver { model, id, rules: &model.programs[id].settings.rules, cics, dli, hirdb, pro_cobol: options.pro_cobol, declared: declared.as_deref(), in_host_name: false, clash: false, entries, in_type: None, provided: None, procedure_names: model.programs[id].procedures.iter().map(|p| p.name.as_str()).collect(), locals: HashSet::new(), visible: HashSet::new(), references, issues, reported, dereferences: Vec::new(), unknown_dereferences: Vec::new(), codes: &options.source_bytes, written: None, in_other_codes: false };
         r.walk(&unit, Place::default());
-        let (references, issues, dereferences) = (r.references, r.issues, r.dereferences);
+        let (references, issues, dereferences, unknown) = (r.references, r.issues, r.dereferences, r.unknown_dereferences);
         let p = &mut model.programs[id];
         p.dereferences.extend(dereferences);
+        p.unknown_dereferences.extend(unknown);
         for old in &mut p.references {
             if let Outcome::Resolved(t @ Target { program: usize::MAX, .. }) = &mut old.outcome {
                 t.program = id;
@@ -161,6 +163,7 @@ struct Resolver<'a> {
     issues: Vec<Issue>,
     /// [MF] What stands for the storage at the address in a pointer.
     dereferences: Vec<Dereference>,
+    unknown_dereferences: Vec<UnknownDereference>,
     /// Undefined names are reported once.
     reported: HashSet<(String, bool)>,
     /// The codes of the characters of the source which the encoding has more than one code for
@@ -351,6 +354,7 @@ impl Resolver<'_> {
                     continue;
                 }
                 "managedExpression" if self.high_low(&c, place) => continue,
+                "managedExpression" if self.member_of_own(&c, place) => continue,
                 // [MF] DATA AT pointer, name AT pointer, pointer AS typedef :: name, pointer :: DATA.
                 "pointerDereference" => {
                     self.pointer_dereference(&c, place);
@@ -382,7 +386,7 @@ impl Resolver<'_> {
                 // If it is not known whether it can be an item, it can.
                 "name" if is("assignToClause") => {
                     let qualifiers = qualifier_after(node, &c).map(|q| q.children_named("dataName").to_vec()).unwrap_or_default();
-                    let can_be_item = self.model.programs[self.id].rules_of_assigned(&c).assign_to_items != Some(false) || self.has_dynamic_item(node);
+                    let can_be_item = self.model.programs[self.id].rules_of_assigned(&c).assign_to_items != Some(false) || has_dynamic(node);
                     if can_be_item && (!qualifiers.is_empty() || !self.candidates(&name_of(&c), &[]).is_empty()) {
                         self.data(&c, &qualifiers, None);
                     }
@@ -403,10 +407,11 @@ impl Resolver<'_> {
         }
     }
 
-    /// `%377`, with `-fhp-octal-literals` of cobc 3.2.
+    /// `%377`, with `-fhp-octal-literals` of cobc 3.2; `o"52"` of Micro Focus (UDT064).
     fn octal_literal(&mut self, node: &Rc<Tree>) {
         let text = text_of(node);
         let told = match (self.rules.hp_octal_literals, octal_literal(&text)) {
+            _ if !text.starts_with('%') => (Certainty::Unsure, octal_literal_refused(&text, self.rules)),
             (Some(true), Some(_)) => return,
             (Some(true), None) => (Certainty::Sure, format!("{text} is no octal literal, which has up to 22 digits from 0 to 7")),
             (Some(false), _) => (Certainty::Sure, format!("{text} is an octal literal of HP COBOL, which needs -fhp-octal-literals")),
@@ -436,7 +441,7 @@ impl Resolver<'_> {
         }
         // [Fujitsu] `::` is only the in-line method invocation, of an object, a class or an enum
         // (12.3.4.2, p. 572 of NetCOBOL V12.2): never a qualification, so it is not read as one.
-        if !pointer && self.rules.syntax.as_deref().is_some_and(|s| s.split(':').next() == Some("FUJITSU")) {
+        if !pointer && self.rules.dialect().colons == Colons::InLineMethods {
             let text = format!(
                 "not supported: {}, an in-line method invocation (12.3.4.2, p. 572 of NetCOBOL V12.2), as what is before :: is no object reference",
                 text_of(node)
@@ -454,8 +459,9 @@ impl Resolver<'_> {
         }
         self.dereference_level(node);
         let inner = &qualifiers[..qualifiers.len() - 1];
-        if let Some(record) = self.pointer_record(node, outermost, None) {
-            self.dereference_name(node, name, inner, outermost, record);
+        match self.pointer_record(node, outermost, None) {
+            Some(record) => self.dereference_name(node, name, inner, outermost, record),
+            None => self.dereference_unknown(node, outermost),
         }
         true
     }
@@ -474,7 +480,7 @@ impl Resolver<'_> {
     /// does with the marks of `pointerDereference`.
     fn dereference_level(&mut self, node: &Rc<Tree>) {
         let text = text_of(node);
-        if self.rules.level_of_micro_focus().is_some_and(|l| l < 23) {
+        if matches!(self.rules.dialect().colons, Colons::None | Colons::Names) {
             let text = format!("{text}: pointer dereferencing came with 10.0, level 23 (Cumulative Changes 12.0, p. 32)");
             self.issues.push(Issue { id: ids::DEREFERENCE_LEVEL, certainty: Certainty::Sure, text, node: node.clone() });
         }
@@ -542,7 +548,10 @@ impl Resolver<'_> {
         self.data(name, qualifiers, None);
         self.in_type = outer;
         let found = self.references.last().filter(|r| Rc::ptr_eq(&r.node, name)).map(|r| r.outcome.clone());
-        let Some(Outcome::Resolved(Target { program, definition })) = found else { return };
+        let Some(Outcome::Resolved(Target { program, definition })) = found else {
+            self.dereference_unknown(node, pointer);
+            return;
+        };
         let p = self.program();
         match definition {
             Definition::Item(i) if program == self.id && p.record_of(i) == record => {
@@ -557,8 +566,14 @@ impl Resolver<'_> {
                     name_of(pointer)
                 );
                 self.issues.push(Issue { id: ids::DEREFERENCE_NOT_IN_RECORD, certainty: Certainty::Sure, text, node: node.clone() });
+                self.dereference_unknown(node, pointer);
             }
         }
+    }
+
+    /// A dereference of which the storage is not known: an issue tells why.
+    fn dereference_unknown(&mut self, node: &Rc<Tree>, pointer: &Rc<Tree>) {
+        self.unknown_dereferences.push(UnknownDereference { node: node.clone(), pointer: pointer.clone() });
     }
 
     /// `pointerDereference`: DATA AT pointer, name AT pointer, pointer :: DATA, and pointer AS
@@ -581,11 +596,18 @@ impl Resolver<'_> {
                     text_of(node)
                 );
                 self.issues.push(Issue { id: ids::DEREFERENCE_UNTYPED_DATA, certainty: Certainty::Sure, text, node: node.clone() });
+                self.dereference_unknown(node, &pointer);
                 return;
             }
             _ => self.pointer_record(node, &pointer, coerced.as_ref()),
         };
-        let Some(record) = typed else { return };
+        let Some(record) = typed else {
+            self.dereference_unknown(node, &pointer);
+            for s in name.iter().flat_map(|q| q.children_named("subscript")) {
+                self.walk(&s, place);
+            }
+            return;
+        };
         match name {
             Some(q) => {
                 let Some(dn) = q.child_named("dataName") else { return };
@@ -690,8 +712,9 @@ impl Resolver<'_> {
         let Some(q) = first_below(operand, "qualifiedDataName").filter(|q| !q.has_child("qualifier")) else { return false };
         let Some(dn) = q.child_named("dataName") else { return false };
         self.dereference_level(operand);
-        if let Some(record) = self.pointer_record(operand, &pointer, None) {
-            self.dereference_name(operand, &dn, &[], &pointer, record);
+        match self.pointer_record(operand, &pointer, None) {
+            Some(record) => self.dereference_name(operand, &dn, &[], &pointer, record),
+            None => self.dereference_unknown(operand, &pointer),
         }
         for s in q.children_named("subscript") {
             self.walk(&s, place);
@@ -742,10 +765,9 @@ impl Resolver<'_> {
             return false;
         }
         let text = text_of(node);
-        let level = self.rules.level_of_micro_focus();
         // A reference modification alone is that of format 5 without subscripts.
         let has_subscripts = names.iter().any(|(_, s)| !s.is_empty());
-        if has_subscripts && level.is_some_and(|l| l < 23) {
+        if has_subscripts && matches!(self.rules.dialect().colons, Colons::None | Colons::Names) {
             let text = format!(
                 "{text}: qualification with :: and subscripts came with 10.0, level 23 (Qualification, MINrWe_o30Xc_kMAiR6GUg of Visual COBOL 10.0; format 5 of 9.0, GUID-CC7AE3C9, has no subscripts)"
             );
@@ -770,6 +792,213 @@ impl Resolver<'_> {
             self.walk(s, place);
         }
         true
+    }
+
+    /// [MF] `SELF::N` is the item N of the object, also where the method has an item N of its own
+    /// (`set self::"gpa" to gpa`, GUID-C5989ABA of Enterprise Developer 11.0), and `SELF::G::X` is X in
+    /// its group G. `TYPE C::N` and `C::"N"` are the STATIC item N of the class C the statement is in
+    /// ([`Self::class_around`]), or of another one of the source ([`Self::open_static_of`]). Not so for
+    /// the name of a method or property of the object, and nothing is said about a name which is none of these: it can be a member of a class this one inherits from.
+    fn member_of_own(&mut self, node: &Rc<Tree>, place: Place) -> bool {
+        let parts: Vec<Rc<Tree>> = node.children().into_iter().filter(|c| c.is_node()).collect();
+        let Some((base, members)) = parts.split_first() else { return false };
+        let words = name_of(base);
+        let is_special = base.is_node_named("identifier_format6");
+        let is_self = is_special && words == "SELF";
+        let of_class = match base.name() {
+            Some("type") => Some(words.strip_prefix("TYPE").filter(|n| n.starts_with(char::is_whitespace)).unwrap_or(&words).trim()),
+            Some("identifier_format2") => Some(words.trim()),
+            _ => None,
+        };
+        // SELFCLASS is the class of the object, whose items are not those of the object.
+        let class = if is_special && words == "SELFCLASS" { self.innermost_class() } else { of_class.and_then(|name| self.class_around(name)) };
+        let other = of_class.filter(|_| class.is_none()).and_then(|name| self.other_class(name, base.is_node_named("type")));
+        if !is_self && class.is_none() && other.is_none() {
+            return false;
+        }
+        // Up to the first which is certainly a method: with `()`, or with arguments of types.
+        let is_method = |m: &Rc<Tree>| m.has_child("typeArguments") || m.child_named("managedArguments").is_some_and(|a| !a.has_child("managedArgument"));
+        let names: Vec<Rc<Tree>> =
+            members.iter().filter(|m| m.is_node_named("memberAccess")).take_while(|m| !is_method(m)).filter_map(|m| m.child_named("memberName")).collect();
+        let texts: Vec<String> = names.iter().map(|n| name_of(n).trim_matches(['"', '\'']).to_string()).collect();
+        let Some(first) = texts.first() else { return false };
+        if other.is_none() && self.has_statements(first, class) {
+            return false;
+        }
+        let programs = &self.model.programs;
+        let of_object = |t: &Target| {
+            if is_self { !self.is_of_member(t.program) && matches!(t.definition, Definition::Item(_) | Definition::Condition(_)) } else { self.is_static(t) }
+        };
+        let candidates = |name: &str, groups: &[String]| match other {
+            Some(class) => self.open_static_of(class, name, groups),
+            None => self.candidates_where(name, groups, &of_object),
+        };
+        let found = candidates(first, &[]);
+        let (name, node, qualifiers, found) = if found.is_empty() {
+            if other.is_some() || !crate::inherited::lacks_data(&self.program().node) {
+                return false;
+            }
+            // It may be in the data which was not found, as for a name without SELF.
+            (first.clone(), names[0].clone(), Vec::new(), found)
+        } else {
+            let has_members = |t: &Target| self.item_of(*t).is_some_and(|i| matches!(programs[t.program].items[i].usage, Usage::ObjectReference | Usage::Pointer));
+            let (last, above) = texts.split_last().expect("there is one");
+            let wanted: Vec<String> = above.iter().rev().cloned().collect();
+            let below = if above.is_empty() || found.iter().any(has_members) { Vec::new() } else { candidates(last, &wanted) };
+            if below.is_empty() {
+                (first.clone(), names[0].clone(), Vec::new(), found)
+            } else {
+                (last.clone(), names[names.len() - 1].clone(), names[..names.len() - 1].iter().rev().cloned().collect::<Vec<_>>(), below)
+            }
+        };
+        let outcome = match found.as_slice() {
+            [] => Outcome::Undefined,
+            [one] => {
+                self.qualifiers(&qualifiers, *one);
+                Outcome::Resolved(*one)
+            }
+            _ => Outcome::Ambiguous(found),
+        };
+        let qualifiers = qualifiers.iter().map(|q| name_of(q)).collect();
+        self.references.push(Reference { name, qualifiers, node, outcome });
+        members.iter().for_each(|m| self.walk(m, place));
+        true
+    }
+
+    /// Whether a program is a method, a property or an iterator of a class.
+    fn is_of_member(&self, id: ProgramId) -> bool {
+        ["methodDefinition", "propertyDefinition", "iteratorDefinition"].iter().any(|n| self.model.programs[id].node.is_node_named(n))
+    }
+
+    /// Whether a method or property has the name: one of the class, in it or in its CLASS-OBJECT or FACTORY paragraph, also
+    /// where this is in its OBJECT paragraph; without a class, one of the object this is in.
+    fn has_statements(&self, name: &str, class: Option<ProgramId>) -> bool {
+        let programs = &self.model.programs;
+        let around: Vec<ProgramId> = std::iter::successors(Some(self.id), |&id| programs[id].parent).collect();
+        let is_one_of = |id: ProgramId, kinds: &[&str]| kinds.iter().any(|n| programs[id].node.is_node_named(n));
+        let of_class = ["factoryDefinition", "classObjectDefinition"];
+        let is_class_method = around.iter().any(|&id| is_one_of(id, &of_class) && !crate::class_body::is_of_class_body(&programs[id].node));
+        let is_home = |up: ProgramId| match class {
+            Some(class) => up == class || programs[up].parent == Some(class) && is_one_of(up, &of_class),
+            // From a property, which is in the class itself, also the methods of the paragraph beside it.
+            None => {
+                let is_beside = programs[up].parent.is_some_and(|c| around.contains(&c));
+                around.contains(&up) || is_beside && (crate::class_body::is_of_class_body(&programs[up].node) || !is_class_method && is_one_of(up, &["instanceDefinition"]))
+            }
+        };
+        let is_it = |(id, p): (ProgramId, &Program)| self.is_of_member(id) && p.parent.is_some_and(is_home) && is_member_called(p, name);
+        programs.iter().enumerate().any(is_it)
+    }
+
+    fn is_class(&self, id: ProgramId) -> bool {
+        ["classDefinition", "valueTypeDefinition"].iter().any(|n| self.model.programs[id].node.has_child(n))
+    }
+
+    /// The class this is in.
+    fn innermost_class(&self) -> Option<ProgramId> {
+        std::iter::successors(Some(self.id), |&id| self.model.programs[id].parent).find(|&id| self.is_class(id))
+    }
+
+    /// [MF] The class around this program which has the name, which can be named in it also if it is
+    /// not in the REPOSITORY or CLASS-CONTROL paragraph (HRLHLHCLANU911); not where an item has the name.
+    fn class_around(&self, name: &str) -> Option<ProgramId> {
+        let programs = &self.model.programs;
+        let is_class = |t: &Target| matches!(t.definition, Definition::Other(i) if programs[t.program].others[i].kind == "class");
+        let is_it = |&id: &ProgramId| self.is_class(id) && programs[id].name.trim() == name;
+        let class = std::iter::successors(Some(self.id), |&id| programs[id].parent).find(is_it);
+        class.filter(|_| self.rules.run.objects == Some(cobaltite_rules::Objects::MicroFocus) && self.candidates(name, &[]).iter().all(is_class))
+    }
+
+    /// [MF] Whether there is one of it for the class: an item with STATIC (HRLHLHCPRO01U992), or of the
+    /// part of the class before its objects, and a constant of level 78, "always implicitly static"
+    /// (GUID-AD6B1202 of Enterprise Developer 11.0).
+    fn is_static(&self, t: &Target) -> bool {
+        let p = &self.model.programs[t.program];
+        if self.is_of_member(t.program) || !p.is_object {
+            return false;
+        }
+        let Some(item) = self.item_of(*t) else { return matches!(t.definition, Definition::Constant(i) if !p.constants[i].by_directive) };
+        let says_static = p.items[p.record_of(item)].node.child_tokens().iter().any(|w| w.text().eq_ignore_ascii_case("STATIC"));
+        says_static || ["factoryDefinition", "classObjectDefinition"].iter().any(|n| p.node.is_node_named(n))
+    }
+
+    /// [MF] What `C::N` and `N OF C` stand for, with the name C of the class this is in: a member of it which
+    /// is static, `type-specifier::member-name` of GUID-CF8F85BD of Enterprise Developer 11.0.
+    fn static_of_class(&self, name: &str, wanted: &[String]) -> Vec<Target> {
+        let Some((class, groups)) = wanted.split_last() else { return Vec::new() };
+        match self.class_around(class) {
+            Some(class) if self.has_statements(name, Some(class)) => Vec::new(),
+            Some(_) => self.candidates_where(name, groups, &|t| self.is_static(t)),
+            None => self.other_class(class, false).map_or_else(Vec::new, |other| self.open_static_of(other, name, groups)),
+        }
+    }
+
+    /// [MF] The class of the source which a name stands for, if that is not one this is in: "only one class definition can
+    /// be defined in the compilation group" for a class name, which the REPOSITORY or CLASS-CONTROL paragraph declares
+    /// (HRLHLHCLANU911), or TYPE before it (`is_type`, HRLHLHCPRO01U991). `None` if these paragraphs give the name to a class
+    /// which another file has.
+    fn other_class(&self, name: &str, is_type: bool) -> Option<ProgramId> {
+        let programs = &self.model.programs;
+        let is_class = |t: &Target| matches!(t.definition, Definition::Other(i) if programs[t.program].others[i].kind == "class");
+        let declared = self.candidates(name, &[]);
+        if self.rules.run.objects != Some(cobaltite_rules::Objects::MicroFocus) || declared.is_empty() && !is_type || !declared.iter().all(is_class) {
+            return None;
+        }
+        let unit = &programs[std::iter::successors(Some(self.id), |&id| programs[id].parent).last()?].node;
+        let mut of_name = programs.iter().enumerate().filter(|(_, p)| p.parent.is_none() && p.node.has_child("classDefinition") && p.name.trim().eq_ignore_ascii_case(name));
+        let (class, p) = of_name.next()?;
+        if of_name.next().is_some() {
+            return None;
+        }
+        let is_there = crate::inherited::file_of(unit, name).is_none_or(|file| p.node.child_named("classDefinition").is_some_and(|c| crate::inherited::is_class_of_file(&c, &file)));
+        let literal = |n: &Rc<Tree>| first_below(n, "literal").map(|l| name_of(&l).trim_matches(['"', '\'']).to_string());
+        let named = all_below(unit, "classSpecifier").iter().find(|c| first_below(c, "className").is_some_and(|n| name_of(&n) == name)).and_then(literal);
+        let own = first_below(&p.node, "classIdParagraph").as_ref().and_then(literal);
+        let is_named = named.is_none_or(|n| own.map_or_else(|| n == name, |o| o == n));
+        (is_there && is_named).then_some(class)
+    }
+
+    /// [MF] The STATIC data of another class which this can use: with PUBLIC, or INTERNAL, as it is in the same source; with
+    /// PROTECTED where this is in a class which inherits from that one. Without a word a field is PRIVATE (GUID-1DFADC8F of
+    /// Enterprise Developer 11.0).
+    fn open_static_of(&self, class: ProgramId, name: &str, groups: &[String]) -> Vec<Target> {
+        let programs = &self.model.programs;
+        let p = &programs[class];
+        let is_method = |(id, m): (ProgramId, &Program)| {
+            self.is_of_member(id) && std::iter::successors(m.parent, |&up| programs[up].parent).any(|up| up == class) && is_member_called(m, name)
+        };
+        if groups.is_empty() && programs.iter().enumerate().any(is_method) {
+            return Vec::new();
+        }
+        let is_open = |t: &Target| {
+            let entry = match (self.item_of(*t), t.definition) {
+                (Some(item), _) => &p.items[p.record_of(item)].node,
+                (None, Definition::Constant(i)) => &p.constants[i].node,
+                _ => return false,
+            };
+            let says = |word: &str| entry.child_tokens().iter().any(|w| w.text().eq_ignore_ascii_case(word));
+            says("PUBLIC") || says("INTERNAL") || says("PROTECTED") && self.inherits(class)
+        };
+        let all = p.names.get(name).into_iter().flatten().map(|&definition| Target { program: class, definition });
+        let all = all.filter(|t| !self.item_of(*t).is_some_and(|i| p.is_in_type(i)) && qualifies(&self.chain(*t), groups));
+        all.filter(|t| self.is_static(t) && is_open(t)).collect()
+    }
+
+    /// Whether a class this is in inherits from a class of the source, directly or through others of it.
+    fn inherits(&self, from: ProgramId) -> bool {
+        let programs = &self.model.programs;
+        let class_of = |name: &str| programs.iter().position(|p| p.parent.is_none() && p.node.has_child("classDefinition") && p.name.trim().eq_ignore_ascii_case(name));
+        let mut at = std::iter::successors(Some(self.id), |&id| programs[id].parent).last();
+        // A circle ends after as many steps as there are programs.
+        for _ in 0..programs.len() {
+            let parent = at.and_then(|id| programs[id].node.child_named("classDefinition")).and_then(|c| crate::inherited::inherits_from(&c)).and_then(|name| class_of(&name));
+            match parent {
+                Some(id) if id == from => return true,
+                Some(id) => at = Some(id),
+                None => return false,
+            }
+        }
+        false
     }
 
     /// The subscripts given up to each name of [`Self::high_low`] are at most as many as the
@@ -804,7 +1033,7 @@ impl Resolver<'_> {
     /// clause without it (HRCDRHCDIR1D).
     fn has_dynamic_item(&self, clause: &Rc<Tree>) -> bool {
         self.rules.run.variable_contents == Some(cobaltite_rules::VariableContents::MicroFocus)
-            && clause.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("DYNAMIC"))
+            && has_dynamic(clause)
     }
 
     /// [MF] Whether `name`, in the `diskClause` `device`, is the word after DISK, KEYBOARD, DISPLAY, PRINTER or PRINTER-1 which names
@@ -931,6 +1160,9 @@ impl Resolver<'_> {
         self.written = Some((node.clone(), qualifiers.to_vec()));
         let (mut found, clash) = if is_function { (Vec::new(), false) } else { self.host_candidates(&name, &wanted) };
         self.written = None;
+        if found.is_empty() {
+            found = self.static_of_class(&name, &wanted);
+        }
         if let (true, Some(table)) = (found.len() > 1, key_of) {
             let own: Vec<Target> = found.iter().copied().filter(|t| self.is_in_table(*t, table)).collect();
             if own.len() == 1 {
@@ -975,6 +1207,11 @@ impl Resolver<'_> {
             || (wanted.is_empty() && matches!(name.as_str(), "LIN" | "COL") && self.program().settings.ms)
             // Micro Focus: NIL, which the Checker inserts ("OO Programming with Object COBOL", 11.7).
             || (wanted.is_empty() && name == "NIL" && self.rules.run.objects == Some(cobaltite_rules::Objects::MicroFocus))
+            // [MF managed COBOL] The value which GETTER gives and SETTER gets (GUID-DC9A6B61, GUID-3148BD21); the word is reserved
+            // there only (column MGD of HRLHLHARES01U005).
+            || (wanted.is_empty() && name == "PROPERTY-VALUE" && node.ancestor("accessor").is_some())
+            // The class itself, as in `INVOKE C "new"`.
+            || (wanted.is_empty() && found.is_empty() && self.class_around(&name).is_some())
             || if wanted.is_empty() { BUILT_IN.contains(&name.as_str()) } else { COUNTERS.contains(&name.as_str()) };
         // Micro Focus: the type itself is not a data item. A name of the type in its own
         // description stands for the copy where the type is used (HRLHLHPDF40Q), see `count_of`.
@@ -1003,7 +1240,7 @@ impl Resolver<'_> {
                 }
                 Outcome::BuiltIn
             }
-            [] if self.is_property(&wanted) => {
+            [] if self.is_property(&name, &wanted) => {
                 self.alone(qualifiers);
                 Outcome::BuiltIn
             }
@@ -1087,8 +1324,8 @@ impl Resolver<'_> {
         false
     }
 
-    /// `PROPERTY OF OBJECT`
-    fn is_property(&self, qualifiers: &[String]) -> bool {
+    /// `PROPERTY OF OBJECT`, and `PROPERTY OF CLASS`.
+    fn is_property(&self, name: &str, qualifiers: &[String]) -> bool {
         let [object] = qualifiers else { return false };
         if object == "SELF" || object == "SUPER" {
             return true;
@@ -1098,8 +1335,17 @@ impl Resolver<'_> {
                 self.model.programs[*program].items[*i].usage == Usage::ObjectReference
             }
             [Target { program, definition: Definition::Other(i) }] => self.model.programs[*program].others[*i].kind == "class",
-            _ => false,
+            // The class this is in.
+            _ => self.class_around(object).is_some_and(|class| self.may_have(class, name)),
         }
+    }
+
+    /// Whether a name can be that of a member of a class this is in, which has statements or is inherited.
+    fn may_have(&self, class: ProgramId, name: &str) -> bool {
+        let programs = &self.model.programs;
+        let is_in_class = |id: ProgramId| std::iter::successors(programs[id].parent, |&up| programs[up].parent).any(|up| up == class);
+        let is_it = |(id, p): (ProgramId, &Program)| self.is_of_member(id) && is_in_class(id) && is_member_called(p, name);
+        programs.iter().enumerate().any(is_it) || crate::syntax::first_below(&programs[class].node, "classIdParagraph").is_some_and(|h| crate::syntax::says(&h, "INHERITS"))
     }
 
     /// Qualifiers which can be told although what they qualify cannot.
@@ -1515,4 +1761,10 @@ fn unfilled_after(node: &Rc<Tree>) -> Option<String> {
 pub(crate) fn qualifies(chain: &[&str], qualifiers: &[String]) -> bool {
     let mut chain = chain.iter();
     qualifiers.iter().all(|q| chain.any(|c| c == q))
+}
+
+/// Whether an `assignToClause` has the word DYNAMIC, behind which the name of an item is written, in whatever dialect
+/// has the word (HRLHLHPDF209).
+fn has_dynamic(clause: &Rc<Tree>) -> bool {
+    clause.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("DYNAMIC"))
 }

@@ -3,11 +3,6 @@
 java out	apps/cobaltite-cli/tests/input.rs::compiled_for_the_jvm_or_natively#b07462b5	$IF tells code for the JVM from native code: not a defect
 java out	crates/cobaltite-interp/tests/micro_focus.rs::compiled_as_native_code#19c6a030	$IF tells code for the JVM from native code: not a defect
 java out	crates/cobaltite-parser/tests/dialects.rs::constants_which_micro_focus_defines#8bf7a15d	$IF tells code for the JVM from native code: not a defect
-java status+out+errors	generated::IBM accept display External	ACCEPT of a text into a numeric item which is EXTERNAL or has P in its PICTURE: Java stops
-java status+out+errors	generated::IBM accept display-scaled External	ACCEPT of a text into a numeric item which is EXTERNAL or has P in its PICTURE: Java stops
-java status+out+errors	generated::IBM accept display-separate External	ACCEPT of a text into a numeric item which is EXTERNAL or has P in its PICTURE: Java stops
-java status+out+errors	generated::MF accept display-scaled External	ACCEPT of a text into a numeric item which is EXTERNAL or has P in its PICTURE: Java stops
-java status+out+errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl386.cbl#e3c49e47	DISPLAY of a numeric item which is EXTERNAL and has no value yet: Java stops, as its characters are no number
 java status+errors	crates/cobaltite-interp/tests/micro_focus.rs::by_value_and_giving#2bc2f585	BY VALUE for a parameter which is described without it: Java does not refuse
 java status+errors	crates/cobaltite-interp/tests/micro_focus.rs::by_value_and_giving#854e5c6b	BY VALUE for a parameter which is described without it: Java does not refuse
 java status+out+errors+files	crates/cobaltite-java/tests/nested_and_shared.rs::files#d2e19b98	CANCEL of a program which another source has: Java stops
@@ -15,50 +10,6 @@ java out	crates/cobaltite-interp/tests/gnucobol.rs::intermediate_results#2436e67
 java out	crates/cobaltite-interp/tests/outside.rs::variables#67bef05d	DISPLAY UPON ENVIRONMENT-VALUE of a text with X"00": Java takes neither ON EXCEPTION nor NOT ON EXCEPTION
 java not made	crates/cobaltite-interp/tests/programs.rs::arithmetic#cf327c79	DIVIDE of a literal by the literal 0: Java warns of it, which only the option -Werror makes an error
 java status+out+errors	crates/cobaltite-interp/tests/micro_focus.rs::call_names_cut#7dbff931	FOLD-CALL-NAME"LOWER" and a part of an item as the name
-compiled errors	crates/cobaltite-interp/tests/micro_focus.rs::system_area_of_addresses#de2ad4d4	GOBACK GIVING does not check that the item has a number, in compiled code and Java
-compiled out	generated::MF goback-giving comp-decimals Linkage	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled out	generated::MF goback-giving comp-decimals LinkageElement	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled out	generated::MF goback-giving comp-decimals Local	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled out	generated::MF goback-giving comp-unsigned Alone	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled out	generated::MF goback-giving comp-unsigned Redefined	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled out	generated::MF goback-giving display-separate ElementByItem	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled out	generated::MF goback-giving display-separate External	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled out	generated::MF goback-giving display-separate LinkageElement	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled out	generated::MF goback-giving float ElementByExpression	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled out	generated::MF goback-giving float Field	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled out	generated::MF goback-giving float LinkageElement	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled errors	generated::MF goback-giving letters Alone	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled errors	generated::MF goback-giving letters ElementByItem	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled errors	generated::MF goback-giving letters Redefined	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled status	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#6fe14911	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled status+out	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#8344a23c	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled status	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#2c5da9b5	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled status+out	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#f05865d8	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled status	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#978cb96a	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled status+out	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#7f264663	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled status	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#e49e2174	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled status+out	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#50db22ca	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled status	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#d3f9b095	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled status+out	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#43c62a51	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled status+out	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#ba862b6b	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#f849e1c0	GOBACK GIVING of an item which is not COMP-5: compiled code gives its bytes back
-compiled status+out+errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804#36b19380	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
-compiled status+out+errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804#5fdf5b69	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
-compiled errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804#69a7e161	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
-compiled errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804#6f0e3b2a	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
-compiled status+out+errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804#fec6d8ac	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
-compiled status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#2dea1abe	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
-compiled status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#19f04d54	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
-compiled status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#83fa209f	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
-compiled status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#0552f556	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
-compiled status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#0fbd0e4d	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
-compiled status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#f789ddcf	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
-compiled errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#068426fe	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
-compiled errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#c186f070	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
-compiled errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#5c22838e	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
-compiled errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#80339bd0	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
-compiled errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#179b7e2e	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
-compiled errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#a839d406	GOBACK GIVING of characters to RETURN-CODE: compiled code refuses it only when it is reached
 java status+out+errors	crates/cobaltite-semantics/tests/uses.rs::how_statements_use_names#d99edabc	INSPECT REPLACING of a numeric item: Java stops as the result is no number
 java out	crates/cobaltite-interp/tests/national.rs::string_unstring_and_inspect#7c4fa50b	INSPECT of a national item for SPACES
 java out	generated::IBM move-zero national Part	MOVE ZERO to a part of a national item, and its comparison
@@ -82,28 +33,22 @@ java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_
 java takes what run refuses	crates/cobaltite-interp/tests/debugging.rs::what_is_refused#c8e3584a	USE FOR DEBUGGING which run refuses
 java status+out+errors	apps/cobaltite-cli/tests/compile/zoned-moves-gc.cbl#ad63fab0	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
 java status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::zoned_moves#5caa7c70	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
+java status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::zoned_moves_refused#702759ba	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
 java status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::zoned_moves_to_characters#c2654949	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
 java status+out+errors	crates/cobaltite-java/tests/gnucobol.rs::zoned_moves#62001cef	a MOVE of zoned items whose characters are not all digits: Java stops in the middle of the program, where it had to refuse at the start
+java out	crates/cobaltite-java/tests/gnucobol.rs::a_plain_sender_is_read_again_for_each_item*	MOVE to several items by the rules of GnuCOBOL: run and compiled programs take a plain sender once, cobc 3.2 reads it again, as Java does
 java not made	apps/cobaltite-cli/tests/line_endings.rs::analyze_decides_the_line_endings_usr001#e9497117	a carriage return alone in a line, which Java copies into a comment
 java not made	apps/cobaltite-cli/tests/line_endings.rs::gnucobol_reads_mixed_endings_as_measured#75a55fbd	a carriage return alone in a line, which Java copies into a comment
 java status+out+errors	crates/cobaltite-interp/tests/national.rs::comparisons#7e69cfa9	a comparison of a national item with ZERO or a figurative constant
 java out	crates/cobaltite-interp/tests/national.rs::comparisons#84a510c9	a comparison of a national item with ZERO or a figurative constant
 java status+out+errors	apps/cobaltite-cli/tests/compile/calls.cbl#b2d60bbe	a numeric item as argument for a parameter with characters: Java stops, as what comes back is no number
 java status+out+errors	crates/cobaltite-interp/tests/national.rs::reference_modification#f9249a2f	a part of a national item which goes beyond its end: Java does not see it
-compiled status+errors	crates/cobaltite-interp/tests/cics.rs::conditions_from_the_description#7a0bc2f6	a program which uses names of CICS and has no EXEC CICS: compiled code does not ask for the description of the input
-compiled errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_with_commareas#b9964560	a program which uses names of CICS and has no EXEC CICS: compiled code does not ask for the description of the input
-compiled status+errors	crates/cobaltite-semantics/tests/model.rs::names_which_cics_brings#365fa0ea	a program which uses names of CICS and has no EXEC CICS: compiled code does not ask for the description of the input
 java out	crates/cobaltite-interp/tests/gnucobol.rs::lengths_by_record_contains#0fe002ab	a record too short for the file by its OCCURS DEPENDING ON, when the file is not open: Java has the status 48 for 44
-java out	crates/cobaltite-interp/tests/gnucobol.rs::lengths_by_record_contains#89c8f8d1	a record too short for the file by its OCCURS DEPENDING ON, when the file is not open: Java has the status 48 for 44
-compiled status+errors	crates/cobaltite-interp/tests/gnucobol.rs::external_files#f921e5b0	an EXTERNAL file which one program writes with ADVANCING and another without: not refused in compiled code
 java status+out+errors	crates/cobaltite-interp/tests/micro_focus_prototypes.rs::arguments_of_variable_length_hrlhlhdpf602_hrlhlhexam02_hrlhlhclanu045f005#74a21437	an argument of variable length: Java stops, as the item in it is no number
 java not made	crates/cobaltite-interp/tests/programs.rs::searching_elsewhere#76ea2bf9	an index-name in a table of a type which is used twice: the Java does not compile
 java not made	crates/cobaltite-semantics/tests/typedef.rs::names_of_a_type_are_those_of_its_copies#1920ee3d	an index-name in a table of a type which is used twice: the Java does not compile
 java not made	crates/cobaltite-semantics/tests/typedef.rs::names_of_a_type_are_those_of_its_copies#82deab9b	an index-name in a table of a type which is used twice: the Java does not compile
 java not made	crates/cobaltite-interp/tests/micro_focus_prototypes.rs::pointers_and_any_hhclchcall12_hhclchcall13#88599256	an item given for a pointer: the Java does not compile
-compiled status+out+errors	crates/cobaltite-interp/tests/pointers.rs::arguments_without_address#654d045a	an item which has no address as argument, for GnuCOBOL: compiled code stops
-compiled status+out+errors	crates/cobaltite-java/tests/pointers.rs::address_of_parameters#a76308db	an item which has no address as argument, for GnuCOBOL: compiled code stops
-compiled status+out+errors	crates/cobaltite-java/tests/pointers.rs::address_of_parameters#c6d4980e	an item which has no address as argument, for GnuCOBOL: compiled code stops
 java out	crates/cobaltite-interp/tests/gnucobol.rs::first_values#3699ece0	first values of COMP-5 items with SYNCHRONIZED
 compiled status+out+errors	apps/cobaltite-cli/tests/two_runs.rs::a_shared_reader_leaves_a_half_entry_uncut_hrlhlhpdfa07#3d2d2f09	the RELATIVE KEY after a statement which gave no record: compiled code stops as it is no number
 compiled status+out+errors	crates/cobaltite-interp/tests/gnucobol.rs::relative_records_which_are_missing#fde86296	the RELATIVE KEY after a statement which gave no record: compiled code stops as it is no number
@@ -296,17 +241,10 @@ java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::what_is_done_w
 java status+errors	apps/cobaltite-cli/tests/graph/cases/ibm/src/dfl399.cbl#542eede2	the first program was called without its parameters: Java goes on with empty ones
 java status+errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl371.cbl#6f3e6a92	the first program was called without its parameters: Java goes on with empty ones
 java status+errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl372.cbl#e062184e	the first program was called without its parameters: Java goes on with empty ones
-java out	crates/cobaltite-interp/tests/micro_focus.rs::init_by_type#7aa365ca	the first value of an index-name with INIT-BY-TYPE
-java out	crates/cobaltite-interp/tests/micro_focus.rs::init_by_type#e5098721	the first value of an index-name with INIT-BY-TYPE
-compiled status+out+errors	crates/cobaltite-java/tests/recursion.rs::recursive_program_with_others_in_it#2501ab20	the parameters of a recursive program seen from a program in it, after the inner run came back
-compiled status+out+errors	crates/cobaltite-java/tests/recursion.rs::recursive_program_with_others_in_it#cc5cef0d	the parameters of a recursive program seen from a program in it, after the inner run came back
-java status+out+errors	crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area#947150be	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
-java status+out+errors	crates/cobaltite-interp/tests/options.rs::ibm_rest_of_area#bc20234c	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
 java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#72069a8f	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
 java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#76d03cee	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
 java status+out+errors	crates/cobaltite-java/tests/files_and_calls.rs::undefined_rest_of_area#fa325558	the rest of the record area after a shorter record: Java does not keep that it is undefined, or stops where run goes on
-java errors	apps/cobaltite-cli/tests/compile/oo-dictkeys-mf.cbl#aa56a9f7	a message has another position: run names the end of the method which the class library called, Java the INVOKE, which is right
-java errors	apps/cobaltite-cli/tests/compile/oo-iterators-mf.cbl#34d19b54	a message has another position: run names the end of the method which the class library called, Java the INVOKE, which is right
+java status+out+errors	crates/cobaltite-java/tests/mf_record_locks.rs::relative_key_in_doubt_with_use_for_debugging_hrlhlhpdfb03#ba6fdeed	USE FOR DEBUGGING, whose uses of a RELATIVE KEY run does not follow: Java leaves it out, and the key is known: not a defect
 java errors	apps/cobaltite-cli/tests/compile/giving-part-type-mf.cbl#4ecdbd6c	a message has another position: Java names the CALL, not the GOBACK GIVING
 java errors	crates/cobaltite-interp/tests/micro_focus.rs::giving_by_type#19615b79	a message has another position: Java names the CALL, not the GOBACK GIVING
 java errors	crates/cobaltite-interp/tests/micro_focus.rs::giving_by_type#387d77ce	a message has another position: Java names the CALL, not the GOBACK GIVING
@@ -331,14 +269,12 @@ java errors	generated::MF call-giving float External	a message has another posit
 java errors	generated::MF call-giving float Linkage	a message has another position: Java names the CALL, not the GOBACK GIVING
 java errors	generated::MF call-giving letters Alone	a message has another position: Java names the CALL, not the GOBACK GIVING
 java errors	generated::MF call-giving letters Linkage	a message has another position: Java names the CALL, not the GOBACK GIVING
-java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#068426fe	a message has another position: Java names the CALL, not the GOBACK GIVING
-java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#c186f070	a message has another position: Java names the CALL, not the GOBACK GIVING
-java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#5c22838e	a message has another position: Java names the CALL, not the GOBACK GIVING
-java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#80339bd0	a message has another position: Java names the CALL, not the GOBACK GIVING
-java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#179b7e2e	a message has another position: Java names the CALL, not the GOBACK GIVING
-java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#a839d406	a message has another position: Java names the CALL, not the GOBACK GIVING
-java errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804#69a7e161	a message has another position: Java names the CALL, not the GOBACK GIVING
-java errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_stop_a_compiled_program_hrlhlhpdf804#6f0e3b2a	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_need_a_number_hrlhlhpdf804#7ca72307	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_need_a_number_hrlhlhpdf804#dc10067e	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_need_a_number_hrlhlhpdf804#b51219db	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_need_a_number_hrlhlhpdf804#0558613d	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_need_a_number_hrlhlhpdf804#80a6f8b9	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	apps/cobaltite-cli/tests/compile.rs::characters_given_back_to_return_code_need_a_number_hrlhlhpdf804#88b42443	a message has another position: Java names the CALL, not the GOBACK GIVING
 java errors	crates/cobaltite-interp/tests/micro_focus.rs::system_area_of_addresses#de2ad4d4	a message has another position: Java names the CALL, not the GOBACK GIVING
 java errors	generated::MF goback-giving letters Alone	a message has another position: Java names the CALL, not the GOBACK GIVING
 java errors	generated::MF goback-giving letters ElementByItem	a message has another position: Java names the CALL, not the GOBACK GIVING
@@ -357,12 +293,6 @@ java errors	crates/cobaltite-interp/tests/mf_one_path.rs::sort_using_and_giving_
 java errors	crates/cobaltite-interp/tests/mf_one_path.rs::sort_using_and_giving_hrlhlhcpro01u019#5a8eacfa	a message has another position: Java names the statement, not the file or operand in it
 java errors	crates/cobaltite-interp/tests/mf_one_path.rs::sort_using_and_giving_hrlhlhcpro01u019#68afcb7b	a message has another position: Java names the statement, not the file or operand in it
 java errors	crates/cobaltite-interp/tests/mf_one_path.rs::sort_using_and_giving_hrlhlhcpro01u019#941fee0a	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#05ad7f7e	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#06d26208	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#11f140cb	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#939371e3	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#e5e01652	a message has another position: Java names the statement, not the file or operand in it
-java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#fe9af2a1	a message has another position: Java names the statement, not the file or operand in it
 java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::index_format_hrcdrhcdir3n#584fcea0	a message has another position: Java names the statement, not the file or operand in it
 java errors	crates/cobaltite-interp/tests/micro_focus.rs::devices_of_micro_focus#20d9e117	a message has another position: Java names the statement, not the file or operand in it
 java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted_by_an_alphabet#36fb7286	a message has another position: Java names the statement, not the file or operand in it
@@ -383,9 +313,78 @@ java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl213.cbl#32dd861b	a me
 java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl026.cbl#a208344e	a message has another position: Java names the statement, not the file or operand in it
 java errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl027.cbl#fe03d3e1	a message has another position: Java names the statement, not the file or operand in it
 java errors	apps/cobaltite-cli/tests/graph_cases.rs::use_procedures_of_sort_and_merge_hrlhlhpdfc04#1a9a4c64	a message has another position: Java names the statement, not the file or operand in it
-java errors	apps/cobaltite-cli/tests/graph_cases.rs::use_procedures_of_sort_and_merge_hrlhlhpdfc04#4a7427ad	a message has another position: Java names the statement, not the file or operand in it
 java errors	apps/cobaltite-cli/tests/graph_cases.rs::use_procedures_of_sort_and_merge_hrlhlhpdfc04#628ed45e	a message has another position: Java names the statement, not the file or operand in it
 java errors	apps/cobaltite-cli/tests/graph_cases.rs::use_procedures_of_sort_and_merge_hrlhlhpdfc04#9c5c7350	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#23a46770	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#3c4ee8b0	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#53a2f150	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#3f0532ea	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#fdd2abd7	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#6afba5bf	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#ba1a5e75	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#13a1506e	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#4c06479b	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#e5e01652	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#de784574	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#47ae7107	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#06d26208	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#cf8be1ac	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#ff27097e	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#5060f0c6	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#4bf4cca9	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#891bdcc9	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#ea073e18	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#f9620474	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#091facd4	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#e0d66d05	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#413aa125	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#f172e8ee	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#fe9af2a1	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#2411b98d	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#8195a4fb	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#11f140cb	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#7af3602d	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#a84da08f	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#490103f5	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#e10b0760	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#a0f5b288	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#8f8ee87b	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#b98fe0e1	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#22e18579	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#227b2b23	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#fe53263c	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#007f6dfb	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#05ad7f7e	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#27ed7a7c	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#00a9683c	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#939371e3	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#7161eb06	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_run_time_directives.rs::filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37#c81d6d2f	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/compile/nokeycheck-sort-mf.cbl#b4b5db58	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#11a15604	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#7d495b61	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#a5e0885f	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#77360d04	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#39f997a6	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#abf972eb	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#f5163754	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#2b2aae24	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#abc5f9e4	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#777e93aa	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-java/tests/keyed_and_sorted.rs::sorted#03667ddc	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_organization.rs::binary_sequential_in_a_sort_hrlhlhdrmf01u904#c8686138	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_organization.rs::binary_sequential_in_a_sort_hrlhlhdrmf01u904#bd26c0f0	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_organization.rs::binary_sequential_in_a_sort_hrlhlhdrmf01u904#1de9c224	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_organization.rs::binary_sequential_in_a_sort_hrlhlhdrmf01u904#e1d5133e	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_organization.rs::binary_sequential_in_a_sort_hrlhlhdrmf01u904#b6f52bce	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/mf_organization.rs::binary_sequential_in_a_sort_hrlhlhdrmf01u904#872cbd14	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/programs.rs::sorting#82855b8d	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/programs.rs::sorting#0ad1a1de	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/programs.rs::sorting#46085e2e	a message has another position: Java names the statement, not the file or operand in it
+java errors	crates/cobaltite-interp/tests/programs.rs::searching#edda8d23	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/compile.rs::relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03#61aa04bb	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/compile.rs::relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03#d070d267	a message has another position: Java names the statement, not the file or operand in it
+java errors	apps/cobaltite-cli/tests/graph_cases.rs::subscripts_outside_their_table_hrcdrhcdir1i#f5b9ca17	with NOBOUND and NOBOUNDOPT a subscript beyond the table reaches what is behind it in the record; Java stops there
 run no end	apps/cobaltite-cli/tests/terminal.rs::stops#0829951f	the program has a loop without an end
 run no end	apps/cobaltite-cli/tests/terminal.rs::waits_until_it_was_shown#e29cb2cf	the program has a loop without an end
 run no end	apps/cobaltite-lsp/tests/server.rs::files_without_a_project_or_not_saved_yet#fb7b9191	the program has a loop without an end
@@ -445,3 +444,26 @@ java	crates/cobaltite-interp/tests/rm_cobol.rs::when_compiled_register#d8b5883a	
 compiled	crates/cobaltite-java/tests/files_and_calls.rs::description_without_sql_files_or_stop_docs_using_input#4695636d	sometimes: the program shows the time
 java	crates/cobaltite-java/tests/files_and_calls.rs::description_without_sql_files_or_stop_docs_using_input#4695636d	sometimes: the program shows the time
 java not made	apps/cobaltite-cli/tests/policy_of_file.rs::omitted_parameter_passed_on_uca001#ddfd8042	a section of the DECLARATIVES in a class which other classes call: Java warns of "this" in its field, which only the option -Werror makes an error
+run no end	crates/cobaltite-java/tests/micro_focus.rs::return_code_given_to_a_contained_program_hrlhlhpdf804#660e5b8d	the program calls itself without an end
+java status+out+errors	crates/cobaltite-java/tests/micro_focus.rs::return_code_given_to_a_contained_program_hrlhlhpdf804#9b915f6b	RETURN-CODE is used beside the parameter: Java refuses it when it comes to the statement: docs/using/java-calls.md
+java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#f925d141	one object reference for two parameters: Java refuses it when it comes to the statement: docs/using/java-calls.md
+java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#d3365d38	one object reference for two parameters: Java refuses it when it comes to the statement: docs/using/java-calls.md
+java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#95f99f02	an object reference which is changed beside the parameter: Java refuses it when it comes to the statement: docs/using/java-calls.md
+java status+out+errors	crates/cobaltite-java/tests/objects.rs::object_references_given_twice_are_refused_hrlhlhpdf804#e1d3321e	RETURN-CODE for two parameters: Java refuses it when it comes to the statement: docs/using/java-calls.md
+java status+out+errors	crates/cobaltite-java/tests/objects.rs::returning_never_set_for_the_class_library_hrlhlhdpf602#6de9e472	a method which gives an item back to the class library and never sets it: Java refuses it when the library calls it
+java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#c6cb33f5	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#f18913ee	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#471b2f0d	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#cdb45357	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#de194b76	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	crates/cobaltite-java/tests/micro_focus.rs::given_back_without_giving_of_the_call_hrlhlhpdf804#f5e6c71e	a message has another position: Java names the CALL, not the GOBACK GIVING
+java errors	apps/cobaltite-cli/tests/compile/returning-part-type-mf.cbl#cbbc2624	a message has another position: Java names the CALL, not the GOBACK GIVING
+java out+errors	crates/cobaltite-semantics/tests/calls.rs::value_of_the_system_area_comes_after_the_program_hrlhlhpdf804#fdda8712	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	crates/cobaltite-semantics/tests/calls.rs::value_of_the_system_area_comes_after_the_program_hrlhlhpdf804#6aa99cbd	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::value_of_the_system_area_comes_after_the_program_hrlhlhpdf804#c4548d22	the first program was called without its parameters: Java goes on with empty ones
+java out+errors	crates/cobaltite-semantics/tests/calls.rs::value_of_the_system_area_comes_after_the_program_hrlhlhpdf804#e36244bf	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	crates/cobaltite-semantics/tests/calls.rs::wrong_calls_of_library_routines_which_are_executed#57d6acca	the first program was called without its parameters: Java goes on with empty ones
+java status+errors	apps/cobaltite-cli/tests/flow/programs/other/address-passed.cbl#6e2cc646	the first program was called without its parameters: Java goes on with empty ones
+java status+out+errors	apps/cobaltite-cli/tests/compile.rs::relative_key_in_doubt_in_compiled_programs_ufi037_hrlhlhpdfb03#7f245ef6	USE FOR DEBUGGING, whose uses of a RELATIVE KEY run does not follow: Java leaves it out, and the key is known: not a defect
+java out	apps/cobaltite-cli/tests/graph_warnings.rs::error_in_a_program_marks_it_as_cut#91bffaa9	the first program is called by another one, so that its class has no main in Java, and the run starts with the only class which has: not a defect
+java status+errors	crates/cobaltite-semantics/tests/dataflow.rs::way_of_an_argument_into_a_program_hrlhlhdpf602#03e209bc	the check that an item has a number, which Java leaves out here

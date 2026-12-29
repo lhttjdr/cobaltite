@@ -169,8 +169,10 @@ pub(crate) fn number_of_item(p: &Program, item: ItemId) -> Option<Number> {
         // A digit in each byte: COMP of RM/COBOL, COMP-2 with COMP2"DECIMAL".
         Usage::Decimal => Repr::Decimal,
         // Packed without a sign, as COMP-6 of RM/COBOL, whose picture has no S.
-        Usage::Other(ref u) if !picture.signed && matches!(p.rules.storage.usage(u), Some(cobaltite_semantics::UsageSize::TwoDigitsPerByte)) => Repr::UnsignedPacked,
+        Usage::Other(ref u) if !picture.signed && matches!(p.rules.storage.usage(u), Some(cobaltite_semantics::UsageSize::TwoDigitsPerByte | cobaltite_semantics::UsageSize::PackedBySign)) => Repr::UnsignedPacked,
         Usage::Binary => Repr::Binary,
+        // [MF] COMP-6"1".
+        Usage::Other(ref u) if p.rules.storage.usage(u) == Some(&cobaltite_semantics::UsageSize::AsComp) => Repr::Binary,
         Usage::NativeBinary => native,
         _ => return None,
     };
@@ -205,6 +207,11 @@ pub(crate) fn places_of_file(f: &cobaltite_ir::File) -> impl Iterator<Item = &Pl
 
 /// The places in the parts of the program which can be translated.
 pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
+    places_in(p, &p.blocks.iter().collect::<Vec<_>>())
+}
+
+/// The same with only these blocks of it.
+pub(crate) fn places_in<'p>(p: &'p cobaltite_ir::Program, blocks: &[&'p cobaltite_ir::Block]) -> Vec<&'p Place> {
     let mut out = Vec::new();
     p.files.iter().flat_map(places_of_file).for_each(|s| place(s, &mut out));
     // The item with the name of a file.
@@ -213,7 +220,7 @@ pub(crate) fn places(p: &cobaltite_ir::Program) -> Vec<&Place> {
     for l in p.files.iter().filter_map(|f| f.linage.as_ref()) {
         [&l.lines, &l.top, &l.bottom].into_iter().chain(&l.footing).for_each(|e| expression(e, &mut out));
     }
-    for b in &p.blocks {
+    for b in blocks {
         b.operations.iter().for_each(|(o, _)| operation_places(o, &mut out));
         end_places(&b.end, &mut out);
     }
@@ -260,7 +267,7 @@ pub(crate) fn operation_places<'p>(o: &'p Operation, out: &mut Vec<&'p Place>) {
             std::iter::once(into).chain(pointer).for_each(|p| place(p, out));
         }
         Operation::Unstring { from, delimiters, into, pointer, tally } => {
-            place(from, out);
+            operand(from, out);
             delimiters.iter().for_each(|d| operand(&d.0, out));
             let fields = into.iter().flat_map(|f| std::iter::once(&f.to).chain(&f.delimiter).chain(&f.count));
             fields.chain(pointer).chain(tally).for_each(|p| place(p, out));
@@ -499,7 +506,12 @@ impl<'a> Translator<'a> {
             // The address is that of the first occurrence of the tables whose subscripts it has.
             // INITIALIZE with an item after BY moves to the others at their addresses, without
             // their subscripts (see `element_of`): those are after the start, and the first is not.
-            let base = matches!(place.area, Area::Own | Area::Outer(_)).then(|| place.address - offset);
+            // A subscript of which only the last digits count (`last_digits` of the lowering) is behind the start of its item.
+            let cut = match (&*place.kind, &place.part, p.items[item].layout) {
+                (Kind::Number(n), None, Some(l)) if matches!(n.repr, Repr::Zoned(_)) => (l.size as usize).saturating_sub(place.size),
+                _ => 0,
+            };
+            let base = matches!(place.area, Area::Own | Area::Outer(_)).then(|| place.address - offset - cut);
             match bases.get(&chain[0]) {
                 Some(&Some(b)) if base.is_some_and(|a| a > b) => {}
                 _ => {
@@ -548,6 +560,20 @@ impl<'a> Translator<'a> {
             if let Some(record) = p.own_items.clone().find(is_it) {
                 self.fields.externals.entry(record).or_insert(n);
                 bases.entry(record).or_insert(None);
+                used.insert(record);
+            }
+        }
+        // What is read into the record of an EXTERNAL file is there for the other programs with it, also if this one does not name the record.
+        for (id, l) in self.programs_below() {
+            for (o, _) in l.blocks.iter().flat_map(|b| &b.operations) {
+                let Operation::Read { file, .. } = o else { continue };
+                let (owner, file) = self.home_of(id, *file);
+                if owner != self.id || self.ir.files[file].external.is_none() || p.files[file].records.iter().any(|r| used.contains(r)) {
+                    continue;
+                }
+                let (Some(&record), Area::External(n)) = (p.files[file].records.first(), self.ir.files[file].record.area) else { continue };
+                self.fields.externals.insert(record, n);
+                bases.insert(record, None);
                 used.insert(record);
             }
         }
@@ -827,7 +853,10 @@ impl<'a> Translator<'a> {
             if let Some(name) = self.fields.indexes.get(&(self.id, self.program.indexes[i].name.clone())) {
                 if !self.fields.locals.contains(&Definition::Index(i)) {
                     // With spaces, the four bytes, or two with OLDINDEX of Micro Focus, are 0x20 in any order.
+                    // [MF] With INIT-BY-TYPE those of the tables of the WORKING-STORAGE SECTION are 1 (GUID-FC6FFD2F).
+                    let is_working = self.program.items[self.record_of(self.program.indexes[i].item)].section == Section::WorkingStorage;
                     let first = match self.ir.rules.first_value {
+                        _ if self.program.init_by_type && is_working => " = 1".to_string(),
                         FirstValue::Initialized => " = 1".to_string(),
                         FirstValue::Spaces if self.program.index_bytes == Some(2) => " = 0x2020".to_string(),
                         FirstValue::Spaces => " = 0x20202020".to_string(),

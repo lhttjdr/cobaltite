@@ -54,8 +54,11 @@ SQLERRD(3) is the same with answers and with a database:
 - 0 after `OPEN` ("zeroed after an OPEN statement", Programmer's Guide 10.2, 8-9; 23, 8-9).
 - 1 after a block of PL/SQL ("set to 1, not the actual number of rows fetched", 10.2, 8-9; 23, 8-11, told for a block which fetches several rows).
 - 0 after `CONNECT`, `COMMIT`, `ROLLBACK`, `SAVEPOINT`, `PREPARE` and `CLOSE`, a reading which the manuals do not tell: they process no rows, and SQLERRD(3) has "the number of rows processed by the most recently executed SQL statement" (checked: Pro\*COBOL 8.0.5, 9.2, 10.2, 12.2 and 23, Pro\*C/C++ 11.2, Precompilers 1.8).
-
-Known differences: after a statement which failed it is "undefined" (8-9), and after a definition statement the manuals do not tell it; it keeps its value then.
+- 0 after a definition statement, `LOCK TABLE`, `SET TRANSACTION`, `GRANT` and the like, by the same reading.
+- After an error in an `INSERT`, `UPDATE`, `DELETE`, `FETCH` or `SELECT INTO` with host tables, the rows before that of the error, which `FETCH` and `SELECT INTO` put into the host tables (10.2, 7-6, 8-9).
+- After any other statement which failed it is "undefined" (10.2, 8-9; 23, 8-9), so it is not known: `USQ118`. A program which looks at it then ends ([SQLERRD(3) after an error](../../using/input/sql.md#sqlerrd3-after-an-error)).
+- After `CREATE TABLE ... AS SELECT` the rows processed (README of 10.1 and 11.1, bug 414298): `row-count` of the answer; with a database it is not known.
+- After `CALL`, `CREATE MATERIALIZED VIEW ... AS SELECT` and `EXPLAIN PLAN` the guide does not tell which rows count: `USQ119`, with the same end.
 
 Open work on Pro\*COBOL is kept in the work ledger, not here.
 

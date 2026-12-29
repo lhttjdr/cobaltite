@@ -19,7 +19,7 @@ Cases: [cases/mf-mainframe-dialects.tsv](cases/mf-mainframe-dialects.tsv). For u
 
 ## Data and states
 
-- `Settings::indd`, `outdd`: the directive as it was given, `None` with `NOINDD` and `NOOUTDD`. The text is only for the message.
+- `Settings::indd`, `outdd`: the directive as it was given, `None` with `NOINDD` and `NOOUTDD`. `StatementFile` reads its parts.
 - `Settings::links_untold`: `STICKY-LINKAGE` came without a value. Any form with a value, or `NO`, ends it.
 - `Settings::display_sign_separate`: `DISPSIGN"SEP"`. It is kept without a mainframe dialect too, and counts when one comes later.
 - `Settings::preserve_case_given`: whether the program or the user gave `PRESERVECASE` or its `NO`. If not, the dialect decides.
@@ -29,11 +29,11 @@ Cases: [cases/mf-mainframe-dialects.tsv](cases/mf-mainframe-dialects.tsv). For u
 
 1. Directives apply in the order in which they come. `DIALECT` applies its whole list at its place, so what was given before it is set again, and what comes after it holds.
 2. When a directive changes what the dialect, the release and `DISPSIGN` give together, `Settings::show_signs` sets `run.display-numbers`. `Settings::shown_before_dialect` keeps the value from before, which may be that of a rule file, and it holds again without the dialect. The order of `DISPSIGN` and `DIALECT` therefore does not count.
-3. Lowering to the IR refuses each statement which would use a file of `INDD` or `OUTDD`, also in code which is not reached. Nothing has run then.
+3. Lowering to the IR refuses each `DISPLAY` which would write records of `R` to the file of `OUTDD`, also in code which is not reached, unless `UDI030` is `unguaranteed`. Nothing has run then.
 
 ## Decisions
 
-- `INDD` and `OUTDD` are taken, and refused at the statement: a program which only uses `UPON CONSOLE` has no need of the files (HRCDRHCDIR3O, 4Z).
+- `ACCEPT` reads the file of `INDD`: [mf-indd.md](mf-indd.md). `DISPLAY` writes that of `OUTDD`: [mf-outdd.md](mf-outdd.md). Its records of `R` are refused at the statement and not at the directive: a program which only uses `UPON CONSOLE` has no need of them (HRCDRHCDIR4Z).
 - `DISPSIGN` counts only with a dialect of the IBM mainframe and is `"COMPAT"` by default (GUID-D16C5A95). It came with 4.0 (Cumulative Changes from Server Express to Visual COBOL 12.0, p. 63). Before that the sign is separate, as without a dialect (HRLHLHPDF80D).
 - `"COMPAT"` is the option `DISPSIGN(COMPAT)` of IBM, so it shares the way of showing stored signs of the IBM dialects.
 - `PRESERVECASE` is the default with `ENTCOBOL` up to 2.3, whatever comes first, as its page tells of a default (HRCDRHCDIRC9).
@@ -44,7 +44,7 @@ Cases: [cases/mf-mainframe-dialects.tsv](cases/mf-mainframe-dialects.tsv). For u
 
 | What | Where | Code |
 | --- | --- | --- |
-| `ACCEPT` and `DISPLAY` which use the files | `functions.rs` of cobaltite-ir | `UDI030` |
+| `DISPLAY` which writes records of `R` to the file of `OUTDD` | `functions.rs` of cobaltite-ir | `UDI030` |
 | a program with parameters and `STICKY-LINKAGE` without a value | `lower.rs` of cobaltite-ir | `UDI075` |
 | `"COMPAT"` of a number with a sign which is not separate, of any usage, with `SIGN"ASCII"` | `statements.rs` of cobaltite-ir | `UDI076` |
 | `"SEP"` of `SIGN TRAILING SEPARATE` | `statements.rs` of cobaltite-ir | `UDI077` |
@@ -52,10 +52,9 @@ Cases: [cases/mf-mainframe-dialects.tsv](cases/mf-mainframe-dialects.tsv). For u
 | `ARITHMETIC"ENTCOBOL"` and `"OS390"` in Java | `rules.rs` of cobaltite-java | none |
 | a number with a sign and `"SEP"` in Java | `texts.rs` of cobaltite-java | none |
 
-The four points have no value which could be used, so every level of the policy refuses them.
+`UDI030` is refused by default and has a value for `unguaranteed`. The other three have none, so every level of the policy refuses them.
 
 ## Known limits
 
-- The files of `INDD` and `OUTDD`: not yet, as no version tells when they are opened and closed.
 - `OSVS`, `DOSVS`, `VSC21`, `VSC22` and `MVS`: not yet, as other directives of their lists are not supported.
 - Java: not yet with `CHARSET"EBCDIC"`, `MAPNAME`, `PERFORM-TYPE`, `NOTRUNC`, `SIGN"EBCDIC"` and the arithmetic of 31 digits, so no signed number is shown unless its sign is separate.

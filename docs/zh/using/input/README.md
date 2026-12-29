@@ -367,6 +367,52 @@ keys = ["4711{Tab}Smith{Enter}", "{F3}"]
 
 表 `cics` 给出 `EXEC CICS` 所提供的内容：文件、队列、来自终端的内容等。见 [cics.md](../../execution/cics.md)。
 
+程序取消自己的异常终止出口之后又执行 `HANDLE ABEND RESET` 时，下一次异常终止转到该出口，任务不会因此结束。`RESET` 重新激活被 `HANDLE ABEND CANCEL` 取消的出口，或因异常终止已转到那里而被 CICS 停用的出口（SC34-7402-00 第 315 页）。如果出口必须保持停用，就不要写 `RESET`：下面的程序显示 `exit after LATE`，去掉 `RESET` 则以 `the task ends with the abend LATE` 结束。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. RESETS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CODE-OF-ABEND PIC X(4).
+PROCEDURE DIVISION.
+    EXEC CICS HANDLE ABEND LABEL(ABEND-EXIT) END-EXEC
+    EXEC CICS HANDLE ABEND CANCEL END-EXEC
+    EXEC CICS HANDLE ABEND RESET END-EXEC
+    EXEC CICS ABEND ABCODE('LATE') END-EXEC
+    GOBACK.
+ABEND-EXIT.
+    EXEC CICS ASSIGN ABCODE(CODE-OF-ABEND) END-EXEC
+    DISPLAY 'exit after ' CODE-OF-ABEND
+    GOBACK.
+```
+
+`HANDLE ABEND PROGRAM` 指定的程序也是如此：它执行 `RESET` 之后，下一次异常终止会重新启动它，WORKING-STORAGE 是新的（SC34-7401-00 第 372 页）。因此这种程序只应在某个条件下执行 `RESET`，例如下面按异常终止码判断，否则会无休止地运行。下面的程序显示 `cleanup after ORD1` 和 `cleanup after CLN1`；去掉 `RESET` 则以 `the task ends with the abend CLN1` 结束。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ORDERS.
+PROCEDURE DIVISION.
+    EXEC CICS HANDLE ABEND PROGRAM('CLEANUP') END-EXEC
+    EXEC CICS ABEND ABCODE('ORD1') END-EXEC
+    GOBACK.
+END PROGRAM ORDERS.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. CLEANUP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CODE-OF-ABEND PIC X(4).
+PROCEDURE DIVISION.
+    EXEC CICS ASSIGN ABCODE(CODE-OF-ABEND) END-EXEC
+    DISPLAY 'cleanup after ' CODE-OF-ABEND
+    IF CODE-OF-ABEND = 'ORD1'
+        EXEC CICS HANDLE ABEND RESET END-EXEC
+        EXEC CICS ABEND ABCODE('CLN1') END-EXEC
+    END-IF
+    EXEC CICS RETURN END-EXEC.
+END PROGRAM CLEANUP.
+```
+
 ## IMS
 
 表 `ims` 给出 DL/I 提供给 `EXEC DLI`、`CALL 'CBLTDLI'` 和 `CALL 'AIBTDLI'` 的内容：PCB、数据库及其段和记录，以及输入消息。见 [dli.md](../../execution/dli.md)。PCB 就是程序的参数，所以这样的描述没有 `parameters` 或 `parm`。
@@ -448,6 +494,7 @@ key-in-data = true          # -s 时为 false：程序收发的记录不含键
   - 运行从第一次使用文件起占有它，直到运行结束，提交或回滚之后也是如此。没有任何页面说明两个系统使用同一个文件的情况，所以没有对应的状态码，运行也不等待。请让这些运行依次执行，或让每个运行使用文件的副本。
   - 锁加在数据旁边的 `<名称>.cobaltite-lock` 上，与运行之间隔离 Micro Focus 程序的文件所用的锁相同：另一个运行中与之不相容的 OPEN，状态为 9/065（HRLHLHPDFA07）。无论运行怎样结束，系统都会释放它。锁按名称区分：同一文件的两个硬链接不会被看作一个文件。
   - 其他方言的程序在另一个运行中把该文件作为 COBOL 文件使用时，不检查这个锁。请不要同时运行。
+  - 被终止的运行留在 `<name>.cobaltite-records` 中的 Micro Focus 相对文件或索引文件的修改，不在数据文件中。第一个使用这种 DAM 文件或 TAM 表的调用会被拒绝，消息含 `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them`。请先在 Micro Focus 的程序中以 `I-O` 打开该文件并关闭它，这样修改就写入数据文件。更高版本的 `<name>.cobaltite-records`，或不能读取的，与 `OPEN` 时一样被拒绝。
   - 如果数据旁边无法创建文件，运行会在没有锁的情况下继续，更新时给出警告。
 - **CBLDCDAM**（PCBL0039 至 PCBL0048）：OPEN、CLOS、READ、REWT、WRIT、STAT，以及用于不可恢复文件的 STRT 和 END。
   - 可恢复的文件只能在事务中改动；事务之外只能不加锁地参照 READ，其他都得 01600（PROG0143）。
@@ -884,8 +931,10 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 - 使用 `I-O` 时，该运行独占文件，并给出警告：`warning: no other run can have the file F (data) open until it is closed: no locks for records can be had at ...`。如果另一个运行打开着该文件，`OPEN` 被拒绝，消息中有 `and no locks for records can be had at`。
 - 使用 `INPUT` 和 `EXTEND`，以及对 `LINE SEQUENTIAL` 文件使用 `I-O` 时，该运行与其他运行一起继续，并给出警告：`warning: the file F (data) is open without the locks between runs`。这时 `READ` 可能给出另一个运行正在写入的记录的一部分，或旧的记录。
 - 如果消息中有 `is of a later version of Cobaltite and can have changes which are not in the file yet`（任何文件、任何方言都可能出现），请用那个版本打开文件。不要删除 `<name>.cobaltite-records`，否则其中的修改会丢失。
+- 如果消息中有 `cannot be read, and it can have changes which are not in the file yet`（任何文件、任何方言都可能出现），说明运行程序的用户无权读取 `<name>.cobaltite-records`。没有它，程序会读到旧记录，所以任何 `OPEN` 都不打开该文件。请给该用户读写它的权限，或以创建它的用户运行程序。不要删除它。
+- 运行独占的相对文件或索引文件不需要记录锁，所以即使该名称被其他东西占用，也照常打开。那个文件既不会被修改，也不会被删除。Micro Focus 的程序会警告：`warning: ...data.cobaltite-records, beside the file F (data), ` 和 `is not a file of changes of Cobaltite, and stays as it is`。给它换个名称，警告就不再出现。
 
-另一个运行以 `LOCK MODE IS MANUAL` 或 `AUTOMATIC`（或 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`）用 `I-O` 打开着的相对文件或索引文件，也能与它一起打开，并对记录加锁。两个运行对记录的描述不同时，后打开的以退出码 3 结束，消息以 `not supported: OPEN I-O of the file F (data), which another run has open, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed` 开头。以 `I-O` 打开的文件在另一个运行旁边只有 `SHARING` 而没有 `LOCK MODE` 子句时，是点 `UFI033`：默认拒绝，`unguaranteed` 使它不锁定任何记录。运行留下的旁文件如果描述记录的方式不同，会被拒绝，消息含 `describes the records in another way, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed`。另一个运行以 `I-O` 打开着顺序文件，而 `SORT` 通过 `USING` 读取它时，仍以退出码 3 结束，消息为 `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open`。
+另一个运行以 `LOCK MODE IS MANUAL` 或 `AUTOMATIC`（或 `AUTOLOCK`、`FILESHARE`、`MS`、`RM`）用 `I-O` 打开着的相对文件或索引文件，也能与它一起打开，并对记录加锁。两个运行对记录的描述不同时，后打开的以退出码 3 结束，消息以 `not supported: OPEN I-O of the file F (data), which another run has open, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed` 开头。[带有键记录](../indexed-files.md)的索引文件则对键不同的运行给出 39。以 `I-O` 打开的文件在另一个运行旁边只有 `SHARING` 而没有 `LOCK MODE` 子句时，是点 `UFI033`：默认拒绝，`unguaranteed` 使它不锁定任何记录。运行留下的旁文件如果描述记录的方式不同，会被拒绝，消息含 `describes the records in another way, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed`。另一个运行以 `I-O` 打开着顺序文件，而 `SORT` 通过 `USING` 读取它时，仍以退出码 3 结束，消息为 `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open`。
 
 应当怎样设置：
 
@@ -998,11 +1047,50 @@ Micro Focus 的程序打开另一个运行正打开着的文件时，`OPEN` 得�
 | `as it is not known whether another file of the run unit still has it locked` | 没有手册说明在另一个文件的 `UNLOCK` 之后、在失败的语句之后，或在 `LOCK MODE IS AUTOMATIC` 的文件中使用 `WITH IGNORE LOCK` 之后，锁是否还在。请用 `COMMIT` 或 `CLOSE` 释放锁。或者加上消息中的代码，例如 `--unspecified UFI036=unguaranteed`：这时记录按未锁定处理 |
 | `as it is not known whether another run still has it locked` | 两个运行之间的同样情况：没有手册说明在那个运行中同一路径的另一个文件 `UNLOCK` 之后，或在失败的语句之后，锁是否还在。请在那个运行中用 `COMMIT` 或 `CLOSE` 释放锁。或者给被拒绝的运行加上消息中的代码，例如 `--unspecified UFI035=unguaranteed`：这时记录按未锁定处理 |
 | `UFI033` | 文件有 `SHARING` 而没有 `LOCK MODE`：加上 `LOCK MODE IS MANUAL` 或 `AUTOMATIC` |
-| `as its RELATIVE KEY has another number` | 没有手册说明在 `READ NEXT` 之后，相对文件的 `RELATIVE KEY` 是否为已锁定记录的编号。如果程序此后不使用该数据项，请加上 `--unspecified UFI037=unguaranteed`：它保持原值。或者对只按顺序读取的文件去掉 `RELATIVE KEY` |
+| `no page tells whether its RELATIVE KEY has the number of that record` | 没有手册说明在 `READ NEXT` 得到 9/068 之后，相对文件的 `RELATIVE KEY` 是否为已锁定记录的编号，而该语句使用了这个数据项。这条语句之前的语句都已执行，包括 `READ` 和写入的内容。请先向它存入编号，或者反复读取直到记录解锁。也可以加上 `--unspecified UFI037=unguaranteed`：数据项保持原值 |
+| `as its RELATIVE KEY has another number` | 同上，但在 `READ` 处拒绝，因为无法跟踪该数据项之后的使用：其他程序、指针或屏幕语句可能访问它。如果程序此后不使用该数据项，请加上 `--unspecified UFI037=unguaranteed`：它保持原值。或者对只按顺序读取的文件去掉 `RELATIVE KEY` |
 | `with locks for each record, which are not done here` | 这种情况下没有记录锁：组织不同的两个文件、Server Express 5.0 或级别 13 之前的版本、带 `USING` 的 `SORT`、同一文件的两个硬链接，或在第一个文件打开期间被另一个程序改动的索引文件。请在第二个 `OPEN` 之前关闭第一个文件 |
 | `the two do not describe its records in the same way` | 两个顺序文件：让两者的 `ORGANIZATION`、`RECORDING MODE` 和记录长度相同 |
 | `they are gone, as something else removed the file` | 程序还打开着相对文件或索引文件时，`<name>.cobaltite-records` 被删除了：尚未写入数据文件的修改就在其中。程序运行期间不要删除或移动 `<name>.cobaltite-…` 这些文件；如果缺少修改，请恢复数据文件 |
+| `which had them, and the file was opened or changed without them since` | `CLOSE` 时的警告，状态为 30：本程序和其他程序还打开着相对文件或索引文件时，`<name>.cobaltite-records` 被删除了，而这些程序的修改就在其中。之后又有别的程序在没有这些修改的情况下使用了数据文件。这些修改不在数据文件里。请重新运行程序；程序运行期间不要删除或移动 `<name>.cobaltite-…` 这些文件 |
 | `the system does not tell whether these are two names, hard links, of one file` | 出现在 Windows 上文件没有索引的驱动器，例如某些网络驱动器：两个文件同时打开，并且其中一个可以被修改。请把其中一个文件复制到本地驱动器，让程序使用这个副本 |
+
+**在 `READ NEXT` 之后使用 `RELATIVE KEY` 的循环**会在遇到已锁定的记录时停止，之前写入的内容已经写入。如果第二个订单已锁定，下面的循环已把第一个和第二个订单的行写入报表，并显示了 `0001`。它在第二次执行 `DISPLAY ORDER-NUMBER` 时停止，退出码为 3：
+
+```cobol
+       SELECT ORDERS ASSIGN TO "orders.dat"
+           ORGANIZATION RELATIVE ACCESS DYNAMIC
+           RELATIVE KEY ORDER-NUMBER
+           LOCK MODE IS MANUAL
+           FILE STATUS IS ORDER-STATUS.
+      *> ...
+       01 ORDER-NUMBER PIC 9(4).
+       01 ORDER-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           PERFORM UNTIL ORDER-STATUS = "10"
+               READ ORDERS NEXT WITH LOCK
+               IF ORDER-STATUS NOT = "10"
+                   WRITE REPORT-LINE FROM ORDER-RECORD
+                   DISPLAY ORDER-NUMBER
+               END-IF
+           END-PERFORM
+```
+
+请先检查状态，再使用编号。下面的循环写入第一个订单，显示 `0001` 和 `the order is in use`，然后正常结束：
+
+```cobol
+           PERFORM UNTIL ORDER-STATUS = "10"
+               READ ORDERS NEXT WITH LOCK
+               EVALUATE ORDER-STATUS
+                   WHEN "00"
+                       WRITE REPORT-LINE FROM ORDER-RECORD
+                       DISPLAY ORDER-NUMBER
+                   WHEN X"3944"
+                       DISPLAY "the order is in use"
+                       MOVE "10" TO ORDER-STATUS
+               END-EVALUATE
+           END-PERFORM
+```
 
 ## 磁盘已满（Micro Focus）
 
@@ -1088,10 +1176,10 @@ environment = { COBFSTATCONV = false }
 <a id="record-areas-of-files-while-open-micro-focus"></a>
 ## 文件打开期间的记录区（Micro Focus）
 
-使用 `HOSTFD` 时，文件的记录区只在文件打开期间存在（HRCDRHCDIR8S）；EXTERNAL 文件、SORT 文件和 `SAME RECORD AREA` 的文件不受影响。在 `OPEN` 之前或 `CLOSE` 之后使用记录区会以退出码 3 结束运行，消息是 `not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)`；使用自 `OPEN` 以来没有任何内容填入的字节会以消息 `not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)` 结束运行：没有页面说明 COBRT203 或 COBRT114 一定会出现，也没有说明 `OPEN` 之后记录区里有什么。有两种继续的方法：
+使用 `HOSTFD` 时，文件的记录区只在文件打开期间存在（HRCDRHCDIR8S）；EXTERNAL 文件、SORT 文件和 `SAME RECORD AREA` 的文件不受影响。在 `OPEN` 之前或 `CLOSE` 之后使用记录区会以退出码 3 结束运行，消息是 `not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)`；使用自 `OPEN` 以来没有任何内容填入的字节会以消息 `not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)` 结束运行：没有页面说明 COBRT203 或 COBRT114 一定会出现，也没有说明 `OPEN` 之后记录区里有什么。`READ` 得到的记录比记录区短时，使用记录之后的内容会以消息 `not supported: FB is used, but READ left it undefined, as the record of F was shorter (HOSTFD, HRLHLHPDFB02)` 结束运行，因为 `READ` 的说明称其未定义；`READ INTO` 只移动读到的记录。有两种继续的方法：
 
 - 编译程序时不使用该指令：在源代码第一行写 `$SET NOHOSTFD`。
-- 不修改程序：加上 `--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed`。这时两个点都会被接受并给出警告，记录区按没有 `HOSTFD` 一样使用。
+- 不修改程序：加上 `--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed --unspecified UFI041=unguaranteed`。这时这些点都会被接受并给出警告，记录区按没有 `HOSTFD` 一样使用。
 
 ```cobol
            MOVE 'XYZ' TO FR
@@ -1099,6 +1187,8 @@ environment = { COBFSTATCONV = false }
            DISPLAY '[' FB ']'
            CLOSE F
 ```
+
+默认没有 `HOSTFD`，这时 `READ` 得到的记录比记录区短，记录之后的内容就是空格，也没有消息提示。`READ` 的说明在这种情况下同样称这些字节未定义（Enterprise Developer 2.1 的 HRLHLHPDFB02），所以程序不应依赖这些空格。
 
 规则见 [HOSTFD 指令](../../dialects/compatibility/option-effects.md#hostfd)。
 
@@ -1150,6 +1240,8 @@ unspecified = { rules = { UFI038 = "unguaranteed" } }
 给定源程序中的程序会被执行。对其他程序的每个条目对应它的一次调用，按文件中的顺序。使用 `repeat = true` 时，它适用于从那时起的所有调用。
 
 `sets` 包含调用方程序的数据项，或外层程序的 `GLOBAL` 数据项。它们必须在调用方 `BY REFERENCE` 传递的内容之中。不在 `sets` 中的内容保持其值。`return-code` 放入 `RETURN-CODE`；没有它时为 0，与不设置它的程序相同。如果 `CALL` 带有指定数据项的 `RETURNING`，则 `returning` 给出该数据项的值，并且没有 `return-code`，因为此时不设置 `RETURN-CODE`。使用 `missing = true` 时程序无法被调用，与 `ON EXCEPTION` 的情形相同。
+
+按编号调用的编译器库例程按源程序中的写法写编号，数字用大写：`program = 'X"91"'`。何时需要回答，见[编译器库的例程](../library-routines.md)。
 
 ## 消息
 

@@ -95,6 +95,22 @@ Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.
 - (e) Before the fast-forward of a batch, merge-tester commits the ledger changes of the main checkout; if it did not,
   the board owner commits them right after the push.
 
+## Convergence (user, 2026-12-29: tasks were added faster than closed)
+
+- In work (`running` + `review` + `blocked` with code written) at most 40 tasks. Above it nobody starts new code or a new audit; agents finish, compile, commit. `new-task.py` refuses above the limit.
+- Every finding is judged when it is found, by what it does if left (user, 2026-12-29: putting off is no answer when the point breeds others):
+  - **A, now:** data lost or overwritten; a crash; a wrong result without a word; a root which other findings or tasks come from (the same rule written in several places, a wrong base function, a wrong shared table). It is corrected before new work, in the tree which touches the place, or as a task made with NEW_TASK_WHY. A root is corrected once at its place, not at each symptom; the tasks it causes are joined to it.
+  - **B, next batch:** valid Micro Focus or Pro*COBOL code refused; a wrong result in a rare form which is told.
+  - **C, later:** other dialects, wording, cases a message already tells.
+  - Cheap (under half an hour while the author has the place open): corrected at once, whatever its class.
+- A and what is not corrected at once stand in `found.md` with class and cause. The PM goes through the list at each batch: no A may be left when a batch closes, and a C which got two more findings at its place becomes an A.
+- A wrong result is never closed as a note only: it stays open in `found.md` or a task, and is counted in the reports.
+- A review has two rounds. The second looks only at the points of the first and at what the corrections changed. What it finds beyond them goes to `found.md`, unless the change itself brought a wrong result.
+- A batch has at most about 25 tasks of one or two areas, and closes when its trees are green. Written code waits for a compile at most half a day: new code is not written while older code has never been compiled.
+- The constraint (compiling and testing in the pool) decides the order: the run of the batch goes first, then trees that close the most tasks per hour; agents wait for a machine rather than write more. At most 5 runs on a machine (`pool-run.sh`).
+- `burn.py` draws all tasks against closed ones (`burn.svg`); every regular report gives added, closed and open of the last 24 hours from it.
+- After each batch: added, closed and in work are reported to the user. When more were added than closed, no new work is given out until it is turned round.
+
 ## EC2 time (user decision 2026-12-22)
 
 - Batches are collected for about 2–3 hours, or until a dependency chain needs one; not merged as soon as two or three tips are ready.
@@ -106,7 +122,7 @@ Since 2026-12-22 `.claude/` is in git (agents, rules, ledger), except `settings.
 
 - The box is started only for a round with tests due, and stopped as soon as the batch is done; never kept up to reach the 3 h limit. A round that finishes early ends early.
 - Collect first, then one round (user, 2026-12-26: "利用率很关键，要攒够任务，集中处理"): tasks are written, self-checked and reviewed without the box; a round is proposed only when about 8 tasks or more wait for tests (or the user asks), all tests start at once, and the batch merge test follows directly. Never for one or two tasks.
-- Before a task moves to `done/`, every follow-up its report names ("needs a task", "possible task", Open, Notes for others) is a task of its own or is settled in one line of its Log. No finished task keeps open work.
+- Before a task moves to `done/`, every follow-up its report names is settled in one line of its Log, by the section "Convergence": corrected in the task, a line in `found.md`, or (a wrong result only) a task.
 - A task made from a note in an old report or a doc is checked against the current code first (2026-12-26: 6 of 19 were done already).
 - Low load is a reason to stop (user, 2026-12-26): when the merge test is done and only one or two small test runs are left (CPU mostly idle), the PM stops the box at once and moves the rest to the next round. New tasks are not sent to the box near the end of a round; tests are collected so that they run together.
 - Only the PM runs `box.sh down` (2026-12-23: an agent took the box down while two other tasks still needed it). Agents leave the box up and remove their own line from `ec2.md`.

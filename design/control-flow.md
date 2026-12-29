@@ -29,7 +29,7 @@ Relation, class, sign, switch and condition-name conditions, combined and abbrev
 - With a PERFORM-TYPE other than "MF" each end of a range is a bucket (`Buckets`), whatever is on top of the stack.
 - A PERFORM left by GO TO keeps its entry, also when it is executed again (`performs_stay`, the rule `run.performs-left`). For dialects with `end-when-repeated` it ends the entry of the same PERFORM and all after it. At 10,000,000 entries the run ends with the text of the error 154.
 - What a PERFORM keeps for its round, the count of TIMES or the locals of a parameterized section, is saved with the number of entries below it, so that what a GO TO left behind is not taken for it (`Kept`, `SaveFrame`, `RestoreFrame`).
-- `Program::old_next_sentences` has the statements and WHEN phrases after an OLDNEXTSENTENCE; the flow analysis, `run`, compiled programs and Java all ask it.
+- `Program::settings_at` tells for each statement and WHEN phrase whether OLDNEXTSENTENCE holds there; the flow analysis, `run`, compiled programs and Java all ask it.
 - In Java a PERFORM is a call of a method. A program which has one that can be active within itself, or calls others, runs in a thread with a stack of 512 MB (`Cobol.nesting`); a full stack ends the run with a text for the error 154.
 - `End::Altered` reads the last ALTER of its paragraph, which stays until the program is cancelled.
 

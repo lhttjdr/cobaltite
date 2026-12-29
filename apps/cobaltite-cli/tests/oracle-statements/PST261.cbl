@@ -1,0 +1,49 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PST261.
+      * PST261: REPLACE in SELECT and UPDATE, CREATE OR REPLACE
+      * FUNCTION, REPLACE and COPY in literals, the program read with
+      * --preprocess. Expected: the statements go to the database as
+      * they are written (Programmer's Guide 10.2, 2-11; SQL Language
+      * Reference 19, REPLACE, CREATE FUNCTION).
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+           EXEC SQL INCLUDE SQLCA END-EXEC.
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+       01 USR PIC X(9) VALUE "COBALTITE".
+       01 PWD PIC X(9) VALUE "COBALTITE".
+       01 ROWCNT PIC S9(9) COMP.
+       01 V PIC X(14).
+           EXEC SQL END DECLARE SECTION END-EXEC.
+       01 E1 PIC -(8)9.
+       01 E2 PIC -(8)9.
+       PROCEDURE DIVISION.
+           EXEC SQL CONNECT :USR IDENTIFIED BY :PWD END-EXEC.
+           EXEC SQL EXECUTE BEGIN EXECUTE IMMEDIATE
+             'DROP TABLE CBL_PS261'; EXCEPTION WHEN OTHERS THEN NULL;
+             END; END-EXEC.
+           EXEC SQL CREATE TABLE CBL_PS261 (K NUMBER PRIMARY KEY, V
+             VARCHAR2(10)) END-EXEC.
+           EXEC SQL INSERT INTO CBL_PS261 VALUES (1, 'aXc') END-EXEC.
+           EXEC SQL UPDATE CBL_PS261 SET V = REPLACE(V, 'X', 'b')
+             END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "update" E1.
+           EXEC SQL SELECT REPLACE (V, 'c', ' COPY A. ') INTO :V FROM
+             CBL_PS261 END-EXEC.
+           DISPLAY V "|".
+           EXEC SQL CREATE OR REPLACE FUNCTION CBL_PS261_F RETURN NUMBER
+             IS BEGIN RETURN 7; END CBL_PS261_F; END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "function" E1.
+           EXEC SQL SELECT CBL_PS261_F INTO :ROWCNT FROM DUAL END-EXEC.
+           MOVE ROWCNT TO E1.
+           DISPLAY "value" E1.
+           EXEC SQL SELECT 'REPLACE ==A== ' INTO :V FROM DUAL END-EXEC.
+           DISPLAY V "|".
+           EXEC SQL DROP FUNCTION CBL_PS261_F END-EXEC.
+           GO TO FINISH.
+       FINISH.
+           EXEC SQL ROLLBACK END-EXEC.
+           EXEC SQL DROP TABLE CBL_PS261 END-EXEC.
+           EXEC SQL COMMIT WORK RELEASE END-EXEC.
+           STOP RUN.

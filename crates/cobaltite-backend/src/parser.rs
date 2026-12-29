@@ -92,9 +92,39 @@ pub struct ParseOutcome {
     /// The problems of preprocessing with where each is ([`cobaltite_parser::ParseResults::preprocessing`]);
     /// their texts are in `warnings` too.
     pub preprocessing: Vec<cobaltite_parser::Problem>,
+    /// The errors and warnings of the parser as `check --json` names them, without those of preprocessing and those
+    /// of bytes which are no character: for the graph of `analyze`.
+    pub told: Vec<Told>,
     pub loc: Loc,
     /// See [`cobaltite_parser::ParseResults::source_bytes`].
     pub source_bytes: cobaltite_core::sources::SourceBytes,
+}
+
+/// A message of the parser as `check --json` names it (docs/using/json.md, "Diagnostics").
+#[derive(Clone, Debug)]
+pub struct Told {
+    pub severity: cobaltite_api::Severity,
+    pub kind: &'static str,
+    /// One of [`cobaltite_semantics::ids`].
+    pub id: &'static str,
+    pub text: String,
+    /// Where it is; `None` where only the file is known.
+    pub token: Option<TokenRef>,
+}
+
+/// What `check` tells of the messages; `strict` are those of strict mode which it counts as problems.
+fn told(errors: &[cobaltite_parser::Message], warnings: &[cobaltite_parser::Message], strict: &[(TokenRef, String)]) -> Vec<Told> {
+    use cobaltite_api::Severity;
+    use cobaltite_semantics::ids;
+    let one = |m: &cobaltite_parser::Message, severity, kind, id| Told { severity, kind, id, text: m.full_text(), token: m.token.clone() };
+    let is_strict = |m: &cobaltite_parser::Message| m.token.as_ref().is_some_and(|t| strict.iter().any(|(s, text)| Rc::ptr_eq(s, t) && *text == m.text));
+    let is_other = |m: &&cobaltite_parser::Message| !cobaltite_parser::bad_bytes::is_message(&m.text);
+    let errors = errors.iter().filter(is_other).map(|m| one(m, Severity::Error, "syntax", ids::SYNTAX_ERROR));
+    let warnings = warnings.iter().filter(is_other).map(|m| match is_strict(m) {
+        true => one(m, Severity::Error, "dialect", ids::DIALECT_STRICT),
+        false => one(m, Severity::Warning, "syntax", ids::SYNTAX_WARNING),
+    });
+    errors.chain(warnings).collect()
 }
 
 /// Turns COBOL text into a [`ParseOutcome`].
@@ -120,7 +150,7 @@ impl GrammarParser {
             LineSplitter::with_options(Some(path.into()), text, opts.line_endings.clone(), opts.sticky_line_endings)
                 .with_column_rule(column_rule(opts.tab_length, opts.tab_stops.clone(), opts.dialect.is_some_and(|d| d.counts_bytes())));
         // What some characters are, as the directives say: see `cobol_tokens` in cobaltite-parser.
-        let characters = std::rc::Rc::new(std::cell::Cell::new(opts.dialect.map(|d| d.characters()).unwrap_or_default()));
+        let characters = std::rc::Rc::new(std::cell::Cell::new(opts.dialect.map(|d| d.characters_with(opts.tab_length, &opts.tab_stops)).unwrap_or_default()));
         let lines = SourceCharacters::new(Box::new(lines), characters.clone());
         let directives = CompilerDirectives::new(
             Box::new(lines),
@@ -313,9 +343,10 @@ impl Parser for GrammarParser {
         token_trees.extend(tail.trees.into_iter().map(|(at, t)| (tokens.len() + at, t)));
         tokens.extend(tail.tokens);
         let tree = if accepted { parse.target::<TreeBuilder>().and_then(|t| t.tree()) } else { None };
+        let mut strict = Vec::new();
         if let Some(dialect) = opts.strict.filter(|_| accepted) {
-            let found = dialect.check(parse.dialect_uses(), tree.as_ref(), &[]);
-            for (token, text) in found {
+            strict = dialect.check(parse.dialect_uses(), tree.as_ref(), &[]);
+            for (token, text) in strict.iter().cloned() {
                 parse.messages().warn(Some(token), text);
             }
             let unplaced = dialect.check_unplaced(parse.unplaced_dialect_uses(), tree.as_ref());
@@ -328,12 +359,16 @@ impl Parser for GrammarParser {
             (std::mem::take(&mut m.errors), std::mem::take(&mut m.warnings))
         };
 
+        let whole = |list: &[(Option<TokenRef>, String)]| -> Vec<cobaltite_parser::Message> {
+            list.iter().map(|(token, text)| cobaltite_parser::Message { token: token.clone(), text: text.clone(), unparsed: None }).collect()
+        };
+        let told = told(&whole(&errors), &whole(&warnings), &strict);
         // The codes of the text, under the name its splitter gives its positions.
         let mut source_bytes = cobaltite_core::sources::SourceBytes::default();
         if let Some(read) = &opts.read {
             source_bytes.add(Some(path), read.codes.clone());
         }
-        ParseOutcome { accepted, tree, tokens, token_trees, errors, warnings, preprocessing: Vec::new(), loc, source_bytes }
+        ParseOutcome { accepted, tree, tokens, token_trees, errors, warnings, preprocessing: Vec::new(), told, loc, source_bytes }
     }
 }
 
@@ -348,9 +383,10 @@ fn token_at(tokens: &[TokenRef], position: &Position) -> Option<TokenRef> {
 }
 
 /// Parses with the full `CobolParser` port, including preprocessing (COPY,
-/// REPLACE, SQL INCLUDE). Used when preprocessing is switched on; the
-/// [`GrammarParser`] stays in use otherwise because it also honours the line
-/// ending settings.
+/// REPLACE, SQL INCLUDE), or without it, as [`ParseOptions::preprocessing`] says.
+/// Used when preprocessing is switched on, and for the graph, which tells what
+/// `check` tells; the [`GrammarParser`] stays in use otherwise because it also
+/// honours the line ending settings.
 pub struct PreprocessingParser {
     pub grammars: Arc<Grammars>,
 }
@@ -363,7 +399,7 @@ impl Parser for PreprocessingParser {
 
         let config = cobaltite_parser::ParserConfig {
             format: opts.format,
-            preprocessing: true,
+            preprocessing: opts.preprocessing,
             copybook_paths: opts.copybook_paths.clone(),
             working_folder: opts.working_folder.clone(),
             copy_extensions_first: opts.copy_extensions_first.clone(),
@@ -397,6 +433,12 @@ impl Parser for PreprocessingParser {
                 None => parser.parse_text(file, text),
             },
         };
+        // As check counts them: without what the directives and the COPY and REPLACE statements use.
+        let strict = match (&r.tree, opts.strict) {
+            (Some(tree), Some(dialect)) if r.valid => dialect.check(&r.dialect_uses, Some(tree), &[]),
+            _ => Vec::new(),
+        };
+        let told = told(&r.errors, &r.warnings, &strict);
         let mut warnings: Vec<(Option<TokenRef>, String)> =
             r.warnings.into_iter().map(|m| (m.token, m.text)).collect();
         let preprocessing = r.preprocessing;
@@ -409,6 +451,7 @@ impl Parser for PreprocessingParser {
             errors: r.errors.into_iter().map(|m| (m.token, m.text)).collect(),
             warnings,
             preprocessing,
+            told,
             loc: r
                 .line_counts
                 .map(|l| Loc {

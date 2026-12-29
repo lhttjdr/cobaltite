@@ -174,7 +174,7 @@ const UNDEFINED: &str = "not supported: a size error without ON SIZE ERROR, ";
 /// NOHOSTARITHMETIC, its default, "the value of those resultant-identifier(s) affected is undefined"
 /// (yaGIFm~isanvDJYFRzN45g of Visual COBOL 11.0, HRLHLHPDF60TU902), so the program ends at the first size error, before
 /// it shows anything. A $SET anywhere counts for the whole program, here for the whole source, the last one counting.
-/// COMP-6 items, the third kind of target of the page, stay refused for Micro Focus.
+/// COMP-6 items, with ADDRSV"COMP-6", are the third kind of target of the page.
 #[test]
 fn host_arithmetic_hrcdrhcdir8c() {
     let data = "01 D PIC 9(3) VALUE 999.\n01 S PIC S9(3) VALUE -999.\n01 P PIC 9(3) COMP-3 VALUE 999.\n\
@@ -210,9 +210,9 @@ fn host_arithmetic_hrcdrhcdir8c() {
     // NOT ON SIZE ERROR alone: as without a phrase, which a size error skips (yaGIFm~isanvDJYFRzN45g).
     let alone = "    ADD 2 TO D NOT ON SIZE ERROR DISPLAY 'NOT'\n    END-ADD DISPLAY D";
     assert_eq!(execute(&fixed("HOSTARITHMETIC", data, alone)), "001\n");
-    let errors = lowered_as(&fixed("HOSTARITHMETIC", "01 C PIC 9(3) COMP-6 VALUE 999.", "    ADD 2 TO C"), SourceFormat::FIXED, None).unwrap_err();
-    // The rules of Micro Focus have no size for COMP-6, so the item is refused before any arithmetic.
-    assert!(errors.iter().any(|e| e == "the length of C is not known"), "{errors:?}");
+    let comp_6 = |set: &str| execute(&fixed(&format!("ADDRSV\"COMP-6\" {set}"), "01 C PIC 9(3) COMP-6 VALUE 999.", "    ADD 2 TO C DISPLAY C"));
+    assert_eq!(comp_6("HOSTARITHMETIC"), "001\n");
+    assert_eq!(comp_6(""), undefined);
 }
 
 /// HOSTARITHMETIC cuts only "when no source item is in floating point, no exponentiation or intrinsic function is
@@ -586,8 +586,8 @@ fn lines_without_platform_refused_bkfhfhorgss005() {
 }
 
 /// OPTIONAL-FILE, the default (HRCDRHCDIR4W): OPEN I-O and EXTEND make a file which is not
-/// there, as if it were OPTIONAL, with 05; not with NOT OPTIONAL (HRLHLHPDFA07). NOOPTIONAL-FILE
-/// makes I-O an error; with it, the manual does not tell what EXTEND does.
+/// there, as if it were OPTIONAL, with 05; not with NOT OPTIONAL (HRLHLHPDFA07). With
+/// NOOPTIONAL-FILE both are an error (BKCGCGRMCIS002F015 of Enterprise Developer 2.3 Update 1).
 #[test]
 fn optional_files() {
     let folder = std::env::temp_dir().join(format!("cobaltite-mf-{}-optional", std::process::id()));
@@ -640,8 +640,7 @@ fn optional_files() {
     assert_eq!(execute("", "", "    OPEN INPUT F DISPLAY S").unwrap(), "35\n");
     assert_eq!(execute("NOOPTIONALFILE", "", each).unwrap(), "35\n35\n");
     assert_eq!(execute("NOOPTIONAL-FILE", "OPTIONAL", each).unwrap(), "05\n05\n");
-    let extend = execute("NOOPTIONALFILE", "", "    OPEN EXTEND F").unwrap_err();
-    assert!(extend[0].contains("not supported: EXTEND of F, which is not OPTIONAL"), "{extend:?}");
+    assert_eq!(execute("NOOPTIONALFILE", "", "    OPEN EXTEND F DISPLAY S").unwrap(), "35\n");
     let _ = std::fs::remove_dir_all(&folder);
 }
 
@@ -857,6 +856,121 @@ fn null_terminated_literals() {
         "IF S(4:1) = X\"00\" DISPLAY 'null' END-IF. DISPLAY S(1:3) ' ' K. MOVE Z1 TO S. IF S(5:1) = LOW-VALUE DISPLAY S(1:4) END-IF.",
         "null\nabc 4\nit's\n",
     );
+}
+
+/// Control literals, `C"string"` (8kfo6_Dgq24rHRNIhKKfRg of Visual COBOL 12.0): each escape sequence of Table 1 is one
+/// character. The first DISPLAY and the MOVE are the example of the page.
+#[test]
+fn control_literals_8kfo6_dgq24rhrnihkkfrg() {
+    let example = "\nAfter \t\tnew x\u{8}line\\";
+    let data = "01 X1 PIC X(32).";
+    let procedure = r#"DISPLAY c"\nAfter \t\tnew x\bline\\". MOVE c"\nAfter \t\tnew x\bline\\" TO X1. DISPLAY X1. DISPLAY C'\\' "|"."#;
+    check(data, procedure, &format!("{example}\n{example:<32}\n\\|\n"));
+    // The codes of the table, one after the other, and both delimiters in both kinds of quotes.
+    let codes = "01 T PIC X(11) VALUE C\"\\'\\\"\\\\\\0\\a\\b\\f\\n\\r\\t\\v\".\n01 U PIC X(11) VALUE c'\\'\\\"\\\\\\0\\a\\b\\f\\n\\r\\t\\v'.";
+    check(codes, "IF T = X\"27225C0007080C0A0D090B\" AND U = T DISPLAY 'same' ELSE DISPLAY 'other' END-IF.", "same\n");
+    // Two delimiters are one, `*>` in it is no comment, and it can be in a concatenation, after ALL and in a constant.
+    check(
+        "78 K VALUE c\"a\\tb\".\n78 L VALUE LENGTH OF c\"\\n\\\\ab\".\n01 A PIC X(4) VALUE ALL c\"\\\\-\".",
+        "DISPLAY c\"a\"\"b\" ' ' c\"\\\"*>\\\"\" ' ' L ' ' A. IF K = 'a' & X\"09\" & c\"b\" DISPLAY 'same' END-IF.",
+        "a\"b \"*>\" 4 \\-\\-\nsame\n",
+    );
+    // In an ordinary literal a backslash is itself.
+    check("", "DISPLAY \"a\\\" 'b\\n'.", "a\\b\\n\n");
+}
+
+/// "The escape sequences are case sensitive", and only those of the table are there (8kfo6_Dgq24rHRNIhKKfRg).
+#[test]
+fn control_literals_refused_8kfo6_dgq24rhrnihkkfrg() {
+    for (literal, why) in [
+        ("c\"a\\N\"", "\\N is no escape sequence"),
+        ("c\"\\x41\"", "\\x is no escape sequence"),
+        ("C'\\1'", "\\1 is no escape sequence"),
+        ("c\"\"", "not supported: the literal c\"\", without a character (UDT063 unspecified.data.empty-control-literal-mf, unknown:"),
+    ] {
+        refused("", &format!("DISPLAY 'started'. DISPLAY {literal}."), why);
+        refused(&format!("01 X PIC X(9) VALUE {literal}."), "DISPLAY X.", why);
+    }
+    // The codes on the page are those of ASCII: the point UDT062; an empty one is UDT063. No level accepts them.
+    for levels in [&[][..], &["unguaranteed"], &["measured"], &["UDT062=unguaranteed", "UDT063=unguaranteed"]] {
+        for (options, literal, point) in [
+            ("CHARSET\"EBCDIC\"", "c\"a\\n\"", "the control literal c\"a\\n\" with CHARSET\"EBCDIC\" (UDT062 unspecified.data.control-literal-ebcdic-mf, unknown:"),
+            ("", "c\"\"", "the literal c\"\", without a character (UDT063 unspecified.data.empty-control-literal-mf, unknown:"),
+        ] {
+            let errors = lowered_policy(&fixed(options, "", &format!("    DISPLAY {literal}")), levels).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.starts_with(&format!("not supported: {point}")) && e.contains("8kfo6_Dgq24rHRNIhKKfRg") && e.ends_with("no level accepts it)")), "{levels:?}: {errors:?}");
+        }
+    }
+    assert_eq!(shown(lowered_as(&fixed("CHARSET\"EBCDIC\"", "", "    DISPLAY c\"ab\""), SourceFormat::FIXED, None)), "ab\n");
+}
+
+/// "The number of hexadecimal digits may be odd", with the box MF (HRLHLHCLANU014F001 of Enterprise Developer 2.1; lrclan
+/// from Object COBOL 4.1 on): one zero is taken before them (message 1080, emsynt of Server Express 4.0 SP2). A concatenation
+/// with x"0" ends a string for C (prcblr of Object COBOL 4.1).
+#[test]
+fn odd_hexadecimal_literals_hrlhlhclanu014f001() {
+    let data = "01 X PIC XX VALUE x\"142\".\n01 F PIC X(4).\n78 K VALUE LENGTH OF x\"0\".\n78 M VALUE X'5'.\n78 S VALUE LENGTH OF x\"14142\".";
+    check(
+        data,
+        "IF X = X\"0142\" DISPLAY 'value' END-IF. MOVE \"bmp\" & x\"0\" TO F. IF F(4:1) = LOW-VALUE DISPLAY 'null' END-IF. \
+         IF M = X\"05\" DISPLAY 'constant' END-IF. DISPLAY K ' ' S. MOVE ALL x\"0\" TO F. IF F = LOW-VALUES DISPLAY 'all' END-IF.",
+        "value\nnull\nconstant\n1 3\nall\n",
+    );
+    refused("", "DISPLAY X\"0G\".", "X\"0G\" is not a hexadecimal literal");
+    refused("", "DISPLAY X\"\".", "X\"\" is not a hexadecimal literal");
+    // A numeric one has an even number of them (HRLHLHCLANU014F002).
+    refused("01 N PIC 9(4).", "MOVE H\"123\" TO N.", "H\"123\" is no hexadecimal numeric literal");
+}
+
+/// With DIALECT"ACU" "the low-order 4 bits of the last character are treated as zeros" (iCfMDn2pcNIdSX2dqfx_6w of
+/// ACUCOBOL-GT 9.2.5; BKRFRFSTRCRF2.1.2.2 of Enterprise Developer 10.0).
+#[test]
+fn odd_hexadecimal_literals_with_acu_bkrfrfstrcrf2_1_2_2() {
+    let source = fixed("DIALECT\"ACU\" DISPLAY\"CONSOLE\"", "01 X PIC XX.", "    MOVE X\"414\" TO X\n    DISPLAY X\n    MOVE h'425' TO X\n    DISPLAY X");
+    assert_eq!(shown(lowered_as(&source, SourceFormat::FIXED, None)), "A@\nBP\n");
+}
+
+/// `if t-status < > 0`, with a space, in the examples of FS_STATUS (fhfsha of Object COBOL 4.1.20): as `<>`.
+#[test]
+fn not_equal_with_a_space_fhfsha() {
+    let data = "01 T-STATUS PIC 9(4) VALUE 5.\n01 N PIC 9 VALUE 0.";
+    check(
+        data,
+        "if t-status < > 0 DISPLAY 'failed' end-if. if t-status < > 5 DISPLAY 'wrong' end-if. IF 1 = 2 OR T-STATUS IS < > 4 AND < > 6 DISPLAY 'both' END-IF. \
+         PERFORM UNTIL N < > 0 ADD 1 TO N END-PERFORM. DISPLAY N. EVALUATE TRUE WHEN N < > 1 DISPLAY 'wrong' WHEN N < 2 DISPLAY 'less' END-EVALUATE.",
+        "failed\nboth\n1\nless\n",
+    );
+}
+
+/// `o"52"`, "octal", is only on the pages which compare managed COBOL with C# and Java (Nskd_n6eAYpo1iRdMHiGag of Visual
+/// COBOL 12.0, GUID-B2EFD991 of Enterprise Developer 2.1), and not on the page of numeric literals (HRLHLHCLANU014F002).
+#[test]
+fn octal_literals_refused_nskd_n6eaypo1irdmhigag() {
+    for (data, procedure) in [("01 O1 BINARY-CHAR UNSIGNED VALUE o\"52\".", "DISPLAY O1."), ("01 N PIC 99.", "DISPLAY 'started'. MOVE O'52' TO N.")] {
+        refused(data, procedure, "not supported: the octal literal");
+        // The point UDT064, which no level accepts.
+        for levels in [&[][..], &["unguaranteed"], &["measured"], &["UDT064=unguaranteed"]] {
+            let errors = lowered_policy(&fixed("", data, procedure), levels).map(|_| ()).unwrap_err();
+            assert!(errors.iter().any(|e| e.contains("(UDT064 unspecified.data.octal-literal-mf, unknown:") && e.contains("Nskd_n6eAYpo1iRdMHiGag") && e.ends_with("no level accepts it)")), "{levels:?}: {errors:?}");
+        }
+    }
+    // The number which the pages give next to it, and a word O is still a name.
+    check("01 O PIC 99.", "MOVE h\"2a\" TO O. DISPLAY O.", "42\n");
+}
+
+/// The example of docs/using/literals.md, the same in the three languages: a data item O right before a literal is read as the
+/// octal literal of Nskd_n6eAYpo1iRdMHiGag and refused, and with a space between them the program runs.
+#[test]
+fn item_o_before_a_literal_is_told_in_the_guide_nskd_n6eaypo1irdmhigag() {
+    for guide in [include_str!("../../../docs/using/literals.md"), include_str!("../../../docs/zh/using/literals.md"), include_str!("../../../docs/ja/using/literals.md")] {
+        let program = guide.split("```cobol\n").nth(1).unwrap().split("```").next().unwrap();
+        let why = lowered_policy(program, &[]).map(|_| ()).unwrap_err();
+        assert!(why.iter().any(|e| e.starts_with("not supported: the octal literal O\"52\"") && e.contains("(UDT064 ")) && guide.contains("`UDT064`"), "{why:?}");
+        let remedy = guide.split("```cobol\n").nth(2).unwrap().split("```").next().unwrap();
+        let right = program.replace("           DISPLAY O\"52\"\n", remedy);
+        assert_ne!(right, program);
+        assert_eq!(shown(lowered_policy(&right, &[])), "252\n");
+    }
 }
 
 /// HRLHLHPDF40R and the example HRLHLHEXAM0B: NEXT is the offset of the byte after the entry
@@ -1081,6 +1195,91 @@ fn binaries_of_19_to_38_digits_hrlhlhclanu935_hrlhlhclanu943() {
     assert_eq!(shown(lowered_at(&source, "MF:VC-2.3-U2")), "000000000000000000001\n");
 }
 
+/// `source` in fixed format for another dialect.
+fn lowered_by(dialect: Dialect, source: &str) -> Result<Vec<cobaltite_ir::Program>, Vec<String>> {
+    let results = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap().parse_string(source);
+    assert!(results.valid, "{:?}\n{source}", results.errors);
+    let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options::of(dialect));
+    cobaltite_ir::lower(&model, cobaltite_ir::Options { utf8: true, coverage: false }).map_err(|e| e.into_iter().map(|e| e.text).collect())
+}
+
+fn refused_by(dialect: Dialect, source: &str) -> Vec<String> {
+    lowered_by(dialect, source).map(|_| ()).unwrap_err()
+}
+
+/// `run.fractional-position`: a start or length with decimals is cut in fixed point and rounded in floating point
+/// (HRLHLHCLANU045F005); for other dialects the run stops there.
+#[test]
+fn positions_with_decimals_hrlhlhclanu045f005() {
+    let source = fixed("", "01 A PIC X(6) VALUE 'ABCDEF'.\n01 N PIC 9V9 VALUE 2.6.\n01 F COMP-2.", "MOVE N TO F.\nDISPLAY A(N:1).\nDISPLAY A(1:N).");
+    assert_eq!(shown(lowered_policy(&source, &[])), "B\nAB\n");
+    assert_eq!(shown(lowered_policy(&source.replace("(N:1)", "(F:1)").replace("(1:N)", "(1:F)"), &[])), "C\nABC\n");
+    for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+        let output = shown(lowered_by(dialect, &source));
+        assert!(output.starts_with("A(") && output.ends_with("is not within its 6 characters"), "{dialect:?}: {output}");
+    }
+}
+
+/// `run.unstring`: a piece goes into a number of any USAGE (HRLHLHPDFC0B), and a function which gives characters can be taken
+/// apart (HRLHLHPDF792); other dialects refuse both.
+#[test]
+fn unstring_into_any_usage_hrlhlhpdfc0b_hrlhlhpdf792() {
+    let data = "01 S PIC X(5) VALUE 'ab,12'.\n01 A PIC X(2).\n01 N PIC 9(3) COMP-3.\n01 D PIC 9(3).";
+    let number = fixed("", data, "UNSTRING S DELIMITED BY ',' INTO A N.\nMOVE N TO D.\nDISPLAY A D.");
+    let function = fixed("", data, "UNSTRING FUNCTION UPPER-CASE(S) DELIMITED BY ',' INTO A D.\nDISPLAY A D.");
+    assert_eq!(shown(lowered_policy(&number, &[])), "ab012\n");
+    assert_eq!(shown(lowered_policy(&function, &[])), "AB012\n");
+    for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+        assert_eq!(refused_by(dialect, &number), ["N has to have USAGE DISPLAY here"], "{dialect:?}");
+        assert_eq!(refused_by(dialect, &function), ["not supported: FUNCTION UPPER-CASE(S)"], "{dialect:?}");
+    }
+}
+
+/// `run.numval-comma`: with DECIMAL-POINT IS COMMA the comma is the point (HRLHLHPDF710, HRLHLHPDF711, GUID-5166B535); other
+/// dialects refuse the functions there.
+#[test]
+fn numval_with_decimal_comma_hrlhlhpdf710_hrlhlhpdf711_guid_5166b535() {
+    let source = |call: &str| fixed("", "01 D PIC 9(4)V9.", &format!("COMPUTE D = FUNCTION {call}.\nDISPLAY D."))
+        .replacen("DATA DIVISION.", "ENVIRONMENT DIVISION.\n       CONFIGURATION SECTION.\n       SPECIAL-NAMES. DECIMAL-POINT IS COMMA.\n       DATA DIVISION.", 1);
+    for (call, expected) in [("NUMVAL('1,5')", "00015"), ("NUMVAL-C('1.234,5')", "12345"), ("NUMVAL-F('1,5E+1')", "00150")] {
+        assert_eq!(shown(lowered_policy(&source(call), &[])).trim_end(), expected, "{call}");
+        for dialect in [Dialect::Ibm, Dialect::GnuCobol] {
+            assert_eq!(refused_by(dialect, &source(call)), [format!("not supported: FUNCTION {call}")], "{dialect:?} {call}");
+        }
+    }
+}
+
+/// `run.string-operands`: operands which the pages forbid are errors of the check, for Micro Focus alone (HRLHLHPDFC07,
+/// HRLHLHPDFC0B, HRLHLHPDF71A).
+#[test]
+fn string_operands_hrlhlhpdfc07_hrlhlhpdfc0b_hrlhlhpdf71a() {
+    let data = "01 G.\n 02 A PIC X(2).\n01 S PIC X(4) VALUE 'ABCD'.\n01 N PIC 9(3).";
+    for (procedure, id) in [("STRING S DELIMITED BY SIZE INTO G.", "check.string.receiver"), ("UNSTRING S INTO A COUNT IN N.", "check.string.delimited"),
+        ("DISPLAY FUNCTION REVERSE(N).", "check.string.argument")] {
+        let source = fixed("", data, procedure);
+        for (dialect, count) in [(Dialect::MicroFocus, 1), (Dialect::Ibm, 0), (Dialect::GnuCobol, 0)] {
+            let results = CobolParser::new(ParserConfig { format: SourceFormat::FIXED, ..Default::default() }).unwrap().parse_string(&source);
+            let model = cobaltite_semantics::analyze(&results.tree.unwrap(), Options::of(dialect));
+            assert_eq!(model.programs[0].issues.iter().filter(|i| i.id == id).count(), count, "{dialect:?} {procedure}");
+        }
+    }
+}
+
+/// The point UAR019 (HRLHLHPDFC0B): UNSTRING without DELIMITED BY into a number whose USAGE is not DISPLAY is refused at every
+/// level, as no page tells how many characters it takes; with DELIMITED BY, and into a number of USAGE DISPLAY, it runs.
+#[test]
+fn unstring_without_delimited_by_into_comp_3_uar019_hrlhlhpdfc0b() {
+    for usage in ["COMP-3", "COMP", "COMP-5"] {
+        let data = format!("01 S PIC X(5) VALUE '12345'.\n01 N PIC 9(5) {usage}.\n01 D PIC 9(3).");
+        for levels in [&[][..], &["unguaranteed"], &["measured"]] {
+            let errors = lowered_policy(&fixed("", &data, "UNSTRING S INTO N."), levels).map(|_| ()).unwrap_err();
+            let point = "(UAR019 unspecified.arithmetic.unstring-size-of-number-mf, unknown:";
+            assert!(errors.iter().any(|e| e.starts_with("not supported: UNSTRING into N without DELIMITED BY") && e.contains(point) && e.ends_with("no level accepts it)")), "{levels:?}: {errors:?}");
+        }
+        assert_eq!(shown(lowered_policy(&fixed("", &data, "UNSTRING S DELIMITED BY ',' INTO N.\nMOVE N TO D.\nDISPLAY D.\nUNSTRING S INTO D.\nDISPLAY D."), &[])), "345\n123\n", "{usage}");
+    }
+}
+
 /// The point UDT046 (HRLHLHPDF40Q): BINARY (n) with fewer bytes than its picture needs is refused at every level, as
 /// no page tells what a number which does not fit becomes and no value is recorded; the refusal names the point.
 #[test]
@@ -1131,10 +1330,16 @@ fn constants_with_offsets_outside_linkage_and_lengths_of_tables_are_points_udt04
         }
     }
     // A literal which looks like the name of such a constant does not use it.
-    for more in ["01 V PIC X(2) VALUE \"W1\".", "01 V PIC X(2) VALUE 'L1'.", "01 V PIC X(2).\n 88 C VALUE 'L1'.", "01 V PIC X(2) VALUE X\"5731\"."] {
+    for more in ["01 V PIC X(2) VALUE \"W1\".", "01 V PIC X(2) VALUE 'L1'.", "01 V PIC X(2).\n 88 C VALUE 'L1'.", "01 V PIC X(2) VALUE X\"5731\".", "01 V PIC X(2) VALUE C'W1'."] {
         let source = fixed("", &format!("{data}\n{more}"), "DISPLAY V.");
         let program = lowered_policy(&source, &[]).unwrap_or_else(|e| panic!("{more}: {e:?}"));
         assert!(shown(Ok(program)).len() == 3, "{more}");
+    }
+    // Nor does a control literal, in which an escaped delimiter does not end it (8kfo6_Dgq24rHRNIhKKfRg), in capitals or not.
+    for (value, expected) in [(r#"c"\"W1\"""#, "\"W1\"\n"), (r#"C"\"L1\"""#, "\"L1\"\n"), (r#"c"\\W1.""#, "\\W1.\n")] {
+        let source = fixed("", &format!("{data}\n01 V PIC X(4) VALUE {value}."), "DISPLAY V.");
+        let program = lowered_policy(&source, &[]).unwrap_or_else(|e| panic!("{value}: {e:?}"));
+        assert_eq!(shown(Ok(program)), expected, "{value}");
     }
 }
 
@@ -1403,6 +1608,22 @@ fn system_area_of_addresses() {
     assert_eq!(shown(text(Some(8))), "abcdefgh\n");
     let errors = text(None).map(|_| ()).unwrap_err();
     assert!(errors.iter().any(|e| e.contains("T after RETURNING, which is not a number and has 8 bytes, more than the 4") && e.contains("(UCA022 ")), "{errors:?}");
+
+    // The same for a part of an item, by the size of the part, which may only be known when the CALL is executed.
+    let part_of = |part: &str, sub: &str, address| {
+        let main = format!("MOVE ALL '-' TO T MOVE 8 TO R CALL 'SUB' GIVING T{part} DISPLAY T");
+        lowered_as(&source(&main, sub).replace("01 D PIC", "01 T PIC X(12).\n01 D PIC"), SourceFormat::FREE, address)
+    };
+    let part = |part: &str, address| part_of(part, "GOBACK GIVING K.", address);
+    assert_eq!(shown(part("(3:8)", Some(8))), "--abcdefgh--\n");
+    let errors = part("(3:8)", None).map(|_| ()).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("T after RETURNING, which is not a number and has 8 bytes, more than the 4") && e.contains("(UCA022 ")), "{errors:?}");
+    assert_eq!(shown(part("(3:R)", Some(8))), "--abcdefgh--\n");
+    assert_eq!(shown(part("(R - 3:)", Some(8))), "----abcdefgh\n");
+    assert_eq!(shown(part("(R:)", Some(8))), "SUB gives back 8 bytes, but T after RETURNING has 5");
+    // K itself is refused after GIVING there, so the program gives back its RETURN-CODE.
+    let beyond = shown(part_of("(3:R)", "GOBACK.", None));
+    assert!(beyond.starts_with("not supported: T after RETURNING, which is not a number and has 8 bytes, more than the 4") && beyond.contains("(UCA022 "), "{beyond}");
 }
 
 /// HRLHLHPDF90B: REPLACING DATA-POINTER and PROGRAM-POINTER is a SET of each such item; the
@@ -2017,7 +2238,7 @@ fn numeric_sign() {
 }
 
 /// FDCLEAR (HRCDRHCDIR35): after each WRITE the record area has the value of DEFAULTBYTE, also
-/// after one which fails; not for a file with SAME RECORD AREA, nor after REWRITE.
+/// after one for a closed file; not for a file with SAME RECORD AREA, nor after REWRITE.
 #[test]
 fn record_cleared_after_write() {
     let path = std::env::temp_dir().join(format!("cobaltite-mf-{}-fdclear", std::process::id()));
@@ -2919,11 +3140,11 @@ fn rm() {
                          \x20   DISPLAY L1 L2 M \"|\" UPON CONSOLE\n    MOVE \"Q\" TO E(3)\n    SET X TO 3\n    SET I TO X\n\
                          \x20   SET X TO 1\n    SET X TO I\n    IF E(X) = \"Q\" DISPLAY \"found\" UPON CONSOLE.";
     let run = |set: &str| shown(lowered_as(&fixed(set, data, procedure), SourceFormat::FIXED, None));
-    // Without RM "AB" is no number, which ends the program (run.invalid-zoned).
-    assert_eq!(run(""), "this is not a valid number");
+    // Without RM "AB" is no integer, so zero is moved (HRLHLHPDFA02).
+    assert_eq!(run(""), "3400000|\nfound\n");
     assert_eq!(run("RM"), "42   AB|\nfound\n");
     assert_eq!(run("RM\"ANSI\""), "32   AB|\nfound\n");
-    assert_eq!(run("RM NORM"), "this is not a valid number");
+    assert_eq!(run("RM NORM"), "3400000|\nfound\n");
     // A subscript out of range ends the program in any case.
     let out_of_range = |set: &str| shown(lowered_as(&fixed(set, "01 T.\n    03 E PIC X OCCURS 3.\n01 J PIC 9 VALUE 4.", "    DISPLAY E(J) UPON CONSOLE"), SourceFormat::FIXED, None));
     assert_eq!(out_of_range("RM"), out_of_range(""));
@@ -5385,7 +5606,7 @@ fn parameter_count_check_hrcdrhcdir51() {
 
 /// HRCDRHCDIR1Z: with COMP"PACKED" a signed COMP item is packed decimal, two digits a byte and a sign nibble after them,
 /// as COMP-3; COMP"BINARY" gives the binary item back. An unsigned one has no sign nibble, the form of COMP-6, which is
-/// refused for Micro Focus, so it is refused, also USAGE COMP of a group (T0205).
+/// not done for COMP, so it is refused, also USAGE COMP of a group (T0205).
 #[test]
 fn comp_packed_hrcdrhcdir1z() {
     let data = "01 G.\n   05 S PIC S9(3) COMP VALUE -12.\n   05 T PIC S9(4) COMP VALUE 5.\n01 L PIC 9.";
@@ -5684,8 +5905,8 @@ fn arithmetic_expression_compared_with_characters_refused_hrlhlhpdf60c() {
 /// behaviour no manual settles with no value to take (crates/cobaltite-rules/unspecified/arithmetic.toml, ledger T0361):
 /// the program is refused when it is lowered, before anything runs, with the text the place had and the code, at the
 /// default level and at the others. The pages searched, by code: UAR002 HRLHLHPDF402 (DISPLAY) and HRLHLHCLANU014F002 (numeric literals);
-/// UAR003 GUID-01D331BD (COMP2) and 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3; UAR004 and UAR012
-/// HRLHLPDF603S005 (Intermediate Results); UAR006 HRCDRHCDIR8R (FP-ROUNDING); UAR007 HRCDRHCDIR1U (CHECKDIV).
+/// UAR003 GUID-01D331BD (COMP2) and 5-70 of the Reference Manual of ACUCOBOL-GT 8.1.3; UAR004
+/// HRLHLPDF603S005 (Intermediate Results); UAR014 HRLHLHPDFA02 (MOVE); UAR015 HRLHLHCLANU014F004 (figurative constants); UAR006 HRCDRHCDIR8R (FP-ROUNDING); UAR007 HRCDRHCDIR1U (CHECKDIV).
 #[test]
 fn arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrhcdir8r_hrcdrhcdir1u() {
     let cases = [
@@ -5694,7 +5915,8 @@ fn arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrh
         ("", "01 N PIC 9(4)V99.\n01 Y PIC 9V9 VALUE 1.5.", "    DISPLAY 'NOT HERE'\n    COMPUTE N = 2 ** Y", "UAR004", "not supported: an exponent which may not be an integer, as it is not known which digits the power has for Micro Focus"),
         ("FP-ROUNDING\"VSC2\"", "01 N PIC 999.\n01 R PIC 9.", "    DISPLAY 'NOT HERE'\n    DIVIDE 7.5E0 BY 2 GIVING N REMAINDER R", "UAR006", "not supported: REMAINDER with FP-ROUNDING and a floating-point literal, as the manual does not tell whether the remainder is rounded"),
         ("CHECKDIV\"ACOS\"", "01 N PIC 99 VALUE 0.\n01 Q PIC 99.", "    DISPLAY 'NOT HERE'\n    DIVIDE 5 BY N GIVING Q NOT ON SIZE ERROR DISPLAY 'OK' END-DIVIDE", "UAR007", "not supported: NOT ON SIZE ERROR without ON SIZE ERROR with CHECKDIV\"ACOS\", as its page does not tell whether division by zero is then a size error (HRCDRHCDIR1U)"),
-        ("", "01 N PIC 9V9(4).", "    DISPLAY 'NOT HERE'\n    COMPUTE N = FUNCTION SQRT(2)", "UAR012", "not supported: SQRT, as it is not known which digits it has for Micro Focus"),
+        ("", "01 N PIC S9(3).", "    DISPLAY 'NOT HERE'\n    MOVE '-5' TO N", "UAR014", "not supported: moving '-5' to N, as no page tells whether digits with a sign or with spaces represent an integer (HRLHLHPDFA02)"),
+        ("", "01 N PIC 9(3) COMP-3.", "    DISPLAY 'NOT HERE'\n    MOVE ALL '1' TO N", "UAR015", "not supported: MOVE ALL to N, as no page tells how many character positions a number has which is not of USAGE DISPLAY or NATIONAL (HRLHLHCLANU014F004)"),
     ];
     for (set, data, procedure, code, place) in cases {
         let point = cobaltite_rules::unspecified::registry().point(code).unwrap_or_else(|| panic!("{code}"));
@@ -5709,6 +5931,82 @@ fn arithmetic_no_page_tells_is_refused_at_every_level_uar_hrlhlpdf603s005_hrcdrh
             assert_eq!(error.contains("; measured was asked, but no source may be measured for MF;"), levels == ["UAR=measured"], "{code} {levels:?}: {error}");
         }
     }
+}
+
+/// The operands of B-AND, B-OR, B-XOR and B-NOT whose bits no page tells (HRLHLPDF603S002, UAR016 to UAR018) are refused
+/// before the run at every level; a computed one is refused when it is below zero, which the case NUM-348 of
+/// design/cases/move-arithmetic.tsv runs.
+#[test]
+fn bitwise_operands_no_page_tells_uar016_uar017_uar018_hrlhlpdf603s002() {
+    let data = "01 N PIC XX COMP-5 VALUE 2.\n01 S PIC S9(4) COMP-5 VALUE 4.\n01 V PIC 9(3)V9 COMP-5 VALUE 4.\n01 Q PIC 9P COMP-5 VALUE 10.\n01 R PIC 9(9).";
+    let cases = [
+        ("UAR016", &["N B-AND S", "S B-OR N", "N B-XOR -1", "N B-AND - N", "B-NOT S"][..]),
+        ("UAR017", &["B-NOT 3", "B-NOT (N + 1)", "N B-AND B-NOT (N B-OR N + 1)", "B-NOT (1 B-OR 2)", "B-NOT (N B-AND 70000)", "N B-OR 70000", "70000 B-XOR N", "N B-OR (1 B-OR 70000)"]),
+        ("UAR018", &["N B-AND V", "N B-AND 1.5", "N B-OR N / 2", "N B-OR 2 ** (N - 1)", "B-NOT V", "N B-AND Q"]),
+    ];
+    for (code, expressions) in cases {
+        let point = cobaltite_rules::unspecified::registry().point(code).unwrap_or_else(|| panic!("{code}"));
+        assert!(point.values.is_empty() && point.unguaranteed.is_none() && point.measured.is_empty(), "{code}");
+        for e in expressions {
+            for levels in [&[][..], &["unguaranteed"], &["UAR=measured"]] {
+                let errors = lowered_under(levels, "", data, &format!("    DISPLAY 'NOT HERE'\n    COMPUTE R = {e}")).map(|_| ()).unwrap_err();
+                assert!(errors.iter().any(|x| x.contains(&format!(" ({code} ")) && x.ends_with("; no level accepts it)")), "{e} {levels:?}: {errors:?}");
+            }
+        }
+    }
+}
+
+/// Only COMP-5 and COMP-X items and numeric literals are operands of the bitwise operators (HRLHLPDF603S002), and a unary operator
+/// cannot follow another one (HRLHLPDF603S003). With ARITHMETIC"OSVS" the operators are refused.
+#[test]
+fn bitwise_operands_which_are_errors_hrlhlpdf603s002_hrlhlpdf603s003() {
+    let data = "01 N PIC XX COMP-5 VALUE 2.\n01 D PIC 9(4).\n01 B PIC 9(4) COMP.\n01 P PIC 9(4) COMP-3.\n01 F COMP-1.\n01 G COMP-2.\n01 L PIC X(9) COMP-X.\n01 R PIC 9(9).";
+    let error = |set: &str, e: &str| lowered_under(&["UAR001=unguaranteed"], set, data, &format!("    DISPLAY 'NOT HERE'\n    COMPUTE R = {e}")).map(|_| ()).unwrap_err();
+    for (e, usage) in [("N B-AND D", "DISPLAY"), ("B B-OR N", "COMP"), ("N B-XOR P", "COMP-3"), ("B-NOT F", "COMP-1"), ("N B-EXOR G", "COMP-2"), ("N B-AND (D + 1)", "DISPLAY")] {
+        let errors = error("", e);
+        let expected = format!(", of USAGE {usage}, is an operand of a bitwise operator, which takes only COMP-5 and COMP-X items and numeric literals (HRLHLPDF603S002)");
+        assert!(errors.iter().any(|x| x.contains(&expected)), "{e}: {errors:?}");
+    }
+    let errors = error("", "N B-AND FUNCTION MOD(N 2)");
+    assert!(errors.iter().any(|x| x.contains(", a function, is an operand of a bitwise operator")), "{errors:?}");
+    for e in ["B-NOT - N", "B-NOT B-NOT N", "- B-NOT N", "+ B-NOT N"] {
+        let errors = error("", e);
+        assert!(errors.iter().any(|x| x.contains("a unary operator cannot follow another one (HRLHLPDF603S003)")), "{e}: {errors:?}");
+    }
+    let errors = error("", "L B-AND 1");
+    assert!(errors.iter().any(|x| x.contains("an item of 9 bytes, as an operand of a bitwise operator")), "{errors:?}");
+    let errors = error("ARITHMETIC\"OSVS\"", "N B-AND 1");
+    assert!(errors.iter().any(|x| x.contains("not supported: a bitwise operator with ARITHMETIC\"OSVS\"")), "{errors:?}");
+}
+
+/// UAR012: which digits a function with an approximate result has with ARITHMETIC"MF" is on no page (HRLHLPDF603S005, HRLHLHPDF71D).
+/// Refused by default before anything runs, each function by its name; at `unguaranteed` the result has 40 digits, with one
+/// warning. E and PI are on their pages (HRLHLHPDF70F, HRLHLHPDF715) and need no level.
+#[test]
+fn approximate_functions_uar012_hrlhlpdf603s005_hrlhlhpdf70f_hrlhlhpdf715() {
+    let data = "01 N PIC 9V9(17).";
+    let functions = [
+        ("ACOS", "(1)"), ("ANNUITY", "(0.1 2)"), ("ASIN", "(1)"), ("ATAN", "(1)"), ("COS", "(1)"), ("EXP", "(1)"), ("EXP10", "(0.5)"),
+        ("LOG", "(2)"), ("LOG10", "(2)"), ("MEAN", "(1 2)"), ("MEDIAN", "(1 2)"), ("MIDRANGE", "(1 2)"), ("PRESENT-VALUE", "(0.1 1)"),
+        ("RANDOM", "(1)"), ("SIN", "(1)"), ("SQRT", "(2)"), ("STANDARD-DEVIATION", "(1 2)"), ("TAN", "(1)"), ("VARIANCE", "(1 2)"),
+    ];
+    for (name, arguments) in functions {
+        let procedure = format!("    DISPLAY 'NOT HERE'\n    COMPUTE N = FUNCTION {name}{arguments}");
+        for levels in [&[][..], &["UAR012=refuse"], &["UAR012=measured"]] {
+            let errors = lowered_under(levels, "", data, &procedure).map(|_| ()).unwrap_err();
+            let expected = format!("not supported: {name}, as it is not known which digits it has for Micro Focus (UAR012 ");
+            assert!(errors.iter().any(|e| e.starts_with(&expected)), "{levels:?}: {errors:?}");
+        }
+        for level in ["unguaranteed", "UAR012=unguaranteed"] {
+            let programs = lowered_under(&[level], "", data, &procedure).unwrap();
+            assert_eq!(programs[0].unspecified_notices.iter().filter(|n| n.code == "UAR012").count(), 1, "{name}");
+        }
+    }
+    let root = "    COMPUTE N = FUNCTION SQRT(2) DISPLAY N\n    COMPUTE N = FUNCTION MEAN(1 2) DISPLAY N";
+    assert_eq!(shown(lowered_under(&["UAR012=unguaranteed"], "", data, root)), "141421356237309504\n150000000000000000\n");
+    let programs = lowered_under(&[], "", data, "    COMPUTE N = FUNCTION PI DISPLAY N\n    COMPUTE N = FUNCTION E DISPLAY N").unwrap();
+    assert!(programs[0].unspecified_notices.iter().all(|n| n.code != "UAR012"));
+    assert_eq!(shown(Ok(programs)), "314159265358979323\n271828182845904523\n");
 }
 
 /// `source` in free format, lowered with the levels of `--unspecified` in `levels`.

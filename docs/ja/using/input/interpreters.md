@@ -93,10 +93,62 @@ plsql = "interpreter"
   ```
 
 - `columns` 付きの答え（下記の `DESCRIBE OUTPUT` と同じ）は、データベースがないときの SQL の問合せの列も示します：表（`SELECT * FROM T`）、明示カーソル、カーソル FOR ループの暗黙レコードの `%ROWTYPE` はそこからフィールドを得ます。そのような答えがないと `%ROWTYPE` は理由付きで拒否します。
-- SELECT INTO は行がなければ NO_DATA_FOUND を、二行以上なら最初の行をターゲットに入れてから TOO_MANY_ROWS を発生させます。SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN は Oracle と同じです。列とターゲットの数が違うときは、ターゲットの後ろのトークン（FROM、WHERE、またはセミコロン）の位置に ORA-00947 か ORA-00913 が出ます。
+- SELECT INTO は行がなければ NO_DATA_FOUND を、二行以上なら TOO_MANY_ROWS を発生させます。SQL%ROWCOUNT、SQL%FOUND、SQL%NOTFOUND、SQL%ISOPEN は Oracle と同じです。列とターゲットの数が違うときは、ターゲットの後ろのトークン（FROM、WHERE、またはセミコロン）の位置に ORA-00947 か ORA-00913 が出ます。
+- 行のない SELECT INTO（NO_DATA_FOUND）の後、その変数は前の値のままです。Example 12-3（LR 23、12-8）は、そのような値を例外ハンドラーで表示し、結果も示しています。ホスト変数と EXECUTE IMMEDIATE の INTO も前の値のままです。これは Oracle Database Free 23.26.4 で測った結果です。前の値が残るのは、行のない SELECT INTO だけです。
+- TOO_MANY_ROWS、ORA-06502、添字が発生させた NO_DATA_FOUND（連想配列にない要素）など、ほかの例外を発生させた SELECT や FETCH の後と、RETURNING INTO のある INSERT、UPDATE、DELETE、MERGE が一行も処理しなかった後は、INTO の変数の値は決まっていません（LR 23、7-2）。これは点 `UPL002` です：
+  - ブロックは、そのような変数を読むところで終わります。先に値が入るか、読まれなければ影響はありません。OUT パラメーターはそのまま渡します。
+  - ブロックがそのまま残したホスト変数の値は不明です。`run` とコンパイルしたプログラムは、それを参照するところで終わります。
+  - `--unspecified UPL002=measured` は Oracle Database Free 23.26.4 が残す値を取り、警告を出します。二行以上なら最初の行ですが、ホスト変数は前の値のままです。RETURNING INTO で行がなければ前の値です。
+  - 影響を受けるのは、例外ハンドラーがホスト変数に値を入れず、その後でプログラムがそれを参照する場合です。次のプログラムは二つ目の `DISPLAY` で、下のメッセージを出して終わります。この検査のない版は、マニュアルが保証しない値で続行します：
+
+    ```cobol
+               EXEC SQL EXECUTE
+                 BEGIN
+                   SELECT NAME INTO :CUST-NAME FROM CUST WHERE CITY = :CITY;
+                 EXCEPTION
+                   WHEN TOO_MANY_ROWS THEN :HOW-MANY := 2;
+                 END;
+               END-EXEC
+               DISPLAY "FOUND " HOW-MANY
+               DISPLAY CUST-NAME
+    ```
+
+    ```
+    CUST-NAME is used, but what is in it is not known, as it comes from what the block of PL/SQL left in :CUST-NAME, as a variable of INTO has no defined value after a SELECT or FETCH which raised an exception
+    ```
+
+    ブロックが一行を見つけたときだけ変数を参照するか、`:CUST-NAME := ' ';` のように例外ハンドラーで値を入れてください。プログラムを変えない場合、`measured` は Oracle Database Free と同じように続行します。
+  - `SELECT INTO`、`FETCH`、`EXECUTE IMMEDIATE ... INTO` のターゲットの添字が NO_DATA_FOUND を発生させ、例外ハンドラーがそのターゲットを読むプログラムも影響を受けます。次の例では、問合せには一行ありますが、`PLACES(9)` がありません。ブロックは例外ハンドラーで終わります。この検査のない版は続行し、`none` を表示します：
+
+    ```cobol
+               EXEC SQL EXECUTE
+                 DECLARE
+                   TYPE T_PLACES IS TABLE OF PLS_INTEGER
+                     INDEX BY PLS_INTEGER;
+                   TYPE T_NAMES IS TABLE OF VARCHAR2(5)
+                     INDEX BY PLS_INTEGER;
+                   PLACES T_PLACES;
+                   NAMES T_NAMES;
+                 BEGIN
+                   NAMES(1) := 'none';
+                   SELECT NAME INTO NAMES(PLACES(9)) FROM CUST
+                     WHERE CITY = :CITY;
+                 EXCEPTION
+                   WHEN NO_DATA_FOUND THEN :CUST-NAME := NAMES(1);
+                 END;
+               END-EXEC
+               DISPLAY CUST-NAME
+    ```
+
+    ```
+    the block reads NAMES, but a variable of INTO has no defined value after a SELECT or FETCH which raised an exception
+    ```
+
+    文の前に添字を調べるか（`IF PLACES.EXISTS(9) THEN`）、例外ハンドラーでターゲットを読まずに値を入れてください（`:CUST-NAME := 'none';`）。`measured` では `none` を表示します。
+  - テスト：`single_handler_for_multiple_exceptions_12_8`、`variables_of_into_undefined_7_2`（`crates/cobaltite-plsql/tests/sessions.rs`）、`variables_of_into_undefined_7_2_upl002`（`crates/cobaltite-interp/tests/sql/cases.rs`）、`host_variables_of_a_block_not_known_in_a_compiled_program_7_2_upl002`（`apps/cobaltite-cli/tests/compile.rs`）、`the_example_of_a_variable_of_into_7_2`（`apps/cobaltite-cli/tests/guide_sqlerrd.rs`）。
 - WITH 句付きの SELECT INTO は問合せで、WITH 句の中の PL/SQL の変数もほかの場所と同じくバインド変数です。LOCK TABLE と SET TRANSACTION は行を変えません：SQL%ROWCOUNT は 0、SQL%FOUND は FALSE で、答えを使うときも `row-count` は要りません。ブロックのコンパイル時にデータベースがこの二つの文を解析し、SET TRANSACTION がトランザクションの最初の文でなければデータベースは ORA-01453 を返します（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
 - BULK COLLECT INTO コレクション（LR 23 第 13 章「BULK COLLECT Clause」）：問合せのすべての行が各コレクションの要素を置き換えます（連想配列は持っていた添字を失い、null のネストした表や varray は初期化されます）。行がないときは例外を発生させず、コレクションは空で not found になります。SQL%ROWCOUNT は行数です。列は代入と同じように要素の型に変換されます（数値は VARCHAR2 へ、数のテキストは NUMBER へ）。ホスト表 `:T` を丸ごと使うときも、ほかのコレクションと同じく対象になります。VARCHAR2 で索引付けした連想配列はターゲットの位置に PLS-00657、続けて ORA-03056 と Statement ignored を返します。コレクションでない対象は拒否します（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
-- INSERT、UPDATE、DELETE の RETURNING ... INTO（LR 23 第 14 章「RETURNING INTO Clause」）：値は代入と同じように変換されて変数、レコード、ホスト変数に入ります。行がないときはターゲットは元の値のままで SQL%ROWCOUNT は 0 です。二行以上は TOO_MANY_ROWS（ORA-01422、「DML Returning: Too many rows」付き）です：最初の行がターゲットに入り、文の変更は失敗した PL/SQL の文と同じく取り消され、SQL%ROWCOUNT は UPDATE と DELETE で 2（三行でも同じ）、MERGE で 0 です（動的 MERGE。RETURNING INTO のある静的 MERGE は拒否します）。データベースは `RETURNING expr INTO :placeholders` を受け取り、値を返します。宣言されていないターゲットはターゲットの位置に PLS-00201、定数は PLS-00403 で、どちらも ORA-03057 が付きます。RETURNING の式よりターゲットが少ないか多いときは、文の後ろのセミコロンの位置に ORA-00947 か ORA-00913 が付き、レコードのフィールド数も同じです。レコードがほかのターゲットと一緒にあると（BULK COLLECT INTO のレコードのコレクションも同じ）、DML 文の位置に PLS-00494、最初のターゲットの位置に ORA-03057 で、値の数より先に調べます。レコードの前に誤ったターゲットがあるとそのエラーだけです。数値、テキスト、日付以外の型のターゲットは拒否します（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
+- INSERT、UPDATE、DELETE の RETURNING ... INTO（LR 23 第 14 章「RETURNING INTO Clause」）：値は代入と同じように変換されて変数、レコード、ホスト変数に入ります。行がないときは SQL%ROWCOUNT は 0 で、ターゲットの値は未定義です（上の `UPL002`）。二行以上は TOO_MANY_ROWS（ORA-01422、「DML Returning: Too many rows」付き）です：最初の行がターゲットに入り、文の変更は失敗した PL/SQL の文と同じく取り消され、SQL%ROWCOUNT は UPDATE と DELETE で 2（三行でも同じ）、MERGE で 0 です（動的 MERGE。RETURNING INTO のある静的 MERGE は拒否します）。データベースは `RETURNING expr INTO :placeholders` を受け取り、値を返します。宣言されていないターゲットはターゲットの位置に PLS-00201、定数は PLS-00403 で、どちらも ORA-03057 が付きます。RETURNING の式よりターゲットが少ないか多いときは、文の後ろのセミコロンの位置に ORA-00947 か ORA-00913 が付き、レコードのフィールド数も同じです。レコードがほかのターゲットと一緒にあると（BULK COLLECT INTO のレコードのコレクションも同じ）、DML 文の位置に PLS-00494、最初のターゲットの位置に ORA-03057 で、値の数より先に調べます。レコードの前に誤ったターゲットがあるとそのエラーだけです。数値、テキスト、日付以外の型のターゲットは拒否します（[evidence.md](../../evidence/plsql.md#plsql-static-sql)）。
 - RETURNING ... BULK COLLECT INTO コレクション（LR 23 第 13 章「BULK COLLECT Clause」、第 14 章「RETURNING INTO Clause」）。静的 DML、FORALL、`EXECUTE IMMEDIATE ... RETURNING BULK COLLECT INTO` で使えます。規則：
   - 各コレクションはすべての行の値を要素の型に変換して受け取り、全体が置き換わります。二行以上はエラーではなく、行がないときはコレクションが空で SQL%ROWCOUNT は 0 です。
   - FORALL ではすべての反復の行がまとめて入り、ある反復が失敗してもそれより前の反復の行は入ります。

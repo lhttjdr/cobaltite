@@ -221,6 +221,7 @@ CICS 翻译器的选项，凡是改变程序行为的都会照做，在这里属
 - `HANDLE ABEND PROGRAM` 在发出它的程序所在的层级上运行该程序（它必须在源代码中），使用该层级的 COMMAREA 和通道，依据 CICS 的“How it works: Abend exit code”（dfht2c00140）和“Creating a program-level abend program or routine”（dfhp3mh）。
   - 出口在该程序运行前就被停用，所以其中的异常终止转到上面层级的出口。
   - 它的 `RETURN` 回到上一层级 `LINK` 之后；在最高层级则正常结束任务。
+- `HANDLE ABEND CANCEL`（以及单独的 `HANDLE ABEND`）使该程序的出口停用；`HANDLE ABEND RESET` 使它重新生效，在异常终止已转到该出口之后，以及在 `HANDLE ABEND PROGRAM` 指定的程序中也是如此（SC34-7402-00 第 315 页，SC34-7401-00 第 372 页；示例见[指南](../using/input/README.md#cics)）。两者只针对发出它的程序的出口，不针对其他层级的出口。
 
 #### 时间与任务
 

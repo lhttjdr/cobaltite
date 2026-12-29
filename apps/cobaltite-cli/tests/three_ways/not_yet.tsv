@@ -9,6 +9,7 @@ compiled	, a class of the class library	classes of the programs
 compiled	with NOPARAMCOUNTCHECK and parameters	the number of arguments is not checked in compiled code
 compiled	SET of a switch where	switches of each program (SWITCH-TYPE)
 compiled	with STICKY-LINKAGE"2"	a link kept to a copy is not refused in compiled code
+compiled	which is called with copies (BY CONTENT or of literals)	a link kept to a copy is not refused in compiled code
 compiled	SPZERO of Micro Focus	spaces as zeros
 compiled	with the call convention 1024	call convention 1024
 compiled	by which the COBOL system may become corrupt	call convention 1024
@@ -46,16 +47,13 @@ java	EBCDIC data	CHARSET"EBCDIC"
 java	not supported in Java: ENTRY in a block	ENTRY within a statement
 java	not supported in Java: FUNCTION 	functions which Java does not have, or not with these arguments
 java	is used as a whole, and a part of it only by the item which REDEFINES it	a group with REDEFINES which is used as a whole
-java	whose length depends on an item with a sign	a table whose length has a sign
 java	not supported in Java: INITIALIZE 	INITIALIZE of parts, and REPLACING with OCCURS or REDEFINES
 java	INVOKE and object references	classes of the programs
 java	not supported in Java: INVOKE of 	classes of the programs
 java	, a class of the class library, yet	classes of the programs
 java	LINAGE-COUNTER of a file	LINAGE-COUNTER of another program
 java	MAPNAME	native COBOL only
-java	which can overlap	a MOVE of what overlaps
 java	MOVE of this figurative constant	figurative constants to national items
-java	MOVE to several items	subscripts which change within the MOVE
 java	MOVE to the national-edited item	national-edited items
 java	NEXT SENTENCE before an ENTRY	ENTRY within a sentence
 java	NOPARAMCOUNTCHECK	the number of arguments is not checked
@@ -84,7 +82,6 @@ java	a function which 	functions for formatted dates
 java	a group with this item	groups with items which Java has as objects
 java	a part of 	parts of unknown length
 java	an exponent which is not an integer	powers in fixed point
-java	an indexed file with NOKEYCHECK	keys which are not checked
 java	comparing a 	comparisons with texts of unknown length, and NOZWB
 java	reference modification whose length can be 0	SSRANGE
 java	signs in digits other than	SIGN"EBCDIC"
@@ -92,7 +89,11 @@ java	storing a large number in	COMP-5 items of more than 18 digits
 java	the EXTERNAL file 	EXTERNAL files which the programs describe otherwise
 java	the LIKE condition	RM/COBOL
 java	the PICTURE of 	ON SIZE ERROR with P in the picture
-java	the address of 	ENTRY of a program which is not given
+java	BY REFERENCE and changes it, and Java cannot set it	LINAGE-COUNTER as a parameter which is changed
+java	, and Java copies it	arguments which would have to be one storage with something else
+java	to a parameter whose address is used, as it is a record of the LINKAGE SECTION	the address of a GLOBAL record of LINKAGE of a program around this one
+java	, a record of the LINKAGE SECTION of a program around this one	ADDRESS OF a GLOBAL record of LINKAGE in a contained program
+java	, which is not among the given programs	ENTRY of a program which is not given
 java	the arguments, the command line	the command line and the environment
 java	the call convention 1024	native COBOL only
 java	the communication module	the communication module
@@ -106,18 +107,22 @@ java	DBCSCharacterArray	refused by run too, but only when the statement is reach
 java	dbcspicx	refused by run too, but only when the statement is reached
 java	RecursiveSet	refused by run too, but only when the statement is reached
 java	ThreadedCallback	refused by run too, but only when the statement is reached
+java	 parameters of its page: 	refused by run too, before its first statement
+java	, which its page does not make optional	refused by run too, before its first statement
+java	, which its page has BY VALUE	refused by run too, before its first statement
+java	 in an item which is no binary integer of 	refused by run too, before its first statement
+java	 which is shorter than its 	refused by run too, before its first statement
+java	, which is no fixed-point number: the status is one	refused by run too, before its first statement
 java	DEBUG-NAME here	debugging sections
 java	there are several programs 	programs of one name, of which run takes the first
 java	CALL X'AF'	the routine for keys of the screen
 java	CLOSE WINDOW	windows of the screen
-java	not supported in Java: CUT	the screen
 java	not supported in Java: DISPLAY S	the screen
 java	not supported in Java: EXIT SECTION	EXIT SECTION in declaratives and in USE procedures
+java	setting some of the digits of 	a part of a number which Java has as a number, not as characters
 java	as RM/COBOL has it	RM/COBOL
 java	not supported in Java: GO TO	GO TO without a name, which ALTER sets
 java	not supported in Java: LIN	the line of a screen
-java	READY TRACE	the trace of paragraphs
-java	RESET TRACE	the trace of paragraphs
 java	SET LAST EXCEPTION TO OFF	functions for exceptions
 java	not supported in Java: SORT-RETURN	SORT-RETURN
 java	not supported in Java: XML PARSE	XML PARSE

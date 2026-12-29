@@ -7,6 +7,7 @@ use std::rc::Rc;
 
 use cobaltite_core::data::Tag;
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::of_dialect::OmittedArguments;
 use cobaltite_rules::{AfterTable, FirstValue, ProgramNames};
 use cobaltite_runtime::charset::{self, Charset};
 use cobaltite_runtime::{move_to, DbcsForm, Editing, Floating, Kind, Number, Signs, Pointer, Repr, SignPlace, Source};
@@ -94,6 +95,8 @@ pub(crate) struct Lowerer<'a> {
     /// [`Self::based`] they are in, and the name of the pointer (see `pointers.rs`).
     pub(crate) dereferenced: HashMap<*const Tree, (usize, Rc<Tree>)>,
     pub uses_pointers: Cell<bool>,
+    /// [MF] Where EXIT PROGRAM closes the files of the program: with RM.
+    pub closing_exits: Vec<Position>,
     /// [MF] Where a DBCS literal can be: `None` where it cannot, else whether one was lowered.
     pub(crate) dbcs_literals: Cell<Option<bool>>,
     /// [MF] The MOVE being lowered moves a DBCS literal.
@@ -122,6 +125,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) as_first: std::cell::RefCell<AsFirst>,
     /// See [`crate::Program::is_suite`].
     pub(crate) is_suite: bool,
+    /// See [`crate::Program::reported`].
+    pub(crate) reported: std::cell::RefCell<Vec<Error>>,
     pub parameters: Vec<ItemId>,
     /// [MF] The copies BY CONTENT and BY VALUE of a whole formal parameter, see [`crate::Program::parameter_copies`].
     pub(crate) parameter_copies: Vec<(usize, usize)>,
@@ -165,6 +170,8 @@ pub(crate) struct Lowerer<'a> {
     pub lin_col: Option<(Place, Place)>,
     /// Those of XML and JSON, in the outermost program.
     pub registers: crate::markup::Registers,
+    /// Which programs of the source unit read JSON-STATUS, known in the outermost one.
+    pub(crate) status_readers: crate::markup::StatusReaders,
     pub asks_exceptions: std::cell::Cell<bool>,
     /// The arithmetic statement being lowered rounds all its receivers, see
     /// `rounds_after_floating` of the settings.
@@ -258,8 +265,8 @@ pub(crate) struct Lowerer<'a> {
     pub whenever: HashMap<*const Tree, crate::sql::Whenever>,
     /// For each SQL statement: the CONTEXT USE before it.
     pub contexts: HashMap<*const Tree, crate::sql::ContextUse>,
-    /// For each SQL statement after an EXEC ORACLE OPTION (ORACA=...): whether it is YES.
-    pub oraca: HashMap<*const Tree, bool>,
+    /// For each SQL statement after an EXEC ORACLE OPTION of ORACA or SELECT_ERROR: what they set.
+    pub inline_options: HashMap<*const Tree, crate::sql::InlineOptions>,
     pub errors: Vec<Error>,
 }
 
@@ -473,6 +480,7 @@ fn program<'a>(
         based: Vec::new(),
         dereferenced: HashMap::new(),
         uses_pointers: Cell::new(false),
+        closing_exits: Vec::new(),
         dbcs_literals: Cell::new(None),
         moved_dbcs_literal: Cell::new(false),
         quoted_dbcs_literal: Cell::new(false),
@@ -483,6 +491,7 @@ fn program<'a>(
         notices: Default::default(),
         as_first: Default::default(),
         is_suite,
+        reported: Default::default(),
         parameters: Vec::new(),
         parameter_copies: Vec::new(),
         prototype_copies: Vec::new(),
@@ -504,6 +513,7 @@ fn program<'a>(
         sort_return: None,
         lin_col: None,
         registers: Vec::new(),
+        status_readers: Default::default(),
         asks_exceptions: Default::default(),
         rounds_all: Cell::new(false),
         floats_by_statement: Cell::new(false),
@@ -550,7 +560,7 @@ fn program<'a>(
         entries: Vec::new(),
         whenever: HashMap::new(),
         contexts: HashMap::new(),
-        oraca: HashMap::new(),
+        inline_options: HashMap::new(),
         errors: Vec::new(),
     });
     l.check();
@@ -627,6 +637,7 @@ fn program<'a>(
     if let Err(e) = l.object_working_storage(&unit) {
         l.fail(e);
     }
+    l.static_in_copies(model);
     let shared = l.shared_by_objects(&unit);
     let mut values = l.markup_registers(model);
     values.extend(l.cleared());
@@ -645,6 +656,7 @@ fn program<'a>(
     l.host_declarations(&p.node);
     l.declared_cursors(&p.node);
     l.foreign_cursors(model);
+    l.declared_before_use(&std::iter::successors(Some(p.node.clone()), |n| n.parent()).last().expect("it has a root"));
     match &division {
         Some(division) => {
             match whenever {
@@ -654,7 +666,7 @@ fn program<'a>(
             crate::sql::context_use(division, &mut None, &mut l.contexts);
             if l.oracle.is_some() {
                 let root = std::iter::successors(Some(p.node.clone()), |n| n.parent()).last().expect("it has a root");
-                l.oraca = crate::sql::oraca_inline(&root);
+                l.inline_options = crate::sql::inline_options(&root);
             }
             l.entry_and_procedures(division);
             l.cursor_locators();
@@ -675,6 +687,13 @@ fn program<'a>(
     // are not followed.
     crate::hostfd::refuse_in_blocks(l);
     crate::hostfd::refuse_select_items(l);
+    // [MF] The files of INDD and OUTDD are external, too, and an ACCEPT or DISPLAY after the EXIT PROGRAM can be the first to name them.
+    if l.files.iter().flatten().any(|f| f.by_directive) {
+        for position in std::mem::take(&mut l.closing_exits) {
+            let text = "not supported: EXIT PROGRAM with RM in a program whose ACCEPT or DISPLAY uses the file of INDD or OUTDD, as the page does not tell whether it closes external files";
+            l.fail(Error { position, text: text.into() });
+        }
+    }
     // [MF] STICKY-LINKAGE without a value, as DIALECT sets it from 2.1 to 2.2 Update 1.
     if l.program.settings.links_untold && !l.parameters.is_empty() {
         let place = format!(
@@ -687,9 +706,9 @@ fn program<'a>(
     }
     // NOQUAL and NOQUALPROC of Micro Focus: the source has no qualified names, or no qualified procedure names
     // (HRCDRHCDIR5B, 5C); what one does then the pages do not tell.
-    let flags = l.program.settings.flags;
     for r in l.program.references.iter().filter(|r| !r.qualifiers.is_empty()) {
         let is_procedure = matches!(r.outcome, Outcome::Resolved(Target { definition: Definition::Procedure(_), .. }));
+        let flags = l.program.settings_at(&r.node).flags;
         let directive = match (flags.qual, flags.qual_proc) {
             (false, _) => "NOQUAL",
             (true, false) if is_procedure => "NOQUALPROC",
@@ -761,14 +780,15 @@ fn program<'a>(
         unit,
         parameters: l.parameters.iter().map(|&i| p.items[i].name.clone().unwrap_or_default()).collect(),
         // Only by the rules of the dialects which execute the omitted-argument condition (see `Lowerer::omitted`).
-        parameter_items: match p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
-            Some("MF" | "GC") => l.parameters.clone(),
-            _ => Vec::new(),
+        parameter_items: match p.settings.rules.dialect().omitted_arguments {
+            OmittedArguments::Refused => Vec::new(),
+            OmittedArguments::MicroFocus | OmittedArguments::GnuCobol => l.parameters.clone(),
         },
         parameter_copies: l.parameter_copies.clone(),
         prototype_copies: std::mem::take(&mut l.prototype_copies),
         bit_items: std::mem::take(&mut l.bit_items),
-        gnucobol_omitted: p.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("GC"),
+        library: p.library(),
+        gnucobol_omitted: p.settings.rules.dialect().omitted_arguments == OmittedArguments::GnuCobol,
         by_value,
         has_giving: l.has_giving,
         returning_is_first: l.returning_is_first,
@@ -816,16 +836,18 @@ fn program<'a>(
         windows: l.program.settings.rules.platform.map(|p| p == cobaltite_rules::Platform::Windows),
         native_floating_point: l.program.settings.native_floats,
         converts_file_status: l.program.settings.converts_file_status,
-        configuration_edition: cobaltite_runtime::configuration::Edition::of(l.program.settings.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:"))),
+        configuration_edition: l.program.settings.rules.configuration_edition(),
         oracle: l.oracle,
         unspecified: l.program.settings.rules.unspecified.clone(),
         watched: Vec::new(),
         carries_undefined: false,
         global_storage: Vec::new(),
         addresses_linkage: false,
+        followed_numbers: Vec::new(),
         unspecified_notices: l.unspecified_notices(),
         as_first: l.as_first.take(),
         is_suite,
+        reported: l.reported.take(),
     };
     // The records of its own storage which programs in it use too: GLOBAL ones and those of a GLOBAL
     // file, EXTERNAL ones if one is there, and those whose address a statement takes, which another
@@ -836,6 +858,9 @@ fn program<'a>(
         .map(|(&i, r)| r.1..r.1 + size(i))
         .collect();
     program.addresses_linkage = (l.unknown.addressed.iter()).any(|&(of, i)| of == l.id && p.items[i].section == Section::Linkage);
+    // Of the files of `program`, which are those of `l` in their order; one of another program is no file of `p`.
+    let global: Vec<bool> = l.files.iter().enumerate().filter(|(_, f)| f.is_some()).map(|(i, _)| p.files.get(i).is_none_or(|f| f.global)).collect();
+    program.followed_numbers = crate::undefined::followed_numbers(&program, &global);
     program.carries_undefined = crate::undefined::carries_marks(&program);
     // The first which is no prototype starts the run.
     if model.programs[..id].iter().any(|q| !q.is_prototype()) {
@@ -870,7 +895,7 @@ enum Last {
 /// cyadir of Server Express 2.0). So any other word there is not supported, and neither is such a
 /// name after a sentence without its period, for which the page only tells that the message is
 /// less severe than without AREACHECK. Free format has no area A.
-fn area_check(node: &Rc<Tree>, within: Within, (last, seen): (&mut Last, &mut (usize, i32)), errors: &mut Vec<Error>) {
+fn area_check(node: &Rc<Tree>, within: Within, (last, seen): (&mut Last, &mut (usize, i32)), errors: &mut Vec<(Rc<Tree>, Error)>) {
     if let Some(t) = node.token().filter(|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT)) {
         let text = t.text().trim();
         if text.is_empty() {
@@ -884,7 +909,7 @@ fn area_check(node: &Rc<Tree>, within: Within, (last, seen): (&mut Last, &mut (u
                 Within::Name | Within::Header => None,
                 _ => Some(format!("not supported: {text} in area A with AREACHECK, which takes it for the name of a paragraph or section")),
             };
-            errors.extend(text.map(|text| Error { position: position(node), text }));
+            errors.extend(text.map(|text| (node.clone(), Error { position: position(node), text })));
         }
         *seen = (seen.0 + 1, line);
         *last = match (text, within) {
@@ -960,6 +985,28 @@ fn written_name(heading: &Rc<Tree>, name: &str, names: ProgramNames) -> String {
         Some(n) if names.has_case() => clean(&text_of(&n)),
         _ => clean(name).to_uppercase(),
     }
+}
+
+/// [MF] A subscript with BOUNDOPT: an item of USAGE DISPLAY has only as many digits as the number of occurrences, `max`: "for a
+/// table with 50 entries, a PIC 9(3) subscript is treated as PIC 9(2), with the most significant digit ignored" (HRCDRHCDIR1I).
+/// One whose sign is before its digits stays as it is, so that a number which is too large ends the run.
+fn last_digits(value: Expression, max: u64) -> Expression {
+    let Expression::Item(mut p) = value else { return value };
+    let digits = max.max(1).ilog10() + 1;
+    let number = match &*p.kind {
+        Kind::Number(n) if n.digits > digits && n.scale == 0 && p.size == n.digits as usize && p.part.is_none() => match n.repr {
+            Repr::Zoned(sign) if !n.signed || sign == SignPlace::Last => Some(Number { digits, ..n.clone() }),
+            _ => None,
+        },
+        _ => None,
+    };
+    if let Some(number) = number {
+        let less = p.size - digits as usize;
+        p.kind = Rc::new(Kind::Number(number));
+        p.address += less;
+        p.size -= less;
+    }
+    Expression::Item(p)
 }
 
 pub(crate) fn hidden(name: &str, address: usize, digits: u32) -> Place {
@@ -1126,17 +1173,18 @@ impl<'a> Lowerer<'a> {
         for g in &self.program.gaps {
             self.fail(Error { position: position(g), text: format!("something is missing here: {}", text_of(g)) });
         }
-        for i in self.program.issues.iter().filter(|i| i.certainty == Certainty::Sure) {
+        // A literal which is no integer is an error whose result the manual tells, so the program is executed ([`crate::Program::reported`]).
+        for i in self.program.issues.iter().filter(|i| i.certainty == Certainty::Sure && i.id != sem::ids::MOVES_NOT_INTEGER) {
             self.fail(Error { position: position(&i.node), text: i.text.clone() });
         }
         self.missing_periods(&self.program.node.clone(), &mut None);
-        if self.program.settings.area_check {
+        if self.program.all_settings().any(|s| s.area_check) {
             let mut errors = Vec::new();
             let divisions = ["procedureDivision", "procedureDivisionBodyWithoutHeader"].into_iter().filter_map(|name| below(&self.program.node, name));
             for division in divisions {
                 area_check(&division, Within::Other, (&mut Last::Header, &mut (0, -1)), &mut errors);
             }
-            for e in errors {
+            for (_, e) in errors.into_iter().filter(|(node, _)| self.program.settings_at(node).area_check) {
                 self.fail(e);
             }
         }
@@ -1300,6 +1348,7 @@ impl<'a> Lowerer<'a> {
         self.added_sqlca(model);
         let mut file_records: HashMap<FileId, (Area, usize)> = HashMap::new();
         let is_method = self.is_method();
+        let keeps_at_entries = self.keeps_links_at_entries();
         for (i, item) in p.items.iter().enumerate() {
             if item.parent.is_some() || item.section == Section::Other {
                 continue;
@@ -1315,11 +1364,12 @@ impl<'a> Lowerer<'a> {
             let place = match (item.section, shared) {
                 (_, Some(place)) => place,
                 // [MF] With STICKY-LINKAGE"2" a parameter which a call does not pass keeps its link from the call before
-                // (HRCDRHCDIR6S), which the address of a based record keeps (`Based::kept`).
+                // (HRCDRHCDIR6S), which the address of a based record keeps (`Based::kept`), and with "1" at a CALL of an ENTRY.
                 _ if self.is_based(i)
                     || self.is_by_reference_local(i)
                     || item.section == Section::Linkage
-                        && (self.unknown.addressed.contains(&(self.id, i)) || self.program.settings.keeps_all_links && self.parameters.contains(&i))
+                        && (self.unknown.addressed.contains(&(self.id, i))
+                            || (self.program.settings.keeps_all_links || keeps_at_entries) && self.parameters.contains(&i))
                         && self.returning != Some(i) =>
                 {
                     match self.based_record(i, self.parameters.iter().position(|&x| x == i)) {
@@ -1362,7 +1412,13 @@ impl<'a> Lowerer<'a> {
                         continue;
                     }
                 },
-                _ => (Area::Own, self.size),
+                _ => {
+                    // [MF] RDW: the length of the record comes right before the record area (HRCDRHCDIR95).
+                    if item.file.is_some_and(|f| p.has_record_words(f)) {
+                        self.temporary("(length of the record, by RDW)", RECORD_WORD);
+                    }
+                    (Area::Own, self.size)
+                }
             };
             if let Some(bits) = self.bits_in(i) {
                 let found = &p.items[bits];
@@ -1382,10 +1438,11 @@ impl<'a> Lowerer<'a> {
                 let string = item.node.descendant(&["pictureClause", "pictureString"]);
                 // Why its picture is not understood.
                 let why = string.as_ref().and_then(|s| self.program.issues.iter().find(|i| Rc::ptr_eq(&i.node, s)));
-                // What Cobaltite does not do with SYNCHRONIZED of RM/COBOL in this record (`layout.rs` of cobaltite-semantics).
+                // What Cobaltite does not do with SYNCHRONIZED of RM/COBOL in this record, or with SYNCHRONIZED or COMP-6 and the
+                // directives MFSYNC, ACUSYNC and COMP-6 of Micro Focus (`layout.rs` of cobaltite-semantics).
                 let not_done = self.program.issues.iter().find(|x| {
                     let is_in_record = || (0..p.items.len()).any(|n| Rc::ptr_eq(&p.items[n].node, &x.node) && p.record_of(n) == i);
-                    x.certainty == Certainty::Unsure && x.id == sem::ids::LAYOUT_ALIGNMENT && x.text.starts_with("not supported: ") && is_in_record()
+                    x.certainty == Certainty::Unsure && matches!(x.id, sem::ids::LAYOUT_ALIGNMENT | sem::ids::LAYOUT_LENGTH) && x.text.starts_with("not supported: ") && is_in_record()
                 });
                 let dynamic = self.dynamic_length_refused(i);
                 // Why a table with OCCURS UNBOUNDED in this record cannot be.
@@ -1505,7 +1562,7 @@ impl<'a> Lowerer<'a> {
         // RM/COBOL fills the read-write memory of the run unit with its fill character, also the items of
         // WORKING-STORAGE without a VALUE (User's Guide, second edition, pp. 205, 367), which EXTERNAL
         // records are; the run starts them as LOW-VALUES.
-        if self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() == Some("RM") {
+        if self.dialect().fill_character {
             return error(
                 &item.node,
                 format!(
@@ -1556,13 +1613,25 @@ impl<'a> Lowerer<'a> {
         let p = self.program;
         let mut out = Vec::new();
         match self.rules.first_value {
-            FirstValue::LowValues if !self.rules.separate_signs_are_zero => return out,
+            FirstValue::LowValues if !self.rules.separate_signs_are_zero && !p.settings.init_by_type => return out,
             FirstValue::LowValues | FirstValue::Initialized => {}
             FirstValue::Spaces | FirstValue::Byte(_) => {
                 let byte = self.rules.first_value.byte(charset::local).unwrap_or_default();
                 let records = self.records.iter().filter(|(&i, r)| r.0 == Area::Own && p.items[i].file.is_none() && p.items[i].redefines.is_none());
                 for (&i, r) in records {
                     out.push((r.1, vec![byte; p.items[i].layout.map_or(0, |l| l.total() as usize)]));
+                }
+                // [MF] The null bytes of COMP-6"1".
+                for (i, item) in p.items.iter().enumerate() {
+                    let is_own = self.records.get(&p.record_of(i)).is_some_and(|r| r.0 == Area::Own) && p.items[p.record_of(i)].file.is_none();
+                    let is_redefined = std::iter::successors(Some(i), |&i| p.items[i].parent).any(|i| p.items[i].redefines.is_some());
+                    if !is_own || is_redefined || item.parent.is_none() || !sem::storage::null_byte_before(item, &p.settings.rules) {
+                        continue;
+                    }
+                    match self.everywhere(i, vec![0]) {
+                        Ok(values) => out.extend(values.into_iter().map(|(address, byte)| (address - 1, byte))),
+                        Err(e) => self.fail(e),
+                    }
                 }
                 out.extend(self.indexes.iter().filter(|i| i.0 == Area::Own).map(|&(_, address)| (address, vec![byte; self.index_size()])));
                 let has_object = p.items.iter().enumerate().any(|(i, item)| item.usage == Usage::ObjectReference && self.returning == Some(p.record_of(i)));
@@ -1821,6 +1890,13 @@ impl<'a> Lowerer<'a> {
         let mut bytes = vec![0; layout.size as usize];
         // It is not edited, nor put to the right.
         let kind = match &*kind {
+            // [MF] "If the item is numeric edited, the value can be a numeric literal or a nonnumeric literal. If the value is a
+            // numeric literal, the value contained in the item will be the same as if the numeric literal were moved"
+            // (HRLHLHPDF40R).
+            k if self.program.settings.rules.moved_edited_values == Some(true) && k.numeric_editing().is_some() && matches!(literal, Operand::Number(..)) => {
+                self.unsigned_value(&literal, one)?;
+                edited_for_value(k)
+            }
             Kind::Floating(_) if matches!(literal, Operand::Number(..) | Operand::Figurative(cobaltite_runtime::Figurative::Zero)) => {
                 Some((*kind).clone())
             }
@@ -1913,6 +1989,24 @@ impl<'a> Lowerer<'a> {
         self.everywhere(id, bytes)
     }
 
+    /// [MF] A numeric-edited item cannot have a VALUE with a sign: "If a signed numeric literal is specified, the subject of the
+    /// entry must be a signed numeric data item" (HRLHLHPDF40R).
+    pub(crate) fn unsigned_value(&self, literal: &Operand, node: &Rc<Tree>) -> Result<()> {
+        let is_negative = matches!(literal, Operand::Number(n, _) if n.is_negative());
+        // Of a constant the sign is in its value.
+        let written = match node.is_node_named("constant") {
+            true => only(node).ok().and_then(|n| match self.resolved(&self.name(&n).ok()?.node) {
+                Ok(Some(Target { program, definition: Definition::Constant(i) })) => self.around(program).map(|(_, l)| l.program.constants[i].value.clone()),
+                _ => None,
+            }),
+            false => Some(text_of(node)),
+        };
+        match is_negative || written.is_some_and(|w| w.trim_start().starts_with(['+', '-'])) {
+            true => error(node, sem::texts_as_numbers::SIGNED_EDITED_VALUE),
+            false => Ok(()),
+        }
+    }
+
     /// The tables an item is in, from the outermost, with the size and number of
     /// occurrences.
     pub fn tables(&self, id: ItemId) -> Result<Vec<(ItemId, usize, u64)>> {
@@ -1959,10 +2053,10 @@ impl<'a> Lowerer<'a> {
         }
         let found = found?;
         let name = |i: ItemId| items[i].name.clone().unwrap_or_else(|| "FILLER".into());
-        let source = match self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() {
-            Some("IBM") => "Enterprise COBOL 6.4 Language Reference, pp. 195-196",
-            Some("MF") => "the DYNAMIC LENGTH clause of Visual COBOL 7.0 and later, GUID-281996F7",
-            Some("HITACHI") => "COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435",
+        let source = match self.program.settings.rules.dialect_for_texts().0 {
+            "IBM" => "Enterprise COBOL 6.4 Language Reference, pp. 195-196",
+            "MF" => "the DYNAMIC LENGTH clause of Visual COBOL 7.0 and later, GUID-281996F7",
+            "HITACHI" => "COBOL2002 言語 拡張仕様編 3021-3-605-60, 22.5.1, p. 435",
             _ => "ISO/IEC 1989:2014, 13.18.19",
         };
         let what = format!(
@@ -2313,7 +2407,7 @@ impl<'a> Lowerer<'a> {
     /// occurrence numbers" (LRM p. 407), in four bytes (UG p. 168), and a group is moved without
     /// conversion (LRM p. 145), so what these bytes are is not known.
     fn index_bytes_shown(&self, id: ItemId) -> Option<ItemId> {
-        if self.program.settings.rules.syntax.as_deref().unwrap_or_default().split(':').next() != Some("RM") {
+        if !self.dialect().index_bytes_untold {
             return None;
         }
         let items = &self.program.items;
@@ -2492,13 +2586,18 @@ impl<'a> Lowerer<'a> {
                 is_little: item.usage == Usage::NativeBinary && self.rules.is_little_endian,
             },
             Usage::NativeBinary => Repr::Native { is_little: self.rules.is_little_endian },
+            // [MF] COMP-6 as well, where a signed one is `Usage::Packed` with COMP-6"2" (HRCDRHCDIR21).
             // Packed without a sign, as the rules say of COMP-6 of RM/COBOL (p. 144 of its Language
             // Reference Manual), whose picture has no S.
-            Usage::Other(ref u) if matches!(self.program.settings.rules.storage.usage(u), Some(cobaltite_rules::UsageSize::TwoDigitsPerByte)) => {
+            Usage::Other(ref u) if matches!(self.program.settings.rules.storage.usage(u), Some(cobaltite_rules::UsageSize::TwoDigitsPerByte | cobaltite_rules::UsageSize::PackedBySign)) => {
                 if picture.signed {
                     return no(format!("has USAGE {u}, which has no sign, and S in its picture"));
                 }
                 Repr::UnsignedPacked
+            }
+            // [MF] COMP-6"1": COMP, in the bytes which the layout has.
+            Usage::Other(ref u) if self.program.settings.rules.storage.usage(u) == Some(&cobaltite_rules::UsageSize::AsComp) => {
+                if self.rules.cuts_binaries { Repr::Binary } else { Repr::WholeBinary }
             }
             _ => return no(format!("has USAGE {}", usage())),
         };
@@ -2546,6 +2645,7 @@ impl<'a> Lowerer<'a> {
     /// one of other characters is refused (`Picture` of the semantics; the test
     /// `currency_string_beyond_ascii_is_refused_in_a_picture_hrlhlhpdf205`).
     pub fn with_currency_string(&self, editing: Editing, picture: &str) -> Editing {
+        let editing = if self.program.settings.rules.texts_as_integers == Some(true) { editing.with_zero_for_others() } else { editing };
         match self.program.pictures.currency_string(picture) {
             Some((symbol, string)) => editing.with_currency_string(symbol, string.as_bytes()),
             None => editing,
@@ -2636,7 +2736,7 @@ impl<'a> Lowerer<'a> {
             }
             None if text == "DFHCOMMAREA" => return error(name, "not supported: DFHCOMMAREA, which the program does not declare"),
             // National items are refused for Micro Focus, but XML PARSE has these.
-            None if text.starts_with("XML-N") && self.is_micro_focus() && self.markup_register(&text).is_some() => {
+            None if text.starts_with("XML-N") && self.markup_of_micro_focus() && self.markup_register(&text).is_some() => {
                 return error(name, format!("not supported: {text}, as national items are refused for Micro Focus"));
             }
             None if self.markup_register(&text).is_some() => return alone(self.markup_register(&text).expect("it is there")),
@@ -2650,7 +2750,43 @@ impl<'a> Lowerer<'a> {
         let Some(&(area, record)) = self.records.get(&self.program.record_of(id)) else {
             return error(name, format!("not supported: {text}, as it does not have storage of its own, nor is it a parameter"));
         };
-        let (cut, slides) = self.slides(id, name)?;
+        let ends = self.slides(id, name)?;
+        self.placed(id, name, subscripts, (area, record), ends)
+    }
+
+    /// The item `id` for a statement which uses the items of a group one by one, as those for JSON and XML do. With
+    /// NOODOSLIDE a group with something after an OCCURS DEPENDING ON is all of its room then: such a table always has
+    /// "the maximum number of occurrences" and "the position of the data items following the table is not changed"
+    /// (HRLHLHPDF40F of Enterprise Developer 2.1). Other statements have the same length of the group from `slides`. A table
+    /// in another one needs ODOSLIDE (GUID-C0AA0079 of Visual COBOL 11.0).
+    pub(crate) fn place_by_items(&self, id: ItemId, name: &Tree, subscripts: Vec<Expression>) -> Result<Place> {
+        let stays = self.after_table() == Some(AfterTable::Stays) && self.program.items[id].renames.is_none();
+        let Some(&at) = self.records.get(&self.program.record_of(id)).filter(|_| stays) else {
+            return self.place_of(Some(Definition::Item(id)), name, subscripts);
+        };
+        let left_out = self.left_out_in(id, id, name)?;
+        let is_last = matches!(&left_out[..], [one] if one.within.is_empty()) && self.is_at_end(id);
+        if left_out.is_empty() || is_last {
+            return self.place_of(Some(Definition::Item(id)), name, subscripts);
+        }
+        if left_out.iter().any(|c| !c.within.is_empty()) || self.tables(id)?.iter().any(|t| self.varies(t.0)) {
+            return error(name, format!("not supported: {}, as an OCCURS DEPENDING ON is in another table, which needs ODOSLIDE", upper(name)));
+        }
+        self.placed(id, name, subscripts, at, (None, None))
+    }
+
+    /// Whether an item is behind a table with an OCCURS DEPENDING ON in its record, wherever the items there are.
+    pub(crate) fn follows_variable_table(&self, id: ItemId) -> bool {
+        let items = &self.program.items;
+        let Some(at) = items[id].layout.map(|l| l.offset) else { return false };
+        let record = self.program.record_of(id);
+        let is_before = |i: ItemId| items[i].layout.is_some_and(|l| l.offset + l.total() <= at);
+        (0..items.len()).any(|i| items[i].occurs.is_some_and(|o| o.variable) && self.program.record_of(i) == record && is_before(i))
+    }
+
+    /// The item `id` of the record at `at`, whose place and length vary as `ends` tells.
+    fn placed(&self, id: ItemId, name: &Tree, subscripts: Vec<Expression>, at: (Area, usize), ends: (Option<Cut>, Option<Slides>)) -> Result<Place> {
+        let (text, (area, record), (cut, slides)) = (upper(name), at, ends);
         let tables = self.tables(id)?;
         if tables.len() != subscripts.len() {
             let text = format!("{text} needs {} subscripts, not {}", tables.len(), subscripts.len());
@@ -2662,19 +2798,83 @@ impl<'a> Lowerer<'a> {
             true => return error(name, self.bits_not_here(id)),
             false => self.kind(id)?,
         };
-        let one = |((_, stride, max), value)| Subscript { value, max, stride };
+        let is_checked = slides.is_some() || self.is_bits(id);
+        let subscripts = self.numbered(tables, subscripts, (area, record), is_checked, name)?;
+        self.check_record_word(id, name, &subscripts, record)?;
         Ok(Place {
             name: text,
             area,
             address: record + layout.offset as usize,
             size: layout.size as usize,
             kind,
-            subscripts: tables.into_iter().zip(subscripts).map(one).collect(),
+            subscripts,
             cut: cut.map(Box::new),
             slides: slides.map(Box::new),
             part: None,
             item: Some(id),
         })
+    }
+
+    /// The subscripts of a place in these tables, whose record is at `record`. `is_checked`: each has to be from 1 to the number of
+    /// occurrences, whatever BOUND says.
+    ///
+    /// [MF] With BOUND "only the composite subscript is checked. If any of the individual subscripts or indices is beyond its limit,
+    /// but the reference remains within the table, no error is produced" (HRCDRHCDIR1H). NOBOUND checks nothing, and with BOUNDOPT "any
+    /// digits in a subscript above the size of the table" are ignored, of USAGE DISPLAY as the pages of 2.1 to 4.0 say (HRCDRHCDIR1I).
+    /// With RDW a table at the start of a record also reaches the length before the record area (HRCDRHCDIR95).
+    fn numbered(&self, tables: Vec<(ItemId, usize, u64)>, values: Vec<Expression>, record: (Area, usize), is_checked: bool, name: &Tree) -> Result<Vec<Subscript>> {
+        use cobaltite_runtime::statements::{Reach, Within};
+        let settings = &self.program.settings;
+        let is_composite = settings.rules.composite_subscripts == Some(true);
+        let is_free = is_composite && !settings.checks_bounds;
+        let (area, start) = record;
+        let within = match tables.first() {
+            Some(&(table, stride, max)) if is_composite && !is_checked && (is_free || tables.len() > 1 || self.record_word(table, start, name)? > 0) => {
+                let word = self.record_word(table, start, name)?;
+                Some(if is_free && !settings.cuts_subscripts {
+                    let end = match area {
+                        Area::Own | Area::Outer(_) => self.extents.get(&start).copied(),
+                        Area::External(n) => Some(self.externals[n].size),
+                        // The storage which is passed or addressed can go on, and its end is checked.
+                        _ => Some(i64::MAX as usize),
+                    };
+                    Within { from: start - word, to: end.unwrap_or(start), reach: Reach::Record }
+                } else {
+                    let from = start + self.layout(table, name)?.offset as usize;
+                    Within { from: from - word, to: from + stride * max as usize, reach: if is_free { Reach::Assumed } else { Reach::Table } }
+                })
+            }
+            _ => None,
+        };
+        let is_cut = is_free && settings.cuts_subscripts;
+        let one = |((_, stride, max), value)| Subscript { value: if is_cut { last_digits(value, max) } else { value }, max, stride, within };
+        Ok(tables.into_iter().zip(values).map(one).collect())
+    }
+
+    /// [MF] The bytes before the record at `start` which RDW fills, where a table at its start reaches them (HRCDRHCDIR95).
+    fn record_word(&self, table: ItemId, start: usize, name: &Tree) -> Result<usize> {
+        let file = self.program.items[self.program.record_of(table)].file;
+        let has_word = file.and_then(|f| self.files.get(f)).and_then(Option::as_ref).is_some_and(|f| f.record_word.is_some());
+        Ok(if has_word && start >= RECORD_WORD && self.layout(table, name)?.offset == 0 { RECORD_WORD } else { 0 })
+    }
+
+    /// [MF] A subscript 0 with RDW, which `types.rs` of cobaltite-semantics leaves to this, where no length is before the table.
+    fn check_record_word(&self, id: ItemId, name: &Tree, subscripts: &[Subscript], start: usize) -> Result<()> {
+        let is_outside = |s: &Subscript| matches!(&s.value, Expression::Number(n) if n.to_integer().is_some_and(|n| n < 1));
+        let has_word = subscripts.first().and_then(|s| s.within).is_some_and(|w| w.from < start);
+        let file = self.program.items[self.program.record_of(id)].file.filter(|&f| !has_word && self.program.has_record_words(f));
+        match file.filter(|_| subscripts.iter().any(is_outside)) {
+            Some(f) => error(
+                name,
+                format!(
+                    "{} has no occurrence 0: RDW has the length of a record only before the record area of a sequential file with records of \
+                     varying length which is not EXTERNAL (HRCDRHCDIR95), and here {} has none before the table",
+                    upper(name),
+                    self.program.files[f].name
+                ),
+            ),
+            None => Ok(()),
+        }
     }
 
     /// All occurrences of a table, with the subscripts for the tables which it
@@ -2706,14 +2906,14 @@ impl<'a> Lowerer<'a> {
             }
             None => (cut.map(Box::new), None),
         };
-        let one = |((_, stride, max), value)| Subscript { value, max, stride };
+        let is_checked = slides.is_some();
         let place = Place {
             name: text,
             area,
             address: record + self.layout(id, name)?.offset as usize,
             size: stride * max as usize,
             kind: Rc::new(Kind::Text),
-            subscripts: tables.into_iter().zip(subscripts).map(one).collect(),
+            subscripts: self.numbered(tables, subscripts, (area, record), is_checked, name)?,
             cut,
             slides,
             part: None,
@@ -2920,6 +3120,16 @@ impl<'a> Lowerer<'a> {
 /// and so null where pointers are, without a VALUE.
 fn is_sql_handle(usage: &Usage) -> bool {
     usage.sql_pseudo().is_some_and(|p| p != SqlPseudo::Context)
+}
+
+/// [MF] The kind by which a numeric VALUE goes into a numeric-edited item: "Initialization takes place independent of any
+/// BLANK WHEN ZERO or JUSTIFIED clause that can be specified" (HRLHLHPDF40R).
+pub(crate) fn edited_for_value(kind: &Kind) -> Option<Kind> {
+    match kind {
+        Kind::Edited(e) if e.is_numeric => Some(Kind::Edited(e.clone().without_blank_when_zero())),
+        Kind::NationalEdited(e) if e.is_numeric => Some(Kind::NationalEdited(e.clone().without_blank_when_zero())),
+        _ => None,
+    }
 }
 
 /// What INITIALIZE puts into an item.

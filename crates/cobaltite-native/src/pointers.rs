@@ -52,6 +52,7 @@ impl Ctx {
     /// The storage there is gone, or is to be used for something else: the interpreter's
     /// `forget`. Parameters which were there are gone too.
     pub(crate) fn forget(&mut self, gone: Range<usize>) {
+        self.undefined.knows(gone.start as *const u8, gone.len() as u64);
         self.storage.addresses.forget(&gone);
         for &(args, _, count) in self.called_with.iter().flatten() {
             let args = args as *mut *const u8;
@@ -75,7 +76,11 @@ impl Ctx {
 
     /// What each call has of its own goes when the call comes back.
     pub(crate) fn forget_local(&mut self, id: usize) {
-        let base = self.memories[id] as usize;
+        // Only the first call has it in the memory of the program, see `cbl_activation`.
+        let base = match self.activations[id].last().filter(|_| self.active[id] > 1) {
+            Some(own) => own.as_ptr() as usize,
+            None => self.memories[id] as usize,
+        };
         for (start, end) in self.meta.programs[id].local.clone() {
             self.forget(base + start as usize..base + end as usize);
         }
@@ -128,6 +133,7 @@ impl Ctx {
 
     pub(crate) fn put(&mut self, ptr: *mut u8, len: u64, is_little: bool, address: u64, name: u32) {
         let pointer = Pointer { is_little, of_program: false };
+        self.undefined.knows(ptr, len);
         // SAFETY: the item of a pointer.
         if !pointer.put(unsafe { bytes_mut(ptr, len) }, address) {
             let text = addresses::no_more_addresses(self.text(name));
@@ -260,9 +266,13 @@ pub extern "C" fn cbl_forget_copy(ctx: &mut Ctx, ptr: *const u8, len: u64) {
 #[no_mangle]
 pub unsafe extern "C" fn cbl_program_address(ctx: &mut Ctx, caller: u32, name: *const u8, len: u64, is_dynamic: bool, what: u32) -> u64 {
     let name = cobaltite_runtime::statements::written(bytes(name, len));
-    let name = ctx.decoded_name(&name, |c| c.text(what).to_string()).trim_matches([' ', '\0']).to_string();
+    let library = ctx.meta.programs[caller as usize].library;
+    let name = ctx.called_name(&name, library, |c| c.text(what).to_string());
     let found = ctx.find_program(caller, &name, is_dynamic).map(|id| (id, ctx.meta.programs[id].parent.is_some()));
     let is_described = found.is_none() && ctx.is_described(caller, &name);
+    if let Some(text) = ctx.lacks_routine(caller, &name, "SET ... TO ENTRY").filter(|_| found.is_none()) {
+        ctx.fail(&text);
+    }
     let has_gnucobol_pointers = ctx.rules(caller).has_gnucobol_pointers();
     match addresses::entry(&name, found, is_described, has_gnucobol_pointers) {
         Ok(None) => 0,

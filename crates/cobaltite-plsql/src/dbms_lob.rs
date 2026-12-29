@@ -571,8 +571,9 @@ fn integer_arg(v: &Value, at: Pos) -> Done<i64> {
     n.as_integer().ok_or_else(|| not_yet("a number beyond the integers of this interpreter in DBMS_LOB"))
 }
 
-fn place_value(m: &Machine, e: &Expr) -> Done<Value> {
+fn place_value(m: &mut Machine, e: &Expr) -> Done<Value> {
     let p = m.place(e)?;
+    m.look(p)?;
     Ok(m.variable(p).value.clone())
 }
 

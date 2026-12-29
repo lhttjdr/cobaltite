@@ -274,3 +274,120 @@ values = ["as-nohostfd"]
 [UFI040.unguaranteed]
 value = "as-nohostfd"
 why = "the record area is the storage as without HOSTFD, not cleared by OPEN: what was in it stays until something fills it"
+
+[UFI041]
+name = "unspecified.files.rest-of-area"
+class = "undefined"
+scope = "MF"
+what = "what the record area of a file compiled with HOSTFD holds after the record which READ gave, where that is shorter (run.files.rest-of-area)"
+searched = "docs/evidence/micro-focus.md#mf-rest-of-area: READ of Enterprise Developer 2.1 (HRLHLHPDFB02) calls the contents of the data items which lie beyond the range of the current data record undefined, and that of Visual COBOL 2.3 Update 2 (HRLHLHPDFB03) too; no page tells what is there"
+values = ["spaces"]
+
+[UFI041.unguaranteed]
+value = "spaces"
+why = "the rest of the record area gets spaces, as without HOSTFD (run.files.rest-of-area)"
+
+[UFI045]
+name = "unspecified.files.indexed-record-sizes"
+class = "unknown"
+scope = "MF"
+what = "an OPEN of an indexed file with records of several lengths whose shortest or longest record is another one than the program has"
+searched = "docs/evidence/micro-focus.md#mf-keys-of-an-indexed-file: HRLHLHGLOS01 of Visual COBOL 11.0 has the smallest and the largest record size among the fixed file attributes, HRLHLPDF613U907 has 39 where they conflict, and HRLHLHPDFA07 leaves to the system which of them an OPEN looks at; no page tells which"
+values = ["open"]
+
+[UFI045.unguaranteed]
+value = "open"
+why = "the file is opened, and each record which fits both is read and written"
+
+[UFI046]
+name = "unspecified.files.line-sequential-open-of-indexed"
+class = "unknown"
+scope = "MF"
+what = "an OPEN as LINE SEQUENTIAL of a file which was made as an indexed one"
+searched = "docs/evidence/micro-focus.md#mf-keys-of-an-indexed-file: HRLHLPDF613U907 of Visual COBOL 11.0 has 39 for sequential, relative and indexed files, HRLHLHGLOS01 has the organization among the fixed file attributes; neither tells it for line sequential files"
+values = ["39"]
+
+[UFI046.unguaranteed]
+value = "39"
+why = "file status 39, as for the other organizations"
+
+[UFI047]
+name = "unspecified.files.mf-indexed-file-gc"
+class = "unknown"
+scope = "GC"
+what = "an OPEN by a program of GnuCOBOL of an indexed file which a program of Micro Focus made, where the file has other keys or record lengths or is damaged, or the program has it RELATIVE"
+searched = "docs/evidence/micro-focus.md#mf-keys-of-an-indexed-file: the GnuCOBOL Manual 3.2 does not tell it, and what cobc 3.2 does with a file of its own differs by what is other: 00 with the record key at another place or with another record length, 35 with one alternate key more, as each key is a file there; its relative files are not laid out as the ones here"
+
+[UFI049]
+name = "unspecified.files.sequential-open-of-mf-indexed-gc"
+class = "unknown"
+scope = "GC"
+what = "an OPEN by a program of GnuCOBOL as SEQUENTIAL or LINE SEQUENTIAL of an indexed file which a program of Micro Focus made"
+searched = "docs/evidence/micro-focus.md#mf-keys-of-an-indexed-file: the GnuCOBOL Manual 3.2 does not tell what an OPEN does with a file of another organization"
+values = ["bytes"]
+
+[[UFI049.measured]]
+source = "cobc"
+version = "3.2"
+value = "bytes"
+test = "apps/cobaltite-cli/tests/file_cases.rs::file_cases"
+
+[UFI050]
+name = "unspecified.files.idxformat-of-directive-and-handler"
+class = "unknown"
+scope = "MF"
+what = "whether the directive IDXFORMAT or the entry IDXFORMAT of the file handler configuration file counts in COBOL 3.2 and earlier and in the levels 13 to 15"
+searched = "docs/evidence/micro-focus.md#mf-directives-and-the-file-handler-configuration: mgdirs of Server Express 2.0 to 5.1 and of Net Express 5.1 has the entry win, and the directive in Object COBOL if it is not 0; HRCDRHCDIR3N of Enterprise Developer 2.1 has the directive win; the pages of COBOL 3.2 have no such file, and those of Reuze Developer 6.0 do not tell it"
+values = ["directive"]
+
+[UFI050.unguaranteed]
+value = "directive"
+why = "the directive counts, as from Enterprise Developer 2.1 on"
+
+[UFI051]
+name = "unspecified.files.nokeycheck-and-handler"
+class = "unknown"
+scope = "MF"
+what = "whether the directive NOKEYCHECK or the entry KEYCHECK=ON of the file handler configuration file counts in the releases other than Server Express and Net Express"
+searched = "docs/evidence/micro-focus.md#mf-directives-and-the-file-handler-configuration: with NOKEYCHECK nothing is checked at OPEN (HRCDRHCDIR3Z of Visual COBOL 11.0), with KEYCHECK=ON all keys have to match (HRFLRHEXFH1C of 2.3 Update 2), and neither page names the other; only mgdirs of Server Express lets all entries win, and for Object COBOL 4.1 it names IDXFORMAT alone"
+values = ["directive"]
+
+[UFI051.unguaranteed]
+value = "directive"
+why = "the directive counts, and the keys are not checked at OPEN"
+
+[UFI052]
+name = "unspecified.files.external-advancing-in-one-program"
+class = "unknown"
+scope = "MF"
+what = "what a WRITE without ADVANCING puts into an EXTERNAL record sequential file which another program of the run unit writes with ADVANCING"
+searched = "docs/evidence/micro-focus.md#mf-external-advancing: HRLHLHPDFC0E of Enterprise Developer 7.0 tells what a WRITE without the phrase does to a line sequential file and to a list device only, and HRLHLHPDF409 has only names and record sizes agree between the programs; no page forbids it, and none tells what is written to another record sequential file"
+values = ["as-after-1"]
+
+[UFI052.unguaranteed]
+value = "as-after-1"
+why = "the record is written as with AFTER ADVANCING 1 LINE, as WRITE without the phrase is to a list device"
+
+[UFI053]
+name = "unspecified.files.record-delimiter-organization"
+class = "unknown"
+scope = "MF"
+what = "whether RECORD DELIMITER IS LINE-SEQUENTIAL or BINARY-SEQUENTIAL gives a sequential file its organization from Visual COBOL 4.0 on without DIALECT\"RM\""
+searched = "docs/evidence/micro-focus.md#mf-record-delimiter: HRLHLHPDF209 of 4.0 to 11.0 calls it an alternative way of specifying the organization and names no dialect; GUID-DE0AF376 of Visual COBOL 8.0 and 11.0 says that without DIALECT\"RM\" it does not set the technique, and GUID-C343BC7C has it for DIALECT\"RM\" only; no page has an example with a result, or a note on the change in 4.0"
+values = ["no-effect"]
+
+[UFI053.unguaranteed]
+value = "no-effect"
+why = "the clause does nothing, as up to 3.0: the page which names the case without DIALECT\"RM\" says so"
+
+[UFI054]
+name = "unspecified.files.binary-sequential-with-advancing-directive"
+class = "unknown"
+scope = "MF"
+what = "whether a file with ORGANIZATION BINARY SEQUENTIAL is record sequential or a line advancing file with SEQUENTIAL\"ADVANCING\""
+searched = "docs/evidence/micro-focus.md#mf-binary-sequential: HRLHLHDRMF01U904 names only RM\"ANSI\", HRCDRHCDIR5X only ORGANIZATION SEQUENTIAL, fhdfed of Net Express 3.0 only the qualifiers LINE and RECORD, and compatibility-guide-102 only the directive RM"
+values = ["record-sequential"]
+
+[UFI054.unguaranteed]
+value = "record-sequential"
+why = "the word BINARY tells the kind of file, as LINE and RECORD do, for which the directive does not count"

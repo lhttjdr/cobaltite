@@ -204,7 +204,7 @@ IBM 某版本没有的函数：
 - 规则的 `syntax` 中给出的 IBM 版本尚没有的函数（按该版本的 Language Reference）也会被拒绝，例如 `IBM:6.1` 下的 `TRIM`。5.1 具有 5.2 的函数，因为 6.4 的 Migration Guide 说明了 5.1 的变更。
 - 对不在这些版本之中的版本，函数是未知的，每一个都会被拒绝。
 
-对 Micro Focus，同样按 `syntax` 中 `MFLEVEL` 的级别（`syntax = "MF:LEVEL-21"`）处理，函数取自其 Language Reference（`crates/cobaltite-ir/src/functions.rs` 中的 `OF_MF`）。级别和 IBM 的版本一样：`--dialect` 带版本时取它的（例如 `--dialect MF:LEVEL-12`，有 `--rules` 时也一样），否则取 `syntax` 的；源程序中的选项也用它（`FLAGCD`）。一个级别具有其所有产品的函数。任何级别都没有的名称，例如 `CONCATENATE`，与 IBM 一样被拒绝。
+对 Micro Focus，同样按 `syntax` 中 `MFLEVEL` 的级别（`syntax = "MF:LEVEL-21"`）处理，函数取自其 Language Reference（`crates/cobaltite-rules/src/intrinsics.rs` 中的 `OF_MF`）。级别和 IBM 的版本一样：`--dialect` 带版本时取它的（例如 `--dialect MF:LEVEL-12`，有 `--rules` 时也一样），否则取 `syntax` 的；源程序中的选项也用它（`FLAGCD`）。一个级别具有其所有产品的函数。任何级别都没有的名称，例如 `CONCATENATE`，与 IBM 一样被拒绝。
 
 各级别有的函数：
 
@@ -231,7 +231,7 @@ IBM 某版本没有的函数：
 
 找到这本书之前的查找记录：[evidence.md](../../evidence/micro-focus.md#mf-functions-level-9)。
 
-其他方言同样只认其手册中的函数（`crates/cobaltite-ir/src/functions.rs` 中的 `functions_of`），按 `syntax` 中的方言名称，对 ISO 还按其版本；别的名称被拒绝：方言有用户函数的（ISO 2002 起、GnuCOBOL），作为用户函数拒绝，否则作为该方言没有的函数拒绝。
+其他方言同样只认其手册中的函数（`crates/cobaltite-rules/src/intrinsics.rs` 中的 `functions_of`），按 `syntax` 中的方言名称，对 ISO 还按其版本；别的名称被拒绝：方言有用户函数的（ISO 2002 起、GnuCOBOL），作为用户函数拒绝，否则作为该方言没有的函数拒绝。
 
 COBOL 85 的 1989 年修正（ISO 1989:1985/Amd 1）的 42 个函数，就是 COBOL 2002 最终委员会草案的 76 个（`iso/iso-iec-fcd-1989-2001.pdf` 的 15.6 到 15.81）减去其附录 D 第 77 项列为新增的 34 个；COBOL 85 本身没有函数（FIPS PUB 21-2）。各方言如下：
 
@@ -286,7 +286,7 @@ COBOL 85 的 1989 年修正（ISO 1989:1985/Amd 1）的 42 个函数，就是 CO
 
 同样被拒绝的有：含非 ASCII 字符的货币字符串（这里数字以 ASCII 编辑），以及 Java 后端，其编辑中符号只代表它自己（cobaltite-interp 中的测试 `currency_signs`）。
 
-`NUMVAL-F` 和 `TEST-NUMVAL-F` 实参的符号可以放在哪里，由规则 `run.numval-f-sign` 决定。IBM 和 Micro Focus 为 `"before"`：它们的页面只把符号画在数之前（SC27-8713-03 第 609 页；GUID-5166B535 和 GUID-65449310），因此 `1.5-` 和 `12CR` 在那里不是数，`TEST-NUMVAL-F` 给出符号的位置。GnuCOBOL 为 `"before-or-after"`，用 cobc 3.2 实测（`PROBE63`，`-std=default`、`ibm` 和 `mf`）：没有指数时，符号可以在数之后，也可以是 `CR` 或 `DB`，与 `NUMVAL` 相同。COBOL 85 标准没有 `NUMVAL-F`；`ISO1985` 与 IBM 一样为 `"before"`。
+`NUMVAL-F` 和 `TEST-NUMVAL-F` 实参的符号可以放在哪里，由规则 `run.numval-f-sign` 决定。IBM 为 `"before"`，Micro Focus 为 `"before-and-in-exponent"`：它们的页面只把符号画在数之前（SC27-8713-03 第 609 页；GUID-5166B535 和 GUID-65449310），因此 `1.5-` 和 `12CR` 在那里不是数，`TEST-NUMVAL-F` 给出符号的位置。Micro Focus 的语法图没有绕过指数符号的路径：`1.5E+3` 是数，`1.5E3` 不是，指数前超过 16 位的也不是（[应该修改什么](../../using/strings-functions.md)）。GnuCOBOL 为 `"before-or-after"`，用 cobc 3.2 实测（`PROBE63`，`-std=default`、`ibm` 和 `mf`）：没有指数时，符号可以在数之后，也可以是 `CR` 或 `DB`，与 `NUMVAL` 相同。COBOL 85 标准没有 `NUMVAL-F`；`ISO1985` 与 IBM 一样为 `"before"`。
 
 对 GnuCOBOL，整数指数的乘方保留全部数字，其他的有 96 位，`2 ** 3 ** 2` 为 2 ** 9。对 IBM 则为 8 ** 2，带小数的指数使整个表达式以浮点计算，结果为最接近精确值的数。否则，按 Programming Guide 所述，结果在截去某些位之前保留全部数字。指数中含有除法或 `**` 时，在 IBM 下会被拒绝。如果没有结果，例如 `0 ** 0` 或 `(-3) ** 0.5`，会产生长度溢出错误；没有 `ON SIZE ERROR` 时，按 IBM 的手册所述继续执行，但不输出其消息，与 cobc 3.2 相同。条件中出现这种情况时，对 GnuCOBOL 会使程序终止。如果两者都是字面量，cobc 3.2 将 `3 ** -1` 计算为 9，这一点不予遵循。
 
@@ -359,6 +359,6 @@ cobc 3.2 的某些行为被视为错误，不予遵循。它不遵循 `UPON` 和
 
 按 GnuCOBOL 的规则，控制字符不会写入 `LINE SEQUENTIAL` 文件，此时 `FILE STATUS` 为 71，读取含有控制字符的行得到 09。制表符和其他少数几个字符在读取时不算错误。对 IBM，它们与其他字符一样写入和读取。
 
-`RECORD DELIMITER`、`PADDING CHARACTER` 和 `VALUE OF` 不起作用，因为没有块，也没有磁带；只有 [`VALUE OF FILE-ID`](../../using/file-id.md) 可以决定文件名。只有对 GnuCOBOL，`RECORD DELIMITER IS LINE-SEQUENTIAL` 会使文件成为 `LINE SEQUENTIAL` 文件。
+`RECORD DELIMITER`、`PADDING CHARACTER` 和 `VALUE OF` 不起作用，因为没有块，也没有磁带；只有 [`VALUE OF FILE-ID`](../../using/file-id.md) 可以决定文件名。对 GnuCOBOL，`RECORD DELIMITER IS LINE-SEQUENTIAL` 会使文件成为 `LINE SEQUENTIAL` 文件。对 Micro Focus 4.0 及以后的版本，`LINE-SEQUENTIAL` 和 `BINARY-SEQUENTIAL` 与文件的种类不同时会被拒绝，因为各页面不一致：[`UFI053`](../../using/record-delimiter.md)。
 
 对于浮动符号的 PICTURE 放不下的过长数字，情况也一样。cobc 3.2 将 -10156.00 移动到 `PIC +(4)9.99` 时得到 `-0156.00`：丢掉的那一位数字仍然终止了零的消除。`cobaltite run` 则得到 ` -156.00`。

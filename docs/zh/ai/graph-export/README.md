@@ -1,10 +1,10 @@
-# 图导出：控制流与数据流的 JSON lines（格式 22）
+# 图导出：控制流与数据流的 JSON lines（格式 23）
 
 `cobaltite analyze` 输出的 JSON lines：每个程序的控制流和数据流，供图数据库使用。
 
 相关：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文档目录](../../README.md#文档目录)
 
-状态：格式 22。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
+状态：格式 23。旧格式的基础层会被拒绝，请用 `analyze -o` 重新写。大小与速度见[压缩与速度](speed.md#压缩与速度)。每一部分都有测试固定其输出（见[测试](speed.md#测试)）。
 
 `cobaltite analyze` 为项目里的每个程序输出语句级控制流图和数据流，并输出把程序连起来的调用、文件、表和 CICS 数据。输出是一张由带类型的顶点和带类型的边组成的图，每行一个 JSON 对象，供图数据库使用。它按 ArcadeDB 设计，底层用的是 ArcadeDB 的 Neo4j 导入器能读的格式。
 
@@ -189,7 +189,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 
 | 类型 | 是什么 | `id`、`unit` 和位置之外的属性 |
 |---|---|---|
-| `Program` | 程序，包括嵌套程序 | `name`、`source`（所在文件）、`dialect`、`entries`（ENTRY 名）、`using`（形参的 ID，按顺序）、`analysed`（分析失败时为 false）、`storage_unknown`（为何没有数据项带偏移和长度：见[存储规则未知](#存储规则未知)） |
+| `Program` | 程序，包括嵌套程序 | `name`、`source`（所在文件）、`dialect`、`entries`（ENTRY 名）、`using`（形参的 ID，按顺序）、`analysed`（分析失败时为 false）、`cut`（源程序无法读到该程序的结尾：[不完整的单元](units.md#不完整的单元)）、`storage_unknown`（为何没有数据项带偏移和长度：见[存储规则未知](#存储规则未知)）、`refused_options`（用于它的选项为何被拒绝：见[未知](#未知)） |
 | `Section` | 过程部的节 | `name`、`declarative` |
 | `Paragraph` | 段落 | `name` |
 | `Statement` | 语句 | `verb`（`MOVE`、`EXEC SQL`、`EXEC CICS` 等）、`text`（源码原样，最多 200 个字符，按记号顺序生成：记号之间连续的空格、换行和注释写成一个空格，中间没有间隔的记号保持相连，如 `G-1`、`A-1B (3:2)`；续行的单词或字面量是一个整体；COPY REPLACING 或 REPLACE 的替换文本出现在被替换的位置，如 `(TAG)-WEEK` 写成 `PAYROLL-WEEK`）、`ends`：STOP RUN、GOBACK、EXIT PROGRAM 时为 `stop-run`、`goback`、`exit-program`；`mqi`：IBM MQ 的 CALL（`MQOPEN` 等；[IBM MQ](#ibm-mq)）；`bytes`：`text` 中某字符在源程序中的码位无法从文本得知时（[有两种码位的字符](#有两种码位的字符)） |
@@ -201,7 +201,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `Table` | SQL 表或视图 | `name`、`schema` |
 | `Column` | 表的列 | `name` |
 | `Copybook` | COPY 语句所指的 copybook | `path`（相对项目；cobaltite 自带的为 `<builtin>/...`）、`found`、`builtin`；没找到的还有按原文写的 `name` 和 `library`。COPY 未发生的原因在清单中该单元的 `warnings` 里（[单元](units.md#单元键与清单)） |
-| `Routine` | CALL 所指的运行时例程：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL 的例程；IBM MQ 的调用 | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`），`mq` 时有 `page`（IBM MQ 参考的页面） |
+| `Routine` | CALL 所指的运行时例程：Micro Focus Unit Testing Framework、DL/I、Pro*COBOL 的例程；IBM MQ 的调用；编译器库例程 | `name`、`kind`（`unit-test`、`dli`、`oracle`、`mq`；`mf-library`、`gc-library`、`ibm-library`、`rm-library`、`acu-library`），`mq` 时有 `page`（IBM MQ 参考的页面），库例程时有 `page`、`book` 和 `executed`（Cobaltite 执行的例程，如 `CBL_TOUPPER`，以及执行部分功能的 `X"AF"` 为 `true`） |
 | `Container` | CICS 容器 | `channel`、`name` |
 | `Transaction` | CICS 事务 | `name` |
 
@@ -238,7 +238,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `USES` | Statement | DataItem | `access`（`read`、`write`、`update`、`length`、`any`）、`implicit`、`mq_parameters`、`mq_version`（[IBM MQ](#ibm-mq)） | 程序 |
 | `DEFINES_INTO` | Statement（写） | Definitions | | 程序 |
 | `REACHES` | Definitions | Statement（读） | | 程序 |
-| `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（主变量的 ID）、`into`、`from` | 程序 |
+| `READS`、`WRITES` | Statement | FileDescription、Table、Column、Container | `host`（宿主变量的 ID）、`into`、`from` | 程序 |
 | `ASSIGNED_TO` | FileDescription | File | | 程序 |
 | `COPIES` | Program | Copybook | COPY 语句的位置（`file`、`line`、`column`，在 copybook 里的还有 `copy`） | 程序 |
 | `CALLS` | Statement | Program、Routine | `static`（目标为字面量时为 true）、`via`（`call`、`link`、`xctl`、`start`） | links |
@@ -271,7 +271,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 | `return` | 从被执行过程的最后一个块回到 PERFORM 之后的块 |
 | `loop`、`loop-exit` | PERFORM TIMES、UNTIL、VARYING 的判断：回到循环里，和出循环 |
 | `sqlerror`、`sqlwarning`、`notfound` | EXEC SQL，按当时生效的 WHENEVER |
-| `cics:<condition>` | EXEC CICS，按 HANDLE CONDITION 或 RESP |
+| `cics:<condition>` | EXEC CICS，到 HANDLE CONDITION、AID 或 ABEND 的标签 |
 | `declarative` | 从语句到可能因它执行的 USE 过程 |
 
 没有 `FLOWS_TO` 出边的块结束运行单元或程序，其最后一个语句带 `ends`。
@@ -289,16 +289,20 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - 有循环的内联 PERFORM 以 `loop` 进入其语句，以 `loop-exit` 出去；最后一个语句以 `next` 回到它。
 - 过程的末尾也走到下一个过程（`next`），即没有被 PERFORM 时的情形。
 - EXEC SQL 在执行过程（DO PERFORM）时也保留其 WHENEVER 的 case。
-- EXEC CICS：从设置 HANDLE CONDITION、AID、ABEND 的命令到其标签，case 为按原文书写的 `cics:<条件>`（`cics:NOTFND`；HANDLE ABEND LABEL 为 `cics:ABEND`）。CICS 实际在之后的某个命令处跳转，这条边代表那次跳转。
+- EXEC CICS：从每个可能处于其作用之下、并且会以此方式失败的命令，到 HANDLE CONDITION、AID 或 ABEND 的标签，case 为按原文书写的 `cics:<条件>`（`cics:NOTFND`；`cics:PF3`；HANDLE ABEND LABEL 为 `cics:ABEND`），而不是从 HANDLE 出发（CICS TS 5.3 Application Programming Reference SC34-7402-00，pp. 314 to 320, 418, 424）：
+  - 沿控制流跟踪之后对同一条件的 HANDLE 或 IGNORE CONDITION，以及 PUSH HANDLE 和 POP HANDLE；
+  - 带 RESP 或 NOHANDLE 的命令不到 HANDLE CONDITION 和 AID 的任何标签；
+  - 只有手册中该命令一节列出的条件才到其标签；没有被点名、且默认结束任务的条件到 ERROR 的标签。手册里没有的命令（如 INQUIRE FILE）可能有任何条件；
+  - 旧版本的条件中，DSIDERR 就是 FILENOTFOUND，case 也写作 `cics:FILENOTFOUND`；INVTSREQ 是 RETRIEVE 的条件（CICS/MVS 2.1.2 Application Programmer's Reference SC33-0512-1，pp. 98, 283）。任何命令都没有的条件：见[未知](#未知)；
+  - HANDLE AID：从 RECEIVE 和 RECEIVE MAP；
+  - HANDLE ABEND：从不带 CANCEL 的 ABEND，以及每个有条件的命令，带 RESP 时也一样，因为 LINK 启动的程序可能异常终止。其他语句处的程序检查也会到该标签：这些路径没有边，HANDLE ABEND 带 `unknown: ["abend"]`。
+- XML PARSE 为每个事件执行一次处理过程：过程的末尾以 `loop` 回到 XML PARSE，以 `return` 到其后（Enterprise COBOL 6.4 Language Reference SC27-8713-03，pp. 491, 493）。
 - `declarative`：从 OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK 到本程序的 USE AFTER ERROR 节。条件是该节点名了语句的某个文件，或点名了一个模式（INPUT、OUTPUT、I-O、EXTEND），而本程序有 OPEN 以该模式打开其中某个文件。节的末尾以 `return` 回到该语句之后。USE 本身从不执行（HRLHLHPDFC0C），不设置 FILE STATUS。外层程序的 declarative（GLOBAL）、USE FOR DEBUGGING 和 USE BEFORE REPORTING 暂时没有边。
 - SORT（HRLHLHPDFC04）和 MERGE（HRLHLHPDFA01）自己打开、读、写和关闭文件，并在那里执行这些文件的 USE 过程。USING 文件以 INPUT 打开，GIVING 文件以 OUTPUT 打开；程序中的 OPEN 以什么模式打开它们不影响这里。
   - USING：从 SORT 或 MERGE 出发的 `declarative`；有输出过程时，从节的末尾以 `perform` 到输出过程。MERGE 在输出过程取记录时读这些文件，在它之后关闭它们：所以从其文件的每个 RETURN 和从输出过程的末尾也有 `declarative`。
   - GIVING：从输入过程的末尾出发的 `declarative`；没有输入过程时从该语句出发。
   - 节的末尾还以 `declarative` 回到节的开头，并从 USING 的节到 GIVING 的节：这些操作可能不止一个失败。
 - `declarative`：从 OPEN、CLOSE、READ、WRITE、REWRITE、DELETE、START、UNLOCK 到本程序的 USE AFTER ERROR 节。条件是该节点名了语句的某个文件，或点名了一个模式（INPUT、OUTPUT、I-O、EXTEND），而本程序有 OPEN 以该模式打开其中某个文件。节的末尾以 `return` 回到该语句之后。外层程序的 declarative（GLOBAL）、USE FOR DEBUGGING 和 USE BEFORE REPORTING 暂时没有边。
-- 还有两种路径暂时没有边，因此其上的写到达不了后面的读：
-  - XML PARSE：从处理过程的末尾回到其开头，处理下一个事件；
-  - HANDLE CONDITION、AID 和 ABEND：从 CICS 实际跳转的那个命令到标签。HANDLE 与该命令之间的写到达不了标签。
 
 ## 数据流
 
@@ -309,10 +313,13 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
     - INTO 和 `:=` 的目标、函数的结果、`OUT` 绑定是 `write`；USING 的绑定不写方向时是 `IN`，即 `read`；
     - 只由一个宿主变量构成的实参（连同指示变量）是 `update`，因为只有过程知道它的方向；`IN OUT` 绑定和游标变量也一样；
     - 是表达式的实参（如 `P(:A + 1)`）和宿主表的下标是 `read`；
+    - `EXECUTE ... USING` 的宿主变量，在预备的文本可能给它们赋值时是 `update`（Pro*COBOL Programmer's Guide 10.2，9-22）：PL/SQL 块、CALL、RETURNING，或文件中不是字面量的文本。否则是 `read`；Db2 和 OpenESQL 总是 `read`；
     - 在 OpenESQL 中，CALL 的参数按所写的方向，不写时是输入；EXECSP 的参数只有写了 OUT 或 OUTPUT 才是输出（Visual COBOL 11.0，HRDBRHESQL04、HRDBRHESQL0F）；
     - 它们都不终止更早的写：语句可能失败，也可能执行不到赋值；
   - WRITE FROM 和 REWRITE FROM 读 FROM 项，写记录；
   - READ 和 RETURN 写文件的每个 01 记录，它们共用存储（HRLHLHPDFB02）；
+  - 有 Micro Focus 的 FDCLEAR 时（DIALECT"ENTCOBOL" 也会设置它），WRITE 读完记录后还写文件的每个 01 记录，所以之前移入的内容不到达后面的读（HRCDRHCDIR35）；SAME RECORD AREA 的文件除外。只有 SAME AREA 时，该页面没有说明，所以 WRITE 只是可能清除：两个值都到达后面的读。WRITE 失败后程序继续执行时也是如此，因为失败的 WRITE 不改变记录区（HRLHLHPDFC0E）：语句有 INVALID KEY，文件有 FILE STATUS，或者有处理错误的 USE 过程；
+  - Micro Focus 指针解引用（`P1::X`、`X AT P1`、`DATA AT P1`）中的指针是 `read`，写它所指的存储时也是（la9sNSuv1cVrJ577_SFSKA）；
   - `length`：只用到项的长度；`any`：用到它的地址，或文件的子句点名了它，而不知道该语句是否读或写它；
   - 隐含的使用（FILE STATUS、SQLCODE 与 SQLCA、CRT STATUS、文件的记录和键）带 `implicit: true`；
   - 一个语句以两种方式使用同一项时，每种一条边：`USES[read]` 和 `USES[write]`。
@@ -344,14 +351,19 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - SET ADDRESS OF（HRLHLHPDFC03）之后，连接节的项代表它所得地址的那个项：用其中一个名字的写到达用另一个名字的读，按它们共有的字节计算。
   - 地址经过指针也会跟随：`SET P TO ADDRESS OF X`、`SET ADDRESS OF LK TO P`。对指针不计语句的先后：它含有该文件给它的每个地址。UP BY 或 DOWN BY 之后，它在该记录中的某处。
   - 用一个名字的写不终止用另一个名字的写。
-  - 地址不可知时（例如指针由调用者或被调程序设置），SET 语句的 `unknown` 中有 `address`；以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE 也是如此。
+  - 地址不可知时（例如指针由调用者或被调程序设置），SET 语句的 `unknown` 中有 `address`；以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE，以及给它地址的 EXEC CICS（如 `ADDRESS CWA(ADDRESS OF LK)`、`GETMAIN SET(ADDRESS OF LK)`）也是如此。这样的命令终止之前 SET ADDRESS OF 给的地址，除非程序在出现条件后仍继续：RESP、RESP2、NOHANDLE、HANDLE CONDITION、IGNORE CONDITION。
 - 程序一次调用留下的内容，在下一次调用时仍在（HRLHLHPDF804）：程序返回时仍保留的写，到达从程序开头和从各 ENTRY 语句开始的读。
   - LOCAL-STORAGE 除外。INITIAL 程序以及其中包含的程序也除外，但其 EXTERNAL 记录保留（HRLHLHPDF409）。
   - 由 SET ADDRESS OF 链接的连接节记录，只有指定 STICKY-LINKAGE（HRCDRHCDIR6S）时才在下一次调用中仍然链接：`"1"` 时限于不是所调用入口的参数的记录，`"2"` 时全部保留。
   - 程序留在参数里的内容在调用者传递的项中：CALL 语句有它，下一次 CALL 读它。
   - 源程序表明它会被再次调用时有这些边：它有 ENTRY 语句、RETURNING，或 CICS 的参数（DFHEIBLK、DFHCOMMAREA）以外的参数；或者同一文件的程序从多处、在循环中、或从一个会被再次调用的程序调用它。
   - 源程序没有表明这一点，而留下的内容会到达某个读时，`Program` 的 `unknown` 中有 `next-call`。
-- 直接或通过同一文件的其他程序调用自身的程序，所有调用共用一个 WORKING-STORAGE：`REACHES` 像程序之间的 CALL 一样跟随这些 CALL。如果它在调用文件之外的程序时可能被调用（它有 LOCAL-STORAGE（HRLHLHPDF306）或 RECURSIVE），`Program` 的 `unknown` 中有 `next-call`。
+- 直接或通过同一文件的其他程序调用自身的程序，所有调用共用一个 WORKING-STORAGE：`REACHES` 像程序之间的 CALL 一样跟随这些 CALL。有 LOCAL-STORAGE（HRLHLHPDF306）或 RECURSIVE 的程序在运行期间可能再次被调用：如果它或它调用的同文件程序调用了文件之外的程序，或有 INVOKE，而且某个保留的项既被写也被读，`Program` 的 `unknown` 中就有 `next-call`。有 LOCAL-STORAGE 的方法也一样（HRLHLHOOXT07）。
+- 类、类对象和对象的数据（HRLHLHOOXT04 至 HRLHLHOOXT06）在其方法的各次调用之间保留，而源程序不说明接下来调用哪个方法：一个方法返回时留下的内容到达该类每个方法的读。
+  - 在 INVOKE、`OB::Method()`、`OB::Prop` 或 `NEW` 处，以及在调用文件之外的程序的 CALL 处存在的内容，也到达其他方法；在其之后，可能有其他方法写的内容。
+  - 不区分同一个类的各个对象：对一个对象的数据的写，到达对另一个对象的数据的读。
+  - 类之间不跟随：其他类的方法可以使用的记录，其 `DataItem` 的 `unknown` 中有 `external`。这包括继承的数据（DATA IS PROTECTED 或 RESTRICTED，以及 WITH DATA 带来的数据：HRLHLHOOXT02），以及带 PROPERTY、PUBLIC、PROTECTED 或 INTERNAL 的项。
+  - INVOKE 把这样的项按引用传给该类中一个也用自己的名字使用它的方法时，其 `unknown` 中有 `alias`。
 - 在同一源文件的程序之间，`REACHES` 对共用的存储跟随 CALL：带 GLOBAL 的项（HRLHLHPDF40A）、外部名相同的 EXTERNAL 记录（HRLHLHPDF409），以及带这些子句的文件的记录。
   - CALL 时存在的写到达被调程序的读；被调程序返回时（GOBACK、EXIT PROGRAM、过程部的结尾）存在的写到达 CALL 之后的读。一次 CALL 留下的值在下一次 CALL 时仍在；一个调用者写的值不会返回到另一个调用者。
   - 被调程序中必定执行的写终止更早的写。CALL 有 ON EXCEPTION 或 ON OVERFLOW，或者可能调用不在该文件中的程序时，更早的写仍然可能。
@@ -359,6 +371,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - 同一条 EXTERNAL 记录的两种描述按字节比较。
   - 文件之间不跟随：带 EXTERNAL 的项的记录，或带 EXTERNAL 的文件的记录，其 `DataItem` 的 `unknown` 中有 `external`，在方法中也是如此。其他文件的程序可以读写它。
   - CALL 把这样的项按引用传给一个也用自己的名字使用它（或调用这样的程序）的程序时，该 CALL 的 `unknown` 中有 `alias`：用其中一个名字做的读写，对另一个名字没有说明。
+  - CALL 或 INVOKE 在两处按引用传递同一存储时也有 `alias`，如 `USING A A`，或一个组和其中的项（HRLHLHPDF804）：被调程序用一个参数写的内容，可能用另一个参数读到。被调程序只读它们时也给出。字面量表明互不重叠的部分（`T(1) T(2)`、`A(1:4) A(5:4)`）和 IBM MQ 的调用除外。方法之后括号中的实参（`OB::M(A A)`）与 INVOKE 的实参相同。
 - 自格式 12 起，到达一次读的那些写经过一个 `Definitions` 顶点，即它们的集合：`写 -DEFINES_INTO-> Definitions -REACHES-> 读`。同一项被同样的写到达的各次读共享这个顶点，所以图里每个集合只存一次，而不是每对写和读一条边。
   - 一次写对某个项到达一次读，当且仅当它有 `DEFINES_INTO` 指向一个 `item` 为该项、且有 `REACHES` 指向该读的 `Definitions` 顶点。没有丢失信息：把两条边连起来，就得到格式 11 的 `REACHES` 边，只有后来的格式更正过的三元组不同（在每个测试项目、NIST 的 NC 程序和[压缩与速度](speed.md#压缩与速度)里的生成程序上测试过）。
   - `item` 在顶点上：被读的项。一次读对它所读、且有写到达的每个项各有一条 `REACHES`，来自该项的集合。格式 11 在一次写对一次读涉及多个项时写 `REACHES[<项 ID>]`；格式 12 改为每个项一个集合。
@@ -417,9 +430,9 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
   - SORT 工作文件的 SD 既没有 ASSIGNED_TO，也没有 `unknown`。
 - **SQL：**
   - `READS` 和 `WRITES` 从 EXEC SQL 语句指向表，语句写出列名时也指向列；
-  - PREPARE 或 EXECUTE IMMEDIATE 中的字面量 SQL 字符串按 EXEC SQL 语句的 SQL 读取：该语句到它的表和列有 `READS` 和 `WRITES`，不标为[未知](#未知)；主变量或表达式中的文本仍是 `sql-dynamic`；
+  - PREPARE 或 EXECUTE IMMEDIATE 中的字面量 SQL 字符串按 EXEC SQL 语句的 SQL 读取：该语句到它的表和列有 `READS` 和 `WRITES`，不标为[未知](#未知)；宿主变量或表达式中的文本仍是 `sql-dynamic`；
   - 选择列表为 `*` 时，读的是表而不是列；
-  - 主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）；`into` 列出被写的（INTO、VALUES、SET），`from` 列出被读的；
+  - 宿主变量列在 `host` 里，同时也用 `USES` 连接（输入为 `read`，输出为 `write`）；`into` 列出被写的（INTO、VALUES、SET），`from` 列出被读的；
   - 未限定的列属于其所在查询或语句能看到的唯一一个表；能看到多个表时不连 Column 边（语句带 `unknown`：`sql-name`），Table 边照常；
   - INSERT 列清单中的列，以及 UPDATE、MERGE 设置或插入的列，属于被修改的表，没有限定也一样：`INSERT INTO T1 (A) SELECT B FROM T2` 写 `T1.A`，读 `T2.B`；
   - `INSERT ALL` 和 `INSERT FIRST` 的每个 INTO 写它的表和列出的列；其 VALUES 和 WHEN 中的名字是查询的列，在查询处记为读取；
@@ -532,43 +545,70 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 分析不知道的地方明确标出，不猜。
 
 - 目标或对象未知的顶点带 `unknown`，即原因列表；在 `Statement` 上，只有 `assign` 例外，它在 `FileDescription` 上：
-  - `call-target`：CALL 一个数据项；
+  - `call-target`：CALL 一个数据项，或 CALL 一个名称未知的字面量：`c""`、不是 ASCII 的十六进制数字（`X"E2E4C2"`），以及使用 CHARSET"EBCDIC" 时、或在 Micro Focus、IBM、GnuCOBOL、RM/COBOL 和 ACUCOBOL-GT 之外的方言中的 `X"535542"`；
   - `assign`：ASSIGN 到数据项，或以其他不能得知文件名的方式指定（见[程序之间](#程序之间)）；
-  - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE 的文本是主变量或表达式（字面量字符串按静态 SQL 分析）；
+  - `sql-dynamic`：PREPARE 或 EXECUTE IMMEDIATE 的文本是宿主变量或表达式（字面量字符串按静态 SQL 分析）；
   - `sql-text`：SQL 语句（或 PREPARE、EXECUTE IMMEDIATE 的字面量字符串）有一部分或全部没有被语法读懂，其中的表或列可能缺失；其余部分的边照常；
   - `sql-name`：从文本看不出某列属于哪个表，或修改的是哪个表；其他名字的边照常；
   - `cics-dynamic`：PROGRAM、CHANNEL、CONTAINER 或 TRANSID 的名字是数据项；
+  - `abend`：HANDLE ABEND LABEL。任何语句处的程序检查都会到该标签，而只有 CICS 命令有到它的边；
+  - `abend-program`：HANDLE ABEND PROGRAM。任务在任何语句处异常终止时，控制交给该程序；没有到它的边；
+  - `handle-label`：HANDLE 点名了程序中没有的段落或节，例如缺少它的 COPY 库：没有到那里的边；
+  - `handle-condition`：HANDLE 或 IGNORE CONDITION 点名了手册中任何命令都没有的条件。其后每个不带 RESP 或 NOHANDLE 的命令都有到其标签的边；
+  - `option`：Micro Focus 的 FDCLEAR 被拒绝，例如 `"2"`、`"3"`，或写在 SELECT 语句之间：WRITE（`"2"` 时还有 OPEN）可能清除记录区。两个值都到达后面的读；
+  - `pointer`：Micro Focus 的指针解引用，所指的存储未知，例如无类型指针的 `DATA(1:4) AT P1`，或 TYPEDEF 在外层程序中。指针是 `read`；没有到所指内容的边；
   - `alter`：ALTER 了未知的过程；
   - `file`：输入输出语句、SORT、MERGE、GENERATE 或 TERMINATE 点名的文件、记录或报表没有声明（例如缺少其 copybook），或点名的记录名为多个文件所有。它的 `READS`、`WRITES`、`declarative` 边和该文件各项的 `USES` 缺失；
   - `not-found`：被调程序不在项目里的 CALL；
-  - `address`：把某项的 ADDRESS 设为不可知的地址的 SET，或以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE：此后用它的名字读写的是哪个项，图中没有（[数据流](#数据流)）；
-  - `alias`：CALL 把 GLOBAL 或 EXTERNAL 项传给一个也用自己的名字使用它的程序：用一个名字写、用另一个名字读的情况，`REACHES` 中没有（[数据流](#数据流)）；
-  - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符。
-  本应生成的边不输出；`mq-arguments` 例外：它的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`。
+  - `address`：把某项的 ADDRESS 设为不可知的地址的 SET，以 BY REFERENCE 传递某项的 ADDRESS OF 的 CALL 或 INVOKE，或给它地址的 EXEC CICS：此后用它的名字读写的是哪个项，图中没有（[数据流](#数据流)）；
+  - `alias`：CALL 把 GLOBAL 或 EXTERNAL 项传给一个也用自己的名字使用它的程序，或 CALL、INVOKE 在两处传递同一存储：可能用一个名字写、用另一个名字读，而 `REACHES` 中没有（[数据流](#数据流)）；
+  - `inherited-data`：类带 WITH DATA，而得不到那份数据（例如另一个类的源程序不在项目里），语句中的名字可能就在那份数据里：该语句没有这个名字的 `USES` 和 `REACHES`；
+  - `member`：`TYPE C::` 或 `C::`（Micro Focus）之后的类成员名，而找不到这样的 STATIC 项、常量、方法或属性：它可能是别处某个类的项，该语句没有它的 `USES`；
+  - `mq-arguments`：IBM MQ 的 CALL，其实参与页面给出的参数不符；
+  - `subscript`：Micro Focus 指定 `NOBOUND` 和 `NOBOUNDOPT`，且下标不是字面量：它可能指到表外，即记录中的另一个项。对这种记录中各项的值，`check` 和 `lint` 不作提示。其他设置下，认为每个下标都在自己的范围内；嵌套在另一个表中的表也是如此，虽然 `BOUND` 在那里只看整个表。
+  本应生成的边不输出；`mq-arguments` 和 `subscript` 例外：前者的实参保留普通 CALL BY REFERENCE 的 `USES`（`update`）和 `REACHES`，后者保留带下标的项自己的边。
 - 不在任何单元里的被调程序是 `found: false` 的 `Program`，运行时例程（`Routine`）除外。
 - 分析失败的程序带 `analysed: false`，原因记在清单里。它只有解析得到的顶点，没有 `FLOWS_TO`、`USES`、`REACHES` 边。
 - 找不到的 copybook 带 `found: false`；原因在清单中该单元的 `warnings` 里（[单元](units.md#单元键与清单)）。
+- 有选项被拒绝的 `Program` 带 `refused_options`，即 `check` 对每个选项给出的文本：图中没有这些选项会改变的内容，例如数据项的长度。源文件中写在更早程序之前的选项也在其中。
 - 在记录里的位置算不出的 `DataItem` 带 `unknown: ["layout"]`，没有 `offset` 和 `length`。
-- 层号 01 或 77 的 `DataItem` 是 EXTERNAL，或是带 EXTERNAL 的文件的记录时，带 `unknown: ["external"]`：其他源文件的程序可以读写它，`REACHES` 中没有这一点（[数据流](#数据流)）。
+- 带 `STATIC` 的 `DataItem`（Micro Focus）在每个对象或每次调用各有一份的地方带 `unknown: ["static"]`：没有页面说明写了该词后是否共用一份（[UDT065](../../unspecified-behaviour.md#已登记的点)），所以可能缺少从一份到下一份的 `REACHES`。
+- 层号 01 或 77 的 `DataItem` 是 EXTERNAL、是带 EXTERNAL 的文件的记录，或是其他类可以使用的类或对象的数据时，带 `unknown: ["external"]`：其他源文件的程序可以读写它，`REACHES` 中没有这一点（[数据流](#数据流)）。
 - `Program` 的一次调用留下的内容会到达下一次调用中的读，而源程序没有表明是否有下一次时，带 `unknown: ["next-call"]`（[数据流](#数据流)）。
+- 属性（PROPERTY-ID）的 `Program` 含有 GETTER 和 SETTER 之后的语句：两者各有自己的入口，每次访问该属性时进入。
 
 ## 旧版本写出的图
 
-**旧格式的基础层会被拒绝，请用 `analyze -o` 重新写并重新导入。** 源程序中有下表所列内容时，同样的源程序得到不同的图（由 `apps/cobaltite-cli/tests/graph/cases` 的用例测试）。
+**旧格式的基础层会被拒绝，请用 `analyze -o` 重新写并重新导入。** 源程序中有下表所列内容时，同样的源程序得到不同的图（由 `apps/cobaltite-cli/tests/graph/cases` 和 `apps/cobaltite-cli/tests/graph_warnings.rs` 的用例测试）。
 
-| 源程序中 | 格式 21 的图 | 格式 22 的图 |
+| 源程序中 | 格式 22 的图 | 格式 23 的图 |
 | --- | --- | --- |
-| `EXEC SQL CALL` 或 PL/SQL 块中的 `:A` | 一律是 `any` 的 `USES` | `read`、`write` 或 `update`，并有 `REACHES` |
-| Db2 的 `SELECT ... FROM FINAL TABLE (...)` | 缺少内层语句的宿主变量 | 宿主变量被读，表被写 |
-| INVOKE 的 BY REFERENCE 实参；INVOKE 的 RETURNING 之后的项（Micro Focus）和 CALL 的 GIVING 之后的项（RM/COBOL） | `any`，或只是写 | `update`：之前的值到达该语句 |
-| GLOBAL 和 EXTERNAL 项，文件内的 CALL | `REACHES` 不跨 CALL | 程序之间有 `REACHES`；被调程序必定写时，CALL 之前的写终止 |
-| EXTERNAL | 不说明 | 记录的 `unknown` 中有 `external` |
-| SET ADDRESS OF、指针 | 只有连接节的项 | 两个名字之间有 `REACHES`；`unknown` 中有 `address` |
-| 会被再次调用的程序，或调用自身的程序 | 没有从结尾到开头的 `REACHES` | 有 `REACHES`，或 `Program` 的 `unknown` 中有 `next-call` |
-| 被执行的过程以 PERFORM、SORT、MERGE 或其他会执行过程的语句结尾 | 可能缺少回到外层 PERFORM 之后的 `return`，以及经过它的 `REACHES` | 两者都有 |
-| PERFORM VARYING | 循环之前的写到达 BY 和以后各轮的条件 | FROM 和每一轮终止它 |
+| Pro*COBOL 的 `EXECUTE ... USING :A` | `read` | `update`，除非预备的文本只读它 |
+| 类或对象的数据 | 方法之间没有 `REACHES` | 有 `REACHES`；其他类可以使用的数据，`unknown` 中有 `external` |
+| WITH DATA，且类名中有数字 | 缺少继承的数据，或是另一个类的数据 | 所写名字的类的数据；得不到时 `unknown` 中有 `inherited-data` |
+| GETTER 或 SETTER 之后的语句 | 缺失 | 在图中，各有一个入口 |
+| `SELF::N`，即对象的项 | 没有 `USES` | 有 N 的 `USES` 和 `REACHES` |
+| `T(1)::E(2)`、`SET OB::P TO 5` | T 有与 E 相同的 `USES`；OB 为写入 | 只有 E；OB 为读取 |
+| JSON_TABLE 中名字带数字的列 | 对另一个表的列的 `READS` | 没有 |
+| 在两处传递同一存储，如 `USING A A` | 不说明 | `unknown` 中有 `alias` |
+| 方法之后括号中的实参，如 `OB::M(A)`（Micro Focus） | `read` | `update`，BY VALUE、BY CONTENT 和表达式除外 |
+| `C::N`、`N OF C`、`TYPE C::N`：在类 C 中或同一文件的别处指它的 `STATIC` 项（Micro Focus） | 没有 `USES` | 有 N 的 `USES` 和 `REACHES`；找不到 N、N 为私有或 C 在另一个文件中时，`unknown` 中有 `member` |
+| `VALUETYPE-ID`（Micro Focus） | `program:PROGRAM` | id 中有它的名字 |
+| 给某项地址的 EXEC CICS，如 `GETMAIN SET(ADDRESS OF LK)` | 不说明 | `unknown` 中有 `address` |
+| 带标签的 HANDLE CONDITION、AID 或 ABEND | 到标签的边从 HANDLE 出发 | 从 HANDLE 可能有效时每个会这样失败的命令出发；去向未知时，`unknown` 中有 `abend`、`abend-program`、`handle-label` 或 `handle-condition` |
+| 带处理过程的 XML PARSE | 没有为下一个事件返回的边 | 从过程末尾到 XML PARSE 有 `loop`，并有经过它的 `REACHES` |
+| `P1::X`、`X AT P1`、`DATA AT P1`，即指针解引用（Micro Focus） | 没有指针的 `read`；`MOVE 'X' TO DATA(1:4) AT P1` 写入 P1 | 指针是 `read`；所指存储未知时，`unknown` 中有 `pointer` |
+| 有 FDCLEAR 或 DIALECT"ENTCOBOL" 时的 WRITE（Micro Focus） | 只读取记录 | 还写文件的每个 01 记录；FDCLEAR 被拒绝时，`unknown` 中有 `option` |
+| 被 `check` 拒绝的选项 | 不说明 | `Program` 的 `refused_options` |
+| 无法解析到结尾的文件 | 出错位置之前的程序，没有任何说明 | 同样的程序；清单中的单元有错误和 `incomplete`（[不完整的单元](units.md#不完整的单元)） |
+| 出错位置所在的程序 | 与完整的程序没有区别 | 带 `cut: true`，并列在单元的 `cut` 中；上层保留底层中完整的程序 |
+| 解析器警告的内容，如不支持的行 | 只有 `check` 说明 | 单元的 `warnings` 中也有 |
+| 对 Cobaltite 没有的编译器库例程的 `CALL`，如 `PC_PRINT_FILE` 或 `X"91"` | `found: false` 的 `Program`，语句的 `unknown` 中有 `not-found`；编号则什么也没有 | 带页面的 `Routine` 和 `CALLS` |
+| 对 Cobaltite 执行的例程的 `CALL`，如 `CBL_TOUPPER` 或 `X"F4"` | 同上，每个 `BY REFERENCE` 参数的 `USES` 为 `update` | 带 `executed: true` 的 `Routine`；`USES` 按例程的页面为 `read`、`write` 或 `update`，`REACHES` 也照此。`USES` 不考虑另一个文件中的同名程序 |
+| 十六进制字面量的 `CALL` | 没有程序 | 它所指的程序或例程 |
+| 每个对象或每次调用各有一份的数据项上的 `STATIC`（Micro Focus） | 不说明 | `unknown` 中有 `static` |
 
-格式 21 的读取程序可能不看 `Program` 和 `DataItem` 的 `unknown`：不看它，不可知的边就像不存在的边。
+格式 22 的读取程序不认识 `unknown` 的这些值：语句的 `abend`、`abend-program`、`handle-condition`、`handle-label`、`inherited-data`、`member`、`option`、`pointer`、`subscript`，以及 `DataItem` 的 `static`。不看它们，不可知的边就像不存在的边。
 
 - [单元、键与清单](units.md#单元键与清单)
 - [上层](units.md#上层)

@@ -82,7 +82,22 @@ impl Addresses {
             sets(model, q, &mut all);
         }
         let mut out = Addresses::default();
-        if !all.iter().any(|g| matches!(g.to, Holder::Address(..))) {
+        // The records whose address a statement other than SET can change.
+        for (owner, p) in model.programs.iter().enumerate() {
+            for u in p.uses.iter().filter(|u| takes_address(u)) {
+                let root = storage_root(p, u.item);
+                if p.items[root].section != Section::Linkage {
+                    continue;
+                }
+                out.values.entry(Holder::Address(owner, root)).or_default();
+                // After a condition which HANDLE or IGNORE CONDITION takes, the record has the address from before.
+                if let (Some(true), Some(step), false) = (u.new_address, u.step, takes_conditions(&model.programs[u.program])) {
+                    let value = Value { places: BTreeSet::new(), unknown: true };
+                    out.given.entry((u.program, step)).or_default().push(Record { record: (owner, root), value });
+                }
+            }
+        }
+        if out.values.is_empty() && !all.iter().any(|g| matches!(g.to, Holder::Address(..))) {
             return out;
         }
         for g in &all {
@@ -215,6 +230,21 @@ impl Addresses {
         self.given.get(&(program, step)).into_iter().flatten().filter(move |r| !r.value.unknown && !stands(r.record)).map(|r| r.record)
     }
 
+    /// Whether two items can be the same storage, one or both of them in a record of the linkage section after SET ADDRESS OF.
+    pub fn may_share(&self, model: &Model, a: (usize, usize), b: (usize, usize)) -> bool {
+        let stands_for = |(owner, item): (usize, usize)| {
+            let p = &model.programs[owner];
+            let held = self.values.get(&Holder::Address(owner, storage_root(p, item)));
+            held.into_iter().flat_map(|v| &v.places).map(|x| (x.owner, storage_root(&model.programs[x.owner], x.item))).collect::<BTreeSet<_>>()
+        };
+        if a.0 == b.0 && share_storage(&model.programs[a.0], a.1, b.1) {
+            return true;
+        }
+        let own = |(owner, item): (usize, usize)| (owner, storage_root(&model.programs[owner], item));
+        let (of_a, of_b) = (stands_for(a), stands_for(b));
+        of_a.contains(&own(b)) || of_b.contains(&own(a)) || !of_a.is_disjoint(&of_b)
+    }
+
     /// `address` for the statements which give an item an address that is not known.
     pub fn unknowns(&self, model: &Model, q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
         let of = |&(program, step): &(usize, StepId)| match &model.programs[program].flow.steps[step].kind {
@@ -233,10 +263,22 @@ fn gives_another(model: &Model, u: &Use, set_at: &BTreeSet<(usize, StepId)>) -> 
     writes && !set_at.contains(&(u.program, step)) && !t.has_child("initializeStatement")
 }
 
-/// Whether a use passes ADDRESS OF an item to a program which can change it: not BY CONTENT or BY VALUE.
+/// Whether a program goes on after a CICS command which failed: HANDLE CONDITION, IGNORE CONDITION.
+fn takes_conditions(p: &Program) -> bool {
+    p.flow.steps.iter().any(|s| match &s.kind {
+        StepKind::Statement(t) => crate::sql::below(t, "cicsStatement").and_then(|c| c.child_named("command")).is_some_and(|c| {
+            let word = c.all_text().trim().to_uppercase();
+            word.starts_with("HANDLE") || word.starts_with("IGNORE") || word.starts_with("PUSH") || word.starts_with("POP")
+        }),
+        _ => false,
+    })
+}
+
+/// Whether a statement other than SET can change ADDRESS OF an item: a CALL or INVOKE which passes it, not BY CONTENT or BY
+/// VALUE, or an EXEC CICS which gives it.
 fn takes_address(u: &Use) -> bool {
     let is = |n: &str| u.node.ancestor(n).is_some();
-    u.access == Access::Any && u.argument.is_none() && is("addressOf") && (is("callStatement") || is("invokeStatement")) && !is("byContent") && !is("byValue")
+    u.new_address.is_some() || u.access == Access::Any && u.argument.is_none() && is("addressOf") && (is("callStatement") || is("invokeStatement")) && !is("byContent") && !is("byValue")
 }
 
 /// The SET statements of a program which give addresses.

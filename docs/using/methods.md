@@ -21,6 +21,7 @@ Related: [methods and INVOKE, with the evidence](../dialects/compatibility/oo-mi
 | The message has | What to do |
 | --- | --- |
 | `not supported: STATIC of a method in the OBJECT paragraph …` | [Move the method](#static) to the `CLASS-OBJECT` paragraph |
+| `not supported: STATIC of … in …: no page tells whether there is then one item for all` (`UDT065`) | [Take the word away, or move the item](#static-on-an-item) |
 | `not supported: EXTENSION of a method …` | Write the method in the class itself, or in a class extension (`CLASS-ID. … EXTEND …`), and use `SELF` for the first parameter |
 | `… has a PRIVATE method of this name, and it is not known which of the two INVOKE SELF executes there …` (`UDT058`) | [Give one of the two methods another name](#private) |
 | `the class … has no method …, while that of …, which it inherits, is ABSTRACT …` | Write a method of this name in the class, or `IS ABSTRACT` in its `CLASS-ID` if no object of it is made |
@@ -86,6 +87,72 @@ LINKAGE SECTION.
 01 L PIC 9(4).
 PROCEDURE DIVISION RETURNING L.
     MOVE 3 TO L
+    EXIT METHOD.
+END METHOD "rate".
+END CLASS-OBJECT.
+END CLASS Account.
+```
+
+## STATIC on an item
+
+`STATIC` on an item is refused by default where each object or each call has a copy of its own ([UDT065](../unspecified-behaviour.md#registered-points)): no page of Micro Focus tells whether all then share one item. Older versions of Cobaltite ran such a program as if the word were not there, without telling it.
+
+**Who is affected:** programs with `STATIC` on an item in one of these places. `run`, `compile` and `java` refuse them; `check` alone says nothing.
+
+| The item is in | Message |
+| --- | --- |
+| the `OBJECT-STORAGE SECTION` of `OBJECT`, or its `WORKING-STORAGE` with `OOCTRL(+W)` | `not supported: STATIC of N in the OBJECT paragraph, where each object has a copy of its own …` |
+| the `LOCAL-STORAGE SECTION` of a program or method, or the `WORKING-STORAGE` of a method with `OOCTRL(+W)` | `not supported: STATIC of N in local storage, of which each call has a copy of its own …` |
+| the `WORKING-STORAGE` of a program with `INITIAL`, or of one contained in it | `not supported: STATIC of N in a program with INITIAL, whose items each call finds in their initial state …` |
+
+**What to do:**
+
+- Each object or call is to have its own item: take `STATIC` away. The program does what it did before.
+- All objects are to share one: move the item to the `WORKING-STORAGE SECTION` directly below `CLASS-CONTROL`, where `STATIC` is allowed.
+- All calls are to share one: move the item to the `WORKING-STORAGE SECTION` of a program without `INITIAL`.
+- To run it as before without changing the source, with a warning and without a guarantee that Micro Focus does the same:
+
+```sh
+cobaltite run --dialect MF --unspecified UDT065=unguaranteed PROG.cbl
+```
+
+## An item named by its class
+
+In a method of the class `C`, `C::N`, `TYPE C::N` and `N OF C` are the `STATIC` item `N` of `C`, or its constant of level 78 (HRLHLHCLANU911, GUID-CF8F85BD), also with a subscript, `C::T(2)`. `SELF::N` is the item `N` of the object, also as a literal, `SELF::"N"` (GUID-C5989ABA). An item of the method with the same name is another one.
+
+| | Older versions | Now |
+| --- | --- | --- |
+| `run`, `compile`, `java` | refused: `not supported: N here`, `not supported: TYPE C::N`, `not supported: SELF::N` | runs, if `C` is in `CLASS-CONTROL`; else `C is not a class in the CLASS-CONTROL paragraph` |
+| `check`, if `C` is not in `CLASS-CONTROL` | `N OF C is not defined` | nothing |
+| `check`, if `N` has no `STATIC` | `N OF C is not defined`, only without `C` in `CLASS-CONTROL` | the same, but nothing in a class with `INHERITS`, which can have inherited it: write `N` or `SELF::N` |
+
+**What to do:**
+
+- Name `C` in the `CLASS-CONTROL` paragraph of the class itself, as in the example: `check` does not ask for it, but `run`, `compile` and `java` do.
+- Write a condition-name (level 88) and an item with a reference modifier, `N(2:3)`, without `C::` and `SELF::`: no page has these forms after the name of a class or `SELF`, and they are refused. So is a literal after the name of a class, `C::"N"`: write `C::N`.
+- An item of another class, `D::N`, is not executed yet. It is refused with `N, which belongs to another program` where `D` lets it be used (`PUBLIC`, `INTERNAL`, or `PROTECTED` in a class which inherits). Otherwise the message is `not supported: N here`, or `not supported: TYPE D::N`. Use a method of `D` which gives it.
+- Where the class has a method or property `N` too, `C::N` is that one, and is refused: write `N` for the item.
+- Write `N` for an item of the `CLASS-OBJECT` or `OBJECT` paragraph. `C::N` is refused for it, as a class which inherits, or each object, has its own.
+
+This class gives 35 (3 of the class, not 9 of the method):
+
+```cobol
+CLASS-ID. Account INHERITS FROM Base.
+OBJECT SECTION.
+CLASS-CONTROL.
+    Account IS CLASS "account"
+    Base IS CLASS "base".
+WORKING-STORAGE SECTION.
+01 N PIC 9 VALUE 3 STATIC.
+78 M VALUE 5.
+CLASS-OBJECT.
+METHOD-ID. "rate".
+LOCAL-STORAGE SECTION.
+01 N PIC 9 VALUE 9.
+LINKAGE SECTION.
+01 L PIC 9(4).
+PROCEDURE DIVISION RETURNING L.
+    COMPUTE L = Account::N * 10 + Account::M
     EXIT METHOD.
 END METHOD "rate".
 END CLASS-OBJECT.

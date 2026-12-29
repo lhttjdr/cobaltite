@@ -24,6 +24,7 @@ pub const SET_VARIABLE: u32 = 8;
 impl Ctx {
     pub(crate) fn put_outside(&mut self, kind: u32, ptr: *mut u8, len: u64, name: u32, text: &[u8]) {
         let kind = self.kind(kind).clone();
+        self.undefined.knows(ptr, len);
         // SAFETY: the program gives the item with its length.
         let target = unsafe { bytes_mut(ptr, len) };
         match statements::put_converted(&kind, target, text, self.text(name)) {
@@ -66,6 +67,7 @@ pub unsafe extern "C" fn cbl_outside(ctx: *mut Ctx, program: u32, what: u32, kin
     let is_there = match what {
         COUNT_ARGUMENTS => {
             let count = ctx.arguments.len() as i128;
+            ctx.undefined.knows(ptr, len);
             if let Err(fault) = move_to(ctx.kind(kind), bytes_mut(ptr, len), Source::Literal(Decimal::new(count, 0), 1)) {
                 ctx.fault(fault);
             }

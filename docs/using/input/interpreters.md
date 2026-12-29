@@ -118,10 +118,77 @@ it goes to the answers of the description of the input; a statement without an a
 
 - An answer with `columns` (as for `DESCRIBE OUTPUT`, below) also tells the columns of a query of SQL without a database: a `%ROWTYPE` of a table (`SELECT * FROM T`), of an explicit cursor and the implicit record of a cursor FOR loop take their fields from it. Without such an answer a `%ROWTYPE` is refused with the reason.
 
-- SELECT INTO raises NO_DATA_FOUND without a row and TOO_MANY_ROWS with more than one, after the
-  first row went into its targets; SQL%ROWCOUNT, SQL%FOUND, SQL%NOTFOUND and SQL%ISOPEN are as
+- SELECT INTO raises NO_DATA_FOUND without a row and TOO_MANY_ROWS with more than one; SQL%ROWCOUNT, SQL%FOUND, SQL%NOTFOUND and SQL%ISOPEN are as
   Oracle gives them. Columns and targets of different counts are ORA-00947 or ORA-00913 at the
   token after the targets (FROM, WHERE or the semicolon).
+- After a SELECT INTO without a row, NO_DATA_FOUND, its variables have the values which they had: Example 12-3 (LR 23, 12-8) displays such a
+  value in the handler, and shows the result. A host variable and the INTO of EXECUTE IMMEDIATE
+  keep their value too, as measured on Oracle Database Free 23.26.4. Only a SELECT INTO without a row leaves them so.
+- A variable of INTO has no defined value after a SELECT or FETCH which raised another exception, as TOO_MANY_ROWS or ORA-06502, or the
+  NO_DATA_FOUND of a subscript (an element which an associative array does not have), nor after
+  an INSERT, UPDATE, DELETE or MERGE with RETURNING INTO of no row (LR 23, 7-2). This is the point `UPL002`:
+  - The block ends where it reads such a variable. One which gets a value first, or is not read, is no matter,
+    and an OUT parameter hands it on.
+  - A host variable which the block leaves so is not known: `run` and a compiled program end
+    where the program looks at it.
+  - `--unspecified UPL002=measured` takes what Oracle Database Free 23.26.4 leaves, with a warning: with more than
+    one row the first one, but in a host variable the value before; after RETURNING INTO of no row the value before.
+  - Who is affected: a program whose handler leaves the host variable as it is, and which looks at it then. This one ends
+    at the second `DISPLAY`, with the message below. A version without this check goes on with a value which the
+    guide does not promise:
+
+    ```cobol
+               EXEC SQL EXECUTE
+                 BEGIN
+                   SELECT NAME INTO :CUST-NAME FROM CUST WHERE CITY = :CITY;
+                 EXCEPTION
+                   WHEN TOO_MANY_ROWS THEN :HOW-MANY := 2;
+                 END;
+               END-EXEC
+               DISPLAY "FOUND " HOW-MANY
+               DISPLAY CUST-NAME
+    ```
+
+    ```
+    CUST-NAME is used, but what is in it is not known, as it comes from what the block of PL/SQL left in :CUST-NAME, as a variable of INTO has no defined value after a SELECT or FETCH which raised an exception
+    ```
+
+    Look at the variable only where the block found one row, or give it a value in the handler, as
+    `:CUST-NAME := ' ';`. Without a change of the program, `measured` goes on as Oracle Database Free does.
+  - Also affected: a handler of NO_DATA_FOUND which reads the target of a `SELECT INTO`, `FETCH` or `EXECUTE IMMEDIATE ... INTO`
+    whose subscript raised it. There is a row here, but no `PLACES(9)`. The block ends in the handler; a version without this
+    check goes on and displays `none`:
+
+    ```cobol
+               EXEC SQL EXECUTE
+                 DECLARE
+                   TYPE T_PLACES IS TABLE OF PLS_INTEGER
+                     INDEX BY PLS_INTEGER;
+                   TYPE T_NAMES IS TABLE OF VARCHAR2(5)
+                     INDEX BY PLS_INTEGER;
+                   PLACES T_PLACES;
+                   NAMES T_NAMES;
+                 BEGIN
+                   NAMES(1) := 'none';
+                   SELECT NAME INTO NAMES(PLACES(9)) FROM CUST
+                     WHERE CITY = :CITY;
+                 EXCEPTION
+                   WHEN NO_DATA_FOUND THEN :CUST-NAME := NAMES(1);
+                 END;
+               END-EXEC
+               DISPLAY CUST-NAME
+    ```
+
+    ```
+    the block reads NAMES, but a variable of INTO has no defined value after a SELECT or FETCH which raised an exception
+    ```
+
+    Test the subscript before the statement (`IF PLACES.EXISTS(9) THEN`), or give the value in the handler without reading the
+    target (`:CUST-NAME := 'none';`). `measured` displays `none`.
+  - Tests: `single_handler_for_multiple_exceptions_12_8`, `variables_of_into_undefined_7_2` (`crates/cobaltite-plsql/tests/sessions.rs`),
+    `variables_of_into_undefined_7_2_upl002` (`crates/cobaltite-interp/tests/sql/cases.rs`),
+    `host_variables_of_a_block_not_known_in_a_compiled_program_7_2_upl002` (`apps/cobaltite-cli/tests/compile.rs`),
+    `the_example_of_a_variable_of_into_7_2` (`apps/cobaltite-cli/tests/guide_sqlerrd.rs`).
 - SELECT INTO with a WITH clause is a query, and a variable of PL/SQL in the WITH clause is a bind
   variable as elsewhere. LOCK TABLE and SET TRANSACTION change no rows: SQL%ROWCOUNT is 0 and
   SQL%FOUND FALSE, and with answers neither needs `row-count`. The database parses both when the
@@ -137,7 +204,7 @@ it goes to the answers of the description of the input; a statement without an a
   target which is no collection is refused ([evidence.md](../../evidence/plsql.md#plsql-static-sql)).
 - RETURNING ... INTO of INSERT, UPDATE and DELETE (LR 23, ch. 14, "RETURNING INTO Clause"): the
   values go into variables, a record, or host variables, converted as an assignment converts them.
-  With no row the targets keep their values and SQL%ROWCOUNT is 0. More than one row is
+  With no row SQL%ROWCOUNT is 0 and the targets are undefined (`UPL002`, above). More than one row is
   TOO_MANY_ROWS (ORA-01422 with "DML Returning: Too many rows"): the first row goes into the
   targets, the statement's changes are undone as a failing statement of PL/SQL is, and SQL%ROWCOUNT
   is 2 for UPDATE and DELETE (also of three rows), 0 for MERGE (dynamic MERGE; a static MERGE with

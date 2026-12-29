@@ -1,0 +1,8 @@
+prepare     -904
+open    -1003
+ORA-01003: no statement parsed
+describe    -1003
+prepare     -904
+execute    -1003
+rows        1
+fetch        0

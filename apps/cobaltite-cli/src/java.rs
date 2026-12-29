@@ -70,8 +70,20 @@ pub fn translated_into(o: &Options, unit_test: bool, starts: bool, sink: &mut Si
     if code != 0 {
         return Err((ExitCode::from(code), false));
     }
-    let sources = sources.into_iter().zip(&files).enumerate().map(|(k, (s, file))| Analysed::new(s, file, unit_test && k == 0)).collect();
-    translated_from(o, unit_test, starts, &files, sources, sink)
+    // As `run` does, before a source is analysed: its names can be those of the data which its classes get.
+    let (mut trees, mut analysed) = (Vec::new(), Vec::new());
+    for (k, (source, file)) in sources.into_iter().zip(&files).enumerate() {
+        if crate::run::has_data_of_classes(&trees, &source.tree, file, sink) {
+            trees.push(source.tree.clone());
+            analysed.push(Analysed::new(source, file, unit_test && k == 0));
+        } else {
+            code = 1;
+        }
+    }
+    if code != 0 {
+        return Err((ExitCode::from(code), false));
+    }
+    translated_from(o, unit_test, starts, &files, analysed, sink)
 }
 
 /// The points no manual settles which the policy accepted while the lines of a file were read, as a tab in a line of
@@ -120,6 +132,8 @@ pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std:
         };
         format!("{place}:{}:{}: {kind}{}", e.position.line, e.position.column, e.text)
     };
+    let reported: Vec<Vec<cobaltite_ir::Error>> =
+        all.iter().map(|a| a.lowered.iter().flatten().flat_map(|p| p.reported.iter().cloned()).collect()).collect();
     // `inputs` gives at least one.
     let Some(utf8) = all.first().map(|a| a.source.utf8) else { return Err((ExitCode::from(2), false)) };
     let encodings = all.iter().map(|a| encoding_of(&a.source)).collect();
@@ -130,6 +144,7 @@ pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std:
         noticed.push(a.noticed);
         lowered.push(a.lowered);
     }
+    let missing = missing_routines(&lowered);
     // All together, as they can call each other.
     let all: Vec<&cobaltite_semantics::Model> = models.iter().collect();
     let options = cobaltite_java::Options { utf8, switches: o.switches.clone().unwrap_or_default(), unit_test, is_part: !starts, files: names.clone(), encodings };
@@ -140,7 +155,14 @@ pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std:
         noticed.get(k).into_iter().flatten().for_each(|notice| warn(sink, &files[k], notice));
         accepted.iter().filter(|(file, _)| file == name).for_each(|(_, notice)| warn(sink, &files[k], notice));
     }
+    // As `run` and `compile` name them before the first statement.
+    for (k, position, text) in &missing {
+        let file = position.file.as_deref().map_or_else(|| names[*k].clone(), from_here);
+        let line = format!("{file}:{}:{}: warning: {text}", position.line, position.column);
+        sink.warning(&line, "library", cobaltite_semantics::ids::RUN_LIBRARY, text, |paths| crate::json::ir_position(paths, &files[*k], position));
+    }
     if made.is_ok() {
+        reported.iter().zip(files).for_each(|(errors, file)| crate::run::tell_reported(errors.iter(), file, sink));
         models.iter().zip(files).for_each(|(model, file)| crate::run::warn_as_check(model, file, sink));
     }
     let classes = match made {
@@ -160,6 +182,22 @@ pub fn translated_from(o: &Options, unit_test: bool, starts: bool, files: &[std:
         classes.iter().flat_map(|c| &c.notes).for_each(|n| eprintln!("{}", told(n, "note: ")));
     }
     Ok(classes)
+}
+
+/// The CALLs and SET ... TO ENTRY of routines of the library which Cobaltite does not have, in the programs of each file:
+/// the number of the file, the position and the warning. Not those of a program or an entry point in another file.
+fn missing_routines(files: &[cobaltite_java::Lowering]) -> Vec<(usize, cobaltite_ir::Position, String)> {
+    let all = || files.iter().flatten().flatten();
+    let is_elsewhere = |p: &cobaltite_ir::Program, name: &str| {
+        let called = p.rules.program_names.referenced(name, true, true);
+        let has_it = |q: &cobaltite_ir::Program| q.parent.is_none() && (q.name == called || q.entries.iter().any(|e| e.name == called));
+        !cobaltite_rules::libraries::is_before_programs(p.library, name) && all().any(has_it)
+    };
+    let of = |(k, programs): (usize, &cobaltite_java::Lowering)| {
+        let found = programs.as_ref().map(|p| cobaltite_ir::programs::missing_routines(p, &is_elsewhere)).unwrap_or_default();
+        found.into_iter().map(move |(_, position, text)| (k, position, text)).collect::<Vec<_>>()
+    };
+    files.iter().enumerate().flat_map(of).collect()
 }
 
 /// A point no manual settles which the policy accepted, as `run` warns of it.

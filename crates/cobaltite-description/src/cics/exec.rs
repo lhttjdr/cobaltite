@@ -83,6 +83,15 @@ impl State {
     pub fn left(&mut self, depth: usize) {
         self.handles.retain(|h| h.depth <= depth);
     }
+
+    /// The program which HANDLE ABEND PROGRAM named starts, as that which so many programs called, for an abend: the exit of its
+    /// level is this program, inactive until it says HANDLE ABEND RESET. "CICS deactivates the exit upon entry to the exit
+    /// routine or program", and RESET reactivates it "at the logical level of the issuing program" (SC34-7401-00, p. 372).
+    pub fn entered_exit(&mut self, depth: usize, program: String) {
+        self.handles.retain(|h| h.depth < depth);
+        let now = Handling { exit: Some((Exit::Program(program), false)), ..Handling::default() };
+        self.handles.push(Handles { depth, now, pushed: Vec::new() });
+    }
 }
 
 /// How much a run got of the description of the input.

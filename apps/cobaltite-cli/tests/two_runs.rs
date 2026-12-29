@@ -190,8 +190,9 @@ impl Program {
                     well(name, &cobaltite("java").arg("-o").arg(&own).arg(&cobol).output().unwrap());
                     let mut sources: Vec<PathBuf> = fs::read_dir(&own).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "java")).collect();
                     sources.sort();
-                    // All but the program itself is the runtime, made once for the programs which have the same texts of it.
-                    let (program, runtime): (Vec<PathBuf>, Vec<PathBuf>) = sources.into_iter().partition(|p| p.file_name().is_some_and(|n| n == "T.java"));
+                    // All but the programs is the runtime, made once for the programs which have the same texts of it.
+                    let runtimes = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/cobaltite-java/src");
+                    let (runtime, program): (Vec<PathBuf>, Vec<PathBuf>) = sources.into_iter().partition(|p| runtimes.join(p.file_name().unwrap()).exists());
                     let mut texts = DefaultHasher::new();
                     runtime.iter().for_each(|p| (p.file_name(), fs::read(p).unwrap()).hash(&mut texts));
                     let runtime = once(format!("runtime {:x}", texts.finish()), |folder| {
@@ -449,6 +450,9 @@ fn made(place: &Place, organization: &str, dialect: &str) -> Vec<u8> {
     assert!(String::from_utf8_lossy(&bytes).contains("002old"));
     bytes
 }
+
+/// An indexed file of [`source`] without the record of its keys, as older versions and other tools write it.
+const OLD_FILE: &[u8] = b"001old002old";
 
 /// The names of what is in the folder.
 fn names(folder: &Path) -> Vec<String> {
@@ -1056,7 +1060,8 @@ fn the_counter_of_the_guide_hrlhlhpdfb03_hrlhlhpdfa07_bkfhfhshafs008() {
     assert_eq!(names(&folder), ["counter.dat"]);
 }
 
-/// What the guide quotes for a relative or indexed file which another run describes differently (HRLHLHPDFA07).
+/// What the guide quotes for a relative or indexed file which another run describes differently (HRLHLHPDFA07): an indexed one has no record of its
+/// keys then, as with that the other run gets 39.
 #[test]
 fn the_message_of_the_guide_for_an_indexed_file_hrlhlhpdfa07() {
     const MESSAGE: &str = "not supported: OPEN I-O of the file F (data), which another run has open, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed";
@@ -1065,9 +1070,9 @@ fn the_message_of_the_guide_for_an_indexed_file_hrlhlhpdfa07() {
     }
     let place = Place::new("guide-indexed");
     let organization = format!("{INDEXED} LOCK MODE IS AUTOMATIC");
-    let there = made(&place, INDEXED, "MF");
+    let there = OLD_FILE;
     parallel::each(&ways(), || (), |_, &way| {
-        let folder = place.data(&format!("data-{way:?}"), Some(&there));
+        let folder = place.data(&format!("data-{way:?}"), Some(there));
         let longer = opening("", &organization, "I-O", "CONTINUE").replace("02 V PIC X(3)", "02 V PIC X(9)");
         let second = Program::new("second", &longer, "MF", way);
         let holding = Program::new("first", &opening("", &organization, "I-O", "ACCEPT W"), "MF", way).holding(&folder);
@@ -1678,11 +1683,12 @@ fn a_file_of_two_closed_keeps_the_lock_bkfhfhshafs012_hrcdrhcdir1f() {
 }
 
 /// Three files of one run which are open INPUT on one indexed file, two described alike and one without the alternate key: each goes on from its own
-/// position by its own key, and is not disturbed when another one is closed (HRLHLHCPRO01U019, HRLHLHPDFA07).
+/// position by its own key, and is not disturbed when another one is closed (HRLHLHCPRO01U019, HRLHLHPDFA07). The file does not tell its keys: with the
+/// record of them the third one has 39 (KEYCHECK, HRCDRHCDIR3Z).
 #[test]
 fn readers_of_one_indexed_file_hrlhlhcpro01u019() {
     let place = Place::new("readers");
-    let there = made(&place, INDEXED, "MF");
+    let there = OLD_FILE;
     let alternate = format!("{INDEXED} ALTERNATE RECORD KEY V WITH DUPLICATES");
     let steps = "OPEN INPUT F PERFORM TELL OPEN INPUT G PERFORM TELL OPEN INPUT H PERFORM TELL \
          MOVE 'old' TO VG READ G KEY IS VG PERFORM TELL DISPLAY RG \
@@ -1696,7 +1702,7 @@ fn readers_of_one_indexed_file_hrlhlhcpro01u019() {
         .replace("DATA DIVISION.", &format!("{g}{h}DATA DIVISION."))
         .replace("WORKING-STORAGE", "FD G.\n01 RG.\n 02 KG PIC X(3).\n 02 VG PIC X(3).\nFD H.\n01 RH.\n 02 KH PIC X(3).\n 02 VH PIC X(3).\nWORKING-STORAGE");
     parallel::each(&ways(), || (), |_, &way| {
-        let folder = place.data(&format!("data-{way:?}"), Some(&there));
+        let folder = place.data(&format!("data-{way:?}"), Some(there));
         let expected = "00\n00\n00\n02\n001old\n00\n001old\n00\n002old\n00\n001old\n00\n002old\n00\n001old\n00\n001old\n10\n00\n";
         assert_eq!(Program::new("readers", &text, "MF", way).shown(&folder), expected, "{way:?}");
         assert_eq!(names(&folder), ["data"], "{way:?}");
@@ -2209,6 +2215,13 @@ fn a_sequential_file_on_a_full_disk_bkfhfhfstas008_hfq1742952287070_hrflrhexfh26
             let varying = opening("", organization, "OUTPUT", writes).replace("FD F.", "FD F RECORDING MODE V.");
             let (code, out, told, errors) = ran("varying", &varying);
             assert_eq!((code, out.as_str(), told), (Some(0), "9/007\n", 0), "{what}, varying: {errors}");
+            // FDCLEAR clears the record area after the status 9/007 too: our reading of HRLHLHPDFC0E and HRCDRHCDIR35.
+            if organization == "SEQUENTIAL" {
+                let clears = format!("$SET FDCLEAR\n{}", opening("", organization, "OUTPUT", "MOVE '003new' TO R WRITE R PERFORM TELL DISPLAY '[' R(1:6) ']'").trim_start());
+                let long = clears.replace(" 02 V PIC X(3).", " 02 V PIC X(9000).");
+                let (code, out, _, errors) = ran("clears", &long);
+                assert_eq!((code, out), (Some(0), format!("00\n{}\n[      ]\n00\n", full(dialect))), "{what}, FDCLEAR: {errors}");
+            }
             fs::write(folder.join("given"), "003new").unwrap();
             let (code, out, told, errors) = ran("gives", &giving(organization));
             assert_eq!((code, out.as_str(), told), (Some(3), "", 1), "{what}, GIVING: {errors}");
@@ -2600,14 +2613,15 @@ fn converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v() {
 }
 
 /// Record areas of files while open, as the user guide has them, in its three languages: a program compiled with HOSTFD
-/// (HRCDRHCDIR8S) which uses its record area before OPEN and bytes which nothing has filled since OPEN stops with the
-/// messages which the guide has, until the two points are unguaranteed. It runs in the three ways.
+/// (HRCDRHCDIR8S) which uses its record area before OPEN, bytes after a shorter record (HRLHLHPDFB02) or bytes which nothing has filled since OPEN stops with the
+/// messages which the guide has, until the points are unguaranteed. It runs in the three ways.
 #[test]
 fn record_areas_of_the_guide_hrcdrhcdir8s() {
     let place = Place::new("hostfd-guide");
     let of_039 = "not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)";
     let of_040 = "not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)";
-    let options = "--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed";
+    let of_041 = "not supported: FB is used, but READ left it undefined, as the record of F was shorter (HOSTFD, HRLHLHPDFB02)";
+    let options = "--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed --unspecified UFI041=unguaranteed";
     let guide = |language: &str| {
         let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../docs/{language}using/input/README.md"));
         let text = fs::read_to_string(path).unwrap().replace("\r\n", "\n");
@@ -2621,7 +2635,7 @@ fn record_areas_of_the_guide_hrcdrhcdir8s() {
             .split("\n<a id=")
             .next()
             .unwrap();
-        for message in [of_039, of_040, options] {
+        for message in [of_039, of_040, of_041, options] {
             assert!(section.contains(&format!("`{message}`")), "{language}: {message}");
         }
         section.split("```cobol\n").nth(1).expect("the COBOL example").split("\n```").next().unwrap().to_string()
@@ -2650,7 +2664,13 @@ fn record_areas_of_the_guide_hrcdrhcdir8s() {
         let (code, out, errors) = ran(&with_040);
         assert_eq!((code, out.as_str()), (Some(3), ""), "{way:?}: {errors}");
         assert!(errors.contains(of_040), "{way:?}: {errors}");
-        let without = Program::by("hostfd-both", &program(&example), "MF", way, &["UFI039=unguaranteed", "UFI040=unguaranteed"]);
+        let shorter = program("OPEN OUTPUT F\n           MOVE 'one' TO GR\n           WRITE GR\n           CLOSE F\n           OPEN INPUT F\n           READ F\n           DISPLAY '[' FB ']'\n           CLOSE F")
+            .replace("FD F.", "FD F RECORD VARYING FROM 3 TO 6.")
+            .replace("WORKING-STORAGE", "01 GR PIC X(3).\nWORKING-STORAGE");
+        let (code, out, errors) = ran(&Program::new("hostfd41", &shorter, "MF", way));
+        assert_eq!((code, out.as_str()), (Some(3), ""), "{way:?}: {errors}");
+        assert!(errors.contains(of_041), "{way:?}: {errors}");
+        let without = Program::by("hostfd-both", &program(&example), "MF", way, &["UFI039=unguaranteed", "UFI040=unguaranteed", "UFI041=unguaranteed"]);
         let (code, out, errors) = ran(&without);
         assert_eq!((code, out.as_str()), (Some(0), "[   ]\n"), "{way:?}: {errors}");
         assert!(
@@ -2820,6 +2840,108 @@ fn a_read_of_a_keyed_file_waits_for_another_run_hrlhlhpdfb03_hrcdrhcdir5p_hrflrh
         }
         assert_eq!(names(&folder), ["data"], "{name}");
         assert!(String::from_utf8_lossy(&fs::read(folder.join("data")).unwrap()).contains("001new"), "{name}");
+    });
+}
+
+/// Something else has the name of the file of changes beside a relative or indexed file: no OPEN of any mode removes it or changes it, the data file has what the
+/// run wrote, and a run of Micro Focus tells it once. One which shares the file tells that it has no locks for records (HRLHLHPDFA07).
+#[test]
+fn something_else_with_the_name_of_the_changes_stays_hrlhlhpdfa07() {
+    const FOREIGN: &str = "data.cobaltite-records, beside the file F (data), is not a file of changes of Cobaltite, and stays as it is";
+    assert!(["", "zh/", "ja/"].map(guide).iter().all(|text| text.contains("`is not a file of changes of Cobaltite, and stays as it is`")));
+    let place = Place::new("foreign");
+    let mut all = Vec::new();
+    for way in ways() {
+        for org in [INDEXED_IN_ORDER, RELATIVE_IN_ORDER] {
+            MODES.iter().for_each(|mode| all.push((way, org, "MF", "", *mode)));
+            ["I-O", "OUTPUT"].iter().for_each(|mode| all.push((way, org, "MF", "$SET AUTOLOCK", *mode)));
+            ["I-O", "OUTPUT"].iter().for_each(|mode| all.push((way, org, "GC", "", *mode)));
+        }
+    }
+    let kinds = [(INDEXED_IN_ORDER, "MF"), (RELATIVE_IN_ORDER, "MF"), (INDEXED_IN_ORDER, "GC"), (RELATIVE_IN_ORDER, "GC")];
+    let data = kinds.map(|(org, dialect)| made(&place, org, dialect));
+    parallel::each(&all, || (), |_, &(way, org, dialect, head, mode)| {
+        let what = format!("{way:?} {dialect} {head} {org} {mode}");
+        let there = &data[kinds.iter().position(|k| *k == (org, dialect)).unwrap()];
+        let folder = place.data(&format!("data-{way:?}-{dialect}-{}-{mode}-{}", &org[..3], !head.is_empty()), Some(there));
+        fs::write(folder.join("data.cobaltite-records"), "text").unwrap();
+        let then = match mode {
+            "I-O" => "READ F MOVE 'new' TO V REWRITE R PERFORM TELL",
+            "INPUT" => "READ F PERFORM TELL",
+            _ => "MOVE '003new' TO R MOVE 3 TO N WRITE R PERFORM TELL",
+        };
+        let (code, out, errors) = Program::new("foreign", &opening(head, org, mode, then), dialect, way).ran(&folder);
+        assert_eq!((code, out.as_str()), (Some(0), "00\n00\n00\n"), "{what}: {errors}");
+        let warnings: Vec<&str> = errors.lines().filter(|l| l.starts_with("warning: ")).collect();
+        match (dialect, head, mode) {
+            ("GC", ..) => assert!(warnings.is_empty(), "{what}: {errors}"),
+            (_, "$SET AUTOLOCK", "I-O") => assert!(warnings.len() == 1 && warnings[0].contains(": no locks for records can be had at "), "{what}: {errors}"),
+            _ => assert!(warnings.len() == 1 && warnings[0].ends_with(FOREIGN), "{what}: {errors}"),
+        }
+        let bytes = fs::read(folder.join("data")).unwrap();
+        assert_eq!(bytes.windows(3).any(|w| w == b"new"), mode != "INPUT", "{what}");
+        assert_eq!(fs::read(folder.join("data.cobaltite-records")).unwrap(), b"text", "{what}");
+        assert_eq!(names(&folder), ["data", "data.cobaltite-records"], "{what}");
+    });
+}
+
+/// A file of changes which this run may not read can have changes which are not in the data file: no OPEN of any mode, organization and dialect opens the
+/// file, and both stay as they are, so that no old record is read (HRLHLHPDFA07). With the permission the next run finds the changes.
+#[cfg(unix)]
+#[test]
+fn changes_which_cannot_be_read_refuse_the_open_hrlhlhpdfa07() {
+    use std::os::unix::fs::PermissionsExt;
+    const UNREADABLE: &str = "cannot be read, and it can have changes which are not in the file yet";
+    assert!(["", "zh/", "ja/"].map(guide).iter().all(|text| text.contains(&format!("`{UNREADABLE}`"))));
+    let place = Place::new("unreadable");
+    let may_read = |path: &Path, may: bool| fs::set_permissions(path, fs::Permissions::from_mode(if may { 0o644 } else { 0 })).unwrap();
+    let probe = place.0.join("probe");
+    fs::write(&probe, "text").unwrap();
+    may_read(&probe, false);
+    if fs::read(&probe).is_ok() {
+        eprintln!("Skipped: the user of the tests may read every file.");
+        return;
+    }
+    let orgs = [INDEXED_IN_ORDER, RELATIVE_IN_ORDER, "SEQUENTIAL"];
+    let mut all = Vec::new();
+    for way in ways() {
+        for org in orgs {
+            MODES.iter().for_each(|mode| all.push((way, org, "MF", "", *mode)));
+            all.push((way, org, "MF", "$SET AUTOLOCK", "I-O"));
+            all.push((way, org, "MF", "$SET AUTOLOCK", "INPUT"));
+            ["INPUT", "I-O"].iter().for_each(|mode| all.push((way, org, "GC", "", *mode)));
+        }
+    }
+    let kinds: Vec<_> = ["MF", "GC"].iter().flat_map(|dialect| orgs.map(|org| (org, *dialect))).collect();
+    let data: Vec<Vec<u8>> = kinds.iter().map(|(org, dialect)| made(&place, org, dialect)).collect();
+    parallel::each(&all, || (), |_, &(way, org, dialect, head, mode)| {
+        let what = format!("{way:?} {dialect} {head} {org} {mode}");
+        let there = &data[kinds.iter().position(|k| *k == (org, dialect)).unwrap()];
+        let folder = place.data(&format!("data-{way:?}-{dialect}-{}-{mode}-{}", &org[..3], !head.is_empty()), Some(there));
+        let side = folder.join("data.cobaltite-records");
+        fs::write(&side, "cobrec1\n\0\0\0\0\0\0\0\x01").unwrap();
+        may_read(&side, false);
+        let (code, out, errors) = Program::new("unreadable", &opening(head, org, mode, "CONTINUE"), dialect, way).ran(&folder);
+        assert_eq!((code, out.as_str()), (Some(3), ""), "{what}: {errors}");
+        assert!(errors.contains(&format!("not supported: OPEN {mode} of the file F (data): ")) && errors.contains(&format!("data.cobaltite-records {UNREADABLE}: ")), "{what}: {errors}");
+        assert_eq!(names(&folder), ["data", "data.cobaltite-records"], "{what}");
+        may_read(&side, true);
+        assert_eq!((&fs::read(folder.join("data")).unwrap(), fs::read(&side).unwrap().as_slice()), (there, &b"cobrec1\n\0\0\0\0\0\0\0\x01"[..]), "{what}");
+    });
+    // The changes of a killed run.
+    parallel::each(&ways(), || (), |_, &way| {
+        for (org, there) in [(INDEXED, &data[0]), (RELATIVE, &data[1])] {
+            let writes = opening("$SET AUTOLOCK", org, "I-O", "MOVE '003new' TO R MOVE '003' TO K MOVE 3 TO N WRITE R PERFORM TELL DISPLAY 'has' ACCEPT W");
+            let reads = Program::new("reads", &opening("", org, "I-O", "MOVE '003' TO K MOVE 3 TO N READ F PERFORM TELL DISPLAY R"), "MF", way);
+            let folder = place.data(&format!("data-killed-{}-{way:?}", &org[..3]), Some(there));
+            Program::new("writes", &writes, "MF", way).having(&folder).kill();
+            let side = folder.join("data.cobaltite-records");
+            may_read(&side, false);
+            let (code, out, errors) = reads.ran(&folder);
+            assert!((code, out.as_str()) == (Some(3), "") && errors.contains(UNREADABLE), "{org} {way:?}: {out} {errors}");
+            may_read(&side, true);
+            assert_eq!(reads.shown(&folder), "00\n00\n003new\n00\n", "{org} {way:?}");
+        }
     });
 }
 
@@ -3131,7 +3253,7 @@ fn a_side_file_error_at_read_write_and_start_hrlhlhpdfa07() {
 }
 
 /// Leftover entries of a side file which describes the records in another way are refused with the same message whether another run is there or not
-/// (HRLHLHPDFA07); the message quotes the guide.
+/// (HRLHLHPDFA07); the message quotes the guide. The data file has no record of its keys: with that the OPEN looks at the keys before.
 #[test]
 fn leftover_entries_of_another_description_hrlhlhpdfa07() {
     const TEXT: &str = "describes the records in another way, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed";
@@ -3141,17 +3263,15 @@ fn leftover_entries_of_another_description_hrlhlhpdfa07() {
     let place = Place::new("keyed-description-left");
     let keys_v = "INDEXED ACCESS DYNAMIC RECORD KEY V";
     let keys_k = "INDEXED ACCESS DYNAMIC RECORD KEY K";
-    let first = place.data("data-left", None);
-    let create = opening("", keys_v, "OUTPUT", "MOVE '001AAA' TO R WRITE R MOVE '002BBB' TO R WRITE R");
-    assert_eq!(Program::new("make", &create, "MF", Way::Run).shown(&first), "00\n00\n");
-    let there = fs::read(first.join("data")).unwrap();
+    let there = b"001AAA002BBB";
+    let first = place.data("data-left", Some(there));
     let longer = opening("$SET AUTOLOCK", &format!("{keys_v} LOCK MODE IS AUTOMATIC"), "I-O", "MOVE '003CCC' TO R WRITE R PERFORM TELL DISPLAY 'has' ACCEPT W");
     Program::new("longer", &longer, "MF", Way::Run).having(&first).kill();
     let side_bytes = fs::read(first.join("data.cobaltite-records")).unwrap();
     assert!(side_bytes.starts_with(b"cobrec2\n"));
     for way in ways() {
         for (kind, head) in [("plain", ""), ("shared", "$SET AUTOLOCK")] {
-            let folder = place.data(&format!("data-{kind}-{way:?}"), Some(&there));
+            let folder = place.data(&format!("data-{kind}-{way:?}"), Some(there));
             fs::write(folder.join("data.cobaltite-records"), &side_bytes).unwrap();
             let program = opening(head, keys_k, "I-O", "CONTINUE");
             let (code, out, errors) = Program::new("opens", &program, "MF", way).ran(&folder);
@@ -3237,7 +3357,7 @@ fn two_descriptions_of_one_keyed_file_with_left_changes_hrcdrhcdir1f() {
 }
 
 /// The point UFI037 between runs: a READ NEXT of a relative record which another run has locked, whose RELATIVE KEY has not its number
-/// (HRLHLHPDFB03). Its value is that the item stays; UFI033 and UFI035 are asked between runs too (HRCDRHCDIR1F, HRLHLHPDFB03).
+/// (HRLHLHPDFB03). The first use of the item is refused, and a run which does not use it goes on. Its value is that the item stays; UFI033 and UFI035 are asked between runs too (HRCDRHCDIR1F, HRLHLHPDFB03).
 #[test]
 fn unsettled_locks_of_another_run_keyed_ufi033_ufi035_ufi037_hrlhlhpdfb03() {
     let place = Place::new("keyed-unsettled");
@@ -3279,11 +3399,13 @@ fn unsettled_locks_of_another_run_keyed_ufi033_ufi035_ufi037_hrlhlhpdfb03() {
         let first = opening("", &format!("{RELATIVE_IN_ORDER} LOCK MODE IS AUTOMATIC"), "I-O", "READ F DISPLAY 'has' ACCEPT W");
         let second = opening("", &format!("{RELATIVE_IN_ORDER} LOCK MODE IS MANUAL"), "INPUT", "MOVE 0 TO N READ F PERFORM TELL DISPLAY N");
         let accepted = Program::by("second", &second, "MF", *way, &["UFI037=unguaranteed"]);
+        let unused = Program::new("unused", &second.replace("DISPLAY N ", ""), "MF", *way);
         let (first, second) = (Program::new("first", &first, "MF", *way), Program::new("second", &second, "MF", *way));
         let holding = first.having(&folder);
         let (code, out, errors) = second.ran(&folder);
-        assert_eq!((code, out.as_str()), (Some(3), "00\n"), "{way:?} UFI037: {errors}");
-        assert!(errors.contains("whose next record another file of the run unit has locked") && errors.contains("UFI037"), "{way:?} UFI037: {errors}");
+        assert_eq!((code, out.as_str()), (Some(3), "00\n9/068\n"), "{way:?} UFI037: {errors}");
+        assert!(errors.contains("N is used, but READ NEXT or PREVIOUS of the file F came to a locked record (9/068)") && errors.contains("UFI037"), "{way:?} UFI037: {errors}");
+        assert_eq!(unused.shown(&folder), "00\n9/068\n00\n", "{way:?} UFI037 without a use");
         assert_eq!(accepted.shown(&folder), "00\n9/068\n000\n00\n", "{way:?} UFI037 accepted");
         holding.end();
         assert_eq!(names(&folder), ["data"], "{way:?} UFI037");
@@ -3454,6 +3576,96 @@ fn a_second_select_whose_changes_were_removed_is_refused_hrlhlhcpro01u019_hrlhlh
         let (code, out, errors) = holding.refused();
         assert_eq!((code, out.as_str()), (Some(3), ""), "{what}: {errors}");
         assert!(errors.contains("not supported: OPEN INPUT of the file F (data): the changes in ") && errors.contains(&format!(" cannot be read: {MESSAGE}")), "{what}: {errors}");
+    });
+}
+
+/// The same, but another run has made the file anew: the CLOSE of the run whose changes were in it tells that they are lost, with the status 30, and leaves both files to
+/// the other run, which has read the data file without them (HRLHLHCPRO01U019, HRLHLHPDFA07).
+#[test]
+fn changes_whose_file_was_removed_and_made_anew_are_told_hrlhlhcpro01u019_hrlhlhpdfa07() {
+    const MESSAGE: &str = "which had them, and the file was opened or changed without them since";
+    for language in ["", "zh/", "ja/"] {
+        assert!(guide(language).contains(&format!("| `{MESSAGE}` |")), "{language}");
+    }
+    let place = Place::new("keyed-second-anew");
+    let orgs = [INDEXED, RELATIVE];
+    let there = orgs.map(|org| made(&place, org, "MF"));
+    let cases: Vec<_> = ways().into_iter().flat_map(|way| orgs.map(|org| (way, org))).collect();
+    parallel::each(&cases, || (), |_, &(way, org)| {
+        let what = format!("{}-{way:?}", &org[..3]);
+        let there = &there[usize::from(org == RELATIVE)];
+        let folder = place.data(&what, Some(there));
+        let writes = "OPEN I-O H PERFORM TELL MOVE '001new' TO RH MOVE 1 TO N REWRITE RH PERFORM TELL CLOSE H PERFORM TELL";
+        let steps = format!("{F_FOR_ALL} {writes} {G_FOR_READERS} {CLOSE_F} DISPLAY 'closed' ACCEPT W {CLOSE_G}");
+        let first = Program::new(&what, &with_h(org, LOCK_MODE, &with_both(org, "", &steps)), "MF", way);
+        let other = Program::new(&what, &with_both(org, "", &format!("{F_FOR_ALL} DISPLAY 'has' ACCEPT W {READ_F} {CLOSE_F}")), "MF", way);
+        let mut holding = first.holding_with(&folder, Stdio::piped());
+        holding.waits_for("closed");
+        let side = folder.join("data.cobaltite-records");
+        fs::remove_file(&side).unwrap();
+        let beside = other.having(&folder);
+        let (code, out, errors) = holding.refused();
+        assert_eq!((code, out.as_str(), unsaved_g(&errors)), (Some(0), "30\n", 1), "{what}: {errors}");
+        assert!(errors.contains(MESSAGE), "{what}: {errors}");
+        assert!(side.exists() && fs::read(folder.join("data")).unwrap() == *there, "{what}");
+        assert_eq!(beside.end(), "00\n001old\n00\n", "{what}");
+    });
+}
+
+fn unsaved_g(errors: &str) -> usize {
+    errors.matches("warning: the file G (data) could not be saved, so the changes made to it since OPEN are lost: something else removed ").count()
+}
+
+/// The same with a run B which has the removed file too, and has written to the data file before: it closes last and does not write the lost changes over those of the third
+/// run either, also when that has ended and has removed its own file, and tells that they are lost. So does the first run, if the third one has made its file before that
+/// closes (HRLHLHCPRO01U019, HRLHLHPDFA07).
+#[test]
+fn lost_changes_are_not_written_over_those_of_another_run_hrlhlhcpro01u019_hrlhlhpdfa07() {
+    let place = Place::new("keyed-second-over");
+    let orgs = [INDEXED, RELATIVE];
+    let there = orgs.map(|org| made(&place, org, "MF"));
+    let cases: Vec<_> = ways().into_iter().flat_map(|way| orgs.map(|org| (way, org))).flat_map(|(way, org)| ["before", "after", "ended"].map(|kind| (way, org, kind))).collect();
+    parallel::each(&cases, || (), |_, &(way, org, kind)| {
+        let what = format!("{}-{kind}-{way:?}", &org[..3]);
+        let folder = place.data(&what, Some(&there[usize::from(org == RELATIVE)]));
+        let program = |steps: &str| Program::new(&what, &with_h(org, LOCK_MODE, &with_both(org, "", steps)), "MF", way);
+        let writes = |n: u32, text: &str| format!("OPEN I-O H PERFORM TELL MOVE '00{n}{text}' TO RH MOVE {n} TO N REWRITE RH PERFORM TELL");
+        let last = program(&format!("OPEN I-O H PERFORM TELL {F_FOR_ALL} CLOSE H PERFORM TELL DISPLAY 'has' ACCEPT W {CLOSE_F}"));
+        let first = program(&format!("{F_FOR_ALL} {} CLOSE H PERFORM TELL {G_FOR_READERS} {CLOSE_F} DISPLAY 'has' ACCEPT W {CLOSE_G}", writes(1, "new")));
+        let third = program(&format!("{F_FOR_ALL} DISPLAY 'has' ACCEPT W {} DISPLAY 'wrote' ACCEPT W CLOSE H PERFORM TELL {CLOSE_F}", writes(2, "two")));
+
+        let mut last_one = last.holding_with(&folder, Stdio::piped());
+        last_one.waits_for("has");
+        let mut first_one = first.holding_with(&folder, Stdio::piped());
+        first_one.waits_for("has");
+        fs::remove_file(folder.join("data.cobaltite-records")).unwrap();
+        // While the first one has G nobody can write. Without another file in the place of the removed one its changes can still be saved by the last one.
+        let (mut third_one, ended) = match kind {
+            "before" => (third.having(&folder), first_one.refused()),
+            _ => {
+                let ended = first_one.refused();
+                (third.having(&folder), ended)
+            }
+        };
+        let (code, out, errors) = ended;
+        let is_told = kind == "before";
+        assert_eq!((code, out.as_str(), unsaved_g(&errors)), (Some(0), if is_told { "30\n" } else { "00\n" }, usize::from(is_told)), "{what}: {errors}");
+        third_one.go_on();
+        third_one.waits_for("wrote");
+        let (rest, ended) = match kind {
+            "ended" => (third_one.end(), last_one.refused()),
+            _ => {
+                let ended = last_one.refused();
+                (third_one.end(), ended)
+            }
+        };
+        assert_eq!(rest, "00\n00\n", "{what}");
+        let (code, out, errors) = ended;
+        assert_eq!((code, out.as_str()), (Some(0), "30\n"), "{what}: {errors}");
+        assert!(errors.contains("warning: the file F (data) could not be saved") && errors.contains("the file was opened or changed without them since"), "{what}: {errors}");
+        let data = String::from_utf8_lossy(&fs::read(folder.join("data")).unwrap()).into_owned();
+        assert!(data.contains("001old") && data.contains("002two"), "{what}: {data}");
+        assert_eq!(names(&folder), ["data"], "{what}");
     });
 }
 
@@ -3699,5 +3911,63 @@ fn a_second_select_beside_a_run_which_was_first_or_without_locks_for_records_hrl
         assert!(errors.contains("which another run has open, and no locks for records can be had at "), "{what}: {errors}");
         assert_eq!(holding.end(), "00\n001old\n00\n", "{what}");
         assert_eq!(fs::read(folder.join("data")).unwrap(), there[which], "{what}");
+    });
+}
+
+/// A file which is made has the record of its keys from the OPEN on, as the keys are fixed attributes of the file from then (HRLHLHGLOS01): the run is
+/// killed before its CLOSE, the records are lost, and a program with other keys gets 39 (HRLHLPDF613U907).
+#[test]
+fn a_file_which_is_made_has_its_keys_from_the_open_on_hrlhlhglos01() {
+    let place = Place::new("made-and-killed");
+    parallel::each(&ways(), || (), |_, &way| {
+        let folder = place.data(&format!("data-{way:?}"), None);
+        let makes = opening("", INDEXED, "OUTPUT", "MOVE '001new' TO R WRITE R PERFORM TELL DISPLAY 'has' ACCEPT W");
+        let reads = |keys: &str| Program::new("reads", &opening("", &format!("INDEXED ACCESS DYNAMIC RECORD KEY {keys}"), "INPUT", "READ F NEXT PERFORM TELL"), "MF", way);
+        let (same, other) = (reads("K"), reads("V"));
+        Program::new("makes", &makes, "MF", way).having(&folder).kill();
+        let bytes = fs::read(folder.join("data")).unwrap();
+        assert!(bytes.starts_with(b"cobaltite indexed file 2\n") && bytes.len() == 75, "{way:?}: {}", bytes.escape_ascii());
+        assert_eq!(same.shown(&folder), "00\n10\n00\n", "{way:?}");
+        assert_eq!(other.shown(&folder), "39\n", "{way:?}");
+    });
+}
+
+/// A second run with other keys beside one which has the file I-O and shares it. With KEYCHECK it gets 39, where the file has the record of its keys
+/// (HRLHLPDF613U907, HRCDRHCDIR3Z), and nothing is left beside the data; a file which is not shared gives 9/065 before the keys are looked at. With
+/// NOKEYCHECK and fewer keys both have the file, and what one writes the other finds by the key which the first does not name (mgfile of Server Express
+/// 4.0 SP2, HRLHLHPDFA07).
+#[test]
+fn a_second_run_with_other_keys_hrlhlpdf613u907_hrcdrhcdir3z() {
+    let place = Place::new("other-keys");
+    let both = "INDEXED ACCESS DYNAMIC RECORD KEY K ALTERNATE RECORD KEY V WITH DUPLICATES";
+    let there = made(&place, both, "MF");
+    let shared = |keys: &str| format!("{keys} LOCK MODE IS AUTOMATIC");
+    let cases = pairs();
+    parallel::each(&cases, || (), |_, &(one, two)| {
+        let what = format!("{one:?}-{two:?}");
+        let holds = Program::new("holds", &opening("", &shared(both), "I-O", "ACCEPT W"), "MF", one);
+        let alone = Program::new("alone", &opening("", both, "I-O", "ACCEPT W"), "MF", one);
+        let checked = Program::new("checked", &opening("", &shared(INDEXED), "I-O", "CONTINUE"), "MF", two);
+        let writes = opening("$SET NOKEYCHECK", &shared(INDEXED), "I-O", "MOVE '003new' TO R WRITE R PERFORM TELL");
+        let writes = Program::new("writes", &writes, "MF", two);
+        let finds = opening("", &shared(both), "I-O", "ACCEPT W MOVE 'new' TO V READ F KEY IS V PERFORM TELL DISPLAY R");
+        let finds = Program::new("finds", &finds, "MF", one);
+
+        let folder = place.data(&format!("checked-{what}"), Some(&there));
+        let holding = holds.holding(&folder);
+        assert_eq!(checked.shown(&folder), "39\n", "{what}");
+        assert_eq!(holding.end(), "00\n", "{what}");
+        assert_eq!(names(&folder), ["data"], "{what}");
+        let holding = alone.holding(&folder);
+        assert_eq!(checked.shown(&folder), "9/065\n", "{what}");
+        assert_eq!(holding.end(), "00\n", "{what}");
+        assert_eq!(fs::read(folder.join("data")).unwrap(), there, "{what}");
+
+        let folder = place.data(&format!("unchecked-{what}"), Some(&there));
+        let holding = finds.holding(&folder);
+        assert_eq!(writes.shown(&folder), "00\n00\n00\n", "{what}");
+        assert_eq!(holding.end(), "00\n003new\n00\n", "{what}");
+        assert_eq!(fs::read(folder.join("data")).unwrap(), [&there[..], b"003new"].concat(), "{what}");
+        assert_eq!(names(&folder), ["data"], "{what}");
     });
 }

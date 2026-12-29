@@ -494,7 +494,7 @@ Part 1, the concepts, and part 3, the additional topics, Enterprise Developer 11
 | DISPLAY 文 (RM/COBOL) (DISPLAY statement (RM/COBOL)) `GUID-1CDEB574-FD3E-4B22-AEA8-54C7F3F14041` | HRLHLHDRMF01U916 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/GUID-1CDEB574-FD3E-4B22-AEA8-54C7F3F14041.ebnf) 2.3-12.0 | ✔ (known: 11, before: accepted) |
 | DISPLAY 文 (RM/COBOL) (DISPLAY statement (RM/COBOL)) `HRLHLHDRMF07IMG` | HRLHLHDRMF01U916 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDRMF07IMG.ebnf) 2.3-12.0<br>[@2.1-2.2U1](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDRMF07IMG@2.1-2.2U1.ebnf) 2.1-2.2U1<br>[@2.2U2](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDRMF07IMG@2.2U2.ebnf) 2.2U2 | ✔ (known: 125, FLAG not checked) |
 | STOP RUN 文 (RM/COBOL) (STOP RUN statement (RM/COBOL)) `HRLHLHDRMF08IMG` | HRLHLHDRMF01U922 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDRMF08IMG.ebnf) 2.1-12.0 | ✔ (known: 2) |
-| 表の整列 `HRLHLHDSNI02IMG` | HRLHLHDSNI01U962 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDSNI02IMG.ebnf) 2.1-12.0 | ✔ (known: 1) |
+| 表の整列 `HRLHLHDSNI02IMG` | HRLHLHDSNI01U962 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHDSNI02IMG.ebnf) 2.1-12.0 | ✔ |
 | USAGE 句 (DBCS) (USAGE clause (DBCS)) `HRLHLHEDBC01IMG` | HRLHLHEDBC0O | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHEDBC01IMG.ebnf) 2.1-12.0 | ✔ (known: 6) |
 | クラス定義 (オブジェクト指向ネイティブ COBOL) `HRLHLHOOXT01IMG` | HRLHLHOOXT02 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHOOXT01IMG.ebnf) 2.1-12.0 | ✔ |
 | クラス拡張 (オブジェクト指向ネイティブ COBOL) `HRLHLHOOXT02IMG` | HRLHLHOOXT03 | [spec](../../../crates/cobaltite-parser/tests/diagrams/mf/HRLHLHOOXT02IMG.ebnf) 2.1-12.0 | ✔ |

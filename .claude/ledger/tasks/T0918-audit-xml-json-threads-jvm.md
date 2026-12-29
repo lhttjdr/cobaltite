@@ -23,4 +23,6 @@ Method: tasks/T0872-audit-other-areas.md, "How an audit is done". Lists design/o
 
 ## Log
 
+- 2026-12-29 pm: waits for T1122 and T1125, else it finds the same causes again.
+
 ## Result

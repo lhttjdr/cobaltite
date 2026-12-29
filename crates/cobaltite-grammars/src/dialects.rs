@@ -720,6 +720,17 @@ fn micro_focus_table(name: &str) -> &'static str {
     WORD_TABLES.iter().find(|(n, _)| *n == name).map(|(_, words)| *words).unwrap_or_else(|| unreachable!("no table {name}"))
 }
 
+/// How the COPY statement of a dialect can change the names of a copybook, see [`Dialect::copy_renaming`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CopyRenaming {
+    /// By PREFIXING, SUFFIXING and JOINING. Hitachi has the first two too, but its standard part, which tells of them,
+    /// is not among our manuals.
+    Any,
+    /// By JOINING without DISJOINING, only for the descriptors in XMDLIB and XFDLIB (NetCOBOL V11.1 Language Reference, COPY).
+    JoiningOfDescriptors,
+    None,
+}
+
 impl Dialect {
     /// The dialect with the given name, in any case: `ISO`, or `ISO:1985` for
     /// one of its versions.
@@ -985,8 +996,20 @@ impl Dialect {
         // CONVSPACE is the default (HRCDRHCDIR26), and DBSPACE where MF"integer" is above 7 (HRCDRHCDIR2J),
         // which MF without a level, the latest, is.
         let dbcs_space = self.version.and_then(cobaltite_rules::micro_focus_level).is_none_or(|l| l > 7);
-        let first = Characters { ends_at_1a, null_escapes: true, tabs: Tabs::Stops(8), converts_spaces: true, dbcs_space, dbcs_space_given: false };
+        let first = Characters { ends_at_1a, null_escapes: true, tabs: Tabs::Stops(8), converts_spaces: true, dbcs_space, dbcs_space_given: false, as_written: false };
         self.outside.map_or(first, |o| o.outside.iter().fold(first, |c, t| characters_by(t, c, self.version)))
+    }
+
+    /// The same in a source with this tab length and these tab stops of the project. In a source of Pro*COBOL whose tabs in
+    /// literals of EXEC SQL are accepted as the compiler reads them (USQ052 at `unguaranteed`), GnuCOBOL pads each tab with
+    /// spaces to the next stop, in literals too (cobc 3.2, measured with `VALUE "A<tab>B"` and `cobc -E` of EXEC SQL).
+    pub fn characters_with(&self, tab_length: i32, tab_stops: &cobaltite_cobol::util::TabStops) -> Characters {
+        let first = self.characters();
+        let accepted = self.pro_cobol.is_some() && self.pro_cobol_options.input.tabs == cobaltite_rules::unspecified::Level::Unguaranteed;
+        match usize::try_from(tab_length) {
+            Ok(n) if n > 0 && self.name == "GC" && accepted && tab_stops.undefined() => Characters { tabs: Tabs::Stops(n), ..first },
+            _ => first,
+        }
     }
 
     /// The columns from one tab stop to the next where the dialect, and not the tab length of the
@@ -1007,6 +1030,43 @@ impl Dialect {
     /// character", 30.2.1.1 of fhfile of Object COBOL 4.1). Other dialects cut it, as files of DOS end so.
     pub fn keeps_ctrl_z(&self) -> bool {
         self.name == "MF"
+    }
+
+    /// Whether the directives in the source count for what follows them while the statements which put files in are
+    /// read: for Micro Focus, whose `$SET` has TRUNCCOPY, COPYEXT, PANVALET and LIBRARIAN.
+    pub fn follows_directives_in_source(&self) -> bool {
+        self.name == "MF"
+    }
+
+    /// The directives which tell what -INC and ++INCLUDE are, LIBRARIAN and PANVALET (HRCDRHCDIR8W, HRCDRHCDIR93):
+    /// `None` where no compiler of this dialect has those statements.
+    pub fn directives_of_libraries(&self) -> Option<WordDirectives> {
+        (self.name == "MF").then_some(self.word_directives)
+    }
+
+    /// Whether the BASIS mechanism edits the program before it is read: PREPROCESS(BASIS) from outside the source.
+    pub fn has_basis_mechanism(&self) -> bool {
+        self.name == "MF" && self.word_directives.basis
+    }
+
+    /// The level, where no page names the directive which turns the BASIS mechanism on: before 5.0, level 20 (UDI069).
+    pub fn level_without_basis_directive(&self) -> Option<u32> {
+        self.micro_focus_level().filter(|level| *level < 20)
+    }
+
+    /// Whether COPY has the phrases PREFIXING, SUFFIXING, JOINING and DISJOINING only where their words are reserved:
+    /// formats 2 to 4 of Micro Focus, which have no dialect icon (HRLHLHCOMP02).
+    pub fn copy_needs_reserved_words(&self) -> bool {
+        self.name == "MF"
+    }
+
+    /// How COPY can change the names of a copybook.
+    pub fn copy_renaming(&self) -> CopyRenaming {
+        match self.name {
+            "MF" => CopyRenaming::Any,
+            "FUJITSU" => CopyRenaming::JoiningOfDescriptors,
+            _ => CopyRenaming::None,
+        }
     }
 
     /// The same after this directive, when they were so before: `$SET` with EOF-1A or NULL-ESCAPE,
@@ -1032,8 +1092,8 @@ impl Dialect {
         // The lines which Pro*COBOL reads, by its FORMAT and IRECLEN (crate::pro_cobol::Options).
         let directives = match self.pro_cobol {
             Some(_) => {
-                // The tab stops of the compiler, where the dialect gives them (SOURCETABSTOP of Micro Focus,
-                // HRCDRHCDIRCE): what `unguaranteed` of a tab in a line of EXEC SQL takes.
+                // Whether the compiler has tab stops of its own and pads the tabs by them (SOURCETABSTOP of Micro Focus,
+                // HRCDRHCDIRCE), where the precompiler has stops every 8 columns.
                 let input = cobaltite_rules::oracle::InputLines { compiler_tab_stops: self.own_tab_length().is_some(), ..self.pro_cobol_options.input };
                 directives.with_precompiler_lines(move |line| {
                     // The encoding counts only for a line with a character which is not ASCII; that of its file,
@@ -1042,7 +1102,7 @@ impl Dialect {
                         true => None,
                         false => cobaltite_cobol::util::file_encoding(line.file),
                     };
-                    let facts = cobaltite_rules::oracle::InputLine { format: line.format.name(), text: line.text, in_block: line.in_block, tab: line.tab, in_comment: line.in_comment, encoding: encoding.as_deref(), in_copybook: line.in_copybook };
+                    let facts = cobaltite_rules::oracle::InputLine { format: line.format.name(), text: line.text, columns: line.columns, in_block: line.in_block, tabs: line.tabs, in_comment: line.in_comment, encoding: encoding.as_deref(), in_copybook: line.in_copybook };
                     // And whether it leaves a comment /* ... */ of SQL open for the next line of the block.
                     let (found, open) = cobaltite_rules::oracle::input_line_check(input, &facts);
                     (found.into_iter().map(|(kind, text, refused)| cobaltite_cobol::sources::LineProblem { kind, text, refused }).collect(), open)
@@ -1051,6 +1111,9 @@ impl Dialect {
             None => directives,
         };
         directives
+            // What the three do is told for Micro Focus (HRLHLHDEBU08, HRLHLHDEBU09, HRLHLHPDF901) and IBM (Enterprise COBOL 6.4 Language
+            // Reference, pp. 698 and 699). cobc 3.2 ends an IF at the full stop of READY TRACE and RESET TRACE, and has no ENTER (measured).
+            .with_statements(matches!(self.name, "MF" | "IBM" | "GC"))
             .with_precompiled_blocks(self.pro_cobol.is_some())
             .with_parameters(self.name == "MF", &outside)
             // cobc 3.2 ignores a CBL or PROCESS line, DEFINE in it too (measured).
@@ -1731,6 +1794,11 @@ impl Dialect {
                         }
                     }
                     "ADDSYN" | "MAKESYN" | "OVERRIDE" => {
+                        // Its syntax has one, and only the example of the command line of cob has two (HRCDRHCDIR13).
+                        if parts[i..].windows(2).any(|w| w == [SetPart::Equals, SetPart::Equals]) {
+                            problems.push(format!("{name} has one equals sign between its words, not == (HRCDRHCDIR13: \"rsv-word\" = \"user-word\")"));
+                            break;
+                        }
                         if has_unspaced_equals(text) {
                             problems.push(format!("the equals sign of {name} must be surrounded by spaces"));
                             break;

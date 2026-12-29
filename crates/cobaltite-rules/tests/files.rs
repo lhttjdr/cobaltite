@@ -242,6 +242,28 @@ fn subscripts_and_sort_by_dialect_hrlhlhclanu045f002_hrlhlhpdfc04() {
     }
 }
 
+/// The check of all subscripts together (HRCDRHCDIR1H), FILLER, VALUE and DEFAULT of INITIALIZE (HRLHLHPDF90B), and an alphabet which IS
+/// EBCDIC in SORT and MERGE (HRLHLHPDF205): of Micro Focus.
+#[test]
+fn composite_subscripts_initialize_and_ebcdic_alphabets_hrcdrhcdir1h_hrlhlhpdf90b_hrlhlhpdf205() {
+    let f = Folder::new("composite-subscripts");
+    let all = |r: &Rules| [r.composite_subscripts, r.initialize_phrases, r.sort_by_ebcdic_alphabet];
+    for (value, expected) in [("true", Some(true)), ("false", Some(false)), ("'unknown'", None)] {
+        for (i, key) in ["composite-subscripts", "initialize-phrases", "sort-by-ebcdic-alphabet"].into_iter().enumerate() {
+            f.write("x.toml", &format!("format = 1\nname = 'x'\nextends = ['MF']\n[types]\n{key} = {value}\n"));
+            let mut wanted = [Some(true); 3];
+            wanted[i] = expected;
+            assert_eq!(all(&f.load(&["x.toml"]).unwrap()), wanted, "{key} = {value}");
+        }
+    }
+    for (name, _) in built_in() {
+        let r = Rules::load(&[name.to_string()], Path::new("")).unwrap();
+        if r.syntax.is_some() {
+            assert_eq!(all(&r), [Some(name == "MF"); 3], "{name}");
+        }
+    }
+}
+
 #[test]
 fn lists_of_names() {
     let f = Folder::new("names");
@@ -285,7 +307,7 @@ fn rules_for_executing() {
     let sets = sets.map(|s| format!("{:#?}", f.load(s).unwrap().run.complete().unwrap()));
     let [first, others @ ..] = &sets;
     // These are for Micro Focus, the standard, or for options of IBM.
-    let others_have = ["remainder_of_stored_quotient", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update", "size_errors"];
+    let others_have = ["remainder_of_stored_quotient", "wraps_binaries", "cuts_comp_5_moves", "screens:", "surroundings", "quote_is_apostrophe", "has_lilian_dates", "lines_of_micro_focus", "missing_for_update", "size_errors", "takes_fractional_positions", "unstrings_any_usage", "numval_has_comma"];
     let is_other = |a: &str| others_have.iter().any(|k| a.contains(k));
     let same = |(n, a): &(usize, &str)| a.contains(':') && !is_other(a) && others.iter().all(|o| o.lines().nth(*n) == Some(*a));
     let same: Vec<_> = first.lines().enumerate().filter(same).collect();
@@ -293,7 +315,7 @@ fn rules_for_executing() {
 
     // run.configuration too, which is not set for Fujitsu: its manuals were not checked for it. All
     // but run.communication, which B1WD-3304-05ENZ0 chapter 2 tells (see below).
-    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 75);
+    assert_eq!(Rules::of(Dialect::Fujitsu).run.complete().unwrap_err().len(), 80);
     // Not what the manual does not tell, or where what it tells is none of the values.
     let missing = Rules::of(Dialect::MicroFocus).run.complete().unwrap_err();
     // Since Micro Focus has its own classes, run.objects is known too.
@@ -304,7 +326,7 @@ fn rules_for_executing() {
     assert!(!missing.contains(&"run.files.advancing-names"), "{missing:?}");
     // Programs which do not depend on these can be executed.
     assert_eq!(Rules::of(Dialect::MicroFocus).for_programs().unwrap().unknown, missing);
-    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 75);
+    assert_eq!(Rules::of(Dialect::Fujitsu).for_programs().unwrap_err().len(), 80);
     f.write("x.toml", "format = 1\nname = 'x'\nextends = ['GC']\n[run]\ninspect = 'by-position'\n[run.sort]\nrecords = 'unknown'\n");
     let run = f.load(&["x.toml"]).unwrap().run;
     assert_eq!((run.inspects_by_phrase, run.complete()), (Some(false), Err(vec!["run.sort.records"])));

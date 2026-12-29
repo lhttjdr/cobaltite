@@ -14,7 +14,7 @@
 
 ²⁷ プログラムの動作を変える Micro Focus の指令：
 `ACU-UNDERSCORE`、`ACUCOMMENT`、`ADV`、`ALPHA-LIT-CONT`、`ALPHASTART`、`ALTCOMMENT`、`APOST`、`AREACHECK`、
-`ARITHMETIC`、`ASSIGN`、`BYTE-MODE-MOVE`、`CASE`、`CHARSET`、`CHECKDIV`、`CHECKREFMOD`、`COBOL370`、
+`ARITHMETIC`、`ASSIGN`、`BOUND`、`BOUNDOPT`、`BYTE-MODE-MOVE`、`CASE`、`CHARSET`、`CHECK`、`CHECKDIV`、`CHECKREFMOD`、`COBOL370`、
 `COMMAND-LINE-LINKAGE`、`COMP`、`COMP-1`、`COMP-2`、`COMP-5`、`COPYEXT`、`CURRENCY-SIGN`、`DBCS`、`DBCSSOSI`、
 `DECLARE`、`DEFAULTBYTE`、`DIALECT`、`DISPLAY`、`DISPLAY-AT`、`DISPLAY-PICU`、`DOSVS`、`DPC-IN-DATA`、
 `DPC-IN-SUBSCRIPT`、`DYNAM`、`EBC-COL-SEQ`、`ENTCOBOL`、`EOF-1A`、`EXITPROGRAM`、`EXTINDEX`（レベル 12 まで）、
@@ -70,7 +70,7 @@
     - `"BS2000"` と `"BS2000-OFFLOAD"`：`NOANS85`、`BS2000`、`ISO2002`、`FLAG"BS2000"` での `FLAGAS"S"`、`SWITCH-TYPE"3"` または `"2"`。
     - `"SAA1"` と `"SAA2"`：`COMS85`、`FLAGCD"W"`、`NESTCALL`、`NOCOBOLDIR`、`ODOOSVS`（`"SAA1"` はさらに `NOANS85`）。
     - `NESTCALL`、`NOCOBOLDIR`、`SWITCH-TYPE"2"` は理由なしに拒否しており、調べていません。どれも、理由があって拒否する指令（`ODOOSVS`、`BS2000`）と一緒にしか出てこないからです。
-- Micro Focus の `FDCLEAR`（HRCDRHCDIR35）：プログラムより前に設定すると、`FDCLEAR` または `FDCLEAR"1"` は、`WRITE` のたびにファイルのレコード領域を `DEFAULTBYTE` のバイトで埋めます。ページが除外している `SAME RECORD AREA` のファイルは除きます。最初の `OPEN` の後にも領域をクリアする `FDCLEAR"2"` は拒否します。それがファイルの最初の `OPEN` なのか実行の最初の `OPEN` なのか、ページに書かれていないからです。`FDCLEAR"3"` も拒否します。どのファイルが印刷ファイルなのか書かれていないからです。ここにあるコピーで数字付きのこのページがあるのは Visual COBOL 11.0 だけです。Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1（cyadir）の `FDCLEAR` には数字がなく、印刷ファイルが何かを述べるページもほかにありません。`ASSIGN-PRINTER`（HRCDRHCDIR1E）や `FILETYPE"11"` のメインフレーム印刷ファイル（HRCDRHCDIR37、Object COBOL 4.1 の fhexfh）がそれだとは書かれていません。
+- Micro Focus の `FDCLEAR`（HRCDRHCDIR35）：`FDCLEAR` または `FDCLEAR"1"` は、`WRITE` のたびにファイルのレコード領域を `DEFAULTBYTE` のバイトで埋めます。その後にある `SELECT` 句に効くので、ある `SELECT` の前に `$SET FDCLEAR`、後に `$SET NOFDCLEAR` を書くと、そのファイルだけに効きます。ページが除外している `SAME RECORD AREA` のファイルは除きます。キーが無効な `WRITE` と、順ファイルの境界を超える `WRITE`（状態 34）は、領域を変えません（HRLHLHPDFC0E）。ほかの失敗（48 や 9/007 など）で領域をクリアするのは私たちの解釈で、それらを挙げたページはありません。最初の `OPEN` の後にも領域をクリアする `FDCLEAR"2"` は拒否します。それがファイルの最初の `OPEN` なのか実行の最初の `OPEN` なのか、ページに書かれていないからです。`FDCLEAR"3"` も拒否します。どのファイルが印刷ファイルなのか書かれていないからです。ここにあるコピーで数字付きのこのページがあるのは Visual COBOL 11.0 だけです。Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1（cyadir）の `FDCLEAR` には数字がなく、印刷ファイルが何かを述べるページもほかにありません。`ASSIGN-PRINTER`（HRCDRHCDIR1E）や `FILETYPE"11"` のメインフレーム印刷ファイル（HRCDRHCDIR37、Object COBOL 4.1 の fhexfh）がそれだとは書かれていません。
 - 厳格モードでは、Micro Focus の指令 `COBOL370`、`ENTCOBOL`、`MVS`、`OS390`、`SAA`、`ISO2002`、`BS2000`、`XOPEN` は、予約語一覧表（HRLHLHARES01U005）の列 `C370`、`ENT`、`MVS`、`OS390`、`SAA`、`I2`、`BS`、`XO` の語を予約します。`OSVS`、`DOSVS`、`VSC2` がそれぞれの語を予約するのと同じです。レベルのない `COBOL370` と `SAA` はレベル 2 です（HRCDRHCDIR8L、97）。
   - 対応する `DIALECT` が拒否されるかどうかにかかわらず、予約語はそのページのとおりに設定されます（HRCDRHCDIRB0 から BC）：`DIALECT"MF"` のページには `MVS`、`ISO2002`、`BS2000` がないので、これらはそのままです。
   - `XOPEN` のレベルは 3 と 4 で（HRCDRHCDIR7E）、列 `XO` のレベルは 1 と 2 ですが、この列のどの語も両方のレベルを持ち、Net Express 4.0 のこの列（lrares）にはレベルがないので、レベルは予約語を変えません。`XOPEN` は厳格モードかどうかにかかわらず、すぐに `RTNCODE-SIZE"4"` も設定します（HRCDRHCDIR7E）。3 と 4 以外のレベルは拒否します。
@@ -98,11 +98,11 @@
 - Micro Focus の `CHECKDIV"ACOS"`（HRCDRHCDIR1U。これを挙げているのは Visual COBOL 11.0 のページだけで、Server Express 2.0 と ReUZE 6.0 のページにはなく、ウェブでもそれ以上は見つかりませんでした）：`ON SIZE ERROR` のない `DIVIDE` で除数がゼロのとき、商と剰余は被除数の値になります。`GIVING` のない `DIVIDE ... INTO` は対象（被除数）をそのままにします（規則 `run.division-by-zero = "dividend"`）。`ON SIZE ERROR` があればいつもどおりサイズエラーです。ほかの文（`COMPUTE` や条件など）で `ON SIZE ERROR` がなく、除数がゼロでないリテラルでもない除算は、ページが商と剰余のことしか述べていないため拒否します。
 - 12.0 で加わった `CHECKDIV"ILZERO"` は拒否されます：12.0 の `CHECKDIV` のページ（Z6vC1BSsRIsd7rmAXRBZ4A）もリリースノートも「JVM COBOL コードにコンパイルする場合」だけを述べています（`ON SIZE ERROR` がないときのゼロ除算の結果は 0）。8.0 と 11.0 の `CHECKDIV`（HRCDRHCDIR1U）と `TRUNC`（HRCDRHCDIR73）のページには、これも `TRUNC"ACU"` もありません。
 - `TRUNC"ACU"` は `DIALECT"ACU"` と `ACU` が設定する指令（8.0 の GUID-338E190E、11.0 の GUID-04C1CFF2）と 12.0 のノートにしかありません。ノートによれば、12.0 からは `COMP-5` 項目への `MOVE` で数が 10 進で切り捨てられます（Cumulative Changes の 23 ページ）。
-  - これは `run.comp-5-moves = "picture"` を設定します：`MOVE`（`MOVE CORRESPONDING` と関数の `MOVE` も）は数を `COMP-5` 項目のピクチャの桁数に切り捨てます。算術演算は切り捨てません。
+  - これは `run.comp-5-moves = "picture"` を設定します：`MOVE`（`MOVE CORRESPONDING` と関数の `MOVE` も）は数を `COMP-5` 項目のピクチャの桁数に切り捨てます。算術演算は切り捨てません。`cobaltite java` はこの `MOVE` をまだ翻訳しません。メッセージは項目と規則の名前を示します。
   - `COMP`、`BINARY`、`COMP-4` に対して何をするかは、Micro Focus のどのページにもありません。切り捨てオプションのない ACUCOBOL-GT は「full ANSI COBOL rules」で、各項目はピクチャまでの数を持ちます（extend 9.2.5、10.0.1、10.5.1 の Truncation Options、BKUSUSCOMPUS2.2.10.1。Visual COBOL 3.0 と 6.0 の GUID-FEFEB219 はオプションを挙げますが、デフォルトは挙げていません）。そこで `run.binary = "picture"` を設定し、`TRUNC"ANSI"` と同じになります。
   - どちらの規則も open です：前者は 12.0 より前はそうではなく、12.0 は 11.0 と同じレベルです。後者は ACUCOBOL-GT から取っただけです。
   - そのような項目と、同じレコードの他の項目への `MOVE` は拒否されます。その項目は他の項目より後に数を受け取るからです。
-- `DIALECT"ACU"` が設定する指令のうち（GUID-04C1CFF2）：`COMP1"BINARY"` は `COMP-1` 項目を、ピクチャにかかわらず `S9(4) COMP` にします。「ACUCOBOL-GT と RM/COBOL の動作」です（GUID-45C29E5B。規則 `storage.comp-1 = "s9(4)-comp"`）。`COMP-1` の集団項目の中の `PICTURE` を持つ項目も同じで、2 バイトの符号付きになり、レコードの配置が決まります（[確認すること](../../using/directives.md#dialectacu-での-comp-1-の集団項目)。テスト `comp_1_group_with_dialect_acu_guid_45c29e5b`）。`COMP6"1"`、`"2"`、`"3"` は `COMP-6` 項目だけを変えますが（HRCDRHCDIR21）、Micro Focus の `COMP-6` 項目は拒否されます。`DISPLAY"CRT"` のもとでは、`UPON` のない `DISPLAY` は `UPON CRT` と同じになります（GUID-4A9B6F3D）。`DISPLAY"CONSOLE"` までです。そのページは `$SET DISPLAY` をどこに置いてもよいとしていますが、プログラムの中では拒否します。プログラム全体に効く他の指令と同じです。`IDENTIFIERLEN"n"` のもとでは、名前は最初の 30 または 31 文字、あるいは 62 または 128 バイトだけが意味を持ちます（GUID-E0DE015B。デフォルトは 128）。そのため、その後でしか違わない名前は同じものになります：項目、条件、指標、定数、ファイル、段落、節の名前やその他の名前がそれより長ければ、切り詰めずに拒否します。パーサーは任意の長さの語を受け付けるので、デフォルトでは 100 文字の名前も使えます。
+- `DIALECT"ACU"` が設定する指令のうち（GUID-04C1CFF2）：`COMP1"BINARY"` は `COMP-1` 項目を、ピクチャにかかわらず `S9(4) COMP` にします。「ACUCOBOL-GT と RM/COBOL の動作」です（GUID-45C29E5B。規則 `storage.comp-1 = "s9(4)-comp"`）。`COMP-1` の集団項目の中の `PICTURE` を持つ項目も同じで、2 バイトの符号付きになり、レコードの配置が決まります（[確認すること](../../using/directives.md#dialectacu-での-comp-1-の集団項目)。テスト `comp_1_group_with_dialect_acu_guid_45c29e5b`）。`COMP6"1"`、`"2"`、`"3"` は `COMP-6` 項目だけを変え、その形式を決めます（HRCDRHCDIR21）。`DISPLAY"CRT"` のもとでは、`UPON` のない `DISPLAY` は `UPON CRT` と同じになります（GUID-4A9B6F3D）。`DISPLAY"CONSOLE"` までです。そのページは `$SET DISPLAY` をどこに置いてもよいとしています。プログラムの中では、後の文に効きます。`IDENTIFIERLEN"n"` のもとでは、名前は最初の 30 または 31 文字、あるいは 62 または 128 バイトだけが意味を持ちます（GUID-E0DE015B。デフォルトは 128）。そのため、その後でしか違わない名前は同じものになります：項目、条件、指標、定数、ファイル、段落、節の名前やその他の名前がそれより長ければ、切り詰めずに拒否します。パーサーは任意の長さの語を受け付けるので、デフォルトでは 100 文字の名前も使えます。
 - 名前の最大長は規則 `names.length`（文字数）で、パーサーが任意の長さの語を受け付けるため、解析の後で検査します：IBM は 30（「The maximum size of a COBOL user-defined word is 30 bytes」、6.4）、Fujitsu（B1WD-3304-05ENZ0）と 1985 年の規格（IV-5）も 30、Hitachi は 31（拡張仕様編の 24 章、3021-3-605-60）、GnuCOBOL は 63 で、cobc 3.2 で測りました。`-std=ibm`、`mf`、`acu`、`rm`、`gcos`、`mvs`、`bs2000`、`realia` でも同じで、`-std=cobol85` では 30 です。それより長い名前はプログラムの誤りです。Micro Focus では代わりに `IDENTIFIERLEN` が効きます。
 - Micro Focus の `ACU-UNDERSCORE`（`DIALECT"ACU"` と `ACU` が設定します）のもとでは、COBOL の語の下線はハイフンです（GUID-EBF6F038）。したがって `WS_A` は `WS-A` で、`WORKING_STORAGE` のような予約語でも同じです。ページは COBOL の語と言っているので、定数と、`EXEC` と `END-EXEC` の間はそのままです。`COPY` の名前も、先に処理されるのでそのままです。設定された所から `NOACU-UNDERSCORE` まで効きます。
 - Micro Focus の `ACUCOMMENT`（`DIALECT"ACU"` と `ACU` も設定します）のもとでは、標識領域に `|` のある行は注記行で、自由形式では 1 桁目に `|` のある行です。`$SET` でどこででもオン・オフできます。そのページ（GUID-200F1867、Web 上に Visual COBOL 2.3 から 7.0 のもの。ここでは Enterprise Developer 5.0 から 11.0 と Visual COBOL 5.0 から 11.0 の目次にしかありません）は「lines of code starting with a pipe」とだけ言い、桁を書いていません。ACUCOBOL-GT で `|` があるのはターミナル形式だけで、定数の外のどこででも識別領域、つまり行末までの注記を始めます（8.1.3 の Reference Manual の 2.2.2）。Micro Focus のターミナル形式にはありません（GUID-E09B1605）。ここでは他の注記行と同じく標識領域を取ります。それ以外の場所の `|` は受け付けず、コンパイルに失敗します。
@@ -117,9 +117,9 @@
   - `IBMCOMP` は `BINARY (n)`、`COMP (n)`、`COMP-4 (n)`、`COMP-5 (n)` のバイト数を次の語、つまり 2、4、8、16 に引き上げ（HRLHLHPDF40Q、sjz1742952238557）、`SYNC` は 2、4、8 バイトの語に合わせます。8 バイトを超える項目（19 桁以上の `COMP` と `COMP-5` も）の境界を書いたページはないので拒否します（[UDT051](../../unspecified-behaviour.md#登録済みの点)、テスト `ibmcomp_sync_of_16_bytes_is_the_point_udt051_hrlhlhclanu935`）。`NOIBMCOMP` では n バイトのままです（テスト `micro_focus_ibmcomp_raises_given_bytes_hrlhlhpdf40q` と `ibmcomp_raises_given_bytes_hrlhlhpdf40q`）。
   - `IBMCOMP` のもとで `SYNC` のある `POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER`、`INDEX`、`COMP-1`、`COMP-2`、`OBJECT REFERENCE` の項目は不確かで、オフセットを持ちません：ポインターの前には「padding bytes can be generated」（HRLHLHCLANU944、945、GUID-1DBCBAE5）とありますが、何バイトかを書いたページはなく、他のものについては何もありません。
   - `ALIGN"n"` はレベル 01 と 77 の項目をメモリの境界に置くだけなので（HRCDRHCDIR14）、レコードの中のオフセットは変えません。
-  - `MFSYNC`（Visual COBOL 11.0 からは `SYNC`）は、`SYNC` のある 2、4、8 バイトの `COMP`、`COMP-X`、`COMP-5` 項目を、その値まで、大きさと同じ境界に置きます：2、4（値がなくても 4）、8 です（HRCDRHCDIR83。このページは Visual COBOL 11.0 にしかありません。デフォルトは `NOMFSYNC`）。他の大きさも、句が注釈にすぎない `NOIBMCOMP` とどう組み合わさるかも書いていないので、これがあるとそれらの項目は不確かです（規則 `storage.sync.binary` と `storage.sync.comp-x` は不明）。`COMP-X` は `NOMFSYNC` まで、他は `IBMCOMP` か `NOIBMCOMP` までです。
+  - `MFSYNC`（Visual COBOL 11.0 からは `SYNC`）は、`SYNC` のある 2、4、8 バイトの `COMP`、`COMP-X`、`COMP-5` 項目を、その値まで、大きさと同じ境界に置きます：2、4（値がなくても 4）、8 です（HRCDRHCDIR83。このページは Visual COBOL 11.0 にしかありません。デフォルトは `NOMFSYNC`）。他の大きさは書いていないので、`SYNC` のある別の大きさの項目、たとえば 3 バイトの `PIC 9(6) COMP` は拒否します。1 バイトの項目の位置は変わりません。`IBMCOMP` も `COMP` と `COMP-5` を大きさで整列し、それと一致するのは `MFSYNC"8"` だけです。`"2"` と `"4"` は `IBMCOMP` と一緒だと拒否します。
   - `DIALECT"ACU"` が設定する `ACUSYNC` は「SYNC 句の有効性を変更し、ACU プログラムで使われる SYNC 句と一致するように」します：集団項目は、その中で最も厳しい `SYNC` 付き項目の境界に合わせられ、その倍数まで埋められるので、`DOUBLE SYNC` の項目を含む集団は常に 8 バイト境界です（Visual COBOL 11.0 の GUID-363C40C7。これが唯一のページ）。用途ごとの境界も、`IBMCOMP` や `REDEFINES` とどう組み合わさるかも書いていないので、これがあると `DISPLAY`、日本語・国別、パック形式以外の `SYNC` 付き項目はすべて不確かです（規則 `storage.sync.groups` は不明）。
-  - `crates/cobaltite-semantics/tests/model.rs` のテスト `micro_focus_sync_is_documentary_by_default`、`micro_focus_sync_with_ibmcomp`、`micro_focus_mfsync_is_uncertain`、`micro_focus_acusync_is_uncertain` が、`SYNC` のある各用途のオフセットと長さを示し、`crates/cobaltite-interp/tests/micro_focus.rs` の `synchronized_items` がそれを実行します。
+  - `crates/cobaltite-semantics/tests/model.rs` のテスト `micro_focus_sync_is_documentary_by_default`、`micro_focus_sync_with_ibmcomp`、`micro_focus_mfsync_hrcdrhcdir83`、`micro_focus_acusync_is_uncertain` が、`SYNC` のある各用途のオフセットと長さを示し、`crates/cobaltite-interp/tests/micro_focus.rs` の `synchronized_items` がそれを実行します。
 - Micro Focus のアドレスは、その 32 ビット環境と同じく 4 バイトです：`POINTER`、`PROCEDURE-POINTER`（「at least 4 bytes」、HRLHLHCLANU945）、手続きポインターである `PROGRAM-POINTER`（HRLHLHPDF40Q）。
   - `OBJECT REFERENCE` は常に 4 バイト（Visual COBOL と Enterprise Developer 4.0 から 11.0 の HRLHLHPDF40Q、Server Express 4.0 SP2 と Net Express 5.0 の lhpdf40q）、`INDEX` は 4 で、8 になるのは `AMODE"64"` のときだけですが（HRLHLHPDF40Q）、`AMODE"64"` は拒否します。
   - `P64` は COBOL システム用に予約され、64 ビット環境のために設定されるもので（HRCDRHCDIR92）、`POINTER` を 8 バイトにし、`PROCEDURE-POINTER` と `PROGRAM-POINTER` も同じです（「with a mainframe dialect or the P64 directive, 8 bytes」、Visual COBOL と Enterprise Developer 8.0 から 11.0 の HRLHLHCLANU945）。`NOP64` は 4 バイトと `RTNCODE-SIZE"4"` に戻します。
@@ -135,7 +135,7 @@
     - レベル 11 から 17 では、`INTLEVEL"4"` 以上で `COMP`、`COMP-5`、`COMP-X` が 38 桁または 16 文字までになります。デフォルトの `"2"` では 18 桁または 8 文字までです（HRCDRHCDIR3T、HRLHLHCLANU943。テスト `micro_focus_intlevel_hrcdrhcdir3t_hrlhlhclanu943`）。
       - `"5"` は `"4"` と同じです。Server Express 4.0 SP2 から 5.1 の cyadir は新しい構文に `INTLEVEL"4"`「以上」を求め、`ARITHMETIC"TRUNC20"` は `"2"` を必要とするので 18 桁を超える項目は使えないとしています。
       - ページは `$SET` での指定を認めず（「$SET: No」）、そのときコンパイラがどうするかも述べていません。4 以上の値は数値の最大桁数を変えるので拒否します。`--directives` で指定してください。それより小さい値と `NOINTLEVEL` は、警告 `PRT003` を出して受け付けます（テスト `micro_focus_intlevel_not_in_set_hrcdrhcdir3t` と `intlevel_in_set_hrcdrhcdir3t`）。
-      - レベル 18 からはどの値も無視され、常に 38 桁までです。
+      - レベル 18 からはどの値も無視され、常に 38 桁までです。2.3 Update 2 まではページが `$SET` での指定を認めないままなので、そこでのどの値も警告 `PRT003` を出して受け付けます（テスト `micro_focus_intlevel_not_in_set_hrcdrhcdir3t` と `intlevel_in_set_hrcdrhcdir3t`）。
     - テスト：`crates/cobaltite-rules/src/options.rs` の `micro_focus_run_time_directives` と、下の `RTNCODE-SIZE"8"` のテスト。
   - `COBOL370` は `PROCEDURE-POINTER` と `PROGRAM-POINTER` を 8 バイトにし（「controls whether 4 or 8 bytes are allocated」、HRLHLHPDF40Q。Server Express 4.0 SP2 と Net Express 5.0 の lhclan、Enterprise Developer 2.1 の HRLHLHCLANU945）、`NOCOBOL370` が元に戻します。
   - 8.0 から 11.0 の HRLHLHCLANU945 は「mainframe dialect」がどれかを書いていません。メインフレームのコンパイラの `DIALECT` の値は、設定する他の指令のためにすべて拒否しており、どれかを受け付けるときにはまずこれを決める必要があります。
@@ -161,7 +161,7 @@
   - Java はインタープリターと同じく、`RETURN-CODE` の大きさが異なるプログラムの間の `CALL` や `INVOKE` を、実行したときに拒否します。実行されない呼び出しは実行を止めません。
   - システムが 8 バイトから何を受け取るか：[semantic-rules.md](../../execution/semantic-rules.md) の実行ステータスを参照。
   - テスト：`crates/cobaltite-interp/tests/micro_focus.rs` と `crates/cobaltite-java/tests/micro_focus.rs` の `return_code_of_eight_bytes_hrcdrhcdir5s`、後者の `return_codes_of_other_sizes_hrcdrhcdir5s`、`apps/cobaltite-cli/tests/compile` の `return-code-8-mf` と `return-code-8-area-4-mf`。
-- Micro Focus の `RTNCODE-TYPE"COMP5"`（Visual COBOL 11.0 の GUID-A34A0AD2）は、`RETURN-CODE` を `RTNCODE-SIZE` が示す大きさの `COMP-5` にします。そのため `RTNCODE-SIZE"2"` では、`TRUNC` があっても 2 バイトに入る値を保持します。`"COMP"` がデフォルトです。ページはネイティブ COBOL だけのものとしているので、Java は `"COMP5"` を拒否します。
+- Micro Focus の `RTNCODE-TYPE"COMP5"`（Visual COBOL 11.0 の GUID-A34A0AD2）は、`RETURN-CODE` を `RTNCODE-SIZE` が示す大きさの `COMP-5` にします。そのため `RTNCODE-SIZE"2"` では、`TRUNC` があっても 2 バイトに入る値を保持します。`"COMP"` がデフォルトです。`RETURN-CODE` を `BY REFERENCE` で受け取るプログラムにはそのバイトが見えます。`"COMP"` では最上位バイトが先頭、`"COMP5"` では機械の順です（[対処](../../using/directive-results.md#引数としての-return-code)）。ページはネイティブ COBOL だけのものとしているので、Java は `"COMP5"` を拒否します。
 - Micro Focus の `SORT-RETURN` は、`RETURN-CODE` の大きさにかかわらず `PIC S9(4) COMP` です。`TRUNC` では 4 桁を、`TRUNC` なしでは 2 バイトに入る値を保持します。インタプリタでもコンパイルしたプログラムでも同じで、Java は `SORT-RETURN` を拒否します。
   - 出典：Visual COBOL 3.0 から 11.0 と Enterprise Developer 2.1 から 11.0 の HRLHLHCLANU020、Net Express 3.0 から 4.0、Mainframe Express 2.5 SP1 と 3.0、Object COBOL 4.1 の lrclan。
   - このページの注 5（`XOPEN`、`RTNCODE-SIZE`、`RTNCODE-TYPE`）は `RETURN-CODE` だけのものです。
@@ -181,7 +181,8 @@
   - 調べ直しましたが、それ以上は見つかりませんでした：記録は [evidence.md](../../evidence/micro-focus.md#mf-noans85-iso2002) にあります。
 - Micro Focus の `RM`（HRCDRHCDIR5R）は `COMP-6"1"`、`DISPLAY"CRT"`、`SEQUENTIAL"LINE"`、`NOTRUNC`、`OLDINDEX`、`NOOPTIONAL-FILE`、`RETRYLOCK`、`ALIGN"2 FIXED"` を設定し、符号付きの数値項目の符号は末尾で分離します。
   - `RM"ANSI"` は同じものを設定しますが、`SEQUENTIAL"RECORD"` で、`DISPLAY"CRT"` は設定せず、符号は末尾で分離しません。`NORM` はそれ以前の符号に戻します。
-  - `SEQUENTIAL"LINE"` は、編成が順のファイル（明示の有無を問わない）を行順ファイルにします（HRCDRHCDIR5X）。
+  - `SEQUENTIAL"LINE"` は、編成が順のファイル（明示の有無を問わない）を行順ファイルにします（HRCDRHCDIR5X）。`ORGANIZATION RECORD SEQUENTIAL` はレコード順のままです。指令が効くのは "without the qualifier LINE or RECORD" のときだけだからです（Net Express 3.0 の fhdfed）。`SEQUENTIAL"ADVANCING"` でも同じです。
+  - `ORGANIZATION BINARY SEQUENTIAL` は、`RM"ANSI"` では行順（HRLHLHDRMF01U904）、`RM` と `SEQUENTIAL"LINE"` ではレコード順です（COBOL for UNIX 5.0 の compatibility-guide-102）。`SEQUENTIAL"ADVANCING"` では点 `UFI054` です。
   - `OLDINDEX` では指標と `USAGE INDEX` 項目は 2 バイトで、符号なしの 2 進の添え字で最大 65535 です。それより長い表の指標は拒否します（HRCDRHCDIR4P）。
   - `RETRYLOCK` では、`READ` がロックされたレコードを待ちます。[Micro Focus のレコードのロック](execution.md#micro-focus-のレコードのロック)を参照。
   - `RM` は、ロックの構文がない各ファイルに `LOCK MODE IS AUTOMATIC` を想定します。2 つのファイルが 1 つのパスを開くときに意味を持ちます。[Micro Focus の LOCK MODE と SHARING](execution.md#micro-focus-の-lock-mode-と-sharing)を参照。
@@ -212,14 +213,14 @@
     - この方言の後に指定した `IBMCOMP` や `NOIBMCOMP` はそれぞれの記憶形式を設定します。後に `MFSYNC` を指定すると、両者がどう組み合わさるかを書いたページがないので、`SYNC` 付きの項目は不確かです。
     - テスト：`micro_focus_dialect_rm_binary_sizes_sjz1742952238557`、`micro_focus_dialect_rm_sync_on_even_bytes_sjz1742952238557`、`dialect_rm_storage_sjz1742952238557`（run と Java）、`dialect_rm_sync_filler_is_the_point_udt050_sjz1742952238557`、`dialect_rm_sync_refused_sjz1742952238557`、`layout_of_dialect_rm_sjz1742952238557`（グラフ）、および `tests/compile` の `dialect-rm-storage-mf`（ネイティブ）。
   - テスト：`micro_focus_dialect_rm_by_version`（options.rs）、`dialect_rm_by_version_guid_ffb75d4d_sjz1742952238557`（cobaltite-interp）、`dialect_rm_refused_guid_ffb75d4d_sjz1742952238557`（cobaltite-java。翻訳の前に拒否します）。
-  - `FILETYPE"21"`（HRCDRHCDIR37）は 2.2 Update 2 から受け付けます（[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成)）。テスト：`filetype_sets_idxformat_hrcdrhcdir37_nip1742952235334`（options.rs）、`filetype_21_leaves_other_than_indexed_files_guid_8f9acee9_guid_d5474b13`、`filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37`、`file_status_with_filetype_21_refused_bkcgcgrmscs003_uxs1742952241456`、`filetype_in_a_program_hrcdrhcdir37`（cobaltite-interp）、`filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003`（cobaltite-java）、`filetype_21_refused_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003`、`filetype-21-mf`、`filetype-0-extfh-mf`（cobaltite-cli のコンパイル テスト）。
+  - `FILETYPE"21"`（HRCDRHCDIR37）は 2.2 Update 2 から受け付けます（[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成)）。テスト：`filetype_sets_idxformat_hrcdrhcdir37_nip1742952235334`（options.rs）、`filetype_21_leaves_other_than_indexed_files_guid_8f9acee9_guid_d5474b13`、`filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37`、`file_status_with_filetype_21_refused_bkcgcgrmscs003_uxs1742952241456`、`filetype_in_a_program_hrcdrhcdir37`（cobaltite-interp）、`filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003`（cobaltite-java）、`filetype_21_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003`、`filetype-21-mf`、`filetype-0-extfh-mf`（cobaltite-cli のコンパイル テスト）。
 - Visual COBOL 11.0 の指令のアルファベット順一覧（HRCDRHCDIR0W）の残り 111 の指令は、これまで理由なしに拒否していましたが、それぞれのページから扱いを決めました（options.rs のテスト `micro_focus_rest_of_the_list` がそれぞれを固定し、既定値は受け付けます）。
   - 実装したもの：`OLDNEXTSENTENCE`（HRCDRHCDIR4Q）で、それを設定した `$SET` より後の `NEXT SENTENCE` は `CONTINUE` と同じになり、`ALPHASTART"0"`（HRCDRHCDIR15）で `ALPHABET` 句の数は文字を 0 から数え、66 は `B` になります（255 までのどの数も受け付けます。[options.md](options.md) を参照）。`OLDBLANKLINE`（HRCDRHCDIR4O）で画面節の `BLANK LINE` は `ERASE EOL` のように項目の右だけを消します。
-  - 効果なしで受け付けるもの：ページが .NET または JVM COBOL 専用とする指令（`ILGEN` ほかの `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）の `NO` 形。`NO` なしは拒否します。ここのプログラムはそのようなコードにコンパイルされないためです。オブジェクトコード、中間コード、プログラムを Java から呼ぶクラスのための `FASTLINK`、`FIXOPT`、`INTLEVEL`（桁数は別で、上を参照）、`LOCALCOUNT`、`PROGID-INT-NAME`、`JAVA-CALLABLE`。どのみち拒否するものにだけ効く `SHARE-OUTDD`（複数のスレッドによる `OUTDD`）、`NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（各国語項目）、`DATA`（`AMODE`）。
-  - 理由を付けて拒否するもの：ページがソースに書くことを認めない `WB`、`WB2`、`WB3`、`LNKALIGN`。ファイルから指令を読む `USE`。`"EXTSM"` 以外の `CALLSORT`。`"0"` 以外の `DATACOMPRESS`、`KEYCOMPRESS`、値なしと `"2"` の `IDXFORMAT`（`"0"` と `"8"` 以外のその他の値は索引ファイルを開くところで拒否します。[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成) 参照）と、`IXNLSKEY`、`IXNUMKEY`、`LOCKTYPE"1"` と `"2"`、`FCDREG`。ここではファイルをその形やそのブロックとともに保たないためです。`ACTUAL-PARAMS`、`NCHAR"1"`、`JAPANESE"1"`、`OLDCOPY`。ここではソースをそのように読まないためです（`LIBRARIAN`、`PANVALET`、`DIRECTIVES-IN-COMMENTS` は受け付けます。上記参照）。数のない、または 255 を超える `SYMBSTART`（`"0"` は 2026-12-22 から、ほかの数は 受け付けます）。`CURRENT-DATE"DDMMYY"`。特殊レジスタ `CURRENT-DATE` をサポートしないためです。CICS のための `CALL-RECOVERY` と `DATA-CONTEXT`。そしてページの説明が足りないか、その動作をここで行わない `CMPR2`、`DE-EDIT"1"`、`"0"` と `"1024"` 以外の `DEFAULTCALLS`、`FASTCALL`、`INITCALL`、`INITIAL"2"`、`"ALL"` 以外の `LINKALIAS`、`"4"` を超える、またはアドレスが 8 バイトのときの `LITVAL-SIZE`、`NLS`、`NUMPROC`、`OLDREADINTO`、`PROTECT-LINKAGE`、`SIGN-FIXUP`（`RWHARDPAGE` は 受け付けます）。
+  - 効果なしで受け付けるもの：ページが .NET または JVM COBOL 専用とする指令（`ILGEN` ほかの `IL` 指令、`JVMGEN`、`JVMCLASSPATH`、`JVMDECIMAL`、`JVMTARGET`、`MANAGED-FNC-PARAM-BY`）の `NO` 形。`NO` なしは拒否します。ここのプログラムはそのようなコードにコンパイルされないためです。オブジェクトコード、中間コード、プログラムを Java から呼ぶクラスのための `FASTLINK`、`FIXOPT`、`INTLEVEL`（桁数は別で、上を参照）、`LOCALCOUNT`、`PROGID-INT-NAME`、`JAVA-CALLABLE`。複数のスレッドが `OUTDD` のファイルに書けるようにする `SHARE-OUTDD`（HRCDRHCDIR82）。ここではプログラムのスレッドは 1 つで、同時にそのファイルに書く別の実行は、この指令があってもなくても状態 9/065 になります。どのみち拒否するものにだけ効く `NLS-CURRENCY-LENGTH`（`NLS`）、`OLDSTRMIX`（各国語項目）、`DATA`（`AMODE`）。
+  - 理由を付けて拒否するもの：ページがソースに書くことを認めない `WB`、`WB2`、`WB3`、`LNKALIGN`。ファイルから指令を読む `USE`。`"EXTSM"` 以外の `CALLSORT`。`"0"` 以外の `DATACOMPRESS`、`KEYCOMPRESS`、値なしと `"2"` の `IDXFORMAT`（`"0"`、`"8"`、`"21"` 以外の値は索引ファイルを開くところで拒否します。[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成) 参照）と、`IXNLSKEY`、`IXNUMKEY`、`LOCKTYPE"1"` と `"2"`、`FCDREG`。ここではファイルをその形やそのブロックとともに保たないためです。`ACTUAL-PARAMS`、`NCHAR"1"`、`JAPANESE"1"`、`OLDCOPY`。ここではソースをそのように読まないためです（`LIBRARIAN`、`PANVALET`、`DIRECTIVES-IN-COMMENTS` は受け付けます。上記参照）。数のない、または 255 を超える `SYMBSTART`（`"0"` は 2026-12-22 から、ほかの数は 受け付けます）。`CURRENT-DATE"DDMMYY"`。特殊レジスタ `CURRENT-DATE` をサポートしないためです。CICS のための `CALL-RECOVERY` と `DATA-CONTEXT`。そしてページの説明が足りないか、その動作をここで行わない `CMPR2`、`DE-EDIT"1"`、`"0"` と `"1024"` 以外の `DEFAULTCALLS`、`FASTCALL`、`INITCALL`、`INITIAL"2"`、`"ALL"` 以外の `LINKALIAS`、`"4"` を超える、またはアドレスが 8 バイトのときの `LITVAL-SIZE`、`NLS`、`NUMPROC`、`OLDREADINTO`、`PROTECT-LINKAGE`、`SIGN-FIXUP`（`RWHARDPAGE` は 受け付けます）。
 - `HOSTARITHMETIC` はどこでも、`NATIVE-FLOATING-POINT` は最初のプログラムの前で受け付けます。
   - `HOSTARITHMETIC`（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR8C。Server Express 4.0 SP2 の cyadir も同じ文）は規則 `run.size-error-decimal = "host-arithmetic"` を設定します。`ON SIZE ERROR` がないとき、`DISPLAY` や `COMP-3` のターゲットに大きすぎる結果は上位の桁を失い、あるときはターゲットは変わりません。
-  - ページが除く場合（浮動小数点のソース、`**` や関数、31 桁を超えるもの）と数字編集のターゲットは、指令がないときと同じく未定義です：そのようなサイズエラーでプログラムは終わります（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)）。Micro Focus の `COMP-6` 項目は引き続き拒否します。
+  - ページが除く場合（浮動小数点のソース、`**` や関数、31 桁を超えるもの）と数字編集のターゲットは、指令がないときと同じく未定義です：そのようなサイズエラーでプログラムは終わります（[semantic-rules.md](../../execution/semantic-rules.md#micro-focus)）。`COMP-6` 項目は、`ADDRSV"COMP-6"` があれば `COMP-3` と同じです。
   - ページはどこにある `$SET` でもプログラム全体に効くとします：ここではソース全体に効き、最後のものが有効です。
   - `NATIVE-FLOATING-POINT`（HRCDRHCDIRBD）は、`MAINFRAME_FLOATING_POINT` やチューナー `mainframe_floating_point` が何であれ `COMP-1` と `COMP-2` を IEEE にします（HCOMCMFLTPS002、HCOMCMFLTPS007）。ここでの形式は IEEE だけなので、変わるのは、実行のすべてのプログラムがこれを持つとき、それらが 16 進数形式を求めても実行が始まることだけです（下記の実行時の構成を参照）。
   - その「$SET: Initial」により、最初のプログラムより前に限られます。それより後の `$SET` は拒否します。
@@ -229,7 +230,7 @@
   - レベル 12 まで：実装したもの：`EXTINDEX`（Object COBOL 4.1 の 0107）で `EXTERNAL` レコードの表の指標名も `EXTERNAL` になり、それを持つすべてのプログラムで同じになります（Java は拒否します。そこでは指標はそのプログラムのフィールドだからです）。`TRUNCALLNAME`（Server Express 4.0 SP2 の 0172a）は、後の `TRUNCCALLNAME` と同じく `CALL` が呼ぶ名前を切り詰めます。`FLAGCD` は上で述べました。
   - 効果なしで受け付けるもの：リスト、ビルドとデバッグのためのファイル、16 ビット機のために生成するコードのための指令（`64KPARA`、`64KSECT`、`ASMLIST`、`ASSUME`、`BROWSE`、`CHECKSTACK`、`CHIP`、`DATALIT`、`DEFFILE`、`DEFFILETYPE`、`DLL`、`FAULTFIND`、`FIXING`、`FLAG-CHIP`、`GNTANLZ`、`GNTLEVEL`、`INCLUDE-FILLER`、`KEEP-INT`、`LINKLIB`、`MASM`、`MFSCCS`、`MODEL`、`OPTSIZE`、`OPTSPEED`、`PARAS`、`PROTMODE`、`PUBLICENTRY`、`REALOVL`、`REGPARM`、`SEGCROSS`、`SEGSIZE`、`SHOWSHUFFLE`、`SMALLDD`、`SOURCE-EXT`、`TABLESEGCROSS`、`TARGET`、`TRICKLECHECK`、そして中間コードはもともとこれがあるように比較するので `SIGNCOMPARE`）。ここではもともと認めるものを認める `NESTCALL`、`NESTLOCALSTORAGE`、`MF-OO`（その予約語はそのレベルの文法にあります）、`LINKCOUNT`（Object COBOL 4.1 の 0154、連絡節の項目と `EXTERNAL` 項目の最大数）。そして次に挙げるものの既定値。Personal COBOL for Windows 1.1 のクラスライブラリのソースにある 18 の `$SET` 行（`MFOO`、`LINKCOUNT(n)`、`NOSMALLDD`、`LOCALCOUNT(n)`）は、`--dialect MF:OC-4.1` または 12 以下のどのレベルでもこのように受け付け、最後のレベルでは `LOCALCOUNT` 以外を拒否します（テスト `personal_cobol_class_library_directives`）。
   - ソースの外からだけ受け付けるもの：ツール用で、項目が `$SET` に書くことを認めない `ANALYZE`、`EANIM`、`EDITOR`、`GANIM`、`LOGICOPT`、`RNIM`、`STRUCT`、`XNIM`（`$SET` では拒否）。
-  - 理由を付けて拒否するもの：CICS の BLL セルの扱いを変える `CICS-CPY`、`CICSOPT`、`CICSOPTIMIZE`。有効でない符号が何になるかを述べない `BADSIGNS` と `HOSTSIGNS`。名前を挙げたプログラムをどう呼ぶかを述べない `CALLADIS`、`CALLMAP`、`CALLMCS`。`POINTER` を再定義する項目を機械のアドレスのバイトに結び付ける `CONVERTPTR` と `RDEFPTR`。内部用だけの `ENSUITE` と `OLDFILEIO`。`IS INITIAL` と `CANCEL` が初期値を設定し直さなくなる `EXPANDDATA` と、`CANCEL` がいつそうしないかを述べない `OBJLITE`。どの動作を変えるかを述べない `ISO2000`（Server Express 2.2 SP1）。各添え字を文のどの転記の後で評価するかを述べない `OLDSTRSUB`。`INDD` と同じ理由の `SYSIN`。そして追加する構文を述べない `EARLY-RELEASE`。
+  - 理由を付けて拒否するもの：CICS の BLL セルの扱いを変える `CICS-CPY`、`CICSOPT`、`CICSOPTIMIZE`。有効でない符号が何になるかを述べない `BADSIGNS` と `HOSTSIGNS`。名前を挙げたプログラムをどう呼ぶかを述べない `CALLADIS`、`CALLMAP`、`CALLMCS`。`POINTER` を再定義する項目を機械のアドレスのバイトに結び付ける `CONVERTPTR` と `RDEFPTR`。内部用だけの `ENSUITE` と `OLDFILEIO`。`IS INITIAL` と `CANCEL` が初期値を設定し直さなくなる `EXPANDDATA` と、`CANCEL` がいつそうしないかを述べない `OBJLITE`。どの動作を変えるかを述べない `ISO2000`（Server Express 2.2 SP1）。各添え字を文のどの転記の後で評価するかを述べない `OLDSTRSUB`。ファイルの終わりで `ACCEPT` が何をするかと、どの `DISPLAY` も終えなかった行がどうなるかを述べない `SYSIN`（`UDI026`。[`INDD`](#indd-のファイルからの-accept) と [`OUTDD`](#outdd-のファイルへの-display) は、この 2 点を除いて実行します）。そして追加する構文を述べない `EARLY-RELEASE`。
 - Micro Focus の `ZEROLENGTHFALSE`（HRCDRHCDIR7G）：長さ 0 の二つの集団の間の比較、および長さ 0 の項目と表意定数の間の比較は、関係の種類を問わずすべて偽になります。長さ 0 の集団の字類条件は、この指令があってもなくても拒否します（[UDT060](../../unspecified-behaviour.md#登録済みの点)）。
 - Micro Focus の `ADV` は "has no effect unless FILETYPE"11" is set" です（Visual COBOL 8.0 と 11.0 の HRCDRHCDIR7J；Object
   COBOL 4.1、Server Express 1.0 と 2.0 の cyadir）。`FILETYPE"11"` は拒否するので、効果のないものとして受け付けます。
@@ -246,15 +247,55 @@
   - 5.0 からは、ブール項目の後のそのようなテーブル（HRCDRHCDIR4N。4.0 までのページにこの注はありません）
   - 2.1 より前のバージョンには、`ODOSLIDE` とブール項目について述べたページがありません。最初の二つの規則は、そこでも成り立つものとして扱います。
 - Micro Focus の `STICKY-PERFORM`（HRCDRHCDIR6T）：`PERFORM-TYPE"OSVS"` またはそれに類するもの、あるいは `"RM"` では、`EXIT PROGRAM` と `GOBACK` がバケットをクリアしないので、プログラムが戻っていなかったものは次の呼び出しでも残ります。`CANCEL` はそれをクリアします。`PERFORM-TYPE"MF"` では効果がありません。
-- Micro Focus の `STICKY-LINKAGE`（HRCDRHCDIR6S）：指定しないときは、呼び出しのたびに、連絡節のうちパラメーターでないレコードのリンクを解除するので、`SET ADDRESS` で与えたアドレスは次の呼び出しではなくなります。`STICKY-LINKAGE"1"` は呼び出された入口点のパラメーターのリンクだけを解除し、ほかはアドレスを保ちます。`USING` 付きの `ENTRY` は拒否するので、それは見出しのパラメーターです。呼び出しが渡さないパラメーターのリンクも解除しない `STICKY-LINKAGE"2"` は、初期状態のとき以外はすべてのリンクを保ちます（「実行時の指令、第 2 弾」を参照）。Java は、呼び出されるプログラムの中でリンクを解除されるレコードを拒否します。
+- Micro Focus の `STICKY-LINKAGE`（HRCDRHCDIR6S）：指定しないときは、呼び出しのたびに、連絡節のうちパラメーターでないレコードのリンクを解除するので、`SET ADDRESS` で与えたアドレスは次の呼び出しではなくなります。`STICKY-LINKAGE"1"` は呼び出された入口点のパラメーターのリンクだけを解除し、ほかはアドレスを保ちます。`USING` のない `ENTRY` の呼び出しでは、見出しのパラメーターのリンクが残ります。前の呼び出しがそれを `BY CONTENT` で渡していた場合、`run` は `CALL` で拒否し、コンパイルしたプログラムと Java は、写しがそのプログラムに届く可能性があれば実行の前に拒否します。`USING` 付きの `ENTRY` は拒否します。呼び出しが渡さないパラメーターのリンクも解除しない `STICKY-LINKAGE"2"` は、初期状態のとき以外はすべてのリンクを保ちます（「実行時の指令、第 2 弾」を参照）。Java は、呼び出されるプログラムの中でリンクを解除されるレコードを拒否します。
 - Micro Focus の `BYTE-MODE-MOVE`（HRCDRHCDIR8G）：英数字項目または集団から、その中で、その先頭より後ろから始まる項目への `MOVE` は、1 バイトずつ転記するので、転記したものがまた転記されます：`MOVE X(1:5) TO X(2:5)` は `X` 全体をその最初の文字にします。指定しないとき（デフォルト）は、一度に複数のバイトを転記し、その数はシステムによるので、そのような `MOVE` はプログラムを止めます。右寄せの項目へのものと、そのような受け取り側の後にさらに受け取り側があるものも止めます。それらが送り出し側の元の内容を受け取るのか、そのときの内容を受け取るのか分からないからです。ほかの方言は、転記する前に送り出し側を取っておきます。Java は、項目が重なり得るそのような転記を拒否します。
 - Micro Focus の `NODYNAM`（HRCDRHCDIR8O）：`CANCEL` は、リテラルで呼び出されたプログラムにも項目で呼び出されたプログラムにも、何もしません。
 - Micro Focus の `MAPNAME`（HRCDRHCDIR8X）：一番外側のプログラムの名前と、リテラルによる `CALL` の名前を 8 文字に切り詰め、先頭の数字を英字にし（`0` は `J`、`1` から `9` は `A` から `I`）、各ハイフンを `0` にします。ほかのプログラムの中にあるプログラムの名前は変えないので、名前がこれで変わり、しかもそのようなプログラムの名前である `CALL` は拒否します。名前がこれで変わる `CANCEL` と `SET ... TO ENTRY`（そのページは何も述べていません）、およびこれで同じ名前になる一番外側のプログラム 2 つも拒否します。一番外側のプログラムにだけある `ENTRY` の名前も変えます。このページはネイティブ COBOL でのみサポートとしているので、`cobaltite java` は拒否します。
 - Micro Focus の `HOSTCONTZERO`（HRCDRHCDIRCT）：`RECORD CONTAINS 0` では、レコードの長さは Enterprise Server のカタログから取られるので、これを指定するとそのようなファイルは拒否します。
-- Micro Focus の `RDW`（HRCDRHCDIR95）：ファイルのレコード領域の前の 4 バイトに、`READ` で得たレコードの長さが入ります。ここではそれを保ちません：そこに届く添え字（0 以下）は、範囲外のどの添え字とも同じくプログラムを終わらせ、これを指定するとポインターを上下に動かせません。ポインターがそこを指すことがあり得るからです。
+- Micro Focus の `RDW`（HRCDRHCDIR95）：ファイルのレコード領域の前の 4 バイトに、`READ` で得たレコードの長さが入ります。数値として先頭の 2 バイトに入ります。レコードの先頭にある表の添え字 0 がそこに届きます。ページの例のとおりです。これがあるのは、レコード長が可変で `EXTERNAL` でない順ファイルです。ほかのファイルではそのような添え字を拒否します。これを指定するとポインターを上下に動かせません。ポインターはこれらのバイトに届かないからです。Java はまだです。
+- Micro Focus の `COMP-6`（HRCDRHCDIR21）。`ADDRSV"COMP-6"` か方言が予約する語です：
+
+  | 値 | `S` のない項目 | `S` のある項目 |
+  | --- | --- | --- |
+  | `"2"`、既定 | 1 バイトに 2 桁、符号なし：`PIC 99 VALUE 87` は `x"87"` | `COMP-3` と同じ：`PIC S99 VALUE 87` は `x"087C"` |
+  | `"3"`、`DIALECT"ACU"` と `"RM"` も設定する | `"2"` と同じ | この形式には符号がないので拒否 |
+  | `"1"`、2 進 | `COMP` と同じ（Enterprise Developer 2.1 の HRLHLHDRMF01U909） | `COMP` と同じ |
+
+  `"1"` では、10 桁までの項目は RM/COBOL と同じく 2 桁に 1 バイトです：`PIC 9(7)` の 1 は `x"00000001"` です。11 桁からは `COMP` が 1 バイト少なく、項目の前に空のバイトが 1 つ付きます。それは集団項目には含まれ、その項目だけの再定義には含まれません（HP MPE/iX 5.0 の COBOL for UNIX、compatibility-guide-32）。そのため `C REDEFINES B PIC 9(11) COMP-6` は `B` のバイトを使い、`B` の集団項目を再定義する集団項目には空のバイトも付きます。このバイトは、プログラムの記憶域では初めからゼロです。ファイルのレコードと `EXTERNAL` 項目では、そこにある内容のままです。ページにないものは拒否します：
+
+  - そのような項目に `OCCURS` があるか、ファイルのレコードであるとき
+  - そのような項目がほかの種類の項目を再定義するとき、およびそれで始まる集団項目がそのような項目だけを再定義するとき
+  - 18 桁を超えるとき
+
+- Micro Focus の `NOBOUND`（HRCDRHCDIR1H、`NOCHECK` とメインフレーム方言も設定します）と `BOUNDOPT`（HRCDRHCDIR1I）：[表の外の添え字はどうなるか](../../using/table-bounds.md)。`BOUND`、`CHECK`、`SSRANGE` は `BOUND` を設定します。
+- ページがどこに置いてもよいとしている Micro Focus の指令は、その `$SET` から効きます。プログラムの中でも同じです：
+
+  | 指令 | 効く対象 |
+  | --- | --- |
+  | `APOST`、`QUOTE`（HRCDRHCDIR19、HRCDRHCDIR5E） | 後の文とデータ記述の `QUOTE`。レベル 78 の定数は、定義した所の値を保つ |
+  | `FP-ROUNDING`（HRCDRHCDIR8R）、`ZEROLENGTHFALSE`（HRCDRHCDIR7G） | 後の文 |
+  | `IGNOREEXEC`（GUID-BD48A3B0） | 後の `EXEC` 文 |
+  | `ASSIGN`（HRCDRHCDIR1D）、`FDCLEAR`（HRCDRHCDIR35） | 後の `SELECT` 句 |
+  | `FILETYPE`（HRCDRHCDIR37）、`IDXFORMAT`（HRCDRHCDIR3N） | 後の `SELECT` 句。索引ファイルの `OPEN` が `SELECT` と違う形式になるときは拒否し、`SELECT` の後に `FILETYPE"21"` があるときの `FILE STATUS` も拒否する。どちらが効くかを述べるページがないため |
+  | `RESTRICT-GOTO`（GUID-52D8FC04）、`EXITPROGRAM`（GUID-4C982429）、`OLDNEXTSENTENCE`（HRCDRHCDIR4Q）、`IOCONV`（HRCDRHCDIR3U）、`INTDATE`（HRCDRHCDIR3S）、`DECLARE`（GUID-7A717371）、`DISPLAY`（GUID-4A9B6F3D） | 後の文 |
+  | `BWZSTAR`（HRCDRHCDIR1L） | 後の `PICTURE` |
+  | `QUAL`（HRCDRHCDIR5B）、`QUALPROC`（HRCDRHCDIR5C） | 後の文とデータ記述の中の名前 |
+  | `HOST-NUMMOVE`（HRCDRHCDIR8U）、`HOST-NUMCOMPARE`（HRCDRHCDIR8T） | 後の文で転記または比較される数字 |
+  | `DBCSSOSI`（HRCDRHCDIR8M） | 後のリテラル |
+  | `AREACHECK`（HRCDRHCDIR8F） | 後の段落名とセクション |
+  | `OLDBLANKLINE`（HRCDRHCDIR4O） | 後の文と画面項目 |
+  | `PRESERVECASE`（HRCDRHCDIRC9） | 後のデータ名。`XML GENERATE` と `PROPERTY` で使う |
+  | `LITVAL-SIZE`（HRCDRHCDIR47）、`PROTOTYPE`（HRCDRHCDIR7K）、`DEFAULTCALLS`（HRCDRHCDIR2M） | 後の `CALL`。`DEFAULTCALLS` は `PROCEDURE DIVISION` の見出しにも効く |
+  | `RDW`（HRCDRHCDIR95） | 後の `FD` 記述 |
+  | `KEYCHECK`（HRCDRHCDIR3Z） | 後の `SELECT` 句。ファイルを開く文の設定がその `SELECT` と違うときは拒否する。どちらが効くかを述べるページがないため |
+  | `RETRYLOCK`（HRCDRHCDIR5P） | 後の `READ` 文。一つのファイルにこれがある `READ` とない `READ` があるときは拒否する：まだ対応していない |
+  | `SWITCH-TYPE`（HRCDRHCDIR6V）、`REMAINDER`（HRCDRHCDIR96） | 最初の文より前にあれば、プログラム全体。後にあれば拒否する：まだ対応していない |
+
+  `CASE`（HRCDRHCDIR1R）、`FLAG`（HRCDRHCDIR39）、`FLAGAS`（HRCDRHCDIR3A）、`SAA`（HRCDRHCDIR97）、`OOCTRL`（HRCDRHCDIR4U）、`P64`（HRCDRHCDIR92）もどこにでも書けますが、プログラムの中では拒否します。ここではどれもプログラム全体またはソース全体で一つの値なので、まだ対応していません。
+
 - Micro Focus の `EXITPROGRAM"GOBACK"`（GUID-4C982429）：`EXIT PROGRAM` は `GOBACK` と同じになり、`GOBACK` は呼び出されたプログラムでは `EXIT PROGRAM` と同じなので（HRLHLHPDF908）、違うのはメインプログラムだけです。そこでは次の文に進まず、実行を終えます（`RETURNING` があっても同じ。`run`、コンパイルしたプログラム、Java のいずれでも同じ）。`RM` では、呼び出されたプログラムはこれまでどおりファイルを閉じます。
 - Micro Focus の `RESTRICT-GOTO`（GUID-52D8FC04）：自分のいるセクションの外の段落やセクションへの `GO TO` はエラーです。
-- Micro Focus の `INIT-BY-TYPE`（GUID-FC6FFD2F）：作業場所節の項目のうち、`VALUE` がなく、`EXTERNAL` でもなく、`REDEFINES` の下にもないものは、型に応じた値を持ちます。英字・英数字・編集項目は空白、数字編集項目は `OSVS`（`DIALECT"OSVS"` が設定する）ではゼロ、数字項目はゼロ、ポインターとオブジェクト参照は null、その表の指標名は 1 です。これがあるとき、`VALUE` のない `USAGE INDEX` 項目は拒否します。ページ（"index items are initialized to the value 1"、Visual COBOL 2.3 と 4.0 も同じ）は、それらを指すのかを述べていないからです。
+- Micro Focus の `INIT-BY-TYPE`（GUID-FC6FFD2F）：作業場所節の項目のうち、`VALUE` がなく、`EXTERNAL` でもなく、`REDEFINES` の下にもないものは、型に応じた値を持ちます。英字・英数字・編集項目は空白、数字編集項目は `OSVS`（`DIALECT"OSVS"` が設定する）ではゼロ、数字項目はゼロ、ポインターとオブジェクト参照は null、その表の指標名は 1 で、`DEFAULTBYTE` の値にはよりません。これがあるとき、`VALUE` のない `USAGE INDEX` 項目は拒否します。ページ（"index items are initialized to the value 1"、Visual COBOL 2.3 と 4.0 も同じ）は、それらを指すのかを述べていないからです。
 - Micro Focus の `RM-FILE-ERRORS"1"`（GUID-E8684D0C）：ファイル状態の 1 桁目が 2 より大きいとき、ファイルに `FILE STATUS` があっても実行を終えます。ただし、そのために宣言手続きが実行される場合は除きます。`"2"` は無効キー（状態 `2x`）でもそうします。ただし、文に `INVALID KEY` 指定があれば除きます。どちらでもファイルの終わりはエラーではありません。`EXTERNAL` のファイルはこれが一致しなければなりません。既定の `NORM-FILE-ERRORS` で元に戻ります。数のない `RM-FILE-ERRORS` は、そのとき何をするかをページが述べていないため拒否します。
 - Micro Focus の `SIGNDISCARD`（GUID-FC4EC52A、Visual COBOL 8.0 も同じ。ウェブにもそれ以上の記述なし）：`USAGE DISPLAY` の符号付き数字項目を集団項目に `MOVE` するとき、集団を英数字項目として扱います。そのため数字は符号なしで左詰めになり、空白で埋められます。小数部のある数は英数字項目と同じく拒否します。これがないときはバイトを符号ごとそのまま転記します。
 - Micro Focus の `COMMAND-LINE-LINKAGE`（GUID-5C6BEF2F。実行時チューナー `command_line_linkage`、HRRTRHRTCF05 より指令が優先）：実行の最初のプログラムは、コマンド ラインを唯一のパラメーターとして受け取ります。そこの例と同じです。
@@ -330,17 +371,18 @@
   - Java が知っているのは、一緒に変換したプログラムだけです。別に変換した、この指令のあるプログラムは、呼び出されたときに、そのプログラムの最初の文の前で拒否します。それより前のプログラムがしたことは残ります。
   - 既定の `NOCOBFSTATCONV` でコンパイルしたプログラムは、変数が何であっても実行します。ただし、同じ実行の別のプログラムにこの指令があるときを除きます。
   - テスト：options.rs の `file_status_conversion_hrcdrhcdir1w`、cobaltite-interp と cobaltite-java の `file_status_conversion_hrcdrhcdir1w_bkfhfhfstas007`、cobaltite-java の `file_status_conversion_without_main_hrcdrhcdir1w`、two_runs.rs の `converted_statuses_of_the_guide_hrcdrhcdir1w_hrflrhexfh0v`、コンパイル テストの `cobfstatconv-mf`、`cobfstatconv-variable-mf`、`cobfstatconv-described-mf`、`cobfstatconv-set-mf`、`extfh-convertstatus-mf`。
-- <a id="hostfd"></a>Micro Focus の `HOSTFD`（HRCDRHCDIR8S）を受け付けます。ファイルのレコード領域はファイルを開いている間だけ存在し、EXTERNAL ファイル、SORT ファイル、SAME RECORD AREA のファイルには影響しません。どのページも述べていないところはそれぞれ点で、既定では拒否します。`unguaranteed` では `HOSTFD` がないときと同じように領域を使います（[対処](../../using/input/README.md#record-areas-of-files-while-open-micro-focus)）。
+- <a id="hostfd"></a>Micro Focus の `HOSTFD`（HRCDRHCDIR8S）を受け付けます。ファイルのレコード領域はファイルを開いている間だけ存在し、EXTERNAL ファイル、SORT ファイル、SAME RECORD AREA のファイルには影響しません。どのページも述べていない、または未定義としているところはそれぞれ点で、既定では拒否します。`unguaranteed` では `HOSTFD` がないときと同じように領域を使います（[対処](../../using/input/README.md#record-areas-of-files-while-open-micro-focus)）。
 
   | 点 | どのページも述べていないこと | 行うこと |
   | --- | --- | --- |
   | `UFI039` | ファイルが開いていないときにレコード領域の項目を使うこと：`OPEN` の前または `CLOSE` の後のアクセスは COBRT203 または COBRT114 が「発生することがある」（HRERRHRERR2B、4D）。これらは存在しないレコード領域を考えられる原因の一つとして挙げるだけです | 文のところで拒否します。`unguaranteed` では領域を使います。閉じたファイルの `READ`、`WRITE` などは状態 47、48、49 のままです |
   | `UFI040` | 成功した `OPEN` 以来何も書き込んでいないレコード領域のバイトを使うこと：`OPEN` の後に領域に何があるかを述べたページはありません | 文のところで拒否します。`unguaranteed` ではそのままのバイトを使います。`INITIALIZE` は `FILLER` を埋めません |
+  | `UFI041` | `READ` が読んだレコードがレコード領域より短いとき、その後ろのバイトを使うこと：`READ` の説明は未定義としています（Enterprise Developer 2.1 の HRLHLHPDFB02） | 文のところで拒否します。`unguaranteed` ではそこは空白です |
 
-  - 記録をたどらない形でレコード領域に届く文は、2 つの点がどちらも `unguaranteed` でない限り、何も実行する前に拒否します：その中の項目への `ADDRESS OF`、その中の項目への `UNSTRING`、その中の項目を BY REFERENCE で渡す `CALL`、その中の項目を使う画面、EXEC CICS、EXEC DLI、INVOKE、XML または JSON の文、その中の項目を使う入れ子のプログラムからの外側のプログラムの GLOBAL ファイル、その中にある SELECT と FD 句が名指す項目（FILE STATUS、RELATIVE KEY、RECORD DEPENDING ON、LINAGE、ASSIGN が名指す項目）、その中の DECLARE CURSOR のホスト変数。
-  - Micro Focus には測定できる出所がないため、`measured` はどちらの点も拒否します。
-  - テスト：options.rs の `record_areas_while_open_hrcdrhcdir8s`、cobaltite-interp と cobaltite-java の `area_outside_open_is_ufi039_hrcdrhcdir8s`、`area_after_open_is_ufi040_hrcdrhcdir8s`、`external_and_same_record_area_are_not_affected_hrcdrhcdir8s`、`statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`、`initialize_leaves_filler_undefined_hrcdrhcdir8s`、`hostfd_refuses_what_is_not_followed_hrcdrhcdir8s`、コンパイル テストの `hostfd-ufi039-mf`、`hostfd-ufi040-mf`、`hostfd-unguaranteed-mf`、`hostfd-status-mf`。
-- Micro Focus の `INDD` と `OUTDD`（HRCDRHCDIR3O、4Z。Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir）は、`ACCEPT` と `DISPLAY` にファイルを読み書きさせます。指令は受け付け、[そのファイルを使うことになる文を拒否します](#実行できるメインフレームの方言)（`UDI030`）。ファイルをいつ開いて閉じるのか、レコードに収まらないものやファイルの終わりでどうなるのかを、どの版も述べていないからです。
+  - 記録をたどらない形でレコード領域に届く文は、3 つの点がすべて `unguaranteed` でない限り、何も実行する前に拒否します：その中の項目への `ADDRESS OF`、その中の項目への `UNSTRING`、その中の項目を BY REFERENCE で渡す `CALL`、その中の項目を使う画面、EXEC CICS、EXEC DLI、INVOKE、XML または JSON の文、その中の項目を使う入れ子のプログラムからの外側のプログラムの GLOBAL ファイル、その中にある SELECT と FD 句が名指す項目（FILE STATUS、RELATIVE KEY、RECORD DEPENDING ON、LINAGE、ASSIGN が名指す項目）、その中の DECLARE CURSOR のホスト変数。
+  - Micro Focus には測定できる出所がないため、`measured` はこれらの点を拒否します。
+  - テスト：options.rs の `record_areas_while_open_hrcdrhcdir8s`、cobaltite-interp と cobaltite-java の `area_outside_open_is_ufi039_hrcdrhcdir8s`、`area_after_open_is_ufi040_hrcdrhcdir8s`、`external_and_same_record_area_are_not_affected_hrcdrhcdir8s`、`statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`、`initialize_leaves_filler_undefined_hrcdrhcdir8s`、`rest_after_a_shorter_record_is_ufi041_hrlhlhpdfb02_hrlhlhpdfb03`、`hostfd_refuses_what_is_not_followed_hrcdrhcdir8s`、コンパイル テストの `hostfd-ufi039-mf`、`hostfd-ufi040-mf`、`hostfd-ufi041-mf`、`hostfd-ufi041-unguaranteed-mf`、`hostfd-unguaranteed-mf`、`hostfd-status-mf`。
+- Micro Focus の `INDD` と `OUTDD`（HRCDRHCDIR3O、4Z。Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir）は、`ACCEPT` と `DISPLAY` にファイルを読み書きさせます。[`ACCEPT` はそのファイルを読みます](#indd-のファイルからの-accept)。[`DISPLAY` はそのファイルに](#outdd-のファイルへの-display)テキスト行を書きます。`R` のレコードは、その並びをどの版も述べていないので拒否します（`UDI030`）。
 - Micro Focus の `ARITHMETIC"VSC2"`、`"ENTCOBOL"`、`"OS390"`（日本語版 Visual COBOL 8.0 の HRCDRHCDIR1A、英語版 Enterprise Developer 2.1 の HRLHLPDF603S005（以下で引用）と日本語版 Visual COBOL 8.0 の同じページ）：メインフレームの中間結果です。`"VSC2"` では Enterprise COBOL の `ARITH(COMPAT)`、つまり「the same results as COBOL/370 1.1, thru COBOL for OS/390 & VM 2.1」（その 6.4 の移行ガイドの表 24）、ほかの 2 つでは `ARITH(EXTEND)` と同じ 31 桁のものです。小数点の前か後が 18 桁を超える中間結果と浮動小数点の中間結果は、Micro Focus がメインフレームのように切り捨てなくなるので、これらの指令ではそのような式を拒否します。
 - Micro Focus の `ARITHMETIC"OSVS"`：OS/VS COBOL の中間結果です（`run.arithmetic = "os-vs"`）。Enterprise Developer 2.1 の HRLHLPDF603S005 は、規則は「are documented in appendices of the IBM VS COBOL for OS/VS manual」と述べています。IBM VS COBOL for OS/VS Release 2.4、GC26-3857-3（1983）の付録 D「Intermediate Results」、419 から 421 ページです。付録が述べていないことは拒否します。cobaltite-interp の `micro_focus.rs` のテスト `os_vs_arithmetic` が以下の各点を固定しています。
   - 小数点の前の桁数：中間結果が取りうる最大値の桁数です。データ項目はその PICTURE の値（9V99 なら 9.99）、リテラルはそれ自身の値、除数は 0 でない最小の値で数えます（420 ページ）。そのため `L PIC 9(18)` で `L * 1` は 18 桁で、VS COBOL II では 19 桁になります。
@@ -358,7 +400,7 @@
   - Object COBOL 4.1 と Server Express 1.0 から 2.2 SP1 の cyadir は「Truncate according to the rules of OS/VS COBOL」とだけ述べています。
   - HRLHLPDF603S005 が挙げるもう 1 冊、COBOL for OS/390 & VM 2.2 Programming Guide（SC26-9049-05、付録 A、559 から 567 ページ）は COBOL/370 以降の規則、つまり `"VSC2"`、`"ENTCOBOL"`、`"OS390"` の規則を示しており、OS/VS COBOL については何も述べていません。
 - Micro Focus の `NOSEG`（HRCDRHCDIR5V）：すべてのセグメント番号を 0 とみなすので、独立セグメントはなく、セグメント内の `ALTER` は変えたままになります（`run.independent-segments = "as-left"`）。
-- Micro Focus の `TRACE`（HRCDRHCDIR71）：`NOTRACE`（デフォルト）では `READY TRACE` と `RESET TRACE` は何もしません。`TRACE` では拒否します。段落と節の名前をどう表示するかをページが述べていないからです。
+- Micro Focus の `TRACE`（HRCDRHCDIR71）：`NOTRACE`（デフォルト）では `READY TRACE` と `RESET TRACE` は何もしません。`TRACE` では拒否します。段落と節の名前をどう表示するかをページが述べていないからです。終止符とともに単独の行にあるときも文で、終止符は前の `IF` を終わらせます（HRLHLHDEBU08、HRLHLHDEBU09）。注記である `ENTER` の終止符も同じです（HRLHLHPDF901）。[ガイド](../../using/directives.md#単独の行にある-ready-tracereset-traceenter)を参照してください。
 - Micro Focus の `REPORT-LINE"n"`（HRCDRHCDIR5M）：報告書の 1 行は `n` 文字まで、デフォルトは 256 です。それより長い行は拒否します。どうなるかを述べるマニュアルがないからです。`PAGE LIMIT` のない報告書で報告書見出しに `NEXT PAGE` があるものは、Micro Focus では拒否します。ページをその限度まで空行で埋めるからです。
 - Micro Focus の `RECMODE"OSVS"`、`"VSC21"`、`"VSC22"`（Visual COBOL 8.0 の HRCDRHCDIR5H）：ファイルのレコードが固定長になるのは、すべてのレコードが同じ長さで記述されている場合だけです。`RECORD CONTAINS n` は、`RECMODE"COBOL370"` などのように固定長にはしません（`run.files.record-contains = "by-records"`）。`RECMODE"RMCOBOL"` も同じで、さらに `RECORD CONTAINS` の範囲は、すべてのレコードが同じ長さで記述されていてもレコードを可変にします（`"by-records-or-range"`）。`RECMODE"V"` では、`RECORDING MODE F` で固定にしない限り、すべての順編成ファイルのレコードは可変で、長さがファイルに入ります（`"variable"`）。
 - 変えるものを文法が持っているので、効果なしとして受け付けるもの：`OSVS`、`DOSVS`、`MVS`、`OS390`、`ENTCOBOL`、`COBOL370"n"` はそれらのコンパイラの語を予約し、そのページはデフォルトの `DBSPACE` と `DBCS"3"` のほかに何も挙げていません（HRCDRHCDIR4Y、8N、8Y、91、9D、8L）。ただし `COBOL370` は、さらに `PROCEDURE-POINTER` の項目を 8 バイトにします（上の Micro Focus のアドレスを参照）。`VSC2"n"` は VS COBOL II の語を予約し、`"1"` と `"2"` ではそのリリース 1.0 と 2.0 にない構文を取り除きます（HRCDRHCDIR76）。`DBCS"n"` と `DBCSSOSI`（HRCDRHCDIR2I、8M）は DBCS リテラルとデータ項目の書き方を述べるだけで、それらは Micro Focus では拒否します。
@@ -389,7 +431,7 @@
   - この順序をそのまま述べたページはありません。根拠は間接的です：Upgrading to Visual COBOL for Visual Studio 10.0 の「Building the project」（Upgrading_to_VC_for_VS_100.pdf の 15 ページ。Cumulative Changes from Net Express to Visual COBOL for Visual Studio 10.0 の 148～149 ページにも同じ文があり、HTML ページは GUID-66D06BD6）によると、COBOL のタブは 8 文字、IDE のタブは 4 文字なので、コード行が 8 桁目ではなく一連番号領域と標識領域（1～7 桁目）から始まることがあり、`SOURCETABSTOP(n)` でそれを直せます。n はコンパイル時にタブを展開する空白文字数です。つまり領域はタブを展開した後で決まります。
   - Visual COBOL 3.0 for Eclipse 日本語版の GUID-52F3D647 も同じ内容です。Net Express 5.1 WP1 の `rhcdirce`（「チェッカーで解析されるとき」）も同じだと報告されていますが、reference/ にはありません。
   - 調べたがこの順序について記述がなかったもの：HRLHLHINTR01U903、U904、U906、U907、U008、U999、HRLHLHCPRO01U065、U066、U070、U981、U989、`MFCOMMENT`、`SEQCHK`（HRCDRHCDIR5W）、`RESEQ`（HRCDRHCDIR5O）、`SOURCEFORMAT`（HRCDRHCDIR63）、Server Express 4.0 SP2 の互換性ガイド。
-- Micro Focus の `ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE`、`REMOVE` は、`$SET` にあってもソースの外から来ても、その位置から予約語を変更します（Visual COBOL 11.0 の HRCDRHCDIR12、13、4C、50、5L、および Server Express 2.0 の `cyadir.htm`）。`ADDRSV "w" ...` は 1 つ以上の語を予約します；`REMOVE "w" ...` はそれらを一覧から外し、名前として使えるようにします。`ADDSYN "r" = "w"` は予約されていない語を予約語 `r` の代わりにします；`OVERRIDE` は 1 組以上についてそうし、その後 `r` は予約語ではなくなります；`MAKESYN "r1" = "r2"` は予約語 `r2` を `r1` の代わりにします。`=` の前後には空白が必要です。予約語でない語には別名を付けられず、予約語を `ADDSYN` や `OVERRIDE` の新しい語にすることもできません；そのような指令は誤りです。これらはコンパイラと比べてはいません。規則の `[names.words]` は Micro Focus にも使えます。
+- Micro Focus の `ADDRSV`、`ADDSYN`、`MAKESYN`、`OVERRIDE`、`REMOVE` は、`$SET` にあってもソースの外から来ても、その位置から予約語を変更します（Visual COBOL 11.0 の HRCDRHCDIR12、13、4C、50、5L、および Server Express 2.0 の `cyadir.htm`）。`ADDRSV "w" ...` は 1 つ以上の語を予約します；`REMOVE "w" ...` はそれらを一覧から外し、名前として使えるようにします。`ADDSYN "r" = "w"` は予約されていない語を予約語 `r` の代わりにします；`OVERRIDE` は 1 組以上についてそうし、その後 `r` は予約語ではなくなります；`MAKESYN "r1" = "r2"` は予約語 `r2` を `r1` の代わりにします。`=` の前後には空白が必要です。`cob` がオプションで受け付ける `==` は、`$SET` では拒否します。予約語でない語には別名を付けられず、予約語を `ADDSYN` や `OVERRIDE` の新しい語にすることもできません；そのような指令は誤りです。これらはコンパイラと比べてはいません。規則の `[names.words]` は Micro Focus にも使えます。
 
 - **効果がない**のは、リスト、メッセージ、速度、プログラムのリンク方法に関するもので、たとえば `LIST`、`MAP`、`OPT` です。これらは [directives/MF.toml](../../../../crates/cobaltite-rules/directives/MF.toml) の `nothing = true` の形です。既定値だけがこちらの動作と一致するもの、たとえば Micro Focus の `NATIVE"ASCII"` もそこにあります。Micro Focus では、これらは `DIALECT"MF"` の設定（HRCDRHCDIRB7）と、Visual COBOL 11.0 のマニュアルにおけるほかの各指令のページに書かれた既定値（`TERMPAGE` や `CANCEL` など）です。ただし、それが別の設定に依存しない場合に限ります。
 - **その他のものはすべて** `run` と `java` で**拒否されます**。サポートしていないのか、わかっていないのかにかかわらず、その位置が示されます。`check` はそれらについて不確かであるというメッセージを出します。ただし、拒否が[マニュアルが定めていない動作](../../unspecified-behaviour.md)の登録された点のもの、たとえば 2.3 の CHECKREFMOD（`UDI008`、GUID-874F9C72）であれば、そのコードを持つ種類 `unspecified` のエラーとなり、`check` は 1 で終了します。
@@ -432,12 +474,15 @@ cobc 3.2 で調べてわかったこと：cobc は `$SET` と `>>SET` の後の�
 
 | 設定するもの | 動作 |
 | --- | --- |
-| `INDD`、`OUTDD`（HRCDRHCDIR3O、4Z） | `FROM` のない、または `SYSIN` からの `ACCEPT` と、`UPON` のない、または `SYSOUT` への `DISPLAY` は、方針のどのレベルでも、何も実行する前に拒否します（`UDI030`）。ほかの装置はこのファイルを使いません。`DIALECT` の後の `NOINDD` と `NOOUTDD` は取り消しになり、前にあれば効きません。 |
+| COBOL 3.2 とそれより前のレベルの `INDD`、`OUTDD`、`NOINDD`、`NOOUTDD` | 存在しない指令として拒否します。Object COBOL 4.1 で加わったものです（cyadir）。COBOL 3.2 の指令の一覧には `SYSIN` しかありません（COBOL for UNIX, MPE/iX 5.0 の system-reference-2-44）。 |
+| 長さか種類のある `INDD`、レベル 14 から 2.2 Update 1 まで | 拒否します。そこでは値はファイルの名前だけです（HRCDRHCDIR3O）。`INDD"SYSIN"` は受け付けます。 |
+| `INDD`（HRCDRHCDIR3O） | `FROM` のない、または `SYSIN` からの `ACCEPT` は[そのファイルを読みます](#indd-のファイルからの-accept)。`SYSIN` で、レコードは EBCDIC の 80 バイトです。2.1 から 2.2 Update 1 ではテキストの行です。 |
+| `OUTDD`（HRCDRHCDIR4Z） | `UPON` のない、または `SYSOUT` への `DISPLAY` は、ファイル `SYSOUT` に[書きます](#outdd-のファイルへの-display)。2.1 から 2.2 Update 1 ではテキスト行です。それより後では 121 バイトのレコードで、この点を `unguaranteed` にしないかぎり、何も実行する前に拒否します（`UDI030`）。ほかの装置はこのファイルを使いません。`DIALECT` の後の `NOINDD` と `NOOUTDD` は取り消しになり、前にあれば効きません。 |
 | 値のない `STICKY-LINKAGE`（HRCDRHCDIR6S）：2.1 から 2.2 Update 1。`"ENTCOBOL"` と `"OS390"` を除く | ページには `"1"` と `"2"` しかないので、パラメーターのあるプログラムは、どちらかが `DIALECT` の後に来るまで拒否します（`UDI075`）。 |
 | `"ENTCOBOL"` での `PRESERVECASE`：2.3 までの省略値（HRCDRHCDIRC9） | `XML GENERATE` の名前は大文字と小文字を保ちます。`DIALECT` の前か後に `NOPRESERVECASE` があれば別です。 |
 | `CHARSET"EBCDIC"`（HRCDRHCDIR1Q） | 単独で与えたときと同じです。 |
 | `cobaltite java` の場合 | `CHARSET"EBCDIC"`、`MAPNAME`、`PERFORM-TYPE`、`NOTRUNC` と、同じ名前の方言の `ARITHMETIC"ENTCOBOL"`、`"OS390"` を拒否します。`DIALECT` の後に `CHARSET"ASCII" NOMAPNAME PERFORM-TYPE"MF" TRUNC` を書き、この 2 つの方言では `ARITHMETIC"VSC2"` も書けば変換します。 |
-| `FDCLEAR`（HRCDRHCDIR35）と `DEFAULTBYTE"0"` | `WRITE` のたびにレコード領域は `LOW-VALUES` になります。 |
+| `FDCLEAR`（HRCDRHCDIR35）と `DEFAULTBYTE"0"` | `WRITE` のたびにレコード領域は `LOW-VALUES` になります。キーが無効なときは除きます。 |
 | `HOSTFD`（HRCDRHCDIR8S）、ページにあるバージョンで | 単独で指定したときと同じです。レコード領域はファイルが開いている間だけあります。 |
 | `FCDCAT` | 省いています。上を参照。 |
 
@@ -456,3 +501,44 @@ cobc 3.2 で調べてわかったこと：cobc は `$SET` と `>>SET` の後の�
 レベル 11 から 15 では、メインフレームの方言をすべて拒否します。ここで実現しているのは 2.1 以降の一覧だけだからです。
 
 テスト：cobaltite-interp の `micro_focus_dialects.rs` の `mainframe_dialects_run_hrcdrhcdirb3_b5_b9_bc`、`display_with_outdd_hrcdrhcdir4z`、`accept_with_indd_hrcdrhcdir3o`、`sticky_linkage_without_a_value_hrcdrhcdir6s`、`signs_with_dispsign_guid_d16c5a95`、`dispsign_of_ascii_and_trailing_signs_guid_d16c5a95`、cobaltite-java の `mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95`、コンパイルしたプログラム `entcobol-mf`、`entcobol-sep-mf`、`compile.rs` の `mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir3o_hrcdrhcdir6s`。
+
+## INDD のファイルからの ACCEPT
+
+Micro Focus の `INDD` では、`FROM` のない `ACCEPT` と、`SYSIN` またはその呼び名からの `ACCEPT` は、外部ファイルの `READ` です（HRCDRHCDIR3O）。`cobaltite run`、コンパイルしたプログラム、Java で同じ動作です。
+
+| 項目 | 動作 |
+| --- | --- |
+| ファイル | `INDD` が示す名前、省略値は `SYSIN` です。ほかの外部ファイル名と同じように対応付けます（環境の `dd_SYSIN`、`DD_SYSIN`、`SYSIN`）。最初の `ACCEPT` が開き、実行単位のすべてのプログラムが同じファイルを続けて読みます |
+| レコード | 省略値は 80 文字です。省略値の `L` はテキストの行で、[プラットフォームの設定](../../using/copybooks.md#プラットフォームを設定する)が必要です（BKFHFHORGSS005）。`R` はその長さのレコードで、間には何もありません。`CHARSET"EBCDIC"` では、`L` は ASCII から変換し、`R` は EBCDIC です |
+| レコードより長い行 | Object COBOL 4.1 では、行の残りを捨てます："larger records are truncated to these maximums"（cyadir の `SYSIN`。`INDD` の省略値はその設定です）。Net Express 3.0 と Server Express 2.0 以降はそう述べるページがないため、`READ` と同じくそこで実行を止めます。規則は `run.files.longer-in-indd-outdd` です |
+| 短い項目 | 先頭の文字を受け取り、レコードの残りは捨てます（HRLHLHPDF801） |
+| 長い項目 | いっぱいになるまで次のレコードを続けて読みます（HRLHLHPDF801） |
+| ファイルがない | その `ACCEPT` で、`OPEN` の状態 35 を示して実行を止めます。このファイルには `FILE STATUS` も宣言手続きも指定できません |
+| ファイルの終わり | どのページも述べていません。実行を止めます（`UDI078`）。`unguaranteed` では、読めなかった部分は元の値のままです |
+| `COMP`、浮動小数点、DBCS、各国文字の項目 | `INDD` がない場合と同じく、何も実行する前に拒否します |
+| ポインター、オブジェクト参照、ビット項目 | 文字はアドレスでもオブジェクトでもビットでもないため、何も実行する前に拒否します |
+| このようなプログラムでの、`RM` があるときの `EXIT PROGRAM` | 何も実行する前に拒否します。プログラムのファイルを閉じますが、外部ファイルも閉じるかを述べるページがありません |
+| 同じ名前で長さか種類が異なるプログラム | 記述が 2 つあるほかの `EXTERNAL` ファイルと同じく、`CALL` の箇所で拒否します。`cobaltite java` は一緒に翻訳することを拒否します |
+| レベル 12 までの、種類の後の `A` または `E`（cyadir） | 受け付けます。`CHARSET"EBCDIC"` では、ASCII の `R` と EBCDIC の `L` を拒否します |
+
+ほかの装置、`NOINDD`、`DATE` などは指令がない場合と同じです。テスト：`apps/cobaltite-cli/tests/mf_indd.rs`、`accept_with_indd_hrcdrhcdir3o`、`accept_with_indd_hrcdrhcdir3o_udi078`。
+
+## OUTDD のファイルへの DISPLAY
+
+Micro Focus の `OUTDD` があると、`UPON` のない、または `SYSOUT` かその呼び名への `DISPLAY` は、外部ファイルへの `WRITE` になります（HRCDRHCDIR4Z）。`cobaltite run`、コンパイルしたプログラム、Java で同じように動きます。
+
+| 点 | 動作 |
+| --- | --- |
+| ファイル | `OUTDD` が示す名前、既定は `SYSOUT` で、ほかの外部ファイル名と同じように割り当てます（環境の `dd_SYSOUT`、`DD_SYSOUT`、`SYSOUT`）。最初の `DISPLAY` がファイルを開き、なければ作ります。ある内容は残り、テキストはその後に続きます。実行単位のすべてのプログラムが同じファイルに書きます |
+| 行 | 既定の `L`：テキスト行で、[プラットフォームの設定](../../using/copybooks.md#プラットフォームを設定する)が必要です（BKFHFHORGSS005）。既定では 132 文字までです。ほかの行順ファイルと同じく行末の空白はありません。`CHARSET"EBCDIC"` では ASCII に変換します |
+| 長いテキスト | Net Express 3.0 と Server Express 2.0 以降は、次の行に続きます（HRLHLHPDF80D）。Object COBOL 4.1 では、行の残りを捨てます："larger records are truncated to these maximums"（cyadir の `SYSIN`。`OUTDD` の省略値はその設定です）。規則は `run.files.longer-in-indd-outdd` です |
+| `WITH NO ADVANCING` | 次の `DISPLAY` のテキストが同じ行に続きます。呼び出したプログラムのものも同じです |
+| その後で実行が終わる | どのページも述べていません。実行は、そのテキストを示すエラーで終わります（`UDI079`）。`unguaranteed` ではそのテキストが最後の行になります。実行時エラーの後も同じで、テキストはそのエラーの前に示します |
+| `R` | 並びを述べるページがないので、何も実行する前に拒否します（`UDI030`）。`unguaranteed` では、長さ 121 のレコードにはテキストが 120 文字、ほかの長さのレコードには入るだけ入り、その後は空白です |
+| ファイルを開けない、または書けない | その `DISPLAY` で状態値を示して実行を止めます。このファイルには `FILE STATUS` も宣言手続きも指定できません |
+| 同じ名前に別の長さや種類を示すプログラム | 記述が 2 通りあるほかの `EXTERNAL` ファイルと同じく、`CALL` で拒否します。`cobaltite java` は一緒に翻訳することを拒否します |
+| レベル 12 まで、種類の後の `A` か `E`（cyadir） | 受け付けます。`CHARSET"EBCDIC"` では、ASCII の `R` と EBCDIC の `L` を拒否します |
+| このようなプログラムでの、`RM` があるときの `EXIT PROGRAM` | `INDD` と同じく、何も実行する前に拒否します |
+| `EXHIBIT` と、`TRACE` のある `READY TRACE` | `OUTDD` の有無にかかわらず実行しません |
+
+ほかの装置と `NOOUTDD` は、この指令がないときと同じです。テスト：`apps/cobaltite-cli/tests/mf_outdd.rs`、`display_with_outdd_hrcdrhcdir4z`、`display_with_outdd_hrcdrhcdir4z_hrlhlhpdf80d`、`display_with_outdd_hrcdrhcdir4z_udi079_udi030`。

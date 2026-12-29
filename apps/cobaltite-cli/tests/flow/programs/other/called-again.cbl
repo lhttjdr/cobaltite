@@ -1,0 +1,5 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. OTHER.
+       PROCEDURE DIVISION.
+           CALL "AGAIN".
+           GOBACK.

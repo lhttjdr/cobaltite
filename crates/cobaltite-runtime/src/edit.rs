@@ -37,6 +37,9 @@ pub struct Editing {
     /// in ASCII, where that is not the symbol itself.
     #[serde(default)]
     currency: Option<(u8, Vec<u8>)>,
+    /// [MF] See [`Editing::with_zero_for_others`].
+    #[serde(default)]
+    others_are_zero: bool,
 }
 
 impl Editing {
@@ -56,6 +59,21 @@ impl Editing {
     /// The currency string which the currency symbol of its picture stands for, if it is not the symbol.
     pub fn currency_string(&self) -> Option<&[u8]> {
         self.currency.as_ref().map(|(_, s)| s.as_slice())
+    }
+
+    /// [MF] The same, whose number is zero where its characters are not what its picture can give: "If the data item contains data
+    /// which does not conform to the edited picture, zero is moved to the target" (HRLHLHPDFA02).
+    pub fn with_zero_for_others(self) -> Editing {
+        Editing { others_are_zero: true, ..self }
+    }
+
+    /// The same without BLANK WHEN ZERO.
+    pub fn without_blank_when_zero(self) -> Editing {
+        Editing { blank_when_zero: false, ..self }
+    }
+
+    pub fn others_are_zero(&self) -> bool {
+        self.others_are_zero
     }
 
     pub fn blank_when_zero(&self) -> bool {
@@ -100,7 +118,7 @@ impl Editing {
                 c => Symbol::Fixed(c as u8),
             });
         }
-        Ok(Editing { symbols, is_numeric: true, digits, scale, blank_when_zero, picture: picture.to_string(), currency: None })
+        Ok(Editing { symbols, is_numeric: true, digits, scale, blank_when_zero, picture: picture.to_string(), currency: None, others_are_zero: false })
     }
 
     /// For the picture of an alphanumeric-edited item, or a national-edited one.
@@ -114,7 +132,7 @@ impl Editing {
                 _ => Err(format!("unexpected {c} in the edited picture {picture}")),
             })
             .collect::<Result<_, _>>()?;
-        Ok(Editing { symbols, is_numeric: false, digits: 0, scale: 0, blank_when_zero: false, picture: picture.to_string(), currency: None })
+        Ok(Editing { symbols, is_numeric: false, digits: 0, scale: 0, blank_when_zero: false, picture: picture.to_string(), currency: None, others_are_zero: false })
     }
 
     /// The symbols, for code which checks or makes edited characters as this
@@ -201,12 +219,19 @@ impl Editing {
     }
 
     /// The number which was edited. Every character has to be one which its
-    /// symbol can give.
+    /// symbol can give, or see [`Editing::with_zero_for_others`].
     pub(crate) fn number(&self, bytes: &[u8]) -> Result<Decimal, Fault> {
+        match self.shown_number(bytes) {
+            Err(Fault::NotNumeric) if self.others_are_zero => Ok(Decimal::new(0, self.scale)),
+            number => number,
+        }
+    }
+
+    fn shown_number(&self, bytes: &[u8]) -> Result<Decimal, Fault> {
         // With EBCDIC, the same ASCII characters (8.11 of prnals).
         if charset::ebcdic() {
             let ascii = charset::ascii_view(bytes);
-            return charset::as_ascii(|| self.number(&ascii));
+            return charset::as_ascii(|| self.shown_number(&ascii));
         }
         let Some((symbol, string)) = &self.currency else { return self.number_by_symbols(bytes) };
         // The currency string back to its symbol, as editing put it in; where there is none, the item is zero,

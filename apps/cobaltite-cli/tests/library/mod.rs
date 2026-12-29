@@ -1,0 +1,169 @@
+//! The programs of `library_cases.txt`: CALLs of routines of the run-time libraries which Cobaltite does not have, rows of
+//! `design/cases/library-routines.tsv`. `library_routines.rs` runs them with `run` and compiled, `library_routines_java.rs`
+//! in Java. Those of `library_text_cases.txt` are the same for routines which Cobaltite executes, rows of
+//! `design/cases/mf-library-text-logic.tsv`.
+//!
+//! A case starts with `=== <id> <what it is> (<page>)`; `lib-001` is the row LIB-001. The line after it has the status
+//! (`stops`: any but that of a program which ended well), the dialect, the encoding of the source if it is not UTF-8, and
+//! `yes`, `no` or `refused` for Java (`no`: it needs an answer of `[[calls]]`, which Java does not take; `refused`: it is not
+//! translated, for the reason of `--- java`; `stops`: only in Java it stops, for that reason, after it displayed `--- java out`).
+//! `accept UCA042` runs it with `--unspecified UCA042=unguaranteed`. `compiled no`: it is refused before the run, by `compile` or by the compiled program before it
+//! displays anything, for the reason of `--- told`. `format`, `sql` and `preprocess yes` are options of the command. Then come the source, `--- input` (the description of the input), `--- out` (what the program displays),
+//! `--- warned` (the warnings before the first statement, one a line, or `nothing`), `--- told` (why the run stops) and
+//! `--- java` (the same in Java).
+#![allow(dead_code)]
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::{Command, Output, Stdio};
+
+/// What every warning of these has, and nothing else.
+pub const WARNING: &str = "The run ends there if it is reached";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Java {
+    Runs,
+    NeedsAnswers,
+    Refused,
+    Stops,
+}
+
+pub struct Case {
+    pub title: String,
+    pub ends_well: bool,
+    pub dialect: String,
+    pub encoding: Option<String>,
+    /// FREE without a word.
+    pub format: String,
+    pub sql: Option<String>,
+    pub preprocess: bool,
+    /// The point which is accepted.
+    pub accept: Option<String>,
+    pub compiled: bool,
+    pub java: Java,
+    pub source: String,
+    pub input: Option<String>,
+    pub out: String,
+    pub warned: Option<String>,
+    pub told: Option<String>,
+    pub told_by_java: Option<String>,
+    /// What it displays in Java before it stops there.
+    pub out_of_java: Option<String>,
+}
+
+pub fn cases() -> Vec<Case> {
+    let read = |file: &str| fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(file)).unwrap().replace("\r\n", "\n");
+    let text = read("library_cases.txt") + &read("library_text_cases.txt");
+    let of = |case: &str| {
+        let mut parts = case.split("\n--- ");
+        let title = parts.next().unwrap().to_string();
+        let (facts, source) = parts.next().unwrap().split_once('\n').unwrap();
+        let facts: Vec<&str> = facts.split(' ').collect();
+        let fact = |name: &str| facts.iter().position(|f| *f == name).map(|i| facts[i + 1].to_string());
+        let sections: Vec<(&str, &str)> = parts.map(|p| p.split_once('\n').unwrap_or((p, ""))).collect();
+        let section = |name: &str| sections.iter().find(|(n, _)| *n == name).map(|(_, t)| t.trim_end_matches('\n').to_string());
+        Case {
+            ends_well: fact("status").unwrap() == "0",
+            dialect: fact("dialect").unwrap(),
+            encoding: fact("encoding"),
+            format: fact("format").unwrap_or_else(|| "FREE".into()),
+            sql: fact("sql"),
+            preprocess: fact("preprocess").is_some(),
+            accept: fact("accept"),
+            compiled: fact("compiled").unwrap() == "yes",
+            java: match fact("java").unwrap().as_str() {
+                "yes" => Java::Runs,
+                "no" => Java::NeedsAnswers,
+                "refused" => Java::Refused,
+                "stops" => Java::Stops,
+                other => panic!("{title}: java {other}"),
+            },
+            source: format!("{source}\n"),
+            input: section("input"),
+            out: section("out").unwrap(),
+            warned: section("warned").filter(|w| w != "nothing"),
+            told: section("told"),
+            told_by_java: section("java").or_else(|| section("told")),
+            out_of_java: section("java out"),
+            title,
+        }
+    };
+    text.split("=== ").skip(1).map(of).collect()
+}
+
+pub fn shown(o: &Output) -> String {
+    format!("{:?}\n{}{}", o.status.code(), String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr))
+}
+
+/// `cobaltite <command>` on the program of a case, which is `m.cbl` in `folder`.
+pub fn cobaltite(command: &str, case: &Case, folder: &Path) -> Command {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
+    c.arg(command).args(["--format", &case.format, "--dialect", &case.dialect]);
+    if let Some(sql) = &case.sql {
+        c.args(["--sql", sql]);
+    }
+    if case.preprocess {
+        c.arg("--preprocess");
+    }
+    if let Some(encoding) = &case.encoding {
+        c.args(["--encoding", encoding]);
+    }
+    if let Some(point) = &case.accept {
+        c.args(["--unspecified", &format!("{point}=unguaranteed")]);
+    }
+    c.arg("m.cbl").current_dir(folder).stdin(Stdio::null()).env_remove("COBALTITE_INPUT");
+    c
+}
+
+/// A folder for a case, with its program and its description of the input.
+pub fn folder(work: &Path, case: &Case) -> PathBuf {
+    let here = work.join(case.title.split(' ').next().unwrap());
+    fs::create_dir_all(&here).unwrap();
+    fs::write(here.join("m.cbl"), &case.source).unwrap();
+    if let Some(input) = &case.input {
+        fs::write(here.join("in.toml"), input).unwrap();
+    }
+    here
+}
+
+/// What is wrong with a run of the program: how it ended, what it displayed, and why it stopped.
+pub fn differs(case: &Case, told: Option<&String>, o: &Output) -> bool {
+    let errors = String::from_utf8_lossy(&o.stderr);
+    let out = String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n");
+    o.status.success() != case.ends_well || out.trim_end_matches('\n') != case.out || told.is_some_and(|t| !errors.contains(t.as_str()))
+}
+
+/// Whether the messages of a command have the warnings of the case, each once, and no other.
+pub fn warns(warned: Option<&String>, o: &Output) -> bool {
+    let errors = String::from_utf8_lossy(&o.stderr);
+    let all: Vec<&str> = errors.lines().filter(|l| l.contains(WARNING)).collect();
+    let expected: Vec<&str> = warned.map_or(Vec::new(), |w| w.lines().collect());
+    all.len() == expected.len() && expected.iter().all(|e| all.iter().filter(|l| l.contains(e)).count() == 1)
+}
+
+/// The folder of a test, empty.
+pub fn work(name: &str) -> PathBuf {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    work
+}
+
+/// A test suite (GUID-E6B7EBE0) of two test cases: the second one reaches a CALL of PC_PRINT_FILE (HRCLRHCALL5R).
+pub fn suite() -> String {
+    let lines = "$set case\nprogram-id. TestCases.\ndata division.\nworking-storage section.\ncopy \"mfunit.cpy\".\nprocedure division.\ngoback.\n\
+                 entry MFU-TC-PREFIX & \"One\".\ndisplay \"one\"\ngoback returning MFU-PASS-RETURN-CODE.\n\
+                 entry MFU-TC-PREFIX & \"Two\".\ncall \"PC_PRINT_FILE\" on exception display \"E\" end-call\ngoback returning MFU-PASS-RETURN-CODE.\n\
+                 end program TestCases.\n";
+    lines.lines().map(|l| if l.starts_with('$') { format!("      {l}\n") } else { format!("       {l}\n") }).collect()
+}
+
+/// What `cobaltite test` has to show of it, in each way of running it.
+pub fn check_suite(out: &Output) {
+    let displayed = String::from_utf8_lossy(&out.stdout);
+    let all = shown(out);
+    assert!(displayed.contains("MFUT_One: passed") && !displayed.contains("MFUT_Two: passed") && out.status.code() == Some(42), "{all}");
+    assert!(!displayed.lines().any(|l| l == "E"), "{all}");
+    assert!(warns(Some(&"CALL \"PC_PRINT_FILE\": a routine of the Micro Focus library (HRCLRHCALL5R,".to_string()), out), "{all}");
+    assert!(all.contains("so ON EXCEPTION is not taken"), "{all}");
+}

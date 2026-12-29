@@ -104,8 +104,11 @@ impl Display for Operation {
             }
             Operation::Pause { text } => write!(f, "pause {text}"),
             Operation::Accept { to, from } => write!(f, "accept {to} from {from:?}"),
-            Operation::Display { items, newline, to_errors } => {
+            Operation::Display { items, newline, to_errors, file } => {
                 write!(f, "display{}{} ", if *to_errors { " error" } else { "" }, if *newline { "" } else { " part" })?;
+                if let Some((file, _)) = file {
+                    write!(f, "to file {file} ")?;
+                }
                 list(f, items)
             }
             Operation::Point { to, at } => {
@@ -640,6 +643,7 @@ impl Display for Condition {
             Condition::Called => write!(f, "called"),
             Condition::Failed => write!(f, "failed"),
             Condition::Succeeded => write!(f, "succeeded"),
+            Condition::AreaKept => write!(f, "record area kept"),
             Condition::Sql(outcome) => write!(f, "sql {outcome:?}"),
             Condition::Fail(text) => write!(f, "fail: {text}"),
             Condition::Like(a, b, how) => write!(f, "{a} like {b} {how:?}"),

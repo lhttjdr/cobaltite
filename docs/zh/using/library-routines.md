@@ -1,0 +1,172 @@
+# 程序调用编译器库的例程时
+
+本文是英文版 [`docs/using/library-routines.md`](../../using/library-routines.md) 的翻译，以英文版为准。
+
+程序调用编译器自带的例程（如 `CBL_GET_OS_INFO`、`PC_PRINT_FILE`、`X"91"`、`C$SLEEP`、`CEEDAYS`），而 Cobaltite 没有该例程时，应该做什么。
+
+相关：[设计](../../../design/library-routines.md) · [CALL 被拒绝时](calls.md) · [对调用的回答](input/README.md#调用) · [文档目录](../README.md#文档目录)
+
+**每个这样的 `CALL` 在第一条语句之前以警告列出，运行到达其中一个时在那里结束，有 `ON EXCEPTION` 时也是如此。** Cobaltite 不知道程序所在的系统是否有该例程，所以不替您选择分支。`cobaltite run`、编译的程序和 Java 都是如此，适用于 Micro Focus、GnuCOBOL 和 IBM。
+
+```cobol
+identification division.
+program-id. PRINTIT.
+procedure division.
+display "start"
+call "PC_PRINT_FILE" on exception display "no printer" end-call
+display "end"
+stop run.
+```
+
+```
+PRINTIT.cbl:5:1: warning: CALL "PC_PRINT_FILE": a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. The run ends there if it is reached, also with ON EXCEPTION
+start
+PRINTIT.cbl:5:1: not supported: CALL "PC_PRINT_FILE", a routine of the Micro Focus library (HRCLRHCALL5R, Enterprise Developer 11.0), which Cobaltite does not have. It is not known whether the system of the program has it, so ON EXCEPTION is not taken. A given program of that name takes its place, or [[calls]] with program = 'PC_PRINT_FILE' in the description of the input (--input) answers it, with missing = true so that ON EXCEPTION is taken
+```
+
+## 应该做什么
+
+| 办法 | `run`、编译的程序 | Java |
+| --- | --- | --- |
+| [给出同名的程序](#用程序代替例程) | 可以；GnuCOBOL 和编号不行 | 可以；GnuCOBOL 和编号不行 |
+| 用 `[[calls]]` [回答调用](#回答调用) | 可以 | 不行 |
+| 用 `missing = true` [执行 `ON EXCEPTION`](#执行-on-exception) | 可以 | 不行 |
+
+在 Java 中，编号和 GnuCOBOL 的例程没有代替的办法。
+
+### 用程序代替例程
+
+写一个与例程同名的小程序，与其他程序一起给出，如 `cobaltite run --format FREE --dialect MF PRINTIT.cbl PC_PRINT_FILE.cbl`：
+
+```cobol
+identification division.
+program-id. PC_PRINT_FILE.
+procedure division.
+display "printed"
+goback.
+```
+
+- 对 GnuCOBOL 没有用：即使有同名的程序，cobc 3.2 也调用自己的例程，所以运行同样在那里结束。
+- 用这样的程序代替 `CBL_EXIT_PROC` 或 `CBL_ERROR_PROC` 时不登记任何过程：退出过程或错误过程不会执行。
+
+### 回答调用
+
+输入描述说明 `CALL` 做什么，如 `cobaltite run --format FREE --dialect MF --input in.toml PRINTIT.cbl`；编译的程序从 `COBALTITE_INPUT` 读取：
+
+```toml
+format = 1
+
+[[calls]]
+program = 'PC_PRINT_FILE'
+return-code = 0
+repeat = true
+```
+
+编号按源程序中的写法书写，数字用大写：
+
+```toml
+format = 1
+
+[[calls]]
+program = 'X"91"'
+return-code = 0
+repeat = true
+```
+
+**使用描述时，程序需要的一切外部内容都必须写在其中：**日期、文件以及其他缺少的程序。没有描述时能运行的程序，可能在 `ACCEPT ... FROM DATE` 处停止，直到描述中有 `now`。
+
+### 执行 ON EXCEPTION
+
+如果程序所在的系统没有该例程（如 UNIX 上的 `PC_FIND_DRIVES`），`ON EXCEPTION` 就是正确的分支：
+
+```toml
+format = 1
+
+[[calls]]
+program = 'PC_PRINT_FILE'
+missing = true
+repeat = true
+```
+
+## 在运行之前找出它们
+
+- `check` 以提示报告每一个，`lint` 以警告报告：规则 `CAL003`，`lint.call.library-routine`（[lint](lint.md)）。
+- `check --for run` 使用该规则的严重程度，警告或错误时退出码为 1。`[lint]` 中的 `rules = { CAL003 = "info" }` 或注释 `cobaltite-lint: allow CAL003` 可以改变它。
+- `analyze` 的图中有带例程页面的 `Routine`。
+- 数据项中的名字只在其值已知时报告。否则运行在 `CALL` 处结束，之前没有警告。
+
+## Cobaltite 有的例程
+
+以下 Micro Focus 例程由 `run`、编译的程序和 Java 执行，所以不执行 `ON EXCEPTION`：
+
+| 例程 | 页面 | 作用 |
+| --- | --- | --- |
+| `CBL_TOUPPER`, `CBL_TOLOWER` | HRCLRHCALL53, HRCLRHCALL52 | 改变数据项开头若干字节的大小写，字节数由长度给出 |
+| `CBL_AND`, `CBL_OR`, `CBL_XOR`, `CBL_EQ`, `CBL_IMP`, `CBL_NOT` | HRCLRHCALL0E | 对两个数据项按位运算，或把一个数据项按位取反；`RETURN-CODE` 保持不变 |
+| `X"F4"`, `X"F5"` | HRCLRHCALL74, HRCLRHCALL75 | 把八个字节合成一个字节的各位，以及反向操作 |
+
+```cobol
+identification division.
+program-id. TEXTS.
+data division.
+working-storage section.
+01 s pic x(6) value "abcdef".
+procedure division.
+call "CBL_TOUPPER" using s by value 3 on exception display "no routine" end-call
+display s
+stop run.
+```
+
+```
+ABCdef
+```
+
+- **同名的程序或 `[[calls]]` 的回答仍然优先。** 用 `missing = true` 时执行 `ON EXCEPTION`。
+- **在运行之前拒绝，即使运行不会到达该 `CALL`**，`check` 也会报告：参数过少或过多、`OMITTED`、长度 `BY REFERENCE` 或放在不是 4 字节（`P64` 时可为 8 字节）二进制整数的数据项中，以及在 `CHARSET"EBCDIC"` 下使用大小写例程（HRCLRHCALL13）。请按页面的形式书写，如 `using s by value length of s`。带这种 `CALL` 的程序见[下文](#早期构建与现在的结果)。
+- **在 `CALL` 处拒绝**：超出记录末尾的长度，或负的长度。
+- **大小写例程只改变字母 `a` 到 `z` 和 `A` 到 `Z`。** 大于 127 的字节（如“é”中的）保持不变。例程不核对长度与数据项：更长的长度也会改变数据项之后的字节，直到记录末尾（BKPPPPLIBRS092）。如果只指该数据项，请给出 `length of s`。
+- **没有页面说明**大小写例程如何处理第二个字节是字母的双字节字符，如 Shift_JIS 的“ア”X"8341"（[UCA042](../unspecified-behaviour.md#已登记的点)），以及两个参数重叠时的结果（`UCA044`）。遇到时运行结束；`--unspecified UCA042=unguaranteed` 保留这样的字符不变，并给出警告。如果数据是 Shift_JIS，请给出 `--encoding Shift_JIS`（或数据的编码），源程序只有 ASCII 时也一样：没有给出或为 UTF-8 时，只要字节不是 UTF-8，任何大于 127 的字节之后会改变的字母都会使运行结束。
+- **在 Java 中**名字必须是字面量。名字在数据项中时，运行在 `CALL` 处结束。
+
+## 早期构建与现在的结果
+
+除非表中另有说明，编译的程序和 Java 也是如此。
+
+| 程序 | 早期 | 现在 |
+| --- | --- | --- |
+| 对 Cobaltite [有的](#cobaltite-有的例程)例程的 `CALL`，带 `ON EXCEPTION` | 不作提示就执行该分支，退出码 0，数据项不变 | 执行例程，不执行该分支。要保留该分支，用 `missing = true` 回答调用 |
+| 同上，没有 `ON EXCEPTION` | `there is no program "CBL_TOUPPER"` | 执行例程 |
+| 对这些例程的、其页面不允许的 `CALL`（如没有长度），带 `ON EXCEPTION` | 执行该分支；没有到达该 `CALL` 时可以运行 | 在运行任何内容之前拒绝：按页面的形式书写 `CALL`，或用 `missing = true` 回答它；Java 只能用前一种 |
+| 对这些例程的 `CALL` 中有第二个字节是字母的字符（如 Shift_JIS 的“ア”），或两个参数重叠，带 `ON EXCEPTION` | 执行该分支 | 运行在 `CALL` 处结束：`--unspecified UCA042=unguaranteed`（`UCA044`）接受它，或用 `missing = true` 执行该分支；Java 只能用前一种 |
+| 同上，长度超出记录的末尾 | 执行该分支 | 运行在 `CALL` 处结束：给出数据项的长度，或用 `missing = true`，后者 Java 不接受 |
+| 对 Cobaltite 没有的例程的 `CALL`，带 `ON EXCEPTION`，用字面量或数据项 | 不作提示就执行该分支，退出码 0 | 运行在 `CALL` 处结束 |
+| 同上，没有 `ON EXCEPTION` | `there is no program "PC_PRINT_FILE"` | 同样在那里结束，并指出例程及其页面 |
+| `CALL` 在没有到达的分支或段落中 | 可以运行 | 可以运行，并有警告 |
+| 对例程的 `SET ... TO ENTRY` | Micro Focus：`there is no program`，Java 在翻译时拒绝；GnuCOBOL：空地址 | 运行在那里结束，并指出例程 |
+| `CALL X"91"` 和其他编号 | 关于 UTF-8 字符的消息；Shift_JIS 源程序中的 `X"A7"` 和 `X"B0"` 则执行 `ON EXCEPTION` | 运行在那里结束，并指出编号及其页面 |
+| `CANCEL X"91"` | 运行结束 | 什么也不做，与任何没有调用过的程序一样 |
+| GnuCOBOL：给出的程序与例程同名 | 被调用 | 运行在 `CALL` 处结束：请给程序换个名字，或回答调用 |
+| `cobaltite test` 的测试用例到达对 Cobaltite 没有的例程的 `CALL` | 有 `ON EXCEPTION` 时通过；没有时只有该测试用例出错 | 整个测试运行在那里以退出码 42 结束并指出该测试用例，与所有不支持的内容相同：随测试套件给出一个同名程序 |
+| 对有这种 `CALL` 的程序执行 `check --for`、`lint` | 不报告 | 警告，退出码 1 |
+
+带错误 `CALL` 的程序（这里没有长度）被拒绝时的消息：
+
+```cobol
+identification division.
+program-id. FAULTY.
+data division.
+working-storage section.
+01 s pic x(6) value "abcdef".
+procedure division.
+display "start"
+if s = spaces
+    call "CBL_TOUPPER" using s on exception display "no routine" end-call
+end-if
+stop run.
+```
+
+```
+FAULTY.cbl:9:5: not supported: CALL "CBL_TOUPPER" with 1 of the 2 parameters of its page: string, BY VALUE length (HRCLRHCALL53)
+```
+
+`X"41"` 是名字 `A`，不是编号：与以前一样是缺少的程序。

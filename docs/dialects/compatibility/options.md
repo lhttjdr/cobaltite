@@ -141,8 +141,8 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `DE-EDIT` | HRCDRHCDIR2K | without a value, `"1"`, `"3"` |
 | `DEFAULTCALLS` | HRCDRHCDIR2M | every number but `"0"` and `"1024"`; `"1024"` before 2.1 |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`, `"3"` |
-| `FILETYPE` | HRCDRHCDIR37 | `"1"`, `"3"` to `"6"`, `"8"` to `"20"`, `"22"` and up; `"21"` before 2.2 Update 2; `"21"` where an indexed file is opened or a file has `FILE STATUS` ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)) |
-| `IDXFORMAT` | HRCDRHCDIR3N | without a value, `"2"`; the others but `"0"` and `"8"` where an indexed file is opened ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)) |
+| `FILETYPE` | HRCDRHCDIR37 | `"1"`, `"3"` to `"6"`, `"8"` to `"20"`, `"22"` and up; `"21"` before 2.2 Update 2, and where a file has `FILE STATUS` ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)) |
+| `IDXFORMAT` | HRCDRHCDIR3N | without a value, `"2"`; the others but `"0"`, `"8"` and, from 2.2 Update 2 on, `"21"` where an indexed file is opened ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)) |
 | `JAPANESE` | HRCDRHCDIR8V | `"1"` |
 | `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`, `"2"`, `"4"` |
 | `LINKALIAS` | HRCDRHCDIR0Z | without a value, `"PARAMDISJOINT"`, `"NONE"` |
@@ -224,7 +224,7 @@ Defaults and reasons:
   - so it is refused when it happens, after what came before, by `run`, by compiled programs and by Java, with the same text (the rule `run.division-by-zero = "undefined"`, now the default of `MF-run.toml`);
   - other size errors without `ON SIZE ERROR` still leave the targets as they are; with `ON SIZE ERROR` nothing changes, as the directive "has no effect" there;
   - `CHECKDIV"COBOL370"`, `"ENTCOBOL"`, `"MVS"`, `"OS390"`, `"OSVS"` and `"VSC2"` end the run with the error, `"ACOS"` gives the dividend, as before.
-- `COMP"PACKED"` (HRCDRHCDIR1Z): a signed `COMP` item is packed decimal with its sign nibble, as `COMP-3`; `COMP"BINARY"` gives the binary item back. An unsigned `COMP` item, or `USAGE COMP` of a group, is refused, as an unsigned packed item has no sign nibble, the form of `COMP-6`, which is refused for Micro Focus.
+- `COMP"PACKED"` (HRCDRHCDIR1Z): a signed `COMP` item is packed decimal with its sign nibble, as `COMP-3`; `COMP"BINARY"` gives the binary item back. An unsigned `COMP` item, or `USAGE COMP` of a group, is refused, as an unsigned packed item has no sign nibble, the form of `COMP-6`, and `COMP` is not done in it yet.
 - `COMP"UNPACKED"` (from Enterprise Developer and Visual COBOL 2.3 Update 2): a `COMP` item has the bytes of `COMP` of RM/COBOL 12, one digit a byte (00h to 09h), and for a signed item a trailing sign byte, 0Dh for minus and 0Ch for plus. An unsigned item has no sign byte.
   - Evidence: zms1742952256573 and HRCDRHCDIR1Z (the page of `COMP`), ldo1742952238637 and BKCGCGRMDF (the data types of `DIALECT"RM"`), and the RM/COBOL User's Guide 12, Appendix C, pp. 461-462 (`-731.24` in `S9(3)V99` is `07 03 01 02 04 0D`); the search: [evidence](../../evidence/micro-focus.md#mf-comp-unpacked-assign-printer).
   - Reading such an item with a digit byte above 09h, or a sign byte other than 0Ch and 0Dh, is refused where it happens (point UDI016, at every level), by `run` and by compiled programs with the same text; what came before runs. The class condition `NUMERIC` is false for such an item (HRLHLHPDF60H; RM/COBOL 12 Language Reference, p. 219).
@@ -249,7 +249,7 @@ Defaults and reasons:
 - `NOPRESERVECASE` (HRCDRHCDIRC9; ED 2.1 HRLHLHPDFC0G): the data names in what `XML GENERATE` writes are upper case, "as COBOL normally does"; a name which `NAME OF` gives stays as written. `$SET` can have it anywhere, but here between programs only. It is the default up to 2.3 (HRCDRHCDIRC9 of 2.1 to 2.3; `MF:LEVEL-16`, `MF:LEVEL-17`), so there `PROPERTY` without `AS` is refused unless `PRESERVECASE` is given; `PRESERVECASE` from 2.3 Update 1 on (test `preservecase_default_until_2_3_hrcdrhcdirc9`).
   - `JSON GENERATE` is refused with it, as the page names only `XML GENERATE`.
   - `PROPERTY` without `AS` is refused with it, as the external name of a property, which the page then makes upper case, is not made so here. With `AS` the literal gives the external name (GUID-AD6B1202), so it is taken.
-- `LITVAL-SIZE` in a program ("$SET: 任意", HRCDRHCDIR47) is refused with that page, as the settings of a program are those before it here; between programs it is taken.
+- `LITVAL-SIZE` ("$SET: 任意", HRCDRHCDIR47) counts for the `CALL`s after it, also within a program, as [other directives which can be anywhere](option-effects.md).
 - `DBSPACE"MIXED"` (2J) is accepted from 2.3 Update 1 on, see "National and DBCS items of Micro Focus". `RWHARDPAGE` is accepted, see "Report pages and Initial directives", `DIRECTIVES-IN-COMMENTS`, see "Directives in comment lines", and `SPZERO` (64), see "SPZERO".
 - Tests: `micro_focus_run_time_refusals_t0205` in options.rs and the rows of mf_directives.rs; in interp micro_focus.rs `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`, `comp_packed_hrcdrhcdir1z`, `symbolic_characters_from_zero_hrcdrhcdir6w`, `parameter_count_check_hrcdrhcdir51` and `names_upper_case_without_preservecase_hrcdrhcdirc9`, and PROBE14 of micro_focus_probes.rs; in cobaltite-java micro_focus.rs `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` and `parameter_count_check_off_hrcdrhcdir51`; in cobaltite-cli compile.rs `parameter_count_check_off_is_not_supported` and the program `division-undefined-mf.cbl`.
 
@@ -261,17 +261,18 @@ Defaults and reasons:
   - With `COMP"DISPLAY"` or `"PACKED"` it does not count ("COMP は無効"); `NOCOMP` is the default; `$SET` only before the first program ("Initial").
   - Java and compiled programs do not check it, so they refuse a program with it.
 - `NOKEYCHECK` (HRCDRHCDIR3Z): the file handler does not check the keys of an indexed file at `OPEN`, and only I/O which names a key that does not match gets 3/9.
-  - Here the keys of a file are those of the program. Keys which do not match show only as records which do not fit them when `OPEN` reads the file (a value twice in a key without `DUPLICATES`); `KEYCHECK`, the default, gives 39 there. Other keys which differ are not found yet: the `OPEN` gives 00.
-  - With `NOKEYCHECK` that `OPEN` is refused, and so is the open which `SORT` or `MERGE` does for a file of `USING`, by `run` and by compiled programs, as the page does not tell what I/O which names no key does with such a file: the point `URR055` of [behaviour no manual settles](../../unspecified-behaviour.md), which no level accepts. Files whose keys match, and other 39s, are as with `KEYCHECK`.
-  - `NOKEYCHECK` lets a program name only some of the alternate keys of a file (mgfile of Server Express 4.0 SP2). Where the file keeps an order of its records for the others, which is not read without them, its `OPEN` is refused too; otherwise it is opened.
-  - Java refuses an indexed file with it. `$SET` can have it anywhere, here between programs.
+  - A file which a Micro Focus program makes begins with a record of its keys, and `OPEN` compares them. With `KEYCHECK`, the default, other keys give 39; the order of the alternate keys does not count. Who is affected, and how to make an existing file anew: [indexed files and their keys](../../using/indexed-files.md).
+  - With `NOKEYCHECK` that `OPEN` gives 00, and `READ` or `START` with `KEY` gives 39 for a key which is none of the file. Object COBOL 4.1, Net Express 3 and Server Express 2.0 give 39 at `OPEN` already; Net Express 4.0 and 5.0, which have no page of the directive, are as Net Express 5.1. Another record key is refused where a statement uses it without naming it, as the page does not tell what comes then: the point `URR055` of [behaviour no manual settles](../../unspecified-behaviour.md), which no level accepts.
+  - `NOKEYCHECK` lets a program name only some of the alternate keys of a file (mgfile of Server Express 4.0 SP2). The file keeps the others, with their order and uniqueness.
+  - A file without the record (made by an older version, another dialect or another tool) does not tell its keys: only keys which its records contradict are found, such as one value twice in a key without `DUPLICATES`. That is 39, and with `NOKEYCHECK` refused (`URR055`), also for `USING` of `SORT` and `MERGE`.
+  - `run`, compiled programs and Java do the same. `$SET` can have it anywhere, here between programs.
 - `SWITCH-TYPE"2"` (HRCDRHCDIR6V): the switches of ISO 2002, which all programs of the run unit share.
   - What A sets, B sees when A calls it; what B sets, A sees when B comes back; programs which were active when A ended see what A set.
   - "If A ends before B is called, what A changed is lost", and the page does not tell what is left: `run` refuses a program called after A ended when it reads a switch which A set last.
   - Java and compiled programs refuse `SET` of a switch with it where the run has more than one program. `"3"` stays refused; `DIALECT"BS2000-OFFLOAD"`, which sets `"2"`, stays refused for its other directives.
 - `STICKY-LINKAGE"2"` (HRCDRHCDIR6S): a call keeps the links of all records of the `LINKAGE SECTION`, also of parameters which it does not pass, unless the program is in its initial state (its first call, or after `CANCEL`), when they have none.
   - The example of the page "runs to its end": `run` and compiled programs do so. Java keeps the links in the fields of its classes, tested with a call without the parameter.
-  - A link kept from a call which passed the parameter `BY CONTENT` is to the copy made for that call, which the page does not describe after it: `run` refuses the call which would keep it, and Java and compiled programs refuse such a program in a run which passes copies.
+  - A link kept from a call which passed the parameter `BY CONTENT` is to the copy made for that call, which the page does not describe after it: `run` refuses the call which would keep it, and Java and compiled programs refuse such a program before the run where a copy can reach it.
   - `$SET` only before the first program ("Initial").
 - Tests:
   - `micro_focus_run_time_directives_t0216` in options.rs and the rows of mf_directives.rs;

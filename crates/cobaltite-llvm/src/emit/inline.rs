@@ -11,7 +11,9 @@
 //!
 //! Not done for any program of the run unit if one of them follows undefined bytes (the runtime
 //! forgets the marks of what it stores) or has USE FOR DEBUGGING, nor with `COBALTITE_NO_INLINE`,
-//! with which the tests compare it.
+//! with which the tests compare it. Where the code follows what is not known after a statement of SQL
+//! (`cobaltite_ir::unknown`), what the arithmetic reads is checked before the operation, the condition or the place, as for calls of the
+//! runtime, and what it stores is known then.
 
 use cobaltite_ir::arithmetic::{self, Evaluated, Numbers, Ordered};
 use cobaltite_ir::{End, Expression, Operator, Place, Program, Relation, Store, Unchecked};
@@ -92,7 +94,7 @@ struct Checked<'a> {
 }
 
 /// Whether the arithmetic of these programs can be in the code: see above. Not with EBCDIC, whose
-/// digits the runtime converts.
+/// digits the runtime converts, and not where the runtime has to be told what is put into storage.
 pub(super) fn inlines(programs: &[Program]) -> bool {
     let debugs = |p: &Program| p.blocks.iter().any(|b| matches!(b.end, End::Debug { .. }));
     std::env::var_os("COBALTITE_NO_INLINE").is_none() && !programs.iter().any(|p| cobaltite_ir::undefined::has_tracked(p) || debugs(p) || p.ebcdic)
@@ -554,6 +556,7 @@ impl Gen<'_> {
     /// is within what the item can hold; else what does not fit is cut off.
     fn write_integer(&mut self, v: &str, b: Bounds, to: &Place, n: &Number, fits: bool) {
         let a = self.place(to);
+        self.knows(&a.ptr, &a.len);
         if is_binary(n) {
             let wraps = matches!(n.repr, Repr::Wrapped { .. });
             // Without a sign it is the absolute value.
@@ -811,7 +814,8 @@ impl Gen<'_> {
 
     /// The occurrence which a subscript stands for, from 0, as an `i64`, if it can be in the
     /// code: as `cbl_occurrence` finds it, with its message if it is not within the table.
-    pub(super) fn inline_occurrence(&mut self, e: &Expression, max: u64, name: u32) -> Option<String> {
+    /// With `outside`, a number which is not from 1 to `max` is noted there, see `Gen::stays_within`, and does not end the run.
+    pub(super) fn inline_occurrence(&mut self, e: &Expression, max: u64, name: u32, outside: Option<&str>) -> Option<String> {
         if !self.may_inline() {
             return None;
         }
@@ -830,6 +834,23 @@ impl Gen<'_> {
         self.line(format!("{lo} = trunc i128 {v} to i64"));
         self.line(format!("{shifted} = ashr i128 {v}, 64"));
         self.line(format!("{hi} = trunc i128 {shifted} to i64"));
+        if let Some(outside) = outside {
+            let slot = self.alloca("i64");
+            let after = self.label();
+            let n = self.call("i64", "cbl_beside_table", &format!("ptr %ctx, i64 {lo}, i64 {hi}, i64 {max}, ptr {outside}"));
+            self.line(format!("store i64 {n}, ptr {slot}"));
+            self.line(format!("br label %{after}"));
+            self.start(&good);
+            let (narrow, n) = (self.value(), self.value());
+            self.line(format!("{narrow} = trunc i128 {v} to i64"));
+            self.line(format!("{n} = sub i64 {narrow}, 1"));
+            self.line(format!("store i64 {n}, ptr {slot}"));
+            self.line(format!("br label %{after}"));
+            self.start(&after);
+            let n = self.value();
+            self.line(format!("{n} = load i64, ptr {slot}"));
+            return Some(n);
+        }
         self.line(format!("call void @cbl_bad_occurrence(ptr %ctx, i64 {lo}, i64 {hi}, i64 {max}, i32 {name})"));
         self.line("unreachable");
         self.start(&good);

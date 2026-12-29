@@ -25,7 +25,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::unspecified::registry;
 
-use crate::syntax::{first_below, is_unit, says, text_of};
+use crate::syntax::{first_below, is_unit, name_of, says, text_of};
 use crate::{ids, Certainty, Model, Program};
 
 /// Asks each program with INVOKED in its own PROCEDURE DIVISION header: a call prototype for UCA017, a method for its
@@ -81,10 +81,7 @@ fn what(node: &Rc<Tree>, name: &str) -> String {
     if node.is_node_named("methodDefinition") {
         let class = std::iter::successors(node.parent(), |n| n.parent()).find(|n| n.is_node_named("classDefinition"));
         let Some(class) = class else { return format!("the method {name}, which is in no class") };
-        // The word after CLASS-ID, as `CLASS-ID. C1.` names the class C1.
-        let id = first_below(&class, "classIdParagraph").map(|id| text_of(&id)).unwrap_or_default();
-        let words: Vec<&str> = id.split(|c: char| c.is_whitespace() || c == '.').filter(|w| !w.is_empty()).collect();
-        let class = words.get(1).copied().unwrap_or_default();
+        let class = first_below(&class, "classIdParagraph").and_then(|id| id.child_named("name")).map(|n| name_of(&n)).unwrap_or_default();
         return format!("the method {name} of the class {class}, which is not external");
     }
     let kinds = [

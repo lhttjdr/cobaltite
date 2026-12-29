@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::flow::{StepId, StepKind};
-use cobaltite_semantics::{Access, Definition, ItemId, Model, Outcome, Program, Reference, Target, Use};
+use cobaltite_semantics::{text_of, Access, Definition, ItemId, Model, Outcome, Program, Reference, Target};
 
 use crate::Settings;
 
@@ -25,8 +25,7 @@ fn first_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
 
 /// The first word of a node in upper case.
 fn first_word(node: &Rc<Tree>) -> String {
-    let text: String = node.tokens().iter().map(|t| t.text()).collect();
-    text.trim_start().chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-').collect::<String>().to_uppercase()
+    text_of(node).chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '-').collect::<String>().to_uppercase()
 }
 
 /// The verb of an input-output statement node which sets the I-O status.
@@ -76,10 +75,12 @@ fn status_item(p: &Program, id: usize, select: &Rc<Tree>) -> Option<ItemId> {
     own.next().is_none().then_some(first)
 }
 
-/// Whether a use of the status item is a test of it: in a condition, or the subject of `EVALUATE`.
-fn is_test(u: &Use) -> bool {
-    u.access != Access::Write
-        && ["condition", "subject", "until"].iter().any(|name| u.node.ancestor(name).is_some())
+/// The steps which move the status to an item which some condition of the program tests: a common paragraph often gets
+/// the status so.
+fn tested_copies(p: &Program, id: usize, is_of_status: &dyn Fn(ItemId) -> bool) -> Vec<StepId> {
+    let of_status = p.uses.iter().filter(|u| u.program == id && !u.implicit && u.access == Access::Read && is_of_status(u.item));
+    let moves = of_status.filter(|u| u.node.ancestor("statement").is_some_and(|s| s.child_named("moveStatement").is_some()));
+    super::moves_to_tested(p, id, &moves.filter_map(|u| u.step).collect())
 }
 
 /// The files which the statement `wrapper` reads or writes: it is an input-output statement, and
@@ -139,42 +140,18 @@ fn unchecked_files(model: &Model, found: &mut Vec<(&'static str, Rc<Tree>, Strin
             // The steps which overwrite the status item, and those which test it.
             let mut overwrites: HashSet<StepId> = HashSet::new();
             let mut tested: HashSet<StepId> = HashSet::new();
-            for u in p.uses.iter().filter(|u| u.program == id && u.item == status) {
+            // A test of a part of the status is one too: its first character is a class of its own (9.1.13).
+            let is_of_status = |item: ItemId| std::iter::successors(Some(item), |&i| p.items[i].parent).any(|i| i == status);
+            for u in p.uses.iter().filter(|u| u.program == id && is_of_status(u.item)) {
                 let Some(step) = u.step else { continue };
                 if u.implicit && u.access == Access::Write {
                     overwrites.insert(step);
-                } else if is_test(u) {
+                } else if super::is_test(u) {
                     tested.insert(step);
                 }
             }
-            // Whether a test of the status comes before the next overwrite on some path, also
-            // inside the range of a PERFORM (`boundary` is the last procedure of that range).
-            let checked_after = |from: StepId| -> bool {
-                let mut seen: HashSet<(StepId, Option<usize>)> = HashSet::new();
-                let mut todo: Vec<(StepId, Option<usize>)> = flow.steps[from].next.iter().map(|&s| (s, None)).collect();
-                while let Some((s, boundary)) = todo.pop() {
-                    if !reach.steps[s] || !seen.insert((s, boundary)) {
-                        continue;
-                    }
-                    match &flow.steps[s].kind {
-                        StepKind::End(p) if Some(*p) == boundary => continue,
-                        StepKind::Perform { first, last } => {
-                            if let Some(&(start, _)) = flow.procedures.get(*first) {
-                                todo.push((start, Some(*last)));
-                            }
-                        }
-                        _ => {}
-                    }
-                    if overwrites.contains(&s) {
-                        continue;
-                    }
-                    if tested.contains(&s) {
-                        return true;
-                    }
-                    todo.extend(flow.steps[s].next.iter().map(|&n| (n, boundary)));
-                }
-                false
-            };
+            tested.extend(tested_copies(p, id, &is_of_status));
+            let checked_after = |from: StepId| super::tested_after(flow, &reach, from, &|s| tested.contains(&s), &|s| overwrites.contains(&s));
             let status_name = p.items[status].name.clone().unwrap_or_else(|| "FILE STATUS".into());
             for &(s, ref node, verb) in io {
                 if !reach.steps[s] || checked_after(s) {

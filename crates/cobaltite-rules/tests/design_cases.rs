@@ -28,9 +28,10 @@ const OF_A_FOLDER: [(&str, &str); 7] = [
     ("apps/cobaltite-cli/tests/oracle.rs::refused_with_the_database", "apps/cobaltite-cli/tests/oracle-refused"),
 ];
 
-/// The products of Micro Focus and Rocket Software, as an edition begins, and their folders in `reference/micro-focus`.
-const PRODUCTS: [(&str, &str); 5] =
-    [("VC", "visual-cobol"), ("ED", "enterprise-developer"), ("SE", "server-express"), ("NE", "net-express"), ("OC", "object-cobol")];
+/// The products of Micro Focus and Rocket Software, as an edition begins, and their folders in `reference/micro-focus`. VCM: the error messages of
+/// Visual COBOL and Enterprise Developer, which are one set of pages.
+const PRODUCTS: [(&str, &str); 6] =
+    [("VC", "visual-cobol"), ("ED", "enterprise-developer"), ("SE", "server-express"), ("NE", "net-express"), ("OC", "object-cobol"), ("VCM", "vcedmessages")];
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")

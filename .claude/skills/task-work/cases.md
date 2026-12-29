@@ -4,6 +4,132 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Common
 
+- A test in fixed format: does each line end by column 72? What is behind it is cut, and the test then checks another program.
+- A new refusal which no level accepts: does the guide say that the program ran before, and what it gave?
+- A rule for numbers with decimals: also integers whose quotient has decimals (K / 2 * 2), and a value which rounds to an integer only in the message.
+- A rule about something behind the table: behind it in the group, and behind the group in the record. Both in the guide and in a test.
+- A new keyword in a grammar place: an item with that name there, alone, after NOT, qualified and with a reference modifier, in each dialect which does not reserve the word.
+- A helper that asks for the statement around a name: try it with that statement nested in ON SIZE ERROR, AT END or WHEN of another one
+- A guard (%not) added to a grammar rule: which words does the helper take in the dialects where they are ordinary names?
+- A directive the guide tells people to write (its NO form, a DIALECT which sets it): look it up in directives/*.toml, and try the guide's own program with each one named
+- A check put before a whole statement: which operands does the statement not reach (few fields, overflow, SIZE ERROR, ADDRESS OF), and which uses have no place in the list (FILE STATUS, keys)?
+- A change of how text-words are split: try matching, LEADING and TRAILING each, in a dialect without an operand rule too (RM)
+- A page used for one property of a value (its point) is used for the others it names (digits, sign) too, or the row says why not
+- A statement that sets a field only under a condition (a flag, an error, no data): the earlier write must still reach the read after it
+- A new refusal of something that runs on main: which level lets the user keep it? If the pages tell what the call does, record that as unguaranteed
+- A literal treated specially: also the constant (level 78) and the item that hold it
+- 'Could not be measured' names the program tried and what it did; the program of the row itself is run
+- A refusal with a list of causes: one test for each cause, not for the message
+- A refusal by a list of names (functions, reserved words): is it the list of this dialect and level? Test a name that only another dialect has
+- A page that names two models for one rule (IBM and the standard): compare what we have for each; if they differ, the page does not settle it
+- A rule changed for one dialect in shared code: run the same program with the other dialects and say old and new for each
+- A check that finds an operand earlier than the statement does: the subscript is still 0 or out of range then (ADD 1 TO I T(I) with I = 0)
+- A second try after an error: what if the second one is refused, or fails for another reason? The program must still get the first error; and how is it known that nothing of the first ran?
+- A sentence quoted from a page: read the one after it. It often says when or where the effect happens
+- A table laid out with a very large maximum: does Java read the whole laid-out size before it cuts to the length by the number?
+- A new refusal in a shared function (argument_of): search the existing tests of every statement which uses it (INVOKE beside CALL), not only those of the statement of the task
+- An operand which is read again in a loop: also as a function, whose argument the loop changes
+- A new expected output in a test with a shared helper: compare it with an existing test of the same item and helper (sign, digits, Shown::Readable)
+- A program whose outside name changes: callers in the index, the Java class, MODULE-ID and messages, not only CALL
+- A refusal that looks at the programs of one source: the same programs in two files of one run
+- A statement which changes an item and uses it as a subscript later in the same statement (MOVE 1 TO I E(I)): a check put before the statement sees the old value
+- A refused case whose message is that of another rule: take the other cause out of the program and see whether it is still refused
+- A limit asked from the greatest number of occurrences: what does it do where there is none (UNBOUNDED)
+- Two operands which only receive are no sender and receiver; one item named twice in a statement (two counters, a dummy item) is no overlap
+- A rule which sends an item as characters is tried with a signed and a COMP-3 item into a number, beside cobc
+- A new start value for storage: object references, pointers, indexes and SQL handles in it, each against the rule for own data
+- A sender or receiver whose length depends on OCCURS DEPENDING ON, and whose count an earlier receiver changes
+- a guide page about a changed result has a table: in the program, older versions, now
+- a name or class which changes: did some programs with the old name work before? The guide names them
+- a rule of IBM put into a shared helper: which directives of Micro Focus (ARITHMETIC VSC2, OSVS) reach it, and does a Micro Focus page say the same
+- a value kept before a statement: try an expression with decimals (J / 2) and compare with the same one in DISPLAY
+- a 'can be the same storage' test that leads to a refusal: try it with ordinary LINKAGE items that are not the same
+- a remedy in the guide is tried with the largest and with a negative value
+- MOVE whose source is a function is lowered as a calculation: test it beside MOVE of an item
+- two errors in one statement: a new check put before the statement must not overtake an error which run finds earlier (subscript, argument order); test one pair in each order
+- a check added to a helper: list every phrase that calls it, and try each on the old binary in each dialect
+- a number in a row (length, count) is worked out from the page's rule and compared with the neighbouring rows of the same rule
+- a row that is ok only because a branch is never taken says so, and another one takes the branch
+- a rule that depends on the encoding of the source is tried with no encoding set and with data in another encoding than the source
+- a rule for edited items is tried with alphanumeric-, numeric- and national-edited ones, each with valid and invalid contents
+- an item which gets its value in two steps (store, then edit or convert) evaluates its subscripts once, also when the first step changes them
+- A rule of one directive's page is tried with that directive, not with its neighbour (>>EVALUATE, >>IF); compare the English and Japanese pages of one release.
+- An item or level 88 declared in a case program and never used: was its check dropped because the result was wrong?
+- A sentence 'told by check' needs a test of check for each item it lists.
+- Something checked once at the start: what does a second start in the same process do, after a refusal and with another program?
+- A rule taken from the newest page: is its section also in the older editions, and did a section vanish?
+- A test at translation widened to pointers: list each refusal behind it, as it now meets programs whose records never overlap.
+- A helper put in front of a common function: does it pass on every argument (size, figurative constants)? Test it with a program that has nothing to do with the feature.
+- A directive made valid anywhere: list every page with the same $SET line.
+- Bytes added before an item: also an item of the same kind that redefines it, and a group that starts with it.
+- A remedy that names a library routine or another form: does Cobaltite run it? Try each remedy of the guide.
+- A rule on an exit or handler: LABEL and PROGRAM each, also from inside the exit.
+- A literal with an escaped delimiter inside: every place that scans text for names must split it as the lexer does.
+- Columns of a source line: a tab counts as one character for IBM and GC, but fills columns; try a source with tabs.
+- Before a point is called unsettled, read the syntax rules of that statement's own page.
+- The marks of a case (run, compiled, java) are compared with its row by a script before the report.
+- A page cited for several forms: each form is looked up on it; a form that is not there gets its own page or stays refused.
+- A message page cited for a rule: is it about this construct, or about a neighbour?
+- A format number is raised: search the tests for the old number.
+- A name looked up around a statement: also from the OBJECT method to CLASS-OBJECT, and from a property.
+- A value that leaves the program (exit status, file, message) is followed to its last place in each way: run, compiled, Java, test.
+- Two pages that disagree make a registered point; the choice is not told as a fact.
+- A rule shared by all dialects is changed: a row for each dialect that takes the path, GnuCOBOL by -std where its rule differs, and the guide names the exceptions.
+- Where the table says 'told in the guide', it names the page and its tested example; if there is no such page yet, it is part of the task.
+- A receiver rule: every implicit MOVE (WRITE, REWRITE and RELEASE FROM; READ and RETURN INTO) gives the same bytes as the written MOVE.
+- A check added to a length: list each statement that needs only the address or the maximum length (CALL BY REFERENCE, ADDRESS OF, every INTO and FROM), with a wrong value before it that the statement itself or the called program corrects.
+- An argument without BY: what does the page say is the default, and does the header of the called method decide it?
+- A refusal for "the first program": the same programs in the other order, and in one source with the called one in front. Did a way start another program than the first, and was it right before?
+- A routine or subprogram interface: name in lower case, in an item, with trailing spaces; RETURNING given; RETURN-CODE before and after; too few, too many or short parameters.
+- A remedy named in a message is tried in run, compiled and Java, for each form refused (name, number, item); a form without one is a finding.
+- A refusal of a library routine: does its page limit it to some systems? Then ON EXCEPTION can be the right branch.
+- The example of a "not supported" row must not be what another task of the batch implements.
+- "What is running": also what the class library (callback, entryCallback) and the test runner start.
+- A panic with an index: compute the reported number from the source before correcting, and give the contained program enough items that it would not panic.
+- An example of the guide that claims which ran before: run it with the old binary first.
+- An item after RETURNING has two forms in Micro Focus: value from the system area, and storage shared through RETURNING in the header of the called program. Try each statement of the docs and each row on both.
+- A refusal shared by two causes: read its message once for each cause.
+- A new refusal: each changed old result gets its line in the list of programs that change, not only a rule in the text.
+- A new analysis of what can run during a CALL: list every older set that answers the same question (called again, active for CANCEL, frame of a recursive program) and try each.
+- A test that skips when a file is missing cannot be the only test of a row.
+- "As today" is not an expected result: write the status or the message.
+- A list of phrases that hold statements: each exception in it is tried with a jump as its only way out.
+- A count with limits: one below the minimum as well as one above the maximum.
+- A register expected to be 0 or spaces after a statement gets another value before it.
+- A row that stops has words of its message (`told`); without them a syntax error passes as the refusal.
+- A row 'the example of the page runs': go through every line of the example, not only the statement of the row, and compare the program text in other editions.
+- A registered point that every execution of a statement meets (first execution, a message) makes the other rows of that statement unreachable at the default level: settle it, or name the level in those rows.
+- A condition that leaves out one kind of item (`cut`, `slides`, `part`) needs a row with that kind and the property the rule is about, together.
+- When an item is found before or after a statement, try each thing its place depends on by itself: subscript, address of a LINKAGE item, OCCURS DEPENDING ON, reference modification. The page may name only some of them.
+- a match on the kinds of storage with a catch-all: try a GLOBAL item of LINKAGE with SET ADDRESS
+- a check on RETURN-CODE widened to places without an item: also index names and XML registers, each with a row and in the guide
+- a refusal at a CALL is tried with CALL of a name in an item, where another visible program fits and is never called
+- a rule that leaves out the called program itself is tried with a recursive one
+- what is executed during a CALL is more than CALL and INVOKE: a USE GLOBAL declarative of a program around it, and what that calls
+- a program called again before it came back: also when a contained program makes the outside call, when the item is read only there, and by INVOKE
+- a pointer that a statement sets: also ADDRESS OF an item directly as the receiver (CICS SET, ADDRESS CWA)
+- a row for something told as unknown: take every other statement out of its program: is it still told without the SET, the second name or the second CALL?
+- a directive about when something is computed: the row needs a state where the value at the change and the value at the use differ
+- a rule by release: the base value also holds for every release before the first page: is there a page for those, or are they refused?
+- a directive which sets others (RM: DISPLAY CRT): can the program show its result at all, and does the page of the other one speak against it?
+- a row which expects what is also the default passes when the directive is ignored: start from the opposite value
+- a refused row: is the message about the subject of the row, or about a setting the program left out (DBCS level, encoding, screen)? give that setting and run it again
+- one statement per refused row
+- a message with the name of an item is tried where a hidden item takes its place (TRUNC"ACU")
+- a refusal because a count or size is not known: does the result depend on it at all?
+- a rule built in both check and the lowering is tried with each directive that switches it off in one of them (RM) and each form only one of them can read (level 78, hexadecimal, ALL, floating point)
+- a sentence cited for a result: read the sentences before and after it on the page; one that limits it gets its own row
+- "the run stops there" in a guide says for Java whether it is the run or the translation
+- a message that gives a reason is tried on contained programs too: their rule has another page than that of separate programs
+- a clash of names: also two copies of the same program with the same AS name, called by each of its names, reached and not reached
+- a receiving item of a statement that fails (CALL RETURNING with ON EXCEPTION, SIZE ERROR, end of input) keeps its old value, and so its mark
+- a called program can keep the address also by a directive (STICKY-LINKAGE) and when it is called again before it came back, not only by ADDRESS OF
+- a mark a MOVE carries to a copy: the copy is used in every kind of statement which checks the original (files, ADVANCING, DEPENDING ON, key of another file), not only in DISPLAY
+- a refusal is lifted: what else did it keep from running?
+- a directive which counts from its place on is tried between the SELECT clauses, as on its page
+- code which takes every option with a value as one kind (label, file, item) is tried with RESP and RESP2
+- an analysis which relies on the resolver or the options is tried with each form check refuses: the graph still exports it and needs unknown
+- a table of names taken from one manual: a name which no row has (older synonyms) must not count as impossible
 - a check moved from the statement to the description is tried unused in each section (WORKING-STORAGE, LINKAGE, FILE, contained program) with the old binary
 - a refused row whose program is the example of its page is a defect: compare it with the page's result; the cited page has the directive as its title, and the title of the case the value of its $SET
 - words of an EXEC statement are taken from its text without comment lines (text_of), never from all_text
@@ -25,7 +151,7 @@ Every line comes from a review return. Go through the common part and the part o
 - What is carried from a called program to `main`: does the first program take part in it at all? It names nothing, calls with GIVING or RETURNING, or only INVOKEs.
 - Read the lists of run-time errors and of compiler messages for control flow too, not only for files.
 - A directive that "reverses" or "changes" a rule: read the directive's page as well as the statement's; if they disagree, the row is `unsettled`.
-- A row is `ok` only if no way refuses it; `no` in Java alone is a defect too. A row that shows several results: each needs its own page, or it is split.
+- A row is `ok` with `no` for a way only if the row or its design page says that this way refuses it as not yet, and why; a `no` without that reason is a defect. A row that shows several results: each needs its own page, or it is split.
 - A rule that gives an item fewer digits than its bytes hold: a row with a value beyond those digits, in MOVE and in comparison.
 - What a called program gives back is taken by a CALL with GIVING and by one without (RETURN-CODE).
 - A numeric literal also as H"nn", and as a level 78 with that value.
@@ -52,6 +178,30 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Files and locks
 
+- A replacement in one step becomes a write in place: kill, I/O error and full disk in the middle; is the complete copy kept, and does the next OPEN see it?
+- A state of a file which another patch of the batch adds (unreadable side file): does each new reader of that state ask it too?
+- A name of a file with a separator at its end, and a link to a folder with one: Java drops it, the system does not
+- A routine that copies, renames, deletes or reads a data file by its bytes: what about the side file with changes of a killed run?
+- A check that walks all tokens of a program: comment entries (AUTHOR and the others, the text after PROGRAM-ID), embedded languages, pictures, literals and COPY/REPLACE text each need a valid look-alike that still runs
+- A flag set from the program's own description, while the run uses the description recorded in the file (NOKEYCHECK, EXTERNAL): test a program whose description lacks the clause
+- Words with _, # or a digit first, in every rule that counts, splits or matches words: they are several tokens here
+- A new start value or rule for record areas: FD, SD, EXTERNAL file, SAME RECORD AREA, and what each organization writes of it
+- Bytes that depend on the platform: does the page settle them for Windows as well as UNIX, and is there a row with rules for Windows? Compare what a READ gives back under each reading
+- before a branch is dropped, read the sentence its comment cites
+- before a point is registered, read the general rules and tables of the statement's own page, not only the status pages
+- a rule switched on for several dialects has a row for each of them, and the remedy named in the guide exists there
+- a WRITE that fails (invalid key) leaves the record area as it was; ask of every effect of a file statement whether it also holds on the path where the statement fails
+- A procedure of SORT left by GO TO or GOBACK, then another SORT.
+- A refusal shared by several dialects: a page or a reason of its own for each, in the message and in the guide.
+- A status that only one vendor has is not given to programs of other dialects which read the same file.
+- A flag set before a statement is cleared on each early return, and the next statement is tested after a failed one.
+- An INVOKE is executed again after a class is initialized and after each method the class library asks: what counts before the INVOKE is tested with a hash or equal in COBOL that changes it, in run, compiled and Java.
+- A register that exists once per file (LINAGE-COUNTER): two files, one passed and the other written.
+- A new file header: a file cut inside it, and what the older version does with it in each organization.
+- A program that copies a file to a new format: duplicates of two alternate keys, written in another order than the record key.
+- a message that changes are lost: does another run which still holds the old file save them later?
+- a status given before the file is opened (name not mapped, locked, already open): does the USE for the mode of that OPEN run?
+- a USE procedure, by name and by mode: also for the files of SORT and MERGE (USING, GIVING), whose page says that it runs
 - an EXTERNAL file is shared by programs of two dialects: both orders
 - Text or records which wait in a buffer at an abnormal end: row and message.
 - A file opened by a directive goes through every check and refusal that counts the files of the program (EXTERNAL, RM, CLOSE at EXIT PROGRAM).
@@ -76,6 +226,40 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## SQL and PL/SQL
 
+- A message with two texts (the statement and what it executes): is each of them masked and cut, not only the first?
+- A new error of a FETCH: what the next FETCH of that cursor does (refused, or which row), its message, guide line and test; and whether the measurement defined the columns before or after the execute.
+- A family of types or options with one 'only for X' note: read the note of each member
+- A rule on the characters of a text, written twice: also with bytes which are not ASCII, given as the database gives them
+- A parameter table that allows two things (statement or PL/SQL block) and limits only one of them: test both
+- A rule for a host variable in a PL/SQL block: does it also catch the binds of a nested EXECUTE IMMEDIATE, which are variables of the outer block?
+- A claim 'each measured number is so' is checked by a script over every line of the probe files: query, CALL and block
+- A mark kept with an open cursor (option, statement, connection): go through every place which removes the cursor, also the settled CLOSE after COMMIT and the OPEN which fails
+- a measured rule (nearest, cut) is checked against every line of the probe files, not only the one that led to it
+- a statement which executes through another one (OPEN of a statement which is no query): its error path counts as the execution too
+- each statement which names a connection is tried with a live, an ended and an unknown name, with and without another connection left
+- a scan of a select list that stops at the first FROM must also look for UNION, INTERSECT, MINUS and a WITH clause
+- A point about the source text (tabs, columns): search the vendor's samples for the bytes themselves, in every edition, not only for the word.
+- A refusal for one item of a row: also with an item before it, and in the second row of a host table.
+- The formats of the session can change by a comment before ALTER SESSION, EXECUTE IMMEDIATE or a database procedure.
+- A COMMIT that fails (deferred constraint, ORA-02091) has ended the transaction too.
+- A COMMIT in a PL/SQL text: also in an autonomous block or subprogram, which does not end the caller's transaction.
+- A new refusal: try the forms which our own messages and guide tell to write; none of them may stop.
+- Numbers of Oracle: 20 base-100 digits aligned at the point; rows for the odd count before the point, for NUMBER and VARNUM both ways, and for the drivers with another limit.
+- What ends a transaction has one rule for all its forms: COMMIT, ROLLBACK, RELEASE, DDL, a block, a stored procedure, an error that rolls back, REQUEST END.
+- What has to be declared first: rows with the declaration in a copybook, in an earlier and in a later program, and in a nested program.
+- An error that moves to an earlier statement: a test with the program that does not test SQLCODE there.
+- Rows held by the client: a row for COMMIT, ROLLBACK and CLOSE while some are left.
+- A rule moved from the statement to the look: search every early refusal by `uses.<field>`, also in the ODBC and database files, not only in `tell`.
+- A state that makes one statement refused (stale cursor): go through every other statement that reads the same state (FETCH, CLOSE, CURRENT OF, DESCRIBE).
+- A message with one text for a database and one for answers: each needs a test.
+- "Is it a block or a table operation" decided by the statement text: try it as EXECUTE of a prepared text too.
+- An exception decided by a state left behind (SQL%ROWCOUNT, the last code): run a statement before it that leaves that value, and try each statement that shares the function.
+- A statement that ends early (logged off, not connected): are the marks of the normal end set too?
+- A decision by the first word of a text: try a text whose beginning is unknown (`cobaltite sql`).
+- A row for DESCRIBE shows SQLCODE beside the count, and the count has another value before.
+- A statement that now does nothing the second time: run it in a loop, and name that in the guide.
+- A mark on a prepared statement or cursor (failed, executed, freed): try it with AT :host-variable changed between the two statements.
+- direction of a host variable: also EXECUTE ... USING of a prepared PL/SQL block, where the text gives the direction or nobody knows it
 - a new refusal is tried on the vendor's own example programs of the statement and its error handler before the review
 - A measurement that depends on an option names the option's default.
 - A release limit is tested with the numbers release_of gives, on both sides.
@@ -93,6 +277,27 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Rules, directives, grammar
 
+- A value in a rule file changes: which rule files extend it (ISO1985 and the GC+ layers), and does each have a row and a place in the guide?
+- A search for a point also covers other words for the same thing (currency string, symbol, sign), the directives about it, and general rules with 'as if a MOVE'
+- A search below a unit: which nodes with a header of their own (operator, delegate, nested class) are not units, and do their names leak into the class
+- A ban for a kind of program (MHP, SPP): look for the page which excepts its main program
+- a value taken because another directive sets it: look at the lists of all releases, also those before the first product named, and treat equal evidence equally
+- a check on replaced text: try a match that starts before the place, and a replacement that creates the place
+- two mechanisms with names of their own (EXEC ORACLE DEFINE, CONSTANT, >>DEFINE): try a name of one in the condition of the other
+- before a reason says 'only vendor X does this', measure cobc and try the case in each dialect
+- a row about what the compiler shows looks at the compiler's output, not at that of the program
+- a limit asked of a literal operand is asked of the same value computed
+- a guard for a column covers every path that writes a line, the EXEC blocks too
+- a rule about a loop condition is tried with TEST BEFORE and TEST AFTER, in line and out of line, with a statement in the body that overwrites what is tested
+- a function whose page gives a floating-point result (MAX, MIN, SUM, RANGE, REM with a non-integer result, NUMVAL-F always) follows the rounding rule of floating point wherever an integer is wanted
+- A group which ends with a table DEPENDING ON, followed by an item outside the group.
+- 'Surely sets' for arithmetic: a dialect may keep the old value after a division by zero or an overflow.
+- A directive given without its value: what does it mean in each release?
+- A run with programs of two dialects: each message and rule goes by the program that has the statement, not by the first; a row for it in compiled runs too.
+- Before a point is called silent: is there a later edition whose page can be read (toc.json of reference/ and the vendor's mirror)?
+- A page cited for one half of a rule: does another page of the same release say the opposite?
+- "The manual does not tell" about one statement: read the page of the clause (OCCURS) and the Programming Guide too.
+- a point is retired: its long name in a setting gets the same message as its code
 - A page that speaks against the chosen result stays cited, with the reason why it does not decide.
 - Who is affected: try the changed rule on group records and on several record descriptions before you write that nothing changes.
 - A changed rule: run the old binary on each dialect and record kind, and list old and new results in the guide.
@@ -111,6 +316,13 @@ Every line comes from a review return. Go through the common part and the part o
 
 ## Tools and tests
 
+- A register or area shared by several programs: rows where only the inner program names it, where none in the middle does, and where a statement changes the old value instead of replacing it
+- A stack of patches which becomes several commits: each one compiles with its tests alone; a test helper is in the first patch which uses it
+- Two tasks of a batch touch one directive or rule: compare their rows for the same program before the join.
+- A panic removed from a command that writes files: what does it write now?
+- A graph format that sits in an unpushed batch: does the next batch change its meaning?
+- A name cut at a digit: search also for `tokens().any(== WORD)` in clauses that hold user names (REF1, RECORD1).
+- A stand-in program in a script test that ignores a call: is the failure of that call still tested?
 - A comparison that leaves cases out: each reason needs a list, and a crash, a time-out or a refusal is never one of them.
 - A script that judges results: feed it a missing result, an empty one, and one with 0 tests; each must be red.
 - A line of known differences: which valid edge of the same shape would it also cover? Take that edge out and see.

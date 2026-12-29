@@ -3,6 +3,7 @@
 
 use cobaltite_rules::{Alignment, Boundaries, GivenBytes, Rules, Sizes, UsageSize};
 
+use crate::DataItem;
 use crate::picture::{Category, Picture};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -187,6 +188,17 @@ pub fn given_binary_size(n: u64, rules: &Rules) -> Option<u64> {
     }
 }
 
+/// [MF] Whether a null byte goes before an item with COMP-6"1": from 11 digits on, where COMP has fewer bytes than RM/COBOL gives the
+/// item. It is in the groups of the item, but not in a redefinition of the item alone (compatibility-guide-32 of COBOL for UNIX, HP MPE/iX 5.0).
+pub fn null_byte_before(item: &DataItem, rules: &Rules) -> bool {
+    let Usage::Other(usage) = &item.usage else { return false };
+    let Some(p) = item.picture.as_ref().filter(|p| p.is_numeric()) else { return false };
+    let digits = p.digits as u64;
+    rules.storage.usage(usage) == Some(&UsageSize::AsComp)
+        && (11..=18).contains(&digits)
+        && size_of(Some(p), &item.usage, item.sign, rules).is_ok_and(|size| size < digits.div_ceil(2))
+}
+
 /// Bytes taken by one elementary item, or why that cannot be told.
 pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rules: &Rules) -> Result<u64, NoSize> {
     let s = &rules.storage;
@@ -252,7 +264,7 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
         Category::Numeric => (19..=38).contains(&digits),
         Category::Alphanumeric => (9..=16).contains(&positions),
         _ => false,
-    } && rules.mf_level().is_some_and(|level| (11..=17).contains(&level));
+    } && rules.dialect().long_numbers_need_intlevel;
     let told = |why: NoSize| match why {
         NoSize::Wrong(text) if is_long => NoSize::Wrong(format!(
             "{text}: more than 18 digits, or 8 characters, need INTLEVEL\"4\" at this level of Micro Focus (HRLHLHCLANU943, HRCDRHCDIR3T)"
@@ -278,6 +290,18 @@ pub fn size_of(picture: Option<&Picture>, usage: &Usage, sign: Option<Sign>, rul
                 Ok(2 * positions)
             }
             UsageSize::TwoBytesEach => Err(cannot_have(&format!("USAGE {name}"))),
+            // The bytes of COMP-3.
+            UsageSize::PackedBySign if p.is_numeric() && p.signed => Ok(digits / 2 + 1),
+            // As COMP, and up to 10 digits at least the bytes of RM/COBOL, two digits in each. From 11 digits on a null byte goes
+            // before the bytes of COMP, see `null_byte_before` (compatibility-guide-32 of COBOL for UNIX, HP MPE/iX 5.0).
+            UsageSize::AsComp if p.is_numeric() && digits > 18 => Err(NoSize::Unknown(format!(
+                "USAGE {name} of {digits} digits with COMP-6\"1\", as the page with the bytes of its binary number ends at 18 digits \
+                 (compatibility-guide-32 of COBOL for UNIX, HP MPE/iX 5.0)"
+            ))),
+            UsageSize::AsComp if p.is_numeric() => {
+                let size = size_of(picture, &Usage::Binary, sign, rules)?;
+                Ok(if digits <= 10 { size.max(digits.div_ceil(2)) } else { size })
+            }
             _ if p.is_numeric() => Ok(digits.div_ceil(2)),
             _ => Err(cannot_have(&format!("USAGE {name}"))),
         };

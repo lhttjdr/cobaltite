@@ -1,0 +1,4 @@
+A
+finalize
+invoke-again-position-finalize-mf.cbl:25:12: not supported: a collection which sends "finalize" to the class object of item
+!not reached

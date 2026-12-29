@@ -18,22 +18,37 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [copybooks](using/copybooks.md): what to set when a copybook of a Micro Focus project is not found: letters, folders, extensions.
 - [input](using/input/README.md): the input of a program for `cobaltite run`, and `EXEC SQL`: Pro*COBOL, an Oracle database, the PL/SQL interpreter, OpenESQL, finding dynamic SQL, directives of Micro Focus.
 - [calls](using/calls.md): what to change or set when a `CALL` of Micro Focus is refused because of a prototype, or the first program because of its `RETURNING`.
+- [routines of the compiler's library](using/library-routines.md): what to do when a program calls a routine such as `PC_PRINT_FILE`, `X"91"` or `CEEDAYS` which Cobaltite does not have, and what differs from earlier builds.
+- [calls in Java](using/java-calls.md): which programs give another result when they are translated to Java again, and what to change when a call is refused there.
 - [status](using/status.md): what to change or set when the item after `GIVING` of `STOP RUN` or `GOBACK` of Micro Focus is refused, and which results of test suites and exit codes of translated Java programs differ from an earlier Cobaltite.
+- [values given back](using/returning.md): why the item after `RETURNING` or `GIVING` of a `CALL` or `INVOKE`, or `RETURN-CODE`, differs from earlier versions, and what to write.
 - [methods](using/methods.md): what to write instead when a phrase of `METHOD-ID` of Micro Focus is refused.
 - [control flow](using/control-flow.md): what to change when `PERFORM`, `NOT` or `SET … TO TRUE` of Micro Focus does something unexpected or stops the run.
-- [numbers](using/numbers.md): what to change or set when a `MOVE` or a comparison of a number stops a program of Micro Focus.
+- [`WITH DATA`](using/with-data.md): why a class of Micro Focus with a digit in its name gives another result than in older versions, or runs now.
+- [numbers](using/numbers.md): what to change or set when a `MOVE` or a comparison of a number stops a program of Micro Focus, is refused before the run, or gives zero.
+- [literals](using/literals.md): what to change when a data item `O` right before a literal stops a program of Micro Focus.
+- [bitwise operators](using/bitwise.md): what to change when an operand of `B-AND`, `B-OR`, `B-XOR` or `B-NOT` of Micro Focus is refused.
+- [strings and functions](using/strings-functions.md): what to change when a function or a string statement of Micro Focus is refused or stops a program.
 - [directives](using/directives.md): what to change or set when a directive of Micro Focus, or a value of one, is refused.
+- [results with directives](using/directive-results.md): which programs of Micro Focus give another result than with an older Cobaltite because of their directives, and what to do.
 - [strict mode](using/strict.md): what to write or set when `--strict` reports syntax of a later version of Micro Focus.
 - [names of versions](using/versions.md): how the versions of Micro Focus are named in settings, with a table from the old names to the new ones.
+- [indexed files and their keys](using/indexed-files.md): the status 39 for other keys than those of the file (Micro Focus), who is affected, and how to make a file anew.
 - [indexed files written by Java](using/java-files.md): how to convert an indexed file with records of several lengths which an older Java runtime wrote.
+- [compiled programs](using/compiled.md): why a program made with `cobaltite compile` stops or shows something else than with an earlier version, and what to do.
 - [`READ INTO` with `RECORD VARYING`](using/read-into.md): why the result differs from older versions, and what to write or set.
+- [`RECORD DELIMITER` of Micro Focus](using/record-delimiter.md): why a program stops with `UFI053`, and what to write or set.
 - [unused values](using/unused-values.md): why `check` and `lint` have other remarks about them than older versions.
 - [`INITIALIZE` of a group with `OCCURS DEPENDING ON`](using/initialize-depending.md): which dialects refuse it, how many occurrences the others set, and what to write or set.
 - [A run which stops at a table with `OCCURS DEPENDING ON`](using/occurs-count.md): which numbers of occurrences each dialect allows, how long the group of the table is, and what to write or set.
 - [Tables without a greatest number, `OCCURS UNBOUNDED`](using/occurs-unbounded.md): which dialects have them, how to give them storage, and what to write where one is refused.
 - [A program which stops at `SORT` or `MERGE` of files](using/sort-files.md): where they cannot be, what an error in a file of `USING` or `GIVING` does, and what to write.
+- [A subscript outside its table, for Micro Focus](using/table-bounds.md): what `BOUND`, `NOBOUND` and `BOUNDOPT` do, and which programs go on now.
 - [`GO TO` in programs translated to Java](using/java-go-to.md): why a translated program goes on where the Java code of older versions ended.
 - [A file with `VALUE OF FILE-ID`](using/file-id.md): why a program opens another file than in older versions, and what to write.
+- [data names with `#` in JSON and XML](using/json-names.md): why a Micro Focus program reads or writes other names than before, and how to keep the `#`.
+- [null in JSON](using/json-null.md): what `JSON GENERATE` and `JSON PARSE` do with `null` for Micro Focus and IBM, and why an IBM program now stops where it reads `JSON-STATUS`.
+- [the number of occurrences in JSON and XML](using/json-tables.md): why a Micro Focus program now stops at `JSON GENERATE`, `JSON PARSE` or `XML GENERATE`, and what to write.
 - [your own rule files](using/rule-files.md): how to add a release, rules by release or a directive which Cobaltite does not know, and where a rule is from.
 - [files written over](using/written-files.md): which files `-o` writes over, and what to do when a command refuses to write.
 - [formatter](using/formatter.md): `cobaltite format`, which changes only the layout.

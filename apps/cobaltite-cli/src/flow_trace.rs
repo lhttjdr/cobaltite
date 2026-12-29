@@ -25,7 +25,7 @@ pub fn write(file: &Path, all: &Lowered, flow: &Flow) -> io::Result<()> {
         let Some(first) = model.programs.first() else { continue };
         let root = source.parent().unwrap_or(Path::new(""));
         let unit = source.file_name().unwrap_or_default().to_string_lossy();
-        let of = cobaltite_graph::Source { unit: &unit, root, file: source, parse_sql: &|_| None, shared_names: &[], storage_unknown: None };
+        let of = cobaltite_graph::Source { unit: &unit, root, file: source, parse_sql: &|_| None, shared_names: &[], storage_unknown: None, is_broken: false };
         let lines = cobaltite_graph::unit(&first.node.root(), model, &of).lines;
         // The graph has the items of each program in their order.
         let mut items = lines.iter().filter(|l| l.contains("\"labels\":[\"DataItem\"]")).map(|l| {

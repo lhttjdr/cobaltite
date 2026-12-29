@@ -48,11 +48,11 @@ With UNSAFE_NULL=NO, the default, a NULL without an indicator ends the statement
 SQLSTATE 22002 (14-30, 7-4, 7-7). SQLERRMC then has the text of ORA-01405 in the Oracle Database Error Messages
 of the release of `pro-cobol`: `ORA-01405: fetched column value is NULL` for 8.0.5 to 19 (8.0.5, 15-112; 19,
 72-58; the manuals of 10.1 to 11.2 do not have it, and those before and after them agree), `ORA-01405: The
-fetched column returned a NULL value.` for 26 (its page of error help). With 1.8, 20, 21 and 23 a program which
-uses SQLERRM is refused then: there is no such manual of 1.8, 20 and 23 here, and that of 21 (72-59) does not
-agree with its page of error help for 21c. A program which uses SQLERRD is refused as well, as SQLERRD(3) is
-undefined after a statement which failed, and for host tables the manual does not tell whether the row with the
-NULL counts (8-9).
+fetched column returned a NULL value.` for 26 (its page of error help). With 1.8, 20, 21 and 23 the
+text is not known then, and a program ends where it looks at SQLERRM: there is no such manual of 1.8, 20 and 23
+here, and that of 21 (72-59) does not agree with its page of error help for 21c. SQLERRD(3) is not known either:
+it is undefined after a statement which failed, and for host tables the manual does not tell whether the row with
+the NULL counts (8-9).
 
 Options which only change the listing, the messages, the generated code or how fast the program runs do nothing. The other options of chapter 14 are decided one by one in the table below, each refusal with its reason and page, as are values which the manual does not allow together.
 
@@ -67,7 +67,7 @@ Options which only change the listing, the messages, the generated code or how f
   - The options are those of `{YES | NO}` (Table 14-2). OUTLINE and PLAN_BASELINE, which also take a name, and the options of numbers keep the value as given. Test `boolean_values_by_14_3`.
 - Of an option given more than once only the last one counts, and only its value is checked (26, 14.3.1), PREFETCH and MEMFORPREFETCH included (test `prefetch_checked_at_the_last_one_by_14_3_1`). DEFINE and INCLUDE are the exceptions: each occurrence adds a symbol or a folder ([INCLUDE](#procobol-include-option)).
 - An option of a later release than `pro-cobol` is refused for it.
-- `EXEC ORACLE OPTION` in the source can have the options whose page does not say "Cannot be entered inline" (26, 14.8), when they do nothing. ORACA is followed where it stands; SELECT_ERROR, DEFINE and INCLUDE other than empty are refused there, as an inline option holds for the statements after it in the source (26, 14.6; 10.2, 14-7).
+- `EXEC ORACLE OPTION` in the source can have the options whose page does not say "Cannot be entered inline" (26, 14.8), when they do nothing. ORACA and SELECT_ERROR are followed where they stand: they hold for the statements after them in the source, also in the programs after it, until the next one (26, 14.6; 10.2, 14-6, 14-7, 14-27; tests `select_error_inline_14_27`, `PST046`). DEFINE and INCLUDE other than empty are refused there.
 - Messages show USERID without its password.
 
 | Option | Taken | Refused, and why | 26, 14.8 |
@@ -380,7 +380,7 @@ IRECLEN, the length of the input lines, is taken as the guides give it. ORECLEN,
 | With ORECLEN | "The value you specify for IRECLEN should not exceed the value of ORECLEN" (the same pages); ORECLEN has a default of 80 (26, GUID-0CB1B401) | IRECLEN above ORECLEN is refused (decided by the user). The example of FORMAT=VARIABLE gives IRECLEN=300 without ORECLEN (26, GUID-B871F7A4), which contradicts this; here it needs ORECLEN=300 or more |
 
 - Text after column IRECLEN is refused, as no page tells what Pro\*COBOL does with it. With FORMAT=ANSI and the default of 80 a line has its identification area in columns 73 to 80 and nothing after it.
-- No page tells in which column the text after a tab is, so a tab in a line of a block of EXEC SQL is refused, also where Micro Focus has made it spaces, even a single one; the guides leave the format of input lines to the compiler (GUID-776F3ADD, GUID-B054DAC4). It is the point `USQ052` of [behaviour no manual settles](../../unspecified-behaviour.md#points-of-exec-sql): with `--unspecified USQ052=unguaranteed` and the dialect MF the line is read by SOURCETABSTOP (HRCDRHCDIRCE) and runs with a warning. A tab after column 7 of a comment line of a block is taken, as all that text is comment ([below](#procobol-block-area-ends)).
+- A tab goes to the next stop of 8 columns, in every dialect, as in Oracle's sample LOBDEMO1.PCO (GUID-F7E1C804). In IRECLEN it counts as one byte. Two cases with the dialect MF are refused ([below](#procobol-tab)).
 - Columns, IRECLEN and ORECLEN count bytes of the encoding in which the source is read (`--encoding`), as the user decided. The evidence is indirect, as no page says it of input lines ([evidence.md](../../evidence/sql.md#procobol-multibyte-columns)):
   - bugs 265143 and 606918 (READMEs of 8.0.5 and of 10.1) cut the generated lines by bytes, "72 *bytes* not columns";
   - Pro\*C reads its source as bytes of the character set of NLS_LANG (COMP_CHARSET, Pro\*C/C++ 9.2);
@@ -393,12 +393,31 @@ IRECLEN, the length of the input lines, is taken as the guides give it. ORECLEN,
 - The FORMAT page leaves the rest to the platform: "The format of input lines is system-dependent. Check your system-specific Oracle manuals, or your COBOL compiler."
 - Tests: `comp5_is_refused`, `format_values`, `ireclen_values` and `input_line_problems_by_format_and_ireclen`, `input_line_problems_by_counting` (crates/cobaltite-rules), `oracle_options` (crates/cobaltite-interp/tests/sql), `pro_cobol_format_and_ireclen` and `pro_cobol_line_rules_in_include_members` (apps/cobaltite-cli/tests/input.rs), `pro_cobol_format_variable` (crates/cobaltite-project).
 
+<a id="procobol-tab"></a>
+
+**A tab in a line of EXEC SQL.** It goes to the next stop of 8 columns, so a block behind tabs is read as one behind spaces. `--tab-length` gives other stops, but not with the dialect MF, which has SOURCETABSTOP for them.
+
+Two cases stop before anything runs, as Micro Focus (HRCDRHCDIRCE) and `cobc` 3.2 (measured) pad a tab with spaces and no guide tells whether Pro\*COBOL does so too:
+
+- in every dialect a tab in a literal of the block, which would reach the database as a tab or as spaces;
+- with the dialect MF a tab for which SOURCETABSTOP or NOSOURCETABSTOP gives another stop than that of 8 columns.
+
+```
+line 7: not supported: a tab in a line of EXEC SQL of Pro*COBOL, in a literal or where SOURCETABSTOP gives another stop than that of 8 columns: … (USQ052 …)
+```
+
+- What to do for a literal: write what is meant, spaces or the character, as in `WHERE N = 'A' || CHR(9) || 'B'`.
+- What to do for other stops: write spaces in the lines of the block.
+- To take both as the compiler reads them, give `--unspecified USQ052=unguaranteed`. The program runs with a warning. MF and GnuCOBOL then have spaces in the literal; IBM and the default dialect keep the tab.
+- A block in a copybook of COPY is refused as such, also behind a tab ([above](#procobol-exec-sql-in-copy)). With the default dialect, IBM and GnuCOBOL older versions of Cobaltite did not find a block behind a tab there and ran the program. Include the member with `EXEC SQL INCLUDE`.
+- Text which tabs put behind column 72 is not read in the format FIXED, as text there behind spaces.
+
 <a id="procobol-block-area-ends"></a>
 
 In a block of EXEC SQL only three area ends change what Pro\*COBOL reads: 6/7, 7/8 and 72/73. Comment lines are not checked after column 7, and a character across 72/73 inside an SQL comment is read ([evidence.md](../../evidence/sql.md#procobol-areas-tabs-host-whenever)).
 
 - **11/12, the end of area A.** Not checked. EXEC SQL belongs in area B, "columns 12 through 72" (26, Coding Areas, GUID-776F3ADD; 19c, 2.2.4, 2-10), but the only message about area A is where the keyword begins: "PCB-00403 EXEC statement cannot begin in Area A" (Error Messages 9.2, A96525-01, p. 43-19; 11.2, E17766-03, p. 108-15). A character of more than one byte is never the E of EXEC, so it reads the same in either area.
-- **Comment lines.** A line of a block with `*` in column 7, counted in bytes, is not checked for area ends or for a tab after column 7: "COBOL comment lines start with an asterisk (*) in the indicator area" (26, Comments, GUID-EA15DD4C; 19c, 2.2.6, 2-10), so all its text is comment. A tab before column 7 still moves the indicator and is refused. A line with `/` in column 7 is checked as SQL text, as the page names only the asterisk.
+- **Comment lines.** A line of a block with `*` in column 7, counted in bytes, is not checked for area ends or for a tab after column 7: "COBOL comment lines start with an asterisk (*) in the indicator area" (26, Comments, GUID-EA15DD4C; 19c, 2.2.6, 2-10), so all its text is comment. A tab before column 7 moves the indicator to its stop. A line with `/` in column 7 is checked as SQL text, as the page names only the asterisk.
 - **SQL comments.** A character across 72/73 inside an SQL comment is read: after `--` or `*>` which the line opens outside a literal, or inside `/* ... */`, also one opened on an earlier line of the block. The comment means nothing whichever bytes Pro\*COBOL keeps, as "columns 73 through 80 are ignored" (8.0.5, 3-2). Only columns 8 to 72 open or close a comment. A literal goes on to the next line only on a continuation line, from its quotation mark (26, Continuation Lines, GUID-11119814; 19c, 2.2.7, 2-10), and Cobaltite reads it so. After END-EXEC the text is COBOL ("END-EXEC.    -- illegal Comment", GUID-EA15DD4C), so no comment is taken there.
 - **Still refused:** a character across 6/7 or 7/8 in any line; one across 72/73 in a literal, in a word, also one which goes on after `--` such as `:A--B`, or after END-EXEC.
 - **The COBOL side.** Pro\*COBOL comments the lines of a block out before the compiler reads the source, so the check of the columns for the compiler ([the encoding of the source](README.md#the-encoding-of-the-source)) leaves a character across an area end on a block line in fixed format to the rule above. There is one rule for such lines, so the two checks cannot differ.

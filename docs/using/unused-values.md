@@ -1,6 +1,6 @@
 # When `check` or `lint` says something else about unused values
 
-What to know when `cobaltite check` or `cobaltite lint` has a new remark `DAT001` or `DAT003` for a program that did not change, or has one less than an older version of Cobaltite.
+What to know when `cobaltite check` or `cobaltite lint` has a new remark `DAT001`, `DAT002` or `DAT003` for a program that did not change, or has one less than an older version of Cobaltite.
 
 Related: [lint](lint.md) · [the graph](../ai/graph-export/README.md#a-graph-written-by-an-older-version) · [all docs](../README.md)
 
@@ -12,11 +12,52 @@ Related: [lint](lint.md) · [the graph](../ai/graph-export/README.md#a-graph-wri
 | --- | --- | --- |
 | Pro\*COBOL: `EXEC SQL CALL` or a block of PL/SQL with a host variable that is only read, as in `:A + 1` | nothing | `DAT003` if the item never gets a value |
 | Pro\*COBOL: a block of PL/SQL which only gives a host variable a value, as `:A := 1` | nothing | `DAT001` if the value is never used |
+| Pro\*COBOL: a host variable of `EXECUTE ... USING`, if the prepared text can give it a value: a block of PL/SQL, `CALL`, `RETURNING`, or a text which is not a literal in the file | `DAT003` if nothing else gave it a value | nothing |
 | Micro Focus: the item after `RETURNING` of `INVOKE` | `DAT001` if nothing else used it | nothing: the method gets the item, with its value |
+| Micro Focus: an argument in the parentheses after a method, `OB::M(A)` | `DAT003` if A never got a value | nothing, as for `INVOKE OB "M" USING A`: the method can give it a value. With `BY VALUE`, `BY CONTENT` or in an expression as before |
+| Micro Focus: `T(1)::E(2)`, with subscripts | the table T was taken as used in the same way, and after `COMPUTE` nothing was said about E | as for `E(1 2)`: `DAT001` and `DAT003` for E and for the other items of T |
+| Micro Focus: the statements after `GETTER` and `SETTER` of a property | nothing | `DAT001` and `DAT003`, as in a method |
+| Micro Focus: `SELF::N` | `lint` said `DAT010` (never referenced) for N if nothing else named it | nothing: N is referenced |
+| Micro Focus: `C::N` in the class C ([its STATIC item](methods.md#an-item-named-by-its-class)) | `lint` said `DAT010` for N if nothing else named it | nothing: N is referenced |
 | RM/COBOL: the item after `GIVING` of `CALL` | `DAT001` if nothing else used it | nothing: the program gets the item, with its value |
+| Micro Focus: `CALL 'SUB' USING A RETURNING A`, if SUB has no `RETURNING` in its header and uses its parameter | nothing in some versions, `DAT002` in others | `DAT002` if A has no value before the `CALL` |
 
+- The value after `RETURNING` of such a `CALL` comes when the program is done, not before (HRLHLHPDF804).
 - An argument of a stored procedure, as `:A` in `CALL P(:A)`, can be read and written: it has no remark.
-- The pages: Pro\*COBOL Programmer's Guide 10.2, 6-3 to 6-9 and 6-16; HRLHLHDPF602; RM/COBOL Language Reference 12, p. 283.
+- The pages: Pro\*COBOL Programmer's Guide 10.2, 6-3 to 6-9, 6-16 and 9-22; HRLHLHDPF602; HRLHLHCLANU045F001; GUID-DC9A6B61 and GUID-C5989ABA of Enterprise Developer 11.0; RM/COBOL Language Reference 12, p. 283.
+
+## New remarks: a CALL with the same item twice
+
+```cobol
+       identification division.
+       program-id. pays.
+       data division.
+       working-storage section.
+       01 amount  pic s9(9) comp-5.
+       procedure division.
+       main-paragraph.
+           call "sub" using amount returning amount
+           display amount
+           stop run.
+       end program pays.
+       identification division.
+       program-id. sub.
+       data division.
+       linkage section.
+       01 p  pic s9(9) comp-5.
+       procedure division using p.
+       main-paragraph.
+           display p
+           move 3 to return-code
+           goback.
+       end program sub.
+```
+
+| Item | `cobaltite check --dialect MF` | Older versions |
+| --- | --- | --- |
+| `amount` | `AMOUNT is used by SUB, but it is not given a value before that` | nothing in some versions, the same in others |
+
+`sub` shows `amount` before it has a value: 3 comes only when `sub` is done. Give `amount` a value before the `CALL`.
 
 ## New remarks: Pro\*COBOL
 
@@ -45,6 +86,26 @@ Related: [lint](lint.md) · [the graph](../ai/graph-export/README.md#a-graph-wri
 | `result` | `RESULT is given a value, but it is never used` | nothing |
 
 Give `amount` a value before the statement; use `result` after it, or take it out. If it is meant so, turn the rule off for the line ([lint](lint.md)).
+
+## Remarks which are gone: Pro\*COBOL
+
+```cobol
+       identification division.
+       program-id. prep.
+       data division.
+       working-storage section.
+       01 result  pic 9(4).
+       procedure division.
+       main-paragraph.
+           exec sql
+               prepare s1 from 'begin :x := 5; end;'
+           end-exec
+           exec sql execute s1 using :result end-exec
+           display result
+           stop run.
+```
+
+Older versions: `RESULT is used, but never given a value`. `cobaltite check --dialect MF --sql oracle` has no remark for `result`: the block gives it a value.
 
 ## Remarks which are gone: Micro Focus
 
@@ -84,3 +145,51 @@ Older versions: `RESULT is given a value, but it is never used`. `cobaltite chec
 ```
 
 Older versions: `RESULT is given a value, but it is never used`. `cobaltite check --dialect RM` has no remark for `result`.
+
+## New remarks: Micro Focus
+
+```cobol
+       identification division.
+       program-id. nat.
+       data division.
+       working-storage section.
+       01 g.
+          05 t occurs 3.
+             10 e pic 9 occurs 2.
+             10 f pic 9.
+       procedure division.
+           move 3 to t(1)::e(2)
+           display f(1)
+           stop run.
+```
+
+| Item | `cobaltite check --dialect MF` | Older versions |
+| --- | --- | --- |
+| `f` | `F is used, but never given a value` | nothing |
+| `e` | `E is given a value, but it is never used` | the same |
+
+```cobol
+       class-id. acct.
+       working-storage section.
+       01 total  pic 9(4).
+       method-id. add-one.
+       procedure division.
+           move 2 to self::total.
+       end method.
+       property-id. pr binary-long.
+       local-storage section.
+       01 rate   pic 9(4).
+       01 seen   pic 9(4).
+       getter.
+           move 1 to seen
+           display rate.
+       end property.
+       end class.
+```
+
+| Item | `cobaltite check --dialect MF` | Older versions |
+| --- | --- | --- |
+| `seen` | `SEEN is given a value, but it is never used` | nothing |
+| `rate` | `RATE is used, but never given a value` | nothing |
+
+`cobaltite lint --dialect MF` does not say `DAT010` for `total`, which `self::total` names; older versions said `data item TOTAL is never referenced`.

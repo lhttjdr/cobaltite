@@ -64,7 +64,7 @@ impl Translator<'_> {
         // [MF] An ABSTRACT method can be without one (HRLHLHPDFX06): it does nothing, and is one empty unit.
         let is_method = matches!(self.ir.unit, cobaltite_ir::Unit::Method(_));
         let Some(division) = division.or_else(|| is_method.then(|| self.program.node.clone())) else { return };
-        ["main", "run", "start", "perform", "execute", "enterAt"].iter().for_each(|m| self.fields.methods.reserve(m));
+        ["main", "run", "start", "perform", "execute", "enterAt", crate::files::READ_HANDLER_FILE].iter().for_each(|m| self.fields.methods.reserve(m));
         if self.files_of(self.id) {
             self.fields.methods.reserve("closeFiles");
         }
@@ -114,6 +114,17 @@ impl Translator<'_> {
             match self.performed_by(&s) {
                 Ok(range) => self.performed.extend(range),
                 Err(e) => self.fail(e),
+            }
+        }
+        // WHENEVER ... DO PERFORM performs after a SQL statement, without a PERFORM statement: a block of its own, where that
+        // of GO TO is the first one of a paragraph (`exec_sql`; Pro*COBOL Programmer's Guide 10.2, 8-12).
+        let ir = self.ir;
+        for b in &ir.blocks {
+            let cobaltite_ir::End::Branch { condition: cobaltite_ir::Condition::Sql(_), yes, .. } = &b.end else { continue };
+            if let cobaltite_ir::End::Perform { last, .. } = &ir.blocks[*yes].end {
+                if !ir.procedure_starts.contains(yes) && *last < self.program.procedures.len() {
+                    self.performed.insert(self.span(*last));
+                }
             }
         }
         // Parameterized sections are performed also as functions, without a PERFORM statement.
@@ -323,7 +334,7 @@ impl Translator<'_> {
             // STOP with a literal goes on after the operator.
             "stopStatement" if self.pauses(s) => Flow::default(),
             "stopStatement" | "gobackStatement" => stops,
-            "exitStatement" if upper(s) == "EXIT PROGRAM" && self.exit_program_leaves() => stops,
+            "exitStatement" if upper(s) == "EXIT PROGRAM" && self.exit_program_leaves(s) => stops,
             "exitStatement" if upper(s) == "EXIT METHOD" => stops,
             "exitStatement" if matches!(upper(s).as_str(), "EXIT PARAGRAPH" | "EXIT SECTION") => {
                 Flow { returns: true, ..stops }
@@ -561,6 +572,10 @@ impl Translator<'_> {
         // code: it reads the description of the input before its first statement, as main does (T0461).
         if self.world.parents[self.id].is_none() {
             out.push("        Cobol.describe();".into());
+            // [MF] The file handler configuration file too, unless another program called this one.
+            if self.has_files() {
+                out.extend(crate::files::reads_handler_file(self.world, self.id, false).map(|l| format!("        {l}")));
+            }
         }
         // [MF] As main does, for a program translated separately from the one whose main started the run (HRCDRHCDIR1W).
         if self.ir.converts_file_status {
@@ -655,6 +670,10 @@ impl Translator<'_> {
             }
             surround(&mut out, 0, after);
         }
+        if let Some((before, after)) = crate::files::reads_no_handler_file(self.world, self.id).filter(|_| self.world.parents[self.id].is_none() && self.has_files()) {
+            surround(&mut out, 0, after);
+            out.insert(1, before);
+        }
         if out.iter().any(|l| l.contains(crate::texts::POINT_BEYOND_PICTURE)) {
             out.push(String::new());
             out.push("    /** [MF] UAR013, for the digits of a binary item beyond its picture, moved to characters or compared with them. */".into());
@@ -665,6 +684,7 @@ impl Translator<'_> {
             out.push("    /** URR060, for a number of occurrences below the first number of OCCURS DEPENDING ON. */".into());
             out.push(format!("    static final String[] {} = {{{}}};", crate::texts::POINT_BELOW_FIRST_COUNT, self.decided_point("URR060")));
         }
+        out.extend(crate::files::handler_method(self.world, self.id));
         if self.is_called() {
             catch_go_back(&mut out);
         } else {
@@ -976,9 +996,9 @@ impl Translator<'_> {
         };
         // What it does, which a run-time error ends.
         let start = out.len();
-        // [MF] WRITETHRU of the file handler configuration file (HRFLRHEXFH26), which is refused before anything runs.
-        if self.ir.rules.reads_configuration {
-            out.push(format!("        Cobol.handlerConfiguration({});", on_windows(self.ir.windows)));
+        // [MF] The file handler configuration file, which is refused before anything runs.
+        if let Some(reads) = crate::files::reads_handler_file(self.world, self.id, true) {
+            out.push(format!("        {reads}"));
         }
         // [MF] The status which GOBACK cannot give is refused before anything runs, as `cobaltite run` does (HRLHLHPDFC06, UCA041).
         if let Some(e) = self.ir.as_first.refused.first() {
@@ -1035,9 +1055,13 @@ impl Translator<'_> {
         if is_kept {
             out.push(if code.is_some() { "        int code;" } else { "        int code = 0;" }.into());
         }
+        let run = match self.world.sharing.running.is_counted(self.id) {
+            true => format!("Cobol.counted(\"{class}\", program::run);"),
+            false => "program.run();".to_string(),
+        };
         if stops || has_files {
             out.push("        try {".into());
-            out.push("            program.run();".into());
+            out.push(format!("            {run}"));
             if let Some(code) = code.as_ref().filter(|_| is_kept) {
                 out.push(format!("            code = {code};"));
             }
@@ -1058,7 +1082,7 @@ impl Translator<'_> {
                 out.push("        CobolFile.closeAll();".into());
             }
         } else {
-            out.push("        program.run();".into());
+            out.push(format!("        {run}"));
         }
         if is_kept {
             out.push("        Cobol.ends(code);".into());

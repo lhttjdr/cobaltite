@@ -235,6 +235,7 @@ With `NOLENGTH` a command that leaves out `LENGTH` but has a data area is refuse
   abend program or routine" (dfhp3mh) of CICS have it.
   - The exit is deactivated before the program runs, so an abend in it goes to an exit of a level above.
   - Its `RETURN` goes to the level above, after the `LINK`; at the top level it ends the task normally.
+- `HANDLE ABEND CANCEL`, and `HANDLE ABEND` alone, makes the exit of the program inactive; `HANDLE ABEND RESET` makes it active again, also after an abend went to it, and in the program which `HANDLE ABEND PROGRAM` named (SC34-7402-00, p. 315; SC34-7401-00, p. 372; examples in the [guide](../using/input/README.md#cics)). Both are for the exit of the program which says them, and not for one of another level.
 
 #### Time and tasks
 

@@ -32,13 +32,15 @@ pub struct Based {
     pub parameter: Option<usize>,
     /// Each call makes the pointer NULL: Micro Focus without STICKY-LINKAGE unlinks the records
     /// of the LINKAGE SECTION which are not parameters (HRCDRHCDIR6S). With STICKY-LINKAGE"1"
-    /// only the parameters of the entry point which is called are, and others keep their address:
-    /// so it is here, as ENTRY is not supported, and a program has one.
+    /// only the parameters of the entry point which is called are, and others keep their address.
     pub unlinked: bool,
     /// A call which does not pass the parameter keeps its address: STICKY-LINKAGE"2" of Micro Focus, with which
     /// all records of the LINKAGE SECTION keep their links unless the program is in its initial state, at its first
     /// call or after a CANCEL, when they are NULL (HRCDRHCDIR6S).
     pub kept: bool,
+    /// A call of an entry point of an ENTRY statement keeps its address: STICKY-LINKAGE"1", with which only the items after
+    /// USING of the entry point called lose their links (HRCDRHCDIR6S). An ENTRY here has no USING, see `entries.rs`.
+    pub kept_at_entry: bool,
 }
 
 /// What a pointer is set to, or compared with.
@@ -147,8 +149,15 @@ impl Lowerer<'_> {
         let item = &self.program.items[id];
         let unlinked = parameter.is_none() && item.section == Section::Linkage && !self.is_based(id) && self.program.settings.keeps_links == Some(false);
         let kept = parameter.is_some() && self.program.settings.keeps_all_links;
-        self.based.push(Based { name, record: id, pointer, parameter, unlinked, kept });
+        let kept_at_entry = parameter.is_some() && self.keeps_links_at_entries();
+        self.based.push(Based { name, record: id, pointer, parameter, unlinked, kept, kept_at_entry });
         Ok(Area::Based(self.based.len() - 1))
+    }
+
+    /// [MF] Whether a CALL of an ENTRY statement of the program keeps the links of its parameters: STICKY-LINKAGE, "1" or "2"
+    /// (HRCDRHCDIR6S).
+    pub fn keeps_links_at_entries(&self) -> bool {
+        self.program.settings.keeps_links == Some(true) && crate::syntax::below(&self.program.node, "entryStatement").is_some()
     }
 
     pub fn is_based(&self, id: ItemId) -> bool {
@@ -295,8 +304,8 @@ impl Lowerer<'_> {
         if target.is_node_named("addressOf") || pointer_in(&pointer).is_some_and(|p| p.of_program) {
             return unsupported(s);
         }
-        if self.program.settings.record_words {
-            return error(s, "not supported: a pointer which goes up or down with RDW, as the 4 bytes before the record area of a file, where RDW puts the length of the record, are not kept here");
+        if (0..self.program.files.len()).any(|f| self.program.has_record_words(f)) {
+            return error(s, "not supported: a pointer which goes up or down with RDW, as it could lead to the 4 bytes before the record area of a file, where RDW puts the length of the record, which only a subscript reaches here (HRCDRHCDIR95)");
         }
         let by = self.integer_of(self.value(value)?, value)?;
         if by.is_float() || matches!(&by, Expression::Number(n) if n.scale > 0) {

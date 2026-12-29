@@ -13,6 +13,7 @@ All builds, checks and tests run on pool machines, not on the development machin
 /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh --clean <machine> <name>           # remove the folders of a finished task
 ```
 
+- `<machine>`: `any`, unless the PM names one. It takes the machine of your last run if it has a place, else the one with the fewest runs, and says which. Exit code 75: the machine went away and the run has no result; start it again with `any`.
 - `pool-run.sh` sends tracked and new files without `reference/`, and the commits; ends with the exit code of the command. The folders of a task are `~/src-<name>` and `~/t-<name>`; its command sees them as `~/src` and `~/t`, the same paths for all, so that compiled code is shared (sccache). One run at a time for each worktree. Always call it by this path: the copy in a worktree may be old, and has folders and rules of its own. Another script on main that your branch lacks is called by its path in the main checkout.
 - `~/t` starts as the finished build of main (the seed of the machine): only what your change touches is built. From outside, `~/t-<name>` holds only that part. A task that started before its machine had a seed gets it after `--clean`.
 - Another target dir only below `$HOME/t` (`$HOME/t/oracle`): one outside is refused, since tasks would take each other's code there. Backtraces have no line numbers: the debug settings are those of the full test, and others build everything again.

@@ -205,6 +205,51 @@ fn a_method_with_the_name_of_a_private_one_udt058_hrlhlhpdfx06() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// UDT065, STATIC on an item of which each object (HRLHLHPDF305) or each call (HRLHLHPDF306, HRLHLHPDFX02) has a copy: `run`, `java`
+/// and `compile` refuse it by default and with `measured` at the item, before anything runs, and with `unguaranteed` go on with
+/// the same warnings. `check` alone says nothing; with `--for` it has the four items, for all three commands.
+#[test]
+fn static_on_items_with_copies_udt065_hrlhlhpdf305_hrlhlhpdf306_hrlhlhpdfx02() {
+    let dir = folder("static-copies", None);
+    let text = std::fs::read_to_string(format!("{}/tests/compile/oo-static-copies-mf.cbl", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    std::fs::write(dir.join("P.cbl"), &text).unwrap();
+    let line = |item: &str| text.lines().position(|l| l.contains(item)).unwrap() + 1;
+    let lines = [line("01 L PIC"), line("01 I PIC"), line("01 N PIC"), line("01 K PIC")];
+    let told = |o: &Output| String::from_utf8_lossy(&o.stderr).into_owned();
+    let asked = |command: &str, more: &[&str]| {
+        let output: &[&str] = if command == "compile" { &["-o", "P"] } else { &[] };
+        cobaltite(&dir, &[&[command, "--dialect", "mf"][..], more, &["P.cbl"], output].concat())
+    };
+    let mut warned = Vec::new();
+    for command in ["run", "java", "compile"] {
+        for level in ["refuse", "measured"] {
+            let out = asked(command, &["--unspecified", level]);
+            assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).contains("object 2"), warnings(&out)), (Some(1), false, Vec::new()), "{command} {level}: {}", told(&out));
+            assert!(lines.iter().all(|l| told(&out).contains(&format!("P.cbl:{l}:"))) && told(&out).matches("(UDT065 ").count() == 4, "{command} {level}: {}", told(&out));
+        }
+        // Without the back end for native code `compile` ends after the warnings.
+        let out = asked(command, &["--unspecified", "UDT065=unguaranteed"]);
+        assert!(!told(&out).contains("not supported: STATIC of"), "{command}: {}", told(&out));
+        if command == "run" {
+            assert_eq!((out.status.code(), String::from_utf8_lossy(&out.stdout).lines().next()), (Some(0), Some("object 2 method 2 class 2")), "{}", told(&out));
+        }
+        warned.push(warnings(&out));
+    }
+    assert!(!warned[0].is_empty() && warned[0].iter().all(|w| w.contains("warning: UDT065 ")), "{warned:?}");
+    assert!(warned.iter().all(|w| *w == warned[0]), "{warned:?}");
+    let out = cobaltite(&dir, &["check", "--dialect", "mf", "P.cbl"]);
+    let all = format!("{}{}", String::from_utf8_lossy(&out.stdout), told(&out));
+    assert!(out.status.code() == Some(0) && !all.contains("UDT065"), "{all}");
+    let out = cobaltite(&dir, &["check", "--json", "--for", "run,compile,java", "--dialect", "mf", "P.cbl"]);
+    let document: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|e| panic!("{e}: {}", told(&out)));
+    let points: Vec<&serde_json::Value> = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == "UDT065").collect();
+    let mut at: Vec<u64> = points.iter().map(|p| p["position"]["line"].as_u64().unwrap()).collect();
+    at.sort_unstable();
+    assert_eq!(at, lines.map(|l| l as u64), "{document}");
+    assert!(points.iter().all(|p| p["refused_by"] == serde_json::json!(["run", "compile", "java"])), "{document}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A call prototype with INVOKED, in fixed format, as the copybook DSLANG.CPY of Dialog System has them; INVOKED is on
 /// line 6, column 12.
 const PROTOTYPE: &str = "       PROGRAM-ID. PROTO IS EXTERNAL.\n       DATA DIVISION.\n       LINKAGE SECTION.\n       01 A PIC X.\n\

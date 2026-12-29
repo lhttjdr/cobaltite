@@ -2,7 +2,7 @@
        PROGRAM-ID. PST091.
       * PST091: DESCRIBE SELECT LIST of a statement which is no query,
       * and of three columns into a descriptor for two. Expected:
-      * SQLDFND 0, and -3 (G 10.2, 11-25, 11-6).
+      * SQLCODE 0 with SQLDFND 0, and -3 (G 10.2, 11-25, 11-6).
        DATA DIVISION.
        WORKING-STORAGE SECTION.
            EXEC SQL INCLUDE SQLCA END-EXEC.
@@ -52,13 +52,19 @@
              VARCHAR2(10)) END-EXEC.
            EXEC SQL PREPARE S1 FROM 'DELETE FROM CBL_PS091' END-EXEC.
            MOVE 2 TO SQLDNUM IN SEL.
+           MOVE 9 TO SQLDFND IN SEL.
            EXEC SQL DESCRIBE SELECT LIST FOR S1 INTO SEL END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "describe" E1.
            MOVE SQLDFND IN SEL TO E1.
            DISPLAY "no query" E1.
            EXEC SQL PREPARE S1 FROM 'SELECT K, V, K FROM CBL_PS091'
              END-EXEC.
            MOVE 2 TO SQLDNUM IN SEL.
+           MOVE 9 TO SQLDFND IN SEL.
            EXEC SQL DESCRIBE SELECT LIST FOR S1 INTO SEL END-EXEC.
+           MOVE SQLCODE TO E1.
+           DISPLAY "describe" E1.
            MOVE SQLDFND IN SEL TO E1.
            DISPLAY "three" E1.
            GO TO FINISH.

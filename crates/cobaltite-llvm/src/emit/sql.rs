@@ -6,7 +6,7 @@
 //! `cobaltite_native::sql::SqlLocate`).
 
 use cobaltite_ir::arithmetic;
-use cobaltite_ir::{declared_uses, AreasUse, BlockId, Operation, Place, Program, SqlOutcome};
+use cobaltite_ir::{declared_uses, AreasUse, BlockId, End, Operation, Place, Program, SqlOutcome};
 use cobaltite_native::sql::{SqlMeta, SqlPlace};
 use cobaltite_runtime::Kind;
 
@@ -21,7 +21,9 @@ declare void @cbl_oracle_call(ptr, ptr, i64, ptr, ptr, ptr, i64, i64)
 ";
 
 /// Why the run needs a description of the input, as `cobaltite run` tells it.
-const NEEDS_DESCRIPTION: &str = "EXEC SQL is only executed with a description of the input, which has what it gives";
+const CICS_NEEDS: &str = "EXEC CICS is only executed with a description of the input, which has what it gives";
+const DLI_NEEDS: &str = "EXEC DLI is only executed with a description of the input, which has what IMS gives";
+const SQL_NEEDS: &str = "EXEC SQL is only executed with a description of the input, which has what it gives";
 
 /// Whether a host variable is of hexadecimal floating point, whose value the interpreter
 /// evaluates by the rules of arithmetic of the program.
@@ -38,12 +40,22 @@ pub(super) fn first_statement(programs: &[Program]) -> Option<(usize, &cobaltite
     })
 }
 
+/// The same of EXEC CICS and EXEC DLI, which come before EXEC SQL: of each program first EXEC CICS. With the text.
+fn first_command(programs: &[Program]) -> Option<(usize, &cobaltite_ir::Position, &'static str)> {
+    programs.iter().enumerate().find_map(|(i, p)| {
+        let cics = p.blocks.iter().find(|b| matches!(b.end, End::Cics { .. })).map(|b| (i, &b.end_position, CICS_NEEDS));
+        cics.or_else(|| p.blocks.iter().find(|b| matches!(b.end, End::Dli { .. })).map(|b| (i, &b.end_position, DLI_NEEDS)))
+    })
+}
+
 impl Gen<'_> {
     /// Tells the runtime that the run needs a description of the input.
-    pub(super) fn sql_needs(&mut self) {
-        if let Some((i, position)) = first_statement(self.programs) {
+    pub(super) fn needs_description(&mut self) {
+        let programs = self.programs;
+        let first = first_command(programs).or_else(|| first_statement(programs).map(|(i, position)| (i, position, SQL_NEEDS)));
+        if let Some((i, position, text)) = first {
             let position = self.t.position(position, &self.sources[i]);
-            self.t.meta.sql_needs = Some((position, NEEDS_DESCRIPTION.to_string()));
+            self.t.meta.needs = Some((position, text.to_string()));
         }
     }
 

@@ -475,7 +475,7 @@ impl Lowerer<'_> {
         // [MF] EXIT PROGRAM GIVING in a program which was not called goes on, and evaluates nothing (HRLHLHPDF907), the
         // pointers which its operand dereferences included. With EXITPROGRAM"GOBACK" it is GOBACK (GUID-4C982429).
         let gives = s.is_node_named("exitStatement") && s.has_child("returningPhrase") && self.rules.by_value == ByValue::SystemArea;
-        let goes_on = (gives && !self.program.settings.exit_program_goes_back && !self.is_suite).then(|| {
+        let goes_on = (gives && !self.program.settings_at(&s).exit_program_goes_back && !self.is_suite).then(|| {
             let (called, next) = (self.block(), self.block());
             self.end(End::Branch { condition: Condition::Called, yes: called, no: next }, &s, called);
             next
@@ -497,11 +497,12 @@ impl Lowerer<'_> {
     fn lower_statement(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         match s.name().unwrap_or_default() {
             "readyTraceStatement" | "resetTraceStatement" if self.program.settings.ignores_trace() => Ok(()),
+            "enterStatement" if self.program.settings.ignores_enter() => Ok(()),
             "moveStatement" => self.move_statement(&s),
             "displayStatement" => self.display(&s, context),
             "acceptStatement" => self.accept(&s, context),
             "addStatement" | "subtractStatement" | "multiplyStatement" | "divideStatement" | "computeStatement" => {
-                self.rounds_all.set(self.program.settings.rounds_after_floating && has_floating_literal(&s));
+                self.rounds_all.set(self.program.settings_at(s).rounds_after_floating && has_floating_literal(&s));
                 self.floats_by_statement.set(self.ibm_arith_extend());
                 let lowered = match s.name().unwrap_or_default() {
                     "addStatement" => self.add_statement(&s, context),
@@ -526,7 +527,7 @@ impl Lowerer<'_> {
             "useStatement" => Ok(()),
             "continueStatement" if upper(&s) == "CONTINUE" => Ok(()),
             // With OLDNEXTSENTENCE of Micro Focus it does what CONTINUE does (HRCDRHCDIR4Q).
-            "nextSentenceStatement" if self.program.old_next_sentences.contains(&(Rc::as_ptr(&s) as usize)) => Ok(()),
+            "nextSentenceStatement" if self.program.settings_at(&s).next_sentence_continues => Ok(()),
             "nextSentenceStatement" => {
                 self.leave(End::Jump(context.next_sentence), &s);
                 Ok(())
@@ -718,6 +719,14 @@ impl Lowerer<'_> {
         if self.move_address(&from, &all, s)?.is_some() {
             return Ok(());
         }
+        if self.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus {
+            for n in nodes(s) {
+                if self.is_index(&n) {
+                    let text = format!("{} is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02)", upper(&n));
+                    return error(&n, text);
+                }
+            }
+        }
         let all = all.into_iter();
         let from = match from {
             Value::Address(_) => unreachable!("was moved"),
@@ -754,6 +763,80 @@ impl Lowerer<'_> {
             self.move_to(Operand::Item(cut), vec![(place, node)], s)?;
         }
         Ok(())
+    }
+
+    /// Whether this operand is an index-name or an index data item.
+    fn is_index(&self, operand: &Rc<Tree>) -> bool {
+        let node = if operand.is_node_named("sending") { only(operand).unwrap_or_else(|_| operand.clone()) } else { operand.clone() };
+        if node.is_node_named("literal") {
+            return false;
+        }
+        let Ok(name) = self.name(&node) else { return false };
+        match self.resolved(&name.node) {
+            Ok(Some(sem::Target { definition: Definition::Index(_), .. })) => true,
+            Ok(Some(sem::Target { program, definition: Definition::Item(i) })) => self.around(program).is_some_and(|(_, l)| {
+                let item = &l.program.items[i];
+                item.usage == sem::Usage::Index && !item.is_group() && name.modifier.is_none()
+            }),
+            _ => false,
+        }
+    }
+
+    /// [MF] The number which a text literal, or ALL with one, is for a number or a numeric-edited item, as
+    /// [`sem::texts_as_numbers`] decides it for `check` too: an unsigned integer, or zero with an error which is reported, or
+    /// a refusal. `size` is that of the item in bytes, `node` the statement or the literal, and `at` the item.
+    pub(crate) fn number_of_literal(&self, from: &Operand, name: &str, kind: &Kind, size: usize, node: &Tree, at: &Tree) -> Result<Option<Operand>> {
+        use sem::texts_as_numbers::{not_an_integer, refusal, text_as_number, Receiver, TextAsNumber};
+        let is_number = matches!(kind, Kind::Number(_)) || kind.numeric_editing().is_some();
+        if !is_number || !self.program.settings.texts_are_integers() {
+            return Ok(None);
+        }
+        let (text, is_all) = match from {
+            Operand::Text(t) => (t, false),
+            Operand::Figurative(Figurative::All(t)) if !t.is_empty() => (t, true),
+            _ => return Ok(None),
+        };
+        let to = match kind {
+            Kind::Number(n) if !matches!(n.repr, Repr::Zoned(_) | Repr::National(_)) => {
+                // Also what stands for a COMP-5 item which TRUNC"ACU" cuts (`cut_comp_5`).
+                let kept = (n.repr == Repr::Packed).then(|| (n.digits as i32 - n.scale).max(0) as u32);
+                Receiver { positions: None, kept }
+            }
+            k => Receiver { positions: Some(if k.is_national() { size / 2 } else { size }), kept: None },
+        };
+        let written = self.written(node).unwrap_or_else(|| format!("\"{}\"", String::from_utf8_lossy(text)));
+        match text_as_number(text, is_all, self.is_ebcdic(), to) {
+            TextAsNumber::Integer(value, digits) => Ok(Some(Operand::Number(Decimal::new(value, 0), digits))),
+            TextAsNumber::NoInteger => {
+                let error = Error { position: position(node), text: not_an_integer(&written, name) };
+                let mut reported = self.reported.borrow_mut();
+                // A statement can be lowered more than once.
+                if !reported.iter().any(|e| e.position == error.position && e.text == error.text) {
+                    reported.push(error);
+                }
+                Ok(Some(Operand::Figurative(Figurative::Zero)))
+            }
+            found => match refusal(found, &written, name, &self.program.settings.rules.unspecified) {
+                Some(text) => error(at, text),
+                None => crate::syntax::internal(node, "a literal which is neither a number nor refused"),
+            },
+        }
+    }
+
+    /// The source text of the literal in a node or statement, or of the value of the constant which it names.
+    pub(crate) fn written(&self, node: &Tree) -> Option<String> {
+        if node.is_node_named("literal") {
+            return Some(text_of(node));
+        }
+        if let Some(l) = node.child_named("literal") {
+            return Some(text_of(&l));
+        }
+        let operand = node.child_named("sending").or_else(|| node.child_named("constant"))?;
+        let named = only(&operand).ok()?;
+        match self.resolved(&self.name(&named).ok()?.node) {
+            Ok(Some(sem::Target { program, definition: Definition::Constant(i) })) => self.around(program).map(|(_, l)| l.program.constants[i].value.clone()),
+            _ => None,
+        }
     }
 
     /// [MF] Whether a MOVE is one with an item or literal of class DBCS of the directive DBCS, which it
@@ -943,7 +1026,7 @@ impl Lowerer<'_> {
     /// the mainframe for "a subset" of such moves (HRCDRHCDIR8U): what they give is not known.
     fn check_moved(&mut self, from: &Operand, s: &Tree) {
         let Operand::Item(p) = from else { return };
-        if !self.program.settings.host_num_move || !crate::conditions::is_zoned(p) {
+        if !self.program.settings_at(s).host_num_move || !crate::conditions::is_zoned(p) {
             return;
         }
         // [MF] With SPZERO too: no page tells which of the two counts for spaces (HRCDRHCDIR8U, HRCDRHCDIR64).
@@ -994,7 +1077,8 @@ impl Lowerer<'_> {
             };
             let signed = n.signed || matches!(n.repr, Repr::Wrapped { .. });
             let packed = Number { repr: Repr::Packed, signed, signs: Signs::Ascii, ..n };
-            let temporary = Place { kind: Rc::new(Kind::Number(packed)), ..self.temporary("CUT", n.digits as usize / 2 + 1) };
+            // With the name of the item, which messages have.
+            let temporary = Place { kind: Rc::new(Kind::Number(packed)), name: place.name.clone(), ..self.temporary("CUT", n.digits as usize / 2 + 1) };
             before.push((temporary.clone(), node.clone()));
             after.push((temporary, place, node));
         }
@@ -1047,6 +1131,8 @@ impl Lowerer<'_> {
                 }
                 _ => place,
             };
+            let number = if is_dbcs_move { None } else { self.number_of_literal(&from, &place.name, &place.kind, place.size, s, &node)? };
+            let from = number.unwrap_or(from);
             if !is_dbcs_move {
                 check_move(&from, &place.name, &place.kind, &node)?;
             }
@@ -1059,11 +1145,13 @@ impl Lowerer<'_> {
                     return error(&node, format!("not supported: moving the shorter {} to {}, {text}", p.name, place.name));
                 }
             }
-            // Literals only with the same bytes, as one converted for NCHAR has others.
+            // Literals only with the same bytes, as one converted for NCHAR has others, and numbers with the same value, as ALL
+            // is another one for each size.
             let kind = |o: &Operand| match o {
-                Operand::Item(p) => (Some(p.kind.clone()), None),
-                Operand::Text(t) | Operand::Figurative(Figurative::All(t)) => (None, Some(t.clone())),
-                _ => (None, None),
+                Operand::Item(p) => (Some(p.kind.clone()), None, None),
+                Operand::Text(t) | Operand::Figurative(Figurative::All(t)) => (None, Some(t.clone()), None),
+                Operand::Number(n, digits) => (None, None, Some((n.value, n.scale, *digits))),
+                _ => (None, None, None),
             };
             match moves.last_mut().filter(|m| kind(&m.0) == kind(&from)) {
                 Some(last) => last.1.push(place),
@@ -1141,7 +1229,7 @@ impl Lowerer<'_> {
         }
         if let Some(i) = self.condition_name(target) {
             let first = self.condition_values(i)?.into_iter().next();
-            let (Some(first), "true") = (first, value.name().unwrap_or_default()) else { return unsupported(s) };
+            let (Some(mut first), "true") = (first, value.name().unwrap_or_default()) else { return unsupported(s) };
             let mut place = self.conditional_variable(target, i)?;
             // [MF] The boolean literal of the VALUE clause, or ZERO.
             if let Kind::Bits(bits) = &*place.kind {
@@ -1155,6 +1243,10 @@ impl Lowerer<'_> {
                 return Ok(());
             }
             if self.rules.sets_like_value {
+                // A numeric literal is moved here, and not what `condition_values` has edited, for the point of BLANK WHEN ZERO.
+                if let Some(Ok(number @ Operand::Number(..))) = self.around(i.0).map(|(_, there)| there.literal(&first.node)) {
+                    first.low = number;
+                }
                 self.zero_with_blanks(&place, &first.low, target)?;
                 if let Some(kind) = kind_for_value(&place.kind, &first.low) {
                     place.kind = Rc::new(kind);
@@ -1363,9 +1455,10 @@ impl Lowerer<'_> {
         }
         let (mut items, mut newline, mut to_errors) = (Vec::new(), true, false);
         let (mut then, mut to_console) = (None, false);
-        if s.child_named("uponClause").is_none() {
-            self.refuse_output_file("DISPLAY without UPON", s)?;
-        }
+        let mut file = match s.child_named("uponClause") {
+            None => self.output_file("DISPLAY without UPON", s)?,
+            Some(_) => None,
+        };
         for p in parts(s) {
             let n = match p {
                 Part::Word(w) if w == "DISPLAY" => continue,
@@ -1383,7 +1476,7 @@ impl Lowerer<'_> {
                 "withNoAdvancing" => newline = false,
                 "uponClause" => match self.device(&only(&n)?)?.as_str() {
                     "CONSOLE" => to_console = true,
-                    "SYSOUT" => self.refuse_output_file("DISPLAY UPON SYSOUT", s)?,
+                    "SYSOUT" => file = self.output_file("DISPLAY UPON SYSOUT", s)?,
                     // They are not named by the page of OUTDD.
                     "SYSLIST" | "SYSLST" => {}
                     "STDOUT" | "PRINT" | "PRINTER" | "PRINTER-1" | "ALTERNATE-CONSOLE" => {}
@@ -1413,7 +1506,7 @@ impl Lowerer<'_> {
         if to_console {
             items = items.into_iter().map(|o| if o.is_national() { display_of(o) } else { o }).collect();
         }
-        self.add(Operation::Display { items, newline, to_errors }, s);
+        self.add(Operation::Display { items, newline, to_errors, file }, s);
         if then.is_some() {
             self.branch(Condition::Always(true), then, None, s, context);
         }
@@ -1544,7 +1637,7 @@ impl Lowerer<'_> {
         let pairs = self.corresponding(&only(&from)?, &group, s)?;
         // [MF] FP-ROUNDING but "ISO2002": all receivers are rounded if one of the sending items is in floating point, and but
         // "ISO2002" and "OSVS" also if one of the receivers is (HRCDRHCDIR8R), whichever pair it is in.
-        let settings = &self.program.settings;
+        let settings = self.program.settings_at(s);
         let rounded = rounded
             || (settings.rounds_after_floating && pairs.iter().any(|(from, _)| is_floating(from)))
             || (settings.rounds_with_floating_receiver && pairs.iter().any(|(_, to)| is_floating(to)));
@@ -1738,7 +1831,7 @@ impl Lowerer<'_> {
         // "OSVS" also if a receiver is (HRCDRHCDIR8R; ADD and SUBTRACT CORRESPONDING decide in `each_corresponding`).
         // A COMP-1 or COMP-2 item is only reached where the policy accepts UAR001 (`operands::can_compute_with`); a
         // floating-point receiver is rounded in any case, below.
-        let settings = &self.program.settings;
+        let settings = self.program.settings_at(s);
         if (settings.rounds_after_floating && has_floating(&value))
             || (settings.rounds_with_floating_receiver && targets.iter().any(|t| is_floating(&t.place)))
         {
@@ -2199,7 +2292,7 @@ impl Lowerer<'_> {
         }
         // [MF] RESTRICT-GOTO: "a syntax error for GO TO statements that transfer control outside the current
         // section" (GUID-52D8FC04).
-        if self.program.settings.restricts_go_to {
+        if self.program.settings_at(s).restricts_go_to {
             let procedures = &self.program.procedures;
             let section = |p: ProcedureId| if procedures[p].is_section { Some(p) } else { procedures[p].section };
             let here = context.procedure.and_then(section);
@@ -2289,7 +2382,7 @@ impl Lowerer<'_> {
             return error(given, "a program with RETURNING in its header cannot give back anything else");
         }
         // EXIT PROGRAM is only read in a program which was called, unless it is GOBACK there (GUID-4C982429).
-        let first = !s.is_node_named("exitStatement") || self.program.settings.exit_program_goes_back || self.is_suite;
+        let first = !s.is_node_named("exitStatement") || self.program.settings_at(s).exit_program_goes_back || self.is_suite;
         self.system_area_with(given, s, Roles { called: true, first })
     }
 
@@ -2545,7 +2638,7 @@ impl Lowerer<'_> {
     /// program it is the same with both, closing the files with RM.
     fn exit_program(&mut self, given: Option<Place>, s: &Rc<Tree>) {
         let next = self.block();
-        if !self.program.settings.exit_program_goes_back {
+        if !self.program.settings_at(s).exit_program_goes_back {
             self.end(End::Leave { or: Some(next), given }, s, next);
             return;
         }
@@ -2557,8 +2650,11 @@ impl Lowerer<'_> {
     fn exit(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         // With RM it closes the files of the program, see `Program::exit_closes_files`.
         let has_externals = (0..self.program.files.len()).any(|f| self.external_name(f).is_some());
-        if upper(s).starts_with("EXIT PROGRAM") && self.program.settings.rm == Some(false) && has_externals {
-            return error(s, "not supported: EXIT PROGRAM with RM in a program with EXTERNAL files, as the page does not tell whether it closes them");
+        if upper(s).starts_with("EXIT PROGRAM") && self.program.settings.rm == Some(false) {
+            if has_externals {
+                return error(s, "not supported: EXIT PROGRAM with RM in a program with EXTERNAL files, as the page does not tell whether it closes them");
+            }
+            self.closing_exits.push(position(s));
         }
         if let Some(phrase) = s.child_named("returningPhrase") {
             if !upper(s).starts_with("EXIT PROGRAM ") {

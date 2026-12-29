@@ -85,6 +85,27 @@ fn refused(data: &str, procedure: &str, expected: &str) {
 
 const N: &str = "01 N PIC 9(3).\n01 M PIC S9(3)V99.\n01 I PIC 99.\n01 J PIC 99.";
 
+/// GnuCOBOL: H"07" after GIVING is a literal as any other (cobc 3.2, measured), and is refused before the run as each operand is there.
+#[test]
+fn giving_of_goback_refused_for_gnucobol() {
+    for statement in ["GOBACK GIVING", "STOP RUN GIVING", "EXIT PROGRAM GIVING"] {
+        for operand in ["H\"07\"", "7"] {
+            let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nPROCEDURE DIVISION.\n    {statement} {operand}.\n");
+            let errors = lowered_by(&source, cobaltite_semantics::Dialect::GnuCobol).unwrap_err();
+            assert!(errors.iter().any(|e| e.ends_with(&format!("not supported: {statement} {operand}"))), "{errors:?}");
+        }
+    }
+}
+
+/// GnuCOBOL: "invalid RETURNING field" for a part of an item after RETURNING (cobc 3.2, measured with -std=default, mf, ibm and rm).
+#[test]
+fn part_after_returning_refused_for_gnucobol() {
+    let source = "IDENTIFICATION DIVISION.\nPROGRAM-ID. P.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 T PIC X(8).\n\
+                  PROCEDURE DIVISION.\n    CALL 'S' RETURNING T(2:4).\n    STOP RUN.\n";
+    let errors = lowered_by(source, cobaltite_semantics::Dialect::GnuCobol).unwrap_err();
+    assert!(errors.iter().any(|e| e.contains("a part of T cannot be after RETURNING: cobc 3.2 does not take it")), "{errors:?}");
+}
+
 #[test]
 fn arithmetic() {
     check(N, "COMPUTE N = 1500 ON SIZE ERROR DISPLAY 'SE' END-COMPUTE DISPLAY N.", "SE\n\0\0\0\n");
@@ -2612,7 +2633,8 @@ fn by_value_and_returning() {
     refused(data, "CALL 'SUB' USING BY VALUE R.", "R cannot be passed BY VALUE");
     refused(data, "CALL 'SUB' USING BY VALUE 1.5.", "1.5 cannot be passed BY VALUE: it has to be an integer with at most 9 digits");
     refused(data, "CALL 'SUB' USING 5.", "not supported");
-    refused(data, "CALL 'SUB' RETURNING T(1:2).", "a part of T cannot be after RETURNING");
+    refused(data, "CALL 'SUB' RETURNING T(1:2).",
+        "a part of T cannot be after RETURNING: \"identifier-5 must not be reference-modified\" (Enterprise COBOL 6.4 Language Reference, p. 323)");
 }
 
 /// As cobc and others do it: a period can only be missing if the name of the paragraph is

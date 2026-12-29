@@ -14,9 +14,9 @@ use crate::texts::quoted;
 use crate::{Error, Translator};
 
 /// The name which a literal gives, read in the encoding of the source of `program`, without the
-/// spaces and NULs at its ends, as the interpreter takes it.
+/// spaces and NULs at its ends, or the number of a routine of the library, as the interpreter takes it.
 pub(crate) fn literal_name(program: &ir::Program, bytes: &[u8]) -> std::result::Result<String, String> {
-    program.name_of_bytes(trimmed(bytes))
+    program.called_name(trimmed(bytes))
 }
 
 /// Without spaces and NULs at its ends.
@@ -132,6 +132,10 @@ pub(crate) fn run_time_name(program: &ir::Program, chars: &str, named: Named, it
     };
     let mut arguments = vec![chars.to_string(), quoted(item.as_bytes())];
     arguments.extend(encoding_arguments(program));
+    // The number of a routine of the library is told from a character.
+    if let (Named::Program, Some(library)) = (named, program.library.filter(|l| l.has_numbers())) {
+        return Some(format!("CobolLibrary.programName(\"{}\", {})", library.kind(), arguments.join(", ")));
+    }
     Some(format!("Cobol.{function}({})", arguments.join(", ")))
 }
 

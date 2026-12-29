@@ -1,0 +1,10 @@
+X LOW
+G LOW
+<??>
+<0000>
+<12>
+<13>
+E1
+E2 does not have a valid number in it, but X"000000"
+!AFTER
+exit Some(3)

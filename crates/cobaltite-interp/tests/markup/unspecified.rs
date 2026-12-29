@@ -65,6 +65,20 @@ const ONE: &str = "01 T.\n   05 A PIC X VALUE 'A'.\n01 D PIC X(99).";
 const TWO: &str = "01 G.\n   05 A PIC X VALUE 'a'.\n   05 B PIC X VALUE 'b'.\n01 D PIC X(99).";
 const FILLER: &str = "01 G.\n   05 FILLER.\n      10 A PIC X VALUE 'a'.\n   05 B PIC X VALUE 'b'.\n01 D PIC X(99).";
 const INDEX: &str = "01 G.\n   05 A PIC X VALUE 'a'.\n   05 X USAGE INDEX.\n01 D PIC X(99).";
+const UNUSED: &str = "01 N PIC 9 VALUE 1.\n01 G.\n   05 T PIC X(20) OCCURS 1 TO 4 DEPENDING ON N.\n   05 K PIC X.\n01 R REDEFINES G.\n   05 PIC X(20).\n   05 D PIC X(60).";
+/// The code of the point which has a value for `unguaranteed`, and a case of it.
+const ENCODING: &str = "UXJ029";
+/// Another one: `json_parse_with_detail_xfdxowniyb4srcayz71jpw_fubtlnz_pzgpw_x_v7aq5g` of micro_focus.rs has its cases.
+const DETAIL: &str = "UXJ030";
+/// Those of INDICATING, each for Micro Focus and for IBM: json_null.rs has their cases.
+const INDICATING: [&str; 8] = ["UXJ032", "UXJ033", "UXJ034", "UXJ035", "UXJ039", "UXJ040", "UXJ041", "UXJ042"];
+const FLAG: &str = "01 G.\n   05 A PIC X.\n   05 N PIC X.\n01 T.\n   05 E PIC X OCCURS 2.\n01 D PIC X(99).";
+
+/// rO5PKRtYxXpyRfrc_2cbqw, Te7r39ko5rMv~XQbY~dwAg: the text is UTF-8, and no page tells the code page of the item.
+fn encoding_case() -> Case {
+    case(ENCODING, MF, ONE, "MOVE X\"7B2254223A7B2241223A22C3A9227D7D\" TO D\nJSON PARSE D INTO T\nDISPLAY 'after'", "characters other than ASCII for A in JSON")
+}
+
 const NOT_WELL_FORMED: &str = "01 D PIC X(20) VALUE '<a b></a>'.";
 
 fn case(code: &'static str, dialect: Dialect, data: &'static str, procedure: &'static str, place: &'static str) -> Case {
@@ -76,8 +90,8 @@ fn cases() -> Vec<Case> {
     vec![
         // GUID-958A71F1, HRLHLHPDFC0F, HRLHLHCLANU020 of Visual COBOL; docs/evidence/micro-focus.md, the four open points of XML.
         case("UXJ001", MF, GRP, "M. MOVE '<a>&amp;</a>' TO D\nXML PARSE D PROCESSING PROCEDURE P\nGOBACK.\nP. EXIT.", "a document with &"),
-        // GUID-EA039140 (JSON GENERATE and its Appendix B), HRLHLHPDFC0G.
-        case("UXJ002", MF, TABLE, "JSON GENERATE D FROM T", "E without occurrences"),
+        // HRLHLHPDFC0G; JSON GENERATE has [] (c5hUvFM3~REdTprn24lLIg of Visual COBOL 11.0).
+        case("UXJ002", MF, TABLE, "XML GENERATE D FROM T", "E without occurrences"),
         // HRLHLHPDFC0G of Visual COBOL and lhpdfc0g.htm of Net Express 5.0.
         case("UXJ003", MF, GRP, "MOVE ALL X\"1F\" TO Ac-No\nXML GENERATE D FROM GRP", "characters in Ac-No which XML cannot have"),
         // HRLHLHPDFC0G; KB 33370 (rocket-community-407.html).
@@ -129,6 +143,13 @@ fn cases() -> Vec<Case> {
         case("UXJ027", MF, ONE, "MOVE '{\"T\":{}} 1' TO D\nJSON PARSE D INTO T", "JSON text with more after it"),
         // HRLHLHAXME01, GUID-DC36414C: XMLSS has no warnings.
         case("UXJ028", MF, GRP, "M. MOVE '<p:a/>' TO D\nXML PARSE D PROCESSING PROCEDURE P\nGOBACK.\nP. EXIT.", "for which the manuals of Micro Focus have no code"),
+        // HRLHLHPDF40F of Enterprise Developer 2.1: two rules for the length of the group.
+        case("UXJ031", MF, UNUSED, "JSON GENERATE D FROM G", "D in the room of G for occurrences which its table does not have now"),
+        // rO5PKRtYxXpyRfrc_2cbqw; JSON PARSE of the Language Reference of Enterprise COBOL 6.4 (more cases in json_null.rs).
+        case("UXJ036", MF, FLAG, "JSON PARSE D INTO G CONVERTING A NULL SPACE\n    ALSO A NULL ZERO", "CONVERTING A from NULL with two values"),
+        case("UXJ037", IBM, FLAG, "JSON PARSE D INTO G CONVERTING A NULL SPACE\n    ALSO A NULL ZERO", "CONVERTING A from NULL with two values"),
+        // c5hUvFM3~REdTprn24lLIg, ap9ZLBEBQgJvQ8RYDXbucA: ALL only for an array without a name.
+        case("UXJ038", MF, FLAG, "JSON GENERATE D FROM E(ALL)", "E(ALL) without NAME OF E IS OMITTED"),
     ]
 }
 
@@ -162,14 +183,33 @@ fn markup_points_are_refused_at_every_level() {
     }
 }
 
-/// The cases are those of the registry: one for each point of the area, and none of the area offers a
-/// level but `refuse`, as none has a value which the statements could take.
+/// JSON PARSE of Micro Focus of characters other than ASCII into an alphanumeric item (rO5PKRtYxXpyRfrc_2cbqw of Visual
+/// COBOL 11.0: the text is UTF-8): refused by default and at `measured`; `unguaranteed` puts them in the encoding of the
+/// source, here UTF-8, whose two bytes for é do not fit PIC X, and warns.
+#[test]
+fn characters_of_json_parse_uxj029_ro5pkrtyxxpyrfrc_2cbqw() {
+    let c = encoding_case();
+    let point = registry().point(c.code).unwrap();
+    let source = program(c.set, c.special, c.data, c.procedure);
+    for (level, why) in [("refuse", ""), ("measured", "measured was asked, but no source may be measured for MF")] {
+        let text = outcome(c.dialect, &source, &policy(level));
+        assert!(text.starts_with(&format!("not supported: {} (UXJ029 {}, unknown: ", c.place, point.name)), "{text}");
+        assert!(text.contains(&point.searched) && text.contains(why) && text.contains("accepts it with unguaranteed"), "{text}");
+    }
+    let accepts = program(c.set, c.special, "01 T.\n   05 A PIC X(3).\n01 D PIC X(99).\n01 I PIC 9(3).", &format!("{}\nMOVE JSON-STATUS TO I\nDISPLAY A '|' I", c.procedure));
+    assert_eq!(outcome(c.dialect, &accepts, &policy("UXJ029=unguaranteed")), "after\n\u{e9} |000\n");
+    let short = program(c.set, c.special, &format!("{}\n01 I PIC 9(3).", c.data), &format!("{}\nMOVE JSON-STATUS TO I\nDISPLAY I", c.procedure));
+    assert_eq!(outcome(c.dialect, &short, &policy("UXJ029=unguaranteed")), "after\n256\n");
+}
+
+/// The cases are those of the registry: one for each point of the area, and only UXJ029, UXJ030 and those of INDICATING
+/// offer a level but `refuse`, as the others have no value which the statements could take.
 #[test]
 fn markup_cases_cover_the_area() {
     let area: BTreeSet<&str> = registry().points().filter(|p| p.code.starts_with("UXJ")).map(|p| p.code.as_str()).collect();
     let cased: BTreeSet<&str> = cases().iter().map(|c| c.code).collect();
-    assert_eq!(area, cased);
-    for p in registry().points().filter(|p| p.code.starts_with("UXJ")) {
+    assert_eq!(area, cased.into_iter().chain([ENCODING, DETAIL]).chain(INDICATING).collect());
+    for p in registry().points().filter(|p| p.code.starts_with("UXJ") && ![ENCODING, DETAIL].contains(&p.code.as_str()) && !INDICATING.contains(&p.code.as_str())) {
         assert!(p.values.is_empty() && p.levels().is_empty(), "{}", p.code);
         assert_eq!(registry().decide(&p.code, &Policy::all(Level::Unguaranteed)), registry().decide(&p.code, &policy(&format!("{}=unguaranteed", p.code))));
     }

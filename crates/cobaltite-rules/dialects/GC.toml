@@ -1,0 +1,18 @@
+# GnuCOBOL.
+
+format = 1
+
+# OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6.
+omitted-arguments = "gnucobol"
+# Measured with cobc 3.2: ZERO is numeric, and is not joined with characters.
+concatenation = "same-category"
+# Measured with cobc 3.2: "invalid character in currency symbol", and editing puts in the symbol.
+currency-sign = "gnucobol"
+# Measured with cobc 3.2.
+line-endings = "gnucobol"
+# Measured with cobc 3.2: the points UDT044 and UDT045.
+condition-names-as-operands = "gnucobol"
+# Measured with cobc 3.2.
+operands-in-parentheses = "any"
+# Measured with cobc 3.2.
+string-receivers = "display-or-national"

@@ -9,6 +9,7 @@ use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
 use cobaltite_core::util::DoubleByteCode;
+use cobaltite_rules::of_dialect::{ConditionNames, InParentheses, OmittedArguments};
 use cobaltite_runtime::{Class, DbcsForm, Decimal, Figurative, Kind, Mixed, Repr, SignPlace};
 use cobaltite_semantics::{Category, ProgramId};
 
@@ -210,12 +211,11 @@ impl Lowerer<'_> {
     fn omitted(&self, node: &Rc<Tree>) -> Result<Condition> {
         use cobaltite_semantics::{Definition, Target};
         let text = upper(node);
-        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
-        let family = syntax.split(':').next().unwrap_or_default();
-        let rule = match family {
-            "MF" => "HRLHLHPDF60L, syntax rule 1",
-            "GC" => "OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6",
-            _ => {
+        let family = self.program.settings.rules.dialect_for_texts().0;
+        let rule = match self.dialect().omitted_arguments {
+            OmittedArguments::MicroFocus => "HRLHLHPDF60L, syntax rule 1",
+            OmittedArguments::GnuCobol => "OpenCOBOL 1.1 Programmers Guide, 6.1.4.2.2, note 6, p. 6-6",
+            OmittedArguments::Refused => {
                 return error(node, format!(
                     "not supported: the omitted-argument condition {text} (ISO/IEC FCD 1989:2001 8.8.4.1.7) by the rules of {}, as \
                      Cobaltite executes it only by those of Micro Focus (HRLHLHPDF60L) and GnuCOBOL",
@@ -264,13 +264,12 @@ impl Lowerer<'_> {
     /// docs/evidence/README.md). Where it takes the condition alone, dropping the operator and its NOT without a warning,
     /// that is the point UDT044, which `measured` follows; where it refuses or stops, Cobaltite refuses with what it did.
     fn condition_name_as_object(&self, c: Condition, at: &Rc<Tree>, form: Form) -> Result<Condition> {
-        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
-        let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
+        let (family, version) = self.program.settings.rules.dialect_for_texts();
         let name = upper(at);
         let refused = |pages: &str| error(at, format!("{name} is a condition-name, and cannot be the object of a relation condition: {pages}"));
         let pages = match family {
             "MF" => "the operands of a relation condition are identifiers, literals and arithmetic expressions (HRLHLHPDF60A)",
-            "ISO" if version == "1985" => {
+            "ISO" if version == Some("1985") => {
                 "the operands of a relation condition are identifiers, literals, arithmetic expressions and index-names (ANSI X3.23-1985 \
                  6.3.1.1, VI-54)"
             }
@@ -286,7 +285,7 @@ impl Lowerer<'_> {
                 "the operands of a relation condition are arithmetic expressions, data names and literals (ACUCOBOL-GT 8.1.3 Reference \
                  Manual, 6.3.1, pp. 6-8 to 6-9)"
             }
-            "GC" => return self.condition_name_as_object_of_gnucobol(c, at, form, &name),
+            _ if self.dialect().condition_names_as_operands == ConditionNames::GnuCobol => return self.condition_name_as_object_of_gnucobol(c, at, form, &name),
             _ => {
                 "Cobaltite does not take one there, as the rules were looked up only in the manuals of Micro Focus, ISO, IBM, \
                  ACUCOBOL-GT and GnuCOBOL"
@@ -342,16 +341,15 @@ impl Lowerer<'_> {
     /// every form measured (2026-12-25, -std=default, mf, ibm, cobol85; docs/evidence/README.md), which is the point
     /// UDT045, which `measured` follows.
     fn carried_past_condition_name(&self, at: &Rc<Tree>, ended: &Rc<Tree>) -> Result<()> {
-        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
-        let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
+        let (family, version) = self.program.settings.rules.dialect_for_texts();
         let (object, name) = (upper(at), upper(ended));
         let pages = match family {
             "MF" => "HRLHLHPDF60Q",
-            "ISO" if version == "1985" => "ANSI X3.23-1985 6.3.3, VI-61",
+            "ISO" if version == Some("1985") => "ANSI X3.23-1985 6.3.3, VI-61",
             "ISO" => "ISO/IEC FCD 1989:2001 8.8.4.2.4.3, general rule 1",
             "IBM" => "Enterprise COBOL 4.2 Language Reference, \"Abbreviated combined relation conditions\", rule 10b, p. 297",
             "ACU" => "ACUCOBOL-GT 8.1.3 Reference Manual, 6.3.8, p. 6-16",
-            "GC" => {
+            _ if self.dialect().condition_names_as_operands == ConditionNames::GnuCobol => {
                 let place = format!(
                     "the relation of {object} after the condition-name {name} leaves out its subject, which no manual of GnuCOBOL tells \
                      how to insert; cobc 3.2 inserts the subject and operator stated before {name} (measured 2026-12-25)"
@@ -559,7 +557,7 @@ impl Lowerer<'_> {
                     let before = there.dbcs_literals.replace((!quoted || of_dbcs()).then_some(false));
                     let value = if node.is_node_named("cicsValue") { there.cics_value(&node) } else { there.literal(&node) };
                     let dbcs = there.dbcs_literals.replace(before) == Some(true);
-                    let value = value?;
+                    let value = there.edited_value(item, value?, &node)?;
                     match out.last_mut() {
                         Some(last) if std::mem::take(&mut range) => {
                             last.high = Some(value);
@@ -572,6 +570,21 @@ impl Lowerer<'_> {
             }
         }
         Ok(out)
+    }
+
+    /// [MF] A number as the value of a numeric-edited item, also of a condition-name of one, is what the item has "as if the numeric
+    /// literal were moved to the numeric edited item" (HRLHLHPDF40R, the general rules for formats 1, 2 and 4).
+    fn edited_value(&self, item: usize, value: Operand, node: &Rc<Tree>) -> Result<Operand> {
+        if self.program.settings.rules.moved_edited_values != Some(true) || !matches!(value, Operand::Number(..)) {
+            return Ok(value);
+        }
+        let Some(kind) = self.kind_of(item).ok().and_then(|k| crate::lower::edited_for_value(&k)) else { return Ok(value) };
+        self.unsigned_value(&value, node)?;
+        let mut bytes = vec![0; self.layout(item, node)?.size as usize];
+        match cobaltite_runtime::move_to(&kind, &mut bytes, crate::lower::source_of(&value)) {
+            Ok(()) => Ok(Operand::Text(bytes)),
+            Err(_) => unsupported(node),
+        }
     }
 
     /// What the clause has after FALSE.
@@ -651,13 +664,12 @@ impl Lowerer<'_> {
         if numeric {
             return Ok(true);
         }
-        let syntax = self.program.settings.rules.syntax.as_deref().unwrap_or_default();
-        let (family, version) = syntax.split_once(':').unwrap_or((syntax, ""));
+        let (family, version) = self.program.settings.rules.dialect_for_texts();
         let name = upper(atom);
         let refused = |pages: &str| format!("({name}) is an arithmetic expression, as an operand in parentheses is one, and {name} is not numeric: {pages}");
         let text = match family {
-            "GC" => return Ok(false),
-            "MF" => {
+            _ if self.dialect().operands_in_parentheses == InParentheses::Any => return Ok(false),
+            _ if self.dialect().operands_in_parentheses == InParentheses::Point => {
                 let place = refused(
                     "an identifier in an arithmetic expression must be a numeric elementary item (HRLHLPDF603), and of the operands of a \
                      relation condition only a nonnumeric literal may be enclosed in parentheses (HRLHLHPDF60A)",
@@ -667,7 +679,7 @@ impl Lowerer<'_> {
                     Err(text) => text,
                 }
             }
-            "ISO" if version == "1985" => refused(
+            "ISO" if version == Some("1985") => refused(
                 "the identifiers in an arithmetic expression must be numeric elementary items (ANSI X3.23-1985 6.2.1, VI-51; the operands \
                  of a relation condition, 6.3.1.1, VI-54)",
             ),
@@ -1022,7 +1034,7 @@ fn compared_with_literals(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), 
         (a, b)
     };
     let mut checked = Vec::new();
-    if lowerer.program.settings.host_num_compare {
+    if lowerer.program.settings_at(node).host_num_compare {
         zoned_items(&a, &mut checked);
         zoned_items(&b, &mut checked);
     }
@@ -1169,7 +1181,7 @@ fn compared_as_is(lowerer: &Lowerer, (a, a_dbcs): (Value, DbcsLiteral), relation
             lowerer.check_characters(&b, node)?;
         }
     }
-    if lowerer.program.settings.zero_length_false {
+    if lowerer.program.settings_at(node).zero_length_false {
         return lowerer.zero_length_false(a, relation, b, node);
     }
     lowerer.texts(a, relation, b, node)
@@ -1290,7 +1302,8 @@ impl Lowerer<'_> {
     /// COBOL 4.1 have neither: their simple conditions are "the relation, class, condition-name, switch-status, and sign
     /// conditions" (lrpdf6), and no page tells of an instance-of condition.
     pub(crate) fn before_net_express_4(&self, what: &str, text: &str) -> Option<String> {
-        let level = self.program.settings.rules.mf_level().filter(|&l| l < 12)?;
+        // The level is for the message.
+        let level = self.program.settings.rules.mf_level().filter(|_| !self.dialect().omitted_and_instance_conditions)?;
         Some(format!(
             "not supported: {what} {text} at level {level} of Micro Focus, as it came with Net Express 4.0 and Server Express 4.0 \
              (level 12): the Language Reference of Net Express 3.1 and Server Express 2.2 SP1 does not have it (lrpdf6)"

@@ -188,6 +188,15 @@ size-error-bytes = "notrunc-cut"
 - 次のものは誤りで、行番号とともに示します（テストは `src/file.rs`）：`vendor` のない `since` と `since` のない `vendor`、未知のリリース・規則・値、リリースの順でない `since`、最初のリリースの値がない規則、`name`、`syntax`、`platform` を含むもの。
 - 利用者のファイルでも `since`、`[release]`、`[directive]` を使え、組み込みのものより優先されます（[手引き](../using/rule-files.md)、`tests/user_rule_files.rs`）。そこでは最初のリリースの値は要りません。なければ、最初の `since` の前では、それより前のファイルの内容が成り立ちます。利用者のリリースは、コードと組み込みのファイルにとっては、元になる組み込みのリリースです。
 
+#### ソースの方言の規則
+
+どの方言のソースかで決まり、実行の仕方にはよらないものは、[dialects](../../../crates/cobaltite-rules/dialects) にあります。`::` や添字の中のコンマが何か、どの通貨記号を使えるか、`ENTRY` があるかなどです。
+
+- `common.toml` には、各規則の意味と、ほかに何も言わない方言での値があります。方言ごとのファイルには、異なるものだけをページとともに書きます。`none.toml` は `syntax` のない規則のためのものです。
+- 規則ファイルと同じく、`vendor` と `since` で、あるリリースから別の値にできます。
+- 規則ファイルではなく `syntax` に従います。ほかのコンパイラの実行の仕方を借りるファイルでも、その構文の方言の規則のままです。そのため、規則ファイルには書けません。
+- `tests/dialect_rules.rs` は、各規則をすべてのリリースで、それが表す方言とレベルと比べます。
+
 #### リリースごとの指令
 
 どのリリースにどの指令があり、そのどの値があるか、ソースのどこに書けるか、リリースによって異なる既定値は何かは、[directives](../../../crates/cobaltite-rules/directives) にベンダーごとのファイルとしてあります。今のところ Micro Focus だけです。指令の形が何をするかも同じファイルにあり、計算するものは `code` で `src/options/mf.rs` の関数を指します。
@@ -267,7 +276,7 @@ since."VC-3.0" = { has = true }
 `tests/directive_files.rs` は形の働きと選択を読み、`src/options/dump.rs` はファイルが名指す設定とコードがすべて既知であることを確かめます。リリースによって異なるものは、二つのテストが見張ります：
 
 - `src/options/dump.rs` は、各オプションが各リリースで行うことのハッシュ値を、以前の値と比べます。オプション、プラットフォーム、ポリシーのどの組み合わせを省いているかは、その冒頭にあります。
-- `tests/dialect_questions.rs` には、コードの中でまだ方言を尋ねている場所の一覧があります。この一覧は短くなるだけです。
+- `tests/dialect_questions.rs` には、コードの中でまだ方言を尋ねている場所の一覧があります。この一覧は短くなるだけです。ページを引用する文のためだけに方言を尋ねる場所も数えます。
 
 #### 他の指令を設定する指令
 
@@ -331,6 +340,14 @@ Micro Focus では、どの USAGE の整数も文字と比較できます："The
 - 小数部を持つ数値は拒否します。作用対象は "must be an integer data item or an integer literal" だからです。
 - `BINARY-CHAR`、`BINARY-SHORT`、`BINARY-LONG`、`BINARY-DOUBLE` の項目は拒否します。数字項目か数字編集項目にしか転記できないからです（HRLHLHPDFA02）。
 - その他の方言は、ここで 2 進項目とパック項目を拒否します。
+
+Micro Focus の、数と数字編集項目についての `MOVE`（[利用者が直すもの](../using/numbers.md)）：
+
+- 指標名と指標データ項目は `MOVE` の作用対象になりません（HRLHLHPDFA02）。実行前に拒否します。
+- 数字だけの英数字定数は 38 桁までの符号なし整数です。整数を表さない定数はゼロになり、警告が出ます。`check` はエラー `check.moves.not-integer` を報告します（HRLHLHPDFA02）。符号や空白の付いた数字は拒否します（[UAR014](../unspecified-behaviour.md#登録済みの点)）。`RM` では文字をそのまま転記します。
+- 数字の `ALL` は項目の文字位置の数まで繰り返し、符号なし整数として転記します（HRLHLHCLANU014F004）。`PIC 9(3)` への `ALL "12"` は 121 です。USAGE が `DISPLAY` でも `NATIONAL` でもない数では、結果が位置の数によって変わる場合に拒否します（[UAR015](../unspecified-behaviour.md#登録済みの点)）。
+- 文字が PICTURE に合わない編集項目は、数としてはゼロです（HRLHLHPDFA02）。
+- 数字定数による編集項目の `VALUE` は、その定数の `MOVE` と同じですが、`BLANK WHEN ZERO` には左右されません。`PIC ZZ9.99 BLANK WHEN ZERO` の `VALUE 0` は `  0.00` です。この項目のレベル 88 の数も、`SET` でも条件でも同じように編集します。文字の値はそのまま使います（HRLHLHPDFC03）。`BLANK WHEN ZERO` のある項目への定数 0 の `SET` だけは、既定では拒否します（[UDT061](../unspecified-behaviour.md#登録済みの点)）。符号のある定数は拒否します。それを持てるのは符号付きの数字項目だけだからです（HRLHLHPDF40R）。
 
 ## 文法の中の印
 
@@ -485,7 +502,7 @@ where def byValue     =  %except(ISO<2002) %read [BY] VALUE (modifier | arg)+  e
 
 ## 実行時の規則
 
-実行されたときにプログラムが何をするかは、セクション `run`、`run.files`、`run.sort` にあります：`inspect = "by-phrase"` または `"by-position"` のような 76 の規則です。二つのファイル [IBM-run](../../../crates/cobaltite-rules/rules/IBM-run.toml) と [GC-run](../../../crates/cobaltite-rules/rules/GC-run.toml) がそのすべてを持ち、方言 `IBM` と `GC` がそれを拡張します。各規則の意味は [run.rs](../../../crates/cobaltite-rules/src/run.rs) にあります。
+実行されたときにプログラムが何をするかは、セクション `run`、`run.files`、`run.sort` にあります：`inspect = "by-phrase"` または `"by-position"` のような規則です。二つのファイル [IBM-run](../../../crates/cobaltite-rules/rules/IBM-run.toml) と [GC-run](../../../crates/cobaltite-rules/rules/GC-run.toml) がそのすべてを持ち、方言 `IBM` と `GC` がそれを拡張します。各規則の意味は [run.rs](../../../crates/cobaltite-rules/src/run.rs) にあります。
 
 ### ソース中のオプション
 
@@ -511,10 +528,10 @@ Micro Focus では、ソース外の指令がソースの指令より先に来�
 
 ### Micro Focus
 
-[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、76 のうち 73 を持ち、ほとんどは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。
+[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) は `MF` が拡張するもので、規則の大部分を持ち、その多くは Visual COBOL 8.0 のマニュアルとその既定の指令によるものです。
 
 - それぞれがその記載ページを示します。
-- 残りの 3 つはわかっておらず、ファイルにその理由があります。一部しかわかっていない `display-numbers` についても、ファイルに理由があります。これらに依存するプログラムはわずかです。そのようなプログラムは規則の名前とともに拒否され、それ以外はすべて実行されます。
+- 残りの規則はわかっておらず、ファイルにその理由があります。一部しかわかっていない `display-numbers` についても、ファイルに理由があります。これらに依存するプログラムはわずかです。そのようなプログラムは規則の名前とともに拒否され、それ以外はすべて実行されます。
 - わかっているかどうかにかかわらず、どの規則もテストで固定されています：`crates/cobaltite-rules/probe` のプログラムをこれらの規則で実行し、その値を出すか、わかっていないものなら拒否されなければなりません。`crates/cobaltite-interp/tests/micro_focus_probes.rs` の `every_rule_of_micro_focus_is_tested` は、プローブもテストもない規則があると失敗し、それぞれに記載ページか調べた内容があります。
 
 Fujitsu と Hitachi にはそのような規則はありません。
@@ -538,7 +555,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - ここにある Net Express 5.1 と 6.0、Server Express 5.1 と 6.0、Enterprise Developer 2.1、REUZE Developer 6.0、UNIX 版 Studio Enterprise Edition 6.0 のページ
 - Mainframe Express 2.5 SP1 と 3.0、Server Express 2.0.11 SP1、4.0 と英語の 4.0 SP1、Object COBOL Developer Suite 4.1.40 と 4.2、Net Express 5.0 WrapPack 3 と 5.1 WrapPack 1、英語の Enterprise Developer 2.1：これ以上のことは書いていない（[evidence.md](../evidence/micro-focus.md#mf-old-manuals-download)）
 
-12 個の規則は、Micro Focus だけのための値を持ちます：
+次の規則には、Micro Focus だけの値があります：
 
 - `arithmetic = "40-digits"`：40 桁の 10 進浮動小数点で計算します。
   - 古い本の一冊だけ数が違います：Server Express 2.0.11 SP1（`lrpdf6.htm`）では `ARITHMETIC"MF"` が "evaluates each intermediate result using an internal floating-point register of 38 decimal digits" とあります。ここにあるこの文のほかの 24 の写し（Net Express 4.0 から 5.1 WrapPack 1、Server Express 2.2 SP1 から 5.1 WrapPack 2、Mainframe Express 3.0、Enterprise Developer 2.1 HRLHLPDF603S005、Visual COBOL 11.0 と 12.0）は 40 です。事実の記録だけで、規則は 3.0 以降のためのもので 40 のままです。
@@ -567,13 +584,24 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - `"beyond-storage"`：cobc 3.2 が記憶域の後ろまで書くため、拒否します（GnuCOBOL、実測）。
 - `types.occurs-unbounded`：`OCCURS UNBOUNDED` があるか（Micro Focus の 3.0 以降、HRLHLHPDF40F。Enterprise COBOL 6.5 Language Reference、p. 209。cobc 3.2 で実測）。`types.unbounded-byte-length`：`FUNCTION BYTE-LENGTH` が `LENGTH` と同じくそれを持つ集団を受け取るか（p. 547）。
 - `types.length-of-element-alone`：表の要素の `LENGTH OF` に添字が要らず、一つの反復の長さになるか（Enterprise COBOL 6.5 Language Reference、p. 23）。
+- `types.composite-subscripts = true`：項目の添字をまとめて検査し、指す場所が表の中にあることを求めます（Micro Focus、HRCDRHCDIR1H）。`false`：どの添字も 1 からその反復回数までであることを求めます（ほかの方言）。
+- `types.initialize-phrases = true`：`INITIALIZE` に `WITH FILLER`、`TO VALUE`、`TO DEFAULT` を書けます（Micro Focus、HRLHLHPDF90B）。`false`：それらがあると拒否します（ほかの方言）。
+- `types.sort-by-ebcdic-alphabet = true`：`SORT` と `MERGE` の `COLLATING SEQUENCE` に `IS EBCDIC` のアルファベットを指定できます（Micro Focus、HRLHLHPDF205）。`false`：拒否します（ほかの方言）。
 - `files.into-with-varying`：`FD` または `SD` に `RECORD VARYING` があるとき、`READ` と `RETURN` の `INTO` がレコードをどう転記するか。
   - `"group"`：変換せず、集団項目として転記します（規格 X3.23-1985 VII-45、IBM の Enterprise COBOL 4.2 と 6.5）。
   - `"group-except-lines"`：同じですが、句に効果のない行順ファイルでは `MOVE` の規則に従います（Micro Focus、HRLHLHPDFB04、HRLHLHPDF40I）。
   - `"move"`：句のないファイルと同じです（GnuCOBOL、cobc 3.2 で実測）。
+- `files.longer-in-indd-outdd`：`INDD` と `OUTDD` のファイルのレコードに入りきらない文字がどうなるか。
+  - `"cut"`：捨てます（Object COBOL 4.1、cyadir の `SYSIN`）。
+  - `"as-statement"`：`ACCEPT` は `READ` と同じく止まり、`DISPLAY` は次のレコードに続きます（Net Express 3.0 と Server Express 2.0 以降、HRCDRHCDIR3O、HRCDRHCDIR4Z、HRLHLHPDF80D）。[INDD のファイルからの ACCEPT](../dialects/compatibility/option-effects.md#indd-のファイルからの-accept) を参照。
 - `files.advancing-names = "as-after-1"`：`C01` から `C12`、`S01` から `S05`、`CSP` を付けた `ADVANCING` は、文が `BEFORE` と述べていても `AFTER ADVANCING 1 LINE` として働きます。Object COBOL 4.1 の DOS、Windows、OS/2 での動作です（そのプログラマーズ ガイド `prdevc.htm`）。
 - `files.same-area = "storage"`：`SAME AREA` のファイルは、編成にかかわらず、すべての記憶域を、したがってそのレコードを共有します。
 - `reports = "micro-focus"`：COBOL 85 と同じですが、ページは改ページの代わりに `PAGE LIMIT` までの空行で終わり、最初のページの前には何も来ません。
+- `string-operands = "checked"`：次のものはエラーです：`STRING` の送り先の集団項目、テキストの長さが入らない `POINTER`、`DELIMITED BY` のない `DELIMITER IN` と `COUNT IN`、`REVERSE`、`UPPER-CASE`、`LOWER-CASE`、`TRIM` の引数の数字（HRLHLHPDFC07、HRLHLHPDFC0B、HRLHLHPDF71A）。[何を直すか](../using/strings-functions.md)を参照。
+- `fractional-position = "cut-or-rounded"`：部分参照の開始位置や長さが整数でないとき、固定小数点では切り捨て、浮動小数点では四捨五入します（HRLHLHCLANU045F005）。`"not-supported"` では実行がそこで止まります。
+- `unstring = "any-usage"`：`UNSTRING` の各部分は、浮動小数点以外のどの `USAGE` の数字項目にも、編集項目にも、`MOVE` と同じように入ります（HRLHLHPDFC0B）。`"display-only"` では項目は `USAGE DISPLAY` でなければなりません。
+- `numval-comma = "exchanged"`：`DECIMAL-POINT IS COMMA` があるとき、`NUMVAL`、`NUMVAL-C`、`NUMVAL-F` とその検査関数の引数で、コンマとピリオドが入れ替わります（HRLHLHPDF710、HRLHLHPDF711、GUID-5166B535）。`"not-supported"` では、そのときこれらの関数を拒否します。
+- `numval-f-sign = "before-and-in-exponent"`：`NUMVAL-F` の指数には符号が必要です。[NUMVAL-F](../dialects/compatibility/national-dbcs.md) を参照。
 - `comp-5 = "wraps"`（`COMP-5` と `COMP-X` 用）：PICTURE に符号がなくても負の数を 2 の補数として受け取り、サイズエラーがあるかどうかは PICTURE の桁によります。
   - その `VALUE` は PICTURE ではなくバイト数で制限されます：`PIC 9(4) COMP-5 VALUE H"8AE9"` は 35561 で、COMP-5 のバイト順で E9 8A と格納されます（COMP-X はビッグエンディアンで 8A E9）。
   - なお拒否するもの：バイトに収まらない値（`PIC S9(4) COMP-5 VALUE H"8AE9"`、`PIC 99 COMP-X VALUE 256`）、S のない負の値、ゼロでない小数桁が落ちる値。
@@ -613,8 +641,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
 - `files.line-sequential = "micro-focus"`：既定の実行時スイッチのときの `LINE SEQUENTIAL` ファイル。各制御文字の前に NUL を置きます；読まれたタブは空白になります；そのようなファイルは `I-O` で開くことができます。[compatibility](../dialects/compatibility/execution.md#micro-focus-の-line-sequential-ファイル) を参照してください。
   - それ以外は `as-bytes` を持ちます：IBM のマニュアルが述べるとおり、制御文字はデータです。
 - `files.missing-for-update = "created"`：`OPEN I-O` と `EXTEND` は、`OPTIONAL` でも `NOT OPTIONAL` でもないファイルを `OPTIONAL` として扱い、存在しなければ状態 05 で作ります。既定の指令 `OPTIONAL-FILE` のとおりです。
-  - `NOOPTIONAL-FILE` では `"error-for-i-o"` になります。このとき `I-O` は 35 になり、そのようなファイルの `EXTEND` は拒否します。マニュアルは `OPEN` でファイルを作るとしていますが、指令は別のことを述べているからです。
-  - ほかは `"error"` で、どちらも 35 です。
+  - ほかは `"error"` で、どちらも 35 です。`NOOPTIONAL-FILE` でもそうです（BKCGCGRMCIS002F015、Enterprise Developer 2.3 Update 1）。
 - `display-numbers = "micro-focus"`：`DISPLAY` が数値について何を表示するか。
   - 小数点はありません。
   - 2 進数は、符号を持ちうる場合は前に符号を持ち、`+` も表示します。USAGE `DISPLAY` のものは末尾に持ちます：`12345-`。
@@ -705,7 +732,7 @@ byte-order = "big-endian"
 
 **まずお使いのコンパイラのライセンスを確認してください**：これが許されるかどうか、また結果を公開してよいかどうか。私たちがこれらのプログラムを実行するのは GnuCOBOL だけで、その `-std=ibm` と `-std=mf` でも実行します。IBM、Micro Focus、Fujitsu、Hitachi のコンパイラでは[実行しません](../dialects/compatibility/README.md#比較していないコンパイラ)。それらの内蔵の規則は文書だけによるものです。
 
-最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の 76 の規則のうち 53 について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同じく手で測った `files.variable-contents`、cobc 3.2 で手で測ったサイズエラーの四つ `size-error-decimal`、`size-error-binary`、`size-error-bytes`、`not-on-size-error-alone`、`zoned-moves`（GC-run.toml を参照）、および Micro Focus 用の四つ `comp-5`、`comp-5-moves`、`screens`、`configuration`、文を別に測った `json-and-xml` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
+最初の種類は、ほとんどのコンパイラが持つ用途の大きさと境界合わせについて**できています**。二つ目も、`run`、`run.files`、`run.sort` の規則の大部分について（手で測った `remainder`、`by-value`、`communication`、`pointers`、`environment`、`integer-dates`、`quote`、`objects`、`recursion`、`performs-left`、`dbcs-environment`、`files.line-sequential`、同じく手で測った `files.variable-contents`、cobc 3.2 で手で測ったサイズエラーの四つ `size-error-decimal`、`size-error-binary`、`size-error-bytes`、`not-on-size-error-alone`、`zoned-moves`（GC-run.toml を参照）、および Micro Focus 用の四つ `comp-5`、`comp-5-moves`、`screens`、`configuration`、文を別に測った `json-and-xml` を除く。`pointers` は IBM のマニュアルと cobc 3.2 の実行によるもの）できており、三つ目も転記と比較についてできています：
 
 ```
 cobaltite probe -o programs                 writes PROBE01.cbl and so on

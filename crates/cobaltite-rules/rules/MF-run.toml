@@ -279,8 +279,20 @@ external-records = "same-length"
 collating-sequence = "inherited"
 # (HRLHLHPDF712, HRLHLHPDF706)
 ord-and-char = "by-sequence"
-# The argument of NUMVAL-F has its sign only before the number (GUID-5166B535, GUID-65449310).
-numval-f-sign = "before"
+# The argument of NUMVAL-F can have a sign before the number, and its exponent has to have one: the diagram has no way
+# around it, as it has around the first one (GUID-5166B535, GUID-65449310).
+numval-f-sign = "before-and-in-exponent"
+# The target and POINTER of STRING (HRLHLHPDFC07), the POINTER, DELIMITER IN and COUNT IN of UNSTRING (HRLHLHPDFC0B) and the
+# arguments of REVERSE, UPPER-CASE, LOWER-CASE and TRIM (HRLHLHPDF71A, HRLHLHPDF71H, HRLHLHPDF70S, GUID-9DE0BF67).
+string-operands = "checked"
+# A start or length which is no integer "is truncated" in fixed point and "is rounded" in floating point
+# (HRLHLHCLANU045F005).
+fractional-position = "cut-or-rounded"
+# "Identifier-4 can have any USAGE that defines a numeric data item" (HRLHLHPDFC0B); a function which gives characters is
+# an item which only cannot be a receiver (HRLHLHPDF792).
+unstring = "any-usage"
+# With DECIMAL-POINT IS COMMA the comma and the point change places (HRLHLHPDF710, HRLHLHPDF711, GUID-5166B535).
+numval-comma = "exchanged"
 # (HRLHLHDEBU0A)
 debug-item = "cause"
 debug-subjects = "all"
@@ -296,7 +308,7 @@ communication = "none"
 # outside the program takes any value (src/configuration.rs of cobaltite-runtime). Then the file handler
 # configuration file which EXTFH names, or else extfh.cfg (BKFHFHCNFGU002 of Visual COBOL 2.3 Update 2): its options
 # (HRFLRHEXFH0P) are taken only with their defaults, but those which change only the speed, the memory or traces;
-# IDXFORMAT other than 0 and 8 refuses the OPEN of an indexed file (HRFLRHEXFH15; src/handler.rs of
+# IDXFORMAT other than 0 and 8 there refuses the OPEN of an indexed file (HRFLRHEXFH15; src/handler.rs of
 # cobaltite-runtime). From the manual.
 configuration = "micro-focus"
 # As in COBOL 85, but with NORWHARDPAGE, the default, a page ends with empty lines up to PAGE LIMIT
@@ -370,6 +382,9 @@ record-contains = "fixed"
 # RETURN INTO is a group move if the SD has RECORD VARYING (HRLHLHPDFB04). For READ INTO HRLHLHPDFB02 is silent, and
 # X3.23-1985 has the same (VII-45, general rule 8b). The clause means nothing for lines (HRLHLHPDF40I).
 into-with-varying = "group-except-lines"
+# A DISPLAY goes on in the following lines (HRLHLHPDF80D). Only Object COBOL 4.1 cuts: below. The releases before it have
+# neither INDD nor OUTDD (directives/MF.toml).
+longer-in-indd-outdd = "as-statement"
 # All the storage of the files is shared, and so they cannot be open at the same time; the
 # organization does not matter (HRLHLHPDF20A).
 same-area = "storage"
@@ -387,11 +402,25 @@ return-after-end = "error"
 # (HRLHLHPDFC04)
 tables = "by-sequence"
 
+# INDD and OUTDD have the default settings of SYSIN, for whose files "larger records are truncated to these maximums"
+# (cyadir of Object COBOL 4.1, and of its Developer Suite 4.1.40 and 4.2).
+[since."OC-4.1".run.files]
+longer-in-indd-outdd = "cut"
+
 # The truncation table of Net Express 3.0 to 4.0 (e_tGrNvvqQi1SuyfwFUsHw, HRLHLHCLANU940 of those versions) gives 7 for
 # NOTRUNC "ADD 250" to PIC 99 COMP 13, the byte which fits; from Net Express 5.0 on it has "undefined results"
 # (docs/evidence/micro-focus.md#mf-size-error-without-phrase).
 [since."NE-3.0".run]
 size-error-bytes = "notrunc-cut"
+
+# The pages of INDD and OUTDD of Server Express 1.0 to 2.2 SP1 (cyadir) and of all later releases (HRCDRHCDIR3O, 4Z) do not
+# name SYSIN, nor that anything is cut. A DISPLAY goes on in the following lines (HRLHLHPDF80D), in the file too (articles
+# 11694 and 20479 of community.rocketsoftware.com).
+[since."NE-3.0".run.files]
+longer-in-indd-outdd = "as-statement"
+
+[since."SX-2.0".run.files]
+longer-in-indd-outdd = "as-statement"
 
 # lrpdf9 and lhpdf90b of Net Express 4.0 and Server Express 4.0 SP1, HRLHLHPDF90B up to 6.0: a general rule has the number of
 # occurrences set, that of the rules of OCCURS for a receiver. The syntax rule which forbids DEPENDING stands beside it.
@@ -454,6 +483,10 @@ initialize-depending = "all"
 "run.collating-sequence" = "manual"
 "run.ord-and-char" = "manual"
 "run.numval-f-sign" = "manual"
+"run.string-operands" = "manual"
+"run.fractional-position" = "manual"
+"run.unstring" = "manual"
+"run.numval-comma" = "manual"
 "run.debug-item" = "manual"
 "run.debug-subjects" = "manual"
 "run.communication" = "manual"
@@ -473,6 +506,7 @@ initialize-depending = "all"
 "run.files.lines-of-page" = "manual"
 "run.files.record-contains" = "manual"
 "run.files.into-with-varying" = "manual"
+"run.files.longer-in-indd-outdd" = "manual"
 "run.files.same-area" = "manual"
 "run.sort.missing-files" = "manual"
 "run.sort.records" = "manual"

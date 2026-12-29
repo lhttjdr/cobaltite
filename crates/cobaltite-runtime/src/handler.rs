@@ -18,9 +18,9 @@
 //! - WRITETHRU is OFF or ON, which puts each change on the disk at once (HRFLRHEXFH26; [`Handler::writes_through`]);
 //! - IDXFORMAT tells the format of indexed files (HRFLRHEXFH15). Indexed files are kept here in a format of their
 //!   own, which stands for the default, 0, and for 8, which the page makes the same. Another format is taken, but a run
-//!   with a statement which opens an indexed file is then refused when it starts, unless the program has IDXFORMAT,
-//!   which wins over the file (HRCDRHCDIR3N); as which files a tag applies to is not decided here, that is so for any
-//!   tag. 17 to 21 cannot be under [XFH-DEFAULT], and are refused there;
+//!   with a statement which opens an indexed file is then refused when it starts, unless the program has IDXFORMAT and
+//!   that wins over the file, which depends on the release ([`Directive`]); as which files a tag applies to is not
+//!   decided here, that is so for any tag. 17 to 21 cannot be under [XFH-DEFAULT], and are refused there;
 //! - SEARCHONCREATE is OFF or, under [XFH-DEFAULT] alone, ON, which the mapping of path lists does (HRFLRHEXFH29;
 //!   [`crate::files::Search`]);
 //! - the others are taken only with their defaults, as what another value does is not done here; those without a
@@ -141,6 +141,35 @@ fn is_stripe(name: &str) -> bool {
     name.get(..7).is_some_and(|p| p.eq_ignore_ascii_case("STRIPE-")) && name.len() > 7 && name[7..].bytes().all(|b| b.is_ascii_digit())
 }
 
+/// [MF] What IDXFORMAT of a program is against that of the file (`Rules::mf_handler_entries`). Of an EXTERNAL file the least of the programs
+/// which describe it, as no page tells whose directive it is opened with (HRLHLHPDF409).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+pub enum Directive {
+    /// The program has none.
+    #[default]
+    None,
+    /// The file wins: Server Express (mgdirs), and Net Express as it.
+    Loses,
+    /// IDXFORMAT"0" in Object COBOL 4.1, where only another value wins (mgdirs of Server Express).
+    IsZero,
+    /// No page of the release tells which one wins: UFI050.
+    Untold,
+    /// The directive wins (HRCDRHCDIR3N, HRFLRHEXFH15).
+    Wins,
+}
+
+/// [MF] What KEYCHECK=ON of the file is for a program (`Rules::mf_handler_entries`). Of an EXTERNAL file the greatest of the programs which describe it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+pub enum KeyCheck {
+    /// The program does not have NOKEYCHECK, so nothing depends on the file.
+    #[default]
+    Same,
+    /// NOKEYCHECK, and no page of the release tells which one counts: UFI051.
+    Untold,
+    /// NOKEYCHECK, and the file wins: Server Express (mgdirs), and Net Express as it.
+    Wins,
+}
+
 /// What the file sets which counts here.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Handler {
@@ -156,23 +185,63 @@ pub struct Handler {
     /// applies to is not decided here, so under any tag it is for all files: OFF, "Flush modifications later", does not tell when, and at once
     /// is right for it too.
     pub writes_through: bool,
+    /// KEYCHECK=ON, with the tags it is under. [`KeyCheck`] tells what it is against NOKEYCHECK.
+    pub key_checks: Vec<String>,
 }
 
 impl Handler {
     /// Why a run with a statement which opens the indexed file `name` is refused when it starts: when the file sets
-    /// IDXFORMAT to a format other than 0 and 8,
-    /// and the program does not set it (`given`), which wins over the file (HRCDRHCDIR3N, HRFLRHEXFH15).
-    pub fn refused_open(&self, name: &str, given: bool) -> Option<String> {
+    /// IDXFORMAT to a format other than 0 and 8, and it wins over the directive of the program.
+    pub fn refused_open(&self, name: &str, directive: Directive, policy: &cobaltite_rules::unspecified::Policy) -> Option<String> {
         let ((tag, format), path) = (self.index_formats.first()?, self.path.as_ref()?);
-        (!given).then(|| {
-            format!(
-                "not supported: opening {name}, an indexed file, as the file handler configuration file {} has IDXFORMAT={format} \
-                 under [{tag}], and indexed files are kept here in a format of their own, which stands only for the default, \
-                 0, and for 8, which is the same; to which files a tag applies is not decided here (HRFLRHEXFH15, \
-                 GUID-040699E3)",
-                path.display()
-            )
-        })
+        let wins = match directive {
+            Directive::Wins => return None,
+            Directive::None => "",
+            Directive::Loses => "; in Server Express, and here in Net Express as in it, the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express)",
+            Directive::IsZero => "; in Object COBOL 4.1 only IDXFORMAT with another value than \"0\", which the program has, wins over the file (mgdirs of Server Express)",
+            Directive::Untold => "",
+        };
+        let place = format!(
+            "not supported: opening {name}, an indexed file, as the file handler configuration file {} has IDXFORMAT={format} \
+             under [{tag}], and indexed files are kept here in a format of their own, which stands only for the default, \
+             0, and for 8, which is the same; to which files a tag applies is not decided here (HRFLRHEXFH15, \
+             GUID-040699E3){wins}. Take IDXFORMAT out of the file, or set it to 0 or 8",
+            path.display()
+        );
+        if directive != Directive::Untold {
+            return Some(place);
+        }
+        let decided = cobaltite_rules::unspecified::registry().decide("UFI050", policy).noted();
+        decided.err().map(|r| r.with(&place))
+    }
+
+    /// Why a run with a statement which opens the indexed file `name` of a program with NOKEYCHECK is refused when it starts, as the file has
+    /// KEYCHECK=ON: under a tag of which it is not decided here whether it is for this file, where the file wins, or under any where no page tells
+    /// which one counts (UFI051).
+    pub fn refused_key_check(&self, name: &str, of: KeyCheck, policy: &cobaltite_rules::unspecified::Policy) -> Option<String> {
+        let (path, tag) = (self.path.as_ref()?, self.key_checks.first()?);
+        let place = format!(
+            "not supported: opening {name}, an indexed file, with NOKEYCHECK, as the file handler configuration file {} has KEYCHECK=ON under [{tag}]",
+            path.display()
+        );
+        let remedy = "Take KEYCHECK out of the file, or NOKEYCHECK out of the program";
+        match of {
+            KeyCheck::Same => None,
+            KeyCheck::Wins if self.checks_all_keys() => None,
+            KeyCheck::Wins => Some(format!(
+                "{place}, which wins over the directive in Server Express, and here in Net Express as in it (mgdirs of Server Express), for the files to \
+                 which the tag applies, and which those are is not decided here (GUID-040699E3); under [XFH-DEFAULT] it is for all files. {remedy}"
+            )),
+            KeyCheck::Untold => {
+                let decided = cobaltite_rules::unspecified::registry().decide("UFI051", policy).noted();
+                decided.err().map(|r| r.with(&format!("{place}. {remedy}")))
+            }
+        }
+    }
+
+    /// Whether KEYCHECK=ON is for all files. A tag of a single file cannot take it away, as only ON is taken.
+    pub fn checks_all_keys(&self) -> bool {
+        self.key_checks.iter().any(|tag| tag.eq_ignore_ascii_case("XFH-DEFAULT"))
     }
 }
 
@@ -274,7 +343,7 @@ pub fn file(
 
 /// What the text of the file `path` sets, or why it is refused.
 pub fn parse(text: &str, path: &Path, windows: Option<bool>) -> Result<Handler, String> {
-    let mut handler = Handler { path: Some(path.to_path_buf()), index_formats: Vec::new(), search_on_create: false, writes_through: false };
+    let mut handler = Handler { path: Some(path.to_path_buf()), index_formats: Vec::new(), search_on_create: false, writes_through: false, key_checks: Vec::new() };
     let mut tag: Option<String> = None;
     for line in text.lines() {
         let line = line.trim();
@@ -350,6 +419,9 @@ pub fn parse(text: &str, path: &Path, windows: Option<bool>) -> Result<Handler, 
                 "as {name} is no option of the file handler configuration file of Visual COBOL 2.3 (HRFLRHEXFH0P)"
             )));
         };
+        if (name, value) == ("KEYCHECK", "ON") {
+            handler.key_checks.push(tag.clone());
+        }
         let taken_only = |default: &str| format!("as {name} is taken here only with its default, {default}, which is what is done here ({page})");
         match kind {
             Any => {}
@@ -443,12 +515,24 @@ mod tests {
         let three = parse("[XFH-DEFAULT]\nIDXFORMAT=3\n[file1.dat]\nIDXFORMAT=17\n", p, unix).unwrap();
         assert_eq!(three.index_formats, [("XFH-DEFAULT".to_string(), "3".to_string()), ("file1.dat".to_string(), "17".to_string())]);
         assert_eq!(parse("[*.idx]\nIDXFORMAT=4\n", p, unix).unwrap().index_formats, [("*.idx".to_string(), "4".to_string())]);
-        let open = three.refused_open("F", false).unwrap();
+        let policy = cobaltite_rules::unspecified::Policy::default();
+        let open = three.refused_open("F", Directive::None, &policy).unwrap();
         assert!(open.starts_with("not supported: opening F, an indexed file, as the file handler configuration file extfh.cfg has IDXFORMAT=3 under [XFH-DEFAULT]"), "{open}");
-        assert!(open.ends_with("(HRFLRHEXFH15, GUID-040699E3)"), "{open}");
-        // IDXFORMAT of the program wins over the file (HRCDRHCDIR3N).
-        assert_eq!(three.refused_open("F", true), None);
-        assert_eq!(Handler::default().refused_open("F", false), None);
+        assert!(open.ends_with("(HRFLRHEXFH15, GUID-040699E3). Take IDXFORMAT out of the file, or set it to 0 or 8"), "{open}");
+        // IDXFORMAT of the program wins over the file in Enterprise Developer and Visual COBOL (HRCDRHCDIR3N), not in Server Express (mgdirs).
+        assert_eq!(three.refused_open("F", Directive::Wins, &policy), None);
+        assert_eq!(Handler::default().refused_open("F", Directive::None, &policy), None);
+        assert!(three.refused_open("F", Directive::Loses, &policy).unwrap().contains("the file wins over the directive IDXFORMAT, which the program has (mgdirs of Server Express)"));
+        assert_eq!(Handler::default().refused_open("F", Directive::Loses, &policy), None);
+        // KEYCHECK=ON against NOKEYCHECK: for all files it is not refused where it wins, and under another tag it is; where no page tells, at each tag (UFI051).
+        let keys = |tag: &str| parse(&format!("[{tag}]\nKEYCHECK=ON\n"), p, unix).unwrap();
+        let of = |tag: &str, of: KeyCheck| keys(tag).refused_key_check("F", of, &policy);
+        assert!(["XFH-DEFAULT", "a.dat"].iter().all(|tag| of(tag, KeyCheck::Same).is_none() && of(tag, KeyCheck::Untold).unwrap().contains("(UFI051 ")));
+        assert_eq!(of("XFH-DEFAULT", KeyCheck::Wins), None);
+        assert!(of("a.dat", KeyCheck::Wins).unwrap().contains("has KEYCHECK=ON under [a.dat], which wins"));
+        assert_eq!(three.refused_key_check("F", KeyCheck::Untold, &policy), None);
+        // Of several programs the one which has least.
+        assert!(Directive::None < Directive::Loses && Directive::IsZero < Directive::Untold && Directive::Untold < Directive::Wins);
         for wrong in ["IDXFORMAT=256", "IDXFORMAT=+3", "IDXFORMAT=", "IDXFORMAT=x"] {
             assert!(refused(&format!("[XFH-DEFAULT]\n{wrong}\n"), unix).ends_with("as its value is an integer from 0 to 255 (HRFLRHEXFH15)"), "{wrong}");
         }

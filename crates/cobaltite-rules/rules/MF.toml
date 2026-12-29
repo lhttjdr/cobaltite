@@ -43,6 +43,9 @@ THREAD-POINTER = 4
 # 5.0), with no exception for 64 bits, where addresses have 8.
 OBJECT-REFERENCE = 4
 NCHAR = "two-bytes-each"
+# COMP-6"2", the default: packed decimal, for a signed item in the form of COMP-3, for an unsigned one without the half byte
+# of the sign: PIC 99 has 1 byte, PIC S99 2 (HRCDRHCDIR21). COMP-6 is reserved with ADDRSV"COMP-6" or by a dialect.
+COMP-6 = "packed-by-sign"
 JAPANESE = "two-bytes-each"
 
 # The byte-storage mode of COMP and COMP-5 with up to 38 digits (HRLHLHCLANU935, the same from 2.1 to 11.0). COMP-X is
@@ -93,8 +96,31 @@ OBJECT-REFERENCE = 1
 [names]
 assign-to-items = true
 
+# "An index-name or an index data item may not be specified as an operand of a MOVE statement" (HRLHLHPDFA02).
+[move]
+index = { group = false, alphanumeric = false, alphanumeric-edited = false, integer = false, decimal = false, computational-integer = false, computational-decimal = false, floating-point = false, numeric-edited = false, national = false, pointer = false, index = false }
+group = { index = false }
+alphanumeric = { index = false }
+alphanumeric-edited = { index = false }
+integer = { index = false }
+decimal = { index = false }
+computational-integer = { index = false }
+computational-decimal = { index = false }
+floating-point = { index = false }
+numeric-edited = { index = false }
+national = { index = false }
+pointer = { index = false }
+
 [types]
 compute-addresses = false
+# HRLHLHPDF40R: "If the item is numeric edited, the value can be a numeric literal".
+numbers-for-edited = true
+# "the value contained in the item will be the same as if the numeric literal were moved", and "If a signed numeric literal is
+# specified, the subject of the entry must be a signed numeric data item" (HRLHLHPDF40R).
+moved-edited-values = true
+# "as if the sending item were described as an unsigned numeric integer"; a literal which does not represent an integer, and an
+# edited item with other data than its picture, give zero (HRLHLHPDFA02).
+texts-as-integers = true
 # TYPEDEF, and USAGE with the name of a type, as HRLHLHPDF40P and HRLHLHPDF40Q of Visual COBOL 11.0
 # have them. They are not what GnuCOBOL does: see docs/dialects/typedef.md.
 micro-focus = true
@@ -113,6 +139,16 @@ sort-table-by-indexes = true
 # Not in the declaratives, nor in a procedure of a SORT or MERGE (HRLHLHPDFC04, HRLHLHPDFA01).
 sort-places = "restricted"
 occurs-unbounded = false
+# "Only the composite subscript is checked. If any of the individual subscripts or indices is beyond its limit, but the reference remains
+# within the table, no error is produced" (HRCDRHCDIR1H).
+composite-subscripts = true
+# INITIALIZE WITH FILLER, TO VALUE and TO DEFAULT (HRLHLHPDF90B).
+initialize-phrases = true
+# COLLATING SEQUENCE of SORT and MERGE with an alphabet which IS EBCDIC (HRLHLHPDF205).
+sort-by-ebcdic-alphabet = true
+# "The number of hexadecimal digits may be odd" (HRLHLHCLANU014F001 of Enterprise Developer 2.1, lrclan of Object COBOL
+# 4.1 on), with one zero before them (message 1080, emsynt of Server Express 4.0 SP2).
+odd-hexadecimal-digits = true
 
 [calls]
 # HRLHLHPDF804 of Visual COBOL 6.0 to 11.0: a numeric literal which is passed BY REFERENCE or
@@ -157,17 +193,26 @@ constant-powers-and-bits = true
 "storage.after-variable-table" = "manual"
 "types.constant-logic" = "manual"
 "types.constant-powers-and-bits" = "manual"
+"types.odd-hexadecimal-digits" = "manual"
 "types.micro-focus" = "manual"
+"types.numbers-for-edited" = "manual"
+"types.moved-edited-values" = "manual"
+"types.texts-as-integers" = "manual"
+"move" = "manual"
 "types.computed-subscripts" = "manual"
 "types.sort-table-by-indexes" = "manual"
 "types.sort-places" = "manual"
 "types.occurs-unbounded" = "manual"
+"types.composite-subscripts" = "manual"
+"types.initialize-phrases" = "manual"
+"types.sort-by-ebcdic-alphabet" = "manual"
 "storage.binary.given-bytes" = "manual"
 "storage.embedded-sign" = "manual"
 "storage.default-sign" = "manual"
 "storage.charset" = "manual"
 "storage.usage.PROGRAM-POINTER" = "manual"
 "storage.usage.NCHAR" = "manual"
+"storage.usage.COMP-6" = "manual"
 "storage.usage.JAPANESE" = "manual"
 "storage.usage.OBJECT-REFERENCE" = "manual"
 "storage.sync" = "manual"

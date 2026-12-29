@@ -21,7 +21,7 @@ use super::super::mq::Arguments;
 use super::super::{choice, integer, tables, text, unknown, yes_or_no, Read};
 use super::{field, long_at, refusal, set_long_at, set_status, Around, Does, OpenTp1, Session, State, REQUESTS};
 use cobaltite_rules::unspecified::{registry, Policy};
-use cobaltite_runtime::one_path::Apart;
+use cobaltite_runtime::one_path::{changes_beside, Apart};
 
 // -- the description ----------------------------------------------------------
 
@@ -911,6 +911,10 @@ impl Call<'_> {
                 FromRuns::Unlocked(updates)
             }
         };
+        // With the lock, as at every OPEN of a file of COBOL: no run is in the middle of it, and what a killed one left beside it is not in the file.
+        if let Some(why) = changes_beside(path) {
+            return refused(format!("not supported: {} uses {name} ({}): {why}; nothing of the call was executed", self.what, path.display()));
+        }
         if !tam {
             files.blocks[file] = blocks_of(&self.services.dam()[file], END)?;
         } else if !files.tables[file].are_in(&self.services.tam()[file]) {

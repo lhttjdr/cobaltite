@@ -166,7 +166,7 @@ impl<'a> Machine<'a> {
         w.called = Some((call.answer, answer));
         let entry = self.enter_method(method, receiver, invoke, parameters, Vec::new(), false)?;
         self.current.returning = Some(answer.unwrap_or(NOTHING));
-        self.current.again = Some(invoke);
+        self.current.again = Some(self.block);
         Ok(entry)
     }
 

@@ -23,11 +23,13 @@ mod lines;
 pub mod smap;
 mod data;
 mod encoded;
+mod executed;
 mod files;
 mod filled;
 mod functions;
 mod hexadecimal;
 mod keyed;
+mod library;
 mod markup;
 mod missing;
 mod names;
@@ -43,6 +45,7 @@ mod rules;
 mod run_unit;
 mod sharing;
 mod sections;
+mod sent;
 mod searching;
 mod sorting;
 mod sql;
@@ -128,10 +131,6 @@ pub const CALL_CONVENTION_1024: &str = "not supported in Java: the call conventi
 pub const NO_PARAMETER_COUNT_CHECK: &str = "not supported in Java: NOPARAMCOUNTCHECK with parameters, as Java does not check the number of \
 arguments of a call, nor parameters of a main program which get no storage, which the interpreter refuses then (HRCDRHCDIR51)";
 
-/// Why a program with an indexed file and NOKEYCHECK of Micro Focus is not translated.
-pub const NO_KEY_CHECK: &str = "not supported in Java: an indexed file with NOKEYCHECK, as Java does not refuse an OPEN of it whose keys do not \
-match those of the file, which the interpreter refuses then (HRCDRHCDIR3Z)";
-
 /// Why a program with COMP of Micro Focus without a value is not translated.
 pub const COMP_OVERFLOW: &str = "not supported in Java: the directive COMP without a value, as Java does not refuse a store of a number which \
 does not fit a binary item, which the interpreter refuses then (HRCDRHCDIR1Z)";
@@ -144,9 +143,13 @@ byte is not one of those of RM/COBOL, which the interpreter refuses then (UDI016
 pub const ISO_SWITCHES: &str = "SET of a switch where the programs share them as ISO 2002 has it (SWITCH-TYPE\"2\" of Micro Focus) and the run \
 has more than one program: what a program changed is lost when it ends before another is called, which only the interpreter checks (HRCDRHCDIR6V)";
 
-/// Why a program with STICKY-LINKAGE"2" of Micro Focus is not translated where the run passes copies.
-pub const KEPT_COPY: &str = "not supported in Java: STICKY-LINKAGE\"2\" in a run which passes copies (BY CONTENT or of literals), as Java does \
+/// Why a program with STICKY-LINKAGE"2" of Micro Focus is not translated where it can be called with a copy.
+pub const KEPT_COPY: &str = "not supported in Java: STICKY-LINKAGE\"2\" in a program which is called with copies (BY CONTENT or of literals), as Java does \
 not refuse a link kept to such a copy after its call, which the interpreter refuses then (HRCDRHCDIR6S)";
+
+/// The same for STICKY-LINKAGE"1", with which a call of an ENTRY statement keeps the links of the parameters.
+pub const KEPT_COPY_AT_ENTRY: &str = "not supported in Java: STICKY-LINKAGE\"1\" and ENTRY in a program which is called with copies (BY CONTENT or of \
+literals), as Java does not refuse a link kept to such a copy after its call, which the interpreter refuses then (HRCDRHCDIR6S)";
 
 /// Why a program with XML PARSE is not translated.
 pub const XML_PARSE: &str = "not supported in Java: XML PARSE";
@@ -181,6 +184,22 @@ pub const SQL: &str = include_str!("CobolSql.java");
 /// `cobaltite_description::markup` in Java, see `markup.rs`.
 pub const MARKUP: &str = include_str!("CobolMarkup.java");
 
+/// The source of the class `CobolLibrary`, for the names of programs in items: `cobaltite_rules::libraries` in Java, with
+/// the routines of the libraries of the dialects which Java has; and for the routines which are executed (`library.rs`).
+pub fn library() -> &'static str {
+    use cobaltite_rules::libraries::{all_executed, routines, what, Library};
+    static SOURCE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    SOURCE.get_or_init(|| {
+        [Library::MicroFocus, Library::GnuCobol, Library::Ibm].into_iter().fold(include_str!("CobolLibrary.java").to_string(), |source, library| {
+            let line = |name: &str| format!("{name}\t{}\n", what(Some(library), name).expect("it is on the list"));
+            let lines: String = routines().iter().filter(|r| r.library == library).map(|r| line(r.name)).collect();
+            let source = source.replace(&format!("@{}@", library.kind()), &lines);
+            let executed = all_executed().iter().filter(|e| e.routine.library == library);
+            source.replace(&format!("@{}-executed@", library.kind()), &executed.map(|e| line(e.routine.name)).collect::<String>())
+        })
+    })
+}
+
 /// The source of the class `CobolDescription`, which reads the SQL of a description of the input.
 pub const DESCRIPTION: &str = include_str!("CobolDescription.java");
 
@@ -203,6 +222,7 @@ pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
         // The decisions at the points of behaviour no manual settles which CobolSql asks for.
         (uses(|c| c.uses_sql), "Unspecified", UNSPECIFIED),
         (uses(|c| c.uses_markup), "CobolMarkup", MARKUP),
+        (uses(|c| c.uses_library), "CobolLibrary", library()),
         (!classes.is_empty(), "Cobol", RUNTIME),
         (uses(|c| c.uses_files), "CobolFile", FILES),
         (uses(|c| c.uses_keys), "KeyedFile", KEYED_FILES),
@@ -243,6 +263,8 @@ pub struct Class {
     pub uses_sql: bool,
     /// Whether [`MARKUP`] is needed.
     pub uses_markup: bool,
+    /// Whether [`library`] is needed.
+    pub uses_library: bool,
 }
 
 /// Makes a class from each program of some source files, which can call each
@@ -527,7 +549,8 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
             }
         }
     }
-    let refused = ir::undefined::refused_calls(&lowered).into_iter();
+    let routines = ir::library::refused_routines(&lowered).into_iter().map(|r| (r.program, r.position, r.text));
+    let refused = ir::undefined::refused_calls(&lowered).into_iter().chain(routines);
     let errors = placed(refused.map(|(n, position, text)| (n, Error { position, text: text.replacen("not supported: ", "not supported in Java: ", 1) })).collect());
     if !errors.is_empty() {
         return Err(errors);
@@ -566,21 +589,18 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     if !errors.is_empty() {
         return Err(errors);
     }
-    // [MF] What `cobaltite run` refuses when it happens, and Java does not check (T0216): NOKEYCHECK, whose OPEN of a file
-    // with keys that do not match is refused (HRCDRHCDIR3Z), and COMP without a value, whose stores of numbers which do
-    // not fit binary items are (HRCDRHCDIR1Z).
-    let unchecked_keys = translators.iter().filter(|t| t.ir.files.iter().any(|f| f.keyed.as_ref().is_some_and(|k| !k.checks_keys)));
+    // [MF] What `cobaltite run` refuses when it happens, and Java does not check: COMP without a value, whose stores of
+    // numbers which do not fit binary items are refused (HRCDRHCDIR1Z).
     let comp = translators.iter().filter(|t| t.ir.comp_overflow_undefined);
     // [MF] COMP"UNPACKED": reading an item with a byte which is neither a digit nor a sign of RM/COBOL is refused (UDI016).
     let unpacked = translators.iter().filter(|t| t.program.items.iter().any(|i| i.usage == cobaltite_semantics::Usage::Unpacked));
-    // [MF] STICKY-LINKAGE"2": a link kept to a copy of a call before, which the interpreter refuses (HRCDRHCDIR6S).
-    let passes_copies = translators.iter().any(|t| t.ir.passes_copies());
-    let kept = translators.iter().filter(|t| passes_copies && t.ir.keeps_all_links());
-    let errors: Vec<Error> = unchecked_keys
-        .flat_map(|t| t.refused(NO_KEY_CHECK))
-        .chain(comp.flat_map(|t| t.refused(COMP_OVERFLOW)))
+    // [MF] STICKY-LINKAGE: a link kept to a copy of a call before, which the interpreter refuses (HRCDRHCDIR6S).
+    let lowered: Vec<&ir::Program> = translators.iter().map(|t| t.ir).collect();
+    let kept = ir::programs::keep_links_to_copies(&lowered);
+    let errors: Vec<Error> = comp
+        .flat_map(|t| t.refused(COMP_OVERFLOW))
         .chain(unpacked.flat_map(|t| t.refused(COMP_UNPACKED)))
-        .chain(kept.flat_map(|t| t.refused(KEPT_COPY)))
+        .chain(kept.iter().flat_map(|&(i, value)| translators[i].refused(if value == "1" { KEPT_COPY_AT_ENTRY } else { KEPT_COPY })))
         .collect();
     if !errors.is_empty() {
         return Err(errors);
@@ -669,7 +689,7 @@ fn translate_into(models: &[&sem::Model], lowerings: Vec<Lowering>, options: Opt
     }
     if options.unit_test && errors.is_empty() {
         let uses_files = out.iter().any(|c| c.uses_files);
-        out.push(unit::driver(&world.classes[0], &lowered[0], uses_files));
+        out.push(unit::driver(&world, uses_files));
     }
     if errors.is_empty() { Ok(out) } else { Err(errors) }
 }
@@ -706,6 +726,7 @@ fn switches_class(given: &[bool], highest: u8) -> Class {
         uses_unit_test: false,
         uses_sql: false,
         uses_markup: false,
+        uses_library: false,
     }
 }
 
@@ -812,6 +833,8 @@ struct Translator<'a> {
     value_is_filled: bool,
     /// The item with the subscript ALL, and the code for the occurrence which is meant.
     occurrence: Option<(cobaltite_semantics::ItemId, String)>,
+    /// What the MOVE which is being written sends.
+    sent: Option<sent::Sent<'a>>,
     /// The decimals which are needed of the next quotient, if it is the whole
     /// of what is stored and has more of them than that.
     quotient: Option<u32>,
@@ -838,6 +861,9 @@ struct Translator<'a> {
     method: statements::Method,
     /// [MF] The invocation of a method which INVOKE calls, in place of the object of a program.
     invoked: Option<String>,
+    /// The CALL which is translated finds the program by a name in an item: what cannot be done ends the run there, as the
+    /// program is only one which it can be for.
+    by_item: bool,
     /// [MF] Where the item after RETURNING of the call which was made last is, whose subscripts were read before the call
     /// (`give_returning`).
     returned_at: Option<cobaltite_ir::Place>,
@@ -916,6 +942,7 @@ impl<'a> Translator<'a> {
             tests_sizes: false,
             value_is_filled: false,
             occurrence: None,
+            sent: None,
             catches_zero: false,
             quotient: None,
             wraps: false,
@@ -930,6 +957,7 @@ impl<'a> Translator<'a> {
             errors: Vec::new(),
             method: Default::default(),
             invoked: None,
+            by_item: false,
             returned_at: None,
             inherited: HashSet::new(),
         }
@@ -1001,6 +1029,7 @@ impl<'a> Translator<'a> {
         // main reads the description of the input of every run (`CobolDescription.describe`), so every program with a
         // main has the runtime of EXEC SQL, whose rules the description uses.
         let uses_markup = uses("CobolMarkup.");
+        let uses_library = uses("CobolLibrary.");
         let (uses_floats, uses_functions, uses_sql) = (uses_floats, uses("Functions."), uses("CobolSql.") || uses("CobolDescription.") || uses_markup);
         // COMMIT and ROLLBACK of a program without files.
         let calls_files = uses("CobolFile.");
@@ -1026,6 +1055,7 @@ impl<'a> Translator<'a> {
             uses_unit_test: false,
             uses_sql,
             uses_markup,
+            uses_library,
             notes,
             name: self.class,
         }

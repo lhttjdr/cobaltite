@@ -102,7 +102,7 @@ fn manifest() {
     let out = root.join("out");
     analyze(&root, &out);
     let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
-    assert_eq!(manifest["format"], 22);
+    assert_eq!(manifest["format"], cobaltite_graph::FORMAT);
     assert_eq!(manifest["layer"], "base");
     let unit = &manifest["units"]["src/main.cbl"];
     assert_eq!(unit["programs"], serde_json::json!(["program:MAIN", "program:MAIN/INNER"]));
@@ -1389,6 +1389,29 @@ fn outside(root: &Path, name: &str) -> PathBuf {
     root.parent().unwrap().join(format!("{}-{name}", root.file_name().unwrap().to_string_lossy()))
 }
 
+/// The group of `JSON GENERATE` and `XML GENERATE` is read, and that of `JSON PARSE` is written, also with items after a table
+/// with `OCCURS DEPENDING ON` (c5hUvFM3~REdTprn24lLIg and rO5PKRtYxXpyRfrc_2cbqw of Visual COBOL 11.0).
+#[test]
+fn json_after_a_variable_table_c5huvfm3_redtprn24lllig() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-json-after-odo-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\ndialect = \"mf\"\n").unwrap();
+    std::fs::write(root.join("src/j.cbl"), include_str!("compile/json-after-odo-mf.cbl")).unwrap();
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let uses: Vec<(&str, &str)> = graph
+        .iter()
+        .filter(|v| v["label"] == "USES" && v["end"]["id"] == "data:JSONODO/G")
+        .map(|v| (v["start"]["id"].as_str().unwrap(), v["properties"]["access"].as_str().unwrap()))
+        .collect();
+    let of = |access: &str| uses.iter().filter(|u| u.1 == access).count();
+    assert_eq!((of("write"), of("read"), uses.len()), (1, 4, 5), "{uses:?}");
+    std::fs::remove_dir_all(&root).unwrap();
+    std::fs::remove_dir_all(&out).unwrap();
+}
+
 /// A changed source: only that unit is changed; its links are written again (the unit's vertices
 /// were deleted), its key differs, the other keys stay; manifest, changes, apply.sql.
 #[test]
@@ -1724,7 +1747,10 @@ fn units_plain_and_gzip_graph() {
 /// parameters in the header of the method, nor the interface after FOR,
 /// nor those of indexers and iterators their parameters (format 19); and format 19, without the items which a class gets of
 /// another one by WITH DATA (HRLHLHOOXT02, format 20); format 20, without PASSES for the item of RETURNING (HRLHLHDPF602,
-/// format 21); and format 21, whose programs and items did not tell `next-call` and `external` (HRLHLHPDF804, HRLHLHPDF409, format 22).
+/// format 21); format 21, whose programs and items did not tell `next-call` and `external` (HRLHLHPDF804, HRLHLHPDF409, format 22);
+/// and format 22, whose units did not tell that a source could not be parsed (`incomplete`, `cut`), whose arguments of `OB::M(A)` were only read, and which did not tell `alias` for `USING A A` (HRLHLHCLANU045F009, HRLHLHPDF804), and whose ways to the labels of HANDLE
+/// came from the HANDLE, without `abend` (SC34-7401-00, p. 372), and which did not have the routines of the compiler's
+/// library and what they do with their arguments (HRCLRHCALL5R, HRCLRHCALL53, format 23).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -1732,14 +1758,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21] {
+    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 22") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 23") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -3197,6 +3223,48 @@ fn project_of(test: &str, files: &[(&str, &str)]) -> PathBuf {
     root
 }
 
+/// Comment lines in a command of CICS, in fixed format: their words are no options, and an apostrophe opens no literal
+/// (CICS TS 5.3 Application Programming Reference SC34-7402-00, pp. 319, 428).
+#[test]
+fn comments_in_commands_of_cics() {
+    let program = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. COMMS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 B PIC S9(8) COMP.
+       01 X PIC X(8).
+       PROCEDURE DIVISION.
+           EXEC CICS HANDLE CONDITION NOTFND(P8) END-EXEC.
+       P1.
+           EXEC CICS READ FILE('F')
+      * NO RESP HERE
+             INTO(X) RIDFLD(X) END-EXEC.
+       P2.
+           EXEC CICS READ FILE('F')
+      * DON'T
+             INTO(X) RIDFLD(X) RESP(B) END-EXEC.
+       P3.
+           EXEC CICS PUT CONTAINER('C')
+      * CHANNEL('D')
+             FROM(X) END-EXEC.
+           STOP RUN.
+       P8.
+           DISPLAY X.
+           STOP RUN.
+";
+    let root = project_of("cics-comments", &[("comms.cbl", program)]);
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"ibm\"\n").unwrap();
+    let out = outside(&root, "out");
+    analyze(&root, &out);
+    let graph = json_lines(&out.join("graph.ndjson"));
+    let to_label: Vec<&str> = graph.iter().filter(|v| v["properties"]["case"] == "cics:NOTFND").map(|v| v["start"]["id"].as_str().unwrap()).collect();
+    assert_eq!(to_label, ["block:COMMS//P1#1"]);
+    assert!(graph.iter().any(|v| v["id"] == "container:/C"));
+    assert!(!graph.iter().any(|v| v["id"] == "container:D/C"));
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&out);
+}
+
 /// `--program PAY` of `x.cbl`, which also has `UTIL`, which `y.cbl` has too: the drill writes
 /// `program:UTIL@src/x.cbl`, as the full graph does, though it makes the graph of `x.cbl` alone
 /// (docs/ai/graph-export/units.md, "Drill down to one program").
@@ -3299,6 +3367,34 @@ fn coverage_ids_with_a_repeated_name_in_one_file() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
+/// What `check` refuses of the options for a program is on it as `refused_options`, as the graph is without what they would change:
+/// FDCLEAR"2" (HRCDRHCDIR35) before the first of two programs counts for both and for the one in it, one in the second only there.
+#[test]
+fn refused_options_are_on_the_programs_hrcdrhcdir35() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-refused-options-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let program = |name: &str, more: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {name}.\n{more}PROCEDURE DIVISION.\n    GOBACK.\n");
+    let inner = format!("{}END PROGRAM A1.\n", program("A1", ""));
+    let second = program("B", "ENVIRONMENT DIVISION.\n$SET FDCLEAR\"3\"\n");
+    std::fs::write(root.join("t.cbl"), format!("$SET FDCLEAR\"2\"\n{}{inner}END PROGRAM A.\n{second}END PROGRAM B.\n", program("A", ""))).unwrap();
+    std::fs::write(root.join("c.cbl"), program("C", "")).unwrap();
+    let out = root.join("out");
+    analyze(&root, &out);
+    let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let _ = std::fs::remove_dir_all(&root);
+    let of = |id: &str| -> Vec<String> {
+        let program = graph.iter().find(|v| v["type"] == "node" && v["id"] == id).unwrap_or_else(|| panic!("no {id}"));
+        program["properties"]["refused_options"].as_array().into_iter().flatten().map(|t| t.as_str().unwrap().split(',').next().unwrap().to_string()).collect()
+    };
+    let (two, three) = ("not supported: the option FDCLEAR\"2\"", "not supported: the option FDCLEAR\"3\"");
+    assert_eq!(of("program:A"), [two]);
+    assert_eq!(of("program:A/A1"), [two]);
+    assert_eq!(of("program:B"), [two, three]);
+    assert_eq!(of("program:C"), [""; 0]);
+}
+
 /// At a version of Micro Focus whose storage pages were not read (cobaltite_rules::storage_checked: 3.0 is not
 /// known, 4.0 on lets COMP-X have 16 bytes, HRLHLHPDF40Q), `analyze` tells no offset or length of a data item and
 /// no size of a group parameter in the id of a method; each data item has `unknown: ["storage-rules"]` and each
@@ -3325,7 +3421,7 @@ fn storage_rules_not_known_at_a_version_withhold_offsets_hrlhlhpdf40q() {
         for unit in ["t.cbl", "shows.cbl"] {
             assert_eq!(manifest["units"][unit]["errors"], serde_json::json!([]), "{dialect}: {manifest}");
         }
-        assert_eq!(manifest["format"], serde_json::json!(22));
+        assert_eq!(manifest["format"], cobaltite_graph::FORMAT);
         let graph: Vec<serde_json::Value> = read_text(&out.join("graph.ndjson")).lines().map(|l| serde_json::from_str(l).unwrap()).collect();
         let _ = std::fs::remove_dir_all(&root);
         let nodes = |label: &str| -> std::collections::BTreeMap<String, serde_json::Value> {
@@ -3704,4 +3800,21 @@ fn occurs_unbounded_has_no_greatest_length_hrlhlhpdf40f() {
     let columns: Vec<Vec<&str>> = shown.lines().skip(2).map(|l| vec![l[..8].trim(), l[8..16].trim(), l[16..24].trim()]).collect();
     assert_eq!(columns, [["0", "*", ""], ["0", "3", ""], ["3", "4", "*"], ["*", "1", ""]], "{shown}");
     let _ = std::fs::remove_dir_all(&root);
+}
+
+/// [MF] The id of a value type has the name of its VALUETYPE-ID (GUID-C5989ABA of Enterprise Developer 11.0), so that two of a file
+/// are two programs.
+#[test]
+fn value_types_have_their_names_guid_c5989aba() {
+    let root = std::env::temp_dir().join(format!("cobaltite-graph-value-types-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\".\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let value_type = |name: &str| format!("VALUETYPE-ID. {name}.\nWORKING-STORAGE SECTION.\n01 M PIC 9 STATIC.\nMETHOD-ID. SHOW STATIC.\nPROCEDURE DIVISION.\n    DISPLAY M.\nEND METHOD.\nEND VALUETYPE.\n");
+    std::fs::write(root.join("v.cbl"), value_type("VA") + &value_type("VB")).unwrap();
+    let out = root.join("out");
+    analyze(&root, &out);
+    let manifest: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(out.join("manifest.json")).unwrap()).unwrap();
+    let _ = std::fs::remove_dir_all(&root);
+    assert_eq!(manifest["units"]["v.cbl"]["programs"], serde_json::json!(["program:VA", "program:VA/SHOW()", "program:VB", "program:VB/SHOW()"]), "{manifest}");
 }

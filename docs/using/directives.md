@@ -2,11 +2,15 @@
 
 What to change or set when Cobaltite refuses a program because of a directive, because of a value which the directive does not have in the version which is set, because a directive is missing whose default the manuals do not settle, or because of a file of directives which may count.
 
-Also here: a record which gets another length by a directive, [`COMP-1` groups with `DIALECT"ACU"`](#comp-1-groups-with-dialectacu).
+Also here:
+
+- a record which gets another length by a directive: [`COMP-1` groups with `DIALECT"ACU"`](#comp-1-groups-with-dialectacu);
+- [the record after a `WRITE` with `FDCLEAR`](#the-record-after-a-write-with-fdclear);
+- an `IF` which ends at [`READY TRACE.` on a line of its own](#ready-trace-reset-trace-and-enter-on-a-line-of-their-own).
 
 Related: [effects of the directives](../dialects/compatibility/option-effects.md) · [differences between the versions](../dialects/dialect-versions.md) · [directives of Micro Focus](input/README.md#directives-of-micro-focus) · [all docs](../README.md)
 
-**The program is refused before it runs, and nothing of it is executed.** A message with a code, [`UDI007`](#pic-n-and-pic-g-without-dbcs), [`UDI073` or `UDI074`](#values-which-came-with-a-later-version), can be accepted, and the program then runs with a warning. No level of `--unspecified` accepts the others: the manuals settle them, no page tells what happens ([dialects of the mainframe](#dialects-of-the-mainframe)), or you choose the file ([several folders](#cobdir-with-several-folders), [the version](#cobol-dir-and-cobopt-by-version), [`directives.mf`](#directives-mf)).
+**The program is refused before it runs, and nothing of it is executed.** A message with a code, [`UDI007`](#pic-n-and-pic-g-without-dbcs), [`UDI073` or `UDI074`](#values-which-came-with-a-later-version), can be accepted, and the program then runs with a warning; so can `UDI030`, `UDI078` and `UDI079` of the files of [`INDD` and `OUTDD`](#dialects-of-the-mainframe), the last two of which come up only while the program runs. No level of `--unspecified` accepts the others: the manuals settle them, no page tells what happens ([dialects of the mainframe](#dialects-of-the-mainframe)), or you choose the file ([several folders](#cobdir-with-several-folders), [the version](#cobol-dir-and-cobopt-by-version), [`directives.mf`](#directives-mf)).
 
 ## From the message to the remedy
 
@@ -40,10 +44,17 @@ Related: [effects of the directives](../dialects/compatibility/option-effects.md
 | `The environment variable COBOPT names a file with options of cob, …, which is not there …` | `COBOPT` has a path, and there is no such file | [Correct `COBOPT`](#cobol-dir-and-cobopt-by-version) |
 | `warning: … has the line …, so the folders of COBCPY are …, not those of …` | `cobopt` or `COBOPT` sets other folders for COBCPY than `--cobcpy` or `cobaltite.toml`, and its line counts | [Take one of the two out](#cobol-dir-and-cobopt-by-version) |
 | `not supported: the option COPYPATH…, with a : in its list, which parts the folders on UNIX alone …` | Colons part the folders of `COPYPATH` only for UNIX, from 10.0 on | [Write `;` between the folders](../dialects/compatibility/sources.md#cobcpy-and-copypath), or [set the platform](copybooks.md#set-the-platform) |
-| `not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file … (UDI030 …` | `DIALECT"ENTCOBOL"` and the other dialects of the mainframe set `OUTDD`: a `DISPLAY` then writes to a file, not to the terminal | [Write `NOOUTDD` after `DIALECT`](#dialects-of-the-mainframe) |
-| `not supported: ACCEPT without FROM with INDD"SYSIN 80 R", with which it reads from a file … (UDI030 …` | The same for `ACCEPT` and `INDD` | [Write `NOINDD` after `DIALECT`](#dialects-of-the-mainframe) |
+| `not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file … (UDI030 …` | `DIALECT"ENTCOBOL"` and the other dialects of the mainframe set `OUTDD`: a `DISPLAY` then writes to a file, not to the terminal, and no manual lays out the records which they set | [Write `NOOUTDD`, or `OUTDD` with lines of text, after `DIALECT`](#dialects-of-the-mainframe) |
+| `not supported: ACCEPT AMOUNT at the end of the file SYSIN, which it reads by INDD … (UDI078 …`, or `opening SYSIN …` | `DIALECT"ENTCOBOL"` and the other dialects of the mainframe set `INDD`: `ACCEPT` reads the file `SYSIN`, not the terminal. The file is not there, or it has no more records | [Give the file, or write `NOINDD` after `DIALECT`](#dialects-of-the-mainframe) |
 | `not supported: a program with parameters with STICKY-LINKAGE without a value, which DIALECT"COBOL370" of this release sets … (UDI075 …` | From 2.1 to 2.2 Update 1 some of these dialects set `STICKY-LINKAGE` without its value | [Write `STICKY-LINKAGE"1"` or `"2"` after `DIALECT`](#dialects-of-the-mainframe) |
 | `not supported: …, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC …` | With `LEVEL78-PREC` no page tells whether `AND` or `+` comes first | [Put parentheses around the part which comes first](#operators-of-level-78-with-level78-prec) |
+| `a subscript of … is …: with NOBOUND, what is behind a table is read only with NOBOUNDOPT too …` | The program has `NOBOUND`, or a directive which sets it, and the subscript leads outside the table | [Correct the subscript, or see what the directives do](table-bounds.md) |
+| `not supported: opening …, an indexed file, whose SELECT has IDXFORMAT"0" and this statement IDXFORMAT"3" …` | `IDXFORMAT` or `FILETYPE` comes between the `SELECT` and the `OPEN` | [Set it before the `SELECT`](#directives-in-the-middle-of-a-program) |
+| `not supported: opening …, an indexed file, whose SELECT has KEYCHECK and this statement NOKEYCHECK …` | `KEYCHECK` or `NOKEYCHECK` comes between the `SELECT` and the statement which opens the file | [Set it before the `SELECT`](#directives-in-the-middle-of-a-program) |
+| `not supported: the option … behind the first statement of a program: its page lets it be in any $SET …` | `SWITCH-TYPE` and `REMAINDER` are one for the whole program here | [Set it before the first statement](#directives-in-the-middle-of-a-program), if it is for the whole program |
+| `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64` are one for the whole program here | [Set it before the program](#directives-in-the-middle-of-a-program), if it is for the whole program |
+| `not supported: …, a COMP-6 item of 11 digits or more with COMP-6"1" …` | A null byte is before such an item, and no page tells whether it counts in a table, in the record of a file, or where the item redefines one of another kind | Take `COMP-6"1"` away if the data is packed decimal; else put the item into a group: `05 T OCCURS 2.` with `10 A PIC 9(11) COMP-6.` in it |
+| `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | An item with `SYNC` has another size, such as 3 bytes | Give the item a size of 2, 4 or 8 bytes, or take `SYNC` away: `NOMFSYNC` does the same for all |
 
 ## ODOSLIDE with boolean data items
 
@@ -142,7 +153,7 @@ cobaltite run --dialect MF:VC-3.0 --rules MF PART.cbl
 ```
 
   Cobaltite checks the parts of items at every value. Only `SSRANGE"3"` lets a part have the length 0 when the program runs; with the others the program stops there.
-- **For `SSRANGE"2"` and `COMP-6"3"` in an earlier version** no page tells whether the compiler has the value. Cobaltite does the same with `SSRANGE"2"` as with `SSRANGE`, and nothing with `COMP-6"3"`. So leave the value or the directive out, or accept the point for one command or for the project:
+- **For `SSRANGE"2"` and `COMP-6"3"` in an earlier version** no page tells whether the compiler has the value. Cobaltite does the same with `SSRANGE"2"` as with `SSRANGE`, and takes `COMP-6"3"` as 2.2 Update 2 does: packed decimal without a sign. So leave the value or the directive out, or accept the point for one command or for the project:
 
 ```
 cobaltite run --dialect MF:VC-2.3-U2 --unspecified UDI073=unguaranteed PART.cbl
@@ -362,7 +373,7 @@ cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified 
 
 ## Dialects of the mainframe
 
-**With `DIALECT"ENTCOBOL"`, `"OS390"`, `"COBOL370"` to `"COBOL372"`, `"VSC23"` and `"VSC24"`, write `NOINDD NOOUTDD` after `DIALECT` if `DISPLAY` and `ACCEPT` are to use the terminal.** These dialects set `INDD` and `OUTDD`, with which the two statements use files, and Cobaltite does not do that yet. This program is refused:
+**With `DIALECT"ENTCOBOL"`, `"OS390"`, `"COBOL370"` to `"COBOL372"`, `"VSC23"` and `"VSC24"`, write `NOINDD NOOUTDD` after `DIALECT` if `DISPLAY` and `ACCEPT` are to use the terminal.** These dialects set `INDD` and `OUTDD`, with which the two statements use files. Cobaltite reads the file of `ACCEPT` and writes lines of text for `DISPLAY`, but the records of 121 bytes which these dialects set for it from 2.2 Update 2 on are refused, as no manual lays them out. This program is refused:
 
 ```cobol
       $SET DIALECT"ENTCOBOL"
@@ -390,6 +401,11 @@ cobaltite run --dialect MF BALANCE.cbl
 AMOUNT 0012}
 ```
 
+- **`DISPLAY` to a file:** for lines of text write `OUTDD"list.txt 132 L"` after `DIALECT`. Each `DISPLAY` without `UPON`, or `UPON SYSOUT`, then writes a line behind what the file has, and a text of more than 132 characters goes on in the next line. Lines of text need the [platform](copybooks.md#set-the-platform) of the program. From 2.1 to 2.2 Update 1 the dialects set such lines themselves, in the file `SYSOUT`. For records of 121 bytes in EBCDIC take `--unspecified UDI030=unguaranteed`: each has up to 120 characters of the text and spaces after it.
+- **A last `DISPLAY … WITH NO ADVANCING`** to the file, which no other one follows, stops the run at its end (`UDI079`). End the line with one more `DISPLAY`, or take `--unspecified UDI079=unguaranteed`, with which the text is a last line. The message has the text which is not in the file, also when the run stops for another reason.
+- **With Object COBOL 4.1** (`MF:OC-4.1`) a text or a line of input which is longer than the record of `OUTDD` or `INDD` loses the rest. From Net Express 3.0 and Server Express 2.0 on `DISPLAY` goes on in the next line, and `ACCEPT` stops the run: give the directive the length of the longest line, as in `INDD"cards.txt 200 L"`. COBOL 3.2 and the levels before it have neither directive, and refuse them: leave them out there.
+- **`EXIT PROGRAM` with `RM`** is refused in a program which uses these files, as no manual tells whether it closes them. In a called program write `GOBACK`, which closes none, or `NOINDD NOOUTDD`.
+- **`ACCEPT` from a file:** without `NOINDD` an `ACCEPT` without `FROM`, or `FROM SYSIN`, reads the next record of the file `SYSIN`, as on the mainframe. With these dialects a record has 80 bytes in EBCDIC, with nothing between two of them; from 2.1 to 2.2 Update 1 it is a line of text of up to 80 characters. The file is found as other external files, for example by the environment variable `dd_SYSIN`. For another file or for lines of text, write `INDD"cards.txt 80 L"` after `DIALECT`, from 2.1 to 2.2 Update 1 `INDD"cards.txt"`. Lines of text need the platform here too. An `ACCEPT` at the end of the file stops the run (`UDI078`): end the input with a record which the program knows, or take `--unspecified UDI078=unguaranteed`, with which the item keeps its value.
 - **No change is needed** if the program has only `DISPLAY … UPON CONSOLE` and `ACCEPT … FROM CONSOLE`, `DATE` and the like: these do not use the files.
 - **The sign in the last digit** is how `DISPLAY` shows a negative number with these dialects from 4.0 on: `}` is 0 with a minus, `J` to `R` are 1 to 9. For a sign in front, add `DISPSIGN"SEP"`:
 
@@ -489,3 +505,154 @@ not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT 
 ```
       $SET NOLEVEL78-PREC
 ```
+
+## Subscripts outside a table with NOBOUND
+
+**Which subscripts end the run is told in [a subscript outside its table](table-bounds.md), with who is affected and what to do.** `NOBOUND` is also set by `NOCHECK` and by the dialects of the mainframe, such as `DIALECT"ENTCOBOL"`; to have the check again, write `BOUND` after `DIALECT`.
+
+## Directives in the middle of a program
+
+**A directive which its page allows anywhere counts from its `$SET` on, also within a program:** `RESTRICT-GOTO` for the statements after it, `IDXFORMAT` for the `SELECT` clauses after it, `RDW` for the `FD` entries after it ([list](../dialects/compatibility/option-effects.md)). Two cases are refused as no page settles them: an indexed file whose `SELECT` and `OPEN` have different formats, or one with `KEYCHECK` and the other with `NOKEYCHECK`.
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT ORDERS ASSIGN "orders.dat"
+               ORGANIZATION INDEXED RECORD KEY ORDER-NO.
+      $SET IDXFORMAT"3"
+       DATA DIVISION.
+       FILE SECTION.
+       FD ORDERS.
+       01 ORDER-REC.
+          05 ORDER-NO PIC 9(4).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT ORDERS
+           CLOSE ORDERS
+           DISPLAY "done"
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF ORDERS.cbl
+```
+
+```
+not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" and this statement IDXFORMAT"3", as no page tells which of them counts (HRCDRHCDIR3N, HRCDRHCDIR37): set it before the SELECT
+```
+
+- **Remedy:** move the directive before the `SELECT` if it is for that file. Cobaltite has only the formats `"0"` and `"8"`, so the `OPEN` is refused with another one there too. If it is for other files, set `IDXFORMAT"0"` again after their `SELECT`s:
+
+```
+      $SET IDXFORMAT"0"
+```
+
+- **Who is affected by `KEYCHECK`:** a program with `$SET NOKEYCHECK` or `KEYCHECK` between the `SELECT` of an indexed file and its `OPEN`. It stops at the `OPEN`; move the directive before the `SELECT`.
+- **Not yet within a program:** `CASE`, `FLAG`, `FLAGAS`, `SAA`, `OOCTRL` and `P64`; and `SWITCH-TYPE` and `REMAINDER` behind the first statement.
+
+## Constants of CONSTANT in $IF
+
+**`$IF` asks for a constant of `$SET CONSTANT` as for one of level 78, so `$IF RELEASE = 2` and `$IF RELEASE DEFINED` hold after `$SET CONSTANT RELEASE (2)`** (HRLHLHCOMP0N, HRCDRHCDIR24). This decides which lines are in the program:
+
+```cobol
+      $SET CONSTANT RELEASE (2)
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BUILD.
+       PROCEDURE DIVISION.
+      $IF RELEASE = 2
+           DISPLAY "release 2"
+      $ELSE
+           DISPLAY "another release"
+      $END
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF BUILD.cbl
+```
+
+```
+release 2
+```
+
+- **What to check:** a source which has both, `$SET CONSTANT` and a `$IF` with the same name: the lines after `$IF` are in the program if the value is the same, those after `$ELSE` if not.
+
+## The record after a WRITE with FDCLEAR
+
+**A program is affected if it has `FDCLEAR` or `DIALECT"ENTCOBOL"`, and uses the record after a `WRITE` which failed. After an invalid key, or beyond the boundaries of a sequential file (status 34), the record is still there. Older versions of Cobaltite cleared it.** After any other `WRITE` the record area holds the byte of `DEFAULTBYTE`: a space by default, x"00" with `DIALECT"ENTCOBOL"`. The page of `WRITE` says that a `WRITE` which fails so leaves the record area unaffected (HRLHLHPDFC0E). This program is not refused:
+
+```cobol
+      $SET FDCLEAR
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ADDS.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT STOCK ASSIGN TO "stock.dat" ORGANIZATION INDEXED
+               ACCESS DYNAMIC RECORD KEY PART.
+       DATA DIVISION.
+       FILE SECTION.
+       FD STOCK.
+       01 STOCK-RECORD.
+          05 PART PIC X(3).
+          05 ITEM PIC X(5).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT STOCK
+           MOVE "A01BOLTS" TO STOCK-RECORD
+           PERFORM ADD-RECORD
+           MOVE "A01SCREW" TO STOCK-RECORD
+           PERFORM ADD-RECORD
+           CLOSE STOCK
+           STOP RUN.
+       ADD-RECORD.
+           WRITE STOCK-RECORD
+               INVALID KEY DISPLAY "not added: [" STOCK-RECORD "]"
+               NOT INVALID KEY DISPLAY "added: [" STOCK-RECORD "]"
+           END-WRITE.
+```
+
+```
+cobaltite run --dialect MF ADDS.cbl
+```
+
+```
+added: [        ]
+not added: [A01SCREW]
+```
+
+- **Who sees it:** the statements of `INVALID KEY`, a `USE` procedure for errors, and what follows the `WRITE` in a program with `FILE STATUS`. Older versions showed `not added: [        ]` here.
+- **What to check:** a program which takes the record for empty after such a failure. Move spaces to it in `INVALID KEY`.
+- **Other failures,** such as a `WRITE` to a file which is not open (status 48) or on a full disk (9/007), clear the record as before. This is our reading, as no page names them.
+
+## READY TRACE, RESET TRACE and ENTER on a line of their own
+
+**A program is affected if `READY TRACE.` or `RESET TRACE.` stands alone on a line with its full stop, and there is an `IF` or another statement before it which nothing has ended yet.** The full stop ends that statement, as any full stop does. This holds for the dialects `MF`, `IBM` and `GC`. Older versions of Cobaltite dropped the line with its full stop, and what follows still belonged to the `IF`. This program shows `DONE`; those versions showed nothing:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 QUANTITY PIC 9 VALUE 2.
+       PROCEDURE DIVISION.
+           IF QUANTITY = 1
+               DISPLAY "ONE"
+           READY TRACE.
+           DISPLAY "DONE"
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF ORDERS.cbl
+```
+
+```
+DONE
+```
+
+- **If the statements after the line are to belong to the `IF`,** take the line out, and write `END-IF` where the `IF` is to end.
+- **With the directive `TRACE`** of Micro Focus `READY TRACE` and `RESET TRACE` are refused, also alone on a line, as no page tells how the names of the paragraphs are shown. Older versions of Cobaltite ran a program with such a line without the trace. Without `TRACE`, or with `NOTRACE`, the default, the two do nothing.
+- **`ENTER COBOL.`** is a comment with `MF` and `IBM`, and its full stop ends an `IF` in the same way. Older versions of Cobaltite refused such a line, so no program which ran changes. With `GC` it is refused, as before: GnuCOBOL does not have the statement. Take the line out.
+- **Other dialects** read such a line as a directive, and its full stop ends nothing.

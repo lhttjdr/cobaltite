@@ -10,7 +10,7 @@ use cobaltite_runtime::{Decimal, Floating, Number, Repr};
 use crate::areas::assigned;
 use crate::data::description_of;
 use crate::functions::{is_approximated, is_random};
-use crate::places::{floating_of, literal, number_of};
+use crate::places::{floating_of, literal, number_of, whole_of_last_digits};
 use crate::rules::has_hexadecimal_floats;
 use crate::statements::is_not_zero;
 use crate::stored::Format;
@@ -451,7 +451,7 @@ pub(crate) fn decimals_of(e: &Expression, value: Option<i32>) -> Option<i32> {
                     all.iter().all(|n| *n == all[0]).then_some(all[0])?
                 }
                 NumberFunction::Random => RANDOM_DECIMALS as i32,
-                NumberFunction::Numval => return None,
+                NumberFunction::Numval { .. } => return None,
                 other if is_approximated(other) => return None,
                 // Others which are translated give integers.
                 _ => 0,
@@ -521,6 +521,18 @@ impl Translator<'_> {
         let (operator, left, right, form) = match e {
             Expression::Number(n) => return Ok(Num::literal(*n)),
             Expression::Float(_) => return self.no("a floating-point literal"),
+            // [MF] A subscript by NOBOUND with BOUNDOPT.
+            Expression::Item(p) if whole_of_last_digits(self.program, p).is_some() => {
+                let digits = number_of(p).expect("a number").digits;
+                let whole = whole_of_last_digits(self.program, p).expect("one with more digits");
+                let n = self.number(&Expression::Item(whole))?;
+                if n.kind == Type::Big {
+                    return self.no(format!("the last digits of {}, by BOUNDOPT", p.name));
+                }
+                let suffix = if power(digits) > i32::MAX as u128 { "L" } else { "" };
+                let code = format!("{} % {}{suffix}", n.at(MULTIPLICATIVE), power(digits));
+                return Ok(Num::new(code, MULTIPLICATIVE, n.kind, power(digits) - 1, 0, n.can_be_negative));
+            }
             Expression::Item(p) if floating_of(p).is_some() => return Ok(of_floating(format!("Cobol.exact({})", self.path(p)?))),
             Expression::Item(p) if number_of(p).is_some_and(|n| is_scaled(&n)) => {
                 let n = number_of(p).expect("a number");
@@ -639,8 +651,9 @@ impl Translator<'_> {
             Range => largest()?.saturating_mul(2),
             // Less than the divisor.
             Modulo | Remainder => of(f.numbers.get(1)?)?,
+            Bits(operator) => operator.largest(of(f.numbers.first()?)?, of(f.numbers.get(1)?)?).saturating_add(1),
             // What these give is not larger for a larger argument than their form has room for.
-            Length | NationalLength | Ord | Numval | NumvalError | NumvalFloat | NumvalFloatError | StoredLength | IntegerOfFormatted(_)
+            Length | NationalLength | Ord | Numval { .. } | NumvalError { .. } | NumvalFloat { .. } | NumvalFloatError { .. } | StoredLength | IntegerOfFormatted(_)
             | SecondsOfFormatted(_) | FormattedError(_) | PlaceOfMaximum | PlaceOfMinimum | Factorial | IntegerOfDate | DateOfInteger
             | IntegerOfDay | DayOfInteger | DateError | DayError | FullYear { .. } | Sign | FractionPart | Seconds | CombinedDateTime => {
                 power(f.form.integer)

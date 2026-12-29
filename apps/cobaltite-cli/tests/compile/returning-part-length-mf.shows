@@ -1,0 +1,13 @@
+CALLED
+--wxyz-- 12
+CALLED
+-abcd--- 12
+CALLED
+----abcd 12
+CALLED
+--abcd-- 12
+CALLED
+--------abcd------ 12
+NONE
+--------
+exit Some(0)

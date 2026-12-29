@@ -49,7 +49,7 @@
 |---|---|---|---|---|---|
 | `FLW001` | `lint.flow.never-executed` | warning | check | 没有路径能到达的段落、节或语句（只有 `EXIT` 的段落除外） | `check` 的控制流分析 |
 | `DAT001` | `lint.data.never-used` | warning | check | 赋给数据项后从未使用的值 | `check` 的数据流 |
-| `DAT002` | `lint.data.used-before-set` | warning | check | 在任何语句赋值之前使用、且没有 `VALUE` 的数据项。同一条 CALL 在多个位置传递该项、且被调用程序给其中任何一个赋值时不报告：不考察被调用程序内的先后顺序 | `check` 的数据流 |
+| `DAT002` | `lint.data.used-before-set` | warning | check | 在任何语句赋值之前使用、且没有 `VALUE` 的数据项。同一条 CALL 在多个位置传递该项、且被调用程序给其中任何一个赋值时不报告：不考察被调用程序内的先后顺序。程序头中没有 `RETURNING` 的程序，要到结束时才给 `RETURNING` 之后的项赋值，所以不算（`CALL 'SUB' USING A RETURNING A`）。在 `XML PARSE` 的处理过程中，一个事件留下的值对下一个事件有效：其中的 `DISPLAY A. MOVE 1 TO A.` 不报告（Enterprise COBOL 6.4 Language Reference SC27-8713-03，第 491、493 页） | `check` 的数据流 |
 | `DAT003` | `lint.data.never-set` | warning | check | 被使用但从未被赋值的数据项 | `check` 的数据流 |
 | `DAT004` | `lint.data.impossible-value` | warning | check | 条件名的值是其数据项不可能取到的 | `check` |
 | `DAT005` | `lint.data.never-equal` | warning | check | 与数据项永远不可能相等的字面量做相等比较 | `check` |
@@ -58,16 +58,18 @@
 | `DAT008` | `lint.data.subscripts` | warning | check | 表中数据项的下标少于所需，有的编译器当作第一个元素 | `check` |
 | `DAT009` | `lint.data.undefined-after-constant` | warning | check | 常量条件之后未定义的名字，cobc 对此只给警告 | `check` |
 | `CAL001` | `lint.call.unknown-program` | info | check | 所调用的程序不全已知的 `CALL` | `check` |
-| `CAL002` | `lint.call.arguments` | warning | check | 就已知的部分看，可能与被调程序参数不符的实参 | `check` |
+| `CAL002` | `lint.call.arguments` | warning | check | 就已知的部分看，可能与被调程序参数不符的实参。带 `EXEC CICS` 而没有 `USING` 的程序不报告：CICS 的翻译程序会给它加上参数 `DFHEIBLK` 和 `DFHCOMMAREA`，源程序中看不到，所以传给它的实参按既被读取又被写入处理 | `check` |
+| `CAL003` | `lint.call.library-routine` | warning | check | 对 Cobaltite 没有的编译器库例程的 `CALL`：运行在那里结束，有 `ON EXCEPTION` 时也是如此 | 每个例程的页面，在其文本中；[编译器库的例程](library-routines.md) |
 | `PRT001` | `lint.portability.not-all-compilers` | warning | check | 不是所有编译器都能做的：某些数据的移动、比较、计算或传递 | `check`，按各编译器的规则 |
 | `CIC001` | `lint.cics.commarea` | warning | check | 可能放不下的 COMMAREA、容器或 `START` 的数据 | `check` |
 | `SQL001` | `lint.sql.oracle-ifdef` | info | check | `EXEC ORACLE IFDEF` 和 `IFNDEF` 中没有任何地方定义的符号 | `check` |
 | `SQL002` | `lint.sql.values-first-element` | warning | Oracle | `VALUES` 中宿主表与标量混用，只用到第一个元素 | Pro\*COBOL Programmer's Guide 10.2，7-10 |
 | `SQL007` | `lint.sql.cobsql-type` | info | MF | `PREPROCESS(cobsql)` 最后一个 `COBSQLTYPE` 的值不对，COBSQL 改用 Oracle：即提示 CSQL-I-003 | Visual COBOL 12.0，CSQL-I-003 (xqe1742952536056)；COBSQLTYPE (pbg1742952534367) |
 | `PRT002` | `lint.portability.cobol-dir-rejected` | warning | MF | `cobol.dir` 中所选级别的编译器没有的指令；2.3 Update 1 之前的 Enterprise Developer 2.1 到 2.3 与 Server Express 4.0 SP2 的编译器跳过它继续编译，Cobaltite 也一样。其他级别拒绝这样的指令 | Enterprise Developer 2.1 到 2.3 的 HHBUCHCOMP09；Server Express 4.0 SP2 cycobc 的 10.2.6.2.1 |
-| `PRT003` | `lint.portability.not-in-set` | warning | MF | `$SET` 中其页面不允许放在那里的指令：到 2.2 Update 1 为止，小于 4 的 `INTLEVEL` 和 `NOINTLEVEL`，以及什么都不改变的 `ARITHMETIC`（如 `"MF"`）。它们被接受；4 及以上的 `INTLEVEL` 和有所改变的 `ARITHMETIC` 被拒绝 | Enterprise Developer 2.1 到 2.2 Update 1 的 HRCDRHCDIR3T，2.2、2.2 Update 1 和 Studio Enterprise Edition 6.0 SP1 的 HRCDRHCDIR1A；REUZE Developer 6.0d 的 rhcdir1a；Object COBOL 4.1 和 Server Express 1.0 到 5.1 的 cyadir |
+| `PRT003` | `lint.portability.not-in-set` | warning | MF | `$SET` 中其页面不允许放在那里的指令：到 2.2 Update 1 为止，小于 4 的 `INTLEVEL` 和 `NOINTLEVEL`，以及什么都不改变的 `ARITHMETIC`（如 `"MF"`）；从 2.2 Update 2 到 2.3 Update 2，任何 `INTLEVEL`，其值被忽略。它们被接受；到 2.2 Update 1 为止，4 及以上的 `INTLEVEL` 和有所改变的 `ARITHMETIC` 被拒绝 | Enterprise Developer 2.1 到 2.3 Update 2 的 HRCDRHCDIR3T，2.2、2.2 Update 1 和 Studio Enterprise Edition 6.0 SP1 的 HRCDRHCDIR1A；REUZE Developer 6.0d 的 rhcdir1a；Object COBOL 4.1 和 Server Express 1.0 到 5.1 的 cyadir |
 | `PRT004` | `lint.portability.assigned-word` | warning | MF | `ASSIGN TO` 之后、程序其他地方都没有的单词，在 2.3 Update 1、2.3 Update 2 和 6.0 中按文件名处理；在其他版本中它是数据项。请把名称写成文字，或声明该数据项并赋值，见 [ASSIGN](input/README.md#assign) | 2.3 Update 1、2.3 Update 2、6.0 的 HRCDRHCDIR1D；2.3、3.0 到 5.0、7.0 到 11.0 的 HRCDRHCDIR1D；HRLHLHPDF209 |
 | `DAT011` | `lint.data.empty-group` | warning | MF | 没有从属数据项的组，在 `DIALECT"RM"` 下长度为 0 | `DIALECT"RM"` 下的 COBCH0217 和 COBCH0256（sjz1742952238557） |
+| `DAT012` | `lint.data.odd-hexadecimal` | warning | MF | 位数为奇数的十六进制字面量 `X"…"`，在其前面补一个零：`X"0"` 就是 `X"00"` | 消息 1080（Server Express 4.0 SP2 的 emsynt）；HRLHLHCLANU014F001 |
 | `NAM002` | `lint.names.implicit-data-name` | warning | MF | 数据部中没有定义的数据名，`DIALECT"RM"` 为它在工作存储节假设一个数据项 | sjz1742952238557；RM/COBOL Language Reference Manual 第二版，第 69、70、78、79、81、83、88、105、107、120 页 |
 
 抑制注释本身也是规则的结果：
@@ -85,7 +87,7 @@
 |---|---|---|---|---|---|
 | `FLW002` | `lint.flow.alter` | warning | ISO | `ALTER` | ANSI X3.23-1985 中的废弃元素（附录 C），ISO/IEC 1989:2002 中已没有；GnuCOBOL 3.2 的 `config/cobol85.conf`（`alter-statement: obsolete`）和 `cobol2002.conf`（`unconformable`） |
 | `FLW003` | `lint.flow.go-to` | off | style | `GO TO` | 风格 |
-| `FLW004` | `lint.flow.fall-through` | info | style | 被 `PERFORM` 执行、又会穿透到下一段落的段落 | 风格；由 `check` 的控制流分析找出 |
+| `FLW004` | `lint.flow.fall-through` | info | style | 被 `PERFORM` 执行、又会穿透到下一段落或程序末尾的段落；由同一个 `PERFORM` 执行这两个段落（用 `THRU`，或作为它所指节中的段落）时的穿透不报告 | 风格；由 `check` 的控制流分析找出 |
 | `DAT010` | `lint.data.unreferenced` | info | style | 没有任何语句和其他数据项引用的数据项 | 风格 |
 | `SCP001` | `lint.scope.implicit-end` | info | style | `IF`、`EVALUATE`、`READ` 等有范围结束符的语句，用句号而不是其 `END-` 结束 | 风格；显式范围结束符始于 ISO 1989:1985 |
 | `SQL003` | `lint.sql.no-where` | warning | style | 嵌入 SQL 中没有自身 `WHERE` 的 `UPDATE` 或 `DELETE`（`WHERE CURRENT OF` 算有），且目标内联视图中也没有 `WHERE`（它选出要改动的行） | 风格：会改动所有行 |
@@ -100,13 +102,13 @@
 | `STY001` | `lint.style.magic-number` | off | style | 过程部中 0 和 1 以外的数值字面量，以及 `allowed` 所列之外的值 | 风格 |
 | `SIZ001` | `lint.size.nesting` | warning | style | 嵌套深度超过 `max-depth` 的语句（`IF`、`EVALUATE`、内联 `PERFORM`、`SEARCH`） | 风格 |
 | `SIZ002` | `lint.size.paragraph` | warning | style | 行数超过 `max-lines` 的段落 | 风格 |
-| `SQL005` | `lint.sql.unchecked` | warning | style | 嵌入 SQL 没有生效的 `WHENEVER SQLERROR`（转到段落、执行段落或停止），之后的控制流在下一个 SQL 语句之前也没有检查 `SQLCODE` 或 `SQLSTATE` | 风格：错误没有被处理；WHENEVER 见 Pro*COBOL Programmer's Guide 10.2, 8-15 |
+| `SQL005` | `lint.sql.unchecked` | warning | style | 嵌入 SQL 没有生效的 `WHENEVER SQLERROR`（转到段落、执行段落或停止），之后的控制流在下一个 SQL 语句之前也没有检查 `SQLCODE` 或 `SQLSTATE`；`PERFORM` 执行的段落里、该 `PERFORM` 之后或其 `UNTIL` 里的检查都算（`WITH TEST AFTER` 的检查在它执行的语句之后才进行），`WS-SQLCODE` 之类的其他项不算，把它们 `MOVE` 到程序中某个条件会检查的项也算，它们的条件名（88 层）也算。`WHENEVER` 对源文件中它后面的所有语句有效，包括后面的程序；声明（`DECLARE`、`VAR`、`INCLUDE`）不报告 | 风格：错误没有被处理；WHENEVER 见 Pro*COBOL Programmer's Guide 10.2, 8-15 |
 | `FLW005` | `lint.flow.go-to-out-of-range` | warning | MF | 从活动的 `PERFORM` 范围内 `GO TO` 到范围外 | 风格：此时由哪个 `PERFORM` 返回因编译器和设置而异（HRCDRHCDIR6T，PERFORM-TYPE；docs/dialects/compatibility/README.md） |
 | `CPY001` | `lint.copy.replacing-clash` | warning | style | `COPY ... REPLACING` 后与程序中其他名字相同的名字 | 风格：两个名字相同 |
 | `SQL006` | `lint.sql.host-length` | warning | Oracle | 字符型宿主变量的字符数少于它从 `SELECT ... INTO` 或 `FETCH INTO` 得到的 VARCHAR2 或 CHAR 列的 `CHAR_LENGTH` | Pro*COBOL Programmer's Guide 10.2, 4-19（文本按宿主变量截断）；需要数据库 |
-| `CIC002` | `lint.cics.resp-unchecked` | warning | CICS | 可能返回异常条件的 `EXEC CICS` 命令，没有 `RESP`、`RESP2` 或 `NOHANDLE`，且程序中也没有 `HANDLE CONDITION` 或 `IGNORE CONDITION` | CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1，1991），1.5 节，42–44 页：没有 `RESP`、`NOHANDLE` 或 `HANDLE CONDITION` 时，多数条件的标准动作是异常结束任务；风格：条件没有被处理 |
+| `CIC002` | `lint.cics.resp-unchecked` | warning | CICS | 可能返回异常条件的 `EXEC CICS` 命令，没有 `RESP`、`RESP2` 或 `NOHANDLE`，且程序中也没有 `HANDLE CONDITION` 或 `IGNORE CONDITION`。`XCTL` 以及带 `TRANSID`、`COMMAREA`、`CHANNEL`、`INPUTMSG` 或 `IMMEDIATE` 的 `RETURN` 属于这类命令，不带这些选项的 `RETURN` 不属于 | CICS TS 5.3 Application Programming Reference（SC34-7402-00），547–549、882 页；CICS/MVS 2.1.2 Application Programmer's Reference（SC33-0512-1，1991），1.5 节，42–44 页：没有 `RESP`、`NOHANDLE` 或 `HANDLE CONDITION` 时，多数条件的标准动作是异常结束任务；风格：条件没有被处理 |
 | `CIC003` | `lint.cics.resp2-without-resp` | warning | CICS | 有 `RESP2` 而没有 `RESP` 的 `EXEC CICS` 命令 | CICS TS for z/OS，RESP and RESP2 options：`RESP2` 只能在给出 `RESP` 时给出；风格：命令有误 |
-| `FIL001` | `lint.file.status-unchecked` | warning | ISO | 带 `FILE STATUS` 的文件，其输入输出语句之后、同一文件的下一个输入输出语句之前，没有可达语句检查状态 | ISO/IEC FCD 1989:2001（COBOL 2002），9.1.13 与 12.3.4.7：`CLOSE`、`DELETE`、`OPEN`、`READ`、`REWRITE`、`START`、`UNLOCK`、`WRITE` 的 I-O 状态在 `FILE STATUS` 项中；风格：没有检查状态 |
+| `FIL001` | `lint.file.status-unchecked` | warning | ISO | 带 `FILE STATUS` 的文件，其输入输出语句之后、同一文件的下一个输入输出语句之前，没有可达语句检查状态或其一部分；`PERFORM` 执行的段落里、该 `PERFORM` 之后或其 `UNTIL` 里的检查都算（`WITH TEST AFTER` 的检查在它执行的语句之后才进行），把状态 `MOVE` 到程序中某个条件会检查的项也算 | ISO/IEC FCD 1989:2001（COBOL 2002），9.1.13 与 12.3.4.7：`CLOSE`、`DELETE`、`OPEN`、`READ`、`REWRITE`、`START`、`UNLOCK`、`WRITE` 的 I-O 状态在 `FILE STATUS` 项中；风格：没有检查状态 |
 | `SCP002` | `lint.scope.missing-end-program` | warning | MF | 包含其他源单元、被包含在其他源单元中或位于其他源单元之前，却没有 `END PROGRAM` 的程序 | Micro Focus Language Reference（Enterprise Developer 10.0 的 HRLHLHPDF102），End markers，语法规则：包含其他源单元、被包含在其他源单元中或位于其他源单元之前的源单元必须有结束标记；风格：编译器需要它 |
 | `NAM001` | `lint.names.duplicate-procedure` | warning | ISO | 与同一节（不在节中时为同一程序）的另一段落同名，或与程序另一节同名的段落或节 | ISO/IEC FCD 1989:2001（COBOL 2002），8.4.1.1.2 第 5 条：被显式引用时，段落名在同一节内不得重复；风格：两个过程同名 |
 | `FLW006` | `lint.flow.repeated-when` | warning | style | `EVALUATE` 中重复同一语句前面 `WHEN` 值的 `WHEN`，实际先取前面的 | style：`WHEN` 按顺序检查，取第一个匹配的 |
@@ -185,7 +187,7 @@ lint = { rules = { FLW003 = "off" } }
 ```
 
 - 规则要逐个写出，每个是代码、代码开头（`SQL`）或名称，没有"all"。不是规则的报告为错误（`MET002`）。
-- 什么也没关闭的抑制本身被报告为 `MET001`（warning），以便找出过时的抑制。
+- 什么也没关闭的抑制本身被报告为 `MET001`（warning），以便找出过时的抑制。所列规则都被设置关闭时不报告。
 - `check` 的错误和 uncertain 不能抑制。
 
 ## 输出

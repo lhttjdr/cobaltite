@@ -37,6 +37,17 @@
 //! [MF] ACCEPT ... FROM ENVIRONMENT leaves its item undefined when the variable is not there
 //! (HRLHLHPDF801): it marks the item then, by the same rules, and the items of [`accepted`] are
 //! watched too. As the ACCEPT is not followed, the marks before it are forgotten first.
+//!
+//! [MF] READ NEXT or PREVIOUS of a relative file which comes to a locked record (9/068) marks its RELATIVE KEY, if that
+//! has another number: no page tells which number it has then (UFI037, HRLHLHPDFB03). It is so for the files which
+//! [`follows_number`] names, with the uses of statements for files too ([`number_uses`]); such a READ of
+//! another file is refused itself. The mark stays with that item: no MOVE [`carries`] it, so that one which moves the
+//! item on, also in a group, uses it. A statement which can leave the item as it was takes the mark away only
+//! where it puts something there ([`forgotten`], [`call_forgotten`]).
+//!
+//! JSON PARSE marks JSON-STATUS where no page tells what it has after a null for an item with INDICATING (UXJ032,
+//! UXJ033): only for a program which reads it itself ([`untold`]). Statements which are not followed keep this mark, as
+//! nothing but JSON PARSE changes the register. Java has no marks for it: `CobolMarkup.told` reads the register there.
 
 use std::borrow::Cow;
 use std::collections::HashSet;
@@ -49,7 +60,9 @@ use cobaltite_runtime::{Decimal, Kind};
 
 use cobaltite_rules::Surroundings;
 
-use crate::{Address, Area, Condition, End, Expression, File, Given, Operand, Operation, Outside, Part, Place, Position, Program, RestOfArea, Rules};
+use cobaltite_runtime::markup::AtNull;
+
+use crate::{Address, Area, Condition, End, Expression, File, FileId, Given, Markup, Operand, Operation, Outside, Part, Place, Position, Program, Reading, RestOfArea, Rules, Unit};
 
 /// Where a statement is: the file, the line and the column of its [`Position`].
 pub type At = (Option<Rc<str>>, i32, i32);
@@ -103,9 +116,137 @@ pub fn holds_marks(file: &File) -> bool {
     file.area_while_open && file.outer.is_none() && file.record.area == Area::Own
 }
 
-/// Whether some file of the program [`tracks`] or [`holds_marks`], or it has items of [`accepted`].
+/// [MF] The relative files of a program whose RELATIVE KEY can be marked after READ NEXT or PREVIOUS came to a locked
+/// record, as each use of it is checked. `global` tells for each file whether programs in this one use it too. Of
+/// others the READ is refused at the lock (UFI037). A file is followed if
+///
+/// - it can have locks (a clause, a directive or an OPEN has it shared, or it is EXTERNAL) and is read with NEXT or
+///   PREVIOUS;
+/// - its RELATIVE KEY is an item of the program's own storage, neither in a table nor in the record of a file, which
+///   has one place in each call and which no other program and no pointer reaches: not GLOBAL or EXTERNAL, not in the
+///   LOCAL-STORAGE, not an item of RETURNING, not one whose address is taken;
+/// - the program has no statement whose uses are not known before it is executed: for the screen, for messages, for XML
+///   and JSON, EXEC CICS, EXEC DLI, INVOKE, and USE FOR DEBUGGING.
+pub fn followed_numbers(program: &Program, global: &[bool]) -> Vec<FileId> {
+    let operations = || program.blocks.iter().flat_map(|b| &b.operations).map(|(o, _)| o);
+    let reads = |id: FileId| operations().any(|o| matches!(*o, Operation::Read { file, by: Reading::Next | Reading::Previous, .. } if file == id));
+    let is_opened_shared = |id: FileId| operations().any(|o| matches!(*o, Operation::Open { file, locking: Some(_), .. } if file == id));
+    let is_followed = |id: FileId, f: &File| {
+        let Some(number) = f.keyed.as_ref().and_then(|k| k.number.as_ref()) else { return false };
+        let can_lock = f.record_locks.is_some() && (f.shares_file.is_some() || f.external.is_some() || is_opened_shared(id));
+        if !can_lock || f.outer.is_some() || global.get(id) != Some(&false) || !reads(id) {
+            return false;
+        }
+        let e = number.extent();
+        let apart = |r: &Range<usize>| r.end <= e.start || e.end <= r.start;
+        let is_plain = number.area == Area::Own && number.subscripts.is_empty() && number.cut.is_none() && number.slides.is_none() && number.part.is_none() && number.item.is_some();
+        is_plain
+            && program.global_storage.iter().chain(&program.local).chain(program.frames.iter().flatten()).all(apart)
+            && program.returning.iter().chain(program.by_value.iter().flatten()).chain(program.files.iter().map(|f| &f.record)).all(|p| p.area != Area::Own || apart(&p.extent()))
+    };
+    let mut out: Vec<FileId> = (program.files.iter().enumerate()).filter(|(id, f)| is_followed(*id, f)).map(|(id, _)| id).collect();
+    if out.is_empty() {
+        return out;
+    }
+    let is_unknown = |o: &Operation| {
+        matches!(
+            o,
+            Operation::DisplayOnScreen(_)
+                | Operation::AcceptOnScreen(_)
+                | Operation::CallForScreen(_)
+                | Operation::Receive { .. }
+                | Operation::Send { .. }
+                | Operation::Purge { .. }
+                | Operation::MessageCount { .. }
+                | Operation::Markup(_)
+        )
+    };
+    let is_unknown_end = |e: &End| matches!(e, End::Cics { .. } | End::Dli { .. } | End::Invoke(_) | End::XmlEvent(_) | End::Debug { .. });
+    if !matches!(program.unit, Unit::Program) || operations().any(is_unknown) || program.blocks.iter().any(|b| is_unknown_end(&b.end)) {
+        out.clear();
+    }
+    out
+}
+
+/// [MF] Whether the RELATIVE KEY of the file `file` of `program` is marked after a locked record: it is one of
+/// [`Program::followed_numbers`]. Not if a CALL passes it, or something before it in the same
+/// record, BY REFERENCE and a program called could read it later, which is not checked: some program of the run
+/// [`keeps_addresses`], which `keeps_addresses` tells, or this one can be called again, and read on, before the program
+/// which has the item came back.
+pub fn follows_number(program: &Program, file: FileId, keeps_addresses: bool) -> bool {
+    if !program.followed_numbers.contains(&file) {
+        return false;
+    }
+    let number = program.files[file].keyed.as_ref().and_then(|k| k.number.as_ref());
+    let is_passed = || number.is_some_and(|n| program.blocks.iter().any(|b| passed_by_reference(&b.end).any(|a| reaches(program, a, n))));
+    !(keeps_addresses || program.is_recursive) || !is_passed()
+}
+
+/// Whether a program can keep where an argument is after it came back: it takes or sets the address of a LINKAGE item
+/// ([`Program::addresses_linkage`]), or [MF] keeps links with STICKY-LINKAGE ([`Program::keeps_links`]), so that a parameter which a call does not pass is
+/// the argument of the call before (HRCDRHCDIR6S).
+pub fn keeps_addresses(program: &Program) -> bool {
+    program.addresses_linkage || program.keeps_links().is_some()
+}
+
+/// The RELATIVE KEYs of [`Program::followed_numbers`].
+fn numbers(program: &Program) -> impl Iterator<Item = &Place> {
+    program.followed_numbers.iter().filter_map(|&f| program.files[f].keyed.as_ref()?.number.as_ref())
+}
+
+/// What a CALL passes BY REFERENCE.
+fn passed_by_reference(end: &End) -> impl Iterator<Item = &Place> {
+    let arguments = match end {
+        End::Call { arguments, .. } => arguments.as_slice(),
+        _ => &[],
+    };
+    arguments.iter().filter(|a| matches!(a.passing, crate::Passing::Reference)).map(|a| &a.place)
+}
+
+/// Whether a program which gets `argument` BY REFERENCE can reach the item `number`: it is in it, or after it in the
+/// same record ([`crate::Argument::end`]).
+fn reaches(program: &Program, argument: &Place, number: &Place) -> bool {
+    let (a, n) = (argument.extent(), number.extent());
+    let same_record = || program.records.iter().any(|r| r.contains(&a.start) && r.contains(&n.start));
+    argument.area == Area::Own && a.start < n.end && (n.start < a.end || same_record())
+}
+
+/// [MF] What a statement uses of the RELATIVE KEYs of [`Program::followed_numbers`] beside what [`uses`] and
+/// [`forgetting_uses`] tell: that of READ by a key, of START, and of WRITE, REWRITE and DELETE if the access is not
+/// sequential, and one which is also the item of ASSIGN, LINAGE, ADVANCING or DEPENDING ON of a file
+/// (`file_uses` in unknown.rs).
+pub fn number_uses<'a>(program: &'a Program, operation: &'a Operation) -> Vec<&'a Place> {
+    let is_other = |o: &Operation| matches!(o, Operation::SwitchPaths { .. }) || crate::unknown::places(o, None).is_none();
+    if program.followed_numbers.is_empty() || !is_other(operation) {
+        return Vec::new();
+    }
+    let mut out = crate::unknown::places(operation, Some(program)).unwrap_or_default();
+    out.retain(|p| is_number(program, p));
+    out
+}
+
+/// Whether a place has bytes of a RELATIVE KEY of [`Program::followed_numbers`].
+pub fn is_number(program: &Program, p: &Place) -> bool {
+    let e = p.extent();
+    p.area == Area::Own && numbers(program).any(|n| n.extent().start < e.end && e.start < n.extent().end)
+}
+
+/// [MF] HOSTFD: whether READ of the file leaves the rest of its record area after a shorter record undefined
+/// (HRLHLHPDFB02 of Enterprise Developer 2.1), the point UFI041: where [`holds_marks`], and not for lines, which are
+/// always followed by spaces.
+pub fn rest_in_doubt(file: &File) -> bool {
+    holds_marks(file) && !matches!(file.organization, Organization::Lines | Organization::Print)
+}
+
+/// Whether some file of the program [`tracks`] or [`holds_marks`], it has items of [`accepted`], or the RELATIVE KEY of
+/// one of its files is followed ([`followed_numbers`]), or JSON-STATUS is one of [`untold`].
 pub fn has_tracked(program: &Program) -> bool {
-    program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || accepted(program).next().is_some()
+    program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || !program.followed_numbers.is_empty() || accepted(program).next().is_some() || untold(program).next().is_some()
+}
+
+/// The same without JSON-STATUS, whose use Java checks by itself.
+pub fn has_tracked_items(program: &Program) -> bool {
+    program.files.iter().any(|f| tracks(&program.rules, f) || holds_marks(f)) || !program.followed_numbers.is_empty() || accepted(program).next().is_some()
 }
 
 /// [MF] The items of ACCEPT ... FROM ENVIRONMENT, which are undefined when the variable is not there.
@@ -113,6 +254,17 @@ pub fn accepted(program: &Program) -> impl Iterator<Item = &Place> {
     let is_mf = program.rules.surroundings == Surroundings::MicroFocus;
     program.blocks.iter().flat_map(|b| &b.operations).filter_map(move |(o, _)| match o {
         Operation::Outside(Outside::Variable { to, .. }) if is_mf => Some(to),
+        _ => None,
+    })
+}
+
+/// JSON-STATUS of each JSON PARSE which can leave it with a value which no page tells (UXJ032, UXJ033).
+pub fn untold(program: &Program) -> impl Iterator<Item = &Place> {
+    program.blocks.iter().flat_map(|b| &b.operations).filter_map(|(o, _)| match o {
+        Operation::Markup(m) => match &**m {
+            Markup::ParseJson(p) if p.indicating.at_null == AtNull::AtUse => Some(&p.status),
+            _ => None,
+        },
         _ => None,
     })
 }
@@ -296,14 +448,16 @@ pub fn call_uses<'a>(program: &'a Program, end: &'a End) -> Vec<&'a Place> {
     for &(p, _) in &c.arguments {
         place(p, &mut out);
     }
-    let overlap = |a: &Place, b: &Place| a.area == b.area && extent(a).start < extent(b).end && extent(b).start < extent(a).end;
+    let overlap = |a: &Place, b: &Place| a.area == b.area && a.extent().start < b.extent().end && b.extent().start < a.extent().end;
     for r in program.files.iter().filter(|f| tracks(&program.rules, f)).map(|f| &f.record) {
         let passed = c.arguments.iter().any(|&(a, by_reference)| by_reference && overlap(a, r));
-        let global = matches!(end, End::Call { .. }) && program.global_storage.iter().any(|g| g.start < extent(r).end && extent(r).start < g.end);
+        let global = matches!(end, End::Call { .. }) && program.global_storage.iter().any(|g| g.start < r.extent().end && r.extent().start < g.end);
         if passed || global {
             out.push(r);
         }
     }
+    // [MF] A RELATIVE KEY after an argument, in the same record: the program called can reach it.
+    out.extend(numbers(program).filter(|n| passed_by_reference(end).any(|a| reaches(program, a, n))));
     out
 }
 
@@ -319,7 +473,7 @@ pub fn refused_calls(programs: &[Program]) -> Vec<(usize, Position, String)> {
     if !programs.iter().any(|p| p.addresses_linkage) {
         return out;
     }
-    let overlap = |a: &Place, b: &Place| a.area == b.area && extent(a).start < extent(b).end && extent(b).start < extent(a).end;
+    let overlap = |a: &Place, b: &Place| a.area == b.area && a.extent().start < b.extent().end && b.extent().start < a.extent().end;
     for (i, program) in programs.iter().enumerate() {
         let records: Vec<&Place> = program.files.iter().filter(|f| tracks(&program.rules, f)).map(|f| &f.record).collect();
         for b in &program.blocks {
@@ -343,10 +497,13 @@ pub fn refused_calls(programs: &[Program]) -> Vec<(usize, Position, String)> {
 /// puts after the end of an argument, in the rest of its record ([`crate::Argument::end`]), or by a
 /// statement which is not followed into a GLOBAL, EXTERNAL or addressed record
 /// ([`Program::global_storage`]), keeps its marks, and a later use of those bytes is refused.
-pub fn call_forgotten(end: &End) -> Vec<&Place> {
+///
+/// [MF] An item of RETURNING which is or has a RELATIVE KEY of [`Program::followed_numbers`] is not told: it keeps its
+/// mark if the program is not called, as with ON EXCEPTION, and loses it where it gets what the program gives back.
+pub fn call_forgotten<'a>(program: &Program, end: &'a End) -> Vec<&'a Place> {
     let Some(c) = called(end) else { return Vec::new() };
     let mut out: Vec<&Place> = c.arguments.iter().filter(|(_, by_reference)| *by_reference).map(|(p, _)| *p).collect();
-    out.extend(c.returning);
+    out.extend(c.returning.filter(|p| !is_number(program, p)));
     out
 }
 
@@ -440,7 +597,7 @@ fn dli_value<'a>(v: &'a cobaltite_runtime::dli::Value<crate::cics::InProgram>, o
 /// MOVE of characters to characters which are not JUSTIFIED uses of a longer item only as many
 /// bytes as the longest target has: "excess characters on the right are truncated after the
 /// receiving item is filled" ("Elementary moves", p. 403 of the Language Reference of 6.4), and a
-/// move with a group is such a move ("Group moves", p. 405).
+/// move with a group is such a move ("Group moves", p. 405). With them the places of [`number_uses`].
 pub fn used<'o>(program: &Program, operation: &'o Operation) -> Vec<Cow<'o, Place>> {
     let mut out: Vec<Cow<Place>> = uses(operation).into_iter().map(Cow::Borrowed).collect();
     if let Operation::Move { from: Operand::Item(from), to } = operation {
@@ -454,6 +611,7 @@ pub fn used<'o>(program: &Program, operation: &'o Operation) -> Vec<Cow<'o, Plac
             }
         }
     }
+    out.extend(number_uses(program, operation).into_iter().map(|p| Cow::Owned(p.clone())));
     out
 }
 
@@ -482,10 +640,10 @@ fn moved_bytes(from: &Place, to: &[Place]) -> Option<usize> {
 /// characters, so both are moves of [`Kind::Text`] to [`Kind::Text`] or [`Kind::RightText`].
 /// Only in a program which [`carries_marks`], and only into its own storage which no other program
 /// uses: not into LINKAGE, EXTERNAL or GLOBAL items ([`Program::global_storage`]); a MOVE to those
-/// uses its sending item.
+/// uses its sending item. So does one of a RELATIVE KEY of [`Program::followed_numbers`], or of a group with it.
 pub fn carries(program: &Program, from: &Place, to: &[Place]) -> bool {
-    let own = |t: &Place| t.area == Area::Own && !program.global_storage.iter().any(|r| r.start < extent(t).end && extent(t).start < r.end);
-    program.carries_undefined && *from.kind == Kind::Text && to.iter().all(|t| matches!(*t.kind, Kind::Text | Kind::RightText) && own(t))
+    let own = |t: &Place| t.area == Area::Own && !program.global_storage.iter().any(|r| r.start < t.extent().end && t.extent().start < r.end);
+    program.carries_undefined && !is_number(program, from) && *from.kind == Kind::Text && to.iter().all(|t| matches!(*t.kind, Kind::Text | Kind::RightText) && own(t))
 }
 
 /// Whether marks can go with a MOVE in this program: when each operation and end which is not
@@ -506,7 +664,7 @@ pub fn carries_marks(program: &Program) -> bool {
             Operation::String { .. } | Operation::Unstring { .. } | Operation::Tally { .. } | Operation::Replace { .. } | Operation::Convert { .. } | Operation::Outside(_)
         )
     };
-    program.blocks.iter().all(|b| b.operations.iter().all(|(o, _)| is_followed(o) || (!in_part(o) && forgotten(o).is_some())) && (end_is_followed(&b.end) || end_forgotten(&b.end).is_some()))
+    program.blocks.iter().all(|b| b.operations.iter().all(|(o, _)| is_followed(o) || (!in_part(o) && forgotten(program, o).is_some())) && (end_is_followed(&b.end) || end_forgotten(&b.end).is_some()))
 }
 
 /// For a program which is not the first of the run: it carries no marks if it can go back to the
@@ -571,8 +729,9 @@ pub fn can_return(program: &Program) -> bool {
 /// the marks stay. UNSTRING, the items of INTO, the POINTER and the TALLYING counter. ACCEPT from the
 /// command line or the environment, the item it fills; but ACCEPT FROM ARGUMENT-VALUE without a next
 /// argument leaves its item as it is, so the marks stay until the interpreter and compiled programs put
-/// the argument there.
-pub fn forgotten(operation: &Operation) -> Option<Vec<&Place>> {
+/// the argument there. [MF] Nor are the items of UNSTRING told which are or have a RELATIVE KEY of
+/// [`Program::followed_numbers`]: those which get nothing keep the mark, and the others lose it where they are filled.
+pub fn forgotten<'a>(program: &Program, operation: &'a Operation) -> Option<Vec<&'a Place>> {
     Some(match operation {
         Operation::Accept { to, .. } => vec![to],
         Operation::String { into, pointer, .. } => std::iter::once(into).chain(pointer).collect(),
@@ -581,6 +740,7 @@ pub fn forgotten(operation: &Operation) -> Option<Vec<&Place>> {
             .flat_map(|x| std::iter::once(&x.to).chain(x.delimiter.as_ref()).chain(x.count.as_ref()))
             .chain(pointer)
             .chain(tally)
+            .filter(|p| !is_number(program, p))
             .collect(),
         Operation::Tally { item, phrases } => std::iter::once(item).chain(phrases.iter().map(|(_, c)| c)).collect(),
         Operation::Replace { item, .. } | Operation::Convert { item, .. } => vec![item],
@@ -608,6 +768,11 @@ pub fn forgotten(operation: &Operation) -> Option<Vec<&Place>> {
     })
 }
 
+/// Whether this is the special register JSON-STATUS.
+pub fn is_json_status(place: &Place) -> bool {
+    place.item.is_none() && place.name == "JSON-STATUS"
+}
+
 /// What an operation which is not followed uses, checked before the marks are forgotten: all
 /// that STRING, UNSTRING and INSPECT use, also their receiving items, whose characters which they
 /// do not change stay as they are; the table which SORT sorts; the pointer which SET ... UP or DOWN BY
@@ -615,10 +780,18 @@ pub fn forgotten(operation: &Operation) -> Option<Vec<&Place>> {
 /// what it puts into others; and what else is read, such as the names of ACCEPT and DISPLAY for the
 /// environment and those of CANCEL, and the size of ALLOCATE. Items which only get something, as those
 /// of ACCEPT, SET and RETURNING of ALLOCATE, and the item of ADDRESS OF are not used, but what finds them is.
-pub fn forgetting_uses(operation: &Operation) -> Vec<&Place> {
+/// [MF] Nor is a RELATIVE KEY of [`Program::followed_numbers`] which is an item of UNSTRING ... INTO, DELIMITER IN or COUNT IN:
+/// it gets all of its characters, or keeps its mark.
+pub fn forgetting_uses<'a>(program: &Program, operation: &'a Operation) -> Vec<&'a Place> {
     match operation {
+        Operation::Unstring { into, .. } => {
+            let mut out = crate::unknown::places(operation, None).unwrap_or_default();
+            let is_whole = |p: &Place| p.part.is_none() && p.subscripts.is_empty() && p.area == Area::Own && numbers(program).any(|n| n.extent() == p.extent());
+            let filled: Vec<&Place> = into.iter().flat_map(|x| std::iter::once(&x.to).chain(&x.delimiter).chain(&x.count)).filter(|p| is_whole(p)).collect();
+            out.retain(|p| !filled.iter().any(|f| std::ptr::eq(*f, *p)));
+            out
+        }
         Operation::String { .. }
-        | Operation::Unstring { .. }
         | Operation::Tally { .. }
         | Operation::Replace { .. }
         | Operation::Convert { .. }
@@ -628,6 +801,10 @@ pub fn forgetting_uses(operation: &Operation) -> Vec<&Place> {
         | Operation::SortTable { .. }
         | Operation::PointBy { .. }
         | Operation::Free { .. } => crate::unknown::places(operation, None).unwrap_or_default(),
+        // Of the statements for the screen only JSON-STATUS is asked for here.
+        Operation::DisplayOnScreen(_) | Operation::AcceptOnScreen(_) | Operation::CallForScreen(_) => {
+            crate::hostfd::special_operation_places(operation).unwrap_or_default().into_iter().filter(|p| is_json_status(p)).collect()
+        }
         Operation::Allocate { size, first, to, .. } => {
             let mut out = Vec::new();
             expression(size, &mut out);
@@ -710,7 +887,7 @@ pub fn is_justified(to: &Place) -> bool {
 }
 
 /// The storage which can have undefined bytes: the record areas of the files which [`tracks`],
-/// the items of [`accepted`], and the receiving items of each MOVE which [`carries`] bytes of
+/// the items of [`accepted`] and [`untold`], the RELATIVE KEYs of [`followed_numbers`], and the receiving items of each MOVE which [`carries`] bytes of
 /// these, and so on. Each place with all occurrences of its tables. Empty if the program has
 /// nothing which [`has_tracked`].
 pub fn watched(program: &Program) -> Vec<(Area, Range<usize>)> {
@@ -718,7 +895,7 @@ pub fn watched(program: &Program) -> Vec<(Area, Range<usize>)> {
         return Vec::new();
     }
     let mut out: Vec<(Area, Range<usize>)> = program.files.iter().filter(|f| tracks(&program.rules, f) || holds_marks(f)).map(|f| (Area::Own, f.record.address..f.record.address + f.record.size)).collect();
-    out.extend(accepted(program).map(|a| (a.area, extent(a))));
+    out.extend(accepted(program).chain(numbers(program)).chain(untold(program)).map(|a| (a.area, a.extent())));
     let moves: Vec<(&Place, &[Place])> = (program.blocks.iter().flat_map(|b| &b.operations))
         .filter_map(|(o, _)| match o {
             Operation::Move { from: Operand::Item(from), to } if carries(program, from, to) => Some((from, to.as_slice())),
@@ -732,7 +909,7 @@ pub fn watched(program: &Program) -> Vec<(Area, Range<usize>)> {
             if !done[i] && overlaps(&out, from) {
                 done[i] = true;
                 grew = true;
-                out.extend(to.iter().map(|t| (t.area, extent(t))));
+                out.extend(to.iter().map(|t| (t.area, t.extent())));
             }
         }
         if !grew {
@@ -741,14 +918,8 @@ pub fn watched(program: &Program) -> Vec<(Area, Range<usize>)> {
     }
 }
 
-/// The bytes which a place can have: with all occurrences of the tables it is in.
-fn extent(p: &Place) -> Range<usize> {
-    let tables: usize = p.subscripts.iter().map(|s| s.stride * (s.max.max(1) as usize - 1)).sum();
-    p.address..p.address + p.size.max(1) + tables
-}
-
 fn overlaps(watched: &[(Area, Range<usize>)], p: &Place) -> bool {
-    let e = extent(p);
+    let e = p.extent();
     watched.iter().any(|(a, r)| *a == p.area && r.start < e.end && e.start < r.end)
 }
 

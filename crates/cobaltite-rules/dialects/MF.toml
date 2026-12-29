@@ -1,0 +1,90 @@
+# Micro Focus.
+
+format = 1
+vendor = "MF"
+
+# HRLHLHPDF902, HRPGRHPROG03.
+entry-points = true
+# HRCDRHCDIR2M, HRLHLHPDF205, HRLHLHPDF804.
+call-conventions = true
+# HRLHLHPDF60L.
+omitted-arguments = "micro-focus"
+# lrpdf6 of Object COBOL 4.1, Net Express 3.1 and Server Express 2.2 SP1 does not have them; since level 12.
+omitted-and-instance-conditions = false
+# NODPC-IN-SUBSCRIPT is the default (HRCDRHCDIRCG).
+commas-in-subscripts = "separates"
+# HRLHLHCLANU014F006.
+concatenation = "up-to-160"
+# Z"..." of lhclan of Server Express 5.1; H"..." of HRLHLHCLANU014F002. With ACU H"..." is alphanumeric.
+z-and-h-literals = true
+# 8kfo6_Dgq24rHRNIhKKfRg of 12.0; octal ones are only on the pages which compare managed COBOL with C# and Java.
+c-and-o-literals = true
+# HRLHLHPDF205, HRCDRHCDIR2B.
+currency-sign = "micro-focus"
+# HRLHLHPDF401IMG.
+floating-pictures = true
+# HRLHLHPDF40R.
+level-78-lengths-and-dates = true
+open-esql-types = true
+# The books of level 12 do not agree on five digits (lhdmso01 of Net Express 5.0, atamso of Server Express 4.0 SP2).
+ms-comp-0-digits = 4
+colons = "none"
+line-endings = "micro-focus"
+# HRLHLHDBCS0T, HRLHLHEDBC0N.
+dbcs-items = true
+# lhedbc01 of Net Express 5.0 and 5.1 WP1, s012.
+quoted-nchar-literals = true
+# The Japanese HRLHLHEDBC01 of Enterprise Developer 2.1 to 2.3 Update 2, s015 and s016.
+nchar-figurative-constants = true
+# HRLHLHDRMF01U923 of Enterprise Developer 2.1 says only that they are mapped.
+rm-file-statuses-told = false
+# HRLHLHPDFC0A.
+unlock-statement = true
+# HRCORHCPRE05.
+cics-options-of-enterprise-developer = true
+# The currency string (HRLHLHPDF711).
+picture-symbol-in-numval = "string"
+# No page tells what is done with one which is not numeric (HRLHLPDF603, HRLHLHPDF60A).
+operands-in-parentheses = "point"
+json-and-xml-of-micro-focus = true
+# HRLHLHPDFC07.
+string-receivers = "point"
+
+# "For MF only: It must not be DBCS" (LENGTH, language-reference-48.htm of COBOL 3.2, Issue 14), only there.
+[since."COBOL-3.2"]
+length-of-dbcs = false
+
+[since."OC-4.1"]
+length-of-dbcs = true
+
+# HRLHLHCLANU943, HRCDRHCDIR3T.
+[since."level 11"]
+long-numbers-need-intlevel = true
+
+# Net Express 4.0 and Server Express 4.0 (lrpdf6, lhpdf60l, lhpdf60m).
+[since."level 12"]
+omitted-and-instance-conditions = true
+
+# Visual COBOL takes a quoted literal as alphanumeric (HRLHLHDBCS01S015).
+[since."level 16"]
+quoted-nchar-literals = false
+
+# HRLHLHCLANU943, HRCDRHCDIR3T.
+[since."level 18"]
+long-numbers-need-intlevel = false
+
+[since."level 19"]
+# HRLHLHDMSO01U906.
+ms-comp-0-digits = 5
+# HRLHLHEDBC01S010.
+nchar-figurative-constants = false
+# HRLHLHDRMF01U923 of 3.0.
+rm-file-statuses-told = true
+
+# Cumulative Changes 10.0, p. 22.
+[since."VC-9.0"]
+colons = "names"
+
+# With subscripts, and pointers before it (Cumulative Changes 12.0, p. 32).
+[since."level 23"]
+colons = "names-and-pointers"

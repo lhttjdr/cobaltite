@@ -1537,11 +1537,12 @@ No Micro Focus page tells how a file name of ISO-2022-JP is given to UNIX, nor h
 
 ## Pro\*COBOL: another number of host variables
 
-Question: what `EXECUTE ... USING` gives when it has fewer or more host variables than the statement has place-holders. No page searched settles it, so both are refused where the statement runs.
+Question: what `EXECUTE ... USING` gives when it has fewer or more host variables than the statement has place-holders. No page searched settles it, so both are refused where the statement runs (`USQ123`).
 
 Local `reference/oracle/` (text from `pdftotext`, HTML grepped):
 
 - Pro\*COBOL guides 8.0.5, 8.1.5, 8.1.6, 9.0, 9.2, 10.1, 10.2, 11.1, 11.2, 12.1, 12.2, 18, 19, 20, 21, 23 and 26: "Every place-holder in the dynamic SQL statement after PREPARE must correspond to a host variable in the USING clause" (10.2, 9-11), not what happens otherwise. None names ORA-01006 or ORA-01008.
+- The same guides on one host variable for several place-holders of a block: "each appearance must correspond to a host variable in the USING clause" and "output (column) values are assigned to output host variables" (10.2, 9-22); an example gives one host table for two parameters IN, `USING :INTTAB, :II, :INTTAB` (6-14; the same in 11.1 to 26). So a place-holder which the block only reads gives no value, and one which it writes gives its own (PST-239, PST-269 to PST-271, PST-276). Nothing on which value the host variable keeps where the block writes two: refused (`USQ125`, PST-262, PST-265, PST-272 to PST-275).
 - Table 8-4 of the same guides: SQLSTATE 07001 "using clause does not match parameter specs", without an error number (10.2, 8-23).
 - Database Error Messages 19: ORA-01008 "not all variables bound" (72-15), ORA-01006 "bind variable does not exist" (72-14), which "may also be caused by a mismatch between a Precompiler program and the related library, SQLLIB". No SQL-02xxx is of the number of host variables.
 - Precompiler guide 1.8: the same rule and the same 07001 without a number.
@@ -1549,7 +1550,69 @@ Local `reference/oracle/` (text from `pdftotext`, HTML grepped):
 
 At the database, `EXECUTE IMMEDIATE` of PL/SQL gives ORA-01008 for a missing bind and ORA-01006 for an extra one, measured ([PL/SQL](plsql.md)). That does not tell what SQLLIB does before it calls the database.
 
-Not searched: the web.
+The web, on 2026-12-29, without a browser, as none starts on the machine of the search:
+
+- Yahoo! JAPAN, four queries in English and Japanese (Pro\*COBOL, `EXECUTE USING`, number of host variables, SQLSTATE 07001, ORA-01006, ORA-01008): only lists of SQLSTATE and the chapters of the guides, nothing on what SQLLIB does.
+- Bing: only general pages on ORA-01008. The tag `oracle-pro-c` of Stack Overflow: nothing on it.
+- DuckDuckGo, Mojeek, Ask TOM and the Oracle forums gave no result to read.
+- One host variable for a place-holder which occurs twice in a block, in English, Japanese and Chinese at Yahoo! JAPAN: only the chapters of the guides and pages on the dynamic SQL of PL/SQL itself.
+
+## Pro\*COBOL: descriptors after an error
+
+Questions: what a descriptor has after a DESCRIBE OUTPUT which ended with SQL-02149; what RETURNING gives into an item which has no `REF DATA`; what `EXECUTE ... USING` does with the host variables of RETURNING. No page searched settles them, so each is refused where the statement runs.
+
+Local `reference/oracle/`:
+
+- Pro\*COBOL Programmer's Guide 10.2, 19 and 26, the chapter of ANSI dynamic SQL: "DML returning clauses require the REF form of SET DESCRIPTOR" (10-14), "The INTO clause implements the RETURNING clause" (10-17), nothing on an item without it, on `USING`, or on the items after an error.
+- Database Error Messages 19, 154-7: SQL-02149, "Increase the MAX number of occurrences when allocating the descriptor" as its action; not what is in it.
+
+GET VALUE above WITH MAX has two pages, and none says which counts, so it is refused where the statement runs (`USQ124`):
+
+- "If item_number is greater than COUNT, the "no data found" condition is returned. item_number must be greater than 0" (Pro\*COBOL Programmer's Guide 10.2, 10-11; the same in 8.1.5, 19 and 26), without a word on WITH MAX.
+- SQL-02147: "The value clause in a dynamic GET or SET statement is less than one or greater than MAX given for descriptor allocation" (Database Error Messages 19, 154-7; the same in 9.2, 12.2 and 21).
+- Pro\*C/C++ Programmer's Guide 19: nothing on it.
+- The web, on 2026-12-29, without a browser, as none starts on the machine of the search: Yahoo! JAPAN, in English and Japanese (SQL-02147, GET DESCRIPTOR, WITH MAX): only the Error Messages and guides of Oracle and pages on other products.
+
+## Pro\*COBOL: what PREPARE does at the database
+
+Question: which errors PREPARE gives, whether it executes a data definition statement, and what EXECUTE after it does. The manuals settle that PREPARE parses and that a data definition statement is executed by it; what the parse finds was measured.
+
+Manuals (`reference/oracle/`):
+
+- Pro\*COBOL Programmer's Guide 10.2: "PREPARE parses the SQL statement" (9-14; also 9-4, C-5, E-55); of data definition statements "executed once the PREPARE is completed" (9-4), the same in 9.0 to 26.
+- Programmer's Guide to the Oracle Precompilers 1.8, chapter 10, and Pro\*COBOL Precompiler Programmer's Guide 8.0.3, chapter 11: "SQL data definition statements such as CREATE are executed when they are PREPAREd".
+- Database Error Messages 19: ORA-01003 (72-14), SQL-02122 (154-3); 10.2, 58-3 for the second.
+- PL/SQL Packages and Types Reference 19, DBMS_SQL: "DDL statements are run on the parse"; its Example 2 has PARSE and then EXECUTE of a `create table`, so the first EXECUTE after the parse does not run it again. A second one: [USQ122](sql.md).
+- A cursor whose statement is prepared again: "re-prepare the SQL statement and re-open the cursor if the SQL statement changes" (10.2, C-6; the same in 19 and 26). What a FETCH or CURRENT OF before that OPEN gives is on no page: searched in chapters 5, 8, 9, 10, 11 and appendix C of 10.2, 19 and 26, and in Database Error Messages 19, where ORA-01002 has "rebinding any placeholders in the SQL statement, then issuing a fetch before reexecuting the statement", but no new PREPARE.
+
+Measured on Oracle Database Free 23.26, by OCI_PARSE_ONLY (ODPI-C) and by DBMS_SQL.PARSE, which tell the same:
+
+| Text | At the parse |
+| --- | --- |
+| Queries and DML with an error | ORA-00900, -904, -911, -913, -942, with the offset |
+| Queries and DML with place-holders or RETURNING | No error; nothing is executed |
+| A block or CALL without place-holders | PLS-00103, PLS-00201, PLS-00306, ORA-00942, for CALL ORA-06576 |
+| A block or CALL with place-holders | Only PLS-00103; unknown names come at EXECUTE |
+| ALTER SESSION, SET ROLE, SET TRANSACTION, LOCK TABLE, EXPLAIN PLAN, SAVEPOINT, COMMIT, ROLLBACK | Nothing is executed |
+| CREATE, COMMENT, GRANT, TRUNCATE, DROP | Executed, or its error (ORA-00955, -942, -1917); EXECUTE after it gives 0 and does nothing, also a second time |
+| CREATE PROCEDURE which does not compile | ORA-24344 by DBMS_SQL, success with a warning by OCI |
+
+## Pro\*COBOL: a cursor or statement at another connection, SQL-02117 and SQL-02122
+
+Question: what OPEN of a cursor which is open at another connection gives with MODE=ANSI, what PREPARE or OPEN gives where the cursor may be closed, and what EXECUTE gives at another connection than its PREPARE. No page settles any of them; SQL-02122 with MODE=ORACLE is settled.
+
+- Database Error Messages 19, 154-3 (the same in 10.2 and 21, and at docs.oracle.com/en/error-help/db/sql-02122/): SQL-02117 is for "an attempt to OPEN a cursor that was already OPENed with MODE={ANSI|ANSI14|ANSI13}", SQL-02122 for "an OPEN or a PREPARE statement using a cursor that is currently open for another database connection". The first names no connection, the second no mode, so both fit an OPEN with MODE=ANSI.
+- Pro\*COBOL Programmer's Guide 10.2, 3-6 (the same in 19 and 26): such an OPEN "is illegal because emp_cursor is still open", with no error and no mode; 14-22, MODE; Table 8-4 (8-24 and 8-27) has a SQLSTATE for each of the two errors. For Methods 2 to 4 AT is only in DECLARE STATEMENT (3-6, 9-21); nothing on an EXECUTE after the host variable of AT has changed. Searched as well: Pro\*C/C++ 19 and 26, Precompilers 1.8, chapter 8, Pro\*COBOL 8.0.3, chapter 9.
+- Whether a cursor is closed by REQUEST BEGIN or REQUEST END: Pro\*COBOL 26, 5.10, tells of the connection and of an uncommitted transaction, which REQUEST END rolls back, not of cursors; the other guides do not have the statements. COMMIT with MODE=ANSI14 is the point USQ080.
+- The web, without a browser, as none starts on the machine of the search: Yahoo! JAPAN in English, Japanese and Chinese gave the message pages of Oracle, guides of other vendors, and one report on Pro\*C (mozi.tistory.com/156): a statement executed without AT, where the program had connected only with AT, ended with SQL-02122, and AT at the EXECUTE corrected it. It is a report on one program, no page of the vendor, so it settles nothing; it does show that an EXECUTE elsewhere is not simply done there.
+
+## Pro\*COBOL: OPEN and FETCH of a cursor whose statement is no query
+
+Question: what OPEN of a cursor for a prepared INSERT, UPDATE, DELETE, DDL or block does, what SQLERRD(3) has then, and what a FETCH gives.
+
+- OPEN executes the statement: Programmer's Guide 10.2, 11-22 ("With non-queries, OPENing the cursor executes the dynamic SQL statement"), 11-25; the same in 26, 11.6.7. Pro\*C/C++ 19, Oracle dynamic SQL method 4: "If the statement is not a query (SELECT), the statement processing is completed after the OPEN".
+- SQLERRD(3) is the rows processed: "the number of rows processed by the most recently executed SQL statement" (8-9), and Sample Programs 10 (11-34) and 12 (10-22) show it after such an OPEN as "NUMBER OF ROWS PROCESSED". "Zeroed after an OPEN statement and incremented after a FETCH statement" (8-9) is of a query, which only a FETCH follows.
+- FETCH: no page found. It "returns a row from the active set" (11-27), which only a query has. Searched: Programmer's Guide 10.2 and 26, chapters 5, 8, 10 and 11; Pro\*C/C++ 19, chapters 14 and 15; Database Error Messages 19: ORA-01002 "fetch out of sequence" is of a cursor which is no longer valid, ORA-24338 of a statement not executed, ORA-24374 of output variables not defined; none names a statement which is no query.
 
 ## Oracle test databases: CONNECT refused under load, ORA-01012 after it (T0582, 2026-12-25)
 
@@ -1946,6 +2009,41 @@ No family of routines gives a value back for the item after `RETURNING` or `GIVI
   - Bing: no hits, or none about DL/I.
   - No answer: Google (CAPTCHA, 429), DuckDuckGo (challenge), the Wayback Machine (offline).
 
+<a id="subscript-of-returning"></a>
+
+## When a subscript of the item after RETURNING of a CALL is evaluated
+
+`CALL "S" USING I GIVING T(I)`, where S changes I: before S runs for Micro Focus, when S has come back for IBM and GnuCOBOL.
+
+- ANSI X3.23-1985, 4.3.8, Uniqueness of Reference, page IV-18: "Unless otherwise specified by the rules for a statement, any subscripting and reference modification are evaluated only once as the first operation of the execution of that statement."
+- ISO drafts, "Item identification" (FCD 2001, 14.7.3; CD 2009 and FCD 2010, 14.6.4): "the identifiers within a statement are evaluated in left to right order as the first operation of the execution of that statement", unless otherwise specified.
+- IBM specifies otherwise for this item:
+  - The general rule is "as the first step in executing that statement", "unless otherwise specified by the rules for a statement": COBOL for OS/390 & VM 2.2 Language Reference, p. 39; Enterprise COBOL 4.2, p. 67, and 6.4, p. 67; COBOL for Linux on x86 1.2, p. 57.
+  - `CALL`, RETURNING phrase: the return value is assigned "using the rules for the SET statement" for an index, pointer or object reference, else "the rules for the MOVE statement are used" (Enterprise COBOL 6.4, p. 323; 4.2, p. 332; COBOL for Linux 1.2, p. 290; also OS/390 & VM 2.2 and 6.5).
+  - `MOVE`: "Any length evaluation, subscripting, or reference-modification associated with a receiving field (identifier-2) is evaluated immediately before the data is moved into that receiving field" (Enterprise COBOL 6.4, p. 401, with the example `MOVE A(B) TO B, C(B)`; VSE/ESA 1.1, p. 273; also OS/390 & VM 2.2, 4.2, 6.5 and Linux 1.2). `SET`: "immediately before that receiving field is acted upon" (6.4, p. 442).
+  - So a number of occurrences which the program changes counts as it is after the `CALL` too. This agrees with the Programming Guide, "Effects of change in ODO object value" (6.4, pp. 78-83): a changed value has an effect on every later reference.
+  - The Programming Guides on `CALL ... RETURNING` (6.4, pp. 571-572; 6.5; 6.2; 4.2, p. 475; OS/390 & VM 2.2; Linux 1.2, p. 479) have only `RETURNING dataname2`, "stored into dataname2": no example has a subscript there.
+- Micro Focus does not repeat the general rule and has no other for `CALL`: "identifier-8 contains the return value" (HRLHLHPDF804). Its page of `MOVE` has the sentence of IBM: "Any subscripting or indexing associated with identifier-2, is evaluated immediately before the data is moved to the respective data item" (HRLHLHPDFA02). It does not decide here, as HRLHLHPDF804 applies the rules of `MOVE` only to `RETURN-CODE` without `GIVING`, and those of `SET` only to `GIVING ADDRESS OF`. It has rules of its own for `READ INTO` (HRLHLHPDFB02), `RETURN INTO` (HRLHLHPDFB05), `INSPECT` (HRLHLHPDF90C), `PERFORM` (HRLHLHPDFB01), `SET` (HRLHLHPDFC03) and `UNSTRING` (HRLHLHPDFC0B). Searched: all pages in `reference/micro-focus/`, English and Japanese, for subscripts and identifiers which are evaluated.
+- GnuCOBOL, cobc 3.2.0, measured with T = 1 2 3, I = 2, S sets I to 3 and RETURN-CODE to 7, `RETURNING T(I)`: 1 2 7.
+- RM/COBOL passes the item as an argument, so it is found before the program runs.
+- The page of ANSI names subscripting and reference modification only. For the address of an item of the `LINKAGE SECTION` which the program changes, none has a rule for Micro Focus where the value comes from the system area. With `RETURNING` in the header of the program the storage of the item is that of the `CALL`: it "is allocated in the activating source unit" (HRLHLHDPF602).
+
+<a id="part-after-returning"></a>
+
+## A part of an item after RETURNING or GIVING of a CALL or INVOKE
+
+`CALL "S" RETURNING T(2:3)`: allowed for Micro Focus and RM/COBOL, not for IBM and GnuCOBOL.
+
+- Micro Focus: reference modification is "allowed anywhere an identifier referencing a data item of the class alphanumeric or national is permitted", unless otherwise specified (HRLHLHCLANU045F005). The rules of `CALL` for identifier-8 exclude a function-identifier and `ANY LENGTH` only, and want the size, type and usage of the value given back (HRLHLHPDF804).
+  - Searched: every page in `reference/micro-focus/`, English and Japanese, for `CALL` with a part after `RETURNING` or `GIVING`, and for a rule on it. There is no example and no prohibition.
+  - Examples for `INVOKE`, in the class library of Personal COBOL 1.1: `base.cbl` line 299, `associtn.cbl` 405 and 412, `behavior.cbl` 657 (`returning lsClassDescription(11:)`), `chararry.cbl` 573 and 1075, `collectn.cbl` 1280 and 1284.
+  - `INVOKE`: identifier-9 is a data item of any section, "no more than 8 bytes in size", and a receiving operand; no rule names reference modification (HRLHLHPDF90D, Enterprise Developer 2.1, English). The size is not checked, as methods of the class library give more: "Check that the buffer lnkString is long enough" (clchar0p).
+- IBM, `INVOKE`: identifier-4 "Must not be reference-modified", Enterprise COBOL 6.4 Language Reference, p. 364; the same in 4.2, 6.5 and COBOL for OS/390 & VM 2.2 (identifier-6).
+- IBM, `CALL`: "identifier-5 must not be reference-modified", Enterprise COBOL 6.4 Language Reference, p. 323; the same in 4.2, p. 333, 6.5, COBOL for OS/390 & VM 2.2 and COBOL for Linux on x86 1.2, p. 291.
+- RM/COBOL 12 Language Reference, p. 283: the item is "functionally the same as any of the USING arguments", which can be elementary items (p. 282).
+- GnuCOBOL, cobc 3.2.0, measured with `-std=default`, `mf`, `ibm` and `rm`: "invalid RETURNING field".
+- ISO drafts (FCD 2001, CD 2009, FCD 2010): the rules for reference modification name no exception for `RETURNING` of `CALL`.
+
 <a id="mf-prototypes"></a>
 ## Micro Focus: call prototypes and program prototypes
 
@@ -2100,6 +2198,30 @@ Not settled. The ids of the graph take each phrase for its own parameter alone (
 - The example of phrases which hold on is a procedure division header (the same page).
 - Searched: all HTML pages of `reference/micro-focus`. The examples with a REFERENCE or OUTPUT parameter in such parentheses beside others, `(x as binary-long, output y as binary-long)` and `(x as binary-long, reference y as binary-long, output z as binary-long)` (GUID-B48C9F31), write the phrase each time. The web was not searched.
 
+## Micro Focus: when INSPECT with TALLYING and REPLACING evaluates its subscripts
+
+Question: in `INSPECT T(I) TALLYING I FOR ALL "A" REPLACING ALL "A" BY "x"`, which element is replaced, that of the old or of the new I?
+
+Not settled. Two sentences of the general rules, both for this form, do not agree when a counter is a subscript of the second part:
+
+- "Subscripts … are evaluated once, at the start of the statement": the old one.
+- The statement is executed "as two successive INSPECT statements", the first with TALLYING and the second with REPLACING: the new one.
+- Searched, and both sentences are in each of them: the page of INSPECT (HRLHLHPDF90C, before that `lrpdf9.htm` and `lhpdf90c.htm`) of Net Express 3.0, 3.1, 4.0, 5.0 and 5.1 WP1, Server Express 1.0 to 5.1, Enterprise Developer 2.1 in English, Visual COBOL 5.0 to 11.0 in Japanese, and 11.0 and 12.0 in English. No example has a counter as a subscript. The web was not searched.
+
+The section "Syntax rules for format 4" of the same page (`CONVERTING`: equal lengths, the size of a figurative constant, no character twice) is in the editions up to 6.0 and in none from 7.0 on.
+
+## UNSTRING without DELIMITED BY into a number which is not DISPLAY
+
+Question: how many characters does `UNSTRING S INTO N` take for `N PIC 9(5) COMP-3`: 3, its bytes, or 5, its digits?
+
+Not settled for Micro Focus.
+
+- "If the DELIMITED BY phrase is not specified, the number of characters examined is equal to the size of the current receiving area", one less with a separate sign (HRLHLHPDFC0B).
+- The same page has two rules for the receiver: "must be described as USAGE IS DISPLAY", and in the box MF "can have any USAGE that defines a numeric data item as long as the data results in a valid MOVE operation". Neither tells the size of such an item.
+- Editions read, with the same sentences: Object COBOL 4.1 and 4.2, COBOL for UNIX 5.0, Mainframe Express 2.5 and 3.0, Net Express 3.0 to 5.1, Server Express 1.0 to 5.1, Reuze 6.0D, Enterprise Developer 2.1 (English), 2.1 to 11.0 (Japanese), Visual COBOL 11.0 and 12.0 (English).
+- Examples: every `UNSTRING` in the manuals and samples of `reference/`. Without `DELIMITED BY` there is one, of ACUCOBOL-GT 9.2.5, into alphanumeric items.
+- Web, through a browser, 6 queries in English, Japanese and Chinese: Yahoo! JAPAN gave the pages of UNSTRING of Micro Focus, IBM, Hitachi and tutorials, none with such an item in its result. Google, Bing and DuckDuckGo showed no results. Stack Overflow, one query: nothing on it.
+
 <a id="rm-cobol-file-formats"></a>
 
 ## RM/COBOL: the format of its data files
@@ -2113,6 +2235,7 @@ Question: the byte layout of RM/COBOL sequential, line sequential, relative and 
 - liant.com (web.archive.org): FAQ datafiles and fileversions, Conversion Guide, guide 7.0 for Windows, rmcobv7.pdf, newsletters of 1996 and 1999 (searched by words): no layout; all rights reserved, cited only. rminfo.pdf and q498_news.pdf could not be fetched.
 - Tek-Tips (web.archive.org, as the live site has a browser check): 791856 and 898701 (Tom Morrison of Liant: 4-byte length before and after a variable record), 1829121 (header, dump); terms not known, cited only. 30395 and 630417 are not archived.
 - comp.lang.cobol: d71wioRLM_w, v9uGyYCMvvA, 8qAhy2lHaUk, 2jFZDjNuo_k: "proprietary" (Liant, 1996); `RMKF` is also of Fujitsu. Cited only.
+- **The mark `RMKF` at offset 6** of an indexed file: the layout of wotsit.org (S. Williamson, May 1996) and the hexadecimal dump in Tek-Tips 1829121 agree. It is used here only to refuse such a file with `IDXFORMAT"21"`. Whether indexed versions 3 and 4 have it is not known, and files of Fujitsu are said to have the same mark.
 - janes.demon.co.uk, rm-decode (1998): GPL-2, source not read and not stored.
 - archive.org, titles only: a user's guide of RM/COBOL-85 5.24 and three books; not opened. bitsavers index: nothing of RM/COBOL.
 - WebSearch, about 19 queries in English and Japanese: the hits above. Yahoo! JAPAN, one query: GUID-54FA2946. Bing through a browser, 8 queries (one Chinese, one Japanese): nothing of use.
@@ -2175,3 +2298,54 @@ Result: IBM tells it, the actual length. Micro Focus does not tell it: its gener
 
 - `umc1742952254256` of Visual COBOL 12.0 has the same general rules as HRLHLHPDF40F: the group can be named wherever a group can, but for the places above, and the length of a receiver is not told.
 - Web, in English, Japanese and Chinese (WebSearch and WebFetch, no browser): the OCCURS pages of other Micro Focus versions, pages of IBM and Software AG (`ALLOCATE` for EntireX), a patch of GnuCOBOL. No Micro Focus example with UNBOUNDED; the sample programs in `reference/` have none either.
+
+## ACUCOBOL-GT: H"nn" after GIVING
+
+`H"nn"` is a nonnumeric literal in ACUCOBOL-GT, so it is not allowed after `GIVING` or `RETURNING`, and strict mode is right to report it. The numeric hexadecimal literal is `H#nn` or `X#nn`, which is allowed there.
+
+- **Nonnumeric:** `X"…"` and `H"…"` are both forms of the nonnumeric literal: BKRFRFSTRCRF2.1.2.2 of extend 10.0 to 10.2, `rEwoTIBBRj5qkF57m8lTeA` of 9.2.5, Reference Manual 8.1.3, 2.1.2.2 (p. 2-6). `H"6E"` is equivalent to `"n"`. The pages of 9.2.5 and 10.2 add: "In ACUCOBOL-GT h"123" is a nonnumeric literal and not numeric literal for all other dialects".
+- **Numeric:** `B#`, `O#`, `X#` and `H#` before the digits (`E5IY7Obfay1N~6yxpxvl8A` of 9.2.5; Reference Manual 8.1.3, 2.1.2.1); `H#FF` is 255.
+- **After GIVING:** "return-value must be a numeric literal or data item" for `EXIT PROGRAM` (BKRFRFPROC00000001S146), `GOBACK` (S147) and `STOP RUN` (S216) of extend 10.2. A literal with a sign or decimals is numeric too.
+- **The example with `VALUE H"0A"`:** `78 NEWLINE VALUE H"0A"` in `DISPLAY MESSAGE BOX` (BKRFRFPROC00000001S138; `FLMgboAJJcvDqXjJ4SxvaQ` of 9.2.5) is a line feed in a text. It fits the nonnumeric form and says nothing on `GIVING`.
+- **Micro Focus differs:** there `H"nn"` is numeric (HRLHLHCLANU014F002).
+- **Searched:** the reference manuals 8.1.3, 9.2.5 and 10.0 to 10.2, the appendices of 8.1.3 and the release notes of 9.0 to 10.2 for hexadecimal literals and for examples of `GIVING` with a literal. No example has a hexadecimal literal there.
+
+## Micro Focus: which forms may follow the name of a class or SELF and `::`
+
+Question: beside `type-specifier::member-name` (GUID-CF8F85BD), which page has a subscript, a reference modifier, a literal or a condition-name (level 88) there?
+
+Searched: every page and sample with `::` in all folders of `reference/micro-focus`, in English and Japanese. The web was not searched.
+
+- Subscript in parentheses, `C::T(2)`: yes. GUID-CF8F85BD (subscript-expression): counted from 1, only for items defined with OCCURS in the COBOL program, not for the elements of an array which a member access gives. A table of level 02 to 49 in a STATIC group is defined with OCCURS and gives no array object. Samples of the form with a group: `n1::array1(1)` (SxqxYvQ3NfNo9YB4zwNvCw of Visual COBOL 10.0), `grp1::x1(1,1)` (MINrWe_o30Xc_kMAiR6GUg).
+- Reference modifier in parentheses, `C::S(2:3)`: no. After `::` it is shown for a group and a pointer (`n1::array1(2)(2:5)`, `p1::buff1(3:2)`, SxqxYvQ3NfNo9YB4zwNvCw); after a member GUID-CF8F85BD has only `[offset:length]`, counted from 0. Refused.
+- Literal: `self::"gpa"` (GUID-C5989ABA). After the name of a class a literal is only shown for a method (HRLHLHCLANU045F009), and after an object reference for a property (8m4wJvsnzx4lF9Lvirx8zg of Visual COBOL 11.0). `C::"N"` for an item is refused, `SELF::"N"` runs.
+- Condition-name: only with the name of its item, `ACCOUNT-STATUS::ACCOUNT-ACTIVE` (rlRppUBKNCDXgMM6GkykxA of Visual COBOL 11.0, OwYk6qVkCsqGtjdp2nZbLA of 12.0). After a class or SELF refused.
+
+<a id="gnucobol-library-routines"></a>
+
+## GnuCOBOL: which program a CALL of a library routine finds
+
+cobc takes its own routine whenever the name is on `cobc --list-system`, in capitals. Measured with cobc 3.2.0, `-x`, with `-std=mf` where no other is named; the program shows `start`, calls with an item `abc`, shows `E` in ON EXCEPTION, then the item and `end`.
+
+| CALL | Shown |
+| --- | --- |
+| `"CBL_TOUPPER"`, literal or in an item, with or without ON EXCEPTION | start, ABC end |
+| the same, with a program CBL_TOUPPER which moves `usr`: in the same executable, contained, or as a module in COB_LIBRARY_PATH | start, ABC end |
+| `"CBL_TOUPPER"`, literal and in an item, with a program of that name in the same source, with `-std=default`, `mf`, `ibm` and `cobol2014` | ABC: its own routine each time |
+| the same with an ENTRY of that name in a program called before, with `-std=default`, `mf` and `ibm` (`cobol2014` has no ENTRY) | ABC: its own routine each time |
+| `"cbl_toupper"`, literal or in an item | start, E, abc end |
+| `"CBL_ALLOC_MEM"` and `X"A7"`, not on the list | start, E, abc end |
+| `"C$TOUPPER"`, with `-std=default` | start, ABC end |
+| CALL of a pointer after SET pointer TO ENTRY `"CBL_TOUPPER"` | start, ABC end |
+| CANCEL `"CBL_TOUPPER"` | start, abc end |
+
+<a id="mf-library-name-clash"></a>
+
+## Micro Focus: a program of the user with the name of a library routine
+
+No page found tells which of the two a CALL takes. That names have to be in capitals is in chapters prcblr and fhdire of Server Express 2.0 and prcblr of Object COBOL 4.1.
+
+Searched, local only:
+
+- the pages of CALL and CANCEL and of FOLD-CALL-NAME (HRLHLHPDF804, HRLHLHPDF805, HRCDRHCDIR3F of Visual COBOL 11.0);
+- chapters prcall, prwrit and prprep of Server Express 4.0 SP2, and the chapters on library routines of Server Express 2.0 and Object COBOL 4.1, for the order of the search, precedence and equal names.

@@ -928,11 +928,12 @@ impl RenameNames {
         false
     }
 
-    fn renamed(&self, word: &str) -> String {
+    /// What is put before and after a name.
+    fn put_around(&self) -> (String, String) {
         match &self.how {
-            Renaming::Prefixing { prefix, suffix } => format!("{prefix}{word}{suffix}"),
-            Renaming::Joining { word: joined, is_prefix: true, .. } => format!("{joined}-{word}"),
-            Renaming::Joining { word: joined, is_prefix: false, .. } => format!("{word}-{joined}"),
+            Renaming::Prefixing { prefix, suffix } => (prefix.clone(), suffix.clone()),
+            Renaming::Joining { word, is_prefix: true, .. } => (format!("{word}-"), String::new()),
+            Renaming::Joining { word, is_prefix: false, .. } => (String::new(), format!("-{word}")),
         }
     }
 }
@@ -952,10 +953,10 @@ impl ReplacingPhrase for RenameNames {
             new_tokens.extend(seen.into_iter().map(Data::Token));
             return true;
         }
-        let (first, last) = (&word[0], &word[word.len() - 1]);
-        let renamed = Token::new(self.renamed(&text), first.start().clone(), last.end().clone(), &joined_tags(&word));
+        let (before_it, after_it) = self.put_around();
+        let renamed = tokens::put_around(&tokens::join(&word, &joined_tags(&word)), &before_it, &after_it);
         new_tokens.extend(seen[..before].iter().cloned().map(Data::Token));
-        new_tokens.push_back(Data::Token(renamed.as_replacing(first.replaced())));
+        new_tokens.push_back(Data::Token(renamed.as_replacing(word[0].replaced())));
         // What is in the word and no program text, as the indicator area of a continued line.
         new_tokens.extend(seen[before..].iter().filter(|t| !is_program_text(t)).cloned().map(Data::Token));
         true

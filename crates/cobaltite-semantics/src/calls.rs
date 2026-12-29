@@ -10,6 +10,7 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use cobaltite_core::trees::Tree;
+use cobaltite_rules::libraries::{self, Library};
 
 use crate::flow::{StepId, StepKind};
 use crate::picture::Category;
@@ -67,6 +68,19 @@ pub struct Call<P = Rc<Tree>> {
     /// ("The current channel", dfhp3_ch_curif; ASSIGN, dfhp4_assign).
     pub passes_current: bool,
     pub(crate) step: StepId,
+    /// Whether [`link`] tells that it is of a routine of the library which Cobaltite does not have.
+    pub tells_library: bool,
+    /// [MF] What is wrong with it, by the ID of the rule, if it is of a routine which Cobaltite executes
+    /// ([`libraries::executed`]), as far as the text tells it.
+    pub misused: Vec<Misused>,
+}
+
+/// What [`link`] tells of a CALL of a routine which is executed, if no program has the name.
+#[derive(Clone, Debug)]
+pub struct Misused {
+    pub id: &'static str,
+    pub certainty: Certainty,
+    pub text: String,
 }
 
 /// Data which a program leaves for another one: in a container of the channel
@@ -165,6 +179,8 @@ pub struct Effect {
     pub writes: Depends,
     /// It uses the value which it has at the start.
     pub needs: Depends,
+    /// It may use the value which it has at the start, if only to change it: on some path nothing gives all of it another before.
+    pub takes: Depends,
     /// Statements use that many bytes of it; it can be more.
     pub extent: u64,
     /// The same for the arguments it, or a part of it, is passed on as; with
@@ -178,6 +194,7 @@ pub struct Effect {
 /// What other programs, or those they call, do with an argument.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Done {
+    /// They may use the value which it has at the call, if only to change it.
     pub reads: bool,
     pub writes: bool,
 }
@@ -257,6 +274,8 @@ pub struct Pending<P = Rc<Tree>> {
 pub struct Unit<P = Rc<Tree>> {
     /// The index, in the same file, of the program which contains it.
     pub parent: Option<usize>,
+    /// The library of run-time routines of its dialect.
+    pub library: Option<Library>,
     pub is_common: bool,
     /// Nothing is missing or was not understood, so it does nothing else with
     /// its parameters.
@@ -301,6 +320,8 @@ impl Unit {
             channel: c.channel.clone(),
             passes_current: c.passes_current,
             step: c.step,
+            tells_library: c.tells_library,
+            misused: c.misused.clone(),
         };
         let pending = |r: &Pending| Pending {
             place: place(&r.place),
@@ -316,6 +337,7 @@ impl Unit {
         };
         Unit {
             parent: self.parent,
+            library: self.library,
             is_common: self.is_common,
             is_complete: self.is_complete,
             entries: self.entries.clone(),
@@ -368,7 +390,7 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
         let literal = name.child_named("alphanumericLiteral").filter(|_| !name.has_child("concatenatedLiteral"));
         // [MF] CALL of a program prototype alone calls the program which that names (HRLHLHPDF804).
         let by_prototype = || p.prototyped.get(&(Rc::as_ptr(&call) as usize)).and_then(|x| x.program.clone());
-        let to = literal.and_then(|l| unquoted(&text_of(&l))).or_else(by_prototype).into_iter().collect();
+        let to: Vec<String> = literal.and_then(|l| name_in(p, &text_of(&l))).or_else(by_prototype).into_iter().collect();
         let arguments = match call.child_named("using") {
             None => Some(Vec::new()),
             Some(u) if u.has_child("copyStatement") || has_skipped(&u) => None,
@@ -377,9 +399,73 @@ pub(crate) fn find(model: &Model, id: ProgramId, options: &Options) -> Vec<Call>
         let returned = returned(p, &targets, &call);
         let has_returning = p.settings.passes_returning && call.has_child("giving");
         let shared = shared(model, &targets, arguments.as_deref().unwrap_or_default(), returned.as_ref());
-        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, returned, has_returning, shared, returning_is_first: crate::prototypes::returning_is_first(model, id, &call), step });
+        let misused = misused(model, p, &targets, &to, arguments.as_deref(), &call);
+        out.push(Call { by_cics: false, is_transaction: false, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&name), place: name, arguments, returned, has_returning, shared, returning_is_first: crate::prototypes::returning_is_first(model, id, &call), tells_library: true, misused, step });
     }
     out
+}
+
+/// What is wrong with the arguments of a CALL of a routine of the library which is executed (design/mf-library-text-logic.md).
+fn misused(model: &Model, p: &Program, targets: &HashMap<*const Tree, Target>, to: &[String], arguments: Option<&[Argument]>, call: &Rc<Tree>) -> Vec<Misused> {
+    let (Some(e), Some(arguments)) = (to.first().and_then(|name| libraries::executed(p.library(), name)), arguments) else { return Vec::new() };
+    let name = libraries::shown(e.routine.name);
+    let certain = |id, text: String| vec![Misused { id, certainty: Certainty::Sure, text: format!("{text}; it is refused") }];
+    if e.does.is_text() && p.settings.rules.storage.ebcdic == Some(true) {
+        return certain(ids::CALLS_ROUTINE, format!("CALL {name} with CHARSET\"EBCDIC\", with which this routine is not supported (HRCLRHCALL13)"));
+    }
+    let address = p.settings.rules.storage.address;
+    // An item, and whether it is taken as text: a group, characters, or a part of any item.
+    let item = |node: &Rc<Tree>| match named(targets, node)?.1 {
+        Target { program, definition: Definition::Item(i), .. } => Some(&model.programs[program].items[i]),
+        _ => None,
+    };
+    let is_text = |node: &Rc<Tree>, i: &DataItem| first_below(node, "referenceModifier").is_some() || i.is_group() || number(i).is_none() && i.usage == Usage::Display;
+    let given = |a: &Argument| {
+        // A literal or LENGTH OF is as long as it has to be, but for SIZE.
+        let is_length = match (a.is_number, &a.number, a.size) {
+            // Characters, as 'abcd'.
+            (false, None, _) if a.place.child_named("literal").is_some_and(|l| first_below(&l, "alphanumericLiteral").is_some()) => Some(false),
+            (false, Some(n), Some(size)) => Some(n.form == Form::Binary && n.scale == 0 && libraries::is_length(size, address)),
+            _ => a.place.child_named("identifier").and_then(|n| match item(&n)? {
+                i if is_text(&n, i) => Some(false),
+                // X(4) COMP-5 has no number of digits.
+                i if matches!(i.usage, Usage::Binary | Usage::NativeBinary | Usage::CompX) => a.size.map(|size| libraries::is_length(size, address)),
+                _ => None,
+            }),
+        };
+        let passed = match a.passing {
+            _ if a.is_omitted => libraries::Passed::Omitted,
+            Passing::Value => libraries::Passed::Value,
+            _ => libraries::Passed::Reference,
+        };
+        libraries::Given { passed, size: a.size, is_length }
+    };
+    let given: Vec<_> = arguments.iter().map(given).collect();
+    if let Some((fault, text)) = e.fault(&given) {
+        use libraries::Fault;
+        let id = match fault {
+            Fault::TooFew | Fault::Omitted => ids::CALLS_MISSING,
+            Fault::TooMany => ids::CALLS_ROUTINE,
+            Fault::Passing => ids::CALLS_PASSING,
+            Fault::Length => ids::CALLS_NUMBERS,
+            Fault::Size => ids::CALLS_SIZE,
+        };
+        return certain(id, text);
+    }
+    // The status is an integer (HRCLRHCALL18).
+    let status = call.child_named("giving").filter(|_| p.settings.passes_returning).and_then(|g| g.child_named("identifier"));
+    if let Some((node, i)) = status.and_then(|n| item(&n).map(|i| (n, i))) {
+        if is_text(&node, i) || number(i).is_some_and(|n| n.form == Form::Float) {
+            return certain(ids::CALLS_ROUTINE, format!("{} after RETURNING of CALL {name}, which is no fixed-point number: the status is one (HRCLRHCALL18)", text_of(&node)));
+        }
+    }
+    // BY CONTENT passes a copy (HRLHLHPDF804).
+    let lost = e.parameters.iter().zip(arguments).filter(|(q, a)| matches!(q.usage, libraries::Usage::Changed | libraries::Usage::Written) && a.name.is_none());
+    lost.map(|(q, a)| {
+        let text = format!("CALL {} changes only a copy of {}, which is passed for {}: what it gives is lost", libraries::shown(e.routine.name), a.text, q.name);
+        Misused { id: crate::remarks::ARGUMENTS, certainty: Certainty::Remark, text }
+    })
+    .collect()
 }
 
 /// What the names in a program are.
@@ -423,7 +509,7 @@ fn command(model: &Model, targets: &HashMap<*const Tree, Target>, exec: &Rc<Tree
     let name = unquoted(&text_of(&place));
     let to = if is_transaction { name.and_then(|n| all.transactions.get(&n).cloned()) } else { name };
     let to = to.into_iter().collect();
-    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, returned: None, has_returning: false, shared: Vec::new(), returning_is_first: Some(false), step })
+    Some(Call { by_cics: true, is_transaction, parcels: Vec::new(), channel: None, passes_current: false, to, unknown: None, candidates: Vec::new(), text: text_of(&place), place, arguments, returned: None, has_returning: false, shared: Vec::new(), returning_is_first: Some(false), tells_library: false, misused: Vec::new(), step })
 }
 
 fn commarea(model: &Model, targets: &HashMap<*const Tree, Target>, area: &Rc<Tree>, passing: Passing) -> Argument {
@@ -1018,10 +1104,14 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
         // Something is there which was not understood.
         if out.is_empty() { None } else { Some(out) }
     });
+    // The translator of CICS gives a program without USING the header USING DFHEIBLK DFHCOMMAREA (CICS TS 5.3
+    // Application Programming Guide SC34-7401-00, pp. 34, 89), and these are not declared in the source.
+    let by_translator = p.parent.is_none() && p.settings.cics_linkage && parameters.as_ref().is_some_and(Vec::is_empty) && cics::is_used(&p.node);
     let has_returning = result.is_some();
     if let Some(step) = start {
         let name = unquoted(&p.name).unwrap_or_else(|| p.name.clone());
         let by_cics = p.parent.is_none().then(|| commarea_parameter(p, parameters.as_deref()));
+        let parameters = parameters.filter(|_| !by_translator);
         out.push(Header { name: name.clone(), by_cics: false, step, parameters, returned: result, returns_unknown, is_unsettled: false });
         if let Some(parameters) = by_cics {
             out.push(Header { name, by_cics: true, step, parameters, returned: None, returns_unknown: false, is_unsettled: false });
@@ -1029,7 +1119,9 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
     }
     for (step, entry) in entries {
         let Some(entry) = entry else { continue };
-        let Some(name) = entry.child_named("literal").and_then(|l| unquoted(&text_of(&l))) else { continue };
+        // The null of Z"SUB" stays in the name of an entry point, so that no CALL finds it: it is not told.
+        let text = entry.child_named("literal").map(|l| text_of(&l)).filter(|t| !t.trim().starts_with(['Z', 'z']));
+        let Some(name) = text.and_then(|t| name_in(p, &t)) else { continue };
         let names = entry.children_named("dataName");
         let is_known = !says(&entry, "ANY") && !says(&entry, "REPEATED") && !has_skipped(&entry);
         let has_result = says(&entry, "GIVING") || says(&entry, "RETURNING");
@@ -1094,7 +1186,52 @@ fn commarea_parameter(p: &Program, using: Option<&[Declared]>) -> Option<Vec<Dec
 
 /// Whether one of these words is in a program, or in one which it contains.
 fn mentions(node: &Rc<Tree>, words: &[&str]) -> bool {
-    node.tokens().iter().any(|t| counts(t) && words.iter().any(|w| t.text().eq_ignore_ascii_case(w)))
+    let is_one = |text: &str| words.iter().any(|w| text.eq_ignore_ascii_case(w));
+    node.children().iter().any(|c| match c.token() {
+        Some(t) => counts(t) && is_one(t.text()),
+        // A name is several tokens where a digit follows a letter: EIBCALEN2 does not have the word EIBCALEN.
+        None if c.is_node_named("cobolWord") => is_one(&text_of(c)),
+        None => mentions(c, words),
+    })
+}
+
+/// The bytes of a hexadecimal literal with an even number of digits, `X"43424C5F"`.
+fn hexadecimal(text: &str) -> Option<Vec<u8>> {
+    let digits = text_in(text.trim().strip_prefix(['X', 'x'])?)?;
+    crate::syntax::hexadecimal_bytes(&digits, crate::syntax::OddDigits::Refused)
+}
+
+/// The name which the literal of a CALL gives, upper case: without the spaces and NULs around it, as the run takes it, so
+/// that `Z"SUB"` is SUB, but `C"SUB\n"` is not. For one byte from X"80" on it is the literal itself, `X"91"`, the number
+/// of a routine of the library. `None` where it is not known.
+fn name_in(p: &Program, literal: &str) -> Option<String> {
+    if let Some(name) = unquoted(literal) {
+        return Some(name);
+    }
+    if let Some([n @ 0x80..=0xFF]) = hexadecimal(literal).as_deref().filter(|_| p.library().is_some()) {
+        return Some(format!("X\"{n:02X}\""));
+    }
+    characters_in(p, literal).map(|t| t.trim_matches([' ', '\0']).to_uppercase()).filter(|t| !t.is_empty())
+}
+
+/// The characters of an alphanumeric literal, also of one with a prefix: `Z"SUB"` with its null (HRLHLHCLANU014F001),
+/// the control literal `C"SUB"` (8kfo6_Dgq24rHRNIhKKfRg) and `X"535542"`. `None` where they are not known: for a literal
+/// which is refused, and for hexadecimal digits which are no ASCII, or of a program whose characters are EBCDIC.
+pub(crate) fn characters_in(p: &Program, literal: &str) -> Option<String> {
+    let literal = literal.trim();
+    let quoted = literal.get(1..).unwrap_or_default().trim_start();
+    match literal.chars().next()? {
+        '"' | '\'' => text_in(literal),
+        'Z' | 'z' => text_in(quoted).filter(|t| !t.is_empty()).map(|t| t + "\0"),
+        'C' | 'c' => {
+            let text = crate::syntax::control_literal(quoted).ok()?;
+            crate::syntax::control_literal_refused(literal, &text, &p.settings.rules).is_none().then_some(text)
+        }
+        'X' | 'x' if p.library().is_some() && p.settings.rules.storage.ebcdic != Some(true) => {
+            String::from_utf8(hexadecimal(literal)?).ok().filter(|t| t.is_ascii())
+        }
+        _ => None,
+    }
 }
 
 /// The text of a literal, as the name of a program. A national or DBCS literal has `N` or `G`
@@ -1128,7 +1265,7 @@ pub(crate) type Found = Result<(Vec<String>, Option<String>), String>;
 pub(crate) fn names_in_items(model: &Model, id: ProgramId, options: &Options) -> Vec<Found> {
     let p = &model.programs[id];
     let targets = resolved(p);
-    let name = |text: String| text.trim().to_uppercase();
+    let name = |text: String| text.trim_matches([' ', '\0']).to_uppercase();
     let of = |call: &Call| -> Found {
         let unnamed = || format!("{} is not the name of an item", call.text);
         let target = if call.by_cics {
@@ -1167,6 +1304,16 @@ pub(crate) fn names_in_items(model: &Model, id: ProgramId, options: &Options) ->
     p.calls.iter().map(|c| if c.to.is_empty() { of(c) } else { Ok((c.to.clone(), None)) }).collect()
 }
 
+/// The name in the literal of a CALL as it is written, upper and lower case: also of `Z"..."` and `C"..."`.
+pub(crate) fn written_name(literal: &str) -> Option<String> {
+    let literal = literal.trim();
+    let text = match literal.strip_prefix(['C', 'c']) {
+        Some(quoted) => crate::syntax::control_literal(quoted.trim_start()).ok(),
+        None => text_in(literal.strip_prefix(['Z', 'z']).unwrap_or(literal).trim_start()),
+    };
+    text.map(|t| t.trim_matches([' ', '\0']).to_string())
+}
+
 /// What is in a literal, as it is written.
 pub(crate) fn text_in(literal: &str) -> Option<String> {
     let quote = literal.chars().next().filter(|c| matches!(c, '"' | '\''))?;
@@ -1189,7 +1336,7 @@ fn values(programs: &[Program], id: ProgramId, of: Target) -> Found {
     match of.definition {
         Definition::Constant(c) => {
             let constant = &owner.constants[c];
-            names_of(text_in(&constant.value).map(|t| (vec![t], None)).ok_or_else(|| format!("{} is not a constant with an alphanumeric literal", constant.name)))
+            names_of(characters_in(owner, &constant.value).map(|t| (vec![t], None)).ok_or_else(|| format!("{} is not a constant with an alphanumeric literal", constant.name)))
         }
         Definition::Item(i) if of.program != id => Err(format!("{} is in a program around this one", owner.items[i].name.as_deref().unwrap_or("FILLER"))),
         Definition::Item(_) if !p.flow.complete || !p.gaps.is_empty() => Err("the flow of the program is not known in full".to_string()),
@@ -1202,10 +1349,10 @@ fn values(programs: &[Program], id: ProgramId, of: Target) -> Found {
 /// this many; with more, none is told.
 const MOST: usize = 64;
 
-/// The names which values give: without trailing spaces, none empty.
+/// The names which values give: without trailing spaces and NULs, none empty.
 fn names_of(found: Found) -> Found {
     let (values, why) = found?;
-    let mut names: Vec<String> = values.iter().map(|v| v.trim_end().to_string()).filter(|v| !v.is_empty()).collect();
+    let mut names: Vec<String> = values.iter().map(|v| v.trim_end_matches([' ', '\0']).to_string()).filter(|v| !v.is_empty()).collect();
     names.sort();
     names.dedup();
     Ok((names, why))
@@ -1354,7 +1501,7 @@ fn leaf_values(p: &Program, targets: &HashMap<*const Tree, Target>, leaf: ItemId
         let whole = match upper.as_str() {
             "SPACE" | "SPACES" => " ".repeat(at_size),
             "ZERO" | "ZEROS" | "ZEROES" if at == leaf && kind == Kind::Digits => return Some("0".repeat(size)),
-            _ => match text_in(text.trim()) {
+            _ => match characters_in(p, text) {
                 Some(t) if t.is_ascii() => t,
                 // A number, into an integer item.
                 _ if at == leaf && kind == Kind::Digits && !upper.is_empty() && upper.bytes().all(|b| b.is_ascii_digit()) => return fit(&upper),
@@ -1402,7 +1549,7 @@ fn leaf_values(p: &Program, targets: &HashMap<*const Tree, Target>, leaf: ItemId
                         None => item_values(p, targets, i, seen),
                     },
                     Some((_, Target { definition: Definition::Constant(c), .. })) => {
-                        text_in(&p.constants[c].value).map(|t| (vec![t], None)).ok_or_else(|| format!("{what} is not a constant with an alphanumeric literal"))
+                        characters_in(p, &p.constants[c].value).map(|t| (vec![t], None)).ok_or_else(|| format!("{what} is not a constant with an alphanumeric literal"))
                     }
                     _ => Err(format!("{what} is not an item of this program")),
                 };
@@ -1505,6 +1652,7 @@ pub fn summarize(model: &Model) -> Vec<Unit> {
         let identification = p.node.child_named("programDefinition").and_then(|d| first_below(&d, "programIdParagraph"));
         Unit {
             parent: p.parent,
+            library: p.library(),
             is_common: identification.is_some_and(|i| says(&i, "COMMON")),
             is_complete: p.flow.complete && p.gaps.is_empty(),
             entries: p.entries.clone(),
@@ -1565,6 +1713,8 @@ struct Does {
     needs: bool,
     /// It needs it also if other places of the call have the same storage: none of them is given a value. Not in [`Settled`].
     is_needed: bool,
+    /// See [`Effect::takes`].
+    takes: bool,
     /// See [`Effect::extent`].
     extent: u64,
     /// See [`Effect::is_guess`].
@@ -1660,11 +1810,21 @@ pub fn passed(model: &Model, others: &Settled) -> Vec<Vec<Passed>> {
         let arguments = files[0][u].calls[c].arguments.iter().flatten().enumerate();
         let done = |a: usize| {
             let d = l.effect(0, u, (c, a));
-            (!d.is_guess).then_some(Done { reads: d.reads || d.needs, writes: d.writes })
+            (!d.is_guess).then_some(Done { reads: d.takes, writes: d.writes })
         };
         Passed { arguments: arguments.map(|(a, _)| done(a)).collect(), returned: done(RETURNED) }
     };
     files[0].iter().enumerate().map(|(u, unit)| (0..unit.calls.len()).map(|c| of(u, c)).collect()).collect()
+}
+
+/// [MF] What a routine of the library which is executed does with an argument, or with the item after RETURNING
+/// ([`RETURNED`]), by its page, if the CALL goes to it as far as the file of the program tells. `None` for any other call.
+pub fn of_executed_routine(model: &Model, program: ProgramId, (c, a): ArgumentId) -> Option<Done> {
+    let p = model.programs.get(program)?;
+    libraries::executed(p.library(), p.calls.get(c)?.to.first()?)?;
+    let files = [summarize(model)];
+    let l = Linker::names(&files);
+    l.of_routine(0, program, &files[0][program].calls[c], a).map(|d| Done { reads: d.reads, writes: d.writes })
 }
 
 /// [MF] Whether it is known what a CALL and the program which it calls do with their items after RETURNING, if there are any. Not
@@ -1710,13 +1870,14 @@ impl<'a, P: Clone> Linker<'a, P> {
                 reads: so(does.reads),
                 writes: so(does.writes),
                 needs: so(does.needs),
+                takes: so(does.takes),
                 extent: does.extent,
                 extent_on: Vec::new(),
                 is_guess: does.is_guess,
             };
         }
         let unit = self.unit(id);
-        Unit { parent: None, is_common: unit.is_common, is_complete: unit.is_complete, entries: vec![entry], calls: Vec::new(), pending: Vec::new() }
+        Unit { parent: None, library: unit.library, is_common: unit.is_common, is_complete: unit.is_complete, entries: vec![entry], calls: Vec::new(), pending: Vec::new() }
     }
 
     fn unit(&self, (f, u, _): EntryId) -> &'a Unit<P> {
@@ -1761,10 +1922,10 @@ impl<'a, P: Clone> Linker<'a, P> {
 
     /// What is done with an argument by the programs it is passed to.
     fn effect(&self, f: usize, u: usize, (c, a): ArgumentId) -> Does {
-        const UNKNOWN: Does = Does { reads: true, writes: true, needs: false, is_needed: false, extent: 0, is_guess: true };
+        const UNKNOWN: Does = Does { reads: true, writes: true, needs: false, is_needed: false, takes: true, extent: 0, is_guess: true };
         let call = &self.files[f][u].calls[c];
-        let Some(targets) = self.targets(f, u, call) else { return UNKNOWN };
-        let mut out = Does { reads: false, writes: false, needs: true, is_needed: true, extent: u64::MAX, is_guess: false };
+        let Some(targets) = self.targets(f, u, call) else { return self.of_routine(f, u, call, a).unwrap_or(UNKNOWN) };
+        let mut out = Does { reads: false, writes: false, needs: true, is_needed: true, takes: false, extent: u64::MAX, is_guess: false };
         for t in targets {
             let entry = self.entry(t);
             let of = |a: usize| match &entry.parameters {
@@ -1781,17 +1942,40 @@ impl<'a, P: Clone> Linker<'a, P> {
             let mut does = of(a);
             // The parameters of one storage are one: the value which it needs can be that which it gives another of them.
             let others = call.shared.iter().filter_map(|&(x, y)| if x == a { Some(y) } else { Some(x).filter(|_| y == a) });
-            does.is_needed &= !others.into_iter().any(|o| of(o).writes);
+            // What comes from the system area is there only when the program has ended.
+            let is_after = |o: usize| o == RETURNED && entry.returned.is_none() && !entry.returns_unknown;
+            does.is_needed &= !others.into_iter().any(|o| of(o).writes && !is_after(o));
             out = Does {
                 reads: out.reads | does.reads,
                 writes: out.writes | does.writes,
                 needs: out.needs & does.needs,
                 is_needed: out.is_needed & does.is_needed,
+                takes: out.takes | does.takes,
                 extent: out.extent.min(does.extent),
                 is_guess: out.is_guess | does.is_guess,
             };
         }
         out
+    }
+
+    /// [MF] The same for a CALL which only goes to a routine of the library which is executed: its page tells it. `None` for
+    /// any other one, and for one which is refused.
+    fn of_routine(&self, f: usize, u: usize, call: &Call<P>, a: usize) -> Option<Does> {
+        let [name] = &call.to[..] else { return None };
+        let is_given = self.find(f, u, call.by_cics, name).is_some() || self.public.contains_key(&(call.by_cics, name.as_str()));
+        let is_refused = call.returning_is_first != Some(false) || call.misused.iter().any(|m| m.certainty == Certainty::Sure);
+        if call.by_cics || is_given || is_refused {
+            return None;
+        }
+        let e = libraries::executed(self.files[f][u].library, name)?;
+        // The status (HRCLRHCALL18).
+        if a == RETURNED {
+            return Some(Does { writes: true, ..Default::default() });
+        }
+        let usage = e.parameters.get(a)?.usage;
+        let reads = usage != libraries::Usage::Written;
+        let writes = matches!(usage, libraries::Usage::Changed | libraries::Usage::Written);
+        Some(Does { reads, writes, needs: reads, is_needed: reads, takes: reads, extent: e.parameters[a].bytes.unwrap_or(0), is_guess: false })
     }
 
     /// What each program does with its parameters, also through others.
@@ -1815,6 +1999,7 @@ impl<'a, P: Clone> Linker<'a, P> {
                                 writes: is(&p.effect.writes, |d| d.writes),
                                 needs: is(&p.effect.needs, |d| d.needs),
                                 is_needed: is(&p.effect.needs, |d| d.is_needed),
+                                takes: is(&p.effect.takes, |d| d.takes),
                                 extent: passed_on.chain([p.effect.extent]).max().unwrap_or(0),
                                 is_guess: p.effect.is_guess || unknown(&p.effect.reads) || unknown(&p.effect.writes),
                             };
@@ -1834,6 +2019,7 @@ impl<'a, P: Clone> Linker<'a, P> {
         let unit = &self.files[f][u];
         let mut out = Vec::new();
         for call in &unit.calls {
+            out.extend(self.of_library(f, u, call));
             for name in &call.to {
                 match self.find(f, u, call.by_cics, name) {
                     Some(t) if call.by_cics => {
@@ -1864,6 +2050,30 @@ impl<'a, P: Clone> Linker<'a, P> {
             out.push(Finding { id: r.rule, place: r.place.clone(), certainty: Certainty::Remark, text: r.text.clone() });
         }
         out
+    }
+
+    /// What there is to say of a CALL of routines of the library which Cobaltite does not have: those it goes to, or can go
+    /// to, as far as no program of the files has the name. And what is wrong with one of a routine which it executes.
+    fn of_library(&self, f: usize, u: usize, call: &Call<P>) -> Vec<Finding<P>> {
+        if call.by_cics {
+            return Vec::new();
+        }
+        let library = self.files[f][u].library;
+        let names = if call.to.is_empty() { &call.candidates } else { &call.to };
+        // The case of a literal is as it is written; that of a name in an item is not known here.
+        let written = written_name(&call.text);
+        let told = names.iter().filter_map(|name| {
+            let name = written.as_ref().filter(|w| w.eq_ignore_ascii_case(name)).unwrap_or(name);
+            let is_given = self.find(f, u, false, &name.to_uppercase()).is_some();
+            if !call.tells_library || is_given && !libraries::is_before_programs(library, name) || !call.to.is_empty() && libraries::has_functions(name) {
+                return None;
+            }
+            let text = libraries::warned(library, name, "CALL", is_given)?;
+            Some(Finding { id: crate::remarks::LIBRARY_ROUTINE, place: call.place.clone(), certainty: Certainty::Remark, text })
+        });
+        let is_given = call.to.iter().any(|name| self.find(f, u, false, name).is_some());
+        let misused = call.misused.iter().filter(|_| !is_given);
+        told.chain(misused.map(|m| Finding { id: m.id, place: call.place.clone(), certainty: m.certainty, text: m.text.clone() })).collect()
     }
 
     /// Whether the arguments of a call fit the parameters.

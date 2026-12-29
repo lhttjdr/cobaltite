@@ -325,7 +325,7 @@ impl<'a> Machine<'a> {
         }
         let entry = self.enter_method(method, receiver, invoke, parameters, Vec::new(), false)?;
         self.current.returning = Some(answer);
-        self.current.again = Some(invoke);
+        self.current.again = Some(self.block);
         Ok(entry)
     }
 }

@@ -1,0 +1,39 @@
+---
+id: T0997
+title: Micro Focus - CASE is the default on UNIX
+short: MF：UNIX 上程序名区分大小写
+state: planned
+priority: high
+size: S
+estimate_h: 3
+owner: runtime-engineer
+worktree:
+branch:
+depends: [T0967, T0987]
+claims: [rules of CASE and FOLD-CALL-NAME, names of programs]
+progress: 0
+batch: 295
+---
+
+## Brief
+
+HRCDRHCDIR1R says that CASE is the default on UNIX; Server Express 4.0 SP2 has NOCASE, and HRCDRHCDIR3F speaks of upper-case names. Research by version and platform: the default, what CASE does to PROGRAM-ID, CALL literal, ENTRY and CANCEL, and how FOLD-CALL-NAME goes with it. Then implement for platform = unix with the versions whose page says it. Affected: CALL "s" no longer finds S (calls-128); the guide says who, old, new and what to set.
+
+## Log
+- 07:04 research done, commit 45f639019 in t0997-mf-research (worktree koopa-rs-t0997-mf-research). Not implemented.
+
+## Time
+- 2026-12-29 06:56 → 07:04 manual-researcher (research, worktree koopa-rs-t0997-mf-research)
+
+## Result
+
+Research (docs/evidence/micro-focus.md#mf-case-default):
+- Default CASE on UNIX: ED 2.1 and VC 2.3 U2 on (HRCDRHCDIR1R; 12.0 ZI9nTLkvEcSySgtPj1DL6w). NOCASE: Object COBOL, Server Express 1.0 to 5.1 (cyadir), Windows.
+- With CASE a literal keeps its case (HRLHLHCLANU005): CALL "s" does not name S. Contained programs: case-insensitive always (HRLHLHPDFX02). FOLD-CALL-NAME"UPPER"/"LOWER" makes both sides equal (HRCDRHCDIR3F); refusing it together with CASE is not needed for the default, and would refuse it everywhere on UNIX: allow it.
+- Not settled: unquoted PROGRAM-ID in lower case with CASE (s or S): needs a point. Capital letters are the same in both readings.
+- Tests: MDR-095, CALLS-128 (unix: not found; windows: found), contained program, CANCEL, FOLD-CALL-NAME, Server Express level on unix = found.
+
+## Notes for others
+
+## Decisions (pm, 2026-12-29 07:05)
+CASE at platform = unix from ED 2.1 and VC 2.3 U2 on; FOLD-CALL-NAME goes with CASE and folds both sides; an unquoted lower-case PROGRAM-ID with CASE is a registered point. Without platform: refused only where a name differs in case.

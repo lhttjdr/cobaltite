@@ -7,23 +7,40 @@
 
 use cobaltite_interp::{run_in, Failure, World};
 
+thread_local! {
+    /// What the last run of [`ran`] wrote to the error output.
+    static ERRORS: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
+}
+
+/// The messages of JSON PARSE WITH DETAIL which the last run wrote.
+fn details() -> String {
+    ERRORS.with_borrow(|e| e.lines().filter(|l| l.starts_with("JSON PARSE on line ")).map(|l| format!("{l}\n")).collect())
+}
+
 /// Runs the programs, those of `model`: what they display, and with what the run ends.
 fn ran(_source: &str, _model: &cobaltite_semantics::Model, programs: &[cobaltite_ir::Program]) -> (String, Result<i32, String>) {
-    let mut out = Vec::new();
-    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut Vec::new(), now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
+    let (mut out, mut errors) = (Vec::new(), Vec::new());
+    let world = World { input: &mut &b""[..], out: &mut out, errors: &mut errors, now: &cobaltite_interp::now, switches: Vec::new(), arguments: Vec::new(), debugging: false, mcs: None, described: None, terminal: None };
     let end = run_in(programs, world).map_err(|e| match e {
         Failure::Program { text, .. } => text,
         other => panic!("{other}"),
     });
+    ERRORS.set(String::from_utf8_lossy(&errors).into_owned());
     (String::from_utf8_lossy(&out).into_owned(), end)
 }
 
 include!("markup/cases.rs");
 
 mod micro_focus {
-    use super::ran;
+    use super::{details, ran};
 
     include!("markup/micro_focus.rs");
+}
+
+mod json_null {
+    use super::{details, ran};
+
+    include!("markup/json_null.rs");
 }
 
 /// Rules which do not tell whose JSON and XML these are (`run.json-and-xml`) refuse each of the four statements.

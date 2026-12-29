@@ -2,10 +2,14 @@
 //! copy of it.
 //!
 //! A copy is as good as long as nothing else can see the storage while the
-//! program is executed. Something else can if it is passed twice, or if it is
-//! GLOBAL and used by the program which is called, or by one which that calls.
-//! If one of them changes it, the parameter becomes a `Cobol.Area` which is at
-//! the place of the item, and that is in one too.
+//! program is executed. Something else can if it is passed twice, or if it has
+//! a name in the program or method which is called, or in one which that calls:
+//! GLOBAL, EXTERNAL, data of the object, or WORKING-STORAGE of a program which
+//! is called again. If one of them changes it, the parameter becomes a
+//! `Cobol.Area` which is at the place of the item, and that is in one too.
+//!
+//! A record which is where a pointer says can be any storage whose address some program takes, and any other such record:
+//! what a pointer has is not followed (`by_pointer`).
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::ops::Range;
@@ -16,7 +20,8 @@ use cobaltite_runtime::Kind;
 use cobaltite_semantics::{DataItem, ItemId};
 
 use crate::areas::first_of;
-use crate::calls::{changed_places, World};
+use crate::calls::{changed_in, World};
+use crate::executed::{Piece, Running};
 use crate::nest::Program;
 use crate::places::literal;
 use crate::statements::overlaps;
@@ -30,10 +35,27 @@ enum Root {
     Index(usize, String),
 }
 
+/// The same for all programs of the run: an EXTERNAL record, or that of an EXTERNAL file, is one storage in all of them.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+enum Storage {
+    /// The outermost program, and the first record with it.
+    Record(usize, ItemId),
+    /// Of which program, and its name.
+    Index(usize, String),
+    /// Whether it is of a file, and its name.
+    External(bool, String),
+}
+
+/// Which bytes of a storage something can be.
+type Held = (Storage, Range<usize>);
+
 /// How a program uses some storage.
 #[derive(Clone)]
 struct Access {
+    /// Which program.
+    program: usize,
     root: Root,
+    storage: Storage,
     addresses: Range<usize>,
     changes: bool,
 }
@@ -63,12 +85,46 @@ pub(crate) struct Sharing {
     /// which get its characters from them, by MOVE or as parameters, or whose storage a program called has as its SQLCA.
     /// What EXEC SQL leaves not known in it goes with the characters, which only areas know (`unknown.rs`).
     sqlca: HashSet<(usize, ItemId)>,
+    /// The storage which each parameter can be, but for that of the program itself, with the item of RETURNING after them.
+    held: Vec<Vec<Vec<Held>>>,
+    /// The records which are where a pointer says, but for the parameters of sections.
+    pointed: HashSet<Storage>,
+    /// The storage whose address some program takes, or a parameter gets which is where its argument is.
+    with_address: HashSet<Storage>,
+    /// The calls which give an object reference to a parameter which would have to be shared: caller, program or method, and
+    /// the number of the parameter. An object reference is no `Cobol.Area`, so they are refused.
+    objects: HashSet<(usize, usize, usize)>,
+    /// The programs and methods, and the GLOBAL declaratives which programs in others perform (`executed.rs`).
+    pieces: Vec<Piece>,
+    /// The pieces which each can execute, also through others, but for what the class library calls.
+    reached: Vec<BTreeSet<usize>>,
     /// By the outermost program: records which can be the same storage.
     aliases: HashSet<(usize, ItemId, ItemId)>,
-    /// What each program uses, also through those which it calls.
+    /// What can be called or cancelled while it is running.
+    pub running: Running,
+    /// What each piece uses itself.
     accesses: Vec<Vec<Access>>,
+    /// It, and all which it reaches, also through what the class library calls back: whose accesses count for a call of it.
+    executed: Vec<BTreeSet<usize>>,
     /// For records of files and those with REDEFINES.
     firsts: Vec<HashMap<ItemId, ItemId>>,
+}
+
+impl Sharing {
+    /// [MF] Whether a program or method, or one in it, can change its item of RETURNING.
+    pub fn sets_returning(&self, id: usize) -> bool {
+        self.returning[id].1
+    }
+
+    pub fn piece(&self, i: usize) -> &Piece {
+        &self.pieces[i]
+    }
+
+    /// The pieces which a program or method can execute, also through others: by CALL, by INVOKE with its name, and the
+    /// GLOBAL declaratives which are performed for its files.
+    pub fn reached(&self, id: usize) -> &BTreeSet<usize> {
+        &self.reached[id]
+    }
 }
 
 /// All which a place can be, whatever its subscripts are: the whole table if
@@ -124,24 +180,159 @@ impl World<'_> {
         }
     }
 
-    fn accesses_of(&self, program: usize) -> Vec<Access> {
+    fn storage(&self, program: usize, p: &Place) -> Option<Storage> {
+        if let Area::External(n) = p.area {
+            let (lowered, e) = (self.all[program].1, self.all[program].1.externals.get(n)?);
+            let has_case = e.of_file && lowered.rules.external_files_have_case;
+            return Some(Storage::External(e.of_file, if has_case { e.name.clone() } else { e.name.to_ascii_uppercase() }));
+        }
+        Some(match self.root(program, p)? {
+            Root::Record(record) => Storage::Record(self.sharing.units[program], record),
+            Root::Index(owner, name) => Storage::Index(owner, name),
+        })
+    }
+
+    /// The storage which a place can be: that which has its name, and if it is of a parameter also that of each argument.
+    fn held_by(&self, program: usize, p: &Place) -> Vec<Held> {
+        let x = extent(&self.all[program].0.items, p);
+        let own = self.storage(program, p).map(|s| (s, x.address..x.address + x.size));
+        let given = match p.area {
+            Area::Parameter(n) | Area::OuterParameter(_, n) => self.sharing.held[self.owner(program, p.area)].get(n).cloned().unwrap_or_default(),
+            _ => Vec::new(),
+        };
+        let part = given.into_iter().map(|(s, r)| {
+            let start = r.start + x.address;
+            (s, start..r.end.min(start + x.size))
+        });
+        own.into_iter().chain(part.filter(|(_, r)| !r.is_empty())).collect()
+    }
+
+    /// What each CALL and INVOKE of a program gives to the programs and methods which it can be for: their numbers, and the
+    /// arguments with the numbers of the parameters. [MF] The item of RETURNING of the header is one more.
+    fn given_by(&self, program: usize) -> Vec<(usize, Vec<(usize, &Place)>)> {
+        let mut out = Vec::new();
+        for b in &self.all[program].1.blocks {
+            let (called, arguments, returning) = match &b.end {
+                End::Call { program: name, arguments, returning, .. } => (self.programs_called(program, name), arguments, returning.as_ref()),
+                End::Invoke(i) => match &i.cobol {
+                    Some(arguments) => (self.methods_invoked(program, i), arguments, Some(&i.returning)),
+                    None => continue,
+                },
+                _ => continue,
+            };
+            let returned = if let Some(ir::Returning::Item(to)) = returning { Some(to) } else { None };
+            // An object reference after RETURNING is always copied (`give_returning`).
+            let returned = returned.filter(|to| !matches!(&*to.kind, Kind::Object));
+            for id in called {
+                let to = self.all[id].1;
+                let mut given: Vec<(usize, &Place)> = arguments.iter().take(to.parameters.len()).map(|a| &a.place).enumerate().collect();
+                given.extend(returned.filter(|_| to.returning_storage.is_some()).map(|r| (to.parameters.len(), r)));
+                out.push((id, given));
+            }
+        }
+        out
+    }
+
+    /// Finds [`Sharing::held`]: what is given to the parameters, also when they are passed on.
+    fn find_held(&mut self) {
+        let count = self.all.len();
+        self.sharing.held = self.all.iter().map(|(_, l)| vec![Vec::new(); l.parameters.len() + 1]).collect();
+        loop {
+            let mut more = false;
+            for caller in 0..count {
+                let found: Vec<(usize, usize, Vec<Held>)> = {
+                    let given = self.given_by(caller).into_iter();
+                    given.flat_map(|(id, all)| all.into_iter().map(move |(n, a)| (id, n, a))).map(|(id, n, a)| (id, n, self.held_by(caller, a))).collect()
+                };
+                for (id, n, all) in found {
+                    let held = &mut self.sharing.held[id][n];
+                    for h in all {
+                        if !held.contains(&h) {
+                            held.push(h);
+                            more = true;
+                        }
+                    }
+                }
+            }
+            if !more {
+                return;
+            }
+        }
+    }
+
+    /// Finds [`Sharing::pointed`] and [`Sharing::with_address`]. That of a record counts for all of it, as a pointer can be
+    /// moved in it, and what is described where it says can be longer.
+    fn find_pointed(&mut self) {
+        let all = self.all.clone();
+        let (mut pointed, mut with_address) = (HashSet::new(), HashSet::new());
+        for (i, (p, lowered)) in all.iter().enumerate() {
+            for b in lowered.based.iter().filter(|b| !crate::pointers::is_parameter_of_section(p, b.record)) {
+                let firsts = &self.sharing.firsts[self.sharing.units[i]];
+                pointed.insert(Storage::Record(self.sharing.units[i], firsts.get(&b.record).copied().unwrap_or(b.record)));
+            }
+            let mut add = |place: &Place| with_address.extend(self.held_by(i, place).into_iter().map(|(s, _)| s));
+            crate::pointers::addressed_places(p, lowered).iter().for_each(&mut add);
+            for (id, given) in self.given_by(i) {
+                given.into_iter().filter(|(n, _)| all[id].1.based.iter().any(|b| b.parameter == Some(*n))).for_each(|(_, a)| add(a));
+            }
+        }
+        self.sharing.pointed = pointed;
+        self.sharing.with_address = with_address;
+    }
+
+    /// Whether two storages with different names can be the same, as one of them is where a pointer says.
+    fn by_pointer(&self, a: &Storage, b: &Storage) -> bool {
+        let is_pointed = |s: &Storage| self.sharing.pointed.contains(s);
+        let is_there = |s: &Storage| is_pointed(s) || self.sharing.with_address.contains(s);
+        a != b && (is_pointed(a) && is_there(b) || is_pointed(b) && is_there(a))
+    }
+
+    /// Whether a record of a program can be changed through a pointer: it is where one says, or has an address while there
+    /// are such records.
+    pub fn is_at_address(&self, program: usize, record: ItemId) -> bool {
+        let unit = self.sharing.units[program];
+        let first = self.sharing.firsts[unit].get(&record).copied().unwrap_or(record);
+        let storage = Storage::Record(unit, first);
+        self.sharing.pointed.contains(&storage) || !self.sharing.pointed.is_empty() && self.sharing.with_address.contains(&storage)
+    }
+
+    /// Whether two places of a program can be the same storage because of a pointer.
+    pub fn can_overlap_by_pointer(&self, program: usize, a: &Place, b: &Place) -> bool {
+        self.held_by(program, a).iter().any(|(x, _)| self.held_by(program, b).iter().any(|(y, _)| self.by_pointer(x, y)))
+    }
+
+    /// Whether a place which is one of `held` can be what an access is for.
+    fn is_held(held: &[Held], a: &Access) -> bool {
+        held.iter().any(|(s, r)| *s == a.storage && touch(r, &a.addresses))
+    }
+
+    fn accesses_of(&self, piece: &Piece) -> Vec<Access> {
+        let (program, blocks) = (piece.program, self.blocks_of(piece));
         let (p, lowered) = self.all[program];
         let access = |place: &Place, changes: bool| {
             let x = extent(&p.items, place);
-            let root = self.root(program, place)?;
-            Some(Access { root, addresses: x.address..x.address + x.size, changes })
+            let (root, storage) = (self.root(program, place)?, self.storage(program, place)?);
+            Some(Access { program, root, storage, addresses: x.address..x.address + x.size, changes })
         };
-        let used = crate::data::places(lowered).into_iter().filter_map(|p| access(p, false));
-        let changed = changed_places(lowered).into_iter().filter_map(|p| access(p, true));
-        let mut out: Vec<Access> = used.chain(changed).collect();
+        let used = crate::data::places_in(lowered, &blocks).into_iter().filter_map(|p| access(p, false));
+        let changed = changed_in(lowered, &blocks).into_iter().filter_map(|p| access(p, true));
+        let mut out: Vec<Access> = Vec::new();
+        let mut known = HashSet::new();
+        // One for each place, and one more if it is changed, however often the program names it.
+        out.extend(used.chain(changed).filter(|a| known.insert((a.storage.clone(), a.root.clone(), a.addresses.clone(), a.changes))));
         // What is read goes to the records without a name in the statement.
-        for (o, _) in lowered.blocks.iter().flat_map(|b| &b.operations) {
+        for (o, _) in blocks.iter().flat_map(|b| &b.operations) {
             let (Operation::Read { file, .. } | Operation::Return { file }) = o else { continue };
             let record = &lowered.files[*file].record;
             let first = Place { item: p.files[*file].records.first().copied(), ..record.clone() };
             out.extend(access(&first, true));
         }
         out
+    }
+
+    /// What is used while a program or method is executed, with the piece which does it.
+    fn accesses(&self, id: usize) -> impl Iterator<Item = (usize, &Access)> {
+        self.sharing.executed[id].iter().flat_map(|&j| self.sharing.accesses[j].iter().map(move |a| (j, a)))
     }
 
     /// Finds what is shared. `calls` has what each program calls directly.
@@ -157,9 +348,19 @@ impl World<'_> {
             for (f, _) in p.files.iter().zip(&lowered.files).filter(|(_, l)| l.outer.is_none()) {
                 firsts[units[i]].extend(f.records.iter().map(|&r| (r, f.records[0])));
             }
+            // SAME RECORD AREA: the records of all of these files are one area, that of the one which is described first.
+            let shares = |l: &ir::File| l.outer.is_none() && l.shares_record;
+            for (_, l) in p.files.iter().zip(&lowered.files).filter(|(_, l)| shares(l)) {
+                let at = (&l.record.area, l.record.address);
+                let together = || p.files.iter().zip(&lowered.files).filter(|(_, x)| shares(x) && (&x.record.area, x.record.address) == at).map(|(g, _)| g);
+                if let Some(first) = together().filter_map(|g| g.records.first().copied()).min() {
+                    firsts[units[i]].extend(together().flat_map(|g| g.records.iter().map(|&r| (r, first))));
+                }
+            }
         }
         self.sharing = Sharing { units, firsts, shared: vec![HashSet::new(); count], areas: vec![HashSet::new(); count], ..Default::default() };
-        let direct: Vec<Vec<Access>> = (0..count).map(|i| self.accesses_of(i)).collect();
+        let (pieces, mut next) = self.find_pieces(calls);
+        let direct: Vec<Vec<Access>> = pieces.iter().map(|p| self.accesses_of(p)).collect();
         let below: Vec<Vec<usize>> = (0..count).map(|i| (0..count).filter(|&j| self.is_in(j, i)).collect()).collect();
         for (i, (p, lowered)) in all.iter().enumerate() {
             let of = |n: usize| {
@@ -172,35 +373,38 @@ impl World<'_> {
             self.sharing.parameters.push(found);
             self.sharing.returning.push(of(lowered.parameters.len()));
         }
-        let reached = |i: usize| self.reached[i].iter().copied().chain([i]).flat_map(|j| direct[j].clone()).collect();
-        self.sharing.accesses = (0..count).map(reached).collect();
+        self.sharing.reached = (0..pieces.len()).map(|i| crate::calls::reached_from(i, &next)).collect();
+        // The class library can call any method or program of the run back.
+        let written = next.clone();
+        next.iter_mut().zip(&pieces).filter(|(_, p)| self.is_library_calling(p)).for_each(|(n, _)| n.extend(0..count));
+        let mut executed: Vec<BTreeSet<usize>> = (0..pieces.len()).map(|i| crate::calls::reached_from(i, &next)).collect();
+        self.sharing.running = self.find_running(&pieces, &written, &executed);
+        executed.iter_mut().enumerate().for_each(|(i, all)| {
+            all.insert(i);
+        });
+        self.sharing.executed = executed;
+        self.sharing.pieces = pieces;
+        self.sharing.accesses = direct;
+        self.find_held();
+        self.find_pointed();
         self.find_addressed();
         self.find_sqlca();
 
-        // Those which call others before these, as a parameter can be passed on.
-        let mut left: Vec<usize> = (0..count).collect();
-        while let Some(at) = left.iter().position(|&i| !left.iter().any(|&j| j != i && calls[j].contains(&i))) {
-            let program = left.remove(at);
-            for b in &all[program].1.blocks {
-                if let End::Call { program: name, arguments, returning, .. } = &b.end {
-                    let returned = if let Some(ir::Returning::Item(to)) = returning { Some(to) } else { None };
-                    for id in self.programs_called(program, name) {
-                        self.find_shared(program, id, arguments, returned);
-                    }
+        // What is found for one call can count for another one, as a parameter can be passed on.
+        loop {
+            let size = |s: &Sharing| {
+                let shared = s.shared.iter().map(HashSet::len).sum::<usize>() + s.areas.iter().map(HashSet::len).sum::<usize>();
+                shared + s.aliases.len() + s.objects.len()
+            };
+            let before = size(&self.sharing);
+            for program in 0..count {
+                let given: Vec<(usize, Vec<(usize, Place)>)> = self.given_by(program).into_iter().map(|(id, g)| (id, g.into_iter().map(|(n, p)| (n, p.clone())).collect())).collect();
+                for (id, given) in given {
+                    self.find_shared(program, id, &given);
                 }
-                // [MF] The item of RETURNING of a method, with what INVOKE passes and the data of the object. Object
-                // references have no bytes to share.
-                if let End::Invoke(i) = &b.end {
-                    let (ir::Returning::Item(to), Some(arguments)) = (&i.returning, &i.cobol) else { continue };
-                    if matches!(&*to.kind, cobaltite_runtime::Kind::Object) {
-                        continue;
-                    }
-                    for id in self.methods_invoked(program, i) {
-                        if all[id].1.returning_storage.is_some() {
-                            self.find_shared(program, id, arguments, Some(to));
-                        }
-                    }
-                }
+            }
+            if size(&self.sharing) == before {
+                break;
             }
         }
         self.share_passed_on();
@@ -241,7 +445,7 @@ impl World<'_> {
     }
 
     /// The methods written in COBOL which an INVOKE can be for: all with its name, as in `Translator::invoke`.
-    fn methods_invoked(&self, program: usize, invoke: &ir::Invoke) -> Vec<usize> {
+    pub(crate) fn methods_invoked(&self, program: usize, invoke: &ir::Invoke) -> Vec<usize> {
         let name = match &invoke.method {
             Some(ir::Operand::Text(name)) => crate::encoded::literal_name(self.all[program].1, name).ok(),
             _ => None,
@@ -326,13 +530,23 @@ impl World<'_> {
             let record = lowered.sql_area.code.as_ref().and_then(|c| self.record_with(i, c));
             self.sharing.sqlca.extend(record);
         }
+        // A MOVE of a number of it alone, as SQLERRD(3), to an item of the program moves it on too (`moves_number`).
+        for (i, (_, lowered)) in all.iter().enumerate() {
+            for (o, _) in lowered.blocks.iter().flat_map(|b| &b.operations) {
+                if let Operation::Move { from: Operand::Item(from), to } = o {
+                    if to.iter().any(|t| ir::unknown::moves_number(lowered, from, t)) {
+                        self.sharing.sqlca.extend(self.record_with(i, from));
+                    }
+                }
+            }
+        }
         loop {
             let before = self.sharing.sqlca.len();
             for (i, (_, lowered)) in all.iter().enumerate() {
                 for b in &lowered.blocks {
                     for (o, _) in &b.operations {
                         let Operation::Move { from: Operand::Item(from), to } = o else { continue };
-                        if !to.iter().all(|t| ir::unknown::moves_characters(from, t)) || !self.has_sqlca(i, from) {
+                        if ir::unknown::moved(o, lowered).is_none() || !self.has_sqlca(i, from) {
                             continue;
                         }
                         for t in to {
@@ -388,59 +602,71 @@ impl World<'_> {
         std::iter::successors(Some(program), |&i| self.parents[i]).any(|i| i == other)
     }
 
-    fn find_shared(&mut self, caller: usize, id: usize, arguments: &[ir::Argument], returned: Option<&Place>) {
+    fn find_shared(&mut self, caller: usize, id: usize, given: &[(usize, Place)]) {
         let all = self.all.clone();
         let (there, lowered) = all[id];
         let unit = self.sharing.units[id];
         let mut parameters = self.sharing.parameters[id].clone();
         parameters.push(self.sharing.returning[id]);
-        // What is given to each parameter. [MF] The item of RETURNING is one more.
-        let mut given: Vec<(usize, &Place)> = arguments.iter().take(lowered.parameters.len()).map(|a| &a.place).enumerate().collect();
-        given.extend(returned.filter(|_| lowered.returning_storage.is_some()).map(|to| (lowered.parameters.len(), to)));
         // A parameter whose address the program uses is at the place of the argument, which
         // so has an address: its record is in an area.
-        for &(n, a) in &given {
-            let is_based = lowered.based.iter().any(|b| b.parameter == Some(n));
+        for (n, a) in given {
+            let is_based = lowered.based.iter().any(|b| b.parameter == Some(*n));
             if let (true, Some(Root::Record(root))) = (is_based, self.root(caller, a)) {
                 let owner = self.owner(caller, a.area);
                 self.sharing.areas[owner].insert(root);
             }
         }
-        let items = &all[caller].0.items;
-        let known = |&(n, a): &(usize, &Place)| {
-            let (is_used, changes) = *parameters.get(n)?;
+        let known = |(n, a): &(usize, Place)| {
+            let (is_used, changes) = *parameters.get(*n)?;
             let Some(Root::Record(root)) = self.root(caller, a).filter(|_| is_used) else { return None };
-            let x = extent(items, a);
-            let own = first_of(there, parameter_of(there, lowered, n)?);
-            Some((n, root, own, x.address..x.address + x.size, changes, self.owner(caller, a.area)))
+            let own = first_of(there, parameter_of(there, lowered, *n)?);
+            Some((*n, root, own, self.held_by(caller, a), changes, self.owner(caller, a.area)))
         };
         let passed: Vec<_> = given.iter().filter_map(known).collect();
         let is_near = self.sharing.units[caller] == unit;
         let (mut shared, mut aliases) = (HashSet::new(), HashSet::new());
-        for (i, (_, root, own, addresses, changes, _)) in passed.iter().enumerate() {
-            for (j, (_, root2, own2, addresses2, changes2, _)) in passed.iter().enumerate().skip(i + 1) {
-                let same = if root == root2 { touch(addresses, addresses2) } else { self.can_be_same(caller, *root, *root2) };
+        let is_object = |n: usize| given.iter().any(|(m, a)| *m == n && matches!(&*a.kind, Kind::Object));
+        for (i, (n, root, own, held, changes, _)) in passed.iter().enumerate() {
+            for (j, (_, root2, own2, held2, changes2, _)) in passed.iter().enumerate().skip(i + 1) {
+                let same = held.iter().any(|(s, r)| held2.iter().any(|(s2, r2)| s == s2 && touch(r, r2))) || root != root2 && self.can_be_same(caller, *root, *root2);
+                let is_pointed = held.iter().any(|(s, _)| held2.iter().any(|(s2, _)| self.by_pointer(s, s2)));
+                if !same && is_pointed && (*changes || *changes2) {
+                    shared.extend([i, j].into_iter().filter(|&k| !is_object(passed[k].0)));
+                }
                 if same && (*changes || *changes2) {
                     shared.extend([i, j]);
                     aliases.insert((unit, *own, *own2));
                 }
             }
-            for a in self.sharing.accesses[id].iter().filter(|a| is_near && (*changes || a.changes)) {
+            for (piece, a) in self.accesses(id).filter(|(_, a)| *changes || a.changes) {
                 let Root::Record(other) = a.root else { continue };
-                // Its own are not those of the caller.
-                let is_own = (0..all.len()).any(|j| self.is_in(j, id) && all[j].0.has(other));
-                let same = if *root == other { touch(addresses, &a.addresses) } else { self.can_be_same(caller, *root, other) };
-                if !is_own && same {
+                // What a call has anew is not that of the caller: its own parameters and LOCAL-STORAGE.
+                let is_near = self.sharing.units[a.program] == unit;
+                // Where a pointer says is no storage which a call has anew. The names are not kept as aliases: what refuses
+                // those which can overlap would refuse programs whose pointers never say so.
+                if !is_object(*n) && held.iter().any(|(s, _)| self.by_pointer(s, &a.storage)) {
                     shared.insert(i);
-                    aliases.insert((unit, *own, other));
+                }
+                // An object reference is refused then: not for what the class library only might call.
+                if is_object(*n) && !self.is_in(a.program, id) && !self.sharing.reached[id].contains(&piece) {
+                    continue;
+                }
+                let is_anew = (0..all.len()).any(|j| self.is_in(j, id) && all[j].0.has(other) && is_new_for_a_call(&all[j].0.items[other]));
+                let same = Self::is_held(held, a) || is_near && self.sharing.units[caller] == unit && *root != other && self.can_be_same(caller, *root, other);
+                if !(is_near && is_anew) && same {
+                    shared.insert(i);
+                    if is_near && *own != other {
+                        aliases.insert((unit, *own, other));
+                    }
                 }
             }
         }
         // A parameter whose address is used is the storage of the argument.
         let addressed = self.sharing.addressed[id].clone();
-        for &(n, a) in given.iter().filter(|(n, _)| addressed.contains(n)) {
-            let Some(own) = parameter_of(there, lowered, n) else { continue };
-            self.sharing.shared[id].insert(n);
+        for (n, a) in given.iter().filter(|(n, _)| addressed.contains(n)) {
+            let Some(own) = parameter_of(there, lowered, *n) else { continue };
+            self.sharing.shared[id].insert(*n);
             self.sharing.areas[id].insert(first_of(there, own));
             if let Some(Root::Record(root)) = self.root(caller, a) {
                 let owner = self.owner(caller, a.area);
@@ -450,7 +676,7 @@ impl World<'_> {
         // Storage where a pointer says can be freed, or be somewhere else, during the call: the
         // parameter is that storage. [MF] So is the item of RETURNING where others than the program or method which
         // calls can use it by its name: EXTERNAL, or data of an object or of a program around it.
-        let is_external = returned.is_some_and(|to| matches!(to.area, Area::External(_)));
+        let is_external = given.iter().any(|(n, to)| *n == lowered.parameters.len() && matches!(to.area, Area::External(_)));
         for (i, (n, root, _, _, _, owner)) in passed.iter().enumerate() {
             let is_named_elsewhere = *n == lowered.parameters.len() && (is_external || *owner != caller);
             if is_named_elsewhere || all[*owner].1.based.iter().any(|b| b.record == *root) {
@@ -459,6 +685,10 @@ impl World<'_> {
         }
         for i in shared {
             let (n, root, own, _, _, owner) = &passed[i];
+            if is_object(*n) {
+                self.sharing.objects.insert((caller, id, *n));
+                continue;
+            }
             self.sharing.shared[id].insert(*n);
             self.sharing.areas[id].insert(*own);
             self.sharing.areas[*owner].insert(*root);
@@ -491,19 +721,41 @@ impl World<'_> {
     /// Whether another program which this one calls can change an item which
     /// is not passed to it, or it has several names.
     pub fn is_changed_by_call(&self, program: usize, called: &ir::Operand, p: &Place) -> bool {
-        let Some(root) = self.root(program, p) else { return false };
-        let x = extent(&self.all[program].0.items, p);
-        self.programs_called(program, called).into_iter().filter(|&id| self.sharing.units[id] == self.sharing.units[program]).any(|id| {
-            let mut changes = self.sharing.accesses[id].iter().filter(|a| a.changes);
-            changes.any(|a| a.root == root && touch(&a.addresses, &(x.address..x.address + x.size)))
-        }) || self.has_aliases(program, p)
+        self.is_changed_in(program, &self.programs_called(program, called), p) || self.has_aliases(program, p)
+    }
+
+    /// The same for the methods which an INVOKE can be for, and for what the class library can call.
+    pub fn is_changed_by_invoke(&self, program: usize, invoke: &ir::Invoke, p: &Place) -> bool {
+        let all = if self.calls_back { (0..self.all.len()).collect() } else { self.methods_invoked(program, invoke) };
+        self.is_changed_in(program, &all, p) || self.has_aliases(program, p)
+    }
+
+    /// Whether one of these programs and methods, or what they call, can change a place of `program`.
+    pub fn is_changed_in(&self, program: usize, called: &[usize], p: &Place) -> bool {
+        let held = self.held_by(program, p);
+        called.iter().any(|&id| self.accesses(id).any(|(_, a)| a.changes && (Self::is_held(&held, a) || held.iter().any(|(s, _)| self.by_pointer(s, &a.storage)))))
+    }
+
+    /// Whether a call gives a parameter an object reference which it would have to share, see [`Sharing::objects`].
+    pub fn cannot_share(&self, caller: usize, id: usize, n: usize) -> bool {
+        self.sharing.objects.contains(&(caller, id, n))
     }
 
     pub fn has_aliases(&self, program: usize, p: &Place) -> bool {
         let unit = self.sharing.units[program];
         let Some(Root::Record(root)) = self.root(program, p) else { return false };
+        let is_pointed = |(s, _): &Held| self.sharing.pointed.contains(s) || !self.sharing.pointed.is_empty() && self.sharing.with_address.contains(s);
+        if self.held_by(program, p).iter().any(is_pointed) {
+            return true;
+        }
         self.sharing.aliases.iter().any(|&(u, a, b)| u == unit && (a == root || b == root))
     }
+}
+
+/// Whether each call of a program has the storage of a record anew.
+fn is_new_for_a_call(item: &DataItem) -> bool {
+    use cobaltite_semantics::Section;
+    matches!(item.section, Section::Linkage | Section::LocalStorage | Section::Block)
 }
 
 /// The item of a parameter. One more is the item of RETURNING, see `cobaltite_ir::Program::returning_storage`.

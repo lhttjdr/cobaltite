@@ -18,6 +18,7 @@ use cobaltite_rules::{ItemKind, UsageSize};
 use crate::calls::{varies, Form, Passing};
 use crate::picture::Category;
 use crate::syntax::*;
+use crate::texts_as_numbers::{characters_of, not_an_integer, refusal, text_as_number, Receiver, TextAsNumber, SIGNED_EDITED_VALUE};
 use crate::uses::keywords_before;
 use crate::*;
 use crate::ids;
@@ -82,6 +83,14 @@ struct Constant {
     fraction: String,
     /// How many digits are written before the decimal point.
     written: usize,
+}
+
+/// A nonnumeric literal which a MOVE sends.
+struct Sent {
+    /// As the source has it, or the value of the constant.
+    written: String,
+    text: Vec<u8>,
+    is_all: bool,
 }
 
 /// What cannot be kept of a constant.
@@ -556,8 +565,21 @@ impl Checker<'_> {
             let name = item.name.clone().unwrap_or_else(|| "FILLER".into());
             let to = Operand { text: name, length: length(p, i, &kind), justified: item.justified, kind };
             for node in clause.children_named("literal") {
+                self.signed_edited_value(&node, &text_of(&node), &to.kind);
                 let Some(l) = literal(&node, self.comma) else { continue };
                 self.value(&node, &l, &to);
+            }
+            for node in clause.children_named("constant") {
+                let value = node.children().into_iter().find(|c| c.is_node()).and_then(|n| self.constant(&n).map(|(value, _)| value.to_string()));
+                self.signed_edited_value(&node, &value.unwrap_or_default(), &to.kind);
+            }
+        }
+        for entry in all_below(&p.node, "reportGroupDescriptionEntry") {
+            let picture = entry.child_named("pictureClause").and_then(|c| c.children().into_iter().find(|c| c.is_node()));
+            let picture = picture.and_then(|n| crate::Picture::parse(&text_of(&n), &p.pictures).ok());
+            let literal = entry.child_named("reportSectionValueClause").and_then(|c| c.child_named("literal"));
+            if let (Some(node), true) = (literal, picture.is_some_and(|p| p.category == Category::NumericEdited)) {
+                self.signed_edited_value(&node, &text_of(&node), &Kind::NumericEdited);
             }
         }
         for c in &p.conditions {
@@ -568,6 +590,9 @@ impl Checker<'_> {
             let of = item.name.clone().unwrap_or_else(|| "FILLER".into());
             let length = length(p, c.item, &kind);
             let comma = self.comma;
+            for node in clause.children_named("literal") {
+                self.signed_edited_value(&node, &text_of(&node), &kind);
+            }
             let all = clause.children_named("literal").into_iter();
             for (node, (what, l)) in all.flat_map(|n| literals(&n, comma).into_iter().map(move |l| (n.clone(), l))) {
                 let is_possible = match (&l, &kind) {
@@ -582,6 +607,14 @@ impl Checker<'_> {
                     self.report(Certainty::Remark, crate::remarks::IMPOSSIBLE_VALUE, &node, format!("{of} cannot have the value {what} of {}", c.name));
                 }
             }
+        }
+    }
+
+    /// [MF] "If a signed numeric literal is specified, the subject of the entry must be a signed numeric data item" (HRLHLHPDF40R).
+    /// `value`: the literal, or that of the constant which `node` names.
+    fn signed_edited_value(&mut self, node: &Rc<Tree>, value: &str, kind: &Kind) {
+        if self.rules.moved_edited_values == Some(true) && *kind == Kind::NumericEdited && value.starts_with(['+', '-']) {
+            self.report(Certainty::Sure, ids::VALUE_UNSIGNED, node, SIGNED_EDITED_VALUE.into());
         }
     }
 
@@ -711,6 +744,7 @@ impl Checker<'_> {
                 "stringStatement" => self.string(c),
                 "unstringStatement" => self.unstring(c),
                 "setStatement" => self.set(c),
+                "function" | "functionWithoutKeyword" => self.function(c),
                 _ => {}
             }
             self.walk(c);
@@ -727,12 +761,109 @@ impl Checker<'_> {
             for (node, to) in receivers {
                 self.move_item(&node, &from, &to);
             }
-        } else if let Some(node) = s.child_named("literal") {
-            let Some(l) = literal(&node, self.comma) else { return };
-            for (at, to) in receivers {
-                self.move_literal(&at, &text_of(&node), &l, &to);
+            return;
+        }
+        // Neither SET nor another statement: "An index-name or an index data item may not be specified" (HRLHLHPDFA02).
+        if self.rules.run.surroundings == Some(cobaltite_rules::Surroundings::MicroFocus) {
+            for (at, to) in receivers.iter().filter(|(_, to)| to.kind == Kind::Index) {
+                let text = format!("{} is an index, which cannot be an operand of MOVE, only of SET (HRLHLHPDFA02)", to.text.to_uppercase());
+                self.report(Certainty::Sure, ids::MOVES_KINDS, at, text);
             }
         }
+        let sent = if self.settings().texts_are_integers() { self.nonnumeric_literal(s) } else { None };
+        let node = s.child_named("literal");
+        let l = node.as_ref().and_then(|n| literal(n, self.comma));
+        for (at, to) in receivers {
+            if sent.as_ref().is_some_and(|sent| self.text_to_number(&at, sent, &to)) {
+                continue;
+            }
+            if let (Some(node), Some(l)) = (&node, &l) {
+                self.move_literal(&at, &text_of(node), l, &to);
+            }
+        }
+    }
+
+    fn settings(&self) -> &Settings {
+        &self.model.programs[self.id].settings
+    }
+
+    /// The source text of the value of the constant which a node names, and its entry.
+    fn constant(&self, node: &Rc<Tree>) -> Option<(&str, &Rc<Tree>)> {
+        let (target, _) = self.target(node)?;
+        let Definition::Constant(c) = target.definition else { return None };
+        let constant = &self.model.programs[target.program].constants[c];
+        constant.unknown.is_none().then_some((constant.value.as_str(), &constant.node))
+    }
+
+    /// The nonnumeric literal which a MOVE sends, or that of a level 78 constant.
+    fn nonnumeric_literal(&self, s: &Rc<Tree>) -> Option<Sent> {
+        if let Some(l) = s.child_named("literal") {
+            return self.characters(&l).map(|(text, is_all)| Sent { written: text_of(&l), text, is_all });
+        }
+        let (value, entry) = self.constant(&s.child_named("sending")?.child_named("identifier")?)?;
+        // Of a concatenation expression, whose parts are in its entry.
+        let joined = first_below(entry, "literal").filter(|l| l.has_child("concatenatedLiteral"));
+        let (text, is_all) = joined.map_or_else(|| characters_of(value, self.settings()), |l| self.characters(&l))?;
+        Some(Sent { written: value.to_string(), text, is_all })
+    }
+
+    /// The characters of a nonnumeric literal or concatenation expression, and whether it is ALL with one.
+    fn characters(&self, l: &Rc<Tree>) -> Option<(Vec<u8>, bool)> {
+        if !l.has_child("concatenatedLiteral") {
+            return characters_of(&text_of(l), self.settings());
+        }
+        let mut joined = Vec::new();
+        for part in l.children().iter().filter(|c| c.is_node()) {
+            let part = if part.is_node_named("concatenatedLiteral") { part.children().into_iter().find(|c| c.is_node())? } else { part.clone() };
+            let text = text_of(&part);
+            match text.to_uppercase().as_str() {
+                // One character each: the class of the result is all that counts.
+                "ZERO" | "ZEROS" | "ZEROES" => joined.push(b'0'),
+                "SPACE" | "SPACES" => joined.push(b' '),
+                "QUOTE" | "QUOTES" => joined.push(b'"'),
+                "HIGH-VALUE" | "HIGH-VALUES" | "LOW-VALUE" | "LOW-VALUES" => joined.push(0),
+                _ => {
+                    let inner = if part.is_node_named("constant") { part.children().into_iter().find(|c| c.is_node())? } else { part.clone() };
+                    let value = self.constant(&inner).map(|(value, _)| value.to_string());
+                    joined.extend(characters_of(&value.unwrap_or(text), self.settings()).filter(|(_, is_all)| !is_all)?.0);
+                }
+            }
+        }
+        Some((joined, false))
+    }
+
+    /// [MF] A nonnumeric literal which is moved to a number or a numeric-edited item, as the lowering has it
+    /// ([`crate::texts_as_numbers`]). Whether something was reported.
+    fn text_to_number(&mut self, at: &Rc<Tree>, sent: &Sent, to: &Operand) -> bool {
+        let to_kept = |n: &Numeric| {
+            let is_cut = n.form == Form::Packed || n.native && n.digits > 0 && self.rules.run.cuts_comp_5_moves == Some(true);
+            is_cut.then(|| n.digits.max(0) as u32)
+        };
+        let receiver = match &to.kind {
+            Kind::Numeric(n) if n.form != Form::Display => Receiver { positions: None, kept: to_kept(n) },
+            Kind::Numeric(_) | Kind::NumericEdited => match to.length {
+                Some(n) => Receiver { positions: Some(n as usize), kept: None },
+                None => return false,
+            },
+            _ => return false,
+        };
+        // As the lowering calls it.
+        let name = self.target(at).and_then(|(t, _)| match t.definition {
+            Definition::Item(i) => self.model.programs[t.program].items[i].name.clone(),
+            _ => None,
+        });
+        let name = name.unwrap_or_else(|| to.text.to_uppercase());
+        let found = text_as_number(&sent.text, sent.is_all, false, receiver);
+        let (id, text) = match found {
+            TextAsNumber::Integer(..) => return false,
+            TextAsNumber::NoInteger => (ids::MOVES_NOT_INTEGER, not_an_integer(&sent.written, &name)),
+            _ => match refusal(found, &sent.written, &name, &self.rules.unspecified) {
+                Some(text) => (ids::MOVES_LITERAL, text),
+                None => return false,
+            },
+        };
+        self.report(Certainty::Sure, id, at, text);
+        true
     }
 
     fn move_item(&mut self, node: &Rc<Tree>, from: &Operand, to: &Operand) {
@@ -1140,11 +1271,16 @@ impl Checker<'_> {
             }
             return;
         }
+        let has_record_word = p.items[p.record_of(item)].file.is_some_and(|f| p.has_record_words(f));
         for (s, max) in given.iter().zip(tables) {
             let Some(s) = s.child_named("directSubscript").or_else(|| s.child_named("relativeSubscript")) else { continue };
             if let Some(n) = s.child_named("identifier") {
                 self.integer(&n);
             } else if let (Some(n), Some(max)) = (integer(&s), max) {
+                // [MF] With RDW it is the length of the record (HRCDRHCDIR95): `check_record_word` of cobaltite-ir.
+                if n == 0 && has_record_word {
+                    continue;
+                }
                 if n == 0 || n > max {
                     self.report(Certainty::Sure, ids::SUBSCRIPTS_RANGE, &s, format!("{text} has no occurrence {n}, only 1 to {max}"));
                 }
@@ -1243,13 +1379,70 @@ impl Checker<'_> {
     }
 
     fn string(&mut self, s: &Rc<Tree>) {
+        let mut receiver = None;
         for n in s.children_named("identifier") {
             match keyword_of(s, &n).as_str() {
-                "POINTER" => self.integer(&n),
-                "INTO" => {}
+                "POINTER" => {
+                    self.integer(&n);
+                    self.string_pointer(&n, receiver.as_ref(), "STRING", "HRLHLHPDFC07");
+                }
+                "INTO" => {
+                    self.string_receiver(&n);
+                    receiver = Some(n);
+                }
                 _ => self.characters_of(&n),
             }
         }
+    }
+
+    /// The operands of STRING and UNSTRING and the arguments of functions of characters are checked (`run.string-operands`).
+    fn checks_operands(&self) -> bool {
+        self.rules.run.checks_string_operands == Some(true)
+    }
+
+    /// [MF] "Identifier-3 must represent an elementary alphanumeric data item" (STRING, HRLHLHPDFC07): not a group. A part
+    /// of a group is an elementary alphanumeric item (HRLHLHCLANU045F005), and a national group is as an elementary item.
+    fn string_receiver(&mut self, node: &Rc<Tree>) {
+        if let Some(o) = self.operand(node).filter(|o| self.checks_operands() && o.kind == Kind::Group) {
+            let text = format!("{} is a group, but the target of STRING has to be an elementary alphanumeric item (HRLHLHPDFC07)", o.text);
+            self.report(Certainty::Sure, ids::STRING_RECEIVER, node, text);
+        }
+    }
+
+    /// [MF] The POINTER of STRING is "of sufficient size to contain a value equal to the size plus 1 of the area referenced by
+    /// identifier-3" (HRLHLHPDFC07), that of UNSTRING "a value equal to 1 plus the size of the data item referenced by
+    /// identifier-1" (HRLHLHPDFC0B). Nothing is told where the size is not always the same.
+    fn string_pointer(&mut self, node: &Rc<Tree>, text: Option<&Rc<Tree>>, statement: &str, page: &str) {
+        if !self.checks_operands() {
+            return;
+        }
+        let Some(all) = text.and_then(|t| self.operand(t)) else { return };
+        let (Some(o), Some(length)) = (self.operand(node), all.length) else { return };
+        if self.can_hold(node, &o, length + 1) == Some(false) {
+            let text = format!("{} cannot hold {}, 1 more than the size of {}, as the POINTER of {statement} has to ({page})", o.text, length + 1, all.text);
+            self.report(Certainty::Sure, ids::STRING_POINTER, node, text);
+        }
+    }
+
+    /// Whether an integer item can have this value: a binary one which is not cut to its picture (COMP-5, COMP-X, and COMP
+    /// with NOTRUNC) has what its bytes hold. `None` for what is not an integer.
+    fn can_hold(&self, node: &Rc<Tree>, o: &Operand, value: u64) -> Option<bool> {
+        let Kind::Numeric(n) = &o.kind else { return None };
+        if n.scale > 0 {
+            return None;
+        }
+        let is_cut = self.rules.run.cuts_binaries == Some(true)
+            && self.target(node).is_some_and(|(t, _)| match t.definition {
+                Definition::Item(i) => self.model.programs[t.program].items[i].usage == Usage::Binary,
+                _ => false,
+            });
+        Some(match n.bytes {
+            Some(bytes) if !is_cut => {
+                let bits = bytes * 8 - u64::from(n.signed);
+                bits >= 64 || value < 1 << bits
+            }
+            _ => 10u64.checked_pow(n.digits.max(0) as u32).is_none_or(|limit| value < limit),
+        })
     }
 
     /// Something STRING takes the characters of.
@@ -1275,10 +1468,79 @@ impl Checker<'_> {
     }
 
     fn unstring(&mut self, s: &Rc<Tree>) {
+        // What comes first is taken apart: an identifier, or in some dialects a literal.
+        let from = s.children().into_iter().find(|c| c.is_node());
+        let is_delimited = s.children().iter().any(|c| c.token().is_some_and(|t| t.text().eq_ignore_ascii_case("DELIMITED")));
         for n in s.children_named("identifier") {
-            if matches!(keyword_of(s, &n).as_str(), "POINTER" | "COUNT") {
+            let word = keyword_of(s, &n);
+            if matches!(word.as_str(), "POINTER" | "COUNT") {
                 self.integer(&n);
             }
+            if word == "POINTER" {
+                self.string_pointer(&n, from.as_ref(), "UNSTRING", "HRLHLHPDFC0B");
+            }
+            // [MF] "The DELIMITER IN phrase and the COUNT IN phrase can be specified only if the DELIMITED BY phrase is specified."
+            if matches!(word.as_str(), "DELIMITER" | "COUNT") && !is_delimited && self.checks_operands() {
+                let text = format!("{word} IN {} is in an UNSTRING without DELIMITED BY, which it needs (HRLHLHPDFC0B)", text_of(&n));
+                self.report(Certainty::Sure, ids::STRING_DELIMITED, &n, text);
+            }
+        }
+    }
+
+    /// [MF] The argument of these functions is alphabetic, alphanumeric or national, so not a number: REVERSE (HRLHLHPDF71A),
+    /// UPPER-CASE (HRLHLHPDF71H), LOWER-CASE (HRLHLHPDF70S) and TRIM (GUID-9DE0BF67).
+    fn function(&mut self, f: &Rc<Tree>) {
+        let Some(name) = first_below(f, "functionName").map(|n| name_of(&n)).filter(|_| self.checks_operands()) else { return };
+        let page = match name.as_str() {
+            "REVERSE" => "HRLHLHPDF71A",
+            "UPPER-CASE" => "HRLHLHPDF71H",
+            "LOWER-CASE" => "HRLHLHPDF70S",
+            "TRIM" => "GUID-9DE0BF67",
+            _ => return,
+        };
+        if self.is_own_function(f, &name) {
+            return;
+        }
+        let Some(argument) = all_below(f, "argument").into_iter().next() else { return };
+        if self.is_number(&argument) {
+            let text = format!("{} is a number, but the argument of {name} has to be of letters or other characters ({page})", text_of(&argument));
+            self.report(Certainty::Sure, ids::STRING_ARGUMENT, &argument, text);
+        }
+    }
+
+    /// Whether the function called `name` is one of the user: the source defines it or its prototype, REPOSITORY names it without
+    /// INTRINSIC, or it is a section.
+    fn is_own_function(&self, f: &Rc<Tree>, name: &str) -> bool {
+        let is_function = |p: &Program| ["functionDefinition", "functionPrototype"].iter().any(|n| p.node.has_child(n));
+        let is_resolved = first_below(f, "functionName").is_some_and(|n| crate::texts::target_in(&self.targets, &n).is_some());
+        is_resolved || self.model.programs.iter().any(|p| p.name.eq_ignore_ascii_case(name) && is_function(p))
+            || all_below(&self.model.programs[self.id].node, "functionSpecifier").iter().any(|s| !says(s, "INTRINSIC") && s.children_named("functionName").iter().any(|n| name_of(n) == name))
+    }
+
+    /// Whether an argument of a function is a number: an item, a literal, a calculation, or what a function of numbers gives.
+    fn is_number(&self, argument: &Rc<Tree>) -> bool {
+        const OPERATIONS: [&str; 7] = ["add", "subtract", "multiply", "divide", "power", "pos", "neg"];
+        // Those of Micro Focus whose result is a number (HRLHLHPDF795); that of MAX and MIN is as their arguments.
+        const NUMBERS: [&str; 51] = [
+            "ABS", "ACOS", "ANNUITY", "ASIN", "ATAN", "BYTE-LENGTH", "COMBINED-DATETIME", "COS", "DATE-OF-INTEGER", "DATE-TO-YYYYMMDD",
+            "DAY-OF-INTEGER", "DAY-TO-YYYYDDD", "E", "EXP", "EXP10", "FACTORIAL", "FRACTION-PART", "INTEGER", "INTEGER-OF-DATE",
+            "INTEGER-OF-DAY", "INTEGER-PART", "LENGTH", "LENGTH-AN", "LOG", "LOG10", "MEAN", "MEDIAN", "MIDRANGE", "MOD", "NUMVAL",
+            "NUMVAL-C", "NUMVAL-F", "ORD", "ORD-MAX", "ORD-MIN", "PI", "PRESENT-VALUE", "RANDOM", "RANGE", "REM", "SIGN", "SIN", "SQRT",
+            "STANDARD-DEVIATION", "SUM", "TAN", "TEST-NUMVAL", "TEST-NUMVAL-C", "TEST-NUMVAL-F", "VARIANCE", "YEAR-TO-YYYY",
+        ];
+        match self.sole(argument) {
+            Sole::Item(o) => return o.kind.is_number(),
+            Sole::Literal(l) => return matches!(l, Literal::Number(_)),
+            Sole::Other => {}
+        }
+        if OPERATIONS.iter().any(|o| has_below(argument, o)) || has_below(argument, "lengthOf") {
+            return true;
+        }
+        let Some(f) = ["function", "functionWithoutKeyword"].iter().find_map(|n| first_below(argument, n)) else { return false };
+        match first_below(&f, "functionName").map(|n| name_of(&n)).as_deref() {
+            Some("MAX" | "MIN") => all_below(&f, "argument").first().is_some_and(|a| self.is_number(a)),
+            Some(name) => NUMBERS.contains(&name),
+            None => false,
         }
     }
 

@@ -1,10 +1,12 @@
 //! Bytes of record areas which READ left undefined, by the rules of `cobaltite_ir::undefined`.
-//! Only programs with a file which can have them call the runtime for that.
+//! Only programs with a file which can have them call the runtime for that. And bytes which are not known
+//! after a statement of SQL, by those of `cobaltite_ir::unknown`, in a run where they can arise.
 
 use std::collections::HashSet;
 
 use cobaltite_ir::undefined::{self, At};
-use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place, Position, Program};
+use cobaltite_ir::unknown;
+use cobaltite_ir::{Condition, End, FileId, Operand, Operation, Place, Position, Program, Reading};
 
 use super::Gen;
 
@@ -14,11 +16,19 @@ declare void @cbl_used(ptr, ptr, i64, i32, i32)
 declare void @cbl_defines(ptr, ptr, i64)
 declare void @cbl_forget_reads(ptr, ptr, i64)
 declare void @cbl_writing(ptr, i32, i32)
+declare void @cbl_follow_number(ptr)
 declare void @cbl_hostfd(ptr, i32, i32, i32)
 declare void @cbl_read_marks(ptr)
 declare void @cbl_read_refused(ptr, i32)
 declare void @cbl_carry_take(ptr, ptr, i64, i32)
 declare void @cbl_carry_put(ptr, ptr, i64, i1)
+declare zeroext i1 @cbl_some_not_known(ptr)
+declare void @cbl_known(ptr, ptr, i64, i32)
+declare void @cbl_knows(ptr, ptr, i64)
+declare void @cbl_not_known_take(ptr, ptr, i64)
+declare void @cbl_not_known_take_result(ptr, i32)
+declare void @cbl_not_known_argument(ptr, ptr, i64, i32)
+declare void @cbl_not_known_put(ptr, ptr, i64, i1)
 ";
 
 /// The statements before which a program forgets the marks, if a file of it can have them.
@@ -27,7 +37,7 @@ pub(super) fn tracked(p: &Program) -> Option<HashSet<At>> {
 }
 
 impl Gen<'_> {
-    fn program_tracks(&self) -> bool {
+    pub(super) fn program_tracks(&self) -> bool {
         undefined::has_tracked(&self.programs[self.program])
     }
 
@@ -71,12 +81,18 @@ impl Gen<'_> {
         self.check_hostfd(reached);
         let Some(forgetting) = forgetting else { return };
         if !undefined::is_followed(operation) && forgetting.contains(&undefined::at(position)) {
-            self.check_used(&undefined::forgetting_uses(operation));
+            self.check_used(&undefined::forgetting_uses(&self.programs[self.program], operation));
+            self.check_used(&undefined::number_uses(&self.programs[self.program], operation));
             self.forget_changed(operation);
             return;
         }
         let used = undefined::used(&self.programs[self.program], operation);
         self.check_used(&used.iter().map(|p| &**p).collect::<Vec<_>>());
+        // [MF] A locked record leaves in doubt what the RELATIVE KEY has: UFI037.
+        let keeps_addresses = || self.programs.iter().any(undefined::keeps_addresses);
+        if matches!(operation, Operation::Read { file, by: Reading::Next | Reading::Previous, .. } if undefined::follows_number(&self.programs[self.program], *file, keeps_addresses())) {
+            self.line("call void @cbl_follow_number(ptr %ctx)");
+        }
         if let Operation::Write { record, .. } | Operation::Rewrite { record, .. } = operation {
             if undefined::is_watched(&self.programs[self.program], record) {
                 let name = self.text(&record.name);
@@ -119,7 +135,7 @@ impl Gen<'_> {
             }
             Operation::Read { file, .. } => {
                 let p = &self.programs[self.program];
-                if undefined::tracks(&p.rules, &p.files[*file]) {
+                if undefined::tracks(&p.rules, &p.files[*file]) || undefined::rest_in_doubt(&p.files[*file]) {
                     self.line("call void @cbl_read_marks(ptr %ctx)");
                 }
             }
@@ -143,7 +159,7 @@ impl Gen<'_> {
         if undefined::called(end).is_some() {
             self.check_used(&undefined::call_uses(&self.programs[self.program], end));
             let program = &self.programs[self.program];
-            let places = undefined::call_forgotten(end);
+            let places = undefined::call_forgotten(program, end);
             let watched: Vec<Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).cloned().collect();
             for p in &watched {
                 let a = self.place(p);
@@ -184,8 +200,8 @@ impl Gen<'_> {
     /// Before an operation which is not followed: forgets the marks of what it can change, or all
     /// if that is not known ([`undefined::forgotten`]).
     fn forget_changed(&mut self, operation: &Operation) {
-        let Some(places) = undefined::forgotten(operation) else { return self.forget_own() };
         let program = &self.programs[self.program];
+        let Some(places) = undefined::forgotten(program, operation) else { return self.forget_own() };
         let watched: Vec<&Place> = places.into_iter().filter(|p| undefined::is_watched(program, p)).collect();
         for p in watched {
             let a = self.place(p);
@@ -204,6 +220,7 @@ impl Gen<'_> {
             }
         };
         self.check_hostfd(reached);
+        self.check_known(&undefined::condition_uses(c));
         if self.program_tracks() {
             self.check_used(&undefined::condition_uses(c));
         }
@@ -211,6 +228,48 @@ impl Gen<'_> {
 }
 
 impl Gen<'_> {
+    /// Before an operation: what it uses has to be known.
+    pub(super) fn check_known_in(&mut self, operation: &Operation) {
+        if self.follows_not_known {
+            let programs = self.programs;
+            self.check_known(&unknown::checked(operation, &programs[self.program]));
+        }
+    }
+
+    /// The same before the end of a block.
+    pub(super) fn check_known_at_end(&mut self, end: &End) {
+        if self.follows_not_known {
+            let programs = self.programs;
+            self.check_known(&unknown::checked_at_end(end, &programs[self.program]));
+        }
+    }
+
+    /// These places have to be known. They are only found if something is not known, as in the interpreter: a subscript
+    /// which is not valid is told by the operation itself.
+    pub(super) fn check_known(&mut self, places: &[&Place]) {
+        if !self.follows_not_known || places.is_empty() {
+            return;
+        }
+        let some = self.call("i1", "cbl_some_not_known", "ptr %ctx");
+        let (look, on) = (self.label(), self.label());
+        self.line(format!("br i1 {some}, label %{look}, label %{on}"));
+        self.start(&look);
+        for p in places {
+            let a = self.place(p);
+            let name = self.text(&p.name);
+            self.line(format!("call void @cbl_known(ptr %ctx, ptr {}, i64 {}, i32 {name})", a.ptr, a.len));
+        }
+        self.line(format!("br label %{on}"));
+        self.start(&on);
+    }
+
+    /// What is put at `ptr`, `len` long, is known.
+    pub(super) fn knows(&mut self, ptr: &str, len: &str) {
+        if self.follows_not_known {
+            self.line(format!("call void @cbl_knows(ptr %ctx, ptr {ptr}, i64 {len})"));
+        }
+    }
+
     /// Whether a MOVE from `from` [carries](undefined::carries) marks of undefined bytes to `to`:
     /// then the runtime takes those of the bytes at `ptr`, which `len` long, before the move.
     pub(super) fn carry_take(&mut self, from: &Operand, to: &[Place], ptr: &str, len: &str) -> bool {

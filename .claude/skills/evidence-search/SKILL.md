@@ -30,6 +30,8 @@ What an example proves:
 
 ## Then the web
 
+The web search is part of every search: no refusal and no registered point without it, and none is decided on a table that says "no web search". Search the effect too (a wrong number, a message), not only the name of the feature, and then look for the page found in the local guides: `prwrit.htm` ("Writing Programs") settled a point that the language reference left open.
+
 1. WebSearch alone finds too little. Search Google, Bing, DuckDuckGo and Yahoo! JAPAN with the Playwright browser tools too (`mcp__playwright__*`; if they are not loaded, `npx -y playwright` in a scratch folder with the cached Chromium, headless).
 2. Search in English, Japanese and Chinese, with `site:` filters (docs.rocketsoftware.com, amc.rocketsoftware.co.jp, docs.oracle.com, web.archive.org).
 3. Open the hits and read them. Fetch whole tables of contents and walk them instead of trusting snippets.

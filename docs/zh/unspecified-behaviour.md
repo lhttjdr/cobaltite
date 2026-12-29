@@ -192,8 +192,14 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UAR004` | `unspecified.arithmetic.non-integer-exponent-mf` | unknown | MF | refuse |
 | `UAR006` | `unspecified.arithmetic.remainder-fp-rounding` | unknown | MF | refuse |
 | `UAR007` | `unspecified.arithmetic.not-on-size-error-checkdiv-acos` | unknown | MF | refuse |
-| `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse |
+| `UAR012` | `unspecified.arithmetic.approximate-functions-mf` | unknown | MF | refuse, unguaranteed |
 | `UAR013` | `unspecified.arithmetic.digits-beyond-picture-mf` | unknown | MF | refuse, unguaranteed |
+| `UAR014` | `unspecified.arithmetic.signed-or-spaced-literal-mf` | unknown | MF | refuse |
+| `UAR015` | `unspecified.arithmetic.all-to-number-not-display-mf` | unknown | MF | refuse |
+| `UAR016` | `unspecified.arithmetic.bitwise-signed-operand-mf` | unknown | MF | refuse |
+| `UAR017` | `unspecified.arithmetic.bitwise-not-without-item-mf` | unknown | MF | refuse |
+| `UAR018` | `unspecified.arithmetic.bitwise-decimals-mf` | unknown | MF | refuse |
+| `UAR019` | `unspecified.arithmetic.unstring-size-of-number-mf` | unknown | MF | refuse |
 | `UCA001` | `unspecified.calls.omitted-parameter-passed-on-gc` | unknown | GC | refuse, measured |
 | `UCA002` | `unspecified.calls.null-address-omitted-gc` | unknown | GC | refuse, measured |
 | `UCA017` | `unspecified.calls.invoked-in-call-prototype-mf` | unknown | MF | refuse, unguaranteed |
@@ -212,6 +218,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UCA037` | `unspecified.calls.literal-of-a-program-prototype-mf` | unknown | MF | refuse, unguaranteed |
 | `UCA040` | `unspecified.calls.returning-from-run-time-routine-mf` | undefined | MF | refuse, unguaranteed |
 | `UCA041` | `unspecified.calls.status-of-run-not-comp-5-mf` | undefined | MF | refuse, unguaranteed |
+| `UCA042` | `unspecified.calls.case-inside-double-byte-character-mf` | unknown | MF | refuse, unguaranteed |
+| `UCA044` | `unspecified.calls.overlapping-arguments-of-routine-mf` | unknown | MF | refuse, unguaranteed |
 | `UCI001` | `unspecified.cics.bms-character-in-column-72` | unknown | CICS | refuse |
 | `UCI002` | `unspecified.cics.bms-initial-cut-in-a-character` | unknown | CICS | refuse |
 | `UCI003` | `unspecified.cics.utf16-odd-length` | unknown | CICS | refuse |
@@ -282,7 +290,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI027` | `unspecified.directives.earlyrelease` | unknown | MF | refuse |
 | `UDI028` | `unspecified.directives.rm-file-errors-plain` | unknown | MF | refuse |
 | `UDI029` | `unspecified.directives.sorttype-syncsort` | unknown | MF | refuse |
-| `UDI030` | `unspecified.directives.indd-outdd` | unknown | MF | refuse |
+| `UDI030` | `unspecified.directives.outdd` | unknown | MF | refuse, unguaranteed |
 | `UDI031` | `unspecified.directives.oldcopy` | unknown | MF | refuse |
 | `UDI032` | `unspecified.directives.cmpr2` | unknown | MF | refuse |
 | `UDI033` | `unspecified.directives.de-edit` | unknown | MF | refuse |
@@ -311,6 +319,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDI075` | `unspecified.directives.sticky-linkage-without-value` | unknown | MF | refuse |
 | `UDI076` | `unspecified.directives.dispsign-compat-ascii-signs` | unknown | MF | refuse |
 | `UDI077` | `unspecified.directives.dispsign-sep-trailing-separate` | unknown | MF | refuse |
+| `UDI078` | `unspecified.directives.indd-end-of-file` | unknown | MF | refuse, unguaranteed |
+| `UDI079` | `unspecified.directives.outdd-unended-line` | unknown | MF | refuse, unguaranteed |
 | `UDT042` | `unspecified.data.parenthesized-nonnumeric-operand-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT043` | `unspecified.data.string-into-number-mf` | undefined | MF | refuse, unguaranteed |
 | `UDT044` | `unspecified.data.operator-before-condition-name-gc` | unknown | GC | refuse, measured |
@@ -331,6 +341,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UDT059` | `unspecified.data.constant-logical-order-mf` | unknown | MF | refuse |
 | `UDT060` | `unspecified.data.class-of-empty-group-mf` | unknown | MF | refuse |
 | `UDT061` | `unspecified.data.set-zero-with-blanks-mf` | unknown | MF | refuse, unguaranteed |
+| `UDT062` | `unspecified.data.control-literal-ebcdic-mf` | unknown | MF | refuse |
+| `UDT063` | `unspecified.data.empty-control-literal-mf` | unknown | MF | refuse |
+| `UDT064` | `unspecified.data.octal-literal-mf` | unknown | MF | refuse |
+| `UDT065` | `unspecified.data.static-in-copies-mf` | unknown | MF | refuse, unguaranteed |
 | `UFI015` | `unspecified.files.name-byte-separator-in-character` | unknown | MF | refuse |
 | `UFI016` | `unspecified.files.assign-printer-letter-case` | unknown | MF | refuse, unguaranteed |
 | `UFI017` | `unspecified.files.assign-printer-external-hyphen` | unknown | MF | refuse |
@@ -356,6 +370,16 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI038` | `unspecified.files.read-next-before-first-record` | unknown | MF | refuse, unguaranteed |
 | `UFI039` | `unspecified.files.hostfd-file-not-open` | unknown | MF | refuse, unguaranteed |
 | `UFI040` | `unspecified.files.hostfd-after-open` | unknown | MF | refuse, unguaranteed |
+| `UFI041` | `unspecified.files.rest-of-area` | undefined | MF | refuse, unguaranteed |
+| `UFI045` | `unspecified.files.indexed-record-sizes` | unknown | MF | refuse, unguaranteed |
+| `UFI046` | `unspecified.files.line-sequential-open-of-indexed` | unknown | MF | refuse, unguaranteed |
+| `UFI047` | `unspecified.files.mf-indexed-file-gc` | unknown | GC | refuse |
+| `UFI049` | `unspecified.files.sequential-open-of-mf-indexed-gc` | unknown | GC | refuse, measured |
+| `UFI050` | `unspecified.files.idxformat-of-directive-and-handler` | unknown | MF | refuse, unguaranteed |
+| `UFI051` | `unspecified.files.nokeycheck-and-handler` | unknown | MF | refuse, unguaranteed |
+| `UFI052` | `unspecified.files.external-advancing-in-one-program` | unknown | MF | refuse, unguaranteed |
+| `UFI053` | `unspecified.files.record-delimiter-organization` | unknown | MF | refuse, unguaranteed |
+| `UFI054` | `unspecified.files.binary-sequential-with-advancing-directive` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -444,6 +468,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UOO132` | `unspecified.objects.deep-copy-of-cobol-object` | unknown | MF | refuse |
 | `UOO133` | `unspecified.objects.what-didnt-i-understand-case` | unknown | MF | refuse |
 | `UPL001` | `unspecified.plsql.out-char-length` | unknown | ORACLE | refuse, measured |
+| `UPL002` | `unspecified.plsql.into-after-exception` | undefined | ORACLE | refuse, measured |
 | `URR014` | `unspecified.run.declaratives-after-close-mf` | unknown | MF | refuse, unguaranteed |
 | `URR015` | `unspecified.run.first-declarative-mf` | unknown | MF | refuse, unguaranteed |
 | `URR020` | `unspecified.run.sort-return-mf` | unknown | MF | refuse, unguaranteed |
@@ -507,7 +532,6 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ007` | `unspecified.sql.lob-opened-twice` | unknown | ORACLE | refuse, measured |
 | `USQ008` | `unspecified.sql.bfile-not-opened` | unknown | ORACLE | refuse, measured |
 | `USQ017` | `unspecified.sql.ora-01405-text` | unknown | SQL | refuse |
-| `USQ027` | `unspecified.sql.returning-into-descriptor` | unknown | SQL | refuse |
 | `USQ028` | `unspecified.sql.oraca-text-not-parsed` | unknown | SQL | refuse |
 | `USQ029` | `unspecified.sql.db2-cursor-rows` | unknown | IBM | refuse |
 | `USQ030` | `unspecified.sql.describe-name-too-long` | unknown | SQL | refuse |
@@ -579,7 +603,13 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `USQ112` | `unspecified.sql.openesql-call-result-set-without-cursor` | unknown | MF | refuse |
 | `USQ113` | `unspecified.sql.openesql-level-49-unknown-parameter` | unknown | MF | refuse, unguaranteed |
 | `USQ114` | `unspecified.sql.openesql-close-of-call-not-one-row` | unknown | MF | refuse |
+| `USQ118` | `unspecified.sql.sqlerrd3-after-failure` | undefined | SQL | refuse, unguaranteed |
+| `USQ119` | `unspecified.sql.sqlerrd3-rows-not-told` | unknown | SQL | refuse, unguaranteed |
 | `USQ120` | `unspecified.sql.compile-warning-of-other-statement` | unknown | ORACLE | refuse, measured |
+| `USQ122` | `unspecified.sql.data-definition-executed-again` | unknown | ORACLE | refuse, measured |
+| `USQ123` | `unspecified.sql.using-of-another-number` | unknown | SQL | refuse |
+| `USQ124` | `unspecified.sql.get-descriptor-above-max` | unknown | SQL | refuse, unguaranteed |
+| `USQ125` | `unspecified.sql.host-variable-for-two-place-holders` | unknown | SQL | refuse, unguaranteed |
 | `USR001` | `unspecified.source.mixed-line-endings` | unknown | SOURCE | refuse, unguaranteed |
 | `USR002` | `unspecified.source.mixed-line-endings-other` | unknown | SOURCE | refuse, unguaranteed |
 | `USR003` | `unspecified.source.basis-relative-literal` | unknown | MF | refuse, unguaranteed |
@@ -645,6 +675,20 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UXJ025` | `unspecified.markup.characters-other-than-ascii-mf` | unknown | MF | refuse |
 | `UXJ027` | `unspecified.markup.json-text-after-value-mf` | unknown | MF | refuse |
 | `UXJ028` | `unspecified.markup.xml-undeclared-prefix-mf` | unknown | MF | refuse |
+| `UXJ029` | `unspecified.markup.json-parse-characters-mf` | unknown | MF | refuse, unguaranteed |
+| `UXJ030` | `unspecified.markup.json-parse-detail-mf` | unknown | MF | refuse, unguaranteed |
+| `UXJ031` | `unspecified.markup.unused-occurrences-mf` | unknown | MF | refuse |
+| `UXJ032` | `unspecified.markup.json-status-after-null-mf` | unknown | MF | refuse, unguaranteed |
+| `UXJ033` | `unspecified.markup.json-status-after-null-ibm` | unknown | IBM | refuse, unguaranteed |
+| `UXJ034` | `unspecified.markup.json-short-array-and-indicating-mf` | unknown | MF | refuse, unguaranteed |
+| `UXJ035` | `unspecified.markup.json-short-array-and-indicating-ibm` | unknown | IBM | refuse, unguaranteed |
+| `UXJ036` | `unspecified.markup.json-parse-null-phrases-against-each-other-mf` | unknown | MF | refuse |
+| `UXJ037` | `unspecified.markup.json-parse-null-phrases-against-each-other-ibm` | unknown | IBM | refuse |
+| `UXJ038` | `unspecified.markup.subscript-all-with-name-mf` | unknown | MF | refuse |
+| `UXJ039` | `unspecified.markup.json-name-of-indicator-mf` | unknown | MF | refuse, unguaranteed |
+| `UXJ040` | `unspecified.markup.json-name-of-indicator-ibm` | unknown | IBM | refuse, unguaranteed |
+| `UXJ041` | `unspecified.markup.json-indicator-in-text-mf` | unknown | MF | refuse, unguaranteed |
+| `UXJ042` | `unspecified.markup.json-indicator-in-text-ibm` | unknown | IBM | refuse, unguaranteed |
 
 - `UCA001`、`UCA002`（GC）：形式参数以 OpenCOBOL 1.1 Programmers Guide（6.1.4.2.2，注 6，p. 6-6）未提到的方式没有得到存储时的省略实参条件（`IS OMITTED`）；GnuCOBOL Manual 3.2 没有这一条件。
   - `UCA001`：本身被省略的形式参数在 `CALL` 中整体以 `BY REFERENCE` 传下去。默认在传递它的 `CALL` 处拒绝；`measured` 像 cobc 3.2 那样把它作为省略传下去，并给出警告。Micro Focus 按其手册页把它作为省略传下去（HRLHLHPDF60L，一般规则 1c）。
@@ -660,7 +704,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA020`：1024 下的 `RETURNING ADDRESS OF`：地址通过系统区返回（HRLHLHPDF804），而 1024 不使用系统区。没有级别接受它。
   - `UCA021`：程序与运行时系统之间的 1024：对单元测试、DL/I、Pro*COBOL、OpenTP1、MQI 的例程或 `X"AF"` 的 `CALL`，带 `RETURNING` 的 `INVOKE`，以及首部有 `RETURNING` 的方法、CICS 程序或由 entryCallback 调用的程序。所有例程中，12.0 的页面只提到 XML Extensions 和与 RM/COBOL 兼容的例程（iik1742952253329）；sjz1742952238557 还说 `CALL "SYSTEM"` 只有在 1024 下才与 RM/COBOL 兼容。没有级别接受它。
   - 用字面量的 `CALL` 在运行之前被拒绝；用数据项中的名称或指针的 `CALL` 在执行处被拒绝。Java 拒绝所有使用约定 1024 的程序。
-- `UCA022`（MF）：标准调用约定下，`CALL` 的 `RETURNING` 或 `GIVING` 之后的数据项不是数字，并且大于系统区（4 字节，地址为 8 字节时是 8 字节）。此时系统“may”变得“catastrophically corrupt”（HRLHLHDPF602），所以没有级别接受它。无论 `CALL` 调用什么，都在运行之前拒绝。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#by-value-和-returning)；检索记录见[证据](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)。
+- `UCA022`（MF）：标准调用约定下，`CALL` 的 `RETURNING` 或 `GIVING` 之后的数据项不是数字，并且大于系统区（4 字节，地址为 8 字节时是 8 字节）。此时系统“may”变得“catastrophically corrupt”（HRLHLHDPF602），所以没有级别接受它。无论 `CALL` 调用什么，都在运行之前拒绝。长度到 `CALL` 时才知道的部分，如 `T(J:N)`，在 `CALL` 处拒绝，不进入程序；没有该程序时执行 `ON EXCEPTION`，不拒绝。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#by-value-和-returning)；检索记录见[证据](evidence/README.md#micro-focus-call-convention-1024-t0595-2026-12-26)。
 - `UCA030` 至 `UCA037`（MF）：调用原型。可以运行的部分见 [execution.md](dialects/compatibility/execution.md#call-prototypes-of-micro-focus)；检索记录见[证据](evidence/README.md#mf-prototypes)。它们在运行之前决定；只有 `UCA036` 的实参是数据项时例外，因为其值在执行 `CALL` 时才知道。`measured` 拒绝，因为 MF 没有可以测量的来源。`unguaranteed` 给出警告，并且：
   - `UCA030`，不符合原型的 `CALL`（HRLHLHDPF602、HRLHLHCPRO01U905），或在 `PROTOTYPE"REQUIRED"` 下没有原型的 `CALL`（HRCDRHCDIR7K）：按所写执行，不从原型取得任何内容。在 `PROTOTYPE"SEVERE"` 下每个级别都拒绝。
   - `UCA031`，源程序中的程序或 `ENTRY` 的描述与其调用原型或程序原型不同：不作比较，`CALL` 按原型执行。
@@ -679,6 +723,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 适用于大小与状态相同的数据项：`COMP`、`COMP-3`、`DISPLAY`、`COMP-X`、浮点数、文本、组或数据项的一部分，以及 `PICTURE` 中有小数位或 `P` 的 `COMP-5`。指针和地址不能用 `MOVE` 送入数字，在每个级别都被拒绝。
   - 默认拒绝。只被调用的程序会返回该数据项，不询问这个点。解决办法见[用户指南](using/status.md)。
   - `unguaranteed` 让系统得到把数据项 `MOVE` 到 `COMP-5` 数据项的结果，并给出警告。编译后的程序和 Java 也是这样。
+- `UCA042`（MF）：`CBL_TOUPPER` 或 `CBL_TOLOWER` 遇到第二个字节是会被例程改变的 ASCII 字母的双字节字符，例如 Shift_JIS 的“ア”X"8341"。调用这两个例程的 `C$TOUPPER` 的页面说明只转换值不超过 128 的字符（BKPPPPLIBRS092）；没有页面说明双字节字符（HRCLRHCALL53、HRCLRHCALL52）。检索记录见[证据](../evidence/micro-focus.md#mf-library-text-logic)。
+  - 默认在 `CALL` 处拒绝，不改变任何内容。其他大于 127 的字节不属于这个点：它们保持不变，周围的字母改变。没有给出编码或为 UTF-8 时，无从得知字符从哪里开始：在不是 UTF-8 的字节中，大于 127 的字节之后每个会改变的字母都属于这个点。
+  - `unguaranteed` 保留该双字节字符不变，并给出警告。编译后的程序和 Java 相同。
+- `UCA044`（MF）：逻辑例程、`X"F4"` 或 `X"F5"` 的两个参数重叠，但不是同一存储。没有页面说明例程读取它先前已改变的字节时得到什么。`unguaranteed` 从左起逐字节处理。
 - `UCI001` 至 `UCI052`（CICS）：没有级别能接受它们，因为 CICS 没有允许的实测来源，也没有记录的选择。每一点的调查记录在 [evidence.md](evidence/cics-mq.md#cics-and-dli-points-no-manual-settles)。
   - 运行时发现的点不使用程序的策略来判定，所有级别下结果都是同样的拒绝；降低（lowering）时发现的点（`UCI051`、`UCI052`）使用程序的策略。
   - 使用 `--unspecified unguaranteed`（或 `measured`）时 CICS 的点仍然拒绝：运行时发现的点给出 `refuse` 级别的文本，降低时发现的点说明请求了该级别但没有记录的选择（或没有可实测的来源），两者都以 “no level accepts it” 结尾（`cics_points_are_refused_at_every_level`）。
@@ -716,18 +764,35 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UDI073`：3.0 之前的 `SSRANGE"2"`（HRCDRHCDIR6Q）。按 `SSRANGE` 执行。
   - `UDI074`：2.2 Update 2 之前的 `COMP-6"3"`（HRCDRHCDIR21、GUID-338E190E）。在这里没有效果。
   - 测试：`values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a`（`crates/cobaltite-rules/src/options.rs`）、`values_which_came_with_a_version_hrcdrhcdir6q_guid_338e190e_hrcdrhcdir21` 和 `values_from_outside_the_source_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hhbuchcomp09`（`apps/cobaltite-cli/tests/guide_directives.rs`）。
-- `UDI030` 和 `UDI075` 至 `UDI077`（MF）：大型机方言会到达的点。都没有可取的值，所以每个级别都在任何东西执行之前拒绝。处理办法见[指南](using/directives.md#大型机方言)，查找记录见[证据](evidence/micro-focus.md#mf-entcobol-directives)。
-  - `UDI030`：使用 `INDD` 或 `OUTDD` 的文件的 `ACCEPT` 和 `DISPLAY`（HRCDRHCDIR3O、4Z），在语句处拒绝。
+- `UDI030`（MF）：带 `R` 的 `OUTDD` 的记录如何排列（HRCDRHCDIR4Z），大型机方言会设置它。默认以及使用 `measured` 时，写这种记录的 `DISPLAY` 在任何东西执行之前拒绝。使用 `unguaranteed` 时，121 长的记录有 120 个字符的文本，其他长度的记录能放多少就放多少，后面是空格，并给出警告。设计见 `design/mf-outdd.md`。
+  - 测试：`records_of_r_hrcdrhcdir4z_udi030`（`apps/cobaltite-cli/tests/mf_outdd.rs`）、`display_with_outdd_hrcdrhcdir4z`（`crates/cobaltite-interp/tests/micro_focus_dialects.rs`）、`display_with_outdd_hrcdrhcdir4z_udi079_udi030`（`crates/cobaltite-java/tests/micro_focus.rs`）。
+- `UDI079`（MF）：对 `OUTDD` 的文件执行 `DISPLAY WITH NO ADVANCING` 之后运行就结束。默认以及使用 `measured` 时，运行在那里以给出该文本的错误结束，发生运行时错误时则在其消息之前给出；之前的行已在文件中。使用 `unguaranteed` 时，该文本成为最后一行，并给出警告。
+  - 测试：`an_unended_line_at_the_end_of_the_run_hrcdrhcdir4z_udi079`（`apps/cobaltite-cli/tests/mf_outdd.rs`）、`display_with_outdd_hrcdrhcdir4z_udi079_udi030`（`crates/cobaltite-java/tests/micro_focus.rs`）。
+- `UDI075` 至 `UDI077`（MF）：大型机方言会到达的点。都没有可取的值，所以每个级别都在任何东西执行之前拒绝。处理办法见[指南](using/directives.md#大型机方言)，查找记录见[证据](evidence/micro-focus.md#mf-entcobol-directives)。
   - `UDI075`：带参数的程序，`STICKY-LINKAGE` 没有值（HRCDRHCDIR6S）；`VSC23`、`VSC24` 和 `COBOL370` 至 `COBOL372` 在 2.1 至 2.2 Update 1 中这样设定。
   - `UDI076` 和 `UDI077`：使用 `SIGN"ASCII"` 时带符号（不是单独的符号）的数在 `DISPSIGN"COMPAT"` 下的 `DISPLAY`，以及 `SIGN TRAILING SEPARATE` 在 `DISPSIGN"SEP"` 下的 `DISPLAY`（GUID-D16C5A95）。
+- `UDI078`（MF）：在 `INDD` 的文件末尾执行 `ACCEPT`（HRCDRHCDIR3O）：文件为空、已全部读完，或在一个长项的中途结束。默认以及使用 `measured` 时，运行在该 `ACCEPT` 处停止。使用 `unguaranteed` 时，没有从记录得到的字符保持原值，并给出警告。读到文件末尾的程序会遇到这一点。查找记录见[证据](evidence/micro-focus.md#mf-entcobol-directives)，设计见 `design/mf-indd.md`。
+  - 测试：`the_end_of_the_file_hrcdrhcdir3o_udi078`（`apps/cobaltite-cli/tests/mf_indd.rs`）、`accept_with_indd_hrcdrhcdir3o_udi078`（`crates/cobaltite-java/tests/micro_focus.rs`）。
 - `UAR013`（MF）：PICTURE 为数字的二进制项，其值的位数多于 PICTURE 时，在 `MOVE` 到字符项或与字符比较时取哪些位。`COMP-5`、`COMP-X` 以及 `NOTRUNC` 下的 `COMP` 会出现这种值；默认的 `TRUNC` 下，通过组项填入字节的 `COMP` 也会出现。超过 38 位的 `PIC X(16) COMP-X` 和 `COMP-5` 也是如此。应该怎么做：[使用说明](using/numbers.md)。页面说明了该项能容纳什么（HRLHLHCLANU940、HRLHLHCLANU943），没有说明 `MOVE` 到字符项时如何处理（HRLHLHPDFA02，[证据](../evidence/micro-focus.md#mf-binary-beyond-picture)）。
   - 只有值的位数更多时，才在该语句处拒绝。`unguaranteed` 取与 PICTURE 位数相同的末尾各位，并给出警告。`measured` 拒绝。
   - 不属于该点：`COMP-5` 和 `COMP-X` 的 `PIC X(n)`，其位数有页面说明（HRLHLHPDF40Q）。
   - 测试：`arithmetic_cases` (`apps/cobaltite-cli/tests/arithmetic_cases.rs`, NUM-267, NUM-268, NUM-270, NUM-271, NUM-292, NUM-293)。
-- `UAR002` 到 `UAR007` 和 `UAR012`（MF）：Visual COBOL 没有页面说明其结果的算术和 DISPLAY 位置。它们都没有可采用的值，所以所有级别都在降低程序时拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。
+- `UAR014` 和 `UAR015`（MF）：把字母数字常量传送到数字项，在所有级别都拒绝，不执行任何东西（[证据](../evidence/micro-focus.md#mf-literal-as-integer)）。
+  - `UAR014`：带符号或空格的数字（`"-5"`、`" 12"`）是否表示整数。HRLHLHPDFA02 对不表示整数的常量传送零，对表示整数的常量按无符号整数传送。请改写成数字常量。
+  - `UAR015`：对于 USAGE 不是 DISPLAY 或 NATIONAL 的数字项（如 `COMP-3`），`ALL` 重复多少次：HRLHLHCLANU014F004 按 "character positions" 计算。结果取决于这个数目时才拒绝：`ALL "0"` 总是零。请直接写出数字。
+  - 测试：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`，NUM-280、NUM-281、NUM-284、NUM-302、NUM-303、NUM-310、NUM-320、NUM-326）。
+- `UAR016` 至 `UAR018`（MF）：`B-AND`、`B-OR`、`B-XOR` 和 `B-NOT` 的操作数，其各位没有页面说明（[证据](../evidence/micro-focus.md#mf-bitwise-operands)）。都没有可取的值，所以每个级别都拒绝。处理办法见[使用说明](using/bitwise.md)。
+  - `UAR016`：带符号的数据项或负数（HRLHLPDF603S002）。在运行之前拒绝；计算得到的操作数小于零时，在该语句处拒绝。
+  - `UAR017`：对字面量或算术结果使用 `B-NOT`，以及 `B-OR` 或 `B-XOR` 与大于各数据项的字面量；计算得到的操作数大于所用的最大数据项时，在该语句处拒绝（`B-AND` 则在结果大于它时）；`UAR018`：可能有小数，或 PICTURE 中有 `P` 的操作数。其余在运行之前拒绝。
+  - 测试：`arithmetic_cases`（`apps/cobaltite-cli/tests/arithmetic_cases.rs`，NUM-348、NUM-351、NUM-352、NUM-353、NUM-356、NUM-357、NUM-361、NUM-364、NUM-365、NUM-366、NUM-367）和 `bitwise_operands_no_page_tells_uar016_uar017_uar018_hrlhlpdf603s002`（`crates/cobaltite-interp/tests/micro_focus.rs`）。
+- `UAR012`（MF）：在 ARITHMETIC"MF" 下，结果为近似值的内部函数（`SQRT`、`LOG`、`SIN`、`MEAN`、`VARIANCE`、`ANNUITY`、`RANDOM` 等）有哪些位。默认拒绝，什么都不执行；`unguaranteed` 把结果截到每个中间结果都有的 40 位（HRLHLPDF603S005），`RANDOM` 的数是我们自己的。`E` 和 `PI` 不在其中：它们的页面给出了数值（HRLHLHPDF70F、HRLHLHPDF715）。
+  - 测试：`approximate_functions_uar012_hrlhlpdf603s005_hrlhlhpdf70f_hrlhlhpdf715`（`crates/cobaltite-interp/tests/micro_focus.rs`）、`strings_cases`（`apps/cobaltite-cli/tests/strings_cases.rs`）。
+- `UAR019`（MF）：没有 `DELIMITED BY` 的 `UNSTRING` 对 `USAGE` 不是 `DISPLAY` 的数（如 `COMP-3`）取多少个字符。页面规定取“当前接收区的长度”那么多，也允许这样的接收项（HRLHLHPDFC0B），但没有说明长度是字节数还是 PICTURE 的位数。所有级别都拒绝，什么都不执行。请写上 `DELIMITED BY`，或先取到 USAGE DISPLAY 的项再传送。查找记录见[证据](../evidence/README.md#unstring-without-delimited-by-into-a-number-which-is-not-display)。
+  - 测试：`unstring_without_delimited_by_into_comp_3_uar019_hrlhlhpdfc0b`（`crates/cobaltite-interp/tests/micro_focus.rs`）。
+- `UAR002` 到 `UAR007`（MF）：Visual COBOL 没有页面说明其结果的算术和 DISPLAY 位置。它们都没有可采用的值，所以所有级别都在降低程序时拒绝，什么都不执行；`measured` 拒绝，因为 MF 没有可测量的来源。
   - `UAR002`：DISPLAY 带符号或小数位的数字文字（HRLHLHPDF402、HRLHLHCLANU014F002）。
   - `UAR003`：COMP2"DECIMAL" 和 SIGN"VAX" 下的 COMP-2（GUID-01D331BD；ACUCOBOL-GT 8.1.3 参考手册 5-70）。
-  - `UAR004`：可能不是整数的指数，以及 `UAR012`：结果为近似值的内部函数，在 ARITHMETIC"MF" 下（HRLHLPDF603S005）。
+  - `UAR004`：可能不是整数的指数，在 ARITHMETIC"MF" 下（HRLHLPDF603S005）。
   - `UAR006`：FP-ROUNDING 和浮点文字下的 REMAINDER（HRCDRHCDIR8R）。
   - `UAR007`：CHECKDIV"ACOS" 下没有 ON SIZE ERROR 的 NOT ON SIZE ERROR（HRCDRHCDIR1U）。
   - 已退役：清单中的 `UAR005` 就是 `UAR001`；`UAR008` 是 Java 翻译的限制（测试见 `crates/cobaltite-java/tests/hexadecimal.rs` 中的 `size_error_without_phrase_with_hexadecimal_floating_point_is_not_yet_in_java`）。
@@ -781,6 +846,15 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UDT061`（MF）：对带 `BLANK WHEN ZERO` 的数字编辑项，条件名的值是数字字面量 0 时，`SET` 条件名 `TO TRUE` 给出什么。数字字面量如同传送，结果是空格；而 `BLANK WHEN ZERO` 对 `VALUE` 不起作用（HRLHLHPDF40R）（[证据](../evidence/micro-focus.md#mf-set-zero-with-blanks)）。
   - 默认在程序执行之前拒绝。`measured` 拒绝，因为 MF 没有可实测的来源。
   - `unguaranteed` 传送该字面量，得到空格，并给出警告。
+- `UDT062`（MF）：`CHARSET"EBCDIC"` 下控制字面量的转义序列是哪些字符。该页给出的是各自的 ASCII 代码，没有提到其他字符集（8kfo6_Dgq24rHRNIhKKfRg）（[依据](../evidence/micro-focus.md#mf-control-literals)）。
+- `UDT063`（MF）：空的控制字面量 `c""` 代表什么。该页在此处写的是 "a string of alphanumeric characters"，没有给出最小长度（8kfo6_Dgq24rHRNIhKKfRg）。
+- `UDT064`（MF）：原生 COBOL 是否有八进制字面量 `o"52"`。只有关于托管 COBOL 的页面有它（Nskd_n6eAYpo1iRdMHiGag、GUID-B2EFD991），数值字面量的页面没有（HRLHLHCLANU014F002）（[依据](../evidence/micro-focus.md#mf-octal-literals)）。
+  - 三者在每个级别都在程序运行之前被拒绝，因为没有记录值。`h"2a"` 就是 `o"52"` 的数。
+- `UDT065`（MF）：在每个对象或每次调用各有一份的地方，数据项上的 `STATIC` 是否让大家共用一份（[证据](../evidence/micro-focus.md#mf-static-in-copies)）。手册中只有直接写在 `CLASS-ID` 之下的数据带 `STATIC`。
+  - 位置：`OBJECT` 的 `OBJECT-STORAGE SECTION`，以及 `OOCTRL(+W)` 时它的 `WORKING-STORAGE`（HRLHLHPDF305）；程序或方法的 `LOCAL-STORAGE SECTION`，以及 `OOCTRL(+W)` 时方法的 `WORKING-STORAGE`（HRLHLHPDF306）；带 `INITIAL` 的程序及其所含程序的 `WORKING-STORAGE`（HRLHLHPDFX02）。
+  - 默认在执行任何内容之前拒绝，位置是该数据项。`measured` 拒绝，因为 MF 没有可实测的来源。
+  - `unguaranteed` 让每个对象或每次调用保留自己的一份，与不写该词时相同，并给出警告。
+  - 应该改写成什么：[使用说明](using/methods.md#数据项上的-static)。
 - `UNC020`（MF）：`FUNCTION LENGTH` 对 DBCS 字面量（`DBCS` 下的 `G"..."`、`N"..."`）或 NCHAR 字面量（`NCHAR` 下的 `N"..."`，以及到级别 15 为止只含 DBCS 字符的带引号字面量）给出什么。各级别 `LENGTH` 的 Returned Values 只提到 "alphanumeric literal" 和 "national literal"（HRLHLHPDF70O、lhpdf70o.htm），所以没有页面说明（[证据](evidence/README.md#length-nchar-t0443)）。
   - 默认拒绝。`unguaranteed` 按字符计数，与同一类别的数据项相同，并给出警告；`measured` 拒绝，因为 MF 没有可实测的来源。测试 `dbcs_and_nchar_literal_length_unc020_hrlhlhpdf70o`。
 - `UMQ001`：IBM MQ 开发版队列管理器是允许的来源，但还没有实测，所以 `measured` 仍然拒绝。
@@ -830,9 +904,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `URR052`、`URR053`：`screen_cols` 和 `screen_lines`，任何值；这里的屏幕是终端的，或输入描述的，而页面没有说明 0 是什么，也没有说明控制台无法取得该尺寸时怎样（HRRTRHRTCF0F、HRRTRHRTCF0G）。
   - `acu_library=TRUE` 和 `ansi_input_mode=TRUE` 不是点：各页说明了 TRUE 的作用（ACUCOBOL-GT 库 aculibs；以 Windows 的 ANSI 字符集读取按键），这里没有实现，因此作为未实现而拒绝（GUID-DD639017、HRRTRHRTCF03）。
   - 测试：`cobaltite-runtime` 的 `points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11` 和 `cobaltite-interp` 的 `tuners_no_manual_settles_when_run_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11`，在默认级别和 `unguaranteed` 下。
-- `URR054`、`URR055`：打开键与程序的键不一致的索引文件，而 OPEN 时不检查键。各页只说明检查键时的结果（39），或指名这种键的 I/O 得到什么，没有说明 OPEN 和其他 I/O 怎样。都没有记录选择，所以没有哪一级接受；该 OPEN 在发生时被拒绝，之前不显示任何东西。记录与键不矛盾时尚未做到：该 OPEN 给出 00。
+- `URR054`、`URR055`：索引文件的键与程序的键不一致，而 `OPEN` 不检查键。各页说明了检查键时的结果（39）和指名这种键的 I/O 得到什么，没有说明其余情况。都没有记录选择，所以没有哪一级接受。没有键的记载、且记录与程序不矛盾的文件给出 00：它无法说明自己的键不同。
   - `URR054`：COBOL 3.2 的程序，`isam_open_key_check=FALSE`（默认值）（System Reference Vol 2 第 26 章第 19 页，B2433-90046；Language Reference 第 58、80、85 页）。只有级别 10，以及由更晚级别读取的配置，仍是普通拒绝，要求指明产品，或说明没有读取该参数。
-  - `URR055`：指令 NOKEYCHECK（HRCDRHCDIR3Z），无论是 OPEN，还是 SORT 或 MERGE `USING` 所做的打开，在 `run` 和编译后的程序中都一样。Java 在运行前拒绝这样的程序。
+  - `URR055`：指令 `NOKEYCHECK`（HRCDRHCDIR3Z），在 `run`、编译后的程序和 Java 中都一样。文件有键的记载时：如果程序的记录键不是文件的记录键，在第一个使用它而不指名的语句处拒绝，SORT 和 MERGE 的 `USING` 也是如此。文件没有记载时：如果记录与键矛盾，在 `OPEN` 处拒绝。
   - 测试：`cobaltite-interp` 的 `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`（micro_focus_3_2_files）、`key_check_hrcdrhcdir3z` 和 `key_check_sort_using_hrcdrhcdir3z`（mf_run_time_directives），`cobaltite-cli` 的 `sort_using_a_file_with_unchecked_keys_is_not_supported`（compile），在默认级别和 `unguaranteed` 下。
 - `URR059`（MF）：从 Net Express 4.0 和 Server Express 4.0 SP1 到 6.0，在 `ODOSLIDE` 下对带有或含有 `OCCURS DEPENDING ON` 的项执行 `INITIALIZE`。HRLHLHPDF90B 的一条语法规则禁止这样的项，一条一般规则说明设置多少次出现，而 7.0 的变更说明称以前可以编译并得到意外的结果，但没有说明是什么结果。默认在运行之前拒绝。`unguaranteed` 设置的出现次数与对该项执行 `MOVE` 时相同。检索记录见 [evidence](../evidence/micro-focus.md#mf-noodoslide-initialize)，受影响的程序见[指南](using/initialize-depending.md)。测试：`cobaltite-cli` 的 `initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9` 和 `table_cases`，在默认级别和 `unguaranteed` 下，用于 `run`、编译后的程序和 Java。
 - `URR060`（Micro Focus、IBM、COBOL 85）：出现次数小于 `OCCURS` 的第一个数时，使用带 `OCCURS DEPENDING ON` 的组项或整个表。IBM 称这种行为未定义；Micro Focus 和 X3.23-1985 只说值必须在范围内。默认在使用它的语句处拒绝。`unguaranteed` 按原值使用该次数，并给出警告。以下不是这一点：Micro Focus 的 `1 TO` 为 0，这是允许的；RM/COBOL，它规定了错误；小于 0 或大于 `OCCURS` 第二个数的次数，在每一级都使运行结束；没有出现时的下标 `ALL` 也是如此。检索记录见 [evidence](../evidence/README.md#occurs-count)，受影响的程序见[指南](using/occurs-count.md)。测试：`cobaltite-cli` 的 `numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f` 和 `table_cases`，在默认级别和 `unguaranteed` 下，用于 `run`、编译后的程序和 Java。
@@ -862,11 +936,22 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UFI034`：在 `LOCK MODE IS AUTOMATIC` 的文件中，`READ WITH IGNORE LOCK` 是否锁定记录。这一点和下面两点在另一个文件或运行到达该记录时决定。
   - `UFI035`：只锁定一条记录的文件，在该文件的另一条语句失败之后是否仍持有锁。
   - `UFI036`：`UNLOCK` 是否也释放运行单元的另一个 `SELECT` 在同一路径上锁定的记录。
-- `UFI037`（MF）：`READ NEXT` 或 `PREVIOUS` 得到 9/068 之后，`RELATIVE KEY` 是否为该记录的编号。默认在该 `READ` 处拒绝，数据项已经是这个编号时除外。`unguaranteed` 使数据项保持原值。见上面的两处。
+- `UFI037`（MF）：`READ NEXT` 或 `PREVIOUS` 得到 9/068 之后，`RELATIVE KEY` 是否为该记录的编号。默认在向该数据项存入内容之前第一条使用它的语句处拒绝，数据项已经是这个编号时除外。无法跟踪该数据项的使用时，在 `READ` 处拒绝。`unguaranteed` 使数据项保持原值。见上面的两处。
 - `UFI038`（MF）：`READ PREVIOUS` 在第一条记录之前没有找到记录之后，`READ NEXT` 读哪条记录。文件中有记录时，默认在该 `READ NEXT` 处拒绝。`unguaranteed` 读第一条记录。见 [Micro Focus 的 READ PREVIOUS](dialects/compatibility/execution.md#micro-focus-的-read-previous) 和[证据](evidence/README.md#mf-read-previous)。测试：`cobaltite-interp` 和 `cobaltite-java` 的 `read_next_after_read_previous_at_the_start_ufi038_hrlhlhpdfb03`，`cobaltite-cli` 的 `locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409`。
 - `UFI039`（MF）：在文件未打开时使用以 `HOSTFD` 编译的文件的记录区中的数据项。页面说明在 `OPEN` 之前或 `CLOSE` 之后访问“可能”产生 COBRT203 或 COBRT114（HRCDRHCDIR8S、HRERRHRERR4D、2B），它们只把不存在的记录区列为可能的原因之一，没有页面说明这个错误一定会出现。默认在语句执行之前拒绝；`unguaranteed` 按没有 `HOSTFD` 一样使用记录区。对未打开文件的 `READ`、`WRITE` 等语句保持状态 47、48 或 49。见[证据](evidence/micro-focus.md#mf-entcobol-directives)和[用户指南](using/input/README.md#record-areas-of-files-while-open-micro-focus)。
 - `UFI040`（MF）：使用以 `HOSTFD` 编译的文件的记录区中自成功 `OPEN` 以来没有任何内容填入的字节。没有页面说明 `OPEN` 之后记录区里有什么（HRCDRHCDIR8S）。默认在语句执行之前拒绝；`unguaranteed` 按字节的实际内容使用，如同没有 `HOSTFD`。`INITIALIZE` 不会填入 `FILLER` 字节。见同样的两处。测试：`cobaltite-interp` 和 `cobaltite-java` 的 `area_outside_open_is_ufi039_hrcdrhcdir8s`、`area_after_open_is_ufi040_hrcdrhcdir8s`、`what_other_statements_read_is_ufi040_hrcdrhcdir8s`、`what_allocate_and_free_read_is_ufi040_hrcdrhcdir8s`、`what_set_reads_is_ufi040_hrcdrhcdir8s`、`external_and_same_record_area_are_not_affected_hrcdrhcdir8s`、`statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`、`initialize_leaves_filler_undefined_hrcdrhcdir8s` 和 `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s`。
+- `UFI041`（MF）：以 `HOSTFD` 编译的文件，`READ` 得到的记录比记录区短时，记录之后的那些字节。`READ` 的说明称其未定义（Enterprise Developer 2.1 的 HRLHLHPDFB02，Visual COBOL 2.3 Update 2 的 HRLHLHPDFB03）。默认在使用它们的地方拒绝；`unguaranteed` 时那里是空格，如同没有 `HOSTFD`。`READ INTO` 只移动读到的记录，程序自己填入的内容照常使用，行文件的行之后总是空格。测试：`rest_after_a_shorter_record_is_ufi041_hrlhlhpdfb02_hrlhlhpdfb03`（cobaltite-interp 和 cobaltite-java）、`record_areas_while_open_in_compiled_programs_hrcdrhcdir8s`（编译后的程序）、`rest_of_area_point_hrlhlhpdfb02_hrlhlhpdfb03`（登记表）。查找记录见[证据](../evidence/micro-focus.md#mf-rest-of-area)。
+- `UFI045`（MF）：打开记录长度不一的索引文件，而文件的最短或最长记录与程序的不同。它们是固定文件属性（HRLHLHGLOS01），但 `OPEN` 检查哪些由系统决定（HRLHLHPDFA07）。默认在 `OPEN` 处拒绝；`unguaranteed` 打开文件，不适合程序的记录给出 39，`WRITE` 不适合文件的记录给出 44。
+- `UFI046`（MF）：以 `LINE SEQUENTIAL` 打开作为索引文件创建的文件。HRLHLPDF613U907 只对其他组织方式给出 39。默认在 `OPEN` 处拒绝；`unguaranteed` 给出 39。
+- `UFI047`（GC）：GnuCOBOL 的程序打开由 Micro Focus 的程序创建的索引文件，而文件的键或记录长度不同，或文件已损坏，或程序把它写成 `RELATIVE`。每一级都在 `OPEN` 处拒绝，文件保持原样。
+- `UFI049`（GC）：GnuCOBOL 的程序以 `SEQUENTIAL` 或 `LINE SEQUENTIAL` 打开由 Micro Focus 的程序创建的索引文件。默认在 `OPEN` 处拒绝；`measured` 打开文件并读取包括文件头在内的字节，与 `cobc` 3.2 相同。
+- `UFI050`（MF）：在 COBOL 3.2 及更早和级别 13 到 15 中，`IDXFORMAT` 指令与文件处理器配置文件中的另一个 `IDXFORMAT` 以哪一个为准。默认在运行开始时拒绝；`unguaranteed` 以指令为准，与 Enterprise Developer 2.1 起相同。
+- `UFI051`（MF）：在 Server Express 和 Net Express 以外的所有版本中，`NOKEYCHECK` 指令与文件处理器配置文件中写出的 `KEYCHECK=ON` 以哪一个为准。默认在运行开始时拒绝；`unguaranteed` 以指令为准，`OPEN` 不检查键。
+  - 四个点均见[索引文件及其键](using/indexed-files.md)和[证据](../evidence/micro-focus.md#mf-keys-of-an-indexed-file)。测试：`cobaltite-cli` 的 `file_cases`，程序在 `indexed_cases.txt` 中。
   - 测试：`cobaltite-interp` 的 `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209` 和 `extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（各在默认级别和 `unguaranteed` 下），`cobaltite-rules` 的 `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`，`cobaltite-java` 的 `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
+- `UFI052`（MF）：对运行单元中另一个程序用 `ADVANCING` 写的 `EXTERNAL` 记录顺序文件执行没有 `ADVANCING` 的 `WRITE`。没有页面禁止它，也没有页面说明会写入什么：只有名称和记录长度必须一致（HRLHLHPDF409），而没有该短语的 `WRITE` 的作用只对行顺序文件和列表设备有说明（HRLHLHPDFC0E）。默认在 `WRITE` 处拒绝，Java 在运行之前拒绝。`unguaranteed` 按 `AFTER ADVANCING 1 LINE` 写入记录。使用 `ASSIGN TO PRINTER` 的文件不是这种情况。测试：`apps/cobaltite-cli/tests/compile` 的 `external-advancing-mf`、`external-advancing-level-mf` 和 `external-advancing-printer-mf`，`cobaltite-java` 的 `external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e`。
+- `UFI053`（MF）：从 Visual COBOL 4.0（级别 19）起，另一种类的顺序文件带有 `RECORD DELIMITER IS LINE-SEQUENTIAL` 或 `BINARY-SEQUENTIAL`。HRLHLHPDF209 说该子句指定文件组织，GUID-C343BC7C 说只有使用 `DIALECT"RM"` 时才指定（8.0 和 11.0 的 GUID-DE0AF376 也这样说）。默认拒绝；`unguaranteed` 时该子句不起作用，与 3.0 及更早的版本相同。`ORGANIZATION` 写明 `LINE`、`RECORD` 或 `BINARY` 时，以及两种理解得到同样的文件时，不涉及此点。见 [evidence](../evidence/micro-focus.md#mf-record-delimiter) 和[怎么办](using/record-delimiter.md)。
+- `UFI054`（MF）：`ORGANIZATION BINARY SEQUENTIAL` 与指令 `SEQUENTIAL"ADVANCING"` 同时使用。没有页面说明以哪一个为准。默认拒绝；`unguaranteed` 时为记录顺序文件。见 [evidence](../evidence/micro-focus.md#mf-binary-sequential)。
 - `UFI026`（MF）：带 `ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）时，`ASSIGN` 子句中的名称带限定词，例如 `ASSIGN TO PRINTER N OF G`，此时的文件名。这时名称是外部文件引用，即一个 COBOL 单词（BKFHFHNAMES006），没有页面说明限定词对它的作用。每一级都拒绝。见 [evidence](evidence/README.md#mf-assign-qualified-external)。测试：`cobaltite-interp` 的 `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
 - `UFI027`（MF）：不带 `EXTERNAL` 和 `ASSIGN"EXTERNAL"` 的 `ASSIGN TO` 单词，程序既没有声明它，其他地方也没有它；适用于 2.3 Update 1、2.3 Update 2 和 6.0 以外的版本。该单词是程序从不赋值的数据项（HRLHLHPDF209、BKFHFHNAMES005），没有页面说明此时 `OPEN` 会怎样。默认在执行任何内容之前拒绝。`unguaranteed` 打开以所写单词为名的文件。改写方法见 [ASSIGN](using/input/README.md#assign)。另见 [execution.md](dialects/compatibility/execution.md) 和 [evidence](evidence/README.md#mf-assign-undeclared-word)。测试：`cobaltite-interp` 的 `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209`。
 - `UFI029`（MF）：Object COBOL 4.1 和 Server Express 2.0 到 5.1（也包括级别 10 和 11）中带文件名的 `ASSIGN TO KEYBOARD` 或 `DISPLAY`。设备一章说文件是行顺序文件（prdevc），语言参考说该词被忽略（lrpdf2、lhpdf209）。默认拒绝；`unguaranteed` 时为行顺序文件。文件本来就是行顺序文件时不涉及此点；在其他版本中该词被忽略，也不涉及。见 [evidence](evidence/README.md#mf-assign-console-with-name)。测试：`cobaltite-interp` 的 `keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209`。
@@ -876,14 +961,21 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `USR001`：Micro Focus 只规定了 `SOURCEFORMAT"TERMINAL"`，其行在 CR 或换行处结束（GUID-69AC447D）；在该格式下不是点（该格式本身因不读取而被拒绝，HRCDRHCDIR63）。对其他格式，`unguaranteed` 按该页面的方式读取：CR、LF 和 CR LF 各自结束一行，警告中写明该页面。
   - `USR002`：`unguaranteed` 按 GnuCOBOL 3.2（实测）的方式读取：每个 LF 结束一行，前面有没有 CR 都一样，单独的 CR 不结束行。对 GC 这种读法是规则。
   - 测试：`mixed_endings_are_refused_by_default_usr001_usr002`、`mixed_endings_unguaranteed_usr002`、`every_command_decides_the_line_endings_usr001_usr002`、`a_project_decides_each_file_with_its_dialect_usr001_usr002`、`micro_focus_unguaranteed_ends_lines_at_a_cr_usr001_guid_69ac447d`、`terminal_format_ends_lines_at_a_cr_guid_69ac447d` 和 `gnucobol_reads_mixed_endings_as_measured`（apps/cobaltite-cli/tests/line_endings.rs）。
-- `UXJ001` 至 `UXJ028`：XML 和 JSON 中 IBM 和 Micro Focus 的手册页没有写到的地方（检索记录见 [compatibility.md](dialects/compatibility/execution.md#xml-和-json) 和 [evidence.md](evidence/micro-focus.md#mf-xml-four-points)）。没有哪个级别接受它们，因为这些语句没有可取的值。
+- `UDI069` 和 `USR003` 至 `USR010`（MF）：BASIS 机制中页面没有说明的地方。除 `USR006` 和 `USR009` 外，都有供 `unguaranteed` 采用的选择。各点的内容和选择见[指南](using/input/README.md#the-basis-mechanism)中的表。测试：`crates/cobaltite-parser/tests/basis.rs`。
+- `UXJ001` 至 `UXJ042`：XML 和 JSON 中 IBM 和 Micro Focus 的手册页没有写到的地方（检索记录见 [compatibility.md](dialects/compatibility/execution.md#xml-和-json) 和 [evidence.md](evidence/micro-focus.md#mf-xml-four-points)）。没有哪个级别接受它们，因为这些语句没有可取的值，例外是 `UXJ029`、`UXJ030` 和 `INDICATING` 的各点。`UXJ029`：Micro Focus 的 `JSON PARSE` 放入字母数字数据项的 ASCII 以外的字符，没有页面说明其代码页。`unguaranteed` 按源程序的编码放入，并给出警告；Java 目前只支持 UTF-8。`UXJ030`：Micro Focus 的 `JSON PARSE WITH DETAIL` 的消息，没有页面说明它们写到哪里；`unguaranteed` 把代码表中的句子写到错误输出，并给出警告。`UXJ029` 的警告对程序的每个 `JSON PARSE` 都会出现，即使文本只有 ASCII，因为文本要到运行时才知道。
   - 同一处在 IBM 和 Micro Focus 下都会遇到时，每个方言各有一个点，因为查过的手册页不同。
   - 程序运行时才遇到的点在降级（lowering）时就已决定，并随语句一起保存，因此编译后的程序以解释器的文本拒绝。Java 对 `JSON GENERATE`、`JSON PARSE` 和 `XML GENERATE` 也是如此；`XML PARSE` 在翻译时就被拒绝。
+  - `UXJ032` 至 `UXJ042`：Micro Focus 和 IBM 的 `JSON GENERATE` 和 `JSON PARSE` 中处理 null 的短语（[指南](using/json-null.md)、[检索记录](../evidence/micro-focus.md#mf-json-null)）。使用 `unguaranteed` 时，给出警告并：
+    - `UXJ032`、`UXJ033`：带 `INDICATING` 的数据项遇到 null 后，`JSON-STATUS` 为 32，在表中为 64。默认情况下，程序在读取该寄存器处结束；如果源程序中的另一个程序读取它，或使用了 `WITH DETAIL`，则在该语句处结束。
+    - `UXJ034`、`UXJ035`：数组比表短时，其余元素的指示项为“不是 null”。
+    - `UXJ039`、`UXJ040`：对指示项的 `NAME` 和 `SUPPRESS` 没有作用。
+    - `UXJ041`、`UXJ042`：文本中指示项的名字视为没有对应数据项的名字，`JSON-STATUS` 为 2。
+    - 任何级别都不接受 `UXJ036` 和 `UXJ037`（`JSON PARSE` 中相互矛盾的短语）以及 `UXJ038`（对有名字的表使用下标 `ALL`）。
   - `UXJ007` 和 `UXJ026` 已退役：其他方言尚未调查；Micro Focus 的 `JSON GENERATE` 中 `SUPPRESS` 什么也不剩时，写出的内容因版本而异（GUID-EA039140），属于规则文件的事。
 
 ## EXEC SQL 的点
 
-EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记为 `USQ001` 到 `USQ047` 之间的点；`USQ013` 已退役。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（见下）。后来加入的 `USQ051` 和 `USQ052` 也有 `values`（见下）；更晚加入的 `USQ053` 没有，`USQ054` 只有 `unguaranteed` 的值；`USQ055`（经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（经 ODBC 的 OpenESQL 动态 SQL；`USQ065` 没有值）以及 `USQ072`（SET CONNECTION 指定不是任何连接的名称）以及 `USQ074` 和 `USQ075`（经 ODBC 的 OpenESQL 的 DESCRIBE）以及 `USQ076`（Pro\*COBOL 的 SQLERRD(5)，解析错误的偏移）以及 `USQ079`（OpenESQL 的 SCROLL 或 OPTIMISTIC 选择的驱动程序选项）同样如此；`USQ056`（PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062` 有在 Oracle Database Free 上实测的值（见下），`USQ068`（数据库截断的国家字符绑定）也是。`USQ070`（比定长 RAW 宿主变量短的 RAW）和 `USQ078`（VARRAW 得到较少字节后其数据的其余部分）没有值，`USQ081` 到 `USQ088`（经 ODBC 的 OpenESQL）、`USQ089`（OpenESQL 放进宿主表的 FETCH）、`USQ090`（OpenESQL 的 OPEN 的 USING 中的宿主表）以及 `USQ091` 和 `USQ092`（OpenESQL 的宿主变量 SET OPTION 和 GET DIAGNOSTICS）也没有。`USQ094`（正常结束的语句之后 GET DIAGNOSTICS 的消息）在 `unguaranteed` 时取空格。`USQ095`（不是 2 字节二进制的 Method 4 指示变量）、`USQ096`（块中长度字段过短的 VARCHAR）和 `USQ097`（超出 COMP 宿主变量 PICTURE 的数字）只有 `unguaranteed` 的值。`USQ098`、`USQ099` 和 `USQ101`（日期和时间的 SET OPTION，以及 GET DIAGNOSTICS 的 ROW_NUMBER）以及 `USQ103`（0 或更小的 FOR）、`USQ113`（参数类型未知的 49 级集团项）只有 `unguaranteed` 的值；`USQ100` 和 `USQ102` 没有值，`USQ110`（字节不是文本的 49 级集团项）以及 `USQ111` 和 `USQ112`（后启动的程序的 `INIT`，以及没有游标的结果集）和 `USQ114`（给出的不是恰好一行的调用的 `CLOSE`）也没有。
+EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记为 `USQ001` 到 `USQ047` 之间的点；`USQ013` 和 `USQ027` 已退役。`USQ123`（`USING` 中宿主变量的个数不同）也没有值；`USQ124`（大于 WITH MAX 的 GET DESCRIPTOR）和 `USQ125`（一个宿主变量对应块的两个占位符）只有 `unguaranteed` 的值。默认拒绝。其中只有 `USQ006` 到 `USQ008` 有 `values`，是在 Oracle Database Free 上实测的（见下）。后来加入的 `USQ051` 和 `USQ052` 也有 `values`（见下）；更晚加入的 `USQ053` 没有，`USQ054` 只有 `unguaranteed` 的值；`USQ055`（经 ODBC 的 OpenESQL）也只有 `unguaranteed` 的值，`USQ058` 和 `USQ059`（经 ODBC 的 OpenESQL）以及 `USQ063` 和 `USQ064`（经 ODBC 的 OpenESQL 动态 SQL；`USQ065` 没有值）以及 `USQ072`（SET CONNECTION 指定不是任何连接的名称）以及 `USQ074` 和 `USQ075`（经 ODBC 的 OpenESQL 的 DESCRIBE）以及 `USQ076`（Pro\*COBOL 的 SQLERRD(5)，解析错误的偏移）以及 `USQ079`（OpenESQL 的 SCROLL 或 OPTIMISTIC 选择的驱动程序选项）同样如此；`USQ056`（PL/SQL 解释器的文本绑定截断）有实测值。`USQ060` 到 `USQ062` 有在 Oracle Database Free 上实测的值（见下），`USQ068`（数据库截断的国家字符绑定）也是。`USQ070`（比定长 RAW 宿主变量短的 RAW）和 `USQ078`（VARRAW 得到较少字节后其数据的其余部分）没有值，`USQ081` 到 `USQ088`（经 ODBC 的 OpenESQL）、`USQ089`（OpenESQL 放进宿主表的 FETCH）、`USQ090`（OpenESQL 的 OPEN 的 USING 中的宿主表）以及 `USQ091` 和 `USQ092`（OpenESQL 的宿主变量 SET OPTION 和 GET DIAGNOSTICS）也没有。`USQ094`（正常结束的语句之后 GET DIAGNOSTICS 的消息）在 `unguaranteed` 时取空格。`USQ095`（不是 2 字节二进制的 Method 4 指示变量）、`USQ096`（块中长度字段过短的 VARCHAR）和 `USQ097`（超出 COMP 宿主变量 PICTURE 的数字）只有 `unguaranteed` 的值。`USQ098`、`USQ099` 和 `USQ101`（日期和时间的 SET OPTION，以及 GET DIAGNOSTICS 的 ROW_NUMBER）以及 `USQ103`（0 或更小的 FOR）、`USQ113`（参数类型未知的 49 级集团项）只有 `unguaranteed` 的值；`USQ100` 和 `USQ102` 没有值，`USQ110`（字节不是文本的 49 级集团项）以及 `USQ111` 和 `USQ112`（后启动的程序的 `INIT`，以及没有游标的结果集）和 `USQ114`（给出的不是恰好一行的调用的 `CLOSE`）也没有。`USQ118` 和 `USQ119`（Pro\*COBOL 的 SQLERRD(3)）只有 `unguaranteed` 的值。
 
 - 文本保持原处的文本，登记表的文本加在括号里。
 - Rust 与 Java 的判定相同。`cobaltite-ir` 把源文件的策略给 `USQ` 各点的级别放进每条语句（`Sql::unspecified`），`cobaltite-description`（解释器和编译后的程序）与 `CobolSql.java` 用它询问登记表。
@@ -925,14 +1017,17 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - Java 在块中以自己的 CHAR 和 CHAR 的表处理，同样属于这一点。尚未：NLS_LANG 与数据库的字符集不同时它拒绝，`measured` 时也一样，因为那里绑定的大小不可知；CALL 可能给这种标量赋值时也拒绝（[java.md](translation/java.md)）。
 - 检索记录见 [evidence.md](evidence/sql.md) 的“Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051”一节。
 
-`USQ052`：Pro\*COBOL 的 EXEC SQL 块中某行含制表符，且不在注释行的文本中。没有手册说明它之后的文本在哪一列；手册把输入行的格式交给 COBOL 编译器（Coding Areas，GUID-776F3ADD；FORMAT，GUID-B054DAC4）。默认在读行时拒绝，在任何执行之前。
+`USQ052`：Pro\*COBOL 的 EXEC SQL 块中，字面量中的制表符，或 Micro Focus 移到 8 列以外制表位的制表符。一般情况下，制表符移到下一个 8 列的制表位，与 Oracle 的示例 LOBDEMO1.PCO 相同（GUID-F7E1C804）。Micro Focus（SOURCETABSTOP，HRCDRHCDIRCE）和 `cobc` 3.2（实测）用空格填充制表符，字面量中也一样，而没有手册说明先读取该行的 Pro\*COBOL 是否也这样做。因此在所有方言中，字面量中的制表符默认被拒绝；使用方言 MF 时，SOURCETABSTOP 或 NOSOURCETABSTOP 给出其他制表位的制表符也被拒绝。拒绝发生在读行时，在任何执行之前。
 
 - `measured`：预编译器没有可实测的来源（scope `SQL`），所以拒绝。
-- `unguaranteed`：值为 `compiler-tab-stops`。方言为 MF 时，该行按 SOURCETABSTOP 读取，默认每 8 列，NOSOURCETABSTOP 时制表符占一列（HRCDRHCDIRCE），与 Cobaltite 读 Micro Focus 的任何行相同，程序运行并给出该点的警告。其他方言没有可取的编译器制表位，该行仍被拒绝，并带代码。
-- 级别来自 `--unspecified` 和项目的 `[unspecified]`（`--project` 加 `--unspecified` 也可）；策略经方言（`Dialect::with_unspecified`）到达读行处。
-- Java：`cobaltite java` 以同样方式读行，因此拒绝或接受相同的程序，给出同样的警告；Java 运行时不会遇到制表符。
-- 测试：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules），`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：两个级别、measured、制表位 "8"、"4" 与 NOSOURCETABSTOP、项目、`java`、`format`）。
-- 检索记录见 [evidence.md](evidence/sql.md#procobol-tab-in-sql-text)。
+- `unguaranteed`：值为 `compiler-tab-stops`。该行按编译器读取任何行的方式读取，程序运行并给出该点的警告：
+  - MF：按 SOURCETABSTOP 读取，NOSOURCETABSTOP 时制表符占一列；
+  - GC：用空格填充到下一个 8 列（或 `--tab-length`）的制表位，与 `cobc` 3.2 相同。使用 `--tab-stops` 时制表符保持不变；
+  - IBM 和默认方言：字面量中的制表符保持为 x"09"。
+- 项目用 `[unspecified]` 给出级别。
+- Java：`cobaltite java` 以同样方式读行，拒绝和警告都相同。
+- 测试：`tab_in_a_line_of_a_block_is_point_usq052_hrcdrhcdirce`（crates/cobaltite-rules），`pro_cobol_tab_in_a_literal_usq052_hrcdrhcdirce` 和 `pro_cobol_tabs_go_to_stops_of_8_columns_lobdemo1_guid_f7e1c804_guid_0499c071`（apps/cobaltite-cli/tests/input.rs）。
+- 怎么办：[EXEC SQL 行中的制表符](using/input/procobol-options.md#procobol-tab)。检索记录见 [evidence.md](evidence/sql.md#procobol-tab-in-sql-text)。
 
 `USQ053`：在小端规则下，EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR 或 LONG VARRAW 的长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中；以及 Method 4 中 `CALL "SQLADR"` 的缓冲区是以这样一个 2 或 4 字节的项开头的组。Method 4 的指示变量（该 CALL 把其地址放入 SELDI 或 BNDDI）是这样的项或以这样的项开头的组时也一样（10.2，11-3）。SQLLIB 按机器的字节序读它们（Programmer's Guide 19c，F.1.2，GUID-5EBBE48C）；没有手册说明不给出选项 COMP5 时预编译器是否把这样的项变成 COMP-5。给出 [COMP5=YES](using/input/procobol-options.md#procobol-comp5) 时，该选项涉及的项就是 COMP-5，可以运行（Getting Started for Windows 10.2，2-2）。在所有级别下都在程序运行之前被拒绝。
 
@@ -971,7 +1066,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 测试：`connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237`（crates/cobaltite-rules）、`connect_reset_with_changes_through_odbc_usq058`（crates/cobaltite-interp/tests/sql，用 PostgreSQL：两个级别，确认行没有提交，没有匹配行的 UPDATE 之后的 RESET 不是该点）。
 - 检索记录在 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
 
-`USQ059`：OpenESQL 的 SQLCODE -19701 或 -19702 之后 SQLERRMC 中的文本。页面为每个代码各给出两个文本，"NULL connection name" 或 "Connection name not found"，以及 "Connection name not found" 或 "Attempt to close non-existent connection"（hqm1742952528237），没有说什么时候出现哪一个。读取 SQLERRM、SQLERRML 或 SQLERRMC 的程序会到达这里。只整体移动或传递 SQLCA 的程序继续执行，在副本中查看该文本的地方停止（[整个 SQLCA](using/input/sql.md#整个-sqlca)）。
+`USQ059`：OpenESQL 的 SQLCODE -19701 或 -19702 之后 SQLERRMC 中的文本。页面为每个代码各给出两个文本，"NULL connection name" 或 "Connection name not found"，以及 "Connection name not found" 或 "Attempt to close non-existent connection"（hqm1742952528237），没有说什么时候出现哪一个。程序在此后查看 SQLERRM、SQLERRML 或 SQLERRMC 的地方到达该点并结束，在 SQLCA 的副本中查看也一样；在那之前继续执行（[整个 SQLCA](using/input/sql.md#整个-sqlca)）。
 
 - `measured`：Micro Focus（范围 `MF`）没有可实测的来源，因此拒绝。
 - `unguaranteed`：取值 `by-statement`：没有连接时的语句是 "NULL connection name"，没有连接时的 CONNECT RESET 或 DISCONNECT 是 "Attempt to close non-existent connection"。
@@ -1030,7 +1125,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 测试：`scrollable_cursors_through_odbc_wyi1742952484157`（crates/cobaltite-interp/tests/sql，使用 PostgreSQL：`SCROLL`，默认、`measured` 和 `unguaranteed`）、`scroll_and_optimistic_options_through_odbc_vrs1742952484075`（crates/cobaltite-description：两者的选择）、`option_of_the_driver_of_openesql_vrs1742952484075`（crates/cobaltite-rules）。
 - 检索记录见 [evidence.md](evidence/sql.md#openesql-cursor-options-t0539)。
 
-`USQ076`：Pro*COBOL 程序查看 SQLERRD(5)（解析错误的偏移），而手册没有确定其中的值。手册在 "the SQL statement" 中计算偏移，并规定没有解析错误的语句之后为 0（Programmer's Guide 19，8.3.3.4 "Parse Error Offset"，p. 8-7 与 8-8）。凡是这能确定的地方，Cobaltite 都设置 SQLERRD(5)；以下三种情况判定该点。拒绝时，该语句之后 SQLERRD(5) 的值未知：程序继续执行，在查看它的地方结束，也包括在整个 SQLCA 的副本中查看；编译后的程序无法单独区分它，若查看 SQLERRD(5)，则在该语句处结束，若只移动或传递 SQLCA，则继续执行（[整个 SQLCA](using/input/sql.md#整个-sqlca)）。三种情况：
+`USQ076`：Pro*COBOL 程序查看 SQLERRD(5)（解析错误的偏移），而手册没有确定其中的值。手册在 "the SQL statement" 中计算偏移，并规定没有解析错误的语句之后为 0（Programmer's Guide 19，8.3.3.4 "Parse Error Offset"，p. 8-7 与 8-8）。凡是这能确定的地方，Cobaltite 都设置 SQLERRD(5)；以下三种情况判定该点。拒绝时，该语句之后 SQLERRD(5) 的值未知：程序继续执行，在查看它的地方结束，也包括在整个 SQLCA 的副本中查看；`run`、编译后的程序和 Java 相同（[整个 SQLCA](using/input/sql.md#整个-sqlca)）。三种情况：
 
 - 手册没有说 Oracle 会解析的语句："Statements parsed by Pro*COBOL, such as CONNECT, FETCH, and COMMIT"（10.2，8-20），以及 `USQ028` 的其他语句（CLOSE、DESCRIBE、LOB 语句等）。这时 Oracle 或 SQLLIB 是否设置 SQLERRD(5) 不得而知。
 - 数据库给出的解析错误偏移是在另一个文本中计算的，而不是程序中的语句本身，例如宿主变量作为绑定变量发送：没有手册给出预编译器发给 Oracle 的文本，而 ODPI-C 的偏移按客户端发送的文本的字节计算。
@@ -1040,9 +1135,19 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 不属于该点：不查看 SQLERRD(5) 的程序；在值已知的地方它会被设置，否则保持原样。使用应答时，没有 `parse-offset` 的错误会拒绝查看 SQLERRD(5) 的程序（[SQL](using/input/sql.md)）。
 - 测试：`sqlerrd5_parse_error_offset_8_3_3_4_usq076`（crates/cobaltite-interp/tests/sql/cases.rs，Java 运行时也运行：有无 `parse-offset` 的应答，FETCH、CLOSE 和 COMMIT 在默认级别、`measured`、`unguaranteed` 下，OPEN，只写，MODE=ORACLE 与 ANSI，在查看处结束）、`sqlerrd5_through_the_sqlca_8_3_3_4_usq076`（同一文件：MOVE SQLCA 后查看副本；Java 尚未支持，它在 MOVE 处结束）、`parse_error_offset_8_3_3_4_usq076`（crates/cobaltite-rules/tests/unspecified_sql.rs）和 `parse_error_offset_in_sqlerrd5_8_3_3_4`（apps/cobaltite-cli/tests/oracle.rs，连接数据库，`run` 与 Java：静态 DELETE 和 EXECUTE IMMEDIATE 的 ORA-00942，带绑定变量的 DELETE（之后查看 SQLERRD(5) 时被拒绝），CONNECT 和 COMMIT）以及 `parse_error_offset_without_offset_8_3_3_4_usq076`（同一文件：宿主表的 INSERT 和由 PL/SQL 解释器执行的块，即没有偏移的错误，在默认级别、`measured` 和 `unguaranteed` 下）。
 - 被拒绝的语句之后，文件语句只使用其文件的存储。OPEN、WRITE 和 CLOSE 继续执行，程序在读取 SQLERRD(5) 处结束，WRITE ... ADVANCING SQLERRD(5) LINES 也是如此；`USQ035` 之后相同（`file_statements_after_sqlerrd5_not_known_8_3_3_4_usq076`，crates/cobaltite-interp/tests/sql/cases.rs，Java 运行时也运行它）。其字节用作 RELATIVE KEY、RECORD VARYING DEPENDING ON 的数据项或 ASSIGN TO DYNAMIC 的数据项时，程序在读取它们的文件语句处结束（`file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076`，同一文件）。其他文件语句 READ、REWRITE、DELETE、START、SORT、RELEASE、RETURN 和报表行也继续执行（`file_statements_go_on_while_a_parameter_is_not_known`，同一文件）。
-- 仅有 EXEC SQL INCLUDE SQLCA 不算查看 SQLERRD(5)：带它的编译后程序继续执行，而查看 SQLERRD(5) 的编译后程序在默认级别和 `measured` 下于该语句处停止（`parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076`，apps/cobaltite-cli/tests/compile.rs）。
+- 仅有 EXEC SQL INCLUDE SQLCA 不算查看 SQLERRD(5)：只带它的程序继续执行，而查看 SQLERRD(5) 的程序在默认级别和 `measured` 下于查看处结束，编译后也一样（`parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076`，apps/cobaltite-cli/tests/compile.rs）。
 - 在 Java 中，Java 运行时以另一种文本发送的语句（它会包装的块、作为字节发送的绑定变量、带 LONG 列的查询）出错后，若程序查看 SQLERRD(5)，则以 "not supported in Java yet" 拒绝。
 - 检索记录见 [evidence.md](../evidence/sql.md#procobol-points-of-exec-sql-no-manual-settles-t0362-2026-12-24)。
+
+`USQ118`：Pro*COBOL 程序在语句失败之后查看 SQLERRD(3)（处理的行数）。手册称它为 "undefined, with one exception"，例外是表操作中的错误（Programmer's Guide 10.2，8-9；23，8-9）。手册中有一个段落在 DELETE 出错之后检查它（10.2，8-13；23，8-15），但没有说明它的值。`USQ119`：在正常结束的 CALL、CREATE MATERIALIZED VIEW ... AS SELECT 或 EXPLAIN PLAN 之后查看它，而各版手册都没有说明哪些行计入。
+
+- 拒绝时，该语句之后 SQLERRD(3) 的值未知：程序在查看它的地方结束，编译后的程序也一样（[出错之后的 SQLERRD(3)](using/input/sql.md#出错之后的-sqlerrd3)）。
+- `measured`：预编译器没有允许测量的来源（范围 `SQL`），因此拒绝。
+- `unguaranteed`：`zero`；只要程序在任何地方查看该字段，每条这样的语句都会给出警告：失败的语句没有改变任何内容，而手册没有提到其他语句的行。
+- 不属于这两个点：ORA-01405（`USQ032`）和宿主表的 SQL-02112（`USQ035`）；宿主表的错误，其之前的行数已知，或需要应答中的 `row-count` 或 `rows`；CREATE TABLE ... AS SELECT，它计入处理的行数（Pro*COBOL 10.1 和 11.1 的 README，bug 414298），需要应答中的 `row-count`；不处理行的语句，值为 0；只给 SQLERRD(3) 赋值的程序。
+- 只由 SQLLIB 执行的语句，如描述符和 LOB 的语句以及 ALLOCATE，保持原有的值：它们属于哪一个点尚未确定。
+- 测试：`rows_processed_after_a_failure_are_undefined_8_9_usq118`、`rows_processed_by_call_and_create_as_select_8_9_usq119` 和 `rows_processed_after_a_definition_statement_a_reading_the_manuals_do_not_tell`（crates/cobaltite-interp/tests/sql/cases.rs，Java 运行时也执行：所有级别）、`rows_processed_not_known_stop_a_compiled_program_8_9_usq118_usq119`（apps/cobaltite-cli/tests/compile.rs）、`sqlerrd3_not_known_usq118_usq119`（登记表）。
+- 查找记录在 [evidence.md](../evidence/sql.md#procobol-exec-sql-points)。
 
 `USQ056`：由 PL/SQL 解释器或数据库执行的 PL/SQL 块给文本绑定变量一个比客户端绑定更长的值，且 NLS_LANG 与数据库字符集不同。两者都把这种变量绑定为按传入值确定大小的 VARCHAR2，`PIC X` 的声明长度更长时则按声明长度（最多 32767 字节）：其字节能放进 NLS_LANG 字符集的 8191 个字符时为 8191 个字符，否则为 32767 字节内最多的字符数，再否则为 ODPI-C 的动态缓冲区，数据库把它当作 LONG，解释器则拒绝；没有手册写明 PL/SQL 给它多大，也没有写明更长的值会怎样（OCI Programmer's Guide 19c，GUID-2A4C92CD）。默认拒绝，在块之后、任何宿主变量得到值之前；`measured` 时按 Oracle Database Free 23.26.4 的做法截断，并给出指明这一点的警告。
 
@@ -1095,7 +1200,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 `USQ077`：Pro\*COBOL 中未打开的游标的 FETCH，以及从未打开的游标的 CLOSE。"You cannot fetch from a closed cursor"（Pro\*COBOL Programmer's Guide 10.2，5-11；E-10），但没有页面说明这样的 FETCH 得到什么。无论游标因何关闭，默认都拒绝，在交给应答或数据库之前。
 
-- 涉及的语句：从未打开、OPEN 失败、被 CLOSE 关闭，或按预编译器选项被 COMMIT 或 ROLLBACK 结束的游标的 FETCH（3-11、3-12、14-11；CWH_SQL99，11.2 What's New xxvii）；从未打开或 OPEN 失败的游标的 CLOSE。
+- 涉及的语句：从未打开、最近一次 OPEN 失败（以前打开过也一样）、被 CLOSE 关闭，或按预编译器选项被 COMMIT 或 ROLLBACK 结束的游标的 FETCH（3-11、3-12、14-11；CWH_SQL99，11.2 What's New xxvii）；从未打开或 OPEN 失败的游标的 CLOSE。
 - 有定论、不属于该点：被 CLOSE、COMMIT 或 ROLLBACK 关闭的游标的 CLOSE，MODE=ORACLE 或 ANSI13 时以 0 结束，MODE=ANSI 或 ANSI14 时以 SQL-02114、SQLSTATE 24000 结束。SQL-02114 针对 "a cursor that was already CLOSEd with MODE={ANSI|ANSI14}"，且 "A CLOSEd cursor can be re-CLOSEd only when MODE={ORACLE|ANSI13}"（Oracle Database Error Messages 19 154-2，21 158-2；G 14-22；Table 8-4，8-24；Precompilers 1.8，Table 6-4：MODE=ORACLE 时 "no error"）。
 - 同样不属于该点：被 RELEASE 释放的游标（所有级别都拒绝）；被 COMMIT 或 ROLLBACK 结束的 FOR UPDATE 或用于 CURRENT OF 的游标的 FETCH，其 "Fetch out of Sequence error" 由数据库给出（3-16）；可能被 REQUEST BEGIN 或 END 结束的游标。它们取应答，或交给数据库。
 - MODE=ANSI 或 ANSI14 下，从未打开的游标的 CLOSE 在所有级别都拒绝：没有页面称这样的游标为已关闭，所以 SQL-02114 和 0 都是猜测。
@@ -1129,7 +1234,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 - `USQ081`：被截断的文本或二进制值的指示变量（The SQLCA Data Structure，Visual COBOL 12.0 的 iaf1742952518103；11.0 的 GUID-54084BF1）。
 - `USQ082`：不是 ASCII 而被截断的文本，字符可能放不完整。
-- `USQ083`：这种截断之后的 `SQLERRMC`，其消息本应来自驱动程序（fne1742952527671），但截断值的是 Cobaltite，不是驱动程序。
+- `USQ083`：这种截断之后的 `SQLERRMC`，其消息本应来自驱动程序（fne1742952527671），但截断值的是 Cobaltite，不是驱动程序。程序在查看该文本的地方结束。
 - `USQ084`：截断同时还有其他 SQLCODE 或警告，例如两行的 `SELECT INTO` 的 +1、`21000` 和 `SQLWARN4`。
 - `USQ085` 和 `USQ086`：放进宿主表的 `SELECT INTO` 找到的行多于它处理的元素，或较少但不为零（SELECT INTO，HRDBRHESQL0T）。
 - `USQ087`：宿主表的某一组元素发生驱动程序错误，此时之前的各组已经执行（`PARAMARRAY`，HRDBRHSQLO0V）。这些组确实已执行，因为错误只在驱动程序执行该组时才出现。
@@ -1241,6 +1346,37 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 测试：`the_warning_of_the_compilation_at_other_statements_8_9`（crates/cobaltite-rules）、`the_units_of_plsql_which_a_program_makes_6_15_8_9`（apps/cobaltite-cli：run、编译后的程序和 Java，两个级别）。
 - 检索记录见 [evidence/sql.md](../evidence/sql.md)。
 
+`USQ122`：程序在一次 `PREPARE` 之后第二次执行同一条数据定义语句，用 `EXECUTE`，或者用该语句的游标的 `OPEN`。`PREPARE` 会执行这种语句（Pro\*COBOL Programmer's Guide 10.2，9-4），所以其后的第一个 `EXECUTE` 返回 0，什么也不做；再执行一次时语句是否又被执行，没有页面说明。MODE=ANSI 时，`COMMIT` 或 `ROLLBACK` 之后的第一个 `EXECUTE` 也是这样：那时语句必须重新准备（9-10），没有页面说明不重新准备就 `EXECUTE` 会怎样。
+
+- 默认情况下，程序在该 `EXECUTE` 或 `OPEN` 处停止，不向数据库发送任何内容。
+- `measured`：返回 0，什么也不执行，并给出该点的警告。在 Oracle Database Free 23.26.4 上测得的是：执行一条已解析的这种语句什么也不做，第二次也一样；Pro\*COBOL 不会再次解析它，是由 9-4 推出的。
+- 处理办法：每次要执行时都重新 `PREPARE`，或者使用 `EXECUTE IMMEDIATE`。
+- 测试：`a_data_definition_statement_executed_again_9_4`（crates/cobaltite-rules），`statements_of_pro_cobol` 的 PST-187、PST-201、PST-210 和 PST-220（apps/cobaltite-cli：run、编译和 Java，两个级别）。
+- 搜索记录见 [evidence/sql.md](../evidence/sql.md)。
+
+`USQ123`：动态 SQL 语句的 `USING` 中宿主变量的个数少于或多于语句的占位符，或者有占位符却没有 `USING`。每个占位符都必须对应一个宿主变量（Pro\*COBOL Programmer's Guide 10.2，9-11），缺少时是运行时错误（10-18），但没有页面说明程序得到哪个错误。
+
+- 程序在该 `EXECUTE` 或 `OPEN` 处停止，不向答案或数据库发送任何内容。
+- 没有值：SQLLIB 先于数据库看到宿主变量，所以没有允许的来源可以实测（范围 `SQL`），`unguaranteed` 也没有选择。
+- 处理办法：为每个占位符给出宿主变量；PL/SQL 块中出现两次的名称，每次都需要一个宿主变量（9-22），块给它赋值的每一处要用不同的宿主变量。
+- 测试：`place_holders_without_using_usq123`、`another_number_of_host_variables_9_11_9_22_usq123`（解释器和 Java，每个级别）、`statements_of_pro_cobol` 的 PST-084、PST-096、PST-240 和 PST-267（apps/cobaltite-cli：run、编译和 Java），`sql_points_are_refused_at_every_level`（登记表）。
+- 搜索记录见 [evidence](../evidence/README.md#procobol-another-number-of-host-variables)。
+
+`USQ124`：Pro\*COBOL 的 `GET DESCRIPTOR ... VALUE n`，n 大于描述符的 `WITH MAX`。SQL-02147 适用于 GET 或 SET 中大于 MAX 的 VALUE（Database Error Messages 19，154-7），而大于 COUNT 的数是“未找到数据”（Pro\*COBOL Programmer's Guide 10.2，10-11）。这样的数两者都符合，没有页面说明以哪个为准。
+
+- 程序在该 `GET` 处停止。
+- `unguaranteed`：值 `no-data-found`，即 1403 或 100，并给出该点的警告。
+- 测试：`errors_of_descriptors_sql_02145_to_02150`（解释器和 Java）、`descriptor_above_max_10_11_and_host_variable_for_two_place_holders_9_22`、`statements_of_pro_cobol` 的 PST-254 和 PST-263。
+- 搜索记录见 [evidence](../evidence/README.md#procobol-descriptors-after-an-error)。
+
+`USQ125`：Pro\*COBOL 的 `USING` 把一个宿主变量给出多次，对应动态块的几个占位符，而块给其中两个赋了不同的值。每次出现都必须对应一个宿主变量（Pro\*COBOL Programmer's Guide 10.2，9-22），但没有页面说明一个宿主变量保留两个值中的哪一个。块只读取的占位符不给出值，所以一个宿主变量同时用于只读的占位符和块写入的占位符时不属于这种情况（9-22、6-14）。
+
+- 块的文本给其中两个赋值时（`:P := 1; :P := 2`、`INTO :A, :B`），程序在块执行之前停止，数据库什么也不做。
+- 对于调用的参数，要看返回的值，所以程序在块执行之后停止，消息会说明块已经执行：块已提交的内容保留，其他更改因程序没有 COMMIT 就结束而回滚（3-14）。两个 OUT 参数的值不同时如此；宿主表也是如此，因为不向数据库询问其参数的模式。
+- `unguaranteed`：值 `last-written`，即文本中块赋值的最后一个占位符的值，并给出该点的警告。
+- 测试：`one_host_variable_for_two_place_holders_usq125_9_22`（crates/cobaltite-description）、`statements_of_pro_cobol` 的 PST-239、PST-262、PST-264 至 PST-266 和 PST-269 至 PST-276（run、编译后的程序和 Java）。
+- 搜索记录见 [evidence](../evidence/README.md#procobol-another-number-of-host-variables)。
+
 `USQ090`：OpenESQL 的 `OPEN` 的 `USING` 中的宿主表。宿主数组用于 `INSERT`、`UPDATE`、`DELETE` 的输入，`SELECT` 和 `FETCH` 的 `INTO`，以及“多次 CALL、EXECUTE、INSERT 或 UPDATE 操作”（ホスト配列，Visual COBOL 11.0 的 BKDBDBHOSTU002）；`OPEN` 没有 `FOR`，它的页面也没有说明 `USING` 中的表起什么作用（12.0 的 xth1742952515813，11.0 的 HRDBRHESQL0L）。
 
 - 在程序转换为中间表示时、任何东西运行之前拒绝，经 ODBC 连接数据库时和不连接时都一样。
@@ -1318,6 +1454,8 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 测试：`varraw_rest_is_not_known_usq078_4_8`（crates/cobaltite-interp/tests/sql/cases.rs，解释器：RAW 和文本放入 VARRAW 和 LONG VARRAW 的 `PIC X(n)` 与组，默认、`USQ078=unguaranteed` 和 `USQ=measured`），`apps/cobaltite-cli/tests/oracle-refused` 的 `varraw-rest`（数据库：run、编译和 Java），`sql_points_are_refused_at_every_level`（登记表）。
 - 检索记录见 [evidence.md](evidence/sql.md#procobol手册未规定的-exec-sql-各点t03622026-12-24)。
 
+`USQ027`（带 INTO DESCRIPTOR 的 RETURNING ... INTO）已退役：指南有说明（Pro\*COBOL Programmer's Guide 10.2，10-18），Cobaltite 执行它。
+
 `USQ013`（零行的 RETURNING ... INTO）已退役：Cobaltite 接受的语句都到不了它（在 Oracle Database Free 23ai 上实测）。
 
 - 零行的 UPDATE 和 DELETE 以 NOT FOUND 结束，先于这一点。
@@ -1339,7 +1477,17 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - 实参不是文本（例如 NUMBER 或 CLOB）时，每个级别都拒绝。
 - 只有 `plsql = "interpreter"` 有这个点。`plsql = "database"` 时由 Oracle 决定。`plsql = "interpreter"` 的程序不翻译成 Java。
 - 测试：`a_char_out_parameter_of_another_type_in_the_guide`（cobaltite-interp，两个级别）、`the_length_of_a_char_parameter_out_upl001`（cobaltite-description，用两种字符集的 Oracle）、`a_char_parameter_out_for_a_host_variable_upl001`（cobaltite-cli，用 Oracle）、`the_length_of_a_char_parameter_out`（登记表）。
-- 查找记录在 [evidence.md](evidence/plsql.md#plsql-char-parameters)。
+- 查找记录在 [evidence.md](../evidence/plsql.md#plsql-char-parameters)。
+
+`UPL002`：块在引发异常的 SELECT 或 FETCH 之后，或在带 RETURNING INTO 的 INSERT、UPDATE、DELETE 或 MERGE 没有处理任何行之后，读取 INTO 的变量。它的值未定义（PL/SQL Language Reference 23，7-2）。没有行的 SELECT INTO 不属于这个点：变量保持原来的值（Example 12-3，12-8）。默认在块读取它的地方拒绝；`measured` 取 Oracle Database Free 23.26.4 留下的值，并给出警告；`unguaranteed` 拒绝，因为没有登记任何选择。
+
+- 没有行时，变量是语句之前的值；多于一行时是第一行；宿主变量在这两种情况下都是语句之前的值。后面的目标无法接受其值时，它之前的目标已有新值。多于一行时宿主表的元素没有测量过，在 `measured` 时也拒绝。
+- 先得到新值或从未被读取的变量没有影响。OUT 或 IN OUT 参数会把未定义的值传出。
+- 块留下的这种宿主变量在块之后未知：`run` 和编译后的程序都在查看它的地方结束。
+- 使用 BULK COLLECT 时，只有引发异常的 SELECT 或 FETCH 属于这个点：7-2 排除了批量 DML 语句。
+- 只有 `plsql = "interpreter"` 才有这个点。使用 `plsql = "database"` 时由 Oracle 决定。使用 `plsql = "interpreter"` 的程序不翻译成 Java。
+- 测试：`variables_of_into_undefined_7_2`（cobaltite-plsql，两个级别）、`variables_of_into_undefined_7_2_upl002`（cobaltite-interp，所有级别）、`host_variables_of_a_block_not_known_in_a_compiled_program_7_2_upl002`（apps/cobaltite-cli/tests/compile.rs）、`cases_of_plsql_by_oracle`（cobaltite-description，使用 Oracle）、`variables_of_into_undefined_7_2_upl002`（登记表）。
+- 测量记录在 [evidence.md](../evidence/plsql.md#plsql-static-sql)。
 
 ## JSON
 
@@ -1412,27 +1560,27 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | 前缀 | 行数 | 分类 | 实测来源 |
 |---|---|---|---|
 | `URR` | 55 | 5 undefined、9 unspecified、41 unknown | 只有 `ISO1985` 采用 GC 的值 |
-| `UAR` | 12 | 4 undefined、8 unknown | 无 |
-| `UDT` | 60 | 6 undefined、54 unknown | 3 个 GnuCOBOL |
+| `UAR` | 18 | 4 undefined、14 unknown | 无 |
+| `UDT` | 64 | 6 undefined、58 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
-| `UFI` | 39 | 6 undefined、33 unknown | 1 个 GnuCOBOL |
-| `UCA` | 32 | 5 undefined、1 unspecified、26 unknown | 无 |
+| `UFI` | 49 | 7 undefined、42 unknown | 1 个 GnuCOBOL |
+| `UCA` | 35 | 5 undefined、1 unspecified、29 unknown | 无 |
 | `UCB` | 15 | 15 unknown | 无 |
-| `UDI` | 76 | 5 undefined、71 unknown | 无 |
+| `UDI` | 78 | 5 undefined、73 unknown | 无 |
 | `USC` | 47 | 47 unknown | 14 个 GnuCOBOL |
-| `UXJ` | 28 | 28 unknown | 无 |
+| `UXJ` | 42 | 42 unknown | 无 |
 | `UOO` | 133 | 14 undefined、119 unknown | 无 |
-| `USQ` | 106 | 4 undefined、102 unknown | 52 个可能是 Oracle Free，限于数据库回答的部分 |
+| `USQ` | 111 | 5 undefined、106 unknown | 52 个可能是 Oracle Free，限于数据库回答的部分 |
 | `UMQ` | 3 | 3 unknown | IBM MQ 开发版队列管理器 |
 | `UCI` | 52 | 52 unknown | 无 |
 | `UDL` | 3 | 3 unknown | 无 |
 | `UTP` | 29 | 12 undefined、17 unknown | 无 |
 | `USR` | 10 | 1 undefined、9 unknown | 无 |
-| `UPL` | 1 | 1 unknown | Oracle Free |
+| `UPL` | 2 | 1 undefined、1 unknown | Oracle Free |
 
 清单显示：
 
-- 登记表中有 16 个点有实测值：`UCA001`、`UCA002`、`UDT044`、`UDT045` 和 `UFI030` 在 GnuCOBOL 上测得；`USQ006` 至 `USQ008`、`USQ051`、`USQ056`、`USQ060` 至 `USQ062`、`USQ068`、`USQ120` 和 `UPL001` 在 Oracle Database Free 上测得。
+- 登记表中有 19 个点有实测值：`UCA001`、`UCA002`、`UDT044`、`UDT045`、`UFI030` 和 `UFI049` 在 GnuCOBOL 上测得；`USQ006` 至 `USQ008`、`USQ051`、`USQ056`、`USQ060` 至 `USQ062`、`USQ068`、`USQ120`、`USQ122`、`UPL001` 和 `UPL002` 在 Oracle Database Free 上测得。
 - 以 GnuCOBOL 为来源的 14 个屏幕的点（`USC`）仍可实测。
 - 52 个 SQL 的点中，Micro Focus OpenESQL 的点没有来源。每个 Pro*COBOL 的点都要先确认是由数据库还是由 SQLLIB 决定；只有前者可以实测。
 - MQ：程序没有声明二进制项时 MQLONG 字段的字节序，以及与 C 声明不同的 MQSD 的 COBOL 声明。

@@ -132,8 +132,8 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 | `DE-EDIT` | HRCDRHCDIR2K | 値なし、`"1"`、`"3"` |
 | `DEFAULTCALLS` | HRCDRHCDIR2M | `"0"` と `"1024"` 以外のすべての数。2.1 より前の `"1024"` |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`、`"3"` |
-| `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` ～ `"6"`、`"8"` ～ `"20"`、`"22"` 以上、2.2 Update 2 より前の `"21"`、索引ファイルを開くときまたはファイルに `FILE STATUS` があるときの `"21"`（[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成)） |
-| `IDXFORMAT` | HRCDRHCDIR3N | 値なし、`"2"`。`"0"` と `"8"` 以外のその他の値は索引ファイルを開くところで拒否（[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成)） |
+| `FILETYPE` | HRCDRHCDIR37 | `"1"`、`"3"` ～ `"6"`、`"8"` ～ `"20"`、`"22"` 以上、2.2 Update 2 より前と、ファイルに `FILE STATUS` があるときの `"21"`（[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成)） |
+| `IDXFORMAT` | HRCDRHCDIR3N | 値なし、`"2"`。`"0"`、`"8"`、2.2 Update 2 以降の `"21"` 以外の値は索引ファイルを開くところで拒否（[execution.md](execution.md#micro-focus-のファイル-ハンドラー構成)） |
 | `JAPANESE` | HRCDRHCDIR8V | `"1"` |
 | `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`、`"2"`、`"4"` |
 | `LINKALIAS` | HRCDRHCDIR0Z | 値なし、`"PARAMDISJOINT"`、`"NONE"` |
@@ -215,7 +215,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - そのため起きたときに拒否し、それまでの処理はそのまま行います。`run`、コンパイルしたプログラム、Java のどれも同じテキストで拒否します（規則 `run.division-by-zero = "undefined"`、今は `MF-run.toml` の既定値）；
   - `ON SIZE ERROR` のないほかのサイズ エラーは、これまでどおり受け取り側をそのままにします。`ON SIZE ERROR` があれば何も変わりません。指令はそこでは「効果がない」ためです；
   - `CHECKDIV"COBOL370"`、`"ENTCOBOL"`、`"MVS"`、`"OS390"`、`"OSVS"`、`"VSC2"` はエラーで実行を終え、`"ACOS"` は被除数を与えます。これまでと同じです。
-- `COMP"PACKED"`（HRCDRHCDIR1Z）：符号付きの `COMP` 項目は符号のニブル付きのパック 10 進数で、`COMP-3` と同じです。`COMP"BINARY"` で 2 進数に戻ります。符号なしの `COMP` 項目と集団の `USAGE COMP` は拒否します。符号なしのパック項目には符号のニブルがなく、Micro Focus では拒否する `COMP-6` の形になるためです。
+- `COMP"PACKED"`（HRCDRHCDIR1Z）：符号付きの `COMP` 項目は符号のニブル付きのパック 10 進数で、`COMP-3` と同じです。`COMP"BINARY"` で 2 進数に戻ります。符号なしの `COMP` 項目と集団の `USAGE COMP` は拒否します。符号なしのパック項目には符号のニブルがなく、`COMP-6` の形になりますが、`COMP` ではこの形にまだ対応していないためです。
 - `COMP"UNPACKED"`（Enterprise Developer と Visual COBOL 2.3 Update 2 から）：`COMP` 項目は RM/COBOL 12 の `COMP` のバイトを持ちます。1 バイトに 1 桁（00h から 09h）で、符号付きの項目は桁の後に符号バイトを持ち、負は 0Dh、正は 0Ch です。符号なしの項目は符号バイトを持ちません。
   - 根拠：zms1742952256573 と HRCDRHCDIR1Z（`COMP` のページ）、ldo1742952238637 と BKCGCGRMDF（`DIALECT"RM"` のデータ型）、RM/COBOL User's Guide 12 の付録 C、461-462 ページ（`S9(3)V99` の `-731.24` は `07 03 01 02 04 0D`）。調査の記録は[証拠](../../evidence/micro-focus.md#mf-comp-unpacked-assign-printer)にあります。
   - 09h より大きい数字バイト、または 0Ch と 0Dh 以外の符号バイトを持つそのような項目を読むと、その場所で拒否します（未規定の点 UDI016、どのレベルでも拒否）。`run` もコンパイルしたプログラムも同じテキストです。それより前の部分は実行されます。そのような項目では字類条件 `NUMERIC` は偽です（HRLHLHPDF60H。RM/COBOL 12 Language Reference、219 ページ）。
@@ -240,7 +240,7 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
 - `NOPRESERVECASE`（HRCDRHCDIRC9；ED 2.1 HRLHLHPDFC0G）：`XML GENERATE` が書くデータ名は「COBOL が通常行うように」大文字になります。`NAME OF` が与える名前は書いたとおりです。`$SET` ではどこにでも書けますが、ここではプログラムの間だけです。2.3 まではこれが既定値なので（2.1 ～ 2.3 の HRCDRHCDIRC9。`MF:LEVEL-16`、`MF:LEVEL-17`）、そこでは `PRESERVECASE` を与えない限り `AS` のない `PROPERTY` を拒否します。2.3 Update 1 からは `PRESERVECASE` が既定値です（テスト `preservecase_default_until_2_3_hrcdrhcdirc9`）。
   - これがあると `JSON GENERATE` は拒否します。ページは `XML GENERATE` しか挙げていないためです。
   - これがあると `AS` のない `PROPERTY` は拒否します。ページはそのときプロパティの外部名を大文字にしますが、ここではそうしないためです。`AS` があれば定数が外部名を与えるので（GUID-AD6B1202）、受け付けます。
-- プログラムの中の `LITVAL-SIZE`（「$SET：任意」、HRCDRHCDIR47）は、そのページを理由に拒否します。ここではプログラムの設定はその前の設定だからです。プログラムの間では受け付けます。
+- `LITVAL-SIZE`（「$SET：任意」、HRCDRHCDIR47）は後の `CALL` に効きます。プログラムの中でも同じで、[どこにでも書けるほかの指令](option-effects.md)と同様です。
 - `DBSPACE"MIXED"`（2J）は受け付けます（2.3 Update 1 から）。「Micro Focus の国別項目と DBCS 項目」を参照。`RWHARDPAGE` は受け付けます。「報告書のページと Initial の指令」を参照。`DIRECTIVES-IN-COMMENTS` は受け付けます。「注記行の指令」を参照。`SPZERO`（64）は受け付けます。「SPZERO」を参照。
 - テスト：options.rs の `micro_focus_run_time_refusals_t0205` と mf_directives.rs の各行。interp の micro_focus.rs の `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a`、`comp_packed_hrcdrhcdir1z`、`symbolic_characters_from_zero_hrcdrhcdir6w`、`parameter_count_check_hrcdrhcdir51`、`names_upper_case_without_preservecase_hrcdrhcdirc9` と、micro_focus_probes.rs の PROBE14。cobaltite-java の micro_focus.rs の `division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a` と `parameter_count_check_off_hrcdrhcdir51`。cobaltite-cli の compile.rs の `parameter_count_check_off_is_not_supported` とプログラム `division-undefined-mf.cbl`。
 
@@ -252,17 +252,18 @@ Visual COBOL 11.0 で構文図のある 369 の指令（同義語を含めて 37
   - `COMP"DISPLAY"` か `"PACKED"` と一緒では効きません（「COMP は無効」）。デフォルトは `NOCOMP` で、`$SET` は最初のプログラムの前だけです（「最初の行」）。
   - Java とコンパイルしたプログラムはこれを検査しないので、これを指定したプログラムを拒否します。
 - `NOKEYCHECK`（HRCDRHCDIR3Z）：ファイル ハンドラーは `OPEN` で索引ファイルのキーを検査せず、一致しないキーを明示的に参照する入出力だけが 3/9 になります。
-  - ここではファイルのキーはプログラムのキーです。一致しないキーは、`OPEN` がファイルを読むときに、キーに合わないレコード（`DUPLICATES` のないキーで同じ値が 2 回）としてだけ現れます。デフォルトの `KEYCHECK` はそこで 39 を返します。それ以外のキーの違いはまだ見つけられず、`OPEN` は 00 を返します。
-  - `NOKEYCHECK` ではその `OPEN` を、また `SORT` や `MERGE` が `USING` のファイルに行うオープンも、`run` でもコンパイルしたプログラムでも拒否します。キーを参照しない入出力がそのようなファイルに何をするかを、ページが述べていないからです。これは[マニュアルが定めない動作](../../unspecified-behaviour.md)の点 `URR055` で、どのレベルも受け入れません。キーが一致するファイルとほかの 39 は `KEYCHECK` と同じです。
-  - `NOKEYCHECK` では、プログラムはファイルの代替キーの一部だけを指定できます（Server Express 4.0 SP2 の mgfile）。ファイルが残りのキーのためにレコードの順序を持っていて、それらのキーなしでは読めない場合は、その `OPEN` も拒否します。そうでなければオープンします。
-  - Java はこれを指定した索引ファイルを拒否します。`$SET` はどこでもよく、ここではプログラムの間です。
+  - Micro Focus のプログラムが作成するファイルはキーの記録で始まり、`OPEN` はそのキーを比べます。デフォルトの `KEYCHECK` では、違うキーは 39 です。副キーの順序は問いません。影響を受けるプログラムと、既存のファイルを作り直す方法は、[索引ファイルとそのキー](../../using/indexed-files.md)にあります。
+  - `NOKEYCHECK` ではその `OPEN` は 00 で、`READ` か `START` の `KEY` にファイルにないキーを書くと 39 です。Object COBOL 4.1、Net Express 3、Server Express 2.0 では `OPEN` で 39 になります。Net Express 4.0 と 5.0 にはこの指令のページがないので、Net Express 5.1 と同じ扱いです。レコードキーが違う場合は、それを書かずに使う文で拒否します。そのとき何が起こるかをページが述べていないからです。これは[マニュアルが定めていない動作](../../unspecified-behaviour.md)の点 `URR055` で、どのレベルも受け入れません。
+  - `NOKEYCHECK` では、プログラムはファイルの副キーの一部だけを書けます（Server Express 4.0 SP2 の mgfile）。ファイルは残りのキーを、順序と一意性とともに保ちます。
+  - キーの記録がないファイル（古い版、ほかの方言、ほかのツールが作成したもの）は自分のキーを示しません。見つかるのはレコードと矛盾するキーだけです。たとえば `DUPLICATES` のないキーに同じ値が 2 回あるときです。その場合は 39、`NOKEYCHECK` では拒否（`URR055`）で、`SORT` と `MERGE` の `USING` でも同じです。
+  - `run`、コンパイルしたプログラム、Java は同じ動作です。`$SET` はどこでもよく、ここではプログラムの間です。
 - `SWITCH-TYPE"2"`（HRCDRHCDIR6V）：ISO 2002 のスイッチで、実行単位のすべてのプログラムが共有します。
   - A が設定したものは A が B を呼び出すと B に見え、B が設定したものは B が戻ると A に見えます。A が終了したときに活動中だったプログラムには A の設定が見えます。
   - 「A が終了してから B が呼び出されると、A で変更された内容は失われます」が、何が残るかをページは述べていません。A の終了後に呼び出されたプログラムが、最後に A が設定したスイッチを読むと、`run` は拒否します。
   - 実行に複数のプログラムがあるとき、Java とコンパイルしたプログラムはこれを指定したスイッチの `SET` を拒否します。`"3"` は拒否のままです。`"2"` を設定する `DIALECT"BS2000-OFFLOAD"` は、ほかの指令のために拒否のままです。
 - `STICKY-LINKAGE"2"`（HRCDRHCDIR6S）：呼び出しは連絡節のすべてのレコードのリンクを保ちます。呼び出しが渡さないパラメーターも同じです。ただしプログラムが初期状態（最初の呼び出し、`CANCEL` の後）のときは、リンクはありません。
   - ページの例は「プログラムの終わりまで正常に実行されます」。`run` とコンパイルしたプログラムはそうなります。Java はクラスのフィールドにリンクを保ちます。パラメーターを渡さない呼び出しでテストしています。
-  - パラメーターを `BY CONTENT` で渡した呼び出しから保たれたリンクは、その呼び出しのために作ったコピーを指し、呼び出しの後の内容をページは述べていません。`run` はそのリンクを引き継ぐ呼び出しを拒否し、Java とコンパイルしたプログラムは、コピーを渡す実行ではそのようなプログラムを拒否します。
+  - パラメーターを `BY CONTENT` で渡した呼び出しから保たれたリンクは、その呼び出しのために作ったコピーを指し、呼び出しの後の内容をページは述べていません。`run` はそのリンクを引き継ぐ呼び出しを拒否し、Java とコンパイルしたプログラムは、コピーが届く可能性のあるそのようなプログラムを実行の前に拒否します。
   - `$SET` は最初のプログラムの前だけです（「最初の行」）。
 - テスト：
   - options.rs の `micro_focus_run_time_directives_t0216` と mf_directives.rs の各行

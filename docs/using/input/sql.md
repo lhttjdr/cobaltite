@@ -43,6 +43,8 @@ the file, and with `repeat = true` for all from then on.
 | `INSERT`, `UPDATE` or `DELETE` with `RETURNING ... INTO` of Pro*COBOL | the same as `SELECT ... INTO`: `rows` with one row, or with none for "not found" |
 | Any other | `sqlcode`; if it has no entry, what `other-sql` says |
 
+With Pro\*COBOL, after a `PREPARE` whose answer is an error, `EXECUTE`, `DESCRIBE` and `OPEN` of that statement are -1003, "no statement parsed", as [with a database](databases.md#prepare), and need no entry. With the other precompilers they are refused.
+
 With `rows`, `sqlcode` is 0 if it is not there. A row has a value for each host variable, for a
 structure one for each item in it. Tables get one row in each occurrence. `{ null = true }` needs an indicator, and leaves the variable as
 it was. These can be there as well:
@@ -118,10 +120,11 @@ not have one. `statement` can leave out the `FOR :N` before the statement.
 
 A program which moves the SQLCA as a whole (`MOVE SQLCA TO SAVED`) or passes it to another program (`CALL "ERR" USING SQLCA`) goes on, also after a statement which leaves a field of it not known. It is stopped where something looks at that field.
 
-- In run and Java the bytes of the field are marked, also in the copy and in the program which gets the SQLCA. A look at them ends the program: "S-ROWS is used, but what is in it is not known, as it comes from ...".
-- A compiled program cannot mark bytes. It goes on, and the field has what it had before the statement.
+- In `run`, compiled programs and Java the bytes of the field are marked, also in the copy and in the program which gets the SQLCA. A look at them ends the program: "S-ROWS is used, but what is in it is not known, as it comes from ...".
+- To move a number of the SQLCA or the ORACA itself (`MOVE SQLERRD(5) TO WHERE-AT`) is no look: the program ends where it looks at the item. `STRING`, `UNSTRING`, `INSPECT` and `TRIM`, `UPPER-CASE`, `LOWER-CASE` and `REVERSE` move characters which are not known on too. They are a look only where they have to compare one, or make a number of it. In Java the program ends at these statements and functions.
+- A dynamic statement whose text has such a character ends a compiled program. `run` and Java go on, and what the statement did is not known.
+- A result which COMPUTE or another arithmetic statement stores is known. After ON SIZE ERROR the item is as it was: if it was not known, it still is not.
 - A look is any use of the field by any name of its storage, and of the SQLCA in another way, as `DISPLAY SQLCA` or `IF SQLCA = ...`. `INITIALIZE SQLCA` and `LENGTH OF SQLCA` are none.
-- A program which itself looks at the field anywhere is stopped at the statement, before the copy.
 - DISPLAY and ACCEPT of a screen, EXEC CICS, EXEC DLI, INVOKE, and the statements for JSON, XML and messages end the program only if an item which they read has marked bytes, as `EXEC CICS RETURN ... COMMAREA(SQLCA)`. With other items they go on. Java does the same for INVOKE, JSON and XML; it does not translate the others.
 - LINK and XCTL give the marks of the COMMAREA to the program which they start. For INVOKE each argument has to be known, also one which the method only fills: give it a value first.
 - When a CICS task ends while a START is pending, by RETURN or GOBACK, the CWA and what LOAD with HOLD loaded must have no marked bytes, as the next task gets a copy of them, even if it never looks at them. The run ends with "the CWA is used, but what is in it is not known, as it comes from ...", or "what LOAD loaded of TABLE1 is used, ...". Give the field a value there before the task ends, as `MOVE 0 TO CWA-ROWS`.
@@ -134,11 +137,64 @@ These fields can be not known:
 | all | `SQLSTATE` | an error whose answer in the description has no `sqlstate` |
 | all | `SQLERRD(3)` | `INSERT`, `UPDATE`, `DELETE` or `MERGE` whose answer has no `row-count` |
 | Pro*COBOL | `SQLERRD(3)` | a NULL without an indicator, ORA-01405 (`USQ032`), and SQL-02112 of host tables (`USQ035`) |
+| Pro*COBOL | `SQLERRD(3)` | any other statement which failed (`USQ118`), and `CALL`, `CREATE MATERIALIZED VIEW ... AS SELECT` and `EXPLAIN PLAN` (`USQ119`): [SQLERRD(3) after an error](#sqlerrd3-after-an-error) |
 | Pro*COBOL | `SQLERRMC`, `SQLERRML` | ORA-01405 of the releases for which no manual gives the text (`USQ017`) |
 | Pro*COBOL | `SQLERRD(5)` | the cases of `USQ076` |
 | Pro*COBOL | `SQLSTATE`, `SQLWARN` | [a block which gives a longer text](#texts-which-a-block-gives) |
-| OpenESQL through ODBC | `SQLSTATE` | an error of OpenESQL itself, as -19701 (hqm1742952528237) |
+| OpenESQL through ODBC | `SQLSTATE` | an error of OpenESQL itself, as -19701 (hqm1742952528237), and +1 after rows which a dynamic statement discarded (ezh1742952515167) |
 | OpenESQL through ODBC | `SQLERRMC`, `SQLERRML` | -19701 and -19702 (`USQ059`), and a value which was cut (`USQ083`) |
+
+**Compiled programs.** They end where `run` does. A version without this rule did otherwise for the fields other than `SQLERRD(3)`:
+
+| The compiled program | Such a version | Now |
+| --- | --- | --- |
+| names the field, but does not come to the look | stopped at the SQL statement | goes on |
+| looks at the field | stopped at the SQL statement | ends at the look; what it displayed before stays |
+| looks at the field in a copy of the SQLCA, or in a program which got it | went on with what the field had before the statement | ends at the look |
+
+For OpenESQL through ODBC the first two rows are true of `run` too, for `SQLSTATE` and `SQLERRMC`. A program which looks at one of them now ends after the statement was executed. This matters for a dynamic statement which changes data and returns rows, as `EXECUTE IMMEDIATE` of `INSERT ... RETURNING`: it ends with SQLCODE +1, for which there is no SQLSTATE. With AUTOCOMMIT the change is committed when the program ends at the look; without it the change is rolled back, as the run fails.
+
+- After a dynamic statement look at SQLCODE first, and not at SQLSTATE where it is +1. This goes on:
+
+```cobol
+           EXEC SQL EXECUTE IMMEDIATE :Q END-EXEC
+           IF SQLCODE = 1
+               DISPLAY "ROWS DISCARDED"
+           ELSE
+               DISPLAY "SQLSTATE " SQLSTATE
+           END-IF
+```
+
+- If the program must stop before the change, give the directive `SQL(TESTSQLSTATE)`: the statement is then refused before the driver executes it. `WHENEVER` goes by SQLSTATE with it ([directives](openesql.md)).
+
+Test: `dynamic_sql_through_odbc_jmt1742952515913`.
+
+In the last case of the table, look at the field only where it is known, or give what makes it known, as below. An example, with a copy of the SQLCA of Pro\*COBOL:
+
+```cobol
+       01 SAVED-SQLCA.
+           05 FILLER PIC X(112).
+           05 SAVED-OFFSET PIC S9(9) COMP-5.
+           05 FILLER PIC X(20).
+```
+
+```cobol
+           EXEC SQL COMMIT END-EXEC
+           IF SQLCODE NOT = 0
+               DISPLAY "FAILED AT " SQLERRD(5)
+           END-IF
+           MOVE SQLCA TO SAVED-SQLCA
+           DISPLAY "COMMITTED"
+           DISPLAY "OFFSET " SAVED-OFFSET
+```
+
+The `IF` is not taken after a COMMIT without an error, so the program goes on, displays `COMMITTED`, and ends at the last DISPLAY:
+
+```text
+SAVED-OFFSET is used, but what is in it is not known, as it comes from not supported: the program looks at SQLERRD(5) after COMMIT
+```
+
+A version without this rule stopped at the COMMIT, as the program names `SQLERRD(5)`. Without the `IF` it displayed the offset which was there before the COMMIT. Without the last DISPLAY the program now runs to its end. To keep it, accept the point with `--unspecified USQ076=unguaranteed`: it displays 0.
 
 **Who is affected.** `check`, `run`, `compile` and `java` give one warning for each such program, at the first move or CALL: "the SQLCA goes as a whole to a copy or to another program. ...". Its ID is `check.sql.sqlca-not-filled` ([json.md](../json.md#ids)). It is for a group with `SQLCODE` which is named `SQLCA` or has another field of the SQLCA, not for a record of the program's own with only an `SQLCODE`. It says what to do, names the fields above, and those which are never filled, in which the copy has what the program put there itself:
 
@@ -152,7 +208,73 @@ There is no warning for HiRDB yet, as the fields which Cobaltite does not fill t
 
 **What to do.** Nothing, if the copy is only asked for `SQLCODE` and what is always known. Otherwise give `sqlstate`, `row-count` and `parse-offset` in the answers of the description, and an indicator to each host variable which can get a NULL.
 
-Tests: `the_sqlca_as_a_whole_goes_on_until_a_look_8_9`, `the_sqlca_of_the_program_which_calls_8_9`, `the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237`, `the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2`, `the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5` and `fields_of_the_sqlca_by_other_names_of_their_storage`, `json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076` and `invoke_after_sqlerrd5_not_known_8_3_3_4_usq076` (`crates/cobaltite-interp/tests/sql/cases.rs`), `screens_after_sqlerrd5_not_known_8_3_3_4_usq076`, `exec_cics_after_sqlerrd5_not_known_8_3_3_4_usq076`, `exec_dli_after_sqlerrd5_not_known_8_3_3_4_usq076` and `copy_of_an_object_after_sqlerrd5_not_known_8_3_3_4_usq076` (`crates/cobaltite-interp/tests/sql.rs`), `the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237` (`apps/cobaltite-cli/tests/compile.rs`), `a_copy_of_the_sqlca_is_a_warning_of_each_command_8_3_4_5` (`apps/cobaltite-cli/tests/json.rs`).
+Tests: `the_sqlca_as_a_whole_goes_on_until_a_look_8_9`, `the_sqlca_of_the_program_which_calls_8_9`, `the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237`, `the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2`, `the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5` and `fields_of_the_sqlca_by_other_names_of_their_storage`, `json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076`, `invoke_after_sqlerrd5_not_known_8_3_3_4_usq076` and `characters_of_sqlerrd5_not_known_move_on_8_3_3_4_usq076` (`crates/cobaltite-interp/tests/sql/cases.rs`), `screens_after_sqlerrd5_not_known_8_3_3_4_usq076`, `exec_cics_after_sqlerrd5_not_known_8_3_3_4_usq076`, `exec_dli_after_sqlerrd5_not_known_8_3_3_4_usq076` and `copy_of_an_object_after_sqlerrd5_not_known_8_3_3_4_usq076` (`crates/cobaltite-interp/tests/sql.rs`), `the_sqlca_as_a_whole_goes_on_in_a_compiled_program_8_9_hqm1742952528237`, `parse_error_offset_not_known_stops_a_compiled_program_8_3_3_4_usq076`, `fields_by_other_names_of_their_storage_stop_a_compiled_program_8_20`, `characters_not_known_move_on_in_a_compiled_program_8_9_usq118`, `arithmetic_with_a_number_not_known_in_a_compiled_program_8_3_3_4_usq076` and `a_message_not_known_in_a_compiled_program_8_9_usq017` (`apps/cobaltite-cli/tests/compile.rs`), `a_copy_of_the_sqlca_is_a_warning_of_each_command_8_3_4_5` (`apps/cobaltite-cli/tests/json.rs`), `the_example_of_the_sqlca_as_a_whole_8_3_3_4_usq076` (`apps/cobaltite-cli/tests/guide_sqlerrd.rs`), `characters_not_known_end_a_java_program_at_the_statement_8_3_3_4_usq076` (`crates/cobaltite-java/tests/sql.rs`).
+
+## SQLERRD(3) after an error
+
+A program of Pro*COBOL which looks at `SQLERRD(3)` after a statement which failed ends there. The guide calls the field "undefined" then (Programmer's Guide 10.2, 8-9; 23, 8-9). The message has the code `USQ118`:
+
+```
+the program looks at SQLERRD(3) after DELETE FROM ORDERS WHERE ID = :ORDER-ID, which failed with SQLCODE -942, after which the guide calls it undefined
+```
+
+- Not after an error of an `INSERT`, `UPDATE`, `DELETE`, `FETCH` or `SELECT INTO` with host tables: it has the rows before that of the error, for `FETCH` with those of the fetches before (7-6), and the host tables have these rows. With answers, `row-count` gives the number, or else the `rows` which the answer has with its error; without both the field is not known. A block of PL/SQL with a host table, also a prepared one, is no such statement, nor is a `FETCH` of a closed cursor, where `USQ077` accepts that: the end is that of `USQ118`.
+- After `CALL`, `CREATE MATERIALIZED VIEW ... AS SELECT` and `EXPLAIN PLAN` which end well the guide does not tell which rows count. The end is the same, with the code `USQ119`.
+- After `CREATE TABLE ... AS SELECT` it has the rows processed (README of Pro*COBOL 10.1 and 11.1, bug 414298, corrected in 8.1.5; releases before did not update the field). The README tells it of `EXECUTE IMMEDIATE`; that the statement itself does the same is our conclusion. `row-count` of the answer gives them, for every release, also those before 8.1.5. The library of the database does not tell them, so the field is not known with a database, and no option accepts a value. With a database `PREPARE` executes such a statement (9-4), so this holds after the `PREPARE`; its `EXECUTE` executes nothing and gives 0.
+- `run`, Java and compiled programs end where the program looks at the field, also in a copy of the SQLCA and in a program which got it with CALL. The next statement which ends well gives it a value again.
+- No look is to move or pass the SQLCA, or to move `SQLERRD(3)` to an item of the program, as `MOVE SQLERRD(3) TO WS-ROWS` before the test of `SQLCODE`. The program ends where it looks at that item. A `COMPUTE` or a condition with the field is a look, and so is a `MOVE` of the number from a copy of the SQLCA.
+
+**Who is affected.** A program whose code for errors shows or tests the field or the whole SQLCA, as this one. The guide has such a paragraph too, which tests `SQLERRD(3) = 0` after an error of a `DELETE` (10.2, 8-13; 23, 8-15), but does not tell what is there. It ends at the second `DISPLAY`, before the `ROLLBACK`:
+
+```cobol
+           EXEC SQL WHENEVER SQLERROR DO PERFORM SQL-ERROR END-EXEC
+           EXEC SQL DELETE FROM ORDERS WHERE ID = :ORDER-ID END-EXEC
+           STOP RUN.
+       SQL-ERROR.
+           MOVE SQLERRD(3) TO DELETED
+           DISPLAY "SQLCODE " SQLCODE
+           DISPLAY "DELETED " DELETED
+           EXEC SQL ROLLBACK END-EXEC.
+```
+
+| After | A version without this check has | Now |
+| --- | --- | --- |
+| `INSERT`, `UPDATE`, `DELETE` or `MERGE` which failed | 0 | the program ends at the look |
+| another statement which failed; `CALL`, `CREATE MATERIALIZED VIEW ... AS SELECT`, `EXPLAIN PLAN` | what the statement before left there | the program ends at the look |
+| `CREATE TABLE ... AS SELECT` | what the statement before left there | `row-count` of the answer, or the program ends at the look |
+| `FETCH` or `SELECT INTO` with host tables, stopped at a row by an error of the database | what the statement before left there; the host tables are as they were | the rows before the error, there and in the host tables |
+| `CREATE`, `ALTER`, `DROP`, `GRANT`, `LOCK TABLE`, `SET TRANSACTION` and the like, which ended well | what the statement before left there | 0, as they process no rows |
+
+So this program shows 0, and not the rows of the `UPDATE`. Move the field to an item of the program before the next statement:
+
+```cobol
+           EXEC SQL UPDATE ORDERS SET STATE = 'X' END-EXEC
+           EXEC SQL LOCK TABLE ORDERS IN SHARE MODE END-EXEC
+           MOVE SQLERRD(3) TO UPDATED
+           DISPLAY "UPDATED " UPDATED
+```
+
+**What to do.** Look at `SQLERRD(3)` only after a statement which ended well:
+
+```cobol
+           EXEC SQL DELETE FROM ORDERS WHERE ID = :ORDER-ID END-EXEC
+           IF SQLCODE = 0
+               MOVE SQLERRD(3) TO DELETED
+               DISPLAY "DELETED " DELETED
+           ELSE
+               DISPLAY "FAILED"
+           END-IF
+```
+
+Without a change of the program, accept 0 after such a statement. `compile` takes the same option:
+
+```
+cobaltite run --dialect ibm --sql oracle --preprocess --input input.toml --unspecified USQ118=unguaranteed PROG.cbl
+```
+
+`run` gives a warning with the code then, for each such statement of a program which looks at the field anywhere, also if this run does not come to the look. `USQ119=unguaranteed` does the same for the other statements.
+
+Tests: `the_example_of_sqlerrd3_after_an_error_8_9`, `the_example_of_sqlerrd3_after_a_definition_statement_8_9` (`apps/cobaltite-cli/tests/guide_sqlerrd.rs`), `rows_processed_after_a_failure_are_undefined_8_9_usq118`, `rows_of_an_answer_before_its_error_7_6_8_9`, `rows_processed_by_call_and_create_as_select_8_9_usq119` (`crates/cobaltite-interp/tests/sql/cases.rs`), `rows_processed_not_known_stop_a_compiled_program_8_9_usq118_usq119` (`apps/cobaltite-cli/tests/compile.rs`), `rows_of_host_tables_before_an_error_7_6`, `rows_processed_which_the_database_does_not_tell_8_9_usq118` (`apps/cobaltite-cli/tests/oracle.rs`).
 
 ## Keywords of Pro*COBOL as names
 
@@ -375,7 +497,7 @@ With `PICX=VARCHAR2`:
 **Who has to act.** No guide tells whether SQLWARN and SQLSTATE 01004 report this cut, as they do for a column. A program which looks at them after such a block stops, with a message which names the host variable:
 
 - It says: "a block or CALL which gave :NAME a longer text than it holds: … tells that it is cut with no exception and that the indicator gets its length, but not whether SQLWARN and SQLSTATE 01004 tell it".
-- In run and in Java it stops where it looks at them. A compiled program stops at the block itself if it names one of them anywhere, also in a statement which is never executed.
+- `run`, a compiled program and Java stop where the program looks at them. One which names them only in a statement which is not executed goes on.
 - By any name of their storage: SQLWARN0 to SQLWARN7, an item or a condition (level 88) under SQLSTATE or SQLWARN, and an item which redefines them. One which only moves or passes [the SQLCA as a whole](#the-sqlca-as-a-whole) goes on, also compiled.
 - The stop has no code, so `--unspecified` does not change it.
 - It concerns a program which reads SQLWARN or SQLSTATE, has WHENEVER SQLWARNING with an action, or has the ORACA save the text of the statement at a warning (ORASTXTF 2).
@@ -602,8 +724,8 @@ of each. Its last `SQLVAR` is for the number of rows, and has the flag `X'0002'`
 
 With `--precompiler-option DYNAMIC=ANSI`, or `MODE=ANSI`, Pro*COBOL keeps the descriptors of ANSI dynamic SQL (Pro\*COBOL Programmer's Guide 10.2, chapter 10). Without the option they are refused.
 
-- Taken: `ALLOCATE`, `DEALLOCATE`, `SET` and `GET DESCRIPTOR`, `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`, and `USING [SQL] DESCRIPTOR` of `EXECUTE` and `OPEN`, and `INTO [SQL] DESCRIPTOR` of `FETCH`.
-- Refused: `INTO DESCRIPTOR` of `EXECUTE` and `OPEN`, as the manual does not say which descriptor the host variables of `RETURNING` belong to.
+- Taken: `ALLOCATE`, `DEALLOCATE`, `SET` and `GET DESCRIPTOR`, `DESCRIBE INPUT | OUTPUT ... USING [SQL] DESCRIPTOR`, and `USING [SQL] DESCRIPTOR` of `EXECUTE` and `OPEN`, and `INTO [SQL] DESCRIPTOR` of `FETCH`, `EXECUTE` and `OPEN`.
+- `INTO DESCRIPTOR` of `EXECUTE` and `OPEN` is for the host variables of `RETURNING` (10-17, 10-18): see [RETURNING into a descriptor](#returning-into-a-descriptor).
 - The descriptors live as long as the program runs; `GLOBAL` ones are known to all files, `LOCAL` ones (the default) only to the file which allocated them.
 
 `DESCRIBE OUTPUT` needs an answer with `columns`, each with what the database tells about the column:
@@ -648,6 +770,12 @@ not fit. The guide says to set the outputs "before doing a FETCH", and "After th
 use GET DESCRIPTOR to access the returned data" (10-4); ANSI value semantics "makes a copy", which only `REF DATA`
 does not (10-5). Sample Program 12 does this (10-24, 10-25), in all the guides of 8.1.5 to 26.
 
+A NULL is an error only where a host variable without an indicator gets it (10-12, 10-13):
+
+- the `FETCH` keeps it in the item and is 0; `GET DESCRIPTOR ... DATA` without INDICATOR is then ORA-01405, SQLSTATE 22002, and with INDICATOR 0 and -1;
+- with `REF DATA` the `FETCH` itself puts it into the host variable, so without `REF INDICATOR` the `FETCH` is ORA-01405 (10-6, 5-4);
+- test: `a_null_of_a_descriptor_is_of_get_10_13`.
+
 The numbers of a descriptor (COUNT, the number of a `VALUE`, TYPE, LENGTH and the others) are in `PIC S9(9)` or `PIC S9(4)`, the indicator and RETURNED_LENGTH in `PIC S9(4)`, each COMP or COMP-5:
 
 - the guide says COMP (10-4, 10-5); COMP-5 is a "byte-swapped integer" beside it in Table 4-6 (4-12), and what COMP becomes with COMP-5=yes (Getting Started for Windows 10.2, 2-2) or MAKESYN "COMP-5" = "COMP" (19c, F.1.2, GUID-5EBBE48C);
@@ -672,20 +800,48 @@ What is refused, as the manuals do not tell it:
 - LENGTH without a value with TYPE_CODE=ANSI (the default lengths are not in the manual); RETURNED_LENGTH for
   anything but VARCHAR2 (1) and LONG (8), as it is "undefined for fixed-length character types" (10-12, 10-19);
   RETURNED_LENGTH in `PIC S9(9) COMP`, which 10-4 does not allow and the example on 10-6 has;
-- what the runtime errors are: ALLOCATE of a descriptor which is allocated, DEALLOCATE of one which is not (10-10,
-  10-11), SET VALUE n with n above COUNT, OPEN or EXECUTE with a descriptor whose COUNT is not the number of the bind
-  variables, OPEN without USING for a statement which has them (10-18), and an item number which is not above 0
-  (10-11). Table 8-4 has "07008 invalid descriptor count" and "07009 invalid descriptor index", but not which
+- what the runtime errors are: SET VALUE n with n above COUNT and not above WITH MAX, OPEN or EXECUTE with a descriptor
+  whose COUNT is not the number of the bind variables, and OPEN without USING for a statement which has them (10-18).
+  Table 8-4 has "07008 invalid descriptor count" and "07009 invalid descriptor index", but not which
   statements give them.
   - Looked for in the Programmer's Guide 8.1.5 to 26 (chapter 10, appendix E, Table 8-4), the
   Release Notes 12.1 to 23, Getting Started 8.1.6 to 10.2, the Pro\*COBOL Supplement and the Pro\*C/C++ Programmer's
   Guide 1.8, and the SQL Language Reference 19, 23 and 26;
-- INTO DESCRIPTOR of EXECUTE and OPEN, which is for the returning clause of DML (10-17, 10-18): no manual says which
-  descriptor the host variables of RETURNING belong to, nor has an example (the Programmer's Guide 8.0.5 to 26, the
-  SQL Language Reference 19, 23 and 26, the Pro\*C/C++ Programmer's Guide 19).
+- what a descriptor has after SQL-02149, so only DESCRIBE and DEALLOCATE take it then.
 
 `FETCH ... USING DESCRIPTOR` is taken as `INTO DESCRIPTOR`: the example on 10-7 writes USING, the syntax on 10-19
 INTO.
+
+### Errors of descriptors
+
+These statements end with an error in SQLCODE and SQLERRMC, which `WHENEVER SQLERROR` sees, and do nothing (Database Error Messages 19, 154-7). Table 8-4 has no SQLSTATE for them.
+
+| SQLCODE | When | Example |
+| --- | --- | --- |
+| -2145 | The descriptor is not allocated, or no more: SET, GET, DESCRIBE, USING, INTO, DEALLOCATE. A `LOCAL` and a `GLOBAL` one of the same name are two | `PST108`, `PST251`, `PST252` |
+| -2146 | ALLOCATE of a descriptor which is allocated | `PST102`, `PST253` |
+| -2147 | SET VALUE n with n below 1 or above WITH MAX; GET VALUE n with n below 1 | `PST110`, `PST111`, `PST254` |
+| -2148 | SET COUNT below 1 or above WITH MAX | `PST112`, `PST113`, `PST255` |
+| -2149 | DESCRIBE OUTPUT of more columns than WITH MAX | `PST114`, `PST256`, `PST257` |
+| -2150 | SET with LENGTH = 0 | `PST258` |
+
+GET VALUE n with n above COUNT, up to WITH MAX, is "no data found", 1403 or 100 (10-11). Above WITH MAX it is open: SQL-02147 is of GET too, but the number is above COUNT as well, and no page says which counts. The program stops there (`USQ124`, `PST254`); with `--unspecified USQ124=unguaranteed` it gets "no data found", with a warning (`PST263`). The examples are programs of `apps/cobaltite-cli/tests/oracle-statements/`; test `errors_of_descriptors_sql_02145_to_02150`.
+
+### RETURNING into a descriptor
+
+The items of the `INTO` descriptor of `EXECUTE` and `OPEN` are the host variables of `RETURNING` of an INSERT, UPDATE or DELETE, in their order (10-17, 10-18). Each needs its host variable by `REF DATA` (10-14).
+
+```cobol
+           EXEC SQL SET DESCRIPTOR 'out' VALUE 1 REF DATA = :RET
+             END-EXEC.
+           EXEC SQL EXECUTE S USING DESCRIPTOR 'in' INTO DESCRIPTOR
+             'out' END-EXEC.
+```
+
+- No row is NOT FOUND, and the host variables keep their values; a NULL is -1 in `REF INDICATOR` (`PST243`, `PST244`).
+- Refused where the statement runs, before it is executed: a COUNT which is not the number of these host variables (`USQ041`), an item without `REF DATA`, `INTO` for a statement without RETURNING, and RETURNING without `INTO` (`PST246` to `PST249`).
+- Not yet: `FOR n`, as in the example of 10-14, and a LOB or another handle in `REF DATA`. More than one row is refused, as for a static RETURNING (`PST250`).
+- Tests: `PST105`, `PST241` to `PST245` (run, compiled and Java, with a database), `returning_into_descriptor_10_17_10_18`.
 
 ### The SQLDA of Method 4
 
@@ -828,12 +984,12 @@ These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's
 | `COMMIT`, `ROLLBACK` | End only the cursors which are FOR UPDATE, or of CURRENT OF anywhere in the source, with CLOSE_ON_COMMIT=NO; with YES all without WITH HOLD. A FETCH of one FOR UPDATE then needs an answer, as the database gives its Fetch out of Sequence error (G 3-16); a FETCH of the others is the point `USQ077`, and a CLOSE of any of them is settled (below). From 11.2 on ROLLBACK also ends those WITH HOLD, unless CWH_SQL99=NO. With MODE=ANSI14 or ISO14 and no CLOSE_ON_COMMIT the pages disagree whether the others end: the next OPEN, FETCH or CLOSE of such a cursor is the point `USQ080`, refused by default | G 3-11, 3-12, 5-11, 14-11; 11.2, What's New xxvii; 26, E.14; 26, 3.6, 3.7 against Table 14-1, 14.8.6 | `defaults_of_pro_cobol`, `cursors_after_commit`, `cwh_sql99_rollback_closes_held_cursor`, `cursor_after_commit_with_mode_ansi14_usq080` |
 | `COMMIT ... RELEASE`, `ROLLBACK ... RELEASE`, then `CONNECT` | Free the cursors open at that database (AT) in that runtime context, and the statements prepared at it. Until OPEN or PREPARE again, FETCH and CLOSE of such a cursor, EXECUTE and DESCRIBE of such a statement and OPEN of a cursor for it are refused before they are sent, at every level, with the answers as with the database: no page says what they give. Before CONNECT they are the point `USQ067` | G 3-11, 3-12, 9-10 | `cursors_and_statements_after_release_3_11_9_10` |
 | `CLOSE` of a closed cursor | A cursor which CLOSE, COMMIT or ROLLBACK closed: 0 with MODE=ORACLE or ANSI13, SQL-02114 (SQLCODE -2114, SQLSTATE 24000) with MODE=ANSI or ANSI14, without the answers or the database; after COMMIT or ROLLBACK it closes the statement at the database too, and the cursor then counts as closed by CLOSE. CLOSE of a cursor never opened, or whose OPEN failed, is the point `USQ077` (below); with MODE=ANSI or ANSI14 it is refused at every level | G 14-22, Table 8-4 on 8-24; Error Messages 19, 154-2 (SQL-02114); Precompilers 1.8, Table 6-4 | `statements_on_a_closed_cursor_usq077_5_11_e_10`, `statements_on_a_closed_cursor_usq077`, `open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
-| `FETCH` of a cursor which is not open | Never opened, its OPEN failed, closed by CLOSE, or ended by COMMIT or ROLLBACK as above: refused before anything goes to the answers or the database, the point `USQ077`, as a program cannot fetch from a closed cursor but no page says what the FETCH gives. With `USQ077=unguaranteed` it goes on as before: with the database it ends with ORA-01001 "invalid cursor", which Cobaltite gives; with the answers their answer is taken. Not the point: a cursor FOR UPDATE ended by COMMIT (G 3-16), and one which REQUEST BEGIN or END may have ended | G 5-11, E-10, 3-16; Error Messages 19, 72-13 | `statements_on_a_closed_cursor_usq077_5_11_e_10`, `statements_on_a_closed_cursor_usq077` |
+| `FETCH` of a cursor which is not open | Never opened, its last OPEN failed (also where it was open before), closed by CLOSE, or ended by COMMIT or ROLLBACK as above: refused before anything goes to the answers or the database, the point `USQ077`, as a program cannot fetch from a closed cursor but no page says what the FETCH gives. With `USQ077=unguaranteed` it goes on as before: with the database it ends with ORA-01001 "invalid cursor", which Cobaltite gives; with the answers their answer is taken. Not the point: a cursor FOR UPDATE ended by COMMIT (G 3-16), and one which REQUEST BEGIN or END may have ended | G 5-11, E-10, 3-16; Error Messages 19, 72-13 | `statements_on_a_closed_cursor_usq077_5_11_e_10`, `statements_on_a_closed_cursor_usq077` |
 | ALTER, ANALYZE, ASSOCIATE and DISASSOCIATE STATISTICS, AUDIT, COMMENT, CREATE, DROP, FLASHBACK, GRANT, NOAUDIT, PURGE, RENAME, REVOKE, TRUNCATE, also by EXECUTE IMMEDIATE | End cursors as COMMIT does, also when they fail | G 3-11, E-57, Table 2-1; SQL Language Reference 19 and 23, chapter 10 | `the_statements_which_commit_by_themselves_2_1_3_11`, `defaults_of_pro_cobol` |
 | ALTER SESSION, ALTER SYSTEM, SET ROLE, EXPLAIN PLAN; CREATE PRIVATE TEMPORARY TABLE without ON COMMIT PRESERVE DEFINITION; DROP TABLE and TRUNCATE TABLE of a private temporary table | Do not commit: cursors and LOB locators stay as they are. For DROP and TRUNCATE a private temporary table is one whose name begins with `ORA$PTT_`, the default of PRIVATE_TEMP_TABLE_PREFIX. With another prefix the two count as statements which commit: a FETCH of a cursor FOR UPDATE after them is refused, and so are they themselves while a LOB is open | G Table 2-1, "To control sessions"; SQL Language Reference 19, chapter 10, CREATE TABLE, DROP TABLE and TRUNCATE TABLE | `the_statements_which_commit_by_themselves_2_1_3_11` |
-| `OPEN` of an open cursor | Opens it again with MODE=ORACLE. With MODE=ANSI, ANSI14 or ANSI13 it is SQL-02117 (SQLCODE -2117, SQLSTATE 24000), without the answers or the database, and the cursor stays open where it was. With these modes an OPEN of a cursor which REQUEST BEGIN or END may have closed is refused at every level, as no page says whether it is still open, unless a COMMIT or ROLLBACK after it closed the cursor as the options have it | G 14-22, 5-11, Table 8-4 on 8-24; Error Messages 19, 154-3 (SQL-02117); Precompilers 1.8, Table 6-4 | `open_of_an_open_cursor_sql_02117_table_6_4`, `defaults_of_pro_cobol`, `precompiler_options`, `open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
+| `OPEN` of an open cursor | Opens it again with MODE=ORACLE; at another connection than the one where it is open it is SQL-02122 with MODE=ORACLE and refused with the other modes, until `CLOSE` ([PREPARE](databases.md#prepare)). With MODE=ANSI, ANSI14 or ANSI13 it is SQL-02117 (SQLCODE -2117, SQLSTATE 24000), without the answers or the database, and the cursor stays open where it was. With these modes an OPEN of a cursor which REQUEST BEGIN or END may have closed is refused at every level, as no page says whether it is still open, unless a COMMIT or ROLLBACK after it closed the cursor as the options have it | G 14-22, 5-11, Table 8-4 on 8-24; Error Messages 19, 154-3 (SQL-02117); Precompilers 1.8, Table 6-4 | `open_of_an_open_cursor_sql_02117_table_6_4`, `defaults_of_pro_cobol`, `precompiler_options`, `open_of_an_open_cursor_and_close_of_a_closed_one_by_mode` |
 | The end of the rows | SQLCODE +1403 with `--sql oracle`, or as END_OF_FETCH says, unless the description says `not-found` | G 14-14 | `defaults_of_pro_cobol` |
-| `SQLERRD(3)` | 1 or 0 after SELECT INTO; the running total after FETCH | G 8-6 | `defaults_of_pro_cobol` |
+| `SQLERRD(3)` | 1 or 0 after SELECT INTO; the running total after FETCH; not known [after an error](#sqlerrd3-after-an-error) (`USQ118`) | G 8-6, 8-9 | `defaults_of_pro_cobol`, `rows_processed_after_a_failure_are_undefined_8_9_usq118` |
 | `SQLERRD(1)`, `(2)`, `(4)`, `(6)` | Reserved for future use: a program which looks at one, or at SQLERRD with a subscript which is not a number, is refused before it runs (`USQ057`); with `USQ057=unguaranteed` each statement leaves 0 in them. Giving one a value and moving the whole SQLCA are not refused | 19 and 23, 8.3.4.5, p. 8-9 | `sqlerrd_reserved_for_future_use_usq057` |
 | `SQLERRD(5)` | The offset of a parse error. 0 after a statement which Oracle parses and which ends without an error; after an error the `parse-offset` of the answer, or the offset which the database gives where the text went as the program has it. Where the guide leaves it open (CONNECT, FETCH, COMMIT, CLOSE and the like, which it does not say Oracle parses; an offset in a text with bind variables; an error without an offset), it is not known after the statement, and the program ends where it looks at it, also in a copy of [the SQLCA as a whole](#the-sqlca-as-a-whole) (`USQ076`); with `USQ076=unguaranteed` the offset of the database, or 0 | 19, 8.3.3.4, p. 8-7, 8-8; 10.2, 8-20 | `sqlerrd5_parse_error_offset_8_3_3_4_usq076`, `parse_error_offset_in_sqlerrd5_8_3_3_4` (Oracle) |
 | `MINUS`, `START WITH`, `CONNECT BY`; `LOCK TABLE` of one or more tables | Parsed and executed | G E-60, 3-17 | `start_with`, `sql_of_oracle`, `oracle_sql_of_pro_cobol` |
@@ -1153,6 +1309,47 @@ Tests: `the_units_of_plsql_which_a_program_makes_6_15_8_9` and tests/oracle/pack
 Not reported either, by decision:
 
 - `GROUP BY` by an alias or a position (23). Its syntax, a name or a constant, is that of the older releases; before 23 the database judges the name and takes the constant as a value, and from 23 a position counts only with the parameter `group_by_position_enabled`, which is false by default ("Changes in This Release", p. ii, and "Restrictions on the GROUP BY Clause" of SELECT, chapter 19 of the SQL Language Reference 23ai).
+
+## What has to be declared first in Pro*COBOL
+
+These are refused before the run, as the precompiler gives no program for them. "Before" is the place in the source, not the way of control.
+
+- `OPEN`, `FETCH`, `CLOSE` or `CURRENT OF` of a cursor before its `DECLARE CURSOR` (Pro\*COBOL Programmer's Guide 10.2, 5-10, E-18).
+- Two cursors whose names have the same first 31 characters: no more are significant (5-9), so they are one cursor declared twice.
+- `WITH HOLD` of a cursor `FOR UPDATE` (3-11, E-18), or of one which `CURRENT OF` names anywhere in the source, as the precompiler adds `FOR UPDATE` to it (3-16).
+- `AT` or `CONNECT ... AT` with a name before its `DECLARE ... DATABASE` (3-5, E-19). A host variable after `AT` needs none.
+- `ROLLBACK TO` a savepoint, and `ROLLBACK FORCE`, with `RELEASE` (3-14, E-56, E-57).
+
+**Programs this changes.** The examples are programs of `apps/cobaltite-cli/tests/oracle-statements/`, which show the new result.
+
+| A program which | Old result | New result | What to do | Example |
+| --- | --- | --- | --- | --- |
+| uses a cursor above its `DECLARE` in the source | it ran | refused before the run | Move the `DECLARE` up; control does not have to pass it | `PST063`, `PST224` |
+| has two cursors whose names differ after character 31 only | two cursors | refused before the run | Give one a name which differs earlier | `PST064`, `PST226` |
+| declares a cursor `WITH HOLD ... FOR UPDATE` | it ran | refused before the run | Drop `WITH HOLD`, or use ROWID instead of `CURRENT OF` (7-14) | `PST067` |
+| declares a cursor `WITH HOLD` and names it in `CURRENT OF` | it ran | refused before the run | Drop `WITH HOLD`, or use ROWID instead of `CURRENT OF` (7-14) | `PST268` |
+| uses `AT` with a name without `DECLARE DATABASE` | it ran | refused before the run | Add `EXEC SQL DECLARE <name> DATABASE END-EXEC` above it | `PST123`, `PST233` |
+| ends the transaction by `ROLLBACK TO ... RELEASE` | it ran | refused before the run | `ROLLBACK WORK RELEASE`, or `ROLLBACK TO` without `RELEASE` | `PST142`, `PST147` |
+| executes a dynamic block with a place-holder which occurs twice, and gives it one host variable | the value for both | the program stops at the `EXECUTE` (`USQ123`), and the message says what to write | Give a host variable for each appearance (9-22): the same one again where the block gives a value to one appearance at most (`USING :X, :X` for `:A := :A + 1`), different ones where it gives a value to two | `PST240`, `PST239`, `PST238` |
+| executes a dynamic block which gives a value to two place-holders, and gives both the same host variable | the value of the last one; with one name for both the program stopped | the program stops at the `EXECUTE` (`USQ125`) | Give each of them its own host variable | `PST262`, `PST275`, `PST272` |
+| gives one host variable for a place-holder which a dynamic block writes and for a later one of another name which it only reads | the host variable kept the value which it had | the value which the block writes | Nothing; use a second host variable to keep the old value | `PST276` |
+| runs with answers (`--input`) and gives a dynamic statement more or fewer host variables than it has place-holders | the answer | the program stops at the `EXECUTE` or `OPEN` (`USQ123`), as with the database | Give one host variable for each place-holder (9-11) | `PST084`, `PST096` |
+| sets an item with `VALUE` above WITH MAX in a descriptor, or gets one with `VALUE` 0 | the program stopped | -2147, and the program goes on | Give a number from 1 to WITH MAX; test SQLCODE | `PST110`, `PST111` |
+| gets an item with `VALUE` above WITH MAX from a descriptor | 1403 | the program stops at the `GET` (`USQ124`) | Get the items up to COUNT only, or accept 1403 with `--unspecified USQ124=unguaranteed` | `PST254`, `PST263` |
+| sets `COUNT` above WITH MAX in a descriptor | the program stopped | -2148, and the program goes on; COUNT stays | Allocate the descriptor with a larger WITH MAX; test SQLCODE | `PST112` |
+| describes a statement with more columns than WITH MAX | the program stopped | -2149, and the program goes on | Allocate the descriptor with a larger WITH MAX; test SQLCODE | `PST114` |
+| sets `COUNT = 0` in a descriptor | 0 | -2148; COUNT stays | Give the number of items; leave out `USING` where there is none | `PST113`, `PST255` |
+| sets `LENGTH = 0` in a descriptor | 0 | -2150; the statement sets nothing | Give the length of the host variable | `PST258` |
+| uses a descriptor which is not allocated, or allocates one twice | the program stopped | -2145 or -2146, and the program goes on | Test SQLCODE, or have WHENEVER SQLERROR in force | `PST108`, `PST259` |
+| executes a dynamic INSERT, UPDATE or DELETE with RETURNING, its host variables in `USING` | -925 | the program stops at the `EXECUTE` | Use `INTO DESCRIPTOR` | `PST249`, `PST105` |
+
+One host variable can stand for several place-holders of a block (6-14). It takes the value of the one which the block writes; the others, which the block only reads, give none (9-22, `PST239`, `PST271`). Where the block gives two of them different values, no page says which one it keeps (`USQ125`):
+
+- Where the text of the block gives both a value, the program stops before the block runs, and the database does nothing (`PST262`, `PST275`).
+- Where both are arguments of a call, the program stops after the block, and the message says that it was executed. What the block committed stays in the database (`PST273`); its other changes are rolled back, as the program ends without COMMIT (3-14, `PST272`). So it is too with one host table for a parameter IN and one OUT, as the database is not asked for the modes of tables (`PST274`).
+- With `--unspecified USQ125=unguaranteed` the host variable takes the value of the last place-holder which the block gives a value, with a warning (`PST264`, `PST266`).
+
+Tests: `what_pro_cobol_refuses_by_the_source_5_9_5_10_3_5_3_11_3_14`, `declared_in_another_program_of_the_source_5_10_3_5_e_18`, `declarations_of_pro_cobol_in_a_copybook`, `another_number_of_host_variables_9_11_9_22_usq123`, `programs_which_are_refused`.
 
 ## Programs of one source
 

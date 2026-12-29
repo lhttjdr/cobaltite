@@ -27,7 +27,7 @@ An empty file, a device and a pipe hold nothing to lose.
 
 ## Steps
 
-1. All files to write are known. Two of one name are refused, and so is a file which was read (the sources, the inputs, for `sql` the copybooks too).
+1. All files to write are known. Two of one name are refused, by whatever path the name is written (`place`: separators, `.`, `..`, links), and so is a file which was read (the sources, the inputs, for `sql` the copybooks too).
 2. Each file which is there is read and has to be known.
 3. The files are written, each to a new file beside it which takes its place. A link stays, and so do the permissions. A file with other names (hard links) is written in place on Linux and macOS, so that they keep one text.
 

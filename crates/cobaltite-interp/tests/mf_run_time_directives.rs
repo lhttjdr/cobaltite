@@ -211,6 +211,10 @@ fn sticky_linkage_2_hrcdrhcdir6s() {
     let out = shown(&sticky_example("STICKY-LINKAGE\"2\"", false).replace("USING PARAM", "USING BY CONTENT PARAM"));
     assert!(out.starts_with("aa\n") && !out.starts_with("aa\naa"), "{out}");
     assert!(out.contains("not supported: LINK-1 is not passed") && out.contains("BY CONTENT") && out.contains("(HRCDRHCDIR6S)"), "{out}");
+    // So it is with "1" at the call of an ENTRY, which leaves the parameter of the header linked.
+    let out = shown(&sticky_example("STICKY-LINKAGE\"1\"", false).replace("USING PARAM", "USING BY CONTENT PARAM"));
+    assert!(out.starts_with("aa\n") && !out.starts_with("aa\naa"), "{out}");
+    assert!(out.contains("not supported: LINK-1 is not passed, and with STICKY-LINKAGE\"1\"") && out.contains("(HRCDRHCDIR6S)"), "{out}");
 }
 
 /// The levels other than the default, each with what the refusal of a point which records no value says at it for Micro
@@ -222,6 +226,16 @@ const LEVELS: [(cobaltite_rules::unspecified::Level, &str); 2] = [
 
 /// For programs with the path of a file, which may go beyond column 72.
 const VARIABLE: &str = "SOURCEFORMAT\"VARIABLE\"";
+
+/// The file of F1 as a version made it which did not record the keys, with the records of [`two_keys`].
+const OLD_FILE: &[u8] = b"AAXBBX";
+
+/// The program `source` of [`two_keys`] or [`sorting_two_keys`] without the part which makes the file, which gets the bytes [`OLD_FILE`].
+fn on_an_old_file(source: String, path: &std::path::Path) -> String {
+    std::fs::write(path, OLD_FILE).unwrap();
+    let (from, to) = (source.find("OPEN OUTPUT F1").unwrap(), source.find("CLOSE F1").unwrap());
+    format!("{}CONTINUE{}", &source[..from], &source[to + "CLOSE F1".len()..])
+}
 
 /// A program with two descriptions of the same indexed file: F1 with the key in the first two bytes, F2 in the third.
 fn two_keys(options: &str, path: &std::path::Path) -> String {
@@ -241,18 +255,21 @@ fn two_keys(options: &str, path: &std::path::Path) -> String {
 }
 
 /// KEYCHECK, the default, and NOKEYCHECK (HRCDRHCDIR3Z): with KEYCHECK an OPEN of a file whose keys do not match gives
-/// 3/9; with NOKEYCHECK it is not checked at OPEN, and only I/O which names a key that does not match gets 3/9. Here a
-/// key that does not match is found when OPEN reads the records, and what other I/O does with such a file the page does
-/// not tell: so that OPEN is refused. Where the keys match, it is as with KEYCHECK.
+/// 3/9; with NOKEYCHECK it is not checked at OPEN, and only I/O which names a key that does not match gets 3/9. A file which has no
+/// record of its keys shows that they do not match only by its records, when OPEN reads them, and what other I/O does with such a file the
+/// page does not tell: so that OPEN is refused. Where the keys match, it is as with KEYCHECK.
 #[test]
 fn key_check_hrcdrhcdir3z() {
     let path = std::env::temp_dir().join(format!("cobaltite-keycheck-{}", std::process::id()));
     assert_eq!(shown(&two_keys("", &path)), "AAX 00\nF2 39\n");
     assert_eq!(shown(&two_keys("KEYCHECK", &path)), "AAX 00\nF2 39\n");
-    let out = shown(&two_keys("NOKEYCHECK", &path));
+    assert_eq!(shown(&two_keys("NOKEYCHECK", &path)), "AAX 00\nF2 00\n");
+    let old = |options: &str| on_an_old_file(two_keys(options, &path), &path);
+    assert_eq!(shown(&old("")), "AAX 00\nF2 39\n");
+    let out = shown(&old("NOKEYCHECK"));
     // The point URR055, which records no value: refused at the levels which would take one too, with the text of the
     // level asked, which only a policy which reached the OPEN gives.
-    let levels: Vec<(String, &str)> = LEVELS.iter().map(|(level, said)| (shown_at(&two_keys("NOKEYCHECK", &path), Some(*level)), *said)).collect();
+    let levels: Vec<(String, &str)> = LEVELS.iter().map(|(level, said)| (shown_at(&old("NOKEYCHECK"), Some(*level)), *said)).collect();
     let _ = std::fs::remove_file(&path);
     assert!(out.starts_with("AAX 00\n") && !out.contains("F2 39"), "{out}");
     assert!(out.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")), "{out}");
@@ -317,21 +334,26 @@ fn sorting_two_keys(options: &str, path: &std::path::Path, statement: &str) -> S
 
 /// NOKEYCHECK (HRCDRHCDIR3Z) for the file of SORT USING: the open which SORT does gives 3/9 with KEYCHECK where the keys do
 /// not match, and with NOKEYCHECK the page does not tell what I/O other than that which names such a key does, so it is
-/// refused as OPEN is (T0216), not ended with the 3/9 which NOKEYCHECK would not give; so is that of MERGE USING. Where
-/// the keys match, it sorts.
+/// refused as OPEN is, not ended with the 3/9 which NOKEYCHECK would not give; so is that of MERGE USING. Where
+/// the keys match, it sorts. That is for a file which has no record of its keys; with it SORT is refused at its first READ, which uses the
+/// record key without naming it.
 #[test]
 fn key_check_sort_using_hrcdrhcdir3z() {
     let path = std::env::temp_dir().join(format!("cobaltite-keycheck-sort-{}", std::process::id()));
     let sort = |using: &str| format!("SORT W ON DESCENDING KEY RW USING {using}\n        OUTPUT PROCEDURE SHOW-IT");
-    let checked = shown(&sorting_two_keys("", &path, &sort("F2")));
+    let old = |options: &str, statement: &str| on_an_old_file(sorting_two_keys(options, &path, statement), &path);
+    let checked = shown(&old("", &sort("F2")));
     // The 39 ends the run as one of OPEN does, as SORT sets the status of the file (run.sort.file-status of MF).
     assert!(checked.contains("opening F2 (") && checked.contains("failed with the status 39") && !checked.contains("DONE"), "{checked}");
-    let unchecked = shown(&sorting_two_keys("NOKEYCHECK", &path, &sort("F2")));
-    let levels: Vec<(String, &str)> = LEVELS.iter().map(|(level, said)| (shown_at(&sorting_two_keys("NOKEYCHECK", &path, &sort("F2")), Some(*level)), *said)).collect();
-    let matching = shown(&sorting_two_keys("NOKEYCHECK", &path, &sort("F1")));
+    let unchecked = shown(&old("NOKEYCHECK", &sort("F2")));
+    let levels: Vec<(String, &str)> = LEVELS.iter().map(|(level, said)| (shown_at(&old("NOKEYCHECK", &sort("F2")), Some(*level)), *said)).collect();
+    let matching = shown(&old("NOKEYCHECK", &sort("F1")));
     // MERGE opens its files of USING the same way.
-    let merged = shown(&sorting_two_keys("NOKEYCHECK", &path, "MERGE W ON ASCENDING KEY RW USING F1 F2\n        OUTPUT PROCEDURE SHOW-IT"));
+    let merged = shown(&old("NOKEYCHECK", "MERGE W ON ASCENDING KEY RW USING F1 F2\n        OUTPUT PROCEDURE SHOW-IT"));
+    let recorded = shown(&sorting_two_keys("NOKEYCHECK", &path, &sort("F2")));
     let _ = std::fs::remove_file(&path);
+    assert!(recorded.contains("of a record of the file F2 with NOKEYCHECK, which uses the record key without naming it") && recorded.contains("URR055"), "{recorded}");
+    assert!(!recorded.contains("DONE") && !recorded.contains("AAX"), "{recorded}");
     assert!(unchecked.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")) && unchecked.contains("NOKEYCHECK"), "{unchecked}");
     assert!(!unchecked.contains("status 39") && !unchecked.contains("DONE") && !unchecked.contains("AAX"), "{unchecked}");
     assert!(unchecked.contains("URR055") && !unchecked.contains(" was asked, but "), "{unchecked}");
@@ -342,8 +364,8 @@ fn key_check_sort_using_hrcdrhcdir3z() {
     assert!(merged.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")) && !merged.contains("status 39") && !merged.contains("DONE"), "{merged}");
 }
 
-/// What the refusal of opening an indexed file with IDXFORMAT"21" says, however it was set.
-const RM_FORMAT: &str = "an indexed file, with IDXFORMAT\"21\", the format of RM/COBOL, which FILETYPE\"21\" sets too, as indexed files are kept here in a format of their own";
+/// What the refusal of opening an indexed file with IDXFORMAT"21" says before 2.2 Update 2, however it was set.
+const RESERVED: &str = "an indexed file, with IDXFORMAT\"21\": the values from 16 on are reserved before 2.2 Update 2";
 
 /// A program which writes a record sequential, a line sequential and a relative file, S, L and N of `folder`, and reads them.
 fn three_files(set: &str, folder: &std::path::Path) -> String {
@@ -386,8 +408,8 @@ fn filetype_21_leaves_other_than_indexed_files_guid_8f9acee9_guid_d5474b13() {
 }
 
 /// "$SET: 任意" of FILETYPE (HRCDRHCDIR37, nip1742952235334): in a program FILETYPE"0" changes nothing, as before FILETYPE set
-/// IDXFORMAT with it, so a program with it runs and opens its indexed files as without it; FILETYPE"21" there is refused as
-/// IDXFORMAT is, as the settings of a program are those before it here.
+/// IDXFORMAT with it, so a program with it runs and opens its indexed files as without it. After a SELECT, FILETYPE"21" makes the
+/// OPEN of that file ambiguous, which is refused, and so is its FILE STATUS; between two SELECT it is for the second one only.
 #[test]
 fn filetype_in_a_program_hrcdrhcdir37() {
     let base = fixed(
@@ -401,14 +423,21 @@ fn filetype_in_a_program_hrcdrhcdir37() {
     let with = |line: &str| base.replace("PROCEDURE DIVISION.\n", &format!("PROCEDURE DIVISION.\n      $SET {line}\n"));
     assert_eq!(shown_in_a_folder("filetype-in", &with("FILETYPE\"0\"")), ("STARTED\nDONE\n".to_string(), vec!["F".to_string()]));
     let errors = lowered(&with("FILETYPE\"21\"")).unwrap_err();
-    assert!(errors.iter().any(|e| e == "not supported: the option FILETYPE\"21\", which is not before a program"), "{errors:?}");
+    let two = "not supported: opening F, an indexed file, whose SELECT has IDXFORMAT\"0\" and this statement IDXFORMAT\"21\", as no page tells which of them counts (HRCDRHCDIR3N, HRCDRHCDIR37): set it before the SELECT";
+    assert!(errors.iter().any(|e| e == two), "{errors:?}");
+    let status = with("FILETYPE\"21\"").replace("    RECORD KEY K.\n", "    RECORD KEY K FILE STATUS S.\n").replace("PROCEDURE DIVISION.\n", "WORKING-STORAGE SECTION.\n       01 S PIC XX.\n       PROCEDURE DIVISION.\n");
+    let errors = lowered(&status).unwrap_err();
+    assert!(errors.iter().any(|e| e.starts_with("not supported: FILE STATUS of F with FILETYPE\"21\" after its SELECT, as no page tells")), "{errors:?}");
+    // Back before the second SELECT: neither F nor its OPEN has it.
+    let around = base.replace("    RECORD KEY K.\n", "    RECORD KEY K.\n      $SET FILETYPE\"21\"\n       SELECT G ASSIGN TO 'G'.\n      $SET FILETYPE\"0\"\n").replace("PROCEDURE DIVISION.\n", "FD G.\n       01 Q PIC X.\n       PROCEDURE DIVISION.\n");
+    assert_eq!(shown_in_a_folder("filetype-around", &around), ("STARTED\nDONE\n".to_string(), vec!["F".to_string()]));
 }
 
 /// "FILETYPE"integer" sets IDXFORMAT"integer" immediately" (nip1742952235334 of 12.0; HRCDRHCDIR37): with FILETYPE"21" opening an
-/// indexed file, by OPEN, SORT or MERGE, is refused before anything runs, and one which is only described is not. A later IDXFORMAT
-/// is the format of the file.
+/// indexed file, by OPEN, SORT or MERGE, is done from 2.2 Update 2 on, and before, where 21 is reserved (HRCDRHCDIR3N), refused before anything
+/// runs; one which is only described is not. A later IDXFORMAT is the format of the file.
 #[test]
-fn filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37() {
+fn filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37() {
     let program = |set: &str, statements: &str| {
         fixed(
             &format!("{VARIABLE} {set}"),
@@ -430,8 +459,11 @@ fn filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37
         "MERGE W ON ASCENDING KEY RW USING Q F GIVING P",
     ] {
         for set in ["FILETYPE\"21\"", "IDXFORMAT\"0\" FILETYPE\"21\""] {
-            let errors = lowered(&program(set, statement)).expect_err(statement);
-            assert!(errors.iter().any(|e| e.starts_with(&format!("not supported: opening F, {RM_FORMAT}"))), "{set} {statement}: {errors:?}");
+            for syntax in ["MF:VC-2.2-U2", "MF:VC-11.0", "MF"] {
+                assert!(lowered_at(&program(set, statement), syntax).is_ok(), "{syntax} {set} {statement}");
+            }
+            let errors = lowered_at(&program("IDXFORMAT\"21\"", statement), "MF:VC-2.2-U1").expect_err(statement);
+            assert!(errors.iter().any(|e| e.starts_with(&format!("not supported: opening F, {RESERVED}"))), "{set} {statement}: {errors:?}");
         }
         for set in ["FILETYPE\"21\" IDXFORMAT\"0\"", "FILETYPE\"21\" FILETYPE\"0\""] {
             assert!(lowered(&program(set, statement)).is_ok(), "{set} {statement}");
@@ -468,16 +500,14 @@ fn file_status_with_filetype_21_refused_bkcgcgrmscs003_uxs1742952241456() {
     for set in ["FILETYPE\"21\"", "FILETYPE\"21\" IDXFORMAT\"0\""] {
         assert_eq!(lowered(&program(set, indexed)).unwrap_err(), [refused], "{set} {indexed}");
     }
-    for set in ["", "FILETYPE\"21\" FILETYPE\"0\""] {
+    for set in ["", "FILETYPE\"21\" FILETYPE\"0\"", "IDXFORMAT\"21\""] {
         assert!(lowered(&program(set, indexed)).is_ok(), "{set} {indexed}");
     }
-    let errors = lowered(&program("IDXFORMAT\"21\"", indexed)).unwrap_err();
-    assert!(errors.iter().any(|e| e.starts_with("not supported: opening F, an indexed file, with IDXFORMAT\"21\"")), "{errors:?}");
 }
 
 /// IDXFORMAT (HRCDRHCDIR3N of Visual COBOL 2.3 Update 2 to 11.0): "索引ファイルを作成または開く際に使用する形式". Indexed
 /// files are kept here in a format of their own, which stands for the default, "0", and for "8", which "0" is the same
-/// as ("8 と同等"): with these a program runs as without the directive. Another format is taken too, as long as no
+/// as ("8 と同等"): with these a program runs as without the directive, and with "21" with a warning. Another format is taken too, as long as no
 /// indexed file is opened; opening one, by OPEN or by SORT or MERGE with USING or GIVING, is refused at that statement,
 /// and the run does not start.
 #[test]
@@ -497,17 +527,18 @@ fn index_format_hrcdrhcdir3n() {
         let errors = lowered(source).expect_err(source);
         let text = format!(
             "not supported: opening {file}, an indexed file, with IDXFORMAT\"{format}\", as indexed files are kept here in a \
-             format of their own, which stands only for the default, IDXFORMAT\"0\", and for IDXFORMAT\"8\", which is the same \
-             (HRCDRHCDIR3N)"
+             format of their own, which stands only for the default, IDXFORMAT\"0\", for IDXFORMAT\"8\", which is the same, and for \
+             IDXFORMAT\"21\", with a warning (HRCDRHCDIR3N)"
         );
         assert!(errors.contains(&text), "{file}: {errors:?}");
     };
     // OPEN.
     refused(&two_keys("IDXFORMAT\"3\"", &path), "F1", "3");
     refused(&two_keys("IDXFORMAT\"17\"", &path), "F1", "17");
-    // "21" says too what it is and where it can come from.
-    let errors = lowered(&two_keys("IDXFORMAT\"21\"", &path)).unwrap_err();
-    assert!(errors.iter().any(|e| e.contains(RM_FORMAT)), "{errors:?}");
+    assert_eq!(shown(&two_keys("IDXFORMAT\"21\"", &path)), "AAX 00\nF2 39\n");
+    let _ = std::fs::remove_file(&path);
+    let errors = lowered_at(&two_keys("IDXFORMAT\"21\"", &path), "MF:VC-2.1").unwrap_err();
+    assert!(errors.iter().any(|e| e.contains(RESERVED)), "{errors:?}");
     // "16" is documentary from 6.0 on: the page does not tell the format which the file then has. Before, it is that of extended ESDS.
     let sixteen = |syntax: &str| lowered_at(&two_keys("IDXFORMAT\"16\"", &path), syntax).expect_err(syntax);
     let documentary = "not supported: opening F1, an indexed file, with IDXFORMAT\"16\", which is documentary from 6.0 on, as its page does \

@@ -130,7 +130,7 @@ impl<'a> Translator<'a> {
     fn found(&mut self, when: &Rc<Tree>) -> Result<Reach> {
         let reach = match when.child_named("nestedStatements") {
             Some(body) => self.phrase(Some(&body)),
-            None if upper(when).ends_with("SENTENCE") && !self.program.old_next_sentences.contains(&(Rc::as_ptr(when) as usize)) => {
+            None if upper(when).ends_with("SENTENCE") && !self.program.settings_at(when).next_sentence_continues => {
                 self.method.skips_sentence = true;
                 self.method.line("break sentence;");
                 Reach::No

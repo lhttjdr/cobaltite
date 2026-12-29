@@ -148,12 +148,14 @@ impl Executes for ScreenRun<'_> {
 
     fn bytes(&self, i: &u32) -> Result<Vec<u8>, Problem> {
         let (ptr, len) = self.located(*i, PLACE);
+        self.ctx().undefined.check_known(ptr, len as usize, self.item(i).name).map_err(Problem::Text)?;
         // SAFETY: what the program found, which goes on for so many bytes.
         Ok(unsafe { bytes(ptr, len) }.to_vec())
     }
 
     fn put_bytes(&mut self, i: &u32, put: &[u8]) -> Result<(), Problem> {
         let (ptr, len) = self.located(*i, PLACE);
+        self.ctx_mut().undefined.knows(ptr, len);
         // SAFETY: as `bytes`.
         unsafe { bytes_mut(ptr, len) }.copy_from_slice(put);
         Ok(())
@@ -234,9 +236,7 @@ impl Ctx {
             Problem::Text(t) => self.fail(&t),
             Problem::Fault(f) => self.fault(f),
             Problem::Output(e) => {
-                let _ = self.close_all();
-                self.console = None;
-                let _ = self.out.flush();
+                self.close_after_failure();
                 eprintln!("{e}");
                 self.exit(3)
             }
@@ -323,6 +323,7 @@ pub unsafe extern "C" fn cbl_accept_escape_key(ctx: *mut Ctx, kind: u32, ptr: *m
         ctx.fail(&text);
     }
     let number = ctx.escape_key();
+    ctx.undefined.knows(ptr, len);
     if let Err(fault) = move_to(ctx.kind(kind), bytes_mut(ptr, len), cobaltite_runtime::Source::Literal(Decimal::new(number, 0), 4)) {
         ctx.fault(fault);
     }

@@ -75,10 +75,22 @@ Cases: [cases/tables-sort.tsv](cases/tables-sort.tsv). The programs are in `apps
   - The point is decided where the count is checked, while the program runs: `below_first_count` in `cobaltite-runtime/src/number.rs`, and in Java `Cobol.within` with the constant `POINT_OF_COUNT_BELOW_FIRST` of the program. `Cut.is_point` and `Table.is_point` say whether it is one.
   - What needs only the storage and not the length has no check: CALL BY REFERENCE, for IBM only with nothing behind the group, and ADDRESS OF (`passed_whole` and `without_counts` in `cobaltite-ir/src/operands.rs`; TABLE-329 to 337, 350 to 352). Storage which another program gives can be shorter than all occurrences, so there the group counts with none (TABLE-335).
   - A receiver with its count inside it has the greatest length, whatever the count was: `received` serves MOVE, the INTO phrases, and the record of WRITE, REWRITE and RELEASE with FROM, which is a MOVE to the record (TABLE-340 to 349, 353 to 355, 359 to 361). GnuCOBOL with the standards ibm and mvs or with ODOSLIDE uses the number of before there too (TABLE-356 to 358, 362).
-  - BOUND, BOUNDOPT, SSRANGE and ODOSLIDE change nothing (TABLE-297 to 301): their pages tell only of subscripts, reference modification and what is behind the table.
+  - For the count, BOUND, BOUNDOPT, SSRANGE and ODOSLIDE change nothing (TABLE-297 to 301): their pages tell only of subscripts, reference modification and what is behind the table.
   - `Operation::CheckOccurrences` has the check where the length does not: INITIALIZE of all occurrences, SEARCH and SEARCH ALL. SEARCH has none where the least count is not looked at, as cobc then finds what is in the table.
   - One occurrence is not checked against the count (TABLE-291, and 338 for IBM, whose p. 206 wants the count within the range there too: a known limit in the guide), and a receiver with its count inside it has the greatest length (TABLE-292).
   - JSON and XML statements check the length of their group in the same way. A table in it which is not at the end they check only against the greatest number (`cobaltite-description/src/markup.rs`).
+
+- **A subscript of Micro Focus outside its own range is no error by itself** (HRCDRHCDIR1H, HRCDRHCDIR1I; TABLE-009, 055, 229, 414 to 427). `Subscript.within` in the IR has the bytes which the place may have then, and `statements::reached` in the runtime decides for run and compiled programs alike.
+  - BOUND: the bytes of the outermost table, "only the composite subscript is checked". It matters only for a table in another one.
+  - NOBOUND and NOBOUNDOPT: the bytes of the record, or for a parameter or a record at an address all of the storage, whose end is checked anyway. What is outside of that no page tells: the run stops.
+  - NOBOUND and BOUNDOPT, the default: `last_digits` takes the last digits of an item of USAGE DISPLAY without decimals, unsigned or with its sign in the last digit; the pages of 2.1 to 4.0 name USAGE DISPLAY, the later ones only the example. What is outside the table then stops the run, as "NOBOUNDOPT must be specified". Java computes the same digits (`whole_of_last_digits`, MDR-342).
+  - CHECK and SSRANGE set BOUND, NOCHECK sets NOBOUND (HRCDRHCDIR8E, HRCDRHCDIR6Q), and so do the values of DIALECT for the mainframe, as ENTCOBOL (TABLE-441, 442).
+  - A literal is checked before the run, whatever the directives say (TABLE-439, 440): NOBOUND makes the rules of subscripts "not applicable at run time" (HRLHLHCLANU045F002).
+  - With NOBOUND and NOBOUNDOPT the graph marks the statement `subscript`, and check and lint do not judge the items of that record (`leaves_its_table`). A subscript in a table of tables under BOUND is taken to be in its own range there.
+  - Each subscript is checked by itself where the occurrences have no fixed length (`slides`), for bit data items, and for the numbers which JSON and XML statements give.
+- **INITIALIZE with VALUE, REPLACING and DEFAULT takes the first one which is for the item** (HRLHLHPDF90B; TABLE-263 to 265, 428 to 436): its VALUE clause if the phrase names its category, then REPLACING, then ZERO or SPACE with DEFAULT or without the other two. FILLER adds the elementary items without a name.
+- **SEQUENCE with an alphabet which IS EBCDIC** sorts by the EBCDIC codes of code page 37 (HRLHLHPDF205, HRLHLHACHA01; TABLE-104, 438).
+- **DATA RECORD may name its record qualified by the file, LABEL RECORD not** (TABLE-196, 197).
 
 ## Refusals
 
@@ -87,7 +99,11 @@ Cases: [cases/tables-sort.tsv](cases/tables-sort.tsv). The programs are in `apps
 
 ## Known limits
 
-INITIALIZE with VALUE, DEFAULT or WITH FILLER of a group with OCCURS DEPENDING ON (TABLE-263 to 265) is refused: not yet.
+INITIALIZE with VALUE, DEFAULT or FILLER is refused for a group with pointers, object references or bit data items (TABLE-437) and for the dialects other than Micro Focus: not yet.
+
+An alphabet which IS EBCDIC is refused outside SORT and MERGE, where HIGH-VALUE and LOW-VALUE would depend on it: not yet.
+
+OCCURS UNBOUNDED (TABLE-190, 191) is refused, as the length of its record is not known before the run: not yet. Java ends the run at each subscript outside its own range (TABLE-009, 055, 229, 414 to 416, 419, 421, 423, 425).
 
 INITIALIZE of an item behind a table of variable length is refused under ODOSLIDE for every version, although no page of 7.0 and later forbids it: not yet.
 

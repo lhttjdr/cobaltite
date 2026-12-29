@@ -1,0 +1,4 @@
+A
+GIVEPART gives back 4 bytes, but T after RETURNING has 0
+!CALLED
+!BACK

@@ -72,6 +72,8 @@ class CobolFile {
     /** The extended file status 9/042 of Micro Focus, a broken pipe (HRERRHRERR18): the second character has that number. */
     private static final String BROKEN_PIPE = "9" + (char) 42;
 
+    /** The extended file status 9/041 of an OPEN of Micro Focus: "Corrupt index file" (RT041, emfsta of Server Express 4.0 SP2). */
+    static final String BROKEN_INDEX = "9" + (char) 41;
     /** The extended file status 9/065 of an OPEN: another file has the path (BKFHFHSHAFS012), see {@link #lockedOn}. */
     static final String FILE_LOCKED = "9" + (char) 65;
 
@@ -822,6 +824,11 @@ class CobolFile {
                 + " RELATIVE KEY has another number");
     }
 
+    /** The same where the uses of the item of the RELATIVE KEY in the program {@code owner} are followed: it is marked, so that its next use is refused. */
+    final void markNumberOfLocked(Cobol.Area item, String owner) {
+        Cobol.lockedKey(item, name, owner, point("UFI037"));
+    }
+
     /**
      * [MF] For an OPEN of this file, which is relative or indexed, while `other` has the path open too: null if both would have their records
      * together, an empty text if the status is 39, and else why they would not.
@@ -1470,11 +1477,11 @@ class CobolFile {
     }
 
     /**
-     * Before the OPEN itself of a sequential file which other runs can have open too, as `alone_to_make` of cobaltite-runtime: while this is there no other
+     * Before the OPEN itself of a file which other runs can have open too, as `alone_to_make` of cobaltite-runtime: while this is there no other
      * run makes it. So nobody finds one without the header which it starts with, and no two write that. Null where that is not needed.
      */
-    private RunLock aloneToMake(Path path) {
-        if (!microFocus || isKeyed()) {
+    final RunLock aloneToMake(Path path) {
+        if (!microFocus || isKeyed() && openedAs == OpenMode.INPUT) {
             return null;
         }
         boolean isEmpty = false;
@@ -1532,6 +1539,14 @@ class CobolFile {
     /** The FILE STATUS of what was done last. "00" is success, and "10" the end of the file. */
     String status() {
         return status;
+    }
+
+    /**
+     * [MF] Whether a WRITE with this status leaves the record area as it is, so that FDCLEAR does not clear it: an
+     * invalid key, or beyond the boundaries of the file (HRLHLHPDFC0E).
+     */
+    boolean leavesRecordArea() {
+        return status.startsWith("2") || status.equals("34");
     }
 
     /** Whether there was nothing more to read. */
@@ -2202,7 +2217,7 @@ class CobolFile {
     }
 
     /** The same for the point itself: its code, whether it is accepted, and the text. */
-    private static void decided(String[] point, String place) {
+    static void decided(String[] point, String place) {
         if (point[1].equals("refuse")) {
             throw new IllegalStateException(place + " (" + point[2] + ")");
         }
@@ -2326,7 +2341,11 @@ class CobolFile {
     final void closeLeft() {
         isLeft = true;
         try {
-            close();
+            try {
+                endDisplayed();
+            } finally {
+                close();
+            }
         } finally {
             isLeft = false;
         }
@@ -2594,6 +2613,52 @@ class CobolFile {
         return status.startsWith("0");
     }
 
+    /** The point which an OPEN of an indexed file asks: UFI046 for a line sequential file of Micro Focus, UFI049 for a sequential or line sequential one of GnuCOBOL. */
+    private String pointOfIndexed;
+
+    CobolFile onIndexedFile(boolean ofGnuCobol) {
+        pointOfIndexed = ofGnuCobol ? "UFI049" : "UFI046";
+        return this;
+    }
+
+    /** The text of a refusal at UFI047 or UFI049: {@code organization} is that of the program. */
+    static String ofGnuCobol(OpenMode mode, String name, Path path, String organization) {
+        return "not supported: OPEN " + shown(mode) + " of " + name + " (" + path + "): it is an indexed file, which a program of Micro Focus made and which"
+                + " begins with the record of its keys, and this program of GnuCOBOL has it " + organization;
+    }
+
+    /** Whether it begins with the record of the keys of an indexed file, or with a part of it: `is_indexed` of file_keys.rs. */
+    static boolean isIndexed(Path path) {
+        if (!Files.isRegularFile(path)) {
+            return false;
+        }
+        try (InputStream in = Files.newInputStream(path)) {
+            String first = new String(in.readNBytes(64), StandardCharsets.ISO_8859_1);
+            String name = "cobaltite indexed file ";
+            String zeros = "\n" + "\0".repeat(7);
+            return first.startsWith(name + "2" + zeros) || first.length() >= 32 && isLaterVersion(first)
+                    || first.length() >= 9 && first.length() < 32 && ((name + "2" + zeros).startsWith(first) || (name + "1" + zeros).startsWith(first));
+        } catch (IOException e) {
+            // The OPEN itself gives the status.
+            return false;
+        }
+    }
+
+    /** Whether an indexed file begins with the name and the number of a version which this one does not know. */
+    static boolean isLaterVersion(String content) {
+        String name = "cobaltite indexed file ";
+        if (!content.startsWith(name)) {
+            return false;
+        }
+        int at = name.length();
+        while (at < content.length() && content.charAt(at) >= '0' && content.charAt(at) <= '9') {
+            at++;
+        }
+        String number = content.substring(name.length(), at);
+        boolean isKnown = number.equals("1") || content.startsWith(name + "2\n" + "\0".repeat(7));
+        return !number.isEmpty() && !isKnown && at < content.length() && content.charAt(at) == '\n';
+    }
+
     private void open(boolean isNew, Opener opener) {
         open(isNew, false, opener);
     }
@@ -2631,6 +2696,22 @@ class CobolFile {
             }
             if (isLockedAt(path, mode) || !isTakenFromRuns(path)) {
                 done("opening", FILE_LOCKED);
+                return;
+            }
+            boolean isText = kind == Kind.LINES || kind == Kind.PRINT || kind == Kind.ADVANCING;
+            boolean isOfGnuCobol = "UFI049".equals(pointOfIndexed);
+            boolean isIndexed = !isNew && isIndexed(path);
+            if (isIndexed && isOfGnuCobol) {
+                // The one value, "bytes": it is opened as any other file.
+                decided(point(pointOfIndexed), ofGnuCobol(mode, name, path, isText ? "LINE SEQUENTIAL" : "SEQUENTIAL"));
+            } else if (isIndexed) {
+                // The organization is another one, a fixed attribute (HRLHLPDF613U907; status 39 of Enterprise COBOL 4.2, p. 310, and of X3.23-1985, p. VIII-4).
+                if (pointOfIndexed != null) {
+                    decided(point(pointOfIndexed), "not supported: OPEN " + shown(mode) + " of " + name + " (" + path + "): it is an indexed file, which begins"
+                            + " with the record of its keys, and the program has it LINE SEQUENTIAL: 39 is only for the other organizations"
+                            + " (HRLHLPDF613U907)");
+                }
+                done("opening", "39");
                 return;
             }
             writesWithOthers = canWriteWithOthers();
@@ -2752,7 +2833,7 @@ class CobolFile {
                 if (header.length == FILE_HEADER || tries <= 1) {
                     break;
                 }
-                RunLock.pause();
+                RunLock.pause(RunLock.PAUSE);
             }
         } else {
             header = readBytes(FILE_HEADER);
@@ -2892,9 +2973,9 @@ class CobolFile {
                 putIn(line, control);
             } else if (c == '\t') {
                 onDisk++;
-                do {
+                for (int spaces = 8 - line.length() % 8; spaces > 0; spaces--) {
                     putIn(line, ' ');
-                } while (line.length() % 8 != 0);
+                }
             } else if (c < ' ') {
                 throw notKnown("reading", "a control character without a NUL before it");
             } else {
@@ -2913,8 +2994,14 @@ class CobolFile {
         return Cobol.strip(line.toString());
     }
 
+    /** [MF] INDD in Object COBOL 4.1: what does not fit into a record is dropped. */
+    private boolean cutsLonger;
+
     private void putIn(StringBuilder line, int c) {
         if (line.length() == size) {
+            if (cutsLonger) {
+                return;
+            }
             throw notKnown("reading", "a line which is longer than the record");
         }
         line.append((char) c);
@@ -4010,6 +4097,7 @@ class CobolFile {
         /** The locks on records: for each the byte of each set of doubts, or 0. */
         private final TreeMap<Long, long[]> records = new TreeMap<>();
         private int members;
+        private int time;
         /** What keeps the changes of the runs and reads them here, see {@link #hold}. */
         private int holders;
         /** Other channels on the same file, see {@link #adopt}. */
@@ -4054,11 +4142,23 @@ class CobolFile {
 
         /** As `is_removed` there. With the gate. */
         boolean wasRemoved() throws IOException {
-            if (isMarked(start())) {
-                return true;
-            }
-            Object there = members == 0 && file != null ? fileAt(path) : null;
-            return there != null && !there.equals(file);
+            return isMarked(start());
+        }
+
+        /** Whether a file of this run which others can change beside it is open. */
+        boolean isUser() {
+            return members > 0;
+        }
+
+        /** Which time it is that this run is a user: it grows when it becomes one. There each time has a `RunRecords` of its own. */
+        int time() {
+            return time;
+        }
+
+        /** As `is_at_its_place` there: null if no file is there or it is not known. */
+        Boolean isAtItsPlace() {
+            Object there = file == null ? null : fileAt(path);
+            return there == null ? null : there.equals(file);
         }
 
         private static boolean isMarked(byte[] start) {
@@ -4066,16 +4166,27 @@ class CobolFile {
         }
 
         /** As `is_saved` there. */
-        static boolean isSaved(FileChannel channel, long[] now) {
+        static boolean isSaved(FileChannel channel, long at, long[] now) {
             try {
-                if (isMarked(readStart(channel))) {
-                    return true;
-                }
-                Header header = readHeader(channel);
-                return header != null && (header.b[0] != 0 || header.b[1] != 0) && Arrays.equals(header.b, now);
+                return isMarked(readStart(channel)) || Arrays.equals(savedState(channel), now) || isCut(channel, at);
             } catch (IOException e) {
                 return false;
             }
+        }
+
+        /** As `saved_state` there: null if there is none. */
+        static long[] savedState(FileChannel channel) {
+            try {
+                Header header = readHeader(channel);
+                return header == null || header.b[0] == 0 && header.b[1] == 0 ? null : header.b;
+            } catch (IOException e) {
+                return null;
+            }
+        }
+
+        /** As `is_cut` there. */
+        static boolean isCut(FileChannel channel, long at) throws IOException {
+            return channel.size() < at;
         }
 
         /** While this is there the run has the gate. */
@@ -4209,7 +4320,7 @@ class CobolFile {
                         }
                     }
                 }
-                RunLock.pause();
+                RunLock.pause(RunLock.PAUSE);
             }
         }
 
@@ -4483,6 +4594,44 @@ class CobolFile {
             writeAt(ch, 0, new byte[] {'x'});
         }
 
+        /** As `unreadable` there: why the file, which is there, cannot be read; null if it can, or if none is there. */
+        static String unreadable(Path path) {
+            if (ofThisRun(path) != null) {
+                return null;
+            }
+            for (int tried = 1;; tried++) {
+                // A pipe would wait for one who writes.
+                if (!Files.isRegularFile(path)) {
+                    return null;
+                }
+                try (FileChannel channel = FileChannel.open(path)) {
+                    readStart(channel);
+                    return null;
+                } catch (NoSuchFileException e) {
+                    return null;
+                } catch (IOException e) {
+                    // Windows does not open a file which its last user has removed while another run still has it.
+                    if (File.separatorChar == '/' || tried >= RunLock.TRIES) {
+                        return e.toString();
+                    }
+                }
+                RunLock.pause(RunLock.PAUSE);
+            }
+        }
+
+        /** As `is_foreign` there: whether the file is there and is none of these. */
+        static boolean isForeign(Path path) {
+            if (ofThisRun(path) != null || !Files.isRegularFile(path)) {
+                return false;
+            }
+            try (FileChannel channel = FileChannel.open(path)) {
+                byte[] start = readStart(channel);
+                return !isOurs(start) && !startsWith(start, FAMILY);
+            } catch (IOException e) {
+                return false;
+            }
+        }
+
         /** As `side_state` there: what the side file says of the data beside it. A joined file is read by its own channel, as a close of any other drops the locks of the process on it. */
         static SideState sideState(Path side, Path data) {
             try {
@@ -4609,7 +4758,9 @@ class CobolFile {
 
         /** One more file of the run which has it open. With the gate for this run alone. */
         Member member() {
-            members++;
+            if (members++ == 0) {
+                time++;
+            }
             return new Member();
         }
 
@@ -4811,6 +4962,15 @@ class CobolFile {
             String what = replacesRecords() ? "no other run can have " + fileHere() + " open until it is closed"
                     : fileHere() + " is open without the locks between runs, so a READ can give a part of a record which another run writes, or an old one";
             System.err.println("warning: " + what + ": no locks for records can be had at " + unlockedAt + ": " + unlocked);
+            System.err.flush();
+        }
+    }
+
+    /** As `warn_foreign` there, for a relative or indexed file. */
+    final void warnForeign(Path path) {
+        Path place = RunLock.beside(path, ".cobaltite-records");
+        if (microFocus && !isWithoutRecords && RunRecords.isForeign(place) && WARNED.add(place)) {
+            System.err.println("warning: " + place + ", beside " + fileHere() + ", is not a file of changes of Cobaltite, and stays as it is");
             System.err.flush();
         }
     }
@@ -5019,6 +5179,12 @@ class CobolFile {
             return;
         }
         Path place = RunLock.beside(path, ".cobaltite-records");
+        String unreadable = RunRecords.unreadable(place);
+        if (unreadable != null) {
+            freeForRuns();
+            throw new IllegalStateException("not supported: OPEN " + shown(openedAs) + " of " + fileHere() + ": " + place
+                    + " cannot be read, and it can have changes which are not in the file yet: " + unreadable);
+        }
         if (isKeyed() && microFocus) {
             // The program reads the header and the entries itself, with the data it reads at OPEN.
             if (RunRecords.isOfLaterVersion(place)) {
@@ -5280,9 +5446,23 @@ class CobolFile {
         }
     }
 
+    /** What DISPLAY WITH NO ADVANCING left for the files of OUTDD, at the end of the run: a line for each whose text is lost, or null. */
+    private static String endAllDisplayed() {
+        java.util.List<String> lost = new java.util.ArrayList<>();
+        for (CobolFile file : OPEN.toArray(new CobolFile[0])) {
+            try {
+                file.endDisplayed();
+            } catch (RuntimeException e) {
+                lost.add(e.getMessage());
+            }
+        }
+        return lost.isEmpty() ? null : String.join("\n", lost);
+    }
+
     /** At the end of the program: for the files which it left open. */
     static void closeAll() {
-        RuntimeException first = null;
+        String lost = endAllDisplayed();
+        RuntimeException first = lost == null ? null : new IllegalStateException(lost);
         for (CobolFile file : OPEN.toArray(new CobolFile[0])) {
             try {
                 file.closeLeft();
@@ -5295,8 +5475,13 @@ class CobolFile {
         }
     }
 
-    /** The same after a run-time error, which is the one that is told. */
+    /** The same after a run-time error, which is told after what could not be written of a DISPLAY with OUTDD. */
     static void closeAllAfterError() {
+        String lost = endAllDisplayed();
+        if (lost != null) {
+            System.out.flush();
+            System.err.println(lost);
+        }
         try {
             closeAll();
         } catch (RuntimeException e) {
@@ -5357,6 +5542,82 @@ class CobolFile {
             return null;
         } finally {
             turns.forEach(RunRecords.Turn::close);
+        }
+    }
+
+    /**
+     * [MF] ACCEPT of the item {@code item} with INDD (HRCDRHCDIR3O): the next records, until there are as many characters as {@code before} has,
+     * the value of the item. The first one opens the file. {@code point}: UDI078, for the end of the file. {@code accept_from_file} of
+     * cobaltite-runtime has the same.
+     */
+    final String accept(String item, String before, boolean cuts, String... point) {
+        cutsLonger = cuts;
+        if (!isOpen()) {
+            openInput();
+        }
+        StringBuilder all = new StringBuilder();
+        while (all.length() < before.length()) {
+            // After the end there is nothing to read, and a READ would give 46.
+            String record = isAtEnd() ? null : read();
+            if (record == null) {
+                if (!isAtEnd()) {
+                    fail("reading");
+                }
+                decided(point, "not supported: ACCEPT " + item + " at the end of the file " + name + ", which it reads by INDD (HRCDRHCDIR3O)");
+                return all + before.substring(all.length());
+            }
+            all.append(Cobol.pad(record, size));
+        }
+        return all.substring(0, before.length());
+    }
+
+    /** [MF] What DISPLAY WITH NO ADVANCING showed with OUTDD and is not in a record yet, how much of the text a record gets, and UDI079. */
+    private String displayed = "";
+    private int displayedWidth;
+    private boolean displayedCuts;
+    private String[] pointOfDisplayed;
+
+    /**
+     * [MF] DISPLAY of {@code text} with OUTDD (HRCDRHCDIR4Z), which writes {@code width} characters in a record: what is longer goes on in the
+     * following ones (HRLHLHPDF80D), or is dropped if the file {@code cuts} it. The first one opens the file, to write behind what is there. {@code point}: UDI079, for the end of the run.
+     * {@code Displayed} of cobaltite-runtime has the same.
+     */
+    final void display(String text, boolean endsLine, int width, boolean cuts, String... point) {
+        if (!isOpen()) {
+            openExtend();
+        }
+        displayed += text;
+        displayedWidth = width;
+        displayedCuts = cuts;
+        pointOfDisplayed = point;
+        if (endsLine) {
+            writeDisplayed();
+        }
+    }
+
+    private void writeDisplayed() {
+        String all = displayed;
+        displayed = "";
+        int at = 0;
+        do {
+            write(Cobol.pad(all.substring(at, Math.min(at + displayedWidth, all.length())), size));
+            if (!status.startsWith("0")) {
+                fail("writing");
+            }
+            at += displayedWidth;
+        } while (at < all.length() && !displayedCuts);
+    }
+
+    /** At the end of the run, with text which no DISPLAY ended. */
+    private void endDisplayed() {
+        if (!displayed.isEmpty()) {
+            try {
+                decided(pointOfDisplayed, "not supported: the end of the run after a DISPLAY WITH NO ADVANCING to the file " + name + " of OUTDD (HRCDRHCDIR4Z), whose text \"" + displayed + "\" is not written");
+            } catch (IllegalStateException refused) {
+                displayed = "";
+                throw refused;
+            }
+            writeDisplayed();
         }
     }
 
@@ -6147,7 +6408,7 @@ class CobolFile {
     }
 
     final void fail(String what) {
-        throw new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + (status.equals(BROKEN_PIPE) ? "9/042" : status.equals(FILE_LOCKED) ? "9/065"
+        throw new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + (status.equals(BROKEN_PIPE) ? "9/042" : status.equals(BROKEN_INDEX) ? "9/041" : status.equals(FILE_LOCKED) ? "9/065"
                 : status.equals(RECORD_LOCKED) ? "9/068" : status.equals(DISK_FULL) ? "9/007" : status));
     }
 }

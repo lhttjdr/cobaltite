@@ -6,11 +6,11 @@ owner: runtime-engineer
 priority: high
 size: L
 estimate_h: 8
-actual_min: 0
+actual_min: 6
 progress: 0
 state: planned
-worktree:
-branch:
+worktree: /home/demo/Workspaces/koopa-rs-t0614-hitachi
+branch: detached, from b294-fix-rest 183f1c474
 depends: T0589 T0607 T0608 T0609 T0610 T0611
 claims: OpenTP1 runtime (HITACHI-run.toml, interp dialect rules)
 ---
@@ -21,8 +21,11 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Time
 
+- 2026-12-29 11:58 → 12:04 procobol-engineer (reading the manuals only)
+
 ## Log
 
+- 2026-12-29 12:04 procobol-engineer: stopped, by order: no new task before the written work is on main. No table and no file changed. What was read, with pages, is in /home/demo/.cobaltite/scratch-moved/t0614/notes.txt.
 - 2026-12-26 pm: created from T0589's split.
 
 ## Result

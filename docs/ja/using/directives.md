@@ -4,11 +4,15 @@
 
 指令のために、設定したバージョンの指令にない値のために、省略値をマニュアルから決められない指令がないために、または使われるかもしれない指令ファイルがあるために Cobaltite がプログラムを拒否したとき、何を直し、何を設定するかを説明します。
 
-指令によって長さが変わるレコードについても説明します：[`DIALECT"ACU"` での `COMP-1` の集団項目](#dialectacu-での-comp-1-の集団項目)。
+次のことも説明します。
+
+- 指令によって長さが変わるレコード：[`DIALECT"ACU"` での `COMP-1` の集団項目](#dialectacu-での-comp-1-の集団項目)
+- [`FDCLEAR` での `WRITE` の後のレコード](#fdclear-での-write-の後のレコード)
+- [単独の行にある `READY TRACE.`](#単独の行にある-ready-tracereset-traceenter) で終わる `IF`
 
 関連：[指令の効果](../dialects/compatibility/option-effects.md) · [バージョンごとの違い](../dialects/dialect-versions.md) · [Micro Focus の指令](input/README.md#micro-focus-の指令) · [文書の目次](../README.md#文書の目次)
 
-**プログラムは実行の前に拒否され、何も実行されません。** コード [`UDI007`](#dbcs-のない-pic-n-と-pic-g)、[`UDI073` または `UDI074`](#後のバージョンで加わった値) の付いたメッセージは受け入れることができ、プログラムは警告付きで実行されます。ほかの場合は、`--unspecified` のどのレベルでも受け入れられません。マニュアルに定めがあるか、結果を述べたページがないか（[メインフレーム方言](#メインフレーム方言)）、使うファイルを利用者が選ぶもの（[複数のフォルダ](#複数のフォルダがある-cobdir)、[バージョン](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）だからです。
+**プログラムは実行の前に拒否され、何も実行されません。** コード [`UDI007`](#dbcs-のない-pic-n-と-pic-g)、[`UDI073` または `UDI074`](#後のバージョンで加わった値) の付いたメッセージは受け入れることができ、プログラムは警告付きで実行されます。[`INDD` と `OUTDD`](#メインフレーム方言) のファイルの `UDI030`、`UDI078`、`UDI079` も受け入れることができ、このうち後の 2 つはプログラムの実行中に初めて出ます。ほかの場合は、`--unspecified` のどのレベルでも受け入れられません。マニュアルに定めがあるか、結果を述べたページがないか（[メインフレーム方言](#メインフレーム方言)）、使うファイルを利用者が選ぶもの（[複数のフォルダ](#複数のフォルダがある-cobdir)、[バージョン](#cobol-dir-and-cobopt-by-version)、[`directives.mf`](#directives-mf)）だからです。
 
 ## メッセージから対処へ
 
@@ -42,10 +46,17 @@
 | `The environment variable COBOPT names a file with options of cob, …, which is not there …` | `COBOPT` がパスで、そのファイルがありません | [`COBOPT` を直す](#cobol-dir-and-cobopt-by-version) |
 | `warning: … has the line …, so the folders of COBCPY are …, not those of …` | `cobopt` か `COBOPT` が COBCPY に設定するフォルダが `--cobcpy` や `cobaltite.toml` のものと違い、その行が有効です | [どちらかを外す](#cobol-dir-and-cobopt-by-version) |
 | `not supported: the option COPYPATH…, with a : in its list, which parts the folders on UNIX alone …` | コロンが `COPYPATH` のフォルダを区切るのは、UNIX 向けで 10.0 以降のときだけです | [フォルダの間に `;` を書く](../dialects/compatibility/sources.md#cobcpy-と-copypath)か、[プラットフォームを設定する](copybooks.md#プラットフォームを設定する) |
-| `not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file … (UDI030 …` | `DIALECT"ENTCOBOL"` などのメインフレーム方言は `OUTDD` を設定する。そのため `DISPLAY` は端末ではなくファイルに書く | [`DIALECT` の後に `NOOUTDD` を書く](#メインフレーム方言) |
-| `not supported: ACCEPT without FROM with INDD"SYSIN 80 R", with which it reads from a file … (UDI030 …` | `ACCEPT` と `INDD` について同じ | [`DIALECT` の後に `NOINDD` を書く](#メインフレーム方言) |
+| `not supported: DISPLAY without UPON with OUTDD"SYSOUT 121 R", with which it writes to a file … (UDI030 …` | `DIALECT"ENTCOBOL"` などのメインフレーム方言は `OUTDD` を設定する。そのため `DISPLAY` は端末ではなくファイルに書く。設定されるレコードの並びを述べるマニュアルはない | [`DIALECT` の後に `NOOUTDD`、またはテキスト行の `OUTDD` を書く](#メインフレーム方言) |
+| `not supported: ACCEPT AMOUNT at the end of the file SYSIN, which it reads by INDD … (UDI078 …`、または `opening SYSIN …` | `DIALECT"ENTCOBOL"` などのメインフレーム方言は `INDD` を設定する。そのため `ACCEPT` は端末ではなくファイル `SYSIN` を読む。そのファイルがないか、もうレコードがない | [ファイルを用意するか、`DIALECT` の後に `NOINDD` を書く](#メインフレーム方言) |
 | `not supported: a program with parameters with STICKY-LINKAGE without a value, which DIALECT"COBOL370" of this release sets … (UDI075 …` | 2.1 から 2.2 Update 1 では、一部のメインフレーム方言が値のない `STICKY-LINKAGE` を設定する | [`DIALECT` の後に `STICKY-LINKAGE"1"` か `"2"` を書く](#メインフレーム方言) |
 | `not supported: …, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT beside another operator under LEVEL78-PREC …` | `LEVEL78-PREC` のもとで `AND` と `+` のどちらが先かを述べたページがない | [先に計算する部分を括弧で囲む](#level78-prec-とレベル-78-の演算子) |
+| `a subscript of … is …: with NOBOUND, what is behind a table is read only with NOBOUNDOPT too …` | プログラムに `NOBOUND` か、それを設定する指令があり、添え字が表の外を指す | [添え字を直すか、指令の働きを見る](table-bounds.md) |
+| `not supported: opening …, an indexed file, whose SELECT has IDXFORMAT"0" and this statement IDXFORMAT"3" …` | `IDXFORMAT` か `FILETYPE` が `SELECT` と `OPEN` の間にある | [`SELECT` の前で設定する](#プログラムの途中の指令) |
+| `not supported: opening …, an indexed file, whose SELECT has KEYCHECK and this statement NOKEYCHECK …` | `KEYCHECK` か `NOKEYCHECK` が `SELECT` とファイルを開く文の間にある | [`SELECT` の前で設定する](#プログラムの途中の指令) |
+| `not supported: the option … behind the first statement of a program: its page lets it be in any $SET …` | ここでは `SWITCH-TYPE` と `REMAINDER` はプログラム全体で一つの値 | プログラム全体のためのものなら、[最初の文の前で設定する](#プログラムの途中の指令) |
+| `not supported: the option …, which is not before a program: its page lets it be in any $SET …` | ここでは `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL`、`P64` はプログラム全体で一つの値 | プログラム全体のためのものなら、[プログラムの前で設定する](#プログラムの途中の指令) |
+| `not supported: …, a COMP-6 item of 11 digits or more with COMP-6"1" …` | そのような項目の前には空のバイトがあり、表やファイルのレコードで、またはその項目がほかの種類の項目を再定義するときに、それを数えるかを述べるページがない | データがパック 10 進数なら `COMP-6"1"` を外す。そうでなければ項目を集団に入れる：`05 T OCCURS 2.` とその中の `10 A PIC 9(11) COMP-6.` |
+| `not supported: …, with SYNCHRONIZED and MFSYNC"4", as its page has only the boundaries of items of 2, 4 and 8 bytes …` | `SYNC` のある項目が 3 バイトなど別の大きさである | 項目を 2、4、8 バイトにするか、`SYNC` を外す。`NOMFSYNC` はすべての項目に同じ効果がある |
 
 ## ODOSLIDE とブール項目
 
@@ -144,7 +155,7 @@ cobaltite run --dialect MF:VC-3.0 --rules MF PART.cbl
 ```
 
   どの値でも、Cobaltite は項目の部分参照を検査します。実行時に長さ 0 を許すのは `SSRANGE"3"` だけで、ほかの値ではプログラムがそこで止まります。
-- **それより前のバージョンの `SSRANGE"2"` と `COMP-6"3"`** については、コンパイラーにその値があるかどうかを述べるページがありません。Cobaltite では `SSRANGE"2"` は `SSRANGE` と同じ動作で、`COMP-6"3"` には効果がありません。値または指令を外すか、一つのコマンドまたはプロジェクト全体で点を受け入れてください：
+- **それより前のバージョンの `SSRANGE"2"` と `COMP-6"3"`** については、コンパイラーにその値があるかどうかを述べるページがありません。Cobaltite では `SSRANGE"2"` は `SSRANGE` と同じ動作で、`COMP-6"3"` は 2.2 Update 2 と同じく、符号のないパック 10 進数として扱います。値または指令を外すか、一つのコマンドまたはプロジェクト全体で点を受け入れてください：
 
 ```
 cobaltite run --dialect MF:VC-2.3-U2 --unspecified UDI073=unguaranteed PART.cbl
@@ -364,7 +375,7 @@ cobaltite run --dialect MF --encoding Shift_JIS --rules unix.toml --unspecified 
 
 ## メインフレーム方言
 
-**`DIALECT"ENTCOBOL"`、`"OS390"`、`"COBOL370"` から `"COBOL372"`、`"VSC23"`、`"VSC24"` で `DISPLAY` と `ACCEPT` に端末を使わせるには、`DIALECT` の後に `NOINDD NOOUTDD` を書きます。** これらの方言は `INDD` と `OUTDD` を設定し、この 2 つの文はファイルを使うようになりますが、Cobaltite はまだそれに対応していません。次のプログラムは拒否されます。
+**`DIALECT"ENTCOBOL"`、`"OS390"`、`"COBOL370"` から `"COBOL372"`、`"VSC23"`、`"VSC24"` で `DISPLAY` と `ACCEPT` に端末を使わせるには、`DIALECT` の後に `NOINDD NOOUTDD` を書きます。** これらの方言は `INDD` と `OUTDD` を設定し、この 2 つの文はファイルを使うようになります。Cobaltite は `ACCEPT` のファイルを読み、`DISPLAY` ではテキスト行を書きます。ただし、これらの方言が 2.2 Update 2 から設定する 121 バイトのレコードは、その並びを述べるマニュアルがないため拒否します。次のプログラムは拒否されます。
 
 ```cobol
       $SET DIALECT"ENTCOBOL"
@@ -392,6 +403,11 @@ cobaltite run --dialect MF BALANCE.cbl
 AMOUNT 0012}
 ```
 
+- **ファイルへの `DISPLAY`：** テキスト行にするには、`DIALECT` の後に `OUTDD"list.txt 132 L"` を書きます。すると `UPON` のない、または `UPON SYSOUT` の `DISPLAY` は、ファイルにある内容の後に 1 行ずつ書き、132 文字を超えるテキストは次の行に続きます。テキストの行には[プラットフォームの設定](copybooks.md#プラットフォームを設定する)が必要です。2.1 から 2.2 Update 1 では、これらの方言自身がこの形の行を設定し、ファイル `SYSOUT` に書きます。EBCDIC の 121 バイトのレコードにするには `--unspecified UDI030=unguaranteed` を付けます。各レコードにはテキストが 120 文字まで入り、その後は空白です。
+- **最後の `DISPLAY … WITH NO ADVANCING`** がこのファイルに書き、後に続く `DISPLAY` がないと、実行は終わりでエラーになります（`UDI079`）。もう一つの `DISPLAY` で行を終えるか、`--unspecified UDI079=unguaranteed` を付けてください。後者ではそのテキストが最後の行になります。メッセージには、ファイルに入らなかったテキストが示されます。実行がほかの理由で止まるときも同じです。
+- **Object COBOL 4.1**（`MF:OC-4.1`）では、`OUTDD` や `INDD` のレコードより長いテキストや入力の行は、残りが失われます。Net Express 3.0 と Server Express 2.0 以降では、`DISPLAY` は次の行に続き、`ACCEPT` は実行を止めます。`INDD"cards.txt 200 L"` のように、いちばん長い行の長さを指令に書いてください。COBOL 3.2 とそれより前のレベルにはどちらの指令もなく、拒否します。そこでは指令を外してください。
+- **`RM` があるときの `EXIT PROGRAM`** は、これらのファイルを使うプログラムでは拒否します。それらを閉じるかを述べるマニュアルがないためです。呼び出されるプログラムでは、どのファイルも閉じない `GOBACK` か、`NOINDD NOOUTDD` を書いてください。
+- **ファイルからの `ACCEPT`：** `NOINDD` がなければ、`FROM` のない `ACCEPT` と `FROM SYSIN` の `ACCEPT` は、メインフレームと同じくファイル `SYSIN` の次のレコードを読みます。これらの方言ではレコードは EBCDIC の 80 バイトで、レコードの間には何もありません。2.1 から 2.2 Update 1 では 80 文字までのテキストの行です。ファイルはほかの外部ファイルと同じように探します。たとえば環境変数 `dd_SYSIN` で指定できます。別のファイルやテキストの行を使うには、`DIALECT` の後に `INDD"cards.txt 80 L"`、2.1 から 2.2 Update 1 では `INDD"cards.txt"` を書きます。ここでもテキストの行にはプラットフォームの設定が必要です。ファイルの終わりでの `ACCEPT` は実行を止めます（`UDI078`）。プログラムが知っているレコードで入力を終えるか、`--unspecified UDI078=unguaranteed` を使ってください。この場合、項目は元の値のままです。
 - **変更が要らない場合：** プログラムにあるのが `DISPLAY … UPON CONSOLE` と、`ACCEPT … FROM CONSOLE` や `DATE` などだけの場合です。これらはそのファイルを使いません。
 - **符号は最後の数字に入ります。** 4.0 以降、これらの方言の `DISPLAY` は負の数をこのように表示します。`}` は負の 0、`J` から `R` は 1 から 9 です。符号を前に表示するには `DISPSIGN"SEP"` を加えます。
 
@@ -491,3 +507,154 @@ not supported: FLAG-MASK, a level 78 constant with AND, OR, EXCLUSIVE OR or NOT 
 ```
       $SET NOLEVEL78-PREC
 ```
+
+## NOBOUND での表の外の添え字
+
+**どの添え字で実行が終わるかは、[表の外を指す添え字](table-bounds.md)にあります。対象になるプログラムと対処もそこにあります。** `NOCHECK` と、`DIALECT"ENTCOBOL"` などのメインフレーム方言も `NOBOUND` を設定します。検査を戻すには、`DIALECT` の後に `BOUND` を書きます。
+
+## プログラムの途中の指令
+
+**ページがどこにでも書けるとしている指令は、その `$SET` から効きます。プログラムの中でも同じです。** `RESTRICT-GOTO` は後の文に、`IDXFORMAT` は後の `SELECT` 句に、`RDW` は後の `FD` 記述に効きます（[一覧](../dialects/compatibility/option-effects.md)）。どのページも決めていないため拒否する場合が二つあります。索引ファイルの `SELECT` と `OPEN` の形式が違うときと、一方が `KEYCHECK` で他方が `NOKEYCHECK` のときです。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT ORDERS ASSIGN "orders.dat"
+               ORGANIZATION INDEXED RECORD KEY ORDER-NO.
+      $SET IDXFORMAT"3"
+       DATA DIVISION.
+       FILE SECTION.
+       FD ORDERS.
+       01 ORDER-REC.
+          05 ORDER-NO PIC 9(4).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT ORDERS
+           CLOSE ORDERS
+           DISPLAY "done"
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF ORDERS.cbl
+```
+
+```
+not supported: opening ORDERS, an indexed file, whose SELECT has IDXFORMAT"0" and this statement IDXFORMAT"3", as no page tells which of them counts (HRCDRHCDIR3N, HRCDRHCDIR37): set it before the SELECT
+```
+
+- **対処：** 指令がそのファイルのためのものなら、`SELECT` の前に移します。Cobaltite にあるのは `"0"` と `"8"` の形式だけなので、そこで別の形式にしても `OPEN` は拒否されます。ほかのファイルのためのものなら、その `SELECT` の後で `IDXFORMAT"0"` を設定し直します。
+
+```
+      $SET IDXFORMAT"0"
+```
+
+- **`KEYCHECK` で影響を受けるもの：** 索引ファイルの `SELECT` と `OPEN` の間に `$SET NOKEYCHECK` か `KEYCHECK` があるプログラム。`OPEN` で止まるので、指令を `SELECT` の前に移します。
+- **プログラムの中ではまだ対応していないもの：** `CASE`、`FLAG`、`FLAGAS`、`SAA`、`OOCTRL`、`P64`、および最初の文より後の `SWITCH-TYPE` と `REMAINDER`。
+
+## $IF での CONSTANT の定数
+
+**`$IF` は `$SET CONSTANT` の定数をレベル 78 の定数と同じように調べます。`$SET CONSTANT RELEASE (2)` の後では `$IF RELEASE = 2` と `$IF RELEASE DEFINED` が成り立ちます**（HRLHLHCOMP0N、HRCDRHCDIR24）。どの行がプログラムに入るかはこれで決まります。
+
+```cobol
+      $SET CONSTANT RELEASE (2)
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BUILD.
+       PROCEDURE DIVISION.
+      $IF RELEASE = 2
+           DISPLAY "release 2"
+      $ELSE
+           DISPLAY "another release"
+      $END
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF BUILD.cbl
+```
+
+```
+release 2
+```
+
+- **確認すること：** `$SET CONSTANT` と、同じ名前を使う `$IF` の両方があるソース。値が同じなら `$IF` の後の行が、違えば `$ELSE` の後の行がプログラムに入ります。
+
+## FDCLEAR での WRITE の後のレコード
+
+**プログラムに `FDCLEAR` または `DIALECT"ENTCOBOL"` があり、失敗した `WRITE` の後でレコードを使っていれば、影響を受けます。キーが無効なとき、または順ファイルの境界を越えたとき（状態 34）、レコードはそのまま残ります。以前のバージョンの Cobaltite はレコードをクリアしていました。** それ以外の `WRITE` の後では、レコード領域は `DEFAULTBYTE` のバイトになります。既定は空白で、`DIALECT"ENTCOBOL"` では x"00" です。`WRITE` のページは、このように失敗した `WRITE` はレコード領域に影響しないと述べています（HRLHLHPDFC0E）。次のプログラムは拒否されません：
+
+```cobol
+      $SET FDCLEAR
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ADDS.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT STOCK ASSIGN TO "stock.dat" ORGANIZATION INDEXED
+               ACCESS DYNAMIC RECORD KEY PART.
+       DATA DIVISION.
+       FILE SECTION.
+       FD STOCK.
+       01 STOCK-RECORD.
+          05 PART PIC X(3).
+          05 ITEM PIC X(5).
+       PROCEDURE DIVISION.
+           OPEN OUTPUT STOCK
+           MOVE "A01BOLTS" TO STOCK-RECORD
+           PERFORM ADD-RECORD
+           MOVE "A01SCREW" TO STOCK-RECORD
+           PERFORM ADD-RECORD
+           CLOSE STOCK
+           STOP RUN.
+       ADD-RECORD.
+           WRITE STOCK-RECORD
+               INVALID KEY DISPLAY "not added: [" STOCK-RECORD "]"
+               NOT INVALID KEY DISPLAY "added: [" STOCK-RECORD "]"
+           END-WRITE.
+```
+
+```
+cobaltite run --dialect MF ADDS.cbl
+```
+
+```
+added: [        ]
+not added: [A01SCREW]
+```
+
+- **違いが見える場所：** `INVALID KEY` の文、エラーのための `USE` 手続き、`FILE STATUS` を持つプログラムの `WRITE` の後の文です。以前のバージョンはここで `not added: [        ]` と表示しました。
+- **確認すること：** このような失敗の後でレコードが空だとみなしているプログラムです。その場合は `INVALID KEY` で空白をレコードに転記してください。
+- **ほかの失敗、** たとえば開いていないファイルへの `WRITE`（状態 48）やディスクがいっぱいのとき（9/007）は、これまでどおりレコードをクリアします。これは私たちの解釈で、それらを挙げたページはありません。
+
+## 単独の行にある READY TRACE、RESET TRACE、ENTER
+
+**`READY TRACE.` または `RESET TRACE.` が終止符とともに単独の行にあり、その前にまだ終わっていない `IF` などの文があるプログラムが影響を受けます。** この終止符は、ほかの終止符と同じくその文を終わらせます。方言 `MF`、`IBM`、`GC` に当てはまります。以前のバージョンの Cobaltite はこの行を終止符ごと捨て、後に続く文は `IF` に属したままでした。次のプログラムは `DONE` を表示しますが、以前のバージョンは何も表示しませんでした。
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ORDERS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 QUANTITY PIC 9 VALUE 2.
+       PROCEDURE DIVISION.
+           IF QUANTITY = 1
+               DISPLAY "ONE"
+           READY TRACE.
+           DISPLAY "DONE"
+           STOP RUN.
+```
+
+```
+cobaltite run --dialect MF ORDERS.cbl
+```
+
+```
+DONE
+```
+
+- **この行の後の文を `IF` に含めたい場合は、** この行を取り除き、`IF` を終わらせる位置に `END-IF` を書きます。
+- **Micro Focus の指令 `TRACE` を使うと、** `READY TRACE` と `RESET TRACE` は単独の行にあっても拒否されます。段落名をどう表示するかを述べたページがないためです。以前のバージョンの Cobaltite は、このような行のあるプログラムをトレースなしで実行していました。`TRACE` がないとき、または既定の `NOTRACE` では、この 2 つは何もしません。
+- **`ENTER COBOL.`** は `MF` と `IBM` では注記で、その終止符も同じように `IF` を終わらせます。以前のバージョンの Cobaltite はこのような行を拒否していたので、これまで動いていたプログラムに変化はありません。`GC` ではこれまでと同じく拒否されます。GnuCOBOL にこの文はありません。この行を取り除いてください。
+- **ほかの方言** はこのような行を指令として読み、その終止符は何も終わらせません。

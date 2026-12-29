@@ -367,6 +367,52 @@ Micro Focus の `CHARSET"EBCDIC"` では、テキストと数値はすべての�
 
 テーブル `cics` には、`EXEC CICS` が与えるもの（ファイル、キュー、端末からの入力など）を書きます。[cics.md](../../execution/cics.md) を参照してください。
 
+自分のアベンド出口を取り消したあとで `HANDLE ABEND RESET` を実行するプログラムでは、次のアベンドはその出口に行き、タスクはそのアベンドで終了しません。`RESET` は、`HANDLE ABEND CANCEL` で取り消された出口、またはアベンドがそこに行ったため CICS が無効にした出口を、再び有効にします（SC34-7402-00 の 315 ページ）。出口を無効のままにするには `RESET` を書きません。次のプログラムは `exit after LATE` を表示し、`RESET` がなければ `the task ends with the abend LATE` で終了します。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. RESETS.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CODE-OF-ABEND PIC X(4).
+PROCEDURE DIVISION.
+    EXEC CICS HANDLE ABEND LABEL(ABEND-EXIT) END-EXEC
+    EXEC CICS HANDLE ABEND CANCEL END-EXEC
+    EXEC CICS HANDLE ABEND RESET END-EXEC
+    EXEC CICS ABEND ABCODE('LATE') END-EXEC
+    GOBACK.
+ABEND-EXIT.
+    EXEC CICS ASSIGN ABCODE(CODE-OF-ABEND) END-EXEC
+    DISPLAY 'exit after ' CODE-OF-ABEND
+    GOBACK.
+```
+
+`HANDLE ABEND PROGRAM` で指定したプログラムでも同じです。そのプログラムが `RESET` を実行すると、次のアベンドで、新しい WORKING-STORAGE で再び開始されます（SC34-7401-00 の 372 ページ）。そのため `RESET` は、次の例のアベンドコードのように、条件を付けて実行してください。そうしないと終わりなく実行されます。次のプログラムは `cleanup after ORD1` と `cleanup after CLN1` を表示し、`RESET` がなければ `the task ends with the abend CLN1` で終了します。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. ORDERS.
+PROCEDURE DIVISION.
+    EXEC CICS HANDLE ABEND PROGRAM('CLEANUP') END-EXEC
+    EXEC CICS ABEND ABCODE('ORD1') END-EXEC
+    GOBACK.
+END PROGRAM ORDERS.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. CLEANUP.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 CODE-OF-ABEND PIC X(4).
+PROCEDURE DIVISION.
+    EXEC CICS ASSIGN ABCODE(CODE-OF-ABEND) END-EXEC
+    DISPLAY 'cleanup after ' CODE-OF-ABEND
+    IF CODE-OF-ABEND = 'ORD1'
+        EXEC CICS HANDLE ABEND RESET END-EXEC
+        EXEC CICS ABEND ABCODE('CLN1') END-EXEC
+    END-IF
+    EXEC CICS RETURN END-EXEC.
+END PROGRAM CLEANUP.
+```
+
 ## IMS
 
 テーブル `ims` には、DL/I が `EXEC DLI`、`CALL 'CBLTDLI'`、`CALL 'AIBTDLI'` に与えるものを書きます：PCB、セグメントとレコードを持つデータベース、入力メッセージです。[dli.md](../../execution/dli.md) を参照してください。PCB はプログラムのパラメータなので、このような記述には `parameters` も `parm` もありません。
@@ -448,6 +494,7 @@ key-in-data = true          # -s なら false。プログラムのレコード�
   - 実行は、最初に使ったときから終わるまでファイルを占有します。コミットやロールバックのあとも同じです。二つのシステムが一つのファイルを使う場合を述べたページはないので、ステータスコードはなく、実行は待ちもしません。順番に実行するか、それぞれにファイルのコピーを与えてください。
   - ロックはデータの隣の `<名前>.cobaltite-lock` に掛けます。Micro Focus のプログラムのファイルを実行の間で分けるロックと同じもので、別の実行での両立しない OPEN の状態は 9/065 です（HRLHLHPDFA07）。実行がどのように終わっても、システムが解放します。ロックは名前によるので、一つのファイルの二つのハードリンクは同じファイルとは見なしません。
   - ほかの方言のプログラムが、別の実行でそのファイルを COBOL のファイルとして使うときは、このロックを調べません。同時に実行しないでください。
+  - 終了させられた実行が `<name>.cobaltite-records` に残した、Micro Focus の相対ファイルや索引ファイルの変更は、データファイルにはありません。そのような DAM ファイルや TAM テーブルを使う最初の呼び出しは拒否され、メッセージに `has changes of Micro Focus programs which are not in the data file yet, and this program cannot apply them` があります。先に Micro Focus のプログラムでそのファイルを `I-O` で開いて閉じてください。変更がデータファイルに入ります。新しい版の `<name>.cobaltite-records` と、読めないものは、`OPEN` のときと同じように拒否されます。
   - データの隣にファイルを作れないときは、ロックなしで続行し、更新のときに警告を出します。
 - **CBLDCDAM**（PCBL0039 から PCBL0048）：OPEN、CLOS、READ、REWT、WRIT、STAT と、回復対象外のファイルのための STRT と END。
   - 回復対象のファイルを変更できるのはトランザクションの中だけです。外でできるのは排他なしの参照目的の READ だけで、ほかは 01600 です（PROG0143）。
@@ -884,8 +931,10 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 - `I-O` では、その実行だけがファイルを使い、警告します：`warning: no other run can have the file F (data) open until it is closed: no locks for records can be had at ...`。別の実行がファイルを開いていると、`OPEN` は拒否され、メッセージに `and no locks for records can be had at` があります。
 - `INPUT` と `EXTEND`、および `LINE SEQUENTIAL` ファイルの `I-O` では、ほかの実行と一緒に続け、警告します：`warning: the file F (data) is open without the locks between runs`。このとき `READ` は、別の実行が書いている途中のレコードの一部や、古いレコードを渡すことがあります。
 - メッセージに `is of a later version of Cobaltite and can have changes which are not in the file yet` がある場合（どのファイルでも、どの方言でも起こりえます）は、その版でファイルを開いてください。`<name>.cobaltite-records` を削除しないでください。中の変更が失われます。
+- メッセージに `cannot be read, and it can have changes which are not in the file yet` がある場合（どのファイルでも、どの方言でも起こりえます）は、プログラムを実行するユーザーに `<name>.cobaltite-records` を読む権限がありません。これがないとプログラムは古いレコードを読むことになるため、どの `OPEN` もファイルを開きません。そのユーザーに読み書きの権限を与えるか、それを作ったユーザーでプログラムを実行してください。削除しないでください。
+- 実行が単独で使う相対ファイルと索引ファイルにはレコードのロックが要らないので、その名前を別のものが使っていても、いつもどおり開きます。そのファイルは変更も削除もされません。Micro Focus のプログラムは警告を出します：`warning: ...data.cobaltite-records, beside the file F (data), ` と `is not a file of changes of Cobaltite, and stays as it is`。別の名前にすると警告は出なくなります。
 
-別の実行が `LOCK MODE IS MANUAL` または `AUTOMATIC`（`AUTOLOCK`、`FILESHARE`、`MS`、`RM` を含む）で `I-O` として開いている相対ファイルまたは索引ファイルは、一緒に開けて、レコードがロックされます。2 つの実行がレコードを別の形で記述しているときは、後から開いた実行が終了コード 3 で終わり、メッセージは `not supported: OPEN I-O of the file F (data), which another run has open, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed` で始まります。`I-O` で開いたファイルが別の実行のそばで `LOCK MODE` 句なしに `SHARING` だけを持つときは、点 `UFI033` です。既定では拒否され、`unguaranteed` ではレコードを何もロックしません。実行が残した横のファイルがレコードを別の形で記述していたときは拒否され、メッセージに `describes the records in another way, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed` があります。別の実行が `I-O` で開いている順ファイルを `SORT` が `USING` で読むときは、今も終了コード 3 で終わり、メッセージは `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` です。
+別の実行が `LOCK MODE IS MANUAL` または `AUTOMATIC`（`AUTOLOCK`、`FILESHARE`、`MS`、`RM` を含む）で `I-O` として開いている相対ファイルまたは索引ファイルは、一緒に開けて、レコードがロックされます。2 つの実行がレコードを別の形で記述しているときは、後から開いた実行が終了コード 3 で終わり、メッセージは `not supported: OPEN I-O of the file F (data), which another run has open, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed` で始まります。[キーの記録がある](../indexed-files.md)索引ファイルでは、キーの違うほうが 39 になります。`I-O` で開いたファイルが別の実行のそばで `LOCK MODE` 句なしに `SHARING` だけを持つときは、点 `UFI033` です。既定では拒否され、`unguaranteed` ではレコードを何もロックしません。実行が残した横のファイルがレコードを別の形で記述していたときは拒否され、メッセージに `describes the records in another way, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed` があります。別の実行が `I-O` で開いている順ファイルを `SORT` が `USING` で読むときは、今も終了コード 3 で終わり、メッセージは `not supported: OPEN I-O of the file F (data), which another run has open: with AUTOLOCK, FILESHARE, MS, RM, LOCK MODE or SHARING both may have it open` です。
 
 設定のしかた：
 
@@ -998,11 +1047,50 @@ Micro Focus のプログラムが、別の実行が開いているファイル�
 | `as it is not known whether another file of the run unit still has it locked` | もう一方のファイルの `UNLOCK` の後、失敗した文の後、`LOCK MODE IS AUTOMATIC` のファイルでの `WITH IGNORE LOCK` の後に、ロックが残っているかを述べたマニュアルはありません。`COMMIT` か `CLOSE` でロックを解除してください。または `--unspecified UFI036=unguaranteed` のように、メッセージにあるコードを付けます。その場合、レコードはロックされていないものとします |
 | `as it is not known whether another run still has it locked` | 2 つの実行の間の同じ場合です。相手の実行で、同じパスの別のファイルの `UNLOCK` の後や、失敗した文の後に、ロックが残っているかを述べたマニュアルはありません。相手の実行で `COMMIT` か `CLOSE` によりロックを解除してください。または、拒否された実行に、メッセージにあるコードを `--unspecified UFI035=unguaranteed` のように付けます。その場合、レコードはロックされていないものとします |
 | `UFI033` | ファイルに `SHARING` があり、`LOCK MODE` がありません。`LOCK MODE IS MANUAL` か `AUTOMATIC` を加えてください |
-| `as its RELATIVE KEY has another number` | `READ NEXT` の後、相対ファイルの `RELATIVE KEY` がロックされたレコードの番号になるかを述べたマニュアルはありません。その後でプログラムがこの項目を使わないなら、`--unspecified UFI037=unguaranteed` を付けてください。項目は元のままです。または、順に読むだけのファイルから `RELATIVE KEY` を外してください |
+| `no page tells whether its RELATIVE KEY has the number of that record` | `READ NEXT` が 9/068 になった後、相対ファイルの `RELATIVE KEY` がロックされたレコードの番号になるかを述べたマニュアルはなく、その文がこの項目を使っています。`READ` からこの文の前までの文は、書き込みも含めて実行済みです。先に番号を入れるか、ロックが外れるまで読んでください。または `--unspecified UFI037=unguaranteed` を付けてください。項目は元のままです |
+| `as its RELATIVE KEY has another number` | 同じことを `READ` で拒否したものです。この項目の後の使用を追跡できず、ほかのプログラム、ポインタ、画面の文が使う可能性があります。その後でプログラムがこの項目を使わないなら、`--unspecified UFI037=unguaranteed` を付けてください。項目は元のままです。または、順に読むだけのファイルから `RELATIVE KEY` を外してください |
 | `with locks for each record, which are not done here` | この場合のレコードのロックはありません。編成の違う 2 つのファイル、Server Express 5.0 かレベル 13 より前の版、`USING` のある `SORT`、1 つのファイルの 2 つのハード リンク、最初のファイルが開いている間に別のプログラムが変更した索引ファイルです。2 つ目の `OPEN` の前に最初のファイルを閉じてください |
 | `the two do not describe its records in the same way` | 2 つの順ファイルです。`ORGANIZATION`、`RECORDING MODE`、レコードの長さを同じにしてください |
 | `they are gone, as something else removed the file` | プログラムが相対ファイルまたは索引ファイルを開いている間に `<name>.cobaltite-records` が削除されました。データファイルにまだ入っていない変更はその中にあります。プログラムの実行中は `<name>.cobaltite-…` のファイルを削除も移動もしないでください。変更が足りない場合はデータファイルを復元します |
+| `which had them, and the file was opened or changed without them since` | `CLOSE` 時の警告で、状態は 30 です。このプログラムとほかのプログラムが相対ファイルまたは索引ファイルを開いている間に `<name>.cobaltite-records` が削除され、これらのプログラムの変更はその中にありました。その後、別のプログラムがそれらの変更なしでデータファイルを使いました。変更はデータファイルに入っていません。プログラムをもう一度実行してください。プログラムの実行中は `<name>.cobaltite-…` のファイルを削除も移動もしないでください |
 | `the system does not tell whether these are two names, hard links, of one file` | Windows で、一部のネットワーク ドライブのようにファイルのインデックスがないドライブの場合です。2 つのファイルが同時に開いていて、一方を変更できます。一方のファイルをローカル ドライブにコピーし、そのコピーでプログラムを実行してください |
+
+**`READ NEXT` の後で `RELATIVE KEY` を使うループ**は、ロックされたレコードに来ると止まります。それまでの書き込みは済んでいます。2 番目の注文がロックされている場合、次のループは 1 番目と 2 番目の注文の行を報告書に書き、`0001` を表示しています。そして 2 回目の `DISPLAY ORDER-NUMBER` で、終了コード 3 で止まります：
+
+```cobol
+       SELECT ORDERS ASSIGN TO "orders.dat"
+           ORGANIZATION RELATIVE ACCESS DYNAMIC
+           RELATIVE KEY ORDER-NUMBER
+           LOCK MODE IS MANUAL
+           FILE STATUS IS ORDER-STATUS.
+      *> ...
+       01 ORDER-NUMBER PIC 9(4).
+       01 ORDER-STATUS PIC X(2).
+      *> In the PROCEDURE DIVISION:
+           PERFORM UNTIL ORDER-STATUS = "10"
+               READ ORDERS NEXT WITH LOCK
+               IF ORDER-STATUS NOT = "10"
+                   WRITE REPORT-LINE FROM ORDER-RECORD
+                   DISPLAY ORDER-NUMBER
+               END-IF
+           END-PERFORM
+```
+
+番号を使う前に状態を調べてください。次のループは 1 番目の注文を書き、`0001` と `the order is in use` を表示して、正常に終了します：
+
+```cobol
+           PERFORM UNTIL ORDER-STATUS = "10"
+               READ ORDERS NEXT WITH LOCK
+               EVALUATE ORDER-STATUS
+                   WHEN "00"
+                       WRITE REPORT-LINE FROM ORDER-RECORD
+                       DISPLAY ORDER-NUMBER
+                   WHEN X"3944"
+                       DISPLAY "the order is in use"
+                       MOVE "10" TO ORDER-STATUS
+               END-EVALUATE
+           END-PERFORM
+```
 
 ## ディスクがいっぱいのとき（Micro Focus）
 
@@ -1088,10 +1176,10 @@ environment = { COBFSTATCONV = false }
 <a id="record-areas-of-files-while-open-micro-focus"></a>
 ## ファイルを開いている間のレコード領域（Micro Focus）
 
-`HOSTFD` では、ファイルのレコード領域はファイルを開いている間だけ存在します（HRCDRHCDIR8S）。EXTERNAL ファイル、SORT ファイル、`SAME RECORD AREA` のファイルには影響しません。`OPEN` の前または `CLOSE` の後にレコード領域を使うと終了コード 3 で実行を終え、メッセージは `not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)` です。`OPEN` 以来何も書き込んでいないバイトを使うと `not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)` で終わります。COBRT203 や COBRT114 が必ず起きることを述べたページはなく、`OPEN` の後に領域に何があるかも述べられていません。続ける方法は 2 つあります。
+`HOSTFD` では、ファイルのレコード領域はファイルを開いている間だけ存在します（HRCDRHCDIR8S）。EXTERNAL ファイル、SORT ファイル、`SAME RECORD AREA` のファイルには影響しません。`OPEN` の前または `CLOSE` の後にレコード領域を使うと終了コード 3 で実行を終え、メッセージは `not supported: FR is used, but the file F is not open (HOSTFD, HRCDRHCDIR8S)` です。`OPEN` 以来何も書き込んでいないバイトを使うと `not supported: FB is used, but nothing has filled it since the file F was opened (HOSTFD, HRCDRHCDIR8S)` で終わります。COBRT203 や COBRT114 が必ず起きることを述べたページはなく、`OPEN` の後に領域に何があるかも述べられていません。`READ` が読んだレコードが領域より短いとき、その後ろを使うと `not supported: FB is used, but READ left it undefined, as the record of F was shorter (HOSTFD, HRLHLHPDFB02)` で終わります。`READ` の説明が未定義としているためです。`READ INTO` は読んだレコードだけを移します。続ける方法は 2 つあります。
 
 - 指令を付けずにコンパイルする：ソースの最初の行に `$SET NOHOSTFD` を書きます。
-- プログラムを変えない：`--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed` を付けます。2 つの点は警告付きで受け入れられ、レコード領域は `HOSTFD` がないときと同じように使われます。
+- プログラムを変えない：`--unspecified UFI039=unguaranteed --unspecified UFI040=unguaranteed --unspecified UFI041=unguaranteed` を付けます。これらの点は警告付きで受け入れられ、レコード領域は `HOSTFD` がないときと同じように使われます。
 
 ```cobol
            MOVE 'XYZ' TO FR
@@ -1099,6 +1187,8 @@ environment = { COBFSTATCONV = false }
            DISPLAY '[' FB ']'
            CLOSE F
 ```
+
+既定では `HOSTFD` はなく、`READ` が読んだレコードが領域より短いとき、その後ろは空白になり、メッセージも出ません。`READ` の説明はこの場合もこれらのバイトを未定義としているので（Enterprise Developer 2.1 の HRLHLHPDFB02）、プログラムはこの空白に頼らないでください。
 
 規則は [HOSTFD 指令](../../dialects/compatibility/option-effects.md#hostfd) にあります。
 
@@ -1150,6 +1240,8 @@ unspecified = { rules = { UFI038 = "unguaranteed" } }
 与えられたソースの中にあるプログラムは実行されます。それ以外のプログラムに対する各エントリは、そのプログラムの 1 回の呼び出しに対応し、ファイル中の順に使われます。`repeat = true` の場合は、それ以降のすべての呼び出しに対応します。
 
 `sets` には、呼び出す側のプログラムのデータ項目、またはそれを囲むプログラムの `GLOBAL` なデータ項目を書きます。それらは `BY REFERENCE` で渡すものの中になければなりません。`sets` にないものは値を保ちます。`return-code` は `RETURN-CODE` に入ります。書かれていなければ、`RETURN-CODE` を設定しないプログラムと同じく 0 です。`CALL` がデータ項目付きの `RETURNING` を持つ場合、`returning` にその値を書き、`return-code` は書きません。そのとき `RETURN-CODE` は設定されないからです。`missing = true` の場合、`ON EXCEPTION` の場合と同じく、そのプログラムは呼び出せません。
+
+番号で呼ぶコンパイラのライブラリのルーチンには、ソースと同じ形で番号を書きます。数字は大文字です：`program = 'X"91"'`。答えが必要な場合は[コンパイラのライブラリのルーチン](../library-routines.md)にあります。
 
 ## メッセージ
 

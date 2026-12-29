@@ -516,7 +516,7 @@ fn what_is_refused() {
     }
     refused("01 T.\n 05 E PIC X OCCURS 3.", "SORT E ASCENDING.", "not supported in Java: SORT");
     refused("01 N PIC 9(4).", "MOVE SORT-RETURN TO N.", "not supported in Java: SORT-RETURN");
-    refused("01 X PIC X(5).", "STRING 'A' X INTO X.", "STRING into X, which is also one of the items it uses");
+    refused("01 G.\n 05 I PIC 9 VALUE 1.\n 05 R PIC X(3).\n01 T.\n 05 E PIC X OCCURS 4.", "STRING '3' E(I) DELIMITED BY SIZE INTO G.", "STRING into G, which is also one of the items it uses");
     // IBM takes a number of usage DISPLAY there (Enterprise COBOL 4.2 Language Reference, STRING statement, p. 462),
     // whose characters Java does not keep.
     refused("01 K PIC 9(10) VALUE 0.", "STRING '12' '34' DELIMITED BY SIZE INTO K.", "not supported in Java: STRING into K, which is a number");
@@ -530,8 +530,8 @@ fn what_is_refused() {
     }
 
     // Everything which is not supported is found at once.
-    refused(N, "COMPUTE B = FUNCTION ORD(X). STRING 'A' X INTO X.", "STRING into X");
-    refused(N, "COMPUTE B = FUNCTION ORD(X). STRING 'A' X INTO X.", "FUNCTION ORD of something");
+    refused(N, "COMPUTE B = FUNCTION ORD(X). STRING '1' DELIMITED BY SIZE INTO N.", "STRING into N, which is a number");
+    refused(N, "COMPUTE B = FUNCTION ORD(X). STRING '1' DELIMITED BY SIZE INTO N.", "FUNCTION ORD of something");
 }
 
 /// STOP with a literal shows it and waits for a line of the standard input, which is not kept; at the end of the

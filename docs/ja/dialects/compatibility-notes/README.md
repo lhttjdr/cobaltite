@@ -70,10 +70,10 @@
 不確かでオフセットなしとなるもの：
 
 - `IBMCOMP` で `SYNC` 付きの `POINTER`、`PROCEDURE-POINTER`、`PROGRAM-POINTER`、`INDEX`、`COMP-1`、`COMP-2`、`OBJECT REFERENCE`（HRLHLHCLANU944、945 は埋め草のバイト数を示しません）。
-- `MFSYNC` で `SYNC` 付きの 2 進項目（HRCDRHCDIR83）。
+- `MFSYNC` で `SYNC` 付きの、1、2、4、8 バイト以外の 2 進項目（HRCDRHCDIR83）。
 - `ACUSYNC` または `DIALECT"ACU"` での整列可能なすべての項目（GUID-363C40C7）。
 
-テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_sync_is_documentary_by_default`、`micro_focus_sync_with_ibmcomp`、`micro_focus_mfsync_is_uncertain`、`micro_focus_acusync_is_uncertain`、および `crates/cobaltite-interp/tests/micro_focus.rs` の `synchronized_items`。
+テスト：`crates/cobaltite-semantics/tests/model.rs` の `micro_focus_sync_is_documentary_by_default`、`micro_focus_sync_with_ibmcomp`、`micro_focus_mfsync_hrcdrhcdir83`、`micro_focus_acusync_is_uncertain`、および `crates/cobaltite-interp/tests/micro_focus.rs` の `synchronized_items`。
 
 <a id="note-22"></a>
 
@@ -305,7 +305,7 @@ cobc 3.2 の `GOBACK RETURNING` の扱い（`GIVING` も同じ）：
 
 | オペランド | cobc 3.2 |
 | --- | --- |
-| `1`、`1.5`、`-1`、`+1`、`"1"`、`X"01"`、`ZERO`、`A`、`A(1:1)`、`FUNCTION LENGTH(A)`、`LENGTH OF A` | 受け付ける |
+| `1`、`1.5`、`-1`、`+1`、`"1"`、`X"01"`、`H"07"`、`ZERO`、`A`、`A(1:1)`、`FUNCTION LENGTH(A)`、`LENGTH OF A` | 受け付ける |
 | `1 + 2`、`A + 1`、`A * 2`、`-A`、`(1)` | 拒否：「syntax error」 |
 | `ADDRESS OF A`、ポインタ | 構文解析は通り、`RETURN-CODE` への `MOVE` として拒否される |
 | `GOBACK 1`（キーワードなし） | 拒否。`-std=acu` でも同じ |

@@ -21,7 +21,7 @@ pub(crate) struct Reading {
 impl<'m> Executes for Machine<'m> {
     type Parts = InProgram;
 
-    fn is_gnucobol(&self) -> bool {
+    fn markup_is_gnucobol(&self) -> bool {
         self.rules().markup_is_gnucobol
     }
 
@@ -69,9 +69,9 @@ impl<'m> Executes for Machine<'m> {
         Ok(())
     }
 
-    fn occurrences(&mut self, t: &Table) -> Result1<(Option<i128>, u64)> {
+    fn occurrences(&mut self, t: &Table) -> Result1<(Option<i128>, u64, u64)> {
         self.check_known(&unknown::expression_uses(&t.count))?;
-        Ok((self.memory.counting(|| self.evaluate(&t.count))?.to_integer(), t.max))
+        Ok((self.memory.counting(|| self.evaluate(&t.count))?.to_integer(), t.min, t.max))
     }
 
     fn text(&mut self, t: &Operand) -> Result1<(Vec<u8>, bool)> {
@@ -91,6 +91,17 @@ impl<'m> Executes for Machine<'m> {
 
     fn put_number(&mut self, i: &Place, n: i128) -> Result1<()> {
         self.put(i, Decimal::new(n, 0), false, false)
+    }
+
+    fn tell(&mut self, line: &str) -> Result1<()> {
+        writeln!(self.errors, "{line}")?;
+        Ok(())
+    }
+
+    fn leave_untold(&mut self, i: &Place, text: &str) -> Result1<()> {
+        let range = self.range(i)?;
+        self.undefined.mark_untold(range, text);
+        Ok(())
     }
 
     fn set_failed(&mut self, failed: bool) {

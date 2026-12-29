@@ -43,6 +43,9 @@ pub struct Use {
     /// For [`Access::Any`]: what is called by the statement gets its value and may give it another one, but does not keep its
     /// address: a stored procedure or a block of PL/SQL, a method of INVOKE, what gives the result of a CALL of RM/COBOL.
     pub in_out: bool,
+    /// The statement gives ADDRESS OF the item another address, which nothing here tells: `SET(ADDRESS OF X)` of EXEC CICS,
+    /// `EXEC CICS ADDRESS CWA(ADDRESS OF X)`. `Some(false)` if the program may go on without it, as after RESP.
+    pub new_address: Option<bool>,
 }
 
 pub(crate) fn analyze(model: &mut Model, options: &Options) {
@@ -109,6 +112,8 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
 struct Behind {
     /// By SQL statements.
     sqlcode: Vec<Named>,
+    /// The flags of the ORACA, which the run-time library of Pro*COBOL reads at SQL statements.
+    flags: Vec<Named>,
     /// By ACCEPT: the CRT STATUS, and the CURSOR.
     accept: Vec<(Named, Access)>,
 }
@@ -174,7 +179,13 @@ struct Finder<'a> {
     rounds: HashMap<StepId, StepId>,
     /// Where SQL cursors are opened.
     opened: HashMap<String, Vec<StepId>>,
+    /// The prepared statements of dynamic SQL in the file which give no host variable of USING a value.
+    only_reads: HashSet<String>,
     arguments: HashMap<*const Tree, ArgumentId>,
+    /// [MF] The names of the pointers which are dereferenced.
+    pointers: HashSet<*const Tree>,
+    /// [MF] By what stands for the storage at the address in a pointer: the pointer.
+    dereferenced: HashMap<*const Tree, Vec<Rc<Tree>>>,
 }
 
 /// Where we are.
@@ -211,6 +222,14 @@ impl<'a> Finder<'a> {
                 }
             }
         }
+        let mut prepared: HashMap<String, bool> = HashMap::new();
+        for s in model.programs.iter().flat_map(|p| &p.flow.steps) {
+            let StepKind::Statement(n) = &s.kind else { continue };
+            if let Some((name, gives)) = n.child_named("execSQLStatement").and_then(|e| embedded::prepared_statement(&e)) {
+                *prepared.entry(name).or_default() |= gives;
+            }
+        }
+        let only_reads = prepared.into_iter().filter(|(_, gives)| !gives).map(|(name, _)| name).collect();
         let mut arguments = HashMap::new();
         for (c, call) in p.calls.iter().enumerate() {
             for (a, argument) in call.arguments.iter().flatten().enumerate() {
@@ -218,13 +237,22 @@ impl<'a> Finder<'a> {
             }
             arguments.extend(call.returned.as_ref().map(|n| (Rc::as_ptr(n), (c, calls::RETURNED))));
         }
-        Finder { model, id, found, files, options, behind: Behind::default(), references, by_name, steps, rounds, opened, arguments }
+        let pointers = p.dereferences.iter().map(|d| &d.pointer).chain(p.unknown_dereferences.iter().map(|d| &d.pointer)).map(Rc::as_ptr).collect();
+        let mut dereferenced: HashMap<*const Tree, Vec<Rc<Tree>>> = HashMap::new();
+        for (node, pointer) in p.dereferences.iter().map(|d| (&d.node, &d.pointer)).chain(p.unknown_dereferences.iter().map(|d| (&d.node, &d.pointer))) {
+            dereferenced.entry(Rc::as_ptr(node)).or_default().push(pointer.clone());
+        }
+        Finder { model, id, found, files, options, pointers, dereferenced, behind: Behind::default(), references, by_name, steps, rounds, opened, only_reads, arguments }
     }
 
     fn run(&mut self) {
         let sizes: Vec<usize> = self.found.iter().map(|f| f.len()).collect();
         for name in ["SQLCA", "SQLCODE", "SQLSTATE", "ORACA"] {
             self.behind.sqlcode.extend(self.named(name));
+        }
+        // Pro*COBOL Programmer's Guide 10.2, 8-18 and 8-19.
+        for name in ["ORACCHF", "ORADBGF", "ORAHCHF", "ORASTXTF"] {
+            self.behind.flags.extend(self.named(name));
         }
         let unit = self.model.programs[self.id].node.clone();
         self.walk(&unit, Place::default());
@@ -255,11 +283,28 @@ impl<'a> Finder<'a> {
 
     /// One of the nodes in a node.
     fn visit(&mut self, node: &Rc<Tree>, c: &Rc<Tree>, place: Place) {
+        // [MF] The storage at the address in a pointer (la9sNSuv1cVrJ577_SFSKA of Visual COBOL 10.0): the pointer is
+        // read, whatever is done with that storage.
+        let is_of_dereference = || node.parent().is_some_and(|n| n.is_node_named("pointerDereference"));
+        if self.pointers.contains(&Rc::as_ptr(c)) || c.is_node_named("typedefName") && is_of_dereference() {
+            return;
+        }
+        for pointer in self.dereferenced.get(&Rc::as_ptr(c)).cloned().unwrap_or_default() {
+            if let Some(Outcome::Resolved(t)) = self.references.get(&Rc::as_ptr(&pointer)) {
+                self.add(*t, Access::Read, &pointer, place.step);
+            }
+        }
         if let Some(&outcome) = self.references.get(&Rc::as_ptr(c)) {
             // Qualifiers only say which item is meant; unless it is an
             // object, of which the property is used.
-            if !node.is_node_named("qualifier") || self.is_object(outcome) {
+            let only_qualifies = node.is_node_named("qualifier")
+                || member_after(c).is_some_and(|m| matches!(self.references.get(&Rc::as_ptr(&m)), Some(Outcome::Resolved(_) | Outcome::Ambiguous(_))));
+            if !only_qualifies || self.is_object(outcome) {
                 self.reference(c, outcome, place);
+            }
+            // DATA at an address, which can be modified.
+            for form in c.children().iter().filter(|_| c.is_node_named("pointerDereference")) {
+                form.children_named("referenceModifier").iter().for_each(|m| self.visit(form, m, place));
             }
             return;
         }
@@ -272,7 +317,9 @@ impl<'a> Finder<'a> {
             // These say where an item is, and how a table is sorted.
             "redefinesClause" | "renamesClause" | "keyIs" | "indexedBy" => return,
             // These say which items of a group JSON or XML has, and how.
+            // IGNORING of JSON PARSE only tells that they can stay as they are.
             "naming" | "typing" | "suppression" => return,
+            "ignoring" if node.is_node_named("jsonParseStatement") => return,
             "statement" => {
                 place.step = self.steps.get(&Rc::as_ptr(c)).copied().or(place.step);
             }
@@ -326,12 +373,17 @@ impl<'a> Finder<'a> {
     /// use in the called program is looked at ([`Use::argument`]):
     /// - an argument of INVOKE BY REFERENCE, "both a sending and receiving operand" (HRLHLHPDF90D);
     /// - [MF] the item after RETURNING or GIVING of INVOKE, which the item of the header has the storage of (HRLHLHDPF602);
+    /// - [MF] an argument in the parentheses after a method, `OB::M(X)`, which is that of the same INVOKE
+    ///   (HRLHLHCLANU045F009): see [`Self::is_method_argument`];
     /// - the item after GIVING of CALL with the rule `run.by-value = "giving-by-reference"`, as in RM/COBOL: "functionally the same as any
     ///   of the USING arguments" (Language Reference 12, p. 283).
     fn is_passed(&self, node: &Rc<Tree>) -> bool {
         let settings = &self.model.programs[self.id].settings;
         let path = path(node);
         let [statement, top, ..] = &path[..] else { return false };
+        if let Some(i) = path.iter().rposition(|n| n.is_node_named("managedArguments") || n.is_node_named("index")) {
+            return self.is_method_argument(node, &path, i);
+        }
         if statement.is_node_named("invokeStatement") {
             return match access(node) {
                 Access::Any => !path.iter().any(|n| n.is_node_named("addressOf") || n.is_node_named("pointedAt")) && invoke_phrase(statement, top).is_some(),
@@ -340,6 +392,32 @@ impl<'a> Finder<'a> {
             };
         }
         settings.rules.run.by_value == Some(cobaltite_rules::ByValue::GivingByReference) && statement.is_node_named("callStatement") && top.is_node_named("giving") && access(node) == Access::Write
+    }
+
+    /// [MF] Whether a name in the parentheses at `path[at]` is an item given to a method which can give it a value: the
+    /// method says how it takes it, and the invocation need not (`invoke type MyUtils::CheckByReference(a)`, GUID-6B8BB4BF
+    /// of Enterprise Developer 11.0). Not BY VALUE, BY CONTENT or in an expression, and not the subscript of an item.
+    fn is_method_argument(&self, node: &Rc<Tree>, path: &[Rc<Tree>], at: usize) -> bool {
+        let Some(argument) = path.get(at + 1).filter(|a| a.is_node_named("managedArgument")) else { return false };
+        let is_value = argument.child_tokens().iter().any(|t| t.text().eq_ignore_ascii_case("VALUE") || t.text().eq_ignore_ascii_case("CONTENT"));
+        let inside = |n: &Rc<Tree>| VALUES.iter().any(|v| n.is_node_named(v)) || ["addressOf", "pointedAt"].iter().any(|v| n.is_node_named(v));
+        let is_base = path.iter().rev().nth(1).is_some_and(|n| n.is_node_named("qualifier")) || member_after(node).is_some();
+        if is_value || is_base || measures(node) || path[at + 2..].iter().any(inside) {
+            return false;
+        }
+        let is_item = |n: &Rc<Tree>| {
+            let outcome = self.references.get(&Rc::as_ptr(n));
+            outcome.is_some_and(|o| matches!(o, Outcome::Ambiguous(_)) || matches!(o, Outcome::Resolved(t) if matches!(t.definition, Definition::Item(_) | Definition::Condition(_))))
+        };
+        // `T(I)`, `SELF::T(I)` and `SELF::G(I)::X`: the name before the parentheses or one after them is an item.
+        let owner = &path[at - 1];
+        let is_member = owner.is_node_named("memberAccess");
+        let (expression, own) = if is_member { (path.get(at.wrapping_sub(2)), owner) } else { (Some(owner), &path[at]) };
+        let before = owner.children().into_iter().take_while(|c| !Rc::ptr_eq(c, &path[at])).filter(|c| c.is_node()).last();
+        let named = before.and_then(|b| if is_member { Some(b) } else { first_below(&b, "dataName") });
+        let after = expression.map(|e| e.children()).unwrap_or_default().into_iter().skip_while(|c| !Rc::ptr_eq(c, own)).skip(1);
+        let after = after.filter_map(|c| if c.is_node_named("memberAccess") { c.child_named("memberName") } else { None });
+        !named.into_iter().chain(after).any(|n| is_item(&n))
     }
 
     fn reference(&mut self, node: &Rc<Tree>, outcome: &Outcome, place: Place) {
@@ -519,6 +597,22 @@ impl<'a> Finder<'a> {
         if ["readStatement", "returnStatement"].iter().any(|n| statement.is_node_named(n)) {
             self.may_set(&self.records(t.program, file), step);
         }
+        let p = &self.model.programs[self.id];
+        // As at the SELECT of the file: with `$SET` before and after a SELECT it is for that file only.
+        let owner = &self.model.programs[t.program];
+        let clears = owner.files[file].select.as_ref().map_or(&*owner.settings, |s| owner.settings_of_select(s)).clears_after_write;
+        if statement.is_node_named("writeStatement") && (clears || p.may_clear.after_write) {
+            let is_sure = !p.may_clear.after_write && !self.goes_on_after_failure(t.program, file, statement);
+            let records = self.records(t.program, file);
+            match self.clears(t.program, file) {
+                Some(true) if is_sure => self.implicit(&records, Access::Write, step),
+                Some(false) => {}
+                _ => self.may_set(&records, step),
+            }
+        }
+        if statement.is_node_named("openStatement") && self.model.programs[self.id].may_clear.after_open && self.clears(t.program, file) != Some(false) {
+            self.may_set(&self.records(t.program, file), step);
+        }
         let Some(f) = self.files.get(&(t.program, file)) else { return };
         let copy = |names: &[Named]| names.iter().map(|(t, n)| (*t, n.clone())).collect::<Vec<_>>();
         let (status, others) = (copy(&f.status), f.others.clone());
@@ -533,6 +627,28 @@ impl<'a> Finder<'a> {
             }
         }
         self.implicit(&status, Access::Write, step);
+    }
+
+    /// [MF] Whether what follows a WRITE can be executed when it failed, which leaves the record area as it is (HRLHLHPDFC0E):
+    /// it has INVALID KEY, the file has FILE STATUS, or there is a USE procedure for errors.
+    fn goes_on_after_failure(&self, program: ProgramId, file: usize, statement: &Rc<Tree>) -> bool {
+        let handles_key = ["invalidKey", "notInvalidKey"].iter().any(|n| statement.has_child(n));
+        let has_status = self.files.get(&(program, file)).is_some_and(|f| !f.status.is_empty());
+        let has_use = |p: &Program| all_below(&p.node, "useStatement").iter().any(|u| says(u, "ERROR") || says(u, "EXCEPTION"));
+        let programs = &self.model.programs;
+        handles_key || has_status || std::iter::successors(Some(self.id), |&id| programs[id].parent).any(|id| has_use(&programs[id]))
+    }
+
+    /// [MF] Whether FDCLEAR clears the record area of a file after each WRITE: not if it is in SAME RECORD AREA
+    /// (HRCDRHCDIR35). `None` for SAME AREA alone, of which the page does not speak.
+    fn clears(&self, program: ProgramId, file: usize) -> Option<bool> {
+        let p = &self.model.programs[program];
+        let f = &p.files[file];
+        if p.files.iter().filter(|x| x.first_record.is_some() && x.first_record == f.first_record).count() > 1 {
+            return Some(false);
+        }
+        let names = |c: &Rc<Tree>| !says(c, "RECORD") && !says(c, "SORT") && !says(c, "SORT-MERGE") && c.children_named("fileName").iter().any(|n| name_of(n) == f.name);
+        (!all_below(&p.node, "sameAreaClause").iter().any(names)).then_some(true)
     }
 
     /// What a statement does with an item which a clause of the file names. [MF] The keys: HRLHLHPDFB02 (READ),
@@ -599,7 +715,12 @@ impl<'a> Finder<'a> {
             None => vec![place.step],
         };
         let open_esql = self.options.open_esql || self.model.programs[self.id].settings.open_esql.is_some();
-        for n in embedded::names(exec, self.options.pro_cobol, open_esql).iter().filter(|n| !n.is_procedure) {
+        // Pro*COBOL: the prepared statement tells which way the values go (Programmer's Guide 10.2, 9-22).
+        let may_give = self.options.pro_cobol && embedded::executed_statement(exec).is_some_and(|name| !self.only_reads.contains(&name));
+        for n in embedded::names(exec, self.options.pro_cobol, open_esql).iter_mut().filter(|n| !n.is_procedure) {
+            if may_give && n.access == Access::Read && n.node.ancestor("executeUsing").is_some() {
+                (n.access, n.in_out) = (Access::Any, true);
+            }
             let targets: Vec<Target> = match self.by_name.get(&(Rc::as_ptr(&n.node), n.name.clone().unwrap_or_else(|| name_of(&n.node)).as_str())) {
                 Some(Outcome::Resolved(t)) => vec![*t],
                 Some(Outcome::Ambiguous(all)) => all.clone(),
@@ -609,11 +730,17 @@ impl<'a> Finder<'a> {
                 for &step in &steps {
                     let from = self.found[t.program].len();
                     self.add(t, if targets.len() == 1 { n.access } else { Access::Any }, &n.node, step);
-                    self.found[t.program][from..].iter_mut().for_each(|u| u.in_out = n.in_out && targets.len() == 1);
+                    self.found[t.program][from..].iter_mut().for_each(|u| {
+                        u.in_out = n.in_out && targets.len() == 1;
+                        u.new_address = n.new_address;
+                    });
                 }
             }
         }
         if embedded::sets_sqlcode(exec) {
+            let flags = std::mem::take(&mut self.behind.flags);
+            self.implicit(&flags, Access::Read, place.step);
+            self.behind.flags = flags;
             let items = std::mem::take(&mut self.behind.sqlcode);
             self.implicit(&items, Access::Write, place.step);
             self.behind.sqlcode = items;
@@ -649,7 +776,7 @@ impl<'a> Finder<'a> {
             _ => return,
         };
         let argument = self.arguments.get(&Rc::as_ptr(node)).copied().filter(|_| access == Access::Any && !implicit);
-        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep: false, argument, in_out: false });
+        self.found[t.program].push(Use { item, access, node: node.clone(), program: self.id, step, implicit, may_keep: false, argument, in_out: false, new_address: None });
     }
 }
 
@@ -808,12 +935,42 @@ pub(crate) const VALUES: [&str; 10] = [
     "concatenation",
 ];
 
+/// [MF] For a name before the last `::` of a `managedExpression`, not in the subscripts or arguments of
+/// one: the last name, as E for T in `T(1)::E(2)` (HRLHLHCLANU045F001).
+fn member_after(name: &Rc<Tree>) -> Option<Rc<Tree>> {
+    let mut at = name.parent()?;
+    while !at.is_node_named("managedExpression") {
+        if ["statement", "subscript", "referenceModifier", "index", "managedArguments"].iter().any(|n| at.is_node_named(n)) {
+            return None;
+        }
+        at = at.parent()?;
+    }
+    at.children_named("memberAccess").last()?.child_named("memberName").filter(|last| !Rc::ptr_eq(last, name))
+}
+
 /// How the statement it is in uses a name.
 pub(crate) fn access(node: &Rc<Tree>) -> Access {
     use Access::*;
     let path = path(node);
     let names: Vec<&str> = path.iter().map(|n| n.name().unwrap_or_default()).collect();
     let within = |wanted: &[&str]| names.iter().any(|n| wanted.contains(n));
+    // [MF] What `::` is applied to is only read, whatever is done with the member: the reference OB in
+    // `SET OB::P TO 5` (GUID-DC9A6B61) and in `P OF OB`.
+    if names.iter().rev().nth(1) == Some(&"qualifier") || member_after(node).is_some() {
+        return Read;
+    }
+    // [MF] So are the subscripts after it. Whether the parentheses have subscripts or arguments, which can be given a value,
+    // depends on what the name before them is: `Finder::is_method_argument`.
+    if let Some(i) = names.iter().rposition(|n| matches!(*n, "managedArguments" | "index")) {
+        let after = &names[i + 1..];
+        let words = path.get(i + 1).filter(|a| a.is_node_named("managedArgument")).map(|a| a.child_tokens()).unwrap_or_default();
+        let is_passed = words.iter().any(|t| t.text().eq_ignore_ascii_case("REFERENCE") || t.text().eq_ignore_ascii_case("OUTPUT"));
+        let has = |wanted: &[&str]| after.iter().any(|n| wanted.contains(n));
+        if has(&["lengthOf", "byteLengthOf"]) && measures(node) {
+            return Length;
+        }
+        return if has(&["addressOf", "pointedAt"]) || is_passed && !has(&VALUES) { Any } else { Read };
+    }
     if measures(node) {
         return Length;
     }
@@ -861,7 +1018,7 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
             "to" | "from" | "by" | "into" if !s.has_child("giving") => Update,
             _ => Read,
         },
-        ("computeStatement", "qualifiedDataName") => Write,
+        ("computeStatement", "qualifiedDataName" | "managedExpression") => Write,
         ("acceptStatement", "acceptFromOther") if second != "identifier_format2" => Read,
         ("acceptStatement", "acceptScreenFormat") if second != "identifier" => Read,
         ("acceptStatement", "acceptScreenFormat") if says(&path[1], "UPDATE") => ReadWrite,
@@ -898,7 +1055,13 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
             }
         }
         ("readStatement", "identifier_format2") | ("returnStatement", "into") => Write,
-        ("readStatement", "qualifiedDataName") | ("startStatement", _) => Read,
+        ("readStatement", "qualifiedDataName") => Read,
+        // [MF] START of a thread gives the handle and the return code (fku0q6E4gsbdnxs7LoAIHg, VC 11.0 en).
+        ("startStatement", "startThread") => match path.get(2).map(|n| keywords_before(&path[1], n)) {
+            Some(k) if [" RETURNING", " IDENTIFIED", " STATUS"].iter().any(|w| k.contains(w)) => Write,
+            _ => Read,
+        },
+        ("startStatement", _) => Read,
         // The value FROM the other item is moved to the record first.
         ("writeStatement" | "rewriteStatement" | "releaseStatement", "recordName") if has_keyword(s, "FROM") => Write,
         ("writeStatement" | "rewriteStatement" | "releaseStatement", "recordName") => Read,
@@ -922,6 +1085,9 @@ pub(crate) fn access(node: &Rc<Tree>) -> Access {
             k if k.contains(" FROM") => Read,
             _ => Write,
         },
+        // The items of CONVERTING and INDICATING, those which tell whether there is a null, and the conditions of both.
+        ("jsonGenerateStatement", "converting" | "indicating") => Read,
+        ("jsonParseStatement", "converting" | "indicating") => Write,
         ("jsonParseStatement", "identifier") if keywords_before(s, &path[1]).contains(" INTO") => Write,
         ("xmlParseStatement" | "jsonParseStatement", "identifier") => Read,
         // [MF] The item of INVOKE ... AS, which "setValue" sets (clintr0k).
@@ -961,6 +1127,9 @@ pub(crate) fn measures(node: &Rc<Tree>) -> bool {
         match parent.name().unwrap_or_default() {
             "subscript" | "referenceModifier" => return false,
             "lengthOf" | "byteLengthOf" => return true,
+            // [RM] COUNT OF, MAX-VALUE OF and the like tell of the description of the item, not of its value
+            // (RM/COBOL Language Reference Manual, second edition, pp. 14-21).
+            "rmSpecialRegister" => return true,
             _ => {}
         }
         let words = keywords_before(&parent, &at);
@@ -1028,6 +1197,8 @@ struct Judge<'a> {
     returns: HashMap<usize, Vec<StepId>>,
     /// The steps which return to the program which called this one.
     leaves: HashSet<StepId>,
+    /// The roots of the records of which [`leaves_its_table`] makes unknown which item is used.
+    unsure: HashSet<ItemId>,
     /// What can follow what, for data which is not kept and which is; made when first asked.
     later: [OnceCell<Later>; 2],
 }
@@ -1080,7 +1251,8 @@ impl<'a> Judge<'a> {
         }
         let leaves = p.flow.steps.iter().enumerate().filter(|(_, s)| gives_back(&s.kind)).map(|(i, _)| i).collect();
         let later = [OnceCell::new(), OnceCell::new()];
-        Judge { p, id, all_complete, options, roots, items, uses, by_item, by_step, returns, leaves, later }
+        let unsure = p.uses.iter().filter(|u| leaves_its_table(p, u)).map(|u| roots[u.item]).collect();
+        Judge { p, id, all_complete, options, roots, items, uses, by_item, by_step, returns, leaves, unsure, later }
     }
 
     /// The uses of an item in this program which say what they do with it, at a step.
@@ -1278,6 +1450,7 @@ impl<'a> Judge<'a> {
         let mut effect = Effect {
             reads: depends(&[Access::Read, Access::ReadWrite, Access::Any]),
             writes: depends(&[Access::Write, Access::Update, Access::ReadWrite, Access::Any]),
+            takes: self.taken(&uses, entry),
             ..Default::default()
         };
         if by_value {
@@ -1341,6 +1514,92 @@ impl<'a> Judge<'a> {
         (effect, is_tested)
     }
 
+    /// Which of these uses may get the value which there is at an entry, if only to change it: on a way to it no statement
+    /// gives all of its item another. All of them, where what the program does is not known.
+    fn taken(&self, uses: &[&Use], entry: StepId) -> Depends {
+        let p = self.p;
+        let is_here = |u: &Use| u.program == self.id && u.step.is_some();
+        let is_known = p.flow.complete && p.gaps.is_empty() && !p.flow.asynchronous && uses.iter().all(|u| is_here(u));
+        let mut out = Depends::default();
+        // What is reached without one of these steps before it.
+        let mut reached: HashMap<Vec<StepId>, HashSet<StepId>> = HashMap::new();
+        for u in uses.iter().filter(|u| !matches!(u.access, Access::Write | Access::Length)) {
+            let argument = u.argument.filter(|_| u.program == self.id);
+            if argument.is_none() && out.always {
+                continue;
+            }
+            if let Some(step) = u.step.filter(|_| is_known) {
+                let mut sets: Vec<StepId> = uses.iter().filter(|w| self.surely_sets(w, u.item)).filter_map(|w| w.step).collect();
+                sets.sort_unstable();
+                sets.dedup();
+                // What PERFORM varies has its first value when UNTIL is tested.
+                let is_tested = sets.contains(&step) && path(&u.node).iter().any(|n| n.is_node_named("until"));
+                let others = sets.iter().copied().collect();
+                if is_tested || !reached.entry(sets).or_insert_with(|| self.before(entry, &others)).contains(&step) {
+                    continue;
+                }
+            }
+            match argument {
+                Some(a) => out.on.push(a),
+                None => out.always = true,
+            }
+        }
+        out
+    }
+
+    /// Whether a use certainly gives all of an item another value.
+    fn surely_sets(&self, w: &Use, item: ItemId) -> bool {
+        const ARITHMETIC: [&str; 5] = ["computeStatement", "addStatement", "subtractStatement", "multiplyStatement", "divideStatement"];
+        if w.access != Access::Write || w.implicit || w.may_keep || w.item != item && !self.contains(w.item, item) {
+            return false;
+        }
+        let is_table = |i: ItemId| self.p.items[i].occurs.is_some();
+        if is_table(w.item) || self.groups_of(w.item).any(is_table) || calls::varies(self.p, w.item) || says_part(&w.node) {
+            return false;
+        }
+        let path = path(&w.node);
+        let Some(statement) = path.first() else { return false };
+        match statement.name().unwrap_or_default() {
+            "moveStatement" | "performStatement" | "setStatement" => true,
+            // FILLER keeps its value.
+            "initializeStatement" => !self.p.items[w.item].is_group() && !statement.has_child("replacing"),
+            kind => ARITHMETIC.contains(&kind) && !self.may_keep_target(statement, kind),
+        }
+    }
+
+    /// Whether the targets of an arithmetic statement may have the values from before it: with ON SIZE ERROR; with NOT ON SIZE ERROR
+    /// alone where that keeps them too; and after a division, or a power, where the program goes on after a division by zero.
+    fn may_keep_target(&self, statement: &Rc<Tree>, kind: &str) -> bool {
+        use cobaltite_rules::{DivisionByZero, NotAlone};
+        let run = &self.p.settings.rules.run;
+        if statement.has_child("onSizeError") || statement.has_child("notOnSizeError") && run.not_alone_size_errors != Some(NotAlone::NoPhrase) {
+            return true;
+        }
+        let words: Vec<String> = statement.tokens().iter().filter(|t| counts(t)).map(|t| t.text().to_string()).collect();
+        // `**` is two tokens.
+        let has_power = words.iter().any(|w| w == "**" || w == "^") || words.windows(2).any(|w| w[0] == "*" && w[1] == "*");
+        let divides = kind == "divideStatement" || words.iter().any(|w| w == "/");
+        match run.division_by_zero {
+            Some(DivisionByZero::Error) => false,
+            // The program ends, or the quotient gets the dividend; a power which cannot be calculated leaves the target.
+            Some(DivisionByZero::Undefined | DivisionByZero::Dividend) => has_power,
+            Some(DivisionByZero::Ignored) | None => has_power || divides,
+        }
+    }
+
+    /// The steps which can be executed after an entry, the entry included, without one of the others before them.
+    fn before(&self, entry: StepId, others: &HashSet<StepId>) -> HashSet<StepId> {
+        let mut seen = HashSet::from([entry]);
+        let mut todo = vec![entry];
+        while let Some(i) = todo.pop() {
+            if !others.contains(&i) {
+                let next = following(&self.p.flow, &self.returns, &self.leaves, false, i);
+                todo.extend(next.into_iter().filter(|&n| seen.insert(n)));
+            }
+        }
+        seen
+    }
+
     /// How many bytes of the item a statement certainly uses. Often that
     /// depends on the value, or on the other items, so `None`.
     fn bytes_used(&self, u: &Use) -> Option<u64> {
@@ -1385,7 +1644,8 @@ impl<'a> Judge<'a> {
     fn is_own(&self, item: ItemId) -> bool {
         let p = self.p;
         let root = self.roots[item];
-        matches!(p.items[item].section, Section::WorkingStorage | Section::LocalStorage)
+        !self.unsure.contains(&root)
+            && matches!(p.items[item].section, Section::WorkingStorage | Section::LocalStorage)
             && p.items[item].layout.is_some()
             && !matches!(
                 p.items[item].usage,
@@ -1676,6 +1936,19 @@ pub fn gives_back(step: &StepKind) -> bool {
     kind.is_node_named("gobackStatement")
         || (kind.is_node_named("exitStatement")
             && kind.child_named("endpoint").is_some_and(|e| matches!(name_of(&e).as_str(), "PROGRAM" | "METHOD" | "FUNCTION")))
+}
+
+/// [MF] Whether a use of an item of `p` can be one of another item of its record: with NOBOUND and NOBOUNDOPT a subscript which is
+/// not a literal can lead to what is before or behind the table (HRCDRHCDIR1H, HRCDRHCDIR1I).
+pub fn leaves_its_table(p: &Program, u: &Use) -> bool {
+    if p.settings.checks_bounds || p.settings.cuts_subscripts {
+        return false;
+    }
+    let is_name = |n: &Rc<Tree>| ["dataName", "qualifiedDataName", "identifier_format2", "identifier"].iter().any(|k| n.is_node_named(k));
+    let is_known = |s: &Rc<Tree>| s.all_text().trim().bytes().all(|b| b.is_ascii_digit());
+    std::iter::successors(Some(u.node.clone()), |n| n.parent().filter(is_name)).any(|n| {
+        ["subscript", "arithmeticSubscript"].iter().any(|k| n.children_named(k).iter().any(|s| !is_known(s)))
+    })
 }
 
 /// The item of which one redefines the storage, or itself; for a record of a file the first one in the record area.
@@ -1975,6 +2248,7 @@ mod tests {
             let mut effect = Effect {
                 reads: depends(&[Access::Read, Access::ReadWrite, Access::Any]),
                 writes: depends(&[Access::Write, Access::Update, Access::ReadWrite, Access::Any]),
+                takes: self.taken(&uses, entry),
                 ..Default::default()
             };
             if by_value {

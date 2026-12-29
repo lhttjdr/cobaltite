@@ -18,6 +18,7 @@ pub mod communication;
 mod described;
 pub mod dli;
 mod levels;
+pub mod library;
 mod meta;
 pub mod markup;
 pub mod mq;
@@ -104,6 +105,8 @@ pub struct Ctx {
     is_checked: bool,
     zero_power: bool,
     outcome: Outcome,
+    /// See `Condition::AreaKept` of cobaltite-ir.
+    is_area_kept: bool,
     position: u32,
     /// The source of a MOVE, copied, and its description and name.
     moved: Vec<u8>,
@@ -158,7 +161,7 @@ pub struct Ctx {
     /// With STICKY-PERFORM, for each program the PERFORMs which had not come back when it did.
     sticky: Vec<Vec<Performed>>,
     /// The arguments of the run, without the name of the program, what programs have done to
-    /// them and to the environment, and the operands of the next `cbl_outside`.
+    /// them and to the environment, and the operands of the next `cbl_beside_table`.
     arguments: Vec<Vec<u8>>,
     changed: cobaltite_runtime::outside::Changed,
     /// [MF] What took the command line with `command_line_accept` (HRRTRHRTCF0R).
@@ -239,7 +242,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
     cobaltite_runtime::set_zoned_moves(meta.programs.first().map_or(cobaltite_rules::ZonedMoves::ByValue, |p| p.rules.zoned_moves));
     // [MF] What reading an item of COMP"UNPACKED" with other bytes says (UDI016), as `cobaltite run` decides it.
     cobaltite_runtime::set_unspecified(meta.programs.iter().map(|p| p.unspecified.clone()).collect());
-    cobaltite_runtime::set_beyond_picture_is_point(meta.programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
+    cobaltite_runtime::set_micro_focus_numbers(meta.programs.first().is_some_and(|p| p.rules.surroundings == cobaltite_rules::Surroundings::MicroFocus));
     // [MF] The run-time configuration file, before anything else (HRRTRHRTCF01).
     if let Some(first) = meta.programs.first().filter(|p| p.rules.reads_configuration) {
         // NATIVE-FLOATING-POINT of each program decides whether MAINFRAME_FLOATING_POINT counts for it (HRCDRHCDIRBD).
@@ -292,6 +295,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         is_checked: false,
         zero_power: false,
         outcome: Outcome::Succeeded,
+        is_area_kept: false,
         position: u32::MAX,
         moved: Vec::new(),
         moved_from: (0, 0, 0),
@@ -363,11 +367,12 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         console: (io::stdin().is_terminal() && io::stdout().is_terminal()).then(cobaltite_console::Console::default),
     };
     let mut ctx = Box::new(ctx);
+    ctx.check_communication();
     ctx.needs_description();
     ctx.switches = ctx.first_switches();
     ctx.debugging = ctx.first_debugging(debugging);
     ctx.started = ctx.time_now().ok();
-    ctx.check_communication();
+    ctx.refuse_routines();
     ctx.load(0);
     Box::into_raw(ctx)
 }
@@ -396,7 +401,7 @@ fn end_before(text: &str) -> ! {
 
 impl Ctx {
     /// The program whose statement is executed: each function of a program has its PERFORMs until it comes back.
-    fn running(&self) -> usize {
+    pub(crate) fn running(&self) -> usize {
         self.stacks.last().map_or(0, |&s| unsafe { (*s).program as usize })
     }
 
@@ -408,10 +413,7 @@ impl Ctx {
 
     /// Ends the run as the interpreter does when a program goes wrong.
     fn fail(&mut self, text: &str) -> ! {
-        let _ = self.close_all();
-        // What it says comes below the screen, as with `cobaltite run`.
-        self.console = None;
-        let _ = self.out.flush();
+        self.close_after_failure();
         let where_ = match self.meta.positions.get(self.position as usize) {
             Some(&(place, line, column)) => {
                 let (name, relative) = &self.meta.places[place as usize];
@@ -443,8 +445,34 @@ impl Ctx {
         &self.meta.programs[program as usize].rules
     }
 
+    /// At the end of the run: what a DISPLAY WITH NO ADVANCING left for the file of OUTDD, as `cobaltite run`.
+    fn end_displayed(&mut self) -> io::Result<()> {
+        let mut lost = Vec::new();
+        for (c, f) in self.files.iter_mut().zip(&self.meta.files) {
+            let (displayed, opened) = (&mut c.displayed, &mut c.opened);
+            let ended = displayed.at_end(&f.name, |p| &self.meta.programs[p].unspecified).and_then(|records| {
+                let is_written = records.iter().all(|r| opened.write(Some(r), false, None, None, &[], None).status[0] == b'0');
+                if is_written { Ok(()) } else { Err(files::not_closed_text(&f.name)) }
+            });
+            lost.extend(ended.err());
+        }
+        if lost.is_empty() { Ok(()) } else { Err(io::Error::other(lost.join("\n"))) }
+    }
+
+    /// After a failure, which is told by itself afterwards, below the screen: closes the files, and tells what of a DISPLAY with OUTDD could
+    /// not be written.
+    pub(crate) fn close_after_failure(&mut self) {
+        let lost = self.end_displayed();
+        let _ = self.close_all();
+        self.console = None;
+        let _ = self.out.flush();
+        if let Err(lost) = lost {
+            eprintln!("{lost}");
+        }
+    }
+
     fn close_all(&mut self) -> io::Result<()> {
-        let mut result = Ok(());
+        let mut result = self.end_displayed();
         for (c, f) in self.files.iter_mut().zip(&self.meta.files) {
             if c.opened.is_on_pipe() {
                 result = result.and(self.out.flush()).and(self.errors.flush());
@@ -514,6 +542,7 @@ pub unsafe extern "C" fn cbl_at(ctx: *mut Ctx, position: u32) {
     ctx.position = position;
     ctx.nums.clear();
     ctx.results.clear();
+    ctx.undefined.forgets_results();
 }
 
 /// Ends the run with one of [`Meta::texts`].
@@ -521,6 +550,17 @@ pub unsafe extern "C" fn cbl_at(ctx: *mut Ctx, position: u32) {
 pub unsafe extern "C" fn cbl_fail(ctx: *mut Ctx, text: u32) -> ! {
     let ctx = &mut *ctx;
     let text = ctx.text(text).to_string();
+    ctx.fail(&text)
+}
+
+/// What stands in a text for a number which is only known when the program is executed, see [`cbl_fail_number`].
+pub const NUMBER_MARK: &str = "\u{1}";
+
+/// Ends the run with one of [`Meta::texts`], in which [`NUMBER_MARK`] stands for `n`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_fail_number(ctx: *mut Ctx, text: u32, n: u64) -> ! {
+    let ctx = &mut *ctx;
+    let text = ctx.text(text).replace(NUMBER_MARK, &n.to_string());
     ctx.fail(&text)
 }
 
@@ -562,7 +602,8 @@ pub unsafe extern "C" fn cbl_stop(ctx: *mut Ctx, kind: u32, ptr: *const u8, len:
         ctx.exit(3);
     }
     ctx.done_for_runner();
-    ctx.exit(code as u8 as i32)
+    // All of the number: Windows takes it, UNIX keeps the low 8 bits.
+    ctx.exit(code)
 }
 
 // -- numbers ------------------------------------------------------------------
@@ -780,7 +821,6 @@ pub unsafe extern "C" fn cbl_computed(ctx: *mut Ctx, program: u32, checked: bool
 #[no_mangle]
 pub unsafe extern "C" fn cbl_store(ctx: *mut Ctx, h: u32, kind: u32, ptr: *mut u8, len: u64, rounded: bool, checked: bool, unchecked: u32) {
     let ctx = &mut *ctx;
-    ctx.undefined.defines(ptr, len);
     let target = bytes_mut(ptr, len);
     let kind = ctx.kind(kind).clone();
     let unchecked = statements::Unchecked::new(unchecked as u16);
@@ -790,6 +830,10 @@ pub unsafe extern "C" fn cbl_store(ctx: *mut Ctx, h: u32, kind: u32, ptr: *mut u
         Num::Float(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
         Num::Decimal(x) => statements::put_result(&kind, target, x, rounded, checked, unchecked),
     };
+    // An item which has what it had is as undefined as it was.
+    if !matches!(fits, Ok(false)) || !statements::keeps_value(&kind, checked, unchecked) {
+        ctx.undefined.defines(ptr, len);
+    }
     match fits {
         Ok(true) => {}
         Ok(false) => ctx.outcome = Outcome::Failed,
@@ -822,6 +866,12 @@ pub unsafe extern "C" fn cbl_outcome(ctx: *mut Ctx) -> u32 {
         Outcome::Failed => 1,
         Outcome::Error => 2,
     }
+}
+
+/// [MF] Whether the last WRITE left the record area as it is, so that FDCLEAR does not clear it.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_area_kept(ctx: *mut Ctx) -> bool {
+    (*ctx).is_area_kept
 }
 
 #[no_mangle]
@@ -936,6 +986,47 @@ pub unsafe extern "C" fn cbl_bad_occurrence(ctx: *mut Ctx, lo: u64, hi: u64, max
     let n = ((hi as u128) << 64 | lo as u128) as i128;
     let text = statements::occurrence(Some(n), max, ctx.text(name)).expect_err("is not within the table");
     ctx.fail(&text)
+}
+
+/// The same as `cbl_occurrence`, but a number which is not from 1 to `max` is noted in `noted`, if it is the first one, and the
+/// result is what `statements::outside` makes of it. `cbl_reached` decides about it.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_occurrence_or_outside(ctx: *mut Ctx, h: u32, max: u64, name: u32, noted: *mut [i64; 2]) -> i64 {
+    let ctx = &mut *ctx;
+    if ctx.skips() {
+        return 0;
+    }
+    match integer(ctx, h) {
+        Some(n) if n < 1 || n > max as i128 => note_outside(n, max, &mut *noted),
+        n => match statements::occurrence(n, max, ctx.text(name)) {
+            Ok(n) => n as i64,
+            Err(text) => ctx.fail(&text),
+        },
+    }
+}
+
+/// The same for a number which the code computed, of 128 bits in two halves, and which is not from 1 to `max`.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_beside_table(_ctx: *mut Ctx, lo: u64, hi: u64, max: u64, noted: *mut [i64; 2]) -> i64 {
+    note_outside(((hi as u128) << 64 | lo as u128) as i128, max, &mut *noted)
+}
+
+fn note_outside(n: i128, max: u64, noted: &mut [i64; 2]) -> i64 {
+    if noted[1] == 0 {
+        *noted = [n.clamp(i64::MIN as i128, i64::MAX as i128) as i64, max as i64];
+    }
+    statements::outside(n)
+}
+
+/// Ends the run if a place of `size` bytes at `at` in its area is not in what its subscripts reach: see [`statements::reached`].
+#[no_mangle]
+pub unsafe extern "C" fn cbl_reached(ctx: *mut Ctx, at: i64, size: u64, from: u64, to: u64, reach: u32, name: u32, noted: *const [i64; 2]) {
+    let ctx = &mut *ctx;
+    let [n, max] = *noted;
+    let within = statements::Within { from: from as usize, to: to as usize, reach: statements::Reach::of_code(reach) };
+    if let Err(text) = statements::reached(at as i128, size as usize, within, n as i128, max as u64, ctx.text(name)) {
+        ctx.fail(&text);
+    }
 }
 
 /// How many occurrences a table has which OCCURS DEPENDING ON, with the count `h`, from `least` to `max`: see
@@ -1220,9 +1311,27 @@ pub unsafe extern "C" fn cbl_display_end(ctx: *mut Ctx, program: u32, newline: b
     }
     let out = if to_errors { &mut ctx.errors } else { &mut ctx.out };
     if let Err(e) = out.write_all(&text) {
-        let _ = ctx.close_all();
+        ctx.close_after_failure();
         eprintln!("{e}");
         ctx.exit(3);
+    }
+}
+
+/// [MF] The end of a DISPLAY with OUTDD (HRCDRHCDIR4Z), which writes `width` characters in a record. The first one opens the file, to write
+/// behind what is there.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_display_file(ctx: *mut Ctx, program: u32, file: u32, areas: *const Areas, newline: bool, width: u64) {
+    if !(&*ctx).files[file as usize].opened.is_open() {
+        cbl_open(ctx, file, areas, 3, false, 0);
+    }
+    let (ctx, areas) = (&mut *ctx, &*areas);
+    let text = std::mem::take(&mut ctx.shown);
+    let shape = &ctx.meta.files[file as usize].shape;
+    for record in ctx.files[file as usize].displayed.records(program as usize, &text, newline, width as usize, shape.largest, shape.rules.cuts_longer) {
+        ctx.pass_displayed(file);
+        let wrote = ctx.files[file as usize].opened.write(Some(&record), false, None, None, &[], None);
+        refuse_change(ctx, file, "DISPLAY");
+        ctx.done("writing", file, areas, wrote.status, false);
     }
 }
 
@@ -1247,7 +1356,7 @@ pub unsafe extern "C" fn cbl_pause(ctx: *mut Ctx, program: u32) {
     let has_operator = ctx.has_operator();
     let waited = ctx.out.write_all(&text).and_then(|()| ctx.out.flush()).and_then(|()| if has_operator { ctx.input.read_until(b'\n', &mut Vec::new()).map(|_| ()) } else { Ok(()) });
     if let Err(e) = waited {
-        let _ = ctx.close_all();
+        ctx.close_after_failure();
         eprintln!("{e}");
         ctx.exit(3);
     }
@@ -1301,6 +1410,7 @@ pub unsafe extern "C" fn cbl_accept(ctx: *mut Ctx, program: u32, kind: u32, ptr:
         }
     };
     let kind = ctx.kind(kind).clone();
+    ctx.undefined.knows(ptr, len);
     match statements::accept_line(&kind, bytes_mut(ptr, len), &line, converts, ctx.text(name)) {
         Ok(()) => {}
         Err(NotAccepted::Fault(fault)) => ctx.fault(fault),
@@ -1361,6 +1471,7 @@ pub const NUMBER: u32 = 3;
 pub const LENGTH: u32 = 4;
 pub const LENGTH_READ: u32 = 5;
 pub const COUNTER: u32 = 6;
+pub const RECORD_WORD: u32 = 7;
 
 /// A function of the program which finds where an item of a file is, as the interpreter does
 /// when it uses it: it gets [`Areas::env`] and which item it is, and puts where it is and its
@@ -1385,6 +1496,8 @@ pub struct Areas {
     /// The item of RECORD VARYING DEPENDING ON, and the one which is only set by READ.
     pub length: Item,
     pub length_read: Item,
+    /// [MF] The length before the record area of RDW.
+    pub record_word: Item,
     /// LINAGE-COUNTER.
     pub counter: Item,
     /// The modes of the declaratives of the description of the file, in [`Meta::declaratives`].
@@ -1572,6 +1685,7 @@ impl Ctx {
             Ending::Error => Outcome::Error,
         };
         self.declared = done.declared;
+        self.is_area_kept = files::leaves_record_area(status);
         let (at, _) = self.reached(Some(areas), areas.status, 2, &areas.status_reach);
         if !at.is_null() {
             self.undefined.defines(at, 2);
@@ -1634,7 +1748,8 @@ impl Ctx {
     }
 
     /// [MF] After READ NEXT or PREVIOUS found the record `number` of a relative file locked, as `check_number_of_locked` of the interpreter: UFI037.
-    fn check_number_of_locked(&mut self, file: u32, areas: &Areas, number: Option<u64>) {
+    /// `follows`: the uses of the RELATIVE KEY are followed, so that it is marked.
+    fn check_number_of_locked(&mut self, file: u32, areas: &Areas, number: Option<u64>, follows: bool) {
         if !areas.number.is_there() {
             return;
         }
@@ -1647,6 +1762,9 @@ impl Ctx {
             return;
         }
         let f = &self.meta.files[file as usize];
+        if follows {
+            return self.undefined.locked(ptr, len, &f.name);
+        }
         if let Err(why) = record_locks::check_number_of_locked(&f.name, self.policy()) {
             self.fail(&why);
         }
@@ -1838,11 +1956,12 @@ pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas,
     let (status, length, number) = ctx.files[file as usize].opened.read_locking(&mut record, by, number, lock);
     refuse_change(ctx, file, "READ");
     ctx.undefined.read = None;
+    let follows = ctx.undefined.follows_number();
     // Otherwise the record stays as it is. One which another file has locked is there too (BKFHFHSHAFS010), but as the READ failed, not the
     // items which only a successful one sets.
     let is_locked = status == files::RECORD_LOCKED;
     if is_locked && !matches!(by, Reading::Key(_)) {
-        ctx.check_number_of_locked(file, areas, number);
+        ctx.check_number_of_locked(file, areas, number, follows);
     }
     if status[0] == b'0' || is_locked {
         ctx.undefined.defines(at, size as u64);
@@ -1852,6 +1971,10 @@ pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas,
     if status[0] == b'0' {
         if areas.length.is_there() {
             ctx.set_integer(areas, &areas.length, length as i128);
+        }
+        if areas.record_word.is_there() {
+            // As `RECORD_WORD` of cobaltite-ir.
+            ctx.set_integer(areas, &areas.record_word, length as i128 + 4);
         }
         if areas.length_read.is_there() {
             ctx.set_integer(areas, &areas.length_read, length.min(size) as i128);
@@ -1868,14 +1991,50 @@ pub unsafe extern "C" fn cbl_read(ctx: *mut Ctx, file: u32, areas: *const Areas,
     }
 }
 
+/// [MF] ACCEPT with INDD (HRCDRHCDIR3O). The first one opens the file.
+#[no_mangle]
+pub unsafe extern "C" fn cbl_accept_file(ctx: *mut Ctx, program: u32, file: u32, areas: *const Areas, ptr: *mut u8, len: u64, name: u32) {
+    if !(&*ctx).files[file as usize].opened.is_open() {
+        cbl_open(ctx, file, areas, 0, false, 0);
+    }
+    let (ctx, areas) = (&mut *ctx, &*areas);
+    let size = ctx.meta.files[file as usize].shape.largest;
+    let whole = statements::accept_from_file(bytes_mut(ptr, len), size, |record| {
+        ctx.pass_displayed(file);
+        ctx.feed(file);
+        let (status, ..) = ctx.files[file as usize].opened.read(record, Reading::Next, None);
+        refuse_change(ctx, file, "ACCEPT");
+        if status[0] == b'1' || status == *b"46" {
+            ctx.pass_output(file);
+            return Ok::<_, std::convert::Infallible>(false);
+        }
+        ctx.done("reading", file, areas, status, false);
+        Ok(true)
+    });
+    let Ok(is_whole) = whole;
+    if !is_whole {
+        let ended = statements::accept_at_end(ctx.text(name), &ctx.meta.files[file as usize].name, &ctx.meta.programs[program as usize].unspecified);
+        if let Err(text) = ended {
+            ctx.fail(&text);
+        }
+    }
+}
+
 pub const NO_ADVANCING: u32 = 0;
 pub const LINES: u32 = 1;
 pub const PAGE: u32 = 2;
 
+/// `PlainWrite` of cobaltite-ir for [`cbl_write_begin`].
+pub const PLAIN_WRITTEN: u32 = 0;
+pub const PLAIN_POINT: u32 = 1;
+pub const PLAIN_REFUSED: u32 = 2;
+
 /// The start of WRITE: its ADVANCING, with `lines` a decimal for ADVANCING lines. The program
-/// then works out the LINAGE of the file, if it has one, and calls [`cbl_write`].
+/// then works out the LINAGE of the file, if it has one, and calls [`cbl_write`]. `plain`: what it does without
+/// ADVANCING to an EXTERNAL file which another program writes with it, one of [`PLAIN_WRITTEN`] and those after it, as
+/// `program` describes the file.
 #[no_mangle]
-pub unsafe extern "C" fn cbl_write_begin(ctx: *mut Ctx, file: u32, advance: u32, lines: u32, before: bool) {
+pub unsafe extern "C" fn cbl_write_begin(ctx: *mut Ctx, file: u32, advance: u32, lines: u32, before: bool, plain: u32, program: u32) {
     let ctx = &mut *ctx;
     let advance = match advance {
         NO_ADVANCING => None,
@@ -1885,10 +2044,19 @@ pub unsafe extern "C" fn cbl_write_begin(ctx: *mut Ctx, file: u32, advance: u32,
             None => ctx.fail("the number of lines to advance is not valid"),
         },
     };
-    let f = &ctx.meta.files[file as usize];
-    let is_print = f.shape.organization == Organization::Print;
     // For IBM the first byte could then be one which tells how to advance.
-    ctx.check_print(file, "writing without ADVANCING to", is_print || f.shape.rules.writes_without_line);
+    let refused = match plain {
+        PLAIN_POINT if ctx.meta.files[file as usize].shape.organization == Organization::Print => {
+            let policy = &ctx.meta.programs[program as usize].unspecified;
+            cobaltite_rules::unspecified::registry().decide("UFI052", policy).noted().err()
+        }
+        _ => None,
+    };
+    if let Some(r) = refused {
+        let text = r.with(&files::print_only_text("writing without ADVANCING to", &ctx.meta.files[file as usize].name));
+        ctx.fail(&text);
+    }
+    ctx.check_print(file, "writing without ADVANCING to", plain != PLAIN_REFUSED);
     ctx.advance = advance.map(|a| (a, before));
 }
 
@@ -1949,6 +2117,13 @@ pub unsafe extern "C" fn cbl_delete(ctx: *mut Ctx, file: u32, areas: *const Area
     let status = ctx.files[file as usize].opened.delete(&area, number);
     refuse_change(ctx, file, "DELETE");
     ctx.done("deleting from", file, areas, status, handled);
+}
+
+/// [MF] Before a READ by a key or a START which has no KEY, of a file with NOKEYCHECK, see [`Opened::by_unnamed_key`].
+#[no_mangle]
+pub unsafe extern "C" fn cbl_unnamed_key(ctx: *mut Ctx, file: u32) {
+    let ctx = &mut *ctx;
+    ctx.files[file as usize].opened.by_unnamed_key();
 }
 
 /// START by the key `key`, of which `length` bytes count; `relation` as [`Start`], from 0.
@@ -2293,6 +2468,7 @@ impl Ctx {
         if item.ptr.is_null() {
             return;
         }
+        self.undefined.knows(item.ptr, item.len);
         // SAFETY: the program gives the item with its length.
         let target = unsafe { bytes_mut(item.ptr, item.len) };
         let kind = self.kind(item.kind).clone();
@@ -2391,6 +2567,7 @@ impl Ctx {
             if status == files::AT_END {
                 break;
             }
+            refuse_change(self, from, "READ");
             if !self.sort_file_done("reading", from, areas, status) {
                 return self.sort_leaves(from);
             }
@@ -2545,6 +2722,7 @@ pub unsafe extern "C" fn cbl_return_record(ctx: *mut Ctx, file: u32, areas: *con
     if let Some(mut record) = record {
         let length = record.len();
         record.resize(len as usize, cobaltite_runtime::charset::local(b' '));
+        ctx.undefined.knows(ptr, len);
         bytes_mut(ptr, len).copy_from_slice(&record);
         if let Some(areas) = areas.as_ref() {
             ctx.set_integer(areas, &areas.length, length as i128);
@@ -2594,6 +2772,7 @@ pub unsafe extern "C" fn cbl_accept_clock(ctx: *mut Ctx, what: u32, kind: u32, p
     let clock = [Clock::Date, Clock::LongDate, Clock::Day, Clock::LongDay, Clock::DayOfWeek, Clock::Time][what as usize];
     let now = ctx.time().unwrap_or_else(|text| ctx.fail(&text));
     let (number, digits) = clock.of(&now);
+    ctx.undefined.knows(ptr, len);
     if let Err(fault) = move_to(ctx.kind(kind), bytes_mut(ptr, len), Source::Literal(Decimal::new(number, 0), digits)) {
         ctx.fault(fault);
     }

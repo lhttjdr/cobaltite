@@ -204,7 +204,7 @@ IBM のバージョンが持たない関数：
 - 規則の `syntax` にある IBM のバージョンがまだ持たない関数も、そのバージョンの Language Reference により拒否されます。たとえば `IBM:6.1` での `TRIM` です。6.4 の Migration Guide が 5.1 で変わったことを示しているので、5.1 は 5.2 の関数を持ちます。
 - これら以外のバージョンについては関数がわからず、すべて拒否されます。
 
-Micro Focus でも同じく、`syntax` にある `MFLEVEL` のレベル（`syntax = "MF:LEVEL-21"`）により、その Language Reference の関数で判断します（`crates/cobaltite-ir/src/functions.rs` の `OF_MF`）。レベルは IBM のバージョンと同じく、`--dialect` にあればそれ（例：`--dialect MF:LEVEL-12`。`--rules` があっても同じ）、なければ `syntax` のものです。ソースの中のオプションもこれを使います（`FLAGCD`）。レベルはその製品すべての関数を持ちます。どのレベルにもない名前、たとえば `CONCATENATE` は、IBM と同じく拒否されます。
+Micro Focus でも同じく、`syntax` にある `MFLEVEL` のレベル（`syntax = "MF:LEVEL-21"`）により、その Language Reference の関数で判断します（`crates/cobaltite-rules/src/intrinsics.rs` の `OF_MF`）。レベルは IBM のバージョンと同じく、`--dialect` にあればそれ（例：`--dialect MF:LEVEL-12`。`--rules` があっても同じ）、なければ `syntax` のものです。ソースの中のオプションもこれを使います（`FLAGCD`）。レベルはその製品すべての関数を持ちます。どのレベルにもない名前、たとえば `CONCATENATE` は、IBM と同じく拒否されます。
 
 各レベルが持つもの：
 
@@ -231,7 +231,7 @@ Micro Focus でも同じく、`syntax` にある `MFLEVEL` のレベル（`synta
 
 この本が見つかる前に調べた記録：[evidence.md](../../evidence/micro-focus.md#mf-functions-level-9)。
 
-ほかの方言も同じく、そのマニュアルにある関数だけを認めます（`crates/cobaltite-ir/src/functions.rs` の `functions_of`）。`syntax` の方言名により、ISO ではそのバージョンにもよります。ほかの名前は拒否されます：方言に利用者関数があるもの（2002 以降の ISO、GnuCOBOL）では利用者関数として、そうでなければその方言にない関数として拒否します。
+ほかの方言も同じく、そのマニュアルにある関数だけを認めます（`crates/cobaltite-rules/src/intrinsics.rs` の `functions_of`）。`syntax` の方言名により、ISO ではそのバージョンにもよります。ほかの名前は拒否されます：方言に利用者関数があるもの（2002 以降の ISO、GnuCOBOL）では利用者関数として、そうでなければその方言にない関数として拒否します。
 
 COBOL 85 の 1989 年の追補（ISO 1989:1985/Amd 1）の 42 の関数は、COBOL 2002 の最終委員会原案の 76（`iso/iso-iec-fcd-1989-2001.pdf` の 15.6 から 15.81）から、その附属書 D の項目 77 が新しいとする 34 を除いたものです。COBOL 85 そのものには関数はありません（FIPS PUB 21-2）。方言ごとには次のとおりです：
 
@@ -286,7 +286,7 @@ COBOL 85 の 1989 年の追補（ISO 1989:1985/Amd 1）の 42 の関数は、COB
 
 ほかに拒否するもの：ASCII にない文字を含む通貨文字列（ここでは数値を ASCII で編集するため）と、記号がそれ自身を表す編集をする Java バックエンドです（cobaltite-interp のテスト `currency_signs`）。
 
-`NUMVAL-F` と `TEST-NUMVAL-F` の引数の符号をどこに置けるかは、規則 `run.numval-f-sign` が決めます。IBM と Micro Focus は `"before"` です。それらのページは符号を数値の前にだけ描いています（SC27-8713-03 の 609 ページ、GUID-5166B535 と GUID-65449310）。そのため `1.5-` や `12CR` はそこでは数値ではなく、`TEST-NUMVAL-F` は符号の位置を返します。GnuCOBOL は `"before-or-after"` で、cobc 3.2 で実測しました（`PROBE63`、`-std=default`、`ibm`、`mf`）。指数がなければ、`NUMVAL` と同じく符号を数値の後に置くことができ、`CR` や `DB` でもかまいません。COBOL 85 規格には `NUMVAL-F` がなく、`ISO1985` は IBM と同じく `"before"` です。
+`NUMVAL-F` と `TEST-NUMVAL-F` の引数の符号をどこに置けるかは、規則 `run.numval-f-sign` が決めます。IBM は `"before"`、Micro Focus は `"before-and-in-exponent"` です。それらのページは符号を数値の前にだけ描いています（SC27-8713-03 の 609 ページ、GUID-5166B535 と GUID-65449310）。そのため `1.5-` や `12CR` はそこでは数値ではなく、`TEST-NUMVAL-F` は符号の位置を返します。Micro Focus の構文図には指数の符号を通らない道がなく、`1.5E+3` は数値ですが `1.5E3` は数値ではなく、指数の前が 16 桁を超えるものも数値ではありません（[何を直すか](../../using/strings-functions.md)）。GnuCOBOL は `"before-or-after"` で、cobc 3.2 で実測しました（`PROBE63`、`-std=default`、`ibm`、`mf`）。指数がなければ、`NUMVAL` と同じく符号を数値の後に置くことができ、`CR` や `DB` でもかまいません。COBOL 85 規格には `NUMVAL-F` がなく、`ISO1985` は IBM と同じく `"before"` です。
 
 GnuCOBOL では、整数の指数によるべき乗はすべての桁を持ち、その他は 96 桁を持ちます。また `2 ** 3 ** 2` は 2 ** 9 です。IBM では 8 ** 2 であり、小数部を持つ指数は式全体を浮動小数点のものにし、結果は正確な値に最も近いものになります。それ以外の場合は、Programming Guide のとおり、一部の桁が切り捨てられる前の結果はすべての桁を持ちます。除算や `**` を含む指数はそこでは拒否されます。`0 ** 0` や `(-3) ** 0.5` のように結果がない場合はサイズエラーになります。`ON SIZE ERROR` がない場合は、IBM のマニュアルのとおりに続行しますが、そのメッセージは出しません。これは cobc 3.2 と同じです。サイズエラーを含む条件は、GnuCOBOL ではプログラムを終了させます。cobc 3.2 は両方が定数の場合 `3 ** -1` を 9 と計算しますが、これには従いません。
 
@@ -359,6 +359,6 @@ cobc 3.2 のいくつかの動作は誤りとみなし、従いません。cobc 
 
 GnuCOBOL の規則では、制御文字は `LINE SEQUENTIAL` ファイルに書き出されず、`FILE STATUS` は 71 になります。また、制御文字を含む行を読むと 09 になります。タブとその他いくつかは、読むときにはエラーになりません。IBM では他の文字と同じように書き出され、読み込まれます。
 
-`RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF` は何もしません。ブロックもテープもないためです。[`VALUE OF FILE-ID`](../../using/file-id.md) だけはファイルの名前を決めることがあります。GnuCOBOL に限り、`RECORD DELIMITER IS LINE-SEQUENTIAL` はファイルを `LINE SEQUENTIAL` にします。
+`RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF` は何もしません。ブロックもテープもないためです。[`VALUE OF FILE-ID`](../../using/file-id.md) だけはファイルの名前を決めることがあります。GnuCOBOL では、`RECORD DELIMITER IS LINE-SEQUENTIAL` はファイルを `LINE SEQUENTIAL` にします。Micro Focus の 4.0 以降では、`LINE-SEQUENTIAL` と `BINARY-SEQUENTIAL` がファイルの種類と違うと拒否します。ページが食い違うためです：[`UFI053`](../../using/record-delimiter.md)。
 
 浮動挿入記号を持つ PICTURE には長すぎる数値についても同じことが言えます。cobc 3.2 は -10156.00 を `PIC +(4)9.99` に `-0156.00` として転記します：失われた桁が、それでもゼロ抑制を終わらせるためです。`cobaltite run` はそれを ` -156.00` にします。

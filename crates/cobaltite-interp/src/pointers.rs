@@ -111,14 +111,20 @@ impl<'a> Machine<'a> {
 
     /// The special registers ADDRESS OF of parameters get what the program was called with.
     pub(crate) fn tell_addresses(&mut self) -> Result1<()> {
+        self.tell_addresses_at(false)
+    }
+
+    /// The same; `is_entry`: an entry point of an ENTRY statement was called.
+    pub(crate) fn tell_addresses_at(&mut self, is_entry: bool) -> Result1<()> {
         let id = self.current.program;
         // Those before the item of RETURNING which the call left out are in the list as well (`place_returning`).
         let given = self.programs[id].returning_storage.map_or(usize::MAX, |_| self.current.given_null.len());
         for (number, based) in self.programs[id].based.iter().enumerate() {
+            let is_kept = based.kept || is_entry && based.kept_at_entry;
             let address = match (based.parameter, based.unlinked) {
                 (Some(n), _) => match self.current.parameters.get(n).filter(|p| p.is_some() || n < given).cloned() {
                     Some(Some(p)) => {
-                        if based.kept && self.current.copies.iter().any(|c| c.contains(&p.start)) {
+                        if (based.kept || based.kept_at_entry) && self.current.copies.iter().any(|c| c.contains(&p.start)) {
                             self.kept_copies.insert((id, number));
                         } else {
                             self.kept_copies.remove(&(id, number));
@@ -126,12 +132,13 @@ impl<'a> Machine<'a> {
                         self.address_at(p.start, &based.name)?
                     }
                     // [MF] STICKY-LINKAGE"2": not passed, it keeps the link of the call before, which is NULL in the
-                    // initial state, as the program's data is then as at first (HRCDRHCDIR6S). A link to a copy BY
+                    // initial state, as the program's data is then as at first (HRCDRHCDIR6S). With "1" so do the
+                    // parameters of the program when an ENTRY is called, which has no USING here. A link to a copy BY
                     // CONTENT is to what was made for that call: what is there after it the page does not tell.
-                    None if based.kept && self.kept_copies.contains(&(id, number)) => {
-                        return Err(Problem::Text(kept_copy(&based.name)));
+                    None if is_kept && self.kept_copies.contains(&(id, number)) => {
+                        return Err(Problem::Text(kept_copy(&based.name, if based.kept { "2" } else { "1" })));
                     }
-                    None if based.kept => continue,
+                    None if is_kept => continue,
                     _ => 0,
                 },
                 (None, true) => 0,
@@ -170,6 +177,11 @@ impl<'a> Machine<'a> {
 
     pub(crate) fn put_address(&mut self, to: &Place, address: u64) -> Result1<()> {
         let range = self.range(to)?;
+        self.put_address_at(to, range, address)
+    }
+
+    /// The same where the pointer `to` was found before.
+    pub(crate) fn put_address_at(&mut self, to: &Place, range: Range<usize>, address: u64) -> Result1<()> {
         let Kind::Pointer(p) = &*to.kind else { unreachable!("it is a pointer") };
         match p.put(&mut self.memory[range], address) {
             true => Ok(()),
@@ -267,6 +279,9 @@ impl<'a> Machine<'a> {
         let name = self.name_of_program(name_operand)?;
         let found = self.find(&name, self.is_dynamic(name_operand))?.map(|id| (id, self.programs[id].parent.is_some()));
         let is_described = found.is_none() && self.is_described(&name);
+        if let Some(text) = self.lacks_routine(&name, "SET ... TO ENTRY").filter(|_| found.is_none()) {
+            return Err(Problem::Text(text));
+        }
         let callable = addresses::entry(&name, found, is_described, self.rules().has_gnucobol_pointers()).map_err(Problem::Text)?;
         let Some(callable) = callable else { return Ok(0) };
         if let Callable::Program(id) = callable {
@@ -297,9 +312,9 @@ impl<'a> Machine<'a> {
 
 /// [MF] Why a program with STICKY-LINKAGE"2" called without a parameter which a call before passed BY CONTENT is
 /// refused (HRCDRHCDIR6S).
-fn kept_copy(name: &str) -> String {
+fn kept_copy(name: &str, value: &str) -> String {
     format!(
-        "not supported: {name} is not passed, and with STICKY-LINKAGE\"2\" of Micro Focus it keeps the link of the call \
+        "not supported: {name} is not passed, and with STICKY-LINKAGE\"{value}\" of Micro Focus it keeps the link of the call \
          before, which passed it BY CONTENT: that copy was made for the call, and what is there after it its page does \
          not tell (HRCDRHCDIR6S)"
     )

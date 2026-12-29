@@ -75,9 +75,9 @@ Searched for the sizes of the five on 2026-12-18 too, with nothing found:
 By default (`NOIBMCOMP`) the clause is documentary only (HRLHLHPDF40N); with `IBMCOMP`, `COMP` and `COMP-5`
 are aligned on their size (HRLHLHCLANU936, 938). Uncertain, with no offset: `POINTER`, `PROCEDURE-POINTER`,
 `PROGRAM-POINTER`, `INDEX`, `COMP-1`, `COMP-2` and `OBJECT REFERENCE` with `SYNC` under `IBMCOMP` (HRLHLHCLANU944
-and 945 give no count of padding bytes); binary items with `SYNC` under `MFSYNC` (HRCDRHCDIR83); every alignable
+and 945 give no count of padding bytes); binary items with `SYNC` under `MFSYNC` which have not 1, 2, 4 or 8 bytes (HRCDRHCDIR83); every alignable
 item under `ACUSYNC` or `DIALECT"ACU"` (GUID-363C40C7). Tests: `micro_focus_sync_is_documentary_by_default`,
-`micro_focus_sync_with_ibmcomp`, `micro_focus_mfsync_is_uncertain` and `micro_focus_acusync_is_uncertain` in
+`micro_focus_sync_with_ibmcomp`, `micro_focus_mfsync_hrcdrhcdir83` and `micro_focus_acusync_is_uncertain` in
 `crates/cobaltite-semantics/tests/model.rs`, and `synchronized_items` in `crates/cobaltite-interp/tests/micro_focus.rs`.
 
 <a id="note-22"></a>
@@ -329,7 +329,7 @@ What cobc 3.2 does with `GOBACK RETURNING` (the same with `GIVING`):
 
 | Operand | cobc 3.2 |
 | --- | --- |
-| `1`, `1.5`, `-1`, `+1`, `"1"`, `X"01"`, `ZERO`, `A`, `A(1:1)`, `FUNCTION LENGTH(A)`, `LENGTH OF A` | taken |
+| `1`, `1.5`, `-1`, `+1`, `"1"`, `X"01"`, `H"07"`, `ZERO`, `A`, `A(1:1)`, `FUNCTION LENGTH(A)`, `LENGTH OF A` | taken |
 | `1 + 2`, `A + 1`, `A * 2`, `-A`, `(1)` | refused: "syntax error" |
 | `ADDRESS OF A`, a pointer | parsed, then refused as a `MOVE` to `RETURN-CODE` |
 | `GOBACK 1` (no keyword) | refused, under `-std=acu` too |

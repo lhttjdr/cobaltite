@@ -67,7 +67,12 @@ name = "unspecified.arithmetic.approximate-functions-mf"
 class = "unknown"
 scope = "MF"
 what = "which digits an intrinsic function which gives an approximate result (SQRT, LOG, MEAN, ANNUITY, ...) has with ARITHMETIC\"MF\""
-searched = "HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results) of Visual COBOL, and the pages of the functions, none of which tells their digits"
+searched = "HRLHLPDF603 and HRLHLPDF603S005 (Intermediate Results) of Visual COBOL, and the pages of the functions, none of which tells their digits but those of E and PI (HRLHLHPDF70F, HRLHLHPDF715)"
+values = ["40-digits"]
+
+[UAR012.unguaranteed]
+value = "40-digits"
+why = "the result cut to the 40 digits which every intermediate result has (HRLHLPDF603S005); the page of RANDOM tells no digits either, and its numbers are our own"
 
 # HRLHLHPDFA02 moves "the sending item ... as if it were an unsigned numeric integer", and tells of no value which the bytes
 # hold and the picture does not. A picture of X is told: HRLHLHPDF40Q gives its digits, and the vendor's forum shows the move.
@@ -82,6 +87,55 @@ values = ["last-digits"]
 [UAR013.unguaranteed]
 value = "last-digits"
 why = "the last digits, as many as the picture has, as the vendor's forum shows for PIC X(n) COMP-X, where the digits of the type count (Visual COBOL forum, 2014); no page of Micro Focus tells it for a numeric picture"
+
+# HRLHLHPDFA02 has zero for a literal "whose contents do not represent an integer", and the number as an "unsigned numeric
+# integer" for one which does. Zero, 5 and -5 are all possible readings of "-5", so there is no choice of our own.
+[UAR014]
+name = "unspecified.arithmetic.signed-or-spaced-literal-mf"
+class = "unknown"
+scope = "MF"
+what = "which value a number or a numeric-edited item gets from an alphanumeric literal of digits with a sign or with spaces in a MOVE: that of the integer, or zero as from a literal which is no integer"
+searched = "MOVE (HRLHLHPDFA02), its undefined results in moving from RM/COBOL (BKCGCGRMCIS002F002), and the programs of the pages, in COBOL for UNIX 5.0 to Visual COBOL 12.0, English and Japanese; docs/evidence/micro-focus.md#mf-literal-as-integer"
+
+[UAR015]
+name = "unspecified.arithmetic.all-to-number-not-display-mf"
+class = "unknown"
+scope = "MF"
+what = "how many character positions ALL with a literal is repeated to for a number which is not of USAGE DISPLAY or NATIONAL"
+searched = "the figurative constants (HRLHLHCLANU014F004), MOVE (HRLHLHPDFA02) and USAGE (HRLHLHPDF40Q) of COBOL for UNIX 5.0 to Visual COBOL 12.0, English and Japanese; docs/evidence/micro-focus.md#mf-literal-as-integer"
+
+# The bitwise operators of arithmetic expressions work "as if the equivalent logical operator library routine were used on the
+# operands and the result returned in a temporary data item the size of the largest item used" (HRLHLPDF603S002). All examples
+# have items without a sign and integers. None of the three has a value to take.
+[UAR016]
+name = "unspecified.arithmetic.bitwise-signed-operand-mf"
+class = "unknown"
+scope = "MF"
+what = "the result of B-AND, B-OR, B-XOR and B-NOT of an item with a sign or of a negative number"
+searched = "HRLHLPDF603S002, HRLHLPDF603S003 and HRLHLPDF603U007 (Arithmetic Expressions) of ED 2.1, their pages of Visual COBOL 11.0 and 12.0, lhpdf603 of Server Express 4.0 SP2 and 5.0, and the library routines CBL_AND, CBL_NOT and CBL_XOR (docs/evidence/micro-focus.md#mf-bitwise-operands)"
+
+[UAR017]
+name = "unspecified.arithmetic.bitwise-not-without-item-mf"
+class = "unknown"
+scope = "MF"
+what = "the size of the result of B-NOT of a literal or of an arithmetic result, and of B-AND, B-OR and B-XOR with a literal or a computed value which is larger than the items, as it is that of the largest item used"
+searched = "HRLHLPDF603S002, HRLHLPDF603S003 and HRLHLPDF603U007 (Arithmetic Expressions) of ED 2.1, their pages of Visual COBOL 11.0 and 12.0, lhpdf603 of Server Express 4.0 SP2 and 5.0, and the library routines CBL_AND, CBL_NOT and CBL_XOR (docs/evidence/micro-focus.md#mf-bitwise-operands)"
+
+[UAR018]
+name = "unspecified.arithmetic.bitwise-decimals-mf"
+class = "unknown"
+scope = "MF"
+what = "the bits of an operand of a bitwise operator which has decimals, or P in its picture"
+searched = "HRLHLPDF603S002, HRLHLPDF603S003 and HRLHLPDF603U007 (Arithmetic Expressions) of ED 2.1, their pages of Visual COBOL 11.0 and 12.0, lhpdf603 of Server Express 4.0 SP2 and 5.0, and the library routines CBL_AND, CBL_NOT and CBL_XOR (docs/evidence/micro-focus.md#mf-bitwise-operands)"
+
+# HRLHLHPDFC0B takes "the number of characters ... equal to the size of the current receiving area". The box MF of the page allows
+# receivers of any numeric usage, and does not tell that size of them: their bytes, or the digits of their picture.
+[UAR019]
+name = "unspecified.arithmetic.unstring-size-of-number-mf"
+class = "unknown"
+scope = "MF"
+what = "how many characters UNSTRING without DELIMITED BY takes for a number whose USAGE is not DISPLAY"
+searched = "UNSTRING (HRLHLHPDFC0B) of Object COBOL 4.1, Net Express 3.0 to 5.1, Server Express 1.0 to 5.1 and Visual COBOL 2.1 to 12.0, every UNSTRING without DELIMITED BY in the manuals and samples, and the web; docs/evidence/README.md, UNSTRING without DELIMITED BY into a number which is not DISPLAY"
 
 [retired]
 UAR005 = "proposed by the inventory (T0356) for computing with COMP-1 and COMP-2 of Micro Focus, which is UAR001 (T0413)"

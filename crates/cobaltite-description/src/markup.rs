@@ -7,7 +7,7 @@ use std::collections::VecDeque;
 use std::ops::Range;
 
 use cobaltite_runtime::json::{quoted, Dialect, Json, JsonError};
-use cobaltite_runtime::markup::{Element, Flag, Generate, ParseJson, ParseXml, Parts, Role, Shape, Unsettled, XmlForm};
+use cobaltite_runtime::markup::{AtNull, Element, Flag, Generate, Indicating, ParseJson, ParseXml, Parts, Role, Shape, Unsettled, XmlForm, STATUS_AFTER_NULL};
 use cobaltite_runtime::statements::{not_a_number, why_not_read};
 use cobaltite_runtime::xml::{escaped, has_illegal, is_local_name, is_namespace, Event, EventKind, Stop, Xml};
 use cobaltite_runtime::{characters_of_national, class_test, compare, move_to, national, Arithmetic, Class, Collation, Decimal, Exact, Figurative, Kind, Repr, Source};
@@ -26,7 +26,7 @@ pub trait Executes {
     type Parts: Parts;
 
     /// Whether the rules are those of GnuCOBOL, else those of IBM.
-    fn is_gnucobol(&self) -> bool;
+    fn markup_is_gnucobol(&self) -> bool;
     fn name<'a>(&'a self, i: &'a Item<Self>) -> &'a str;
     fn kind<'a>(&'a self, i: &'a Item<Self>) -> &'a Kind;
     fn collation(&self) -> Option<&Collation>;
@@ -49,13 +49,17 @@ pub trait Executes {
         self.change(i, &[], |all| all[..bytes.len()].copy_from_slice(bytes))
     }
     /// How many occurrences a table has now, if that is an integer, and at most.
-    fn occurrences(&mut self, t: &Table<Self>) -> Done<(Option<i128>, u64)>;
+    fn occurrences(&mut self, t: &Table<Self>) -> Done<(Option<i128>, u64, u64)>;
     /// The characters of a literal or an item, and whether they are national ones.
     fn text(&mut self, t: &Text<Self>) -> Done<(Vec<u8>, bool)>;
     /// The value of an item which is a number.
     fn number_in(&mut self, i: &Item<Self>) -> Done<Decimal>;
     /// Puts an integer into an item which is a number.
     fn put_number(&mut self, i: &Item<Self>, n: i128) -> Done<()>;
+    /// Writes a line to the error output.
+    fn tell(&mut self, line: &str) -> Done<()>;
+    /// What the item has now is not told: the program ends with this text where it uses it, until something is put there.
+    fn leave_untold(&mut self, i: &Item<Self>, text: &str) -> Done<()>;
     /// What the statement ended with, for ON EXCEPTION.
     fn set_failed(&mut self, failed: bool);
 }
@@ -155,17 +159,22 @@ fn has(flag: &Flag, value: u8) -> bool {
 }
 
 fn dialect_of<E: Executes + ?Sized>(e: &E) -> Dialect {
-    if e.is_gnucobol() { Dialect::GnuCobol } else { Dialect::Ibm }
+    if e.markup_is_gnucobol() { Dialect::GnuCobol } else { Dialect::Ibm }
+}
+
+/// The place of UXJ031.
+fn unused_room(item: &str, group: &str) -> String {
+    format!("{item} in the room of {group} for occurrences which its table does not have now")
 }
 
 /// The number of occurrences of a table, which has to be one it can have.
 fn occurrences<E: Executes + ?Sized>(machine: &mut E, name: &str, table: &Table<E>) -> Done<usize> {
-    let (n, max) = machine.occurrences(table)?;
-    match n.filter(|n| (0..=max as i128).contains(n)) {
+    let (n, min, max) = machine.occurrences(table)?;
+    match n.filter(|n| (min as i128..=max as i128).contains(n)) {
         Some(n) => Ok(n as usize),
         None => {
             let n = n.map_or("not an integer".to_string(), |n| n.to_string());
-            Err(Problem::Text(format!("the number of occurrences of {name} is {n}, and has to be from 0 to {max}")))
+            Err(Problem::Text(format!("the number of occurrences of {name} is {n}, and has to be from {min} to {max}")))
         }
     }
 }
@@ -201,9 +210,9 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
             return Ok(Found::Never);
         }
         let count = occurrences(self.machine, &e.name, table)?;
-        if count == 0 && self.micro_focus && !self.has_all {
-            // JSON: "{"table-name":[]}" in the statement, left out or null in its Appendix B. XML: not told.
-            return Err(Problem::Text(self.unsettled.refusal("UXJ002", format_args!("{} without occurrences, as the manuals of Micro Focus do not agree on or do not tell what is written then", e.name))));
+        if count == 0 && self.micro_focus && self.xml.is_some() && !self.has_all {
+            // JSON has "{"table-name":[]}" (c5hUvFM3~REdTprn24lLIg of Visual COBOL 11.0, general rule 8), as the output of the tutorial (cpb1742952288102).
+            return Err(Problem::Text(self.unsettled.refusal("UXJ002", format_args!("{} without occurrences, as the manuals of Micro Focus do not tell what XML has then", e.name))));
         }
         let mut all = Vec::new();
         let mut missing = 0;
@@ -235,12 +244,13 @@ impl<'e, E: Executes + ?Sized> Maker<'_, '_, E> {
                 }
             }
         }
-        if let Some(i) = &e.indicator {
+        // Each phrase for itself: null if one of them says so.
+        for i in &e.indicators {
             if has(&i.flag, self.machine.bytes(&i.place, numbers)?[0]) {
                 return Ok(Found::Node(Node::Null));
             }
         }
-        if let Some(f) = &e.null {
+        for f in &e.nulls {
             if self.is(e, numbers, f)? {
                 return Ok(Found::Node(Node::Null));
             }
@@ -448,6 +458,36 @@ trait Shared: Executes {
         Ok(if self.kind(i).is_national() { characters_of_national(&bytes)? } else { bytes })
     }
 
+    /// Whether `span` is all in the room of one table of `e` for occurrences which it does not have now, and in no item:
+    /// no page of Micro Focus tells whether that room is a part of the group (UXJ031). A table with a number of
+    /// occurrences which it cannot have has no such room here.
+    fn is_in_unused_room(&mut self, e: &Element<Self::Parts>, span: &Range<usize>) -> Done<bool> {
+        let mut ranges = (Vec::new(), Vec::new());
+        self.used_and_unused(e, &mut ranges)?;
+        let (used, unused) = ranges;
+        // With ODOSLIDE the items after the table are in its room.
+        let is_used = used.iter().any(|r: &Range<usize>| r.start < span.end && span.start < r.end);
+        Ok(!is_used && unused.iter().any(|r: &Range<usize>| r.start <= span.start && span.end <= r.end))
+    }
+
+    /// Where the items of `e` are, a table as a whole, and the room of the tables for more occurrences.
+    fn used_and_unused(&mut self, e: &Element<Self::Parts>, ranges: &mut (Vec<Range<usize>>, Vec<Range<usize>>)) -> Done<()> {
+        if let (None, Some(items)) = (&e.occurs, &e.items) {
+            return items.iter().try_for_each(|i| self.used_and_unused(i, ranges));
+        }
+        let first = self.span(&e.place)?;
+        let (mut now, mut most) = (1, 1);
+        if let Some(table) = &e.occurs {
+            let (n, min, max) = self.occurrences(table)?;
+            most = max as usize;
+            now = n.filter(|n| (min as i128..=max as i128).contains(n)).map_or(most, |n| n as usize);
+        }
+        let end = first.start + now * first.len();
+        ranges.0.push(first.start..end);
+        ranges.1.push(end..first.start + most * first.len());
+        Ok(())
+    }
+
     // -- GENERATE ------------------------------------------------------------
 
     fn generate(&mut self, g: &Generate<Self::Parts>) -> Done<()> {
@@ -455,10 +495,21 @@ trait Shared: Executes {
         let from = self.span(&g.from.place)?;
         let overlaps = |a: &Range<usize>, b: &Range<usize>| a.start < b.end && b.start < a.end;
         let count = g.count.as_ref().map(|c| self.span(c)).transpose()?;
-        if overlaps(&into, &from) || count.as_ref().is_some_and(|c| overlaps(c, &into) || overlaps(c, &from)) {
+        let mut in_room = None;
+        for (item, span) in std::iter::once((&g.into, &into)).chain(g.count.iter().zip(&count)) {
+            if overlaps(span, &from) && g.micro_focus && self.is_in_unused_room(&g.from.element, span)? {
+                in_room.get_or_insert(item);
+            } else if overlaps(span, &from) {
+                return Err(Problem::Text(format!("{} overlaps another item of the same statement", self.name(&g.into))));
+            }
+        }
+        if count.as_ref().is_some_and(|c| overlaps(c, &into)) {
             return Err(Problem::Text(format!("{} overlaps another item of the same statement", self.name(&g.into))));
         }
-        let is_gnucobol = self.is_gnucobol();
+        if let Some(item) = in_room {
+            return Err(Problem::Text(g.unsettled.refusal("UXJ031", unused_room(self.name(item), self.name(&g.from.place)))));
+        }
+        let is_gnucobol = self.markup_is_gnucobol();
         let text = match self.generated_text(g, false)? {
             Ok(text) => text,
             // Nothing was written.
@@ -549,7 +600,7 @@ trait Shared: Executes {
 
     /// The namespace and its prefix, or the code if one of them is not valid.
     fn namespace(&mut self, form: &XmlForm<Self::Parts>) -> Done<Result<(Option<Vec<u8>>, Vec<u8>), i128>> {
-        let is_gnucobol = self.is_gnucobol();
+        let is_gnucobol = self.markup_is_gnucobol();
         let mut text = |o: &Option<Text<Self>>| -> Done<Vec<u8>> {
             let Some(o) = o else { return Ok(Vec::new()) };
             let (text, is_national) = self.text(o)?;
@@ -589,20 +640,32 @@ trait Shared: Executes {
         let text = self.span(&p.text)?;
         let into = self.span(&p.into.place)?;
         if text.start < into.end && into.start < text.end {
+            if p.micro_focus && self.is_in_unused_room(&p.into.element, &text)? {
+                return Err(Problem::Text(p.unsettled.refusal("UXJ031", unused_room(self.name(&p.text), self.name(&p.into.place)))));
+            }
             return Err(Problem::Text(format!("{} overlaps {}", self.name(&p.text), self.name(&p.into.place))));
         }
         let mut status = 0;
         let mut numbers = self.numbers(&p.into.place)?;
-        let code = match Json::parse(&self.document(&p.text)?) {
+        let document = self.document(&p.text)?;
+        // The reasons of JSON-STATUS, and then that of JSON-CODE.
+        let mut reasons = Vec::new();
+        let mut is_untold = false;
+        let code = match Json::parse(&document) {
             Err(JsonError::Invalid) => 100,
             Err(JsonError::Empty) => 101,
             Err(JsonError::Rest) if p.micro_focus => return Err(Problem::Text(p.unsettled.refusal("UXJ027", "JSON text with more after it, for which the manuals of Micro Focus have no code"))),
             Err(JsonError::Rest) => 102,
             Err(JsonError::TooDeep) => return unsupported("JSON with so many objects and arrays in each other"),
             Ok(json) => {
-                let mut filler = Filler { machine: self, status: 0, has_matches: false, micro_focus: p.micro_focus, unsettled: &p.unsettled };
+                let mut filler = Filler { machine: self, status: 0, has_matches: false, micro_focus: p.micro_focus, encoding: p.encoding.as_deref(), path: Vec::new(), called: None, reasons: Vec::new(), indicating: p.indicating, is_untold: false, unsettled: &p.unsettled };
                 let done = filler.whole(&p.into, &json, &mut numbers);
                 status = filler.status;
+                is_untold = filler.is_untold;
+                if let Err(Wrong::Code(code)) = done {
+                    filler.because(code, None);
+                }
+                reasons = std::mem::take(&mut filler.reasons);
                 match done {
                     Ok(()) if filler.has_matches => 0,
                     Ok(()) => 106,
@@ -611,7 +674,22 @@ trait Shared: Executes {
                 }
             }
         };
+        if let Some(detail) = &p.detail {
+            if matches!(code, 100 | 101 | 106) {
+                reasons.push(Reason { code, name: String::new(), path: Vec::new() });
+            }
+            if !reasons.is_empty() && !detail.is_written {
+                let place = format!("the messages of JSON PARSE WITH DETAIL on line {}, for JSON-CODE {code} and JSON-STATUS {status}", detail.line);
+                return Err(Problem::Text(p.unsettled.refusal("UXJ030", place)));
+            }
+            for r in &reasons {
+                self.tell(&r.message(detail.line, &document))?;
+            }
+        }
         self.put_number(&p.status, status)?;
+        if is_untold {
+            self.leave_untold(&p.status, &p.unsettled.refusal(at_null_code(p.micro_focus), STATUS_AFTER_NULL))?;
+        }
         self.put_number(&p.code, code)?;
         self.set_failed(code != 0);
         Ok(())
@@ -719,6 +797,11 @@ trait Shared: Executes {
 
 impl<E: Executes + ?Sized> Shared for E {}
 
+/// The point about JSON-STATUS after a null for an item with INDICATING.
+fn at_null_code(micro_focus: bool) -> &'static str {
+    if micro_focus { "UXJ032" } else { "UXJ033" }
+}
+
 fn suppresses<P: Parts>(e: &Element<P>) -> bool {
     e.is_suppressed || !e.unless.is_empty() || e.items.iter().flatten().any(suppresses)
 }
@@ -748,10 +831,54 @@ struct Filler<'m, 'u, E: Executes + ?Sized> {
     /// As the manuals of Micro Focus have it, which do not have the codes 102, 103, 107 and 108,
     /// nor JSON-STATUS 4.
     micro_focus: bool,
+    /// [`ParseJson::encoding`]
+    encoding: Option<&'u str>,
     /// At least one item has a value.
     has_matches: bool,
+    /// Where it is in the text, see [`Json::place`].
+    path: Vec<usize>,
+    /// The name of the pair which it is in.
+    called: Option<String>,
+    /// For WITH DETAIL.
+    reasons: Vec<Reason>,
+    indicating: Indicating,
+    /// There was a null whose JSON-STATUS is not told ([`AtNull::AtUse`]).
+    is_untold: bool,
     /// The decisions at the points of behaviour no manual settles.
     unsettled: &'u Unsettled,
+}
+
+/// [MF] Why JSON-STATUS or JSON-CODE has a code, for the messages of WITH DETAIL.
+struct Reason {
+    code: i128,
+    name: String,
+    path: Vec<usize>,
+}
+
+impl Reason {
+    /// The text which the tables of JSON-STATUS (XFDxownIyb4srCaYz71Jpw) and JSON-CODE (fuBtLnZ~pzGPW_x~V7aQ5g of Visual COBOL
+    /// 11.0) have for the code. No page tells whether an offset counts from 0 or 1 (UXJ030): here from 1, in bytes.
+    fn message(&self, line: usize, text: &[u8]) -> String {
+        let name = &self.name;
+        let at = 1 + if self.code == 100 { Json::invalid_at(text) } else { Json::place(text, &self.path) };
+        let what = match self.code {
+            1 => format!("no JSON name matched {name}."),
+            2 => format!("no data item matched JSON name {name}."),
+            8 => format!("JSON array {name} at offset {at} had fewer elements than matching table."),
+            16 => format!("JSON array {name} at offset {at} had more elements than matching table."),
+            32 => format!("data item matching JSON name {name} was unmodified because of value null at offset {at}."),
+            64 => format!("JSON array {name} included null at offset {at}, corresponding element unmodified."),
+            128 => format!("SIZE ERROR during assignment to numeric item from JSON name {name} at offset {at}."),
+            256 => format!("truncation during assignment from JSON name {name} at offset {at}."),
+            100 => format!("JSON text invalid at offset {at}."),
+            101 => "JSON text zero-length or entirely whitespace.".to_string(),
+            104 => format!("JSON name/value pair with name {name} at offset {at} was incompatible with matching data item."),
+            105 => format!("matching JSON name had value true or false at offset {at}."),
+            106 => "no JSON name matched any data item. Target was unmodified.".to_string(),
+            code => unreachable!("Micro Focus does not have the code {code}"),
+        };
+        format!("JSON PARSE on line {line}, {what}")
+    }
 }
 
 enum Wrong {
@@ -775,10 +902,59 @@ impl From<cobaltite_runtime::Fault> for Wrong {
 type Filled = Result<(), Wrong>;
 
 impl<E: Executes + ?Sized> Filler<'_, '_, E> {
+    /// A code of JSON-STATUS, by the name of the pair, or that of an item without a pair.
+    fn counts(&mut self, code: i128, name: Option<&str>) {
+        self.status |= code;
+        self.because(code, name);
+    }
+
+    fn because(&mut self, code: i128, name: Option<&str>) {
+        // The items of IBM have no messages here.
+        if self.micro_focus {
+            let name = name.or(self.called.as_deref()).unwrap_or_default().to_string();
+            self.reasons.push(Reason { code, name, path: self.path.clone() });
+        }
+    }
+
     /// What JSON PARSE does with the text is not known: UXJ006, or UXJ024 for Micro Focus.
     fn unknown(&self, text: impl std::fmt::Display) -> Filled {
         let code = if self.micro_focus { "UXJ024" } else { "UXJ006" };
         Err(Wrong::Problem(Problem::Text(self.unsettled.refusal(code, format_args!("{text}, as it is not known what JSON PARSE does then")))))
+    }
+
+    /// A point which each of the two vendors has: that of Micro Focus, or that of IBM.
+    fn refused(&self, codes: (&str, &str), place: impl std::fmt::Display) -> Filled {
+        let code = if self.micro_focus { codes.0 } else { codes.1 };
+        Err(Wrong::Problem(Problem::Text(self.unsettled.refusal(code, place))))
+    }
+
+    /// There is no value for the item, so no null was found for it, nor for those in it: their indicators say so.
+    fn not_found(&mut self, e: &Element<E::Parts>, numbers: &mut Vec<usize>) -> Filled {
+        if !has_indicator(e) {
+            return Ok(());
+        }
+        let Some(table) = &e.occurs else { return self.not_found_in(e, numbers) };
+        for i in 0..occurrences(self.machine, &e.name, table)? {
+            numbers.push(i);
+            let done = self.not_found_in(e, numbers);
+            numbers.pop();
+            done?;
+        }
+        Ok(())
+    }
+
+    /// The same for an occurrence.
+    fn not_found_in(&mut self, e: &Element<E::Parts>, numbers: &mut Vec<usize>) -> Filled {
+        self.indicate(e, false, numbers)?;
+        e.items.iter().flatten().try_for_each(|i| self.not_found(i, numbers))
+    }
+
+    fn indicate(&mut self, e: &Element<E::Parts>, is_null: bool, numbers: &[usize]) -> Filled {
+        for i in &e.indicators {
+            let value = if is_null { i.flag.yes[0].0 } else { i.flag.no.expect("it has both") };
+            self.machine.change(&i.place, numbers, |bytes| bytes[0] = value)?;
+        }
+        Ok(())
     }
 
     fn whole(&mut self, shape: &Shape<E::Parts>, json: &Json, numbers: &mut Vec<usize>) -> Filled {
@@ -792,25 +968,30 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
             };
         }
         match json {
-            Json::Object(pairs) => self.object(std::slice::from_ref(e), pairs, numbers),
+            Json::Object(pairs) => self.object(std::slice::from_ref(e), &[], pairs, numbers),
             Json::Array(_) => self.of_ibm(108, "JSON text which is an array"),
             _ => self.unknown("JSON text which is neither an object nor an array"),
         }
     }
 
-    fn object(&mut self, items: &[Element<E::Parts>], pairs: &[(String, Json)], numbers: &mut Vec<usize>) -> Filled {
+    fn object(&mut self, items: &[Element<E::Parts>], indicator_names: &[String], pairs: &[(String, Json)], numbers: &mut Vec<usize>) -> Filled {
         let is_for = |e: &Element<E::Parts>, name: &str| if e.is_exact { e.name == name } else { e.name.eq_ignore_ascii_case(name) };
         let mut had: Vec<(usize, &Json)> = Vec::new();
         let mut suppressed = Vec::new();
-        for (name, value) in pairs {
+        for (at, (name, value)) in pairs.iter().enumerate() {
             let Some(i) = items.iter().position(|e| is_for(e, name)) else {
-                self.status |= 2;
+                // "Otherwise ignored by the parsing process, and should not be present in the JSON document" (rO5PKRtYxXpyRfrc_2cbqw
+                // of Visual COBOL 11.0): no page tells what a text with it does.
+                if !self.indicating.passes_names && indicator_names.iter().any(|n| n.eq_ignore_ascii_case(name)) {
+                    return self.refused(("UXJ041", "UXJ042"), format_args!("{name} in the text, which is the name of an item which tells whether another one is null"));
+                }
+                self.counts(2, Some(name));
                 continue;
             };
             if items[i].is_suppressed {
                 if self.micro_focus {
                     // As if there was no such item (Appendix E of JSON PARSE).
-                    self.status |= 2;
+                    self.counts(2, Some(name));
                     suppressed.push(i);
                     continue;
                 }
@@ -826,16 +1007,20 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
                 Some(_) => return Err(Wrong::Code(103)),
                 None => {
                     had.push((i, value));
+                    self.path.push(at);
+                    let outer = self.called.replace(name.clone());
+                    // What is wrong in it keeps its place, for `because`.
                     self.all(&items[i], value, numbers)?;
+                    self.called = outer;
+                    self.path.pop();
                 }
             }
         }
         for (i, e) in items.iter().enumerate().filter(|(_, e)| !is_all_suppressed(e)) {
             if !had.iter().any(|h| h.0 == i) {
-                if has_indicator(e) {
-                    return self.unknown(format_args!("no value for {}, for which there is INDICATING", e.name));
-                }
-                self.status |= 1;
+                // "If no null value is found literal-3 is used" (rO5PKRtYxXpyRfrc_2cbqw).
+                self.not_found(e, numbers)?;
+                self.counts(1, Some(&e.name));
             }
         }
         // Its example only has a name for the item which is suppressed.
@@ -856,21 +1041,39 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
     /// The value of an item, with all of its occurrences.
     fn all(&mut self, e: &Element<E::Parts>, json: &Json, numbers: &mut Vec<usize>) -> Filled {
         let Some(table) = &e.occurs else { return self.one(e, json, numbers, false) };
+        if *json == Json::Null && e.ignores_null && e.indicators.is_empty() && e.nulls.is_empty() {
+            // IGNORING: the table stays as it is.
+            self.has_matches = true;
+            return self.not_found(e, numbers);
+        }
         let Json::Array(values) = json else {
             return self.unknown(format_args!("a value for the table {} which is not an array", e.name));
         };
         let count = occurrences(self.machine, &e.name, table)?;
         match values.len().cmp(&count) {
-            std::cmp::Ordering::Less => self.status |= 8,
-            std::cmp::Ordering::Greater => self.status |= 16,
+            std::cmp::Ordering::Less => self.counts(8, None),
+            std::cmp::Ordering::Greater => self.counts(16, None),
             std::cmp::Ordering::Equal => {}
         }
         self.has_matches = true;
         for (i, value) in values.iter().take(count).enumerate() {
             numbers.push(i);
+            self.path.push(i);
             let done = self.one(e, value, numbers, true);
             numbers.pop();
             done?;
+            self.path.pop();
+        }
+        if values.len() < count && has_indicator(e) {
+            if !self.indicating.fills_missing {
+                return self.refused(("UXJ034", "UXJ035"), format_args!("an array for {} with fewer values than the table has occurrences, for which there is INDICATING", e.name));
+            }
+            for i in values.len()..count {
+                numbers.push(i);
+                let done = self.not_found_in(e, numbers);
+                numbers.pop();
+                done?;
+            }
         }
         Ok(())
     }
@@ -878,23 +1081,28 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
     fn one(&mut self, e: &Element<E::Parts>, json: &Json, numbers: &mut Vec<usize>, in_table: bool) -> Filled {
         // That the item is there comes first.
         self.machine.length_of(&e.place, numbers)?;
-        if let Some(i) = &e.indicator {
-            let value = if *json == Json::Null { i.flag.yes[0].0 } else { i.flag.no.expect("it has both") };
-            self.machine.change(&i.place, numbers, |bytes| bytes[0] = value)?;
-        }
         if *json == Json::Null {
             self.has_matches = true;
-            if let Some(f) = &e.null {
+            if let Some(f) = e.nulls.first() {
+                // Before the indicators, one of which can be in it.
                 let kind = self.machine.kind(&e.place).clone();
                 self.machine.change(&e.place, numbers, |bytes| move_to(&kind, bytes, Source::Figurative(f)))??;
-            } else if e.indicator.is_none() && !e.ignores_null {
-                self.status |= if in_table { 64 } else { 32 };
+            } else if !e.indicators.is_empty() && self.indicating.at_null != AtNull::Counted {
+                if self.indicating.at_null == AtNull::AtOnce {
+                    return self.refused(("UXJ032", "UXJ033"), format_args!("a null for {}, which has INDICATING, where JSON-STATUS or a message of WITH DETAIL depends on it", e.name));
+                }
+                self.is_untold |= self.indicating.at_null == AtNull::AtUse;
+            } else if !e.indicators.is_empty() || !e.ignores_null {
+                self.counts(if in_table { 64 } else { 32 }, None);
             }
-            return Ok(());
+            // Nothing was found for the items in it.
+            e.items.iter().flatten().try_for_each(|i| self.not_found(i, numbers))?;
+            return self.indicate(e, true, numbers);
         }
+        self.indicate(e, false, numbers)?;
         if let Some(items) = &e.items {
             let Json::Object(pairs) = json else { return Err(Wrong::Code(104)) };
-            return self.object(items, pairs, numbers);
+            return self.object(items, &e.indicator_names, pairs, numbers);
         }
         self.has_matches = true;
         match json {
@@ -962,17 +1170,28 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
             Ok(true)
         })??;
         if !is_exact {
-            self.status |= 128;
+            self.counts(128, None);
         }
         Ok(())
+    }
+
+    /// Characters other than ASCII for an alphanumeric item, which are UTF-8 in the text (UXJ029).
+    fn encoded(&self, e: &Element<E::Parts>, text: &[u8]) -> Result<Vec<u8>, Wrong> {
+        let place = format!("characters other than ASCII for {} in JSON", e.name);
+        let Some(encoding) = self.encoding else {
+            let text = if self.micro_focus { self.unsettled.refusal("UXJ029", place) } else { format!("not supported: {place}") };
+            return Err(Wrong::Problem(Problem::Text(text)));
+        };
+        let characters = String::from_utf8_lossy(text);
+        cobaltite_core::util::encode_with(&characters, Some(encoding))
+            .map_err(|c| Wrong::Problem(Problem::Text(format!("not supported: the character {c} (U+{:04X}) for {} in JSON, which has no code of its own in {encoding}, the encoding of the source", u32::from(c), e.name))))
     }
 
     fn characters(&mut self, e: &Element<E::Parts>, text: &[u8], numbers: &[usize]) -> Filled {
         let kind = self.machine.kind(&e.place).clone();
         let is_national = kind.is_national();
-        if !text.is_ascii() && !is_national {
-            return Err(Wrong::Problem(Problem::Text(format!("not supported: characters other than ASCII for {} in JSON", e.name))));
-        }
+        let encoded = if text.is_ascii() || is_national { Vec::new() } else { self.encoded(e, text)? };
+        let text = if encoded.is_empty() { text } else { &encoded };
         let wide = if is_national { national(text)? } else { Vec::new() };
         let (source, length) = match is_national {
             true => (Source::National(&wide), wide.len() / 2),
@@ -985,7 +1204,7 @@ impl<E: Executes + ?Sized> Filler<'_, '_, E> {
             _ => room,
         };
         if length > size {
-            self.status |= 256;
+            self.counts(256, None);
         }
         self.machine.change(&e.place, numbers, |bytes| move_to(&kind, bytes, source))??;
         Ok(())
@@ -1005,5 +1224,5 @@ fn is_all_suppressed<P: Parts>(e: &Element<P>) -> bool {
 }
 
 fn has_indicator<P: Parts>(e: &Element<P>) -> bool {
-    e.indicator.is_some() || e.items.iter().flatten().any(has_indicator)
+    !e.indicators.is_empty() || e.items.iter().flatten().any(has_indicator)
 }

@@ -45,7 +45,7 @@ Cases: [cases/flow-trace.tsv](cases/flow-trace.tsv).
 - **A file which cannot be written** is a message; the run is as without it, and the comparison misses the record.
 - **The COBOL 85 suite** records only where it runs neither compiled programs nor Java: next to Java, `run` is executed as users do it. The record does not count for how much a program may write.
 
-- **Told** is `analysed: false`, `sql-text` and `mq-arguments` of the statement, `layout` and `storage-rules` of the item, and for `REACHES` an `alter` in the program. `any` is not told: it has no flow, and the graph does not say so there.
+- **Told** is `analysed: false`, `sql-text`, `mq-arguments` and `subscript` of the statement, `layout` and `storage-rules` of the item, and for `REACHES` an `alter` in the program. `any` is not told: it has no flow, and the graph does not say so there.
 - **Known defects** are lines of `known.tsv`: the edge, what the graph has instead, the verbs, the kind of item, and the programs where it may be (`*` for all). A finding which no line covers fails. A line fails when the program it names no longer shows it, so the list gets shorter with each correction.
 - **What the graph has instead** of a `REACHES`: `no-path`, its control flow has no way from the writer to the reader; `ended`, each way goes through a statement which it has as writing the item; `later-call`; `-`, the way is open.
 - **No cost for a run**: without the recorder each access asks once whether there is one.
@@ -73,13 +73,11 @@ The causes of `known.tsv`, each not yet right in the graph:
 
 | Cause | What the graph lacks |
 | --- | --- |
-| `handlers` | That the procedure of XML PARSE is executed again for the next event; that the label of HANDLE CONDITION goes on from the command which failed |
+| `handlers` | That the program of HANDLE ABEND PROGRAM is entered again after HANDLE ABEND RESET, with the COMMAREA as it left it |
 | `index-names` | Index-names |
 | `registers` | Special registers, the EIB and the fields of DEBUG-ITEM, also at the end of a program without a statement |
 | `later-call` | What one call of a program leaves for the next: in its parameters. The program that calls it has these edges, from CALL to CALL |
-| `global-across-call` | GLOBAL items used by a called program (`global:` before the kind; an argument which the CALL passes has `below:`, and its loss is a finding) |
-| `dereferences` | The pointer before `::`, which a statement reads for the address |
-| `fdclear` | With FDCLEAR a WRITE clears the record area after it (HRCDRHCDIR35) |
+| `global-across-call` | GLOBAL items used by a called program (`global:` before the kind; an argument which the CALL passes has `below:`, and its loss is a finding); also GLOBAL and EXTERNAL items which the CALL has as a subscript after GIVING: the graph has only that read |
 | `reports` | The items which the report groups use: GENERATE, INITIATE and TERMINATE have none of them |
 | `depending-on`, `after-a-table` | The number of occurrences as read, also by COUNT OF (RM/COBOL); that a move to such a group leaves what is behind its present end; that what is behind the table moves |
 | `initialize` | That INITIALIZE leaves FILLER and pointers |

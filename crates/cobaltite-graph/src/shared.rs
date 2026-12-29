@@ -5,6 +5,11 @@
 //! A CALL is taken as what the entry it goes to does to that storage ([`Effect`]): the writes which are there when the program
 //! comes back, and those from before the CALL which are still there. So what one caller wrote does not come back to
 //! another one. The reads of a called program get what is there at any of the CALLs of it.
+//!
+//! The data of a class, a class object or an object stays between the invocations of its methods (HRLHLHOOXT04 to HRLHLHOOXT06),
+//! and which method is invoked next is not known. So what is there where a method goes back, or where it does something from
+//! which another method can be invoked ([`Again::leaving`]), is there at the start of every method, and after each
+//! such statement. The objects of one class are not told apart.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::rc::Rc;
@@ -12,7 +17,8 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::calls::{external_name, Local};
 use cobaltite_semantics::flow::{StepId, StepKind};
-use cobaltite_semantics::{share_storage, Access, Model, Program, Section, Use};
+use cobaltite_semantics::picture::Category;
+use cobaltite_semantics::{share_storage, Access, Model, Program, Section, Usage, Use};
 
 use crate::again::Again;
 use crate::control::Cfg;
@@ -21,7 +27,7 @@ use crate::data::{events, node_index, storage_root, Def, Into};
 /// The storage of an item which other programs of the run unit can name.
 #[derive(Clone, PartialEq, Eq, Hash)]
 enum Storage {
-    /// Of the program and the first item there: with GLOBAL, or of a program which can call itself.
+    /// Of the program and the first item there: with GLOBAL, of a program which can call itself, or of a class or an object.
     Global(usize, usize),
     /// Of a record.
     External(String),
@@ -52,7 +58,7 @@ impl Shared {
                 } else if item.external {
                     let name = item.name.as_deref().unwrap_or_default();
                     out.insert(root, Storage::External(external_name(&item.node, name).unwrap_or_else(|| name.to_uppercase())));
-                } else if item.global || file.is_some_and(|f| f.global) || calls_itself && !matches!(item.section, Section::LocalStorage | Section::Linkage | Section::Block) {
+                } else if item.global || file.is_some_and(|f| f.global) || (calls_itself || p.is_object) && !matches!(item.section, Section::LocalStorage | Section::Linkage | Section::Block) {
                     out.entry(root).or_insert(Storage::Global(owner, root));
                 }
             }
@@ -99,8 +105,136 @@ impl Shared {
     }
 }
 
+/// The CALLs and INVOKEs of a program which pass one storage by reference at two places, `USING A A`: `alias`. What is written
+/// there by one parameter is read by the other (HRLHLHPDF804), and only the caller knows it. So do the parentheses after a
+/// method, `OB::M(A A)`, also in another statement (HRLHLHCLANU045F009). Not for parts which literals say to be apart, `T(1) T(2)`.
+pub(crate) fn twice(model: &Model, (shared, addresses): (&Shared, &crate::address::Addresses), calls: &[Vec<Local>], q: usize) -> HashMap<*const Tree, Vec<&'static str>> {
+    let is_mq = |c: &Local| !c.names.is_empty() && c.names.iter().all(|n| crate::mq::call(n).is_some());
+    let mut passed: BTreeMap<StepId, Vec<(usize, &Use)>> = BTreeMap::new();
+    for (owner, p) in model.programs.iter().enumerate() {
+        for u in p.uses.iter().filter(|u| u.program == q && u.access == Access::Any && (u.argument.is_some() || u.in_out)) {
+            if let Some(step) = u.step {
+                passed.entry(step).or_default().push((owner, u));
+            }
+        }
+    }
+    let mut out = HashMap::new();
+    for (step, all) in passed {
+        let StepKind::Statement(t) = &model.programs[q].flow.steps[step].kind else { continue };
+        if calls[q].iter().any(|c| c.step == step && is_mq(c)) {
+            continue;
+        }
+        // What one invocation gets: that of the statement, or that of the parentheses the item is in.
+        let is_call = t.has_child("callStatement") || t.has_child("invokeStatement");
+        let all: Vec<(usize, &Use, Option<Rc<Tree>>)> = all.into_iter().map(|(owner, u)| (owner, u, parentheses(&u.node))).filter(|(_, _, by)| is_call || by.is_some()).collect();
+        let is_one = |a: &Option<Rc<Tree>>, b: &Option<Rc<Tree>>| match (a, b) {
+            (Some(a), Some(b)) => Rc::ptr_eq(a, b),
+            (None, None) => true,
+            _ => false,
+        };
+        let shares = |(k, (owner, u, by)): (usize, &(usize, &Use, Option<Rc<Tree>>))| {
+            all[k + 1..].iter().any(|(other, v, of)| {
+                is_one(by, of) && !Rc::ptr_eq(&u.node, &v.node) && !(owner == other && are_apart(&model.programs[*owner], u, v)) && addresses.may_share(model, (*owner, u.item), (*other, v.item))
+            })
+        };
+        // The data of an object which a method of it gets as a parameter and also uses by its name.
+        let is_used = |(owner, u, by): &(usize, &Use, Option<Rc<Tree>>)| {
+            let owner = *owner;
+            let root = storage_root(&model.programs[owner], u.item);
+            let name = by.as_ref().map_or_else(|| message(t), member_before);
+            let gets = |m: usize| is_method_of(model, m, owner) && name.as_ref().is_none_or(|name| cobaltite_semantics::is_member_called(&model.programs[m], name));
+            let uses = |x: &Use| x.step.is_some() && x.access != Access::Length && storage_root(&model.programs[owner], x.item) == root && gets(x.program);
+            (by.is_some() || t.has_child("invokeStatement")) && model.programs[owner].is_object && shared.has(owner, root) && model.programs[owner].uses.iter().any(uses)
+        };
+        if all.iter().enumerate().any(shares) || all.iter().any(is_used) {
+            out.insert(Rc::as_ptr(t), vec!["alias"]);
+        }
+    }
+    out
+}
+
+/// [MF] The parentheses after a method which a name is in, `OB::M(A)`, if it is not in a subscript there.
+fn parentheses(name: &Rc<Tree>) -> Option<Rc<Tree>> {
+    let mut at = name.parent()?;
+    while !at.is_node_named("statement") {
+        if at.is_node_named("managedArguments") {
+            return Some(at);
+        }
+        at = at.parent()?;
+    }
+    None
+}
+
+/// The name before the parentheses of [`parentheses`], if it is that of a member.
+fn member_before(parentheses: &Rc<Tree>) -> Option<String> {
+    let member = parentheses.parent().filter(|p| p.is_node_named("memberAccess"))?.child_named("memberName")?;
+    Some(member.all_text().trim().trim_matches(['"', '\'']).to_string())
+}
+
+/// Whether two uses in one program are of parts of one record which have no byte in common, as literals say: the elements
+/// `T(1)` and `T(2)`, the parts `A(1:4)` and `A(5:4)`.
+fn are_apart(p: &Program, a: &Use, b: &Use) -> bool {
+    match (part(p, a), part(p, b)) {
+        (Some(x), Some(y)) => storage_root(p, a.item) == storage_root(p, b.item) && (x.1 <= y.0 || y.1 <= x.0),
+        _ => false,
+    }
+}
+
+/// The first byte of what a use names and the one after its last, in its record, if literals say which: with a subscript for
+/// each OCCURS, and with the part by a reference modifier.
+fn part(p: &Program, u: &Use) -> Option<(u64, u64)> {
+    let number = |n: &Rc<Tree>| n.all_text().trim().parse::<u64>().ok().filter(|&k| k > 0);
+    let mut name = u.node.clone();
+    while !name.is_node_named("identifier_format2") {
+        name = name.parent().filter(|n| !n.is_node_named("statement") && !n.is_node_named("managedExpression"))?;
+    }
+    let own = p.items[u.item].layout.filter(|l| !l.moves && l.bits.is_none())?;
+    let mut tables: Vec<usize> = std::iter::successors(Some(u.item), |&i| p.items[i].parent).filter(|&i| p.items[i].occurs.is_some()).collect();
+    tables.reverse();
+    let subscripts: Vec<u64> = name.child_named("qualifiedDataName")?.children_named("subscript").iter().map(number).collect::<Option<_>>()?;
+    if subscripts.len() != tables.len() {
+        return None;
+    }
+    let mut from = own.offset;
+    for (&table, &k) in tables.iter().zip(&subscripts) {
+        let entry = p.items[table].layout?;
+        // Without a check of its range a subscript past the table names something after it.
+        if k > entry.occurrences {
+            return None;
+        }
+        from = (k - 1).checked_mul(entry.size)?.checked_add(from)?;
+    }
+    let to = from.checked_add(own.size)?;
+    let Some(modifier) = name.child_named("referenceModifier") else { return Some((from, to)) };
+    // Only there a character is a byte.
+    let item = &p.items[u.item];
+    if item.usage != Usage::Display || !item.picture.as_ref().is_none_or(|x| matches!(x.category, Category::Alphabetic | Category::Alphanumeric)) {
+        return None;
+    }
+    let numbers = modifier.children_named("arithmeticExpression");
+    let first = from.checked_add(number(numbers.first()?)? - 1)?;
+    match numbers.get(1) {
+        Some(length) => Some((first, first.checked_add(number(length)?)?)),
+        None => Some((first, to)).filter(|_| first < to),
+    }
+}
+
+/// Whether a program is a method of a class or an object, or in one.
+fn is_method_of(model: &Model, method: usize, object: usize) -> bool {
+    std::iter::successors(model.programs[method].parent, |&up| model.programs[up].parent).any(|up| up == object)
+}
+
+/// The name of the method which an INVOKE has, if it is a literal.
+fn message(t: &Rc<Tree>) -> Option<String> {
+    let invoke = t.child_named("invokeStatement")?;
+    let children = invoke.children();
+    let mut before = children.iter().take_while(|c| !c.token().is_some_and(|w| w.text().eq_ignore_ascii_case("USING")));
+    let literal = before.find(|c| c.is_node_named("literal"))?;
+    Some(literal.all_text().trim().trim_matches(['"', '\'']).to_string())
+}
+
 /// The programs which some CALLs go to, and those which these call.
-fn reached<'a>(calls: &'a [Vec<Local>], from: impl Iterator<Item = &'a Local>) -> BTreeSet<usize> {
+pub(crate) fn reached<'a>(calls: &'a [Vec<Local>], from: impl Iterator<Item = &'a Local>) -> BTreeSet<usize> {
     let mut out: BTreeSet<usize> = BTreeSet::new();
     let mut todo: Vec<usize> = from.flat_map(|c| c.to.iter().map(|t| t.0)).collect();
     while let Some(q) = todo.pop() {
@@ -115,6 +249,42 @@ fn reached<'a>(calls: &'a [Vec<Local>], from: impl Iterator<Item = &'a Local>) -
 pub(crate) fn is_external(p: &Program, record: usize) -> bool {
     let of_file = |f: usize| p.files[f].description.as_ref().is_some_and(|d| external_name(d, &p.files[f].name).is_some());
     p.items[record].external || p.items[record].file.is_some_and(of_file)
+}
+
+/// Whether methods which are not of this class can use a record of a class or an object: it is a property or not private, or it is
+/// inherited data (DATA IS PROTECTED, WITH DATA: HRLHLHOOXT02), of which each class of the file has a description of its own.
+pub(crate) fn is_open(p: &Program, record: usize) -> bool {
+    let is_open = |i: usize| {
+        let node = &p.items[i].node;
+        if keywords(node).iter().any(|w| matches!(w.as_str(), "PROPERTY" | "PUBLIC" | "PROTECTED" | "INTERNAL")) {
+            return true;
+        }
+        let Some(class) = node.ancestor("classDefinition").filter(|_| node.ancestor("objectStorageSection").is_some()) else { return false };
+        let words = crate::sql::below(&class, "classIdParagraph").map(|h| keywords(&h)).unwrap_or_default();
+        let data: Vec<usize> = (0..words.len()).filter(|&i| words[i] == "DATA").collect();
+        let is_shared = |&i: &usize| words[i + 1..].iter().find(|w| *w != "IS").is_some_and(|w| w == "PROTECTED" || w == "RESTRICTED");
+        let gets = data.iter().any(|&i| i > 0 && words[i - 1] == "WITH");
+        data.iter().any(is_shared) || gets && !is_within(node, &class)
+    };
+    let root = storage_root(p, record);
+    p.is_object && (0..p.items.len()).filter(|&i| p.items[i].parent.is_none() && storage_root(p, i) == root).any(is_open)
+}
+
+/// The words of an entry or a heading which are not in names, as PUBLIC-N, in upper case.
+pub(crate) fn keywords(node: &Rc<Tree>) -> Vec<String> {
+    let of = |c: &Rc<Tree>| match c.token() {
+        Some(t) => vec![t.text().trim().to_uppercase()],
+        None if c.is_node_named("cobolWord") => Vec::new(),
+        None => keywords(c),
+    };
+    node.children().iter().flat_map(of).filter(|w| !w.is_empty()).collect()
+}
+
+/// Whether an entry is written in a class. One which WITH DATA copied into it has the place in the source it is from.
+fn is_within(entry: &Tree, class: &Tree) -> bool {
+    let (Some(at), Some(start), Some(end)) = (entry.start_position(), class.start_position(), class.end_position()) else { return false };
+    let line = (at.linenumber, at.position_in_line);
+    at.resource_name() == start.resource_name() && (start.linenumber, start.position_in_line) <= line && line <= (end.linenumber, end.position_in_line)
 }
 
 type Bits = Vec<u64>;
@@ -147,6 +317,8 @@ struct Body {
     after: Vec<Vec<usize>>,
     writes: Vec<Vec<usize>>,
     calls: Vec<Vec<Called>>,
+    /// Where the methods of the file can be invoked, by what is not known.
+    invokes: Vec<bool>,
     leaves: Vec<usize>,
 }
 
@@ -157,6 +329,8 @@ struct Solver<'a> {
     effects: Vec<Effect>,
     /// The program and the first nodes of each entry.
     entries: Vec<(usize, &'a [usize])>,
+    /// The writes of the data of objects which are there when a method starts.
+    of_objects: Bits,
     words: usize,
 }
 
@@ -183,6 +357,9 @@ impl Solver<'_> {
                 }
             }
             bits = back;
+        }
+        if new && body.invokes[node] {
+            add(&mut bits, &self.of_objects);
         }
         if new {
             body.writes[node].iter().for_each(|&d| set(&mut bits, d));
@@ -319,6 +496,7 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
             after: vec![Vec::new(); n],
             writes: vec![Vec::new(); n],
             calls: (0..n).map(|_| Vec::new()).collect(),
+            invokes: vec![false; n],
             leaves: cfg.leaves.iter().filter_map(|x| index[q].get(x).copied()).collect(),
         };
         for (a, b) in &cfg.edges {
@@ -334,6 +512,11 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
                 body.calls[x].push(Called { to, only_these });
             }
         }
+        for &step in again.leaving(q) {
+            if let Some(&x) = index[q].get(&crate::control::Node::Statement(step)) {
+                body.invokes[x] = true;
+            }
+        }
         bodies.push(body);
     }
     for (d, (q, def)) in defs.iter().enumerate() {
@@ -342,19 +525,22 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
     let none = vec![0; words];
     let effects = vec![Effect { leaves: none.clone(), keeps: none.clone() }; entries.len()];
     let entries: Vec<(usize, &[usize])> = entries.iter().map(|(q, nodes)| (*q, &nodes[..])).collect();
-    let mut solver = Solver { bodies, ends, effects, entries, words };
+    let mut solver = Solver { bodies, ends, effects, entries, of_objects: none.clone(), words };
     // Programs can call each other in a round: from nothing up to what does not change any more. Both parts only grow.
-    let mut changed = true;
-    while changed {
-        changed = false;
-        for e in 0..solver.entries.len() {
-            let effect = solver.effect(e);
-            if effect != solver.effects[e] {
-                solver.effects[e] = effect;
-                changed = true;
+    let settle = |solver: &mut Solver| {
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for e in 0..solver.entries.len() {
+                let effect = solver.effect(e);
+                if effect != solver.effects[e] {
+                    solver.effects[e] = effect;
+                    changed = true;
+                }
             }
         }
-    }
+    };
+    settle(&mut solver);
     // What an INITIAL program has of its own, GLOBAL or not, is new in every call.
     let is_new = |q: usize, d: usize| {
         let inside = |owner: usize| std::iter::successors(Some(owner), |&o| model.programs[o].parent).any(|o| o == q);
@@ -370,7 +556,7 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
     let not_new = |q: usize, bits: &Bits| -> Bits { bits.iter().zip(&stays[q]).map(|(b, s)| b & s).collect() };
     // What is there before each node, and what each program leaves at its end, if `at_entry` is there when each entry is
     // called. `new`: with what is written on the way.
-    let spread = |mut at_entry: Vec<Bits>, new: bool| -> (Vec<Vec<Bits>>, Vec<Bits>) {
+    let spread = |solver: &Solver, mut at_entry: Vec<Bits>, new: bool| -> (Vec<Vec<Bits>>, Vec<Bits>) {
         let mut before: Vec<Vec<Bits>> = vec![Vec::new(); cfgs.len()];
         let mut at_end: Vec<Bits> = vec![none.clone(); cfgs.len()];
         let mut todo: BTreeSet<usize> = (0..cfgs.len()).collect();
@@ -401,13 +587,33 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
         }
         (before, at_end)
     };
-    let (before, at_end) = spread(vec![none.clone(); solver.entries.len()], true);
+    // The writes of the data of objects, and the methods which can use some.
+    let mut all_of_objects = none.clone();
+    let is_of_object = |def: &Def| matches!(storage(def.owner, def.item), Storage::Global(owner, _) if model.programs[*owner].is_object);
+    defs.iter().enumerate().filter(|(_, (_, def))| is_of_object(def)).for_each(|(d, _)| set(&mut all_of_objects, d));
+    let is_method = |q: usize| std::iter::successors(model.programs[q].parent, |&up| model.programs[up].parent).any(|up| model.programs[up].is_object);
+    let (before, at_end) = loop {
+        let start = solver.entries.iter().map(|&(q, _)| if is_method(q) { solver.of_objects.clone() } else { none.clone() }).collect();
+        let (before, at_end) = spread(&solver, start, true);
+        let mut there = solver.of_objects.clone();
+        at_end.iter().for_each(|bits| add(&mut there, bits));
+        for (body, at) in solver.bodies.iter().zip(&before) {
+            at.iter().zip(&body.invokes).filter(|(_, invokes)| **invokes).for_each(|(bits, _)| add(&mut there, bits));
+        }
+        there.iter_mut().zip(&all_of_objects).for_each(|(b, of)| *b &= of);
+        if there == solver.of_objects {
+            break (before, at_end);
+        }
+        // More can be there after what a program does as well.
+        solver.of_objects = there;
+        settle(&mut solver);
+    };
     for (q, end) in at_end.iter().enumerate() {
         if model.programs[q].parent.is_some() || !again.may_be_called(q) || *end == none {
             continue;
         }
         let start = solver.entries.iter().map(|(of, _)| if *of == q { end.clone() } else { none.clone() }).collect();
-        let (then, _) = spread(start, false);
+        let (then, _) = spread(&solver, start, false);
         let is_read = |&(of, node, owner, item): &(usize, usize, usize, usize)| {
             let there = |d: usize| then[of][node][d / 64] & (1 << (d % 64)) != 0;
             of_storage.get(storage(owner, item)).into_iter().flatten().any(|&d| there(d))

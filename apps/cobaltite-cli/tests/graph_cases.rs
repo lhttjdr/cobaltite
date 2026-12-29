@@ -300,6 +300,23 @@ fn overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a() {
     assert_eq!(found, ["R1B>R1", "R2>R1", "R3B>R3"].map(String::from).into());
 }
 
+/// The organization of a file is told as its clause has it, BINARY SEQUENTIAL too (HRLHLHDRMF01U904, HRLHLHPDF206IMG).
+#[test]
+fn organization_of_a_file_hrlhlhdrmf01u904() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-organization-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT F1 ASSIGN \"F1\" ORGANIZATION IS BINARY SEQUENTIAL. SELECT F2 ASSIGN \"F2\" RECORD SEQUENTIAL.\nSELECT F3 ASSIGN \"F3\".\n\
+        DATA DIVISION.\nFILE SECTION.\nFD F1.\n01 R1 PIC X.\nFD F2.\n01 R2 PIC X.\nFD F3.\n01 R3 PIC X.\nPROCEDURE DIVISION.\nSTOP RUN.\n";
+    std::fs::write(root.join("src/ma.cbl"), main).unwrap();
+    let graph = graph_of(&root, "organization");
+    let _ = std::fs::remove_dir_all(&root);
+    let of = |file: &str| graph.iter().find(|v| v["id"] == format!("fd:MA/{file}")).map(|v| v["properties"]["organization"].clone());
+    assert_eq!(["F1", "F2", "F3"].map(of), ["binary-sequential", "record-sequential", "sequential"].map(|o| Some(o.into())));
+}
+
 /// `READS` and `WRITES` go to the file of the program which describes it GLOBAL (HRLHLHPDF40A). OPEN, START, UNLOCK and CLOSE move no
 /// record.
 #[test]
@@ -352,6 +369,41 @@ fn use_procedures_of_sort_and_merge_hrlhlhpdfc04() {
     assert_eq!([from("INPUT", sort), from("OUTPUT", sort), from("F3", sort), from("F1", sort)], [0, 1, 1, 0]);
 }
 
+/// NOBOUND and NOBOUNDOPT: a subscript which is not a literal can lead to another item of the record (HRCDRHCDIR1H, HRCDRHCDIR1I). The
+/// statement has `unknown`, and `check` does not say that an item of that record is never used; it does for another record, and with BOUND.
+#[test]
+fn subscripts_outside_their_table_hrcdrhcdir1i() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-subscripts-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let source = |set: &str| {
+        format!(
+            "{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n 05 E PIC 9 OCCURS 3.\n 05 Z PIC 9.\n01 Q PIC 9.\n\
+             01 I PIC 9 VALUE 4.\nPROCEDURE DIVISION.\nMOVE 1 TO E(I).\nMOVE 2 TO E(I + 1).\nMOVE 3 TO E OF G (I * 1).\nMOVE 4 TO E(2).\nMOVE 5 TO Q.\n\
+             DISPLAY Z.\nSTOP RUN.\n"
+        )
+    };
+    let told = |set: &str| {
+        std::fs::write(root.join("src/ma.cbl"), source(set)).unwrap();
+        let graph = graph_of(&root, "subscripts");
+        let marked: BTreeSet<String> = graph
+            .iter()
+            .filter(|v| v["labels"][0] == "Statement" && v["properties"]["unknown"] == serde_json::json!(["subscript"]))
+            .map(|v| v["properties"]["text"].as_str().unwrap().to_string())
+            .collect();
+        let checked = std::process::Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["check", "--format", "FREE", "--dialect", "MF"]).arg(root.join("src/ma.cbl")).output().unwrap();
+        let text = String::from_utf8_lossy(&checked.stdout).to_string() + &String::from_utf8_lossy(&checked.stderr);
+        (marked, ["E is given a value, but it is never used", "Q is given a value, but it is never used"].map(|t| text.contains(t)))
+    };
+    let all: BTreeSet<String> = ["MOVE 1 TO E(I)", "MOVE 2 TO E(I + 1)", "MOVE 3 TO E OF G (I * 1)"].map(String::from).into();
+    assert_eq!(told("$SET NOBOUND NOBOUNDOPT\n"), (all, [false, true]));
+    for set in ["", "$SET NOBOUND\n"] {
+        assert_eq!(told(set), (BTreeSet::new(), [true, true]), "{set}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 /// `CALL`: BY REFERENCE is passed both ways, BY CONTENT and BY VALUE one way (HRLHLHPDF804); OMITTED and a literal have a place
 /// but no edge, and an argument beyond the parameters has none. ENTRY has parameters of its own (HRLHLHPDF902).
 #[test]
@@ -389,4 +441,68 @@ fn passes_of_arguments_hrlhlhpdf804() {
         expected.insert(format!("{n} {to}>{from} {order} back reference"));
     }
     assert_eq!(found, expected);
+}
+
+/// The program which a CALL names by a literal with a prefix, itself or in an item or a constant: `Z"..."` has a null at its end
+/// and `X"..."` the characters in hexadecimal (HRLHLHCLANU014F001), `C"..."` escape sequences (8kfo6_Dgq24rHRNIhKKfRg of 12.0); the
+/// name is without the spaces and nulls around it, as `run` takes it (HRLHLHPDF804). ENTRY has such a name too (HRLHLHPDF902). What
+/// is not known is told, and `X"91"` stays a routine of the library.
+#[test]
+fn names_in_literals_with_a_prefix_hrlhlhpdf804_hrlhlhclanu014f001() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-prefixes-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"MF:VC-12.0\"\n").unwrap();
+    let sub = |name: &str| Some(format!("program:{name}"));
+    let routine = |name: &str| Some(format!("routine:{name}"));
+    // The statement, and where it goes: None where that is not known.
+    let calls = [
+        (r#"CALL c"SUB""#, sub("SUB")),
+        (r#"CALL C'Sub'"#, sub("SUB")),
+        (r#"CALL z"SUB""#, sub("SUB")),
+        (r#"CALL X"535542""#, sub("SUB")),
+        (r#"CALL x"53554200""#, sub("SUB")),
+        (r#"CALL c"SUB\0""#, sub("SUB")),
+        (r#"CALL c"""#, None),
+        (r#"CALL X"E2E4C2""#, None),
+        ("CALL OF-VALUE", sub("SUB")),
+        ("CALL OF-MOVE", sub("SUB")),
+        ("CALL OF-CONSTANT", sub("SUB")),
+        (r#"CALL "E1""#, sub("EN")),
+        (r#"CALL "E2""#, sub("EN")),
+        (r#"CALL X"91""#, routine("X\"91\"")),
+        (r#"CALL z"CBL_TOUPPER""#, routine("CBL_TOUPPER")),
+    ];
+    let head = |id: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. {id}.\n");
+    let data = "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 OF-VALUE PIC X(8) VALUE z\"SUB\".\n01 OF-MOVE PIC X(8).\n78 OF-CONSTANT VALUE c\"SUB\".\n";
+    let statements: String = calls.iter().map(|(c, _)| format!("{c}.\n")).collect();
+    // Another name than SUB: the last character is a new line.
+    let main = format!("{}{data}PROCEDURE DIVISION.\n{statements}CALL c\"SUB\\n\".\nMOVE X\"535542\" TO OF-MOVE.\nSTOP RUN.\n", head("MA"));
+    std::fs::write(root.join("src/ma.cbl"), main).unwrap();
+    std::fs::write(root.join("src/sub.cbl"), format!("{}PROCEDURE DIVISION.\nGOBACK.\n", head("SUB"))).unwrap();
+    std::fs::write(root.join("src/en.cbl"), format!("{}PROCEDURE DIVISION.\nGOBACK.\nENTRY c\"E1\".\nGOBACK.\nENTRY X\"4532\".\nGOBACK.\n", head("EN"))).unwrap();
+    // The digits are characters of EBCDIC there, those of the other literals are changed to it.
+    let ebcdic = format!("$SET CHARSET\"EBCDIC\"\n{}PROCEDURE DIVISION.\nCALL X\"535542\".\nCALL z\"SUB\".\nCALL c\"SUB\".\nSTOP RUN.\n", head("EB"));
+    std::fs::write(root.join("src/eb.cbl"), ebcdic).unwrap();
+    let graph = graph_of(&root, "prefixes");
+    let _ = std::fs::remove_dir_all(&root);
+    let to = |id: &str| -> Vec<String> {
+        let edges = graph.iter().filter(|v| v["label"] == "CALLS" && v["start"]["id"] == id);
+        edges.map(|v| v["end"]["id"].as_str().unwrap().to_string()).collect()
+    };
+    let is_unknown = |id: &str| {
+        let node = graph.iter().find(|v| v["type"] == "node" && v["id"] == id).unwrap_or_else(|| panic!("{id}"));
+        node["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "call-target"))
+    };
+    let check = |id: &str, what: &str, expected: Option<String>| {
+        assert_eq!((to(id), is_unknown(id)), (expected.clone().into_iter().collect(), expected.is_none()), "{what}");
+    };
+    for (n, (call, expected)) in calls.into_iter().enumerate() {
+        check(&format!("statement:MA//#{}", n + 1), call, expected);
+    }
+    let other = to(&format!("statement:MA//#{}", 16));
+    assert!(!other.contains(&"program:SUB".to_string()), "{other:?}");
+    for (n, expected) in [(1, None), (2, sub("SUB")), (3, sub("SUB"))] {
+        check(&format!("statement:EB//#{n}"), "CHARSET\"EBCDIC\"", expected);
+    }
 }

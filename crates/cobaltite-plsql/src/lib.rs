@@ -31,7 +31,7 @@ pub mod zones;
 
 pub use charset::{DatabaseCharset, Encode};
 pub use number::Number;
-pub use run::{create, drop_object, run, run_block, BlockBind, Options, OUT_CHAR, Session, TableKind, USERENV};
+pub use run::{create, drop_object, run, run_block, BlockBind, Options, OUT_CHAR, Session, TableKind, UNDEFINED_INTO, USERENV};
 // Shared with the grammars and the database, which do not depend on the interpreter.
 pub use cobaltite_plsql_base::{reserved, Answered, Bind, BindKind, Failed, LobType};
 

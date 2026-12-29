@@ -23,6 +23,12 @@ pub struct Session {
     random: RefCell<Random>,
     /// A call since the last block took the length of an argument for a parameter OUT CHAR (`Options::out_char`); the caller sets it back.
     pub out_char_taken: bool,
+    /// A variable of INTO became undefined in a block of the session (`Value::Undefined`), so that reading looks for it.
+    pub(super) undefined_left: bool,
+    /// A block since the last look at this read such a variable (`Options::undefined_into` is `None`); the caller sets it back.
+    pub undefined_taken: bool,
+    /// The bind variables of the last block, from 0, which are undefined at its end; the caller takes them.
+    pub undefined_binds: Vec<usize>,
 }
 
 /// The buffer of DBMS_OUTPUT.
