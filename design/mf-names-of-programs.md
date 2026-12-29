@@ -25,7 +25,7 @@ Whether `CALL`, `CANCEL`, `SET … TO ENTRY` and `ADDRESS OF PROGRAM` find a pro
 | Names without `CASE` | external symbols are converted to capitals | HRCDRHCDIR1R (VC 11.0 ja) |
 | `PROGRAM-ID. pp AS "sub" IS PROTOTYPE.` | the literal is the name for the system | HRLHLHPDFX02 (VC 11.0 ja) |
 
-Two things are not settled, and both are the point UCA079:
+Two things are not settled, and both are the point UCA082:
 
 - **The name of a separate program without quotation marks, with a small letter, with `CASE`**: `sub` by the first two lines, `SUB` by the third. The same holds for a prototype. No page names both `CASE` and such a name and gives the result (`docs/evidence/micro-focus.md`).
 - **The name in a `SET … TO ENTRY` with `NOCASE` and `FOLD-CALL-NAME"LOWER"`**, with a program `sub`. The directive does not affect the name, and no page tells what `NOCASE` does beside it. There are two readings:
@@ -211,7 +211,7 @@ If no program of the run is open, no `CALL` has a mark and no program has `lower
 - For `Doubt::NameOfSet` the translation writes the end of the run with the text at the statement, and asks the settled reading before it if only one half differs.
 - For an item, the names with a doubt are known while translating: the first and second names of the open programs. A `switch` over these stands before the one over all names. In that one an open program has two labels, and a contained program the one in capitals; a separate program which has the same label as a contained one gets `/` before it, as for the names of IBM.
 - With `lower-case` and `lower-case-but-set` the item is folded with `Cobol.lowerCase` (CALLS-1327). The line `call_names_cut` of `three_ways/differences.tsv` goes if this was its only cause.
-- Java takes only the default level of UCA079. A level which accepts it is refused while translating, before anything is written, as for UCA066.
+- Java takes only the default level of UCA082. A level which accepts it is refused while translating, before anything is written, as for UCA066.
 
 ### 8. What asks before the run
 
@@ -229,7 +229,7 @@ If no program of the run is open, no `CALL` has a mark and no program has `lower
 
 ## check, lint and graph
 
-- `check --json --for run,compile` warns of each `CALL`, `CANCEL` and `SET … TO ENTRY` with a literal which can end the run with UCA079. Category `not-executable`, new ID `run.program.letters` (`ids::RUN_NAME_LETTERS`), without `refused_by`, at the place of the statement. The text is that of the point, with `, so a run which gets to this statement can end there` behind it. It warns:
+- `check --json --for run,compile` warns of each `CALL`, `CANCEL` and `SET … TO ENTRY` with a literal which can end the run with UCA082. Category `not-executable`, new ID `run.program.letters` (`ids::RUN_NAME_LETTERS`), without `refused_by`, at the place of the statement. The text is that of the point, with `, so a run which gets to this statement can end there` behind it. It warns:
   - if the halves find two different things;
   - if only one finds something, for a `CALL` with `goes_on`, a `SET … TO ENTRY` and a `CANCEL`, but not for a `CANCEL` of a program which no `CALL` and no pointer names and which is not the first one;
   - for a `CALL` with the mark of a prototype, if its program is found by both halves;
@@ -240,7 +240,7 @@ If no program of the run is open, no `CALL` has a mark and no program has `lower
 
 ## Refusals
 
-### UCA079
+### UCA082
 
 | Field | Value |
 | --- | --- |
@@ -291,31 +291,31 @@ In `NameOfSet` `sub` is the stored name of the first program or entry point whic
 
 | Source, with `CASE` | Before | Now | What to do |
 | --- | --- | --- | --- |
-| `PROGRAM-ID. sub.` and `CALL "sub"` with `ON EXCEPTION`, `SET … TO ENTRY "sub"`, or `CANCEL "sub"` of a program that was entered, such as the first one, and no `CALL` without a phrase before (CALLS-1280, 1290, 1317) | ran | stops with UCA079 | quotation marks |
-| the same with `"SUB"` (CALLS-1289, 1291, 1293) | not found: phrase executed, `CANCEL` without effect | stops with UCA079 | quotation marks |
+| `PROGRAM-ID. sub.` and `CALL "sub"` with `ON EXCEPTION`, `SET … TO ENTRY "sub"`, or `CANCEL "sub"` of a program that was entered, such as the first one, and no `CALL` without a phrase before (CALLS-1280, 1290, 1317) | ran | stops with UCA082 | quotation marks |
+| the same with `"SUB"` (CALLS-1289, 1291, 1293) | not found: phrase executed, `CANCEL` without effect | stops with UCA082 | quotation marks |
 | `PROGRAM-ID. sub.` and `CALL "SUB"` without a phrase (CALLS-1282, 1292, 1303) | no program | the program is called | nothing |
-| `PROGRAM-ID. sub.` beside `"SUB"` or `SUB`, and `CALL "SUB"` first (CALLS-1294, 1296) | `SUB` was called | stops with UCA079 | quotation marks |
-| `PROGRAM-ID. sub.` and `Sub.`, and `CANCEL "SUB"` first (CALLS-1338) | no effect | stops with UCA079 | quotation marks |
-| `PROGRAM-ID. cbl_or.`, the name of a library routine in small letters, and `CALL "cbl_or"` or `CALL "CBL_OR"` first (CALLS-1299, 1300) | the program, or the routine | stops with UCA079 | another name, or quotation marks |
-| `PROGRAM-ID. sub.`, and a description of the input which answers `SUB` (CALLS-1301) | the description answered | stops with UCA079 | quotation marks |
-| a call prototype `f` without quotation marks from which the `CALL` takes something, and a program `"f"` or `"F"` (CALLS-1342, 1344) | the prototype counted | stops with UCA079 | quotation marks in the prototype |
+| `PROGRAM-ID. sub.` beside `"SUB"` or `SUB`, and `CALL "SUB"` first (CALLS-1294, 1296) | `SUB` was called | stops with UCA082 | quotation marks |
+| `PROGRAM-ID. sub.` and `Sub.`, and `CANCEL "SUB"` first (CALLS-1338) | no effect | stops with UCA082 | quotation marks |
+| `PROGRAM-ID. cbl_or.`, the name of a library routine in small letters, and `CALL "cbl_or"` or `CALL "CBL_OR"` first (CALLS-1299, 1300) | the program, or the routine | stops with UCA082 | another name, or quotation marks |
+| `PROGRAM-ID. sub.`, and a description of the input which answers `SUB` (CALLS-1301) | the description answered | stops with UCA082 | quotation marks |
+| a call prototype `f` without quotation marks from which the `CALL` takes something, and a program `"f"` or `"F"` (CALLS-1342, 1344) | the prototype counted | stops with UCA082 | quotation marks in the prototype |
 | a call prototype `"f"` and `CALL "F"` (CALLS-1339, 1346, 1347) | the prototype counted | it does not count | the same letters in both |
 | `CALL pp` of a program prototype with small letters, without a phrase (CALLS-1348 to 1350) | no program | the program is called | nothing |
-| `CALL pp` with `ON EXCEPTION`, whose name for the system is found by one reading only, as `pp AS "SUB"` with `PROGRAM-ID. sub.` (CALLS-1351) | the phrase was executed | stops with UCA079 | quotation marks in the `PROGRAM-ID` of the program |
+| `CALL pp` with `ON EXCEPTION`, whose name for the system is found by one reading only, as `pp AS "SUB"` with `PROGRAM-ID. sub.` (CALLS-1351) | the phrase was executed | stops with UCA082 | quotation marks in the `PROGRAM-ID` of the program |
 | a contained program, named in other letters (CALLS-1318 to 1320, 1322) | not found, or a separate program | it is called | another name for the separate one |
 | two contained programs `in1` and `IN1` (CALLS-1321) | each was called | stops: several programs | another name |
 | a caller with `CASE` and an `ENTRY` in a file with `NOCASE` (CALLS-1328) | found by the letters of the file with the `ENTRY` | found by those of the caller | the same directive in both files |
 | `CASE` with `FOLD-CALL-NAME`, `DIALECT"ENTCOBOL"` (CALLS-1323 to 1326) | refused, UDI005 | runs | nothing |
-| `TRUNCCALLNAME` and a name with small letters which is cut (CALLS-1330, 1331) | not found, or called | refused as without `CASE`; or stops with UCA079 | another name, or quotation marks |
+| `TRUNCCALLNAME` and a name with small letters which is cut (CALLS-1330, 1331) | not found, or called | refused as without `CASE`; or stops with UCA082 | another name, or quotation marks |
 
 A source with `NOCASE`, the default, changes in four cases:
 
 | Source, with `NOCASE` | Before | Now | What to do |
 | --- | --- | --- | --- |
 | it calls a program `PROGRAM-ID. sub.` of a file with `CASE`, without a phrase (CALLS-1304) | no program | the program is called | nothing |
-| the same with `ON EXCEPTION` (CALLS-1305) | the phrase was executed | stops with UCA079 | quotation marks and capitals: `PROGRAM-ID. "SUB".` |
+| the same with `ON EXCEPTION` (CALLS-1305) | the phrase was executed | stops with UCA082 | quotation marks and capitals: `PROGRAM-ID. "SUB".` |
 | it calls an `ENTRY "e"` of a file with `CASE` (CALLS-1329) | found | not found | the same directive in both files |
-| `FOLD-CALL-NAME"LOWER"`: `SET … TO ENTRY` with a capital letter in the name, as `"SUB"` of a program `sub` (CALLS-1335, 1353, 1354) | the program was found | stops with UCA079 | the name in small letters, `"sub"`, which runs as before (CALLS-1336) |
+| `FOLD-CALL-NAME"LOWER"`: `SET … TO ENTRY` with a capital letter in the name, as `"SUB"` of a program `sub` (CALLS-1335, 1353, 1354) | the program was found | stops with UCA082 | the name in small letters, `"sub"`, which runs as before (CALLS-1336) |
 
 In Java a name in an item with `FOLD-CALL-NAME"LOWER"` now finds its program (CALLS-1327).
 
@@ -331,11 +331,11 @@ For `docs/using/program-names.md`; a test in `apps/cobaltite-cli/tests/guide_pro
 
 Rows of the table, each for Micro Focus:
 
-> | `CASE`, `PROGRAM-ID. sub.` without quotation marks, and `CALL "sub"` or `CALL "SUB"` with `ON EXCEPTION`, `CANCEL` or `SET … TO ENTRY` of it | Micro Focus | the name was taken as it is written | refused at the statement, with `UCA079`, unless a `CALL` without `ON EXCEPTION` found the program before | [Put the name in quotation marks](#small-letters-with-case) |
+> | `CASE`, `PROGRAM-ID. sub.` without quotation marks, and `CALL "sub"` or `CALL "SUB"` with `ON EXCEPTION`, `CANCEL` or `SET … TO ENTRY` of it | Micro Focus | the name was taken as it is written | refused at the statement, with `UCA082`, unless a `CALL` without `ON EXCEPTION` found the program before | [Put the name in quotation marks](#small-letters-with-case) |
 >
-> | `CASE`, `PROGRAM-ID. sub.` without quotation marks beside another program `SUB`, a library routine or an answer in the description of the input with that name | Micro Focus | the name was taken as it is written | refused at the statement, with `UCA079` | [Put the name in quotation marks](#small-letters-with-case) |
+> | `CASE`, `PROGRAM-ID. sub.` without quotation marks beside another program `SUB`, a library routine or an answer in the description of the input with that name | Micro Focus | the name was taken as it is written | refused at the statement, with `UCA082` | [Put the name in quotation marks](#small-letters-with-case) |
 >
-> | A `CALL` with `ON EXCEPTION` in a file with `NOCASE`, of `PROGRAM-ID. sub.` in a file with `CASE` | Micro Focus | `ON EXCEPTION` was executed | refused at the statement, with `UCA079` | Write `PROGRAM-ID. "SUB".`, or set the same directive in both files |
+> | A `CALL` with `ON EXCEPTION` in a file with `NOCASE`, of `PROGRAM-ID. sub.` in a file with `CASE` | Micro Focus | `ON EXCEPTION` was executed | refused at the statement, with `UCA082` | Write `PROGRAM-ID. "SUB".`, or set the same directive in both files |
 >
 > | `CASE`, and a contained program named in other letters | Micro Focus | not found, or a separate program was called | the contained program is called (HRLHLHPDFX02) | Give the separate program another name |
 >
@@ -343,7 +343,7 @@ Rows of the table, each for Micro Focus:
 >
 > | `CASE` and `NOCASE` in different files, and a `CALL` of an `ENTRY` | Micro Focus | found by the letters of the file with the `ENTRY` | found by those of the file with the `CALL` | Set the same directive in both files |
 >
-> | `FOLD-CALL-NAME"LOWER"` without `CASE`, and a capital letter in the name of a `SET … TO ENTRY` | Micro Focus | the program was found | refused at the statement, with `UCA079`: the directive does not affect this name (HRCDRHCDIR3F) | Write the name in small letters |
+> | `FOLD-CALL-NAME"LOWER"` without `CASE`, and a capital letter in the name of a `SET … TO ENTRY` | Micro Focus | the program was found | refused at the statement, with `UCA082`: the directive does not affect this name (HRCDRHCDIR3F) | Write the name in small letters |
 >
 > | `CASE` with `FOLD-CALL-NAME` | Micro Focus | refused with `UDI005` | the names are folded (HRCDRHCDIR3F) | Nothing |
 
@@ -356,18 +356,18 @@ Section `small-letters-with-case`:
 > - Or set `NOCASE` for all files, if no two names differ only in their letters.
 > - A `CALL` without `ON EXCEPTION` which finds the program runs: if the program had the other name, the run would end there. All statements after it go by the same name, so a `CALL` in other letters finds no program.
 > - `cobaltite check --json --for run,compile` tells of these statements before the run, with the ID `run.program.letters`.
-> - To accept the name as it is written, set `UCA079` to `unguaranteed`. The translation to Java refuses that level.
+> - To accept the name as it is written, set `UCA082` to `unguaranteed`. The translation to Java refuses that level.
 
 The example is `second.cbl` of the probes, with its refusal, and `quoted.cbl` with its result.
 
-Also to change in three languages: `docs/dialects/compatibility/option-effects.md` (`CASE` and `FOLD-CALL-NAME`), the version table of `docs/dialects/compatibility/README.md`, `docs/using/json.md` (the new ID), `docs/unspecified-behaviour.md` (UCA079 in, UDI005 out). In English: `docs/unspecified-inventory.tsv` and the section on `CASE` in `docs/evidence/micro-focus.md`.
+Also to change in three languages: `docs/dialects/compatibility/option-effects.md` (`CASE` and `FOLD-CALL-NAME`), the version table of `docs/dialects/compatibility/README.md`, `docs/using/json.md` (the new ID), `docs/unspecified-behaviour.md` (UCA082 in, UDI005 out). In English: `docs/unspecified-inventory.tsv` and the section on `CASE` in `docs/evidence/micro-focus.md`.
 
 ## Order of the code
 
 Two commits, each complete with its tests, rows and guide lines:
 
-1. **The settled part**: the values of `run.program-names`, `CASE` with `FOLD-CALL-NAME`, contained programs in any letters, `By` with `pointed`, entry points by the rules of the caller, TRUNCCALLNAME without open programs, the folded item in Java. Also prototypes: `outside`, a quoted one by its letters and one without quotation marks by its word as written, as the program is in this commit. Rows CALLS-1318 to 1330, 1336, 1337, 1339 to 1341, 1343, 1346 to 1350. UCA079 is not there yet; with `lower-case` a `SET … TO ENTRY` finds the program in any letters, as before, until the second commit.
-2. **What is not settled**: the second name of programs and prototypes, `look` and `judge`, the state in the three ways, the mark of a prototype, UCA079, the warning of `check`. All other rows but CALLS-1334, which waits for the letters in graph and lint.
+1. **The settled part**: the values of `run.program-names`, `CASE` with `FOLD-CALL-NAME`, contained programs in any letters, `By` with `pointed`, entry points by the rules of the caller, TRUNCCALLNAME without open programs, the folded item in Java. Also prototypes: `outside`, a quoted one by its letters and one without quotation marks by its word as written, as the program is in this commit. Rows CALLS-1318 to 1330, 1336, 1337, 1339 to 1341, 1343, 1346 to 1350. UCA082 is not there yet; with `lower-case` a `SET … TO ENTRY` finds the program in any letters, as before, until the second commit.
+2. **What is not settled**: the second name of programs and prototypes, `look` and `judge`, the state in the three ways, the mark of a prototype, UCA082, the warning of `check`. All other rows but CALLS-1334, which waits for the letters in graph and lint.
 
 Texts and tests of today which change with them:
 
