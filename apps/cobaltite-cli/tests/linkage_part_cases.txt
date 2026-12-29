@@ -1,5 +1,6 @@
 === lkp-001 the program of the page as it is (HRLHLHEXAM04)
 --- status 0 dialect MF compiled yes java no
+--- not yet not supported in Java: records of the LINKAGE SECTION which are not parameters and get an address
 identification division.
 program-id. calling.
 working-storage section.

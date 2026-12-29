@@ -84,8 +84,8 @@ impl Statement {
             | "xmlGenerateStatement" | "xmlParseStatement" | "sortStatement" | "mergeStatement" | "receiveStatement" | "sendStatement" | "enableStatement"
             | "disableStatement" | "purgeStatement" | "generateStatement" | "initiateStatement" | "terminateStatement" | "execCICSStatement" | "execDLIStatement"
             | "execSQLStatement" => Statement::Others,
-            "alterStatement" | "cancelStatement" | "closeStatement" | "commitStatement" | "continueStatement" | "deleteStatement" | "enterStatement"
-            | "entryStatement" | "evaluateStatement" | "execTextDataStatement" | "exitStatement" | "freeStatement" | "gobackStatement" | "goToStatement"
+            "alterStatement" | "cancelStatement" | "closeStatement" | "commitStatement" | "continueStatement" | "deleteFileStatement" | "deleteStatement"
+            | "enterStatement" | "entryStatement" | "evaluateStatement" | "execTextDataStatement" | "exitStatement" | "freeStatement" | "gobackStatement" | "goToStatement"
             | "ifStatement" | "nextSentenceStatement" | "openStatement" | "readyTraceStatement" | "resetTraceStatement" | "rollbackStatement" | "startStatement"
             | "stopStatement" | "suppressStatement" | "unlockStatement" | "useStatement" => Statement::Single,
             _ => return None,
