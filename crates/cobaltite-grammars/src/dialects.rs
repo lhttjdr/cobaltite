@@ -2815,7 +2815,7 @@ fn alpha_lit_cont(text: &str, before: bool) -> bool {
 }
 
 /// The kinds of EXEC statements, by the names of their rules.
-const EXEC_STATEMENTS: &[&str] = &["execSQLStatement", "execCICSStatement", "execDLIStatement", "execHTMLStatement", "execTextDataStatement"];
+pub const EXEC_STATEMENTS: &[&str] = &["execSQLStatement", "execCICSStatement", "execDLIStatement", "execHTMLStatement", "execTextDataStatement"];
 
 /// Whether a directive which is on or off, by its name without hyphens, holds after directives
 /// with this text after `SET`, when it did or did not before. No DIALECT sets IGNOREEXEC.

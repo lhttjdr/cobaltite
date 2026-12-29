@@ -6,7 +6,7 @@ use std::rc::Rc;
 use cobaltite_core::data::Position;
 use cobaltite_core::trees::{is_left, Tree};
 use cobaltite_core::Tag;
-use cobaltite_grammars::dialects::Dialect;
+use cobaltite_grammars::dialects::{Dialect, EXEC_STATEMENTS};
 
 use super::{Problem, ProblemPlace};
 
@@ -15,9 +15,10 @@ fn words_of(node: &Tree) -> Vec<String> {
     node.program_text().split_whitespace().map(String::from).collect()
 }
 
-/// A COPY in text which the grammar skipped, as in `88 IS-ON COPY M.`: a word of its own, and what follows it. COPY is a reserved word.
+/// A COPY in text which the grammar skipped, as in `88 IS-ON COPY M.`: a word of its own, and what follows it. COPY is a reserved word,
+/// but not one of SQL, CICS or DL/I: in an EXEC block it can be a word of a statement which the grammar does not know.
 fn in_skipped_text(node: &Tree) -> Option<(String, Option<Position>)> {
-    let tokens = if node.is_node_named("unknown") { node.tokens_filtered(&|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT)) } else { return None };
+    let tokens = if node.is_node_named("unknown") && !EXEC_STATEMENTS.iter().any(|e| node.ancestor(e).is_some()) { node.tokens_filtered(&|t| t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT)) } else { return None };
     let is_space = |i: usize| tokens.get(i).is_some_and(|t| t.text().trim().is_empty());
     let at = (0..tokens.len()).find(|&i| tokens[i].text().eq_ignore_ascii_case("COPY") && (i == 0 || is_space(i - 1)) && is_space(i + 1))?;
     let text: String = tokens[at..].iter().map(|t| t.text()).collect();
