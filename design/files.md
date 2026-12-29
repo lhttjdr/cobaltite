@@ -27,7 +27,8 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
 - **Sequential files** are read and written as they go. Records of one length follow each other; records of different lengths have a header for the file and for each record.
 - **Line sequential files** have lines without the spaces at their end. For Micro Focus a character below x"20" has x"00" before it, and the platform of the rules decides how a line ends.
 - **Relative and indexed files** are in memory while open and written when closed. A relative file has, for each number, the length of the record and room for the longest one.
-- **An indexed file does not hold the description of its keys.** Its records are in the file as in a sequential one. `OPEN` sees that the keys of the program are others only where the records show it: two with the same value of a key without duplicates.
+- **The format of indexed files**, and the record of their keys, are in [indexed-file-format.md](indexed-file-format.md).
+- **An indexed file which a program of Micro Focus made begins with the description of its keys.** One of another dialect or of an older version has only its records, as a sequential one. There `OPEN` sees that the keys of the program are others only where the records show it: two with the same value of a key without duplicates.
 - **A file** is closed, open in a mode, or closed with lock. An open one has a position: before a record, at a record which was read, or none after a failed `READ` or `START`.
 
 ## Steps
@@ -48,7 +49,7 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
 - **`REWRITE` to another length** within `RECORD VARYING` is done for indexed and relative files: HRLHLHPDFB05 asks for the same length only for sequential ones, and X3.23-1985 IX, `REWRITE` general rule 12, for a length within the clause. HRLHLPDF613U908 has 45 "(all files)" for it.
 - **Records of several lengths in an indexed file** have a header for the file and for each record, the same bytes from `run`, compiled programs and Java. A file without that header whose records all have the longest length, as older versions of the Java runtime wrote them, gives 39, and a warning names [the page](../docs/using/java-files.md) with the remedy. In a relative file each slot has the length of its record (fhfile of Server Express 2.0, 14.3.4).
 - **`SAME RECORD AREA`**: what is read is in the records of all the files, whichever of them the program names (HRLHLHPDF20A).
-- **The keys of an indexed file at `OPEN`**: with `KEYCHECK`, the default, all have to be named and match, else 39 (HRCDRHCDIR3Z, Enterprise Developer). Older manuals differ: KEYCHECK of Object COBOL 4.1 to Server Express 2.0 (cyadir) only compares the number of keys, and `KEYCHECK=OFF` of the file handler in Server Express 2.0 (fhcnfg) still wants the keys which are named to match.
+- **The keys of an indexed file at `OPEN`**: with `KEYCHECK`, the default, all have to be named and match, else 39 (HRCDRHCDIR3Z, Enterprise Developer). The order of the alternate keys does not count. Older manuals differ: KEYCHECK of Object COBOL 4.1 to Server Express 2.0 (cyadir) only compares the number of keys, and `KEYCHECK=OFF` of the file handler in Server Express 2.0 (fhcnfg) still wants the keys which are named to match.
 - **A run-time error can be recoverable in one edition and fatal in another**, and only a recoverable one gives a status: 021 is fatal in Server Express (emrunt) and recoverable in Enterprise Developer 6.0 and later.
 - **`OPEN I-O` of a line sequential file is allowed**: `REWRITE-LS` is on by default (HRCDRHCDIR5Q, HRLHLHPDFA07).
 
@@ -63,7 +64,7 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
 
 Not yet, though the manual describes it; each is a row marked `defect`:
 
-- `OPEN` of an indexed file with another place, length or number of keys gives 00: the file does not hold them. So `READ` by such a key with `NOKEYCHECK` does not give 39. A file cannot tell that its keys are unknown.
+- `OPEN` of an indexed file without the record of its keys gives 00 with another place, length or number of keys, and `READ` by such a key with `NOKEYCHECK` does not give 39.
 - `OPEN I-O` of an indexed or relative file which may only be read gives 00, not an error.
 - `REWRITE` of a line by a shorter one ends the run, though it is successful (HRLHLHPDFB05); only what is left of the old line is not told.
 - A part record at the end of a file gives 04, not 9/018 (emrunt), and `OPEN` in a folder which is not there 30, not 9/009.

@@ -93,6 +93,8 @@ const FAILED: Status = *b"30";
 /// [MF] The extended file status 9/042, whose second byte is that number: "Attempt to write on broken pipe", a record for a
 /// process which was not created properly or has ended (HRERRHRERR18; 042 of fhscod, Server Express 2.0).
 pub const BROKEN_PIPE: Status = [b'9', 42];
+/// [MF] The extended file status 9/041 of an OPEN: "Corrupt index file" (RT041, emfsta of Server Express 4.0 SP2; fhscod of Object COBOL 4.1).
+pub const BROKEN_INDEX: Status = [b'9', 41];
 /// [MF] The extended file status 9/065 of an OPEN: another one has the file (BKFHFHSHAFS012), see [`crate::one_path`].
 pub const FILE_LOCKED: Status = [b'9', 65];
 /// [MF] The extended file status 9/068 of a READ, REWRITE or DELETE: another file has locked the record (BKFHFHSHAFS012), see
@@ -105,7 +107,7 @@ pub const DISK_FULL: Status = [b'9', 7];
 
 /// Whether it is an extended file status, whose second byte is a number.
 fn is_extended(status: Status) -> bool {
-    matches!(status, BROKEN_PIPE | FILE_LOCKED | RECORD_LOCKED | DISK_FULL)
+    matches!(status, BROKEN_PIPE | BROKEN_INDEX | FILE_LOCKED | RECORD_LOCKED | DISK_FULL)
 }
 
 /// A status as FILE STATUS has it, in the characters of the run; the number of an extended one is no character.

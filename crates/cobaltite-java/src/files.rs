@@ -26,8 +26,9 @@ use crate::{comments, Translator};
 /// The field with what the policy of the program decides at the points of its files.
 const POINTS: &str = "POINTS_OF_FILES";
 /// Every point which an object of CobolFile or KeyedFile asks for, in the order of the codes.
-const POINTS_OF_OBJECTS: [&str; 14] = [
+const POINTS_OF_OBJECTS: [&str; 20] = [
     "UFI019", "UFI020", "UFI021", "UFI022", "UFI024", "UFI025", "UFI028", "UFI030", "UFI033", "UFI034", "UFI035", "UFI036", "UFI037", "UFI038",
+    "UFI045", "UFI046", "UFI047", "UFI049", "URR054", "URR055",
 ];
 /// [MF] The fields with what is decided at UFI039 and UFI040, of HOSTFD (HRCDRHCDIR8S).
 pub(crate) const HOSTFD_NOT_OPEN: &str = "POINT_OF_HOSTFD_NOT_OPEN";
@@ -239,6 +240,13 @@ impl Translator<'_> {
         format!("\"{code}\", \"{is_accepted}\", {}", crate::encoded::quoted_text(&text))
     }
 
+    /// [MF] An indexed file begins with the record of its keys, which only a line sequential file is not told to find with 39.
+    fn is_lines_of_micro_focus(&self, id: FileId) -> bool {
+        let file = &self.ir.files[id];
+        let is_text = matches!(file.organization, Organization::Lines | Organization::Print | Organization::LineAdvancing);
+        is_text && file.keyed.is_none() && matches!(file.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. })
+    }
+
     /// The points which a statement of this program can reach at a file, in the order of their codes.
     fn points_of(&self, id: FileId) -> Vec<&'static str> {
         let file = &self.ir.files[id];
@@ -259,6 +267,12 @@ impl Translator<'_> {
             codes.extend(["UFI024", "UFI025"]);
         }
         codes.extend(self.points_of_keys(id));
+        if self.is_lines_of_micro_focus(id) {
+            codes.push("UFI046");
+        }
+        if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses {
+            codes.push("UFI049");
+        }
         if self.can_lock(id) {
             codes.extend(["UFI033", "UFI034", "UFI035", "UFI036", "UFI037"]);
         }
@@ -373,6 +387,16 @@ impl Translator<'_> {
             let modes = if has_modes || (external.is_some() && self.ir.rules.closed_files_have_modes) { ".keepsModes()" } else { "" };
             let needs_lengths = file.smallest < size && (file.length.is_some() || file.length_read.is_some() || self.is_sorted(id));
             let mut lengths = if needs_lengths { format!(".lengthsFrom({})", file.smallest) } else { String::new() };
+            // [MF] IDXFORMAT"21" (HRCDRHCDIR3N), see `rm_cobol` of cobaltite-runtime.
+            if file.keyed.as_ref().is_some_and(|k| k.index_format == Some(cobaltite_runtime::connection::RM_COBOL)) {
+                lengths.push_str(".ofRmCobol()");
+            }
+            if self.is_lines_of_micro_focus(id) {
+                lengths.push_str(".onIndexedFile(false)");
+            }
+            if file.keyed.is_none() && self.ir.rules.has_gnucobol_statuses {
+                lengths.push_str(".onIndexedFile(true)");
+            }
             if let Some((from, to)) = file.fits {
                 lengths.push_str(&format!(".fits({from}, {to})"));
             }
@@ -653,7 +677,7 @@ impl Translator<'_> {
     pub fn read(&mut self, s: &Rc<Tree>) -> Result<Reach> {
         let operations = self.operations(s);
         let (file, by, handled, lock, of_sort) = match operations.first().copied() {
-            Some(&Operation::Read { file, by, handled, lock }) => (file, by, handled, lock, false),
+            Some(&Operation::Read { file, by, handled, lock, .. }) => (file, by, handled, lock, false),
             // That there are no more is not an error.
             Some(&Operation::Return { file }) => (file, Reading::Next, true, ReadLock::None, true),
             _ => return unsupported(s),
@@ -692,7 +716,8 @@ impl Translator<'_> {
             Reading::Next => (format!("{name}.{declaring}{over}read()"), format!("{name}.{over}next()")),
             Reading::Previous => (format!("{name}.{declaring}{over}readPrevious()"), format!("{name}.{over}previous()")),
             Reading::Key(key) => {
-                let at = self.at_key(file, key, None)?;
+                let is_named = matches!(operations.first(), Some(&Operation::Read { is_named: true, .. }));
+                let at = self.unnamed_key(file, is_named).to_string() + &self.at_key(file, key, None)?;
                 (format!("{name}.{declaring}{over}{at}find()"), format!("{name}.{over}{at}get()"))
             }
         };
@@ -1051,7 +1076,7 @@ mod tests {
     #[test]
     fn points_of_objects_are_those_which_the_runtime_asks_for() {
         let sources = [include_str!("CobolFile.java"), include_str!("KeyedFile.java")].concat();
-        let asked: std::collections::BTreeSet<&str> = sources.match_indices("\"UFI").map(|(at, _)| &sources[at + 1..at + 7]).collect();
+        let asked: std::collections::BTreeSet<&str> = sources.match_indices("\"U").filter(|(at, _)| ["UFI", "URR"].contains(&&sources[at + 1..at + 4])).map(|(at, _)| &sources[at + 1..at + 7]).collect();
         assert_eq!(asked.into_iter().collect::<Vec<_>>(), super::POINTS_OF_OBJECTS);
     }
 }

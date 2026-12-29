@@ -2041,3 +2041,66 @@ No Micro Focus page tells where the messages go. The best hint is the standard e
 - **Searched without more:**
   - local: every page of `reference/micro-focus/` with `JSON` and `DETAIL`, stderr, standard error, SYSOUT or run-time message;
   - web, in English, Japanese and Chinese, with WebSearch/WebFetch, no browser. docs.rocketsoftware.com answered 404 for the tutorial page, microfocus.com 403, and amc.rocketsoftware.co.jp did not answer.
+
+<a id="mf-keys-of-an-indexed-file"></a>
+## Micro Focus: keys of an indexed file which differ from those of the program
+
+Questions beside the rule of `KEYCHECK` (HRCDRHCDIR3Z: all key definitions have to be specified and match, else 3/9).
+
+**A key of another class at the same place, such as `PIC 9(4)` for `PIC X(4)`: 00 is the reading of these pages; no page names the status.** Without `IXNUMKEY` the file handler has only one kind of key.
+
+- HRLHLHPDF209 of Enterprise Developer 2.1 (English): a key can be of any category, "However, the key is still treated as an alphanumeric item for the input and output statements against the file named in the SELECT clause". The same in Visual COBOL 11.0 (Japanese), lhpdf209 of Net Express 5.0 and 5.1, and lrpdf2 of Object COBOL Developer Suite 4.1.40.
+- fhbtrv of Object COBOL 4.1: "Extfh has only one type of key. This is the equivalent of the Btrieve format string", compared "on a byte by byte basis from left to right".
+- fhexfh of Server Express 2.0 (7.2.4) and Net Express 3.0: a component can have a numeric type, and `IXNUMKEY` then orders the keys by it; "the default situation is that keys are ordered according to their alphanumeric value".
+- Against it: HRLHLHPDF209 also asks for the data description with which the file was created, and fhexfh of Object COBOL 4.1 says "All key position and attributes must match". Neither says that the class is such an attribute.
+
+**`READ NEXT` after a `READ` by key which gave 39: 46.** Settled.
+
+- HRLHLHPDFB02 of Enterprise Developer 2.1 (English) and Visual COBOL 11.0 (Japanese), lrpdfb of Object COBOL 4.1 and Server Express 1.0 and 2.0: "Following the unsuccessful execution of any READ statement, the contents of the associated record area are undefined and the file position indicator is set to indicate that no next record has been established".
+- HRLHLPDF613U908 of the same two editions, lrpdf6 of Object COBOL 4.1 and Server Express 1.0: 46 where "the preceding READ statement was unsuccessful but did not cause an at end condition", and after an unsuccessful `START`.
+- HRLHLHPDFC05 of Enterprise Developer 2.1 (English): after an unsuccessful `START` the key of reference is undefined.
+- The exception, a `READ` which finds a locked record, is not this case.
+
+**A moved key, with the same number of keys, in Object COBOL 4.1 and Server Express 1.0: 39 with the default settings.** For Object COBOL 4.1 the page says so; for Server Express 1.0 its text is taken as a misprint.
+
+- fhexfh of Object COBOL 4.1, `KeyCheck`, default `on`: "All key position and attributes must match, otherwise a 3/9 error is returned". With `off` the file is opened "regardless of whether the keys match or not", and access by a key without a corresponding one gives 3/9.
+- fhcnfg of Server Express 1.0, default `ON`: the text "All key defnitions must match; otherwise a 3/9 error is returned" stands at `OFF`, and "Open the file, regardless" at `ON`. The sentence above it says that `KEYCHECK` is what checks. Object COBOL 4.1 before it, and fhcnfg of Server Express 2.0 and of the Japanese Server Express of 2002 after it, have the check at `ON`.
+- The directive `KEYCHECK` of these products (cyadir) is about the number of keys only. No page tells what `NOKEYCHECK` does while the configuration file has the default `on`: not settled.
+- lrpdf2 of both: place, data description and number of the keys must be those with which the file was created; lrpdf6: 39 for a conflict with the fixed file attributes; lrglos of 4.1: the keys are such attributes.
+
+**The same alternate keys in another order: 00 is the reading of these pages; no page names the order.**
+
+- HRCDRHCDIR3Z: all key definitions have to be given and match. HRLHLHPDF209: the description, the place and the number of the keys. Neither speaks of an order.
+- fhexfh 7.2.4 of Server Express 2.0: "the ordinal position of the key is used to identify it", which is how a call of the file handler names a key, not what `OPEN` compares.
+- Searched for a status 39 for another order: all HTML pages of `reference/micro-focus`. None.
+
+**`NOKEYCHECK`, by release.**
+
+- HRCDRHCDIR3Z, all Japanese editions, and cyadir from Server Express 2.0.11 SP1 on: nothing is checked at `OPEN`; I/O which explicitly refers to a key that does not match, "such as READ or START with a KEY phrase", gets 3/9. What a statement does which uses the record key without naming it is not told: `URR055`.
+- cyadir of Object COBOL 4.1 and Server Express 2.0: only the number of keys is not checked. With it fhexfh of Object COBOL 4.1 ("All key position and attributes must match"), and fhcnfg of Server Express 2.0, where with `OFF` the "keys that are defined must match". fhcnfg of Net Express 3.0 and 3.1 tells only that the definitions of the keys are checked, nothing of `OFF`; they are taken as Server Express 2.0.
+- rhcdir3z of Server Express 4.0, 4.0 SP2, 5.0 and 5.1 (the last two in Japanese): the directive `NOKEYCHECK` "opens the file without any checks on key definitions". The sentence on a subset is in mgfile of Server Express 2.0.x, 2.2, 4.0, 4.0 SP2, 5.0 and 5.1 alike, and speaks of the entry `KEYCHECK` of the configuration file, so it does not count for the directive.
+- rhcdir3z of Net Express 5.1 WrapPack 1 has the same words as that of Server Express. Net Express 4.0 and 5.0 have no page of the directive, only the language reference: they are taken as Server Express 4.0 to 5.1, as Net Express 3.0 and 3.1 are taken as Server Express 2.0.
+
+**A file whose index cannot be right: 9/041.**
+
+- "RT041 Corrupt index file": emfsta of Server Express 2.0 and classic/emfsta of 4.0 SP2; GUID-5100DC55-5B57-4EEC-809D-E86804284EA4 of Visual COBOL 5.0, 8.0 and 11.0 (Japanese).
+- "9/041 Corrupt indexed file": fhscod of Object COBOL 4.1.
+
+**Records of several lengths with other sizes than the file: not settled (`UFI045`).**
+
+- HRLHLHGLOS01: the shortest and the longest record are fixed file attributes. HRLHLHPDFA07: which of the fixed attributes `OPEN` checks is left to the system. No page names the ones which are checked.
+
+**An indexed file opened as a line sequential one: not settled (`UFI046`).** HRLHLPDF613U907 has 39 for another organization of sequential, relative and indexed files, and does not name line sequential ones.
+
+**Programs of other dialects on a file of Micro Focus.**
+
+- Enterprise COBOL 4.2 (Language Reference, p. 310, status 39) and X3.23-1985 (p. VIII-4 and XVII-76): the organization, the keys and the record sizes are fixed file attributes, and a conflict is 39. IBM names "sequential, relative, or indexed", and X3.23-1985 has no line sequential files.
+- GnuCOBOL (`UFI047`): the manual is silent. cobc 3.2, measured on a file of its own with the record key in bytes 1 and 2 and records of 6 characters, with `-std=default`, `ibm` and `cobol2014`: the key in bytes 3 and 4 gives 00, records of 8 characters give 00, one alternate key more gives 35, as the file for that key is missing. That is about its own files, which are other ones: a file with the header of ours as an indexed one gives 30 in cobc 3.2 (Berkeley DB).
+- GnuCOBOL with another organization, cobc 3.2 on a file with our header and records of 6 characters: `SEQUENTIAL` 00 for `INPUT`, `I-O` and `EXTEND`, and `READ` gives 00 and `cobalt`; `LINE SEQUENTIAL` the same, with 06 at `READ` (`UFI049`). `RELATIVE` gives 00 and `e inde`, bytes 9 to 14, as its slots begin with 8 bytes for the length; the relative files here are refused by their first bytes (`UFI047`). An indexed file of cobc itself gives 00 with each of the three, and its bytes.
+
+Searched without more:
+
+- `reference/micro-focus`, all HTML pages: `KEYCHECK` in the products before Visual COBOL, `IXNUMKEY`, "key type", "numeric key" and their Japanese words in the pages on files, the chapters on `extfh`, on organizations and on rebuild.
+- Examples: the configuration file in fhexfh of Object COBOL 4.1 (`KeyCheck=off` for all files, `on` for one; no result shown). The pages on alternate keys (HRLHLHCPRO01U917 and U918 of Enterprise Developer 2.1) have no code. The class sources of Personal COBOL 1.1 have no `ALTERNATE RECORD KEY`. No vendor program was found that opens a file with other keys.
+- The web in English, Japanese and Chinese, without a browser, as none was available. Yahoo! JAPAN gave `https://www.amc.rocketsoftware.co.jp/manuals/SE/books/fhcnfg.htm` (Server Express, 2002, Japanese) and `https://www.microfocus.com/documentation/reuze/60d/rhcdir3z.htm`, whose text is that of HRCDRHCDIR3Z. Bing's answer had no readable results, DuckDuckGo answered 202 without any, and Google was not asked.
+- The Wayback Machine has no copy of the page of 2002.

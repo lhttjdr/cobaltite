@@ -190,7 +190,7 @@ fn write_settings(out: &mut Out, before: Option<&Settings>, after: &Settings) {
         byte_mode_move length_from_catalog record_words native_floats converts_file_status hostfd indd outdd links_untold display_sign_separate traces ignores_exec source_encoding
         runtime_encoding source_unknown tab_stop report_line rm sign_before_rm shown_before_dialect sequential_lines
         sequential_advancing names_printer_files printer_file print_extension exit_program_goes_back restricts_go_to
-        next_sentence_continues own_switches iso_switches checks_keys shares_files locks_files write_locks writes_through
+        next_sentence_continues own_switches iso_switches checks_keys key_check_given shares_files locks_files write_locks writes_through
         detects_locks retries_locks retries_unless_rm sees_record_locks index_format file_type
         comp_overflow_undefined alphabet_start symbol_start old_blank_line external_indexes init_by_type osvs
         rm_file_errors sign_discard command_line_linkage checks_parameter_count default_returning_first passes_returning

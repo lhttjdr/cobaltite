@@ -235,6 +235,15 @@ pub struct Storage {
     pub empty_groups: Option<bool>,
 }
 
+/// See [`Rules::mf_unchecked_keys`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UncheckedKeys {
+    /// READ and START which name a key that is none of the file: 39.
+    AtUse,
+    /// 39 at OPEN for a key of the program which is none of the file.
+    AtOpen,
+}
+
 /// How many bytes `BINARY (n)` and the like take.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GivenBytes {
@@ -703,6 +712,32 @@ impl Rules {
     /// 20; up to 4.0 the page has no such note (HRCDRHCDIR4N).
     pub fn mf_odoslide_has_no_table_after_booleans(&self) -> bool {
         self.mf_level().is_none_or(|level| level >= 20)
+    }
+
+    /// [MF] What NOKEYCHECK does with an indexed file whose keys are others, by the release. Up to level 11 the directive leaves out only the
+    /// check of the number of keys (cyadir of Object COBOL 4.1 and Server Express 2.0), and the file handler looks at the keys which the
+    /// program has (fhexfh of Object COBOL 4.1, fhcnfg of Server Express 2.0). The pages of Net Express 3.0 and 3.1 tell only that the
+    /// definitions of the keys are checked (fhcnfg); they are taken as Server Express 2.0, of the same level. From Server Express 2.2
+    /// on OPEN looks at nothing (cyadir; rhcdir3z of 4.0 to 5.1; HRCDRHCDIR3Z). So has Net Express 5.1 (rhcdir3z), and
+    /// 4.0 and 5.0, which have no page of the directive, are taken as Server Express of the same generation.
+    pub fn mf_unchecked_keys(&self) -> UncheckedKeys {
+        let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return UncheckedKeys::AtUse };
+        let name = releases::micro_focus().meant(version).map(|r| r.name);
+        match name {
+            // Of level 11 as Server Express 2.0 is.
+            Some("SX-2.2") => UncheckedKeys::AtUse,
+            _ if self.mf_level().is_some_and(|l| l <= 11) => UncheckedKeys::AtOpen,
+            _ => UncheckedKeys::AtUse,
+        }
+    }
+
+    /// [MF] Whether 21 is a value of IDXFORMAT: with FILETYPE"21", which sets it, it came with 2.2 Update 2 (HRCDRHCDIR37); before, in
+    /// Object COBOL and Server Express up to 2.2 (cyadir), and in Server Express 4.0 to 5.1 and Net Express 5.1 (rhcdir3n), it is
+    /// reserved. The earlier Net Express has no page of the directive.
+    pub fn mf_index_format_has_rm(&self) -> bool {
+        let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return true };
+        let all = releases::micro_focus();
+        all.meant(version).is_none_or(|r| all.descends(r.name, "VC-2.2-U2"))
     }
 
     /// [MF] Whether IDXFORMAT"16" is documentary: from 6.0 on, level 21; before, it is the format of extended ESDS files (HRCDRHCDIR3N).

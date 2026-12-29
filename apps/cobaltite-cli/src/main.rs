@@ -103,7 +103,8 @@ Commands:
                                    others. Files are found by environment
                                    variables with the name after ASSIGN, with or
                                    without DD_ before it, or else by that name.
-                                   Indexed files are kept as sequential ones.
+                                   Indexed files are kept in a format of
+                                   Cobaltite's own (docs/using/indexed-files.md).
                                    ACCEPT reads the standard input. With --input
                                    all this comes from a file, and what
                                    EXEC SQL gives. The rules are

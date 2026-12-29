@@ -84,6 +84,7 @@ mf	(none) is_initial	b447d6738631ab38	-	-
 mf	(none) iso_switches	b447d6738631ab38	-	-
 mf	(none) keeps_all_links	b447d6738631ab38	-	-
 mf	(none) keeps_links	7fe82d2660d282c8	-	-
+mf	(none) key_check_given	b447d6738631ab38	-	-
 mf	(none) length_from_catalog	b447d6738631ab38	-	-
 mf	(none) links_untold	b447d6738631ab38	-	-
 mf	(none) literal_value_size	af02599116823642	-	-
@@ -2858,7 +2859,7 @@ mf	KEEPINT	2c6f0275ac390142	fdbcc78c97328cc9	5f4e550e3e613a65
 mf	KEEPINT"1"	516b4b17e5d371df	fd2686b7f3a4ed89	26299e5b186d2665
 mf	KEEPINT"256"	61a5b2ee58672125	1b2fda38d0bc1ed9	89eeab47cedf7ae5
 mf	KEEPINT"X"	1c320411d884f352	2e3d95c572c026b9	575356f807a9e5e5
-mf	KEYCHECK	94411afe7066919d	b081060096526095	06ed48e65e37ec25
+mf	KEYCHECK	ca764930b00b3165	028785fd23d9a5d5	76c9e911d885e625
 mf	KEYCHECK"1"	7faef86814475557	de9a5176760c58c5	310f67c6d3fb9125
 mf	KEYCHECK"256"	888502db70ff7407	de70946c3659fb65	49c69e8b4d656f25
 mf	KEYCHECK"X"	c7bb3dcabf200921	f89a4d805c1a8fed	3092dbb6e3b402a5
@@ -3406,7 +3407,7 @@ mf	NOJVMSOURCEBASE	b5912cd70807be41	b2409dcc80841605	3ddb445aae64c325
 mf	NOJVMTARGET	49752c259f46ca80	060e20b5199e3fdd	3301424d69c608a5
 mf	NOKEEPINT	f4c3cf96ea19cea5	afdcce33e99fa44d	874f23f4fb3690a5
 mf	NOKEYCHECK	cc03634af2bcece7	6ef5cbe5ed9ca5a5	9acc934d1a85cb25
-mf	NOKEYCHECK KEYCHECK	4ee604f7eaab988b	b081060096526095	06ed48e65e37ec25
+mf	NOKEYCHECK KEYCHECK	a260cd6843b1c08b	028785fd23d9a5d5	76c9e911d885e625
 mf	NOKEYCOMPRESS	94411afe7066919d	b081060096526095	06ed48e65e37ec25
 mf	NOLANGLEVEL	c5e0d743487574b3	a2bfa0712367e995	9aa7e58089ba14c5
 mf	NOLANGLEVEL LANGLEVEL	a749731e01dc019e	ae20c7ff6b4edd6d	f358d55fe0c7ee03
@@ -4850,6 +4851,7 @@ ibm	(none) is_initial	9f16d48883a23ad5	-	-
 ibm	(none) iso_switches	9f16d48883a23ad5	-	-
 ibm	(none) keeps_all_links	9f16d48883a23ad5	-	-
 ibm	(none) keeps_links	9c4837a4e989bbb5	-	-
+ibm	(none) key_check_given	9f16d48883a23ad5	-	-
 ibm	(none) length_from_catalog	9f16d48883a23ad5	-	-
 ibm	(none) links_untold	9f16d48883a23ad5	-	-
 ibm	(none) literal_value_size	9c4837a4e989bbb5	-	-
@@ -7590,6 +7592,7 @@ gc	(none) is_initial	dd9fa6fbe4afc75e	-	-
 gc	(none) iso_switches	dd9fa6fbe4afc75e	-	-
 gc	(none) keeps_all_links	dd9fa6fbe4afc75e	-	-
 gc	(none) keeps_links	09c20305f21caadb	-	-
+gc	(none) key_check_given	dd9fa6fbe4afc75e	-	-
 gc	(none) length_from_catalog	dd9fa6fbe4afc75e	-	-
 gc	(none) links_untold	dd9fa6fbe4afc75e	-	-
 gc	(none) literal_value_size	09c20305f21caadb	-	-
@@ -9261,6 +9264,7 @@ iso	(none) is_initial	7a9f4c0bd82d4bf5	-	-
 iso	(none) iso_switches	7a9f4c0bd82d4bf5	-	-
 iso	(none) keeps_all_links	7a9f4c0bd82d4bf5	-	-
 iso	(none) keeps_links	70a8df3be9975209	-	-
+iso	(none) key_check_given	7a9f4c0bd82d4bf5	-	-
 iso	(none) length_from_catalog	7a9f4c0bd82d4bf5	-	-
 iso	(none) links_untold	7a9f4c0bd82d4bf5	-	-
 iso	(none) literal_value_size	70a8df3be9975209	-	-

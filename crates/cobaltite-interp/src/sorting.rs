@@ -150,6 +150,11 @@ impl<'a> Machine<'a> {
             if status == files::AT_END {
                 break;
             }
+            // [MF] NOKEYCHECK, with another record key than that of the file.
+            let name = &self.description(from).name;
+            if let Some(why) = self.file(from).refused_change(name, "READ") {
+                return Err(Problem::Text(why));
+            }
             self.sort_file_done("reading", from, status)?;
             let record = sorting::used(record, length, &lengths, &to, merges, &mut last, &file.name).map_err(Problem::Text)?;
             self.add(id, record)?;

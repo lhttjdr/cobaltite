@@ -72,6 +72,8 @@ class CobolFile {
     /** The extended file status 9/042 of Micro Focus, a broken pipe (HRERRHRERR18): the second character has that number. */
     private static final String BROKEN_PIPE = "9" + (char) 42;
 
+    /** The extended file status 9/041 of an OPEN of Micro Focus: "Corrupt index file" (RT041, emfsta of Server Express 4.0 SP2). */
+    static final String BROKEN_INDEX = "9" + (char) 41;
     /** The extended file status 9/065 of an OPEN: another file has the path (BKFHFHSHAFS012), see {@link #lockedOn}. */
     static final String FILE_LOCKED = "9" + (char) 65;
 
@@ -91,7 +93,7 @@ class CobolFile {
     }
 
     private final Kind kind;
-    private final String name;
+    final String name;
     private String assigned;
     /** Where the description of the input places the file at the last OPEN (Cobol.describedFile), or null. */
     private String described;
@@ -1475,11 +1477,11 @@ class CobolFile {
     }
 
     /**
-     * Before the OPEN itself of a sequential file which other runs can have open too, as `alone_to_make` of cobaltite-runtime: while this is there no other
+     * Before the OPEN itself of a file which other runs can have open too, as `alone_to_make` of cobaltite-runtime: while this is there no other
      * run makes it. So nobody finds one without the header which it starts with, and no two write that. Null where that is not needed.
      */
-    private RunLock aloneToMake(Path path) {
-        if (!microFocus || isKeyed()) {
+    final RunLock aloneToMake(Path path) {
+        if (!microFocus || isKeyed() && openedAs == OpenMode.INPUT) {
             return null;
         }
         boolean isEmpty = false;
@@ -2185,7 +2187,7 @@ class CobolFile {
     }
 
     /** The same for the point itself: its code, whether it is accepted, and the text. */
-    private static void decided(String[] point, String place) {
+    static void decided(String[] point, String place) {
         if (point[1].equals("refuse")) {
             throw new IllegalStateException(place + " (" + point[2] + ")");
         }
@@ -2577,6 +2579,52 @@ class CobolFile {
         return status.startsWith("0");
     }
 
+    /** The point which an OPEN of an indexed file asks: UFI046 for a line sequential file of Micro Focus, UFI049 for a sequential or line sequential one of GnuCOBOL. */
+    private String pointOfIndexed;
+
+    CobolFile onIndexedFile(boolean ofGnuCobol) {
+        pointOfIndexed = ofGnuCobol ? "UFI049" : "UFI046";
+        return this;
+    }
+
+    /** The text of a refusal at UFI047 or UFI049: {@code organization} is that of the program. */
+    static String ofGnuCobol(OpenMode mode, String name, Path path, String organization) {
+        return "not supported: OPEN " + shown(mode) + " of " + name + " (" + path + "): it is an indexed file, which a program of Micro Focus made and which"
+                + " begins with the record of its keys, and this program of GnuCOBOL has it " + organization;
+    }
+
+    /** Whether it begins with the record of the keys of an indexed file, or with a part of it: `is_indexed` of file_keys.rs. */
+    static boolean isIndexed(Path path) {
+        if (!Files.isRegularFile(path)) {
+            return false;
+        }
+        try (InputStream in = Files.newInputStream(path)) {
+            String first = new String(in.readNBytes(64), StandardCharsets.ISO_8859_1);
+            String name = "cobaltite indexed file ";
+            String zeros = "\n" + "\0".repeat(7);
+            return first.startsWith(name + "2" + zeros) || first.length() >= 32 && isLaterVersion(first)
+                    || first.length() >= 9 && first.length() < 32 && ((name + "2" + zeros).startsWith(first) || (name + "1" + zeros).startsWith(first));
+        } catch (IOException e) {
+            // The OPEN itself gives the status.
+            return false;
+        }
+    }
+
+    /** Whether an indexed file begins with the name and the number of a version which this one does not know. */
+    static boolean isLaterVersion(String content) {
+        String name = "cobaltite indexed file ";
+        if (!content.startsWith(name)) {
+            return false;
+        }
+        int at = name.length();
+        while (at < content.length() && content.charAt(at) >= '0' && content.charAt(at) <= '9') {
+            at++;
+        }
+        String number = content.substring(name.length(), at);
+        boolean isKnown = number.equals("1") || content.startsWith(name + "2\n" + "\0".repeat(7));
+        return !number.isEmpty() && !isKnown && at < content.length() && content.charAt(at) == '\n';
+    }
+
     private void open(boolean isNew, Opener opener) {
         open(isNew, false, opener);
     }
@@ -2614,6 +2662,22 @@ class CobolFile {
             }
             if (isLockedAt(path, mode) || !isTakenFromRuns(path)) {
                 done("opening", FILE_LOCKED);
+                return;
+            }
+            boolean isText = kind == Kind.LINES || kind == Kind.PRINT || kind == Kind.ADVANCING;
+            boolean isOfGnuCobol = "UFI049".equals(pointOfIndexed);
+            boolean isIndexed = !isNew && isIndexed(path);
+            if (isIndexed && isOfGnuCobol) {
+                // The one value, "bytes": it is opened as any other file.
+                decided(point(pointOfIndexed), ofGnuCobol(mode, name, path, isText ? "LINE SEQUENTIAL" : "SEQUENTIAL"));
+            } else if (isIndexed) {
+                // The organization is another one, a fixed attribute (HRLHLPDF613U907; status 39 of Enterprise COBOL 4.2, p. 310, and of X3.23-1985, p. VIII-4).
+                if (pointOfIndexed != null) {
+                    decided(point(pointOfIndexed), "not supported: OPEN " + shown(mode) + " of " + name + " (" + path + "): it is an indexed file, which begins"
+                            + " with the record of its keys, and the program has it LINE SEQUENTIAL: 39 is only for the other organizations"
+                            + " (HRLHLPDF613U907)");
+                }
+                done("opening", "39");
                 return;
             }
             writesWithOthers = canWriteWithOthers();
@@ -6156,7 +6220,7 @@ class CobolFile {
     }
 
     final void fail(String what) {
-        throw new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + (status.equals(BROKEN_PIPE) ? "9/042" : status.equals(FILE_LOCKED) ? "9/065"
+        throw new IllegalStateException(what + " " + name + " (" + placeOrName() + ") failed with the status " + (status.equals(BROKEN_PIPE) ? "9/042" : status.equals(BROKEN_INDEX) ? "9/041" : status.equals(FILE_LOCKED) ? "9/065"
                 : status.equals(RECORD_LOCKED) ? "9/068" : status.equals(DISK_FULL) ? "9/007" : status));
     }
 }

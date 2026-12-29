@@ -507,9 +507,11 @@ pub struct Keyed {
     /// OPEN. With NOKEYCHECK such an OPEN is refused when it happens (HRCDRHCDIR3Z), see
     /// [`Settings::checks_keys`](cobaltite_rules::options::Settings::checks_keys).
     pub checks_keys: bool,
+    /// [MF] KEYCHECK was written: a file which does not tell its keys is told then.
+    pub asks_for_key_check: bool,
     /// [MF] IDXFORMAT, if it is given, for an indexed file (HRCDRHCDIR3N); see
     /// [`Settings::index_format`](cobaltite_rules::options::Settings::index_format). With "0" or "8" the format of the
-    /// file handler configuration file does not count for it (HRFLRHEXFH15); with another value an OPEN of it is
+    /// file handler configuration file does not count for it (HRFLRHEXFH15); with "21" an OPEN of it warns; with another value it is
     /// refused where it is (`Lowerer::open` and SORT and MERGE with USING and GIVING).
     pub index_format: Option<u8>,
     /// Some statement opens it: OPEN, or SORT or MERGE with USING or GIVING. The run is refused when it starts if
@@ -520,6 +522,8 @@ pub struct Keyed {
     /// only with the run-time tunable isam_open_key_check TRUE (BB243390046.15153/19), see
     /// `cobaltite_runtime::connection::KeyedShape::unchecked`.
     pub edition: cobaltite_runtime::configuration::Edition,
+    /// [MF] What NOKEYCHECK does with a file which has the record of its keys, by the release.
+    pub unchecked_as: cobaltite_runtime::keyed::UncheckedKeys,
 }
 
 /// How READ finds a record: by one of [`Keyed::keys`] for a key.
@@ -635,7 +639,8 @@ pub enum Operation {
     Close { file: FileId, how: Closing },
     /// Fails at the end of the file, or if there is no such record. `handled`:
     /// there is a phrase for it, AT END or INVALID KEY; so in what follows. `lock`: the phrase for locks, of Micro Focus.
-    Read { file: FileId, by: Reading, handled: bool, lock: cobaltite_runtime::record_locks::ReadLock },
+    /// `is_named`: KEY names the key.
+    Read { file: FileId, by: Reading, handled: bool, lock: cobaltite_runtime::record_locks::ReadLock, is_named: bool },
     /// `before`: advances after the line is written, not before.
     Write { file: FileId, record: Place, advance: Option<Advance>, before: bool, handled: bool },
     /// For a report: goes so many lines on from the one which was printed last,
@@ -655,7 +660,8 @@ pub enum Operation {
     Rewrite { file: FileId, record: Place, handled: bool },
     Delete { file: FileId, handled: bool },
     /// Compares the first `length` bytes of a key.
-    Start { file: FileId, key: usize, length: usize, relation: Start, handled: bool },
+    /// `is_named`: it has KEY.
+    Start { file: FileId, key: usize, length: usize, relation: Start, handled: bool, is_named: bool },
     /// SORT and MERGE: from here on records can be added to the work file.
     /// `after` is where the program goes on after the statement.
     SortBegin { file: FileId, after: BlockId },

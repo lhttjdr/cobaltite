@@ -356,6 +356,10 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI038` | `unspecified.files.read-next-before-first-record` | unknown | MF | refuse, unguaranteed |
 | `UFI039` | `unspecified.files.hostfd-file-not-open` | unknown | MF | refuse, unguaranteed |
 | `UFI040` | `unspecified.files.hostfd-after-open` | unknown | MF | refuse, unguaranteed |
+| `UFI045` | `unspecified.files.indexed-record-sizes` | unknown | MF | refuse, unguaranteed |
+| `UFI046` | `unspecified.files.line-sequential-open-of-indexed` | unknown | MF | refuse, unguaranteed |
+| `UFI047` | `unspecified.files.mf-indexed-file-gc` | unknown | GC | refuse |
+| `UFI049` | `unspecified.files.sequential-open-of-mf-indexed-gc` | unknown | GC | refuse, measured |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -827,9 +831,9 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `URR052`、`URR053`：`screen_cols` 和 `screen_lines`，任何值；这里的屏幕是终端的，或输入描述的，而页面没有说明 0 是什么，也没有说明控制台无法取得该尺寸时怎样（HRRTRHRTCF0F、HRRTRHRTCF0G）。
   - `acu_library=TRUE` 和 `ansi_input_mode=TRUE` 不是点：各页说明了 TRUE 的作用（ACUCOBOL-GT 库 aculibs；以 Windows 的 ANSI 字符集读取按键），这里没有实现，因此作为未实现而拒绝（GUID-DD639017、HRRTRHRTCF03）。
   - 测试：`cobaltite-runtime` 的 `points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11` 和 `cobaltite-interp` 的 `tuners_no_manual_settles_when_run_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11`，在默认级别和 `unguaranteed` 下。
-- `URR054`、`URR055`：打开键与程序的键不一致的索引文件，而 OPEN 时不检查键。各页只说明检查键时的结果（39），或指名这种键的 I/O 得到什么，没有说明 OPEN 和其他 I/O 怎样。都没有记录选择，所以没有哪一级接受；该 OPEN 在发生时被拒绝，之前不显示任何东西。记录与键不矛盾时尚未做到：该 OPEN 给出 00。
+- `URR054`、`URR055`：索引文件的键与程序的键不一致，而 `OPEN` 不检查键。各页说明了检查键时的结果（39）和指名这种键的 I/O 得到什么，没有说明其余情况。都没有记录选择，所以没有哪一级接受。没有键的记载、且记录与程序不矛盾的文件给出 00：它无法说明自己的键不同。
   - `URR054`：COBOL 3.2 的程序，`isam_open_key_check=FALSE`（默认值）（System Reference Vol 2 第 26 章第 19 页，B2433-90046；Language Reference 第 58、80、85 页）。只有级别 10，以及由更晚级别读取的配置，仍是普通拒绝，要求指明产品，或说明没有读取该参数。
-  - `URR055`：指令 NOKEYCHECK（HRCDRHCDIR3Z），无论是 OPEN，还是 SORT 或 MERGE `USING` 所做的打开，在 `run` 和编译后的程序中都一样。Java 在运行前拒绝这样的程序。
+  - `URR055`：指令 `NOKEYCHECK`（HRCDRHCDIR3Z），在 `run`、编译后的程序和 Java 中都一样。文件有键的记载时：如果程序的记录键不是文件的记录键，在第一个使用它而不指名的语句处拒绝，SORT 和 MERGE 的 `USING` 也是如此。文件没有记载时：如果记录与键矛盾，在 `OPEN` 处拒绝。
   - 测试：`cobaltite-interp` 的 `isam_open_key_check_of_cobol_3_2_language_reference_58_80_85`（micro_focus_3_2_files）、`key_check_hrcdrhcdir3z` 和 `key_check_sort_using_hrcdrhcdir3z`（mf_run_time_directives），`cobaltite-cli` 的 `sort_using_a_file_with_unchecked_keys_is_not_supported`（compile），在默认级别和 `unguaranteed` 下。
 - `USC003` 到 `USC046`：Micro Focus 的屏幕，30 个点（`USC025` 已退役，因为 `DISPLAY WINDOW` 没有任何短语到达它的位置）。都没有来源，也没有记录的选择，所以每一级都拒绝；拒绝保留原来的文字，加上代码。GnuCOBOL 的行改为实测（见下一条）；`USC026`（`BACK` 和 `FORE`）不是点，因为没有手册有这两个词。
 - GnuCOBOL 的 14 行（`USC001`、`USC002`、`USC006` 到 `USC014`、`USC027` 到 `USC029`）用 cobc 3.2 实测（`tools/screens`，用例 `u01a` 到 `u28e`）。对 GnuCOBOL 来说实测就是证据，所以它们是规则，不是注册表的点。
@@ -860,6 +864,11 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 - `UFI038`（MF）：`READ PREVIOUS` 在第一条记录之前没有找到记录之后，`READ NEXT` 读哪条记录。文件中有记录时，默认在该 `READ NEXT` 处拒绝。`unguaranteed` 读第一条记录。见 [Micro Focus 的 READ PREVIOUS](dialects/compatibility/execution.md#micro-focus-的-read-previous) 和[证据](evidence/README.md#mf-read-previous)。测试：`cobaltite-interp` 和 `cobaltite-java` 的 `read_next_after_read_previous_at_the_start_ufi038_hrlhlhpdfb03`，`cobaltite-cli` 的 `locks_for_records_in_compiled_programs_hrlhlhpdfb03_bkfhfhshafs012_hrlhlhpdf409`。
 - `UFI039`（MF）：在文件未打开时使用以 `HOSTFD` 编译的文件的记录区中的数据项。页面说明在 `OPEN` 之前或 `CLOSE` 之后访问“可能”产生 COBRT203 或 COBRT114（HRCDRHCDIR8S、HRERRHRERR4D、2B），它们只把不存在的记录区列为可能的原因之一，没有页面说明这个错误一定会出现。默认在语句执行之前拒绝；`unguaranteed` 按没有 `HOSTFD` 一样使用记录区。对未打开文件的 `READ`、`WRITE` 等语句保持状态 47、48 或 49。见[证据](evidence/micro-focus.md#mf-entcobol-directives)和[用户指南](using/input/README.md#record-areas-of-files-while-open-micro-focus)。
 - `UFI040`（MF）：使用以 `HOSTFD` 编译的文件的记录区中自成功 `OPEN` 以来没有任何内容填入的字节。没有页面说明 `OPEN` 之后记录区里有什么（HRCDRHCDIR8S）。默认在语句执行之前拒绝；`unguaranteed` 按字节的实际内容使用，如同没有 `HOSTFD`。`INITIALIZE` 不会填入 `FILLER` 字节。见同样的两处。测试：`cobaltite-interp` 和 `cobaltite-java` 的 `area_outside_open_is_ufi039_hrcdrhcdir8s`、`area_after_open_is_ufi040_hrcdrhcdir8s`、`what_other_statements_read_is_ufi040_hrcdrhcdir8s`、`what_allocate_and_free_read_is_ufi040_hrcdrhcdir8s`、`what_set_reads_is_ufi040_hrcdrhcdir8s`、`external_and_same_record_area_are_not_affected_hrcdrhcdir8s`、`statements_of_a_closed_file_keep_their_status_hrcdrhcdir8s`、`initialize_leaves_filler_undefined_hrcdrhcdir8s` 和 `hostfd_refuses_what_is_not_followed_hrcdrhcdir8s`。
+- `UFI045`（MF）：打开记录长度不一的索引文件，而文件的最短或最长记录与程序的不同。它们是固定文件属性（HRLHLHGLOS01），但 `OPEN` 检查哪些由系统决定（HRLHLHPDFA07）。默认在 `OPEN` 处拒绝；`unguaranteed` 打开文件，不适合程序的记录给出 39，`WRITE` 不适合文件的记录给出 44。
+- `UFI046`（MF）：以 `LINE SEQUENTIAL` 打开作为索引文件创建的文件。HRLHLPDF613U907 只对其他组织方式给出 39。默认在 `OPEN` 处拒绝；`unguaranteed` 给出 39。
+- `UFI047`（GC）：GnuCOBOL 的程序打开由 Micro Focus 的程序创建的索引文件，而文件的键或记录长度不同，或文件已损坏，或程序把它写成 `RELATIVE`。每一级都在 `OPEN` 处拒绝，文件保持原样。
+- `UFI049`（GC）：GnuCOBOL 的程序以 `SEQUENTIAL` 或 `LINE SEQUENTIAL` 打开由 Micro Focus 的程序创建的索引文件。默认在 `OPEN` 处拒绝；`measured` 打开文件并读取包括文件头在内的字节，与 `cobc` 3.2 相同。
+  - 四个点均见[索引文件及其键](using/indexed-files.md)和[证据](../evidence/micro-focus.md#mf-keys-of-an-indexed-file)。测试：`cobaltite-cli` 的 `file_cases`，程序在 `indexed_cases.txt` 中。
   - 测试：`cobaltite-interp` 的 `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209` 和 `extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（各在默认级别和 `unguaranteed` 下），`cobaltite-rules` 的 `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`，`cobaltite-java` 的 `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
 - `UFI026`（MF）：带 `ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）时，`ASSIGN` 子句中的名称带限定词，例如 `ASSIGN TO PRINTER N OF G`，此时的文件名。这时名称是外部文件引用，即一个 COBOL 单词（BKFHFHNAMES006），没有页面说明限定词对它的作用。每一级都拒绝。见 [evidence](evidence/README.md#mf-assign-qualified-external)。测试：`cobaltite-interp` 的 `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
 - `UFI027`（MF）：不带 `EXTERNAL` 和 `ASSIGN"EXTERNAL"` 的 `ASSIGN TO` 单词，程序既没有声明它，其他地方也没有它；适用于 2.3 Update 1、2.3 Update 2 和 6.0 以外的版本。该单词是程序从不赋值的数据项（HRLHLHPDF209、BKFHFHNAMES005），没有页面说明此时 `OPEN` 会怎样。默认在执行任何内容之前拒绝。`unguaranteed` 打开以所写单词为名的文件。改写方法见 [ASSIGN](using/input/README.md#assign)。另见 [execution.md](dialects/compatibility/execution.md) 和 [evidence](evidence/README.md#mf-assign-undeclared-word)。测试：`cobaltite-interp` 的 `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209`。
@@ -1426,7 +1435,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 
 清单显示：
 
-- 登记表中有 16 个点有实测值：`UCA001`、`UCA002`、`UDT044`、`UDT045` 和 `UFI030` 在 GnuCOBOL 上测得；`USQ006` 至 `USQ008`、`USQ051`、`USQ056`、`USQ060` 至 `USQ062`、`USQ068`、`USQ120` 和 `UPL001` 在 Oracle Database Free 上测得。
+- 登记表中有 17 个点有实测值：`UCA001`、`UCA002`、`UDT044`、`UDT045`、`UFI030` 和 `UFI049` 在 GnuCOBOL 上测得；`USQ006` 至 `USQ008`、`USQ051`、`USQ056`、`USQ060` 至 `USQ062`、`USQ068`、`USQ120` 和 `UPL001` 在 Oracle Database Free 上测得。
 - 以 GnuCOBOL 为来源的 14 个屏幕的点（`USC`）仍可实测。
 - 52 个 SQL 的点中，Micro Focus OpenESQL 的点没有来源。每个 Pro*COBOL 的点都要先确认是由数据库还是由 SQLLIB 决定；只有前者可以实测。
 - MQ：程序没有声明二进制项时 MQLONG 字段的字节序，以及与 C 声明不同的 MQSD 的 COBOL 声明。

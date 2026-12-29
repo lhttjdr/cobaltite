@@ -274,3 +274,48 @@ values = ["as-nohostfd"]
 [UFI040.unguaranteed]
 value = "as-nohostfd"
 why = "the record area is the storage as without HOSTFD, not cleared by OPEN: what was in it stays until something fills it"
+
+[UFI045]
+name = "unspecified.files.indexed-record-sizes"
+class = "unknown"
+scope = "MF"
+what = "an OPEN of an indexed file with records of several lengths whose shortest or longest record is another one than the program has"
+searched = "docs/evidence/micro-focus.md#mf-keys-of-an-indexed-file: HRLHLHGLOS01 of Visual COBOL 11.0 has the smallest and the largest record size among the fixed file attributes, HRLHLPDF613U907 has 39 where they conflict, and HRLHLHPDFA07 leaves to the system which of them an OPEN looks at; no page tells which"
+values = ["open"]
+
+[UFI045.unguaranteed]
+value = "open"
+why = "the file is opened, and each record which fits both is read and written"
+
+[UFI046]
+name = "unspecified.files.line-sequential-open-of-indexed"
+class = "unknown"
+scope = "MF"
+what = "an OPEN as LINE SEQUENTIAL of a file which was made as an indexed one"
+searched = "docs/evidence/micro-focus.md#mf-keys-of-an-indexed-file: HRLHLPDF613U907 of Visual COBOL 11.0 has 39 for sequential, relative and indexed files, HRLHLHGLOS01 has the organization among the fixed file attributes; neither tells it for line sequential files"
+values = ["39"]
+
+[UFI046.unguaranteed]
+value = "39"
+why = "file status 39, as for the other organizations"
+
+[UFI047]
+name = "unspecified.files.mf-indexed-file-gc"
+class = "unknown"
+scope = "GC"
+what = "an OPEN by a program of GnuCOBOL of an indexed file which a program of Micro Focus made, where the file has other keys or record lengths or is damaged, or the program has it RELATIVE"
+searched = "docs/evidence/micro-focus.md#mf-keys-of-an-indexed-file: the GnuCOBOL Manual 3.2 does not tell it, and what cobc 3.2 does with a file of its own differs by what is other: 00 with the record key at another place or with another record length, 35 with one alternate key more, as each key is a file there; its relative files are not laid out as the ones here"
+
+[UFI049]
+name = "unspecified.files.sequential-open-of-mf-indexed-gc"
+class = "unknown"
+scope = "GC"
+what = "an OPEN by a program of GnuCOBOL as SEQUENTIAL or LINE SEQUENTIAL of an indexed file which a program of Micro Focus made"
+searched = "docs/evidence/micro-focus.md#mf-keys-of-an-indexed-file: the GnuCOBOL Manual 3.2 does not tell what an OPEN does with a file of another organization"
+values = ["bytes"]
+
+[[UFI049.measured]]
+source = "cobc"
+version = "3.2"
+value = "bytes"
+test = "apps/cobaltite-cli/tests/file_cases.rs::file_cases"

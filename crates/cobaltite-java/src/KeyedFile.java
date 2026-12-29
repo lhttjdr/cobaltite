@@ -1,5 +1,6 @@
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
@@ -16,8 +17,10 @@ import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.LongSupplier;
@@ -38,6 +41,12 @@ final class KeyedFile extends CobolFile {
 
     /** What a file starts with which has the orders of its records for the alternate keys. */
     private static final String ORDERS = "cobaltite indexed file 1\n" + "\0".repeat(7);
+
+    /** [MF] What a file starts with which has the record of its keys: design/indexed-file-format.md. */
+    private static final String RECORDED = "cobaltite indexed file 2\n" + "\0".repeat(7);
+
+    /** Where the description of the keys is in it. */
+    private static final int DESCRIPTION = 45;
 
     @Override
     boolean isKeyed() {
@@ -130,7 +139,30 @@ final class KeyedFile extends CobolFile {
     }
 
     private final boolean isRelative;
-    private final List<Key> keys = new ArrayList<>();
+    /** The keys of the program. */
+    private final List<Key> described = new ArrayList<>();
+    /** Those of the file, as far as it tells them, or the same. */
+    private List<Key> keys = described;
+    /** [MF] The attributes which the file has recorded, or gets when it is made; null if it has none. As `FileKeys` of cobaltite-runtime. */
+    private FileKeys recorded;
+    /** Whether an OPEN by what the program has goes well with that. */
+    private boolean hasFitted = true;
+    /** [MF] A program of Micro Focus: a file which it makes has its keys recorded. */
+    private boolean recordsKeys;
+    private int smallest;
+    /** [MF] KEYCHECK was written. */
+    private boolean asksForKeyCheck;
+    /** [MF] NOKEYCHECK: what it does by the pages of the release, as `UncheckedKeys` of cobaltite-runtime; null without it. */
+    private Unchecked unchecked;
+    /** [MF] COBOL 3.2, whose isam_open_key_check is FALSE: why an OPEN with other keys is refused; null for the others. */
+    private String refusalOfOtherKeys;
+    private boolean isRefusalPoint;
+    /** [MF] The statement has no KEY, so it uses the record key without naming it. */
+    private boolean isUnnamed;
+    /** The records of a file which does not tell its keys contradict those of the program. */
+    private boolean keysDiffer;
+    /** [MF] The files of {@link #warnWithoutKeys} which were told. */
+    private static final Set<String> TOLD_OF_KEYS = new HashSet<>();
     private boolean isVarying;
     /** What the length before a record counts of itself. */
     private int ownLength;
@@ -190,6 +222,7 @@ final class KeyedFile extends CobolFile {
 
     private KeyedFile(String name, String assigned, int size, boolean isRelative) {
         super(name, assigned, size);
+        smallest = size;
         this.isRelative = isRelative;
     }
 
@@ -203,13 +236,13 @@ final class KeyedFile extends CobolFile {
 
     /** The first one is the key which each record has for itself. */
     KeyedFile key(String name, int position, int length) {
-        keys.add(new Key(name, position, length, false));
+        described.add(new Key(name, position, length, false));
         return this;
     }
 
     /** One which several records can have. */
     KeyedFile keyWithDuplicates(String name, int position, int length) {
-        keys.add(new Key(name, position, length, true));
+        described.add(new Key(name, position, length, true));
         return this;
     }
 
@@ -248,6 +281,45 @@ final class KeyedFile extends CobolFile {
     /** A relative file has all of the record area for each record, so what is after a shorter one is kept. */
     KeyedFile keepsRest() {
         keepsRest = true;
+        return this;
+    }
+
+    /** [MF] When NOKEYCHECK looks at the keys. */
+    enum Unchecked {
+        AT_USE,
+        AT_OPEN
+    }
+
+    /** [MF] A file which this program makes has its keys recorded, with the shortest record. Other sizes are the point UFI045. */
+    KeyedFile recordsKeys(int smallest, boolean asksForKeyCheck) {
+        recordsKeys = true;
+        this.smallest = isVarying ? smallest : size;
+        this.asksForKeyCheck = asksForKeyCheck;
+        return this;
+    }
+
+    /** The shortest record of a program of another dialect, where it is not as long as the others. */
+    KeyedFile shortest(int length) {
+        smallest = length;
+        return this;
+    }
+
+    /** [MF] NOKEYCHECK (HRCDRHCDIR3Z); what its page does not tell is the point URR055. */
+    KeyedFile withoutKeyCheck(Unchecked how) {
+        unchecked = how;
+        return this;
+    }
+
+    /** [MF] A program of COBOL 3.2 does not look at the keys, and no page tells what comes then: the point URR054, or, of level 10 alone, a plain refusal. */
+    KeyedFile refusesOtherKeys(String why, boolean isPoint) {
+        refusalOfOtherKeys = why;
+        isRefusalPoint = isPoint;
+        return this;
+    }
+
+    /** [MF] Before {@link #at}, for a READ or START without KEY. */
+    KeyedFile unnamed() {
+        isUnnamed = true;
         return this;
     }
 
@@ -314,6 +386,12 @@ final class KeyedFile extends CobolFile {
     @Override
     KeyedFile locksRecords(Locks by, boolean isMultiple, boolean onWrite, boolean detects, boolean retries) {
         super.locksRecords(by, isMultiple, onWrite, detects, retries);
+        return this;
+    }
+
+    /** [MF] IDXFORMAT"21" (HRCDRHCDIR3N): see {@link #refuseOfRmCobol}. */
+    KeyedFile ofRmCobol() {
+        isRmCobol = true;
         return this;
     }
 
@@ -485,18 +563,261 @@ final class KeyedFile extends CobolFile {
     private static final String KEYED_LAYOUTS_DIFFER = "and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed: both can have it open (HRLHLHPDFA07), which is not done here then";
 
     private RunRecords.Description description() {
-        return description(size);
+        // Where it does not fit the OPEN tells so, and not that the two describe the file in another way.
+        return recorded != null && !hasFitted ? recorded.description() : description(size);
+    }
+
+    /** The attributes of an indexed file which are fixed when it is made. */
+    private record FileKeys(int smallest, int largest, int kind, List<Key> keys) {
+        RunRecords.Description description() {
+            return describe(kind, largest, keys);
+        }
+
+        /** What comes before the records, as `beginning` of file_keys.rs: `orders` are those of the alternate keys, or null. */
+        String beginning(String orders) {
+            byte[] description = description().bytes();
+            int length = DESCRIPTION + description.length;
+            // A version which does not know this takes a file whose length does not fit for no file of its own.
+            boolean isPadded = kind == 1 && (length + (orders == null ? 0 : orders.length())) % Math.max(1, largest) == 0;
+            return RECORDED + bytes(length + (isPadded ? 1 : 0)).substring(4) + (orders == null ? "\0" : "\1") + bytes(smallest)
+                    + new String(description, StandardCharsets.ISO_8859_1) + (isPadded ? "\0" : "") + (orders == null ? "" : orders);
+        }
+    }
+
+    /** How the content of an indexed file begins, as `Start` of file_keys.rs: `at` is where the orders or the records are. */
+    private record Start(Begins how, FileKeys keys, boolean hasOrders, int at) { }
+
+    private enum Begins {
+        WITHOUT,
+        LATER,
+        BROKEN,
+        WITH
+    }
+
+    private static Start startOf(String content) {
+        Start without = new Start(Begins.WITHOUT, null, false, 0);
+        if (content.length() < RECORDED.length()) {
+            boolean isCut = content.length() >= 9 && (RECORDED.startsWith(content) || ORDERS.startsWith(content));
+            return isCut ? new Start(Begins.BROKEN, null, false, 0) : without;
+        }
+        if (content.startsWith(RECORDED)) {
+            Start read = recordedIn(content);
+            return read == null ? new Start(Begins.BROKEN, null, false, 0) : read;
+        }
+        return isLaterVersion(content) ? new Start(Begins.LATER, null, false, 0) : without;
+    }
+
+    /** Null if it cannot be right. */
+    private static Start recordedIn(String content) {
+        if (content.length() < DESCRIPTION + 13 || content.charAt(36) > 1) {
+            return null;
+        }
+        long length = number("\0\0\0\0" + content.substring(32, 36), 0);
+        long smallest = number(content, 37);
+        int kind = content.charAt(DESCRIPTION);
+        long largest = number(content, DESCRIPTION + 1);
+        long count = number("\0\0\0\0" + content.substring(DESCRIPTION + 9, DESCRIPTION + 13), 0);
+        long end = DESCRIPTION + 13 + 17 * count;
+        boolean hasSizes = smallest >= 0 && largest <= Integer.MAX_VALUE && (kind == 1 ? smallest == largest : smallest <= largest);
+        if (kind < 1 || kind > 4 || !hasSizes || count < 1 || count > 1024 || length < end || length > end + 1 || content.length() < length
+                || length > end && content.charAt((int) end) != 0) {
+            return null;
+        }
+        List<Key> keys = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            int at = DESCRIPTION + 13 + 17 * i;
+            long from = number(content, at);
+            long to = number(content, at + 8);
+            if (from < 0 || from >= to || to > smallest) {
+                return null;
+            }
+            keys.add(new Key("", (int) from + 1, (int) (to - from), content.charAt(at + 16) != 0));
+        }
+        if (keys.get(0).hasDuplicates()) {
+            return null;
+        }
+        return new Start(Begins.WITH, new FileKeys((int) smallest, (int) largest, kind, keys), content.charAt(36) == 1, (int) length);
+    }
+
+    private static boolean isSameKey(Key a, Key b) {
+        return a.position() == b.position() && a.length() == b.length() && a.hasDuplicates() == b.hasDuplicates();
+    }
+
+    /** The place among the keys of the file of this one of the program, or -1. */
+    private int numberInFile(int own) {
+        for (int i = 0; i < keys.size(); i++) {
+            if (isSameKey(described.get(own), keys.get(i))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private boolean hasOtherRecordKey() {
+        return !isRelative && numberInFile(0) != 0;
+    }
+
+    /** [MF] With NOKEYCHECK, for a statement which uses the record key without naming it where that is not the one of the file: URR055. */
+    private void refuseOtherKey(String statement) {
+        decided(point("URR055"), "not supported: " + statement + " of a record of the file " + name + " with NOKEYCHECK, which uses the record key"
+                + " without naming it, as that is not the record key of the file: the page tells only that I/O which names such a key gets 3/9"
+                + " (HRCDRHCDIR3Z)");
+    }
+
+    /** Before a READ or START by {@link #wantedKey}: that key in the file, or -1 for 39. */
+    private int wantedInFile(String statement) {
+        boolean unnamed = isUnnamed;
+        isUnnamed = false;
+        int found = isRelative ? 0 : numberInFile(wantedKey);
+        // An alternate key of the program can be the record key of the file, and the other way; but only where it is named.
+        if (found < 0 || unnamed && found > 0) {
+            state = Reading.LOST;
+            if (unnamed) {
+                refuseOtherKey(statement);
+            }
+        }
+        return found;
+    }
+
+    /** Whether a record of this length is none of those which the file was made for. */
+    private boolean isOutside(int length) {
+        return recorded != null && (length < recorded.smallest() || length > recorded.largest());
+    }
+
+    private FileKeys ownRecord() {
+        return recordsKeys ? new FileKeys(smallest, size, kindOfRecords(), new ArrayList<>(described)) : null;
+    }
+
+    private void takeKeys(FileKeys found) {
+        recorded = found;
+        keys = found == null ? described : found.keys();
+    }
+
+    /** Before an OPEN: as `look` of cobaltite-runtime. Null, or the status; `tells`: a point which is accepted is told, and one which is not ends the run. */
+    private String look(Mode newMode, boolean tells) {
+        hasFitted = true;
+        if (isRelative) {
+            if (isGnuCobol && tells && newMode != Mode.OUTPUT && isIndexed(path)) {
+                decided(point("UFI047"), ofGnuCobol(OpenMode.valueOf(newMode.name()), name, path, "RELATIVE"));
+            }
+            return null;
+        }
+        if (newMode == Mode.OUTPUT) {
+            takeKeys(ownRecord());
+            return null;
+        }
+        String first = "";
+        if (Files.isRegularFile(path)) {
+            try (InputStream in = Files.newInputStream(path)) {
+                first = new String(in.readNBytes(20_000), StandardCharsets.ISO_8859_1);
+            } catch (IOException e) {
+                // The OPEN itself gives the status.
+            }
+        }
+        String result = lookIn(first, newMode, tells);
+        hasFitted = result == null;
+        return result;
+    }
+
+    private String lookIn(String content, Mode newMode, boolean tells) {
+        String opening = opening(newMode);
+        Start start = startOf(content);
+        takeKeys(start.keys());
+        switch (start.how()) {
+            case WITHOUT:
+                return null;
+            case BROKEN:
+                return broken(newMode, tells);
+            case LATER:
+                if (tells) {
+                    throw new IllegalStateException(opening + ": a later version of Cobaltite made it, whose record of the keys is not known here;"
+                            + " it is left as it is");
+                }
+                return "39";
+            default:
+                break;
+        }
+        FileKeys file = start.keys();
+        boolean hasSameSizes = file.largest() == size && file.smallest() == smallest;
+        boolean isSameKind = file.kind() == kindOfRecords() && (isVarying || hasSameSizes);
+        boolean isPart = !hasOtherRecordKey();
+        for (int i = 0; i < described.size(); i++) {
+            isPart &= numberInFile(i) >= 0;
+        }
+        boolean hasSameKeys = isPart && described.size() == keys.size();
+        if (!recordsKeys) {
+            // Of another dialect.
+            if (hasSameKeys && isSameKind && hasSameSizes) {
+                return null;
+            }
+            if (isGnuCobol && tells) {
+                decided(point("UFI047"), opening + ": a program of Micro Focus made it, with other keys or record lengths than this program of GnuCOBOL has");
+            }
+            return "39";
+        }
+        if (!isSameKind) {
+            return "39";
+        }
+        if (!hasSameKeys) {
+            keysDiffer = refusalOfOtherKeys != null;
+            if (unchecked == null || unchecked == Unchecked.AT_OPEN && !isPart) {
+                return "39";
+            }
+        }
+        if (!hasSameSizes && !accepts(point("UFI045"), tells, opening + ": its records were described with " + file.smallest() + " to " + file.largest()
+                + " characters when it was made, and the program has " + smallest + " to " + size + ": they are fixed attributes (HRLHLHGLOS01), and"
+                + " which of those an OPEN looks at is left to the system (HRLHLHPDFA07)")) {
+            return "39";
+        }
+        return null;
+    }
+
+    private static boolean accepts(String[] point, boolean tells, String place) {
+        if (tells) {
+            decided(point, place);
+        }
+        return point[1].equals("accept");
+    }
+
+    /** The status of an OPEN of a file whose records do not fit. */
+    private String unfit(Mode newMode) {
+        return recorded != null && recorded.largest() <= size ? broken(newMode, true) : "39";
+    }
+
+    private String opening(Mode newMode) {
+        return "not supported: OPEN " + CobolFile.shown(OpenMode.valueOf(newMode.name())) + " of " + name + " (" + path + ")";
+    }
+
+    /** A damaged file with the record of its keys. 9/041 is a status of Micro Focus alone; what GnuCOBOL gives is UFI047, and the others have 39. */
+    private String broken(Mode newMode, boolean tells) {
+        if (recordsKeys) {
+            return BROKEN_INDEX;
+        }
+        if (isGnuCobol && tells) {
+            decided(point("UFI047"), opening(newMode) + ": a program of Micro Focus made it, and it is damaged");
+        }
+        return "39";
+    }
+
+    /** [MF] KEYCHECK was written, and the file does not tell its keys: once for each file. */
+    private void warnWithoutKeys() {
+        if (asksForKeyCheck && recorded == null && TOLD_OF_KEYS.add(name + " " + path)) {
+            System.err.println("warning: the keys of " + name + " (" + path + ") cannot be checked, as KEYCHECK asks (HRCDRHCDIR3Z): the file does not"
+                    + " have the record of its keys, which one has that a program of Micro Focus makes here with OPEN OUTPUT:"
+                    + " docs/using/indexed-files.md");
+            System.err.flush();
+        }
+    }
+
+    private int kindOfRecords() {
+        return isRelative ? 0 : !isVarying ? 1 : isHeaded ? 4 : ownLength == 4 ? 2 : 3;
     }
 
     private RunRecords.Description description(int size) {
-        int kind;
-        if (isRelative) {
-            kind = 0;
-        } else if (!isVarying) {
-            kind = 1;
-        } else {
-            kind = isHeaded ? 4 : ownLength == 4 ? 2 : 3;
-        }
+        return describe(kindOfRecords(), size, keys);
+    }
+
+    private static RunRecords.Description describe(int kind, int size, List<Key> keys) {
         long[] starts = new long[keys.size()], ends = new long[keys.size()];
         boolean[] duplicates = new boolean[keys.size()];
         for (int i = 0; i < keys.size(); i++) {
@@ -1043,6 +1364,15 @@ final class KeyedFile extends CobolFile {
 
     /** Takes the gate of the other runs which share the file, applies what they changed since, runs {@code work}, and tells them the locks. */
     private <T> T gated(String statement, java.util.function.Supplier<T> work, T failed) {
+        try {
+            return throughGate(statement, work, failed);
+        } finally {
+            // Whether or not it was looked at: what the statement said of its key is not for the next one.
+            isUnnamed = false;
+        }
+    }
+
+    private <T> T throughGate(String statement, java.util.function.Supplier<T> work, T failed) {
         Ledger l = kept.ledger;
         if (!isOpen() || l == null || !l.isShared()) {
             return work.get();
@@ -1066,6 +1396,40 @@ final class KeyedFile extends CobolFile {
         }
     }
 
+    private boolean isRmCobol;
+    /** The files of {@link #warnOfRmCobol} which were told. */
+    private static final Set<Path> TOLD_OF_RM_COBOL = new HashSet<>();
+
+    /** As `refused_file` of rm_cobol.rs in cobaltite-runtime: an indexed file of RM/COBOL is told by its mark, and left as it is. */
+    private void refuseOfRmCobol() {
+        if (!isRmCobol || !Files.isRegularFile(path)) {
+            return;
+        }
+        byte[] start;
+        try (InputStream in = Files.newInputStream(path)) {
+            start = in.readNBytes(10);
+        } catch (IOException e) {
+            // The OPEN itself gives the status.
+            return;
+        }
+        if (start.length == 10 && new String(start, 6, 4, StandardCharsets.ISO_8859_1).equals("RMKF")) {
+            throw new IllegalStateException("not supported: opening " + name + " (" + path + ") with IDXFORMAT\"21\": it has RMKF at its"
+                    + " 7th byte, as an indexed file of RM/COBOL or Visual COBOL has, and such files are not read or written here; it is left"
+                    + " as it is (HRCDRHCDIR3N, GUID-8F9ACEE9). If Cobaltite wrote it, and these are letters of its first record,"
+                    + " IDXFORMAT\"0\" opens it");
+        }
+    }
+
+    /** As `warn` there: once for each file. */
+    private void warnOfRmCobol() {
+        if (isRmCobol && !isMissing && TOLD_OF_RM_COBOL.add(realPath)) {
+            System.err.println("warning: the indexed file " + name + " (" + path + ") is kept in a format of Cobaltite's own, not in that of"
+                    + " RM/COBOL which IDXFORMAT\"21\" asks for: RM/COBOL and Visual COBOL cannot read it, and files which they wrote cannot"
+                    + " be read or written here (HRCDRHCDIR3N)");
+            System.err.flush();
+        }
+    }
+
     private void open(Mode newMode) {
         if (isOpen()) {
             done("opening", "41");
@@ -1076,7 +1440,21 @@ final class KeyedFile extends CobolFile {
         }
         String result;
         try {
+            keysDiffer = false;
             result = load(newMode);
+            // [MF] NOKEYCHECK, and a file which does not tell its keys: as `refused_open` of cobaltite-runtime.
+            if (result.equals("39") && keysDiffer && unchecked != null) {
+                decided(point("URR055"), "not supported: OPEN of " + name + " with NOKEYCHECK, as the keys of its records do not match those of the"
+                        + " program: its page tells only that I/O which names such a key gets 3/9, not what other I/O does with the file"
+                        + " (HRCDRHCDIR3Z)");
+            }
+            if (result.equals("39") && keysDiffer && refusalOfOtherKeys != null) {
+                if (isRefusalPoint) {
+                    // No level accepts it (docs/unspecified-behaviour.md).
+                    decided(point("URR054"), refusalOfOtherKeys);
+                }
+                throw new IllegalStateException(refusalOfOtherKeys);
+            }
             if (openRefusal != null) {
                 String why = openRefusal;
                 openRefusal = null;
@@ -1090,6 +1468,7 @@ final class KeyedFile extends CobolFile {
                     warnUnlocked();
                 }
                 warnWithoutRecords();
+                warnOfRmCobol();
             }
         } finally {
             // It is not open, or there is no file.
@@ -1114,11 +1493,19 @@ final class KeyedFile extends CobolFile {
         Stamp now = null;
         try {
             path = path();
+            refuseOfRmCobol();
+            look(newMode, false);
             if (isLockedAt(path, OpenMode.valueOf(newMode.name()))) {
                 return FILE_LOCKED;
             }
             if (!isTakenFromRuns(path)) {
                 return FILE_LOCKED;
+            }
+            // Something else can have put it there while this run waited for the lock.
+            refuseOfRmCobol();
+            String differs = look(newMode, true);
+            if (differs != null) {
+                return differs;
             }
             // Only now, as another run can have made it before this one had the lock.
             wasMissing = isOptional(newMode == Mode.EXTEND || newMode == Mode.BOTH) && newMode != Mode.OUTPUT && Files.notExists(path);
@@ -1130,6 +1517,7 @@ final class KeyedFile extends CobolFile {
             if (looksAtOnePath() && !isMissing && !isInDirectory) {
                 Found found = found(now, newMode);
                 if (found.differs()) {
+                    keysDiffer = !isRelative;
                     return "39";
                 }
                 other = isRelative ? null : found.file();
@@ -1144,10 +1532,22 @@ final class KeyedFile extends CobolFile {
                 return isGnuCobol && !isRelative ? "30" : "37";
             } else if (wasMissing || newMode == Mode.OUTPUT && unlocked != null) {
                 // Made if it is not there, and never emptied: another run can have made it meanwhile, or have it open.
-                FileChannel.open(path, StandardOpenOption.WRITE, StandardOpenOption.CREATE).close();
-                content = wasMissing ? new String(Files.readAllBytes(path), StandardCharsets.ISO_8859_1) : "";
+                RunLock alone = wasMissing ? aloneToMake(path) : null;
+                try {
+                    FileChannel.open(path, StandardOpenOption.WRITE, StandardOpenOption.CREATE).close();
+                    content = wasMissing ? new String(Files.readAllBytes(path), StandardCharsets.ISO_8859_1) : "";
+                    if (wasMissing && content.isEmpty() && !isRelative && recordsKeys) {
+                        content = ownRecord().beginning(null);
+                        Files.write(path, content.getBytes(StandardCharsets.ISO_8859_1));
+                    }
+                } finally {
+                    if (alone != null) {
+                        alone.free();
+                    }
+                }
             } else if (newMode == Mode.OUTPUT) {
-                Files.write(path, new byte[0]);
+                content = recorded == null ? "" : recorded.beginning(null);
+                Files.write(path, content.getBytes(StandardCharsets.ISO_8859_1));
             } else if (other != null && joinsChanges(other.kept) == Joins.AS_IT_IS) {
                 // Its records are those of the other one.
                 Files.newInputStream(path).close();
@@ -1177,6 +1577,15 @@ final class KeyedFile extends CobolFile {
                 // The file stays without the changes of the new one.
             }
         }
+        if (!isRelative && !content.isEmpty()) {
+            // It was made here, or by another run since it was looked at.
+            String differs = lookIn(content, newMode, false);
+            hasFitted = differs == null;
+            if (differs != null) {
+                return differs;
+            }
+            warnWithoutKeys();
+        }
         long[] dataState = {content.length(), RunRecords.sum(content.getBytes(StandardCharsets.ISO_8859_1))};
         if (isRelative && !isInDirectory && !isMissing) {
             // Another description which has the file open gives the records, whose slots may be of another size.
@@ -1196,13 +1605,13 @@ final class KeyedFile extends CobolFile {
         }
         // An indexed file which begins with the changes needs the order of the data file for that.
         if (other == null ? !(isRelative ? takeNumbered(content) : takeRecords(content)) : joins != Joins.AS_IT_IS && !isRelative && !takeRecords(content)) {
-            if (hasOneLength(content)) {
+            if (recorded == null && hasOneLength(content)) {
                 System.err.println("warning: " + placeOrName() + " is an indexed file whose records all have " + size
                         + " characters, not one with records of several lengths. Older versions of the Java runtime wrote such files:"
                         + " docs/using/java-files.md tells how to convert it");
                 System.err.flush();
             }
-            return "39";
+            return isRelative ? "39" : unfit(newMode);
         }
         if (other != null) {
             if (newMode == Mode.OUTPUT) {
@@ -1284,6 +1693,9 @@ final class KeyedFile extends CobolFile {
     /** As `joins` of cobaltite-runtime and what `is_locked` there does with it. */
     @Override
     String apartFrom(CobolFile other, Path at, OpenMode newMode) {
+        if (!hasFitted) {
+            return "";
+        }
         realPath = RunLock.resolved(at);
         Found found = found(isRelative ? null : Stamp.of(realPath), Mode.valueOf(newMode.name()));
         if (found.differs()) {
@@ -1433,9 +1845,7 @@ final class KeyedFile extends CobolFile {
         boolean hasSameLengths = isRelative || isVarying == other.isVarying && ownLength == other.ownLength && isHeaded == other.isHeaded;
         boolean isSame = size == other.size && hasSameLengths && keys.size() == other.keys.size();
         for (int i = 0; isSame && i < keys.size(); i++) {
-            Key own = keys.get(i);
-            Key theirs = other.keys.get(i);
-            isSame = own.position() == theirs.position() && own.length() == theirs.length() && own.hasDuplicates() == theirs.hasDuplicates();
+            isSame = isSameKey(keys.get(i), other.keys.get(i));
         }
         return isSame;
     }
@@ -1500,12 +1910,15 @@ final class KeyedFile extends CobolFile {
             return false;
         }
         int others = keys.size() - 1;
-        boolean hasOrders = content.startsWith(ORDERS);
+        Start start = startOf(content);
+        boolean hasOrders = start.how() == Begins.WITH ? start.hasOrders() : content.startsWith(ORDERS);
+        int ordersAt = start.how() == Begins.WITH ? start.at() : ORDERS.length();
+        keysDiffer = hasOrders && recorded == null;
         long count = 0;
-        int at = 0;
+        int at = start.at();
         if (hasOrders) {
-            at = ORDERS.length() + 8;
-            count = content.length() < at ? -1 : number(content, ORDERS.length());
+            at = ordersAt + 8;
+            count = content.length() < at ? -1 : number(content, ordersAt);
             if (count < 0 || count > (content.length() - at) / 8 || count * others > (content.length() - at) / 8) {
                 return false;
             }
@@ -1551,6 +1964,7 @@ final class KeyedFile extends CobolFile {
             String first = keys.get(0).in(record);
             dataOrder.add(first);
             if (records.containsKey(first) || isTaken(first, record)) {
+                keysDiffer = recorded == null;
                 return false;
             }
             if (!hasOrders) {
@@ -1563,7 +1977,7 @@ final class KeyedFile extends CobolFile {
                 if (kept.entries == count) {
                     return false;
                 }
-                long place = number(content, ORDERS.length() + 8 + (int) (((i - 1) * count + kept.entries) * 8));
+                long place = number(content, ordersAt + 8 + (int) (((i - 1) * count + kept.entries) * 8));
                 boolean isPlace = place >= 1 && place <= count;
                 if (!isPlace || orders.get(i).put(new Entry(keys.get(i).in(record), place), first) != null) {
                     return false;
@@ -1849,14 +2263,21 @@ final class KeyedFile extends CobolFile {
     private String inOrder() throws IOException {
         StringBuilder out = new StringBuilder();
         List<String> order = commonOrder();
+        StringBuilder all = null;
         if (order == null) {
-            out.append(ORDERS).append(bytes(records.size()));
+            all = new StringBuilder(bytes(records.size()));
+            StringBuilder ordersOfAll = all;
             for (TreeMap<Entry, String> others : orders.subList(1, orders.size())) {
                 Map<String, Integer> places = new HashMap<>();
                 others.values().forEach(first -> places.put(first, places.size() + 1));
-                records.keySet().forEach(first -> out.append(bytes(places.get(first))));
+                records.keySet().forEach(first -> ordersOfAll.append(bytes(places.get(first))));
             }
             order = new ArrayList<>(records.keySet());
+        }
+        if (recorded != null) {
+            out.append(recorded.beginning(all == null ? null : all.toString()));
+        } else if (all != null) {
+            out.append(ORDERS).append(all);
         }
         boolean isWide = size >= 4095;
         if (isHeaded) {
@@ -1954,7 +2375,7 @@ final class KeyedFile extends CobolFile {
     /** One with this value of another key is meant. */
     KeyedFile at(String key, String value) {
         wantedKey = 0;
-        while (!keys.get(wantedKey).name().equals(key)) {
+        while (!described.get(wantedKey).name().equals(key)) {
             wantedKey++;
         }
         wanted = value;
@@ -2081,6 +2502,9 @@ final class KeyedFile extends CobolFile {
             }
             if (!isReadable()) {
                 result = "47";
+            } else if ((state == Reading.OPENED || state == Reading.OPENED_ENDED) && hasOtherRecordKey()) {
+                refuseOtherKey("READ");
+                result = "39";
             } else if (isInDirectory) {
                 result = "30";
             } else if (state == Reading.LOST
@@ -2216,13 +2640,16 @@ final class KeyedFile extends CobolFile {
                 state = Reading.LOST;
                 result = "10";
             } else if (isReadable()) {
-                Entry first = orders.get(wantedKey).ceilingKey(new Entry(wanted, Long.MIN_VALUE));
+                int key = wantedInFile("READ");
+                Entry first = key < 0 ? null : orders.get(key).ceilingKey(new Entry(wanted, Long.MIN_VALUE));
                 result = "23";
-                if (first != null && first.value().equals(wanted)) {
-                    record = take(wantedKey, first);
-                    result = record == null ? RECORD_LOCKED : isWrongRead() ? "04" : !isGnuCobol && wantedKey > 0 && withValue(wantedKey, wanted).size() > 1 ? "02" : "00";
+                if (key < 0) {
+                    result = "39";
+                } else if (first != null && first.value().equals(wanted)) {
+                    record = take(key, first);
+                    result = record == null ? RECORD_LOCKED : isWrongRead() ? "04" : !isGnuCobol && key > 0 && withValue(key, wanted).size() > 1 ? "02" : "00";
                 } else {
-                    losePosition(wantedKey, wanted);
+                    losePosition(key, wanted);
                 }
             }
             if (!(isWaitingKeyed && RECORD_LOCKED.equals(result))) {
@@ -2314,7 +2741,11 @@ final class KeyedFile extends CobolFile {
         lastRead = null;
         isNew = false;
         isInDirectory = false;
-        TreeMap<Entry, String> order = orders.get(wantedKey);
+        int key = wantedInFile("START");
+        if (key < 0) {
+            return "39";
+        }
+        TreeMap<Entry, String> order = orders.get(key);
         Entry start = new Entry(wanted, Long.MIN_VALUE);
         Entry from = order.ceilingKey(start);
         Entry after = from;
@@ -2330,11 +2761,11 @@ final class KeyedFile extends CobolFile {
             default -> throw new IllegalArgumentException(relation);
         };
         if (found == null) {
-            readBy = wantedKey;
+            readBy = key;
             state = knowsPosition() ? Reading.NOT_FOUND : Reading.LOST;
             return "23";
         }
-        goTo(wantedKey, found, Reading.FOUND);
+        goTo(key, found, Reading.FOUND);
         return "00";
     }
 
@@ -2421,6 +2852,13 @@ final class KeyedFile extends CobolFile {
         if (isUncreated) {
             return "24";
         }
+        if (hasOtherRecordKey()) {
+            refuseOtherKey("WRITE");
+            return "39";
+        }
+        if (isOutside(record.length())) {
+            return "44";
+        }
         lastRead = null;
         String first;
         if (isRelative) {
@@ -2470,7 +2908,7 @@ final class KeyedFile extends CobolFile {
             return "44";
         }
         String own = isRelative ? wanted : keys.get(0).in(record);
-        String result = checkCurrent(own);
+        String result = checkCurrent(own, "REWRITE");
         if (result.equals("00") && isDeleted()) {
             return withoutRead("REWRITE");
         }
@@ -2482,6 +2920,9 @@ final class KeyedFile extends CobolFile {
         }
         String first = isDirect ? own : lastRead;
         lastRead = null;
+        if (isOutside(record.length())) {
+            return "44";
+        }
         if (isLockedForChange(first, "REWRITE")) {
             return RECORD_LOCKED;
         }
@@ -2504,9 +2945,13 @@ final class KeyedFile extends CobolFile {
     }
 
     /** Whether there is a record which can be changed. */
-    private String checkCurrent(String key) {
+    private String checkCurrent(String key, String statement) {
         if (mode != Mode.BOTH) {
             return "49";
+        }
+        if (hasOtherRecordKey()) {
+            refuseOtherKey(statement);
+            return "39";
         }
         if (!isDirect) {
             return lastRead == null ? "43" : "00";
@@ -2549,7 +2994,7 @@ final class KeyedFile extends CobolFile {
     }
 
     private String remove() {
-        String result = checkCurrent(wanted);
+        String result = checkCurrent(wanted, "DELETE");
         if (result.equals("00") && isDeleted()) {
             return withoutRead("DELETE");
         }

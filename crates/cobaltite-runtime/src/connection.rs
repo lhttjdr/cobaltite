@@ -8,7 +8,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::files::{self, Advance, Ending, FileRules, OpenMode, Organization, Page, SequentialFile, Status, NO_TAPE, OK};
-use crate::keyed::{Access, Direction, Key, KeyedFile, Start};
+use crate::file_keys;
+use crate::keyed::{Access, Direction, Key, KeyedFile, Start, UncheckedKeys};
 use crate::one_path::{self, Elsewhere, Locking, OnePath};
 use crate::record_locks::{ReadLock, RecordLocks};
 
@@ -54,6 +55,10 @@ pub struct Shape {
     /// [MF] What an OPEN does while another file, of the run unit or of another run, has its path open.
     #[serde(default)]
     pub one_path: Option<OnePath>,
+    /// The policy for behaviour no manual settles of a program of GnuCOBOL, which an OPEN of an indexed file of Micro Focus with another
+    /// organization asks (UFI047, UFI049); none for the others.
+    #[serde(default)]
+    pub gnucobol: Option<cobaltite_rules::unspecified::Policy>,
 }
 
 impl Shape {
@@ -65,6 +70,9 @@ impl Shape {
         handler.refused_open(name, k.index_format_given)
     }
 }
+
+/// [MF] IDXFORMAT"21", the format of RM/COBOL (HRCDRHCDIR3N), which FILETYPE"21" sets too (HRCDRHCDIR37).
+pub const RM_COBOL: u8 = 21;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct KeyedShape {
@@ -85,6 +93,19 @@ pub struct KeyedShape {
     /// IDXFORMAT, as no page tells which program's directive it is opened with (HRLHLHPDF409).
     #[serde(default)]
     pub index_format_given: bool,
+    /// [MF] The program has IDXFORMAT"21" for this indexed file ([`RM_COBOL`]): see [`crate::rm_cobol`]. The programs which describe an
+    /// EXTERNAL file agree in it.
+    #[serde(default)]
+    pub is_rm_cobol: bool,
+    /// [MF] An indexed file of a program of Micro Focus: one which it makes begins with the record of its keys, see [`KeyedFile::recording_keys`].
+    #[serde(default)]
+    pub records_keys: bool,
+    /// [MF] What NOKEYCHECK does with a file which has that record.
+    #[serde(default)]
+    pub unchecked_as: UncheckedKeys,
+    /// [MF] KEYCHECK was written.
+    #[serde(default)]
+    pub asks_for_key_check: bool,
     /// Some statement opens it (OPEN, or SORT or MERGE with USING or GIVING), see [`Shape::refused_by_handler`].
     #[serde(default)]
     pub is_opened: bool,
@@ -137,7 +158,12 @@ impl<S> Opened<S> {
                         let c = crate::configuration::current();
                         k.unchecked(c.isam_open_key_check, c.read_by)
                     })
-                    .under(k.unspecified.clone());
+                    .under(k.unspecified.clone())
+                    .with_smallest(shape.smallest);
+                let file = match k.records_keys {
+                    true => file.recording_keys(shape.smallest, k.unchecked_as, k.asks_for_key_check),
+                    false => file,
+                };
                 Opened::Keyed(match k.digits {
                     Some(digits) => file.with_digits(digits),
                     None => file,
@@ -379,6 +405,14 @@ impl<S> Opened<S> {
         self.keyed().delete(area, number)
     }
 
+    /// [MF] Before a READ by a key or a START which has no KEY: with NOKEYCHECK that is another case than one which names the record key
+    /// (HRCDRHCDIR3Z).
+    pub fn by_unnamed_key(&mut self) {
+        if let Opened::Keyed(f) = self {
+            f.by_unnamed_key();
+        }
+    }
+
     pub fn start(&mut self, area: &[u8], key: usize, length: usize, relation: Start, number: Option<u64>) -> Status {
         self.keyed().start(area, key, length, relation, number)
     }
@@ -441,8 +475,12 @@ pub struct Connection<S> {
     /// CLOSE WITH LOCK was executed for it.
     pub is_locked: bool,
     one_path: Option<OnePath>,
+    /// See [`Shape::gnucobol`].
+    gnucobol: Option<cobaltite_rules::unspecified::Policy>,
     /// See [`Shape::writes_through`]; of an EXTERNAL file, whether a program which was called has it so.
     writes_through: bool,
+    /// See [`KeyedShape::is_rm_cobol`].
+    is_rm_cobol: bool,
 }
 
 impl<S> Connection<S> {
@@ -452,7 +490,15 @@ impl<S> Connection<S> {
             Some(work) => Opened::Sort(work),
             None => Opened::new(shape),
         };
-        Connection { opened, mode: None, is_locked: false, one_path: shape.one_path.clone(), writes_through: shape.writes_through }
+        Connection {
+            opened,
+            mode: None,
+            is_locked: false,
+            one_path: shape.one_path.clone(),
+            gnucobol: shape.gnucobol.clone(),
+            writes_through: shape.writes_through,
+            is_rm_cobol: shape.keyed.as_ref().is_some_and(|k| k.is_rm_cobol),
+        }
     }
 
     /// Another program which was called has this file `name` too, an EXTERNAL one, with the sharing `shares` and, if locks for records are done,
@@ -501,6 +547,41 @@ impl<S> Connection<S> {
         if self.is_locked {
             return Ok(*b"38");
         }
+        let looks = self.is_rm_cobol && !self.opened.is_open();
+        if looks {
+            crate::rm_cobol::refused_file(name, path)?;
+        }
+        let status = self.open_there(name, path, mode, locking, by_sort)?;
+        if looks && self.opened.is_open() && !self.opened.is_missing() {
+            crate::rm_cobol::warn(name, path);
+        }
+        Ok(status)
+    }
+
+    /// Whether an indexed file with the record of its keys is opened as one of another organization by a program of another dialect than Micro Focus. The
+    /// organization is a fixed file attribute, and a conflict 39: status 39 of Enterprise COBOL 4.2 (Language Reference, p. 310) and of X3.23-1985
+    /// (p. VIII-4). `Err`: a program of GnuCOBOL, whose manual is silent; cobc reads the bytes of a sequential or line sequential one (UFI049), and its
+    /// relative files are not laid out as here (UFI047).
+    fn is_of_other_organization(&self, name: &str, path: &Path, mode: OpenMode) -> Result<bool, String> {
+        let organization = match &self.opened {
+            Opened::Sequential(f) if matches!(f.organization(), Organization::Lines | Organization::Print | Organization::LineAdvancing) => "LINE SEQUENTIAL",
+            Opened::Sequential(_) => "SEQUENTIAL",
+            Opened::Keyed(f) if f.is_relative() => "RELATIVE",
+            _ => return Ok(false),
+        };
+        if !file_keys::is_indexed(path) {
+            return Ok(false);
+        }
+        let Some(policy) = &self.gnucobol else { return Ok(true) };
+        let text = file_keys::gnucobol_organization_text(name, path, mode, organization);
+        if organization == "RELATIVE" {
+            return Err(crate::keyed::unsettled(crate::running::decide("UFI047", policy), text));
+        }
+        // The one value, "bytes": it is opened as any other file.
+        crate::running::decide("UFI049", policy).noted().map(|_| false).map_err(|r| r.with(&text))
+    }
+
+    fn open_there(&mut self, name: &str, path: &Path, mode: OpenMode, locking: Option<Locking>, by_sort: bool) -> Result<Status, String> {
         match &mut self.opened {
             Opened::Sequential(f) => f.named(name, path),
             Opened::Keyed(f) => f.named(name, path),
@@ -518,10 +599,18 @@ impl<S> Connection<S> {
             one_path::refused_by_side_file(name, path, mode, is_keyed, can_apply)?;
         }
         let Some(one_path) = self.one_path.as_ref().filter(|_| !self.opened.is_open()) else {
-            return Ok(self.opened.open(path, mode));
+            if !self.opened.is_open() && mode != OpenMode::Output && self.is_of_other_organization(name, path, mode)? {
+                return Ok(*b"39");
+            }
+            let status = self.opened.open(path, mode);
+            return match &mut self.opened {
+                Opened::Keyed(f) => f.take_open_refusal().map_or(Ok(status), Err),
+                _ => Ok(status),
+            };
         };
         if let Opened::Keyed(f) = &mut self.opened {
             f.with_one_store(one_path.is_told);
+            f.look_at(path, mode);
         }
         let keyed = match &self.opened {
             Opened::Keyed(f) => Some(f),
@@ -545,6 +634,19 @@ impl<S> Connection<S> {
         };
         // With the lock: no run which still has the file is in the middle of it.
         one_path::refused_by_side_file(name, path, mode, is_keyed, can_apply)?;
+        if self.is_rm_cobol {
+            // Something else can have put it there while this run waited for the lock.
+            crate::rm_cobol::refused_file(name, path)?;
+        }
+        if layout.is_some() && mode != OpenMode::Output && file_keys::is_indexed(path) {
+            // [MF] The organization is another one (HRLHLPDF613U907), which has no word on line sequential files.
+            let Opened::Sequential(f) = &self.opened else { unreachable!("has a layout") };
+            if matches!(f.organization(), Organization::Lines | Organization::Print | Organization::LineAdvancing) {
+                let decided = crate::running::decide("UFI046", &one_path.policy).noted();
+                decided.map_err(|r| r.with(&file_keys::lines_text(name, path, mode)))?;
+            }
+            return Ok(*b"39");
+        }
         // Where the programs of an EXTERNAL file differ in it no other file is open with it, and nobody finds the locks.
         let locks = one_path.locks(locking).first().copied();
         match &mut self.opened {

@@ -24,12 +24,13 @@ use std::rc::{Rc, Weak};
 use std::time::{Duration, SystemTime};
 
 use crate::charset;
+use crate::file_keys::{self, FileKeys};
 use crate::headed::{Headed, FILE_HEADER};
-use crate::files::{self, FileRules, OpenMode, Organization, Status, AT_END, OK, RECORD_LOCKED, WAS_MISSING};
+use crate::files::{self, FileRules, OpenMode, Organization, Status, AT_END, BROKEN_INDEX, OK, RECORD_LOCKED, WAS_MISSING};
 use crate::one_path::{KeyedLayout, LockedBy};
 use crate::record_locks::{Doubt, ReadLock, RecordLocks, Table};
 use crate::run_records::{self, Area, Entry, RunRecords};
-use cobaltite_rules::unspecified::Refusal;
+use cobaltite_rules::unspecified::{Decision, Refusal};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Access {
@@ -88,6 +89,7 @@ const EXISTS: Status = *b"22";
 const OUT_OF_ORDER: Status = *b"21";
 const NO_SUCH_NUMBER: Status = *b"24";
 const DOES_NOT_FIT: Status = *b"39";
+const BOUNDARY: Status = *b"44";
 
 /// What is told with the status 39 for a file which `has_one_length`. `KeyedFile.java` has the same text.
 fn one_length_text(path: &str, size: usize) -> String {
@@ -160,13 +162,44 @@ pub fn unchecked_keys_of_cobol_32_text(name: &str, level_10: bool) -> String {
     }
 }
 
+/// [MF] What NOKEYCHECK does with a file which has the record of its keys, by the pages of the release.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum UncheckedKeys {
+    /// Nothing is looked at by OPEN, and READ or START with KEY gives 39 for a key which is none of the file: HRCDRHCDIR3Z, rhcdir3z of
+    /// Server Express 4.0 to 5.1, and cyadir from 2.0.11 SP1 on.
+    #[default]
+    AtUse,
+    /// The number of keys only is not looked at (cyadir), and the keys which the program has must be keys of the file, else 39 at OPEN: fhcnfg of
+    /// Server Express 2.0, fhexfh of Object COBOL 4.1.
+    AtOpen,
+}
+
+/// How the keys which the program has are those of the file, see [`KeyedFile::look`].
+enum Look {
+    Fits,
+    Status(Status),
+    /// The keys differ, and the product or the run-time configuration does not look at them: [`KeyedFile::refused_open`].
+    Unchecked,
+    Refused(String),
+}
+
 /// The refusal of an OPEN at a point of behaviour no manual settles: the text of the place, `place`, with what the
 /// registry adds. Neither point (URR054, URR055) records a value which a level could take (`unspecified/run.toml`).
-fn unsettled(decision: cobaltite_rules::unspecified::Decision<'_>, place: String) -> String {
-    use cobaltite_rules::unspecified::Decision;
+pub(crate) fn unsettled(decision: Decision<'_>, place: String) -> String {
     match decision {
         Decision::Refuse(r) => r.with(&place),
         Decision::Accept { value, notice } => format!("{place} ({}: {} takes {value}, which the indexed files of Cobaltite do not execute)", notice.code, notice.level),
+    }
+}
+
+/// See [`KeyedFile::refused_open`].
+fn refused_keys(why: Unchecked, name: &str, policy: &cobaltite_rules::unspecified::Policy) -> String {
+    use crate::running::decide;
+    match why {
+        Unchecked::Directive => unsettled(decide("URR055", policy), unchecked_keys_text(name)),
+        Unchecked::Cobol32 => unsettled(decide("URR054", policy), unchecked_keys_of_cobol_32_text(name, false)),
+        Unchecked::Level10 => unchecked_keys_of_cobol_32_text(name, true),
+        Unchecked::NotRead(level_10) => unchecked_keys_not_read_text(name, level_10),
     }
 }
 
@@ -179,7 +212,7 @@ const MAX_NUMBER: u64 = 100_000_000;
 /// What a file starts with which has the orders for its alternate keys. After
 /// it there are 8 bytes for each record and alternate key: where the record is
 /// among all by that key. The records follow, in the order of the first key.
-const ORDERS: &[u8] = b"cobaltite indexed file 1\n\0\0\0\0\0\0\0";
+pub(crate) const ORDERS: &[u8] = b"cobaltite indexed file 1\n\0\0\0\0\0\0\0";
 
 /// `bytes` are all of the area if a relative file is for GnuCOBOL, which keeps
 /// also what is after the record.
@@ -189,7 +222,7 @@ struct Record {
     length: usize,
 }
 
-/// Why the last READ, REWRITE or DELETE is refused, see [`KeyedFile::refused_change`].
+/// Why the last READ, START, WRITE, REWRITE or DELETE is refused, see [`KeyedFile::refused_change`].
 pub(crate) enum Stopped {
     /// Another file deleted the record after it was read: UFI028 and UFI030.
     Deleted(cobaltite_rules::unspecified::Refusal),
@@ -201,6 +234,8 @@ pub(crate) enum Stopped {
     First(cobaltite_rules::unspecified::Refusal),
     /// The changes beside the data file cannot be read while the file is open.
     Side(String),
+    /// [MF] With NOKEYCHECK the record key of the program is not that of the file, and the statement uses it without naming it: URR055.
+    OtherKey(String),
 }
 
 impl Stopped {
@@ -212,6 +247,7 @@ impl Stopped {
             Stopped::Lock(r, true) => r.with(&format!("{of_record}, as it is not known whether another run still has it locked")),
             Stopped::Lock(r, false) => r.with(&format!("{of_record}, as it is not known whether another file of the run unit still has it locked")),
             Stopped::First(r) => r.with(&format!("not supported: READ NEXT of the file {name} after READ PREVIOUS found no record before the first one")),
+            Stopped::OtherKey(why) => format!("{of_record} {why}"),
             Stopped::Side(why) => format!("not supported: {statement} of a record of the file {name}: {why}"),
             Stopped::Waits(true) => format!(
                 "{of_record} WITH WAIT: another file of the same run unit has locked it, which cannot free it while the READ waits, so it would wait for ever (HRLHLHPDFB03)"
@@ -590,6 +626,21 @@ pub struct KeyedFile {
     waiting: bool,
     /// [MF] A relative or indexed program of Micro Focus reads and adds the changes beside the data file.
     entries: bool,
+    /// The keys of the program. Those in `keys` are of the file, as far as it tells them.
+    described: Vec<Key>,
+    /// For each key of the program the place in `keys` of the one which is the same.
+    numbers: Vec<Option<usize>>,
+    smallest: usize,
+    /// [MF] What the file has recorded, or gets when it is made: see [`crate::file_keys`].
+    recorded: Option<FileKeys>,
+    /// Whether an OPEN by what the program has goes well with `recorded`.
+    has_fitted: bool,
+    /// [MF] See [`KeyedFile::recording_keys`].
+    records_keys: bool,
+    unchecked_keys: UncheckedKeys,
+    warns_without_keys: bool,
+    /// [MF] The next READ or START has no KEY, so it uses the record key without naming it.
+    is_unnamed: bool,
 }
 
 /// Makes the file with this content, which is on the disk when this has ended if `through`.
@@ -617,12 +668,27 @@ impl Open {
     }
 }
 
+/// Whether a point is accepted: each which asks here has one value, which is that the OPEN goes on.
+fn accepts(decision: Decision, tells: bool) -> Result<(), Refusal> {
+    match decision {
+        Decision::Refuse(r) => Err(r),
+        Decision::Accept { notice, .. } => {
+            if tells {
+                cobaltite_rules::unspecified::note(&notice);
+            }
+            Ok(())
+        }
+    }
+}
+
 impl KeyedFile {
     /// `largest`: the length of the longest record.
     pub fn new(organization: Organization, access: Access, keys: Vec<Key>, largest: usize, rules: FileRules) -> KeyedFile {
         KeyedFile {
             organization,
             access,
+            described: keys.clone(),
+            numbers: (0..keys.len()).map(Some).collect(),
             keys,
             largest,
             last_number: u64::MAX,
@@ -645,12 +711,24 @@ impl KeyedFile {
             open_refusal: None,
             waiting: false,
             entries: false,
+            smallest: largest,
+            recorded: None,
+            has_fitted: true,
+            records_keys: false,
+            unchecked_keys: UncheckedKeys::AtUse,
+            warns_without_keys: false,
+            is_unnamed: false,
         }
     }
 
     /// [MF] How it describes its records, for the runs which have the file open together and for the header of the changes beside it.
     pub(crate) fn keyed_layout(&self) -> KeyedLayout {
-        KeyedLayout { is_relative: self.keys.is_empty(), organization: self.organization, largest: self.largest, keys: self.keys.clone() }
+        // Where it does not fit the OPEN tells so, and not that the two describe the file in another way.
+        let (organization, largest) = match self.recorded.as_ref().filter(|_| !self.has_fitted) {
+            Some(file) => (file.organization, file.largest),
+            None => (self.organization, self.largest),
+        };
+        KeyedLayout { is_relative: self.keys.is_empty(), organization, largest, keys: self.keys.clone() }
     }
 
     /// [MF] Before OPEN: what it has with other runs which can have the data file open too.
@@ -749,11 +827,184 @@ impl KeyedFile {
         KeyedFile { fits, ..self }
     }
 
+    /// [MF] A program of Micro Focus: a file which it makes begins with the record of its keys (`smallest`: its shortest record), and the keys of one which has
+    /// that are looked at by OPEN; with NOKEYCHECK as `unchecked` says. `warns`: KEYCHECK was written, so a file without the record is told.
+    pub fn recording_keys(self, smallest: usize, unchecked: UncheckedKeys, warns: bool) -> KeyedFile {
+        KeyedFile { records_keys: true, unchecked_keys: unchecked, warns_without_keys: warns, ..self }.with_smallest(smallest)
+    }
+
+    /// The length of the shortest record.
+    pub fn with_smallest(self, smallest: usize) -> KeyedFile {
+        let smallest = if self.organization == Organization::Fixed { self.largest } else { smallest.min(self.largest) };
+        KeyedFile { smallest, ..self }
+    }
+
+    /// Before a READ by a key or a START which has no KEY.
+    pub(crate) fn by_unnamed_key(&mut self) {
+        self.is_unnamed = true;
+    }
+
+    /// What a file which this program makes has recorded.
+    fn own_record(&self) -> Option<FileKeys> {
+        let is_kept = self.records_keys && !self.described.is_empty();
+        is_kept.then(|| FileKeys { smallest: self.smallest, largest: self.largest, organization: self.organization, keys: self.described.clone() })
+    }
+
+    /// Before OPEN, also before others who have the file are looked for: takes the keys which the file has recorded.
+    pub(crate) fn look_at(&mut self, path: &Path, mode: OpenMode) {
+        self.has_fitted = self.open.is_some() || matches!(self.look(path, mode, false), Look::Fits);
+    }
+
+    /// `tells`: a point which is accepted is told.
+    fn look(&mut self, path: &Path, mode: OpenMode, tells: bool) -> Look {
+        if self.described.is_empty() {
+            return Look::Fits;
+        }
+        if mode == OpenMode::Output {
+            self.take_keys(self.own_record());
+            return Look::Fits;
+        }
+        self.look_in(&file_keys::first_bytes(path), path, mode, tells)
+    }
+
+    /// From now on `keys` are those of the file, or of the program if the file has none recorded.
+    fn take_keys(&mut self, recorded: Option<FileKeys>) {
+        self.keys = recorded.as_ref().map_or_else(|| self.described.clone(), |r| r.keys.clone());
+        self.numbers = self.described.iter().map(|own| self.keys.iter().position(|k| k == own)).collect();
+        self.recorded = recorded;
+    }
+
+    /// The same for the first bytes of the file, or all of them.
+    fn look_in(&mut self, content: &[u8], path: &Path, mode: OpenMode, tells: bool) -> Look {
+        let name = self.called.as_ref().map_or_else(|| "the file".to_string(), |(name, _)| name.clone());
+        let file = match file_keys::start(content) {
+            file_keys::Start::Without => {
+                self.take_keys(None);
+                return Look::Fits;
+            }
+            file_keys::Start::Later => {
+                self.take_keys(None);
+                return Look::Refused(file_keys::later_text(&name, path, mode));
+            }
+            file_keys::Start::Broken => {
+                self.take_keys(None);
+                return self.broken(path, mode);
+            }
+            file_keys::Start::With { keys, .. } => keys,
+        };
+        let has_same_sizes = (file.smallest, file.largest) == (self.smallest, self.largest);
+        let is_same_kind = file.organization == self.organization && (self.organization != Organization::Fixed || has_same_sizes);
+        let sizes = (file.smallest, file.largest);
+        self.take_keys(Some(file));
+        let is_part = self.numbers[0] == Some(0) && self.numbers.iter().all(Option::is_some);
+        let has_same_keys = is_part && self.numbers.len() == self.keys.len();
+        if !self.records_keys {
+            // Of another dialect.
+            return match has_same_keys && is_same_kind && has_same_sizes {
+                true => Look::Fits,
+                false if self.rules.has_gnucobol_statuses => {
+                    Look::Refused(unsettled(crate::running::decide("UFI047", &self.policy), file_keys::gnucobol_text(&name, path, mode)))
+                }
+                false => Look::Status(DOES_NOT_FIT),
+            };
+        }
+        if !is_same_kind {
+            return Look::Status(DOES_NOT_FIT);
+        }
+        let keys = match self.unchecked {
+            _ if has_same_keys => Look::Fits,
+            None => Look::Status(DOES_NOT_FIT),
+            Some(Unchecked::Directive) => match self.unchecked_keys {
+                UncheckedKeys::AtUse => Look::Fits,
+                UncheckedKeys::AtOpen if is_part => Look::Fits,
+                UncheckedKeys::AtOpen => Look::Status(DOES_NOT_FIT),
+            },
+            Some(_) => Look::Unchecked,
+        };
+        if !matches!(keys, Look::Fits) || has_same_sizes {
+            return keys;
+        }
+        match accepts(crate::running::decide("UFI045", &self.policy), tells) {
+            Ok(()) => Look::Fits,
+            Err(r) => Look::Refused(r.with(&file_keys::sizes_text(&name, path, mode, sizes, (self.smallest, self.largest)))),
+        }
+    }
+
+    /// A damaged file with the record of its keys. 9/041 is a status of Micro Focus alone; what GnuCOBOL gives is UFI047, and the others have 39.
+    fn broken(&self, path: &Path, mode: OpenMode) -> Look {
+        if self.records_keys {
+            return Look::Status(BROKEN_INDEX);
+        }
+        if !self.rules.has_gnucobol_statuses {
+            return Look::Status(DOES_NOT_FIT);
+        }
+        let name = self.called.as_ref().map_or("the file", |(name, _)| name);
+        let decision = crate::running::decide("UFI047", &self.policy);
+        Look::Refused(unsettled(decision, file_keys::gnucobol_broken_text(name, path, mode)))
+    }
+
+    /// The status of an OPEN of a file whose content does not fit.
+    fn unfit(&mut self, path: &Path, mode: OpenMode) -> Status {
+        // The record of its keys fits, so the file is broken; but for the longest record, which can be another one here.
+        if !self.recorded.as_ref().is_some_and(|file| file.largest <= self.largest) {
+            return DOES_NOT_FIT;
+        }
+        match self.broken(path, mode) {
+            Look::Refused(why) => {
+                self.open_refusal = Some(why);
+                FAILED
+            }
+            Look::Status(status) => status,
+            Look::Fits | Look::Unchecked => unreachable!("it is damaged"),
+        }
+    }
+
+    pub(crate) fn is_relative(&self) -> bool {
+        self.described.is_empty()
+    }
+
+    /// The place among the keys of the file of this one of the program. `Err`: 39, as the file has no such key, with `stopped` if the statement does
+    /// not name it, which the page of NOKEYCHECK does not tell (URR055).
+    fn number_in_file(&mut self, index: usize) -> Result<usize, Status> {
+        let is_unnamed = std::mem::take(&mut self.is_unnamed);
+        if self.described.is_empty() {
+            return Ok(index);
+        }
+        match self.numbers[index] {
+            // An alternate key of the program can be the record key of the file, and the other way; but only where it is named.
+            Some(number) if !is_unnamed || number == 0 => Ok(number),
+            _ => {
+                let stopped = is_unnamed.then(|| self.other_key());
+                if let Some(open) = self.open.as_mut() {
+                    open.state = State::Lost;
+                    open.stopped = stopped;
+                }
+                Err(DOES_NOT_FIT)
+            }
+        }
+    }
+
+    /// Whether the record key of the program is another one than that of the file.
+    fn has_other_record_key(&self) -> bool {
+        self.numbers.first().is_some_and(|n| *n != Some(0))
+    }
+
+    fn other_key(&self) -> Stopped {
+        let place = "with NOKEYCHECK, which uses the record key without naming it, as that is not the record key of the file: \
+                     the page tells only that I/O which names such a key gets 3/9 (HRCDRHCDIR3Z)";
+        Stopped::OtherKey(unsettled(crate::running::decide("URR055", &self.policy), place.into()))
+    }
+
+    /// Whether a record of this length is none of those which the file was made for.
+    fn is_outside(&self, length: usize) -> bool {
+        self.recorded.as_ref().is_some_and(|file| !(file.smallest..=file.largest).contains(&length))
+    }
+
     /// [MF] NOKEYCHECK (HRCDRHCDIR3Z): "the file handler does not check the definitions of the keys when it opens
-    /// the file", and I/O which names a key that does not match gets 3/9. Here keys which do not match are found
-    /// only as records which do not fit them when OPEN reads the file, and what I/O which names no key does with
-    /// such a file the page does not tell: so that OPEN is refused, see [`KeyedFile::refused_open`]. Where the keys
-    /// match nothing changes.
+    /// the file", and I/O which names a key that does not match gets 3/9. In a file which has no
+    /// record of its keys they are found only as records which do not fit them when OPEN reads the file, and what I/O
+    /// which names no key does with such a file the page does not tell: so that OPEN is refused, see
+    /// [`KeyedFile::refused_open`]. What a file with that record does [`KeyedFile::recording_keys`] tells.
     pub fn without_key_check(self, unchecked: bool) -> KeyedFile {
         self.unchecked_by(unchecked.then_some(Unchecked::Directive))
     }
@@ -778,15 +1029,10 @@ impl KeyedFile {
     /// configuration read by a later level stay plain refusals: what is missing there is which product, or which
     /// configuration, the run has, which the user can tell.
     pub fn refused_open(&self, name: &str) -> Option<String> {
-        match self.unchecked.filter(|_| self.keys_differ)? {
-            Unchecked::Directive => Some(unsettled(crate::running::decide("URR055", &self.policy), unchecked_keys_text(name))),
-            Unchecked::Cobol32 => Some(unsettled(crate::running::decide("URR054", &self.policy), unchecked_keys_of_cobol_32_text(name, false))),
-            Unchecked::Level10 => Some(unchecked_keys_of_cobol_32_text(name, true)),
-            Unchecked::NotRead(level_10) => Some(unchecked_keys_not_read_text(name, level_10)),
-        }
+        Some(refused_keys(self.unchecked.filter(|_| self.keys_differ)?, name, &self.policy))
     }
 
-    /// Why the last READ, REWRITE or DELETE (`statement`) is refused, whatever status it gave. The access is sequential, and another file deleted the
+    /// Why the last READ, START, WRITE, REWRITE or DELETE (`statement`) is refused, whatever status it gave. The access is sequential, and another file deleted the
     /// record after it was read: no manual tells the status, UFI028, and UFI030 in GnuCOBOL (docs/unspecified-behaviour.md). Or it is not known whether
     /// another file has locked the record, UFI034 to UFI036, or the READ would wait for ever, or which record it reads, UFI038. Nothing was changed.
     pub fn refused_change(&mut self, name: &str, statement: &str) -> Option<String> {
@@ -850,6 +1096,9 @@ impl KeyedFile {
     /// [MF] What an OPEN of `path` would join now, by the rule of the OPEN itself ([`KeyedFile::store_at`]).
     /// None: it gets the status 39.
     pub(crate) fn joins(&self, path: &Path, mode: OpenMode) -> Option<Records> {
+        if !self.has_fitted {
+            return None;
+        }
         let real = crate::run_lock::resolved(path);
         let is_relative = self.keys.is_empty();
         let now = if is_relative { None } else { stamp(&real) };
@@ -1583,8 +1832,13 @@ impl KeyedFile {
     /// the gate is not to be had, or what is there cannot be read.
     fn gated<T>(&mut self, work: impl FnOnce(&mut Self) -> T) -> Option<T> {
         let Some((runs, alone)) = self.shared_ledger() else { return Some(work(self)) };
-        let turn = runs.turn(alone).ok()?;
+        let Ok(turn) = runs.turn(alone) else {
+            // The statement is not done: what it said of its key is not for the next one.
+            self.is_unnamed = false;
+            return None;
+        };
         if let Err(e) = self.sync_entries(alone) {
+            self.is_unnamed = false;
             if let Some(open) = self.open.as_mut() {
                 open.stopped = Some(Stopped::Side(format!("the changes beside the data file cannot be read: {e}")));
             }
@@ -1607,6 +1861,10 @@ impl KeyedFile {
             return files::without_name(&self.rules);
         }
         self.keys_differ = false;
+        match self.look(path, mode, true) {
+            Look::Fits => self.has_fitted = true,
+            other => return self.not_fitted(other),
+        }
         let is_optional = self.is_optional || self.is_optional_for_update && matches!(mode, OpenMode::Both | OpenMode::Extend);
         let was_missing = is_optional && mode != OpenMode::Output && matches!(path.try_exists(), Ok(false));
         let is_missing = was_missing && mode == OpenMode::Input;
@@ -1640,9 +1898,15 @@ impl KeyedFile {
             _ if is_missing || is_directory => Ok(Vec::new()),
             _ if path.is_dir() => return self.directory_status(),
             // Another run can have made it meanwhile.
-            _ if was_missing => made().and_then(|_| std::fs::read(path)),
+            _ if was_missing => made().and_then(|_| std::fs::read(path)).and_then(|there| match self.own_record().filter(|_| there.is_empty()) {
+                Some(own) => std::fs::write(path, own.beginning(None)).map(|_| own.beginning(None)),
+                None => Ok(there),
+            }),
             _ if is_kept => made().map(|_| Vec::new()),
-            OpenMode::Output => std::fs::write(path, []).map(|_| Vec::new()),
+            OpenMode::Output => {
+                let start = self.recorded.as_ref().map_or_else(Vec::new, |own| own.beginning(None));
+                std::fs::write(path, &start).map(|_| start)
+            }
             // Its records are in the store, whose slots may be of another size than here.
             _ if store.is_some() && joins == Joins::AsItIs && !is_by_another => std::fs::File::open(path).map(|_| Vec::new()),
             _ => std::fs::read(path),
@@ -1655,6 +1919,20 @@ impl KeyedFile {
             }
             Err(e) => return crate::files::not_opened(&e, was_missing || mode == OpenMode::Output),
         };
+        if !self.described.is_empty() && !content.is_empty() {
+            // It was made here, or by another run since it was looked at.
+            match self.look_in(&content, path, mode, false) {
+                Look::Fits => {}
+                other => return self.not_fitted(other),
+            }
+        }
+        if self.warns_without_keys && self.recorded.is_none() && !content.is_empty() {
+            let name = self.called.as_ref().map_or("the file", |(name, _)| name);
+            let text = file_keys::without_keys_text(name, path);
+            if is_told_first(&text) {
+                eprintln!("{text}");
+            }
+        }
         if mode == OpenMode::Output {
             // It empties the file: changes which were kept beside the old one have nothing to be applied to.
             let _ = std::fs::remove_file(crate::run_lock::beside(&real, crate::one_path::RECORDS));
@@ -1688,24 +1966,27 @@ impl KeyedFile {
             holds: true,
             held: None,
         };
-        let (orders, content) = match content.strip_prefix(ORDERS).filter(|_| !self.keys.is_empty()) {
-            Some(rest) => (true, rest),
-            None => (false, &content[..]),
+        let (orders, content) = match file_keys::start(&content) {
+            file_keys::Start::With { has_orders, rest, .. } if !self.keys.is_empty() => (has_orders, rest),
+            _ => match content.strip_prefix(ORDERS).filter(|_| !self.keys.is_empty()) {
+                Some(rest) => (true, rest),
+                None => (false, &content[..]),
+            },
         };
         // [MF] With NOKEYCHECK a program can name only some of the alternate keys of the file (mgfile of Server Express
         // 4.0 SP2), whose orders are then not read here: see `without_key_check`.
         let Some((places, records)) = self.records_in(content, orders) else {
-            self.keys_differ = orders;
-            if self.has_one_length(content, orders) {
+            self.keys_differ = orders && self.recorded.is_none();
+            if self.recorded.is_none() && self.has_one_length(content, orders) {
                 eprintln!("{}", one_length_text(&path.display().to_string(), self.largest));
             }
-            return DOES_NOT_FIT;
+            return self.unfit(path, mode);
         };
         let mut data_order: Vec<Vec<u8>> = Vec::with_capacity(records.len());
         for (i, (key, record)) in records.into_iter().enumerate() {
             if self.conflict(&open, &key, &record.bytes) {
-                self.keys_differ = true;
-                return DOES_NOT_FIT;
+                self.keys_differ = self.recorded.is_none();
+                return self.unfit(path, mode);
             }
             if orders {
                 for ((k, others), place) in self.keys.iter().skip(1).zip(&mut open.others).zip(&places) {
@@ -1717,14 +1998,14 @@ impl KeyedFile {
             }
             data_order.push(key.clone());
             if open.records.insert(key, record).is_some() {
-                self.keys_differ = true;
-                return DOES_NOT_FIT;
+                self.keys_differ = self.recorded.is_none();
+                return self.unfit(path, mode);
             }
         }
         // Two with the same place took the place of each other.
         if open.others.iter().any(|o| o.len() != open.records.len()) {
-            self.keys_differ = true;
-            return DOES_NOT_FIT;
+            self.keys_differ = self.recorded.is_none();
+            return self.unfit(path, mode);
         }
         // Whose changes beside the data file are to be read from the beginning.
         let mut new_store: Option<Rc<Store>> = None;
@@ -1769,6 +2050,23 @@ impl KeyedFile {
         open.lend();
         self.open = Some(open);
         if was_missing { WAS_MISSING } else { OK }
+    }
+
+    /// The end of an OPEN of a file which `look` found not to fit.
+    fn not_fitted(&mut self, look: Look) -> Status {
+        self.has_fitted = false;
+        match look {
+            Look::Fits => OK,
+            Look::Status(status) => status,
+            Look::Unchecked => {
+                self.keys_differ = true;
+                DOES_NOT_FIT
+            }
+            Look::Refused(why) => {
+                self.open_refusal = Some(why);
+                FAILED
+            }
+        }
     }
 
     /// Whether the content is that of an indexed file with records of one length, where this one has records of several: older
@@ -1888,15 +2186,23 @@ impl KeyedFile {
 
     fn content(&self, open: &Open) -> Option<Vec<u8>> {
         let mut out = Vec::new();
+        let mut orders = None;
         let order = self.common_order(open).unwrap_or_else(|| {
-            out.extend(ORDERS);
-            out.extend((open.records.len() as u64).to_be_bytes());
+            let mut all = (open.records.len() as u64).to_be_bytes().to_vec();
             for others in &open.others {
                 let places: BTreeMap<_, _> = others.values().zip(1u64..).collect();
-                places.values().for_each(|p| out.extend(p.to_be_bytes()));
+                places.values().for_each(|p| all.extend(p.to_be_bytes()));
             }
+            orders = Some(all);
             open.records.keys().collect()
         });
+        match &self.recorded {
+            Some(file) => out.extend(file.beginning(orders.as_deref())),
+            None => orders.iter().for_each(|all| {
+                out.extend(ORDERS);
+                out.extend(all);
+            }),
+        }
         let headed = Headed::of(self.largest);
         if self.organization == Organization::Headed && !self.keys.is_empty() {
             let shortest = open.records.values().map(|r| r.length).min().unwrap_or(self.largest);
@@ -2274,6 +2580,13 @@ impl KeyedFile {
         if open.is_uncreated {
             return (*b"24", None);
         }
+        if self.has_other_record_key() {
+            open.stopped = Some(self.other_key());
+            return (DOES_NOT_FIT, None);
+        }
+        if self.is_outside(whole.length) {
+            return (BOUNDARY, None);
+        }
         open.last_read = None;
         let (key, number) = if self.keys.is_empty() {
             let last = || match self.keeps_room() {
@@ -2319,12 +2632,18 @@ impl KeyedFile {
     /// that found, in both directions.
     fn read_on_here(&mut self, area: &mut [u8], direction: Direction) -> (Status, usize, Option<u64>) {
         let knows_position = self.knows_position();
+        let other_key = self.has_other_record_key().then(|| self.other_key());
         let Some(open) = self.open.as_mut().filter(|o| matches!(o.mode, OpenMode::Input | OpenMode::Both)) else {
             return (*b"47", 0, None);
         };
         open.last_read = None;
         open.is_new = false;
         let (index, state) = (open.index, open.state);
+        if let Some(stopped) = other_key.filter(|_| matches!(state, State::Opened { .. })) {
+            // Nothing named a key since OPEN.
+            open.stopped = Some(stopped);
+            return (DOES_NOT_FIT, 0, None);
+        }
         if open.is_directory {
             return (FAILED, 0, None);
         }
@@ -2398,9 +2717,15 @@ impl KeyedFile {
     /// number.
     fn read_key_here(&mut self, area: &mut [u8], index: usize, number: Option<u64>) -> (Status, usize, Option<u64>) {
         let Some(open) = self.open.as_mut().filter(|o| matches!(o.mode, OpenMode::Input | OpenMode::Both)) else {
+            self.is_unnamed = false;
             return (*b"47", 0, None);
         };
         open.last_read = None;
+        let index = match self.number_in_file(index) {
+            Ok(index) => index,
+            Err(status) => return (status, 0, None),
+        };
+        let open = self.open.as_mut().expect("is open");
         if std::mem::take(&mut open.is_new) && open.is_missing && self.rules.has_gnucobol_statuses {
             // Only the first time.
             open.state = State::Lost;
@@ -2529,11 +2854,17 @@ impl KeyedFile {
     fn start_here(&mut self, area: &[u8], index: usize, length: usize, relation: Start, number: Option<u64>) -> Status {
         let knows_position = self.knows_position();
         let Some(open) = self.open.as_mut().filter(|o| matches!(o.mode, OpenMode::Input | OpenMode::Both)) else {
+            self.is_unnamed = false;
             return *b"47";
         };
         open.last_read = None;
         open.is_new = false;
         open.is_directory = false;
+        let index = match self.number_in_file(index) {
+            Ok(index) => index,
+            Err(status) => return status,
+        };
+        let open = self.open.as_mut().expect("is open");
         let value = match self.keys.get(index) {
             Some(k) => area[k.place.start..k.place.start + length].to_vec(),
             None => number_key(number.unwrap_or(0)),
@@ -2561,6 +2892,10 @@ impl KeyedFile {
         }
         let last = open.last_read.take();
         open.stopped = None;
+        if self.has_other_record_key() {
+            open.stopped = Some(self.other_key());
+            return Err(DOES_NOT_FIT);
+        }
         if self.access == Access::Sequential {
             let key = last.ok_or(*b"43")?;
             if open.records.contains_key(&key) {
@@ -2599,6 +2934,9 @@ impl KeyedFile {
             Err(NOT_FOUND) if self.keeps_room() && number.unwrap_or(0) == 0 => return NO_SUCH_NUMBER,
             Err(status) => return status,
         };
+        if self.is_outside(whole.length) {
+            return BOUNDARY;
+        }
         if self.is_locked(open, &key) {
             return RECORD_LOCKED;
         }

@@ -700,7 +700,7 @@ COBDATA はいくつかの場所を示し、区切り文字は Windows では `;
 `DIALECT"ACU"` でコンパイルすると、サブパスを含む名前も、含まない名前と同じく COBDATA の各場所で探します。「RM/COBOL または ACUCOBOL-GT レガシー コードを最新化するユーザーはファイルの割り当てでサブパスを使用できますが、各ファイル処理システムの関連する DIALECT 値または IDXFORMAT 値を使用してコンパイルする必要があります」（Enterprise Developer と Visual COBOL 3.0 から 11.0 の HRENRHENVV01）。
 
 - そのため `COBDATA=/a:/b` のとき、`d/in.txt` は `/a/d/in.txt` と `/b/d/in.txt` のうち最初に読めるものです。
-- ここでそうするのは `DIALECT"ACU"` だけです。`DIALECT"RM"` のあるプログラムは実行の前に、`"0"` と `"8"` 以外の `IDXFORMAT`（`FILETYPE"21"` もこれを設定します）は索引ファイルを開くところで拒否し（[ファイル ハンドラー構成](#micro-focus-のファイル-ハンドラー構成)参照）、`ACU` 指令だけでは DIALECT ではありません。
+- ここでそうするのは `DIALECT"ACU"` だけです。`DIALECT"RM"` のあるプログラムは実行の前に、`"0"`、`"8"`、`"21"` 以外の `IDXFORMAT` は索引ファイルを開くところで拒否し（[ファイル ハンドラー構成](#micro-focus-のファイル-ハンドラー構成)参照）、`ACU` 指令だけでは DIALECT ではありません。
 - 拒否するもの：ルートからの名前（`/` か `\` で始まるもの、Windows ではドライブ付きのもの）。場所の後に付けるかどうかをページが述べていないためです。
 - テスト：`cobaltite-runtime` の `cobdata`、`cobaltite-java` の `cobdata_subpaths`、`cobaltite-cli` のコンパイル テストの `cobdata-acu-mf`（インタープリターとネイティブ・コード）。
 
@@ -1102,9 +1102,9 @@ COBOL 3.2（`MF:COBOL-3.2`）には上の 53 のチューナーではなく、�
 - 既定値だけを受け入れ、他の値はここでは実装していないとして拒否：`noretry_on_decl`（RETRYLOCK のロック レコードの再試行）、`skip_on_lock`（NODETECTLOCK でロックされたレコードの後の READ NEXT）、`same_proc_excl_detection`（TRUE では同じ実行単位の OPEN が他の実行単位と同じ検査を受け、"file locked" 9/065 になります：3.2 のリリースノート、User Guide pp. 35・36、Vol 1 p. 30。実行単位の中でのこの検査はここでは実装していません）。
 - `isam_open_key_check` は両方の値を受け入れ、3.2 のプログラムが索引ファイルを OPEN するときにキーを検査するかを決めます。
   - TRUE は OPEN 時にキーを検査し、矛盾すれば 39 です（Language Reference p. 58 の OPEN 規則 6、p. 80 の状態 39、p. 85 の Fixed File Attributes、リリースノートの "ISAM Key Check"）。
-  - 既定の FALSE は OPEN 時にキーを照合せず（p. 19）、そのとき OPEN や他の I/O がどうなるかを 3.2 のどのページも述べていません：キーがレコードと合わない OPEN は、NOKEYCHECK と同じく拒否します。これは点 `URR054` で、どのレベルも受け入れません（NOKEYCHECK は `URR055`）。レベル 10 だけの場合は普通の拒否のままで、製品の指定を求めます。合っていれば TRUE と同じです。
+  - 既定の FALSE は OPEN 時にキーを照合せず（p. 19）、そのとき OPEN や他の I/O がどうなるかを 3.2 のどのページも述べていません：キーがファイルのキーでないか、レコードと合わない OPEN は拒否します。これは点 `URR054` で、どのレベルも受け入れません（NOKEYCHECK は `URR055`）。レベル 10 だけの場合は普通の拒否のままで、製品の指定を求めます。合っていれば TRUE と同じです。
   - レベル 10 だけでは、TRUE なら 3.2 も Object COBOL 4.1 も 39 なので 39 です。FALSE ではそのような OPEN を、製品の指定を求めて拒否します。それより後のレベルは、このファイルの内容にかかわらずキーを検査します（KEYCHECK、HRCDRHCDIR3Z）。
-  - 未対応：作成時のキーがプログラムと違い、ほかに開かれていないファイルに対する状態 39（HRLHLHPDF209、HRLHLPDF613U907）。ファイルは自分のキーを保存しないので、見つかるのはレコードと矛盾するキーだけです。たとえば `DUPLICATES` のないキーに同じ値が 2 回あるときです。それ以外では `OPEN` は 00 を返し、レコードはプログラムのキーで読まれます。`run`、コンパイルしたプログラム、Java のどれでも同じです。
+  - Micro Focus のプログラムが作成する索引ファイルは自分のキーを記録し、違うキーのプログラムは 39 になります（HRLHLHPDF209、HRLHLPDF613U907）。`run`、コンパイルしたプログラム、Java のどれでも同じです。記録のないファイルは、レコードがキーと矛盾するときだけ 39 で、それ以外は 00 です：[索引ファイルとそのキー](../../using/indexed-files.md)。
   - 最初のプログラムが後のレベルの実行では、ファイルはそのレベルの規則で読まれ、その規則に `isam_open_key_check` はありません。そこでの 3.2 のプログラムはファイルの設定がわからないので、そのような OPEN は拒否し、メッセージはどのレベルがファイルを読んだかを示します。
   - Java は 3.2 とレベル 10 のすべてのファイルを実行前に拒否するので（上のファイル名マッピング）、そのような OPEN には至りません。コンパイルしたプログラムは `run` と同じです。
 - 既定値だけを受け入れ、他の値は点 `URR044`（未規定の動作）です。ページが実行の結果を述べていないためです：`command_line_linkage=FALSE`（p. 19、User Guide p. 18 の Passing the Command Line）と `long_filenames=FALSE`（p. 19。Vol 1 p. 59 は長すぎる名前に "a file status error" とだけ述べ、コードはありません）。
@@ -1144,11 +1144,11 @@ COBOL 3.2（`MF:COBOL-3.2`）には上の 53 のチューナーではなく、�
 | `SEARCHONCREATE` | デフォルトの `OFF`、および `[XFH-DEFAULT]` の下の `ON`。このとき OPEN OUTPUT はリストの各パスでファイルを探します（HRFLRHEXFH29、[ファイルの環境変数：Micro Focus](#ファイルの環境変数micro-focus) を参照）。ほかのタグの下の `ON` は拒否します："[XFH-DEFAULT] タグの下でグローバルに設定することだけが可能です" |
 | その他の 43 個 | デフォルトだけ。たとえば `SPACEFILL=ON`、`KEYCHECK=ON`、`LOCKTYPE=0`、`FILEMAXSIZE=8` |
 
-`IDXFORMAT` 指令（HRCDRHCDIR3N）は 0 ～ 255 のどの整数も受け付けます。ただし `ANS85` と一緒に使えない `"2"` は除きます。`"0"` か `"8"` なら、プログラムは指令がないときと同じです。その他の形式では、索引ファイルを開くプログラムはコンパイル時にその文で拒否し、索引ファイルを開かないプログラムはそのまま実行します。
+`IDXFORMAT` 指令（HRCDRHCDIR3N）は 0 ～ 255 のどの整数も受け付けます。ただし `ANS85` と一緒に使えない `"2"` は除きます。`"0"` か `"8"` なら、プログラムは指令がないときと同じです。`"21"`（2.2 Update 2 から）では、索引ファイルの形式は指令がないときと同じで、RM/COBOL の形式ではなく、エラー出力がファイルごとに一度知らせます。RM/COBOL の印があるファイルは `OPEN` で拒否し、そのまま残します。その他の形式では、索引ファイルを開くプログラムはコンパイル時にその文で拒否し、索引ファイルを開かないプログラムはそのまま実行します。
 
 `FILETYPE` 指令（Visual COBOL 11.0 の HRCDRHCDIR37、12.0 の nip1742952235334）は、`"0"`（既定値）と `"21"`（RM/COBOL のファイル）を受け付けます。`"21"` は Enterprise Developer と Visual COBOL の 2.2 Update 2 以降にあります（2.1 から 2.2 Update 1 のページでは 12 から 255 が予約済みです）。ほかの値は拒否します。`FILETYPE"integer"` は `IDXFORMAT"integer"` をただちに設定します：`"0"` は `IDXFORMAT"0"` を設定するので、直接指定した `IDXFORMAT"0"` と同じくファイル ハンドラー構成ファイルに優先し（`filetype-0-extfh-mf`）、後で指定した `IDXFORMAT` は `"21"` が設定した形式を変えます。`$SET`：任意。プログラムの中の `$SET FILETYPE"0"` は何も設定を変えないので、それのあるプログラムはないときと同じように実行します。プログラムの中の `$SET FILETYPE"21"` は `IDXFORMAT"21"` と同じく拒否します。
 
-`FILETYPE"21"` では、索引ファイルだけが RM/COBOL の形式になります："By default, the File Handler handles all sequential and relative data files, but if you want to handle them through the RM/COBOL file handler, use the INTEROP=RM configuration option"（GUID-8F9ACEE9、GUID-D5474B13）。`INTEROP=RM` はここでは拒否します（[ファイル ハンドラー構成](#micro-focus-のファイル-ハンドラー構成)参照）。そのため記録順ファイル、行順ファイル、相対ファイルは指令なしとバイトごとに同じで、拒否は索引ファイルを開く文で起こります：`OPEN`、および `USING` か `GIVING` のある `SORT` か `MERGE`。既存の RM/COBOL ファイルに `FILETYPE"21"` を求めるページ（sjz1742952238557、GUID-DE0AF376）は編成を挙げていないので、編成を挙げているページに従います。`FILETYPE"21"` では、後で `IDXFORMAT` を指定しても、すべてのファイルの状態が RM/COBOL の状態になります："FILETYPE=21 コンパイラ指令が有効になっている場合は、常に、RM/COBOL ファイル状態コードが返されます"（2.3 Update 1 から 11.0 の BKCGCGRMSCS003、12.0 の uxs1742952241456）。そのため `FILE STATUS` と `FILETYPE"21"` のあるプログラムは、ファイルの編成にかかわらず、実行の前に拒否します。`IDXFORMAT"21"` だけでは状態は変わりません。
+`FILETYPE"21"` では、索引ファイルだけが RM/COBOL の形式になります："By default, the File Handler handles all sequential and relative data files, but if you want to handle them through the RM/COBOL file handler, use the INTEROP=RM configuration option"（GUID-8F9ACEE9、GUID-D5474B13）。`INTEROP=RM` はここでは拒否します（[ファイル ハンドラー構成](#micro-focus-のファイル-ハンドラー構成)参照）。そのため記録順ファイル、行順ファイル、相対ファイルは指令なしとバイトごとに同じです。索引ファイルは `IDXFORMAT"21"` のときと同じように保存し、警告を出します。既存の RM/COBOL ファイルに `FILETYPE"21"` を求めるページ（sjz1742952238557、GUID-DE0AF376）は編成を挙げていないので、編成を挙げているページに従います。`FILETYPE"21"` では、後で `IDXFORMAT` を指定しても、すべてのファイルの状態が RM/COBOL の状態になります："FILETYPE=21 コンパイラ指令が有効になっている場合は、常に、RM/COBOL ファイル状態コードが返されます"（2.3 Update 1 から 11.0 の BKCGCGRMSCS003、12.0 の uxs1742952241456）。そのため `FILE STATUS` と `FILETYPE"21"` のあるプログラムは、ファイルの編成にかかわらず、実行の前に拒否します。`IDXFORMAT"21"` だけでは状態は変わりません。
 
 同じ EXTERNAL 索引ファイルを記述するプログラムで `IDXFORMAT` が異なる場合は拒否します。どのプログラムの指令で開かれるかを述べるページがないためです。インタープリターとネイティブ コードは一致します。
 

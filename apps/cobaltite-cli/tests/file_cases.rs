@@ -1,7 +1,8 @@
 //! Files of one run of Micro Focus: status of each statement, declaratives, record lengths, line sequential files, keys, LINAGE and
 //! names. Every row of `design/cases/files.tsv` has its program in `file_cases.txt`, with the page it rests on, and runs here with
 //! `run`, compiled and translated to Java. Compared are the output, the status of the process, what the run tells and the files,
-//! which have to have the same bytes in the three ways.
+//! which have to have the same bytes in the three ways. The programs of `indexed_cases.txt` are the same for the rows of
+//! `design/cases/indexed-file-format.tsv` which name this test; a letter after the number tells several of one row apart.
 //!
 //! A case starts with `=== <id> <name>: <what it is> (<page>)`. The line after it has the status (`stops`: any but that of a program
 //! which ended well; `any`: no page settles what happens, only the three ways are compared with each other), the dialect, and for
@@ -9,7 +10,8 @@
 //! is `wrong` is run too: one which holds fails the test, so who corrects the defect writes `yes` and `ok`.
 //! `--- in <name> <text>` is a file which is there before, `--- protected <name> <text>` one which may only be read, `--- env <name>
 //! <text>` a variable of the environment, `--- file <name> <text>` a file which has to be there afterwards, `--- told <text>` what the
-//! run says on its error output. \\, \n, \r, \t and \0 are written so in the texts of files.
+//! run says on its error output, `--- args <arguments>` more arguments for `cobaltite`. \\, \n, \r, \t, \0 and \x with two hexadecimal
+//! digits, up to \x7f, are written so in the texts of files.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -28,6 +30,7 @@ struct Case {
     run: String,
     compiled: String,
     java: String,
+    args: Vec<String>,
     source: String,
     out: String,
     told: Option<String>,
@@ -39,7 +42,7 @@ struct Case {
 
 /// The name and the contents of a file, from `<name> <text>`.
 fn file(line: &str) -> (String, String) {
-    let (name, text) = line.split_once(' ').unwrap();
+    let (name, text) = line.split_once(' ').unwrap_or((line, ""));
     let mut out = String::new();
     let mut chars = text.chars();
     while let Some(c) = chars.next() {
@@ -49,6 +52,10 @@ fn file(line: &str) -> (String, String) {
                 'r' => '\r',
                 't' => '\t',
                 '0' => '\0',
+                'x' => {
+                    let digits: String = chars.by_ref().take(2).collect();
+                    char::from(u8::from_str_radix(&digits, 16).ok().filter(u8::is_ascii).unwrap())
+                }
                 other => other,
             },
             other => other,
@@ -57,8 +64,9 @@ fn file(line: &str) -> (String, String) {
     (name.to_string(), out)
 }
 
-fn cases() -> Vec<Case> {
-    let text = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/file_cases.txt")).unwrap().replace("\r\n", "\n");
+/// Those of `tests/<name>`.
+fn cases(name: &str) -> Vec<Case> {
+    let text = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(name)).unwrap().replace("\r\n", "\n");
     let mut all = Vec::new();
     for case in text.split("=== ").skip(1) {
         let (title, rest) = case.split_once('\n').unwrap();
@@ -68,7 +76,7 @@ fn cases() -> Vec<Case> {
         let (before, rest) = rest.split_once("--- source\n").unwrap();
         let (source, rest) = rest.split_once("--- out\n").unwrap();
         let facts = |what: &str| before.lines().filter_map(|l| l.strip_prefix(what)).map(file).collect::<Vec<_>>();
-        assert!(before.lines().all(|l| ["--- in ", "--- protected ", "--- env "].iter().any(|p| l.starts_with(p))), "{title}");
+        assert!(before.lines().all(|l| ["--- in ", "--- protected ", "--- env ", "--- args "].iter().any(|p| l.starts_with(p))), "{title}");
         let mut case = Case {
             title: title.to_string(),
             status: fact("status"),
@@ -76,6 +84,7 @@ fn cases() -> Vec<Case> {
             run: fact("run"),
             compiled: fact("compiled"),
             java: fact("java"),
+            args: before.lines().filter_map(|l| l.strip_prefix("--- args ")).flat_map(|l| l.split(' ')).map(str::to_string).collect(),
             source: source.to_string(),
             out: String::new(),
             told: None,
@@ -151,15 +160,16 @@ fn file_cases() {
     fs::create_dir_all(&runtime).unwrap();
     let rules = work.join("unix-mf.toml");
     fs::write(&rules, RULES).unwrap();
-    let cases = cases();
-    assert!(cases.len() > 200, "{} cases", cases.len());
+    let mut cases = cases("file_cases.txt");
+    cases.extend(self::cases("indexed_cases.txt"));
+    assert!(cases.len() > 300, "{} cases", cases.len());
     let cobaltite = |command: &str, case: &Case, folder: &Path| {
         let mut c = Command::new(env!("CARGO_BIN_EXE_cobaltite"));
         c.arg(command).args(["--format", "FREE", "--dialect"]).arg(&case.dialect);
-        if case.dialect == "MF" {
+        if case.dialect.split(':').next() == Some("MF") {
             c.arg("--rules").arg(&rules);
         }
-        c.arg("../m.cbl").current_dir(folder).stdin(Stdio::null()).envs(case.variables.iter().cloned());
+        c.args(&case.args).arg("../m.cbl").current_dir(folder).stdin(Stdio::null()).envs(case.variables.iter().cloned());
         c
     };
     // The runtime of Java is the same for all: it is compiled once, from the first case which writes files.
@@ -220,7 +230,9 @@ fn file_cases() {
         }
         let made = cobaltite("java", case, &java).args(["-o", "."]).output().unwrap();
         if !made.status.success() {
-            judge("java", &case.java, Some(shown(&made)));
+            // What run refuses before anything is executed, the translation refuses too; `no` is one which it refuses alone.
+            let differs = if case.java == "no" { Some(shown(&made)) } else { differs(case, &made, &java).or_else(|| as_run(&made, &java)) };
+            judge("java", &case.java, differs);
         } else {
             let files: Vec<String> = fs::read_dir(&java).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java") && !(is_runtime(n) && folder.join(n).exists())).collect();
             let made = javac(&java, Some(&folder), &files);
@@ -247,7 +259,7 @@ fn file_cases() {
 fn every_row_has_its_program() {
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/files.tsv")).unwrap().replace("\r\n", "\n");
     let rows: Vec<Vec<&str>> = table.lines().skip(1).map(|l| l.split('\t').collect()).collect();
-    let marked: Vec<Vec<String>> = cases()
+    let marked: Vec<Vec<String>> = cases("file_cases.txt")
         .iter()
         .map(|case| {
             let ways = [&case.run, &case.compiled, &case.java];
@@ -263,6 +275,32 @@ fn every_row_has_its_program() {
     let told: Vec<Vec<String>> = rows.iter().map(|r| [r[0], r[4], r[5], r[6], r[8]].map(str::to_string).to_vec()).collect();
     assert_eq!(told, marked);
     assert!(rows.iter().all(|r| r.len() == 9 && !r[2].is_empty() && !r[3].is_empty()), "a row without an expectation or a page");
+}
+
+/// The rows of the indexed files which name `file_cases` are those which have a program in `indexed_cases.txt`, and the table tells what the
+/// programs are marked with. The other rows are tested elsewhere, or tell why not.
+#[test]
+fn rows_of_indexed_files_have_their_programs() {
+    let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/indexed-file-format.tsv")).unwrap().replace("\r\n", "\n");
+    let rows = table.lines().skip(1).map(|l| l.split('\t').collect::<Vec<_>>()).filter(|r| r[7].contains("file_cases.rs::file_cases"));
+    let told: BTreeMap<&str, Vec<&str>> = rows.map(|r| (r[0], r[4..7].to_vec())).collect();
+    let mut marked: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for case in cases("indexed_cases.txt") {
+        let id = case.title.split(' ').next().unwrap();
+        let ways: Vec<String> = [&case.run, &case.compiled, &case.java].map(|w| if w == "no" { "no" } else { "yes" }.to_string()).to_vec();
+        let ways_of_row = marked.entry(id.trim_end_matches(|c: char| c.is_ascii_lowercase()).to_string()).or_insert(ways.clone());
+        assert_eq!(*ways_of_row, ways, "{id}");
+    }
+    assert_eq!(told.keys().map(|k| k.to_string()).collect::<Vec<_>>(), marked.keys().cloned().collect::<Vec<_>>());
+    told.iter().for_each(|(id, ways)| assert_eq!(*ways, marked[*id], "{id}"));
+}
+
+/// An indexed file as a version made it which did not record the keys (design/indexed-file-format.md).
+fn without_keys(content: &[u8]) -> Vec<u8> {
+    assert!(content.starts_with(b"cobaltite indexed file 2\n"), "{}", content.escape_ascii());
+    let length = u32::from_be_bytes(content[32..36].try_into().unwrap()) as usize;
+    let orders = if content[36] == 1 { &b"cobaltite indexed file 1\n\0\0\0\0\0\0\0"[..] } else { b"" };
+    [orders, &content[length..]].concat()
 }
 
 /// The program `name` with `source` in the ways which run it, each in a folder of its own below `work` with `files`: what it
@@ -314,6 +352,63 @@ fn guide(name: &str, kind: &str) -> ([String; 3], String) {
     (pages, block)
 }
 
+/// `docs/using/indexed-files.md`: the program there makes a file anew, which then has the record of its keys, the same records, and the records
+/// with the same value of the alternate key in the order in which they were written (HRLHLHPDFC0E). Other keys give 39 for the new file and
+/// 00 for the old one (HRLHLPDF613U907), and KEYCHECK tells of the old one what the page has (HRCDRHCDIR3Z).
+#[test]
+fn the_new_file_of_the_guide_on_indexed_files_hrlhlhpdfc0e() {
+    let (pages, renew) = guide("indexed-files.md", "cobol");
+    let (_, warning) = guide("indexed-files.md", "text");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("indexed-files-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let rules = work.join("unix-mf.toml");
+    fs::write(&rules, RULES).unwrap();
+    let args = ["--dialect", "MF", "--rules", rules.to_str().unwrap()];
+    // `cc` was written before `aa`, both with `xx`.
+    let old = b"ccxx  aaxx1 bbww22";
+    let made = in_the_ways(&work.join("renew"), "renew.cbl", &renew, &args, &[("old.dat", old)]);
+    for (out, files) in &made {
+        assert!(out.status.success(), "{}", shown(out));
+        assert_eq!(files["old.dat"], old, "the old file is left");
+        assert_eq!(files["new.dat"], made[0].1["new.dat"]);
+    }
+    let new = &made[0].1["new.dat"];
+    assert_eq!(without_keys(new).len(), old.len(), "all records and no orders");
+
+    let program = |set: &str, keys: &str, procedure: &str| {
+        format!(
+            "{set}       identification division.\n       program-id. uses.\n       environment division.\n       input-output section.\n       file-control.\n\
+             \x20          select f assign to \"f.dat\" organization indexed\n               access dynamic record key k{keys}.\n       data division.\n\
+             \x20      file section.\n       fd f.\n       01 r.\n          03 k pic x(2).\n          03 a pic x(2).\n          03 filler pic x(2).\n\
+             \x20      procedure division.\n           open input f\n{procedure}           close f\n           goback.\n"
+        )
+    };
+    let by_name = "\n               alternate record key a with duplicates";
+    let reads = "           move low-values to a\n           start f key >= a\n           perform 3 times\n               read f next display k\n           end-perform\n";
+    for (out, _) in in_the_ways(&work.join("reads"), "uses.cbl", &program("", by_name, reads), &args, &[("f.dat", new)]) {
+        assert!(out.status.success(), "{}", shown(&out));
+        assert_eq!(String::from_utf8_lossy(&out.stdout).replace("\r\n", "\n"), "bb\ncc\naa\n");
+    }
+
+    let message = "opening F (f.dat) failed with the status 39";
+    assert!(pages.iter().all(|p| p.contains(message)));
+    let fewer = program("", "", "           display \"open\"\n");
+    for (out, files) in in_the_ways(&work.join("new"), "uses.cbl", &fewer, &args, &[("f.dat", new)]) {
+        assert!(!out.status.success() && out.stdout.is_empty(), "{}", shown(&out));
+        assert!(String::from_utf8_lossy(&out.stderr).contains(message), "{}", shown(&out));
+        assert_eq!(files["f.dat"], *new);
+    }
+    let checks = program("      $set keycheck\n", "", "           display \"open\"\n           close f open input f\n");
+    for (source, told) in [(&fewer, 0), (&checks, 1)] {
+        for (out, _) in in_the_ways(&work.join("old"), "uses.cbl", source, &args, &[("f.dat", old)]) {
+            assert!(out.status.success(), "{}", shown(&out));
+            assert_eq!(String::from_utf8_lossy(&out.stdout).trim_end(), "open");
+            assert_eq!(String::from_utf8_lossy(&out.stderr).matches(warning.trim_end()).count(), told, "{}", shown(&out));
+        }
+    }
+}
+
 /// `docs/using/java-files.md`: an indexed file in the older format of the Java runtime, records of the longest length without a
 /// header, gives the status 39 with the message there (HRLHLPDF613U907), and the program there makes one of it which is read:
 /// with an alternate key, also where the file starts with the order of the records with the same value, and without one.
@@ -347,7 +442,7 @@ fn older_indexed_files_of_java() {
         let writes = "           open output f\n           move \"ccxx\" to r write r\n           move \"aaxx1\" to r write r\n           move \"bbww22\" to r write r\n";
         let all = in_the_ways(&work.join(name), "uses.cbl", &program(keys, "", &format!("{writes}{change}")), &args, &[]);
         assert!(all.iter().all(|w| w.0.status.success() && w.1 == all[0].1), "{}", all.iter().map(|w| shown(&w.0)).collect::<String>());
-        all[0].1["f.dat"].clone()
+        without_keys(&all[0].1["f.dat"])
     };
     let plain = written("w1", by_name, "");
     assert_eq!(plain.len(), 18, "only the records");

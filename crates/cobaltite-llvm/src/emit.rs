@@ -86,6 +86,7 @@ declare void @cbl_write_begin(ptr, i32, i32, i32, i1 zeroext)
 declare void @cbl_write(ptr, i32, ptr, ptr, i64, i1 zeroext)
 declare void @cbl_rewrite(ptr, i32, ptr, ptr, i64, i1 zeroext)
 declare void @cbl_delete(ptr, i32, ptr, i1 zeroext)
+declare void @cbl_unnamed_key(ptr, i32)
 declare void @cbl_start_key(ptr, i32, ptr, i32, i64, i32, i1 zeroext)
 declare void @cbl_unlock(ptr, i32, ptr, i1)
 declare i32 @cbl_declared(ptr)
@@ -2071,7 +2072,8 @@ impl<'a> Gen<'a> {
                 };
                 self.line(format!("call void @cbl_close(ptr %ctx, i32 {index}, ptr {areas}, i32 {how})"));
             }
-            Operation::Read { file, by, handled, lock } => {
+            Operation::Read { file, by, handled, lock, is_named } => {
+                let is_unnamed = !is_named && matches!(by, Reading::Key(_));
                 let (by, key) = match by {
                     Reading::Next => (cobaltite_native::NEXT, 0),
                     Reading::Previous => (cobaltite_native::PREVIOUS, 0),
@@ -2079,6 +2081,7 @@ impl<'a> Gen<'a> {
                 };
                 let Some((index, areas)) = self.file_areas(*file) else { return };
                 let lock = *lock as u32;
+                self.unnamed_key(*file, index, is_unnamed);
                 self.line(format!("call void @cbl_read(ptr %ctx, i32 {index}, ptr {areas}, i32 {by}, i32 {key}, i1 {handled}, i32 {lock})"));
             }
             Operation::Write { file, record, advance, before, handled } => {
@@ -2108,7 +2111,7 @@ impl<'a> Gen<'a> {
                 let Some((index, areas)) = self.file_areas(*file) else { return };
                 self.line(format!("call void @cbl_delete(ptr %ctx, i32 {index}, ptr {areas}, i1 {handled})"));
             }
-            Operation::Start { file, key, length, relation, handled } => {
+            Operation::Start { file, key, length, relation, handled, is_named } => {
                 let relation = match relation {
                     Start::Less => 0,
                     Start::LessOrEqual => 1,
@@ -2117,6 +2120,7 @@ impl<'a> Gen<'a> {
                     Start::Greater => 4,
                 };
                 let Some((index, areas)) = self.file_areas(*file) else { return };
+                self.unnamed_key(*file, index, !is_named);
                 self.line(format!("call void @cbl_start_key(ptr %ctx, i32 {index}, ptr {areas}, i32 {key}, i64 {length}, i32 {relation}, i1 {handled})"));
             }
             Operation::Unlock { file, open_needed } => {
@@ -2765,6 +2769,14 @@ impl<'a> Gen<'a> {
             Search::First => 3,
         };
         self.line(format!("call void @cbl_inspect_phrase(ptr %ctx, i32 {search})"));
+    }
+
+    /// [MF] Before a READ by a key or a START: with NOKEYCHECK one which has no KEY is another case than one which names the record key.
+    fn unnamed_key(&mut self, file: FileId, index: u32, is_unnamed: bool) {
+        let checks = self.programs[self.program].files[file].keyed.as_ref().is_none_or(|k| k.checks_keys);
+        if is_unnamed && !checks {
+            self.line(format!("call void @cbl_unnamed_key(ptr %ctx, i32 {index})"));
+        }
     }
 
     /// The index of a file and the areas which the runtime gets with each operation.

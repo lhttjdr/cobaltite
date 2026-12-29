@@ -487,7 +487,10 @@ impl Lowerer<'_> {
         let checks_keys = self.program.settings.checks_keys || !is_indexed;
         let index_format = self.program.settings.index_format.filter(|_| is_indexed);
         let edition = cobaltite_runtime::configuration::Edition::of(self.program.settings.rules.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")));
-        let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number, checks_keys, index_format, is_opened: false, edition });
+        let keyed = (is_indexed || is_relative).then_some(Keyed { access, keys, number, checks_keys, asks_for_key_check: self.program.settings.key_check_given && is_indexed, index_format, is_opened: false,
+            edition,
+            unchecked_as: crate::rules::unchecked_as(&self.program.settings.rules),
+        });
         if keyed.is_some() && organization == Organization::Lines || file.is_sort_file && (keyed.is_some() || length.is_some()) {
             return unsupported(select);
         }
@@ -905,11 +908,12 @@ impl Lowerer<'_> {
 
     /// [MF] IDXFORMAT (HRCDRHCDIR3N of Visual COBOL 2.3 Update 2): "索引ファイルを作成または開く際に使用する形式".
     /// Indexed files are kept here in a format of their own, which stands for the default, "0", the format of the
-    /// operating system, and for "8", which the page makes the same ("8 と同等"); the other formats (C-ISAM,
+    /// operating system, for "8", which the page makes the same ("8 と同等"), and for "21", that of RM/COBOL, with a warning at the OPEN,
+    /// which refuses a file of RM/COBOL itself (`Shape::refused_file` of cobaltite-runtime). The other formats (C-ISAM,
     /// Btrieve, Vision, a database, ...) are not written or read here, so that opening an indexed file in one of them,
     /// by OPEN or by SORT or MERGE with USING or GIVING, is refused at that statement. A program which does not open
     /// an indexed file is not. It marks the file as opened (`Keyed::is_opened`). FILETYPE sets IDXFORMAT with the same value
-    /// (HRCDRHCDIR37), so FILETYPE"21" refuses these statements only, and no other file.
+    /// (HRCDRHCDIR37).
     pub(crate) fn check_index_format(&mut self, file: FileId, at: &Rc<Tree>) -> Result<()> {
         if let Some(k) = self.files[file].as_mut().and_then(|f| f.keyed.as_mut()) {
             k.is_opened = true;
@@ -924,14 +928,21 @@ impl Lowerer<'_> {
                     f.name
                 ),
             ),
-            Some(format) if format != 0 && format != 8 => error(
+            Some(cobaltite_runtime::connection::RM_COBOL) if !self.program.settings.rules.mf_index_format_has_rm() => error(
                 at,
                 format!(
-                    "not supported: opening {}, an indexed file, with IDXFORMAT\"{format}\"{}, as indexed files are kept here in \
-                     a format of their own, which stands only for the default, IDXFORMAT\"0\", and for IDXFORMAT\"8\", which \
-                     is the same (HRCDRHCDIR3N)",
-                    f.name,
-                    if format == 21 { ", the format of RM/COBOL, which FILETYPE\"21\" sets too" } else { "" }
+                    "not supported: opening {}, an indexed file, with IDXFORMAT\"21\": the values from 16 on are reserved before 2.2 Update 2 \
+                     (HRCDRHCDIR3N, HRCDRHCDIR37), those from 15 on in Object COBOL and Server Express up to 2.2 (cyadir)",
+                    f.name
+                ),
+            ),
+            Some(format) if !matches!(format, 0 | 8 | cobaltite_runtime::connection::RM_COBOL) => error(
+                at,
+                format!(
+                    "not supported: opening {}, an indexed file, with IDXFORMAT\"{format}\", as indexed files are kept here in \
+                     a format of their own, which stands only for the default, IDXFORMAT\"0\", for IDXFORMAT\"8\", which is the \
+                     same, and for IDXFORMAT\"21\", with a warning (HRCDRHCDIR3N)",
+                    f.name
                 ),
             ),
             _ => Ok(()),
@@ -1154,7 +1165,7 @@ impl Lowerer<'_> {
             };
             return error(s, text);
         }
-        self.add(Operation::Read { file, by, handled: s.has_child(failed), lock }, s);
+        self.add(Operation::Read { file, by, handled: s.has_child(failed), lock, is_named: key.is_some() }, s);
         let done = self.declare(file, s);
         self.got_record(file, into, s)?;
         self.debug_read(file, s)?;
@@ -1429,6 +1440,7 @@ impl Lowerer<'_> {
             return error(s, "START needs a RELATIVE KEY");
         }
         let first = keyed.keys.first().map_or(0, |k| k.place.len());
+        let is_named = key.is_some();
         let (key, length) = key.map_or(Ok((0, first)), |k| self.key_for(file, &k, true))?;
         let relation = match by {
             Relation::Less => Start::Less,
@@ -1438,7 +1450,7 @@ impl Lowerer<'_> {
             Relation::Greater => Start::Greater,
             Relation::NotEqual => return unsupported(s),
         };
-        self.add(Operation::Start { file, key, length, relation, handled: s.has_child("invalidKey") }, s);
+        self.add(Operation::Start { file, key, length, relation, handled: s.has_child("invalidKey"), is_named }, s);
         self.debug_file(file, s)?;
         self.either_key(file, s, context)
     }

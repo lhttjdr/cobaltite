@@ -450,6 +450,9 @@ fn made(place: &Place, organization: &str, dialect: &str) -> Vec<u8> {
     bytes
 }
 
+/// An indexed file of [`source`] without the record of its keys, as older versions and other tools write it.
+const OLD_FILE: &[u8] = b"001old002old";
+
 /// The names of what is in the folder.
 fn names(folder: &Path) -> Vec<String> {
     let mut names: Vec<String> = fs::read_dir(folder).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect();
@@ -1056,7 +1059,8 @@ fn the_counter_of_the_guide_hrlhlhpdfb03_hrlhlhpdfa07_bkfhfhshafs008() {
     assert_eq!(names(&folder), ["counter.dat"]);
 }
 
-/// What the guide quotes for a relative or indexed file which another run describes differently (HRLHLHPDFA07).
+/// What the guide quotes for a relative or indexed file which another run describes differently (HRLHLHPDFA07): an indexed one has no record of its
+/// keys then, as with that the other run gets 39.
 #[test]
 fn the_message_of_the_guide_for_an_indexed_file_hrlhlhpdfa07() {
     const MESSAGE: &str = "not supported: OPEN I-O of the file F (data), which another run has open, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed";
@@ -1065,9 +1069,9 @@ fn the_message_of_the_guide_for_an_indexed_file_hrlhlhpdfa07() {
     }
     let place = Place::new("guide-indexed");
     let organization = format!("{INDEXED} LOCK MODE IS AUTOMATIC");
-    let there = made(&place, INDEXED, "MF");
+    let there = OLD_FILE;
     parallel::each(&ways(), || (), |_, &way| {
-        let folder = place.data(&format!("data-{way:?}"), Some(&there));
+        let folder = place.data(&format!("data-{way:?}"), Some(there));
         let longer = opening("", &organization, "I-O", "CONTINUE").replace("02 V PIC X(3)", "02 V PIC X(9)");
         let second = Program::new("second", &longer, "MF", way);
         let holding = Program::new("first", &opening("", &organization, "I-O", "ACCEPT W"), "MF", way).holding(&folder);
@@ -1678,11 +1682,12 @@ fn a_file_of_two_closed_keeps_the_lock_bkfhfhshafs012_hrcdrhcdir1f() {
 }
 
 /// Three files of one run which are open INPUT on one indexed file, two described alike and one without the alternate key: each goes on from its own
-/// position by its own key, and is not disturbed when another one is closed (HRLHLHCPRO01U019, HRLHLHPDFA07).
+/// position by its own key, and is not disturbed when another one is closed (HRLHLHCPRO01U019, HRLHLHPDFA07). The file does not tell its keys: with the
+/// record of them the third one has 39 (KEYCHECK, HRCDRHCDIR3Z).
 #[test]
 fn readers_of_one_indexed_file_hrlhlhcpro01u019() {
     let place = Place::new("readers");
-    let there = made(&place, INDEXED, "MF");
+    let there = OLD_FILE;
     let alternate = format!("{INDEXED} ALTERNATE RECORD KEY V WITH DUPLICATES");
     let steps = "OPEN INPUT F PERFORM TELL OPEN INPUT G PERFORM TELL OPEN INPUT H PERFORM TELL \
          MOVE 'old' TO VG READ G KEY IS VG PERFORM TELL DISPLAY RG \
@@ -1696,7 +1701,7 @@ fn readers_of_one_indexed_file_hrlhlhcpro01u019() {
         .replace("DATA DIVISION.", &format!("{g}{h}DATA DIVISION."))
         .replace("WORKING-STORAGE", "FD G.\n01 RG.\n 02 KG PIC X(3).\n 02 VG PIC X(3).\nFD H.\n01 RH.\n 02 KH PIC X(3).\n 02 VH PIC X(3).\nWORKING-STORAGE");
     parallel::each(&ways(), || (), |_, &way| {
-        let folder = place.data(&format!("data-{way:?}"), Some(&there));
+        let folder = place.data(&format!("data-{way:?}"), Some(there));
         let expected = "00\n00\n00\n02\n001old\n00\n001old\n00\n002old\n00\n001old\n00\n002old\n00\n001old\n00\n001old\n10\n00\n";
         assert_eq!(Program::new("readers", &text, "MF", way).shown(&folder), expected, "{way:?}");
         assert_eq!(names(&folder), ["data"], "{way:?}");
@@ -3131,7 +3136,7 @@ fn a_side_file_error_at_read_write_and_start_hrlhlhpdfa07() {
 }
 
 /// Leftover entries of a side file which describes the records in another way are refused with the same message whether another run is there or not
-/// (HRLHLHPDFA07); the message quotes the guide.
+/// (HRLHLHPDFA07); the message quotes the guide. The data file has no record of its keys: with that the OPEN looks at the keys before.
 #[test]
 fn leftover_entries_of_another_description_hrlhlhpdfa07() {
     const TEXT: &str = "describes the records in another way, and the two do not describe its records in the same way, in the keys, in the record length, or in whether it is relative or indexed";
@@ -3141,17 +3146,15 @@ fn leftover_entries_of_another_description_hrlhlhpdfa07() {
     let place = Place::new("keyed-description-left");
     let keys_v = "INDEXED ACCESS DYNAMIC RECORD KEY V";
     let keys_k = "INDEXED ACCESS DYNAMIC RECORD KEY K";
-    let first = place.data("data-left", None);
-    let create = opening("", keys_v, "OUTPUT", "MOVE '001AAA' TO R WRITE R MOVE '002BBB' TO R WRITE R");
-    assert_eq!(Program::new("make", &create, "MF", Way::Run).shown(&first), "00\n00\n");
-    let there = fs::read(first.join("data")).unwrap();
+    let there = b"001AAA002BBB";
+    let first = place.data("data-left", Some(there));
     let longer = opening("$SET AUTOLOCK", &format!("{keys_v} LOCK MODE IS AUTOMATIC"), "I-O", "MOVE '003CCC' TO R WRITE R PERFORM TELL DISPLAY 'has' ACCEPT W");
     Program::new("longer", &longer, "MF", Way::Run).having(&first).kill();
     let side_bytes = fs::read(first.join("data.cobaltite-records")).unwrap();
     assert!(side_bytes.starts_with(b"cobrec2\n"));
     for way in ways() {
         for (kind, head) in [("plain", ""), ("shared", "$SET AUTOLOCK")] {
-            let folder = place.data(&format!("data-{kind}-{way:?}"), Some(&there));
+            let folder = place.data(&format!("data-{kind}-{way:?}"), Some(there));
             fs::write(folder.join("data.cobaltite-records"), &side_bytes).unwrap();
             let program = opening(head, keys_k, "I-O", "CONTINUE");
             let (code, out, errors) = Program::new("opens", &program, "MF", way).ran(&folder);
@@ -3791,5 +3794,63 @@ fn a_second_select_beside_a_run_which_was_first_or_without_locks_for_records_hrl
         assert!(errors.contains("which another run has open, and no locks for records can be had at "), "{what}: {errors}");
         assert_eq!(holding.end(), "00\n001old\n00\n", "{what}");
         assert_eq!(fs::read(folder.join("data")).unwrap(), there[which], "{what}");
+    });
+}
+
+/// A file which is made has the record of its keys from the OPEN on, as the keys are fixed attributes of the file from then (HRLHLHGLOS01): the run is
+/// killed before its CLOSE, the records are lost, and a program with other keys gets 39 (HRLHLPDF613U907).
+#[test]
+fn a_file_which_is_made_has_its_keys_from_the_open_on_hrlhlhglos01() {
+    let place = Place::new("made-and-killed");
+    parallel::each(&ways(), || (), |_, &way| {
+        let folder = place.data(&format!("data-{way:?}"), None);
+        let makes = opening("", INDEXED, "OUTPUT", "MOVE '001new' TO R WRITE R PERFORM TELL DISPLAY 'has' ACCEPT W");
+        let reads = |keys: &str| Program::new("reads", &opening("", &format!("INDEXED ACCESS DYNAMIC RECORD KEY {keys}"), "INPUT", "READ F NEXT PERFORM TELL"), "MF", way);
+        let (same, other) = (reads("K"), reads("V"));
+        Program::new("makes", &makes, "MF", way).having(&folder).kill();
+        let bytes = fs::read(folder.join("data")).unwrap();
+        assert!(bytes.starts_with(b"cobaltite indexed file 2\n") && bytes.len() == 75, "{way:?}: {}", bytes.escape_ascii());
+        assert_eq!(same.shown(&folder), "00\n10\n00\n", "{way:?}");
+        assert_eq!(other.shown(&folder), "39\n", "{way:?}");
+    });
+}
+
+/// A second run with other keys beside one which has the file I-O and shares it. With KEYCHECK it gets 39, where the file has the record of its keys
+/// (HRLHLPDF613U907, HRCDRHCDIR3Z), and nothing is left beside the data; a file which is not shared gives 9/065 before the keys are looked at. With
+/// NOKEYCHECK and fewer keys both have the file, and what one writes the other finds by the key which the first does not name (mgfile of Server Express
+/// 4.0 SP2, HRLHLHPDFA07).
+#[test]
+fn a_second_run_with_other_keys_hrlhlpdf613u907_hrcdrhcdir3z() {
+    let place = Place::new("other-keys");
+    let both = "INDEXED ACCESS DYNAMIC RECORD KEY K ALTERNATE RECORD KEY V WITH DUPLICATES";
+    let there = made(&place, both, "MF");
+    let shared = |keys: &str| format!("{keys} LOCK MODE IS AUTOMATIC");
+    let cases = pairs();
+    parallel::each(&cases, || (), |_, &(one, two)| {
+        let what = format!("{one:?}-{two:?}");
+        let holds = Program::new("holds", &opening("", &shared(both), "I-O", "ACCEPT W"), "MF", one);
+        let alone = Program::new("alone", &opening("", both, "I-O", "ACCEPT W"), "MF", one);
+        let checked = Program::new("checked", &opening("", &shared(INDEXED), "I-O", "CONTINUE"), "MF", two);
+        let writes = opening("$SET NOKEYCHECK", &shared(INDEXED), "I-O", "MOVE '003new' TO R WRITE R PERFORM TELL");
+        let writes = Program::new("writes", &writes, "MF", two);
+        let finds = opening("", &shared(both), "I-O", "ACCEPT W MOVE 'new' TO V READ F KEY IS V PERFORM TELL DISPLAY R");
+        let finds = Program::new("finds", &finds, "MF", one);
+
+        let folder = place.data(&format!("checked-{what}"), Some(&there));
+        let holding = holds.holding(&folder);
+        assert_eq!(checked.shown(&folder), "39\n", "{what}");
+        assert_eq!(holding.end(), "00\n", "{what}");
+        assert_eq!(names(&folder), ["data"], "{what}");
+        let holding = alone.holding(&folder);
+        assert_eq!(checked.shown(&folder), "9/065\n", "{what}");
+        assert_eq!(holding.end(), "00\n", "{what}");
+        assert_eq!(fs::read(folder.join("data")).unwrap(), there, "{what}");
+
+        let folder = place.data(&format!("unchecked-{what}"), Some(&there));
+        let holding = finds.holding(&folder);
+        assert_eq!(writes.shown(&folder), "00\n00\n00\n", "{what}");
+        assert_eq!(holding.end(), "00\n003new\n00\n", "{what}");
+        assert_eq!(fs::read(folder.join("data")).unwrap(), [&there[..], b"003new"].concat(), "{what}");
+        assert_eq!(names(&folder), ["data"], "{what}");
     });
 }

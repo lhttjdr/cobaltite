@@ -141,8 +141,8 @@ Refused in part (some values, or the `NO` form of a directive which is on by def
 | `DE-EDIT` | HRCDRHCDIR2K | without a value, `"1"`, `"3"` |
 | `DEFAULTCALLS` | HRCDRHCDIR2M | every number but `"0"` and `"1024"`; `"1024"` before 2.1 |
 | `FDCLEAR` | HRCDRHCDIR35 | `"2"`, `"3"` |
-| `FILETYPE` | HRCDRHCDIR37 | `"1"`, `"3"` to `"6"`, `"8"` to `"20"`, `"22"` and up; `"21"` before 2.2 Update 2; `"21"` where an indexed file is opened or a file has `FILE STATUS` ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)) |
-| `IDXFORMAT` | HRCDRHCDIR3N | without a value, `"2"`; the others but `"0"` and `"8"` where an indexed file is opened ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)) |
+| `FILETYPE` | HRCDRHCDIR37 | `"1"`, `"3"` to `"6"`, `"8"` to `"20"`, `"22"` and up; `"21"` before 2.2 Update 2, and where a file has `FILE STATUS` ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)) |
+| `IDXFORMAT` | HRCDRHCDIR3N | without a value, `"2"`; the others but `"0"`, `"8"` and, from 2.2 Update 2 on, `"21"` where an indexed file is opened ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)) |
 | `JAPANESE` | HRCDRHCDIR8V | `"1"` |
 | `KEYCOMPRESS` | HRCDRHCDIR40 | `"1"`, `"2"`, `"4"` |
 | `LINKALIAS` | HRCDRHCDIR0Z | without a value, `"PARAMDISJOINT"`, `"NONE"` |
@@ -261,10 +261,11 @@ Defaults and reasons:
   - With `COMP"DISPLAY"` or `"PACKED"` it does not count ("COMP は無効"); `NOCOMP` is the default; `$SET` only before the first program ("Initial").
   - Java and compiled programs do not check it, so they refuse a program with it.
 - `NOKEYCHECK` (HRCDRHCDIR3Z): the file handler does not check the keys of an indexed file at `OPEN`, and only I/O which names a key that does not match gets 3/9.
-  - Here the keys of a file are those of the program. Keys which do not match show only as records which do not fit them when `OPEN` reads the file (a value twice in a key without `DUPLICATES`); `KEYCHECK`, the default, gives 39 there. Other keys which differ are not found yet: the `OPEN` gives 00.
-  - With `NOKEYCHECK` that `OPEN` is refused, and so is the open which `SORT` or `MERGE` does for a file of `USING`, by `run` and by compiled programs, as the page does not tell what I/O which names no key does with such a file: the point `URR055` of [behaviour no manual settles](../../unspecified-behaviour.md), which no level accepts. Files whose keys match, and other 39s, are as with `KEYCHECK`.
-  - `NOKEYCHECK` lets a program name only some of the alternate keys of a file (mgfile of Server Express 4.0 SP2). Where the file keeps an order of its records for the others, which is not read without them, its `OPEN` is refused too; otherwise it is opened.
-  - Java refuses an indexed file with it. `$SET` can have it anywhere, here between programs.
+  - A file which a Micro Focus program makes begins with a record of its keys, and `OPEN` compares them. With `KEYCHECK`, the default, other keys give 39; the order of the alternate keys does not count. Who is affected, and how to make an existing file anew: [indexed files and their keys](../../using/indexed-files.md).
+  - With `NOKEYCHECK` that `OPEN` gives 00, and `READ` or `START` with `KEY` gives 39 for a key which is none of the file. Object COBOL 4.1, Net Express 3 and Server Express 2.0 give 39 at `OPEN` already; Net Express 4.0 and 5.0, which have no page of the directive, are as Net Express 5.1. Another record key is refused where a statement uses it without naming it, as the page does not tell what comes then: the point `URR055` of [behaviour no manual settles](../../unspecified-behaviour.md), which no level accepts.
+  - `NOKEYCHECK` lets a program name only some of the alternate keys of a file (mgfile of Server Express 4.0 SP2). The file keeps the others, with their order and uniqueness.
+  - A file without the record (made by an older version, another dialect or another tool) does not tell its keys: only keys which its records contradict are found, such as one value twice in a key without `DUPLICATES`. That is 39, and with `NOKEYCHECK` refused (`URR055`), also for `USING` of `SORT` and `MERGE`.
+  - `run`, compiled programs and Java do the same. `$SET` can have it anywhere, here between programs.
 - `SWITCH-TYPE"2"` (HRCDRHCDIR6V): the switches of ISO 2002, which all programs of the run unit share.
   - What A sets, B sees when A calls it; what B sets, A sees when B comes back; programs which were active when A ended see what A set.
   - "If A ends before B is called, what A changed is lost", and the page does not tell what is left: `run` refuses a program called after A ended when it reads a switch which A set last.

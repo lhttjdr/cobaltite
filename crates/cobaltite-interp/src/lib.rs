@@ -1932,7 +1932,12 @@ impl<'a> Machine<'a> {
                 self.current_program().altered.insert(*paragraph, *to);
             }
             Operation::Close { file, how } => self.close(*file, *how)?,
-            Operation::Read { file, by, handled, lock } => self.read(*file, *by, *handled, *lock)?,
+            Operation::Read { file, by, handled, lock, is_named } => {
+                if !is_named && matches!(by, cobaltite_ir::Reading::Key(_)) {
+                    self.file(*file).by_unnamed_key();
+                }
+                self.read(*file, *by, *handled, *lock)?
+            }
             Operation::Write { file, record, advance, before, handled } => {
                 self.write(*file, record, advance.as_ref(), *before, *handled)?;
             }
@@ -1965,7 +1970,10 @@ impl<'a> Machine<'a> {
             }
             Operation::Rewrite { file, record, handled } => self.rewrite(*file, record, *handled)?,
             Operation::Delete { file, handled } => self.delete(*file, *handled)?,
-            Operation::Start { file, key, length, relation, handled } => {
+            Operation::Start { file, key, length, relation, handled, is_named } => {
+                if !is_named {
+                    self.file(*file).by_unnamed_key();
+                }
                 self.start_reading(*file, *key, *length, *relation, *handled)?;
             }
             Operation::SortBegin { file, after } => self.sort_begin(*file, *after)?,

@@ -102,6 +102,34 @@ impl<'a> Translator<'a> {
         if self.ir.rules.has_gnucobol_statuses {
             more += ".asGnuCobol()";
         }
+        let is_micro_focus = matches!(self.ir.files[file].mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. });
+        if is_micro_focus && !k.keys.is_empty() {
+            more += &format!(".recordsKeys({}, {})", self.ir.files[file].smallest, k.asks_for_key_check);
+            if !k.checks_keys {
+                let how = match k.unchecked_as {
+                    cobaltite_runtime::keyed::UncheckedKeys::AtUse => "AT_USE",
+                    cobaltite_runtime::keyed::UncheckedKeys::AtOpen => "AT_OPEN",
+                };
+                more += &format!(".withoutKeyCheck(KeyedFile.Unchecked.{how})");
+            } else {
+                // The configuration file which could set isam_open_key_check is for native programs, so it has its default, FALSE.
+                use cobaltite_runtime::configuration::Edition;
+                let is_level_10 = match k.edition {
+                    Edition::Cobol32 => Some(false),
+                    Edition::Level10 => Some(true),
+                    Edition::Later | Edition::Underscored => None,
+                };
+                if let Some(is_level_10) = is_level_10 {
+                    let text = cobaltite_runtime::keyed::unchecked_keys_of_cobol_32_text(&self.ir.files[file].name, is_level_10);
+                    more += &format!(".refusesOtherKeys({}, {})", crate::encoded::quoted_text(&text), !is_level_10);
+                }
+            }
+        } else if !k.keys.is_empty() {
+            let (shortest, longest) = (self.ir.files[file].smallest, self.ir.files[file].record.size);
+            if shortest < longest && self.ir.files[file].organization != Organization::Fixed {
+                more += &format!(".shortest({shortest})");
+            }
+        }
         if self.ir.rules.keeps_rest_of_area() {
             more += ".keepsRest()";
         }
@@ -128,6 +156,17 @@ impl<'a> Translator<'a> {
         if !is_gnucobol && self.reads_backwards(file) {
             codes.push("UFI038");
         }
+        // An indexed file with the record of its keys, which the program describes in another way (design/indexed-file-format.md).
+        if is_gnucobol {
+            codes.push("UFI047");
+        } else if matches!(f.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }) && !k.keys.is_empty() {
+            codes.push("UFI045");
+            if !k.checks_keys {
+                codes.push("URR055");
+            } else if k.edition == cobaltite_runtime::configuration::Edition::Cobol32 {
+                codes.push("URR054");
+            }
+        }
         codes
     }
 
@@ -146,6 +185,11 @@ impl<'a> Translator<'a> {
         let place = &self.keyed(file).expect("has keys").keys[key].place;
         let item = self.item_at(file, place.start, place.len(), &HashSet::new());
         item.and_then(|i| self.program.items[i].name.clone()).unwrap_or_else(|| format!("KEY {key}"))
+    }
+
+    /// [MF] `unnamed().` before the key of a READ or START without KEY: with NOKEYCHECK that is another case.
+    pub fn unnamed_key(&self, file: FileId, is_named: bool) -> &'static str {
+        if is_named || self.keyed(file).is_none_or(|k| k.checks_keys) { "" } else { "unnamed()." }
     }
 
     /// `at(...).`, which says which record is meant. `length` is for the first
@@ -204,7 +248,7 @@ impl<'a> Translator<'a> {
                 let at = if self.is_direct(file) { self.at_key(file, 0, None)? } else { String::new() };
                 self.with_invalid_key(s, file, &at, "delete()", handled, None, None)
             }
-            [&Operation::Start { file, key, length, relation, handled }] => {
+            [&Operation::Start { file, key, length, relation, handled, is_named }] => {
                 let sign = match relation {
                     Start::Less => "<",
                     Start::LessOrEqual => "<=",
@@ -212,7 +256,7 @@ impl<'a> Translator<'a> {
                     Start::GreaterOrEqual => ">=",
                     Start::Greater => ">",
                 };
-                let at = self.at_key(file, key, Some(length))?;
+                let at = self.unnamed_key(file, is_named).to_string() + &self.at_key(file, key, Some(length))?;
                 self.with_invalid_key(s, file, &at, &format!("start(\"{sign}\")"), handled, None, None)
             }
             _ => unsupported(s),

@@ -1054,7 +1054,7 @@ goback.
 --- out
 9/009
 === FILES-040 conflict-key-place: indexed file made with the key in bytes 1 and 2, opened with it in bytes 3 and 4: 39 with KEYCHECK, the default (Enterprise Developer) (HRLHLPDF613U907 HRCDRHCDIR3Z HRLHLHPDF209)
---- status 0 dialect MF run wrong compiled wrong java wrong
+--- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -1089,7 +1089,7 @@ goback.
 --- out
 39
 === FILES-041 conflict-key-length: indexed file opened with a longer key: 39 with KEYCHECK, the default (Enterprise Developer) (HRLHLPDF613U907 HRCDRHCDIR3Z HRLHLHPDF209)
---- status 0 dialect MF run wrong compiled wrong java wrong
+--- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -1123,7 +1123,7 @@ goback.
 --- out
 39
 === FILES-042 conflict-alternate-number: indexed file without alternate key opened with one: 39 with KEYCHECK, the default (Enterprise Developer) (HRLHLPDF613U907 HRCDRHCDIR3Z HRLHLHPDF209)
---- status 0 dialect MF run wrong compiled wrong java wrong
+--- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -8090,7 +8090,7 @@ goback.
 --- out
 9/009
 === FILES-284 nokeycheck-open: NOKEYCHECK of Enterprise Developer: OPEN does not compare the keys (HRCDRHCDIR3Z)
---- status 0 dialect MF run yes compiled yes java no
+--- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set nokeycheck
 identification division.
@@ -8126,7 +8126,7 @@ goback.
 --- out
 00
 === FILES-285 nokeycheck-read: NOKEYCHECK of Enterprise Developer: READ by a key which is not in the file: 39 (HRCDRHCDIR3Z)
---- status 0 dialect MF run wrong compiled wrong java no
+--- status 0 dialect MF run yes compiled yes java yes
 --- source
 $set nokeycheck
 identification division.
@@ -8161,8 +8161,8 @@ open input g move "11" to gk read g key gk invalid key display "inv" end-read di
 goback.
 --- out
 39
-=== FILES-286 conflict-duplicates: indexed file made with an alternate key without DUPLICATES, opened with DUPLICATES: HRLHLHPDF209 names description, place and number of the keys only (HRLHLPDF613U907 HRLHLHPDF209)
---- status any dialect MF run yes compiled yes java yes
+=== FILES-286 conflict-duplicates: indexed file made with an alternate key without DUPLICATES, opened with DUPLICATES: 39 with KEYCHECK, the default (HRCDRHCDIR3Z HRLHLPDF613U907)
+--- status 0 dialect MF run yes compiled yes java yes
 --- source
 identification division.
 program-id. M.
@@ -8195,6 +8195,7 @@ close f
 open input g display s
 goback.
 --- out
+39
 === FILES-287 ls-rewrite-shorter: REWRITE of a line by a shorter one is successful; what is left of the old line is not told (HRLHLHPDFB05 HRLHLPDF613U908)
 --- status 0 dialect MF run wrong compiled wrong java wrong
 --- in f.dat abcd\nefgh\n

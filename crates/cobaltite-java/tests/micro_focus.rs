@@ -1439,8 +1439,8 @@ fn parameter_count_check_off_hrcdrhcdir51() {
 }
 
 /// The run-time directives of T0216 in Java. STICKY-LINKAGE"2" (HRCDRHCDIR6S): a parameter which a call does not pass
-/// keeps its link from the call before, which the field of the class keeps. NOKEYCHECK (HRCDRHCDIR3Z) and COMP without a
-/// value (HRCDRHCDIR1Z), whose cases the interpreter refuses when they happen, are refused when they are translated, and
+/// keeps its link from the call before, which the field of the class keeps. COMP without a
+/// value (HRCDRHCDIR1Z), whose case the interpreter refuses when it happens, is refused when it is translated, and
 /// so is SET of a switch with SWITCH-TYPE"2" (HRCDRHCDIR6V) where the run has more than one program.
 #[test]
 fn run_time_directives_t0216() {
@@ -1452,9 +1452,6 @@ fn run_time_directives_t0216() {
     let errors_of = |sources: &[String]| translated_together(sources, Dialect::MicroFocus).map(|_| ()).unwrap_err();
     let comp = format!("$SET COMP\n{}", source("CP", "01 B PIC 99 COMP.", "ADD 1 TO B. STOP RUN."));
     assert!(errors_of(&[comp]).iter().any(|e| e == cobaltite_java::COMP_OVERFLOW));
-    let select = "SELECT F ASSIGN TO 'nokeycheck.dat' ORGANIZATION INDEXED ACCESS DYNAMIC RECORD KEY K.";
-    let keyed = format!("$SET NOKEYCHECK\n{}", with_files("NK", select, "FD F.\n01 R.\n   03 K PIC XX.", "01 X PIC X.", "OPEN INPUT F. CLOSE F. STOP RUN."));
-    assert!(errors_of(&[keyed]).iter().any(|e| e == cobaltite_java::NO_KEY_CHECK));
     let set = "$SET SWITCH-TYPE\"2\"\nIDENTIFICATION DIVISION.\nPROGRAM-ID. SW1.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\n\
                SPECIAL-NAMES. SWITCH-1 IS S1 ON IS S1-ON.\nPROCEDURE DIVISION.\nSET S1 TO ON\nCALL 'SW2'\nSTOP RUN.\n";
     let other = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SW2.\nPROCEDURE DIVISION.\nEXIT PROGRAM.\n";
@@ -2637,8 +2634,8 @@ fn dialect_rm_refused_guid_ffb75d4d_sjz1742952238557() {
 }
 
 /// FILETYPE"21" in Java as in the interpreter: files which are not indexed keep their format (GUID-8F9ACEE9, GUID-D5474B13), and what is
-/// refused is refused before anything is translated: opening an indexed file (HRCDRHCDIR37, nip1742952235334) and FILE STATUS
-/// (BKCGCGRMSCS003).
+/// refused is refused before anything is translated: FILE STATUS (BKCGCGRMSCS003). An indexed file (HRCDRHCDIR37, nip1742952235334) is
+/// opened in the programs of `indexed_cases.txt` of cobaltite-cli.
 #[test]
 fn filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003() {
     let program = |set: &str, name: &str, select: &str, statements: &str| {
@@ -2654,7 +2651,6 @@ fn filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003() {
     let group = vec![program("$SET FILETYPE\"21\"", "FT21A", "", three)];
     check_groups_by("mf-filetype-21", &[group], &[], Dialect::MicroFocus);
     for (select, statements, why) in [
-        ("", "OPEN INPUT F.", "not supported: opening F, an indexed file, with IDXFORMAT\"21\", the format of RM/COBOL, which FILETYPE\"21\" sets too"),
         (" FILE STATUS ST", "OPEN INPUT S.", "not supported: FILE STATUS of S with FILETYPE\"21\", with which the statuses of all files are those of RM/COBOL (BKCGCGRMSCS003)"),
     ] {
         let errors = translated_together(&[program("$SET FILETYPE\"21\"", "FT21B", select, statements)], Dialect::MicroFocus).map(|_| ()).unwrap_err();

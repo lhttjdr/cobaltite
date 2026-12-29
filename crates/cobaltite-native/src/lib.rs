@@ -1958,6 +1958,13 @@ pub unsafe extern "C" fn cbl_delete(ctx: *mut Ctx, file: u32, areas: *const Area
     ctx.done("deleting from", file, areas, status, handled);
 }
 
+/// [MF] Before a READ by a key or a START which has no KEY, of a file with NOKEYCHECK, see [`Opened::by_unnamed_key`].
+#[no_mangle]
+pub unsafe extern "C" fn cbl_unnamed_key(ctx: *mut Ctx, file: u32) {
+    let ctx = &mut *ctx;
+    ctx.files[file as usize].opened.by_unnamed_key();
+}
+
 /// START by the key `key`, of which `length` bytes count; `relation` as [`Start`], from 0.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_start_key(ctx: *mut Ctx, file: u32, areas: *const Areas, key: u32, length: u64, relation: u32, handled: bool) {
@@ -2405,6 +2412,7 @@ pub unsafe extern "C" fn cbl_sort_using(ctx: *mut Ctx, file: u32, from: u32, are
         if status == files::AT_END {
             break;
         }
+        refuse_change(ctx, from, "READ");
         ctx.sort_file_done("reading", from, areas, status);
         match sorting::used(record, length, &lengths, &to, keys.as_deref(), &mut last, &name) {
             Ok(record) => ctx.add(file, record),

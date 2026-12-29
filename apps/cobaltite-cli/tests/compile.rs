@@ -1200,10 +1200,10 @@ fn mainframe_dialects_refused_when_compiling_as_run_does_hrcdrhcdir4z_hrcdrhcdir
 }
 
 /// FILETYPE"21" and DIALECT"RM" of Micro Focus: what `run` refuses before anything is executed is not compiled, with the same message:
-/// opening an indexed file (HRCDRHCDIR37, nip1742952235334), FILE STATUS (BKCGCGRMSCS003), and the dialect (sjz1742952238557).
-/// What runs is compiled in `filetype-21-mf.cbl`.
+/// opening an indexed file before 2.2 Update 2, where the value 21 is reserved (HRCDRHCDIR3N, HRCDRHCDIR37, nip1742952235334), FILE STATUS
+/// (BKCGCGRMSCS003), and the dialect (sjz1742952238557). What runs is compiled in `filetype-21-mf.cbl`.
 #[test]
-fn filetype_21_refused_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003() {
+fn filetype_21_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003() {
     let options = match native::options() {
         Ok(o) => o,
         Err(why) => return eprintln!("Skipped: {why}."),
@@ -1217,15 +1217,15 @@ fn filetype_21_refused_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs00
         format!("      $SET {set}\n") + &lines.iter().map(|l| format!("       {l}\n")).collect::<String>()
     };
     let cases = [
-        ("FILETYPE\"21\"", "    ORGANIZATION INDEXED RECORD KEY K.", "not supported: opening F, an indexed file, with IDXFORMAT\"21\", the format of RM/COBOL"),
-        ("FILETYPE\"21\"", "    FILE STATUS ST.", "not supported: FILE STATUS of F with FILETYPE\"21\""),
-        ("DIALECT\"RM\"", "    .", "not supported: running a program with DIALECT\"RM\""),
+        ("MF:VC-2.2-U1", "IDXFORMAT\"21\"", "    ORGANIZATION INDEXED RECORD KEY K.", "not supported: opening F, an indexed file, with IDXFORMAT\"21\": the values from 16 on are reserved"),
+        ("MF", "FILETYPE\"21\"", "    FILE STATUS ST.", "not supported: FILE STATUS of F with FILETYPE\"21\""),
+        ("MF", "DIALECT\"RM\"", "    .", "not supported: running a program with DIALECT\"RM\""),
     ];
-    for (i, (set, clauses, expected)) in cases.iter().enumerate() {
+    for (i, (dialect, set, clauses, expected)) in cases.iter().enumerate() {
         let (file, program) = (work.join(format!("f{i}.cbl")), work.join(format!("f{i}")));
         fs::write(&file, source(set, clauses)).unwrap();
-        let ran = cobaltite().args(["run", "--dialect", "MF"]).arg(&file).current_dir(&work).stdin(Stdio::null()).output().unwrap();
-        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", "MF"]).arg(&file).arg("-o").arg(&program).output().unwrap();
+        let ran = cobaltite().args(["run", "--dialect", dialect]).arg(&file).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+        let compiled = cobaltite().arg("compile").args(options).args(["--dialect", dialect]).arg(&file).arg("-o").arg(&program).output().unwrap();
         for o in [&ran, &compiled] {
             assert_eq!(o.status.code(), Some(1), "{i}: {}", shown(o));
             assert!(String::from_utf8_lossy(&o.stderr).contains(expected) && o.stdout.is_empty(), "{i}: {}", shown(o));
@@ -1919,8 +1919,8 @@ fn addresses_kept_of_passed_records_are_not_supported() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// [MF] NOKEYCHECK (HRCDRHCDIR3Z): the compiled program refuses the open which SORT USING does of a file whose keys do
-/// not match, as OPEN and `run` do (tests/compile/nokeycheck-sort-mf.cbl), instead of ending with the 39 which only
+/// [MF] NOKEYCHECK (HRCDRHCDIR3Z): the compiled program refuses the READ which SORT USING does of a file whose record key is
+/// another one, as READ and `run` do (tests/compile/nokeycheck-sort-mf.cbl), instead of ending with the 39 which only
 /// KEYCHECK gives; the SORT of the file whose keys match is done first.
 #[test]
 fn sort_using_a_file_with_unchecked_keys_is_not_supported() {
@@ -1944,7 +1944,7 @@ fn sort_using_a_file_with_unchecked_keys_is_not_supported() {
         let executed = Command::new(&program).current_dir(&work).stdin(Stdio::null()).output().unwrap();
         let out = shown(&executed);
         assert!(String::from_utf8_lossy(&executed.stdout).starts_with("BBX\nAAX\nF1 SORTED\n"), "{out}");
-        assert!(out.contains(&cobaltite_runtime::keyed::unchecked_keys_text("F2")), "{out}");
+        assert!(out.contains("of a record of the file F2 with NOKEYCHECK, which uses the record key without naming it"), "{out}");
         assert!(out.contains("URR055") && said.map_or(!out.contains(" was asked, but "), |s| out.contains(s)), "{level:?}: {out}");
         assert!(!out.contains("F2 SORTED") && !out.contains("status 39"), "{out}");
         assert_ne!(executed.status.code(), Some(0), "{out}");

@@ -84,7 +84,6 @@ java	a function which 	functions for formatted dates
 java	a group with this item	groups with items which Java has as objects
 java	a part of 	parts of unknown length
 java	an exponent which is not an integer	powers in fixed point
-java	an indexed file with NOKEYCHECK	keys which are not checked
 java	comparing a 	comparisons with texts of unknown length, and NOZWB
 java	reference modification whose length can be 0	SSRANGE
 java	signs in digits other than	SIGN"EBCDIC"

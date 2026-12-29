@@ -394,6 +394,8 @@ pub struct Settings {
     /// of the program, and only I/O which names a key that does not match gets 3/9 (HRCDRHCDIR3Z); see
     /// `Keyed::checks_keys` in cobaltite-ir. KEYCHECK, the default, gives 3/9 at OPEN.
     pub checks_keys: bool,
+    /// KEYCHECK was written: a file which does not tell its keys is told when it is opened.
+    pub key_check_given: bool,
     /// AUTOLOCK of Micro Focus, or FILESHARE, which is AUTOLOCK with WRITELOCK: files opened INPUT, I-O or EXTEND are shared
     /// with all others (HRCDRHCDIR1F, HRCDRHCDIR36), see `one_path` in cobaltite-runtime.
     pub shares_files: bool,
@@ -907,6 +909,7 @@ impl Settings {
             locks_files: is_micro_focus,
             iso_switches: false,
             checks_keys: true,
+            key_check_given: false,
             shares_files: false,
             write_locks: false,
             writes_through: false,
@@ -1435,7 +1438,9 @@ impl Settings {
             Effect::KeepLinks(keeps) => (self.keeps_links, self.keeps_all_links, self.links_untold) = (Some(keeps), false, false),
             Effect::KeepAllLinks => (self.keeps_links, self.keeps_all_links, self.links_untold) = (Some(true), true, false),
             Effect::IsoSwitches(iso) => (self.own_switches, self.iso_switches) = (!iso, iso),
-            Effect::KeyCheck(checks) => self.checks_keys = checks,
+            // The settings of a program are those before it: what is asked for in it is what it has.
+            Effect::KeyCheck(true) if place == Place::InProgram && self.checks_keys => {}
+            Effect::KeyCheck(checks) => (self.checks_keys, self.key_check_given) = (checks, checks),
             Effect::SharesFiles(shares) => self.shares_files = shares,
             Effect::FileShare(shares) => (self.shares_files, self.write_locks) = (shares, shares),
             Effect::WriteLocks(locks) => self.write_locks = locks,

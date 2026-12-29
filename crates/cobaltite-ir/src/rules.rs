@@ -57,6 +57,14 @@ pub(crate) fn index(rules: &Rules, bytes: Option<u64>) -> Number {
     }
 }
 
+/// [MF] What NOKEYCHECK of a program with these rules does.
+pub(crate) fn unchecked_as(rules: &cobaltite_rules::Rules) -> cobaltite_runtime::keyed::UncheckedKeys {
+    match rules.mf_unchecked_keys() {
+        cobaltite_rules::UncheckedKeys::AtUse => cobaltite_runtime::keyed::UncheckedKeys::AtUse,
+        cobaltite_rules::UncheckedKeys::AtOpen => cobaltite_runtime::keyed::UncheckedKeys::AtOpen,
+    }
+}
+
 /// What a file of the program `p` is, for opening it, with the policy of `p` for behaviour no manual settles, which an
 /// OPEN refused when it happens asks (URR054, URR055).
 pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connection::Shape {
@@ -66,7 +74,11 @@ pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connecti
         unchecked_keys: !k.checks_keys,
         edition: k.edition,
         index_format_given: k.index_format.is_some(),
+        is_rm_cobol: k.index_format == Some(cobaltite_runtime::connection::RM_COBOL),
         is_opened: k.is_opened,
+        records_keys: !k.keys.is_empty() && matches!(f.mapping, cobaltite_runtime::files::Mapping::MicroFocus { .. }),
+        unchecked_as: k.unchecked_as,
+        asks_for_key_check: k.asks_for_key_check,
         unspecified: p.unspecified.clone(),
         keys: k.keys.clone(),
         digits: match k.number.as_ref().map(|n| &*n.kind) {
@@ -97,6 +109,7 @@ pub fn shape(f: &crate::File, p: &crate::Program) -> cobaltite_runtime::connecti
             }),
             _ => None,
         },
+        gnucobol: rules.has_gnucobol_statuses.then(|| p.unspecified.clone()),
     }
 }
 

@@ -636,10 +636,10 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
   - `FILETYPE"21"` (HRCDRHCDIR37) is taken from 2.2 Update 2 on ([execution.md](execution.md#the-file-handler-configuration-of-micro-focus)).
     Tests: `filetype_sets_idxformat_hrcdrhcdir37_nip1742952235334` (options.rs),
     `filetype_21_leaves_other_than_indexed_files_guid_8f9acee9_guid_d5474b13`,
-    `filetype_21_refuses_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37`,
+    `filetype_21_for_the_open_of_an_indexed_file_nip1742952235334_hrcdrhcdir37`,
     `file_status_with_filetype_21_refused_bkcgcgrmscs003_uxs1742952241456` and `filetype_in_a_program_hrcdrhcdir37`
     (cobaltite-interp), `filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003` (cobaltite-java), and
-    `filetype_21_refused_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003`, `filetype-21-mf` and
+    `filetype_21_when_compiling_as_run_does_nip1742952235334_bkcgcgrmscs003`, `filetype-21-mf` and
     `filetype-0-extfh-mf` (compile tests of cobaltite-cli).
 - The rest of the alphabetical list of the directives of Visual COBOL 11.0 (HRCDRHCDIR0W), 111 which were refused
   without a reason, each from its page (the test `micro_focus_rest_of_the_list` in options.rs pins each,
@@ -657,7 +657,7 @@ Part of [Versions and what is supported](README.md). Related: [all docs](../../R
     `NLS-CURRENCY-LENGTH` (`NLS`), `OLDSTRMIX` (national items) and `DATA` (`AMODE`).
   - Refused, each with why: `WB`, `WB2`, `WB3` and `LNKALIGN`, which their pages do not allow in the source; `USE`,
     which reads directives from a file; `CALLSORT` other than `"EXTSM"`; `DATACOMPRESS` and `KEYCOMPRESS` other than `"0"`,
-    `IDXFORMAT` without a value and `"2"` (the others but `"0"` and `"8"` where an indexed file is opened, see
+    `IDXFORMAT` without a value and `"2"` (the others but `"0"`, `"8"` and `"21"` where an indexed file is opened, see
     [execution.md](execution.md#the-file-handler-configuration-of-micro-focus)), `IXNLSKEY`, `IXNUMKEY`, `LOCKTYPE"1"` and `"2"`, and `FCDREG`, as files are not kept in
     those forms or with those blocks here; `ACTUAL-PARAMS`, `NCHAR"1"`, `JAPANESE"1"`
     and `OLDCOPY`, for source which is not read so here (`LIBRARIAN`, `PANVALET` and `DIRECTIVES-IN-COMMENTS` are taken, see above); `SYMBSTART` without a number or above 255

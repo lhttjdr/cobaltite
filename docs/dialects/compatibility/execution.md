@@ -1109,7 +1109,7 @@ by compiling with the relevant DIALECT or IDXFORMAT values" (HRENRHENVV01 of Ent
 
 - So `d/in.txt` with `COBDATA=/a:/b` is `/a/d/in.txt` or `/b/d/in.txt`, the first that can be read.
 - Only `DIALECT"ACU"` does it here: a program with `DIALECT"RM"` is refused before it runs, an `IDXFORMAT` other than
-  `"0"` and `"8"` — which `FILETYPE"21"` sets too — is refused where an indexed file is opened (see [the file handler
+  `"0"`, `"8"` and `"21"` is refused where an indexed file is opened (see [the file handler
   configuration](#the-file-handler-configuration-of-micro-focus)), and the `ACU` directive alone is not DIALECT.
 - Refused: a name from the root (`/` or `\` first, or a drive on Windows), as the page does not tell whether it
   is put after a location.
@@ -1613,9 +1613,9 @@ COBOL 3.2 (`MF:COBOL-3.2`) has its own 14 run-time tunables, not the 53 tuners a
 - Taken only with their defaults; another value is refused as not done here: `noretry_on_decl` (retrying locked records with RETRYLOCK), `skip_on_lock` (READ NEXT after a locked record with NODETECTLOCK) and `same_proc_excl_detection` (TRUE gives OPENs of the same run unit the checks of other run units, "file locked" 9/065: release notes of 3.2, User Guide pp. 35 and 36, Vol 1 p. 30; these checks inside the run unit are not done here).
 - `isam_open_key_check` takes both values, and decides whether OPEN of an indexed file by a program of 3.2 checks its keys.
   - TRUE checks the keys at OPEN, and a conflict gives 39 (rule 6 of OPEN, p. 58, status 39, p. 80, and Fixed File Attributes, p. 85, of the Language Reference; "ISAM Key Check" of the release notes).
-  - FALSE, the default, does not verify them at OPEN (p. 19), and no page of 3.2 tells what OPEN and other I/O then do: an OPEN whose keys do not match the records is refused, as with NOKEYCHECK: the point `URR054`, which no level accepts (NOKEYCHECK is `URR055`). Level 10 alone stays a plain refusal, which asks for the product. Where they match, it is as with TRUE.
+  - FALSE, the default, does not verify them at OPEN (p. 19), and no page of 3.2 tells what OPEN and other I/O then do: an OPEN whose keys are not those of the file, or do not match the records, is refused: the point `URR054`, which no level accepts (NOKEYCHECK is `URR055`). Level 10 alone stays a plain refusal, which asks for the product. Where they match, it is as with TRUE.
   - Level 10 alone gives 39 with TRUE, as 3.2 and Object COBOL 4.1 both do; with FALSE such an OPEN is refused, asking for the product. Later levels check the keys whatever the file has (KEYCHECK, HRCDRHCDIR3Z).
-  - Not yet: the status 39 for a closed file whose keys were others when it was made (HRLHLHPDF209, HRLHLPDF613U907). The file does not hold its keys, so only keys which its records contradict are found, such as one value twice in a key without `DUPLICATES`. Else the `OPEN` gives 00 and the records are read by the keys of the program, in `run`, compiled programs and Java.
+  - An indexed file which a Micro Focus program makes records its keys, and a program with other keys gets 39 (HRLHLHPDF209, HRLHLPDF613U907), in `run`, compiled programs and Java. A file without that record gives 39 only where its records contradict the keys, else 00: [indexed files and their keys](../../using/indexed-files.md).
   - In a run whose first program is of a later level, the file is read by the rules of that level, which have no `isam_open_key_check`. A program of 3.2 there does not know what the file sets, so such an OPEN is refused, and the message says which level read the file.
   - Java refuses every file of 3.2 and of level 10 before running (file-name mapping, above), so it does not reach such an OPEN; compiled programs do what `run` does.
 - Taken only with their defaults; another value is the point `URR044` (unspecified behaviour), as the pages do not tell what the run then gives: `command_line_linkage=FALSE` (p. 19; Passing the Command Line, User Guide p. 18) and `long_filenames=FALSE` (p. 19; Vol 1 p. 59 tells "a file status error" for a name too long, with no code).
@@ -1675,8 +1675,10 @@ BKFHFHCNFGS008 for striping):
 | the other 43 | only with their defaults, such as `SPACEFILL=ON`, `KEYCHECK=ON`, `LOCKTYPE=0` and `FILEMAXSIZE=8` |
 
 The directive `IDXFORMAT` (HRCDRHCDIR3N) is taken with any integer from 0 to 255 but `"2"`, which cannot be with
-`ANS85`. With `"0"` or `"8"` a program runs as without it; with another format, a program which opens an indexed file
-is refused at that statement when it is compiled, and one which opens none runs.
+`ANS85`. With `"0"` or `"8"` a program runs as without it; with `"21"`, from 2.2 Update 2 on, its
+indexed files are kept in the same format as without it, not in that of RM/COBOL, and the error output says so once for
+each file; a file with the mark of RM/COBOL is refused at `OPEN` and left as it is. With another format, a program which
+opens an indexed file is refused at that statement when it is compiled, and one which opens none runs.
 
 The directive `FILETYPE` (HRCDRHCDIR37 of Visual COBOL 11.0, nip1742952235334 of 12.0) is taken with `"0"`, the
 default, and with `"21"`, the files of RM/COBOL, from Enterprise Developer and Visual COBOL 2.2 Update 2 on (the pages
@@ -1689,8 +1691,7 @@ With `FILETYPE"21"` only indexed files have the format of RM/COBOL: "By default,
 and relative data files, but if you want to handle them through the RM/COBOL file handler, use the INTEROP=RM
 configuration option" (GUID-8F9ACEE9, GUID-D5474B13), which is refused ([the file handler
 configuration](#the-file-handler-configuration-of-micro-focus)). Sequential, line sequential and relative files are
-therefore byte for byte those without the directive, and the refusal is at the statement which opens an indexed file:
-`OPEN`, or `SORT` or `MERGE` with `USING` or `GIVING`. The page which asks for `FILETYPE"21"` for existing RM/COBOL
+therefore byte for byte those without the directive. Indexed files are kept as with `IDXFORMAT"21"`, with the warning. The page which asks for `FILETYPE"21"` for existing RM/COBOL
 files (sjz1742952238557, GUID-DE0AF376) names no organization; the pages which name it are followed. With
 `FILETYPE"21"` the statuses of all files are those of RM/COBOL, also where a later `IDXFORMAT` is given: "FILETYPE=21 コンパイラ指令が有効になっている場合は、常に、RM/COBOL ファイル状態コードが返されます" (BKCGCGRMSCS003 of 2.3 Update 1 to 11.0, uxs1742952241456 of 12.0), so a program with `FILE STATUS` and `FILETYPE"21"` is refused before it runs, whatever the organization of the file. `IDXFORMAT"21"` alone does not change the statuses.
 

@@ -515,7 +515,7 @@ pub(crate) fn read_header(file: &File) -> io::Result<Option<Header>> {
     Ok(Some((description, (number(0), number(8)), (number(16), number(24)))))
 }
 
-fn parse_description(bytes: &[u8]) -> io::Result<(Description, usize)> {
+pub(crate) fn parse_description(bytes: &[u8]) -> io::Result<(Description, usize)> {
     if bytes.len() < 13 {
         return Err(not_the_format());
     }

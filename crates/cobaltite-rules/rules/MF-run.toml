@@ -286,7 +286,7 @@ communication = "none"
 # outside the program takes any value (src/configuration.rs of cobaltite-runtime). Then the file handler
 # configuration file which EXTFH names, or else extfh.cfg (BKFHFHCNFGU002 of Visual COBOL 2.3 Update 2): its options
 # (HRFLRHEXFH0P) are taken only with their defaults, but those which change only the speed, the memory or traces;
-# IDXFORMAT other than 0 and 8 refuses the OPEN of an indexed file (HRFLRHEXFH15; src/handler.rs of
+# IDXFORMAT other than 0 and 8 there refuses the OPEN of an indexed file (HRFLRHEXFH15; src/handler.rs of
 # cobaltite-runtime). From the manual.
 configuration = "micro-focus"
 # As in COBOL 85, but with NORWHARDPAGE, the default, a page ends with empty lines up to PAGE LIMIT
