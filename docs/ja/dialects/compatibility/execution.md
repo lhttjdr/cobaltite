@@ -1206,7 +1206,7 @@ JVM への翻訳は、ファイル ハンドラー構成ファイルのうち、
 | プログラム、`SORT`、`MERGE` の `COLLATING SEQUENCE` | ✔ `EBCDIC` は不可、索引ファイルについても不可 |
 | `LINAGE`、`LINAGE-COUNTER`、`END-OF-PAGE` 付きの `WRITE` | ✔ `EXTERNAL` ファイルは不可。そのようなファイルを読むことも、プログラムが `LINAGE-COUNTER` を変えることもできない |
 | `RECORD CONTAINS`。レコードと異なる長さのものも | ✔ |
-| `RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF`、`LABEL RECORDS` | ✔ |
+| `RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF`、`LABEL RECORDS` | ✔ Micro Focus 4.0 以降の `RECORD DELIMITER` が別の種類のファイルを示すと拒否：[`UFI053`](../../using/record-delimiter.md) |
 | `CODE-SET` | ✔ ASCII の文字を持つアルファベットについてのみ |
 | `SAME RECORD AREA` | ✔ |
 | `LOCK`、`REEL`、`UNIT`、`NO REWIND` 付きの `CLOSE`、`NO REWIND` 付きの `OPEN` | ✔ テープはないので、`REEL` と `UNIT` はファイルを開いたままにし、`FILE STATUS` は 07 になる |

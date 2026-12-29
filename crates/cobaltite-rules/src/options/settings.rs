@@ -986,6 +986,11 @@ impl Settings {
         matches!(Family::of(&self.rules), Some(Family::MicroFocus | Family::GnuCobol))
     }
 
+    /// ORGANIZATION BINARY SEQUENTIAL of Micro Focus (HRLHLHDRMF01U904), see [`crate::Rules::mf_has_binary_sequential`].
+    pub fn has_binary_sequential(&self) -> bool {
+        Family::of(&self.rules) == Some(Family::MicroFocus)
+    }
+
     /// How long a line of a report can be: REPORT-LINE of Micro Focus. What Micro Focus does with longer
     /// ones is not told, so that they are refused.
     pub fn longest_report_line(&self) -> Option<usize> {

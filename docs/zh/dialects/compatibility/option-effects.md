@@ -171,6 +171,7 @@
 - Micro Focus 的 `RM`（HRCDRHCDIR5R）设定 `COMP-6"1"`、`DISPLAY"CRT"`、`SEQUENTIAL"LINE"`、`NOTRUNC`、`OLDINDEX`、`NOOPTIONAL-FILE`、`RETRYLOCK` 和 `ALIGN"2 FIXED"`，有符号的数值项的符号在尾部且分离。
   - `RM"ANSI"` 设定的相同，但为 `SEQUENTIAL"RECORD"`，不设 `DISPLAY"CRT"`，符号在尾部且不分离。`NORM` 恢复此前的符号。
   - `SEQUENTIAL"LINE"` 使组织为顺序的文件（无论是否写明）成为行顺序文件（HRCDRHCDIR5X）。`ORGANIZATION RECORD SEQUENTIAL` 仍是记录顺序文件，因为该指令只在 "without the qualifier LINE or RECORD" 时起作用（Net Express 3.0 的 fhdfed）；使用 `SEQUENTIAL"ADVANCING"` 时也一样。
+  - `ORGANIZATION BINARY SEQUENTIAL` 在使用 `RM"ANSI"` 时是行顺序文件（HRLHLHDRMF01U904），在使用 `RM` 和 `SEQUENTIAL"LINE"` 时是记录顺序文件（COBOL for UNIX 5.0 的 compatibility-guide-102）。使用 `SEQUENTIAL"ADVANCING"` 时是点 `UFI054`。
   - 有 `OLDINDEX` 时，索引和 `USAGE INDEX` 项占 2 字节，是不带符号的二进制下标，最大 65535，更长的表的索引会被拒绝（HRCDRHCDIR4P）。
   - `RETRYLOCK` 使 `READ` 等待已锁定的记录，见 [Micro Focus 的记录锁](execution.md#micro-focus-的记录锁)。
   - `RM` 为每个没有锁语法的文件假定 `LOCK MODE IS AUTOMATIC`。它在两个文件打开同一路径时起作用，见 [Micro Focus 的 LOCK MODE 和 SHARING](execution.md#micro-focus-的-lock-mode-和-sharing)。

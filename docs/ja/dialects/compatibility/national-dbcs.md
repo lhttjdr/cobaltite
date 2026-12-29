@@ -359,6 +359,6 @@ cobc 3.2 のいくつかの動作は誤りとみなし、従いません。cobc 
 
 GnuCOBOL の規則では、制御文字は `LINE SEQUENTIAL` ファイルに書き出されず、`FILE STATUS` は 71 になります。また、制御文字を含む行を読むと 09 になります。タブとその他いくつかは、読むときにはエラーになりません。IBM では他の文字と同じように書き出され、読み込まれます。
 
-`RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF` は何もしません。ブロックもテープもないためです。GnuCOBOL に限り、`RECORD DELIMITER IS LINE-SEQUENTIAL` はファイルを `LINE SEQUENTIAL` にします。
+`RECORD DELIMITER`、`PADDING CHARACTER`、`VALUE OF` は何もしません。ブロックもテープもないためです。GnuCOBOL では、`RECORD DELIMITER IS LINE-SEQUENTIAL` はファイルを `LINE SEQUENTIAL` にします。Micro Focus の 4.0 以降では、`LINE-SEQUENTIAL` と `BINARY-SEQUENTIAL` がファイルの種類と違うと拒否します。ページが食い違うためです：[`UFI053`](../../using/record-delimiter.md)。
 
 浮動挿入記号を持つ PICTURE には長すぎる数値についても同じことが言えます。cobc 3.2 は -10156.00 を `PIC +(4)9.99` に `-0156.00` として転記します：失われた桁が、それでもゼロ抑制を終わらせるためです。`cobaltite run` はそれを ` -156.00` にします。

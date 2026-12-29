@@ -1,5 +1,5 @@
 //! Files of one run of Micro Focus: status of each statement, declaratives, record lengths, line sequential files, keys, LINAGE and
-//! names. Every row of `design/cases/files.tsv` has its program in `file_cases.txt`, with the page it rests on, and runs here with
+//! names. Every row of `design/cases/files.tsv` which names this test has its program in `file_cases.txt`, with the page it rests on, and runs here with
 //! `run`, compiled and translated to Java. Compared are the output, the status of the process, what the run tells and the files,
 //! which have to have the same bytes in the three ways. The programs of `indexed_cases.txt` are the same for the rows of
 //! `design/cases/indexed-file-format.tsv` which name this test; a letter after the number tells several of one row apart.
@@ -259,7 +259,8 @@ fn file_cases() {
     fs::remove_dir_all(&work).unwrap();
 }
 
-/// The table and the programs have the same rows, and the table tells what the programs are marked with.
+/// The rows which name `file_cases` and the programs are the same, and the table tells what the programs are marked with. The other rows
+/// name the test they have elsewhere.
 #[test]
 fn every_row_has_its_program() {
     let table = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../design/cases/files.tsv")).unwrap().replace("\r\n", "\n");
@@ -277,7 +278,7 @@ fn every_row_has_its_program() {
             [id].into_iter().chain(ways.map(|w| if w == "no" { "no" } else { "yes" })).chain([state]).map(str::to_string).collect()
         })
         .collect();
-    let told: Vec<Vec<String>> = rows.iter().map(|r| [r[0], r[4], r[5], r[6], r[8]].map(str::to_string).to_vec()).collect();
+    let told: Vec<Vec<String>> = rows.iter().filter(|r| r[7].contains("file_cases.rs::file_cases")).map(|r| [r[0], r[4], r[5], r[6], r[8]].map(str::to_string).to_vec()).collect();
     assert_eq!(told, marked);
     assert!(rows.iter().all(|r| r.len() == 9 && !r[2].is_empty() && !r[3].is_empty()), "a row without an expectation or a page");
 }
@@ -527,6 +528,55 @@ fn changed_names_of_copy_hrlhlhcomp02() {
     let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("changed-names-{}", std::process::id()));
     for (o, _) in in_the_ways(&work, "names.cbl", source, &["--dialect", "MF", "--preprocess", "-I", "."], &files) {
         assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).trim_end() == "pjs", "{}", shown(&o));
+    }
+    fs::remove_dir_all(&work).unwrap();
+}
+
+/// `docs/using/record-delimiter.md`: its program is refused with the message there, runs with the option there, and gives the files of its table with
+/// ORGANIZATION; up to 3.0 the clause does nothing (HRLHLHPDF209; GUID-DE0AF376).
+#[test]
+fn record_delimiter_as_the_guide_tells_ufi053_hrlhlhpdf209_guid_de0af376() {
+    let (pages, source) = guide("record-delimiter.md", "cobol");
+    let (_, message) = guide("record-delimiter.md", "text");
+    let (_, command) = guide("record-delimiter.md", "sh");
+    assert_eq!(command, "cobaltite run --dialect MF --unspecified UFI053=unguaranteed delim.cbl\n");
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("record-delimiter-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).unwrap();
+    let rules = work.join("unix-mf.toml");
+    fs::write(&rules, RULES).unwrap();
+    let rules = rules.to_str().unwrap();
+    let clause = "record delimiter is line-sequential";
+    let (lines, records) = ("organization is line sequential", "organization is record sequential");
+    assert!([clause, lines, records, "ab  c   "].iter().all(|t| pages.iter().all(|p| p.contains(&format!("`{t}`")))));
+
+    fs::write(work.join("delim.cbl"), &source).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--dialect", "MF", "delim.cbl"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+    assert!(!o.status.success() && shown(&o).contains(message.trim_end()) && shown(&o).contains("UFI053"), "{}", shown(&o));
+    assert!(!work.join("f.dat").exists());
+    // The warning is given where the program is translated: a compiled program and one in Java do not repeat it. UFI054 is told in the same way.
+    let binary = source.replace(clause, "organization is binary sequential").replacen("       identification", "      $set sequential\"advancing\"\n       identification", 1);
+    for (code, source) in [("UFI053", &source), ("UFI054", &binary)] {
+        fs::write(work.join("warns.cbl"), source).unwrap();
+        for command in [&["run"][..], &["java", "-o", "."]] {
+            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(["--dialect", "MF", "--rules", rules, "--unspecified", &format!("{code}=unguaranteed"), "warns.cbl"]).current_dir(&work).stdin(Stdio::null()).output().unwrap();
+            let told = String::from_utf8_lossy(&o.stderr).into_owned();
+            assert!(o.status.success() && told.lines().any(|l| l.contains("warning") && l.contains(code)), "{command:?} {code}: {}", shown(&o));
+        }
+    }
+    let runs: [(&str, &[&str], &[u8]); 5] = [
+        (clause, &["--dialect", "MF", "--unspecified", "UFI053=unguaranteed"], b"ab  c   "),
+        (clause, &["--dialect", "MF:VC-3.0"], b"ab  c   "),
+        (records, &["--dialect", "MF"], b"ab  c   "),
+        (lines, &["--dialect", "MF"], b"ab\nc\n"),
+        (lines, &["--dialect", "MF:VC-3.0"], b"ab\nc\n"),
+    ];
+    for (n, (words, args, content)) in runs.into_iter().enumerate() {
+        let args = [args, &["--rules", rules]].concat();
+        for (o, files) in in_the_ways(&work.join(n.to_string()), "delim.cbl", &source.replace(clause, words), &args, &[]) {
+            assert!(o.status.success(), "{words}: {}", shown(&o));
+            assert_eq!(files.get("f.dat").map(Vec::as_slice), Some(content), "{words} {args:?}");
+        }
     }
     fs::remove_dir_all(&work).unwrap();
 }

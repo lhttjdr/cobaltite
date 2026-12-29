@@ -375,6 +375,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
 | `UFI050` | `unspecified.files.idxformat-of-directive-and-handler` | unknown | MF | refuse, unguaranteed |
 | `UFI051` | `unspecified.files.nokeycheck-and-handler` | unknown | MF | refuse, unguaranteed |
 | `UFI052` | `unspecified.files.external-advancing-in-one-program` | unknown | MF | refuse, unguaranteed |
+| `UFI053` | `unspecified.files.record-delimiter-organization` | unknown | MF | refuse, unguaranteed |
+| `UFI054` | `unspecified.files.binary-sequential-with-advancing-directive` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -914,6 +916,8 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 四个点均见[索引文件及其键](using/indexed-files.md)和[证据](../evidence/micro-focus.md#mf-keys-of-an-indexed-file)。测试：`cobaltite-cli` 的 `file_cases`，程序在 `indexed_cases.txt` 中。
   - 测试：`cobaltite-interp` 的 `letter_case_of_the_name_ufi016_hrcdrhcdir1e`、`hyphens_with_external_ufi017_hrlhlhpdf209` 和 `extensions_which_no_page_tells_ufi018_hrcdrhcdir58`（各在默认级别和 `unguaranteed` 下），`cobaltite-rules` 的 `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58`，`cobaltite-java` 的 `assign_printer_unspecified_ufi016_hrcdrhcdir1e`。
 - `UFI052`（MF）：对运行单元中另一个程序用 `ADVANCING` 写的 `EXTERNAL` 记录顺序文件执行没有 `ADVANCING` 的 `WRITE`。没有页面禁止它，也没有页面说明会写入什么：只有名称和记录长度必须一致（HRLHLHPDF409），而没有该短语的 `WRITE` 的作用只对行顺序文件和列表设备有说明（HRLHLHPDFC0E）。默认在 `WRITE` 处拒绝，Java 在运行之前拒绝。`unguaranteed` 按 `AFTER ADVANCING 1 LINE` 写入记录。使用 `ASSIGN TO PRINTER` 的文件不是这种情况。测试：`apps/cobaltite-cli/tests/compile` 的 `external-advancing-mf`、`external-advancing-level-mf` 和 `external-advancing-printer-mf`，`cobaltite-java` 的 `external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e`。
+- `UFI053`（MF）：从 Visual COBOL 4.0（级别 19）起，另一种类的顺序文件带有 `RECORD DELIMITER IS LINE-SEQUENTIAL` 或 `BINARY-SEQUENTIAL`。HRLHLHPDF209 说该子句指定文件组织，GUID-C343BC7C 说只有使用 `DIALECT"RM"` 时才指定（8.0 和 11.0 的 GUID-DE0AF376 也这样说）。默认拒绝；`unguaranteed` 时该子句不起作用，与 3.0 及更早的版本相同。`ORGANIZATION` 写明 `LINE`、`RECORD` 或 `BINARY` 时，以及两种理解得到同样的文件时，不涉及此点。见 [evidence](../evidence/micro-focus.md#mf-record-delimiter) 和[怎么办](using/record-delimiter.md)。
+- `UFI054`（MF）：`ORGANIZATION BINARY SEQUENTIAL` 与指令 `SEQUENTIAL"ADVANCING"` 同时使用。没有页面说明以哪一个为准。默认拒绝；`unguaranteed` 时为记录顺序文件。见 [evidence](../evidence/micro-focus.md#mf-binary-sequential)。
 - `UFI026`（MF）：带 `ASSIGN"EXTERNAL"`（HRCDRHCDIR1D）时，`ASSIGN` 子句中的名称带限定词，例如 `ASSIGN TO PRINTER N OF G`，此时的文件名。这时名称是外部文件引用，即一个 COBOL 单词（BKFHFHNAMES006），没有页面说明限定词对它的作用。每一级都拒绝。见 [evidence](evidence/README.md#mf-assign-qualified-external)。测试：`cobaltite-interp` 的 `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209`。
 - `UFI027`（MF）：不带 `EXTERNAL` 和 `ASSIGN"EXTERNAL"` 的 `ASSIGN TO` 单词，程序既没有声明它，其他地方也没有它；适用于 2.3 Update 1、2.3 Update 2 和 6.0 以外的版本。该单词是程序从不赋值的数据项（HRLHLHPDF209、BKFHFHNAMES005），没有页面说明此时 `OPEN` 会怎样。默认在执行任何内容之前拒绝。`unguaranteed` 打开以所写单词为名的文件。改写方法见 [ASSIGN](using/input/README.md#assign)。另见 [execution.md](dialects/compatibility/execution.md) 和 [evidence](evidence/README.md#mf-assign-undeclared-word)。测试：`cobaltite-interp` 的 `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209`。
 - `UFI029`（MF）：Object COBOL 4.1 和 Server Express 2.0 到 5.1（也包括级别 10 和 11）中带文件名的 `ASSIGN TO KEYBOARD` 或 `DISPLAY`。设备一章说文件是行顺序文件（prdevc），语言参考说该词被忽略（lrpdf2、lhpdf209）。默认拒绝；`unguaranteed` 时为行顺序文件。文件本来就是行顺序文件时不涉及此点；在其他版本中该词被忽略，也不涉及。见 [evidence](evidence/README.md#mf-assign-console-with-name)。测试：`cobaltite-interp` 的 `keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209`。
@@ -972,14 +976,17 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 - Java 在块中以自己的 CHAR 和 CHAR 的表处理，同样属于这一点。尚未：NLS_LANG 与数据库的字符集不同时它拒绝，`measured` 时也一样，因为那里绑定的大小不可知；CALL 可能给这种标量赋值时也拒绝（[java.md](translation/java.md)）。
 - 检索记录见 [evidence.md](evidence/sql.md) 的“Pro\*COBOL：PL/SQL 块中的 CHARF，USQ051”一节。
 
-`USQ052`：Pro\*COBOL 的 EXEC SQL 块中某行含制表符，且不在注释行的文本中。没有手册说明它之后的文本在哪一列；手册把输入行的格式交给 COBOL 编译器（Coding Areas，GUID-776F3ADD；FORMAT，GUID-B054DAC4）。默认在读行时拒绝，在任何执行之前。
+`USQ052`：Pro\*COBOL 的 EXEC SQL 块中，字面量中的制表符，或 Micro Focus 移到 8 列以外制表位的制表符。一般情况下，制表符移到下一个 8 列的制表位，与 Oracle 的示例 LOBDEMO1.PCO 相同（GUID-F7E1C804）。Micro Focus（SOURCETABSTOP，HRCDRHCDIRCE）和 `cobc` 3.2（实测）用空格填充制表符，字面量中也一样，而没有手册说明先读取该行的 Pro\*COBOL 是否也这样做。因此在所有方言中，字面量中的制表符默认被拒绝；使用方言 MF 时，SOURCETABSTOP 或 NOSOURCETABSTOP 给出其他制表位的制表符也被拒绝。拒绝发生在读行时，在任何执行之前。
 
 - `measured`：预编译器没有可实测的来源（scope `SQL`），所以拒绝。
-- `unguaranteed`：值为 `compiler-tab-stops`。方言为 MF 时，该行按 SOURCETABSTOP 读取，默认每 8 列，NOSOURCETABSTOP 时制表符占一列（HRCDRHCDIRCE），与 Cobaltite 读 Micro Focus 的任何行相同，程序运行并给出该点的警告。其他方言没有可取的编译器制表位，该行仍被拒绝，并带代码。
-- 级别来自 `--unspecified` 和项目的 `[unspecified]`（`--project` 加 `--unspecified` 也可）；策略经方言（`Dialect::with_unspecified`）到达读行处。
-- Java：`cobaltite java` 以同样方式读行，因此拒绝或接受相同的程序，给出同样的警告；Java 运行时不会遇到制表符。
-- 测试：`tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4`（crates/cobaltite-rules），`pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4`（apps/cobaltite-cli/tests/input.rs：两个级别、measured、制表位 "8"、"4" 与 NOSOURCETABSTOP、项目、`java`、`format`）。
-- 检索记录见 [evidence.md](evidence/sql.md#procobol-tab-in-sql-text)。
+- `unguaranteed`：值为 `compiler-tab-stops`。该行按编译器读取任何行的方式读取，程序运行并给出该点的警告：
+  - MF：按 SOURCETABSTOP 读取，NOSOURCETABSTOP 时制表符占一列；
+  - GC：用空格填充到下一个 8 列（或 `--tab-length`）的制表位，与 `cobc` 3.2 相同。使用 `--tab-stops` 时制表符保持不变；
+  - IBM 和默认方言：字面量中的制表符保持为 x"09"。
+- 项目用 `[unspecified]` 给出级别。
+- Java：`cobaltite java` 以同样方式读行，拒绝和警告都相同。
+- 测试：`tab_in_a_line_of_a_block_is_point_usq052_hrcdrhcdirce`（crates/cobaltite-rules），`pro_cobol_tab_in_a_literal_usq052_hrcdrhcdirce` 和 `pro_cobol_tabs_go_to_stops_of_8_columns_lobdemo1_guid_f7e1c804_guid_0499c071`（apps/cobaltite-cli/tests/input.rs）。
+- 怎么办：[EXEC SQL 行中的制表符](using/input/procobol-options.md#procobol-tab)。检索记录见 [evidence.md](evidence/sql.md#procobol-tab-in-sql-text)。
 
 `USQ053`：在小端规则下，EXEC SQL VAR ... IS VARCHAR、VARRAW、LONG VARCHAR 或 LONG VARRAW 的长度字段是 COMP、BINARY 或 COMP-4 项（在那里是大端）或位于其中；以及 Method 4 中 `CALL "SQLADR"` 的缓冲区是以这样一个 2 或 4 字节的项开头的组。Method 4 的指示变量（该 CALL 把其地址放入 SELDI 或 BNDDI）是这样的项或以这样的项开头的组时也一样（10.2，11-3）。SQLLIB 按机器的字节序读它们（Programmer's Guide 19c，F.1.2，GUID-5EBBE48C）；没有手册说明不给出选项 COMP5 时预编译器是否把这样的项变成 COMP-5。给出 [COMP5=YES](using/input/procobol-options.md#procobol-comp5) 时，该选项涉及的项就是 COMP-5，可以运行（Getting Started for Windows 10.2，2-2）。在所有级别下都在程序运行之前被拒绝。
 
@@ -1462,7 +1469,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 26 处，登记�
 | `UAR` | 16 | 4 undefined、12 unknown | 无 |
 | `UDT` | 64 | 6 undefined、58 unknown | 3 个 GnuCOBOL |
 | `UNC` | 20 | 1 undefined、19 unknown | 无 |
-| `UFI` | 46 | 6 undefined、40 unknown | 1 个 GnuCOBOL |
+| `UFI` | 48 | 6 undefined、42 unknown | 1 个 GnuCOBOL |
 | `UCA` | 35 | 5 undefined、1 unspecified、29 unknown | 无 |
 | `UCB` | 15 | 15 unknown | 无 |
 | `UDI` | 78 | 5 undefined、73 unknown | 无 |

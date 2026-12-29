@@ -83,7 +83,7 @@ pub fn cobol_tokens_with_codes(
         None => Box::new(input_stack),
     };
     // What some characters are, as the directives say.
-    let mut first = dialect.map(|d| d.characters()).unwrap_or_default();
+    let mut first = dialect.map(|d| d.characters_with(project.tab_length(file), project.tab_stops(file))).unwrap_or_default();
     first.as_written = reading.as_written;
     let characters = Rc::new(std::cell::Cell::new(first));
     let read = SourceCharacters::new(input, characters.clone());

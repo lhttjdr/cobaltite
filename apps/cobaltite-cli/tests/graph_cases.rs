@@ -300,6 +300,23 @@ fn overlapping_records_hrlhlhpdfb02_hrlhlhpdf20a() {
     assert_eq!(found, ["R1B>R1", "R2>R1", "R3B>R3"].map(String::from).into());
 }
 
+/// The organization of a file is told as its clause has it, BINARY SEQUENTIAL too (HRLHLHDRMF01U904, HRLHLHPDF206IMG).
+#[test]
+fn organization_of_a_file_hrlhlhdrmf01u904() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-organization-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    let main = "IDENTIFICATION DIVISION.\nPROGRAM-ID. MA.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n\
+        SELECT F1 ASSIGN \"F1\" ORGANIZATION IS BINARY SEQUENTIAL. SELECT F2 ASSIGN \"F2\" RECORD SEQUENTIAL.\nSELECT F3 ASSIGN \"F3\".\n\
+        DATA DIVISION.\nFILE SECTION.\nFD F1.\n01 R1 PIC X.\nFD F2.\n01 R2 PIC X.\nFD F3.\n01 R3 PIC X.\nPROCEDURE DIVISION.\nSTOP RUN.\n";
+    std::fs::write(root.join("src/ma.cbl"), main).unwrap();
+    let graph = graph_of(&root, "organization");
+    let _ = std::fs::remove_dir_all(&root);
+    let of = |file: &str| graph.iter().find(|v| v["id"] == format!("fd:MA/{file}")).map(|v| v["properties"]["organization"].clone());
+    assert_eq!(["F1", "F2", "F3"].map(of), ["binary-sequential", "record-sequential", "sequential"].map(|o| Some(o.into())));
+}
+
 /// `READS` and `WRITES` go to the file of the program which describes it GLOBAL (HRLHLHPDF40A). OPEN, START, UNLOCK and CLOSE move no
 /// record.
 #[test]

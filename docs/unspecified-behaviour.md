@@ -375,6 +375,8 @@ The points in the registry now, with the levels that can accept them. A test kee
 | `UFI050` | `unspecified.files.idxformat-of-directive-and-handler` | unknown | MF | refuse, unguaranteed |
 | `UFI051` | `unspecified.files.nokeycheck-and-handler` | unknown | MF | refuse, unguaranteed |
 | `UFI052` | `unspecified.files.external-advancing-in-one-program` | unknown | MF | refuse, unguaranteed |
+| `UFI053` | `unspecified.files.record-delimiter-organization` | unknown | MF | refuse, unguaranteed |
+| `UFI054` | `unspecified.files.binary-sequential-with-advancing-directive` | unknown | MF | refuse, unguaranteed |
 | `UMQ001` | `unspecified.mq.mqlong-byte-order` | unknown | MQ | refuse |
 | `UNC019` | `unspecified.national.dbspace-later-set-level-88` | unknown | MF | refuse, unguaranteed |
 | `UNC020` | `unspecified.national.length-of-dbcs-literal-mf` | unknown | MF | refuse, unguaranteed |
@@ -914,6 +916,8 @@ The points in the registry now, with the levels that can accept them. A test kee
   - All four: [indexed files and their keys](using/indexed-files.md) and [evidence](evidence/micro-focus.md#mf-keys-of-an-indexed-file). Tests: `file_cases` of `cobaltite-cli`, with the programs of `indexed_cases.txt`.
   - Tests: `letter_case_of_the_name_ufi016_hrcdrhcdir1e`, `hyphens_with_external_ufi017_hrlhlhpdf209` and `extensions_which_no_page_tells_ufi018_hrcdrhcdir58` of `cobaltite-interp` (each at the default and at `unguaranteed`), `assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58` of `cobaltite-rules`, `assign_printer_unspecified_ufi016_hrcdrhcdir1e` of `cobaltite-java`.
 - `UFI052` (MF): a `WRITE` without `ADVANCING` to an `EXTERNAL` record sequential file which another program of the run unit writes with `ADVANCING`. No page forbids it, and none tells what is written: only names and record sizes have to agree (HRLHLHPDF409), and what a `WRITE` without the phrase does is told for a line sequential file and a list device only (HRLHLHPDFC0E). Refused by default at the `WRITE`, by Java before the run. `unguaranteed` writes the record as with `AFTER ADVANCING 1 LINE`. A file with `ASSIGN TO PRINTER` is no such point. Tests: `external-advancing-mf`, `external-advancing-level-mf` and `external-advancing-printer-mf` of `apps/cobaltite-cli/tests/compile`, `external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e` of `cobaltite-java`.
+- `UFI053` (MF): `RECORD DELIMITER IS LINE-SEQUENTIAL` or `BINARY-SEQUENTIAL` of a sequential file of another kind, from Visual COBOL 4.0 (level 19) on. HRLHLHPDF209 has the clause tell the organization, GUID-C343BC7C only with `DIALECT"RM"` (so too GUID-DE0AF376 of 8.0 and 11.0). Refused by default; `unguaranteed` lets the clause do nothing, as up to 3.0. Not asked where `ORGANIZATION` tells `LINE`, `RECORD` or `BINARY`, or where both readings give the same file. See [evidence](evidence/micro-focus.md#mf-record-delimiter) and [what to do](using/record-delimiter.md).
+- `UFI054` (MF): `ORGANIZATION BINARY SEQUENTIAL` with the directive `SEQUENTIAL"ADVANCING"`. No page tells which of the two counts. Refused by default; `unguaranteed` makes the file record sequential. See [evidence](evidence/micro-focus.md#mf-binary-sequential).
 - `UFI026` (MF): the name of the file of an `ASSIGN` clause whose name is qualified, as `ASSIGN TO PRINTER N OF G`, with `ASSIGN"EXTERNAL"` (HRCDRHCDIR1D). The name is then an external-file-reference, a COBOL word (BKFHFHNAMES006), and no page tells what a qualifier does with it. No level accepts it. See [evidence](evidence/README.md#mf-assign-qualified-external). Test: `a_qualified_name_after_printer_is_an_item_hrlhlhpdf209` of `cobaltite-interp`.
 - `UFI027` (MF): `ASSIGN TO` a word without `EXTERNAL` and `ASSIGN"EXTERNAL"`, which the program neither declares nor has anywhere else, in versions other than 2.3 Update 1, 2.3 Update 2 and 6.0. The word is an item which the program never sets (HRLHLHPDF209, BKFHFHNAMES005), and no page tells what `OPEN` does then. Refused by default before anything runs. `unguaranteed` opens the file of the word as it is written. What to write instead: [ASSIGN](using/input/README.md#assign). See [execution.md](dialects/compatibility/execution.md) and [evidence](evidence/README.md#mf-assign-undeclared-word). Test: `a_word_which_only_assign_has_is_ufi027_hrcdrhcdir1d_hrlhlhpdf209` of `cobaltite-interp`.
 - `UFI029` (MF): `ASSIGN TO KEYBOARD` or `DISPLAY` with the name of a file in Object COBOL 4.1 and Server Express 2.0 to 5.1 (levels 10 and 11 too). The chapter on devices makes the file line sequential (prdevc), and the language reference ignores the word (lrpdf2, lhpdf209). Refused by default; `unguaranteed` makes it line sequential. Not asked where the file is line sequential in any case, nor in other versions, where the word is ignored. See [evidence](evidence/README.md#mf-assign-console-with-name). Test: `keyboard_and_display_with_a_name_ufi029_prdevc_hrlhlhpdf209` of `cobaltite-interp`.
@@ -972,14 +976,17 @@ The points in the registry now, with the levels that can accept them. A test kee
 - Java has the same point at a block, by a CHAR and a table of CHAR of its own. Not yet: with NLS_LANG in another character set than the database it refuses, at `measured` too, as the size of the bind there is not known, and it refuses a CALL which may give such a scalar a value ([java.md](translation/java.md)).
 - The search is in [evidence.md](evidence/sql.md#procobol-a-charf-in-a-block-of-plsql-usq051-t0384-t0387-2026-12-24).
 
-`USQ052`: a tab in a line of a block of EXEC SQL of Pro\*COBOL, outside the text of a comment line. No guide tells in which column the text after it is; they leave the format of input lines to the COBOL compiler (Coding Areas, GUID-776F3ADD; FORMAT, GUID-B054DAC4). It is refused by default, while the lines are read, before anything runs.
+`USQ052`: a tab in a literal of a block of EXEC SQL of Pro\*COBOL, or one which Micro Focus takes to another stop than that of 8 columns. In general a tab goes to the next stop of 8 columns, as in Oracle's sample LOBDEMO1.PCO (GUID-F7E1C804). Micro Focus (SOURCETABSTOP, HRCDRHCDIRCE) and `cobc` 3.2 (measured) pad tabs with spaces, in literals too, and no guide tells whether Pro\*COBOL, which reads the line first, does so. So a tab in a literal is refused by default in every dialect, and with the dialect MF also one for which SOURCETABSTOP or NOSOURCETABSTOP gives another stop. The line is refused while it is read, before anything runs.
 
 - `measured`: no source may be measured for the precompiler (scope `SQL`), so it is refused.
-- `unguaranteed`: the value `compiler-tab-stops`. With the dialect MF the line is read by SOURCETABSTOP, every 8 columns by default, or with a tab as one column under NOSOURCETABSTOP (HRCDRHCDIRCE), as Cobaltite reads any line of Micro Focus, and the program runs with the warning of the point. With another dialect there are no tab stops of a compiler to take, and the line is still refused, with the code.
-- The level comes from `--unspecified` and from `[unspecified]` of a project (also through `--project` with `--unspecified`); the policy reaches the reading of the lines through the dialect (`Dialect::with_unspecified`).
-- Java: `cobaltite java` reads the lines alike, so it refuses or accepts the same programs, with the same warning; the Java runtime meets no tab.
-- Tests: `tab_in_a_line_of_a_block_is_point_usq052_guid_776f3add_guid_b054dac4` (crates/cobaltite-rules), `pro_cobol_tab_in_sql_text_usq052_guid_776f3add_guid_b054dac4` (apps/cobaltite-cli/tests/input.rs: both levels, measured, the stops "8" and "4" and NOSOURCETABSTOP, a project, `java`, `format`).
-- The search is in [evidence.md](evidence/sql.md#procobol-tab-in-sql-text).
+- `unguaranteed`: the value `compiler-tab-stops`. The line is read as the compiler reads any line, and the program runs with the warning of the point:
+  - MF: by SOURCETABSTOP, or with a tab as one column under NOSOURCETABSTOP;
+  - GC: with spaces to the next stop of 8 columns, or of `--tab-length`, as `cobc` 3.2 does. With `--tab-stops` the tab stays;
+  - IBM and the default dialect: the tab stays x"09" in a literal.
+- A project gives the level by `[unspecified]`.
+- Java: `cobaltite java` reads the lines alike, with the same refusal and the same warning.
+- Tests: `tab_in_a_line_of_a_block_is_point_usq052_hrcdrhcdirce` (crates/cobaltite-rules), `pro_cobol_tab_in_a_literal_usq052_hrcdrhcdirce` and `pro_cobol_tabs_go_to_stops_of_8_columns_lobdemo1_guid_f7e1c804_guid_0499c071` (apps/cobaltite-cli/tests/input.rs).
+- What to do: [a tab in a line of EXEC SQL](using/input/procobol-options.md#procobol-tab). The search is in [evidence.md](evidence/sql.md#procobol-tab-in-sql-text).
 
 `USQ053`: with little-endian rules, the length field of EXEC SQL VAR ... IS VARCHAR, VARRAW, LONG VARCHAR or LONG VARRAW which is, or is in, a COMP, BINARY or COMP-4 item, which is big-endian there, and a buffer of `CALL "SQLADR"` of Method 4 which is a group beginning with such an item of 2 or 4 bytes. So is an indicator of Method 4, whose address that CALL puts into SELDI or BNDDI, in such an item or in a group beginning with one (10.2, 11-3). SQLLIB reads them in the order of the machine (Programmer's Guide 19c, F.1.2, GUID-5EBBE48C); no manual explains whether the precompiler makes such an item COMP-5 without the option COMP5. With [COMP5=YES](using/input/procobol-options.md#procobol-comp5) the item is COMP-5 where the option reaches it, and runs (Getting Started for Windows 10.2, 2-2). It is refused at every level, before the program runs.
 
@@ -1463,7 +1470,7 @@ The three must do the same at every level.
 | `UAR` | 16 | 4 undefined, 12 unknown | none |
 | `UDT` | 64 | 6 undefined, 58 unknown | 3 GnuCOBOL |
 | `UNC` | 20 | 1 undefined, 19 unknown | none |
-| `UFI` | 46 | 6 undefined, 40 unknown | 1 GnuCOBOL |
+| `UFI` | 48 | 6 undefined, 42 unknown | 1 GnuCOBOL |
 | `UCA` | 35 | 5 undefined, 1 unspecified, 29 unknown | none |
 | `UCB` | 15 | 15 unknown | none |
 | `UDI` | 78 | 5 undefined, 73 unknown | none |

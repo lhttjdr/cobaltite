@@ -355,3 +355,27 @@ values = ["as-after-1"]
 [UFI052.unguaranteed]
 value = "as-after-1"
 why = "the record is written as with AFTER ADVANCING 1 LINE, as WRITE without the phrase is to a list device"
+
+[UFI053]
+name = "unspecified.files.record-delimiter-organization"
+class = "unknown"
+scope = "MF"
+what = "whether RECORD DELIMITER IS LINE-SEQUENTIAL or BINARY-SEQUENTIAL gives a sequential file its organization from Visual COBOL 4.0 on without DIALECT\"RM\""
+searched = "docs/evidence/micro-focus.md#mf-record-delimiter: HRLHLHPDF209 of 4.0 to 11.0 calls it an alternative way of specifying the organization and names no dialect; GUID-DE0AF376 of Visual COBOL 8.0 and 11.0 says that without DIALECT\"RM\" it does not set the technique, and GUID-C343BC7C has it for DIALECT\"RM\" only; no page has an example with a result, or a note on the change in 4.0"
+values = ["no-effect"]
+
+[UFI053.unguaranteed]
+value = "no-effect"
+why = "the clause does nothing, as up to 3.0: the page which names the case without DIALECT\"RM\" says so"
+
+[UFI054]
+name = "unspecified.files.binary-sequential-with-advancing-directive"
+class = "unknown"
+scope = "MF"
+what = "whether a file with ORGANIZATION BINARY SEQUENTIAL is record sequential or a line advancing file with SEQUENTIAL\"ADVANCING\""
+searched = "docs/evidence/micro-focus.md#mf-binary-sequential: HRLHLHDRMF01U904 names only RM\"ANSI\", HRCDRHCDIR5X only ORGANIZATION SEQUENTIAL, fhdfed of Net Express 3.0 only the qualifiers LINE and RECORD, and compatibility-guide-102 only the directive RM"
+values = ["record-sequential"]
+
+[UFI054.unguaranteed]
+value = "record-sequential"
+why = "the word BINARY tells the kind of file, as LINE and RECORD do, for which the directive does not count"
