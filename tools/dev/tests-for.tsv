@@ -115,6 +115,7 @@ crates/cobaltite-interp/src/unknown.rs	@unknown
 crates/cobaltite-interp/src/unspecified.rs	@policy
 crates/cobaltite-ir/src/arithmetic.rs	@arithmetic
 crates/cobaltite-ir/src/bits.rs	interp:micro_focus_bits
+crates/cobaltite-ir/src/booleans.rs	interp:micro_focus_bits cli:strings_cases
 crates/cobaltite-ir/src/bitwise.rs	@arithmetic
 crates/cobaltite-ir/src/calls.rs	@calls @prototypes
 crates/cobaltite-ir/src/cics.rs	@cics
