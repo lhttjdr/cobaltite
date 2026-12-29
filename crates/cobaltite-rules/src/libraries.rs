@@ -451,6 +451,11 @@ pub fn answered(name: &str) -> Option<&'static [Parameter]> {
     ANSWERED.iter().find(|(n, _)| n.eq_ignore_ascii_case(name)).map(|(_, p)| *p)
 }
 
+/// Whether a routine which is answered is one of SQLLIB: the run takes it only in a program with Pro*COBOL, and else as any program.
+pub fn is_of_sqllib(name: &str) -> bool {
+    answered(name).is_some() && name.trim_start().get(..3).is_some_and(|n| n.eq_ignore_ascii_case("SQL"))
+}
+
 /// The parameters of a routine of either list, for a CALL whose name no program or entry point has. `None`: not known, as for a
 /// program, which is not the same as a routine that does nothing with an argument.
 pub fn parameters(library: Option<Library>, name: &str) -> Option<&'static [Parameter]> {

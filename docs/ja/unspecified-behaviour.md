@@ -855,7 +855,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - `UCA076`：`CBL_ALLOC_MEM` のメモリの番地でないもの、または解放済みのメモリの番地を渡す `CBL_FREE_MEM`（HRCLRHCALL27）。どのレベルでも受け入れません。
   - `UCA077`：`INITIAL` のプログラムが終わった後での、その `CBL_ALLOC_MEM` のメモリの使用や解放（HRCLRHCALL1B、HRLHLHPDF907、HRLHLHPDF805）。`unguaranteed`：メモリは残っていて、解放できます。
   - `UCA057` から `UCA059` は、プログラムが状態や詳細を見るところで問われます。実行の終わりに実行の状態として見るときも同じです。ほかは `CALL` で、ファイルが変わる前に問われます。コンパイルしたプログラムと Java も同じです。
-- `UCA066` と `UCA067`（MF）：1 つのパラメーターに 2 つの記憶域を渡す `CALL`。対処は[呼び出し](using/calls.md#1-つのパラメーターに-2-つの引数)にあります。検索の記録は[証拠](../evidence/micro-focus.md#mf-parameter-named-twice)にあります。
+- `UCA066` と `UCA067`（MF）：1 つのパラメーターに 2 つの記憶域を渡す `CALL`。対処は[呼び出し](using/calls.md#1-つのパラメーターに-2-つの引数)にあります。検索の記録は証拠にあります：[2 回書かれた名前](../evidence/micro-focus.md#mf-parameter-named-twice)、[同じ記憶域](../evidence/micro-focus.md#mf-parameter-which-redefines)。
   - `UCA066`：見出しの `USING` の後に同じ名前が 2 回以上ある（HRLHLHDPF602）。`unguaranteed`：最後の引数を使います。
   - `UCA067`：`USING` の後に、記憶域が同じ二つの項目がある。ある項目とそれを再定義する項目、または同じレコード領域のレコードです（HRLHLHDPF602）。`unguaranteed`：それぞれの名前が自分の引数を使います。同じレコード領域のレコードには最後の引数が入ります。
   - リテラルの `CALL` で、引数が異なると分かっていれば実行の前に拒否し、ほかは `CALL` で拒否します。2 つの引数が同じバイトから始まる場合は問われません。コンパイルしたプログラムと Java は `unguaranteed` にまだ対応していません。

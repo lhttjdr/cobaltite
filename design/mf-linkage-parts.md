@@ -84,7 +84,7 @@ A part can use storage that its program has no name for. Which storage that is, 
 
 ### Library routines
 
-**An argument by reference of a library routine is given away, unless it is proved that the routine stays in the item.** What a routine does with each argument is in one table in the code, `Executed::parameters` of `crates/cobaltite-rules/src/libraries.rs`; those of Pro*COBOL and of the unit tests are in its second list, `answered`. Check, lint and the graph ask it and have no list of their own. A routine or an argument which it does not have is **not known**, never "no".
+**An argument by reference of a library routine is given away, unless it is proved that the routine stays in the item.** What a routine does with each argument is in one table in the code, `Executed::parameters` of `crates/cobaltite-rules/src/libraries.rs`; those of Pro*COBOL and of the unit tests are in its second list, `answered`. Check, lint and the graph ask it and have no list of their own. A routine or an argument which it does not have is **not known**, never "no". Those of SQLLIB count only in a program with Pro\*COBOL, as the run takes the name for that of a program else (LKP-201, LKP-202).
 
 | Asked in this order | Then |
 | --- | --- |
@@ -175,7 +175,7 @@ They come behind the text of the remark, which stays as it is:
 - **INVOKE ... AS:** none of the phrases stands before A in `INVOKE A AS C`, so `is_passed` of `uses.rs` asks for AS behind it (`is_sent_to`). A is then a use as an argument by reference: the graph has `USES` with `update` (LKP-165, 166, 200). The word AS is found whatever line number or comment line is before it (LKP-182 to 184).
 - **The desktop application** translates the remarks by their text (`backend` of `i18n/zh.ts` and `ja.ts`), so the words need a pattern there (LKP-185).
 - **Contained programs:** `Linker::find` has the rule for check and lint. The graph joins the names of all programs of the project, so the summary of a program needs which program contains it, whether it is `COMMON` and whether it is recursive; and the graph asks whether the statement is one of CICS, which finds no contained program (LKP-174, LKP-176).
-- **Library routines:** one function (`stays_in` of `given.rs`) asks the table for each CALL, and `Call::stays_in` keeps the answer. Whether a `CALL` fits the page is known by `misused`, which is made for a name in a literal only, so with the name in an item the arguments are given away. `ADDRESS OF L` as an argument gives nothing away where `address` is `Given` or `Ended`; with `No`, `GivenOut` or no entry it is given away.
+- **Library routines:** one function (`stays_in` of `given.rs`) asks the table for each CALL, and `Call::stays_in` keeps the answer. Whether a `CALL` fits the page is known by `misused`, which is made for a name in a literal only, so with the name in an item the arguments are given away (LKP-203). For the second list `fits_answered` asks besides for the number of the arguments, and for the routines of the unit tests how they are passed (LKP-204). `ADDRESS OF L` as an argument gives nothing away where `address` is `Given` or `Ended`; with `No`, `GivenOut` or no entry it is given away.
 - **Programs of the tests:** the answer is one for a project, and the folder `graph/cases/mf` has programs that leave their items. So its older cases with a CALL can get `linkage-memory`, and their lines are compared with this page. DFL-798 needs a folder without any reason. Each new folder is also named in `FOLDERS` of `graph_cases.rs`.
 
 ### What the rule does not tell

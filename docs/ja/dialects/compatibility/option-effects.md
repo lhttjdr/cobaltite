@@ -22,7 +22,7 @@
 `HOST-NUMCOMPARE`、`HOST-NUMMOVE`、`HOSTCONTZERO`、`IBMCOMP`、`IDENTIFIERLEN`、`IGNOREEXEC`、`INIT-BY-TYPE`、
 `INITPTR`、`INTDATE`、`LANGLEVEL`、`LITVAL-SIZE`、`LOCALSOURCEFORMAT`、`MAINFRAME-FLOATING-POINT`、`MAPNAME`、`METHODDEFAULT`、
 `MF`、`MFCOMMENT`、`MFSYNC`、`MS`、`MVS`、`NATIVE`、`NORM`、`NSYMBOL`、`NULL-ESCAPE`、`ODOSLIDE`、
-`OLDBLANKLINE`、`OLDINDEX`、`OLDNEXTSENTENCE`、`OOCTRL`、`OPTIONAL-FILE`、`OS390`、`OSVS`、`P64`、
+`OLDBLANKLINE`、`OLDCOPY`、`OLDINDEX`、`OLDNEXTSENTENCE`、`OOCTRL`、`OPTIONAL-FILE`、`OS390`、`OSVS`、`P64`、
 `PERFORM-TYPE`、`PROTOTYPE`、`QUOTE`、`RDW`、`RECMODE`、`REMAINDER`、`REPORT-LINE`、`RESTRICT-GOTO`、
 `RETRYLOCK`、`RM`、`RM-FILE-ERRORS`、`RTNCODE-SIZE`、`RTNCODE-TYPE`、`RUNTIME-ENCODING`、`SAA`、`SEG`、
 `SEQUENTIAL`、`SIGN`、`SIGNDISCARD`、`SORTTYPE`、`SOURCE-ENCODING`、`SOURCETABSTOP`、`SSRANGE`、`STICKY-LINKAGE`、
@@ -261,7 +261,7 @@
   - 5.0 からは、ブール項目の後のそのようなテーブル（HRCDRHCDIR4N。4.0 までのページにこの注はありません）
   - 2.1 より前のバージョンには、`ODOSLIDE` とブール項目について述べたページがありません。最初の二つの規則は、そこでも成り立つものとして扱います。
 - Micro Focus の `STICKY-PERFORM`（HRCDRHCDIR6T）：`PERFORM-TYPE"OSVS"` またはそれに類するもの、あるいは `"RM"` では、`EXIT PROGRAM` と `GOBACK` がバケットをクリアしないので、プログラムが戻っていなかったものは次の呼び出しでも残ります。`CANCEL` はそれをクリアします。`PERFORM-TYPE"MF"` では効果がありません。
-- Micro Focus の `STICKY-LINKAGE`（HRCDRHCDIR6S）：指定しないときは、呼び出しのたびに、連絡節のうちパラメーターでないレコードのリンクを解除するので、`SET ADDRESS` で与えたアドレスは次の呼び出しではなくなります。`STICKY-LINKAGE"1"` は呼び出された入口点のパラメーターのリンクだけを解除し、ほかはアドレスを保ちます。`USING` のない `ENTRY` の呼び出しでは、見出しのパラメーターのリンクが残ります。前の呼び出しがそれを `BY CONTENT` で渡していた場合、`run` は `CALL` で拒否し、コンパイルしたプログラムと Java は、写しがそのプログラムに届く可能性があれば実行の前に拒否します。`USING` 付きの `ENTRY` は拒否します。呼び出しが渡さないパラメーターのリンクも解除しない `STICKY-LINKAGE"2"` は、初期状態のとき以外はすべてのリンクを保ちます（「実行時の指令、第 2 弾」を参照）。Java は、呼び出されるプログラムの中でリンクを解除されるレコードを拒否します。
+- Micro Focus の `STICKY-LINKAGE`（HRCDRHCDIR6S）：指定しないときは、呼び出しのたびに、連絡節のうちパラメーターでないレコードのリンクを解除するので、`SET ADDRESS` で与えたアドレスは次の呼び出しではなくなります。`STICKY-LINKAGE"1"` は呼び出された入口点のパラメーターのリンクだけを解除し、ほかはアドレスを保ちます。`USING` のない `ENTRY` の呼び出しでは、見出しのパラメーターのリンクが残ります。前の呼び出しがそれを `BY CONTENT` で渡していた場合、`run` は `CALL` で拒否し、コンパイルしたプログラムと Java は、写しがそのプログラムに届く可能性があれば実行の前に拒否します。`USING` 付きの `ENTRY` は、それが書いたパラメーターをリンクします（[ENTRY](../../execution/mfunit.md#entry)）。呼び出しが渡さないパラメーターのリンクも解除しない `STICKY-LINKAGE"2"` は、初期状態のとき以外はすべてのリンクを保ちます（「実行時の指令、第 2 弾」を参照）。Java は、呼び出されるプログラムの中でリンクを解除されるレコードを拒否します。
 - Micro Focus の `BYTE-MODE-MOVE`（HRCDRHCDIR8G）：英数字項目または集団から、その中で、その先頭より後ろから始まる項目への `MOVE` は、1 バイトずつ転記するので、転記したものがまた転記されます：`MOVE X(1:5) TO X(2:5)` は `X` 全体をその最初の文字にします。指定しないとき（デフォルト）は、一度に複数のバイトを転記し、その数はシステムによるので、そのような `MOVE` はプログラムを止めます。右寄せの項目へのものと、そのような受け取り側の後にさらに受け取り側があるものも止めます。それらが送り出し側の元の内容を受け取るのか、そのときの内容を受け取るのか分からないからです。IBM は、受け取り側の前の文字がすべて同じときにこのように埋め、ほかの方言は、転記する前に送り出し側を取っておきます。Java も同じです。作用対象が記憶域を共有するほかの文は[記憶域を共有する作用対象](../../using/overlapping-operands.md)にあります。
 - Micro Focus の `NODYNAM`（HRCDRHCDIR8O）：`CANCEL` は、リテラルで呼び出されたプログラムにも項目で呼び出されたプログラムにも、何もしません。
 - Micro Focus の `MAPNAME`（HRCDRHCDIR8X）：一番外側のプログラムの名前と、リテラルによる `CALL` の名前を 8 文字に切り詰め、先頭の数字を英字にし（`0` は `J`、`1` から `9` は `A` から `I`）、各ハイフンを `0` にします。ほかのプログラムの中にあるプログラムの名前は変えないので、名前がこれで変わり、しかもそのようなプログラムの名前である `CALL` は拒否します。名前がこれで変わる `CANCEL` と `SET ... TO ENTRY`（そのページは何も述べていません）、およびこれで同じ名前になる一番外側のプログラム 2 つも拒否します。一番外側のプログラムにだけある `ENTRY` の名前も変えます。このページはネイティブ COBOL でのみサポートとしているので、`cobaltite java` は拒否します。

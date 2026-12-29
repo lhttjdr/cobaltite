@@ -137,8 +137,8 @@ The text of `UDI031`:
 
 ## What changes for existing programs
 
-- With `OLDCOPY` no program runs today, so none changes. One runs if its `COPY` statements are of the two forms, or are where the directive changes nothing. The others are refused at the statement and no longer at the directive.
-- Without `OLDCOPY` nothing changes, host variables included.
+- A program with `OLDCOPY` runs if its `COPY` statements are of the two forms, or are where the directive changes nothing. The others are refused at the statement, not at the directive.
+- Without `OLDCOPY` the result is that of `COPY`, host variables included.
 
 ## Tests
 
@@ -148,11 +148,11 @@ The programs of the table are in `apps/cobaltite-cli/tests/source_cases.json`, a
 
 - Report groups: not yet, for the reason under Decisions.
 
-## Without OLDCOPY (own step, after this slice)
+## Without OLDCOPY: not yet
 
-**Not to be coded with `OLDCOPY`: this slice leaves today's result of every program without the directive.** Cases: OLC-072 and OLC-073.
+**Three host variables of Pro\*COBOL whose entry is partly in a copybook are not refused yet, as that stops programs which run.** Cases: OLC-072 and OLC-073.
 
-Pro\*COBOL does not read copybooks of `COPY` (GUID-0499C071), but three host variables are not refused today, as the first token of their entry is not from the copybook:
+Pro\*COBOL does not read copybooks of `COPY` (GUID-0499C071), but these are not refused, as the first token of their entry is not from the copybook:
 
 - `01 X COPY PICM.`: the entry goes on in the copybook;
 - `01 P COPY ELEM REPLACING ==01 OLD== BY == ==.`: the same, the usual form without `OLDCOPY`;

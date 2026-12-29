@@ -3269,7 +3269,7 @@ Each program has its own, zero when that program is first entered.
 
 HRLHLHPDF806 settles the statement: no return, a new run unit whose main program is the chained one, the values are moved, and what is missing is a fatal error or goes to `ON EXCEPTION`. Three things are not told.
 
-- EXTERNAL data and files: "the main program in the new run unit" (HRLHLHPDF806) speaks for new ones, and HRLHLHPDF805 keeps them in an implicit `CANCEL`. A point of its own, by default refused.
+- EXTERNAL data and files: "the main program in the new run unit" (HRLHLHPDF806) speaks for new ones, and HRLHLHPDF805 keeps them in an implicit `CANCEL`. It is no registered point, as `CHAIN` is not executed.
 - Connections and transactions of `EXEC SQL`: nothing found.
 - `CHAIN` under CICS: nothing found.
 

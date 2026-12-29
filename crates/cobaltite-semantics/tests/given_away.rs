@@ -510,3 +510,37 @@ fn routines_which_stay_in_their_argument_hrclrhcall53_hrclrhcall1e_hrclrhcall3k_
     let own = program("CBL_TOUPPER", "LINKAGE SECTION.\n01 K PIC X.\n01 N PIC X(4) COMP-5.", " USING K BY VALUE N", "DISPLAY K(1:N) GOBACK.");
     assert_eq!(of(&["QD"], "MOVE 'v' TO QD CALL 'CBL_TOUPPER' USING QA BY VALUE 1 DISPLAY QA", &[&own]), unless(unused, "QA, which CBL_TOUPPER gets"));
 }
+
+/// LKP-201 (Pro*COBOL Programmer's Guide 10.2, 11-15): SQLNUL stays in its arguments where the run answers it, with Pro*COBOL and three
+/// arguments. Without Pro*COBOL the name is that of a program which is not among the files, and with one argument the run refuses the CALL.
+#[test]
+fn sqlnul_of_pro_cobol_10_2_page_11_15() {
+    let data = "WORKING-STORAGE SECTION.\n01 Q.\n 05 QA PIC S9(4) COMP-5 VALUE 1.\n 05 QD PIC X.\n01 TC PIC S9(4) COMP-5.\n01 NS PIC S9(4) COMP-5.";
+    let of = |pro_cobol: bool, arguments: &str| {
+        let main = program("MAIN", data, "", &format!("MOVE 'v' TO QD CALL 'SQLNUL' USING {arguments} DISPLAY QA GOBACK."));
+        told_with(&|| Options { pro_cobol, ..Options::of(Dialect::MicroFocus) }, &["QD"], &[&main])
+    };
+    let unused = "QD is given a value, but it is never used";
+    assert_eq!(of(true, "QA TC NS"), [unused]);
+    assert_eq!(of(false, "QA TC NS"), unless(unused, "QA, which SQLNUL gets"));
+    assert_eq!(of(true, "QA"), unless(unused, "QA, which SQLNUL gets"));
+}
+
+/// LKP-203 (HRCLRHCALL53): with the name of a routine in an item it is not looked at whether the CALL fits its page, so its argument is given
+/// away.
+#[test]
+fn routine_by_a_name_in_an_item_hrclrhcall53() {
+    let main = with_q("MOVE 'v' TO QD MOVE 'CBL_TOUPPER' TO NM CALL NM USING QA BY VALUE 1 DISPLAY QA GOBACK.").replace("01 LONG-Q.", "01 NM PIC X(11).\n01 LONG-Q.");
+    assert_eq!(told(&["QD"], &[&main]), unless("QD is given a value, but it is never used", "QA, which CBL_TOUPPER gets"));
+}
+
+/// LKP-204 (GUID-4F11D926): MFU_ASSERT_FAIL stays in its message where the CALL fits its page: the message by reference, the length BY VALUE.
+#[test]
+fn mfu_assert_fail_guid_4f11d926() {
+    let of = |arguments: &str| told(&["QD"], &[&with_q(&format!("MOVE 'v' TO QD CALL 'MFU_ASSERT_FAIL' USING {arguments} DISPLAY QA GOBACK."))]);
+    let unused = "QD is given a value, but it is never used";
+    assert_eq!(of("QA BY VALUE N"), [unused]);
+    for arguments in ["QA N", "QA"] {
+        assert_eq!(of(arguments), unless(unused, "QA, which MFU_ASSERT_FAIL gets"), "{arguments}");
+    }
+}

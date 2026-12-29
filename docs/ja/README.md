@@ -15,12 +15,12 @@
 
 - [コマンドライン](../../README.ja.md#コマンドライン)：`cobaltite` のコマンドとよく使うオプション。
 - [デスクトップアプリケーションとプロジェクト](using/gui-features.md)：デスクトップアプリケーションのプロジェクト（`cobaltite.toml`）と、Java 版との比較。
-- [copybooks](using/copybooks.md)：Micro Focus プロジェクトのコピーブックが見つからないときに設定するもの：大文字と小文字、フォルダー、拡張子。
+- [copybooks](using/copybooks.md)：Micro Focus プロジェクトのコピーブックが見つからないときに設定するもの：大文字と小文字、フォルダー、拡張子。取り込まれていない `COPY` でプログラムが止まる理由と、`OLDCOPY` での `COPY` も。
 - [replace](using/replace.md)：Micro Focus の `REPLACE` と `COPY … REPLACING` がどの文字列をどこまで変えるか、`EXEC SQL` の中の `REPLACE` が拒否されたときの対処。
 - [input](using/input/README.md)：`cobaltite run` のプログラムの入力と `EXEC SQL`：Pro*COBOL、Oracle データベース、PL/SQL インタープリター、OpenESQL、動的 SQL の発見、Micro Focus の指令。
-- [calls](using/calls.md)：Micro Focus の `CALL` がプロトタイプのために、または最初のプログラムがその `RETURNING` のために拒否されるとき、何を直し、何を設定するか。
+- [calls](using/calls.md)：Micro Focus の `CALL` がプロトタイプや、1 つのパラメーターへの 2 つの引数のために、または最初のプログラムがその `RETURNING` のために拒否されるとき、何を直し、何を設定するか。
 - [プログラムの名前](using/program-names.md)：`CALL` がどのプログラムを見つけるか、見つからないときや以前の Cobaltite と結果が違うときに何を直すか。
-- [コンパイラのライブラリのルーチン](using/library-routines.md)：Cobaltite にないルーチン（`PC_PRINT_FILE`、`X"91"`、`CEEDAYS` など）をプログラムが呼ぶときに何をするか、以前のビルドと何が違うか。
+- [コンパイラのライブラリのルーチン](using/library-routines.md)：Cobaltite にないルーチン（`PC_PRINT_FILE`、`X"91"`、`CEEDAYS` など）をプログラムが呼ぶときに何をするか、`CBL_ALLOC_MEM` のメモリをどう使うか、以前のビルドと何が違うか。
 - [Java での呼び出し](using/java-calls.md)：Java へ変換し直すと結果が変わるプログラムと、呼び出しが拒否されるときに直すこと。
 - [status](using/status.md)：Micro Focus の `STOP RUN` や `GOBACK` の `GIVING` の後の項目が拒否されるとき、何を直し、何を設定するか。また、以前の Cobaltite と違うテスト スイートの結果と、Java に翻訳したプログラムの終了コード。Micro Focus の値のない `EXTERNAL` レコードとファイルのレコード領域が何で始まるかも説明します。
 - [返される値](using/returning.md)：`CALL` や `INVOKE` の `RETURNING` や `GIVING` の後の項目や `RETURN-CODE` が以前の版と違う理由と、書き方。
@@ -40,7 +40,7 @@
 - [`EXHIBIT`](using/exhibit.md)：Micro Focus の `EXHIBIT NAMED` や `EXHIBIT CHANGED` が拒否されるとき、実行を止めるとき、何を書き、何を設定するか。
 - [時間制限のある `ACCEPT`](using/screens.md)：Micro Focus の画面の `TIME-OUT AFTER`、その単位の設定のしかた、実行が止まる場合。
 - [other results](using/other-results.md)：どのプログラムが以前の Cobaltite と違うものを計算し、書き、表示するか、そして何をするか。
-- [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。`NATIVE"EBCDIC"` がどの順序で比較し、整列するかも。
+- [directives](using/directives.md)：Micro Focus の指令やその値が拒否されるとき、何を直し、何を設定するか。`LINKAGE` の項目の部分参照がどこまで届くか（`SSRANGE`）と、`NATIVE"EBCDIC"` がどの順序で比較し、整列するかも。
 - [指令と結果](using/directive-results.md)：指令のために以前の Cobaltite と結果が変わる Micro Focus のプログラムと、その対処。
 - [厳格モード](using/strict.md)：`--strict` が Micro Focus の後の版の構文を報告したときに、何を書き、何を設定するか。
 - [バージョンの名前](using/versions.md)：設定での Micro Focus のバージョンの書き方と、古い名前と新しい名前の対照表。

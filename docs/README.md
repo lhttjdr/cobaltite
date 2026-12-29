@@ -15,12 +15,12 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 
 - [Command line](../README.md#command-line): the `cobaltite` commands and their common options.
 - [Desktop application and projects](using/gui-features.md): projects (`cobaltite.toml`) in the desktop application, compared with the Java version.
-- [copybooks](using/copybooks.md): what to set when a copybook of a Micro Focus project is not found: letters, folders, extensions.
+- [copybooks](using/copybooks.md): what to set when a copybook of a Micro Focus project is not found: letters, folders, extensions; why a program stops at a `COPY` which is not done; and `COPY` with `OLDCOPY`.
 - [replace](using/replace.md): which text `REPLACE` and `COPY … REPLACING` of Micro Focus change, up to where, and what to do when `REPLACE` in `EXEC SQL` is refused.
 - [input](using/input/README.md): the input of a program for `cobaltite run`, and `EXEC SQL`: Pro*COBOL, an Oracle database, the PL/SQL interpreter, OpenESQL, finding dynamic SQL, directives of Micro Focus.
-- [calls](using/calls.md): what to change or set when a `CALL` of Micro Focus is refused because of a prototype, or the first program because of its `RETURNING`.
+- [calls](using/calls.md): what to change or set when a `CALL` of Micro Focus is refused because of a prototype or of two arguments for one parameter, or the first program because of its `RETURNING`.
 - [program names](using/program-names.md): which program a `CALL` finds, and what to change when it finds none or another one than with an earlier Cobaltite.
-- [routines of the compiler's library](using/library-routines.md): what to do when a program calls a routine such as `PC_PRINT_FILE`, `X"91"` or `CEEDAYS` which Cobaltite does not have, and what differs from earlier builds.
+- [routines of the compiler's library](using/library-routines.md): what to do when a program calls a routine such as `PC_PRINT_FILE`, `X"91"` or `CEEDAYS` which Cobaltite does not have, how to use memory of `CBL_ALLOC_MEM`, and what differs from earlier builds.
 - [calls in Java](using/java-calls.md): which programs give another result when they are translated to Java again, and what to change when a call is refused there.
 - [status](using/status.md): what to change or set when the item after `GIVING` of `STOP RUN` or `GOBACK` of Micro Focus is refused, and which results of test suites and exit codes of translated Java programs differ from an earlier Cobaltite. Also what `EXTERNAL` records and record areas of Micro Focus start with.
 - [values given back](using/returning.md): why the item after `RETURNING` or `GIVING` of a `CALL` or `INVOKE`, or `RETURN-CODE`, differs from earlier versions, and what to write.
@@ -40,7 +40,7 @@ Related: [README](../README.md) · [compatibility](dialects/compatibility/README
 - [`EXHIBIT`](using/exhibit.md): what to write or set when `EXHIBIT NAMED` or `EXHIBIT CHANGED` of Micro Focus is refused or stops the run.
 - [`ACCEPT` with a time limit](using/screens.md): `TIME-OUT AFTER` of Micro Focus on the screen, how to set its unit, and when it stops the run.
 - [other results](using/other-results.md): which programs compute, write or show something else than with an earlier Cobaltite, and what to do.
-- [directives](using/directives.md): what to change or set when a directive of Micro Focus, or a value of one, is refused, and in which order `NATIVE"EBCDIC"` compares and sorts.
+- [directives](using/directives.md): what to change or set when a directive of Micro Focus, or a value of one, is refused, how far a part of an item of `LINKAGE` can go (`SSRANGE`), and in which order `NATIVE"EBCDIC"` compares and sorts.
 - [results with directives](using/directive-results.md): which programs of Micro Focus give another result than with an older Cobaltite because of their directives, and what to do.
 - [strict mode](using/strict.md): what to write or set when `--strict` reports syntax of a later version of Micro Focus.
 - [names of versions](using/versions.md): how the versions of Micro Focus are named in settings, with a table from the old names to the new ones.
