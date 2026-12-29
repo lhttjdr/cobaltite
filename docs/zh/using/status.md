@@ -143,6 +143,16 @@ MFUT_CODE: failed
 
 请重新翻译程序，并检查启动它的脚本：把 0 当作成功的步骤现在会得到这个码。实现方式见 [java.md](../translation/java.md)。
 
+<a id="a-translated-java-program-with-a-record-without-storage-or-external-numbers"></a>
+## 翻译成 Java 的程序中没有存储的记录和 EXTERNAL 数值项
+
+**在以下两种情况下，Java 程序现在与 `cobaltite run` 相同，以前则不同。** 请重新翻译程序。适用于 IBM 和 Micro Focus：
+
+| 程序中 | 较早的 Cobaltite 翻译的 Java | 现在，与 `run` 相同 | 办法 |
+| --- | --- | --- | --- |
+| 对 `LINKAGE SECTION` 的记录执行 `SET ADDRESS OF ... TO NULL` 之后，用 `CALL` 传递它，而被调用的程序不使用该参数 | 执行了 `CALL` | 运行在 `CALL` 处结束：`L is used, but it has no address` | 在 `CALL` 之前给记录一个地址，或去掉该实参 |
+| 对没有设置过的 `EXTERNAL` 记录中的数值项执行 `DISPLAY`、`ACCEPT` 或 `INSPECT` | 运行结束 | 按原样使用其中的字符 | 无需处理 |
+
 <a id="accept-the-point"></a>
 ## 接受这个点
 

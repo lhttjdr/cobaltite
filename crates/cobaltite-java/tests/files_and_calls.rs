@@ -1182,3 +1182,14 @@ fn external_file_with_one_advancing_program_ufi052_hrlhlhpdfc0e() {
     let errors = translated_together(&[fixture("external-advancing-level-mf")], Dialect::MicroFocus).map(|_| ()).unwrap_err();
     assert!(!errors.is_empty() && errors.iter().all(|e| e.contains("whether it is written with ADVANCING is not the same in all programs (UFI052 ")), "{errors:?}");
 }
+
+/// Numbers of EXTERNAL records, which cannot have a VALUE (HRLHLHPDF409; Enterprise COBOL 6.4 Programming Guide, p. 608): DISPLAY, INSPECT and
+/// ACCEPT use their characters, as for other items without a value, and only what uses the number ends the run.
+#[test]
+fn external_numbers_without_a_value_hrlhlhpdf409() {
+    for (name, dialect) in [("external-numbers-without-value-ibm", Dialect::Ibm), ("external-numbers-without-value-mf", Dialect::MicroFocus)] {
+        check_groups_by(name, &[vec![fixture(name)]], &[], dialect);
+        let failures = java_failures(name, &[vec![fixture(name)]], dialect);
+        assert!(failures.contains("is not a number"), "{name}: {failures}");
+    }
+}

@@ -3,11 +3,6 @@
 java out	apps/cobaltite-cli/tests/input.rs::compiled_for_the_jvm_or_natively#b07462b5	$IF tells code for the JVM from native code: not a defect
 java out	crates/cobaltite-interp/tests/micro_focus.rs::compiled_as_native_code#19c6a030	$IF tells code for the JVM from native code: not a defect
 java out	crates/cobaltite-parser/tests/dialects.rs::constants_which_micro_focus_defines#8bf7a15d	$IF tells code for the JVM from native code: not a defect
-java status+out+errors	generated::IBM accept display External	ACCEPT of a text into a numeric item which is EXTERNAL or has P in its PICTURE: Java stops
-java status+out+errors	generated::IBM accept display-scaled External	ACCEPT of a text into a numeric item which is EXTERNAL or has P in its PICTURE: Java stops
-java status+out+errors	generated::IBM accept display-separate External	ACCEPT of a text into a numeric item which is EXTERNAL or has P in its PICTURE: Java stops
-java status+out+errors	generated::MF accept display-scaled External	ACCEPT of a text into a numeric item which is EXTERNAL or has P in its PICTURE: Java stops
-java status+out+errors	apps/cobaltite-cli/tests/graph/cases/mf/src/dfl386.cbl#e3c49e47	DISPLAY of a numeric item which is EXTERNAL and has no value yet: Java stops, as its characters are no number
 java status+errors	crates/cobaltite-interp/tests/micro_focus.rs::by_value_and_giving#2bc2f585	BY VALUE for a parameter which is described without it: Java does not refuse
 java status+errors	crates/cobaltite-interp/tests/micro_focus.rs::by_value_and_giving#854e5c6b	BY VALUE for a parameter which is described without it: Java does not refuse
 java status+out+errors+files	crates/cobaltite-java/tests/nested_and_shared.rs::files#d2e19b98	CANCEL of a program which another source has: Java stops

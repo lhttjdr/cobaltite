@@ -171,7 +171,12 @@ impl Translator<'_> {
         let mut externals: Vec<ItemId> = self.fields.externals.keys().copied().filter(|r| !is_record_of_file(p, *r)).collect();
         externals.sort_unstable();
         for first in externals {
-            self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![first]));
+            let members = in_use.get(&first).cloned().unwrap_or(vec![first]);
+            // They start with bytes which are no number, as those without a value below, and other programs put there what they like.
+            let mut numbers = HashSet::new();
+            members.iter().for_each(|&m| self.with_characters(m, &mut numbers));
+            self.fields.areas.tested.extend(numbers);
+            self.add_views(first, members);
         }
         for (&first, members) in in_use {
             // Who calls the program knows only the first one.
@@ -491,6 +496,15 @@ impl Translator<'_> {
                 Some(_) => {}
                 None => self.zoned_below(c, out),
             }
+        }
+    }
+
+    /// The zoned and packed numbers of an item: it, or those in it.
+    fn with_characters(&self, item: ItemId, out: &mut HashSet<ItemId>) {
+        match number_of_item(self.program, item) {
+            Some(n) if matches!(n.repr, Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked) => _ = out.insert(item),
+            Some(_) => {}
+            None => self.program.items[item].children.iter().for_each(|&c| self.with_characters(c, out)),
         }
     }
 

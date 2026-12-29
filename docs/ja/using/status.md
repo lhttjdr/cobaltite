@@ -143,6 +143,16 @@ MFUT_CODE: failed
 
 プログラムを翻訳し直し、それを起動するスクリプトを確かめてください。0 を成功とみなしていたステップは、今はこのコードを受け取ります。仕組みは [java.md](../translation/java.md) にあります。
 
+<a id="a-translated-java-program-with-a-record-without-storage-or-external-numbers"></a>
+## Java に翻訳したプログラムの記憶域のないレコードと EXTERNAL の数値項目
+
+**次の 2 つの場合に、Java プログラムは `cobaltite run` と同じ動作をします。以前は違っていました。** プログラムを翻訳し直してください。IBM と Micro Focus が対象です。
+
+| プログラムの中 | 以前の Cobaltite が翻訳した Java | 今、`run` と同じ | すること |
+| --- | --- | --- | --- |
+| `LINKAGE SECTION` のレコードに `SET ADDRESS OF ... TO NULL` を行った後、`CALL` でそれを渡し、呼び出されたプログラムはそのパラメータを使わない | `CALL` を実行した | 実行が `CALL` で終わる：`L is used, but it has no address` | `CALL` の前にレコードにアドレスを与えるか、その引数を外す |
+| 何も設定していない `EXTERNAL` のレコードの数値項目に対する `DISPLAY`、`ACCEPT`、`INSPECT` | 実行が終わった | 文字をそのまま使う | 何もしなくてよい |
+
 <a id="accept-the-point"></a>
 ## この点を受け入れる
 

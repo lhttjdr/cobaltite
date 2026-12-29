@@ -138,6 +138,15 @@ MFUT_CODE: failed
 
 Translate the program again, and look at the scripts which start it: a step which took 0 for success gets the code now. How it works: [java.md](../translation/java.md).
 
+## A translated Java program with a record without storage, or EXTERNAL numbers
+
+**A Java program does the same as `cobaltite run` in two cases where it did not.** Translate the program again. IBM and Micro Focus:
+
+| In the program | Java of an earlier Cobaltite | Now, as `run` | What to do |
+| --- | --- | --- | --- |
+| A `CALL` passes a record of the `LINKAGE SECTION` after `SET ADDRESS OF` it `TO NULL`, and the called program does not use the parameter | the `CALL` was done | the run ends at the `CALL`: `L is used, but it has no address` | give the record an address before the `CALL`, or leave the argument out |
+| `DISPLAY`, `ACCEPT` or `INSPECT` of a number of an `EXTERNAL` record which nothing has set | the run ended | the characters are used as they are | nothing |
+
 ## Accept the point
 
 **With the level `unguaranteed` the status is what a `MOVE` of the item to a `COMP-5` item gives, with a warning.** Nothing promises that a Micro Focus compiler does the same. For one command:
