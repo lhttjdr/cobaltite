@@ -1094,7 +1094,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 条件変数への `USE FOR DEBUGGING`（そのような条件名が参照します）は項目を表示するだけで、この点には当たりません。
   - 探した記録は[証拠](evidence/micro-focus.md#dbspace-level-88)にあります。
 - `UOO001` から `UOO133`（`UOO061`、`UOO121`、`UOO122` は廃止し、理由は `objects.toml` にあります）：Micro Focus のネイティブ OO クラス・ライブラリで、リファレンス（Server Express 2.0 と 4.0 SP2）と Personal COBOL for Windows 1.1 のクラス・ライブラリ・ソースが書いていない、または結果を未定義とする箇所。どの点にも値は記録されていないので、どのレベルでも拒否します。元の拒否文が先に、登録簿が加える文は括弧内に続きます。インタープリターとコンパイル済みプログラムは、実行単位の文字セットと同じく、実行単位の最初のプログラムのポリシーで判定します。`UOO012` は例外です。クラス拡張を中間表現に変換する時点、つまり実行単位ができる前に拒否するので、そのクラス自身のソースのポリシーを使います。1 回の実行やコンパイルのソースはすべて同じ規則を使うので、ポリシーは同じです。
-- `URR035`：Micro Focus のバイト順、つまり機械のバイト順（HRLHLHCLANU944）。`unguaranteed` は `MF-run.toml` が仮定するリトル・エンディアンを取ります。
+- `URR035`：Micro Focus のバイト順、つまり機械のバイト順（HRLHLHCLANU944）。`unguaranteed` はリトル・エンディアン、つまり x86 と x86-64 の順（Object COBOL 4.1 の `prenvi`、wsr1742952511382）を取ります。`MF-run.toml` はそのような機械を仮定します。
 - `URR020`：`MF-run.toml` に値のない実行時規則で、調べたどのマニュアルも述べていません（HRLHLHCLANU020）。`unguaranteed` は登録簿に書いた `GC-run.toml` の値を取ります。`URR014` と `URR015` は廃止しました。オープンモードに対する宣言がどのファイルのためのものか（VII-51）と、入れ子のプログラムの宣言を探す順序（X-34）は X3.23-1985 が定めています。
 - `URR040`：cobc 3.2 の `-std=acu` と `-std=rm` での `run.accept` で、プローブでは測れませんでした。`unguaranteed` は `-std=default` の動作を取ります。`cobc` で測れば規則になります。
 - `URR041`、`URR042`：RM/COBOL の `run.arithmetic` と `run.program-names` で、マニュアルが定めていません（LRM p. 201、UG p. 448；UG p. 240）。選択を記録していないので、どのレベルも受け入れません。
@@ -1932,7 +1932,7 @@ EXEC SQL のうち、マニュアルが書いていない、または結果を�
 - `RunRules` のフィールドは公開です。どの箇所も決定なしに値を読めないよう、リゾルバーに問い合わせるアクセサーにするには、読むすべての箇所が拒否を扱う必要があります：約 1,100 箇所です。
 - `run.arithmetic` の `is_limited` と `is_exact` は、まだ本来の対象以外にも読まれます：`cobaltite-ir` の `environment.rs`、`lower.rs`、`operands.rs`、`national.rs`、`cobaltite-runtime` の `calls.rs`、`cobaltite-interp` の `lib.rs`。
 - 下ろすときに見つかった拒否は種類 `not-executable` の診断で、文にコードが入ります。コードを `id` とする種類 `unspecified` にはまだなっていません。`cobaltite_ir::Error` にコードを入れるフィールドがないためです。
-- 証拠 `open` または `assumed` で実行している規則（一覧の `URR026` から `URR039` と `URR056` と `URR057`）は、まだ問い合わせていません。既定で拒否すると、ファイル、`CALL`、`COMP-5` の項目を持つ Micro Focus のプログラムがすべて拒否されるので、先に各 crate のテストと例でレベルを明示する必要があります。
+- 証拠 `open` または `assumed` で実行している規則（一覧の `URR026` から `URR039`、`URR056`、`URR057` のうち、この証拠を持つもの）は、まだ問い合わせていません。既定で拒否すると、ファイル、`CALL`、`COMP-5` の項目を持つ Micro Focus のプログラムがすべて拒否されるので、先に各 crate のテストと例でレベルを明示する必要があります。
 - `SELDOM_NEEDED` には `run.arithmetic`、`run.program-names`、`run.files.declaratives-after-close`、`run.files.first-declarative` の代わりの値がまだあります。構文に対応する点があれば解決器が規則を設定し、対応する点のないユーザーの規則ファイルでは、以前と同じくプログラムが必要とする箇所でだけ拒否します。代わりの値はまだ残っています。
 
 ## インタープリター、Java、コンパイルしたプログラム

@@ -1234,6 +1234,7 @@ impl Lowerer<'_> {
     /// the block after it.
     fn whenever_call(&mut self, call: &Rc<Tree>, then: BlockId) -> Result<End> {
         let name = part(call, "subprogramName")?;
+        self.uses_unsettled("run.program-names");
         let program = match unquoted(&text_of(&name)) {
             Some(Some(text)) if !text.is_empty() => Operand::Text(self.bytes_of_name(&text, "DO CALL", &name)?),
             Some(_) => return unsupported(&name),
@@ -1281,6 +1282,7 @@ impl Lowerer<'_> {
         };
         // The length field of the DATA of TYPE 9, 15, 94 and 95 in the order of the machine (19c, F.1.2,
         // GUID-5EBBE48C); no program is lowered without a rule for it (run.byte-order).
+        self.uses_unsettled("run.byte-order");
         Ok(AnsiDescriptor { global, name, is_little: self.rules.is_little_endian })
     }
 
@@ -3437,7 +3439,12 @@ impl Lowerer<'_> {
     /// How OpenESQL sends and receives an item of its `SQL TYPE`, if not as an item of its picture ([`SqlForm`]).
     fn sql_form(&self, node: &Rc<Tree>) -> Option<SqlForm> {
         self.open_esql?;
-        Some(SqlForm { kind: sql_form_kind(node)?, is_little: self.rules.is_little_endian })
+        let kind = sql_form_kind(node)?;
+        // The others have a length or binary fields.
+        if !matches!(kind, SqlFormKind::Datetime) {
+            self.uses_unsettled("run.byte-order");
+        }
+        Some(SqlForm { kind, is_little: self.rules.is_little_endian })
     }
 
     // -- the communications area ---------------------------------------------
@@ -3577,6 +3584,7 @@ impl Lowerer<'_> {
                         (COBES0004, HRDBRHSQLE01), so that no page tells which of them get the SQLCA";
             return self.fail(Error { position: position(&p.node), text: text.into() });
         }
+        self.uses_unsettled("run.byte-order");
         let little = self.rules.is_little_endian;
         let repr = if self.rules.wraps_binaries { Repr::Wrapped { is_little: little } } else { Repr::Native { is_little: little } };
         let size: usize = SQLCA.iter().filter(|f| !f.redefines).map(|f| f.size * f.times).sum();

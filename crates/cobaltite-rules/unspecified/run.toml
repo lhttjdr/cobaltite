@@ -23,12 +23,12 @@ name = "unspecified.run.byte-order-mf"
 class = "unknown"
 scope = "MF"
 what = "the byte order of COMP-5 and of the other items in the order of the machine, for Micro Focus"
-searched = "MF-run.toml, byte-order: the order of the machine (HRLHLHCLANU944; pracmp and prwrit of Server Express 4.0 SP2), which no setting of a project names"
+searched = "MF-run.toml, byte-order: the order of the machine (HRLHLHCLANU944; pracmp and prwrit of Server Express 4.0 SP2; bhx1742953021833 of Visual COBOL 12.0), the lowest byte first on x86 and x86-64 (prenvi of Object COBOL 4.1, wsr1742952511382); which machine it is no manual can tell"
 values = ["little-endian", "big-endian"]
 
 [URR035.unguaranteed]
 value = "little-endian"
-why = "Windows on Intel, which MF-run.toml assumes"
+why = "the order of x86 and x86-64, which MF-run.toml assumes"
 
 [URR040]
 name = "unspecified.run.accept-gc"

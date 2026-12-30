@@ -123,9 +123,34 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 | --- | --- |
 | `layout` | 位置或长度依赖于这些规则，或依赖于含有多字节字符的货币字符串的长度（[UDT066](../unspecified-behaviour.md#已登记的点)）的数据项，在其偏移量之后加 `!` |
 | `check` | 依赖于这些规则的问题是不确定的，并会注明 |
-| `run`、`compile` | 列出 `storage` 和 `run` 中的这些规则，因为每一条都可能改变程序的行为；`run.moved-floats` 只在程序用 `MOVE`、`VALUE` 等把数值放入 `COMP-1` 或 `COMP-2` 项时才列出 |
+| `run`、`compile` | 列出 `storage` 和 `run` 中的这些规则，因为每一条都可能改变程序的行为；`run.moved-floats` 只在程序用 `MOVE`、`VALUE` 等把数值放入 `COMP-1` 或 `COMP-2` 项时才列出，另有[四条规则](#micro-focus-的假定规则)只在程序用到手册没有说明的部分时才列出 |
 
 为了找出哪些内容依赖于它们，会把程序当作这些规则未知再分析一次。此时有所不同的内容就依赖于它们。因此没有哪条规则为此需要专门的代码。
+
+### Micro Focus 的假定规则
+
+以 Micro Focus 运行时，只有程序用到某条规则中手册没有说明的部分，才会把该规则列为“只是假定”。针对 11.0 及以后版本的程序（`--dialect MF` 是 12.0），如果只显示字符、`USAGE DISPLAY` 的数值和文件状态，就不会有这条消息。
+
+| 规则 | 何时列出 | 手册已说明，不列出 |
+| --- | --- | --- |
+| `run.byte-order` | 程序有 `COMP-5`、`BINARY-LONG` 之类、指针或 `USAGE INDEX`；用到作为 `COMP-5` 的 `RETURN-CODE`（`RTNCODE-TYPE"COMP5"`）；以 `ADDRESS OF` 作为 `CALL` 的实参；有 `BY VALUE` 实参或形参；有 `CALL`、过程部头部、`GOBACK`、`EXIT PROGRAM` 或 `STOP RUN` 的 `GIVING` 或 `RETURNING`；有类和对象（哈希值，以及传给类库方法的数）；或者有自带长度字段或二进制字段的 SQL：`VARCHAR` 类型的 `EXEC SQL VAR`、SQLDA、`ALLOCATE DESCRIPTOR`、`SQL TYPE`、`GEN-SQLCA`。机器被当作 x86 或 x86-64 | 在这些机器上的值，Windows 和 Linux 都一样：Object COBOL 4.1 的 `prenvi`、wsr1742952511382。其他机器可能不同（bhx1742953021833） |
+| `run.program-names` | 程序有 `CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`、`LINK`、`XCTL`、`WHENEVER ... DO CALL` 或类 `entryCallback`：不区分大小写，即 `NOCASE` | 设置了 `platform = "windows"`、写了指令 `CASE` 或 `NOCASE`，以及级别 15 及以前（HRCDRHCDIR1R、cyadir）。2.1 至 2.2 Update 1 不在此列：其页面写的是 `CASE`，且没有指明平台 |
+| `run.display-comp-5` | `DISPLAY` 或 `EXHIBIT` 无符号、带小数，或位数不是 4 也不是 9 的 `COMP-5`、`BINARY-LONG` 之类 | `S9(4)` 和 `S9(9)`：Object COBOL 4.1 的 `prh2cp`、kft1742952402734、vlkfnvUf_D5mIsajCK~khA |
+| `run.display-numbers` | `DISPLAY` 或 `EXHIBIT` 其他用法的数：`COMP`、`BINARY`、`COMP-3`、`COMP-6`、`COMP-1`、`COMP-2`，或 `RETURN-CODE` 等特殊寄存器；11.0 之前还包括带符号但不是 `SEPARATE` 的 `USAGE DISPLAY` | 其余的 `USAGE DISPLAY`：11.0 的发行说明（第 9 页）、gwe1742953112886_2、HRLHLHPDF80D；`LENGTH OF`，它是 `9(9)`（HRLHLHCLANU020） |
+
+如果程序在 Windows 上运行，用下面的规则文件说明，前两条就不再列出：
+
+```toml
+format = 1
+name = "our-machine"
+extends = ["MF"]
+platform = "windows"
+
+[run]
+byte-order = "little-endian"
+```
+
+其他机器见 [Solaris 上的 Micro Focus COBOL 3.2J](#solaris-上的-micro-focus-cobol-32j)。设置 `platform = "unix"` 时，名字仍按 `NOCASE` 处理；从 2.2 Update 2 起，页面在 UNIX 上的默认值是 `CASE`，所以如果程序是用它编译的，请写上指令 `CASE`。
 
 ### 缺少规则时
 
@@ -689,7 +714,7 @@ Fujitsu 和 Hitachi 没有这样的规则。
   - `PIC X(n) COMP-5` 的位数是 USAGE 子句使其等同的整数项的位数，1 到 8 字节分别为 "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions"（Net Express 3.0 到 4.0 的 lrpdf4、HRLHLHPDF40Q），所以 `PIC X(4) COMP-5` 与 `PIC 9(9) COMP-5` 一样显示 10 位。该项转记到字符项或与字符比较时，也按同样的位数，更高的位会丢失：`X(5) COMP-X` 的 1099511627775 转记到 `PIC X(13)` 得到 `099511627775 `（[证据](../../evidence/micro-focus.md#mf-binary-beyond-picture)）。PICTURE 为数字时没有页面说明：`PIC 9(n) COMP-5`、`COMP-X`、`NOTRUNC` 下的 `COMP`，或通过组项填入字节的 `COMP`，其值的位数多于 PICTURE 时，在该语句处拒绝（[UAR013](../unspecified-behaviour.md#已登记的点)，[应该怎么做](../using/numbers.md)）。该数据项能容纳其字节所能容纳的全部值，因为 PIC X COMP-X 的数据项会得到状态 254 和 255（Server Express 2.0 的 pracon）。9 到 16 字节的位数为 21、24、26、28、31、33、36 和 38（4.0 起的 HRLHLHPDF40Q）。8 字节在 3.0 及以前为 18 位；从 4.0 起 HRLHLHPDF40Q 同时列出 18 和 19，因此把 `PIC X(8)` 的 `COMP-X` 或 `COMP-5` `MOVE` 到字符项或与字符比较，会在运行之前拒绝（[UAR021](../unspecified-behaviour.md#已登记的点)）。
 - [MF] `MOVE` 或算术语句把负数截成零时，符号仍然保留（HRLHLHDPF60RS005）：`-0.04` 在 `PIC S9` 中为 `0-`，在 `PIC ---9` 中为 `  -0`。带符号的 `DISPLAY`、`NATIONAL` 和 `COMP-3` 项以及显示符号的编辑项保留它，二进制项不保留。受影响的程序见[使用说明](../using/numbers.md#带负号的零)。
 
-手册只说明了最后一项，以及符号是单独的。其余是在厂商的论坛中看到的，[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) 注明了出处。带符号的 `COMP-3` 以及 `COMP-X` 显示什么，仍然未知。对这些数据项或对 `-1.5` 这样的字面量执行 `DISPLAY` 的程序会被拒绝（报错）。要也执行它们，请说明要显示什么：
+手册说明了最后一项，符号是单独的，USAGE `DISPLAY` 的数的符号位置由数据定义决定（gwe1742953112886_2，从 11.0 起），以及 `S9(4)` 和 `S9(9) COMP-5` 的位数（Object COBOL 4.1 的 `prh2cp`、kft1742952402734）。其余是在厂商的论坛中看到的，[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) 注明了出处。带符号的 `COMP-3` 以及 `COMP-X` 显示什么，仍然未知。对这些数据项或对 `-1.5` 这样的字面量执行 `DISPLAY` 的程序会被拒绝（报错）。要也执行它们，请说明要显示什么：
 
 ```toml
 format = 1

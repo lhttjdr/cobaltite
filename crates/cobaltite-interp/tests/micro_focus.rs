@@ -453,6 +453,149 @@ fn binary_numbers_shown() {
     check(data, "DISPLAY D.", "2057592656942123\n");
 }
 
+/// The run-time rules which a program uses in a part that no page settles (`Program::unsettled`), which the run then tells as only
+/// assumed. Settled: DISPLAY of USAGE DISPLAY (gwe1742953112886_2, HRLHLHPDF80D), of S9(4) COMP-5 (prh2cp of Object COBOL 4.1) and
+/// of S9(9) COMP-5 (kft1742952402734, vlkfnvUf_D5mIsajCK~khA), file status and names (lnq1742953084718, fhname 3.2.2). The machine is
+/// assumed for every item in its byte order (bhx1742953021833), and the platform for the names which CALL finds (HRCDRHCDIR1R).
+#[test]
+fn unsettled_parts_of_the_run_rules() {
+    const ORDER: &str = "run.byte-order";
+    const NAMES: &str = "run.program-names";
+    const COMP_5: &str = "run.display-comp-5";
+    const NUMBERS: &str = "run.display-numbers";
+    let used = |programs: Result<Vec<cobaltite_ir::Program>, Vec<String>>| programs.map(|p| p[0].unsettled.iter().copied().collect::<Vec<_>>());
+    // All which differ are told together.
+    let mut wrong = Vec::new();
+    for (data, procedure, expected) in [
+        ("01 A PIC X(3) VALUE \"AB\".", "DISPLAY A.", &[][..]),
+        ("01 A PIC 9(3)V9 VALUE 5.", "DISPLAY A.", &[]),
+        ("01 A PIC S9(3) VALUE -5.", "DISPLAY A.", &[]),
+        ("01 A PIC S9(3) SIGN LEADING SEPARATE VALUE -5.", "DISPLAY A.", &[]),
+        // Not shown, so nothing depends on how it would be.
+        ("01 A PIC S9(4) COMP VALUE 1. 01 B PIC S9(4) COMP-3 VALUE 1.", "ADD A TO B.", &[]),
+        ("01 A PIC X.", "DISPLAY RETURN-CODE.", &[NUMBERS]),
+        ("01 A PIC X.", "MOVE 4 TO RETURN-CODE.", &[]),
+        ("01 A PIC S9(4) COMP-5 VALUE 1.", "DISPLAY A.", &[ORDER]),
+        ("01 A PIC S9(9) COMP-5 VALUE 1.", "DISPLAY A.", &[ORDER]),
+        ("01 A BINARY-LONG VALUE 1.", "DISPLAY A.", &[ORDER]),
+        ("01 A PIC 9(4) COMP-5 VALUE 1.", "DISPLAY A.", &[ORDER, COMP_5]),
+        ("01 A PIC S9(5) COMP-5 VALUE 1.", "DISPLAY A.", &[ORDER, COMP_5]),
+        ("01 A PIC S9(2)V99 COMP-5 VALUE 1.", "DISPLAY A.", &[ORDER, COMP_5]),
+        ("01 A PIC X(2) COMP-5 VALUE 1.", "DISPLAY A.", &[ORDER, COMP_5]),
+        ("01 A PIC S9(4) COMP VALUE 1.", "DISPLAY A.", &[NUMBERS]),
+        ("01 A PIC 9(4) COMP-3 VALUE 1.", "DISPLAY A.", &[NUMBERS]),
+        ("01 A COMP-1 VALUE 1.", "DISPLAY A.", &[NUMBERS]),
+        // Every other usage of a number, and the special registers which are COMP (HRLHLHCLANU020).
+        ("01 A PIC 9(4) COMP VALUE 1.", "DISPLAY A.", &[NUMBERS]),
+        ("01 A PIC S9(4) COMP-4 VALUE 1.", "DISPLAY A.", &[NUMBERS]),
+        ("01 A PIC S9(4) BINARY (4) VALUE 1.", "DISPLAY A.", &[NUMBERS]),
+        ("01 A PIC 9(4) COMP-6 VALUE 1.", "DISPLAY A.", &[NUMBERS]),
+        ("01 A COMP-2 VALUE 1.", "DISPLAY A.", &[NUMBERS]),
+        ("01 A PIC X.", "DISPLAY JSON-CODE.", &[NUMBERS]),
+        ("01 A PIC X.", "DISPLAY SORT-RETURN.", &[NUMBERS]),
+        ("01 A PIC S9(4) COMP VALUE 1.", "EXHIBIT A.", &[NUMBERS]),
+        // The page has LENGTH OF as 9(9), without a usage (HRLHLHCLANU020).
+        ("01 A PIC X(5).", "DISPLAY LENGTH OF A.", &[]),
+        // Every other item in the order of the machine.
+        ("01 A BINARY-SHORT VALUE 1.", "DISPLAY A.", &[ORDER]),
+        ("01 A BINARY-LONG UNSIGNED VALUE 1.", "DISPLAY A.", &[ORDER, COMP_5]),
+        ("01 A PIC S9(4) COMP-5 (4) VALUE 1.", "DISPLAY A.", &[ORDER]),
+        ("01 A PIC X(4) COMP-X VALUE 1.", "ADD 1 TO A.", &[]),
+        ("01 A INDEX.", "SET A TO A.", &[ORDER]),
+        ("01 A POINTER.", "SET A TO NULL.", &[ORDER]),
+        ("01 A PIC X.", "CALL \"S\".", &[NAMES]),
+        ("01 A PIC X.", "CANCEL \"S\".", &[NAMES]),
+        ("01 A PIC X.", "CALL \"S\" USING BY VALUE 1.", &[ORDER, NAMES]),
+        ("01 A PROCEDURE-POINTER.", "SET A TO ADDRESS OF PROGRAM \"S\".", &[ORDER, NAMES]),
+        ("01 A PIC S9(4) COMP.", "CALL \"S\" GIVING A.", &[ORDER, NAMES]),
+        ("01 A PIC S9(4) COMP.", "CALL \"S\" RETURNING A.", &[ORDER, NAMES]),
+        // An address as an argument: the program gets its bytes (HRLHLHPDF804). SET of the register shows them to nobody.
+        ("01 A PIC X(4).", "CALL \"S\" USING ADDRESS OF A.", &[ORDER, NAMES]),
+        ("01 A PIC X(4).", "CALL \"S\" USING BY CONTENT ADDRESS OF A.", &[ORDER, NAMES]),
+        ("LINKAGE SECTION. 01 L PIC X(4).", "CALL \"S\" USING BY REFERENCE ADDRESS OF L.", &[ORDER, NAMES]),
+        ("LINKAGE SECTION. 01 L PIC X(4).", "SET ADDRESS OF L TO NULL.", &[]),
+        // The highest byte first, whatever the machine, and no bytes at all.
+        ("01 A PIC X(4).", "CALL \"S\" USING BY CONTENT LENGTH OF A.", &[NAMES]),
+        ("01 A PIC X(4).", "CALL \"S\" USING LENGTH OF A.", &[NAMES]),
+        ("01 A PIC X(4).", "CALL \"S\" USING BY VALUE LENGTH OF A.", &[ORDER, NAMES]),
+        ("01 A PIC X(4).", "CALL \"S\" USING BY REFERENCE OMITTED.", &[NAMES]),
+        ("01 A PIC X(4).", "CALL \"S\" USING RETURN-CODE.", &[NAMES]),
+        ("01 A PIC X.", "GOBACK GIVING 4.", &[ORDER]),
+        ("01 A PIC X.", "GOBACK RETURNING 4.", &[ORDER]),
+        ("01 A PIC X.", "EXIT PROGRAM GIVING 4.", &[ORDER]),
+        ("01 A PIC X.", "EXIT PROGRAM RETURNING 4.", &[ORDER]),
+        ("01 A PIC X.", "STOP RUN GIVING 4.", &[ORDER]),
+        ("01 A PIC X.", "STOP RUN RETURNING 4.", &[ORDER]),
+        ("01 A PIC X. LINKAGE SECTION. 01 L PIC X.", "ENTRY \"E\" USING BY VALUE L.", &[ORDER]),
+        // The class library has hash values and passes numbers in the order of the machine.
+        ("01 A OBJECT REFERENCE.", "SET A TO NULL.", &[ORDER]),
+        ("01 A PIC X.", "EXEC CICS LINK PROGRAM('S') END-EXEC.", &[NAMES]),
+        ("01 A PIC X.", "EXEC CICS XCTL PROGRAM('S') END-EXEC.", &[NAMES]),
+        ("01 A PIC X.", "EXEC CICS RETURN END-EXEC.", &[]),
+        ("01 A PROCEDURE-POINTER.", "SET A TO ENTRY \"S\".", &[ORDER, NAMES]),
+    ] {
+        let mut expected = expected.to_vec();
+        expected.sort();
+        let found = used(lowered(data, procedure));
+        if found.as_ref() != Ok(&expected) {
+            wrong.push(format!("{data} {procedure}: {found:?}, not {expected:?}"));
+        }
+    }
+    // The header, classes, and an entryCallback, whose "invoke" calls a program by its name (clentr08).
+    let head = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\n";
+    let linkage = "DATA DIVISION.\nLINKAGE SECTION.\n01 L PIC X.\n";
+    let classes = |class: &str| format!("ENVIRONMENT DIVISION.\nOBJECT SECTION.\nCLASS-CONTROL.\n    C IS CLASS \"{class}\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 E OBJECT REFERENCE.\nPROCEDURE DIVISION.\n    INVOKE C \"new\" USING \"show\" RETURNING E\n    STOP RUN.\n");
+    for (source, expected) in [
+        (format!("{head}{linkage}PROCEDURE DIVISION USING L.\n    GOBACK.\n"), &[][..]),
+        (format!("{head}{linkage}PROCEDURE DIVISION USING BY VALUE L.\n    GOBACK.\n"), &[ORDER]),
+        (format!("{head}{linkage}PROCEDURE DIVISION RETURNING L.\n    GOBACK.\n"), &[ORDER]),
+        (format!("{head}{}", classes("entrycll")), &[ORDER, NAMES]),
+        (format!("{head}{}", classes("other")), &[ORDER]),
+    ] {
+        let found = used(lowered_source(&source));
+        if found.as_deref() != Ok(expected) {
+            wrong.push(format!("{source}: {found:?}, not {expected:?}"));
+        }
+    }
+    // RETURN-CODE is COMP, with the highest byte first, and with RTNCODE-TYPE"COMP5" an item in the order of the machine (GUID-A34A0AD2).
+    for (procedure, expected) in [
+        ("DISPLAY A", &[][..]),
+        ("MOVE RETURN-CODE TO G", &[ORDER]),
+        ("CALL 'S' USING RETURN-CODE", &[ORDER, NAMES]),
+        ("CALL 'S' USING BY CONTENT RETURN-CODE", &[ORDER, NAMES]),
+    ] {
+        let source = format!("      $SET RTNCODE-TYPE\"COMP5\"\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC X.\n       01 G.\n         05 H PIC X(4).\n       PROCEDURE DIVISION.\n           {procedure}.\n           STOP RUN.\n");
+        let found = used(lowered_at(&source, "MF"));
+        if found.as_deref() != Ok(expected) {
+            wrong.push(format!("RTNCODE-TYPE\"COMP5\" {procedure}: {found:?}, not {expected:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    // The place of a sign in a digit is told from 11.0 on (its release notes, p. 9). Without a sign and with a separate one nothing depends on it.
+    let at = |syntax: &str, item: &str| -> Vec<&str> {
+        let source = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC {item}.\n       PROCEDURE DIVISION.\n           DISPLAY A.\n           STOP RUN.\n");
+        lowered_at(&source, syntax).unwrap_or_else(|e| panic!("{syntax} {item}: {e:?}"))[0].unsettled.iter().copied().collect()
+    };
+    for (syntax, item, expected) in [
+        ("MF:VC-12.0", "S9(3) VALUE -5", &[][..]),
+        ("MF:VC-11.0", "S9(3) VALUE -5", &[]),
+        ("MF:LEVEL-24", "S9(3) VALUE -5", &[]),
+        ("MF:VC-10.0", "S9(3) VALUE -5", &[NUMBERS]),
+        ("MF:LEVEL-23", "S9(3) VALUE -5", &[NUMBERS]),
+        ("MF:OC-4.1", "S9(3) VALUE -5", &[NUMBERS]),
+        ("MF:VC-10.0", "S9(3) SIGN TRAILING SEPARATE VALUE -5", &[]),
+        ("MF:VC-10.0", "9(3) VALUE 5", &[]),
+        ("MF:VC-10.0", "S9(4) COMP-5 VALUE 5", &[ORDER]),
+    ] {
+        assert_eq!(at(syntax, item), expected, "{syntax} {item}");
+    }
+    // A file with an undeclared word after ASSIGN and a status: nothing is left to assume.
+    let file = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO WHERE-IT-IS FILE STATUS IS S.\n\
+                DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(5).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n    MOVE \"no-such\" TO WHERE-IT-IS.\n    OPEN INPUT F.\n    DISPLAY S.\n    STOP RUN.\n";
+    let programs = lowered_source(file).unwrap_or_else(|e| panic!("{e:?}"));
+    assert!(programs[0].unsettled.is_empty(), "{:?}", programs[0].unsettled);
+}
+
 /// The negative one was seen in the vendor's forum. The manual: the sign becomes a separate one.
 #[test]
 fn zoned_numbers_shown() {

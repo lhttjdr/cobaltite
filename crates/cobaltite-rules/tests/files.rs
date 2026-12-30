@@ -476,6 +476,70 @@ fn what_the_standard_leaves_open() {
     assert!(rules.run.complete().is_ok());
 }
 
+/// How the run-time rules of Micro Focus are known which no page of one version tells as a whole, each with the pages: what a page
+/// settles is no longer called assumed (docs/execution/semantic-rules.md), and what stays so has its reason in MF-run.toml.
+#[test]
+fn evidence_of_the_run_rules_of_micro_focus() {
+    let mf = Rules::of(Dialect::MicroFocus);
+    for (key, evidence, value, _pages) in [
+        ("run.files.assigned-name", Evidence::Manual, "\"item-or-name\"", "fhname 3.2.2 of Server Express 5.1, HRCDRHCDIR1D, HRLHLHPDF209"),
+        ("run.files.status", Evidence::Manual, "\"ibm\"", "lnq1742953084718, jsg1742952094026, HRLHLHASTA02, HRLHLHASTA03"),
+        ("run.pointers", Evidence::Manual, "\"micro-focus\"", "xkg1742953046390, egh1742953021911, HRLHLHPDFC03, HRLHLHPDF90B"),
+        ("run.sort.return-after-end", Evidence::Manual, "\"error\"", "ael1742953054297, HRLHLHPDFB04"),
+        // The value holds on x86 and x86-64 (prenvi of Object COBOL 4.1, wsr1742952511382), on others by the operating system
+        // (bhx1742953021833): the machine is assumed.
+        ("run.byte-order", Evidence::Assumed, "\"little-endian\"", "prenvi, wsr1742952511382, bhx1742953021833"),
+        // Told for S9(4) and S9(9) (prh2cp, kft1742952402734, vlkfnvUf_D5mIsajCK~khA), else from the forum.
+        ("run.display-comp-5", Evidence::Assumed, "\"as-described\"", "prh2cp, kft1742952402734, vlkfnvUf_D5mIsajCK~khA"),
+        // Told for USAGE DISPLAY (HRLHLHPDF80D; the place of the sign from 11.0 on, gwe1742953112886_2), else from the forum.
+        ("run.display-numbers", Evidence::Assumed, "\"micro-focus\"", "gwe1742953112886_2, HRLHLHPDF80D"),
+        // CASE on UNIX from 2.2 Update 2 on (HRCDRHCDIR1R).
+        ("run.program-names", Evidence::Assumed, "\"any-case\"", "HRCDRHCDIR1R"),
+        // Undefined but for lines (sxw1742952255288; fhcnfg of Server Express 4.0 SP2).
+        ("run.files.rest-of-area", Evidence::Open, "\"spaces\"", "sxw1742952255288"),
+    ] {
+        let known = &mf.known[key];
+        assert_eq!((known.evidence, known.value.as_str()), (Some(evidence), value), "{key}");
+    }
+    let mut left: Vec<&str> = mf.assumed().collect();
+    left.sort();
+    assert_eq!(left, ["run.byte-order", "run.display-comp-5", "run.display-numbers", "run.program-names"]);
+    // IBM: the quotient "is in an intermediate field ... truncated rather than rounded" (Language Reference of 6.5, p. 347), but the page does not
+    // tell of a negative one where identifier-3 has no sign.
+    let ibm = Rules::of(Dialect::Ibm);
+    assert_eq!((ibm.known["run.remainder"].evidence, ibm.known["run.remainder"].value.as_str()), (Some(Evidence::Open), "\"intermediate-field\""));
+}
+
+/// The default of CASE by version and platform (HRCDRHCDIR1R; cyadir of Object COBOL 4.1 and Server Express 5.1; rhcdir1r of Reuze
+/// Developer 6.0d): where the page has NOCASE, the rule `run.program-names` is not called assumed. A value of a user's file is as it says.
+#[test]
+fn case_by_platform_hrcdrhcdir1r() {
+    let f = Folder::new("case-by-platform");
+    f.write("plain.toml", "format = 1\nname = 'plain'\nextends = ['MF']\n");
+    f.write("windows.toml", "format = 1\nname = 'windows'\nextends = ['MF']\nplatform = 'windows'\n");
+    f.write("unix.toml", "format = 1\nname = 'unix'\nextends = ['MF']\nplatform = 'unix'\n");
+    f.write("own.toml", "format = 1\nname = 'own'\nextends = ['MF']\nplatform = 'windows'\n[run]\nprogram-names = 'any-case'\n[evidence]\n'run.program-names' = 'assumed'\n");
+    for (file, syntax, is_assumed) in [
+        ("plain", "MF", true),
+        ("windows", "MF", false),
+        ("unix", "MF", true),
+        ("own", "MF", true),
+        ("unix", "MF:OC-4.1", false),
+        ("plain", "MF:SX-5.0", false),
+        ("plain", "MF:LEVEL-15", false),
+        ("windows", "MF:VC-2.1", true),
+        ("windows", "MF:VC-2.2-U1", true),
+        ("windows", "MF:VC-2.2-U2", false),
+        ("unix", "MF:VC-2.2-U2", true),
+        ("unix", "MF:VC-11.0", true),
+    ] {
+        let rules = std::sync::Arc::new(f.load(&[&format!("{file}.toml")]).unwrap()).with_syntax(syntax);
+        assert_eq!(rules.assumed().any(|k| k == "run.program-names"), is_assumed, "{file} {syntax}");
+        // The value is the same in each.
+        assert_eq!(rules.known["run.program-names"].value.trim_matches(['"', '\'']), "any-case", "{file} {syntax}");
+    }
+}
+
 /// Of the rules which are only assumed or open for Micro Focus, none changes what the semantic
 /// analysis finds: they are all of what programs do at run time, and `run.pointers` matters to the
 /// analysis only where it is that of GnuCOBOL. The standard leaves rules open which the analysis does read.
@@ -544,7 +608,7 @@ fn example_in_the_documentation() {
         f.write(&name, block);
         names.push(name);
     }
-    assert_eq!(names, ["our-mf.toml", "ibmcomp.toml", "our-run.toml", "mf-solaris.toml"]);
+    assert_eq!(names, ["our-mf.toml", "ibmcomp.toml", "our-machine.toml", "our-run.toml", "mf-solaris.toml"]);
     let r = f.load(&["our-mf.toml"]).unwrap();
     assert_eq!(r.storage.signed_binary.as_ref().unwrap().get(3), Some(2));
     assert_eq!(r.storage.address, Some(8));

@@ -653,6 +653,7 @@ impl Lowerer<'_> {
 
     /// The name of a program to call.
     pub fn name_of_program(&self, node: &Rc<Tree>) -> Result<Operand> {
+        self.uses_unsettled("run.program-names");
         // [MF] A DBCS literal is a name of its characters (HRLHLHDBCS12, HRLHLHDBCS13).
         let name = self.name_with_dbcs(node, || {
             if matches!(node.name(), Some("alphanumericLiteral" | "alphanumeric")) { self.literal(node) } else { self.operand(node) }
@@ -1121,7 +1122,8 @@ impl Lowerer<'_> {
     /// `size` is that of SIZE, which only follows something BY VALUE.
     pub(crate) fn argument(&mut self, a: &Rc<Tree>, by: By, size: Option<usize>, s: &Tree) -> Result<Argument> {
         if a.has_child("omitted") {
-            self.needs("run.by-value", a)?;
+            // BY REFERENCE it is a null address, which has no bytes of its own.
+            if by == By::Value { self.needs("run.by-value", a)? } else { self.has_rule("run.by-value", a)? }
             if by == By::Value && self.rules.by_value == ByValue::SystemArea {
                 // "If BY REFERENCE does not immediately precede OMITTED, subsequent parameters are passed by the convention
                 // previously in force and the omitted parameter is treated as if the program had specified BY VALUE 0"
@@ -1273,7 +1275,8 @@ impl Lowerer<'_> {
             }
             Operand::Text(t) | Operand::National(t) => (t.len(), Operand::Text(t)),
             Operand::Number(n, digits) if is_length || self.rules.passes_integers() => {
-                self.needs("run.by-value", node)?;
+                // Only the integers of GnuCOBOL are in the order of the machine: the others have the highest byte first (`number_to_pass`).
+                if self.rules.passes_integers() { self.needs("run.by-value", node)? } else { self.has_rule("run.by-value", node)? }
                 let place = self.number_to_pass(n, digits, (is_length, false), None, node, s)?;
                 return Ok(Argument { end: self.end_of(&place), place, passing: Passing::Reference, is_copy: true, null: false, below_01: false });
             }
@@ -1350,6 +1353,8 @@ impl Lowerer<'_> {
 
     /// A pointer, ADDRESS OF or NULL.
     fn passed_pointer(&mut self, node: &Rc<Tree>, at: Address, by_reference: bool, s: &Tree) -> Result<Argument> {
+        // The program gets the bytes of the address, also of the special register, which is no item of this program.
+        self.uses_unsettled("run.byte-order");
         let below_01 = matches!(&at, Address::In(p) if p.item.is_some_and(|i| self.owner(p).program.items[i].parent.is_some()));
         let place = match (&at, by_reference) {
             (Address::In(p), true) => p.clone(),

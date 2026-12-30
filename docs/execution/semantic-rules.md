@@ -175,10 +175,35 @@ What follows from an `assumed` rule is not certain:
 | --- | --- |
 | `layout` | `!` after the offset of items whose place or length depends on them, or on the length of a currency string with a character of several bytes ([UDT066](../unspecified-behaviour.md#registered-points)) |
 | `check` | problems which depend on them are uncertain, and say so |
-| `run`, `compile` | name those in `storage` and `run`, as each can change what the program does; `run.moved-floats` only if the program gives a `COMP-1` or `COMP-2` item a number by `MOVE`, `VALUE` or the like |
+| `run`, `compile` | name those in `storage` and `run`, as each can change what the program does; `run.moved-floats` only if the program gives a `COMP-1` or `COMP-2` item a number by `MOVE`, `VALUE` or the like, and [four rules](#assumed-rules-of-micro-focus) only if it uses them where no page tells |
 
 To find out what depends on them, the program is analysed once more as if they were not
 known. What is different then depends on them. So no rule needs code of its own for this.
+
+### Assumed rules of Micro Focus
+
+A run of Micro Focus names a rule as "only assumed" where the program uses a part of it that no page settles. A program for 11.0 or later (`--dialect MF` is 12.0) which only shows characters, numbers of `USAGE DISPLAY` and the status of files gets no such message.
+
+| Rule | Told for | Not told, as a page has it |
+| --- | --- | --- |
+| `run.byte-order` | a program with `COMP-5`, `BINARY-LONG` and the like, pointers or `USAGE INDEX`; with `RETURN-CODE` as `COMP-5` (`RTNCODE-TYPE"COMP5"`); with `ADDRESS OF` as an argument of `CALL`; with arguments or parameters `BY VALUE`; with `GIVING` or `RETURNING` of `CALL`, of the header, of `GOBACK`, `EXIT PROGRAM` or `STOP RUN`; with classes and objects (hash values, and numbers passed to methods of the class library); or with SQL that has length or binary fields of its own: `EXEC SQL VAR` with a `VARCHAR` type, SQLDA, `ALLOCATE DESCRIPTOR`, `SQL TYPE`, `GEN-SQLCA`. The machine is taken for x86 or x86-64 | the value on these machines, on Windows and Linux: `prenvi` of Object COBOL 4.1, wsr1742952511382. Others can differ (bhx1742953021833) |
+| `run.program-names` | a program with `CALL`, `CANCEL`, `SET ... TO ENTRY`, `ADDRESS OF PROGRAM`, `LINK`, `XCTL`, `WHENEVER ... DO CALL` or the class `entryCallback`: letters do not count, which is `NOCASE` | with `platform = "windows"`, with the directive `CASE` or `NOCASE`, and up to level 15 (HRCDRHCDIR1R, cyadir). Not for 2.1 to 2.2 Update 1, whose page has `CASE` and names no platform |
+| `run.display-comp-5` | `DISPLAY` or `EXHIBIT` of `COMP-5`, `BINARY-LONG` and the like without a sign, with decimals or with other than 4 or 9 digits | `S9(4)` and `S9(9)`: `prh2cp` of Object COBOL 4.1, kft1742952402734, vlkfnvUf_D5mIsajCK~khA |
+| `run.display-numbers` | `DISPLAY` or `EXHIBIT` of a number of another usage: `COMP`, `BINARY`, `COMP-3`, `COMP-6`, `COMP-1`, `COMP-2`, or a special register such as `RETURN-CODE`; before 11.0 also of `USAGE DISPLAY` with a sign which is not `SEPARATE` | the rest of `USAGE DISPLAY`: release notes of 11.0 (p. 9), gwe1742953112886_2, HRLHLHPDF80D; `LENGTH OF`, which is `9(9)` (HRLHLHCLANU020) |
+
+If the programs run on Windows, this rule file says so, and the first two are not named any more:
+
+```toml
+format = 1
+name = "our-machine"
+extends = ["MF"]
+platform = "windows"
+
+[run]
+byte-order = "little-endian"
+```
+
+For another machine, see [Micro Focus COBOL 3.2J on Solaris](#micro-focus-cobol-32j-on-solaris). With `platform = "unix"` the names are still those of `NOCASE`; from 2.2 Update 2 on the page has `CASE` there, so write the directive `CASE` if the programs are compiled with it.
 
 ### When rules are missing
 
@@ -954,7 +979,7 @@ These rules have values which are only for Micro Focus:
   `-0.04` is `0-` in a `PIC S9` and `  -0` in a `PIC ---9`. Items of `DISPLAY`, `NATIONAL` and `COMP-3` with a sign and
   edited items which show signs keep it, binary ones do not. Who is affected: [the user guide](../using/numbers.md#zero-with-a-minus-sign).
 
-The manual only tells of the last, and that the sign is a separate one. The rest was seen in the vendor's forum, and [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml)
+The manual tells of the last, that the sign is a separate one, that numbers of USAGE `DISPLAY` have it where the data definition has it (gwe1742953112886_2, from 11.0 on), and the digits of `S9(4)` and `S9(9) COMP-5` (`prh2cp` of Object COBOL 4.1, kft1742952402734). The rest was seen in the vendor's forum, and [MF-run](../../crates/cobaltite-rules/rules/MF-run.toml)
 says where. What is shown of `COMP-3` with a sign, and of `COMP-X`, is still not known. Programs
 with a `DISPLAY` of these, or of a literal such as `-1.5`, are refused. To execute them too, say what is to be shown:
 

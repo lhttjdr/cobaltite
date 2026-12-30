@@ -125,7 +125,7 @@ Commits of a branch from before the list count after its merge. If two sides hav
 
 - Programs are found in the text of the tests, not registered: a list would lack the programs of the next test.
 - Workers, not the commands: the grammars take about three quarters of the time of a command.
-- The note on rules which are only assumed is not compared: `cobaltite java` tells it when it translates, not when the program runs.
+- The note on rules which are only assumed is not compared: `compile` tells it when it compiles, not when the program runs, and `cobaltite java` does not tell it.
 - A difference is never in `not_yet.tsv`. `differences.tsv` is a list of defects, but for the lines which say that it is none.
 - A cause which begins with `sometimes: ` is for two processes whose order nobody decides, or for a program which shows the time; such a line stays when nothing differs.
 - A panic, a signal and a stack without room are a difference in each way, also when all three have them. They are told by the words of Rust and of the JVM, as a COBOL program can end with any status.

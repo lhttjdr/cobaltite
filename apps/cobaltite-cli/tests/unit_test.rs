@@ -100,6 +100,27 @@ fn test_cases_which_pass() {
     assert_eq!(p.test(&["-testcase:@list.txt", "suite.cbl"]).0, 42);
 }
 
+/// `cobaltite test` names the rules which are only assumed as `run` does, by what the suite uses: GOBACK RETURNING gives a number in the order of the
+/// machine (HRLHLHPDF804), and DISPLAY of COMP is in no manual (HRLHLHPDF80D). `$set case` settles the names (HRCDRHCDIR1R).
+#[test]
+fn assumed_rules_are_told_for_a_suite() {
+    let p = Place::new("assumed");
+    p.write("machine.toml", "format = 1\nname = 'machine'\nextends = ['MF']\n[run]\nbyte-order = 'little-endian'\n");
+    let note = "What the program does may depend on rules which are only assumed: ";
+    for (options, statement, told) in [
+        (&["suite.cbl"][..], "display 'x'", "run.byte-order"),
+        (&["suite.cbl"], "display c", "run.byte-order, run.display-numbers"),
+        (&["--rules", "machine.toml", "suite.cbl"], "display c", "run.display-numbers"),
+        (&["--rules", "machine.toml", "suite.cbl"], "display 'x'", ""),
+    ] {
+        let source = suite(&format!("entry MFU-TC-PREFIX & \"One\".\n{statement}\ngoback returning MFU-PASS-RETURN-CODE."));
+        p.write("suite.cbl", &source.replace("01 n pic 9 value 0.", "01 n pic 9 value 0.\n       01 c pic s9(4) comp value 1."));
+        let (code, _, err) = p.test(options);
+        let expected = if told.is_empty() { String::new() } else { format!("{note}{told}\n") };
+        assert_eq!((code, err.as_str()), (0, expected.as_str()), "{options:?} {statement}");
+    }
+}
+
 /// `test --java` starts javac and java without the performance file of the JVM, whose warning ("Cannot use file /tmp/hsperfdata_...") would be in the output of the
 /// suite. Both show their flags here, as JAVA_TOOL_OPTIONS asks them to.
 #[test]

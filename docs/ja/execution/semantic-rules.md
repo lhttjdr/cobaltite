@@ -123,9 +123,34 @@ unsigned = { 4 = 2, 9 = 4, 18 = 8 }
 | --- | --- |
 | `layout` | 位置や長さがそれに、または複数バイトの文字を含む通貨文字列の長さ（[UDT066](../unspecified-behaviour.md#登録済みの点)）に依存する項目のオフセットの後に `!` |
 | `check` | それに依存する問題は不確かで、そう述べる |
-| `run`、`compile` | `storage` と `run` にあるものを挙げる。それぞれがプログラムの動作を変えうるため。`run.moved-floats` は、プログラムが `MOVE` や `VALUE` などで `COMP-1` または `COMP-2` 項目に数値を入れる場合だけ |
+| `run`、`compile` | `storage` と `run` にあるものを挙げる。それぞれがプログラムの動作を変えうるため。`run.moved-floats` は、プログラムが `MOVE` や `VALUE` などで `COMP-1` または `COMP-2` 項目に数値を入れる場合だけ。[4 つの規則](#micro-focus-の仮定の規則)は、マニュアルが述べていない部分を使う場合だけ |
 
 それらに依存するものを見つけるために、プログラムはそれらがわかっていないものとしてもう一度分析されます。そのとき違うものが、それらに依存しています。そのため、このために独自のコードを必要とする規則はありません。
+
+### Micro Focus の仮定の規則
+
+Micro Focus での実行は、マニュアルが述べていない部分をプログラムが使う場合にだけ、その規則を「仮定にすぎない」ものとして挙げます。11.0 以降（`--dialect MF` は 12.0）のプログラムで、文字、`USAGE DISPLAY` の数値、ファイル状態を表示するだけのものには、このメッセージは出ません。
+
+| 規則 | 挙げる場合 | マニュアルにあるので挙げない場合 |
+| --- | --- | --- |
+| `run.byte-order` | `COMP-5`、`BINARY-LONG` など、ポインタ、`USAGE INDEX` があるプログラム。`COMP-5` としての `RETURN-CODE`（`RTNCODE-TYPE"COMP5"`）を使うもの。`ADDRESS OF` を `CALL` の引数にするもの。`BY VALUE` の引数やパラメーターがあるもの。`CALL`、手続き部の見出し、`GOBACK`、`EXIT PROGRAM`、`STOP RUN` の `GIVING` または `RETURNING` があるもの。クラスとオブジェクト（ハッシュ値と、クラス ライブラリのメソッドに渡す数）があるもの。長さや 2 進数のフィールドを自分で持つ SQL（`VARCHAR` 型の `EXEC SQL VAR`、SQLDA、`ALLOCATE DESCRIPTOR`、`SQL TYPE`、`GEN-SQLCA`）があるもの。機械を x86 または x86-64 とみなす | これらの機械での値。Windows でも Linux でも同じ：Object COBOL 4.1 の `prenvi`、wsr1742952511382。ほかの機械では異なることがある（bhx1742953021833） |
+| `run.program-names` | `CALL`、`CANCEL`、`SET ... TO ENTRY`、`ADDRESS OF PROGRAM`、`LINK`、`XCTL`、`WHENEVER ... DO CALL`、クラス `entryCallback` のいずれかがあるプログラム：大文字と小文字を区別しない。つまり `NOCASE` | `platform = "windows"` のとき、指令 `CASE` または `NOCASE` があるとき、レベル 15 まで（HRCDRHCDIR1R、cyadir）。2.1 から 2.2 Update 1 は除く：そのページは `CASE` で、環境を示していない |
+| `run.display-comp-5` | 符号のない `COMP-5` や `BINARY-LONG` など、小数のあるもの、4 桁でも 9 桁でもないものの `DISPLAY` または `EXHIBIT` | `S9(4)` と `S9(9)`：Object COBOL 4.1 の `prh2cp`、kft1742952402734、vlkfnvUf_D5mIsajCK~khA |
+| `run.display-numbers` | ほかの用途の数の `DISPLAY` または `EXHIBIT`：`COMP`、`BINARY`、`COMP-3`、`COMP-6`、`COMP-1`、`COMP-2`、`RETURN-CODE` などの特殊レジスタ。11.0 より前では、符号が `SEPARATE` でない `USAGE DISPLAY` も | それ以外の `USAGE DISPLAY`：11.0 のリリース ノート（9 ページ）、gwe1742953112886_2、HRLHLHPDF80D。`9(9)` である `LENGTH OF`（HRLHLHCLANU020） |
+
+プログラムを Windows で実行する場合は、次の規則ファイルでそれを示すと、初めの 2 つは挙げられなくなります：
+
+```toml
+format = 1
+name = "our-machine"
+extends = ["MF"]
+platform = "windows"
+
+[run]
+byte-order = "little-endian"
+```
+
+ほかの機械については [Solaris の Micro Focus COBOL 3.2J](#solaris-の-micro-focus-cobol-32j) を参照してください。`platform = "unix"` でも名前は `NOCASE` のままです。2.2 Update 2 からページの UNIX での既定は `CASE` なので、それでコンパイルしているプログラムには指令 `CASE` を書いてください。
 
 ### 規則がないとき
 
@@ -689,7 +714,7 @@ Fujitsu と Hitachi にはそのような規則はありません。
   - `PIC X(n) COMP-5` は、USAGE 句がそれと同じとする整数項目の桁数を持ち、1 から 8 バイトでそれぞれ "2, 4, 7, 9, 12, 14, 16 or 18 decimal digit positions" です（Net Express 3.0 から 4.0 の lrpdf4、HRLHLHPDF40Q）。したがって `PIC X(4) COMP-5` は `PIC 9(9) COMP-5` と同じく 10 桁を表示します。項目を文字に転記するときや文字と比較するときも同じ桁数で、それより上の桁は失われます：`X(5) COMP-X` の 1099511627775 を `PIC X(13)` に転記すると `099511627775 ` になります（[証拠](../../evidence/micro-focus.md#mf-binary-beyond-picture)）。PICTURE が数字の場合を述べるページはありません。`PIC 9(n) COMP-5`、`COMP-X`、`NOTRUNC` の `COMP`、または集団項目を通してバイトを入れた `COMP` の値が PICTURE より多い桁を持つときは、その文で拒否します（[UAR013](../unspecified-behaviour.md#登録済みの点)、[対処](../using/numbers.md)）。PIC X COMP-X の項目は状態 254 と 255 を受け取るので（Server Express 2.0 の pracon）、項目はそのバイトが保持できるすべての値を保持します。9 から 16 バイトは 21、24、26、28、31、33、36、38 桁です（4.0 からの HRLHLHPDF40Q）。8 バイトは 3.0 までは 18 桁です。4.0 以降の HRLHLHPDF40Q は 18 と 19 の両方を挙げているので、`PIC X(8)` の `COMP-X` や `COMP-5` の文字への `MOVE` と文字との比較は、実行の前に拒否します（[UAR021](../unspecified-behaviour.md#登録済みの点)）。
 - [MF] `MOVE` や算術文が負の数の桁を切ってゼロにしても、符号は残ります（HRLHLHDPF60RS005）。`-0.04` は `PIC S9` では `0-`、`PIC ---9` では `  -0` です。符号付きの `DISPLAY`、`NATIONAL`、`COMP-3` の項目と、符号を表示する編集項目が符号を残し、2 進項目は残しません。影響を受けるプログラムは[使い方](../using/numbers.md#負の符号を持つゼロ)にあります。
 
-マニュアルが述べているのは最後のものと、符号が独立していることだけです。残りはベンダーのフォーラムで見られたもので、[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) にその場所があります。符号付きの `COMP-3` と `COMP-X` について何が表示されるかはまだわかっていません。これらや、`-1.5` のような定数の `DISPLAY` を持つプログラムは拒否されます。それらも実行するには、何を表示するかを指定します：
+マニュアルが述べているのは、最後のもの、符号が独立していること、USAGE `DISPLAY` の数の符号の位置がデータ定義によること（gwe1742953112886_2、11.0 から）、`S9(4)` と `S9(9) COMP-5` の桁数（Object COBOL 4.1 の `prh2cp`、kft1742952402734）です。残りはベンダーのフォーラムで見られたもので、[MF-run](../../../crates/cobaltite-rules/rules/MF-run.toml) にその場所があります。符号付きの `COMP-3` と `COMP-X` について何が表示されるかはまだわかっていません。これらや、`-1.5` のような定数の `DISPLAY` を持つプログラムは拒否されます。それらも実行するには、何を表示するかを指定します：
 
 ```toml
 format = 1

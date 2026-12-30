@@ -449,6 +449,9 @@ pub struct Program {
     pub as_first: AsFirst,
     /// It gives a COMP-1 or COMP-2 item a number as MOVE does, so it depends on the rule `run.moved-floats`.
     pub moves_floats: bool,
+    /// The run-time rules which it uses in a part that no page settles: `run.program-names`, `run.byte-order`, `run.display-comp-5` and
+    /// `run.display-numbers`. If such a rule is only assumed, that is told of the program; see `Lowerer::uses_unsettled`.
+    pub unsettled: std::collections::BTreeSet<&'static str>,
     /// [MF] It is the test suite which `cobaltite test` runs: the test runner calls it and its entry points, so it starts no run, and
     /// what it gives back is for the runner, which gets it as the RETURN-CODE of a program whose CALL has no GIVING (HRLHLHPDF804,
     /// GUID-338FFB06).

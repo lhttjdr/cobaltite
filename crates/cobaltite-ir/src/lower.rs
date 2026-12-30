@@ -140,6 +140,8 @@ pub(crate) struct Lowerer<'a> {
     pub(crate) reported: std::cell::RefCell<Vec<Error>>,
     /// See [`crate::Program::moves_floats`]: a VALUE or INITIALIZE gives a COMP-1 or COMP-2 item a number.
     pub(crate) moves_floats: Cell<bool>,
+    /// See [`crate::Program::unsettled`].
+    pub(crate) unsettled: std::cell::RefCell<std::collections::BTreeSet<&'static str>>,
     pub parameters: Vec<ItemId>,
     /// [MF] The copies BY CONTENT and BY VALUE of a whole formal parameter, see [`crate::Program::parameter_copies`].
     pub(crate) parameter_copies: Vec<(usize, usize)>,
@@ -605,6 +607,7 @@ fn program<'a>(
         is_suite,
         reported: Default::default(),
         moves_floats: Cell::new(false),
+        unsettled: Default::default(),
         parameters: Vec::new(),
         parameter_copies: Vec::new(),
         copied_parameters: Vec::new(),
@@ -851,6 +854,10 @@ fn program<'a>(
         l.fail(e);
     }
     l.numbers_into_floats();
+    // LINK and XCTL find the program in the description of the input by the letters of its name as CALL does.
+    if l.blocks.iter().any(|b| matches!(&b.end, End::Cics { command, .. } if matches!(command.command, CicsCommand::Link | CicsCommand::Xctl))) {
+        l.uses_unsettled("run.program-names");
+    }
     // [MF] HOSTFD (HRCDRHCDIR8S): what reaches a record area which is there only while its file is open in ways which
     // are not followed.
     crate::hostfd::refuse_in_blocks(l);
@@ -1079,6 +1086,7 @@ fn program<'a>(
         is_suite,
         reported: l.reported.take(),
         moves_floats: l.moves_floats.get(),
+        unsettled: l.unsettled.take(),
     };
     // The records of its own storage which programs in it use too: GLOBAL ones and those of a GLOBAL
     // file, EXTERNAL ones if one is there, and those whose address a statement takes, which another
@@ -1283,9 +1291,42 @@ impl<'a> Lowerer<'a> {
     /// An error if `key` is not known. To be asked where a program depends on
     /// one of the rules which [`cobaltite_rules::Run::for_programs`] can leave open.
     pub fn needs(&self, key: &str, node: &Tree) -> Result<()> {
+        match key {
+            "run.program-names" => self.uses_unsettled("run.program-names"),
+            // In the order of the machine are the bytes of what is passed or given back, and in the class library hash values and the numbers which
+            // it passes to methods and gets from them, in several places of cobaltite-runtime (`is_little_endian` of objects.rs).
+            // GIVING of RM/COBOL is one more argument by reference: no bytes are made for it.
+            "run.by-value" if self.rules.by_value == ByValue::GivingByReference => {}
+            // The length fields and buffers of SQL which ask for the order itself.
+            "run.by-value" | "run.objects" | "run.byte-order" => self.uses_unsettled("run.byte-order"),
+            _ => {}
+        }
+        self.has_rule(key, node)
+    }
+
+    /// The same where the program does not depend on what of the rule no page settles: nothing is kept for [`crate::Program::unsettled`].
+    pub(crate) fn has_rule(&self, key: &str, node: &Tree) -> Result<()> {
         match self.unknown.keys.contains(&key) {
             true => error(node, self.with_refusals(&[key], format!("it is not known how {} executes this: there is no rule for {key}", self.unknown.name))),
             false => Ok(()),
+        }
+    }
+
+    /// Keeps that the program uses this rule in a part which no page settles, so that it is told where the rule is only assumed
+    /// (docs/execution/semantic-rules.md, "Where a rule comes from").
+    pub(crate) fn uses_unsettled(&self, rule: &'static str) {
+        self.unsettled.borrow_mut().insert(rule);
+    }
+
+    /// Keeps that the program uses the order of the machine, if an item of this kind has its bytes in it.
+    fn keeps_order_of_machine(&self, kind: &Kind) {
+        let is_of_machine = match kind {
+            Kind::Number(n) => cobaltite_runtime::is_little(n) == Some(self.rules.is_little_endian),
+            Kind::Pointer(_) => true,
+            _ => false,
+        };
+        if is_of_machine {
+            self.uses_unsettled("run.byte-order");
         }
     }
 
@@ -3017,6 +3058,7 @@ impl<'a> Lowerer<'a> {
 
     pub fn kind_of(&self, id: ItemId) -> Result<Kind> {
         let kind = self.kind_with_any_characters(id)?;
+        self.keeps_order_of_machine(&kind);
         let what = match &kind {
             _ if !self.is_ebcdic() => None,
             Kind::National | Kind::RightNational | Kind::NationalEdited(_) | Kind::Number(Number { repr: Repr::National(_), .. }) => Some("national items"),
@@ -3337,7 +3379,11 @@ impl<'a> Lowerer<'a> {
                 return alone(Place { kind, area, ..hidden(&text, address, self.index().digits) });
             }
             // PROGRAM-STATUS of NetCOBOL is another name of it (Language Reference V11.1, 2.3.12, p. 67).
-            None if matches!(text.as_str(), "RETURN-CODE" | "PROGRAM-STATUS") => return alone(self.return_code.clone()),
+            None if matches!(text.as_str(), "RETURN-CODE" | "PROGRAM-STATUS") => {
+                // [MF] With RTNCODE-TYPE"COMP5" as an item of COMP-5: a program which gets it, and a group to which it is moved, have its bytes.
+                self.keeps_order_of_machine(&self.return_code.kind);
+                return alone(self.return_code.clone());
+            }
             None if matches!(text.as_str(), "LIN" | "COL") && self.lin_col.is_some() => {
                 let (lin, col) = self.lin_col.clone().expect("it is there");
                 return alone(if text == "LIN" { lin } else { col });

@@ -1042,6 +1042,16 @@ impl Rules {
         all.meant(version).is_none_or(|r| all.descends(r.name, "VC-4.0"))
     }
 
+    /// [MF] Whether a page of the version tells where DISPLAY puts the sign of a number of USAGE DISPLAY which has it in a digit: "a leading or
+    /// trailing separate sign, depending on the data definition" (release notes of Visual COBOL 11.0, p. 9, and of Enterprise Developer 11.0,
+    /// pp. 10, 25; gwe1742953112886_2 of 12.0). Those before have only that the sign is separate (HRLHLHPDF80D, lrpdf8). A level alone is
+    /// the latest of its products.
+    pub fn mf_page_places_included_sign(&self) -> bool {
+        let Some(version) = self.syntax.as_deref().and_then(|s| s.strip_prefix("MF:")) else { return options::is_micro_focus(self) };
+        let all = releases::micro_focus();
+        all.meant(version).is_none_or(|r| all.descends(r.name, "VC-11.0"))
+    }
+
     /// [MF] The PICTURE of the item which the compiler makes for a word after ASSIGN TO which the program does not declare: PIC
     /// X(255) (fhname from Net Express 3.0 and Server Express 1.0 on, BKFHFHNAMES005), and up to level 10 PIC X(65) (Dynamic File
     /// Assignment of B2433-90044; 2.2.2 of fhname of Object COBOL 4.1).
@@ -1132,9 +1142,21 @@ impl Rules {
         file::keys().filter(|k| !self.known.contains_key(*k) && counts(k)).collect()
     }
 
-    /// The keys of those which are only assumed.
+    /// The keys of those which are only assumed. Not `run.program-names` where the page of CASE has the value of the built-in file.
     pub fn assumed(&self) -> impl Iterator<Item = &str> {
-        self.with_evidence(&[Evidence::Assumed])
+        let is_told = self.known.get("run.program-names").is_some_and(|k| k.file == "MF-run") && self.mf_page_has_nocase();
+        self.with_evidence(&[Evidence::Assumed]).filter(move |k| *k != "run.program-names" || !is_told)
+    }
+
+    /// [MF] Whether NOCASE is the default of CASE by the page of the version (docs/evidence/micro-focus.md#mf-case-default): up to level
+    /// 15 it is, on UNIX too (cyadir of Object COBOL 4.1 and Server Express, rhcdir1r of Reuze Developer 6.0d); levels 16 and 17, 2.1 to 2.2
+    /// Update 1, have CASE and name no platform; from 2.2 Update 2 on it is NOCASE on Windows and CASE on UNIX (HRCDRHCDIR1R).
+    fn mf_page_has_nocase(&self) -> bool {
+        match self.mf_level() {
+            Some(..=15) => true,
+            Some(16 | 17) => false,
+            _ => self.platform == Some(Platform::Windows),
+        }
     }
 
     fn with_evidence(&self, which: &'static [Evidence]) -> impl Iterator<Item = &str> {

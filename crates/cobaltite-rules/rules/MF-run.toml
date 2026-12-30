@@ -128,8 +128,10 @@ floating-point = "binary"
 moved-floats = "nearest"
 # (HRLHLHPDF40F)
 whole-groups = "if-changed"
-# NOCASE, the default for Windows. For UNIX it is CASE (HRCDRHCDIR1R). Server Express 4.0 SP2, which is for UNIX, has
-# NOCASE in all environments (cyadir). The names of contained programs are "handled in a case-insensitive manner" with
+# NOCASE, the default for Windows. For UNIX it is CASE from 2.2 Update 2 on (HRCDRHCDIR1R), which is not done yet; the same page of 2.1
+# to 2.2 Update 1 has CASE and names no platform. Object COBOL 4.1 and Server Express up to 5.1 have NOCASE on UNIX too (cyadir;
+# docs/evidence/micro-focus.md#mf-case-default). Assumed is so the platform: `Rules::assumed` leaves the rule out where the page
+# has NOCASE, and the run names it only for a program with CALL, CANCEL or the like. The names of contained programs are "handled in a case-insensitive manner" with
 # CASE too (HRLHLHPDFX02 of Enterprise Developer 2.1).
 program-names = "any-case"
 # (HRLHLHPDF90C)
@@ -207,9 +209,9 @@ environment = "micro-focus"
 #   managed code) say "displays 6" and "displays 93" of BINARY-LONG, but tell the value, not
 #   what is printed.
 # - USAGE DISPLAY has the sign at the end: -123.45 in a PIC S9(3)V99 is 12345- (the first link).
-#   No positive one was seen. That it has a + is concluded from the manual: the sign is a
-#   separate one, and these are + and - (the SIGN clause, HRLHLHPDF40M). An answer in the
-#   forum says so too: "when displayed, the + or - will be trailing", with S9(3) shown as 123-
+#   From the manual: "always formatted with a leading or trailing separate sign, depending on the data
+#   definition" (release notes of Visual COBOL 11.0, p. 9, and gwe1742953112886_2 of 12.0, where it is the default of
+#   the product's own dialect; no book before 11.0 has it, so for the versions before it is assumed), and separate signs are + and - (the SIGN clause, HRLHLHPDF40M). An answer in the forum says so too: "when displayed, the + or - will be trailing", with S9(3) shown as 123-
 #   (https://community.microfocus.com/cobol/visualcobol/f/forumid-18/6887/how-wide-in-bytes-is-pic-s9-12----12-or-13-bytes;
 #   the + there is a space as well).
 # - Items with SIGN IS SEPARATE are not converted, so they are shown as they are.
@@ -226,8 +228,14 @@ environment = "micro-focus"
 # mainframe (the directive in Enterprise Developer 11.0). Server Express 4.0 SP2 and the newer books
 # here tell nothing more: what DISPLAY format 3 does on the screen (a - in front, a space for +,
 # lrpdf8) is not for format 1, and the directive SIGN is for the bytes of the sign.
+# Assumed are so the place of the sign before 11.0, COMP, RETURN-CODE, COMP-3 without a sign and the last digits of COMP-1 and COMP-2; the run names the rule only for
+# a program which shows one of these.
 display-numbers = "micro-focus"
-# So there is no other value for these.
+# So there is no other value for these. From the manual for a sign and 4 or 9 digits, as it prints them: `int`, S9(4) COMP-5 in
+# 16 bits, as "+00007" and `long`, S9(9), as "+0000000006" (12.2.1.3 of prh2cp of Object COBOL 4.1, the output also in
+# Server Express 2.0 and 4.0 SP2); BINARY-LONG as "+0000000004" (vlkfnvUf_D5mIsajCK~khA) and a return code as
+# "-0000000001" (kft1742952402734, both of Visual COBOL 12.0). For other digits, without a sign and with decimals one
+# digit more is assumed, by the forum; the run names the rule only for a program which shows one of these.
 display-comp-5 = "as-described"
 # Only DISPLAY ... UPON ENVIRONMENT-NAME or ENVIRONMENT-VALUE has this phrase (HRLHLHPDF80D).
 on-exception-after-display = "of-call"
@@ -252,6 +260,8 @@ by-value = "system-area"
 # level 01 and 77 of the LINKAGE SECTION; other sections are only for OS390 (HRLHLHPDFC03).
 # ALLOCATE is for the LINKAGE SECTION, and FREE of an
 # address which ALLOCATE did not give does what cannot be foretold (the pages ALLOCATE and FREE).
+# All from the manual, in 12.0 too: xkg1742953046390 has the comparison, and egh1742953021911 has the address in the
+# representation of other languages, so its bytes go by byte-order.
 pointers = "micro-focus"
 # A program with RECURSIVE or a LOCAL-STORAGE SECTION is recursive, and so are the programs in
 # it and methods (HRLHLHPDFX02, HRLHLHCPRO01U042). Each call has its own LOCAL-STORAGE
@@ -276,7 +286,12 @@ dbcs-environment = "system"
 # COMP-5 has the bytes in the order of the operating system (HRLHLHCLANU943), and pointers as
 # well, as they are those of other languages (HRLHLHCLANU944), which is the order of the machine
 # (pracmp and prwrit of Server Express 4.0 SP2); POINTER redefined as COMP is treated
-# as COMP-5 (the directive RDEFPTR of Object COBOL 4.1). Windows on Intel is assumed.
+# as COMP-5 (the directive RDEFPTR of Object COBOL 4.1). "In some operating systems" COMP-5 is stored as COMP-X, in others with the
+# low-order bytes first (bhx1742953021833 of Visual COBOL 12.0). On x86 and x86-64 it is the lowest byte first, on Linux as on
+# Windows: "the least significant byte first", and pointers "in Intel double-word reversed byte format" (prenvi of Object COBOL
+# 4.1); COMP items "are incompatible with the native byte order" there (wsr1742952511382). Assumed is only that the machine is one
+# of these: others can differ, and one which does, as SPARC, needs a rule file (docs/execution/semantic-rules.md). The run names the
+# rule only for a program which uses it; that page says which.
 byte-order = "little-endian"
 # DIALECT"MF" has both APOST and QUOTE in its list in Visual COBOL, and each is told to be the
 # default (HRCDRHCDIRB7, HRCDRHCDIR19, HRCDRHCDIR5E). In Server Express 4.0 SP2 its list has NOAPOST
@@ -345,13 +360,15 @@ variable-contents = "micro-focus"
 # Express 4.0 SP2 the same); PIC X(65) at level 10 (2.2.2 of fhname of Object COBOL 4.1; Dynamic File Assignment of
 # the System Reference Vol 1 of COBOL 3.2, B2433-90044); before it no page tells: the point UFI032. It is a name
 # if it is that of the SELECT itself (HRCDRHCDIR1E), or if nothing else in the program has it: in 2.3 Update 1, 2.3
-# Update 2 and 6.0 by HRCDRHCDIR1D of these, else the point UFI027.
+# Update 2 and 6.0 by HRCDRHCDIR1D of these, else the point UFI027. From the manual, up to Server Express 5.1 (3.2.2 of fhname).
 assigned-name = "item-or-name"
 # Such files have a header of 128 bytes, and records one of 2 or 4 (HRFLRHFILE05 to
 # HRFLRHFILE07). This is for sequential files. Relative and indexed ones are our own.
 length-of-record = "micro-focus"
-# What is there after READ cannot be foretold (HRLHLHPDFB02, lrpdfb of Server Express 4.0 SP2). Lines
-# are followed by spaces, with SPACEFILL=ON, the default (fhorgs and fhcnfg of Server Express 4.0 SP2).
+# What is there after READ cannot be foretold: data items "which lie beyond the range of the current data record are undefined at the
+# completion of the execution of the READ statement" (sxw1742952255288 of Visual COBOL 12.0, HRLHLHPDFB02, lrpdfb of Server Express
+# 4.0 SP2). So "spaces" is one value which is possible, and nothing tells of its use, unlike "undefined", the value of IBM.
+# Lines are followed by spaces, with SPACEFILL=ON, the default (fhorgs and fhcnfg of Server Express 4.0 SP2): from the manual.
 rest-of-area = "spaces"
 # (HRLHLHPDFC0E)
 write-without-advancing = "next-line"
@@ -383,7 +400,9 @@ too-large-length = "error"
 # The codes of COBOL 85, with 02 for duplicates as IBM has it (HRLHLHASTA02, HRLHLHASTA03). But
 # 9 and a number in binary is given where this tells more (BKFHFHFSTAS008). Server Express 4.0 SP2
 # gives 02 to READ when the next record has the same key, and to WRITE and REWRITE of a duplicate
-# alternate key, for ANS85, the default (fhscod, fhfsta, cyadir).
+# alternate key, for ANS85, the default (fhscod, fhfsta, cyadir). From the manual, in 12.0 too: lnq1742953084718 has the codes, and
+# "the run-time system returns extended file status codes if the extended file status is more specific" (jsg1742952094026). Which
+# code a case gets where no page tells is a point of its own (UFI in unspecified/files.toml).
 status = "ibm"
 # The USE statement (HRLHLHPDFC0C, 16.1.12 of Net Express 3.0, lrpdfc of Server Express 2.0 and 4.0 SP2, lhpdfc0c of
 # Net Express 5.0 and Server Express 5.1) does not tell for which files one for INPUT, OUTPUT, I-O or EXTEND is. The
@@ -421,8 +440,10 @@ missing-files = "error"
 records = "as-released"
 # Statements which use a file implicitly set it too (HRLHLHPDF209).
 file-status = "set"
-# Programs must not do this (HRLHLHPDFB04, lrpdfb of Server Express 4.0 SP2). Error 099 is only for
-# RETURN outside the output procedure (emrunt).
+# Programs must not do this: after AT END "no RETURN statement can be executed as part of the current output procedure"
+# (ael1742953054297 of Visual COBOL 12.0, HRLHLHPDFB04, lrpdfb of Server Express 4.0 SP2). So the end of the run is a refusal, from the
+# manual. Visual COBOL ends the run too, with error 230; Net Express did not detect it and gave no error, and what the program got then is not told
+# (Visual COBOL アプリケーション互換性ガイド for 8.0, 6.1, item 13, PDF p. 36). Error 099 is only for RETURN outside the output procedure (emrunt).
 return-after-end = "error"
 # (HRLHLHPDFC04)
 tables = "by-sequence"
@@ -504,7 +525,7 @@ initialize-depending = "all"
 "run.json-and-xml" = "manual"
 "run.json-all-suppressed" = "manual"
 "run.by-value" = "manual"
-"run.pointers" = "assumed"
+"run.pointers" = "manual"
 "run.recursion" = "manual"
 "run.finding-programs" = "manual"
 "run.objects" = "manual"
@@ -525,7 +546,7 @@ initialize-depending = "all"
 "run.debug-subjects" = "manual"
 "run.communication" = "manual"
 "run.configuration" = "manual"
-"run.files.assigned-name" = "assumed"
+"run.files.assigned-name" = "manual"
 "run.files.variable-contents" = "manual"
 "run.files.length-of-record" = "manual"
 "run.files.rest-of-area" = "open"
@@ -534,7 +555,7 @@ initialize-depending = "all"
 "run.files.line-sequential" = "manual"
 "run.files.missing-for-update" = "manual"
 "run.files.too-large-length" = "manual"
-"run.files.status" = "assumed"
+"run.files.status" = "manual"
 "run.files.declaratives-after-close" = "manual"
 "run.files.first-declarative" = "manual"
 "run.files.external-names" = "manual"
@@ -547,5 +568,5 @@ initialize-depending = "all"
 "run.sort.missing-files" = "manual"
 "run.sort.records" = "manual"
 "run.sort.file-status" = "manual"
-"run.sort.return-after-end" = "open"
+"run.sort.return-after-end" = "manual"
 "run.sort.tables" = "manual"

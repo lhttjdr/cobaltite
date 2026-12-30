@@ -1857,11 +1857,10 @@ fn pro_cobol_comment_lines_of_a_block_are_read() {
     let open = [b"               /* START\n".as_slice(), format!("{:<71}", "                  GOES ON").as_bytes(), te, b"\n                  END */\n"].concat();
     for (what, comment) in [("11/12", at_11), ("72/73", at_72), ("tab", tab), ("--", dashes), ("/* */", open)] {
         std::fs::write(p.0.join("p.cob"), block(&comment)).unwrap();
-        // MF names the rules of its run which are assumed, and nothing else.
-        let mf = "What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names\n";
-        for (dialect, expected) in [(&[][..], ""), (&["--dialect", "MF"][..], mf)] {
+        // Nothing is told: the program uses no rule of the run which is only assumed.
+        for dialect in [&[][..], &["--dialect", "MF"][..]] {
             let (code, out, messages) = p.run(&[&["run", "--preprocess", "--input", "in.toml", "--sql", "oracle", "--encoding", "Shift_JIS"], dialect, &["p.cob"]].concat());
-            assert_eq!((code, out.as_str(), messages.as_str()), (0, "C\n", expected), "{what} {dialect:?}");
+            assert_eq!((code, out.as_str(), messages.as_str()), (0, "C\n", ""), "{what} {dialect:?}");
         }
     }
     // テ across 72/73 after a comment of SQL which the line closed, or in a literal: refused, by Pro*COBOL's message.
