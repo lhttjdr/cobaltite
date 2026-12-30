@@ -58,7 +58,6 @@ SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PR
 ```
 
 - **每个部以及其中的每个头只出现一次。** 如果程序本身已有这个部，去掉这段文本的头，把其余内容写到程序中相应的头之下。`DATA DIVISION` 放在环境部之后。
-
 - 第二个 `IDENTIFICATION DIVISION` 头应当删除。
 - 在标识部之后也可以不写 `ENVIRONMENT DIVISION` 头，厂商的例子就是这样。
 - 注释、指令（`$SET`、`$IF`）和 `REPLACE` 可以写在程序之前。
@@ -66,5 +65,5 @@ SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PR
 
 ## 哪些仍然是程序
 
-- **没有标识部**的程序以文件名为名（HRLHLHPDFX01）。它需要 `PROCEDURE DIVISION` 及其后的语句；在那之前可以有其他部。
+- **没有标识部**的程序以文件名为名（HRLHLHPDFX01）；使用指令 `CASE` 时，[大小写与文件名一致](program-names.md)。它需要 `PROCEDURE DIVISION` 及其后的语句；在那之前可以有其他部。
 - **没有过程部**的程序什么都不做（HRLHLHPDF601）。它有名字并有 `END PROGRAM`，或者文件中只有它时，没有警告。

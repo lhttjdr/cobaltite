@@ -124,7 +124,7 @@ The first step that fits ends the work on this directive; the next one goes on, 
 
 1. It keeps a copy of the settings.
 2. It applies the effect.
-3. It checks the pairs of directives that exclude each other, in either order: NCHAR and DBCS and DBSPACE"MIXED" and CHARSET"EBCDIC".
+3. It checks the pairs of directives that exclude each other, in either order: NCHAR and DBCS, and DBSPACE"MIXED" and CHARSET"EBCDIC".
 4. It checks the place. An `initial` or `first-line` directive after the first line of code is refused even if it changes nothing. Any other one that is late is refused only if it changes something.
 5. If 3 or 4 refuses, the copy is put back.
 

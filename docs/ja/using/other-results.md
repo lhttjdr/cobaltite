@@ -619,7 +619,7 @@ P is used, but what is in it is not known, as it comes from the parameter P, of 
            STOP RUN.
 ```
 
-最初の `DISPLAY` は `   kg` と `end` を表示し、在庫の場所には何も表示しません。二つ目は画面を消去するので、最後に残るのは次のとおりです（[入力の記述](input/README.md#keys)に `keys = []` を書いた場合）。
+最初の `DISPLAY` は `   kg` と `end` を表示し、在庫の場所には何も表示しません。二つ目は画面を消去するので、最後に残るのは次のとおりです（[入力の記述](input/README.md#キー)に `keys = []` を書いた場合）。
 
 ```text
 --- screen at the end, cursor at 2,3 ---

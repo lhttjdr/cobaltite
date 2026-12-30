@@ -7,7 +7,7 @@ Cases: [cases/calls.tsv](cases/calls.tsv), CALLS-1280 to CALLS-1359. Their progr
 Whether `CALL`, `CANCEL`, `SET … TO ENTRY` and `ADDRESS OF PROGRAM` find a program whose name has other letters (`sub`, `SUB`), and whether a `CALL` has a prototype of such a name, for Micro Focus with the directives `CASE`, `NOCASE` and `FOLD-CALL-NAME`. The other dialects keep their rules.
 
 - `ADDRESS OF PROGRAM` is not coded yet; what it asks is laid down here, the rest of it and its rows are its own design.
-- Not here: which level and platform has `CASE` as its default (still `NOCASE`), and the letters of names in the graph and lint.
+- Not here: which level and platform has `CASE` as its default (still `NOCASE`), and names in the graph and lint, which are joined in any letters ([below](#check-lint-and-graph)).
 - `CHAIN` is refused before it looks for a program. `LINK` and `XCTL` of CICS find a program in any letters and stay so.
 - `INVOKE` and names of classes and methods are not concerned.
 
@@ -327,42 +327,9 @@ The ways out:
 - `FOLDCALLNAME"UPPER"` in all files of the run, if no two names differ only in their letters (calls-1323-two): names of `PROGRAM-ID`, `CALL`, `CANCEL` and `ENTRY` are in capitals. The name in a `SET … TO ENTRY` has to be written in capitals.
 - `NOCASE` in all files: letters do not count.
 
-### Text for the guide
+### The guide
 
-For `docs/using/program-names.md`; a test in `apps/cobaltite-cli/tests/guide_program_names.rs` runs its example. The opening sentence there on which sources are affected gets "or, for Micro Focus, the directive `CASE`".
-
-Rows of the table, each for Micro Focus:
-
-> | `CASE`, `PROGRAM-ID. sub.` without quotation marks, and `CALL "sub"` or `CALL "SUB"` with `ON EXCEPTION`, `CANCEL` or `SET … TO ENTRY` of it | Micro Focus | the name was taken as it is written | refused at the statement, with `UCA082`, unless a `CALL` without `ON EXCEPTION` found the program before | [Put the name in quotation marks](#small-letters-with-case) |
->
-> | `CASE`, `PROGRAM-ID. sub.` without quotation marks beside another program `SUB`, a library routine or an answer in the description of the input with that name | Micro Focus | the name was taken as it is written | refused at the statement, with `UCA082` | [Put the name in quotation marks](#small-letters-with-case) |
->
-> | A `CALL` with `ON EXCEPTION` in a file with `NOCASE`, of `PROGRAM-ID. sub.` in a file with `CASE` | Micro Focus | `ON EXCEPTION` was executed | refused at the statement, with `UCA082` | Write `PROGRAM-ID. "SUB".`, or set the same directive in both files |
->
-> | `CASE`, and a contained program named in other letters | Micro Focus | not found, or a separate program was called | the contained program is called (HRLHLHPDFX02) | Give the separate program another name |
->
-> | `CASE`, and a call prototype `"f"` with `CALL "F"` | Micro Focus | the prototype counted | it does not count | Write the same letters |
->
-> | `CASE` and `NOCASE` in different files, and a `CALL` of an `ENTRY` | Micro Focus | found by the letters of the file with the `ENTRY` | found by those of the file with the `CALL` | Set the same directive in both files |
->
-> | `FOLD-CALL-NAME"LOWER"` without `CASE`, and a capital letter in the name of a `SET … TO ENTRY` | Micro Focus | the program was found | refused at the statement, with `UCA082`: the directive does not affect this name (HRCDRHCDIR3F) | Write the name in small letters |
->
-> | `CASE` with `FOLD-CALL-NAME` | Micro Focus | refused with `UDI005` | the names are folded (HRCDRHCDIR3F) | Nothing |
-
-Section `small-letters-with-case`:
-
-> **With `CASE`, write a program name with small letters in quotation marks.** Without them one page has the name as it is written (HRCDRHCDIR1R) and another has it in capitals (HRLHLHCLANU005). A statement whose result depends on it stops the run.
->
-> - **Remedy:** `PROGRAM-ID. "sub".` and `END PROGRAM "sub".`, also in a call prototype.
-> - Or set `FOLDCALLNAME"UPPER"` for all files, if no two names differ only in their letters. Names in `CALL`, `CANCEL`, `ENTRY` and `PROGRAM-ID` are then in capitals; write the name in `SET … TO ENTRY` in capitals yourself.
-> - Or set `NOCASE` for all files, if no two names differ only in their letters.
-> - A `CALL` without `ON EXCEPTION` which finds the program runs: if the program had the other name, the run would end there. All statements after it go by the same name, so a `CALL` in other letters finds no program.
-> - `cobaltite check --json --for run,compile` tells of these statements before the run, with the ID `run.program.letters`.
-> - To accept the name as it is written, set `UCA082` to `unguaranteed`. The translation to Java refuses that level.
-
-The example is `second.cbl` of the probes, with its refusal, and `quoted.cbl` with its result.
-
-Also to change in three languages: `docs/dialects/compatibility/option-effects.md` (`CASE` and `FOLD-CALL-NAME`), the version table of `docs/dialects/compatibility/README.md`, `docs/using/json.md` (the new ID), `docs/unspecified-behaviour.md` (UCA082 in, UDI005 out). In English: `docs/unspecified-inventory.tsv` and the section on `CASE` in `docs/evidence/micro-focus.md`.
+[program-names.md](../docs/using/program-names.md#small-letters-with-case) has a row for each group of the two tables above, the example of a refusal with its remedy, and the ways out. `small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005` in `apps/cobaltite-cli/tests/guide_program_names.rs` runs it.
 
 ## Neighbours
 
@@ -385,4 +352,4 @@ Places shared with the forms of `CALL` ([calls.md](calls.md)); which program is 
 - All tests which the unit test runner executes in one process are one run, so a `CALL` in one test settles the reading for the next.
 - `check` does not see a name in an item, and cannot tell which statement comes first.
 - A `CALL` whose prototype counts by one reading only is refused as not yet if the run has settled the other one (CALLS-1345).
-- Lint and graph do not know `CASE` yet: they join names in any letters.
+- Not yet: lint and graph join names in any letters with `CASE` too. Where letters count, the graph only keeps an ENTRY of the name beside the program, `ambiguous` ([graph-and-dataflow.md](graph-and-dataflow.md), GRF-111).
