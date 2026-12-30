@@ -78,6 +78,7 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
   - An `OPEN` of a file which is open in another mode can need the one for either mode. If one program has both, it asks for the point `UFI044`.
 - **`SORT` and `MERGE` execute the `USE` procedures** for the files of `USING` and `GIVING` (HRLHLHPDFC04, HRLHLHPDFA01), in every dialect but GnuCOBOL (`sort_performs_use`; Enterprise COBOL 6.4 Language Reference p. 453, RM/COBOL 12 Language Reference pp. 346 and 410, X3.23-1985 XI-11 and XI-19). Only for Micro Focus do they go on after it. In compiled programs `Operation::SortDeclared` follows `SortUsing` and `SortGiving`: it performs the procedure and goes on with the files until none needs one. `ends_file` decides what follows: after a `WRITE` beyond the boundaries (24, 34, 9/007) the file is closed and the statement goes on, and so does a `SORT` after an `OPEN` or `CLOSE`; else it asks for the point `UFI043`. 16 in `SORT-RETURN` ends a `SORT` "on the next RETURN or RELEASE statement" (HRLHLHPDFC04), also on one which it does itself: after the first record of the next file of `USING`, or the first `RETURN` for the next file of `GIVING`, which is there and empty then. `stops_itself` marks the work file (`Work::is_stopped`), the file is closed, and `End::StopSort` with `implied` goes on after the statement (FILES-860 to 863). The page of `MERGE` has 16 for its output procedure only, so `GIVING` refuses it there (FILES-870).
 - **`WRITE BEFORE ADVANCING n LINES` of a line sequential file** writes the line and n line ends on UNIX, and with 1 line on Windows (HRLHLHPDFC0E: format 1 is for these files too, and without the phrase it is as `BEFORE ADVANCING 1 LINE`). In COBOL 3.2 and before such a file must not have the phrase (file.1), so `Rules::mf_line_sequential_may_advance` refuses it there before the run.
+- **A `WRITE` without `ADVANCING` beside one with it, in a record sequential file of Micro Focus which is no printer**, depends on the format of the records, and for fixed format it is the record alone: see [below](#write-without-advancing-beside-write-with-it).
 - **A file which may only be read** gives 37 at `OPEN I-O` and `EXTEND` for every organization (HRLHLPDF613U907). Relative and indexed files are written at `CLOSE`, so `OPEN` asks for the permission.
 - **A folder which is not there** gives 9/009 where `OPEN` makes the file (HRERRHRERR0B).
 - **A part record at the end of a file with records of one length** gives 9/018 (emrunt). The `READ` was not successful: `INTO` moves nothing, a `REWRITE` gives 43 and the next `READ` 46 (HRLHLPDF613U908). What the record area holds then no page tells; here it stays as it was (FILES-779, unsettled), and the guide says not to use it.
@@ -90,6 +91,57 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
 - **`WRITE` of the relative record 0** gives 9/129 (emrunt), which is no invalid key (FILES-107). `READ`, `REWRITE`, `DELETE` and `START =` find no such record: `INVALID KEY`, 23, by the rule of each statement (FILES-976, 977, 982 to 984 and 1024). An extended status without a counterpart in RM/COBOL is `UFI061` with `FILETYPE"21"`, this one too (FILES-987, 989).
 - **An equal key in sequential `OUTPUT` or `EXTEND`** is 21, as each has to be greater than those before it (HRFLRHEXFH1N, NOSEQCHECK; FILES-103, 978).
 - **`OPEN I-O` of a line sequential file is allowed**: `REWRITE-LS` is on by default (HRCDRHCDIR5Q, HRLHLHPDFA07).
+
+### WRITE without ADVANCING beside WRITE with it
+
+Rows `FILES-1170` to `FILES-1209`, `FILES-422` and `FILES-424`. For Micro Focus; other dialects keep their rule (`run.files.write-without-advancing`).
+
+| File | A WRITE without the phrase writes | Source |
+| --- | --- | --- |
+| fixed format: one length, or several with `RECMODE"F"`, the default, `RECORDING MODE F` or `RECORD CONTAINS n TO m` | the whole record area, and no control character | HRLHLHPDFC0E (ED 2.1 en): only "when output is directed to a list device" it is as AFTER ADVANCING 1 LINE, and "the entire record area is written to the file"; system-reference-2-54 (COBOL for UNIX 5.0), Fixed Format Sequential Structure: "no additional control characters", and each record has "the same length as the maximum length record" |
+| variable format: `RECORDING MODE V`, `RECMODE"V"`, `RECORD VARYING` | as with AFTER ADVANCING 1 LINE, without headers | no page tells what stands beside ADVANCING there |
+| printer: `ASSIGN TO PRINTER`, `LINE ADVANCING FILE`, `SEQUENTIAL"ADVANCING"` | as with AFTER ADVANCING 1 LINE | HRLHLHPDFC0E (ED 2.1 en) |
+| `LINAGE`; line sequential | as before: a branch of its own each | HRLHLHPDFC0E (ED 2.1 en) |
+
+What no page tells, and what is kept as it was:
+
+- The bytes of the phrase: x"0A" for each line, x"0C" for PAGE, x"0D" for 0 lines. A record written with the phrase has its own length, not that of the area.
+- The x"0A" at `CLOSE` where the last WRITE with the phrase had AFTER, or BEFORE 0 lines; a record without the phrase behind it changes nothing of that (`in_line`).
+- With `CHARSET"EBCDIC"` the whole file is in ASCII as soon as one statement has the phrase.
+
+**One place decides: `ir::File::plain_write`**, an `enum PlainRecord { NextLine, Alone, WholeArea }`, set at the end of the description of the file in `ir/src/files.rs`, behind LINAGE, REPORT and the formats, and before any statement is lowered. Later the first ADVANCING makes the organization `Print` (`ir/src/files.rs`, `nested.rs`, the connectors of EXTERNAL files), and the format cannot be told any more. "All records have one length" is not enough: `RECORDING MODE V` with one record has that too.
+
+| Rule | Dialect | Organization there | Value |
+| --- | --- | --- | --- |
+| `next-line` | any | any | `NextLine` |
+| `same-line` | not Micro Focus | any | `Alone` |
+| `same-line` | Micro Focus (`lines_of_micro_focus`) | `Fixed` | `WholeArea` |
+| `same-line` | Micro Focus | any other | `NextLine` |
+
+`rules/MF-run.toml` gets `same-line`, with the page of the plain file in its comment; `Shape` gets the field, and `FileRules::writes_without_line` goes.
+
+| Reader | What it does |
+| --- | --- |
+| `SequentialFile::write_record` | `Print` without a phrase: `NextLine` as now; `Alone` and `WholeArea` write the bytes they get |
+| `connection::record_bytes` | gets `whole`, true for a WRITE without the phrase in a `WholeArea` file: then `Print` does not count as text, so a record shorter than the area gives the area. Callers: WRITE of `interp/src/files.rs` and `cbl_write` of cobaltite-native pass it, REWRITE and SORT pass false |
+| Java, `files.rs` | for such a WRITE `writes_whole_area`, `can_be_too_short` and the text of the record are asked as for `Fixed`; the call is `writeWhole(...)` in place of `writeOnLine(...)`, which stays for `Alone` |
+| Java, `CobolFile.writeWhole` | as `writeOnLine`, but for a record shorter than the file's length with spaces behind it, as `FIXED` has it |
+| `externals::plain_write` | below |
+
+**An EXTERNAL file which one program writes with the phrase and another without:**
+
+- Fixed format: the same rule. `externals::plain_write` gives `Written` for `Alone` and `WholeArea`, so run and compiled programs write it, and `UFI052` is not asked.
+- Variable format: the point `UFI052` stays, refused by default, as no page tells it. Its text says "of variable format".
+- Java: `check_external` takes such a pair where the program without the phrase is `WholeArea` and `only_writes` holds; the object is of the kind `print` in both, and the program without the phrase calls `writeWhole`. `printed_elsewhere` tells the kind apart from the notice, as for fixed format there is none. A program which also reads the file, and every pair of variable format, is refused in Java before the run.
+- `difference` needs no new check: the length and the shortest record have to agree already, and where two programs give the same lengths another format, each follows its own description, as no page wants the formats to agree (HRLHLHPDF409 (ED 2.1 en)).
+
+### What changes for a program with a plain record sequential file
+
+| Program | Before | Now | What to do |
+| --- | --- | --- | --- |
+| Micro Focus, fixed format, a WRITE without the phrase beside one with it, also if that is never reached, as a heading with AFTER PAGE and lines without | each record on a new line, a new line at the beginning, records of their own length | records without the phrase follow one another, each as long as the record area | `AFTER 1` in each WRITE; `LINE ADVANCING FILE` or `PRINTER` in ASSIGN for a file which is printed |
+| the same, EXTERNAL, two programs | the run stopped with `UFI052`, or with `unguaranteed` as above | written so, without a warning | the same; the setting of `UFI052` has no effect for it |
+| variable format, printers, LINAGE, line sequential, other dialects | | the same bytes | |
 
 ## Refusals
 
