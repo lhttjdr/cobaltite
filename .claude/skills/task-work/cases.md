@@ -491,3 +491,8 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T0614, question: a page calls a content undefined: "no row reads it" is no answer; the program which reads it is the row (refused, or a point).
 - 2026-12-30 T0614, tests: a design in several commits: for each row, does its program run at THAT commit, and is it still green after the last one ("refused until X has a value")?
 - 2026-12-30 T0614, valid: a dialect gets its first run rules: list the keys which stay without a value too, each with the usual statement that meets it (USE ON INPUT), a row and a reason.
+- 2026-12-30 T1192, reader: a reader of the text of a statement which is also given only a piece of it (what the grammar skipped, a part in a message): send every form of the table through that output; what tells the meaning can stand outside of the piece.
+- 2026-12-30 T1192, valid: a rule decided by the first word of an SQL text: try the text with a second statement behind it (`SELECT 1; CREATE LOGIN ...`), `INSERT ... EXEC`, and the same query within DECLARE CURSOR.
+- 2026-12-30 T1089, claim: "no page tells it" for "the other dialects": search the manual of each dialect the sentence covers.
+- 2026-12-30 T1089, reader: a change in how characters are read: run `format` on a program which a registered point refuses, then run the result.
+- 2026-12-30 T1070, told: a row whose value differs from main is a line of the guide, also without the phrase the task is about.

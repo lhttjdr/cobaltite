@@ -248,3 +248,94 @@ test result: FAILED. 525 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out
 error: test failed, to rerun pass `-p cobaltite-java --test sql`
 error: 1 target failed:
     `-p cobaltite-java --test sql`
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 47.25s
+  Executable tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+
+running 3 tests
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 29.98s
+test a_subscript_in_sql_is_refused_iwu1742952492283 ... FAILED
+test compiled_programs_do_what_run_does has been running for over 60 seconds
+test compiled_programs_do_what_run_does ... FAILED
+
+failures:
+
+---- a_subscript_in_sql_is_refused_iwu1742952492283 stdout ----
+
+thread 'a_subscript_in_sql_is_refused_iwu1742952492283' (599307) panicked at apps/cobaltite-cli/tests/compile.rs:3068:13:
+run INSERT INTO TT VALUES (:A:T(2)): exit Some(1)
+--- out
+--- errors
+a.cbl:11:21: not allowed: INSERT INTO TT VALUES (:A:T(2)), as the host variable :T(2) has a subscript or is a part of an item, and in OpenESQL "subscripting is not allowed in SQL statements" (iwu1742952492283 of Visual COBOL 12.0), and one is the error COBES0124 (njz1743377762425 of Visual COBOL 10.0); MOVE it to or from an item without OCCURS, and use that
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- compiled_programs_do_what_run_does stdout ----
+
+thread 'compiled_programs_do_what_run_does' (599310) panicked at apps/cobaltite-cli/tests/compile.rs:233:5:
+1 of 586 programs differ:
+sql-dynamic-call-mf: run does not show what sql-dynamic-call-mf.shows has: FOUR 
+exit Some(2)
+--- out
+--- errors
+/home/ubuntu/src/apps/cobaltite-cli/tests/compile/sql-dynamic-call-mf.toml, line 4: an answer of SQL must have rows or sqlcode
+
+
+
+failures:
+    a_subscript_in_sql_is_refused_iwu1742952492283
+    compiled_programs_do_what_run_does
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 64 filtered out; finished in 60.83s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test compile`
+error: 1 target failed:
+    `-p cobaltite-cli --test compile`
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.81s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages_in_other_forms ... ok
+test ids_of_pages ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+
+pool-run: sccache: Compile requests 96 Cache hits 8 Cache misses 15 Non-cacheable calls 73 

@@ -756,3 +756,5 @@ batch	task	first review	cause of each return
 302	T1145	return	design: a length taken from the copy, not from the sender
 302	T0614	return	design: a leak through a group; valid forms refused without a row
 302	T1205	return	design round 3: rows marked read not gone through
+302	T1070	return	code: a changed result without the phrase not told
+302	T1089	return	code: the formatter settles a point; "no page" without a search
