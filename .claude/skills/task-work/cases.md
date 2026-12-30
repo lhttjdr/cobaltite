@@ -538,3 +538,6 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1221, claim: "the GO TO was executed, so its target was entered": not with ALTER. And "all of them are not": what is told when there are none (an empty section)?
 - A rule taken out of a dialect flag: cross it with a caller of another dialect, a user's rule file with all keys of yesterday, and each kind of receiver (number, edited, binary) (T0614, 2026-12-30).
 - 2026-12-30 T1192, claim: a sentence of the guide with "every": try it with each way of writing the same call (EXEC P (a, b) and EXEC P a, b; by place and by name).
+- A unit found by its name: a contained unit with the same name; the end markers go in pairs (T1213, 2026-12-30).
+- "Is it a regular file": a device name such as /dev/stdout is one when the output is redirected (T1217, 2026-12-30).
+- Two conditions protect the same row: dropping one leaves it green. Name a row where that condition alone decides (T1217, 2026-12-30).
