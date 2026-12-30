@@ -293,11 +293,15 @@ pub fn told_line<P>(t: &cobaltite_rules::unspecified::Told<P>) -> String {
     format!("warning: {} (reached {} times)", t.text, t.count)
 }
 
-/// Tells on which rules it depends what the program does. `run.moved-floats` is only told if a program gives a floating-point item a
-/// number (`moves_floats` of the IR), as it is the only one which is assumed for IBM.
+/// Tells on which rules it depends what the program does. A rule of which pages settle a part is only told if a program uses the rest:
+/// `run.moved-floats` if one gives a floating-point item a number (`moves_floats` of the IR), and those of `unsettled`.
 pub fn report_assumed(all: &Lowered, sink: &mut Sink) {
     let rules = all.models.iter().flat_map(|(_, m)| &m.programs).flat_map(|p| p.settings.rules.assumed());
-    let is_used = |k: &str| k != "run.moved-floats" || all.programs.iter().any(|p| p.moves_floats);
+    let is_used = |k: &str| match k {
+        "run.moved-floats" => all.programs.iter().any(|p| p.moves_floats),
+        "run.program-names" | "run.byte-order" | "run.display-comp-5" | "run.display-numbers" => all.programs.iter().any(|p| p.unsettled.contains(k)),
+        _ => true,
+    };
     let mut all: Vec<&str> = rules.filter(|k| (k.starts_with("run.") || k.starts_with("storage.")) && is_used(k)).collect();
     all.sort();
     all.dedup();

@@ -454,6 +454,72 @@ fn binary_numbers_shown() {
 }
 
 /// The negative one was seen in the vendor's forum. The manual: the sign becomes a separate one.
+/// The run-time rules which a program uses in a part that no page settles (`Program::unsettled`), which the run then tells as only
+/// assumed. Settled: DISPLAY of USAGE DISPLAY (gwe1742953112886_2, HRLHLHPDF80D), of S9(4) COMP-5 (prh2cp of Object COBOL 4.1) and
+/// of S9(9) COMP-5 (kft1742952402734, vlkfnvUf_D5mIsajCK~khA), file status and names (lnq1742953084718, fhname 3.2.2). The machine is
+/// assumed for every item in its byte order (bhx1742953021833), and the platform for the names which CALL finds (HRCDRHCDIR1R).
+#[test]
+fn unsettled_parts_of_the_run_rules() {
+    const ORDER: &str = "run.byte-order";
+    const NAMES: &str = "run.program-names";
+    const COMP_5: &str = "run.display-comp-5";
+    const NUMBERS: &str = "run.display-numbers";
+    let used = |data: &str, procedure: &str| -> Vec<&str> { lowered(data, procedure).unwrap_or_else(|e| panic!("{data} {procedure}: {e:?}"))[0].unsettled.iter().copied().collect() };
+    for (data, procedure, expected) in [
+        ("01 A PIC X(3) VALUE \"AB\".", "DISPLAY A.", &[][..]),
+        ("01 A PIC 9(3)V9 VALUE 5.", "DISPLAY A.", &[]),
+        ("01 A PIC S9(3) VALUE -5.", "DISPLAY A.", &[]),
+        ("01 A PIC S9(3) SIGN LEADING SEPARATE VALUE -5.", "DISPLAY A.", &[]),
+        // Not shown, so nothing depends on how it would be.
+        ("01 A PIC S9(4) COMP VALUE 1. 01 B PIC S9(4) COMP-3 VALUE 1.", "ADD A TO B.", &[]),
+        ("01 A PIC X.", "DISPLAY RETURN-CODE.", &[]),
+        ("01 A PIC S9(4) COMP-5 VALUE 1.", "DISPLAY A.", &[ORDER]),
+        ("01 A PIC S9(9) COMP-5 VALUE 1.", "DISPLAY A.", &[ORDER]),
+        ("01 A BINARY-LONG VALUE 1.", "DISPLAY A.", &[ORDER]),
+        ("01 A PIC 9(4) COMP-5 VALUE 1.", "DISPLAY A.", &[ORDER, COMP_5]),
+        ("01 A PIC S9(5) COMP-5 VALUE 1.", "DISPLAY A.", &[ORDER, COMP_5]),
+        ("01 A PIC S9(2)V99 COMP-5 VALUE 1.", "DISPLAY A.", &[ORDER, COMP_5]),
+        ("01 A PIC X(2) COMP-5 VALUE 1.", "DISPLAY A.", &[ORDER, COMP_5]),
+        ("01 A PIC S9(4) COMP VALUE 1.", "DISPLAY A.", &[NUMBERS]),
+        ("01 A PIC 9(4) COMP-3 VALUE 1.", "DISPLAY A.", &[NUMBERS]),
+        ("01 A COMP-1 VALUE 1.", "DISPLAY A.", &[NUMBERS]),
+        ("01 A INDEX.", "SET A TO A.", &[ORDER]),
+        ("01 A POINTER.", "SET A TO NULL.", &[ORDER]),
+        ("01 A PIC X.", "CALL \"S\".", &[NAMES]),
+        ("01 A PIC X.", "CANCEL \"S\".", &[NAMES]),
+        ("01 A PIC X.", "CALL \"S\" USING BY VALUE 1.", &[ORDER, NAMES]),
+        ("01 A PROCEDURE-POINTER.", "SET A TO ADDRESS OF PROGRAM \"S\".", &[ORDER, NAMES]),
+        ("01 A PIC X.", "EXEC CICS LINK PROGRAM('S') END-EXEC.", &[NAMES]),
+        ("01 A PIC X.", "EXEC CICS XCTL PROGRAM('S') END-EXEC.", &[NAMES]),
+        ("01 A PIC X.", "EXEC CICS RETURN END-EXEC.", &[]),
+        ("01 A PROCEDURE-POINTER.", "SET A TO ENTRY \"S\".", &[ORDER, NAMES]),
+    ] {
+        let mut expected = expected.to_vec();
+        expected.sort();
+        assert_eq!(used(data, procedure), expected, "{data} {procedure}");
+    }
+    // The place of a sign in a digit: only the page of 12.0 has it. Without a sign and with a separate one nothing depends on it.
+    let at = |syntax: &str, item: &str| -> Vec<&str> {
+        let source = format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. T.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 A PIC {item}.\n       PROCEDURE DIVISION.\n           DISPLAY A.\n           STOP RUN.\n");
+        lowered_at(&source, syntax).unwrap_or_else(|e| panic!("{syntax} {item}: {e:?}"))[0].unsettled.iter().copied().collect()
+    };
+    for (syntax, item, expected) in [
+        ("MF:VC-12.0", "S9(3) VALUE -5", &[][..]),
+        ("MF:VC-11.0", "S9(3) VALUE -5", &[NUMBERS]),
+        ("MF:OC-4.1", "S9(3) VALUE -5", &[NUMBERS]),
+        ("MF:VC-11.0", "S9(3) SIGN TRAILING SEPARATE VALUE -5", &[]),
+        ("MF:VC-11.0", "9(3) VALUE 5", &[]),
+        ("MF:VC-11.0", "S9(4) COMP-5 VALUE 5", &[ORDER]),
+    ] {
+        assert_eq!(at(syntax, item), expected, "{syntax} {item}");
+    }
+    // A file with an undeclared word after ASSIGN and a status: nothing is left to assume.
+    let file = "IDENTIFICATION DIVISION.\nPROGRAM-ID. T.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO WHERE-IT-IS FILE STATUS IS S.\n\
+                DATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X(5).\nWORKING-STORAGE SECTION.\n01 S PIC XX.\nPROCEDURE DIVISION.\n    MOVE \"no-such\" TO WHERE-IT-IS.\n    OPEN INPUT F.\n    DISPLAY S.\n    STOP RUN.\n";
+    let programs = lowered_source(file).unwrap_or_else(|e| panic!("{e:?}"));
+    assert!(programs[0].unsettled.is_empty(), "{:?}", programs[0].unsettled);
+}
+
 #[test]
 fn zoned_numbers_shown() {
     let data = "01 A PIC S9(3)V99 VALUE -123.45.\n01 B PIC S9(3)V99 VALUE 123.45.\n01 C PIC S9(3) VALUE 0.\n\

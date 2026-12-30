@@ -1090,7 +1090,7 @@ unspecified = { rules = { UOO = "unguaranteed" } }
   - 对条件变量写的 `USE FOR DEBUGGING`（这样的条件名会提到它）只显示数据项，不触及该点。
   - 查找记录见[证据](evidence/micro-focus.md#dbspace-level-88)。
 - `UOO001` 至 `UOO133`（`UOO061`、`UOO121` 和 `UOO122` 已退役，原因写在 `objects.toml`）：Micro Focus 原生 OO 类库中，类库参考（Server Express 2.0 和 4.0 SP2）和 Personal COBOL for Windows 1.1 类库源码没有写明、或称结果未定义的地方。没有一个点记录了值，所以每个级别都拒绝；原有的拒绝文本在前，登记表补充的文本放在括号里。解释器和编译后的程序都按运行单元第一个程序的策略判定，与运行单元字符集的选法相同。`UOO012` 例外：它在类扩展转换为中间表示时就被拒绝，那时还没有运行单元，所以用类自身源码的策略；同一次运行或编译的所有源码使用同一套规则，所以策略相同。
-- `URR035`：Micro Focus 的字节序，即机器的字节序（HRLHLHCLANU944）。`unguaranteed` 取 `MF-run.toml` 假定的小端。
+- `URR035`：Micro Focus 的字节序，即机器的字节序（HRLHLHCLANU944）。`unguaranteed` 取小端，即 x86 和 x86-64 的字节序（Object COBOL 4.1 的 `prenvi`、wsr1742952511382）；`MF-run.toml` 假定的是这样的机器。
 - `URR020`：`MF-run.toml` 中没有值的运行时规则，查过的手册都没有说明（HRLHLHCLANU020）。`unguaranteed` 取登记表中写明的 `GC-run.toml` 的值。`URR014` 和 `URR015` 已停用：X3.23-1985 规定了针对打开方式的声明适用于哪些文件（VII-51），以及嵌套程序的声明按什么顺序查找（X-34）。
 - `URR040`：cobc 3.2 在 `-std=acu` 和 `-std=rm` 下的 `run.accept`，探测程序没能实测。`unguaranteed` 取 `-std=default` 的行为；用 `cobc` 实测之后它就成为规则。
 - `URR041`、`URR042`：RM/COBOL 的 `run.arithmetic` 和 `run.program-names`，其手册没有确定（LRM p. 201、UG p. 448；UG p. 240）。没有记录选择，所以没有级别能接受它们。
@@ -1925,7 +1925,7 @@ EXEC SQL 中因手册未写明或称结果未定义而拒绝的 25 处，登记�
 - `RunRules` 的字段是公开的。要让访问函数询问解析器、使任何位置都不能不经决定就读到值，每个读取的位置都必须处理拒绝：约 1,100 处。
 - `run.arithmetic` 的 `is_limited` 和 `is_exact` 仍被用于其本身以外的事：`cobaltite-ir` 的 `environment.rs`、`lower.rs`、`operands.rs`、`national.rs`，`cobaltite-runtime` 的 `calls.rs`，`cobaltite-interp` 的 `lib.rs`。
 - 降低时发现的拒绝是 `not-executable` 类的诊断，文本中带有代码。它还不是以代码为 `id` 的 `unspecified` 类，因为 `cobaltite_ir::Error` 没有存放代码的字段。
-- 以证据 `open` 或 `assumed` 执行的规则（清单中的 `URR026` 到 `URR039` 以及 `URR056` 和 `URR057`）还没有被询问。默认拒绝它们会拒绝每个带文件、`CALL` 或 `COMP-5` 项的 Micro Focus 程序，所以各 crate 的测试和示例要先显式设置级别。
+- 以证据 `open` 或 `assumed` 执行的规则（清单中 `URR026` 到 `URR039`、`URR056` 和 `URR057` 里带有这种证据的）还没有被询问。默认拒绝它们会拒绝每个带文件、`CALL` 或 `COMP-5` 项的 Micro Focus 程序，所以各 crate 的测试和示例要先显式设置级别。
 - `SELDOM_NEEDED` 仍为 `run.arithmetic`、`run.program-names`、`run.files.declaratives-after-close` 和 `run.files.first-declarative` 保留替代值。语法有对应的点时，由解析器设定规则；用户的规则文件没有对应的点时，与以前一样，只在程序需要处才被拒绝。这些替代值尚未去掉。
 
 ## 解释器、Java 和编译后的程序

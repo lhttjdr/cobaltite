@@ -7,9 +7,11 @@ name = "IBM-run"
 arithmetic = "limited"
 division-by-zero = "error"
 # "The result of subtracting the product of the quotient and the divisor from the dividend" (DIVIDE
-# of the Language Reference of Enterprise COBOL 6.4, page 338), and "identifier-3, the quotient": so its last
-# digit is that of identifier-3. Whether a sign, or first digits, which identifier-3 has not count, it does not
-# tell; by REMAINDER"2" of Micro Focus all IBM compilers take one with a sign and digits enough (HRCDRHCDIR96).
+# of the Language Reference of Enterprise COBOL 6.4, page 338, and 6.5, page 347), and "identifier-3, the quotient": so its last
+# digit is that of identifier-3. The quotient "is in an intermediate field ... truncated rather than rounded" (the same pages, and
+# 4.2, page 352), and first digits which identifier-3 has not are a size error. Not told is one case, a negative quotient for an
+# identifier-3 without a sign: here it keeps its sign, as by REMAINDER"2" of Micro Focus all IBM compilers take a quotient
+# with a sign and digits enough (HRCDRHCDIR96).
 # With P in the PICTURE of identifier-3, and ROUNDED or editing, it is the point UAR026.
 remainder = "intermediate-field"
 data-without-value = "low-values"
@@ -170,7 +172,7 @@ tables = "native"
 # The manual leaves the others open, such as what is in data without a VALUE.
 "run.arithmetic" = "manual"
 "run.division-by-zero" = "manual"
-"run.remainder" = "open"
+"run.remainder" = "manual"
 "run.max-digits" = "manual"
 "run.return-code" = "manual"
 "run.binary" = "manual"

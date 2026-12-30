@@ -151,7 +151,7 @@
 - `CASE` 和 `FOLD-CALL-NAME`（HRCDRHCDIR1R、HRCDRHCDIR3F）在所有版本中都起作用，`run`、编译后的程序和 Java 都支持，可以单独使用，也可以同时使用：
   - 使用 `CASE` 时，独立程序、`ENTRY` 和原型的名字区分大小写，内含程序的名字从不区分（Enterprise Developer 2.1 的 HRLHLHPDFX02）。
   - 使用 `CASE` 时，如果语句的结果取决于不带引号的 `PROGRAM-ID` 的大小写，运行在该处停止（`UCA082`，[处理办法](../../using/program-names.md#small-letters-with-case)）。使用 `NOCASE` 和 `FOLD-CALL-NAME"LOWER"` 时，`SET ... TO ENTRY` 或 `ADDRESS OF PROGRAM` 的名字中有大写字母也是如此。
-  - 所有版本和平台的默认值都是 `NOCASE`；图和 lint 不区分名字的大小写。尚未支持：UNIX 上默认使用 `CASE`（Visual COBOL 11.0 的 HRCDRHCDIR1R）。
+  - 所有版本和平台的默认值都是 `NOCASE`；图和 lint 不区分名字的大小写。尚未支持：UNIX 上默认使用 `CASE`，HRCDRHCDIR1R 从 2.2 Update 2 起这样写；Object COBOL 和 Server Express 在 UNIX 上也是 `NOCASE`。页面写的不同或平台未知时，[运行时会说明](../../execution/semantic-rules.md#micro-focus-的假定规则)。
 - 除非程序是递归的，否则 `COMMON` 程序的名称在该程序自身以及它所包含的程序中不可见（HRLHLHCLANU008）：在那里的 `CALL` 或 `CANCEL` 指的是同名的独立程序。包含在另一个程序中的递归程序，没有 `COMMON` 也可以调用自身。GnuCOBOL（cobc 3.2）在任何情况下都能在那里找到该程序。`analyze` 的图按同样的作用域连接 `CALL`。
 - 如果数据项不是连接节的记录，`CALL ... USING ADDRESS OF` 传递的是其地址的副本，与 `BY CONTENT` 相同（HRLHLHPDF804）：被调用的程序可以访问该数据项，但不能改变它的地址。`run` 和编译后的程序支持。
 - `BY VALUE` 之后的 `OMITTED` 相当于 `BY VALUE` 传递 0，大小与系统区相同，其后的参数仍为 `BY VALUE`；`BY REFERENCE` 的参数得到空地址（HRLHLHPDF804）。`run` 和编译后的程序支持；Java 拒绝 `OMITTED`。

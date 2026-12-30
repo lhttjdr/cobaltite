@@ -356,7 +356,7 @@ fn unguaranteed_takes_the_recorded_choice_hrlhlhclanu944() {
     assert!(r.text.contains("--unspecified URR035=<level> accepts it with unguaranteed"), "{}", r.text);
     let Decision::Accept { value, notice } = registry().decide("URR035", &policy(&["URR035=unguaranteed"])) else { panic!() };
     assert_eq!((value, notice.level, notice.source.clone()), ("little-endian", Level::Unguaranteed, None));
-    assert!(notice.text.ends_with("little-endian is used, which no manual guarantees (Windows on Intel, which MF-run.toml assumes)"), "{}", notice.text);
+    assert!(notice.text.ends_with("little-endian is used, which no manual guarantees (the order of x86 and x86-64, which MF-run.toml assumes)"), "{}", notice.text);
     let r = refused(registry().decide("URR035", &policy(&["measured"])));
     assert_eq!(r.why, Why::NoSource);
     assert!(r.text.contains("measured was asked, but no source may be measured for MF"), "{}", r.text);

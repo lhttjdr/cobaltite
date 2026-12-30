@@ -653,6 +653,7 @@ impl Lowerer<'_> {
 
     /// The name of a program to call.
     pub fn name_of_program(&self, node: &Rc<Tree>) -> Result<Operand> {
+        self.uses_unsettled("run.program-names");
         // [MF] A DBCS literal is a name of its characters (HRLHLHDBCS12, HRLHLHDBCS13).
         let name = self.name_with_dbcs(node, || {
             if matches!(node.name(), Some("alphanumericLiteral" | "alphanumeric")) { self.literal(node) } else { self.operand(node) }

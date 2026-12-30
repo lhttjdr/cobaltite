@@ -59,7 +59,7 @@ fn solaris_rule_file_user_guide_23() {
     assert_eq!(rules.run.is_little_endian, Some(false));
     assert_eq!(rules.storage.address, Some(4));
     assert!(!rules.assumed().any(|k| k == "run.byte-order"), "{:?}", rules.assumed().collect::<Vec<_>>());
-    // Without it, Micro Focus is taken for Windows on Intel (MF-run.toml), which is only assumed.
+    // Without it, the machine is taken for one with x86 or x86-64 (MF-run.toml), which is only assumed.
     let windows = Rules::of(Dialect::MicroFocus);
     assert_eq!(windows.run.is_little_endian, Some(true));
     assert!(windows.assumed().any(|k| k == "run.byte-order"));

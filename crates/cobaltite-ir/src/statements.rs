@@ -1805,6 +1805,25 @@ impl Lowerer<'_> {
                 place.name
             ));
         }
+        // What no page settles. A number of USAGE DISPLAY is shown as it is without a sign and with a separate one; where a sign goes which is
+        // in a digit only the page of 12.0 tells (gwe1742953112886_2; HRLHLHPDF80D has "separate sign"). COMP-5 with a sign is printed with 5
+        // digits for S9(4) (16-bit `int`, 12.2.1.3 of prh2cp of Object COBOL 4.1) and with 10 for S9(9) (kft1742952402734,
+        // vlkfnvUf_D5mIsajCK~khA).
+        match &*place.kind {
+            Kind::Number(n) if matches!(n.repr, Repr::Zoned(_)) && self.rules.shown.follows_micro_focus() => {
+                let is_in_digit = n.signed && !matches!(n.repr, Repr::Zoned(SignPlace::Leading | SignPlace::Trailing));
+                if is_in_digit && !self.program.settings.rules.mf_page_places_included_sign() {
+                    self.uses_unsettled("run.display-numbers");
+                }
+            }
+            Kind::Number(n) if matches!(n.repr, Repr::Native { .. } | Repr::Wrapped { .. } | Repr::Integer { .. }) => {
+                if !(n.signed && n.scale == 0 && matches!(n.digits, 4 | 9)) {
+                    self.uses_unsettled("run.display-comp-5");
+                }
+            }
+            Kind::Number(_) | Kind::Floating(_) => self.uses_unsettled("run.display-numbers"),
+            _ => {}
+        }
         match &*place.kind {
             // These would be shown as an integer with the lowest byte first.
             Kind::Number(Number { repr: Repr::Native { is_little: false }, .. }) if self.rules.shows_native_integers => error(

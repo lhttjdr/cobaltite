@@ -2018,6 +2018,8 @@ These places were searched for the six sections above.
 | Enterprise Developer 2.2 Update 2 to 11.0 and Visual COBOL 2.3 Update 2 to 11.0, Japanese (HRCDRHCDIR1R); Visual COBOL 12.0, English (`ZI9nTLkvEcSySgtPj1DL6w`) | `NOCASE` on Windows, `CASE` on UNIX |
 | The Visual Studio books of 5.0 to 11.0 | `NOCASE` |
 
+No page of `CASE` or `NOCASE` was found in the books of Net Express 3.0 to 6.0, which are for Windows.
+
 - **What it does:** "CASE leaves the case of external symbols as is"; "NOCASE folds external symbols to upper case". The symbols are "such as Program-ID and names of called programs".
 - **Literals:** the content of a literal given for a name "is the name that is externalized to the operating environment in a case-sensitive manner" (HRLHLHCLANU005, `E~D65Ehw8WpU05otl_OlEg`). So with `CASE`, `CALL "s"` does not name the program `S`. `CANCEL` and the literal of `ENTRY` follow the same names (HRLHLHPDF804, HRLHLHPDF805).
 - **Contained programs** are found whatever the case of the letters, with either value (HRLHLHPDFX02): "such program-names will be handled in a case-insensitive manner".
@@ -3414,3 +3416,26 @@ Searched without an answer:
 - Examples: every page and program in `reference/micro-focus` with a Screen Section or `BLANK SCREEN`. None has one of these clauses at a group; `BLANK SCREEN` stands in an elementary entry of its own (uisckb of Object COBOL 4.1, system-reference-1-11 of COBOL for UNIX 5.0).
 - The web, in English, Japanese and Chinese: the same chapter on microfocus.com (lhpdf501, 505, 50a) and in Visual COBOL 3.0 and 4.0 (HRLHLHPDF501, 509); ACUCOBOL-GT 9.2.5, isCOBOL, Hitachi COBOL2002 (`BELL` at elementary entries only) and OpenVMS: none has one of these clauses at a group.
 - X/Open, from which the syntax comes (HRLHLHPDF501): of the COBOL specification C192 only the contents can be read freely (`009680799/toc.pdf` on pubs.opengroup.org).
+
+<a id="mf-assumed-run-rules"></a>
+
+## Micro Focus: the run-time rules which were called assumed
+
+Which pages settle the assigned names, statuses, pointers, byte order and `DISPLAY` of numbers? Of nine rules five are settled, and four in part.
+
+| Rule | Settled | Left |
+| --- | --- | --- |
+| `run.files.assigned-name` | 3.2.2 of `fhname` of Server Express 5.1 and 4.0 SP2 and Net Express 3.0 (`PIC X(255)`, a name before `OPEN`), HRCDRHCDIR1D | `UFI027`, `UFI032` |
+| `run.files.status` | lnq1742953084718, jsg1742952094026; HRLHLHASTA02, HRLHLHASTA03 and BKFHFHFSTAS008 of 8.0 | the `UFI` points of single cases |
+| `run.pointers` | xkg1742953046390, egh1742953021911; HRLHLHPDF60E, HRLHLHPDFC03, HRLHLHPDF90B of 8.0; GUID-71314EC2 of 11.0 | their bytes, by the machine |
+| `run.sort.return-after-end` | ael1742953054297: a second `RETURN` after `AT END` is not allowed | - |
+| `run.byte-order` | x86 and x86-64: `prenvi` of Object COBOL 4.1, wsr1742952511382 | which machine it is; `prenvi` of Server Express 2.0 has "the order defined by the chip", bhx1742953021833 the operating system |
+| `run.display-comp-5` | `S9(9)`: vlkfnvUf_D5mIsajCK~khA, kft1742952402734, `prh2cp`. `S9(4)`: `prh2cp` of Object COBOL 4.1 | other digits, no sign, decimals |
+| `run.display-numbers` | `USAGE DISPLAY`: HRLHLHPDF80D; the place of a sign in a digit in 12.0 alone, gwe1742953112886_2 (GUID-D16C5A95 of 11.0 lacks it) | that place before 12.0; `COMP`, `COMP-3`, `COMP-1`, `COMP-2` |
+| `run.program-names` | [the default of `CASE`](#mf-case-default) | the platform |
+| `run.files.rest-of-area` | lines: `fhcnfg` of Server Express 4.0 SP2; else undefined, sxw1742952255288 | - |
+
+- **`S9(4)` in `prh2cp`:** the program shows a C `int` as "+00007". The page has `int` as `s9(9) comp-5` for 32 bits and as `s9(4) comp-5` for 16 bits (12.2 of Object COBOL 4.1), so the output is that of 16 bits. Server Express 2.0 and 4.0 SP2 print the same output with the table for 32 bits alone, so they are no evidence of their own.
+- **Older books say the same** of statuses (`fhscod` of Object COBOL 4.1 and Server Express), of pointers, of `RETURN` and of the rest of a record area (`lrpdf6`, `lrpdfb` of Object COBOL 4.1, Net Express 3.0, Server Express 2.0 and 4.0 SP2). The levels before have few books; they take the rules of the nearest one.
+- **Beside it:** an answer of the vendor in Japanese (`SX03010`, Server Express 2.0.11) runs the sample `cursor` of DB2 and shows a department as "+00020"; the page does not show how the item is declared.
+- **Searched for other digits:** a script read each HTML page of `reference/micro-focus` for numbers with a sign and two or more zeros in front. Beside those pages it found only offsets of time zones and the return code of Animator, "+00000".
