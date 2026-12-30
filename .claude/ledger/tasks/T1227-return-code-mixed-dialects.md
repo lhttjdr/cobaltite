@@ -2,7 +2,7 @@
 id: T1227
 title: "run panics when a GC program calls an IBM one, or the reverse (RETURN-CODE length, interp lib.rs:1796)"
 short: "GC 程序调用 IBM 程序时 run 崩溃"
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 2.5
@@ -10,9 +10,9 @@ depends: []
 claims: []
 batch: 304
 branch: t1227-calls
-worktree: koopa-rs-t1257-java
+worktree: /home/demo/Workspaces/koopa-rs-t1227-calls
 progress: 25
-updated: 2026-12-30 20:00
+updated: 2026-12-30 20:12
 ---
 
 ## Brief
@@ -41,6 +41,7 @@ Not affected: programs of one dialect; GnuCOBOL and ISO 1985 with each other; a 
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:29 → 2026-12-30 20:00 feasibility-checker (round 2 of T1257, T1258, T1227 in one session)
+- 2026-12-30 20:12 → (open) runtime-engineer
 
 ## Log
 
@@ -50,3 +51,4 @@ Not affected: programs of one dialect; GnuCOBOL and ISO 1985 with each other; a 
 - 2026-12-30 19:30 PM: the yes to CALLS-1749 is taken back: no stop at the CALL; RETURN-CODE is unknown where the sides do not agree, and the stop is where it is looked at.
 - 2026-12-30 20:00: round 2: P14 to P18: CALLS-1749 no longer stops a program which runs; "Affected" above; the header with RETURNING is cut off as a second part (studies/T1227.md, section 10, about 4 h, decision on the status of the run). First part 2 h.
 - 2026-12-30 20:01 PM: second part is T1275; status at the end of the run: the called program's RETURN-CODE, with a warning, in all ways.
+- 2026-12-30 20:12 runtime-engineer: code started in koopa-rs-t1227-calls (88eeb9a61).

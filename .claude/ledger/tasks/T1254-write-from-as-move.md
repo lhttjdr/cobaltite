@@ -9,7 +9,7 @@ estimate_h: 5
 depends: [T0948]
 claims: []
 worktree: /home/demo/Workspaces/koopa-rs-t1254-from
-branch: t1254-from
+branch: t1226-justified
 batch: 304
 progress: 35
 updated: 2026-12-30 20:11
@@ -31,3 +31,9 @@ Found by reading in T0948; not tried. Same proof as into_moves.rs: FROM against 
 - 2026-12-30 18:52 → 2026-12-30 19:26 (34 min for all three) feasibility-checker, check of the study and design of T1226, T1254 and T1230 together
 - 2026-12-30 19:42 → 2026-12-30 20:11 feasibility-checker, design of T1254 after return 1 and of T1226 after the return of its code, together
 - 2026-12-30 20:12 PM: E3 confirmed: a literal after FROM is marked, refused with --strict only.
+
+## Binding for the code (design review, round 2, 2026-12-30: pass)
+
+- **`moves_of_into` calls `sends` before it declares** (java statements.rs, the loop over `moves`): the variable has to be declared before `sends`, as that writes to the receiver, which is the packed number. A row: READ INTO S9(5) COMP-5 of a record X(7) with 1234567, where the record has no field in Java (used by INTO alone), and of a short record.
+- `carry` in `write` is no danger: marks go with characters to characters only (`undefined::carries`), never to the packed number.
+- FILES-1341 has 14 pictures by 18 senders: the test names each pair, and its values come from the picture and the rule, not from the log of run.

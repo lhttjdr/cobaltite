@@ -44,3 +44,9 @@ FILES-326, 329, 332 pin it. A group move is an alphanumeric move (LR 6.5 p. 418;
 - RETURN INTO with IBM and with ISO:1985 is run once in the three ways (row 1272 is Micro Focus alone; the matrix gives the others by the same call).
 - FILES-1279 and 1276 in Java with the joined code of T0948: the study found Java of main wrong there (j1), and the new code is only read.
 - The guide shows the item before and after for both statements, INTO and WRITE FROM with NOIOCONV.
+
+## Binding for the code (design review after the return of the code, 2026-12-30: pass)
+
+- 1273 and 1274, the rule applied by hand: 1273: NOIOCONV makes a group move, no clause, so no `length_read`; the whole area, 4 of 4 characters, goes to `RightText`: `    1234`. Tried: left today with the directive, right without it. 1274: sender `Text`, record `RightText`: "  0123"; REWRITE is the MOVE: the same.
+- **The length alone was never run** (kept.toml also keeps the rest of the area): after `length_read` is made, first a short record in plain Micro Focus in the three ways, shown whole: the area has its spaces, INTO `      12`, and an item without JUSTIFIED as today.
+- "Affected" and the guide: NOIOCONV without the clause, a short record: `12      ` before, `    12  ` now (row 1330). The table names only the short record with the clause.
