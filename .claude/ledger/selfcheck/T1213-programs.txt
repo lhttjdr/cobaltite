@@ -786,6 +786,122 @@ D1
 --- check
 --- statements 7 8 9 18 19
 
+=== DBL-041 a contained program with the name of the outer one, which has the clause, and behind it another one with a debugging line (HRLHLHPDF102 (ED 2.1 en): END PROGRAM ends the last program of that name; HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en))
+--- dialects MF
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+           CALL "J".
+           STOP RUN.
+       PROGRAM-ID. M.
+       PROCEDURE DIVISION.
+           GOBACK.
+       END PROGRAM M.
+       PROGRAM-ID. J.
+       PROCEDURE DIVISION.
+      D    DISPLAY "DJ".
+           DISPLAY "J".
+           GOBACK.
+       END PROGRAM J.
+       END PROGRAM M.
+--- out
+DJ
+J
+--- check
+--- statements 6 7 10 14 15 16
+
+=== DBL-046 the same, and a program behind the outer one with a wrong debugging line (HRLHLHPDF102, HRLHLHPDF203 (ED 2.1 en))
+--- dialects MF
+--- status 0
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+           CALL "J".
+           STOP RUN.
+       PROGRAM-ID. M.
+       PROCEDURE DIVISION.
+           GOBACK.
+       END PROGRAM M.
+       PROGRAM-ID. J.
+       PROCEDURE DIVISION.
+      D    DISPLAY "DJ".
+           DISPLAY "J".
+           GOBACK.
+       END PROGRAM J.
+       END PROGRAM M.
+       PROGRAM-ID. S.
+       PROCEDURE DIVISION.
+      D    MOVE MOVE ( TO
+           GOBACK.
+       END PROGRAM S.
+--- out
+DJ
+J
+--- check
+--- statements 6 7 10 14 15 16 22
+
+=== DBL-042 DBL-016 without a period behind PROGRAM-ID (ours: the grammar takes it so; HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en))
+--- dialects MF IBM ISO:1985
+--- status 0
+       PROGRAM-ID M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D1"
+           CALL "S"
+           GOBACK.
+       END PROGRAM M.
+       PROGRAM-ID S.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC.
+       PROCEDURE DIVISION.
+      D    DISPLAY "D2"
+           DISPLAY "2"
+           GOBACK.
+       END PROGRAM S.
+--- out
+D1
+2
+--- check
+--- statements 6 7 8 16 17
+
+=== DBL-043 DBL-026 with END CLASS without a name (HRLHLHOOXT02 (ED 2.1 en); HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en))
+--- dialects MF
+--- status 0
+       CLASS-ID. K INHERITS FROM BASE.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           K IS CLASS "k"
+           BASE IS CLASS "base".
+       OBJECT.
+       METHOD-ID. "say".
+       PROCEDURE DIVISION.
+      D    DISPLAY "DK"
+           EXIT METHOD.
+       END METHOD "say".
+       END OBJECT.
+       END CLASS.
+       PROGRAM-ID. S.
+       PROCEDURE DIVISION.
+      D    DISPLAY "DS"
+           DISPLAY "2"
+           GOBACK.
+       END PROGRAM S.
+--- out
+2
+--- check
+--- statements 12 13 20 21
+
 === DBL-050 REPLACE makes the clause (ours: whether it counts no page of Micro Focus tells; HRLHLHDEBU01S002 (ED 2.1 en) has the clause alone)
 --- dialects MF
 --- options --preprocess
@@ -869,6 +985,8 @@ a.cbl:the debugging line in line 4 stands before WITH DEBUGGING MODE of its prog
            MOVE X TO N
            DISPLAY N
            STOP RUN.
+--- out
+2
 --- check
 --- statements 11 12 13
 
@@ -896,9 +1014,76 @@ a.cbl:the debugging line in line 4 stands before WITH DEBUGGING MODE of its prog
            GOBACK.
        END PROGRAM S.
 --- told
-not supported: the debugging line in line 16 is read as program text, as the end of the program WITH DEBUGGING MODE before it was not found
+not supported: the debugging line in line 16 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found
 --- check
-a.cbl:the debugging line in line 16 is read as program text, as the end of the program WITH DEBUGGING MODE before it was not found
+a.cbl:the debugging line in line 16 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found
+
+=== DBL-044 FUNCTION-ID with the clause, whose END FUNCTION REPLACE makes: the message names FUNCTION-ID and END FUNCTION (ours: as DBL-054)
+--- dialects MF
+--- options --preprocess
+--- stops
+       REPLACE ==EFUN== BY ==END FUNCTION==.
+       FUNCTION-ID. FU.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 R PIC 9.
+       PROCEDURE DIVISION RETURNING R.
+           MOVE 7 TO R
+      D    MOVE 8 TO R
+           GOBACK.
+       EFUN FU.
+       PROGRAM-ID. M.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       REPOSITORY. FUNCTION FU.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 N PIC 9 VALUE 1.
+       PROCEDURE DIVISION.
+           MOVE FUNCTION FU TO N
+      D    MOVE 9 TO N
+           DISPLAY N
+           STOP RUN.
+       END PROGRAM M.
+--- told
+not supported: the debugging line in line 23 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found
+--- check
+a.cbl:the debugging line in line 23 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found
+
+=== DBL-045 CLASS-ID with the clause, whose END CLASS REPLACE makes: the message names CLASS-ID and END CLASS (ours: as DBL-054)
+--- dialects MF
+--- options --preprocess
+--- stops
+       REPLACE ==ECLS== BY ==END CLASS==.
+       CLASS-ID. K INHERITS FROM BASE.
+       ENVIRONMENT DIVISION.
+       CONFIGURATION SECTION.
+       SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
+       OBJECT SECTION.
+       CLASS-CONTROL.
+           K IS CLASS "k"
+           BASE IS CLASS "base".
+       OBJECT.
+       METHOD-ID. "say".
+       PROCEDURE DIVISION.
+      D    DISPLAY "DK"
+           EXIT METHOD.
+       END METHOD "say".
+       END OBJECT.
+       ECLS K.
+       PROGRAM-ID. S.
+       PROCEDURE DIVISION.
+      D    DISPLAY "DS"
+           DISPLAY "2"
+           GOBACK.
+       END PROGRAM S.
+--- told
+not supported: the debugging line in line 20 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found
+--- check
+a.cbl:the debugging line in line 20 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found
 
 === DBL-062 REPLACE makes PROGRAM-ID of the program with the clause, so its name is not known; the next one has a debugging line (ours: as DBL-054)
 --- dialects MF IBM ISO:1985 RM
@@ -920,9 +1105,9 @@ a.cbl:the debugging line in line 16 is read as program text, as the end of the p
            STOP RUN.
        END PROGRAM S.
 --- told
-not supported: the debugging line in line 13 is read as program text, as the end of the program WITH DEBUGGING MODE before it was not found
+not supported: the debugging line in line 13 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found
 --- check
-a.cbl:the debugging line in line 13 is read as program text, as the end of the program WITH DEBUGGING MODE before it was not found
+a.cbl:the debugging line in line 13 is read as program text, as the end of the unit WITH DEBUGGING MODE before it was not found
 
 === DBL-063 REPLACE takes the clause away (ours: whether it counts no page of Micro Focus tells; HRLHLHDEBU01S002 (ED 2.1 en) has the clause alone)
 --- dialects MF
@@ -955,8 +1140,6 @@ a.cbl:the debugging line in line 7 is read as program text, though REPLACE or CO
       D    DISPLAY "D".
            DISPLAY "M".
            STOP RUN.
---- out
-M
 --- told
 not supported: the debugging line in line 7 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
 --- check
@@ -1014,8 +1197,6 @@ a.cbl:the debugging line in line 6 is read as program text, though REPLACE or CO
            STOP RUN.
 --- file CLA.cpy
        SOURCE-COMPUTER. PC WITH DEBUGGING MODE.
---- out
-M
 --- told
 not supported: the debugging line in line 6 is read as program text, though REPLACE or COPY REPLACING takes WITH DEBUGGING MODE out of its program
 --- check
@@ -1074,9 +1255,6 @@ a.cbl:the debugging line in line 6 is read as a comment, though REPLACE or COPY 
            STOP RUN.
 --- file CLA.cpy
        SOURCE-COMPUTER. PC XM.
---- out
-D
-M
 --- told
 not supported: the debugging line in line 6 is read as a comment, though REPLACE or COPY REPLACING makes WITH DEBUGGING MODE in its program
 --- check

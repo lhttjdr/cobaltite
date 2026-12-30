@@ -2,7 +2,7 @@
 id: T1221
 title: "coverage jacoco tells branches, paragraphs and copies wrongly"
 short: "JaCoCo 覆盖率：已执行的分支、段落被报成未执行"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -11,10 +11,10 @@ claims: []
 branch: t1221-jacoco
 worktree: /home/demo/Workspaces/koopa-rs-t1221-jacoco
 commits: [35cfc9c2f, eb0bfff9a, 8731ca708, 3d0679e5f, 1007b862a, f1d39771e]
-actual_min: 60
-progress: 30
+actual_min: 84
+progress: 55
 batch: 303
-updated: 2026-12-30 16:28
+updated: 2026-12-30 16:53
 ---
 
 ## Brief
@@ -32,7 +32,7 @@ Split off T1189 (review 1, points 1 to 4). (1) A PERFORM not covered although it
 
 - 2026-12-30 16:11 → 16:28 T1189 author (design 4; 17 min)
 
-- 2026-12-30 16:29 → (open) T1189 author (design 5, code of the record)
+- 2026-12-30 16:29 → 16:53 T1189 author (design 5, code of the record; 24 min)
 
 ## Log
 - 2026-12-30 14:44 design 35cfc9c2f: design/coverage.md, COV-030 to 065; matrix (1064 lines) and proof whole. gate.py takes the design only after the study (submitted 14:27) has passed.
@@ -42,3 +42,5 @@ Split off T1189 (review 1, points 1 to 4). (1) A PERFORM not covered although it
 - 2026-12-30 15:07 design round 2: 8731ca708. The runtime records the lines (tried with a throwaway copy of Cobol.java: patch.py, trial.sh, trial.log). T1248 and T1249: studies/T1221.md. New estimate for this slice: 3 hours.
 - 2026-12-30 16:07 design round 3: 3d0679e5f, by the rules of the PM. Model of the rules for statements: 0 wrong of 1867 on a sample of tests/compile.
 - 2026-12-30 16:28 design round 4: 1007b862a. Rows from COV-066 up are COV-100 up. Model: 0 wrong of 18422 zeros and 2917 ones on generated programs.
+- 2026-12-30 16:53 design round 5: f1d39771e submitted. Code begun, not committed (patch: selfcheck/T1221-logs/code-begun.patch): the record in the Java runtime (`Cobol.Left`), its reader, the states of lines and statements (`jacoco_lines.rs`), tests. `cargo check` of cobaltite-java and cobaltite-cli green but for one warning: `places` is not used yet. No test has run; the record itself was tried by hand with javac and JaCoCo for whole, other-main, running, cut, full, dumped, excludes, two runs, no agent, no property, a file which is no record.
+- Left: edges, paragraphs, sections (after the pass of the design), `--record` and the messages, `coverage_java.rs` on the new states, the guide, the sweep COV-132, a line in tests-for.tsv. For the pool: selfcheck/T1221-logs/tomorrow.sh.

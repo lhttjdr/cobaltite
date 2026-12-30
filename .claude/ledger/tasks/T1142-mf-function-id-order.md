@@ -2,7 +2,7 @@
 id: T1142
 title: MF user functions, slice 2: order of evaluation and points looked at in the run
 short: MF 自定义函数：求值顺序
-state: running
+state: blocked
 priority: high
 size: S
 estimate_h: 2
@@ -28,12 +28,14 @@ Slice 2 (41 rows) of design/mf-user-functions.md, whose design passes with T0966
 - 2026-12-30 14:38 runtime-engineer: code begins; base batch301 98724459f merged into t1142-functions.
 - 2026-12-30 15:12 runtime-engineer: pool run of T1142 with controls behind MUT (selfcheck/T1142-logs/controls-1230.log): user_function_cases 30/31 (the one red: EXTINDEX is no directive at the current level; the program now runs at level 12), shs-068 and 069 ok; controls 1 to 22: 3, 11, 16 stayed green. 3: the question was superfluous and went out; 11 and 16: a program and a unit case added.
 - 2026-12-30 16:10 runtime-engineer: since then not built with tests. All is staged and NOT committed in ../koopa-rs-t1142-functions (branch at the merge of batch301, 049761606). Proof selfcheck/T1142-code.tsv.
+- 2026-12-30 16:52 runtime-engineer: local-run.sh green on both worktrees: check without warnings (T1142: ir, semantics, runtime, native, interp, llvm; T1143: semantics, llvm, the three test files of cobaltite-cli), docs 11/11 each. Waits for a pool machine; nothing committed.
 
 ## Time
 
 - 2026-12-30 13:16 → 13:59 internal-designer (43 min, T1143 included)
 - 2026-12-30 14:11 → 14:30 internal-designer (both tasks together)
-- 2026-12-30 14:38 → (open) runtime-engineer (code)
+- 2026-12-30 14:38 → 15:22 runtime-engineer (code; usage limit until 15:58)
+- 2026-12-30 15:58 → 16:52 runtime-engineer (T1143 included)
 
 ## Result
 

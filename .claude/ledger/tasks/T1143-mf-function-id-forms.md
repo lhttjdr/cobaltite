@@ -2,7 +2,7 @@
 id: T1143
 title: MF user functions, slice 3: remaining forms
 short: MF 自定义函数：其余写法
-state: running
+state: blocked
 priority: high
 size: M
 estimate_h: 6
@@ -25,11 +25,13 @@ Slice 3 (76 rows) of design/mf-user-functions.md, whose design passes with T0966
 - 2026-12-30 13:59 internal-designer: design handed in, 375c9fda9 in t1142-functions: slices 1c and 1d, 33 rows (MUF-068, 134, 139, 237, 238, 370 to 397) and the cases NUM-720 to 722. docs tests 11/11. Found: ADD and SUBTRACT CORRESPONDING leave out BINARY-LONG and PIC X COMP-X items without a word, in run, compiled and Java, all dialects; INITIALIZE clears the marks of FILLER in compiled programs only; the remedy (X + 0) is told for PIC X arguments, where it is refused. All three are in the design. Affected: IF F (X) = N1 with a PIC X result and a DBCS item stops; CORRESPONDING gives the right sum.
 - 2026-12-30 14:30 internal-designer: design after review 1 handed in, 95809af6a: missing dimension = every reader of "is it a group"; DBSPACE"MIXED" goes on; group result to a CALL; uses and graph of CORRESPONDING. Rows 370 to 400, NUM-720 to 723.
 - 2026-12-30 16:10 runtime-engineer: slices 1c and 1d written with tests, rows, guide (en, zh, ja) and design words, in ../koopa-rs-t1143-forms, NOT committed and not run; RM/COBOL got a row of its own, NUM-724. Command and state: "Notes for others" of T1142. Proof selfcheck/T1143-code.tsv, whole; its lines "to be run" wait for the pool.
+- 2026-12-30 16:52 runtime-engineer: local-run.sh green on both worktrees: check without warnings (T1142: ir, semantics, runtime, native, interp, llvm; T1143: semantics, llvm, the three test files of cobaltite-cli), docs 11/11 each. Waits for a pool machine; nothing committed.
 
 ## Time
 
 - 2026-12-30 13:16 → 13:59 internal-designer (in the time of T1142)
 - 2026-12-30 14:11 → 14:30 internal-designer (both tasks together)
+- 2026-12-30 15:00 → 16:52 runtime-engineer (in the time of T1142)
 
 ## Result
 
