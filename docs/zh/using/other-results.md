@@ -51,7 +51,7 @@
 | Micro Focus：[一个程序中是 `EXTERNAL AS "rec"`，另一个中是 `AS "REC"`](calls.md#external-as-中的大小写)，或 `01 REC EXTERNAL.` 和 `AS "rec"` | 一个记录 | 两个记录，各有自己的内容；没有任何提示 | 在所有程序中用相同的大小写写该文字 |
 | Micro Focus 3.0（`MF:VC-3.0`）使用 IBM 大型机的 `DIALECT`：[`DISPLAY` 带 `S` 而没有 `SEPARATE` 的 `USAGE DISPLAY` 数字](numbers.md#30-版与大型机方言) | -12 显示为 `012-` | `01K`，即存储的字符；使用 `CHARSET"ASCII"` 时为 `01r` | 写 `SIGN TRAILING SEPARATE`，或显示编辑项 |
 | `java`，IBM 和 Micro Focus 的方言：依赖于[仅为假定的规则](rule-files.md#仅为假定的规则)的程序 | 没有消息 | 翻译时在错误输出上有一行；Java 代码和退出状态不变 | 请检查退出状态，而不是错误输出 |
-| Micro Focus 使用 `TRUNC"ACU"`（也包括由 `DIALECT"ACU"` 设定的）：`MOVE` 到给出字节数的 `COMP-5` 项，如 `PIC 9(4) COMP-5 (4)`，或通过 `COMP-5` 项的级别 66 | 数没有被截断：保持 123456789 | 截断为 PICTURE 的位数，即 6789，与 `COMP-5` 相同；`java` 拒绝它 | 按数的位数描述该项 |
+| Micro Focus 使用 `TRUNC"ACU"`（也包括由 `DIALECT"ACU"` 设定的）：`MOVE` 到给出字节数的 `COMP-5` 项，如 `PIC 9(4) COMP-5 (4)`，或通过 `COMP-5` 项的级别 66 | 数没有按 PICTURE 截断：对 123456789，`COMP-5 (4)` 的 4 个字节保留了全部，通过级别 66 的 `PIC 9(4) COMP-5` 的 2 个字节得到 52501 | 截断为 PICTURE 的位数，即 6789，与 `COMP-5` 相同；`java` 拒绝它 | 按数的位数描述该项 |
 | Micro Focus：`$SET DOSVS` 之后的 `$IF OSVS SET`（HRCDRHCDIR4Y） | 不成立 | 成立，因为 `DOSVS` 设定 `OSVS` | 需要区分两者时，先用 `$IF DOSVS SET` 判断 |
 
 ## 中间结果超过 30 位

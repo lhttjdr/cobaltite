@@ -565,7 +565,7 @@ BYTE 012
 
 - `COMP-3` の符号が前に付くことを述べるページはありません。Micro Focus の三つのコンパイラの実行結果がそうなっています（[証拠](../../evidence/micro-focus.md#mf-display-signs)）。そのため `run`、`compile`、`java` は、仮定にすぎない規則の中に `run.display-numbers` を挙げます。確かな形が必要なら、数を編集項目に転記してください。
 - `S` のある `COMP-X` は、ページが許していないので拒否します（HRLHLHCLANU943）。`S` を取るか、`COMP-5` と書いてください。
-- IBM メインフレームの方言では、4.0 から符号が違います：[`DISPSIGN`](directives.md#メインフレーム方言)。
+- IBM メインフレームの方言では符号が違います。3.0 では[下のとおり](#30-とメインフレームの方言)、4.0 からは [`DISPSIGN`](directives.md#メインフレーム方言) によります。
 
 ### メインフレームの指令と COMP-3
 

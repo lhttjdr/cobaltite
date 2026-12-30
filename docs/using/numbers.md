@@ -563,7 +563,7 @@ BYTE 012
 
 - That the sign of `COMP-3` is in front no page tells; printed runs of three compilers of Micro Focus have it so ([evidence](../evidence/micro-focus.md#mf-display-signs)). So `run`, `compile` and `java` name `run.display-numbers` among the rules which are only assumed. For a form which is sure, move the number to an edited item.
 - `COMP-X` with `S` is refused, as the page does not allow it (HRLHLHCLANU943): leave out the `S`, or write `COMP-5`.
-- A dialect of the IBM mainframe has other signs from 4.0 on: [`DISPSIGN`](directives.md#dialects-of-the-mainframe).
+- A dialect of the IBM mainframe has other signs: at 3.0 [as below](#release-30-with-a-dialect-of-the-mainframe), from 4.0 on by [`DISPSIGN`](directives.md#dialects-of-the-mainframe).
 
 ### COMP-3 with directives of the mainframe
 

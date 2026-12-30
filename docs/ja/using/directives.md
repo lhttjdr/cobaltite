@@ -586,10 +586,10 @@ AMOUNT -00120
 ```
 
 - **11.0 以降の `DISPSIGN"ROCKET"`** は、メインフレームの方言がないときと同じく、[項目の記述による符号](numbers.md#display-signs)を表示します。`PIC S9(5)` は `00120-`、`SIGN LEADING` や `COMP-3` では `-00120` です。
-- **`DISPSIGN` 自体が拒否される場合が 3 つあります。** 4.0 より前にはこの指令がありません。削除してください。そのとき `DISPLAY` は、2.3 Update 2 までは符号を独立して表示し、3.0 では[格納されているまま](numbers.md#30-とメインフレームの方言)表示します。符号付きの `COMP-3` は、これらのどの版でも拒否されます（[`UDT078`](numbers.md#メインフレームの指令と-comp-3)）。4.0 以降は値が必要です。`"COMPAT"` か `"SEP"` を書いてください。`"ROCKET"` は 11.0 より前では拒否されます。
+- **`DISPSIGN` 自体が拒否される場合が 3 つあります。** 4.0 より前にはこの指令がありません。削除してください。そのとき `DISPLAY` は符号を独立して表示します。3.0 だけは、`USAGE DISPLAY` の数を[格納されているまま](numbers.md#30-とメインフレームの方言)表示します。符号付きの `COMP-3` は、これらのどの版でも拒否されます（[`UDT078`](numbers.md#メインフレームの指令と-comp-3)）。4.0 以降は値が必要です。`"COMPAT"` か `"SEP"` を書いてください。`"ROCKET"` は 11.0 より前では拒否されます。
 - **データは EBCDIC です。** プログラムが書くファイルも同じです。ASCII のデータにするには `DIALECT` の後に `CHARSET"ASCII"` を書きます。その場合、符号付きの数（`COMP`、`COMP-3`、`COMP-5` も含む）の `DISPLAY` には `SIGN"EBCDIC"`、`DISPSIGN"SEP"`、11.0 以降なら `DISPSIGN"ROCKET"` のどれかも必要で、なければ拒否されます（`UDI076`）。4.0 より前ではどれも要りません。符号付きの `COMP-3` は[そこでは拒否されます](numbers.md#メインフレームの指令と-comp-3)。
 - **2.1 から 2.2 Update 1 では、** `COBOL370` から `COBOL372`、`VSC23`、`VSC24` が設定する `STICKY-LINKAGE` に必要な値がありません。パラメーターのあるプログラムは、`DIALECT` の後に `STICKY-LINKAGE"1"` か `"2"` を書くまで拒否されます。両者の違いは、呼び出し側が省いたパラメーターの扱いです。
-- **`cobaltite java`** は、これらの方言が設定する内容のすべてには対応していません。`DIALECT` の後に `CHARSET"ASCII" NOMAPNAME TRUNC` を書けば変換しますが、プログラムの動作が変わります。データは ASCII、`COMP` は PICTURE で切り捨てになります。`DECLARATIVES`、`ENTRY`、パラメーター付きの節があるプログラムには `PERFORM-TYPE"MF"` も必要で、`PERFORM` の終わり方は `DIALECT"MF"` と同じになります。`"ENTCOBOL"` と `"OS390"` では `ARITHMETIC"VSC2"` も書いてください。数値と中間結果の限度は 31 桁ではなく 18 桁になります。符号付きの数の `DISPLAY` は、符号が `SEPARATE` の場合を除いて拒否します。`SIGN"EBCDIC"` も `DISPSIGN"SEP"` も変換しないためです。11.0 以降は `DISPSIGN"ROCKET"` を書くか、`PIC -(5)9` のような項目に `MOVE` し、その項目を表示してください。固定形式の `$SET` の行は 72 桁目で終わるので、2 行に分けます。
+- **`cobaltite java`** は、これらの方言が設定する内容のすべてには対応していません。`DIALECT` の後に `CHARSET"ASCII" NOMAPNAME TRUNC` を書けば変換しますが、プログラムの動作が変わります。データは ASCII、`COMP` は PICTURE で切り捨てになります。`DECLARATIVES`、`ENTRY`、パラメーター付きの節があるプログラムには `PERFORM-TYPE"MF"` も必要で、`PERFORM` の終わり方は `DIALECT"MF"` と同じになります。`"ENTCOBOL"` と `"OS390"` では `ARITHMETIC"VSC2"` も書いてください。数値と中間結果の限度は 31 桁ではなく 18 桁になります。4.0 以降では、符号付きの数の `DISPLAY` を、符号が `SEPARATE` の場合を除いて拒否します。`SIGN"EBCDIC"` も `DISPSIGN"SEP"` も変換しないためです。11.0 以降は `DISPSIGN"ROCKET"` を書くか、`PIC -(5)9` のような項目に `MOVE` し、その項目を表示してください。固定形式の `$SET` の行は 72 桁目で終わるので、2 行に分けます。
 
 ```
       $SET DIALECT"ENTCOBOL" CHARSET"ASCII" NOMAPNAME

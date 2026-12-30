@@ -565,7 +565,7 @@ BYTE 012
 
 - 没有页面说明 `COMP-3` 的符号在前面；Micro Focus 的三个编译器打印出的运行结果都是这样（[证据](../../evidence/micro-focus.md#mf-display-signs)）。因此 `run`、`compile` 和 `java` 会把 `run.display-numbers` 列在仅为假定的规则中。需要确定的形式时，请把数传送到编辑项。
 - 带 `S` 的 `COMP-X` 被拒绝，因为页面不允许（HRLHLHCLANU943）：请去掉 `S`，或写 `COMP-5`。
-- 从 4.0 起，IBM 大型机方言的符号不同：见 [`DISPSIGN`](directives.md#大型机方言)。
+- IBM 大型机方言的符号不同：在 3.0 [如下文所述](#30-版与大型机方言)，从 4.0 起由 [`DISPSIGN`](directives.md#大型机方言) 决定。
 
 ### 使用大型机指令时的 COMP-3
 
