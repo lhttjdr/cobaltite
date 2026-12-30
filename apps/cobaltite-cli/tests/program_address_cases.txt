@@ -2905,6 +2905,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=?
 === PGA-139 The same with "MFU_ASSERT_FAIL" (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 --- warned SET ... TO ENTRY "MFU_ASSERT_FAIL", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
@@ -2922,6 +2924,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "MFU_ASSERT_FAIL", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=?
 === PGA-140 The same with "CBLTDLI" (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 --- warned SET ... TO ENTRY "CBLTDLI", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
@@ -2939,6 +2943,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "CBLTDLI", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=?
 === PGA-141 The same with "SQLADR" (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 --- warned SET ... TO ENTRY "SQLADR", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
@@ -2956,6 +2962,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "SQLADR", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=?
 === PGA-142 The same with "CBLDCRPC" (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 --- warned SET ... TO ENTRY "CBLDCRPC", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
@@ -2973,6 +2981,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "CBLDCRPC", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=?
 === PGA-143 SET P TO ENTRY N, with "MQCONN" in N PIC X(20), then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2990,6 +3000,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=? data:M/N=20
 === PGA-144 SET P TO ENTRY N, with "MFU_ASSERT_FAIL" in N PIC X(20), then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3007,6 +3019,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "MFU_ASSERT_FAIL", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=? data:M/N=20
 === PGA-145 SET P TO ENTRY N, with "CBLTDLI" in N PIC X(20), then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3024,6 +3038,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "CBLTDLI", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=? data:M/N=20
 === PGA-146 SET P TO ENTRY N, with "SQLADR" in N PIC X(20), then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3041,6 +3057,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "SQLADR", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=? data:M/N=20
 === PGA-147 SET P TO ENTRY N, with "cbldcrpc" in N PIC X(20), then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3058,6 +3076,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "cbldcrpc", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=? data:M/N=20
 === PGA-148 The pointer is never called: two pointers with the address of "MQCONN", compared with NULL and with each other, moved and set to NULL (HRLHLHPDFC03, HRLHLHPDF60E (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 --- warned SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
@@ -3079,6 +3099,8 @@ END PROGRAM M.
 a
 b
 c
+--- items
+program:M data:M/P=? data:M/Q=?
 === PGA-149 A given program MQCONN: SET P TO ENTRY "MQCONN" CALL P, and with the name in N (HRLHLHPDFC03 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3101,6 +3123,8 @@ END PROGRAM MQCONN.
 --- out
 own
 own
+--- items
+program:M data:M/P=? data:M/N=20 program:MQCONN
 === PGA-150 ENTRY "MQCONN" in S, which was called: SET P TO ENTRY "MQCONN" CALL P (HRLHLHPDFC03 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3124,6 +3148,8 @@ END PROGRAM S.
 --- out
 S
 entry
+--- items
+program:M data:M/P=? program:S
 === PGA-151 Small letters: SET P TO ENTRY "mqconn" CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 --- warned SET ... TO ENTRY "mqconn", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
@@ -3141,6 +3167,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "mqconn", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=?
 === PGA-152 The same with CASE (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 --- warned SET ... TO ENTRY "mqconn", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
@@ -3159,6 +3187,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "mqconn", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=?
 === PGA-153 SET P TO ENTRY Z"MQCONN  ", a literal with spaces and X"00" behind the name (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 --- warned SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
@@ -3176,6 +3206,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=?
 === PGA-154 SET P TO ENTRY R, a constant of level 78 with "MQCONN" (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 --- warned SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
@@ -3194,6 +3226,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=?
 === PGA-155 CALL P ON EXCEPTION DISPLAY "none" with the address for "MQCONN" (HRLHLHPDFC03 (ED 2.1 en), as CALLS-382)
 --- status 3 run yes compiled yes java yes check yes graph yes
 --- warned SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
@@ -3211,6 +3245,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=?
 === PGA-156 The pointer goes to S as LP and is called there (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 --- warned SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
@@ -3237,6 +3273,8 @@ END PROGRAM S.
 a
 --- told
 LP is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=? program:S data:S/LP=?
 === PGA-157 A name which is no routine and no program: SET P TO ENTRY "NOWHERE" CALL P (HRLHLHPDFC03 (ED 2.1 en), as CALLS-193)
 --- status 3 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3253,6 +3291,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but there was no program "NOWHERE" when SET gave it the address (HRLHLHPDFC03)
+--- items
+program:M data:M/P=?
 === PGA-158 CASE, PROGRAM-ID mqconn without quotation marks: SET P TO ENTRY "mqconn" (ours: the pages stand against each other: HRCDRHCDIR1R (ED 2.1 ja) against HRLHLHCLANU005 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check n/a graph n/a
 $SET CASE
@@ -3293,6 +3333,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=? data:M/N=20
 === PGA-164 A routine of the MQI which is refused for a CALL of its name too: SET P TO ENTRY "MQSUB", then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 --- warned SET ... TO ENTRY "MQSUB", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
@@ -3310,6 +3352,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "MQSUB", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=?
 === PGA-165 A routine of OpenTP1 which is refused for a CALL of its name too: SET P TO ENTRY "CBLDCADT", then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 --- warned SET ... TO ENTRY "CBLDCADT", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
@@ -3327,6 +3371,8 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "CBLDCADT", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=?
 === PGA-166 A routine for unit tests which is refused for a CALL of its name too: SET P TO ENTRY "MFU_GET_FILE", then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there)
 --- status 3 run yes compiled yes java yes check yes graph yes
 --- warned SET ... TO ENTRY "MFU_GET_FILE", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
@@ -3344,3 +3390,170 @@ END PROGRAM M.
 a
 --- told
 P is called, but it has the address that SET ... TO ENTRY gave for "MFU_GET_FILE", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=?
+=== PGA-171 A pointer which redefines PIC X(8), with SET P TO NULL in place of VALUE NULL: it calls S, then has the address for "SQLADR" and is called (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there; HRLHLHPDF40R (ED 2.1 en))
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "SQLADR", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 B PIC X(8).
+01 P REDEFINES B PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+    SET P TO NULL
+    IF P = NULL DISPLAY "null" END-IF
+    SET P TO ENTRY "S"
+    CALL P
+    SET P TO ENTRY "SQLADR"
+    IF P NOT = NULL DISPLAY "address" END-IF
+    CALL P
+    DISPLAY "never"
+    STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+    DISPLAY "S"
+    GOBACK.
+END PROGRAM S.
+--- out
+null
+S
+address
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "SQLADR", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/B=8 data:M/P=? program:S
+=== PGA-172 SET P TO ENTRY :N: in a copybook, copied with REPLACING by "MQCONN" and by "S", then CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there; HRLHLHCOMP02 (ED 2.1 en))
+--- options --preprocess -I ..
+--- status 0 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+    DISPLAY "a"
+    COPY SETP REPLACING ==:N:== BY =="MQCONN"==.
+    COPY SETP REPLACING ==:N:== BY =="S"==.
+    CALL P
+    STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. S.
+PROCEDURE DIVISION.
+    DISPLAY "S"
+    GOBACK.
+END PROGRAM S.
+--- file SETP.cpy
+    SET P TO ENTRY :N:
+--- out
+a
+S
+--- items
+program:M data:M/P=? program:S
+=== PGA-173 CASE, a given program "mqconn": SET P TO ENTRY "MQCONN" CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there; HRCDRHCDIR1R (ED 2.1 ja))
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+$SET CASE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+    SET P TO ENTRY "MQCONN"
+    DISPLAY "a"
+    CALL P
+    STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "mqconn".
+PROCEDURE DIVISION.
+    DISPLAY "own"
+    GOBACK.
+END PROGRAM "mqconn".
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=? program:MQCONN
+=== PGA-174 CASE, a given program "mqconn": SET P TO ENTRY "mqconn" CALL P (HRCDRHCDIR1R (ED 2.1 ja); HRLHLHPDFC03 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+$SET CASE
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+    SET P TO ENTRY "mqconn"
+    DISPLAY "a"
+    CALL P
+    STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "mqconn".
+PROCEDURE DIVISION.
+    DISPLAY "own"
+    GOBACK.
+END PROGRAM "mqconn".
+--- out
+a
+own
+--- items
+program:M data:M/P=? program:MQCONN
+=== PGA-175 FOLD-CALL-NAME"LOWER" without CASE, a given program "mqconn": SET P TO ENTRY "MQCONN" (HRCDRHCDIR3F (ED 2.1 ja); HRCDRHCDIR1R (ED 2.1 ja))
+--- status stops run yes compiled yes java yes check n/a graph n/a
+$SET FOLD-CALL-NAME"LOWER"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+    SET P TO ENTRY "MQCONN"
+    DISPLAY "a"
+    CALL P
+    STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "mqconn".
+PROCEDURE DIVISION.
+    DISPLAY "own"
+    GOBACK.
+END PROGRAM "mqconn".
+--- out
+--- told
+the directive does not affect the name in this statement (HRCDRHCDIR3F)
+=== PGA-176 FOLD-CALL-NAME"LOWER" without CASE, and no program of that name: SET P TO ENTRY "MQCONN" CALL P (ours: what we do not have is told and never guessed; the SET goes on, as HRLHLHPDFC03 (ED 2.1 en) has it for a name which is not there; HRCDRHCDIR3F (ED 2.1 ja))
+--- status 3 run yes compiled yes java yes check yes graph yes
+--- warned SET ... TO ENTRY "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite. A CALL of this address ends the run
+$SET FOLD-CALL-NAME"LOWER"
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 P PROCEDURE-POINTER.
+PROCEDURE DIVISION.
+    SET P TO ENTRY "MQCONN"
+    DISPLAY "a"
+    CALL P
+    STOP RUN.
+END PROGRAM M.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. "other".
+PROCEDURE DIVISION.
+    DISPLAY "own"
+    GOBACK.
+END PROGRAM "other".
+--- out
+a
+--- told
+P is called, but it has the address that SET ... TO ENTRY gave for "MQCONN", a routine of the run-time system, which no pointer can call in Cobaltite
+--- items
+program:M data:M/P=? program:OTHER
