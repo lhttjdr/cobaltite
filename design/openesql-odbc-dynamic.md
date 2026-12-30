@@ -27,7 +27,8 @@ No page says what a `CALL` without braces gives, so it is refused.
 | `crates/cobaltite-description/src/sql/odbc.rs`, `dynamic_call` | Tells whether a text is a call, and gives what is between the braces, which `call_of` takes apart as that of a static `CALL` |
 | `Odbc::prepare_call` | Keeps the name at its connection, for USQ065 and USQ131. Nothing goes to the driver |
 | `to_odbc.rs`, `dynamic_call_allowed` | What is refused at `PREPARE` and `EXECUTE IMMEDIATE` |
-| `to_odbc.rs`, `called_procedure`, `receiving`, `closed_call` | One way for static and dynamic calls. They take the place of the host variable of each parameter: by its name for a static call, by its position in `USING` for a dynamic one |
+| `to_odbc.rs`, `called_procedure`, `receiving`, `closed_call` | One way for static and dynamic calls. They take the place of the host variable of each parameter: by the order of its appearances in the text for a static statement (`places_of`), by its position in `USING` for a dynamic call. `Answer::back` gives the values back by these places, not by names, as one item can stand for two parameters with an indicator each |
+| `Odbc::call_discarding` | A call of `EXECUTE IMMEDIATE`: no parameter needs a host variable, and only the row of a function which returns a set (`pg_proc.proretset`) is a result set |
 | `sql.rs`, `Session::called_cursors` | The host variables of `OPEN ... USING` of a call, for `CLOSE` |
 
 ## Decisions
@@ -36,7 +37,8 @@ No page says what a `CALL` without braces gives, so it is refused.
 - **What only comes back is not read** before the call, as with a static `CALL`.
 - **`CLOSE` uses the addresses which `OPEN` had** (`Memory::lasting`): the driver gets them at `OPEN`. Storage which is gone is refused before the cursor is closed.
 - **USQ064 has no level for a call.** At `unguaranteed` another text goes to the driver as it is; that of a call does not, and which item a value comes back to would be a guess.
-- **`EXECUTE IMMEDIATE` discards a result set**, as its page says; for `EXECUTE` the page has only that it is not permitted, which is USQ112 as for a static `CALL`.
+- **`EXECUTE IMMEDIATE` discards what comes back**: "any results returned from this statement are discarded". Its +1 is for "rows returned", which are those of a query. The row in which PostgreSQL gives the OUT and INOUT parameters, or the one result of a function, is a matter of its driver: the same procedure gives no result set with a driver which binds them. So it is 0. Of several functions which fit, some with a set, PostgreSQL alone knows which one it runs: refused, and a cursor for the prepared call does it.
+- **A result set of `EXECUTE` is refused**: `EXECUTE IMMEDIATE` discards it, as its page says; for `EXECUTE` the page has only that it is not permitted, which is USQ112 as for a static `CALL`.
 - **`SCROLL` with `FOR READ ONLY` is taken**, as the example has it, and opens a cursor which only goes forward. A static call does not take it, as no page shows it there.
 
 - **A positioned statement in dynamic SQL goes to the current connection as it is written**, and the driver answers. The pages say of the embedded statement only that the connection switches to that of the cursor (bmh1742952517431, fut1742952514698); the static one is refused for a cursor which is not open, the dynamic one gets the error of the driver. With tables in `USING` it is refused, as these pages do.

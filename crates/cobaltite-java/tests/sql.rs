@@ -80,6 +80,8 @@ const NOT_YET: &[(&str, &str)] = &[
     ("refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("guide_of_calls_in_dynamic_sql_through_odbc_cdz1742952471651", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("positioned_in_dynamic_sql_through_odbc_bmh1742952517431_fut1742952514698", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("one_item_for_two_parameters_through_odbc_cdz1742952471651_iaq1742951816041", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
+    ("execute_immediate_discards_parameters_through_odbc_ezh1742952515167", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("disconnect_with_changes_through_odbc_usq058_iij1742952484981_sbt1742952477048", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("disconnect_without_changes_through_odbc_iij1742952484981_fim1742952483467", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),
     ("disconnect_after_what_may_be_a_change_through_odbc_usq058_iij1742952484981", "OpenESQL through ODBC is not in the Java runtime yet (T0514 ports OpenESQL through JDBC)"),

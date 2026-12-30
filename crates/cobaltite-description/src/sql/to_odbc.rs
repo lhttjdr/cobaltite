@@ -228,6 +228,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // or DELETE (`runs_at`), and only where a value needs them ([`Self::param`]).
         let types: Types = Types::new();
         let runs_at: std::cell::OnceCell<String> = std::cell::OnceCell::new();
+        let results = if matches!(s.action, SqlAction::Call) { s.into.len() } else { 0 };
         let params = |text: &str, element: Option<(u64, u64)>| -> Done<(String, Vec<Param>)> {
             let (t, names) = bound(text).or_else(wrong)?;
             let t = odbc::with_markers(&t);
@@ -242,10 +243,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
             };
             let mut params = Vec::new();
+            let places = places_of(&names, &hosts, results);
             for (marker, n) in names.iter().enumerate() {
                 // The host variables of a statement, and of the query of a cursor, are those which
                 // the lowering found in its text, so each name has one: an internal error.
-                let Some(i) = hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(n)) else {
+                let Some(i) = places[marker] else {
                     return wrong(format!("the host variable {n} of the text is not one of those of the statement, which is a defect of Cobaltite: {text}"));
                 };
                 let (one, at) = match element {
@@ -582,7 +584,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let call = odbc::call_of(&t, server.unwrap_or(crate::Server::PostgreSql)).or_else(|why| refuse_call(&why, &text))?;
                     // CLOSE gives what comes back ([`Self::closed_call`]).
                     let (_, names) = bound(&query).or_else(wrong)?;
-                    let receiving = self.receiving(&call, &places_of(&names, &hosts), &hosts, &text)?;
+                    let receiving = self.receiving(&call, &found(places_of(&names, &hosts, 0)), &hosts, &text)?;
                     let cursor = cursor.expect("it is a cursor");
                     let called = self.odbc().open_call(&cursor, &call, &p, &receiving);
                     return self.called(s, called, Some(Vec::new()));
@@ -694,7 +696,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     if is_open_esql_call(query) {
                         let (_, names) = bound(query).or_else(wrong)?;
                         let uses = uses.clone();
-                        let of = places_of(&names, &uses.iter().collect::<Vec<_>>());
+                        let of = found(places_of(&names, &uses.iter().collect::<Vec<_>>(), 0));
                         return self.closed_call(s, &cursor, &uses, &of);
                     }
                 }
@@ -724,7 +726,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     false => vec![params(body, None)?],
                 };
                 let (_, names) = bound(body).or_else(wrong)?;
-                self.called_procedure(s, &hosts, places_of(&names, &hosts), &sets, tables)
+                self.called_procedure(s, &hosts, found(places_of(&names, &hosts, results)), &sets, tables)
             }
             // GET NEXT RESULT SET (qez1742952484255 of Visual COBOL 12.0): "If additional result sets are not available,
             // GET NEXT RESULT SET returns an SQLCODE of 100 and sets SQLSTATE to 02000". The next one is that of a stored
@@ -761,7 +763,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let mut gave = Vec::new();
         let commits = self.session.odbc.as_deref().is_some_and(|o| o.current().is_some_and(|c| o.autocommits(&c)));
         let mut answer = match tables {
-            false => match self.odbc().call(&call, &sets[0].1, &receiving) {
+            // EXECUTE IMMEDIATE has no host variable for what comes back: that is discarded.
+            false => match if matches!(s.action, SqlAction::ExecuteImmediate { .. }) { self.odbc().call_discarding(&call) } else { self.odbc().call(&call, &sets[0].1, &receiving) } {
                 Ok(g) => {
                     self.procedure_ran = Some(commits);
                     let answer = self.called(s, Ok(g.called.clone()), None)?;
@@ -887,15 +890,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return wrong(refused_at(self.decide("USQ114"), place));
         }
         let mut answer = self.called(s, Ok(Called { no_data: false, ..gave.called.clone() }), None)?;
-        // All of them are given by their names, the result among them.
+        // The result is among them.
         let of_call = Sql { uses: uses.to_vec(), ..s.clone() };
         self.given_back(&of_call, &hosts, of, vec![gave], false, &mut answer)?;
         Ok(answer)
     }
 
-    /// Puts what the calls of a stored procedure gave back into `answer`: the parameters by the names of their host variables,
-    /// `NAME(k)` for those of the call `k` of host tables, and the result, whose host variable comes after those of
-    /// `s.uses`, as the only column of a row.
+    /// Puts what the calls of a stored procedure gave back into `answer`: the parameters by the places of their host variables in
+    /// `s.uses` ([`Answer::back`]), with the element of the call for those of host tables, and the result, whose host variable
+    /// comes after those of `s.uses`, as the only column of a row.
     fn given_back(&self, s: &Sql<M::Place>, hosts: &[&Host<M::Place>], of: &[usize], gave: Vec<odbc::Gave>, tables: bool, answer: &mut Answer) -> Done<()> {
         let text = short(&s.text);
         let mut cut = false;
@@ -903,7 +906,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             if let Some(why) = g.not_given {
                 return wrong(format!("not supported: {why}: {text}"));
             }
-            let (mut into, mut row, mut results) = (Vec::new(), Vec::new(), Vec::new());
+            let (mut into, mut row, mut places) = (Vec::new(), Vec::new(), Vec::new());
             for (value, &i) in g.values.into_iter().zip(of) {
                 // Those which only are sent have none.
                 let Some(value) = value else { continue };
@@ -913,14 +916,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 into.push(if h.occurs.is_some() { h.occurrence(k as u64 + 1) } else { h.clone() });
                 row.push(value);
-                // The result is the one after the host variables of `uses`.
-                results.push(i >= s.uses.len());
+                places.push(i);
             }
             let gets = Sql { into, ..s.clone() };
             let (cells, was_cut) = self.cells(&gets, row)?;
             cut |= was_cut;
-            for ((h, cell), is_result) in gets.into.iter().zip(cells).zip(results) {
-                if is_result {
+            for ((h, cell), i) in gets.into.iter().zip(cells).zip(places) {
+                // The result is the one after the host variables of `uses`.
+                if i >= s.uses.len() {
                     answer.rows = Some(vec![vec![cell]].into());
                     continue;
                 }
@@ -931,7 +934,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Cell::Datetime(d) => Some(Value::Text(self.datetime_for(s, h, &d)?)),
                     Cell::Boolean(_) => return wrong(format!("a parameter came back as a truth value, which is a defect of Cobaltite: {text}")),
                 };
-                answer.sets.push((item_name(h, tables.then_some(k as u64 + 1)), value));
+                answer.back.push((i, (tables && s.uses[i].occurs.is_some()).then_some(k as u64 + 1), value));
             }
         }
         if cut {
@@ -967,23 +970,28 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// The values of the host variables of CALL and EXECSP: NULL for one which only comes back (OUT and OUTPUT, and the
     /// result), whose value before the call is not sent, so that it is not read: it may hold anything.
     pub(super) fn call_values(&self, s: &Sql<M::Place>, rows: Option<u64>) -> Done<Values> {
-        self.call_values_of(super::to_database::without_for(&s.text), &s.uses, rows)
+        let hosts: Vec<&Host<M::Place>> = s.uses.iter().chain(&s.into).collect();
+        self.call_values_in(super::to_database::without_for(&s.text), &hosts, s.into.len(), rows)
     }
 
-    /// As [`Self::call_values`], of the call `text` with the host variables `uses`, also that of a cursor.
-    pub(super) fn call_values_of(&self, text: &str, uses: &[Host<M::Place>], rows: Option<u64>) -> Done<Values> {
+    /// As [`Self::call_values`], of the call `text` of a cursor with the host variables `uses`, that of the result among them.
+    pub(super) fn call_values_of(&self, text: &str, uses: &[Host<M::Place>]) -> Done<Values> {
+        self.call_values_in(text, &uses.iter().collect::<Vec<_>>(), 0, None)
+    }
+
+    /// The values of the host variables `hosts` of the call `text`, but of the last `results`, which only get its result.
+    fn call_values_in(&self, text: &str, hosts: &[&Host<M::Place>], results: usize, rows: Option<u64>) -> Done<Values> {
         let server = self.description.database.as_ref().map_or(crate::Server::PostgreSql, |d| d.server);
         let (names, ways) = bound(text)
             .and_then(|(t, names)| odbc::call_of(&odbc::with_markers(&t), server).map(|c| (names, c.ways)))
             // Refused where it is executed.
             .unwrap_or_default();
         let mut out = Vec::new();
-        for h in uses {
-            let mut own = names.iter().zip(&ways).filter(|(n, _)| n.eq_ignore_ascii_case(h.name.trim_start_matches(':'))).map(|(_, w)| *w).peekable();
-            let only_out = own.peek().is_some() && own.all(|w| w == Way::Out);
-            match only_out {
-                true => out.extend((0..rows.filter(|_| h.occurs.is_some()).unwrap_or(1)).map(|_| (h.name.clone(), None))),
-                false => out.extend(self.host_values(std::slice::from_ref(h), rows)?),
+        let places = places_of(&names, hosts, results);
+        for (i, &h) in hosts.iter().enumerate().take(hosts.len() - results) {
+            match places.iter().position(|p| *p == Some(i)).and_then(|marker| ways.get(marker)) {
+                Some(Way::Out) => out.extend((0..rows.filter(|_| h.occurs.is_some()).unwrap_or(1)).map(|_| (h.name.clone(), None))),
+                _ => out.extend(self.host_values(std::slice::from_ref(h), rows)?),
             }
         }
         Ok(out)
@@ -2754,24 +2762,24 @@ fn whole_of(n: &Number, size: usize) -> odbc::Whole {
     }
 }
 
-/// The place in `hosts` of the host variable of each parameter of a static call, by its name.
-fn places_of<P>(names: &[String], hosts: &[&Host<P>]) -> Vec<usize> {
-    names.iter().filter_map(|n| hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(n))).collect()
+/// The place in `hosts` of the host variable of each marker of a static statement, whose text has the host variables `names`: of a
+/// name which it has more than once, each appearance is one of `hosts`, in the order of the text, with an indicator of its own
+/// (`:N:IA, :N:IB`). The last `results` of `hosts`, which get the result of a call, come first in the text.
+fn places_of<P>(names: &[String], hosts: &[&Host<P>], results: usize) -> Vec<Option<usize>> {
+    let of_uses = hosts.len() - results;
+    let mut left: Vec<usize> = (of_uses..hosts.len()).chain(0..of_uses).collect();
+    let is = |i: usize, n: &str| hosts[i].name.trim_start_matches(':').eq_ignore_ascii_case(n);
+    names.iter().map(|n| left.iter().position(|&i| is(i, n)).map(|at| left.remove(at))).collect()
+}
+
+/// Those of [`places_of`] which are there; the caller compares their number.
+fn found(places: Vec<Option<usize>>) -> Vec<usize> {
+    places.into_iter().flatten().collect()
 }
 
 /// Refuses a call which [`odbc::call_of`] does not make.
 fn refuse_call<T>(why: &str, text: &str) -> Done<T> {
     wrong(format!("not supported with a database through ODBC yet: {why}: {text}"))
-}
-
-/// The name of a host variable as an answer sets it, that of the element `k` for one of a host table.
-fn item_name<P>(h: &Host<P>, k: Option<u64>) -> crate::ItemName {
-    let text = h.name.trim_start_matches(':');
-    match k {
-        // `Host::occurrence` puts the number after the name.
-        Some(k) => crate::ItemName { text: text.to_string(), name: text.strip_suffix(&format!("({k})")).unwrap_or(text).to_uppercase(), groups: Vec::new(), subscripts: vec![k] },
-        None => crate::ItemName { text: text.to_string(), name: text.to_uppercase(), groups: Vec::new(), subscripts: Vec::new() },
-    }
 }
 
 /// The host variables of USING of a statement, without that of FOR, which the lowering puts last

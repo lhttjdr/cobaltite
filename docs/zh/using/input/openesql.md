@@ -585,7 +585,7 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
     - OpenESQL "sets ODBC cursor names to be the same as COBOL cursor names to facilitate positioned update and delete"（同上页面）。`CURSORCASE` 时是书写的名称；默认的 `NOCURSORCASE` 时是以大写书写的名称。
     - 驱动程序是否接受是驱动程序的事（"Not all drivers provide support for positioned update"），其错误就是该语句的错误。psqlODBC 只在连接字符串有 `UseDeclareFetch` 时支持；此时 PostgreSQL 把不带引号的名称折成小写，所以 `WHERE CURRENT OF C1` 是 `34000`，而 `CURSORCASE` 下的 `c1` 可以执行。
     - 在驱动程序执行之前拒绝：未打开的游标，因为页面没有给出其 SQLCODE；以及 `NOCURSORCASE` 下以小写书写的游标，因为没有页面说明其 ODBC 游标名是书写的名称还是大写。
-    - 动态 SQL 中的定位语句在执行时按原样交给当前连接：`PREPARE` 可以在 `OPEN` 之前，每次 `FETCH` 之后的 `EXECUTE` 修改该行。驱动程序按名称查找游标。没有页面说动态 SQL 会切换到游标的连接，所以请先用 `SET CONNECTION` 设定。在该连接上没有打开的游标是驱动程序的错误，SQLCODE -10000，PostgreSQL 给出 `34000`，`COMMIT` 之后给出 `24000`。`USING` 中的宿主表被拒绝："You cannot use host arrays with positioned update"。测试 `positioned_in_dynamic_sql_through_odbc_bmh1742952517431_fut1742952514698`。
+    - 动态 SQL 中的定位语句在执行时按原样交给当前连接：`PREPARE` 可以在 `OPEN` 之前，每次 `FETCH` 之后的 `EXECUTE` 修改该行。驱动程序按名称查找游标。没有页面说动态 SQL 会切换到游标的连接，所以请先用 `SET CONNECTION` 设定。在该连接上没有打开的游标是驱动程序的错误，SQLCODE -10000，PostgreSQL 给出 `34000`，`COMMIT` 之后给出 `24000`；其他服务器的驱动程序在 `COMMIT` 之后可能仍接受该语句。与静态语句一样，psqlODBC 只有在连接字符串有 `UseDeclareFetch`、使用 `CURSORCASE` 且名称为小写时才能找到游标；缺少其中之一时也是 `34000`。`USING` 中的宿主表被拒绝："You cannot use host arrays with positioned update"。测试 `positioned_in_dynamic_sql_through_odbc_bmh1742952517431_fut1742952514698`。
 - SQLCODE 和 SQLSTATE 按上文来自驱动程序的诊断：`01` 是 1，其他类是 -10000，`IM` 被拒绝（测试 `sqlcode_of_sqlstate_fne1742952527671`）。消息进入 `SQLERRMC` 和 `MFSQLMESSAGETEXT`。
   - 错误是 -10000，带 "The first error message returned by the ODBC call SQLError"（hqm1742952528237）：第一个错误记录给出消息和 SQLSTATE，跳过它前面的警告。没有错误的记录被拒绝。测试 `first_error_message_of_sqlerror_hqm1742952528237`。
   - 没有诊断记录的错误是 -10000，"Unable to retrieve ODBC error"，没有 SQLSTATE。
@@ -645,11 +645,11 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
       IF SQLCODE = 0 DISPLAY 'PRICE ' PRICE-OF.
       ```
 
-    - `{? = call F(?)}` 的第一个标记得到函数的结果。只返回的参数不会被读取，NULL 需要指示变量。
+    - `{? = call F(?)}` 的第一个标记得到函数的结果。只返回的参数不会被读取，NULL 需要指示变量。一个数据项可以用于两个标记，各有自己的指示变量，如 `USING :N:IA, :N:IB`；静态 `CALL` 也是如此。测试 `one_item_for_two_parameters_through_odbc_cdz1742952471651_iaq1742951816041`。
     - 给服务器的文本由参数及其值组成，所以 `PREPARE` 什么也不发送：存储过程不存在或参数不同，是 `EXECUTE` 或 `OPEN` 的错误。请在那里检查 SQLCODE，不要只在 `PREPARE` 之后检查。
     - `USING` 中有表时，对表的每一行各执行一次，或按 `FOR` 给出的次数执行。测试 `calls_in_dynamic_sql_with_tables_through_odbc_cdz1742952471651`。
     - 已准备调用的游标可以像厂商的示例那样声明为 `SCROLL ... FOR READ ONLY`（esh1742952471732），但只能 `FETCH NEXT`，因为结果集是 "forward only read only"（yiw1742952217328）。`CLOSE` 把返回的值放进 `OPEN ... USING` 时的宿主变量。测试 `cursors_of_calls_in_dynamic_sql_through_odbc_esh1742952471732_hrdbrhesql0l`。
-    - `EXECUTE IMMEDIATE` 执行没有标记的调用，并如上丢弃其结果集。给出结果集的调用的 `EXECUTE` 与静态 `CALL` 一样是点 `USQ112`：请为它声明游标。测试 `result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112`。
+    - `EXECUTE IMMEDIATE` 执行没有标记的调用，并如上丢弃其结果集。OUT 和 INOUT 参数以及函数的结果也被丢弃：PostgreSQL 以一行给出它们，但它们不是结果集，所以 SQLCODE 是 0 而不是 +1。有两个函数适合该调用而只有一个返回集合时被拒绝：请准备该调用并为它声明游标。测试 `execute_immediate_discards_parameters_through_odbc_ezh1742952515167`。给出结果集的调用的 `EXECUTE` 与静态 `CALL` 一样是点 `USQ112`：请为它声明游标。测试 `result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112`。
     - 在 `USQ064` 的任何级别都被拒绝：没有花括号的 `CALL`、文本中的宿主变量、`EXECUTE IMMEDIATE` 中的参数标记、宿主变量个数与标记个数不同。尚未实现：文本中的注释、调用的 `DESCRIBE` 和 `PREPARE INTO`。测试 `refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651`。
   - `DESCRIBE` 和 `PREPARE INTO` 把已准备语句的 SQLDescribeCol 结果写入 SQLDA：SQLD 为列数（不是查询的语句为 0），每列的 SQLTYPE、SQLLEN 和 SQLNAME，无名列取列号（DESCRIBE HRDBRHESQL0C、SQLDA HRDBRHESQL18、BKDBDBDATAS019、BKDBDBDATAS022，Visual COBOL 11.0）。测试 `describe_through_odbc_hrdbrhesql0c`、`sqlvars_of_odbc_types_hrdbrhesql18`。
     - `TINYINT`、`SMALLINT`、`INTEGER` 为 502、500、496，SQLLEN 为 1、2、4（COMP-5）；`NUMERIC` 和 `DECIMAL` 为 484，SQLLEN 第一个字节为精度、第二个字节为小数位（COMP-3）；`CHAR` 为 452，`VARCHAR` 为 452（`DESCRIBEVARCHARPICX`，默认）或 448（`DESCRIBEVARCHAR49`），SQLLEN 为列长。可为 NULL 的列取奇数 SQLTYPE。

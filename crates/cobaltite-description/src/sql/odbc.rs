@@ -253,6 +253,8 @@ pub struct Routine {
     pub schema: String,
     /// Whether it is a function which returns `void`, so that its row is no result set.
     pub is_void: bool,
+    /// Whether it is a function which returns a set (`RETURNS SETOF`, `RETURNS TABLE`).
+    pub is_set: bool,
     /// The column of the result of a function, which has the name of the function; `None` for one of a composite type, whose
     /// columns are its own, and for a type which is not known before the call.
     pub column: Option<String>,
@@ -1133,6 +1135,10 @@ pub trait Odbc {
     fn prepared(&self, name: &str) -> Option<(usize, String)>;
     /// Frees the statement prepared as `name`, if there is one.
     fn unprepare(&mut self, name: &str);
+    /// Executes a call without parameter markers, of which nothing is given back, whatever its procedure gives (EXECUTE
+    /// IMMEDIATE, ezh1742952515167 of Visual COBOL 12.0). The row in which PostgreSQL gives the parameters of a procedure or the
+    /// result of a function is no result set; that of a function which returns a set is one.
+    fn call_discarding(&mut self, call: &CallText) -> Odbced<Gave>;
     /// Keeps a call of a stored procedure as the prepared statement `name` of the current connection, without a word to the
     /// driver: the text for the server is made of its parameters and their values when it is executed ([`Odbc::call`]).
     fn prepare_call(&mut self, name: &str) -> Odbced<()>;
@@ -2055,6 +2061,7 @@ mod tests {
             is_procedure,
             schema: "public".into(),
             is_void: false,
+            is_set: false,
             column: None,
             defaults,
             parameters: modes.chars().zip('a'..).map(|(mode, name)| Declared { mode, name: name.to_string(), ..Declared::default() }).collect(),
@@ -2140,6 +2147,7 @@ mod tests {
             is_procedure,
             schema: "public".into(),
             is_void: false,
+            is_set: false,
             column: None,
             defaults: 0,
             parameters: parameters.iter().copied().map(declared).collect(),

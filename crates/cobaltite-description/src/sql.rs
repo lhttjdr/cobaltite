@@ -2996,7 +2996,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                         // parameters with OUT; with the answers the result, as `with` can have the parameters.
                         let is_call = s.open_esql.is_some() && to_odbc::is_open_esql_call(text);
                         values.extend(match to_odbc::result_of_call(text) {
-                            _ if is_call && through_odbc => self.call_values_of(text, uses, None)?,
+                            _ if is_call && through_odbc => self.call_values_of(text, uses)?,
                             Some(result) if is_call => {
                                 let others: Vec<_> = uses.iter().filter(|h| !h.name.trim_start_matches(':').eq_ignore_ascii_case(result)).cloned().collect();
                                 self.host_values(&others, None)?
@@ -4745,7 +4745,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let text = short(&s.text);
                 return wrong(format!("the answer in line {} of the description of the input has rows and an error, which only SELECT INTO and FETCH of Pro*COBOL into host tables have, the rows before the error (Programmer's Guide 10.2, 7-6, 8-8): {text}", a.line));
             }
-            if !a.sets.is_empty() && !matches!(s.action, SqlAction::Call) && !dynamic_block && !calls_dynamically && closes_call.is_none() {
+            if !a.sets.is_empty() && !matches!(s.action, SqlAction::Call) && !dynamic_block && closes_call.is_none() {
                 let text = short(&s.text);
                 return wrong(format!("the answer in line {} of the description of the input has `sets`, which is only for CALL: {text}", a.line));
             }
@@ -5049,7 +5049,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             SqlAction::Close { .. } => {
                 if let (Some(uses), Ok(a)) = (closes_call, &answer) {
                     let of_call = Sql { uses, ..s.clone() };
-                    if !a.sets.is_empty() && !self.set_by_call(&of_call, a)? {
+                    if a.sets_hosts() && !self.set_by_call(&of_call, a)? {
                         return self.null_without_indicator(s);
                     }
                 }
@@ -5081,7 +5081,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if a.rows.is_some() && s.into.is_empty() {
                     return wrong(format!("the answer in line {} of the description of the input has rows, but CALL needs `sets`", a.line));
                 }
-                if !a.sets.is_empty() && !self.set_by_call(s, a)? {
+                if a.sets_hosts() && !self.set_by_call(s, a)? {
                     return self.null_without_indicator(s);
                 }
                 self.open_variables(s, a)?;
@@ -5092,7 +5092,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             }
             SqlAction::ExecutePrepared { .. } | SqlAction::ExecuteImmediate { .. } if calls_dynamically => {
                 let a = answer?;
-                if !a.sets.is_empty() && !self.set_by_call(s, a)? {
+                if a.sets_hosts() && !self.set_by_call(s, a)? {
                     return self.null_without_indicator(s);
                 }
                 only(&a.ending)
@@ -7745,7 +7745,8 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             (None, Some(_)) if s.oracle.is_some() => Some(self.row_count(s, None)?),
             _ => None,
         };
-        let mut given = Vec::new();
+        // Those of a database through ODBC, by their places.
+        let mut given: Vec<_> = a.back.iter().map(|(i, k, value)| (k.map_or_else(|| s.uses[*i].clone(), |k| s.uses[*i].occurrence(k)), value.clone())).collect();
         let mut elements = Vec::new();
         for (item, value) in &a.sets {
             let is_it = |h: &&Host<M::Place>| h.name.trim_start_matches(':').eq_ignore_ascii_case(item.text.trim_start_matches(':'));

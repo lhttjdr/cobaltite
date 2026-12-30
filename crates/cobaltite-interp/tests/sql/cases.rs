@@ -20694,16 +20694,82 @@ fn calls_in_dynamic_sql_with_tables_through_odbc_cdz1742952471651() {
         SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
     );
     assert_eq!(odbc_with_braces("SQL", "", &toml, &procedure), ("+0000000000 +0002+0004+0006\n+0000000000 +0010+0012+0006\n".into(), Ok(0)));
-    // FOR of 0 processes no row: the point USQ103, as of any other statement.
-    let none = format!("{DYNAMIC_CALLS} {tables} MOVE 0 TO N. SQL{{FOR :N EXECUTE S1 USING :NUM-INDS, :NUMS}} DISPLAY 'AFTER'.");
-    let (out, result) = odbc_with_braces("SQL", "", &toml, &none);
-    assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains(&unspecified_text("USQ103", None))), "{out}{result:?}");
+    // FOR above the tables is their size (BKDBDBHOSTU002).
+    let above = format!("{DYNAMIC_CALLS} {tables} MOVE 9 TO N. SQL{{FOR :N EXECUTE S1 USING :NUM-INDS, :NUMS}} DISPLAY SQLCODE ' ' NUM-INDS(1) NUM-INDS(2) NUM-INDS(3). SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    assert_eq!(odbc_with_braces("SQL", "", &toml, &above), ("+0000000000 +0002+0004+0006\n".into(), Ok(0)));
+    // FOR of 0 and below processes no row: the point USQ103, as of any other statement.
+    for n in ["0", "-1"] {
+        let none = format!("{DYNAMIC_CALLS} {tables} MOVE 5 TO NUM-INDS(1). MOVE {n} TO N. SQL{{FOR :N EXECUTE S1 USING :NUM-INDS, :NUMS}} DISPLAY SQLCODE ' ' NUM-INDS(1).");
+        let (out, result) = odbc_with_braces("SQL", "", &toml, &none);
+        assert!(out.is_empty() && result.as_ref().is_err_and(|e| e.contains(&format!("FOR with the value {n}, with which no rows are processed")) && e.contains(&unspecified_text("USQ103", None))), "{out}{result:?}");
+        let accepted = with_unspecified("USQ103=unguaranteed", || odbc_with_braces("SQL", "", &toml, &format!("{none} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.")));
+        assert_eq!(accepted, ("+0000000100 +0005\n".into(), Ok(0)), "{n}");
+    }
     let descriptor = format!(
         "{DYNAMIC_CALLS} MOVE '<<? = call CBL_ODBC_YF(?)>>' TO Q. SQL{{PREPARE S1 FROM :Q}} MOVE 2 TO SQLN SQLD.
         MOVE 500 TO SQLTYPE(1) SQLTYPE(2). MOVE 2 TO SQLLEN(1) SQLLEN(2). SET SQLDATA(1) TO ADDRESS OF R5. SET SQLDATA(2) TO ADDRESS OF D5.
         MOVE 0 TO R5. MOVE 21 TO D5. SQL{{EXECUTE S1 USING DESCRIPTOR :SQLDA}} DISPLAY SQLCODE ' ' R5. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
     );
     assert_eq!(odbc_with_braces("SQL", "01 R5 PIC S9(4) COMP-5. 01 D5 PIC S9(4) COMP-5.", &toml, &descriptor), ("+0000000000 +00042\n".into(), Ok(0)));
+}
+
+/// One item for two parameters, each with an indicator of its own: what comes back goes into the item and the indicator of its
+/// marker, not of the first one with the name, of a prepared call (CALL Statements, cdz1742952471651 of Visual COBOL 12.0), at its
+/// CLOSE (HRDBRHESQL0L of 11.0), for each row of tables, and of a static CALL (iaq1742951816041), whose result is another
+/// one still. So with what is sent: a NULL by the indicator of the second use in INSERT. Rows ODY-060 to ODY-064.
+#[test]
+fn one_item_for_two_parameters_through_odbc_cdz1742952471651_iaq1742951816041() {
+    let Some(c) = odbc_connection("one_item_for_two_parameters_through_odbc_cdz1742952471651_iaq1742951816041") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let more = "01 IA PIC S9(4) COMP. 01 IB PIC S9(4) COMP. 01 IT. 05 IT-A PIC S9(4) COMP OCCURS 3. 05 IT-B PIC S9(4) COMP OCCURS 3.";
+    let made = format!("{DYNAMIC_CALLS} SQL{{CREATE PROCEDURE CBL_ODBC_Y6(IN A NUMERIC, OUT B NUMERIC) LANGUAGE SQL AS 'SELECT NULLIF(A, 7) + 1'}} MOVE 7 TO N. MOVE 0 TO IA IB.");
+    let show = "DISPLAY SQLCODE ' ' IA ' ' IB.";
+    let prepare = "MOVE '<<call CBL_ODBC_Y6(? in, ? out)>>' TO Q. SQL{PREPARE S1 FROM :Q}";
+    for (statements, shown) in [
+        (format!("{prepare} SQL{{EXECUTE S1 USING :N:IA, :N:IB}} {show} MOVE 0 TO IB. SQL{{EXECUTE S1 USING :N, :N:IB}} {show}"), "+0000000000 +0000 -0001\n+0000000000 +0000 -0001\n"),
+        (format!("{prepare} SQL{{DECLARE C1 CURSOR FOR S1}} SQL{{OPEN C1 USING :N:IA, :N:IB}} SQL{{CLOSE C1}} {show}"), "+0000000000 +0000 -0001\n"),
+        (
+            format!(
+                "{prepare} MOVE 7 TO NUMS(1) MOVE 2 TO NUMS(2) MOVE 7 TO NUMS(3). MOVE 0 TO IT-A(1) IT-A(2) IT-A(3) IT-B(1) IT-B(2) IT-B(3).
+                SQL{{EXECUTE S1 USING :NUMS:IT-A, :NUMS:IT-B}} DISPLAY SQLCODE ' ' IT-A(1) IT-A(2) IT-A(3) ' ' IT-B(1) IT-B(2) IT-B(3) ' ' NUMS(2)."
+            ),
+            "+0000000000 +0000+0000+0000 -0001+0000-0001 +0003\n",
+        ),
+        (format!("SQL{{CALL CBL_ODBC_Y6(:N:IA, :N:IB OUT)}} {show} SQL{{DECLARE C2 CURSOR FOR CALL CBL_ODBC_Y6(:N:IA, :N:IB OUT)}} MOVE 0 TO IB. SQL{{OPEN C2}} SQL{{CLOSE C2}} {show}"), "+0000000000 +0000 -0001\n+0000000000 +0000 -0001\n"),
+        (format!("MOVE 5 TO N. SQL{{:N:IB = CALL CBL_ODBC_YF(:N:IA)}} {show} DISPLAY N. MOVE -1 TO IA. SQL{{:N:IB = CALL CBL_ODBC_YF(:N:IA)}} {show}"), "+0000000000 +0000 +0000\n+0010\n+0000000000 -0001 -0001\n"),
+        (
+            "SQL{CREATE TEMPORARY TABLE CBL_ODBC_YI (A NUMERIC, B NUMERIC)} MOVE -1 TO IB. SQL{INSERT INTO CBL_ODBC_YI VALUES (:N:IA, :N:IB)}
+            SQL{SELECT COUNT(A), COUNT(B) INTO :N, :I FROM CBL_ODBC_YI} DISPLAY N ' ' I.".to_string(),
+            "+0001 +0000\n",
+        ),
+    ] {
+        let procedure = format!("{made} {statements} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+        assert_eq!(odbc_with_braces("SQL", more, &toml, &procedure), (shown.into(), Ok(0)), "{statements}");
+    }
+}
+
+/// EXECUTE IMMEDIATE of a procedure which gives something back: "It cannot return results; any results returned from this statement
+/// are discarded" (ezh1742952515167 of Visual COBOL 12.0). The row in which PostgreSQL gives the OUT and INOUT parameters of a
+/// procedure, or the one result of a function, is no result set, so that SQLCODE is 0 and not +1; the procedure has run. Of two
+/// functions which fit, one with a set, it is refused, and a cursor for the prepared call runs. Rows ODY-065, ODY-066.
+#[test]
+fn execute_immediate_discards_parameters_through_odbc_ezh1742952515167() {
+    let Some(c) = odbc_connection("execute_immediate_discards_parameters_through_odbc_ezh1742952515167") else { return };
+    let toml = format!("[database]\nkind = \"postgresql\"\nconnect = \"{c}\"");
+    let made = format!(
+        "{DYNAMIC_CALLS} SQL{{CREATE PROCEDURE CBL_ODBC_Y7(IN A NUMERIC, INOUT B NUMERIC, OUT C NUMERIC) LANGUAGE SQL AS 'INSERT INTO CBL_ODBC_Y VALUES (A + B) RETURNING K, K'}}
+        SQL{{CREATE FUNCTION CBL_ODBC_Y8(A INTEGER) RETURNS SETOF INTEGER LANGUAGE SQL AS 'SELECT 1'}} SQL{{CREATE FUNCTION CBL_ODBC_Y8(A BIGINT) RETURNS INTEGER LANGUAGE SQL AS 'SELECT 2'}}"
+    );
+    let procedure = format!(
+        "{made} SQL{{EXECUTE IMMEDIATE '<<call CBL_ODBC_Y7(4, 5, null)>>'}} DISPLAY SQLCODE. SQL{{SELECT K INTO :N FROM CBL_ODBC_Y}} DISPLAY N.
+        SQL{{EXECUTE IMMEDIATE '<<call CBL_ODBC_Y3(null)>>'}} DISPLAY SQLCODE. SQL{{EXECUTE IMMEDIATE '<<call CBL_ODBC_YF(2)>>'}} DISPLAY SQLCODE. SQL{{ROLLBACK}} SQL{{CONNECT RESET}}."
+    );
+    assert_eq!(odbc_with_braces("SQL", "", &toml, &procedure), ("+0000000000\n+0009\n+0000000000\n+0000000000\n".into(), Ok(0)));
+    let (out, result) = odbc_with_braces("SQL", "", &toml, &format!("{made} SQL{{EXECUTE IMMEDIATE '<<call CBL_ODBC_Y8(ABS(1))>>'}} DISPLAY 'AFTER'."));
+    let failed = result.unwrap_err();
+    assert!(out.is_empty() && failed.contains("of which several functions fit, one which returns a set and one which does not") && !failed.contains("has already run"), "{out}{failed}");
+    let cursor = format!("{made} MOVE '<<call CBL_ODBC_Y8(ABS(1))>>' TO Q. SQL{{PREPARE S1 FROM :Q}} SQL{{DECLARE C1 CURSOR FOR S1}} SQL{{OPEN C1}} SQL{{FETCH C1 INTO :N}} DISPLAY SQLCODE ' ' N. SQL{{CLOSE C1}} SQL{{ROLLBACK}} SQL{{CONNECT RESET}}.");
+    assert_eq!(odbc_with_braces("SQL", "", &toml, &cursor), ("+0000000000 +0001\n".into(), Ok(0)));
 }
 
 /// The cursor of a prepared call of a stored procedure through ODBC, in the form of the example of the vendor: DECLARE C1 SCROLL
