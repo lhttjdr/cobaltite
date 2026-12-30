@@ -156,15 +156,22 @@ Page IDs are those of Enterprise Developer 2.1 in English, unless an edition is 
 
 ### A record which OCCURS DEPENDING ON makes shorter
 
-**In a file whose records have one length, `WRITE` and `REWRITE` give all of the record area to the file, whatever length the record has now.** "When the file contains fixed-length records, the entire record area is written to the file" (HRLHLHPDFC0E, ED 2.1 en). For IBM, `RECORD CONTAINS integer-3` is "the number of bytes contained in each record" (Enterprise COBOL 6.4 Language Reference, p. 187); that the bytes behind are those of the area is ours there. Rows `FILES-1300` to `FILES-1313`; not yet in Java, which writes spaces.
+**In a file whose records have one length, `WRITE` and `REWRITE` give all of the record area to the file, whatever length the record has now.** "When the file contains fixed-length records, the entire record area is written to the file" (HRLHLHPDFC0E, ED 2.1 en). For IBM, `RECORD CONTAINS integer-3` is "the number of bytes contained in each record" (Enterprise COBOL 6.4 Language Reference, p. 187); that the bytes behind are those of the area is ours there. Rows `FILES-1300` to `FILES-1321`; not yet in Java, which writes spaces.
 
 - `run` and compiled programs ask it with the length of now: `connection::record_bytes`.
 - Java asks when it translates, in `writes_whole_area` (`files.rs`): its question `record.size < f.smallest` becomes `(record.size < f.smallest || record.cut.is_some())`. The other conditions stay: no length by `RECORD VARYING ... DEPENDING ON`, `f.smallest == f.record.size`, and neither a line sequential file nor one of the organization `Print`.
-- With a record as long as the area nothing changes, as the text is the same. `area_text` has all occurrences, whether the record is a class or a `Cobol.Area`.
+- **The number of occurrences is looked at all the same**, as `run` finds the record before it takes the area. Now the look stands in the text which goes, `substring(0, Cobol.occurrences(...))`. So in the branch with `writes_whole_area` a record with a `cut` gets `check_counts(record.name, cut)` (`texts.rs`), which writes one statement for each count that can be wrong, before `area_text`. It stands behind the `MOVE` of `FROM`, which can change the count, and before the file is asked anything: a count which is not valid ends the run also where the file is not open (FILES-1314 to 1318), and nothing is written.
+- With a record as long as the area the bytes are the same. `area_text` has all occurrences, whether the record is a class or a `Cobol.Area`, and whichever record of the file is named first (FILES-1320).
 - It is for each organization, for `FROM` (the `MOVE` comes first), and for `EXTERNAL`, as `write` is the only caller. `RELEASE` is not asked, and stays.
 - Where some `WRITE` of the file has `ADVANCING`, `writeWhole` has the area already (below); the other text, for a device, stays the record of now, as such a file has the organization `Print`.
 
-Who is affected: translated programs of Micro Focus, IBM and ISO 1985 with such a record; translate them again. A file which had spaces behind the record has what the area has there. Who wants spaces moves them to the record with the largest number of occurrences first (FILES-1311).
+Who is affected: translated programs of Micro Focus, IBM and ISO 1985 which write a record that ends with a table with `OCCURS DEPENDING ON` into a file of fixed length: `RECORD CONTAINS n`, `RECORDING MODE F`, for Micro Focus also no clause at all. Not files of variable format or line sequential ones, not GnuCOBOL, `run` or compiled programs. The guide says with it:
+
+- What stands behind a short record is what the area had, often the end of an earlier record: `SECRET12`, then `AA`, gives `AACRET12` (FILES-1319 a). Who passes such a file on passes that on too.
+- Who wants spaces moves them to the record before each record is filled, with the largest number of occurrences: N to its maximum, `MOVE SPACES`, N, then the fields (FILES-1319 b, c). Before a `REWRITE` the record which was read is gone by that, so what is needed of it is kept in another item first (FILES-1319 d, e).
+- Files which are there keep their spaces. One which is extended or rewritten has both kinds (FILES-1319 f), and a comparison with an old file shows differences. It matters only to who reads the bytes behind the number of occurrences.
+
+A record which is shorter than the shortest one of a file with records of several lengths is another case: it is not written, with status 44.
 
 ## Refusals
 
