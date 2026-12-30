@@ -6,7 +6,7 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 7.5
-actual_min: 118
+actual_min: 151
 progress: 85
 batch: 302
 state: blocked
@@ -22,7 +22,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Time
 
-- 2026-12-30 16:36 → (open) runtime-engineer (corrections of code review 1)
+- 2026-12-30 16:36 → 17:09 runtime-engineer (corrections of code review 1, 33 min)
 - 2026-12-30 16:01 → 16:30 runtime-engineer (commits 1 to 6 on main of batch 301, 29 min)
 - 2026-12-30 15:59 → 16:00 runtime-engineer (1 min)
 - 2026-12-30 14:21 → 15:28 runtime-engineer (code, commits 1 to 6, 67 min; then the usage limit)
@@ -79,3 +79,4 @@ This task: slices 1 and 2 of studies/T0614.md; the rest is T1181. Section 8: 1 (
 - 2026-12-30 14:23 runtime-engineer: QUESTION for line 7 (design section 8), asked early, commits 1 to 6 do not need it: "the values of section 3 but those for files" leaves HITACHI refused as a whole, because four file keys are in neither `SELDOM_NEEDED` nor `POINTS`: `files.missing-for-update`, `files.too-large-length`, `files.external-after-cancel` (have their final value, can go into line 7) and `files.variable-contents`, whose value `not-used` is only built in line 8. Proposals: (a) build line 8 before line 7; (b) `variable-contents` enters `SELDOM_NEEDED` and is asked with `FILE_RULES`. I would take (a) with the three others in line 7: no new rule, only the order of two commits.
 - 2026-12-30 16:15 runtime-engineer: ONE COMMAND FOR TOMORROW: `~/.cobaltite/scratch-moved/T0614/tomorrow.sh tests` (workspace check, all tests of rules, runtime, ir, semantics, interp, java, llvm, the tables call, file, control, arithmetic and strings, compile, java_names, three_ways, then ten controls, each of which has to be red; logs go to selfcheck/T0614-logs/tests.log and code-controls.log). It sends the uncommitted rows with it. When it is green: commit them, then `tomorrow.sh precheck`, then `gate.py submit T0614 code`.
 - 2026-12-30 16:00 runtime-engineer: found on the way, for the PM: (1) GnuCOBOL: cobc 3.2 keeps the minus sign of a zero whenever digits in front are cut (MOVE from COMP-3, BINARY and literals, COMPUTE, SUBTRACT); ours drops it but in a MOVE from DISPLAY to DISPLAY, and Java drops it there too (HIT-035d). So `run.sign-of-zero` of GC has the evidence `open`, not `measured` as the design has it. (2) A rule file with `binary-byte-order = "big-endian"` for HITACHI runs BINARY-LONG and the like with the lowest byte first without a word; H 824 names only BINARY, COMP and COMP-4: a gap of the design, 4.2. (3) A program of Micro Focus cannot call one of another dialect (calls.rs, system_area), and compile refuses the two together: HIT-036 has the direction IBM calls Micro Focus and comes back, compiled `no`. (4) Java refuses DISPLAY of an item with a sign where URR070 is accepted: HIT-049 and 057 have java `no`. (5) The new keys are not in RUN_RULES of src/probe.rs, which section 3 names: that list is of rules which a program of the probe finds.
+- 2026-12-30 17:09 runtime-engineer: the 11 points of code review 1 are written (code, rows HIT-172 to 194, design, guide in 3 languages, self-check with P25 to P27, matrix, 15 controls), all UNCOMMITTED in the worktree (30 files) until the pool has run them. Local: rules 27 test binaries ok, docs ok, check of ir and cli without a warning, `gate.py proof` whole. Not run: every new Hitachi program and test. Tomorrow: `tomorrow.sh tests`, commit, `tomorrow.sh precheck`, `gate.py submit T0614 code`.

@@ -36,3 +36,4 @@ Wrong result without a word: EXECUTE S1 USING :T(2) runs for the whole table, :A
 - Found by flow_trace and corrected: the graph told EXECUTE USING of OpenESQL as read only.
 - `:A(1:2)` in OPEN USING is refused as "not understood: (1:2)", as the grammar does not read it; the grammar was not changed.
 - No points file was there (selfcheck/T1212-points.md); selfcheck/T1212-code.tsv is written.
+- PM 2026-12-30 17:14: the first commit 80e02642d (refusal of subscripts) is in batch302 already, below T0739: T1212 has to pass before the full test of 302, or 80e02642d is reverted there.
