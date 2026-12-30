@@ -1,0 +1,23 @@
+## before (main 12-30 12:41): sides MF --directives NOIOCONV
+1234    .
+12      .
+## before (main 12-30 12:41): sides IBM
+1234    .
+12      .
+## before (main 12-30 12:41): noclause MF --directives NOIOCONV
+1234    .
+12      .
+## before (main 12-30 12:41): sent MF --directives NOIOCONV
+0123  .
+## before (main 12-30 12:41): sentleft MF --directives NOIOCONV
+0123  .
+## before (main 12-30 12:41): left MF
+1234    .
+12      .
+## before (main 12-30 12:41): left IBM
+1234    .
+12      .
+## before (main 12-30 12:41): aftersort IBM
+      56
+## before (main 12-30 12:41): aftersort MF
+      56

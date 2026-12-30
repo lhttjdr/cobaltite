@@ -100,3 +100,12 @@ GIVEN to a variable of the rows => passwords_of_sql_server_and_db2_and_what_is_n
 GIVEN CASE => passwords_of_sql_server_and_db2_and_what_is_none
 GIVEN no function or sum => passwords_of_sql_server_and_db2_and_what_is_none
 GIVEN NULL => passwords_of_sql_server_and_db2_and_what_is_none
+# Third part: comments within a statement.
+WITHIN the statement alone => passwords_in_comments
+WITHIN the statement with its comments => passwords_in_comments
+WITHIN one of the lines alone => passwords_in_comments
+WITHIN a host variable counts => passwords_in_comments
+WITHIN clauses without a value => passwords_in_comments
+CONNECT the word alone => passwords_in_comments
+CONNECT up to the next one => passwords_in_comments
+CONNECT in quotes => passwords_in_comments
