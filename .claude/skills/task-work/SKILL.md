@@ -90,6 +90,14 @@ Before a design or code is handed over, write `ledger/selfcheck/T####-design.tsv
 
 Fill in "Result" and `commits`, close your time line and add its minutes to `actual_min`, set `state: review` or `blocked`. The final message is the short summary of `.claude/rules/handoffs.md`; details stay in the task file.
 
+## Keep each response small (a session once died at the 128000-token output limit)
+
+A single response that runs past the model's output limit ends the session at once, and hours of uncommitted work wait for a hand-over. So:
+- Never print a whole log, diff or file: pipe through `tail -n 40`, `head`, `grep`; read a file in ranges. A tool result of a few hundred lines is enough.
+- Write or rewrite a large file in parts (Write the first piece, then Edit/append); never regenerate a file of many hundred lines in one call, and never copy a long text into a command.
+- Commit each coherent step at once (`git commit`), so a session that dies loses minutes, not hours; push nothing.
+- Keep the work in several tool calls of moderate size; a thinking reply with long prose is part of the same limit: say the essentials.
+
 ## The table of combinations comes first (2026-12-30)
 
 - Before the page and the rows of a design: `selfcheck/T####-matrix.tsv`. First line: the dimensions (what is used, where it goes, size or state, dialect and level or version, run / compiled / Java / check / graph). Each line below is one combination; the last column has the row ids which answer it, or `none: <why it cannot be, with page>`. Write it with a small script, not by hand. `gate.py` takes no design without it.
