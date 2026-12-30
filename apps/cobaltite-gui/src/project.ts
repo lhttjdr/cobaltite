@@ -17,7 +17,13 @@ export function target(file: string, place: Place): At {
   return { file: to, place: pathKey(to) === pathKey(file) ? place : { ...place, start: null, end: null } };
 }
 
-export const problemsOf = (e: FileIndex): Message[] => [...e.row.messages, ...e.names, ...e.between];
+/** All that is told of a file, for its details. */
+export const messagesOf = (e: FileIndex): Message[] => [...e.row.messages, ...e.names, ...e.between];
+
+/** Whether it counts as a problem: an information, as of a copybook which cannot be read alone, does not. */
+export const isProblem = (m: Message): boolean => m.severity !== "info";
+
+export const problemsOf = (e: FileIndex): Message[] => messagesOf(e).filter(isProblem);
 
 export class Project {
   readonly index = new Map<string, FileIndex>();

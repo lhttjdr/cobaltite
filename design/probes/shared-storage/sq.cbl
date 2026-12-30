@@ -1,0 +1,25 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAIN2.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC X(8) VALUE "ABCDEFGH".
+       PROCEDURE DIVISION.
+           CALL "R" USING W W
+           DISPLAY "[" W "]"
+           GOBACK.
+       END PROGRAM MAIN2.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. R.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TD PIC X(8) TYPEDEF.
+       LINKAGE SECTION.
+       01 P PIC X(8).
+       01 Q PIC X(8).
+       PROCEDURE DIVISION USING P Q.
+       M1 SECTION.
+           PERFORM S1(REFERENCE P)
+           GOBACK.
+       S1 SECTION (REFERENCE H AS TD).
+           MOVE H(3:6) TO Q(1:6).
+       END PROGRAM R.

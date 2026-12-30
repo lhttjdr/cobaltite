@@ -1,0 +1,7 @@
+# of 029862be8, from its precheck (precheck.log): 136 programs of cics_cases, each run, compiled and refused by Java
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test cics_cases: 5 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-description --lib: 105 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-interp --test cics: 79 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-java --lib: 10 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-rules --test unspecified_cics: 2 passed, 0 failed, 0 ignored (1 binaries)

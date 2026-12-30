@@ -1,0 +1,2865 @@
+# Two runs on pool machines before the commit. The first ran on the tree without the last change of screen_cases.txt/.rs (form of the header lines); the second ran what was red in it and screen_cases on the tree which is commit 4315c2eb7.
+pool-run: took i-028999688ff54d86c (4 other runs there)
+pool-run: t1197-screen-keys starts from the build of none
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling libc v0.2.191
+   Compiling rustversion v1.0.23
+   Compiling cfg-if v1.0.5
+   Compiling autocfg v1.5.1
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling winnow v1.0.5
+   Compiling equivalent v1.0.3
+   Compiling parking_lot_core v0.9.12
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling hashbrown v0.17.2
+   Compiling core_detect v1.0.0
+   Compiling unicode-segmentation v1.14.0
+   Compiling signal-hook v0.3.18
+   Compiling serde v1.0.230
+   Compiling log v0.4.35
+   Compiling smallvec v1.16.6
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling rustix v1.1.6
+   Compiling litrs v1.1.0
+   Compiling iana-time-zone v0.1.65
+   Compiling bitflags v2.13.2
+   Compiling linux-raw-sys v0.12.1
+   Compiling lock_api v0.4.14
+   Compiling convert_case v0.10.0
+   Compiling num-traits v0.2.19
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling indexmap v2.14.2
+   Compiling document-features v0.2.12
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling num-integer v0.1.47
+   Compiling chrono v0.4.46
+   Compiling encoding_rs v0.8.44
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling num-bigint v0.4.8
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling signal-hook-mio v0.2.5
+   Compiling derive_more-impl v2.1.1
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling serde_derive v1.0.230
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+    Finished `test` profile [optimized] target(s) in 15.97s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-console/c1383046d52d0d9a/out/cobaltite_console-c1383046d52d0d9a)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-console/c1383046d52d0d9a/out/cobaltite_console-c1383046d52d0d9a)
+
+running 4 tests
+test tests::keys_of_adis_bkciciadiss042_uiadis ... ok
+test tests::a_waiting_key_with_no_time_hrlhlhpdf801 ... ok
+test tests::characters_of_several_bytes ... ok
+test tests::numbers_of_keys ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cobaltite_console
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 16.04s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-rules/77c77d91d523fb8b/out/cobaltite_rules-77c77d91d523fb8b)
+  Executable tests/cics_translator.rs (/home/ubuntu/t/debug/build/cobaltite-rules/292e1fcf4d57daae/out/cics_translator-292e1fcf4d57daae)
+  Executable tests/cobsql.rs (/home/ubuntu/t/debug/build/cobaltite-rules/eb5c0bc7bfc40c93/out/cobsql-eb5c0bc7bfc40c93)
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+  Executable tests/dialect_questions.rs (/home/ubuntu/t/debug/build/cobaltite-rules/109c60f7670477c7/out/dialect_questions-109c60f7670477c7)
+  Executable tests/dialect_rules.rs (/home/ubuntu/t/debug/build/cobaltite-rules/84f5d0dd15d6413a/out/dialect_rules-84f5d0dd15d6413a)
+  Executable tests/directive_files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/2fc837c8a7488f4f/out/directive_files-2fc837c8a7488f4f)
+  Executable tests/directive_sets.rs (/home/ubuntu/t/debug/build/cobaltite-rules/94edd6bfd3be1807/out/directive_sets-94edd6bfd3be1807)
+  Executable tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+  Executable tests/every_form.rs (/home/ubuntu/t/debug/build/cobaltite-rules/cb525e3a21bed58c/out/every_form-cb525e3a21bed58c)
+  Executable tests/files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/a0e0d747339be877/out/files-a0e0d747339be877)
+  Executable tests/handler_entries.rs (/home/ubuntu/t/debug/build/cobaltite-rules/e291552081ac0a7d/out/handler_entries-e291552081ac0a7d)
+  Executable tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+  Executable tests/mf_directives.rs (/home/ubuntu/t/debug/build/cobaltite-rules/6a9a78d887059e8c/out/mf_directives-6a9a78d887059e8c)
+  Executable tests/old_names.rs (/home/ubuntu/t/debug/build/cobaltite-rules/7e7341e47cd4979f/out/old_names-7e7341e47cd4979f)
+  Executable tests/probe.rs (/home/ubuntu/t/debug/build/cobaltite-rules/59ac5ff4f7d2c9da/out/probe-59ac5ff4f7d2c9da)
+  Executable tests/releases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/cbb7f2385a9b4ca0/out/releases-cbb7f2385a9b4ca0)
+  Executable tests/rm_cobol.rs (/home/ubuntu/t/debug/build/cobaltite-rules/39650892eb377eaf/out/rm_cobol-39650892eb377eaf)
+  Executable tests/size_errors.rs (/home/ubuntu/t/debug/build/cobaltite-rules/c51c376dfbfcd603/out/size_errors-c51c376dfbfcd603)
+  Executable tests/start.rs (/home/ubuntu/t/debug/build/cobaltite-rules/e3921516230d16e3/out/start-e3921516230d16e3)
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-rules/ded171cd1bee888e/out/unspecified-ded171cd1bee888e)
+  Executable tests/unspecified_cics.rs (/home/ubuntu/t/debug/build/cobaltite-rules/d10c5132277af367/out/unspecified_cics-d10c5132277af367)
+  Executable tests/unspecified_files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/f6439a43aa5bfd2e/out/unspecified_files-f6439a43aa5bfd2e)
+  Executable tests/unspecified_screens.rs (/home/ubuntu/t/debug/build/cobaltite-rules/b60309c438cd97c2/out/unspecified_screens-b60309c438cd97c2)
+  Executable tests/unspecified_sql.rs (/home/ubuntu/t/debug/build/cobaltite-rules/310485113abf2c00/out/unspecified_sql-310485113abf2c00)
+  Executable tests/user_rule_files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/7d65d09ad3d81065/out/user_rule_files-7d65d09ad3d81065)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-rules/77c77d91d523fb8b/out/cobaltite_rules-77c77d91d523fb8b)
+
+running 177 tests
+test common_directives::tests::one_directive_a_line_chw1776857187575 ... ok
+test common_directives::tests::patterns_oex1742953089935_chw1776857187575_guid_73ae92b6 ... ok
+test directives::tests::paths_of_cobdir_prwrit_prcall ... ok
+test directives::tests::cobol_dir_of_the_system ... ok
+test directives::tests::files_of_directives ... ok
+test directives::tests::set_lines_of_a_cobopt_which_may_count_hhbuchcomp0a ... ok
+test directives::tests::names_of_files_in_single_quotes_hrcdrhcdir0x ... ok
+test directives::tests::equals_in_options_of_cob_cycomp ... ok
+test directives::tests::cobopt_and_cobopt_of_the_system ... ok
+test directives::tests::mfcrow_disable_guid_18794181_omy1763463770907_yqb1776857029111 ... ok
+test intrinsics::tests::hitachi_functions_by_edition_gd450576_gd450588 ... ok
+test intrinsics::tests::iso_1985_functions_are_the_42_of_x3_23a_1989_sections_2_5_to_2_46_fips_21_3 ... ok
+test libraries::tests::faults_of_a_call ... ok
+test libraries::tests::numbers_and_addresses_of_arguments ... ok
+test libraries::tests::numbers ... ok
+test directives::tests::files_in_the_encoding_of_the_sources ... ok
+test directives::tests::parts_of_copypath_hrcdrhcdircq_mqm1743705986778_1_avm1743378378012_1_mtq1742953117195_1 ... ok
+test directives::tests::cobopt_names_a_file_cyaenv ... ok
+test libraries::tests::case_of_the_name ... ok
+test directives::tests::cobcpy_of_cobopt_instead_of_the_one_given_cycobc_system_reference_1_39 ... ok
+test file::tests::mistakes_in_since_of_a_rule_file ... ok
+test directives::tests::comments_of_directives_mf_tqm1743705955857_cdq1761133693009_chw1776857187575 ... ok
+test directives::tests::options_of_cob ... ok
+test directives::tests::order_of_directives_mf_yrq1743705125260_kdj1743377586382_iqb1742952353169 ... ok
+test libraries::tests::numbers_in_ebcdic ... ok
+test directives::tests::directives_of_cobol_dir_itself_hhbuchcomp09 ... ok
+test libraries::tests::what_is_executed_is_not_on_the_list ... ok
+test libraries::tests::first_bytes_of_characters_of_two ... ok
+test of_dialect::tests::common_has_every_rule_and_each_file_has_only_what_differs ... ok
+test of_dialect::tests::mistakes_in_a_file_of_a_dialect_are_told_with_their_line ... ok
+test directives::tests::cobdir_of_one_folder_with_a_separator_in_its_name_prwrit ... ok
+test directives::tests::folders_of_directives_mf_syf1742953090009_guid_10ea0775 ... ok
+test intrinsics::tests::intrinsics_by_the_syntax_of_the_rules ... ok
+test intrinsics::tests::iso_2014_functions_are_the_87_of_n4561_clause_15 ... ok
+test libraries::tests::list_is_well_formed ... ok
+test file::tests::each_file_is_divided_into_lines_once ... ok
+test directives::tests::configuration_by_cobopt_cycobc_pby1745568686328 ... ok
+test libraries::tests::texts_name_what_helps_there ... ok
+test directives::tests::variables_of_directives_mf_chw1776857187575_edi1742953089859_cdq1761133693009 ... ok
+test directives::tests::place_of_cobopt_by_version_guid_bc811861 ... ok
+test directives::tests::cobdir_with_several_paths_hhbuchcomp09_guid_bc811861_hhbuchcomp0a ... ok
+test options::in_effect::tests::binlit_guid_9b910adc ... ok
+test options::dump::storage_of_fujitsu_is_checked_at_10_2_b1wd_1361_03z0 ... ok
+test options::in_effect::tests::named_values_hrcdrhcdir24_guid_57c303c9 ... ok
+test options::in_effect::tests::names_of_what_directives_set ... ok
+test file::tests::values_which_are_given_stay_at_a_release ... ok
+test options::tests::files_of_indd_and_outdd_hrcdrhcdir3o_hrcdrhcdir4z ... ok
+test options::tests::ibm_currency_literal_case_quotes_hex_sc27_8714_03_p358 ... ok
+test options::tests::gnucobol_callfh_and_remove ... ok
+test options::tests::ibm_mdeck_javaiop_currency_sc27_8714_03_pages_358_379_386 ... ok
+test options::tests::gnucobol_options ... ok
+test directives::tests::configurations_pby1745568686328 ... ok
+test directives::tests::set_lines_of_cobopt_cycobc_system_reference_1_39_system_reference_2_78 ... ok
+test options::tests::init_db_and_pass_of_open_esql_ibk1742952485065_njx1742952484881_kwt1742952485167 ... ok
+test options::tests::de_edit_hrcdrhcdir2k ... ok
+test options::tests::ibm_options ... ok
+test options::dump::settings_and_codes_of_the_file_are_known ... ok
+test options::tests::micro_focus_dbspace_mixed_hrcdrhcdir2j ... ok
+test options::tests::directives_in_comments_hrcdrhcdir2s ... ok
+test options::tests::micro_focus_ans85_directives ... ok
+test options::tests::host_arithmetic_and_native_floating_point_hrcdrhcdir8c_hrcdrhcdirbd ... ok
+test options::tests::micro_focus_dbspace_mixed_from_2_3_update_1_hrcdrhcdir2j ... ok
+test options::tests::micro_focus_convspace_from_level_9_system_reference_2_34 ... ok
+test options::tests::default_calls_hrcdrhcdir2m_hhmxchmixl19 ... ok
+test options::tests::default_of_bwz_star_by_release_hrcdrhcdir1l ... ok
+test file::tests::micro_focus_rules_by_release_hrlhlhclanu943_hrcdrhcdir3t_lhpdf40q ... ok
+test options::dump::sees_record_locks_by_version_hrflrhexfh1w ... ok
+test options::tests::micro_focus_checkrefmod_reason_by_product_guid_874f9c72 ... ok
+test options::tests::micro_focus_directives_anywhere_hrcdrhcdir0x_hhbuchcomp08 ... ok
+test options::tests::micro_focus_directives_which_stay_refused ... ok
+test options::tests::indd_and_outdd_came_with_object_cobol_4_1_cyadir_system_reference_2_44 ... ok
+test options::tests::micro_focus_arithmetic_not_in_set_with_a_hyphen_cyadir_hrcdrhcdir1a ... ok
+test options::tests::micro_focus_dbspace_set_anywhere_until_2_3_hrcdrhcdir2j ... ok
+test options::tests::micro_focus_flags_of_conflicts ... ok
+test file::tests::lines_found_once_are_the_same ... ok
+test directives::tests::open_points_of_directives_mf_chw1776857187575_syf1742953090009_quc1743088039063 ... ok
+test directives::tests::place_of_cobol_dir_by_version_hhbuchcomp09 ... ok
+test options::tests::micro_focus_directives_up_to_level_12 ... ok
+test options::tests::micro_focus_late_initial_directives_t0217 ... ok
+test options::dump::locks_files_with_micro_focus_hrlhlhpdf209 ... ok
+test options::tests::micro_focus_names_of_11 ... ok
+test options::tests::micro_focus_initialize_asks_udi071_udi072_lhpdf90b_lrpdf9 ... ok
+test options::tests::micro_focus_dbspace_by_product_dbspace_8_9_changes_1_system_reference_2_35_cyadir ... ok
+test options::tests::micro_focus_prototype_hrcdrhcdir7k ... ok
+test options::tests::micro_focus_rest_of_the_list ... ok
+test options::tests::micro_focus_host_numbers_with_a_value_hrcdrhcdir8t_8u_cyadir ... ok
+test options::tests::fp_rounding_by_release_hrcdrhcdir8r ... ok
+test options::tests::micro_focus_run_time_refusals_t0205 ... ok
+test options::tests::micro_focus_sources_and_precompilers ... ok
+test options::tests::file_status_conversion_hrcdrhcdir1w ... ok
+test options::tests::micro_focus_forms ... ok
+test options::in_effect::tests::directives_which_are_not_known_hrlhlhcomp0n ... ok
+test options::tests::micro_focus_values_by_product_in_cobol_dir_hrcdrhcdirce_61 ... ok
+test options::tests::micro_focus_directive_pages ... ok
+test options::in_effect::tests::directives_which_hold_hrlhlhcomp0n ... ok
+test options::tests::micro_focus_pointers_by_level_hrlhlhpdf90b_guid_71314ec2 ... ok
+test options::tests::odo_of_os_vs ... ok
+test options::tests::filetype_sets_idxformat_hrcdrhcdir37_nip1742952235334 ... ok
+test options::tests::micro_focus_flags_as_errors ... ok
+test options::tests::origin_of_the_signs_after_a_dialect_guid_d16c5a95 ... ok
+test options::tests::micro_focus_options ... ok
+test options::tests::places ... ok
+test options::tests::reads_options ... ok
+test options::tests::truncinc_only_before_the_first_line_bri_mjm ... ok
+test options::tests::micro_focus_run_time_directives_t0216 ... ok
+test options::tests::micro_focus_run_time_directives ... ok
+test oracle::tests::a_tab_is_one_byte_of_the_record_guid_251ba944 ... ok
+test oracle::tests::boolean_values_by_14_3 ... ok
+test oracle::tests::comp5_of_pcbcfg_a96113_04_2_2 ... ok
+test options::tests::personal_cobol_class_library_directives ... ok
+test oracle::tests::cwh_sql99_values ... ok
+test oracle::tests::default_values_accepted_others_refused ... ok
+test oracle::tests::exec_sql_in_a_copybook_of_copy ... ok
+test options::dump::prototypes_are_no_programs_with_micro_focus_hrlhlhpdf601 ... ok
+test oracle::tests::format_values ... ok
+test options::tests::micro_focus_levels_hrcdrhcdir4e_hrcdrhcdir2j ... ok
+test oracle::tests::input_line_problems_by_format_and_ireclen ... ok
+test options::tests::micro_focus_dbcs_levels ... ok
+test oracle::tests::listing_and_output_options_do_nothing ... ok
+test oracle::tests::include_option_guid_fede115b_29fe45d4 ... ok
+test oracle::tests::ireclen_values ... ok
+test options::tests::micro_focus_directives_of_the_audits_t0204 ... ok
+test oracle::tests::option_abbreviations_by_14_3 ... ok
+test oracle::tests::options_which_only_check_or_speed ... ok
+test oracle::tests::options_by_release ... ok
+test oracle::tests::defaults_by_14_8_and_version ... ok
+test oracle::tests::other_options ... ok
+test oracle::tests::mode_and_micro_options ... ok
+test oracle::tests::prefetch_checked_at_the_last_one_by_14_3_1 ... ok
+test oracle::tests::options_in_force_are_those_taken_14_3_3 ... ok
+test options::tests::micro_focus_without_a_level_dbspace_cyadir_hrcdrhcdir2j ... ok
+test oracle::tests::release_cursor_and_the_versions_9_4_14_26 ... ok
+test oracle::tests::outline_and_plan_options ... ok
+test oracle::tests::prefetch_ranges_by_release ... ok
+test oracle::tests::pro_cobol_comment_lines_of_a_block_have_no_area_check ... ok
+test oracle::tests::pro_cobol_sql_comments_over_lines_of_a_block ... ok
+test oracle::tests::pro_cobol_multibyte_across_72_in_an_sql_comment_is_read ... ok
+test options::tests::sizes_of_a_rule_file_with_p64_intlevel_and_ibmcomp_hrcdrhcdir3t_hrcdrhcdir3m ... ok
+test oracle::tests::unknown_option_reason_names_its_page ... ok
+test oracle::tests::values_of_the_options_which_do_nothing ... ok
+test oracle::tests::wrong_options ... ok
+test oracle::tests::tab_in_a_line_of_a_block_is_point_usq052_hrcdrhcdirce ... ok
+test oracle_config::tests::levels_by_14_3_1_and_14_3_2 ... ok
+test oracle_config::tests::lines_of_a_file ... ok
+test oracle::tests::rows_ahead_of_prefetch_14_26 ... ok
+test oracle_config::tests::options_with_their_sources_14_4_3 ... ok
+test unspecified::tests::refusal_in_a_text_names_its_point_hrcdrhcdir2j ... ok
+test oracle_config::tests::refused_option_of_one_of_two_files_14_3_1 ... ok
+test run::tests::names_of_programs_with_case_hrcdrhcdir1r_hrcdrhcdir3f_hrlhlhpdfx02 ... ok
+test oracle::tests::input_line_problems_by_counting ... ok
+test oracle_config::tests::system_file_by_release ... ok
+test run::tests::names_of_programs ... ok
+test options::tests::rules_of_a_file_hold_after_other_directives_guid_d16c5a95 ... ok
+test options::tests::micro_focus_dialect_rm_by_version ... ok
+test options::tests::values_of_indd_and_outdd_hrcdrhcdir3o_hrcdrhcdir4z ... ok
+test unspecified::tests::accepted_points_go_to_the_sink_hrlhlhclanu944 ... ok
+test options::tests::record_areas_while_open_hrcdrhcdir8s ... ok
+test options::dump::lists_of_options_are_whole ... ok
+test options::tests::micro_focus_levels ... ok
+test options::tests::micro_focus_dialects ... ok
+test options::tests::micro_focus_defaults_by_product_hrcdrhcdirc9_guid_4addae29_guid_8d8bb85b ... ok
+test options::tests::micro_focus_directives_which_a_book_does_not_have_cyadir_system_reference_2_33 ... ok
+test options::tests::values_by_product_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e_hrcdrhcdir2l_hrcdrhcdir5a ... ok
+test options::tests::micro_focus_without_a_level_cyadir_hrcdrhcdir4e ... ok
+test options::tests::micro_focus_dialects_for_the_grammars_hrcdrhcdir2p ... ok
+test options::tests::micro_focus_intlevel_hrcdrhcdir3t_hrlhlhclanu943 ... ok
+test options::tests::dispsign_guid_d16c5a95 ... ok
+test options::tests::micro_focus_dialects_and_what_keeps_them_refused ... ok
+test options::tests::no_directive_of_mainframe_dialects_is_refused_by_product_hrcdrhcdirb3_b5_b9_bc ... ok
+test options::tests::micro_focus_arithmetic_not_in_set_cyadir_hrcdrhcdir1a ... ok
+test options::tests::micro_focus_what_sets_dbcs_and_dbspace_hrcdrhcdir2i_hrcdrhcdir76_hrcdrhcdir9d_hrcdrhcdir91_hrcdrhcdir8y ... ok
+test options::tests::micro_focus_intlevel_not_in_set_hrcdrhcdir3t ... ok
+test options::tests::micro_focus_dialect_sets_by_product_hrcdrhcdirb0_bc ... ok
+test options::tests::micro_focus_values_by_product_hrcdrhcdirce_61_1z_5h_1u_2p_58 ... ok
+test options::tests::micro_focus_dialects_before_16_rhcdirb7_rhcdirb0 ... ok
+test options::tests::mainframe_dialects_and_directives_around_them_hrcdrhcdirb3_b5_b9_bc ... ok
+test options::dump::options_do_what_they_did ... ok
+
+test result: ok. 177 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.07s
+
+     Running tests/cics_translator.rs (/home/ubuntu/t/debug/build/cobaltite-rules/292e1fcf4d57daae/out/cics_translator-292e1fcf4d57daae)
+
+running 9 tests
+test options_without_effect_cics_ts_apg_pages_86_to_94 ... ok
+test length_and_nolength_cics_ts_apg_pages_89_91_96 ... ok
+test refused_options_cics_ts_apg_pages_87_88_94 ... ok
+test linkage_of_cics_ts_apg_pages_89_91_96 ... ok
+test opt_cics_mvs_sc33_0512_page_15 ... ok
+test cicsecm_function_and_option_hrcorhcpre02_05 ... ok
+test cicsecm_linkage_hrcdrhcdir9k_hrcorhcpre04 ... ok
+test cicsecm_options_without_effect_guid_32a6b455_hrcorhcpre03_06_07 ... ok
+test cicsecm_refused_hrcorhcpre01_02_07 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/cobsql.rs (/home/ubuntu/t/debug/build/cobaltite-rules/eb5c0bc7bfc40c93/out/cobsql-eb5c0bc7bfc40c93)
+
+running 20 tests
+test cobsql_pre_scan_of_the_start ... ok
+test cobsql_options_named_twice ... ok
+test cobsql_pre_scan_in_iso_2022_jp_columns_72_and_73_hhbuchcomp08 ... ok
+test cobsql_copybooks_left_to_cp_cpe1742952510998 ... ok
+test cobsql_short_names ... ok
+test cobsql_pre_scan_bytes_and_formats ... ok
+test cobsql_without_dotnet_and_jvm_npw1742952538665 ... ok
+test cobsql_last_type_counts ... ok
+test cobsql_prefetch_range_and_abbreviations ... ok
+test cobsql_type_chooses_oracle ... ok
+test cobsql_without_endp ... ok
+test cobsql_sybase_informix_refused ... ok
+test cobsql_end_markers ... ok
+test cobsql_options_reach_pro_cobol ... ok
+test cobsql_with_nopreprocess ... ok
+test cobsql_chosen_before_parsing ... ok
+test cobsql_options_which_do_nothing ... ok
+test cobsql_cstart ... ok
+test cobsql_cstop ... ok
+test cobsql_pre_scan_in_shift_jis_and_euc_jp_hhbuchcomp08 ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test defects_of_host_variables_have_their_programs ... ok
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.58s
+
+     Running tests/dialect_questions.rs (/home/ubuntu/t/debug/build/cobaltite-rules/109c60f7670477c7/out/dialect_questions-109c60f7670477c7)
+
+running 3 tests
+test matches_on_names_are_found ... ok
+test questions_are_found_in_code_alone ... ok
+test no_new_questions_for_the_dialect ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.71s
+
+     Running tests/dialect_rules.rs (/home/ubuntu/t/debug/build/cobaltite-rules/84f5d0dd15d6413a/out/dialect_rules-84f5d0dd15d6413a)
+
+running 2 tests
+test values_are_those_of_the_questions_for_the_dialect ... ok
+test rules_of_the_dialect_follow_the_syntax_and_not_the_rule_files ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/directive_files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/2fc837c8a7488f4f/out/directive_files-2fc837c8a7488f4f)
+
+running 8 tests
+test outcomes_of_forms_are_read ... ok
+test mistakes_in_a_file_of_directives ... ok
+test no_twin_is_a_form_of_the_base ... ok
+test untold_values_hrcdrhcdir6q_hrcdrhcdir21_guid_338e190e ... ok
+test defaults_by_release_hrcdrhcdirc9_guid_4addae29_guid_8d8bb85b_hrcdrhcdir2i ... ok
+test releases_of_values_hrcdrhcdir61_hrcdrhcdir5h_hrcdrhcdir53_hrcdrhcdir2p_hrcdrhcdirb3_hrcdrhcdir1z_hrcdrhcdirce ... ok
+test places_in_a_source_hrcdrhcdir1a_hrcdrhcdir2j_hrcdrhcdir3t_hrcdrhcdir3z_hrcdrhcdir1g_hrcdrhcdir73 ... ok
+test releases_of_directives_hrcdrhcdir0w_hrcdrhcdircd ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/directive_sets.rs (/home/ubuntu/t/debug/build/cobaltite-rules/94edd6bfd3be1807/out/directive_sets-94edd6bfd3be1807)
+
+running 4 tests
+test a_file_of_directive_sets ... ok
+test a_file_with_cr_lf_gives_the_same_lists ... ok
+test mistakes_in_a_file_of_directive_sets ... ok
+test books_of_micro_focus_hrcdrhcdirb0 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/every_form.rs (/home/ubuntu/t/debug/build/cobaltite-rules/cb525e3a21bed58c/out/every_form-cb525e3a21bed58c)
+
+running 5 tests
+test faults_of_forms_and_lists_are_found ... ok
+test lists_are_written ... ok
+test forms_of_a_diagram ... ok
+test every_operand_has_classes_or_a_reason ... ok
+test every_form_has_a_case_or_is_on_a_list ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/a0e0d747339be877/out/files-a0e0d747339be877)
+
+running 25 tests
+test formats ... ok
+test mistakes ... ok
+test lists_of_names ... ok
+test letters_of_external_names_hrlhlhclanu005 ... ok
+test reserved_words ... ok
+test hitachi_and_fujitsu_have_no_communication_module ... ok
+test when_the_uncertain_rules_change_the_analysis ... ok
+test what_the_standard_leaves_open ... ok
+test moves_and_comparisons ... ok
+test built_in_rules_are_valid ... ok
+test performs_which_were_left ... ok
+test extending ... ok
+test how_rules_are_known ... ok
+test whose_json_and_xml ... ok
+test rules_for_executing ... ok
+test platform ... ok
+test example_in_the_documentation ... ok
+test other_standards_of_cobc ... ok
+test given_bytes_and_boundaries_hrlhlhpdf40q ... ok
+test composite_subscripts_initialize_and_ebcdic_alphabets_hrcdrhcdir1h_hrlhlhpdf90b_hrlhlhpdf205 ... ok
+test versions_in_syntax ... ok
+test what_rm_has_of_its_own_sjz1742952238557_rdi1742952335634 ... ok
+test subscripts_and_sort_by_dialect_hrlhlhclanu045f002_hrlhlhpdfc04 ... ok
+test structure_and_data_of_micro_focus_hrlhlhpdf206_hrlhlhpdf601_hrlhlhpdfx01_hrlhlhpdf40r_hrlhlhpdf40q_hrlhlhpdf40l ... ok
+test keys ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/handler_entries.rs (/home/ubuntu/t/debug/build/cobaltite-rules/e291552081ac0a7d/out/handler_entries-e291552081ac0a7d)
+
+running 1 test
+test every_release_has_its_order_of_directive_and_handler_file ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+running 3 tests
+test ids_of_pages_in_other_forms ... ok
+test ids_of_pages ... ok
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+
+     Running tests/mf_directives.rs (/home/ubuntu/t/debug/build/cobaltite-rules/6a9a78d887059e8c/out/mf_directives-6a9a78d887059e8c)
+
+running 6 tests
+test what_is_no_value ... ok
+test rejected_directive_of_cobol_dir_hhbuchcomp09 ... ok
+test parameters_in_apostrophes_hrcdrhcdir0x ... ok
+test directives_new_in_11_0_chq1747658133654 ... ok
+test copydir_new_in_11_0_nge1742953117033 ... ok
+test each_directive_of_the_list ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/old_names.rs (/home/ubuntu/t/debug/build/cobaltite-rules/7e7341e47cd4979f/out/old_names-7e7341e47cd4979f)
+
+running 1 test
+test old_names_are_errors_with_the_new_name ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/probe.rs (/home/ubuntu/t/debug/build/cobaltite-rules/59ac5ff4f7d2c9da/out/probe-59ac5ff4f7d2c9da)
+
+running 6 tests
+test programs_fit_in_the_lines ... ok
+test what_is_accepted ... ok
+test agrees_with_the_rules_of_other_standards ... ok
+test output_which_cannot_be_right ... ok
+test how_programs_are_executed ... ok
+test agrees_with_the_built_in_rules ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/releases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/cbb7f2385a9b4ca0/out/releases-cbb7f2385a9b4ca0)
+
+running 9 tests
+test mistakes_in_a_file_of_releases ... ok
+test levels_of_micro_focus_hrcdrhcdir4e ... ok
+test releases_come_from_their_parents ... ok
+test versions_of_each_vendor ... ok
+test storage_is_checked_at_the_releases_whose_pages_were_read_hrcdrhcdir61_hrlhlhclanu935 ... ok
+test versions_which_disagree_on_console_devices_prdevc_hrlhlhpdf209 ... ok
+test initialize_of_variable_groups_by_release_hrlhlhpdf90b ... ok
+test occurs_count_by_dialect_hrlhlhpdf40f ... ok
+test json_all_suppressed_by_release_guid_ea039140 ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/rm_cobol.rs (/home/ubuntu/t/debug/build/cobaltite-rules/39650892eb377eaf/out/rm_cobol-39650892eb377eaf)
+
+running 4 tests
+test run_rules_from_the_manuals ... ok
+test names_and_types ... ok
+test storage ... ok
+test run_rules_not_told ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+
+running 7 tests
+     Running tests/size_errors.rs (/home/ubuntu/t/debug/build/cobaltite-rules/c51c376dfbfcd603/out/size_errors-c51c376dfbfcd603)
+test rm_cobol_undefined_p202_binary_bytes_pp19_20 ... ok
+test ibm_truncation_rules_apply_p296 ... ok
+test ibm_not_on_size_error_alone_keeps_nistir_5510 ... ok
+test cobol_85_undefined_vi_68 ... ok
+test micro_focus_undefined_yagifm ... ok
+test net_express_keeps_bytes_e_tgrnvvqqi1suyfwfushw ... ok
+test gnucobol_cut_measured_with_cobc ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/start.rs (/home/ubuntu/t/debug/build/cobaltite-rules/e3921516230d16e3/out/start-e3921516230d16e3)
+
+running 1 test
+test only_the_dialect_which_is_asked_for_is_read ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-rules/ded171cd1bee888e/out/unspecified-ded171cd1bee888e)
+
+running 26 tests
+test areas_have_codes_of_their_own ... ok
+test codes_of_the_files_of_directives_count_outside_comments ... ok
+test mistakes_in_a_file_are_found ... ok
+test measured_takes_the_value_of_an_allowed_source ... ok
+test the_scan_counts_only_literal_decides_of_product_code ... ok
+test sources_are_only_the_allowed_ones ... ok
+test a_point_whose_default_goes_on_is_refused_when_refuse_is_chosen ... ok
+test undefined_point_without_a_choice_is_always_refused_hrcdrhcdir2j ... ok
+test measured_without_a_recorded_value_is_refused ... ok
+test a_point_of_two_dialects_hrlhlhdpf60ru031 ... ok
+test run_rules_no_manual_settles_take_the_recorded_choice_hrlhlhclanu020 ... ok
+test policy_refuses_what_is_not_one ... ok
+test policy_takes_the_most_specific_level ... ok
+test notices_count_each_point_once ... ok
+test command_line_wins_over_the_project ... ok
+test old_names_of_retired_points_are_told ... ok
+test points_of_run_rules_are_registered ... ok
+test unguaranteed_takes_the_recorded_choice_hrlhlhclanu944 ... ok
+test run_rules_no_manual_settles_are_refused_by_default_hrlhlhclanu020 ... ok
+test docs_list_the_points_of_the_registry ... ok
+test registry_is_well_formed ... ok
+test docs_name_the_measured_points_of_the_registry ... ok
+test accept_of_gnucobol_acu_and_rm_is_a_point_until_measured ... ok
+test run_rules_of_rm_no_level_accepts_lrm_p201_ug_p240 ... ok
+test points_without_values_are_refused_at_every_level ... ok
+test every_point_is_asked_for_and_every_code_asked_is_registered ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/unspecified_cics.rs (/home/ubuntu/t/debug/build/cobaltite-rules/d10c5132277af367/out/unspecified_cics-d10c5132277af367)
+
+running 2 tests
+test cics_points_are_refused_at_every_level ... ok
+test points_of_cics_and_dli_are_these ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/unspecified_files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/f6439a43aa5bfd2e/out/unspecified_files-f6439a43aa5bfd2e)
+
+running 27 tests
+test assigned_word_point_hrcdrhcdir1d_hrlhlhpdf209_bkfhfhnames005 ... ok
+test external_advancing_point_hrlhlhpdfc0e_hrlhlhpdf409 ... ok
+test change_of_a_deleted_record_point_hrlhlhpdfb07_hrlhlhpdf80b ... ok
+test console_devices_point_prdevc_lrpdf2 ... ok
+test indexed_file_points_hrlhlpdf613u907_hrlhlhglos01_hrlhlhpdfa07 ... ok
+test points_of_rm_cobol_ufi061_ufi062_bkcgcgrmscs003_guid_d5474b13 ... ok
+test assign_printer_points_hrcdrhcdir1e_hrcdrhcdir58 ... ok
+test points_of_the_file_statements_ufi064_to_ufi069_hrlhlhpdfa07_hrlhlhpdf80c_hrlhlhpdfc05 ... ok
+test directive_and_handler_file_ufi050_ufi051_hrcdrhcdir3n_hrcdrhcdir3z_hrflrhexfh1c ... ok
+test use_procedures_of_sort_and_of_a_second_open_hrlhlhpdfc04 ... ok
+test file_points_are_refused_at_every_level_bkfhfhnameu002 ... ok
+test read_next_before_the_first_record_hrlhlhpdfb03 ... ok
+test pipe_points_bkfhfhnames013_bkfhfhnames015_hrcdrhcdir1e ... ok
+test state_or_length_point_hrlhlhpdfc0e_hrlhlhpdfb05 ... ok
+test record_lock_points_hrlhlhpdfb03_bkfhfhshafs008_hrlhlhpdfc0a ... ok
+test assigned_item_size_point_b2433_90044_fhname_bkfhfhnames005 ... ok
+test sparse_key_points_ufi057_ufi058_hrlhlhpdf209_fhmisc_fhexfh ... ok
+test file_points_are_those_of_the_list ... ok
+test hostfd_points_hrcdrhcdir8s ... ok
+test one_path_point_same_proc_excl_detection ... ok
+test line_sequential_advancing_hrlhlhpdfc0e ... ok
+test sequential_open_of_an_indexed_file_in_gnucobol_ufi049 ... ok
+test qualified_external_name_point_hrcdrhcdir1d_bkfhfhnames006 ... ok
+test organization_points_ufi053_ufi054_hrlhlhpdf209_guid_de0af376_hrlhlhdrmf01u904 ... ok
+test output_with_sharing_point_hrlhlhpdfa07 ... ok
+test rest_of_area_point_hrlhlhpdfb02_hrlhlhpdfb03 ... ok
+test status_points_hrlhlhpdfb05_hrlhlpdf613u907 ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/unspecified_screens.rs (/home/ubuntu/t/debug/build/cobaltite-rules/b60309c438cd97c2/out/unspecified_screens-b60309c438cd97c2)
+
+running 4 tests
+test places_of_the_keys_go_on_by_default_hrlhlhpdf50n_bkciciadiss043 ... ok
+test clauses_of_a_group_are_accepted_at_unguaranteed_hrlhlhpdf501_504_505_50a_50r ... ok
+test screen_points_are_those_of_the_list ... ok
+test screen_points_are_refused_at_every_level_bkuiuiwnsys003f003_bkciciadiss043 ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/unspecified_sql.rs (/home/ubuntu/t/debug/build/cobaltite-rules/310485113abf2c00/out/unspecified_sql-310485113abf2c00)
+
+running 46 tests
+test level_49_group_of_openesql_tvg1742952540748 ... ok
+test connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237 ... ok
+test a_host_variable_in_using_in_out_upl005 ... ok
+test option_of_the_driver_of_openesql_vrs1742952484075 ... ok
+test level_49_text_of_unknown_type_of_openesql_xmk1742952487196 ... ok
+test a_data_definition_statement_executed_again_9_4 ... ok
+test dynamic_sql_of_openesql_xhp1742952515067_jmt1742952515913 ... ok
+test groups_and_for_of_pro_cobol_4_17_7_13_7_16 ... ok
+test ansi14_close_on_commit_lnpcb_guid_f6d78ec6 ... ok
+test a_call_which_no_data_found_ends_upl003 ... ok
+test parse_error_offset_8_3_3_4_usq076 ... ok
+test message_of_get_diagnostics_after_success_ykl1742952515265 ... ok
+test integer_beyond_the_picture_of_comp_4_5_4_31_9_2_hrcdrhcdir73 ... ok
+test options_diagnostics_and_for_of_openesql_zao1742952516965_bkdbdbhostu002 ... ok
+test openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t ... ok
+test init_and_result_sets_of_openesql_ibk1742952485065_yiw1742952217328 ... ok
+test a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd ... ok
+test flags_of_sqlwarn_in_doubt_8_9_5_8 ... ok
+test close_of_a_call_of_openesql_hrdbrhesql0l ... ok
+test closed_cursor_statement_5_11_e_10 ... ok
+test set_connection_to_no_connection_of_openesql_yfj1742952516683 ... ok
+test a_longer_value_for_a_charf_table_in_a_block_guid_edb24807 ... ok
+test lob_points_measured_on_oracle_free_13_14_13_16 ... ok
+test descriptor_above_max_10_11_and_host_variable_for_two_place_holders_9_22 ... ok
+test method_4_indicators_which_are_not_2_bytes_11_18 ... ok
+test a_decimal_of_an_sqlda_with_fewer_decimals_11_14_4_5 ... ok
+test a_tab_in_a_line_of_exec_sql_guid_776f3add ... ok
+test a_national_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd ... ok
+test fraction_and_offset_of_a_record_rkz1742952528124_iht1742952544101 ... ok
+test a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065 ... ok
+test a_prepared_statement_elsewhere_after_commit_or_released_3_6_9_4_9_10 ... ok
+test set_option_and_get_diagnostics_of_openesql_dvh1742952516867_ykl1742952515265 ... ok
+test sqlerrd3_not_known_usq118_usq119 ... ok
+test sqlerrd_reserved_for_future_use_guid_fc85e714 ... ok
+test the_error_of_a_row_fetched_ahead_5_13_14_26 ... ok
+test sql_points_and_their_scopes ... ok
+test statement_after_release_3_1_3_11_3_12 ... ok
+test the_formats_of_a_territory_upl004 ... ok
+test sql_points_are_refused_at_every_level ... ok
+test the_inventory_names_the_functions_of_opentp1 ... ok
+test the_length_of_a_char_parameter_out ... ok
+test varchar_of_a_block_with_a_short_length_field_guid_9f511045 ... ok
+test variables_of_into_undefined_7_2_upl002 ... ok
+test the_warning_of_the_compilation_at_other_statements_8_9 ... ok
+test var_group_of_another_shape_guid_98db158d ... ok
+test every_point_has_a_row_in_the_inventory ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/user_rule_files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/7d65d09ad3d81065/out/user_rule_files-7d65d09ad3d81065)
+
+running 16 tests
+test a_file_which_is_not_utf_8 ... ok
+test origins_of_values ... ok
+test a_later_file_with_and_without_extends ... ok
+test files_without_releases ... ok
+test a_release_of_the_user ... ok
+test values_by_release_of_the_user ... ok
+test patches_which_are_not_listed ... ok
+test evidence_goes_with_the_value ... ok
+test directives_of_the_user ... ok
+test a_directive_of_old_books_which_a_file_brings_back ... ok
+test mistakes_in_values_by_release ... ok
+test several_files ... ok
+test a_later_syntax_replaces_the_release ... ok
+test one_rule_in_two_spellings ... ok
+test mistakes_in_a_release ... ok
+test mistakes_in_a_directive ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+   Doc-tests cobaltite_rules
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+    Finished `test` profile [optimized] target(s) in 17.09s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/e18dc67d9ac414b8/out/cobaltite_runtime-e18dc67d9ac414b8)
+  Executable tests/library_reads.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/c26272c133d187e4/out/library_reads-c26272c133d187e4)
+  Executable tests/xml.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/9d985766267a7998/out/xml-9d985766267a7998)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/e18dc67d9ac414b8/out/cobaltite_runtime-e18dc67d9ac414b8)
+
+running 292 tests
+test charset::tests::as_ascii_comes_back ... ok
+test collation::tests::places_of_native_ebcdic_hrlhlhacha01 ... ok
+test collation::tests::ranges_of_native_ebcdic_hrlhlhacha01 ... ok
+test configuration::tests::overridden_by_setenv_bb243390044_15145_51 ... ok
+test charset::tests::round_trip ... ok
+test collation::tests::positions_of_characters ... ok
+test byte_files::tests::failures ... ok
+test collation::tests::collations_are_saved_with_their_ranges ... ok
+test characters_moved::tests::characters_as_numbers_cobc_3_2 ... ok
+test configuration::tests::mainframe_floating_point ... ok
+test bits::tests::bits_as_characters_hrlhlhpdf80d_hrlhlhpdfa02 ... ok
+test configuration::tests::date_and_time_of_the_configuration ... ok
+test byte_files::tests::names ... ok
+test configuration::tests::native_floating_point_hrcdrhcdirbd ... ok
+test configuration::tests::command_line_accept ... ok
+test configuration::tests::a_cobdir_with_several_paths_bb243390046_15153_19 ... ok
+test configuration::tests::where_the_file_is ... ok
+test bits::tests::bits_compared_hrlhlhpdf60c ... ok
+test charset::tests::characters_of_the_manual ... ok
+test bits::tests::moves_to_bits_hhptchptip05_hrlhlhpdfa02 ... ok
+test current_folder::tests::names_of_canonicalize_as_windows_writes_them_hrclrhcall2c ... ok
+test current_folder::tests::the_folder_changed_to_has_the_name_of_the_system_hrclrhcall1h ... ok
+test decimal::tests::arithmetic ... ok
+test decimal::tests::forms ... ok
+test decimal::tests::more_digits_than_fit ... ok
+test decimal::tests::rounding ... ok
+test configuration::tests::where_the_file_of_cobol_3_2_is_bb243390046_15153_19 ... ok
+test configuration::tests::where_the_file_of_2_1_to_5_0_is_hrrtrhrtcf01 ... ok
+test edit::tests::currency_strings_by_their_bytes_hrlhlhpdf205 ... ok
+test edit::tests::pictures_which_show_a_number_alone_cobc_3_2 ... ok
+test edit::tests::numbers ... ok
+test exact::tests::many_digits ... ok
+test exact::tests::parts ... ok
+test exact::tests::quotients ... ok
+test file_keys::tests::a_beginning_which_is_cut_or_wrong ... ok
+test file_keys::tests::the_layout_of_the_design_page ... ok
+test file_keys::tests::the_layout_with_a_suppressed_key ... ok
+test file_keys::tests::versions_and_files_without_it ... ok
+test exact::tests::negative_scales ... ok
+test edit::tests::digits_as_they_stand_hrcdrhcdir2k ... ok
+test edit::tests::symbol_codes ... ok
+test file_keys::tests::what_was_written_is_read ... ok
+test edit::tests::text ... ok
+test files::tests::a_line_which_was_taken_back_is_not_ended_hrcdrhcdir7d ... ok
+test edit::tests::scaling ... ok
+test files::tests::a_mapping_file_of_a_variable_counts_from_the_first_folder ... ok
+test files::tests::a_read_only_file_system_hrlhlpdf613u907 ... ok
+test files::tests::allocations_of_ibm ... ok
+test files::tests::assignment_names_of_ibm ... ok
+test exact::tests::elementary_functions ... ok
+test files::tests::cobdata ... ok
+test files::tests::device_names_of_micro_focus ... ok
+test files::tests::external_file_mapper ... ok
+test files::tests::files_on_devices ... ok
+test files::tests::filename_mapping_of_micro_focus ... ok
+test files::tests::assigned_paths ... ok
+test files::tests::mapping_by_version ... ok
+test files::tests::no_name_with_cobdata_hrenrhenvv01_bkfhfhnames005 ... ok
+test files::tests::mapping_of_2_x_bkfhfhnameu002_bkfhfhnames009 ... ok
+test files::tests::output_of_lists_before_4_0_sp2_fhname ... ok
+test files::tests::mapping_of_cobol_3_2_bb243390044_15145_51 ... ok
+test files::tests::quotes_and_escapes_of_the_configuration ... ok
+test files::tests::records_which_close_cannot_write_are_told_once_hrflrhexfh26 ... ok
+test float::tests::bytes ... ok
+test files::tests::the_status_of_a_broken_pipe_hrerrhrerr18 ... ok
+test float::tests::conversions ... ok
+test float::tests::limits ... ok
+test connection::tests::declaratives_of_a_second_open_x3_23_1985_vii_51 ... ok
+test files::tests::mapping_in_bytes_of_the_system_iso_2022_jp_whatwg_12_2_1 ... ok
+test configuration::tests::tuners_of_the_configuration_file ... ok
+test configuration::tests::points_of_the_tuners_of_11_0_hrrtrhrtcf05_hrrtrhrtcf1e_hrrtrhrtcf1t_hrrtrhrtcf0s_hrrtrhrtcf11 ... ok
+test float::tests::functions ... ok
+test collation::tests::texts_of_the_point_udi084 ... ok
+test configuration::tests::tunables_of_cobol_3_2_bb243390046_15153_19 ... ok
+test files::tests::a_broken_pipe_is_opened_again_hrerrhrerr18 ... ok
+test float::tests::results_which_are_none ... ok
+test floating::tests::as_gnucobol_has_them ... ok
+test floating::tests::nearest_for_micro_focus_hrlhlhdpf60r ... ok
+test floating::tests::comparison ... ok
+test floating::tests::exact_values ... ok
+test floating::tests::stored_alike_hrcdrhcdir8r ... ok
+test formatted::tests::knows_the_formats ... ok
+test formatted::tests::finds_the_first_error ... ok
+test forty::tests::forty_digits ... ok
+test floating::tests::those_of_ibm ... ok
+test formatted::tests::writes_dates_and_times ... ok
+test functions::tests::years ... ok
+test functions::tests::divisions ... ok
+test functions::tests::random_numbers ... ok
+test functions::tests::numbers_in_text ... ok
+test forty::tests::powers ... ok
+test handler::tests::lines_of_the_file_guid_040699e3 ... ok
+test handler::tests::options_of_the_list_hrflrhexfh0p ... ok
+test handler::tests::where_the_file_is_bkfhfhcnfgu002 ... ok
+test json::tests::reads_values ... ok
+test headed::tests::headers ... ok
+test headed::tests::padding ... ok
+test json::tests::writes_strings ... ok
+test json::tests::refuses_others ... ok
+test keyed::tests::directories ... ok
+test files::tests::missing_directories ... ok
+test files::tests::directories ... ok
+test byte_files::tests::what_no_page_tells_is_refused_before_the_file ... ok
+test files::tests::a_folder_which_is_not_there_hrerrhrerr0b_hrlhlpdf613u907 ... ok
+test files::tests::a_shorter_line_is_filled_ufi009_hrlhlhpdfb05 ... ok
+test files::tests::a_part_record_hrlhlpdf613u908 ... ok
+test keyed::tests::gone_without_close ... ok
+test files::tests::printing_reports ... ok
+test files::tests::line_ends_by_the_platform ... ok
+test keyed::tests::backwards_for_micro_focus_ufi038_hrlhlhpdfb03_hrlhlpdf613u904_hrlhlpdf613u908 ... ok
+test keyed::tests::other_attributes_hrlhlhpdfa07_hrlhlpdf613u907_hrcdrhcdir3z ... ok
+test files::tests::rewritten_lines ... ok
+test byte_files::tests::deny_modes ... ok
+test files::tests::lines ... ok
+test keyed::tests::uncreated ... ok
+test keyed::tests::lengths_by_vlr ... ok
+test keyed::tests::indexed ... ok
+test files::tests::advanced_lines_of_micro_focus ... ok
+test letters::tests::whether_a_prototype_counts_hrlhlhdpf602 ... ok
+test letters::tests::whether_a_statement_goes_on_hrcdrhcdir1r_hrlhlhclanu005_hrlhlhpdf805 ... ok
+test library::tests::a_text_ends_where_it_is_known ... ok
+test library::tests::letters ... ok
+test keyed::tests::orders ... ok
+test library::tests::truth_tables ... ok
+test byte_files::tests::the_end_of_the_file ... ok
+test keyed::tests::stopped_between_the_entries_and_the_header_hrlhlhpdfa07 ... ok
+test keyed::tests::a_record_deleted_after_its_read_ufi028_hrlhlhpdfb07_hrlhlhpdf80b ... ok
+test byte_files::tests::a_file_is_made_written_read_and_closed ... ok
+test library::tests::bits_and_bytes ... ok
+test keyed::tests::indexed_files_each_as_it_was_ufi024 ... ok
+test keyed::tests::backwards ... ok
+test library::tests::overlap ... ok
+test functions::tests::dates ... ok
+test moves::tests::displayed_without_a_point ... ok
+test moves::tests::a_range_is_one_question_hrlhlhpdf903 ... ok
+test moves::tests::comparison ... ok
+test moves::tests::moves ... ok
+test national::tests::moves ... ok
+test national::tests::characters ... ok
+test moves::tests::displayed ... ok
+test number::tests::adds_with_the_unused_half_byte_of_gnucobol ... ok
+test number::tests::bytes ... ok
+test memory::tests::negative_size ... ok
+test national::tests::comparison ... ok
+test number::tests::moves_with_the_unused_half_byte_of_gnucobol ... ok
+test national::tests::numbers ... ok
+test number::tests::decimal_numbers ... ok
+test moves::tests::relations_in_the_order_of_native_ebcdic_hrcdrhcdir4i ... ok
+test files::tests::fixed ... ok
+test files::tests::what_cannot_be_put_through_is_taken_back_hrcdrhcdir7d ... ok
+test files::tests::varying ... ok
+test keyed::tests::unchecked_keys_of_a_subset_hrcdrhcdir3z ... ok
+test files::tests::lines_without_platform_are_refused ... ok
+test files::tests::lines_of_micro_focus ... ok
+test memory::tests::flags ... ok
+test moves::tests::nchar_converting_move_hrlhlhedbc0y ... ok
+test keyed::tests::a_reader_was_first_hrlhlhcpro01u019 ... ok
+test keyed::tests::one_store_of_an_indexed_file_hrlhlhcpro01u019 ... ok
+test keyed::tests::two_descriptions ... ok
+test number::tests::not_numeric ... ok
+test number::tests::packed_38_digits_hrlhlhpdf40g ... ok
+test files::tests::mapping_in_bytes_of_the_system_bkfhfhnameu002 ... ok
+test files::tests::headed ... ok
+test files::tests::printing ... ok
+test files::tests::pages ... ok
+test number::tests::the_unused_half_byte_hrlhlhclanu942_hrlhlhdpf60ru033 ... ok
+test keyed::tests::unchecked_keys_of_cobol_3_2_bb243390046_15153_19 ... ok
+test keyed::tests::relative ... ok
+test keyed::tests::room_for_records ... ok
+test number::tests::digits_lost ... ok
+test number::tests::sixteen_bytes_without_a_sign_hrlhlhpdf40q ... ok
+test number::tests::unpacked_numbers_zms1742952256573 ... ok
+test number::tests::the_sign_of_zero_hrlhlhdpf60rs005 ... ok
+test number::tests::digits_of_characters_hrlhlhpdf40q ... ok
+test keyed::tests::unchecked_keys_hrcdrhcdir3z ... ok
+test number::tests::signs_of_ibm ... ok
+test number::tests::other_signs ... ok
+test moves::tests::mixed_spaces_hrcdrhcdir2j ... ok
+test floating::tests::numbers_as_the_client_of_oracle_gives_them_4_5 ... ok
+test number::tests::what_puts_cut_e_tgrnvvqqi1suyfwfushw ... ok
+test number::tests::unsigned_packed ... ok
+test one_path::tests::sharing_by_the_table_hrlhlhpdfa07_bkfhfhshafs002 ... ok
+test one_path::tests::what_a_file_is_known_by ... ok
+test output::tests::characters ... ok
+test outside::tests::a_status_converter_of_the_description_hrcdrhcdir1w ... ok
+test pattern::tests::trimmed_and_cases ... ok
+test pointer::tests::held_storage ... ok
+test one_path::tests::autolock_shares_all_but_output_hrcdrhcdir1f ... ok
+test pointer::tests::free_addresses_are_joined ... ok
+test one_path::tests::hard_links_are_one_file_hrlhlhcpro01u019 ... ok
+test pattern::tests::examples_of_the_manual ... ok
+test performs::tests::ends_of_active_performs ... ok
+test pointer::tests::bytes ... ok
+test one_path::tests::a_writer_for_readers_beside_one_which_extends_hrlhlhpdfa07 ... ok
+test outside::tests::name_of_a_file_or_that_after_select_hrlhlhpdf209 ... ok
+test one_path::tests::output_with_sharing_ufi025_hrlhlhpdfa07 ... ok
+test pointer::tests::addresses_are_given_again ... ok
+test performs::tests::kept_frames ... ok
+test one_path::tests::only_readers_share_a_file_hrlhlhpdfa07_bkfhfhshafs002 ... ok
+test pattern::tests::errors_and_unknowns ... ok
+test outside::tests::a_status_converter_set_by_a_program_hrcdrhcdir1w ... ok
+test record_locks::tests::locks_of_another_run_unit_hrlhlhpdfc0a_ufi036 ... ok
+test programs::tests::entries_by_the_rules_of_the_caller_hrcdrhcdir1r ... ok
+test record_locks::tests::locks_with_doubts_ufi034_ufi035_ufi036 ... ok
+test record_locks::tests::sets_of_doubts_for_other_runs_ufi034_ufi035_ufi036 ... ok
+test pointer::tests::bytes_asked_for_count ... ok
+test record_locks::tests::which_read_locks_hrlhlhpdfb03 ... ok
+test rm_statuses::tests::a_full_disk_is_a_point_ufi061_bkcgcgrmscs003 ... ok
+test rm_statuses::tests::statuses_of_rm_cobol_bkcgcgrmscs003 ... ok
+test rm_statuses::tests::what_the_page_does_not_have ... ok
+test run_lock::tests::free_while_a_process_which_starts_has_the_file ... ok
+test run_records::tests::changes_are_counted ... ok
+test run_records::tests::records_of_two_runs ... ok
+test run_lock::tests::one_place_for_one_file ... ok
+test run_records::tests::header_and_entries ... ok
+test run_lock::tests::replaced_or_as_it_was ... ok
+test run_records::tests::who_is_there ... ok
+test run_records::tests::free_while_a_process_which_starts_has_the_file ... ok
+test run_records::tests::layouts ... ok
+test run_lock::tests::a_lock_on_a_removed_file_is_lost ... ok
+test run_records::tests::header_with_a_split_key ... ok
+test run_lock::tests::left_by_a_killed_run ... ok
+test run_lock::tests::read_only_is_not_waited_for ... ok
+test run_records::tests::a_file_of_a_later_version_stays ... ok
+test run_records::tests::header_with_a_suppressed_key ... ok
+test running::tests::the_running_program_decides ... ok
+test screen::gnucobol::tests::numbers ... ok
+test screen::program::tests::a_chosen_refuse_reaches_the_run ... ok
+test screen::gnucobol::tests::texts ... ok
+test running::tests::the_running_program_has_the_comma ... ok
+test screen::program::tests::window_colour_asks_the_registry_bkuiuiwnsys003f003 ... ok
+test screen::tests::adis_buffers_ask_the_registry_bkciciadiss043 ... ok
+test screen::program::tests::levels_keep_the_policy_of_the_source_file ... ok
+test screen::gnucobol::tests::places ... ok
+test screen::program::tests::running_points_are_registered ... ok
+test screen::gnucobol::tests::screens ... ok
+test screen::program::tests::unsettled_adds_the_registry_to_the_place_bkuiuiwnsys003f003 ... ok
+test screen::tests::backspace_takes_from_the_restore_buffer_bkciciadiss043 ... ok
+test screen::tests::backspace_in_numbers_bkciciadiss043 ... ok
+test screen::tests::blank_when_zero_in_the_current_field_hrlhlhpdf506 ... ok
+test screen::tests::numbers ... ok
+test screen::tests::signs ... ok
+test screen::tests::doubtful_places_hrlhlhpdf50n_bkciciadiss043 ... ok
+test screen::tests::no_part_of_a_character_stays_in_shift_jis_guid_12d27cd2 ... ok
+test screen::tests::places ... ok
+test one_path::tests::runs_which_come_at_once_hrlhlhpdfa07_hrcdrhcdir1f ... ok
+test screen::tests::typed_spaces_with_prompt_hrlhlhpdf50n_uiadcf ... ok
+test screen::tests::other_fields_and_earlier_accepts_bkciciadiss043 ... ok
+test screen::tests::texts ... ok
+test screen::tests::the_end_is_filled_from_the_overflow_buffer_bkciciadiss043 ... ok
+test screen::tests::places_in_numbers_bkciciadiss043_uiadis ... ok
+test screen::tests::looks ... ok
+test screen::tests::undo_of_a_line_bkciciadiss043 ... ok
+test screen::tests::texts_in_the_encoding_of_the_source_guid_12d27cd2 ... ok
+test screen::tests::undo_and_then_backspace_bkciciadiss043 ... ok
+test screen::tests::end_with_characters_of_several_bytes_bkciciadiss043 ... ok
+test screen::tests::several_fields ... ok
+test screen::tests::what_does_not_fit_gives_spaces_bkciciadiss043 ... ok
+test screen::tests::typing_over_fills_the_restore_buffer_bkciciadcfs023 ... ok
+test shared::tests::only_a_shared_byte_counts ... ok
+test sorting::tests::sort_return_when_none_is_left_hrlhlhpdfc04 ... ok
+test sorting::tests::after_use_procedures_of_sort_hrlhlhpdfc04 ... ok
+test statements::tests::places_outside_a_table_hrcdrhcdir1h ... ok
+test text::tests::inspecting ... ok
+test undefined::tests::untold_until_it_gets_a_value_uxj032 ... ok
+test text::tests::pieces ... ok
+test undefined::tests::status_of_a_routine_uca051_uca053 ... ok
+test whole_files::tests::details_of_a_file ... ok
+test text::tests::regions ... ok
+test text::tests::trailing_by_phrase_as_cobc_3_2 ... ok
+test undefined::tests::carried_marks ... ok
+test undefined::tests::relative_key_after_a_locked_record_ufi037_hrlhlhpdfb03 ... ok
+test run_records::tests::many_at_the_gate ... ok
+test statements::tests::parts_which_leave_their_item_hrlhlhexam04_hrcdrhcdir6q ... ok
+test sorting::tests::a_sort_asks_if_some_pair_is_undecided_hrcdrhcdir4i ... ok
+test formatted::tests::reads_what_it_writes ... ok
+test one_path::tests::two_names_of_a_file_in_two_runs_hrlhlhpdfb03_hrlhlhpdfa07 ... ok
+test run_lock::tests::removed_while_others_take_it ... ok
+test one_path::tests::one_which_fails_keeps_nobody_out_hrlhlhpdfa07 ... ok
+test one_path::tests::sequential_file_without_a_lock_hrlhlhpdf209 ... ok
+test functions::tests::wrong_characters ... ok
+test run_lock::tests::free_after_a_moment ... ok
+test one_path::tests::files_of_one_run_have_the_lock_together_ufi024 ... ok
+test run_lock::tests::alone_or_with_readers ... ok
+test run_lock::tests::no_lock_can_be_made ... ok
+test one_path::tests::the_look_for_marks_waits_for_the_gate_ufi025_hrlhlhpdfa07 ... ok
+test one_path::tests::sequential_records_of_two_runs_hrlhlhpdfa07_hrlhlhpdfb03_hrlhlhpdf409 ... ok
+test one_path::tests::sequential_reader_beside_a_writer_hrlhlhpdfa07 ... ok
+test one_path::tests::sequential_file_of_two_runs_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdf611 ... ok
+test one_path::tests::sequential_file_for_one_run_hrlhlhpdf209_hrlhlhpdfa07 ... ok
+test one_path::tests::two_runs_by_the_table_hrlhlhpdfa07_hrcdrhcdir1f_bkfhfhshafs012 ... ok
+test one_path::tests::a_gate_which_stays_closed_hrlhlhpdfa07 ... ok
+
+test result: ok. 292 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.45s
+
+     Running tests/library_reads.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/c26272c133d187e4/out/library_reads-c26272c133d187e4)
+
+running 2 tests
+test the_table_of_parameters_has_the_bytes_which_are_used_hrclrhcall53_hrclrhcall57 ... ok
+test the_bytes_which_each_routine_asks_for_hrclrhcall57_hrclrhcall53_hrclrhcall3k ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/xml.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/9d985766267a7998/out/xml-9d985766267a7998)
+
+running 7 tests
+test all_kinds ... ok
+test mismatch ... ok
+test namespaces ... ok
+test not_well_formed ... ok
+test segments ... ok
+test writes ... ok
+test simple_document ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests cobaltite_runtime
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling memchr v2.8.4
+   Compiling regex-syntax v0.8.12
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling zmij v1.0.23
+   Compiling libm v0.2.16
+   Compiling serde_json v1.0.157
+   Compiling tinyvec v1.13.3
+   Compiling version_check v0.9.5
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling itoa v1.0.19
+   Compiling pxfm v0.1.30
+   Compiling thiserror v2.0.21
+   Compiling typenum v1.20.1
+   Compiling crc32fast v1.5.6
+   Compiling adler2 v2.0.1
+   Compiling utf8parse v0.2.2
+   Compiling simd-adler32 v0.3.10
+   Compiling proc-macro2 v1.0.107
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling colorchoice v1.0.6
+   Compiling anstyle-query v1.1.6
+   Compiling anstyle v1.0.15
+   Compiling unicode-ident v1.0.27
+   Compiling syn v3.0.10
+   Compiling cpufeatures v0.2.17
+   Compiling quote v1.0.47
+   Compiling same-file v1.0.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling unicode-normalization v0.1.26
+   Compiling generic-array v0.14.7
+   Compiling anstyle-parse v1.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling aho-corasick v1.1.5
+   Compiling bstr v1.14.0
+   Compiling anstream v1.0.1
+   Compiling flate2 v1.1.11
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling regex-automata v0.4.19
+   Compiling syn v2.0.119
+   Compiling digest v0.10.7
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling sha2 v0.10.9
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobs v0.3.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1m 04s
+  Executable tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4eef935733bad5a8/out/flow_trace-4eef935733bad5a8)
+  Executable tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15297a3b15e27fcd/out/java_names-15297a3b15e27fcd)
+  Executable tests/policy_of_file.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f7b33e827c024e34/out/policy_of_file-f7b33e827c024e34)
+  Executable tests/procobol_statements.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3c5e98b7ab6af3d6/out/procobol_statements-3c5e98b7ab6af3d6)
+  Executable tests/rules.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0a95272fa7262aee/out/rules-0a95272fa7262aee)
+  Executable tests/screen_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4e409e5b8e3e3eea/out/screen_cases-4e409e5b8e3e3eea)
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6c85b4b903bfec66/out/unspecified-6c85b4b903bfec66)
+  Executable tests/user_rules.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e48252b41bb549e1/out/user_rules-e48252b41bb549e1)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/flow_trace.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4eef935733bad5a8/out/flow_trace-4eef935733bad5a8)
+
+running 48 tests
+test a_known_defect_which_is_gone_is_found ... ok
+test a_rule_which_nothing_needs_is_found ... ok
+test selection::selection_of_cases ... ok
+test a_lost_argument_is_found ... ok
+test a_record_with_nothing_to_compare_is_found ... ok
+test a_reset_tells_only_what_has_no_way ... ok
+test an_address_is_covered_by_no_rule ... ok
+test a_record_behind_a_cd_is_not_the_cd ... ok
+test a_lost_read_of_a_count_is_found ... ok
+test a_run_does_not_record_flow_and_coverage ... ok
+test an_edge_taken_out_is_found ... ok
+test a_generate_does_not_reach_itself ... ok
+test a_line_clause_is_in_its_entry ... ok
+test the_commarea_of_xctl_is_a_copy ... ok
+test a_read_without_a_check_is_found ... ok
+test index_names_are_compared ... ok
+test two_reports_are_told_apart ... ok
+test only_a_control_is_put_back_at_the_first_entry ... ok
+test an_external_item_by_its_global_name_is_asked_for ... ok
+test each_destination_of_a_cd_is_asked_for ... ok
+test an_exit_program_which_is_entered_again_is_told ... ok
+test a_flow_to_the_next_call_is_that_of_the_calls ... ok
+test a_call_which_passes_the_item_on_is_asked ... ok
+test a_global_name_without_an_item_is_asked_for_below_the_call ... ok
+test the_record_has_the_way_to_the_statement ... ok
+test use_reporting_respects_the_report_after_of ... ok
+test a_call_with_the_item_as_a_subscript_does_not_count ... ok
+test a_global_item_is_asked_for_below_the_call ... ok
+test through_a_use_global_procedure_no_edge_is_asked_for ... ok
+test an_entry_of_a_report_is_asked_for_at_its_statement ... ok
+test what_is_not_compared_is_counted ... ok
+test only_the_excused_side_of_a_pair_is_replaced ... ok
+test only_a_later_pair_of_a_parameter_is_that_of_the_calls ... ok
+test two_sources_of_one_name_are_told_apart ... ok
+test the_recorder_does_not_change_the_run ... ok
+test use_reporting_is_of_the_program_of_the_report ... ok
+test use_global_is_of_a_program_around ... ok
+test an_external_item_is_excused_only_where_it_is_not_passed ... ok
+test through_a_use_before_reporting_procedure_no_edge_is_asked_for ... ok
+test use_reporting_at_another_report_tells_nothing ... ok
+test what_the_graph_tells_is_counted_as_told ... ok
+test what_lies_at_the_addresses_of_an_sqlda_is_told ... ok
+test each_field_of_a_cd_is_asked_for ... ok
+test only_the_area_of_the_cd_is_asked_for_by_its_fields ... ok
+test an_index_name_is_of_its_name_and_program ... ok
+test the_record_has_what_is_passed ... ok
+test the_innermost_statement_with_the_name_is_asked ... ok
+test the_graph_has_what_the_runs_show ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.67s
+
+     Running tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15297a3b15e27fcd/out/java_names-15297a3b15e27fcd)
+
+running 2 tests
+test the_guide_on_names_of_classes ... ok
+   Compiling serde_core v1.0.230
+   Compiling aho-corasick v1.1.5
+   Compiling regex-automata v0.4.19
+   Compiling regex v1.13.2
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 36.65s
+test programs_and_groups_named_as_classes_of_java ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.68s
+
+     Running tests/policy_of_file.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f7b33e827c024e34/out/policy_of_file-f7b33e827c024e34)
+
+running 32 tests
+    Finished `dev` profile [optimized] target(s) in 0.29s
+test returning_from_a_routine_in_java_uca040_a_2 ... ok
+test the_caller_again_after_a_call_uca001 ... ok
+test null_address_is_omitted_uca002 ... ok
+test the_caller_again_after_a_call_udi016_zms1742952256573 ... ok
+test letters_of_a_name_in_a_constant_beside_another_point_uca082_udt074 ... ok
+test run_time_configuration_takes_the_policy_of_the_first_program_urr047_hrrtrhrtcf1t ... ok
+test returning_from_a_routine_uca040_hrclrhcall6w ... ok
+test entry_callback_with_1024_uca021_clentr08 ... ok
+test points_which_a_project_can_name ... ok
+test bytes_of_comp_unpacked_udi016_zms1742952256573 ... ok
+test file_name_with_the_separator_in_a_kanji_ufi015_bkfhfhnameu002 ... ok
+test class_library_in_a_program_and_a_method_uoo060 ... ok
+test omitted_parameter_passed_on_uca001 ... ok
+test convention_1024_uca018_uca021_hhmxchmixl19 ... ok
+test json_of_two_releases_and_external_records_guid_ea039140_hrlhlhclanu005 ... ok
+test redefines_past_a_record_with_an_address_udt074_hrlhlhpdf40k ... ok
+test the_caller_again_after_a_call_uar013_hrlhlhpdfa02 ... ok
+test example_of_the_guide_on_a_pipe_left_open_ufi020_hrlhlhpdfc06 ... ok
+test examples_of_the_guide_on_a_point_for_some_files_ufi038_hrlhlhpdfb03 ... ok
+test a_pipe_left_open_and_lost_text_ufi020_udi079_hrlhlhpdfc06_hrcdrhcdir4z ... ok
+test places_of_native_ebcdic_udi084_hrlhlhacha01 ... ok
+test digits_beyond_the_picture_uar013_hrlhlhpdfa02_hrlhlhpdf60c ... ok
+test the_policy_of_a_pipe_left_open_ufi020_hrlhlhpdfc06 ... ok
+test numeric_of_rm_with_another_level_uar027 ... ok
+test external_file_of_two_dialects_ufi020_ufi030_bkfhfhnames015 ... ok
+test pipes_of_an_external_file_ufi020_ufi021_ufi022_bkfhfhnames013_bkfhfhnames015 ... ok
+test sizes_and_organization_of_an_indexed_file_ufi045_ufi046_hrlhlhglos01_hrlhlpdf613u907 ... ok
+test external_records_of_two_dialects_hrlhlhclanu005 ... ok
+test folder_and_shorter_line_ufi055_ufi009_hrerrhrerr0b_hrlhlhpdfb05 ... ok
+test numbers_uar020_uar022_hrlhlhclanu942_hrlhlhdpf60rs005 ... ok
+test files_ufi033_ufi037_ufi038_hrlhlhpdfb03 ... ok
+test a_pipe_left_open_ufi020_hrlhlhpdfc06_hrlhlhpdf805 has been running for over 60 seconds
+test a_pipe_left_open_ufi020_hrlhlhpdfc06_hrlhlhpdf805 ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 71.19s
+
+     Running tests/procobol_statements.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3c5e98b7ab6af3d6/out/procobol_statements-3c5e98b7ab6af3d6)
+
+running 4 tests
+test selection::selection_of_cases ... ok
+test every_row_has_its_program_and_expectation ... ok
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test programs_which_are_refused ... ok
+test check_flow_and_uses_take_the_programs_which_run ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.51s
+
+     Running tests/rules.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0a95272fa7262aee/out/rules-0a95272fa7262aee)
+
+running 7 tests
+    Finished `dev` profile [optimized] target(s) in 0.13s
+test showing_rules ... ok
+test the_standard ... ok
+test unknown_version_in_a_rule_file ... ok
+test rules_from_files ... ok
+test probing_ourselves ... ok
+test moved_floats_are_told_where_a_program_has_them ... ok
+test dialect_with_a_version_has_its_storage_rules ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.73s
+
+     Running tests/screen_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4e409e5b8e3e3eea/out/screen_cases-4e409e5b8e3e3eea)
+
+running 5 tests
+test selection::selection_of_cases ... ok
+test the_table_has_the_cases ... ok
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test the_guide_of_the_keys_hrlhlhpdf50n ... ok
+test what_the_points_tell_hrlhlhpdf50n_bkciciadiss043_uikeyc ... ok
+test screen_cases ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.96s
+
+
+running 23 tests
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6c85b4b903bfec66/out/unspecified-6c85b4b903bfec66)
+    Finished `dev` profile [optimized] target(s) in 0.30s
+test java_warns_of_accepted_run_time_points_hrlhlhclanu020 ... ok
+test unspecified_of_a_project_is_checked ... ok
+test check_refuses_invoked_in_a_call_prototype_uca017_hrlhlhooxt08_hrlhlhpdf604img ... ok
+test unspecified_option_takes_levels_and_keys ... ok
+test java_warns_file_by_file_as_run_does_uca017_udt042_hrlhlhpdf60a ... ok
+test run_refuses_floating_items_of_micro_focus_by_default_uar001_hrlhlpdf603s005 ... ok
+test run_takes_the_policy_for_run_time_rules_hrlhlhclanu020 ... ok
+test check_refuses_checkrefmod_of_2_3_udi008_guid_874f9c72 ... ok
+test run_keeps_the_order_of_a_pipe_bkfhfhnames013_ufi020 ... ok
+test run_java_and_compile_refuse_assign_keyboard_ufi029_prdevc_lhpdf209 ... ok
+test java_warns_as_run_does_uca017_hrlhlhooxt08_udt042_hrlhlhpdf60a ... ok
+test check_refuses_directives_no_page_tells_udi032_hrcdrhcdir8k_udi009_sc27_8714_03 ... ok
+test invoked_in_an_ordinary_program_is_an_error_for_check_run_and_java_hrlhlhooxt08 ... ok
+test a_compiled_program_refuses_bytes_which_are_not_known ... ok
+test run_java_and_compile_refuse_assign_printer_ufi016_hrcdrhcdir1e_ufi018_hrcdrhcdir58 ... ok
+test settings_and_commands_of_the_guide_on_calls_hrcdrhcdir7k_hrlhlhdpf602 ... ok
+test a_parameter_with_two_storages_is_accepted_by_run_alone_uca066_uca067_hrlhlhdpf602 ... ok
+test call_prototypes_and_uca030_hrlhlhdpf602_hrlhlhcpro01u905 ... ok
+test examples_of_the_guide_on_assign_hrcdrhcdir1d_hrlhlhpdf209_bkfhfhnames005 ... ok
+test a_word_which_only_assign_has_ufi027_with_copy_hrcdrhcdir1d_hrlhlhpdf209 ... ok
+test a_method_with_the_name_of_a_private_one_udt058_hrlhlhpdfx06 ... ok
+test static_on_items_with_copies_udt065_hrlhlhpdf305_hrlhlhpdf306_hrlhlhpdfx02 ... ok
+test run_waits_for_a_two_way_pipe_bkfhfhnames015_fhname ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.77s
+
+     Running tests/user_rules.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e48252b41bb549e1/out/user_rules-e48252b41bb549e1)
+
+running 12 tests
+test why_of_a_rule_in_two_spellings ... ok
+test whether_a_release_has_a_directive_of_two_files ... ok
+test rules_of_a_release ... ok
+test whether_a_release_has_a_directive ... ok
+test a_directive_of_a_user_in_a_directive_file ... ok
+test where_a_rule_is_from ... ok
+test patches_which_are_not_listed ... ok
+test the_example_of_the_guide ... ok
+test words_of_a_release ... ok
+test naming_a_release_of_a_rule_file ... ok
+test what_is_told_of_a_patch_in_json ... ok
+test lint_flow_analyze_and_format_with_a_rule_file ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.70s
+
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 1m 03s
+  Executable tests/screens.rs (/home/ubuntu/t/debug/build/cobaltite-interp/46790a48477e2fd5/out/screens-46790a48477e2fd5)
+  Executable tests/screens_gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-interp/9eec32a9ca978a1d/out/screens_gnucobol-9eec32a9ca978a1d)
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+  Executable tests/unspecified_screens.rs (/home/ubuntu/t/debug/build/cobaltite-interp/5886d5130c0ddb8e/out/unspecified_screens-5886d5130c0ddb8e)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/screens.rs (/home/ubuntu/t/debug/build/cobaltite-interp/46790a48477e2fd5/out/screens-46790a48477e2fd5)
+
+running 31 tests
+test fillers_in_groups ... ok
+test accept_in_a_coloured_or_reversed_window_bkuiuiwnsys003f003 ... ok
+test old_blank_line_within_a_program_hrcdrhcdir4o ... ok
+test console_and_screen ... ok
+test a_second_position_is_refused ... ok
+test restore_and_overflow_buffers_of_adis_bkciciadiss043 ... ok
+test before_time ... ok
+test binary_items ... ok
+test window_colours_are_the_defaults_in_the_window_acu_6_148_6_149 ... ok
+test work_area_of_the_screen_section ... ok
+test below_the_screen ... ok
+test windows ... ok
+test blank_when_zero_of_the_current_field_hrlhlhpdf506 ... ok
+test reversed_window_exchanges_the_colours_of_every_statement_bkuiuiwnsys003f003 ... ok
+test bell_at_the_first_item_of_a_group_hrlhlhpdf504 ... ok
+test windows_refused ... ok
+test de_edit_1_on_the_screen_udi033_hrlhlhpdf50c_hrlhlhpdf501 ... ok
+test keys ... ok
+test control ... ok
+test what_is_shown ... ok
+test clauses_of_a_group_which_an_item_cannot_have_hrlhlhpdf501 ... ok
+test window_with_color_bkuiuiwnsys003f003 ... ok
+test screen_section ... ok
+test typing ... ok
+test places ... ok
+test blank_screen_of_a_group_hrlhlhpdf501_505 ... ok
+test blank_words_of_control_hrlhlhpdf501_505_509 ... ok
+test microsoft ... ok
+test groups_with_the_rules_of_micro_focus_for_another_dialect_hrlhlhpdf501 ... ok
+test words_of_control_in_pairs_hrlhlhpdf509 ... ok
+test clauses_of_a_group_are_those_of_its_items_hrlhlhpdf501 ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/screens_gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-interp/9eec32a9ca978a1d/out/screens_gnucobol-9eec32a9ca978a1d)
+
+running 4 tests
+test keys_of_a_description ... ok
+test timeout_below_1 ... ok
+test measured_points_of_gnucobol_usc ... ok
+test as_cobc_shows_them ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0bb27bced2226482/out/sql-0bb27bced2226482)
+
+running 472 tests
+test a_failed_run_rolls_back_through_odbc_ibk1742952485065 ... ok
+test a_run_which_ends_in_a_transaction_through_odbc_usq055 ... ok
+test a_first_byte_before_sent_blanks_for_the_interpreter_4_23 ... ok
+test a_first_byte_before_blanks_not_known_to_go_10_12 ... ok
+test a_number_of_40_digits_of_the_interpreter_of_plsql_4_5 ... ok
+test a_packed_host_variable_with_a_digit_in_its_unused_half_byte_uar020_hrlhlhclanu942 ... ok
+test a_null_of_a_descriptor_is_of_get_10_13 ... ok
+test a_text_bind_cut_once_for_each_element_usq056 ... ok
+test a_statement_after_a_block_which_cut_a_text_tells_its_warnings ... ok
+test a_difference_with_a_parenthesis_8_3_1_1 ... ok
+test a_number_into_floating_point_is_that_of_the_client_4_5 ... ok
+test a_commit_which_ends_with_ora_02091_is_a_rollback_3_12_13_3 ... ok
+test a_number_of_40_digits_too_large_for_its_host_variable_4_31_8_24 ... ok
+test a_number_of_40_digits_is_of_oracle_only_sql_2_10 ... ok
+test a_text_bind_cut_usq056 ... ok
+test address_of_an_argument_by_sqladr_11_10 ... ok
+test a_database_for_pro_cobol ... ok
+test an_empty_varraw_group_bound_in_a_block_4_8_6_8 ... ok
+test a_text_bind_cut_in_a_host_table_usq056 ... ok
+test a_difference_with_an_indicator_4_19 ... ok
+test a_number_of_40_digits_into_floating_point_4_5 ... ok
+test a_call_which_no_data_found_ends_upl003 ... ok
+test ansi_dynamic_sql_of_sample_12 ... ok
+test ansi_dynamic_sql_with_host_variables ... ok
+test ansi_arrays ... ok
+test allownullchar_of_open_esql ... ok
+test alter_session_without_a_database_by_the_interpreter ... ok
+test ansi_points_no_manual_settles ... ok
+test application_of_connect_through_odbc_zao1742952516965 ... ok
+test a_text_which_grows_over_32767_bytes_by_the_interpreter_guid_2a4c92cd ... ok
+test a_unit_which_does_not_compile_by_the_interpreter_6_16 ... ok
+test a_number_of_40_digits_refused_in_a_later_item_or_row_4_5_7_6 ... ok
+test ansi_dynamic_sql ... ok
+test autocommit_through_odbc_hrdbrhsqlo06 ... ok
+test a_locator_of_another_session_is_refused_13_3_13_7 ... ok
+test ansi_types_of_bytes ... ok
+test binary_columns_through_odbc_guid_54084bf1 ... ok
+test a_host_variable_in_using_in_out_upl005 ... ok
+test a_number_of_40_digits_is_cut_for_a_numeric_item_4_5_sql_2_10 ... ok
+test autocommit_reopen_and_close_hrdbrhsqlo06_hrdbrhsqlo0a ... ok
+test a_number_of_40_digits_is_refused_where_its_digits_are_needed_4_5_4_8_8_0_5_4_13 ... ok
+test binary_items_of_more_than_8_bytes_in_groups_and_with_var_4_5 ... ok
+test a_cursor_open_at_another_connection_sql_02122_154_3 ... ok
+test binary_host_variables_by_their_bytes_tkm1742952540666_tvg1742952540748 ... ok
+test binary_parameters_through_odbc_tvg1742952540748_guid_4c913416 ... ok
+test arithmetic_with_what_binary_items_hold_4_5_hrlhlhclanu943 ... ok
+test a_number_of_40_digits_by_each_way_into_a_numeric_item_4_5_10_12_11_12 ... ok
+test binary_items_of_more_than_8_bytes_refused_4_5 ... ok
+test a_prepared_statement_executed_with_release_cursor_usq129_9_4 ... ok
+test binary_items_of_more_than_8_bytes_refused_without_a_precompiler_sc27_8845_p328 ... ok
+test a_number_too_large_for_its_host_variable_4_31_8_24 ... ok
+test answers_for_describe_cursor_elf1742952514882_qez1742952484255 ... ok
+test a_decimal_of_an_sqlda_with_fewer_decimals_than_the_number_usq128_11_14_4_5 ... ok
+test call_into_of_open_esql_iaq1742951816041_iwp1742952484631 ... ok
+test ansi_numbers_in_comp5_10_4_4_12_f_1_2 ... ok
+test calls_of_postgresql_through_odbc_iaq1742951816041 ... ok
+test calls_through_odbc_iaq1742951816041 ... ok
+test calls_with_host_tables_through_odbc_yiw1742952217328 ... ok
+test changes_of_procedures_through_odbc_hrdbrhsqlo06 ... ok
+test another_number_of_host_variables_9_11_9_22_usq123 ... ok
+test answers_by_values ... ok
+test autocommit_per_connection_hrdbrhsqlo06 ... ok
+test a_value_over_32767_bytes_by_the_interpreter_guid_2a4c92cd ... ok
+test close_and_next_result_set_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_qez1742952484255 ... ok
+test close_of_a_call_with_other_than_one_row_through_odbc_usq114_hrdbrhesql0l ... ok
+test binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008 ... ok
+test ansi_raw_items_without_data_10_12_4_31 ... ok
+test blocks_of_pl_sql ... ok
+test call_with_tables_of_open_esql ... ok
+test commit_at_another_connection_through_odbc_vky1742952484548_yfj1742952516683 ... ok
+test a_name_for_the_table_of_insert ... ok
+test a_prepared_statement_at_another_connection_usq126_3_6 ... ok
+test ansi_dynamic_length_fields_in_the_order_of_the_machine_guid_5ebbe48c ... ok
+test close_of_a_procedure_gives_what_comes_back_hrdbrhesql0l ... ok
+test boolean_of_pro_cobol ... ok
+test ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7 ... ok
+test cobsql_end_of_fetch ... ok
+test a_literal_in_for_is_a_remark_7_13_e_40 ... ok
+test characters_of_sql_types_of_open_esql_szi1742952543271_vae1742952543366_nlr1742952543465 ... ok
+test a_text_bind_has_the_declared_length_by_the_interpreter_4_8 ... ok
+test connect_reset_with_changes_through_odbc_usq058 ... ok
+test connect_through_odbc_bcj1764777205979 ... ok
+test commit_in_a_program_of_another_mode_usq127_9_10 ... ok
+test blanks_go_before_the_characters_are_read_14_25 ... ok
+test cobsql_cstop_kzt1742952534548 ... ok
+test comp_1_and_comp_2_host_variables ... ok
+test connect_at_a_database_using_guid_8e024106 ... ok
+test behavior_unoptimized_guid_643be97c_a6d23ca1_773f494b ... ok
+test cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004 ... ok
+test connect_with_two_ats_is_refused_guid_8e024106 ... ok
+test cursor_whose_second_open_failed_after_disconnect_through_odbc_iij1742952484981_pih1742952490398 ... ok
+test cursor_of_several_queries_of_open_esql ... ok
+test cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882 ... ok
+test copy_of_an_object_after_sqlerrd5_not_known_8_3_3_4_usq076 ... ok
+test comp5_refused_items_wsr1742952511382 ... ok
+test checkdupcursor_of_open_esql ... ok
+test conditional_precompilation ... ok
+test characters_of_sqlerrd5_not_known_move_on_8_3_3_4_usq076 ... ok
+test cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih1742952490398 ... ok
+test comp5_converts_comp_items_a96113_04_2_2 ... ok
+test a_char_out_parameter_of_another_type_in_the_guide ... ok
+test cursor_of_a_connection_which_another_program_ends_iij1742952484981 ... ok
+test cursors_through_odbc_by_behavior_hrdbrhsqlo08 ... ok
+test blocks_which_give_back_null ... ok
+test a_length_field_out_of_range_before_a_block_6_1 ... ok
+test dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265 ... ok
+test dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041 ... ok
+test create_package_body_of_pro_cobol ... ok
+test cursor_whose_second_open_failed_ssm1742952490517_upl1742952514415_elf1742952514882 ... ok
+test checkdupcursor_after_a_statement_which_closed_the_cursor_ssm1742952490517 ... ok
+test definitions_commit_with_mysql_through_odbc_usq055 ... ok
+test cursors_after_commit ... ok
+test a_prepared_statement_after_commit_with_mode_ansi_usq127_9_10 ... ok
+test describe_bind_variables_through_odbc_hrdbrhesql0c ... ok
+test autocommit_hrdbrhsqlo06_guid_89019343_hrdbrhsqlo0k ... ok
+test blocks_of_pl_sql_by_the_interpreter ... ok
+test changing_rows ... ok
+test describe_cursor_of_a_numeric_through_odbc_usq074_bkdbdbdatas022 ... ok
+test cursor_variables_of_pro_cobol ... ok
+test cursors_of_open_esql ... ok
+test describe_cursor_through_odbc_elf1742952514882_hrdbrhesql18 ... ok
+test describe_cursor_which_is_not_open_through_odbc_elf1742952514882_bcj1764777205979_hrdbrhsqlo06 ... ok
+test describe_through_odbc_hrdbrhesql0c ... ok
+test describe_through_odbc_usq074_usq075 ... ok
+test cursorcase_of_open_esql ... ok
+test charf_host_variables_by_the_interpreter_guid_c6e97cc3 ... ok
+test behavior_of_open_esql ... ok
+test describe_bind_variables_sets_the_rest_11_11_11_23 ... ok
+test databases_of_pro_cobol ... ok
+test describe_select_list_and_bind_variables_hrdbrhesql0c ... ok
+test detectdate_server_through_odbc_xcz1742952523748 ... ok
+test directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc1742952483983 ... ok
+test disconnect_after_what_may_be_a_change_through_odbc_usq058_iij1742952484981 ... ok
+test disconnect_all_after_init_through_odbc_iij1742952484981_ibk1742952485065 ... ok
+test disconnect_through_odbc_iij1742952484981_hqm1742952528237 ... ok
+test disconnect_with_changes_through_odbc_usq058_iij1742952484981_sbt1742952477048 ... ok
+test disconnect_without_changes_through_odbc_iij1742952484981_fim1742952483467 ... ok
+test dynamic_sql_through_odbc_jmt1742952515913 ... ok
+test dynamic_sql_through_odbc_usq064 ... ok
+test describe_cursor_example_of_the_guide_elf1742952514882 ... ok
+test call_into_of_pro_cobol ... ok
+test changing_several_rows ... ok
+test a_transaction_of_another_session_leaves_the_lobs_13_3_13_7_13_9_12_6 ... ok
+test dynamic_plsql_of_pro_cobol ... ok
+test describe_with_a_comp5_sqlda_hrdbrhesql18 ... ok
+test dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104 ... ok
+test errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237 ... ok
+test dates_of_sql_types_of_open_esql_igx1742952527848_wjt1742952527946_ymh1742952528027_xcz1742952523748 ... ok
+test dynamic_text_with_its_codes_guid_372a5104 ... ok
+test execute_after_a_failed_prepare_ora_01003_72_14 ... ok
+test errors_in_a_row_of_host_tables_7_6_8_6 ... ok
+test cwh_sql99_rollback_closes_held_cursor ... ok
+test execute_of_a_query_through_odbc_usq063 ... ok
+test describing ... ok
+test comp5_outside_the_declare_section_guid_5ebbe48c ... ok
+test execute_with_host_tables_through_odbc_xhp1742952515067 ... ok
+test describe_cursor_refused_before_the_run_elf1742952514882_hrdbrhesql18 ... ok
+test fetch_into_host_tables_through_odbc_hrdbrhesql0i ... ok
+test exec_dli_after_sqlerrd5_not_known_8_3_3_4_usq076 ... ok
+test descriptor_texts_1_8_96_and_their_blanks_4_23 ... ok
+test descriptors_with_arrays ... ok
+test fetch_without_into_through_odbc_hrdbrhesql0i ... ok
+test cursors ... ok
+test fetch_without_into_of_open_esql_hrdbrhesql0i ... ok
+test cursor_after_commit_with_mode_ansi14_usq080 ... ok
+test errors_of_descriptors_sql_02145_to_02150 ... ok
+test floating_point_through_odbc_uie1742952528511 ... ok
+test close_of_a_cursor_closed_with_its_connection_upl1742952514415 ... ok
+test cursors_and_statements_after_release_3_11_9_10 ... ok
+test commit_of_pro_cobol ... ok
+test execute_immediate_of_pro_cobol ... ok
+test for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002 ... ok
+test cursors_and_dynamic_sql_by_the_interpreter ... ok
+test file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076 ... ok
+test fraction_of_a_record_through_odbc_usq135_rkz1742952528124 ... ok
+test file_statements_go_on_while_a_parameter_is_not_known ... ok
+test dynamic_sql_with_other_sql_usq064 ... ok
+test for_larger_than_the_tables_bkdbdbhostu002_hrdbrhesql0t ... ok
+test descriptors ... ok
+test fetch_after_the_statement_is_prepared_again_c_6 ... ok
+test exec_cics_after_sqlerrd5_not_known_8_3_3_4_usq076 ... ok
+test declared_in_another_program_of_the_source_5_10_3_5_e_18 ... ok
+test get_diagnostics_through_odbc_ykl1742952515265 ... ok
+test gen_sqlca_own_sqlcode_not_known_and_linkage_bkdbdbesqls015 ... ok
+test gen_hv_from_group_of_open_esql ... ok
+test dynamic_statements ... ok
+test file_statements_after_sqlerrd5_not_known_8_3_3_4_usq076 ... ok
+test for_of_open ... ok
+test gen_sqlca_own_sqlcode_copied_after_each_statement_bkdbdbesqls015 ... ok
+test execute_immediate_which_returns_rows_ezh1742952515167 ... ok
+test blocks_which_give_back_a_text_too_long ... ok
+test dates_and_times_of_open_esql ... ok
+test cursors_closed_with_their_connection_iij1742952484981_vky1742952484548_epa1742952516327_zzu1742952517334 ... ok
+test gen_sqlca_own_sqlcode_sqlstate_defined_by_sqlca_guid_f3afccf2 ... ok
+test hexadecimal_floating_point_through_odbc_uie1742952528511 ... ok
+test error_maps_of_open_esql ... ok
+test guide_of_binary_items_of_more_than_8_bytes_without_pro_cobol_sc27_8845_p354 ... ok
+test groups_and_indicators_of_pro_cobol ... ok
+test host_tables_through_odbc_hrdbrhesql0k ... ok
+test hints ... ok
+test fractions_and_offsets_of_records_usq135_usq136_rkz1742952528124_iht1742952544101 ... ok
+test execute_using_tables_and_items_usq134_9_11_e_30 ... ok
+test host_tables_in_open_of_open_esql_usq090 ... ok
+test handles_of_pro_cobol ... ok
+test gen_sqlca_own_sqlcode_picture_refused_db2z_definesqlcommunicationcobol ... ok
+test included_sqlca_of_pro_cobol ... ok
+test grant_on_directory_ch_13 ... ok
+test host_tables_of_string_and_varchar_are_tables_of_varchar2_6_11 ... ok
+test fields_of_the_sqlca_by_other_names_of_their_storage ... ok
+test groups_in_values_4_17_4_20 ... ok
+test init_through_odbc_hqm1742952528237 ... ok
+test host_tables_in_blocks_by_the_interpreter ... ok
+test describe_cursor_of_open_esql_elf1742952514882 ... ok
+test integers_for_routines_of_postgresql_through_odbc_uie1742952528511_jaa1742952539433_kpz1742952539497_ocn1742952539566 ... ok
+test host_variables_without_a_colon ... ok
+test fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525 ... ok
+test execute_of_a_query_usq133_9_3_9_6 ... ok
+test defaults_of_pro_cobol ... ok
+test indicator_minus_2_where_the_length_is_too_large_4_19_5_3 ... ok
+test init_in_a_later_program_usq111_ibk1742952485065 ... ok
+test level_49_text_into_binary_columns_through_odbc_tvg1742952540748 ... ok
+test level_49_group_through_odbc_tvg1742952540748 ... ok
+test level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196 ... ok
+test describe_cursor_which_is_not_open_elf1742952514882_pih1742952490398_iij1742952484981 ... ok
+test invoke_after_sqlerrd5_not_known_8_3_3_4_usq076 ... ok
+test lob_write_from_a_varchar_in_the_bytes_of_nls_lang_4_33 ... ok
+test gen_sqlca_of_open_esql_guid_f3afccf2 ... ok
+test mysql_definitions_through_odbc_on_cursor_and_connection_paths_usq055 ... ok
+test level_49_group_gets_a_binary_column_tvg1742952540748 ... ok
+test json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076 ... ok
+test lob_lock_after_a_text_known_in_part_13_5 ... ok
+test literals_in_the_encoding_of_the_source ... ok
+test not_done_through_odbc_yet_hrdbrhsqlo0b ... ok
+test message_text_of_open_esql ... ok
+test native_ebcdic_leaves_the_statement_to_the_database_dju1742953132410_2 ... ok
+test null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157 ... ok
+test host_tables_which_a_block_only_gives_values_6_10 ... ok
+test nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13 ... ok
+test message_of_no_data_found ... ok
+test numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041 ... ok
+test for_of_zero_or_less_bkdbdbhostu002_usq103 ... ok
+test groups_and_indicators_which_are_refused_4_20_7_4_7_16 ... ok
+test init_with_answers_ibk1742952485065 ... ok
+test numbers_in_comp_5_of_open_esql_by_their_bytes_uie1742952528511_hrlhlhclanu943 ... ok
+test memforprefetch ... ok
+test numbers_of_answers_keep_their_digits_t0653_4_5_4_31 ... ok
+test host_text_in_the_character_set_of_the_client ... ok
+test host_tables_which_a_block_only_gives_values_by_the_interpreter_6_10 ... ok
+test not_supported ... ok
+test open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a ... ok
+test groups_outside_select_and_insert_usq137 ... ok
+test open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a ... ok
+test conditions_of_expressions_with_host_variables ... ok
+test host_variables_in_from_of_update_hrdbrhesql11 ... ok
+test explain_and_auditing_statements ... ok
+test null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103 ... ok
+test open_of_a_text_known_in_part_11_22 ... ok
+test numbers_in_comp_with_notrunc_by_their_bytes_4_5_4_31_hrcdrhcdir73 ... ok
+test options_and_information_through_odbc_zao1742952516965_dvh1742952516867 ... ok
+test open_executes_a_statement_which_is_no_query_11_22 ... ok
+test numbers_into_character_host_variables ... ok
+test indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3 ... ok
+test for_of_pro_cobol_7_12_7_13_e_30_e_42 ... ok
+test oracle_method_4_execute ... ok
+test operands_of_disconnect_through_odbc_iij1742952484981 ... ok
+test for_of_pro_cobol_refused_7_12_7_13 ... ok
+test oracle_method_4_fetch_for ... ok
+test inline_options_by_table_14_2 ... ok
+test one_row ... ok
+test indicators_after_a_blank_4_19 ... ok
+test groups_and_tables_in_other_statements_4_17_7_10 ... ok
+test numbers_with_more_decimals ... ok
+test oracle_sqlda_routines ... ok
+test oracle_method_4_float ... ok
+test groups_elsewhere_4_17_pcb_00204 ... ok
+test other_numbers_of_columns_than_host_variables_8_9_9_17 ... ok
+test open_with_scalars_of_pro_cobol ... ok
+test oraca_groups_with_orastxtc_not_known_8_22 ... ok
+test overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511 ... ok
+test open_esql_through_odbc_without_a_driver_bcj1764777205979 ... ok
+test open_of_an_open_cursor_sql_02117_table_6_4 ... ok
+test output_host_variables_are_not_checked_for_undefined_bytes ... ok
+test one_indicator_table_for_a_table_of_groups_usq139 ... ok
+test part_of_a_linkage_item_as_host_variable_7_3 ... ok
+test orasfnmc_holds_the_bytes_of_the_name_of_the_file_8_23 ... ok
+test more_precompiler_options ... ok
+test oracle_method_4_indicators_have_2_bytes_5_3_11_4_11_8 ... ok
+test oracle_method_4_integer_byte_order ... ok
+test oracle_method_4_cut_text_warns_8_8_8_9_4_20 ... ok
+test oracle_method_4_length_fields ... ok
+test oraca_of_pro_cobol ... ok
+test names_of_no_connection_yfj1742952516683_hqm1742952528237_usq072 ... ok
+test positioned_update_through_odbc_bmh1742952517431 ... ok
+test picxbinding_through_odbc_ski1742952487030 ... ok
+test oracle_options ... ok
+test picx_charf_keeps_the_blanks_of_table_elements_14_25 ... ok
+test pic_n_is_refused_where_no_bind_takes_it_14_8_5 ... ok
+test picx_charf_keeps_the_blanks_of_table_elements_in_blocks_14_25 ... ok
+test prepared_before_disconnect_through_odbc_usq131_iij1742952484981 ... ok
+test prepared_cursor_for_read_only_through_odbc_vrs1742952484075 ... ok
+test prepared_at_another_connection_through_odbc_usq065 ... ok
+test null_without_indicator ... ok
+test numbers_beyond_the_picture_of_comp_usq097_4_5_4_31_9_2 ... ok
+test pseudotypes_of_pro_cobol_are_host_variables ... ok
+test picx_charf_keeps_trailing_blanks_14_25 ... ok
+test precompiler_options ... ok
+test qualified_host_variables_without_a_colon ... ok
+test q_quotes_of_dynamic_sql_text_literals ... ok
+test password_of_init_is_not_shown_kwt1742952485167 ... ok
+test programs_of_one_source ... ok
+test prefetch ... ok
+test picxbinary_of_open_esql ... ok
+test raw_bytes_compared_as_bytes_and_rowid_as_ascii_g_4_6 ... ok
+test oracle_method_4 ... ok
+test numbers_in_comp_5_by_their_bytes_4_5_4_31_hrlhlhclanu943 ... ok
+test ref_of_a_section_parameter_10_6 ... ok
+test result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l ... ok
+test raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4 ... ok
+test result_sets_of_open_esql ... ok
+test returning_of_a_call_of_sqllib_accepted_uca040_hrlhlhpdf804_a_2 ... ok
+test routines_not_known_before_the_call_through_odbc_iaq1742951816041 ... ok
+test other_ways_to_get_values ... ok
+test request_boundaries_of_pro_cobol ... ok
+test relative_key_in_doubt_as_a_host_variable_ufi037_hrlhlhpdfb03 ... ok
+test prepare_without_colon_or_quotes_9_14_e_55 ... ok
+test raw_shorter_than_a_fixed_raw_usq070 ... ok
+test orastxtc_holds_the_bytes_which_sqlgls_gives_8_22 ... ok
+test returning_into_descriptor_10_17_10_18 ... ok
+test rows_processed_after_open_and_a_block_of_pro_cobol ... ok
+test prepared_cursor_for_read_only_and_update_dbdyna_vrs1742952484075 ... ok
+test place_holders_without_using_usq123 ... ok
+test rows_processed_after_statements_without_rows_a_reading_the_manuals_do_not_tell ... ok
+test q_quotes_of_pro_cobol ... ok
+test rowid_of_db2_ecm_rno1742952542912_eqd1742952542107 ... ok
+test scrollable_cursors_through_odbc_wyi1742952484157 ... ok
+test rows_processed_after_a_definition_statement_a_reading_the_manuals_do_not_tell ... ok
+test parameters_set_by_sql_come_back_hrlhlhpdf804 ... ok
+test neighbours_of_the_refused_forms_4_19_4_21_6_13_10_7 ... ok
+test screens_after_sqlerrd5_not_known_8_3_3_4_usq076 ... ok
+test question_marks_of_dynamic_sql_which_are_no_placeholders ... ok
+test rowtype_by_the_interpreter_with_answers ... ok
+test returning_of_a_call_of_sqllib_uca040_hrlhlhpdf804_a_2 ... ok
+test rows_of_an_answer_before_its_error_7_6_8_9 ... ok
+test select_into_and_cursors_through_odbc_hrdbrhsqlo0b ... ok
+test set_connection_through_odbc_yfj1742952516683 ... ok
+test returning_of_pro_cobol ... ok
+test rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498 ... ok
+test options_of_open_esql_which_change_nothing_here ... ok
+test second_open_answered_with_minus_19516_ssm1742952490517_pih1742952490398 ... ok
+test select_from_final_table ... ok
+test select_error_inline_14_27 ... ok
+test ref_of_a_descriptor_keeps_an_address_10_6 ... ok
+test several_programs ... ok
+test sql_types_through_odbc_vae1742952543366_nlr1742952543465_ick1742952543825_rkz1742952528124 ... ok
+test records_of_dates_of_open_esql_ick1742952543825_guj1742952543923_rkz1742952528124_iht1742952544101 ... ok
+test sqlcode_of_the_driver_through_odbc_fne1742952527671 ... ok
+test rowsets ... ok
+test sqlerrmc_and_sqlglm_in_bytes_of_nls_lang ... ok
+test oracle_method_4_indicators_big_endian_usq053_11_3 ... ok
+test set_option_of_dates_and_times_zao1742952516965 ... ok
+test sql_types_of_open_esql_without_it_szi1742952543271_ick1742952543825 ... ok
+test set_tracelevel_with_answers_dkf1742952517148 ... ok
+test sqllib_diagnostics_of_pro_cobol ... ok
+test sqlwarn5_by_an_answer_8_9 ... ok
+test session_functions_by_the_interpreter ... ok
+test rows_of_scrollable_cursors ... ok
+test rows_processed_by_call_and_create_as_select_8_9_usq119 ... ok
+test flags_of_sqlwarn_in_doubt_usq115_8_9_5_8 ... ok
+test set_by_name_and_rows_of_insert_23 ... ok
+test start_with ... ok
+test sqlrowidget_of_pro_cobol ... ok
+test set_host_variable_to_option_through_odbc_dvh1742952516867 ... ok
+test sqlerrd5_through_the_sqlca_8_3_3_4_usq076 ... ok
+test sqlwarn5_is_reserved_in_openesql_iaf1742952518103 ... ok
+test scrolling ... ok
+test sqlda_of_describe_cursor_elf1742952514882_hrdbrhesql18 ... ok
+test get_diagnostics_without_a_connection_through_odbc_ykl1742952515265 ... ok
+test scrolling_of_pro_cobol ... ok
+test sql_directive_of_micro_focus ... ok
+test oracle_method_4_indicators_of_other_sizes_usq095_11_18 ... ok
+test sqlerrd5_parse_error_offset_8_3_3_4_usq076 ... ok
+test set_option_of_dates_refused_zao1742952516965_usq099_usq100 ... ok
+test sqlrowidget_in_the_default_context_of_pro_cobol ... ok
+test prepared_before_its_connection_ended_jmt1742952515913_iij1742952484981_usq131 ... ok
+test texts_cut_through_odbc_iaf1742952518103 ... ok
+test statements_after_release_3_11_3_12 ... ok
+test statements_of_open_esql ... ok
+test statement_bytes_with_a_host_name_not_in_nls_lang_8_16_8_22 ... ok
+test texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104 ... ok
+test other_options_of_open_esql ... ok
+test texts_of_minus_19701_and_19702_through_odbc_usq059 ... ok
+test sqlerrd_reserved_for_future_use_usq057 ... ok
+test tables_and_scalars_in_values_of_pro_cobol ... ok
+test texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30 ... ok
+test static_text_with_the_codes_of_the_source_guid_372a5104 ... ok
+test statement_prefixes_of_open_esql_omn1742951800388 ... ok
+test the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2 ... ok
+test the_sign_of_a_number_cut_to_0_and_the_limits_of_comp_1_4_5 ... ok
+test times_executed_again_by_whenever_hrlhlhpdfb01 ... ok
+test text_known_in_part ... ok
+test timestamp_of_db2_ecm_ymh1742952528027_goy1742952541121 ... ok
+test tables_of_from_with_host_variables ... ok
+test passwords_of_statements_of_oracle_are_not_shown ... ok
+test sqlgls_gives_the_codes_of_the_source_8_16 ... ok
+test two_hyphens_inside_a_name_without_a_colon_4_34 ... ok
+test two_hyphens_inside_the_name_of_a_host_variable_2_2_6 ... ok
+test the_guide_of_groups_and_for ... ok
+test statements_which_need_no_connection_through_odbc_zao1742952516965 ... ok
+test set_option_in_another_source_file_zao1742952516965_usq098 ... ok
+test statements_on_a_closed_cursor_usq077_5_11_e_10 ... ok
+test unsigned_numbers_of_8_bytes_sent_4_5_readme_8_0_5_w28 ... ok
+test testsqlstate_of_open_esql ... ok
+test var_rowid_of_pro_cobol ... ok
+test two_hyphens_inside_the_name_of_a_cursor_2_2_6 ... ok
+test two_hyphens_after_a_word_start_a_comment_2_2_6 ... ok
+test the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237 ... ok
+test text_for_the_database_with_groups_4_17 ... ok
+test varbinary_through_odbc_tvg1742952540748 ... ok
+test var_rowid_of_pro_cobol_is_ascii_4_7 ... ok
+test rows_processed_after_a_failure_are_undefined_8_9_usq118 ... ok
+test warnings_of_select_into_through_odbc_fne1742952527671 ... ok
+test what_a_run_changed_through_odbc_usq055 ... ok
+test what_a_run_may_have_changed_through_odbc_usq055 ... ok
+test var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c ... ok
+test undefined_bytes_in_input_host_variables ... ok
+test tables ... ok
+test varraw_groups_get_bytes_table_4_9_4_1_2_22 ... ok
+test varying_of_pro_cobol ... ok
+test whenever_across_programs ... ok
+test warnings_of_pro_cobol ... ok
+test unqualified_host_names ... ok
+test varbinary_host_variables_of_open_esql_tvg1742952540748 ... ok
+test the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5 ... ok
+test whenever_do_call_in_the_encoding_of_the_source ... ok
+test whenever_do_call_has_the_convention_of_defaultcalls_hrcdrhcdir2m_hhmxchmixl19 ... ok
+test whenever_do_call_of_two_programs_hrlhlhpdfx02 ... ok
+test whenever_do_call_with_fewer_arguments_hrlhlhpdf620s001 ... ok
+test whenever_do_call_with_a_subscript_8_13 ... ok
+test the_sqlca_of_the_program_which_calls_8_9 ... ok
+test whenever_do_call_of_a_name_of_two_programs_uca082_hrcdrhcdir1r ... ok
+test var_group_of_another_shape_usq054 ... ok
+test wrong_answers ... ok
+test whenever_in_the_second_program_of_a_source_8_14 ... ok
+test whenever_stop_in_a_called_program_8_14 ... ok
+test var_length_field_big_endian_usq053_guid_5ebbe48c ... ok
+test lobs_of_pro_cobol ... ok
+test whenever_with_a_name_not_defined ... ok
+test whenever_do_call_settles_the_letters_of_a_name_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test var_and_arraylen_of_pro_cobol ... ok
+test whenever_of_pro_cobol ... ok
+test whenever ... ok
+test xml_parse_and_sort_after_sqlerrd5_not_known_8_3_3_4_usq076 ... ok
+test for_of_zero_in_pro_cobol_usq138 ... ok
+test passwords_of_connect_are_not_shown_bcj1764777205979 ... ok
+test variables_of_into_undefined_7_2_upl002 ... ok
+test what_open_esql_still_refuses ... ok
+test what_is_only_of_open_esql_is_refused ... ok
+test varraw_rest_is_not_known_usq078_4_8 ... ok
+test statement_text_with_two_codes_guid_372a5104 ... ok
+test what_pro_cobol_refuses_by_the_source_5_9_5_10_3_5_3_11_3_14 ... ok
+test subquery_as_the_table ... ok
+test unsigned_comp_is_a_2_or_4_byte_unsigned_integer_readme_8_0_5_w28_4_5 ... ok
+test the_sqlca_as_a_whole_goes_on_until_a_look_8_9 ... ok
+test static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1bb8 ... ok
+test statements_without_a_connection_through_odbc_hqm1742952528237 ... ok
+test the_statements_which_commit_by_themselves_2_1_3_11 ... ok
+test statements_after_the_last_connection_ended_iij1742952484981 ... ok
+test the_formats_of_nls_lang_by_the_interpreter ... ok
+test comp5_areas_of_sqllib_udt053_cpe1742952510998 ... ok
+test a_varchar_of_a_block_with_a_short_length_field_usq096_6_1 ... ok
+test no_host_variables_of_pro_cobol_4_13_4_16_7_3 ... ok
+test statements_without_a_current_connection_iij1742952484981_usq130 ... ok
+
+test result: ok. 472 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.64s
+
+     Running tests/unspecified_screens.rs (/home/ubuntu/t/debug/build/cobaltite-interp/5886d5130c0ddb8e/out/unspecified_screens-5886d5130c0ddb8e)
+
+running 12 tests
+test control_character_bkciciadiss011 ... ok
+test nchar_hrlhlhedbc0v ... ok
+test before_time_bkuiuiwnsys003f001 ... ok
+test places_hrlhlhpdf80d_hrlhlhpdf801 ... ok
+test cursor_and_status_hrlhlhpdf205_bkciciadiss031 ... ok
+test windows_when_run_bkuiuiwnsys003f001 ... ok
+test window_syntax_when_lowered_bkuiuiwnsys003f003 ... ok
+test adis_buffers_when_run_bkciciadiss043 ... ok
+test directives_guid_3eef8a6d_hrlhlhdmso01u909 ... ok
+test window_syntax_when_run_bkuiuiwnsys003f002 ... ok
+test time_out_hrlhlhpdf801_hrlhlhpdf205_bkciciadcfs023 ... ok
+test clauses_of_a_screen_group_hrlhlhpdf501_504_505_50a_50r ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 51.79s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/e8e0734f929a3904/out/unspecified-e8e0734f929a3904)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+
+running 514 tests
+test a_failed_run_rolls_back_through_odbc_ibk1742952485065 ... ok
+test a_first_byte_before_sent_blanks_for_the_interpreter_4_23 ... ok
+test a_number_of_40_digits_of_the_interpreter_of_plsql_4_5 ... ok
+test a_run_which_ends_in_a_transaction_through_odbc_usq055 ... ok
+test a_call_which_no_data_found_ends_upl003 ... ok
+test a_host_variable_in_using_in_out_upl005 ... ok
+test a_text_bind_cut_in_a_host_table_usq056 ... ok
+test a_literal_in_for_is_a_remark_7_13_e_40 ... ok
+test a_text_bind_cut_once_for_each_element_usq056 ... ok
+test a_text_bind_cut_usq056 ... ok
+test a_char_out_parameter_of_another_type_in_the_guide ... ok
+test a_text_which_grows_over_32767_bytes_by_the_interpreter_guid_2a4c92cd ... ok
+test a_text_bind_has_the_declared_length_by_the_interpreter_4_8 ... ok
+test a_unit_which_does_not_compile_by_the_interpreter_6_16 ... ok
+test a_value_over_32767_bytes_by_the_interpreter_guid_2a4c92cd ... ok
+test a_backslash_before_u_in_a_statement ... ok
+test a_text_bind_in_sql_of_a_block_in_java_t0626 ... ok
+test a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd ... ok
+test a_statement_after_a_block_which_cut_a_text_tells_its_warnings ... ok
+test a_charf_in_sql_of_a_block_in_java_stays_a_char_where_it_is_compared ... ok
+test a_stray_line_fails_one_request ... ok
+test alter_session_without_a_database_by_the_interpreter ... ok
+test a_packed_host_variable_with_a_digit_in_its_unused_half_byte_uar020_hrlhlhclanu942 ... ok
+test a_first_byte_before_blanks_not_known_to_go_10_12 ... ok
+test an_empty_varraw_group_bound_in_a_block_4_8_6_8 ... ok
+test a_number_of_40_digits_is_of_oracle_only_sql_2_10 ... ok
+test address_of_an_argument_by_sqladr_11_10 ... ok
+test accepted_lob_points_warn_as_run_does_13_14_13_16 ... ok
+test allownullchar_of_open_esql ... ok
+test a_number_into_floating_point_is_that_of_the_client_4_5 ... ok
+test an_autonomous_block_in_java_has_its_pragma_in_the_block_around_it ... ok
+test ansi_dynamic_sql_of_sample_12 ... ok
+test ansi_dynamic_sql_with_host_variables ... ok
+test a_database_for_pro_cobol ... ok
+test a_difference_with_a_parenthesis_8_3_1_1 ... ok
+test application_of_connect_through_odbc_zao1742952516965 ... ok
+test ansi_arrays ... ok
+test a_difference_with_an_indicator_4_19 ... ok
+test ansi_dynamic_sql ... ok
+test a_number_of_40_digits_refused_in_a_later_item_or_row_4_5_7_6 ... ok
+test autocommit_through_odbc_hrdbrhsqlo06 ... ok
+test a_number_of_40_digits_too_large_for_its_host_variable_4_31_8_24 ... ok
+test a_null_of_a_descriptor_is_of_get_10_13 ... ok
+test binary_columns_through_odbc_guid_54084bf1 ... ok
+test a_commit_which_ends_with_ora_02091_is_a_rollback_3_12_13_3 ... ok
+test binary_items_of_more_than_8_bytes_in_groups_and_with_var_4_5 ... ok
+test ansi_types_of_bytes ... ok
+test binary_items_of_more_than_8_bytes_refused_4_5 ... ok
+test autocommit_reopen_and_close_hrdbrhsqlo06_hrdbrhsqlo0a ... ok
+test binary_parameters_through_odbc_tvg1742952540748_guid_4c913416 ... ok
+test binary_items_of_more_than_8_bytes_refused_without_a_precompiler_sc27_8845_p328 ... ok
+test binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008 ... ok
+test a_number_of_40_digits_by_each_way_into_a_numeric_item_4_5_10_12_11_12 ... ok
+test binary_host_variables_by_their_bytes_tkm1742952540666_tvg1742952540748 ... ok
+test a_name_for_the_table_of_insert ... ok
+test answers_by_values ... ok
+test ansi_points_no_manual_settles ... ok
+test call_into_of_open_esql_iaq1742951816041_iwp1742952484631 ... ok
+test binds_a_block_may_give_values_in_java_guid_edb24807 ... ok
+test ansi_numbers_in_comp5_10_4_4_12_f_1_2 ... ok
+test blocks_of_pl_sql_by_the_interpreter ... ok
+test calls_of_postgresql_through_odbc_iaq1742951816041 ... ok
+test calls_through_odbc_iaq1742951816041 ... ok
+test calls_with_host_tables_through_odbc_yiw1742952217328 ... ok
+test changes_of_procedures_through_odbc_hrdbrhsqlo06 ... ok
+test answers_for_describe_cursor_elf1742952514882_qez1742952484255 ... ok
+test blocks_of_pl_sql ... ok
+test arithmetic_with_what_binary_items_hold_4_5_hrlhlhclanu943 ... ok
+test blanks_go_before_the_characters_are_read_14_25 ... ok
+test a_number_of_40_digits_into_floating_point_4_5 ... ok
+test call_with_tables_of_open_esql ... ok
+test call_of_a_program_not_given_checks_what_it_gives_hrlhlhpdf902 ... ok
+test charf_host_variables_by_the_interpreter_guid_c6e97cc3 ... ok
+test characters_of_sqlerrd5_not_known_move_on_8_3_3_4_usq076 ... ok
+test close_and_next_result_set_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_qez1742952484255 ... ok
+test close_of_a_call_with_other_than_one_row_through_odbc_usq114_hrdbrhesql0l ... ok
+test characters_of_sql_types_of_open_esql_szi1742952543271_vae1742952543366_nlr1742952543465 ... ok
+test autocommit_per_connection_hrdbrhsqlo06 ... ok
+test behavior_of_open_esql ... ok
+test ansi_raw_items_without_data_10_12_4_31 ... ok
+test ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7 ... ok
+test comments_have_no_password_bcj1764777205979 ... ok
+test commit_at_another_connection_through_odbc_vky1742952484548_yfj1742952516683 ... ok
+test charf_cast_to_char_and_its_refusals_t0352 ... ok
+test comments_have_no_password_of_statements_of_oracle ... ok
+test cobsql_end_of_fetch ... ok
+test close_of_a_procedure_gives_what_comes_back_hrdbrhesql0l ... ok
+test a_number_of_40_digits_is_refused_where_its_digits_are_needed_4_5_4_8_8_0_5_4_13 ... ok
+test call_into_of_pro_cobol ... ok
+test comp5_refused_items_wsr1742952511382 ... ok
+test boolean_of_pro_cobol ... ok
+test checkdupcursor_of_open_esql ... ok
+test blocks_which_give_back_null ... ok
+test connect_reset_with_changes_through_odbc_usq058 ... ok
+test connect_through_odbc_bcj1764777205979 ... ok
+test connect_with_two_ats_is_refused_guid_8e024106 ... ok
+test a_number_too_large_for_its_host_variable_4_31_8_24 ... ok
+test a_decimal_of_an_sqlda_with_fewer_decimals_than_the_number_usq128_11_14_4_5 ... ok
+test behavior_unoptimized_guid_643be97c_a6d23ca1_773f494b ... ok
+test commit_in_a_program_of_another_mode_usq127_9_10 ... ok
+test cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004 ... ok
+test changing_rows ... ok
+test cursor_whose_second_open_failed_after_disconnect_through_odbc_iij1742952484981_pih1742952490398 ... ok
+test connect_at_a_database_using_guid_8e024106 ... ok
+test cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882 ... ok
+test characters_not_known_end_a_java_program_at_the_statement_8_3_3_4_usq076 ... ok
+test cursor_of_several_queries_of_open_esql ... ok
+test changing_several_rows ... ok
+test cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih1742952490398 ... ok
+test cursors_and_dynamic_sql_by_the_interpreter ... ok
+test conditional_precompilation ... ok
+test comp_1_and_comp_2_host_variables ... ok
+test cobsql_cstop_kzt1742952534548 ... ok
+test cursors_through_odbc_by_behavior_hrdbrhsqlo08 ... ok
+test comp5_converts_comp_items_a96113_04_2_2 ... ok
+test create_package_body_of_pro_cobol ... ok
+test a_cursor_open_at_another_connection_sql_02122_154_3 ... ok
+test dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265 ... ok
+test dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041 ... ok
+test cursorcase_of_open_esql ... ok
+test checkdupcursor_after_a_statement_which_closed_the_cursor_ssm1742952490517 ... ok
+test cursor_of_a_connection_which_another_program_ends_iij1742952484981 ... ok
+test a_number_of_40_digits_is_cut_for_a_numeric_item_4_5_sql_2_10 ... ok
+test declared_in_another_program_of_the_source_5_10_3_5_e_18 ... ok
+test definitions_commit_with_mysql_through_odbc_usq055 ... ok
+test cursors_after_commit ... ok
+test describe_bind_variables_through_odbc_hrdbrhesql0c ... ok
+test comp5_outside_the_declare_section_guid_5ebbe48c ... ok
+test describe_cursor_of_a_numeric_through_odbc_usq074_bkdbdbdatas022 ... ok
+test dbms_sql_route_for_long_and_cursor_variables_t0357 ... ok
+test debug_escapes_what_rust_escapes ... ok
+test describe_cursor_through_odbc_elf1742952514882_hrdbrhesql18 ... ok
+test a_prepared_statement_at_another_connection_usq126_3_6 ... ok
+test describe_cursor_which_is_not_open_through_odbc_elf1742952514882_bcj1764777205979_hrdbrhsqlo06 ... ok
+test describe_cursor_example_of_the_guide_elf1742952514882 ... ok
+test describe_through_odbc_hrdbrhesql0c ... ok
+test describe_through_odbc_usq074_usq075 ... ok
+test describe_cursor_refused_before_the_run_elf1742952514882_hrdbrhesql18 ... ok
+test ansi_dynamic_length_fields_in_the_order_of_the_machine_guid_5ebbe48c ... ok
+test description_gives_a_parameter_which_nothing_checks_hrlhlhpdf620s001 ... ok
+test comp5_areas_of_sqllib_udt053_cpe1742952510998 ... ok
+test cursors_of_open_esql ... ok
+test close_of_a_cursor_closed_with_its_connection_upl1742952514415 ... ok
+test cursors ... ok
+test describe_select_list_and_bind_variables_hrdbrhesql0c ... ok
+test describe_bind_variables_sets_the_rest_11_11_11_23 ... ok
+test description_parameters_justified_right ... ok
+test commit_of_pro_cobol ... ok
+test description_parameters_with_an_address ... ok
+test dates_of_sql_types_of_open_esql_igx1742952527848_wjt1742952527946_ymh1742952528027_xcz1742952523748 ... ok
+test cursor_whose_second_open_failed_ssm1742952490517_upl1742952514415_elf1742952514882 ... ok
+test cwh_sql99_rollback_closes_held_cursor ... ok
+test cursor_variables_of_pro_cobol ... ok
+test describe_with_a_comp5_sqlda_hrdbrhesql18 ... ok
+test description_texts_in_iso_8859_1_guid_12d27cd2 ... ok
+test description_parameters_with_japanese_names ... ok
+test another_number_of_host_variables_9_11_9_22_usq123 ... ok
+test description_parameters_references_are_null_hrlhlhpdf40q_hrlhlhpdf620s008 ... ok
+test description_parameters_shorter_than_their_area ... ok
+test description_texts_in_other_encodings_are_refused_in_java ... ok
+test detectdate_server_through_odbc_xcz1742952523748 ... ok
+test directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc1742952483983 ... ok
+test disconnect_after_what_may_be_a_change_through_odbc_usq058_iij1742952484981 ... ok
+test disconnect_all_after_init_through_odbc_iij1742952484981_ibk1742952485065 ... ok
+test disconnect_through_odbc_iij1742952484981_hqm1742952528237 ... ok
+test disconnect_with_changes_through_odbc_usq058_iij1742952484981_sbt1742952477048 ... ok
+test disconnect_without_changes_through_odbc_iij1742952484981_fim1742952483467 ... ok
+test a_length_field_out_of_range_before_a_block_6_1 ... ok
+test dynamic_sql_through_odbc_jmt1742952515913 ... ok
+test dynamic_sql_through_odbc_usq064 ... ok
+test databases_of_pro_cobol ... ok
+test description_texts_parm_and_parameters_in_euc_jp_guid_12d27cd2 ... ok
+test dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104 ... ok
+test description_parameters_pointers_and_floating_point ... ok
+test description_parameters_of_a_program_with_many_items ... ok
+test blocks_which_give_back_a_text_too_long ... ok
+test dynamic_plsql_of_pro_cobol ... ok
+test errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237 ... ok
+test describing ... ok
+test description_texts_parm_and_parameters_in_shift_jis_guid_12d27cd2 ... ok
+test description_texts_user_defined_characters_of_shift_jis_guid_12d27cd2 ... ok
+test execute_of_a_query_through_odbc_usq063 ... ok
+test description_texts_refusals_name_the_item_as_written_guid_12d27cd2 ... ok
+test description_texts_messages_escape_as_rust_does ... ok
+test execute_with_host_tables_through_odbc_xhp1742952515067 ... ok
+test a_locator_of_another_session_is_refused_13_3_13_7 ... ok
+test description_parm_shorter_than_the_parameter ... ok
+test fetch_into_host_tables_through_odbc_hrdbrhesql0i ... ok
+test execute_after_a_failed_prepare_ora_01003_72_14 ... ok
+test dynamic_text_with_its_codes_guid_372a5104 ... ok
+test fetch_without_into_through_odbc_hrdbrhesql0i ... ok
+test fetch_without_into_of_open_esql_hrdbrhesql0i ... ok
+test dynamic_statements ... ok
+test description_parameters_as_the_interpreter_fills_them ... ok
+test execute_immediate_of_pro_cobol ... ok
+test execute_immediate_which_returns_rows_ezh1742952515167 ... ok
+test floating_point_through_odbc_uie1742952528511 ... ok
+test for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002 ... ok
+test describe_cursor_of_open_esql_elf1742952514882 ... ok
+test for_larger_than_the_tables_bkdbdbhostu002_hrdbrhesql0t ... ok
+test descriptors_with_arrays ... ok
+test autocommit_hrdbrhsqlo06_guid_89019343_hrdbrhsqlo0k ... ok
+test errors_in_a_row_of_host_tables_7_6_8_6 ... ok
+test descriptors ... ok
+test for_of_pro_cobol_refused_7_12_7_13 ... ok
+test fraction_of_a_record_through_odbc_usq135_rkz1742952528124 ... ok
+test for_of_open ... ok
+test error_maps_of_open_esql ... ok
+test gen_sqlca_is_refused_in_java_guid_f3afccf2 ... ok
+test defaults_of_pro_cobol ... ok
+test gen_sqlca_of_open_esql_guid_f3afccf2 ... ok
+test for_with_a_qualified_name_4_18_7_12 ... ok
+test gen_sqlca_own_sqlcode_not_known_and_linkage_bkdbdbesqls015 ... ok
+test gen_sqlca_own_sqlcode_copied_after_each_statement_bkdbdbesqls015 ... ok
+test get_diagnostics_through_odbc_ykl1742952515265 ... ok
+test gen_sqlca_own_sqlcode_picture_refused_db2z_definesqlcommunicationcobol ... ok
+test gen_sqlca_own_sqlcode_sqlstate_defined_by_sqlca_guid_f3afccf2 ... ok
+test gen_hv_from_group_of_open_esql ... ok
+test file_statements_go_on_while_a_parameter_is_not_known ... ok
+test get_diagnostics_without_a_connection_through_odbc_ykl1742952515265 ... ok
+test descriptor_texts_1_8_96_and_their_blanks_4_23 ... ok
+test execute_using_tables_and_items_usq134_9_11_e_30 ... ok
+test groups_and_indicators_which_are_refused_4_20_7_4_7_16 ... ok
+test groups_outside_select_and_insert_usq137 ... ok
+test guide_of_binary_items_of_more_than_8_bytes_without_pro_cobol_sc27_8845_p354 ... ok
+test hexadecimal_floating_point_through_odbc_uie1742952528511 ... ok
+test groups_elsewhere_4_17_pcb_00204 ... ok
+test groups_and_indicators_of_pro_cobol ... ok
+test host_tables_in_blocks_by_the_interpreter ... ok
+test host_tables_of_string_and_varchar_are_tables_of_varchar2_6_11 ... ok
+test host_tables_through_odbc_hrdbrhesql0k ... ok
+test hints ... ok
+test fetch_after_the_statement_is_prepared_again_c_6 ... ok
+test host_tables_which_a_block_only_gives_values_by_the_interpreter_6_10 ... ok
+test host_tables_in_open_of_open_esql_usq090 ... ok
+test dynamic_sql_with_other_sql_usq064 ... ok
+test fractions_and_offsets_of_records_usq135_usq136_rkz1742952528124_iht1742952544101 ... ok
+test errors_of_descriptors_sql_02145_to_02150 ... ok
+test included_sqlca_of_pro_cobol ... ok
+test host_variables_without_a_colon ... ok
+test init_in_a_later_program_usq111_ibk1742952485065 ... ok
+test init_of_open_esql_is_refused_in_java_ibk1742952485065 ... ok
+test init_through_odbc_hqm1742952528237 ... ok
+test description_texts_without_one_code_are_refused_in_java_guid_12d27cd2 ... ok
+test init_with_answers_ibk1742952485065 ... ok
+test integers_for_routines_of_postgresql_through_odbc_uie1742952528511_jaa1742952539433_kpz1742952539497_ocn1742952539566 ... ok
+test file_statements_after_sqlerrd5_not_known_8_3_3_4_usq076 ... ok
+test grant_on_directory_ch_13 ... ok
+test invoke_after_sqlerrd5_not_known_8_3_3_4_usq076 ... ok
+test file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076 ... ok
+test level_49_group_through_odbc_tvg1742952540748 ... ok
+test level_49_text_into_binary_columns_through_odbc_tvg1742952540748 ... ok
+test level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196 ... ok
+test inline_options_by_table_14_2 ... ok
+test indicator_minus_2_where_the_length_is_too_large_4_19_5_3 ... ok
+test a_prepared_statement_after_commit_with_mode_ansi_usq127_9_10 has been running for over 60 seconds
+test a_prepared_statement_executed_with_release_cursor_usq129_9_4 has been running for over 60 seconds
+test level_49_group_gets_a_binary_column_tvg1742952540748 ... ok
+test literals_in_the_encoding_of_the_source ... ok
+test a_transaction_of_another_session_leaves_the_lobs_13_3_13_7_13_9_12_6 has been running for over 60 seconds
+test a_varchar_of_a_block_with_a_short_length_field_usq096_6_1 has been running for over 60 seconds
+test host_variables_in_from_of_update_hrdbrhesql11 ... ok
+test lob_write_from_a_varchar_in_the_bytes_of_nls_lang_4_33 ... ok
+test groups_and_tables_in_other_statements_4_17_7_10 ... ok
+test host_tables_which_a_block_only_gives_values_6_10 ... ok
+test mysql_definitions_through_odbc_on_cursor_and_connection_paths_usq055 ... ok
+test message_text_of_open_esql ... ok
+test dates_and_times_of_open_esql ... ok
+test fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525 ... ok
+test json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076 ... ok
+test not_done_through_odbc_yet_hrdbrhsqlo0b ... ok
+test cursors_and_statements_after_release_3_11_9_10 ... ok
+test not_yet_are_tests ... ok
+test host_text_in_the_character_set_of_the_client ... ok
+test null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157 ... ok
+test handles_of_pro_cobol ... ok
+test nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13 ... ok
+test a_transaction_of_another_session_leaves_the_lobs_13_3_13_7_13_9_12_6 ... ok
+test message_of_no_data_found ... ok
+test numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041 ... ok
+test native_ebcdic_leaves_the_statement_to_the_database_dju1742953132410_2 ... ok
+test groups_in_values_4_17_4_20 ... ok
+test cursors_closed_with_their_connection_iij1742952484981_vky1742952484548_epa1742952516327_zzu1742952517334 ... ok
+test not_supported ... ok
+test numbers_in_comp_with_notrunc_by_their_bytes_4_5_4_31_hrcdrhcdir73 ... ok
+test memforprefetch ... ok
+test numbers_in_comp_5_of_open_esql_by_their_bytes_uie1742952528511_hrlhlhclanu943 ... ok
+test neighbours_of_the_refused_forms_4_19_4_21_6_13_10_7 ... ok
+test lob_lock_after_a_text_known_in_part_13_5 ... ok
+test open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a ... ok
+test fields_of_the_sqlca_by_other_names_of_their_storage ... ok
+test numbers_of_answers_keep_their_digits_t0653_4_5_4_31 ... ok
+test a_prepared_statement_executed_with_release_cursor_usq129_9_4 ... ok
+test explain_and_auditing_statements ... ok
+test json_of_parameters_which_are_not_known ... ok
+test open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a ... ok
+test options_and_information_through_odbc_zao1742952516965_dvh1742952516867 ... ok
+test numbers_and_names_which_are_not_known_at_the_end_of_a_statement ... ok
+test operands_of_disconnect_through_odbc_iij1742952484981 ... ok
+test open_esql_through_odbc_without_a_driver_bcj1764777205979 ... ok
+test oraca_groups_with_orastxtc_not_known_8_22 ... ok
+test conditions_of_expressions_with_host_variables ... ok
+test no_host_variables_of_pro_cobol_4_13_4_16_7_3 ... ok
+test oracle_method_4_execute ... ok
+test open_with_scalars_of_pro_cobol ... ok
+test open_executes_a_statement_which_is_no_query_11_22 ... ok
+test oracle_method_4_fetch_for ... ok
+test indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3 ... ok
+test open_of_a_text_known_in_part_11_22 ... ok
+test one_indicator_table_for_a_table_of_groups_usq139 ... ok
+test indicators_after_a_blank_4_19 ... ok
+test describe_cursor_which_is_not_open_elf1742952514882_pih1742952490398_iij1742952484981 ... ok
+test oracle_method_4_float ... ok
+test oracle_sqlda_routines ... ok
+test oracle_options ... ok
+test numbers_into_character_host_variables ... ok
+test one_row ... ok
+test oracle_method_4_integer_byte_order ... ok
+test overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511 ... ok
+test oracle_method_4_indicators_big_endian_usq053_11_3 ... ok
+test oracle_method_4_indicators_of_other_sizes_usq095_11_18 ... ok
+test oracle_method_4_length_fields ... ok
+test part_of_a_linkage_item_as_host_variable_7_3 ... ok
+test password_of_init_is_not_shown_kwt1742952485167 ... ok
+test pic_n_is_refused_where_no_bind_takes_it_14_8_5 ... ok
+test options_of_open_esql_which_change_nothing_here ... ok
+test null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103 ... ok
+test picx_charf_keeps_the_blanks_of_table_elements_in_blocks_14_25 ... ok
+test other_numbers_of_columns_than_host_variables_8_9_9_17 ... ok
+test more_precompiler_options ... ok
+test picxbinding_through_odbc_ski1742952487030 ... ok
+test positioned_update_through_odbc_bmh1742952517431 ... ok
+test picx_charf_keeps_the_blanks_of_table_elements_14_25 ... ok
+test oracle_method_4_indicators_have_2_bytes_5_3_11_4_11_8 ... ok
+test output_host_variables_are_not_checked_for_undefined_bytes ... ok
+test prepared_at_another_connection_through_odbc_usq065 ... ok
+test prepared_before_disconnect_through_odbc_usq131_iij1742952484981 ... ok
+test numbers_in_comp_5_by_their_bytes_4_5_4_31_hrlhlhclanu943 ... ok
+test oracle_method_4 ... ok
+test prepared_cursor_for_read_only_through_odbc_vrs1742952484075 ... ok
+test picx_charf_keeps_trailing_blanks_14_25 ... ok
+test other_ways_to_get_values ... ok
+test oraca_of_pro_cobol ... ok
+test q_quotes_of_pro_cobol ... ok
+test q_quotes_of_dynamic_sql_text_literals ... ok
+test pseudotypes_of_pro_cobol_are_host_variables ... ok
+test cursor_after_commit_with_mode_ansi14_usq080 has been running for over 60 seconds
+test orastxtc_holds_the_bytes_which_sqlgls_gives_8_22 ... ok
+test execute_of_a_query_usq133_9_3_9_6 ... ok
+test oracle_method_4_cut_text_warns_8_8_8_9_4_20 ... ok
+test picxbinary_of_open_esql ... ok
+test orasfnmc_holds_the_bytes_of_the_name_of_the_file_8_23 ... ok
+test prepared_cursor_for_read_only_and_update_dbdyna_vrs1742952484075 ... ok
+test qualified_host_variables_without_a_colon ... ok
+test for_of_pro_cobol_7_12_7_13_e_30_e_42 ... ok
+test place_holders_without_using_usq123 ... ok
+test ref_of_a_section_parameter_10_6 ... ok
+test ref_of_a_section_parameter_is_refused_in_java_10_6 ... ok
+test prefetch ... ok
+test programs_of_one_source ... ok
+test result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l ... ok
+test numbers_with_more_decimals ... ok
+test raw_route_returning_and_block_wrap_t0353 ... ok
+test raw_route_scanner_rows_and_refusals_t0350 ... ok
+test raw_route_host_tables_of_blocks_t0358 ... ok
+test routines_not_known_before_the_call_through_odbc_iaq1742951816041 ... ok
+test precompiler_options ... ok
+test rowid_of_db2_ecm_rno1742952542912_eqd1742952542107 ... ok
+test returning_of_a_call_of_sqllib_accepted_warns_uca040_hrlhlhpdf804_a_2 ... ok
+test result_sets_of_open_esql ... ok
+test open_of_an_open_cursor_sql_02117_table_6_4 ... ok
+test rows_processed_after_a_definition_statement_a_reading_the_manuals_do_not_tell ... ok
+test returning_of_pro_cobol ... ok
+test request_boundaries_of_pro_cobol ... ok
+test other_options_of_open_esql ... ok
+test rows_processed_after_open_and_a_block_of_pro_cobol ... ok
+test records_of_dates_of_open_esql_ick1742952543825_guj1742952543923_rkz1742952528124_iht1742952544101 ... ok
+test rowtype_by_the_interpreter_with_answers ... ok
+test scrollable_cursors_through_odbc_wyi1742952484157 ... ok
+test rows_processed_after_statements_without_rows_a_reading_the_manuals_do_not_tell ... ok
+test for_of_zero_or_less_bkdbdbhostu002_usq103 ... ok
+test relative_key_in_doubt_as_a_host_variable_ufi037_hrlhlhpdfb03 ... ok
+test runtime_classes_of_sql_are_reserved_in_java ... ok
+test raw_bytes_compared_as_bytes_and_rowid_as_ascii_g_4_6 ... ok
+test select_into_and_cursors_through_odbc_hrdbrhsqlo0b ... ok
+test rows_of_scrollable_cursors ... ok
+test select_error_inline_14_27 ... ok
+test set_connection_through_odbc_yfj1742952516683 ... ok
+test session_functions_by_the_interpreter ... ok
+test select_from_final_table ... ok
+test set_host_variable_to_option_through_odbc_dvh1742952516867 ... ok
+test null_without_indicator ... ok
+test rows_of_an_answer_before_its_error_7_6_8_9 ... ok
+test rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498 ... ok
+test returning_into_descriptor_10_17_10_18 ... ok
+test several_programs ... ok
+test sql_types_through_odbc_vae1742952543366_nlr1742952543465_ick1742952543825_rkz1742952528124 ... ok
+test sqlcode_of_the_driver_through_odbc_fne1742952527671 ... ok
+test sql_types_of_open_esql_without_it_szi1742952543271_ick1742952543825 ... ok
+test prepare_without_colon_or_quotes_9_14_e_55 ... ok
+test names_of_no_connection_yfj1742952516683_hqm1742952528237_usq072 ... ok
+test scrolling ... ok
+test raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4 ... ok
+test parameters_set_by_sql_come_back_hrlhlhpdf804 ... ok
+test second_open_answered_with_minus_19516_ssm1742952490517_pih1742952490398 ... ok
+test question_marks_of_dynamic_sql_which_are_no_placeholders ... ok
+test raw_shorter_than_a_fixed_raw_usq070 ... ok
+test sqlrowidget_in_the_default_context_of_pro_cobol ... ok
+test flags_of_sqlwarn_in_doubt_usq115_8_9_5_8 has been running for over 60 seconds
+test set_option_of_dates_and_times_zao1742952516965 ... ok
+test sqllib_diagnostics_of_pro_cobol ... ok
+test ref_of_a_descriptor_keeps_an_address_10_6 ... ok
+test sqlerrmc_and_sqlglm_in_bytes_of_nls_lang ... ok
+test rowsets ... ok
+test sqlwarn5_by_an_answer_8_9 ... ok
+test start_with ... ok
+test cursor_after_commit_with_mode_ansi14_usq080 ... ok
+test sqlwarn5_is_reserved_in_openesql_iaf1742952518103 ... ok
+test for_of_zero_in_pro_cobol_usq138 has been running for over 60 seconds
+test scrolling_of_pro_cobol ... ok
+test statement_prefixes_of_open_esql_omn1742951800388 ... ok
+test passwords_of_statements_of_oracle_are_not_shown ... ok
+test returning_of_a_call_of_sqllib_uca040_hrlhlhpdf804_a_2 ... ok
+test set_by_name_and_rows_of_insert_23 ... ok
+test statement_text_with_two_codes_guid_372a5104 ... ok
+test sqlerrd_reserved_for_future_use_usq057 ... ok
+test statements_which_need_no_connection_through_odbc_zao1742952516965 ... ok
+test set_tracelevel_with_answers_dkf1742952517148 ... ok
+test statement_bytes_with_a_host_name_not_in_nls_lang_8_16_8_22 ... ok
+test sqlda_of_describe_cursor_elf1742952514882_hrdbrhesql18 ... ok
+test tables_and_scalars_in_values_of_pro_cobol ... ok
+test statements_without_a_connection_through_odbc_hqm1742952528237 ... ok
+test texts_cut_through_odbc_iaf1742952518103 ... ok
+test static_text_with_the_codes_of_the_source_guid_372a5104 ... ok
+test texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104 ... ok
+test numbers_beyond_the_picture_of_comp_usq097_4_5_4_31_9_2 ... ok
+test texts_of_minus_19701_and_19702_through_odbc_usq059 ... ok
+test sql_directive_of_micro_focus ... ok
+test sqlrowidget_of_pro_cobol ... ok
+test set_option_in_another_source_file_zao1742952516965_usq098 ... ok
+test the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237 ... ok
+test the_guide_of_groups_and_for ... ok
+test sqlerrd5_through_the_sqlca_8_3_3_4_usq076 ... ok
+test the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5 ... ok
+test passwords_of_connect_are_not_shown_bcj1764777205979 ... ok
+test the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2 ... ok
+test the_pattern_of_match_recognize_in_java ... ok
+test timestamp_of_db2_ecm_ymh1742952528027_goy1742952541121 ... ok
+test set_option_of_dates_refused_zao1742952516965_usq099_usq100 ... ok
+test times_executed_again_by_whenever_hrlhlhpdfb01 ... ok
+test tables ... ok
+test the_formats_of_nls_lang_by_the_interpreter ... ok
+test two_hyphens_inside_the_name_of_a_cursor_2_2_6 ... ok
+test two_hyphens_inside_the_name_of_a_host_variable_2_2_6 ... ok
+test testsqlstate_of_open_esql ... ok
+test two_hyphens_inside_a_name_without_a_colon_4_34 ... ok
+test tracelevel_of_openesql_warns_as_run_does_dkf1742952517148 ... ok
+test prepared_before_its_connection_ended_jmt1742952515913_iij1742952484981_usq131 ... ok
+test for_of_zero_in_pro_cobol_usq138 ... ok
+test unqualified_host_names ... ok
+test rows_processed_by_call_and_create_as_select_8_9_usq119 ... ok
+test text_for_the_database_with_groups_4_17 ... ok
+test unsigned_numbers_of_8_bytes_sent_4_5_readme_8_0_5_w28 ... ok
+test var_group_of_another_shape_usq054 ... ok
+test varbinary_through_odbc_tvg1742952540748 ... ok
+test var_rowid_of_pro_cobol_is_ascii_4_7 ... ok
+test var_rowid_of_pro_cobol ... ok
+test statements_of_open_esql ... ok
+test variables_of_into_undefined_7_2_upl002 ... ok
+test var_length_field_big_endian_usq053_guid_5ebbe48c ... ok
+test warnings_of_select_into_through_odbc_fne1742952527671 ... ok
+test what_a_run_changed_through_odbc_usq055 ... ok
+test what_a_run_may_have_changed_through_odbc_usq055 ... ok
+test varraw_rest_is_not_known_usq078_4_8 ... ok
+test sqlgls_gives_the_codes_of_the_source_8_16 ... ok
+test what_is_only_of_open_esql_is_refused ... ok
+test var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c ... ok
+test what_open_esql_still_refuses ... ok
+test varying_of_pro_cobol ... ok
+test varbinary_host_variables_of_open_esql_tvg1742952540748 ... ok
+test whenever_do_call_has_the_convention_of_defaultcalls_hrcdrhcdir2m_hhmxchmixl19 ... ok
+test whenever_do_call_in_the_encoding_of_the_source ... ok
+test varraw_groups_get_bytes_table_4_9_4_1_2_22 ... ok
+test whenever_do_call_with_a_subscript_8_13 ... ok
+test whenever_do_call_of_a_name_of_two_programs_uca082_hrcdrhcdir1r ... ok
+test whenever_do_call_of_two_programs_hrlhlhpdfx02 ... ok
+test what_pro_cobol_refuses_by_the_source_5_9_5_10_3_5_3_11_3_14 ... ok
+test whenever_across_programs ... ok
+test whenever_with_a_name_not_defined ... ok
+test wrong_answers ... ok
+test sqlerrd5_parse_error_offset_8_3_3_4_usq076 ... ok
+test texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30 ... ok
+test whenever_in_the_second_program_of_a_source_8_14 ... ok
+test two_hyphens_after_a_word_start_a_comment_2_2_6 ... ok
+test lobs_of_pro_cobol has been running for over 60 seconds
+test whenever_do_call_settles_the_letters_of_a_name_hrcdrhcdir1r_hrlhlhclanu005 ... ok
+test whenever_of_pro_cobol ... ok
+test whenever ... ok
+test var_and_arraylen_of_pro_cobol ... ok
+test whenever_stop_in_a_called_program_8_14 ... ok
+test whenever_do_call_with_fewer_arguments_hrlhlhpdf620s001 ... ok
+test tables_of_from_with_host_variables ... ok
+test warnings_of_pro_cobol ... ok
+test the_sign_of_a_number_cut_to_0_and_the_limits_of_comp_1_4_5 ... ok
+test undefined_bytes_in_input_host_variables ... ok
+test statements_after_release_3_11_3_12 ... ok
+test rows_processed_after_a_failure_are_undefined_8_9_usq118 ... ok
+test the_sqlca_of_the_program_which_calls_8_9 ... ok
+test a_varchar_of_a_block_with_a_short_length_field_usq096_6_1 ... ok
+test text_known_in_part ... ok
+test statements_longer_than_a_constant_of_java_6_6 ... ok
+test a_prepared_statement_after_commit_with_mode_ansi_usq127_9_10 ... ok
+test subquery_as_the_table ... ok
+test statements_on_a_closed_cursor_usq077_5_11_e_10 ... ok
+test the_sqlca_as_a_whole_goes_on_until_a_look_8_9 ... ok
+test static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1bb8 ... ok
+test unsigned_comp_is_a_2_or_4_byte_unsigned_integer_readme_8_0_5_w28_4_5 ... ok
+test statements_after_the_last_connection_ended_iij1742952484981 ... ok
+test the_statements_which_commit_by_themselves_2_1_3_11 ... ok
+test statements_without_a_current_connection_iij1742952484981_usq130 has been running for over 60 seconds
+test lobs_of_pro_cobol ... ok
+test statements_without_a_current_connection_iij1742952484981_usq130 ... ok
+test flags_of_sqlwarn_in_doubt_usq115_8_9_5_8 ... ok
+
+test result: ok. 514 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 216.64s
+
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/e8e0734f929a3904/out/unspecified-e8e0734f929a3904)
+
+running 2 tests
+test unspecified_java_is_generated_from_the_registry ... ok
+test java_decides_as_rust_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.08s
+  Executable tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.10s
+test record_areas_while_open_in_compiled_programs_hrcdrhcdir8s ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 5.26s
+
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+    Finished `test` profile [optimized] target(s) in 13.42s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/0ff880864f40aad1/out/cobaltite_description-0ff880864f40aad1)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/0ff880864f40aad1/out/cobaltite_description-0ff880864f40aad1)
+
+running 2 tests
+test screens::tests::insert_and_control_t_bkciciadiss042_uiadis ... ok
+test screens::tests::keys ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 104 filtered out; finished in 0.00s
+
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 1.68s
+  Executable tests/screens_time_out.rs (/home/ubuntu/t/debug/build/cobaltite-interp/b245654020c3feea/out/screens_time_out-b245654020c3feea)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/screens_time_out.rs (/home/ubuntu/t/debug/build/cobaltite-interp/b245654020c3feea/out/screens_time_out-b245654020c3feea)
+
+running 5 tests
+test a_line_of_the_console_has_no_insert_mode_uiadis ... ok
+test doubtful_place_at_the_end_of_the_time_hrlhlhpdf50n ... ok
+test keys_passed_over_give_no_time_bkciciadiss042_uiadis ... ok
+test guide_on_time_out_hrlhlhpdf801_uiadis ... ok
+test what_the_items_have_hrlhlhpdf801 ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.14s
+
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+    Finished `test` profile [optimized] target(s) in 37.67s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/c849fab5004ec95a/out/cobaltite_ir-c849fab5004ec95a)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/c849fab5004ec95a/out/cobaltite_ir-c849fab5004ec95a)
+
+running 1 test
+test sql::tests::a_chosen_refuse_reaches_the_run ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 21 filtered out; finished in 0.00s
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.91s
+  Executable tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+
+running 3 tests
+    Finished `dev` profile [optimized] target(s) in 0.20s
+test the_guide_on_filler_which_initialize_leaves_hrlhlhpdf90b ... ok
+test the_guide_on_unknown_parameters ... ok
+test the_guide_on_other_results ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 54.37s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.61s
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 3 tests
+test the_guide_on_reports_in_copybooks_hrlhlhrwri10 ... ok
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501 ... ok
+test a_sum_in_a_copybook_is_named_hrlhlhrwri10 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 4.59s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 3.47s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/2b5eb281580e002c/out/file_cases-2b5eb281580e002c)
+
+running 1 test
+test the_page_of_other_results_has_the_message_of_files_1030 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.00s
+
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test compiled_programs_do_what_run_does ... FAILED
+
+failures:
+
+---- compiled_programs_do_what_run_does stdout ----
+
+thread 'compiled_programs_do_what_run_does' (3937814) panicked at apps/cobaltite-cli/tests/selection/mod.rs:117:65:
+COBALTITE_CASES: there is no case SCR-155 in this table
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    compiled_programs_do_what_run_does
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.13s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test compile`
+error: 1 target failed:
+    `-p cobaltite-cli --test compile`
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.28s
+  Executable tests/format.rs (/home/ubuntu/t/debug/build/cobaltite-cli/bac9dca7793f128a/out/format-bac9dca7793f128a)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/format.rs (/home/ubuntu/t/debug/build/cobaltite-cli/bac9dca7793f128a/out/format-bac9dca7793f128a)
+
+running 1 test
+1 of 585 cases (COBALTITE_CASES)
+test the_programs_of_the_compile_tests_run_the_same ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.25s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.36s
+  Executable tests/graph_warnings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3a5e8e9b2d2c8301/out/graph_warnings-3a5e8e9b2d2c8301)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/graph_warnings.rs (/home/ubuntu/t/debug/build/cobaltite-cli/3a5e8e9b2d2c8301/out/graph_warnings-3a5e8e9b2d2c8301)
+
+running 1 test
+1 of 585 cases (COBALTITE_CASES)
+test manifest_tells_what_check_tells_of_every_program ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.29s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.47s
+  Executable tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
+
+running 1 test
+test every_jvm_is_started_without_a_performance_file ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 0.07s
+
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test faults_of_a_case_table_are_found ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.55s
+
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 4.38s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 2 tests
+test three_ways_worker ... ignored, a process of three_ways
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test three_ways ... FAILED
+
+failures:
+
+---- three_ways stdout ----
+
+thread 'three_ways' (3947582) panicked at apps/cobaltite-cli/tests/three_ways/selection.rs:254:93:
+T+cursor: no facts
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    three_ways
+
+test result: FAILED. 0 passed; 1 failed; 1 ignored; 0 measured; 26 filtered out; finished in 8.05s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
+error: 1 target failed:
+    `-p cobaltite-cli --test three_ways`
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 1 test
+
+thread 'results_of_run' (3951520) panicked at apps/cobaltite-cli/tests/three_ways/selection.rs:254:93:
+T+cursor: no facts
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test results_of_run ... FAILED
+
+failures:
+
+failures:
+    results_of_run
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 7.90s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test three_ways`
+pool-run: sccache: Compile requests 260 Cache hits 134 Cache misses 24 Non-cacheable calls 95 
+done
+# second run
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-0d1bd53cba1272875 (4 other runs there)
+pool-run: t1197-screen-keys starts from the build of none
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling core_detect v1.0.0
+   Compiling serde v1.0.230
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling autocfg v1.5.1
+   Compiling winnow v1.0.5
+   Compiling libc v0.2.191
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling iana-time-zone v0.1.65
+   Compiling regex-syntax v0.8.12
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling log v0.4.35
+   Compiling zmij v1.0.23
+   Compiling libm v0.2.16
+   Compiling tinyvec v1.13.3
+   Compiling signal-hook v0.3.18
+   Compiling version_check v0.9.5
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling serde_json v1.0.157
+   Compiling itoa v1.0.19
+   Compiling pxfm v0.1.30
+   Compiling smallvec v1.16.6
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling lock_api v0.4.14
+   Compiling aho-corasick v1.1.5
+   Compiling bitflags v2.13.2
+   Compiling litrs v1.1.0
+   Compiling linux-raw-sys v0.12.1
+   Compiling typenum v1.20.1
+   Compiling bstr v1.14.0
+   Compiling unicode-normalization v0.1.26
+   Compiling crc32fast v1.5.6
+   Compiling adler2 v2.0.1
+   Compiling simd-adler32 v0.3.10
+   Compiling utf8parse v0.2.2
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling generic-array v0.14.7
+   Compiling num-traits v0.2.19
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling colorchoice v1.0.6
+   Compiling anstyle-query v1.1.6
+   Compiling anstyle v1.0.15
+   Compiling document-features v0.2.12
+   Compiling anstyle-parse v1.0.1
+   Compiling indexmap v2.14.2
+   Compiling cpufeatures v0.2.17
+   Compiling miniz_oxide v0.9.1
+   Compiling same-file v1.0.6
+   Compiling convert_case v0.10.0
+   Compiling anstream v1.0.1
+   Compiling regex-automata v0.4.19
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling flate2 v1.1.11
+   Compiling digest v0.10.7
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling sha2 v0.10.9
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling num-bigint v0.4.8
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling encoding_rs v0.8.44
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling derive_more-impl v2.1.1
+   Compiling signal-hook-registry v1.4.9
+   Compiling parking_lot v0.12.5
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling signal-hook-mio v0.2.5
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling derive_more v2.1.1
+   Compiling crossterm v0.29.0
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobs v0.3.0
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 18.80s
+  Executable tests/screen_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4e409e5b8e3e3eea/out/screen_cases-4e409e5b8e3e3eea)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/screen_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4e409e5b8e3e3eea/out/screen_cases-4e409e5b8e3e3eea)
+
+running 5 tests
+test selection::selection_of_cases ... ok
+test the_table_has_the_cases ... ok
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 4.48s
+test the_guide_of_the_keys_hrlhlhpdf50n ... ok
+test what_the_points_tell_hrlhlhpdf50n_bkciciadiss043_uikeyc ... ok
+test screen_cases ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.01s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 6.81s
+  Executable tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+    Finished `test` profile [optimized] target(s) in 0.18s
+     Running tests/compile.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c46549513f6d1887/out/compile-c46549513f6d1887)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.11s
+2 of 585 cases (COBALTITE_CASES)
+test compiled_programs_do_what_run_does ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 0.55s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.42s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running
+running 3 tests
+ tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+test selection::names_of_a_selection ... ok
+test selection::a_name_without_a_program_is_an_error ... ok
+test selection::programs_of_the_case_tables ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.08s
+
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 2 tests
+test three_ways_worker ... ignored, a process of three_ways
+    Finished `dev` profile [optimized] target(s) in 0.13s
+three_ways: 35 of 50565 programs of the tests, in 17 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 35 programs: 3 refused by run too, 32 compiled, 0 in Java, 0 differ, in 17 s
+three_ways: 36 tests followed only in part, as they have too many steps
+three_ways: 1145 tests in which no program is found
+three_ways: crates/cobaltite-interp/tests/screens_gnucobol.rs::as_cobc_shows_them: nothing to compare in crates/cobaltite-interp/tests/screens_gnucobol.rs::as_cobc_shows_them
+three_ways: crates/cobaltite-interp/tests/screens_gnucobol.rs::measured_points_of_gnucobol_usc: nothing to compare in crates/cobaltite-interp/tests/screens_gnucobol.rs::measured_points_of_gnucobol_usc
+three_ways: crates/cobaltite-interp/tests/screens_gnucobol.rs::timeout_below_1: nothing to compare in crates/cobaltite-interp/tests/screens_gnucobol.rs::timeout_below_1
+three_ways: 35 of 60460 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 26 filtered out; finished in 18.05s
+
+    Finished `test` profile [optimized] target(s) in 0.14s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.21s
+test results_of_run has been running for over 60 seconds
+
+run results: 48416 programs, 48090 of them in the list, 0 changed, 1 vary by the list, in 191 s
+run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 32 GC, 3 HITACHI, 1 HITACHI64, 3730 IBM, 1026 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
+run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
+run results: left out, a dialect without rules: 160 ISO, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
+run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 3 IBM:6.3, 689 MF:COBOL-3.2, 14 MF:LEVEL-1, 674 MF:LEVEL-10, 111 MF:LEVEL-11, 226 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 65 MF:LEVEL-15, 166 MF:LEVEL-19, 8 MF:LEVEL-2, 68 MF:LEVEL-20, 57 MF:LEVEL-21, 47 MF:LEVEL-22, 17 MF:LEVEL-23, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 2 MF:LEVEL-5, 12 MF:LEVEL-6, 50 MF:LEVEL-7, 36 MF:LEVEL-8, 644 MF:LEVEL-9, 50 MF:NE-3.0, 94 MF:NE-3.1, 38 MF:NE-4.0, 42 MF:NE-5.0, 67 MF:NE-5.1, 201 MF:OC-4.1, 167 MF:SX-2.0, 193 MF:SX-2.2, 29 MF:SX-4.0-SP1, 202 MF:SX-4.0-SP2, 133 MF:SX-5.0, 110 MF:VC-10.0, 262 MF:VC-3.0, 170 MF:VC-4.0, 177 MF:VC-5.0, 75 MF:VC-6.0, 8 MF:VC-7.0, 15 MF:VC-8.0, 141 MF:VC-9.0
+run results: 12 programs of the list are in no test any more
+run results: the new list is /home/ubuntu/t/tmp/run-results.tsv
+run results: apps/cobaltite-cli/tests/arithmetic_cases.rs::the_guide_on_other_results: 9 gone, 9 new, 102 programs before and 102 now: other texts
+run results: apps/cobaltite-cli/tests/data_cases.rs::a_sum_in_a_copybook_is_named_hrlhlhrwri10: 3 gone, 3 new, 3 programs before and 3 now: other texts
+run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_clauses_of_a_screen_group_hrlhlhpdf501: 3 gone, 3 new, 21 programs before and 21 now: other texts
+run results: apps/cobaltite-cli/tests/data_cases.rs::the_guide_on_reports_in_copybooks_hrlhlhrwri10: 3 gone, 3 new, 3 programs before and 3 now: other texts
+run results: apps/cobaltite-cli/tests/file_cases.rs::the_page_of_other_results_has_the_message_of_files_1030: 3 gone, 3 new, 4 programs before and 4 now: other texts
+run results: crates/cobaltite-interp/tests/screens_time_out.rs::guide_on_time_out_hrlhlhpdf801_uiadis: 3 gone, 3 new, 5 programs before and 5 now: other texts
+run results: 6 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
+test results_of_run ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 27 filtered out; finished in 208.61s
+
+pool-run: sccache: Compile requests 179 Cache hits 135 Cache misses 0 Non-cacheable calls 38 
+done

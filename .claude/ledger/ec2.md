@@ -828,3 +828,5 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-30 13:29 pm: third machine as successor of i-00bc7fc535ae9c7a5, which is drained; 25.7 USD, keep 1.2 for the full test of 301.
 - 2026-12-30 13:41 pm: i-052f33a4405c40331 drained: two runs on two machines; 26.1 USD.
 - 2026-12-30 13:53 pm: second machine for about an hour (11 runs waiting, batch 301 among them); 26.3 USD.
+- 2026-12-30 15:25 pm: i-0d1bd53cba1272875 drained; i-028999688ff54d86c ended after the retest of batch 301 (taken back). 29.5 of 30 USD, no machine up; next start 2026-12-31.
+- 2026-12-30 16:03 pm: batch 301 pushed (c7a885a17).

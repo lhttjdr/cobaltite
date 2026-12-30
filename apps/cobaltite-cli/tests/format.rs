@@ -1267,7 +1267,7 @@ fn cobol85() {
                 };
                 Outcome::Formatted { changed: out != bytes, failure }
             }
-            Err(e @ (Refusal::NotParsed(_) | Refusal::NotUnderstood(_))) => Outcome::Refused(format!("{}: {e}", file.display())),
+            Err(e @ (Refusal::NotParsed(_) | Refusal::OnlyPart(_) | Refusal::NotUnderstood(_))) => Outcome::Refused(format!("{}: {e}", file.display())),
             Err(e) => Outcome::Failed(format!("{}: {e}", file.display())),
         }
     });
@@ -1317,7 +1317,7 @@ fn cobol85_case() {
                 Ok(_) => Some(format!("{} ({case:?}): not idempotent", file.display())),
                 Err(e) => Some(format!("{} ({case:?}): the result is refused: {e}", file.display())),
             },
-            Err(Refusal::NotParsed(_) | Refusal::NotUnderstood(_)) => None,
+            Err(Refusal::NotParsed(_) | Refusal::OnlyPart(_) | Refusal::NotUnderstood(_)) => None,
             Err(e) => Some(format!("{} ({case:?}): {e}", file.display())),
         }
     })

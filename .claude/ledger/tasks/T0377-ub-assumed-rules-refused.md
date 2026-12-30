@@ -5,7 +5,7 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 2
-actual_min: 53
+actual_min: 98
 progress: 90
 batch: 302
 state: review
@@ -20,17 +20,20 @@ claims: rules files, ~40 test files, NIST/golden harnesses
 Split from T0360 (tasks/T0360-ub-run-rules.md, Result part D). Waits for the user's decision on the default (blast radius: every MF program with files, CALL or COMP-5).
 
 ## Time
+- 2026-12-30 14:16 → 2026-12-30 15:01 runtime-engineer (after review 1)
 - 2026-12-30 13:15 → 2026-12-30 14:08 runtime-engineer (evidence cut)
 
 ## Log
+- 2026-12-30 16:07 runtime-engineer: review 2 answered, cca3b684d on branch t0377-evidence-2: its interp tests have NOT all run (no pool). After them: fast-forward t0377-evidence to it, then the code gate. selfcheck/T0377-reply-2.md.
+- 2026-12-30 15:01 runtime-engineer: review 1 answered, 3371a7131; replies in selfcheck/T0377-reply-1.md.
 - 2026-12-30 14:08 runtime-engineer: handed over e4323024b. Evidence, the note by use, docs, inventory, RAD-070 to 073. Tests: logs in selfcheck/T0377-logs.
 - 2026-12-30 13:14 manual-researcher: study of the points in studies/points-2026-12-30.md (results, pages, decisions D1 to D5). No code.
 - 2026-12-24 pm: split from T0360.
 
 ## Result
 
-e4323024b (t0377-evidence). Manual: run.files.assigned-name, run.files.status, run.pointers, run.sort.return-after-end, IBM run.remainder. Assumed and told by use: run.byte-order, run.program-names, run.display-comp-5, run.display-numbers. Open, text only: run.files.rest-of-area.
-Corrections of the study: the place of a sign in a digit is on the page of 12.0 alone (file gwe1742953112886_2), so it stays assumed before 12.0; "+00007" of prh2cp is S9(4) only by the 16-bit table of Object COBOL 4.1.
+e4323024b and 3371a7131 (t0377-evidence). Manual: run.files.assigned-name, run.files.status, run.pointers, run.sort.return-after-end. IBM run.remainder stays open (T1239). Assumed and told by use: run.byte-order, run.program-names, run.display-comp-5, run.display-numbers. Open, text only: run.files.rest-of-area.
+Corrections of the study: the place of a sign in a digit is told from 11.0 on (release notes p. 9; file gwe1742953112886_2 of 12.0), so it stays assumed before 11.0; Visual COBOL ends a RETURN after AT END with error 230, Net Express gave none; "+00007" of prh2cp is S9(4) only by the 16-bit table of Object COBOL 4.1.
 URR031, if CASE became the default with platform "unix" (2.2 Update 2 on): CALL "sub" no longer finds SUB, and names in small letters without quotes meet UCA082. URR029, if "undefined": a run stops where it reads bytes behind a short record of a file which is not line sequential; it gets spaces today.
 
 ## Notes for others

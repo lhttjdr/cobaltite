@@ -2,7 +2,7 @@
 id: T0948
 title: IBM - READ INTO of a record without VARYING follows the MOVE rules of the record's type
 short: IBM READ INTO 的类型转换
-state: review
+state: blocked
 priority: high
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0948-into
@@ -11,8 +11,8 @@ depends: [T0920]
 claims: [crates/cobaltite-ir/src/files.rs, crates/cobaltite-java/src, design/files.md, design/cases/files.tsv, docs]
 size: S
 estimate_h: 3
-progress: 30
-actual_min: 46
+progress: 85
+actual_min: 124
 batch: 302
 ---
 
@@ -32,14 +32,29 @@ Done: rows and programs for run, compiled and Java, old and new result told in d
 - 2026-12-30 13:48 runtime-engineer: design handed in, 633505258; docs tests 11 of 11. Code waits for the pass.
 - 2026-12-30 14:02 runtime-engineer: design after return 1, 670ead4d7: all eight points; RETURN INTO is a defect row (SORT fills the records, no length left). New: a group record in GC goes wrong against cobc 3.2, row 1096. Docs tests 11 of 11.
 - 2026-12-30 14:07 runtime-engineer: design after return 2, bf7b9c7ea: P15, rows 1119 to 1125, 1096 with RETURN INTO. Docs tests 11 of 11.
+- 2026-12-30 16:03 runtime-engineer: code, rows, guide written; 18 controls in one build (17 red, one replaced by the old code). Last whole run of file_cases 34 of 34, but before the last change (shared.rs: the area of URR061 has its item; row 1153). NOT RUN with it: everything. Before it CALLS-569 and 573 were red in Java. My commit c989eefa8 was red (design_cases, FILES-248, CALLS-569, 573) and is off the branch: the tip is a8bfba998, green, and the work lies uncommitted in the worktree, with a copy in ~/.cobaltite/scratch-moved/T0948/kept (t0948-code.patch, message.txt).
+
+## To run when a machine is up
+
+```
+cd /home/demo/Workspaces/koopa-rs/.claude/ledger
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t0948-into 'cargo test --locked --no-fail-fast -p cobaltite-cli --test call_cases --test file_cases 2>&1; cargo test --locked --no-fail-fast -p cobaltite-semantics -p cobaltite-interp -p cobaltite-java 2>&1' > selfcheck/T0948-logs/tests.log 2>&1
+grep -aE "test result: F|FAILED|panicked|^error|overflow|signal|kipped" selfcheck/T0948-logs/tests.log      # nothing: go on
+cd /home/demo/Workspaces/koopa-rs-t0948-into && git add -A && git commit -F ~/.cobaltite/scratch-moved/T0948/kept/message.txt
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t0948-into tools/dev/precheck.sh > /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T0948-logs/precheck.log 2>&1
+```
+
+Then in selfcheck/T0948-code.tsv: the names of the logs and the line NOT RUN, and `gate.py submit T0948 code runtime-engineer "small: ..."`.
 
 ## Cases
-design/cases/files.tsv FILES-1042 to 1125 in branch t0948-into; design: design/files.md, "INTO of a file with one record description".
+design/cases/files.tsv FILES-1042 to 1153 in branch t0948-into; design: design/files.md, "INTO of a file with one record description".
 
 ## Time
 - 2026-12-30 13:11 → 2026-12-30 13:48 (37 min) runtime-engineer, slice 1: feasibility and design
 - 2026-12-30 13:56 → 2026-12-30 14:02 (6 min) runtime-engineer, design after return 1
 - 2026-12-30 14:04 → 2026-12-30 14:07 (3 min) runtime-engineer, design after return 2
+- 2026-12-30 14:11 → 2026-12-30 15:21 (70 min) runtime-engineer, code of slice 1
+- 2026-12-30 15:59 → 2026-12-30 16:07 (8 min) runtime-engineer, code of slice 1, without a machine
 
 ## Result
 

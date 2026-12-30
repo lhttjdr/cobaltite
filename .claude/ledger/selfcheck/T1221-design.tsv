@@ -1,0 +1,18 @@
+# T1221, design 3d0679e5f, round 3
+cause	second return: the rules reasoned about blocks of the lowered program, the evidence is lines of Java, and nothing joined the two. Now every rule is about lines of Java and the text of the class; the design names the blocks only to rule them out (searched "block" in design/coverage.md)	design/coverage.md
+reader	P1, P10: what leaves a line, by kind: the table of the design, with StopRun.ofLibrary, ComesBack, CameBack, size errors, System.exit; halt is not called	crates/cobaltite-java/src/Cobol.java:15025 ; crates/cobaltite-java/src/Cobol.java:3197 ; crates/cobaltite-java/src/hexadecimal.rs:445
+reader	P13: who notes a loaded class: Cobol.loaded, which called programs with a class of their own call; the rule asks the text of the class for it, else nothing is told	crates/cobaltite-java/src/data.rs:889 ; crates/cobaltite-java/src/Cobol.java:738
+reader	what coverage_java.rs derives now by groups goes; shared, is_once and the test of loops in copybooks stay until T1248	apps/cobaltite-cli/src/coverage_java.rs
+valid	a model of the rules for statements on 150 programs of tests/compile: 111 compared, 1867 statements told, none wrong, 116 not known, 224 without Java code. Only 13 of them are a 0, so the sample proves little for 0; the sweep of the code has all programs	selfcheck/T1221-logs/sweep-model.log ; selfcheck/T1221-logs/proto.py
+valid	P8, P11, P12: the same model on the trials of both reviews and mine, with errors, USE, SORT, PERFORM-TYPE, 3000 calls: 104 told, none wrong; c1 (MOVE before an IF which Java drops) is told executed, k.cbl of r2/back (GO TO MAIN) not executed	selfcheck/T1221-logs/model-trials.log
+claim	edges, sections and paragraphs were not in the model: read only	selfcheck/T1221-logs/proto.py
+claim	P14: two runs with sessionid=nightly give two sessioninfo with one id (r2/excl/two.xml of the review); refused by the rule, the times refuse one alone	design/coverage.md
+claim	P9: SIGTERM gives running, SIGKILL neither file, joined runs two sessioninfo (tried by hand in round 2)	selfcheck/T1221-logs/patch.py
+claim	$IF: __jvm is defined for java and not for run, JVMGEN for neither: tried; the sentence of the study is corrected	studies/T1221.md
+refusal	none	design/coverage.md
+when	with the record; without it 1 for what is covered and nothing else	design/cases/coverage.tsv
+told	P4, P5: message by reason, guide with an example (COV-063); reports are T1249	design/cases/coverage.tsv
+told	P2, P3, P6: T1248; until then a shared copybook is not known (COV-066, 096)	studies/T1221.md ; design/cases/coverage.tsv
+control	none: no rule changed: a design	none
+question	P7: --nocapture and the count of Skipped in the log of the code	selfcheck/T1211-logs/tests.log
+question	P12, P13: the two missing dimensions are in the matrix: how control came to the line, as far as the text of Java shows it, and what was measured	selfcheck/T1221-matrix.tsv

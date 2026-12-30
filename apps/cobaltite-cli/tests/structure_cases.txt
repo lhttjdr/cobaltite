@@ -178,6 +178,8 @@ END PROGRAM "A#$C".
 --- out
 ONE
 TWO
+--- items
+program:M program:A%40B program:A#$C
 === STR-014 a program-name which is also that of an item (HRLHLHPDFX02 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -215,6 +217,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 IN S
+--- items
+program:M program:S
 === STR-016 AS: the name inside is not one to call (HRLHLHPDFX02 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -230,6 +234,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 NONE
+--- items
+program:M program:S
 === STR-017 AS in a contained program is refused (HRLHLHPDFX02 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -338,6 +344,8 @@ END PROGRAM M.
 --- out
 4
 4
+--- items
+program:M program:M/S1 program:M/S2 data:M/S2/N=1
 === STR-022 RECURSIVE without a Local-Storage Section: it can call itself (PDFX02), or not (PDF306 of 11.0) (HRLHLHPDFX02 (ED 2.1 en); HRLHLHPDF306 (ED 11.0 ja))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -528,6 +536,8 @@ END PROGRAM S.
 1
 2
 1
+--- items
+program:M program:S program:S/S2 data:S/S2/N=1
 === STR-030 three programs one after the other (HRLHLHPDF101 (ED 2.1 en); HRLHLHPDF102 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -705,6 +715,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 0012
+--- items
+program:M data:M/N=4 program:S data:S/P=4
 === STR-041 two call prototypes (HRLHLHPDF101 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 PROGRAM-ID. S IS EXTERNAL.
@@ -744,6 +756,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 0012
+--- items
+program:M data:M/N=4 program:S data:S/P=4
 === STR-042 a call prototype behind a program is refused (HRLHLHPDF101 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -794,6 +808,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 0012
+--- items
+program:M data:M/N=4 program:S data:S/P=4
 === STR-044 a function definition, and its use (HRLHLHPDF101 (ED 2.1 en); HRLHLHPDF102 (ED 2.1 en); HRLHLHPDFX08 (ED 2.1 en))
 --- status 0 run yes compiled yes java no check no graph yes
 --- not yet not supported yet: the user function F in Java
@@ -820,6 +836,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 0024
+--- items
+program:F data:F/P=4 data:F/Q=4 program:M data:M/N=4
 === STR-045 a function prototype before the program, the function behind it (HRLHLHPDF101 (ED 2.1 en); HRLHLHPDF102 (ED 2.1 en); HRLHLHPDFX08 (ED 2.1 en))
 --- status 0 run no compiled no java no check no graph yes
 --- not yet not supported yet: the function F is a prototype
@@ -853,6 +871,8 @@ COMPUTE Q = P * 2.
 END FUNCTION F.
 --- out
 0024
+--- items
+program:M data:M/N=4 program:F data:F/P=4 data:F/Q=4
 === STR-046 no header before the Environment Division as the first one (HRLHLHPDF201 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 CONFIGURATION SECTION.
@@ -865,6 +885,8 @@ PROCEDURE DIVISION.
 IF A = 1,5 DISPLAY "T" STOP RUN.
 --- out
 T
+--- items
+program:M data:M/A=2
 === STR-047 no header before the Configuration Section as the first thing (HRLHLHPDF202 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 SPECIAL-NAMES.
@@ -876,6 +898,8 @@ PROCEDURE DIVISION.
 IF A = 1,5 DISPLAY "T" END-IF STOP RUN.
 --- out
 T
+--- items
+program:M data:M/A=2
 === STR-048 an empty Configuration Section, and the Environment Division without one (HRLHLHPDF201 (ED 2.1 en); HRLHLHPDF202 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -895,6 +919,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 RAN
+--- items
+program:M program:S
 === STR-049 SOURCE-COMPUTER, OBJECT-COMPUTER and SPECIAL-NAMES without an entry (HRLHLHPDF203 (ED 2.1 en); HRLHLHPDF204 (ED 2.1 en); HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -910,6 +936,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 RAN
+--- items
+program:M
 === STR-050 SOURCE-COMPUTER and OBJECT-COMPUTER with a name of a computer (HRLHLHPDF203 (ED 2.1 en); HRLHLHPDF204 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -924,6 +952,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 RAN
+--- items
+program:M
 === STR-051 MEMORY SIZE in WORDS is documentary (HRLHLHPDF204 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -937,6 +967,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 RAN
+--- items
+program:M
 === STR-052 MEMORY SIZE in CHARACTERS is documentary (HRLHLHPDF204 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -950,6 +982,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 RAN
+--- items
+program:M
 === STR-053 MEMORY SIZE in MODULES is documentary (HRLHLHPDF204 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -963,6 +997,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 RAN
+--- items
+program:M
 === STR-054 SEGMENT-LIMIT is documentary (HRLHLHPDF204 (ED 2.1 en); HRLHLHSEGM01S008F002 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -976,6 +1012,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 RAN
+--- items
+program:M
 === STR-055 SEGMENT-LIMIT 50 is refused (HRLHLHSEGM01S008F002 (ED 2.1 en))
 --- status stops run wrong compiled wrong java wrong check wrong graph n/a
 IDENTIFICATION DIVISION.
@@ -1023,6 +1061,8 @@ $SET SOURCEFORMAT"FIXED"
 A
 DEBUG
 DEBUG
+--- items
+program:M program:M/S
 === STR-058 without DEBUGGING MODE the lines with D are comments (HRLHLHPDF203 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 $SET SOURCEFORMAT"FIXED"
@@ -1044,6 +1084,8 @@ $SET SOURCEFORMAT"FIXED"
        END PROGRAM M.
 --- out
 A
+--- items
+program:M program:M/S
 === STR-059 PROGRAM COLLATING SEQUENCE EBCDIC: relations and condition-names (HRLHLHPDF204 (ED 2.1 en); HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run no compiled no java no check no graph yes
 --- not yet not supported: the order of characters of EB, which is EBCDIC
@@ -1072,6 +1114,8 @@ T
 T
 T
 T
+--- items
+program:M data:M/A=1 data:M/N=1 data:M/K=1
 === STR-060 PROGRAM COLLATING SEQUENCE: with SEQUENCE alone (HRLHLHPDF204 (ED 2.1 en))
 --- status 0 run no compiled no java no check no graph yes
 --- not yet not supported: the order of characters of EB, which is EBCDIC
@@ -1094,6 +1138,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 T
+--- items
+program:M data:M/A=1 data:M/N=1 data:M/K=1
 === STR-061 PROGRAM COLLATING SEQUENCE holds in a contained program and not in the next one (HRLHLHPDF204 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1120,6 +1166,8 @@ END PROGRAM S2.
 --- out
 T
 F
+--- items
+program:M program:M/S1 program:S2
 === STR-062 SORT of a table with the program collating sequence (HRLHLHPDF204 (ED 2.1 en))
 --- status 0 run yes compiled yes java no check no graph yes
 --- not yet not supported in Java: SORT E ASCENDING KEY E
@@ -1140,6 +1188,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 aA1
+--- items
+program:M data:M/G=3 data:M/G.E=1
 === STR-063 SORT of a file: the program collating sequence, and one of its own (HRLHLHPDF204 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1173,6 +1223,8 @@ A
 1
 A
 a
+--- items
+program:M data:M/R=1 data:M/E=1
 === STR-064 an alphabet which is not defined is refused (HRLHLHPDF204 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -1204,6 +1256,8 @@ END PROGRAM M.
 --- out
 T
 T
+--- items
+program:M
 === STR-066 ALPHABET STANDARD-2: digits, capitals, small letters (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1221,6 +1275,8 @@ END PROGRAM M.
 --- out
 T
 T
+--- items
+program:M
 === STR-067 ALPHABET NATIVE: digits, capitals, small letters (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1238,6 +1294,8 @@ END PROGRAM M.
 --- out
 T
 T
+--- items
+program:M
 === STR-068 ALPHABET ASCII: digits, capitals, small letters (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1255,6 +1313,8 @@ END PROGRAM M.
 --- out
 T
 T
+--- items
+program:M
 === STR-069 ALPHABET of a literal of several characters: each takes the next position (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1278,6 +1338,8 @@ T
 T
 T
 T
+--- items
+program:M
 === STR-070 ALPHABET of several literals (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1297,6 +1359,8 @@ END PROGRAM M.
 T
 T
 T
+--- items
+program:M
 === STR-071 ALPHABET with THROUGH, upwards and downwards with THRU (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1320,6 +1384,8 @@ T
 T
 T
 T
+--- items
+program:M
 === STR-072 ALPHABET with ALSO: characters of one position are equal (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1343,6 +1409,8 @@ T
 T
 T
 T
+--- items
+program:M
 === STR-073 ALPHABET of ordinal numbers: 66 is A (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1362,6 +1430,8 @@ END PROGRAM M.
 T
 T
 T
+--- items
+program:M
 === STR-074 ALPHABET: LOW-VALUE is the first character, HIGH-VALUE the last (HRLHLHPDF205 (ED 2.1 en); HRLHLHCLANU014F004 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1381,6 +1451,8 @@ END PROGRAM M.
 --- out
 BB
 AA
+--- items
+program:M data:M/X=2
 === STR-075 ALPHABET: of characters which share the last position the last one is HIGH-VALUE, of the first the first LOW-VALUE (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1400,6 +1472,8 @@ END PROGRAM M.
 --- out
 B
 C
+--- items
+program:M data:M/X=1
 === STR-076 ALPHABET with HIGH-VALUE and LOW-VALUE: those of the native sequence (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1419,6 +1493,8 @@ END PROGRAM M.
 T
 T
 T
+--- items
+program:M
 === STR-077 ALPHABET with a character twice is refused (HRLHLHPDF205 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -1570,6 +1646,8 @@ END PROGRAM M.
 6 OFF
 7 OFF
 8 OFF
+--- items
+program:M
 === STR-085 a switch with OFF before ON (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1591,6 +1669,8 @@ F
 T
 T
 F
+--- items
+program:M
 === STR-086 UPSI-0 and UPSI-7 with condition-names (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1608,6 +1688,8 @@ END PROGRAM M.
 --- out
 T
 F
+--- items
+program:M
 === STR-087 a switch with one condition-name, ON or OFF (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1624,6 +1706,8 @@ END PROGRAM M.
 --- out
 F
 T
+--- items
+program:M
 === STR-088 each program has switches of its own, SWITCH-TYPE"1", the default (HRCDRHCDIR6V (ED 10.0 ja))
 --- status 0 run yes compiled no java no check no graph yes
 --- not yet (compiled) not supported when compiling: SET of a switch where each program has switches of its own (SWITCH-TYPE"1" of Micro Focus) and the
@@ -1650,6 +1734,8 @@ END PROGRAM S.
 --- out
 F
 T
+--- items
+program:M program:S
 === STR-089 a mnemonic-name of a switch in DISPLAY UPON is refused (HRLHLHPDF205 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -1692,6 +1778,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 A
+--- items
+program:M
 === STR-092 a function-name in the place of a mnemonic-name (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1703,6 +1791,8 @@ END PROGRAM M.
 --- out
 A
 B
+--- items
+program:M
 === STR-093 SYMBOLIC CHARACTERS: 66 is A, and it fills an item (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1722,6 +1812,8 @@ END PROGRAM M.
 --- out
 AAA
 T
+--- items
+program:M data:M/X=3
 === STR-094 SYMBOLIC CHARACTER, several names with ARE, and two groups (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1739,6 +1831,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 BCDE
+--- items
+program:M data:M/X=4
 === STR-095 SYMBOLIC CHARACTERS IN an alphabet: 194 of EBCDIC is A (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run no compiled no java no check no graph yes
 --- not yet not supported: the order of characters of EB, which is EBCDIC
@@ -1757,6 +1851,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 A
+--- items
+program:M data:M/X=1
 === STR-096 two SYMBOLIC clauses (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1774,6 +1870,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 BC
+--- items
+program:M data:M/X=2
 === STR-097 SYMBOLIC CHARACTERS with more names than numbers is refused (HRLHLHPDF205 (ED 2.1 en))
 --- status stops run wrong compiled wrong java wrong check wrong graph n/a
 IDENTIFICATION DIVISION.
@@ -1874,6 +1972,8 @@ END PROGRAM M.
 T
 F
 T
+--- items
+program:M data:M/A=3 data:M/B=3
 === STR-104 CLASS with THROUGH, and downwards with THRU, and several literals (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1896,6 +1996,8 @@ END PROGRAM M.
 T
 F
 F
+--- items
+program:M data:M/A=3 data:M/B=3
 === STR-105 CLASS with a range downwards holds the same characters (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1916,6 +2018,8 @@ END PROGRAM M.
 --- out
 T
 F
+--- items
+program:M data:M/A=3 data:M/B=3
 === STR-106 CLASS with ordinal numbers: 66 THRU 68 is A to C (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -1936,6 +2040,8 @@ END PROGRAM M.
 --- out
 T
 F
+--- items
+program:M data:M/A=3 data:M/B=3
 === STR-107 CLASS with a symbolic-character is refused (HRLHLHPDF205 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -1983,6 +2089,8 @@ END PROGRAM M.
 --- out
  F12.50
 1250
+--- items
+program:M data:M/A=7 data:M/N=4
 === STR-110 CURRENCY SIGN with a string and PICTURE SYMBOL: the item has the length of the string (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2023,6 +2131,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 0525
+--- items
+program:M data:M/A=7 data:M/N=4
 === STR-112 two currency strings, each with its symbol (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2211,6 +2321,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 1.234,50
+--- items
+program:M data:M/A=8
 === STR-124 NUMERIC SIGN IS TRAILING SEPARATE (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2275,6 +2387,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 -012
+--- items
+program:M data:M/A=4 data:M/X=4
 === STR-127 CALL-CONVENTION 0: a call with the mnemonic-name (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2300,6 +2414,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 2
+--- items
+program:M data:M/A=1 program:S data:S/P=1
 === STR-128 CALL-CONVENTION 65536 is refused (HRLHLHPDF205 (ED 2.1 en))
 --- status stops run wrong compiled wrong java wrong check wrong graph n/a
 IDENTIFICATION DIVISION.
@@ -2333,6 +2449,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 RAN
+--- items
+program:M data:M/G=4 data:M/G.C=4 data:M/H=3 data:M/H.K=3
 === STR-130 CRT STATUS with an item of two bytes is refused (HRLHLHPDF205 (ED 2.1 en))
 --- status stops run wrong compiled wrong java wrong check wrong graph n/a
 IDENTIFICATION DIVISION.
@@ -2379,6 +2497,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 A
+--- items
+program:M
 === STR-133 clauses of SPECIAL-NAMES in any order (HRLHLHPDF205 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2400,6 +2520,8 @@ END PROGRAM M.
 T
 T
 F
+--- items
+program:M data:M/A=1
 === STR-134 names of SPECIAL-NAMES are used in a contained program (HRLHLHPDF205 (ED 2.1 en); HRLHLHCLANU007 (ED 2.1 en))
 --- status 0 run yes compiled no java no check no graph yes
 --- not yet (compiled) not supported when compiling: SET of a switch where each program has switches of its own (SWITCH-TYPE"1" of Micro Focus) and the
@@ -2430,6 +2552,8 @@ A
 F1,5
 T
 T
+--- items
+program:M program:M/S data:M/S/A=1 data:M/S/E=4
 === STR-135 names of SPECIAL-NAMES are not known in the next program (HRLHLHCLANU007 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -2491,6 +2615,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 A
+--- items
+program:M program:S
 === STR-138 REPOSITORY with two entries (HRLHLHPDF202 (ED 2.1 en); HRLHLHPDF206 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2506,6 +2632,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 Ab
+--- items
+program:M
 === STR-139 a name with OF and with IN (HRLHLHCLANU045F001 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2580,6 +2708,8 @@ END PROGRAM M.
 T
 F
 F
+--- items
+program:M data:M/G1=2 data:M/G1.A=1 data:M/G1.H=1 data:M/G1.H.B=1 data:M/G2=2 data:M/G2.A=1 data:M/G2.H=1 data:M/G2.H.B=1
 === STR-142 a condition-name with subscripts (HRLHLHCLANU045F001 (ED 2.1 en); HRLHLHCLANU045F007 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2600,6 +2730,8 @@ END PROGRAM M.
 T
 F
 F
+--- items
+program:M data:M/G=4 data:M/G.L=2 data:M/G.L.F=1
 === STR-143 a name with the name of its file (HRLHLHCLANU045F001 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2624,6 +2756,8 @@ DISPLAY A IN F1 A OF F2 R OF F1
 CLOSE F1 F2 STOP RUN.
 --- out
 121
+--- items
+program:M data:M/R=1 data:M/R.A=1 data:M/R~2=1 data:M/R.A~2=1
 === STR-144 a name which two items have is refused without a qualifier (HRLHLHCLANU045F001 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -2669,6 +2803,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 2
+--- items
+program:M data:M/G1=2 data:M/G1.A=1 data:M/G1.H=1 data:M/G1.H.B=1 data:M/G2=2 data:M/G2.A=1 data:M/G2.H=1 data:M/G2.H.B=1
 === STR-146 a qualifier which is not above the name is refused (HRLHLHCLANU045F001 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -2766,6 +2902,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 A
+--- items
+program:M data:M/G1=1 data:M/G1.G2=1 data:M/G1.G2.G3=1 data:M/G1.G2.G3.G4=1 data:M/G1.G2.G3.G4.G5=1 data:M/G1.G2.G3.G4.G5.G6=1 data:M/G1.G2.G3.G4.G5.G6.G7=1 data:M/G1.G2.G3.G4.G5.G6.G7.A=1 data:M/A=1
 === STR-151 a level 01 name which an item below another has too (HRLHLHCLANU045F001 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2782,6 +2920,8 @@ END PROGRAM M.
 --- out
 A
 .
+--- items
+program:M data:M/A=1 data:M/G=1 data:M/G.A=1
 === STR-152 a name of a paragraph which is also that of an item is refused (HRLHLHCLANU045F001 (ED 2.1 en))
 --- status stops run wrong compiled wrong java wrong check wrong graph n/a
 IDENTIFICATION DIVISION.
@@ -2832,6 +2972,8 @@ R. EXIT.
 END PROGRAM M.
 --- out
 B1
+--- items
+program:M section:M/MAIN section:M/A1 section:M/B1 paragraph:M/A1/P paragraph:M/B1/P paragraph:M/B1/Q paragraph:M/B1/R
 === STR-155 a paragraph of two sections from a third is refused without a qualifier (HRLHLHCLANU045F001 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -2873,6 +3015,8 @@ END PROGRAM M.
 --- out
 1
 2
+--- items
+program:M section:M/MAIN paragraph:M/MAIN/P paragraph:M/MAIN/P~2
 === STR-158 SECTION in the qualifier of a paragraph is refused (HRLHLHCLANU045F001 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -2903,6 +3047,8 @@ DISPLAY "LIB".
 HERE
 LIB
 LIB
+--- items
+program:M
 === STR-160 qualification from the highest name down with :: (MINrWe_o30Xc_kMAiR6GUg (VC 10.0 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2925,6 +3071,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 1X24
+--- items
+program:M data:M/G1=2 data:M/G1.A=1 data:M/G1.H=1 data:M/G1.H.B=1 data:M/G2=2 data:M/G2.A=1 data:M/G2.H=1 data:M/G2.H.B=1
 === STR-161 qualification with :: and subscripts, at the lowest name and at each (MINrWe_o30Xc_kMAiR6GUg (VC 10.0 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2941,6 +3089,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 EFCDGH
+--- items
+program:M data:M/TB=8 data:M/TB.G=4 data:M/TB.G.X=2
 === STR-162 an identifier with qualifier, subscripts and reference modification (HRLHLHCLANU045F006 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2960,6 +3110,8 @@ END PROGRAM M.
 --- out
 FCD
 zBCDEFGH
+--- items
+program:M data:M/I=1 data:M/TB=8 data:M/TB.G=4 data:M/TB.G.X=2 data:M/X=1
 === STR-163 a function as an identifier, its argument qualified, subscripted and reference-modified (HRLHLHCLANU045F006 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -2984,6 +3136,8 @@ AB
 EF 
 B  
 BC 
+--- items
+program:M data:M/G=2 data:M/G.X=2 data:M/X=1 data:M/U=4 data:M/U.T=2 data:M/R=3
 === STR-164 ADDRESS OF an item: qualified, subscripted, reference-modified (HRLHLHCLANU045F006 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3007,6 +3161,8 @@ END PROGRAM M.
 1
 E
 D
+--- items
+program:M data:M/G=1 data:M/G.A=1 data:M/U=4 data:M/U.T=2 data:M/A=1 data:M/V=1
 === STR-165 ADDRESS OF PROGRAM: a literal, and items qualified, subscripted, reference-modified (HRLHLHCLANU045F006 (ED 2.1 en); HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3036,6 +3192,8 @@ S
 S
 S
 S
+--- items
+program:M data:M/P=? data:M/G=1 data:M/G.A=1 data:M/A=1 data:M/U=4 data:M/U.T=2 program:S
 === STR-166 ADDRESS OF PROGRAM of a program which is not there is NULL (HRLHLHCLANU045F012 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3050,6 +3208,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 T
+--- items
+program:M data:M/P=?
 === STR-167 a local item hides a GLOBAL one, also behind a contained program (HRLHLHCLANU007 (ED 2.1 en); HRLHLHCPRO01U963 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3078,6 +3238,8 @@ END PROGRAM M.
 1
 2
 3
+--- items
+program:M data:M/A=1 program:M/S1 data:M/S1/A=1 program:M/S1/S2
 === STR-168 items under a GLOBAL group, and its condition-names, in a contained program (HRLHLHCPRO01U963 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3100,6 +3262,8 @@ END PROGRAM M.
 --- out
 Y
 T
+--- items
+program:M data:M/G=1 data:M/G.A=1 program:M/S1
 === STR-169 a local item is not known in a contained program (HRLHLHCPRO01U963 (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -3293,6 +3457,8 @@ END D1-P
 D1-Q
 D2
 END
+--- items
+program:M data:M/R=1 section:M/D1 section:M/D2 section:M/MAIN paragraph:M/D1/D1-P paragraph:M/D1/D1-Q paragraph:M/D2/D2-P
 === STR-177 a declarative section with segment-number 50 is refused (HRLHLHSEGM01S008F001 (ED 2.1 en))
 --- status stops run wrong compiled wrong java wrong check wrong graph n/a
 IDENTIFICATION DIVISION.
@@ -3334,6 +3500,8 @@ END PROGRAM M.
 --- out
 FIRST
 LATER
+--- items
+program:M section:M/MAIN section:M/IND paragraph:M/IND/P1 paragraph:M/IND/P2 paragraph:M/IND/P3 paragraph:M/IND/PX
 === STR-179 an independent segment is in its initial state when control comes from another (HRLHLHSEGM01U006 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3350,6 +3518,8 @@ END PROGRAM M.
 --- out
 FIRST
 FIRST
+--- items
+program:M section:M/MAIN section:M/IND paragraph:M/IND/P1 paragraph:M/IND/P2 paragraph:M/IND/P3 paragraph:M/IND/PX
 === STR-180 an independent segment keeps its state while control stays in it (HRLHLHSEGM01U006 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3369,6 +3539,8 @@ END PROGRAM M.
 --- out
 FIRST
 LATER
+--- items
+program:M data:M/N=1
 === STR-181 segment-number 100 is refused (HRLHLHSEGM01S008F001 (ED 2.1 en))
 --- status stops run wrong compiled wrong java wrong check wrong graph n/a
 IDENTIFICATION DIVISION.
@@ -3422,6 +3594,8 @@ END PROGRAM M.
 --- out
 i0 = +0000000004
 i1 = +0000000005
+--- items
+program:M section:M/M2 data:M/I0=4 data:M/I1=4 data:M/RET=4
 === STR-185 the value of a section as the argument of another (GUID-B798A606-166F-469F-9E56-028EF1072645 (ED 9.0 ja))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3436,6 +3610,8 @@ compute i2 = i1 * 3.
 END PROGRAM M.
 --- out
 +0000000011
+--- items
+program:M section:M/A section:M/B data:M/I1=4 data:M/I2=4
 === STR-186 a parameter with a value for when it is left out (GUID-B798A606-166F-469F-9E56-028EF1072645 (ED 9.0 ja))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3452,6 +3628,8 @@ END PROGRAM M.
 --- out
 i1 = +0000000005
 i1 using optional param = +0000000999
+--- items
+program:M section:M/M2 data:M/I1=4 data:M/RET=4
 === STR-187 a typedef group by reference, its items with :: (GUID-B798A606-166F-469F-9E56-028EF1072645 (ED 9.0 ja))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3478,6 +3656,8 @@ END PROGRAM M.
 value before = 1234
 value on entry = 1234
 value on exit = 0999
+--- items
+program:M section:M/A data:M/G1=46 data:M/G1.N1=4 data:M/G1.X1=40
 === STR-188 PROCEDURE DIVISION USING two items (HRLHLHPDF601 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3502,6 +3682,8 @@ END PROGRAM S.
 --- out
 21
 32
+--- items
+program:M data:M/A=1 data:M/B=1 program:S data:S/P=1 data:S/Q=1
 === STR-189 CHAIN to a program with PROCEDURE DIVISION CHAINING (HRLHLHPDF601 (ED 2.1 en))
 --- status 0 run no compiled no java no check no graph yes
 --- not yet not supported: CHAIN "S" USING A
@@ -3524,6 +3706,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 ABC
+--- items
+program:M data:M/A=3 program:S data:S/P=3
 === STR-190 Working-Storage without an entry (HRLHLHPDF301 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3534,6 +3718,8 @@ PROCEDURE DIVISION.
 DISPLAY "RAN" STOP RUN.
 --- out
 RAN
+--- items
+program:M
 === STR-191 Working-Storage with level 77 and records in any order (HRLHLHPDF301 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3604,6 +3790,8 @@ END PROGRAM S.
 W1
 W2
 W3
+--- items
+program:M data:M/N=1 program:S data:S/W=1 data:S/D=1
 === STR-194 Local-Storage in a contained program is refused (HRLHLHPDF306 (ED 2.1 en))
 --- status stops run wrong compiled wrong java wrong check wrong graph n/a
 IDENTIFICATION DIVISION.
@@ -3677,6 +3865,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 EXEC S ONE A TWO END-EXEC
+--- items
+program:M data:M/A=1 program:S data:S/P=25
 === STR-198 EXECUTE of a text-name: a program gets the statement, spaces compressed (HRLHLHPDF905 (ED 2.1 en))
 --- status 0 run no compiled no java no check no graph yes
 --- not yet not supported: EXECUTE S ONE A TWO END-EXEC
@@ -3700,6 +3890,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 EXECUTE S ONE A TWO END-EXEC
+--- items
+program:M data:M/A=1 program:S data:S/P=28
 === STR-199 qualification with ::: not in Visual COBOL 2.1, refused there (HRLHLHCLANU045F001 (ED 2.1 en))
 --- options --dialect MF:VC-2.1
 --- status stops run yes compiled yes java yes check yes graph n/a
@@ -3753,6 +3945,8 @@ GOBACK.
 END PROGRAM S.
 --- out
 T
+--- items
+program:M program:S
 === STR-202 RECURSIVE with a Local-Storage Section: it calls itself, and Working-Storage is one for all (HRLHLHPDFX02 (ED 2.1 en); HRLHLHPDF306 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -3802,6 +3996,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 RAN
+--- items
+program:M data:M/C=4 data:M/K=3
 === STR-204 RECURSIVE in a contained program is refused (HRLHLHPDFX02 (ED 2.1 en))
 --- status stops run wrong compiled wrong java wrong check wrong graph n/a
 IDENTIFICATION DIVISION.

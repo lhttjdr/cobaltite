@@ -26,6 +26,10 @@
 | IBM 大型机方言：带 `ROUNDED` 或商为数字编辑项的[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR026`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |
 | 使用 `REMAINDER"2"` 的 Micro Focus：[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR025`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |
 | 没有预编译器选项的 Micro Focus：`EXEC SQL` 使用[超过 8 字节的二进制宿主变量](input/sql.md#没有-procobol-时超过-8-字节的二进制宿主变量)，如 `PIC S9(19) COMP-5` | 能运行 | 运行之前被拒绝 | 给出预编译器的选项，或改用 `COMP-3` 项再转存 |
+| Pro\*COBOL：[有词写在 `REPLACING` 中，或其中有 `COPY` 的 `EXEC SQL` 或 `EXEC ORACLE` 块](input/procobol-options.md#procobol-exec-sql-in-replacing)；以及使用 `USR013=unguaranteed` 时，`REPLACE` 在副本文件上生成的块，或被副本文件中的 `REPLACE` 语句改动的块 | 可以运行 | 运行前拒绝 | 把整个块写在程序中，或写在 `EXEC SQL INCLUDE` 的成员中；针对副本文件中的 `REPLACE`，在它之前写 `REPLACE OFF` |
+| 使用 Db2 的 `EXEC SQL`：[块中的 `COPY` 语句](input/procobol-options.md#procobol-exec-sql-in-replacing) | 使用副本文件的文本运行 | 运行前拒绝 | 在块中直接写出副本文件的文本 |
+| 任何预编译器的 `EXEC SQL`：[块中](input/procobol-options.md#procobol-exec-sql-in-replacing)的 `COPY` 语句缺少副本文件，或没有 `--preprocess`；使用 Pro\*COBOL 时还包括那里的 `-INC` 和 `++INCLUDE` | 可以运行，数据库收到文本 `COPY NOPE.` | 运行前拒绝 | OpenESQL：使用 `--preprocess`，并用 `-I` 给出副本文件的目录；Pro\*COBOL 和 Db2：在块中直接写出文本 |
+| Pro\*COBOL：[条目或组被 `REPLACE` 改动的宿主变量](replace.md#exec-sql-中的-replace)，使用 COMP5=YES 时也包括其他二进制项；以及被 `REPLACE` 改动的 `EXEC ORACLE` | 可以运行 | 运行前拒绝（`USR013`） | 按最终内容写出文本；`--unspecified USR013=unguaranteed` 保持原来的结果 |
 | Pro\*COBOL：[条目有一部分在 `COPY` 副本文件中的宿主变量](input/procobol-options.md#procobol-host-partly-in-copy)，如 `01 P COPY M.`，或条目在其 `REPLACING` 中 | 可以运行 | 运行前拒绝 | 把整个条目写在程序中，或写在 `EXEC SQL INCLUDE` 的成员中；副本文件中只有 `VALUE`、句点或注释时，`--unspecified USQ140=unguaranteed` 保持原来的结果 |
 | Pro\*COBOL：[由副本文件中的条目描述的宿主变量](input/procobol-options.md#procobol-host-partly-in-copy)：`PICTURE` 或 `OCCURS` 中的 78 级、`SAME AS`、类型、66 级，或改写整个条目的 `REPLACE` | 可以运行 | 运行前拒绝 | 把描述它的内容写在程序中，或写在 `EXEC SQL INCLUDE` 的成员中 |
 | 使用 COMP5=YES 的 Pro\*COBOL：[`USAGE COMP` 写在 `COPY` 的 `REPLACING` 中的二进制项](input/procobol-options.md#procobol-comp5) | `COMP-5` | `COMP`，与副本文件中的项相同 | 需要 `COMP-5` 时，声明为 `COMP-5` |
@@ -49,6 +53,8 @@
 | Java：[带 `SUM` 的报表](#java-中位于-copybook-的报表)，其 `RD` 或 `GENERATE` 在 copybook 中 | 合计为 0。copybook 中 `GENERATE` 前面的语句可能执行两次 | 与 `run` 相同 | 重新翻译，并重新生成报表 |
 | Micro Focus：[屏幕节组项上的子句](#屏幕上组项的子句)，例如 `01 S BLANK SCREEN JUSTIFIED` | 有的只对组项本身有效，`JUSTIFIED` 完全无效 | 对组中的各项有效，与写在每一项上相同；`BELL`、`ERASE`、`BLANK LINE` 和 `SIGN` 写在组项上会被拒绝（`USC051`、`USC052`） | 把子句写在需要它的项上 |
 | Micro Focus：[一个程序中是 `EXTERNAL AS "rec"`，另一个中是 `AS "REC"`](calls.md#external-as-中的大小写)，或 `01 REC EXTERNAL.` 和 `AS "rec"` | 一个记录 | 两个记录，各有自己的内容；没有任何提示 | 在所有程序中用相同的大小写写该文字 |
+| IBM 和 Micro Focus：[自己的数据项与程序重新得到它的形参或地址之间的语句](overlapping-operands.md#自己的数据项作为形参返回)，例如 `CALL "AGAIN" USING KEPT` 之后的 `MOVE GIVEN(3:6) TO KEPT(1:6)` | 没有消息地运行，`KEPT` 为 `CDEFGHGH` | 运行在该处停止（`URR061`） | 先把形参移到单独的项；`--unspecified URR061=unguaranteed` 保留原来的结果，并给出警告 |
+| IBM 和 Micro Focus：[没有地址或下标超出范围、而语句不会用到的操作数](overlapping-operands.md#不存在的操作数)，例如除以零的 `DIVIDE` 的 `REMAINDER` | 如果另一个操作数可能与它共用存储，运行在该语句之前停止 | 继续运行；语句有别的错误时，报告先遇到的那个 | 无需处理 |
 
 ## 中间结果超过 30 位
 

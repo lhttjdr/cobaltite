@@ -31,6 +31,9 @@ const FIXED_MARGIN: i32 = 72;
 pub enum Refusal {
     /// The parser could not parse it.
     NotParsed(String),
+    /// As [`Refusal::NotParsed`], but if the file is a copybook it can be a part of an entry or a statement
+    /// ([`ParseResults::is_only_part`]).
+    OnlyPart(String),
     /// Text which the parser did not understand, by line and column.
     NotUnderstood(Vec<String>),
     /// The result is not the same program: a defect of the formatter.
@@ -47,7 +50,7 @@ pub enum Refusal {
 impl std::fmt::Display for Refusal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Refusal::NotParsed(why) => write!(f, "not formatted, as it cannot be parsed: {why}"),
+            Refusal::NotParsed(why) | Refusal::OnlyPart(why) => write!(f, "not formatted, as it cannot be parsed: {why}"),
             Refusal::NotUnderstood(places) => {
                 write!(f, "not formatted, as the parser did not understand the text at {}", places.join(", "))
             }
@@ -361,6 +364,9 @@ fn understood(results: &ParseResults) -> Result<Rc<Tree>, Refusal> {
         Some(t) if results.valid && results.errors.is_empty() => t.clone(),
         _ => {
             let why: Vec<String> = results.errors.iter().map(|m| m.to_string()).collect();
+            if results.is_only_part {
+                return Err(Refusal::OnlyPart(why.join("; ")));
+            }
             return Err(Refusal::NotParsed(if why.is_empty() { "no tree".into() } else { why.join("; ") }));
         }
     };

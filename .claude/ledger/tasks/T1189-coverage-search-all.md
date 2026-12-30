@@ -2,7 +2,7 @@
 id: T1189
 title: "Coverage: SEARCH ALL runs"
 short: "覆盖率：SEARCH ALL 被误拒，重复 COPY 统计不对"
-state: review
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 2
@@ -12,7 +12,7 @@ branch: t1189-search-all
 commits: [4ae9d4cdb]
 actual_min: 32
 worktree: /home/demo/Workspaces/koopa-rs-t1189-search-all
-progress: 95
+progress: 100
 batch: 302
 updated: 2026-12-30 14:00
 ---

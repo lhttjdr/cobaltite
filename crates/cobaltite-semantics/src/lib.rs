@@ -98,7 +98,7 @@ pub use index_items::with_index_names;
 pub use initialize::initialized;
 pub use report_groups::{facts as report_facts, Facts as ReportFacts};
 pub use storage::{given_binary_size, Sign, SqlPseudo, Usage};
-pub use uses::{correspond, first_there, leaves_its_table, measures, share_storage, undecided, Access, Use};
+pub use uses::{correspond, first_there, is_of_old_contents, leaves_its_table, measures, share_storage, undecided, Access, Use};
 pub use cobaltite_core::trees::is_left;
 pub use syntax::{is_program_address, at_pointer, operator_symbol, control_literal, control_literal_refused, EMPTY_LITERAL, hexadecimal_bytes, high_low_modifier, high_low_names, is_member_called, member_names, is_copied, screen_at, not_understood, octal_literal, octal_literal_refused, qualifier_names, NotUnderstood, OddDigits, text_of, text_with_places, word_count, whole_word_of};
 
@@ -180,7 +180,7 @@ pub struct Model {
     /// See [`Options::source_bytes`].
     pub source_bytes: Arc<cobaltite_core::sources::SourceBytes>,
     /// With Pro*COBOL, the COPY statements which were done.
-    pub(crate) copies: pro_cobol::CopyStatements,
+    pub(crate) copies: pro_cobol::SourceStatements,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -1189,7 +1189,7 @@ fn analyze_by(tree: &Rc<Tree>, options: &Options) -> Model {
     cobsql::refuse(&mut model, tree, &options.directives);
     let mut areas_comp5 = Vec::new();
     if options.pro_cobol {
-        model.copies = pro_cobol::CopyStatements::of(tree);
+        model.copies = pro_cobol::SourceStatements::of(tree);
         pro_cobol::included_areas(&mut model, &options.oracle);
         areas_comp5 = pro_cobol::native_binaries(&mut model, &options.oracle);
     }

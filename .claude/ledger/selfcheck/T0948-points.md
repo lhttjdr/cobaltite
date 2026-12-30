@@ -17,3 +17,5 @@ P12 (review, missed before) A short record of a value into a receiver which is n
 P13 (review, missed before) RETURN INTO: SORT USING a file with a record shorter than the one numeric description of the SD (p. 444: undefined).
 P14 (review, missed before) UFI041 for the sender of INTO in Java: after READ only `into_checks` of the receiver is written.
 P15 (review 2; for IBM missed before) RECORD CONTAINS 10, record 9(4) or edited, into X and into a group: IBM is cut to the description (p. 439: 0123); MF with and without HOSTFD and ISO:1985 give one result, item or area, and a row says which.
+P16 (code review 1, missed before) Every branch of `move_to` with a sender from INTO: SIGNDISCARD, BINARY-LONG, DBCS with a cut, RETURN-CODE without a platform (its own `Fail`, also in Java), national-edited receiver. HOSTFD gives what NOHOSTFD and the written MOVE give.
+P17 (code review 1, missed before) `check` of RM, FUJITSU and HITACHI for INTO: page, row and guide, or not asked there.

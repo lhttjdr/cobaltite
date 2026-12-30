@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
-use cobaltite_cobol::sources::{CompilerDirectives, DebuggingIndicators, LOCCount, ProgramArea, Replacing, SourceCharacters};
+use cobaltite_cobol::sources::{CompilerDirectives, DebuggingIndicators, LOCCount, Over, ProgramArea, Replacing, SourceCharacters};
 use cobaltite_cobol::{CobolProject, CopybookPaths, ParserKind, SourceFormat, StandardCobolProject, TabStops};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::parse::{Kept, Parse};
@@ -20,6 +20,7 @@ use crate::preprocessing::{statements_not_read, BasisFindings, CopyInclude, OldC
 use crate::tokens::{cobol_tokens_with_codes, columns_for, Reading};
 use cobaltite_core::sources::{LineSplitter, SourceBytes};
 use cobaltite_core::util::ReadBytes;
+use cobaltite_rules::pro_cobol_text::{blocks_not_read, copy_in_blocks_of_db2, said_of_block};
 use cobaltite_rules::unspecified::{registry, Decision, Policy};
 
 /// How files get parsed. Turned into a [`StandardCobolProject`] by
@@ -173,6 +174,9 @@ pub struct ParseResults {
     /// The syntax tree, if trees were built. Also set for invalid input
     /// (holding whatever was matched).
     pub tree: Option<Rc<Tree>>,
+    /// Not valid, but only as the text was not read to its end, and no source unit begins in it: if it is a copybook, it can be
+    /// a part of an entry or a statement, which only the program that copies it completes (HRLHLHCOMP02).
+    pub is_only_part: bool,
     /// All tokens, if they were kept. Tokens which were parsed are tagged
     /// `LAND` or `WATER`.
     pub tokens: Option<Vec<TokenRef>>,
@@ -476,6 +480,8 @@ impl CobolParser {
             let copybook = self.do_parse(file, text, ParserKind::Copybook, kept, read);
             if copybook.valid {
                 results = copybook;
+            } else {
+                results.is_only_part = copybook.is_only_part;
             }
         }
         results.time = start.elapsed();
@@ -553,7 +559,11 @@ impl CobolParser {
         }
         let is_copybook = matches!(kind, ParserKind::Copybook);
         let is_replaced = self.project.is_preprocessing(file);
-        parse = parse.with_placeholders(|source| is_copybook || !is_replaced && cobaltite_grammars::base::may_have_placeholders(source));
+        let mut begins_unit = true;
+        parse = parse.with_placeholders(|source| {
+            begins_unit = !is_copybook || cobaltite_grammars::source_units::begins_unit(source);
+            is_copybook || !is_replaced && cobaltite_grammars::base::may_have_placeholders(source)
+        });
         parse = parse.with_picture_end(cobaltite_grammars::decimal_comma::picture_end_of(self.dialect.or(self.strict)));
         // A copybook by itself does not tell whether the program which copies it has
         // DECIMAL-POINT IS COMMA, so its parse does not know the decimal point.
@@ -655,6 +665,8 @@ impl CobolParser {
         // [MF] Why the BASIS mechanism left nothing to compile (crate::preprocessing::basis): the program is the edit,
         // which is not there, so these are the errors, and no "Failed to parse" after them.
         let basis_errors = parse.source_mut().find_source::<BasisFindings>().map(|b| b.errors().to_vec()).unwrap_or_default();
+        // The error for the text which was not read is there already, or comes below if there is no other.
+        let is_not_read = !accepts;
         accepts &= basis_errors.is_empty();
         for (token, text) in basis_errors {
             parse.messages().error(token, text);
@@ -693,16 +705,31 @@ impl CobolParser {
         // where only the syntax of single sentences is asked for, whose names nothing defines.
         let only_syntax = self.dialect.is_some_and(|d| !d.layout_checks);
         unclear.extend(parse.source_mut().find_source::<CompilerDirectives>().filter(|_| !only_syntax).map(|d| d.condition_problems().to_vec()).unwrap_or_default());
-        // REPLACE of text in EXEC SQL, which Pro*COBOL reads before the compiler does it, or after a preprocessor which does it.
+        // Text of EXEC SQL which Pro*COBOL does not read, or perhaps reads otherwise. When executing, the lines of copybooks where a
+        // block begins are among what `precompiler_problems` tells.
         if let Some(dialect) = self.dialect.filter(|d| d.pro_cobol.is_some()) {
-            let replaced = parse.source_mut().find_source::<Replacing>().and_then(|r| r.replaced_in_sql().first().cloned());
-            if let Some(t) = replaced {
+            let replaced = parse.source_mut().find_source::<Replacing>().map(|r| r.replaced_in_sql().to_vec()).unwrap_or_default();
+            let lines: Vec<_> = refused.iter().filter(|l| l.kind == "copybook").map(|l| (l.resource.as_deref(), l.line)).collect();
+            let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
+            let not_read = tree.and_then(|t| blocks_not_read(&t, &lines));
+            // Text which REPLACE took away, so that no block is left to tell it.
+            let taken = replaced.iter().find(|(_, over)| *over == Over::ProgramByCopybook || *over == Over::Copybook && lines.is_empty());
+            unclear.extend(not_read.or(taken.map(|(t, over)| match over {
+                Over::ProgramByCopybook => said_of_block(&format!("EXEC SQL, of which a REPLACE statement of a copybook of COPY changes text at {}", t.start()), true),
+                Over::Copybook | Over::Program => said_of_block(&format!("EXEC SQL, of which REPLACE changes text in a copybook of COPY at {}", t.start()), false),
+            })));
+            // REPLACE over the text of the program: whether Pro*COBOL does it is told nowhere.
+            if let Some((t, _)) = replaced.iter().find(|(_, over)| *over == Over::Program) {
                 let place = format!("REPLACE of text in EXEC SQL, at {}", t.start());
                 match registry().decide("USR013", &Policy::all(dialect.level_of_condition_point("USR013"))) {
                     Decision::Refuse(r) => unclear.push(format!("not supported: {}", r.with(&place))),
-                    Decision::Accept { notice, .. } => parse.messages().warn(Some(t), format!("{place}: {}", notice.text)),
+                    Decision::Accept { notice, .. } => parse.messages().warn(Some(t.clone()), format!("{place}: {}", notice.text)),
                 }
             }
+        }
+        if self.dialect.is_some_and(|d| d.db2) {
+            let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
+            unclear.extend(tree.and_then(|t| copy_in_blocks_of_db2(&t)));
         }
         // COPY in an entry with OLDCOPY, where it is not known what becomes of the entry.
         unclear.extend(parse.source_mut().find_source::<OldCopy>().map(|o| o.refused().to_vec()).unwrap_or_default());
@@ -897,6 +924,8 @@ impl CobolParser {
             (to_messages(&mut m.errors), to_messages(&mut m.warnings))
         };
         let mut errors = errors;
+        // Any other error is one of its own, whatever copies the text.
+        let is_only_part = is_not_read && errors.len() == 1 && !begins_unit;
         if let Some((i, unparsed)) = incomplete {
             if let Some(e) = errors.get_mut(i) {
                 e.unparsed = unparsed;
@@ -907,6 +936,7 @@ impl CobolParser {
             file: file.map(Path::to_path_buf),
             valid: accepts,
             tree,
+            is_only_part,
             tokens,
             token_trees,
             errors,

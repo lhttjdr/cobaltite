@@ -1,0 +1,23 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GZ4.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 W PIC X(8) VALUE "12345678".
+       01 V PIC X(8) VALUE "abcdefgh".
+       01 SW PIC 9 VALUE 0.
+       PROCEDURE DIVISION.
+           CALL "GZS" USING W V
+           DISPLAY "[" V "]"
+           IF SW = 1 CALL "GZS" USING W W END-IF
+           GOBACK.
+       END PROGRAM GZ4.
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. GZS.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       01 N PIC 9(4).
+       01 X PIC X(8).
+       PROCEDURE DIVISION USING N X.
+           MOVE N TO X
+           GOBACK.
+       END PROGRAM GZS.

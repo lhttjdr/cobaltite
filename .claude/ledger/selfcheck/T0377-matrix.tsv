@@ -1,0 +1,56 @@
+rule	place in the code	forms	row	test	guide
+run.byte-order	lower.rs kind_of	COMP-5; COMP-5 (n)	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: COMP-5
+run.byte-order	lower.rs kind_of	BINARY-SHORT, BINARY-LONG, UNSIGNED (Usage::as_native)	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: BINARY-LONG and the like
+run.byte-order	lower.rs kind_of	USAGE INDEX	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: USAGE INDEX
+run.byte-order	lower.rs kind_of	POINTER, PROCEDURE-POINTER; POINTER-32, PROGRAM-POINTER, FUNCTION-POINTER by the same arm (pointer_usage)	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: pointers
+run.byte-order	lower.rs kind_of	handles of Pro*COBOL (SQL-CURSOR and the like), a pointer kind	RAD-071	the arm of POINTER	semantic-rules, run.byte-order: pointers
+run.byte-order	lower.rs kind_of	level 66 of one item: that item; a group: characters	RAD-071	goes back into kind_of	semantic-rules, run.byte-order: the usages
+run.byte-order	lower.rs kind_of	COMP, COMP-X, BINARY, BINARY (n): high byte first on every machine	RAD-071 (not told)	micro_focus.rs unsettled_parts_of_the_run_rules	not told
+run.byte-order	calls.rs header	PROCEDURE DIVISION USING BY VALUE	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: parameters BY VALUE
+run.byte-order	taking.rs entry_names	ENTRY USING BY VALUE	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: parameters BY VALUE
+run.byte-order	calls.rs argument, value_argument, argument_of	CALL USING BY VALUE	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: arguments BY VALUE
+run.byte-order	calls.rs null_argument	a pointer NULL BY VALUE: Hitachi only, whose rules have no assumed byte order	none	n/a: Hitachi is not run with an assumed rule	n/a
+run.byte-order	prototypes.rs prototyped_argument, binary_argument	CALL by a prototype with a BY VALUE parameter	RAD-071	the same key run.by-value; no row of its own	semantic-rules, run.byte-order: arguments BY VALUE
+run.byte-order	calls.rs returning_phrase	CALL GIVING, CALL RETURNING	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: GIVING or RETURNING of CALL
+run.byte-order	calls.rs returned_by_header	RETURNING of the header	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: of the header
+run.byte-order	calls.rs giving_in_header	GIVING of the header of RM/COBOL: by reference	RAD-075 (not told)	rm_cobol.rs byte_order_is_not_told_for_giving_by_reference	not told
+run.byte-order	statements.rs gobackStatement, give_back	GOBACK GIVING, GOBACK RETURNING	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: GOBACK
+run.byte-order	statements.rs exit, give_back	EXIT PROGRAM GIVING, RETURNING	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: EXIT PROGRAM
+run.byte-order	statements.rs stopStatement, system_area_with	STOP RUN GIVING, RETURNING	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: STOP RUN
+run.byte-order	objects.rs objects_allowed	OBJECT REFERENCE; INVOKE	RAD-071	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.byte-order: classes and objects
+run.byte-order	objects.rs class_unit, method_unit, instance_condition; lower.rs factory, object	CLASS-ID, METHOD-ID, FACTORY, OBJECT, IS INSTANCE OF	RAD-071	the same call, objects_allowed; no row of its own	semantic-rules, run.byte-order: classes and objects
+run.byte-order	sql.rs var (needs)	EXEC SQL VAR of a VARCHAR type; of STRING not told	RAD-074	sql.rs unsettled_parts_of_the_run_rules_in_sql_guid_5ebbe48c_guid_f3afccf2	semantic-rules, run.byte-order: EXEC SQL VAR
+run.byte-order	sql.rs oracle_sqlda (needs)	SQLDA of Method 4: has pointers and binary items, told by them already	RAD-071	the arm of POINTER	semantic-rules, run.byte-order: SQLDA
+run.byte-order	sql.rs ansi_descriptor	ALLOCATE DESCRIPTOR and what names one	RAD-074	sql.rs unsettled_parts_of_the_run_rules_in_sql_guid_5ebbe48c_guid_f3afccf2	semantic-rules, run.byte-order: ALLOCATE DESCRIPTOR
+run.byte-order	sql.rs sql_form	SQL TYPE IS CHAR-VARYING, LONG-VARCHAR, *-RECORD; DATE, TIME, TIMESTAMP not told	RAD-074	sql.rs unsettled_parts_of_the_run_rules_in_sql_guid_5ebbe48c_guid_f3afccf2	semantic-rules, run.byte-order: SQL TYPE
+run.byte-order	sql.rs gen_sqlca	SQL(GEN-SQLCA)	RAD-074	sql.rs unsettled_parts_of_the_run_rules_in_sql_guid_5ebbe48c_guid_f3afccf2	semantic-rules, run.byte-order: GEN-SQLCA
+run.byte-order	sql.rs sqladr_buffer, sqladr_indicator, varying_var; calls.rs is_of_type; statements.rs 3130	compare the kind of an item, which kind_of gave	RAD-071	n/a: no bytes made	n/a
+run.byte-order	rules.rs return_code; files.rs, reports.rs LINAGE-COUNTER and the like; calls.rs system_area of a RETURN-CODE	registers: no name of the program reaches their bytes	none	n/a: their order cannot be seen	n/a
+run.program-names	calls.rs call, called_program	CALL	RAD-073	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.program-names: CALL
+run.program-names	calls.rs cancel	CANCEL	RAD-073	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.program-names: CANCEL
+run.program-names	pointers.rs entry_address	SET ... TO ENTRY	RAD-073	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.program-names: SET ... TO ENTRY
+run.program-names	pointers.rs address_of_program	ADDRESS OF PROGRAM	RAD-073	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.program-names: ADDRESS OF PROGRAM
+run.program-names	lower.rs program (End::Cics)	LINK, XCTL; RETURN not told	RAD-073	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.program-names: LINK, XCTL
+run.program-names	interp and native cics.rs program_named	HANDLE ABEND PROGRAM, LOAD, RELEASE, START, a transaction: letters never count there, whatever the rule	none	n/a: does not read the rule	n/a
+run.program-names	sql.rs whenever_call	WHENEVER ... DO CALL	RAD-074	sql.rs unsettled_parts_of_the_run_rules_in_sql_guid_5ebbe48c_guid_f3afccf2	semantic-rules, run.program-names: WHENEVER ... DO CALL
+run.program-names	objects.rs class_names	class entryCallback (entrycll); another class not told	RAD-073	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.program-names: entryCallback
+run.program-names	entries.rs, lower.rs names of PROGRAM-ID and ENTRY	define a name; who looks for it is told	none	n/a	n/a
+run.program-names	lib.rs assumed, mf_page_has_nocase	version, platform, CASE and NOCASE	RAD-073	files.rs case_by_platform_hrcdrhcdir1r; rules.rs assumed_rules_are_told_where_a_program_uses_them	semantic-rules, run.program-names: third column
+run.display-comp-5	statements.rs can_show	COMP-5 and BINARY-SHORT, BINARY-LONG with a sign, no decimals, 4 or 9 digits: settled	RAD-072 (not told)	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.display-comp-5: third column
+run.display-comp-5	statements.rs can_show	COMP-5 without a sign, 5 digits, decimals, PIC X(2); BINARY-LONG UNSIGNED	RAD-072	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.display-comp-5
+run.display-comp-5	statements.rs can_show	COMP-X: refused before	none	T1205	n/a
+run.display-numbers	statements.rs can_show	USAGE DISPLAY without a sign, SEPARATE; from 11.0 on a sign in a digit: settled	RAD-070 (not told)	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.display-numbers: third column
+run.display-numbers	statements.rs can_show	USAGE DISPLAY with a sign in a digit before 11.0	RAD-070	micro_focus.rs unsettled_parts_of_the_run_rules; rules.rs assumed_rules_are_told_where_a_program_uses_them	semantic-rules, run.display-numbers: before 11.0
+run.display-numbers	statements.rs can_show	COMP, COMP-4, BINARY (n), COMP-3 without a sign, COMP-6	RAD-072	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.display-numbers: by name
+run.display-numbers	statements.rs can_show	COMP-1, COMP-2	RAD-072	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.display-numbers: by name
+run.display-numbers	statements.rs can_show	RETURN-CODE, SORT-RETURN, JSON-CODE and the other COMP registers	RAD-072	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.display-numbers: a special register
+run.display-numbers	statements.rs can_show	USAGE NATIONAL; COMP"UNPACKED" and COMP2"DECIMAL" without a sign	RAD-072	the same last arm, no row of its own	semantic-rules, run.display-numbers: a number of another usage
+run.display-numbers	exhibit.rs exhibited_identifier (displayed)	EXHIBIT	RAD-072	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.display-numbers: EXHIBIT
+run.display-numbers	statements.rs displayed_number	arguments of a function: refused for Micro Focus	none	n/a	n/a
+run.display-numbers	functions.rs shown_literal, shown_varying_length	LENGTH OF: 9(9) by HRLHLHCLANU020, settled	RAD-072 (not told)	micro_focus.rs unsettled_parts_of_the_run_rules	semantic-rules, run.display-numbers: third column
+run.display-numbers	screens.rs	DISPLAY on the screen: rules of its own, not this one	none	n/a	n/a
+run.files.assigned-name	none: evidence manual, so Rules::assumed leaves it out	fhname 3.2.2; UFI027, UFI032	RAD-070	files.rs evidence_of_the_run_rules_of_micro_focus	not in the table: never told
+run.files.status	none: evidence manual, so Rules::assumed leaves it out	lnq1742953084718; UFI points	RAD-070	files.rs evidence_of_the_run_rules_of_micro_focus	not in the table: never told
+run.pointers	none: evidence manual, so Rules::assumed leaves it out	xkg1742953046390, egh1742953021911	RAD-070	files.rs evidence_of_the_run_rules_of_micro_focus	not in the table: never told
+run.sort.return-after-end	none: evidence manual	ael1742953054297	none: no note	files.rs evidence_of_the_run_rules_of_micro_focus	inventory URR030
+run.files.rest-of-area	none: evidence open, which the run does not name	sxw1742952255288	none: no note	files.rs evidence_of_the_run_rules_of_micro_focus	inventory URR029

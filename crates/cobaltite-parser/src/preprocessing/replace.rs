@@ -14,9 +14,9 @@ use cobaltite_core::trees::Tree;
 use cobaltite_grammars::dialects::OperandRules;
 use cobaltite_core::{Data, Tag};
 
-use super::places::Places;
+use cobaltite_cobol::sources::Places;
 use super::replacing::{all_phrases_from, refused_operand, PhrasesOf};
-use super::statement::{self, Line};
+use super::statement::{self, Block, Line};
 use super::Problem;
 
 /// Detects REPLACE statements in the token stream. Each one is passed on as
@@ -35,10 +35,8 @@ pub struct Replace {
     /// What the statements use of the syntax of some dialects, for strict mode.
     dialect_uses: Vec<DialectUse>,
     problems: Vec<Problem>,
-    /// The last word was EXEC or EXECUTE.
-    after_exec: bool,
-    /// Between EXEC SQL and END-EXEC, where REPLACE is a word of SQL: CREATE OR REPLACE, or the function.
-    in_sql: bool,
+    /// Where a block is, in which REPLACE is a word of its own: CREATE OR REPLACE, the function, or REPLACE of DL/I.
+    block: Block,
     /// For Micro Focus: where comment-entries are, in which REPLACE is a word of the comment, and where programs end, up to which it
     /// holds (HRLHLHCOMP03).
     places: Option<Places>,
@@ -62,8 +60,7 @@ impl Replace {
             handled: Vec::new(),
             dialect_uses: Vec::new(),
             problems: Vec::new(),
-            after_exec: false,
-            in_sql: false,
+            block: Block::default(),
             places: None,
             operand_rules: None,
         }
@@ -140,14 +137,11 @@ impl Replace {
         while let Some(d) = line.front() {
             if let Data::Token(t) = d {
                 let in_comment_entry = self.places.as_ref().is_some_and(|p| p.in_comment_entry(t));
-                if can_start_replace_here && !in_comment_entry && !self.in_sql && !t.has_tag(Tag::COMMENT) && eq_ignore_case(t.text(), "replace") && statement::is_space(line, 1) {
+                if can_start_replace_here && !in_comment_entry && !self.block.inside && !t.has_tag(Tag::COMMENT) && eq_ignore_case(t.text(), "replace") && statement::is_space(line, 1) {
                     return;
                 }
                 can_start_replace_here = statement::is_blank_text(t.text());
-                if !can_start_replace_here && !t.has_tag(Tag::COMMENT) && t.has_tag(Tag::PROGRAM_TEXT_AREA) {
-                    self.in_sql = if self.in_sql { !eq_ignore_case(t.text(), "end-exec") } else { self.after_exec && eq_ignore_case(t.text(), "sql") };
-                    self.after_exec = eq_ignore_case(t.text(), "exec") || eq_ignore_case(t.text(), "execute");
-                }
+                self.block.see(t);
             }
             let d = line.pop_front().unwrap();
             let mut ended = false;
@@ -170,7 +164,7 @@ impl Replace {
         } else if replace.has_child("replacing") {
             let also = replace.descendant(&["replacing", "also"]).is_some();
             let instructions = statement::replacement_instructions(&replace);
-            ReplacementData::new(true, !also, all_phrases_from(&instructions, self.debugging_lines, &self.codes, self.places.is_some()))
+            ReplacementData::new(true, !also, all_phrases_from(&instructions, self.debugging_lines, &self.codes, self.places.is_some())).of_statement(replace.clone())
         } else {
             // Something strange is afoot, like someone messing with the
             // grammar.

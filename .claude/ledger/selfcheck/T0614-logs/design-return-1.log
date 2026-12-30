@@ -1,0 +1,106 @@
+s10.toml: s6.toml with the values from S added in review 1
+##### x1
+0000+00000000+
+p012-00120012-
+-- 0
+##### a
+GROUP HAS 0000  
+X4 0000
+EQ LIT
+NE GRP
+EQ GRP0
+0000
+MUL 0000
+COMPUTE = 0000
+MUL0 0000
+-- 0
+##### sd
+grep: (standard input): binary file matches
+-- 0
+##### ar
+10
+<FGHIJ>
+-- 0
+##### st
+HALT
+ON
+-- 0
+##### dl
+USED2 47
+GO
+A
+-- 0
+##### i2
+-- 0
+##### sa
+00
+-- 0
+##### lock
+lock.cbl:6:12: not understood: SELECT F ASSIGN TO "l.dat" LOCK MODE IS AUTOMATIC FILE STATUS
+lock.cbl:6:12: something is missing here: SELECT
+lock.cbl:6:19: something is missing here: F
+lock.cbl:6:21: something is missing here: ASSIGN
+lock.cbl:6:28: something is missing here: TO
+lock.cbl:6:31: something is missing here: "l.dat"
+lock.cbl:6:39: something is missing here: LOCK
+lock.cbl:6:44: something is missing here: MODE
+lock.cbl:6:49: something is missing here: IS
+lock.cbl:6:52: something is missing here: AUTOMATIC
+lock.cbl:6:62: something is missing here: FILE
+lock.cbl:6:67: something is missing here: STATUS
+-- 1
+##### lock2
+lock2.cbl:15:12: not supported: OPEN INPUT F WITH LOCK
+-- 1
+##### lock3
+00
+00
+-- 0
+##### sp
+sp.cbl:15:12: opening F ( e.dat) failed with the status 35
+-- 3
+##### y1
+[0     ]
+[  CDE]
+-- 0
+##### y2
+A
+-- 0
+##### y3
+ABC
+-- 0
+##### y4
+AB       <
+-- 0
+##### y5
+abc      <
+-- 0
+=== compiled
+## y1
+[0     ]
+[  CDE]
+## y4
+AB       <
+## y5
+abc      <
+## dl
+USED2 47
+GO
+A
+## i2
+=== MF
+## x1
+p000-00000000-
+p012-00120012-
+## a
+GROUP HAS p
+X4 0000
+EQ LIT
+NE GRP
+EQ GRP0
+0000
+MUL 0000
+COMPUTE = 0000
+MUL0 0000
+=== keys of run.rs which are not in the tables of section 3
+[]

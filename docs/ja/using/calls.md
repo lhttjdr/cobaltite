@@ -282,7 +282,6 @@ SHORT-NAME cannot be passed for the parameter T in a CALL of SHOWNAME by its hea
 | `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | `ON SIZE ERROR` の文を実行する | 文の前に `IF` で `K` を調べる |
 | `COMPUTE C = 1 / K + TN(X) ON SIZE ERROR ...` | `MF`、`IBM`：`X does not have a valid number in it`。`GC`：`a subscript of TN is 10, and has to be from 1 to 3` | `ON SIZE ERROR` の文を実行する | `X` に数を入れる |
 | `COMPUTE C = X + TN(K)` | `MF`、`IBM`：`a subscript of TN is 0, and has to be from 1 to 3` | `MF`、`IBM`：`'z' is not a number` | `X` に数を入れ、`K` を調べる |
-| `ADD TN(2) TO U` | `MF`、`IBM`：`U is used, but the program was called without it` | `TN is used, but what is in it is not known` | 記述で `U` と `TN(2)` を与える |
 | `ADD 1 TO K TN(K)` | `a subscript of TN is 0, and has to be from 1 to 3` | `K` は 1 になり、`TN(1)` に 1 が加わる | 2 つの文に分ける。`ADD 1 TO K`、次に `ADD 1 TO TN(K)` |
 | 同じで、`K` が 1 | `MF`、`IBM`：`TN does not have a valid number in it`。`GC` は続く | `TN is used, but what is in it is not known` | 記述で `TN(2)` を与える |
 | `K` が 2 のときの `SUBTRACT 1 FROM K TN(K)` | `TN is used, but what is in it is not known` | `K` は 1 になり、`TN(1)` から 1 が引かれる | 2 つの文に分けるか、`TN(2)` を与える |

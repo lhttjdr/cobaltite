@@ -341,6 +341,7 @@ PgMap = ["1, 21000, , -811, 21000", "0, 00000, 'duplicate', -803, 22002, Unique 
 
 - 预备语句的 `DECLARE C1 CURSOR FOR S` 后面可以有 `FOR READ ONLY` 或 `FOR UPDATE [OF 列]`（DECLARE CURSOR，Visual COBOL 12.0 的 vrs1742952484075）。以下情况被拒绝，因为没有页面说明以哪个为准：声明为 `READ ONLY` 或 `FAST FORWARD` 的游标带 `FOR UPDATE`；通过 ODBC 时，预备的文本带有另一个子句。测试 `prepared_cursor_for_read_only_and_update_dbdyna_vrs1742952484075`、`prepared_cursor_for_read_only_through_odbc_vrs1742952484075`。
 - `INCLUDE sqlca` 无论大小写、在任何平台上都能找到 OpenESQL 的 SQLCA（Visual COBOL 9.0 的 GUID-0BEAA445，Enterprise Developer 12.0 的 rfw1742951802437）。复制文件的文件夹中有自己的 `sqlca.cpy` 时，先取它。测试 `sqlca_of_openesql_in_lower_case_guid_0beaa445_rfw1742951802437`。
+- `EXEC SQL` 和 `END-EXEC` 之间的 COBOL `COPY` 语句会被执行（Enterprise Developer 2.1 的 HRLHLHCOMP02；没有 OpenESQL 的页面提到它，[证据](../../../evidence/sql.md#copy-in-exec-sql)）；使用 Db2 时它[被拒绝](procobol-options.md#procobol-exec-sql-in-replacing)（SC27-8845-02，p. 289）。测试 `source_cases`。
 - `CALL ... INTO :result` 被拒绝：在 OpenESQL 中它属于指令 `PROCOB`，而该指令 "Applies to .NET applications only"（iwp1742952484631、iaq1742951816041）。`:result = CALL ...` 给出存储过程的返回值。测试 `call_into_of_open_esql_iaq1742951816041_iwp1742952484631`。
 - `WHENEVER SQLWARNING` 对应 SQLCODE +1；100 以外的其他正值不属于任何条件。
 - 答案中有多行的 `SELECT ... INTO` 保留第一行，并给出 SQLCODE +1、`SQLSTATE` `21000` 和 `SQLWARN4`，除非答案写了 `sqlcode`；有 `NOCHECKSINGLETON` 时给出 0 和 `00000`（HRDBRHSQLO0B）。有 `CHECKSINGLETON`（-811）或 `ANSI92ENTRY`（-1）而答案没有 `sqlcode` 时被拒绝，因为页面没有说明此时宿主变量得到什么。

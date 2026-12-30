@@ -7,11 +7,11 @@ priority: high
 size: L
 estimate_h: 7
 owner: runtime-engineer
-worktree: ../koopa-rs-t1125-checks
-branch: t1125-checks
+worktree: ../koopa-rs-t1125-design
+branch: t1125-design-2
 depends: [T1122, T0941, T0942]
 claims: []
-progress: 10
+progress: 80
 batch: 303
 ---
 
@@ -64,7 +64,14 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 
 - 2026-12-30 13:40 feasibility-checker: study PASS, slices 1 to 4, points 1 to 7 of studies/T1125.md "Feasibility" binding (look at the turn of a receiver; 1 and 2 after T1127; 3 free now); points P11 to P15 added.
 
+- 2026-12-30 16:07 runtime-engineer: code of slices 1, 2, 4 written, NOT committed: in the worktree ../koopa-rs-t1125-design on 55d83e377 (batch302 with batch 301 merged); copy ~/.cobaltite/scratch-moved/T1125/work-now.patch. State of the runs: the pool ran an earlier state of it once (selfcheck/T1125-logs/code-run1.log): 119 of 120 programs of CHK-029 to 132 in the three ways, opentp1, flow_trace 48 of 48 green; CHK-073 is Java with other words (now `wrong`). Not run at all: looks.rs with its new rows and the guide, the probe (TWC-046 to 049), the unit test the_first_receiver_with_a_turn (red once, corrected), CHK-095, 138 to 140, controls, results_of_run. The machine went away in the second run.
+- Deviation from the design, to be decided (section 5, "`run`" last line and "Compiled programs" 4): it lets `forget_changed`, `forget_places` and `forget` drop ALL marks of the program if a receiver is not there. With rule A an UNSTRING with one piece INTO A EX(K), K = 0, or a CALL ... ON EXCEPTION goes on then, and every other undefined byte of the program is used later without a word; today the run stops at the statement. Not done so: UNSTRING and a CALL keep today's stop there (CHK-079 stays defect), and SET of pointers asks before the statement and at the turn (CHK-139, 140). Proposal: leave out only the place which is not there, as nothing can be put into it, and keep the other marks. Evidence by reading; tomorrow/controls.sh shows it (MUT=forget, MUT=skip with t1125-gf.cbl).
+- Second deviation: run and compiled in one commit instead of two, to save a run of the pool. CHK-138: CALL ... RETURNING E(K) which is not there goes on in run as today.
+- Tomorrow, on the first machine: `~/.cobaltite/scratch-moved/T1125/tomorrow/go.sh tests` (clean tree, log ../tests.log), then `go.sh controls` (patches only the copy in the pool, log ../controls.log). After green: lines of differences.tsv for the probe, `Changed-results:`, commit, precheck, gate. selfcheck/T1125-code.tsv is a draft: its controls say NOT RUN YET.
+
 ## Time
+
+- 2026-12-30 14:53 → 2026-12-30 16:07 runtime-engineer (code of slices 1, 2, 4; about 40 minutes of it at the usage limit)
 
 - 2026-12-30 13:28 (first trial; reading before it not counted) → 2026-12-30 13:40 feasibility-checker (study check, no pool)
 
@@ -137,3 +144,6 @@ Guide: en, zh and ja agree. Note: "stops at each statement which uses" is too wi
 - 2026-12-30 13:32 pm: cut again (studies/T1125.md): slices 1 to 4 (H1 in run, H1 compiled, H2, the probe). D1: no Step list. D2: H1 first, H2 next. D3: a line in found.md, web search with T1208. H3, H4: T1188 and after T1127. The old worktree and branch go.
 - 2026-12-30 13:55 pm: study passed; slice 3 is T1215. Slices 1, 2, 4: design now on the branch of T1127, code after T1127 is merged.
 - 2026-12-30 14:09 internal-designer: design of slices 1, 2 and 4 submitted: a7cbb83c6 in branch t1125-design-2, worktree ../koopa-rs-t1125-design, on t1127-shared-storage-code 28fa02412 (the name t1125-design is taken by the first design). design/checks-of-operations.md sections 5 ("When an operand is asked") and 7 (probe); CHK-029 to 098 (68 rows), TWC-046 to 049. Self-check selfcheck/T1125-design.tsv, logs selfcheck/T1125-logs/design-*.log. Docs tests green. No code, no pool.
+- 2026-12-30 14:36 internal-designer: design submitted again: 977fceced (review 1, six points). Missing dimension: how an operation finds its operands (each receiver, once, in turn) and what moves one (subscript, part, count, address, own value). selfcheck/T1125-matrix.tsv (203 cells), rows CHK-099 to 128, TWC-050, log selfcheck/T1125-logs/design-round2.log. Docs tests 11/11.
+- 2026-12-30 14:45 internal-designer: design submitted a third time: 4669ba7e7 (review 2). GnuCOBOL in-turn statements out (T1246; their text is in 977fceced), passes_over false for what moves an operand in another way, defects CHK-127, 132 to 135 told. Matrix 108 cells with the moving operand. Docs tests 11/11.
+- 2026-12-30 14:51 internal-designer: design submitted a fourth time: a90f9427a (P20: the CALLs of the MQI and OpenTP1 ask only while some byte is undefined or not known; CHK-136, 137, log design-round4.log). Docs tests 11/11.

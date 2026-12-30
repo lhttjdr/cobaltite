@@ -9,3 +9,8 @@ P7 (found in review 1) Which usual ways of editing reach a new stop: Left and Ri
 P8 (found in review 1) A table taken for one key (picture of Map Adis Keys) is taken for all: 0, 11 and 12 have 255.
 P9 (found in review 1) `key_of` is shared by all dialects: what changes for GnuCOBOL?
 P10 (found in review 1) PROMPT with several lines, and with a space typed at the end.
+P11 (review 2) The model or script that proves the table has only rules which stand in the page.
+P12 (code review 1) Down or Up in an EMPTY field of several lines, refused: n = 0 and the cursor is there, so no warning and no stop.
+P13 (code review 1) CURSOR put on the decimal point or an inserted character of an edited number: BKCICIADISS018 has the first available character to the right.
+P14 (code review 1) One run which reaches both points, and one point twice: one line for each, with its count; the same in `run --json`.
+P15 (code review 1) What changes besides the cursor keys (the clears by line, Enter refused with FULL, keys of GnuCOBOL) stands in the guide and in other-results.

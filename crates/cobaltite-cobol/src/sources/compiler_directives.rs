@@ -93,6 +93,7 @@ pub struct CompilerDirectives {
     /// Where the lines are, as for the blocks of `EXEC SQL` (or ORACLE, TOOLS, IAF), whatever the precompiler:
     /// see [`CompilerDirectives::indented_directives`].
     blocks: Exec,
+    entries: Entries,
     /// See [`CompilerDirectives::indented_directives`].
     indented: Vec<String>,
 }
@@ -219,6 +220,41 @@ struct Exec {
     after_exec: bool,
     /// Whether the line last read had words of a block, see [`exec_after`].
     touched: bool,
+    /// In a comment `/* ... */` of SQL which the line last read left open.
+    in_comment: bool,
+}
+
+/// Where the comment-entries of the identification division are, whose words are no statements: from `REMARKS.` and the like up to the next text
+/// in area A, in free format up to the end of the line.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Entries {
+    after_identification: bool,
+    /// Whether the line last read is of one.
+    inside: bool,
+}
+
+impl Entries {
+    fn after(self, line: &[Data], format: SourceFormat) -> Entries {
+        const WITH_ENTRY: [&str; 6] = ["AUTHOR", "INSTALLATION", "DATE-WRITTEN", "DATE-COMPILED", "SECURITY", "REMARKS"];
+        let text = with_columns(line);
+        let (indicator, first, last) = areas(format);
+        let is_comment = text.iter().any(|(column, c)| *column == indicator && matches!(c, '*' | '/'));
+        let start = text.iter().find(|(column, c)| (first..=last).contains(column) && !c.is_whitespace()).map(|(column, _)| *column);
+        let Some(start) = start.filter(|_| !is_comment) else { return self };
+        let program: String = text.iter().filter(|(column, _)| (first..=last).contains(column)).map(|(_, c)| c.to_ascii_uppercase()).collect();
+        let words: Vec<&str> = program.split_whitespace().take(2).map(|w| w.trim_end_matches('.')).collect();
+        let is_free = format == SourceFormat::FREE;
+        if self.inside && !is_free && start >= first + 4 {
+            return self;
+        }
+        let after_identification = match words[..] {
+            [name, "DIVISION"] => !matches!(name, "IDENTIFICATION" | "ID"),
+            ["PROGRAM-ID" | "CLASS-ID" | "FUNCTION-ID" | "METHOD-ID" | "INTERFACE-ID", ..] => false,
+            _ => self.after_identification,
+        };
+        let begins = words.first().is_some_and(|w| WITH_ENTRY.contains(w) || w.split_once('.').is_some_and(|(w, _)| WITH_ENTRY.contains(&w)));
+        Entries { after_identification, inside: begins && !after_identification }
+    }
 }
 
 /// What the characters of a source are after a directive, when they were so before.
@@ -251,6 +287,7 @@ impl CompilerDirectives {
             precompiler_lines: None,
             precompiler_members: None,
             blocks: Exec::default(),
+            entries: Entries::default(),
             indented: Vec::new(),
         }
     }
@@ -417,7 +454,40 @@ impl CompilerDirectives {
         ));
     }
 
+    /// Where the line after this one is; the words of a comment-entry start no block.
+    fn exec_after(&self, line: &[Data], before: Exec) -> Exec {
+        match self.entries.inside && !before.inside {
+            true => Exec { touched: false, after_exec: false, ..before },
+            false => exec_after(line, self.format, before),
+        }
+    }
+
+    /// Takes note of `-INC` in column 1 and `++INCLUDE` in a block of the precompiler: statements of the compiler for the libraries of
+    /// Micro Focus (HRLHLHCOMP0H, HRLHLHCOMP0I), which Pro*COBOL would read as text of SQL, `-INC` in the columns which it skips.
+    fn check_library_statement(&mut self, line: &[Data]) {
+        let text: String = line.iter().filter_map(|d| d.as_token()).filter(|t| !t.has_tag(Tag::END_OF_LINE)).map(|t| t.text()).collect();
+        let area = text.get(7..).unwrap_or_default().trim_start();
+        let is = |text: &str, word: &str| text.get(..word.len()).is_some_and(|t| t.eq_ignore_ascii_case(word)) && text[word.len()..].starts_with(' ');
+        let is_comment = self.format != SourceFormat::FREE && matches!(text.as_bytes().get(6), Some(b'*' | b'/'));
+        if (self.format == SourceFormat::FREE || !is(&text, "-INC")) && (is_comment || !is(area, "++INCLUDE")) {
+            return;
+        }
+        let Some(first) = line.iter().find_map(|d| d.as_token()) else { return };
+        let resource = first.start().resource_name().map(|r| format!("{r}: ")).unwrap_or_default();
+        self.indented.push(format!(
+            "{resource}line {}: not supported: {} in a block of EXEC SQL, which Pro*COBOL reads before the compiler: it does not include the file \
+             (\"Copy statements are not parsed by Pro*COBOL\", Programmer's Guide 26, 2.2.8, GUID-0499C071); write the text in the block",
+            first.start().linenumber,
+            text.split_whitespace().collect::<Vec<_>>().join(" ")
+        ));
+    }
+
     fn check_precompiler_line(&mut self, line: &[Data]) {
+        if self.precompiler_lines.is_none() {
+            return;
+        }
+        let before = self.precompiled.unwrap_or_default();
+        let after = self.precompiled.map(|e| self.exec_after(line, e)).unwrap_or_default();
         let Some(lines) = &mut self.precompiler_lines else { return };
         let Some(first) = line.iter().find_map(|d| d.as_token()) else { return };
         // A line of a copybook, unless it and all which hold it are members which the precompiler copies in.
@@ -428,8 +498,6 @@ impl CompilerDirectives {
         });
         // Of a copybook only a line where a block starts, which the precompiler does not see either, and
         // only in a branch which is compiled: the compiler drops the others of a copybook, as it reads it.
-        let before = self.precompiled.unwrap_or_default();
-        let after = self.precompiled.map(|e| exec_after(line, self.format, e)).unwrap_or_default();
         let starts = !before.inside && after.touched;
         if in_copybook && !(starts && self.conditions.is_active()) {
             return;
@@ -649,6 +717,9 @@ impl CompilerDirectives {
         };
         let line: Vec<Data> = line.into();
         self.enter_or_leave_copybooks(&line);
+        self.entries = self.entries.after(&line, self.format);
+        // Of SQL, before this line.
+        let in_sql_comment = self.blocks.in_comment;
         self.check_precompiler_line(&line);
 
         // Check if it contains a compiler directive. A CBL or PROCESS card is one only where it may
@@ -656,7 +727,15 @@ impl CompilerDirectives {
         // In a block of the precompiler, which has taken it before the compiler reads, no line is
         // a directive. The precompiler sees all lines, also those which a directive leaves out.
         let in_block = self.precompiled.is_some_and(|e| e.inside);
+        if in_block && !in_sql_comment {
+            self.check_library_statement(&line);
+        }
         let directive = if in_block { None } else { (self.parser)(&line, self.format) };
+        // In a comment of SQL there is no statement for the libraries, and in free format `-INC` in column 1 of a block is text of SQL.
+        let is_of_library = |d: &Directive, all: &[&str]| all.iter().any(|n| d.tree.descendant(&["mf", n]).is_some());
+        let is_free = self.format == SourceFormat::FREE;
+        let blocks = self.blocks;
+        let directive = directive.filter(|d| !(in_sql_comment && is_of_library(d, &["inc", "include"]) || is_free && blocks.inside && is_of_library(d, &["inc"])));
         // A `$SET` in a comment line only while DIRECTIVES-IN-COMMENTS holds (HRCDRHCDIR2S); a comment line otherwise.
         let in_comment = |d: &Directive| d.tree.descendant(&["mf", "set", "inComment"]).is_some();
         let in_comments = self.in_comments;
@@ -666,7 +745,7 @@ impl CompilerDirectives {
         let are_statements = self.statements && self.procedure.inside;
         let directive = directive.filter(|d| !are_statements || !is_statement(d));
         if let (Some(exec), None) = (self.precompiled, &directive) {
-            self.precompiled = Some(exec_after(&line, self.format, exec));
+            self.precompiled = Some(self.exec_after(&line, exec));
         }
         let card = directive.as_ref().is_some_and(|d| d.tree.descendant(&["ibm", "process"]).is_some());
         let directive = directive.filter(|_| !card || self.cards);
@@ -684,7 +763,7 @@ impl CompilerDirectives {
                     self.conditions.line(&text, in_copybook);
                 }
             }
-            self.blocks = exec_after(&line, self.format, self.blocks);
+            self.blocks = self.exec_after(&line, self.blocks);
         }
         let splits = directive.as_ref().is_some_and(|d| self.conditions.saw(&d.tree));
 
@@ -952,6 +1031,19 @@ fn exec_after(line: &[Data], format: SourceFormat, before: Exec) -> Exec {
     let mut i = 0;
     while i < program.len() {
         let c = program[i];
+        let next = program.get(i + 1);
+        // The comments of SQL, whose END-EXEC does not end the block.
+        if exec.in_comment || exec.inside && c == '/' && next == Some(&'*') {
+            let from = if exec.in_comment { i } else { i + 2 };
+            exec.in_comment = true;
+            let Some(end) = (from..program.len().saturating_sub(1)).find(|&k| program[k] == '*' && program[k + 1] == '/') else { break };
+            exec.in_comment = false;
+            i = end + 2;
+            continue;
+        }
+        if exec.inside && c == '-' && next == Some(&'-') {
+            break;
+        }
         if c == '\'' || c == '"' {
             i += 1;
             while i < program.len() && program[i] != c {

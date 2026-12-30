@@ -4,7 +4,7 @@ use cobaltite_core::data::tokens::{join, subtoken};
 use cobaltite_core::sources::{ListSource, Source, TokenSeparationLogic, Unseen};
 use cobaltite_core::{Data, Tag, TokenRef};
 
-use super::InlineComments;
+use super::{InlineComments, Places};
 
 /// Marks the comments of SQL in `EXEC SQL ... END-EXEC` as comments: from `/*` up to `*/`, and
 /// from `--` up to the end of the line, the styles of "Comments" (2.2.6) in the Pro*COBOL guide
@@ -37,6 +37,8 @@ pub struct SqlComments {
     has_prefix: bool,
     /// The last word of the statement, in upper case.
     last_word: Option<String>,
+    /// Where comment-entries are, whose words start no statement.
+    places: Places,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -71,6 +73,7 @@ impl SqlComments {
             verb: None,
             has_prefix: false,
             last_word: None,
+            places: Places::default(),
         }
     }
 
@@ -194,6 +197,11 @@ impl SqlComments {
     fn nxt1(&mut self) -> Option<Data> {
         let data = self.source.next()?;
         let Data::Token(token) = &data else { return Some(data) };
+        let in_entry = self.places.in_comment_entry(token);
+        self.places.see(token);
+        if in_entry && self.within != Within::Sql {
+            return Some(data);
+        }
         if self.in_line_comment && token.has_tag(Tag::END_OF_LINE) {
             self.in_line_comment = false;
         }

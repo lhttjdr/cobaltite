@@ -6,10 +6,10 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 7.5
-actual_min: 21
-progress: 20
+actual_min: 89
+progress: 50
 batch: 302
-state: running
+state: blocked
 worktree: /home/demo/Workspaces/koopa-rs-t0614-hitachi-run
 branch: t0614-hitachi-run
 depends: T0589 T0607 T0608 T0609 T0610 T0611
@@ -22,6 +22,9 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Time
 
+- 2026-12-30 15:59 → 16:00 runtime-engineer (1 min)
+- 2026-12-30 14:21 → 15:28 runtime-engineer (code, commits 1 to 6, 67 min; then the usage limit)
+- 2026-12-30 14:07 → 14:15 internal-designer (design after return 1)
 - 2026-12-30 13:32 → 13:59 internal-designer (design and case table)
 - 2026-12-30 13:11 → 13:26 task-investigator (study corrected, 15 min)
 - 2026-12-30 13:02 → 13:10 evidence search (sign byte, DISPLAY, variable records)
@@ -31,6 +34,11 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Log
 
+- 2026-12-30 16:15 runtime-engineer: main with batch 301 merged, commits 3 to 6 on the branch: bbc573d5a, c24ee6342, 4cd2dd571, 9ccf618a7, proved line by line the same as the tested ones; the only conflict was a table row of other-results.md, both kept. Worktree koopa-rs-t0614-snap removed. Design says what is built (lines 1 to 6), line 8 before 7, the reason for probe.rs, GC `open`. Matrix (206 cells) and self-check are whole. The matrix showed that nobody tested check and lint of HIT-042; the controls showed three conditions without a program at their edge: a test and three programs are written, UNCOMMITTED in the worktree until they ran.
+- 2026-12-30 16:00 runtime-engineer: stopped at line 7 as ordered, it cannot be built as written (question of 14:23 below). Commits 1 and 2 are on the branch (7ee360899, 0f930104f). Commits 3 to 6 are written with docs in en, zh, ja and each passed its rows and the registry tests alone in the pool (selfcheck/T0614-logs/code-each-commit-3-to-6.log); they stand as 6e68f5c7f, 545fce8ec, b3320af84, 9112c67d9 at the detached head of the worktree koopa-rs-t0614-snap, which must not be removed, and not on the branch, as the pages of batch 301 are not on main. The task worktree has the same files uncommitted. Progress: 6 of 13 lines.
+- 2026-12-30 14:22 runtime-engineer: code begun from e641b9a5d; main merged first, commits 1 and 2, then the rest when batch 301 is on main.
+- 2026-12-30 14:21 internal-designer: design corrected after return 2, e641b9a5d: the four points and the words at CLOSE; 164 rows; references checked by script (selfcheck/T0614-logs/design-row-references.log).
+- 2026-12-30 14:15 internal-designer: design corrected after review 1, 955a908f0: all eight points and P20 to P24, 160 rows; also found: CLOSE without room is 90 (H 1085, item 5), not 34; -MinusZero is run.sign-of-zero = "dropped". The search for URR071 is taken in.
 - 2026-12-30 13:59 internal-designer: design handed over, 5f460529e in t0614-hitachi-run: design/hitachi-execution.md, design/cases/hitachi.tsv (144 rows), selfcheck/T0614-design.tsv, logs design-*.log. Found beyond the study: relative and indexed files would run by the statuses of IBM (refused in 2b), SD with a device word has to run, numeric functions wait for the arithmetic (P2, NUMVAL), a contained program for CALL, GC keeps the sign of a zoned zero by zoned-moves. New: evidence kind `standard`, NOT_YET in run.rs, URR070, URR071. Branch hitachi-pages has to be merged first.
 - 2026-12-30 13:32 feasibility-checker: study PASSED for slices 1, 2a, 2b; points P1 to P19.
 
@@ -59,3 +67,6 @@ This task: slices 1 and 2 of studies/T0614.md; the rest is T1181. Section 8: 1 (
 - 2026-12-30 13:25 pm: decision 3 closed by pages (NTSO0086, NTSO0442, EY430072): zone 7, no warning. DISPLAY of numbers: registered point, refused by default (`unguaranteed`: unsigned digits only; signed as LEADING SEPARATE, X 541). Variable records: refused, with p. 204 and NTSO0133.
 - 2026-12-30 13:30 pm: decisions: division is the first slice of T1181 (until then refused by name); NOT before >= and <= refused for want of a rule. This task: slices 1, 2a, 2b.
 - 2026-12-30 13:42 pm: P19 (sign of a zero) is part of slice 1: MOVE keeps the sign as H 837, 838; COMPUTE: a registered point, refused by default. A rule of its own for Hitachi, not the flag of Micro Focus.
+- 2026-12-30 14:23 runtime-engineer: QUESTION for line 7 (design section 8), asked early, commits 1 to 6 do not need it: "the values of section 3 but those for files" leaves HITACHI refused as a whole, because four file keys are in neither `SELDOM_NEEDED` nor `POINTS`: `files.missing-for-update`, `files.too-large-length`, `files.external-after-cancel` (have their final value, can go into line 7) and `files.variable-contents`, whose value `not-used` is only built in line 8. Proposals: (a) build line 8 before line 7; (b) `variable-contents` enters `SELDOM_NEEDED` and is asked with `FILE_RULES`. I would take (a) with the three others in line 7: no new rule, only the order of two commits.
+- 2026-12-30 16:15 runtime-engineer: ONE COMMAND FOR TOMORROW: `~/.cobaltite/scratch-moved/T0614/tomorrow.sh tests` (workspace check, all tests of rules, runtime, ir, semantics, interp, java, llvm, the tables call, file, control, arithmetic and strings, compile, java_names, three_ways, then ten controls, each of which has to be red; logs go to selfcheck/T0614-logs/tests.log and code-controls.log). It sends the uncommitted rows with it. When it is green: commit them, then `tomorrow.sh precheck`, then `gate.py submit T0614 code`.
+- 2026-12-30 16:00 runtime-engineer: found on the way, for the PM: (1) GnuCOBOL: cobc 3.2 keeps the minus sign of a zero whenever digits in front are cut (MOVE from COMP-3, BINARY and literals, COMPUTE, SUBTRACT); ours drops it but in a MOVE from DISPLAY to DISPLAY, and Java drops it there too (HIT-035d). So `run.sign-of-zero` of GC has the evidence `open`, not `measured` as the design has it. (2) A rule file with `binary-byte-order = "big-endian"` for HITACHI runs BINARY-LONG and the like with the lowest byte first without a word; H 824 names only BINARY, COMP and COMP-4: a gap of the design, 4.2. (3) A program of Micro Focus cannot call one of another dialect (calls.rs, system_area), and compile refuses the two together: HIT-036 has the direction IBM calls Micro Focus and comes back, compiled `no`. (4) Java refuses DISPLAY of an item with a sign where URR070 is accepted: HIT-049 and 057 have java `no`. (5) The new keys are not in RUN_RULES of src/probe.rs, which section 3 names: that list is of rules which a program of the probe finds.

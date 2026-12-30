@@ -1,0 +1,102 @@
+     Running tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6e88289d95fe5d27/out/hitachi_cases-6e88289d95fe5d27)
+thread 'the_sign_of_zero_in_a_run_of_two_dialects' (3943969) panicked at apps/cobaltite-cli/tests/hitachi_cases.rs:352:13:
+test the_sign_of_zero_in_a_run_of_two_dialects ... FAILED
+thread 'hitachi_cases' (3943967) panicked at apps/cobaltite-cli/tests/hitachi_cases.rs:226:5:
+8 of 131 cases differ:
+test hitachi_cases ... FAILED
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 70.61s
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/e8e0734f929a3904/out/unspecified-e8e0734f929a3904)
+test unspecified_java_is_generated_from_the_registry ... FAILED
+test java_decides_as_rust_does ... FAILED
+thread 'unspecified_java_is_generated_from_the_registry' (4074593) panicked at crates/cobaltite-java/tests/unspecified.rs:137:5:
+thread 'java_decides_as_rust_does' (4074592) panicked at crates/cobaltite-java/tests/unspecified.rs:158:5:
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-java/e8e0734f929a3904/out/unspecified-e8e0734f929a3904)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-rules/77c77d91d523fb8b/out/cobaltite_rules-77c77d91d523fb8b)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 170 filtered out; finished in 42.83s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/c849fab5004ec95a/out/cobaltite_ir-c849fab5004ec95a)
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-rules/77c77d91d523fb8b/out/cobaltite_rules-77c77d91d523fb8b)
+test result: ok. 177 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.51s
+     Running tests/cics_translator.rs (/home/ubuntu/t/debug/build/cobaltite-rules/292e1fcf4d57daae/out/cics_translator-292e1fcf4d57daae)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/cobsql.rs (/home/ubuntu/t/debug/build/cobaltite-rules/eb5c0bc7bfc40c93/out/cobsql-eb5c0bc7bfc40c93)
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.50s
+     Running tests/dialect_questions.rs (/home/ubuntu/t/debug/build/cobaltite-rules/109c60f7670477c7/out/dialect_questions-109c60f7670477c7)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.39s
+     Running tests/dialect_rules.rs (/home/ubuntu/t/debug/build/cobaltite-rules/84f5d0dd15d6413a/out/dialect_rules-84f5d0dd15d6413a)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/directive_files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/2fc837c8a7488f4f/out/directive_files-2fc837c8a7488f4f)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/directive_sets.rs (/home/ubuntu/t/debug/build/cobaltite-rules/94edd6bfd3be1807/out/directive_sets-94edd6bfd3be1807)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+     Running tests/every_form.rs (/home/ubuntu/t/debug/build/cobaltite-rules/cb525e3a21bed58c/out/every_form-cb525e3a21bed58c)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/a0e0d747339be877/out/files-a0e0d747339be877)
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+     Running tests/handler_entries.rs (/home/ubuntu/t/debug/build/cobaltite-rules/e291552081ac0a7d/out/handler_entries-e291552081ac0a7d)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.45s
+     Running tests/mf_directives.rs (/home/ubuntu/t/debug/build/cobaltite-rules/6a9a78d887059e8c/out/mf_directives-6a9a78d887059e8c)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+     Running tests/old_names.rs (/home/ubuntu/t/debug/build/cobaltite-rules/7e7341e47cd4979f/out/old_names-7e7341e47cd4979f)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/probe.rs (/home/ubuntu/t/debug/build/cobaltite-rules/59ac5ff4f7d2c9da/out/probe-59ac5ff4f7d2c9da)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running tests/releases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/cbb7f2385a9b4ca0/out/releases-cbb7f2385a9b4ca0)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/rm_cobol.rs (/home/ubuntu/t/debug/build/cobaltite-rules/39650892eb377eaf/out/rm_cobol-39650892eb377eaf)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/size_errors.rs (/home/ubuntu/t/debug/build/cobaltite-rules/c51c376dfbfcd603/out/size_errors-c51c376dfbfcd603)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/start.rs (/home/ubuntu/t/debug/build/cobaltite-rules/e3921516230d16e3/out/start-e3921516230d16e3)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-rules/ded171cd1bee888e/out/unspecified-ded171cd1bee888e)
+test points_without_values_are_refused_at_every_level ... FAILED
+test points_of_run_rules_are_registered ... FAILED
+thread 'points_without_values_are_refused_at_every_level' (24674) panicked at crates/cobaltite-rules/tests/unspecified.rs:688:51:
+thread 'points_of_run_rules_are_registered' (24673) panicked at crates/cobaltite-rules/tests/unspecified.rs:568:9:
+test result: FAILED. 23 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+     Running tests/unspecified_cics.rs (/home/ubuntu/t/debug/build/cobaltite-rules/d10c5132277af367/out/unspecified_cics-d10c5132277af367)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/unspecified_files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/f6439a43aa5bfd2e/out/unspecified_files-f6439a43aa5bfd2e)
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/unspecified_screens.rs (/home/ubuntu/t/debug/build/cobaltite-rules/b60309c438cd97c2/out/unspecified_screens-b60309c438cd97c2)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/unspecified_sql.rs (/home/ubuntu/t/debug/build/cobaltite-rules/310485113abf2c00/out/unspecified_sql-310485113abf2c00)
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/user_rule_files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/7d65d09ad3d81065/out/user_rule_files-7d65d09ad3d81065)
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/e18dc67d9ac414b8/out/cobaltite_runtime-e18dc67d9ac414b8)
+test result: ok. 287 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.40s
+     Running tests/library_reads.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/c26272c133d187e4/out/library_reads-c26272c133d187e4)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/xml.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/9d985766267a7998/out/xml-9d985766267a7998)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/arithmetic_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67a87cf462c25163/out/arithmetic_cases-67a87cf462c25163)
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 124.78s
+     Running tests/strings_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/0f3388255aed609b/out/strings_cases-0f3388255aed609b)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 45.39s
+     Running tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-interp/48f2057fb99c18c5/out/gnucobol-48f2057fb99c18c5)
+test result: ok. 80 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s
+     Running tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-interp/6580b044ea379e32/out/micro_focus-6580b044ea379e32)
+test result: ok. 241 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 3.14s
+     Running tests/programs.rs (/home/ubuntu/t/debug/build/cobaltite-interp/0840d627d1cd63c8/out/programs-0840d627d1cd63c8)
+test result: ok. 100 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+     Running tests/rm_cobol.rs (/home/ubuntu/t/debug/build/cobaltite-interp/81624123bad9ecf8/out/rm_cobol-81624123bad9ecf8)
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+     Running tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-java/e5c2f0c5303604c6/out/gnucobol-e5c2f0c5303604c6)
+test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.46s
+     Running tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-java/e0915f0b496e5a05/out/micro_focus-e0915f0b496e5a05)
+test result: ok. 166 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.01s
+     Running tests/programs.rs (/home/ubuntu/t/debug/build/cobaltite-java/9dbfbd2b209f6e76/out/programs-9dbfbd2b209f6e76)
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.56s

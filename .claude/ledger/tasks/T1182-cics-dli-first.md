@@ -2,7 +2,7 @@
 id: T1182
 title: "CICS and DL/I: long TS queue names stop, updates of DL/I give DJ, a generic browse loses records"
 short: "CICS 长队列名停止；DL/I 更新和部分键浏览出错"
-state: running
+state: review
 priority: medium
 size: M
 estimate_h: 4.5
@@ -10,9 +10,10 @@ depends: []
 worktree: /home/demo/Workspaces/koopa-rs-t1182-cics-dli
 branch: t1182-cics-dli
 claims: [design/dli.md, design/cics-files-queues.md, design/cases/cics-dli.tsv, design/cases/dli.tsv, crates/cobaltite-description/src/cics/exec/store.rs, crates/cobaltite-description/src/cics/exec/commands.rs, crates/cobaltite-description/src/dli/exec.rs, crates/cobaltite-description/src/dli/exec/store.rs]
-progress: 25
+commits: [029862be8, 17d344aff]
+progress: 90
 batch: 303
-updated: 2026-12-30 13:02
+updated: 2026-12-30 16:06
 ---
 
 ## Brief
@@ -21,8 +22,11 @@ Slices 1, 2 and 4 of studies/T0902.md, with pages and places there. The study is
 
 ## Log
 
-- 2026-12-30 13:35 internal-designer: design/cics-files-queues.md, design/dli.md, design/cases/cics-dli.tsv (67 rows, CICS) and design/cases/dli.tsv (54 rows, DLI-120 to 179 and 200 to 202, in the page and table of T1141, whose commit 0398a602c is merged); together 60 defect, 48 right today, 13 unsettled. All trials: selfcheck/T1182-logs/today.log; the programs: ~/.cobaltite/scratch-moved/T1182 (today.py makes them, t1.py to t8.py, folder d).
+- 2026-12-30 13:35 internal-designer: design/cics-files-queues.md, design/dli.md, design/cases/cics-dli.tsv (83 rows, CICS) and design/cases/dli.tsv (54 rows, DLI-120 to 179 and 200 to 202, in the page and table of T1141, whose commit 0398a602c is merged); together 68 defect, 53 right today, 16 unsettled. All trials: selfcheck/T1182-logs/today.log; the programs: ~/.cobaltite/scratch-moved/T1182 (today.py makes them, t1.py to t8.py, folder d).
 - New against the study: any other call on the PCB ends the hold, a rejected one too (IMS13 p. 9); GNP with search arguments after P and an ISRT elsewhere panics or gives a wrong key; an address of zeros is the start of an ESDS (APG p. 595); CICS/MVS 1991 p. 81 confirms READ RRN GTEQ and GTEQ of an ESDS.
+
+- 2026-12-30 15:01 engineer: CICS part coded and tested: 029862be8, on the merge of T1141 7a784c4ea. One build with controls (selfcheck/T1182-logs/cics-controls-1.log), a second narrow run for two of them, precheck ok. DL/I part begun.
+- 2026-12-30 16:06 engineer: DL/I part 17d344aff: all 8 tests of dli_cases ok in the pool (15:20, the build which still had the switches of the controls; the commit is that source without them), interp `dli` 22 ok (15:13, same source), 13 controls red. Precheck: no result, the machine went away at the start. Here: docs tests, all of cobaltite-rules, and commit and text of the precheck ok on the commit.
 
 ## The six open points, as decided
 
@@ -33,19 +37,19 @@ Slices 1, 2 and 4 of studies/T0902.md, with pages and places there. The study is
 | Parentage set with P | no point: stays (IMS13 p. 222) |
 | Key length after KEYLENGTH(0) | UCI053, refused only where the two pages give another record |
 | KEYLENGTH(0) with EQUAL | UCI054, also for STARTBR and RESETBR (one function) |
-| GTEQ of an ESDS browse | UCI055, only at an address without a record and with one behind it |
-| NOTFND in a browse, then READNEXT or READPREV | UCI056: RESETBR or ENDBR is a must (CICS/MVS p. 95) |
+| Address without a record in an ESDS, GTEQ or not, browse and READ | no point: ILLOGIC, RESP2 110 (CICS/MVS p. 80). The code UCI055 is not used |
+| NOTFND in a browse, then READNEXT or READPREV | UCI056, only where the browse of before and that of the failed command give different results; a changed RIDFLD goes on (APR pp. 457, 468) |
 | new: F and L in one SSA of ISRT | UDL005, only with insert here and another one of the group |
 
 No level accepts them, as for all points of CICS and DL/I.
 
 ## Order of the code
 
-Three commits: 1. EIB (CDL-001 to 019). 2. DL/I (DLI-120 to 179, 200 to 202), after T1141 is coded; its test `dli_cases` runs them. 3. Browse and READ (CDL-100 to 156). Table test for CICS: a new `apps/cobaltite-cli/tests/cics_cases.rs`, function `cics_cases`, in the form which T1141 gives `dli_cases`: each row a program with its description and expected output, run and compiled, `COBALTITE_CASES` by `selection`. Rows then get `yes`, the test and `ok` or `refused`. No row is green before its rule: 40 rows are right today and hold what must not change.
+Three commits: 1. EIB (CDL-001 to 019). 2. DL/I (DLI-120 to 179, 200 to 202), after T1141 is coded; its test `dli_cases` runs them. 3. Browse and READ (CDL-100 to 174). Table test for CICS: a new `apps/cobaltite-cli/tests/cics_cases.rs`, function `cics_cases`, in the form which T1141 gives `dli_cases`: each row a program with its description and expected output, run and compiled, `COBALTITE_CASES` by `selection`. Rows then get `yes`, the test and `ok` or `refused`. No row is green before its rule: 40 rows are right today and hold what must not change.
 
 ## Notes for others
 
-- **Web search for UCI053, UCI055 and UDL005 is not done**, before the code: Bing by a headless browser answered with unrelated pages, DuckDuckGo with a captcha (not bypassed), Google and Yahoo! JAPAN with nothing, ibm.com/docs with its block page. Queries: READNEXT KEYLENGTH(0) current key length; STARTBR RBA GTEQ ESDS not valid; STARTBR KEYLENGTH(0) EQUAL; ISRT command codes F and L, in English, Japanese, Chinese. Local books: CICS TS 5.2 and 5.3 APR and APG, CICS/MVS 2.1.2 (its scan writes KEYLENGTH(O), so a search for (0) misses it), IMS 9, 10, 13, IMS/ESA 6, HRRHCAPIAS2G of Enterprise Developer 11.0.
+- Web search: done by a researcher, studies/points-web/T1182.md (its text for docs/evidence goes in with the code). What this agent tried before: Bing by a headless browser answered with unrelated pages, DuckDuckGo with a captcha (not bypassed), Google and Yahoo! JAPAN with nothing, ibm.com/docs with its block page. Queries: READNEXT KEYLENGTH(0) current key length; STARTBR RBA GTEQ ESDS not valid; STARTBR KEYLENGTH(0) EQUAL; ISRT command codes F and L, in English, Japanese, Chinese. Local books: CICS TS 5.2 and 5.3 APR and APG, CICS/MVS 2.1.2 (its scan writes KEYLENGTH(O), so a search for (0) misses it), IMS 9, 10, 13, IMS/ESA 6, HRRHCAPIAS2G of Enterprise Developer 11.0.
 - T1183: READ and DELETE with KEYLENGTH(0) and EQUAL (U1) belong to UCI054; the notes 2 to 7 of EIBRCODE; QUERY and RETRIEVE between Get and REPL; RIDFLD changed to X'FF' before READPREV.
 - New finding, docs or code: roots of HDAM are sorted by key when the description is read (Tree::new), while docs/execution/dli.md:131 says they are in the order of `records` (log, hd1).
 
@@ -53,7 +57,26 @@ Three commits: 1. EIB (CDL-001 to 019). 2. DL/I (DLI-120 to 179, 200 to 202), af
 
 - 2026-12-30 13:08 → 13:54 internal-designer (design; about 15 min of it waiting for the docs tests)
 - 2026-12-30 14:00 → 14:10 internal-designer (corrections after review 1)
+- 2026-12-30 14:12 → 14:20 internal-designer (corrections after review 2)
+- 2026-12-30 14:22 → 15:36 engineer (code, both parts; the end is that of the last run before the usage limit) (74 min)
+- 2026-12-30 15:59 → 2026-12-30 16:06 engineer (local tests, hand-over)
+
+## For the pool, one command
+
+```
+tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1182-cics-dli 'tools/dev/precheck.sh 029862be8; echo "precheck $?"; cargo test --locked --no-fail-fast -p cobaltite-interp --test dli --test cics; cargo test --locked --no-fail-fast -p cobaltite-java --test unspecified; cargo test --locked --no-fail-fast -p cobaltite-cli --test cics_cases -- --nocapture'
+```
+
+Expected: precheck 0 (dli_cases 8 passed among its tests); dli 22, cics 79, unspecified 2, cics_cases 5 passed, no "Skipped". About 10 minutes. Then its output goes to selfcheck/T1182-logs/precheck.log and tests.log.
+
+## For the merge into batch 302
+
+Tried with `git merge-tree` against 5a941d6c7: conflicts only in docs/{,zh/,ja/}using/other-results.md, where both sides add rows at the end of the table: keep the rows of both. Unspecified.java is generated anew after the merge.
 
 ## Hand-over
 
-Branch t1182-cics-dli. CICS part: 36233a7d0 (coded before T1141). DL/I part: 68119d5d9, on 0398a602c of T1141 (coded after it). Docs tests 11/11 for each. State: both submitted. Next: design review; the result of the web search for UCI053, UCI055 and UDL005 goes into Refusals and the evidence before the code of those three.
+2026-12-30 16:06 DL/I part, code: 17d344aff, submitted. Next: code review by reading; the command above when a machine is up.
+
+2026-12-30 15:01 CICS part, code: 029862be8, submitted. Next: code review. One commit for EIB and browses, not two: both were tested in one build. Merged with T1141 before the hand-over, as design/dli.md names its files and `design_cases` was red without them.
+
+Branch t1182-cics-dli. CICS part: ae6841d90 (coded before T1141, after its own pass). DL/I part: 5200ce6c9, on 0398a602c of T1141 (coded after it). Docs tests 11/11 for each. State: both submitted. Next: design review.
