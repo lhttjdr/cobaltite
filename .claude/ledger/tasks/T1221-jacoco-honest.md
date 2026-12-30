@@ -10,11 +10,11 @@ depends: [T1189]
 claims: []
 branch: t1221-jacoco
 worktree: /home/demo/Workspaces/koopa-rs-t1221-jacoco
-commits: [35cfc9c2f, eb0bfff9a, 8731ca708, 3d0679e5f, 1007b862a, f1d39771e, 32829f0ba, d4ebfe4ec, df2fe9303, dec6b286d]
-actual_min: 266
+commits: [35cfc9c2f, eb0bfff9a, 8731ca708, 3d0679e5f, 1007b862a, f1d39771e, 32829f0ba, d4ebfe4ec, df2fe9303, dec6b286d, a1d24f667]
+actual_min: 294
 progress: 95
 batch: 303
-updated: 2026-12-31 02:28
+updated: 2026-12-31 03:28
 ---
 
 ## Brief
@@ -44,6 +44,10 @@ Split off T1189 (review 1, points 1 to 4). (1) A PERFORM not covered although it
 
 - 2026-12-31 01:31 → 02:28 T1221 author (57 min)
 
+- 2026-12-31 02:50 → 03:01 T1221 author (code round 1 fixes; 11 min)
+
+- 2026-12-31 03:11 → 03:28 T1221 author (code round 1 fixes and tests; 17 min)
+
 ## Log
 - 2026-12-30 14:44 design 35cfc9c2f: design/coverage.md, COV-030 to 065; matrix (1064 lines) and proof whole. gate.py takes the design only after the study (submitted 14:27) has passed.
 - Tried on raw lines of JaCoCo (selfcheck/T1221-logs/raw-lines.log): when an exception leaves a line, the condition before it and a PERFORM which came back before it are uncovered too, so the false 0 is wider than review 1 says. After a run-time error more is not known.
@@ -63,12 +67,13 @@ Split off T1189 (review 1, points 1 to 4). (1) A PERFORM not covered although it
 - 2026-12-31 00:11 T1221 author: full sweep (tests-round1b.log) failed on 38 cases: 17 unique other-main (empty translated classes have no COBOL_LINES), cut in record.rs's deep case, run-refusal-before-start cases, a message-difference case, and JNU-095 (a nested statement's extent reached its sibling; `behind` fixes it). Fixed in d4ebfe4ec after selected cases passed (selected3.log); all targeted tests (jacoco_lines 7, record 5, jacoco 15, unit_test 21, Java suites 991) passed on it. Drill now runs both Java coverage and batch; docs/ai/ai-loop.md measured: suites 28/26/92 statements, batch 242 statements, 11 procedures, 56 branches, none different (df2fe9303). Full sweep on d4ebfe4ec running; then precheck.
 
 - 2026-12-31 02:28 T1221 author: full sweep on i-0bdd70cc7698a390e ok: 26148 of 73421 programs compared, 0 wrong, told 0: 37696, told 1: 166113 (final-sweep2.log, copied to selfcheck/T1221-logs/suites.log). Precheck df2fe9303: commit/text/check/clippy/rules/results ok, tests red only base three_ways no_other_program_of_the_tests_has_text_before_it (fixed on main 74364d98c) and names::tests::the_runtime_uses_these_of_java_lang (fixed in dec6b286d, 1/1 green). Gate: code submitted (T1221-author); unit waits for the pass of code.
+- 2026-12-31 03:28 T1221 author: code round 1 returned; answers in a1d24f667 on t1221-jacoco: docs Times table/phases/step 8 in en/zh/ja, parameterized PERFORM/function enters + design sentence + COV-141, ENTRY section in paragraph unknown, bad_text exact, sweep multiset compare, P23 three constructors, tests-for 3 files, proof lines 7/8/12/24/28. Final commit logs green: jacoco_lines 7/7, coverage 16/16, jacoco 16/16, unit_test 21/21, help 6/6, written_files 16/16, java_names 2/2, record 5/5, java lib 10/10, ir lib 21/21, sample sweep 282/750 0 wrong. Gate code resubmitted.
 
 ## Result
 
-Commits on t1221-jacoco: 32829f0ba (the whole T1221 work; javac -Xlint:all -Werror at Cobol.java fixed by releasing the lock in finally), d4ebfe4ec (tests and sweep fixes, empty COBOL_LINES field, javac without -javaagent, Places.without_text, behind for nested statements, sweep leaves out run-refusals and message differences, trace depth for the sweep), df2fe9303 (ai-loop numbers measured), dec6b286d (JAVA_LANG names used by the record).
+Commits on t1221-jacoco: 32829f0ba (the whole T1221 work; javac -Xlint:all -Werror at Cobol.java fixed by releasing the lock in finally), d4ebfe4ec (tests and sweep fixes, empty COBOL_LINES field, javac without -javaagent, Places.without_text, behind for nested statements, sweep leaves out run-refusals and message differences, trace depth for the sweep), df2fe9303 (ai-loop numbers measured), dec6b286d (JAVA_LANG names used by the record), a1d24f667 (code round 1: docs Times table/phases/step 8, parameterized section enters + COV-141, ENTRY section in paragraph, bad_text exact, sweep multiset, P23 three constructors, tests-for, proof).
 
-Tests: jacoco_lines 7/7, record 5/5, jacoco 15/15, unit_test 21/21, Java suites 5+40+12+91+166+45+10+514 green; full sweep coverage_of_java_is_that_of_run 1 passed, 26148 of 73421 programs compared, 0 wrong (suites.log); docs tests 11/11; names test 1/1 on dec6b286d. Precheck: commit/text/check/clippy/rules/results ok; tests red only the base test fixed on main (74364d98c) and the names test fixed in dec6b286d.
+Tests: jacoco_lines 7/7, coverage 16/16, jacoco 16/16, unit_test 21/21, help 6/6, written_files 16/16, java_names 2/2, record 5/5, java lib 10/10, ir lib 21/21, coverage_of_java sample 282/750 0 wrong, docs 11/11; full sweep on df2fe9303 26148 of 73421 compared, 0 wrong (suites.log). Precheck on df2fe9303: commit/text/check/clippy/rules/results ok; tests red only the base test fixed on main (74364d98c) and the names test fixed in dec6b286d.
 
 Docs: docs/ai/ai-loop.md (en/zh/ja) numbers of Java coverage and batch measured again; docs/execution/coverage.md earlier commit.
 

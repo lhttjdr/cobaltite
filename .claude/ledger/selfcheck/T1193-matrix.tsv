@@ -77,7 +77,8 @@ INITIALIZE G REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "S"	MF	MF:NE-4.0 (1
 + ENTRY "E" C USING A, WITH C LINKAGE	Fujitsu	check	parsed	parsed	parsed	parsed	parsed	parsed	parsed as before	CALLS-1763
 + 1.5E3, BINARY_FLOAT, X"41", POINT-12, LOG10	all	grammars	parsed	parsed	parsed	parsed	parsed	parsed	as before	KGFILE-020, 021
 + C0 over a continuation	all	grammars	the word C	the word C	the word C	the word C	the word C	the word C	the name	KGFILE-022
-+ CALL BY VALUE ADDRESS OF PROGRAM1	MF, IBM	latest	refused	refused	refused	refused	refused	refused	the address	PGA-181
++ CALL BY VALUE ADDRESS OF PROGRAM1, PROCEDURE1, FUNCTION1	MF	latest	runs: PROG / PROC / FUNC	runs: PROG / PROC / FUNC	refused: LINKAGE record gets an address (PGA-181)	not looked at	not looked at	not looked at	the address of each item	PGA-181
++ CALL BY VALUE ADDRESS OF PROGRAM1, PROCEDURE1, FUNCTION1	IBM	latest	runs: PROG / PROC / FUNC	runs: PROG / PROC / FUNC	runs: PROG / PROC / FUNC	not looked at	not looked at	not looked at	the address of each item	PGA-181
 + EVALUATE: a pointer to data; THRU; a WHEN not reached; a name not given	MF	latest	core/ev1.cbl to ev3.cbl with g2	core/ev1.cbl to ev3.cbl with g2	core/ev1.cbl to ev3.cbl with g2	core/ev1.cbl to ev3.cbl with g2	core/ev1.cbl to ev3.cbl with g2	core/ev1.cbl to ev3.cbl with g2	refused; refused; not looked up; NULL with a warning	PGA-183, 187, 188, 190
 + INITIALIZE: DATA-POINTER BY the form; a program not given	MF	latest	incomplete parse	incomplete parse	incomplete parse	incomplete parse	incomplete parse	incomplete parse	refused; NULL	PGA-194, 195
 + ADDRESS OF PROGRAM1 in EVALUATE and INITIALIZE	MF	latest	refused as 1	refused as 1	refused as 1	refused as 1	refused as 1	refused as 1	an item	PGA-196
@@ -91,3 +92,13 @@ INITIALIZE G REPLACING PROGRAM-POINTER BY ADDRESS OF PROGRAM "S"	MF	MF:NE-4.0 (1
 * CURSOR, a literal, a number, with and without parentheses	OpenESQL	latest	unread/u.log	unread/u.log	unread/u.log	unread/u.log	unread/u.log	unread/u.log	the same	OES-105
 * grammars of users with ++ in a row or behind a choice	all	latest	by reading	by reading	by reading	by reading	by reading	by reading	match as before	KGFILE-024
 * INITIALIZE of a group which is fields in Java	MF	latest	by reading	by reading	by reading	by reading	by reading	by reading	the constant keeps its value	DAT-910
++ CALL BY REFERENCE ADDRESS OF PROGRAM1, PROCEDURE1, FUNCTION1	MF	latest	runs: OK	runs: OK	runs: OK	not looked at	not looked at	not looked at	records of LINKAGE SECTION	PGA-197
++ CALL BY REFERENCE ADDRESS OF PROGRAM1, PROCEDURE1, FUNCTION1	IBM	latest	runs: OK	runs: OK	runs: OK	not looked at	not looked at	not looked at	records of LINKAGE SECTION	PGA-197
++ CALL BY REFERENCE ADDRESS OF PROGRAM1, PROCEDURE1, FUNCTION1	GC	latest	runs: OK	runs: OK	runs: OK	not looked at	not looked at	not looked at	records of LINKAGE SECTION	PGA-197
++ CALL P (:N:IA), :N:IB OUT; CALL P (1 + 2) * 3, :N:IA, :N:IB OUT; CALL P (1 + 2) CONCAT 'x'	MF	OpenESQL	runs: N=5 IA IB; N=5 IA IB; SQLCODE 0	runs: same	runs: same	runs: same	read	not looked at	two parameters and expressions; driver text {call P((?), ?)}, {call P((1 + 2) * 3, ?, ?)}, {call P((1 + 2) CONCAT 'x')}	OES-107
++ CALL P (:N) INTO :R	MF	Pro*COBOL	runs: value received in R with indicator	runs: same	runs: same	not looked at	not looked at	not looked at	as before; without parentheses with a host variable refused (OES-099)	OES-108
+- ENTRY "E" C0 USING A RETURNING B	MF	latest	refused: only format 2 has RETURNING	refused: same	refused: same	refused: same	refused: same	n/a	refused before run	CALLS-1767
+- ENTRY "F" PASCAL1 USING A GIVING B	MF	latest	refused: only format 2 has RETURNING	refused: same	refused: same	refused: same	refused: same	n/a	refused before run	CALLS-1768
+- ENTRY "G" STDCALL2 USING A RETURNING B	MF	latest	refused: only format 2 has RETURNING	refused: same	refused: same	refused: same	refused: same	n/a	refused before run	CALLS-1769
+- 01 CONSTANT PIC X, --dialect MF --rules of an older release (syntax MF:VC-2.3)	MF	latest source, older rules	CONSTANT is not defined: reserved from level 21 on	same	same	same	same	not looked at	the source dialect decides, not the level of --rules	DAT-928
+- 01 CONSTANT PIC X, --dialect MF:VC-2.3 --rules MF	MF	VC-2.3 (18)	runs: Q	runs: Q	runs: Q	runs: Q	runs: Q	runs: Q	below level 21 the name runs	DAT-927

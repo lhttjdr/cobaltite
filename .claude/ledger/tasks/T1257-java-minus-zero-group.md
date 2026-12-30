@@ -11,10 +11,10 @@ claims: []
 batch: 304
 branch: t1257-code
 worktree: koopa-rs-t1257-code
-actual_min: 222
-progress: 95
-commits: [e4c661a90, 99ec5466e, 0fe593559, fd3a8495b, 64545822c]
-updated: 2026-12-31 02:37
+actual_min: 270
+progress: 97
+commits: [e4c661a90, 99ec5466e, 0fe593559, fd3a8495b, 64545822c, 06daf8e6e]
+updated: 2026-12-31 03:46
 ---
 
 ## Brief
@@ -25,6 +25,7 @@ On main with plain --dialect MF: Java shows '    0' where run stops at UAR022 (r
 
 - 2026-12-30 22:47 → 2026-12-31 00:14 java-engineer (87 min)
 - 2026-12-31 01:32 → 02:37 java-engineer (65 min)
+- 2026-12-31 02:58 → 03:46 java-engineer (48 min)
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:29 → 2026-12-30 20:00 feasibility-checker (round 2 of T1257, T1258, T1227 in one session)
@@ -49,6 +50,8 @@ On main with plain --dialect MF: Java shows '    0' where run stops at UAR022 (r
 - 2026-12-31 00:14: the new test fixed: a VALUE in a redefinition is refused by the semantics of Micro Focus (HRLHLHPDF40K, HRLHLHPDF40R), so the VALUE-behind case is only GC+MF (commit 64545822c); behind-valued-mf removed; SHS-150 row, matrix and T1257-code.tsv updated.
 - 2026-12-31 01:32: resumed on new machine i-0bdd70cc7698a390e (seed c0ba18f03); targeted tests with the T1221 Cobol.java:307 lock fix temporarily applied for the Java tests (reverted before precheck): shared_storage_cases 1 ok (67.8 s); hitachi 9 cases ok; file_cases 38 ok of 65 selected cases FILES-1300..1323 incl. 1322/1323; data_cases guide 1 ok; arithmetic guide 1 ok; runtime 301+2+7 ok; starting_values 9 ok (behind_the_first_description_hrcdrhcdir2l incl. DEFAULTBYTE 64/65, GC+MF, VALUE behind, other VALUE); files_and_calls short record 1 ok. Logs: selfcheck/T1257-logs/tests.log (also in T1258-logs/tests.log).
 - 2026-12-31 02:09: controls (MUT 1..16) red as expected except MUT=12 (is_text) green: a line file with a cut has smallest < record.size, so the condition only says what holds anyway; log selfcheck/T1257-logs/controls.log. Precheck (edba63e37) started: commit, text, check, clippy, rules ok; results FAILED by the 331 base results and message changes of the trial base; tests running.
+
+- 2026-12-31 03:46: code review round 2 returned (cause: a condition needs its own case and its control; the guide names the rule, not a dialect). Fixed in 06daf8e6e: guide row and intro name run.sign-of-zero (Micro Focus by default; HIT-204), qualified page sentence for start unknown/reached; tests behind_a_record_which_a_subscript_reaches (NOBOUND, MUT=17) and behind_a_parameter_of_the_first_program_stays_spaces (MUT=18); LOWBEHIND pins ZERO; has_value_everywhere (VALUE FROM not reachable: MF refuses VALUE in redefinition, GC+MF no table VALUES FROM); matrices to full columns; cause line. Tests: shared_storage_cases ok 44.2 s; hitachi 9 cases ok; file_cases 38 ok of 66 selected FILES-1300..1324; data/arithmetic guides ok; runtime 301+2+7 ok; starting_values 11 ok; files_and_calls short ok (tests.log). Controls MUT 1..18 all red now (incl. MUT=12 by FILES-1324; MUT 17/18 red). Precheck 06daf8e6e against 64545822c: commit/text/check/clippy/rules ok; tests only base reds (Cobol.java:307 T1221: 13 passed 8 failed in java lib+starting_values; precheck crates did not list cobaltite-cli .txt); log precheck-base-reds.log (old edba log in precheck-edba-base-reds.log).
 
 ## Result
 

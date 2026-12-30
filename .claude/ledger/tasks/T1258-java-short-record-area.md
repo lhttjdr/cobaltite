@@ -11,10 +11,10 @@ claims: []
 batch: 304
 branch: t1257-code
 worktree: koopa-rs-t1257-code
-actual_min: 222
-progress: 95
-commits: [61760c673, c346b8d95]
-updated: 2026-12-31 02:37
+actual_min: 270
+progress: 97
+commits: [61760c673, c346b8d95, 06daf8e6e]
+updated: 2026-12-31 03:46
 ---
 
 ## Brief
@@ -25,6 +25,7 @@ Tried on main's program by T1217: wrong bytes without a word. See the other ways
 
 - 2026-12-30 22:47 → 2026-12-31 00:14 java-engineer (87 min)
 - 2026-12-31 01:32 → 02:37 java-engineer (65 min)
+- 2026-12-31 02:58 → 03:46 java-engineer (48 min)
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:29 → 2026-12-30 20:00 feasibility-checker (round 2 of T1257, T1258, T1227 in one session)
@@ -44,6 +45,8 @@ Tried on main's program by T1217: wrong bytes without a word. See the other ways
 
 - 2026-12-31 00:14: test of T1257 with VALUE behind changed to GC+MF only (64545822c); no code change for T1258.
 - 2026-12-31 01:32: resumed on i-0bdd70cc7698a390e: file_cases 38 ok of 65 selected FILES-1300..1323 cases (FILES-1322a MF, 1323a IBM, 1323b ISO 1985 passed; other file_cases tests pass; one a_read_only_file_system test skipped: no unshare permission on the machine); hitachi 9, runtime 301+2+7, starting_values 9, files_and_calls short record 1 all ok; log selfcheck/T1258-logs/tests.log. Controls MUT=10..14 red except MUT=12 (is_text) green, noted in T1258-code.tsv. Precheck running.
+
+- 2026-12-31 03:46: code review round 2 returned (cause: a guard and its guide sentence need a case and a control that turns red). Fixed in 06daf8e6e: FILES-1324 (MF FD without clause, AFTER ADVANCING 1 LINE is Print, record alone \nAA\n), row in files.tsv; guide first and Not affected sentences name ADVANCING/printer files (en/zh/ja) and top row; design/files.md; MUT=12 red by FILES-1324; matrix full columns; pool.sh FIL 1300..1324 and cases-by-run 121; cause line. Tests green with T1257 (tests.log); file_cases 38 ok of 66 selected cases incl. FILES-1324a. Precheck log updated (base 64545822c): base reds only (Cobol.java:307).
 
 ## Result
 

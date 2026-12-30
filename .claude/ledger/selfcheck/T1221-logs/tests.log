@@ -1,23 +1,164 @@
-pool-run: took i-0cf817116765b1558 (1 other runs there)
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 4.03s
-  Executable unittests src/main.rs (/home/ubuntu/t/debug/build/cobaltite-cli/38c21f54769eec3b/out/cobaltite-38c21f54769eec3b)
-    Finished `test` profile [optimized] target(s) in 0.10s
+pool-run: no place for a run on i-0bdd70cc7698a390e; waiting
+pool-run: running now
+    Finished `test` profile [optimized] target(s) in 0.22s
      Running unittests src/main.rs (/home/ubuntu/t/debug/build/cobaltite-cli/38c21f54769eec3b/out/cobaltite-38c21f54769eec3b)
 
 running 7 tests
 test jacoco_lines::tests::a_record_is_read_as_the_runtime_writes_it ... ok
+test jacoco_lines::tests::the_text_has_its_places ... ok
 test jacoco_lines::tests::a_recorded_line_tells_of_itself_only ... ok
 test jacoco_lines::tests::a_class_is_known_if_every_run_measured_it ... ok
-test jacoco_lines::tests::a_session_needs_one_whole_run ... ok
-test jacoco_lines::tests::the_text_has_its_places ... ok
-test jacoco_lines::tests::states_of_several_lines ... ok
 test jacoco_lines::tests::statements_by_their_phrases_and_what_is_in_them ... ok
+test jacoco_lines::tests::a_session_needs_one_whole_run ... ok
+test jacoco_lines::tests::states_of_several_lines ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.01s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.24s
+  Executable tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
+
+running 16 tests
+test tcpserver_which_cannot_listen ... ok
+test conditions_and_mcdc ... ok
+test evaluate_also ... ok
+test counts_of_runs_are_added ... ok
+test dump_and_reset_while_running ... ok
+    Finished `dev` profile [optimized] target(s) in 0.18s
+test the_example_of_search_all_runs ... ok
+test agent_sessions_merge_and_reports ... ok
+test java_classes_carry_the_cobol_lines ... ok
+test search_all_is_refused_as_without_coverage ... ok
+test jacoco_report_maps_to_the_cobol ... ok
+test jacoco_report_tells_nothing_false_of_loops_in_copybooks ... ok
+test jacoco_report_maps_phrases_to_their_statements ... ok
+test compiled_program_counts_into_the_same_file ... ok
+test ids_are_those_of_the_graph ... ok
+test counts_are_added_by_their_statements ... ok
+test search_all_is_counted ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.88s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.47s
+  Executable tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67f4ceb67f0b751f/out/jacoco-67f4ceb67f0b751f)
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67f4ceb67f0b751f/out/jacoco-67f4ceb67f0b751f)
+
+running 16 tests
+test a_run_which_comes_to_its_end ... ok
+test a_record_which_is_none ... ok
+test parameterized_sections_enter_their_section ... ok
+test copybooks_which_are_copied_several_times ... ok
+test counts_dumped_while_the_program_runs ... ok
+test edges_by_their_statement ... ok
+test runs_which_are_ended_from_outside ... ok
+test a_size_error_which_the_statement_takes ... ok
+test the_example_of_the_guide ... ok
+test a_class_with_a_static_block_starts_itself ... ok
+test sections_and_paragraphs ... ok
+test the_paragraph_which_was_left ... ok
+test several_runs_in_one_report ... ok
+test what_leaves_a_paragraph ... ok
+test classes_which_a_run_did_not_measure ... ok
+test records_which_are_not_whole has been running for over 60 seconds
+test records_which_are_not_whole ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 62.23s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.78s
+  Executable tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
+    Finished `test` profile [optimized] target(s) in 0.18s
+     Running tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
+
+running 21 tests
+test what_is_told_of_a_patch_in_json ... ok
+test every_jvm_is_started_without_a_performance_file ... ok
+    Finished `dev` profile [optimized] target(s) in 0.38s
+test junit_reports ... ok
+test test_cases_which_fail ... ok
+test test_cases_which_pass ... ok
+test test_suites_which_are_refused ... ok
+test test_cases_count_coverage ... ok
+test length_of_a_message_comp_unpacked_not_valid_udi016_guid_7412461d ... ok
+test a_suite_which_the_class_library_enters_again_hrlhlhpdf804_guid_e6b7ebe0 ... ok
+test a_suite_in_java_has_no_performance_file ... ok
+test a_suite_with_another_value_of_writethru_is_refused_hrflrhexfh26 ... ok
+test external_record_longer_in_a_called_program_in_java_hrlhlhpdf409 ... ok
+test test_suites_do_the_same_compiled_and_in_java ... ok
+test files_left_open_at_an_error_are_saved_guid_4f11d926 ... ok
+test records_of_test_cases_in_java ... ok
+test a_suite_with_an_indexed_file_is_refused_by_the_handler_file_hrflrhexfh15_hrflrhexfh1c ... ok
+test warning_uca040_of_two_kinds_of_routines_is_told_once_guid_655b7e7e_a_2 ... ok
+test a_test_case_gives_back_to_the_runner_as_to_a_caller_hrlhlhpdf804_guid_338ffb06 ... ok
+test messages_in_memory_which_is_not_filled_hrclrhcall1b_guid_4f11d926 ... ok
+test returning_of_a_unit_test_routine_uca040_hrlhlhpdf804_guid_4f11d926_guid_e42a30e9_guid_7412461d_guid_655b7e7e ... ok
+test files_left_open_which_cannot_be_written_guid_e3d17bf8 has been running for over 60 seconds
+test files_left_open_which_cannot_be_written_guid_e3d17bf8 ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 69.05s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.14s
+  Executable tests/help.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d450dfb48c2d7e47/out/help-d450dfb48c2d7e47)
+    Finished `test` profile [optimized] target(s) in 0.22s
+     Running tests/help.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d450dfb48c2d7e47/out/help-d450dfb48c2d7e47)
+
+running 6 tests
+test pages ... ok
+test versions_of_pro_cobol ... ok
+test versions_of_the_dialects ... ok
+test options ... ok
+test dialects_of_layout ... ok
+test dialects_of_run ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.52s
+  Executable tests/written_files.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c4d31eb45d95dae5/out/written_files-c4d31eb45d95dae5)
+    Finished `test` profile [optimized] target(s) in 0.22s
+     Running tests/written_files.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c4d31eb45d95dae5/out/written_files-c4d31eb45d95dae5)
+
+running 16 tests
+test format_keeps_links_and_permissions ... ok
+test sql_does_not_write_over_a_copybook ... ok
+    Finished `dev` profile [optimized] target(s) in 0.45s
+test the_guide_shows_the_messages ... ok
+test probe_leaves_programs_which_were_changed ... ok
+test a_folder_at_the_place_of_a_file_is_refused ... ok
+test test_removes_only_its_own_folder ... ok
+test coverage_leaves_other_files ... ok
+test counts_are_not_written_over_another_file ... ok
+test parse_leaves_other_xml_and_writes_no_file_twice ... ok
+test compile_leaves_what_is_no_program ... ok
+test java_leaves_classes_of_the_user ... ok
+test test_leaves_other_reports ... ok
+test changes_by_hand_in_a_known_form_are_lost ... ok
+test index_leaves_other_files ... ok
+test export_leaves_other_tables ... ok
+test java_leaves_compiled_classes_of_the_user ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.24s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 0.89s
+  Executable tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15297a3b15e27fcd/out/java_names-15297a3b15e27fcd)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15297a3b15e27fcd/out/java_names-15297a3b15e27fcd)
+
+running 2 tests
+test the_guide_on_names_of_classes ... ok
+    Finished `dev` profile [optimized] target(s) in 0.17s
+test programs_and_groups_named_as_classes_of_java ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.34s
 
    Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
-    Finished `test` profile [optimized] target(s) in 24.24s
+    Finished `test` profile [optimized] target(s) in 35.32s
   Executable tests/record.rs (/home/ubuntu/t/debug/build/cobaltite-java/faa426230864ebc7/out/record-faa426230864ebc7)
     Finished `test` profile [optimized] target(s) in 0.10s
      Running tests/record.rs (/home/ubuntu/t/debug/build/cobaltite-java/faa426230864ebc7/out/record-faa426230864ebc7)
@@ -29,1034 +170,78 @@ test the_file_and_a_run_without_the_property ... ok
 test a_trace_which_is_cut_is_told ... ok
 test lines_which_an_exception_leaves ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.11s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.29s
 
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 1.27s
-  Executable tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67f4ceb67f0b751f/out/jacoco-67f4ceb67f0b751f)
-  Executable tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
-    Finished `test` profile [optimized] target(s) in 0.09s
-     Running tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67f4ceb67f0b751f/out/jacoco-67f4ceb67f0b751f)
-
-running 15 tests
-test a_record_which_is_none ... ok
-test copybooks_which_are_copied_several_times ... ok
-test counts_dumped_while_the_program_runs ... ok
-test a_run_which_comes_to_its_end ... ok
-test a_size_error_which_the_statement_takes ... ok
-test edges_by_their_statement ... ok
-test runs_which_are_ended_from_outside ... ok
-test sections_and_paragraphs ... ok
-test the_example_of_the_guide ... ok
-test a_class_with_a_static_block_starts_itself ... ok
-test the_paragraph_which_was_left ... ok
-test what_leaves_a_paragraph ... ok
-test several_runs_in_one_report ... ok
-test classes_which_a_run_did_not_measure ... ok
-test records_which_are_not_whole ... ok
-
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.08s
-
-     Running tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
-
-running 21 tests
-test every_jvm_is_started_without_a_performance_file ... ok
-test what_is_told_of_a_patch_in_json ... ok
-    Finished `dev` profile [optimized] target(s) in 0.09s
-test junit_reports ... ok
-test test_cases_which_fail ... ok
-test test_cases_which_pass ... ok
-test test_suites_which_are_refused ... ok
-test length_of_a_message_comp_unpacked_not_valid_udi016_guid_7412461d ... ok
-test test_cases_count_coverage ... ok
-test a_suite_in_java_has_no_performance_file ... ok
-test a_suite_which_the_class_library_enters_again_hrlhlhpdf804_guid_e6b7ebe0 ... ok
-test a_suite_with_another_value_of_writethru_is_refused_hrflrhexfh26 ... ok
-test external_record_longer_in_a_called_program_in_java_hrlhlhpdf409 ... ok
-test test_suites_do_the_same_compiled_and_in_java ... ok
-test records_of_test_cases_in_java ... ok
-test files_left_open_at_an_error_are_saved_guid_4f11d926 ... ok
-test a_suite_with_an_indexed_file_is_refused_by_the_handler_file_hrflrhexfh15_hrflrhexfh1c ... ok
-test warning_uca040_of_two_kinds_of_routines_is_told_once_guid_655b7e7e_a_2 ... ok
-test a_test_case_gives_back_to_the_runner_as_to_a_caller_hrlhlhpdf804_guid_338ffb06 ... ok
-test messages_in_memory_which_is_not_filled_hrclrhcall1b_guid_4f11d926 ... ok
-test returning_of_a_unit_test_routine_uca040_hrlhlhpdf804_guid_4f11d926_guid_e42a30e9_guid_7412461d_guid_655b7e7e ... ok
-test files_left_open_which_cannot_be_written_guid_e3d17bf8 ... ok
-
-test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.29s
-
-   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
-    Finished `test` profile [optimized] target(s) in 25.63s
-  Executable tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/74c6691a8a7f65e1/out/descriptions-74c6691a8a7f65e1)
-  Executable tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-java/e5c2f0c5303604c6/out/gnucobol-e5c2f0c5303604c6)
-  Executable tests/hexadecimal.rs (/home/ubuntu/t/debug/build/cobaltite-java/3521e50d04eb3ea1/out/hexadecimal-3521e50d04eb3ea1)
-  Executable tests/markup.rs (/home/ubuntu/t/debug/build/cobaltite-java/fffae989246be425/out/markup-fffae989246be425)
-  Executable tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-java/e0915f0b496e5a05/out/micro_focus-e0915f0b496e5a05)
-  Executable tests/programs.rs (/home/ubuntu/t/debug/build/cobaltite-java/9dbfbd2b209f6e76/out/programs-9dbfbd2b209f6e76)
-  Executable tests/random.rs (/home/ubuntu/t/debug/build/cobaltite-java/6f91e636859dcfd7/out/random-6f91e636859dcfd7)
-  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
-    Finished `test` profile [optimized] target(s) in 0.08s
-     Running tests/descriptions.rs (/home/ubuntu/t/debug/build/cobaltite-java/74c6691a8a7f65e1/out/descriptions-74c6691a8a7f65e1)
-
-running 5 tests
-test java_refuses_mq_q101640_ ... ok
-test java_refuses_opentp1_pcbl0114 ... ok
-test java_refuses_openesql_through_odbc_bcj1764777205979 ... ok
-test database_and_its_session_read_the_same_in_rust_and_java ... ok
-test numbers_with_too_many_digits_t0653 ... ok
-
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.34s
-
-     Running tests/gnucobol.rs (/home/ubuntu/t/debug/build/cobaltite-java/e5c2f0c5303604c6/out/gnucobol-e5c2f0c5303604c6)
-
-running 40 tests
-test floating_point_as_text ... ok
-test rules_of_both_compilers ... ok
-test pages_and_lengths_of_files ... ok
-test how_functions_look ... ok
-test inspected_signed_numbers ... ok
-test a_minus_sign_with_a_space_after_it_and_zero_in_a_concatenation ... ok
-test a_minus_sign_after_a_closing_quote ... ok
-test what_is_refused ... ok
-test native_numbers ... ok
-test records ... ok
-test names_in_items ... ok
-test debugging_lines ... ok
-test data_and_texts ... ok
-test names_for_devices ... ok
-test lines_of_a_printer ... ok
-test comparing_floating_point ... ok
-test keyed_files ... ok
-test files_which_do_not_fit ... ok
-test passing_values ... ok
-test passing_floating_point ... ok
-test shown_arguments_of_random ... ok
-test shown_arguments_and_checked_powers ... ok
-test arithmetic ... ok
-test control_characters_in_lines ... ok
-test unsigned_comp_5_of_8_bytes ... ok
-test a_plain_sender_is_read_again_for_each_item ... ok
-test lengths_by_record_contains ... ok
-test corresponding ... ok
-test floating_point ... ok
-test sorted ... ok
-test pages ... ok
-test functions_and_division_by_zero ... ok
-test pointers ... ok
-test programs ... ok
-test zoned_moves ... ok
-test records_of_different_lengths ... ok
-test functions_without_exact_result ... ok
-test numbers_which_are_not_digits ... ok
-test tables_powers_and_shown_numbers ... ok
-test accept ... ok
-
-test result: ok. 40 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.23s
-
-     Running tests/hexadecimal.rs (/home/ubuntu/t/debug/build/cobaltite-java/3521e50d04eb3ea1/out/hexadecimal-3521e50d04eb3ea1)
-
-running 12 tests
-test size_error_without_phrase_with_hexadecimal_floating_point_is_not_yet_in_java ... ok
-test as_text ... ok
-test what_is_refused ... ok
-test passed ... ok
-test size_errors ... ok
-test bytes ... ok
-test conditions ... ok
-test moves ... ok
-test functions ... ok
-test arithmetic ... ok
-test random_and_numval_f ... ok
-test whole_tables ... ok
-
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.40s
-
-     Running tests/markup.rs (/home/ubuntu/t/debug/build/cobaltite-java/fffae989246be425/out/markup-fffae989246be425)
-
-running 91 tests
-test how_the_statements_look ... ok
-test displayed_lengths ... ok
-test after_variable_tables ... ok
-test json_null::subscript_all_with_a_name_uxj038 ... ok
-test json_null::phrases_of_json_parse_against_each_other_uxj036_uxj037 ... ok
-test json_null::generate_with_wrong_phrases_c5huvfm3_redtprn24lllig ... ok
-test counts_of_tables ... ok
-test json_null::parse_with_wrong_phrases_ro5pkrtyxxpyrfrc_2cbqw ... ok
-test json_null::generate_of_null_which_does_not_fit_c5huvfm3_redtprn24lllig ... ok
-test json_anonymous_arrays ... ok
-test json_null::parse_with_detail_and_ignoring_ro5pkrtyxxpyrfrc_2cbqw ... ok
-test characters_of_json_parse_need_a_source_in_utf_8_uxj029 ... ok
-test every_content ... ok
-test json_null::parse_which_fails_after_an_indicator_was_set_fubtlnz_pzgpw_x_v7aq5g ... ok
-test last_period ... ok
-test json_null::examples_of_json_parse_2mmdzba9zefmkr0qzpvdww ... ok
-test micro_focus::guide_on_names_with_a_number_sign_ase_j0ppo6jrb4gbs5re5fa ... ok
-test json_parse ... ok
-test micro_focus::json_parse_with_detail_and_suppress_f9gu28s2yme4ufqn9e818a ... ok
-test json_null_and_boolean ... ok
-test json_generate ... ok
-test micro_focus::json_with_odoslide_hrlhlhpdf40f ... ok
-test micro_focus::json_all_suppressed_guid_ea039140 ... ok
-test micro_focus::decimal_point_in_data ... ok
-test json_null::examples_of_json_generate_jdhdbvkljsxwzl1tp2sdcw ... ok
-test json_null::guide_on_null_in_json_ro5pkrtyxxpyrfrc_2cbqw ... ok
-test json_null::parse_without_a_name_for_an_item_with_indicating_ro5pkrtyxxpyrfrc_2cbqw ... ok
-test json_null::name_or_suppress_of_the_indicator_uxj039_uxj040 ... ok
-test micro_focus::number_sign_within_a_name_hrlhlhclanu002 ... ok
-test json_null::subscript_all_of_json_ap9zlbebqgjvq8rydxbuca ... ok
-test micro_focus::names_left_without_the_number_sign_su1unfqneh6nn8hs27gu_q ... ok
-test json_null::name_of_the_indicator_in_the_text_uxj041_uxj042 ... ok
-test micro_focus::names_upper_case_without_preservecase_hrcdrhcdirc9 ... ok
-test micro_focus::names_with_a_digit_after_the_number_sign_hrlhlhclanu005 ... ok
-test micro_focus::third_run_of_the_tutorial_on_json_parse_with_detail_urd1742952287901 ... ok
-test national_json_parse ... ok
-test names_of_the_runtime_are_reserved ... ok
-test not_on_exception_of_a_display_is_refused ... ok
-test national_xml_parse ... ok
-test micro_focus::table_without_occurrences_c5huvfm3_redtprn24lllig_cpb1742952288102 ... ok
-test micro_focus::guide_on_the_number_of_occurrences_hrlhlhpdf40f ... ok
-test national_edited_items_and_numbers_are_refused_by_themselves ... ok
-test part_of_a_group_of_variable_length_is_refused ... ok
-test national_items ... ok
-test numbers_in_every_storage ... ok
-test occurrences_with_a_sign ... ok
-test refused_are_tests ... ok
-test refusals ... ok
-test pointers ... ok
-test micro_focus::json_of_micro_focus ... ok
-test unspecified::markup_cases_cover_the_area ... ok
-test micro_focus::tutorial_on_json_parse_omh1742952288002 ... ok
-test json_null::parse_of_null_in_place_of_an_array_uxj024_uxj006 ... ok
-test unspecified::xml_parse_refuses_a_segment_before_its_first_event ... ok
-test unspecified::xml_parse_refuses_unsupported_before_the_first_event ... ok
-test unspecified::xml_parse_refuses_before_the_first_event ... ok
-test xml_parse ... ok
-test xml_parse_is_refused_in_java ... ok
-test xml_segments ... ok
-test registers_of_nested_programs ... ok
-test xml_undeclared_prefixes ... ok
-test micro_focus::generate_of_items_after_a_table_in_other_groups_hrlhlhpdf40f ... ok
-test national_text_in_java ... ok
-test json_null::generate_with_indicating_in_tables_and_groups_c5huvfm3_redtprn24lllig ... ok
-test json_null::short_array_with_indicating_uxj034_uxj035 ... ok
-test micro_focus::xml_of_micro_focus ... ok
-test records_with_many_items ... ok
-test suppressed_tables_without_occurrences ... ok
-test overlapping_items ... ok
-test unspecified::characters_of_json_parse_uxj029_ro5pkrtyxxpyrfrc_2cbqw ... ok
-test micro_focus::generate_of_items_after_a_table_hrlhlhpdf40f_abk1742952287635 ... ok
-test micro_focus::names_with_a_number_sign_ase_j0ppo6jrb4gbs5re5fa ... ok
-test micro_focus::what_parse_and_generate_refuse_ro5pkrtyxxpyrfrc_2cbqw_c5huvfm3_redtprn24lllig ... ok
-test json_null::parse_with_indicating_in_tables_and_groups_ro5pkrtyxxpyrfrc_2cbqw ... ok
-test micro_focus::receiver_in_unused_occurrences_hrlhlhpdf40f ... ok
-test micro_focus::parse_into_items_after_a_table_hrlhlhpdf40f_te7r39ko5rmv_xqby_dwag ... ok
-test json_parse_codes ... ok
-test xml_generate ... ok
-test occurrences_beyond_the_maximum ... ok
-test json_null::parse_with_ignoring_ro5pkrtyxxpyrfrc_2cbqw ... ok
-test json_null::parse_with_indicating_ro5pkrtyxxpyrfrc_2cbqw ... ok
-test json_null::parse_with_converting_from_null_ro5pkrtyxxpyrfrc_2cbqw ... ok
-test json_null::generate_with_more_than_one_phrase_c5huvfm3_redtprn24lllig ... ok
-test json_null::generate_with_indicating_c5huvfm3_redtprn24lllig ... ok
-test json_null::condition_names_with_subscripts_sc27_8713_p_71 ... ok
-test json_null::json_status_after_an_indicated_null_uxj032_uxj033_xfdxowniyb4srcayz71jpw ... ok
-test unspecified::markup_points_are_refused_at_every_level ... ok
-test json_null::generate_with_converting_to_null_c5huvfm3_redtprn24lllig ... ok
-test micro_focus::number_of_occurrences_out_of_range_hrlhlhpdf40f ... ok
-test micro_focus::json_parse_with_detail_xfdxowniyb4srcayz71jpw_fubtlnz_pzgpw_x_v7aq5g ... ok
-test as_cobc ... ok
-
-test result: ok. 91 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.80s
-
-     Running tests/micro_focus.rs (/home/ubuntu/t/debug/build/cobaltite-java/e0915f0b496e5a05/out/micro_focus-e0915f0b496e5a05)
-
-running 166 tests
-test bit_items_are_refused_hrlhlhpdf40q ... ok
-test comp_unpacked_is_refused_t0603_zms1742952256573 ... ok
-test binary_with_fewer_bytes_than_its_picture_is_refused_as_by_run_udt046_hrlhlhpdf40q ... ok
-test constants_with_offsets_outside_linkage_and_lengths_of_tables_are_refused_as_by_run_udt047_udt048_hrlhlhpdf40r ... ok
-test date_compiled_in_a_constant_hrlhlhpdf40r ... ok
-test data_without_value ... ok
-test constants_of_level_78 ... ok
-test comp_5_keeps_its_bytes ... ok
-test arithmetic_with_all_the_bytes_of_comp_5_hrlhlhclanu943 ... ok
-test arguments_of_numval ... ok
-test an_undeclared_word_of_assign_is_an_item_hrlhlhpdf209_bkfhfhnames005 ... ok
-test comp_1_group_with_dialect_acu_guid_45c29e5b ... ok
-test assign_printer_unspecified_ufi016_hrcdrhcdir1e ... ok
-test dialect_rm_refused_guid_ffb75d4d_sjz1742952238557 ... ok
-test a_name_after_a_device_in_assign_hrlhlhpdf209 ... ok
-test command_line_linkage ... ok
-test dbcs_length_unc020_hrlhlhpdf70o ... ok
-test currency_strings ... ok
-test declare ... ok
-test configuration_of_jvm_cobol ... ok
-test declare_directive ... ok
-test assign_to_dynamic ... ok
-test default_byte ... ok
-test addresses_of_parameters_and_copies ... ok
-test assign_printer_with_a_name_and_several_names_hrcdrhcdir1e_hrlhlhpdf209 ... ok
-test assign_printer_default_is_lpt1_on_unix_bkcgcgrmcis002f004 ... ok
-test accept_with_indd_hrcdrhcdir3o ... ok
-test display_of_numbers ... ok
-test external_indexes ... ok
-test accept_with_indd_hrcdrhcdir3o_udi078 ... ok
-test division_by_zero_of_acos ... ok
-test display_of_numbers_with_p_hrlhlhpdf80d_hrlhlhpdf40g ... ok
-test dialect_ans85_with_coms85_hrcdrhcdirb0 ... ok
-test binary_of_bytes_and_comp_x ... ok
-test empty_else_and_when_other_and_then_for_than_hrerrhserrn6_hrlhlhpdf60a ... ok
-test alphabet_numbers_from_alphastart_hrcdrhcdir15 ... ok
-test call_prototypes_hrlhlhdpf602_hrlhlhpdf804_uca030 ... ok
-test call_convention_1024_refused_hhmxchmixl19_hrcdrhcdir2m ... ok
-test filename_mapping_of_cobol_3_2_is_not_translated_bb243390044_15145_51 ... ok
-test fewer_arguments_refused_where_nothing_checks_hrlhlhpdf620s001 ... ok
-test assign_printer_names_the_file_hrcdrhcdir1e_hrcdrhcdir58 ... ok
-test exit_program_gives_a_qualified_item_hrlhlhpdf907 ... ok
-test dialect_rm_storage_sjz1742952238557 ... ok
-test devices ... ok
-test assign_to_printer_1_prdevc_hrlhlhpdf209_ufi023_hrcdrhcdir1e ... ok
-test display_with_outdd_hrcdrhcdir4z_hrlhlhpdf80d ... ok
-test cobdata_subpaths ... ok
-test division_by_zero_is_undefined_z6vc1bssrisd7rmaxrbz4a ... ok
-test a_word_which_only_assign_has_ufi027_hrcdrhcdir1d_hrlhlhpdf209 ... ok
-test dbspace_mixed_hrcdrhcdir2j ... ok
-test display_with_outdd_hrcdrhcdir4z_udi079_udi030 ... ok
-test call_as_hrlhlhpdf804_hrlhlhpdfx02_hrlhlhpdf620s001_hrlhlhpdf620s005 ... ok
-test fewer_arguments_tested_first_hrlhlhpdf620s001_hrlhlhpdf804 ... ok
-test floating_items_unguaranteed_uar001_hrlhlpdf603s005 ... ok
-test exit_program_giving_without_a_caller_hrlhlhpdf907 ... ok
-test invoked_in_a_call_prototype_is_refused_as_by_run_uca017_hrlhlhooxt08 ... ok
-test invoked_outside_a_method_of_an_external_class_is_refused_as_by_run_hrlhlhooxt08 ... ok
-test filename_mapping ... ok
-test forty_digits ... ok
-test files_with_headers ... ok
-test giving ... ok
-test fewer_arguments_refused_beside_callbacks_hrlhlhpdf620s001_clentr09 ... ok
-test external_names_of_object_cobol_4_1 ... ok
-test filename_mapping_by_version ... ok
-test keyboard_and_display_with_a_name_ufi029_prdevc_lhpdf209 ... ok
-test examples_of_the_guide_on_values_given_back_hrlhlhpdf804 ... ok
-test initialize_of_tables_with_filler ... ok
-test initialize_of_tables_without_fastinit_2_3_guid_4addae29 ... ok
-test length_of_an_item_in_a_picture_hrlhlhpdf40r ... ok
-test floating_point ... ok
-test moves_to_comp_5_with_trunc_acu_refused_guid_04c1cff2 ... ok
-test nchar_items_refused_hrlhlhedbc0o ... ok
-test exit_program_giving_evaluates_nothing_without_a_caller_hrlhlhpdf907 ... ok
-test levels_of_micro_focus_hrcdrhcdir4e ... ok
-test level_78_in_normal_order_chq1747658133654 ... ok
-test omitted_argument_condition_is_not_translated_hrlhlhpdf60l ... ok
-test omitted_parameter_passed_on_is_not_translated_hrlhlhpdf60l ... ok
-test literals_without_a_character_son1742953227627 ... ok
-test literals_8kfo6_dgq24rhrnihkkfrg_hrlhlhclanu014f001_fhfsha ... ok
-test numeric_class_of_binary_udt068_hrlhlhpdf60h ... ok
-test lines_of_micro_focus ... ok
-test parameter_count_check_off_hrcdrhcdir51 ... ok
-test nonnumeric_items_of_headers_hrlhlhpdf804_hrlhlhpdf620s007_uca022 ... ok
-test nchar_in_groups ... ok
-test giving_other_items ... ok
-test os_vs_arithmetic ... ok
-test packed_without_value ... ok
-test host_nummove_and_host_numcompare_hrcdrhcdir8u_8t ... ok
-test parameterized_section_of_a_nested_program ... ok
-test filetype_21_guid_8f9acee9_nip1742952235334_bkcgcgrmscs003 ... ok
-test exit_program_goes_back_guid_4c982429 ... ok
-test parameterized_section_with_its_argument_by_name ... ok
-test examples_of_the_guide_on_the_status_hrlhlhpdfc06_hrcdrhcdir5s ... ok
-test an_unended_line_before_an_error_hrcdrhcdir4z_udi079 ... ok
-test platform_named_in_refusals ... ok
-test pic_n_and_call_prototypes_hrcdrhcdir8a_hrlhlhdbcs01s014 ... ok
-test parameterized_sections ... ok
-test pipes_of_sort_bkfhfhnames013_bkfhfhnames014 ... ok
-test lines_without_platform_refused_bkfhfhorgss005 ... ok
-test pointer_dereferencing ... ok
-test perform_type_left_within_another_hrcdrhcdir53 ... ok
-test qualification_with_colons_and_subscripts ... ok
-test giving_a_part_of_an_item_without_a_caller_hrlhlhpdfc06 ... ok
-test powers_of_forty_digits ... ok
-test line_ends_by_the_platform_bkfhfhorgss005 ... ok
-test record_cleared_after_write ... ok
-test refused_with_indd_and_outdd_hrcdrhcdir3o_hrcdrhcdir4z ... ok
-test record_contains_more_than_the_records_hrcdrhcdir5h_hrlhlhpdf40j ... ok
-test longer_records_of_indd_and_outdd_by_release_cyadir_hrlhlhpdf80d ... ok
-test recursion_by_local_storage ... ok
-test path_lists_bkfhfhnames009 ... ok
-test recursive_programs_keep_what_a_shared_parameter_changed_hrlhlhpdf307_hrlhlhpdfx02 ... ok
-test remainders ... ok
-test file_status_conversion_hrcdrhcdir1w_bkfhfhfstas007 ... ok
-test mainframe_dialects_hrcdrhcdirb3_b5_b9_bc_guid_d16c5a95 ... ok
-test only_spaces_name_no_file_with_cobdata_hrenrhenvv01_bkfhfhnames005 ... ok
-test giving_a_part_of_an_item_hrlhlhpdf907_hrlhlhpdf908 ... ok
-test record_cleared_after_write_with_keys ... ok
-test rm ... ok
-test sign_discard ... ok
-test recursive_programs_pass_their_parameters_on_in_other_places_hrlhlhdpf602_hrlhlhpdfx02 ... ok
-test external_files_shared_in_two_ways_hrcdrhcdir1f_hrlhlhdmso01u913 ... ok
-test spzero_refused_hrcdrhcdir64 ... ok
-test sequential_advancing ... ok
-test rm_file_errors ... ok
-test return_codes_of_other_sizes_hrcdrhcdir5s ... ok
-test other_files_and_names_with_outdd_hrcdrhcdir4z_hrlhlhpdf409_bkfhfhshafs012_bkfhfhnameu002 ... ok
-test given_back_to_return_code_hrlhlhpdf804_hrlhlhpdf907 ... ok
-test run_time_directives_t0216 ... ok
-test the_first_name_of_assign_counts_hrlhlhpdf209 ... ok
-test switches_of_each_program ... ok
-test the_size_of_the_item_of_assign_before_level_10_ufi032_b2433_90044_fhname ... ok
-test quote_with_dialect_mf_of_level_11_cyadir ... ok
-test dbcs_default_on_unix_udi007_rhcdir2i_hrcdrhcdir2i_hrcdrhcdirb7 ... ok
-test the_item_of_returning_is_that_of_the_call_hrlhlhdpf602_hrlhlhpdf307 ... ok
-test return_code_of_eight_bytes_hrcdrhcdir5s ... ok
-test typedef ... ok
-test pipes_bkfhfhnames013_bkfhfhnames014_bkfhfhnames015_hrerrhrerr18 ... ok
-test typedef_at_level_77_hrlhlhexam02 ... ok
-test the_occurrence_and_the_storage_of_returning_hrlhlhdpf602_hrlhlhpdf307 ... ok
-test perform_varying_return_code_of_a_size_not_told_hrcdrhcdir5s ... ok
-test records_and_other_files_with_indd_hrcdrhcdir3o_hrlhlhpdf409_bkfhfhshafs012_bkfhfhnameu002 ... ok
-test return_code_of_a_size_not_told_hrcdrhcdir5s ... ok
-test two_files_on_one_path_hrlhlhcpro01u019_hrlhlhpdfa07_bkfhfhshafs012 ... ok
-test lock_mode_and_sharing_hrlhlhpdf209_hrlhlhpdfa07_hrlhlhpdfb03_ufi025 ... ok
-test fewer_arguments_end_the_run_hrlhlhpdf620s001_hrlhlhpdf804 ... ok
-test return_code_given_to_a_contained_program_hrlhlhpdf804_hrlhlhclanu020 ... ok
-test change_of_a_deleted_record_ufi028_ufi030_hrlhlhpdfb07_hrlhlhpdf80b ... ok
-test path_lists_refused_bkfhfhnames009 ... ok
-test two_runs_at_once_with_indd_and_outdd_bkfhfhshafs012_hrcdrhcdir82 ... ok
-test pipes_refused_ufi019_ufi020_ufi021_ufi022_bkfhfhnames012_bkfhfhnames015 ... ok
-test trace_and_enter_on_a_line_of_their_own_hrlhlhdebu08_hrlhlhdebu09_hrlhlhpdf901_hrcdrhcdir71 ... ok
-test where_the_handler_file_is_bkfhfhcnfgu002 ... ok
-test close_puts_changes_beside_a_file_into_it_hrlhlhpdf209_hrlhlhpdfa07_bkfhfhshafs008 ... ok
-test two_files_on_one_path_refused_ufi024_hrcdrhcdir1f_hrcdrhcdir36 ... ok
-test giving_to_the_system ... ok
-test status_of_the_run_size_by_release_hrlhlhpdfc06 ... ok
-test status_of_the_run_has_the_size_of_rtncode_size_hrlhlhpdfc06_hrcdrhcdir5s ... ok
-test file_status_conversion_without_main_hrcdrhcdir1w ... ok
-test status_of_the_run_not_comp_5_uca041_hrlhlhpdfc06 ... ok
-test perform_type_hrcdrhcdir53 ... ok
-test size_error_undefined_yagifm ... ok
-test handler_file_without_main_hrflrhexfh15_hrflrhexfh1c ... ok
-test stop_run_giving_hrlhlhpdfc06 ... ok
-test given_back_without_giving_of_the_call_hrlhlhpdf804 ... ok
-test pipes_wait_for_their_command_fhname_bkfhfhnames015 ... ok
-
-test result: ok. 166 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.84s
-
-     Running tests/programs.rs (/home/ubuntu/t/debug/build/cobaltite-java/9dbfbd2b209f6e76/out/programs-9dbfbd2b209f6e76)
-
-running 45 tests
-test copybooks ... ok
-test initialize_replacing_by_item_with_occurs_depending_on ... ok
-test comments_are_kept ... ok
-test fastinit_without_a_group_to_copy_in ... ok
-test notes ... ok
-test test_after_varying ... ok
-test each_main_tells_its_rule_of_the_unused_half_byte ... ok
-test ibm_not_on_size_error_alone_keeps_nistir_5510 ... ok
-test functions_of_gnucobol ... ok
-test same_copybook_several_times_hrlhlhcomp02 ... ok
-test renamed_edited_item ... ok
-test initialize_replacing_by_item_after_a_variable_table ... ok
-test what_scaled_pictures_look_like ... ok
-test switches ... ok
-test what_is_refused ... ok
-test what_it_looks_like ... ok
-test concatenation_of_literals ... ok
-test options ... ok
-test editing_by_symbol_codes_hrlhlhpdf40g ... ok
-test pointers_which_get_too_small ... ok
-test scaled_pictures ... ok
-test initialize_of_a_part_of_a_national_item ... ok
-test trim_of_a_character_for_acu ... ok
-test pointers_of_twelve_digits ... ok
-test initialize_of_variable_groups_of_gnucobol ... ok
-test literals_with_items_between_them_longer_than_a_constant_of_java ... ok
-test use_for_debugging_without_the_switch ... ok
-test texts_longer_than_a_constant_of_java ... ok
-test classes_of_characters ... ok
-test initialize_replacing ... ok
-test search ... ok
-test a_hyphen_before_a_parenthesis_is_the_minus_sign_8_3_1_1 ... ok
-test de_editing ... ok
-test collating_sequence ... ok
-test single_statements ... ok
-test ibm_parts_of_length_0 ... ok
-test initialize_replacing_tables_by_item ... ok
-test alter_and_independent_segments ... ok
-test size_errors ... ok
-test initialize_replacing_of_items_which_are_bytes_hrlhlhpdf90b ... ok
-test whole_tables ... ok
-test numbers_are_read_before_a_division_by_zero_hrrtrhrtsw0e ... ok
-test programs ... ok
-test unused_half_byte_without_main_uar020_uar027 ... ok
-test stop_with_a_literal ... ok
-
-test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.68s
-
-     Running tests/random.rs (/home/ubuntu/t/debug/build/cobaltite-java/6f91e636859dcfd7/out/random-6f91e636859dcfd7)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-java/060722b87c91026f/out/cobaltite_java-060722b87c91026f)
 
 running 10 tests
-test quotients ... ok
-test lengths ... ok
-test varying ... ok
-test control ... ok
-test records ... ok
-test keyed ... ok
-test nested ... ok
-test views ... ok
-test data ... ok
-test strings ... ok
+test areas::tests::assignments ... ok
+test areas::tests::repeated_characters ... ok
+test encoded::tests::decoders_are_those_of_cobaltite_core ... ok
+test names::tests::names ... ok
+test statements::tests::occurrences_from_offsets ... ok
+test wrap::tests::long_lines ... ok
+test files::tests::points_of_objects_are_those_which_the_runtime_asks_for ... ok
+test names::tests::items_have_no_name_of_a_method_of_the_area ... ok
+test texts::tests::long_texts_without_a_period ... ok
+test names::tests::the_runtime_uses_these_of_java_lang ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.71s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
 
-     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/3fce8952d9f89c95/out/sql-3fce8952d9f89c95)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/c849fab5004ec95a/out/cobaltite_ir-c849fab5004ec95a)
 
-running 514 tests
-test a_failed_run_rolls_back_through_odbc_ibk1742952485065 ... ok
-test a_first_byte_before_sent_blanks_for_the_interpreter_4_23 ... ok
-test a_run_which_ends_in_a_transaction_through_odbc_usq055 ... ok
-test a_number_of_40_digits_of_the_interpreter_of_plsql_4_5 ... ok
-test a_call_which_no_data_found_ends_upl003 ... ok
-test a_host_variable_in_using_in_out_upl005 ... ok
-test a_text_bind_cut_in_a_host_table_usq056 ... ok
-test a_text_bind_cut_once_for_each_element_usq056 ... ok
-test a_text_bind_cut_usq056 ... ok
-test a_literal_in_for_is_a_remark_7_13_e_40 ... ok
-test a_char_out_parameter_of_another_type_in_the_guide ... ok
-test a_text_which_grows_over_32767_bytes_by_the_interpreter_guid_2a4c92cd ... ok
-test a_text_bind_has_the_declared_length_by_the_interpreter_4_8 ... ok
-test a_unit_which_does_not_compile_by_the_interpreter_6_16 ... ok
-test a_value_over_32767_bytes_by_the_interpreter_guid_2a4c92cd ... ok
-test a_charf_in_sql_of_a_block_in_java_stays_a_char_where_it_is_compared ... ok
-test a_text_bind_in_sql_of_a_block_in_java_t0626 ... ok
-test a_text_bind_where_nls_lang_is_another_set_guid_2a4c92cd ... ok
-test a_statement_after_a_block_which_cut_a_text_tells_its_warnings ... ok
-test a_stray_line_fails_one_request ... ok
-test a_backslash_before_u_in_a_statement ... ok
-test address_of_an_argument_by_sqladr_11_10 ... ok
-test alter_session_without_a_database_by_the_interpreter ... ok
-test a_number_of_40_digits_is_of_oracle_only_sql_2_10 ... ok
-test a_first_byte_before_blanks_not_known_to_go_10_12 ... ok
-test a_packed_host_variable_with_a_digit_in_its_unused_half_byte_uar020_hrlhlhclanu942 ... ok
-test an_empty_varraw_group_bound_in_a_block_4_8_6_8 ... ok
-test a_number_into_floating_point_is_that_of_the_client_4_5 ... ok
-test accepted_lob_points_warn_as_run_does_13_14_13_16 ... ok
-test ansi_dynamic_sql_with_host_variables ... ok
-test an_autonomous_block_in_java_has_its_pragma_in_the_block_around_it ... ok
-test a_database_for_pro_cobol ... ok
-test ansi_dynamic_sql_of_sample_12 ... ok
-test allownullchar_of_open_esql ... ok
-test a_difference_with_an_indicator_4_19 ... ok
-test application_of_connect_through_odbc_zao1742952516965 ... ok
-test ansi_dynamic_sql ... ok
-test a_number_of_40_digits_refused_in_a_later_item_or_row_4_5_7_6 ... ok
-test a_difference_with_a_parenthesis_8_3_1_1 ... ok
-test a_number_of_40_digits_too_large_for_its_host_variable_4_31_8_24 ... ok
-test autocommit_through_odbc_hrdbrhsqlo06 ... ok
-test ansi_arrays ... ok
-test ansi_types_of_bytes ... ok
-test binary_columns_through_odbc_guid_54084bf1 ... ok
-test a_null_of_a_descriptor_is_of_get_10_13 ... ok
-test binary_items_of_more_than_8_bytes_in_groups_and_with_var_4_5 ... ok
-test binary_items_of_more_than_8_bytes_refused_4_5 ... ok
-test binary_items_of_more_than_8_bytes_refused_by_open_esql_bkdbdbdtyps008 ... ok
-test binary_items_of_more_than_8_bytes_refused_without_a_precompiler_sc27_8845_p328 ... ok
-test binary_parameters_through_odbc_tvg1742952540748_guid_4c913416 ... ok
-test autocommit_reopen_and_close_hrdbrhsqlo06_hrdbrhsqlo0a ... ok
-test binary_host_variables_by_their_bytes_tkm1742952540666_tvg1742952540748 ... ok
-test a_number_of_40_digits_by_each_way_into_a_numeric_item_4_5_10_12_11_12 ... ok
-test answers_by_values ... ok
-test ansi_points_no_manual_settles ... ok
-test a_name_for_the_table_of_insert ... ok
-test a_commit_which_ends_with_ora_02091_is_a_rollback_3_12_13_3 ... ok
-test call_into_of_open_esql_iaq1742951816041_iwp1742952484631 ... ok
-test blocks_of_pl_sql_by_the_interpreter ... ok
-test arithmetic_with_what_binary_items_hold_4_5_hrlhlhclanu943 ... ok
-test binds_a_block_may_give_values_in_java_guid_edb24807 ... ok
-test calls_of_postgresql_through_odbc_iaq1742951816041 ... ok
-test calls_through_odbc_iaq1742951816041 ... ok
-test calls_with_host_tables_through_odbc_yiw1742952217328 ... ok
-test changes_of_procedures_through_odbc_hrdbrhsqlo06 ... ok
-test ansi_numbers_in_comp5_10_4_4_12_f_1_2 ... ok
-test autocommit_per_connection_hrdbrhsqlo06 ... ok
-test call_with_tables_of_open_esql ... ok
-test call_of_a_program_not_given_checks_what_it_gives_hrlhlhpdf902 ... ok
-test blanks_go_before_the_characters_are_read_14_25 ... ok
-test blocks_of_pl_sql ... ok
-test a_number_of_40_digits_into_floating_point_4_5 ... ok
-test answers_for_describe_cursor_elf1742952514882_qez1742952484255 ... ok
-test characters_of_sqlerrd5_not_known_move_on_8_3_3_4_usq076 ... ok
-test close_and_next_result_set_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_qez1742952484255 ... ok
-test close_of_a_call_with_other_than_one_row_through_odbc_usq114_hrdbrhesql0l ... ok
-test charf_host_variables_by_the_interpreter_guid_c6e97cc3 ... ok
-test characters_of_sql_types_of_open_esql_szi1742952543271_vae1742952543366_nlr1742952543465 ... ok
-test ansi_raw_items_without_data_10_12_4_31 ... ok
-test ansi_items_count_in_characters_or_bytes_10_12_4_20_4_7 ... ok
-test charf_cast_to_char_and_its_refusals_t0352 ... ok
-test call_into_of_pro_cobol ... ok
-test commit_at_another_connection_through_odbc_vky1742952484548_yfj1742952516683 ... ok
-test close_of_a_procedure_gives_what_comes_back_hrdbrhesql0l ... ok
-test comments_have_no_password_bcj1764777205979 ... ok
-test cobsql_end_of_fetch ... ok
-test comments_have_no_password_of_statements_of_oracle ... ok
-test behavior_unoptimized_guid_643be97c_a6d23ca1_773f494b ... ok
-test behavior_of_open_esql ... ok
-test boolean_of_pro_cobol ... ok
-test blocks_which_give_back_null ... ok
-test a_number_of_40_digits_is_refused_where_its_digits_are_needed_4_5_4_8_8_0_5_4_13 ... ok
-test comp5_refused_items_wsr1742952511382 ... ok
-test a_number_too_large_for_its_host_variable_4_31_8_24 ... ok
-test connect_through_odbc_bcj1764777205979 ... ok
-test connect_reset_with_changes_through_odbc_usq058 ... ok
-test connect_with_two_ats_is_refused_guid_8e024106 ... ok
-test checkdupcursor_of_open_esql ... ok
-test changing_rows ... ok
-test characters_not_known_end_a_java_program_at_the_statement_8_3_3_4_usq076 ... ok
-test cursor_types_and_concurrencies_through_odbc_bkdbdbesql08f004 ... ok
-test cobsql_cstop_kzt1742952534548 ... ok
-test cursor_whose_second_open_failed_after_disconnect_through_odbc_iij1742952484981_pih1742952490398 ... ok
-test connect_at_a_database_using_guid_8e024106 ... ok
-test cursor_whose_second_open_failed_through_odbc_ssm1742952490517_elf1742952514882 ... ok
-test cursor_of_several_queries_of_open_esql ... ok
-test commit_in_a_program_of_another_mode_usq127_9_10 ... ok
-test conditional_precompilation ... ok
-test cursors_after_disconnect_through_odbc_iij1742952484981_bcj1764777205979_pih1742952490398 ... ok
-test cursors_and_dynamic_sql_by_the_interpreter ... ok
-test checkdupcursor_after_a_statement_which_closed_the_cursor_ssm1742952490517 ... ok
-test changing_several_rows ... ok
-test cursor_of_a_connection_which_another_program_ends_iij1742952484981 ... ok
-test a_number_of_40_digits_is_cut_for_a_numeric_item_4_5_sql_2_10 ... ok
-test a_decimal_of_an_sqlda_with_fewer_decimals_than_the_number_usq128_11_14_4_5 ... ok
-test cursors_through_odbc_by_behavior_hrdbrhsqlo08 ... ok
-test comp_1_and_comp_2_host_variables ... ok
-test dates_by_set_option_and_row_numbers_through_odbc_zao1742952516965_ykl1742952515265 ... ok
-test dates_from_routines_through_odbc_guid_e8bbd698_iaq1742951816041 ... ok
-test create_package_body_of_pro_cobol ... ok
-test cursorcase_of_open_esql ... ok
-test comp5_converts_comp_items_a96113_04_2_2 ... ok
-test declared_in_another_program_of_the_source_5_10_3_5_e_18 ... ok
-test cursors_after_commit ... ok
-test definitions_commit_with_mysql_through_odbc_usq055 ... ok
-test a_cursor_open_at_another_connection_sql_02122_154_3 ... ok
-test describe_bind_variables_through_odbc_hrdbrhesql0c ... ok
-test a_prepared_statement_at_another_connection_usq126_3_6 ... ok
-test describe_cursor_of_a_numeric_through_odbc_usq074_bkdbdbdatas022 ... ok
-test comp5_outside_the_declare_section_guid_5ebbe48c ... ok
-test dbms_sql_route_for_long_and_cursor_variables_t0357 ... ok
-test describe_cursor_through_odbc_elf1742952514882_hrdbrhesql18 ... ok
-test describe_cursor_example_of_the_guide_elf1742952514882 ... ok
-test describe_cursor_which_is_not_open_through_odbc_elf1742952514882_bcj1764777205979_hrdbrhsqlo06 ... ok
-test describe_cursor_refused_before_the_run_elf1742952514882_hrdbrhesql18 ... ok
-test describe_through_odbc_hrdbrhesql0c ... ok
-test describe_through_odbc_usq074_usq075 ... ok
-test debug_escapes_what_rust_escapes ... ok
-test cursors_of_open_esql ... ok
-test close_of_a_cursor_closed_with_its_connection_upl1742952514415 ... ok
-test a_length_field_out_of_range_before_a_block_6_1 ... ok
-test cursors ... ok
-test ansi_dynamic_length_fields_in_the_order_of_the_machine_guid_5ebbe48c ... ok
-test description_gives_a_parameter_which_nothing_checks_hrlhlhpdf620s001 ... ok
-test cursor_whose_second_open_failed_ssm1742952490517_upl1742952514415_elf1742952514882 ... ok
-test describe_select_list_and_bind_variables_hrdbrhesql0c ... ok
-test cursor_variables_of_pro_cobol ... ok
-test describe_bind_variables_sets_the_rest_11_11_11_23 ... ok
-test description_parameters_justified_right ... ok
-test cwh_sql99_rollback_closes_held_cursor ... ok
-test databases_of_pro_cobol ... ok
-test a_locator_of_another_session_is_refused_13_3_13_7 ... ok
-test dates_of_sql_types_of_open_esql_igx1742952527848_wjt1742952527946_ymh1742952528027_xcz1742952523748 ... ok
-test description_parameters_with_an_address ... ok
-test commit_of_pro_cobol ... ok
-test describe_with_a_comp5_sqlda_hrdbrhesql18 ... ok
-test another_number_of_host_variables_9_11_9_22_usq123 ... ok
-test description_parameters_with_japanese_names ... ok
-test description_texts_in_iso_8859_1_guid_12d27cd2 ... ok
-test description_texts_in_other_encodings_are_refused_in_java ... ok
-test detectdate_server_through_odbc_xcz1742952523748 ... ok
-test directions_of_parameters_of_postgresql_through_odbc_iaq1742951816041_gmc1742952483983 ... ok
-test disconnect_after_what_may_be_a_change_through_odbc_usq058_iij1742952484981 ... ok
-test disconnect_all_after_init_through_odbc_iij1742952484981_ibk1742952485065 ... ok
-test disconnect_through_odbc_iij1742952484981_hqm1742952528237 ... ok
-test disconnect_with_changes_through_odbc_usq058_iij1742952484981_sbt1742952477048 ... ok
-test disconnect_without_changes_through_odbc_iij1742952484981_fim1742952483467 ... ok
-test description_parameters_references_are_null_hrlhlhpdf40q_hrlhlhpdf620s008 ... ok
-test dynamic_sql_through_odbc_jmt1742952515913 ... ok
-test dynamic_sql_through_odbc_usq064 ... ok
-test comp5_areas_of_sqllib_udt053_cpe1742952510998 ... ok
-test description_parameters_shorter_than_their_area ... ok
-test dynamic_text_with_its_codes_by_the_interpreter_guid_372a5104 ... ok
-test description_parameters_pointers_and_floating_point ... ok
-test blocks_which_give_back_a_text_too_long ... ok
-test description_texts_parm_and_parameters_in_euc_jp_guid_12d27cd2 ... ok
-test description_parameters_of_a_program_with_many_items ... ok
-test describing ... ok
-test dynamic_plsql_of_pro_cobol ... ok
-test errors_of_the_server_for_level_49_text_through_odbc_hqm1742952528237 ... ok
-test description_texts_refusals_name_the_item_as_written_guid_12d27cd2 ... ok
-test execute_of_a_query_through_odbc_usq063 ... ok
-test description_texts_messages_escape_as_rust_does ... ok
-test description_texts_user_defined_characters_of_shift_jis_guid_12d27cd2 ... ok
-test execute_with_host_tables_through_odbc_xhp1742952515067 ... ok
-test description_texts_parm_and_parameters_in_shift_jis_guid_12d27cd2 ... ok
-test dynamic_text_with_its_codes_guid_372a5104 ... ok
-test fetch_into_host_tables_through_odbc_hrdbrhesql0i ... ok
-test execute_after_a_failed_prepare_ora_01003_72_14 ... ok
-test description_parm_shorter_than_the_parameter ... ok
-test fetch_without_into_through_odbc_hrdbrhesql0i ... ok
-test fetch_without_into_of_open_esql_hrdbrhesql0i ... ok
-test description_parameters_as_the_interpreter_fills_them ... ok
-test autocommit_hrdbrhsqlo06_guid_89019343_hrdbrhsqlo0k ... ok
-test execute_immediate_of_pro_cobol ... ok
-test execute_immediate_which_returns_rows_ezh1742952515167 ... ok
-test floating_point_through_odbc_uie1742952528511 ... ok
-test for_beyond_the_tables_and_of_zero_through_odbc_bkdbdbhostu002 ... ok
-test descriptors ... ok
-test describe_cursor_of_open_esql_elf1742952514882 ... ok
-test errors_in_a_row_of_host_tables_7_6_8_6 ... ok
-test dynamic_statements ... ok
-test for_larger_than_the_tables_bkdbdbhostu002_hrdbrhesql0t ... ok
-test for_of_pro_cobol_refused_7_12_7_13 ... ok
-test error_maps_of_open_esql ... ok
-test fraction_of_a_record_through_odbc_usq135_rkz1742952528124 ... ok
-test descriptors_with_arrays ... ok
-test for_with_a_qualified_name_4_18_7_12 ... ok
-test gen_sqlca_is_refused_in_java_guid_f3afccf2 ... ok
-test descriptor_texts_1_8_96_and_their_blanks_4_23 ... ok
-test file_statements_go_on_while_a_parameter_is_not_known ... ok
-test for_of_open ... ok
-test gen_sqlca_own_sqlcode_not_known_and_linkage_bkdbdbesqls015 ... ok
-test execute_using_tables_and_items_usq134_9_11_e_30 ... ok
-test get_diagnostics_through_odbc_ykl1742952515265 ... ok
-test gen_sqlca_own_sqlcode_sqlstate_defined_by_sqlca_guid_f3afccf2 ... ok
-test gen_sqlca_own_sqlcode_copied_after_each_statement_bkdbdbesqls015 ... ok
-test gen_sqlca_own_sqlcode_picture_refused_db2z_definesqlcommunicationcobol ... ok
-test gen_sqlca_of_open_esql_guid_f3afccf2 ... ok
-test gen_hv_from_group_of_open_esql ... ok
-test defaults_of_pro_cobol ... ok
-test get_diagnostics_without_a_connection_through_odbc_ykl1742952515265 ... ok
-test fetch_after_the_statement_is_prepared_again_c_6 ... ok
-test groups_elsewhere_4_17_pcb_00204 ... ok
-test groups_and_indicators_of_pro_cobol ... ok
-test hexadecimal_floating_point_through_odbc_uie1742952528511 ... ok
-test groups_outside_select_and_insert_usq137 ... ok
-test host_tables_in_blocks_by_the_interpreter ... ok
-test hints ... ok
-test host_tables_of_string_and_varchar_are_tables_of_varchar2_6_11 ... ok
-test host_tables_through_odbc_hrdbrhesql0k ... ok
-test guide_of_binary_items_of_more_than_8_bytes_without_pro_cobol_sc27_8845_p354 ... ok
-test host_tables_in_open_of_open_esql_usq090 ... ok
-test host_tables_which_a_block_only_gives_values_by_the_interpreter_6_10 ... ok
-test errors_of_descriptors_sql_02145_to_02150 ... ok
-test fractions_and_offsets_of_records_usq135_usq136_rkz1742952528124_iht1742952544101 ... ok
-test description_texts_without_one_code_are_refused_in_java_guid_12d27cd2 ... ok
-test grant_on_directory_ch_13 ... ok
-test groups_and_indicators_which_are_refused_4_20_7_4_7_16 ... ok
-test included_sqlca_of_pro_cobol ... ok
-test init_in_a_later_program_usq111_ibk1742952485065 ... ok
-test init_of_open_esql_is_refused_in_java_ibk1742952485065 ... ok
-test init_through_odbc_hqm1742952528237 ... ok
-test a_transaction_of_another_session_leaves_the_lobs_13_3_13_7_13_9_12_6 ... ok
-test file_statements_after_sqlerrd5_not_known_8_3_3_4_usq076 ... ok
-test integers_for_routines_of_postgresql_through_odbc_uie1742952528511_jaa1742952539433_kpz1742952539497_ocn1742952539566 ... ok
-test init_with_answers_ibk1742952485065 ... ok
-test invoke_after_sqlerrd5_not_known_8_3_3_4_usq076 ... ok
-test dynamic_sql_with_other_sql_usq064 ... ok
-test host_variables_without_a_colon ... ok
-test level_49_group_through_odbc_tvg1742952540748 ... ok
-test level_49_text_into_binary_columns_through_odbc_tvg1742952540748 ... ok
-test level_49_text_of_unknown_type_through_odbc_usq113_xmk1742952487196 ... ok
-test literals_in_the_encoding_of_the_source ... ok
-test indicator_minus_2_where_the_length_is_too_large_4_19_5_3 ... ok
-test cursors_closed_with_their_connection_iij1742952484981_vky1742952484548_epa1742952516327_zzu1742952517334 ... ok
-test inline_options_by_table_14_2 ... ok
-test groups_and_tables_in_other_statements_4_17_7_10 ... ok
-test lob_write_from_a_varchar_in_the_bytes_of_nls_lang_4_33 ... ok
-test file_statements_reading_sqlerrd5_not_known_end_there_8_3_3_4_usq076 ... ok
-test message_text_of_open_esql ... ok
-test mysql_definitions_through_odbc_on_cursor_and_connection_paths_usq055 ... ok
-test level_49_group_gets_a_binary_column_tvg1742952540748 ... ok
-test cursors_and_statements_after_release_3_11_9_10 ... ok
-test explain_and_auditing_statements ... ok
-test fetch_of_a_cursor_not_open_with_ansi92entry_pih1742952490398_rbd1742951809525 ... ok
-test not_done_through_odbc_yet_hrdbrhsqlo0b ... ok
-test lob_lock_after_a_text_known_in_part_13_5 ... ok
-test not_yet_are_tests ... ok
-test message_of_no_data_found ... ok
-test null_without_an_indicator_in_fetch_through_odbc_wyi1742952484157 ... ok
-test host_variables_in_from_of_update_hrdbrhesql11 ... ok
-test nulls_and_timestamps_through_odbc_guid_e8bbd698_hrdbrhesql13 ... ok
-test groups_in_values_4_17_4_20 ... ok
-test native_ebcdic_leaves_the_statement_to_the_database_dju1742953132410_2 ... ok
-test numbers_for_routines_of_postgresql_through_odbc_iaq1742951816041 ... ok
-test fields_of_the_sqlca_by_other_names_of_their_storage ... ok
-test handles_of_pro_cobol ... ok
-test not_supported ... ok
-test numbers_in_comp_with_notrunc_by_their_bytes_4_5_4_31_hrcdrhcdir73 ... ok
-test json_and_xml_after_sqlerrd5_not_known_8_3_3_4_usq076 ... ok
-test memforprefetch ... ok
-test neighbours_of_the_refused_forms_4_19_4_21_6_13_10_7 ... ok
-test numbers_in_comp_5_of_open_esql_by_their_bytes_uie1742952528511_hrlhlhclanu943 ... ok
-test host_tables_which_a_block_only_gives_values_6_10 ... ok
-test open_again_with_ansi92entry_through_odbc_hrdbrhsqlo0a ... ok
-test numbers_of_answers_keep_their_digits_t0653_4_5_4_31 ... ok
-test open_again_with_ansi92entry_before_its_answer_hrdbrhsqlo0a ... ok
-test open_esql_through_odbc_without_a_driver_bcj1764777205979 ... ok
-test numbers_and_names_which_are_not_known_at_the_end_of_a_statement ... ok
-test dates_and_times_of_open_esql ... ok
-test host_text_in_the_character_set_of_the_client ... ok
-test options_and_information_through_odbc_zao1742952516965_dvh1742952516867 ... ok
-test json_of_parameters_which_are_not_known ... ok
-test operands_of_disconnect_through_odbc_iij1742952484981 ... ok
-test oraca_groups_with_orastxtc_not_known_8_22 ... ok
-test conditions_of_expressions_with_host_variables ... ok
-test a_prepared_statement_executed_with_release_cursor_usq129_9_4 ... ok
-test open_with_scalars_of_pro_cobol ... ok
-test oracle_method_4_execute ... ok
-test open_executes_a_statement_which_is_no_query_11_22 ... ok
-test describe_cursor_which_is_not_open_elf1742952514882_pih1742952490398_iij1742952484981 ... ok
-test oracle_method_4_fetch_for ... ok
-test one_indicator_table_for_a_table_of_groups_usq139 ... ok
-test open_of_a_text_known_in_part_11_22 ... ok
-test numbers_into_character_host_variables ... ok
-test oracle_method_4_float ... ok
-test no_host_variables_of_pro_cobol_4_13_4_16_7_3 ... ok
-test indicator_minus_2_in_ansi_descriptors_10_12_10_13_4_19_5_3 ... ok
-test one_row ... ok
-test oracle_sqlda_routines ... ok
-test oracle_method_4_indicators_big_endian_usq053_11_3 ... ok
-test oracle_options ... ok
-test oracle_method_4_integer_byte_order ... ok
-test overloads_of_postgresql_through_odbc_iaq1742951816041_uie1742952528511 ... ok
-test null_without_an_indicator_in_fetch_of_open_esql_wyi1742952484157_iaf1742952518103 ... ok
-test part_of_a_linkage_item_as_host_variable_7_3 ... ok
-test password_of_init_is_not_shown_kwt1742952485167 ... ok
-test more_precompiler_options ... ok
-test indicators_after_a_blank_4_19 ... ok
-test pic_n_is_refused_where_no_bind_takes_it_14_8_5 ... ok
-test oracle_method_4_length_fields ... ok
-test oracle_method_4_indicators_of_other_sizes_usq095_11_18 ... ok
-test picx_charf_keeps_the_blanks_of_table_elements_in_blocks_14_25 ... ok
-test for_of_pro_cobol_7_12_7_13_e_30_e_42 ... ok
-test other_numbers_of_columns_than_host_variables_8_9_9_17 ... ok
-test oracle_method_4_indicators_have_2_bytes_5_3_11_4_11_8 ... ok
-test picxbinding_through_odbc_ski1742952487030 ... ok
-test positioned_update_through_odbc_bmh1742952517431 ... ok
-test options_of_open_esql_which_change_nothing_here ... ok
-test oracle_method_4 ... ok
-test prepared_at_another_connection_through_odbc_usq065 ... ok
-test prepared_before_disconnect_through_odbc_usq131_iij1742952484981 ... ok
-test picx_charf_keeps_the_blanks_of_table_elements_14_25 ... ok
-test execute_of_a_query_usq133_9_3_9_6 ... ok
-test prepared_cursor_for_read_only_through_odbc_vrs1742952484075 ... ok
-test numbers_in_comp_5_by_their_bytes_4_5_4_31_hrlhlhclanu943 ... ok
-test oraca_of_pro_cobol ... ok
-test output_host_variables_are_not_checked_for_undefined_bytes ... ok
-test picx_charf_keeps_trailing_blanks_14_25 ... ok
-test pseudotypes_of_pro_cobol_are_host_variables ... ok
-test q_quotes_of_dynamic_sql_text_literals ... ok
-test q_quotes_of_pro_cobol ... ok
-test picxbinary_of_open_esql ... ok
-test other_ways_to_get_values ... ok
-test orastxtc_holds_the_bytes_which_sqlgls_gives_8_22 ... ok
-test qualified_host_variables_without_a_colon ... ok
-test numbers_with_more_decimals ... ok
-test prepared_cursor_for_read_only_and_update_dbdyna_vrs1742952484075 ... ok
-test oracle_method_4_cut_text_warns_8_8_8_9_4_20 ... ok
-test ref_of_a_section_parameter_10_6 ... ok
-test prefetch ... ok
-test ref_of_a_section_parameter_is_refused_in_java_10_6 ... ok
-test raw_route_returning_and_block_wrap_t0353 ... ok
-test place_holders_without_using_usq123 ... ok
-test result_sets_through_odbc_yiw1742952217328_qez1742952484255_hrdbrhesql0l ... ok
-test orasfnmc_holds_the_bytes_of_the_name_of_the_file_8_23 ... ok
-test precompiler_options ... ok
-test raw_route_host_tables_of_blocks_t0358 ... ok
-test programs_of_one_source ... ok
-test routines_not_known_before_the_call_through_odbc_iaq1742951816041 ... ok
-test returning_of_a_call_of_sqllib_accepted_warns_uca040_hrlhlhpdf804_a_2 ... ok
-test raw_route_scanner_rows_and_refusals_t0350 ... ok
-test result_sets_of_open_esql ... ok
-test rowid_of_db2_ecm_rno1742952542912_eqd1742952542107 ... ok
-test open_of_an_open_cursor_sql_02117_table_6_4 ... ok
-test rows_processed_after_a_definition_statement_a_reading_the_manuals_do_not_tell ... ok
-test raw_bytes_compared_as_bytes_and_rowid_as_ascii_g_4_6 ... ok
-test rows_processed_after_open_and_a_block_of_pro_cobol ... ok
-test raw_longer_than_its_host_variable_is_cut_4_18_4_19_7_4 ... ok
-test request_boundaries_of_pro_cobol ... ok
-test returning_of_pro_cobol ... ok
-test rowtype_by_the_interpreter_with_answers ... ok
-test scrollable_cursors_through_odbc_wyi1742952484157 ... ok
-test other_options_of_open_esql ... ok
-test relative_key_in_doubt_as_a_host_variable_ufi037_hrlhlhpdfb03 ... ok
-test rows_processed_after_statements_without_rows_a_reading_the_manuals_do_not_tell ... ok
-test returning_into_descriptor_10_17_10_18 ... ok
-test select_from_final_table ... ok
-test select_into_and_cursors_through_odbc_hrdbrhsqlo0b ... ok
-test records_of_dates_of_open_esql_ick1742952543825_guj1742952543923_rkz1742952528124_iht1742952544101 ... ok
-test null_without_indicator ... ok
-test set_connection_through_odbc_yfj1742952516683 ... ok
-test runtime_classes_of_sql_are_reserved_in_java ... ok
-test session_functions_by_the_interpreter ... ok
-test rows_which_do_not_fit_the_host_variables_of_open_esql_iaf1742952518103_ahi1742952516498 ... ok
-test raw_shorter_than_a_fixed_raw_usq070 ... ok
-test set_host_variable_to_option_through_odbc_dvh1742952516867 ... ok
-test question_marks_of_dynamic_sql_which_are_no_placeholders ... ok
-test rows_of_scrollable_cursors ... ok
-test select_error_inline_14_27 ... ok
-test sql_types_through_odbc_vae1742952543366_nlr1742952543465_ick1742952543825_rkz1742952528124 ... ok
-test sqlcode_of_the_driver_through_odbc_fne1742952527671 ... ok
-test rows_of_an_answer_before_its_error_7_6_8_9 ... ok
-test several_programs ... ok
-test sql_types_of_open_esql_without_it_szi1742952543271_ick1742952543825 ... ok
-test prepare_without_colon_or_quotes_9_14_e_55 ... ok
-test scrolling ... ok
-test for_of_zero_or_less_bkdbdbhostu002_usq103 ... ok
-test names_of_no_connection_yfj1742952516683_hqm1742952528237_usq072 ... ok
-test second_open_answered_with_minus_19516_ssm1742952490517_pih1742952490398 ... ok
-test parameters_set_by_sql_come_back_hrlhlhpdf804 ... ok
-test sqlrowidget_in_the_default_context_of_pro_cobol ... ok
-test set_option_of_dates_and_times_zao1742952516965 ... ok
-test sqlerrmc_and_sqlglm_in_bytes_of_nls_lang ... ok
-test sqllib_diagnostics_of_pro_cobol ... ok
-test returning_of_a_call_of_sqllib_uca040_hrlhlhpdf804_a_2 ... ok
-test sqlwarn5_by_an_answer_8_9 ... ok
-test rowsets ... ok
-test start_with ... ok
-test sqlwarn5_is_reserved_in_openesql_iaf1742952518103 ... ok
-test passwords_of_statements_of_oracle_are_not_shown ... ok
-test ref_of_a_descriptor_keeps_an_address_10_6 ... ok
-test set_by_name_and_rows_of_insert_23 ... ok
-test statement_text_with_two_codes_guid_372a5104 ... ok
-test statement_prefixes_of_open_esql_omn1742951800388 ... ok
-test set_tracelevel_with_answers_dkf1742952517148 ... ok
-test scrolling_of_pro_cobol ... ok
-test statements_which_need_no_connection_through_odbc_zao1742952516965 ... ok
-test sqlerrd_reserved_for_future_use_usq057 ... ok
-test statement_bytes_with_a_host_name_not_in_nls_lang_8_16_8_22 ... ok
-test sqlda_of_describe_cursor_elf1742952514882_hrdbrhesql18 ... ok
-test tables_and_scalars_in_values_of_pro_cobol ... ok
-test sql_directive_of_micro_focus ... ok
-test sqlerrd5_through_the_sqlca_8_3_3_4_usq076 ... ok
-test texts_cut_through_odbc_iaf1742952518103 ... ok
-test sqlrowidget_of_pro_cobol ... ok
-test texts_for_the_interpreter_in_the_set_of_nls_lang_guid_372a5104 ... ok
-test texts_of_minus_19701_and_19702_through_odbc_usq059 ... ok
-test set_option_in_another_source_file_zao1742952516965_usq098 ... ok
-test cursor_after_commit_with_mode_ansi14_usq080 ... ok
-test statements_without_a_connection_through_odbc_hqm1742952528237 ... ok
-test static_text_with_the_codes_of_the_source_guid_372a5104 ... ok
-test the_sqlca_as_a_whole_after_an_own_error_of_open_esql_hqm1742952528237 ... ok
-test the_guide_of_groups_and_for ... ok
-test the_sqlca_as_a_whole_warns_of_fields_not_filled_8_3_4_5 ... ok
-test the_pattern_of_match_recognize_in_java ... ok
-test the_sqlca_of_gen_sqlca_as_a_whole_guid_f3afccf2 ... ok
-test passwords_of_connect_are_not_shown_bcj1764777205979 ... ok
-test numbers_beyond_the_picture_of_comp_usq097_4_5_4_31_9_2 ... ok
-test set_option_of_dates_refused_zao1742952516965_usq099_usq100 ... ok
-test the_formats_of_nls_lang_by_the_interpreter ... ok
-test tables ... ok
-test times_executed_again_by_whenever_hrlhlhpdfb01 ... ok
-test timestamp_of_db2_ecm_ymh1742952528027_goy1742952541121 ... ok
-test two_hyphens_inside_the_name_of_a_cursor_2_2_6 ... ok
-test prepared_before_its_connection_ended_jmt1742952515913_iij1742952484981_usq131 ... ok
-test two_hyphens_inside_the_name_of_a_host_variable_2_2_6 ... ok
-test two_hyphens_inside_a_name_without_a_colon_4_34 ... ok
-test for_of_zero_in_pro_cobol_usq138 ... ok
-test tracelevel_of_openesql_warns_as_run_does_dkf1742952517148 ... ok
-test testsqlstate_of_open_esql ... ok
-test rows_processed_by_call_and_create_as_select_8_9_usq119 ... ok
-test var_length_field_big_endian_usq053_guid_5ebbe48c ... ok
-test var_rowid_of_pro_cobol ... ok
-test var_group_of_another_shape_usq054 ... ok
-test var_rowid_of_pro_cobol_is_ascii_4_7 ... ok
-test varbinary_through_odbc_tvg1742952540748 ... ok
-test text_for_the_database_with_groups_4_17 ... ok
-test unsigned_numbers_of_8_bytes_sent_4_5_readme_8_0_5_w28 ... ok
-test variables_of_into_undefined_7_2_upl002 ... ok
-test statements_of_open_esql ... ok
-test varraw_rest_is_not_known_usq078_4_8 ... ok
-test warnings_of_select_into_through_odbc_fne1742952527671 ... ok
-test what_a_run_changed_through_odbc_usq055 ... ok
-test what_a_run_may_have_changed_through_odbc_usq055 ... ok
-test unqualified_host_names ... ok
-test var_length_fields_in_the_order_of_the_machine_guid_5ebbe48c ... ok
-test varbinary_host_variables_of_open_esql_tvg1742952540748 ... ok
-test sqlerrd5_parse_error_offset_8_3_3_4_usq076 ... ok
-test what_open_esql_still_refuses ... ok
-test what_is_only_of_open_esql_is_refused ... ok
-test sqlgls_gives_the_codes_of_the_source_8_16 ... ok
-test whenever_do_call_in_the_encoding_of_the_source ... ok
-test whenever_do_call_has_the_convention_of_defaultcalls_hrcdrhcdir2m_hhmxchmixl19 ... ok
-test varying_of_pro_cobol ... ok
-test whenever_do_call_with_a_subscript_8_13 ... ok
-test varraw_groups_get_bytes_table_4_9_4_1_2_22 ... ok
-test whenever_do_call_of_two_programs_hrlhlhpdfx02 ... ok
-test what_pro_cobol_refuses_by_the_source_5_9_5_10_3_5_3_11_3_14 ... ok
-test whenever_across_programs ... ok
-test whenever_with_a_name_not_defined ... ok
-test wrong_answers ... ok
-test whenever_do_call_with_fewer_arguments_hrlhlhpdf620s001 ... ok
-test whenever_in_the_second_program_of_a_source_8_14 ... ok
-test whenever_do_call_of_a_name_of_two_programs_uca082_hrcdrhcdir1r ... ok
-test whenever_stop_in_a_called_program_8_14 ... ok
-test whenever_do_call_settles_the_letters_of_a_name_hrcdrhcdir1r_hrlhlhclanu005 ... ok
-test tables_of_from_with_host_variables ... ok
-test whenever_of_pro_cobol ... ok
-test whenever ... ok
-test var_and_arraylen_of_pro_cobol ... ok
-test texts_in_and_out_of_a_host_variable_4_4_4_7_4_8_4_24_4_30 ... ok
-test two_hyphens_after_a_word_start_a_comment_2_2_6 ... ok
-test the_sign_of_a_number_cut_to_0_and_the_limits_of_comp_1_4_5 ... ok
-test warnings_of_pro_cobol ... ok
-test statements_after_release_3_11_3_12 ... ok
-test undefined_bytes_in_input_host_variables ... ok
-test the_sqlca_of_the_program_which_calls_8_9 ... ok
-test text_known_in_part ... ok
-test rows_processed_after_a_failure_are_undefined_8_9_usq118 ... ok
-test a_varchar_of_a_block_with_a_short_length_field_usq096_6_1 ... ok
-test statements_on_a_closed_cursor_usq077_5_11_e_10 ... ok
-test subquery_as_the_table ... ok
-test the_sqlca_as_a_whole_goes_on_until_a_look_8_9 ... ok
-test a_prepared_statement_after_commit_with_mode_ansi_usq127_9_10 ... ok
-test static_text_not_converted_to_nls_lang_guid_e8eed541_guid_302cbdbc_guid_50be1bb8 ... ok
-test unsigned_comp_is_a_2_or_4_byte_unsigned_integer_readme_8_0_5_w28_4_5 ... ok
-test statements_longer_than_a_constant_of_java_6_6 ... ok
-test the_statements_which_commit_by_themselves_2_1_3_11 ... ok
-test statements_after_the_last_connection_ended_iij1742952484981 ... ok
-test lobs_of_pro_cobol ... ok
-test statements_without_a_current_connection_iij1742952484981_usq130 ... ok
-test flags_of_sqlwarn_in_doubt_usq115_8_9_5_8 has been running for over 60 seconds
-test flags_of_sqlwarn_in_doubt_usq115_8_9_5_8 ... ok
+running 21 tests
+test checks::tests::nothing_is_left_out_of_a_pattern ... ok
+test when::tests::each_statement_has_an_answer ... ok
+test sections::tests::ways_are_followed_once ... ok
+test error_tests::refused_point_keeps_its_code_hrcdrhcdir2j ... ok
+test when::tests::a_plain_sender_of_gnucobol_is_known_at_the_turn_of_each_receiver ... ok
+test when::tests::an_implied_move_has_one_receiver ... ok
+test when::tests::parameters_which_could_be_one_item_hrlhlhpdfa02 ... ok
+test when::tests::a_receiver_is_known_at_its_turn_hrlhlhpdfa02 ... ok
+test when::tests::a_receiver_of_unstring_is_known_when_its_subscript_is_filled_hrlhlhpdfc0b ... ok
+test when::tests::a_held_subscript_is_known_when_it_is_filled_hrlhlhpdfa02 ... ok
+test when::tests::an_item_of_set_is_known_at_its_turn ... ok
+test when::tests::nothing_is_kept_without_a_dependency_hrlhlhpdfa02 ... ok
+test when::tests::what_is_found_again_is_an_internal_error_hrlhlhpdfa02 ... ok
+test when::tests::looks_keep_the_order_of_the_operands_hrlhlhpdfa02 ... ok
+test when::tests::what_a_pair_of_corresponding_sends_is_known_at_its_turn_or_when_filled ... ok
+test when::tests::what_initialize_finds_again_is_an_internal_error_hrlhlhpdf90b ... ok
+test when::tests::a_pair_of_corresponding_is_known_at_its_turn_or_when_filled ... ok
+test when::tests::initialize_has_an_answer_but_for_gnucobol_hrlhlhpdf90b ... ok
+test when::tests::initialize_holds_each_subscript_once_hrlhlhpdf90b ... ok
+test when::tests::a_receiver_of_arithmetic_is_known_at_its_turn ... ok
+test when::tests::initialize_keeps_nothing_which_is_not_needed_hrlhlhpdf90b ... ok
 
-test result: ok. 514 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 76.62s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
 
-    Finished `dev` profile [optimized] target(s) in 0.09s
-== initial: the project as gen.py writes it
-   15.333s: check 0, lint 0, format 1->0, run 0 (returned), tests [0, 0, 0], compiled 0/0, java [0, 0, 0], analyze 0, layout 0, jacoco 0, levels True/True/0, program [0, 0], json 0
-== change-program: the AI changes a program
-   15.149s: check 0, lint 0, format 0->, run 0 (returned), tests [0, 0, 0], compiled 0/0, java [0, 0, 0], analyze 0, layout 0, jacoco 0, levels True/True/0, program [0, 0], json 0
-== change-copybook: the AI changes a copybook
-   16.03s: check 0, lint 0, format 0->, run 0 (returned), tests [0, 0, 0], compiled 0/0, java [0, 0, 0], analyze 0, layout 0, jacoco 0, levels True/True/0, program [0, 0], json 0
-== delete-program: the AI deletes a program
-   16.896s: check 0, lint 0, format 0->, run 0 (returned), tests [0, 0, 0], compiled 0/0, java [0, 0, 0], analyze 0, layout 0, jacoco 0, levels True/True/0, program [0, 0], json 0
-== add-program: the AI adds a program
-   16.345s: check 0, lint 0, format 1->0, run 0 (returned), tests [0, 0, 0], compiled 0/0, java [0, 0, 0], analyze 0, layout 0, jacoco 0, levels True/True/0, program [0, 0], json 0
-== mistake-in-copybook: the AI breaks a copybook
-   8.599s: check 1, lint 1, format 0->, run 1 (not-run), tests [0, 0, 36], compiled 1/-, java [0, 0, 36], analyze 0, layout 0, jacoco 1, levels True/True/0, program [0, 0], json 0
-== fixed: the AI fixes it
-   15.092s: check 0, lint 0, format 0->, run 0 (returned), tests [0, 0, 0], compiled 0/0, java [0, 0, 0], analyze 0, layout 0, jacoco 0, levels True/True/0, program [0, 0], json 0
-report: /home/ubuntu/t/ai-loop-report/report.json and report.md
-/phases/0/steps java_coverage [{"suite": "TESTMATH", "exit": 0, "secs": 2.276, "summary": {"errored": 0, "failed": 0, "passed": 4, "run": 4}, "report_exit": 0, "report_secs": 0.205, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolUnit.java", "RT.java", "Testmath.java", "Util001.java", "Util002.java"], "cobol_files": [], "classes": {"Util002": {"line_missed": 8, "line_covered": 18, "branch_missed": 3, "branch_covered": 2}, "Testmath": {"line_missed": 60, "line_covered": 82, "branch_missed": 31, "branch_covered": 11}, "Util001": {"line_missed": 4, "line_covered": 17, "branch_missed": 1, "branch_covered": 2}}, "mapped": {"exit": 0, "secs": 0.17, "not_known": {"Testmath.java, as cobaltite java --classes writes it, is not beside Testmath.class.": 17, "No line of Java tells whether these edges were taken.": 4, "Util001.java, as cobaltite java --classes writes it, is not beside Util001.class.": 3, "Util002.java, as cobaltite java --classes writes it, is not beside Util002.class.": 7}, "programs": 3, "statements": 28, "executed": 28, "procedures": 0, "branches": 4, "positions": {"programs": 3, "statements": 28, "branches": 4, "decisions": 0, "procedures": 0, "positions_ok": 32, "positions_total": 32, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}, {"suite": "TESTFMT", "exit": 0, "secs": 2.0, "summary": {"errored": 0, "failed": 0, "passed": 3, "run": 3}, "report_exit": 0, "report_secs": 0.199, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolUnit.java", "RT.java", "Testfmt.java", "Util003.java", "Util004.java", "Util005.java"], "cobol_files": [], "classes": {"Util003": {"line_missed": 2, "line_covered": 12, "branch_missed": 0, "branch_covered": 0}, "Util005": {"line_missed": 11, "line_covered": 25, "branch_missed": 1, "branch_covered": 3}, "Util004": {"line_missed": 9, "line_covered": 12, "branch_missed": 5, "branch_covered": 1}, "Testfmt": {"line_missed": 52, "line_covered": 72, "branch_missed": 26, "branch_covered": 10}}, "mapped": {"exit": 0, "secs": 0.17, "not_known": {"Testfmt.java, as cobaltite java --classes writes it, is not beside Testfmt.class.": 13, "No line of Java tells whether these edges were taken.": 4, "Util003.java, as cobaltite java --classes writes it, is not beside Util003.class.": 1, "Util004.java, as cobaltite java --classes writes it, is not beside Util004.class.": 11, "Util005.java, as cobaltite java --classes writes it, is not beside Util005.class.": 3}, "programs": 4, "statements": 26, "executed": 26, "procedures": 0, "branches": 3, "positions": {"programs": 4, "statements": 26, "branches": 3, "decisions": 0, "procedures": 0, "positions_ok": 29, "positions_total": 29, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}, {"suite": "TESTORD", "exit": 0, "secs": 2.49, "summary": {"errored": 0, "failed": 0, "passed": 3, "run": 3}, "report_exit": 0, "report_secs": 0.259, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolByteFiles.java", "CobolFile.java", "CobolUnit.java", "CobolWholeFiles.java", "Ord002.java", "Ord003.java", "Ord007.java", "Ord009.java", "RT.java", "Testord.java"], "cobol_files": [], "classes": {"Testord": {"line_missed": 55, "line_covered": 95, "branch_missed": 27, "branch_covered": 11}, "Ord003": {"line_missed": 0, "line_covered": 20, "branch_missed": 2, "branch_covered": 4}, "Ord002": {"line_missed": 8, "line_covered": 35, "branch_missed": 8, "branch_covered": 9}, "Ord007": {"line_missed": 1, "line_covered": 45, "branch_missed": 2, "branch_covered": 4}, "Ord009": {"line_missed": 0, "line_covered": 17, "branch_missed": 1, "branch_covered": 5}}, "mapped": {"exit": 0, "secs": 0.226, "not_known": {"Testord.java, as cobaltite java --classes writes it, is not beside Testord.class.": 16, "No line of Java tells whether these edges were taken.": 13, "Ord002.java, as cobaltite java --classes writes it, is not beside Ord002.class.": 19, "Ord003.java, as cobaltite java --classes writes it, is not beside Ord003.class.": 1, "Ord007.java, as cobaltite java --classes writes it, is not beside Ord007.class.": 3, "Ord009.java, as cobaltite java --classes writes it, is not beside Ord009.class.": 1}, "programs": 5, "statements": 92, "executed": 92, "procedures": 1, "branches": 8, "positions": {"programs": 5, "statements": 92, "branches": 8, "decisions": 0, "procedures": 1, "positions_ok": 101, "positions_total": 101, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}]
-/phases/0/steps java_batch {"sources": 21, "translate_exit": 0, "translate_secs": 0.952, "run": {"exit": 0, "secs": 0.6, "output_sha256": "d60c2ec49027f31a", "same_output_as_run": true}, "jacoco": {"exit": 0, "secs": 0.504}, "map": {"exit": 0, "secs": 0.407, "not_known": {"They have no Java code.": 34, "No line of Java tells whether these edges were taken.": 17, "An exception left their paragraph.": 3}, "programs": 21, "statements": 242, "executed": 213, "procedures": 11, "branches": 56, "positions": {"programs": 21, "statements": 242, "branches": 56, "decisions": 0, "procedures": 11, "positions_ok": 309, "positions_total": 309, "copybook_positions": 5, "copybook_with_chain": 5, "issues": []}}, "compare": {"programs": 21, "matched": {"statements": 242, "procedures": 11, "branches": 56}, "count_differs": {"statements": 0, "procedures": 0, "branches": 0}, "missing_with_java_code": {"statements": 2, "procedures": 0, "branches": 15}, "examples_with_java_code": [{"program": "program:ORD001", "part": "branches", "id": "('statement:ORD001//MAIN-PARA#4', 'loop-exit')", "count": 1, "position": "src/batch/ORD001.cbl:38:20"}, {"program": "program:ORD002", "part": "branches", "id": "('statement:ORD002//#11', 'when:1')", "count": 1, "position": "src/batch/ORD002.cbl:32:15"}, {"program": "program:ORD002", "part": "branches", "id": "('statement:ORD002//#17', 'loop-exit')", "count": 6, "position": "src/batch/ORD002.cbl:43:20"}, {"program": "program:ORD003", "part": "branches", "id": "('statement:ORD003//#1', 'loop-exit')", "count": 5, "position": "src/batch/ORD003.cbl:16:20"}, {"program": "program:ORD005", "part": "statements", "id": "statement:ORD005//#10", "count": 0, "position": "src/batch/ORD005.cbl:31:18"}, {"program": "program:ORD005", "part": "statements", "id": "statement:ORD005//#11", "count": 0, "position": "src/batch/ORD005.cbl:32:18"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#9', 'true')", "count": 0, "position": "src/batch/ORD005.cbl:30:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#9', 'false')", "count": 10, "position": "src/batch/ORD005.cbl:30:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#4', 'loop-exit')", "count": 5, "position": "src/batch/ORD005.cbl:25:20"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//CHECK-ONE#2', 'false')", "count": 51, "position": "src/batch/ORD005.cbl:38:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//CHECK-ONE#1', 'loop-exit')", "count": 10, "position": "src/batch/ORD005.cbl:37:20"}, {"program": "program:ORD007", "part": "branches", "id": "('statement:ORD007//#4', 'loop-exit')", "count": 6, "position": "src/batch/ORD007.cbl:22:20"}], "missing_without_java_code": {"statements": 34, "procedures": 0, "branches": 3}, "missing_procedures": [], "decisions_in_mapped": 0, "issues": []}}
-/phases/1/steps java_coverage [{"suite": "TESTMATH", "exit": 0, "secs": 2.226, "summary": {"errored": 0, "failed": 0, "passed": 4, "run": 4}, "report_exit": 0, "report_secs": 0.203, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolUnit.java", "RT.java", "Testmath.java", "Util001.java", "Util002.java"], "cobol_files": [], "classes": {"Util002": {"line_missed": 8, "line_covered": 18, "branch_missed": 3, "branch_covered": 2}, "Testmath": {"line_missed": 60, "line_covered": 82, "branch_missed": 31, "branch_covered": 11}, "Util001": {"line_missed": 4, "line_covered": 17, "branch_missed": 1, "branch_covered": 2}}, "mapped": {"exit": 0, "secs": 0.171, "not_known": {"Testmath.java, as cobaltite java --classes writes it, is not beside Testmath.class.": 17, "No line of Java tells whether these edges were taken.": 4, "Util001.java, as cobaltite java --classes writes it, is not beside Util001.class.": 3, "Util002.java, as cobaltite java --classes writes it, is not beside Util002.class.": 7}, "programs": 3, "statements": 28, "executed": 28, "procedures": 0, "branches": 4, "positions": {"programs": 3, "statements": 28, "branches": 4, "decisions": 0, "procedures": 0, "positions_ok": 32, "positions_total": 32, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}, {"suite": "TESTFMT", "exit": 0, "secs": 2.088, "summary": {"errored": 0, "failed": 0, "passed": 3, "run": 3}, "report_exit": 0, "report_secs": 0.202, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolUnit.java", "RT.java", "Testfmt.java", "Util003.java", "Util004.java", "Util005.java"], "cobol_files": [], "classes": {"Util003": {"line_missed": 2, "line_covered": 12, "branch_missed": 0, "branch_covered": 0}, "Util005": {"line_missed": 11, "line_covered": 25, "branch_missed": 1, "branch_covered": 3}, "Util004": {"line_missed": 9, "line_covered": 12, "branch_missed": 5, "branch_covered": 1}, "Testfmt": {"line_missed": 52, "line_covered": 72, "branch_missed": 26, "branch_covered": 10}}, "mapped": {"exit": 0, "secs": 0.171, "not_known": {"Testfmt.java, as cobaltite java --classes writes it, is not beside Testfmt.class.": 13, "No line of Java tells whether these edges were taken.": 4, "Util003.java, as cobaltite java --classes writes it, is not beside Util003.class.": 1, "Util004.java, as cobaltite java --classes writes it, is not beside Util004.class.": 11, "Util005.java, as cobaltite java --classes writes it, is not beside Util005.class.": 3}, "programs": 4, "statements": 26, "executed": 26, "procedures": 0, "branches": 3, "positions": {"programs": 4, "statements": 26, "branches": 3, "decisions": 0, "procedures": 0, "positions_ok": 29, "positions_total": 29, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}, {"suite": "TESTORD", "exit": 0, "secs": 2.642, "summary": {"errored": 0, "failed": 0, "passed": 3, "run": 3}, "report_exit": 0, "report_secs": 0.247, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolByteFiles.java", "CobolFile.java", "CobolUnit.java", "CobolWholeFiles.java", "Ord002.java", "Ord003.java", "Ord007.java", "Ord009.java", "RT.java", "Testord.java"], "cobol_files": [], "classes": {"Testord": {"line_missed": 55, "line_covered": 95, "branch_missed": 27, "branch_covered": 11}, "Ord003": {"line_missed": 0, "line_covered": 20, "branch_missed": 2, "branch_covered": 4}, "Ord002": {"line_missed": 8, "line_covered": 35, "branch_missed": 8, "branch_covered": 9}, "Ord007": {"line_missed": 1, "line_covered": 45, "branch_missed": 2, "branch_covered": 4}, "Ord009": {"line_missed": 0, "line_covered": 17, "branch_missed": 1, "branch_covered": 5}}, "mapped": {"exit": 0, "secs": 0.225, "not_known": {"Testord.java, as cobaltite java --classes writes it, is not beside Testord.class.": 16, "No line of Java tells whether these edges were taken.": 13, "Ord002.java, as cobaltite java --classes writes it, is not beside Ord002.class.": 19, "Ord003.java, as cobaltite java --classes writes it, is not beside Ord003.class.": 1, "Ord007.java, as cobaltite java --classes writes it, is not beside Ord007.class.": 3, "Ord009.java, as cobaltite java --classes writes it, is not beside Ord009.class.": 1}, "programs": 5, "statements": 92, "executed": 92, "procedures": 1, "branches": 8, "positions": {"programs": 5, "statements": 92, "branches": 8, "decisions": 0, "procedures": 1, "positions_ok": 101, "positions_total": 101, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}]
-/phases/1/steps java_batch {"sources": 21, "translate_exit": 0, "translate_secs": 1.018, "run": {"exit": 0, "secs": 0.595, "output_sha256": "d60c2ec49027f31a", "same_output_as_run": true}, "jacoco": {"exit": 0, "secs": 0.538}, "map": {"exit": 0, "secs": 0.402, "not_known": {"They have no Java code.": 34, "No line of Java tells whether these edges were taken.": 17, "An exception left their paragraph.": 3}, "programs": 21, "statements": 242, "executed": 213, "procedures": 11, "branches": 56, "positions": {"programs": 21, "statements": 242, "branches": 56, "decisions": 0, "procedures": 11, "positions_ok": 309, "positions_total": 309, "copybook_positions": 5, "copybook_with_chain": 5, "issues": []}}, "compare": {"programs": 21, "matched": {"statements": 242, "procedures": 11, "branches": 56}, "count_differs": {"statements": 0, "procedures": 0, "branches": 0}, "missing_with_java_code": {"statements": 2, "procedures": 0, "branches": 15}, "examples_with_java_code": [{"program": "program:ORD001", "part": "branches", "id": "('statement:ORD001//MAIN-PARA#4', 'loop-exit')", "count": 1, "position": "src/batch/ORD001.cbl:38:20"}, {"program": "program:ORD002", "part": "branches", "id": "('statement:ORD002//#11', 'when:1')", "count": 1, "position": "src/batch/ORD002.cbl:32:15"}, {"program": "program:ORD002", "part": "branches", "id": "('statement:ORD002//#17', 'loop-exit')", "count": 6, "position": "src/batch/ORD002.cbl:43:20"}, {"program": "program:ORD003", "part": "branches", "id": "('statement:ORD003//#1', 'loop-exit')", "count": 5, "position": "src/batch/ORD003.cbl:16:20"}, {"program": "program:ORD005", "part": "statements", "id": "statement:ORD005//#10", "count": 0, "position": "src/batch/ORD005.cbl:31:18"}, {"program": "program:ORD005", "part": "statements", "id": "statement:ORD005//#11", "count": 0, "position": "src/batch/ORD005.cbl:32:18"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#9', 'true')", "count": 0, "position": "src/batch/ORD005.cbl:30:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#9', 'false')", "count": 10, "position": "src/batch/ORD005.cbl:30:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#4', 'loop-exit')", "count": 5, "position": "src/batch/ORD005.cbl:25:20"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//CHECK-ONE#2', 'false')", "count": 51, "position": "src/batch/ORD005.cbl:38:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//CHECK-ONE#1', 'loop-exit')", "count": 10, "position": "src/batch/ORD005.cbl:37:20"}, {"program": "program:ORD007", "part": "branches", "id": "('statement:ORD007//#4', 'loop-exit')", "count": 6, "position": "src/batch/ORD007.cbl:22:20"}], "missing_without_java_code": {"statements": 34, "procedures": 0, "branches": 3}, "missing_procedures": [], "decisions_in_mapped": 0, "issues": []}}
-/phases/2/steps java_coverage [{"suite": "TESTMATH", "exit": 0, "secs": 2.335, "summary": {"errored": 0, "failed": 0, "passed": 4, "run": 4}, "report_exit": 0, "report_secs": 0.206, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolUnit.java", "RT.java", "Testmath.java", "Util001.java", "Util002.java"], "cobol_files": [], "classes": {"Util002": {"line_missed": 8, "line_covered": 18, "branch_missed": 3, "branch_covered": 2}, "Testmath": {"line_missed": 60, "line_covered": 82, "branch_missed": 31, "branch_covered": 11}, "Util001": {"line_missed": 4, "line_covered": 17, "branch_missed": 1, "branch_covered": 2}}, "mapped": {"exit": 0, "secs": 0.17, "not_known": {"Testmath.java, as cobaltite java --classes writes it, is not beside Testmath.class.": 17, "No line of Java tells whether these edges were taken.": 4, "Util001.java, as cobaltite java --classes writes it, is not beside Util001.class.": 3, "Util002.java, as cobaltite java --classes writes it, is not beside Util002.class.": 7}, "programs": 3, "statements": 28, "executed": 28, "procedures": 0, "branches": 4, "positions": {"programs": 3, "statements": 28, "branches": 4, "decisions": 0, "procedures": 0, "positions_ok": 32, "positions_total": 32, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}, {"suite": "TESTFMT", "exit": 0, "secs": 2.082, "summary": {"errored": 0, "failed": 0, "passed": 3, "run": 3}, "report_exit": 0, "report_secs": 0.226, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolUnit.java", "RT.java", "Testfmt.java", "Util003.java", "Util004.java", "Util005.java"], "cobol_files": [], "classes": {"Util003": {"line_missed": 2, "line_covered": 12, "branch_missed": 0, "branch_covered": 0}, "Util005": {"line_missed": 11, "line_covered": 25, "branch_missed": 1, "branch_covered": 3}, "Util004": {"line_missed": 9, "line_covered": 12, "branch_missed": 5, "branch_covered": 1}, "Testfmt": {"line_missed": 52, "line_covered": 72, "branch_missed": 26, "branch_covered": 10}}, "mapped": {"exit": 0, "secs": 0.179, "not_known": {"Testfmt.java, as cobaltite java --classes writes it, is not beside Testfmt.class.": 13, "No line of Java tells whether these edges were taken.": 4, "Util003.java, as cobaltite java --classes writes it, is not beside Util003.class.": 1, "Util004.java, as cobaltite java --classes writes it, is not beside Util004.class.": 11, "Util005.java, as cobaltite java --classes writes it, is not beside Util005.class.": 3}, "programs": 4, "statements": 26, "executed": 26, "procedures": 0, "branches": 3, "positions": {"programs": 4, "statements": 26, "branches": 3, "decisions": 0, "procedures": 0, "positions_ok": 29, "positions_total": 29, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}, {"suite": "TESTORD", "exit": 0, "secs": 2.576, "summary": {"errored": 0, "failed": 0, "passed": 3, "run": 3}, "report_exit": 0, "report_secs": 0.253, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolByteFiles.java", "CobolFile.java", "CobolUnit.java", "CobolWholeFiles.java", "Ord002.java", "Ord003.java", "Ord007.java", "Ord009.java", "RT.java", "Testord.java"], "cobol_files": [], "classes": {"Testord": {"line_missed": 55, "line_covered": 95, "branch_missed": 27, "branch_covered": 11}, "Ord003": {"line_missed": 0, "line_covered": 20, "branch_missed": 2, "branch_covered": 4}, "Ord002": {"line_missed": 8, "line_covered": 35, "branch_missed": 8, "branch_covered": 9}, "Ord007": {"line_missed": 1, "line_covered": 45, "branch_missed": 2, "branch_covered": 4}, "Ord009": {"line_missed": 0, "line_covered": 17, "branch_missed": 1, "branch_covered": 5}}, "mapped": {"exit": 0, "secs": 0.246, "not_known": {"Testord.java, as cobaltite java --classes writes it, is not beside Testord.class.": 16, "No line of Java tells whether these edges were taken.": 13, "Ord002.java, as cobaltite java --classes writes it, is not beside Ord002.class.": 19, "Ord003.java, as cobaltite java --classes writes it, is not beside Ord003.class.": 1, "Ord007.java, as cobaltite java --classes writes it, is not beside Ord007.class.": 3, "Ord009.java, as cobaltite java --classes writes it, is not beside Ord009.class.": 1}, "programs": 5, "statements": 92, "executed": 92, "procedures": 1, "branches": 8, "positions": {"programs": 5, "statements": 92, "branches": 8, "decisions": 0, "procedures": 1, "positions_ok": 101, "positions_total": 101, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}]
-/phases/2/steps java_batch {"sources": 21, "translate_exit": 0, "translate_secs": 1.376, "run": {"exit": 0, "secs": 0.58, "output_sha256": "d60c2ec49027f31a", "same_output_as_run": true}, "jacoco": {"exit": 0, "secs": 0.511}, "map": {"exit": 0, "secs": 0.408, "not_known": {"They have no Java code.": 34, "No line of Java tells whether these edges were taken.": 17, "An exception left their paragraph.": 3}, "programs": 21, "statements": 242, "executed": 213, "procedures": 11, "branches": 56, "positions": {"programs": 21, "statements": 242, "branches": 56, "decisions": 0, "procedures": 11, "positions_ok": 309, "positions_total": 309, "copybook_positions": 5, "copybook_with_chain": 5, "issues": []}}, "compare": {"programs": 21, "matched": {"statements": 242, "procedures": 11, "branches": 56}, "count_differs": {"statements": 0, "procedures": 0, "branches": 0}, "missing_with_java_code": {"statements": 2, "procedures": 0, "branches": 15}, "examples_with_java_code": [{"program": "program:ORD001", "part": "branches", "id": "('statement:ORD001//MAIN-PARA#4', 'loop-exit')", "count": 1, "position": "src/batch/ORD001.cbl:38:20"}, {"program": "program:ORD002", "part": "branches", "id": "('statement:ORD002//#11', 'when:1')", "count": 1, "position": "src/batch/ORD002.cbl:32:15"}, {"program": "program:ORD002", "part": "branches", "id": "('statement:ORD002//#17', 'loop-exit')", "count": 6, "position": "src/batch/ORD002.cbl:43:20"}, {"program": "program:ORD003", "part": "branches", "id": "('statement:ORD003//#1', 'loop-exit')", "count": 5, "position": "src/batch/ORD003.cbl:16:20"}, {"program": "program:ORD005", "part": "statements", "id": "statement:ORD005//#10", "count": 0, "position": "src/batch/ORD005.cbl:31:18"}, {"program": "program:ORD005", "part": "statements", "id": "statement:ORD005//#11", "count": 0, "position": "src/batch/ORD005.cbl:32:18"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#9', 'true')", "count": 0, "position": "src/batch/ORD005.cbl:30:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#9', 'false')", "count": 10, "position": "src/batch/ORD005.cbl:30:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#4', 'loop-exit')", "count": 5, "position": "src/batch/ORD005.cbl:25:20"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//CHECK-ONE#2', 'false')", "count": 51, "position": "src/batch/ORD005.cbl:38:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//CHECK-ONE#1', 'loop-exit')", "count": 10, "position": "src/batch/ORD005.cbl:37:20"}, {"program": "program:ORD007", "part": "branches", "id": "('statement:ORD007//#4', 'loop-exit')", "count": 6, "position": "src/batch/ORD007.cbl:22:20"}], "missing_without_java_code": {"statements": 34, "procedures": 0, "branches": 3}, "missing_procedures": [], "decisions_in_mapped": 0, "issues": []}}
-/phases/3/steps java_coverage [{"suite": "TESTMATH", "exit": 0, "secs": 2.269, "summary": {"errored": 0, "failed": 0, "passed": 4, "run": 4}, "report_exit": 0, "report_secs": 0.206, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolUnit.java", "RT.java", "Testmath.java", "Util001.java", "Util002.java"], "cobol_files": [], "classes": {"Util002": {"line_missed": 8, "line_covered": 18, "branch_missed": 3, "branch_covered": 2}, "Testmath": {"line_missed": 60, "line_covered": 82, "branch_missed": 31, "branch_covered": 11}, "Util001": {"line_missed": 4, "line_covered": 17, "branch_missed": 1, "branch_covered": 2}}, "mapped": {"exit": 0, "secs": 0.171, "not_known": {"Testmath.java, as cobaltite java --classes writes it, is not beside Testmath.class.": 17, "No line of Java tells whether these edges were taken.": 4, "Util001.java, as cobaltite java --classes writes it, is not beside Util001.class.": 3, "Util002.java, as cobaltite java --classes writes it, is not beside Util002.class.": 7}, "programs": 3, "statements": 28, "executed": 28, "procedures": 0, "branches": 4, "positions": {"programs": 3, "statements": 28, "branches": 4, "decisions": 0, "procedures": 0, "positions_ok": 32, "positions_total": 32, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}, {"suite": "TESTFMT", "exit": 0, "secs": 2.333, "summary": {"errored": 0, "failed": 0, "passed": 3, "run": 3}, "report_exit": 0, "report_secs": 0.206, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolUnit.java", "RT.java", "Testfmt.java", "Util003.java", "Util004.java", "Util005.java"], "cobol_files": [], "classes": {"Util003": {"line_missed": 2, "line_covered": 12, "branch_missed": 0, "branch_covered": 0}, "Util005": {"line_missed": 11, "line_covered": 25, "branch_missed": 1, "branch_covered": 3}, "Util004": {"line_missed": 9, "line_covered": 12, "branch_missed": 5, "branch_covered": 1}, "Testfmt": {"line_missed": 52, "line_covered": 72, "branch_missed": 26, "branch_covered": 10}}, "mapped": {"exit": 0, "secs": 0.176, "not_known": {"Testfmt.java, as cobaltite java --classes writes it, is not beside Testfmt.class.": 13, "No line of Java tells whether these edges were taken.": 4, "Util003.java, as cobaltite java --classes writes it, is not beside Util003.class.": 1, "Util004.java, as cobaltite java --classes writes it, is not beside Util004.class.": 11, "Util005.java, as cobaltite java --classes writes it, is not beside Util005.class.": 3}, "programs": 4, "statements": 26, "executed": 26, "procedures": 0, "branches": 3, "positions": {"programs": 4, "statements": 26, "branches": 3, "decisions": 0, "procedures": 0, "positions_ok": 29, "positions_total": 29, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}, {"suite": "TESTORD", "exit": 0, "secs": 3.715, "summary": {"errored": 0, "failed": 0, "passed": 3, "run": 3}, "report_exit": 0, "report_secs": 0.421, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolByteFiles.java", "CobolFile.java", "CobolUnit.java", "CobolWholeFiles.java", "Ord002.java", "Ord003.java", "Ord007.java", "RT.java", "Testord.java"], "cobol_files": [], "classes": {"Testord": {"line_missed": 55, "line_covered": 95, "branch_missed": 27, "branch_covered": 11}, "Ord003": {"line_missed": 0, "line_covered": 15, "branch_missed": 2, "branch_covered": 4}, "Ord002": {"line_missed": 8, "line_covered": 35, "branch_missed": 8, "branch_covered": 9}, "Ord007": {"line_missed": 1, "line_covered": 45, "branch_missed": 2, "branch_covered": 4}}, "mapped": {"exit": 0, "secs": 0.265, "not_known": {"Testord.java, as cobaltite java --classes writes it, is not beside Testord.class.": 16, "No line of Java tells whether these edges were taken.": 11, "Ord002.java, as cobaltite java --classes writes it, is not beside Ord002.class.": 19, "Ord003.java, as cobaltite java --classes writes it, is not beside Ord003.class.": 1, "Ord007.java, as cobaltite java --classes writes it, is not beside Ord007.class.": 3}, "programs": 4, "statements": 86, "executed": 86, "procedures": 1, "branches": 6, "positions": {"programs": 4, "statements": 86, "branches": 6, "decisions": 0, "procedures": 1, "positions_ok": 93, "positions_total": 93, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}]
-/phases/3/steps java_batch {"sources": 20, "translate_exit": 0, "translate_secs": 0.953, "run": {"exit": 0, "secs": 0.592, "output_sha256": "d60c2ec49027f31a", "same_output_as_run": true}, "jacoco": {"exit": 0, "secs": 0.5}, "map": {"exit": 0, "secs": 0.397, "not_known": {"They have no Java code.": 33, "No line of Java tells whether these edges were taken.": 15, "An exception left their paragraph.": 3}, "programs": 20, "statements": 236, "executed": 207, "procedures": 11, "branches": 54, "positions": {"programs": 20, "statements": 236, "branches": 54, "decisions": 0, "procedures": 11, "positions_ok": 301, "positions_total": 301, "copybook_positions": 5, "copybook_with_chain": 5, "issues": []}}, "compare": {"programs": 20, "matched": {"statements": 236, "procedures": 11, "branches": 54}, "count_differs": {"statements": 0, "procedures": 0, "branches": 0}, "missing_with_java_code": {"statements": 2, "procedures": 0, "branches": 13}, "examples_with_java_code": [{"program": "program:ORD001", "part": "branches", "id": "('statement:ORD001//MAIN-PARA#4', 'loop-exit')", "count": 1, "position": "src/batch/ORD001.cbl:38:20"}, {"program": "program:ORD002", "part": "branches", "id": "('statement:ORD002//#11', 'when:1')", "count": 1, "position": "src/batch/ORD002.cbl:32:15"}, {"program": "program:ORD002", "part": "branches", "id": "('statement:ORD002//#17', 'loop-exit')", "count": 6, "position": "src/batch/ORD002.cbl:43:20"}, {"program": "program:ORD003", "part": "branches", "id": "('statement:ORD003//#1', 'loop-exit')", "count": 5, "position": "src/batch/ORD003.cbl:16:20"}, {"program": "program:ORD005", "part": "statements", "id": "statement:ORD005//#10", "count": 0, "position": "src/batch/ORD005.cbl:31:18"}, {"program": "program:ORD005", "part": "statements", "id": "statement:ORD005//#11", "count": 0, "position": "src/batch/ORD005.cbl:32:18"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#9', 'true')", "count": 0, "position": "src/batch/ORD005.cbl:30:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#9', 'false')", "count": 10, "position": "src/batch/ORD005.cbl:30:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#4', 'loop-exit')", "count": 5, "position": "src/batch/ORD005.cbl:25:20"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//CHECK-ONE#2', 'false')", "count": 51, "position": "src/batch/ORD005.cbl:38:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//CHECK-ONE#1', 'loop-exit')", "count": 10, "position": "src/batch/ORD005.cbl:37:20"}, {"program": "program:ORD007", "part": "branches", "id": "('statement:ORD007//#4', 'loop-exit')", "count": 6, "position": "src/batch/ORD007.cbl:22:20"}], "missing_without_java_code": {"statements": 33, "procedures": 0, "branches": 3}, "missing_procedures": [], "decisions_in_mapped": 0, "issues": []}}
-/phases/4/steps java_coverage [{"suite": "TESTMATH", "exit": 0, "secs": 2.337, "summary": {"errored": 0, "failed": 0, "passed": 4, "run": 4}, "report_exit": 0, "report_secs": 0.205, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolUnit.java", "RT.java", "Testmath.java", "Util001.java", "Util002.java"], "cobol_files": [], "classes": {"Util002": {"line_missed": 8, "line_covered": 18, "branch_missed": 3, "branch_covered": 2}, "Testmath": {"line_missed": 60, "line_covered": 82, "branch_missed": 31, "branch_covered": 11}, "Util001": {"line_missed": 4, "line_covered": 17, "branch_missed": 1, "branch_covered": 2}}, "mapped": {"exit": 0, "secs": 0.173, "not_known": {"Testmath.java, as cobaltite java --classes writes it, is not beside Testmath.class.": 17, "No line of Java tells whether these edges were taken.": 4, "Util001.java, as cobaltite java --classes writes it, is not beside Util001.class.": 3, "Util002.java, as cobaltite java --classes writes it, is not beside Util002.class.": 7}, "programs": 3, "statements": 28, "executed": 28, "procedures": 0, "branches": 4, "positions": {"programs": 3, "statements": 28, "branches": 4, "decisions": 0, "procedures": 0, "positions_ok": 32, "positions_total": 32, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}, {"suite": "TESTFMT", "exit": 0, "secs": 2.106, "summary": {"errored": 0, "failed": 0, "passed": 3, "run": 3}, "report_exit": 0, "report_secs": 0.353, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolUnit.java", "RT.java", "Testfmt.java", "Util003.java", "Util004.java", "Util005.java"], "cobol_files": [], "classes": {"Util003": {"line_missed": 2, "line_covered": 12, "branch_missed": 0, "branch_covered": 0}, "Util005": {"line_missed": 11, "line_covered": 25, "branch_missed": 1, "branch_covered": 3}, "Util004": {"line_missed": 9, "line_covered": 12, "branch_missed": 5, "branch_covered": 1}, "Testfmt": {"line_missed": 52, "line_covered": 72, "branch_missed": 26, "branch_covered": 10}}, "mapped": {"exit": 0, "secs": 0.241, "not_known": {"Testfmt.java, as cobaltite java --classes writes it, is not beside Testfmt.class.": 13, "No line of Java tells whether these edges were taken.": 4, "Util003.java, as cobaltite java --classes writes it, is not beside Util003.class.": 1, "Util004.java, as cobaltite java --classes writes it, is not beside Util004.class.": 11, "Util005.java, as cobaltite java --classes writes it, is not beside Util005.class.": 3}, "programs": 4, "statements": 26, "executed": 26, "procedures": 0, "branches": 3, "positions": {"programs": 4, "statements": 26, "branches": 3, "decisions": 0, "procedures": 0, "positions_ok": 29, "positions_total": 29, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}, {"suite": "TESTORD", "exit": 0, "secs": 2.828, "summary": {"errored": 0, "failed": 0, "passed": 3, "run": 3}, "report_exit": 0, "report_secs": 0.254, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolByteFiles.java", "CobolFile.java", "CobolUnit.java", "CobolWholeFiles.java", "Ord002.java", "Ord003.java", "Ord007.java", "RT.java", "Testord.java"], "cobol_files": [], "classes": {"Testord": {"line_missed": 55, "line_covered": 95, "branch_missed": 27, "branch_covered": 11}, "Ord003": {"line_missed": 0, "line_covered": 15, "branch_missed": 2, "branch_covered": 4}, "Ord002": {"line_missed": 8, "line_covered": 35, "branch_missed": 8, "branch_covered": 9}, "Ord007": {"line_missed": 1, "line_covered": 45, "branch_missed": 2, "branch_covered": 4}}, "mapped": {"exit": 0, "secs": 0.217, "not_known": {"Testord.java, as cobaltite java --classes writes it, is not beside Testord.class.": 16, "No line of Java tells whether these edges were taken.": 11, "Ord002.java, as cobaltite java --classes writes it, is not beside Ord002.class.": 19, "Ord003.java, as cobaltite java --classes writes it, is not beside Ord003.class.": 1, "Ord007.java, as cobaltite java --classes writes it, is not beside Ord007.class.": 3}, "programs": 4, "statements": 86, "executed": 86, "procedures": 1, "branches": 6, "positions": {"programs": 4, "statements": 86, "branches": 6, "decisions": 0, "procedures": 1, "positions_ok": 93, "positions_total": 93, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}]
-/phases/4/steps java_batch {"sources": 21, "translate_exit": 0, "translate_secs": 0.934, "run": {"exit": 0, "secs": 0.594, "output_sha256": "d60c2ec49027f31a", "same_output_as_run": true}, "jacoco": {"exit": 0, "secs": 0.511}, "map": {"exit": 0, "secs": 0.408, "not_known": {"They have no Java code.": 34, "No line of Java tells whether these edges were taken.": 16, "An exception left their paragraph.": 3}, "programs": 21, "statements": 240, "executed": 211, "procedures": 11, "branches": 55, "positions": {"programs": 21, "statements": 240, "branches": 55, "decisions": 0, "procedures": 11, "positions_ok": 306, "positions_total": 306, "copybook_positions": 5, "copybook_with_chain": 5, "issues": []}}, "compare": {"programs": 21, "matched": {"statements": 240, "procedures": 11, "branches": 55}, "count_differs": {"statements": 0, "procedures": 0, "branches": 0}, "missing_with_java_code": {"statements": 2, "procedures": 0, "branches": 14}, "examples_with_java_code": [{"program": "program:ORD001", "part": "branches", "id": "('statement:ORD001//MAIN-PARA#4', 'loop-exit')", "count": 1, "position": "src/batch/ORD001.cbl:38:20"}, {"program": "program:ORD002", "part": "branches", "id": "('statement:ORD002//#11', 'when:1')", "count": 1, "position": "src/batch/ORD002.cbl:32:15"}, {"program": "program:ORD002", "part": "branches", "id": "('statement:ORD002//#17', 'loop-exit')", "count": 6, "position": "src/batch/ORD002.cbl:43:20"}, {"program": "program:ORD003", "part": "branches", "id": "('statement:ORD003//#1', 'loop-exit')", "count": 5, "position": "src/batch/ORD003.cbl:16:20"}, {"program": "program:ORD005", "part": "statements", "id": "statement:ORD005//#10", "count": 0, "position": "src/batch/ORD005.cbl:31:18"}, {"program": "program:ORD005", "part": "statements", "id": "statement:ORD005//#11", "count": 0, "position": "src/batch/ORD005.cbl:32:18"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#9', 'true')", "count": 0, "position": "src/batch/ORD005.cbl:30:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#9', 'false')", "count": 10, "position": "src/batch/ORD005.cbl:30:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#4', 'loop-exit')", "count": 5, "position": "src/batch/ORD005.cbl:25:20"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//CHECK-ONE#2', 'false')", "count": 51, "position": "src/batch/ORD005.cbl:38:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//CHECK-ONE#1', 'loop-exit')", "count": 10, "position": "src/batch/ORD005.cbl:37:20"}, {"program": "program:ORD007", "part": "branches", "id": "('statement:ORD007//#4', 'loop-exit')", "count": 6, "position": "src/batch/ORD007.cbl:22:20"}], "missing_without_java_code": {"statements": 34, "procedures": 0, "branches": 3}, "missing_procedures": [], "decisions_in_mapped": 0, "issues": []}}
-/phases/5/steps java_coverage [{"suite": "TESTMATH", "exit": 0, "secs": 2.257, "summary": {"errored": 0, "failed": 0, "passed": 4, "run": 4}, "report_exit": 0, "report_secs": 0.201, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolUnit.java", "RT.java", "Testmath.java", "Util001.java", "Util002.java"], "cobol_files": [], "classes": {"Util002": {"line_missed": 8, "line_covered": 18, "branch_missed": 3, "branch_covered": 2}, "Testmath": {"line_missed": 60, "line_covered": 82, "branch_missed": 31, "branch_covered": 11}, "Util001": {"line_missed": 4, "line_covered": 17, "branch_missed": 1, "branch_covered": 2}}, "mapped": {"exit": 0, "secs": 0.168, "not_known": {"Testmath.java, as cobaltite java --classes writes it, is not beside Testmath.class.": 17, "No line of Java tells whether these edges were taken.": 4, "Util001.java, as cobaltite java --classes writes it, is not beside Util001.class.": 3, "Util002.java, as cobaltite java --classes writes it, is not beside Util002.class.": 7}, "programs": 3, "statements": 28, "executed": 28, "procedures": 0, "branches": 4, "positions": {"programs": 3, "statements": 28, "branches": 4, "decisions": 0, "procedures": 0, "positions_ok": 32, "positions_total": 32, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}, {"suite": "TESTFMT", "exit": 0, "secs": 1.981, "summary": {"errored": 0, "failed": 0, "passed": 3, "run": 3}, "report_exit": 0, "report_secs": 0.202, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolUnit.java", "RT.java", "Testfmt.java", "Util003.java", "Util004.java", "Util005.java"], "cobol_files": [], "classes": {"Util003": {"line_missed": 2, "line_covered": 12, "branch_missed": 0, "branch_covered": 0}, "Util005": {"line_missed": 11, "line_covered": 25, "branch_missed": 1, "branch_covered": 3}, "Util004": {"line_missed": 9, "line_covered": 12, "branch_missed": 5, "branch_covered": 1}, "Testfmt": {"line_missed": 52, "line_covered": 72, "branch_missed": 26, "branch_covered": 10}}, "mapped": {"exit": 0, "secs": 0.172, "not_known": {"Testfmt.java, as cobaltite java --classes writes it, is not beside Testfmt.class.": 13, "No line of Java tells whether these edges were taken.": 4, "Util003.java, as cobaltite java --classes writes it, is not beside Util003.class.": 1, "Util004.java, as cobaltite java --classes writes it, is not beside Util004.class.": 11, "Util005.java, as cobaltite java --classes writes it, is not beside Util005.class.": 3}, "programs": 4, "statements": 26, "executed": 26, "procedures": 0, "branches": 3, "positions": {"programs": 4, "statements": 26, "branches": 3, "decisions": 0, "procedures": 0, "positions_ok": 29, "positions_total": 29, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}, {"suite": "TESTORD", "exit": 36, "secs": 0.128, "summary": {"errored": 0, "failed": 0, "passed": 0, "run": 0}}]
-/phases/5/steps java_batch {"sources": 21, "translate_exit": 1, "translate_secs": 0.275, "stderr": ["copy/ORDLINE.cpy:7:12: not understood: 10 LINE-PRICE PIC S9(5)V99 COMP-3", "copy/ORDLINE.cpy:2:8: the length of LINE-QTY is not known: part of this entry was not understood", "src/batch/ORD008.cbl:18:19: not supported: LINE-AMOUNT, as it does not have storage of its own, nor is it a parameter"]}
-/phases/6/steps java_coverage [{"suite": "TESTMATH", "exit": 0, "secs": 2.28, "summary": {"errored": 0, "failed": 0, "passed": 4, "run": 4}, "report_exit": 0, "report_secs": 0.238, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolUnit.java", "RT.java", "Testmath.java", "Util001.java", "Util002.java"], "cobol_files": [], "classes": {"Util002": {"line_missed": 8, "line_covered": 18, "branch_missed": 3, "branch_covered": 2}, "Testmath": {"line_missed": 60, "line_covered": 82, "branch_missed": 31, "branch_covered": 11}, "Util001": {"line_missed": 4, "line_covered": 17, "branch_missed": 1, "branch_covered": 2}}, "mapped": {"exit": 0, "secs": 0.172, "not_known": {"Testmath.java, as cobaltite java --classes writes it, is not beside Testmath.class.": 17, "No line of Java tells whether these edges were taken.": 4, "Util001.java, as cobaltite java --classes writes it, is not beside Util001.class.": 3, "Util002.java, as cobaltite java --classes writes it, is not beside Util002.class.": 7}, "programs": 3, "statements": 28, "executed": 28, "procedures": 0, "branches": 4, "positions": {"programs": 3, "statements": 28, "branches": 4, "decisions": 0, "procedures": 0, "positions_ok": 32, "positions_total": 32, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}, {"suite": "TESTFMT", "exit": 0, "secs": 2.068, "summary": {"errored": 0, "failed": 0, "passed": 3, "run": 3}, "report_exit": 0, "report_secs": 0.195, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolUnit.java", "RT.java", "Testfmt.java", "Util003.java", "Util004.java", "Util005.java"], "cobol_files": [], "classes": {"Util003": {"line_missed": 2, "line_covered": 12, "branch_missed": 0, "branch_covered": 0}, "Util005": {"line_missed": 11, "line_covered": 25, "branch_missed": 1, "branch_covered": 3}, "Util004": {"line_missed": 9, "line_covered": 12, "branch_missed": 5, "branch_covered": 1}, "Testfmt": {"line_missed": 52, "line_covered": 72, "branch_missed": 26, "branch_covered": 10}}, "mapped": {"exit": 0, "secs": 0.172, "not_known": {"Testfmt.java, as cobaltite java --classes writes it, is not beside Testfmt.class.": 13, "No line of Java tells whether these edges were taken.": 4, "Util003.java, as cobaltite java --classes writes it, is not beside Util003.class.": 1, "Util004.java, as cobaltite java --classes writes it, is not beside Util004.class.": 11, "Util005.java, as cobaltite java --classes writes it, is not beside Util005.class.": 3}, "programs": 4, "statements": 26, "executed": 26, "procedures": 0, "branches": 3, "positions": {"programs": 4, "statements": 26, "branches": 3, "decisions": 0, "procedures": 0, "positions_ok": 29, "positions_total": 29, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}, {"suite": "TESTORD", "exit": 0, "secs": 2.525, "summary": {"errored": 0, "failed": 0, "passed": 3, "run": 3}, "report_exit": 0, "report_secs": 0.25, "source_files": ["CobaltiteUnitTest.java", "Cobol.java", "CobolByteFiles.java", "CobolFile.java", "CobolUnit.java", "CobolWholeFiles.java", "Ord002.java", "Ord003.java", "Ord007.java", "RT.java", "Testord.java"], "cobol_files": [], "classes": {"Testord": {"line_missed": 55, "line_covered": 95, "branch_missed": 27, "branch_covered": 11}, "Ord003": {"line_missed": 0, "line_covered": 15, "branch_missed": 2, "branch_covered": 4}, "Ord002": {"line_missed": 8, "line_covered": 35, "branch_missed": 8, "branch_covered": 9}, "Ord007": {"line_missed": 1, "line_covered": 45, "branch_missed": 2, "branch_covered": 4}}, "mapped": {"exit": 0, "secs": 0.216, "not_known": {"Testord.java, as cobaltite java --classes writes it, is not beside Testord.class.": 16, "No line of Java tells whether these edges were taken.": 11, "Ord002.java, as cobaltite java --classes writes it, is not beside Ord002.class.": 19, "Ord003.java, as cobaltite java --classes writes it, is not beside Ord003.class.": 1, "Ord007.java, as cobaltite java --classes writes it, is not beside Ord007.class.": 3}, "programs": 4, "statements": 86, "executed": 86, "procedures": 1, "branches": 6, "positions": {"programs": 4, "statements": 86, "branches": 6, "decisions": 0, "procedures": 1, "positions_ok": 93, "positions_total": 93, "copybook_positions": 0, "copybook_with_chain": 0, "issues": []}}}]
-/phases/6/steps java_batch {"sources": 21, "translate_exit": 0, "translate_secs": 1.079, "run": {"exit": 0, "secs": 0.583, "output_sha256": "d60c2ec49027f31a", "same_output_as_run": true}, "jacoco": {"exit": 0, "secs": 0.492}, "map": {"exit": 0, "secs": 0.397, "not_known": {"They have no Java code.": 34, "No line of Java tells whether these edges were taken.": 16, "An exception left their paragraph.": 3}, "programs": 21, "statements": 240, "executed": 211, "procedures": 11, "branches": 55, "positions": {"programs": 21, "statements": 240, "branches": 55, "decisions": 0, "procedures": 11, "positions_ok": 306, "positions_total": 306, "copybook_positions": 5, "copybook_with_chain": 5, "issues": []}}, "compare": {"programs": 21, "matched": {"statements": 240, "procedures": 11, "branches": 55}, "count_differs": {"statements": 0, "procedures": 0, "branches": 0}, "missing_with_java_code": {"statements": 2, "procedures": 0, "branches": 14}, "examples_with_java_code": [{"program": "program:ORD001", "part": "branches", "id": "('statement:ORD001//MAIN-PARA#4', 'loop-exit')", "count": 1, "position": "src/batch/ORD001.cbl:38:20"}, {"program": "program:ORD002", "part": "branches", "id": "('statement:ORD002//#11', 'when:1')", "count": 1, "position": "src/batch/ORD002.cbl:32:15"}, {"program": "program:ORD002", "part": "branches", "id": "('statement:ORD002//#17', 'loop-exit')", "count": 6, "position": "src/batch/ORD002.cbl:43:20"}, {"program": "program:ORD003", "part": "branches", "id": "('statement:ORD003//#1', 'loop-exit')", "count": 5, "position": "src/batch/ORD003.cbl:16:20"}, {"program": "program:ORD005", "part": "statements", "id": "statement:ORD005//#10", "count": 0, "position": "src/batch/ORD005.cbl:31:18"}, {"program": "program:ORD005", "part": "statements", "id": "statement:ORD005//#11", "count": 0, "position": "src/batch/ORD005.cbl:32:18"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#9', 'true')", "count": 0, "position": "src/batch/ORD005.cbl:30:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#9', 'false')", "count": 10, "position": "src/batch/ORD005.cbl:30:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//#4', 'loop-exit')", "count": 5, "position": "src/batch/ORD005.cbl:25:20"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//CHECK-ONE#2', 'false')", "count": 51, "position": "src/batch/ORD005.cbl:38:15"}, {"program": "program:ORD005", "part": "branches", "id": "('statement:ORD005//CHECK-ONE#1', 'loop-exit')", "count": 10, "position": "src/batch/ORD005.cbl:37:20"}, {"program": "program:ORD007", "part": "branches", "id": "('statement:ORD007//#4', 'loop-exit')", "count": 6, "position": "src/batch/ORD007.cbl:22:20"}], "missing_without_java_code": {"statements": 34, "procedures": 0, "branches": 3}, "missing_procedures": [], "decisions_in_mapped": 0, "issues": []}}
-pool-run: sccache: Compile requests 13 Cache hits 0 Cache misses 1 Non-cacheable calls 12 
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 5.18s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.12s
+coverage of Java: 282 of 750 programs; told 0: 308, told 1: 1827; not known:
+  90 An exception left their paragraph.
+  24 No line of Java tells whether control came to the start of these sections and paragraphs.
+  80 No line of Java tells whether these edges were taken.
+  67 Their class is not in <classes>, or they have no Java code.
+  387 They have no Java code.
+not compared:
+  96 EXEC SQL, CICS or DL/I, which needs a description of the input
+  1 a dialect without rules
+  230 a program which Java does not take
+  36 a program which run does not take
+  2 a program which run refuses before it starts
+  13 a program whose run and Java end with different messages
+  90 a version whose storage rules are not known
+test coverage_of_java_is_that_of_run ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 30.08s
+
+pool-run: sccache: Compile requests 9 Cache hits 0 Cache misses 1 Non-cacheable calls 8 
 EXIT:0

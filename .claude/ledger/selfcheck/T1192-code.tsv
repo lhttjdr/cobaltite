@@ -148,3 +148,6 @@ control	CONNECT up to the next one: dropped alone, red: passwords_in_comments	se
 control	CONNECT in quotes: dropped alone, red: passwords_in_comments	selfcheck/T1192-logs/controls-return4.log
 control	the lint, COPY and comment places: without the call the password is shown (seen before the change: run4 for the comments, main for COPY INTO)	selfcheck/T1192-logs/first-run4.log ; apps/cobaltite-cli/tests/json.rs
 claim	json project test has sql in [source] and sources = ["."], since [project] takes only name, sources and exclude, and sources are folders	tools/dev/precheck.py:471-498 ; crates/cobaltite-project/src/config.rs:135-149 ; apps/cobaltite-cli/tests/json.rs:876
+reader	a cut of source text by byte index: searched comments.rs and password.rs/rows.rs; only comments.rs:58 was not on a character boundary	selfcheck/T1192-logs/precheck.log ; crates/cobaltite-java/src/comments.rs:58
+claim	a comment within a statement of EXEC SQL reads the statement by characters in UTF-8 and Shift_JIS; U+3000 in a literal, before a statement, and in *, D and *> comments	selfcheck/T1192-logs/tests.log ; crates/cobaltite-java/tests/sql.rs:517
+control	the old cut rfind(char::is_whitespace)+1 panicked on U+3000 before a word or in a literal; the new test fails with it	crates/cobaltite-java/tests/sql.rs:517 ; selfcheck/T1192-logs/tests.log

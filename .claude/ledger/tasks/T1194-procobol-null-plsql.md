@@ -11,9 +11,9 @@ claims: []
 branch: t1194-sql
 batch: 304
 progress: 100
-actual_min: 238
-commits: [46136c306]
-updated: 2026-12-31 01:55
+actual_min: 339
+commits: [46136c306, 8132114d8, c77d9bfe9]
+updated: 2026-12-31 03:42
 ---
 
 ## Brief
@@ -28,7 +28,7 @@ studies/found-2026-12-30.md section 2, No. 8. Prove it first with Oracle Databas
 - 2026-12-30 19:16 → 2026-12-30 20:37 procobol-engineer (81 min; code; T1194 and T1260 in this time)
 - 2026-12-30 22:47 → 2026-12-31 00:13 procobol-engineer (86 min; resumed after the pause; T1194 and T1260 in this time)
 - 2026-12-31 01:32 → 2026-12-31 01:55 procobol-engineer (23 min; after the session restart: precheck re-run, gate submissions)
-- 2026-12-31 01:55 → (open) procobol-engineer (T1260 round 2 fixes, commit 8132114d8; T1194 unit loop)
+- 2026-12-31 01:55 → 2026-12-31 03:42 procobol-engineer (101 min; T1260 round 2 fixes, commits 8132114d8 and c77d9bfe9; T1194 unit loop)
 
 ## Log
 
@@ -48,6 +48,7 @@ studies/found-2026-12-30.md section 2, No. 8. Prove it first with Oracle Databas
 - 2026-12-31 00:12 procobol-engineer: commit 46136c306 in t1194-sql (both tasks). Oracle green: 9 oracle.rs tests (prepared CALL including PCN-072 to PCN-074 after the line-length/rounding test fixes, not-told, java prepare, answers, Java db, T0526, T0662, usq051, statements, samples) and the plsql suite 144 passed (both databases). Logs in selfcheck/T1194-logs (tests, unit, suites; raw oracle logs). precheck 24a158179: commit/text/check/clippy/rules ok; results red only on trial-base changes (331 programs); tests step red only on trial-base reds (T1192 dynamic_statements, T1212 GI x2 and with_for_one_item); own rows green. Submitted T1194 code at the gate.
 - 2026-12-31 01:42 procobol-engineer: full precheck re-run on the new machine after the session restart; log /tmp/T1260/precheck2.log and selfcheck/T1194-logs/precheck-base-reds.log: `precheck of 46136c306 against 24a158179: FAILED: results tests (1106 s); commit ok, text ok, check ok, clippy ok, rules ok, results FAILED, tests FAILED`. results: 331 programs differ only on the trial base; tests: interp sql 502 passed, 4 failed (T1212 GI x2 and with_for_one_item, T1192 dynamic_statements), java lib names from the trial T1221/T1125 code, java sql 544 passed, 5 failed (the same four + T1192 comments password). Own tests green; precheck-base-reds.log has the full block.
 - 2026-12-31 02:26 procobol-engineer: commit 8132114d8 with the T1260 round 2 fixes (shared branch; also the interpreter q-quote/non-ASCII call_block fix in interpreted.rs, tested by call_block_skips_q_quotes_and_non_ascii). T1194 unit loop: running the task's steps 1 to 13 on the commit in the pool, logs to selfcheck/T1194-logs; then submit T1194 unit.
+- 2026-12-31 03:42 procobol-engineer: T1194 unit loop on 8132114d8 done: steps 1 (plsql 14, description 112), 2 (interp sql 502 passed, 4 base reds), 3 (java sql 544 passed, 5 base reds), 4 compile, 5 format, 6 guide_sqlerrd 8 and procobol_statements 4 green (flow_trace base red), 7 rules 411 passed; Oracle 8-12 all green (a_prepared_call_with_database 1, not-told 1, java prepare 1, answers 1, Java db 1, T0526 1, T0662 1, usq051 6, statements 1, samples 1); plsql 145 passed; precheck 8132114d8 vs 46136c306 red only results (331 trial base) and interp tests (4 base reds) + text (zh/ja without en), fixed by c77d9bfe9; precheck c77d9bfe9 vs 8132114d8 ok (83 s). Logs in selfcheck/T1194-logs (tests/unit/suites/precheck.log, unit-full-raw.log, precheck-base-reds.log). Submitting T1194 unit.
 
 ## Result
 

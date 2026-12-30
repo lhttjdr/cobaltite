@@ -29,7 +29,7 @@ controls)
   # One build of a copy with every condition behind MUT; each line has to be red, by the test which T125?-code.tsv names.
   X=$HOME/.cobaltite/scratch-moved/T1257/koopa-rs-t1257-controls
   [ -d "$X" ] || git -C "$W" worktree add --detach "$X" t1257-code || exit
-  git -C "$X" checkout -q --detach t1257-code && git -C "$X" checkout -q -- . && git -C "$X" apply "$L/T1257-logs/controls.patch" || exit
+  git -C "$X" checkout -q -- . && git -C "$X" checkout -q --detach t1257-code && git -C "$X" checkout -q -- . && git -C "$X" apply "$L/T1257-logs/controls.patch" || exit
   J='cargo test --locked --no-fail-fast -p cobaltite-java --test starting_values --'
   run "$X" "
     for n in 1 3 4; do echo == MUT=\$n; MUT=\$n $C call_cases -- --exact shared_storage_cases; done

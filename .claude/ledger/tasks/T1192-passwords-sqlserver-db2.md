@@ -2,18 +2,18 @@
 id: T1192
 title: "Passwords in statements of SQL Server and Db2 are hidden"
 short: "SQL Server/Db2 语句里的密码会显示出来"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1.5
 depends: []
 claims: [crates/cobaltite-core/src/password.rs, crates/cobaltite-core/src/password/, crates/cobaltite-java/src/CobolSql.java (passwords), crates/cobaltite-java/src/comments.rs, crates/cobaltite-lint/src/rules/sql.rs, crates/cobaltite-parser/src/preprocessing/copy_include.rs]
-commits: [e01cda0fa, b3038e6fc, 6761fa2ee, 8b1731184]
-actual_min: 368
+commits: [e01cda0fa, b3038e6fc, 6761fa2ee, 8b1731184, add72569c]
+actual_min: 394
 progress: 100
 batch: 302
 branch: t1192-passwords
-updated: 2026-12-31 02:58
+updated: 2026-12-31 03:24
 ---
 
 ## Brief
@@ -31,7 +31,7 @@ studies/found-2026-12-30.md section 2, No. 6, with G6 (section 4): find every ou
 - 2026-12-30 17:54 → 2026-12-30 18:22 author of T1192, round 5 and code review 2
 - 2026-12-30 19:55 → 2026-12-30 21:05 author of T1192, comments within a statement (35 minutes of it waiting for the queue here)
 - 2026-12-30 22:43 → 2026-12-30 23:08 author of T1192, resume after the pause (25 min)
-- 2026-12-31 02:58 → (open) author of T1192, U+3000 in Java comments (302 run 2)
+- 2026-12-31 02:58 → 2026-12-31 03:24 author of T1192, U+3000 in Java comments (26 min)
 
 ## Log
 
@@ -51,7 +51,7 @@ studies/found-2026-12-30.md section 2, No. 6, with G6 (section 4): find every ou
   - Corrected since 6a0af79c1: comments within a statement (the word before EXEC SQL hid the CONNECT), reading of comments made faster (it was linear, but slow), the 1 MB tests compare processor time of two lengths, expectations. `'***' || :Q` of dynamic_statements is only shown in the refusal, not executed.
   - Next: read both logs, correct reds, name the green commit to the PM for 302; then selfcheck (rust-against-java.log and T1192-code.tsv for the new commit), gate.py submit, remove worktree koopa-rs-t1192-join.
 
-- 2026-12-31 02:58 Full run of 302 run 2: panics at comments.rs:59 on U+3000 (data_cases, directive_cases, three_ways). Fixed the cut in Statement::takes by characters; test double_byte_spaces_in_comments_of_a_statement_are_read_as_characters (UTF-8 and Shift_JIS, literal, before statement, *, D, *> comments) passed. Committed add72569c; join d1e78abfe. Affected tests and precheck running in the pool.
+- 2026-12-31 02:58 Full run of 302 run 2: panics at comments.rs:59 on U+3000 (data_cases, directive_cases, three_ways). Fixed the cut in Statement::takes by characters; test double_byte_spaces_in_comments_of_a_statement_are_read_as_characters (UTF-8 and Shift_JIS, literal, before statement, *, D, *> comments) passed. Committed add72569c; join d1e78abfe. - 2026-12-31 03:24 add72569c green: precheck against 8b1731184 ok (257 s): check, clippy, rules, tests (rules 45 passed; cobaltite-java lib+sql 528 passed). Join d1e78abfe. Affected tests on the join: parser issues github_30_full_width_characters 1 passed; dialects a_comma_ends_a_picture_hrlhlhclanu904 1 passed; data_cases a_double_byte_space_behind_a_picture_hrlhlhclanu904 1 passed; directive_cases 8 of 926 cases (mdv-198a/b/c/e, 278a, 279a/b, 280d) 4 tests passed; three_ways selected 4 tests 311 programs, 0 differ, 1 passed. Logs: selfcheck/T1192-logs/tests.log, precheck.log. Coordinator merged add72569c into trial 302 tree 2177dccf2.
 
 ## Pool command
 
@@ -65,7 +65,7 @@ Output to selfcheck/T1192-logs/precheck.log. Green: `python3 -I gate.py submit T
 
 ## Result
 
-Green commit 8b1731184 (t1192-passwords), join ca3947d36 (t1192-join).
+Green commit add72569c (t1192-passwords), join d1e78abfe (t1192-join; also in 302 trial 2177dccf2).
 
 Passwords of 59 kinds of cases (PWD-001 to 059) of SQL Server and Db2 are `***` wherever the text of a statement is shown; the database gets the statement as it is. One list, `password/rows.txt`, for Rust and Java. Page: design/openesql-passwords.md; self-check: selfcheck/T1192-code.tsv.
 

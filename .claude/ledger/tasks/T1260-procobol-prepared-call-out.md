@@ -11,9 +11,9 @@ claims: []
 branch: t1194-sql
 batch: 304
 progress: 100
-actual_min: 190
-commits: [46136c306, 8132114d8]
-updated: 2026-12-31 02:35
+actual_min: 291
+commits: [46136c306, 8132114d8, c77d9bfe9]
+updated: 2026-12-31 03:42
 ---
 
 ## Brief
@@ -28,7 +28,7 @@ Found by the study of T1194: tried with the interpreter; database and Java by re
 - 2026-12-30 19:16 → 2026-12-30 20:37 procobol-engineer (81 min; code; T1194 and T1260 in this time)
 - 2026-12-30 22:47 → 2026-12-31 00:13 procobol-engineer (86 min; resumed after the pause; T1194 and T1260 in this time)
 - 2026-12-31 01:32 → 2026-12-31 01:55 procobol-engineer (23 min; after the session restart: precheck re-run, gate submissions)
-- 2026-12-31 01:55 → (open) procobol-engineer (T1260 round 2 fixes, commit 8132114d8; T1194 unit loop)
+- 2026-12-31 01:55 → 2026-12-31 03:42 procobol-engineer (101 min; T1260 round 2 fixes, commits 8132114d8 and c77d9bfe9; T1194 unit loop)
 
 ## Log
 - 2026-12-30 18:50 feasibility-checker: Study written and handed to its check (studies/T1260.md): without connect the CALL is not executed at all. Design PCN-001 to 026 is written (9c0e8bb87), but gate.py takes it only after another agent passes the study. Est. 3 h. Code before T1194, same functions.
@@ -98,6 +98,7 @@ What to look at first when red:
 - 2026-12-31 00:12 procobol-engineer: commit 46136c306 in t1194-sql (both tasks). Test fixes after the first Oracle run: pcn-072-charf-case line had text past column 72 (split); pcn-037 expected 1.55 for the DISPLAY item where a DISPLAY without SIGN LEADING SEPARATE rounds 1.555 to 1.56 (the COMP-3 item cuts to 1.55), row corrected. Oracle green: a_prepared_call_with_the_database_6_16_9_22 (with PCN-072 to PCN-074), parameters_of_a_call_which_the_database_does_not_tell_9_23, prepare_in_java_needs_dbms_sql_9_14, with_the_database_and_with_the_answers, in_java_with_the_database, a_raw_in_a_block_or_call_t0526, an_empty_text_which_a_block_only_reads_t0662, usq051, statements_of_pro_cobol, samples_of_the_guide, and the plsql suite 144 passed. Logs in selfcheck/T1260-logs. precheck 24a158179: commit/text/check/clippy/rules ok; results red only on trial-base changes (331); tests step red only on trial-base reds; own rows green. Submitted T1260 code at the gate.
 - 2026-12-31 01:42 procobol-engineer: full precheck re-run on the new machine after the session restart; log /tmp/T1260/precheck2.log and selfcheck/T1260-logs/precheck-base-reds.log: `precheck of 46136c306 against 24a158179: FAILED: results tests (1106 s); commit ok, text ok, check ok, clippy ok, rules ok, results FAILED, tests FAILED`. results: 331 programs differ only on the trial base; tests: interp sql 502 passed, 4 failed (T1212 GI x2 and with_for_one_item, T1192 dynamic_statements), java lib names from the trial T1221/T1125 code, java sql 544 passed, 5 failed (the same four + T1192 comments password). Own tests green; precheck-base-reds.log has the full block.
 - 2026-12-31 02:26 procobol-engineer: code returned round 2; P26 to P29 corrected, commit 8132114d8 on t1194-sql. P26: interpreters.md en/zh/ja and design/plsql-interpreter-database.md say program-level EXECUTE IMMEDIATE of a CALL runs it, only inside a block refused. P27: A prepared CALL in databases.md en/zh/ja qualifies the DECODE rows, bullet and changed-program rows with a database and says that with plsql = interpreter the CALL runs and gives ORA-06550 PLS-00204 (SQLCODE -6550); sql.md zh/ja qualify the database; every row names its backend; design/procobol-calls-and-nulls.md and procobol-host-variables.md likewise. P28: design line 63 says blocks and CALL in Java. P29: cause lines of both rounds in T1260-code.tsv and P26-P29 lines; tests PCN-072/PCN-073 with the interpreter in cases.rs; doubt fixes in interpreted.rs call_block/bind_order (q'[...]', non-ASCII tails) + unit test. tests4 green: description 112, interp prepared 1, guide 1; docs/text precheck green. Full T1194 unit list and precheck 46136c306 running in the pool.
+- 2026-12-31 03:42 procobol-engineer: T1260 code round 3 PASSED at the gate. Full test list on 8132114d8: steps 1-13 as for T1194 (description 112, Oracle 10 tests green, plsql 145 green); precheck 8132114d8 vs 46136c306 red only results (331 base), interp tests (4 base reds) and text (zh/ja without en); commit c77d9bfe9 adds the English sql.md sentence with the interpreter clause so zh/ja match, precheck c77d9bfe9 vs 8132114d8 ok (83 s). Logs in selfcheck/T1260-logs; submitting T1260 unit.
 
 ## Result
 

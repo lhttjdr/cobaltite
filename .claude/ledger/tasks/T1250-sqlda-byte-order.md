@@ -10,8 +10,8 @@ depends: [T1212]
 claims: []
 branch: t1250-sqlda
 batch: 304
-progress: 75
-updated: 2026-12-31 02:38
+progress: 90
+updated: 2026-12-31 03:38
 ---
 
 ## Brief
@@ -58,6 +58,9 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-31 01:54 feasibility-checker: design return 4 corrected in b999eb63a (t1250-sqlda, only design/openesql-sqlda.md and design/cases/openesql-sqlda.tsv). 1: 454/455 taken as fixed-length character in in_sqlda/inSqlda as 452/453 and in is_string/CobolDescription.isString; Descriptor fixed_length_code; new row OSD-060 runs the 454/455 remedy in SX 2.2, SX 4.0 SP2 and 12.0 (fnw ESQL-CHAR-FIXED). 2: messages select even/odd by fixed_length_code and the parity of the refused SQLTYPE (453/455 for 449/457); row OSD-061. 3: USQ142 length message and the no-precompiler row follow the release group when the rules are Micro Focus (452/453 for Db2 and GC); row OSD-062. 4: SQL Option Help rhsqda04.htm of SX 4.0 SP2 and 5.0 is SQL Option/XDB, not OpenESQL (dbintr.htm names the three preprocessors separately); not in the OpenESQL table (408 for LONG VARCHAR, 454/455 at SX 2.2/4.0 SP2). 5: COBOL-3.2 and levels before OC 4.1 have no page; nearest fhsqld.htm of OC 4.1, ours. 6: design.tsv line 27 attribution fixed (own tables, 454 group ours by SX 4.0 SP2, before SX 2.0 Table 33); MF:NE-5.1 token named in page, OSD-055/059, matrix. docs 11/11 (design2/docs-r4.log); matrix has rows for 454 acceptance (tried on main: not supported: SQLTYPE 454) and the USQ142 length message. Not compiled or run with the new code.
 
 - 2026-12-31 02:38 procobol engineer: P31 coded from b999eb63a: Descriptor.settled_length/fixed_length_code from IR (is_micro_focus and versions() after meant), 454/455 fixed-length character in in_sqlda/inSqlda and is_string/CobolDescription.isString, USQ142/143 length messages and remedies by release group and parity, warning for a COMP length and 8192, docs en/zh/ja, cases 052-062 and rows updated (400 programs). Check workspace clean; Java runtime compiles; docs 11/11; rules tests 79 passed; runtime pointer 6. Base red: javac -Werror Cobol.java:307 (trial merge of T1221); Java sql suite fails before running (as T1188 log). Testing in pool.
+
+- 2026-12-31 03:41 procobol engineer: Rules::sqlda_length_of_release in cobaltite-rules (IR asks it; dialect_questions green, rules all green locally). Precheck red at dialect_questions of the first commit fixed by the amend c2dba2c58; precheck rerun.
+- 2026-12-31 03:38 procobol engineer: committed c2dba2c58 on t1250-sqlda (amended from c9cbe493f to move the release question into Rules::sqlda_length_of_release, as dialect_questions requires) (58 files; tests and docs with the code). Tests: openesql_sqlda 400 programs three ways and 8 tests green (full2-p31.log); runtime pointer 6, rules 79, semantics ids 1, docs 11; interp sql 37; java unspecified 2; java sql 539/544 with T1221 lock fix applied temporarily and reverted (5 red are base T1192/trial: GI/R ambiguous, password masking; java-full-p31.log), without it red at Cobol.java:307 javac -Werror (base T1221, as T1188 log; java-base-red.log). Precheck ec4e3d472 started. Test fixes to previous coder's cases: described() answer rows=[]; check/lint/graph analyze via project; osd-004-double 1.50; osd-033 missing rules text; USQ142 length text; 034-comp COMP value 512 and warning reached 2 times.
 
 ## Pool
 

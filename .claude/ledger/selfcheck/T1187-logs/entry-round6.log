@@ -1,0 +1,7 @@
+USING P GIVING Q | CALL "E" USING A END-CALL. | passes=['A>P 1', 'P>A 1 back'] told=0 check=0/ok err=
+USING P GIVING Q | CALL "E" USING A GIVING R END-CALL. | passes=['A>P 1', 'P>A 1 back'] told=1 check=0/ok err=
+USING P GIVING Q | CALL "E" USING A RETURNING R END-CALL. | passes=['A>P 1', 'P>A 1 back'] told=1 check=0/ok err=
+GIVING Q | CALL "E" USING A END-CALL. | passes=[] told=0 check=0/ok err=
+GIVING Q | CALL "E" USING A GIVING R END-CALL. | passes=[] told=1 check=0/ok err=
+GIVING Q | CALL "E" USING A RETURNING R END-CALL. | passes=[] told=1 check=0/ok err=
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

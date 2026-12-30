@@ -2,7 +2,7 @@
 id: T1193
 title: "Micro Focus: five valid forms refused"
 short: "Micro Focus：5 种合法写法被拒绝"
-state: running
+state: blocked
 priority: high
 size: M
 estimate_h: 6.5
@@ -11,8 +11,8 @@ claims: []
 branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
-progress: 90
-updated: 2026-12-31 02:51
+progress: 95
+updated: 2026-12-31 03:28
 ---
 
 ## Brief
@@ -47,6 +47,10 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 - 2026-12-31 00:12 parser-engineer: precheck log named selfcheck/T1193-logs/precheck-base-reds.log (base reds only), unit.log = runD green; `gate.py submit T1193 code grammar-engineer ...` accepted (T1193 code=submitted). Base comparison worktree koopa-rs-t1193-base and its corpus removed; pool folder t1193-base cleaned; t1193-code pool folder kept for the unit loop. State review.
 
 - 2026-12-31 02:51 parser-engineer: code review return (rules-reviewer, 01:54) addressed in 77e8ec005 on t1193-code: (1) SQL.kg CALL parenthesized alternative gets (%at (callInto | eof)) as EXECSP; call_of allows a closing parenthesis followed by comma or arithmetic operator; design/opentp1-openesql.md, OES-097, new OES-107 and OES-108, parser/interp/description tests; (2) docs/using/program-names.md en/zh/ja no longer list EVALUATE P WHEN; (3) tree counts 164,420 base (164,406 files + 14 told) / 164,406 code, xml-check.log regenerated in runH.log; task log line 40 corrected; (4) commit carries Changed-results lines for DAT-542, PGA-052, PGA-134; T1193-guide.md updated; (5) KGFILE-023 row states the actual comparison; (6) evidence lines cite green unit.log/golden.log/compare.txt/xml-check.log instead of red or design logs/source files; (7) control uses quoted_words.rs::a_quoted_word_which_ends_in_no_letter (A - 1); (8) P2 tests: CALL BY REFERENCE (MF/IBM/GC) and BY VALUE (MF/IBM) of PROGRAM1/PROCEDURE1/FUNCTION1, IF for the three, ENTRY C0/PASCAL1/STDCALL2 with GIVING/RETURNING (CALLS-1767 to 1769); (9) rows DAT-919, 922, 925 name their actual tests (rows_of accepts a runner among tests); (10) guide tells INITIALIZE with shared storage and guide test runs it. Doubt fixed: mf_constant_is_reserved uses source_is_of_micro_focus so --dialect MF --rules of an older release still tells the reserved-word message; test a_mixed_dialect_and_older_rules_tell_the_reserved_word_fac1742952204520. Tree comparison rerun: same result (only free c06389/c06457 = PGA-052/PGA-134 differ). Golden full rerun: 1/1, 1/1, 459/459, 510/510, 0 differ. runF/runH/runI green for the checks except description test first failed and was fixed; runJ (final unit + precheck 009788990) started.
+
+- 2026-12-31 03:28 parser-engineer: runJ2 on commit 77e8ec005 (selfcheck/T1193-logs/unit.log green, 0 FAILED): core quoted_words 6/6, parser openesql 2/2 + dialects 205/205, description lib 109/109, semantics forbidden 17/17, cli program_address 26/26, call_cases 1/1 (CALLS-1054, 1760, 1761, 1767-1769), data_cases 1/1 (DAT set), program_address_cases 1/1 (PGA set incl. 062, 063, 098), data_cases guide_on_data_descriptions/rows_and_programs/a_literal_constant/constants_iso/a_mixed 5/5, interp sql OES 5/5, diagram overview 1/1. Precheck 77e8ec005 vs 009788990 (selfcheck/T1193-logs/precheck-base-reds.log): commit, text, check, clippy, rules ok; results FAILED only on the same 331 base-trial results (T1191 base fault; Changed-results lines for DAT-542, PGA-052, PGA-134 accepted); tests FAILED only on base reds in interp sql 4 (T0739/T1212 x3, T1192 dynamic), all other changed tests green (cli data_cases+program_address 69/69, core 6/6, description 109/109, parser openesql 2/2, rules 178/178). Golden full (runH, selfcheck/T1193-logs/golden.log): 1/1, 1/1, 459/459, 510/510, 0 differ, 0 skipped. Tree comparison rerun (trees-base/code.log, compare.txt): base 164,420 lines / code 164,406; only free c06389 and c06457 (PGA-052, PGA-134) differ, all 7 dialects; xml-check.log green. Resubmitting code at the gate.
+
+- 2026-12-31 03:29 parser-engineer: gate.py submit T1193 code refused: "code cannot be submited, design is returned" (T1193 study=passed design=returned code=open); commit 77e8ec005 on t1193-code is clean and ready, logs in selfcheck/T1193-logs. Needs PM/design: resubmit and pass the design loop (the design page/row corrections are in 77e8ec005), then gate submit code.
 
 ## Points for the design (code, 2026-12-30 19:51)
 
@@ -99,3 +103,4 @@ None that runs today stops. Programs refused today run: names with a digit or `_
 - 2026-12-30 19:33 → 2026-12-30 20:06 feasibility-checker (corrections of the designs, T1190, T1193 and T1195 together)
 - 2026-12-30 22:51 → 2026-12-30 23:36 parser-engineer (45 min; blocked on two design rows)
 - 2026-12-30 23:36 → 2026-12-31 00:11 parser-engineer (35 min; PM ruling applied, commit 009788990, precheck, gate submit)
+- 2026-12-31 02:20 → 2026-12-31 03:28 parser-engineer (68 min; code review return fixes, commit 77e8ec005, tests/precheck/golden/tree, resubmit)
