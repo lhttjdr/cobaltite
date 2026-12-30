@@ -176,5 +176,5 @@
 | STR | 287, 288 | B302 it |
 | CALLS | 1480 to 1483 | B302 it |
 | DBL | 001 to 099 (new table debugging-lines) | T1213 |
-| FILES | 1170 to 1229 | T1217 |
+| FILES | 1170 to 1239 | T1217 |
 | OES | 080 to 087 | T1212 |

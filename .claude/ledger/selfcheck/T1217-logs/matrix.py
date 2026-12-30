@@ -54,6 +54,7 @@ X0=[('literal','CHARSET"EBCDIC", fixed','plain, AFTER 1, plain','\\nAA  \\nBB  \
 ('any','any','check, lint, graph, formatter','nothing about bytes','n/a','n/a','the same','','','none: they do not read the value')]
 have={tuple(l[:3]) for l in L}
 L+= [list(x) for x in X0 if x[:3] not in have]
+L=[l for l in L if not (len(l)>2 and l[2]=='any' and l[-1].startswith('none') and (l[1].startswith(('DIALECT','MS,')) or 'ASSIGN' in l[1] or 'RECMODE' in l[1]))]
 L=[l for l in L if not (l[1] in ('GnuCOBOL','IBM','ISO 1985, RM/COBOL') or 'CHARSET' in l[1] or 'ENTCOBOL' in l[1] or l[1].startswith(('EXTERNAL,','ASSIGN:','RECMODE:','two SELECTs','OCCURS')))]
 T={l.split('\t')[0]:l.split('\t') for l in open('today.tsv',encoding='utf8').read().split('\n') if l}
 W={}
@@ -70,7 +71,7 @@ for k,(a,f,ch,kw,pre,fn,row_) in kinds.K.items():
         sh='the plain record is the record area alone' if is_new else 'as today'
         L.append([a,f,o,r,'same' if c==r else c,'same' if j==r else j,sh+': '+W['FILES-%d'%row_].split(': "')[0][:60] if False else sh,'','','FILES-%d%s'%(row_,', with FILES-%d for the order'%SH[o] if o in SH and is_new else '')])
 for a,f,n in [('"/dev/stdout"','ASSIGN: special file, output redirected to a file or a pipe',1231),('"LPT1"','ASSIGN: name of a printer, mapped by dd_LPT1',1232),('"REP"','ASSIGN: another name, mapped to LPT1',1233)]: cell(a,f,'plain, BEFORE 1, plain',n)
-none=lambda a,f,t,w: L.append([a,f,'any',t,'same','same','as today','','','none: '+w])
+none=lambda a,f,t,w: L.append([a,f,'any',t,'not tried','not tried','as today','','','none: '+w])
 none('PRINTER','ASSIGN: PRINTER without a name','printer file LPT1 on UNIX, refused on Windows (tried)','the organization is line advancing, FILES-1218 the same branch')
 none('PRINTER item','ASSIGN: PRINTER and an item','printer file (tried)','the same branch as FILES-1196')
 none('"LPT1:", "LST:"','ASSIGN: device names with a colon','refused at OPEN (tried)','nothing is written')
@@ -78,9 +79,10 @@ none('":CO:"','ASSIGN: standard output, Windows','as on UNIX (tried)','the same 
 none('"|cat"','ASSIGN: two-way pipe','refused at OPEN OUTPUT (tried)','nothing is written')
 none('DISPLAY','ASSIGN: DISPLAY','refused before the run (tried)','nothing is written')
 none('literal','RECMODE: other values (VSC21 to VSC24, COB370, MVS, OS390)','no RecordLengths::Fixed (read: directives/MF.toml, RECMODE)','the branch of FILES-1204')
-none('literal','RECMODE: "V" with RECORDING MODE F','fixed format, as today','not in the narrow rule: RECMODE has to be F; the branch of FILES-1192')
+none('literal','RECMODE: "V" with RECORDING MODE F','as AFTER 1 (tried)','not in the narrow rule: RECMODE has to be F; the branch of FILES-1192')
 none('literal','DIALECT"RM", FILETYPE"4", DATACOMPRESS"1"','refused before the run (tried)','nothing is written')
-none('literal','DIALECT"ACU", MS, LOCK MODE','as without (tried)','not asked by the rule: FILES-1170')
+none('literal','MS, LOCK MODE','as AFTER 1 (tried)','not asked by the rule: FILES-1170')
+none('literal','DIALECT"ACU"','as without (tried)','not asked by the rule: FILES-1170')
 for o,n in [('phrase in the V program, first; plain in the fixed one',1225),('phrase in the fixed program, first; plain in the V one',1226),('plain in the fixed program, first; phrase in the V one',1227),('plain in the V program, first; phrase in the fixed one',1228),('both V',None),('both fixed, one length: plain first',1201),('both fixed, one length: phrase first',1202),('both fixed, 4 and 8',1203),('both fixed, the plain program also reads',1206),('both fixed, on ":CO:"',1229)]:
     if n: cell('literal','EXTERNAL, two programs',o,n)
     else: L.append(['literal','EXTERNAL, two programs',o,'UFI052 (tried)','same','refused','as today','','','FILES-422, 424'])
@@ -94,5 +96,7 @@ cell('literal','two SELECTs of one path','OUTPUT with the phrase, then EXTEND wi
 L.append(['literal','two SELECTs of one path','OUTPUT with the phrase, then INPUT by the other','AA of the record (tried)','same','same','the records of 4 bytes','','','FILES-1198: the same reading, by another program'])
 
 L=[list(x) for x in dict.fromkeys(tuple(l) for l in L)]
+for l in L:
+    if l[1]=='RECMODE: "V" with RECORDING MODE F' or l[1]=='MS, LOCK MODE': l[4]=l[5]='same'
 open(p,'w',encoding='utf8').write('\n'.join('\t'.join(l) for l in L)+'\n'); print(len(L)-1,left)
 print([l[:3] for l in L[1:] if not l[-1].strip() or l[-1].startswith('open')][:9])

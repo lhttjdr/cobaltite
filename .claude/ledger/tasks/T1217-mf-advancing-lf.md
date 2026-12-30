@@ -25,6 +25,7 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - 2026-12-30 15:03 → 15:17 task-investigator (record format)
 - 2026-12-30 15:58 → 16:15 feasibility-checker: check of the study, then internal-designer
 - 2026-12-30 16:23 → 16:48 feasibility-checker as internal-designer, round 2 (both tasks in one session)
+- 2026-12-30 16:51 → 16:59 feasibility-checker as internal-designer, round 3 (both tasks)
 
 ## Log
 
@@ -35,3 +36,4 @@ studies/points-web/files-screens.md, item 5 (UFI052): the page has that only for
 - 2026-12-30 16:15: study passed; design of slices 1 and 2 handed in, 71b3d8406 in t1217-plain-write: design/files.md, 38 rows FILES-1170 to 1209, FILES-422 and 424 now for variable format; programs with expected bytes in selfcheck/T1217-programs.txt; docs tests green. UFI052 stays for variable format.
 - PM 2026-12-30: tell the user before the merge: Micro Focus reports which mix WRITE with and without the phrase change their bytes.
 - 2026-12-30 16:48: design round 2 handed in: missing dimensions "makers of variable format" and "ASSIGN"; narrow rule; 60 rows; 7b5834ab6; docs tests green.
+- 2026-12-30 16:59: design round 3: /dev/, LPT1 by either name, RECMODE alone (FILES-1230 to 1233), cells of 17 kinds x 5 orders from a run; 9aa8d6cf1; docs tests green.

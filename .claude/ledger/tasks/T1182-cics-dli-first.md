@@ -28,6 +28,7 @@ Slices 1, 2 and 4 of studies/T0902.md, with pages and places there. The study is
 - 2026-12-30 15:01 engineer: CICS part coded and tested: 029862be8, on the merge of T1141 7a784c4ea. One build with controls (selfcheck/T1182-logs/cics-controls-1.log), a second narrow run for two of them, precheck ok. DL/I part begun.
 - 2026-12-30 16:06 engineer: DL/I part 17d344aff: all 8 tests of dli_cases ok in the pool (15:20, the build which still had the switches of the controls; the commit is that source without them), interp `dli` 22 ok (15:13, same source), 13 controls red. Precheck: no result, the machine went away at the start. Here: docs tests, all of cobaltite-rules, and commit and text of the precheck ok on the commit.
 - 2026-12-30 16:25 engineer: round 1 of the code review: all 6 points written, code, design, rows, programs, guide in three languages; not committed, as nothing of it is compiled into a program yet. The tree is /home/demo/Workspaces/koopa-rs-t1182-cics-dli, a copy in ~/.cobaltite/scratch-moved/T1182/code/round2.patch (on 17d344aff). New rows CDL-175 to 180, DLI-203 to 209; for the design reviewer: "Parentage" and "What a call which finds or changes nothing leaves" in design/dli.md, the first known limit and the line on files without records in design/cics-files-queues.md.
+- 2026-12-30 16:58 engineer: the six corrections of both reviews written (words, sources, dli-208-repl-v1), still uncommitted with round 1; round2.patch is renewed. pool-round2.sh is unchanged and is what is to run.
 
 ## The six open points, as decided
 
@@ -62,6 +63,7 @@ Three commits: 1. EIB (CDL-001 to 019). 2. DL/I (DLI-120 to 179, 200 to 202), af
 - 2026-12-30 14:22 → 15:36 engineer (code, both parts; the end is that of the last run before the usage limit) (74 min)
 - 2026-12-30 15:59 → 2026-12-30 16:06 engineer (local tests, hand-over)
 - 2026-12-30 16:13 → 2026-12-30 16:47 engineer (code review, round 1; part of it waiting for a local place)
+- 2026-12-30 16:49 → 2026-12-30 16:58 engineer (corrections of both reviews)
 
 ## For the pool, one command
 

@@ -1846,7 +1846,6 @@ AA  BB
 
 CC  
 
-
 === FILES-1232 assign-lpt1-mapped: ASSIGN TO "LPT1" with dd_LPT1=rep.txt: as before: a new line for each plain record (HRLHLHPDFC0E system-reference-2-54)
 --- status 0 dialect MF run yes compiled yes java yes
 --- env dd_LPT1 rep.txt

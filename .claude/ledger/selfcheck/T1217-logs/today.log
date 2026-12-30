@@ -55,6 +55,10 @@ FILES-1226 no-test other | today \nAA  \n | C = | J refused | shall ? | ~What th
 FILES-1227 no-test other | today  | C = | J refused | shall ? | ~What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.dis
 FILES-1228 no-test other | today  | C = | J refused | shall ? | ~What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.dis
 FILES-1229 no-test other | today - | C = | J refused | shall ? | ~What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.dis
+FILES-1230 no-test RIGHT | today \nAA  BB  \n\nCC  \n | C = | J = | shall \nAA  BB  \n\nCC  \n | 00|~What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.
+FILES-1231 no-test other | today - | C = | J = | shall ? | AA  BB  |CC  |~What the program does may depend on rules which are only assumed: run.byte-order, run.display-c
+FILES-1232 no-test RIGHT | today \nAA  BB  \n\nCC  \n | C = | J = | shall \nAA  BB  \n\nCC  \n | 00|~What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.
+FILES-1233 no-test RIGHT | today \nAA  BB  \n\nCC  \n | C = | J = | shall \nAA  BB  \n\nCC  \n | 00|~What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.
 FILES-1207 no-test RIGHT | today AA  \nBB  CC  \n | C = | J = | shall AA  \nBB  CC  \n | 00|~
 FILES-1208 no-test RIGHT | today \nAA  \nBB  \nCC  \n | C = | J = | shall \nAA  \nBB  \nCC  \n | 00|~
 FILES-1209 no-test RIGHT | today AA\nBB\nCC\n | C = | J = | shall AA\nBB\nCC\n | 00|~What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.
