@@ -7,6 +7,7 @@
 //! is one of CALLS-1114, whose first one is in `call_cases.txt`. `shared_storage_cases.txt` has those of `design/cases/shared-storage.tsv`,
 //! each for Micro Focus and IBM; `-reached` is the same program where the statement comes to the operand which is not there.
 //! `own_part_cases.txt` has those of `design/cases/own-part.tsv`: `owp-001-ibm` is OWP-001 for IBM.
+//! `contained_cases.txt` has those of `design/cases/calls.tsv` on programs within another one.
 //!
 //! A case starts with `=== <id> <what it is> (<page>)`; `calls-012` is the row CALLS-012 of the table. The line after it has the status (`stops`: any but that of a program which ended
 //! well; with `windows` behind it that of Windows, which takes all of the number, where the others keep its low 8 bits), the dialect, and for compiled programs and Java `yes`, `no` (refused there, not yet, with the words of `--- not yet`: `not_yet/mod.rs`) or `wrong` (a known defect,
@@ -243,6 +244,15 @@ fn name_letters_cases() {
 fn own_part_cases() {
     rows_are_those_of("own_part_cases.txt", "own-part.tsv", "call_cases.rs::own_part_cases");
     all_ways("own_part_cases.txt", 120);
+}
+
+/// Programs within another one: an item of the container in the header of a contained one, which is no parameter of it, and [MF] RETURNING
+/// there (HRLHLHDPF602, HRLHLHPDF403; not for IBM, Enterprise COBOL 6.4 Language Reference, PDF p. 292). `calls-1520-num` is one of CALLS-1520.
+/// Each belongs to a row which names this test.
+#[test]
+fn contained_cases() {
+    each_has_its_row("contained_cases.txt", "call_cases.rs::contained_cases");
+    all_ways("contained_cases.txt", 90);
 }
 
 /// Each case of a file, of which there are more than `least`, in each way.

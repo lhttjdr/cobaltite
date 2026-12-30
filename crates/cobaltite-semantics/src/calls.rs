@@ -269,6 +269,9 @@ pub struct Entry {
     pub returned: Option<Parameter>,
     /// The program has RETURNING, but its dialect does not tell what a CALL of Micro Focus gets from it.
     pub returns_unknown: bool,
+    /// The item after RETURNING or GIVING is none of this program, but of one around it, or is not defined: what is done with the item of
+    /// the CALL is not known. In every dialect.
+    pub returns_elsewhere: bool,
     /// As [`Call::returning_is_first`]. `None` too where no page tells what comes back: an ENTRY with RETURNING, or one in a
     /// program whose header has it.
     pub returning_is_first: Option<bool>,
@@ -412,6 +415,8 @@ pub(crate) struct Header {
     pub returned: Option<Declared>,
     /// See [`Entry::returns_unknown`].
     pub returns_unknown: bool,
+    /// See [`Entry::returns_elsewhere`].
+    pub returns_elsewhere: bool,
     /// An ENTRY which has RETURNING, or whose program has it in the header.
     pub is_unsettled: bool,
     /// The name with its letters as they are written, see [`outside_letters`].
@@ -1180,14 +1185,15 @@ pub(crate) fn varies(p: &Program, item: ItemId) -> bool {
     x.occurs.as_ref().is_some_and(|o| o.variable) || x.children.iter().any(|&c| varies(p, c))
 }
 
-/// Where a program can be entered.
-pub(crate) fn headers(p: &Program) -> Vec<Header> {
+/// Where a program can be entered. `id`: the number of the program. A name in a header can find a GLOBAL item of a program around it, whose
+/// number counts there: that is no parameter of this one, and has no item here, as a name which is not defined ([`Declared::item`]).
+pub(crate) fn headers(p: &Program, id: ProgramId) -> Vec<Header> {
     let Some(definition) = p.node.child_named("programDefinition") else { return Vec::new() };
     let items: HashMap<*const Tree, ItemId> = p
         .references
         .iter()
         .filter_map(|r| match r.outcome {
-            Outcome::Resolved(Target { definition: Definition::Item(i), .. }) => Some((Rc::as_ptr(&r.node), i)),
+            Outcome::Resolved(Target { program, definition: Definition::Item(i) }) if program == id => Some((Rc::as_ptr(&r.node), i)),
             _ => None,
         })
         .collect();
@@ -1213,14 +1219,15 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
         .and_then(|h| if h.has_child("copyStatement") { None } else { Some(h) });
     // [MF] GIVING alone, format 3 of the header, is read as `using`.
     let is_passed = p.settings.passes_returning;
-    let is_giving = |using: &Rc<Tree>| is_passed && using.tokens().iter().map(|t| t.text().trim().to_uppercase()).find(|t| !t.is_empty()).is_some_and(|t| t == "GIVING");
-    let result = using.as_ref().filter(|_| is_passed).and_then(|h| {
-        let name = match h.child_named("returning") {
-            Some(returning) => returning.child_named("dataName"),
-            None => h.child_named("using").filter(is_giving).and_then(|u| first_below(&u, "dataName")),
-        };
-        name.map(|n| declared(n, false, false))
+    let says_giving = |using: &Rc<Tree>| using.tokens().iter().map(|t| t.text().trim().to_uppercase()).find(|t| !t.is_empty()).is_some_and(|t| t == "GIVING");
+    let is_giving = |using: &Rc<Tree>| is_passed && says_giving(using);
+    let result_name = using.as_ref().and_then(|h| match h.child_named("returning") {
+        Some(returning) => returning.child_named("dataName"),
+        None => h.children_named("using").into_iter().find(says_giving).and_then(|u| first_below(&u, "dataName")),
     });
+    let is_elsewhere = |name: &Rc<Tree>| !items.contains_key(&Rc::as_ptr(name));
+    let returns_elsewhere = result_name.as_ref().is_some_and(is_elsewhere);
+    let result = result_name.filter(|_| is_passed).map(|n| declared(n, false, false));
     let returns_unknown = !is_passed && using.as_ref().is_some_and(|h| h.has_child("returning"));
     let parameters = using.and_then(|h| {
         let Some(using) = h.child_named("using").filter(|u| !is_giving(u)) else { return Some(Vec::new()) };
@@ -1246,9 +1253,9 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
         let by_cics = p.parent.is_none().then(|| commarea_parameter(p, parameters.as_deref()));
         let parameters = parameters.filter(|_| !by_translator);
         let (letters, in_capitals) = (outside_letters(p), open_capitals(p));
-        out.push(Header { name: name.clone(), by_cics: false, step, parameters, returned: result, returns_unknown, is_unsettled: false, letters: letters.clone(), in_capitals: in_capitals.clone(), is_entry: false });
+        out.push(Header { name: name.clone(), by_cics: false, step, parameters, returned: result, returns_unknown, returns_elsewhere, is_unsettled: false, letters: letters.clone(), in_capitals: in_capitals.clone(), is_entry: false });
         if let Some(parameters) = by_cics {
-            out.push(Header { name, by_cics: true, step, parameters, returned: None, returns_unknown: false, is_unsettled: false, letters, in_capitals, is_entry: false });
+            out.push(Header { name, by_cics: true, step, parameters, returned: None, returns_unknown: false, returns_elsewhere: false, is_unsettled: false, letters, in_capitals, is_entry: false });
         }
     }
     for (step, entry) in entries {
@@ -1259,6 +1266,7 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
         let is_known = !says(&entry, "ANY") && !says(&entry, "REPEATED") && !has_skipped(&entry);
         let has_result = says(&entry, "GIVING") || says(&entry, "RETURNING");
         let count = names.len() - usize::from(has_result && !names.is_empty());
+        let returns_elsewhere = names.last().filter(|_| has_result).is_some_and(is_elsewhere);
         let result = names.last().filter(|_| has_result && is_passed).map(|n| declared(n.clone(), false, false));
         let mut by_value = false;
         let mut parameters = Vec::new();
@@ -1271,7 +1279,7 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
             }
         }
         let is_unsettled = has_returning || result.is_some();
-        out.push(Header { name, by_cics: false, step, parameters: Some(parameters).filter(|_| is_known), returned: result, returns_unknown: !is_passed && (has_result || returns_unknown), is_unsettled, letters, in_capitals: None, is_entry: true });
+        out.push(Header { name, by_cics: false, step, parameters: Some(parameters).filter(|_| is_known), returned: result, returns_unknown: !is_passed && (has_result || returns_unknown), returns_elsewhere, is_unsettled, letters, in_capitals: None, is_entry: true });
     }
     out
 }
@@ -1947,7 +1955,7 @@ pub(crate) fn entry(p: &Program, header: &Header, returning_is_first: Option<boo
             effect,
         }
     };
-    Entry { name: header.name.clone(), by_cics: header.by_cics, takes: None, changes: None, parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()), returned: header.returned.as_ref().map(parameter), returns_unknown: header.returns_unknown, returning_is_first: returning_is_first.filter(|_| !header.is_unsettled), stored: stored(p, header) }
+    Entry { name: header.name.clone(), by_cics: header.by_cics, takes: None, changes: None, parameters: header.parameters.as_ref().map(|ps| ps.iter().map(parameter).collect()), returned: header.returned.as_ref().map(parameter), returns_unknown: header.returns_unknown, returns_elsewhere: header.returns_elsewhere, returning_is_first: returning_is_first.filter(|_| !header.is_unsettled), stored: stored(p, header) }
 }
 
 impl Effect {
@@ -2043,7 +2051,7 @@ pub struct Local {
 pub fn within(model: &Model) -> Vec<Vec<Local>> {
     let files = [summarize(model)];
     let l = Linker::names(&files);
-    let headers: Vec<Vec<Header>> = model.programs.iter().map(headers).collect();
+    let headers: Vec<Vec<Header>> = model.programs.iter().enumerate().map(|(id, p)| headers(p, id)).collect();
     let of = |u: usize, c: &Call| {
         let names = if c.to.is_empty() { &c.candidates } else { &c.to };
         let found: Vec<Option<EntryId>> = names.iter().map(|n| l.find(0, u, Asked::by(c), n)).collect();
@@ -2058,10 +2066,10 @@ pub fn within(model: &Model) -> Vec<Vec<Local>> {
     files[0].iter().enumerate().map(|(u, unit)| unit.calls.iter().filter(|c| !c.by_cics && !c.is_transaction).map(|c| of(u, c)).collect()).collect()
 }
 
-/// The records which the callers of a program pass for each of its entries, with the item of RETURNING.
-pub fn parameters(p: &Program) -> HashMap<StepId, HashSet<ItemId>> {
+/// The records which the callers of the program with the number `id` pass for each of its entries, with the item of RETURNING.
+pub fn parameters(p: &Program, id: ProgramId) -> HashMap<StepId, HashSet<ItemId>> {
     let mut out: HashMap<StepId, HashSet<ItemId>> = HashMap::new();
-    for h in headers(p) {
+    for h in headers(p, id) {
         out.entry(h.step).or_default().extend(h.parameters.iter().flatten().chain(&h.returned).filter_map(|d| d.item));
     }
     out

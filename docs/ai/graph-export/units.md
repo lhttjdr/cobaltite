@@ -2,7 +2,7 @@
 
 English · [简体中文](../../zh/ai/graph-export/units.md) · [日本語](../../ja/ai/graph-export/units.md)
 
-Part of [Graph export: control flow and data flow as JSON lines (format 26)](README.md). Related: [all docs](../../README.md)
+Part of [Graph export: control flow and data flow as JSON lines (format 27)](README.md). Related: [all docs](../../README.md)
 
 ## Units, keys and the manifest
 
@@ -84,7 +84,7 @@ no other unit's links change.
 
 ```json
 {
-  "format": 26,
+  "format": 27,
   "cobaltite": "0.1.0+<hash of the executable>",
   "layer": "base",
   "base": null,
@@ -101,7 +101,8 @@ no other unit's links change.
       "read": {"folders": ["/project/copy"], "files": ["/project/src/payroll.cbl", "/project/copy/emprec.cpy"], "variables": []},
       "summary": [{"program": "program:PAYROLL", "entries": [{"name": "PAYROLL", "using": [], "cics": false}], "calls": [], "files": [], "tables": [], "containers": [], "transactions": []}],
       "linkage_memory": [],
-      "not_found": []
+      "not_found": [],
+      "unknown_parameters": []
     }
   },
   "links": {"file": "links.jsonl"},
@@ -115,7 +116,7 @@ no other unit's links change.
 
 Of a unit entry, `read` is what the key depends on besides the source (the folders, files and
 variables read, as absolute paths), `summary` is the interface summary the links are computed from (its hash is
-`interface`), `linkage_memory` lists the vertices which have `linkage-memory` because something in the project can leave an item of LINKAGE, and `not_found` lists the statements which name a called program the project does not have, or has only where they cannot name it ([Between programs](README.md#between-programs)). `analyzed` lists the units parsed on this run; with `--base` those not reused from the
+`interface`), `linkage_memory` lists the vertices which have `linkage-memory` because something in the project can leave an item of LINKAGE, `unknown_parameters` lists the statements with `parameter`, and `not_found` lists the statements which name a called program the project does not have, or has only where they cannot name it ([Between programs](README.md#between-programs)). `analyzed` lists the units parsed on this run; with `--base` those not reused from the
 base. `graph` names the graph file. `level` is `full` or `summary` ([Summary level](#summary-level)).
 A base manifest of another `format` than that of this cobaltite, or of another `level`, is refused, telling to
 write a new base layer with `analyze -o`.
@@ -186,13 +187,13 @@ or `upsert.jsonl`; `--units-plain` writes the same lines as `units/<unit>.jsonl`
   unit names its own file.
 - A unit file holds the lines of its unit as analysed, before the links. The statements whose CALL
   finds no program in any unit get `not-found` when `graph.ndjson` and `upsert.jsonl` are
-  written, from the `not_found` of the unit in the manifest; no unit file is written again for them.
+  written, from the `not_found` of the unit in the manifest, and in the same way `parameter` from `unknown_parameters`; no unit file is written again for them.
 - The code: `apps/cobaltite-cli/src/unit_file.rs`.
 
 ## The upper layer
 
 `analyze --base <base>/manifest.json -o <upper>` parses only the units whose keys differ from the
-base (and those whose `not_found` statements changed), and computes the links from the summaries of
+base (and those whose `not_found` or `unknown_parameters` statements changed), and computes the links from the summaries of
 all units. It writes:
 
 - `changes.json`: `{"added":[...], "changed":[...], "removed":[...]}`, lists of units, each as
@@ -218,7 +219,7 @@ all units. It writes:
 A unit whose key is that of the base is not parsed and not written. A statement whose CALL names a
 program that was removed gets `not-found`, although its own source did not change, and one whose
 callee was added loses it: its unit is then changed, but not parsed again. Its unit file is copied
-from the base, and its new `not_found` is put in the manifest. `manifest.json` lists in `analyzed`
+from the base, and its new `not_found` and `unknown_parameters` are put in the manifest. `manifest.json` lists in `analyzed`
 the units parsed in this run. Write the output folder outside the project: a folder inside it changes the folder listings
 that the keys include (the copybook folders and the project folder).
 
@@ -302,7 +303,7 @@ now opens one program. `<name>` is its PROGRAM-ID, in any case; a nested program
 - no links to programs of other units: a `CALL` of a program in another unit stays as its statement
   in the graph, and its `CALLS` edge, `PASSES` edges and the other program's vertex are not here
   (they are in the `summary` or `control` graph); no `Program` with `found: false` is made for
-  them, and the statements have no `not_found` here;
+  them, and the statements have no `not_found` and no `parameter` here;
 - `manifest.json` is that of a base layer of the one unit, with `"program": "<NAME>"` (the
   PROGRAM-ID in upper case); `links.jsonl`, `shared.jsonl` and `schema.sql` are those of a base
   layer, for the unit.

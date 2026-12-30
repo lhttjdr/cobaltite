@@ -91,6 +91,8 @@
 | GnuCOBOL 和 RM/COBOL：`WITH DEBUGGING MODE` 在注释项中，例如 `AUTHOR` 或 `REMARKS` 之后的 B 区，且有[调试行](#调试行) | 执行了这些行 | 它们是注释，与 cobc 3.2 相同 | 让 `ENVIRONMENT DIVISION` 从 A 区开始 |
 | GnuCOBOL 和 RM/COBOL：`WITH DEBUGGING MODE` 只在 `SOURCE-COMPUTER` 之后的 `REPLACE` 的伪文本中，且有调试行 | 执行了这些行 | 它们是注释 | 把该子句写在 `SOURCE-COMPUTER` 中 |
 | Micro Focus、IBM 和 GnuCOBOL：[语句中的表元素，其下标里有部分引用](#下标中的部分引用)，例如 `T(FUNCTION NUMVAL(P(1:1)))` | 算术等使用数字的语句被拒绝；少数不接受这种数据项的语句却能运行 | 与 `T(2)` 相同：前者运行，后者在运行前被拒绝 | 前者无需处理；后者把数据项描述为 `PIC X`，或经过这样的数据项移动 |
+| 所有方言：[内含程序的首部](#属于外层程序的形参)在 `USING`、`RETURNING` 或 `GIVING` 之后写了外层程序的数据项 | Cobaltite 以内部错误结束，或把实参与另一个数据项比较 | `run`、`compile` 和 `java` 拒绝；`check`、`lint` 和图说明不知道对实参做了什么 | 在内含程序的 `LINKAGE SECTION` 中描述该数据项 |
+| Micro Focus：[内含程序首部的 `RETURNING`](#属于外层程序的形参) | 运行前被拒绝 | 能运行，与独立的程序相同（HRLHLHDPF602） | 无需处理 |
 
 ## 中间结果超过 30 位
 
@@ -1338,3 +1340,51 @@ SHOW.cbl:14:42: IDX(FUNCTION NUMVAL(P(1:1))) is an index, so it cannot be moved 
 ```
 
 `check` 对这种元素报告什么，见 [linter](lint.md#下标中的部分引用)。
+
+
+## 属于外层程序的形参
+
+**形参必须在首部写出它的那个程序的 `LINKAGE SECTION` 中描述。** 如果名字找到的是外层程序的 `GLOBAL` 数据项，运行前就被拒绝。IBM 要求数据项在那里（Enterprise COBOL 6.4 Language Reference，PDF p. 288），Micro Focus 的页面没有说明这样的形参是什么。GnuCOBOL 接受外层程序 `LINKAGE SECTION` 中的数据项，Cobaltite 尚不能执行。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(3) VALUE 1.
+LINKAGE SECTION.
+01 R PIC 9(3) GLOBAL.
+PROCEDURE DIVISION.
+    CALL "INNER" USING A
+    DISPLAY A
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+PROCEDURE DIVISION USING R.
+    MOVE 42 TO R
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM SHOW.
+```
+
+`run` 给出下面的消息后结束，什么都不执行：
+
+```text
+SHOW.cbl:14:26: not supported: R, which belongs to another program: describe R in the LINKAGE SECTION of INNER
+```
+
+`check` 以状态 0 结束，并给出
+
+```text
+SHOW.cbl:14:26: uncertain: R after USING is an item of SHOW, a program around INNER: what INNER does with its argument is not known
+```
+
+在 INNER 中描述该数据项后，程序在每种具有运行规则的方言中都能运行，显示 `042`。下面几行写在 INNER 的 `PROCEDURE DIVISION` 之前；外层程序的数据项可以保留：
+
+```cobol
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC 9(3).
+```
+
+**使用 Micro Focus 时，内含程序的首部可以有 `RETURNING`**，与独立的程序相同（HRLHLHDPF602、HRLHLHPDF403）。IBM 禁止在那里使用（Enterprise COBOL 6.4 Language Reference，p. 264），消息会说明怎么做：把数据项作为 `USING` 之后的形参返回。

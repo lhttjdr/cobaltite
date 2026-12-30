@@ -1,10 +1,10 @@
-# グラフ出力：制御フローとデータフローの JSON lines（形式 26）
+# グラフ出力：制御フローとデータフローの JSON lines（形式 27）
 
 `cobaltite analyze` が書く JSON lines です。各プログラムの制御フローとデータフローをグラフ データベース向けに出力します。
 
 関連：[ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [文書の目次](../../README.md#文書の目次)
 
-状態：形式 26。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
+状態：形式 27。古い形式の下層は拒否するので、`analyze -o` で新しく書くこと。サイズと速度は[圧縮と速度](speed.md#圧縮と速度)を参照。各部分はその出力をテストが固定している（[テスト](speed.md#テスト)を参照）。
 
 `cobaltite analyze` は、プロジェクトの各プログラムについて文単位の制御フローグラフとデータフローを出力し、プログラム同士をつなぐ呼び出し・ファイル・表・CICS データも出力する。出力は型付きの頂点と型付きの辺からなるグラフで、1 行に 1 つの JSON オブジェクトを書く。グラフデータベース向けである。ArcadeDB に合わせて設計しており、下層は ArcadeDB の Neo4j インポーターが読める形式である。
 
@@ -616,6 +616,7 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
   - `use-global`：内側のプログラムの入出力文で、外側のプログラムの USE GLOBAL 手続きが処理しうるもの（HRLHLHPDFC0C）。その手続きへの `declarative` の辺も、それを通る `REACHES` もない
   - `use-reporting`：USE BEFORE REPORTING の手続きを実行する GENERATE または TERMINATE（HRLHLHRWRI11）。その手続きへの辺も、それを通る `REACHES` もない
   - `not-found`：呼ばれるプログラムがプロジェクトにないか、別のプログラムに含まれていてその名前をここから参照できない CALL
+  - `parameter`：項目をパラメーターに渡す CALL、または RETURNING か GIVING で見出しの項目に対応させる CALL で、それが呼ばれるプログラムの項目でないもの。外側のプログラムの項目か、定義のない名前である。項目に何をするかは分からず、`PASSES` もない
   - `user-function`：ユーザー関数（Micro Focus の `FUNCTION-ID`）を参照する文。その関数への辺はなく、関数が引数をどう変えるかも示さない
   - `address`：わからないアドレスへの SET ADDRESS OF、項目の ADDRESS OF を BY REFERENCE で渡す CALL か INVOKE、またはそれにアドレスを与える EXEC CICS。その後その名前で読み書きされるのがどの項目かは示さない（[データフロー](#データフロー)）。Pro\*COBOL では、SQLDA を使う文と、REF を使う文や REF を持ちうる記述子の名前が項目にある文も同じである。Db2 と OpenESQL では、SQLDA を使う OPEN、FETCH、EXECUTE である
   - `oraca-text`：ORACA=YES のとき、OPEN、CLOSE、ROLLBACK のように、そのテキストを ORACA が受け取るかどうかをどのページも述べていない文（8-20）
@@ -644,17 +645,18 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 
 **古い形式の下層は拒否するので、`analyze -o` で新しく書き、取り込み直すこと。** 次の表のものがソースにあれば、同じソースから違うグラフができる（`apps/cobaltite-cli/tests/graph/cases` と `apps/cobaltite-cli/tests/graph_warnings.rs` の事例でテストする）。
 
-最後の行は形式 26 で、ほかの行は形式 25 で新しくなった。
+`parameter` の行は形式 27、`CASE` の行は形式 26、ほかの行は形式 25 で新しくなった。
 
-| ソースにあるもの | 以前のグラフ | 形式 26 のグラフ |
+| ソースにあるもの | 以前のグラフ | 形式 27 のグラフ |
 | --- | --- | --- |
 | 連絡節の項目を越えることがある `L(1:N)`（Micro Focus） | 何も示さない | その文の `unknown` に `linkage-memory` |
 | `CALL`、メソッド、参照渡しの節、利用者関数に渡した項目、または `ADDRESS OF` を取った項目の記憶域にほかの項目があり、項目を越えることのあるものがプロジェクトにある場合（Micro Focus） | 何も示さない | その文とほかの項目の `unknown` に `linkage-memory` |
 | ユーザー関数、すなわち `FUNCTION-ID` の参照（Micro Focus） | 何も示さない | 文の `unknown` に `user-function`、参照渡しの引数は `update` |
 | `INVOKE A AS C "m"`、A はオブジェクト参照でない（Micro Focus） | `read` | `update`。A が引数か RETURNING の項目でもあれば `unknown` に `alias` |
 | `CASE` または二つの方言のファイルがあり、`CALL` の名前がプログラムや `ENTRY` と大文字と小文字で違う（Micro Focus） | そこへの `CALLS` と `PASSES` | なし。文に `not-found`。`"sub"` と `"SUB"` では実行時に呼び出す方だけ |
+| 呼ばれるプログラムの項目でないパラメーター、または見出しの RETURNING か GIVING の後のそのような項目 | `PASSES` がなく、何も示さない | CALL の `unknown` に `parameter` |
 
-結果を直しただけでは形式の番号は上がらない（[単位](units.md#単位キーマニフェスト)）。そのため、形式 26 のグラフどうしでも、書いた Cobaltite の版によって違うことがある。各単位のキーはその版を含むので、上の層には変わった単位が入る。
+結果を直しただけでは形式の番号は上がらない（[単位](units.md#単位キーマニフェスト)）。そのため、形式 27 のグラフどうしでも、書いた Cobaltite の版によって違うことがある。各単位のキーはその版を含むので、上の層には変わった単位が入る。
 
 | ソースにあるもの | 古い版の Cobaltite | 現在 |
 | --- | --- | --- |

@@ -250,6 +250,10 @@ pub(crate) fn summary(
             if let (Some((id, _)), Some(first)) = (returned, e.returning_is_first) {
                 entry["returning"] = json!({"data": id, "first": first});
             }
+            // The item after RETURNING or GIVING is none of this program: what is done with that of the CALL is not known.
+            if e.returns_elsewhere {
+                entry["returns_elsewhere"] = json!(true);
+            }
             entry
         })
         .collect();
@@ -303,6 +307,8 @@ pub(crate) fn summary(
         }
         if let (Some(id), Some(first)) = (c.returned.as_ref().and_then(|n| item_in(n, &refs, data_ids)), c.returning_is_first) {
             call["returning"] = json!({"data": id, "first": first});
+        } else if let Some(id) = result_of(&statement).and_then(|n| item_in(&n, &refs, data_ids)) {
+            call["result"] = json!(id);
         }
         if given::is_kept(c) {
             call["kept"] = json!(true);
@@ -351,11 +357,19 @@ pub(crate) fn summary(
     all
 }
 
+/// The item after GIVING or RETURNING of a CALL, in every dialect: no page tells for all of them what comes back, so there is no `PASSES` by it.
+fn result_of(statement: &Rc<Tree>) -> Option<Rc<Tree>> {
+    statement.child_named("callStatement")?.child_named("giving")?.child_named("identifier")
+}
+
 /// What [`links`] finds between the programs.
 pub struct Links {
     pub lines: Vec<String>,
     /// The statements whose CALL names a program which no unit has, or only one which it cannot name ([`Scopes`]).
     pub not_found: Vec<String>,
+    /// The statements which pass an item to a parameter, or have one after RETURNING for that of the header, which is no item of the program
+    /// called: one of a program around it, or a name which is not defined. What is done with the item is not known, and there is no `PASSES`.
+    pub unknown_parameters: Vec<String>,
     /// [MF] The vertices with [`LINKAGE_MEMORY`] because something in the project can leave an item of LINKAGE: each statement which
     /// gives away an item with others in its storage, and those others.
     pub linkage_memory: Vec<String>,
@@ -554,6 +568,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
     let mut routines: BTreeMap<String, &'static str> = BTreeMap::new();
     let mut library_routines: BTreeMap<String, Value> = BTreeMap::new();
     let mut not_found = BTreeSet::new();
+    let mut unknown_parameters = BTreeSet::new();
     // [MF] A program can leave an item of LINKAGE, or one which is not in the project gets storage and can do so.
     let mut can_leave = summaries.iter().any(|s| s["can_leave"] == json!(true));
     let scopes = Scopes::new(summaries);
@@ -613,9 +628,17 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                         props.insert("back".into(), json!(true));
                         passes.entry((to.to_string(), from.to_string())).or_default().push(props);
                     }
+                    if entry["returns_elsewhere"] == json!(true) && (given["data"].is_string() || c["result"].is_string()) {
+                        unknown_parameters.insert(statement.to_string());
+                    }
                     let (Some(args), Some(params)) = (c["arguments"].as_array(), entry["using"].as_array()) else { continue };
                     for (n, (a, p)) in args.iter().zip(params).enumerate() {
-                        let (Some(from), Some(to)) = (a["data"].as_str(), p.as_str()) else { continue };
+                        // Not for a literal, nor for DFHEIBLK, which neither program describes.
+                        let Some(from) = a["data"].as_str() else { continue };
+                        let Some(to) = p.as_str() else {
+                            unknown_parameters.insert(statement.to_string());
+                            continue;
+                        };
                         let how = a["passing"].as_str().unwrap_or_default();
                         let mut props = unit();
                         props.insert("order".into(), json!(n + 1));
@@ -717,5 +740,5 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         !scopes.reached(s["program"].as_str().unwrap_or_default(), by_name.get(name), false, wanted.as_ref()).is_empty()
     };
     let linkage_memory = if can_leave { linkage_memory(summaries, &is_there) } else { Vec::new() };
-    Links { lines: g.lines().collect(), not_found: not_found.into_iter().collect(), linkage_memory }
+    Links { lines: g.lines().collect(), not_found: not_found.into_iter().collect(), unknown_parameters: unknown_parameters.into_iter().collect(), linkage_memory }
 }

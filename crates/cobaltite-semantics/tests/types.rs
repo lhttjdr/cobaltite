@@ -632,6 +632,7 @@ fn into_as_move() {
         assert_eq!(with("", "", "01 R PIC ZZ9.", "PIC A(4)", options()), [read("numeric-edited", "alphabetic", group)]);
         assert_eq!(with("", "", "01 R INDEX.", "PIC X(4)", options()).len(), 1);
     }
+}
 
 /// OWP-060 to 091 (HRLHLHCLANU045F005): each statement with each kind of item, for Micro Focus, IBM and GnuCOBOL. The findings on an element
 /// whose subscript has a reference modification are those of the plain form, with the same certainty, so the status of `check` is the same

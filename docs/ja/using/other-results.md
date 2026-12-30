@@ -91,6 +91,8 @@
 | GnuCOBOL と RM/COBOL：`AUTHOR` や `REMARKS` の後の B 領域のように、注記項の中に `WITH DEBUGGING MODE` があり、[デバッグ行](#デバッグ行)がある | これらの行を実行した | cobc 3.2 と同じく注記 | `ENVIRONMENT DIVISION` を A 領域から始める |
 | GnuCOBOL と RM/COBOL：`SOURCE-COMPUTER` の後の `REPLACE` の仮原文の中だけに `WITH DEBUGGING MODE` があり、デバッグ行がある | これらの行を実行した | 注記 | 句を `SOURCE-COMPUTER` に書く |
 | Micro Focus、IBM、GnuCOBOL：[添字の中に部分参照がある表の要素を使う文](#添字の中の部分参照)、例えば `T(FUNCTION NUMVAL(P(1:1)))` | 算術など数を使う文を拒否し、そのような項目を受け取れない一部の文は実行した | `T(2)` と同じ：前者は実行し、後者は実行前に拒否する | 前者は何もしなくてよい。後者は項目を `PIC X` で記述するか、そのような項目を経由して移す |
+| すべての方言：[内側のプログラムの見出し](#外側のプログラムの項目であるパラメーター)が `USING`、`RETURNING` または `GIVING` の後に外側のプログラムの項目を書いている | Cobaltite が内部エラーで終わるか、引数を別の項目と比べた | `run`、`compile`、`java` は拒否する。`check`、`lint`、グラフは、引数に何をするか分からないことを示す | 内側のプログラムの `LINKAGE SECTION` で項目を記述する |
+| Micro Focus：[内側のプログラムの見出しの `RETURNING`](#外側のプログラムの項目であるパラメーター) | 実行前に拒否した | 独立したプログラムと同じように実行する（HRLHLHDPF602） | 何もしなくてよい |
 
 ## 30 桁を超える途中の結果
 
@@ -1338,3 +1340,51 @@ SHOW.cbl:14:42: IDX(FUNCTION NUMVAL(P(1:1))) is an index, so it cannot be moved 
 ```
 
 そのような要素について `check` が何を報告するかは、[リンター](lint.md#添字の中の部分参照)にあります。
+
+
+## 外側のプログラムの項目であるパラメーター
+
+**パラメーターは、見出しにその名前を書くプログラムの `LINKAGE SECTION` で記述する必要があります。** 名前が外側のプログラムの `GLOBAL` の項目を指す場合は、実行前に拒否します。IBM は項目がそこにあることを求め（Enterprise COBOL 6.4 Language Reference、PDF p. 288）、Micro Focus のページはそのようなパラメーターが何であるかを述べていません。GnuCOBOL は外側の `LINKAGE SECTION` の項目を受け付けますが、Cobaltite はまだ実行できません。
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 A PIC 9(3) VALUE 1.
+LINKAGE SECTION.
+01 R PIC 9(3) GLOBAL.
+PROCEDURE DIVISION.
+    CALL "INNER" USING A
+    DISPLAY A
+    STOP RUN.
+IDENTIFICATION DIVISION.
+PROGRAM-ID. INNER.
+PROCEDURE DIVISION USING R.
+    MOVE 42 TO R
+    GOBACK.
+END PROGRAM INNER.
+END PROGRAM SHOW.
+```
+
+`run` は次のメッセージを出して終わり、何も実行しません。
+
+```text
+SHOW.cbl:14:26: not supported: R, which belongs to another program: describe R in the LINKAGE SECTION of INNER
+```
+
+`check` は状態 0 で終わり、次のように報告します。
+
+```text
+SHOW.cbl:14:26: uncertain: R after USING is an item of SHOW, a program around INNER: what INNER does with its argument is not known
+```
+
+項目を INNER に書けば、実行の規則があるどの方言でもプログラムは実行でき、`042` を表示します。次の行を INNER の `PROCEDURE DIVISION` の前に書きます。外側の項目は残してもかまいません。
+
+```cobol
+DATA DIVISION.
+LINKAGE SECTION.
+01 R PIC 9(3).
+```
+
+**Micro Focus では、内側のプログラムの見出しに `RETURNING` を書けます**。独立したプログラムと同じです（HRLHLHDPF602、HRLHLHPDF403）。IBM はそこでの使用を禁じており（Enterprise COBOL 6.4 Language Reference、p. 264）、メッセージがすることを示します。項目を `USING` の後のパラメーターとして返します。

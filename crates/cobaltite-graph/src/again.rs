@@ -61,7 +61,7 @@ impl Again {
         by_any.iter().zip(&mut maybe).filter(|(known, _)| **known).for_each(|(_, m)| *m = false);
         // INITIAL counts for the programs in it as well.
         let is_new = |q: usize| std::iter::successors(Some(q), |&q| programs[q].parent).any(|q| programs[q].is_initial);
-        Again { from_outside, by_any, maybe, is_new: (0..programs.len()).map(is_new).collect(), parameters: programs.iter().map(parameters).collect(), leaving: leaves_file(model, calls) }
+        Again { from_outside, by_any, maybe, is_new: (0..programs.len()).map(is_new).collect(), parameters: programs.iter().enumerate().map(|(id, p)| parameters(p, id)).collect(), leaving: leaves_file(model, calls) }
     }
 
     pub fn is_called(&self, program: usize) -> bool {

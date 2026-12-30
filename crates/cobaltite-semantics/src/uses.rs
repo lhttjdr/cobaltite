@@ -104,9 +104,15 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
         (p.gives_away, p.can_leave) = (gives_away, can_leave);
     }
     let ways = crate::given::ways(model);
+    let outer: Vec<_> = (0..model.programs.len()).map(|id| parameters_of_others(model, id)).collect();
+    for (p, told) in model.programs.iter_mut().zip(outer) {
+        for (node, text) in told {
+            p.issue(Certainty::Unsure, ids::CALLS_PARAMETER, &node, text);
+        }
+    }
     for (id, (takes, changes)) in parcels.into_iter().enumerate() {
         let p = &mut model.programs[id];
-        let headers = calls::headers(p);
+        let headers = calls::headers(p, id);
         let judge = Judge::new(p, id, all_complete, options, &ways[id]);
         let of = |item: ItemId, step: StepId, by_value: bool| judge.effect(item, step, by_value, &headers);
         let mut entries: Vec<calls::Entry> = headers.iter().map(|h| calls::entry(p, h, first[id], &of)).collect();
@@ -123,6 +129,35 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
             p.issue(Certainty::Remark, rule, &node, text);
         }
     }
+}
+
+/// The names in the header of a program, and in USING, GIVING or RETURNING of its ENTRY statements, which find an item of a program around
+/// it. That is no parameter of this one ([`calls::headers`]), so nothing is known of what is done with the argument, and it is told.
+fn parameters_of_others(model: &Model, id: ProgramId) -> Vec<(Rc<Tree>, String)> {
+    let p = &model.programs[id];
+    let of = |r: &Reference| {
+        let Outcome::Resolved(Target { program, definition: Definition::Item(_) }) = r.outcome else { return None };
+        if program == id {
+            return None;
+        }
+        let after = match r.node.ancestor("header") {
+            Some(header) if header.parent().is_some_and(|d| d.is_node_named("procedureDivision")) => {
+                let is_in_header = |n: &Rc<Tree>| n.parent().is_some_and(|above| Rc::ptr_eq(&above, &header));
+                let phrase = std::iter::successors(Some(r.node.clone()), |n| n.parent()).find(is_in_header)?;
+                phrase.tokens().iter().find(|t| counts(t))?.text().to_uppercase()
+            }
+            _ => {
+                let entry = r.node.parent().filter(|e| e.is_node_named("entryStatement"))?;
+                let before = keywords_before(&entry, &r.node);
+                let word = before.split(' ').rfind(|w| ["USING", "GIVING", "RETURNING"].contains(w))?;
+                format!("{word} of ENTRY")
+            }
+        };
+        let (name, outer) = (name_of(&r.node), &model.programs[program].name);
+        let text = format!("{name} after {after} is an item of {outer}, a program around {0}: what {0} does with its argument is not known", p.name);
+        Some((r.node.clone(), text))
+    };
+    p.references.iter().filter_map(of).collect()
 }
 
 /// The items which an INITIALIZE with REPLACING, or with VALUE and without DEFAULT, gives a value in the item that it names, each
@@ -2448,7 +2483,7 @@ mod tests {
                 };
                 assert_eq!(said(&out), said(&old_out), "{source}");
                 assert_eq!(format!("{pending:?}"), format!("{old_pending:?}"), "{source}");
-                let headers = calls::headers(p);
+                let headers = calls::headers(p, id);
                 for h in &headers {
                     for d in h.parameters.iter().flatten() {
                         let Some(item) = d.item else { continue };
