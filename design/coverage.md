@@ -55,6 +55,8 @@ With the property, and only then, the runtime
 2. notes `file:line` of each frame on the stack when one of the exceptions above is made (`StackWalker`), and for a run-time error those of its stack trace and of its causes where it arrives. **A line on the stack is a line being executed**, so also the lines above the program which a GoBack comes back to are rightly there;
 3. at the end of the JVM appends to the file, in one write: `run <session> <how>`, then the lines. `<session>` is the id which the agent of JaCoCo has in the same JVM (`org.jacoco.agent.rt.RT.getAgent().getSessionId()`), which is in the report too as `sessioninfo id`.
 
+`ends`, `failed` and `nesting` note that the run came to its end before they call `System.exit`. In `Cobol.nesting` a second thread waits for the program, so a live thread alone does not mean that the program still runs.
+
 `<how>` is `whole`, or why the record is not:
 
 | `<how>` | When |
