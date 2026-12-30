@@ -14,3 +14,9 @@ P12 W10: after KEYLENGTH(0) the current key length is zero (APR pp. 459-460) or 
 P13 W11: does STARTBR RBA with 0, an address of a record and X'FF' still run, is NOTFND given at another one, also for XRBA, RESETBR and RIDFLD changed in the browse; what does an explicit GTEQ do, and does RRDS keep GTEQ as its default?
 P14 W12 to W14: X'FF' then READNEXT is NOTFND 80 but at the end of a browse still ENDFILE 90; X'FF' then READPREV gives the last record; READ RRN GTEQ of a number that is there still reads it; 41 only for READPREV.
 P15 Does the guide (cics.md, dli.md, in en, zh, ja) tell each change of "Affected" with old, new and what to do, are "A browse starts at the first address from RIDFLD on without EQUAL" and the tests `relative_records` and `entry_sequenced_files` corrected by the page, and do the rows run compiled too?
+Added by the design review (missed before):
+P16 CICS: a condition whose further bytes of EIBRCODE the page demands (SESSIONERR, p. 899 figure 6: never 0000; SYSBUSY of ALLOCATE, figure 7): is it refused as SYSIDERR is (commands.rs:126), or does a row call zeros right?
+P17 CICS: what does READNEXT or READPREV do after NOTFND inside a browse, without RESETBR (CICS/MVS p. 95: RESETBR or ENDBR is a must)?
+P18 DL/I: GU or GN with P (SETPARENT) which ends with GE below the level of P: does the parentage stay (IMS13 p. 222), and does GNP then work?
+P19 DL/I: for which roots do F and L of ISRT count (IMS13 p. 28: HDAM and PHDAM roots and dependents, not HIDAM)? Is F with L refused where RULES gives the same place for both readings?
+P20 DL/I: GNP with a search argument at or above the parent, after P and an ISRT elsewhere: IMS13 p. 19 asks for the current position at that level.

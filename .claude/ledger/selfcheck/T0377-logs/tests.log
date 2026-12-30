@@ -361,3 +361,24 @@ test cited_pages_are_tested ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
 
+PROCESSES of cobaltite-oracle-7452 is 200: set to 400, and the instance starts again
+   Compiling syn v1.0.109
+   Compiling strsim v0.10.0
+   Compiling ident_case v1.0.1
+   Compiling fnv v1.0.7
+   Compiling shlex v2.0.1
+   Compiling find-msvc-tools v0.1.18
+   Compiling paste v1.0.15
+   Compiling once_cell v1.21.4
+   Compiling cc v1.14.0
+   Compiling odpic-sys v0.1.1 (/home/ubuntu/src/vendor/odpic-sys)
+   Compiling darling_core v0.13.4
+   Compiling darling_macro v0.13.4
+   Compiling darling v0.13.4
+   Compiling oracle_procmacro v0.1.2
+   Compiling oracle v0.6.3 (/home/ubuntu/src/vendor/oracle)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 30.40s
+suite plsql: //localhost:32768/CBL_R1D1C_1F05_PLSQL, no database in JA16SJIS
+pool-run: waiting for a place to build (others wait too)

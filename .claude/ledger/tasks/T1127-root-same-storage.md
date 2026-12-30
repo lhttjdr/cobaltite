@@ -98,3 +98,4 @@ T1127 round 3, diff 073bd4e2e..554b1a9db. Your three points are answered correct
 
 ## Decision of the PM, 2026-12-30 10:48
 T1127 is the rules 1a and 1b, each its own commit; 2a, 2b, 2c go to T1156. Branch t1127-shared-storage-code.
+- 2026-12-30 14:08 pm: 309255ec1: pages of LINK, XCTL, UNSTRING as asked in round 3; docs tests green.

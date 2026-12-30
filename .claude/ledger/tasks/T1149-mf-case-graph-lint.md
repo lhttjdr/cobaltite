@@ -2,7 +2,7 @@
 id: T1149
 title: Micro Focus CASE: check, graph and lint use the names as run does
 short: MF CASE：检查与数据流用同一规则
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3

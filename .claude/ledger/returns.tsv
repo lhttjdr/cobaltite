@@ -745,3 +745,6 @@ batch	task	first review	cause of each return
 302	T0948	return	design: one class of data forgotten; receivers treated alike
 301	T1171	pass	design, code, unit round 3
 302	T1197	return	design: a default that stops the operator`s input
+301	T1127	return	code round 3: page numbers
+302	T1141	pass	design round 2
+302	T1205	return	design round 2: corrected at the named row, not at all of its kind

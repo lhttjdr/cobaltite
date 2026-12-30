@@ -142,3 +142,4 @@
 | ANL | 001 to 199 | T1145 (new table mf-any-length), later slices T1202 |
 | ODY | 060 to 099 | T0739, T1212 |
 | OES | 060 to 079 | T1212 |
+| CALLS | 1445 to 1469 | T1215 |

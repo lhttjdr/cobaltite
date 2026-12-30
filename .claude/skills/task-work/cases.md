@@ -3,6 +3,9 @@
 Every line comes from a review return. Go through the common part and the part of your area when you write the case table; each line is a row, or "does not apply" with a reason. The PM adds a line for every new kind of miss.
 
 ## Common
+- 2026-12-30 T1182, claim: a table on a page has notes: a row which takes a value from the table answers its note too (EIBRCODE of SESSIONERR: bytes 1 and 2 are never zero).
+- 2026-12-30 T1182, claim: "no page tells": also read the general text before the options of the statement in the oldest manual (NOTFND in a browse, CICS/MVS p. 95), and the last paragraphs of the page which is cited for something else (P with GE, IMS13 p. 222).
+- 2026-12-30 T1182, valid: a point for two options together: go through each default (RULES=LAST): where both readings give one place, it is not refused.
 
 - a refusal that rests on "might share storage": is the real storage asked at run time, or does each LINKAGE item stop
 - one operation with several receivers of another kind (pointers); what a statement does to marks of known bytes after it, when it changed the subscript
@@ -478,3 +481,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1197, valid: a point met by a key or another act of the operator: list the usual ways of editing which reach it and run them today; a stop in the middle of input is the last choice.
 - 2026-12-30 T1197, claim: a table or picture used to settle one line: read its other lines against the rows too.
 - 2026-12-30 T1197, reader: the table of keystrokes of the terminal has no dialect: a key changed for one dialect changes for all.
+- 2026-12-30 T1205, claim: a point is corrected at every row of its kind, not at the row the review names: list them all in the reply.

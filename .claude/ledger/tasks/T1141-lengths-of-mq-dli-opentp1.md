@@ -53,3 +53,4 @@ Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within
 This task: slices 1 (MQI) and 2 (DL/I) of studies/T1141.md. OpenTP1 is T1179, lint and graph T1180. Bytes behind the message of MQGET stay unknown (8.2 a).
 - 2026-12-30 13:15 pm: study returned (section Feasibility, 6 points). Slice 2 (DL/I) first.
 - 2026-12-30 pm: this task is slice A (DL/I) only, before slice 2 of T1182. MQI: T1207. Decisions: 1 and 2 as recommended; 3 is T1206.
+- 2026-12-30 pm: design passed (0398a602c); coded now, P17 and P18 of the points bind the code.
