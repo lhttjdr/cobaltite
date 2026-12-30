@@ -2,7 +2,7 @@
 id: T1127
 title: Root 6: the question whether two items share storage is answered in one place (ir shared.rs of T1045)
 short: 根源：重叠判断分散在 8 处
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 3

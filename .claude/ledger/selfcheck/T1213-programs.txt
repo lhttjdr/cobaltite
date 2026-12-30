@@ -916,13 +916,15 @@ something is missing here: COPY CLA.
        ENVIRONMENT DIVISION.
        CONFIGURATION SECTION.
        SOURCE-COMPUTER. PC.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
        COPY CLA.
        PROCEDURE DIVISION.
       D    DISPLAY "D"
            DISPLAY "1"
            STOP RUN.
 --- file CLA.cpy
-       SPECIAL-NAMES. DECIMAL-POINT IS COMMA.
+           SELECT F ASSIGN TO "F".
 --- told
 something is missing here: COPY CLA.
 --- check

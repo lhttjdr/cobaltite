@@ -2,7 +2,7 @@
 id: T1176
 title: EXEC SQL with the word COPY in it (LOB COPY) is taken for a COPY statement
 short: Pro*COBOL：EXEC SQL LOB COPY 被误当成 COPY
-state: ready-to-merge
+state: merged
 priority: high
 size: S
 estimate_h: 1.5

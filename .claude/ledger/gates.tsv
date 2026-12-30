@@ -979,3 +979,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 16:00	T0739	pass	code	code-reviewer	36686c79b: diff, matrix (257 cells) against code and tests, ODBC log 97/97; result of a static-call cursor first in uses; no reader wants it last	
 2026-12-30 16:00	T1212	return	design	code-reviewer	de0139603, 3 points: a group beside an item used twice sets the first indicator without a word; with of a cursor ':N:IB = CALL F(:N:IA)' drops the parameter by name; DECLARE CURSOR FOR CALL :NAME (:N) refused as a subscript	design
 2026-12-30 16:00	T1213	submit	design	feasibility-checker	t1213-debugging: design/debugging-lines.md, design/cases/debugging-lines.tsv; selfcheck/T1213-programs.txt (programs with expected results), T1213-matrix.tsv, T1213-design.tsv; docs tests green	
+2026-12-30 16:01	T0739	submit	unit	ab75db6a48a1b1bdd	36686c79b: tests.log ODBC 97/97, precheck of de0139603 ok, matrix 257 cells	
+2026-12-30 16:01	T0739	pass	unit	test-reviewer	36686c79b: ODBC 97/97 and 36/36, each test named by an ODY row green; precheck of de0139603 ok (interp sql 488, java 540, compile and graph 162); matrix read against rows; compiled refusal has no test found (T1154)	

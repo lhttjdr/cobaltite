@@ -1,0 +1,24 @@
+# DRAFT, not handed in: the last code was not compiled in the pool
+reader	P1, P14: every place which looks before a statement: check_all, check_known, check_places, check_known_places, condition, calls_routine, given_back (run); check_used, check_known, if_there, is_routine_called, check_known_given, before_condition, forget (compiled); turns_of (Java)	crates/cobaltite-interp/src/files.rs crates/cobaltite-interp/src/unknown.rs crates/cobaltite-llvm/src/emit/undefined.rs crates/cobaltite-llvm/src/emit/library.rs crates/cobaltite-java/src/looks.rs
+reader	P11: one function first_at_turn, and receivers beside it, asked by run, compiled and Java; Late of shared.rs held to it by a unit test	crates/cobaltite-ir/src/when.rs (first_at_turn, a_pair_does_not_wait_longer_than_the_looks_hrlhlhpdfa02)
+reader	T1127, T1141 in batch302: if_there, range_if_there, cbl_ask, cbl_asked are used, no second form; sent.rs of batch 301 is merged	crates/cobaltite-java/src/sent.rs ; 55d83e377
+valid	Rows which run today still run: 32 of the 104 programs were right before the change and stay so	selfcheck/T1125-logs/code-old-run.txt ; selfcheck/T1125-logs/code-run1.log
+valid	CALL ... RETURNING E(K) ON EXCEPTION, K = 0, behind a shorter record goes on today: my first correction of forget_called stopped it; now a row	design/cases/checks-of-operations.tsv ; CHK-138
+refusal	No refusal is added. TN of the new K stops with the words of today; the remedies move 0 to tn(2) and UCA072=unguaranteed are run by the_guide	NOT RUN YET: tomorrow/tests.sh, looks.rs::the_guide
+claim	P2, P3, P4, P5, P6, P7, P13: rows CHK-029 to 098 in run, compiled and Java	selfcheck/T1125-logs/code-run1.log ; 119 of 120 programs as the rows say; the other, CHK-073, is Java with other words, marked wrong
+claim	P9: the recorder needs no new line in unlisted.tsv	selfcheck/T1125-logs/code-run1.log ; flow_trace 48 of 48
+claim	P12: CALL NOSUCH ... ON EXCEPTION: CHK-070; a program which is there: CHK-073	selfcheck/T1125-logs/code-run1.log
+claim	P20: CALL CBLDCRPC without such bytes gives 00302; behind CBL_ALLOC_MEM it stops	selfcheck/T1125-logs/code-run1.log ; opentp1 1 of 1
+claim	P17: SET ADDRESS OF: CHK-118 to 125	selfcheck/T1125-logs/code-run1.log
+when	P15: RETURNING is T1215, not touched. P16, P18: GnuCOBOL in-turn statements keep the look of today (passes_over), T1246. P19: EXEC CICS keeps it, CHK-132	crates/cobaltite-ir/src/checks.rs (passes_over, end_passes_over)
+told	P8, P10: guide other-results.md and calls.md in en, zh, ja; design/calls.md, checks-of-operations.md, three-ways.md; rows CALLS-1220 to 1249, 1364, 1365; line looks_at_new_memory out of differences.tsv	searched: Java goes on, where-run-stops, first phase, the row ids
+control	noB (no turn): CHK-030 to 034, 047, 082, 118, 119	NOT RUN YET: tomorrow/controls.sh
+control	noA (look ends the run): CHK-029, 051, 062, 070, 078, 086	NOT RUN YET: tomorrow/controls.sh
+control	allA (CICS and ALLOCATE pass over): CHK-122, 132	NOT RUN YET: tomorrow/controls.sh
+control	noQ2 (pointer question left out): CHK-118, 119, 121	NOT RUN YET: tomorrow/controls.sh
+control	noRem (remainder no receiver): CHK-040, 041	NOT RUN YET: tomorrow/controls.sh
+control	random not put back: CHK-087	NOT RUN YET: tomorrow/controls.sh
+control	name of the CALL as before: CHK-075	NOT RUN YET: tomorrow/controls.sh
+control	Compute inline in spite of a turn: CHK-031 compiled	NOT RUN YET: tomorrow/controls.sh
+control	mqNever: CHK-137; mqAlways: CHK-136	NOT RUN YET: tomorrow/controls.sh
+question	A look which passes over a place, and what then forgets marks by the same place: missing in the design (UNSTRING, CALL, SET of pointers)	CHK-079, 138, 139, 140; design/checks-of-operations.md, Known limits
