@@ -155,7 +155,9 @@ fn never_executed_leaves_out_what_only_ends() {
     for statement in ["EXIT", "GO TO MAIN", "STOP RUN", "GOBACK", "EXIT PROGRAM", "CONTINUE", "NEXT SENTENCE", "EXEC CICS RETURN END-EXEC", "EXEC CICS XCTL PROGRAM('P') END-EXEC", "EXEC CICS ABEND END-EXEC"] {
         assert_eq!(of(statement), [0; 0], "{statement}");
     }
-    for statement in ["DISPLAY 'A'", "EXEC CICS SYNCPOINT END-EXEC"] {
+    // With RESP or NOHANDLE such a command comes back when it fails.
+    // STOP with a literal shows it and goes on.
+    for statement in ["DISPLAY 'A'", "STOP 'WAIT FOR TAPE'", "STOP 1", "EXEC CICS SYNCPOINT END-EXEC", "EXEC CICS RETURN NOHANDLE END-EXEC", "EXEC CICS RETURN RESP(R) END-EXEC", "EXEC CICS XCTL PROGRAM('P') RESP(R) RESP2(S) END-EXEC", "EXEC CICS XCTL PROGRAM('P') NOHANDLE END-EXEC", "EXEC CICS ABEND NOHANDLE END-EXEC"] {
         assert_eq!(of(statement), [6, 7], "{statement}");
     }
 }

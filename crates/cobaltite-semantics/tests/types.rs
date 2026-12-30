@@ -513,10 +513,11 @@ fn external_floating_point_pictures() {
 /// FML-053, 126, 127: a name after NAME, TYPE and SUPPRESS of JSON and XML is of all occurrences: it "cannot be reference modified or
 /// subscripted" (Enterprise COBOL 6.4 Language Reference SC27-8713-03, pp. 376, 377, 388, 389, 484, 485). So are the items of
 /// CONVERTING, INDICATING and IGNORING: those of INDICATING have "the same dimension" (p. 387). The items which the statement
-/// itself reads and writes need their subscripts.
+/// itself reads and writes need their subscripts, and so do items of another group and an indicator in other tables: `run` refuses them.
 #[test]
 fn names_of_json_and_xml_without_subscripts() {
-    let data = "01 J PIC X(99).\n01 G.\n 02 T OCCURS 2.\n  03 A PIC X.\n  03 B PIC X.\n 02 C PIC X.";
+    let data = "01 J PIC X(99).\n01 I PIC 9.\n01 G.\n 02 T OCCURS 2.\n  03 A PIC X.\n   88 A1 VALUE 'a' FALSE 'b'.\n   88 A2 VALUE 'c'.\n  03 B PIC X.\n 02 C PIC X.\n 02 S OCCURS 3.\n  03 D PIC X.\n\
+                01 V.\n 02 VT OCCURS 2.\n  03 K PIC X.\n   88 K1 VALUE 'k'.\n 02 VS OCCURS 1.\n  03 K0 PIC X.";
     for dialect in [Dialect::Ibm, Dialect::MicroFocus] {
         let of = |statement: &str| found_with(data, statement, Options::of(dialect));
         for statement in [
@@ -528,11 +529,31 @@ fn names_of_json_and_xml_without_subscripts() {
             "JSON PARSE J INTO G NAME OF G IS OMITTED A IS 'aa' SUPPRESS B T.",
             "JSON PARSE J INTO G CONVERTING A FROM JSON BOOLEAN USING 'a' AND 'b'.",
             "JSON PARSE J INTO G IGNORING JSON NULL FOR B.",
+            // The condition-names are of A, and the indicator has as many tables with as many occurrences.
+            "JSON GENERATE J FROM G CONVERTING A TO JSON BOOLEAN USING A1.",
+            "JSON GENERATE J FROM G INDICATING B IS JSON NULL USING A1.",
+            "JSON PARSE J INTO G CONVERTING A FROM JSON BOOLEAN USING A1 AND A2.",
+            "JSON PARSE J INTO G INDICATING B IS JSON NULL USING 'Y' AND 'N' IN K.",
+            "JSON PARSE J INTO G INDICATING B IS JSON NULL USING 'Y' AND 'N' IN D.",
             "XML GENERATE J FROM G NAME OF T IS 'tt' TYPE OF A IS ATTRIBUTE SUPPRESS B WHEN SPACE.",
         ] {
             assert!(!of(statement).iter().any(|t| t.contains("subscript")), "{dialect:?} {statement}: {:?}", of(statement));
         }
-        for (statement, name) in [("JSON GENERATE J FROM T.", "T"), ("JSON GENERATE A FROM G.", "A"), ("JSON PARSE A INTO G.", "A"), ("JSON PARSE J INTO T SUPPRESS A.", "T"), ("XML GENERATE J FROM T.", "T")] {
+        for (statement, name) in [("JSON GENERATE J FROM T.", "T"), ("JSON GENERATE A FROM G.", "A"), ("JSON PARSE A INTO G.", "A"), ("JSON PARSE J INTO T SUPPRESS A.", "T"), ("XML GENERATE J FROM T.", "T"),
+            ("JSON PARSE J INTO G INDICATING C IS JSON NULL USING 'Y' AND 'N' IN K.", "K"),
+            ("JSON PARSE J INTO G INDICATING D IS JSON NULL USING 'Y' AND 'N' IN K.", "K"),
+            ("JSON PARSE J INTO G INDICATING B IS JSON NULL USING 'Y' AND 'N' IN K0.", "K0"),
+            ("JSON PARSE J INTO G INDICATING C IS JSON NULL USING K1.", "K1"),
+            ("JSON GENERATE J FROM G INDICATING B IS JSON NULL USING 'a' IN K.", "K"),
+            ("JSON GENERATE J FROM G CONVERTING A TO JSON NULL USING K.", "K"),
+            ("JSON GENERATE J FROM G CONVERTING A TO JSON BOOLEAN USING K1.", "K1"),
+            ("JSON GENERATE J FROM G CONVERTING K TO JSON BOOLEAN USING 'a'.", "K"),
+            ("JSON GENERATE J FROM G NAME OF K IS 'kk'.", "K"),
+            ("JSON GENERATE J FROM G SUPPRESS K.", "K"),
+            ("JSON PARSE J INTO G SUPPRESS K.", "K"),
+            ("JSON PARSE J INTO G IGNORING JSON NULL FOR K.", "K"),
+            ("XML GENERATE J FROM G TYPE OF K IS ELEMENT.", "K"),
+        ] {
             assert!(of(statement).contains(&format!("~{name} needs 1 subscript, but has none")), "{dialect:?} {statement}: {:?}", of(statement));
         }
     }

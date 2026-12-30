@@ -303,6 +303,72 @@ What to write, in the same change:
 - **Before committing:** merge `main` first, small batches often; `cargo check --tests` has no warnings;
   run the tests of `cobaltite-lint` and `cobaltite-cli`; report the sha.
 
+## Findings on names with their groups, and on sections used as functions
+
+**`FIL001` finds the `FILE STATUS` item also where it is named by `::`, as `G::ST`, so a `lint` which reports it as an error can fail for such a program.** This concerns Micro Focus from level 9.0 on. Example, `SHOW.cbl`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN "show.dat" FILE STATUS IS G::ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(10).
+WORKING-STORAGE SECTION.
+01 G.
+    05 ST PIC XX.
+PROCEDURE DIVISION.
+    OPEN OUTPUT F
+    MOVE "A" TO R
+    STOP RUN.
+```
+
+```
+cobaltite lint --dialect MF --format free --rule FIL001=error SHOW.cbl
+```
+
+```
+SHOW.cbl:15:5: error: OPEN of file F has no test of FILE STATUS ST which control reaches after it [FIL001]
+```
+
+Test the status after the `OPEN`, or turn the rule off with `--rule FIL001=off`:
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN "show.dat" FILE STATUS IS G::ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(10).
+WORKING-STORAGE SECTION.
+01 G.
+    05 ST PIC XX.
+PROCEDURE DIVISION.
+    OPEN OUTPUT F
+    IF ST NOT = "00" DISPLAY "no file" END-IF
+    MOVE "A" TO R
+    STOP RUN.
+```
+
+Other points:
+
+| Program | What Cobaltite does |
+| --- | --- |
+| `DEPENDING ON N OF G` or `G::N`, N before its table in G | no message; it runs with `ODOSLIDE` too |
+| `MOVE RETURN-CODE TO N OF G` without a platform | runs; only a group itself is refused as the receiver |
+| `SET G::C TO TRUE` in a user function | runs |
+| the same names in `cobaltite analyze` | the statement reads N, and not G; `SEARCH G::T` uses the index of T |
+| `STOP "WAIT FOR TAPE"` which no path reaches | `FLW001`: it shows the text and goes on |
+| `DECLARE D AS BINARY-LONG = PLUS(3)`, with a section PLUS | PLUS counts as executed: no `FLW001` for it, and its statements get the other remarks, such as `DAT003` |
+
 ## Validation on MF, Pro*COBOL and CICS code
 
 The linter was run with the defaults of every rule on code written for Micro Focus

@@ -422,8 +422,9 @@ fn sections(model: &mut Model, id: ProgramId) {
             } else if u.node.ancestor("sectionArguments").is_some() && !["subscript", "referenceModifier"].iter().any(|n| u.node.ancestor(n).is_some()) {
                 u.access = Access::Write;
             }
-            // What the statement itself sets it sets after the section.
-            if let Some(&last) = u.step.and_then(|s| lasts.get(&s)).filter(|_| argument.is_none() && matches!(u.access, Access::Write | Access::Update | Access::ReadWrite)) {
+            // What the statement itself sets it sets after the section, but not what a PERFORM varies: that has its value from FROM
+            // before the condition is evaluated (HRLHLHPDFB01).
+            if let Some(&last) = u.step.and_then(|s| lasts.get(&s)).filter(|_| argument.is_none() && u.node.ancestor("varying").is_none() && matches!(u.access, Access::Write | Access::Update | Access::ReadWrite)) {
                 u.step = Some(last);
             }
         }

@@ -371,3 +371,105 @@ fn a_section_as_a_function_with_check_lint_and_flow_guid_5f718dac_guid_7241be36(
     assert!(flow.contains("  MAIN SECTION\n    performs PLUS1\n") && flow.contains("  PLUS1 SECTION\n") && flow.contains("  LAST-ONE SECTION  (never executed)\n"), "{flow}");
     let _ = std::fs::remove_dir_all(&folder);
 }
+
+/// The status, and what a command shows of SHOW.cbl for a dialect.
+fn shown_of(folder: &Path, args: &[&str], source: &str) -> (Option<i32>, String) {
+    std::fs::write(folder.join("SHOW.cbl"), source).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).env_remove("ORACLE_HOME").args(args).current_dir(folder).output().unwrap();
+    (o.status.code(), (String::from_utf8_lossy(&o.stdout) + String::from_utf8_lossy(&o.stderr)).replace('\r', ""))
+}
+
+/// The section of docs/using/lint.md on names with their groups, the same in the three languages: the example, its message and both
+/// remedies, and each row of its table (HRLHLHCLANU045F001 and GUID-5F718DAC of 9.0, HRLHLHPDF40F, HRCDRHCDIR5S). What `analyze` has is in
+/// DFL-955 and 956.
+#[test]
+fn the_example_of_the_guide_on_names_and_functions() {
+    let pages = [
+        (include_str!("../../../docs/using/lint.md"), "## Findings on names with their groups"),
+        (include_str!("../../../docs/zh/using/lint.md"), "## 带所属组的名称"),
+        (include_str!("../../../docs/ja/using/lint.md"), "## 集団で修飾した名前"),
+    ];
+    let [blocks, chinese, japanese] = pages.map(|(page, title)| {
+        let page = page.replace('\r', "");
+        let section = page.split(title).nth(1).unwrap().split("\n## ").next().unwrap();
+        section.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect::<Vec<_>>()
+    });
+    assert_eq!((&blocks, &blocks), (&chinese, &japanese));
+    let [bad, command, message, good] = &blocks[..] else { panic!("{blocks:?}") };
+    let folder = folder("guide-names");
+    let args: Vec<&str> = command.split_whitespace().skip(1).collect();
+    let (status, text) = shown_of(&folder, &args, bad);
+    assert!(status == Some(1) && text.contains(&**message), "{status:?} {text}");
+    let (status, text) = shown_of(&folder, &args, good);
+    assert!(status == Some(0) && !text.contains("FIL001"), "{status:?} {text}");
+    let off: Vec<&str> = args.iter().map(|a| if *a == "FIL001=error" { "FIL001=off" } else { a }).collect();
+    let (status, text) = shown_of(&folder, &off, bad);
+    assert!(status == Some(0) && !text.contains("FIL001"), "{status:?} {text}");
+
+    let run = |source: &str| shown_of(&folder, &["run", "--dialect", "MF", "--format", "free", "SHOW.cbl"], source);
+    let program = |set: &str, data: &str, procedure: &str| format!("{set}IDENTIFICATION DIVISION.\nPROGRAM-ID. SHOW.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n{data}\nPROCEDURE DIVISION.\n{procedure}\n    STOP RUN.\n");
+    for name in ["N OF G", "G::N"] {
+        let table = program("$SET ODOSLIDE\n", &format!("01 G.\n    05 N PIC 9 VALUE 2.\n    05 T PIC X OCCURS 1 TO 3 DEPENDING ON {name}."), "    MOVE \"A\" TO T(2)\n    DISPLAY \"shown \" T(2)");
+        let (status, text) = run(&table);
+        assert!(status == Some(0) && text.contains("shown A\n") && !text.contains("HRLHLHPDF40F"), "{name}: {text}");
+    }
+    let code = |to: &str| program("", "01 G.\n    05 N PIC 9(4).", &format!("    MOVE RETURN-CODE TO {to}\n    DISPLAY \"shown \" N"));
+    let (status, text) = run(&code("N OF G"));
+    assert!(status == Some(0) && text.contains("shown 0000\n"), "{text}");
+    let (status, text) = run(&code("G"));
+    assert!(status == Some(1) && text.contains("moving RETURN-CODE to the group G") && !text.contains("shown"), "{text}");
+    let function = "IDENTIFICATION DIVISION.\nFUNCTION-ID. F1.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 G.\n    05 V PIC 9 VALUE 0.\n        88 C VALUE 5.\nLINKAGE SECTION.\n01 A PIC 9.\n01 R PIC 9.\nPROCEDURE DIVISION USING A RETURNING R.\n    SET G::C TO TRUE\n    MOVE V TO R\n    EXIT FUNCTION.\nEND FUNCTION F1.\n\
+                    IDENTIFICATION DIVISION.\nPROGRAM-ID. SHOW.\nREPOSITORY.\n    FUNCTION F1.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 X PIC 9.\nPROCEDURE DIVISION.\n    MOVE FUNCTION F1(1) TO X\n    DISPLAY \"shown \" X\n    STOP RUN.\nEND PROGRAM SHOW.\n";
+    let (status, text) = run(function);
+    assert!(status == Some(0) && text.contains("shown 5\n"), "{text}");
+    let section = "IDENTIFICATION DIVISION.\nPROGRAM-ID. SHOW.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 U PIC 9.\nPROCEDURE DIVISION.\nMAIN SECTION.\n    DECLARE D AS BINARY-LONG = PLUS(3)\n    DISPLAY D\n    STOP RUN.\nPLUS SECTION (A AS BINARY-LONG) RETURNING B AS BINARY-LONG.\n    DISPLAY U\n    COMPUTE B = A + 1.\n";
+    let (status, text) = shown_of(&folder, &["check", "--dialect", "MF", "--format", "free", "SHOW.cbl"], section);
+    assert!(status == Some(0) && !text.contains("FLW001") && text.contains("SHOW.cbl:12:13: remark: U is used, but never given a value [DAT003]"), "{text}");
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// FML-036, 053, 054, 124 to 129 with the commands: `check` and `lint` tell the rule at these lines and no others, also for FML-130 and 131; the tests of the crates
+/// have all forms. FIL001 is of `lint` alone.
+#[test]
+fn the_remarks_of_these_rows_with_check_and_lint() {
+    let folder = folder("rows");
+    let of = |dialect: &str, rule: &str, data: &str, procedure: &str, expected: &[i32]| {
+        let source = format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. SHOW.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 J PIC X(99). 01 X PIC 9(4). {data}\nPROCEDURE DIVISION.\n{procedure}\n");
+        for command in ["check", "lint"] {
+            let (_, text) = shown_of(&folder, &[command, "--dialect", dialect, "--format", "free", "SHOW.cbl"], &source);
+            let told = text.lines().filter(|l| l.contains(&format!("[{rule}]")));
+            let mut lines: Vec<i32> = told.map(|l| l.split(':').nth(1).unwrap().parse().unwrap()).collect();
+            lines.sort_unstable();
+            assert_eq!(lines, expected, "{command} {procedure}\n{text}");
+        }
+    };
+    // FML-036
+    of("IBM", "FLW001", "", "    GOBACK.\nP1.\n    GO TO P1.\nP2.\n    EXIT.\nP3.\n    EXEC CICS RETURN END-EXEC.", &[]);
+    of("IBM", "FLW001", "", "    GOBACK.\nP1.\n    EXEC CICS RETURN NOHANDLE END-EXEC.\nP2.\n    EXEC CICS XCTL PROGRAM('P') RESP(X) END-EXEC.", &[8, 10]);
+    // FML-131
+    of("MF", "FLW001", "", "    GOBACK.\nP1.\n    STOP 'WAIT FOR TAPE'.\nP2.\n    STOP RUN.", &[8]);
+    // FML-124, 125
+    let plus = "PLUS SECTION (A AS BINARY-LONG) RETURNING B AS BINARY-LONG.\n    COMPUTE B = A + 1.";
+    of("MF", "FLW001", "", &format!("M SECTION.\n    IF X = 1 COMPUTE X = 1 + PLUS(3) END-IF\n    STOP RUN.\n{plus}"), &[]);
+    of("MF", "FLW001", "", &format!("M SECTION.\n    CONTINUE\n    STOP RUN.\n{plus}"), &[10]);
+    // FML-053, 126, 127
+    let table = "01 G. 02 T OCCURS 2. 03 A PIC X. 03 B PIC X.";
+    for dialect in ["IBM", "MF"] {
+        of(dialect, "DAT008", table, "    JSON GENERATE J FROM G NAME OF T IS 'tt' SUPPRESS A\n    JSON PARSE J INTO G NAME OF A IS 'aa' SUPPRESS B\n    XML GENERATE J FROM G NAME OF T IS 'tt' TYPE OF A IS ATTRIBUTE SUPPRESS B WHEN SPACE\n    STOP RUN.", &[]);
+        of(dialect, "DAT008", table, "    JSON GENERATE J FROM G CONVERTING A TO JSON BOOLEAN USING 'a'\n    JSON GENERATE J FROM G INDICATING B IS JSON NULL USING 'a' IN A\n    JSON PARSE J INTO G IGNORING JSON NULL FOR B\n    STOP RUN.", &[]);
+        of(dialect, "DAT008", table, "    JSON GENERATE J FROM T\n    XML GENERATE J FROM T\n    STOP RUN.", &[7, 8]);
+        // FML-130: the indicator is in a table and C in none; K is no item of the group.
+        let more = format!("{table} 02 C PIC X. 01 V. 02 VT OCCURS 2. 03 K PIC X.");
+        of(dialect, "DAT008", &more, "    JSON PARSE J INTO G INDICATING C IS JSON NULL USING 'Y' AND 'N' IN K\n    JSON GENERATE J FROM G CONVERTING A TO JSON NULL USING K\n    STOP RUN.", &[7, 8]);
+        of(dialect, "DAT008", &more, "    JSON PARSE J INTO G INDICATING B IS JSON NULL USING 'Y' AND 'N' IN K\n    STOP RUN.", &[]);
+    }
+    // FML-054, 128
+    of("RM", "DAT008", table, "    MOVE COUNT OF T TO X\n    MOVE COUNT-MAX IN T OF G TO X\n    MOVE COUNT-MIN OF T TO X\n    MOVE HIGHEST-VALUE OF A TO J\n    STOP RUN.", &[10]);
+    // FML-129
+    let file = |test: &str| format!("IDENTIFICATION DIVISION.\nPROGRAM-ID. SHOW.\nENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN 'f' FILE STATUS IS G::ST.\nDATA DIVISION.\nFILE SECTION.\nFD F.\n01 R PIC X.\nWORKING-STORAGE SECTION.\n01 G.\n    05 ST PIC XX.\n    05 K PIC 9 VALUE 1.\nPROCEDURE DIVISION.\n    OPEN INPUT F\n    IF {test} DISPLAY 'E' END-IF\n    STOP RUN.\n");
+    for (command, test, found) in [("lint", "ST NOT = '00'", false), ("lint", "K = 1", true), ("check", "K = 1", false)] {
+        let (_, text) = shown_of(&folder, &[command, "--dialect", "MF", "--format", "free", "SHOW.cbl"], &file(test));
+        assert_eq!(text.contains("SHOW.cbl:16:5: warning: OPEN of file F has no test of FILE STATUS ST which control reaches after it [FIL001]"), found, "{command} {test}\n{text}");
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}

@@ -420,6 +420,15 @@ pub fn own_name(node: &Rc<Tree>) -> Option<Rc<Tree>> {
     node.children().iter().find_map(own_name)
 }
 
+/// Whether an operand has a reference modification of its own, not one in a subscript or in an argument of a function.
+pub(crate) fn has_part(node: &Rc<Tree>) -> bool {
+    node.children().iter().any(|c| match c.name() {
+        Some("referenceModifier") => true,
+        Some("subscript" | "qualifiedSubscript" | "plainSubscript" | "managedArguments" | "function" | "functionWithoutKeyword") => false,
+        _ => c.is_node() && has_part(c),
+    })
+}
+
 pub(crate) fn first_below(node: &Rc<Tree>, name: &str) -> Option<Rc<Tree>> {
     node.children().iter().find_map(|c| if c.is_node_named(name) { Some(c.clone()) } else { first_below(c, name) })
 }

@@ -236,6 +236,72 @@ lint = { rules = { FLW003 = "off" } }
 - **テスト：** `crates/cobaltite-lint/tests/<group>.rs` で `mod common; use common::*;` を使います（`lint`、`lint_with`、`lint_options`、`lint_in` は行、名前、重大度を返します）。見つけるもの、見つけないもの、コメントで消えることをテストし、テストのコメントに根拠を書きます。CLI の通しのテスト（`--project`、`--rule`、`--json`）は新しいファイル `apps/cobaltite-cli/tests/lint_<group>.rs` に置きます：`--json` では `id` がルールのコード、`kind` が `"lint"`、位置は `check --json` と同じです。
 - **コミットの前に：** まず `main` を合流し、小さな単位で頻繁に。`cargo check --tests` に警告がないこと、`cobaltite-lint` と `cobaltite-cli` のテストを通すこと、sha を報告すること。
 
+## 集団で修飾した名前と、関数として使う節
+
+**`FILE STATUS` の項目を `G::ST` のように `::` で書いても `FIL001` は見つけるので、これを error とする `lint` はそのプログラムで失敗することがあります。** Micro Focus の 9.0 以降のレベルが対象です。例 `SHOW.cbl`：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN "show.dat" FILE STATUS IS G::ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(10).
+WORKING-STORAGE SECTION.
+01 G.
+    05 ST PIC XX.
+PROCEDURE DIVISION.
+    OPEN OUTPUT F
+    MOVE "A" TO R
+    STOP RUN.
+```
+
+```
+cobaltite lint --dialect MF --format free --rule FIL001=error SHOW.cbl
+```
+
+```
+SHOW.cbl:15:5: error: OPEN of file F has no test of FILE STATUS ST which control reaches after it [FIL001]
+```
+
+`OPEN` の後で状態を調べるか、`--rule FIL001=off` でルールを止めます：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN "show.dat" FILE STATUS IS G::ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(10).
+WORKING-STORAGE SECTION.
+01 G.
+    05 ST PIC XX.
+PROCEDURE DIVISION.
+    OPEN OUTPUT F
+    IF ST NOT = "00" DISPLAY "no file" END-IF
+    MOVE "A" TO R
+    STOP RUN.
+```
+
+ほかの点：
+
+| プログラム | Cobaltite の動作 |
+| --- | --- |
+| `DEPENDING ON N OF G` または `G::N`、N は G の中で表の前にある | メッセージなし。`ODOSLIDE` でも実行する |
+| プラットフォームの指定がない `MOVE RETURN-CODE TO N OF G` | 実行する。受け取り側が集団そのものの場合だけ拒否する |
+| ユーザー関数の中の `SET G::C TO TRUE` | 実行する |
+| `cobaltite analyze` での同じ名前 | 文が読むのは N で、G ではない。`SEARCH G::T` は T の指標を使う |
+| どの経路からも到達しない `STOP "WAIT FOR TAPE"` | `FLW001` を出す。文字列を表示して続行する文だから |
+| `DECLARE D AS BINARY-LONG = PLUS(3)`、PLUS は節 | PLUS は実行されるものと数える。`FLW001` は出さず、その中の文には `DAT003` などほかの remark を出す |
+
 ## MF、Pro*COBOL、CICS のコードでの検証
 
 各ルールの既定の設定で、Micro Focus と Pro*COBOL 向けの NIST でないコードに linter を実行しました。コーパスは解析できた 355 本のプログラムで、解析できなかった 8 本は除きました。ルールは合わせて 35,272 件を報告しました。偽陽性は 6 つのルールで修正し、残りは見つかったコードに対する妥当な結果です。生成したコーパスは `parse_speed write-corpus DIR 200 120` で、24 個の登録集原文を 1 回だけ数えると 25,252 行です。

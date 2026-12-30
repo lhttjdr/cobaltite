@@ -10,7 +10,7 @@ use cobaltite_rules::UsageSize;
 
 use crate::picture::Category;
 use crate::storage::{SqlPseudo, Usage};
-use crate::syntax::{first_below, own_name, text_of};
+use crate::syntax::{has_part, own_name, text_of};
 use crate::{ids, Certainty, Definition, ItemId, Model, Outcome, Program, ProgramId, Target};
 
 impl Program {
@@ -155,7 +155,7 @@ fn moved(model: &Model, id: ProgramId, to: &Rc<Tree>, why: &str) -> Option<(Cert
     let r = model.programs[id].references.iter().find(|r| Rc::ptr_eq(&r.node, &name))?;
     let Outcome::Resolved(Target { program, definition: Definition::Item(item) }) = r.outcome else { return None };
     let item = &model.programs[program].items[item];
-    let is_part = first_below(to, "referenceModifier").is_some();
+    let is_part = has_part(to);
     if item.is_group() && !is_part {
         return Some((Certainty::Sure, format!("not supported: moving RETURN-CODE to the group {}, which gets its 4 or 8 bytes, {why}", r.name)));
     }

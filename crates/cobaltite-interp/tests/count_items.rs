@@ -123,6 +123,12 @@ fn a_qualified_item_before_its_table_hrlhlhpdf40f_hrlhlhclanu045f001() {
             assert_eq!(told(Dialect::MicroFocus, &source), (Vec::new(), "A2\n".into()), "{name} {set}");
         }
     }
+    // With ODOSLIDE what is behind the table comes right after its two occurrences (HRCDRHCDIR8Z).
+    for name in ["N", "N OF G", "G::N"] {
+        let behind = format!("01 G.\n    05 N PIC 9 VALUE 2.\n    05 T PIC X OCCURS 1 TO 3 DEPENDING ON {name}.\n    05 Z PIC X.");
+        let source = program("ODOSLIDE", &behind, "MOVE 'A' TO T(1)\nMOVE 'B' TO T(2)\nMOVE 'Z' TO Z\nDISPLAY G");
+        assert_eq!(told(Dialect::MicroFocus, &source), (Vec::new(), "2ABZ\n".into()), "{name}");
+    }
     // GnuCOBOL takes no item behind a variable table, as OTHER has.
     let data = data.replace("    05 T0 PIC X OCCURS 1 TO 3 DEPENDING ON M.\n", "");
     for dialect in [Dialect::Ibm, Dialect::GnuCobol] {

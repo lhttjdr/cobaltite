@@ -315,7 +315,8 @@ fn report(p: &mut Program) {
 fn only_ends(statement: &Rc<Tree>) -> bool {
     let Some(s) = inner(statement) else { return true };
     match s.name().unwrap_or_default() {
-        "exitStatement" | "gobackStatement" | "stopStatement" | "continueStatement" | "goToStatement"
+        "stopStatement" => stop_ends(&s),
+        "exitStatement" | "gobackStatement" | "continueStatement" | "goToStatement"
         | "nextSentenceStatement" => true,
         "execCICSStatement" => first_below(&s, "cicsStatement").is_some_and(|c| cics_leaves(&c)),
         _ => false,
@@ -383,6 +384,11 @@ fn find_divisions(node: &Rc<Tree>, out: &mut Vec<Rc<Tree>>) {
 /// The node for the kind of statement.
 fn inner(statement: &Rc<Tree>) -> Option<Rc<Tree>> {
     statement.children().into_iter().find(|c| c.is_node())
+}
+
+/// Whether STOP ends the run: with a literal it shows that, waits for the operator and goes on.
+fn stop_ends(stop: &Rc<Tree>) -> bool {
+    stop.has_child("endpoint") || matches!(second_word(stop).as_str(), "RUN" | "ERROR")
 }
 
 /// CICS commands which do not return, unless they fail.
@@ -795,8 +801,7 @@ impl Builder<'_> {
             "exitStatement" => self.exit(&s, step, after, context),
             "stopStatement" => {
                 // STOP with a literal waits for the operator.
-                let ends = s.has_child("endpoint") || matches!(second_word(&s).as_str(), "RUN" | "ERROR");
-                if !ends {
+                if !stop_ends(&s) {
                     self.link(step, after, Case::Next);
                 }
             }

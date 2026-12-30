@@ -230,6 +230,72 @@ lint = { rules = { FLW003 = "off" } }
 - **测试：** `crates/cobaltite-lint/tests/<组>.rs`，用 `mod common; use common::*;`（`lint`、`lint_with`、`lint_options`、`lint_in` 返回行号、名称和严重度）。测试要找到的、不应找到的，以及注释关闭规则；测试注释中写出依据。CLI 的端到端测试（`--project`、`--rule`、`--json`）放在新文件 `apps/cobaltite-cli/tests/lint_<组>.rs`：`--json` 的结果 `id` 是规则代码，`kind` 为 `"lint"`，位置与 `check --json` 相同。
 - **提交前：** 先合 `main`，少量多次；`cargo check --tests` 无警告；跑 `cobaltite-lint` 和 `cobaltite-cli` 的测试；报告 sha。
 
+## 带所属组的名称，以及用作函数的节
+
+**`FILE STATUS` 数据项用 `::` 书写时（如 `G::ST`），`FIL001` 同样能找到它，所以把它当作 error 的 `lint` 可能因这样的程序而失败。** 涉及 Micro Focus 9.0 及以后的级别。例子 `SHOW.cbl`：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN "show.dat" FILE STATUS IS G::ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(10).
+WORKING-STORAGE SECTION.
+01 G.
+    05 ST PIC XX.
+PROCEDURE DIVISION.
+    OPEN OUTPUT F
+    MOVE "A" TO R
+    STOP RUN.
+```
+
+```
+cobaltite lint --dialect MF --format free --rule FIL001=error SHOW.cbl
+```
+
+```
+SHOW.cbl:15:5: error: OPEN of file F has no test of FILE STATUS ST which control reaches after it [FIL001]
+```
+
+在 `OPEN` 之后检查状态，或用 `--rule FIL001=off` 关闭该规则：
+
+```cobol
+IDENTIFICATION DIVISION.
+PROGRAM-ID. SHOW.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+    SELECT F ASSIGN "show.dat" FILE STATUS IS G::ST.
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R PIC X(10).
+WORKING-STORAGE SECTION.
+01 G.
+    05 ST PIC XX.
+PROCEDURE DIVISION.
+    OPEN OUTPUT F
+    IF ST NOT = "00" DISPLAY "no file" END-IF
+    MOVE "A" TO R
+    STOP RUN.
+```
+
+其他情况：
+
+| 程序 | Cobaltite 的处理 |
+| --- | --- |
+| `DEPENDING ON N OF G` 或 `G::N`，N 在 G 中位于表之前 | 没有消息；使用 `ODOSLIDE` 时也能运行 |
+| 未指定平台的 `MOVE RETURN-CODE TO N OF G` | 运行；只有接收方本身是组时才拒绝 |
+| 用户函数中的 `SET G::C TO TRUE` | 运行 |
+| `cobaltite analyze` 中的同类名称 | 语句读取的是 N，不是 G；`SEARCH G::T` 使用 T 的索引 |
+| 没有路径能到达的 `STOP "WAIT FOR TAPE"` | 报 `FLW001`：它显示文字后继续执行 |
+| `DECLARE D AS BINARY-LONG = PLUS(3)`，PLUS 是节 | PLUS 算作会执行：不报 `FLW001`，其中的语句会得到其他 remark，如 `DAT003` |
+
 ## 在 MF、Pro*COBOL 和 CICS 代码上的验证
 
 用每条规则的默认设置在面向 Micro Focus 和 Pro*COBOL 的非 NIST 代码上运行了 linter。语料是 355 个能解析的程序，另有 8 个不能解析，未计入。规则共报告 35,272 条结果。在六条规则中修正了误报；其余都是对所找到代码成立的结果。生成的语料来自 `parse_speed write-corpus DIR 200 120`（24 个副本只计一次时为 25,252 行）。

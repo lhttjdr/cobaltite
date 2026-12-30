@@ -300,8 +300,9 @@ fn return_code_to_a_qualified_item_hrcdrhcdir5s() {
         let source = program("", &more, &format!("MOVE 7 TO RETURN-CODE\nMOVE RETURN-CODE TO {name}\nDISPLAY {name}\nMOVE 0 TO RETURN-CODE"));
         assert_eq!(shown("MF", None, &source), format!("{shows}\n"), "{name}");
     }
-    for name in ["H OF G(1)", "G::H(1)"] {
-        let out = shown("MF", None, &program("", data, &format!("DISPLAY 'BEFORE'\nMOVE RETURN-CODE TO {name}")));
+    // A reference modification in the subscript is none of the group.
+    for name in ["H OF G(1)", "G::H(1)", "H OF G(FUNCTION NUMVAL(X(1:1)))", "H(FUNCTION NUMVAL(X(1:1)))"] {
+        let out = shown("MF", None, &program("", &format!("{data}\n01 X PIC XX VALUE '11'."), &format!("DISPLAY 'BEFORE'\nMOVE RETURN-CODE TO {name}")));
         assert!(out.starts_with("refused: ") && out.contains("not supported: moving RETURN-CODE to the group H, which gets its 4 or 8 bytes"), "{name}: {out}");
     }
     // An item of the object by SELF (GUID-C5989ABA): the group is found there too, and its item is none.
