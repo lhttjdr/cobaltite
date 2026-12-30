@@ -842,3 +842,5 @@ batch	task	first review	cause of each return
 302	T0948	return	code round 2 (before the run): DBCS receivers, four small
 302	B302	pass	itdesign round 3, 38 cases
 302	T1212	return	design round 2: INOUT of EXECSP unknown to the grammar
+302	T1197	pass	code round 3
+302	T1205	return	code round 2: three sentences checked with one item or release

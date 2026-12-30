@@ -29,6 +29,7 @@ Slice 2 (41 rows) of design/mf-user-functions.md, whose design passes with T0966
 - 2026-12-30 15:12 runtime-engineer: pool run of T1142 with controls behind MUT (selfcheck/T1142-logs/controls-1230.log): user_function_cases 30/31 (the one red: EXTINDEX is no directive at the current level; the program now runs at level 12), shs-068 and 069 ok; controls 1 to 22: 3, 11, 16 stayed green. 3: the question was superfluous and went out; 11 and 16: a program and a unit case added.
 - 2026-12-30 16:10 runtime-engineer: since then not built with tests. All is staged and NOT committed in ../koopa-rs-t1142-functions (branch at the merge of batch301, 049761606). Proof selfcheck/T1142-code.tsv.
 - 2026-12-30 16:52 runtime-engineer: local-run.sh green on both worktrees: check without warnings (T1142: ir, semantics, runtime, native, interp, llvm; T1143: semantics, llvm, the three test files of cobaltite-cli), docs 11/11 each. Waits for a pool machine; nothing committed.
+- 2026-12-30 17:10 runtime-engineer: review 1 of the code answered (selfcheck/T1142-code.tsv, P20 and cause): registers are given away in every way of items (`registers_given`, given.rs), COMMAREA too; MUF-366 to 368, MLB-080, guide and other-results. CALL ... RETURNING RETURN-CODE is not closed: with RTNCODE-SIZE"2" main takes PIC S9(4) COMP, so it is covered (MUF-368). tomorrow.sh renewed.
 
 ## Time
 
