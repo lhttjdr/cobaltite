@@ -9,7 +9,7 @@ estimate_h: 20.5
 depends: [T0614, T1251]
 claims: []
 progress: 5
-updated: 2026-12-31 07:48
+updated: 2026-12-31 07:51
 ---
 
 ## Brief
@@ -30,7 +30,7 @@ Moved from T0614 (kept as record; mapped to T1251 and the slices of studies/T118
 
 ## Time
 
-- 2026-12-31 07:22 → 07:48 task-investigator (loop 0 study, PM corrections, two feasibility returns, pool trial, 26 min)
+- 2026-12-31 07:22 → 07:51 task-investigator (loop 0 study, PM corrections, two feasibility returns, pool trial, 29 min)
 
 ## Log
 
@@ -42,7 +42,9 @@ Moved from T0614 (kept as record; mapped to T1251 and the slices of studies/T118
 
 - 2026-12-31 07:48 task-investigator: second check residues fixed: HIT-162 added to slice 3 supersedes, HIT-165/166 to slice 4, HIT-090 clarified (stays "Runs", not superseded, rechecked with CBLDAY rows); CBLDAY H 223 named in section 2 and slice 7a; PM decisions rewritten in section 8 (all closed: per-slice tasks, slice 1 alone first; Java COMP parity, no refusal option; -NumAccept and options without key refused not yet; D5/D8 pages only); task Brief updated. Trial run in pool i-07b1f5893076ae67f (scratch patch reverted, worktree clean, nothing committed; log ~/.cobaltite/scratch-moved/T1181/trial.log): new run.arithmetic="hitachi" accepted; unit test shape_hitachi_trial passes (table 5-2 chain Form{4,0} vs generic {5,0}); lit1 GT GT (H 87); a1 A5 105101005, B7 107213535 (H 88); pw AN 105000000 (H 89). Assumption 2 proved for chain+literal; divisor P, 0**0/negative and division literal remain design rows for slice 1. Study 129 lines (101 non-empty); resubmitted for study review.
 
+- 2026-12-31 07:51 task-investigator: third check residue fixed: trial re-run with full output in ~/.cobaltite/scratch-moved/T1181/trial.log (76 lines, 15,864 bytes): header/machine, test name operands::trial_hitachi::shape_hitachi_trial ... ok, RUN A (default, URR070 refusal for a1/pw; lit1 GT GT) and RUN B (URR070=unguaranteed: a1 A5 105101005 B7 107213535, lit1 GT GT, pw AN 105000000); scratch patch reverted, t1181 worktree clean, nothing committed. Trial record added to studies/T1181.md section 9. Resubmitted for study review.
+
 ## Where it stands
 
-Committed: none (ledger only; t1181 worktree clean). Study: studies/T1181.md revised for second check, assumption 2 proved by trial, resubmitted. Next: study review; then T1251, then slice tasks (slice 1 arithmetic alone first). Open: none for the PM on this study; rows HIT 205-359. Blocked: nothing.
-- 2026-12-31 07:49 feasibility-checker: third check RETURN (one point): residues 1-4 fixed (HIT-162/165/166, HIT-090, CBLDAY H 223, section 8 PM decisions, Brief); assumption 2 trial log ~/.cobaltite/scratch-moved/T1181/trial.log (389 B) is a numbered filtered excerpt missing a1 A5/B7, pw AN and the shape_hitachi_trial name; save full second-run output or rerun.
+Committed: none (ledger only; t1181 worktree clean). Study: studies/T1181.md (third check residue fixed, full trial log recorded in section 9), resubmitted. Next: study review; then T1251, then slice tasks (slice 1 arithmetic alone first). Open: none for the PM on this study. Blocked: nothing.
+- 2026-12-31 07:53 feasibility-checker: PASS: full trial log verified (shape_hitachi_trial ok; RUN B a1 A5 105101005/B7 107213535, lit1 GT GT, pw AN 105000000 then division by zero; RUN A stops at URR070); residues fixed; selfcheck/T1181-points.md P1-P12 written; slice 1 4 h alone after T1251.

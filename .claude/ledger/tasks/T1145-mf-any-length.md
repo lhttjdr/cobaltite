@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1145-any-length
 branch: t1145-any-length
 depends: [T0048]
 claims: []
-progress: 30
+progress: 45
 batch: 303
 ---
 
@@ -37,6 +37,7 @@ Cause D of studies/T1108.md (DAT-260, 353): forbidden in an outermost program up
 
 - 2026-12-31 07:32 PM decision: fix case table cells to match design page prose (design/mf-any-length.md:197) and harness (rows_of/each_in_every_way); log corrections; continue code loop.
 - 2026-12-31 07:32 runtime-engineer: PM decision received; resuming code loop after correcting case table cells and tests; core IR/interp in progress.
+- 2026-12-31 07:56 runtime-engineer: core code written (rules any-length, cobaltite-ir any_length.rs storage/gate/refusals/argument lengths, interp pending lengths, llvm cbl_any_length + argument own length, native cbl_any_length, Java refusal, check_called_by_system/opentp1); case table cells fixed (test column, java/check marks, ANL-081, 023 compiled, 064 graph, states) and any_length_cases.txt generated from probes (108 cases, items block after out); guide pages docs/using/any-length.md en/zh/ja + links + compatibility rows + semantic-rules + UDT060 + design data-descriptions known limits; extra tests (022,049,065,131-135, guide) written; rows_and_programs green in pool; running any_length_cases.
 
 ## Result
 

@@ -56,3 +56,9 @@ ROOT.cbl: warning: UAR012 ...: 40-digits is used ...
 == remedy UAR-032/guide: cobaltite.toml [unspecified] rules = { UAR012 = "unguaranteed" }; cobaltite run --project . ROOT.cbl
 ROOT.cbl: warning: UAR012 ...: 40-digits is used ...
      1.4142
+== UAR-040 check --for at levels (funcs.cbl: MEAN, SQRT, SIN)
+default: 3 unspecified UAR012 error refused_by [run,compile,java] (today)
+measured: 3 unspecified UAR012 error refused_by [run,compile,java] (today)
+unguaranteed: 1 unspecified UAR012 warning level unguaranteed (today; after the rule only SQRT, plus SIN not-executable)
+check alone default/measured/unguaranteed: diagnostics [] exit 0 (today)
+lint: --unspecified is not an option of lint; SCP001 infos only, no UAR012 (today)

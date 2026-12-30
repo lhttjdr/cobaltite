@@ -232,7 +232,7 @@
 | MDR | 629 to 642 | T1150 slice 1 |
 | GRF | 143 to 146 | T1150 slice 1 |
 | CALLS | 1785 to 1792 | T1286 |
-| UAR | 028 to 040 | T1155 slice 1 |
+| UAR | 041 to 053 | T1155 slice 1 rows (UAR028 point; 028-040 free) |
 | UXJ | 043 to 047 | T1155 slice 1 |
 | USQ | 146 to 150 | T1155 slice 3 |
 | USQ | 151 to 159 | T0955 slices |
@@ -244,3 +244,6 @@
 | THR | 001 to 040 | T0918 threads |
 | JVM | 001 to 080 | T0918 jvm-cobol |
 | OTP | 107 to 125 | T0613 S1 |
+| UAR | 028 (point) | T1155 slice 1 |
+| UAR | 041 to 053 | T1155 slice 1 rows |
+| STF | 397 | T1155 slice 1 |

@@ -12,7 +12,7 @@ branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
 progress: 95
-updated: 2026-12-31 07:34
+updated: 2026-12-31 08:02
 ---
 
 ## Brief
@@ -76,6 +76,7 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 
 - 2026-12-31 07:25 parser-engineer: new 16-core machine i-07b1f5893076ae67f up; runU (unit + precheck 0cd6efb8d vs 10b94ad35) started.
 
+- 2026-12-31 08:02 parser-engineer: code review round 4 fixed in e84c59336: control line 42 current read_call result {call P(WITH FOO)}; control 35 adds PGA-192; second ODBC case EXECSP CBL_ODBC_F1 (:N) FOO with the space form (pins older {call P((?) FOO)}), OES-102 names EXECSP old run; guide data-descriptions en/zh/ja and design say the rules of CONSTANT treat the word as the name; ODBC program tests cited to odbc.log (exact calls_through_odbc_iaq1742951816041 and refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651, 1 passed each; odbc-all.log all 37+97 odbc tests with base group test skipped). runV on e84c59336: unit.log 12/12 result lines green (all task tests); precheck vs 10b94ad35 commit/text/check/clippy/rules ok, results FAILED only 331 base, tests FAILED only base interp sql 4; docs local 11/11; cause line 6 added. Resubmit at gate.
 - 2026-12-31 07:34 parser-engineer: runU on 0cd6efb8d (unit.log green, all task tests; precheck vs 10b94ad35: commit/text/check/clippy/rules ok, results FAILED only base 331, tests FAILED only base interp sql 4, no look-at-again; log precheck-base-reds.log). Code resubmitted at gate (`gate.py submit` accepted, code=submitted, returns of code: 3); design passed. Code review follows.
 
 ## Points for the design (code, 2026-12-30 19:51)

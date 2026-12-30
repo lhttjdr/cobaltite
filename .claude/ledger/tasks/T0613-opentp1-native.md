@@ -5,11 +5,11 @@ owner: runtime-engineer
 priority: medium
 size: M
 estimate_h: 3
-actual_min: 18
-progress: 45
+actual_min: 24
+progress: 50
 state: running
 started: 2026-12-31 07:19
-updated: 2026-12-31 07:48
+updated: 2026-12-31 08:01
 worktree: /home/demo/Workspaces/koopa-rs-t0613
 branch: t0613
 depends: T0589
@@ -25,6 +25,8 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 - 2026-12-31 07:26 → 07:27 task-investigator (1 min)
 - 2026-12-31 07:27 → 07:32 feasibility-checker (5 min)
 - 2026-12-31 07:42 → 07:48 internal-designer (6 min)
+- 2026-12-31 07:54 → 07:58 internal-designer (4 min)
+- 2026-12-31 07:59 → 08:01 internal-designer (2 min)
 
 ## Log
 
@@ -35,8 +37,10 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 - 2026-12-31 07:32 feasibility-checker: loop 0, reading only (no build): A1, A2, A7 proved by MQ precedent/Cargo; A3 proved with correction (only opentp1_refused Meta field + VERSION bump; refused_service vacuous under D2; has_sql from Meta.sql); A4 proved by reading (not built), borrow solved by mem::take/clone; A5 proved with D2 predicate notes (whole Mcf, requests=Some([]), dam=[]/tam=[], records in S1); A8 open to pin, mechanism proved, pre-run order [mq]+[opentp1] caveat; A6 deferred. Cut S1 3 h PASS. Wrote selfcheck/T0613-points.md (P1-P13); Checked section added to studies/T0613.md.
 - 2026-12-31 07:42 internal-designer: loop 1 design started; read studies/T0613.md, selfcheck/T0613-points.md, code in description/interp/llvm/native, tests, design/opentp1*.md, cases/opentp1.tsv, guide and compatibility docs.
 - 2026-12-31 07:48 internal-designer: design S1 written and committed 3e45720f6 on t0613: design/opentp1.md new section "Compiled programs: the single-process base (S1)" (is_single_process predicate, pre-run order with split prepare_mq, CALL hook with shared Arguments, Meta::opentp1_refused + VERSION 56, fail_at default position, opentp1_ends, internal error for Next service variants, tests list); design/opentp1-files.md; cases opentp1.tsv rows OTP-107..125 and compiled column read for S1-covered rows, OTP-001 new text; mf-program-address.tsv PGA-161; docs guide/compat/native en/zh/ja; selfcheck/T0613-matrix.tsv (27 combinations), T0613-design.tsv (proof whole), design-probe.log and design-docs.log (docs tests 5+3+3 passed). gate.py submit T0613 design internal-designer. progress 45% (loop 1 submitted; rows marked compiled read become yes with compiled tests in code loop).
+- 2026-12-31 07:58 internal-designer: returned at design review (4 findings + minor); fixed on t0613 a5580cb49: prepare_opentp1 guarded by is_single_process (non-S1 dam/tam not read before D2, step 7 wording, OTP-113 missing-file case); program-names en/zh/ja compiled yes for S1 and README en/zh/ja run and compiled (told search includes plain table no); OTP-121 description errors exit 2 (EBCDIC stays OTP-109 exit 3); run_both drops run's assumed-rules line and rows say program's messages; b.end_position pinned; P11 check_meta_version test plan in design tests, OTP-124 stays no-test until code; SET TO ENTRY/ADDRESS OF PROGRAM section; proof updated (whole), matrix regenerated, docs tests 5+3+3 passed. Resubmitted design.
+- 2026-12-31 08:01 internal-designer: design returned round 2 (1 point: native.md en/zh/ja still stated unconditional pre-run order); fixed 5b710923c on t0613: S1 runs opentp1 refused and Files::new (no file) and is never refused at D2; non-S1 skips Files::new and gets D2 before texts_in_ebcdic; matrix line 26 and proof claims/cause updated; docs tests 5+3+3 passed; resubmitted at gate (commit 5b710923c; gate text had placeholder).
 
 ## Result
-- Loop 1 design: commit 3e45720f6 on t0613; gate submit 2026-12-31 07:48. Docs tests local: design_cases 5/5, docs_contents 3/3, manual_pages 3/3. Rows OTP-107..125 (free range after OTP-106; no OTP range in row-ids.md).
+- Loop 1 design: commits 3e45720f6, a5580cb49, 5b710923c on t0613; gate submit 2026-12-31 08:01 (2 returns fixed). Docs tests local: design_cases 5/5, docs_contents 3/3, manual_pages 3/3. Rows OTP-107..125 (free range after OTP-106; no OTP range in row-ids.md).
 
 ## Notes for others

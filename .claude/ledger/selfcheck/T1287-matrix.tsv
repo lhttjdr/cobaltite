@@ -1,77 +1,89 @@
 form/operand	dialect/level	data/storage	way	today (main, tried)	after	rows
-INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF, default	elementary SS, REDEFINES PP/CC (ins3)	run	40 (tried)	URR061 stops, nothing shown	SHS-016
-INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	IBM, default	elementary SS, REDEFINES PP/CC (ins3)	run	40 (tried)	URR061 stops, nothing shown	SHS-016
-INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF, default	LINKAGE parameters, same actual via CALL (in1)	run	40 (tried)	URR061 stops	SHS-015
-INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	IBM, default	LINKAGE parameters, same actual via CALL (in1)	run	40 (tried)	URR061 stops	SHS-015
-INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC	compiled	40 (in1 all ways; ins3 read)	follows IR: Shares before Tally, cbl_shares (llvm/emit.rs:2435)	SHS-015, SHS-016
-INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC	Java	40 for in1/ins3 (tried by study)	follows IR: check_shared -> check_pair -> Cobol.isUndefined (java/sent.rs:509-552)	SHS-015, SHS-016
-INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC	check	uncertain INSPECT with PP and CC for ins3 (tried); nothing for in1 (parameters)	unchanged	SHS-016, SHS-015
-INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC	lint	no message (tried by read: rules/data.rs has no INSPECT pair)	unchanged	none: lint does not read pairs; DAT010 is slice 8 (SHS-030)
-INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC	graph	no edge change; uses unchanged	unchanged	none: graph reads uses, not pairs (design section 12 slice 4,8)
-INSPECT TALLYING, BEFORE text of 2nd phrase vs 1st counter	MF, default	elementary SS, REDEFINES PP/CC (ga1)	run	44 (tried)	URR061 stops with PP and CC	SHS-079
-INSPECT TALLYING, BEFORE text of 2nd phrase vs 1st counter	IBM, default	elementary SS, REDEFINES PP/CC (ga1)	run	44 (tried)	URR061 stops with PP and CC	SHS-079
-INSPECT TALLYING, BEFORE text of 2nd phrase vs 1st counter	MF/IBM, URR061=unguaranteed	elementary SS, REDEFINES PP/CC (ga1)	run	44, no warning (tried)	warning, status 0, 44	SHS-079
-INSPECT TALLYING, BEFORE text of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC	compiled/Java	44 for run only (study)	follows IR Shares; warning with URR061=unguaranteed	SHS-079, SHS-088
-INSPECT TALLYING, BEFORE text of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC	check	uncertain INSPECT with PP and CC (tried at MF; IBM same source)	unchanged	SHS-079
-INSPECT TALLYING, BEFORE text of 1st phrase vs 2nd counter	MF/IBM, default	elementary SS, REDEFINES PP/DD (symreg2)	run	41 (tried)	URR061 stops with PP and DD	SHS-154
-INSPECT TALLYING, BEFORE text of 1st phrase vs 2nd counter	MF/IBM, default	elementary SS, REDEFINES PP/DD (symreg2)	compiled/Java	41 (read: same IR path)	follows IR Shares	SHS-154
-INSPECT TALLYING, BEFORE text of 1st phrase vs 2nd counter	MF/IBM, default	elementary SS, REDEFINES PP/DD (symreg2)	check	uncertain INSPECT with PP and DD (tried)	unchanged	SHS-154
-INSPECT TALLYING, AFTER text of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC (after)	run	40 (tried)	URR061 stops with PP and CC	SHS-155
-INSPECT TALLYING, AFTER text of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC (after)	compiled/Java	read: same Region.after path	follows IR Shares	SHS-155
-INSPECT TALLYING, AFTER text of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC (after)	check	uncertain INSPECT with PP and CC (tried)	unchanged	SHS-155
-INSPECT TALLYING, pattern of 1st phrase vs 2nd counter	MF/IBM, default	elementary SS, REDEFINES PP/DD (sympat)	run	01 (tried)	URR061 stops with PP and DD	SHS-153
-INSPECT TALLYING, pattern of 1st phrase vs 2nd counter	MF/IBM, default	elementary SS, REDEFINES PP/DD (sympat)	compiled/Java	read: same IR path	follows IR Shares	SHS-153
-INSPECT TALLYING, pattern of 1st phrase vs 2nd counter	MF/IBM, default	elementary SS, REDEFINES PP/DD (sympat)	check	uncertain INSPECT with PP and DD (tried)	unchanged	SHS-153
-INSPECT TALLYING, item identifier-1 vs counter of another phrase	MF/IBM, default	SS redefined by DD (item2)	run	URR061 stops with SS and DD (tried)	same (item was already paired with every counter)	SHS-156
+INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF, default	elementary SS, REDEFINES PP/CC (ins3.cbl)	run	40 (tried)	URR061 stops, nothing shown (PP and CC)	SHS-016
+INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	IBM, default	elementary SS, REDEFINES PP/CC (ins3.cbl)	run	40 (tried)	URR061 stops, nothing shown (PP and CC)	SHS-016
+INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF, default	LINKAGE parameters, same actual via CALL (in1.cbl)	run	40 (tried)	URR061 stops with PP and CC	SHS-015
+INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	IBM, default	LINKAGE parameters, same actual via CALL (in1.cbl)	run	40 (tried)	URR061 stops with PP and CC	SHS-015
+INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC (ins3, in1)	compiled	read: no compiled run in T1287 design	follows IR Shares before Tally (llvm/emit.rs 2435)	SHS-015, SHS-016
+INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC (ins3, in1)	Java	read: no Java run in T1287 design	follows IR Shares: check_shared/check_pair (java/sent.rs 509-552)	SHS-015, SHS-016
+INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC (ins3, in1)	check	uncertain INSPECT with PP and CC for ins3 (tried); nothing for in1 (parameters)	unchanged	SHS-016, SHS-015
+INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC	lint	read: no message (rules/data.rs has no INSPECT pair)	unchanged	none: lint reads uses, not pairs; DAT010 is slice 8 (SHS-030)
+INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC	graph	read: no edge change (uses unchanged)	unchanged	none: graph reads uses, not pairs (slices 4 and 8)
+INSPECT TALLYING, BEFORE text of 2nd phrase vs 1st counter	MF, default	elementary SS, REDEFINES PP/CC (ga1.cbl)	run	44 (tried)	URR061 stops with PP and CC	SHS-079
+INSPECT TALLYING, BEFORE text of 2nd phrase vs 1st counter	IBM, default	elementary SS, REDEFINES PP/CC (ga1.cbl)	run	44 (tried)	URR061 stops with PP and CC	SHS-079
+INSPECT TALLYING, BEFORE text of 2nd phrase vs 1st counter	MF/IBM, URR061=unguaranteed	elementary SS, REDEFINES PP/CC (ga1.cbl)	run	44, no warning (tried)	warning, status 0, 44	SHS-079
+INSPECT TALLYING, BEFORE text of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC (ga1.cbl)	compiled/Java	read: no compiled/Java run in T1287 design	follows IR Shares	SHS-079
+INSPECT TALLYING, BEFORE text of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC (ga1.cbl)	check	uncertain INSPECT with PP and CC (tried MF; IBM not run)	unchanged	SHS-079
+INSPECT TALLYING, BEFORE text of 1st phrase vs 2nd counter	MF/IBM, default	elementary SS, REDEFINES PP/DD (symreg2.cbl)	run	41 (tried)	URR061 stops with PP and DD	SHS-154
+INSPECT TALLYING, BEFORE text of 1st phrase vs 2nd counter	MF/IBM, default	elementary SS, REDEFINES PP/DD (symreg2.cbl)	compiled/Java	read: no run in T1287 design	follows IR Shares	SHS-154
+INSPECT TALLYING, BEFORE text of 1st phrase vs 2nd counter	MF/IBM, default	elementary SS, REDEFINES PP/DD (symreg2.cbl)	check	uncertain INSPECT with PP and DD (tried)	unchanged	SHS-154
+INSPECT TALLYING, AFTER text of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC (after.cbl)	run	40 (tried)	URR061 stops with PP and CC	SHS-155
+INSPECT TALLYING, AFTER text of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC (after.cbl)	compiled/Java	read: no run in T1287 design	follows IR Shares	SHS-155
+INSPECT TALLYING, AFTER text of 2nd phrase vs 1st counter	MF/IBM, default	elementary SS, REDEFINES PP/CC (after.cbl)	check	uncertain INSPECT with PP and CC (tried)	unchanged	SHS-155
+INSPECT TALLYING, pattern of 1st phrase vs 2nd counter	MF/IBM, default	elementary SS, REDEFINES PP/DD (sympat.cbl)	run	01 (tried)	URR061 stops with PP and DD	SHS-153
+INSPECT TALLYING, pattern of 1st phrase vs 2nd counter	MF/IBM, default	elementary SS, REDEFINES PP/DD (sympat.cbl)	compiled/Java	read: no run in T1287 design	follows IR Shares	SHS-153
+INSPECT TALLYING, pattern of 1st phrase vs 2nd counter	MF/IBM, default	elementary SS, REDEFINES PP/DD (sympat.cbl)	check	uncertain INSPECT with PP and DD (tried)	unchanged	SHS-153
+INSPECT TALLYING, item identifier-1 vs counter of another phrase	MF/IBM, default	SS redefined by DD (item2.cbl)	run	URR061 stops with SS and DD (tried)	same (item was already paired with every counter)	SHS-156
 INSPECT TALLYING, item identifier-1 vs counter, same phrase	MF/IBM, default	counter inside item (NUM-429, NUM-571)	run	URR061 stops (existing tests)	unchanged	NUM-429, NUM-571
-INSPECT TALLYING, pattern is the counter itself (same item, excepts=false)	MF/IBM, default	elementary CC/DD (in4)	run	40 (tried)	URR061 stops with CC and CC	SHS-157
-INSPECT TALLYING, pattern is the counter itself	MF/IBM, URR061=unguaranteed	elementary CC/DD (in4, in5)	run	40, no warning (tried)	warning, status 0, 40	SHS-088, SHS-089
-INSPECT TALLYING, pattern is the counter itself	MF/IBM, URR061=unguaranteed	elementary CC/DD (in4, in5)	compiled/Java	40, no warning (read: IR path)	warning and 40; follows URR061 policy	SHS-088, SHS-089
-INSPECT TALLYING, pattern is the counter itself	MF/IBM, default	elementary CC/DD (in4)	check	uncertain INSPECT with CC and CC (tried)	unchanged	SHS-157, SHS-088
-INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF/IBM, URR061=unguaranteed	LINKAGE parameters same actual (in1) and REDEFINES (ins3)	run	40, no warning (tried)	warning, status 0, 40	SHS-088
-INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF/IBM, URR061=unguaranteed	LINKAGE parameters same actual (in1) and REDEFINES (ins3)	compiled/Java	read: URR061 policy in native/Java	warning and 40	SHS-088
-INSPECT TALLYING, pair shared by two phrases asked once	MF/IBM, default	elementary SS, PP redefines CC, PP in both phrases (twice)	run	URR061 stops with PP and CC (tried)	same, one pair	SHS-151
-INSPECT TALLYING, pair shared by two phrases asked once	MF/IBM, URR061=unguaranteed	elementary SS, PP redefines CC, PP in both phrases (twice)	run	00, warning reached 1 times (tried)	00, warning reached 1 times (no duplicate pair)	SHS-151
-INSPECT TALLYING, pair shared by two phrases asked once	MF/IBM, URR061=unguaranteed	elementary SS, PP redefines CC, PP in both phrases (twice)	compiled/Java	read: IR pair count once	warning once, 00	SHS-151
-INSPECT TALLYING, two counters share storage	MF/IBM, default	CC and DD redefines CC (counters)	run	66, runs (tried)	66, runs, no pair	SHS-152
-INSPECT TALLYING, two counters share storage	MF/IBM, URR061=unguaranteed	CC and DD redefines CC (counters)	run	66, no warning (tried)	66, no warning	SHS-152
-INSPECT TALLYING, two counters share storage	MF/IBM, default	CC and DD redefines CC (counters)	check	no message (tried)	unchanged (two counters are both Update)	SHS-152
-INSPECT TALLYING, two counters share storage	MF/IBM, default	CC and DD redefines CC (counters)	compiled/Java	read: no Shares; unchanged	66	SHS-152
-INSPECT TALLYING, reference-modified pattern vs counter	MF/IBM, default	elementary SS, PP redefines CC, PP(1:1) (refmod)	run	40 (tried)	URR061 stops with PP and CC	SHS-158
-INSPECT TALLYING, reference-modified pattern vs counter	MF/IBM, default	elementary SS, PP redefines CC, PP(1:1) (refmod)	check	nothing (a part; tried)	unchanged: only whole items	SHS-158
-INSPECT TALLYING, subscripted pattern vs counter	MF/IBM, default	table PP OCCURS 2, CC REDEFINES group (subpat)	run	40 (tried)	URR061 stops with PP and CC	SHS-159
-INSPECT TALLYING, subscripted pattern vs counter	MF/IBM, default	table PP OCCURS 2, CC REDEFINES group (subpat)	check	nothing (table element; tried)	unchanged: only whole items	SHS-159
-INSPECT TALLYING, four parameters distinct items	MF/IBM, default	LINKAGE items passed four distinct actuals (in1d)	run	40 (tried)	40, runs	SHS-160
-INSPECT TALLYING, four parameters distinct items	MF/IBM, default	LINKAGE items passed four distinct actuals (in1d)	compiled/Java	40 (read: same IR path)	40, runs (no pair shares at run)	SHS-160
-INSPECT TALLYING, four parameters distinct items	MF/IBM, default	LINKAGE items passed four distinct actuals (in1d)	check	nothing (parameters; tried)	unchanged	SHS-160
-INSPECT TALLYING, one counter for two phrases	MF/IBM, default	counter distinct from item and literals (NUM-508/509)	run	4 (existing test)	unchanged (item-counter duplicate deduped; no new overlap)	NUM-508, NUM-509
+INSPECT TALLYING, pattern is the counter itself (same item; Tally excepts=false)	MF/IBM, default	elementary CC/DD (in4.cbl)	run	40 (tried)	URR061 stops with CC and CC	SHS-157
+INSPECT TALLYING, pattern is the counter itself	MF/IBM, URR061=unguaranteed	elementary CC/DD (in4.cbl, in5.cbl)	run	40, no warning (tried)	warning, status 0, 40	SHS-088, SHS-089
+INSPECT TALLYING, pattern is the counter itself	MF/IBM, URR061=unguaranteed	elementary CC/DD (in4.cbl, in5.cbl)	compiled/Java	read: no run in T1287 design	follows IR Shares and URR061 policy	SHS-088, SHS-089
+INSPECT TALLYING, pattern is the counter itself	MF/IBM, default	elementary CC/DD (in4.cbl)	check	uncertain INSPECT with CC and CC (tried)	unchanged	SHS-157, SHS-088
+INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF/IBM, URR061=unguaranteed	LINKAGE parameters same actual (in1.cbl), REDEFINES (ins3.cbl)	run	40, no warning (tried)	warning, status 0, 40	SHS-088
+INSPECT TALLYING, pattern of 2nd phrase vs 1st counter	MF/IBM, URR061=unguaranteed	LINKAGE parameters same actual (in1.cbl), REDEFINES (ins3.cbl)	compiled/Java	read: no run in T1287 design	follows IR Shares and URR061 policy	SHS-088
+INSPECT TALLYING, pair shared by two phrases asked once	MF/IBM, default	elementary SS, PP redefines CC, PP in both phrases (twice.cbl)	run	exit 3, stops with PP and CC (tried)	same, one pair	SHS-151
+INSPECT TALLYING, pair shared by two phrases asked once	MF/IBM, URR061=unguaranteed	elementary SS, PP redefines CC, PP in both phrases (twice.cbl)	run	exit 0, 00, warning reached 1 times (tried)	00, warning reached 1 times (Tally dedup keeps first)	SHS-151
+INSPECT TALLYING, pair shared by two phrases asked once	MF/IBM, default	elementary SS, PP redefines CC, PP in both phrases (twice.cbl)	compiled/Java	read: no run in T1287 design	follows IR one pair	SHS-151
+INSPECT TALLYING, pair shared by two phrases asked once	MF/IBM, default	elementary SS, PP redefines CC, PP in both phrases (twice.cbl)	check	uncertain INSPECT with PP and CC (tried)	unchanged	SHS-151
+INSPECT TALLYING, two counters share storage	MF/IBM, default	CC and DD redefines CC (counters.cbl)	run	66, runs (tried)	66, runs, no pair	SHS-152
+INSPECT TALLYING, two counters share storage	MF/IBM, URR061=unguaranteed	CC and DD redefines CC (counters.cbl)	run	66, no warning (tried)	66, no warning	SHS-152
+INSPECT TALLYING, two counters share storage	MF/IBM, default	CC and DD redefines CC (counters.cbl)	check	no message (tried)	unchanged (two counters are both Update)	SHS-152
+INSPECT TALLYING, two counters share storage	MF/IBM, default	CC and DD redefines CC (counters.cbl)	compiled/Java	read: no Shares; unchanged	66	SHS-152
+INSPECT TALLYING, reference-modified pattern vs counter	MF/IBM, default	SS, PP redefines CC, PP(1:1) (refmod.cbl)	run	40 (tried)	URR061 stops with PP and CC	SHS-158
+INSPECT TALLYING, reference-modified pattern vs counter	MF/IBM, default	SS, PP redefines CC, PP(1:1) (refmod.cbl)	check	nothing (a part; tried)	unchanged: only whole items	SHS-158
+INSPECT TALLYING, subscripted pattern vs counter	MF/IBM, default	table PP OCCURS 2, CC REDEFINES group (subpat.cbl)	run	40 (tried)	URR061 stops with PP and CC	SHS-159
+INSPECT TALLYING, subscripted pattern vs counter	MF/IBM, default	table PP OCCURS 2, CC REDEFINES group (subpat.cbl)	check	nothing (table element; tried)	unchanged: only whole items	SHS-159
+INSPECT TALLYING, subscripted counter vs pattern	MF/IBM, default	table C OCCURS 2, P redefines it, counter C(2), pattern P(2) (subcounter.cbl)	run	040 (tried)	URR061 stops with P and C	SHS-165
+INSPECT TALLYING, subscripted counter vs pattern	MF/IBM, default	table C OCCURS 2, P redefines it, counter C(2), pattern P(2) (subcounter.cbl)	check	nothing (table element; tried)	unchanged: only whole items	SHS-165
+INSPECT TALLYING, reference-modified BEFORE text vs counter	MF/IBM, default	SS, PP redefines CC, BEFORE PP(1:1) (refreg.cbl)	run	44 (tried)	URR061 stops with PP and CC	SHS-166
+INSPECT TALLYING, reference-modified BEFORE text vs counter	MF/IBM, default	SS, PP redefines CC, BEFORE PP(1:1) (refreg.cbl)	check	nothing (a part; tried)	unchanged: only whole items	SHS-166
+INSPECT TALLYING, phrase with both BEFORE and AFTER	MF/IBM, default	BEFORE QQ distinct, AFTER PP overlaps CC (both.cbl)	run	40 (tried)	URR061 stops with PP and CC	SHS-167
+INSPECT TALLYING, phrase with both BEFORE and AFTER	MF/IBM, default	BEFORE QQ distinct, AFTER PP overlaps CC (both.cbl)	check	uncertain INSPECT with PP and CC (tried)	unchanged	SHS-167
+INSPECT TALLYING, reference-modified counter	MF/IBM, any	CC(1:1) as counter (refcounter.cbl)	parse	syntax error: tallyingFor takes qualifiedDataName/qualifiedByColons only (tried)	no row; not valid COBOL	none: grammar has no reference modification on the counter
+INSPECT TALLYING, four parameters distinct items	MF/IBM, default	LINKAGE items passed four distinct actuals (in1d.cbl)	run	40 (tried)	40, runs	SHS-160
+INSPECT TALLYING, four parameters distinct items	MF/IBM, default	LINKAGE items passed four distinct actuals (in1d.cbl)	compiled/Java	read: no run in T1287 design	40, runs (no pair shares at run)	SHS-160
+INSPECT TALLYING, four parameters distinct items	MF/IBM, default	LINKAGE items passed four distinct actuals (in1d.cbl)	check	nothing (parameters; tried)	unchanged	SHS-160
+INSPECT TALLYING, pattern redefines item, counter distinct	MF/IBM, default	SS, PP redefines SS, counter CC (pattern-item.cbl)	run	1 (tried)	1, runs; pattern against item is no pair	SHS-169
+INSPECT TALLYING, function as item with BEFORE text overlapping SS	MF/IBM, default	FUNCTION REVERSE(SS), BEFORE PP redefines SS (func-item.cbl)	run	40 (tried)	40, runs; function item adds no IBM item-region pair	SHS-170
+INSPECT TALLYING, one counter for two phrases	MF/IBM, default	counter distinct from item and literals (NUM-508, NUM-509)	run	4 (existing tests)	unchanged (item-counter duplicate deduped; no new overlap)	NUM-508, NUM-509
 INSPECT TALLYING, counter is subscript of later pattern	MF/IBM, default	counter/table distinct items (INS-003)	run	31 / 33 (existing test)	unchanged	INS-003
-INSPECT TALLYING, function as item or pattern	MF/IBM, default	function operand (INS-012)	run	22; 3 (existing test)	unchanged (function is no storage, out.operand skips it)	INS-012
-INSPECT TALLYING with REPLACING / CONVERTING	MF/IBM, default	patterns and item overlapping counters of TALLYING	run	existing cases NUM-428/566-570, INS-014..018	Tally pairs added, Replace/Convert unchanged	SHS-014, SHS-017, NUM-428, NUM-566
-INSPECT ALL with several patterns in one phrase	MF/IBM, default	same counter, operands become separate Phrase entries	run	read: strings.rs phrases_of splits; same code path	same as two phrases	SHS-016, SHS-153
-INSPECT TALLYING, group inspected item	MF/IBM, default	elementary group as item, counter distinct or redefines	run	read: Place kind Text, same bytes path	places by bytes as before	none: same Place path as X(8) in SHS-016; no separate code
-INSPECT TALLYING, check after held subscript, before Tally	MF/IBM, default	counter2 subscripted by counter1, pattern2 redefines counter1 (order)	run	6010 (tried)	URR061 stops with PP and CC	SHS-161
-INSPECT TALLYING, check after held subscript, before Tally	MF/IBM, default	counter2 subscripted by counter1, pattern2 redefines counter1 (order)	IR	move a subscript = CC; inspect (no check; tried)	move a subscript = CC; check that INSPECT ... PP and CC; inspect	SHS-161
-INSPECT TALLYING, check after held subscript, before Tally	MF/IBM, default	counter2 subscripted by counter1, pattern2 redefines counter1 (order)	check	uncertain INSPECT with PP and CC (tried)	unchanged	SHS-161
-INSPECT TALLYING, check after held subscript, before Tally	MF/IBM, default	counter2 subscripted by counter1, pattern2 redefines counter1 (order)	compiled/Java	read: IR order preserved	follows IR Shares before Tally	SHS-161
-INSPECT TALLYING, cross-phrase sharing	GC, default	LINKAGE parameters same actual (in1)	run	40 (tried; no URR061 pair)	40 unchanged; GC INSPECT is slice 2c	SHS-014 (2c)
-INSPECT TALLYING, cross-phrase sharing	GC, default	REDEFINES PP/CC (ins3)	run	refused by held.rs (tried; slice 2c)	same refusal; no URR061 pair	SHS-017 (2c)
-INSPECT TALLYING, cross-phrase sharing	ISO:1985, default	LINKAGE parameters same actual (in1)	run	40 (tried)	unchanged (overlapping_operands None)	none: no URR061 pair for ISO 1985; INS-004/015 unaffected
-INSPECT TALLYING, cross-phrase sharing	RM, default	REDEFINES PP/CC (ins3)	run	40 (tried)	unchanged (overlapping_operands None)	none: no URR061 pair for RM; INS-004/015 unaffected
-guide example COUNTERS (cross-phrase pattern/counter)	MF/IBM, default	COUNT-X REDEFINES COUNT-1	run/compiled/Java	40 (tried)	tested example: stop URR061; remedy 42	SHS-016, SHS-079, guide example
-guide example COUNTERS	MF/IBM, URR061=unguaranteed	COUNT-X REDEFINES COUNT-1	run/compiled/Java	40, no warning (tried)	warning, 40; text gives the order of INSPECT	SHS-088
-docs told state before change	en, zh, ja	overlapping-operands, unspecified-behaviour, compatibility execution	docs	says INSPECT is in the list; no INSPECT example	guide section added in the same commit (design section 12)	SHS-015, SHS-016, SHS-079, SHS-088, SHS-089
-INSPECT TALLYING, BEFORE text vs inspected item (IBM p.387)	IBM, default	elementary SS, PP redefines SS (ibm-before)	run	40 (tried)	URR061 stops with PP and SS	SHS-162
-INSPECT TALLYING, BEFORE text vs inspected item (IBM p.387)	MF, default	elementary SS, PP redefines SS (ibm-before)	run	40 (tried)	40 unchanged (IBM-only scope; MF Format 1 has no such pair)	SHS-162
-INSPECT TALLYING, AFTER text vs inspected item (IBM p.387)	IBM, default	elementary SS, text is SS itself (ibm-same)	run	40 (tried)	URR061 stops with SS and SS (even same entry)	SHS-163
-INSPECT TALLYING, AFTER text vs inspected item (IBM p.387)	MF, default	elementary SS, text is SS itself (ibm-same)	run	40 (tried)	40 unchanged	SHS-163
-INSPECT TALLYING, BEFORE/AFTER text vs item	IBM, default	elementary/group/REDEFINES whole item	compiled/Java	40 (read: IR Shares, no engine change)	follows IR Shares (Cobol.isUndefined)	SHS-162, SHS-163
-INSPECT TALLYING, BEFORE/AFTER text vs item	IBM, default	elementary whole item	check	nothing (tried; Read vs Read not compared today)	uncertain INSPECT with PP and SS / SS and SS (new check branch)	SHS-162, SHS-163
-INSPECT TALLYING, BEFORE/AFTER text vs item	MF, default	elementary whole item	check	nothing (tried)	unchanged (IBM-only)	SHS-162, SHS-163
-INSPECT TALLYING, BEFORE/AFTER text vs item	IBM, URR061=unguaranteed	elementary SS, PP redefines SS (ibm-before)	run	40, no warning (tried)	warning, status 0, shown 40	SHS-162
-INSPECT TALLYING, BEFORE/AFTER text vs item	IBM, URR061=unguaranteed	elementary SS, text is SS itself (ibm-same)	run	40, no warning (tried)	warning, status 0, shown 40	SHS-163
-INSPECT CONVERTING, identifier-6 or identifier-7 vs identifier-1	MF/IBM, default	PP redefines SS (ibm-conv, ibm-conv6)	run	URR061 stops with PP and SS (tried)	unchanged (Operation::Convert pairs; both dialects)	SHS-164, NUM-569, NUM-570
-INSPECT CONVERTING, identifier-6 or identifier-7 vs identifier-1	MF/IBM, default	PP redefines SS (ibm-conv, ibm-conv6)	check	uncertain INSPECT with PP and SS (tried)	unchanged	SHS-164
-INSPECT TALLYING, BEFORE/AFTER text vs item and counter both	IBM, default	item and BEFORE text redefines SS and counter CC? new pair vs counter	run	read: existing loops first, then cross pairs, then item-region pair; dedup	message keeps existing first pair if counter pair shares; else text-item pair	SHS-162, SHS-163, SHS-161
-guide IBM-only example IBM-BEFORE	IBM, default	SS/PP redefines SS	run/compiled/Java	40 (tried)	tested example: stop URR061 PP/SS; MF shows 40	SHS-162, guide example
-guide IBM-only example IBM-BEFORE	IBM, URR061=unguaranteed	SS/PP redefines SS	run/compiled/Java	40, no warning (tried)	warning and 40; MF 40 no message	SHS-162
+INSPECT TALLYING, function as item or pattern	MF/IBM, default	function operand (INS-012)	run	22; 3 (existing test)	unchanged (function is no storage)	INS-012
+INSPECT TALLYING with REPLACING / CONVERTING	MF/IBM, default	patterns and item overlapping counters of TALLYING	run	existing cases NUM-428, NUM-566 to NUM-570, INS-014 to INS-018	Tally pairs added; Replace/Convert unchanged	NUM-428, NUM-566, NUM-569, NUM-570, INS-014
+INSPECT ALL with several patterns in one phrase	MF/IBM, default	same counter, operands become separate Phrase entries	run	read: strings.rs phrases_of splits into separate Phrase entries	same as two phrases	SHS-016, SHS-153
+INSPECT TALLYING, group inspected item	MF/IBM, default	group item (not in a probe; elementary only tried)	run	read only: same Place bytes path; no group probe; not try in compiled/Java	places by bytes as before	none: same Place path as X(8) SHS-016; group not tried
+INSPECT TALLYING, check after held subscript, before Tally	MF/IBM, default	counter2 subscripted by counter1, pattern2 redefines counter1 (order.cbl)	run	6010 (tried)	URR061 stops with PP and CC	SHS-161
+INSPECT TALLYING, check after held subscript, before Tally	MF/IBM, default	counter2 subscripted by counter1, pattern2 redefines counter1 (order.cbl)	IR	move a subscript = CC; inspect (no check; tried)	move a subscript = CC; check that INSPECT ... PP and CC; inspect	SHS-161
+INSPECT TALLYING, check after held subscript, before Tally	MF/IBM, default	counter2 subscripted by counter1, pattern2 redefines counter1 (order.cbl)	check	uncertain INSPECT with PP and CC (tried)	unchanged	SHS-161
+INSPECT TALLYING, check after held subscript, before Tally	MF/IBM, default	counter2 subscripted by counter1, pattern2 redefines counter1 (order.cbl)	compiled/Java	read: no run in T1287 design	follows IR Shares before Tally	SHS-161
+INSPECT TALLYING, message order when cross-phrase and IBM item-region pairs both present	MF default; IBM default	multi.cbl: QQ redefines DD, PP redefines SS, QQ pattern phrase1, BEFORE PP phrase1	run	01 (tried); check uncertain QQ and DD (tried both dialects)	MF and IBM stop with QQ and DD; IBM pair list [QQ-DD, PP-SS], cross first	SHS-168
+INSPECT TALLYING, message order when cross-phrase and IBM item-region pairs both present	IBM, default	multi.cbl	compiled/Java	read: no run in T1287 design	follows IR order, message QQ and DD	SHS-168
+INSPECT TALLYING, cross-phrase sharing	GC, default	LINKAGE parameters same actual (in1.cbl)	run	40 (tried; no URR061 pair)	40 unchanged; GC INSPECT is slice 2c	SHS-014 (2c)
+INSPECT TALLYING, cross-phrase sharing	GC, default	REDEFINES PP/CC (ins3.cbl)	run	refused by held.rs (tried; slice 2c)	same refusal; no URR061 pair	SHS-017 (2c)
+INSPECT TALLYING, cross-phrase sharing	ISO:1985, default	LINKAGE parameters same actual (in1.cbl)	run	40 (tried)	unchanged (overlapping_operands None)	none: no URR061 pair for ISO 1985; INS-004, INS-015 unaffected
+INSPECT TALLYING, cross-phrase sharing	RM, default	REDEFINES PP/CC (ins3.cbl)	run	40 (tried)	unchanged (overlapping_operands None)	none: no URR061 pair for RM; INS-004, INS-015 unaffected
+INSPECT TALLYING, BEFORE text vs inspected item (IBM p.387)	IBM, default	elementary SS, PP redefines SS (ibm-before.cbl)	run	40 (tried)	URR061 stops with PP and SS	SHS-162
+INSPECT TALLYING, BEFORE text vs inspected item (IBM p.387)	MF, default	elementary SS, PP redefines SS (ibm-before.cbl)	run	40 (tried)	40 unchanged (IBM-only scope; MF Format 1 has no such pair)	SHS-162
+INSPECT TALLYING, AFTER text vs inspected item (IBM p.387)	IBM, default	elementary SS, text is SS itself (ibm-same.cbl)	run	40 (tried)	URR061 stops with SS and SS (even same entry)	SHS-163
+INSPECT TALLYING, AFTER text vs inspected item (IBM p.387)	MF, default	elementary SS, text is SS itself (ibm-same.cbl)	run	40 (tried)	40 unchanged	SHS-163
+INSPECT TALLYING, BEFORE/AFTER text vs item	IBM, default	elementary SS, PP redefines SS / SS itself (ibm-before, ibm-same)	compiled/Java	read only: no compiled/Java run in T1287 design; elementary probes only	follows IR Shares (Cobol.isUndefined), not tried	SHS-162, SHS-163
+INSPECT TALLYING, BEFORE/AFTER text vs item	IBM, default	elementary whole item (ibm-before, ibm-same)	check	nothing (tried; Read vs Read not compared today)	uncertain INSPECT with PP and SS / SS and SS; test to be added in semantics/tests/uses.rs::operands_which_share_storage_hrlhlhdpf60ru031	SHS-162, SHS-163
+INSPECT TALLYING, BEFORE/AFTER text vs item	MF, default	elementary whole item (ibm-before, ibm-same)	check	nothing (tried)	unchanged (IBM-only)	SHS-162, SHS-163
+INSPECT TALLYING, BEFORE/AFTER text vs item	IBM, URR061=unguaranteed	elementary SS, PP redefines SS (ibm-before.cbl)	run	40, no warning (tried)	warning, status 0, shown 40	SHS-162
+INSPECT TALLYING, BEFORE/AFTER text vs item	IBM, URR061=unguaranteed	elementary SS, text is SS itself (ibm-same.cbl)	run	40, no warning (tried)	warning, status 0, shown 40	SHS-163
+INSPECT CONVERTING, identifier-6 or identifier-7 vs identifier-1	MF/IBM, default	PP redefines SS (ibm-conv.cbl, ibm-conv6.cbl)	run	URR061 stops with PP and SS (tried)	unchanged (Operation::Convert pairs; both dialects)	NUM-569, NUM-570
+INSPECT CONVERTING, identifier-6 or identifier-7 vs identifier-1	MF/IBM, default	PP redefines SS (ibm-conv.cbl, ibm-conv6.cbl)	check	uncertain INSPECT with PP and SS (tried)	unchanged	NUM-569, NUM-570
+guide example COUNTERS (cross-phrase pattern/counter)	MF/IBM, default	COUNT-X REDEFINES COUNT-1 (guide-example.cbl)	run	40 (tried)	tested example: stop URR061; remedy 42	SHS-016, SHS-079
+guide example COUNTERS	MF/IBM, URR061=unguaranteed	COUNT-X REDEFINES COUNT-1 (guide-example.cbl)	run	40, no warning (tried)	warning, 40; text gives the order of INSPECT	SHS-088
+guide example COUNTERS and IBM-BEFORE	MF/IBM, default	guide-example.cbl, ibm-before.cbl	compiled/Java	read: no compiled/Java run in T1287 design	follows IR Shares; IBM-BEFORE MF 40, IBM stop	SHS-016, SHS-162
+guide IBM-only example IBM-BEFORE	IBM, default	SS/PP redefines SS (ibm-before.cbl)	run	40 (tried)	tested example: stop URR061 PP/SS; MF shows 40	SHS-162
+guide IBM-only example IBM-BEFORE	IBM, URR061=unguaranteed	SS/PP redefines SS (ibm-before.cbl)	run	40, no warning (tried)	warning and 40; MF 40 no message	SHS-162
+docs told state before change	en, zh, ja	overlapping-operands title/opening/Which programs stop, unspecified-behaviour URR061, ids.rs, overlaps.rs doc, json.md, compatibility README/execution	docs	says reads one and changes another; no IBM read-read clause	design section 12 bullets tell all texts in en/zh/ja	SHS-015, SHS-016, SHS-079, SHS-162
