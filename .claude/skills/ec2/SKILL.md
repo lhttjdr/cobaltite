@@ -5,7 +5,7 @@ description: How to build and test Cobaltite in the build pool (Spot machines on
 
 # Building and testing in the pool
 
-All builds, checks and tests run on pool machines, not on the development machine (user, 2026-12-29). Each has 32 cores, 61 GB of memory and a disk of 96 GB, with the tools, two Oracle databases and MQ. Details: `~/.cobaltite/ec2/POOL.md`.
+All builds, checks and tests run on pool machines, not on the development machine (user, 2026-12-29). They have 32 cores (61 GB of memory), 16 or 8 (32 GB), and a disk of 96 GB, with the tools, two Oracle databases and MQ. Details: `~/.cobaltite/ec2/POOL.md`.
 
 ```
 ~/.cobaltite/ec2/pool.sh list                                    # machines which are up
@@ -17,7 +17,7 @@ All builds, checks and tests run on pool machines, not on the development machin
 - `pool-run.sh` sends tracked and new files without `reference/`, and the commits; ends with the exit code of the command. The folders of a task are `~/src-<name>` and `~/t-<name>`; its command sees them as `~/src` and `~/t`, the same paths for all, so that compiled code is shared (sccache). One run at a time for each worktree. Always call it by this path: the copy in a worktree may be old, and has folders and rules of its own. Another script on main that your branch lacks is called by its path in the main checkout.
 - `~/t` starts as the finished build of main (the seed of the machine): only what your change touches is built. From outside, `~/t-<name>` holds only that part. A task that started before its machine had a seed gets it after `--clean`.
 - Another target dir only below `$HOME/t` (`$HOME/t/oracle`): one outside is refused, since tasks would take each other's code there. Backtraces have no line numbers: the debug settings are those of the full test, and others build everything again.
-- At most 3 builds run at once on a machine, a further one waits and says so; tests do not count. Nothing is built with less than 8 GB free.
+- At most 3 builds run at once on a machine of 32 cores, one on a smaller one; a further one waits and says so; tests do not count. Nothing is built with less than 8 GB free.
 - The PM starts and ends machines and says which one a task uses. None up, or yours is gone: log it, go on without tests, tell the PM. Do not build locally instead.
 - Several tasks share a machine. Run only the tests your change touches (`.claude/rules/testing.md`), always with `--locked --no-fail-fast`.
 - A machine that does not answer ("timed out during banner exchange") has run out of memory: tell the PM. Before a wide run look at `uptime` and `free -g`; with less than 15 GB available use `-j 8`.

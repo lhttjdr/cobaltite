@@ -15,9 +15,10 @@
 # command sees them as ~/src and ~/t, in a mount namespace of its own: with the same paths and flags as the full test
 # (pool-lane.sh), sccache finds what any task or the full test has compiled. Where the machine has a seed, ~/t starts as
 # the finished build of it, and ~/t-<name> holds only what the task built itself: from outside, look there for the rest
-# in vain. At most 5 runs and 3 cargo builds at once on a machine, no build with less than 8 GB free.
+# in vain. At once on a machine of 32 cores: 5 runs and 3 cargo builds; of 16 cores 3 runs, of 8 cores 2, and 1 build.
+# No build with less than 8 GB free.
 set -euo pipefail
-usage() { sed -n '2,20s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+usage() { sed -n '2,21s/^# \{0,1\}//p' "$0" >&2; exit 2; }
 mode=run
 case ${1:-} in
   --seed) mode=seed; shift; [ $# = 1 ] || [ $# = 2 ] || usage
@@ -32,14 +33,14 @@ esac
 [[ $name =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*$ ]] || { echo "pool-run: the name $name has other characters than letters, digits, . _ -" >&2; exit 2; }
 keys=${COBALTITE_POOL:-$HOME/.cobaltite/ec2}
 [ "$id" != any ] || [ "$mode" = run ] || { echo "pool-run: --$mode needs the id of a machine" >&2; exit 2; }
-machines() { "$keys/pool.sh" list | awk -v id="$id" '(id == "any" ? $3 == "running" : $1 == id) && $5 ~ /^[0-9.]+$/ { print $1, $5 }'; }
+machines() { "$keys/pool.sh" list | awk -v id="$id" '(id == "any" ? $3 == "running" : $1 == id) && $5 ~ /^[0-9.]+$/ { print $1, $5, ($2 ~ /\.8xlarge$/ ? 5 : $2 ~ /\.4xlarge$/ ? 3 : $2 ~ /\.2xlarge$/ ? 2 : 5) }'; }
 up=$(machines)
 if [ -z "$up" ]; then
   if [ "$id" = any ]; then echo "pool-run: no machine is running in the pool" >&2
   else echo "pool-run: no machine $id in the pool; \"any\" takes one that runs" >&2; fi
   exit 2
 fi
-address=${up#* }
+read -r _ address _ <<< "$up"
 there() {
   ssh -i "$keys/key.pem" -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile="$keys/pool_hosts" \
     -o HostKeyAlias="$id" -o ConnectTimeout=20 -o ServerAliveInterval=30 "ubuntu@$address" "$@"
@@ -49,27 +50,27 @@ cd "$tree"
 # One run at a time for each worktree: a second one would change the files under the first.
 exec 9>"${TMPDIR:-/tmp}/pool-run-$name.lock"
 flock -n 9 || { echo "pool-run: another run of $name is under way; waiting" >&2; flock 9; }
-# At most 5 runs at once on a machine: more only make every one of them slower. POOL_FIRST=1 (the batch's own run) does not wait.
+# At most so many runs at once on a machine as `machines` tells for its size: more only make every one of them slower. POOL_FIRST=1 (the batch's own run) does not wait.
 locks=${TMPDIR:-/tmp} last=${TMPDIR:-/tmp}/pool-run-$name.machine
-by_load() { # the machines of $up: first the one of the last run unless 3 others run there, then those with the fewest runs
-  local machine ip i runs before; before=$(cat "$last" 2>/dev/null || true)
-  while read -r machine ip; do
-    runs=0; for i in 1 2 3 4 5; do flock -n "$locks/pool-run-place-$machine-$i.lock" true || runs=$((runs + 1)); done
-    echo "$([ "$machine" = "$before" ] && [ "$runs" -lt 3 ] && echo 0 || echo 1) $runs $machine $ip"
-  done <<< "$up" | sort -k1,1n -k2,2n
+by_load() { # the machines of $up: first the one of the last run unless it is half full, then the emptiest
+  local machine ip most i runs before; before=$(cat "$last" 2>/dev/null || true)
+  while read -r machine ip most; do
+    runs=0; for ((i = 1; i <= most; i++)); do flock -n "$locks/pool-run-place-$machine-$i.lock" true || runs=$((runs + 1)); done
+    echo "$([ "$machine" = "$before" ] && [ "$runs" -lt $((most / 2 + 1)) ] && echo 0 || echo 1) $((runs * 10 / most)) $runs $machine $ip $most"
+  done <<< "$up" | sort -k1,1n -k2,2n -k6,6nr
 }
 if [ "$mode" = run ]; then
   said= turns=0 asked=$id
   while :; do
-    while read -r _ runs id address; do
+    while read -r _ _ runs id address most; do
       [ -z "${POOL_FIRST:-}" ] || break 2
-      for i in 1 2 3 4 5; do
+      for ((i = 1; i <= most; i++)); do
         exec 8>>"$locks/pool-run-place-$id-$i.lock"
         if flock -n 8; then break 3; fi
       done
     done <<< "$(by_load)"
     id=$asked
-    [ -n "$said" ] || { said=1; echo "pool-run: 5 runs are under way on $([ "$id" = any ] && echo "each machine" || echo "$id"); waiting for a place" >&2; }
+    [ -n "$said" ] || { said=1; echo "pool-run: no place for a run on $([ "$id" = any ] && echo "any machine" || echo "$id"); waiting" >&2; }
     sleep 3; turns=$((turns + 1))
     if [ $((turns % 10)) = 0 ]; then
       up=$(machines)
@@ -115,7 +116,7 @@ room() {
   [ "$free" -ge 8192 ] || { say "error: only $((free / 1024)) GB free on the machine, 8 are needed; remove finished tasks (pool-run.sh --clean <machine> <name>): $(cd "$H" && du -sh t-* 2>/dev/null | tr '\n\t' ', ')"; exit 3; }
 }
 
-# cargo of the runs: a build takes one of 3 places. "cargo test" builds in its place and tests without it. What is built
+# cargo of the runs: a build takes one of 3 places (one, on a machine with fewer than 32 cores). "cargo test" builds in its place and tests without it. What is built
 # already waits for no place: cargo is tried first with a compiler that refuses (sccache below, with POOL_PROBE).
 cargo_with_places() {
   cat > "$P/bin/cargo.$$" <<'CARGO'
@@ -137,14 +138,14 @@ case $folder in
 esac
 [ -z "$bad" ] || { echo "error: the target dir $folder is not the task's own; use one below \$HOME/t, such as \$HOME/t/oracle. Nothing was built." >&2; exit 3; }
 place() {
-  local i said=
+  local i said= places='1 2 3'; [ "$(nproc)" -ge 32 ] || places=1
   exec 8>>"$slots/queue"; flock -n 8 || { said=1; echo "pool-run: waiting for a place to build (others wait too)" >&2; flock 8; }
   while :; do
-    for i in 1 2 3; do
+    for i in $places; do
       exec 7>>"$slots/$i"
       if flock -n 7; then flock -u 8; exec 8>&-; [ -z "$said" ] || echo "pool-run: building now" >&2; echo "$POOL_NAME" > "$slots/$i.name"; break 2; fi
     done
-    [ -n "$said" ] || { said=1; echo "pool-run: 3 builds are running ($(cat "$slots"/[123].name 2>/dev/null | tr '\n' ' ')); waiting" >&2; }
+    [ -n "$said" ] || { said=1; echo "pool-run: ${places##* } build(s) running ($(cat "$slots"/[123].name 2>/dev/null | tr '\n' ' ')); waiting" >&2; }
     sleep 2
   done
   free=$(df --output=avail -BM "$HOME" | tail -1 | tr -dc 0-9)
