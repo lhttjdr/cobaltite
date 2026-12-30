@@ -118,12 +118,17 @@ PT='writing without ADVANCING to the EXTERNAL file F, which another program writ
 for n,(nm,sit,p1,p2,f1,f2,w) in enumerate([('v-phrase-first','the first program of RECORDING MODE V with AFTER 1, the second of fixed format without the phrase',' after 1','',V,'','\nAA  \n'),('v-plain-second','the first of fixed format with AFTER 1, the second of RECORDING MODE V without the phrase',' after 1','','',V,'\nAA  \n'),('v-phrase-second','the first of fixed format without the phrase, the second of RECORDING MODE V with AFTER 1','',' after 1','',V,''),('v-plain-first','the first of RECORDING MODE V without the phrase, the second of fixed format with AFTER 1','',' after 1',V,'','')]):
     row(1225+n,'external-'+nm,'an EXTERNAL file: '+sit+': the point UFI052, as before',[],want='REFUSED',told=PT,defect=False,src=VAR+'; HRLHLHPDF409 (ED 2.1 en)',body=twof(p1,p2,f1,f2))
 row(1229,'external-device','an EXTERNAL file on ":CO:", both of fixed format, one with the phrase: the point UFI052, as before',[],want='REFUSED',told=PT,defect=False,src='ours: as FILES-1220; HRLHLHPDF409 (ED 2.1 en)',body=two('',' before 1').replace('"f.dat"','":CO:"'))
+NAR='ours: the narrow rule: only with RECMODE"F" is there no doubt; HRCDRHCDIR5H (ED 2.3 u1 ja) calls a file with records of one length fixed with "OSVS" too'
+row(1230,'recmode-osvs-one','RECMODE"OSVS", one length, in ASCII: '+KEEP,[],want=old3(),defect=False,src=NAR,body='$SET RECMODE"OSVS"\n'+prog(std))
+row(1231,'assign-dev-redirected','ASSIGN TO "/dev/stdout", the output of the run redirected to a file, and to a pipe: the same bytes as FILES-1221',[],want='',fname=None,out='\nAA  BB  \n\nCC  \n',defect=False,src='ours: a name below /dev/ is a device, whatever is behind it',body=nod(prog(std)).replace('assign to "f.dat"','assign to "/dev/stdout"'))
+asg(1232,'assign-lpt1-mapped','ASSIGN TO "LPT1" with dd_LPT1=rep.txt: '+KEEP,'assign to "LPT1"',old3(),fname='rep.txt',defect=False,args='--- env dd_LPT1 rep.txt\n',src='ours: as FILES-1219; one of the two names is that of a printer')
+asg(1233,'assign-mapped-to-lpt1','ASSIGN TO "REP" with dd_REP=LPT1: '+KEEP,'assign to "REP"',old3(),fname='LPT1',defect=False,args='--- env dd_REP LPT1\n',src='ours: as FILES-1219; one of the two names is that of a printer')
 row(1207,'gc-plain','GnuCOBOL: plain, AFTER 1, plain, as before, the record alone',[],want='AA  \nBB  CC  \n',defect=False,dialect='GC',src='measured: crates/cobaltite-interp/tests/gnucobol.rs (cobc 3.2)',body=prog([(aa,None),(bb,(A,1)),(cc,None)]))
 row(1208,'ibm-plain','IBM: plain, AFTER 1, plain: the plain record is AFTER 1, as before',[],want='\nAA  \nBB  \nCC  \n',defect=False,dialect='IBM',src='Enterprise COBOL 6.4 Language Reference, PDF page 502: "as if AFTER ADVANCING 1 LINE"',body=prog([(aa,None),(bb,(A,1)),(cc,None)]).replace('"f.dat"','F'))
 row(1209,'line-sequential','LINE SEQUENTIAL: plain, BEFORE 1, plain: one end of a line each, as before',[],want='AA\nBB\nCC\n',defect=False,src='HRLHLHPDFC0E (ED 2.1 en)',body=prog([(aa,None),(bb,(B,1)),(cc,None)],org=' organization line sequential'))
 for r in rows: r[2]=re.sub(r'file (\S+): (.*)$',r'file \1: "\2"',r[2])
 if __name__=='__main__':
-    T=WT+'design/cases/files.tsv'; s=[l for l in open(T,encoding='utf8').read().rstrip('\n').split('\n') if not re.match(r'FILES-(11[7-9]\d|12[0-2]\d)\t',l)]
+    T=WT+'design/cases/files.tsv'; s=[l for l in open(T,encoding='utf8').read().rstrip('\n').split('\n') if not re.match(r'FILES-(11[7-9]\d|12[0-3]\d)\t',l)]
     for i,l in enumerate(s):
         c=l.split('\t')
         if c[0]=='FILES-422': c[1]='MF: as FILES-420, a file of RECORDING MODE V'; c[3]='HRLHLHPDFC0E, HRLHLHPDF409 (ED 2.1 en): no page forbids it, none tells what is written in variable format'

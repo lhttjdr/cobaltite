@@ -1786,6 +1786,129 @@ end program X.
 --- out
 --- told writing without ADVANCING to the EXTERNAL file F, which another program writes with ADVANCING (UFI052
 
+=== FILES-1230 recmode-osvs-one: RECMODE"OSVS", one length, in ASCII: as before: a new line for each plain record (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+$SET RECMODE"OSVS"
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "f.dat" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file f.dat \nAA  BB  \n\nCC  \n
+
+=== FILES-1231 assign-dev-redirected: ASSIGN TO "/dev/stdout", the output of the run redirected to a file, and to a pipe: the same bytes as FILES-1221 (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "/dev/stdout" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+goback.
+--- out
+
+AA  BB  
+
+CC  
+
+
+=== FILES-1232 assign-lpt1-mapped: ASSIGN TO "LPT1" with dd_LPT1=rep.txt: as before: a new line for each plain record (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- env dd_LPT1 rep.txt
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "LPT1" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 w pic x(9) value "f.dat".
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file rep.txt \nAA  BB  \n\nCC  \n
+
+=== FILES-1233 assign-mapped-to-lpt1: ASSIGN TO "REP" with dd_REP=LPT1: as before: a new line for each plain record (HRLHLHPDFC0E system-reference-2-54)
+--- status 0 dialect MF run yes compiled yes java yes
+--- env dd_REP LPT1
+--- source
+identification division.
+program-id. M.
+environment division.
+input-output section.
+file-control.
+select f assign to "REP" file status is s.
+data division.
+file section.
+fd f.
+01 r pic x(4).
+working-storage section.
+01 s pic xx.
+01 n pic 9 value 2.
+01 w pic x(9) value "f.dat".
+01 k pic 9 value 1.
+procedure division.
+open output f
+move "AA" to r write r
+move "BB" to r write r before 1
+move "CC" to r write r
+close f
+display s
+goback.
+--- out
+00
+--- file LPT1 \nAA  BB  \n\nCC  \n
+
 === FILES-1207 gc-plain: GnuCOBOL: plain, AFTER 1, plain, as before, the record alone (HRLHLHPDFC0E system-reference-2-54)
 --- status 0 dialect GC run yes compiled yes java yes
 --- source

@@ -12,7 +12,7 @@ branch: t1242-own-part
 worktree: ../koopa-rs-t1242-own-part
 progress: 25
 batch: 303
-updated: 2026-12-30 16:13
+updated: 2026-12-30 16:56
 ---
 
 ## Brief
@@ -25,6 +25,9 @@ Found by grep in T1196 (list in its task file), none tried. Table: each place x 
 
 - 2026-12-30 16:13 internal-designer: design handed in, 61cc65370; docs tests green. No product code.
 
+- 2026-12-30 16:56 internal-designer: review 1 answered, 3f72cf66e: 82 rows; every statement with an operand x kind of item x dialect tried (3,939 cells), a row for each which differs; the forms which newly stop or are newly told are listed with what to do.
+
 ## Time
 - 2026-12-30 14:35 → 2026-12-30 15:08 task-investigator (T1203 and T1242 together)
 - 2026-12-30 15:09 → 2026-12-30 16:13 feasibility-checker, internal-designer (T1242 and T1203 together; paused about 40 minutes)
+- 2026-12-30 16:27 → 2026-12-30 16:56 internal-designer (T1242 and T1203 together)

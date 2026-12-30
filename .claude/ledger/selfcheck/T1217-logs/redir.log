@@ -1,0 +1,4 @@
+b''
+run [b'\nAA  BB  \n\nCC  \n', b'\nAA  BB  \n\nCC  \n']
+compiled [b'\nAA  BB  \n\nCC  \n', b'\nAA  BB  \n\nCC  \n']
+java [b'\nAA  BB  \n\nCC  \n', b'\nAA  BB  \n\nCC  \n']

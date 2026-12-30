@@ -5,7 +5,7 @@ B=os.path.dirname(os.path.abspath(__file__))+'/'; sys.path.insert(0,B); import m
 R='/home/demo/Workspaces/koopa-rs/'; C=R+'target/debug/cobaltite'
 def un(b): return make.esc(b.decode('latin-1')) if b is not None else '-'
 def fil(d):
-    for n in('f.dat','F','f','FDAT','LPT1','LPT2'):
+    for n in('f.dat','F','f','FDAT','LPT1','LPT2','rep.txt'):
         p=d+'/'+n
         if os.path.exists(p): b=open(p,'rb').read(); os.remove(p); return un(b[128:] if b[:2]==b'0~' else b)
     return '-'
@@ -13,8 +13,9 @@ IDS=set(sys.argv[1:])
 def one(c):
     i=c.split()[1]; body=c.split('--- source\n')[1].split('--- out\n')[0]; dia=re.search(r'dialect (\S+)',c)[1]; d=B+'w/'+i; shutil.rmtree(d,ignore_errors=True); os.makedirs(d); open(d+'/m.cbl','w').write(body)
     o=['--format','FREE','--dialect',dia]+(['--rules',B+'../c/ux.toml'] if dia=='MF' else [])+(['--unspecified','UFI052=unguaranteed'] if 'unguaranteed UFI052' in c else []); out=[i]
+    e={**os.environ,**dict(re.findall(r'--- env (\S+) (\S+)',c))}
     def r(a):
-        x=subprocess.run(a,cwd=d,stdin=subprocess.DEVNULL,capture_output=True); t=(x.stdout+b'~'+x.stderr).decode('latin-1'); return x.returncode,'|'.join(l for l in t.split('\n') if l and not l.startswith('What the'))
+        x=subprocess.run(a,cwd=d,stdin=subprocess.DEVNULL,capture_output=True,env=e); t=(x.stdout+b'~'+x.stderr).decode('latin-1'); return x.returncode,'|'.join(l for l in t.split('\n') if l and not l.startswith('What the'))
     c1,t=r([C,'run']+o+['m.cbl']); out+=[fil(d),re.sub(r'/home/\S*/','',t)[:150]]
     c2,t2=r([C,'compile']+o+['m.cbl','-o','x']); 
     if c2==0: r(['./x']); out.append(fil(d)); os.remove(d+'/x')

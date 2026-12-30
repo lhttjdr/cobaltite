@@ -12,7 +12,7 @@ branch: t1203-returning
 worktree: ../koopa-rs-t1203-returning
 progress: 25
 batch: 303
-updated: 2026-12-30 16:13
+updated: 2026-12-30 16:56
 ---
 
 ## Brief
@@ -25,6 +25,9 @@ Valid code refused: crates/cobaltite-ir/src/calls.rs:572; HRLHLHDPF602, HRLHLHPD
 
 - 2026-12-30 16:13 internal-designer: design handed in, f84d2c9df; docs tests green. No product code.
 
+- 2026-12-30 16:56 internal-designer: review 1 answered, b3b1a467f: CALLS-150 to 159 restored (my script had dropped them by a prefix); crash for all dialects and header forms; GnuCOBOL as defect with the measurement; check and graph tell that the effect is not known.
+
 ## Time
 - 2026-12-30 14:35 → 2026-12-30 15:08 task-investigator (T1203 and T1242 together)
 - 2026-12-30 15:09 → 2026-12-30 16:13 feasibility-checker, internal-designer (T1242 and T1203 together; paused about 40 minutes)
+- 2026-12-30 16:27 → 2026-12-30 16:56 internal-designer (T1242 and T1203 together)

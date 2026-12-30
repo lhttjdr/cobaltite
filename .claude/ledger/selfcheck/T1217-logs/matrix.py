@@ -61,13 +61,15 @@ import make
 for r in make.rows: W[r[0]]=r[2]
 def cell(a,f,o,n,more=''):
     t=T['FILES-%d'%n]; L.append([a,f,o,t[1] if t[1]!='-' else t[2].split('~')[0][:60],'same' if t[3]==t[1] else t[3],'same' if t[4]==t[1] else t[4],W['FILES-%d'%n][:160],'','','FILES-%d%s'%(n,more)])
-ORD=[('plain, BEFORE 1, plain',''),('plain, AFTER 1, plain',', with FILES-1171 for the order'),('plain, AFTER PAGE, plain',', with FILES-1175 for the order'),('AFTER 1, plain',', with FILES-1180 for the order'),('plain, plain; phrase never reached',', with FILES-1182 for the order')]
-X=[]
-for a,f,n in [('item','ASSIGN: item',1213),('DYNAMIC item','ASSIGN: DYNAMIC',1214),('EXTERNAL word','ASSIGN: EXTERNAL',1215),('DISK','ASSIGN: DISK without a name',1216),('DISK','ASSIGN: VALUE OF FILE-ID',1217),('literal','OCCURS DEPENDING ON, RECORDING MODE F',1212)]:
-    for o,m in ORD: cell(a,f,o,n,m)
-KEPT=[(o,'' if not i else ': one branch for all orders, decided before the statements') for i,(o,m) in enumerate(ORD)]
-for a,f,n in [('PRINTER-1','ASSIGN: PRINTER-1 without a name',1218),('"LPT1"','ASSIGN: name of a printer, UNIX',1219),('":CO:"','ASSIGN: standard output',1220),('"/dev/stdout"','ASSIGN: special file',1221),('">cat > f.dat"','ASSIGN: process',1222),('literal','RECMODE: "OSVS", 4 and 8',1204),('literal','RECMODE: "RMCOBOL", 4 TO 8',1205),('literal','RECMODE: by DIALECT"ENTCOBOL", ENTCOBOL, one length, EBCDIC',1210),('literal','OCCURS DEPENDING ON, no RECORDING MODE',1211),('literal','CHARSET"EBCDIC", fixed',1197)]:
-    for o,m in KEPT: cell(a,f,o,n,m)
+import kinds
+KT={tuple(l.split('\t')[:2]):l.split('\t')[2:] for l in open('kinds.tsv',encoding='utf8').read().rstrip('\n').split('\n')}
+SH={'plain, AFTER 1, plain':1171,'plain, AFTER PAGE, plain':1175,'AFTER 1, plain':1180,'plain, plain; phrase never reached':1182}
+for k,(a,f,ch,kw,pre,fn,row_) in kinds.K.items():
+    for o in kinds.ORD:
+        r,c,j=KT[k,o]; is_new=k in('item','dynamic','external','disk','fileid','odof')
+        sh='the plain record is the record area alone' if is_new else 'as today'
+        L.append([a,f,o,r,'same' if c==r else c,'same' if j==r else j,sh+': '+W['FILES-%d'%row_].split(': "')[0][:60] if False else sh,'','','FILES-%d%s'%(row_,', with FILES-%d for the order'%SH[o] if o in SH and is_new else '')])
+for a,f,n in [('"/dev/stdout"','ASSIGN: special file, output redirected to a file or a pipe',1231),('"LPT1"','ASSIGN: name of a printer, mapped by dd_LPT1',1232),('"REP"','ASSIGN: another name, mapped to LPT1',1233)]: cell(a,f,'plain, BEFORE 1, plain',n)
 none=lambda a,f,t,w: L.append([a,f,'any',t,'same','same','as today','','','none: '+w])
 none('PRINTER','ASSIGN: PRINTER without a name','printer file LPT1 on UNIX, refused on Windows (tried)','the organization is line advancing, FILES-1218 the same branch')
 none('PRINTER item','ASSIGN: PRINTER and an item','printer file (tried)','the same branch as FILES-1196')
