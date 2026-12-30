@@ -12,7 +12,7 @@ branch: t1125-checks
 depends: [T1122, T0941, T0942]
 claims: []
 progress: 40
-batch: 301
+batch: 303
 ---
 
 ## Brief
@@ -60,7 +60,11 @@ No slice for the proof at the end: each proves its own check. Before 1, 4 and 5 
 
 - 2026-12-29 19:12: Java and invalid digits (base refs/join296/36): ~/.cobaltite/patches/batch296/b296-java-invalid-digits.patch. The probe in three_ways/generated.rs showed older defects of Java: `ALL '1A5B'` was judged by its first character, a caller decoded what a program called put into its group, POINTER was stored though the statement did nothing, a number with a leading or separate sign was read as a number where its characters count. 75 programs agree now. Handed over: packed items with an even number of digits whose first half byte is not zero (`field_type` and `find_filled` have to give them one digit more, `Cobol.fromPacked` refuses it now).
 
+- 2026-12-30 13:27 task-investigator: studies/T1125.md and selfcheck/T1125-points.md (slice 1). The branch is in main (batch 296), nothing to take. Root smaller: holes H1 (run, compiled), H2 (Java, RETURNING), then a probe; decisions D1 to D3.
+
 ## Time
+
+- 2026-12-30 12:48 → 2026-12-30 13:27 task-investigator (study; read-only, trials with the binary of 12:41)
 
 - 2026-12-29 18:44 → 2026-12-29 19:13 runtime-engineer (invalid digits in Java)
 

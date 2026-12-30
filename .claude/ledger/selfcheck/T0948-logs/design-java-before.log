@@ -79,3 +79,16 @@ RPN.cbl:17:46: F does not have a valid number in it, but X"00123D" (error 163, C
 00 45678900.
 -- status 0
 ##### RPN IBM
+== run
+RPN.cbl:17:46: F does not have a valid number in it, but X"00123D"
+-- status 3
+== java
+RPN.cbl:17:46: '^@^R=' is not a number
+-- status 3
+##### RPN MF --directives HOSTFD
+== run
+RPN.cbl:17:46: F does not have a valid number in it, but X"00123D" (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+-- status 3
+== java
+RPN.cbl:17:46: '^@^R=' is not a number (error 163, COBRT163: the characters of a numeric item do not agree with its picture)
+-- status 3

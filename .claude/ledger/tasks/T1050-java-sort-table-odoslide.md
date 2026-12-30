@@ -12,7 +12,6 @@ branch:
 depends: [T0980]
 claims: [crates/cobaltite-java]
 progress: 0
-batch: 301
 ---
 
 ## Brief

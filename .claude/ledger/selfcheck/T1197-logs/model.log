@@ -73,8 +73,8 @@
 129 ok  S      ab{End}{BackTab}Z                  A=Zb;B=;C=0102                     contents [('Zb', '')] ends [(0, '0102')]
 130 ok  Sn     ab{End}                            A=ab;B=                            contents [('ab', '')] ends [(0, '0102'), (1, '0201')]
 131 ok  Sn     abcd{Left}{Down}                   A=abcd;B=                          contents [('abcd', '')] ends [(1, '0201')]
-132 BAD Tp     ab{End}{Right}Z                    POINT USC053                       contents [('ab', 'Z')] ends [(1, '0202')]
+132 ok  Tp     ab{End}{Right}Z                    A=ab;B=Z;C=0202                    contents [('ab', 'Z')] ends [(1, '0202')]
 133 ok  X      abcde{Left}Z                       X=abcZe;C=0105                     contents [('abcZe',)] ends [(0, '0105')]
 136 ok  X      abcde{ClearToEnd}                  X=abcd;C=0105                      contents [('abcd',)] ends [(0, '0105')]
 140 ok  S      ab{Left}{End}Z                     POINT USC053                       contents [('ab', 'Z'), ('abZ', '')] ends [(0, '0104'), (1, '0202')]
-79 rows, 1 against the table
+79 rows, 0 against the table

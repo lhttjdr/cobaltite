@@ -745,3 +745,4 @@ time	task	verb	gate	who	what	back to
 2026-12-30 13:23	T1089	pass	study	feasibility-checker	with three corrections: USQ052 with --tab-length 4, formatter writes spaces, --tab-stops asked at the literal. studies/T1089.md, Feasibility	
 2026-12-30 13:24	T0702	pass	study	feasibility-checker	slice 1 with D1 to D3 and ISO; A1 proved, A2 refuted as written (own field, not OnePath), A3 read; crash proved on Linux, open on Windows. studies/T0702.md, Feasibility; selfcheck/T0702-points.md	
 2026-12-30 13:24	T1127	submit	code	aaa8f7169513172cf	28fa02412: 1a after its return b7ad01d3f, 1b cfc25d30f, WHENEVER	
+2026-12-30 13:26	T0614	submit	study	task-investigator-r2	studies/T0614.md second version: 8 points answered, the other values of the 40 tried with programs; slices 1, 2a, 2b (7.5 h); arithmetic to T1181; points P1 to P18	

@@ -4,3 +4,4 @@ commit   ok        0 s
 text     ok        0 s
 check    ok       34 s
 clippy   ok       33 s
+rules    ok       16 s

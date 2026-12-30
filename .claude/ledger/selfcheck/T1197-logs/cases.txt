@@ -141,7 +141,7 @@ Sreq|128|{Tab}x|A=x;B=|Screen Section, REQUIRED: Tab does not leave an empty fie
 S|129|ab{End}{BackTab}Z|A=Zb;B=;C=0102|Screen Section, End in a field which is not full, then BackTab: the same by every reading|P53
 Sn|130|ab{End}|A=ab;B=|Screen Section, End in a field which is not full, then Enter: the items are the same by every reading|P53
 Sn|131|abcd{Left}{Down}|A=abcd;B=|Screen Section, Down onto an empty field, then Enter|F6L
-Tp|132|ab{End}{Right}Z|POINT USC053|ACCEPT with PROMPT of a group, End, Right and a character|P53
+Tp|132|ab{End}{Right}Z|A=ab;B=Z;C=0202|ACCEPT with PROMPT of a group, End, Right and a character: the same by every reading|P53
 X|133|abcde{Left}Z|X=abcZe;C=0105|Left after the last place was typed: the cursor is on the last character, so the one before it|F3E
 N|134|12345{Left}9|X=12395;C=0105|the same in 9(5)|F3E
 E|135|123.45{Left}9|X=123.95;C=0106|the same behind the decimal point|F3E

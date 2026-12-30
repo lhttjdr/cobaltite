@@ -127,7 +127,7 @@
 129 S      WRONG ab{End}{BackTab}Z                    want A=Zb;B=;C=0102 | now A=ab  Z;B=;C=0105
 130 Sn     RIGHT ab{End}                              want A=ab;B= | now A=ab;B=
 131 Sn     RIGHT abcd{Left}{Down}                     want A=abcd;B= | now A=abcd;B=
-132 Tp     point ab{End}{Right}Z                      want POINT USC053 | now A=ab;B=Z
+132 Tp     RIGHT ab{End}{Right}Z                      want A=ab;B=Z;C=0202 | now A=ab;B=Z;C=0202
 133 X      WRONG abcde{Left}Z                         want X=abcZe;C=0105 | now X=abcdZ;C=0105
 134 N      WRONG 12345{Left}9                         want X=12395;C=0105 | now X=12349;C=0105
 135 E      WRONG 123.45{Left}9                        want X=123.95;C=0106 | now X=123.49;C=0106
@@ -136,4 +136,4 @@
 138 X      RIGHT abcde{Backspace}Z                    want X=abcdZ;C=0105 | now X=abcdZ;C=0105
 139 Z      point 12{Left}9                            want POINT none | now X= 19
 140 S      point ab{Left}{End}Z                       want POINT USC053 | now A=ab  Z;B=
-57 right 71 wrong 10 points
+58 right 71 wrong 9 points

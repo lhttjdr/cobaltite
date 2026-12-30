@@ -1,0 +1,212 @@
+target/debug/cobaltite of 2026-12-30 12:41 (main 3a76b547c; crates and apps equal in f31079017)
+== m001 MF
+   |        01 A PIC S9(3) SIGN LEADING VALUE -5.
+   |        01 B PIC S9(3) SIGN LEADING VALUE 5.
+   |        01 C PIC S9(3) SIGN LEADING VALUE 0.
+   |            DISPLAY A ' ' B ' ' C.
+-- run
+m001.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- compiled
+m001.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- java
+m001.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+== m002 MF
+   |        01 A PIC S9(3)V99 SIGN LEADING VALUE -1.5.
+   |        01 P PIC S9PP SIGN LEADING VALUE -300.
+   |        01 Q PIC SPP99 SIGN LEADING VALUE 0.0012.
+   |            DISPLAY A ' ' P ' ' Q.
+-- run
+m002.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- compiled
+m002.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- java
+m002.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+== m003 MF
+   |        01 G SIGN LEADING.
+   |           05 A PIC S9(3) OCCURS 2 VALUE -5.
+   |        01 X PIC X(3) VALUE 'q05'.
+   |        01 R REDEFINES X PIC S9(3) SIGN LEADING.
+   |            DISPLAY A (2) ' ' R.
+-- run
+m003.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- compiled
+m003.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- java
+m003.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+== m004 MF
+   |       $SET SIGN"LEADING"
+   |        01 A PIC S9(3) VALUE -5.
+   |            DISPLAY A.
+-- run
+m004.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- compiled
+m004.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- java
+m004.cbl:8:20: not supported: DISPLAY of A, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+== m005 MF
+   |        01 A PIC S9(3).
+   |        01 B PIC S9(3) SIGN LEADING.
+   |        01 X REDEFINES B PIC X(3).
+   |            MOVE SPACES TO X DISPLAY B '.'.
+-- run
+m005.cbl:9:37: not supported: DISPLAY of B, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- compiled
+m005.cbl:9:37: not supported: DISPLAY of B, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+-- java
+m005.cbl:9:37: not supported: DISPLAY of B, as it is not known what is shown of numbers with the sign in the first digit (the rule run.display-numbers)
+== m006 MF
+   |        01 A PIC S9(3) SIGN TRAILING VALUE -5.
+   |        01 B PIC S9(3) VALUE 5.
+   |        01 C PIC S9(3) SIGN LEADING SEPARATE VALUE -5.
+   |        01 D PIC S9(3) SIGN TRAILING SEPARATE VALUE 5.
+   |            DISPLAY A ' ' B ' ' C ' ' D.
+-- run
+005- 005+ -005 005+
+-- compiled
+005- 005+ -005 005+
+-- java
+== m010 MF
+   |        01 A PIC S9(3) COMP-3 VALUE -5.
+   |        01 B PIC S9(3) COMP-3 VALUE 5.
+   |        01 C PIC S9(3) COMP-3 VALUE 0.
+   |            DISPLAY A ' ' B ' ' C.
+-- run
+m010.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- compiled
+m010.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- java
+m010.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== m011 MF
+   |        01 A PIC S9(3)V99 COMP-3 VALUE -123.45.
+   |        01 P PIC S9PP COMP-3 VALUE -300.
+   |        01 E PIC S9(4) COMP-3 VALUE 12.
+   |            DISPLAY A ' ' P ' ' E.
+-- run
+m011.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- compiled
+m011.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- java
+m011.cbl:9:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== m012 MF
+   |        01 A PIC S9(3) COMP-3.
+   |        01 X REDEFINES A PIC X(2).
+   |            MOVE X'000D' TO X DISPLAY A.
+-- run
+m012.cbl:8:38: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- compiled
+m012.cbl:8:38: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- java
+m012.cbl:8:38: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== m013 MF
+   |        01 T.
+   |           05 A PIC S9(3) PACKED-DECIMAL OCCURS 2 VALUE -5.
+   |        01 X PIC X(2) VALUE X'005D'.
+   |        01 R REDEFINES X PIC S9(3) COMP-3.
+   |            DISPLAY A (2) ' ' R.
+-- run
+m013.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- compiled
+m013.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- java
+m013.cbl:10:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== m014 MF
+   |        01 G SIGN LEADING.
+   |           05 A PIC S9(3) VALUE 1.
+   |           05 K PIC S9(3) COMP-3 VALUE -5.
+   |            DISPLAY K.
+-- run
+m014.cbl:9:20: not supported: DISPLAY of K, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- compiled
+m014.cbl:9:20: not supported: DISPLAY of K, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- java
+m014.cbl:9:20: not supported: DISPLAY of K, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== m015 MF
+   |        01 A PIC S9(3) COMP-3.
+   |        01 X REDEFINES A PIC X(2).
+   |            MOVE SPACES TO X DISPLAY A.
+-- run
+m015.cbl:8:37: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- compiled
+m015.cbl:8:37: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- java
+m015.cbl:8:37: not supported: DISPLAY of A, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== m016 MF
+   |        01 A PIC 9(3)V99 COMP-3 VALUE 1.5.
+   |            DISPLAY A.
+-- run
+00150
+-- compiled
+00150
+-- java
+== m017 MF
+   |        01 A PIC S9(3) COMP-3 VALUE -5.
+   |            CALL 'S' USING A.
+   |        END PROGRAM m017.
+   |        IDENTIFICATION DIVISION.
+   |        PROGRAM-ID. S.
+   |        DATA DIVISION.
+   |        LINKAGE SECTION.
+   |        01 P PIC S9(3) COMP-3.
+   |            DISPLAY P.
+   |            GOBACK.
+   |        END PROGRAM S.
+-- run
+m017.cbl:16:20: not supported: DISPLAY of P, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- compiled
+m017.cbl:16:20: not supported: DISPLAY of P, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+-- java
+m017.cbl:16:20: not supported: DISPLAY of P, as it is not known what is shown of COMP-3 with a sign (the rule run.display-numbers)
+== m020c5 MF
+   |        01 A PIC X COMP-5 VALUE 13.
+   |        01 B PIC 99 COMP-5 VALUE 13.
+   |        01 C PIC X(2) COMP-5 VALUE 13.
+   |        01 D PIC X(4) COMP-5 VALUE 13.
+   |        01 E PIC X(8) COMP-5 VALUE 13.
+   |            DISPLAY A ' ' B ' ' C ' ' D ' ' E.
+-- run
+013 013 00013 0000000013 0000000000000000013
+-- compiled
+013 013 00013 0000000013 0000000000000000013
+-- java
+== m020 MF
+   |        01 A PIC X COMP-X VALUE 13.
+   |        01 B PIC 99 COMP-X VALUE 13.
+   |        01 C PIC X(2) COMP-X VALUE 13.
+   |        01 D PIC X(4) COMP-X VALUE 13.
+   |        01 E PIC X(8) COMP-X VALUE 13.
+   |            DISPLAY A ' ' B ' ' C ' ' D ' ' E.
+-- run
+m020.cbl:11:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- compiled
+m020.cbl:11:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- java
+m020.cbl:11:20: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+== m021c5 MF
+   |        01 A PIC X COMP-5.
+   |        01 AX REDEFINES A PIC X.
+   |        01 B PIC X(8) COMP-5.
+   |        01 BX REDEFINES B PIC X(8).
+   |            MOVE HIGH-VALUES TO AX BX DISPLAY A ' ' B.
+-- run
+255 8446744073709551615
+-- compiled
+255 8446744073709551615
+-- java
+== m021 MF
+   |        01 A PIC X COMP-X.
+   |        01 AX REDEFINES A PIC X.
+   |        01 B PIC X(8) COMP-X.
+   |        01 BX REDEFINES B PIC X(8).
+   |            MOVE HIGH-VALUES TO AX BX DISPLAY A ' ' B.
+-- run
+m021.cbl:10:46: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- compiled
+m021.cbl:10:46: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+-- java
+m021.cbl:10:46: not supported: DISPLAY of A, as it is not known what is shown of COMP-X (the rule run.display-numbers)
+== m022c5 MF
+   |        01 A PIC 9(3)V99 COMP-5 VALUE 1.5.
+   |            DISPLAY A.
+-- run
+000150
+-- compiled

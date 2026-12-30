@@ -11,7 +11,6 @@ worktree:
 branch:
 depends: 
 claims:
-batch: 301
 estimate_h: 10
 ---
 
