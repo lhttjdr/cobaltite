@@ -724,3 +724,116 @@ test selection::selection_of_cases ... ok
 test rows_and_programs ... ok
 test guide_on_value ... ok
     Finished `dev` profile [optimized] target(s) in 0.08s
+test control_cases ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.02s
+
+     Running tests/input.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c6801a5bd3651710/out/input-c6801a5bd3651710)
+
+running 59 tests
+test host_name_in_source_group_with_copy_twins_passes ... ok
+test date_format_of_pro_cobol_14_12 ... ok
+test host_name_group_outside_declare_section_is_not_a_qualifier ... ok
+test host_name_level01_with_copy_twins_is_refused ... ok
+test literals_in_the_encoding_of_the_source ... ok
+test debugging ... ok
+test compiled_for_the_jvm_or_natively ... ok
+test declarations_of_pro_cobol_in_a_copybook ... ok
+test cobsql_items_in_copybooks ... ok
+test cobsql_refused_by_the_project ... ok
+test cobsql_runs_with_its_options ... ok
+test pro_cobol_dynamic_sql_of_a_batch_program ... ok
+test pro_cobol_refuses_a_character_across_an_area_once ... ok
+test pro_cobol_columns_of_euc_and_shift_jis ... ok
+test dynamic_sql ... ok
+test running_with_a_description ... ok
+test characters_across_in_copybooks_and_warnings ... ok
+test precompiler_options ... ok
+test end_exec_past_column_72_and_the_format_of_a_project ... ok
+test sql_known_in_part ... ok
+test sql_at_a_database ... ok
+test sql_returning_of_pro_cobol ... ok
+test pro_cobol_standard_files_of_the_system_configuration_guid_29fe45d4 ... ok
+test sql_subquery_as_the_table ... ok
+test started_tasks_of_a_project ... ok
+test fixed_format_columns_count_bytes_of_the_encoding ... ok
+test sql_partition_of_pro_cobol ... ok
+test release_cursor_by_the_version_9_4_9_6 ... ok
+test pro_cobol_release_of_the_command_line ... ok
+test traces_of_openesql_are_a_warning_of_run_dkf1742952517148 ... ok
+test pro_cobol_utf8_non_ascii_still_refused_once ... ok
+test sqlca_of_hirdb ... ok
+test started_tasks ... ok
+test pro_cobol_comp5_and_the_sqlca_cpe1742952510998 ... ok
+test pro_cobol_exec_sql_in_a_copybook_of_copy ... ok
+test strict_mode_follows_precompiler_options ... ok
+test fixed_format_in_utf_16 ... ok
+test pro_cobol_include_option_guid_fede115b_29fe45d4 ... ok
+test options_of_pro_cobol_in_force_with_their_sources_14_3_3 ... ok
+test pro_cobol_configuration_file_of_windows_a96113_04_2_2 ... ok
+test byte_columns_in_copybooks_includes_and_variable_format ... ok
+test cobsql_chooses_pro_cobol ... ok
+test pro_cobol_host_variables_in_a_copybook_of_copy ... ok
+test ibm_literals_with_multibyte_characters_are_not_continued ... ok
+test pro_cobol_line_rules_in_include_members ... ok
+test tab_stops_count_bytes_of_the_encoding ... ok
+test pro_cobol_comment_lines_of_a_block_are_read ... ok
+test characters_of_unknown_bytes_in_variable_format ... ok
+test pro_cobol_configuration_files_14_3_1_14_4_3_14_8_8 ... ok
+test utf8_columns_count_bytes ... ok
+test sql ... ok
+test characters_across_the_end_of_an_area ... ok
+test variable_format_ends_at_column_250 ... ok
+test characters_of_unknown_bytes_in_the_areas ... ok
+test pro_cobol_format_and_ireclen ... ok
+test utf8_characters_across_an_area_are_refused ... ok
+test pro_cobol_tab_in_a_literal_usq052_hrcdrhcdirce ... ok
+test continuation_lines_with_area_a_or_a_parted_prefix_hrlhlhcpro01u070 ... ok
+test pro_cobol_tabs_go_to_stops_of_8_columns_lobdemo1_guid_f7e1c804_guid_0499c071 ... ok
+
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.42s
+
+     Running tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15297a3b15e27fcd/out/java_names-15297a3b15e27fcd)
+
+running 2 tests
+test the_guide_on_names_of_classes ... ok
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test programs_and_groups_named_as_classes_of_java ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.20s
+
+
+running 32 tests
+     Running tests/policy_of_file.rs (/home/ubuntu/t/debug/build/cobaltite-cli/f7b33e827c024e34/out/policy_of_file-f7b33e827c024e34)
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test the_caller_again_after_a_call_uca001 ... ok
+test returning_from_a_routine_in_java_uca040_a_2 ... ok
+test null_address_is_omitted_uca002 ... ok
+test letters_of_a_name_in_a_constant_beside_another_point_uca082_udt074 ... ok
+test returning_from_a_routine_uca040_hrclrhcall6w ... ok
+test the_caller_again_after_a_call_udi016_zms1742952256573 ... ok
+test bytes_of_comp_unpacked_udi016_zms1742952256573 ... ok
+test entry_callback_with_1024_uca021_clentr08 ... ok
+test run_time_configuration_takes_the_policy_of_the_first_program_urr047_hrrtrhrtcf1t ... ok
+test points_which_a_project_can_name ... ok
+test file_name_with_the_separator_in_a_kanji_ufi015_bkfhfhnameu002 ... ok
+test class_library_in_a_program_and_a_method_uoo060 ... ok
+test convention_1024_uca018_uca021_hhmxchmixl19 ... ok
+test omitted_parameter_passed_on_uca001 ... ok
+test redefines_past_a_record_with_an_address_udt074_hrlhlhpdf40k ... ok
+test json_of_two_releases_and_external_records_guid_ea039140_hrlhlhclanu005 ... ok
+test the_caller_again_after_a_call_uar013_hrlhlhpdfa02 ... ok
+test example_of_the_guide_on_a_pipe_left_open_ufi020_hrlhlhpdfc06 ... ok
+test examples_of_the_guide_on_a_point_for_some_files_ufi038_hrlhlhpdfb03 ... ok
+test digits_beyond_the_picture_uar013_hrlhlhpdfa02_hrlhlhpdf60c ... ok
+test places_of_native_ebcdic_udi084_hrlhlhacha01 ... ok
+test numeric_of_rm_with_another_level_uar027 ... ok
+test a_pipe_left_open_and_lost_text_ufi020_udi079_hrlhlhpdfc06_hrcdrhcdir4z ... ok
+test the_policy_of_a_pipe_left_open_ufi020_hrlhlhpdfc06 ... ok
+test external_file_of_two_dialects_ufi020_ufi030_bkfhfhnames015 ... ok
+test external_records_of_two_dialects_hrlhlhclanu005 ... ok
+test pipes_of_an_external_file_ufi020_ufi021_ufi022_bkfhfhnames013_bkfhfhnames015 ... ok
+test sizes_and_organization_of_an_indexed_file_ufi045_ufi046_hrlhlhglos01_hrlhlpdf613u907 ... ok
+test numbers_uar020_uar022_hrlhlhclanu942_hrlhlhdpf60rs005 ... ok
+test files_ufi033_ufi037_ufi038_hrlhlhpdfb03 ... ok
+test folder_and_shorter_line_ufi055_ufi009_hrerrhrerr0b_hrlhlhpdfb05 ... ok

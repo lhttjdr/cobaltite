@@ -779,3 +779,5 @@ batch	task	first review	cause of each return
 302	T1196	return	code round 2: a condition wider than its comment, one of four places tried
 303	T1182	pass	design round 3, both parts
 302	T0614	pass	design round 3
+302	T1189	pass	design, code, unit round 2
+302	T1211	return	code: a list of changed ids from the programs at hand, not from every statement

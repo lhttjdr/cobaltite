@@ -885,3 +885,10 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:24	T1211	submit	design	T1189-author	small: c486444a7, 99e678d3c, d45418477 in t1211-ids (on t1189-search-all); COV-010, 016 to 023, 025; coverage 16/16; 187984 statements of 26087 programs have the id of the graph; one red test of the precheck is red on main too	
 2026-12-30 14:27	T1221	submit	study	a6b84ed60a35f840c	review 1 of T1189, points 1 to 4	
 2026-12-30 14:27	T1141	submit	code	runtime-engineer	f9e78bfc1 on t1141-dli-bytes; precheck ok; dli_cases 371 programs of 133 rows, run and compiled; design cells DLI-022, 115, 117, 119, 180, 181 to be corrected by the designer	
+2026-12-30 14:29	T1189	pass	design	rules-reviewer	4ae9d4cdb read whole: design/coverage.md, COV-001 to 004, 010, 011, 024, guide en zh ja with a tested example; JaCoCo is T1221	
+2026-12-30 14:29	T1189	submit	code	a9b6a2b0450c9b59f	small: 4ae9d4cdb	
+2026-12-30 14:29	T1189	pass	code	rules-reviewer	4ae9d4cdb read whole; nothing to change	
+2026-12-30 14:29	T1211	pass	study	rules-reviewer	one numbering in Flow::statements_in_text; graph is the measure	
+2026-12-30 14:29	T1211	return	design	rules-reviewer	guide en zh ja, design and COV-019 name only ON SIZE ERROR for the NOT phrase written first; READ, DELETE, START, STRING, UNSTRING, ACCEPT, XML, JSON changed too (ran on main); code itself without a finding	
+2026-12-30 14:29	T1189	submit	unit	a9b6a2b0450c9b59f	4ae9d4cdb, logs with --nocapture	
+2026-12-30 14:29	T1189	pass	unit	a6b84ed60a35f840c	14/14, compiled half ran	
