@@ -109,7 +109,7 @@ What this table shows:
 
 ### When an operand is asked
 
-**While some bytes are undefined or not known, a statement does what it does without them, until it uses one of these bytes.** So a look may stop the run for one reason alone: bytes which it found are undefined or not known. Two rules follow.
+**While some bytes are undefined or not known, a statement does what it does without them, until it uses one of these bytes.** So a look may stop the run for one reason alone: bytes which it found are undefined or not known. **While there are none, nothing of this part is asked, and no program stops which goes on today.** Two rules follow.
 
 - **A. A look passes over a place which it cannot find.** The statement finds the place itself where it comes to it, and tells its own error then, or never comes to it.
 - **B. A receiver which an earlier receiver of the same operation can move is looked at when its turn comes**, and so is each receiver behind it. Before the operation nothing is asked about these. An earlier receiver moves it by changing a subscript, a part, a count or the address of its record.
@@ -166,7 +166,14 @@ pub fn first_at_turn(operation: &Operation) -> usize
 
 **This keeps what is loud today; it does not cure what is silent.** Where the look finds the place of before and the statement then moves it, nobody asks for the bytes at the new place, and the statement goes on with them: `EXEC CICS RECEIVE INTO(R) LENGTH(L(TN(K) + 1))` with K in R (CHK-132). These are defects of today, in section 9.
 
-All others are `true`: they store one place, or their receivers are above, or they have found all before they store. **A CALL is `true`, but `run` finds the arguments of a CALL of the MQI or of OpenTP1 one by one.** So `call_mq` and `call_opentp1` first ask for the place of each argument which is not OMITTED (`argument_range`), and end the run for one which is not there, as compiled programs do for the MQI (`emit/mq.rs`). One which moves later stays a defect (CHK-134, 135). EXEC SQL and the screen have no look before the statement. The item of RETURNING of a CALL is not in the list at all (CHK-027).
+All others are `true`: they store one place, or their receivers are above, or they have found all before they store. **A CALL is `true`, but `run` finds the arguments of a CALL of the MQI or of OpenTP1 one by one.** So these two CALLs keep the look of today as well, in `call_mq` and `call_opentp1` before the call is executed:
+
+- while some byte is not known, the place of each argument which is not OMITTED is asked for (`range`), and one which is not there ends the run (CHK-137);
+- while some byte is undefined, the same for each argument which `is_watched`;
+- **without such bytes nothing is asked.** `CALL "CBLDCRPC" USING UA UB(K) UC` with K = 0 before OPEN has the status 00302 and goes on, as OpenTP1 does not come to UB (CHK-136).
+
+Compiled programs find all arguments of a CALL of the MQI first in any case, as today (`emit/mq.rs`). An argument which moves later stays a defect (CHK-134, 135).
+EXEC SQL and the screen have no look before the statement. The item of RETURNING of a CALL is not in the list at all (CHK-027).
 
 #### The list by moments
 
@@ -193,7 +200,7 @@ pub(crate) fn at(operation, program: &Program, moment: Moment) -> Vec<Check>  //
    - The remainder is looked at only where control comes to it, so behind the test of the quotient.
    - Nothing is asked for a receiver after a size error of the value, as `compute` has returned.
 5. `first_at_turn` is computed once for each operation, and only if it has two receivers or more and there are undefined or unknown bytes when it begins. None can come up later in it: a MOVE only moves on what is there.
-6. The place which is compared with zero in `condition` is found with `range_if_there` too.
+6. The place which is compared with zero in `condition` is found with `range_if_there` too, inside the test for undefined bytes which is there.
 
 Every caller of the two functions was gone through; none needs its error of finding:
 
@@ -212,12 +219,12 @@ Every caller of the two functions was gone through; none needs its error of find
 #### Compiled programs
 
 1. `check_used` and `check_known` of `emit/undefined.rs` write **one `if_there` for each place**, and in it the call of `cbl_used` or `cbl_known`. One for the whole list would hide the next place behind the first one which is missing (CHK-062). For an operation or end which does not pass over, `place` as now. The question whether there are such bytes at all stays around the list. A place which is always there has the code of now.
-2. `look_at_turn(operation, n)` of `Gen` is as in `run`, and stands directly before each `shares_late(&mut late, n)`: in MOVE, `Compute` and twice in each of the two divisions; and before each `put_address` of `Point`. `cbl_ask` forgets a fault which is pending; there is none at these places, as each is behind `cbl_computed` or before anything is computed.
+2. `look_at_turn(operation, n)` of `Gen` is as in `run`, each of its two lists behind `cbl_some_undefined` or `cbl_some_not_known`, and stands directly before each `shares_late(&mut late, n)`: in MOVE, `Compute` and twice in each of the two divisions; and before each `put_address` of `Point`. `cbl_ask` forgets a fault which is pending; there is none at these places, as each is behind `cbl_computed` or before anything is computed.
 3. `Compute` is not written inline if `follows_not_known` and `first_at_turn` is a receiver of it. With undefined bytes nothing is inline already (`inlines`).
 4. `forget` asks with `if_there` too. If a place is not there, it calls `forget_own` and leaves the rest of the list, as `forget_changed` of `run`, for each operation: the look before it has ended the run already where it does not pass over. Without this the statement still ends for the place behind the corrected look (CHK-079, 080). `if_there` gets a second closure for this, what to do if a place is not there; the other callers give an empty one.
 5. `is_routine_called` finds the name with `if_there`; not there is "no routine" (CHK-075).
 6. `check_known_given` of `emit/library.rs`: the same `if_there` for each argument (CHK-070).
-7. `before_condition` with `cbl_used_with_zero`: `if_there`.
+7. `before_condition` with `cbl_used_with_zero`: `if_there`, behind `cbl_some_undefined`.
 8. The code size grows only in programs which have these looks at all, and only for places with a number, a parameter or an address.
 
 What stays: an item without an address or argument behind a size error ends a compiled program without any look (`cbl_based` is not skipped, CALLS-889, SHS-061, CHK-056), and a function in a subscript which fails ends it (SHS-127).
@@ -276,7 +283,7 @@ What turns the looks on, and how far they reach:
 
 The three commits stand on the one which brings `if_there` and `range_if_there` ([shared-storage.md](shared-storage.md)).
 
-1. **`run` and Java**: `first_at_turn`, `passes_over`, `Moment`, `run`, and the part "Java". The cases of CHK-029 to 098 and 118 to 135 come here, with `compiled wrong` where the table has a defect.
+1. **`run` and Java**: `first_at_turn`, `passes_over`, `Moment`, `run`, and the part "Java". The cases of CHK-029 to 098 and 118 to 137 come here, with `compiled wrong` where the table has a defect.
 2. **Compiled programs**: these become `yes`.
 3. **The probe**, section 7. Last, or its list of differences is written twice.
 
