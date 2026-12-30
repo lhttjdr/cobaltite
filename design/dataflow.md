@@ -19,7 +19,6 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 | `crates/cobaltite-graph/src/returns.rs` | `Frames`: what the execution of each performed range reaches, and where it comes back to | graph |
 | `crates/cobaltite-graph/src/data.rs` | `USES`, `OVERLAPS`, `REACHES` with `Definitions`, `READS`, `WRITES` of SQL and of files | graph |
 | `crates/cobaltite-graph/src/pieces.rs` | The bytes of each write and read, and where the writes are cut | graph |
-| `moved.rs`, beside `data.rs` | Which nodes change the count of a table, and whether one lies between two nodes | graph |
 | `crates/cobaltite-graph/src/sql.rs`, `cics.rs`, `mq.rs`, `calls.rs` | tables and columns, containers, parameters of the MQI, `CALLS` and `PASSES` | graph |
 
 ## Data and states
@@ -53,7 +52,6 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 - The item of DEPENDING ON is an implicit read where the group is used (`counts.rs`; HRLHLHPDF40F; DFL-064, 204, 603 to 606, 618, 619, 625, JOD-035), also for its length. `NOODOSLIDE` counts a group with something behind the table as always of the greatest length; the graph has the read there too, as the same page has the other rule beside it, so there can be one too much and none too little (`defect`: DFL-954). `check` does not look at implicit uses.
 - The subscript ALL stands for the occurrences of the table at its place, so the item of that table is read, and of no other one (`all_of` in `counts.rs`; HRLHLHPDF791; IBM SC27-8713-03, p. 503; DFL-933 to 938): `PE(ALL 2)` reads the count of the outer table, `PE(1 ALL)` does not. It goes by the subscript and not by the function, whose rules `run` has. In JSON GENERATE and PARSE of Micro Focus a table without its last subscript is the same (DFL-939). An element which has a table itself reads the count of that one, for its length (DFL-940).
 - An item behind a table with DEPENDING ON is where the count puts it, with ODOSLIDE and for IBM (`placing` in `counts.rs`; HRLHLHPDF40F; IBM SC27-8713-03, p. 206), so each use of it but for its length reads the count, implicitly: a write, an address which is given, and what a clause names, too (DFL-941, 942, 944, 947, 949). So does an element of a table whose elements have such a table, for the distance between them (DFL-945, 946). It is asked where `layout` says that items move (`moves_what_follows`), so not with NOODOSLIDE (DFL-943), and also for GnuCOBOL with the rules of IBM (DFL-948). Where the rules do not tell it (Fujitsu, Hitachi, RM/COBOL, the standard of 1985, GnuCOBOL without `-std`) the read is there too. That is ours: what is not known must not lose an edge (DFL-953). A redefinition is counted from the item which it redefines (DFL-950 to 952). Below level 01 that item cannot have such a table (HRLHLHPDF40K; IBM SC27-8713-03, p. 226), but `check` does not say so.
-- **A new count moves what is behind the table, so the bytes of one name are those of another one before it** (DFL-993 to 1011, 1028 to 1031, 1035 to 1049; Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 206; HRLHLHPDF40F: "The data these items contain can be lost"). See [An item which the count moves](#an-item-which-the-count-moves-dfl-993-to-1011-1028-to-1031-1035-to-1049).
 - A write of a group whose tables an item outside counts is two pieces: up to the least number of occurrences it surely gives a value, behind that it may not (`counted_from_outside`, `counted_from` in `pieces.rs`; DFL-768). With the item in the group it is one write (DFL-769).
 - What a clause of a file names is read, set or `Any` by the statement and the access mode (`Finder::role`). `Any` stays where the page of the statement does not say that it is read or set, as for the keys with CLOSE.
 - What is not known is told (`unknown` of the statement), and its edges are left out.
@@ -80,7 +78,6 @@ Cases: [cases/dataflow.tsv](cases/dataflow.tsv); the item after RETURNING of a C
 - An ACCEPT from the screen without UPDATE has an implicit `Read` of its item beside the `Write`, for Micro Focus (`Finder::shows_old_contents`; DFL-903 to 918, 926, 927): the field shows what is there, by default (uiadcf of Server Express 4.0 SP2). It asks `is_on_screen`, as the CRT STATUS does, and the setting MS, as `Lowerer` does (DFL-907, 908). With SECURE or NO-ECHO only spaces are shown (HRLHLHPDF50Q), so there is no read (DFL-915), but where CONTROL is there too, whose item can take that off (HRLHLHPDF509; DFL-931); no other option leaves the contents out (DFL-928). The options are those of the ACCEPT itself (DFL-932). Not for a source of another dialect for which the rules stand in: ACUCOBOL-GT shows the value with DEFAULT or UPDATE only (`Rules::source_is_of_micro_focus`; DFL-929). `Read` and not `ReadWrite`, so that an input field without a value has no `DAT003`; the program shows it on purpose, and only UPDATE asks for it (DFL-921). It is implicit as the statement says nothing of it, but its bytes are those of the name in the statement (`is_of_old_contents`; DFL-910). `DAT001` counts it as a use, also in a called program (DFL-921 to 924). A parameter which is only accepted into needs no value of the caller, as the item is written by the same statement (`Judge::effect`; DFL-924).
 - GnuCOBOL and RM/COBOL have no such read: no page of Micro Focus is evidence for them (DFL-919, 920; the line `accept-old-contents` of `known.tsv`).
 - `check` counts `Any` as use and as value, so it says nothing where the use is not known; the graph gives `any` and no `REACHES`.
-- The program of a row is DFL and its number, of three or four digits; a program which it calls has a letter behind that (DFL261S, DFL1003S). `case` in `graph_cases.rs` cuts there, and not after six characters.
 - The expectations are written from the manual, before the output is looked at, and are compared by a test: `apps/cobaltite-cli/tests/graph_cases.rs`. The lines `defect` of `expected.tsv` are what the graph does not have yet; one that holds fails the test, so the table cannot stay behind the code.
 - The edges of a case are compared for the statements and items which its lines name. Others in its program are not looked at; the whole output is pinned by the fixtures in `apps/cobaltite-cli/tests/graph/*/expected.jsonl`.
 
@@ -209,70 +206,6 @@ Four kinds of statements read an item which they also change, or can. `check`, `
 
 **What `check` and `lint` say otherwise**: DFL-866 to 879. False remarks which go: DAT003 for the item of INVOKE ... AS and what shares its storage, also through a CALL; CAL002 for a program which the item no longer names; DAT001 for SQLN and DAT003 for the fields of an SQLDA without a colon. New ones: DAT002 instead of DAT003 where the item is used before; CAL001; "DA is not defined" for an SQLDA without a colon. No program runs otherwise, compiled or in Java: the lowering does not ask for these accesses, and what `run` refuses it refuses with the same words.
 
-### An item which the count moves (DFL-993 to 1011, 1028 to 1031, 1035 to 1049)
-
-With `T OCCURS 2 TO 5 DEPENDING ON N` and TAIL behind it, `MOVE 2 TO N` puts TAIL where T(3) and T(4) were. TAIL then shows what was written to them, and T(3) later shows what was written to TAIL.
-
-**An item moves** if `placing` (`counts.rs`) names a table for it and `moves_what_follows` holds: IBM, ODOSLIDE, GnuCOBOL with the rules of IBM, and each dialect whose rules do not tell it. With NOODOSLIDE none does. `cobaltite_semantics::moved(model)` gives, for each program and each item which moves, its **counts** (the items of DEPENDING ON of these tables, with their program) and its **room**, the bytes which it can be in: from the lowest place to the end which the layout gives, which is that of the greatest counts.
-
-- The lowest place is the offset of the first of these tables and its least number of occurrences, if that table is in no other one; else the offset of the outermost table around it.
-- An item in a table has the room of the whole outermost table, as `shared::range` has it.
-- An item which does not move has its bytes as its room; the exact bytes if literals tell them.
-
-**A change of the count lies between two nodes** x, a write, and y, a write or a read, if one can come after x and before y. It is asked **for the counts of the two items alone**: those by which one of them moves. A count of a table behind both changes nothing (DFL-1029); nor does one of another record of the file.
-
-`Changes` in `moved.rs`, beside `data.rs`, has for each count two sets of nodes, found by one walk backwards and one forwards from the nodes which change it: `before`, from where one is reached, and `after`, what is reached from one. `between(x, y, counts)` holds if for one of the counts x is in `before` and y in `after`. It can be true where a write in the middle has ended the first one: then that does not come to y, and nothing is added.
-
-**The node which changes the count itself** is in `before` or `after` for an item which the same statement uses, by the order of the two:
-
-| The statement | The write of an item | The read of an item |
-| --- | --- | --- |
-| MOVE, SET, INITIALIZE and arithmetic without CORRESPONDING: the receivers one after the other as they are written (p. 298) | the item stands before the count: in `before`, as `MOVE 4 TO TAIL N`. Behind it: in `after`, as `MOVE 4 TO N TAIL` | what they send is read once, before: not in `after` (`MOVE TAIL TO N Y`, `COMPUTE N Y = TAIL + 1`). A receiver which is read as well: in `after` if it stands behind the count (`ADD 1 TO N TAIL`) |
-| CALL and INVOKE; WRITE, REWRITE and RELEASE FROM; XML and JSON GENERATE; EXEC SQL, CICS and DLI | in both | not in `after`: the place of what is passed or sent is found before anything changes |
-| **each other one** | in both | in `after` |
-
-**So a statement is in both sets unless it is on this list.** `order_of` has the list as a match over the rules of the statements, and what it does not name is both: an edge too much, and none too little. These read again after a change of their own, or no page says that they do not:
-
-| Statement | What it reads after its change | Row |
-| --- | --- | --- |
-| SEARCH ... VARYING N | the conditions of WHEN, in each round. They are at the node of the SEARCH, and no way leads round | DFL-1042 |
-| MOVE, ADD and SUBTRACT CORRESPONDING | the sender of a later pair; "as if each pair were referenced in a separate statement". The count and the item are not named, so the order of the names tells nothing | DFL-1043, 1047 |
-| INSPECT TALLYING N ... REPLACING | the item, for the second part | DFL-1044 |
-| PERFORM VARYING N ... AFTER J FROM TAIL | FROM and BY of what is after AFTER, at the node of the statement. UNTIL has a node of its own, and so has what a round adds: the walk has them | DFL-1045 |
-| INITIALIZE ... REPLACING NUMERIC BY TAIL, THEN TO | the value for each receiver in turn | DFL-1046 |
-| STRING and UNSTRING with N as POINTER, COUNT, TALLYING or a target | what comes behind it in the statement | DFL-1048 |
-| ACCEPT of several items, READ and RETURN INTO, SORT, EXAMINE and all others | not looked at one by one | |
-
-SEARCH ALL sets only an index, which is no count, and it has no VARYING.
-
-A node in a loop is in both sets by the walk, whatever this table says.
-
-**These nodes change a count:**
-
-| Node | Why |
-| --- | --- |
-| each `Def` whose item shares storage with the count, sure or not, by its own name or by that of an item of the linkage section which stands for it (`through`) | MOVE, ACCEPT, READ of a record which has it, CALL which passes it by reference, SQL, a group with it |
-| a statement which gives the record of the count another address (`addresses.renewed`) | the count is another one |
-| each CALL, if the count is in storage which another program can name (`shared.has`) and the table is not | the called program changes it by its own name |
-| the way from the end of a call to its next start, unless the count is in WORKING-STORAGE and in no shared storage | the caller has another count |
-
-**Two things change in `data.rs`:**
-
-1. *What a write ends.* A write by the name of an item which moves does not end one before it, if `between` holds for the two. It ends the others as before. `Bits::ended` gives ranges of bits; those of such a write are filtered as in the loop over `addresses.renewed`. A write by the name of an item which does not move, as the record or a group with the table and all that follows, ends what is in it as before: it covers each place (DFL-1002).
-2. *What a read sees.* A write reaches a read if `share_storage` holds, as before, or if one of the two items moves, their rooms meet, and `between` holds. `of_read` already looks at the writes without known bytes; for these reads it looks at all bits of the storage.
-
-An item which moves has no known bytes: `shared::range` gives none where `layout.moves` is set. `moved` and `layout.moves` have to agree, and an item which only one of the two names is an internal error in the tests.
-
-**`shared.rs` does the same for GLOBAL and EXTERNAL storage without the order**: `between` is true for any two nodes, a node with itself too, if anything in the file changes one of the counts of the two items, or if such a count is EXTERNAL. So `ends` leaves such writes out, and the last loop, `shares`, adds the pairs whose rooms meet. A count of another table is not asked there either. That gives an edge too much where the change comes at another time, as for `MOVE TAIL TO N Y`, and none too little (DFL-1041).
-
-**What it costs.** For each count two walks over the nodes, kept as bits. A write of an item which moves looks at the writes of that item and those in it, not at all of the storage. A read looks at the writes whose rooms meet: the bits of a storage are looked at only if one of its counts changes. DFL-1031 has the limit and the program for it.
-
-**Without a write of the count nothing changes**, whatever its VALUE is (DFL-998). A program without an item which moves does not come here.
-
-Ruled out: to follow each count by its value, which few programs tell; and to let a write of the count write all that follows, as then the graph names the wrong statement as the source.
-
-`check` and `lint` do not know of it: they say that T is never used though TAIL shows it (`defect`: DFL-1011).
-
 ### Reports (DFL-075, 747 to 758)
 
 What GENERATE and TERMINATE do with the items of the REPORT SECTION is only in the model of a graph (`report_groups.rs`). The uses are `implicit`, of all groups which the statement can present: whether a control breaks or a page is full is not known.
@@ -312,9 +245,7 @@ Not yet, with the rows (`defect`) which show each:
 - The member after `::` is not looked up in the class of the object: a name that is no item of the object itself is taken as a property which can have statements (DFL-516, 517, 519), so `REACHES` can have too much there, not too little.
 - An item STATIC of a class of another file, `TYPE C::N`, is told as `member` (DFL-568), and so is one which a class inherits, by the name of that class (DFL-575).
 - A sum counter of a report is no item, so what it takes from its addends and where it is shown is not in the graph. USE BEFORE REPORTING is told as `use-reporting`.
-- A new count moves what is behind the table: the edges come from what was written to these bytes, and none from the write of the count to the item. Rooms and not places are compared, so an edge can be there which no values of the count give. For GLOBAL and EXTERNAL storage the order of the statements is not looked at.
-- A name in a statement of which nobody has decided what it does with it is `any`, as after RETRY, WAIT, ON and CHAIN, and so are the items which clauses name for SORT and MERGE: not yet. WRITE FILE and REWRITE FILE of GnuCOBOL do not name the record, and ON EXCEPTION of ACCEPT in RM/COBOL has `read` where it is a write: not yet.
-- USE FOR DEBUGGING: not yet. What its section reads and sets reaches nothing, and the statements which perform it do not tell it.
+- A new count moves what is behind the table, so the item there has other bytes after it: no edge goes from the write of the count to the item, but to the count which each use of the item reads.
 - For IBM a group which gets a value, has its count in it and is followed by an item has the length by the count (SC27-8713-03, p. 206): the graph has the greatest length there too, so the read of the count lacks (`depending-on` of `known.tsv`, EXEC DLI).
 - FREE of a locator or SQL-ROWID is `any`: no edge ends there. DESCRIBE TABLE and PROCEDURE, and CALL ... USING DESCRIPTOR are not in the grammar.
 - Options of CICS which are not in the reference: those of SET and some of INQUIRE stay `any`.
