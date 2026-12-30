@@ -30,7 +30,7 @@ Run, compiled programs and Java have no part in it: these columns are `n/a`, and
 
 1. Decode; refuse an encoding which would not give the same bytes back.
 2. Parse; refuse text which is not understood.
-3. Lay out, break lines past the margin, move EXEC blocks as a whole.
+3. Lay out, break lines past the margin, move EXEC blocks as a whole. A block with a tab which the reader made spaces of, behind the first text of a line, is not moved, and its lines are written with their tabs (`lines_with_tabs`): USQ052 is still asked, and the tab keeps its stop.
 4. Parse the result and compare; refuse when something differs.
 5. Encode, compare the bytes of the literals, write.
 

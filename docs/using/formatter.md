@@ -95,6 +95,9 @@ its own:
   `--width`.
 - In fixed format, if moving a block would put a line before column 8 or past column 72, every
   line of it stays at its column.
+- A block with a tab behind the first text of a line stays as it was, its tabs included, with Micro Focus and
+  GnuCOBOL: a tab in a literal of `EXEC SQL` is still [asked for](input/procobol-options.md#procobol-tab) when the program runs.
+  The sentence is laid out line by line.
 - A block with a continuation line, or in a sentence kept line by line, stays as it was. If it begins
   on the line of another sentence, it gets a line of its own, at its column.
 

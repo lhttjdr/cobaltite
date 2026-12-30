@@ -780,7 +780,7 @@ tab
 
 - 需要真正的制表符时写 `X"09"`，如第二个字面量。
 - `--tab-length n` 或项目的 `tab-length` 给出其他制表位，与 cobc 的 `-ftab-width=n` 相同。使用 `--tab-stops` 时制表符移到那些制表位；cobc 没有这样的选项。
-- 除了有 [`SOURCETABSTOP`](../dialects/compatibility/options.md) 的 Micro Focus，其他方言把制表符保留为 `X"09"`：没有手册说明这一点。
+- 除了有 [`SOURCETABSTOP`](../dialects/compatibility/options.md) 的 Micro Focus，其他方言把制表符保留为 `X"09"`。NetCOBOL 的规则就是如此（J2UL-2305-03Z0，第 583 页），IBM 的手册和 1985 年标准没有提到制表符。RM/COBOL（User's Guide 12，第 150 页）、ACUCOBOL-GT（Reference Manual 8.1.3，第 2-10 页）和日立（3021-3-602-50，第 741 页）也是空格，这里尚未实现：请直接写空格或 `X"09"`。
 - Pro\*COBOL 的 `EXEC SQL` 字面量中的[制表符仍被拒绝](input/procobol-options.md#procobol-tab)（`USQ052`）。
 
 ## Java 的类名

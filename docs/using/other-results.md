@@ -778,7 +778,7 @@ tab
 
 - For a real tab write `X"09"`, as the second literal does.
 - `--tab-length n`, or `tab-length` of the project, gives other stops, as `-ftab-width=n` of cobc. With `--tab-stops` a tab goes to those stops; cobc has no such option.
-- The other dialects but Micro Focus, which has [`SOURCETABSTOP`](../dialects/compatibility/options.md), keep the tab as `X"09"`: no page tells of it.
+- The other dialects but Micro Focus, which has [`SOURCETABSTOP`](../dialects/compatibility/options.md), keep the tab as `X"09"`. For NetCOBOL that is the rule (J2UL-2305-03Z0, p. 583), and the manuals of IBM and the standard of 1985 do not tell of a tab. RM/COBOL (User's Guide 12, p. 150), ACUCOBOL-GT (Reference Manual 8.1.3, p. 2-10) and Hitachi (3021-3-602-50, p. 741) have spaces there too, which is not yet done here: write the spaces, or `X"09"`.
 - In a literal of `EXEC SQL` of Pro\*COBOL [a tab is still refused](input/procobol-options.md#procobol-tab) (`USQ052`).
 
 ## Names of classes of Java

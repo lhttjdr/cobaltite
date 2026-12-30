@@ -1,5 +1,5 @@
-//! A tab in a source of GnuCOBOL: spaces up to the next stop, in literals too. Rows SRL-010 to SRL-019 of
-//! `design/cases/source-characters.tsv`. What the programs show was measured with cobc 3.2 (`-std=default`, `ibm` and `mf` alike,
+//! A tab in a source of GnuCOBOL: spaces up to the next stop, in literals too. Rows SRL-010 to SRL-019,
+//! SRL-021, SRL-022 and SRL-024 of `design/cases/source-characters.tsv`. What the programs show was measured with cobc 3.2 (`-std=default`, `ibm` and `mf` alike,
 //! `-ftab-width` for `--tab-length`), but for `--tab-stops`, which cobc does not have.
 
 use std::fs;
@@ -157,13 +157,18 @@ fn literals_of_copybooks_replace_and_continued_lines() {
     fs::remove_dir_all(&dir).unwrap();
 }
 
-/// SRL-015: no page tells it for the others, and no measurement can: x"09" stays for the default dialect, IBM, ISO 1985 and RM/COBOL.
+/// SRL-015: x"09" stays for the default dialect, IBM and ISO 1985, whose manuals do not tell of a tab in a source
+/// (docs/evidence/README.md#tabs-in-a-source). SRL-022 and SRL-024 are defects, known and not corrected yet: RM/COBOL has spaces up to columns
+/// 8, 12 and on to 72 (User's Guide 12, p. 150), and ACUCOBOL-GT up to the next stop of 8 columns (Reference Manual 8.1.3, pp. 2-10 and 2-11).
+/// Who corrects one moves it out of this test. NetCOBOL and Hitachi, which are not executed: SRL-020 and SRL-023 (cobaltite-backend).
 #[test]
 fn other_dialects_keep_the_tab() {
     let dir = folder("others");
     fs::write(dir.join("t.cbl"), [HEAD, SHORT].concat()).unwrap();
     shows(&dir, &["--dialect", "IBM"], KEPT);
-    for dialect in [&[][..], &["--dialect", "ISO", "--rules", "ISO1985"], &["--dialect", "RM"]] {
+    let settled = [&[][..], &["--dialect", "ISO", "--rules", "ISO1985"]];
+    let defects = [&["--dialect", "RM"][..], &["--dialect", "ACU", "--rules", "MF"]];
+    for dialect in settled.into_iter().chain(defects) {
         assert_eq!(ends_well("run", &cobaltite(&dir, &[&["run"], dialect, &["t.cbl"]].concat())), KEPT, "{dialect:?}");
     }
     fs::remove_dir_all(&dir).unwrap();

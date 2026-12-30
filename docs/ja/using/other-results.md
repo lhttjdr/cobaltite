@@ -780,7 +780,7 @@ tab
 
 - 本物のタブが必要なときは、2 番目の定数のように `X"09"` と書きます。
 - `--tab-length n` またはプロジェクトの `tab-length` は、cobc の `-ftab-width=n` と同じく別のタブ位置を指定します。`--tab-stops` ではその位置までタブが進みます。cobc にはこのようなオプションがありません。
-- [`SOURCETABSTOP`](../dialects/compatibility/options.md) のある Micro Focus を除き、ほかの方言はタブを `X"09"` のまま残します。書いてあるマニュアルがありません。
+- [`SOURCETABSTOP`](../dialects/compatibility/options.md) のある Micro Focus を除き、ほかの方言はタブを `X"09"` のまま残します。NetCOBOL ではそれが規則で（J2UL-2305-03Z0、583 ページ）、IBM のマニュアルと 1985 年の規格はタブに触れていません。RM/COBOL（User's Guide 12、150 ページ）、ACUCOBOL-GT（Reference Manual 8.1.3、2-10 ページ）、日立（3021-3-602-50、741 ページ）でも空白になりますが、ここではまだ対応していません。空白か `X"09"` を書いてください。
 - Pro\*COBOL の `EXEC SQL` の定数の中の[タブは引き続き拒否します](input/procobol-options.md#procobol-tab)（`USQ052`）。
 
 ## Java のクラスの名前
