@@ -49,7 +49,7 @@ e('041',['MF'],'a contained program with the name of the outer one, which has th
 e('046',['MF'],'the same, and a program behind the outer one with a wrong debugging line','HRLHLHPDF102, HRLHLHPDF203 (ED 2.1 en)','DJ J',[6,7,10,14,15,16,22])
 e('042',['MF','IBM','ISO:1985'],'DBL-016 without a period behind PROGRAM-ID','ours: the grammar takes it so; '+MF,'D1 2',[6,7,8,16,17])
 e('043',['MF'],'DBL-026 with END CLASS without a name','ours: the grammar takes END CLASS without a name; '+MF,'2',[12,13,20,21])
-e('047',['MF','IBM','GC','ISO:1985'],'a contained program which ends by END PROGRAM without a name, and behind it another one with a debugging line: the clause goes on','ours: the grammar takes END PROGRAM without a name, which can be that of a contained program; '+MF+'; '+STD,'DJ J',[6,7,10,14,15,16])
+e('047',['MF','IBM','ISO:1985'],'a contained program which ends by END PROGRAM without a name, and behind it another one with a debugging line: the clause goes on','ours: the grammar takes END PROGRAM without a name, which can be that of a contained program; '+MF+'; '+STD,'DJ J',[6,7,10,14,15,16])
 NS='not supported: '; MFN='ours: whether it counts no page of Micro Focus tells; HRLHLHDEBU01S002 (ED 2.1 en) has the clause alone'; STDR='Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141'
 def ref(i,dia,sit,src,w,prog=None,unc=()): e(i,dia,sit,src,None,None,['a.cbl:'+w,*unc],NS+w,prog)
 ref('050',['MF'],'REPLACE makes the clause',MFN,W2%9,None,['11~X is not defined'])

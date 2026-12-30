@@ -923,12 +923,12 @@ GC	PROGRAM-ID without a period	fixed	whole statement	Java	not such a program		no
 GC	PROGRAM-ID without a period	fixed	whole statement	check	not such a program		none: the end is not asked: DBL-015
 GC	PROGRAM-ID without a period	fixed	whole statement	lint	not such a program		none: the end is not asked: DBL-015
 GC	PROGRAM-ID without a period	fixed	whole statement	graph	not such a program		none: the end is not asked: DBL-015
-GC	contained program ended without a name	fixed	whole statement	run	DJ|J	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
-GC	contained program ended without a name	fixed	whole statement	compiled	DJ|J	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
-GC	contained program ended without a name	fixed	whole statement	Java	DJ|J|-- status 0	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
-GC	contained program ended without a name	fixed	whole statement	check		status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
-GC	contained program ended without a name	fixed	whole statement	lint	a.cbl:6:12: info: CALL is not ended by END-CALL [SCP001]	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
-GC	contained program ended without a name	fixed	whole statement	graph	6:CALL 7:STOP 10:GOBACK 15:DISPLAY 16:GOBACK	status 0, shown: DJ / J; check and lint: nothing; statements of the graph in lines 6, 7, 10, 14, 15, 16	DBL-047
+GC	contained program ended without a name	fixed	whole statement	run	DJ|J		none: not a valid program: cobc 3.2 wants a name
+GC	contained program ended without a name	fixed	whole statement	compiled	DJ|J		none: not a valid program: cobc 3.2 wants a name
+GC	contained program ended without a name	fixed	whole statement	Java	DJ|J|-- status 0		none: not a valid program: cobc 3.2 wants a name
+GC	contained program ended without a name	fixed	whole statement	check			none: not a valid program: cobc 3.2 wants a name
+GC	contained program ended without a name	fixed	whole statement	lint	a.cbl:6:12: info: CALL is not ended by END-CALL [SCP001]		none: not a valid program: cobc 3.2 wants a name
+GC	contained program ended without a name	fixed	whole statement	graph	6:CALL 7:STOP 10:GOBACK 15:DISPLAY 16:GOBACK		none: not a valid program: cobc 3.2 wants a name
 GC	END CLASS without a name	fixed	whole statement	run	not such a program		none: classes and their end: GnuCOBOL does not ask the end, DBL-015
 GC	END CLASS without a name	fixed	whole statement	compiled	not such a program		none: classes and their end: GnuCOBOL does not ask the end, DBL-015
 GC	END CLASS without a name	fixed	whole statement	Java	not such a program		none: classes and their end: GnuCOBOL does not ask the end, DBL-015

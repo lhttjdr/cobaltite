@@ -32,7 +32,7 @@ def why(p,d):
     if p in('069','086') and d=='RM': return 'DBL-088, 090: run and compiled refuse the CALL too, and check, lint and the graph read alike'
     if p in('043','044','045'): return {'043':'classes and','044':'user functions and','045':'classes and'}[p]+' their end: '+('GnuCOBOL does not ask the end, DBL-015' if d=='GC' else 'the same code as the row for Micro Focus; not executed, and for check, lint and the graph DBL-038 and 026')
     if p in('041','046'): return 'the end is not asked: DBL-015' if d=='GC' else 'the names of programs in one another have to differ there; the same code'
-    if p=='047': return 'DBL-029 for RM/COBOL: run and compiled refuse the CALL (URR042)'
+    if p=='047': return 'not a valid program: cobc 3.2 wants a name' if d=='GC' else 'DBL-029 for RM/COBOL: run and compiled refuse the CALL (URR042)'
     if p=='042': return 'the end is not asked: DBL-015' if d=='GC' else 'DBL-028 for RM/COBOL, the same code'
     if p=='039': return 'a literal there is an extension: '+d+' has none' if d!='GC' else 'the end is not asked: DBL-015'
     if p=='040': return 'the end is not asked: DBL-015' if d=='GC' else 'DBL-028 for RM/COBOL'

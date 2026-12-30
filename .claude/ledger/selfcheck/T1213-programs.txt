@@ -903,7 +903,7 @@ D1
 --- statements 12 13 20 21
 
 === DBL-047 a contained program which ends by END PROGRAM without a name, and behind it another one with a debugging line: the clause goes on (ours: the grammar takes END PROGRAM without a name, which can be that of a contained program; HRLHLHPDF203, HRLHLHDEBU01S002, HRLHLHDEBU01S004 (ED 2.1 en); X3.23-1985, VI-10; Enterprise COBOL 6.5 Language Reference, PDF page 150; RM/COBOL 12 Language Reference, p. 61)
---- dialects MF IBM GC ISO:1985
+--- dialects MF IBM ISO:1985
 --- status 0
        PROGRAM-ID. M.
        ENVIRONMENT DIVISION.
