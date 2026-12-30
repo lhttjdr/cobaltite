@@ -619,7 +619,7 @@ P is used, but what is in it is not known, as it comes from the parameter P, of 
            STOP RUN.
 ```
 
-第一条 `DISPLAY` 显示 `   kg` 和 `end`，库存处没有内容。第二条清除屏幕，所以最后剩下以下内容（[输入描述](input/README.md#keys)中为 `keys = []`）：
+第一条 `DISPLAY` 显示 `   kg` 和 `end`，库存处没有内容。第二条清除屏幕，所以最后剩下以下内容（[输入描述](input/README.md#按键)中为 `keys = []`）：
 
 ```text
 --- screen at the end, cursor at 2,3 ---

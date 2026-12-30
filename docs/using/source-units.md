@@ -58,7 +58,6 @@ SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PR
 ```
 
 - **Each division, and each header in it, is there once.** If the program has the division itself, take the headers of the text away and write the rest under those of the program. `DATA DIVISION` goes behind the Environment Division.
-
 - A second header `IDENTIFICATION DIVISION` is left out.
 - The header `ENVIRONMENT DIVISION` can stay away behind the Identification Division too, as in examples of the vendor.
 - Comments, directives (`$SET`, `$IF`) and `REPLACE` may stand before a program.
@@ -66,5 +65,5 @@ SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PR
 
 ## What is still a program
 
-- **Without an Identification Division** a program has the name of its file (HRLHLHPDFX01). It needs statements behind `PROCEDURE DIVISION`; other divisions may stand before that.
+- **Without an Identification Division** a program has the name of its file (HRLHLHPDFX01), with the directive `CASE` [in the letters of the file](program-names.md). It needs statements behind `PROCEDURE DIVISION`; other divisions may stand before that.
 - **Without a Procedure Division** a program does nothing (HRLHLHPDF601). With a name and with `END PROGRAM`, or alone in its file, it has no warning.

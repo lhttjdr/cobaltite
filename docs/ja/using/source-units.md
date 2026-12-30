@@ -58,7 +58,6 @@ SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PR
 ```
 
 - **部も、その中の見出しも、それぞれ一度だけです。** プログラム自身にその部があるときは、テキストの見出しを除き、残りをプログラムの見出しの下に書きます。`DATA DIVISION` は環境部の後ろに置きます。
-
 - 二つ目の見出し `IDENTIFICATION DIVISION` は消します。
 - 見出し部の後ろでも、見出し `ENVIRONMENT DIVISION` は省けます。ベンダーの例もそうしています。
 - 注記、指令（`$SET`、`$IF`）、`REPLACE` はプログラムの前に書けます。
@@ -66,5 +65,5 @@ SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PR
 
 ## 今もプログラムであるもの
 
-- **見出し部がない**プログラムの名前は、ファイルの名前です（HRLHLHPDFX01）。`PROCEDURE DIVISION` とその後の文が必要で、その前にほかの部があってもかまいません。
+- **見出し部がない**プログラムの名前は、ファイルの名前です（HRLHLHPDFX01）。指令 `CASE` では[大文字と小文字もファイル名のとおり](program-names.md)です。`PROCEDURE DIVISION` とその後の文が必要で、その前にほかの部があってもかまいません。
 - **手続き部がない**プログラムは何もしません（HRLHLHPDF601）。名前と `END PROGRAM` があるとき、またはファイルにそれだけがあるときは、警告は出ません。
