@@ -2,18 +2,18 @@
 id: T1261
 title: "RM/COBOL and Micro Focus DIALECT"RM": the size of a group's USAGE also goes to items with a USAGE of their own: wrong layout"
 short: "RM 与 DIALECT"RM"：组的 USAGE 长度误用到有自己 USAGE 的项目"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1
 depends: []
 branch: t1261-rm
-actual_min: 90
-commits: [4e14341ce61ae91fff1f4dfb8ae4717e5e15ce17]
+actual_min: 134
+commits: [4e14341ce61ae91fff1f4dfb8ae4717e5e15ce17, 480b7ce95]
 claims: []
 batch: 304
-progress: 95
-updated: 2026-12-31 02:20
+progress: 99
+updated: 2026-12-31 02:40
 ---
 
 ## Brief
@@ -25,7 +25,8 @@ build.rs:2338; LRM 12 p. 141, HRLHLHDRMF01U909. Slice E of studies/T1256.md.
 - 2026-12-30 18:44 → 2026-12-30 19:09 feasibility-checker (0 min, counted in T1256; study check and designs of T1261, T1256, T1253)
 - 2026-12-30 19:26 → 2026-12-30 21:20 semantics engineer (code; with the start of T1256)
 - 2026-12-30 22:42 → 2026-12-31 00:10 semantics engineer (88 min)
-- 2026-12-31 01:54 → (open) runtime-engineer
+- 2026-12-31 01:54 → 2026-12-31 02:24 runtime-engineer (30 min)
+- 2026-12-31 02:26 → 2026-12-31 02:40 runtime-engineer (14 min; unit loop)
 
 ## Log
 - 2026-12-31 01:54 runtime-engineer: took over after the code return; uncommitted fixes of the previous author carried in t1261-rm; running tests on i-0bdd70cc7698a390e
@@ -65,6 +66,8 @@ build.rs:2338; LRM 12 p. 141, HRLHLHDRMF01U909. Slice E of studies/T1256.md.
 
 - 2026-12-31 02:05 runtime-engineer: return corrections in t1261-rm: T1256 usage_and_bytes signed integer (0/17/-1 from level 78 and $SET CONSTANT 17), Comp::Decimal message names the rule, COMP"BINARY" resets decimal in mf.rs, GC COMP-X program test, GEN-SQLCA (2) SQLCODEs, UBY-020 second part; T1261 guide sentences en/zh/ja, semantic-rules, reader list, p15 criterion, UBY-014 full record/status; docs 11/11 local; pool run on new machine
 - 2026-12-31 02:20 runtime-engineer: committed 480b7ce95 on t1261-rm (on ed662c579). Pool targeted tests on i-070cb90864e39463f (run4.log): comp_decimal_by_the_rule 1 passed, numbers_of_bytes_which_cannot 1 passed, guide_on_the_number_of_a_group 1 passed; docs 11/11 local. Precheck base ed662c579 running
+- 2026-12-31 02:24 runtime-engineer: precheck of 480b7ce95 against ed662c579 on i-070cb90864e39463f: commit, text, check, clippy, rules ok; results FAILED only by the same 408 untold base reds as the previous precheck; tests data_cases+usage_bytes 67 passed 0 failed, rules lib 178, semantics lib 48; docs 11/11 local. Returning to review
+- 2026-12-31 02:40 runtime-engineer: unit suites on i-0bdd70cc7698a390e (selfcheck/T1261-logs/unit.log): data_cases 6 passed, semantics rm_dialect 16, model 50, interp micro_focus_dialects dialect_rm 4, graph layout_of_dialect_rm 1, rules files bytes_of_a_group 1, options dump COBALTITE_GOLDEN=full 7; Java micro_focus rm 2 passed 12 failed on the image javac -Werror try-with-resources warning (Cobol.java:307), same as on 4e14341ce, full log unit-java-warning.log. Submitted for unit review
 ## Result
 
 - Commit 4e14341ce61ae91fff1f4dfb8ae4717e5e15ce17 on t1261-rm (base f926dbb54): the key storage.binary.group-bytes, RM and DIALECT"RM" items-without-usage, MF binary-items; P13 refusal naming the key and guide row; P14 ours; P15 hashes and script; P16 rule file extends ["MF-run", "RM"]; model expectation G 4+2 C 4+2.
@@ -72,3 +75,11 @@ build.rs:2338; LRM 12 p. 141, HRLHLHDRMF01U909. Slice E of studies/T1256.md.
 - P15: 4266 differing blocks; every changed line that changes a rule value is in a block with DIALECT"RM" (or DIALECT"rm") in its label; outside only rules.known...group-bytes.file provenance in after DIALECT"ACU", as in the base dump for the older without-dialect keys.
 - Precheck of ed662c579 against f926dbb54 (selfcheck/T1261-logs/precheck-base-reds.log): commit, text, check, clippy, rules ok; results FAILED only by 408 untold base reds of the trial tree; tests FAILED only by base reds (compile undefined-call-dli-ibm T0048/T1141; cobaltite-ir when::tests::the_first_receiver_with_a_turn; cobaltite-java names::tests::the_runtime_uses_these_of_java_lang). Java micro_focus rm also fails on this image's javac -Werror try-with-resources warning (Cobol.java:307), not from this change.
 - Docs: docs/using/other-results.md en, zh, ja; docs/execution/semantic-rules.md en, zh, ja; docs/dialects/compatibility/README.md and option-effects.md en, zh, ja; design/usage-bytes.md and design/cases/usage-bytes.tsv.
+
+## Result, code return corrections (480b7ce95)
+
+- Return corrections: guide other-results en/zh/ja and semantic-rules en/zh/ja state that an item without USAGE below such an item is refused too while an item with its own number or below no such item keeps its length; design reader list complete (lacks_bytes_of_group, sync boundary, cobsql USQ144, sql.rs GEN-SQLCA/SQLADR USQ145, number_of_item, java_of, message text) and p15 criterion stated; UBY-014 asserts the third record and status for RM (6605 11 0 with RM rules, 6605 8224 5376 with MF-run rules) and MF (status 3, 9/018); data_cases.rs. Tests: precheck 480b7ce95 vs ed662c579 (selfcheck/T1261-logs/precheck.log); docs 11/11 local.
+
+## Unit loop (480b7ce95)
+
+- Unit suites run in full from the pool: data_cases (usage_bytes_cases, rows_and_programs, dialect_rm_and_the_number_of_a_group, a_rule_file_with_group_bytes, a_rule_file_without_group_bytes, guide_on_the_number_of_a_group) 6 passed; semantics rm_dialect 16; model 50; interp micro_focus_dialects dialect_rm 4; graph layout_of_dialect_rm 1; rules files bytes_of_a_group 1; options dump COBALTITE_GOLDEN=full 7; docs 11/11 local. Java micro_focus rm: 2 passed, 12 failed from javac -Werror warnings in the generated runtime on this image (Cobol.java:307), unchanged from 4e14341ce. Logs: selfcheck/T1261-logs/unit.log, unit-java-warning.log.

@@ -11,10 +11,10 @@ claims: []
 batch: 304
 branch: t1257-code
 worktree: koopa-rs-t1257-code
-actual_min: 70
-progress: 70
-commits: [61760c673]
-updated: 2026-12-30 22:47
+actual_min: 222
+progress: 95
+commits: [61760c673, c346b8d95]
+updated: 2026-12-31 02:37
 ---
 
 ## Brief
@@ -23,7 +23,8 @@ Tried on main's program by T1217: wrong bytes without a word. See the other ways
 
 ## Time
 
-- 2026-12-30 22:47 → (open) java-engineer
+- 2026-12-30 22:47 → 2026-12-31 00:14 java-engineer (87 min)
+- 2026-12-31 01:32 → 02:37 java-engineer (65 min)
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:29 → 2026-12-30 20:00 feasibility-checker (round 2 of T1257, T1258, T1227 in one session)
@@ -41,8 +42,14 @@ Tried on main's program by T1217: wrong bytes without a word. See the other ways
 
 - 2026-12-30 23:04: correction after code review round 1 in c346b8d95: guide (en, zh, ja) and design/files.md say RECORD CONTAINS n TO m by dialect (MF one length, FILES-1322; IBM and ISO 1985 several lengths, FILES-1323), with 3 new cases; T1257 in fd3a8495b. Pool tests started.
 
+- 2026-12-31 00:14: test of T1257 with VALUE behind changed to GC+MF only (64545822c); no code change for T1258.
+- 2026-12-31 01:32: resumed on i-0bdd70cc7698a390e: file_cases 38 ok of 65 selected FILES-1300..1323 cases (FILES-1322a MF, 1323a IBM, 1323b ISO 1985 passed; other file_cases tests pass; one a_read_only_file_system test skipped: no unshare permission on the machine); hitachi 9, runtime 301+2+7, starting_values 9, files_and_calls short record 1 all ok; log selfcheck/T1258-logs/tests.log. Controls MUT=10..14 red except MUT=12 (is_text) green, noted in T1258-code.tsv. Precheck running.
+
 ## Result
 
-The run after midnight is that of T1257: selfcheck/T1257-logs/pool.sh tests, controls, precheck (FILES-1300 to 1321 are in file_cases).
-
-Affected: only programs translated to Java again; docs/using/other-results.md, "The end of a short record in Java", who, old and new, what to do.
+Correction after code review round 1 (P18), branch t1257-code on edba63e37:
+- c346b8d95: guide (en, zh, ja) "All records have one length" says by dialect: Micro Focus with no clause, `RECORD CONTAINS n`, `RECORDING MODE F`, or a range `RECORD CONTAINS n TO m` (`1 TO 8`); IBM and ISO 1985 with a range make records of several lengths (not affected). Two rows behind FILES-1321: FILES-1322 (MF range fixed, AAxxxxxx) and FILES-1323 (IBM \0\x06\0\0AA, ISO 1985 \0\x02\0\0AA); cases 1322a, 1323a, 1323b in file_cases.txt; design/files.md says rows 1300 to 1323 and the same sentence.
+- Tests in the pool (selfcheck/T1258-logs/tests.log = T1257-logs/tests.log, commit 64545822c, i-0bdd70cc7698a390e; base red Cobol.java:307 of T1221 fixed temporarily for the Java tests and reverted before precheck): file_cases 38 tests ok, 65 cases FILES-1300..1323, FILES-1322a/1323a/1323b pass in run, compiled and Java; hitachi 9 cases ok; data_cases guide 1 ok; arithmetic guide 1 ok; runtime 301+2+7 ok; starting_values 9 ok; files_and_calls short record 1 ok. One skip: a_read_only_file_system (no unshare permission).
+- Controls MUT=10..14: red except MUT=12 (is_text) green: a line file with a cut has smallest < record.size, so FILES-1312a/b/d pass without it; noted in T1258-code.tsv. controls.log.
+- Precheck edba63e37: commit, text, check, clippy, rules ok; results/tests FAILED only by base reds (331 base results, arithmetic ADD CORRESPONDING, 6 file_cases base cases, 1 data_cases base red, Cobol.java:307 T1221, names lib test); none from T1258. Log T1258-logs/precheck-base-reds.log.
+- Affected: only translated programs again; docs/using/other-results.md "The end of a short record in Java", who, old and new, what to do. Run and compiled programs unchanged.

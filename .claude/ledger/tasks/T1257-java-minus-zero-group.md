@@ -11,10 +11,10 @@ claims: []
 batch: 304
 branch: t1257-code
 worktree: koopa-rs-t1257-code
-actual_min: 70
-progress: 70
-commits: [e4c661a90, 99ec5466e, 0fe593559]
-updated: 2026-12-30 22:47
+actual_min: 222
+progress: 95
+commits: [e4c661a90, 99ec5466e, 0fe593559, fd3a8495b, 64545822c]
+updated: 2026-12-31 02:37
 ---
 
 ## Brief
@@ -23,7 +23,8 @@ On main with plain --dialect MF: Java shows '    0' where run stops at UAR022 (r
 
 ## Time
 
-- 2026-12-30 22:47 → (open) java-engineer
+- 2026-12-30 22:47 → 2026-12-31 00:14 java-engineer (87 min)
+- 2026-12-31 01:32 → 02:37 java-engineer (65 min)
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:29 → 2026-12-30 20:00 feasibility-checker (round 2 of T1257, T1258, T1227 in one session)
@@ -44,21 +45,18 @@ On main with plain --dialect MF: Java shows '    0' where run stops at UAR022 (r
 
 - 2026-12-30 23:04: correction after code review round 1 in fd3a8495b: default byte of the rule (DEFAULTBYTE 0/64/65, GC+MF) behind a record of data, bytes of a VALUE in the same storage stay, guide names who is affected for the three cases (en, zh, ja), HIT-204 cites Enterprise COBOL 6.4 Language Reference p. 240 and Programming Guide p. 53; T1258 in c346b8d95. Pool tests started; controls.patch and T1257-code.tsv updated; matrices got the missing dimensions (value of run.data-without-value for T1257, RECORD CONTAINS range for T1258).
 
+- 2026-12-30 23:59: pool.sh tests run started on i-0289543a77e35582e; base reds seen (HIT-196b T0614; 6 file_cases base; arithmetic guide ADD CORRESPONDING base; all cobaltite-java tests failing at base Cobol.java:307 javac 21 -Werror; SQL tests hang 60 s each without Oracle) and the run was stopped in the local wrapper after 60 min; the machine disappeared afterwards. Log: selfcheck/T1257-logs/tests-base-reds.log.
+- 2026-12-31 00:14: the new test fixed: a VALUE in a redefinition is refused by the semantics of Micro Focus (HRLHLHPDF40K, HRLHLHPDF40R), so the VALUE-behind case is only GC+MF (commit 64545822c); behind-valued-mf removed; SHS-150 row, matrix and T1257-code.tsv updated.
+- 2026-12-31 01:32: resumed on new machine i-0bdd70cc7698a390e (seed c0ba18f03); targeted tests with the T1221 Cobol.java:307 lock fix temporarily applied for the Java tests (reverted before precheck): shared_storage_cases 1 ok (67.8 s); hitachi 9 cases ok; file_cases 38 ok of 65 selected cases FILES-1300..1323 incl. 1322/1323; data_cases guide 1 ok; arithmetic guide 1 ok; runtime 301+2+7 ok; starting_values 9 ok (behind_the_first_description_hrcdrhcdir2l incl. DEFAULTBYTE 64/65, GC+MF, VALUE behind, other VALUE); files_and_calls short record 1 ok. Logs: selfcheck/T1257-logs/tests.log (also in T1258-logs/tests.log).
+- 2026-12-31 02:09: controls (MUT 1..16) red as expected except MUT=12 (is_text) green: a line file with a cut has smallest < record.size, so the condition only says what holds anyway; log selfcheck/T1257-logs/controls.log. Precheck (edba63e37) started: commit, text, check, clippy, rules ok; results FAILED by the 331 base results and message changes of the trial base; tests running.
+
 ## Result
 
-The base edba63e37 has isAlphanumeric twice in CobolSql.java, so no Java program of this branch compiles: 88eeb9a61 of t1227-calls takes one out. Before the run: `git -C /home/demo/Workspaces/koopa-rs-t1257-code cherry-pick 88eeb9a61`, or join the branches. pool.sh says so and does not start before.
-
-Run, for T1257 and T1258 together, once the code review has passed:
-
-```
-/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1257-logs/pool.sh tests
-/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1257-logs/pool.sh controls
-/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1257-logs/pool.sh precheck
-```
-
-- `tests`: call_cases (shared_storage_cases), hitachi_cases, file_cases, the guides in data_cases and arithmetic_cases, all of cobaltite-runtime and cobaltite-java. Log: selfcheck/T1257-logs/tests.log, copied to T1258-logs.
-- `controls`: one build of a copy (~/.cobaltite/scratch-moved/T1257) with controls.patch, 14 conditions behind MUT; each has to be red, but MUT=13 (RELEASE), which FILES-1313 decides: green means that the condition only says what holds anyway. Log: controls.log.
-- `precheck` against edba63e37. Log: precheck.log.
-- Both branches of this batch add blocks to docs/using/other-results.md: arithmetic_cases.rs::the_guide_on_other_results takes them by position. A merge has to keep the `_` of each.
-
-Affected: only programs translated to Java again; docs/using/other-results.md, "The first value of a group in Java", old and new.
+Corrections after code review round 1 (P15, P16, P17, B1), branch t1257-code on edba63e37:
+- fd3a8495b: the byte behind a record of data is the byte of `run.data-without-value` (spaces for Micro Focus, RM/COBOL, GC+MF, GC+ACU, GC+RM; the byte of DEFAULTBYTE incl. 0/64/65; X"00" for IBM and GC), not a space check; bytes of a VALUE in the same storage stay; `valued` scan by first_of. Guide (en, zh, ja) names who is affected for each of the three cases and says the rule by its value; SHS-150, design/shared-storage.md, compatibility row updated; HIT-204 cites Enterprise COBOL 6.4 Language Reference p. 240 and Programming Guide p. 53.
+- 64545822c: the test with a VALUE behind a redefines is GC+MF only, as Micro Focus refuses a VALUE in a redefinition (HRLHLHPDF40K, HRLHLHPDF40R); SHS-150, matrix and T1257-code.tsv updated.
+- Tests in the pool (selfcheck/T1257-logs/tests.log, i-0bdd70cc7698a390e, seed c0ba18f03; base red Cobol.java:307 of T1221 fixed temporarily for the Java tests and reverted before precheck): shared_storage_cases 1 ok (67.8 s); hitachi 9 cases ok; file_cases 38 tests ok of 65 selected cases FILES-1300..1323; data_cases guide 1 ok; arithmetic guide 1 ok; cobaltite-runtime 301+2+7 ok; starting_values 9 ok (behind_the_first_description_hrcdrhcdir2l: DEFAULTBYTE 0/64/65, level 77, GC+MF spaces, VALUE behind in GC+MF, other VALUE); files_and_calls short record 1 ok. One skip: `a_read_only_file_system` (no unshare permission on the pool machine).
+- Controls (controls.patch, MUT 1..16): all red as T1257-code.tsv names, except MUT=12 (is_text), which is T1258's condition and holds anyway (smallest < record.size with a cut); log controls.log. T1258-code.tsv notes it.
+- Precheck edba63e37 (precheck-base-reds.log): commit, text, check, clippy, rules ok; results FAILED by the 331 base results/messages of the trial base (none run by this change; no Changed-results line needed); tests FAILED only by base reds: arithmetic ADD CORRESPONDING (T1143), file_cases 6 cases (FILES-1160/1161/1165/1242/1208, CHK-126b), data_cases (1 base red), every cobaltite-java binary that compiles Cobol.java with -Werror (T1221, Cobol.java:307), cobaltite-java --lib names test; none from T1257/T1258.
+- Full `pool.sh tests` on i-0289543a77e35582e was stopped after 60 min (SQL tests hang 60 s each without Oracle; base reds; log tests-base-reds.log); the new machine run was split as above.
+- Affected: only translated programs again; docs/using/other-results.md "The first value of a group in Java", old and new. Run, compiled programs: none so far (SHS-150 defect stays).

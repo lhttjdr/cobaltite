@@ -2,18 +2,18 @@
 id: T1256
 title: "Micro Focus: USAGE with a size, COMP (4), BINARY (4), COMP-5 (4): valid programs refused or treated otherwise"
 short: "Micro Focus：COMP (4)、BINARY (4) 等带长度写法漏处理"
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 6
 depends: [T1205]
 branch: t1261-rm
-commits: [ed662c579]
+commits: [ed662c579, 480b7ce95]
 claims: []
 batch: 304
-actual_min: 144
-progress: 95
-updated: 2026-12-31 02:20
+actual_min: 188
+progress: 99
+updated: 2026-12-31 02:40
 ---
 
 ## Brief
@@ -26,7 +26,8 @@ Root: lower.rs keeps them as Usage::Other, so every match on Usage misses them. 
 - 2026-12-30 18:44 → 2026-12-30 19:09 feasibility-checker (25 min; study check and designs of T1261, T1256, T1253)
 - 2026-12-30 18:12 → 2026-12-30 18:43 task-investigator (31 min)
 - 2026-12-30 22:42 → 2026-12-31 00:10 semantics engineer (88 min)
-- 2026-12-31 01:54 → (open) runtime-engineer
+- 2026-12-31 01:54 → 2026-12-31 02:24 runtime-engineer (30 min)
+- 2026-12-31 02:26 → 2026-12-31 02:40 runtime-engineer (14 min; unit loop)
 
 ## Log
 - 2026-12-31 01:54 runtime-engineer: took over after the code return; uncommitted fixes of the previous author carried in t1261-rm; running tests on i-0bdd70cc7698a390e
@@ -46,9 +47,19 @@ Root: lower.rs keeps them as Usage::Other, so every match on Usage misses them. 
 
 - 2026-12-31 02:05 runtime-engineer: return corrections in t1261-rm: T1256 usage_and_bytes signed integer (0/17/-1 from level 78 and $SET CONSTANT 17), Comp::Decimal message names the rule, COMP"BINARY" resets decimal in mf.rs, GC COMP-X program test, GEN-SQLCA (2) SQLCODEs, UBY-020 second part; T1261 guide sentences en/zh/ja, semantic-rules, reader list, p15 criterion, UBY-014 full record/status; docs 11/11 local; pool run on new machine
 - 2026-12-31 02:20 runtime-engineer: committed 480b7ce95 on t1261-rm (on ed662c579). Pool targeted tests on i-070cb90864e39463f (run4.log): comp_decimal_by_the_rule 1 passed, numbers_of_bytes_which_cannot 1 passed, guide_on_the_number_of_a_group 1 passed; docs 11/11 local. Precheck base ed662c579 running
+- 2026-12-31 02:24 runtime-engineer: precheck of 480b7ce95 against ed662c579 on i-070cb90864e39463f: commit, text, check, clippy, rules ok; results FAILED only by the same 408 untold base reds as the previous precheck (selfcheck/T1256-logs/precheck-base-reds.log; 49 listed entries identical); tests data_cases+usage_bytes 67 passed 0 failed, rules lib 178, semantics lib 48; docs 11/11 local. Returning to review
+- 2026-12-31 02:40 runtime-engineer: unit suites on i-0bdd70cc7698a390e (selfcheck/T1256-logs/unit.log): usage_bytes 22/22, data_cases usage_bytes_cases rows_and_programs guide_on_the_number_of_a_group a_rule_file_without/with_group_bytes 5 passed, design_cases 5, unspecified_sql 47, model 50, interp ibmcomp_sync 1; no skips. Submitted for unit review
 ## Result
 
 - Commit ed662c579 on t1261-rm (on T1261 4e14341ce, base f926dbb54): usage_bytes beside Usage and binary_repr; level 78 and CONSTANT numbers, COBCH1804/COBCH1803, UDT046; USQ144/145; texts in a group DISPLAY; prototype conformance by word and bytes with messages naming both usages; --strict refuses the form at 2.2/3.0 with the came-with warning; graph and Java; cases UBY-021 to 026, 033, 036, 055, 090 to 096; table marks and tests; UDT079 replaced by COBCH1804; guide, options, execution, graph-export, compatibility, evidence, reference README/SHA256SUMS/editions.
 - Changed message: a refused GnuCOBOL COMP-X item says "has USAGE COMP-X" not the Rust word CompX; 631 generated programs, told by Changed-results: GC in the commit; guide row in en, zh, ja.
 - Tests on pool: usage_bytes 19/19, data_cases usage_bytes_cases, rows_and_programs, guide_on_the_number_of_a_group, a_rule_file_without_group_bytes; design_cases 5; unspecified_sql 47; model 50; interp ibmcomp_sync; docs 11/11 local. Logs: selfcheck/T1256-logs/tests.log.
 - Precheck of ed662c579 against f926dbb54 (selfcheck/T1256-logs/precheck-base-reds.log): commit, text, check, clippy, rules ok; results FAILED only by the 408 untold base reds of the trial tree; tests FAILED only by base reds (compile undefined-call-dli-ibm T0048/T1141; cobaltite-ir when::tests::the_first_receiver_with_a_turn; cobaltite-java names::tests::the_runtime_uses_these_of_java_lang).
+
+## Result, code return corrections (480b7ce95)
+
+- Return corrections: negative/out-of-range constants (78 S VALUE 0, 17, -1; $SET CONSTANT S(17)) give the sure COBCH1803 as literals via usage_and_bytes signed resolution and is_integer_text in size_of (build.rs, storage.rs); Comp::Decimal message names the rule, and COMP"BINARY" resets decimal in mf.rs (the remedy); program test for the GC COMP-X message, GEN-SQLCA refuses 2-byte SQLCODEs (COMP-5/4, BINARY, COMP (2)), UBY-020 second part a_number_which_differs_from_the_table_is_used_everywhere checks S9(9) COMP (8) and S9(4) COMP-5 (4); UBY-014 full record/status for RM and MF-run (data_cases.rs). Design, guide, selfcheck TSV updated. Tests: precheck 480b7ce95 vs ed662c579 (selfcheck/T1256-logs/precheck.log); docs 11/11 local.
+
+## Unit loop (480b7ce95)
+
+- Unit suites run in full from the pool: usage_bytes 22 passed; data_cases (usage_bytes_cases, rows_and_programs, guide_on_the_number_of_a_group, a_rule_file_without_group_bytes, a_rule_file_with_group_bytes) 5 passed; cobaltite-rules design_cases 5; unspecified_sql 47; cobaltite-semantics model 50; cobaltite-interp ibmcomp_sync 1; docs 11/11 local. Logs: selfcheck/T1256-logs/unit.log, docs-local.log.

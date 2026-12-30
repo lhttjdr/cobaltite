@@ -1,0 +1,113 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling smallvec v1.16.6
+   Compiling syn v3.0.10
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling parking_lot_core v0.9.12
+   Compiling parking_lot v0.12.5
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling crossterm v0.29.0
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling thiserror v2.0.21
+   Compiling cobs v0.3.0
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 16.41s
+  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+    Finished `test` profile [optimized] target(s) in 0.23s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
+
+running 1 test
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling aho-corasick v1.1.5
+   Compiling regex-automata v0.4.19
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 7.47s
+test coverage_of_java_is_that_of_run has been running for over 60 seconds
+coverage of Java: 26148 of 73421 programs; told 0: 37696, told 1: 166113; not known:
+  16692 An exception left their paragraph.
+  3 It is not known whether Account was loaded.
+  3 It is not known whether C was loaded.
+  19 It is not known whether Doer was loaded.
+  2 It is not known whether Dog was loaded.
+  3 It is not known whether Extra was loaded.
+  2 It is not known whether Extra$Instance$Double2 was loaded.
+  3 It is not known whether Extra$Instance$More was loaded.
+  3 It is not known whether Item was loaded.
+  4 It is not known whether K was loaded.
+  2 It is not known whether Kennel$Instance$Other was loaded.
+  28 It is not known whether Shop was loaded.
+  1 It is not known whether Thing was loaded.
+  1598 No line of Java tells whether control came to the start of these sections and paragraphs.
+  7692 No line of Java tells whether these edges were taken.
+  6203 Their class is not in <classes>, or they have no Java code.
+  35834 They have no Java code.
+not compared:
+  7738 EXEC SQL, CICS or DL/I, which needs a description of the input
+  101 a dialect which is not known
+  431 a dialect without rules
+  23524 a program which Java does not take
+  69 a program which does not do the same twice, or not the same in Java
+  4740 a program which run does not take
+  27 a program which run refuses before it starts
+  1333 a program whose run and Java end with different messages
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-44904/p21918/classes/T.java:5: error: variable i is already defined in class T     private int i;                 ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-44904/p39718/classes/M.java:7: error: variable ix is already defined in class M     private int ix;                 ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-44904/p39721/classes/M.java:8: error: variable ix is already defined in class M     private int ix;                 ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-44904/p41123/classes/T.java:9: error: cannot find symbol         g.filler = 1;          ^   symbol:   variable filler   location: variable g of type T.G
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-44904/p4454/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-44904/p4457/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-44904/p4462/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-44904/p4464/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-44904/p4465/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-44904/p52689/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-44904/p52692/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-44904/p52696/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-44904/p52698/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-44904/p52699/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-44904/p7203/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: /home/ubuntu/t/tmp/coverage-java-44904/p7204/classes/Mix.java:8: error: not a statement            DISPLAY "HIDDEN".            ^
+  1 a program without a class to start or which javac does not take: no class of AGAINFIRST to start: []
+  2 a program without a class to start or which javac does not take: no class of DEEP to start: []
+  2 a program without an end in Java
+  9289 a version whose storage rules are not known
+test coverage_of_java_is_that_of_run ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 2877.62s
+
+EXIT:0

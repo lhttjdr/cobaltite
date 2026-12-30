@@ -1,0 +1,22 @@
+pool-run: no place for a run on i-0bdd70cc7698a390e; waiting
+pool-run: running now
+    Finished `test` profile [optimized] target(s) in 0.23s
+     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8b98146370ada413/out/three_ways-8b98146370ada413)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.30s
+three_ways: 158 of 57106 programs of the tests, in 30 s
+three_ways: 0 generated: 0 sources of 20 of them, 0 run alone
+three_ways: 158 programs: 59 refused by run too, 88 compiled, 28 in Java, 1 differ, in 30 s
+three_ways: 3 not compared: a dialect without rules
+three_ways: 8 not compared: a version whose storage rules are not known
+three_ways: 39 tests followed only in part, as they have too many steps
+three_ways: 1199 tests in which no program is found
+three_ways: 158 of 68733 programs, not a whole run (COBALTITE_THREE_WAYS)
+three_ways: the programs of each kind are in /home/ubuntu/t/tmp/three-ways-summary.txt
+test three_ways ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 34 filtered out; finished in 31.05s
+
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+exit 0
