@@ -102,5 +102,5 @@ The command says nothing and ends with 0. `--json` has one diagnostic with the s
 
 ## What is still a program
 
-- **Without an Identification Division** a program has the name of its file (HRLHLHPDFX01), with the directive `CASE` [in the letters of the file](program-names.md). It needs statements behind `PROCEDURE DIVISION`; other divisions may stand before that.
+- **Without an Identification Division** a program has the name of its file (HRLHLHPDFX01), with the directive `CASE` [in the letters of the file](program-names.md). When it writes `PROGRAM-ID`, also behind a `COPY` whose text is not there, that is its name (HHCLCHCALL17). It needs statements behind `PROCEDURE DIVISION`; other divisions may stand before that.
 - **Without a Procedure Division** a program does nothing (HRLHLHPDF601). With a name and with `END PROGRAM`, or alone in its file, it has no warning.

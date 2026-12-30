@@ -102,5 +102,5 @@ cobaltite check --dialect MF --preprocess src
 
 ## 哪些仍然是程序
 
-- **没有标识部**的程序以文件名为名（HRLHLHPDFX01）；使用指令 `CASE` 时，[大小写与文件名一致](program-names.md)。它需要 `PROCEDURE DIVISION` 及其后的语句；在那之前可以有其他部。
+- **没有标识部**的程序以文件名为名（HRLHLHPDFX01）；使用指令 `CASE` 时，[大小写与文件名一致](program-names.md)。如果程序写了 `PROGRAM-ID`，即使它位于文本不在的 `COPY` 之后（HHCLCHCALL17），也以该名称命名。它需要 `PROCEDURE DIVISION` 及其后的语句；在那之前可以有其他部。
 - **没有过程部**的程序什么都不做（HRLHLHPDF601）。它有名字并有 `END PROGRAM`，或者文件中只有它时，没有警告。

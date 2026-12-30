@@ -3394,6 +3394,26 @@ Result: a written EXCLUSIVE or NO LOCKING excludes a second reader (9/065). For 
 
 Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese: only these pages of other versions; no original Microsoft manual. No sample program in `reference/` uses LOCKING. The helps of Microsoft COBOL 4.5 and 5.0 which can be read have directives only.
 
+<a id="mf-cblproto-copybook"></a>
+## cblproto.cpy and cbltypes.cpy: what they hold, and what may be shipped
+
+Result: the files may not be shipped. The pages give the pictures of 22 elementary types, the listings of 21 groups, and the syntax of each routine, so an own copybook can be written from them.
+
+| Question | Source | What it says |
+| --- | --- | --- |
+| What they are | HHCLCHCALL17 (VC 2.3 U2 ja, ED 7.0 en), chcall17 of Server Express 5.1 WP2, prcblr of Server Express 2.0 and 4.0 SP2, `eil1742952400983` (VC 12.0 en) | cbltypes.cpy has all types of the library routines, CBLT- and CBLTE-; cblproto.cpy copies it and has all prototypes, "In some cases ... declared as ANY". The COPY stands before the Identification Division |
+| Types | The pages of the routines, with a listing as `01 cblt-fileexist-buf typedef.` in HRCLRHCALL1I (ED 7.0 en) | Table in `design/rules-to-code.md` |
+| Pro\*COBOL | the same page | "you cannot use the prototypes defined in cblproto.cpy if you are also using such a preprocessor" |
+| LANGLEVEL | `eil1742952400983`, `yxh1768308603529` (VC 12.0 en), changes of release 6.0 | "it must be set to a level of at least 21" |
+| Licence of Micro Focus | Additional License Authorizations for Visual COBOL and Enterprise software products (opentext.com, PDF) | "Licensee shall not use the Licensed Software, nor reproduce or distribute any files supplied as part of the Licensed Software, in order to create a compiler, interpreter, runtime support product" |
+| Other files of these names | GCC, `libgcobol/compat/gnu/cpy/cblproto.cpy` | No notice in the file; it belongs to GCC, so it is not copied |
+
+The listing of cblt-fileexist-buf has `cblte-fe-hundreths`; the correct spelling stands only in descriptions.
+
+Samples with `COPY "cblproto.cpy"`: MYMAIN (HHCLCHCALL17), the byte-stream files (HRCLRHCALL7C), threads (HRCLRHCALL7B), folders (HRCLRHCALL7I), the service flags (GUID-EED6B9D2, GUID-0BDFDC65), uiscrm of Server Express 4.0 SP2. None prints the content of the file.
+
+Searched with WebSearch/WebFetch, no browser, in English, Japanese and Chinese: the pages above in other versions, a request for GnuCOBOL (feature request 518), and a demonstration of CBL_GET_OS_INFO in the forum whose page came empty. microfocus.com answers 403 for the licence of Mainframe Express Reuze.
+
 <a id="dbspace-default-by-level"></a>
 ## The default of DBSPACE at levels 7 to 11
 

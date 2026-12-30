@@ -72,6 +72,36 @@ In Micro Focus each part of a program can be left out: the Identification Divisi
 - **The remedy is one sentence**: the text goes behind the PROGRAM-ID, each part into its division, and each division is there once (HRLHLHPDF101). It names no division, as only the author knows where the text ends.
 - `check --for` gives the refusal of the commands in place of the warning.
 
+## A COPY before the program which was not read
+
+The page says `COPY "cblproto.cpy".` stands before the Identification Division of the program (HHCLCHCALL17), and Micro Focus lets the Identification Division and PROGRAM-ID be left out (HRLHLHPDF101, HRLHLHPDFX01). So a source may begin with COPY statements and then `PROGRAM-ID`, or `IDENTIFICATION DIVISION`, or the divisions of a program without PROGRAM-ID. Rows: MLF-120 to MLF-123 of [cases/rules-to-code.tsv](cases/rules-to-code.tsv), which is where the rows of this piece stay until the code takes them into this page.
+
+**Answers:** `crates/cobaltite-grammars/kg/Cobol.kg`, rule `programDefinition` (the first alternative of the second branch):
+
+- Add `(copyStatement)*` at the start of the `identificationDivision` group, before its `[ header: ... ]` item, with a comment naming HHCLCHCALL17 and HRLHLHPDFX01. Nothing else in the grammar changes.
+- The group already ends in `%notempty`: leading COPY statements alone make the group match, and the program goes on with the divisions that follow (environment, data, procedure), with no PROGRAM-ID.
+- That alternative is before `omittedIdentificationDivision ( environmentDivision ... )`, so a leading COPY is no longer taken as a `copyStatement` in a `fileControlEntry` of the INPUT-OUTPUT section (the `fileControlParagraph` and `ioSection` headers are optional in the grammar). In the environment and data divisions it still is, as today.
+- No `%only` or `%except` mark: one grammar parses every dialect (`crates/cobaltite-grammars/src/dialects.rs`), and no dialect rule refuses the form. The change applies to all dialects alike.
+- The COPY stays a child of the `programDefinition` (inside `identificationDivision`), so `build::walk` keeps it in `Program::gaps` through `is_left`; the lowering refuses it with the same words as today (`crates/cobaltite-ir/src/syntax.rs`, `errors_of_gaps`). Nothing in `crates/cobaltite-semantics`, `crates/cobaltite-ir`, `crates/cobaltite-java` or `crates/cobaltite-llvm` changes.
+
+**What it gives, without preprocessing, with `expand = false`, or with `--preprocess` and a copybook that is not found:**
+
+| Source | Today | After |
+| --- | --- | --- |
+| `COPY "cblproto.cpy".` then `PROGRAM-ID. MYMAIN.` (example MYMAIN of HHCLCHCALL17; no IDENTIFICATION DIVISION) | one unit in `environmentDivision/ioSection/fileControlEntry`; `check` and `lint` report a problem `PROGRAM-ID. MYMAIN. is not known in the INPUT-OUTPUT SECTION: the grammar skips it` (status 1); the program has the file's name; `run`, `compile`, `java` add `something is missing here: PROGRAM-ID`, `MYMAIN` and `not supported: what starts here is not a program, as it has no PROGRAM-ID` | one program with a `programIdParagraph`; its name is `MYMAIN` everywhere (`check --json`, `analyze`, the graph, `export`, `missing-copybooks.csv`); `check` and `lint` exit with 0 and tell only the preprocessing warning; `run`, `compile`, `java` tell only `something is missing here: COPY "cblproto.cpy". (its text is not in the program: ...)` |
+| `COPY ...` then `IDENTIFICATION DIVISION. PROGRAM-ID. MYMAIN.` | two source units: a COPY-only unit named by the file, and the program; `lint` warns `SCP002` for both without END PROGRAM | one program `MYMAIN` with the COPY in its Identification Division; `lint` warns `SCP002` only for MYMAIN without END PROGRAM; `run`, `compile`, `java` tell only the COPY text |
+| `COPY ...` then `ENVIRONMENT DIVISION.` with no PROGRAM-ID (valid Micro Focus, named by the file) | two source units: the COPY unit has the file's name, the program behind is refused as `not supported: what starts here is not a program, as it has no PROGRAM-ID, and only the first one of a file can have the name of the file (HRLHLHPDFX01)` (`check` uncertain, status 0; `run` refused) | one program named by its file; `check` and `lint` tell only the preprocessing warning; `run`, `compile`, `java` tell only the COPY text |
+| `COPY ...` then `DATA DIVISION.` or `SPECIAL-NAMES ...` with no PROGRAM-ID | one unit named by the file; `check` only the preprocessing warning; `run` only the COPY text | the same (`identificationDivision` holds the COPY instead of `environmentDivision`) |
+| `COPY ...` then `ENVIRONMENT DIVISION.` then `PROGRAM-ID. M.` | refused: `the text before PROGRAM-ID M is a program of its own without PROGRAM-ID and PROCEDURE DIVISION` (HRLHLHPDF101) | still refused, status 1: `PROGRAM-ID. M. is not known in the ENVIRONMENT DIVISION: the grammar skips it` (an invalid order in both readings) |
+| `COPY ...` then a call prototype `PROGRAM-ID. P IS EXTERNAL.` or a program prototype `IS PROTOTYPE`, then the program | misread: the prototype's `PROGRAM-ID` is skipped in the INPUT-OUTPUT section | unchanged: `programIdParagraph` does not match `IS EXTERNAL` or `IS PROTOTYPE`, and `dataDivision`/`procedureDivision` do not follow, so the alternative fails and the parser takes the old path (MLF-130, slice C of [rules-to-code.md](rules-to-code.md)) |
+| `REPLACE ...` before `PROGRAM-ID`, or no COPY, or a COPY inside a program | as today | the same |
+| free format, two COPYs, a comment or a directive before or between them, other dialects (`GC`, `IBM`, `--dialect GC --rules MF`) | the same skipped problem as the MYMAIN row | the same as the MYMAIN row (no dialect mark) |
+| `--preprocess` with a copybook found (own file, or the text of the page) | runs | the same (MLF-120) |
+
+- **No refusal is added or moved.** The existing refusal for a COPY whose text is not there (`something is missing here: COPY ...`, `crates/cobaltite-ir/src/syntax.rs::missing`) stays at its place, before anything runs; its remedy is the same: give `--preprocess` (or remove `expand = false`) and the folder of the copybook with `-I` or `[copybooks] paths`.
+- **Where the same question is answered:** `Cobol.kg` (`programDefinition` only); `semantics/build.rs` (`program()` reads `programName` from `identificationDivision`, `walk` collects the COPY as a gap, `left_in_text`); `semantics/source_units.rs` (`taken_in`, `has_left_over`, `is_own_heading`: the skipped PROGRAM-ID no longer exists for the MYMAIN shape, so they are not reached; for the shapes with text before PROGRAM-ID they are reached as today); `semantics/lib.rs::skipped_clauses` and `water.rs` (nothing skipped); `ir/lower.rs` (`highlight`, `by_file`, `why_no_program`) and `ir/syntax.rs` (`errors_of_gaps`); `cobaltite-java` and `cobaltite-llvm` (through the lowering); `check`, `lint`, `graph`, `analyze`, `export` (the model's `name`, `Program::gaps`); the formatter (tokens of a `copyStatement` are protected and keep their columns).
+- **Not yet:** the built-in copybooks themselves (slices B to E, rows MLF-124 to MLF-139 in the cut table of [rules-to-code.md](rules-to-code.md)), and a COPY before a call or program prototype (slice C).
+
 ## Refusals
 
 | What | Where |

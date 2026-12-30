@@ -83,6 +83,7 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | the same behind the `COPY` | uncertain |
 | a `PICTURE` of a group, or an item without a length, before or behind a `COPY` of the DATA DIVISION | uncertain |
 | an item which is never used (`DAT010`), and others which need the whole program | not told |
+| the program's `PROGRAM-ID` behind the `COPY`, without `IDENTIFICATION DIVISION` | not told: it is the program's name, also in `analyze` and `export` |
 
 ## Which letters are looked for
 
