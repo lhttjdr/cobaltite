@@ -35,6 +35,7 @@ studies/found-2026-12-30.md section 2, No. 8. Prove it first with Oracle Databas
 - 2026-12-30 20:37 procobol-engineer: checked here: cargo check --tests of plsql, description, interp, java and cli with the feature oracle without warnings of ours (selfcheck/T1260-logs/check.log); docs_contents, manual_pages, design_cases green (docs.log); precheck.py text finds nothing; the Java probe of the parameters gives what the Rust test expects (java-probe.txt). NO test of the program has run: no pool. progress 70: code, tests, docs of all rows but one; run and corrections left.
 - 2026-12-30 20:37 procobol-engineer: the base 5c24400ea does not compile in Java: isAlphanumeric(int) twice in CobolSql.java, from the trial merge. The second one is taken out here; every branch cut from that base has it (t1257-java, t1256-usage, t1268-places, t1193-forms, t1187-graph, t1236-names, t1269-flags, t1191-index, t1254-from, t1250-sqlda).
 - 2026-12-30 20:37 procobol-engineer: a small second point of the design: PLS-00363 can be of a literal of the CALL and not of the bind variable (CALL P(1, :A), the first OUT, by a descriptor): then it is refused as "gives :A a value", though the CALL would fail by itself. No value is lost. Coded as the design says.
+- 2026-12-30 20:45 procobol-engineer: code after return 1: P22 order of the sentences in sql.md in en, zh, ja; P23 PCN-068, PCN-069 and two lines in sqlca.md in three languages; P24 proof renewed. No product code changed.
 
 ## Run after midnight (T1194 and T1260 together)
 
@@ -49,6 +50,17 @@ Without a database, in this order:
 5. `$R any $W 'COBALTITE_CASES=sql-oracle-prepared-call cargo test --locked --no-fail-fast -p cobaltite-cli --test format -- --exact the_programs_of_the_compile_tests_run_the_same'`
 6. `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_sqlerrd --test flow_trace --test procobol_statements'`
 7. `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-rules'`
+
+First of all with Oracle, before the tests 8 to 13 (P21, P22 of T1260; nothing is coded for either answer):
+
+`$R any $W 'until [ -e /run/oracle-ready ]; do sleep 2; done; sudo docker exec -i cobaltite-oracle sqlplus -s -L COBALTITE/COBALTITE@//localhost:1521/FREEPDB1 < design/probes/procobol-calls/questions.sql'`, the output into design/probes/procobol-calls/questions.txt.
+
+- 071, a parameter of a strong REF CURSOR type given SYS_REFCURSOR:
+  - "strong ..., variables" compiles, and "strong IN, expression" too: the question tells it. PCN-071 becomes ok with a Java test; sql.md:424, docs/using/input/databases.md and design/procobol-host-variables.md:69 lose "a cursor variable of a strong type" as an exception.
+  - It does not compile (PLS-00306): evidence/plsql.md:696 holds only for what it measured. In Java modeOf gives NOT_COMPILED, and a CALL with a value beside such a cursor would stop after it ran: back to the design, as UNKNOWN before the CALL (refused before it runs, with the block) where a cursor variable is among the bind variables.
+- 072, DECODE or VSIZE in a CALL ("TWO ran with" is printed, or an error):
+  - The CALL gives an error: NotCompiled is right, PCN-072 becomes ok with its SQLCODE.
+  - The CALL runs: NotCompiled is wrong for it, and a descriptor or Java stops after it ran: back to the design. A CALL whose question fails with PLS-00204 would be Unknown (refused before it runs).
 
 With both Oracle databases, once 1 to 7 are green. Each command begins with `until [ -e /run/oracle-ready ]; do sleep 2; done;`:
 

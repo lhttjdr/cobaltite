@@ -1,0 +1,66 @@
+m-desc-alloc oracle:11.2 MF check -> 0 
+m-desc-alloc oracle:11.2 MF run -> 1 m-desc-alloc.cbl:9:21: not supported: ALLOCATE DESCRIPTOR :A, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9)
+m-desc-alloc oracle:11.2 MF java -> 1 m-desc-alloc.cbl:9:21: not supported: ALLOCATE DESCRIPTOR :A, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9)
+m-desc-alloc oracle:11.2 IBM check -> 0 
+m-desc-alloc oracle:11.2 IBM run -> 1 m-desc-alloc.cbl:9:21: not supported: ALLOCATE DESCRIPTOR :A, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9)
+m-desc-alloc oracle:11.2 IBM java -> 1 m-desc-alloc.cbl:9:21: not supported: ALLOCATE DESCRIPTOR :A, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9)
+m-desc-alloc oracle:11.2 GC check -> 0 
+m-desc-alloc oracle:11.2 GC run -> 1 m-desc-alloc.cbl:9:21: not supported: ALLOCATE DESCRIPTOR :A, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9)
+m-desc-alloc oracle:11.2 GC java -> 1 m-desc-alloc.cbl:9:21: not supported: ALLOCATE DESCRIPTOR :A, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9)
+m-desc-lit oracle:11.2 MF check -> 0 
+m-desc-lit oracle:11.2 MF run -> 1 m-desc-lit.cbl:9:21: not supported: ALLOCATE DESCRIPTOR 'D1', as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9)
+m-desc-lit oracle:11.2 MF java -> 1 m-desc-lit.cbl:9:21: not supported: ALLOCATE DESCRIPTOR 'D1', as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9)
+m-desc-lit oracle:11.2 IBM check -> 0 
+m-desc-lit oracle:11.2 IBM run -> 1 m-desc-lit.cbl:9:21: not supported: ALLOCATE DESCRIPTOR 'D1', as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9)
+m-desc-lit oracle:11.2 IBM java -> 1 m-desc-lit.cbl:9:21: not supported: ALLOCATE DESCRIPTOR 'D1', as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9)
+m-desc-lit oracle:11.2 GC check -> 0 
+m-desc-lit oracle:11.2 GC run -> 1 m-desc-lit.cbl:9:21: not supported: ALLOCATE DESCRIPTOR 'D1', as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9)
+m-desc-lit oracle:11.2 GC java -> 1 m-desc-lit.cbl:9:21: not supported: ALLOCATE DESCRIPTOR 'D1', as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9)
+m-desc-get oracle:11.2 MF check -> 0 
+m-desc-get oracle:11.2 MF run -> 1 m-desc-get.cbl:9:21: not supported: ALLOCATE DESCRIPTOR :A, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9) / m-desc-get.cbl:10:21: not supported: GET DESCRIPTOR :A :N = COUNT, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI
+m-desc-get oracle:11.2 MF java -> 1 m-desc-get.cbl:9:21: not supported: ALLOCATE DESCRIPTOR :A, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9) / m-desc-get.cbl:10:21: not supported: GET DESCRIPTOR :A :N = COUNT, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI
+m-desc-get oracle:11.2 IBM check -> 0 
+m-desc-get oracle:11.2 IBM run -> 1 m-desc-get.cbl:9:21: not supported: ALLOCATE DESCRIPTOR :A, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9) / m-desc-get.cbl:10:21: not supported: GET DESCRIPTOR :A :N = COUNT, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI
+m-desc-get oracle:11.2 IBM java -> 1 m-desc-get.cbl:9:21: not supported: ALLOCATE DESCRIPTOR :A, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9) / m-desc-get.cbl:10:21: not supported: GET DESCRIPTOR :A :N = COUNT, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI
+m-desc-get oracle:11.2 GC check -> 0 
+m-desc-get oracle:11.2 GC run -> 1 m-desc-get.cbl:9:21: not supported: ALLOCATE DESCRIPTOR :A, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9) / m-desc-get.cbl:10:21: not supported: GET DESCRIPTOR :A :N = COUNT, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI
+m-desc-get oracle:11.2 GC java -> 1 m-desc-get.cbl:9:21: not supported: ALLOCATE DESCRIPTOR :A, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI (Pro*COBOL Programmer's Guide 10.2, 10-9) / m-desc-get.cbl:10:21: not supported: GET DESCRIPTOR :A :N = COUNT, as the descriptors of ANSI dynamic SQL need the precompiler option DYNAMIC=ANSI
+m-var-inner oracle:11.2 MF check -> 0 
+m-var-inner oracle:11.2 MF run -> 0 [007AB   ]+000000000
+m-var-inner oracle:11.2 MF java -> 0 
+m-var-inner oracle:11.2 IBM check -> 0 
+m-var-inner oracle:11.2 IBM run -> 0 [007AB   ]000000000
+m-var-inner oracle:11.2 IBM java -> 0 
+m-var-inner oracle:11.2 GC check -> 0 
+m-var-inner oracle:11.2 GC run -> 0 [007AB   ]+000000000
+m-var-inner oracle:11.2 GC java -> 0 
+m-group oracle:11.2 MF check -> 0 
+m-group oracle:11.2 MF run -> 0 [007AB   ]+000000000
+m-group oracle:11.2 MF java -> 0 
+m-group oracle:11.2 IBM check -> 0 
+m-group oracle:11.2 IBM run -> 0 [007AB   ]000000000
+m-group oracle:11.2 IBM java -> 0 
+m-group oracle:11.2 GC check -> 0 
+m-group oracle:11.2 GC run -> 0 [007AB   ]+000000000
+m-group oracle:11.2 GC java -> 0 
+m-convbuf oracle:11.2 MF check -> 0 
+m-convbuf oracle:11.2 MF run -> 0 [007AB   ]+000000000
+m-convbuf oracle:11.2 MF java -> 0 
+m-convbuf oracle:11.2 IBM check -> 0 
+m-convbuf oracle:11.2 IBM run -> 0 [007AB   ]000000000
+m-convbuf oracle:11.2 IBM java -> 0 
+m-convbuf oracle:11.2 GC check -> 0 
+m-convbuf oracle:11.2 GC run -> 0 [007AB   ]+000000000
+m-convbuf oracle:11.2 GC java -> 0 
+m-desc-alloc DYNAMIC=ANSI MF: +000000000/
+m-desc-get DYNAMIC=ANSI MF: +000000000+000000000/
+m-desc-alloc DYNAMIC=ANSI IBM: 000000000/
+m-desc-get DYNAMIC=ANSI IBM: 000000000000000000/
+m-desc-alloc DYNAMIC=ANSI GC: +000000000/
+m-desc-get DYNAMIC=ANSI GC: +000000000+000000000/
+j/l-var-group-oracle:11.2-MF java-run [ABCDEFGH]+000000000/
+j/l-var-group-oracle:11.2-IBM java-run [ABCDEFGH]000000000/
+j/l-var-group-oracle:11.2-GC java-run [ABCDEFGH]+000000000/
+j/l-var-where-oracle:11.2-MF java-run +000000000/
+j/l-var-where-oracle:11.2-IBM java-run 000000000/
+j/l-var-where-oracle:11.2-GC java-run +000000000/

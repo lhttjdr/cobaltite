@@ -29,6 +29,7 @@ studies/found-2026-12-30.md section 2, No. 4. Pages on REPLACE first (G5, sectio
 - 2026-12-30 20:25 procobol engineer: stopped before any product code, nothing changed in t1190-host. Two rules of the design are wrong or open in the code: "Design gaps" below. Evidence: selfcheck/T1190-logs/code-stop.log.
 - 2026-12-30 20:40 procobol engineer: rule, guide, compatibility, evidence and test written (uncommitted in t1190-host); 499 runs of the programs right with the binary of main, the refusals not run yet. Waiting: local check in the queue, commit of the page.
 - 2026-12-30 20:44 feasibility-checker: **for the coder: acad069c2 in t1193-forms has G1, G2 and the whole message.** New, found in the lists: (1) a group with `EXEC SQL VAR G IS ...` is one value and is not asked for its items: it runs today and would have stopped (PHV-440); (2) names below `descriptorName` are left out; (3) level 49 is one value only with VARCHAR=YES (PHV-429, `Texts::is_varying`).
+- 2026-12-30 20:45 procobol engineer: acad069c2 merged (7f36032cc); the rule answers it as it stands. Corrected: until now the call in semantics lib.rs and the field third_number were missing in t1190-host, as an edit had failed; the entry before and the notes for the page spoke of them as there. They are in now, not compiled yet.
 
 ## Design gaps (found on coding, back to the design)
 
@@ -51,6 +52,7 @@ W=/home/demo/Workspaces/koopa-rs-t1190-host, R=/home/demo/Workspaces/koopa-rs/to
 
 ## For the page (author of the design)
 
+- Still open on the page after acad069c2: `805 ≤ release` (line "Where"), B4 (`SQLCODE = 0 OR 1403` for a host table) and B5 ("the one value for which A differs from before").
 - The columns of the rows with their tests: selfcheck/T1190-rows.tsv, as design/ is yours. design/README.md, table of the functions which run cases: `host_variable_cases` | `host_variable_cases` (run, compiled, Java, check, lint) | `every_row_has_its_case`.
 
 - The border is `800 <= release < 1201`, not 805: `release_of` (rules/src/oracle.rs) has major and minor only, so 8.0.5 is 800 and 8.1.5 to 8.1.7 are all 801. With 805 the release 8.0.5 would go on.

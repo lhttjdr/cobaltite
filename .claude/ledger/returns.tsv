@@ -927,3 +927,5 @@ batch	task	first review	cause of each return
 304	T1191	pass	design round 3 (correction after the code review)
 304	T1260	return	code round 1: changed programs not told for a descriptor; an error of a literal taken as the answer
 304	T1194	return	code round 1: words, rows of the interpreter
+304	T1253	pass	design round 3
+304	T1270	pass	design round 2 (to be recorded after the study)

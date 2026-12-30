@@ -55,7 +55,7 @@ studies/found-2026-12-30.md section 2, No. 9.
 
 For the run after midnight (UTC+9), after the code review. Base of the branch: c917c3a22. `W=/home/demo/Workspaces/koopa-rs-t1195-set; R=/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh`. Output of each into `~/.cobaltite/scratch-moved/T1195/code/`, the green logs then to `selfcheck/T1195-logs/unit.log` and `precheck.log`.
 
-1. Rows and guide (three ways; grep `kipped`, 44 of n cases):
+1. Rows and guide (three ways; grep `kipped`, 45 of n cases):
 ```
 $R any $W 'COBALTITE_CASES=MDR-487,MDR-490,MDR-502,MDR-590,MDR-591,MDR-592,MDR-593,MDR-594,MDR-595,MDR-596,MDR-610,MDR-611,MDR-612,MDR-613,MDR-614,MDR-620,MDR-621,MDR-622,MDR-623,MDR-624,MDR-626,MDR-627,MDR-628 cargo test --locked --no-fail-fast -p cobaltite-cli --test directive_cases -- --nocapture --exact directive_cases'
 $R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test directive_cases -- --nocapture --exact the_text_of_the_ir_names_another_remainder_hrcdrhcdir96 check_tells_two_kinds_of_switches_hrcdrhcdir6v check_and_lint_tell_what_cannot_be_in_set_hrcdrhcdir3r; cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_directives'
