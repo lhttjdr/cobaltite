@@ -1,0 +1,15 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. OSET.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TD PIC X(8) TYPEDEF.
+       01 V PIC X(8) VALUE "ABCDEFGH".
+       01 U PIC X(8) VALUE "12345678".
+       PROCEDURE DIVISION.
+       M1 SECTION.
+           PERFORM S1(REFERENCE U)
+           DISPLAY "[" V "]"
+           STOP RUN.
+       S1 SECTION (REFERENCE H AS TD).
+           MOVE H(3:6) TO V(1:6).
+       END PROGRAM SECT.
