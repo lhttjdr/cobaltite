@@ -679,3 +679,5 @@ batch	task	first review	cause of each return
 299	T1108	return	unit round 2: a claim for all dialects tested in one
 299	T1108	pass	code: round 2
 300	T1127	return	design round after the cut: how Java holds an item was taken from memory, not from the Java it writes
+300	T0374	pass	code, unit: round 2
+300	T1151	pass	design, code, unit: round 2

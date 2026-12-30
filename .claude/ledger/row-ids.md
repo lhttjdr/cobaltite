@@ -104,3 +104,5 @@
 | FBR | 137 to 139 | integration B299 |
 | MDV | 284 to 285 | integration B299 |
 | PRT | 052 to 055 | integration B299 |
+| JNU | 107 | T0374 |
+| DAT | 769 to 773 | T1151 |
