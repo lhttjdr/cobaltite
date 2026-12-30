@@ -2,7 +2,7 @@
 id: T1258
 title: "Java, Micro Focus: a fixed file without ADVANCING, RECORDING MODE F and OCCURS DEPENDING ON: spaces behind a short record where run writes the bytes of the area"
 short: "Java：定长文件短记录补空格而非记录区内容"
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 2
@@ -10,9 +10,9 @@ depends: [T1217]
 claims: []
 batch: 304
 branch: t1257-code
-worktree: koopa-rs-t1257-java
+worktree: koopa-rs-t1257-code
 progress: 25
-updated: 2026-12-30 20:00
+updated: 2026-12-30 20:06
 ---
 
 ## Brief
@@ -24,6 +24,7 @@ Tried on main's program by T1217: wrong bytes without a word. See the other ways
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:29 → 2026-12-30 20:00 feasibility-checker (round 2 of T1257, T1258, T1227 in one session)
+- 2026-12-30 20:03 → (open) java-engineer (code of T1257, then T1258, in one session)
 
 ## Log
 

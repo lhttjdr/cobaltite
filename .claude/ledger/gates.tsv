@@ -1170,3 +1170,4 @@ time	task	verb	gate	who	what	back to
 2026-12-30 20:02	T1271	return	design	design-reviewer	P14: DFL-1044 contradicts the rule and the model; P15: page and model differ on known bytes, an edge is lost (Q2); P16: shared.rs leaves out the next call (Q3); P17: a false edge on the same item, right today and not told (Q1). The bit itself holds	design
 2026-12-30 20:02	T1257	pass	design	design-reviewer	ac5404328: P12 to P14 answered; binding B1: the exception of level 01 is not for records of a file	
 2026-12-30 20:02	T1258	pass	design	design-reviewer	7b00e773f: P14 to P17 answered; binding B1, B2 in selfcheck/T1258-points.md	
+2026-12-30 20:03	B303	submit	itdesign	integration-designer	it/B303.md, 40 cases (139 to 178; 170 to 174 later, with T1145); replies in it/B303-reply-1.md; 45 programs with expected results and run.py in ~/.cobaltite/scratch-moved/B303, tried with main	

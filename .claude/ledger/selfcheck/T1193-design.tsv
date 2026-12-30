@@ -21,7 +21,7 @@ control	goes_on: without the digit CALLS-1650 is red, without _ PGA-180 (PROGRAM
 control	programAddress: without the look DAT and PGA rows of ADDRESS OF item in EVALUATE change (PGA-196); the test behind CONSTANT: DAT-920, 921; the look behind the list of EXECSP: OES-097; the mark only for elementary types: DAT-923	design/cases/mf-program-address.tsv
 question	A mark on an item: which copies of the item have it? It is set from type_of and copy_of (constant_type), as today for B1	crates/cobaltite-semantics/src/forbidden.rs:667
 question	A shared rule of the grammar, seen by another dialect: DAT-922 (GC, ISO), CALLS-1652, 1653, OES-099	design/cases/data-descriptions.tsv
-reader	P19, points 1, 2 and 8 of the code: which text of CALL and EXECSP goes to the database unread: 41 forms x 5 precompilers x the grammars of today and of the design	selfcheck/T1193-logs/design-unread.log
+reader	P19, points 1, 2 and 8 of the code: which text of CALL and EXECSP goes to the database unread: 44 forms, OpenESQL and Db2, x the grammars of today and of the design	selfcheck/T1193-logs/design-unread.log
 reader	Points 3 and 4: Java has two lists for INITIALIZE of a group, areas.rs and data.rs; call_of is for prepared calls too	crates/cobaltite-java/src/data.rs crates/cobaltite-description/src/sql/to_odbc.rs
 valid	Points 5 to 7: [MY PROC], S . P; ++ in a row and behind a choice; WORD over a continuation: OES-103, KGFILE-022, 024	design/grammar-files.md design/opentp1-openesql.md
 when	P18: golden full, and the trees of the other dialects, are the condition of the code: KGFILE-023	design/cases/grammar-files.tsv
