@@ -19,6 +19,7 @@ If a copybook of the program is missing, the messages are only warnings of `chec
 | `REDEFINES` of an item with `CONSTANT` | It lay on the constant | `B cannot redefine K, which is described with CONSTANT` | Leave out one of the two clauses: the word `CONSTANT`, or `REDEFINES`, and move the constant to the other item |
 | `REDEFINES` with an item between it and its object | It lay on its object | `C cannot redefine A, as B, which is between the two, has storage of its own` | [Put it right behind the object](#redefines-behind-another-item) |
 | `VALUE` at an item with `REDEFINES`, or at one in it. Not the `VALUE` of a condition-name (level 88) | It was written over the first value of the redefined item | `C cannot have VALUE, as B, which it is in, redefines A` | [Give it to the redefined item](#value-in-a-redefinition) |
+| `VALUE` at a group, and at an item in it. Not the `VALUE` of a condition-name (level 88) | The storage had the value of the group, and over it that of the item | `A cannot have VALUE, as G, which it is in, has one` | [Keep one of the two](#value-of-a-group-and-of-an-item-in-it) |
 | `78 L VALUE LENGTH OF G`, with no item behind the group `G` yet | The length of the whole group, also of items behind the constant | `L has LENGTH OF G, a group which is not complete there` | [Put the level 78 behind the next item](#the-length-of-a-group) |
 | `LENGTH OF`, `SIZE OF` or `START OF` an item which comes later | The value of that item | `L has LENGTH OF G, which is described only after it` | Put the level 78 behind the item |
 | A level 78 which is used before its entry, in `VALUE`, a condition-name, a file description, `SELECT`, a screen or another level 78 | Its value | `K is used before it has been described` | Put its entry before, or write the value. For a file description, a `WORKING-STORAGE SECTION` before the `FILE SECTION` can have it; in the `ENVIRONMENT DIVISION` only the value can stand |
@@ -137,3 +138,23 @@ The message is `ORDER-YEAR cannot have VALUE, as ORDER-PARTS, which it is in, re
 - If both have the same value, leave out that of the redefinition: nothing changes.
 - If the redefined item has another `VALUE` already, older builds started with that of the redefinition. Leave that out where the program was meant to start with the first one; else put it in place of the first one.
 - If the redefined item can have no `VALUE`, as one with a `TYPEDEF`, give the value with `MOVE` at the start of the program.
+
+## VALUE of a group and of an item in it
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. VALUE2.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TOTALS VALUE SPACES.
+           05 TITLE-LINE PIC X(5).
+           05 AMOUNT PIC 9(3) VALUE ZERO.
+       PROCEDURE DIVISION.
+           DISPLAY TOTALS
+           STOP RUN.
+```
+
+The message is `AMOUNT cannot have VALUE, as TOTALS, which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of TOTALS and give it to the items in TOTALS`.
+
+- To keep the result of older builds, leave the `VALUE` of the group out, and give each item its own: `05 TITLE-LINE PIC X(5) VALUE SPACES.` The program shows five spaces and 000. Look at every item of the group: one without a `VALUE` had the bytes of the group.
+- If the value of the group is the right one, leave the `VALUE` of the item out.

@@ -323,6 +323,7 @@ fn beside_a_gap_nothing_is_sure() {
         ("01 T TYPEDEF CONSTANT.\n 05 TA PIC X.\n01 U USAGE T.\n", "MOVE \"B\" TO U"),
         ("LINKAGE SECTION.\n01 A PIC X.\n01 B PIC X.\n01 C REDEFINES A PIC X.\n", "CONTINUE"),
         ("01 A PIC X.\n01 B REDEFINES A PIC X VALUE \"B\".\n", "CONTINUE"),
+        ("01 G VALUE \"A\".\n 05 A PIC X VALUE \"B\".\n", "CONTINUE"),
     ] {
         let source = working(data, procedure);
         let sure = told(&source);
@@ -529,6 +530,42 @@ fn a_value_in_a_redefinition_hrlhlhpdf40k_hrlhlhpdf40r() {
     nothing(&program("WORKING-STORAGE SECTION.\n01 A PIC X.\n01 B REDEFINES A PIC X.\nLOCAL-STORAGE SECTION.\n01 C PIC X VALUE \"C\".", "CONTINUE"));
 }
 
+/// VALUE in a group with VALUE (HRLHLHPDF40R): "cannot be specified at subordinate levels within this group".
+#[test]
+fn a_value_in_a_group_with_value_hrlhlhpdf40r() {
+    let what = |group: &str| format!("which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of {group} and give it to the items in {group}");
+    for (data, group) in [
+        ("01 G VALUE \"AB\".\n 05 A PIC XX VALUE \"CD\".", "G"),
+        ("01 G VALUE SPACES.\n 05 A PIC 9 COMP VALUE 0.", "G"),
+        ("01 G VALUE \"AB\".\n 05 H.\n  10 A PIC XX VALUE \"CD\".", "G"),
+        ("01 R.\n 05 G OCCURS 3 VALUE \"AB\".\n  10 A PIC XX VALUE \"CD\".", "G"),
+        ("01 G VALUE \"ABAB\".\n 05 A PIC XX OCCURS 2 VALUE \"CD\" FROM (2).", "G"),
+        ("01 G GROUP-USAGE NATIONAL VALUE N\"AB\".\n 05 A PIC N(2) VALUE N\"CD\".", "G"),
+    ] {
+        one(&working(data, "CONTINUE"), &format!("A cannot have VALUE, as {group}, {}", what(group)));
+    }
+    one(&program("LINKAGE SECTION.\n01 G VALUE \"AB\".\n 05 A PIC XX VALUE \"CD\".", "CONTINUE"), "A cannot have VALUE, as G, which it is in, has one (");
+    one(&program("LOCAL-STORAGE SECTION.\n01 G VALUE \"AB\".\n 05 A PIC XX VALUE \"CD\".", "CONTINUE"), "A cannot have VALUE, as G, which it is in, has one (");
+    one(&working("01 T TYPEDEF PIC XX VALUE \"CD\".\n01 G VALUE \"AB\".\n 05 A USAGE T.", "CONTINUE"), "A cannot have VALUE, as G, which it is in, has one (HRLHLHPDF40R): leave VALUE out of its type, or leave it out of G");
+    // The nearest group is named, and each VALUE is told once: also where it is in a redefinition too.
+    let nested = working("01 G VALUE \"AB\".\n 05 H VALUE \"CD\".\n  10 A PIC XX VALUE \"EF\".", "CONTINUE");
+    assert_eq!(told(&nested), [format!("H cannot have VALUE, as G, {}", what("G")), format!("A cannot have VALUE, as H, {}", what("H"))]);
+    let redefined = working("01 X PIC XX.\n01 G REDEFINES X VALUE \"AB\".\n 05 A PIC XX VALUE \"CD\".", "CONTINUE");
+    let found = told(&redefined);
+    assert!(found.len() == 2 && found.iter().all(|t| t.contains("redefines X (HRLHLHPDF40K")), "{found:?}");
+    // The first item of a redefinition in such a group can have no VALUE: the storage has that of the group.
+    one(&working("01 G VALUE \"AB\".\n 05 A PIC XX.\n 05 B REDEFINES A PIC XX VALUE \"CD\".", "CONTINUE"), "leave VALUE out, as the storage has the first value of G");
+    // Condition-names, a constant, items beside and behind the group, and a string of Pro*COBOL, whose parts are in it.
+    for data in [
+        "01 G VALUE \"AB\".\n 88 G1 VALUE \"AB\".\n 05 A PIC XX.\n  88 A1 VALUE \"AB\".\n 78 K VALUE 1.",
+        "01 R.\n 05 G VALUE \"AB\".\n  10 A PIC XX.\n 05 B PIC X VALUE \"B\".\n01 C PIC X VALUE \"C\".",
+        "01 R.\n 05 B PIC X VALUE \"B\".\n 05 G VALUE \"AB\".\n  10 A PIC XX.\n77 C PIC X VALUE \"C\".",
+    ] {
+        nothing(&working(data, "CONTINUE"));
+    }
+    assert_eq!(told_by_pro_cobol(&working("01 V PIC X(5) VARYING VALUE \"V\".", "CONTINUE")), NONE);
+}
+
 /// The copybooks which Cobaltite has, with their VALUEs, and SQLWARNA, which redefines, in the SQLCA of OpenESQL.
 #[test]
 fn records_of_the_precompilers_have_their_values() {
@@ -552,7 +589,7 @@ fn records_of_the_precompilers_have_their_values() {
 fn other_dialects_are_as_before() {
     let redefines = working("01 G.\n 05 A PIC XX.\n 05 C PIC X.\n 05 B REDEFINES A PIC XX.\n01 X PIC X.\n01 Y PIC X.\n01 Z REDEFINES X PIC X.", "CONTINUE");
     let level_78 = working("01 G.\n 05 A PIC XX.\n78 L VALUE LENGTH OF G.\n01 N PIC 9 VALUE K.\n78 K VALUE 1.", "CONTINUE");
-    let value = working("01 A PIC XX.\n01 B REDEFINES A PIC XX VALUE \"BB\".", "CONTINUE");
+    let value = working("01 A PIC XX.\n01 B REDEFINES A PIC XX VALUE \"BB\".\n01 G VALUE \"CC\".\n 05 D PIC XX VALUE \"DD\".", "CONTINUE");
     for (name, dialect) in [("IBM", Dialect::Ibm), ("GC", Dialect::GnuCobol), ("ISO:1985", Dialect::Iso1985), ("RM", Dialect::Rm), ("FUJITSU", Dialect::Fujitsu)] {
         for source in [&redefines, &value] {
             assert_eq!(issues(&model_by(name, dialect, source, |_, _| {})), NONE, "{name}");

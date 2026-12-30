@@ -385,11 +385,13 @@ The first line which holds is told, once for each VALUE:
 
 | Why | Page | What to do |
 | --- | --- | --- |
-| The item, or a group around it, has a `redefinesClause`: `it redefines A`, or `B, which it is in, redefines A` for the nearest one | HRLHLHPDF40K, HRLHLHPDF40R | By the item which has the storage first, behind all redefinitions around and below (`value_of_first`): `, and give it to A`, with ` or to items in it` for a group; `, as the storage has the first value of A` where that or an item in it has a VALUE; else, if it has a type, an address or an index, `, and give the value with a statement, such as MOVE` |
+| The item, or a group around it, has a `redefinesClause`: `it redefines A`, or `B, which it is in, redefines A` for the nearest one | HRLHLHPDF40K, HRLHLHPDF40R | By the item which has the storage first, behind all redefinitions around and below (`value_of_first`): `, and give it to A`, with ` or to items in it` for a group; `, as the storage has the first value of A` where that or an item in it has a VALUE, or of the group around A which has one; else, if it has a type, an address or an index, `, and give the value with a statement, such as MOVE` |
+| A group around it has a VALUE: `G, which it is in, has one` for the nearest one | HRLHLHPDF40R: "cannot be specified at subordinate levels within this group" | `, or leave it out of G and give it to the items in G` |
 
 - **It asks for the clause, and not for `redefines` alone.** The records of a file share their storage without the clause and can have a VALUE each (DAT-828), and the record behind a CD has `redefines` by its place.
 - Every section counts, also those where VALUE only tells INITIALIZE something: the two pages name none as an exception.
 - Not told here, as it is told already: VALUE of an item in a TYPEDEF (`check.types.value-in-type`), VALUE beside a type (`check.types.refused`) and in an XD (`check.data.xd`).
+- The VALUE of a group with items which are not DISPLAY, or are JUSTIFIED or SYNCHRONIZED, runs, though the page forbids it (DAT-139, DAT-140, DAT-333): the page tells the result, as "the group area is initialized without consideration for the individual elementary or group items".
 - Two faults of one entry are two messages: REDEFINES behind other storage is told at its clause, and VALUE at its own.
 
 ### LENGTH, SIZE and START in a level 78
@@ -456,6 +458,7 @@ What to do is by the place of the name; the first that holds:
   - `names_before_their_entries_hrlhlhclanu014f005`: THRU, FALSE and `ALL K`, `OCCURS 1 TO K DEPENDING ON`, the picture of a screen item, `78 K VALUE K + 1`, a constant named twice;
   - `other_dialects_are_as_before`: the programs of DAT-121, 511, 530 and 545 with IBM and GnuCOBOL have no issue with these three IDs. DAT-530 and 545 only where the dialect has level 78;
   - `a_value_in_a_redefinition_hrlhlhpdf40k_hrlhlhpdf40r`: the forms of the clause, the sections, what to do by the first item, one message for each VALUE, and the entries beside which are valid;
+  - `a_value_in_a_group_with_value_hrlhlhpdf40r`: the same for a group with VALUE;
   - `records_of_the_precompilers_have_their_values`: the copybooks which Cobaltite has have no issue. The SQLCA which OpenESQL makes without one is no item of the program.
 - `points_of_constants_and_redefines_udt073` in `data_cases.rs`: `check --json` names the code of each point at the default, and each way tells it once; at `unguaranteed` each way warns once.
 - `forbidden_forms_are_told_once_guid_7f6b6b3b` there: run, compile, java, `check` and `lint` tell the words once.
@@ -480,6 +483,7 @@ Each ran without a word and is refused now. For the four points `--unspecified <
 | REDEFINES of an item with CONSTANT | The redefinition lay on it | Leave out one of the two clauses | DAT-528 |
 | REDEFINES with other storage between, at any level (records of the Linkage Section: above) | The redefinition lay on its object | Put it right behind the object | DAT-510, DAT-512 |
 | VALUE at an item with REDEFINES, or at one in it | The first value of the redefined item was overwritten | Give it to the redefined item, or leave it out | DAT-815, DAT-816, DAT-832 |
+| VALUE at a group and at an item in it | The value of the item, over that of the group | Give each item its VALUE, and the group none; or leave that of the item out | DAT-835, DAT-836 |
 | Level 78 with LENGTH OF a group which no item follows yet | The length of the whole group, also of the items behind the constant | Put the level 78 behind the next item | DAT-531, DAT-533 |
 | Level 78 with LENGTH, SIZE or START OF a later item | The value of that item | Put the level 78 behind it | DAT-534 |
 | A constant before its level 78 entry in VALUE, a condition-name, a file description, SELECT, a screen or the subscript of another level 78 | Its value | Put the level 78 before it, or write the value; in the Environment Division only the value | DAT-553, DAT-554, DAT-622, DAT-623 |

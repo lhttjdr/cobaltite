@@ -282,15 +282,21 @@ fn unfit_value(p: &Program, id: ItemId) -> Option<(String, &'static str, String)
         let why = format!("{} redefines {}", in_it(group), name_of_item(&p.items[of]));
         return Some((why, "HRLHLHPDF40K, HRLHLHPDF40R", value_of_first(p, first)));
     }
+    // "The VALUE clause cannot be specified at subordinate levels within this group" (HRLHLHPDF40R).
+    if let Some(group) = with_groups(p, id).skip(1).find(|&g| p.items[g].value_clause.is_some()) {
+        let name = name_of_item(&p.items[group]);
+        return Some((format!("{} has one", in_it(group)), "HRLHLHPDF40R", format!(", or leave it out of {name} and give it to the items in {name}")));
+    }
     None
 }
 
 /// What to do with the VALUE of a redefinition of `first`, which redefines nothing itself.
 fn value_of_first(p: &Program, first: ItemId) -> String {
     let (item, name) = (&p.items[first], name_of_item(&p.items[first]));
-    let has_value = item.value_clause.is_some() || below(p, first).iter().any(|&i| p.items[i].value_clause.is_some());
-    if has_value {
-        return format!(", as the storage has the first value of {name}");
+    let has_value = |i: ItemId| p.items[i].value_clause.is_some();
+    let with_value = with_groups(p, first).find(|&g| has_value(g)).or_else(|| below(p, first).into_iter().any(has_value).then_some(first));
+    if let Some(with_value) = with_value {
+        return format!(", as the storage has the first value of {}", name_of_item(&p.items[with_value]));
     }
     // Beside a type there can be none (HRLHLHPDF40Q), and a pointer or an index has another one than its redefinition.
     if item.type_of.is_some() || item.usage.is_pointer() || item.usage == Usage::Index {

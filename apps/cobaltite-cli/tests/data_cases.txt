@@ -3202,7 +3202,7 @@ END PROGRAM M.
 --- items
 G A B
 === DAT-138 VALUE of a group and of an item in it is refused (HRLHLHPDF40R (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -3215,33 +3215,43 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
-=== DAT-139 VALUE of a group with a COMP item is refused (HRLHLHPDF40R (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+--- told
+A cannot have VALUE, as G, which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of G and give it to the items in G
+=== DAT-139 VALUE of a group with a COMP item: its bytes fill the group (HRLHLHPDF40R (ED 2.1 en) (general rules of format 1))
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
 WORKING-STORAGE SECTION.
-01 G VALUE "AB12".
- 02 A PIC X(3).
- 02 B PIC 9(3) COMP.
+01 G VALUE LOW-VALUES.
+ 02 A PIC X(2).
+ 02 B PIC 9(4) COMP.
 PROCEDURE DIVISION.
-DISPLAY "RAN"
+DISPLAY B
 STOP RUN.
 END PROGRAM M.
 --- out
-=== DAT-140 VALUE of a group with a JUSTIFIED item is refused (HRLHLHPDF40R (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+0000
+--- items
+G=4
+B=2
+=== DAT-140 VALUE of a group with a JUSTIFIED item: its bytes fill the group (HRLHLHPDF40R (ED 2.1 en) (general rules of format 1))
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
 WORKING-STORAGE SECTION.
-01 G VALUE "AB1".
+01 G VALUE "AB".
  02 A PIC X(3) JUST.
 PROCEDURE DIVISION.
-DISPLAY "RAN"
+DISPLAY "[" A "]"
 STOP RUN.
 END PROGRAM M.
 --- out
+[AB ]
+--- items
+G=3
+A=3
 === DAT-141 VALUE longer than the picture is refused (HRLHLHPDF40R (ED 2.1 en))
 --- status stops run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -6814,8 +6824,8 @@ DISPLAY "RAN"
 STOP RUN.
 END PROGRAM M.
 --- out
-=== DAT-333 VALUE of a group with a SYNCHRONIZED item is refused (HRLHLHPDF40R (ED 2.1 en))
---- status stops run wrong compiled wrong java wrong check wrong graph n/a
+=== DAT-333 VALUE of a group with a SYNCHRONIZED item: its bytes fill the group (HRLHLHPDF40R (ED 2.1 en) (general rules of format 1))
+--- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
 PROGRAM-ID. M.
 DATA DIVISION.
@@ -6824,10 +6834,15 @@ WORKING-STORAGE SECTION.
  02 A PIC X(2) SYNC.
  02 B PIC X(2).
 PROCEDURE DIVISION.
-DISPLAY "RAN"
+DISPLAY A "-" B
 STOP RUN.
 END PROGRAM M.
 --- out
+AB-CD
+--- items
+G=4
+A=2
+B=2
 === DAT-334 level 88 with a range of one value is refused (HRLHLHPDF40R (ED 2.1 en))
 --- status stops run wrong compiled wrong java wrong check wrong graph n/a
 IDENTIFICATION DIVISION.
@@ -14796,3 +14811,156 @@ END PROGRAM M.
 --- items
 A=4
 B=4
+=== DAT-834 VALUE SPACES of a group with VALUE ZERO of a number in it is refused (HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G VALUE SPACES.
+ 02 A PIC X(2).
+ 02 N PIC 9(3) VALUE ZERO.
+PROCEDURE DIVISION.
+DISPLAY G
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+N cannot have VALUE, as G, which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of G and give it to the items in G
+=== DAT-835 a VALUE for each item, and none for the group (ours: the remedy of DAT-834)
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+ 02 A PIC X(2) VALUE SPACES.
+ 02 N PIC 9(3) VALUE ZERO.
+PROCEDURE DIVISION.
+DISPLAY "[" G "]"
+STOP RUN.
+END PROGRAM M.
+--- out
+[  000]
+--- items
+G=5
+A=2
+N=3
+=== DAT-836 the VALUE of the group alone (ours: the other remedy of DAT-138; HRLHLHPDF40R (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G VALUE "AB1234".
+ 02 A PIC X(3).
+ 02 B PIC 9(3).
+PROCEDURE DIVISION.
+DISPLAY A "-" B
+STOP RUN.
+END PROGRAM M.
+--- out
+AB1-234
+--- items
+G=6
+A=3
+B=3
+=== DAT-837 level 88 and level 78 with VALUE in a group with VALUE (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G VALUE "AB".
+ 88 ALL-AB VALUE "AB".
+ 02 A PIC X(2).
+  88 IS-AB VALUE "AB".
+ 78 K VALUE 3.
+PROCEDURE DIVISION.
+IF ALL-AB AND IS-AB DISPLAY "T" K END-IF
+STOP RUN.
+END PROGRAM M.
+--- out
+T3
+--- items
+G=2
+A=2
+=== DAT-838 VALUE two levels below a group of a table with VALUE is refused (HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R.
+ 02 T OCCURS 2 VALUE "ABC".
+  03 H.
+   04 A PIC X VALUE "Q".
+  03 B PIC XX.
+PROCEDURE DIVISION.
+DISPLAY R
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+A cannot have VALUE, as T, which it is in, has one
+=== DAT-839 VALUE of the items beside and behind a group with VALUE (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 run yes compiled yes java yes check yes graph yes
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 R.
+ 02 G VALUE "AB".
+  03 A PIC X(2).
+ 02 H PIC X VALUE "C".
+ 02 I.
+  03 J PIC X VALUE "D".
+77 L PIC X VALUE "E".
+PROCEDURE DIVISION.
+DISPLAY R L
+STOP RUN.
+END PROGRAM M.
+--- out
+ABCDE
+--- items
+R=4
+H=1
+J=1
+L=1
+=== DAT-840 VALUE in a group with VALUE in a record of a file is refused (HRLHLHPDF40R (ED 2.1 en))
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+ENVIRONMENT DIVISION.
+INPUT-OUTPUT SECTION.
+FILE-CONTROL.
+ SELECT F ASSIGN "x.out".
+DATA DIVISION.
+FILE SECTION.
+FD F.
+01 R VALUE SPACES.
+ 02 A PIC X VALUE "A".
+PROCEDURE DIVISION.
+DISPLAY "RAN"
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+A cannot have VALUE, as R, which it is in, has one
+=== DAT-841 VALUE in a group with VALUE, refused in Visual COBOL 2.1 too (HRLHLHPDF40R (ED 2.1 en))
+--- options --dialect MF:VC-2.1
+--- status stops run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G VALUE "AB12".
+ 02 A PIC X(3) VALUE "Q".
+ 02 B PIC 9(3).
+PROCEDURE DIVISION.
+DISPLAY G
+STOP RUN.
+END PROGRAM M.
+--- out
+--- told
+A cannot have VALUE, as G, which it is in, has one

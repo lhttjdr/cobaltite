@@ -642,7 +642,7 @@ fn points_of_constants_and_redefines_udt073() {
 #[test]
 fn forbidden_forms_are_told_once_guid_7f6b6b3b() {
     let all = cases("data_cases");
-    for id in ["DAT-273", "DAT-274", "DAT-121", "DAT-530", "DAT-545", "DAT-570", "DAT-122", "DAT-814"] {
+    for id in ["DAT-273", "DAT-274", "DAT-121", "DAT-530", "DAT-545", "DAT-570", "DAT-122", "DAT-814", "DAT-138"] {
         let case = all.iter().find(|c| c.id == id).unwrap();
         let words = case.told.as_ref().unwrap();
         for o in made(&format!("once-{id}"), &case.source, &["--dialect", "MF"]) {
@@ -673,8 +673,8 @@ fn guide_on_data_descriptions() {
     ];
     let of = |page: &str| -> Vec<String> { page.replace('\r', "").split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect() };
     let [english, chinese, japanese] = pages.map(of);
-    assert!(english == chinese && english == japanese && english.len() == 5);
-    let (settings, constant, length, redefines, value) = (&english[0], &english[1], &english[2], &english[3], &english[4]);
+    assert!(english == chinese && english == japanese && english.len() == 6);
+    let (settings, constant, length, redefines, value, group) = (&english[0], &english[1], &english[2], &english[3], &english[4], &english[5]);
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-data-{}", std::process::id()));
     let native = native::options().map(|o| [vec!["compile"], o.iter().map(|o| &**o).collect(), vec!["-o", "program"]].concat());
     // What each way makes of a program in fixed format, and does when it is made.
@@ -729,6 +729,11 @@ fn guide_on_data_descriptions() {
     let without = value.replace(" VALUE 2026", "").replace(" VALUE 12", "").replace(" VALUE 31", "");
     shows(&without.replace("01 ORDER-DATE PIC X(8).", entry), "20261231");
     shows(&without.replace("           DISPLAY", "           MOVE 2026 TO ORDER-YEAR\n           MOVE 12 TO ORDER-MONTH\n           MOVE 31 TO ORDER-DAY\n           DISPLAY"), "20261231");
+    tells(group, "AMOUNT cannot have VALUE, as TOTALS, which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of TOTALS and give it to the items in TOTALS");
+    let entry = "05 TITLE-LINE PIC X(5) VALUE SPACES.";
+    assert!(pages.iter().all(|p| p.contains(&format!("`{entry}`"))));
+    shows(&group.replace("01 TOTALS VALUE SPACES.", "01 TOTALS.").replace("05 TITLE-LINE PIC X(5).", entry), "     000");
+    shows(&group.replace("9(3) VALUE ZERO", "9(3)").replace("VALUE SPACES", "VALUE \"TITLE042\""), "TITLE042");
     // The short messages of the table, each with the row whose program tells it.
     let all = cases("data_cases");
     for (id, message) in [
@@ -743,6 +748,7 @@ fn guide_on_data_descriptions() {
         ("DAT-637", "not yet: INITIALIZE of V, in which V1 would have to keep its value"),
         ("DAT-502", "B cannot redefine K, which is described with CONSTANT"),
         ("DAT-122", "C cannot have VALUE, as B, which it is in, redefines A"),
+        ("DAT-138", "A cannot have VALUE, as G, which it is in, has one"),
     ] {
         assert!(pages.iter().all(|p| p.contains(message)), "{message}");
         let case = all.iter().find(|c| c.id == id).unwrap();

@@ -21,6 +21,7 @@ Micro Focus のプログラムが `CONSTANT`、`REDEFINES`、`VALUE`、または
 | `CONSTANT` の項目の `REDEFINES` | 定数の上に置かれた | `B cannot redefine K, which is described with CONSTANT` | 2 つの句の一方を取る。語 `CONSTANT` を取るか、`REDEFINES` を取って定数をもう一方の項目に転記する |
 | `REDEFINES` とその対象の間に別の項目がある | 対象の上に置かれた | `C cannot redefine A, as B, which is between the two, has storage of its own` | [対象のすぐ後ろに置く](#別の項目の後ろにある-redefines) |
 | `REDEFINES` の項目、またはその中の項目の `VALUE`。条件名（レベル 88）の `VALUE` は除く | 再定義される項目の初期値を上書きした | `C cannot have VALUE, as B, which it is in, redefines A` | [再定義される項目に書く](#再定義の中の-value) |
+| 集団項目の `VALUE` と、その中の項目の `VALUE`。条件名（レベル 88）の `VALUE` は除く | 記憶域は集団項目の値を持ち、その上に項目の値が入った | `A cannot have VALUE, as G, which it is in, has one` | [どちらか一方を残す](#集団項目とその中の項目の-value) |
 | `78 L VALUE LENGTH OF G` で、集団項目 `G` の後ろにまだ項目がない | 集団項目全体の長さ。定数より後ろの項目も含む | `L has LENGTH OF G, a group which is not complete there` | [レベル 78 を次の項目の後ろに置く](#集団項目の長さ) |
 | 後で記述する項目の `LENGTH OF`、`SIZE OF`、`START OF` | その項目の値 | `L has LENGTH OF G, which is described only after it` | レベル 78 をその項目の後ろに置く |
 | 記述より前でのレベル 78 の使用。`VALUE`、条件名、ファイル記述、`SELECT`、画面、別のレベル 78 で | その値 | `K is used before it has been described` | 記述項を前に置くか、値を書く。ファイル記述なら、`FILE SECTION` の前の `WORKING-STORAGE SECTION` に置ける。`ENVIRONMENT DIVISION` には値しか書けない |
@@ -139,3 +140,23 @@ rules = { UDT074 = "unguaranteed" }
 - 両方の値が同じなら、再定義の `VALUE` を取ります。結果は変わりません。
 - 再定義される項目にすでに別の `VALUE` があるとき、古い版は再定義の値で始まりました。前の値で始まるはずのプログラムなら、再定義の `VALUE` を取ります。そうでなければ、前の値をそれに置き換えます。
 - `TYPEDEF` の項目のように、再定義される項目に `VALUE` を書けないときは、プログラムの初めに `MOVE` で値を入れます。
+
+## 集団項目とその中の項目の VALUE
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. VALUE2.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 TOTALS VALUE SPACES.
+           05 TITLE-LINE PIC X(5).
+           05 AMOUNT PIC 9(3) VALUE ZERO.
+       PROCEDURE DIVISION.
+           DISPLAY TOTALS
+           STOP RUN.
+```
+
+メッセージは `AMOUNT cannot have VALUE, as TOTALS, which it is in, has one (HRLHLHPDF40R): leave VALUE out, or leave it out of TOTALS and give it to the items in TOTALS` です。
+
+- 古い版の結果を保つには、集団項目の `VALUE` を取り、各項目に値を書きます：`05 TITLE-LINE PIC X(5) VALUE SPACES.` プログラムは空白 5 つと 000 を表示します。集団項目の中のすべての項目を確認してください。`VALUE` のない項目は、集団項目のバイトを持っていました。
+- 集団項目の値が正しいときは、項目の `VALUE` を取ります。
