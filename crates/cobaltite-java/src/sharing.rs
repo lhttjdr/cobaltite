@@ -541,7 +541,7 @@ impl World<'_> {
                 }
                 // REF of SET DESCRIPTOR keeps the address of the argument (`CobolSql.Memory.kept`).
                 if let Operation::Sql(s) = o {
-                    addressed[i].extend(crate::sql::held_places(s).into_iter().filter_map(|p| match p.area {
+                    addressed[i].extend(crate::sql::held_places(s, lowered).into_iter().filter_map(|p| match p.area {
                         Area::Parameter(n) => Some(n),
                         _ => None,
                     }));

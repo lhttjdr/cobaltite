@@ -713,11 +713,20 @@ impl Lowerer<'_> {
             Ok(s) => s,
             Err(e) => match unread_for(exec).filter(|_| self.oracle.is_some()) {
                 Some(why) => return error(exec, format!("not allowed: {}, as {why}", text_of(exec))),
-                None => return Err(e),
+                None => {
+                    // `INTO :T(2)` is not understood in every place: the reason is the subscript.
+                    if self.oracle.is_none() {
+                        self.no_subscript(exec)?;
+                    }
+                    return Err(e);
+                }
             },
         };
         if self.oracle.is_some() && self.program.settings.open_esql.is_none() {
             self.forms_of_pro_cobol(&s)?;
+        }
+        if self.oracle.is_none() {
+            self.no_subscript(&s)?;
         }
         // USING before INTO is the order of Pro*COBOL in EXECUTE (10-17), and only Pro*COBOL has INTO in
         // OPEN (10-18).
@@ -1595,10 +1604,27 @@ impl Lowerer<'_> {
         }
         // "Host tables must not be subscripted in SQL statements" (G 7-3): the whole table is the host variable. In a block `:T(1)` is an element of a
         // table of PL/SQL (6-11).
-        match subscripted_host(s) {
+        match subscripted_host(s, None) {
             None => Ok(()),
             Some(h) => error(s, format!("not allowed: {}, as the host variable {h} has a subscript or is a part of an item, which Pro*COBOL takes only in a block of PL/SQL (Programmer's Guide 10.2, 7-3); MOVE it to an item without OCCURS, and use that", text_of(s))),
         }
+    }
+
+    /// The same for the other precompilers, of a host variable and of its indicator, in a block too: the grammar has what is in
+    /// parentheses beside the host variable, which would stand for its whole table, and the indicator for its first element.
+    /// `CALL :NAME (...)`, a procedure whose name a host variable has, is no subscript.
+    fn no_subscript(&self, s: &Rc<Tree>) -> Result<()> {
+        let procedure = s.child_named("hostParameterSpecification").filter(|_| s.is_node_named("callStatement"));
+        let Some(h) = subscripted_host(s, procedure.as_ref()) else { return Ok(()) };
+        const OPEN_ESQL: &str = "\"subscripting is not allowed in SQL statements\" (iwu1742952492283 of Visual COBOL 12.0), and one is the error COBES0124 (njz1743377762425 of Visual COBOL 10.0)";
+        const DB2: &str = "\"Do not use ... reference modification, and subscripts within SQL statements\" (Db2 12 Application Programming and SQL Guide SC27-8845-02, p. 290)";
+        const NET_COBOL: &str = "\"A host variable cannot be reference modified or subscripted in an SQL statement\" (NetCOBOL V11.1 Language Reference, B1WD-3304-05ENZ0, 8.3.5)";
+        let why = match () {
+            _ if self.open_esql.is_some() => format!("in OpenESQL {OPEN_ESQL}"),
+            _ if self.hirdb => "what it means to HiRDB no manual at hand tells (its UAP Development Guide could not be read)".to_string(),
+            _ => format!("no precompiler which it can be for takes that: {DB2}; {NET_COBOL}; {OPEN_ESQL}"),
+        };
+        error(s, format!("not allowed: {}, as the host variable {h} has a subscript or is a part of an item, and {why}; MOVE it to or from an item without OCCURS, and use that", text_of(s)))
     }
 
     /// FOR of Pro*COBOL is for INSERT, UPDATE, DELETE, EXECUTE, FETCH and OPEN (Programmer's Guide 10.2, 7-12) and the statements of descriptors
@@ -2760,10 +2786,11 @@ impl Lowerer<'_> {
                 if let Some(more) = &more {
                     self.hosts(more, false, &mut uses, &mut into)?;
                 }
-                // The result of a stored procedure of OpenESQL, `:R = CALL P` and `EXECSP :R = P`, after the others: CLOSE
+                // The result of a stored procedure of OpenESQL, `:R = CALL P` and `EXECSP :R = P`, before the others, as in the text: the
+                // uses of a cursor are in the order of its text, by which one item for the result and a parameter is told apart. CLOSE
                 // gives it, as it does the parameters which come back (OPEN, HRDBRHESQL0L of Visual COBOL 11.0).
                 if self.open_esql.is_some() && (query.has_child("callStatement") || query.has_child("execspStatement")) {
-                    uses.append(&mut into);
+                    uses.splice(0..0, into);
                 }
                 if uses.iter().any(|h| h.occurs.is_some()) {
                     return error(d, format!("not supported: the cursor {name}, as it has tables"));
@@ -3963,11 +3990,14 @@ fn nodes_named(node: &Rc<Tree>, name: &str) -> Vec<Rc<Tree>> {
     out
 }
 
-/// The first host variable of Pro*COBOL with something in parentheses after it, in a statement which is no block of PL/SQL: `:T(1)`,
+/// The first host variable with something in parentheses after it, but for `but`, which may have them: `:T(1)`,
 /// `:V:TI (J)`, `:V(1:2)`. The outer join `:N (+)` is none, nor is what comes after the colon of JSON, `'id' : UPPER(NAME)`: only what the
 /// grammar has as a host variable counts, and in what it does not read, a colon with a name right after it.
-fn subscripted_host(s: &Rc<Tree>) -> Option<String> {
-    let names = nodes_named(s, "hostParameterName");
+fn subscripted_host(s: &Rc<Tree>, but: Option<&Rc<Tree>>) -> Option<String> {
+    let mut names = nodes_named(s, "hostParameterName");
+    if let Some(but) = but.map(|b| nodes_named(b, "hostParameterName")) {
+        names.retain(|n| !but.iter().any(|b| Rc::ptr_eq(b, n)));
+    }
     let unread = nodes_named(s, "unknown");
     let parts: Vec<Rc<Tree>> = names.iter().chain(&unread).cloned().collect();
     let (text, places) = text_with_places(s, &parts);
@@ -3999,6 +4029,11 @@ fn subscripted_in(text: &str, place: std::ops::Range<usize>) -> Option<(usize, u
         match quote {
             Some(q) => quote = quote.filter(|_| c != q),
             None if matches!(c, '\'' | '"') => quote = Some(c),
+            // A cast of PostgreSQL, `K::NUMERIC(9, 3)`.
+            None if text[at..place.end].starts_with("::") => {
+                (before, at) = (Some(c), at + 2);
+                continue;
+            }
             // A colon right after a word or a literal is that of JSON, but after a host variable that of its indicator.
             None if c == ':' && (last_end == at || !before.is_some_and(|b| is_name(b) || matches!(b, '\'' | '"'))) => {
                 let name = text[next..place.end].split(|c: char| !is_name(c)).next().unwrap_or_default().trim_end_matches('-');

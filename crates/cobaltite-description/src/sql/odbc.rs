@@ -253,6 +253,8 @@ pub struct Routine {
     pub schema: String,
     /// Whether it is a function which returns `void`, so that its row is no result set.
     pub is_void: bool,
+    /// Whether it is a function which returns a set (`RETURNS SETOF`, `RETURNS TABLE`).
+    pub is_set: bool,
     /// The column of the result of a function, which has the name of the function; `None` for one of a composite type, whose
     /// columns are its own, and for a type which is not known before the call.
     pub column: Option<String>,
@@ -905,6 +907,9 @@ pub fn call_of(text: &str, server: crate::Server) -> Result<CallText, String> {
             ("", _) => return Err("a parameter which is left out (iaq1742951816041 of Visual COBOL 12.0)".into()),
             ("?", way) => ways.push(way.unwrap_or(Way::In)),
             (_, Some(_)) => return Err(format!("the parameter {value} with a direction, as only a host variable has one (iaq1742951816041 of Visual COBOL 12.0)")),
+            _ if value.strip_prefix('?').is_some_and(|w| w.trim().eq_ignore_ascii_case("CURSOR")) => {
+                return Err("a parameter with CURSOR, a result set of Oracle as a parameter (cdz1742952471651, iaq1742951816041 of Visual COBOL 12.0)".into());
+            }
             _ if after_word(value, "DECLARE").is_some() => return Err("a DECLARE CURSOR as a parameter, which is \"only with Oracle 8 or later\" (iaq1742951816041 of Visual COBOL 12.0)".into()),
             _ => ways.extend(outside(value).filter(|(_, c)| *c == '?').map(|_| Way::In)),
         }
@@ -920,6 +925,38 @@ pub fn call_of(text: &str, server: crate::Server) -> Result<CallText, String> {
         return Err("the result of a call with a parameter which comes back too, which no function of PostgreSQL has both".into());
     }
     Ok(call)
+}
+
+/// A call of a stored procedure in a text of dynamic SQL ([`dynamic_call`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum DynamicCall<'t> {
+    /// `{[? =] CALL name [(parameter, ...)]}`: what is between the braces, for [`call_of`].
+    Enclosed(&'t str),
+    /// A CALL without the braces, or with something outside of them.
+    NotEnclosed,
+}
+
+/// The call of a stored procedure which a text of dynamic SQL is; `None` for another statement: "The whole call statement must be
+/// enclosed in braces to conform to ODBC cannonical stored procedure syntax (the Open ESQL precompiler does this for you in
+/// static SQL)" (CALL Statements, cdz1742952471651 of Visual COBOL 12.0). EXECSP is not of that syntax.
+pub fn dynamic_call(text: &str) -> Option<DynamicCall<'_>> {
+    let w = crate::words(text);
+    let is_enclosed = w.first().is_some_and(|x| x == "{");
+    let inside: Vec<&str> = w[usize::from(is_enclosed)..].iter().map(String::as_str).take(3).collect();
+    if !matches!(inside[..], ["CALL", ..] | ["?", "=", "CALL"]) {
+        return None;
+    }
+    Some(text.trim().strip_prefix('{').and_then(|t| t.strip_suffix('}')).map_or(DynamicCall::NotEnclosed, |t| DynamicCall::Enclosed(t.trim())))
+}
+
+/// For each parameter marker of a call of a stored procedure in dynamic SQL ([`dynamic_call`]), whether it gets a value back: the
+/// result before `=`, and those with OUT, OUTPUT or INOUT behind them (cdz1742952471651 of Visual COBOL 12.0). For the answers of a
+/// description, which take each call as it is written; [`call_of`] is for a server. Java: `CobolSql.givesBack`.
+pub fn gives_back(text: &str) -> Vec<bool> {
+    let w = crate::words(text);
+    let first = usize::from(w.first().is_some_and(|x| x == "{"));
+    let next_is = |i: usize, words: &[&str]| w.get(i + 1).is_some_and(|x| words.contains(&x.as_str()));
+    (0..w.len()).filter(|&i| w[i] == "?").map(|i| i == first && next_is(i, &["="]) || next_is(i, &["OUT", "OUTPUT", "INOUT"])).collect()
 }
 
 /// The characters of a text which are in no literal and no name in quotes, with their places.
@@ -1108,6 +1145,13 @@ pub trait Odbc {
     fn prepared(&self, name: &str) -> Option<(usize, String)>;
     /// Frees the statement prepared as `name`, if there is one.
     fn unprepare(&mut self, name: &str);
+    /// Executes a call without parameter markers, of which nothing is given back, whatever its procedure gives (EXECUTE
+    /// IMMEDIATE, ezh1742952515167 of Visual COBOL 12.0). The row in which PostgreSQL gives the parameters of a procedure or the
+    /// result of a function is no result set; that of a function which returns a set is one.
+    fn call_discarding(&mut self, call: &CallText) -> Odbced<Gave>;
+    /// Keeps a call of a stored procedure as the prepared statement `name` of the current connection, without a word to the
+    /// driver: the text for the server is made of its parameters and their values when it is executed ([`Odbc::call`]).
+    fn prepare_call(&mut self, name: &str) -> Odbced<()>;
     /// SQLExecute of the statement prepared as `name`, with a `?` for each parameter: as
     /// [`Odbc::execute`], and whether a result set gave a row, which is discarded with the rest.
     fn execute_prepared(&mut self, name: &str, params: &[Param]) -> Odbced<(Called, bool)>;
@@ -1614,7 +1658,7 @@ pub fn not_allowed(text: &str, comments: bool, immediate: bool) -> Vec<&'static 
 }
 
 /// Whether a text has `--` or `/*` outside of quotes.
-fn has_comment(text: &str) -> bool {
+pub fn has_comment(text: &str) -> bool {
     let mut quote = None;
     let chars: Vec<char> = text.chars().collect();
     for (i, &c) in chars.iter().enumerate() {
@@ -1950,6 +1994,7 @@ mod tests {
         for (text, why) in [
             ("CALL P(?, , ?)", "a parameter which is left out"),
             ("CALL P(4 OUT)", "the parameter 4 with a direction, as only a host variable has one"),
+            ("CALL P(? CURSOR)", "a parameter with CURSOR, a result set of Oracle as a parameter (cdz1742952471651"),
             ("CALL P(DECLARE C1 CURSOR)", "a DECLARE CURSOR as a parameter, which is \"only with Oracle 8 or later\""),
             ("CALL ?(4)", "a stored procedure whose name is not written"),
             ("CALL P(?) WITH X", "CALL with something after its parameters"),
@@ -1961,6 +2006,41 @@ mod tests {
         for server in [Server::MySql, Server::SqlServer] {
             assert!(call_of("CALL P(A = ?)", server).unwrap_err().starts_with("the parameter A by its name, which is only checked with kind = \"postgresql\" yet"));
             assert_eq!(call_of("CALL P(?)", server).map(|c| c.escape()), Ok("{call P(?)}".to_string()));
+        }
+    }
+
+    /// "The whole call statement must be enclosed in braces" in dynamic SQL (CALL Statements, cdz1742952471651 of Visual COBOL
+    /// 12.0): what is between them, with blanks around it; a brace in a literal is of it. Another statement is no call, nor is a
+    /// CALL inside of one. Row ODY-041.
+    #[test]
+    fn calls_of_dynamic_sql_odbc_cdz1742952471651() {
+        for (text, inside) in [
+            ("{call P(?, ? out)}", "call P(?, ? out)"),
+            ("  { CALL P }  ", "CALL P"),
+            ("{?=call P(?)}", "?=call P(?)"),
+            ("{ ? = CALL P('}')}", "? = CALL P('}')"),
+        ] {
+            assert_eq!(dynamic_call(text), Some(DynamicCall::Enclosed(inside)), "{text}");
+        }
+        for text in ["CALL P(?)", "? = CALL P", "{CALL P()", "{CALL P()} X", "/* A */ {CALL P()}"] {
+            assert_eq!(dynamic_call(text), Some(DynamicCall::NotEnclosed), "{text}");
+        }
+        for text in ["", "{}", "SELECT '{call P()}'", "CREATE PROCEDURE Q() LANGUAGE SQL AS 'CALL P()'", "{EXECSP P}", "EXECSP P", "{? = P()}", "CALLS P"] {
+            assert_eq!(dynamic_call(text), None, "{text}");
+        }
+    }
+
+    /// Which markers of a call in dynamic SQL get a value back (CALL Statements, cdz1742952471651 of Visual COBOL 12.0). Row ODY-083.
+    #[test]
+    fn markers_which_give_back_cdz1742952471651() {
+        for (text, back) in [
+            ("{call P(?, ? in, ? out, ? inout, ? output)}", vec![false, false, true, true, true]),
+            ("{? = call P(?)}", vec![true, false]),
+            ("? = CALL P(A = ?)", vec![true, false]),
+            ("{call P('? out', ?)}", vec![false]),
+            ("{call P()}", vec![]),
+        ] {
+            assert_eq!(gives_back(text), back, "{text}");
         }
     }
 
@@ -2005,6 +2085,7 @@ mod tests {
             is_procedure,
             schema: "public".into(),
             is_void: false,
+            is_set: false,
             column: None,
             defaults,
             parameters: modes.chars().zip('a'..).map(|(mode, name)| Declared { mode, name: name.to_string(), ..Declared::default() }).collect(),
@@ -2090,6 +2171,7 @@ mod tests {
             is_procedure,
             schema: "public".into(),
             is_void: false,
+            is_set: false,
             column: None,
             defaults: 0,
             parameters: parameters.iter().copied().map(declared).collect(),

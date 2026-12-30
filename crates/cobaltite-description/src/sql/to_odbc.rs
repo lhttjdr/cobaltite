@@ -3,7 +3,7 @@
 //! through ODBC"). The statements which are done so far: the forms of CONNECT, DISCONNECT, COMMIT and
 //! ROLLBACK, SET CONNECTION, SELECT INTO, INSERT, UPDATE, DELETE and the definitions, and the
 //! cursors of a query, with FETCH NEXT, PRIOR, FIRST and LAST of those which scroll; of dynamic SQL
-//! PREPARE, EXECUTE with host variables, EXECUTE IMMEDIATE and the cursors of prepared queries; CALL and
+//! PREPARE, EXECUTE with host variables, EXECUTE IMMEDIATE and the cursors of prepared queries, also of calls; CALL and
 //! EXECSP of stored procedures, the cursors of their result sets, GET NEXT RESULT SET and DESCRIBE CURSOR; and SET OPTION,
 //! SET :h = CURRENT CONNECTION and CURRENT DATABASE, SET TRACELEVEL and GET DIAGNOSTICS. The others are refused.
 
@@ -214,6 +214,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         if tables_not_done {
             return refuse("host tables other than those of INSERT, a searched UPDATE or DELETE, SELECT INTO, FETCH NEXT, EXECUTE and CALL");
         }
+        // What the last OPEN of the cursor kept for its CLOSE is not of this one.
+        if matches!(s.action, SqlAction::Open { .. }) {
+            let k = self.cursor_key();
+            self.session.called_cursors.remove(&k);
+        }
         // The parameters, one for each host variable, in the order of the text. `element`: of host
         // tables of `n` elements each, all of them tables, the element `k` (from 0), whose values
         // are the `k`-th of the `n` of each host variable; the values have one of each host variable
@@ -223,6 +228,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         // or DELETE (`runs_at`), and only where a value needs them ([`Self::param`]).
         let types: Types = Types::new();
         let runs_at: std::cell::OnceCell<String> = std::cell::OnceCell::new();
+        let results = if matches!(s.action, SqlAction::Call) { s.into.len() } else { 0 };
         let params = |text: &str, element: Option<(u64, u64)>| -> Done<(String, Vec<Param>)> {
             let (t, names) = bound(text).or_else(wrong)?;
             let t = odbc::with_markers(&t);
@@ -237,10 +243,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
             };
             let mut params = Vec::new();
+            let places = places_of(&names, &hosts, results);
             for (marker, n) in names.iter().enumerate() {
                 // The host variables of a statement, and of the query of a cursor, are those which
                 // the lowering found in its text, so each name has one: an internal error.
-                let Some(i) = hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(n)) else {
+                let Some(i) = places[marker] else {
                     return wrong(format!("the host variable {n} of the text is not one of those of the statement, which is a defect of Cobaltite: {text}"));
                 };
                 let (one, at) = match element {
@@ -386,8 +393,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if dynamic.trim().is_empty() {
                     return self.own_code(s, -19957, "Statement text not found or empty");
                 }
-                self.dynamic_allowed(s, dynamic, "PREPARE")?;
+                let is_call = self.dynamic_allowed(s, dynamic, "PREPARE")?;
                 let key = format!("{} {name}", self.program.source);
+                if is_call {
+                    if s.describes.is_some() {
+                        return wrong(self.call_not_described("PREPARE INTO", &text));
+                    }
+                    let kept = self.odbc().prepare_call(&key).map(|()| Called::default());
+                    return self.called(s, kept, None);
+                }
                 let db = self.session.odbc.as_mut().expect("it is opened");
                 let prepared = db.prepare(&key, dynamic).map(|(c, _)| c);
                 // PREPARE INTO is PREPARE and DESCRIBE (HRDBRHESQL0C, BKDBDBDATAS022).
@@ -408,6 +422,9 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let key = format!("{} {name}", self.program.source);
                 if self.session.odbc.as_deref().and_then(|db| db.prepared(&key)).is_none() {
                     return wrong(format!("the statement {name} is prepared, but not at the database through ODBC, which is a defect of Cobaltite: {text}"));
+                }
+                if other.is_some_and(|t| odbc::dynamic_call(t).is_some()) {
+                    return wrong(self.call_not_described("DESCRIBE", &text));
                 }
                 let columns = self.sqlda_columns(s, &key, *bind)?;
                 let mut answer = Answer::of_database(None, Vec::new(), Ending::default());
@@ -444,7 +461,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 if dynamic.trim().is_empty() {
                     return self.own_code(s, -19957, "Statement text not found or empty");
                 }
-                self.dynamic_allowed(s, dynamic, "EXECUTE IMMEDIATE")?;
+                if self.dynamic_allowed(s, dynamic, "EXECUTE IMMEDIATE")? {
+                    let (inside, _) = self.prepared_call(dynamic, &text)?.expect("it is a call");
+                    return self.called_procedure(s, &[], Vec::new(), &[(inside, Vec::new())], false);
+                }
                 self.commit_allowed(s, &words(dynamic))?;
                 // Prepared first, so that whether it returns a result set is known before the
                 // driver executes it (`rows_allowed`); then executed without parameters, as
@@ -474,6 +494,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     return wrong(format!("the statement {name} is prepared, but not at the database through ODBC, which is a defect of Cobaltite: {text}"));
                 };
                 self.prepared_here(s, name, &at)?;
+                // A call of a stored procedure, as the static one, with the host variables of USING for its parameter markers in
+                // their order (CALL Statements, cdz1742952471651 of Visual COBOL 12.0), and for each row of tables.
+                if let Some((inside, call)) = self.prepared_call(dynamic, &text)? {
+                    self.call_markers_match(s, &call, "EXECUTE")?;
+                    let types = Types::new();
+                    let ask = || self.session.odbc.as_deref().expect("it is opened").described_params_of_call(&call);
+                    let params = |element| Ok((inside.clone(), self.using_params(s, &ask, &types, values, binding, element)?));
+                    let sets = match tables {
+                        true => {
+                            let n = self.row_count(s, None)?;
+                            (0..n).map(|k| params(Some((n, k)))).collect::<Done<Vec<_>>>()?
+                        }
+                        false => vec![params(None)?],
+                    };
+                    let hosts: Vec<&Host<M::Place>> = using(s).iter().collect();
+                    return self.called_procedure(s, &hosts, (0..hosts.len()).collect(), &sets, tables);
+                }
                 self.markers_match(s, dynamic, "EXECUTE", "xhp1742952515067 of Visual COBOL 12.0, HRDBRHESQL0G of 11.0")?;
                 // With host tables in USING it is executed once for each set of their elements: FOR
                 // :host_integer of EXECUTE is "the maximum number of host array elements processed"
@@ -486,6 +523,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let w = words(dynamic);
                     if columns > 0 || !["INSERT", "UPDATE", "DELETE"].contains(&w.first().map_or("", String::as_str)) {
                         return refuse("host tables in USING of EXECUTE of a prepared statement other than INSERT, UPDATE or DELETE without a result set");
+                    }
+                    // "You cannot use host arrays with positioned update" and "delete" (bmh1742952517431, fut1742952514698 of Visual
+                    // COBOL 12.0).
+                    if cursor_after_current_of(dynamic).is_some() {
+                        return wrong(format!(
+                            "not supported: EXECUTE with host tables of a prepared {} WHERE CURRENT OF, as \"you cannot use host arrays with positioned update\" or delete (bmh1742952517431, fut1742952514698 of Visual COBOL 12.0): {text}",
+                            w[0]
+                        ));
                     }
                     let n = self.row_count(s, None)?;
                     let types = Types::new();
@@ -539,9 +584,38 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     let call = odbc::call_of(&t, server.unwrap_or(crate::Server::PostgreSql)).or_else(|why| refuse_call(&why, &text))?;
                     // CLOSE gives what comes back ([`Self::closed_call`]).
                     let (_, names) = bound(&query).or_else(wrong)?;
-                    let (_, receiving) = self.receiving(&call, &names, &hosts, &text)?;
+                    let receiving = self.receiving(&call, &found(places_of(&names, &hosts, 0)), &hosts, &text)?;
                     let cursor = cursor.expect("it is a cursor");
                     let called = self.odbc().open_call(&cursor, &call, &p, &receiving);
+                    return self.called(s, called, Some(Vec::new()));
+                }
+                // That of a prepared call, "forward only read only" too: the example of dynamic SQL with a stored procedure
+                // declares it SCROLL and FOR READ ONLY (esh1742952471732 of Visual COBOL 12.0).
+                let k = key.clone().expect("it is a cursor");
+                if let Some((_, call)) = prepared.as_ref().map(|_| self.prepared_call(&query, &text)).transpose()?.flatten() {
+                    let c = self.cursor();
+                    let is_read_only = c.updates == Some(false) || c.concurrency.as_deref() == Some("READONLY");
+                    let scrolls = match c.scroll_option.as_deref() {
+                        None | Some("FORWARD") => false,
+                        Some("SCROLL") => !is_read_only,
+                        Some(_) => true,
+                    };
+                    if scrolls || c.updates == Some(true) || c.concurrency.as_deref().is_some_and(|o| !matches!(o, "READONLY" | "FASTFORWARD")) || c.sensitive.is_some() {
+                        return refuse("a cursor of a prepared call of a stored procedure which is declared FOR UPDATE, with a scroll option other than FORWARD or SCROLL ... FOR READ ONLY, with a concurrency or with a sensitivity, as it returns \"forward only read only result sets\" (yiw1742952217328 of Visual COBOL 12.0)");
+                    }
+                    self.call_markers_match(s, &call, "OPEN")?;
+                    let ask = || self.session.odbc.as_deref().expect("it is opened").described_params_of_call(&call);
+                    let p = self.using_params(s, &ask, &Types::new(), values, binding, None)?;
+                    let hosts: Vec<&Host<M::Place>> = using(s).iter().collect();
+                    let of: Vec<usize> = (0..hosts.len()).collect();
+                    let receiving = self.receiving(&call, &of, &hosts, &text)?;
+                    // The addresses which the driver gets at OPEN, for CLOSE.
+                    let uses = hosts.iter().map(|h| self.lasting_host(h)).collect::<Done<Vec<_>>>()?;
+                    let back = receiving.iter().map(Option::is_some).collect();
+                    let called = self.odbc().open_call(&cursor.expect("it is a cursor"), &call, &p, &receiving);
+                    if called.is_ok() {
+                        self.session.called_cursors.insert(k, CalledCursor { uses, back });
+                    }
                     return self.called(s, called, Some(Vec::new()));
                 }
                 // How the driver is asked to open it ([`Self::opening`]).
@@ -570,6 +644,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 if self.session.open.get(&k).is_none_or(|o| o.ended_by.is_some()) {
                     return wrong(format!("not supported: FETCH of the cursor {}, which is not open, as the pages of OpenESQL give its SQLSTATE only with ANSI92ENTRY: {text}", k.1));
+                }
+                // Also of one declared SCROLL (esh1742952471732 of Visual COBOL 12.0).
+                if self.session.called_cursors.contains_key(&k) && !matches!(from, FetchFrom::Next) {
+                    return wrong(format!("not supported: FETCH other than FETCH NEXT of the cursor {} of a stored procedure, which returns \"forward only read only result sets\" (yiw1742952217328 of Visual COBOL 12.0): {text}", k.1));
                 }
                 let orientation = self.cursor().scrolls.then_some(match from {
                     FetchFrom::Prior => Orientation::Prior,
@@ -616,9 +694,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 let cursor = cursor.expect("it is a cursor");
                 if let Query::Text { text: query, uses, .. } = &self.cursor().query {
                     if is_open_esql_call(query) {
-                        let (query, uses) = (query.clone(), uses.clone());
-                        return self.closed_call(s, &cursor, &query, &uses);
+                        let (_, names) = bound(query).or_else(wrong)?;
+                        let uses = uses.clone();
+                        let of = found(places_of(&names, &uses.iter().collect::<Vec<_>>(), 0));
+                        return self.closed_call(s, &cursor, &uses, &of);
                     }
+                }
+                self.call_storage(&k, &s.text)?;
+                if let Some(c) = self.session.called_cursors.get(&k) {
+                    let uses = c.uses.clone();
+                    return self.closed_call(s, &cursor, &uses, &(0..uses.len()).collect::<Vec<_>>());
                 }
                 let db = self.session.odbc.as_mut().expect("it is opened");
                 db.close(&cursor);
@@ -636,7 +721,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     false => vec![params(body, None)?],
                 };
                 let (_, names) = bound(body).or_else(wrong)?;
-                self.called_procedure(s, &hosts, &names, &sets, tables)
+                self.called_procedure(s, &hosts, found(places_of(&names, &hosts, results)), &sets, tables)
             }
             // GET NEXT RESULT SET (qez1742952484255 of Visual COBOL 12.0): "If additional result sets are not available,
             // GET NEXT RESULT SET returns an SQLCODE of 100 and sets SQLSTATE to 02000". The next one is that of a stored
@@ -658,22 +743,23 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
 
     /// CALL and EXECSP of a stored procedure (CALL, iaq1742951816041 of Visual COBOL 12.0; EXECSP, gmc1742952483983), with the
     /// parameters `sets`, one for the whole or one for each row of the host tables (`tables`). `hosts`: those of the
-    /// statement, with the one of the result last; `names`: that of each parameter. What a parameter with OUT, OUTPUT or
+    /// statement, with the one of the result last; `of`: the place there of each parameter. What a parameter with OUT, OUTPUT or
     /// INOUT and the result give goes into its host variable as a column of a row does ([`Self::cells`]), a NULL by the
     /// indicator.
     ///
     /// The point USQ112: a stored procedure which gives a result set to a CALL without a cursor, as "you must first declare
     /// it using the DECLARE CURSOR statement" (yiw1742952217328), and no page says what one without it gets. With PostgreSQL
     /// a CALL with OUT or INOUT parameters gives their values as a row itself (CALL, PostgreSQL documentation).
-    fn called_procedure(&mut self, s: &Sql<M::Place>, hosts: &[&Host<M::Place>], names: &[String], sets: &[(String, Vec<Param>)], tables: bool) -> Done<Answer> {
+    fn called_procedure(&mut self, s: &Sql<M::Place>, hosts: &[&Host<M::Place>], of: Vec<usize>, sets: &[(String, Vec<Param>)], tables: bool) -> Done<Answer> {
         let text = short(&s.text);
         let server = self.description.database.as_ref().map_or(crate::Server::PostgreSql, |d| d.server);
         let call = odbc::call_of(&sets[0].0, server).or_else(|why| refuse_call(&why, &text))?;
-        let (of, receiving) = self.receiving(&call, names, hosts, &text)?;
+        let receiving = self.receiving(&call, &of, hosts, &text)?;
         let mut gave = Vec::new();
         let commits = self.session.odbc.as_deref().is_some_and(|o| o.current().is_some_and(|c| o.autocommits(&c)));
         let mut answer = match tables {
-            false => match self.odbc().call(&call, &sets[0].1, &receiving) {
+            // EXECUTE IMMEDIATE has no host variable for what comes back: that is discarded.
+            false => match if matches!(s.action, SqlAction::ExecuteImmediate { .. }) { self.odbc().call_discarding(&call) } else { self.odbc().call(&call, &sets[0].1, &receiving) } {
                 Ok(g) => {
                     self.procedure_ran = Some(commits);
                     let answer = self.called(s, Ok(g.called.clone()), None)?;
@@ -704,7 +790,17 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
         // More than one row is a result set, of a function which returns a set also with the host variable of its result.
         let has_own_row = server == crate::Server::PostgreSql && receiving.iter().any(Option::is_some);
-        if gave.iter().any(|g| !g.result_sets.is_empty() && !(has_own_row && g.is_one_row())) {
+        let mut result_sets = gave.iter().filter(|g| !g.result_sets.is_empty() && !(has_own_row && g.is_one_row())).peekable();
+        if result_sets.peek().is_some() {
+            // "Any results returned from this statement are discarded ... If any rows are returned, SQLCODE is set to +1" (EXECUTE
+            // IMMEDIATE, ezh1742952515167 of Visual COBOL 12.0).
+            if matches!(s.action, SqlAction::ExecuteImmediate { .. }) {
+                if result_sets.any(|g| g.result_sets.iter().any(|n| *n > 0)) {
+                    self.rows_allowed(s, 1)?;
+                    answer.ending.code = 1;
+                }
+                return Ok(answer);
+            }
             let place = format!(
                 "not supported: a stored procedure which gives a result set to a CALL without a cursor, as \"you must first declare it using the DECLARE CURSOR statement\" (yiw1742952217328 of Visual COBOL 12.0), and no page says what a program gets without one: {text}"
             );
@@ -730,11 +826,10 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         }
     }
 
-    /// The host variable of each parameter of a call, by its place in `hosts`, and what gets its value where it comes back,
-    /// with whether it is sent too ([`odbc::Odbc::call`]).
+    /// What gets the value of each parameter of a call where it comes back, with whether it is sent too ([`odbc::Odbc::call`]);
+    /// `of`: the place of its host variable in `hosts`.
     #[allow(clippy::type_complexity)]
-    fn receiving(&self, call: &odbc::CallText, names: &[String], hosts: &[&Host<M::Place>], text: &str) -> Done<(Vec<usize>, Vec<Option<(Receiving, bool)>>)> {
-        let of: Vec<usize> = names.iter().filter_map(|n| hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(n))).collect();
+    fn receiving(&self, call: &odbc::CallText, of: &[usize], hosts: &[&Host<M::Place>], text: &str) -> Done<Vec<Option<(Receiving, bool)>>> {
         if call.ways.len() != of.len() {
             return wrong(format!("the parameters of a call are not those of its text, which is a defect of Cobaltite: {text}"));
         }
@@ -745,7 +840,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
         let is_postgresql = self.description.database.as_ref().is_some_and(|d| d.server == crate::Server::PostgreSql);
         let types = Types::new();
         let ask = || self.session.odbc.as_deref().expect("it is opened").described_params_of_call(call);
-        for (marker, (way, &i)) in call.ways.iter().zip(&of).enumerate() {
+        for (marker, (way, &i)) in call.ways.iter().zip(of).enumerate() {
             let what = match way {
                 Way::In => None,
                 way => Some((self.receiving_of(hosts[i])?, *way == Way::InOut)),
@@ -765,17 +860,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 what => what,
             });
         }
-        Ok((of, receiving))
+        Ok(receiving)
     }
 
-    /// CLOSE of the cursor of the stored procedure `query`, with the host variables `uses`: it gives the parameters which come
+    /// CLOSE of the cursor of a stored procedure, with the host variables `uses`, of which `of` has the place of that of each parameter: it gives the parameters which come
     /// back and the result, as the restriction on the page of OPEN (HRDBRHESQL0L of Visual COBOL 11.0; BKDBDBESQLS017) tells
     /// that the output host variables are updated "when the cursor of a call of a stored procedure is closed", where the
     /// procedure "is called with OPEN", "returns a return value, output parameters or both" and "returns a result set".
-    fn closed_call(&mut self, s: &Sql<M::Place>, cursor: &str, query: &str, uses: &[Host<M::Place>]) -> Done<Answer> {
-        let (_, names) = bound(query).or_else(wrong)?;
+    fn closed_call(&mut self, s: &Sql<M::Place>, cursor: &str, uses: &[Host<M::Place>], of: &[usize]) -> Done<Answer> {
         let hosts: Vec<&Host<M::Place>> = uses.iter().collect();
-        let of: Vec<usize> = names.iter().filter_map(|n| hosts.iter().position(|h| h.name.trim_start_matches(':').eq_ignore_ascii_case(n))).collect();
         let commits = self.session.odbc.as_deref().is_some_and(|o| o.cursor_of(cursor).is_some_and(|(c, _)| o.autocommits(&c)));
         let gave = match self.odbc().close_call(cursor) {
             Ok(gave) => gave,
@@ -792,15 +885,15 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             return wrong(refused_at(self.decide("USQ114"), place));
         }
         let mut answer = self.called(s, Ok(Called { no_data: false, ..gave.called.clone() }), None)?;
-        // All of them are given by their names, the result among them.
+        // The result is among them.
         let of_call = Sql { uses: uses.to_vec(), ..s.clone() };
-        self.given_back(&of_call, &hosts, &of, vec![gave], false, &mut answer)?;
+        self.given_back(&of_call, &hosts, of, vec![gave], false, &mut answer)?;
         Ok(answer)
     }
 
-    /// Puts what the calls of a stored procedure gave back into `answer`: the parameters by the names of their host variables,
-    /// `NAME(k)` for those of the call `k` of host tables, and the result, whose host variable comes after those of
-    /// `s.uses`, as the only column of a row.
+    /// Puts what the calls of a stored procedure gave back into `answer`: the parameters by the places of their host variables in
+    /// `s.uses` ([`Answer::back`]), with the element of the call for those of host tables, and the result, whose host variable
+    /// comes after those of `s.uses`, as the only column of a row.
     fn given_back(&self, s: &Sql<M::Place>, hosts: &[&Host<M::Place>], of: &[usize], gave: Vec<odbc::Gave>, tables: bool, answer: &mut Answer) -> Done<()> {
         let text = short(&s.text);
         let mut cut = false;
@@ -808,7 +901,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             if let Some(why) = g.not_given {
                 return wrong(format!("not supported: {why}: {text}"));
             }
-            let (mut into, mut row, mut results) = (Vec::new(), Vec::new(), Vec::new());
+            let (mut into, mut row, mut places) = (Vec::new(), Vec::new(), Vec::new());
             for (value, &i) in g.values.into_iter().zip(of) {
                 // Those which only are sent have none.
                 let Some(value) = value else { continue };
@@ -818,14 +911,14 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                 }
                 into.push(if h.occurs.is_some() { h.occurrence(k as u64 + 1) } else { h.clone() });
                 row.push(value);
-                // The result is the one after the host variables of `uses`.
-                results.push(i >= s.uses.len());
+                places.push(i);
             }
             let gets = Sql { into, ..s.clone() };
             let (cells, was_cut) = self.cells(&gets, row)?;
             cut |= was_cut;
-            for ((h, cell), is_result) in gets.into.iter().zip(cells).zip(results) {
-                if is_result {
+            for ((h, cell), i) in gets.into.iter().zip(cells).zip(places) {
+                // The result is the one after the host variables of `uses`.
+                if i >= s.uses.len() {
                     answer.rows = Some(vec![vec![cell]].into());
                     continue;
                 }
@@ -836,7 +929,7 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
                     Cell::Datetime(d) => Some(Value::Text(self.datetime_for(s, h, &d)?)),
                     Cell::Boolean(_) => return wrong(format!("a parameter came back as a truth value, which is a defect of Cobaltite: {text}")),
                 };
-                answer.sets.push((item_name(h, tables.then_some(k as u64 + 1)), value));
+                answer.back.push((i, (tables && s.uses[i].occurs.is_some()).then_some(k as u64 + 1), value));
             }
         }
         if cut {
@@ -872,26 +965,115 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// The values of the host variables of CALL and EXECSP: NULL for one which only comes back (OUT and OUTPUT, and the
     /// result), whose value before the call is not sent, so that it is not read: it may hold anything.
     pub(super) fn call_values(&self, s: &Sql<M::Place>, rows: Option<u64>) -> Done<Values> {
-        self.call_values_of(super::to_database::without_for(&s.text), &s.uses, rows)
+        let hosts: Vec<&Host<M::Place>> = s.uses.iter().chain(&s.into).collect();
+        self.call_values_in(super::to_database::without_for(&s.text), &hosts, s.into.len(), rows)
     }
 
-    /// As [`Self::call_values`], of the call `text` with the host variables `uses`, also that of a cursor.
-    pub(super) fn call_values_of(&self, text: &str, uses: &[Host<M::Place>], rows: Option<u64>) -> Done<Values> {
+    /// As [`Self::call_values`], of the call `text` of a cursor with the host variables `uses`, that of the result among them.
+    pub(super) fn call_values_of(&self, text: &str, uses: &[Host<M::Place>]) -> Done<Values> {
+        self.call_values_in(text, &uses.iter().collect::<Vec<_>>(), 0, None)
+    }
+
+    /// The values of the host variables `hosts` of the call `text`, but of the last `results`, which only get its result.
+    fn call_values_in(&self, text: &str, hosts: &[&Host<M::Place>], results: usize, rows: Option<u64>) -> Done<Values> {
         let server = self.description.database.as_ref().map_or(crate::Server::PostgreSql, |d| d.server);
         let (names, ways) = bound(text)
             .and_then(|(t, names)| odbc::call_of(&odbc::with_markers(&t), server).map(|c| (names, c.ways)))
             // Refused where it is executed.
             .unwrap_or_default();
         let mut out = Vec::new();
-        for h in uses {
-            let mut own = names.iter().zip(&ways).filter(|(n, _)| n.eq_ignore_ascii_case(h.name.trim_start_matches(':'))).map(|(_, w)| *w).peekable();
-            let only_out = own.peek().is_some() && own.all(|w| w == Way::Out);
-            match only_out {
-                true => out.extend((0..rows.filter(|_| h.occurs.is_some()).unwrap_or(1)).map(|_| (h.name.clone(), None))),
-                false => out.extend(self.host_values(std::slice::from_ref(h), rows)?),
+        let places = places_of(&names, hosts, results);
+        for (i, &h) in hosts.iter().enumerate().take(hosts.len() - results) {
+            match places.iter().position(|p| *p == Some(i)).and_then(|marker| ways.get(marker)) {
+                Some(Way::Out) => out.extend((0..rows.filter(|_| h.occurs.is_some()).unwrap_or(1)).map(|_| (h.name.clone(), None))),
+                _ => out.extend(self.host_values(std::slice::from_ref(h), rows)?),
             }
         }
         Ok(out)
+    }
+
+    /// The text of the statement which EXECUTE, or OPEN of its cursor, takes, where it is a call of a stored procedure.
+    pub(super) fn dynamic_call_of(&self, s: &Sql<M::Place>) -> Option<String> {
+        let name = match &s.action {
+            SqlAction::ExecutePrepared { name } => name,
+            SqlAction::Open { .. } => match &self.cursor().query {
+                Query::Prepared(name) => name,
+                Query::Text { .. } => return None,
+            },
+            _ => return None,
+        };
+        let (text, ..) = self.session.prepared.get(&(self.program.source, name.clone()))?;
+        odbc::dynamic_call(text).map(|_| text.clone())
+    }
+
+    /// As [`Self::call_values`], of the call `text` of dynamic SQL, whose parameter markers the host variables `uses` stand for in
+    /// their order; that of FOR comes after them.
+    pub(super) fn dynamic_call_values(&self, text: &str, uses: &[Host<M::Place>], rows: Option<u64>) -> Done<Values> {
+        // One which cannot be made is refused where it is executed.
+        let ways = self.prepared_call(text, "").ok().flatten().map(|(_, call)| call.ways).unwrap_or_default();
+        let mut out = Vec::new();
+        for (i, h) in uses.iter().enumerate() {
+            match ways.get(i) {
+                Some(Way::Out) => out.extend((0..rows.filter(|_| h.occurs.is_some()).unwrap_or(1)).map(|_| (h.name.clone(), None))),
+                _ => out.extend(self.host_values(std::slice::from_ref(h), rows)?),
+            }
+        }
+        Ok(out)
+    }
+
+    /// The call of a stored procedure which the text `dynamic` of dynamic SQL is, without its braces ([`odbc::dynamic_call`]);
+    /// `None` for another statement.
+    fn prepared_call(&self, dynamic: &str, text: &str) -> Done<Option<(String, odbc::CallText)>> {
+        let Some(odbc::DynamicCall::Enclosed(inside)) = odbc::dynamic_call(dynamic) else { return Ok(None) };
+        let server = self.description.database.as_ref().map_or(crate::Server::PostgreSql, |d| d.server);
+        let call = odbc::call_of(inside, server).or_else(|why| refuse_call(&why, text))?;
+        Ok(Some((inside.to_string(), call)))
+    }
+
+    /// Whether the text of PREPARE or EXECUTE IMMEDIATE is a call of a stored procedure, which is done then; refused is what the pages
+    /// say its text cannot have. No level of USQ064 accepts that, as the text does not go to the driver as it is: it is made of the
+    /// parameters.
+    fn dynamic_call_allowed(&self, s: &Sql<M::Place>, dynamic: &str, verb: &str) -> Done<bool> {
+        let text = short(&s.text);
+        let Some(call) = odbc::dynamic_call(dynamic) else { return Ok(false) };
+        if odbc::has_comment(dynamic) {
+            return wrong(format!("not supported with a database through ODBC yet: {verb} of a call of a stored procedure with a comment in its text; leave the comment out: {text}"));
+        }
+        if call == odbc::DynamicCall::NotEnclosed {
+            return wrong(format!(
+                "not supported: {verb} of a CALL which is not in braces, as in dynamic SQL \"the whole call statement must be enclosed in braces\" (cdz1742952471651 of Visual COBOL 12.0); write {{CALL ...}}: {text}"
+            ));
+        }
+        let immediate = verb == "EXECUTE IMMEDIATE";
+        let found = odbc::not_allowed(dynamic, false, immediate);
+        if !found.is_empty() {
+            let (page, instead) = match immediate {
+                true => ("as EXECUTE IMMEDIATE \"cannot contain input parameter markers or host variables\" (ezh1742952515167 of Visual COBOL 12.0)", "use PREPARE, and EXECUTE with the host variables in USING"),
+                false => ("as the text of PREPARE \"cannot contain host variables\" (jmt1742952515913 of Visual COBOL 12.0)", "write ? for it, and name the host variable in USING"),
+            };
+            return wrong(format!("not supported: {verb} of a call of a stored procedure with {}, {page}; {instead}: {text}", found.join(" and ")));
+        }
+        self.prepared_call(dynamic, &text)?;
+        Ok(true)
+    }
+
+    /// EXECUTE of a prepared call of a stored procedure, and OPEN of its cursor, need one host variable for each parameter marker
+    /// (xhp1742952515067 of Visual COBOL 12.0). No level of USQ064 accepts another number, as which host variable a value comes
+    /// back to is then not known.
+    fn call_markers_match(&self, s: &Sql<M::Place>, call: &odbc::CallText, verb: &str) -> Done<()> {
+        let (markers, hosts) = (call.ways.len(), using(s).len());
+        if markers == hosts {
+            return Ok(());
+        }
+        wrong(format!(
+            "not supported: {verb} with {hosts} host variables in USING for a call of a stored procedure with {markers} parameter markers, as their numbers must match (xhp1742952515067 of Visual COBOL 12.0): {}",
+            short(&s.text)
+        ))
+    }
+
+    /// Why the result set or the parameters of a prepared call are not described.
+    fn call_not_described(&self, verb: &str, text: &str) -> String {
+        format!("not supported with a database through ODBC yet: {verb} of a call of a stored procedure, as what it gives is only known when it runs; DESCRIBE CURSOR describes its result set after OPEN: {text}")
     }
 
     /// "OpenESQL doesn't support using unsigned packed decimal host variables" (SQL Data Types, uie1742952528511 of
@@ -1939,19 +2121,22 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// Whether the text of dynamic SQL of PREPARE or EXECUTE IMMEDIATE goes to the driver: as the
     /// static statements, only queries and those which go as they are written are done through
     /// ODBC yet; and the point USQ064 for what the pages say the text cannot have
-    /// ([`odbc::not_allowed`]).
-    fn dynamic_allowed(&self, s: &Sql<M::Place>, dynamic: &str, verb: &str) -> Done<()> {
+    /// ([`odbc::not_allowed`]). One with `WHERE CURRENT OF` goes to the current connection as it is written, and the driver tells
+    /// whether there is such a cursor: that the connection switches to that of the cursor is said of the statement written in
+    /// the program (bmh1742952517431, fut1742952514698 of Visual COBOL 12.0). Gives whether it is a call of a stored procedure, which has a way of its own.
+    fn dynamic_allowed(&self, s: &Sql<M::Place>, dynamic: &str, verb: &str) -> Done<bool> {
+        if self.dynamic_call_allowed(s, dynamic, verb)? {
+            return Ok(true);
+        }
         let text = short(&s.text);
         let yet = "not supported with a database through ODBC yet";
         let w = words(dynamic);
         let Some(first) = w.first() else { return wrong(format!("{yet}: {verb} of a text without a statement: {text}")) };
         if !AS_WRITTEN.contains(&first.as_str()) && first != "SELECT" && first != "WITH" {
-            return wrong(format!("{yet}: {verb} of a statement which begins with {first}, as only queries and {} go to the driver yet: {text}", AS_WRITTEN.join(", ")));
+            return wrong(format!("{yet}: {verb} of a statement which begins with {first}, as only queries, {} and calls in braces go to the driver yet: {text}", AS_WRITTEN.join(", ")));
         }
-        if w.windows(2).any(|x| x[0] == "CURRENT" && x[1] == "OF") {
-            return wrong(format!("{yet}: WHERE CURRENT OF: {text}"));
-        }
-        self.text_allowed(s, dynamic, verb)
+        self.text_allowed(s, dynamic, verb)?;
+        Ok(false)
     }
 
     /// The point USQ064 for a text of PREPARE or EXECUTE IMMEDIATE ([`odbc::not_allowed`]), through ODBC and where the answer is
@@ -2039,11 +2224,16 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
     /// tables, the element `k` (from 0), whose values are the `k`-th of the `n` of each of them in
     /// `values` (`host_values`).
     fn dynamic_params_of(&self, s: &Sql<M::Place>, key: &str, types: &Types, values: &[(String, Option<String>)], binding: PicxBinding, element: Option<(u64, u64)>) -> Done<Vec<Param>> {
+        self.using_params(s, &|| self.session.odbc.as_deref().expect("it is opened").described_params(key), types, values, binding, element)
+    }
+
+    /// As [`Self::dynamic_params_of`], with the question for the types of the parameters.
+    #[allow(clippy::too_many_arguments)]
+    fn using_params(&self, s: &Sql<M::Place>, ask: &dyn Fn() -> odbc::Odbced<Vec<odbc::Described>>, types: &Types, values: &[(String, Option<String>)], binding: PicxBinding, element: Option<(u64, u64)>) -> Done<Vec<Param>> {
         let value = |at: usize| values.get(at).and_then(|(_, v)| v.clone());
-        let ask = || self.session.odbc.as_deref().expect("it is opened").described_params(key);
         let mut params = Vec::new();
         for (i, h) in using(s).iter().enumerate() {
-            let type_of = || self.type_of_param(types, &ask, i);
+            let type_of = || self.type_of_param(types, ask, i);
             params.push(match element {
                 None => self.param(h, value(i), binding, true, &type_of),
                 Some((n, k)) => self.param(&h.occurrence(k + 1), value(i * n as usize + k as usize), binding, true, &type_of),
@@ -2567,19 +2757,24 @@ fn whole_of(n: &Number, size: usize) -> odbc::Whole {
     }
 }
 
+/// The place in `hosts` of the host variable of each marker of a static statement, whose text has the host variables `names`: of a
+/// name which it has more than once, each appearance is one of `hosts`, in the order of the text, with an indicator of its own
+/// (`:N:IA, :N:IB`). The last `results` of `hosts`, which get the result of a call, come first in the text.
+fn places_of<P>(names: &[String], hosts: &[&Host<P>], results: usize) -> Vec<Option<usize>> {
+    let of_uses = hosts.len() - results;
+    let mut left: Vec<usize> = (of_uses..hosts.len()).chain(0..of_uses).collect();
+    let is = |i: usize, n: &str| hosts[i].name.trim_start_matches(':').eq_ignore_ascii_case(n);
+    names.iter().map(|n| left.iter().position(|&i| is(i, n)).map(|at| left.remove(at))).collect()
+}
+
+/// Those of [`places_of`] which are there; the caller compares their number.
+fn found(places: Vec<Option<usize>>) -> Vec<usize> {
+    places.into_iter().flatten().collect()
+}
+
 /// Refuses a call which [`odbc::call_of`] does not make.
 fn refuse_call<T>(why: &str, text: &str) -> Done<T> {
     wrong(format!("not supported with a database through ODBC yet: {why}: {text}"))
-}
-
-/// The name of a host variable as an answer sets it, that of the element `k` for one of a host table.
-fn item_name<P>(h: &Host<P>, k: Option<u64>) -> crate::ItemName {
-    let text = h.name.trim_start_matches(':');
-    match k {
-        // `Host::occurrence` puts the number after the name.
-        Some(k) => crate::ItemName { text: text.to_string(), name: text.strip_suffix(&format!("({k})")).unwrap_or(text).to_uppercase(), groups: Vec::new(), subscripts: vec![k] },
-        None => crate::ItemName { text: text.to_string(), name: text.to_uppercase(), groups: Vec::new(), subscripts: Vec::new() },
-    }
 }
 
 /// The host variables of USING of a statement, without that of FOR, which the lowering puts last

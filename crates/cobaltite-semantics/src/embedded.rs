@@ -277,11 +277,21 @@ pub(crate) fn executed_statement(exec: &Rc<Tree>) -> Option<String> {
 }
 
 /// The name of a statement which is prepared, and whether its text may give a host variable of USING a value: a block of PL/SQL
-/// (Pro*COBOL Programmer's Guide 10.2, 9-22), a CALL, or RETURNING. One which is not a literal may be any of these.
-pub(crate) fn prepared_statement(exec: &Rc<Tree>) -> Option<(String, bool)> {
+/// (Pro*COBOL Programmer's Guide 10.2, 9-22), a CALL, or RETURNING; without Pro*COBOL a call which tells it ([`gives_back`]). One which
+/// is not a literal may be any of these.
+pub(crate) fn prepared_statement(exec: &Rc<Tree>, pro_cobol: bool) -> Option<(String, bool)> {
     let s = first_below(exec, "prepareStatement")?;
     let name = s.child_named("identifier").map(|n| name_of(&n))?;
-    Some((name, crate::dataflow::literal_text(&s).is_none_or(|text| gives_values(&text))))
+    Some((name, crate::dataflow::literal_text(&s).is_none_or(|text| if pro_cobol { gives_values(&text) } else { gives_back(&text) })))
+}
+
+/// Of OpenESQL: a call with OUT, OUTPUT or INOUT behind a marker, or with `? =` before it (CALL Statements, cdz1742952471651 of Visual
+/// COBOL 12.0). Another statement gives USING nothing: what RETURNING gives is a result set.
+fn gives_back(text: &str) -> bool {
+    let text = text.to_uppercase();
+    let inside = text.trim_start().trim_start_matches('{').trim_start();
+    let mut words = inside.split(|c: char| !c.is_alphanumeric() && !"_$#".contains(c)).filter(|w| !w.is_empty());
+    inside.starts_with('?') || words.next() == Some("CALL") && words.any(|w| matches!(w, "OUT" | "OUTPUT" | "INOUT"))
 }
 
 fn gives_values(text: &str) -> bool {

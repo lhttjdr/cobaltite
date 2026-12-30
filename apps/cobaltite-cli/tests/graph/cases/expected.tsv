@@ -2020,3 +2020,9 @@ ok	DFL955	reach 3:N<2
 ok	DFL956	uses 2=r:TE r:T1 r:IX iu:IX
 ok	DFL956	reach 4:IX<1,2
 ok	DFL988	reach M1.2:Z<M1.3
+ok	DFL968	uses 2=u:A u:B
+ok	DFL969	uses 3=r:A
+ok	DFL969	uses 4=r:B
+ok	DFL970	uses 2=u:N u:A
+ok	DFL971	uses 1=r:X
+ok	DFL971	uses 2=u:A

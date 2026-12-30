@@ -317,7 +317,7 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
     - INTO 和 `:=` 的目标、函数的结果、`OUT` 绑定是 `write`；USING 的绑定不写方向时是 `IN`，即 `read`；
     - 只由一个宿主变量构成的实参（连同指示变量）是 `update`，因为只有过程知道它的方向；`IN OUT` 绑定和游标变量也一样；
     - 是表达式的实参（如 `P(:A + 1)`）和宿主表的下标是 `read`；
-    - `EXECUTE ... USING` 的宿主变量，在预备的文本可能给它们赋值时是 `update`（Pro*COBOL Programmer's Guide 10.2，9-22）：PL/SQL 块、CALL、RETURNING，或文件中不是字面量的文本。否则是 `read`；Db2 和 OpenESQL 总是 `read`；
+    - `EXECUTE ... USING` 的宿主变量，在预备的文本可能给它们赋值时是 `update`（Pro*COBOL Programmer's Guide 10.2，9-22）：PL/SQL 块、CALL、RETURNING，或文件中不是字面量的文本。否则是 `read`；Db2 总是 `read`。对 OpenESQL，只有带 `OUT`、`OUTPUT`、`INOUT` 或 `? =` 的调用（Visual COBOL 12.0 的 cdz1742952471651），或文件中不是字面量的文本，才给出值。这种调用的游标的 `CLOSE` 给 `OPEN ... USING` 的宿主变量的值不显示；
     - 在 OpenESQL 中，CALL 的参数按所写的方向，不写时是输入；EXECSP 的参数只有写了 OUT 或 OUTPUT 才是输出（Visual COBOL 11.0，HRDBRHESQL04、HRDBRHESQL0F）；
     - 它们都不终止更早的写：语句可能失败，也可能执行不到赋值；
   - INDEXED BY 的索引名自成一个 `DataItem`，带 `usage: index-name` 和 `index_of`（其表的 ID），没有 `level`、`offset` 和 `length`，因为它不属于记录（HRLHLHPDF40F）。SET、PERFORM VARYING 和下标像使用数据项一样使用它。SEARCH 读写该表的索引，VARYING 写的是同一个表的索引时则读写那个索引，带 `implicit`；SEARCH ALL 不读之前的值（HRLHLHPDFC01）；
@@ -673,7 +673,7 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 
 | 源程序中 | 格式 22 的图 | 格式 23 的图 |
 | --- | --- | --- |
-| Pro*COBOL 的 `EXECUTE ... USING :A` | `read` | `update`，除非预备的文本只读它 |
+| Pro*COBOL 和 OpenESQL 的 `EXECUTE ... USING :A` | `read` | `update`，除非预备的文本只读它 |
 | 类或对象的数据 | 方法之间没有 `REACHES` | 有 `REACHES`；其他类可以使用的数据，`unknown` 中有 `external` |
 | WITH DATA，且类名中有数字 | 缺少继承的数据，或是另一个类的数据 | 所写名字的类的数据；得不到时 `unknown` 中有 `inherited-data` |
 | GETTER 或 SETTER 之后的语句 | 缺失 | 在图中，各有一个入口 |

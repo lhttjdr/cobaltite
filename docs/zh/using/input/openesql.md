@@ -66,6 +66,7 @@
 | `:R = CALL P(:A OUT)` 或 `EXECSP` 的游标的 `CLOSE` | `sets`，给出返回的参数和结果（`R`），它们由 `CLOSE` 给出（OPEN，HRDBRHESQL0L）；`OPEN` 不读取 `R` |
 | SQL 指令的 `INIT` | `CONNECT USING 'DSN=...;UID=...;PWD=...'` 的答案，由 `DB` 和 `PASS` 构成（ibk1742952485065） |
 | `GET NEXT RESULT SET FOR C` | 不需要：第一个之后的结果集写在 `OPEN` 的答案的 `result-sets` 中 |
+| 已准备的 `{call P(?, ? out)}` 的 `EXECUTE`，以及其游标的 `CLOSE` | `sqlcode` 和 `sets`，后者给出 `USING` 中得到值的宿主变量：带 `OUT`、`OUTPUT` 或 `INOUT` 的标记，以及 `{? = call F(?)}` 的结果（cdz1742952471651）。这时 `EXECUTE` 需要答案，因为 `other-sql` 不说明返回什么；只发送值的调用不需要 |
 | 带表的 `FOR :N CALL P(:A, :B)` | 一个答案，与带表的 `INSERT` 相同：`with` 给出元素（`"A(1)"`），`sets` 给出它所针对的行的元素 |
 
 ```toml
@@ -111,6 +112,23 @@ columns = [
 **受影响的程序**：含有 `DESCRIBE CURSOR` 的程序；没有这项支持时整个程序被拒绝。这些程序可以运行，并需要带 `columns` 的答案。
 
 测试：`describe_cursor_of_open_esql_elf1742952514882`、`answers_for_describe_cursor_elf1742952514882_qez1742952484255`、`describe_cursor_which_is_not_open_elf1742952514882_pih1742952490398_iij1742952484981`、`describe_cursor_example_of_the_guide_elf1742952514882`；编译：`sql-describe-cursor-mf.cbl`。经数据库的情况见[下文](#通过-odbc-连接数据库)。
+
+## 带下标的宿主变量
+
+带下标的或只是数据项一部分的宿主变量及其指示变量，如 `:QTY(2)`、`:QTY-ONE:QTY-IND(2)`、`:NAME(1:2)`，在程序运行之前被拒绝，解释执行、编译和 Java 都一样。"subscripting is not allowed in SQL statements"（Visual COBOL 12.0 的 iwu1742952492283），编译器对此有错误 COBES0124（10.0 的 njz1743377762425）。对 Db2 也是如此："Do not use ... reference modification, and subscripts within SQL statements"（Application Programming and SQL Guide 12，SC27-8845-02，p. 290）。NetCOBOL 也一样："A host variable cannot be reference modified or subscripted in an SQL statement"（V11.1 Language Reference，B1WD-3304-05ENZ0，8.3.5）。
+
+- 消息为 `not allowed: EXECUTE S1 USING :QTY(2), as the host variable :QTY(2) has a subscript or is a part of an item, and in OpenESQL "subscripting is not allowed in SQL statements" …; MOVE it to or from an item without OCCURS, and use that`。
+- 不带下标的表是它的全部元素，组可以有指示变量的表，如 `:G:QTY-IND`。`CALL :NAME (:N)` 没有下标。
+
+```cobol
+MOVE QTY(I) TO QTY-ONE.
+MOVE QTY-IND(I) TO IND-ONE.
+EXEC SQL EXECUTE S1 USING :QTY-ONE:IND-ONE END-EXEC.
+```
+
+**哪些程序受影响**：OpenESQL、Db2、HiRDB 和 NetCOBOL 中有这种宿主变量的程序。在 `VALUES`、`WHERE`、`SET`、`USING` 和 `CALL` 中，它们用整个表代替该元素，用第一个指示变量代替所写的那个。用描述的答案运行、而 `{call P(? out)}` 只有 `other-sql` 的程序在 `EXECUTE` 处停止，需要带 `sets` 的答案：宿主变量当时保留旧值。
+
+测试：`no_subscript_of_a_host_variable_iwu1742952492283_njz1743377762425`, `guide_of_an_element_of_a_table_in_open_esql_iwu1742952492283`, `a_subscript_in_sql_is_refused_iwu1742952492283`、`answers_for_calls_in_dynamic_sql_cdz1742952471651_hrdbrhesql0l`。
 
 ## 连接、游标和 other-sql
 
@@ -585,7 +603,8 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - 定位 `UPDATE` 或 `DELETE`（`WHERE CURRENT OF` 某游标）按原样交给驱动程序，仅在该语句期间在游标的连接上执行（Visual COBOL 12.0 的 UPDATE (Positioned) bmh1742952517431、DELETE (Positioned) fut1742952514698）。测试 `positioned_update_through_odbc_bmh1742952517431`。字面量中的 `CURRENT OF` 不会使语句成为定位语句。
     - OpenESQL "sets ODBC cursor names to be the same as COBOL cursor names to facilitate positioned update and delete"（同上页面）。`CURSORCASE` 时是书写的名称；默认的 `NOCURSORCASE` 时是以大写书写的名称。
     - 驱动程序是否接受是驱动程序的事（"Not all drivers provide support for positioned update"），其错误就是该语句的错误。psqlODBC 只在连接字符串有 `UseDeclareFetch` 时支持；此时 PostgreSQL 把不带引号的名称折成小写，所以 `WHERE CURRENT OF C1` 是 `34000`，而 `CURSORCASE` 下的 `c1` 可以执行。
-    - 在驱动程序执行之前拒绝：未打开的游标，因为页面没有给出其 SQLCODE；以及 `NOCURSORCASE` 下以小写书写的游标，因为没有页面说明其 ODBC 游标名是书写的名称还是大写。动态 SQL 中的定位语句仍被拒绝。
+    - 在驱动程序执行之前拒绝：未打开的游标，因为页面没有给出其 SQLCODE；以及 `NOCURSORCASE` 下以小写书写的游标，因为没有页面说明其 ODBC 游标名是书写的名称还是大写。
+    - 动态 SQL 中的定位语句在执行时按原样交给当前连接：`PREPARE` 可以在 `OPEN` 之前，每次 `FETCH` 之后的 `EXECUTE` 修改该行。驱动程序按名称查找游标。没有页面说动态 SQL 会切换到游标的连接，所以请先用 `SET CONNECTION` 设定。在该连接上没有打开的游标是驱动程序的错误，SQLCODE -10000，PostgreSQL 给出 `34000`，`COMMIT` 之后给出 `24000`；其他服务器的驱动程序在 `COMMIT` 之后可能仍接受该语句。与静态语句一样，psqlODBC 只有在连接字符串有 `UseDeclareFetch`、使用 `CURSORCASE` 且名称为小写时才能找到游标；缺少其中之一时也是 `34000`。`USING` 中的宿主表被拒绝："You cannot use host arrays with positioned update"。测试 `positioned_in_dynamic_sql_through_odbc_bmh1742952517431_fut1742952514698`。
 - SQLCODE 和 SQLSTATE 按上文来自驱动程序的诊断：`01` 是 1，其他类是 -10000，`IM` 被拒绝（测试 `sqlcode_of_sqlstate_fne1742952527671`）。消息进入 `SQLERRMC` 和 `MFSQLMESSAGETEXT`。
   - 错误是 -10000，带 "The first error message returned by the ODBC call SQLError"（hqm1742952528237）：第一个错误记录给出消息和 SQLSTATE，跳过它前面的警告。没有错误的记录被拒绝。测试 `first_error_message_of_sqlerror_hqm1742952528237`。
   - 没有诊断记录的错误是 -10000，"Unable to retrieve ODBC error"，没有 SQLSTATE。
@@ -629,13 +648,28 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - 给 `COMP-1` 或 `COMP-2` 宿主变量的浮点列以 `SQL_C_DOUBLE` 取得，原样放进去，`COMP-1` 取最接近的值。超过 `COMP-1` 最大值的是点 `USQ088`，在每个级别都被拒绝：宿主变量“必须与赋给它的值兼容”（HRDBRHESQL0T），而没有页面说明不兼容时怎样。
   - 放进其他宿主变量时，浮点列与其他数字一样以驱动程序的文本取得：`REAL` 0.1 放进 `PIC V9(9)` 是 .1。测试 `floating_point_through_odbc_uie1742952528511`。
 - 带宿主变量的动态 SQL：`PREPARE` 对文本调用 SQLPrepare，`EXECUTE` 用 `USING` 的宿主变量替换参数标记，`EXECUTE IMMEDIATE` 执行不带参数的文本，已准备查询的游标用 `USING` 的宿主变量打开（Visual COBOL 12.0 的 PREPARE jmt1742952515913、EXECUTE xhp1742952515067、EXECUTE IMMEDIATE ezh1742952515167、OPEN xth1742952515813）。测试 `dynamic_sql_through_odbc_jmt1742952515913`。
-  - 文本原样交给驱动，因此错误出现在 `PREPARE` 还是 `EXECUTE` 由驱动决定；`SQLERRD(3)` 和事务的结束与程序中直接写出的语句相同。与那里一样，只执行查询和原样发送的语句，其他语句在驱动之前被拒绝。
+  - 文本原样交给驱动，因此错误出现在 `PREPARE` 还是 `EXECUTE` 由驱动决定；`SQLERRD(3)` 和事务的结束与程序中直接写出的语句相同。与那里一样，只执行查询、原样发送的语句和存储过程的调用，其他语句在驱动之前被拒绝。
   - `EXECUTE IMMEDIATE` 的结果集被丢弃："If any rows are returned, SQLCODE is set to +1"（ezh1742952515167）。没有行的结果集没有返回行，因此为 0。页面没有给出 +1 时的 SQLSTATE，而是否有行只有在语句运行之后才知道，所以程序在 +1 之后查看 SQLSTATE 的地方结束。使用 `TESTSQLSTATE` 时语句本身要依据 SQLSTATE，因此在驱动执行返回结果集的语句之前就被拒绝（`EXECUTE IMMEDIATE` 为此先准备文本）。
   - 空文本为 -19957 "Statement text not found or empty"（hqm1742952528237）。
   - 所在连接被 `CONNECT RESET` 或 `DISCONNECT` 之后，对语句的 `EXECUTE` 是点 `USQ131`，始终拒绝：请重新准备。测试 `prepared_before_disconnect_through_odbc_usq131_iij1742952484981`。
   - 用 `EXECUTE` 执行返回结果集的语句是点 `USQ063`：页面只说不能这样做。默认在驱动执行之前拒绝；在 `unguaranteed` 下结果集像 `EXECUTE IMMEDIATE` 那样被丢弃。测试 `execute_of_a_query_through_odbc_usq063`。
   - 页面说动态语句不能含有的内容是点 `USQ064`：`PREPARE` 文本中的 `SELECT INTO`、宿主变量或注释，`EXECUTE IMMEDIATE` 文本中的 `SELECT INTO`、宿主变量或参数标记，以及宿主变量个数与参数标记个数不同的 `USING`。默认在询问驱动之前拒绝；在 `unguaranteed` 下原样交给驱动。测试 `dynamic_sql_through_odbc_usq064`。
   - 已准备语句属于 `PREPARE` 时的连接。当前连接是其他连接时执行 `EXECUTE` 或打开其游标是点 `USQ065`，由于没有页面说明它在哪个连接上运行，在所有级别都拒绝。测试 `prepared_at_another_connection_through_odbc_usq065`。
+  - 存储过程的调用写在花括号里："The whole call statement must be enclosed in braces"（CALL Statements，Visual COBOL 12.0 的 cdz1742952471651）。参数标记后的 `IN`、`INPUT`、`OUT`、`OUTPUT`、`INOUT` 与静态 `CALL` 的宿主变量后的相同。测试 `calls_in_dynamic_sql_through_odbc_cdz1742952471651`。
+
+      ```cobol
+      MOVE '{call GETPRICE(?, ? out)}' TO STMT.
+      EXEC SQL PREPARE S1 FROM :STMT END-EXEC.
+      EXEC SQL EXECUTE S1 USING :ITEM-NO, :PRICE-OF END-EXEC.
+      IF SQLCODE = 0 DISPLAY 'PRICE ' PRICE-OF.
+      ```
+
+    - `{? = call F(?)}` 的第一个标记得到函数的结果。只返回的参数不会被读取，NULL 需要指示变量。一个数据项可以用于两个标记，各有自己的指示变量，如 `USING :N:IA, :N:IB`；静态 `CALL` 也是如此。测试 `one_item_for_two_parameters_through_odbc_cdz1742952471651_iaq1742951816041`。
+    - 给服务器的文本由参数及其值组成，所以 `PREPARE` 什么也不发送：存储过程不存在或参数不同，是 `EXECUTE` 或 `OPEN` 的错误。请在那里检查 SQLCODE，不要只在 `PREPARE` 之后检查。
+    - `USING` 中有表时，对表的每一行各执行一次，或按 `FOR` 给出的次数执行。测试 `calls_in_dynamic_sql_with_tables_through_odbc_cdz1742952471651`。
+    - 已准备调用的游标可以像厂商的示例那样声明为 `SCROLL ... FOR READ ONLY`（esh1742952471732），但只能 `FETCH NEXT`，因为结果集是 "forward only read only"（yiw1742952217328）。`CLOSE` 把返回的值放进 `OPEN ... USING` 时的宿主变量。测试 `cursors_of_calls_in_dynamic_sql_through_odbc_esh1742952471732_hrdbrhesql0l`。
+    - `EXECUTE IMMEDIATE` 执行没有标记的调用，并如上丢弃其结果集。OUT 和 INOUT 参数以及函数的结果也被丢弃：PostgreSQL 以一行给出它们，但它们不是结果集，所以 SQLCODE 是 0 而不是 +1。有两个函数适合该调用而只有一个返回集合时被拒绝：请准备该调用并为它声明游标。测试 `execute_immediate_discards_parameters_through_odbc_ezh1742952515167`。给出结果集的调用的 `EXECUTE` 与静态 `CALL` 一样是点 `USQ112`：请为它声明游标。测试 `result_sets_of_calls_in_dynamic_sql_through_odbc_ezh1742952515167_usq112`。
+    - 在 `USQ064` 的任何级别都被拒绝：没有花括号的 `CALL`、文本中的宿主变量、`EXECUTE IMMEDIATE` 中的参数标记、宿主变量个数与标记个数不同。尚未实现：文本中的注释、调用的 `DESCRIBE` 和 `PREPARE INTO`。测试 `refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651`。
   - `DESCRIBE` 和 `PREPARE INTO` 把已准备语句的 SQLDescribeCol 结果写入 SQLDA：SQLD 为列数（不是查询的语句为 0），每列的 SQLTYPE、SQLLEN 和 SQLNAME，无名列取列号（DESCRIBE HRDBRHESQL0C、SQLDA HRDBRHESQL18、BKDBDBDATAS019、BKDBDBDATAS022，Visual COBOL 11.0）。测试 `describe_through_odbc_hrdbrhesql0c`、`sqlvars_of_odbc_types_hrdbrhesql18`。
     - `TINYINT`、`SMALLINT`、`INTEGER` 为 502、500、496，SQLLEN 为 1、2、4（COMP-5）；`NUMERIC` 和 `DECIMAL` 为 484，SQLLEN 第一个字节为精度、第二个字节为小数位（COMP-3）；`CHAR` 为 452，`VARCHAR` 为 452（`DESCRIBEVARCHARPICX`，默认）或 448（`DESCRIBEVARCHAR49`），SQLLEN 为列长。可为 NULL 的列取奇数 SQLTYPE。
     - 日期、时间、时间戳在 `DESCRIBEDTREC`（`BEHAVIOR=ANSI` 或 `UNOPTIMIZED` 也会设置）下为 386、390、394，在 `DESCRIBEDTCHAR`（`BEHAVIOR=OPTIMIZED` 或 `MAINFRAME` 也会设置）下为 384、388、392。都没有指定时各页面说法不一：点 `USQ075`，默认拒绝，`unguaranteed` 时取记录形式。明确指定的 `DESCRIBEDTCHAR` 或 `DESCRIBEDTREC` 不论在 `BEHAVIOR` 之前还是之后都优先：`DESCRIBEDTREC` 覆盖 `BEHAVIOR=OPTIMIZED`（GUID-D9FDAD96），而只有 `OPTIMIZED` 设置 `DESCRIBEDTCHAR`（GUID-158F8CE2）。
@@ -653,4 +687,4 @@ SQLCODE 和 SQLSTATE 来自驱动的诊断信息：
   - `FETCH`、`EXECUTE`、`OPEN` 的 `USING DESCRIPTOR`（以及 `FETCH INTO DESCRIPTOR`）按程序设置的 SQLTYPE 和 SQLLEN，使用 SQLDATA 处的宿主变量和 SQLIND 处的指示变量，与没有数据库时相同（BKDBDBDATAS020、BKDBDBDATAS021）。测试 `describe_through_odbc_hrdbrhesql0c`。
 - 在询问驱动程序之前被拒绝：无符号压缩十进制宿主变量（uie1742952528511）；`kind = "postgresql"` 时的 `ALLOWNULLCHAR`（HRDBRHSQLO04）；`AT`；需要 `kind = "oracle"` 的 Pro\*COBOL 语句，以及既非 OpenESQL 也非 Pro\*COBOL 的语句；`kind = "oracle"` 时的 OpenESQL。测试 `open_esql_through_odbc_without_a_driver_bcj1764777205979`。
 - `INIT=S` 和 `INIT=X` 在任何运行中都被拒绝（测试 `other_options_of_open_esql`）。
-- 尚未实现、因而被拒绝：动态 SQL 中的 `CALL`，`INSERT`、搜索式 `UPDATE` 或 `DELETE`、`SELECT INTO`、`FETCH NEXT`、`CALL` 以及已准备 `INSERT`、`UPDATE` 或 `DELETE` 的 `EXECUTE` 以外的语句的宿主表，`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外的 `FETCH`，动态 SQL 中的 `WHERE CURRENT OF`，`AT`，不是 SQL 的 OpenESQL 语句（如 `BEGIN TRAN`、`QUERY ODBC`），宿主变量表的其余部分，以及 Java 翻译：它把 `[database]` 的 ODBC kind 作为尚未实现拒绝（测试 `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` 之后的这些语句在驱动程序执行之前被拒绝（测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`）。
+- 尚未实现、因而被拒绝：`INSERT`、搜索式 `UPDATE` 或 `DELETE`、`SELECT INTO`、`FETCH NEXT`、`CALL` 以及已准备 `INSERT`、`UPDATE`、`DELETE` 或调用的 `EXECUTE` 以外的语句的宿主表，`NEXT`、`PRIOR`、`FIRST`、`LAST` 以外的 `FETCH`，`AT`，不是 SQL 的 OpenESQL 语句（如 `BEGIN TRAN`、`QUERY ODBC`），宿主变量表的其余部分，以及 Java 翻译：它把 `[database]` 的 ODBC kind 作为尚未实现拒绝（测试 `java_refuses_openesql_through_odbc_bcj1764777205979`）。`CONNECT` 之后的这些语句在驱动程序执行之前被拒绝（测试 `not_done_through_odbc_yet_hrdbrhsqlo0b`）。
