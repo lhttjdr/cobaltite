@@ -824,3 +824,4 @@ stale: check with `pgrep` before trusting them.
 - 2026-12-30 11:07 pm: batch 299 pushed (dabc8d493); day about 23 USD.
 - 2026-12-30 11:36 pm: 23.3 of 30 USD; after the full test of batch 300 one machine only, so that the day stays below the limit.
 - 2026-12-30 12:05 pm: batch 300 pushed (24f07a29e), day 24.4 USD, one machine left.
+- 2026-12-30 13:12 pm: second machine i-052f33a4405c40331 (load 53, six runs waiting; the first ends 13:54); 25.3 USD.

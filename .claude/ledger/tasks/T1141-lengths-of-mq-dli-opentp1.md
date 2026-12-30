@@ -1,11 +1,11 @@
 ---
 id: T1141
 title: MQI, DL/I and OpenTP1: only the bytes a CALL names have to be known (BufferLength, segment length)
-short: MQ、DL/I、OpenTP1：只检查实际用到的字节
+short: DL/I：只检查实际用到的字节
 state: running
 priority: high
 size: S
-estimate_h: 3.5
+estimate_h: 2.5
 owner: runtime-engineer
 worktree:
 branch:
@@ -23,11 +23,17 @@ Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within
 
 ## Log
 
+- 2026-12-30 13:18 feasibility-checker: study PASSED for slice A (DL/I) with four corrections for the design; points P1 to P14 in selfcheck/T1141-points.md.
+
+- 2026-12-30 13:15 task-investigator: study corrected, second version: DL/I first with its whole table (22 programs tried, 5 compiled), MQINQ by its selectors, output-only fields, stub libmqic_r.so loaded by the unchanged loader (whole program with the feature mq not tried). Estimate 6 h (2.5 DL/I, 3.5 MQI), not 3.5. Three decisions in section 8.
+- 2026-12-30 13:07 feasibility-checker: study RETURNED, 3 refuted, 3 missing: studies/T1141.md, Feasibility.
+
 - 2026-12-30 13:01 task-investigator: study written: studies/T1141.md, selfcheck/T1141-points.md. The refusal is reproduced for MQPUT and CBLTDLI; 4 slices, about 9 h, not 3. Two decisions for the PM.
 
 ## Time
 
 - 2026-12-30 12:48 → 13:01 task-investigator (study of T0614 and T1141 together, 13 min)
+- 2026-12-30 13:08 → 13:15 task-investigator (correction of the study, 7 min)
 
 ## Result
 
@@ -36,3 +42,5 @@ Change with it the rows LKP-153 and DFL-834 of T1017: MQGET with a length within
 ## Cut and decisions (PM, 2026-12-30)
 
 This task: slices 1 (MQI) and 2 (DL/I) of studies/T1141.md. OpenTP1 is T1179, lint and graph T1180. Bytes behind the message of MQGET stay unknown (8.2 a).
+- 2026-12-30 13:15 pm: study returned (section Feasibility, 6 points). Slice 2 (DL/I) first.
+- 2026-12-30 pm: this task is slice A (DL/I) only, before slice 2 of T1182. MQI: T1207. Decisions: 1 and 2 as recommended; 3 is T1206.

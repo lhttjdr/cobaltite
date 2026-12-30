@@ -711,3 +711,11 @@ batch	task	first review	cause of each return
 301	T1171	pass	unit: first review
 301	T1171	return	design round 1: units without a heading and kinds of unit missed; an untrue sentence in the guide
 301	T1171	return	code round 1: the same two causes; COBCPY set in COBOPT not known
+301	T1177	return	second review: a difference excused by a selection; lengths dropped after the first run; a page overlooked (RM guide)
+302	T0614	return	study: values taken without a trial against the example of the page
+302	T1141	return	study: calls of the table missing; the page behind the cited one; no way to test
+302	T1182	pass	study: first review
+302	T0048	pass	study: first review
+302	T1142	return	study: what a called program can change in the caller not whole
+302	T1143	pass	study: first review
+302	T1145	pass	study: first review

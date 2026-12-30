@@ -1,0 +1,18 @@
+---
+id: T1206
+title: "DL/I: GU, CHKP and ROLB into a too short area are refused after the commit or rollback; CHNG ignores an options list"
+short: "DL/I：提交后才因区域太短被拒绝"
+state: open
+priority: medium
+size: S
+estimate_h: 1.5
+depends: [T1141]
+claims: []
+progress: 0
+updated: 2026-12-30 13:16
+---
+
+## Brief
+
+Decision 3 of studies/T1141.md and 'Found beside it' of its report (IMS 13 p. 89).
+- DEQ with lock class A gives status GL; the page allows A to J (IMS 13 p. 7).

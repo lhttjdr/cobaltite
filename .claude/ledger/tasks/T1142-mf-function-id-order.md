@@ -7,8 +7,8 @@ priority: high
 size: S
 estimate_h: 2
 owner: runtime-engineer
-worktree:
-branch:
+worktree: ../koopa-rs-t1142-functions
+branch: t1142-functions
 depends: [T0966]
 claims: []
 progress: 0
@@ -25,6 +25,8 @@ Slice 2 (41 rows) of design/mf-user-functions.md, whose design passes with T0966
 
 ## Time
 
+- 2026-12-30 13:16 → (open) internal-designer
+
 ## Result
 
 ## Notes for others
@@ -32,3 +34,4 @@ Slice 2 (41 rows) of design/mf-user-functions.md, whose design passes with T0966
 ## Cut and decisions (PM, 2026-12-30)
 
 This task: slice 1. Decision 1: until slice 2 the run stops at the end of a function that set another RETURN-CODE than the caller has. MUF-246 is settled by the page: design and row are corrected here. Rest: T1200.
+- 2026-12-30 pm: decisions after the feasibility: R by reference before it has a value: refused at the CALL as today, with the remedy (MOVE to R first). MUF-104: refused only in the run, as MUF-103. The points P11 to P15 of selfcheck/T1142-points.md correct the study.

@@ -2,16 +2,16 @@
 id: T1177
 title: Tests: graph yes without items compares nothing; three_ways with a selection is red for cases of tables
 short: 测试：图的比较是空的；选部分比对时误红
-state: ready-to-merge
+state: running
 priority: high
 size: S
 estimate_h: 3
 owner: runtime-engineer
-worktree: ../koopa-rs-t1177-harness
-branch: t1177-harness
+worktree: ../koopa-rs-t1177-fix
+branch: t1177-fix
 depends: []
 claims: []
-progress: 100
+progress: 85
 actual_min: 26
 batch: 301
 ---
@@ -24,9 +24,11 @@ Two faults of the test harness. (1) each_in_every_way marks 'graph yes' as soon 
 - 2026-12-30 12:06 runtime-engineer: started; no selfcheck/T1177-points.md is there, the brief has the points
 
 - 2026-12-30 12:32 runtime-engineer: both parts committed; whole precheck once on a4f168ee4 (one red test, from 825c41fcb of batch 300), that test corrected and run again
+- 2026-12-30 13:06 runtime-engineer: second review's five points begun, worktree ../koopa-rs-t1177-fix, branch t1177-fix from batch301
 
 ## Time
 - 2026-12-30 12:06 → 2026-12-30 12:32 runtime-engineer (26 min)
+- 2026-12-30 13:06 → (open) runtime-engineer
 
 ## Result
 
@@ -40,3 +42,4 @@ Findings, not adapted:
 4. main is red since 825c41fcb: no_other_program_of_the_tests_has_text_before_it. Corrected here.
 
 ## Notes for others
+- 2026-12-30 13:20 pm: second review returned it: selfcheck/T1177-review.md, 5 points; corrected as a follow-up commit before batch 301 is closed.

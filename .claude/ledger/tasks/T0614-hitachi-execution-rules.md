@@ -22,11 +22,15 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Time
 
+- 2026-12-30 13:02 → 13:10 evidence search (sign byte, DISPLAY, variable records)
 - 2026-12-30 12:48 → 13:01 task-investigator (study of T0614 and T1141 together, 13 min)
 
 - 2026-12-29 11:58 → 12:04 procobol-engineer (reading the manuals only)
 
 ## Log
+
+- 2026-12-30 13:10 evidence search: negative USAGE DISPLAY is X'70' to X'79' (SORT manual NTSO0086, NTSO0442; EY430072); variable files have a header of 128 bytes and 4 bytes of length per record (H 204, NTSO0133); DISPLAY of signed numbers: nothing found. studies/T0614.md section 2; branch hitachi-pages.
+- 2026-12-30 13:07 feasibility-checker: study RETURNED, 6 refuted, 2 open (one needs a decision): studies/T0614.md, Feasibility.
 
 - 2026-12-30 13:01 task-investigator: study written: studies/T0614.md, selfcheck/T0614-points.md. 85 of 86 run rules without a value, 40 stop every program; 46 values proved enough with a rule file. 12 slices, about 21 h. Five decisions for the PM.
 
@@ -43,3 +47,5 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 ## Cut and decisions (PM, 2026-12-30)
 
 This task: slices 1 and 2 of studies/T0614.md; the rest is T1181. Section 8: 1 (a), 2 (a), 4 (a), 5 (a) of the study. 3: a registered point, refused by default as `design.md` says; `unguaranteed` takes `7n`. The refusal comes only where the sign byte is seen (record of a file, redefinition, group move), not for each signed item.
+- 2026-12-30 13:15 pm: study returned (section Feasibility of the study, 8 points). DISPLAY of numbers: a registered point, refused by default, `unguaranteed` prints the digits only, unless the search for pages (running) settles it. Waits for that search.
+- 2026-12-30 13:25 pm: decision 3 closed by pages (NTSO0086, NTSO0442, EY430072): zone 7, no warning. DISPLAY of numbers: registered point, refused by default (`unguaranteed`: unsigned digits only; signed as LEADING SEPARATE, X 541). Variable records: refused, with p. 204 and NTSO0133.

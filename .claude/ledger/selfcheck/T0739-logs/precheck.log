@@ -1,0 +1,9 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-00bc7fc535ae9c7a5 (4 other runs there)
+pool-run: t0739-describe starts from the build of none
+commit   ok        0 s
+text     ok        7 s
+check    ok       29 s
+clippy   ok       31 s
+rules    ok       14 s

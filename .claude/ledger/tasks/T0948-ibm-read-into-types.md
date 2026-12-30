@@ -2,16 +2,17 @@
 id: T0948
 title: IBM - READ INTO of a record without VARYING follows the MOVE rules of the record's type
 short: IBM READ INTO 的类型转换
-state: planned
-priority: medium
+state: running
+priority: high
 owner: runtime-engineer
-worktree: ../koopa-rs-t0948-ibm-read-into
-branch: t0948-ibm-read-into
+worktree: /home/demo/Workspaces/koopa-rs-t0948-into
+branch: t0948-into
 depends: [T0920]
 claims: [crates/cobaltite-ir/src/files.rs, crates/cobaltite-java/src, design/files.md, design/cases/files.tsv, docs]
 size: S
-estimate_h: 2
+estimate_h: 3
 progress: 0
+batch: 302
 ---
 
 ## Brief
@@ -25,8 +26,10 @@ Found by the review of T0920 (its points 2, a and d).
 Done: rows and programs for run, compiled and Java, old and new result told in docs/using (en, zh, ja).
 
 ## Log
+- 2026-12-30 13:10 task-investigator: study: true in main, and Micro Focus with HOSTFD has it too (new): 123.00 for 12.3. Rule and table in studies/T0948.md; slice 1 (1.5 h) is ready, points written. Slice 2, several descriptions, 1.5 h. Priority: high because of Micro Focus.
 
 ## Time
+- 2026-12-30 13:11 → (open) runtime-engineer, slice 1: feasibility and design
 
 ## Result
 

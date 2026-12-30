@@ -8,12 +8,12 @@ valid	P3: a given program, an ENTRY, an answer of [[calls]], a reading of CASE c
 valid	P4: a name of nothing keeps the error procedure and its words	PGA-157, CALLS-193, 250, 382 in T1160-logs/suites.log
 valid	P5: set, compared with NULL and with another pointer, set to NULL, never called: runs to its end with status 0	PGA-148; the CALL of the name in the place of the pointer: PGA-161
 valid	P6: small letters, CASE, spaces and X"00" behind the name, level 78, CHARSET"EBCDIC"	PGA-151, 152, 153, 154, 159; an item in small letters: PGA-147
-when	P7: with [opentp1] in the description the pointer still does not call, and the CALL of the name does	PGA-161, run and compiled. [mq] needs a queue manager and is not run; the text does not depend on it (services.rs asks the name alone)
+when	P7: with [opentp1] in the description the pointer still does not call, and the CALL of the name does	PGA-161, run; compiled programs refuse [opentp1] as a whole. [mq] needs a queue manager and is not run; the text does not depend on it (services.rs asks the name alone)
 valid	P8: ON EXCEPTION is not taken	PGA-155 (HRLHLHPDFC03, as CALLS-382); also in the guide test
 when	P9: IBM and GnuCOBOL unchanged: no warning, their own end	PGA-162 (Pointers::MicroFocus in addresses_of_routines and in entry)
 told	P10: the guide has a section of its own with the message, the warning and each remedy, in en, zh and ja; it says which commands tell it before the run and that an item is told only by the CALL	docs/using/program-names.md#set-to-entry-of-a-routine, a_routine_of_the_run_time_system_hrlhlhpdfc03 in apps/cobaltite-cli/tests/guide_program_names.rs; docs/using/json.md; docs/dialects/compatibility/README.md; design/calls.md; design/mf-program-address.md
-refusal	CALL P: "not supported: CALL P, which has the address that SET ... TO ENTRY gave for ...": remedies tried: the name in the CALL, a given program, [[calls]]	PGA-161, PGA-163 (MFU_ASSERT_FAIL_Z by name in a suite), the guide test, T1160-logs/tests.log
-claim	"test tells such a case as refused": the text begins with "not supported"	apps/cobaltite-cli/src/unit_test.rs:342; PGA-163
+refusal	CALL P: "P is called, but it has the address that SET ... TO ENTRY gave for ...": remedies tried: the name in the CALL, a given program, [[calls]]	PGA-161, PGA-163 (MFU_ASSERT_FAIL_Z by name in a suite), the guide test, T1160-logs/tests.log
+claim	In cobaltite test only the test case which calls the pointer is in error, and the others go on, as before: the text does not begin with "not supported", which ends the whole suite	apps/cobaltite-cli/src/unit_test.rs:342, 365; PGA-163
 control	is_found in addresses_not_found dropped: a warning for a given program, an entry point and a program found by one reading	PGA-149, 150, 158 (no warning)
 control	is_answered dropped: a warning in run	PGA-160
 control	is_micro_focus dropped: a warning for IBM and GnuCOBOL	PGA-162

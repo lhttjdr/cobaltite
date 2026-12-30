@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1149-case-linker
 branch: t1149-case-linker
 depends: [T0997]
 claims: []
-progress: 0
+progress: 70
 batch: 302
 ---
 
@@ -22,6 +22,13 @@ Slice 2 of studies/T0997.md: with CASE they link CALL "s" to S today. Ids of the
 ## Log
 
 - 2026-12-30 12:48 started slice 1 (code); slice 2 after it
+
+- 2026-12-30 13:05 slice 1 written: Letters in calls.rs, tests, rows CALLS-1410 to 1430, docs in three languages. All tests of cobaltite-semantics green in the pool.
+- 2026-12-30 13:05 tools/dev/local-run.sh gives results of another worktree: `docs` here ran the tests built for t1160 (it told of row PGA-162, which only that worktree has). One CARGO_TARGET_DIR is shared by all worktrees. Its green and red are not used here; docs tests run in the pool.
+
+- 2026-12-30 13:12 slice 1 committed, 98e117821; name_letters 16, guide_program_names 8, graph_cases 44, call_cases 7 and cobaltite-semantics green before the commit; precheck of the commit waits for a place in the pool. Slice 2 written in a second worktree, koopa-rs-t1149-slice2 (so that the files under the precheck stay), its tests wait too.
+
+- 2026-12-30 13:19 HAND-OVER slice 1 alone: commit 98e117821 in t1149-case-linker (base f7b22ebce). precheck ok: 48389 programs, 0 results of run changed; 45 + 24 + 113 tests; cobaltite-semantics whole, name_letters 16, guide_program_names 8, graph_cases 44, no red. Proof: selfcheck/T1149-code.tsv, logs selfcheck/T1149-logs. Going on with slice 2 without waiting.
 
 ## Time
 

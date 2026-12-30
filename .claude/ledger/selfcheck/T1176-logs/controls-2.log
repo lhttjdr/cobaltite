@@ -16,3 +16,6 @@ thread 'copy_in_a_block_without_preprocessing_guid_0499c071' (604146) panicked a
 statement run: Some(1) a.cbl:10:12: something is missing here: COPY TAB. (its text is not in the program: copybooks are read with --preprocess, or in a project without expand = false; where they are read, another message
 
 == MUT 9
+PHC-107c test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measur
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 13.18s
+pool-run: sccache: Compile requests 32 Cache hits 0 Cache misses 29 Non-cacheable calls 3 

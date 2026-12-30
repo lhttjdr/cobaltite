@@ -5,7 +5,7 @@ state: planned
 priority: medium
 owner: runtime-engineer
 size: S
-estimate_h: 0.6
+estimate_h: 5
 actual_min: 0
 progress: 0
 depends: [T0676]
@@ -20,7 +20,9 @@ From the final review of T0676: in a folder without write permission CLOSE now w
 ## Time
 
 ## Log
+- 2026-12-30 13:10 task-investigator: study: true in main (GC and IBM lose the first update). ACU, RM, Fujitsu and Hitachi do not run such programs: nothing to do. studies/T0702.md; D1 to D3 wait for the PM; 3.5 h and 1.5 h.
 
 - 2026-12-26 17:45 pm: created from the report of T0676.
 
 ## Result
+- 2026-12-30 pm: decisions: D1 61 as for the other files; D2 93 (SHAREOPTIONS 1); D3 the run ends with a message.

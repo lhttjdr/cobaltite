@@ -1,14 +1,18 @@
-# T1141 slice 1 review points: the MQI asks only for the bytes it uses
+# T1141 slice A review points: DL/I asks only for the bytes it uses
 
-Rule: MQPUT, MQPUT1, MQGET, MQINQ and MQSET need known bytes only where they read, and only what they write becomes known; run and compiled. From studies/T1141.md, before design and code. Pages: IBM MQ 9.4, q101880_, q101890_, q101830_, q101840_, q101900_.
+Rule: CALL 'CBLTDLI' and 'AIBTDLI' ask for the bytes which the page tells the program to fill, and only those; only what is written becomes known; every check comes before the first effect; run and compiled. From studies/T1141.md, section 2 and "Feasibility, second check". IMS13 = SC19-3647-01, IMS10 = SC18-9698-01.
 
-P1 Both kinds of marks: undefined (IBM, READ of a shorter record) and not known (MF, `CBL_ALLOC_MEM`; EXEC SQL). For each: Buffer filled up to BufferLength goes on; one byte less is refused with the name of the item and the reason, before anything goes to the queue.
-P2 BufferLength 0, equal to the item, greater than the item (refused as today), negative; as an item, COMP-5, a literal, `LENGTH OF`. Its own four bytes have to be known.
-P3 What is only written is never asked for: Buffer, DataLength, CompCode, Reason, Hobj of MQOPEN, Hconn of MQCONN, IntAttrs and CharAttrs of MQINQ. The loop at the start of `mq::execute` reads all MQLONGs, outputs too, to check their type: how is the type checked now?
-P4 The structures: only up to the end of the version in them. An MQMD of version 1 in an item of 364 bytes whose rest is unknown goes on; an unknown byte within the version is refused. An item shorter than the structure, in a longer record, works as today.
-P5 After the call: exactly what was written is known. MQGET of 5 bytes into 20: byte 5 is known, byte 6 is as before; a call which fails writes what the page says. Without `defines` in `set_bytes` and `set_long` the marks stay: a program for each.
-P6 The argument is part of a record: a neighbour in the same record, a table element, `R1(1:5)`, an item in LINKAGE, BY CONTENT. Only the bytes of this call count, not the record.
-P7 The check is left out only where the call is executed here: not without `[mq]`, with `[[calls]]` for the name, with a program or ENTRY of that name, or for a call which the mode refuses. The name in an item, in small letters, with spaces at the end.
-P8 Run and compiled say the same words at the same place, with a client in the tests which both can use. Java still refuses, and a row says so.
-P9 DL/I and OpenTP1 give what they gave (later slices). Lint and graph too: LKP-153 and DFL-834 are not changed here, and the text says "not yet".
-P10 Told: mf-library-memory.md:326, mf-linkage-parts.md:98, communication.md:314, and the guide page on programs that stop: who is affected (programs which stopped at the CALL), the bytes behind a message of MQGET, which stay unknown, with an example which a test runs; en, zh, ja.
+P1 Each line of the table has a row with exactly the input known (goes on) and one with one byte less (refused with the name of the item), for both kinds of marks: undefined (IBM, READ of a shorter record) and not known (MF, `CBL_ALLOC_MEM`).
+P2 PURG: text and MODNAME are checked before `purge_message`. With an express PCB and an unknown byte, or a wrong LL, nothing is printed before the refusal. CHKP with `messages`: the ID is checked before the commit prints.
+P3 ISRT and REPL of several segments: the place of the second follows from the length of the first; a segment of variable length first needs its 2 bytes; REPL with command code N needs only the length of that segment; all are checked before `insert` and `replace`. Which status comes without the area being asked for (AJ, AC, AK, DJ)?
+P4 SSA: name and blank in a longer item whose rest is unknown; command codes; `Q` and its letter; a value as long as the field in the DBD; two tests; the concatenated key of C. Nothing behind `)` is asked for, and an unknown byte within is refused, not taken for AJ.
+P5 DLET: is the area asked for (IMS13 8 calls it input), and for which held segment after a path call?
+P6 CHKP symbolic and XRST: the first length is not asked for ("no longer used"), each area length is (4 bytes, IMS13 40, 78), the areas are not.
+P7 AIB: AIBID, AIBLEN, AIBRSNM1, and AIBOALEN with an area but not for XRST; AIBSFUNC and the reserved fields unknown go on. Written: only 48-51, 64-71, 76-79, also where the PCB name is not found (0x104).
+P8 Written: GU into a longer area leaves the bytes behind the segment as they were; GE, QC and QD leave the whole area. With `mask` narrowed, are all fields which GU puts into the I/O PCB known, and level, segment, key length and key in the DB PCB?
+P9 The accessor has names in run and compiled (`cbl_dli_call` gets none today) and says the same words. It is not `sent`, which panics in a CALL (native/dli.rs, `command: None`). EXEC DLI gives what it gave.
+P10 The check is left out only where DL/I is executed here: not without `[ims]`, with `[[calls]]` for the name, with a program or ENTRY of that name, or in CICS. Literal and name in an item, small letters. `can_call_routine` has both names, else a compiled literal is never asked.
+P11 The count before the function: unknown is refused in both ways, not evaluated. BY CONTENT, `R1(1:9)`, a table element, an item in LINKAGE, two arguments in one record.
+P12 A forced status (`[[ims.status]]`) needs the function and 8 bytes of each SSA, not the area.
+P13 MQI and OpenTP1 give what they gave, as do lint and graph; T1206 (areas too short) is not touched. T1182: the row for REPL again after REPL is in the task which comes second.
+P14 Told: dli.md, native.md:350 and 516, mf-library-memory.md, and the guide, in en, zh, ja: programs which stopped at the CALL go on, the bytes behind a segment stay unknown, PURG with a wrong LL no longer sends first; the example runs in a test.

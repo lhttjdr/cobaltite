@@ -716,3 +716,26 @@ time	task	verb	gate	who	what	back to
 2026-12-30 13:05	T1142	submit	study	a8250c77864690d35	studies/T1142.md	
 2026-12-30 13:05	T1143	submit	study	a8250c77864690d35	studies/T1143.md	
 2026-12-30 13:05	T1145	submit	study	a8250c77864690d35	studies/T1145.md	
+2026-12-30 13:07	T1182	pass	study	feasibility-checker	Slices 1, 2, 4 without W3 (no second source in reference/); pages read with their neighbours, trials run; limits for V1, W1, W2, W4, W10, W11 and six points for the design in studies/T0902.md, Feasibility; selfcheck/T1182-points.md	
+2026-12-30 13:07	T0614	return	study	feasibility-checker	values run valid programs wrong: ** by literal and divisor with P (H 87, 88), write-without-advancing against H 199/954, WRITE ADVANCING bytes (H 136, 214), short last record is status 30 (H 183), stdin/stdout and space in names (H 125); open: DISPLAY of unsigned numbers (X 107, H 674 show a sign), NOT before >= (X 455). Cut holds; one decision needed. studies/T0614.md, Feasibility	
+2026-12-30 13:07	T1141	return	study	feasibility-checker	MQINQ writes only what the selectors give, the rest is unchanged (q101840_); no test of run without a queue manager (assumption 4 refuted); sent cannot be used by CALL CBLTDLI in compiled programs (native/dli.rs:246); DL/I table lacks CHKP, LOG, PURG, CHNG, DEQ, XRST, ROLB; PURG refuses after an effect. Cut holds, slice 2 first. studies/T1141.md, Feasibility	
+2026-12-30 13:09	B301	submit	itdesign	integration-designer	it/B301.md, 18 cases	
+2026-12-30 13:10	T0948	submit	study	a55bd9b65135a1867	studies/T0948.md	
+2026-12-30 13:10	T1070	submit	study	a55bd9b65135a1867	studies/T1070.md	
+2026-12-30 13:10	T1089	submit	study	a55bd9b65135a1867	studies/T1089.md	
+2026-12-30 13:13	B301	return	itdesign	design-reviewer	93: src/NAMEPIC.cpy is no unit with cobcpy=[src] (tried; STR-278 uses PART.cbl); 87: 'no word about the copybooks' and status 0 contradict 86/STR-277 for --json and --for, CUST's three ways not told; 88(2): LOBS.cpy alone without expected result; reasons a, b, d not true (AMT behind ODOSLIDE, CICS blocks with COMMAREA and COPY, STR-278 graph yes); 83 repeats SHS-131, whose compiled column is no; 87 TOTAL repeats PHC-108; 98: ADD TN(2) by reading only	
+2026-12-30 13:14	T1142	return	study	feasibility-checker	R passed BY REFERENCE is refused at the CALL though the program sets it (assumption 2 refuted, run and compiled); reach lacks the level 01 behind an argument, functions which CALL through another, keepers in another source; ring before the run stops valid programs; register of F left over. Cut holds. studies/T1142.md, Feasibility	
+2026-12-30 13:14	T1143	pass	study	feasibility-checker	slices 1 and 2: PICTURE asked at 4 places, PIC X COMP-X too; BINARY-LONG SIGNED; slice 2: a hidden result is no group for MOVE (wrong value), to be corrected in the design. studies/T1143.md, Feasibility	
+2026-12-30 13:14	T1145	pass	study	feasibility-checker	slice 1: length known at each CALL in run and compiled; count has to be one for each call; ODO argument needs a mark; cut on an elementary item open until a build. studies/T1145.md, Feasibility	
+2026-12-30 13:15	T1205	submit	study	a286f3469b92c7f7c	studies/points-2026-12-30.md	
+2026-12-30 13:15	T0377	submit	study	a286f3469b92c7f7c	studies/points-2026-12-30.md	
+2026-12-30 13:15	T1142	submit	study	pm	studies/T1142.md with section Feasibility, P11 to P15 and the decisions of the PM	
+2026-12-30 13:15	T1142	pass	study	feasibility-checker	slice 1 with the PM decisions: R before a value refused at the CALL with remedy, 104 only in the run; reach and register mark by Feasibility points 2 and 4, P11 to P15	
+2026-12-30 13:15	T1141	submit	study	task-investigator	studies/T1141.md, second version: slice A DL/I (section 2), slice B MQI (section 3); answers to the six points in section 9; trials in ~/.cobaltite/scratch-moved/T1141	
+2026-12-30 13:18	T1176	submit	design	a42ac28c5fd6962fb	0c4d163fb, selfcheck/T1176-code.tsv	
+2026-12-30 13:18	T1141	pass	study	feasibility-checker	slice A (DL/I) only: table of section 2 read against IMS13 and IMS10, only PURG reads after an effect; four corrections binding for the design (DLET area, area lengths of CHKP and XRST, AIBOALEN and AIB pages, fields of the I/O PCB). MQI not checked (T1207). studies/T1141.md, Feasibility, second check	
+2026-12-30 13:18	T1176	pass	design	design-reviewer	round 3, 0c4d163fb: Db2 refuses a COPY statement in a block (PHC-109, SC27-8845-02 p. 289), OpenESQL by HRLHLHCOMP02; diff of design, table, guide and code since 49e2dd848 read, nothing run	
+2026-12-30 13:20	T1176	submit	code	a42ac28c5fd6962fb	small: 0c4d163fb, one author for design and code, two separate reviews	
+2026-12-30 13:20	T1176	pass	code	a940153f5b3091374	read; stale row name corrected	
+2026-12-30 13:20	T1176	submit	unit	a42ac28c5fd6962fb	0c4d163fb, precheck.log, cells.log	
+2026-12-30 13:20	T1176	pass	unit	a50c87d264b59912c	counts read, U1 to U4 settled	

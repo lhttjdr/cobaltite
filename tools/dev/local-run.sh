@@ -14,6 +14,13 @@ cd "$1"; what=$2; shift 2
 exec 9>/tmp/cobaltite-local-run.lock
 flock -n 9 || { echo "local-run: another run is under way; waiting" >&2; flock 9; }
 export CARGO_TARGET_DIR=$HOME/.cobaltite/local-target
+# cargo gives the crates of each worktree the same names here and compares times only: after another worktree, build our own crates
+# again, or the library of the other one is linked
+last=$CARGO_TARGET_DIR/worktree
+if [ "$(cat "$last" 2>/dev/null)" != "$PWD" ]; then
+    rm -rf "$CARGO_TARGET_DIR"/debug/.fingerprint/cobaltite*
+    mkdir -p "$CARGO_TARGET_DIR"; echo "$PWD" > "$last"
+fi
 cargo=(nice -n 10 mise exec -- cargo)
 case $what in
 docs) "${cargo[@]}" test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases "$@" ;;

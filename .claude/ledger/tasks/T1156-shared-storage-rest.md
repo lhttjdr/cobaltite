@@ -28,3 +28,4 @@ Design passes with T1127. Slice 3 Java READ INTO of a GLOBAL record (SHS-021, 02
 ## Notes for others
 
 - 2026-12-30 10:48 pm: takes over the rules 2a (INSPECT of MF and IBM), 2b (SET), 2c (INSPECT of GnuCOBOL with LEADING) of design/shared-storage.md from T1127.
+- 2026-12-30 pm: takes the GnuCOBOL rule of LEADING from studies/T1085.md (never missed in 5470 cases of fixed shape); SHS-096, 097 may lose their refusal.

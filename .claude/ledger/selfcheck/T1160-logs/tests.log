@@ -1,0 +1,7 @@
+# the changed tests, on the tree of the commit
+test a_routine_in_ibm_and_gnucobol ... ok
+test a_routine_is_executed_for_a_call_of_its_name_pcbl0124 ... ok
+test routines_in_check_and_lint ... ok
+test a_routine_which_the_description_answers_lib_051 ... ok
+test a_routine_in_the_documents ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.60s

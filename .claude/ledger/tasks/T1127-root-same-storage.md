@@ -11,7 +11,7 @@ worktree: /home/demo/Workspaces/koopa-rs-t1127-shared-storage
 branch: t1127-shared-storage-code
 depends: [T1045, T1126, T1017]
 claims: [design/shared-storage.md, design/cases/shared-storage.tsv, design/probes/shared-storage]
-progress: 60
+progress: 95
 batch: 301
 ---
 
@@ -20,6 +20,13 @@ batch: 301
 Root and place: ~/.cobaltite/patches/roots.md, no. 6.
 
 ## Log
+- 2026-12-30 13:10 runtime-engineer: **code of 1b handed in: cfc25d30f**, on b7ad01d3f (1a after its return), branch t1127-shared-storage-code.
+  - Done: what a program gives away (`given::reachable`, `given_storage`) is asked for in the run; Java's `can_touch` follows the arguments of PERFORM. Rows SHS-001 to 013, 020, 066 to 068, 070, 071, 086, 087, 091, 100 to 111, 128 to 130.
+  - Tests: the table, 160 programs in three ways, green on cfc25d30f; three_ways of eight case files: 4133 programs, 0 differ, the same 5 refusals as told below; precheck against b7ad01d3f ok in 7 steps (421 s). No program of the tests changed its result by 1b. Controls in one build, two more of it for rows which did not stand at the edge. Golden not run. gate.py proof: whole.
+  - Changed after the design pass: the question "one record" of can_touch is taken out, as no program needs it (can_overlap compares the bytes); SHS-130 has two occurrences of one item. Please look at that sentence of section 4.
+  - Affected: a program of Micro Focus or IBM which gets its own item back as a parameter or by an address, and has a statement between both, ran on without a word and stops now with URR061. Guide: docs/using/overlapping-operands.md, "An own item which comes back as a parameter" (en, zh, ja), with the remedy, tested; or URR061=unguaranteed.
+  - Not run: SHS-055, 056 (graph, unchanged by 1b) stay no-test; EXEC CICS LINK is held by the pair alone (SHS-067), not by a run.
+  - Needs: the reviews of b7ad01d3f and cfc25d30f; is compiled SHS-061 (and 125, 127) a task of its own?
 - 2026-12-30 12:49 runtime-engineer: **1a after its return handed in: b7ad01d3f** (on the merge 7fb69481d). Points: (1) subscripts of a pair are fields, SHS-124 with VARYING, index-name, AFTER, late pair; (2) two parts of a record at an address ask for it, SHS-125, 126; (3) comment at cbl_ask; U1 reason in design and rows, U2 name compared, U3 guide and today's words pinned (mark `stops`), U4 section 13, SHS-127 (function in a subscript, compiled: defect), sha in tests.log. Tests: 92 programs of the table; call, table and arithmetic cases in three ways: 2269 programs, 0 differ, 1657 in Java; that selection tells 5 refusals which not_yet.tsv lacks (calls-289, 774, 909: the cases expect them, a whole run leaves them out). Precheck b7ad01d3f against 7fb69481d ok (156 s); from b28258295 it would have tested batch 300. Affected: none but what b28258295 told. 1b goes on.
 - 2026-12-30 12:39 runtime-engineer: main merged (7fb69481d). 1b written, not committed: stash e80fb394eabdb6f0130ce02341e35a53bb488bd6 (take back with git stash apply); generator of its cases: ~/.cobaltite/scratch-moved/T1127/cases1b.py. The return of 1a goes first.
 - 2026-12-30 12:33 runtime-engineer: **code of 1a handed in b28258295**, on design 35fbdc237 (can_touch by record, CALL and pointer; SHS-109 to 111). Rows SHS-058 to 065, 092, 093, 112 to 123, 76 programs in MF and IBM, three ways. CALLS-1225 was a defect of run and is ok. Left as defects: STRING and UNSTRING in Java, COMPUTE of compiled programs after a division by zero (SHS-061).
@@ -34,7 +41,8 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 6.
 - 2026-12-29 23:59 Loop 1 written: design/shared-storage.md, 57 rows SHS-001 to 057, probes. Commit 1c134e09d. Tried with target/debug/cobaltite.296 (run, Java, check, some graphs) and cobc 3.2; compiled programs and batch 297 only read.
 
 ## Time
-- 2026-12-30 12:34 → (open) runtime-engineer (code of 1b)
+- 2026-12-30 13:10 → (open) runtime-engineer (1b: DO CALL of WHENEVER)
+- 2026-12-30 12:34 → 2026-12-30 13:10 runtime-engineer (return of 1a, code of 1b, 36 min; waits for the pool are in it)
 - 2026-12-30 11:01 → 2026-12-30 12:33 runtime-engineer (design corrected, code of 1a, 94 min; waits for the pool are in it)
 - 2026-12-30 09:32 → 2026-12-30 10:46 runtime-engineer (design, round 5, 74 min; the return of T1108 and waits for the pool are in it)
 - 2026-12-30 00:27 → 2026-12-30 00:28 runtime-engineer (design, round 4)

@@ -1,9 +1,9 @@
-== shared_storage_cases on the tree of b7ad01d3f
-pool-run: took i-00bc7fc535ae9c7a5 (1 other runs there)
-    Finished `test` profile [optimized] target(s) in 0.08s
+== shared_storage_cases on cfc25d30f, all 160
+pool-run: took i-00bc7fc535ae9c7a5 (3 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.12s
      Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/a39a9dc1ddfd1ea7/out/call_cases-a39a9dc1ddfd1ea7)
 running 1 test
-    Finished `dev` profile [optimized] target(s) in 0.08s
+    Finished `dev` profile [optimized] target(s) in 0.11s
 test shared_storage_cases ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 9.36s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 26.25s
 pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

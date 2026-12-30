@@ -11,7 +11,7 @@ worktree: ../koopa-rs-t1158-forbidden-2
 branch: t1158-forbidden-2
 depends: [T1063]
 claims: []
-progress: 0
+progress: 90
 batch: 302
 ---
 
@@ -22,6 +22,9 @@ Slices 2 to 5 of studies/T1063.md. Decided: 5 = refuse a table DEPENDING ON in a
 ## Log
 - 2026-12-30 12:44 task-investigator: study written, studies/T1158.md: 44 rows + 10 of VC 2.1 open; cut into slices of one rule, about 21 h; slice 1 = VALUE in or under REDEFINES; points in selfcheck/T1158-points.md.
 - 2026-12-30 PM: DAT-074, 109, 414 (BLANK WHEN ZERO with USAGE, X, group) are done by T1157 and leave this task.
+- 2026-12-30 runtime-engineer: slices 1 to 4 written, rows DAT-814 to 859 (table: design/cases/data-descriptions.tsv; no 833, 842, 850). Commits 4d176f269, fc99346ed, 020893367, 7f4309453. First runs: semantics all green, data_cases green but for DAT-836 = DAT-137 (corrected), results_of_run over 48419 programs: only the 8 rows meant changed.
+- Searched the examples of all editions (HTML, copybooks): none has one of the forms (docs/evidence/micro-focus.md). EXTERNAL at level 77 runs right today and is refused: HRLHLHPDF402 says 01 only.
+- DAT-139, 140, 333 now run by HRLHLHPDF40R, as decided.
 
 ## Time
 - 2026-12-30 12:26 → 12:44 task-investigator (study of T1158 and T0048 together, 18 min)
@@ -30,6 +33,7 @@ Slices 2 to 5 of studies/T1063.md. Decided: 5 = refuse a table DEPENDING ON in a
 ## Result
 
 ## Notes for others
+- Open, for the PM: (1) VALUE of a record in the FILE SECTION has its effect at the start (`01 R PIC X(3) VALUE "ABC"`, OPEN OUTPUT, DISPLAY R: ABC), where HRLHLHPDF40R gives it one only with INITIALIZE. (2) A record without a name of a file with EXTERNAL or GLOBAL (HRLHLHPDF402, same sentence as EXTERNAL with a name) runs. (3) IBM: VALUE in a redefinition or in a group with VALUE, as studies/T1158.md says.
 
 ## Decisions of the PM, 2026-12-30 13:05
 Batch 302: slices 1 to 4 of studies/T1158.md (each its own commit); the others stay in this task, 21 h in all. VALUE of a group with COMP items (DAT-139, 140, 333) is not refused: HRLHLHPDF40R tells the result. IBM (LR p. 225, 226): a line in found.md.

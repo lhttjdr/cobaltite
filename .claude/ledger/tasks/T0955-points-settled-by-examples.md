@@ -25,7 +25,10 @@ From T0951; pages and quoted code in `~/.cobaltite/patches/examples/procobol.tsv
 - A point which is settled leaves the registry (retired, code not used again); its test runs the example.
 
 ## Log
+- 2026-12-30 13:14 manual-researcher: study of the points in studies/points-2026-12-30.md (results, pages, decisions D1 to D5). No code.
+
 
 ## Time
 
 ## Result
+- 2026-12-30 pm: USQ081, 085 settled; 089, 030, 041, 053, 112, 038 narrowed: studies/points-2026-12-30.md; D3: 0 and 00000 at unguaranteed; D4: converted to COMP-5 at unguaranteed.

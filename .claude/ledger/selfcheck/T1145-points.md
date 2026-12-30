@@ -12,3 +12,7 @@ P7 Still refused, each by name and with one message: passed on by CALL (BY REFER
 P8 CALL by a literal, by an item, by a pointer, from another source; with more and fewer arguments, OMITTED; from a function of the library or CICS, which pass no length: refused, not a guess.
 P9 Java refuses before it writes anything, and `check --for java` says it; `check --for run,compile` is silent. DAT-260, 353 have run and compiled yes, java no with a reason; DAT-352 stays.
 P10 Guide and tables (en, zh, ja): `compatibility/README.md:993` ("Not yet: ANY LENGTH"), `design/data-descriptions.md:568`, the design page of user functions; an example that runs.
+P11 The hidden count is one for each call (`Program::local`): recursive program with LOCAL-STORAGE, 3, inner 7, back: 3, run and compiled. In compiled programs it is filled after `cbl_activation`.
+P12 An argument with OCCURS DEPENDING ON, BY REFERENCE and BY CONTENT, by a literal and by a name in an item: refused by name. `Length::Passed` has already taken the count away where the CALL is.
+P13 LENGTH OF P and FUNCTION LENGTH (P) where P was not given, after a CALL which gave it: refused, not the length of the call before.
+P14 check stays silent about P (no "cut to 1 character" for MOVE to or from it), and `78 L VALUE LENGTH OF P` stays refused: the layout in the semantics is still unknown.
