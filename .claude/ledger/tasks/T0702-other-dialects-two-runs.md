@@ -7,7 +7,7 @@ owner: runtime-engineer
 size: S
 estimate_h: 5
 actual_min: 41
-progress: 30
+progress: 90
 branch: t0702-locks
 worktree: ../koopa-rs-t0702-locks
 batch: 303
@@ -26,6 +26,9 @@ From the final review of T0676: in a folder without write permission CLOSE now w
 - 2026-12-30 13:24 → 2026-12-30 13:56 internal-designer (design) 32 min
 
 ## Log
+- 2026-12-30 16:07 runtime-engineer: no machine until tomorrow. Precheck of 89c06be75 (selfcheck/T0702-logs/precheck-89c06be75.log): two_runs 148/148, results, check, clippy, text ok; red: design_cases (measured: without a file first; edition of HRCLRHCALL1M) and `the_runtime_uses_these_of_java_lang` (a class name of Java more in my wait for Windows). Both corrected, not run in the pool yet. Commit 1 alone: green (commit-1-dc0e798ab.log).
+- 2026-12-30 16:07 runtime-engineer: the endless program (GC-Relative): no lock and no second run. My case program read ACCEPT behind the end of its input, where GnuCOBOL leaves the item as it was, so it did the last step for ever after its test had failed. Corrected twice: it ends with its input, and `Session` ends its run when it is dropped. 0 left over after the next run on that machine.
+- 2026-12-30 16:07 runtime-engineer: local-run.sh docs was green for nothing here until 14:55: its test binary was that of koopa-rs-t1145-any-length, whose tables it read (strings of the binary). The copied build folder keeps builds of other worktrees. `touch crates/cobaltite-rules/tests/*.rs` forces a new one.
 - 2026-12-30 15:02 runtime-engineer: process 2534563 on i-028999688ff54d86c was mine and is ended, 100 others of the same kind before it: the case program of a failed test looped at ACCEPT, as GnuCOBOL leaves the item at the end of the input. No lock was waited for. The program ends with its input now, and a session ends its run when its test fails. Commit 1 made, tested alone next.
 - 2026-12-30 14:28 runtime-engineer: main merged; Rust and Java of T0702 written, tests in two_runs/dialects.rs; first build in the pool. MADE stays for the order of the keys only: without it the order of duplicates is wrong where the file has its orders (FBR-184, tried: scratch T0702/code/MADE.cbl).
 - 2026-12-30 13:53 internal-designer: design of T0702 and T1209 in t0702-locks: design/files-between-runs.md (two sections "Other dialects"), rows FBR-052 and FBR-140 to 180, evidence `other-dialects-two-runs`. Trials: selfcheck/T0702-logs/design-*.log. Code by my count 5 h for T0702, 2 h for T1209.
@@ -70,12 +73,21 @@ Two commits: 1. T0702 (FBR-140 to 148, 159 to 180), 2. T1209 (FBR-151 to 158, 18
 | SORT USING or GIVING of such a file | sorts | GC: SORT-RETURN 16; IBM, ISO:1985: ends | the same |
 | Folder in which no file can be made, file opened to be written | no word | one warning, the results as today | rights for the folder |
 | One run, two SELECTs on an indexed file, IBM and ISO:1985 | the other one's change is lost, old records are read | both are kept and seen at once; WRITE of a key which the other wrote: 22 | nothing |
-| IBM and ISO:1985: an indexed file which the run made by one SELECT, opened by another with other keys (not their order, not DUPLICATES) or another record length, also alone and only to read | 00 | 39 | the same keys and length in both |
-| The same where the run did not make the file: two SELECTs open, one writes | 00 | 39 for the second | the same |
+| IBM and ISO:1985: two SELECTs with other keys (not their order, not DUPLICATES) or another record length, both open, one of them can write | 00 | 39 for the second, also if the first is the wrong one; one which is open alone 00 as today | the same keys and length in both |
 | IBM and ISO:1985: OPEN OUTPUT of an indexed file which another SELECT has open to write | its CLOSE put the old records back | it is emptied for both | CLOSE first |
 | A program of MF opens a relative or indexed file which a GC, IBM or ISO:1985 program of its run has open, `run` and compiled | 00 | 9/065, as in Java | CLOSE before the CALL |
 | The same, sequential access, record deleted by the other SELECT | 00, lost | UFI028 stops the run | `--unspecified UFI028=unguaranteed` (23) |
 | A program of MF copies or deletes a file which a GC or IBM program of its run has open | done | UCA060, UCA056, UFI069 | CLOSE first |
+
+## Tomorrow, one command
+
+Merges main without a commit, tests all of it on the merged tree, about 15 minutes with a machine that has a seed:
+
+```
+C=~/.cobaltite/scratch-moved/T0702/code; $C/merge.sh && $C/run.sh tomorrow.log "$(cat $C/tomorrow.sh)"; cat $C/tomorrow.log
+```
+
+Green: commit the merge, copy tomorrow.log to selfcheck/T0702-logs/tests.log, `tools/dev/precheck.sh` once on that commit (its log to precheck.log), `gate.py submit T0702 code`, the same for T1209. Then the run of GitHub for Windows: `an_open_beside_another_run_ends_soon_on_windows` and `a_killed_run_keeps_nobody_out`; FBR-164 is `no-test` until then.
 
 ## Result
 - 2026-12-30 14:11 design after review 1: ea11c1444; reply to each point: OUTPUT 1 → FBR-154, 155, 181, 182; 39 → "With what it is compared", FBR-156, 183 to 188; 9/065 → FBR-161; Windows → FBR-164; tests → table "Which row is tested where".

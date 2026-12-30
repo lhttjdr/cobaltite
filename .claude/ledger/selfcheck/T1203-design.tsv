@@ -1,0 +1,22 @@
+# T1203, design/calls.md "Programs within another one", rows CALLS-1500 to 1509 (slice 1, the crash) and 1520 to 1545 (slice 2, the rule). Programs ~/.cobaltite/scratch-moved/T1203
+reader	P13: callers of headers: uses.rs (entries and a test), prototypes.rs, calls::parameters, which graph/src/again.rs uses; readers of Declared::item: entry, parameters, commarea_parameter, differs: all take None today	crates/cobaltite-semantics/src/calls.rs:1184 crates/cobaltite-graph/src/again.rs
+reader	P13: search for a Target taken without its program (Target { definition .. }) in cobaltite-semantics: headers is the only one which uses the number of an item; the others ask for a name or a kind; group_of_initialize compares within the program which owns the item	crates/cobaltite-semantics/src/calls.rs:1189 crates/cobaltite-semantics/src/forbidden.rs:824
+reader	P6: who asks for the parent: returned_by_header alone; lower.rs, interp, emit.rs, shared.rs do not. A method and 1024 pass as today; a function has no program in it	crates/cobaltite-ir/src/calls.rs:571
+reader	Java, by reading: nest.rs for_each_place, calls.rs interface and give_returning. To be proved first in the code of slice 2, said on the page	crates/cobaltite-java/src/nest.rs crates/cobaltite-java/src/calls.rs
+reader	P3: T1127 is in batch302: keep_possible keeps the pairs of a GLOBAL item and a parameter; SHS-010 and 013 are the same with USING; CALLS-1526	crates/cobaltite-ir/src/shared.rs
+reader	P8: T1215 is not in batch302: CALLS-1537 in Java waits for check_returned_is_there, said on the page. T0048 changes other functions of ir/calls.rs	studies/T1203.md
+valid	P1, P2, P4, P7, P9: each form with a separate program, in run, compiled and Java: the expected values of CALLS-1520 to 1541 are its results	selfcheck/T1203-logs/study-o.log
+valid	P1, P3: the contained program itself runs with the call convention 1024 as a stand-in: numbers, GLOBAL, sister, two levels, itself	selfcheck/T1203-logs/study-o1024.log
+valid	P12: programs near slice 1 which run: R of S itself with the same name in the container, R read without the header	selfcheck/T1203-logs/design-crash.log
+refusal	P12: "describe R in the LINKAGE SECTION of S": tried as the message says it, with the same name and with another, in MF, IBM and GC: 042	selfcheck/T1203-logs/design-crash.log
+refusal	P5: IBM, "give R back as a parameter after USING": tried, 042; the page is PDF p. 292, printed p. 263	selfcheck/T1203-logs/design-crash.log
+refusal	P15: ANY LENGTH is refused as for a separate program; one message for it is T1145	~/.cobaltite/scratch-moved/T1203/feas/s-any3.cbl
+claim	The crash: USING, second parameter, never called, WORKING-STORAGE, FD, two levels, ENTRY, RETURNING; MF, IBM, GC	selfcheck/T1203-logs/design-crash.log
+claim	HRLHLHPDF902: ENTRY cannot be used in a program that is nested; the run says so today	selfcheck/T1203-logs/design-crash.log
+when	P5, P6: only by-value as-described (IBM) refuses; MF system-area; GC leaves by passes_integers, RM by giving_in_header; 10 other dialects and levels have no rules to run	crates/cobaltite-rules/rules/IBM-run.toml crates/cobaltite-rules/rules/MF-run.toml
+told	P14: search for RETURNING with contained or nested in docs/using, compatibility and design: no page says that a contained program cannot have it; the rows to extend are named on the page (en, zh, ja)	docs/dialects/compatibility/README.md
+told	P10: micro_focus.rs, RHOUT, is turned round: CALLS-1527	crates/cobaltite-java/tests/micro_focus.rs:742
+control	Slice 1: without the comparison of the program CALLS-1500 and 1502 are red; an item of the program itself is outside: CALLS-1503, 1508	design/calls.md
+control	Slice 2: the condition on AsDescribed: without it IBM runs, CALLS-1542 is red; wider, for all, CALLS-1520 is	design/calls.md
+question	P11: check, lint, graph and coverage: CALLS-1501, 1503, 1545	design/cases/calls.tsv
+question	P2: who calls, never called, from outside: CALLS-1529 to 1533	design/cases/calls.tsv

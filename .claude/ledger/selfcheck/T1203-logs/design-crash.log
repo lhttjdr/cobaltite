@@ -1,0 +1,147 @@
+## using-out MF
+   check 101 thread '<unnamed>' (1793725) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   lint 101 thread '<unnamed>' (1793730) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   run 101 thread '<unnamed>' (1793733) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   java 101 thread '<unnamed>' (1793737) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+## using-in MF
+   check 1 10:16: problem: S uses 9 bytes of R, but A has only 3 bytes
+   lint 1 10:1: info: CALL is not ended by END-CALL [SCP001] / 15:4: info: data item W1 is never referenced [DAT010] / 15:20: info: data item W2 is never referenced [DAT010] / 15:36: info: data item W3 is never referenced [DAT010] / 10:16: problem: S uses 9 bytes of R, but A has only 3 bytes
+   run 1 16:26: not supported: R, which belongs to another program / 17:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+   java 1 16:26: not supported: R, which belongs to another program / 17:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+## using-second MF
+   check 101 thread '<unnamed>' (1793747) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 1 but the index is 1
+   lint 101 thread '<unnamed>' (1793749) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 1 but the index is 1
+   run 101 thread '<unnamed>' (1793751) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 1 but the index is 1
+   java 101 thread '<unnamed>' (1793753) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 1 but the index is 1
+## entry-out MF
+   check 101 thread '<unnamed>' (1793755) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   lint 101 thread '<unnamed>' (1793759) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   run 101 thread '<unnamed>' (1793761) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   java 101 thread '<unnamed>' (1793765) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+## uncalled MF
+   check 101 thread '<unnamed>' (1793767) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   lint 101 thread '<unnamed>' (1793769) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   run 101 thread '<unnamed>' (1793771) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   java 101 thread '<unnamed>' (1793773) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+## own MF
+   check 0 
+   lint 0 10:1: info: CALL is not ended by END-CALL [SCP001]
+   run 0 042
+   java 0 
+## using-out IBM
+   check 101 thread '<unnamed>' (1793785) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   lint 101 thread '<unnamed>' (1793787) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   run 101 thread '<unnamed>' (1793791) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   java 101 thread '<unnamed>' (1793794) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+## using-in IBM
+   check 1 10:16: problem: S uses 9 bytes of R, but A has only 3 bytes
+   lint 1 10:1: info: CALL is not ended by END-CALL [SCP001] / 15:4: info: data item W1 is never referenced [DAT010] / 15:20: info: data item W2 is never referenced [DAT010] / 15:36: info: data item W3 is never referenced [DAT010] / 10:16: problem: S uses 9 bytes of R, but A has only 3 bytes
+   run 1 16:26: not supported: R, which belongs to another program / 17:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+   java 1 16:26: not supported: R, which belongs to another program / 17:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+## using-second IBM
+   check 101 thread '<unnamed>' (1793840) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 1 but the index is 1
+   lint 101 thread '<unnamed>' (1793842) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 1 but the index is 1
+   run 101 thread '<unnamed>' (1793850) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 1 but the index is 1
+   java 101 thread '<unnamed>' (1793858) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 1 but the index is 1
+## entry-out IBM
+   check 101 thread '<unnamed>' (1793892) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   lint 101 thread '<unnamed>' (1793905) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   run 101 thread '<unnamed>' (1793958) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   java 101 thread '<unnamed>' (1794002) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+## uncalled IBM
+   check 101 thread '<unnamed>' (1794006) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   lint 101 thread '<unnamed>' (1794026) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   run 101 thread '<unnamed>' (1794032) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   java 101 thread '<unnamed>' (1794040) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+## own IBM
+   check 0 
+   lint 0 10:1: info: CALL is not ended by END-CALL [SCP001]
+   run 0 042
+   java 0 
+## using-out GC
+   check 101 thread '<unnamed>' (1794072) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   lint 101 thread '<unnamed>' (1794074) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   run 101 thread '<unnamed>' (1794076) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   java 101 thread '<unnamed>' (1794078) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+## using-in GC
+   check 1 10:16: problem: S uses 9 bytes of R, but A has only 3 bytes
+   lint 1 10:1: info: CALL is not ended by END-CALL [SCP001] / 15:4: info: data item W1 is never referenced [DAT010] / 15:20: info: data item W2 is never referenced [DAT010] / 15:36: info: data item W3 is never referenced [DAT010] / 10:16: problem: S uses 9 bytes of R, but A has only 3 bytes
+   run 1 16:26: not supported: R, which belongs to another program / 17:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+   java 1 16:26: not supported: R, which belongs to another program / 17:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+## using-second GC
+   check 101 thread '<unnamed>' (1794088) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 1 but the index is 1
+   lint 101 thread '<unnamed>' (1794090) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 1 but the index is 1
+   run 101 thread '<unnamed>' (1794092) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 1 but the index is 1
+   java 101 thread '<unnamed>' (1794094) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 1 but the index is 1
+## entry-out GC
+   check 101 thread '<unnamed>' (1794096) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   lint 101 thread '<unnamed>' (1794098) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   run 101 thread '<unnamed>' (1794102) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   java 101 thread '<unnamed>' (1794104) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+## uncalled GC
+   check 101 thread '<unnamed>' (1794106) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   lint 101 thread '<unnamed>' (1794108) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   run 101 thread '<unnamed>' (1794110) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   java 101 thread '<unnamed>' (1794112) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+## own GC
+   check 0 
+   lint 0 10:1: info: CALL is not ended by END-CALL [SCP001]
+   run 0 042
+   java 0 
+## ret-out MF
+   check 101 thread '<unnamed>' (1794146) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   lint 101 thread '<unnamed>' (1794152) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   run 101 thread '<unnamed>' (1794154) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   java 101 thread '<unnamed>' (1794177) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+## ret-in MF
+   check 0 
+   lint 0 10:1: info: CALL is not ended by END-CALL [SCP001] / 15:4: info: data item W1 is never referenced [DAT010] / 15:20: info: data item W2 is never referenced [DAT010] / 15:36: info: data item W3 is never referenced [DAT010]
+   run 1 16:20: a program in another one cannot have RETURNING / 17:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+   java 1 16:20: a program in another one cannot have RETURNING / 17:12: not supported: R, as it does not have storage of its own, nor is it a parameter
+## ws-global MF
+   check 101 thread '<unnamed>' (1794242) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   lint 101 thread '<unnamed>' (1794253) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   run 101 thread '<unnamed>' (1794256) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+   java 101 thread '<unnamed>' (1794280) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1
+## entry-own MF
+   check 0 
+   lint 0 10:1: info: CALL is not ended by END-CALL [SCP001] / 10:10: info: CALL is not ended by END-CALL [SCP001]
+   run 1 17:9: ENTRY in a program which is in another program, which the ENTRY statement does not allow (HRLHLHPDF902) / 17:38: not supported: R, as it does not have storage of its own, nor is it a parameter
+   java 1 17:9: ENTRY in a program which is in another program, which the ENTRY statement does not allow (HRLHLHPDF902) / 17:38: not supported: R, as it does not have storage of its own, nor is it a parameter
+## entry-own IBM
+   check 0 
+   lint 0 10:1: info: CALL is not ended by END-CALL [SCP001] / 10:10: info: CALL is not ended by END-CALL [SCP001]
+   run 1 17:9: not supported: ENTRY "E" USING R / 17:38: not supported: R, as it does not have storage of its own, nor is it a parameter
+   java 1 17:9: not supported: ENTRY "E" USING R / 17:38: not supported: R, as it does not have storage of its own, nor is it a parameter
+## entry-own GC
+   check 0 
+   lint 0 10:1: info: CALL is not ended by END-CALL [SCP001] / 10:10: info: CALL is not ended by END-CALL [SCP001]
+   run 1 17:9: not supported: ENTRY "E" USING R / 17:38: not supported: R, as it does not have storage of its own, nor is it a parameter
+   java 1 17:9: not supported: ENTRY "E" USING R / 17:38: not supported: R, as it does not have storage of its own, nor is it a parameter
+## fd-global MF
+   check 101 thread '<unnamed>' (1794396) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 0
+   lint 101 thread '<unnamed>' (1794402) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 0
+   run 101 thread '<unnamed>' (1794404) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 0
+   java 101 thread '<unnamed>' (1794406) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 0
+## global-read MF
+   check 0 
+   lint 0 10:1: info: CALL is not ended by END-CALL [SCP001]
+   run 0 null / 042
+   java 1 17:1: not supported in Java: the address of R, a record of the LINKAGE SECTION of a program around this one
+## same-name MF
+   check 0 
+   lint 0 10:1: info: CALL is not ended by END-CALL [SCP001]
+   run 0 042
+   java 0 
+## remedy-using MF
+   check 0 
+   run 0 042
+   java 0 
+## remedy-ibm-returning IBM
+   check 0 
+   run 0 042
+   java 0 
+## first-param-still MF
+   check 1 10:16: problem: S uses 5 bytes of Z, but A has only 3 bytes / 10:18: problem: S uses 9 bytes of R, but A has only 3 bytes
+## two-levels MF
+   check 101 thread '<unnamed>' (1794467) panicked at crates/cobaltite-semantics/src/calls.rs:1908:43: / index out of bounds: the len is 0 but the index is 1

@@ -989,3 +989,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 16:04	T1215	submit	unit	java-engineer	ec2320727; one command of the task file still to run 2026-12-31	
 2026-12-30 16:06	T1182	submit	code	engineer	both parts: CICS 029862be8 (precheck ok), DL/I 17d344aff (94 programs of 54 rows ok run and compiled, docs and rules tests ok; its precheck waits for a pool machine, command in the task file)	
 2026-12-30 16:07	T0377	submit	design	runtime-engineer-t0377	small: words and rows of review 2, cca3b684d in t0377-evidence-2 (NOT all tested: no pool); selfcheck/T0377-reply-2.md, T0377-matrix.tsv	
+2026-12-30 16:07	T1221	submit	design	T1189-author	3d0679e5f in t1221-jacoco: rules on lines of Java only, 37 rows, matrix 2535 lines by script, model of the rules 0 wrong of 1867 statements (13 of them a 0); T1248 and T1249 in studies/T1221.md	
+2026-12-30 16:07	T1213	submit	design	feasibility-checker	corrected before the review: DBL-061; tip of t1213-debugging	

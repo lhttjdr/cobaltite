@@ -8,12 +8,13 @@ size: S
 estimate_h: 2
 depends: [T0702]
 claims: []
-progress: 0
+progress: 90
 batch: 303
 updated: 2026-12-30 13:24
 ---
 
 ## Log
+- 2026-12-30 16:07 runtime-engineer: second commit of t0702-locks, FBR-151 to 158, 181 to 188, 190 to 194, green in the precheck of 89c06be75 (two_runs 148/148). MADE gives no status, only the order of the keys: without it FBR-184 is red. Waits for the command in the task file of T0702. selfcheck/T1209-points.md is missing, gate.py needs it.
 - 2026-12-30 13:53 internal-designer: designed with T0702 (branch t0702-locks): design/files-between-runs.md "Other dialects: two SELECTs of one run", rows FBR-149 to 158. IBM: one control block structure for one ddname is the default (SC23-6855-02 p. 194); ISO: IX-33. One store for both; GC stays as cobc.
 
 ## Brief
