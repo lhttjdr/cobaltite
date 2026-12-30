@@ -539,7 +539,7 @@ fn program(g: &mut Graph, places: &Places, model: &Model, index: usize, (prog, o
     let mut seen_entries = std::collections::HashSet::new();
     let entry_names: Vec<Value> = entries.iter().map(|e| e["name"].clone()).filter(|n| seen_entries.insert(n.clone())).collect();
     program_props.insert("entries".into(), json!(entry_names));
-    let called = cobaltite_semantics::calls::outside_name(p).map_or_else(|| own.to_string(), |n| n.to_uppercase());
+    let called = cobaltite_semantics::calls::entry_name(p);
     if let Some(main) = entries.iter().find(|e| e["name"] == json!(called) && e["cics"] == json!(false)).or(entries.first()) {
         if !main["using"].is_null() {
             program_props.insert("using".into(), main["using"].clone());

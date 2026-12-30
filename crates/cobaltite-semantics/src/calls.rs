@@ -70,7 +70,8 @@ pub struct Call<P = Rc<Tree>> {
     /// with: it names the channel by an item which only ASSIGN CHANNEL gives a value
     /// ("The current channel", dfhp3_ch_curif; ASSIGN, dfhp4_assign).
     pub passes_current: bool,
-    pub(crate) step: StepId,
+    /// The statement, a step of the flow of its program, as [`Local::step`].
+    pub step: StepId,
     /// Whether [`link`] tells that it is of a routine of the library which Cobaltite does not have.
     pub tells_library: bool,
     /// [MF] What is wrong with it, by the ID of the rule, if it is of a routine which Cobaltite executes
@@ -1266,7 +1267,7 @@ pub(crate) fn headers(p: &Program) -> Vec<Header> {
     let by_translator = p.parent.is_none() && p.settings.cics_linkage && parameters.as_ref().is_some_and(Vec::is_empty) && cics::is_used(&p.node);
     let has_returning = result.is_some();
     if let Some(step) = start {
-        let name = outside_name(p).map(|n| n.to_uppercase()).or_else(|| unquoted(&p.name)).unwrap_or_else(|| p.name.clone());
+        let name = entry_name(p);
         let by_cics = p.parent.is_none().then(|| commarea_parameter(p, parameters.as_deref()));
         let parameters = parameters.filter(|_| !by_translator);
         let (letters, in_capitals) = (outside_letters(p), open_capitals(p));
@@ -2061,6 +2062,9 @@ pub struct Local {
     pub only_these: bool,
     /// The names of the programs, those known.
     pub names: Vec<String>,
+    /// For each of `names`, in their order, the entry of the file which it goes to; `None` for one which no program of the file has in
+    /// its scope.
+    pub found: Vec<Option<(ProgramId, StepId)>>,
     /// It may go to a program of another file.
     pub elsewhere: bool,
 }
@@ -2073,13 +2077,14 @@ pub fn within(model: &Model) -> Vec<Vec<Local>> {
     let of = |u: usize, c: &Call| {
         let names = if c.to.is_empty() { &c.candidates } else { &c.to };
         let found: Vec<Option<EntryId>> = names.iter().map(|n| l.find(0, u, Asked::by(c), n)).collect();
-        let to = found.iter().flatten().filter_map(|&(_, i, e)| Some((i, headers[i].get(e)?.step))).collect();
+        let entries: Vec<Option<(ProgramId, StepId)>> = found.iter().map(|id| id.and_then(|(_, i, e)| Some((i, headers[i].get(e)?.step)))).collect();
+        let to = entries.iter().flatten().copied().collect();
         let fails = match &model.programs[u].flow.steps[c.step].kind {
             StepKind::Statement(s) => ["onOverflow", "onException", "threadPhrase"].iter().any(|n| first_below(s, n).is_some()),
             _ => true,
         };
         let all_here = c.unknown.is_none() && !names.is_empty() && found.iter().all(Option::is_some);
-        Local { step: c.step, to, only_these: all_here && !fails, names: names.clone(), elsewhere: !all_here }
+        Local { step: c.step, to, only_these: all_here && !fails, names: names.clone(), found: entries, elsewhere: !all_here }
     };
     files[0].iter().enumerate().map(|(u, unit)| unit.calls.iter().filter(|c| !c.by_cics && !c.is_transaction).map(|c| of(u, c)).collect()).collect()
 }
@@ -2104,6 +2109,13 @@ pub fn outside_name(p: &Program) -> Option<String> {
     let literal = first_below(&definition, "programIdParagraph")?.child_named("literal")?;
     let text = text_of(&literal);
     as_written(&text).or_else(|| name_with_prefix(&p.settings, &text)).or_else(|| name_in(p, &text))
+}
+
+/// The name by which a CALL finds a program, in capitals: that of its entry. Without the spaces at the ends of a literal, as `"Inner "`:
+/// the run finds such a program too.
+pub fn entry_name(p: &Program) -> String {
+    let name = outside_name(p).or_else(|| unquoted(&p.name)).unwrap_or_else(|| p.name.clone());
+    name.trim().to_uppercase()
 }
 
 /// The name in the PROGRAM-ID of a program or a prototype with its letters as they are written: the word, or the literal. [MF] That of a

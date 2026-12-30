@@ -1152,6 +1152,7 @@ The number of the format does not rise when a result is corrected ([Units](units
 | `CALL "INN"` where another program contains INN, and the caller cannot name it | `CALLS` and `PASSES` to the contained INN, `ambiguous` beside a separate INN or an `ENTRY "INN"`; a routine of the library with that name is hidden | never to the contained one: to the separate INN, else to the program with `ENTRY "INN"`, else to the `Routine` of that name, as `CBL_TOUPPER`; where there is none of these, `not-found` in `unknown`, and a `Program` INN with `found: false` |
 | `CALL "INN"` in a program which contains INN, with a separate INN or an `ENTRY "INN"` elsewhere | `CALLS` and `PASSES` to each, `ambiguous` | only to the contained one |
 | `CALL "INN"` with a separate program INN and an `ENTRY "INN"` in another program (Micro Focus) | `CALLS` and `PASSES` to both, `ambiguous` | only to the program INN |
+| a program whose literal in `PROGRAM-ID` has a space at its end, as `"INN "`, and `CALL "INN"` | the space is in `entries`, and the CALL has no `CALLS` to it, but `not-found` | `entries` has `INN`, and `CALLS` leads to it, as the run calls it ([calls of contained programs](../../using/contained-calls.md)) |
 
 Format 24 has `***` for the passwords of the statements of Oracle ([Passwords](#passwords)), and the differences of the second table below.
 

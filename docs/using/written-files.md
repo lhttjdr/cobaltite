@@ -11,7 +11,7 @@ Related: [the output folder of analyze](../ai/graph-export/README.md#the-output-
 | `java -o <folder>` | `<Class>.java` and the runtime, such as `Cobol.java` | nobody changed them |
 | `java --classes -o <folder>` | `<Class>.class` too | `<Class>.java` of cobaltite is beside it |
 | `probe -o <folder>` | `PROBE01.cbl` and the others | nobody changed them |
-| `export -o <folder>` | `calls.csv` and the others | the first row has the columns of `export` |
+| `export -o <folder>` | `calls.csv` and the others | the first row has the columns of `export`, those of an [earlier version](contained-calls.md#what-changes-for-you) too |
 | `--index <file>` of `export` and `find` | the index kept between runs | it is such an index |
 | `parse -o <file or folder>` | `<name>.xml` | it is a tree of `parse`; two sources with one name are refused |
 | `test` | the text report, the JUnit reports and, with `--coverage`, the file of coverage | they are such files |

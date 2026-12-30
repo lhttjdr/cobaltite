@@ -588,6 +588,55 @@ fn calls_lead_to_programs_in_other_files() {
     e.stop();
 }
 
+/// IDX-027 (HRLHLHCLANU008, HRLHLHPDF804): from a CALL in OUTER to its own INNER, also two levels down; from one in MAIN, of the same file or of
+/// another, to the separate INNER, or nowhere where there is none.
+#[test]
+fn a_call_leads_to_the_program_in_its_scope_hrlhlhclanu008_hrlhlhpdf804() {
+    let program = |name: &str, statement: &str, inside: &str| {
+        format!("       IDENTIFICATION DIVISION.\n       PROGRAM-ID. {name}.\n       PROCEDURE DIVISION.\n           {statement}\n           GOBACK.\n{inside}       END PROGRAM {name}.\n")
+    };
+    // The names in the CALLs are told apart by their letters only for the test: Micro Focus finds each.
+    let deep = program("MID", "CALL 'Inner'.", &program("INNER", "CONTINUE.", ""));
+    let outer = program("OUTER", "CALL 'INNER'.", &format!("{}{deep}", program("INNER", "CONTINUE.", "")));
+    let both = format!("{outer}{}", program("MAIN", "CALL 'inner'.", ""));
+    let other = program("OTHER", "CALL 'INNER'.", "");
+    let separate = program("INNER", "CONTINUE.", "");
+    for is_there in [false, true] {
+        let files = [("cobaltite.toml", "[source]\ndialect = \"mf\"\n"), ("BOTH.cbl", both.as_str()), ("OTHER.cbl", other.as_str()), ("sub/SEPARATE.cbl", separate.as_str())];
+        let f = Folder::new(if is_there { "scope" } else { "scope-none" }, &files[..if is_there { 4 } else { 3 }]);
+        let mut e = Editor::new(Some(&f), json!({}));
+        let (uri, uri_of_other) = (f.uri("BOTH.cbl"), f.uri("OTHER.cbl"));
+        e.open(&uri, &both);
+        e.open(&uri_of_other, &other);
+        assert_eq!(e.definition(&uri, &both, "'INNER'"), [(uri.clone(), "6:19-6:24".to_string())]);
+        assert_eq!(e.definition(&uri, &both, "'Inner'"), [(uri.clone(), "17:19-17:24".to_string())]);
+        for (from, text, name) in [(&uri, &both, "'inner'"), (&uri_of_other, &other, "'INNER'")] {
+            let found = e.definition(from, text, name);
+            assert_eq!(found.len(), usize::from(is_there), "{name}: {found:?}");
+            assert!(found.iter().all(|(file, at)| same_file(file, &f.0.join("sub/SEPARATE.cbl")) && at == "1:19-1:24"), "{name}: {found:?}");
+        }
+        e.stop();
+    }
+}
+
+/// IDX-048, 051 and 053: to an ENTRY of a contained program only from where that program is reached, and to one whose literal has a space at its end.
+#[test]
+fn a_call_leads_to_an_entry_and_a_name_with_a_space() {
+    let text = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. OUTER.\n       PROCEDURE DIVISION.\n           CALL 'E1'.\n           CALL 'INNER'.\n       ENTRY 'E2'.\n       IDENTIFICATION DIVISION.\n       PROGRAM-ID. \"Inner \".\n       PROCEDURE DIVISION.\n           CALL 'e2'.\n       ENTRY 'E1'.\n           GOBACK.\n       END PROGRAM \"Inner \".\n       END PROGRAM OUTER.\n";
+    let main = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. MAIN.\n       PROCEDURE DIVISION.\n           CALL 'E1'.\n           GOBACK.\n";
+    let f = Folder::new("entry-inside", &[("cobaltite.toml", "[source]\ndialect = \"mf\"\n"), ("OUTER.cbl", text), ("MAIN.cbl", main)]);
+    let mut e = Editor::new(Some(&f), json!({}));
+    let (uri, uri_of_main) = (f.uri("OUTER.cbl"), f.uri("MAIN.cbl"));
+    e.open(&uri, text);
+    e.open(&uri_of_main, main);
+    let line = |found: Vec<(String, String)>| found.into_iter().map(|(file, at)| (file, at.split(':').next().unwrap().to_string())).collect::<Vec<_>>();
+    assert_eq!(line(e.definition(&uri, text, "'E1'")), [(uri.clone(), "10".to_string())]);
+    assert_eq!(line(e.definition(&uri, text, "'INNER'")), [(uri.clone(), "7".to_string())]);
+    assert_eq!(line(e.definition(&uri, text, "'e2'")), [(uri.clone(), "5".to_string())]);
+    assert_eq!(e.definition(&uri_of_main, main, "'E1'"), []);
+    e.stop();
+}
+
 /// Right after the file is opened, the others have not been read yet.
 #[test]
 fn calls_lead_to_programs_which_have_to_be_read_first() {

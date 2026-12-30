@@ -721,6 +721,7 @@ NonStop COBOL 和 1985 年的标准没有 GOBACK：对它们，关于 GOBACK 的
 | `CALL "INN"`，INN 嵌套在别的程序中，调用方不能引用其名字 | 有到嵌套的 INN 的 `CALLS` 和 `PASSES`；另有独立的 INN 或 `ENTRY "INN"` 时带 `ambiguous`；同名的库例程被遮住 | 不再到嵌套的那一个：到独立的 INN，否则到有 `ENTRY "INN"` 的程序，否则到该名字的 `Routine`（如 `CBL_TOUPPER`）；都没有时 `unknown` 中有 `not-found`，并有 `found: false` 的 `Program` INN |
 | 含有 INN 的程序中的 `CALL "INN"`，别处另有独立的 INN 或 `ENTRY "INN"` | 到每一个都有 `CALLS` 和 `PASSES`，带 `ambiguous` | 只到所含的那一个 |
 | `CALL "INN"`，有独立的程序 INN，另一程序中又有 `ENTRY "INN"`（Micro Focus） | 到两者都有 `CALLS` 和 `PASSES`，带 `ambiguous` | 只到程序 INN |
+| `PROGRAM-ID` 的字面量末尾有空格的程序，例如 `"INN "`，以及 `CALL "INN"` | `entries` 中带有空格，该 CALL 没有到它的 `CALLS`，而是 `not-found` | `entries` 中是 `INN`，`CALLS` 到达它，与执行时调用的相同（[对嵌套程序的调用](../../using/contained-calls.md)） |
 
 格式 24 把 Oracle 语句中的密码写作 `***`（[密码](#密码)），另有下面第二个表中的差别。
 

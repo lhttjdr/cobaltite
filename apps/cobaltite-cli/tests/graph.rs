@@ -2219,7 +2219,7 @@ fn units_plain_and_gzip_graph() {
 /// 24, which did not tell `linkage-memory` (HRLHLHEXAM04, format 25); and format 25, whose summaries did not have the letters of each ENTRY, so that an
 /// incomplete source kept from it had ENTRY "e" as E (HRCDRHCDIR1R, format 26; GRF-124); and format 26, which did not tell `parameter`
 /// (format 27; CALLS-1501); and format 27, whose summaries did not have the item of RETURNING in each dialect (`result`, `results`), so that its
-/// programs would have no PASSES for it (SC27-8713-03, p. 323; format 28).
+/// programs would have no PASSES for it (SC27-8713-03, p. 323), and whose `entries` had the spaces at the end of a name (format 28; IDX-053).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");

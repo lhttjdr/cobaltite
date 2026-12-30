@@ -11,7 +11,7 @@
 | `java -o <folder>` | `<Class>.java` とランタイム（`Cobol.java` など） | 誰も変更していない |
 | `java --classes -o <folder>` | `<Class>.class` も | cobaltite の `<Class>.java` が隣にある |
 | `probe -o <folder>` | `PROBE01.cbl` など | 誰も変更していない |
-| `export -o <folder>` | `calls.csv` など | 最初の行が `export` の列名である |
+| `export -o <folder>` | `calls.csv` など | 最初の行が `export` の列名である。[以前のバージョン](contained-calls.md#何が変わるか)の列名でもよい |
 | `export` と `find` の `--index <file>` | 実行の間に残す索引 | その種の索引である |
 | `parse -o <file or folder>` | `<name>.xml` | `parse` が書いた木である。同じ名前のソースが 2 つあれば拒否する |
 | `test` | テキストの報告、JUnit の報告、`--coverage` ではカバレッジのファイル | その種のファイルである |

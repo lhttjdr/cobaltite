@@ -57,7 +57,7 @@ apps/cobaltite-cli/src/lint.rs	cli:lint cli:lint_names cli:lint_scope cli:lint_f
 apps/cobaltite-cli/src/main.rs	cli:help cli:input cli:settings
 apps/cobaltite-cli/src/mcs.rs	cli:mcs
 apps/cobaltite-cli/src/probe.rs	rules:probe cli:rules
-apps/cobaltite-cli/src/project.rs	cli:project cli:project_encoding
+apps/cobaltite-cli/src/project.rs	cli:project cli:project_encoding cli:contained_calls cli:written_files
 apps/cobaltite-cli/src/reading.rs	cli:bad_bytes cli:project_encoding
 apps/cobaltite-cli/src/refusals.rs	cli:with_data cli:check_for
 apps/cobaltite-cli/src/rules.rs	cli:rules cli:user_rules
@@ -75,6 +75,7 @@ apps/cobaltite-gui/src-tauri/	gui
 apps/cobaltite-lsp/	lsp
 crates/cobaltite-api/	api backend
 crates/cobaltite-backend/	backend
+crates/cobaltite-backend/src/index.rs	backend cli:project cli:contained_calls cli:gui_texts lsp
 crates/cobaltite-cobol/src/	cobol @preprocessing
 crates/cobaltite-console/	console
 crates/cobaltite-copybooks/	copybooks cobol:built_in_copybooks
@@ -310,7 +311,7 @@ crates/cobaltite-runtime/src/unit_test.rs	runtime @suite
 crates/cobaltite-runtime/src/unknown.rs	runtime @unknown
 crates/cobaltite-runtime/src/xml.rs	runtime @markup
 crates/cobaltite-semantics/src/	semantics cli:semantics cli:check_for
-crates/cobaltite-semantics/src/calls.rs	semantics cli:library_routines cli:graph_cases
+crates/cobaltite-semantics/src/calls.rs	semantics cli:library_routines cli:graph_cases cli:contained_calls
 crates/cobaltite-semantics/src/dataflow.rs	semantics @graph
 crates/cobaltite-semantics/src/flow.rs	semantics @graph
 crates/cobaltite-semantics/src/uses.rs	semantics @graph

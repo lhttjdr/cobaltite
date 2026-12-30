@@ -1078,6 +1078,33 @@ fn a_program_with_cics_has_unknown_parameters_sc34_7401() {
     assert!(with_using.iter().any(|t| t.contains("SUB has only 1 parameter, but gets 2 arguments")), "{with_using:?}");
 }
 
+/// IDX-009 (HRLHLHCLANU008): each name of a CALL has the entry which it goes to in the file, in the order of the names, and none if there is none.
+#[test]
+fn names_of_a_call_with_what_each_finds_hrlhlhclanu008() {
+    let inner = program("INNER", "", "", "GOBACK.");
+    let outer = program("OUTER", "", "", "MOVE 'INNER' TO W. MOVE 'SEPA' TO W. CALL W. GOBACK.");
+    let source = format!("{outer}{inner}END PROGRAM INNER.\nEND PROGRAM OUTER.\n{}END PROGRAM SEPA.\n", program("SEPA", "", "", "GOBACK."));
+    let m = model_with(&source, Options::of(Dialect::MicroFocus));
+    let call = &calls::within(&m)[0][0];
+    let mut found: Vec<_> = call.names.iter().zip(&call.found).map(|(n, f)| (n.as_str(), f.map(|(p, _)| m.programs[p].name.as_str()))).collect();
+    assert_eq!(call.found.iter().flatten().copied().collect::<Vec<_>>(), call.to);
+    found.sort();
+    assert_eq!(found, [("INNER", Some("INNER")), ("SEPA", Some("SEPA")), ("SUB", None)]);
+}
+
+/// A space at the end of the literal in PROGRAM-ID: the run finds the program by the name without it, and so do the checks and the graph.
+#[test]
+fn a_program_whose_name_has_a_space_at_its_end() {
+    let inner = program("\"Inner \"", "", "", "GOBACK.");
+    let source = format!("{}{inner}END PROGRAM \"Inner \".\nEND PROGRAM OUTER.\n", program("OUTER", "", "", "CALL 'INNER' USING A. GOBACK."));
+    let m = model_with(&source, Options::of(Dialect::MicroFocus));
+    assert_eq!(calls::entry_name(&m.programs[1]), "INNER");
+    assert_eq!(calls::within(&m)[0][0].to.iter().map(|t| t.0).collect::<Vec<_>>(), [1]);
+    let units = [summarize(&m)];
+    let found: Vec<String> = calls::link(&units).remove(0).into_iter().map(|f| f.text).collect();
+    assert!(found.iter().any(|t| t.contains("0 parameters, but gets 1 argument")), "{found:?}");
+}
+
 /// CALLS-1430 (HRCDRHCDIR1R, HRLHLHCLANU005): with CASE two programs whose names differ only in their letters are two for the data flow too: what is passed
 /// to a CALL of one is what that one does with it, from another file ([`calls::passed`], the editor and the graph) and in the same file
 /// ([`calls::within`]). With NOCASE it is not known which of them it is.

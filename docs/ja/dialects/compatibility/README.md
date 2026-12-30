@@ -913,9 +913,9 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 
 | ファイル | 列 |
 | --- | --- |
-| `calls.csv` | `file`、`line`、`caller`、`callee`、`kind`、`name`、`found`、`unknown`、`known`：呼び出しの行き先になりうるプログラムごとに 1 行。`found` はプロジェクト内のそのプログラムのファイルで、外部プログラムでは空。行き先のプログラムがわからない呼び出しについては、`callee` が空で、わからない理由が `unknown` にある 1 行。`known` は、呼び出しのプログラムがすべてわかれば `yes`、一部だけなら `partly`（その行の `unknown` に理由があり、少なくともこれらのプログラム）、一つもわからなければ `no` |
-| `call-graph.csv` | `caller`、`callee`、`calls`、`known`：ほかのプログラムを呼び出すプログラムごとに 1 行で、そこへ至る呼び出しの数も示す。そのうち一つでも完全にわかれば `known` は `yes`、呼び出し先がどの呼び出しでも候補でしかなければ `partly` |
-| `external.csv` | `program`、`caller`、`file`、`line`：プロジェクトにないプログラムへの呼び出し |
+| `calls.csv` | `file`、`line`、`caller`、`callee`、`kind`、`name`、`found`、`unknown`、`known`、`within`、`caller within`：呼び出しの行き先になりうるプログラムごとに 1 行。`found` はプロジェクト内のそのプログラムのファイルで、外部プログラムでは空。別のプログラムにだけ含まれ、呼び出しが届かないプログラムでも空。行き先のプログラムがわからない呼び出しについては、`callee` が空で、わからない理由が `unknown` にある 1 行。`known` は、呼び出しのプログラムがすべてわかれば `yes`、一部だけなら `partly`（その行の `unknown` に理由があり、少なくともこれらのプログラム）、一つもわからなければ `no`。`within` は呼び出されるプログラムを含むプログラムで、`OUTER` または `OUTER/MID`、含まれていなければ空。`caller within` は呼び出し元を含むプログラム（[内側のプログラムの呼び出し](../../using/contained-calls.md)） |
+| `call-graph.csv` | `caller`、`callee`、`calls`、`known`、`within`、`caller within`：ほかのプログラムを呼び出すプログラムごとに 1 行で、そこへ至る呼び出しの数も示す。別々のプログラムに含まれる同じ名前のプログラムはそれぞれの行を持ち、`calls.csv` と同じ意味の最後の 2 列で区別できる。そのうち一つでも完全にわかれば `known` は `yes`、呼び出し先がどの呼び出しでも候補でしかなければ `partly` |
+| `external.csv` | `program`、`caller`、`file`、`line`：プロジェクトにないプログラム、または呼び出しが届かないプログラムへの呼び出し |
 | `missing-copybooks.csv` | `copybook`、`library`、`file`、`programs`、`copied in`、`line`：見つからなかった登録集。`file` はプログラムのファイル、`copied in` は `COPY` のあるファイル |
 | `copybooks.csv` | `copybook`、`path`、`file`、`programs`、`copied in`、`line`：見つかった各登録集がどこで、どのプログラムによって取り込まれるか |
 
@@ -925,10 +925,10 @@ Micro Focus のすべてのバージョンで、レベル 77 の基本項目の 
 
 | 形式 | 答え |
 | --- | --- |
-| `find callers PROG` | `PROG` への呼び出し。`calls.csv` の列で |
+| `find callers PROG` | `PROG` への呼び出し。`calls.csv` の列で。`OUTER/PROG` は `OUTER` の中のもので、`callees`、`path`、`copybooks` でも同じ |
 | `find callees PROG` | `PROG` からの呼び出し |
 | `find unresolved` | プログラムがすべてはわからない呼び出し。`calls.csv` の列で、一つもわからないものは `known` が `no`、候補のあるものは `partly` |
-| `find path FROM TO` | `FROM` から `TO` への、わかっている呼び出し（一部だけわかるものは除く）の最短の連鎖：`step`、`program`、`file`、呼び出しの `line`。なければ終了コード 1 |
+| `find path FROM TO` | `FROM` から `TO` への、わかっている呼び出し（一部だけわかるものは除く）の最短の連鎖：`step`、`program`、`file`、呼び出しの `line`、`within`。連鎖はプログラムからプログラムへ進むので、呼び出しが届かないプログラムは通らない。なければ終了コード 1 |
 | `find table NAME [OPERATION]` | `program`、`table`、`operation`、`file`、`line`：そのテーブルを使うプログラム。テーブルは完全な名前でも最後の部分でもよい（`CUSTOMER` で `SHOP.CUSTOMER` が見つかる）。`OPERATION` は `SELECT`、`INSERT`、`UPDATE`、`DELETE`、`MERGE` のいずれか |
 | `find copies COPYBOOK` | その登録集がどこで取り込まれるか。`copybooks.csv` の列で |
 | `find copybooks PROG` | 逆向き：`PROG` のファイルが取り込む登録集。見つからなかったもの（`path` が空）も含む。同じ列で |

@@ -721,6 +721,7 @@ NonStop COBOL と 1985 年の規格には GOBACK がない：それらでは GOB
 | `CALL "INN"` で、INN が別のプログラムに含まれ、呼び出し側がその名前を参照できない | 入れ子の INN への `CALLS` と `PASSES`。独立した INN か `ENTRY "INN"` もあれば `ambiguous`。同じ名前のライブラリのルーチンは隠れる | 入れ子のものへは行かない。独立した INN へ、なければ `ENTRY "INN"` を持つプログラムへ、それもなければその名前の `Routine`（`CBL_TOUPPER` など）へ。どれもなければ `unknown` に `not-found` と、`found: false` の `Program` INN |
 | INN を含むプログラムの `CALL "INN"` で、独立した INN か `ENTRY "INN"` がほかにある | それぞれへの `CALLS` と `PASSES`、`ambiguous` | 含まれているものだけへ |
 | `CALL "INN"` で、独立したプログラム INN と、別のプログラムの `ENTRY "INN"` がある（Micro Focus） | 両方への `CALLS` と `PASSES`、`ambiguous` | プログラム INN だけへ |
+| `PROGRAM-ID` の定数の末尾に空白があるプログラム（例：`"INN "`）と `CALL "INN"` | `entries` に空白が付き、その CALL にはそのプログラムへの `CALLS` がなく、`not-found` になる | `entries` は `INN` で、実行時に呼び出すとおり `CALLS` がそこへ行く（[内側のプログラムの呼び出し](../../using/contained-calls.md)） |
 
 形式 24 は Oracle の文の中のパスワードを `***` とする（[パスワード](#パスワード)）。ほかに下の 2 つ目の表の違いがある。
 

@@ -170,8 +170,9 @@ impl Workspace {
         while let Some(caller) = found.get(next).cloned() {
             next += 1;
             let Some(entry) = self.index.get(&caller) else { continue };
-            for name in entry.calls.iter().flat_map(|c| &c.programs) {
-                let is_there = |f: &String| self.index.get(f).is_some_and(|e| e.programs.iter().any(|p| p.name == *name));
+            // A contained program is in the file of the call, and no other one reaches it.
+            for name in entry.calls.iter().flat_map(|c| c.programs.iter().filter(|name| c.around(name).is_none())) {
+                let is_there = |f: &String| self.index.get(f).is_some_and(|e| has(e, name));
                 if found.iter().any(is_there) {
                     continue;
                 }
