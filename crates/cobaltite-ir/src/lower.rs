@@ -1039,6 +1039,7 @@ fn program<'a>(
         procedure_starts: std::mem::take(&mut l.starts),
         procedure_positions: p.procedures.iter().map(|x| l.source_place(&x.node)).collect(),
         procedure_sections: p.procedures.iter().map(|x| (x.is_section, x.section)).collect(),
+        parameterized_sections: (0..p.procedures.len()).map(|i| p.is_parameterized(i)).collect(),
         statements: std::mem::take(&mut l.statements),
         probes: std::mem::take(&mut l.probes),
         decisions: std::mem::take(&mut l.decisions),

@@ -351,6 +351,8 @@ pub struct Program {
     pub procedure_positions: Vec<Position>,
     /// For each of them, whether it is a section, and the section which a paragraph is in.
     pub procedure_sections: Vec<(bool, Option<usize>)>,
+    /// For each of them, whether it is a parameterized section.
+    pub parameterized_sections: Vec<bool>,
     /// Its statements in the order of the source, also those which execute nothing, as CONTINUE.
     pub statements: Vec<Statement>,
     /// With [`Options::coverage`](crate::Options::coverage): what [`Operation::Count`] counts.
@@ -1590,7 +1592,8 @@ pub struct Statement {
     pub behind: Option<(usize, String)>,
     /// The sections or paragraphs to whose start it brings control whenever it is executed: a PERFORM without TIMES, UNTIL and VARYING
     /// (also with arguments or as a function), and a GO TO without DEPENDING ON which no ALTER changes. A statement can call several
-    /// sections as functions, and every one of them is entered.
+    /// sections as functions; every one is here. For a parameterized section the coverage rules use its own statements: one of them can
+    /// end the run before another call of the same statement is made.
     pub enters: Vec<ProcedureId>,
 }
 

@@ -480,6 +480,7 @@ pub fn edges(p: &Program, states: &[State], of_copies: &dyn Fn(usize) -> bool) -
 /// The state of each section and paragraph: `run` counts it when control comes to its start.
 pub fn procedures(p: &Program, states: &[State], of_copies: &dyn Fn(usize) -> bool) -> Vec<State> {
     let is_section = |i: usize| p.procedure_sections.get(i).is_some_and(|s| s.0);
+    let is_parameterized = |i: usize| p.parameterized_sections.get(i).copied().unwrap_or(false);
     let own = |i: usize| (0..p.statements.len()).filter(move |&s| p.statements[s].procedure == Some(i));
     // A CALL of an entry point begins in its middle.
     let has_entry = |i: usize| {
@@ -509,14 +510,21 @@ pub fn procedures(p: &Program, states: &[State], of_copies: &dyn Fn(usize) -> bo
         if !is_section(i) || has_entry(i) || out[i] == State::Executed {
             continue;
         }
-        // A PERFORM of a paragraph in it does not come to its start, also not that of the first one.
-        if (0..p.statements.len()).any(|s| p.statements[s].enters.contains(&i) && is(s, &State::Executed)) {
+        let paragraphs: Vec<usize> = (0..out.len()).filter(|&k| p.procedure_sections.get(k).is_some_and(|s| !s.0 && s.1 == Some(i))).collect();
+        if is_parameterized(i) {
+            // A paragraph of a parameterized section cannot be performed alone: its start was reached when one of its statements ran. Its `enters`
+            // is not used, as a statement can call several sections and one can end the run before another is called.
+            if paragraphs.iter().any(|&k| out[k] == State::Executed) {
+                out[i] = State::Executed;
+                continue;
+            }
+        } else if (0..p.statements.len()).any(|s| p.statements[s].enters.contains(&i) && is(s, &State::Executed)) {
+            // A PERFORM of a paragraph in it does not come to its start, also not that of the first one.
             out[i] = State::Executed;
             continue;
         }
-        let paragraphs = (0..out.len()).filter(|&k| p.procedure_sections.get(k).is_some_and(|s| !s.0 && s.1 == Some(i)));
         // An empty one tells nothing: control may have fallen through it.
-        let within: Vec<bool> = paragraphs.map(|k| out[k] == State::Not).chain(own(i).map(|s| is(s, &State::Not))).collect();
+        let within: Vec<bool> = paragraphs.iter().map(|&k| out[k] == State::Not).chain(own(i).map(|s| is(s, &State::Not))).collect();
         if !within.is_empty() && within.iter().all(|is_not| *is_not) {
             out[i] = State::Not;
         }
