@@ -2,7 +2,7 @@
 id: T1193
 title: "Micro Focus: five valid forms refused"
 short: "Micro Focus：5 种合法写法被拒绝"
-state: running
+state: blocked
 priority: high
 size: M
 estimate_h: 6.5
@@ -11,8 +11,8 @@ claims: []
 branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
-progress: 30
-updated: 2026-12-30 19:36
+progress: 40
+updated: 2026-12-30 19:51
 ---
 
 ## Brief
@@ -24,6 +24,36 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 - 2026-12-30 19:12 feasibility-checker: study passed with corrections ("Checked"); design written in t1193-forms: page, rows, matrix, self-check, guide text.
 - 2026-12-30 19:26 feasibility-checker: design handed in, t1193-forms 8ad963b91; self-check whole, local docs tests green. Not run: golden full, any build of the rule.
 - 2026-12-30 19:36 parser-engineer: code started in koopa-rs-t1193-code (8ad963b91), slice 1 first. No pool today.
+- 2026-12-30 19:51 parser-engineer: stopped, back to the design: OES-099 and the sentence of opentp1-openesql.md "`CALL P WITH FOO` stays not understood" are wrong. With OpenESQL `CALL P WITH FOO`, `CALL P () FOO`, `EXECSP P :N FOO` and `EXECSP P (:N) FOO` run today: text without a host variable goes to the database as it is (`is_only_text`, ir/src/sql.rs:247). selfcheck/T1193-logs/code-oes-099.log.
+- 2026-12-30 19:51 parser-engineer: product code of slices 1 to 5 is written in the worktree, not committed, never compiled (the local check waited for a place and was cancelled); copy: ~/.cobaltite/scratch-moved/T1193/code-wip.patch. Missing: the words for 01 CONSTANT in resolve.rs, all tests and case programs, guide, compatibility, overview, T1193-code.tsv, P20 (matrix). Progress 40: product code but for one place, no tests or docs.
+
+## Points for the design (code, 2026-12-30 19:51)
+
+1. **OES-099, to be decided.** (a) Correct the row: such text is sent, as today; the refusal is for `CALL P :N` with the other precompilers alone. (b) Refuse it with OpenESQL: programs which run today stop, with words, a page and the guide. Recommended: (a); what the worktree does.
+2. OES-099, other precompilers: `CALL P 5`, `CALL P CURSOR` run today with Db2 and without a precompiler (same log). The rule "refuses a callStatement with a callArgument and without `(`" would stop them. The worktree refuses only where a host variable is in it.
+3. Java has a second list for INITIALIZE of a group: `initialize_method`, java/src/data.rs:1363, for groups which are fields. The table of data-descriptions.md names `cleared` of areas.rs alone; without the second one the constant is changed in plain groups. In the worktree.
+4. `call_of` is for prepared calls too (`prepared_call`, to_odbc.rs:1039): by the rule `{CALL P ?}` would be taken in dynamic SQL, which cdz1742952471651 does not have. In the worktree it stays refused (`call_of_dynamic`), with words of its own; needs a row.
+5. `call_of`, "the name ends at a space": `CALL [MY PROC](?)` works today and would be cut. In the worktree not in brackets, nor beside a period; needs a row.
+6. `glued`: `A ++ 'E' ++ number` is one NoSkip sequence, and `('E' | 'D') ++ number` a choice; the rule as written leaves both out, so grammars of users which have them would stop matching. The five built-in ones have none. In the worktree both are glued.
+7. `goes_on` without the hyphen also has WORD (C at the end of a line, ONV on the continuation), as `rest_of_literal` has it; the sentence of grammar-files.md names NUMBER and `_` alone. In the worktree with WORD.
+8. P19: `CALL P CURSOR`, `CALL P :N, CURSOR`, `'a'`, 5 and -5 parse to the same parameters with and without parentheses (by --grammars); no row yet.
+
+**Decided by the PM, 2026-12-30 19:51:** 1 (a): the text is sent as today. 2 to 8: as the worktree does; each gets its row. The design pages follow (author of the design), the code goes on meanwhile.
+
+## Pool commands for the run after midnight, once the code is complete and read
+
+Golden full first (KGFILE-023); they are for later, as this tree has no tests yet:
+
+```
+P=/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh; W=/home/demo/Workspaces/koopa-rs-t1193-code
+$P any $W 'COBALTITE_GOLDEN=full cargo test --locked --release --no-fail-fast -p cobaltite-cli --test golden -- --nocapture'
+$P any $W 'cargo test --locked --no-fail-fast -p cobaltite-core -p cobaltite-kg -p cobaltite-grammars -p cobaltite-parser -p cobaltite-semantics -p cobaltite-interp -p cobaltite-description'
+$P any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test data_cases --test call_cases --test graph'
+$P any $W 'COBALTITE_WRITE_OVERVIEW=1 cargo test --locked -p cobaltite-parser --test diagrams syntax_diagram_overview'
+$P any $W tools/dev/precheck.sh
+```
+
+golden alone does not cover all of KGFILE-023: the case tables (free format) in GC and IBM and the runs in Hitachi, RM and ISO 85 need the comparison of trees of ~/.cobaltite/scratch-moved/T1193/core/all.py with a build of this tree.
 
 ## Affected
 
@@ -32,4 +62,4 @@ None that runs today stops. Programs refused today run: names with a digit or `_
 ## Time
 - 2026-12-30 18:13 → 2026-12-30 18:41 task-investigator (T1190, T1193 and T1195 together)
 - 2026-12-30 18:44 → 2026-12-30 19:26 feasibility-checker (T1190, T1193 and T1195 together, study and design)
-- 2026-12-30 19:36 → (open) parser-engineer
+- 2026-12-30 19:36 → 2026-12-30 19:51 parser-engineer (15 min)

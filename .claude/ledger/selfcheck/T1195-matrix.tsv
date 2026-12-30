@@ -1605,7 +1605,7 @@ program l-before.cbl	before	任意	0: abc / runs 0: abc / 0: translated / 0: / 0
 program l-none.cbl	none	任意	0: abc / runs 0: abc / 0: translated / 0: / 0: / 0: whole	right today	none: right today
 program l-div.cbl	div	任意	0: abc / runs 0: abc / 0: translated / 0: / 0: / 0: whole	right today	none: right today
 program l-one-side.cbl	one-side	任意	0: abc / runs 0: abc / 0: translated / 0: / 0: / 0: whole	right today	none: right today
-REMAINDER, no $SET at all	MF:SX-2.0 to SX-5.0 with --rules MF	最初の行 / Initial, default "2"	as "1", and taken at any place	2 is the default	MDR-626
+REMAINDER, no $SET at all	MF:SX-2.0 to SX-5.0 with --rules MF	最初の行 / Initial, default "2"	as "1", and taken at any place	"1" stays: DIALECT and DIVIDE of the same books	MDR-626
 REMAINDER"2" behind the first line	MF:SX-2.0 to SX-5.0 with --rules MF	最初の行 / Initial, default "2"	as "1", and taken at any place	refused: "Initial"	MDR-627
 FLAGAS"S"	before	任意	taken	taken	none: right today
 FLAGAS"S"	programs	任意	taken	taken	none: right today
@@ -1655,10 +1655,10 @@ DEFAULTCALLS"0"	contained	任意	taken	taken	none: right today
 + NORMFILEERRORS	statements	Initial	taken	refused: its page has it first	MDR-620
 + NOINIT-BY-TYPE	statements	Initial	taken	refused: its page has it first	MDR-620
 + NOHOSTRW	statements	Initial	taken	refused: its page has it first	MDR-620
-+ NOSYNC	statements	Initial	taken	refused: its page has it first	MDR-620
++ NOSYNC	statements, from 12.0 on	Initial	taken	refused: its page has it first	MDR-620
 + NOJVMDECIMAL	statements	Initial	taken	refused: its page has it first	MDR-620
 + NOCOMMAND-LINE-LINKAGE	statements	Initial	taken	refused: its page has it first	MDR-620
-+ NOILSTRINGLOAD	statements	Initial	taken	refused: its page has it first	MDR-620
++ NOILSTRINGLOAD	statements, from 11.0 on	Initial	taken	refused: its page has it first	MDR-620
 + VERBOSE	before	No	taken	taken, told by check and lint with its page	MDR-622
 + VERBOSE	statements	No	taken	taken, told by check and lint with its page	MDR-622
 + IDYSRCPATH"x"	before	No	taken	taken, told by check and lint with its page	MDR-622
@@ -1668,3 +1668,50 @@ DEFAULTCALLS"0"	contained	任意	taken	taken	none: right today
 + REMAINDER with P, COMP-5, ROUNDED, SIZE ERROR, CHECKDIV; the text of the IR	statements	Any	not yet	by statement	MDR-594 to 597
 + RETRYLOCK: the first or the second READ meets the lock; one run, two runs; RM with FILE STATUS and USE; START, REWRITE, DELETE	statements	Any	not yet	by READ	MDR-601 to 606
 + SWITCH-TYPE: a called program; EVALUATE, PERFORM, a contained program; the same value again	statements	Any	not yet	see the rows	MDR-611, 613, 614
+* NOACU	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* ACUUNDERSCORE	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOACUUNDERSCORE	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOCALLMCS	statements, MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOCHECKREFMOD	statements, MF MF:VC-2.3	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* COLLECTION	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* COLLECTION"1"	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* COLLECTION"x"	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOCOLLECTION	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOCOMMAND-LINE-LINKAGE	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* COMP5-BYTE-ORDER"NATIVE"	statements, MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* COMS85	statements, MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOCOMS85	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* COPYSEARCH"MF"	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* COPYSEARCH"RM"	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* COPYSEARCH"RM-EXPANDED"	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NODISPLAYAT	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* DPC-IN-DATA"XML"	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* EBC-COL-SEQ"1"	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* FASTINIT	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOFASTINIT	statements, MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* GNTLITLINKSTD	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOGNTLITLINKSTD	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOHOSTRW	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOHOSTSIGNS	statements, MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOILCUTPREFIX	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOILOPTIMIZEDATA	statements, MF MF:VC-2.3	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOILSMARTLINKAGE	statements, MF MF:VC-2.3	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOILSMARTRESTRICT	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOILSMARTSERIAL	statements, MF MF:VC-2.3	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOILSTRINGLOAD	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused from 11.0 on, before as today	MDR-620, 628
+* NOINIT-BY-TYPE	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* INITPTR	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* JAVA-CALLABLE	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOJAVA-CALLABLE	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOJVMDECIMAL	statements, MF MF:VC-2.3	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOJVMTARGET	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused from 11.0 on, before as today	MDR-620, 628
+* NOMAINFRAME-FLOATING-POINT	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOMANAGED-FNC-PARAM-BY	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NONUMPROC	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NORMFILEERRORS	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* RTNCODE-TYPE"COMP"	statements, MF	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOSIGNDISCARD	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* SORTTYPE"DFSORT"	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* NOSYNC	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused from 12.0 on, before as today	MDR-620, 628
+* NOTRUNCALLNAME	statements, MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
+* XMLPARSE"XMLSS"	statements, MF MF:VC-2.3 MF:VC-2.1	Initial	runs (T1195-logs/design-late-forms.log)	refused: its page has it first	MDR-620
