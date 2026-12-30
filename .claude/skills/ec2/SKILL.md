@@ -29,7 +29,7 @@ All builds, checks and tests run on pool machines, not on the development machin
 
 - First `until [ -e /run/oracle-ready ]; do sleep 2; done` (about 4 minutes after the start of a machine).
 - `tools/oracle-test.sh <one test name>`: each run gets databases of its own, so several runs share the containers. Its first run on a machine restarts both databases once (PROCESSES 400): other Oracle tests of that minute fail and are run again. Run the tests without a database first, the Oracle suites once the code is settled.
-- `COBALTITE_MQ_LICENSE=accept bash tools/mq-test.sh`. `tools/odbc-test.sh` needs unixODBC, which the image lacks.
+- `COBALTITE_MQ_LICENSE=accept bash tools/mq-test.sh`. `tools/odbc-test.sh` uses the unixODBC and PostgreSQL that the pool image of 2026-12-31 carries (an older machine from the 2026-12-24 image lacks them: `pool.sh up` opens a machine from the current image).
 
 ## Windows
 

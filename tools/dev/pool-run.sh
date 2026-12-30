@@ -263,7 +263,7 @@ box() { local step; step=$(printf '%q ' "$@"); there "bash -c $(printf %q "$box"
 
 [ "$mode" != clean ] || { box clean "$name" < /dev/null; exit; }
 
-# The image has no sccache. Its cache is in S3 (POOL.md), one for all machines and the full test.
+# The pool image of 2026-12-31 carries sccache; on an older machine this installs it. Its cache is in S3 (POOL.md), one for all machines and the full test.
 if ! there -n 'test -x ~/.cargo/bin/sccache'; then
   sccache=$(find "$HOME/.local/share/mise/installs/sccache/latest/" -type f -name sccache | head -1)
   there "cat > ~/.cargo/bin/sccache.$$ && chmod +x ~/.cargo/bin/sccache.$$ && mv ~/.cargo/bin/sccache.$$ ~/.cargo/bin/sccache" < "$sccache"
