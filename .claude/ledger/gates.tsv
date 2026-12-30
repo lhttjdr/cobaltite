@@ -1113,3 +1113,4 @@ time	task	verb	gate	who	what	back to
 2026-12-30 19:12	T1223	submit	design	feasibility-checker	349a3e08a t1236-names, round 2: P15 to P25; CALLS-1560 to 1599, 1656 to 1662, GRF-142; slice 1 (UCA052, UCA021) unchanged but for the evidence	
 2026-12-30 19:14	T1260	submit	design	feasibility-checker	t1194-sql 24a158179: mode_of in five steps (text first; can this user ask; does the CALL compile; success after NotCompiled refused); PCN-060 to 065; affected and guide lines; only this changed	
 2026-12-30 19:14	T1250	submit	design	feasibility-checker	t1194-sql 24a158179: the indicator which is sent, OSD-039 to 046, USQ142 for it; usage of the item in the warning; OSD-006, OSD-022 and the affected row without what no program reaches; only this changed	
+2026-12-30 19:14	T1269	submit	study	feasibility-checker	cut of T1223 sections 1 to 9	
