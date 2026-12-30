@@ -1,0 +1,23 @@
+CONTROL MUT=0
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.41s
+CONTROL MUT=12
+test rules_which_a_file_of_a_user_leaves_out ... FAILED
+test result: FAILED. 27 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.79s
+error: test failed, to rerun pass `-p cobaltite-rules --test files`
+error: 1 target failed:
+CONTROL MUT=13
+test rules_which_a_file_of_a_user_leaves_out ... FAILED
+test result: FAILED. 27 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.44s
+error: test failed, to rerun pass `-p cobaltite-rules --test files`
+error: 1 target failed:
+CONTROL MUT=14
+test rules_for_executing ... FAILED
+test result: FAILED. 27 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.93s
+error: test failed, to rerun pass `-p cobaltite-rules --test files`
+error: 1 target failed:
+CONTROL MUT=15
+test rules_which_a_file_of_a_user_leaves_out ... FAILED
+test result: FAILED. 27 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.94s
+error: test failed, to rerun pass `-p cobaltite-rules --test files`
+error: 1 target failed:
+DONE

@@ -1,0 +1,113 @@
+### round 2 of the code: rt4 = the worktree, rt3 = without the class of sun.java.command, ctl3 = size errors do not note the stack
+-- rec4 sub9 Mine
+== sub9 exit 0 
+cobaltite record 1
+run dev-bfb92135 other-main 1798619586851 1798619587032
+-- rec4 sub9 Ends
+== sub9 exit 3 
+ends.cbl:18:5: a subscript of X is 9, and has to be from 1 to 3
+cobaltite record 1
+run dev-8d6b6cd2 whole 1798619589039 1798619589197
+loaded Ends ffcc95eaa6b6c9d067d688bd82087aa3dc05cd5919e338055c111c443df3015d measured
+loaded Ends$T 1bef5747d88eb1f755fea551aedfff31c7b7051bf0bceafd9128096a6857c1eb measured
+at Ends$T 71
+at Ends 46
+at Ends 42
+at Ends 34
+at Ends 58
+-- rec3 sub9 Mine
+== sub9 exit 0 
+cobaltite record 1
+run dev-ce7b4657 other-main 1798619591888 1798619592084
+-- rec3 sub9 Ends
+== sub9 exit 3 
+ends.cbl:18:5: a subscript of X is 9, and has to be from 1 to 3
+cobaltite record 1
+run dev-8282393c whole 1798619594923 1798619595186
+loaded Ends ffcc95eaa6b6c9d067d688bd82087aa3dc05cd5919e338055c111c443df3015d measured
+loaded Ends$T 1bef5747d88eb1f755fea551aedfff31c7b7051bf0bceafd9128096a6857c1eb measured
+at Ends$T 71
+at Ends 46
+at Ends 42
+at Ends 34
+at Ends 58
+-- rec4 cont
+== cont exit 0 
+cobaltite record 1
+run dev-83f1640a whole 1798619597357 1798619597561
+loaded Ends de78bd44ada78dd1daeb7e7df1754e4d88bb74b904df6bc30a639f3841f69c10 measured
+at Ends 19
+at Ends 10
+at Ends 58
+-- rec-ctl3 cont
+== cont exit 0 
+cobaltite record 1
+run dev-7c1c0c7e whole 1798619599750 1798619599962
+loaded Ends de78bd44ada78dd1daeb7e7df1754e4d88bb74b904df6bc30a639f3841f69c10 measured
+-- rec4 lib9
+== lib9 exit 0 
+cobaltite record 1
+run dev-ab49b9d2 whole 1798619602384 1798619602704
+loaded Ends 79dbfbd6c28936d2dd91760af3d002c2f585f448a5b2d82633965edd28aedb92 measured
+at Ends 98
+at Ends 93
+at Ends 22
+at Ends 131
+### a class library program, whose block is Cobol.loaded
+-- rec4 sub10 Mine
+== sub10 exit 0 
+cobaltite record 1
+run dev-c3534400 other-main 1798619623463 1798619623713
+loaded Ends 5149b413722cab0fca5918adb69da2491cdc2409efb14c93977544b838de7d3d measured
+loaded Ends$T 31c6f9b493235e0c47c76198c512eb84187fc6d1fe35461ce1a78ce9e0027dc6 measured
+-- rec4 sub10 Ends
+== sub10 exit 3 
+ends.cbl:18:5: a subscript of X is 9, and has to be from 1 to 3
+cobaltite record 1
+run dev-6011963a whole 1798619625722 1798619625978
+loaded Ends 5149b413722cab0fca5918adb69da2491cdc2409efb14c93977544b838de7d3d measured
+loaded Ends$T 31c6f9b493235e0c47c76198c512eb84187fc6d1fe35461ce1a78ce9e0027dc6 measured
+at Ends$T 151
+at Ends 102
+at Ends 98
+at Ends 26
+at Ends 134
+-- rec3 sub10 Mine
+== sub10 exit 0 
+cobaltite record 1
+run dev-3c7970e8 whole 1798619627824 1798619628022
+loaded Ends 5149b413722cab0fca5918adb69da2491cdc2409efb14c93977544b838de7d3d measured
+loaded Ends$T 31c6f9b493235e0c47c76198c512eb84187fc6d1fe35461ce1a78ce9e0027dc6 measured
+-- rec3 sub10 Ends
+== sub10 exit 3 
+ends.cbl:18:5: a subscript of X is 9, and has to be from 1 to 3
+cobaltite record 1
+run dev-898027ae whole 1798619630788 1798619631065
+loaded Ends 5149b413722cab0fca5918adb69da2491cdc2409efb14c93977544b838de7d3d measured
+loaded Ends$T 31c6f9b493235e0c47c76198c512eb84187fc6d1fe35461ce1a78ce9e0027dc6 measured
+at Ends$T 151
+at Ends 102
+at Ends 98
+at Ends 26
+at Ends 134
+### a division in a condition, which nothing takes
+-- rec4 c2
+== c2 exit 3 
+ends.cbl:12:5: division by zero
+cobaltite record 1
+run dev-b2b161ef whole 1798619656430 1798619656567
+loaded Ends 57730a2c56e45b2fb61edd9167ba2d3dc39f7cbac53c414779e9bf9c0683bdf0 measured
+at Ends 18
+at Ends 13
+at Ends 9
+at Ends 49
+-- rec-ctl3 c2
+== c2 exit 3 
+ends.cbl:12:5: division by zero
+cobaltite record 1
+run dev-4f044805 whole 1798619659111 1798619659262
+loaded Ends 57730a2c56e45b2fb61edd9167ba2d3dc39f7cbac53c414779e9bf9c0683bdf0 measured
+at Ends 18
+at Ends 13
+at Ends 9
+at Ends 49

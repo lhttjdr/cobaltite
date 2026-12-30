@@ -1,0 +1,76 @@
+local-run: all places are taken; waiting
+   Compiling syn v3.0.10
+    Checking cobaltite-core v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-core)
+    Checking cobaltite-plsql-base v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-plsql-base)
+   Compiling serde_derive v1.0.230
+    Checking serde v1.0.230
+    Checking cobaltite-copybooks v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-copybooks)
+    Checking cobaltite-kg v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-kg)
+    Checking cobaltite-rules v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-rules)
+    Checking cobaltite-cobol v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-cobol)
+    Checking cobaltite-plsql v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-plsql)
+    Checking smallvec v1.16.6
+    Checking cobaltite-api v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-api)
+   Compiling cobaltite-grammars v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-grammars)
+    Checking cobaltite-xpath v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-xpath)
+    Checking cobaltite-runtime v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-runtime)
+    Checking parking_lot_core v0.9.12
+   Compiling thiserror-impl v2.0.21
+    Checking parking_lot v0.12.5
+    Checking crossterm v0.29.0
+    Checking thiserror v2.0.21
+    Checking cobaltite-parser v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-parser)
+    Checking cobaltite-project v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-project)
+    Checking cobs v0.3.0
+    Checking cobaltite-terminal v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-terminal)
+    Checking postcard v1.2.0
+    Checking cobaltite-semantics v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-semantics)
+   Compiling synstructure v0.14.0
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+    Checking zerofrom v0.1.8
+    Checking stable_deref_trait v1.2.1
+   Compiling zerovec-derive v0.11.7
+    Checking yoke v0.8.4
+   Compiling displaydoc v0.2.7
+    Checking litemap v0.8.3
+    Checking zerovec v0.11.9
+    Checking writeable v0.6.4
+    Checking cobaltite-mcs v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-mcs)
+    Checking cobaltite-console v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-console)
+    Checking cobaltite-graph v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-graph)
+    Checking cobaltite-lint v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-lint)
+    Checking tinystr v0.8.5
+    Checking utf_types v1.0.0
+    Checking cobaltite-description v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-description)
+    Checking cobaltite-ir v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-ir)
+    Checking cobaltite-backend v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-backend)
+    Checking utf8_iter v1.1.0
+    Checking icu_locale_core v2.4.0
+    Checking potential_utf v0.1.6
+    Checking zerotrie v0.2.5
+   Compiling icu_properties_data v2.4.0
+   Compiling icu_normalizer_data v2.4.0
+    Checking icu_provider v2.4.0
+    Checking icu_collections v2.4.0
+    Checking icu_normalizer v2.4.0
+    Checking icu_properties v2.4.0
+   Compiling crossbeam-utils v0.8.23
+    Checking idna_adapter v1.2.2
+    Checking percent-encoding v2.3.2
+    Checking idna v1.1.0
+    Checking form_urlencoded v1.2.3
+    Checking url v2.5.9
+    Checking crossbeam-channel v0.5.17
+    Checking cobaltite-stage v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-stage)
+   Compiling serde_repr v0.1.21
+    Checking bitflags v1.3.2
+    Checking lsp-server v0.10.0
+    Checking lsp-types v0.95.1
+    Checking cobaltite-native v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-native)
+    Checking cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-interp)
+    Checking cobaltite-java v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-java)
+    Checking cobaltite-llvm v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/crates/cobaltite-llvm)
+    Checking cobaltite-lsp v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/apps/cobaltite-lsp)
+    Checking cobaltite-cli v0.1.0 (/home/demo/Workspaces/koopa-rs-t1213-debugging/apps/cobaltite-cli)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 4m 44s

@@ -6,10 +6,10 @@ owner: runtime-engineer
 priority: high
 size: M
 estimate_h: 7.5
-actual_min: 151
+actual_min: 176
 progress: 85
 batch: 302
-state: running
+state: review
 worktree: /home/demo/Workspaces/koopa-rs-t0614-hitachi-run
 branch: t0614-hitachi-run
 depends: T0589 T0607 T0608 T0609 T0610 T0611
@@ -22,8 +22,7 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 
 ## Time
 
-- 2026-12-30 17:11 → (open) runtime-engineer (corrections of code review 2)
-
+- 2026-12-30 17:11 → 17:36 runtime-engineer (corrections of code review 2, 25 min)
 - 2026-12-30 16:36 → 17:09 runtime-engineer (corrections of code review 1, 33 min)
 - 2026-12-30 16:01 → 16:30 runtime-engineer (commits 1 to 6 on main of batch 301, 29 min)
 - 2026-12-30 15:59 → 16:00 runtime-engineer (1 min)
@@ -64,7 +63,9 @@ Piece of the OpenTP1 split: tasks/T0589-opentp1-impl.md (Notes for others, sizes
 ## Affected
 
 - A run in which a program of another dialect calls one of Micro Focus: the called one keeps the minus sign of a zero by its own rule, shows `-0` in an edited item, and stops at UAR022 at a MOVE of such a zero to one. Page: docs/using/other-results.md, "The minus sign of a zero in a run of two dialects": `ADD 0 TO A`, or `UAR022=unguaranteed`.
-- A rule file of a user which extends no dialect and lacks `run.binary-byte-order`, `run.stop-with-text` or `run.sign-of-zero`: programs which need one stop before the run with its name. Page: docs/using/rule-files.md, "Which value counts", with the three lines to add.
+- A rule file of a user which extends no dialect and lacks the three new keys: nothing changes (HIT-018, 039, 185 to 187). With `syntax = "HITACHI"` it is refused with the name of the key.
+- A rule file which extends a dialect and gives another `environment` (IBM with `micro-focus`, MF with `none`): the sign of a zero goes by the dialect now, before by the environment. Page: docs/using/other-results.md, the table, with the line `sign-of-zero`; HIT-197. The old results were run with the build of main.
+- A rule file which extends HITACHI and gave every other rule: refused as a whole without `run.sign-of-zero`; docs/using/rule-files.md.
 
 ## Notes for others
 - 2026-12-26 pm: blocked: needs the user to decide whether HITACHI execution rules are high now (OpenTP1 is only usable for real with them). Split before dispatch.
@@ -82,3 +83,4 @@ This task: slices 1 and 2 of studies/T0614.md; the rest is T1181. Section 8: 1 (
 - 2026-12-30 16:15 runtime-engineer: ONE COMMAND FOR TOMORROW: `~/.cobaltite/scratch-moved/T0614/tomorrow.sh tests` (workspace check, all tests of rules, runtime, ir, semantics, interp, java, llvm, the tables call, file, control, arithmetic and strings, compile, java_names, three_ways, then ten controls, each of which has to be red; logs go to selfcheck/T0614-logs/tests.log and code-controls.log). It sends the uncommitted rows with it. When it is green: commit them, then `tomorrow.sh precheck`, then `gate.py submit T0614 code`.
 - 2026-12-30 16:00 runtime-engineer: found on the way, for the PM: (1) GnuCOBOL: cobc 3.2 keeps the minus sign of a zero whenever digits in front are cut (MOVE from COMP-3, BINARY and literals, COMPUTE, SUBTRACT); ours drops it but in a MOVE from DISPLAY to DISPLAY, and Java drops it there too (HIT-035d). So `run.sign-of-zero` of GC has the evidence `open`, not `measured` as the design has it. (2) A rule file with `binary-byte-order = "big-endian"` for HITACHI runs BINARY-LONG and the like with the lowest byte first without a word; H 824 names only BINARY, COMP and COMP-4: a gap of the design, 4.2. (3) A program of Micro Focus cannot call one of another dialect (calls.rs, system_area), and compile refuses the two together: HIT-036 has the direction IBM calls Micro Focus and comes back, compiled `no`. (4) Java refuses DISPLAY of an item with a sign where URR070 is accepted: HIT-049 and 057 have java `no`. (5) The new keys are not in RUN_RULES of src/probe.rs, which section 3 names: that list is of rules which a program of the probe finds.
 - 2026-12-30 17:09 runtime-engineer: the 11 points of code review 1 are written (code, rows HIT-172 to 194, design, guide in 3 languages, self-check with P25 to P27, matrix, 15 controls), all UNCOMMITTED in the worktree (30 files) until the pool has run them. Local: rules 27 test binaries ok, docs ok, check of ir and cli without a warning, `gate.py proof` whole. Not run: every new Hitachi program and test. Tomorrow: `tomorrow.sh tests`, commit, `tomorrow.sh precheck`, `gate.py submit T0614 code`.
+- 2026-12-30 17:36 runtime-engineer: the 6 points of code review 2 are written, all still UNCOMMITTED (32 files; the whole diff: `~/.cobaltite/scratch-moved/T0614/code-2.patch`). (b) also for the two other keys: `Rules::without_words`; `depends_on_sign_of_zero`, `gets_bytes`, `filled` are out. Local: rules 27 test binaries ok, docs ok, check of ir and cli without a warning, controls 12 to 15 red (selfcheck/T0614-logs/rules-controls.log), proof whole. New rows HIT-195 to 199. HIT-199: a defect of Java which main has too (found.md). Next, after the review: `tomorrow.sh tests`, commit, `tomorrow.sh precheck`, `gate.py submit T0614 code`.

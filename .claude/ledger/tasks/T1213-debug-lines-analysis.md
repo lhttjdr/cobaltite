@@ -8,9 +8,9 @@ size: S
 estimate_h: 2
 depends: []
 claims: []
-progress: 30
+progress: 70
 batch: 303
-updated: 2026-12-30 15:03
+updated: 2026-12-30 17:36
 branch: t1213-debugging
 worktree: koopa-rs-t1213-debugging
 ---
@@ -25,7 +25,7 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
 - 2026-12-30 15:03 → 16:07 feasibility-checker as internal-designer (with a pause by the usage limit)
 - 2026-12-30 16:23 → 16:48 feasibility-checker as internal-designer, round 2 (both tasks in one session)
 - 2026-12-30 16:51 → 16:59 feasibility-checker as internal-designer, round 3 (both tasks)
-- 2026-12-30 17:07 → (open) parser-engineer (code)
+- 2026-12-30 17:07 → 17:36 parser-engineer (code)
 
 ## Log
 
@@ -35,3 +35,10 @@ OLC-082. A valid program gets 'problem: X is not defined', and the graph lacks t
 - 2026-12-30 16:48: design round 2 handed in: missing dimension "what COPY and REPLACE change or hold in pseudo-text"; end of the clause by the name of its program; causes W1 to W4; 81 rows; 36fbd7932; docs tests green.
 - 2026-12-30 16:59: design round 3: units of the owner's name are counted, forms of the name, W4 by kind; DBL-041 to 046; 907218f74; docs tests green.
 - 2026-12-30 17:07: P29 (DBL-047) and the web search in docs/evidence/micro-focus.md; 83f15aaea; docs tests green. Design finished, for the coder.
+- 2026-12-30 17:36: code of slices 1 and 2 written, staged in the worktree and NOT committed, as no test of the program has run; patch in selfcheck/T1213-logs/code-written.patch. cargo check --tests of 9 crates: no error, no warning (check-local.log); docs tests 11/11 (docs-code.log). Tests in apps/cobaltite-cli/tests/debugging_lines.rs (73 programs of the table in their dialects, 13 functions), cobaltite-parser/tests/debugging.rs, LSP server.rs. The collected run: selfcheck/T1213-pool.sh, then commit and precheck 83f15aaea.
+- 2026-12-30 17:36: places where the design is silent or wrong; the code does what the design says there, nothing was filled:
+  - G1 A comment line behind the last statement of a program without END PROGRAM is outside its node `sourceUnit` in the tree, so `lines_of` does not see it: with a clause which REPLACE makes, such a last line is dropped without a word (W2, T1 and T3 miss it). main does the same: REPLACE ==XM== BY ==WITH DEBUGGING MODE==, a last line `D DISPLAY "D".` runs, shows M, status 0. Proposal: count the comment lines behind a unit which has no end marker as its own.
+  - G2 W4 is chosen where a unit before has the clause, also when that one ended rightly and REPLACE takes the clause out of this unit itself: the refusal is right, its cause and remedy are not.
+  - G3 The stage knows METHOD-ID as owner of a clause, the tree part has only `sourceUnit`: the clause in one method and a debugging line in another one gives W2 with a false cause. The program is invalid (HRLHLHPDF202 (ED 2.1 en): no Configuration Section in a method).
+  - G4 T2 for a copybook alone says "depends on the program" with Hitachi too, where the option decides.
+- 2026-12-30 17:36: differs from the design: the refusal stands in errors_of_gaps (syntax.rs) in place of check_debugging_lines, so prototypes and units without a PROCEDURE DIVISION tell it too; comment-entries are left out by the stage; row DBL-070 corrected (`uses` has the receiver of ADD as set alone). design/debugging-lines.md is changed with it and needs the look of the reviewer.
