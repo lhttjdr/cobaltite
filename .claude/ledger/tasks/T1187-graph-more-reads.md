@@ -2,7 +2,7 @@
 id: T1187
 title: "Data flow graph: slices 4, 5, 6 and 9 of T1123, actual length of IBM groups"
 short: "数据流图：表移动、RETURNING、SORT 等漏读写"
-state: blocked
+state: running
 priority: high
 size: M
 estimate_h: 1.5
@@ -12,7 +12,7 @@ batch: 304
 branch: t1187-graph
 actual_min: 5
 progress: 30
-updated: 2026-12-30 19:26
+updated: 2026-12-30 19:27
 ---
 
 ## Brief
@@ -27,6 +27,7 @@ studies/found-2026-12-30.md section 2, No. 1; slices in studies/T1123.md. Lines 
 - 2026-12-30 18:54 → 2026-12-30 19:08 design, return 1 (T1187 and T1191 in one session)
 - 2026-12-30 19:11 → 2026-12-30 19:19 design, return 2 (with T1268)
 - 2026-12-30 19:21 → 2026-12-30 19:26 semantics-engineer (code, stopped: the design is wrong; 5 min)
+- 2026-12-30 19:27 → (open) semantics-engineer (code of slice 1)
 
 ## Log
 
@@ -36,6 +37,7 @@ studies/found-2026-12-30.md section 2, No. 1; slices in studies/T1123.md. Lines 
 - 2026-12-30 19:15: return 2 answered in d630cc8a7: cut to slices 1 and 3; P29 (DFL-1042 to 1049); reads.md is as in the batch. Submitted again.
 - 2026-12-30 19:21 semantics-engineer: code of slices 1 and 3 started; no pool machine is up.
 - 2026-12-30 19:26 semantics-engineer: stopped before the first line of code: `between` of slice 3 gives a wrong result for DFL-997 (selfcheck/T1187-logs/code-stop.log). No product code, no commit; the worktree is at d630cc8a7, clean. Back to the design.
+- 2026-12-30 19:27 semantics-engineer: slice 1 goes on alone (PM): E6 as a test over DIALECTS, slice 3 is T1271, FORMAT 28 for the batch.
 
 ## Result
 
