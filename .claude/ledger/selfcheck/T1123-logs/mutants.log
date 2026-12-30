@@ -1,0 +1,16 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-0bab1282ce7ac648f (4 other runs there)
+== dialect, MS, pointer AT, bytes, write only: 907 919 920 / 907 / 917 / 910 / 911
+DFL907 reach 2:X<: {"1"}
+DFL910 reach 3:X<1: {"1", "2"}
+DFL910 reach 6:T1<5: {"4", "5"}
+DFL917 reach 3:CS<: {"2"}
+DFL919 reach 2:X<: {"1"}
+DFL920 reach 2:X<: {"1"}
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 37 filtered out; finished in 2.78s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+== format by name; any AT with a name is a pointer: 906 lines 4 to 10 / 911 135
+Connection to 172.31.4.84 closed by remote host.
+pool-run: error: the machine i-0bab1282ce7ac648f went away during the run (AWS took it back, or it was ended). The run has no result, its files there are lost, and nothing was run again. "any" as <machine> takes one that runs.

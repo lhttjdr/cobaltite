@@ -1,0 +1,289 @@
+pool-run: took i-0381f257f85a7946d (3 other runs there)
+pool-run: t1173-java-report-copy starts from the build of none
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling rustversion v1.0.23
+   Compiling scopeguard v1.2.0
+   Compiling serde_core v1.0.230
+   Compiling core_detect v1.0.0
+   Compiling multiversion_no_op v1.0.0
+   Compiling simdutf8 v0.1.5
+   Compiling serde v1.0.230
+   Compiling autocfg v1.5.1
+   Compiling winnow v1.0.5
+   Compiling libc v0.2.191
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling memchr v2.8.4
+   Compiling iana-time-zone v0.1.65
+   Compiling regex-syntax v0.8.12
+   Compiling cobaltite-plsql-base v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql-base)
+   Compiling log v0.4.35
+   Compiling libm v0.2.16
+   Compiling zmij v1.0.23
+   Compiling version_check v0.9.5
+   Compiling unicode-segmentation v1.14.0
+   Compiling parking_lot_core v0.9.12
+   Compiling serde_json v1.0.157
+   Compiling tinyvec v1.13.3
+   Compiling signal-hook v0.3.18
+   Compiling cobaltite-copybooks v0.1.0 (/home/ubuntu/src/crates/cobaltite-copybooks)
+   Compiling thiserror v2.0.21
+   Compiling rustix v1.1.6
+   Compiling itoa v1.0.19
+   Compiling pxfm v0.1.30
+   Compiling num-traits v0.2.19
+   Compiling smallvec v1.16.6
+   Compiling linux-raw-sys v0.12.1
+   Compiling typenum v1.20.1
+   Compiling bitflags v2.13.2
+   Compiling lock_api v0.4.14
+   Compiling litrs v1.1.0
+   Compiling crc32fast v1.5.6
+   Compiling generic-array v0.14.7
+   Compiling simd-adler32 v0.3.10
+   Compiling adler2 v2.0.1
+   Compiling utf8parse v0.2.2
+   Compiling anstyle v1.0.15
+   Compiling unicode-normalization v0.1.26
+   Compiling cpufeatures v0.2.17
+   Compiling convert_case v0.10.0
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling document-features v0.2.12
+   Compiling colorchoice v1.0.6
+   Compiling indexmap v2.14.2
+   Compiling anstyle-query v1.1.6
+   Compiling same-file v1.0.6
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling anstyle-parse v1.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling aho-corasick v1.1.5
+   Compiling bstr v1.14.0
+   Compiling anstream v1.0.1
+   Compiling flate2 v1.1.11
+   Compiling encoding_rs v0.8.44
+   Compiling regex-automata v0.4.19
+   Compiling chrono v0.4.46
+   Compiling num-integer v0.1.47
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling num-bigint v0.4.8
+   Compiling errno v0.3.15
+   Compiling mio v1.2.6
+   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
+   Compiling digest v0.10.7
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling sha2 v0.10.9
+   Compiling parking_lot v0.12.5
+   Compiling signal-hook-registry v1.4.9
+   Compiling derive_more-impl v2.1.1
+   Compiling serde_derive v1.0.230
+   Compiling thiserror-impl v2.0.21
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling cobaltite-core v0.1.0 (/home/ubuntu/src/crates/cobaltite-core)
+   Compiling signal-hook-mio v0.2.5
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-kg v0.1.0 (/home/ubuntu/src/crates/cobaltite-kg)
+   Compiling cobaltite-cobol v0.1.0 (/home/ubuntu/src/crates/cobaltite-cobol)
+   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
+   Compiling derive_more v2.1.1
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 13.61s
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 2 tests
+test rows_and_programs ... ok
+   Compiling serde_core v1.0.230
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling aho-corasick v1.1.5
+   Compiling toml_edit v0.25.21+spec-1.1.0
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 3.14s
+
+thread 'report_copy_cases' (1552688) panicked at apps/cobaltite-cli/tests/data_cases.rs:574:5:
+11 of 11 cases differ:
+REPORT-068 a copybook has the RD with an item with SUM: `COPY "list.cpy"` in the REPORT SECTION (HRLHLHRWRI10, HRLHLHRWRI11 (ED 2.1 en))
+expected: D000001
+D000020
+T000021
+java is wrong, and yes in the case: Some(0)
+D000001
+D000020
+T000000
+
+REPORT-070 GENERATE is in a copybook, copied twice, and the RD in the program; an ADD of the program follows the copy (HRLHLHRWRI10, HRLHLHRWRI11 (ED 2.1 en))
+expected: A 0002
+D000001
+D000002
+T000003
+java is wrong, and yes in the case: Some(0)
+A 0002
+D000001
+D000002
+T000000
+
+REPORT-071 the statement after GENERATE is in a copybook: ADD, MOVE, IF and PERFORM; each is executed once, and the RD is in a copybook too (HRLHLHRWRI10, HRLHLHRWRI11 (ED 2.1 en))
+expected: A 0008
+D000001
+D000002
+D000005
+D000006
+D000008
+T000022
+java is wrong, and yes in the case: Some(0)
+A 0008
+D000001
+D000002
+D000005
+D000006
+D000008
+T000000
+
+REPORT-072 one copybook with ADD and GENERATE is copied twice, one copy behind the other: the ADD of the second copy is executed once (HRLHLHRWRI10, HRLHLHRWRI11 (ED 2.1 en))
+expected: A 0009
+D000008
+D000009
+T000017
+java is wrong, and yes in the case: Some(0)
+A 0010
+D000008
+D000010
+T000000
+
+REPORT-073 two reports in two copybooks, with the items at the same lines, INITIATE and TERMINATE of both: GENERATE D1 OF R1 adds only for R1, and D1 OF R2 only for R2 (HRLHLHRWRI10, HRLHLHRWRI11, HRLHLHRWRI17, HRLHLHCLANU045F001 (ED 2.1 en))
+expected: D000001
+D000001
+T000002
+E000010
+U000010
+java is wrong, and yes in the case: Some(0)
+D000001
+D000001
+T000000
+E000010
+U000000
+
+REPORT-074 nested COPY with REPLACING, which gives an entry with SUM as a whole and the operand of another one; GENERATE is in a copybook too (HRLHLHRWRI10, HRLHLHRWRI11, HRLHLHCOMP02 (ED 2.1 en))
+expected: D000001      .
+D000001      .
+T000002 000020
+java is wrong, and yes in the case: Some(0)
+D000001      .
+D000001      .
+T000000 000000
+
+REPORT-075 the RD, and the section with USE BEFORE REPORTING and SUPPRESS, are in copybooks: SUM with UPON, a total of a sum counter, two controls, GENERATE of the DETAIL and of the report (HRLHLHRWRI10, HRLHLHRWRI11, HRLHLHRWRI1C (ED 2.1 en))
+expected: N 3
+T000003
+T000003
+F000006
+java is wrong, and yes in the case: Some(0)
+N 3
+T000000
+T000000
+F000000
+
+REPORT-076 beside a report in a copybook: USE AFTER ERROR, the procedures of SORT and the SORT itself in copybooks, with GENERATE in the OUTPUT PROCEDURE (HRLHLHRWRI10, HRLHLHRWRI11, HRLHLHPDFC04 (ED 2.1 en))
+expected: N 1
+D000004
+D000030
+T000034
+java is wrong, and yes in the case: Some(0)
+N 1
+D000004
+D000030
+T000000
+
+REPORT-077 the item of SUM in a copybook has no number when GENERATE adds it: the run stops, and the message names the place in the copybook (HRLHLHRWRI10 (ED 2.1 en); COBRT163 (VC 11.0 ja))
+expected: 
+java is wrong, and yes in the case: Some(0)
+D      
+T000000
+
+REPORT-078 GnuCOBOL: the RD and GENERATE are in copybooks, and the report has two DETAILs: GENERATE of the report adds once (measured: design/probes/report-copy/cobc-3.2.txt)
+expected: T000021
+java is wrong, and yes in the case: Some(0)
+T000000
+
+REPORT-079 IBM: the same, both DETAILs with the item as SOURCE: added for each of them (COBOL Report Writer Precompiler, SC26-4301-03, p. 214)
+expected: T000042
+java is wrong, and yes in the case: Some(0)
+T000000
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test report_copy_cases ... FAILED
+
+failures:
+
+failures:
+    report_copy_cases
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 12.04s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test data_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test data_cases`
+   Compiling proc-macro2 v1.0.107
+   Compiling serde_core v1.0.230
+   Compiling serde v1.0.230
+   Compiling quote v1.0.47
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 9.85s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.48s
+
+pool-run: sccache: Compile requests 191 Cache hits 142 Cache misses 1 Non-cacheable calls 41 
+DONE

@@ -2,17 +2,17 @@
 id: T1123
 title: Root 2: the graph has its own table of reads and writes (access in semantics uses.rs, _ => Any); compare it with ir unknown::places
 short: 根源：流程图自带一份读写表
-state: planned
+state: running
 priority: high
 size: M
-estimate_h: 5.5
+estimate_h: 4.5
 owner: runtime-engineer
-worktree: ../koopa-rs-t1123-reads
-branch: t1123-reads
+worktree: ../koopa-rs-t1123-accept
+branch: t1123-accept
 depends: [T1132]
 claims: [access in semantics uses.rs, cli flow_trace.rs, tests/flow, tests/reads]
 progress: 50
-batch: 299
+batch: 300
 ---
 
 ## Brief
@@ -33,12 +33,20 @@ Root and place: ~/.cobaltite/patches/roots.md, no. 2. Differences are lines of o
 
 - 2026-12-29 21:12 pm: first slice (comparison of the reads, tests/reads.rs) pushed with batch 296, 62060e865. Open: the lines left in its lists of known differences.
 
+- 2026-12-30 10:17 task-investigator: studies/T1123.md and selfcheck/T1123-points.md. Wrong results are left (19 lines of known.tsv, and `T(ALL)` in no list): the task goes on. First slice: ACCEPT from the screen reads the old contents (Micro Focus).
+- 2026-12-30 10:18 runtime-engineer: started slice 1 (ACCEPT from the screen reads the old contents) in koopa-rs-t1123-accept.
+
 ## Time
 
 - 2026-12-29 13:36 → 2026-12-29 14:27 runtime-engineer, together with the return of T0987 (about half of it)
+- 2026-12-30 10:09 → 2026-12-30 10:17 task-investigator (study)
+- 2026-12-30 10:18 → (open) runtime-engineer
 
 ## Result
 
 Not told by the comparison: EXEC SQL (its host variables are not in the lowered program; folders db2, oes, ora left out), the items of screens and of XML and JSON, and a wrong direction where the lowered program has only that an item is used (files, SORT of a table, areas of EXEC CICS and EXEC DLI, arguments).
 
 ## Notes for others
+
+## Decisions of the PM, 2026-12-30 10:22
+The task is slices 1 to 3 of studies/T1123.md, one commit each; then it ends. Slice 1: the read of ACCEPT is `implicit` beside the `write`. Slices 4 to 11 are one line in found.md until these are in.

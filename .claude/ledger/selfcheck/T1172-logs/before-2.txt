@@ -1,0 +1,107 @@
+== cobc r071-GC.cbl
+/tmp/claude-1000/s/880630107846/scratchpad/t1172/f2/r071-GC.cbl:39: error: 's IN ft' is ambiguous; needs qualification
+== cobc r081-GC.cbl
+/tmp/claude-1000/s/880630107846/scratchpad/t1172/f2/r081-GC.cbl:37: error: 'd1' is ambiguous; needs qualification
+== the binary of main before this task
+r070-ISO1985.cbl: 77|
+r071-GC.cbl: 77|
+r072-MF.cbl: :31:29: S OF R1 is not defined|:32:29: S OF FT OF R1 is not defined|:42:29: S OF R2 is not defined|:43:29: S OF FT OF R2 is not defined|:31:29: S is n
+r073-MF.cbl: :31:29: S is ambiguous: it has 2 definitions|:32:29: S OF FT is not defined|:31:29: S is ambiguous|:42:29: S is ambiguous|
+r074-MF.cbl: :28:30: S OF R1 is not defined|:28:30: S is not defined|
+r075-MF.cbl: 
+r076-MF.cbl: :21:30: S OF R2 is not defined|:21:30: S is not defined|
+r077-ISO1985.cbl: 
+r078-IBM.cbl: :35:30: S OF R1 is not defined|:35:30: S is not defined|
+r079-MF.cbl: : error: 41:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sour
+r080-IBM.cbl: : error: 41:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sour
+r081-GC.cbl: :29:36: D1 is ambiguous: it has 2 definitions|:29:36: D1 is ambiguous|:37:36: D1 is ambiguous|
+r082-MF.cbl: : error: 48:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sour
+r083-MF.cbl: 
+r084-MF.cbl: :37:30: E is ambiguous: it has 2 definitions|:37:30: E is ambiguous|:44:16: E is ambiguous|:50:19: E is ambiguous|:55:15: E is ambiguous|:56:19: E is 
+r085-MF.cbl: : error: 36:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sour
+probe.sh: line 7: warning: command substitution: ignored null byte in input
+a2: X=|
+probe.sh: line 7: warning: command substitution: ignored null byte in input
+free a2: X=|
+b2: X=05|
+free b2: X=05|
+
+== round 3
+cobc 3.2: the GnuCOBOL rows, SUM S1 of both reports (116) among them
+== r039-GC
+error: 'd1 IN r1' is not defined
+== r044-GC
+error: 'd1 IN r1' is not defined
+== r045-GC
+error: 'ft IN r1' is not defined
+== r061-GC
+compiled
+== r062-GC
+error: 's1 IN r1' is not defined
+== r067-GC
+compiled
+== r101-GC
+error: 's IN ft' is ambiguous; needs qualification
+== r111-GC
+error: 'd1' is ambiguous; needs qualification
+== r116-GC
+error: 's1' is ambiguous; needs qualification
+== r132-GC
+compiled
+== r133-GC
+compiled
+== r134-GC
+compiled
+== r135-GC
+compiled
+== r136-GC
+compiled
+== r137-GC
+error: 'd1' is ambiguous; needs qualification
+== r138-GC
+error: 'ft' is ambiguous; needs qualification
+== r145-GC
+cobc: aborting codegen for f3/r145-GC.cbl, last statement at line 40 (PROGRAM-ID: M)
+== r158-GC
+error: 's' is ambiguous; needs qualification
+== r162-GC
+compiled
+0005|R1 0005|R1 0005|R1 0005|T1 0005|R2 0005|T2 0020|
+== r166-GC
+f3/r166-GC.cbl:36: error: 'd1' is ambiguous; needs qualification
+== r168-GC
+compiled
+
+== r169-GC
+compiled
+
+r166 compiled
+cobc 3.2, 14 programs of gprobe.py
+== g-control-counter
+R1 0005|T1 0005|R2 0005|T2 0005|
+== g-generate-both
+error: 'd1' is ambiguous; needs qualification
+== g-generate-footing
+T1 0005|R2 0005|T2 0005|
+== g-move-counter
+0000|R1 0005|T1 0005|R2 0005|T2 0005|
+== g-reset-counter
+== g-source-other
+R1 0005|T1 0005|R2 0005|   0005|
+== g-source-own
+R1 0005|005 005|R2 0005|T2 0005|
+== g-sum-other
+R1 0005|T1 0005|R2 0005|T2 0000|
+== g-sum-other-item
+R1 0005|T1 0005|R2 0005|T2 0005|
+== g-sum-own-printed
+R1 0005|T1 0005|R2 0005|T2 0000|
+== g-type-counter
+error: ‘rc_0_32’ undeclared (first use in this function); did you mean ‘rf_32’?
+== g-upon-other
+R1 0005|T1 0005|R2 0005|T2 0005|
+== g-use-both
+error: 'ft' is ambiguous; needs qualification
+error, unexpected UP
+== g-use-one
+error, unexpected UP

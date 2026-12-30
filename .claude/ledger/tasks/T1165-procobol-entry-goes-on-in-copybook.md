@@ -13,7 +13,7 @@ depends: [T0964]
 claims: []
 commits: [1f4f41bad, 6c346ea68, df907466a, 3ab0ff6e4, 9332ee1fd, 75ab847b8, 171ca86a0, cc60082c7, e72122c44, 53b357ad9]
 actual_min: 245
-progress: 95
+progress: 100
 started: 2026-12-30 04:15
 updated: 2026-12-30 08:35
 batch: 299

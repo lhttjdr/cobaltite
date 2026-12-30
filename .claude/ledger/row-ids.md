@@ -78,13 +78,33 @@
 | DAT | 710 to 729 | T1170 |
 | DAT | 730 to 739 | integration B298 |
 | DFL | 893 to 899 | integration B298 |
-| STR | 260 to 268 | T1171 |
-| REPORT | 029 to 040 | T1172 |
-| GRF | 095 to 110 | T1161 |
-| FBR | 120 to 130 (research, ecfaad248), 131 | T0651 |
+| STR | 257 to 269 | T1169 |
+| STR | 270 to 279 | T1171 |
+| REPORT | 029 to 069 | T1172 |
+| GRF | 095 to 111 | T1161 |
+| FBR | 120 to 130 (research, ecfaad248), 131 to 136 | T0651 |
 | MLF | 120 to 139 (research, ecfaad248) | T0683 |
 | MDV | 190 to 197 (research, ecfaad248), 198 | T0816 |
-| JNU | 088 to 096 | T0374 |
-| DAT | 740 to 749 | T1151 |
+| JNU | 088 to 106 | T0374 |
+| DAT | 750 to 768 | T1151 |
+| DFL | 900 to 902 | T1151 |
 | DAT | 740 to 749 | T1170 |
 | WHN | 320 to 329 | T1137 |
+| REPORT | 070 to 079 | T1173 |
+| DAT | 800 to 804 | T1170 |
+| MDV | 199 | T0816 |
+| MDV | 270 to 283 | T1174 |
+| PHC | 070 to 089 | T1175 |
+| REPORT | 100 to 124 | T1172 |
+| CALLS | 1400 to 1409 | integration B299 |
+| PHC | 090 to 099 | integration B299 |
+| DAT | 805 to 809 | integration B299 |
+| GRF | 112 to 115 | integration B299 |
+| STR | 264 to 269 | integration B299 |
+| FBR | 137 to 139 | integration B299 |
+| MDV | 284 to 285 | integration B299 |
+| PRT | 052 to 055 | integration B299 |
+| JNU | 107 | T0374 |
+| DAT | 769 to 773 | T1151 |
+| REPORT | 125 to 170 | T1172 |
+| PHC | 100 to 119 | T1176 |

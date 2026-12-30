@@ -1,0 +1,36 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-0bab1282ce7ac648f (0 other runs there)
+ssh: connect to host 172.31.4.84 port 22: Connection timed out
+pool-run: t0651-exclusive starts from the build of none
+error: component download failed for clippy-x86_64-unknown-linux-gnu: could not rename 'downloaded' file from '/home/ubuntu/.rustup/downloads/b52b5e99cefde12a46f861c39f335a4fc441e5c56bddf1f4884536ebf29a6fd7.partial' to '/home/ubuntu/.rustup/downloads/b52b5e99cefde12a46f861c39f335a4fc441e5c56bddf1f4884536ebf29a6fd7': No such file or directory (os error 2): No such file or directory (os error 2)
+MUTANT the mainframe dialects at every level
+1
+test options::tests::micro_focus_what_sets_dbcs_and_dbspace_hrcdrhcdir2i_hrcdrhcdir76_hrcdrhcdir9d_hrcdrhcdir91_hrcdrhcdir8y ... FAILED
+test result: FAILED. 48 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.34s
+MUTANT VSC2 2 at levels 7 and 8 as later
+1
+test options::tests::micro_focus_what_sets_dbcs_and_dbspace_hrcdrhcdir2i_hrcdrhcdir76_hrcdrhcdir9d_hrcdrhcdir91_hrcdrhcdir8y ... FAILED
+test result: FAILED. 48 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.35s
+MUTANT MF at level 8 as later
+3
+test options::tests::micro_focus_dbspace_by_product_dbspace_8_9_changes_1_system_reference_2_35_cyadir ... FAILED
+test options::tests::micro_focus_what_sets_dbcs_and_dbspace_hrcdrhcdir2i_hrcdrhcdir76_hrcdrhcdir9d_hrcdrhcdir91_hrcdrhcdir8y ... FAILED
+test result: FAILED. 47 passed; 2 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.41s
+MUTANT NODBSPACE of MF 7 also where it was given
+1
+test options::tests::micro_focus_levels_hrcdrhcdir4e_hrcdrhcdir2j ... FAILED
+test result: FAILED. 48 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.35s
+MUTANT CONVSPACE taken from level 8 on
+> since."level 8" = { has = true }
+test options::tests::micro_focus_convspace_from_level_9_system_reference_2_34 ... FAILED
+test result: FAILED. 48 passed; 1 failed; 0 ignored; 0 measured; 126 filtered out; finished in 0.59s
+MUTANT the source is converted before level 9
+1
+test double_byte_spaces_of_the_source ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 244 filtered out; finished in 0.06s
+MUTANT the reader does not know the product
+1
+test double_byte_spaces_of_the_source ... FAILED
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 244 filtered out; finished in 0.08s
+pool-run: sccache: Compile requests 91 Cache hits 49 Cache misses 12 Non-cacheable calls 26 

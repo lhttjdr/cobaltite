@@ -1,0 +1,42 @@
+pool-run: 5 runs are under way on each machine; waiting for a place
+pool-run: running now
+pool-run: took i-00bc7fc535ae9c7a5 (1 other runs there)
+pool-run: t1127-shared-storage starts from the build of none
+    Finished `dev` profile [optimized] target(s) in 41.33s
+MF sec same |  # p/sec.cbl:13:12: not supported: MOVE with H and V, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled  # p/sec.cbl:13:12: not supported: MOVE with H and V, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java      # p/sec.cbl:13:12: not supported: MOVE with H and V, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one 
+IBM sec same |  # p/sec.cbl:13:12: not supported: MOVE with H and V, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled  # p/sec.cbl:13:12: not supported: MOVE with H and V, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java      # p/sec.cbl:13:12: not supported: MOVE with H and V, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one 
+MF sc1 same |  # p/sc1.cbl:16:12: not supported: MOVE with G and V, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled  # p/sc1.cbl:16:12: not supported: MOVE with G and V, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java      # p/sc1.cbl:16:12: not supported: MOVE with G and V, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one 
+IBM sc1 same |  # p/sc1.cbl:16:12: not supported: MOVE with G and V, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled  # p/sc1.cbl:16:12: not supported: MOVE with G and V, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java      # p/sc1.cbl:16:12: not supported: MOVE with G and V, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one 
+MF sc2 same |  # p/sc2.cbl:16:12: not supported: MOVE with G and V2, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: [w0]
+      compiled  # p/sc2.cbl:16:12: not supported: MOVE with G and V2, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:
+      java      # p/sc2.cbl:16:12: not supported: MOVE with G and V2, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one
+IBM sc2 same |  # p/sc2.cbl:16:12: not supported: MOVE with G and V2, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: [w0]
+      compiled  # p/sc2.cbl:16:12: not supported: MOVE with G and V2, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:
+      java      # p/sc2.cbl:16:12: not supported: MOVE with G and V2, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: a statement which reads one operand and changes another one
+MF sc3 same | [ABCDABGH]| #  [w0]
+IBM sc3 same | [ABCDABGH]| #  [w0]
+MF ose same | [345678GH]| #  [w0]
+IBM ose same | [345678GH]| #  [w0]
+MF inv same |  # p/inv.cbl:2:8: not supported: INV is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again [w0]
+IBM inv same |  # p/inv.cbl:18:15: O is a universal object reference, which only NEW can give [w0]
+MF ivn same |  # p/ivn.cbl:2:8: not supported: IVN is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again [w0]
+IBM ivn same |  # p/ivn.cbl:18:15: O is a universal object reference, which only NEW can give [w0]
+MF ivm same |  # p/ivm.cbl:2:8: not supported: IVM is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again [w0]
+IBM ivm same |  # p/ivm.cbl:18:15: O is a universal object reference, which only NEW can give [w0]
+MF ivo same |  # p/ivo.cbl:2:8: not supported: IVO is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again [w0]
+IBM ivo same |  # p/ivo.cbl:18:15: O is a universal object reference, which only NEW can give [w0]
+MF rec same |  # p/rec.cbl:2:8: not supported: REC is RECURSIVE without a LOCAL-STORAGE SECTION, for which the manuals of Micro Focus do not agree whether it can be called again [w0]
+IBM rec same |  # p/rec.cbl:15:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined:  [w0]
+      compiled  # p/rec.cbl:15:15: not supported: MOVE with P and W, which share storage, as the manual calls the result undefined (URR061 unspecified.run.overlapping-operands, undefined: 
+      java      # Usage: java [options] <mainclass> [args...]
+MF oot same | 345678gh| #  [w0]
+IBM oot same | 345678gh| #  [w0]
+pool-run: sccache: Compile requests 150 Cache hits 107 Cache misses 5 Non-cacheable calls 33 

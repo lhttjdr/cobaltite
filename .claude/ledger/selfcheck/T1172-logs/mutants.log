@@ -1,0 +1,38 @@
+== MUT 0
+== MUT 1
+report-048 report-059 == MUT 2
+report-050 report-051 test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... FAILED
+== MUT 3
+report-039 report-044 report-045 report-062 test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... FAILED
+== MUT 4
+== MUT 5
+report-034 report-038 report-043 report-046 test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... FAILED
+== MUT 6
+report-065 test qualifiers_of_report_names_are_references_hrlhlhrwri17 ... FAILED
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... FAILED
+== MUT 7
+report-037 report-058 report-060 == MUT 8
+report-029 report-030 report-033 report-034 report-035 report-036 report-037 report-038 report-043 report-046 report-047 report-052 report-054 report-056 report-057 report-064 report-065 test qualify_beside_a_report_group_sc26_4301_page_213 ... FAILED
+test qualifiers_of_report_names_are_references_hrlhlhrwri17 ... FAILED
+test files_and_items_of_qualified_details_hrlhlhrwri17 ... FAILED
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... FAILED
+== MUT 9
+report-037 report-038 report-043 report-049 report-052 report-053 report-057 report-058 report-061 report-065 report-067 test qualifiers_of_report_names_are_references_hrlhlhrwri17 ... FAILED
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... FAILED
+== MUT 10
+report-069 test qualify_beside_a_report_group_sc26_4301_page_213 ... FAILED
+test qualifiers_of_report_names_are_references_hrlhlhrwri17 ... FAILED
+== MUT 11
+test qualifiers_of_report_names_are_references_hrlhlhrwri17 ... FAILED
+== MUT 12
+report-033 report-035 report-064 report-069 == MUT 13
+report-029 report-030 report-034 report-037 report-046 report-047 report-048 report-050 report-052 report-058 report-061 test files_and_items_of_qualified_details_hrlhlhrwri17 ... FAILED
+pool-run: sccache: Compile requests 15 Cache hits 0 Cache misses 10 Non-cacheable calls 5 
+== MUT 0
+test files_and_items_of_qualified_details_hrlhlhrwri17 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.20s
+== MUT 4
+test files_and_items_of_qualified_details_hrlhlhrwri17 ... FAILED
+unknown M1.3:use-reporting M1.4:file: ["M1.2:use-reporting", "M1.3:use-reporting", "M1.4:file"]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.20s
+pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 

@@ -1,0 +1,13 @@
+pool-run: took i-0381f257f85a7946d (2 other runs there)
+commit   ok        1 s
+text     ok        0 s
+check    ok        1 s
+clippy   ok       23 s
+rules    ok        8 s
+tests    ok       53 s
+
+precheck of 428a86811 against df5548ace: ok (86 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, tests ok
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  cargo test -p cobaltite-cli --test data_cases: 16 passed, 0 failed, 0 ignored (1 binaries)
+pool-run: sccache: Compile requests 47 Cache hits 0 Cache misses 0 Non-cacheable calls 47 

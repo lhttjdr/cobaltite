@@ -1,0 +1,31 @@
+pool-run: took i-00bc7fc535ae9c7a5 (2 other runs there)
+    Finished `dev` profile [optimized] target(s) in 7.52s
+MF nco_np DIFF | SIZE|[0007]| #  [w0]
+      compiled  # p/nco_np.cbl:14:12: M is used, but it has no address
+      java     SIZE|[0007]| # 
+IBM nco_np DIFF | SIZE|[0007]| #  [w0]
+      compiled  # p/nco_np.cbl:14:12: M is used, but it has no address
+      java     SIZE|[0007]| # 
+MF ndi_np same | SIZE|[0007]| #  [w0]
+IBM ndi_np same | SIZE|[0007]| #  [w0]
+MF nuf_np DIFF | [    ]| #  [w0]
+      compiled [    ]| # 
+      java      # a record is used, but it has no address
+IBM nuf_np DIFF | [    ]| #  [w0]
+      compiled [    ]| # 
+      java      # a record is used, but it has no address
+MF stk_np same |  # p/stk_np.cbl:11:12: a subscript of TE is 0, and has to be from 1 to 4 [w0]
+IBM stk_np same |  # p/stk_np.cbl:11:12: a subscript of TE is 0, and has to be from 1 to 4 [w0]
+MF rde same | END| #  [w0]
+IBM rde same | END| #  [w0]
+MF lim same | SIZE|[0007]| #  [w0]
+IBM lim same | SIZE|[0007]| #  [w0]
+MF lim2 same |  # p/lim2.cbl:17:12: a subscript of LE is 0, and has to be from 1 to 3 [w0]
+IBM lim2 same |  # p/lim2.cbl:17:12: a subscript of LE is 0, and has to be from 1 to 3 [w0]
+MF stn2 DIFF | OVER|[ABCD]| #  [w0]
+      compiled OVER|[ABCD]| # 
+      java      # a record is used, but it has no address
+IBM stn2 DIFF | OVER|[ABCD]| #  [w0]
+      compiled OVER|[ABCD]| # 
+      java      # a record is used, but it has no address
+pool-run: sccache: Compile requests 6 Cache hits 5 Cache misses 0 Non-cacheable calls 1 

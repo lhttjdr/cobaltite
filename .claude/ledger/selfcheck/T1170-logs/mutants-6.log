@@ -1,0 +1,5 @@
+MUTANT own-form 5 results; red: blank_words_of_control_hrlhlhpdf501_505_509 words_of_control_in_pairs_hrlhlhpdf509
+MUTANT light 5 results; red: words_of_control_in_pairs_hrlhlhpdf509
+MUTANT letters 5 results; red: words_of_control_in_pairs_hrlhlhpdf509
+MUTANT erase 5 results; red: words_of_control_in_pairs_hrlhlhpdf509
+MUTANT gives-form 5 results; red: blank_words_of_control_hrlhlhpdf501_505_509 words_of_control_in_pairs_hrlhlhpdf509

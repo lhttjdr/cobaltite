@@ -2,7 +2,7 @@
 id: T1108
 title: MF: the rest of the valid data descriptions and program structure forms which are refused
 short: 数据描述：合法写法被拒（其余）
-state: running
+state: ready-to-merge
 priority: high
 size: S
 estimate_h: 4
@@ -11,9 +11,10 @@ worktree: /home/demo/Workspaces/koopa-rs-c-t1108-address-of-program
 branch: t1108-address-of-program-code
 depends: [T1062, T1049, T0997]
 claims: []
-progress: 25
-actual_min: 41
-batch: 299
+progress: 100
+actual_min: 187
+commits: [301953990, dabec4746, bc175f9ed, 10cb6c4fb, b9c881a04, 15d32687e]
+batch: 300
 ---
 
 ## Brief
@@ -21,6 +22,9 @@ batch: 299
 The rows left by T1062 (its task file, rows left): ADDRESS OF PROGRAM, CHAIN with CHAINING, EXEC of a text-name, user functions, ANY LENGTH, external floating-point, four pointer usages without a known size, STR-059, 060, 095, DAT-284, and 11 rows which fail only compiled or in Java.
 
 ## Log
+- 2026-12-30 10:58 runtime-engineer: **handed in 15d32687e**, the last unit point: the guide names Micro Focus and GnuCOBOL (IBM's Java found the program before: `seen_from`, `is_hidden`); the TO ENTRY part of PGA-119 runs for IBM and GnuCOBOL in the three ways; controls in selfcheck/T1108-logs/control-pointer.log. Found: cobc 3.2 refuses two programs of one name in one file ("redefinition of program ID"), Cobaltite takes them for GnuCOBOL.
+- 2026-12-30 10:27 runtime-engineer: **handed in b9c881a04** after the return (P15, U1 to U4): the table compares the warnings of each case in the three ways; PGA-118, 121 national literals, not yet; PGA-117 unsettled, PGA-120 CALL P after CANCEL. The pointer in a program with an S of its own was wrong in Java and is corrected (PGA-119): so B298 case 51 now runs in Java too, and PGA-021, 022, 110, 111 are `yes`. 1401 tests in 46 binaries, golden 969 files, precheck. Logs: selfcheck/T1108-logs/.
+- 2026-12-30 09:31 runtime-engineer: **handed in 10cb6c4fb** on t1108-address-of-program-code for the code review; it has T0997 up to 494871194. Precheck against c935aa488 ok. Proof: selfcheck/T1108-code.tsv; logs: ~/.cobaltite/scratch-moved/T1108/.
 - 2026-12-30 07:05 runtime-engineer: code begun on a8967c4bf (T0997); design branch merged.
 - 2026-12-30 PM: point 4: an item whose name is not found gives NULL and a warning at that place, once per name, in run, compiled and Java. Point 1: the letters follow T0997 (its point), coded after it.
 - 2026-12-30 PM: the cut without arguments of CALL/INVOKE and GIVING is confirmed; the two existing defects are T1160. Code on the tree with T0886 and T1118; golden full as the grammar changes.
@@ -37,7 +41,7 @@ The rows left by T1062 (its task file, rows left): ADDRESS OF PROGRAM, CHAIN wit
 
 ## Time
 
-- 2026-12-30 07:05 → (open) runtime-engineer (code)
+- 2026-12-30 07:05 → 2026-12-30 09:31 runtime-engineer (code, 146 min; the corrections of T0997 and waits for the pool are in it)
 - 2026-12-29 23:36 → 2026-12-29 23:42 task-investigator (study) (6 min)
 - 2026-12-29 23:44 → 2026-12-29 23:52 feasibility-checker (study check, start from the first scratch file) (9 min)
 - 2026-12-29 23:59 → 2026-12-30 00:15 internal-designer (16 min)
@@ -45,6 +49,12 @@ The rows left by T1062 (its task file, rows left): ADDRESS OF PROGRAM, CHAIN wit
 - 2026-12-30 00:27 → 2026-12-30 00:32 internal-designer (return 2 of the design) (5 min)
 
 ## Result
+
+Code (branch t1108-address-of-program-code, tip 10cb6c4fb): `ADDRESS OF PROGRAM` of Micro Focus as a value of SET and in conditions, in run, compiled and Java, with NULL and a warning for a program which was not given (`run.program.not-given`). 110 programs in program_address_cases.txt (new rows PGA-108 to 117), 12 functions in program_address.rs. STR-165 and 166 are ok.
+
+Found on the way: Java let CANCEL leave the address of a program which was never called, also that of SET ... TO ENTRY (PGA-115): corrected. Words of PGA-005, 012 and 042 were not what the program does: rows corrected.
+
+Left, as in the design: arguments, GIVING, EVALUATE P WHEN, prototype, function, national item; in Java an item in a condition and a program which a contained one hides.
 
 Design: `design/mf-program-address.md`, `design/cases/mf-program-address.tsv` (1718df9c9, 05bd46ca8). Slice: SET and relation conditions. Left out, with the reason in "Known limits": arguments and GIVING, EVALUATE ... WHEN, prototype, national item, in Java items in conditions.
 

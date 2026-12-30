@@ -1,0 +1,237 @@
+pool-run: took i-0381f257f85a7946d (2 other runs there)
+pool-run: t0374-suppress starts from the build of none
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 165 filtered out; finished in 33.60s
+HASHES
+diff --git a/crates/cobaltite-rules/tests/options_dump/hashes.tsv b/crates/cobaltite-rules/tests/options_dump/hashes.tsv
+index 3a528caf1..56e99192f 100644
+--- a/crates/cobaltite-rules/tests/options_dump/hashes.tsv
++++ b/crates/cobaltite-rules/tests/options_dump/hashes.tsv
+@@ -936,6 +936,9 @@ mf	(none) rules.known.run.integer-dates.value	ffecfd07c3476684	-	-
+ mf	(none) rules.known.run.invalid-zoned.evidence	4c024a0bae0403fc	-	-
+ mf	(none) rules.known.run.invalid-zoned.file	f8c74b0ca95fb734	-	-
+ mf	(none) rules.known.run.invalid-zoned.value	7d935c407f56c3bc	-	-
++mf	(none) rules.known.run.json-all-suppressed.evidence	4c024a0bae0403fc	-	-
++mf	(none) rules.known.run.json-all-suppressed.file	f8c74b0ca95fb734	-	-
++mf	(none) rules.known.run.json-all-suppressed.value	f6985c0cf0b26d60	-	-
+ mf	(none) rules.known.run.json-and-xml.evidence	4c024a0bae0403fc	-	-
+ mf	(none) rules.known.run.json-and-xml.file	f8c74b0ca95fb734	-	-
+ mf	(none) rules.known.run.json-and-xml.value	abff16196fcea780	-	-
+@@ -1350,6 +1353,7 @@ mf	(none) rules.reserved_words	af02599116823642	-	-
+ mf	(none) rules.restricts_sort_places	b2f32228ac65b3f8	-	-
+ mf	(none) rules.run.accepts_numbers	7fe82d2660d282c8	-	-
+ mf	(none) rules.run.advancing_names	307f7214beb2717c	-	-
++mf	(none) rules.run.all_suppressed_is_null	411185f653aeff94	-	-
+ mf	(none) rules.run.assigns_to_items	b2f32228ac65b3f8	-	-
+ mf	(none) rules.run.binary_size_errors	08721eb482a66724	-	-
+ mf	(none) rules.run.by_value	a6ab36a2d161a860	-	-
+@@ -6102,6 +6106,9 @@ ibm	(none) rules.known.run.integer-dates.value	af97fdb1b0ffbc45	-	-
+ ibm	(none) rules.known.run.invalid-zoned.evidence	b18f9bf8edf63ea5	-	-
+ ibm	(none) rules.known.run.invalid-zoned.file	7faa22d3e8191f2d	-	-
+ ibm	(none) rules.known.run.invalid-zoned.value	28a62101c1f5317d	-	-
++ibm	(none) rules.known.run.json-all-suppressed.evidence	b223499543dc03b5	-	-
++ibm	(none) rules.known.run.json-all-suppressed.file	7faa22d3e8191f2d	-	-
++ibm	(none) rules.known.run.json-all-suppressed.value	fc392c4cab67e1b5	-	-
+ ibm	(none) rules.known.run.json-and-xml.evidence	b223499543dc03b5	-	-
+ ibm	(none) rules.known.run.json-and-xml.file	7faa22d3e8191f2d	-	-
+ ibm	(none) rules.known.run.json-and-xml.value	b40e84495ecd2d85	-	-
+@@ -6465,6 +6472,7 @@ ibm	(none) rules.reserved_words	9c4837a4e989bbb5	-	-
+ ibm	(none) rules.restricts_sort_places	1b619d6bb5fd4a6d	-	-
+ ibm	(none) rules.run.accepts_numbers	c6abd1d5ee5a6e75	-	-
+ ibm	(none) rules.run.advancing_names	16b3237518d5dd5d	-	-
++ibm	(none) rules.run.all_suppressed_is_null	c6abd1d5ee5a6e75	-	-
+ ibm	(none) rules.run.assigns_to_items	c6abd1d5ee5a6e75	-	-
+ ibm	(none) rules.run.binary_size_errors	41b40d72c2bc2895	-	-
+ ibm	(none) rules.run.by_value	a88d14048b359bed	-	-
+@@ -9009,6 +9017,9 @@ gc	(none) rules.known.run.integer-dates.value	62e0584ba7beae26	-	-
+ gc	(none) rules.known.run.invalid-zoned.evidence	70751e5e44b458e0	-	-
+ gc	(none) rules.known.run.invalid-zoned.file	0af894c3679013af	-	-
+ gc	(none) rules.known.run.invalid-zoned.value	599b46c6303f3aef	-	-
++gc	(none) rules.known.run.json-all-suppressed.evidence	70751e5e44b458e0	-	-
++gc	(none) rules.known.run.json-all-suppressed.file	0af894c3679013af	-	-
++gc	(none) rules.known.run.json-all-suppressed.value	8d4190be7a4d9cba	-	-
+ gc	(none) rules.known.run.json-and-xml.evidence	70751e5e44b458e0	-	-
+ gc	(none) rules.known.run.json-and-xml.file	0af894c3679013af	-	-
+ gc	(none) rules.known.run.json-and-xml.value	3d1fbfb748cc3166	-	-
+@@ -9393,6 +9404,7 @@ gc	(none) rules.reserved_words	09c20305f21caadb	-	-
+ gc	(none) rules.restricts_sort_places	9697c4fe52570ad1	-	-
+ gc	(none) rules.run.accepts_numbers	1c838d37962d7bc8	-	-
+ gc	(none) rules.run.advancing_names	362a8b0874541c6b	-	-
++gc	(none) rules.run.all_suppressed_is_null	9697c4fe52570ad1	-	-
+ gc	(none) rules.run.assigns_to_items	1c838d37962d7bc8	-	-
+ gc	(none) rules.run.binary_size_errors	e28911c89ed9e296	-	-
+ gc	(none) rules.run.by_value	5102c0c3c0a3ec33	-	-
+@@ -10808,6 +10820,9 @@ iso	(none) rules.known.run.integer-dates.value	ac6a32809a235661	-	-
+ iso	(none) rules.known.run.invalid-zoned.evidence	102045d8126d6ff5	-	-
+ iso	(none) rules.known.run.invalid-zoned.file	46ac724f2072994d	-	-
+ iso	(none) rules.known.run.invalid-zoned.value	b9622c20849110b9	-	-
++iso	(none) rules.known.run.json-all-suppressed.evidence	102045d8126d6ff5	-	-
++iso	(none) rules.known.run.json-all-suppressed.file	9ba8210ec4f562f1	-	-
++iso	(none) rules.known.run.json-all-suppressed.value	600612919384c851	-	-
+ iso	(none) rules.known.run.json-and-xml.evidence	102045d8126d6ff5	-	-
+ iso	(none) rules.known.run.json-and-xml.file	9ba8210ec4f562f1	-	-
+ iso	(none) rules.known.run.json-and-xml.value	cd4725df44d2baa9	-	-
+@@ -11192,6 +11207,7 @@ iso	(none) rules.reserved_words	70a8df3be9975209	-	-
+ iso	(none) rules.restricts_sort_places	0072fde69a35dad5	-	-
+ iso	(none) rules.run.accepts_numbers	b2ca184bc4398399	-	-
+ iso	(none) rules.run.advancing_names	e0444bf8177fcde9	-	-
++iso	(none) rules.run.all_suppressed_is_null	b2ca184bc4398399	-	-
+ iso	(none) rules.run.assigns_to_items	0072fde69a35dad5	-	-
+ iso	(none) rules.run.binary_size_errors	9b89c453f0edd159	-	-
+ iso	(none) rules.run.by_value	e8cbddc57ddb2201	-	-
+ENDHASHES
+   Compiling thiserror-impl v2.0.21
+   Compiling signal-hook-registry v1.4.9
+   Compiling sha2 v0.10.9
+   Compiling parking_lot v0.12.5
+   Compiling signal-hook v0.3.18
+   Compiling signal-hook-mio v0.2.5
+   Compiling regex v1.13.2
+   Compiling globset v0.4.22
+   Compiling derive_more v2.1.1
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling crossterm v0.29.0
+   Compiling cobs v0.3.0
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling postcard v1.2.0
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 11.34s
+  Executable tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 3 tests
+test guide_on_suppress_of_everything_guid_ea039140 ... ok
+test rows_and_programs ... ok
+   Compiling serde_core v1.0.230
+   Compiling aho-corasick v1.1.5
+   Compiling regex-automata v0.4.19
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling postcard v1.2.0
+   Compiling regex v1.13.2
+   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Finished `dev` profile [optimized] target(s) in 2.79s
+test json_cases ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 8.18s
+
+  Executable tests/probe.rs (/home/ubuntu/t/debug/build/cobaltite-rules/59ac5ff4f7d2c9da/out/probe-59ac5ff4f7d2c9da)
+  Executable tests/releases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/cbb7f2385a9b4ca0/out/releases-cbb7f2385a9b4ca0)
+  Executable tests/rm_cobol.rs (/home/ubuntu/t/debug/build/cobaltite-rules/39650892eb377eaf/out/rm_cobol-39650892eb377eaf)
+  Executable tests/size_errors.rs (/home/ubuntu/t/debug/build/cobaltite-rules/c51c376dfbfcd603/out/size_errors-c51c376dfbfcd603)
+  Executable tests/start.rs (/home/ubuntu/t/debug/build/cobaltite-rules/e3921516230d16e3/out/start-e3921516230d16e3)
+  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-rules/ded171cd1bee888e/out/unspecified-ded171cd1bee888e)
+  Executable tests/unspecified_cics.rs (/home/ubuntu/t/debug/build/cobaltite-rules/d10c5132277af367/out/unspecified_cics-d10c5132277af367)
+  Executable tests/unspecified_files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/f6439a43aa5bfd2e/out/unspecified_files-f6439a43aa5bfd2e)
+  Executable tests/unspecified_screens.rs (/home/ubuntu/t/debug/build/cobaltite-rules/b60309c438cd97c2/out/unspecified_screens-b60309c438cd97c2)
+  Executable tests/unspecified_sql.rs (/home/ubuntu/t/debug/build/cobaltite-rules/310485113abf2c00/out/unspecified_sql-310485113abf2c00)
+  Executable tests/user_rule_files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/7d65d09ad3d81065/out/user_rule_files-7d65d09ad3d81065)
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/e18dc67d9ac414b8/out/cobaltite_runtime-e18dc67d9ac414b8)
+  Executable tests/library_reads.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/c26272c133d187e4/out/library_reads-c26272c133d187e4)
+  Executable tests/xml.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/9d985766267a7998/out/xml-9d985766267a7998)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-rules/77c77d91d523fb8b/out/cobaltite_rules-77c77d91d523fb8b)
+test result: ok. 172 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.49s
+     Running tests/cics_translator.rs (/home/ubuntu/t/debug/build/cobaltite-rules/292e1fcf4d57daae/out/cics_translator-292e1fcf4d57daae)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/cobsql.rs (/home/ubuntu/t/debug/build/cobaltite-rules/eb5c0bc7bfc40c93/out/cobsql-eb5c0bc7bfc40c93)
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.88s
+     Running tests/dialect_questions.rs (/home/ubuntu/t/debug/build/cobaltite-rules/109c60f7670477c7/out/dialect_questions-109c60f7670477c7)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.88s
+     Running tests/dialect_rules.rs (/home/ubuntu/t/debug/build/cobaltite-rules/84f5d0dd15d6413a/out/dialect_rules-84f5d0dd15d6413a)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/directive_files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/2fc837c8a7488f4f/out/directive_files-2fc837c8a7488f4f)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/directive_sets.rs (/home/ubuntu/t/debug/build/cobaltite-rules/94edd6bfd3be1807/out/directive_sets-94edd6bfd3be1807)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/docs_contents.rs (/home/ubuntu/t/debug/build/cobaltite-rules/15b10a21415a821e/out/docs_contents-15b10a21415a821e)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+     Running tests/every_form.rs (/home/ubuntu/t/debug/build/cobaltite-rules/cb525e3a21bed58c/out/every_form-cb525e3a21bed58c)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/a0e0d747339be877/out/files-a0e0d747339be877)
+test rules_for_executing ... FAILED
+failures:
+---- rules_for_executing stdout ----
+thread 'rules_for_executing' (102081) panicked at crates/cobaltite-rules/tests/files.rs:372:5:
+assertion `left == right` failed
+  left: 84
+ right: 83
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+failures:
+    rules_for_executing
+test result: FAILED. 23 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.72s
+error: test failed, to rerun pass `-p cobaltite-rules --test files`
+     Running tests/handler_entries.rs (/home/ubuntu/t/debug/build/cobaltite-rules/e291552081ac0a7d/out/handler_entries-e291552081ac0a7d)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/manual_pages.rs (/home/ubuntu/t/debug/build/cobaltite-rules/80960a400e589b81/out/manual_pages-80960a400e589b81)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+     Running tests/mf_directives.rs (/home/ubuntu/t/debug/build/cobaltite-rules/6a9a78d887059e8c/out/mf_directives-6a9a78d887059e8c)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running tests/old_names.rs (/home/ubuntu/t/debug/build/cobaltite-rules/7e7341e47cd4979f/out/old_names-7e7341e47cd4979f)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/probe.rs (/home/ubuntu/t/debug/build/cobaltite-rules/59ac5ff4f7d2c9da/out/probe-59ac5ff4f7d2c9da)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/releases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/cbb7f2385a9b4ca0/out/releases-cbb7f2385a9b4ca0)
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/rm_cobol.rs (/home/ubuntu/t/debug/build/cobaltite-rules/39650892eb377eaf/out/rm_cobol-39650892eb377eaf)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/size_errors.rs (/home/ubuntu/t/debug/build/cobaltite-rules/c51c376dfbfcd603/out/size_errors-c51c376dfbfcd603)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/start.rs (/home/ubuntu/t/debug/build/cobaltite-rules/e3921516230d16e3/out/start-e3921516230d16e3)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-rules/ded171cd1bee888e/out/unspecified-ded171cd1bee888e)
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+     Running tests/unspecified_cics.rs (/home/ubuntu/t/debug/build/cobaltite-rules/d10c5132277af367/out/unspecified_cics-d10c5132277af367)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/unspecified_files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/f6439a43aa5bfd2e/out/unspecified_files-f6439a43aa5bfd2e)
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/unspecified_screens.rs (/home/ubuntu/t/debug/build/cobaltite-rules/b60309c438cd97c2/out/unspecified_screens-b60309c438cd97c2)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/unspecified_sql.rs (/home/ubuntu/t/debug/build/cobaltite-rules/310485113abf2c00/out/unspecified_sql-310485113abf2c00)
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+     Running tests/user_rule_files.rs (/home/ubuntu/t/debug/build/cobaltite-rules/7d65d09ad3d81065/out/user_rule_files-7d65d09ad3d81065)
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/e18dc67d9ac414b8/out/cobaltite_runtime-e18dc67d9ac414b8)
+test result: ok. 282 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.39s
+     Running tests/library_reads.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/c26272c133d187e4/out/library_reads-c26272c133d187e4)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+     Running tests/xml.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/9d985766267a7998/out/xml-9d985766267a7998)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests cobaltite_rules
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   Doc-tests cobaltite_runtime
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+error: 1 target failed:
+    `-p cobaltite-rules --test files`
+test result: ok. 71 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.77s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+test result: ok. 91 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.15s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.24s
+pool-run: sccache: Compile requests 1140 Cache hits 612 Cache misses 0 Non-cacheable calls 511 

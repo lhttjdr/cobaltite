@@ -1,0 +1,95 @@
+pool-run: took i-0381f257f85a7946d (2 other runs there)
+    crates/cobaltite-parser/tests/micro_focus.rs::copy_joining_names (FUJITSU)
+    crates/cobaltite-parser/tests/micro_focus.rs::not_equal_with_a_space_fhfsha (FUJITSU)
+    crates/cobaltite-semantics/tests/calls.rs::numeric_literals_of_other_compilers (FUJITSU)
+    crates/cobaltite-semantics/tests/model.rs::fujitsu_and_hitachi_boundaries (FUJITSU)
+    crates/cobaltite-semantics/tests/model.rs::fujitsu_slack_bytes_and_bits (FUJITSU), 8 programs
+    crates/cobaltite-semantics/tests/names.rs::program_status_of_netcobol_2_3_12 (FUJITSU)
+    crates/cobaltite-semantics/tests/options.rs::blank_when_zero_of_no_number_hrlhlhpdf404 (FUJITSU), 12 programs
+    crates/cobaltite-semantics/tests/options.rs::picture_of_a_group_hrlhlhpdf40g (FUJITSU), 2 programs
+    crates/cobaltite-semantics/tests/understood.rs::fujitsu (FUJITSU), 25 programs
+  run gives another result, as told: 291 programs of HITACHI (c594d2891)
+    crates/cobaltite-backend/tests/hirdb.rs::only_for_hirdb_and_programs_with_sql (HITACHI)
+    crates/cobaltite-backend/tests/project.rs::opentp1_copybooks (HITACHI)
+    crates/cobaltite-interp/tests/communication.rs::hitachi_and_fujitsu_refuse_the_communication_module (HITACHI)
+    crates/cobaltite-interp/tests/dynamic_length.rs::hitachi_dynamic_length_items_are_refused_3021_3_605_60_22_5_1 (HITACHI), 2 programs
+    crates/cobaltite-interp/tests/national.rs::cobol2002_national_items_need_uniobjgen (HITACHI), 2 programs
+    crates/cobaltite-interp/tests/pointers.rs::constants_of_hitachi_call_25_4_5 (HITACHI), 7 programs
+    crates/cobaltite-interp/tests/programs.rs::conditions_refused_where_read_appendix_b_p64_hrlhlhpdf60l (HITACHI)
+    crates/cobaltite-interp/tests/programs.rs::functions_of_other_dialects (HITACHI), 5 programs
+    crates/cobaltite-parser/tests/diagrams.rs::syntax_diagram_overview_is_current (HITACHI), 2 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_comma_between_digits_is_no_separator (HITACHI), 3 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_comma_ends_a_picture_hrlhlhclanu904 (HITACHI), 20 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_concatenation_operator_has_spaces_around_it (HITACHI), 4 programs
+    crates/cobaltite-parser/tests/dialects.rs::a_minus_sign_after_a_closing_quote_concatenates_for_gnucobol (HITACHI), 17 programs
+    crates/cobaltite-parser/tests/dialects.rs::fujitsu_and_hitachi (HITACHI), 4 programs
+    crates/cobaltite-parser/tests/dialects.rs::goback_gives_one_operand (HITACHI), 41 programs
+    crates/cobaltite-parser/tests/dialects.rs::qualified_name_in_assign_hrlhlhpdf209 (HITACHI)
+    crates/cobaltite-parser/tests/dialects.rs::syntax_of_some (HITACHI), 6 programs
+    crates/cobaltite-parser/tests/dialects.rs::words_with_numbers (HITACHI)
+    crates/cobaltite-semantics/tests/calls.rs::constants_of_hitachi_call_25_4_5 (HITACHI), 15 programs
+    crates/cobaltite-semantics/tests/model.rs::fujitsu_and_hitachi_boundaries (HITACHI), 2 programs
+    crates/cobaltite-semantics/tests/options.rs::a_space_before_the_period_of_a_picture_udt076 (HITACHI), 31 programs
+    crates/cobaltite-semantics/tests/options.rs::blank_when_zero_of_no_number_hrlhlhpdf404 (HITACHI), 12 programs
+    crates/cobaltite-semantics/tests/options.rs::what_is_not_supported (HITACHI)
+    crates/cobaltite-semantics/tests/types.rs::pointers (HITACHI), 2 programs
+    crates/cobaltite-semantics/tests/understood.rs::hitachi (HITACHI), 109 programs
+  run gives another result, as told: 9 programs of MF (bc5e0c5ef, before this branch)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-121 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-211 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-212 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-273 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-274 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-356 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-357 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-358 (MF)
+    crates/cobaltite-parser/tests/dialects.rs::micro_focus_by_the_list_of_changes (MF)
+==== MUTANTS
+ crates/cobaltite-description/src/markup.rs | 1 -
+ crates/cobaltite-ir/src/markup.rs          | 2 +-
+ crates/cobaltite-java/src/CobolMarkup.java | 2 +-
+ crates/cobaltite-rules/rules/MF-run.toml   | 2 +-
+ 4 files changed, 3 insertions(+), 4 deletions(-)
+test json_all_suppressed_by_release_guid_ea039140 ... FAILED
+thread 'json_all_suppressed_by_release_guid_ea039140' (684626) panicked at crates/cobaltite-rules/tests/releases.rs:106:9:
+assertion `left == right` failed: MF:VC-4.0
+  left: Some(true)
+ right: Some(false)
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+error: test failed, to rerun pass `-p cobaltite-rules --test releases`
+error: 1 target failed:
+test micro_focus::json_all_suppressed_guid_ea039140 ... FAILED
+test micro_focus::names_left_without_the_number_sign_su1unfqneh6nn8hs27gu_q ... ok
+test without_a_rule_for_json_all_suppressed ... FAILED
+thread 'micro_focus::json_all_suppressed_guid_ea039140' (741719) panicked at crates/cobaltite-interp/tests/markup/micro_focus.rs:121:5:
+assertion `left == right` failed
+  left: ("{\"G\":{}}\n", "{\"G\":{}}\n")
+ right: ("{\"G\":null}\n", "{\"G\":{}}\n")
+thread 'without_a_rule_for_json_all_suppressed' (741895) panicked at crates/cobaltite-interp/tests/markup.rs:80:13:
+assertion `left == right` failed: JSON GENERATE D FROM G
+  left: true
+ right: false
+test result: FAILED. 69 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.47s
+error: test failed, to rerun pass `-p cobaltite-interp --test markup`
+error: 1 target failed:
+test json_cases ... FAILED
+JNU-090 the same at 3.0 (GUID-EA039140 (VC 3.0 ja); GUID-EA039140 (ED 3.0 ja))
+run is wrong, and yes in the case: Some(0)
+compiled is wrong, and yes in the case: Some(0)
+java is wrong, and yes in the case: Some(0)
+JNU-099 the groups of JNU-091 at 3.0 (GUID-EA039140 (VC 3.0 ja); GUID-EA039140 (ED 3.0 ja))
+run is wrong, and yes in the case: Some(0)
+compiled is wrong, and yes in the case: Some(0)
+java is wrong, and yes in the case: Some(0)
+JNU-100 the names of JNU-093 at 3.0 (GUID-EA039140 (VC 3.0 ja); GUID-EA039140 (ED 3.0 ja))
+run is wrong, and yes in the case: Some(0)
+compiled is wrong, and yes in the case: Some(0)
+java is wrong, and yes in the case: Some(0)
+JNU-104 MF:LEVEL-18, which has no JSON GENERATE yet: SUPPRESS A B leaves nothing of G (ours: no page of 2.3 or before has the statement; GUID-EA039140 (VC 3.0 ja))
+run is wrong, and yes in the case: Some(0)
+compiled is wrong, and yes in the case: Some(0)
+java is wrong, and yes in the case: Some(0)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 11 filtered out; finished in 51.42s
+error: test failed, to rerun pass `-p cobaltite-cli --test data_cases`
+error: 1 target failed:
+pool-run: sccache: Compile requests 81 Cache hits 0 Cache misses 33 Non-cacheable calls 48 
