@@ -1,0 +1,56 @@
+pool-run: took i-0bab1282ce7ac648f (2 other runs there)
+commit 68328731d
+91 of 703 cases (COBALTITE_CASES)
+test table_cases ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 11.33s
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 39.72s
+test files_and_items_of_qualified_details_hrlhlhrwri17 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 28 filtered out; finished in 0.23s
+commit   ok        0 s
+text     ok        5 s
+check    ok       16 s
+clippy   ok       24 s
+rules    ok        9 s
+results  ok      146 s
+
+precheck of 68328731d against e9ce3a176: ok (202 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok
+  without the tests of the changed crates (--no-tests)
+  cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
+  run results: 46684 programs, 45159 of them in the list, 8 changed, 1 vary by the list, in 121 s
+  run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 32 GC, 3 HITACHI, 1 HITACHI64, 3727 IBM, 1012 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
+  run results: left out, a dialect which is not known: 1 IBM:6.5, 6 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
+  run results: left out, a dialect without rules: 137 ISO, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
+  run results: left out, a version whose storage rules are not known: 5 FUJITSU:11, 18 FUJITSU:11.1, 8 FUJITSU:12, 5 IBM:4.2, 1 IBM:5.1, 2 IBM:5.2, 5 IBM:6.1, 6 IBM:6.2, 3 IBM:6.3, 666 MF:COBOL-3.2, 14 MF:LEVEL-1, 644 MF:LEVEL-10, 111 MF:LEVEL-11, 183 MF:LEVEL-12, 48 MF:LEVEL-13, 31 MF:LEVEL-14, 65 MF:LEVEL-15, 166 MF:LEVEL-19, 8 MF:LEVEL-2, 68 MF:LEVEL-20, 57 MF:LEVEL-21, 47 MF:LEVEL-22, 17 MF:LEVEL-23, 7 MF:LEVEL-3, 2 MF:LEVEL-4, 2 MF:LEVEL-5, 3 MF:LEVEL-6, 42 MF:LEVEL-7, 13 MF:LEVEL-8, 598 MF:LEVEL-9, 50 MF:NE-3.0, 93 MF:NE-3.1, 37 MF:NE-4.0, 42 MF:NE-5.0, 67 MF:NE-5.1, 174 MF:OC-4.1, 167 MF:SX-2.0, 195 MF:SX-2.2, 29 MF:SX-4.0-SP1, 189 MF:SX-4.0-SP2, 133 MF:SX-5.0, 110 MF:VC-10.0, 259 MF:VC-3.0, 170 MF:VC-4.0, 177 MF:VC-5.0, 75 MF:VC-6.0, 8 MF:VC-7.0, 15 MF:VC-8.0, 141 MF:VC-9.0
+  run results: 575 programs of the list are in no test any more
+  run results: apps/cobaltite-cli/tests/evaluate_when.rs::a_move_which_stops_at_every_level_hrlhlhpdfa02: 179 gone, 0 new, 179 programs before and 0 now: LOST, it has none any more
+  run results: apps/cobaltite-cli/tests/evaluate_when.rs::cases_in_every_way: 179 gone, 0 new, 179 programs before and 0 now: LOST, it has none any more
+  run results: apps/cobaltite-cli/tests/evaluate_when.rs::check_tells_what_is_refused_before_the_run_hrlhlhdpfa02_hrlhlhdpf60ru031: 179 gone, 0 new, 179 programs before and 0 now: LOST, it has none any more
+  run results: apps/cobaltite-cli/tests/evaluate_when.rs::no_hidden_item_is_told_hrlhlhdpfa02: 179 gone, 0 new, 179 programs before and 0 now: LOST, it has none any more
+  run results: apps/cobaltite-cli/tests/evaluate_when.rs::rm_cobol_finds_the_sender_once: 179 gone, 0 new, 179 programs before and 0 now: LOST, it has none any more
+  run results: apps/cobaltite-cli/tests/evaluate_when.rs::the_messages_of_the_guide: 179 gone, 0 new, 179 programs before and 0 now: LOST, it has none any more
+  run results: apps/cobaltite-cli/tests/evaluate_when.rs::the_variable_of_a_loop_is_a_field_where_a_look_reads_it_hrlhlhpdfa02_hrlhlhexam04: 179 gone, 0 new, 179 programs before and 0 now: LOST, it has none any more
+  run results: crates/cobaltite-semantics/tests/uses.rs::operands_which_share_storage_hrlhlhdpf60ru031: 20 gone, 20 new, 20 programs before and 20 now: other texts
+  run results: apps/cobaltite-cli/tests/arithmetic_cases.rs::the_guide_on_other_results: 9 gone, 9 new, 99 programs before and 99 now: other texts
+  run results: apps/cobaltite-cli/tests/file_cases.rs::the_page_of_other_results_has_the_message_of_files_1030: 3 gone, 3 new, 4 programs before and 4 now: other texts
+  run results: crates/cobaltite-interp/tests/micro_focus.rs::constant_expressions: 2 gone, 2 new, 4 programs before and 4 now: other texts
+  run results: apps/cobaltite-cli/tests/arithmetic_cases.txt: 1 gone, 3 new, 640 programs before and 640 now: other texts
+  run results: apps/cobaltite-cli/tests/directive_cases.txt: 1 gone, 1 new, 717 programs before and 717 now: other texts
+  run results: crates/cobaltite-interp/tests/micro_focus.rs::length_of_an_item_in_a_picture_hrlhlhpdf40r: 1 gone, 1 new, 1 programs before and 1 now: other texts
+  run results: crates/cobaltite-interp/tests/micro_focus_p64.rs::without_a_platform_refused_where_the_size_shows_wxl1742952461947: 1 gone, 1 new, 17 programs before and 17 now: other texts
+  run results: crates/cobaltite-java/tests/micro_focus.rs::constants_of_level_78: 1 gone, 1 new, 1 programs before and 1 now: other texts
+  run results: crates/cobaltite-java/tests/micro_focus.rs::length_of_an_item_in_a_picture_hrlhlhpdf40r: 1 gone, 1 new, 1 programs before and 1 now: other texts
+  run results: crates/cobaltite-rules/tests/files.rs::example_in_the_documentation: 1 gone, 1 new, 1 programs before and 1 now: other texts
+  run results: 18 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
+  run gives another result, as told: 8 programs of MF (bc5e0c5ef, before this branch)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-121 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-211 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-212 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-273 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-274 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-356 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-357 (MF)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-358 (MF)
+precheck exit 0
+pool-run: sccache: Compile requests 964 Cache hits 468 Cache misses 0 Non-cacheable calls 486 

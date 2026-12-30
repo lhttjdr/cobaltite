@@ -2,11 +2,11 @@
 id: T1172
 title: MF: GENERATE D1 OF R1 does not parse
 short: MF：GENERATE 用报表名限定被拒
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1
-actual_min: 61
+actual_min: 125
 owner: grammar-engineer
 worktree: ../koopa-rs-t1172-report-names
 branch: t1172-report-names
@@ -14,8 +14,8 @@ depends: []
 claims: []
 progress: 100
 batch: 299
-commits: [b51b47eed, afa560d4f]
-updated: 2026-12-30 09:11
+commits: [b51b47eed, afa560d4f, 68328731d]
+updated: 2026-12-30 10:16
 ---
 
 ## Brief
@@ -27,6 +27,7 @@ One rule: a detail group named in GENERATE can be qualified by its report-name (
 - 2026-12-30 07:47 grammar-engineer: started a cargo check in the pool too early (machines belong to the full test until 08:25), stopped it after about 30 s; nothing of it ran on the machine but the unpacking of the sources
 - 2026-12-30 07:53 grammar-engineer: code, 38 rows with programs, guide, compatibility, design, tests of grammar, options, graph, flow trace written; not compiled yet
 - 2026-12-30 09:11 grammar-engineer: rows green, suites, golden full, 13 dropped conditions, precheck ok; self-check whole
+- 2026-12-30 10:11 grammar-engineer: return of the three reviews done in 68328731d: points 1 to 8; REPORT-100 to 124
 
 ## Cases
 
@@ -37,14 +38,15 @@ What study and points missed, each with a row: a printed item without SUM never 
 ## Time
 - 2026-12-30 07:41 → 07:55 grammar-engineer (14 min)
 - 2026-12-30 08:25 → 09:11 grammar-engineer (47 min)
+- 2026-12-30 09:13 → 10:16 grammar-engineer (64 min)
 
 ## Result
-Commits b51b47eed, afa560d4f on t1172-report-names (base e9ce3a176). Logs: selfcheck/T1172-logs/ (rows, suites, mutants, precheck, cobc, before, java-copybook).
-Rows: 66 programs in run, compiled, Java, check and graph; REPORT-040 in graph_cases, 063 in file_cases, 068 is a defect row without a test.
-Suites: 151 binaries ok; golden full 971 files, 0 differ; 46657 programs, none with another result by this branch.
-Pool folders of the task are still there for the review: pool-run.sh --clean i-0e680b7631d9b4582 t1172-report-names.
+Commits b51b47eed, afa560d4f, 68328731d on t1172-report-names (base e9ce3a176). Logs: selfcheck/T1172-logs/ (tests.log is of 68328731d).
+Rows: REPORT-029 to 069 and 100 to 124: 91 with 001 to 028 in table_cases; 040 in graph_cases, 063 and 068 in file_cases. 068 and 120 are defects of Java.
+Suites: 151 binaries ok, golden full 971 files, 0 differ, on the code of 68328731d; precheck ok on the commit.
 
 ## Notes for others
+- Merge with T1173 (a0193e60b): both change `design/cases/reports.tsv` (REPORT-068: take that of T1173) and `design/reports.md` (Known limits: drop my line on REPORT-068). In `names_of_two_reports_as_the_guide_tells_hrlhlhrwri17` of file_cases.rs the pinned Java total 0 becomes 100.
+- Java, IBM, also before: `CONTROL IS S` with a sum counter gives a program which javac refuses (REPORT-120, defect).
 - Wrong result in Java, also on main: an RD with SUM in a copybook has the total 0 (REPORT-068). `is_before` in crates/cobaltite-java/src/reports.rs:262 wants the file of the statement. Program: selfcheck/T1172-logs/java-copybook/one.cbl.
-- `UPON D1` and `SUM S` in the own report, where another report has the name: ambiguous, though SC26-4301-03 p. 168 takes the own report (study, 6).
-- row-ids.md: REPORT 041 to 069 are taken by this task.
+- row-ids.md: REPORT 100 to 124 are taken by this task (070 to 079 are those of T1173).

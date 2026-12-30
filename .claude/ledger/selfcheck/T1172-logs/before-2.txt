@@ -1,0 +1,27 @@
+== cobc r071-GC.cbl
+/tmp/claude-1000/s/880630107846/scratchpad/t1172/f2/r071-GC.cbl:39: error: 's IN ft' is ambiguous; needs qualification
+== cobc r081-GC.cbl
+/tmp/claude-1000/s/880630107846/scratchpad/t1172/f2/r081-GC.cbl:37: error: 'd1' is ambiguous; needs qualification
+== the binary of main before this task
+r070-ISO1985.cbl: 77|
+r071-GC.cbl: 77|
+r072-MF.cbl: :31:29: S OF R1 is not defined|:32:29: S OF FT OF R1 is not defined|:42:29: S OF R2 is not defined|:43:29: S OF FT OF R2 is not defined|:31:29: S is n
+r073-MF.cbl: :31:29: S is ambiguous: it has 2 definitions|:32:29: S OF FT is not defined|:31:29: S is ambiguous|:42:29: S is ambiguous|
+r074-MF.cbl: :28:30: S OF R1 is not defined|:28:30: S is not defined|
+r075-MF.cbl: 
+r076-MF.cbl: :21:30: S OF R2 is not defined|:21:30: S is not defined|
+r077-ISO1985.cbl: 
+r078-IBM.cbl: :35:30: S OF R1 is not defined|:35:30: S is not defined|
+r079-MF.cbl: : error: 41:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sour
+r080-IBM.cbl: : error: 41:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sour
+r081-GC.cbl: :29:36: D1 is ambiguous: it has 2 definitions|:29:36: D1 is ambiguous|:37:36: D1 is ambiguous|
+r082-MF.cbl: : error: 48:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sour
+r083-MF.cbl: 
+r084-MF.cbl: :37:30: E is ambiguous: it has 2 definitions|:37:30: E is ambiguous|:44:16: E is ambiguous|:50:19: E is ambiguous|:55:15: E is ambiguous|:56:19: E is 
+r085-MF.cbl: : error: 36:21: Incomplete parse. Last successful match: missingPeriod < sentence < paragraph < section < procedureDivision < programDefinition < sour
+probe.sh: line 7: warning: command substitution: ignored null byte in input
+a2: X=|
+probe.sh: line 7: warning: command substitution: ignored null byte in input
+free a2: X=|
+b2: X=05|
+free b2: X=05|
