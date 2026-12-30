@@ -18,11 +18,12 @@ use cobaltite_core::trees::Tree;
 use cobaltite_semantics::calls::{external_name, Local};
 use cobaltite_semantics::flow::{StepId, StepKind};
 use cobaltite_semantics::picture::Category;
-use cobaltite_semantics::{share_storage, Access, Model, Program, Section, Usage, Use};
+use cobaltite_semantics::{share_storage, Access, Model, Moved, Program, Section, Usage, Use};
 
 use crate::again::Again;
 use crate::control::Cfg;
 use crate::data::{events, node_index, storage_root, Def, Into, Read};
+use crate::moved::{covers, Count, Spot};
 use crate::pieces::{meet, Bytes, Cuts};
 
 /// The storage of an item which other programs of the run unit can name.
@@ -431,9 +432,30 @@ pub(crate) fn range(p: &Program, item: usize) -> Option<(u64, u64)> {
     (!l.moves && !l.assumed && l.bits.is_none()).then(|| (l.offset, l.offset + l.total()))
 }
 
+/// The counts which change somewhere in the file, or can be changed by what is not in it: each counts as changed since each write (design/dataflow.md). `written`:
+/// what the statements of all programs write.
+fn changing_counts(model: &Model, (shared, addresses, moved): (&Shared, &crate::address::Addresses, &[HashMap<usize, Moved>]), again: &Again, written: &BTreeSet<(usize, usize, Option<Bytes>)>) -> BTreeSet<Count> {
+    let counts: BTreeSet<Count> = moved.iter().flat_map(HashMap::values).flat_map(|m| m.counts.iter().copied()).collect();
+    let changes = |&(owner, item): &Count| {
+        let p = &model.programs[owner];
+        let root = storage_root(p, item);
+        let bytes = range(p, item);
+        let is_written = |&(o, i, at): &(usize, usize, Option<Bytes>)| o == owner && share_storage(p, i, item) && !matches!((at, bytes), (Some(a), Some(b)) if !meet(a, b));
+        // By the name of an item of the linkage section which stands for it, or for whose storage it stands.
+        let is_other = |&(o, i, _): &(usize, usize, Option<Bytes>)| (o, storage_root(&model.programs[o], i)) != (owner, root) && addresses.may_share(model, (o, i), (owner, item));
+        // By another description of it in another program, or by one which is not here. So the data of an object, by a method of another class.
+        let is_shared = || matches!(shared.of(model, owner, item), Some(Storage::External(_) | Storage::ExternalFile(_))) || shared.has(owner, root) && p.is_object;
+        let is_given = || model.programs.iter().enumerate().any(|(q, of)| (0..of.flow.steps.len()).any(|step| addresses.given_at(q, step).any(|record| record == (owner, root))));
+        // The next call of its program has another one, or its VALUE again.
+        let is_new = || again.is_called(owner) && p.flow.entries.iter().any(|&e| !again.is_kept(model, owner, root, e) || p.items[root].section == Section::Linkage);
+        written.iter().any(|w| is_written(w) || is_other(w)) || is_shared() || is_given() || is_new()
+    };
+    counts.into_iter().filter(changes).collect()
+}
+
 /// For each program its reads of shared storage, with the writes that reach them. `left` gets the programs for which it is not
 /// known whether they are called again, if what they leave would reach a read then.
-pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usize, &Use)>], data_ids: &'a [Vec<String>], shared: &Shared, (again, calls): (&Again, &[Vec<Local>]), left: &mut BTreeSet<usize>) -> Vec<Into<'a>> {
+pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usize, &Use)>], data_ids: &'a [Vec<String>], (shared, addresses, moved): (&Shared, &crate::address::Addresses, &[HashMap<usize, Moved>]), (again, calls): (&Again, &[Vec<Local>]), left: &mut BTreeSet<usize>) -> Vec<Into<'a>> {
     let mut out: Vec<Into> = model.programs.iter().map(|_| BTreeMap::new()).collect();
     if shared.storage.iter().all(HashMap::is_empty) {
         return out;
@@ -441,16 +463,22 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
     // Every write of shared storage: its program and what it is there.
     let mut defs: Vec<(usize, Def)> = Vec::new();
     let mut reads: Vec<(usize, Read)> = Vec::new();
+    let mut written: BTreeSet<(usize, usize, Option<Bytes>)> = BTreeSet::new();
     let mut spans: HashMap<usize, Vec<(usize, usize)>> = HashMap::new();
     for (q, list) in by_program.iter().enumerate() {
-        let (writes, gets) = events(model, q, &cfgs[q], list, &mut spans);
+        // The order in a statement is not looked at here.
+        let (writes, gets) = events(model, q, &cfgs[q], list, &mut spans, false);
+        written.extend(writes.iter().map(|d| (d.owner, d.item, d.at)));
         defs.extend(writes.into_iter().filter(|d| shared.has(d.owner, d.root)).map(|d| (q, d)));
-        reads.extend(gets.into_iter().filter(|&(_, owner, item, _)| shared.has(owner, storage_root(&model.programs[owner], item))).map(|read| (q, read)));
+        reads.extend(gets.into_iter().filter(|&(_, owner, item, ..)| shared.has(owner, storage_root(&model.programs[owner], item))).map(|read| (q, read)));
     }
     if defs.is_empty() || reads.is_empty() {
         return out;
     }
     let storage = |owner: usize, item: usize| &shared.storage[owner][&storage_root(&model.programs[owner], item)];
+    let changing = changing_counts(model, (shared, addresses, moved), again, &written);
+    let has_changed = |a: &Spot, b: &Spot| a.counts.iter().chain(&b.counts).any(|c| changing.contains(c));
+    let spot = |owner: usize, item: usize, at: Option<Bytes>| Spot::new(model, moved, (owner, item), at, None);
     // Cut into pieces, so that a write ends each piece of another one either whole or not at all.
     let mut sure: HashMap<&Storage, Vec<Bytes>> = HashMap::new();
     for (_, def) in defs.iter().filter(|(_, d)| d.sets) {
@@ -483,9 +511,23 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
             write.filter(|d| d.kills || d.sets).map(|d| {
                 let mut bits = vec![0; words];
                 let p = &model.programs[d.owner];
+                let by = spot(d.owner, d.item, d.at);
+                // An item which a count moves can be somewhere else than before.
+                if has_changed(&by, &by) {
+                    return bits;
+                }
                 for &e in &of_storage[storage(d.owner, d.item)] {
                     let other = &defs[e].1;
-                    let is_in_its_bytes = d.sets && matches!((d.at, other.at), (Some(a), Some(b)) if a.0 <= b.0 && b.1 <= a.1);
+                    let of = spot(other.owner, other.item, other.at);
+                    if !(by.counts.is_empty() && of.counts.is_empty()) && other.owner == d.owner {
+                        if other.root == d.root && covers(model, &spans[&d.owner], &d, &by, other.at, &of) {
+                            set(&mut bits, e);
+                        }
+                        continue;
+                    }
+                    // Another description of an EXTERNAL record: what a count moves in it is anywhere in its room.
+                    let at = if of.counts.is_empty() { other.at } else { Some(of.room) };
+                    let is_in_its_bytes = d.sets && by.counts.is_empty() && matches!((d.at, at), (Some(a), Some(b)) if a.0 <= b.0 && b.1 <= a.1);
                     let ended = if is_in_its_bytes {
                         true
                     } else if !d.kills {
@@ -641,7 +683,7 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
         }
         let start = solver.entries.iter().map(|(of, _)| if *of == q { end.clone() } else { none.clone() }).collect();
         let (then, _) = spread(&solver, start, false);
-        let is_read = |&(of, (node, owner, item, _)): &(usize, Read)| {
+        let is_read = |&(of, (node, owner, item, ..)): &(usize, Read)| {
             let there = |d: usize| then[of][node][d / 64] & (1 << (d % 64)) != 0;
             of_storage.get(storage(owner, item)).into_iter().flatten().any(|&d| there(d))
         };
@@ -650,14 +692,23 @@ pub(crate) fn reaches<'a>(model: &Model, cfgs: &'a [Cfg], by_program: &[Vec<(usi
         }
     }
     let statement = |q: usize, node: usize| cfgs[q].of_node(cfgs[q].nodes[node]);
-    for (q, (node, owner, item, read)) in reads {
+    for (q, (node, owner, item, read, _)) in reads {
         let Some(to) = statement(q, node) else { continue };
+        let reader = spot(owner, item, read);
         for &d in of_storage.get(storage(owner, item)).into_iter().flatten() {
             if before[q][node][d / 64] & (1 << (d % 64)) == 0 {
                 continue;
             }
             let (from, def) = &defs[d];
             // Items of one table can lie between each other, so that their bytes alone do not tell.
+            let of = spot(def.owner, def.item, def.at);
+            if !(of.counts.is_empty() && reader.counts.is_empty()) {
+                let is_there = of.shares(model, &reader) && of.is_still_in(def.at, &reader) || has_changed(&of, &reader) && meet(of.room_of(def.at), reader.room);
+                if let Some(from) = statement(*from, def.node).filter(|_| is_there) {
+                    out[q].entry((&data_ids[owner][item], to)).or_default().insert(from);
+                }
+                continue;
+            }
             let shares = !matches!((def.at, read), (Some(a), Some(b)) if !meet(a, b)) && (def.owner != owner || share_storage(&model.programs[owner], def.item, item));
             if let Some(from) = statement(*from, def.node).filter(|_| shares) {
                 out[q].entry((&data_ids[owner][item], to)).or_default().insert(from);

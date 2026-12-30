@@ -397,7 +397,12 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 - Db2 と OpenESQL の SQLDA は、コロンの有無にかかわらず、それを埋めて SQLN を残す DESCRIBE と PREPARE INTO では `update`、OPEN、FETCH、EXECUTE（INTO DESCRIPTOR も含む）では `read` である（Db2 12 for z/OS SQL Reference SC27-8859-02、pp. 1979、1981、1985、2165）。後の三つがそのアドレスで使うものは示さない：`unknown` に `address`。
 - OCCURS DEPENDING ON の表を持つ集団項目を使う文は、DEPENDING ON の項目も暗黙に読む。「操作の開始時」の反復回数を使うためである（HRLHLHPDF40F）。表そのものの SEARCH と SORT も同じである。
   - 表の位置の添字 ALL も同じである（`FUNCTION SUM(T(ALL))` など）。その時点で存在する反復を表すためである（HRLHLHPDF791、Enterprise COBOL 6.4 Language Reference SC27-8713-03、p. 503）。Micro Focus の JSON GENERATE と JSON PARSE で最後の添字を省いた表も同じである。
-  - レコードの中でその表の後にある項目も、反復回数によって位置が動くなら DEPENDING ON の項目を読む。Micro Focus で ODOSLIDE があるとき（HRLHLHPDF40F）と IBM（SC27-8713-03、p. 206）で、長さだけを使う場合を除くすべての使用が当たる。項目が動くかどうかが Cobaltite の規則にまだない方言（Fujitsu、Hitachi、RM/COBOL、1985 年の規格、`-std` のない GnuCOBOL）も、位置が回数で決まりうるので、この読み取りがある。要素の中に DEPENDING ON の表を持つ表の要素も同じである。回数が変わると項目が別のバイトになることは、辺では表さない。その回数に届く書き込みを見ること。
+  - レコードの中でその表の後にある項目も、反復回数によって位置が動くなら DEPENDING ON の項目を読む。Micro Focus で ODOSLIDE があるとき（HRLHLHPDF40F）と IBM（SC27-8713-03、p. 206）で、長さだけを使う場合を除くすべての使用が当たる。項目が動くかどうかが Cobaltite の規則にまだない方言（Fujitsu、Hitachi、RM/COBOL、1985 年の規格、`-std` のない GnuCOBOL）も、位置が回数で決まりうるので、この読み取りがある。要素の中に DEPENDING ON の表を持つ表の要素も同じである。
+  - **反復回数が変わると項目は別のバイトになり、そのバイトに書いた文から `REACHES` が届く**。別の名前で書いたものも含む。TAIL が T の後にあり、N が T の回数なら、`MOVE "3" TO T(3). MOVE 2 TO N. DISPLAY TAIL.` は最初の MOVE が書いたものを表示する。同じように、表には項目に書いたものが届く。N を書く文から項目への辺はない。N に届く書き込みを見ること。どの実行にも現れない辺がありうる：
+    - N の値は追わず、項目がありうる位置だけを見る。
+    - N を変える 1 つの文の中では、MOVE、SET、INITIALIZE、算術文の受け取り側と、一度だけ読む送り側についてだけ順序が分かる。CORRESPONDING のときと、ほかの作用対象については分からない。
+    - GLOBAL と EXTERNAL の項目では文の順序を見ない。ファイルの中の N の変更は、すべての書き込みと読み取りに対して数える。
+    - IF の後やループの中のように経路が合流するところと、1 つのレコードにこのような回数が複数あるとき。
   - その項目が集団の中にあり、集団が値を受け取るだけのときは読まない。集団の最大の長さを使うためである。
   - その項目が集団の外にあるとき、集団の書き込みは最小の反復回数の範囲でだけ前の書き込みを終わらせる。残りの要素は数えられないことがあり、そのときは前の値を保つ。
   - BY REFERENCE で渡す集団では読まない。呼び出されるプログラムが自分の記述を持つためである。
@@ -700,6 +705,10 @@ NonStop COBOL と 1985 年の規格には GOBACK がない：それらでは GOB
 | UPDATE、SECURE、NO-ECHO のない `ACCEPT X AT 0101` と、画面から項目に入力するほかの ACCEPT（Micro Focus） | `write` | `write` と、`implicit` の付いた `read` とその `REACHES`。前の呼び出しが値を残しうるときは、プログラムに `next-call` |
 | `FUNCTION SUM(T(ALL))`（T に DEPENDING ON がある）と、JSON GENERATE と JSON PARSE で最後の添字を省いた T（Micro Focus） | 数を持つ項目の `USES` がない | `implicit` 付きの `read` と、その `REACHES` |
 | DEPENDING ON の表の後にある項目（ODOSLIDE のある Micro Focus、IBM、動くかどうかが Cobaltite の規則にまだない Fujitsu、Hitachi、RM/COBOL、1985 年の規格、GnuCOBOL） | 数を持つ項目の `USES` がない | `implicit` 付きの `read` と、その `REACHES` |
+| 同じ項目で、書き込みと読み取りの間に回数が変わるとき | 別の名前でそのバイトに書いた文からの `REACHES` がなく、項目への後の書き込みが、別の位置にあった前の書き込みを終わらせた | そのときそのバイトにあるものからの `REACHES` |
+| 要素の中にこのような表を持つ表の要素（`C(2 1)` など）と、レコードの別の記述があるとき。回数が変わらない場合も含む | 最大の回数でのバイト：実際の位置にある項目への `REACHES` がなく、その書き込みが、別の位置への前の書き込みを終わらせた | ありうる位置にある各項目への `REACHES`。位置によって前の書き込みを終わらせることはない |
+| このような項目が GLOBAL か EXTERNAL で 2 回書かれ、回数がファイルのどこかで変わるか、回数が EXTERNAL のとき | 後の書き込みだけが読み取りに届く | 両方が届く |
+| `WITH DEBUGGING MODE` のプログラムで 7 桁目が `D` の[デバッグ行](../../using/other-results.md#デバッグ行)（Hitachi を除く） | 注記：グラフには何もない | ほかの行と同じ。同じ段落でその後にある文の番号 `#n` が大きくなるので、id も変わる |
 | CRT STATUS があるときの `ACCEPT F1 AT P1`、P1 はポインター（Micro Focus） | CRT STATUS が書かれる | 書かれない |
 | ほかのプログラムの出口プログラムになりうるプログラムの HANDLE ABEND RESET | 何も示さない | `unknown` に `abend-program` |
 | `CALL "INN"` で、INN が別のプログラムに含まれ、呼び出し側がその名前を参照できない | 入れ子の INN への `CALLS` と `PASSES`。独立した INN か `ENTRY "INN"` もあれば `ambiguous`。同じ名前のライブラリのルーチンは隠れる | 入れ子のものへは行かない。独立した INN へ、なければ `ENTRY "INN"` を持つプログラムへ、それもなければその名前の `Routine`（`CBL_TOUPPER` など）へ。どれもなければ `unknown` に `not-found` と、`found: false` の `Program` INN |

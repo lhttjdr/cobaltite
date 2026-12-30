@@ -397,7 +397,12 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 - Db2 或 OpenESQL 的 SQLDA，带不带冒号都一样：DESCRIBE 和 PREPARE INTO 填写它并保留 SQLN，为 `update`；OPEN、FETCH 和 EXECUTE（包括 INTO DESCRIPTOR）为 `read`（Db2 12 for z/OS SQL Reference SC27-8859-02，pp. 1979、1981、1985、2165）。后三者使用其地址所指的内容，图中没有：`unknown` 中有 `address`。
 - 使用含 OCCURS DEPENDING ON 表的组项的语句，也隐式地读 DEPENDING ON 的项：它取的是“操作开始时”的出现次数（HRLHLHPDF40F）。对表本身的 SEARCH 和 SORT 也是如此。
   - 表所在位置的下标 ALL 也是如此，如 `FUNCTION SUM(T(ALL))`：它代表当时存在的各次出现（HRLHLHPDF791；Enterprise COBOL 6.4 Language Reference SC27-8713-03，p. 503）。Micro Focus 的 JSON GENERATE 和 JSON PARSE 中省略最后一个下标的表同样如此。
-  - 记录中位于该表之后的项，如果出现次数会使它移动，也读 DEPENDING ON 的项：Micro Focus 使用 ODOSLIDE 时（HRLHLHPDF40F）和 IBM（SC27-8713-03，p. 206），除只取长度外的每次使用都是如此。Cobaltite 的规则尚未登记某方言中该项是否移动时（Fujitsu、Hitachi、RM/COBOL、1985 年标准、不带 `-std` 的 GnuCOBOL），也有这条读，因为位置可能由该次数决定。元素中含有带 DEPENDING ON 的表时，外层表的元素也是如此。新的次数使该项对应另一些字节，这一点没有边：请查看到达该次数的写。
+  - 记录中位于该表之后的项，如果出现次数会使它移动，也读 DEPENDING ON 的项：Micro Focus 使用 ODOSLIDE 时（HRLHLHPDF40F）和 IBM（SC27-8713-03，p. 206），除只取长度外的每次使用都是如此。Cobaltite 的规则尚未登记某方言中该项是否移动时（Fujitsu、Hitachi、RM/COBOL、1985 年标准、不带 `-std` 的 GnuCOBOL），也有这条读，因为位置可能由该次数决定。元素中含有带 DEPENDING ON 的表时，外层表的元素也是如此。
+  - **出现次数改变后，该项对应另一些字节，`REACHES` 从写到这些字节的语句指向它**，即使写时用的是另一个名字：TAIL 位于 T 之后、N 为 T 计数时，`MOVE "3" TO T(3). MOVE 2 TO N. DISPLAY TAIL.` 显示第一个 MOVE 写的内容。反过来，表也得到写给该项的内容。写 N 的语句没有指向该项的边：请查看到达 N 的写。可能有某些边在任何一次运行中都不出现：
+    - 不跟踪 N 的值，只看该项可能在的位置；
+    - 在一条改变 N 的语句内，只知道 MOVE、SET、INITIALIZE 和算术语句的接收项以及只取一次的发送项的先后；使用 CORRESPONDING 时和对其他操作数不知道；
+    - 对 GLOBAL 和 EXTERNAL 的项不看语句的先后：文件中对 N 的每次改变都算在每次写和读上；
+    - 多条路径汇合处（如 IF 之后或循环中），以及一条记录中有多个这样的次数时。
   - 该项在组内而组只接收值时不读：此时使用组的最大长度。
   - 该项在组外时，写该组只在最少出现次数以内终止前面的写：其余元素可能不在计数之内，保留原来的值。
   - 以 BY REFERENCE 传递的组不读：被调程序有自己的描述。
@@ -700,6 +705,10 @@ NonStop COBOL 和 1985 年的标准没有 GOBACK：对它们，关于 GOBACK 的
 | 没有 UPDATE、SECURE 和 NO-ECHO 的 `ACCEPT X AT 0101`，以及其他从屏幕接收数据项的 ACCEPT（Micro Focus） | `write` | `write`，以及带 `implicit` 的 `read` 和它的 `REACHES`；该值可能是前一次调用留下的时，程序有 `next-call` |
 | `FUNCTION SUM(T(ALL))`，T 有 DEPENDING ON，以及 JSON GENERATE 和 JSON PARSE 中省略最后一个下标的 T（Micro Focus） | 没有计数项的 `USES` | 带 `implicit` 的 `read`，以及它的 `REACHES` |
 | 位于带 DEPENDING ON 的表之后的项：使用 ODOSLIDE（Micro Focus）时、IBM，以及 Cobaltite 的规则尚未登记它是否移动的方言（Fujitsu、Hitachi、RM/COBOL、1985 年标准、GnuCOBOL） | 没有计数项的 `USES` | 带 `implicit` 的 `read`，以及它的 `REACHES` |
+| 同一项，在写和读之间出现次数改变时 | 没有来自以另一名字写到这些字节的 `REACHES`，而对它的后一次写会终止在另一位置的前一次写 | 有来自此时这些字节内容的 `REACHES` |
+| 元素中含有这种表的表的元素，如 `C(2 1)`，与记录的另一种描述并存时，即使次数从不改变 | 按最大次数计算字节：没有指向其实际位置上的项的 `REACHES`，而写它会终止在另一位置的前一次写 | 有指向它可能所在位置的每个项的 `REACHES`，写它不按位置终止任何写 |
+| 这样的项为 GLOBAL 或 EXTERNAL 并被写两次，而次数在文件中任何地方改变，或次数为 EXTERNAL 时 | 只有后一次写到达读 | 两次写都到达 |
+| `WITH DEBUGGING MODE` 程序中第 7 列为 `D` 的[调试行](../../using/other-results.md#调试行)（Hitachi 除外） | 注释：图中没有其中的任何内容 | 与其他行相同。同一段落内它们之后的语句编号 `#n` 变大，所以 id 不同 |
 | 有 CRT STATUS 时的 `ACCEPT F1 AT P1`，P1 是指针（Micro Focus） | CRT STATUS 被写 | 不被写 |
 | 可能是另一程序的退出程序的程序中的 HANDLE ABEND RESET | 不说明 | `unknown` 中有 `abend-program` |
 | `CALL "INN"`，INN 嵌套在别的程序中，调用方不能引用其名字 | 有到嵌套的 INN 的 `CALLS` 和 `PASSES`；另有独立的 INN 或 `ENTRY "INN"` 时带 `ambiguous`；同名的库例程被遮住 | 不再到嵌套的那一个：到独立的 INN，否则到有 `ENTRY "INN"` 的程序，否则到该名字的 `Routine`（如 `CBL_TOUPPER`）；都没有时 `unknown` 中有 `not-found`，并有 `found: false` 的 `Program` INN |

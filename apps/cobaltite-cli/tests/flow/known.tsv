@@ -3,7 +3,6 @@ debugging	reaches	no-path	*	*	working-storage	debugging|DB101A|DB104A|DB105A|DB2
 debugging	reaches	no-path	MOVE|IF|INSPECT|ADD|SET	SET	index	DB105A	DB105A
 debugging	reaches	no-path	MOVE	WRITE	file	DB202A	DB202A
 depending-on	read	write	EXEC DLI	-	count	dli-depending-ibm	dli-depending-ibm
-after-a-table	reaches	-	DISPLAY	MOVE|OPEN|READ|WRITE	working-storage	dli-depending-ibm|file-places-ibm|odo	odo
 sort-status	reaches	ended	DISPLAY	CLOSE	working-storage	sort	sort
 debugging	read	write	WRITE	-	file	DB202A	DB202A
 screens	read	-	ACCEPT|DISPLAY	-	working-storage	screens-section-gc|screens-section-mf	screens-section-gc

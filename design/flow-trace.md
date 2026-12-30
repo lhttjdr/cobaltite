@@ -151,7 +151,7 @@ The causes of `known.tsv`: not yet right in the graph, or where "Nothing" is sai
 | `address-of` | Nothing: an address is no item of the graph |
 | `function-length` | Nothing: the argument of FUNCTION LENGTH, and of LENGTH OF where a count tells the length or the place, is lowered as read, and only its length counts (HRLHLHPDF70O) |
 | `search-all` | Nothing: the lowered SEARCH ALL reads the index, whose setting is ignored (HRLHLHPDFC01) |
-| `depending-on`, `after-a-table` | The number of occurrences as read by COUNT OF (RM/COBOL); for the length of a group which gets a value, has the number in it and has an item behind it (IBM), and by SORT and MERGE; that what is behind the table moves |
+| `depending-on` | The number of occurrences as read by COUNT OF (RM/COBOL); for the length of a group which gets a value, has the number in it and has an item behind it (IBM), and by SORT and MERGE, where the page disregards the item |
 | `sort-status` | That SORT leaves the FILE STATUS of its USING and GIVING files as it is in `run`. Which of the two is right is not settled |
 | `debugging` | What USE FOR DEBUGGING reads, DEBUG-ITEM as written where a procedure starts, and the way into its procedures (docs/ai/graph-export tells it) |
 | `screens` | The items of a screen |

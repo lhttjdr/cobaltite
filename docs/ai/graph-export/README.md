@@ -623,7 +623,12 @@ How the edges are made:
   - An item behind the table in its record reads the item of DEPENDING ON too where the number of occurrences moves it: with ODOSLIDE of Micro Focus (HRLHLHPDF40F)
     and for IBM (SC27-8713-03, p. 206), each use but for its length. Where the rules of Cobaltite do not tell yet whether the item moves in a dialect (Fujitsu, Hitachi, RM/COBOL, the
     standard of 1985, GnuCOBOL without `-std`) the read is there too, as the number may tell the place. So does an element of a table whose elements have a table with DEPENDING ON.
-    That a new number gives the item other bytes is no edge: look at the writes which reach the number.
+  - **After a new number of occurrences the item has other bytes, and `REACHES` goes to it from what was written there**, also by another name: `MOVE "3" TO T(3). MOVE 2 TO N. DISPLAY TAIL.` shows what
+    the first MOVE wrote, if TAIL is behind T and N counts T. The table has what was written to the item in the same way. No edge goes from the write of N to the item: look at the writes which reach N. There can be an edge which no run shows:
+    - the values of N are not followed, only the places where the item can be;
+    - within one statement which changes N the order is known only for the receivers of MOVE, SET, INITIALIZE and arithmetic, and for what is sent once; not with CORRESPONDING, and not for the other operands;
+    - for GLOBAL and EXTERNAL items the order of the statements is not looked at: each change of N in the file counts for each write and read;
+    - where ways meet, as behind an IF or in a loop, and with several such numbers in one record.
   - A write of the group with the item outside of it ends the earlier writes up to the least number of occurrences only: the
     others can be ones which the item does not count, and keep what they have.
   - Not for a group passed BY REFERENCE: the called program has a description of its own.
@@ -1130,6 +1135,10 @@ The number of the format does not rise when a result is corrected ([Units](units
 | `ACCEPT X AT 0101` without UPDATE, SECURE and NO-ECHO, and each other such ACCEPT of an item from the screen (Micro Focus) | `write` | `write`, and `read` with `implicit`, and its `REACHES`; `next-call` of the program where a call before can have left the value |
 | `FUNCTION SUM(T(ALL))`, T with DEPENDING ON, and T without its last subscript in JSON GENERATE and JSON PARSE (Micro Focus) | no `USES` of the item which counts | `read` with `implicit`, and its `REACHES` |
 | an item behind a table with DEPENDING ON, with ODOSLIDE (Micro Focus), for IBM, and where the rules of Cobaltite do not tell yet whether it moves (Fujitsu, Hitachi, RM/COBOL, the standard of 1985, GnuCOBOL) | no `USES` of the item which counts | `read` with `implicit`, and its `REACHES` |
+| the same item, where the number changes between a write and a read | no `REACHES` from what was written to its bytes by another name, and a later write to it ended an earlier one at another place | `REACHES` from what is in its bytes then ([Data flow](#data-flow)) |
+| an element of a table whose elements have such a table, as `C(2 1)`, beside another description of the record, also where the number never changes | the bytes with the greatest numbers: no `REACHES` to an item at its real place, and a write of it ended an earlier one at the other place | `REACHES` to each item where it can be, and it ends none by its place |
+| such an item, GLOBAL or EXTERNAL, written twice, if the number changes anywhere in the file, or is EXTERNAL | only the later write reaches a read | both do |
+| [debugging lines](../../using/other-results.md#debugging-lines), `D` in column 7, of a program `WITH DEBUGGING MODE` (not Hitachi) | comments: nothing of them is in the graph | as every other line. The statements behind them in the paragraph have higher numbers `#n`, so other ids |
 | `ACCEPT F1 AT P1`, P1 a pointer, with CRT STATUS (Micro Focus) | CRT STATUS is written | it is not |
 | HANDLE ABEND RESET in a program which can be the exit program of another one | nothing told | `abend-program` in `unknown` |
 | `CALL "INN"` where another program contains INN, and the caller cannot name it | `CALLS` and `PASSES` to the contained INN, `ambiguous` beside a separate INN or an `ENTRY "INN"`; a routine of the library with that name is hidden | never to the contained one: to the separate INN, else to the program with `ENTRY "INN"`, else to the `Routine` of that name, as `CBL_TOUPPER`; where there is none of these, `not-found` in `unknown`, and a `Program` INN with `found: false` |

@@ -230,6 +230,11 @@ impl Addresses {
         self.given.get(&(program, step)).into_iter().flatten().filter(move |r| !r.value.unknown && !stands(r.record)).map(|r| r.record)
     }
 
+    /// The records which a statement gives another address, known or not.
+    pub fn given_at(&self, program: usize, step: StepId) -> impl Iterator<Item = (usize, usize)> + '_ {
+        self.given.get(&(program, step)).into_iter().flatten().map(|r| r.record)
+    }
+
     /// Whether two items can be the same storage, one or both of them in a record of the linkage section after SET ADDRESS OF.
     pub fn may_share(&self, model: &Model, a: (usize, usize), b: (usize, usize)) -> bool {
         let stands_for = |(owner, item): (usize, usize)| {

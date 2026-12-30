@@ -22,7 +22,7 @@ pub mod assigned;
 mod boolean_tables;
 mod build;
 pub mod class_body;
-pub use counts::counted_from_outside;
+pub use counts::{counted_from_outside, lowest_place, moved, Moved, ANYWHERE};
 pub use build::{oracle_option, whole_program_name};
 pub use embedded::sets_sqlcode;
 mod constant_expressions;

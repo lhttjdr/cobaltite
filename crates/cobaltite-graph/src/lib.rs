@@ -21,6 +21,7 @@ mod cics;
 mod control;
 mod data;
 mod handles;
+mod moved;
 mod pieces;
 mod shared;
 pub mod mq;
