@@ -173,3 +173,4 @@
 | STR | 287 | B302 it |
 | CALLS | 1480 | B302 it |
 | DBL | 001 to 099 (new table debugging-lines) | T1213 |
+| FILES | 1170 to 1229 | T1217 |

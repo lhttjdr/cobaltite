@@ -20,3 +20,7 @@ P17 CICS: what does READNEXT or READPREV do after NOTFND inside a browse, withou
 P18 DL/I: GU or GN with P (SETPARENT) which ends with GE below the level of P: does the parentage stay (IMS13 p. 222), and does GNP then work?
 P19 DL/I: for which roots do F and L of ISRT count (IMS13 p. 28: HDAM and PHDAM roots and dependents, not HIDAM)? Is F with L refused where RULES gives the same place for both readings?
 P20 DL/I: GNP with a search argument at or above the parent, after P and an ISRT elsewhere: IMS13 p. 19 asks for the current position at that level.
+Added by the code review, round 1 (missed before):
+P21 DL/I: does a GU or GN which is rejected (AC, AJ, AK, AM, GL) end the parentage, also that of P (IMS13 p. 18 "An unsuccessful GU or GN call cancels parentage", p. 222), as it ends the hold now?
+P22 CICS: what does READNEXT give with RIDFLD changed to X'FF' in the middle of a browse, for each kind of file: which page (APR p. 466 speaks only of READNEXT right after STARTBR; APG p. 596: cannot be used for repositioning; CICS/MVS p. 80: ILLOGIC), and is the browse there afterwards?
+P23 CICS: an entry-sequenced file without records: does the guide tell a program which tests NOTFND after STARTBR at 0 that it gets ILLOGIC now?
