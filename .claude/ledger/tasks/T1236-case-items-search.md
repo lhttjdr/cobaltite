@@ -34,7 +34,7 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 - 2026-12-30 19:17 semantics-engineer: code of slice 0 started; no pool machine is up, code is checked with local-run.sh check only.
 
 - 2026-12-30 19:28 semantics-engineer: slice 0 written in calls.rs (`Held`, `names_from`, `entries_of`; item_values, leaf_values, table_values gone), first cargo check runs; no test of it has run.
-- 2026-12-30 19:48 semantics-engineer: slice 0: code, tests (52 forms of 38 rows in semantics, 53 in run/check/lint, graph, index), guide en/zh/ja, page and rows written; the pure rule checked in scratch, 0 false, 0 lost; the run column of 53 programs checked with the binary of main. Not compiled yet: the queue of local-run.sh is long.
+- 2026-12-30 19:48 semantics-engineer: slice 0: code, tests (60 forms in semantics, 53 in run/check/lint, graph, index), guide en/zh/ja, page and rows written; the pure rule checked in scratch, 0 false, 0 lost; the run column of 53 programs checked with the binary of main. Not compiled yet: the queue of local-run.sh is long.
 
 ## Design (2026-12-30; worktree koopa-rs-t1236-names)
 
@@ -69,6 +69,17 @@ Slice 0, in this order:
 /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1236-names 'cargo test --locked --no-fail-fast -p cobaltite-cli --test graph_cases'
 /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1236-names 'cargo test --locked --no-fail-fast -p cobaltite-rules --test docs_contents --test manual_pages --test design_cases'
 ```
+
+Slice 1, after these (the worktree has both slices):
+
+```
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1236-names 'cargo test --locked --no-fail-fast -p cobaltite-cli --test guide_program_names'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1236-names 'cargo test --locked --no-fail-fast -p cobaltite-cli --test graph old_base_format_is_refused -- --exact'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1236-names 'cargo test --locked --no-fail-fast -p cobaltite-semantics --test given_away'
+/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any /home/demo/Workspaces/koopa-rs-t1236-names tools/dev/precheck.sh
+```
+
+The precheck needs the commit, which is made after the review; it is the one run of the hand-over of unit.
 
 ## Notes for others
 

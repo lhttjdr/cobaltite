@@ -31,9 +31,9 @@ binary (4) ORACA bytes          0  |
 binary (4) SQLDA named          1  | not supported with PREPROCESS(cobsql): the SQLDA, whose binary items COBSQL converts (SE 4.0 SP2 dbcsql.htm)
 binary (4) SQLDA unnamed area   1  | not supported with PREPROCESS(cobsql): the SQLDA, whose binary items COBSQL converts (SE 4.0 SP2 dbcsql.htm)
 binary (4) own item             0  | 
-comp-4 (4) SQLCA value          1  | not understood: (2) ; the length of SQLERRML is not known: part of this entry was not understood ; not supported: SQLCODE, as it does not have storage of its own, nor is 
-comp-4 (4) SQLCA bytes          1  | not understood: (2) ; the length of SQLERRML is not known: part of this entry was not understood ; not supported: SQLCA, as it does not have storage of its own, nor is it
-comp-4 (4) SQLERRM shown        1  | not understood: (2) ; the length of SQLERRML is not known: part of this entry was not understood ; not supported: SQLERRM, as it does not have storage of its own, nor is 
+comp-4 (4) SQLCA value          0 +538976288+538976288 | 
+comp-4 (4) SQLCA bytes          0  | warning: the SQLCA goes as a whole to a copy or to another program. SQLERRD(1), SQLERRD(2), SQLERRD(4) and SQLERRD(6) are not filled, which Pro*COBOL reserves for future 
+comp-4 (4) SQLERRM shown        0  | 
 comp-4 (4) ORACA value          0 +538976288 | 
 comp-4 (4) ORACA bytes          0  | 
 comp-4 (4) SQLDA named          1  | not supported with PREPROCESS(cobsql): the SQLDA, whose binary items COBSQL converts (SE 4.0 SP2 dbcsql.htm)

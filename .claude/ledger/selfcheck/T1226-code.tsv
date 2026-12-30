@@ -18,3 +18,6 @@ told	P10: read-into.md (list, own section with table, two programs, remedy, not 
 control	RightText kept: without it 262, 326, 329, 332, 1270 to 1279 red (they pinned the left side). The clause in the condition: without it 1330a would be right-filled without spaces. has_lines: 1331a. smallest != size: only spares a number where all records have one length (nothing to see; same words as Kept)	apps/cobaltite-cli/tests/file_cases.txt
 question	an implicit MOVE gives the bytes of the written MOVE: rows against MOVE R TO T of a group	design/cases/files.tsv
 told	check of cobaltite-cli, -ir, -semantics without warnings; docs tests 11 of 11	selfcheck/T1226-logs/check.log selfcheck/T1226-logs/docs.log
+told	P13: the old value of RETURN INTO of a short record, 12 and six spaces, stands in Not yet, en, zh, ja; seen on main for IBM, MF, ISO:1985. The remedies name their dialects too (GC does not change)	selfcheck/T1226-logs/before.log docs/using/read-into.md
+claim	P14: the comment of File::length_read and design/files.md:72 name plain Micro Focus with RECORD VARYING	crates/cobaltite-ir/src/lib.rs design/files.md
+told	P15: design/files.md, the table of who is affected: NOIOCONV without the clause (FILES-1330) and RETURN INTO (FILES-1332)	design/files.md

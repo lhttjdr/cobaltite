@@ -16,3 +16,6 @@ told	search RETURN, shorter, filled in docs/using and docs/dialects/compatibilit
 control	none: no rule changed	none
 question	a number in a row is worked out from the rule of the page: rows 1113, 1290	design/cases/files.tsv
 told	guide test and rows: cargo check of cobaltite-cli without warnings; docs_contents, manual_pages, design_cases 11 of 11	selfcheck/T1230-logs/check.log selfcheck/T1230-logs/docs.log
+claim	P13: each remedy and value names its dialects; ISO:1985 with its point; GC: nothing to do, the first remedy gives 0000000000.00 (run, compiled, Java and cobc 3.2)	selfcheck/T1230-logs/round2.log selfcheck/T1230-logs/cobc.log
+claim	P14: a packed item which is no key stops at its use, N does not have a valid number in it: IBM, MF, ISO:1985 in the three ways; lines not-key and packed-iso of the guide test	selfcheck/T1230-logs/round2.log
+refusal	B1: R is not in all records of S: key r in the second program, IBM, MF, ISO:1985, run, compile and java; in the guide and its test	selfcheck/T1230-logs/round2.log

@@ -2,7 +2,7 @@
 id: T1194
 title: "Pro*COBOL: a NULL host variable that a block only reads keeps its value"
 short: "Pro*COBOL：块只读的 NULL 变量被填空格"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -10,8 +10,8 @@ depends: []
 claims: []
 branch: t1194-sql
 batch: 304
-progress: 25
-updated: 2026-12-30 19:16
+progress: 70
+updated: 2026-12-30 20:37
 ---
 
 ## Brief
@@ -23,7 +23,7 @@ studies/found-2026-12-30.md section 2, No. 8. Prove it first with Oracle Databas
 - 2026-12-30 18:12 → 18:31 task-investigator (study; both T1194 and T1250 in this time, 19 min)
 - 2026-12-30 18:32 → 2026-12-30 18:50 feasibility-checker (check and design; T1260, T1194 and T1250 in this time)
 - 2026-12-30 18:56 → 2026-12-30 19:08 feasibility-checker (designs after the return; all three in this time)
-- 2026-12-30 19:16 → (open) procobol-engineer (code; T1194 and T1260 in this time)
+- 2026-12-30 19:16 → 2026-12-30 20:37 procobol-engineer (81 min; code; T1194 and T1260 in this time)
 
 ## Log
 
@@ -31,6 +31,10 @@ studies/found-2026-12-30.md section 2, No. 8. Prove it first with Oracle Databas
 - 2026-12-30 18:50 feasibility-checker: Study passed, design handed over: PCN-040 to 057 in design/procobol-calls-and-nulls.md. Est. 3 h stays (code, Java, docs). Open: one run at Oracle Free (assumption 1), web search.
 - 2026-12-30 19:08 feasibility-checker: Design again (d8a1c1d5a), P19 to P21. The database is right already for an empty text (T0662); only the interpreter is left. No second compilation: it would take the answers which the block needs. Est. 2 h.
 - 2026-12-30 19:16 procobol-engineer: code started, both tasks in one go, worktree koopa-rs-t1194-sql at 24a158179.
+- 2026-12-30 20:37 procobol-engineer: code written with T1260, uncommitted in koopa-rs-t1194-sql: read_binds of the interpreter after its one compilation, `joined` in to_database.rs, Java by parametersOfCall; PCN-040 to 059 with their tests; guide sqlca.md in en, zh, ja.
+- 2026-12-30 20:37 procobol-engineer: checked here: cargo check --tests of plsql, description, interp, java and cli with the feature oracle without warnings of ours (selfcheck/T1260-logs/check.log); docs_contents, manual_pages, design_cases green (docs.log); precheck.py text finds nothing; the Java probe of the parameters gives what the Rust test expects (java-probe.txt). NO test of the program has run: no pool. progress 70: code, tests, docs of all rows but one; run and corrections left.
+- 2026-12-30 20:37 procobol-engineer: the base 5c24400ea does not compile in Java: isAlphanumeric(int) twice in CobolSql.java, from the trial merge. The second one is taken out here; every branch cut from that base has it (t1257-java, t1256-usage, t1268-places, t1193-forms, t1187-graph, t1236-names, t1269-flags, t1191-index, t1254-from, t1250-sqlda).
+- 2026-12-30 20:37 procobol-engineer: a small second point of the design: PLS-00363 can be of a literal of the CALL and not of the bind variable (CALL P(1, :A), the first OUT, by a descriptor): then it is refused as "gives :A a value", though the CALL would fail by itself. No value is lost. Coded as the design says.
 
 ## Run after midnight (T1194 and T1260 together)
 

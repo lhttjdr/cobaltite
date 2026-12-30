@@ -57,3 +57,33 @@
 == compiled
       56
 -- status 0
+## r1332 IBM (main 12-30 12:41)
+==·run
+12······.
+--·status·0
+==·java
+12······.
+--·status·0
+==·compiled
+12······.
+--·status·0
+## r1332 MF (main 12-30 12:41)
+==·run
+12······.
+--·status·0
+==·java
+12······.
+--·status·0
+==·compiled
+12······.
+--·status·0
+## r1332 ISO:1985 (main 12-30 12:41)
+==·run
+12······.
+--·status·0
+==·java
+12······.
+--·status·0
+==·compiled
+12······.
+--·status·0

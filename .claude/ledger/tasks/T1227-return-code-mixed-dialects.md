@@ -52,3 +52,18 @@ Not affected: programs of one dialect; GnuCOBOL and ISO 1985 with each other; a 
 - 2026-12-30 20:00: round 2: P14 to P18: CALLS-1749 no longer stops a program which runs; "Affected" above; the header with RETURNING is cut off as a second part (studies/T1227.md, section 10, about 4 h, decision on the status of the run). First part 2 h.
 - 2026-12-30 20:01 PM: second part is T1275; status at the end of the run: the called program's RETURN-CODE, with a warning, in all ways.
 - 2026-12-30 20:12 runtime-engineer: code started in koopa-rs-t1227-calls (88eeb9a61).
+
+## Pool commands
+
+For the first run, after the code review. `R=/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh`, `W=/home/demo/Workspaces/koopa-rs-t1227-calls`, one after the other.
+
+1. The rows and the guide (51 cases in three ways; no `Skipped` may be there):
+   `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test call_cases -- --nocapture mixed_dialects_cases the_guide_on_return_code_of_another_dialect'`
+2. Tests which share the changed places (programs of two dialects, all CALLs of Micro Focus, IBM and GnuCOBOL):
+   `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test policy_of_file external_file_of_two_dialects -- --nocapture; cargo test --locked --no-fail-fast -p cobaltite-cli --test call_cases -- --nocapture; cargo test --locked --no-fail-fast -p cobaltite-cli --test library_routines programs_of_two_dialects; cargo test --locked --no-fail-fast -p cobaltite-cli --test two_runs dialects; cargo test --locked --no-fail-fast -p cobaltite-java --test mixed_sources'`
+3. The readers of the case files and of the guide pages:
+   `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test three_ways selection; cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases the_guide_on_other_results; cargo test --locked --no-fail-fast -p cobaltite-cli --test hitachi_cases; cargo test --locked --no-fail-fast -p cobaltite-cli --test address_beside_parameters'`
+4. Once, with everything committed, the base being the commit of the designs:
+   `$R any $W 'tools/dev/precheck.sh 88eeb9a61'`
+
+One case alone: `COBALTITE_CASES=CALLS-1740 cargo test --locked -p cobaltite-cli --test call_cases -- --exact mixed_dialects_cases`.

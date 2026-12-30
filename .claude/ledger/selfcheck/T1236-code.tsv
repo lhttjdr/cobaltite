@@ -1,4 +1,4 @@
-# T1236 slice 0, branch t1236-names
+# T1236 slices 0 and 1, branch t1236-names
 reader	P1, P2, P15, P17: who builds a value of an item: grep "item_values|leaf_values|table_values|leaves_of" in crates and apps: calls.rs alone; users are names_in_items, in_item (CALL, SET, ADDRESS OF), values, texts (channels and containers of CICS): all go through Held now	crates/cobaltite-semantics/src/calls.rs
 reader	P9: index.rs, graph calls.rs and scope.rs take Call::to and candidates and get the new names unchanged: CALLS-1620, GRF-137	apps/cobaltite-cli/tests/names_in_items.rs
 reader	T1191 changes Local and within in the same file, slice 0 touches neither; slice 1 will, noted for the merge	tasks/T1236-case-items-search.md
@@ -15,4 +15,14 @@ control	(named by reading, none was run) names_from, first line without "is_fill
 control	Held: circle: 1624, 1651 (other length); a plain circle has all names: 1651 first; part of no byte: 1621 (9:); part of digits: 1617; subscript of the receiver, REDEFINES, level 66, implicit: 1653; sender unset in part: 1653; more than 64: groups_and_tables_of_names	crates/cobaltite-semantics/tests/calls.rs
 control	is_open beside is_unset_in_part in sent(): the row with VALUE ZERO in 1653	crates/cobaltite-semantics/tests/calls.rs
 question	is a name told which the item holds at no time: only by a sender which changes later, CALLS-1623, still a defect	design/cases/calls.tsv
-question	P3, P4, P6, P8, P10, P11, P12, P13, P18: slice 1 (letters, pairs, FORMAT 28) or not designed (slices 2 to 4): not in this hand-over	design/names-in-items.md
+reader	P3: slice 1: grep "Asked::by", "wanted_by_items", ".wanted": none of the first two is left; within, targets, of_routine, can_leave, findings, is_reached, lacking, of_library, follow ask Asked::of or among; the graph reads read_all_wanted in links and linkage_memory: CALLS-1635, 1642, GRF-139	crates/cobaltite-semantics/src/calls.rs
+reader	P9, P12, P13: index, find, export, language server, SCP003 and SCP004 take Call::to and candidates in capitals as before: not in these slices, named in Known limits	design/names-in-items.md
+valid	P2, P4: 30 programs with a name in an item by VALUE, MOVE of literal, item and level 78, level 78 and X"..", table, group; two dialects; UCA082 refused and accepted: run as the rows say, with the binary of main	selfcheck/T1236-logs/code-rows1-run-main.log
+refusal	P8: --base of format 27: refused with the words of GRF-124, both formats named: GRF-140	apps/cobaltite-cli/tests/graph.rs
+claim	P7: the words "it can name": as_told; the page said "referenced of the name differs from that of its small letters", which is never so for "sub" itself: its capitals are compared with its small letters, as wanted_by_items did; page corrected, rule and rows unchanged: CALLS-1639, 1655	apps/cobaltite-cli/tests/name_letters.rs
+claim	for a file of another dialect than Micro Focus two spellings stay two pairs, also where referenced makes them the same: found() finds an ENTRY of Micro Focus by what is written; added to the page	crates/cobaltite-semantics/src/letters.rs
+when	P5, P18: letters count only by the rules of the file: NOCASE and FOLDCALLNAME 1637, CICS 1638, contained 1636, IBM file 1641, GnuCOBOL 1643 (not yet), table in IBM and GC 1654; "SUBB" for GC beside "subb" is told though run calls none, new with this change, as in 1643	apps/cobaltite-cli/tests/graph_cases.rs
+when	P6: SET TO ENTRY and ADDRESS OF PROGRAM by an item, FOLDCALLNAME"LOWER" as a literal: CALLS-1634	apps/cobaltite-cli/tests/name_letters.rs
+told	P14: program-names.md (two rows, "Not yet" now without items), compatibility README, graph-export README, units, speed, arcadedb in en, zh, ja; json.md says nothing of it (searched "it can name", "letters")	docs/using/program-names.md
+control	(named by reading, none was run) all pairs, not the first: 1635; one pair missing makes it not known: 1642; as_told only for Micro Focus: 1655; any letters for CICS: 1638; list in the summary: GRF-139; FORMAT: GRF-140	apps/cobaltite-cli/tests/graph_cases.rs
+question	P10, P11: a missing program in other letters is missing:SUB in the graph (GRF-138); external.csv and the cache belong to slice 3, not designed	apps/cobaltite-cli/tests/graph_cases.rs

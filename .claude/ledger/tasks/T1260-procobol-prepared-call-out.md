@@ -2,7 +2,7 @@
 id: T1260
 title: "Pro*COBOL: a prepared CALL P(:A) with OUT gives nothing back, SQLCODE 0"
 short: "Pro*COBOL：预编译的 CALL 取不回 OUT 参数"
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 4
@@ -10,8 +10,9 @@ depends: []
 claims: []
 branch: t1194-sql
 batch: 304
-progress: 25
-updated: 2026-12-30 19:16
+progress: 70
+actual_min: 81
+updated: 2026-12-30 20:37
 ---
 
 ## Brief
@@ -23,7 +24,7 @@ Found by the study of T1194: tried with the interpreter; database and Java by re
 - 2026-12-30 18:32 → 2026-12-30 18:50 feasibility-checker (check and design; T1260, T1194 and T1250 in this time)
 - 2026-12-30 18:56 → 2026-12-30 19:08 feasibility-checker (designs after the return; all three in this time)
 - 2026-12-30 19:12 → 2026-12-30 19:14 feasibility-checker (second return; T1260 and T1250 in this time)
-- 2026-12-30 19:16 → (open) procobol-engineer (code; T1194 and T1260 in this time)
+- 2026-12-30 19:16 → 2026-12-30 20:37 procobol-engineer (81 min; code; T1194 and T1260 in this time)
 
 ## Log
 - 2026-12-30 18:50 feasibility-checker: Study written and handed to its check (studies/T1260.md): without connect the CALL is not executed at all. Design PCN-001 to 026 is written (9c0e8bb87), but gate.py takes it only after another agent passes the study. Est. 3 h. Code before T1194, same functions.
@@ -32,6 +33,10 @@ Found by the study of T1194: tried with the interpreter; database and Java by re
 - 2026-12-30 19:20 review, binding for the code: ask the probe `BEGIN NULL; END;` once for each connection, not for each bind. PCN-060 to 064 need a user without EXECUTE on DBMS_SQL; without one in the pool a stand-in `Database` which gives ORA-06550 to every question, and the rows say so.
 - 2026-12-30 19:16 procobol-engineer: code started, both tasks in one go, worktree koopa-rs-t1194-sql at 24a158179.
 - 2026-12-30 19:19 procobol-engineer: DESIGN POINT, not decided by me: PCN-012 expects USQ125 for 'CALL P_N(:A,:B)' USING :N, :N with A IN and B OUT. PST-271 (ok, Oracle), one_value (to_database.rs:2040) and "Only read" of the same page give the value of B: a place-holder which is only read gives none. USQ125 is right only for two which are written (PST-272). The row stays open without a test; the code follows PST-271, as is_taken is not changed.
+- 2026-12-30 20:37 procobol-engineer: code written with T1194, uncommitted in koopa-rs-t1194-sql: PCN-001 to 039 and 060 to 065 but PCN-012, with their tests; guide databases.md (a prepared CALL) in en, zh, ja.
+- 2026-12-30 20:37 procobol-engineer: checked here: cargo check --tests of plsql, description, interp, java and cli with the feature oracle without warnings of ours (selfcheck/T1260-logs/check.log); docs_contents, manual_pages, design_cases green (docs.log); precheck.py text finds nothing; the Java probe of the parameters gives what the Rust test expects (java-probe.txt). NO test of the program has run: no pool. progress 70: code, tests, docs of all rows but one; run and corrections left.
+- 2026-12-30 20:37 procobol-engineer: the base 5c24400ea does not compile in Java: isAlphanumeric(int) twice in CobolSql.java, from the trial merge. The second one is taken out here; every branch cut from that base has it (t1257-java, t1256-usage, t1268-places, t1193-forms, t1187-graph, t1236-names, t1269-flags, t1191-index, t1254-from, t1250-sqlda).
+- 2026-12-30 20:37 procobol-engineer: a small second point of the design: PLS-00363 can be of a literal of the CALL and not of the bind variable (CALL P(1, :A), the first OUT, by a descriptor): then it is refused as "gives :A a value", though the CALL would fail by itself. No value is lost. Coded as the design says.
 
 ## Run after midnight (T1194 and T1260 together)
 
@@ -64,3 +69,4 @@ What to look at first when red:
 - pcn-023 of the database: Oracle and the JDBC driver with a comment before CALL and behind it.
 - PCN-052 in Java, and pcn-037 (DATE and VARRAW of a CALL in Java).
 - PIC N against the literal N"new".
+- 2026-12-30 20:37 PM: PCN-012 as PST-271 has it: one host variable at an IN and an OUT parameter gets the OUT value, SQLCODE 0; USQ125 only for two OUT parameters. The row is corrected by the coder with a test.

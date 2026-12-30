@@ -29,3 +29,14 @@ AB12  99
    0
 == f1 --format FREE --dialect IBM
 file f.dat:  \0 \f \0 \0 A A \0 \0 \0 \0
+file f.dat:  \0 \f \0 \0 A A 
+== d0 --format FREE --dialect MF
+other
+abcd
+spaces
+abcd
+== l77 --format FREE --dialect MF
+other
+abcd
+spaces
+abcd

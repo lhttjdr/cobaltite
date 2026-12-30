@@ -185,3 +185,16 @@ osd-042-none-comp-5-text rc 0 out sent 33 | exp  |
 osd-042-none-accepted rc 0 out sent 33 | exp sent 66 | 
 osd-042-none-accepted-comp rc 0 out sent 66 | exp sent 33 | 
 osd-044 rc 3 out  | exp sent 33 | m.cbl:31:1: not supported: SQLTYPE 4596 in SQLVAR(1)
+osd-012-file-records rc 0 out sent 22 | exp sent 11 | 
+osd-012-linkage-redefines rc 0 out sent 22 | exp sent 11 | 
+osd-012-linkage-two rc 0 out sent 22 | exp sent 11 | 
+osd-012-linkage-later rc 0 out sent 22 | exp sent 11 | 
+osd-011-redefined rc 0 out sent 11 | exp sent 22 | 
+osd-008-odd-and-even rc 0 out sent 11/sent 11 | exp sent 22/sent 22 | 
+osd-039-values rc 0 out sent 22/sent 22/sent 33 | exp sent 33/sent 33/sent 11 | 
+osd-049-execute rc 3 out  | exp 1792 | m.cbl:33:1: the answer in line 3 of the description of the input has `sets`, which is only for CALL: execute S1 using descriptor :SQLDA
+osd-049-open rc 3 out  | exp 1792 | m.cbl:34:1: the answer in line 6 of the description of the input has `sets`, which is only for CALL: close C1
+osd-050-execute rc 3 out  | exp 3/abc | m.cbl:35:1: the answer in line 3 of the description of the input has `sets`, which is only for CALL: execute S1 using descriptor :SQLDA
+osd-050-open rc 3 out  | exp 3/abc | m.cbl:36:1: the answer in line 6 of the description of the input has `sets`, which is only for CALL: close C1
+osd-051-execute rc 3 out  | exp abc | m.cbl:33:1: the answer in line 3 of the description of the input has `sets`, which is only for CALL: execute S1 using descriptor :SQLDA
+osd-051-open rc 3 out  | exp abc | m.cbl:34:1: the answer in line 6 of the description of the input has `sets`, which is only for CALL: close C1

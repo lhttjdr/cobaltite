@@ -1,0 +1,15 @@
+in: -1 by 1, -1 by 1
+out: 0 by 1, 0 by 1
+no right: 0 by 2, 0 by 1
+not there: -2 by 3, -2 by 2
+doubt: 0 by 3, 0 by 2
+lost: error 3113 by 1, error 3113 by 1
+1 by 0, 1 by 0; -1 by 0, -1 by 0; -1 by 2, -1 by 2; 0 by 0, 0 by 0
+:2 := f(:1);
+:2 := F(:1);
+P(:1, 'INTO :2');
+P(q'[-- it's]', :1, :2);
+BEGIN P(:1); END;
+CALL F(:1) INTO :2 [A, B]
+SELECT A  FROM T WHERE C = :1 [C]
+not supported: what the CALL gave its parameters, as the database compiled it when it ran, but not when it was asked: name the host variables in USING; the CALL was executed: what it committed stays in the database, and its other changes are rolled back, as the program ends here without COMMIT

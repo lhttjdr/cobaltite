@@ -1,0 +1,24 @@
+# T1257, code; branch t1257-code on edba63e37. Not compiled for a run and not run yet: no machine today. "binary of main": the one of 2026-12-30 12:41
+reader	P6 every in_use.get with a default (grep "in_use.get", 18 places) calls members_of now; own is what each place had: first at 2, item at 6, record, r (P14 c)	crates/cobaltite-java/src/areas.rs
+reader	P8 told again after the change: grep "HIT-199|HIT-20" over docs and design: hitachi-execution.md has the line no more, the row is ok	design/hitachi-execution.md design/cases/hitachi.tsv
+reader	is_negative_zero: callers in moves.rs (3) and its test; the same answer as before, the part behind the rule is is_zero_with_minus	crates/cobaltite-runtime/src/number.rs crates/cobaltite-runtime/src/moves.rs
+reader	who else fills the bytes behind the first description: grep "starting(" in cobaltite-java: declare_area alone; EXTERNAL and areas at an address go out before	crates/cobaltite-java/src/areas.rs
+reader	T1188 (koopa-rs-t1188-java) changes no source file of this task; both touch tables, design pages, compatibility, java.md and other-results.md in other rows	design/cases/shared-storage.tsv docs/using/other-results.md
+valid	P1 P2 P4 P5 the cases as they stand in the test files with run: right but for the two which have to differ: shs-150-mf (run is wrong, marked so), HIT-204 (the key is not in that binary)	selfcheck/T1257-logs/cases-by-run.log
+valid	P7 P11 only what has such bytes gets an area: text of Java for PIC X first, a number as VALUE, a positive zero, IBM and GC with a negative one	crates/cobaltite-java/tests/starting_values.rs
+valid	P12 beyond the rows: a file whose first record is the shorter one (IBM: run X"00", Java of main spaces), DEFAULTBYTE"0" behind level 01, level 77	selfcheck/T1257-logs/guide-and-more.log crates/cobaltite-java/tests/starting_values.rs
+valid	the reasons why the rows are right in Java after the change: the trials of the design	selfcheck/T1257-logs/as-view-mf.tsv selfcheck/T1257-logs/longer-by-hand.log
+refusal	P13 none new; SHS-149 stays refused with its words, in the case as `--- not yet`	selfcheck/T1257-logs/today-longer.log apps/cobaltite-cli/tests/shared_storage_cases.txt
+refusal	"the storage of … ends before its area": an invariant, no program reaches it, as before with other words; it is said in the comment	crates/cobaltite-java/src/areas.rs
+claim	P9 guide: three rows and a section, programs CODES, LONGER, MINUSES; before and after are the results of the binary of main	selfcheck/T1257-logs/guide-and-more.log docs/using/other-results.md
+claim	guide: "without a VALUE X"00" for IBM", the file which gets it, spaces moved to the longer record first: test behind_the_first_description_hrcdrhcdir2l	crates/cobaltite-java/tests/starting_values.rs selfcheck/T1257-logs/guide-and-more.log
+claim	guide: without ADD 0 the run stops at UAR022: HIT-199, and tried with the program of the page	design/cases/hitachi.tsv docs/using/numbers.md
+when	P3 the rule run.sign-of-zero is asked, not the dialect: HIT-204 (IBM with kept-by-move), HIT-203 (dropped)	crates/cobaltite-java/src/assigned.rs apps/cobaltite-cli/tests/hitachi_cases.txt
+when	B1 the exception for spaces: record of data (no parent, no file), no subscript reaches it, and run.data-without-value is a space. The design says "level 01 with the rules of Micro Focus, DEFAULTBYTE asks for them": with DEFAULTBYTE"0" the page asks for X"00", which the storage has, so the value is asked; level 77 is a record too. For the reviewer to judge	crates/cobaltite-java/src/areas.rs crates/cobaltite-java/tests/starting_values.rs
+told	P9 en, zh, ja: other-results.md, numbers.md, java.md, compatibility (Data without a VALUE; REDEFINES is half now, for SHS-149); grep "not yet" in the rows: SHS-149 and 150 alone	docs/using/other-results.md docs/dialects/compatibility/README.md docs/translation/java.md
+control	P10 the filter for an empty list dropped: SHS-141, 142, 143, 144	apps/cobaltite-cli/tests/shared_storage_cases.txt
+control	the skip of a hidden description dropped: only_a_value_which_is_no_number_needs_an_area (textOneArea)	crates/cobaltite-java/tests/starting_values.rs
+control	bytes from the storage dropped: SHS-146, 147, 148 of IBM	apps/cobaltite-cli/tests/shared_storage_cases.txt
+control	the exception: whole dropped: shs-150-mf; "is a space" dropped: DEFAULTBYTE"0"; level 01 alone instead of each record: SPACESSEVEN; "no file" dropped: behind-in-files-mf cannot tell, as the area has spaces by itself, so it is only there for DEFAULTBYTE"64"	crates/cobaltite-java/tests/starting_values.rs
+control	the sign: condition dropped: HIT-199 to 202; "first" for "any" occurrence: a_zero_with_a_minus_sign_needs_an_area (0012 first); the rule not asked: the same test, IBM and GC	crates/cobaltite-java/tests/starting_values.rs
+question	P14 a, b: MOVE CORRESPONDING, INITIALIZE REPLACING, BY CONTENT, BY VALUE: HIT-201b, HIT-203c	apps/cobaltite-cli/tests/hitachi_cases.txt

@@ -201,7 +201,7 @@
 | GRF | 142 | T1223 |
 | UBY | 001 to 011 (new table usage-bytes) | T1261 |
 | UBY | 020 to 097 | T1256 |
-| GCX | 001 to 087 (new table gc-comp5-characters) | T1253 |
+| GCX | 001 to 099 (new table gc-comp5-characters) | T1253 |
 | UDT | 079 (point) | T1256 |
 | KGFILE | 019 to 024 | T1193 |
 | CALLS | 1650 to 1653 | T1193 |
