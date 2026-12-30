@@ -1467,3 +1467,136 @@ STARTBR 00000000/00000000
 NEXT 00000000/00000000 BBBBB 000000000000000005
 RESETBR 00000000/00000000
 NEXT 00000000/00000000 CCCCC 000000000000000010
+##### t12.py (DL/I after review 1)
+=== g1 [IBM] exit 0
+GU [GE]??????????
+GNP [GP]??????????
+01002
+=== g1b [IBM] exit 0
+GU [GE]??????????
+GNP [GP]??????????
+=== g1c [IBM] exit 0
+GU [GE]??????????
+GNP [GP]??????????
+=== g1d [IBM] exit 0
+GU [  ]001ALICE  
+GN [GE]001ALICE  
+GNP [GP]001ALICE
+=== g1e [IBM] exit 0
+GU [  ]001ALICE  
+GNP [GE]001ALICE  
+GNP [GK]NOTE1ICE  
+GNP [GE]NOTE1ICE
+=== g1f [IBM] exit 0
+GU [GE]??????????
+GNP [GP]??????????
+GNP [GP]??????????
+=== g1x [IBM] exit 3
+GE
+g1x.cbl:14:124: the program ends with the abend U1041: the status GP after EXEC DLI GNP USING PCB(1) SEGMENT(NOTE) INTO(AREA1)
+=== g4_001 [IBM] exit 0
+GU [  ]002BOB    
+ISRT [  ]0009XXXX  
+GNP [  ]NOTE3XXX  
+020010009
+=== g4_002 [IBM] exit 0
+GU [  ]002BOB    
+ISRT [  ]0009XXXX  
+GNP [GE]0009XXXX  
+020010009
+=== g4_u [IBM] exit 0
+GU [  ]002BOB    
+ISRT [  ]0009XXXX  
+GNP [  ]NOTE3XXX
+=== g4_in1 [IBM] exit 0
+GU [  ]001ALICE  
+GNP [  ]NOTE1ICE
+=== g4_in2 [IBM] exit 0
+GU [  ]001ALICE  
+GNP [GE]001ALICE
+=== g4_no [IBM] exit 101
+GU [  ]01aaaa????
+ISRT [  ]000NEW    
+
+thread '<unnamed>' (1302435) panicked at crates/cobaltite-description/src/dli/exec.rs:336:46:
+range end index 2 out of range for slice of length 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+=== g5_first [IBM] exit 0
+GU [  ]0002BBBB??
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+ITEM    02NEW     
+NOTE    NOTE1     
+CUST    002BOB
+=== g5_last [IBM] exit 0
+GU [  ]0002BBBB??
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+ITEM    02NEW     
+NOTE    NOTE1     
+CUST    002BOB
+=== g5_here [IBM] exit 0
+GU [  ]0002BBBB??
+ISRT [  ]02NEW     
+LIST
+ORDER   0001AAAA  
+ITEM    01aaaa    
+ITEM    02bbbb    
+ITEM    02cccc    
+ITEM    03dddd    
+ORDER   0002BBBB  
+ITEM    02NEW     
+NOTE    NOTE1     
+CUST    002BOB
+=== g3_PHIDAM_F [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001NEW    
+GN [  ]001A      
+GN [  ]001C
+=== g3_PHIDAM_L [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001NEW    
+GN [  ]001A      
+GN [  ]001C
+=== g3_HISAM_F [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001NEW    
+GN [  ]001A      
+GN [  ]001C
+=== g3_HISAM_L [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001NEW    
+GN [  ]001A      
+GN [  ]001C
+=== g3_DEDB_F [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+GN [  ]001NEW
+=== g3_DEDB_L [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+GN [  ]001NEW
+=== g3_PHDAM_F [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+GN [  ]001NEW
+=== g3_PHDAM_L [IBM] exit 0
+ISRT [  ]001NEW    
+GU [  ]001A      
+GN [  ]001C      
+GN [  ]001NEW

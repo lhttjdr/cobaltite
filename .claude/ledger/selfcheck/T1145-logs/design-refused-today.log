@@ -123,6 +123,11 @@ ANL-121 an ODO group BY CONTENT: status 1 ''
    121.cbl:18:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
 121.cbl:20:16: not supported: P, as it does not have storage of its own, nor is it a parameter
 121.cbl:20:37: not supported: P, as it does not have storage of its own, nor is it a parameter
+   remedy: (0, 'qq', '')
+ANL-128 ODOSLIDE: an ODO group with an item behind its table: status 1 ''
+   128.cbl:20:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
+128.cbl:22:16: not supported: P, as it does not have storage of its own, nor is it a parameter
+128.cbl:22:37: not supported: P, as it does not have storage of its own, nor is it a parameter
 ANL-122 an ODO group, the name in an item: status 1 ''
    122.cbl:19:1: not supported: P, whose length is that of the argument (ANY LENGTH), which Cobaltite does not take yet
 122.cbl:21:16: not supported: P, as it does not have storage of its own, nor is it a parameter

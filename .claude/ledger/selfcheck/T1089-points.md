@@ -12,3 +12,5 @@ P7 Positions: errors and the JSON of parse, graph and lint still point at the co
 P8 IBM, RM, ISO and no dialect keep x"09", with a row. Guide: who is affected, X"09" as the remedy, tried in run, compiled and Java; en, zh, ja.
 P9 (feasibility) Pro*COBOL with GC and --tab-length 4, a tab between words of an EXEC SQL block (S5 of feas-1230/c): still runs, or is told under Affected with a row.
 P10 (feasibility) `format --dialect GC` on a literal with a tab: what is written, told in formatter.md for GC and MF, a row each.
+P11 (review 1) `format` with GC and a tab in a literal of EXEC SQL: the block stays as written (formatter.md, EXEC SQL), and a program which USQ052 refuses does not run after `format`.
+P12 (review 1) "No page tells of it" is looked up for each dialect the sentence names: ACUCOBOL-GT 8.1.3 Reference Manual 2.2.1 and 2.2.2, NetCOBOL TAB(8|4).

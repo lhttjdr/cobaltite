@@ -21,7 +21,7 @@ Slices 1, 2 and 4 of studies/T0902.md, with pages and places there. The study is
 
 ## Log
 
-- 2026-12-30 13:35 internal-designer: design/cics-files-queues.md, design/dli.md, design/cases/cics-dli.tsv (67 rows, CICS) and design/cases/dli.tsv (44 rows, DLI-120 to 172, in the page and table of T1141, whose commit 7378135ac is merged); together 51 defect, 40 right today, 10 unsettled. All trials: selfcheck/T1182-logs/today.log; the programs: ~/.cobaltite/scratch-moved/T1182 (today.py makes them, t1.py to t8.py, folder d).
+- 2026-12-30 13:35 internal-designer: design/cics-files-queues.md, design/dli.md, design/cases/cics-dli.tsv (67 rows, CICS) and design/cases/dli.tsv (54 rows, DLI-120 to 179 and 200 to 202, in the page and table of T1141, whose commit 0398a602c is merged); together 60 defect, 48 right today, 13 unsettled. All trials: selfcheck/T1182-logs/today.log; the programs: ~/.cobaltite/scratch-moved/T1182 (today.py makes them, t1.py to t8.py, folder d).
 - New against the study: any other call on the PCB ends the hold, a rejected one too (IMS13 p. 9); GNP with search arguments after P and an ISRT elsewhere panics or gives a wrong key; an address of zeros is the start of an ESDS (APG p. 595); CICS/MVS 1991 p. 81 confirms READ RRN GTEQ and GTEQ of an ESDS.
 
 ## The six open points, as decided
@@ -35,13 +35,13 @@ Slices 1, 2 and 4 of studies/T0902.md, with pages and places there. The study is
 | KEYLENGTH(0) with EQUAL | UCI054, also for STARTBR and RESETBR (one function) |
 | GTEQ of an ESDS browse | UCI055, only at an address without a record and with one behind it |
 | NOTFND in a browse, then READNEXT or READPREV | UCI056: RESETBR or ENDBR is a must (CICS/MVS p. 95) |
-| new: F and L in one SSA of ISRT | UDL005 |
+| new: F and L in one SSA of ISRT | UDL005, only with insert here and another one of the group |
 
 No level accepts them, as for all points of CICS and DL/I.
 
 ## Order of the code
 
-Three commits: 1. EIB (CDL-001 to 019). 2. DL/I (DLI-120 to 172), after T1141 is coded; its test `dli_cases` runs them. 3. Browse and READ (CDL-100 to 156). Table test for CICS: a new `apps/cobaltite-cli/tests/cics_cases.rs`, function `cics_cases`, in the form which T1141 gives `dli_cases`: each row a program with its description and expected output, run and compiled, `COBALTITE_CASES` by `selection`. Rows then get `yes`, the test and `ok` or `refused`. No row is green before its rule: 40 rows are right today and hold what must not change.
+Three commits: 1. EIB (CDL-001 to 019). 2. DL/I (DLI-120 to 179, 200 to 202), after T1141 is coded; its test `dli_cases` runs them. 3. Browse and READ (CDL-100 to 156). Table test for CICS: a new `apps/cobaltite-cli/tests/cics_cases.rs`, function `cics_cases`, in the form which T1141 gives `dli_cases`: each row a program with its description and expected output, run and compiled, `COBALTITE_CASES` by `selection`. Rows then get `yes`, the test and `ok` or `refused`. No row is green before its rule: 40 rows are right today and hold what must not change.
 
 ## Notes for others
 
@@ -52,7 +52,3 @@ Three commits: 1. EIB (CDL-001 to 019). 2. DL/I (DLI-120 to 172), after T1141 is
 ## Time
 
 - 2026-12-30 13:08 → 13:54 internal-designer (design; about 15 min of it waiting for the docs tests)
-
-## Hand-over
-
-Design 4b9de3779 in t1182-cics-dli, on 7378135ac (T1141). Docs tests 11/11. State: design submitted. Next: design review; before the code the web search for UCI053, UCI055, UDL005.

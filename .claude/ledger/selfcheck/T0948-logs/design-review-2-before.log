@@ -26,3 +26,35 @@ RGR [GC] 0123     .
 RGR [IBM] 0123     .
 RGR [MF] 0123     .
 RGR [cobc] 00012300+.
+LXX [IBM] 012345678.
+LXX [MF] 012345678.
+LXX [MF --directives HOSTFD] 012345678.
+LXX [ISO:1985] 012345678.
+LXXM [IBM] 0123     .
+LXXM [MF] 0123     .
+LXXM [MF --directives HOSTFD] 0123     .
+LXXM [ISO:1985] 0123     .
+LGX [IBM] 012345678.
+LGX [MF] 012345678.
+LGX [MF --directives HOSTFD] 012345678.
+LGX [ISO:1985] 012345678.
+LGXM [IBM] 0123     .
+LGXM [MF] 0123     .
+LGXM [MF --directives HOSTFD] 0123     .
+LGXM [ISO:1985] 0123     .
+LPX [IBM] ^A,ABCDEFG.
+LPX [MF] ^A,ABCDEFG.
+LPX [MF --directives HOSTFD] ^A,ABCDEFG.
+LPX [ISO:1985] ^A,ABCDEFG.
+LPXM [IBM] 012      .
+LPXM [MF] 012      .
+LPXM [MF --directives HOSTFD] 012      .
+LPXM [ISO:1985] 012      .
+LPG [IBM] ^A,ABCDEFG.
+LPG [MF] ^A,ABCDEFG.
+LPG [MF --directives HOSTFD] ^A,ABCDEFG.
+LPG [ISO:1985] ^A,ABCDEFG.
+LPGM [IBM] ^A,       .
+LPGM [MF] ^A,       .
+LPGM [MF --directives HOSTFD] ^A,       .
+LPGM [ISO:1985] ^A,       .

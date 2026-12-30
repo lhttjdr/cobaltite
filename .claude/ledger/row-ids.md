@@ -128,8 +128,8 @@
 | RAD | 070 to 073 | T0377 |
 | FILES | 1042 to 1129 | T0948 |
 | CDL | 001 to 199 (cics-dli.tsv, only CICS; T1183 from 200) | T1182 |
-| DLI | 120 to 179 | T1182 |
-| UKC | 070 to 127 | T0048 |
+| DLI | 120 to 179, 200 to 209 | T1182 |
+| UKC | 070 to 131 | T0048 |
 | MUF | 330 to 369 | T1142 |
 | MUF | 370 to 409 | T1143 |
 | NUM | 720 to 724 | T1143 |
@@ -144,3 +144,5 @@
 | OES | 060 to 079 | T1212 |
 | CALLS | 1445 to 1469 | T1215 |
 | HIT | 001 to 169 (new table hitachi) | T0614 |
+| CHK | 029 to 110 | T1125 |
+| TWC | 046 to 055 | T1125 |

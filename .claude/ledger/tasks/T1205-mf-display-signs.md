@@ -26,7 +26,7 @@ studies/points-2026-12-30.md, sections 1 and 2 (run.display-numbers) and D1. SIG
 - Release notes 3.0 (2879364): with a dialect of the mainframe USAGE DISPLAY shows an included sign as stored from 3.0 on. Main shows it as a separate one at 3.0: a wrong result, corrected in the same function (MDN-067, 068).
 
 ## For the implementer
-Design `design/mf-display-numbers.md`, table `design/cases/mf-display-numbers.tsv` (MDN-001 to 069).
+Design `design/mf-display-numbers.md`, table `design/cases/mf-display-numbers.tsv` (60 rows, MDN-001 to 069).
 1. `run.rs` (Shown, its choice list, follows_micro_focus, the comment at 479 to 485), `runtime/statements.rs` 723 and `Style`: two new values, `micro-focus-comp-3-compat` and `micro-focus-as-stored`.
 2. `options/settings.rs`, `mf.rs` (751, 835), `dump.rs` (190), `directives/MF.toml` (1451 to 1457): `display_sign_separate: bool` becomes `display_sign: DisplaySign { Compat, Sep, Rocket }`, setting `"display_sign" = "compat" | "sep" | "rocket"`. Form ROCKET: `has = false`, `since."VC-11.0" = { has = true }`, and a `why` of its own, as `rocket-came-with-11.0` speaks of a renamed parameter: "which came with Visual COBOL and Enterprise Developer 11.0 (release notes, What's New): the page before has COMPAT and SEP".
 3. `Settings::mainframe_words`, a set of names. At the end of `take`, before `show_signs`: a directive of the seven puts its name in, its NO form takes it out, DOSVS puts OSVS in too, `Effect::Dialect` empties it. The lists of the dialects go through `take` too, so it is emptied after the list, where `mf_dialect` is set.
@@ -62,3 +62,4 @@ Design `design/mf-display-numbers.md`, table `design/cases/mf-display-numbers.ts
 - 2026-12-30 14:00 pm: COMP-3 by default stays, with the note; the design words the evidence as weak as it is (thread 6381: the answer does not say which variable). COMP-X without a point: the design review decides by the pages. DISPSIGN"SEP" with DIALECT"MF": line in found.md.
 - 2026-12-30 14:20 pm: COMP-3: sign in front (comp.lang.cobol 2008, whole program and output); the earlier decision (behind) is withdrawn.
 - 2026-12-30 13:57 design corrected after review 1: 485e4c576 in t1205-display-signs; docs_contents, manual_pages, design_cases 11/11; no code.
+- 2026-12-30 14:05 design corrected after review 2 (Java cells): 6a6b36711 in t1205-display-signs; docs tests 11/11; no code. Next: a coder.

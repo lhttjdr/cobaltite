@@ -754,3 +754,5 @@ batch	task	first review	cause of each return
 301	T1177	pass	fourth review
 302	T0048	return	design: Java`s own readers of a list not tried
 302	T1145	return	design: a length taken from the copy, not from the sender
+302	T0614	return	design: a leak through a group; valid forms refused without a row
+302	T1205	return	design round 3: rows marked read not gone through

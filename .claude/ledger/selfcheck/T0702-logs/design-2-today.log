@@ -51,3 +51,13 @@ mixi A=ibm compiled: /bin/bash: line 7: ./prog: No such file or directory|
 mixi A=ibm java: A 00|B 9A|A 00|001aaa|002old|
 mixi A=iso:1985 compiled: A 00|B 00|B 00|A 00|001aaa|002old|
 mixi A=iso:1985 java: A 00|B 9A|A 00|001aaa|002old|
+ORDU IBM:6.4: OPEN 00 00|00 0002aaa2bbb2|00|0001aaa1bbb7|00 0002aaa2bbb2|
+ORDU ISO:1985: OPEN 00 00|00 0002aaa2bbb2|00|0001aaa1bbb7|00 0002aaa2bbb2|
+ORDU GC: OPEN 00 00|00 0002aaa2bbb2|00|0001aaa1bbb7|00 0002aaa2bbb2|
+MF routines on a file of GC, run: A 00|copy 000000000+|delete 000000000+|back|A 00|Aaaaaa|001old|
+GC, another run reads; F INPUT, G I-O: FI0 00|GU0 00|GC0 00|FC0 00|
+IBM:6.4, another run reads; F INPUT, G I-O: FI0 00|GU0 00|GC0 00|FC0 00|
+ISO:1985, another run reads; F INPUT, G I-O: FI0 00|GU0 00|GC0 00|FC0 00|
+DUPW IBM:6.4: 00 00|G 22|F 02|3 23|4 00|
+DUPW ISO:1985: 00 00|G 22|F 02|3 23|4 00|
+DUPW GC: 00 00|G 22|F 00|3 23|4 00|

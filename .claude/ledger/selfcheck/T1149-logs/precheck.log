@@ -1,16 +1,17 @@
-pool-run: took i-00bc7fc535ae9c7a5 (4 other runs there)
+pool-run: took i-0d1bd53cba1272875 (4 other runs there)
+d8286d885 Micro Focus CASE: files of two dialects, an accepted UCA082 and an ENTRY beside a program are joined as run calls
 commit   ok        0 s
-text     ok        0 s
-check    ok       18 s
-clippy   ok       20 s
-rules    ok       12 s
-results  ok      161 s
+text     ok        3 s
+check    ok       22 s
+clippy   ok       21 s
+rules    ok        8 s
+results  ok      202 s
+tests    ok       59 s
 
-precheck of 54f78c964 against 98e117821: ok (211 s)
-  commit ok, text ok, check ok, clippy ok, rules ok, results ok
-  without the tests of the changed crates (--no-tests)
+precheck of d8286d885 against 69d7bab47: ok (316 s)
+  commit ok, text ok, check ok, clippy ok, rules ok, results ok, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 45 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 48400 programs, 48090 of them in the list, 0 changed, 1 vary by the list, in 136 s
+  run results: 48419 programs, 48090 of them in the list, 0 changed, 1 vary by the list, in 181 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 34 GC, 3 HITACHI, 1 HITACHI64, 3732 IBM, 1028 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2
   run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 160 ISO, 110 ISO:2002, 62 ISO:2014, 4 ISO:2023
@@ -24,4 +25,48 @@ precheck of 54f78c964 against 98e117821: ok (211 s)
   run results: apps/cobaltite-cli/tests/guide_program_names.rs::missing_and_active_programs_hrlhlhpdfc03_hrlhlhpdf805: 3 gone, 7 new, 24 programs before and 29 now: other texts
   run results: apps/cobaltite-cli/tests/guide_program_names.rs::small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005: 3 gone, 8 new, 19 programs before and 24 now: other texts
   run results: 7 lines on what is gone and new, by test, are in /home/ubuntu/t/tmp/run-results-by-test.txt
-pool-run: sccache: Compile requests 992 Cache hits 483 Cache misses 0 Non-cacheable calls 498 
+  cargo test -p cobaltite-cli --test graph --test graph_cases: 147 passed, 0 failed, 2 ignored (2 binaries)
+  cargo test -p cobaltite-graph --lib: 44 passed, 0 failed, 0 ignored (1 binaries)
+  cargo test -p cobaltite-semantics --lib: 44 passed, 0 failed, 0 ignored (1 binaries)
+   Compiling regex-syntax v0.8.12
+   Compiling serde v1.0.230
+   Compiling regex-automata v0.4.19
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
+   Compiling globset v0.4.22
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+    Finished `test` profile [optimized] target(s) in 27.00s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-backend/771d048fd099015b/out/cobaltite_backend-771d048fd099015b)
+  Executable tests/backend.rs (/home/ubuntu/t/debug/build/cobaltite-backend/3fbf5bd529643f22/out/backend-3fbf5bd529643f22)
+  Executable tests/changes.rs (/home/ubuntu/t/debug/build/cobaltite-backend/a772def3c1e3df5f/out/changes-a772def3c1e3df5f)
+  Executable tests/dialog.rs (/home/ubuntu/t/debug/build/cobaltite-backend/889280fd20523817/out/dialog-889280fd20523817)
+  Executable tests/hirdb.rs (/home/ubuntu/t/debug/build/cobaltite-backend/e6c83b3420bc345e/out/hirdb-e6c83b3420bc345e)
+  Executable tests/le.rs (/home/ubuntu/t/debug/build/cobaltite-backend/fe89ff8ae5828bed/out/le-fe89ff8ae5828bed)
+  Executable tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-backend/95e79cb8d40fd7b0/out/mq-95e79cb8d40fd7b0)
+  Executable tests/project.rs (/home/ubuntu/t/debug/build/cobaltite-backend/313d11f9be55055e/out/project-313d11f9be55055e)
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-graph/63cff972cd28e64a/out/cobaltite_graph-63cff972cd28e64a)
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/82eb1c2762a71edd/out/cobaltite_semantics-82eb1c2762a71edd)
+  Executable tests/calls.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/b3af2cf7808ff3c3/out/calls-b3af2cf7808ff3c3)
+  Executable tests/dataflow.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/e0dd826e8f1abf98/out/dataflow-e0dd826e8f1abf98)
+  Executable tests/file_encodings.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/2964fdef55279dd7/out/file_encodings-2964fdef55279dd7)
+  Executable tests/flow.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/f735f09c3e3084a4/out/flow-f735f09c3e3084a4)
+  Executable tests/forbidden.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/27bcf72bf547cf5c/out/forbidden-27bcf72bf547cf5c)
+  Executable tests/given_away.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/a7a0178da2e9ed3e/out/given_away-a7a0178da2e9ed3e)
+  Executable tests/invoked.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/4f670324f87e65a4/out/invoked-4f670324f87e65a4)
+  Executable tests/model.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/d080ab38da5c37cd/out/model-d080ab38da5c37cd)
+  Executable tests/names.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/9eb6a84f025ac702/out/names-9eb6a84f025ac702)
+  Executable tests/options.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/958c3c92029014fe/out/options-958c3c92029014fe)
+  Executable tests/prototypes.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/8d053cdb0ac3a821/out/prototypes-8d053cdb0ac3a821)
+  Executable tests/typedef.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/6b8f5cde24154373/out/typedef-6b8f5cde24154373)
+  Executable tests/types.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/2520d4464861eb1a/out/types-2520d4464861eb1a)
+  Executable tests/understood.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/6e40d92cb73fe594/out/understood-6e40d92cb73fe594)
+  Executable tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/19a94d27fd0bcf20/out/uses-19a94d27fd0bcf20)
+  Executable tests/water.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/d2891f92e0ea9d94/out/water-d2891f92e0ea9d94)
+  Executable tests/with_data.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/4b6f56436afa1bbd/out/with_data-4b6f56436afa1bbd)
+    Finished `test` profile [optimized] target(s) in 0.16s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-backend/771d048fd099015b/out/cobaltite_backend-771d048fd099015b)
