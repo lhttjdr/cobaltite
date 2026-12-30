@@ -218,8 +218,9 @@ and "Positions"):
 - `procedures`: `id` (`section:SHOP/MAIN`, `paragraph:SHOP/MAIN/FIRST-PARA`, `paragraph:SHOP//PARA` in no
   section), `position` and `count`;
 - `statements`: `id` (`statement:SHOP/MAIN/FIRST-PARA#1`, `statement:SHOP//#1` before the first
-  paragraph, from 1 in each paragraph, nested statements in
-  the order of the text), `kind`, `position` and `count`;
+  paragraph, `statement:SHOP/MAIN/#1` in a section before its first paragraph, from 1 in each paragraph, nested statements in
+  the order of the text), `kind`, `position` and `count`. The id is that of the same statement in the graph, so the two can be joined by it;
+  a statement of a copybook which a program copies several times is there once, with the id of the first copy and the counts of all;
 - `branches`: `statement`, `case`, `position` and `count`;
 - `decisions`: `statement`, `position`, `conditions` (each with `position`, `within`, `true`, `false`,
   `not_evaluated` and `mcdc`) and `vectors` (`values` as `TF-`, `outcome` and `count`), added up vector by
@@ -230,6 +231,20 @@ column from 1, and `copy` the `COPY` statements which brought the text in, the o
 statement of a copybook has the copybook as its file.
 
 The counts of a run are added to those of the same program in the file: the same id, file and hash. A
-program whose source changed has another hash, and is kept beside the old one. A file does not tell the format of
-its ids: counts of an older version with other ids ([methods](../ai/graph-export/README.md#names-of-programs), format
-19) stay beside the new ones, so start a new file.
+program whose source changed has another hash, and is kept beside the old one. Each count is added to that of the same id and place, also
+where one of the files lacks some, as one of `coverage jacoco` does.
+
+A file does not tell the format of its ids: counts of an older version with other ids stay beside the new ones, so start a new
+file. Other ids have:
+
+- methods ([names of programs](../ai/graph-export/README.md#names-of-programs), format 19);
+- the statements in and after a `SEARCH` with `AT END`: `WHEN` had the numbers before `AT END`;
+- the statements in and after a `CALL` or `INVOKE` with `ON EXCEPTION` and `NOT ON EXCEPTION`: the second had the numbers before the first;
+- the statements of a declarative section before its first paragraph: `USE` is now the first;
+- the statements of a section before its first paragraph: `statement:SHOP/MAIN#1` without the `/` before `#`;
+- the statements of a paragraph after the second copy of one copybook in it.
+
+The ids of the graph are the same in both versions.
+
+Tests: `ids_are_those_of_the_graph` and `counts_are_added_by_their_statements` in apps/cobaltite-cli/tests/coverage.rs, and
+`ids_of_coverage_are_those_of_the_graph` in apps/cobaltite-cli/tests/three_ways.rs, with the programs of all tests.

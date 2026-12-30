@@ -84,6 +84,8 @@ pub(crate) struct Lowerer<'a> {
     pub decisions: Vec<crate::Decision>,
     /// For each place of a statement, its index in `statements`.
     pub statement_at: HashMap<(Option<Rc<str>>, i32, i32), usize>,
+    /// With coverage, the number of each statement in its section or paragraph, see [`crate::Statement::number`].
+    pub numbers: HashMap<*const Tree, usize>,
     /// The statements being lowered, the innermost last.
     pub within: Vec<usize>,
     /// Which cases the edges of the next branch are, for coverage: see [`crate::statements::Cases`].
@@ -578,6 +580,7 @@ fn program<'a>(
         probes: Vec::new(),
         decisions: Vec::new(),
         statement_at: HashMap::new(),
+        numbers: if coverage { p.flow.statement_numbers(&p.node) } else { HashMap::new() },
         within: Vec::new(),
         cases: None,
         rules,

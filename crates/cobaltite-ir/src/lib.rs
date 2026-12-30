@@ -1579,6 +1579,10 @@ pub struct Statement {
     /// The section or paragraph which it is in, an index into [`Program::procedures`], or `None`
     /// before the first of them.
     pub procedure: Option<usize>,
+    /// Which one it is there, from 1 in the order of the text, as in its id in the graph
+    /// ([`cobaltite_semantics::Flow::statements_in_text`]); the lowering can come to them in another order.
+    /// Only with [`Options::coverage`](crate::Options::coverage).
+    pub number: Option<usize>,
 }
 
 /// Coverage: a place in a program which is counted each time control gets there.

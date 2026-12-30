@@ -310,6 +310,138 @@ fn search_all_is_counted() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+/// COV-010, COV-017 to COV-020: the ids of the statements are those of the graph, in the order of the text (docs/ai/graph-export/README.md,
+/// "Ids"), whatever the order is in which a statement is lowered: run and compiled. Each DISPLAY shows the number which its id has to have.
+#[test]
+fn ids_are_those_of_the_graph() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-ids-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(folder.join("src")).unwrap();
+    let program = "IDENTIFICATION DIVISION.\nPROGRAM-ID. shop.\nENVIRONMENT DIVISION.\nCONFIGURATION SECTION.\nSOURCE-COMPUTER. X.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F ASSIGN TO 'none.txt' ORGANIZATION LINE SEQUENTIAL FILE STATUS IS FS.\n\
+        DATA DIVISION.\nFILE SECTION.\nFD F.\n01 FR PIC X(3).\nWORKING-STORAGE SECTION.\n01 FS PIC XX.\n01 N PIC 9 VALUE 2.\n01 T VALUE '1234'.\n 02 TE OCCURS 4 ASCENDING KEY IS E INDEXED BY IX.\n  03 E PIC 9.\n\
+        PROCEDURE DIVISION.\nDECLARATIVES.\nDBG SECTION.\n    USE FOR DEBUGGING ON ALL PROCEDURES.\nDBG-P.\n    DISPLAY 'DBG 1'.\nERR SECTION.\n    USE AFTER ERROR PROCEDURE ON F.\n    DISPLAY 'ERR 2'.\nERR-P.\n    DISPLAY 'ERR-P 1'.\nEND DECLARATIVES.\n\
+        MAIN SECTION.\n    DISPLAY 'MAIN 1'.\n    PERFORM SEARCHES.\n    PERFORM PHRASES.\n    PERFORM TWICE.\n    STOP RUN.\n\
+        SEARCHES.\n    SET IX TO 1.\n    SEARCH TE AT END DISPLAY 'SEARCHES 3' WHEN E(IX) = N DISPLAY 'SEARCHES 4' WHEN E(IX) = 9 DISPLAY 'SEARCHES 5' END-SEARCH.\n\
+        \x20   SEARCH ALL TE AT END DISPLAY 'SEARCHES 7' WHEN E(IX) = 3 DISPLAY 'SEARCHES 8' END-SEARCH.\n    DISPLAY 'SEARCHES 9'.\n\
+        PHRASES.\n    IF N = 1 DISPLAY 'PHRASES 2' ELSE DISPLAY 'PHRASES 3' END-IF.\n\
+        \x20   EVALUATE N WHEN 1 DISPLAY 'PHRASES 5' WHEN 2 DISPLAY 'PHRASES 6' WHEN OTHER DISPLAY 'PHRASES 7' END-EVALUATE.\n\
+        \x20   ADD 9 TO N ON SIZE ERROR DISPLAY 'PHRASES 9' NOT ON SIZE ERROR DISPLAY 'PHRASES 10' END-ADD.\n\
+        \x20   CALL 'NONE' ON EXCEPTION DISPLAY 'PHRASES 12' END-DISPLAY NOT ON EXCEPTION DISPLAY 'PHRASES 13' END-CALL.\n\
+        \x20   PERFORM VARYING N FROM 1 BY 1 UNTIL N > 1 DISPLAY 'PHRASES 15' END-PERFORM.\n\
+        \x20   OPEN INPUT F.\n    READ F AT END DISPLAY 'PHRASES 18' NOT AT END DISPLAY 'PHRASES 19' END-READ.\n    DISPLAY 'PHRASES 20'.\n\
+        TWICE.\n    COPY SHOW.\n    COPY SHOW.\n    DISPLAY 'TWICE 3'.\n";
+    std::fs::write(folder.join("src/shop.cbl"), program).unwrap();
+    std::fs::write(folder.join("SHOW.cpy"), "CONTINUE.\n").unwrap();
+    std::fs::write(folder.join("cobaltite.toml"), "[project]\nname = \"shop\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\n\n[copybooks]\npaths = [\".\"]\n").unwrap();
+    let bin = env!("CARGO_BIN_EXE_cobaltite");
+    let done = |args: &[&str]| {
+        let out = Command::new(bin).current_dir(&folder).args(args).output().unwrap();
+        assert!(out.status.success(), "{args:?}: {}", String::from_utf8_lossy(&out.stderr));
+    };
+    done(&["analyze", "--compress", "none", "-o", "out"]);
+    let graph: Vec<Value> = std::fs::read_to_string(folder.join("out/graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+    let of_graph: std::collections::BTreeMap<String, (u64, u64, String)> = graph
+        .iter()
+        .filter(|v| v["type"] == "node" && v["labels"][0] == "Statement")
+        .map(|v| (v["id"].as_str().unwrap().to_string(), (v["properties"]["line"].as_u64().unwrap(), v["properties"]["column"].as_u64().unwrap(), v["properties"]["text"].as_str().unwrap().to_string())))
+        .collect();
+    let check = |file: &str| {
+        let v: Value = serde_json::from_str(&std::fs::read_to_string(folder.join(file)).unwrap()).unwrap();
+        let mut displays = 0;
+        for s in v["programs"][0]["statements"].as_array().unwrap() {
+            let id = s["id"].as_str().unwrap();
+            let (line, column, text) = of_graph.get(id).unwrap_or_else(|| panic!("{file}: {id} is not in the graph"));
+            assert_eq!((s["position"]["line"].as_u64(), s["position"]["column"].as_u64()), (Some(*line), Some(*column)), "{file}: {id}, {text}");
+            if let Some(shown) = text.strip_prefix("DISPLAY '") {
+                let (paragraph, number) = shown.split('\'').next().unwrap().split_once(' ').unwrap();
+                let end = if ["MAIN", "ERR"].contains(&paragraph) { format!("{paragraph}/#{number}") } else { format!("/{paragraph}#{number}") };
+                assert!(id.ends_with(&end), "{file}: {id}, {text}");
+                displays += 1;
+            }
+        }
+        // All but that of the debugging section, which is a comment without WITH DEBUGGING MODE.
+        assert_eq!(displays, program.matches("DISPLAY '").count() - 1, "{file}");
+        v
+    };
+    done(&["run", "--project", ".", "--coverage=run.json", "src/shop.cbl"]);
+    let of_run = check("run.json");
+    match native::options() {
+        Err(why) => eprintln!("Skipped: {why}."),
+        Ok(options) => {
+            let out = Command::new(bin).current_dir(&folder).args(["compile", "--project", ".", "--coverage"]).args(options).args(["-o", "prog", "src/shop.cbl"]).output().unwrap();
+            assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+            Command::new(folder.join("prog")).current_dir(&folder).env("COBALTITE_COVERAGE", "destfile=compiled.json").output().unwrap();
+            assert_eq!(check("compiled.json")["programs"], of_run["programs"]);
+        }
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// COV-021, COV-022: counts are added to the statement which they are of, also where a file does not have all of them, as one of `coverage jacoco`;
+/// and a file with other ids for the same places, as an older version gave them, is kept beside.
+#[test]
+fn counts_are_added_by_their_statements() {
+    let folder = std::env::temp_dir().join(format!("cobaltite-coverage-added-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("shop.cbl"), "IDENTIFICATION DIVISION.\nPROGRAM-ID. shop.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 A PIC 9 VALUE 1.\nPROCEDURE DIVISION.\nMAIN.\n    DISPLAY 'a'.\n    IF A = 1 DISPLAY 'b' ELSE DISPLAY 'c' END-IF.\n    STOP RUN.\nNEVER.\n    DISPLAY 'd'.\n").unwrap();
+    let bin = env!("CARGO_BIN_EXE_cobaltite");
+    let read = |name: &str| -> Value { serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap() };
+    let run = |file: &str| {
+        let out = Command::new(bin).current_dir(&folder).args(["run", "--free-format", &format!("--coverage={file}"), "shop.cbl"]).output().unwrap();
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    };
+    let native = native::options().map_err(|why| eprintln!("Skipped: {why}.")).ok();
+    if let Some(options) = native {
+        let out = Command::new(bin).current_dir(&folder).args(["compile", "--free-format", "--coverage"]).args(options).args(["-o", "prog", "shop.cbl"]).output().unwrap();
+        assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    }
+    run("whole.json");
+    let whole = read("whole.json");
+    // Without the first paragraph, statement and branch, and without decisions.
+    let mut part = whole.clone();
+    for kind in ["procedures", "statements", "branches"] {
+        part["programs"][0][kind].as_array_mut().unwrap().remove(0);
+    }
+    part["programs"][0]["decisions"] = serde_json::json!([]);
+    // The first two statements have each other's id.
+    let mut old = whole.clone();
+    let id = |n: usize| whole["programs"][0]["statements"][n]["id"].clone();
+    (old["programs"][0]["statements"][0]["id"], old["programs"][0]["statements"][1]["id"]) = (id(1), id(0));
+    let counts = |p: &Value, kind: &str| -> std::collections::BTreeMap<String, u64> {
+        p[kind].as_array().unwrap().iter().map(|e| (format!("{}{}{}", e["id"], e["statement"], e["case"]), e["count"].as_u64().unwrap())).collect()
+    };
+    let write = |v: &Value| ["added.json", "compiled.json"].iter().for_each(|f| std::fs::write(folder.join(f), v.to_string()).unwrap());
+    for (before, is_beside) in [(&part, false), (&old, true)] {
+        write(before);
+        run("added.json");
+        std::fs::write(folder.join("before.json"), before.to_string()).unwrap();
+        let merged = Command::new(bin).current_dir(&folder).args(["coverage", "merge", "-o", "merged.json", "before.json", "whole.json"]).status().unwrap();
+        assert!(merged.success());
+        let mut files = vec!["added.json", "merged.json"];
+        if native.is_some() {
+            assert!(Command::new(folder.join("prog")).current_dir(&folder).env("COBALTITE_COVERAGE", "destfile=compiled.json").output().unwrap().status.success());
+            files.push("compiled.json");
+        }
+        for file in files {
+            let programs = read(file)["programs"].as_array().unwrap().clone();
+            if is_beside {
+                assert_eq!(programs.len(), 2, "{file}");
+                assert_eq!((counts(&programs[0], "statements"), counts(&programs[1], "statements")), (counts(&old["programs"][0], "statements"), counts(&whole["programs"][0], "statements")), "{file}");
+                continue;
+            }
+            assert_eq!(programs.len(), 1, "{file}");
+            for kind in ["procedures", "statements", "branches"] {
+                let (one, other) = (counts(&whole["programs"][0], kind), counts(&part["programs"][0], kind));
+                let sums = one.iter().map(|(k, n)| (k.clone(), n + other.get(k).unwrap_or(&0))).collect();
+                assert_eq!(counts(&programs[0], kind), sums, "{file}: {kind}");
+            }
+            assert_eq!(programs[0]["decisions"], whole["programs"][0]["decisions"], "{file}");
+        }
+    }
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
 /// COV-004: what SEARCH ALL cannot have as its WHEN is refused with `--coverage` in the same words as without, and nothing is executed.
 #[test]
 fn search_all_is_refused_as_without_coverage() {

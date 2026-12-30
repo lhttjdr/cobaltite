@@ -133,10 +133,23 @@ JSON で、JSON 出力と CFG/DFD エクスポートが共有する ID と位置
 
 - `programs`：各プログラムの `id`（`program:SHOP`、`program:OUTER/INNER`。名前はグラフと同じ、[プログラムの名前](../ai/graph-export/README.md#プログラムの名前)を参照）、`file`、`hash`（`COPY` と `REPLACE` の後のテキストの SHA-256）。`--project` を付けると、プロジェクトの別のファイルにも同じ id のプログラムがあるプログラムは、グラフと同じく `program:SHOP@src/shop.cbl` になる。そのためにプロジェクトのすべてのプログラムファイルを解析して名前を得る。
 - `procedures`：`id`（`section:SHOP/MAIN`、`paragraph:SHOP/MAIN/FIRST-PARA`、どの節にも属さない段落は `paragraph:SHOP//PARA`）、`position`、`count`。
-- `statements`：`id`（`statement:SHOP/MAIN/FIRST-PARA#1`、最初の段落より前は `statement:SHOP//#1`、段落ごとに 1 から、入れ子の文はテキストの順）、`kind`、`position`、`count`。
+- `statements`：`id`（`statement:SHOP/MAIN/FIRST-PARA#1`、最初の段落より前は `statement:SHOP//#1`、節の最初の段落より前は `statement:SHOP/MAIN/#1`、段落ごとに 1 から、入れ子の文はテキストの順）、`kind`、`position`、`count`。ID はグラフの同じ文の ID なので、両者を ID で結合できます。プログラムが何度も複写する copybook の文は一つだけで、ID は最初の複写のもの、数はすべての複写の合計です。
 - `branches`：`statement`、`case`、`position`、`count`。
 - `decisions`：`statement`、`position`、`conditions`（それぞれ `position`、`within`、`true`、`false`、`not_evaluated`、`mcdc`）、`vectors`（`values` は `TF-` の形、`outcome`、`count`）。ベクトルごとに足します。
 
 位置は `{file, line, column, copy}` です。ファイルは現在のフォルダからの相対パスで `/` 区切り、行と列は 1 から、`copy` はそのテキストを取り込んだ `COPY` 文で、いちばん外側が先です。copybook の文は copybook をファイルとします。
 
-実行の数は、ファイル中の同じプログラム（同じ id、ファイル、hash）の数に足されます。ソースが変わったプログラムは hash が違うので、古いものと並べて残します。ファイルは ID の形式を記録しません。別の ID（[メソッド](../ai/graph-export/README.md#プログラムの名前)、形式 19）を使う古い版の数は新しいものの横に残るので、新しいファイルから始めてください。
+実行の数は、ファイル中の同じプログラム（同じ id、ファイル、hash）の数に足されます。ソースが変わったプログラムは hash が違うので、古いものと並べて残します。それぞれの数は、ID と位置が同じものに足します。`coverage jacoco` のファイルのように、一方のファイルに一部がないときも同じです。
+
+ファイルは ID の形式を記録しません。別の ID を使う古い版の数は新しいものの横に残るので、新しいファイルから始めてください。ID が違うのは次のものです：
+
+- メソッド（[プログラムの名前](../ai/graph-export/README.md#プログラムの名前)、形式 19）。
+- `AT END` のある `SEARCH` の中とその後の文。古い版では `WHEN` の番号が `AT END` より前でした。
+- `ON EXCEPTION` と `NOT ON EXCEPTION` の両方がある `CALL` や `INVOKE` の中とその後の文。古い版では後者の番号が前者より前でした。
+- 宣言部分の節の最初の段落より前の文。今は `USE` が最初の文です。
+- 節の最初の段落より前の文。古い版では `statement:SHOP/MAIN#1` で、`#` の前に `/` がありません。
+- 一つの段落で同じ copybook を 2 回目に複写した後の文。
+
+グラフの ID はどちらの版でも同じです。
+
+テスト：apps/cobaltite-cli/tests/coverage.rs の `ids_are_those_of_the_graph` と `counts_are_added_by_their_statements`、apps/cobaltite-cli/tests/three_ways.rs の `ids_of_coverage_are_those_of_the_graph`（すべてのテストのプログラムを使います）。
