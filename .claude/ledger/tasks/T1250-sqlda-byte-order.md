@@ -8,7 +8,7 @@ size: S
 estimate_h: 5
 depends: [T1212]
 claims: []
-branch: t1194-sql
+branch: t1250-sqlda
 batch: 304
 progress: 25
 updated: 2026-12-30 19:14
@@ -31,3 +31,4 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-30 18:50 feasibility-checker: Study passed, design handed over: OSD-001 to 028 in design/openesql-sqlda.md, USQ142, USQ143, warning for COMP items. HiRDB and no --sql fall under USQ142. Est. 4 h for the code (warning included). Open: web search, ODBC run.
 - 2026-12-30 19:08 feasibility-checker: Design again (d8a1c1d5a), P18 to P21. Db2 by Table 33 of its guide, kept in reference/ibm; USQ142 is only for HiRDB and no precompiler. Est. 5 h: the list of items by address in three ways is new.
 - 2026-12-30 19:14 feasibility-checker: Design after the second return, 24a158179: the sign of an indicator which is sent: OSD-039 to 046; a length never goes into one (USQ081).
+- 2026-12-30 19:20 review, binding for the code: the row "without a warning" of "Who is affected" (address taken by a program without an SQLDA) speaks only of the number; add the indicator (OSD-046 sends NULL there), en, zh, ja.

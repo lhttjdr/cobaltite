@@ -1,18 +1,14 @@
-# T1187: design/returning-item-flow.md (slice 1), dataflow.md "An item which the count moves" (slice 3), reads.md "Each place of a name in the grammar" (slice 4). Worktree koopa-rs-t1187-graph
+# T1187, slices 1 and 3: design/returning-item-flow.md and dataflow.md "An item which the count moves". Rows RIF-053 to 078, DFL-993 to 1011, 1028 to 1031, 1035 to 1049. Slice 4 is T1268. Worktree koopa-rs-t1187-graph
 reader	P2, P4: search returning_is_first, returns_unknown, returns_elsewhere, .returned, has_returning, passes_returning in semantics, graph, ir, interp, llvm, java, lint, backend, lsp: the readers are in the table of the page; ir, interp, llvm and java have fields of their own names (Program::returning_is_first), not these	crates/cobaltite-semantics/src/calls.rs:1221 crates/cobaltite-semantics/src/return_code.rs:171 crates/cobaltite-graph/src/again.rs:115 crates/cobaltite-semantics/src/uses.rs:1840
 reader	P2: who knows the dialect of a source: Rules::source_is_of_micro_focus; passes_returning is true for ACU by the stand-in, tried	crates/cobaltite-rules/src/lib.rs:865 selfcheck/T1187-logs/design-trials.log
 reader	P8: who solves which write reaches which read: data.rs reaches and shared.rs reaches, both from events; again.rs runs the first a second time. No third (search share_storage, kills, ended)	crates/cobaltite-graph/src/data.rs:854 crates/cobaltite-graph/src/shared.rs:427
 reader	P8: an item which moves has no bytes today: shared::range	crates/cobaltite-graph/src/shared.rs:409
 reader	P9: which rules move what follows: layout.rs moves_what_follows, asked by counts.rs placing; the same is asked here	crates/cobaltite-semantics/src/layout.rs:1003 crates/cobaltite-semantics/src/counts.rs:150
-reader	P11, P12: decided and undecided; reads.rs sees lowered programs only; the grammar is read by cobaltite-kg parse_grammar into GrammarDef with a public body	crates/cobaltite-semantics/src/uses.rs:1249 crates/cobaltite-kg/src/loader.rs:100 selfcheck/T1187-logs/places.log
-reader	P15, P20: threadPointer and eventPointer are named in no source, only in the grammar; the diagram of WAIT has TP1, a plain word	crates/cobaltite-grammars/kg/Cobol.kg:10103
-reader	P13: SORT: Finder::role is the one place for items of clauses	crates/cobaltite-semantics/src/uses.rs:801
 valid	P2, P3, P5: RETURNING on both sides, one side, T(I), and an item twice, in IBM, RM, MF, GC, FUJITSU, HITACHI: what the graph has today	selfcheck/T1187-logs/design-graph.log
 valid	P4: USING A GIVING Q and GIVING Q USING A: no remark today, none after: RIF-068	selfcheck/T1187-logs/design-graph.log
 valid	P8, P9: ODO4 run with IBM, with MF and NOODOSLIDE, ODO5 with ODOSLIDE: 34 and c where the count moves the item, spaces and 3 where not	selfcheck/T1187-logs/design-trials.log
 refusal	none: this area refuses nothing	none
 claim	P2: IBM p. 323, RM pp. 190, 283, ILE pp. 241 to 323, FCD p. 419, Fujitsu p. 64, Hitachi PDF pp. 324, 326, ACU p. 6-116: each opened; the study had p. 69 for RM and only silence for IBM, corrected	studies/T1187.md
-claim	P13: HRLHLHPDFC04, HRLHLHPDFC0D, HRLHLHPDFA07, HRLHLHPDFA06, HRLHLHPDF806, HRLHLHPDFB07, HRLHLHPDFC0H, HRLHLHXMLS13, HRLHLHPDF40E opened in the English 2.1; RETRY has no page of Micro Focus which was found, so the FCD is cited; MESSAGE BOX none: any stays	studies/T1187.md
 claim	P17: links are made from all summaries in each run; tried for MF, IBM and RM by reading: RIF-073	crates/cobaltite-graph/src/calls.rs:548
 claim	P14: check tells DAT001 for T in ODO3 today: DFL-1011, a defect which stays	selfcheck/T1187-logs/design-trials.log
 when	P2: way by the dialect of the source, in the table of returning-item-flow.md; a new dialect does not compile without a decision	RIF-053 to 065
@@ -25,18 +21,13 @@ question	P1: each line of the matrix has rows; the study's "not tried" ones are 
 question	P5: item of a program around, a group, T(I), also in USING	RIF-070, RIF-071; CALLS-1501 to 1516
 question	P6, P7: actual length: not in this cut (slices 1, 4 and 3 by the PM); stated in Known limits of dataflow.md	design/dataflow.md
 question	P18: known.tsv: after-a-table goes, SORT gets write, returning stays with its cause	design/reads.md, Decisions
-question	P20: golden full once at the code, with the diagrams of WAIT; the open forms (qualified), (subscripted) of HRLHLHPDFC46IMG and 47 can then get rows	DFL-1014; design/open-forms/threads.txt
 question	cases.md, a new field in a summary: a base without it: format 28	design/returning-item-flow.md
-claim	P11, P21: a place is a Ref of the grammar (547), and is shown by a key of the last two words since the operand before and its number; all words would be over 26,000 keys. Both additions of the reviewer and a new word give one place more each; the TALLYING lines taken out are named; TALLYING as read is found by the line	selfcheck/T1187-logs/places.log
-reader	P21, P25: who asks decided: access and undecided; undecided is asked by flow_trace.rs alone, for reads.rs. Who takes Any of a place without an arm: check and lint (use and value), data-descriptions (a constant as a receiver is refused only where the change is certain)	crates/cobaltite-semantics/src/uses.rs:1232 apps/cobaltite-cli/src/flow_trace.rs:172 design/data-descriptions.md
-claim	P19, P25: 15,595 statements in 1,590 programs: 278 outside of EXEC SQL are at about 60 places which the 311 lines do not show; these get lines, so form is in none of them. About 260 places stay open and are told	selfcheck/T1187-logs/places.log
-control	P21, P25: arm with a wrong access or taken out RDS-020; line taken out RDS-015; open list against by_place RDS-016, 022; a word which the arm does not know RDS-014; skipped text only outside of EXEC SQL RDS-023	the rows named
 valid	P22: R1 to R6 of the review run, and both orders in one program: 4, space, 1; rows DFL-1008, 1028, 1035 to 1040, for own storage, and DFL-1041 for shared.rs	selfcheck/T1187-logs/return-trials.log
 control	P22, P23: order in one statement DFL-1028 against 1035, 1008 against 1040, 1030; only the counts of the two items DFL-1029; each once more for shared.rs DFL-1041	the rows named
-claim	P24: HRLHLHPDFC04 and HRLHLHPDFA01 read again for each clause; IBM pp. 188, 189, 452, 453 opened: GIVING is as a WRITE, so L3 is read there; the relative key is the last record	studies/T1187.md
-question	P24: the missing dimension was the phrase of SORT and MERGE by the clause of the file: 120 cells added, rows DFL-1021 to 1023, 1032 to 1034	selfcheck/T1187-matrix.tsv
-question	P19, P25: no list of statements "which run executes" is promised any more: an open place is told, and the statements with a row of dataflow.tsv are closed	design/reads.md, The test over the grammar
-claim	P26: skipped text is a node unknown in the tree of the statement, tried: told as form, RDS-023	selfcheck/T1187-logs/return-trials.log
 question	P27: DFL-1031, with the way it is kept small	design/dataflow.md, What it costs
-when	P13: WAIT and the arms by their levels in the grammar; SORT by the phrase, IBM apart from the others	DFL-1021 to 1023
-told	P12, P25: the guide (en, zh, ja) also gets form in the list of unknown, the four meanings of any, and form and SORT in the table of older graphs; the remark which check loses at a place without an arm	to be written with the code, in one commit
+question	P11, P12, P13, P15, P19, P20, P21, P24, P25, P26: slice 4, which is T1268: its points, matrix and proof have them	selfcheck/T1268-points.md
+reader	P29: which statement reads after its own change: the list is turned round: each statement is in both sets but those of which a page says that they read first. Rows DFL-1042 to 1048 for SEARCH, CORRESPONDING, INSPECT, PERFORM AFTER, INITIALIZE, STRING; the nodes Test and Round are in control.rs	crates/cobaltite-graph/src/control.rs:408 selfcheck/T1187-logs/return-trials-2.log
+valid	P29: R7, R8, R9 of the review run: FOUND 2, 4, FOUND 2; what is sent once has no edge: DFL-1030, 1049	selfcheck/T1187-logs/return-trials-2.log
+control	P29: a statement taken off the list of those which read first turns DFL-1049 red; SEARCH put on it turns DFL-1042 red; CORRESPONDING taken as in order turns DFL-1043 red	the rows named
+claim	P28: is of slice 4 and answered in T1268; nothing of it is in this cut: design/reads.md is as in the batch	design/reads.md
+cause	a table with a last line "each other one: no" was written without asking what each other one does; so was the arm with `_` which was to go (P28). Every last line of the design now gives an edge too much and not too little: order_of, and the search over decided in T1268	selfcheck/T1187-matrix.tsv design/dataflow.md, The node which changes the count itself
