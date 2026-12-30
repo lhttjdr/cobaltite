@@ -6,7 +6,7 @@ state: review
 priority: high
 size: S
 estimate_h: 4
-actual_min: 83
+actual_min: 85
 owner: task-investigator
 worktree: /home/demo/Workspaces/koopa-rs-t1155
 branch: t1155
@@ -14,7 +14,7 @@ depends: []
 claims: []
 progress: 100
 batch: 303
-updated: 2026-12-31 07:20
+updated: 2026-12-31 07:23
 ---
 
 ## Brief
@@ -27,11 +27,13 @@ From studies/T0964.md, decision 5: a study of each, whether a page or a vendor e
 - 2026-12-31 06:10 task-investigator: studies/T1155.md written (80 lines, 8 sections); pages verified in reference/ (UAR012 representation 0POvd.../HRLHLHCLANU038; UXJ001 acp/gla/mki; USQ081 vid/dbhost/BKDBDBHOSTS009); run, Java and compiled trials in /tmp/T1155; cut into three S/M slices 2-2.5, 1.5-2, 1.5-2 h (estimate 4 h too low); 8 decisions D1-D8; gate submitted. progress 100% (study written).
 - 2026-12-31 06:24 feasibility-checker: study RETURN (gates.tsv); "Checked" added to studies/T1155.md (A1 proved; A2 refuted in part: Exact::quotient stops at 38 decimals, MEAN(0 0 1) gives 38 threes not 40, needs Forty register + 39 cut; A4 bigger than stated: no COMP-2 function result in the expression model, D1(a) is UAR001 work; A6 refuted in part: document scan refuses CDATA/comment `&` today, parser must decide; A9 incomplete: given_back/answer.sets path and Answer.rows plumbing; A10 open: new pool image untried). R1: 0POvd... covers every numeric function; SUM of 11 38-digit items gives 40 digits at MF today. R2: Table 2 settles `&#` (national-character events); UXJ001 retired, refusal only as "not yet" (XML-NTEXT refused for MF). R3: MF undeclared `&` is UXJ023 not UXJ005/UXJ041. R4: told places execution.md en/zh/ja, evidence micro-focus.md, Unspecified.java regeneration, strings_cases, design rows. R5: USQ081 given_back path + Answer plumbing. R6: is_approximate drives IBM float; add MF-only predicate. R7: check JSON diagnostics. D1(b), D2(a), D3(a), D4(a-as-not-yet) or own task, D5(a), D6(a), D7(a), D8(a); estimates 6.5-9 h total. Points P1-P12 in selfcheck/T1155-points.md.
 - 2026-12-31 07:20 task-investigator: study revised for R1-R7 and PM decisions D1(b), D2(a), D3(a), D4(a), D5(a), D6(a), D7(a), D8(a); A2/A3/A4/A6/A9 corrected from Checked; R1 new point D9; R2/R3 UXJ001 retired, `&#` unregistered "not yet", UXJ023; R4/R7 told places, Unspecified.java, check JSON; R5 two ODBC paths + Answer plumbing + indicated_length -2; estimates 2.5-3.5 / 2-2.5 / 2-3.5 h = 6.5-9 h; gate resubmitted for study review.
+- 2026-12-31 07:23 feasibility-checker: study round 2 PASS (gates.tsv); "Second look" added to studies/T1155.md: R1-R7 and D1(b)-D9 in the study, A2/A3/A4/A6/A9 corrected, A10 open; slice 1 can be designed alone (2.5-3.5 h). Note for design: trig refusal is a not-implemented refusal, not a UAR012 value; row-id range to register in row-ids.md.
 
 
 ## Time
 - 2026-12-31 05:56 → 06:10 task-investigator (14 min)
 - 2026-12-31 06:11 → 06:24 feasibility-checker (13 min)
+- 2026-12-31 07:20 → 07:23 feasibility-checker (3 min)
 - 2026-12-31 06:24 → 07:20 task-investigator (56 min)
 
 ## Result

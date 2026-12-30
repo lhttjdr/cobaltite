@@ -232,3 +232,6 @@
 | MDR | 629 to 642 | T1150 slice 1 |
 | GRF | 143 to 146 | T1150 slice 1 |
 | CALLS | 1785 to 1792 | T1286 |
+| UAR | 013 to 024 | T1155 slice 1 |
+| UXJ | 002 to 006 | T1155 slice 1 |
+| USQ | 146 to 152 | T1155 slice 3 |
