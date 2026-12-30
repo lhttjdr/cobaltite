@@ -2,7 +2,7 @@
 id: T1195
 title: "Micro Focus: $SET between statements, first SWITCH-TYPE, REMAINDER, RETRYLOCK"
 short: "Micro Focus：语句之间的 $SET 被拒绝"
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 5
@@ -11,8 +11,8 @@ claims: []
 branch: t1195-set
 worktree: ../koopa-rs-t1195-set
 batch: 304
-progress: 75
-updated: 2026-12-30 20:27
+progress: 80
+updated: 2026-12-30 21:13
 ---
 
 ## Brief
@@ -30,6 +30,7 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-30 20:26 engineer: written in t1195-set, NOT committed, NOT compiled, no test yet (copy: ~/.cobaltite/scratch-moved/T1195/code/partial.patch): REMAINDER by statement in ir, interp, llvm, native, java; SWITCH-TYPE by its uses; the 68 entries and REMAINDER of SX in MF.toml; `never` in general. RUNTIME-ENCODING has the plain entry (P21). RETRYLOCK is untouched and refuses as on main. local-run.sh check was queued from 20:21 to 20:26 and never began. Progress 45: 3 of 4 rules written, no rows, no docs.
 - 2026-12-30 20:27 engineer: PM: RETRYLOCK is cut out as T1282 (way A); the other three rules go on.
 - 2026-12-30 20:44 engineer: rows, tests and docs of the three rules written; 42 programs for 25 rows. ILCLR, JVMCLASSPATH (first line) and ILINCREMENTALBUILD (never) added to the table: their pages say so and the 68 of the design do not have them. In the local queue: check of 9 crates, rules, docs. Progress 75: written and proof whole, not compiled yet.
+- 2026-12-30 21:13 engineer: code handed in, uncommitted in t1195-set (patch: selfcheck/T1195-logs/code.patch). Pool: cargo check of the workspace with tests green, 0 warnings. precheck text clean. Of the docs tests design_cases (5) and docs_contents (3) green; manual_pages 2 of 3, an exemption (GUID-1A961A27) was no longer needed and is taken out, not run again. No other test has run.
 
 ## Affected
 
@@ -43,7 +44,7 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-30 18:44 → 2026-12-30 19:26 feasibility-checker (T1190, T1193 and T1195 together, study and design)
 - 2026-12-30 19:33 → 2026-12-30 20:06 feasibility-checker (corrections of the designs, T1190, T1193 and T1195 together)
 - 2026-12-30 20:12 → 2026-12-30 20:26 engineer (code) (14 min)
-- 2026-12-30 20:27 → (open) engineer (code)
+- 2026-12-30 20:27 → 2026-12-30 21:13 engineer (code) (46 min, waiting for the local queue and a usage limit among them)
 
 ## Notes for others
 
@@ -65,4 +66,5 @@ $R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test directive_
 $R any $W 'cargo test --locked --no-fail-fast -p cobaltite-rules; cargo test --locked --no-fail-fast -p cobaltite-semantics --test options --test model; cargo test --locked --no-fail-fast -p cobaltite-interp --test mf_run_time_directives --test micro_focus_defaults --test micro_focus --test mf_record_locks --test options; cargo test --locked --no-fail-fast -p cobaltite-java --test micro_focus; cargo test --locked --no-fail-fast -p cobaltite-lint; cargo test --locked --no-fail-fast -p cobaltite-cli --test arithmetic_cases --test lint'
 ```
 3. All rows of directives, once: `$R any $W 'cargo test --locked --no-fail-fast -p cobaltite-cli --test directive_cases -- --nocapture --exact directive_cases'`
-4. After these are green: commit, then `$R any $W 'tools/dev/precheck.sh c917c3a22'`.
+4. The table of options gets its hashes anew (before 2, or `options::dump` is red there): `$R any $W 'COBALTITE_WRITE_OPTIONS_DUMP=1 cargo test --locked -p cobaltite-rules --lib options::dump 1>&2; tar -cf - crates/cobaltite-rules/tests/options_dump' | tar -xf - -C $W`, then read the diff of `hashes.tsv`: only the lines of the 71 directives, REMAINDER in SX and LEVEL-11, and NOLNKALIGN and the like may differ.
+5. After these are green: commit with `Changed-results:` lines for the programs which `results_of_run` names, then `$R any $W 'tools/dev/precheck.sh c917c3a22'`.

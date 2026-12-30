@@ -37,3 +37,14 @@ pool-run: t1257-code starts from the build of c0ba18f03
     Checking cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
     Checking cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
     Checking cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+    Checking cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+    Checking cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
+    Checking cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+    Checking cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+    Checking cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
+    Checking cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Checking cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Checking cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+    Checking cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 26.23s
+pool-run: sccache: Compile requests 187 Cache hits 32 Cache misses 10 Non-cacheable calls 145 

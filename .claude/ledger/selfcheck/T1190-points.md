@@ -54,3 +54,13 @@ The code in koopa-rs-t1190-host (`is_below(.. "descriptorName")`, `typed`) has a
 Binding for the code: B6 the page has "805 <= release", but release_of gives 800 for 8.0.5 and 801 for 8.1.5 to 8.1.7; the code has 800, the page has to say it (missed before).
 
 ## Round 5 (2026-12-30, design-reviewer, c6c5cd7cb): PASS. R11 to R13, B4 to B6 are answered; PHV-440 to 442 read with their programs (lists/k.py, k3.log). The page of "desc_nam is a host variable" is 10-2, as the author has it, not 10-10 as R11 said.
+
+## Code review, round 1 (2026-12-30, rules-reviewer; uncommitted on 7f36032cc, by reading, against c6c5cd7cb): RETURN for C1
+
+C1 (control, valid) The exemption of an SQLDA does not work for its usual form. Without a colon the reference is the node `descriptorName` itself (semantics/src/embedded.rs:82), and `Tree::ancestor` begins with the parent, so `is_below(&r.node, &["descriptorName"])` (pro_cobol.rs:178) is false. `DESCRIBE SELECT LIST FOR S INTO SEL` with X PIC X(5) JUST in SEL runs today at 11.2 (k-sqlda.cbl, SQLCODE 0) and would stop with "X OF SEL cannot be a host variable". areas.rs:339 asks for both, the node and what is around it. The condition of c6c5cd7cb: such a node; and a name with or without a colon below describeOracle and describeInto. PHV-442 is the test which it needs (three programs, DESCRIBE INTO SEL, INTO :SEL, EXECUTE USING DESCRIPTOR SEL); without the exemption all three turn red, and today the first and the third do.
+
+Binding for the commit:
+C2 (told) The rows of c6c5cd7cb: the cases phv-424-descriptor-* are PHV-441, with DESCRIBE OUTPUT S USING DESCRIPTOR :A, which has no case; PHV-442; PHV-440 with `VAR G IS CHARF(8) CONVBUFSZ (20)`, which has none. The sentence "The descriptor name, desc_nam, is a host variable" is on 10-2 of the guide of 11.2, as the page has it; the comment in pro_cobol.rs and the cases have 10-10.
+C3 (control) `WHENEVER SQLERROR DO CALL "S" USING A` with A JUST is no host variable (is_host_variable, 8-12, 8-13) and runs today (tried); no row and no case. It is the one exemption of the names left without its program.
+C4 (claim) Sentences of the guide without a test: a CHAR column "AB   " stays at the left; MOVE A-SQL TO A of a plain PIC X(5) does not help (both tried on main: true); MOVE 0 TO BEFORE-IT after a second OPEN of the cursor. One case each.
+C5 (claim) "or that version of pro-cobol in the project": no test runs a program or `check` with a project; the_graph_is_that_of_12_1 looks only for the absence of the refusal. One run with cobaltite.toml at 11.2 (refused, with the version) and at 12.1 (runs), run and compiled: T1250 lost its precompiler in just this place.

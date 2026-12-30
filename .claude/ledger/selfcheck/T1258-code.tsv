@@ -1,4 +1,4 @@
-# T1258, code; branch t1257-code on edba63e37. Not compiled for a run and not run yet: no machine today. "binary of main": the one of 2026-12-30 12:41
+# T1258, code; branch t1257-code on edba63e37. Compiled in the pool (T1257-logs/compile.log), not run yet: the tests wait for the review. "binary of main": the one of 2026-12-30 12:41
 reader	P5 P9 who writes a record: write() of files.rs alone; writeWhole of T1217 has has_rest and the organization Print, which writes_whole_area leaves out	crates/cobaltite-java/src/files.rs
 reader	a program within the one with the file: it takes the area of the outer one, also where the record is alone and no Cobol.Area: a_short_record_of_the_program_around_gives_its_area_hrlhlhpdfc0e	crates/cobaltite-java/tests/files_and_calls.rs
 reader	records which pass through (find_passing_records): none with a table, so FROM is a MOVE to the record first	crates/cobaltite-java/src/files.rs

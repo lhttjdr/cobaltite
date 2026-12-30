@@ -2,7 +2,7 @@
 id: T1258
 title: "Java, Micro Focus: a fixed file without ADVANCING, RECORDING MODE F and OCCURS DEPENDING ON: spaces behind a short record where run writes the bytes of the area"
 short: "Java：定长文件短记录补空格而非记录区内容"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -11,9 +11,10 @@ claims: []
 batch: 304
 branch: t1257-code
 worktree: koopa-rs-t1257-code
+actual_min: 70
 progress: 70
 commits: [61760c673]
-updated: 2026-12-30 20:06
+updated: 2026-12-30 21:13
 ---
 
 ## Brief
@@ -25,7 +26,7 @@ Tried on main's program by T1217: wrong bytes without a word. See the other ways
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:29 → 2026-12-30 20:00 feasibility-checker (round 2 of T1257, T1258, T1227 in one session)
-- 2026-12-30 20:03 → (open) java-engineer (code of T1257, then T1258, in one session)
+- 2026-12-30 20:03 → 2026-12-30 21:13 java-engineer (70 min, code of T1257, then T1258, in one session)
 
 ## Log
 
@@ -33,6 +34,7 @@ Tried on main's program by T1217: wrong bytes without a word. See the other ways
 - 2026-12-30 19:24: study passed (section 9). Design: design/files.md "A record which OCCURS DEPENDING ON makes shorter", FILES-1300 to 1313; programs selfcheck/T1258-programs.txt, results of today selfcheck/T1258-logs. One condition in files.rs:173. For the code: the lines `told` and `control` of selfcheck/T1258-design.tsv.
 - 2026-12-30 20:00: round 2: P14 to P17: check_counts before WRITE and REWRITE, behind the MOVE of FROM; FILES-1314 to 1321; 60 programs with the Java changed by hand, valid and invalid counts, as run; study A1 and A2 corrected.
 - 2026-12-30 20:44: code, 62 cases, table, design, guide (en, zh, ja) written; commit 61760c673 on those of T1257. Nothing of the new code has run. Here: docs tests ok, precheck commit and text ok, the 62 cases by `run` of the binary of main as they have it (selfcheck/T1258-logs/cases-by-run.log). A test more than the rows: a contained program which writes the record of the file around it.
+- 2026-12-30 21:13: compiled in the pool on 61760c673, no warning: runtime, java, cli with their tests (selfcheck/T1257-logs/compile.log). Handed over to the review by reading; no test has run.
 
 ## Result
 

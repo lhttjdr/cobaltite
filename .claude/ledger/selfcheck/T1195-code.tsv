@@ -25,3 +25,4 @@ control	INTLEVEL kept out of the general branch: micro_focus_intlevel_not_in_set
 control	show.rs only where the rule differs: the first two of the_text_of_the_ir_names_another_remainder_hrcdrhcdir96	apps/cobaltite-cli/tests/directive_cases.rs
 question	P2: a statement in a copybook, in an IF, in a loop, in a paragraph run earlier: the place in the source counts: MDR-592a, b, c	apps/cobaltite-cli/tests/directive_cases.txt
 question	P6, P7, P8: RETRYLOCK: refused as on main, T1282	apps/cobaltite-cli/tests/directive_cases.txt
+claim	the workspace compiles with its tests, no warning, on the tree handed over; the Java runtime has no change	selfcheck/T1195-logs/code-check.log
