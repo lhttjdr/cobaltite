@@ -2,7 +2,7 @@
 id: T1151
 title: Micro Focus: EXTERNAL AS "rec" and AS "REC" share one record though the letters count
 short: MF：EXTERNAL 名称大小写
-state: review
+state: running
 priority: high
 size: S
 actual_min: 49
@@ -26,6 +26,8 @@ studies/T0997.md, Open: HRLHLHCLANU005. Check it with the state of main first, i
 - 2026-12-30 09:48: precheck of both commits ok, selfcheck/T1151-logs/precheck.log.
 
 ## Time
+
+- 2026-12-30 09:52 → (open) runtime-engineer, corrections of the review
 
 - 2026-12-30 09:00 → 2026-12-30 09:49 runtime-engineer, 49 min
 

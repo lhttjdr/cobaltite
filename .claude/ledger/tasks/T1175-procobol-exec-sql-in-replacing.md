@@ -5,7 +5,7 @@ short: Pro*COBOL：REPLACING 文本里的 EXEC SQL 未报错
 state: running
 priority: high
 size: S
-estimate_h: 1.5
+estimate_h: 3
 owner: procobol-engineer
 worktree: ../koopa-rs-t1175-sql-replacing
 branch: t1175-sql-replacing
@@ -26,3 +26,6 @@ Found in T1165: EXEC SQL brought in by the text of REPLACING runs, though in a c
 ## Result
 
 ## Notes for others
+
+## Decisions of the PM, 2026-12-30 09:56
+D1: a block or an entry of which any word comes from a copybook, from REPLACING, or by REPLACE over a copybook is refused at every level, as in T1165. D2: USR013 is widened to entries of host variables and to COMP5 with REPLACE: one point for "does the precompiler carry out REPLACE". Web search (standard engine, English and Japanese, 2026-12-30): no page of Oracle or others tells what Pro*COBOL does with REPLACE; near pages are of Db2 only (REPLACE acts on the generated source). Record it in docs/evidence.

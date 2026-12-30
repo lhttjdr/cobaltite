@@ -6,7 +6,7 @@ priority: high
 size: S
 actual_min: 79
 progress: 100
-state: review
+state: running
 worktree: ../koopa-rs-t0374-suppress
 branch: t0374-suppress
 depends: T0364
@@ -20,6 +20,8 @@ estimate_h: 1
 Split from T0364 (tasks/T0364-ub-xml-json.md Result): the Micro Focus behaviour behind the retired UXJ026 differs by product version (GUID-EA039140), so it belongs in the version rules, with tests per version.
 
 ## Time
+
+- 2026-12-30 09:52 → (open) runtime-engineer, corrections of the review
 
 - 2026-12-30 07:41 → 2026-12-30 09:00 runtime-engineer, 79 min
 
