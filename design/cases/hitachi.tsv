@@ -1,0 +1,145 @@
+id	situation	expected	source	run	compiled	java	test	state
+HIT-001	`cobaltite rules --dialect HITACHI64` of a rule taken from the standard, `run.whole-groups`	The evidence is `standard`; `run` names only `run.data-without-value` as assumed	ISO/IEC FCD 1989:2001, p. 317; 3021-3-605-60, p. 455: the standards which the language has	read	read	read		no-test
+HIT-002	`[evidence]` of a user's file with `standard`; with `norm`	Taken; refused with file and line, and the five kinds	ours: a kind which is no manual	read	read	read		no-test
+HIT-003	`DIVIDE B INTO A`; `COMPUTE C = A / B`; `IF A / B > 3`	Refused before anything runs: no rule for run.arithmetic, it divides, and the reason with pp. 87 to 89	3021-3-602-50, p. 87	read	read	read		no-test
+HIT-004	`DIVIDE A BY B GIVING C REMAINDER D`	The same, with `it divides`	3021-3-602-50, pp. 86 and 87; 3021-3-605-60, p. 473	read	read	read		no-test
+HIT-005	`A ** 2` in `COMPUTE`, in `IF`, as an argument of a function	Refused: `it raises to a power`, without `18 digits are guaranteed`	3021-3-602-50, p. 88, tables 5-3 and 5-4; p. 461, table 21-7	read	read	read		no-test
+HIT-006	The same `**` with RM/COBOL	The words of today, with `18 digits are guaranteed`, and the point URR041	RM/COBOL User's Guide, second edition, p. 448	read	read	read		no-test
+HIT-007	`MULTIPLY A BY A GIVING C` with A PIC 9(18): a product of 36 digits	Refused: a result can have more than 30 digits	3021-3-602-50, p. 87	read	read	read		no-test
+HIT-008	`MOVE FUNCTION NUMVAL(X) TO N`, `COMPUTE N = FUNCTION INTEGER-OF-DATE(D)`: valid by the page, not yet	Refused: no rule for run.arithmetic, it has a function	ISO/IEC FCD 1989:2001, pp. 610, 628 and 630	read	read	read		no-test
+HIT-009	`COMPUTE C = A * 0.01`, the way to write a division by 100	12345 gives 123.45	3021-3-602-50, p. 87: all digits are kept up to 30	yes	yes	yes		defect
+HIT-010	PIC S9(4) with BINARY, COMP, COMP-4, used in WORKING-STORAGE	Refused before anything runs: no rule for run.binary-byte-order, with p. 824	3021-3-602-50, p. 824	read	read	read		no-test
+HIT-011	The same in LINKAGE, in a table, by TYPE, in the record of a file	The same at the item	3021-3-602-50, p. 824	read	read	read		no-test
+HIT-012	`BINARY-LONG`, `BINARY-SHORT`, `BINARY-DOUBLE`, used	The same at the item: on main such an item runs with a rule file for all other rules	3021-3-602-50, p. 824	read	read	read		no-test
+HIT-013	COMP-5 and COMP-X, used	Refused: no rule for run.comp-5, with p. 322	3021-3-605-60, p. 322	read	read	read		no-test
+HIT-014	A group with a COMP item without VALUE which nothing names, and `DISPLAY` of another item of the group	Runs	ours: nothing depends on its bytes	yes	yes	yes		defect
+HIT-015	A rule file with `extends = ['HITACHI64']` and `run.binary-byte-order = 'big-endian'`: `MOVE 10 TO N`, N PIC 9(8) COMP, seen through REDEFINES	X'0000000A' in run and compiled; Java refuses the item by run.binary	3021-3-602-50, p. 824, the example, and -BigEndian,Bin	read	read	read		no-test
+HIT-016	An index-name in SET, SEARCH and as a subscript; `MOVE 300 TO RETURN-CODE`	Runs; the process ends with 44	3021-3-602-50, p. 341: the lowest byte	yes	yes	yes		defect
+HIT-017	`run.binary-byte-order` with IBM, MF, RM, GC, GC+IBM, GC+MF, ISO:1985: COMP seen through REDEFINES	big-endian, and the bytes of today	ours: the key names what these dialects have	read	read	read		no-test
+HIT-018	A user's rule file without `extends`, with all other rules, without the two new keys and the three keys for NOT, lines and pages: a program which moves and displays texts	Runs	ours: what a program does not need is not asked	read	read	read		no-test
+HIT-019	The same file: COMP; `NOT >= C OR D`; `WRITE ... AFTER ADVANCING 1`	Each refused with the name of its key	ours: see HIT-018	read	read	read		no-test
+HIT-020	`MOVE B TO A`, B PIC S9(5) VALUE -10000, A PIC S9(4) in a group, the last byte seen by reference modification and through REDEFINES	X'30303070': the sign is kept	3021-3-602-50, p. 838, example 2; SORT manual NTSO0086: 7n	yes	yes	yes		defect
+HIT-021	The same to PIC S9(3) COMP-3, seen through its group	X'000D'	3021-3-602-50, p. 838, note (c)	yes	yes	yes		defect
+HIT-022	The same in the record of a file, `WRITE`, and the file read as characters	The bytes of HIT-020 are in the file	3021-3-602-50, pp. 837 and 838	yes	yes	yes		defect
+HIT-023	`MOVE -0.4 TO A`; `MOVE` of PIC S9V9 with -0.4	-0: the decimals are cut	3021-3-602-50, p. 837: 切り捨てが発生した結果	yes	yes	yes		defect
+HIT-024	-0 compared with 0, in a sign condition, NUMERIC, added to 1	Equal to 0, not below 0, NUMERIC, 1	3021-3-602-50, p. 837	yes	yes	yes		defect
+HIT-025	-0 moved to `-(4)9`, `+9(4)`, `9(4)CR`	Spaces, +, spaces: positive or zero	ISO/IEC FCD 1989:2001, pp. 330 and 331, tables 9 and 10; 3021-3-602-50, p. 837	yes	yes	yes		defect
+HIT-026	-0 moved to another signed item, to one without a sign, to PIC X(4)	X'30303070'; 0000; 0000	ISO/IEC FCD 1989:2001, p. 484, rules 1 and 2	yes	yes	yes		defect
+HIT-027	`COMPUTE A = B - 0.1` with B = 0, and the group of A is displayed	Stops at the statement by URR071; nothing is stored	3021-3-602-50, p. 838, example 1 and its note	read	read	read		no-test
+HIT-028	HIT-027 with `URR071=unguaranteed`	The last byte is X'70', and one warning names the point	3021-3-602-50, p. 838, example 1	read	read	read		no-test
+HIT-029	`COMPUTE A = B - 0.1` where the program only adds and compares A	Runs without a word: every reading gives 0	3021-3-602-50, p. 837	yes	yes	yes		defect
+HIT-030	HIT-027 with ADD, SUBTRACT, MULTIPLY, the step of PERFORM VARYING; ROUNDED with -0.4	Stops in the same way	3021-3-602-50, p. 838	read	read	read		no-test
+HIT-031	A result of -10000 for S9(4) without ON SIZE ERROR; with it	Stops by URR071; the item keeps its value and the phrase is done	3021-3-602-50, pp. 459, 460 and 838	read	read	read		no-test
+HIT-032	Two receivers in one ADD, the bytes of only one are looked at, and the other becomes -0	Runs: the question belongs to the receiver	ours: a refusal asks for what is certain	read	read	read		no-test
+HIT-033	A receiver in a table with a subscript; in a contained program's GLOBAL record; moved on to an item which is displayed in its group	Stops by URR071	ours: each way by which the bytes are seen	read	read	read		no-test
+HIT-034	-0 put by MOVE, then `MOVE ZEROS TO G`, and the group displayed	+0 in the group	3021-3-602-50, p. 837	yes	yes	yes		defect
+HIT-035	HIT-020, 021 and 027 with MF, IBM, RM and GC	As before: MF keeps the sign in all three; IBM and RM in none; GC in HIT-020 alone	ours: no other dialect changes	read	read	read		no-test
+HIT-036	A run of two sources, an IBM program that calls one of Micro Focus with HIT-020	The rule is that of the program with the statement	ours: rules belong to the program	read	read	read		no-test
+HIT-037	USAGE INDEX in a group whose REDEFINES is compared with LOW-VALUES	Refused at the item: the form of its bytes is not told	3021-3-602-50, p. 824	read	read	read		no-test
+HIT-038	USAGE INDEX in a group which is moved to a group of the same form, and SET from there	Runs	ISO/IEC FCD 1989:2001, p. 484: a group is moved as its characters	yes	yes	yes		defect
+HIT-039	A rule file without run.sign-of-zero: `MOVE` of S9(5) to S9(4) whose group is displayed; the same without the group	Refused with the name of the key; runs	ours: see HIT-018	read	read	read		no-test
+HIT-040	`STRING ... INTO T(3:)`	Refused, with ISO/IEC FCD 1989:2001, p. 542, syntax rule 3, in run, check and lint	ISO/IEC FCD 1989:2001, p. 542, syntax rule 3	read	read	read		no-test
+HIT-041	`UNSTRING S(4:) DELIMITED BY ',' INTO A B`	Runs	ISO/IEC FCD 1989:2001, p. 551: no such rule	yes	yes	yes		defect
+HIT-042	POINTER PIC 9 for a target of 10 characters; COUNT IN without DELIMITED BY	Refused with p. 542, rule 5, and p. 551	ISO/IEC FCD 1989:2001, pp. 542 and 551	read	read	read		no-test
+HIT-043	HIT-040 and 041 with ISO:1985 and RM	Both refused with their own pages, as before	ANSI X3.23-1985, VI-131 and VI-136	read	read	read		no-test
+HIT-044	STRING with POINTER and ON OVERFLOW; UNSTRING into numbers with DELIMITER and COUNT, from a function	The results of the rules	ISO/IEC FCD 1989:2001, pp. 542, 543, 551 to 553	yes	yes	yes		defect
+HIT-045	`DISPLAY A`, A PIC 9(3) without a sign	Refused by URR070, with the way to accept it	ISO/IEC FCD 1989:2001, p. 442, rule 1; 3021-3-605-60, p. 107; 3021-3-602-50, p. 674	read	read	read		no-test
+HIT-046	The same item in a table, qualified, UPON a device; COMP-3; with P; RETURN-CODE	The same	ISO/IEC FCD 1989:2001, p. 442, rule 1	read	read	read		no-test
+HIT-047	With `URR070=unguaranteed`: 9(3) 33, S9(3) -12 and +12, SIGN TRAILING SEPARATE -12	033, -012, +012, 012-, and one warning	3021-3-605-60, p. 541: as LEADING SEPARATE; ours for the rest	read	read	read		no-test
+HIT-048	`DISPLAY FUNCTION LENGTH(X)`, `DISPLAY LENGTH OF X`, `DISPLAY 5`	Refused by URR070; accepted they show the digits	ISO/IEC FCD 1989:2001, p. 442, rule 1	read	read	read		no-test
+HIT-049	`DISPLAY -5`, `DISPLAY 1.5`	Refused, also with URR070 accepted: write it in quotation marks	ISO/IEC FCD 1989:2001, p. 442, rule 1	read	read	read		no-test
+HIT-050	`DISPLAY '-5'`; an edited item; a group with a number in it; `FUNCTION UPPER-CASE('ab')`	-5; the edited text; the bytes of the group; AB	ISO/IEC FCD 1989:2001, p. 442, rule 1: the content	yes	yes	yes		defect
+HIT-051	`DISPLAY FUNCTION MAX(A 3)`	Refused by URR070, without the words on IBM and Micro Focus	ISO/IEC FCD 1989:2001, p. 442, rule 1	read	read	read		no-test
+HIT-052	`MOVE A TO E DISPLAY E`, E PIC -9: the way to show a number	The edited text	ISO/IEC FCD 1989:2001, p. 330, table 9	yes	yes	yes		defect
+HIT-053	`DISPLAY A` with RM, A PIC 9(3); PIC S9(3)	033; refused as before	RM/COBOL Language Reference Manual, second edition, pp. 301 and 306	read	read	read		no-test
+HIT-054	HIT-020 with `DISPLAY A` and URR070 accepted	-0000	3021-3-602-50, p. 837: DISPLAY can differ	read	read	read		no-test
+HIT-055	`STOP A`, `EXHIBIT NAMED A`	Refused as not supported	ours: not done in this dialect	read	read	read		no-test
+HIT-060	`IF A NOT >= D`; `IF NOT A >= C OR D`	Each by the relation: both readings are the same	ISO/IEC FCD 1989:2001, p. 139	yes	yes	yes		defect
+HIT-061	NOT before >, < and = in an abbreviated condition: `A > B AND NOT > C OR D`	`A NOT > C OR A NOT > D`	3021-3-605-60, p. 456	yes	yes	yes		defect
+HIT-062	`IF A NOT >= C AND D`; `IF A > B AND NOT >= C OR D`	Refused at D	3021-3-605-60, pp. 455 and 456; ISO/IEC FCD 1989:2001, p. 139	read	read	read		no-test
+HIT-063	The same with `NOT GREATER THAN OR EQUAL TO`, `NOT <=`	The same	3021-3-605-60, p. 455	read	read	read		no-test
+HIT-064	`IF A NOT >= (B OR C)`	Refused at the operator	ISO/IEC FCD 1989:2001, p. 139	read	read	read		no-test
+HIT-065	HIT-062 in PERFORM UNTIL, SEARCH WHEN and EVALUATE	The same	ISO/IEC FCD 1989:2001, p. 139	read	read	read		no-test
+HIT-066	`IF NOT A >= C OR NOT A >= D`: the way to write it	By each relation	ISO/IEC FCD 1989:2001, p. 139	yes	yes	yes		defect
+HIT-067	HIT-062 with IBM, MF, RM, GC	As before	ours: they have a value	read	read	read		no-test
+HIT-070	+, - and * with decimals, ROUNDED, GIVING, products of up to 30 digits	Exact, then cut or rounded to the receiver	3021-3-602-50, p. 87	yes	yes	yes		defect
+HIT-071	INSPECT: the 12 texts of the five examples	The results in the tables of the pages	3021-3-602-50, pp. 94 to 96	yes	yes	yes		defect
+HIT-072	SEARCH VARYING an item, the index of another table, its own index; the end of the table	Each goes up with the index	ISO/IEC FCD 1989:2001, p. 519	yes	yes	yes		defect
+HIT-073	OCCURS 1 TO 5 DEPENDING ON C, C in the group, 3 then 2: MOVE to and from the group	All is filled; 3ABC, then 2AB	ISO/IEC FCD 1989:2001, p. 317	yes	yes	yes		defect
+HIT-074	The same with C = 7	Stops: the number of occurrences has to be from 1 to 5	3021-3-602-50, p. 457, EC-BOUND-ODO	yes	yes	yes		defect
+HIT-075	STRING and UNSTRING into the group of HIT-073 with its number outside	Only so many occurrences are filled	ISO/IEC FCD 1989:2001, p. 317	yes	yes	yes		defect
+HIT-076	SET of a condition-name of a JUSTIFIED item and of an edited one	The literal at the left, unedited	ISO/IEC FCD 1989:2001, p. 528; 3021-3-605-60, p. 459	yes	yes	yes		defect
+HIT-077	PROGRAM COLLATING SEQUENCE in a comparison; in a contained program, with a rule file for CALL	By the sequence; that of the outer program	ISO/IEC FCD 1989:2001, p. 195	yes	yes	yes		defect
+HIT-078	X(2.5:1)	Stops: it has to be an integer	ISO/IEC FCD 1989:2001, p. 95; 3021-3-602-50, p. 457	yes	yes	yes		defect
+HIT-079	A letter in PIC 9(3): NUMERIC, then ADD	NUMERIC is false; the run stops with the name and the bytes	ISO/IEC FCD 1989:2001, p. 484	yes	yes	yes		defect
+HIT-080	`DISPLAY QUOTE`	An apostrophe	3021-3-605-60, p. 463; 3021-3-602-50, p. 823	yes	yes	yes		defect
+HIT-081	A result too large for PIC 9(3) without a phrase; with NOT ON SIZE ERROR alone; with ON SIZE ERROR	The last digits; the item is kept; the phrase	3021-3-602-50, pp. 459 and 460	yes	yes	yes		defect
+HIT-082	X without VALUE compared with LOW-VALUES; FILLER; a group with some VALUEs; SIGN SEPARATE; LOCAL-STORAGE	X'00' in each byte; one note names run.data-without-value	3021-3-602-50, pp. 357 and 358: 不定	yes	yes	yes		defect
+HIT-083	`ADD 1 TO N`, N without VALUE	Stops, and the text says that an item without a VALUE has X'00'	3021-3-602-50, p. 358	yes	yes	yes		defect
+HIT-084	PERFORM left by GO TO; one inside another with one end; independent segments	As the figures	3021-3-602-50, pp. 110 and 111; 3021-3-605-60, pp. 511 and 565	yes	yes	yes		defect
+HIT-085	An item behind the table of HIT-073	Moves with the number of occurrences; Java refuses it	3021-3-605-60, p. 496	yes	yes	yes		defect
+HIT-086	PIC 9(19)	Refused: more than 18 digits	3021-3-602-50, p. 86	read	read	read		no-test
+HIT-087	CALL, CANCEL, a contained program: valid, not yet	Refused: no rule for run.program-names or run.finding-programs	3021-3-602-50, p. 352	read	read	read		no-test
+HIT-088	ACCEPT X; COMP-1; RECURSIVE: valid, not yet	Each refused with its key and page	3021-3-602-50, pp. 219 and 364; 3021-3-605-60, p. 104	read	read	read		no-test
+HIT-089	ACCEPT and DISPLAY with LINE and COLUMN; SCREEN SECTION	Refused	3021-3-602-50, p. 248: AIX only	read	read	read		no-test
+HIT-090	ACCEPT FROM DATE, DAY, TIME	Runs	ISO/IEC FCD 1989:2001, 14.10.1	yes	yes	yes		defect
+HIT-091	EXTERNAL record of another length in the program called, CANCEL and an EXTERNAL file, with a rule file for CALL	Stops with both lengths; the file stays open	3021-3-602-50, p. 71; ISO/IEC FCD 1989:2001, p. 434	read	read	read		no-test
+HIT-092	A program of FUJITSU	Refused as a whole, as before	ours: no page was read for it	read	read	read		no-test
+HIT-093	`check` of HIT-003, 010, 045, 062	No finding: they are about executing	ours: check reads no rule for executing	read	read	read		no-test
+HIT-094	The graph of `COMPUTE C = A / B MOVE C TO D`, and of a CALL of a name built with QUOTE	No edge from the old value of C; the name has an apostrophe	3021-3-602-50, p. 460; 3021-3-605-60, p. 463	read	read	read		no-test
+HIT-095	HITACHI and HITACHI64 with the same program	The same but the length of addresses and indexes	ours: HITACHI64 extends HITACHI	read	read	read		no-test
+HIT-100	ASSIGN TO 'two.dat' with DD_two.dat and two.dat set in the environment	The file two.dat is opened	3021-3-602-50, p. 124	yes	yes	yes		defect
+HIT-101	ASSIGN TO an item with `f.dat rest`; with X'00' behind the name; a literal with a space	f.dat	3021-3-602-50, pp. 124 and 129	yes	yes	yes		defect
+HIT-102	The item is only spaces; begins with a space	Stops: its name is only spaces	3021-3-602-50, p. 129	read	read	read		no-test
+HIT-103	'stdin', 'stdout', 'stderr', as literal and in an item	Stops at OPEN with the word and the page	3021-3-602-50, pp. 125 and 129	read	read	read		no-test
+HIT-104	'STDOUT', './stdout'	A file of that name	3021-3-602-50, p. 125	yes	yes	yes		defect
+HIT-105	ASSIGN TO SYS-01, no item	Refused before anything runs, with CBL_SYS_01	3021-3-602-50, p. 126	read	read	read		no-test
+HIT-106	SD with ASSIGN TO SORTWK01	Runs	ours: SORT opens no file of that name	yes	yes	yes		defect
+HIT-107	OPEN of a file that is not there, assigned to an item with `g.dat rest`, without FILE STATUS	The message has g.dat	3021-3-602-50, p. 129	read	read	read		no-test
+HIT-108	HIT-101 in SORT USING and GIVING	The files of the cut names	3021-3-602-50, p. 129	yes	yes	yes		defect
+HIT-109	HIT-100 with GC, IBM, RM and MF	By the environment variables, as before	ours: they have their own value	read	read	read		no-test
+HIT-110	The item is changed between CLOSE and OPEN	The new file	3021-3-602-50, p. 129: set before OPEN	yes	yes	yes		defect
+HIT-113	WRITE AFTER and BEFORE ADVANCING, PAGE, and AFTER POSITIONING	Refused before anything runs, with p. 137; the file is not made	3021-3-602-50, pp. 137 and 199	read	read	read		no-test
+HIT-114	LINAGE; REPORT	Refused	3021-3-602-50, p. 137; p. 199	read	read	read		no-test
+HIT-115	WRITE without ADVANCING, RECORD CONTAINS 5, RECORDING MODE F, BLOCK CONTAINS, LABEL RECORDS	The records one after another without line feeds	3021-3-602-50, p. 199: 仮定されません	yes	yes	yes		defect
+HIT-116	Two records of 5 and 8 bytes; also with RECORD CONTAINS 8	Refused: no rule for run.files.length-of-record, with the header	3021-3-605-60, p. 495, rule 5; 3021-3-602-50, p. 204; SORT manual NTSO0133	read	read	read		no-test
+HIT-117	RECORD VARYING; OCCURS DEPENDING ON in the record; RECORDING MODE V, U, S	The same	3021-3-605-60, p. 495, rules 2 to 5	read	read	read		no-test
+HIT-118	Two records of 5 bytes, the way to write HIT-116	Runs	3021-3-605-60, p. 495, rule 5	yes	yes	yes		defect
+HIT-119	RECORD CONTAINS 8 over a record of 5 bytes	Refused with both numbers	3021-3-605-60, p. 495: not told	read	read	read		no-test
+HIT-120	RECORD CONTAINS 5 TO 8 over a record of 5 bytes: valid, not yet	Refused as today	3021-3-605-60, p. 495, rule 5	read	read	read		no-test
+HIT-121	LINE SEQUENTIAL; ORGANIZATION CSV: valid, not yet	Refused with their pages; CSV as not supported	3021-3-602-50, pp. 145 and 146	read	read	read		no-test
+HIT-122	ORGANIZATION RELATIVE and INDEXED: valid, not yet	Refused at the file	3021-3-602-50, pp. 1082 to 1084	read	read	read		no-test
+HIT-123	A file of RM/COBOL	Refused with four rules, without length-of-record	RM/COBOL User's Guide, second edition, p. 248	read	read	read		no-test
+HIT-124	RECORD CONTAINS 8 over 5 bytes with MF and RECMODE"OSVS"	As before	ours: by-records stays	read	read	read		no-test
+HIT-125	Any file before `files.status` has its value	Refused: no rule for run.files.status	ours: files come last	read	read	read		no-test
+HIT-130	12 bytes, records of 5, READ three times with FILE STATUS	00, 00, 30	3021-3-602-50, p. 183, table 6-9	yes	yes	yes		defect
+HIT-131	READ after HIT-130; REWRITE; CLOSE	46; 43; 00	ISO/IEC FCD 1989:2001, p. 504, rule 15, p. 155; 3021-3-602-50, pp. 184 and 1084	yes	yes	yes		defect
+HIT-132	HIT-130 with AT END and NOT AT END	Neither is done	3021-3-602-50, p. 131, note 1	yes	yes	yes		defect
+HIT-133	HIT-130 without FILE STATUS and USE	The run ends with the status 30	3021-3-602-50, p. 458, EC-I-O-PERMANENT-ERROR	yes	yes	yes		defect
+HIT-134	OPEN INPUT, OUTPUT, I-O, EXTEND of a folder	90 each	3021-3-602-50, p. 1084, item 2	yes	yes	yes		defect
+HIT-135	OPEN INPUT, I-O, EXTEND of a missing file, also in a missing folder	35	3021-3-602-50, p. 125	yes	yes	yes		defect
+HIT-136	OPTIONAL: INPUT, then READ; I-O; EXTEND	05, 10; 05 and made; 05 and made	3021-3-602-50, p. 125	yes	yes	yes		defect
+HIT-137	OPEN OUTPUT in a missing folder; OPTIONAL and EXTEND there	30; nothing is made	3021-3-602-50, p. 125; ISO/IEC FCD 1989:2001, p. 154	yes	yes	yes		defect
+HIT-138	OPEN twice; CLOSE twice; READ, WRITE, REWRITE in the wrong mode; OPEN after CLOSE WITH LOCK	41; 42; 47, 48, 49; 38	3021-3-602-50, p. 1084	yes	yes	yes		defect
+HIT-139	WRITE to a full device, CLOSE	34 at CLOSE	3021-3-602-50, p. 1083	yes	yes	yes		defect
+HIT-140	HIT-130, 131 and 134 with IBM, MF and GC	As before: 04 and 10; 9/018 and 46; 00	ours: no other dialect changes	read	read	read		no-test
+HIT-141	A negative number in a record	7n in the last byte	SORT manual NTSO0086	read	read	read		no-test
+HIT-142	REWRITE after READ in I-O; EXTEND of a file with records	The record is replaced; the new ones follow	3021-3-602-50, p. 184	yes	yes	yes		defect
+HIT-145	READ at the end without phrase, USE and FILE STATUS	Goes on with the next statement	3021-3-602-50, p. 131, note 3, p. 132, p. 458	yes	yes	yes		defect
+HIT-146	The same with NOT AT END, and with INTO	NOT AT END is skipped; the item keeps its value	3021-3-602-50, p. 131, note 1; ISO/IEC FCD 1989:2001, p. 504, rule c	yes	yes	yes		defect
+HIT-147	Another READ after HIT-145	The run ends with the status 46	3021-3-602-50, p. 458, EC-I-O-LOGIC-ERROR	read	read	read		no-test
+HIT-148	HIT-145 with FILE STATUS; with a USE procedure	10; the procedure, then the next statement	3021-3-602-50, p. 131, notes 2 and 3	yes	yes	yes		defect
+HIT-149	HIT-145 inside IF, PERFORM and a loop which ends by a counter	Goes on there	3021-3-602-50, p. 131, note 3	yes	yes	yes		defect
+HIT-150	A file without a record item used, READ alone at the end	Goes on: the second place in Java	3021-3-602-50, p. 131, note 3	yes	yes	yes		defect
+HIT-151	OPEN of a missing file without FILE STATUS	The run ends with the status 35	3021-3-602-50, p. 131, note 3	yes	yes	yes		defect
+HIT-152	READ of an OPTIONAL file that is not there, without phrases	Goes on	3021-3-602-50, pp. 125 and 458	yes	yes	yes		defect
+HIT-153	HIT-145 with IBM, MF and GC	The run ends with the status 10	ours: no other dialect changes	read	read	read		no-test
+HIT-154	SORT USING a missing file with FILE STATUS	Stops: a program with FILE STATUS goes on, which is not done yet	3021-3-602-50, pp. 131 and 247	read	read	read		no-test
+HIT-155	The same without FILE STATUS and USE	The run ends with the status 35	3021-3-602-50, p. 247	yes	yes	yes		defect
+HIT-156	The same with a USE procedure	The procedure, then the refusal there is	3021-3-602-50, p. 247	read	read	read		no-test
+HIT-157	SORT GIVING a folder with FILE STATUS; MERGE as HIT-154	As HIT-154, with 90	3021-3-602-50, pp. 247 and 1084	read	read	read		no-test
+HIT-158	SORT USING and GIVING, with FILE STATUS; an OPTIONAL file that is not there	The sorted records and 00	3021-3-602-50, p. 247	yes	yes	yes		defect
+HIT-159	RETURN after the end; RELEASE outside its procedure; a shorter record	The run ends; the run ends; filled with spaces	3021-3-602-50, pp. 247 and 460; ISO/IEC FCD 1989:2001, p. 533	yes	yes	yes		defect
+HIT-160	A program which reads a file, adds, writes another and sorts it, with HITACHI and HITACHI64	The same files and output in the three ways	3021-3-602-50, pp. 124 to 132	yes	yes	yes		defect
+HIT-161	A file of 7n and 3n digits written by HIT-141 and read again	The numbers	SORT manual NTSO0086 and NTSO0442	yes	yes	yes		defect
+HIT-162	A WRITE of a record with COMP	Refused at the item	3021-3-602-50, p. 824	read	read	read		no-test
