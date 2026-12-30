@@ -332,8 +332,9 @@ A `Statement` whose `text` has a character with another code in the source than 
 The `text` of an `EXEC SQL CONNECT` has `***` for the password, in every form of the grammar, and such a statement has no `bytes`. So has the `text` of a statement which has the `CONNECT` in it, as an `IF`, an `EVALUATE` or an inline `PERFORM`. What of a `CONNECT` the grammar does not know is `***` too. Tests `passwords_of_connect_are_not_in_the_graph_bcj1764777205979`, `passwords_of_nested_connects_are_not_in_the_graph_bcj1764777205979`.
 
 - The other statements of Oracle with a password have `***` for it too, also in a literal of `EXECUTE IMMEDIATE`, `PREPARE` or a block: `IDENTIFIED BY`, `REPLACE` of `ALTER USER`, and the passwords and secrets of `ADMINISTER KEY MANAGEMENT` and of pluggable databases. Test `passwords_of_statements_of_oracle_are_not_in_the_graph`.
+- So have those of SQL Server and Db2, as `CREATE LOGIN`, `SET ENCRYPTION PASSWORD` and `sp_setapprole` ([which](../../using/input/sql.md#passwords-in-statements)). Test `passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph`. A graph of format 25 which an older version of Cobaltite wrote can hold them: if your programs have such a statement, write a new base layer with `analyze -o`, delete the old graph files, and load the database anew.
 - Graphs of format 16 and before can hold the passwords of `CONNECT`, those of format 23 and before the others. Write a new base layer with `analyze -o`: a base of an older format is refused. Delete the old graph files, and load the database anew.
-- Only `EXEC SQL` is masked. A password which the program moves to an item is in the `text` of that `MOVE`. The passwords of the own statements of other databases, as `CREATE LOGIN` of SQL Server, are not masked yet.
+- Only `EXEC SQL` is masked. A password which the program moves to an item is in the `text` of that `MOVE`.
 
 ## Edges
 

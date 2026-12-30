@@ -1,0 +1,56 @@
+# Texts of statements of SQL Server and Db2, and behind a tab what is shown of each, if that is not the text itself. \n is a new line,
+# \uFFFC the mark of a part which is not known. Read by the tests of cobaltite-core (password) and cobaltite-java (descriptions).
+# A column of the program's own with one of the names, and a table with it.
+SELECT PASSWORD INTO :P FROM T WHERE PASSWORD = 'x' AND SECRET = 'y'
+UPDATE T SET PASSWORD = 'x' WHERE A = 1
+WITH C AS (SELECT 1) SELECT A FROM C WHERE PASSWORD = 'x'
+CREATE TABLE T (PASSWORD VARCHAR(30) NOT NULL, SECRET CHAR(3), ENCRYPT CHAR(1))
+INSERT INTO SWIFT (A, B, C) VALUES ('a', 'b', 'c')
+INSERT INTO T VALUES ('PASSWORD = ''x''')
+SELECT A FROM T WHERE N = 'sp_password' AND B = 'c'
+GRANT EXECUTE ON sp_setapprole TO U, V
+# The data and the hint beside the password.
+SELECT ENCRYPT('data', :P, 'hint') INTO :A FROM T
+# Variables, parameter markers and NULL are no passwords, nor is an empty one.
+SET ENCRYPTION PASSWORD = ?
+SET ENCRYPTION PASSWORD = ''
+RESTORE DATABASE D FROM DISK = 'F' WITH PASSWORD = @P, STATS
+EXEC sp_password NULL, @N, 'L'
+SELECT A FROM OPENROWSET(BULK 'f', FORMATFILE = 'g', MAXERRORS = 1, CODEPAGE = 'c') AS T
+SELECT SOAPHTTPNC('http://h:80/p', 'a:b@c', 'd') INTO :A FROM T
+# Within a function, and by the names of the parameters.
+SELECT ENCRYPT(COALESCE('a', 'b'), UPPER('p')) INTO :A FROM T	SELECT ENCRYPT(COALESCE('a', 'b'), UPPER('***')) INTO :A FROM T
+EXEC sp_setapprole @password = 'p', @rolename = 'R', @encrypt = 'none'	EXEC sp_setapprole @password = '***', @rolename = 'R', @encrypt = 'none'
+# A hash; a password with quotes in it, over two lines; a list; a parameter of the program's own procedure.
+CREATE LOGIN L WITH PASSWORD = 0x0200AB HASHED, SID = 0x01	CREATE LOGIN L WITH PASSWORD = *** HASHED, SID = 0x01
+SELECT PWDCOMPARE('p', 0x0200AB) INTO :A FROM T	SELECT PWDCOMPARE('***', ***) INTO :A FROM T
+CREATE LOGIN L WITH PASSWORD = 'a''b;\n c', SID = 0x01	CREATE LOGIN L WITH PASSWORD = '***', SID = 0x01
+CREATE LOGIN L WITH PASSWORD=N'p'	CREATE LOGIN L WITH PASSWORD=N'***'
+EXEC DBO.MINE @A = 'a', @USER_PASSWORD = 'p'	EXEC DBO.MINE @A = 'a', @USER_PASSWORD = '***'
+IF NOT EXISTS (SELECT 1 FROM T) CREATE LOGIN L WITH PASSWORD = 'p'	IF NOT EXISTS (SELECT 1 FROM T) CREATE LOGIN L WITH PASSWORD = '***'
+WITH PASSWORD = 'p', CHECK_POLICY = OFF	WITH PASSWORD = '***', CHECK_POLICY = OFF
+SELECT HDFS_READ('U', 'user=b password=p') FROM T	SELECT HDFS_READ('U', 'user=***') FROM T
+# Joined.
+EXEC ('CREATE LOGIN L WITH PASSWORD = ''' + 'p' + ''', CHECK_POLICY = OFF')	EXEC ('CREATE LOGIN L WITH PASSWORD = ''' + '***' + ''', CHECK_POLICY = OFF')
+EXEC ('CREATE LOGIN L WITH PASSWORD = ''p' + 'q'', CHECK_POLICY = OFF')	EXEC ('CREATE LOGIN L WITH PASSWORD = ''***' + '***'', CHECK_POLICY = OFF')
+EXEC (@A+' L WITH PASSWORD='''+@P+''' OLD_PASSWORD='+CHAR(39)+'q'+CHAR(39)+', NAME = M')	EXEC (@A+' L WITH PASSWORD='''+@P+''' OLD_PASSWORD='+CHAR(39)+'***'+CHAR(39)+', NAME = M')
+EXEC ('ALTER LOGIN L WITH PASSWORD = ' + QUOTENAME('p', '''') + ', NAME = M')	EXEC ('ALTER LOGIN L WITH PASSWORD = ' + QUOTENAME('***', '''') + ', NAME = M')
+EXECUTE IMMEDIATE 'SET ENCRYPTION PASSWORD = ''' || 'p' || ''' WITH HINT ''h'''	EXECUTE IMMEDIATE 'SET ENCRYPTION PASSWORD = ''' || '***' || ''' WITH HINT ''h'''
+SET ENCRYPTION PASSWORD = 'a' || UPPER('b')	SET ENCRYPTION PASSWORD = '***' || UPPER('***')
+EXEC ('EXEC (''CREATE LOGIN L WITH PASSWORD = ''''' + 'p' + ''''''')')	EXEC ('EXEC (''CREATE LOGIN L WITH PASSWORD = ''''' + '***' + ''''''')')
+EXEC ('ALTER LOGIN L WITH PASSWORD = ' + QUOTENAME('p q', '''') + ', NAME = M')	EXEC ('ALTER LOGIN L WITH PASSWORD = ' + QUOTENAME('***', '''') + ', NAME = M')
+EXEC ('ALTER LOGIN L WITH PASSWORD = ''' + REPLACE('p q', '''', '''''') + ''', NAME = M')	EXEC ('ALTER LOGIN L WITH PASSWORD = ''' + REPLACE('***', '''', '''''') + ''', NAME = M')
+EXEC ('ALTER LOGIN L WITH PASSWORD = ' + CHAR(39) + 'p q' + CHAR(39) + ', NAME = M')	EXEC ('ALTER LOGIN L WITH PASSWORD = ' + CHAR(39) + '***' + CHAR(39) + ', NAME = M')
+# A NAME which is not EXTERNAL NAME; places which are found in another order, and one found by the statements of Oracle too.
+LABEL NAME 'UID=U;PWD=p'
+EXEC DBO.MINE @PASSWORD = 'p', @S = 'ALTER USER U IDENTIFIED BY q'	EXEC DBO.MINE @PASSWORD = '***', @S = 'ALTER USER U IDENTIFIED BY ***'
+SET :A = ENCRYPT('a', 'X IDENTIFIED BY p')	SET :A = ENCRYPT('a', '***')
+# The function of ODBC in sp_setapprole.
+EXEC sp_setapprole 'R', {ENCRYPT N'p'}, 'odbc'	EXEC sp_setapprole 'R', {ENCRYPT N'***'}, 'odbc'
+# The mark of a part which is not known.
+CREATE LOGIN \uFFFC WITH PASSWORD = 'p', SID = \uFFFC	CREATE LOGIN \uFFFC WITH PASSWORD = '***', SID = \uFFFC
+# Not closed, as what is left of a statement can be, and with characters of more than one byte.
+EXEC ('CREATE LOGIN 山 WITH PASSWORD = ''密' + N'碼	EXEC ('CREATE LOGIN 山 WITH PASSWORD = ''***' + N'***
+EXEC ('X' + UPPER('CREATE LOGIN L WITH PASSWORD = ''p'''	EXEC ('X' + UPPER('CREATE LOGIN L WITH PASSWORD = ''***'''
+# Parentheses which are not even.
+EXEC sp_addlogin(('a'), ('b'))) , ; ? 'c'	EXEC sp_addlogin(('a'), ('***'))) , ; ? 'c'

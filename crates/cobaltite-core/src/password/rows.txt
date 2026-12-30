@@ -1,0 +1,123 @@
+# Where the statements of SQL Server and Db2 have a password. `CobolSql.java` has the same rows (`SECRET_ROWS`); a test of
+# cobaltite-java compares both. The forms are in tests/data/sqlserver-db2-passwords.txt.
+#
+# assigned NAME [place]    the value of NAME = value
+# option NAME [place]      the value after NAME without =, a literal or a host variable
+# parameter PART [place]   the value of a parameter or variable with PART in its name: @PART = value
+# function NAME place...   an argument of NAME(...)
+# procedure NAME place...  an argument of EXEC NAME ..., CALL NAME(...)
+#
+# place: the number of the argument, `.n` its n-th part between semicolons. `c` before it: a connection string with the password in
+# it, `u`: a URL. `@NAME` behind it: the name of the parameter, where no `parameter` row has it. Without a place, or with only a number, the value is the password.
+#
+# Transact-SQL reference, statements: CREATE and ALTER of LOGIN, USER, APPLICATION ROLE, MASTER KEY, CERTIFICATE, ASYMMETRIC KEY and
+# SYMMETRIC KEY; OPEN MASTER KEY and SYMMETRIC KEY; BACKUP and RESTORE of keys and certificates; ADD SIGNATURE; BACKUP and RESTORE
+assigned PASSWORD
+# ALTER LOGIN, ALTER USER; ALTER SERVICE MASTER KEY
+assigned OLD_PASSWORD
+assigned NEW_PASSWORD
+# RESTORE
+assigned MEDIAPASSWORD
+# CREATE and ALTER of CREDENTIAL and DATABASE SCOPED CREDENTIAL, COPY INTO
+assigned SECRET
+# CREATE SYMMETRIC KEY: "Anyone with these values can re-create the key and decrypt your data"
+assigned KEY_SOURCE
+assigned IDENTITY_VALUE
+# Db2: SET ENCRYPTION PASSWORD (z/OS 12, PDF p. 2316; 11.5, PDF p. 1881), whose = can be left out; CREATE SERVER (11.5, p. 1379)
+option PASSWORD
+# CREATE and ALTER USER MAPPING (11.5, pp. 1563, 953)
+option REMOTE_PASSWORD
+# CREATE SERVER for OLE DB (11.5, p. 1227), CREATE FUNCTION for an OLE DB table (EXTERNAL NAME 'server!rowset!connectstring')
+option CONNECTSTRING c
+option EXTERNAL NAME c
+# The parameters of the system stored procedures of SQL Server
+parameter PASSW
+parameter PWD
+parameter PASSPHRASE
+parameter SECRET
+parameter PROVSTR c
+parameter PROVIDER_STRING c
+# Transact-SQL reference, functions
+function PWDENCRYPT 1
+function PWDCOMPARE 1 2
+function ENCRYPTBYPASSPHRASE 1
+function DECRYPTBYPASSPHRASE 1
+function CERTPRIVATEKEY 2 3
+function DECRYPTBYASYMKEY 3
+function DECRYPTBYCERT 3
+function DECRYPTBYKEYAUTOASYMKEY 2
+function DECRYPTBYKEYAUTOCERT 2
+function SIGNBYASYMKEY 3
+function SIGNBYCERT 3
+function OPENROWSET c2 2.3
+function OPENDATASOURCE c2
+# Db2: ENCRYPT_TDES and DECRYPT_BIT, _CHAR, _DB (z/OS 12, pp. 488, 479); ENCRYPT, DECRYPT_BIN and _CHAR (11.5, pp. 373, 367)
+function ENCRYPT 2
+function ENCRYPT_TDES 2
+function DECRYPT_BIN 2
+function DECRYPT_BIT 2
+function DECRYPT_CHAR 2
+function DECRYPT_DB 2
+# CREATE EXTERNAL TABLE (11.5, pp. 705, 706): authKey2 is the password or the secret key
+function SWIFT 3
+function S3 3
+function AZURE 3
+# HDFS_READ, JAQL_SUBMIT: password= in the options (z/OS 12, pp. 2966, 2976); SOAPHTTPNC, SOAPHTTPNV: proto://user:password@host (p. 600)
+function HDFS_READ c2
+function JAQL_SUBMIT c4
+function SOAPHTTPNC u1
+function SOAPHTTPNV u1
+# Transact-SQL reference, system stored procedures
+procedure SP_ADDAPPROLE 2
+procedure SP_ADDDISTPUBLISHER 5
+procedure SP_ADDDISTRIBUTIONDB 13
+procedure SP_ADDDISTRIBUTOR 3
+procedure SP_ADDLINKEDSERVER c6
+procedure SP_ADDLINKEDSRVLOGIN 5
+procedure SP_ADDLOGIN 2
+procedure SP_ADDLOGREADER_AGENT 2 6
+procedure SP_ADDMERGEPUBLICATION 20
+procedure SP_ADDMERGEPULLSUBSCRIPTION_AGENT 7 13 17 35 48 53
+procedure SP_ADDMERGEPUSHSUBSCRIPTION_AGENT 6 9 11
+procedure SP_ADDPUBLICATION 27
+procedure SP_ADDPUBLICATION_SNAPSHOT 15 17 21
+procedure SP_ADDPULLSUBSCRIPTION_AGENT 8 13 31 37 44
+procedure SP_ADDPUSHSUBSCRIPTION_AGENT 6 8 21 c29
+procedure SP_ADDQREADER_AGENT 2
+procedure SP_ADDSUBSCRIBER 4
+procedure SP_ADDSUBSCRIPTION 26 32 33 42
+procedure SP_ADD_LOG_SHIPPING_PRIMARY_DATABASE 9
+procedure SP_ADD_LOG_SHIPPING_SECONDARY_PRIMARY 11
+procedure SP_APPROLEPASSWORD 2
+procedure SP_ATTACHSUBSCRIPTION 5 8 11 13 14
+procedure SP_CHANGEDISTRIBUTOR_PASSWORD 1
+procedure SP_CHANGEDYNAMICSNAPSHOT_JOB 15
+procedure SP_CHANGELOGREADER_AGENT 2 5
+procedure SP_CHANGEPUBLICATION_SNAPSHOT 15 17
+procedure SP_CHANGEQREADER_AGENT 2
+procedure SP_CHANGEREPLICATIONSERVERPASSWORDS 3
+procedure SP_CHANGESUBSCRIBER 4
+procedure SP_CHANGESUBSCRIPTIONDTSINFO 3
+procedure SP_CHANGESUBSTATUS 24
+procedure SP_CHANGE_LOG_SHIPPING_PRIMARY_DATABASE 7
+procedure SP_CHANGE_LOG_SHIPPING_SECONDARY_PRIMARY 8
+procedure SP_CHANGE_USERS_LOGIN 4
+procedure SP_CONTROL_DBMASTERKEY_PASSWORD 2
+procedure SP_DSNINFO 4
+procedure SP_LINK_PUBLICATION 6
+procedure SP_MSCHANGE_LOGREADER_AGENT_PROPERTIES 5 7
+procedure SP_MSCHANGE_SNAPSHOT_AGENT_PROPERTIES 17 19
+procedure SP_PASSWORD 1@OLD 2@NEW
+procedure SP_SETAPPROLE 2
+procedure SP_VUPGRADE_MERGEOBJECTS 2
+procedure SP_VUPGRADE_REPLICATION 2
+procedure SYSMAIL_ADD_ACCOUNT_SP 10
+procedure SYSMAIL_UPDATE_ACCOUNT_SP 11
+# Db2 for z/OS 12, procedures of Db2 (pp. 755, 820, 823, 827, 831, 835, 955)
+procedure ADMIN_COMMAND_UNIX 2
+procedure ADMIN_JOB_CANCEL 2
+procedure ADMIN_JOB_FETCH 2
+procedure ADMIN_JOB_QUERY 2
+procedure ADMIN_JOB_SUBMIT 2
+procedure ADMIN_TASK_ADD 2
+procedure DSNLEUSR 5

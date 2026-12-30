@@ -20434,6 +20434,51 @@ fn passwords_of_statements_of_oracle_are_not_shown() {
     assert!(seen[0].contains("ALTER USER U IDENTIFIED BY ***") && seen[2].contains("***") && seen[2].contains("\"U"), "{seen:?}");
 }
 
+/// The passwords of the statements of SQL Server and Db2 (Transact-SQL reference; Db2 11.5 SQL Reference; Db2 for z/OS 12 SQL Reference,
+/// SC27-8859) are not shown, as those of Oracle are not: not in a refusal, also of what the grammar does not know, in another
+/// message, in the record of the statements nor in the program as text; also not in a dynamic statement, in the host variable which has
+/// it, and in one which USING gives for a parameter marker. The answers are for the text as it is.
+#[test]
+fn passwords_of_statements_of_sql_server_and_db2_are_not_shown() {
+    let mut executed = 0;
+    for form in include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../cobaltite-core/tests/data/sqlserver-db2-passwords.txt")).lines().filter(|l| !l.starts_with('#')) {
+        let source = source(&format!("MOVE 'Me' TO NAME. MOVE 'Secret9' TO Q. SQL{{{form}}}."));
+        let program: String = match lowered_with(&source, None) {
+            Ok(programs) => programs.iter().map(|p| p.to_string()).collect(),
+            // The grammar does not have EXEC of Transact-SQL, OPENROWSET and others. What it has of the text is in the message.
+            Err(errors) => {
+                let errors = errors.concat();
+                assert!(!errors.contains("Secret9"), "{form}: {errors}");
+                continue;
+            }
+        };
+        executed += 1;
+        // The MOVE of the program has the text of its own literal.
+        let of_sql: String = program.lines().filter(|l| l.contains("sql ")).collect();
+        assert!(!of_sql.contains("Secret9") && (of_sql.contains("***") || form.contains(":Q")), "{form}: {of_sql}");
+        let (_, result, d) = outcome("", &source);
+        let failed = result.unwrap_err();
+        assert!(!failed.contains("Secret9"), "{form}: {failed}");
+        let seen: Vec<String> = d.statements().iter().map(|s| format!("{} {:?} {:?} {:?}", s.text, s.dynamic, s.executes, s.values)).collect();
+        // EXECUTE sp_addlogin is that of a prepared statement here, which there is not: nothing is executed.
+        let is_executed = seen.len() == 1 && seen[0].contains("***") || seen.is_empty() && form.starts_with("EXECUTE sp_");
+        assert!(is_executed && !seen.concat().contains("Secret9"), "{form}: {seen:?}");
+    }
+    assert!(executed > 60, "{executed}");
+    let login = "CREATE LOGIN L WITH PASSWORD = 'Secret9'";
+    let marked = "SET ENCRYPTION PASSWORD = ?";
+    let toml = ["other-sql = { sqlcode = 0 }\n".to_string(), answer(login, "sqlcode = 0"), answer(marked, "sqlcode = 0")].concat();
+    let procedure = format!(
+        "MOVE \"{login}\" TO Q. SQL{{EXECUTE IMMEDIATE :Q}}. MOVE \"{marked}\" TO Q. SQL{{PREPARE S1 FROM :Q}}.
+        MOVE 'Secret9' TO DT. SQL{{EXECUTE S1 USING :DT}}. DISPLAY SQLCODE."
+    );
+    let (out, result, d) = outcome(&toml, &source(&procedure));
+    assert_eq!((out.as_str(), result), ("+0000000000\n", Ok(0)));
+    let seen: Vec<String> = d.statements().iter().map(|s| format!("{} {:?} {:?} {:?}", s.text, s.dynamic, s.executes, s.values)).collect();
+    assert!(seen.len() == 3 && !seen.concat().contains("Secret9"), "{seen:?}");
+    assert!(seen[0].contains("CREATE LOGIN L WITH PASSWORD = '***'") && seen[2].contains("***"), "{seen:?}");
+}
+
 /// CALL (iaq1742951816041 of Visual COBOL 12.0) and EXECSP (gmc1742952483983) through ODBC: parameters which go in, come back
 /// (OUT) and both (INOUT), a literal, parameters by their names, and the result; WITH RECOMPILE is ignored. What only comes
 /// back is not read, so it may hold anything; NULL comes by the indicator, and without one it is refused, as are parameters

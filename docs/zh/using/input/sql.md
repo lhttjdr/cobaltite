@@ -927,18 +927,35 @@ INSERT、UPDATE 和 DELETE 的表可以是子查询（G E-23、E-40、E-64），
 | 作为 INSERT、UPDATE 和 DELETE 的表的子查询 | 像视图一样修改其基表的行（[子查询](#procobol-中作为表的子查询)） | G E-23、E-40、E-64 | `subquery_as_the_table` |
 | 表或过程之后的数据库链接 | 与名字区分开（[查找动态 SQL](README.md#查找动态-sql)） | | `database_links` |
 
-### Oracle 语句中的密码
+### 语句中的密码
 
-语句中的密码显示为 `***`：在消息、语句记录（`run --json`、`cobaltite sql`）、`cobaltite ir` 和 `cobaltite unknown`、`cobaltite analyze` 的图以及 Java 译文的注释中都是如此。数据库收到的是原来的语句，描述文件的答案按原文匹配；翻译出的程序和源程序一样含有密码。
+Oracle、SQL Server 和 Db2 语句中的密码显示为 `***`：在消息（包括 `cobaltite format` 的消息）、语句记录（`run --json`、`cobaltite sql`）、`cobaltite ir` 和 `cobaltite unknown`、`cobaltite analyze` 的图以及 Java 译文的注释中都是如此。数据库收到的是原来的语句，描述文件的答案按原文匹配；翻译出的程序和源程序一样含有密码。对下面的语句，`cobaltite ir` 输出其后的那一行：
 
-- 涉及的是 SQL Language Reference 26 中带密码的语句（第 10 至 19 章）：`USER`、`ROLE`、`DATABASE LINK` 和 `PLUGGABLE DATABASE` 的 `CREATE` 与 `ALTER`、`CREATE DATABASE`、`SET ROLE`、`GRANT`、`ALTER SYSTEM` 以及列加密的 `IDENTIFIED BY`；`ALTER USER` 的 `REPLACE`；`ADMINISTER KEY MANAGEMENT` 的密码与密钥；可插拔数据库的传输密钥。
-- 语句在 `EXECUTE IMMEDIATE`、`PREPARE` 或语句块的字面量中，或者动态语句在宿主变量中时，也是如此；语句块在 `IDENTIFIED BY` 之后拼接的变量也一样，包括由 `USING` 给出其值的情况。
+```cobol
+           EXEC SQL CREATE LOGIN L WITH PASSWORD = 'Secret9' END-EXEC.
+```
+
+```text
+sql CREATE LOGIN L WITH PASSWORD = '***'
+```
+
+与数据库的 `kind` 设置无关：每条语句都按这三种数据库检查密码。
+
+- Oracle：涉及的是 SQL Language Reference 26 中带密码的语句（第 10 至 19 章）：`USER`、`ROLE`、`DATABASE LINK` 和 `PLUGGABLE DATABASE` 的 `CREATE` 与 `ALTER`、`CREATE DATABASE`、`SET ROLE`、`GRANT`、`ALTER SYSTEM` 以及列加密的 `IDENTIFIED BY`；`ALTER USER` 的 `REPLACE`；`ADMINISTER KEY MANAGEMENT` 的密码与密钥；可插拔数据库的传输密钥。
+- SQL Server，依据 Transact-SQL 参考：
+  - `PASSWORD =`、`OLD_PASSWORD =`、`NEW_PASSWORD =`、`MEDIAPASSWORD =`、`SECRET =`、`KEY_SOURCE =` 和 `IDENTITY_VALUE =` 之后的值，包括散列值：`LOGIN`、`USER`、`APPLICATION ROLE`、`CREDENTIAL`、证书和密钥的 `CREATE` 与 `ALTER`，密钥的 `OPEN`、`BACKUP` 和 `RESTORE`，`ADD SIGNATURE`，`COPY INTO`，`RESTORE`；
+  - `PWDENCRYPT`、`PWDCOMPARE`、`ENCRYPTBYPASSPHRASE`、`DECRYPTBYPASSPHRASE`、`CERTPRIVATEKEY`、用证书或非对称密钥签名或解密的函数，以及 `OPENROWSET` 和 `OPENDATASOURCE` 的参数中的密码；
+  - 系统存储过程（如 `sp_addlogin`、`sp_password`、`sp_setapprole` 和 `sp_addlinkedsrvlogin`）的密码参数，按位置或按名字；以及名字中含有 `passw`、`pwd`、`passphrase` 或 `secret` 的任何参数，也包括您自己的过程的参数。
+- Db2，依据 11.5 和 Db2 12 for z/OS 的 SQL Reference：`SET ENCRYPTION PASSWORD`；`ENCRYPT`、`ENCRYPT_TDES` 和 `DECRYPT_...` 的第二个参数；用户映射的 `REMOTE_PASSWORD`；`CREATE SERVER` 的 `PASSWORD` 和 `CONNECTSTRING`；外部表的密钥；`ADMIN_JOB_SUBMIT` 等 Db2 过程的密码。提示（`WITH HINT`）照常显示。
+- 语句在 `EXECUTE IMMEDIATE`、`PREPARE`、语句块或 `EXEC ('...')` 的字面量中，或者动态语句在宿主变量中时，也是如此；用 `||` 或 `+` 拼接到密码位置的变量也一样，包括由 `USING` 为占位符或参数标记（`?`）给出其值的情况。
 - 拼接的内容只在语句本身中识别。以下两种按原样显示：`EXECUTE IMMEDIATE :A || :P` 中 `IDENTIFIED BY` 位于 `:A` 的值里时 `:P` 的值；PL/SQL 变量以字面量形式给出的密码（`PW VARCHAR2(30) := 'Secret9'`）。
-- 程序中含有密码的 `MOVE` 或 `VALUE` 按原样显示。其他数据库自己的语句（如 SQL Server 的 `CREATE LOGIN`）的密码也是如此。
+- 在 `SELECT`、`INSERT`、`UPDATE`、`DELETE` 和 `MERGE` 中，名为 `PASSWORD` 或 `SECRET` 的列是您自己的列，其值照常显示。在语句块或其他语句中则会隐藏，例如那里的 `PASSWORD = 'x'`。
+- 程序中含有密码的 `MOVE` 或 `VALUE` 按原样显示；`cobaltite parse` 和 `query` 以及覆盖率的 HTML 报告按源程序原文输出。Java 译文保留程序的注释：其中完整的 `EXEC SQL ... END-EXEC` 的密码会隐藏，其他文字中只隐藏引号内的密码。
+- 尚未隐藏：只在 PostgreSQL、MySQL 和 Db2 for i 的参考手册中出现的形式，因为尚未为此查阅这些手册。
 - `CONNECT`：见 [OpenESQL](openesql.md)。
 - 受影响的情况：在这些输出中查找密码的程序现在得到 `***`。输入描述文件需要程序中原来的密码，因此从 `cobaltite sql` 的输出或消息中复制的答案，要先把 `***` 换成密码才能匹配。
 
-测试：`passwords_of_statements_of_oracle_are_not_shown`（run、Java）、`passwords_of_statements_of_oracle_are_not_in_the_graph`、`commands_show_no_password`、`comments_have_no_password_of_statements_of_oracle`、`each_statement_of_oracle_hides_its_password`。
+测试：`passwords_of_statements_of_oracle_are_not_shown`（run、Java）、`passwords_of_statements_of_oracle_are_not_in_the_graph`、`commands_show_no_password`、`comments_have_no_password_of_statements_of_oracle`、`each_statement_of_oracle_hides_its_password`、`passwords_of_statements_of_sql_server_and_db2_are_not_shown`（run、Java）、`passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph`、`commands_show_no_password_of_sql_server_and_db2`、`comments_have_no_password_of_statements_of_sql_server_and_db2`、`each_statement_of_sql_server_and_db2_hides_its_password`、`passwords_of_sql_server_and_db2_and_what_is_none`、`passwords_are_hidden_as_in_rust`（Java）。
 
 ## 被拒绝的 Pro*COBOL 语句
 

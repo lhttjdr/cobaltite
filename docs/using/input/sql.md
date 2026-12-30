@@ -1126,18 +1126,35 @@ These statements and directives are executed as the Pro\*COBOL 10.2 Programmer's
 | A subquery as the table of INSERT, UPDATE and DELETE | Changes the rows of its base table as that of a view ([subquery](#a-subquery-as-the-table-of-procobol)) | G E-23, E-40, E-64 | `subquery_as_the_table` |
 | A database link after a table or a procedure | Told apart from its name ([finding dynamic SQL](README.md#finding-dynamic-sql)) | | `database_links` |
 
-### Passwords in the statements of Oracle
+### Passwords in statements
 
-A password in a statement is shown as `***`: in messages, in the record of the statements (`run --json`, `cobaltite sql`), in `cobaltite ir` and `cobaltite unknown`, in the graph of `cobaltite analyze` and in the comments of the Java translation. The database gets the statement as it is, the answers of a description are for the text as it is, and the translated program holds the password, as the source does.
+A password in a statement of Oracle, SQL Server or Db2 is shown as `***`: in messages, those of `cobaltite format` among them, in the record of the statements (`run --json`, `cobaltite sql`), in `cobaltite ir` and `cobaltite unknown`, in the graph of `cobaltite analyze` and in the comments of the Java translation. The database gets the statement as it is, the answers of a description are for the text as it is, and the translated program holds the password, as the source does. For this statement `cobaltite ir` prints the line below it:
 
-- The statements are those of the SQL Language Reference 26 with a password (chapters 10 to 19): `IDENTIFIED BY` of `CREATE` and `ALTER` of `USER`, `ROLE`, `DATABASE LINK` and `PLUGGABLE DATABASE`, of `CREATE DATABASE`, `SET ROLE`, `GRANT`, `ALTER SYSTEM` and the encryption of a column; `REPLACE` of `ALTER USER`; the passwords and secrets of `ADMINISTER KEY MANAGEMENT`; and the transport secret of a pluggable database.
-- It is so too where the statement is in a literal of `EXECUTE IMMEDIATE`, `PREPARE` or a block, in a host variable which holds a dynamic statement, and for a variable which a block joins after `IDENTIFIED BY`, also when `USING` gives its value.
+```cobol
+           EXEC SQL CREATE LOGIN L WITH PASSWORD = 'Secret9' END-EXEC.
+```
+
+```text
+sql CREATE LOGIN L WITH PASSWORD = '***'
+```
+
+The setting `kind` of the database does not matter: every statement is read for the passwords of all three.
+
+- Oracle: the statements are those of the SQL Language Reference 26 with a password (chapters 10 to 19): `IDENTIFIED BY` of `CREATE` and `ALTER` of `USER`, `ROLE`, `DATABASE LINK` and `PLUGGABLE DATABASE`, of `CREATE DATABASE`, `SET ROLE`, `GRANT`, `ALTER SYSTEM` and the encryption of a column; `REPLACE` of `ALTER USER`; the passwords and secrets of `ADMINISTER KEY MANAGEMENT`; and the transport secret of a pluggable database.
+- SQL Server, by the Transact-SQL reference:
+  - the value after `PASSWORD =`, `OLD_PASSWORD =`, `NEW_PASSWORD =`, `MEDIAPASSWORD =`, `SECRET =`, `KEY_SOURCE =` and `IDENTITY_VALUE =`, a hash too: `CREATE` and `ALTER` of `LOGIN`, `USER`, `APPLICATION ROLE`, `CREDENTIAL`, certificates and keys, `OPEN`, `BACKUP` and `RESTORE` of keys, `ADD SIGNATURE`, `COPY INTO`, `RESTORE`;
+  - the password among the arguments of `PWDENCRYPT`, `PWDCOMPARE`, `ENCRYPTBYPASSPHRASE`, `DECRYPTBYPASSPHRASE`, `CERTPRIVATEKEY`, of the functions which sign or decrypt with a certificate or an asymmetric key, and of `OPENROWSET` and `OPENDATASOURCE`;
+  - the parameters of the system stored procedures, as `sp_addlogin`, `sp_password`, `sp_setapprole` and `sp_addlinkedsrvlogin`, by their place or name; and any parameter with `passw`, `pwd`, `passphrase` or `secret` in its name, also of a procedure of your own.
+- Db2, by the SQL References of 11.5 and of Db2 12 for z/OS: `SET ENCRYPTION PASSWORD`; the second argument of `ENCRYPT`, `ENCRYPT_TDES` and `DECRYPT_...`; `REMOTE_PASSWORD` of a user mapping; `PASSWORD` and `CONNECTSTRING` of `CREATE SERVER`; the secret key of an external table; the password of `ADMIN_JOB_SUBMIT` and other procedures of Db2. A hint (`WITH HINT`) is shown.
+- It is so too where the statement is in a literal of `EXECUTE IMMEDIATE`, `PREPARE`, a block or `EXEC ('...')`, in a host variable which holds a dynamic statement, and for a variable which is joined in the place of the password with `||` or `+`, also when `USING` gives its value for a place-holder or a parameter marker (`?`).
 - What is joined is read only within the statement. Shown as it is are the value of `:P` in `EXECUTE IMMEDIATE :A || :P` where `IDENTIFIED BY` is in the value of `:A`, and a password which a variable of PL/SQL has as a literal (`PW VARCHAR2(30) := 'Secret9'`).
-- A `MOVE` or `VALUE` of the program with a password is shown as it is. So are the passwords of the own statements of other databases, as `CREATE LOGIN` of SQL Server.
+- In `SELECT`, `INSERT`, `UPDATE`, `DELETE` and `MERGE` a column named `PASSWORD` or `SECRET` is one of your own, and its value is shown. In a block or another statement it is hidden, as `PASSWORD = 'x'` is there.
+- A `MOVE` or `VALUE` of the program with a password is shown as it is, and `cobaltite parse` and `query` give the source as it is written, as the HTML report of the coverage does. The Java translation keeps the comments of the program: in those a password of a whole `EXEC SQL ... END-EXEC` is hidden, and else one in quotes.
+- Not hidden yet: what only the references of PostgreSQL, MySQL and Db2 for i have, as they were not read for it.
 - `CONNECT`: see [OpenESQL](openesql.md).
 - Who is affected: a program which looks for a password in these outputs finds `***`. The description of the input needs the password as the program has it, so an answer copied from the output of `cobaltite sql` or from a message does not fit until `***` is replaced by it.
 
-Tests: `passwords_of_statements_of_oracle_are_not_shown` (run, Java), `passwords_of_statements_of_oracle_are_not_in_the_graph`, `commands_show_no_password`, `comments_have_no_password_of_statements_of_oracle`, `each_statement_of_oracle_hides_its_password`.
+Tests: `passwords_of_statements_of_oracle_are_not_shown` (run, Java), `passwords_of_statements_of_oracle_are_not_in_the_graph`, `commands_show_no_password`, `comments_have_no_password_of_statements_of_oracle`, `each_statement_of_oracle_hides_its_password`, `passwords_of_statements_of_sql_server_and_db2_are_not_shown` (run, Java), `passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph`, `commands_show_no_password_of_sql_server_and_db2`, `comments_have_no_password_of_statements_of_sql_server_and_db2`, `each_statement_of_sql_server_and_db2_hides_its_password`, `passwords_of_sql_server_and_db2_and_what_is_none`, `passwords_are_hidden_as_in_rust` (Java).
 
 ## Statements of Pro*COBOL which are refused
 

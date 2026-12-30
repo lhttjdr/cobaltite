@@ -13,7 +13,13 @@
 //! ROLE, DATABASE LINK, DATABASE and PLUGGABLE DATABASE, of SET ROLE, GRANT, ALTER SYSTEM, the encryption of a column and
 //! ADMINISTER KEY MANAGEMENT; REPLACE of ALTER USER; SET, USING and SECRET of ADMINISTER KEY MANAGEMENT; and the transport
 //! secret of a pluggable database.
+//!
+//! Those of SQL Server and Db2 are in a list, `password/rows.txt`, which `rows` reads. No text tells for which database it is, so each is
+//! read by both.
 
+mod rows;
+
+pub use rows::ROWS;
 use std::borrow::Cow;
 use std::ops::Range;
 
@@ -29,7 +35,12 @@ enum Part {
     Login,
     /// Any other, which can be a connection string.
     Other,
+    /// A URL, `proto://user:password@host`.
+    Url,
 }
+
+/// What stands for a host variable, or for what is not known, in a text which is put together (`PART` of cobaltite-runtime).
+const HIDDEN_PART: char = '\u{FFFC}';
 
 /// What a token of a CONNECT is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,9 +71,59 @@ fn host_word_end(text: &str, at: usize) -> usize {
     let mut depth = 0;
     let end = word.find(|c: char| {
         depth += i32::from(c == '(') - i32::from(c == ')');
-        c == '|' || depth < 0
+        c == '|' || depth < 0 || depth == 0 && matches!(c, '+' | '=')
     });
     at + end.unwrap_or(word.len())
+}
+
+/// The end of the host variable at `at`, and what comes after its indicator.
+fn host_at(text: &str, at: usize) -> (usize, usize) {
+    // `:STRUCT.FIELD` is one host variable, also with spaces; a dot before another colon or a quote is a separator.
+    let mut end = host_word_end(text, after_spaces(text, at + 1));
+    loop {
+        let dot = after_spaces(text, end);
+        if !text[dot..].starts_with('.') {
+            break;
+        }
+        let name = after_spaces(text, dot + 1);
+        if host_word_end(text, name) == name {
+            break;
+        }
+        end = host_word_end(text, name);
+    }
+    // The indicator, `:I` or `INDICATOR :I`.
+    let mut next = end;
+    let mut after = after_spaces(text, end);
+    if text[after..word_end(text, after)].eq_ignore_ascii_case("INDICATOR") {
+        after = after_spaces(text, word_end(text, after));
+    }
+    if text[after..].starts_with(':') {
+        next = host_word_end(text, after_spaces(text, after + 1));
+    }
+    (end, next)
+}
+
+/// The end of the content of the literal or the name in quotes or brackets which `c` opens at `at`, and what comes after it.
+fn quoted_at(text: &str, at: usize, c: char) -> (usize, usize) {
+    // A delimited name of SQL Server.
+    if c == '[' {
+        let end = text[at..].find(']').map_or(text.len(), |i| at + i);
+        return (end, (end + 1).min(text.len()));
+    }
+    // A quote in it is written twice.
+    let mut end = at + 1;
+    loop {
+        match text[end..].find(c) {
+            None => break (text.len(), text.len()),
+            Some(i) if text[end + i + 1..].starts_with(c) => end += i + 2,
+            Some(i) => break (end + i, end + i + 1),
+        }
+    }
+}
+
+/// Whether a word directly before a quote is of the literal, as that of N'...'.
+fn is_prefix(word: &str) -> bool {
+    ["N", "X", "NX", "G", "GX", "U", "UX", "E"].iter().any(|p| word.eq_ignore_ascii_case(p))
 }
 
 /// The first place from `at` which is no space.
@@ -89,52 +150,17 @@ fn tokens(text: &str) -> Vec<(Range<usize>, Kind)> {
                 at += rest.find('\n').unwrap_or(rest.len());
                 continue;
             }
-            '\'' | '"' => {
+            '\'' | '"' | '[' => {
                 // N'...' and the like: the prefix is no word of its own.
-                let is_prefix = |r: &Range<usize>| r.end == at && ["N", "X", "NX", "G", "GX", "U", "UX", "E"].iter().any(|p| text[r.clone()].eq_ignore_ascii_case(p));
-                if found.last().is_some_and(|(r, k)| *k == Kind::Word && is_prefix(r)) {
+                if c != '[' && found.last().is_some_and(|(r, k)| *k == Kind::Word && r.end == at && is_prefix(&text[r.clone()])) {
                     found.pop();
                 }
-                // A quote in it is written twice.
-                let mut end = at + 1;
-                let (end, next) = loop {
-                    match text[end..].find(c) {
-                        None => break (text.len(), text.len()),
-                        Some(i) if text[end + i + 1..].starts_with(c) => end += i + 2,
-                        Some(i) => break (end + i, end + i + 1),
-                    }
-                };
+                let (end, next) = quoted_at(text, at, c);
                 (at + 1..end, Kind::Quoted, next)
-            }
-            // A delimited name of SQL Server.
-            '[' => {
-                let end = rest.find(']').map_or(text.len(), |i| at + i);
-                (at + 1..end, Kind::Quoted, (end + 1).min(text.len()))
             }
             '.' | '/' => (at..at + 1, Kind::Separator, at + 1),
             ':' => {
-                // `:STRUCT.FIELD` is one host variable, also with spaces; a dot before another colon or a quote is a separator.
-                let mut end = host_word_end(text, after_spaces(text, at + 1));
-                loop {
-                    let dot = after_spaces(text, end);
-                    if !text[dot..].starts_with('.') {
-                        break;
-                    }
-                    let name = after_spaces(text, dot + 1);
-                    if host_word_end(text, name) == name {
-                        break;
-                    }
-                    end = host_word_end(text, name);
-                }
-                // The indicator, `:I` or `INDICATOR :I`.
-                let mut next = end;
-                let mut after = after_spaces(text, end);
-                if text[after..word_end(text, after)].eq_ignore_ascii_case("INDICATOR") {
-                    after = after_spaces(text, word_end(text, after));
-                }
-                if text[after..].starts_with(':') {
-                    next = host_word_end(text, after_spaces(text, after + 1));
-                }
+                let (end, next) = host_at(text, at);
                 (at..end, Kind::Host, next)
             }
             _ => {
@@ -325,7 +351,28 @@ impl Secrets {
 
 /// The values of a statement which can hold a password, with what each is: those of a CONNECT, or those of another statement.
 fn parts(text: &str) -> Vec<(Range<usize>, Part, Kind)> {
-    of_connect(text).unwrap_or_else(|| Secrets::of(text))
+    of_connect(text).unwrap_or_else(|| {
+        let mut all = Secrets::of(text);
+        all.extend(rows::of(text));
+        all.sort_by_key(|(r, _, _)| (r.start, r.end));
+        // What both found, or one found twice.
+        let mut out: Vec<(Range<usize>, Part, Kind)> = Vec::new();
+        for (range, part, kind) in all {
+            match out.last_mut() {
+                Some(last) if range.start < last.0.end => {
+                    last.0.end = last.0.end.max(range.end);
+                    last.1 = if part == Part::Password { part } else { last.1 };
+                }
+                _ => out.push((range, part, kind)),
+            }
+        }
+        out
+    })
+}
+
+/// Whether a text can be a statement with a password.
+fn may_have(text: &str) -> bool {
+    has_any(text, &SECRET_WORDS) || rows::may_have(text)
 }
 
 /// The values of a CONNECT with what each is, by the alternatives of `connectStatement` of `SQL.kg`: RESET; DSN; USING; TO with
@@ -448,6 +495,16 @@ fn in_connection(connection: &str) -> Vec<Range<usize>> {
     out
 }
 
+/// The place of the password in a URL: `proto://user:password@host/path`.
+fn in_url(url: &str) -> Vec<Range<usize>> {
+    let Some(start) = url.find("://").map(|i| i + 3) else { return Vec::new() };
+    let authority = &url[start..start + url[start..].find(['/', '?', '#']).unwrap_or(url.len() - start)];
+    match authority.rfind('@').and_then(|at| authority[..at].find(':').map(|colon| start + colon + 1..start + at)) {
+        Some(p) if !p.is_empty() => vec![p],
+        _ => Vec::new(),
+    }
+}
+
 /// The places of the passwords in the value of a part.
 fn in_part(value: &str, part: Part) -> Vec<Range<usize>> {
     let all = |from: usize| if value[from..].trim().is_empty() { Vec::new() } else { vec![from..value.len()] };
@@ -459,6 +516,7 @@ fn in_part(value: &str, part: Part) -> Vec<Range<usize>> {
             _ => in_connection(value),
         },
         Part::Other => in_connection(value),
+        Part::Url => in_url(value),
     }
 }
 
@@ -485,6 +543,58 @@ pub fn in_statement(text: &str) -> Cow<'_, str> {
     if places.is_empty() { Cow::Borrowed(text) } else { Cow::Owned(hidden(text, &places)) }
 }
 
+/// The lines of a comment of a program, which can have a statement in them, with `***` for each password: of a whole EXEC SQL ... END-EXEC
+/// as `in_statement` has it, and else only of one in quotes, as the other words are those of a person.
+pub fn in_comment(lines: &[String]) -> Vec<String> {
+    let text = lines.join("\n");
+    if !may_have(&text) && !has_any(&text, &["CONNECT"]) {
+        return lines.to_vec();
+    }
+    let upper = text.to_ascii_uppercase();
+    let of = |parts: Vec<(Range<usize>, Part, Kind)>, from: usize| -> Vec<Range<usize>> {
+        let of_part = |(range, part, _): (Range<usize>, Part, Kind)| in_part(&text[from..][range.clone()], part).into_iter().map(move |p| from + range.start + p.start..from + range.start + p.end);
+        parts.into_iter().filter(|(_, _, kind)| *kind != Kind::Host).flat_map(of_part).collect()
+    };
+    let mut places: Vec<Range<usize>> = Vec::new();
+    for (start, _) in upper.match_indices("EXEC SQL").chain(upper.match_indices("EXECUTE SQL")) {
+        if let Some(end) = upper[start..].find("END-EXEC") {
+            places.extend(of(parts(&text[start..start + end]), start));
+        }
+    }
+    // An apostrophe of the words around it is no quote, so each clause is read from its own first word too.
+    let clauses = rows::clauses().chain(["IDENTIFIED"]).flat_map(|w| upper.match_indices(w)).map(|(at, _)| at);
+    for start in clauses.chain([0]) {
+        let mut found = Secrets::of(&text[start..]);
+        found.extend(rows::of(&text[start..]));
+        found.retain(|(r, _, kind)| *kind == Kind::Quoted && text[..start + r.start].ends_with(['\'', '"']));
+        found.sort_by_key(|(r, _, _)| r.start);
+        found.truncate(if start == 0 { usize::MAX } else { 1 });
+        places.extend(of(found, start));
+    }
+    places.sort_by_key(|p| (p.start, std::cmp::Reverse(p.end)));
+    let mut out = Vec::new();
+    let mut at = 0;
+    for line in lines {
+        let end = at + line.len();
+        let mut own: Vec<Range<usize>> = Vec::new();
+        // A password can go on in the next line.
+        for p in places.iter().map(|p| p.start.max(at)..p.end.min(end)).filter(|p| p.start < p.end) {
+            if own.last().is_none_or(|o| o.end <= p.start) {
+                own.push(p);
+            }
+        }
+        out.push(hidden(line, &own.into_iter().map(|p| p.start - at..p.end - at).collect::<Vec<_>>()));
+        at = end + 1;
+    }
+    out
+}
+
+/// Whether something of `place` in the text of a statement is within a password.
+pub fn is_in_password(text: &str, place: &Range<usize>) -> bool {
+    let is_there = |(range, part, _): &(Range<usize>, Part, Kind)| in_part(&text[range.clone()], *part).iter().any(|p| range.start + p.start < place.end && place.start < range.start + p.end);
+    parts(text).iter().filter(|(_, _, kind)| *kind != Kind::Host).any(is_there)
+}
+
 /// The name of a host variable in upper case, without its colon, its indicator and spaces.
 fn bare_name(host: &str) -> String {
     host.trim_start_matches(':').split(':').next().unwrap_or_default().chars().filter(|c| !c.is_whitespace()).collect::<String>().to_uppercase()
@@ -499,17 +609,36 @@ fn is_same_name(a: &str, b: &str) -> bool {
 /// The values of the host variables of an EXECUTE or OPEN of the dynamic statement `text`, with `***` for one which USING gives
 /// for a place-holder in the place of a password. `place_holders` and `hosts`: the names of both, one for one.
 pub fn in_used_values(text: &str, place_holders: &[String], hosts: &[&str], values: Vec<(String, Option<String>)>) -> Vec<(String, Option<String>)> {
-    let secret: Vec<String> = parts(text).into_iter().filter(|(_, _, kind)| *kind == Kind::Host).map(|(r, _, _)| bare_name(&text[r])).collect();
-    let hidden_hosts: Vec<String> = place_holders.iter().zip(hosts).filter(|(p, _)| secret.contains(&bare_name(p))).map(|(_, h)| bare_name(h)).collect();
-    let is_hidden = |n: &str| hidden_hosts.iter().any(|h| is_same_name(h, &bare_name(n)));
-    values.into_iter().map(|(n, v)| if is_hidden(&n) { (n, v.map(|v| hidden(&v, &in_part(&v, Part::Password)))) } else { (n, v) }).collect()
+    let secret: Vec<(String, Part)> = parts(text).into_iter().filter(|(_, _, kind)| *kind == Kind::Host).map(|(r, part, _)| (bare_name(&text[r]), part)).collect();
+    let part_of = |p: &String| secret.iter().find(|(s, _)| *s == bare_name(p)).map(|(_, part)| *part);
+    with_hidden(place_holders.iter().zip(hosts).filter_map(|(p, h)| part_of(p).map(|part| (*h, part))).collect(), values)
+}
+
+/// [`in_used_values`] for a statement with parameter markers, `?`, the first of which is for the first of `hosts`.
+pub fn in_marked_values(text: &str, hosts: &[&str], values: Vec<(String, Option<String>)>) -> Vec<(String, Option<String>)> {
+    let all = parts(text);
+    let part_of = |marker: &Range<usize>| all.iter().find(|(r, _, _)| r == marker).map(|(_, part, _)| *part);
+    with_hidden(rows::markers(text).iter().zip(hosts).filter_map(|(m, h)| part_of(m).map(|part| (*h, part))).collect(), values)
+}
+
+/// `values` with `***` for each password in those of the host variables `secret`.
+fn with_hidden(secret: Vec<(&str, Part)>, values: Vec<(String, Option<String>)>) -> Vec<(String, Option<String>)> {
+    let secret: Vec<(String, Part)> = secret.into_iter().map(|(h, part)| (bare_name(h), part)).collect();
+    values
+        .into_iter()
+        .map(|(n, v)| {
+            let hide = |v: String| secret.iter().filter(|(h, _)| is_same_name(h, &bare_name(&n))).fold(v, |v, (_, part)| hidden(&v, &in_part(&v, *part)));
+            let v = v.map(hide);
+            (n, v)
+        })
+        .collect()
 }
 
 /// The values of the host variables of the statement `text`, each with its name, with `***` for each password in them; also
 /// for those of a statement which is in the value, as that of EXECUTE IMMEDIATE and PREPARE.
 pub fn in_values(text: &str, values: Vec<(String, Option<String>)>) -> Vec<(String, Option<String>)> {
     let parts: Vec<(String, Part)> = parts(text).into_iter().filter(|(_, _, k)| *k == Kind::Host).map(|(r, part, _)| (bare_name(&text[r]), part)).collect();
-    let holds_statements = values.iter().any(|(_, v)| v.as_ref().is_some_and(|v| has_any(v, &SECRET_WORDS))) && can_hold_statements(text);
+    let holds_statements = values.iter().any(|(_, v)| v.as_deref().is_some_and(may_have)) && can_hold_statements(text);
     values
         .into_iter()
         .map(|(n, value)| {
@@ -663,6 +792,151 @@ mod tests {
             let whole = format!("EXEC SQL AT D1 {form} END-EXEC");
             assert_eq!(in_statement(&whole), whole.replace("Secret9", HIDDEN));
         }
+    }
+
+    /// Each form of `tests/data/sqlserver-db2-passwords.txt` (Transact-SQL reference; Db2 11.5 SQL Reference; Db2 for z/OS 12 SQL Reference,
+    /// SC27-8859), with the password written or in a host variable, on one line and with each word on a line of its own, with comments
+    /// between them, in small letters, and as a part which the grammar skipped, without its first word.
+    #[test]
+    fn each_statement_of_sql_server_and_db2_hides_its_password() {
+        let forms: Vec<&str> = include_str!("../tests/data/sqlserver-db2-passwords.txt").lines().filter(|l| !l.starts_with('#')).collect();
+        assert!(forms.len() > 100);
+        for form in &forms {
+            assert!(form.contains("Secret9") || form.contains(":Q"), "{form}");
+            let whole = format!("EXEC SQL AT D1 {form} END-EXEC");
+            // Within a literal the spaces are of its text.
+            let is_text = form.contains("''") || form.contains("Provider=") || form.contains("Data Source=");
+            let lines = if is_text { form.to_string() } else { form.replace(' ', "\n    ") };
+            let remarks = if is_text { form.to_string() } else { form.replace(' ', " /* PASSWORD = 1 */ ") };
+            let part = form.split_once(' ').unwrap().1.to_string();
+            for text in [form.to_string(), whole, lines, remarks, form.to_lowercase().replace("secret9", "Secret9").replace(":q", ":Q"), part] {
+                assert_eq!(in_statement(&text), text.replace("Secret9", HIDDEN));
+                let values = in_values(&text, vec![(":NAME".into(), Some("Me".into())), (":Q".into(), Some("Secret9".into()))]);
+                if form.contains(":Q") {
+                    assert_eq!(values, [(":NAME".to_string(), Some("Me".to_string())), (":Q".to_string(), Some(HIDDEN.to_string()))], "{text}");
+                }
+            }
+        }
+    }
+
+    /// The comments of a program, which the Java translation keeps: a statement which was made a comment, over several lines, with a line
+    /// alone, and words of a person, which stay.
+    #[test]
+    fn passwords_in_comments() {
+        for (lines, shown) in [
+            (&["EXEC SQL CONNECT 'a' IDENTIFIED BY p END-EXEC"][..], &["EXEC SQL CONNECT 'a' IDENTIFIED BY *** END-EXEC"][..]),
+            (&["EXEC SQL CREATE LOGIN L", "WITH PASSWORD = 'p", "q' END-EXEC. The next one"], &["EXEC SQL CREATE LOGIN L", "WITH PASSWORD = '***", "***' END-EXEC. The next one"]),
+            (&["PASSWORD = 'p',"], &["PASSWORD = '***',"]),
+            (&["It doesn't work with PASSWORD = 'p', and isn't IDENTIFIED BY 'q'"], &["It doesn't work with PASSWORD = '***', and isn't IDENTIFIED BY '***'"]),
+            (&["EXEC sp_addlogin 'L', 'p'"], &["EXEC sp_addlogin 'L', '***'"]),
+            (&["CONNECT to the server; the user is identified by name", "PASSWORD = the one of the user, SECRET = none"], &["CONNECT to the server; the user is identified by name", "PASSWORD = the one of the user, SECRET = none"]),
+            (&["EXEC SQL CONNECT comes later"], &["EXEC SQL CONNECT comes later"]),
+            (&["", "MOVE 'x' TO PASSWORD"], &["", "MOVE 'x' TO PASSWORD"]),
+        ] {
+            let lines: Vec<String> = lines.iter().map(|l| l.to_string()).collect();
+            assert_eq!(in_comment(&lines), shown);
+        }
+    }
+
+    /// A text which ends anywhere is read too: what the grammar skipped, or a literal which is cut.
+    #[test]
+    fn a_text_which_ends_anywhere_is_read() {
+        let more = texts();
+        let forms = include_str!("../tests/data/sqlserver-db2-passwords.txt").lines().filter(|l| !l.starts_with('#'));
+        for form in forms.chain(more.iter().map(|t| t.split('\t').next().unwrap_or_default())) {
+            for (end, _) in form.char_indices() {
+                let shown = in_statement(&form[..end]);
+                // Before its `@`, http://U:Secret9 can be a host with its port.
+                assert!(!shown.contains("Secret9") || shown.contains("http:"), "{shown}");
+            }
+        }
+    }
+
+    /// Each row of the list `password/rows.txt` has its password in a statement which has nothing else, at each of its places.
+    #[test]
+    fn each_row_of_the_list_hides_its_argument() {
+        let mut count = 0;
+        for row in ROWS.lines().filter(|l| !l.is_empty() && !l.starts_with('#')) {
+            let words: Vec<&str> = row.split(' ').collect();
+            let literal = |w: &str| match w.as_bytes()[0] {
+                b'c' => "'UID=U;PWD=Secret9'",
+                b'u' => "'http://U:Secret9@H/P'",
+                _ => "'Secret9'",
+            };
+            count += 1;
+            // The other places of a row are hidden too.
+            let mut is_only = true;
+            let texts: Vec<String> = match words[0] {
+                "assigned" => vec![format!("X {} = 'Secret9'", words[1])],
+                "option" if words.len() > 2 => vec![format!("X {} 'UID=U;PWD=Secret9'", words[1..words.len() - 1].join(" "))],
+                "option" => vec![format!("X {} 'Secret9'", words[1])],
+                "parameter" => vec![format!("EXEC P @A_{}_B = {}", words[1], literal(words.get(2).unwrap_or(&"1")))],
+                kind => {
+                    is_only = words.len() == 3;
+                    let text = |w: &&str| {
+                        let number: usize = w.trim_start_matches(|c: char| c.is_ascii_lowercase()).split('@').next().unwrap().parse().unwrap();
+                        let arguments = format!("{}{}, 'after'", "'a', ".repeat(number - 1), literal(w));
+                        if kind == "function" { format!("X {}({arguments})", words[1]) } else { format!("EXEC {} {arguments}", words[1]) }
+                    };
+                    words[2..].iter().filter(|w| !w.contains('.')).map(text).collect()
+                }
+            };
+            for text in texts {
+                let shown = in_statement(&text);
+                assert!(shown.contains(HIDDEN) && !shown.contains("Secret9"), "{row}: {shown}");
+                assert!(!is_only || shown == text.replace("Secret9", HIDDEN), "{row}: {shown}");
+            }
+        }
+        assert!(count > 90, "{count}");
+    }
+
+    /// The texts of `tests/data/sqlserver-db2-texts.txt`: what of the statements of SQL Server and Db2 is no password stays; and what a
+    /// text joins with `+` or `||` is hidden, in whatever literal it is.
+    #[test]
+    fn passwords_of_sql_server_and_db2_and_what_is_none() {
+        let lines: Vec<String> = texts();
+        assert!(lines.len() > 35);
+        for line in &lines {
+            let (text, shown) = line.split_once('\t').unwrap_or((line, line));
+            assert_eq!(in_statement(text), shown);
+        }
+    }
+
+    fn texts() -> Vec<String> {
+        let all = include_str!("../tests/data/sqlserver-db2-texts.txt").lines().filter(|l| !l.starts_with('#'));
+        all.map(|l| l.replace("\\n", "\n").replace("\\uFFFC", "\u{FFFC}")).collect()
+    }
+
+    /// The values of host variables of statements of SQL Server and Db2: joined to a text, the text itself, and given by USING for a
+    /// parameter marker, as the Db2 11.5 SQL Reference has it for SET ENCRYPTION PASSWORD (PDF p. 1881).
+    #[test]
+    fn passwords_of_sql_server_and_db2_in_host_variables() {
+        let two = |a: &str, b: &str| vec![(":U".to_string(), Some(a.to_string())), (":P".to_string(), Some(b.to_string()))];
+        for text in [
+            "EXEC ('CREATE LOGIN ' + :U + ' WITH PASSWORD = ''' + :P + ''', CHECK_POLICY = OFF')",
+            "EXEC ('CREATE LOGIN '+:U+' WITH PASSWORD='''+:P+'''')",
+            "EXEC ('CREATE LOGIN ' + :U + ' WITH PASSWORD = ' + QUOTENAME(:P, '''') + ', CHECK_POLICY = OFF')",
+            "EXECUTE IMMEDIATE 'SET ENCRYPTION PASSWORD = ''' || :P:I || ''' WITH HINT ''' || :U || ''''",
+            "SELECT DECRYPT_CHAR(A, RTRIM(:P)) INTO :A FROM T WHERE B = :U",
+            "SELECT A FROM OPENROWSET('P', :U; 'a'; :P, D.S.T)",
+        ] {
+            assert_eq!(in_values(text, two("A", "p")), two("A", "***"), "{text}");
+        }
+        for text in ["EXECUTE IMMEDIATE :P", "PREPARE S1 FROM :P", "EXEC sp_executesql :P"] {
+            assert_eq!(in_values(text, two("A", "CREATE LOGIN L WITH PASSWORD = 'p'")), two("A", "CREATE LOGIN L WITH PASSWORD = '***'"), "{text}");
+        }
+        assert_eq!(in_values("INSERT INTO T VALUES (:U, :P)", two("A", "PASSWORD = 'p'")), two("A", "PASSWORD = 'p'"));
+        assert_eq!(in_values("SELECT A FROM OPENDATASOURCE(:U, :P).D.S.T", two("A", "UID=U;PWD=p")), two("A", "UID=U;PWD=***"));
+        assert_eq!(in_values("SELECT SOAPHTTPNC(:P, :U, 'b') FROM T", two("A", "http://u:p@h/x")), two("A", "http://u:***@h/x"));
+        let hosts = [":U", ":P"];
+        for text in ["INSERT INTO T VALUES (ENCRYPT(?, ?))", "CALL sp_addlogin(?, ?)", "UPDATE T SET A = ? WHERE B = DECRYPT_CHAR(C, ?)"] {
+            assert_eq!(in_marked_values(text, &hosts, two("A", "p")), two("A", "***"), "{text}");
+        }
+        for text in ["SET ENCRYPTION PASSWORD = ?", "SET ENCRYPTION PASSWORD ?"] {
+            assert_eq!(in_marked_values(text, &[":P:I"], two("A", "p")), two("A", "***"));
+        }
+        assert_eq!(in_values("EXEC sp_addlinkedserver @server = :U, @provstr = :P", two("A", "UID=U;PWD=p")), two("A", "UID=U;PWD=***"));
+        assert_eq!(in_marked_values("INSERT INTO T VALUES (?, '?', ?)", &hosts, two("A", "p")), two("A", "p"));
     }
 
     /// What is no password stays, and what a block joins from literals and variables, a password without quotes with other

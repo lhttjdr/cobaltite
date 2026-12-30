@@ -728,6 +728,80 @@ fn commands_show_no_password() {
     }
 }
 
+/// No command shows the password of a statement of SQL Server or Db2 (Transact-SQL reference; Db2 11.5 SQL Reference, PDF p. 1881), but
+/// `parse` and `query`, which give the program as it is written.
+#[test]
+fn commands_show_no_password_of_sql_server_and_db2() {
+    let head = "       IDENTIFICATION DIVISION.
+       PROGRAM-ID. M.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SQLCODE PIC S9(9) COMP-5.
+       01 Q PIC X(80).
+       PROCEDURE DIVISION.
+";
+    let known = "      *> EXEC SQL CREATE LOGIN C WITH PASSWORD = 'Secret9' END-EXEC
+           EXEC SQL CREATE LOGIN L WITH
+      * PASSWORD = 'Secret9'
+             PASSWORD =
+             'Secret9', CHECK_POLICY = OFF END-EXEC.
+           EXEC SQL SET ENCRYPTION PASSWORD = 'Secret9' END-EXEC.
+           EXEC SQL UPDATE T SET A = ENCRYPT(:Q, 'Secret9') END-EXEC.
+           EXEC SQL EXECUTE IMMEDIATE
+             'CREATE LOGIN L WITH PASSWORD = ''Secret9''' END-EXEC.
+           STOP RUN.
+";
+    let unknown = "           EXEC SQL EXEC sp_setapprole 'R', 'Secret9' END-EXEC.
+           STOP RUN.
+";
+    let (known, unknown) = (format!("{head}{known}"), format!("{head}{unknown}"));
+    let copy = format!("{head}           EXEC SQL COPY INTO T FROM 'F' WITH (CREDENTIAL =\n             (IDENTITY = 'U', SECRET = 'Secret9')) END-EXEC.\n           STOP RUN.\n");
+    let answers = "format = 1\nother-sql = { sqlcode = 0 }\n";
+    let f = Folder::new("no-password-sqlserver", &[("m.cbl", known.as_str()), ("u.cbl", unknown.as_str()), ("c.cbl", copy.as_str()), ("in.toml", answers), ("none.toml", "format = 1\n"), ("fails.toml", "format = 1\nother-sql = { sqlcode = -100 }\n")]);
+    let said = |args: &[&str]| {
+        let run = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(args).args(["--dialect", "mf", "--sql", "openesql"]).current_dir(&f.0).output().unwrap();
+        format!("{}{}", String::from_utf8_lossy(&run.stdout), String::from_utf8_lossy(&run.stderr))
+    };
+    for (args, shown) in [
+        (&["ir", "m.cbl"][..], "SET ENCRYPTION PASSWORD = '***'"),
+        (&["unknown", "m.cbl"][..], "LOGIN L WITH PASSWORD = '***', CHECK_POLICY = OFF"),
+        (&["format", "--check", "m.cbl"][..], "ENCRYPTION PASSWORD = '***'"),
+        (&["sql", "--input", "in.toml", "m.cbl"][..], "CREATE LOGIN L WITH PASSWORD = '***'"),
+        (&["run", "--json", "--input", "fails.toml", "m.cbl"][..], "'CREATE LOGIN L WITH PASSWORD = ''***'''"),
+        (&["run", "--input", "none.toml", "m.cbl"][..], "CREATE LOGIN L WITH PASSWORD = '***'"),
+        // COPY INTO of Transact-SQL, which the reader of COPY statements takes for one.
+        (&["check", "--preprocess", "c.cbl"][..], "Could not parse COPY INTO T FROM 'F' WITH (CREDENTIAL = (IDENTITY = 'U', SECRET = '***'))"),
+        (&["check", "--json", "--for", "run,compile,java", "u.cbl"][..], "EXEC sp_setapprole 'R', '***'"),
+        (&["run", "u.cbl"][..], "EXEC sp_setapprole 'R', '***'"),
+        (&["ir", "u.cbl"][..], "EXEC sp_setapprole 'R', '***'"),
+        (&["java", "u.cbl"][..], "EXEC sp_setapprole 'R', '***'"),
+        (&["compile", "u.cbl", "-o", "u"][..], "EXEC sp_setapprole 'R', '***'"),
+    ] {
+        let said = said(args);
+        assert!(said.contains(shown) && !said.contains("Secret9"), "{args:?}: {said}");
+    }
+    // The example of the guide.
+    for guide in [include_str!("../../../docs/using/input/sql.md"), include_str!("../../../docs/zh/using/input/sql.md"), include_str!("../../../docs/ja/using/input/sql.md")] {
+        let example = guide.split("```cobol\n").find(|t| t.contains("CREATE LOGIN L WITH")).expect("the example");
+        let (statement, rest) = example.split_once("```").unwrap();
+        let shown = rest.split("```text\n").nth(1).and_then(|t| t.split("```").next()).unwrap().trim();
+        std::fs::write(f.0.join("g.cbl"), format!("{head}{statement}           STOP RUN.\n")).unwrap();
+        let said = said(&["ir", "g.cbl"]);
+        assert!(said.contains(shown) && !said.contains("Secret9"), "{shown}: {said}");
+    }
+    // These have no text of a statement.
+    for command in ["check", "lint", "flow", "uses", "layout", "dialects", "batch"] {
+        let said = said(&[command, "m.cbl", "u.cbl"]);
+        assert!(!said.contains("Secret9"), "{command}: {said}");
+    }
+    // The class of the Java translation has the statement which it executes, and no password in its comments.
+    let java = said(&["java", "m.cbl"]);
+    assert!(java.contains("/** EXEC SQL SET ENCRYPTION PASSWORD = '***' */"), "{java}");
+    // Nor in those of the program, which it keeps.
+    assert!(java.contains("// EXEC SQL CREATE LOGIN C WITH PASSWORD = '***' END-EXEC") && java.contains("// PASSWORD = '***'"), "{java}");
+    assert!(java.lines().filter(|l| l.contains("Secret9")).all(|l| l.contains("CobolSql.statement(")), "{java}");
+}
+
 /// A lowering error (run.program.not-executable) in a copybook has the COPY chain too, as the
 /// errors of the statements and of check do (docs/using/json.md, Positions).
 #[test]

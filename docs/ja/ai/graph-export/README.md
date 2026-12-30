@@ -222,8 +222,9 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
 `EXEC SQL CONNECT` の `text` では、文法のどの形式でもパスワードを `***` と書き、その文に `bytes` はない。`CONNECT` を中に持つ文（`IF`、`EVALUATE`、インラインの `PERFORM` など）の `text` も同じである。`CONNECT` のうち文法が知らない部分も `***` とする。テスト `passwords_of_connect_are_not_in_the_graph_bcj1764777205979`、`passwords_of_nested_connects_are_not_in_the_graph_bcj1764777205979`。
 
 - パスワードを持つ Oracle のほかの文も `***` とする。`EXECUTE IMMEDIATE`、`PREPARE`、ブロックのリテラルの中の文も同じである。対象は `IDENTIFIED BY`、`ALTER USER` の `REPLACE`、`ADMINISTER KEY MANAGEMENT` とプラガブル・データベースのパスワードとシークレットである。テスト `passwords_of_statements_of_oracle_are_not_in_the_graph`。
+- SQL Server と Db2 の文のパスワードも同じである。`CREATE LOGIN`、`SET ENCRYPTION PASSWORD`、`sp_setapprole` などである（[対象](../../using/input/sql.md#文の中のパスワード)）。テスト `passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph`。古い版の Cobaltite が書いた形式 25 のグラフは、これらを含むことがある。プログラムにそのような文がある場合は、`analyze -o` で新しい下層を書き、古いグラフのファイルを削除し、データベースを読み込み直すこと。
 - 形式 16 以前のグラフは `CONNECT` のパスワードを、形式 23 以前のグラフはほかの文のパスワードを含むことがある。`analyze -o` で新しい下層を書くこと。古い形式の下層は拒否する。古いグラフのファイルは削除し、データベースは読み込み直すこと。
-- 隠すのは `EXEC SQL` のパスワードだけである。プログラムが項目に転記するパスワードは、その `MOVE` の `text` に残る。ほかのデータベース独自の文（SQL Server の `CREATE LOGIN` など）のパスワードはまだ隠さない。
+- 隠すのは `EXEC SQL` のパスワードだけである。プログラムが項目に転記するパスワードは、その `MOVE` の `text` に残る。
 
 ## 辺
 

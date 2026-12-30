@@ -51,7 +51,26 @@ public class ParseDescription {
 }
 "#;
 
-/// The classes of the runtime of Java, with [`MAIN`], compiled once.
+/// Writes what `CobolSql.withoutPassword` shows of each text of a file, one after another with U+0000 between them.
+const HIDE: &str = r#"
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+
+public class HidePasswords {
+    public static void main(String[] args) throws Exception {
+        PrintStream out = new PrintStream(System.out, false, "UTF-8");
+        for (String text : new String(Files.readAllBytes(Paths.get(args[0])), StandardCharsets.UTF_8).split("\\x00", -1)) {
+            out.print(CobolSql.withoutPassword(text));
+            out.print('\0');
+        }
+        out.flush();
+    }
+}
+"#;
+
+/// The classes of the runtime of Java, with [`MAIN`] and [`HIDE`], compiled once.
 fn classes() -> &'static Path {
     static FOLDER: OnceLock<PathBuf> = OnceLock::new();
     FOLDER.get_or_init(|| {
@@ -67,6 +86,7 @@ fn classes() -> &'static Path {
             ("HexFloat", cobaltite_java::FLOATS),
             ("Functions", cobaltite_java::FUNCTIONS),
             ("ParseDescription", MAIN),
+            ("HidePasswords", HIDE),
         ] {
             files.push(format!("{name}.java"));
             std::fs::write(folder.join(files.last().unwrap()), source).unwrap();
@@ -346,5 +366,48 @@ fn java_refuses_openesql_through_odbc_bcj1764777205979() {
         assert!(ours(&text).starts_with("OK"), "{kind}: {}", ours(&text));
         let java = theirs(&text);
         assert!(java.starts_with("ERR ") && java.contains(&format!("the kind of database {kind}, OpenESQL through ODBC, is not in Java yet")), "{kind}: {java}");
+    }
+}
+
+/// The list of the statements of SQL Server and Db2 with a password is the same in Java as in cobaltite-core.
+#[test]
+fn the_rows_with_passwords_are_those_of_rust() {
+    let java = cobaltite_java::SQL;
+    let start = java.find("static final String ROWS = \"\"\"\n").expect("the rows") + "static final String ROWS = \"\"\"\n".len();
+    let of_java: Vec<&str> = java[start..start + java[start..].find("\"\"\"").unwrap()].lines().map(str::trim).filter(|l| !l.is_empty()).collect();
+    let ours: Vec<&str> = cobaltite_rules::password::ROWS.lines().filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
+    assert_eq!(of_java, ours);
+}
+
+/// Java hides the same as Rust in each form with a password (CONNECT, and the statements of Oracle, SQL Server and Db2), whole and cut at
+/// each place, and in the texts which show what is no password and what is joined.
+#[test]
+fn passwords_are_hidden_as_in_rust() {
+    let mut texts: Vec<String> = Vec::new();
+    for file in [
+        include_str!("../../cobaltite-core/tests/data/connect-passwords.txt"),
+        include_str!("../../cobaltite-core/tests/data/statement-passwords.txt"),
+        include_str!("../../cobaltite-core/tests/data/sqlserver-db2-passwords.txt"),
+        include_str!("../../cobaltite-core/tests/data/sqlserver-db2-texts.txt"),
+    ] {
+        for line in file.lines().filter(|l| !l.starts_with('#')) {
+            let text = line.split('\t').next().unwrap_or_default().replace("\\n", "\n").replace("\\uFFFC", "\u{FFFC}");
+            texts.extend(text.char_indices().map(|(end, _)| text[..end].to_string()));
+            texts.push(format!("EXEC SQL {text} END-EXEC"));
+            texts.push(text.replace(' ', "\n /* PASSWORD = 1 */ "));
+            texts.push(text.to_lowercase());
+            texts.push(text);
+        }
+    }
+    assert!(texts.len() > 5000, "{}", texts.len());
+    let file = classes().join("passwords.txt");
+    std::fs::write(&file, texts.join("\0")).unwrap();
+    let run = Command::new("java").args(["-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-cp"]).arg(classes()).arg("HidePasswords").arg(&file).output().expect("java");
+    assert!(run.status.success(), "{}", String::from_utf8_lossy(&run.stderr));
+    let shown = String::from_utf8(run.stdout).unwrap();
+    let shown: Vec<&str> = shown.split('\0').collect();
+    assert_eq!(shown.len(), texts.len() + 1);
+    for (text, java) in texts.iter().zip(shown) {
+        assert_eq!(cobaltite_rules::password::in_statement(text), java, "{text}");
     }
 }

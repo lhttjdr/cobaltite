@@ -927,18 +927,35 @@ SQL Language Reference 23（CREATE VIEW の「Notes on Updatable Views」と DEL
 | INSERT、UPDATE、DELETE の表としての副問合せ | ビューと同じようにその基表の行を変更します（[副問合せ](#procobol-の表としての副問合せ)） | G E-23、E-40、E-64 | `subquery_as_the_table` |
 | 表やプロシージャの後のデータベースリンク | 名前と区別します（[動的 SQL を見つける](README.md#動的-sql-を見つける)） | | `database_links` |
 
-### Oracle の文の中のパスワード
+### 文の中のパスワード
 
-文の中のパスワードは `***` と表示します。メッセージ、文の記録（`run --json`、`cobaltite sql`）、`cobaltite ir` と `cobaltite unknown`、`cobaltite analyze` のグラフ、Java への変換結果のコメントのすべてで同じです。データベースには文をそのまま送り、記述ファイルの答えは元のテキストと照合します。変換したプログラムは、ソースと同じくパスワードを含みます。
+Oracle、SQL Server、Db2 の文の中のパスワードは `***` と表示します。メッセージ（`cobaltite format` のものも含みます）、文の記録（`run --json`、`cobaltite sql`）、`cobaltite ir` と `cobaltite unknown`、`cobaltite analyze` のグラフ、Java への変換結果のコメントのすべてで同じです。データベースには文をそのまま送り、記述ファイルの答えは元のテキストと照合します。変換したプログラムは、ソースと同じくパスワードを含みます。次の文に対して、`cobaltite ir` はその下の行を出力します。
 
-- 対象は SQL Language Reference 26 でパスワードを持つ文です（第 10 章～第 19 章）。`USER`、`ROLE`、`DATABASE LINK`、`PLUGGABLE DATABASE` の `CREATE` と `ALTER`、`CREATE DATABASE`、`SET ROLE`、`GRANT`、`ALTER SYSTEM`、列の暗号化の `IDENTIFIED BY`、`ALTER USER` の `REPLACE`、`ADMINISTER KEY MANAGEMENT` のパスワードとシークレット、プラガブル・データベースのトランスポート・シークレットです。
-- 文が `EXECUTE IMMEDIATE`、`PREPARE`、ブロックのリテラルの中にあるときも、動的な文がホスト変数の中にあるときも同じです。ブロックが `IDENTIFIED BY` の後につなぐ変数も、`USING` がその値を渡す場合を含めて同じです。
+```cobol
+           EXEC SQL CREATE LOGIN L WITH PASSWORD = 'Secret9' END-EXEC.
+```
+
+```text
+sql CREATE LOGIN L WITH PASSWORD = '***'
+```
+
+データベースの `kind` の設定は関係ありません。どの文も、3 つのデータベースすべてのパスワードについて調べます。
+
+- Oracle：対象は SQL Language Reference 26 でパスワードを持つ文です（第 10 章～第 19 章）。`USER`、`ROLE`、`DATABASE LINK`、`PLUGGABLE DATABASE` の `CREATE` と `ALTER`、`CREATE DATABASE`、`SET ROLE`、`GRANT`、`ALTER SYSTEM`、列の暗号化の `IDENTIFIED BY`、`ALTER USER` の `REPLACE`、`ADMINISTER KEY MANAGEMENT` のパスワードとシークレット、プラガブル・データベースのトランスポート・シークレットです。
+- SQL Server（Transact-SQL リファレンスによる）：
+  - `PASSWORD =`、`OLD_PASSWORD =`、`NEW_PASSWORD =`、`MEDIAPASSWORD =`、`SECRET =`、`KEY_SOURCE =`、`IDENTITY_VALUE =` の後の値。ハッシュも含みます。`LOGIN`、`USER`、`APPLICATION ROLE`、`CREDENTIAL`、証明書、キーの `CREATE` と `ALTER`、キーの `OPEN`、`BACKUP`、`RESTORE`、`ADD SIGNATURE`、`COPY INTO`、`RESTORE` です。
+  - `PWDENCRYPT`、`PWDCOMPARE`、`ENCRYPTBYPASSPHRASE`、`DECRYPTBYPASSPHRASE`、`CERTPRIVATEKEY`、証明書または非対称キーで署名や復号をする関数、`OPENROWSET`、`OPENDATASOURCE` の引数にあるパスワード。
+  - システム ストアド プロシージャ（`sp_addlogin`、`sp_password`、`sp_setapprole`、`sp_addlinkedsrvlogin` など）のパスワードの引数。位置でも名前でも同じです。また、名前に `passw`、`pwd`、`passphrase`、`secret` を含むすべてのパラメータ。利用者自身のプロシージャのものも含みます。
+- Db2（11.5 と Db2 12 for z/OS の SQL Reference による）：`SET ENCRYPTION PASSWORD`、`ENCRYPT`、`ENCRYPT_TDES`、`DECRYPT_...` の 2 番目の引数、ユーザー マッピングの `REMOTE_PASSWORD`、`CREATE SERVER` の `PASSWORD` と `CONNECTSTRING`、外部表の秘密キー、`ADMIN_JOB_SUBMIT` など Db2 のプロシージャのパスワード。ヒント（`WITH HINT`）は表示します。
+- 文が `EXECUTE IMMEDIATE`、`PREPARE`、ブロック、`EXEC ('...')` のリテラルの中にあるときも、動的な文がホスト変数の中にあるときも同じです。`||` や `+` でパスワードの位置につなぐ変数も、`USING` がプレースホルダーやパラメータ マーカー（`?`）にその値を渡す場合を含めて同じです。
 - つないだ内容は、その文の中でだけ読み取ります。次の 2 つはそのまま表示します。`EXECUTE IMMEDIATE :A || :P` で `IDENTIFIED BY` が `:A` の値の中にあるときの `:P` の値と、PL/SQL の変数がリテラルとして持つパスワード（`PW VARCHAR2(30) := 'Secret9'`）です。
-- パスワードを含むプログラムの `MOVE` や `VALUE` は、そのまま表示します。ほかのデータベース独自の文（SQL Server の `CREATE LOGIN` など）のパスワードも同じです。
+- `SELECT`、`INSERT`、`UPDATE`、`DELETE`、`MERGE` では、`PASSWORD` や `SECRET` という名前の列は利用者自身の列なので、その値を表示します。ブロックやほかの文では、`PASSWORD = 'x'` のような値を隠します。
+- パスワードを含むプログラムの `MOVE` や `VALUE` は、そのまま表示します。`cobaltite parse` と `query`、カバレッジの HTML レポートは、ソースを書かれたとおりに出力します。Java への変換はプログラムの注釈を残します。注釈の中では、完全な `EXEC SQL ... END-EXEC` のパスワードを隠し、それ以外では引用符の中のものだけを隠します。
+- まだ隠さないもの：PostgreSQL、MySQL、Db2 for i のリファレンスにだけある形式。これらのリファレンスは、まだこのために調べていません。
 - `CONNECT`：[OpenESQL](openesql.md) を参照してください。
 - 影響を受ける場合：これらの出力からパスワードを探すプログラムには `***` が見えます。入力の記述ファイルにはプログラムにあるとおりのパスワードが必要なので、`cobaltite sql` の出力やメッセージから写した答えは、`***` をパスワードに置き換えるまで一致しません。
 
-テスト：`passwords_of_statements_of_oracle_are_not_shown`（run、Java）、`passwords_of_statements_of_oracle_are_not_in_the_graph`、`commands_show_no_password`、`comments_have_no_password_of_statements_of_oracle`、`each_statement_of_oracle_hides_its_password`。
+テスト：`passwords_of_statements_of_oracle_are_not_shown`（run、Java）、`passwords_of_statements_of_oracle_are_not_in_the_graph`、`commands_show_no_password`、`comments_have_no_password_of_statements_of_oracle`、`each_statement_of_oracle_hides_its_password`、`passwords_of_statements_of_sql_server_and_db2_are_not_shown`（run、Java）、`passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph`、`commands_show_no_password_of_sql_server_and_db2`、`comments_have_no_password_of_statements_of_sql_server_and_db2`、`each_statement_of_sql_server_and_db2_hides_its_password`、`passwords_of_sql_server_and_db2_and_what_is_none`、`passwords_are_hidden_as_in_rust`（Java）。
 
 ## 拒否する Pro*COBOL の文
 

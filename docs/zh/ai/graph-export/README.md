@@ -222,8 +222,9 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
 `EXEC SQL CONNECT` 的 `text` 中，密码在语法的每种形式中都写作 `***`，这样的语句没有 `bytes`。含有 `CONNECT` 的外层语句（如 `IF`、`EVALUATE` 或内联 `PERFORM`）的 `text` 也是如此。`CONNECT` 中语法不认识的部分也写作 `***`。测试 `passwords_of_connect_are_not_in_the_graph_bcj1764777205979`、`passwords_of_nested_connects_are_not_in_the_graph_bcj1764777205979`。
 
 - Oracle 其他带密码的语句也写作 `***`，包括 `EXECUTE IMMEDIATE`、`PREPARE` 或语句块的字面量中的语句：`IDENTIFIED BY`、`ALTER USER` 的 `REPLACE`，以及 `ADMINISTER KEY MANAGEMENT` 和可插拔数据库的密码与密钥。测试 `passwords_of_statements_of_oracle_are_not_in_the_graph`。
+- SQL Server 和 Db2 语句的密码也是如此，例如 `CREATE LOGIN`、`SET ENCRYPTION PASSWORD` 和 `sp_setapprole`（[有哪些](../../using/input/sql.md#语句中的密码)）。测试 `passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph`。较早版本的 Cobaltite 写出的格式 25 的图可能含有这些密码：如果您的程序中有这样的语句，请用 `analyze -o` 重新写底层，删除旧的图文件，并重新导入数据库。
 - 格式 16 及以前的图可能含有 `CONNECT` 的密码，格式 23 及以前的图可能含有其他语句的密码。用 `analyze -o` 重新写底层：旧格式的底层会被拒绝。请删除旧的图文件，并重新导入数据库。
-- 只隐藏 `EXEC SQL` 中的密码。程序移到项目中的密码仍在那条 `MOVE` 的 `text` 中。其他数据库自己的语句（如 SQL Server 的 `CREATE LOGIN`）的密码尚未隐藏。
+- 只隐藏 `EXEC SQL` 中的密码。程序移到项目中的密码仍在那条 `MOVE` 的 `text` 中。
 
 ## 边
 

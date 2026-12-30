@@ -3133,6 +3133,11 @@ impl<'a, 'b, M: Memory> Executing<'a, 'b, M> {
             let hosts: Vec<&str> = s.uses.iter().map(|h| h.name.as_str()).collect();
             shown = cobaltite_rules::password::in_used_values(other.as_deref().unwrap_or_default(), &names, &hosts, shown);
         }
+        // The place-holders of OpenESQL are parameter markers.
+        if let Some(text) = other.as_deref().filter(|_| s.oracle.is_none() && !partial && !s.uses.is_empty()) {
+            let hosts: Vec<&str> = s.uses.iter().map(|h| h.name.as_str()).collect();
+            shown = cobaltite_rules::password::in_marked_values(text, &hosts, shown);
+        }
         self.seen = Some(Seen { dynamic: dynamic.clone(), executes, values: shown, code: None, partial, ending: None });
         if partial {
             // What it does is not known: it may lock rows (`Executing::copied_into`, T0508).

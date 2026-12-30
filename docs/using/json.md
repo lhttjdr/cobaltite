@@ -475,7 +475,7 @@ in the SQLCA, after the error map of OpenESQL (ERRORMAP), if there is one.
   - Both are `null` for a statement which got no outcome: the description of the input did not
     have what it needs, or only part of the text of the statement was known. The run then ends with
     `error`, as `failure` tells.
-- `last_error`: the last statement which ended with SQLCODE below 0, else `null`. A password in it is `***`: that of a `CONNECT`, and those of the statements of Oracle ([Passwords](input/sql.md#passwords-in-the-statements-of-oracle)).
+- `last_error`: the last statement which ended with SQLCODE below 0, else `null`. A password in it is `***`: that of a `CONNECT`, and those of the statements of Oracle, SQL Server and Db2 ([Passwords](input/sql.md#passwords-in-statements)).
   - `message`: SQLERRMC, `null` if none was given.
   - `statement`: its text, as it is in the program but for that password.
   - `position`: where it is, as for a run-time error, with `copy`.

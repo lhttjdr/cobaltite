@@ -496,6 +496,23 @@ fn comments_have_no_password_of_statements_of_oracle() {
     assert!(comments.len() == 1 && comments[0].contains("IDENTIFIED BY '***' USING 'E'"), "{comments:?}");
 }
 
+/// The same comment for the statements of SQL Server and Db2 with a password (Transact-SQL reference; Db2 11.5 SQL Reference; Db2 for
+/// z/OS 12 SQL Reference, SC27-8859).
+#[test]
+fn comments_have_no_password_of_statements_of_sql_server_and_db2() {
+    let mut count = 0;
+    for form in include_str!("../../cobaltite-core/tests/data/sqlserver-db2-passwords.txt").lines().filter(|l| !l.starts_with('#') && l.contains("Secret9")) {
+        // The grammar does not have EXEC of Transact-SQL, OPENROWSET and others, which are refused.
+        let Ok(models) = std::panic::catch_unwind(|| model_with(&source(&format!("SQL{{{form}}}.")), None)) else { continue };
+        let options = cobaltite_java::Options { utf8: true, files: vec!["source0.cbl".into()], ..Default::default() };
+        let Ok(classes) = cobaltite_java::translate(&[&models], options) else { continue };
+        let comments: Vec<&str> = classes[0].source.lines().filter(|l| l.contains("/** EXEC SQL")).collect();
+        assert!(comments.len() == 1 && comments[0].contains(&form.replace("Secret9", "***")), "{form}: {comments:?}");
+        count += 1;
+    }
+    assert!(count > 60, "{count}");
+}
+
 /// Every test of [`NOT_YET`] is one of the interpreter.
 #[test]
 fn not_yet_are_tests() {
