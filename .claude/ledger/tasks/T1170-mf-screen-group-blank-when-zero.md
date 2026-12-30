@@ -2,7 +2,7 @@
 id: T1170
 title: "MF: clauses on a group of a screen: BLANK WHEN ZERO is refused, JUSTIFIED ignored without a word"
 short: MF 画面：组项目的 BLANK WHEN ZERO 被忽略
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1.5
@@ -12,7 +12,7 @@ branch: t1170-screen-group
 depends: []
 claims: []
 progress: 100
-actual_min: 217
+actual_min: 241
 batch: 299
 ---
 
@@ -28,16 +28,18 @@ Corrected by the points of the review (2026-12-30 05:36, selfcheck/T1170-points.
 - 2026-12-30 07:48 runtime-engineer: P14 to P16 and both reviews answered in one round: BLANK SCREEN first and once, one remedy each, rows DAT-690 to 729, search. Commits 71cd09054, 7ba2e5bbe. progress 100 (rows, docs, controls, self-check done)
 - 2026-12-30 08:39 runtime-engineer: one rule for whose BLANK SCREEN takes effect, DAT-740 to 748; main merged; 09b541271, precheck ok
 - 2026-12-30 09:13 runtime-engineer: table of the words of CONTROL, NO takes away only its own form, bells counted; 65f1d3df8, precheck ok, tests.log made on that commit
+- 2026-12-30 09:39 runtime-engineer: NO of CONTROL for all four pairs, one function, DAT-800 to 804; 54f1f0a2a (77b20535a had a red test and was replaced within minutes, not to be taken); precheck ok
 
 ## Time
 - 2026-12-30 05:31 → 2026-12-30 07:48 runtime-engineer (137 min)
 - 2026-12-30 07:54 → 2026-12-30 08:41 runtime-engineer (47 min)
 - 2026-12-30 08:41 → 2026-12-30 09:14 runtime-engineer (33 min)
+- 2026-12-30 09:15 → 2026-12-30 09:39 runtime-engineer (24 min, T1173 written in the same time)
 
 ## Result
-- Commits 71cd09054, 7ba2e5bbe, 09b541271, 65f1d3df8 (main merged: 4db9b858c) in t1170-screen-group. Rows DAT-690 to 729 (DAT-457 changed), design/data-descriptions.md, guide other-results.md, screens.md, numbers.md, json.md, unspecified-behaviour.md, evidence.
+- Commits 71cd09054, 7ba2e5bbe, 09b541271, 65f1d3df8, 54f1f0a2a (main merged: 4db9b858c) in t1170-screen-group. Rows DAT-690 to 729 (DAT-457 changed), design/data-descriptions.md, guide other-results.md, screens.md, numbers.md, json.md, unspecified-behaviour.md, evidence.
 - Points USC051 (BELL, ERASE, BLANK LINE at a group) and USC052 (SIGN).
 - Self-check: selfcheck/T1170-design.tsv, T1170-code.tsv; logs in selfcheck/T1170-logs. One condition (is_number) turns no test red, told there.
-- Not changed, found: in CONTROL, NO ERASE EOL also takes ERASE EOS away, and so NO HIGHLIGHT with LOWLIGHT and NO UPPER with LOWER, each the other way round too (`controlled_from`); GnuCOBOL drops JUSTIFIED and SIGN of a screen group (DAT-728, 729, defect); the word JUSTIFY in CONTROL does nothing, at an item too (HRLHLHPDF509); LINE and COLUMN of a group are only the place of its entry, not looked at against HRLHLHPDF501.
+- Not changed, found: GnuCOBOL drops JUSTIFIED and SIGN of a screen group (DAT-728, 729, defect); the word JUSTIFY in CONTROL does nothing, at an item too (HRLHLHPDF509); LINE and COLUMN of a group are only the place of its entry, not looked at against HRLHLHPDF501.
 
 ## Notes for others

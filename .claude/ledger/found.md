@@ -82,7 +82,6 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | C | 2026-12-30 | UCA072 at `unguaranteed` | told as "reached 1 times" though nothing reads the new memory | integration case 38 | IT B297 | 1 | one warning too many |
 | C | 2026-12-30 | ZONED_MOVED_SOURCE, run with programs of two dialects in one run | the refusal of an invalid sign now says "internal error" (run.zoned-moves is that of the first program, `is_sent_from_copy` asks the program) | by reading | T1126 | 1 | words only; no command reaches it |
 | B | 2026-12-30 | pool image | no npm: cobaltite-cli --test gui_texts always skips there (allowed by pool-skips.txt); run by hand for 297b on the devbox: zh and ja right | - | PM | 1 | next time the image or pool-lane.sh is changed: node from mise and `npm ci` for this test |
-| A | 2026-12-30 | Pro*COBOL, EXEC SQL in the text of REPLACING | runs, though in a copybook it is refused: a wrong acceptance | pages in design/procobol-copybooks.md (T1165) | T1165 | 1 | task of the next batch |
 | B | 2026-12-30 | Pro*COBOL, a host variable whose entry has words written by REPLACE | accepted; pages to be searched, then a point | - | T1165 | 1 | with the one above |
 | B | 2026-12-30 | graph and check, refusals of host variables from copybooks (whole and partly); SQLSTATE from a copybook with MODE=ANSI | the graph does not tell them; check has no word on SQLSTATE | - | T1165 | 1 | the run refuses |
 | B | 2026-12-30 | MF without a version, `01 CONSTANT PIC X` | a statement that names the item is refused as "not defined"; MF:VC-2.1 runs it | - | T1063 | 1 | parser, older than 298 |
@@ -111,3 +110,5 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-30 | MF, EXTERNAL file: a program called after the OPEN still counts for its record locks | research says it should not | FBR-130 study | T0651 | 1 | own rule |
 | C | 2026-12-30 | Microsoft COBOL level 7: double-byte spaces of the source become two spaces | rests on no page; CONVSPACE is first in the book of level 9 | dos-help index | T0816 | 1 | small |
 | A | 2026-12-30 | Java, CALL P where P points to a separate S and the calling program contains an S | by reading: seen_from hides it, the program is not found; SET TO ENTRY too | HRLHLHPDFC03 | T1108 | 1 | tried in the round of T1108 |
+| B | 2026-12-30 | EXTERNAL files of two dialects in one run (emit.rs:872) | the rule of one of them decides without a word, as for records | - | T1151 | 1 | own task; rare |
+| C | 2026-12-30 | lint: EXTERNAL names of a project which differ only in letters | nothing tells them (MF: two records) | HRLHLHCLANU005 | T1151 | 1 | a lint rule |

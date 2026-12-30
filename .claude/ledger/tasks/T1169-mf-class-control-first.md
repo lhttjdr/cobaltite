@@ -2,7 +2,7 @@
 id: T1169
 title: MF: a program with CLASS-CONTROL before IDENTIFICATION DIVISION is not executed and nothing tells it
 short: CLASS-CONTROL 在最前：什么都不执行也不报
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1.5
@@ -12,9 +12,9 @@ branch: t1169-class-control
 depends: []
 claims: []
 progress: 92
-actual_min: 267
+actual_min: 329
 started: 2026-12-30 04:15
-commits: [ba0627211, de08a8063, 1766bea15, bfba8759c, 55cb6a0b5, 832f63a26]
+commits: [ba0627211, de08a8063, 1766bea15, bfba8759c, 55cb6a0b5, 832f63a26, 0c6a28f02, 4b495bd54]
 updated: 2026-12-30 07:01
 batch: 299
 ---
@@ -38,6 +38,8 @@ Micro Focus, `run` and `check` end with 0, show nothing and execute no statement
 - 2026-12-30 07:46 grammar-engineer: round 2: design 1 to 9 and P17 to P19 answered; a later source keeps its tree, the unit is marked (`is_not_the_start`); the earlier taking out of the text is gone. Wide run 108 binaries, 2111 passed; precheck of 55cb6a0b5 against 7690be59b ok; controls2.log, w2.log.
 
 - 2026-12-30 08:47 grammar-engineer: round 3: a PROGRAM-ID which the text takes in is one refusal with the other text (`taken_in`); rows STR-257 (108 sources), STR-259, STR-260; sections-main.log, sections.log, controls3.log, controls4.log. Wide run 108 binaries, 2113 passed; precheck of 832f63a26 against 7690be59b ok. main has batch 298 since: not merged here, no conflict by git merge-tree.
+
+- 2026-12-30 09:50 grammar-engineer: round 4, A to F done: `taken_in` by the place of the word, one remedy, C included (STR-262), valid programs STR-261, tests start the programs. Beyond rule A: not in the Identification Division (REMARKS. … PROGRAM-ID. X runs on main); the period behind the word is not asked for. Logs: selfcheck/T1169-logs/.
 
 ## Cases
 
@@ -65,7 +67,7 @@ The rows as they are now stand in design/cases/program-structure.tsv; this was t
 | STR-223 | format of all these | formats the text, as today: it asks for no program | |
 
 ## Time
-- 2026-12-30 08:49 → (open) grammar-engineer
+- 2026-12-30 08:49 → 2026-12-30 09:50 grammar-engineer (62 min)
 - 2026-12-30 07:47 → 2026-12-30 08:47 grammar-engineer (60 min)
 - 2026-12-30 07:07 → 2026-12-30 07:46 grammar-engineer (40 min)
 - 2026-12-30 04:15 → 2026-12-30 07:01 grammar-engineer (167 min)
@@ -73,7 +75,7 @@ The rows as they are now stand in design/cases/program-structure.tsv; this was t
 ## Result
 
 - Rule: `crates/cobaltite-semantics/src/source_units.rs`, asked by the lowering, check, lint, analyze and the editor; another source of a run: `model_of` in `apps/cobaltite-cli/src/run.rs`. No grammar change, so no golden run.
-- Rows STR-206 to STR-260 (ids taken after the last one; no range was given). Tests: `source_units.rs`, `guide_source_units.rs`, `structure_cases.txt`, `three_ways.rs::no_other_program_...`, `server.rs`, `gui_texts.rs`.
+- Rows STR-206 to STR-262 (ids taken after the last one; no range was given). Tests: `source_units.rs`, `guide_source_units.rs`, `structure_cases.txt`, `three_ways.rs::no_other_program_...`, `server.rs`, `gui_texts.rs`.
 - Logs: `~/.cobaltite/scratch-moved/T1169/` (precheck.log, final.log, source_units.log, controls.log, remedy-main.log, gui.log).
 - results_of_run: 6 programs differ, each refused before and after; only words or places.
 

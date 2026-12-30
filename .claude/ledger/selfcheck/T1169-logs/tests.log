@@ -1,0 +1,81 @@
+pool-run: took i-0381f257f85a7946d (2 other runs there)
+4b495bd546322ca13dc57606e00e0cbccef2c18e
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/data_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/6de4ef186afec299/out/data_cases-6de4ef186afec299)
+
+running 12 tests
+test rows_and_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test a_program_of_sentences_alone_is_told_hrlhlhpdf601 ... ok
+test constant_without_value_before_a_missing_copybook_guid_7f6b6b3b ... ok
+test a_space_before_the_period_udt076 ... ok
+test one_message_of_blank_when_zero_with_sign_hrlhlhpdf404 ... ok
+test a_double_byte_space_behind_a_picture_hrlhlhclanu904 ... ok
+test forbidden_forms_are_told_once_guid_7f6b6b3b ... ok
+test constant_in_invoke_opfwin_18_2_2_bfc1742953038379 ... ok
+test points_of_constants_and_redefines_udt073 ... ok
+test guide_on_data_descriptions ... ok
+test structure_cases ... ok
+test data_cases ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.58s
+
+     Running tests/guide_source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/8f6bfbcc0a5d1d76/out/guide_source_units-8f6bfbcc0a5d1d76)
+
+running 2 tests
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test the_example_and_its_remedy ... ok
+test the_rows_of_the_table ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.54s
+
+     Running tests/source_units.rs (/home/ubuntu/t/debug/build/cobaltite-cli/b2d99334422cc87f/out/source_units-b2d99334422cc87f)
+
+running 30 tests
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test cobaltite_test_refuses_them ... ok
+test a_project_without_a_source_is_told ... ok
+test the_formatter_asks_for_no_program ... ok
+test a_contained_program_of_ibm_is_not_told ... ok
+test what_is_missing_or_not_parsed_is_told_alone ... ok
+test analyze_has_the_place_of_copied_text ... ok
+test what_is_a_copybook_by_its_folder ... ok
+test the_place_is_that_of_the_text ... ok
+test what_is_just_outside ... ok
+test a_copybook_named_like_a_program_is_told_the_way_out ... ok
+test sentences_alone_are_told_by_check ... ok
+test copybooks_are_no_fault ... ok
+test a_missing_copybook_in_the_text_is_told_alone ... ok
+test text_before_a_program_is_told_in_the_same_words ... ok
+test other_dialects_tell_a_program_id_which_is_taken_in ... ok
+test other_sources_which_are_refused_stay_refused ... ok
+test a_program_which_does_nothing_is_told ... ok
+test each_dialect_tells_a_unit_without_program_id ... ok
+test what_may_stand_before_a_program ... ok
+test one_of_several_sources_has_no_program ... ok
+test what_is_behind_the_text_in_another_source_is_found ... ok
+test the_remedy_is_right_for_each_unit ... ok
+test a_program_with_a_name_takes_in_the_next_one ... ok
+test no_program_is_told_by_every_command ... ok
+test every_section_before_a_program ... ok
+test other_dialects_with_the_rules_of_micro_focus ... ok
+test the_remedy_where_the_program_has_the_division_itself ... ok
+test no_call_finds_the_text_before_a_program ... ok
+test the_word_program_id_elsewhere_is_no_heading ... ok
+test the_program_behind_a_program_id_which_is_taken_in ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 54.49s
+
+    Finished `test` profile [optimized] target(s) in 0.07s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.34s
+
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

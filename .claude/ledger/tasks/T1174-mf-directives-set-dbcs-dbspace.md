@@ -2,7 +2,7 @@
 id: T1174
 title: Micro Focus: which directives set DBCS and DBSPACE, by version
 short: MF：哪些指令会连带设置 DBCS 和 DBSPACE
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1.5
@@ -11,8 +11,9 @@ worktree: ../koopa-rs-t0651-exclusive
 branch: t0651-exclusive
 depends: [T0816]
 claims: []
-progress: 0
+progress: 100
 batch: 299
+commits: [8be354700]
 ---
 
 ## Brief
@@ -26,8 +27,10 @@ ENTCOBOL, OS390 and MVS set DBSPACE and DBCS"3" by cyadir of Server Express 4.0 
 
 ## Time
 
-- 2026-12-30 09:20 → (open) runtime-engineer
+- 2026-12-30 09:20 → 2026-12-30 09:48 runtime-engineer
 
 ## Result
+
+- 2026-12-30 09:48: commit 8be354700 on ef29c73c1. Rows MDV-270 to 280. Precheck ok, self-check whole, logs in selfcheck/T1174-logs. The first control of CONVSPACE broke the directive file and proved nothing; it was repeated with the first level moved by one.
 
 ## Notes for others

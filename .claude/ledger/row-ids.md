@@ -87,10 +87,11 @@
 | MDV | 190 to 197 (research, ecfaad248), 198 | T0816 |
 | JNU | 088 to 106 | T0374 |
 | DAT | 750 to 768 | T1151 |
-| DFL | 900, 901 | T1151 |
+| DFL | 900 to 902 | T1151 |
 | DAT | 740 to 749 | T1170 |
 | WHN | 320 to 329 | T1137 |
 | REPORT | 070 to 079 | T1173 |
 | DAT | 800 to 804 | T1170 |
 | MDV | 199 | T0816 |
-| MDV | 200 to 219 | T1174 |
+| MDV | 270 to 280 | T1174 |
+| PHC | 070 to 089 | T1175 |

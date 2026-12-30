@@ -23,7 +23,7 @@ crates/cobaltite-java/src/reports.rs:262 looks for what GENERATE adds only in th
 - 2026-12-30 09:16 runtime-engineer: started; points, reports.rs of java and ir read. Rule: what GENERATE adds is at entries of the REPORT SECTION of the program, by their place with the chain of COPY
 
 ## Time
-- 2026-12-30 09:16 → (open) runtime-engineer
+- 2026-12-30 09:39 → (open) runtime-engineer
 
 ## Result
 

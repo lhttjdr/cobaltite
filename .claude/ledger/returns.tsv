@@ -658,3 +658,12 @@ batch	task	first review	cause of each return
 299	T1170	return	code: a rule corrected for one word, its neighbours in the same match left
 299	T1108	return	unit: warnings promised by rows compared by no test; an expected value the page leaves open
 299	T1108	return	code: words and rows only; a form of the page without a row
+299	T1174	return	code: a platform default which the change meets was not told; one question answered two ways in one commit
+299	T1174	pass	unit: first review
+299	T0374	pass	design: first review
+299	T1151	return	design: a refusal wider than its question; run and compiled answer it differently
+299	T1174	return	design: one question answered two ways; pages of a level called silent which are not
+299	T1169	return	design round 4: two sentences of the docs which the change made wrong
+299	T1169	return	code round 4: words of EXEC SQL read as COBOL
+299	T0374	return	code: a rule file of the user without the new key not told
+299	T1151	return	code: a rule file without the new key stops every program

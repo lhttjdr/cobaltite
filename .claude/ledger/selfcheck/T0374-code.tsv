@@ -21,4 +21,4 @@ question	a rule for all dialects is changed: a row for each dialect that takes t
 control	null of the rule dropped in Rust and in Java, each: run and compiled, and java, of JNU-090, 099, 100, 104 turn red. Just outside: 4.0, JNU-089	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T0374-logs/controls.log
 control	the border moved from 4.0 to 5.0: json_all_suppressed_by_release_guid_ea039140 turns red at VC-4.0	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T0374-logs/controls.log
 control	"suppresses and not XML" before the rule is asked dropped: without_a_rule_for_json_all_suppressed turns red at JSON GENERATE without SUPPRESS; its XML line is read, as the test stops at the first	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T0374-logs/controls.log
-valid	P8: all rows run in run, compiled and Java, check and graph: json_cases green	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T0374-logs/tests.log
+valid	P8: all rows run in run, compiled and Java, check and graph: json_cases green, on the tree with both commits	/home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1151-logs/tests.log

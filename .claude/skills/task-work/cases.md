@@ -442,3 +442,6 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1170, valid: a phrase with several words in its diagram (BLANK LINE, NO BLANK LINE, BLANK SCREEN, NO BLANK SCREEN): a table over all words before the rule is written.
 - 2026-12-30 T0816, reader: a form added for one level or version: read the same page of the levels beside it, earlier and later, before the condition is written.
 - 2026-12-30 T1172, reader: a name gets qualifiers it did not have: also every option which counts or compares them (QUALIFY(EXTEND)). A name can be written in several clauses: a table over all clauses which can name it, before the rule.
+- 2026-12-30 T1151, T0374, valid: a new run-time rule: a rule file of the user without `extends` and without the new key still runs the programs which do not need it (`SELDOM_NEEDED` in run.rs), and the guide tells the rest with the line to add.
+- 2026-12-30 T1169, reader: a search over the words of a division: the text between EXEC and END-EXEC is not COBOL.
+- 2026-12-30 T1174, question: two values or directives which a product's book lacks get the same answer; a default of the platform is a way to write a directive too.

@@ -603,3 +603,11 @@ time	task	verb	gate	who	what	back to
 2026-12-30 09:20	T0816	pass	unit	a9f61cc449423208f	ef29c73c1	
 2026-12-30 09:31	T1108	submit	code	aaa8f7169513172cf	10cb6c4fb	
 2026-12-30 09:33	T1108	return	code	a4f900b22962ef11b	national literal of the page has no row; PGA-005 page	
+2026-12-30 09:48	T1174	submit	design	af2f71f4b6c4f86fb	small: 8be354700	
+2026-12-30 09:49	T0374	submit	design	a265e45747284ddfa	small: c594d2891	
+2026-12-30 09:49	T1151	submit	design	a265e45747284ddfa	small: df5548ace	
+2026-12-30 09:50	T1169	submit	design	a436cbbf8ccdae318	small: 4b495bd54, taken_in by place, one remedy, named program too	
+2026-12-30 09:51	T0374	pass	design	ab57f13bca72b1082	c594d2891	
+2026-12-30 09:51	T1151	return	design	ab57f13bca72b1082	mix of dialects: refuses certain programs, run guesses for the rest; older releases	
+2026-12-30 09:52	T1174	return	design	a684355f46be0cd11	a directive the product lacks answered two ways; source of level 8 cells	
+2026-12-30 09:52	T1169	return	design	a684355f46be0cd11	two sentences: json.md:120 and the table of units, taken-in ones are refused	

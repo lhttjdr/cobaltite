@@ -56,3 +56,71 @@ thread 'external_names_of_a_program_differ_hrlhlhpdf409' (2156682) panicked at c
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.08s
 error: test failed, to rerun pass `-p cobaltite-semantics --test options`
 error: 1 target failed:
+test cases_of_the_table ... FAILED
+thread 'cases_of_the_table' (2323364) panicked at apps/cobaltite-cli/tests/graph_cases.rs:271:5:
+DFL902 reach M1.3:P1<S1.2: {"M1.1"}
+DFL902 reach S1.1:P2<M1.1: {}
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 3.77s
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+test external_records_of_two_dialects_hrlhlhclanu005 ... FAILED
+thread 'external_records_of_two_dialects_hrlhlhclanu005' (2328890) panicked at apps/cobaltite-cli/tests/policy_of_file.rs:635:17:
+  left: true
+ right: false
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.69s
+error: test failed, to rerun pass `-p cobaltite-cli --test policy_of_file`
+error: 1 target failed:
+==== MUTANTS B
+ crates/cobaltite-ir/src/externals.rs    | 2 +-
+ crates/cobaltite-llvm/src/emit.rs       | 2 +-
+ crates/cobaltite-semantics/src/build.rs | 4 ++--
+ 3 files changed, 4 insertions(+), 4 deletions(-)
+test external_names_of_a_program_differ_hrlhlhpdf409 ... FAILED
+thread 'external_names_of_a_program_differ_hrlhlhpdf409' (2350240) panicked at crates/cobaltite-semantics/tests/options.rs:681:5:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 20 filtered out; finished in 0.07s
+error: test failed, to rerun pass `-p cobaltite-semantics --test options`
+error: 1 target failed:
+test index_of_two_external_tables_by_letters_hrlhlhclanu005 ... FAILED
+test items_of_an_external_file_by_letters_hrlhlhpdf409 ... FAILED
+test data_cases ... FAILED
+thread 'index_of_two_external_tables_by_letters_hrlhlhclanu005' (2389564) panicked at apps/cobaltite-cli/tests/data_cases.rs:291:9:
+  left: (Some(0), "S[a]\nM[x]\n")
+ right: (Some(0), "S[ ]\nM[x]\n")
+thread 'items_of_an_external_file_by_letters_hrlhlhpdf409' (2389565) panicked at apps/cobaltite-cli/tests/data_cases.rs:255:9:
+thread 'data_cases' (2389559) panicked at apps/cobaltite-cli/tests/data_cases.rs:678:5:
+DAT-750 EXTERNAL AS "rec" and AS "REC" in two programs (HRLHLHCLANU005 (ED 2.1 en))
+run is wrong, and yes in the case: Some(0)
+compiled is wrong, and yes in the case: Some(0)
+java is wrong, and yes in the case: Some(0)
+DAT-751 REC EXTERNAL and AS "rec" (HRLHLHCLANU005 (ED 2.1 en))
+run is wrong, and yes in the case: Some(0)
+compiled is wrong, and yes in the case: Some(0)
+java is wrong, and yes in the case: Some(0)
+DAT-754 AS "rec" and AS "REC" in one program (HRLHLHCLANU005 (ED 2.1 en); HRLHLHPDF409 (ED 2.1 en))
+run is no, and yes in the case: Some(1)
+compiled is no, and yes in the case: Some(1)
+java is no, and yes in the case: Some(1)
+check is no, and yes in the case: B has the external name REC, as A has, but those of a program have to differ (HRLHLHPDF409)
+DAT-756 AS "rec" with one character and AS "REC" with two (HRLHLHCLANU005 (ED 2.1 en))
+run is no, and yes in the case: Some(3)
+compiled is no, and yes in the case: Some(3)
+java is no, and yes in the case: Some(3)
+DAT-760 AS "rec" and AS "REC" in a program and one in it (HRLHLHCLANU005 (ED 2.1 en))
+run is wrong, and yes in the case: Some(0)
+compiled is wrong, and yes in the case: Some(0)
+java is wrong, and yes in the case: Some(0)
+DAT-767 the rules of MF for a program of the dialect IBM (HRLHLHCLANU005 (ED 2.1 en))
+run is wrong, and yes in the case: Some(0)
+compiled is wrong, and yes in the case: Some(0)
+java is wrong, and yes in the case: Some(0)
+test result: FAILED. 12 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.61s
+error: test failed, to rerun pass `-p cobaltite-cli --test data_cases`
+error: 1 target failed:
+test external_records_of_two_dialects_hrlhlhclanu005 ... FAILED
+thread 'external_records_of_two_dialects_hrlhlhclanu005' (2449461) panicked at apps/cobaltite-cli/tests/policy_of_file.rs:635:17:
+  left: false
+ right: true
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 27 filtered out; finished in 0.34s
+error: test failed, to rerun pass `-p cobaltite-cli --test policy_of_file`
+error: 1 target failed:
+pool-run: sccache: Compile requests 74 Cache hits 0 Cache misses 20 Non-cacheable calls 54 
