@@ -584,3 +584,4 @@ Every line comes from a review return. Go through the common part and the part o
 - OCCURS DEPENDING ON: the count in the record itself, outside of it; above, below, no number. (T1258, 2026-12-30)
 - REDEFINES: the redefinition shorter, equal, LONGER than the first description, by the kind of the first one. (T1257, 2026-12-30)
 - What a record area holds behind a short record can be of an earlier record: does the guide say so, and is the remedy tried with two records? (T1258, 2026-12-30)
+- A step which one way (Java) cannot do is now asked in one more statement: which programs of that statement run right there today, and can the way do the step (search its helpers for hidden items) before it is refused? (T1254, 2026-12-30)

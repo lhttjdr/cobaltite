@@ -27,3 +27,15 @@ P22 The remedy depends on the sender: PICTURE X for an integer, an edited item, 
 P23 A literal longer than the record is told by check and lint as for MOVE (DAT006).
 P24 The receiver behind the temporary of TRUNC"ACU" is asked for URR061 in MOVE, INTO, CORRESPONDING and FROM; a MOVE of an item to itself still runs.
 P8 is limited by the decision of the PM: RM, Fujitsu and Hitachi stay as on main.
+
+## Design review, round 1 (2026-12-30): RETURN for P25. Programs: ~/.cobaltite/scratch-moved/T1254/review
+
+P25 (cause: valid) Java and TRUNC"ACU": the design stops programs which run right today. Tried: record PIC S9(5) COMP-5, `WRITE R FROM 12` and FROM an X(3) item with 012 run in Java with the bytes of run, 0C0000 (aculit.cbl, acux.cbl). With `move_one` they go through the packed temporary and are refused. Java can do the cut at small cost, by reading (not built):
+  - The temporary needs only a local variable. `declare_temporaries` (java sections.rs:178) declares one for each hidden receiver of a `Move` or `Compute`, with the type of `field_type`, and puts it into `self.temporaries`, which `path` asks first (places.rs:69). `field_type` has a type for a packed number.
+  - `stored_as` (numbers.rs) cuts a packed receiver to its digits already: `% 100000`, or `Cobol.truncate`. The second MOVE, from the variable to the item, then has a number of n digits, which fits COMP-5: so `storing a large number in R, which is COMP-5` goes for this directive too, where S9(9) COMP-5 with 12 is refused in Java today (acufit.cbl).
+  - What goes: the refusal in places.rs:79 to 83 and the part of `refuse_unheld` (held.rs) for the cut; the test `moves_to_comp_5_with_trunc_acu_refused_guid_04c1cff2`; "Java: not yet" in FILES-1246, 1247, 1263, 1267, MDN-074, WHN-007, 008, 101, 103, 134, 165, 179; the line "The same in Java" of the table.
+  - To design: MOVE with one and several receivers, each in its turn (WHN-007, 101, 103), CORRESPONDING, a function (`Compute` into the temporary), INTO, FROM in `write` of java files.rs (the second `Move` reads the variable, also for a record without a field), a variable used in a lambda or declared twice in a loop, S9(18) and 9(18), decimals, a negative number to an unsigned item (`Repr::Wrapped`: the temporary is signed). A row for each with run, compiled and Java. My estimate is 1.5 to 2 h. If one kind does not go, refuse that kind alone and name it.
+P26 (cause: claim) The table says of Java "Ran, if no number was too large for Java". It is refused today by the description of the sender and not by its number (acufit.cbl). With P25 the line goes; else correct it.
+
+Read and right: move_one in place of copies; the two readers `written` and `overlaps`; URR061 behind the temporary; status 48 and the order with HOST-NUMMOVE; the remedies; the table by dialect; all kinds of cells of the matrix have a row.
+E3 holds: identifier-1 alone in Enterprise COBOL 6.5 LR pp. 313, 443, 445, 486, 487 and in X3.23-1985 for RELEASE, REWRITE and WRITE (text of the pages searched). REWRITE of a collection with KEY takes a literal (Micro Focus): the mark does not touch that branch.

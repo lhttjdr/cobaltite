@@ -9,7 +9,7 @@ estimate_h: 0.5
 depends: [T0948]
 claims: []
 worktree: /home/demo/Workspaces/koopa-rs-t1254-from
-branch: t1254-from
+branch: t1226-justified
 batch: 304
 progress: 35
 updated: 2026-12-30 19:26
@@ -28,3 +28,8 @@ Defect row FILES-1113. IBM LR p. 444 calls the bytes undefined. run, compiled, J
 
 - 2026-12-30 18:12 → 2026-12-30 18:53 (41 min for all three) task-investigator, study of T1226, T1230 and T1254 together
 - 2026-12-30 18:52 → 2026-12-30 19:26 (34 min for all three) feasibility-checker, check of the study and design of T1226, T1254 and T1230 together
+
+## Binding (design review, round 1, 2026-12-30: pass)
+
+- **The guide does not tell it, and neither does the registry.** No point is needed, as a standard which Enterprise COBOL supports settles it. But the user has to be able to read it: one paragraph in the guide (en, zh, ja) beside RETURN INTO in read-into.md: a shorter record of USING is filled with spaces if the records of the SD have one length; for IBM this is the rule of X3.23-1985, as its own pages are silent; a binary or packed item in it then has the bytes of spaces; what to do (records of one length in the file, or RECORD VARYING with DEPENDING ON). With the program of FILES-1113.
+- The same paragraph says "not yet" of an SD with records of several lengths: the bytes behind a shorter record are used without a message (T1263). Today only design/files.md says it.

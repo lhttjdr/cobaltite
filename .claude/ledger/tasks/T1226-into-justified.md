@@ -9,7 +9,7 @@ estimate_h: 1.25
 depends: [T0948]
 claims: []
 worktree: /home/demo/Workspaces/koopa-rs-t1254-from
-branch: t1254-from
+branch: t1226-justified
 batch: 304
 progress: 35
 updated: 2026-12-30 19:26
@@ -28,3 +28,9 @@ FILES-326, 329, 332 pin it. A group move is an alphanumeric move (LR 6.5 p. 418;
 
 - 2026-12-30 18:12 → 2026-12-30 18:53 (41 min for all three) task-investigator, study of T1226, T1230 and T1254 together
 - 2026-12-30 18:52 → 2026-12-30 19:26 (34 min for all three) feasibility-checker, check of the study and design of T1226, T1254 and T1230 together
+
+## Binding for the code (design review, round 1, 2026-12-30: pass)
+
+- RETURN INTO with IBM and with ISO:1985 is run once in the three ways (row 1272 is Micro Focus alone; the matrix gives the others by the same call).
+- FILES-1279 and 1276 in Java with the joined code of T0948: the study found Java of main wrong there (j1), and the new code is only read.
+- The guide shows the item before and after for both statements, INTO and WRITE FROM with NOIOCONV.

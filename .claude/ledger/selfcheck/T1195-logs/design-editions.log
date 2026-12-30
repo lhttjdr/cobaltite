@@ -1,0 +1,68 @@
+ACU first-line GUID-338E190E | 2.2-u2 2.3 2.3-u1 2.3-u2 8.0 11.0 12.0 | agree
+ACUOPT first-line GUID-3597A3CB | 2.3 2.3-u1 2.3-u2 11.0 12.0 | agree
+ACUSYNC first-line GUID-363C40C7 | 2.3 2.3-u1 2.3-u2 7.0 11.0 12.0 | agree
+ACUUNDERSCORE first-line GUID-EBF6F038 | 2.3 2.3-u1 2.3-u2 11.0 12.0 | agree
+CHECKREFMOD first-line GUID-874F9C72 | 2.2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+COMMAND-LINE-LINKAGE first-line GUID-5C6BEF2F | 2.3-u2 11.0 12.0 | agree
+COMP1 first-line GUID-45C29E5B | 2.3 2.3-u1 2.3-u2 8.0 11.0 12.0 | agree
+COMP2 first-line GUID-01D331BD | 2.3 2.3-u1 2.3-u2 8.0 11.0 12.0 | agree
+COPYSEARCH first-line GUID-FBE3DF53 | 2.3 2.3-u1 2.3-u2 11.0 12.0 | agree
+DISPLAYAT first-line GUID-3EEF8A6D | 8.0 11.0 12.0 | agree
+DPC-IN-DATA first-line GUID-CBAA6E54 | 11.0 12.0 | agree
+HOSTRW first-line GUID-AD0BD38F | 2.3 2.3-u1 2.3-u2 11.0 12.0 | agree
+ILCUTPREFIX first-line GUID-C3288F92 | 2.1 2.3 2.3-u1 2.3-u2 11.0 12.0 | agree
+ILOPTIMIZEDATA first-line GUID-E7281B1E | 2.3 2.3-u1 2.3-u2 11.0 12.0 | agree
+ILSMARTLINKAGE first-line GUID-220FB407 | 2.1 2.3 2.3-u1 2.3-u2 11.0 12.0 | agree
+ILSMARTSERIAL first-line GUID-6D647352 | 2.3 2.3-u1 2.3-u2 11.0 12.0 | agree
+INIT-BY-TYPE first-line GUID-FC6FFD2F | 2.3 2.3-u1 2.3-u2 8.0 11.0 12.0 | agree
+INITIAL first-line GUID-757FB533 | 11.0 12.0 | agree
+INITPTR first-line GUID-71314EC2 | 2.3 2.3-u1 2.3-u2 11.0 12.0 | agree
+JAVA-CALLABLE first-line GUID-33E808B1 | 11.0 12.0 | agree
+JAVAGENPROGS first-line GUID-3AE8EA6C | 11.0 | agree
+JAVAGENSTRG first-line GUID-5CF2C49C | 11.0 | agree
+JAVAOUTPUTPATH first-line GUID-800119FA | 11.0 | agree
+JAVAPACKAGENAME first-line GUID-9068EB4A | 11.0 | agree
+JVMTARGET first-line GUID-8161C854 | 11.0 | agree
+MAINFRAME-FLOATING-POINT first-line GUID-1A961A27 | 8.0 11.0 12.0 | agree
+MANAGED-FNC-PARAM-BY first-line GUID-3D585817 | 9.0 11.0 12.0 | agree
+METHODDEFAULT first-line GUID-DEF6AB39 | 2.3 2.3-u1 2.3-u2 11.0 12.0 | agree
+RMFILEERRORS first-line GUID-E8684D0C | 11.0 12.0 | agree
+RUNTIME-ENCODING first-line GUID-12D27CD2 | 11.0 | agree
+SIGNDISCARD first-line GUID-FC4EC52A | 2.3 2.3-u1 2.3-u2 8.0 11.0 12.0 | agree
+SORTTYPE first-line GUID-F509BF2B | 2.3 2.3-u1 2.3-u2 11.0 12.0 | agree
+XMLPARSE first-line GUID-958A71F1 | 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 8.0 11.0 12.0 | agree
+CALLMCS initial HRCDRHCDIR1O | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 | agree
+COLLECTION initial GUID-05F16B25 | 11.0 12.0 | agree
+COMP5-BYTE-ORDER initial HRCDRHCDIRCD | 2.1 2.2 2.2-u1 2.2-u2 | agree
+COMS85 initial HRCDRHCDIR22 | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 | agree
+EBC-COL-SEQ initial GUID-AFB39961 | 2.3-u2 11.0 12.0 | agree
+FASTINIT initial GUID-4ADDAE29 | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 11.0 12.0 | agree
+GNTLITLINKSTD initial GUID-941DC9BB | 11.0 12.0 | agree
+HOSTSIGNS initial HRCDRHCDIR3K | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 | agree
+ILSMARTRESTRICT initial GUID-29164C36 | 2.3 2.3-u1 2.3-u2 11.0 12.0 | agree
+ILSTRINGLOAD initial GUID-9EC23537 | 11.0 | agree
+JVMDECIMAL initial GUID-49876D96 | 2.3 2.3-u1 2.3-u2 11.0 | agree
+NATIONAL initial GUID-485FD903 | 2.3-u2 5.0 8.0 11.0 12.0 | agree
+NUMPROC initial GUID-BF6AE898 | 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+RTNCODE-TYPE initial GUID-A34A0AD2 | 11.0 12.0 | agree
+SYNC initial ucu1742953136427 | 12.0 | agree
+TRUNCALLNAME initial HRCDRHCDIR99 | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 | agree
+COBIDY never HRCDRHCDIR1X | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+CONFIRM never HRCDRHCDIR23 | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+COPYLBR never HRCDRHCDIR28 | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+DATE never HRCDRHCDIR2G | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+ECHOALL never HRCDRHCDIR2V | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+ERRLIST never HRCDRHCDIR2Y | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+FCD3 never HRCDRHCDIR8P | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+FLAGSINEDIT never HRCDRHCDIR3D | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+IDYSRCPATH never xxc1742953117553 | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+INT never HRCDRHCDIR3R | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+LNKALIGN never HRCDRHCDIR48 | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+PREPLIST never HRCDRHCDIR55 | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+PROFILE never HRCDRHCDIR59 | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+REFNO never HRCDRHCDIR5K | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+TIME never HRCDRHCDIR70 | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+VERBOSE never orz1742953122017 | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 12.0 | agree
+WB never HRCDRHCDIR78 | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 | agree
+WB2 never HRCDRHCDIR79 | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 | agree
+WB3 never HRCDRHCDIR7A | 2.1 2.2 2.2-u1 2.2-u2 2.3 2.3-u1 2.3-u2 3.0 4.0 5.0 6.0 7.0 8.0 9.0 10.0 11.0 | agree
