@@ -2,9 +2,9 @@
 id: T0048
 title: "IBM: rest of the record area through pointers, and after a failed READ"
 owner: runtime-engineer
-state: planned
+state: running
 priority: high
-size:
+size: S
 actual_min: 0
 progress: 0
 started:
@@ -17,8 +17,8 @@ claims:
 evidence: []
 commits: []
 updated: 2026-12-21
-batch: 301
-estimate_h: 4
+batch: 302
+estimate_h: 2
 ---
 
 ## Brief
@@ -46,3 +46,4 @@ todo.md "Execute more of COBOL": using the rest of the record area after a short
 
 ## Decisions of the PM, 2026-12-30 13:05
 Batch 302: slice 1 (a valid program stops at the CALL), after feasibility of its assumption (each way knows the parameter lengths at the CALL); then slice 2. Slice 4 (use of the area after a failed READ): first the web search, then a point of the policy; as it stops MF programs which run today, the user is asked with the result of the search.
+- 2026-12-30 13:05 pm: this task is slice 1 only; slices 3, 2, 4 are T1184, T1185, T1186.
