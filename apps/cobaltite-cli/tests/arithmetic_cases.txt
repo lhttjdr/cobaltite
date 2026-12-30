@@ -9736,8 +9736,8 @@ linkage section.
 01 r pic 9(18) comp-3.
 procedure division using a b r.
 divide a by b giving a remainder r
-not on size error display 'ok'
-on size error display 'too large'
+not on size error display 'OK'
+on size error display 'TOO LARGE'
 end-divide
 goback.
 end program sub.
