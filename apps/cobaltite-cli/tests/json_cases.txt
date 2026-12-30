@@ -17,6 +17,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 {"G":{}} 08
+--- items
+G=4 A=3 H=1 B=1 T=60 N=2
 === JNU-089 the same at 4.0 (GUID-EA039140 (VC 4.0 ja))
 --- options --dialect MF:VC-4.0 --rules MF
 --- status 0 run yes compiled yes java yes check yes graph n/a
@@ -82,6 +84,8 @@ END PROGRAM M.
 {"G":{}} 08
 {"G":{"A":" "}} 15
 {"G":{"A":" "}} 15
+--- items
+G=4 A=3 H=1 B=1 T=60 N=2
 === JNU-092 SUPPRESS with WHEN, for the items and for all, which leaves nothing when it runs; then one item is left (bo4qNheOXKz7ZQdSPlaI1g (VC 12.0 en); GUID-EA039140 (VC 8.0 ja))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -108,6 +112,8 @@ END PROGRAM M.
 {"G":{}} 08
 {"G":{}} 08
 {"G":{"H":{"B":7}}} 19
+--- items
+G=4 A=3 H=1 B=1 T=60 N=2
 === JNU-093 SUPPRESS A B with NAME OF G IS "x", and IS OMITTED (bo4qNheOXKz7ZQdSPlaI1g (VC 12.0 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -130,6 +136,8 @@ END PROGRAM M.
 --- out
 {"x":{}} 08
 {} 02
+--- items
+G=4 A=3 H=1 B=1 T=60 N=2
 === JNU-094 SUPPRESS of A and of a table which has no occurrences (bo4qNheOXKz7ZQdSPlaI1g (VC 12.0 en))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -149,6 +157,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 {"G":{}} 08
+--- items
+K=1 A=1 E=1 T=60 N=2
 === JNU-095 SUPPRESS A B into 5 characters, then into 60 (bo4qNheOXKz7ZQdSPlaI1g (VC 12.0 en); GUID-199F7690 (VC 11.0 ja))
 --- status 0 run yes compiled yes java yes check yes graph yes
 IDENTIFICATION DIVISION.
@@ -178,6 +188,8 @@ END PROGRAM M.
 --- out
 EXCEPTION 1 {"G": 05
 NONE 0 {"G":{}}???? 08
+--- items
+G=4 A=3 H=1 B=1 T=60 N=2 S=5 C=1
 === JNU-096 IBM: SUPPRESS A B leaves nothing of G (IBM Enterprise COBOL 6.4 Language Reference SC27-8713-03, p. 377)
 --- options --dialect ibm
 --- status 0 run yes compiled yes java yes check yes graph yes
@@ -198,6 +210,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 {"G":{}} 08
+--- items
+G=4 A=3 H=1 B=1 T=60 N=2
 === JNU-097 MF:LEVEL-19: SUPPRESS A B leaves nothing of G (GUID-EA039140 (VC 4.0 ja))
 --- options --dialect MF:LEVEL-19 --rules MF
 --- status 0 run yes compiled yes java yes check yes graph n/a
@@ -264,7 +278,7 @@ END PROGRAM M.
 {"G":null} 10
 {"G":{"A":" "}} 15
 {"G":{"A":" "}} 15
-=== JNU-100 the names of JNU-093 at 3.0 (GUID-EA039140 (VC 3.0 ja); GUID-EA039140 (ED 3.0 ja))
+=== JNU-100 NAME OF G IS "x" of JNU-093 at 3.0 (GUID-EA039140 (VC 3.0 ja); GUID-EA039140 (ED 3.0 ja))
 --- options --dialect MF:VC-3.0 --rules MF
 --- status 0 run yes compiled yes java yes check yes graph n/a
 IDENTIFICATION DIVISION.
@@ -280,13 +294,10 @@ WORKING-STORAGE SECTION.
 PROCEDURE DIVISION.
 JSON GENERATE T FROM G COUNT IN N NAME OF G IS "x" SUPPRESS A B
 DISPLAY T(1:N) " " N
-JSON GENERATE T FROM G COUNT IN N NAME OF G IS OMITTED SUPPRESS A B
-DISPLAY T(1:N) " " N
 STOP RUN.
 END PROGRAM M.
 --- out
 {"x":null} 10
-null 04
 === JNU-101 the receiver has room for what is left, but not for the text before SUPPRESS (bo4qNheOXKz7ZQdSPlaI1g (VC 12.0 en))
 --- status stops run yes compiled yes java yes check n/a graph n/a
 IDENTIFICATION DIVISION.
@@ -340,6 +351,8 @@ END PROGRAM M.
 {"G":{}} 08
 {"E":{}} 08
 {"G2":{}} 09
+--- items
+A=1 A2=1 B=1 C=1 T=90 N=2
 === JNU-103 GnuCOBOL: SUPPRESS A B, and SUPPRESS A H (measured: crates/cobaltite-interp/tests/markup/cobc.txt (cobc 3.2, -std=default and mf))
 --- options --dialect gc
 --- status 0 run yes compiled yes java yes check yes graph yes
@@ -363,6 +376,8 @@ END PROGRAM M.
 --- out
 {"G":{}} 08
 {} 02
+--- items
+G=4 A=3 H=1 B=1 T=60 N=2
 === JNU-104 MF:LEVEL-18, which has no JSON GENERATE yet: SUPPRESS A B leaves nothing of G (ours: no page of 2.3 or before has the statement; GUID-EA039140 (VC 3.0 ja))
 --- options --dialect MF:LEVEL-18
 --- status 0 run yes compiled yes java yes check yes graph yes
@@ -383,6 +398,8 @@ STOP RUN.
 END PROGRAM M.
 --- out
 {"G":null} 10
+--- items
+G=4 A=3 H=1 B=1 T=60 N=2
 === JNU-105 the rules of MF for a program of the dialect IBM (bo4qNheOXKz7ZQdSPlaI1g (VC 12.0 en))
 --- options --dialect IBM --rules MF
 --- status 0 run yes compiled yes java yes check yes graph n/a
@@ -423,3 +440,23 @@ STOP RUN.
 END PROGRAM M.
 --- out
 {"G":{}} 08
+=== JNU-107 NAME OF G IS OMITTED of JNU-093 at 3.0, which does not have OMITTED (ours: the value of JNU-090 without its name, as OMITTED of the later releases takes the name away; no page has both)
+--- options --dialect MF:VC-3.0 --rules MF
+--- status 0 run yes compiled yes java yes check yes graph n/a
+IDENTIFICATION DIVISION.
+PROGRAM-ID. M.
+DATA DIVISION.
+WORKING-STORAGE SECTION.
+01 G.
+   05 A PIC X(3) VALUE SPACES.
+   05 H.
+      10 B PIC 9 VALUE 0.
+01 T PIC X(60).
+01 N PIC 99.
+PROCEDURE DIVISION.
+JSON GENERATE T FROM G COUNT IN N NAME OF G IS OMITTED SUPPRESS A B
+DISPLAY T(1:N) " " N
+STOP RUN.
+END PROGRAM M.
+--- out
+null 04

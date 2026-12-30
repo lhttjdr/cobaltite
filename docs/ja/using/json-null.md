@@ -87,4 +87,19 @@ END PROGRAM M.
 - `WHEN` のある `SUPPRESS` も、文の実行時にすべての条件が真なら同じです。
 - `G` の中で何も残らない集団項目 `H` は、3.0 でも省きます。
 - 受け取り項目には、`SUPPRESS` の前のテキストが入る大きさが必要です。これはどの `SUPPRESS` でも同じです。
-- これまで動いていたプログラムの結果は変わりません。IBM と GnuCOBOL が書くものも同じです。
+- 組み込みの規則では、これまで動いていたプログラムの結果は変わりません。IBM と GnuCOBOL が書くものも同じです。[この規則のない規則ファイル](#json-all-suppressed-のない規則ファイル)だけが、一部のプログラムを止めます。
+
+### json-all-suppressed のない規則ファイル
+
+**方言を継承しない規則ファイルで、`SUPPRESS` のある `JSON GENERATE` を扱うには、`json-all-suppressed` が必要です。** このようなプログラムは、`SUPPRESS` が何かを残すときも含めて以前は動きましたが、今は実行前に拒否します。`SUPPRESS` がなければ動きます。メッセージに次の文があります。
+
+```
+there is no rule for run.json-all-suppressed
+```
+
+- **直し方：** 規則を加えるか、方言を継承します。`"null"` は Visual COBOL と Enterprise Developer 3.0 のもの、`"empty-object"` はそのほかすべてのものです。
+
+```toml
+[run]
+json-all-suppressed = "empty-object"
+```

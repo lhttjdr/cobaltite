@@ -87,4 +87,19 @@ END PROGRAM M.
 - `SUPPRESS` with `WHEN` does the same if every condition is true when the statement runs.
 - `H`, a group in `G` of which nothing is left, is left out, at 3.0 too.
 - The receiver has to have room for the text before `SUPPRESS`, as with any `SUPPRESS`.
-- No program which ran before gives another result. IBM and GnuCOBOL write what they wrote.
+- Programs which ran before give the same result with the built-in rules; IBM and GnuCOBOL write what they wrote. Only [a rule file without the rule](#a-rule-file-without-json-all-suppressed) stops some of them.
+
+### A rule file without json-all-suppressed
+
+**A rule file which extends no dialect needs `json-all-suppressed` for `JSON GENERATE` with `SUPPRESS`.** Such programs ran before, also where `SUPPRESS` leaves something; now they are refused before the run. Without `SUPPRESS` they run. The message has:
+
+```
+there is no rule for run.json-all-suppressed
+```
+
+- **Remedy:** add the rule, or extend a dialect. `"null"` is for Visual COBOL and Enterprise Developer 3.0, `"empty-object"` for all others:
+
+```toml
+[run]
+json-all-suppressed = "empty-object"
+```

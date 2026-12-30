@@ -310,6 +310,43 @@ fn guide_on_letters_of_external_names_hrlhlhclanu005() {
     assert_eq!(String::from_utf8_lossy(&o.stdout), "S[a]\nM[b]\n", "{}", shown(o));
 }
 
+/// What `run` gives for a source in free format with rules which are those of a dialect without one of them, as in a rule file of a user
+/// which was written before the rule, and then with `line` too, the lines which the guide has for it.
+fn without_and_with_the_rule(name: &str, source: &str, dialect: &str, key: &str, line: &str) -> [Output; 2] {
+    let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("{name}-{}", std::process::id()));
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("M.cbl"), source).unwrap();
+    fs::write(folder.join("without.toml"), format!("format = 1\nname = 'without'\nextends = ['{dialect}']\n[run]\n{key} = 'unknown'\n")).unwrap();
+    fs::write(folder.join("with.toml"), format!("format = 1\nname = 'with'\n{line}")).unwrap();
+    let run = |rules: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--format", "FREE", "--dialect", dialect]).args(rules).arg("M.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    let all = [run(&["--rules", "without.toml"]), run(&["--rules", "without.toml", "--rules", "with.toml"])];
+    fs::remove_dir_all(&folder).unwrap();
+    all
+}
+
+/// The block of a page of the guide in this language behind a heading or text, the same in all three pages.
+fn block_of(pages: [&str; 3], kind: &str, has: &str) -> String {
+    let of = pages.map(|p| p.replace('\r', "").split(&format!("```{kind}\n")).skip(1).map(|b| b.split("```").next().unwrap().to_string()).find(|b| b.contains(has)).unwrap_or_else(|| panic!("no {has}")));
+    assert!(of[0] == of[1] && of[0] == of[2]);
+    of[0].clone()
+}
+
+/// docs/using/json-null.md, a rule file without `json-all-suppressed` (GUID-EA039140): JSON GENERATE with SUPPRESS is refused, also where
+/// something is left; without SUPPRESS the program runs, and the lines of the page are enough.
+#[test]
+fn a_rule_file_without_json_all_suppressed_guid_ea039140() {
+    let pages = [include_str!("../../../docs/using/json-null.md"), include_str!("../../../docs/zh/using/json-null.md"), include_str!("../../../docs/ja/using/json-null.md")];
+    let (line, told) = (block_of(pages, "toml", "json-all-suppressed"), block_of(pages, "", "run.json-all-suppressed"));
+    let source = |suppress: &str| with_items("01 G.\n   05 A PIC X VALUE \"a\".\n   05 B PIC X VALUE \"b\".\n01 T PIC X(40).\n01 N PIC 99.", &format!("JSON GENERATE T FROM G COUNT IN N {suppress}\nDISPLAY T(1:N)"));
+    for (suppress, out) in [("SUPPRESS A", "{\"G\":{\"B\":\"b\"}}\n"), ("SUPPRESS A B", "{\"G\":{}}\n")] {
+        let [without, with] = without_and_with_the_rule("rule-json", &source(suppress), "MF", "json-all-suppressed", &line);
+        assert!(!without.status.success() && without.stdout.is_empty() && String::from_utf8_lossy(&without.stderr).contains(told.trim()), "{}", shown(&without));
+        assert_eq!((with.status.code(), String::from_utf8_lossy(&with.stdout).as_ref()), (Some(0), out), "{}", shown(&with));
+    }
+    let [without, _] = without_and_with_the_rule("rule-json", &source(""), "MF", "json-all-suppressed", &line);
+    assert_eq!(String::from_utf8_lossy(&without.stdout), "{\"G\":{\"A\":\"a\",\"B\":\"b\"}}\n", "{}", shown(&without));
+}
+
 /// JSON GENERATE whose SUPPRESS leaves nothing (GUID-EA039140 of Visual COBOL 3.0 and 4.0, bo4qNheOXKz7ZQdSPlaI1g of 12.0).
 #[test]
 fn json_cases() {

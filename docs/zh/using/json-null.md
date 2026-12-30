@@ -87,4 +87,19 @@ END PROGRAM M.
 - 带 `WHEN` 的 `SUPPRESS`，如果语句执行时每个条件都为真，结果相同。
 - `G` 中什么都不剩的组项 `H` 被省略，3.0 也是如此。
 - 接收项必须容得下 `SUPPRESS` 之前的文本，这与任何 `SUPPRESS` 相同。
-- 以前能运行的程序，结果都不变。IBM 和 GnuCOBOL 写出的内容与以前相同。
+- 使用内置规则时，以前能运行的程序结果不变；IBM 和 GnuCOBOL 写出的内容与以前相同。只有[缺少这条规则的规则文件](#缺少-json-all-suppressed-的规则文件)会使其中一些程序停下。
+
+### 缺少 json-all-suppressed 的规则文件
+
+**不继承任何方言的规则文件，要处理带 `SUPPRESS` 的 `JSON GENERATE`，就需要 `json-all-suppressed`。** 这样的程序以前能运行，`SUPPRESS` 还留下内容时也一样；现在它们在运行前被拒绝。没有 `SUPPRESS` 时照常运行。消息中有：
+
+```
+there is no rule for run.json-all-suppressed
+```
+
+- **办法：** 补上这条规则，或继承一个方言。`"null"` 用于 Visual COBOL 和 Enterprise Developer 3.0，`"empty-object"` 用于其他所有情形：
+
+```toml
+[run]
+json-all-suppressed = "empty-object"
+```
