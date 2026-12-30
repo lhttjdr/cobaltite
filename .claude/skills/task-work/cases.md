@@ -535,3 +535,4 @@ Every line comes from a review return. Go through the common part and the part o
 - 2026-12-30 T1203, claim: a script which writes rows and first removes its own by a prefix (`CALLS-15`) removes those of others: compare the sorted ids with the base, `comm -23`, before the commit.
 - 2026-12-30 T1203, valid: a crash turned into a refusal "for all dialects": ask cobc first whether GnuCOBOL runs the program, and run `check` in every dialect that `check` takes, not only in those with run rules.
 - 2026-12-30 T1203, refusal: a page number for a list: the item of the list can be on the page after the sentence which begins it.
+- 2026-12-30 T1221, claim: "the GO TO was executed, so its target was entered": not with ALTER. And "all of them are not": what is told when there are none (an empty section)?

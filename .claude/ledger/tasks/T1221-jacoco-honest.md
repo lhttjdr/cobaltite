@@ -2,7 +2,7 @@
 id: T1221
 title: "coverage jacoco tells branches, paragraphs and copies wrongly"
 short: "JaCoCo 覆盖率：已执行的分支、段落被报成未执行"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 3
@@ -10,11 +10,11 @@ depends: [T1189]
 claims: []
 branch: t1221-jacoco
 worktree: /home/demo/Workspaces/koopa-rs-t1221-jacoco
-commits: [35cfc9c2f, eb0bfff9a, 8731ca708, 3d0679e5f]
-actual_min: 43
+commits: [35cfc9c2f, eb0bfff9a, 8731ca708, 3d0679e5f, 1007b862a]
+actual_min: 60
 progress: 30
 batch: 303
-updated: 2026-12-30 16:07
+updated: 2026-12-30 16:28
 ---
 
 ## Brief
@@ -30,7 +30,7 @@ Split off T1189 (review 1, points 1 to 4). (1) A PERFORM not covered although it
 
 - 2026-12-30 15:20 → 16:07 T1189 author (design 3; paused at the usage limit from about 15:22 to 15:59)
 
-- 2026-12-30 16:11 → (open) T1189 author (design 4)
+- 2026-12-30 16:11 → 16:28 T1189 author (design 4; 17 min)
 
 ## Log
 - 2026-12-30 14:44 design 35cfc9c2f: design/coverage.md, COV-030 to 065; matrix (1064 lines) and proof whole. gate.py takes the design only after the study (submitted 14:27) has passed.
@@ -39,3 +39,4 @@ Split off T1189 (review 1, points 1 to 4). (1) A PERFORM not covered although it
 - 2026-12-30 pm: size 5 h agreed; classes of an older cobaltite are refused with exit 2 and the remedy in the message: agreed.
 - 2026-12-30 15:07 design round 2: 8731ca708. The runtime records the lines (tried with a throwaway copy of Cobol.java: patch.py, trial.sh, trial.log). T1248 and T1249: studies/T1221.md. New estimate for this slice: 3 hours.
 - 2026-12-30 16:07 design round 3: 3d0679e5f, by the rules of the PM. Model of the rules for statements: 0 wrong of 1867 on a sample of tests/compile.
+- 2026-12-30 16:28 design round 4: 1007b862a. Rows from COV-066 up are COV-100 up. Model: 0 wrong of 18422 zeros and 2917 ones on generated programs.

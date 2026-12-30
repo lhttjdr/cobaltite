@@ -1,18 +1,18 @@
-# T1221, design 3d0679e5f, round 3
-cause	second return: the rules reasoned about blocks of the lowered program, the evidence is lines of Java, and nothing joined the two. Now every rule is about lines of Java and the text of the class; the design names the blocks only to rule them out (searched "block" in design/coverage.md)	design/coverage.md
-reader	P1, P10: what leaves a line, by kind: the table of the design, with StopRun.ofLibrary, ComesBack, CameBack, size errors, System.exit; halt is not called	crates/cobaltite-java/src/Cobol.java:15025 ; crates/cobaltite-java/src/Cobol.java:3197 ; crates/cobaltite-java/src/hexadecimal.rs:445
-reader	P13: who notes a loaded class: Cobol.loaded, which called programs with a class of their own call; the rule asks the text of the class for it, else nothing is told	crates/cobaltite-java/src/data.rs:889 ; crates/cobaltite-java/src/Cobol.java:738
-reader	what coverage_java.rs derives now by groups goes; shared, is_once and the test of loops in copybooks stay until T1248	apps/cobaltite-cli/src/coverage_java.rs
-valid	a model of the rules for statements on 150 programs of tests/compile: 111 compared, 1867 statements told, none wrong, 116 not known, 224 without Java code. Only 13 of them are a 0, so the sample proves little for 0; the sweep of the code has all programs	selfcheck/T1221-logs/sweep-model.log ; selfcheck/T1221-logs/proto.py
-valid	P8, P11, P12: the same model on the trials of both reviews and mine, with errors, USE, SORT, PERFORM-TYPE, 3000 calls: 104 told, none wrong; c1 (MOVE before an IF which Java drops) is told executed, k.cbl of r2/back (GO TO MAIN) not executed	selfcheck/T1221-logs/model-trials.log
-claim	edges, sections and paragraphs were not in the model: read only	selfcheck/T1221-logs/proto.py
-claim	P14: two runs with sessionid=nightly give two sessioninfo with one id (r2/excl/two.xml of the review); refused by the rule, the times refuse one alone	design/coverage.md
-claim	P9: SIGTERM gives running, SIGKILL neither file, joined runs two sessioninfo (tried by hand in round 2)	selfcheck/T1221-logs/patch.py
-claim	$IF: __jvm is defined for java and not for run, JVMGEN for neither: tried; the sentence of the study is corrected	studies/T1221.md
+# T1221, design 1007b862a, round 4
+cause	second return: the rules reasoned about blocks of the lowered program, the evidence is lines of Java; now all is lines of Java	design/coverage.md
+cause	third return: each conclusion from a recorded line to its neighbours, or from one statement to another kind, had a case nobody had looked at. They are gone: a recorded line tells of itself only; edges are concluded for IF and EVALUATE only; a section only from its own start. The model has every kind now and 18000 zeros, so that such a case shows before the hand-over	design/coverage.md ; selfcheck/T1221-logs/model4.log
+reader	P1, P10: what leaves a line, by kind; halt is not called	crates/cobaltite-java/src/Cobol.java:15025 ; crates/cobaltite-java/src/Cobol.java:3197 ; crates/cobaltite-java/src/hexadecimal.rs:445
+reader	P16: what run counts for each edge and procedure: Cases in statements.rs (IF, EVALUATE, loops, DEPENDING, failed and succeeded) and Count at the start of each procedure	crates/cobaltite-ir/src/statements.rs:392 ; crates/cobaltite-ir/src/statements.rs:2454 ; crates/cobaltite-ir/src/statements.rs:2712
+reader	P13, P17: the runtime can read the file of a class and see $jacocoInit, for a contained class too, and with excludes= it says false (tried)	crates/cobaltite-java/src/Cobol.java:738 ; crates/cobaltite-java/src/data.rs:889
+valid	P11, P16: the model of all rules against run --coverage: 100 generated programs (97 ran), 18422 told 0 and 2917 told 1, none wrong; statements, edges of six kinds, paragraphs, sections	selfcheck/T1221-logs/model4.log ; selfcheck/T1221-logs/gen4.py
+valid	P8, P12, P15: the programs of the reviews (elif b3, r3 a and c, c1, k, join, tern) and mine, and 53 of tests/compile: none wrong. Not among them: last/l.cbl, where Java does another thing than run by its own note	selfcheck/T1221-logs/model4.log
+claim	a section is not counted for a PERFORM of its first paragraph: tried (sec/v.cbl: PERFORM P1 gives section S 0). So "a line of its first paragraph" is not enough, and the rule asks for a statement of the section before it or a PERFORM or GO TO of the section itself	design/coverage.md
+claim	what the model does not have: joined runs, changed text, a class not measured, ENTRY, copies, the kinds of end; those are rows, tried by hand only for hash, measured, session, SIGTERM and SIGKILL	selfcheck/T1221-logs/model4.py
+claim	P14: an id twice is refused; the times refuse one alone	design/coverage.md
+claim	P9: SIGTERM gives running, SIGKILL neither file (round 2)	selfcheck/T1221-logs/patch.py
 refusal	none	design/coverage.md
 when	with the record; without it 1 for what is covered and nothing else	design/cases/coverage.tsv
-told	P4, P5: message by reason, guide with an example (COV-063); reports are T1249	design/cases/coverage.tsv
-told	P2, P3, P6: T1248; until then a shared copybook is not known (COV-066, 096)	studies/T1221.md ; design/cases/coverage.tsv
-control	none: no rule changed: a design	none
-question	P7: --nocapture and the count of Skipped in the log of the code	selfcheck/T1211-logs/tests.log
-question	P12, P13: the two missing dimensions are in the matrix: how control came to the line, as far as the text of Java shows it, and what was measured	selfcheck/T1221-matrix.tsv
+told	P4, P5: message by reason, guide with an example (COV-063); docs/ai/ai-loop.md:32 says that the mapped report "agrees with run --coverage on every statement": measured again with the record, with the code	docs/ai/ai-loop.md ; design/cases/coverage.tsv
+told	P2, P3, P6: T1248	studies/T1221.md ; design/cases/coverage.tsv
+control	each condition of the model dropped: lines 8 wrong, TEST AFTER 3, section by a paragraph 156, first statement behind other edges 12, PERFORM of a section with TIMES 8, last way out for every statement 22. One more condition (nothing recorded in the IF) made none wrong and is taken out of the design	selfcheck/T1221-logs/model4-controls.log ; selfcheck/T1221-logs/model4m.py
+question	P7: --nocapture and the count of Skipped in the log of the code; COV-132 is handed over with all programs once	selfcheck/T1211-logs/tests.log
