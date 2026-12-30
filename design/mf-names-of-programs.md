@@ -10,7 +10,6 @@ Whether `CALL`, `CANCEL`, `SET … TO ENTRY` and `ADDRESS OF PROGRAM` find a pro
 - Not here: which level and platform has `CASE` as its default (still `NOCASE`), and the letters of a name in an item in check, lint and graph ([below](#check-lint-and-graph)).
 - `CHAIN` is refused before it looks for a program. `LINK` and `XCTL` of CICS find a program in any letters and stay so.
 - `INVOKE` and names of classes and methods are not concerned.
-- A program which no name finds is looked for by the name of its file: [mf-file-names-of-programs.md](mf-file-names-of-programs.md).
 
 ## What the pages say
 
