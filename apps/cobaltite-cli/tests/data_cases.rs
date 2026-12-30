@@ -447,9 +447,9 @@ fn in_java(folder: &Path, made: &Output, input: Option<&str>) -> Output {
     assert!(made.status.success(), "{}", shown(made));
     let folder = folder.join("j");
     let files = fs::read_dir(&folder).unwrap().flatten().filter_map(|e| e.file_name().into_string().ok()).filter(|n| n.ends_with(".java"));
-    let made = Command::new("javac").args(["-encoding", "UTF-8", "-nowarn", "-d", "."]).args(files).current_dir(&folder).output().expect("javac has to be on the PATH");
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-encoding", "UTF-8", "-nowarn", "-d", "."]).args(files).current_dir(&folder).output().expect("javac has to be on the PATH");
     assert!(made.status.success(), "{}", shown(&made));
-    Command::new("java").args(["-XX:TieredStopAtLevel=1", "-cp", ".", "M"]).envs(input.map(|i| ("COBALTITE_INPUT", i))).current_dir(&folder).stdin(Stdio::null()).output().unwrap()
+    Command::new("java").args(["-XX:-UsePerfData", "-XX:TieredStopAtLevel=1", "-cp", ".", "M"]).envs(input.map(|i| ("COBALTITE_INPUT", i))).current_dir(&folder).stdin(Stdio::null()).output().unwrap()
 }
 
 /// EXEC SQL with its host variables in one copybook and the statement in another, which is copied twice, with an ADD before it: the same
