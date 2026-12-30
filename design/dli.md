@@ -26,7 +26,9 @@ Sources: IMS13 is IMS 13 Application Programming APIs, SC19-3647-01; IMS10 is IM
 
 **A CALL of DL/I asks for the bytes which its page tells the program to fill, and for no others. Only what it writes becomes known; every other byte stays as it was. Every byte is asked for before the first effect.** It is the rule of the library routines ([mf-library-memory.md](mf-library-memory.md#the-bytes-which-a-routine-uses)).
 
-"Asked for" means: known (`Unknown`, as new memory of `CBL_ALLOC_MEM`) and not undefined (`Marks`, as the rest of a record after a shorter READ). A byte which is not ends the run at the CALL with the words which a use of the item always has: `<item> is used, but …`. No status is given in its place: an unknown byte in an SSA is not `AJ`.
+"Asked for" means: known (`Unknown`, as new memory of `CBL_ALLOC_MEM`) and not undefined (`Marks`, as the rest of a record after a shorter READ). A byte which is not ends the run at the CALL with the words which a use of the item always has: `<item> is used, but …`. No status is given in its place: `CUST` and blanks in 8 known bytes with an unknown ninth is not `AJ`, as a blank there would be right. Where every value of the unknown bytes gives the same status they are not asked for ([names](#a-name-of-which-a-part-is-known)).
+
+**An argument reaches to the end of its record, not of its item**, as IMS gets an address alone. So bytes behind a short item are asked for if the call reads them: `ISRT` of `A(1:4)` with LL 9 sends five bytes behind it.
 
 "Effect" means: a line on the output, a change of the databases, of a position, of the messages, or of the program's storage.
 
@@ -59,9 +61,10 @@ One function answers it, `asks_itself(name, description, session)` in `call.rs`,
 | `interp/src/dli.rs` | `Machine::argument_bytes(range, name)`, its text as `Problem::Text` |
 | `native/src/dli.rs` | `ctx.undefined.argument_bytes(range.start as *const u8, range.len(), name, ctx.policy())`. An item, an AIB and a mask of a PCB are all at their address there, and the marks are kept by address, so one accessor serves the three |
 
+- `Executes` also gets `known_argument_bytes(range)`: the bytes up to the first which is not known or undefined, without a refusal. Both ways have the function (`Machine::known_argument_bytes`, `ctx.undefined.known_argument_bytes`). Only names and operators are looked at so.
 - `sent` stays for `EXEC DLI` only: it takes the place of a command, and a CALL has none (`command: None`).
 - `call_dli` gets each argument as its range and its name: a small structure `Given { range, name }`, where the name is that of the item in the CALL (`A(1:9)`). In `call.rs` nobody calls `bytes`: all reads go through `argument_bytes`. `segment_data` stays for `command.rs`.
-- Each byte is asked for once in a call: after the two bytes LL the next read begins behind them. An accepted point (`unguaranteed`) counts its uses, and its warning tells the number.
+- **The number in the warning of an accepted point** (`reached <n> times`) is that of the reads which met a mark. A read is one part of the tables below: a name, an operator, a value, LL, the bytes behind LL, one segment. Behind LL the next read begins behind these two bytes. The name of an SSA is read twice in a call where `[[ims.status]]` has entries (steps 5 and 7), and counts twice. A name which is settled by its known part does not count. Memory of `CBL_ALLOC_MEM` with `UCA072` accepted has no marks, so its number does not depend on calls.
 - **The count** before the function is an argument as well: `call_dli` gets it as `Option<(Given, &Kind)>` with the range of the item alone, not up to the end of its record. It asks for these bytes, then `statements::integer_of` reads the number. Neither way evaluates the item before.
 - **Interface of compiled programs**: `cbl_dli_call(ctx, name, len, ptrs, lens, names, count, kind)`. `names` has for each argument the number of its text (`self.text(&a.place.name)`), as `cbl_mq_call` gets them. `kind` is the number of the kind of the first argument if that is the count, which then is the first of the `count` arguments with the length of its item; else `u32::MAX`. The emitter does not evaluate the count (no `self.evaluate`, no handle of a number). What tells a count is its kind, in both ways: a number which is not zoned, packed or decimal.
 
@@ -72,23 +75,23 @@ One function answers it, `asks_itself(name, description, session)` in `call.rs`,
 | Parameter | Asked for | Written | Page |
 | --- | --- | --- | --- |
 | count | its item | - | IMS10 47 |
-| function | 4 | - | IMS10 47 |
+| function | 4, as [a name](#a-name-of-which-a-part-is-known) | - | IMS10 47 |
 | PCB | nothing: it is found by its address | see [below](#what-a-pcb-gets) | IMS13 12, 113 |
-| AIB | AIBID 0-7, AIBLEN 8-11, AIBRSNM1 20-27; AIBOALEN 44-47 if the CALL has a third argument and the function is not `XRST`, `SYNC` or `ROLL`. Not AIBSFUNC 12-19 nor the reserved fields | AIBRETRN 64-67 always; AIBREASN 68-71 with the statuses blank, `GA`, `GK` and where no PCB has the name; AIBRSA1 76-79 if a PCB has the name; AIBOAUSE 48-51 if data was given | IMS13 6-8, 12, 78; IMS10 59, 60 |
+| AIB | AIBID 0-7, AIBLEN 8-11, AIBRSNM1 20-27; AIBOALEN 44-47 if the CALL has a third argument and the function is one of DL/I but not `XRST`, `SYNC` or `ROLL`. Not AIBSFUNC 12-19 nor the reserved fields | AIBRETRN 64-67 always; AIBREASN 68-71 with the statuses blank, `GA`, `GK` and where no PCB has the name; AIBRSA1 76-79 if a PCB has the name; AIBOAUSE 48-51 if data was given | IMS13 6-8, 12, 78; IMS10 59, 60 |
 | segment search argument | see [below](#a-segment-search-argument) | - | IMS10 67 |
 
 - AIBLEN is asked for because it "must contain the actual length"; its value is not judged. AIBOALEN "is not used during the XRST call" (IMS13 78). `SYNC` and `ROLL` have no I/O area (IMS13 76, 68).
 - Where no PCB has the name in AIBRSNM1, AIBOALEN is not asked for: the call ends with X'104' and X'208'.
-- After another status AIBRETRN has X'900' and AIBREASN stays as it was, so also not known.
+- After another status AIBRETRN has X'900' and AIBREASN stays as it was, known or not: a [known limit](#known-limits).
 
 | Function | Asked for | Written | First effect | Page |
 | --- | --- | --- | --- | --- |
 | DB PCB: `GU` `GHU` `GN` `GHN` `GNP` `GHNP` | the SSAs. The I/O area is output only | the segments given, if one is found; nothing with `GE`, `GB`, `GP` | `get` | IMS13 12 |
-| DB PCB: `ISRT` | the SSAs; then from the start of the area each segment inserted, one behind the other: as many bytes as the DBD has, or for a variable length the first 2 and then as many as they tell | - | `insert` | IMS10 66 |
-| DB PCB: `REPL` | the SSAs; then for each segment held the same, but of one with the command code N only the 2 bytes of a variable length, which tell where the next begins | - | `replace` | IMS13 33 |
-| DB PCB: `DLET` | the SSA; then the segment which is deleted, at its place in the area | - | `delete` | IMS13 8, 9; MC6 1027 |
+| DB PCB: `ISRT` | the SSAs; then from the start of the area each segment inserted, one behind the other ([below](#a-segment-in-the-area)) | - | `insert` | IMS10 66 |
+| DB PCB: `REPL` | the SSAs; then each segment held, in the same way; of one with the command code N only LL of a variable length, which tells where the next begins | - | `replace` | IMS13 33 |
+| DB PCB: `DLET` | the SSA. Not the area, which has to be there | - | `delete` | IMS13 8, 9 |
 | I/O PCB: `GU`, `GN` | nothing. The I/O area is output only | LL bytes of the message segment | `get_message` | IMS10 215 |
-| I/O or alternate PCB: `ISRT` | LL (2), then the bytes up to LL, with ZZ; MODNAME, 8 of | - | `insert_message` | IMS13 113 |
+| I/O or alternate PCB: `ISRT` | LL (2), then the bytes up to LL, with ZZ; MODNAME, 8 of | - | `insert_message` | IMS13 113; IMS10 216 |
 | the same: `PURG` | without an area nothing; else as `ISRT` | - | `purge_message` | IMS13 116 |
 | alternate PCB: `CHNG` | the destination, 8 of | - | `change` | IMS13 88 |
 | `CHKP`, basic | the ID, 8 of, also where the description has `messages` | with `messages` the next message | `dli_commit` | IMS13 39 |
@@ -101,11 +104,34 @@ One function answers it, `asks_itself(name, description, session)` in `call.rs`,
 | any, if `[[ims.status]]` has entries | for a DB PCB also 8 of each SSA, before all else | the status | the count of the entry | ours |
 
 - **An area which is only saved is not asked for.** The pages call the areas of `CHKP` and `XRST` input, but nothing of them is used: a checkpoint does not outlive the run here, and a restart is refused.
-- **`DLET` asks for the segment** because its page calls the area input with the held segment in it, and MC6 has the status `DA` for a `DLET` which "tried to modify the key field". That we do not compare the key is a known limit; the unknown bytes would decide it.
-  - The segment is the first one held, or that of the type which the SSA names, as `delete` finds it. Its place is behind the segments held before it, and the lengths are those of the data held, so no length is read from the area.
-  - What of it lies behind the end of the argument is not asked for.
-  - With nothing held, or a type which was not retrieved, nothing is asked for: `delete` answers.
-- **`DLET` without an I/O area** is refused as the others are: `DLET needs an I/O area`. The format has it as a required argument (IMS13 8).
+- **`DLET` does not ask for its area**, though its page calls it input (IMS13 8): the result does not depend on these bytes, as long as a changed key does not give `DA` ([known limit](#known-limits)).
+- **`DLET` needs the area as an argument**: the format has it (IMS13 8). Without one, or with `OMITTED` (an empty range), it is refused: `DLET needs an I/O area`.
+- **`GU` and `GN` of the I/O PCB need an area only if there is a message segment to give.** `QC`, `QD`, `QE` and `AL` come without one. `Session::has_text(is_next)` tells it without a change, and is asked before `get_message`: so `GU needs an I/O area` comes before a commit sends the replies.
+
+### A name of which a part is known
+
+The function (4 bytes), the segment name and the field name of an SSA (8 each) and its operator (2) are read by one function, `name_of(given, count, all)`; `all` are the names which are possible: `FUNCTIONS`, a constant with those of `dli_call` and `OTHERS`; the segments of the database; the key and the fields of the segment; the spellings of `operator`.
+
+1. All bytes known and not undefined: they are the name.
+2. Else the known ones before the first which is not are compared with each possible name, as `kind_of` and `field` compare (capital and small letters are the same; operators and functions exactly). One is still possible if it begins with them, or if they are the whole name and blanks behind it.
+3. If none is possible the status is settled: `AD`, `AC`, `AK`, `AJ`. The rest is not asked for.
+4. Else the bytes are asked for whole, which ends the run, or gives them where a point is accepted.
+
+- With entries in `[[ims.status]]` the function and the segment names are asked for whole: an entry can have any word.
+- `AD` for the function comes when the PCB is found, which gets the status.
+
+### A segment in the area
+
+| The segment | Asked for | Where the next one begins |
+| --- | --- | --- |
+| of fixed length | as many bytes as the DBD has | behind it |
+| variable, LL from the shortest to the longest of the DBD | LL (2), then the bytes up to LL | LL bytes behind its start |
+| variable, another LL, also 0 and 1 | LL alone: only these two bytes go to `insert` or `replace`, which find `V1` by them | LL bytes behind its start |
+| any behind one with such an LL | nothing but LL of a variable one | in the same way |
+| held, with the command code N | LL of a variable one, which is not judged | in the same way |
+
+- A segment which goes beyond the end of the area gives `V1` at once, before the rest is asked for and before PROCOPT is looked at: LL 41 in an area of 40 bytes, whatever is known behind LL.
+- An LL which the DBD does not allow but which is within the area is judged by `insert` and `replace`: with PROCOPT=G it gives `AM`, else `V1`. With N the status is blank.
 
 ### A segment search argument
 
@@ -113,18 +139,18 @@ One function answers it, `asks_itself(name, description, session)` in `call.rs`,
 
 | Part | Asked for | Ends with a status |
 | --- | --- | --- |
-| segment name | 8, if the argument has them | `AC`, not in the DBD or shorter |
+| segment name | 8, if the argument has them, as [a name](#a-name-of-which-a-part-is-known) | `AC`, not in the DBD or shorter |
 | byte 9 | 1, if the argument goes on. A blank ends it, `*` begins command codes, `(` a qualification | `AJ`, another one |
 | each command code | 1, up to a blank, a `(` or the end of the argument; behind `Q` the letter, 1 more | `AJ`; `GL` for the letter |
 | behind `(` with the command code C (IMS13 215) | the keys from the root down to this segment, as long as the DBD has them; then 1 for `)` | `AJ` |
-| behind `(` without C: field name | 8 | `AK` |
-| operator | 2 | `AJ` |
+| behind `(` without C: field name | 8, as a name | `AK` |
+| operator | 2, as a name | `AJ` |
 | value | as long as the field in the DBD | `AJ`, shorter |
 | behind it | 1: `)` ends the argument; `*` `&` `+` `\|` begin another test; `#` is refused | `AJ` |
 
 - Where a part does not fit into the argument, its status comes without asking for the rest.
-- A status which is settled ends the call at once, so later parts, later SSAs and the area are not asked for: `AC`, `AK`, `AJ`, `GL` of `ssas`; `AJ` of `ISRT` without SSA; `AJ` of `DLET` and `REPL` with a qualified one; `DJ` of `REPL` and `DLET`, as no segment is held and so no byte belongs to one.
-- `AM`, `V1` and the statuses which `insert`, `replace` and `delete` find come after the area was asked for, also the `AJ` of `ISRT` with a qualified last SSA: no page tells that IMS looks at PROCOPT before the area, which the program has to fill in any case. `V1` for an area which is shorter than the segment comes when the length is known, without the rest.
+- A status which is settled ends the call at once, so later parts, later SSAs and the area are not asked for: `AC`, `AK`, `AJ`, `GL` of `ssas`; `AJ` of `ISRT` without SSA; `AJ` of `DLET` and `REPL` with a qualified one; `DJ` of `REPL`, as no segment is held and so no byte belongs to one.
+- `AM`, `V1` and the other statuses which `insert` and `replace` find come after the area was asked for, also the `AJ` of `ISRT` with a qualified last SSA: no page tells that IMS looks at PROCOPT before the area, which the program has to fill in any case.
 
 ### What a PCB gets
 
@@ -143,10 +169,10 @@ A mask is known when the program starts (`first_mask`). Only a program which mov
 
 1. RETURNING (`UCA040`), the fields of the EIB, the places of the arguments, in `Machine::call_dli` and in the code of `dli_call` of the emitter.
 2. The count and its value; at least two arguments.
-3. The function.
+3. The function, or that it is none.
 4. The PCB by its address; or the AIB: 128 bytes at least, AIBID, AIBLEN, AIBRSNM1, the PCB with this name, AIBOALEN. The address for AIBRSA1 is found here, so that no refusal is left behind the call.
-5. `[[ims.status]]`: the names of the SSAs, then a status from there.
-6. A function which is refused by name; an I/O area which is missing.
+5. `[[ims.status]]`, if it has entries: the names of the SSAs, then a status from there.
+6. A function which is none (`AD`) or is refused by name; an I/O area which is missing, for `GU` and `GN` of the I/O PCB only where a message segment is there.
 7. The SSAs, from the left.
 8. The I/O area, then MODNAME; the ID, then the area lengths.
 9. The effect, then what is written.
@@ -159,6 +185,7 @@ A mask is known when the program starts (`first_mask`). Only a program which mov
 | --- | --- |
 | `<item> is used, but …`, with the reason of the first such byte | `argument_bytes`, in 2 to 8 |
 | `DLET needs an I/O area` | `dli_call`, in 6 |
+| `GU needs an I/O area`, `GN needs an I/O area` of the I/O PCB | `dli_call`, in 6, if a message segment is there |
 | `the I/O area of PURG does not start with its length LL, from 4 to <n>` | `message_text`, before the message goes out |
 
 The way out of the first is to give the bytes a value: `MOVE SPACES TO` the area before it is filled. All other refusals of `call.rs` keep their words.
@@ -226,8 +253,22 @@ text = "YES"
 | the example | ends at `ISRT`: `OUT-SEG is used, but READ left it undefined` | `YES`, `DL/I message to PRINTER1: 'HELLO'` |
 | the example with `DISPLAY OUT-TEXT` before `GOBACK` | ends at `ISRT` | `YES`, then the run ends there: the message has 3 characters, and the last 31 of `OUT-TEXT` have no value. `MOVE SPACES TO OUT-SEG` before `GU` gives them one |
 | `PURG` with an I/O area whose LL is wrong, and an express PCB | the finished message goes out, then the run ends | the run ends, nothing goes out |
-| `DLET` without an I/O area | the program crashes | `DLET needs an I/O area` |
+| `DLET` without an I/O area; with `OMITTED` for it | the program crashes; the segment is deleted | the run ends: `DLET needs an I/O area`. Name the area of the Get Hold |
+| `GU` of the I/O PCB without an I/O area while a message is there, with `mode = "single"` | the replies go out, then the run ends | the run ends, nothing goes out |
 | unknown bytes which the program moved into a field of a PCB that DL/I does not set, looked at after `EXEC DLI` | shown as `x"00"` | the run ends at the look |
+
+Micro Focus: **an argument reaches to the end of its record**, so a call can read bytes behind a short item. If these are new memory of `CBL_ALLOC_MEM`, programs which ran end at the CALL now (`UCA072`). `A(1:n)` is a part of such memory in which only these n bytes were filled:
+
+| In the program | Older versions | Now |
+| --- | --- | --- |
+| `ISRT`, `PURG` or `LOG` of `A(1:4)` with LL 9 | x"00" is sent for the 5 bytes behind | the run ends |
+| `ISRT` or `REPL` of a segment of 6 bytes from `A(1:4)` | x"00" goes into the database | the run ends |
+| `CHKP` with an ID, `CHNG` with a destination or a MODNAME in fewer than 8 bytes | the name has x"00" at its end | the run ends |
+| an area length of `CHKP` or `XRST` in 2 bytes | not looked at | the run ends: the page has 4 bytes |
+| the function `GU` in `A(1:2)` | `AD` | the run ends |
+| an SSA which is cut off: `CUST` in 4 or 8 bytes, no `)`, `*Q` without its letter | `AC`, `AJ`, `GL` | the run ends |
+
+The way out for all: `MOVE SPACES TO` the whole memory first, or give the item its full length. A function, segment, field or operator of which the known bytes fit no name ends with its status as before, and `DLET` with a short area deletes as before.
 
 A test takes the program and the description from each of the three pages, and runs it as it is, with the `DISPLAY` and with the way out, in `run` and compiled.
 
@@ -243,7 +284,8 @@ These tell of the same and change with it: `docs/translation/native.md` (en, zh,
 
 ## Known limits
 
-- An area which is too short for what `GU`, `CHKP` or `ROLB` gives is refused after their effect: the commit or `DL/I ROLB` is on the output already. So is an area which is missing for `GU` and `GN` of the I/O PCB. No unknown bytes take part in it.
-- `DLET` with a changed key does not give `DA` (MC6 1027).
+- An area which is too short for what `GU`, `CHKP` or `ROLB` gives is refused after their effect: the commit or `DL/I ROLB` is on the output already. No unknown bytes take part in it.
+- `DLET` with a changed key does not give `DA` (MC6 1027), so its area is not looked at. With `DA` its key would have to be asked for.
+- AIBREASN is not set after X'900': IMS10 60 says that it "contains the reason code" when the call is completed, and no page here tells which one belongs to a status in the PCB. Its old contents stay.
 - `CHNG` with an options list (IMS13 89) is executed as if it were not there. `CALL 'CBLTDLI' USING` with `ROLL` alone, which is its format (IMS13 68), is refused for the missing PCB. `OMITTED` for MODNAME gives an empty name.
 - An item of a file record passed to DL/I is refused before the run where a program of the run takes the address of an item of LINKAGE (`undefined::refused_calls`), though DL/I keeps no address. An item of WORKING-STORAGE is the way out.
