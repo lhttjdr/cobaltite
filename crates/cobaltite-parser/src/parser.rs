@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
-use cobaltite_cobol::sources::{CompilerDirectives, DebuggingIndicators, LOCCount, ProgramArea, Replacing, SourceCharacters};
+use cobaltite_cobol::sources::{CompilerDirectives, DebuggingIndicators, LOCCount, Over, ProgramArea, Replacing, SourceCharacters};
 use cobaltite_cobol::{CobolProject, CopybookPaths, ParserKind, SourceFormat, StandardCobolProject, TabStops};
 use cobaltite_core::grammar::Grammars;
 use cobaltite_core::parse::{Kept, Parse};
@@ -702,10 +702,13 @@ impl CobolParser {
             let tree = parse.target::<TreeBuilder>().and_then(|t| t.tree());
             let not_read = tree.and_then(|t| blocks_not_read(&t, &lines));
             // Text which REPLACE took away, so that no block is left to tell it.
-            let taken = replaced.iter().find(|(_, over_copybook)| *over_copybook).filter(|_| lines.is_empty());
-            unclear.extend(not_read.or(taken.map(|(t, _)| said_of_block(&format!("EXEC SQL, of which REPLACE changes text in a copybook of COPY at {}", t.start())))));
+            let taken = replaced.iter().find(|(_, over)| *over == Over::ProgramByCopybook || *over == Over::Copybook && lines.is_empty());
+            unclear.extend(not_read.or(taken.map(|(t, over)| match over {
+                Over::ProgramByCopybook => said_of_block(&format!("EXEC SQL, of which a REPLACE statement of a copybook of COPY changes text at {}", t.start()), true),
+                Over::Copybook | Over::Program => said_of_block(&format!("EXEC SQL, of which REPLACE changes text in a copybook of COPY at {}", t.start()), false),
+            })));
             // REPLACE over the text of the program: whether Pro*COBOL does it is told nowhere.
-            if let Some((t, _)) = replaced.iter().find(|(_, over_copybook)| !over_copybook) {
+            if let Some((t, _)) = replaced.iter().find(|(_, over)| *over == Over::Program) {
                 let place = format!("REPLACE of text in EXEC SQL, at {}", t.start());
                 match registry().decide("USR013", &Policy::all(dialect.level_of_condition_point("USR013"))) {
                     Decision::Refuse(r) => unclear.push(format!("not supported: {}", r.with(&place))),

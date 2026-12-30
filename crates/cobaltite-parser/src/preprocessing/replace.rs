@@ -170,7 +170,7 @@ impl Replace {
         } else if replace.has_child("replacing") {
             let also = replace.descendant(&["replacing", "also"]).is_some();
             let instructions = statement::replacement_instructions(&replace);
-            ReplacementData::new(true, !also, all_phrases_from(&instructions, self.debugging_lines, &self.codes, self.places.is_some()))
+            ReplacementData::new(true, !also, all_phrases_from(&instructions, self.debugging_lines, &self.codes, self.places.is_some())).of_statement(replace.clone())
         } else {
             // Something strange is afoot, like someone messing with the
             // grammar.

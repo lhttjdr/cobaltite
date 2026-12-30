@@ -18186,13 +18186,210 @@
     ""
    ],
    "REP.cpy": [
-    "           REPLACE ==TT== BY ==T==.",
+    "           REPLACE ==TT== BY ==T== ==JUNK== BY ====.",
     ""
    ]
   },
-  "told": "a.cbl: line 9, which is partly in the COPY at ",
+  "told": "EXEC SQL, changed at ",
   "also": [
-   "REP.cpy: line 1), which Pro*COBOL does not read"
+   "a.cbl: line 9, by a REPLACE statement of a copybook of COPY (",
+   "REP.cpy: line 1), which Pro*COBOL does not read",
+   "write REPLACE OFF in the program before it, and the text as it is to be"
+  ]
+ },
+ {
+  "id": "PHC-074g",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) VALUE \"hello\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY REP.",
+    "           EXEC SQL SELECT N INTO :P FROM T JUNK",
+    "           END-EXEC.",
+    "           REPLACE OFF.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "REP.cpy": [
+    "           REPLACE ==TT== BY ==T== ==JUNK== BY ====.",
+    ""
+   ]
+  },
+  "told": "EXEC SQL, changed at ",
+  "also": [
+   "a.cbl: line 9, by a REPLACE statement of a copybook of COPY (",
+   "REP.cpy: line 1), which Pro*COBOL does not read",
+   "write REPLACE OFF in the program before it, and the text as it is to be"
+  ]
+ },
+ {
+  "id": "PHC-074h",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) VALUE \"hello\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY REP.",
+    "           EXEC SQL COMMIT END-EXEC.",
+    "           REPLACE OFF.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "REP.cpy": [
+    "           REPLACE ==EXEC SQL COMMIT END-EXEC== BY ==CONTINUE==.",
+    ""
+   ]
+  },
+  "told": "EXEC SQL, of which a REPLACE statement of a copybook of COPY changes text at ",
+  "also": [
+   "a.cbl:9:12, which Pro*COBOL does not read",
+   "write REPLACE OFF in the program before it, and the text as it is to be"
+  ]
+ },
+ {
+  "id": "PHC-074i",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY REP.",
+    "       01 P XX X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "REP.cpy": [
+    "       REPLACE ==XX== BY ==PIC== ==JUNK== BY ====",
+    "         ==05 OLD PIC X(5).== BY ====.",
+    ""
+   ]
+  },
+  "told": "P, whose entry is changed by REPLACE, at ",
+  "also": [
+   "a.cbl: line 7, by a REPLACE statement of a copybook of COPY (",
+   "REP.cpy: line 1), which Pro*COBOL does not read",
+   "write REPLACE OFF in the program before it, and the text as it is to be"
+  ]
+ },
+ {
+  "id": "PHC-074j",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY REP.",
+    "       01 P JUNK PIC X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "REP.cpy": [
+    "       REPLACE ==XX== BY ==PIC== ==JUNK== BY ====",
+    "         ==05 OLD PIC X(5).== BY ====.",
+    ""
+   ]
+  },
+  "told": "P, whose entry is changed by REPLACE, at ",
+  "also": [
+   "a.cbl: line 7, by a REPLACE statement of a copybook of COPY (",
+   "REP.cpy: line 1), which Pro*COBOL does not read",
+   "write REPLACE OFF in the program before it, and the text as it is to be"
+  ]
+ },
+ {
+  "id": "PHC-074k",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY REP.",
+    "       01 P.",
+    "       05 OLD PIC X(5).",
+    "       05 NEW PIC X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "REP.cpy": [
+    "       REPLACE ==XX== BY ==PIC== ==JUNK== BY ====",
+    "         ==05 OLD PIC X(5).== BY ====.",
+    ""
+   ]
+  },
+  "told": "P, of which REPLACE changes the entries, at ",
+  "also": [
+   "a.cbl: line 8, by a REPLACE statement of a copybook of COPY (",
+   "REP.cpy: line 1), which Pro*COBOL does not read",
+   "write REPLACE OFF in the program before it, and the text as it is to be"
   ]
  },
  {
@@ -18308,6 +18505,68 @@
   "told": "USR013"
  },
  {
+  "id": "PHC-075c",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) VALUE \"hello\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==FF== BY ==F==.",
+    "           EXEC TOOLS GET FF VALUES (A) INTO (:P) END-EXEC.",
+    "           REPLACE OFF.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "REPLACE of text in EXEC SQL, at ",
+  "also": [
+   "a.cbl:9:",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-075d",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) VALUE \"hello\".",
+    "       PROCEDURE DIVISION.",
+    "           REPLACE ==FF== BY ==F==.",
+    "           EXEC IAF GET FF VALUES (A) INTO (:P) END-EXEC.",
+    "           REPLACE OFF.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "REPLACE of text in EXEC SQL, at ",
+  "also": [
+   "a.cbl:9:",
+   "USR013"
+  ]
+ },
+ {
   "id": "PHC-076a",
   "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
   "state": "holds",
@@ -18332,9 +18591,9 @@
     ""
    ]
   },
-  "told": "P, whose entry at ",
+  "told": "P, whose entry is changed by REPLACE, at ",
   "also": [
-   "a.cbl: line 7 is changed by REPLACE",
+   "a.cbl: line 7",
    "USR013"
   ]
  },
@@ -18404,9 +18663,9 @@
     ""
    ]
   },
-  "told": "P, whose entry at ",
+  "told": "P, whose entry is changed by REPLACE, at ",
   "also": [
-   "a.cbl: line 7 is changed by REPLACE",
+   "a.cbl: line 7",
    "USR013"
   ]
  },
@@ -18476,9 +18735,9 @@
     ""
    ]
   },
-  "told": "P, whose entry at ",
+  "told": "P, whose entry is changed by REPLACE, at ",
   "also": [
-   "a.cbl: line 7 is changed by REPLACE",
+   "a.cbl: line 7",
    "USR013"
   ]
  },
@@ -18548,9 +18807,9 @@
     ""
    ]
   },
-  "told": "P, whose entry at ",
+  "told": "P, whose entry is changed by REPLACE, at ",
   "also": [
-   "a.cbl: line 6 is changed by REPLACE",
+   "a.cbl: line 6",
    "USR013"
   ]
  },
@@ -18620,9 +18879,9 @@
     ""
    ]
   },
-  "told": "P, whose entry at ",
+  "told": "P, whose entry is changed by REPLACE, at ",
   "also": [
-   "a.cbl: line 7 is changed by REPLACE",
+   "a.cbl: line 7",
    "USR013"
   ]
  },
@@ -18692,9 +18951,9 @@
     ""
    ]
   },
-  "told": "P, whose entry at ",
+  "told": "P, whose entry is changed by REPLACE, at ",
   "also": [
-   "a.cbl: line 7 is changed by REPLACE",
+   "a.cbl: line 7",
    "USR013"
   ]
  },
@@ -18765,9 +19024,9 @@
     ""
    ]
   },
-  "told": "P, as the entry of F at ",
+  "told": "P, as the entry of F is changed by REPLACE, at ",
   "also": [
-   "a.cbl: line 8 is changed by REPLACE",
+   "a.cbl: line 8",
    "USR013"
   ]
  },
@@ -18791,6 +19050,550 @@
     "       REPLACE ==XX== BY ==PIC==.",
     "       01 P.",
     "          05 F XX X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ],
+  "told": "USR013"
+ },
+ {
+  "id": "PHC-076n",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==ML== BY ==5==.",
+    "       78 MAX-OCC VALUE ML.",
+    "       01 G.",
+    "          05 P PIC X(5) OCCURS MAX-OCC.",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "P, as the entry of MAX-OCC is changed by REPLACE, at ",
+  "also": [
+   "a.cbl: line 7",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-077n",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==ML== BY ==5==.",
+    "       78 MAX-OCC VALUE ML.",
+    "       01 G.",
+    "          05 P PIC X(5) OCCURS MAX-OCC.",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P(1).",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    "sqlcode = 1403",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ],
+  "told": "USR013"
+ },
+ {
+  "id": "PHC-076o",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 OLD PIC X(5).== BY ====.",
+    "       01 P.",
+    "       05 OLD PIC X(5).",
+    "       05 NEW PIC X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "P, of which REPLACE changes the entries, at ",
+  "also": [
+   "a.cbl: line 8",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-077o",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 OLD PIC X(5).== BY ====.",
+    "       01 P.",
+    "       05 OLD PIC X(5).",
+    "       05 NEW PIC X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ],
+  "told": "USR013"
+ },
+ {
+  "id": "PHC-076p",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 OLD PIC X(5).== BY ====.",
+    "       01 P.",
+    "       05 NEW PIC X(5).",
+    "       05 OLD PIC X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "P, of which REPLACE changes the entries, at ",
+  "also": [
+   "a.cbl: line 9",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-077p",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 OLD PIC X(5).== BY ====.",
+    "       01 P.",
+    "       05 NEW PIC X(5).",
+    "       05 OLD PIC X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ],
+  "told": "USR013"
+ },
+ {
+  "id": "PHC-076q",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 OLD== BY ==01 OLD==.",
+    "       01 P.",
+    "       05 NEW PIC X(5).",
+    "       05 OLD PIC X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "P, of which REPLACE changes the entries, at ",
+  "also": [
+   "a.cbl: line 9",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-077q",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 OLD== BY ==01 OLD==.",
+    "       01 P.",
+    "       05 NEW PIC X(5).",
+    "       05 OLD PIC X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ],
+  "told": "USR013"
+ },
+ {
+  "id": "PHC-076r",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==03 H.== BY ====.",
+    "       01 G.",
+    "       03 H.",
+    "       05 P PIC X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "P, of which REPLACE changes the entries, at ",
+  "also": [
+   "a.cbl: line 8",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-077r",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==03 H.== BY ====.",
+    "       01 G.",
+    "       03 H.",
+    "       05 P PIC X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ],
+  "told": "USR013"
+ },
+ {
+  "id": "PHC-076s",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 OLD PIC X(5).== BY ====.",
+    "       01 G.",
+    "       05 F1 PIC X(2).",
+    "       05 OLD PIC X(5).",
+    "       05 F3 PIC X(3).",
+    "       66 P RENAMES F1 THRU F3.",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "P, of which REPLACE changes the entries, at ",
+  "also": [
+   "a.cbl: line 9",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-077s",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 OLD PIC X(5).== BY ====.",
+    "       01 G.",
+    "       05 F1 PIC X(2).",
+    "       05 OLD PIC X(5).",
+    "       05 F3 PIC X(3).",
+    "       66 P RENAMES F1 THRU F3.",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ],
+  "told": "USR013",
+  "java": "not supported in Java: CALL with P"
+ },
+ {
+  "id": "PHC-076t",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 OLD PIC X(5).== BY ====.",
+    "       01 G.",
+    "       05 NEW PIC X(5).",
+    "       05 OLD PIC X(5).",
+    "       01 Z PIC X.",
+    "       78 GL VALUE LENGTH OF G.",
+    "       01 P PIC X(GL).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "P, as REPLACE changes the entries of G, at ",
+  "also": [
+   "a.cbl: line 9",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-077t",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 OLD PIC X(5).== BY ====.",
+    "       01 G.",
+    "       05 NEW PIC X(5).",
+    "       05 OLD PIC X(5).",
+    "       01 Z PIC X.",
+    "       78 GL VALUE LENGTH OF G.",
+    "       01 P PIC X(GL).",
     "       REPLACE OFF.",
     "       PROCEDURE DIVISION.",
     "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
@@ -18839,9 +19642,9 @@
     ""
    ]
   },
-  "told": "P, as the entry of MAX-LEN at ",
+  "told": "P, as the entry of MAX-LEN is changed by REPLACE, at ",
   "also": [
-   "a.cbl: line 7 is changed by REPLACE",
+   "a.cbl: line 7",
    "USR013"
   ]
  },
@@ -18912,9 +19715,9 @@
     ""
    ]
   },
-  "told": "NEW-P, whose entry at ",
+  "told": "NEW-P, whose entry is changed by REPLACE, at ",
   "also": [
-   "a.cbl: line 7 is changed by REPLACE",
+   "a.cbl: line 7",
    "USR013"
   ]
  },
@@ -18984,9 +19787,9 @@
     ""
    ]
   },
-  "told": "NEW-P, whose entry at ",
+  "told": "NEW-P, whose entry is changed by REPLACE, at ",
   "also": [
-   "a.cbl: line 7 is changed by REPLACE",
+   "a.cbl: line 7",
    "USR013"
   ]
  },
@@ -19056,9 +19859,9 @@
     ""
    ]
   },
-  "told": "NEW-P, whose entry at ",
+  "told": "NEW-P, whose entry is changed by REPLACE, at ",
   "also": [
-   "a.cbl: line 7 is changed by REPLACE",
+   "a.cbl: line 7",
    "USR013"
   ]
  },
@@ -19128,9 +19931,9 @@
     ""
    ]
   },
-  "told": "NEW-P, whose entry at ",
+  "told": "NEW-P, whose entry is changed by REPLACE, at ",
   "also": [
-   "a.cbl: line 7 is changed by REPLACE",
+   "a.cbl: line 7",
    "USR013"
   ]
  },
@@ -19204,9 +20007,9 @@
     ""
    ]
   },
-  "told": "P, whose entry at ",
+  "told": "P, whose entry is changed by REPLACE, at ",
   "also": [
-   "ENTRY.cpy: line 1 is changed by REPLACE",
+   "ENTRY.cpy: line 1, and no page tells",
    "USR013"
   ]
  },
@@ -19284,9 +20087,8 @@
     ""
    ]
   },
-  "told": "P, whose entry at ",
+  "told": "P, whose entry is changed by REPLACE, at ",
   "also": [
-   "is changed by REPLACE",
    "goes on in the COPY at ",
    "USR013",
    "USQ140"
@@ -19415,6 +20217,42 @@
   ]
  },
  {
+  "id": "PHC-078e",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==JUNK== BY ====.",
+    "       01 P COPY JNK. PIC X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "JNK.cpy": [
+    "           JUNK",
+    ""
+   ]
+  },
+  "told": "P, whose entry has its definition in the program and goes on in the COPY at ",
+  "also": [
+   "USQ140"
+  ]
+ },
+ {
   "id": "PHC-079a",
   "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
   "state": "holds",
@@ -19443,9 +20281,9 @@
     ""
    ]
   },
-  "told": "N, a binary item whose entry at ",
+  "told": "N, a binary item whose entry is changed by REPLACE, at ",
   "also": [
-   "a.cbl: line 7 is changed by REPLACE",
+   "a.cbl: line 7",
    "no page tells whether it reads the entry before or after REPLACE",
    "USR013"
   ]
@@ -19516,9 +20354,9 @@
     ""
    ]
   },
-  "told": "G, a binary item whose entry at ",
+  "told": "G, a binary item whose entry is changed by REPLACE, at ",
   "also": [
-   "a.cbl: line 7 is changed by REPLACE",
+   "a.cbl: line 7",
    "no page tells whether it reads the entry before or after REPLACE",
    "USR013"
   ]
@@ -19590,9 +20428,9 @@
     ""
    ]
   },
-  "told": "N, a binary item whose entry at ",
+  "told": "N, a binary item whose entry is changed by REPLACE, at ",
   "also": [
-   "a.cbl: line 8 is changed by REPLACE",
+   "a.cbl: line 8",
    "no page tells whether it reads the entry before or after REPLACE",
    "USR013"
   ]
@@ -19621,6 +20459,222 @@
     "          05 N XX S9(4).",
     "       REPLACE OFF.",
     "       01 NX REDEFINES G PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "COMP-5"
+  ],
+  "told": "USR013"
+ },
+ {
+  "id": "PHC-079e",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==SYNC== BY ====.",
+    "       01 N PIC S9(4) COMP SYNC VALUE 1.",
+    "       REPLACE OFF.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "N, a binary item whose entry is changed by REPLACE, at ",
+  "also": [
+   "a.cbl: line 7",
+   "no page tells whether it reads the entry before or after REPLACE",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-080e",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==SYNC== BY ====.",
+    "       01 N PIC S9(4) COMP SYNC VALUE 1.",
+    "       REPLACE OFF.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "COMP-5"
+  ],
+  "told": "USR013"
+ },
+ {
+  "id": "PHC-079h",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==UU== BY ==COMP-4==.",
+    "       01 N PIC S9(4) UU.",
+    "       REPLACE OFF.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "N, a binary item whose entry is changed by REPLACE, at ",
+  "also": [
+   "a.cbl: line 7",
+   "no page tells whether it reads the entry before or after REPLACE",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-080h",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==UU== BY ==COMP-4==.",
+    "       01 N PIC S9(4) UU.",
+    "       REPLACE OFF.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "COMP-5"
+  ],
+  "told": "USR013"
+ },
+ {
+  "id": "PHC-079i",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==UU== BY ==BINARY==.",
+    "       01 N PIC S9(4) UU.",
+    "       REPLACE OFF.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "N, a binary item whose entry is changed by REPLACE, at ",
+  "also": [
+   "a.cbl: line 7",
+   "no page tells whether it reads the entry before or after REPLACE",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-080i",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==UU== BY ==BINARY==.",
+    "       01 N PIC S9(4) UU.",
+    "       REPLACE OFF.",
+    "       01 NX REDEFINES N PIC X(2).",
     "       PROCEDURE DIVISION.",
     "           MOVE 1 TO N.",
     "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
@@ -19664,9 +20718,9 @@
     ""
    ]
   },
-  "told": "whose PICTURE needs ML, whose entry at ",
+  "told": "whose PICTURE needs ML, whose entry is changed by REPLACE, at ",
   "also": [
-   "a.cbl: line 7 is changed by REPLACE",
+   "a.cbl: line 7",
    "no page tells whether it reads the entry before or after REPLACE",
    "USR013"
   ]
@@ -19709,7 +20763,7 @@
   "told": "USR013"
  },
  {
-  "id": "PHC-080e",
+  "id": "PHC-080m",
   "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
   "state": "holds",
   "options": [
@@ -19747,6 +20801,440 @@
    "COMP-5"
   ],
   "told": "USQ141"
+ },
+ {
+  "id": "PHC-079f",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==COMP== BY ==COMP-3==.",
+    "       01 N PIC S9(3) COMP.",
+    "       REPLACE OFF.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"001C\" DISPLAY \"COMP-3\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "a binary item, whose USAGE is changed by REPLACE, at ",
+  "also": [
+   "a.cbl: line 7",
+   "no page tells whether it reads the entry before or after REPLACE",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-080f",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==COMP== BY ==COMP-3==.",
+    "       01 N PIC S9(3) COMP.",
+    "       REPLACE OFF.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"001C\" DISPLAY \"COMP-3\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "COMP-3"
+  ],
+  "told": "USR013"
+ },
+ {
+  "id": "PHC-079g",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 OLD PIC S9(4) COMP.== BY ====.",
+    "       01 G.",
+    "       05 OLD PIC S9(4) COMP.",
+    "       05 N PIC X(3).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           IF LENGTH OF G = 3 DISPLAY \"3\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "a binary item, whose USAGE is changed by REPLACE, at ",
+  "also": [
+   "a.cbl: line 8",
+   "no page tells whether it reads the entry before or after REPLACE",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-080g",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 OLD PIC S9(4) COMP.== BY ====.",
+    "       01 G.",
+    "       05 OLD PIC S9(4) COMP.",
+    "       05 N PIC X(3).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           IF LENGTH OF G = 3 DISPLAY \"3\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "3"
+  ],
+  "told": "USR013"
+ },
+ {
+  "id": "PHC-079j",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==XX== BY ==PIC==.",
+    "       01 V XX X(5) VARYING.",
+    "       REPLACE OFF.",
+    "       01 VX REDEFINES V PIC X(7).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO V-LEN.",
+    "           IF VX(1:2) = X\"0100\" DISPLAY \"COMP-5\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "told": "V, an item with VARYING, which has a binary length, and whose entry is changed by REPLACE, at ",
+  "also": [
+   "a.cbl: line 7",
+   "no page tells whether it reads the entry before or after REPLACE",
+   "USR013"
+  ]
+ },
+ {
+  "id": "PHC-080j",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==XX== BY ==PIC==.",
+    "       01 V XX X(5) VARYING.",
+    "       REPLACE OFF.",
+    "       01 VX REDEFINES V PIC X(7).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO V-LEN.",
+    "           IF VX(1:2) = X\"0100\" DISPLAY \"COMP-5\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "COMP-5"
+  ],
+  "told": "USR013"
+ },
+ {
+  "id": "PHC-079k",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY REP.",
+    "       01 N PIC S9(4) UU.",
+    "       REPLACE OFF.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ],
+   "REP.cpy": [
+    "       REPLACE ==UU== BY ==COMP==.",
+    ""
+   ]
+  },
+  "told": "N, a binary item whose entry is changed by REPLACE, at ",
+  "also": [
+   "a.cbl: line 7, by a REPLACE statement of a copybook of COPY (",
+   "does not see a REPLACE statement there",
+   "write REPLACE OFF in the program before it, and the text as it is to be"
+  ]
+ },
+ {
+  "id": "PHC-079l",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES",
+   "--unspecified",
+   "USR013=unguaranteed"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY REP.",
+    "       01 N PIC S9(3) COMP.",
+    "       REPLACE OFF.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ],
+   "REP.cpy": [
+    "       REPLACE ==COMP== BY ==COMP-3==.",
+    ""
+   ]
+  },
+  "told": "a binary item, whose USAGE is changed by REPLACE, at ",
+  "also": [
+   "a.cbl: line 7, by a REPLACE statement of a copybook of COPY (",
+   "does not see a REPLACE statement there",
+   "write REPLACE OFF in the program before it, and the text as it is to be"
+  ]
+ },
+ {
+  "id": "PHC-081e",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==VALUE 1== BY ====.",
+    "       01 N PIC S9(4) COMP VALUE 1.",
+    "       REPLACE OFF.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "COMP-5"
+  ]
+ },
+ {
+  "id": "PHC-081f",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==COMP== BY ==COMP-5==.",
+    "       01 N PIC S9(4) COMP.",
+    "       REPLACE OFF.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "COMP-5"
+  ]
+ },
+ {
+  "id": "PHC-081g",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES",
+   "--precompiler-option",
+   "DECLARE_SECTION=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "           EXEC SQL BEGIN DECLARE SECTION END-EXEC.",
+    "       01 P PIC X(5) VALUE \"hello\".",
+    "           EXEC SQL END DECLARE SECTION END-EXEC.",
+    "       REPLACE ==05 OLD PIC S9(4) COMP.== BY ====.",
+    "       01 G.",
+    "       05 OLD PIC S9(4) COMP.",
+    "       05 N PIC X(3).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           IF LENGTH OF G = 3 DISPLAY \"3\".",
+    "           GOBACK.",
+    ""
+   ]
+  },
+  "shows": [
+   "3"
+  ]
+ },
+ {
+  "id": "PHC-081h",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY REP.",
+    "       REPLACE OFF.",
+    "       01 N PIC S9(4) COMP.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"0100\" DISPLAY \"COMP-5\".",
+    "           IF NX = X\"0001\" DISPLAY \"COMP\".",
+    "           GOBACK.",
+    ""
+   ],
+   "REP.cpy": [
+    "       REPLACE ==UU== BY ==COMP==.",
+    ""
+   ]
+  },
+  "shows": [
+   "COMP-5"
+  ]
  },
  {
   "id": "PHC-081a",
@@ -19876,6 +21364,42 @@
   },
   "shows": [
    "COMP-5"
+  ]
+ },
+ {
+  "id": "PHC-081i",
+  "page": "Getting Started for Windows 10.2, A96113-04, 2-2",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle",
+   "--precompiler-option",
+   "COMP5=YES"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==COMP== BY ==COMP-3==.",
+    "       COPY NUM.",
+    "       REPLACE OFF.",
+    "       01 NX REDEFINES N PIC X(2).",
+    "       PROCEDURE DIVISION.",
+    "           MOVE 1 TO N.",
+    "           IF NX = X\"001C\" DISPLAY \"COMP-3\".",
+    "           GOBACK.",
+    ""
+   ],
+   "NUM.cpy": [
+    "       01 N PIC S9(3) COMP.",
+    ""
+   ]
+  },
+  "shows": [
+   "COMP-3"
   ]
  },
  {
@@ -20495,6 +22019,261 @@
   ]
  },
  {
+  "id": "PHC-083i",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 OLD PIC X(5).== BY ====.",
+    "       01 G.",
+    "       05 P PIC X(5).",
+    "       05 OLD PIC X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ]
+ },
+ {
+  "id": "PHC-083j",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==01 OLD PIC X.== BY ====.",
+    "       01 P.",
+    "       05 NEW PIC X(5).",
+    "       01 OLD PIC X.",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ]
+ },
+ {
+  "id": "PHC-083k",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==88 YES VALUE \"y\".== BY ====.",
+    "       01 P PIC X(5).",
+    "       88 YES VALUE \"y\".",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ]
+ },
+ {
+  "id": "PHC-083l",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 OLD PIC X(5).== BY ====.",
+    "       01 P.",
+    "       COPY BODY.",
+    "       05 NEW PIC X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "BODY.cpy": [
+    "       05 OLD PIC X(5).",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ]
+ },
+ {
+  "id": "PHC-083n",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       REPLACE ==05 OLD PIC X(5).== BY ====.",
+    "       01 P.",
+    "       05 NEW PIC X(5).",
+    "       01 G.",
+    "       05 OLD PIC X(5).",
+    "       05 GA PIC X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ]
+ },
+ {
+  "id": "PHC-083m",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P.",
+    "       05 NEW PIC X(5).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. B.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "       REPLACE ==05 OLD PIC X(5).== BY ====.",
+    "       01 G.",
+    "       05 OLD PIC X(5).",
+    "       05 GA PIC X(5).",
+    "       REPLACE OFF.",
+    "       PROCEDURE DIVISION.",
+    "           GOBACK.",
+    "       END PROGRAM B.",
+    "       END PROGRAM A.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ]
+ },
+ {
   "id": "PHC-084",
   "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
   "state": "holds",
@@ -20635,6 +22414,91 @@
    ],
    "ENTRY.cpy": [
     "       01 P PIC X(5) VALUE \"hello\".",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ]
+ },
+ {
+  "id": "PHC-085d",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) VALUE \"hello\".",
+    "       PROCEDURE DIVISION.",
+    "           COPY REP.",
+    "           REPLACE OFF.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "REP.cpy": [
+    "           REPLACE ==TT== BY ==T== ==JUNK== BY ====.",
+    ""
+   ],
+   "in.toml": [
+    "format = 1",
+    "name = \"x\"",
+    "",
+    "[[sql]]",
+    "statement = \"SELECT N ...\"",
+    "rows = [[\"world\"]]",
+    ""
+   ]
+  },
+  "shows": [
+   "world"
+  ]
+ },
+ {
+  "id": "PHC-085e",
+  "page": "GUID-0499C071 (Oracle Pro*COBOL Programmer's Guide 26)",
+  "state": "holds",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       COPY REP.",
+    "       REPLACE OFF.",
+    "       01 P PIC X(5).",
+    "       PROCEDURE DIVISION.",
+    "           EXEC SQL SELECT N INTO :P FROM T END-EXEC.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    ""
+   ],
+   "REP.cpy": [
+    "       REPLACE ==XX== BY ==PIC== ==JUNK== BY ====",
+    "         ==05 OLD PIC X(5).== BY ====.",
     ""
    ],
    "in.toml": [
@@ -20879,5 +22743,41 @@
    ]
   },
   "told": "something is missing here: COPY MISSING."
+ },
+ {
+  "id": "PHC-100",
+  "page": "26, 13.4.4; 10.2, 13-9",
+  "state": "wrong",
+  "options": [
+   "--sql",
+   "oracle"
+  ],
+  "files": {
+   "a.cbl": [
+    "       IDENTIFICATION DIVISION.",
+    "       PROGRAM-ID. A.",
+    "       DATA DIVISION.",
+    "       WORKING-STORAGE SECTION.",
+    "           EXEC SQL INCLUDE SQLCA END-EXEC.",
+    "       01 P PIC X(5) VALUE \"hello\".",
+    "       01 A-CLOB SQL-CLOB.",
+    "       01 B-CLOB SQL-CLOB.",
+    "       01 AMT PIC S9(9) COMP.",
+    "       PROCEDURE DIVISION.",
+    "           DISPLAY P.",
+    "           GOBACK.",
+    "       NEVER.",
+    "           EXEC SQL LOB COPY :AMT FROM :A-CLOB TO :B-CLOB END-EXEC",
+    "           COPY SHOW.",
+    ""
+   ],
+   "SHOW.cpy": [
+    "           DISPLAY \"SHOWN\".",
+    ""
+   ]
+  },
+  "shows": [
+   "hello"
+  ]
  }
 ]

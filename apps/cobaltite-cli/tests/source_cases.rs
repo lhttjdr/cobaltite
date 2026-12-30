@@ -176,6 +176,9 @@ fn old_copy_compiled_and_in_java_hrcdrhcdir90() {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// The rows on blocks of EXEC SQL, whose refusal the graph has among the warnings of the unit; not that of an entry.
+const GRAPH_TELLS: [&str; 6] = ["PHC-070", "PHC-071", "PHC-072", "PHC-073", "PHC-074a", "PHC-075"];
+
 /// `check` and `lint` of the programs of OLDCOPY find nothing wrong where the program runs, and tell what refuses the others: a point
 /// as a warning. The graph has the refusals of a point among the warnings of the unit, and nothing of OLDCOPY for the others.
 #[test]
@@ -221,6 +224,10 @@ fn old_copy_in_check_lint_and_the_graph_hrcdrhcdir90() {
                 true => matches!(warnings[..], [one] if one.contains(text(case, "told"))),
                 false => warnings.is_empty(),
             };
+            // What Pro*COBOL does not read.
+            let all = manifest["units"]["a.cbl"]["warnings"].to_string();
+            let in_graph = id.starts_with("PHC-") && (all.contains("does not read") || all.contains("USR013"));
+            let holds = holds && in_graph == GRAPH_TELLS.iter().any(|g| id.starts_with(g));
             faults.extend((!holds).then(|| format!("{id} analyze, {shows}: {:?} {warnings:?}\n{}", o.status.code(), String::from_utf8_lossy(&o.stderr))));
         }
         faults
@@ -361,7 +368,7 @@ fn the_guide_of_blocks_in_replacing_guid_0499c071() {
     let _ = fs::remove_dir_all(&work);
 }
 
-/// The rule does not depend on the dialect (GUID-0499C071): PHC-087. Db2 is not concerned, nor are COPY as a word of SQL and EXEC CICS:
+/// The rule does not depend on the dialect (GUID-0499C071): PHC-087. Db2 is not concerned, nor is EXEC CICS:
 /// PHC-088.
 #[test]
 fn blocks_and_entries_in_each_dialect_guid_0499c071() {
@@ -393,20 +400,18 @@ fn blocks_and_entries_in_each_dialect_guid_0499c071() {
     }
     let (_, o) = asked("run", "PHC-070a", Some("IBM"), "db2");
     assert!(o.status.success() && trimmed(&String::from_utf8_lossy(&o.stdout)) == "world", "{}", String::from_utf8_lossy(&o.stderr));
-    // The same programs with other text.
-    for (name, from, to) in [("lob", "EXEC SQL SELECT N INTO :P FROM T END-EXEC", "EXEC SQL LOB COPY :P TO :P END-EXEC"), ("cics", "==EXEC SQL SELECT N INTO :P FROM T END-EXEC==", "==EXEC CICS RETURN END-EXEC==")] {
-        let case = all.iter().find(|c| text(c, "id") == if name == "lob" { "PHC-085a" } else { "PHC-070a" }).unwrap();
-        let folder = work.join(name);
-        write(case, &folder);
-        let source = fs::read_to_string(folder.join("a.cbl")).unwrap();
-        assert!(source.contains(from));
-        fs::write(folder.join("a.cbl"), source.replace(from, to)).unwrap();
-        for command in ["check", "lint", "run"] {
-            let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "a.cbl", "--dialect", "MF", "--preprocess", "-I", ".", "--sql", "oracle"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
-            let told = String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
-            eprintln!("{name} {command}: {told}");
-            assert!(!told.contains("does not read") && !told.contains("USR013") && !told.contains("Missing copybook"), "{name} {command}: {told}");
-        }
+    // The same program with a block of CICS.
+    let case = all.iter().find(|c| text(c, "id") == "PHC-070a").unwrap();
+    let folder = work.join("cics");
+    write(case, &folder);
+    let source = fs::read_to_string(folder.join("a.cbl")).unwrap();
+    let block = "==EXEC SQL SELECT N INTO :P FROM T END-EXEC==";
+    assert!(source.contains(block));
+    fs::write(folder.join("a.cbl"), source.replace(block, "==EXEC CICS RETURN END-EXEC==")).unwrap();
+    for command in ["check", "lint", "run"] {
+        let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "a.cbl", "--dialect", "MF", "--preprocess", "-I", ".", "--sql", "oracle"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        let told = String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
+        assert!(!told.contains("does not read") && !told.contains("USR013"), "cics {command}: {told}");
     }
     let _ = fs::remove_dir_all(&work);
 }

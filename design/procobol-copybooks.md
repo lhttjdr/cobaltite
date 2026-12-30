@@ -38,7 +38,7 @@ Pro\*COBOL runs before the compiler and does not read `COPY`. This area is about
 | `over_copybook` of `crates/cobaltite-parser/src/preprocessing/replacing.rs` | Puts the tag `OVER_COPYBOOK` on a word which a replacement writes over text of a copybook |
 | `host_candidates`, `generated_qualifiers`, `partly_unread` of `resolve.rs` | Which of several entries of a name is meant, and what is told if that is not known |
 
-The refusal is of the program (`Program::refused`), found before anything is lowered. `run`, `compile` and `java` give it as an error, `check` and `lint` as `uncertain`, the points USQ140 and USQ141 as errors, with the same words. The graph has the data flow as the compiler sees it, copybooks included, and does not tell the refusal, as with a host variable wholly in a copybook.
+The refusal is of the program (`Program::refused`), found before anything is lowered. `run`, `compile` and `java` give it as an error, `check` and `lint` as `uncertain`, the points USQ140 and USQ141 as errors, with the same words. The graph has the data flow as the compiler sees it, copybooks included, and does not tell the refusal of an entry; that of a block is among the warnings of the unit, as each warning of the parser.
 
 ## Data
 
@@ -50,13 +50,15 @@ A token is not read by Pro\*COBOL if one of these holds:
 
 `SourceStatements` has the places of these statements by file. A statement in a copybook has its place there too, but its words are caught by the first line already.
 
-A token of the program, or of a member, is changed by `REPLACE` if one of these holds and none of the above:
+**A change by `REPLACE` is asked of the text taken and of its place, not of the word behind it.** `Replacing` notes each at the tree of its `REPLACE` statement (`Tree::note_replaced`): the text, whether it was of a copybook, what stands there now, and the last word before it which was not replaced. `SourceStatements` finds from that before which word of the program it stood (`Change::at`). Text taken from a copybook is no change of the program. A word which a `REPLACE` statement of a copybook writes into the program is not of the copybook, though its place is there.
 
-- its place is within a `replaceStatement` which was done;
-- it has the tag `PARTLY_REPLACED`: `LEADING` or `TRAILING` changed a part of it, and its place may be that of the word in the program;
-- it has the tag `AFTER_REMOVED` and is not the first word of the entry: `REPLACE` took the text before it away and wrote nothing.
-
-A word of a `REPLACE` statement which is itself in a copybook is of the copybook.
+| `REPLACE` | In a block | In an entry | An entry of a group, or beside one | A binary item, COMP5=YES |
+| --- | --- | --- | --- | --- |
+| in the program writes or overwrites | USR013 (PHC-075) | USR013 (PHC-076a to d, i, j) | USR013 where the level-numbers written put the text into the item (PHC-076g, q), else nothing (PHC-083c, n) | USR013 (PHC-079a to d, h to j); to COMP-3, USR013 (079f); to COMP-5 alone or only the `VALUE`, nothing (081a, b, f) |
+| in the program takes away | USR013 (PCS-014) | USR013 (PHC-076e, f, k, l) | of the item or of a group above, USR013 (PHC-076o to t); of an item beside it or behind it, nothing (PHC-083d, i to k, m, n) | a clause, USR013 (079e); the item, USR013 (079g); the `VALUE`, nothing (081e) |
+| in a copybook writes, overwrites or takes away | refused (PHC-074e, g, h) | refused (PHC-074i, j) | refused (PHC-074k) | refused (PHC-079k, l) |
+| over a copybook writes or overwrites | refused (PHC-074a to c, f) | refused (PHC-052) | refused as an entry of the copybook (PHC-052) | COMP, or USQ141 (PHC-040, 080m) |
+| over a copybook takes away | refused, as the `COPY` stands in the block (PHC-072d, 074d) | USQ140, as an empty copybook (PHC-004) | nothing: `COPY` between two entries (PHC-083l) | nothing |
 
 ## Steps
 
@@ -77,8 +79,10 @@ A word of a `REPLACE` statement which is itself in a copybook is of the copybook
 
 7. **A block is refused at every level** if one word from `EXEC` to `END-EXEC` is not read, or a `COPY` which was done stands in it. The blocks are the nodes `execSQLStatement`, and `execTextDataStatement` with ORACLE, TOOLS or IAF. The parser does it, so nothing is analysed or run. One text names the first block and how many more there are.
 8. **Each block is told once.** One which begins on a line of a copybook is told by that line (`EXEC_IN_COPYBOOK`), also where a replacement changes it or takes it away. So the tree leaves out a block with a word on such a line, and, where there is such a line, one whose words `REPLACE` wrote over a copybook.
-9. **Where `REPLACE` over a copybook leaves no block in the tree**, as when it takes the `END-EXEC` away, `replaced_in_sql` tells it, and the program is refused with a text of its own (PHC-074d).
+9. **Where `REPLACE` over a copybook, or one of a copybook, leaves no block in the tree**, as when it takes the `END-EXEC` away, `replaced_in_sql` tells it, and the program is refused with a text of its own (PHC-074d, h).
 10. **`USR013` is asked** for the first place where `REPLACE` changes text of the program in a block, and for each host variable, and with COMP5=YES each binary item, whose entries it changes. A program with a refusal by the page and one by the point has both told.
+11. **Which entries an item has** (`entries_changed`): from its entry to the next one which is not in it, or the end of its section, each entry which begins in the text taken counts if its level-number is higher than that of the item, up to the first one which is not. Above an item, between the entry of its group and its own, one counts with a lower level-number than its own. Level 77 is as 01; levels 66, 78 and 88 do not count. It is asked for the item, those in it, what a level 66 renames, types and the item after `LENGTH OF`; of the groups above only whether another one held the item.
+12. **COMP5=YES asks of the text of the program too** (`binary_taken`): a change in the data division whose text has a binary `USAGE` and which gives none. With DECLARE_SECTION=YES only in a Declare Section.
 
 ## Decisions
 
@@ -131,8 +135,11 @@ For a block: `not supported: <block>, which Pro*COBOL does not read: …; write 
 | `Partly`, `Goes` | `EXEC SQL at <line>, which is partly in the COPY at <statement> (<word>)` |
 | `Copied` | `EXEC SQL in the text of a copybook of COPY (its text is replaced by REPLACE at <place>)` |
 | none, the text is gone | `EXEC SQL, of which REPLACE changes text in a copybook of COPY at <place>` |
+| `ByCopybook` | `EXEC SQL, changed at <line>, by a REPLACE statement of a copybook of COPY (<statement>)`; the text gone: `EXEC SQL, of which a REPLACE statement of a copybook of COPY changes text at <place>` |
 
-For `USR013`: `REPLACE of text in EXEC SQL, at <place>`; `the host variable <name>, whose entry at <line> is changed by REPLACE, and no page tells whether Pro*COBOL reads it before or after that; …`; and for COMP5=YES the text of USQ141 with `whose entry at <line> is changed by REPLACE`. `<line>` is that of the first word which stands in the program.
+Where the statement is in a copybook, the way out is `REPLACE OFF` in the program before the block or the entry, and its text as it is to be, for blocks, `:P` and COMP5=YES alike (PHC-085d, e, 081h).
+
+For `USR013`: `REPLACE of text in EXEC SQL, at <place>`; `the host variable <name>, whose entry is changed by REPLACE, at <line>, and no page tells whether Pro*COBOL reads it before or after that; …`; and for COMP5=YES the text of USQ141 with `whose entry is changed by REPLACE, at <line>`, or `a binary item, whose USAGE is changed by REPLACE, at <line>`. For other entries of a group: `of which REPLACE changes the entries, at <line>`. `<line>` is that of the first word which stands in the program.
 
 `check` and `lint` tell blocks as warnings of the parser, as `EXEC_IN_COPYBOOK`, and the entries as the points USQ140 and USQ141.
 
@@ -152,13 +159,15 @@ For `USR013`: `REPLACE of text in EXEC SQL, at <place>`; `the host variable <nam
 | `:P`, P a level 66, or with `SAME AS`, a type or a level 78 in `PICTURE` or `OCCURS`, where what it names is in a copybook | ran | refused (PHC-053, 054) |
 | `:P`, a group whole in the program, with a level 66 from a copybook | was refused | runs (PHC-036) |
 | A block of which a word is of `REPLACING`, or in which a `COPY` stands | ran | refused (PHC-070 to 073) |
-| A block which `REPLACE` makes over a copybook, with `USR013=unguaranteed` | ran | refused (PHC-074) |
+| A block which `REPLACE` makes over a copybook, or a block or an entry which a `REPLACE` statement of a copybook changes, with `USR013=unguaranteed` | ran | refused (PHC-074) |
+| COMP5=YES, a binary `USAGE` which `REPLACE` takes away | ran | refused; `USR013=unguaranteed` keeps it (PHC-079f, g) |
 | `EXEC ORACLE` changed by `REPLACE` | ran | refused; `USR013=unguaranteed` keeps it (PHC-075) |
-| `:P`, and with COMP5=YES a binary item, with an entry which `REPLACE` changes | ran | refused; `USR013=unguaranteed` keeps it (PHC-076 to 080) |
+| `:P`, and with COMP5=YES a binary item, with an entry or a group which `REPLACE` changes | ran | refused; `USR013=unguaranteed` keeps it (PHC-076 to 080) |
 
 ## Known limits
 
-- **COMP5=YES and `REPLACE` which takes a binary `USAGE` away**, as `REPLACE ==COMP== BY ==COMP-3==`: the item has the `USAGE` after `REPLACE`, and is not refused. A precompiler which does not carry out `REPLACE` would have changed the word `COMP` before.
+- **`VARYING` which `REPLACE` takes away from an item which no SQL uses** is not told: the precompiler makes the length of such an item without COMP5=YES too, and no page tells of that either.
+- **`EXEC SQL LOB COPY` is taken for a `COPY` statement** (PHC-100): not yet.
 
 - **What describes an item after `LENGTH OF` in a constant is not followed**: `78 L VALUE LENGTH OF A.` with A in the program counts as read whole, also if the `PICTURE` of A needs a constant of a copybook, A has a type of one, or, for `START OF A`, an item before A is in one. Such a program runs with `PIC X(L)`, as it did before. To follow it would lead back to the item asked about, as in `05 A PIC X(L)` in another group.
 - `DO CALL "SUB" USING G.P` runs with P of G. No page shows such a parameter, and the guide does not name it.

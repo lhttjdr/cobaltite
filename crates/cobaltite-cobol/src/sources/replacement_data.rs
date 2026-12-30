@@ -3,6 +3,7 @@ use std::fmt;
 use std::rc::Rc;
 
 use cobaltite_core::sources::Source;
+use cobaltite_core::trees::Tree;
 use cobaltite_core::Data;
 
 /// A single replacement instruction from a `COPY ... REPLACING` or
@@ -34,6 +35,7 @@ pub struct ReplacementData {
     replacements: ReplacingPhrases,
     activate: bool,
     global: bool,
+    statement: Option<Rc<Tree>>,
 }
 
 impl ReplacementData {
@@ -48,7 +50,16 @@ impl ReplacementData {
     /// For `COPY` statements `global` should always be `false`, as their
     /// replacing clauses are additive.
     pub fn new(activate: bool, global: bool, replacements: ReplacingPhrases) -> ReplacementData {
-        ReplacementData { replacements, activate, global }
+        ReplacementData { replacements, activate, global, statement: None }
+    }
+
+    /// The REPLACE statement which has these, in which the text that they take is noted.
+    pub fn of_statement(self, statement: Rc<Tree>) -> ReplacementData {
+        ReplacementData { statement: Some(statement), ..self }
+    }
+
+    pub fn statement(&self) -> Option<&Rc<Tree>> {
+        self.statement.as_ref()
     }
 
     pub fn activates(&self) -> bool {

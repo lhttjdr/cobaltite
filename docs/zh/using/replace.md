@@ -92,9 +92,10 @@ cobaltite check --dialect MF --sql oracle --unspecified USR013=unguaranteed --pr
 
 - **解决办法：** 在 SQL 中直接写出名字，或在它之前用 `REPLACE OFF` 结束 `REPLACE`。
 - **若要接受，** 第二条命令采用替换后的文本，并给出警告。
-- **针对副本文件：** 如果 `REPLACE` 在 `COPY` 副本文件的文本上写出块，或 `REPLACE` 语句本身在副本文件中，程序在每个级别都被拒绝，使用 `unguaranteed` 时也一样：[EXEC SQL 与 COPY](input/procobol-options.md#procobol-exec-sql-in-replacing)。
+- **针对副本文件：** 如果 `REPLACE` 在 `COPY` 副本文件的文本上写出块，程序在每个级别都被拒绝，使用 `unguaranteed` 时也一样：[EXEC SQL 与 COPY](input/procobol-options.md#procobol-exec-sql-in-replacing)。
+- **副本文件中的 `REPLACE`：** Pro\*COBOL 看不到本身位于 `COPY` 副本文件中的 `REPLACE` 语句。它改动程序中的块或条目时，在每个级别都被拒绝。请在程序中该块或条目之前写 `REPLACE OFF.`，并按最终内容写出其文本。
 
-**出于同样的原因，如果 `REPLACE` 改动宿主变量的条目，该宿主变量会被拒绝**；包含它的组、其中的项，或其 `PICTURE` 或 `OCCURS` 中 78 级的条目也一样。早期的 Cobaltite 会运行这样的程序。消息中的文件名带有目录：
+**出于同样的原因，如果 `REPLACE` 改动宿主变量的条目，该宿主变量会被拒绝**；包含它的组、其中的项，或其 `PICTURE` 或 `OCCURS` 中 78 级的条目也一样，从该组中去掉一个项时也一样。早期的 Cobaltite 会运行这样的程序。消息中的文件名带有目录：
 
 ```cobol
        IDENTIFICATION DIVISION.
@@ -112,13 +113,13 @@ cobaltite check --dialect MF --sql oracle --unspecified USR013=unguaranteed --pr
 ```
 
 ```
-not supported: the host variable CITY, whose entry at NAMES.cbl: line 7 is changed by REPLACE
+not supported: the host variable CITY, whose entry is changed by REPLACE, at NAMES.cbl: line 7
 ```
 
 - **解决办法：** 按最终内容写出条目，这里是 `01 CITY PIC X(5).`，或在它之前用 `REPLACE OFF` 结束 `REPLACE`。
 - **若要接受，** `--unspecified USR013=unguaranteed` 采用 `REPLACE` 之后的条目，并给出警告，与以前相同。
-- **使用 COMP5=YES 时，** 条目被这样改动的每个 `COMP`、`COMP-4`、`BINARY` 或 `VARYING` 项都被拒绝，即使没有 SQL 语句使用它：[COMP5](input/procobol-options.md#procobol-comp5)。
-- **不受影响：** 没有 COMP5=YES 时，没有 SQL 语句使用的项；以及只改动其他文本的 `REPLACE`。
+- **使用 COMP5=YES 时，** 条目被这样改动的每个 `COMP`、`COMP-4`、`BINARY` 或 `VARYING` 项都被拒绝，即使没有 SQL 语句使用它；去掉 `COMP`、`COMP-4` 或 `BINARY` 的 `REPLACE`（如 `==COMP== BY ==COMP-3==`）也被拒绝：[COMP5](input/procobol-options.md#procobol-comp5)。
+- **不受影响：** 没有 COMP5=YES 时，没有 SQL 语句使用的项；以及只改动其他文本的 `REPLACE`，例如改动同一组中 `CITY` 旁边的项。
 
 ## 被拒绝的写法
 

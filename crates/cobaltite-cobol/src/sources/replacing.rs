@@ -7,8 +7,10 @@
 
 use std::any::Any;
 use std::collections::VecDeque;
+use std::rc::Rc;
 
 use cobaltite_core::sources::{Source, Unseen};
+use cobaltite_core::trees::{ReplacedText, Tree};
 use cobaltite_core::{Data, Tag, TokenRef};
 
 use super::debugging_lines::{as_comment, is_debugging_text};
@@ -30,21 +32,33 @@ pub struct Replacing {
     unseen: Unseen,
     extract: ReplacementDataExtractor,
     /// All active replacing phrases, in order of precedence (highest first).
-    replacements: VecDeque<ReplacingPhrases>,
+    replacements: VecDeque<(ReplacingPhrases, Option<Rc<Tree>>)>,
     /// Data which has been substituted in for a match.
     replacement_tokens: VecDeque<Data>,
     /// See [`Replacing::with_words_of_micro_focus`].
     micro_focus: bool,
-    /// Where a replacement took, changed or made text of EXEC SQL ... END-EXEC: the first token of each place, and whether it did so
-    /// over text of a copybook of COPY or with text of one.
-    in_sql: Vec<(TokenRef, bool)>,
-    /// Whether the last replacement was one over text of a copybook of COPY or with text of one.
-    over_copybook: bool,
-    /// Whether REPLACE took text of the program away and wrote nothing, and no word came since.
-    has_removed: bool,
+    /// Where a replacement took, changed or made text of EXEC SQL ... END-EXEC: the first token of each place, and what it did it to.
+    in_sql: Vec<(TokenRef, Over)>,
+    /// What the last replacement was done to.
+    over: Over,
+    /// The last word which was not replaced, how many words were written since, and whether the last word of all is a period.
+    last: Option<TokenRef>,
+    written_since: usize,
+    after_period: bool,
     /// Where the text as it is written is, and where the text with the replacements is.
     written: Within,
     result: Within,
+}
+
+/// What a replacement is done to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Over {
+    /// Text of the program or of a member of EXEC SQL INCLUDE.
+    Program,
+    /// The same, by a REPLACE statement which itself is in a copybook of COPY.
+    ProgramByCopybook,
+    /// Text of a copybook of COPY.
+    Copybook,
 }
 
 /// Whether this is in EXEC SQL (or ORACLE, TOOLS, IAF) ... END-EXEC, which a precompiler translates.
@@ -123,8 +137,10 @@ impl Replacing {
             replacement_tokens: VecDeque::new(),
             micro_focus: false,
             in_sql: Vec::new(),
-            over_copybook: false,
-            has_removed: false,
+            over: Over::Program,
+            last: None,
+            written_since: 0,
+            after_period: true,
             written: Within::Cobol,
             result: Within::Cobol,
         }
@@ -139,9 +155,8 @@ impl Replacing {
         Replacing { micro_focus, ..self }
     }
 
-    /// Where a replacement took, changed or made text of EXEC SQL ... END-EXEC, and whether over text of a copybook of COPY or with text of
-    /// one.
-    pub fn replaced_in_sql(&self) -> &[(TokenRef, bool)] {
+    /// Where a replacement took, changed or made text of EXEC SQL ... END-EXEC, and what it did it to.
+    pub fn replaced_in_sql(&self) -> &[(TokenRef, Over)] {
         &self.in_sql
     }
 
@@ -149,7 +164,7 @@ impl Replacing {
     fn follow(&mut self, t: &TokenRef) {
         (self.written, self.result) = (self.written.after(t), self.result.after(t));
         if (self.written == Within::Sql) != (self.result == Within::Sql) {
-            self.in_sql.push((t.clone(), self.over_copybook));
+            self.in_sql.push((t.clone(), self.over));
         }
     }
 
@@ -168,7 +183,7 @@ impl Replacing {
                     if r.is_global() {
                         self.replacements.clear();
                     }
-                    self.replacements.push_front(r.replacements().clone());
+                    self.replacements.push_front((r.replacements().clone(), r.statement().cloned()));
                 } else if r.is_global() {
                     self.replacements.clear();
                 } else {
@@ -202,22 +217,33 @@ impl Replacing {
             self.source.unshift(data);
 
             // Try all active sets of replacements, in order of precedence.
-            for phrases in &self.replacements {
+            for (phrases, statement) in &self.replacements {
                 for phrase in phrases.iter() {
                     self.source.read.clear();
                     if phrase.applied_to(&mut self.source, &mut self.replacement_tokens) {
                         let (written, from_sql) = self.written.after_all(self.source.read.iter());
                         let (result, to_sql) = self.result.after_all(self.replacement_tokens.iter());
                         (self.written, self.result) = (written, result);
-                        let is_word = |d: &&Data| d.as_token().is_some_and(can_start_match);
-                        // Also where the REPLACE statement itself is in a copybook.
-                        let words = self.source.read.iter().chain(&self.replacement_tokens).filter(is_word);
-                        self.over_copybook = words.filter_map(Data::as_token).any(is_copied);
+                        let words = |all: &mut dyn Iterator<Item = &Data>| all.filter_map(Data::as_token).filter(|t| is_word(t)).cloned().collect::<Vec<_>>();
+                        let is_copied = words(&mut self.source.read.iter()).iter().any(is_copied);
+                        self.over = match statement.as_ref().and_then(|s| s.start_token()).is_some_and(|t| t.replaced().is_some_and(|r| r.copybook().is_some())) {
+                            _ if is_copied => Over::Copybook,
+                            true => Over::ProgramByCopybook,
+                            false => Over::Program,
+                        };
                         if from_sql || to_sql {
-                            self.in_sql.push((leftmost.clone(), self.over_copybook));
+                            self.in_sql.push((leftmost.clone(), self.over));
                         }
-                        // What it writes tells by its place that it was changed; of nothing the next word has to tell it.
-                        self.has_removed = !self.replacement_tokens.iter().any(|d| is_word(&d)) && (self.has_removed || !self.over_copybook);
+                        let written = words(&mut self.replacement_tokens.iter());
+                        let (written_since, after_period) = (self.written_since, self.after_period);
+                        self.written_since += written.len();
+                        self.after_period = written.last().map_or(after_period, |t| t.text() == ".");
+                        if let Some(statement) = statement {
+                            let text = |all: &mut dyn Iterator<Item = &Data>| all.filter_map(Data::as_token).filter(|t| t.has_tag(Tag::END_OF_LINE) || t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT)).map(|t| t.text()).collect::<String>();
+                            let (text, gives) = (text(&mut self.source.read.iter()), text(&mut self.replacement_tokens.iter()));
+                            let before = self.last.clone();
+                            statement.note_replaced(ReplacedText { text, start: leftmost.start().clone(), is_copied, before, written_since, after_period, gives, written: written.len() });
+                        }
                         // "It appears on a debugging line if the first library
                         // text word that is being replaced is specified on a
                         // debugging line."
@@ -238,13 +264,12 @@ impl Replacing {
             // continued. (Java only copied the first, and so could replace the
             // 1 in A-1.)
             self.follow(&leftmost);
-            let mut first = self.source.next();
-            if std::mem::take(&mut self.has_removed) {
-                first = first.map(|d| d.as_token().map(|t| Data::Token(t.with_tags(&[Tag::AFTER_REMOVED]))).unwrap_or(d));
-            }
+            let first = self.source.next();
+            (self.last, self.written_since, self.after_period) = (Some(leftmost.clone()), 0, leftmost.text() == ".");
             if self.micro_focus {
                 if let Some(d) = self.source.next() {
                     if d.as_token().is_some_and(|t| is_operator_of_two(&leftmost, t)) {
+                        self.last = d.as_token().cloned();
                         self.replacement_tokens.push_back(d);
                         return first;
                     }
@@ -265,6 +290,7 @@ impl Replacing {
                     }
                     self.replacement_tokens.push_back(d);
                 }
+                self.last = Some(before);
             }
             return first;
         }
@@ -326,6 +352,11 @@ pub fn splits_word(before: &TokenRef, next: &TokenRef) -> bool {
     }
     let is_literal = |t: &TokenRef| t.text().starts_with(['"', '\'']);
     if is_literal(next) { before.text().ends_with(['-', '_', '#']) } else { is_literal(before) }
+}
+
+/// Whether a token is a word of the text of the program.
+fn is_word(t: &TokenRef) -> bool {
+    t.has_tag(Tag::PROGRAM_TEXT_AREA) && !t.has_tag(Tag::COMMENT) && !t.text().trim().is_empty()
 }
 
 /// Whether a token is of a copybook of COPY or was written over one.

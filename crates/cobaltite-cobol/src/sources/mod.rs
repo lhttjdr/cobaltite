@@ -30,7 +30,7 @@ pub use is_sql_include_named::{locate_sql_include_file, locate_sql_include_in_or
 pub use loc_count::LOCCount;
 pub use program_area::{AreaProblem, ProgramArea};
 pub use replacement_data::{ReplacementData, ReplacingPhrase, ReplacingPhrases};
-pub use replacing::{is_operator_of_two, is_sign_of_name, splits_word, Replacing};
+pub use replacing::{is_operator_of_two, is_sign_of_name, splits_word, Over, Replacing};
 pub use source_characters::{Characters, SourceCharacters, Tabs};
 pub use sql_comments::SqlComments;
 pub use source_format::SourceFormat;

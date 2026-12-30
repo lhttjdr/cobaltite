@@ -6,7 +6,7 @@ use std::rc::Rc;
 use cobaltite_core::data::{Tag, TokenRef};
 use cobaltite_core::trees::Tree;
 use cobaltite_rules::oracle::{Mode, OracleOptions};
-pub(crate) use cobaltite_rules::pro_cobol_text::{How, SourceStatements, Unread};
+pub(crate) use cobaltite_rules::pro_cobol_text::{Change, How, SourceStatements, Unread, AGAINST_REPLACE_OF_COPYBOOK};
 use cobaltite_rules::unspecified::{registry, Decision};
 
 use crate::storage::Usage;
@@ -131,7 +131,7 @@ pub(crate) fn refuse_host_variables_in_copybooks(model: &mut Model) {
         let decision = match how {
             How::Goes => registry().decide("USQ140", &p.settings.rules.unspecified),
             How::Rewritten => registry().decide("USR013", &p.settings.rules.unspecified),
-            How::Copied | How::Written | How::Partly => {
+            How::Copied | How::Written | How::Partly | How::ByCopybook => {
                 p.refused.push((node, why));
                 continue;
             }
@@ -152,6 +152,8 @@ pub(crate) fn unread_of(model: &Model, program: usize, item: ItemId) -> Vec<(Opt
     let mut seen: HashSet<(usize, ItemId)> = HashSet::new();
     let of = &model.programs[program];
     let mut next: Vec<(usize, ItemId)> = std::iter::successors(Some(item), |&i| of.items[i].parent).map(|i| (program, i)).collect();
+    let above = next.clone();
+    let renamed = of.items[item].renames;
     let below = |program: usize, group: ItemId| {
         let of = &model.programs[program];
         (0..of.items.len()).filter(move |&i| i != group && of.items[i].renames.is_none() && is_in(of, i, group)).map(move |i| (program, i))
@@ -171,6 +173,9 @@ pub(crate) fn unread_of(model: &Model, program: usize, item: ItemId) -> Vec<(Opt
         let name = (i != item || program != next[0].0).then(|| of.items[i].name.clone().unwrap_or_else(|| "FILLER".into()));
         let entry = &of.items[i].node;
         found.extend(model.copies.unread(entry).into_iter().chain(model.copies.rewritten(entry)).map(|u| (name.clone(), u)));
+        if renamed.is_none_or(|(_, last)| i == last || i == item) {
+            found.extend(entries_changed(model, program, i, i == item || !above.contains(&(program, i)), above.contains(&(program, i))).into_iter().map(|u| (name.clone(), u)));
+        }
         if let Some((of_type, kind)) = of.items[i].type_of {
             next.push((of_type, kind));
             next.extend(below(of_type, kind));
@@ -178,6 +183,43 @@ pub(crate) fn unread_of(model: &Model, program: usize, item: ItemId) -> Vec<(Opt
         sizes.extend(names_of_sizes(model, program, i, true));
     }
     found.extend(unread_constants(model, sizes).into_iter().map(|(name, u)| (Some(name), u)));
+    found
+}
+
+/// The changes of REPLACE by which other entries belong to an item than those which are written: it took or changed an entry in it, or
+/// behind it with a higher level-number (`below`), or a group which held it (`above`). One for each kind of statement.
+///
+/// An entry which REPLACE writes into the item is one of those in it, and is asked for itself.
+fn entries_changed(model: &Model, program: usize, item: ItemId, below: bool, above: bool) -> Vec<Unread> {
+    let items = &model.programs[program].items;
+    let place = |i: ItemId| model.copies.words_of(&items[i].node);
+    let Some((from, to)) = place(item) else { return Vec::new() };
+    let is_in = |i: ItemId, group: ItemId| std::iter::successors(items[i].parent, |&j| items[j].parent).any(|j| j == group);
+    let level_of = |level: u32| if level == 77 { 1 } else { level };
+    let level = level_of(items[item].level);
+    // Up to the next entry which is not in it, or the end of its section.
+    let next = (0..items.len()).filter(|&i| i != item && !is_in(i, item) && items[i].renames.is_none()).filter_map(place).map(|(at, _)| at).filter(|&at| at >= to).min();
+    let end = next.into_iter().chain(model.copies.next_header(to)).min().unwrap_or(usize::MAX);
+    let levels = |c: &Change| c.levels().into_iter().filter(|l| !matches!(l, 66 | 78 | 88)).map(level_of).collect::<Vec<u32>>();
+    let mut found: Vec<Unread> = Vec::new();
+    let mut take = |c: &Change| found.extend(Some(c.unread()).filter(|u| found.iter().all(|f| f.how != u.how)));
+    'below: for change in model.copies.changes().iter().filter(|c| below && from < c.at && c.at <= end) {
+        for l in levels(change) {
+            if l <= level {
+                break 'below;
+            }
+            take(change);
+        }
+    }
+    if above && level > 1 {
+        // From the group which holds it, or else from the entry before it.
+        let begin = match items[item].parent {
+            Some(group) => place(group).map(|(at, _)| at),
+            None => (0..items.len()).filter_map(place).map(|(at, _)| at).filter(|&at| at < from).max(),
+        };
+        let begin = begin.unwrap_or(0);
+        model.copies.changes().iter().filter(|c| begin < c.at && c.at <= from && levels(c).iter().any(|l| *l < level)).for_each(take);
+    }
     found
 }
 
@@ -241,6 +283,7 @@ fn unread_constants(model: &Model, names: Vec<(usize, String)>) -> Vec<(String, 
             for i in (0..of.items.len()).filter(|&i| i == item || of.items[i].renames.is_none() && is_in(i)) {
                 let entry = &of.items[i].node;
                 let unread = model.copies.unread(entry).filter(|u| u.how != How::Goes).into_iter().chain(model.copies.rewritten_but_value(entry));
+                let unread = unread.chain(if i == item { entries_changed(model, at, i, true, false) } else { Vec::new() });
                 found.extend(unread.map(|u| (of.items[i].name.clone().unwrap_or_else(|| "FILLER".into()), u)));
             }
         }
@@ -252,12 +295,23 @@ fn unread_constants(model: &Model, names: Vec<(usize, String)>) -> Vec<(String, 
 /// entry that is, if it is not its own.
 fn said_of_unread(name: &str, other: Option<&str>, unread: &Unread) -> String {
     let at = unread.place();
-    if unread.how == How::Rewritten {
-        let entry = other.map_or("whose entry".to_string(), |o| format!("as the entry of {o}"));
-        return format!(
-            "not supported: the host variable {name}, {entry} at {at} is changed by REPLACE, and no page tells whether Pro*COBOL reads it before or \
-             after that; write the entry as it is to be, or end the REPLACE before it with REPLACE OFF"
-        );
+    if matches!(unread.how, How::Rewritten | How::ByCopybook) {
+        let entry = match (unread.is_of_entries, other) {
+            (true, None) => format!("of which REPLACE changes the entries, at {at}"),
+            (true, Some(o)) => format!("as REPLACE changes the entries of {o}, at {at}"),
+            (false, None) => format!("whose entry is changed by REPLACE, at {at}"),
+            (false, Some(o)) => format!("as the entry of {o} is changed by REPLACE, at {at}"),
+        };
+        return match unread.how {
+            How::ByCopybook => format!(
+                "not supported: the host variable {name}, {entry}, which Pro*COBOL does not read: \"Copy statements are not parsed by Pro*COBOL\" \
+                 (Programmer's Guide 26, 2.2.8, GUID-0499C071; 10.2, 2-10); {AGAINST_REPLACE_OF_COPYBOOK}"
+            ),
+            _ => format!(
+                "not supported: the host variable {name}, {entry}, and no page tells whether Pro*COBOL reads it before or \
+                 after that; write the text as it is to be, or end the REPLACE before it with REPLACE OFF"
+            ),
+        };
     }
     let entry = other.map_or("whose entry".to_string(), |o| format!("as the entry of {o}"));
     let word = || unread.copied_word();
@@ -266,7 +320,7 @@ fn said_of_unread(name: &str, other: Option<&str>, unread: &Unread) -> String {
         How::Copied => format!("{entry} is in a copybook of COPY ({})", word()),
         How::Written => format!("{entry} is written by {at}"),
         How::Partly => format!("{entry} is partly in {at}"),
-        How::Goes | How::Rewritten => format!("{entry} has its definition in the program and goes on in {at}"),
+        How::Goes | How::Rewritten | How::ByCopybook => format!("{entry} has its definition in the program and goes on in {at}"),
     };
     let open = if unread.how == How::Goes { format!(", and no page tells whether it then takes {name}") } else { String::new() };
     format!(
@@ -539,9 +593,9 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
         let areas: Vec<ItemId> = [named("SQLCA"), named("ORACA")].into_iter().flatten().collect();
         let of_sqllib: Vec<ItemId> = status.into_iter().chain(descriptors).collect();
         let mut native: Vec<ItemId> = Vec::new();
-        // The items with such a USAGE of which Pro*COBOL does not read what it would change or need, why, and whether that is as
-        // REPLACE changes it.
-        let mut partly: Vec<(ItemId, String, bool)> = Vec::new();
+        // The items with such a USAGE of which Pro*COBOL does not read what it would change or need, why, and how it is not
+        // read: `Goes` stands for all which are of a COPY.
+        let mut partly: Vec<(ItemId, String, How)> = Vec::new();
         let (mut scaled, mut other): (Option<ItemId>, Option<ItemId>) = (None, None);
         for (id, item) in p.items.iter().enumerate().filter(|(_, i)| i.renames.is_none()) {
             let up = || std::iter::successors(Some(id), |&i| p.items[i].parent);
@@ -578,22 +632,21 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
                     let is_of_copybook = own.as_ref().is_some_and(|(_, u)| matches!(u.how, How::Copied | How::Written));
                     // The PICTURE of a length is that of the item with VARYING.
                     let described = if item.is_varying_part() { written } else { id };
-                    let named = |is_rewritten: bool| {
-                        let all = constants.get(&described).filter(|_| !is_of_copybook)?;
-                        all.iter().find(|(_, u)| (u.how == How::Rewritten) == is_rewritten)
-                    };
+                    let is_replace = |u: &Unread| matches!(u.how, How::Rewritten | How::ByCopybook);
+                    let named = || constants.get(&described).filter(|_| !is_of_copybook).into_iter().flatten();
                     let copied = match of_entry(written).or(own.filter(|_| !is_of_copybook)) {
-                        Some((i, u)) => Some((i, format!("whose entry is partly in {}", u.place()), false)),
-                        None => named(false).map(|(name, u)| (described, format!("whose PICTURE needs {name}, which is in {}", u.place()), false)),
+                        Some((i, u)) => Some((i, format!("whose entry is partly in {}", u.place()), How::Goes)),
+                        None => named().find(|(_, u)| !is_replace(u)).map(|(name, u)| (described, format!("whose PICTURE needs {name}, which is in {}", u.place()), How::Goes)),
                     };
                     // REPLACE over the text of the program, but for a VALUE, which changes neither the size nor the USAGE.
-                    let changed = |i: ItemId| model.copies.rewritten_but_value(&p.items[i].node).map(|u| (i, u));
-                    let rewritten = match changed(written).or_else(|| changed(id).filter(|_| !item.is_varying_part())) {
-                        Some((i, u)) => Some((i, format!("whose entry at {} is changed by REPLACE", u.place()), true)),
-                        None => named(true).map(|(name, u)| (described, format!("whose PICTURE needs {name}, whose entry at {} is changed by REPLACE", u.place()), true)),
-                    };
+                    let changed = |i: ItemId| model.copies.rewritten_but_value(&p.items[i].node).into_iter().map(move |u| (i, format!("whose entry is changed by REPLACE, at {}", u.place()), u.how));
+                    let own = changed(id).filter(|_| !item.is_varying_part());
+                    let needed = named().filter(|(_, u)| is_replace(u));
+                    let needed = needed.map(|(name, u)| (described, format!("whose PICTURE needs {name}, whose entry is changed by REPLACE, at {}", u.place()), u.how));
+                    let rewritten: Vec<_> = changed(written).chain(own).chain(needed).collect();
                     for doubt in copied.into_iter().chain(rewritten) {
-                        if !partly.iter().any(|(j, _, is_rewritten)| (doubt.0, doubt.2) == (*j, *is_rewritten)) {
+                        // One for each item and kind.
+                        if !partly.iter().any(|(j, _, how)| (doubt.0, doubt.2) == (*j, *how)) {
                             partly.push(doubt);
                         }
                     }
@@ -624,32 +677,70 @@ pub(crate) fn native_binaries(model: &mut Model, options: &OracleOptions) -> Vec
                 name(id)
             )));
         }
-        for (id, why, is_rewritten) in partly {
-            let (open, remedy) = match is_rewritten {
-                true => ("no page tells whether it reads the entry before or after REPLACE", "write the entry as it is to be, or end the REPLACE before it with REPLACE OFF"),
-                false => (
-                    "it does not parse COPY (Programmer's Guide 26, 2.2.8, GUID-0499C071), and no page tells whether it changes an entry of which it does not read all",
-                    "write the whole of it in the program or in a member of EXEC SQL INCLUDE",
-                ),
+        const CONVERTS: &str = "with COMP5=YES of Pro*COBOL, which converts \"All COMP data items (if they are potential host variables)\" to COMP-5 (Getting Started \
+             for Windows 10.2, A96113-04, 2-2), or \"all COMP, BINARY or COMP-4 data items\" (Visual COBOL 12.0, wsr1742952511382)";
+        const BEFORE_OR_AFTER: &str = "no page tells whether it reads the entry before or after REPLACE; write the entry as it is to be, or end the REPLACE before it with REPLACE OFF";
+        const NOT_PARSED: &str = "it does not parse COPY (Programmer's Guide 26, 2.2.8, GUID-0499C071)";
+        for (id, why, how) in partly {
+            let kind = if p.items[id].children.iter().any(|&c| p.items[c].is_varying_part()) { "an item with VARYING, which has a binary length, and" } else { "a binary item" };
+            let open = match how {
+                How::Rewritten => BEFORE_OR_AFTER.to_string(),
+                How::ByCopybook => format!("{NOT_PARSED}, and so does not see a REPLACE statement there; {AGAINST_REPLACE_OF_COPYBOOK}"),
+                _ => format!("{NOT_PARSED}, and no page tells whether it changes an entry of which it does not read all; write the whole of it in the program or in a member of EXEC SQL INCLUDE"),
             };
-            let place = format!(
-                "not supported: {}, {} {why}, with COMP5=YES of Pro*COBOL, which converts \"All COMP data items (if they are potential \
-                 host variables)\" to COMP-5 (Getting Started for Windows 10.2, A96113-04, 2-2), or \"all COMP, BINARY or COMP-4 data items\" (Visual COBOL 12.0, \
-                 wsr1742952511382): {open}; {remedy}, or declare the item COMP-5",
-                name(id),
-                if p.items[id].children.iter().any(|&c| p.items[c].is_varying_part()) { "an item with VARYING, which has a binary length, and" } else { "a binary item" }
-            );
-            let decision = match is_rewritten {
-                true => registry().decide("USR013", &p.settings.rules.unspecified),
-                false => registry().decide("USQ141", &p.settings.rules.unspecified),
+            let place = format!("not supported: {}, {kind} {why}, {CONVERTS}: {open}, or declare the item COMP-5", name(id));
+            let decision = match how {
+                How::Rewritten => registry().decide("USR013", &p.settings.rules.unspecified),
+                How::ByCopybook => {
+                    refused.push((p.items[id].node.clone(), place));
+                    continue;
+                }
+                _ => registry().decide("USQ141", &p.settings.rules.unspecified),
             };
             if let Err(refusal) = decision.noted() {
                 refused.push((p.items[id].node.clone(), refusal.with(&place)));
             }
         }
+        // A binary USAGE which REPLACE takes away: the item has another one now, or is not there.
+        for change in binary_taken(&model.copies, p, options.declare_section) {
+            let unread = change.unread();
+            let what = format!("not supported: a binary item, whose USAGE is changed by REPLACE, at {}, {CONVERTS}", unread.place());
+            let node = data_division(p).unwrap_or_else(|| p.node.clone());
+            if unread.how == How::ByCopybook {
+                refused.push((node, format!("{what}: {NOT_PARSED}, and so does not see a REPLACE statement there; {AGAINST_REPLACE_OF_COPYBOOK}")));
+            } else if let Err(refusal) = registry().decide("USR013", &p.settings.rules.unspecified).noted() {
+                refused.push((node, refusal.with(&format!("{what}: {BEFORE_OR_AFTER}"))));
+            }
+        }
         p.refused.extend(refused);
     }
     open
+}
+
+/// The data division of the program itself, not of one in it.
+fn data_division(p: &Program) -> Option<Rc<Tree>> {
+    p.node.child_named("dataDivision").or_else(|| p.node.child_named("programDefinition")?.child_named("dataDivision"))
+}
+
+/// The changes of REPLACE in the data division of a program by which a binary USAGE is not there any more which COMP5=YES converts in the
+/// text as it is written; with `declared` only those in a Declare Section. Not one which writes a binary USAGE, whose item is asked for
+/// itself, nor COMP-5 for the USAGE alone, which gives COMP-5 either way.
+fn binary_taken<'a>(copies: &'a SourceStatements, p: &Program, declared: bool) -> Vec<&'a Change> {
+    let Some(division) = data_division(p) else { return Vec::new() };
+    let is_binary = |w: &String| matches!(w.trim_end_matches('.'), "COMP" | "COMPUTATIONAL" | "COMP-4" | "COMPUTATIONAL-4" | "BINARY");
+    let usage = |words: &[String]| words.iter().map(|w| w.trim_end_matches('.').to_string()).filter(|w| !matches!(w.as_str(), "" | "USAGE" | "IS")).collect::<Vec<_>>();
+    let mut sections = Vec::new();
+    for statement in all_below(&division, "declareSectionStatement") {
+        let begins = statement.start_token().is_some_and(|t| t.text().eq_ignore_ascii_case("BEGIN"));
+        sections.extend(copies.words_of(&statement).map(|(at, _)| (at, begins)));
+    }
+    let is_declared = |c: &Change| sections.iter().rev().find(|(at, _)| *at < c.at).is_some_and(|(_, begins)| *begins);
+    let taken = |c: &&Change| {
+        let to_native = matches!((&usage(&c.taken)[..], &usage(&c.gives)[..]), ([_], [n]) if matches!(n.as_str(), "COMP-5" | "COMPUTATIONAL-5"));
+        c.taken.iter().any(is_binary) && !c.gives.iter().any(is_binary) && !to_native
+    };
+    let Some((from, to)) = copies.words_of(&division) else { return Vec::new() };
+    copies.changes().iter().filter(|c| from < c.at && c.at <= to).filter(taken).filter(|c| !declared || is_declared(c)).collect()
 }
 
 /// The point UDT053, where the bytes of the items `open` count, those which [`native_binaries`] gives for each program: a group
