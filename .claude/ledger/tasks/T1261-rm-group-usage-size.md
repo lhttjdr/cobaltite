@@ -10,9 +10,15 @@ depends: []
 claims: []
 batch: 304
 progress: 0
-updated: 2026-12-30 18:44
+updated: 2026-12-30 18:54
 ---
 
 ## Brief
 
 build.rs:2338; LRM 12 p. 141, HRLHLHDRMF01U909. Slice E of studies/T1256.md.
+
+## Time
+- 2026-12-30 18:44 → (open) feasibility-checker (study and design; T1261, T1256, T1253 together)
+
+## Log
+- 2026-12-30 18:54 feasibility-checker: study passed with corrections (studies/T1256.md section 11); points written; design begun in koopa-rs-t1256-usage

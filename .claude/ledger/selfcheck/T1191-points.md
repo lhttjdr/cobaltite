@@ -17,3 +17,10 @@ P12 Language server: go to definition from MAIN does not end in a contained prog
 P13 An index kept before the change is made anew.
 P14 `export` into the folder of an earlier version is not refused by the new first row (`Made::Shape`).
 P15 `call-graph.csv` tells two callers of one name apart; `find` takes OUTER/INNER.
+
+## Design review, round 1 (9ba84f44b, 2026-12-30): RETURN. Programs in ~/.cobaltite/scratch-moved/T1187/review
+
+P16 (cause: refusal) "The old columns, without the end of the line" lets export write over a table of somebody else. Tried: calls.csv with a tenth column `owner` is refused today; by the design it is lost. Ask for one of the two WHOLE first rows, line end included. IDX-023 with that program, for calls.csv and call-graph.csv.
+P17 (cause: question) `find path MAIN INNER`, where MAIN calls INNER and only OUTER contains one: the page says both that INNER stands for each program of the name and that a name without file can be the end of a chain. Today MAIN, INNER, status 0. Say which, with a row; and `find path MAIN OUTER/INNER` beside it.
+P18 (cause: question; missing dimension: the program AROUND is there twice) OUTER with INNER in two files (iy): both are OUTER/INNER, so call-graph.csv joins their rows, and find callers/callees OUTER/INNER gives both. A row, and the limit named in the page and the guide.
+P19 (cause: claim) Rows without a value: IDX-008 "IBM as Linker::find has it" (is_seen_inside: only with RECURSIVE), IDX-012 "as run". Write what is expected.

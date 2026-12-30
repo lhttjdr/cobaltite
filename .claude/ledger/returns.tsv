@@ -868,3 +868,5 @@ batch	task	first review	cause of each return
 303	T1203	pass	code round 2 by reading
 303	T1125	pass	code round 3 by reading, joined tree
 302	T1192	pass	design round 6, code round 2 by reading
+304	T1187	return	design round 1: the closing test does not close; write and count in one statement
+304	T1191	return	design round 1: a foreign table taken for ours; rows without a value

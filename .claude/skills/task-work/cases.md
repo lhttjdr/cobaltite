@@ -552,3 +552,7 @@ Every line comes from a review return. Go through the common part and the part o
 - A point becomes narrower: does each older sentence on it (lead, example table, level setting, the point's own text, refusals of Java) still hold for the part which left it? (T1217, 2026-12-30)
 - 2026-12-30 T1192, valid: a reader rewritten smaller: run the forms WITHOUT quotes too (a word, a name in brackets), each with something behind it on the same line; the texts of a review have mostly literals.
 - A changed function: list who reads the value it now gives, and who asks the same question of another node (function, subscript) (T1242, 2026-12-30).
+- A test over the grammar finds a place by a key: try the key on a grammar with a second item behind the first, and with a new phrase whose last word is an old one. (T1187, 2026-12-30)
+- An order between two events ("changed between x and y"): both events in ONE statement, in each order, with a CALL by reference too; and a second counter of the same record which has nothing to do with the item. (T1187, 2026-12-30)
+- A clause of a file and SORT or MERGE: USING, GIVING, INPUT PROCEDURE and OUTPUT PROCEDURE each alone, and RELATIVE KEY beside RECORD VARYING and LINAGE. (T1187, 2026-12-30)
+- A file is known by its first row: the same row with one more column is of somebody else. (T1191, 2026-12-30)
