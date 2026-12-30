@@ -346,7 +346,7 @@ It is **a constant** by the first that holds:
 | `initialized_in_group` of `forbidden.rs` | nothing of its own: the targets are those of `initialized`, so B2 does not meet the constant, and B3 does where a target shares its bytes |
 | `initialize` of `types.rs` | passes over the item: no remark on a literal which it never gets (DAT-919) |
 | `is_receiver` of `ir/src/strings.rs` | false; `elementary`, `addresses_in`, `initial`, `is_initialized` and `bit_items_in` of `bits.rs` ask it |
-| `cleared` of `java/src/areas.rs` | passes over the item, beside the test for an item without a name |
+| `cleared` of `java/src/areas.rs`, for a group which is an area of bytes, and `initialize_method` of `java/src/data.rs`, for one whose items are fields | pass over the item, beside the test for an item without a name. Which of the two a group has depends on what else the program does with it, so DAT-910 has it both ways: with the group shown whole, and with its items shown alone |
 
 - Interpreter, compiled code and the rest of Java get bytes and moves for the other items, as with FILLER today (DAT-632), and need nothing.
 - `WITH FILLER` names items without a name, not constants: one which is both is kept (DAT-915).
