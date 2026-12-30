@@ -77,15 +77,20 @@ If 4 says that Unspecified.java differs: its rows of USQ142 and USQ143 were made
 
 ## Result
 
-Uncommitted in koopa-rs-t1250-sqlda on ec4e3d472; the same as a patch: ~/.cobaltite/scratch-moved/T1250/code/t1250.patch. All 51 rows have a test: 267 programs three ways (`apps/cobaltite-cli/tests/openesql_sqlda.rs`), one test through ODBC, one for check, lint and graph, one for the guide.
+Committed on t1250-sqlda: c2dba2c58 (code, tests, docs; amended from c9cbe493f to move the release question into `Rules::sqlda_length_of_release`, as dialect_questions requires), e0ad02798 (the ODBC type test through an overloaded call). Design b999eb63a as passed.
 
-What the design did not say, and the code has; the page tells it now, and it needs a reviewer:
+What the code does (P31 code of the design):
+- Descriptor.settled_length and fixed_length_code from Rules::sqlda_length_of_release (is_micro_focus, versions() after meant): length of 448/449/456/457 is COMP-5 for Db2 and for OpenESQL with Micro Focus rules from Server Express 2.0 on; USQ143 before SX-2.0, without a release of Micro Focus (GC) and with 8192 in every release; fixed_length_code 454 in SX-2.2, NE-4.0, SX-4.0-SP1/SP2, NE-5.0, SX-5.0 (LEVEL-11 via meant), 452 elsewhere.
+- 454/455 accepted as fixed-length character in in_sqlda/inSqlda and included in is_string / CobolDescription.isString; warning for a COMP length (settled releases) and for COMP-5 with 8192, with the settled_length/8192 wording; USQ142/143 remedies by release group and parity (452/453 or 454/455; 449/457 odd); USQ142 length message follows the release group for MF rules; HiRDB words only USING/INTO; Java either.
+- Docs en/zh/ja: guide (order of bytes, Who is affected), unspecified-behaviour.md, compatibility README and execution, other-results, evidence/sql.md, inventory; table rows OSD-017/018/034/038/047/048/050/052..062; 400 programs in openesql_sqlda_cases.txt.
 
-1. The model did not know Db2. `Options::db2` and `Model::db2` bring it from `--sql db2`, the project file, the backend and Java.
-2. NULL which is sent is no reason for USQ142 or USQ143, whatever integer or length stands there: no number is sent.
-3. A parameter of a prepared call of OpenESQL which comes back (OUT, INOUT) with SQLTYPE 448 or 456 is refused as a FETCH is: OSD-047 to OSD-051.
-4. The words of USQ142 for a length name Db2 alone as the precompiler, as OpenESQL leads to USQ143.
-5. `SqldaOrder` has `HiRdb` beside `Open`, for the words of the message.
+Tests (logs in selfcheck/T1250-logs):
+- openesql_sqlda: 400 programs run, compiled and Java, 8 tests green (tests.log); includes OSD-052..062, 454/455, release groups, parity, USQ142/143 messages and remedies; check/lint/graph green; the guide example runs.
+- runtime pointer 6, rules 79 (incl. unspecified_sql 47, dialect_questions), semantics ids 1, docs 11; interp sql 37 targeted and 498/502 full (4 base T1192/trial reds: GI/R ambiguous, dynamic_statements); java unspecified 2 and java sql 539/544 with T1221 lock fix temporarily applied and reverted (5 base T1192/trial reds), without it base red Cobol.java:307 javac -Werror (T1221; T1188 log).
+- ODBC: order_of_bytes_behind_an_sqlda_through_odbc... (OSD-006/014) pending final rerun; earlier runs: 96 passed, 3 failed (2 base T1192/trial, ours fixed in e0ad02798); description lib odbc 37 passed.
+- Precheck c2dba2c58 against ec4e3d472: commit, text, check, clippy, rules ok; results FAILED (331 programs, all base trial work T1125/T1192/T1143/T1213, none EXEC SQL), tests FAILED (base reds: T1192 4 interp + 1 ir T1125 + java base Cobol.java:307 and T1192 5); T1250 tests in precheck: openesql_sqlda 16 passed, description 109, runtime 302, rules 225, semantics 47, cli lib 0?; log precheck-base-reds.log.
+
+Open: ODBC final run on the pool; precheck base c2dba2c58 for e0ad02798.
 
 ## Notes for others
 

@@ -733,8 +733,8 @@ CALL	dialect ibm rules MF; syntax IBM rules MF	PASSES, unknown, check	new	MF as 
 LINK, XCTL	COMMAREA(A); header COPY missing	IBM	PASSES, unknown	new	no PASSES; parameter	RIF-084, 100
 LINK, XCTL	no COMMAREA; header COPY missing	IBM	PASSES, unknown	new	nothing told	RIF-101
 CALL	USING BY CONTENT A; USING OMITTED; USING A OMITTED; header COPY missing	IBM; MF	PASSES, unknown	new	parameter for BY CONTENT A and A OMITTED; nothing for OMITTED	RIF-102
-ENTRY	ENTRY "E" USING P GIVING Q; CALL "E" USING A, GIVING R, RETURNING R	RM	PASSES, unknown, check	new	PASSES A/P both ways; no result PASSES; parameter for result calls; check silent	RIF-103
-ENTRY	ENTRY "E" GIVING Q; CALL "E" USING A, GIVING R, RETURNING R	RM	PASSES, unknown, check	new	no PASSES; check CAL002 "E has only 0 parameters, but gets 1 argument" status 0; parameter for result calls on branch (main missing parameter)	RIF-108
+ENTRY	ENTRY "E" USING P GIVING Q (Q in WORKING-STORAGE); CALL "E" USING A, GIVING R, RETURNING R	RM	PASSES, unknown, check	new	PASSES A/P both ways; no result PASSES; parameter for result calls; check silent	RIF-103
+ENTRY	ENTRY "E" GIVING Q (Q in WORKING-STORAGE); CALL "E" USING A, GIVING R, RETURNING R	RM	PASSES, unknown, check	new	no PASSES; check CAL002 "E has only 0 parameters, but gets 1 argument" status 0; parameter for result calls on branch (main missing parameter)	RIF-108
 GOBACK, EXIT PROGRAM	RETURN-CODE; header RETURNING, USING and GIVING; rules MF or IBM standing for RM, GC, ISO:1985	USES, REACHES	new	read	RIF-086
 GOBACK, EXIT PROGRAM	RETURN-CODE; header GIVING alone; rules MF or IBM standing for RM, GC, ISO:1985, ACU, TANDEM	USES, REACHES	new	read	RIF-089
 CALL, GOBACK	STOP RUN reads RETURN-CODE; ISO:2002; ISO:2014; ISO:2023 rules IBM	USES, REACHES	new	read	RIF-088

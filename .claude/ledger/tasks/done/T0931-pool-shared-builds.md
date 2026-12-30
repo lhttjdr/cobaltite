@@ -2,7 +2,7 @@
 id: T0931
 title: Pool - tasks share compiled code, new image with the tools and a warm cache
 short: 机器池：减少重复编译
-state: blocked
+state: done
 priority: high
 owner: ec2-runner
 worktree:
@@ -11,7 +11,7 @@ depends: []
 claims: [tools/dev/pool-run.sh, ~/.cobaltite/ec2 image]
 size: M
 estimate_h: 2
-progress: 95
+progress: 100
 actual_min: 144
 ---
 
@@ -139,3 +139,7 @@ Full test of batch 291, debug lane: check 84 s, build 166 s, running 759 s. The 
 
 Build the seed once and share it over S3, not on each machine: the full test of a batch builds main anyway, so it packs the target folder (tar with times, zstd) and puts it into the bucket under the commit; `pool-run.sh` fetches the seed of the newest commit that is an ancestor of the worktree, and builds one only if there is none. Needs the same paths, image, toolchain and build settings everywhere (the lane sets CARGO_PROFILE_DEV_DEBUG=0, single tasks do not: make them one). Measure size, time to pack, to fetch and unpack, and that cargo finds everything fresh on another machine type (c6a, c8i, m6a). Keep the seeds of the last two batches, delete older ones. Do not change the bucket's rights; if they do not allow it, report that.
 - 2026-12-29 03:33 pm: part 1 accepted; changeover ordered. Seed over S3 dropped (65 s per machine is enough).
+
+## Result
+
+Done: the pool image of 2026-12-31 (`ami-01bbe702ee997f670`, cobaltite-pool-20261231-0426) is the default (/cobaltite-pool/ami-id): sccache 0.23.0, clippy and the windows-gnu Rust target (1.100.1, 1.91.1), mingw-w64 13.2, unixODBC 2.3.12 with PostgreSQL 16 and psqlODBC, S3 cache filled from main 9e828400a. Trial on a new-image machine (i-0e0a139cdb83655ae): tools/odbc-test.sh 98 passed / 0 failed, sccache hits 52 of 79 requests; tools present. Remaining: `pool-oracle-pack.sh` on a new-image machine when nobody uses the DBs; the bad first image ami-0065b70835fda89d7 awaits the user's approval to delete.
