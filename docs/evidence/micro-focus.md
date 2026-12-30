@@ -3430,3 +3430,15 @@ Do the manuals show a program with `VALUE` in a redefinition, in a group with a 
 - Level 77 with `EXTERNAL`: no example, unlike `TYPEDEF` ([level 77](README.md#mf-typedef-level-77)).
 - `01 name IS MFU-DD-VALUE EXTERNAL` of MFUnit (`GUID-66F1776E` of Enterprise Developer 10.0) is at level 01, and `MFU-DD-VALUE` is a type.
 - `VALUE` in a record of an `EXTERNAL` file: the rule speaks of entries "subordinate to an entry that includes" the clause, and HRLHLHPDF40D calls records "data description entries subordinate to an FD or SD entry".
+
+<a id="debugging-lines-in-exec-sql"></a>
+## Micro Focus with a precompiler: debugging lines in EXEC SQL
+
+Does a line with `D` in column 7 count as text of an SQL statement? For the coprocessor of Db2 by `WITH DEBUGGING MODE`. For the precompiler of Db2 the page contradicts itself, and for Pro\*COBOL and OpenESQL nothing is told.
+
+- **Db2 for z/OS 12**, Application Programming and SQL Guide, SC27-8845-02, PDF page 308, and the page "COBOL applications that issue SQL statements" of Db2 13 (SSEPEK_13.0.0, db2z_sqlstatementscobol):
+  - "The Db2 coprocessor follows the COBOL language rules regarding debugging lines", "which depend on the WITH DEBUGGING mode setting".
+  - The precompiler "treats COBOL debugging lines ... as comment lines", and under "Debugging lines" it "ignores the 'D' in column 7 on debugging lines and treats it as a blank".
+  - No tokens between EXEC and SQL "except for COBOL comments, including debugging lines".
+- **Pro\*COBOL:** the Programmer's Guides 8.0.5 to 26 name `*` and `/` in column 7 only. "Debugging line" and "debugging mode" are not in them.
+- **OpenESQL:** in the English pages of Visual COBOL 12.0 and Enterprise Developer 7.0 debugging lines are named under the source formats, `COPY`, `REPLACE`, the Source-Computer paragraph, the Report Writer and the Debug Module. None of these is about SQL.

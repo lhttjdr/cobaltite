@@ -58,7 +58,8 @@ A debugging line is text if its program, or a program around it, has `WITH DEBUG
 3. It keeps the kind and the name of the last unit begun: `PROGRAM-ID`, `FUNCTION-ID`, `CLASS-ID`, `INTERFACE-ID` or `METHOD-ID`, a period or none, and the next word, which is the name: a word, or a literal without its quotation marks, in capitals. An item of that name, as CLASS-ID, stands behind the clause of its program, and what comes behind it is not the name of the owner.
 4. The clause (`MODE` behind `DEBUGGING` in the SOURCE-COMPUTER paragraph) turns it on, if it is not on, keeps that unit as its owner, and begins a count at 0. With `Program`, while it is on:
    - a unit of the kind and the name of the owner which begins adds 1, as a contained program can have the name of the outer one (HRLHLHPDF102 (ED 2.1 en): its end marker comes before that of the outer one);
-   - `END` with the kind of the owner and its name, or with the kind and no name (`END CLASS.`), takes 1 off; at 0 it turns the clause off instead, at the period.
+   - `END` with the kind of the owner and its name takes 1 off; at 0 it turns the clause off instead, at the period. `END CLASS.`, `END INTERFACE.` and `END METHOD.` without a name count too, as none of them stands in one of its own kind;
+   - `END PROGRAM.` or `END FUNCTION.` without a name counts for nothing and leaves the clause on, as it can be that of a contained program (`DBL-047`).
    - Nothing else does: neither the end of another contained program, nor a unit without END, which contains the next one in the grammar too.
    - Where the name of the owner is not in the text, as REPLACE makes `PROGRAM-ID` or `END PROGRAM`, it stays on. So nothing which runs is lost by a mistake here, and a line behind it is refused (W4).
    - Copybooks which are read come through the stage: a clause, a name or END PROGRAM in one counts. What REPLACE and COPY REPLACING make comes later and does not count.
@@ -95,7 +96,7 @@ Semantics:
 - **By its name, not by counting units.** A count goes wrong with each PROGRAM-ID which REPLACE makes, and could end the clause too early, in a program which runs. A name which is not found only leaves it on. The count is for units of the same name alone.
 - **One stage, no second reading in check.** Taking lines for text after the parse would need the parse again.
 - **A clause which REPLACE or COPY REPLACING makes or takes away is refused, not carried out.** IBM, ISO 1985 and Fujitsu decide "after all COPY and REPLACE statements have been processed" (Enterprise COBOL 6.5 Language Reference, PDF page 150; X3.23-1985, VI-141; B1WD-3442-06, PDF page 60); the pages of Micro Focus and RM/COBOL do not say it. That needs the rule behind REPLACE, whose own statements can be on such lines. GnuCOBOL reads the clause before them: both forms run.
-- **EXEC SQL is as all other text.** For Db2 the coprocessor follows the COBOL rules (SC27-8845-02, PDF page 308). The guides of Pro\*COBOL do not name debugging lines; run, check and graph are the same there.
+- **EXEC SQL is as all other text.** For Db2 the coprocessor follows the COBOL rules (SC27-8845-02, PDF page 308; the same on the page of Db2 13); for its precompiler that page contradicts itself. The guides of Pro\*COBOL name only `*` and `/` in column 7. Run, check and graph are the same there. The search is in [the search records](../docs/evidence/micro-focus.md#debugging-lines-in-exec-sql).
 
 ## Refusals
 
