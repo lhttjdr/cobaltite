@@ -11,9 +11,9 @@ claims: []
 branch: t1194-sql
 batch: 304
 progress: 100
-actual_min: 291
-commits: [46136c306, 8132114d8, c77d9bfe9]
-updated: 2026-12-31 03:42
+actual_min: 317
+commits: [46136c306, 8132114d8, c77d9bfe9, 92056d31f]
+updated: 2026-12-31 04:08
 ---
 
 ## Brief
@@ -29,6 +29,8 @@ Found by the study of T1194: tried with the interpreter; database and Java by re
 - 2026-12-30 22:47 → 2026-12-31 00:13 procobol-engineer (86 min; resumed after the pause; T1194 and T1260 in this time)
 - 2026-12-31 01:32 → 2026-12-31 01:55 procobol-engineer (23 min; after the session restart: precheck re-run, gate submissions)
 - 2026-12-31 01:55 → 2026-12-31 03:42 procobol-engineer (101 min; T1260 round 2 fixes, commits 8132114d8 and c77d9bfe9; T1194 unit loop)
+- 2026-12-31 03:42 → 2026-12-31 04:08 procobol-engineer (26 min; T1260 unit return: OPEN USING in check/lint/graph, commit 92056d31f, resubmitted T1260 code)
+- 2026-12-31 04:08 → (open) procobol-engineer (T1260 unit loop on 92056d31f)
 
 ## Log
 - 2026-12-30 18:50 feasibility-checker: Study written and handed to its check (studies/T1260.md): without connect the CALL is not executed at all. Design PCN-001 to 026 is written (9c0e8bb87), but gate.py takes it only after another agent passes the study. Est. 3 h. Code before T1194, same functions.
@@ -99,11 +101,14 @@ What to look at first when red:
 - 2026-12-31 01:42 procobol-engineer: full precheck re-run on the new machine after the session restart; log /tmp/T1260/precheck2.log and selfcheck/T1260-logs/precheck-base-reds.log: `precheck of 46136c306 against 24a158179: FAILED: results tests (1106 s); commit ok, text ok, check ok, clippy ok, rules ok, results FAILED, tests FAILED`. results: 331 programs differ only on the trial base; tests: interp sql 502 passed, 4 failed (T1212 GI x2 and with_for_one_item, T1192 dynamic_statements), java lib names from the trial T1221/T1125 code, java sql 544 passed, 5 failed (the same four + T1192 comments password). Own tests green; precheck-base-reds.log has the full block.
 - 2026-12-31 02:26 procobol-engineer: code returned round 2; P26 to P29 corrected, commit 8132114d8 on t1194-sql. P26: interpreters.md en/zh/ja and design/plsql-interpreter-database.md say program-level EXECUTE IMMEDIATE of a CALL runs it, only inside a block refused. P27: A prepared CALL in databases.md en/zh/ja qualifies the DECODE rows, bullet and changed-program rows with a database and says that with plsql = interpreter the CALL runs and gives ORA-06550 PLS-00204 (SQLCODE -6550); sql.md zh/ja qualify the database; every row names its backend; design/procobol-calls-and-nulls.md and procobol-host-variables.md likewise. P28: design line 63 says blocks and CALL in Java. P29: cause lines of both rounds in T1260-code.tsv and P26-P29 lines; tests PCN-072/PCN-073 with the interpreter in cases.rs; doubt fixes in interpreted.rs call_block/bind_order (q'[...]', non-ASCII tails) + unit test. tests4 green: description 112, interp prepared 1, guide 1; docs/text precheck green. Full T1194 unit list and precheck 46136c306 running in the pool.
 - 2026-12-31 03:42 procobol-engineer: T1260 code round 3 PASSED at the gate. Full test list on 8132114d8: steps 1-13 as for T1194 (description 112, Oracle 10 tests green, plsql 145 green); precheck 8132114d8 vs 46136c306 red only results (331 base), interp tests (4 base reds) and text (zh/ja without en); commit c77d9bfe9 adds the English sql.md sentence with the interpreter clause so zh/ja match, precheck c77d9bfe9 vs 8132114d8 ok (83 s). Logs in selfcheck/T1260-logs; submitting T1260 unit.
+- 2026-12-31 04:00 procobol-engineer: T1260 unit returned to code: flow_trace the_graph_has_what_the_runs_show failed at sql-oracle-prepared-call.cbl line 111 OPEN C1 USING :V:I of a prepared CALL: check/lint/graph took OPEN USING as read only. Fixed in embedded.rs (opened_using, declared_prepared_cursor) and uses.rs (cursor_statements, executed statement by OPEN cursor; ancestor executeUsing or inputUsing gives Any/in_out only for Pro*COBOL/OpenESQL prepared block or CALL which gives); tests/uses.rs row host_variables_of_a_prepared_call_opened_by_open_using; matrix check/graph rows; proof reader/valid/control lines; design sentence precise. Running uses + flow_trace and precheck in the pool.
+- 2026-12-31 04:08 procobol-engineer: commit 92056d31f; pool uses 54/54 and flow_trace 48/48 green; precheck 92056d31f vs c77d9bfe9: commit/text/check/clippy/rules/tests ok, results red only 331 trial-base programs; logs selfcheck/T1260-logs (unit-return-tests.log, precheck-open-using.log). Resubmitted T1260 code at the gate.
 
 ## Result
 
 - Commit 46136c306 in `t1194-sql` (with T1194): a prepared CALL gives its values back by EXECUTE USING, OPEN USING, DESCRIBE BIND and answers, with a database, the interpreter and Java. The parameter of each bind is asked before a descriptor or in Java; a literal at OUT gives NotCompiled and the database SQLCODE; a user without DBMS_SQL is told once per connection; a CALL which succeeds after NotCompiled is refused saying it ran.
 - Commit 8132114d8 (review round 2): P26 to P29: program-level EXECUTE IMMEDIATE of a CALL runs (only inside a block refused) in interpreters.md en/zh/ja and design/plsql-interpreter-database.md; A prepared CALL in databases.md en/zh/ja qualifies the DECODE rows, bullet and changed-program rows with a database and says that with plsql = interpreter the CALL runs and gives ORA-06550 PLS-00204 (SQLCODE -6550), sql.md zh/ja and the design page likewise; design "Only read" names blocks and CALL in Java; cause lines of both rounds in the proof; PCN-072/PCN-073 interpreter tests; doubt fixes in call_block/bind_order (q'[...]', non-ASCII) with unit test.
+- Commit 92056d31f (unit return): OPEN ... USING of a prepared block or CALL is set or used in check, lint and graph (embedded.rs opened_using/declared_prepared_cursor, uses.rs cursor_statements and ancestor inputUsing), queries and other precompilers read only; tests/uses.rs row; design Parts sentence and T1260 matrix check/graph rows. Tests: uses 54 passed, flow_trace 48 passed; precheck 92056d31f vs c77d9bfe9 commit/text/check/clippy/rules/tests ok, results red only 331 trial-base programs.
 - P21: a strong cursor variable is SYS_REFCURSOR in the question (measured: design/probes/procobol-calls/questions.txt).
 - P22: parsing the SQL CALL itself tells no modes (design/probes/procobol-calls/call-parse.txt: DBMS_SQL.PARSE accepts a literal at OUT, a wrong name and a wrong number of arguments); PLS-00204 is Unknown/UnknownSqlOnly, refused before the CALL runs, with CASE as the remedy: descriptor (CASE and USING host variables), raw_reads (CASE), Java value (CASE) and Java CHARF (CASE and block). PCN-072 to PCN-074.
 - Tests: description 111 (mode_of, raw_reads with DECODE); targeted interp and Java sql tests including the Java probe; compile/format; guide_sqlerrd and procobol_statements; rules; Oracle `a_prepared_call_with_the_database_6_16_9_22` (with PCN-072 to PCN-074), `parameters_of_a_call_which_the_database_does_not_tell_9_23`, `prepare_in_java_needs_dbms_sql_9_14`, `with_the_database_and_with_the_answers`, `in_java_with_the_database`, `a_raw_in_a_block_or_call_t0526`, `an_empty_text_which_a_block_only_reads_t0662`, `usq051`, `statements_of_pro_cobol`, `samples_of_the_guide`, and plsql suite 144. Logs in `selfcheck/T1260-logs/`.

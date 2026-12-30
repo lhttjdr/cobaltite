@@ -8,12 +8,12 @@ size: M
 estimate_h: 6
 depends: [T1205]
 branch: t1261-rm
-commits: [ed662c579, 480b7ce95, 210f25755]
+commits: [ed662c579, 480b7ce95, 210f25755, 5e62adbfb]
 claims: []
 batch: 304
-actual_min: 249
-progress: 99
-updated: 2026-12-31 03:45
+actual_min: 268
+progress: 100
+updated: 2026-12-31 04:08
 ---
 
 ## Brief
@@ -29,6 +29,8 @@ Root: lower.rs keeps them as Usage::Other, so every match on Usage misses them. 
 - 2026-12-31 01:54 → 2026-12-31 02:24 runtime-engineer (30 min)
 - 2026-12-31 02:26 → 2026-12-31 02:40 runtime-engineer (14 min; unit loop)
 - 2026-12-31 02:44 → 2026-12-31 03:45 runtime-engineer (61 min; unit return)
+- 2026-12-31 03:47 → 2026-12-31 03:56 runtime-engineer (9 min; unit return 2)
+- 2026-12-31 03:58 → 2026-12-31 04:08 runtime-engineer (10 min; unit loop)
 
 - 2026-12-31 03:33 runtime-engineer: unit return taken (reviewer: non-MF/parenthesized USAGE texts and pair messages; 77 changed messages/Changed-results). Fixed build.rs usage_and_bytes keeps text for dialects without bytes, storage.rs restores contains('(') arm and non-MF old messages with written USAGE, MF/RM pages only, size_of_item_named with layout usage_text for numeric picture messages, picture-less bytes item Unknown; tests UBY-098/099/100; results selected restores 76 of 77, remaining RM binary_items_by_their_digits is UDT046 searched text 4.0 (Changed-results in commit). Final tests running
 ## Log
@@ -52,6 +54,8 @@ Root: lower.rs keeps them as Usage::Other, so every match on Usage misses them. 
 - 2026-12-31 02:24 runtime-engineer: precheck of 480b7ce95 against ed662c579 on i-070cb90864e39463f: commit, text, check, clippy, rules ok; results FAILED only by the same 408 untold base reds as the previous precheck (selfcheck/T1256-logs/precheck-base-reds.log; 49 listed entries identical); tests data_cases+usage_bytes 67 passed 0 failed, rules lib 178, semantics lib 48; docs 11/11 local. Returning to review
 - 2026-12-31 02:40 runtime-engineer: unit suites on i-0bdd70cc7698a390e (selfcheck/T1256-logs/unit.log): usage_bytes 22/22, data_cases usage_bytes_cases rows_and_programs guide_on_the_number_of_a_group a_rule_file_without/with_group_bytes 5 passed, design_cases 5, unspecified_sql 47, model 50, interp ibmcomp_sync 1; no skips. Submitted for unit review
 - 2026-12-31 03:45 runtime-engineer: unit return fix committed 210f25755 on t1261-rm. Tests on i-0bdd (selfcheck/T1256-logs/unit-fix3.log): usage_bytes 23/23, data_cases 5, semantics model 50, options 23, lib 48, interp 1+4, parser 1+1; results selected: only RM binary_items_by_their_digits remains (UDT046 searched text 4.0), told in commit; precheck --no-tests 480b7ce95 (precheck-unit-return.log): commit/text/check/clippy/rules ok, results 331 untold base reds (was 408; 77 restored or told), our 1 told; docs 11/11 local. Resubmitted for code review
+- 2026-12-31 03:56 runtime-engineer: second code return fixed and committed 5e62adbfb on t1261-rm: build/storage gate number-of-bytes paths on given-bytes Exact|NextWord; rule files extending MF/RM with given-bytes=false (or syntax MF with no rule) keep old path: BINARY (4)/COMP (4) unknown as written, 17/S/name not supported, no COBCH1804. Row UBY-101, test a_rule_file_without_the_number_of_bytes_keeps_the_text_of_before. Tests on i-0bdd: usage_bytes 23 passed + fixed test 1 passed (unit-fix4.log, unit-fix5.log), data_cases 5, model 50, options 23, semantics lib 48, results selected ok; docs 11/11. Resubmitted for code review
+- 2026-12-31 04:08 runtime-engineer: unit loop on final commit 5e62adbfb (i-0bdd): usage_bytes 24/24, data_cases 5, design_cases 5, unspecified_sql 47, semantics model 50, options 23, lib 48, interp ibmcomp_sync 1; no skips; docs 11/11 local. Log selfcheck/T1256-logs/unit.log. Submitted for unit review
 ## Result
 
 - Commit ed662c579 on t1261-rm (on T1261 4e14341ce, base f926dbb54): usage_bytes beside Usage and binary_repr; level 78 and CONSTANT numbers, COBCH1804/COBCH1803, UDT046; USQ144/145; texts in a group DISPLAY; prototype conformance by word and bytes with messages naming both usages; --strict refuses the form at 2.2/3.0 with the came-with warning; graph and Java; cases UBY-021 to 026, 033, 036, 055, 090 to 096; table marks and tests; UDT079 replaced by COBCH1804; guide, options, execution, graph-export, compatibility, evidence, reference README/SHA256SUMS/editions.
@@ -71,3 +75,12 @@ Root: lower.rs keeps them as Usage::Other, so every match on Usage misses them. 
 
 - Fixed the unit-return review: USAGE as written and non-MF texts in storage::size_of; build::usage_and_bytes keeps Other(text) for dialects without the number of bytes; the contains('(') arm restored for other parenthesized usages (LONG-VARBINARY(5)); MF/RM pages only (IBM/GC old Unknown text, no RM p. 140); numeric-picture messages use layout usage_text via size_of_item_named; picture-less bytes item stays Unknown (Unsure). Rows UBY-098 to UBY-100, test other_dialects_and_parenthesized_usages_keep_the_text_of_before.
 - Results since results.tsv: 77 changed programs restored except 1 told in the commit (Changed-results: RM ...::binary_items_by_their_digits, UDT046 searched text names HRLHLHPDF40Q of 4.0 to 11.0); precheck shows our result as told and 331 remaining base reds (previously 408). Logs: selfcheck/T1256-logs/unit-fix3.log, precheck-unit-return.log.
+
+## Code return 2 (5e62adbfb)
+
+- fixed: rule files extending MF/RM with `[storage.binary] given-bytes = false` (or syntax MF without the rule): build::usage_and_bytes and storage::size_of take the old path (`the rules of own do not tell the size of USAGE BINARY (4)` / `COMP (4)`, check exit 0; 17/S/name `not supported: USAGE ..., with its number of bytes`), not COBCH1804. Row UBY-101 and test a_rule_file_without_the_number_of_bytes_keeps_the_text_of_before_hrlhlhpdf40q.
+- Logs: selfcheck/T1256-logs/unit-fix4.log, unit-fix5.log; precheck-unit-return.log (previous commit); docs 11/11 local.
+
+## Unit loop, final commit (5e62adbfb)
+
+- Unit suites run in the pool on 5e62adbfb (i-0bdd70cc7698a390e): usage_bytes 24, data_cases (usage_bytes_cases, rows_and_programs, guide_on_the_number_of_a_group, a_rule_file_without/with_group_bytes) 5, cobaltite-rules design_cases 5, unspecified_sql 47, cobaltite-semantics model 50, options 23, lib 48, cobaltite-interp ibmcomp_sync 1; no skips; docs 11/11 local. Log: selfcheck/T1256-logs/unit.log.

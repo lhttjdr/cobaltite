@@ -1,166 +1,129 @@
-pool-run: no place for a run on i-0bdd70cc7698a390e; waiting
-pool-run: running now
-    Finished `test` profile [optimized] target(s) in 0.22s
-     Running unittests src/main.rs (/home/ubuntu/t/debug/build/cobaltite-cli/38c21f54769eec3b/out/cobaltite-38c21f54769eec3b)
-
-running 7 tests
-test jacoco_lines::tests::a_record_is_read_as_the_runtime_writes_it ... ok
-test jacoco_lines::tests::the_text_has_its_places ... ok
-test jacoco_lines::tests::a_recorded_line_tells_of_itself_only ... ok
-test jacoco_lines::tests::a_class_is_known_if_every_run_measured_it ... ok
-test jacoco_lines::tests::statements_by_their_phrases_and_what_is_in_them ... ok
-test jacoco_lines::tests::a_session_needs_one_whole_run ... ok
-test jacoco_lines::tests::states_of_several_lines ... ok
-
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.01s
-
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 2.24s
-  Executable tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
-    Finished `test` profile [optimized] target(s) in 0.12s
+### TESTS
+    Finished `test` profile [optimized] target(s) in 0.19s
      Running tests/coverage.rs (/home/ubuntu/t/debug/build/cobaltite-cli/00d487fcd01c46d6/out/coverage-00d487fcd01c46d6)
 
 running 16 tests
-test tcpserver_which_cannot_listen ... ok
-test conditions_and_mcdc ... ok
 test evaluate_also ... ok
+test conditions_and_mcdc ... ok
+test tcpserver_which_cannot_listen ... ok
+    Finished `dev` profile [optimized] target(s) in 0.20s
 test counts_of_runs_are_added ... ok
 test dump_and_reset_while_running ... ok
-    Finished `dev` profile [optimized] target(s) in 0.18s
 test the_example_of_search_all_runs ... ok
 test agent_sessions_merge_and_reports ... ok
-test java_classes_carry_the_cobol_lines ... ok
-test search_all_is_refused_as_without_coverage ... ok
-test jacoco_report_maps_to_the_cobol ... ok
-test jacoco_report_tells_nothing_false_of_loops_in_copybooks ... ok
-test jacoco_report_maps_phrases_to_their_statements ... ok
 test compiled_program_counts_into_the_same_file ... ok
-test ids_are_those_of_the_graph ... ok
 test counts_are_added_by_their_statements ... ok
+test search_all_is_refused_as_without_coverage ... ok
+test ids_are_those_of_the_graph ... ok
+test java_classes_carry_the_cobol_lines ... ok
 test search_all_is_counted ... ok
+test jacoco_report_tells_nothing_false_of_loops_in_copybooks ... ok
+test jacoco_report_maps_to_the_cobol ... ok
+test jacoco_report_maps_phrases_to_their_statements ... ok
 
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.88s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.10s
 
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 1.47s
-  Executable tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67f4ceb67f0b751f/out/jacoco-67f4ceb67f0b751f)
-    Finished `test` profile [optimized] target(s) in 0.15s
+    Finished `test` profile [optimized] target(s) in 0.19s
      Running tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67f4ceb67f0b751f/out/jacoco-67f4ceb67f0b751f)
 
-running 16 tests
-test a_run_which_comes_to_its_end ... ok
+running 17 tests
 test a_record_which_is_none ... ok
-test parameterized_sections_enter_their_section ... ok
-test copybooks_which_are_copied_several_times ... ok
-test counts_dumped_while_the_program_runs ... ok
+test a_run_which_comes_to_its_end ... ok
 test edges_by_their_statement ... ok
+test copybooks_which_are_copied_several_times ... ok
+test a_class_with_a_suffix_keeps_its_missing_text ... ok
+test counts_dumped_while_the_program_runs ... ok
 test runs_which_are_ended_from_outside ... ok
+test parameterized_sections_enter_their_section ... ok
+test sections_and_paragraphs ... ok
+test a_class_with_a_static_block_starts_itself ... ok
 test a_size_error_which_the_statement_takes ... ok
 test the_example_of_the_guide ... ok
-test a_class_with_a_static_block_starts_itself ... ok
-test sections_and_paragraphs ... ok
 test the_paragraph_which_was_left ... ok
 test several_runs_in_one_report ... ok
 test what_leaves_a_paragraph ... ok
 test classes_which_a_run_did_not_measure ... ok
-test records_which_are_not_whole has been running for over 60 seconds
 test records_which_are_not_whole ... ok
 
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 62.23s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 55.40s
 
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 2.78s
-  Executable tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
-    Finished `test` profile [optimized] target(s) in 0.18s
+    Finished `test` profile [optimized] target(s) in 0.19s
      Running tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
 
 running 21 tests
-test what_is_told_of_a_patch_in_json ... ok
 test every_jvm_is_started_without_a_performance_file ... ok
-    Finished `dev` profile [optimized] target(s) in 0.38s
+test what_is_told_of_a_patch_in_json ... ok
+    Finished `dev` profile [optimized] target(s) in 0.21s
 test junit_reports ... ok
 test test_cases_which_fail ... ok
 test test_cases_which_pass ... ok
 test test_suites_which_are_refused ... ok
 test test_cases_count_coverage ... ok
 test length_of_a_message_comp_unpacked_not_valid_udi016_guid_7412461d ... ok
-test a_suite_which_the_class_library_enters_again_hrlhlhpdf804_guid_e6b7ebe0 ... ok
 test a_suite_in_java_has_no_performance_file ... ok
+test a_suite_which_the_class_library_enters_again_hrlhlhpdf804_guid_e6b7ebe0 ... ok
 test a_suite_with_another_value_of_writethru_is_refused_hrflrhexfh26 ... ok
 test external_record_longer_in_a_called_program_in_java_hrlhlhpdf409 ... ok
 test test_suites_do_the_same_compiled_and_in_java ... ok
-test files_left_open_at_an_error_are_saved_guid_4f11d926 ... ok
 test records_of_test_cases_in_java ... ok
 test a_suite_with_an_indexed_file_is_refused_by_the_handler_file_hrflrhexfh15_hrflrhexfh1c ... ok
-test warning_uca040_of_two_kinds_of_routines_is_told_once_guid_655b7e7e_a_2 ... ok
+test files_left_open_at_an_error_are_saved_guid_4f11d926 ... ok
 test a_test_case_gives_back_to_the_runner_as_to_a_caller_hrlhlhpdf804_guid_338ffb06 ... ok
+test warning_uca040_of_two_kinds_of_routines_is_told_once_guid_655b7e7e_a_2 ... ok
 test messages_in_memory_which_is_not_filled_hrclrhcall1b_guid_4f11d926 ... ok
 test returning_of_a_unit_test_routine_uca040_hrlhlhpdf804_guid_4f11d926_guid_e42a30e9_guid_7412461d_guid_655b7e7e ... ok
-test files_left_open_which_cannot_be_written_guid_e3d17bf8 has been running for over 60 seconds
 test files_left_open_which_cannot_be_written_guid_e3d17bf8 ... ok
 
-test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 69.05s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.69s
 
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 1.14s
-  Executable tests/help.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d450dfb48c2d7e47/out/help-d450dfb48c2d7e47)
-    Finished `test` profile [optimized] target(s) in 0.22s
+    Finished `test` profile [optimized] target(s) in 0.19s
      Running tests/help.rs (/home/ubuntu/t/debug/build/cobaltite-cli/d450dfb48c2d7e47/out/help-d450dfb48c2d7e47)
 
 running 6 tests
-test pages ... ok
 test versions_of_pro_cobol ... ok
+test pages ... ok
 test versions_of_the_dialects ... ok
 test options ... ok
 test dialects_of_layout ... ok
 test dialects_of_run ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
 
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 1.52s
-  Executable tests/written_files.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c4d31eb45d95dae5/out/written_files-c4d31eb45d95dae5)
-    Finished `test` profile [optimized] target(s) in 0.22s
+    Finished `test` profile [optimized] target(s) in 0.17s
      Running tests/written_files.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c4d31eb45d95dae5/out/written_files-c4d31eb45d95dae5)
 
 running 16 tests
+    Finished `dev` profile [optimized] target(s) in 0.20s
 test format_keeps_links_and_permissions ... ok
 test sql_does_not_write_over_a_copybook ... ok
-    Finished `dev` profile [optimized] target(s) in 0.45s
 test the_guide_shows_the_messages ... ok
-test probe_leaves_programs_which_were_changed ... ok
 test a_folder_at_the_place_of_a_file_is_refused ... ok
-test test_removes_only_its_own_folder ... ok
 test coverage_leaves_other_files ... ok
-test counts_are_not_written_over_another_file ... ok
+test probe_leaves_programs_which_were_changed ... ok
+test test_removes_only_its_own_folder ... ok
 test parse_leaves_other_xml_and_writes_no_file_twice ... ok
+test counts_are_not_written_over_another_file ... ok
+test test_leaves_other_reports ... ok
 test compile_leaves_what_is_no_program ... ok
 test java_leaves_classes_of_the_user ... ok
-test test_leaves_other_reports ... ok
 test changes_by_hand_in_a_known_form_are_lost ... ok
 test index_leaves_other_files ... ok
 test export_leaves_other_tables ... ok
 test java_leaves_compiled_classes_of_the_user ... ok
 
-test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.24s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.70s
 
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 0.89s
-  Executable tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15297a3b15e27fcd/out/java_names-15297a3b15e27fcd)
-    Finished `test` profile [optimized] target(s) in 0.21s
+    Finished `test` profile [optimized] target(s) in 0.19s
      Running tests/java_names.rs (/home/ubuntu/t/debug/build/cobaltite-cli/15297a3b15e27fcd/out/java_names-15297a3b15e27fcd)
 
 running 2 tests
 test the_guide_on_names_of_classes ... ok
-    Finished `dev` profile [optimized] target(s) in 0.17s
+    Finished `dev` profile [optimized] target(s) in 0.16s
 test programs_and_groups_named_as_classes_of_java ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.34s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.50s
 
-   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
-    Finished `test` profile [optimized] target(s) in 35.32s
-  Executable tests/record.rs (/home/ubuntu/t/debug/build/cobaltite-java/faa426230864ebc7/out/record-faa426230864ebc7)
-    Finished `test` profile [optimized] target(s) in 0.10s
+    Finished `test` profile [optimized] target(s) in 0.14s
      Running tests/record.rs (/home/ubuntu/t/debug/build/cobaltite-java/faa426230864ebc7/out/record-faa426230864ebc7)
 
 running 5 tests
@@ -170,78 +133,5 @@ test the_file_and_a_run_without_the_property ... ok
 test a_trace_which_is_cut_is_told ... ok
 test lines_which_an_exception_leaves ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.29s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.37s
 
-    Finished `test` profile [optimized] target(s) in 0.10s
-     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-java/060722b87c91026f/out/cobaltite_java-060722b87c91026f)
-
-running 10 tests
-test areas::tests::assignments ... ok
-test areas::tests::repeated_characters ... ok
-test encoded::tests::decoders_are_those_of_cobaltite_core ... ok
-test names::tests::names ... ok
-test statements::tests::occurrences_from_offsets ... ok
-test wrap::tests::long_lines ... ok
-test files::tests::points_of_objects_are_those_which_the_runtime_asks_for ... ok
-test names::tests::items_have_no_name_of_a_method_of_the_area ... ok
-test texts::tests::long_texts_without_a_period ... ok
-test names::tests::the_runtime_uses_these_of_java_lang ... ok
-
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
-
-    Finished `test` profile [optimized] target(s) in 0.10s
-     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-ir/c849fab5004ec95a/out/cobaltite_ir-c849fab5004ec95a)
-
-running 21 tests
-test checks::tests::nothing_is_left_out_of_a_pattern ... ok
-test when::tests::each_statement_has_an_answer ... ok
-test sections::tests::ways_are_followed_once ... ok
-test error_tests::refused_point_keeps_its_code_hrcdrhcdir2j ... ok
-test when::tests::a_plain_sender_of_gnucobol_is_known_at_the_turn_of_each_receiver ... ok
-test when::tests::an_implied_move_has_one_receiver ... ok
-test when::tests::parameters_which_could_be_one_item_hrlhlhpdfa02 ... ok
-test when::tests::a_receiver_is_known_at_its_turn_hrlhlhpdfa02 ... ok
-test when::tests::a_receiver_of_unstring_is_known_when_its_subscript_is_filled_hrlhlhpdfc0b ... ok
-test when::tests::a_held_subscript_is_known_when_it_is_filled_hrlhlhpdfa02 ... ok
-test when::tests::an_item_of_set_is_known_at_its_turn ... ok
-test when::tests::nothing_is_kept_without_a_dependency_hrlhlhpdfa02 ... ok
-test when::tests::what_is_found_again_is_an_internal_error_hrlhlhpdfa02 ... ok
-test when::tests::looks_keep_the_order_of_the_operands_hrlhlhpdfa02 ... ok
-test when::tests::what_a_pair_of_corresponding_sends_is_known_at_its_turn_or_when_filled ... ok
-test when::tests::what_initialize_finds_again_is_an_internal_error_hrlhlhpdf90b ... ok
-test when::tests::a_pair_of_corresponding_is_known_at_its_turn_or_when_filled ... ok
-test when::tests::initialize_has_an_answer_but_for_gnucobol_hrlhlhpdf90b ... ok
-test when::tests::initialize_holds_each_subscript_once_hrlhlhpdf90b ... ok
-test when::tests::a_receiver_of_arithmetic_is_known_at_its_turn ... ok
-test when::tests::initialize_keeps_nothing_which_is_not_needed_hrlhlhpdf90b ... ok
-
-test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
-
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 5.18s
-  Executable tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
-    Finished `test` profile [optimized] target(s) in 0.15s
-     Running tests/three_ways.rs (/home/ubuntu/t/debug/build/cobaltite-cli/e45b2300d6536730/out/three_ways-e45b2300d6536730)
-
-running 1 test
-    Finished `dev` profile [optimized] target(s) in 0.12s
-coverage of Java: 282 of 750 programs; told 0: 308, told 1: 1827; not known:
-  90 An exception left their paragraph.
-  24 No line of Java tells whether control came to the start of these sections and paragraphs.
-  80 No line of Java tells whether these edges were taken.
-  67 Their class is not in <classes>, or they have no Java code.
-  387 They have no Java code.
-not compared:
-  96 EXEC SQL, CICS or DL/I, which needs a description of the input
-  1 a dialect without rules
-  230 a program which Java does not take
-  36 a program which run does not take
-  2 a program which run refuses before it starts
-  13 a program whose run and Java end with different messages
-  90 a version whose storage rules are not known
-test coverage_of_java_is_that_of_run ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 30.08s
-
-pool-run: sccache: Compile requests 9 Cache hits 0 Cache misses 1 Non-cacheable calls 8 
-EXIT:0

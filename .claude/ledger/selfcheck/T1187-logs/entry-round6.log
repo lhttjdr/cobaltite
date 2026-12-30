@@ -1,7 +1,14 @@
-USING P GIVING Q | CALL "E" USING A END-CALL. | passes=['A>P 1', 'P>A 1 back'] told=0 check=0/ok err=
-USING P GIVING Q | CALL "E" USING A GIVING R END-CALL. | passes=['A>P 1', 'P>A 1 back'] told=1 check=0/ok err=
-USING P GIVING Q | CALL "E" USING A RETURNING R END-CALL. | passes=['A>P 1', 'P>A 1 back'] told=1 check=0/ok err=
-GIVING Q | CALL "E" USING A END-CALL. | passes=[] told=0 check=0/ok err=
-GIVING Q | CALL "E" USING A GIVING R END-CALL. | passes=[] told=1 check=0/ok err=
-GIVING Q | CALL "E" USING A RETURNING R END-CALL. | passes=[] told=1 check=0/ok err=
-pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
+$ cobaltite check --project . src/s0.cbl src/s1.cbl  (main and branch, RM ENTRY "E" GIVING Q, ENTRY after GOBACK, caller CALL "E" USING A / GIVING R / RETURNING R)
+USING P GIVING Q | CALL "E" USING A. | passes=['A>P 1', 'P>A 1 back'] told=0 check=0/
+USING P GIVING Q | CALL "E" USING A GIVING R. | passes=['A>P 1', 'P>A 1 back'] told=0 check=0/
+USING P GIVING Q | CALL "E" USING A RETURNING R. | passes=['A>P 1', 'P>A 1 back'] told=0 check=0/
+GIVING Q | CALL "E" USING A. | passes=[] told=0 check=0//tmp/tmpuypd4ni7/src/s0.cbl:8:6: remark: E has only 0 parameters, but gets 1 argument [CAL002]
+GIVING Q | CALL "E" USING A GIVING R. | passes=[] told=0 check=0//tmp/tmp8f1qa4an/src/s0.cbl:8:6: remark: E has only 0 parameters, but gets 1 argument [CAL002]
+GIVING Q | CALL "E" USING A RETURNING R. | passes=[] told=0 check=0//tmp/tmpykerlufo/src/s0.cbl:8:6: remark: E has only 0 parameters, but gets 1 argument [CAL002]
+--- branch ---
+USING P GIVING Q | CALL "E" USING A. | passes=['A>P 1', 'P>A 1 back'] told=0 check=0/
+USING P GIVING Q | CALL "E" USING A GIVING R. | passes=['A>P 1', 'P>A 1 back'] told=1 check=0/
+USING P GIVING Q | CALL "E" USING A RETURNING R. | passes=['A>P 1', 'P>A 1 back'] told=1 check=0/
+GIVING Q | CALL "E" USING A. | passes=[] told=0 check=0//tmp/tmpmvdvjdxw/src/s0.cbl:8:6: remark: E has only 0 parameters, but gets 1 argument [CAL002]
+GIVING Q | CALL "E" USING A GIVING R. | passes=[] told=1 check=0//tmp/tmp_ezgiqcr/src/s0.cbl:8:6: remark: E has only 0 parameters, but gets 1 argument [CAL002]
+GIVING Q | CALL "E" USING A RETURNING R. | passes=[] told=1 check=0//tmp/tmpecj7p83c/src/s0.cbl:8:6: remark: E has only 0 parameters, but gets 1 argument [CAL002]

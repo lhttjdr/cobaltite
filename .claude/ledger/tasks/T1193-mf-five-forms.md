@@ -12,7 +12,7 @@ branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
 progress: 95
-updated: 2026-12-31 03:28
+updated: 2026-12-31 04:18
 ---
 
 ## Brief
@@ -51,6 +51,10 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 - 2026-12-31 03:28 parser-engineer: runJ2 on commit 77e8ec005 (selfcheck/T1193-logs/unit.log green, 0 FAILED): core quoted_words 6/6, parser openesql 2/2 + dialects 205/205, description lib 109/109, semantics forbidden 17/17, cli program_address 26/26, call_cases 1/1 (CALLS-1054, 1760, 1761, 1767-1769), data_cases 1/1 (DAT set), program_address_cases 1/1 (PGA set incl. 062, 063, 098), data_cases guide_on_data_descriptions/rows_and_programs/a_literal_constant/constants_iso/a_mixed 5/5, interp sql OES 5/5, diagram overview 1/1. Precheck 77e8ec005 vs 009788990 (selfcheck/T1193-logs/precheck-base-reds.log): commit, text, check, clippy, rules ok; results FAILED only on the same 331 base-trial results (T1191 base fault; Changed-results lines for DAT-542, PGA-052, PGA-134 accepted); tests FAILED only on base reds in interp sql 4 (T0739/T1212 x3, T1192 dynamic), all other changed tests green (cli data_cases+program_address 69/69, core 6/6, description 109/109, parser openesql 2/2, rules 178/178). Golden full (runH, selfcheck/T1193-logs/golden.log): 1/1, 1/1, 459/459, 510/510, 0 differ, 0 skipped. Tree comparison rerun (trees-base/code.log, compare.txt): base 164,420 lines / code 164,406; only free c06389 and c06457 (PGA-052, PGA-134) differ, all 7 dialects; xml-check.log green. Resubmitting code at the gate.
 
 - 2026-12-31 03:29 parser-engineer: gate.py submit T1193 code refused: "code cannot be submited, design is returned" (T1193 study=passed design=returned code=open); commit 77e8ec005 on t1193-code is clean and ready, logs in selfcheck/T1193-logs. Needs PM/design: resubmit and pass the design loop (the design page/row corrections are in 77e8ec005), then gate submit code.
+
+- 2026-12-31 04:12 parser-engineer: design return 3 (design-reviewer, 03:40) fixed in 4b93c5e5c on t1193-code: data-descriptions.md and guide en/zh/ja state the source dialect decides the reserved word CONSTANT (mixed --dialect MF --rules older tells the message, DAT-928 row; --dialect MF:VC-2.3 runs); PGA-181 split BY VALUE and new PGA-197 BY REFERENCE; OES-107 expected driver text {call P((?), ?)}, {call P((1 + 2) * 3, ?, ?)}, {call P((1 + 2) CONCAT 'x')}; OES-108 as before; call_of accepts CONCAT as arithmetic operator of SQL.kg; matrix lines added (OES-107/108, CALLS-1767-1769, PGA-181 BY VALUE split, PGA-197, mixed rules); T1193-design.tsv 17/18/19/28 and T1193-guide.md corrected; OES test messages mention java so precheck note is answered. runL on 4b93c5e5c: unit.log green (all task tests), precheck 4b93c5e5c vs 77e8ec005 (precheck-base-reds.log): commit/text/check/clippy/rules ok, results/tests red only on base faults, no look-at-again lines. Design resubmitted at gate 04:02 (design=submitted); code submit waits for design pass.
+
+- 2026-12-31 04:18 parser-engineer: design submitted at gate 04:02 (design=submitted), no design review yet; code submit refused ("design is submitted"). Waiting for design pass; then code gate submit.
 
 ## Points for the design (code, 2026-12-30 19:51)
 

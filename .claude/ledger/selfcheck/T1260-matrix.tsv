@@ -451,3 +451,6 @@ CALL, static and prepared	OUT over a value, user without DBMS_SQL	-	database, Ja
 CALL, static and prepared	CHARF, user without DBMS_SQL	-	database, Java	IN refused after it ran, OUT runs, CHARF refused before (read)	PCN-061, PCN-062
 CALL, static and prepared	succeeds after NotCompiled	-	database, Java	IN refused after it ran, OUT runs, CHARF refused before (read)	PCN-064
 static CALL	IN with a value, OUT NULL over a value, CHARF	-	database, Java	refused after it ran (read), CHARF before	PCN-026 to PCN-031
+EXECUTE USING, OPEN USING	CALL or block of PL/SQL	with/without	check, lint, graph	USING host variables set or used (Access Any, in_out)	crates/cobaltite-semantics/tests/uses.rs::host_variables_of_a_prepared_statement; host_variables_of_a_prepared_call_opened_by_open_using; apps/cobaltite-cli/tests/flow_trace.rs::the_graph_has_what_the_runs_show
+EXECUTE USING, OPEN USING	query	with/without	check, lint, graph	USING host variables read only	crates/cobaltite-semantics/tests/uses.rs::host_variables_of_a_prepared_call_opened_by_open_using; apps/cobaltite-cli/tests/flow_trace.rs::the_graph_has_what_the_runs_show
+OPEN USING	prepared CALL	with/without	run, compiled, database, interpreter, answers	the values the CALL gives back go to USING	PCN-009, PCN-022, PCN-034; apps/cobaltite-cli/tests/flow_trace.rs::the_graph_has_what_the_runs_show

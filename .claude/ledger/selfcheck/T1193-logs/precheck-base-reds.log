@@ -1,13 +1,10 @@
 === precheck ===
 commit   ok        0 s
-text     ok        1 s
-check    ok       47 s
-clippy   ok       39 s
-rules    ok       14 s
-results  FAILED  259 s
-    generated::MF unstring packed Alone from display-scaled ElementByItem with S low (MF)
-    generated::MF unstring packed Element from comp-5-unsigned Element (MF)
-    generated::MF unstring packed ElementByExpression from display-leading External (MF)
+text     ok        0 s
+check    ok       21 s
+clippy   ok       31 s
+rules    ok       11 s
+results  FAILED  207 s
     generated::MF unstring packed ElementByExpression from display-signed Alone with T low (MF)
     generated::MF unstring packed ElementByItem from comp-5-unsigned Field (MF)
     generated::MF unstring packed-unsigned ElementByItem from comp-x ElementByExpression (MF)
@@ -20,9 +17,12 @@ results  FAILED  259 s
     generated::MF unstring-tallying packed LinkageElement with T low (MF)
   run gives another result, as told: 2 programs of crates/cobaltite-java/tests/files_and_calls.rs::undefined_passed_and_released (75ca2e8de, before this branch)
     crates/cobaltite-java/tests/files_and_calls.rs::undefined_passed_and_released (IBM), 2 programs
-  run gives another result, as told: 1 programs of data_cases.txt::DAT-542 (77e8ec005)
-  run gives another result, as told: 1 programs of program_address_cases.txt::PGA-052 (77e8ec005)
-  run gives another result, as told: 1 programs of program_address_cases.txt::PGA-134 (77e8ec005)
+  run gives another result, as told: 1 programs of data_cases.txt::DAT-542 (77e8ec005, before this branch)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-542 (MF)
+  run gives another result, as told: 1 programs of program_address_cases.txt::PGA-052 (77e8ec005, before this branch)
+    apps/cobaltite-cli/tests/program_address_cases.txt::PGA-052 (MF)
+  run gives another result, as told: 1 programs of program_address_cases.txt::PGA-134 (77e8ec005, before this branch)
+    apps/cobaltite-cli/tests/program_address_cases.txt::PGA-134 (MF)
   apps/cobaltite-cli/tests/file_cases.txt::FILES-321#c956d575 (IBM): output changed: 0 acd3d1 - 3d1147 -> 0 044a8f - 3d1147
   apps/cobaltite-cli/tests/file_cases.txt::FILES-322#b66ac553 (IBM): status, output, messages changed: 3 - 4305b9 49f59b -> 0 044a8f - 49f59b
   apps/cobaltite-cli/tests/help.rs::dialects_of_layout#9a0ec9fe (HITACHI64): messages changed: refused - 3c320c - -> refused - 3624c7 -
@@ -65,39 +65,39 @@ results  FAILED  259 s
   crates/cobaltite-semantics/tests/understood.rs::hitachi#499d7e9f (HITACHI) and 108 more of it: messages changed: refused - 1d6f51 - -> refused - fbad4f -
   crates/cobaltite-semantics/tests/uses.rs::records_which_share_storage_hrlhlhpdfb02_hrlhlhpdfb04_hrlhlhpdfc0e_hrlhlhpdfb03_hrlhlhpdfb05#8a7866c0 (IBM): messages changed: 3 - 6031c0 - -> 3 - 818963 -
   run gives another result for 331 programs. If it is meant, tell in the guide who is affected, and in a commit message in one line: Changed-results: <dialect, file or file::test>, ...: <why, or the page of the guide>
-tests    FAILED  262 s
+tests    FAILED   52 s
   test answers_for_a_group_in_a_static_call_iwu1742952492283_iaq1742951816041_gmc1742952483983 ... FAILED
   test answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041 ... FAILED
   test dynamic_statements ... FAILED
   test with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041 ... FAILED
-  thread 'answers_for_a_group_in_a_static_call_iwu1742952492283_iaq1742951816041_gmc1742952483983' (3210370) panicked at crates/cobaltite-interp/tests/sql/cases.rs:38:132:
+  thread 'answers_for_a_group_in_a_static_call_iwu1742952492283_iaq1742951816041_gmc1742952483983' (4106959) panicked at crates/cobaltite-interp/tests/sql/cases.rs:38:132:
   ["GI is ambiguous: it has 2 definitions", "GI is ambiguous", "GI is ambiguous"]
   note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
   
   ---- answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041 stdout ----
-  thread 'answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041' (3210374) panicked at crates/cobaltite-interp/tests/sql/cases.rs:38:132:
+  thread 'answers_for_tables_in_a_group_and_a_table_of_groups_iwu1742952492283_iaq1742951816041' (4107016) panicked at crates/cobaltite-interp/tests/sql/cases.rs:38:132:
   ["R is ambiguous: it has 2 definitions", "R is ambiguous"]
   
   ---- dynamic_statements stdout ----
   
-  thread 'dynamic_statements' (3210490) panicked at crates/cobaltite-interp/tests/sql/cases.rs:442:5:
+  thread 'dynamic_statements' (4108359) panicked at crates/cobaltite-interp/tests/sql/cases.rs:442:5:
   ["not supported: '***' || :Q"]
   
   ---- with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041 stdout ----
   
-  thread 'with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041' (3210807) panicked at crates/cobaltite-interp/tests/sql/cases.rs:38:132:
+  thread 'with_for_one_item_of_two_uses_hrdbrhesql0l_iaq1742951816041' (4115771) panicked at crates/cobaltite-interp/tests/sql/cases.rs:38:132:
   ["GI is ambiguous: it has 2 definitions", "GI is ambiguous"]
   
   
   failures:
-  test result: FAILED. 500 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.58s
+  test result: FAILED. 500 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.78s
   error: test failed, to rerun pass `-p cobaltite-interp --test sql`
   error: 1 target failed:
 
-precheck of 77e8ec005 against 009788990: FAILED: results tests (622 s)
+precheck of 4b93c5e5c against 77e8ec005: FAILED: results tests (323 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results FAILED, tests FAILED
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 55619 programs, 49475 of them in the list, 1124 changed, 1 vary by the list, in 220 s
+  run results: 55619 programs, 49475 of them in the list, 1124 changed, 1 vary by the list, in 175 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 57 GC, 3 HITACHI, 1 HITACHI64, 3820 IBM, 1100 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 5 RM
   run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 165 ISO, 115 ISO:2002, 62 ISO:2014, 4 ISO:2023
@@ -903,18 +903,13 @@ precheck of 77e8ec005 against 009788990: FAILED: results tests (622 s)
     generated::MF unstring-tallying packed LinkageElement with T low (MF)
   run gives another result, as told: 2 programs of crates/cobaltite-java/tests/files_and_calls.rs::undefined_passed_and_released (75ca2e8de, before this branch)
     crates/cobaltite-java/tests/files_and_calls.rs::undefined_passed_and_released (IBM), 2 programs
-  run gives another result, as told: 1 programs of data_cases.txt::DAT-542 (77e8ec005)
-  run gives another result, as told: 1 programs of program_address_cases.txt::PGA-052 (77e8ec005)
-  run gives another result, as told: 1 programs of program_address_cases.txt::PGA-134 (77e8ec005)
-  cargo test -p cobaltite-cli --test data_cases --test program_address: 69 passed, 0 failed, 0 ignored (2 binaries)
-  cargo test -p cobaltite-core --test quoted_words: 6 passed, 0 failed, 0 ignored (1 binaries)
+  run gives another result, as told: 1 programs of data_cases.txt::DAT-542 (77e8ec005, before this branch)
+    apps/cobaltite-cli/tests/data_cases.txt::DAT-542 (MF)
+  run gives another result, as told: 1 programs of program_address_cases.txt::PGA-052 (77e8ec005, before this branch)
+    apps/cobaltite-cli/tests/program_address_cases.txt::PGA-052 (MF)
+  run gives another result, as told: 1 programs of program_address_cases.txt::PGA-134 (77e8ec005, before this branch)
+    apps/cobaltite-cli/tests/program_address_cases.txt::PGA-134 (MF)
   cargo test -p cobaltite-description --lib: 109 passed, 0 failed, 0 ignored (1 binaries)
   cargo test -p cobaltite-interp --test sql: 500 passed, 4 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-parser --test openesql: 2 passed, 0 failed, 0 ignored (1 binaries)
-  cargo test -p cobaltite-rules --lib: 178 passed, 0 failed, 0 ignored (1 binaries)
-look at again:
-  opentp1-openesql.tsv OES-097: java `yes`, but parentheses_of_an_expression_and_what_is_sent_as_written_dbesql_gmc1742952483983 and calls_of_stored_procedures_iaq1742951816041_gmc1742952483983 shows no call of it: call it, or write `read`
-  opentp1-openesql.tsv OES-107: java `yes`, but parentheses_of_an_expression_and_what_is_sent_as_written_dbesql_gmc1742952483983 and calls_of_stored_procedures_iaq1742951816041_gmc1742952483983 shows no call of it: call it, or write `read`
-  opentp1-openesql.tsv OES-108: java `yes`, but call_into_of_pro_cobol shows no call of it: call it, or write `read`
 precheck rc=1
-pool-run: sccache: Compile requests 424 Cache hits 6 Cache misses 21 Non-cacheable calls 397 
+pool-run: sccache: Compile requests 271 Cache hits 0 Cache misses 14 Non-cacheable calls 257 

@@ -11,10 +11,10 @@ claims: []
 batch: 304
 branch: t1257-code
 worktree: koopa-rs-t1257-code
-actual_min: 270
-progress: 97
-commits: [e4c661a90, 99ec5466e, 0fe593559, fd3a8495b, 64545822c, 06daf8e6e]
-updated: 2026-12-31 03:46
+actual_min: 303
+progress: 99
+commits: [e4c661a90, 99ec5466e, 0fe593559, fd3a8495b, 64545822c, 06daf8e6e, ee46a2e8d]
+updated: 2026-12-31 04:19
 ---
 
 ## Brief
@@ -25,7 +25,7 @@ On main with plain --dialect MF: Java shows '    0' where run stops at UAR022 (r
 
 - 2026-12-30 22:47 → 2026-12-31 00:14 java-engineer (87 min)
 - 2026-12-31 01:32 → 02:37 java-engineer (65 min)
-- 2026-12-31 02:58 → 03:46 java-engineer (48 min)
+- 2026-12-31 02:58 → 04:19 java-engineer (81 min)
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 18:40 → 2026-12-30 19:26 feasibility-checker (from the first trial; check and design of T1257, T1258, T1227, T1188 in one session)
 - 2026-12-30 19:29 → 2026-12-30 20:00 feasibility-checker (round 2 of T1257, T1258, T1227 in one session)
@@ -52,6 +52,10 @@ On main with plain --dialect MF: Java shows '    0' where run stops at UAR022 (r
 - 2026-12-31 02:09: controls (MUT 1..16) red as expected except MUT=12 (is_text) green: a line file with a cut has smallest < record.size, so the condition only says what holds anyway; log selfcheck/T1257-logs/controls.log. Precheck (edba63e37) started: commit, text, check, clippy, rules ok; results FAILED by the 331 base results and message changes of the trial base; tests running.
 
 - 2026-12-31 03:46: code review round 2 returned (cause: a condition needs its own case and its control; the guide names the rule, not a dialect). Fixed in 06daf8e6e: guide row and intro name run.sign-of-zero (Micro Focus by default; HIT-204), qualified page sentence for start unknown/reached; tests behind_a_record_which_a_subscript_reaches (NOBOUND, MUT=17) and behind_a_parameter_of_the_first_program_stays_spaces (MUT=18); LOWBEHIND pins ZERO; has_value_everywhere (VALUE FROM not reachable: MF refuses VALUE in redefinition, GC+MF no table VALUES FROM); matrices to full columns; cause line. Tests: shared_storage_cases ok 44.2 s; hitachi 9 cases ok; file_cases 38 ok of 66 selected FILES-1300..1324; data/arithmetic guides ok; runtime 301+2+7 ok; starting_values 11 ok; files_and_calls short ok (tests.log). Controls MUT 1..18 all red now (incl. MUT=12 by FILES-1324; MUT 17/18 red). Precheck 06daf8e6e against 64545822c: commit/text/check/clippy/rules ok; tests only base reds (Cobol.java:307 T1221: 13 passed 8 failed in java lib+starting_values; precheck crates did not list cobaltite-cli .txt); log precheck-base-reds.log (old edba log in precheck-edba-base-reds.log).
+
+- 2026-12-31 04:09: code review round 3 returned (1): has_value_everywhere regressed a reachable rule-file program; fixed in ee46a2e8d by item.value.is_some(), test behind-value-from (extends IBM, [types] table-values = true, abcdzz) inside behind_the_first_description; design/shared-storage.md and code.tsv corrected (rule file sets types.table-values on any dialect and run.data-without-value anywhere); (2) SHS-150 now names behind_a_record_which_a_subscript_reaches and behind_a_parameter_of_the_first_program_stays_spaces; matrix row added; second cause line added. T1258 wording: printer files are organization Print (LINAGE, REPORT, WRITE ... ADVANCING). Tests on ee46a2e8d: starting_values 11 ok (incl. behind-value-from), shared_storage_cases 1 ok, file_cases 38 ok of 66 selected cases; other title tests on 06daf8e6e unchanged (tests.log). Controls MUT 1..18 all red (controls.log). Precheck ee46a2e8d against 06daf8e6e (precheck-base-reds.log): commit, text, check, clippy, rules ok; tests only base reds Cobol.java:307 (13 passed 8 failed lib+starting_values).
+
+- 2026-12-31 04:19: unit loop on ee46a2e8d: tests.log green (starting_values 11, shared_storage_cases 1, file_cases 38 / 66 selected FILES-1300..1324, hitachi 9, data/arithmetic guides, runtime 301+2+7, files_and_calls short 1; logs T1257-logs/tests.log and distinct T1258-logs/tests.log); controls 1..18 all red (T1257-logs/controls.log, copied to T1258-logs/controls.log); precheck ee46a2e8d against 06daf8e6e ok except base red Cobol.java:307 (precheck-base-reds.log). Fixed T1257-code.tsv valid line tag for behind-value-from (ee46a2e8d). Unit submitted.
 
 ## Result
 
