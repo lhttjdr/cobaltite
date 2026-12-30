@@ -2,7 +2,7 @@
 id: T1192
 title: "Passwords in statements of SQL Server and Db2 are hidden"
 short: "SQL Server/Db2 语句里的密码会显示出来"
-state: blocked
+state: running
 priority: high
 size: S
 estimate_h: 1.5
@@ -13,7 +13,7 @@ actual_min: 343
 progress: 90
 batch: 302
 branch: t1192-passwords
-updated: 2026-12-30 21:05
+updated: 2026-12-30 22:43
 ---
 
 ## Brief
@@ -30,6 +30,7 @@ studies/found-2026-12-30.md section 2, No. 6, with G6 (section 4): find every ou
 - 2026-12-30 16:41 → 2026-12-30 17:51 author of T1192, round 4 and code review 1
 - 2026-12-30 17:54 → 2026-12-30 18:22 author of T1192, round 5 and code review 2
 - 2026-12-30 19:55 → 2026-12-30 21:05 author of T1192, comments within a statement (35 minutes of it waiting for the queue here)
+- 2026-12-30 22:43 → (open) author of T1192, resume after the pause
 
 ## Log
 
@@ -41,6 +42,7 @@ studies/found-2026-12-30.md section 2, No. 6, with G6 (section 4): find every ou
 - 2026-12-30 17:45 Round 4 and code review 1 written, not committed, waits for a pool machine: selfcheck/T1192-reply-4.md (commands), ~/.cobaltite/patches/T1192-wip.patch.
 - 2026-12-30 18:22 Round 5 and code review 2 written, not committed: selfcheck/T1192-reply-5.md, patch renewed.
 - 2026-12-30 21:05 6a0af79c1 committed: rounds 4 and 5, both code reviews, comments within a statement (selfcheck/T1192-reply-4.md to -6.md). NOT YET RUN in the pool.
+- 2026-12-30 22:43 Resume: reds of the join run of 6761fa2ee and the precheck: json.rs test put `sql` in `[project]` instead of `[source]`, rows.rs:218 clippy single_range_in_vec_init. Corrected both in the worktree; the other reds of the 302 full run passed in the join log.
 - 2026-12-30 21:22 PAUSED (user). State, in place of the 21:05 line:
   - Committed: 6761fa2ee in t1192-passwords (amends 6a0af79c1, which was red in json, graph, dynamic_statements and Java comments). NOT known to be green. Nothing is uncommitted.
   - The join: worktree koopa-rs-t1192-join, branch t1192-join, 3defcd7b0 = batch302-try2 with 6761fa2ee; conflicts resolved against the trial copy a01c0fea3.
