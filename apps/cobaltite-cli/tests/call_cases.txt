@@ -21499,7 +21499,7 @@ end program S.
 in
 --- told
 LG is used, but it has no address
-=== calls-1446 giving-no-address: the same with GIVING an element of a table (HRLHLHDPF602)
+=== calls-1446 giving-no-address: the same with GIVING an element of a table, and ON EXCEPTION, which is not executed (HRLHLHDPF602)
 --- status stops dialect MF compiled yes java yes
 identification division.
 program-id. M.
@@ -21515,7 +21515,7 @@ linkage section.
    03 lf pic s9(9) comp-5.
 procedure division.
 set address of lg to null display "in"
-call "S" giving le(i)
+call "S" giving le(i) on exception display "exc" end-call
 stop run.
 end program M.
 identification division.
