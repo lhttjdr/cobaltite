@@ -204,7 +204,7 @@
 | GCX | 001 to 099 (new table gc-comp5-characters) | T1253 |
 | UDT | 079 (point) | T1256 |
 | KGFILE | 019 to 024 | T1193 |
-| CALLS | 1650 to 1653 | T1193 |
+| CALLS | 1760 to 1763 (were 1650 to 1653, taken by T1236) | T1193 |
 | PGA | 180 to 196 | T1193 |
 | DAT | 910 to 927 | T1193 |
 | OES | 095 to 105 | T1193 |

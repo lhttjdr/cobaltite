@@ -2,7 +2,7 @@
 id: T1236
 title: "Micro Focus CASE: names in items (slice 3); find, export, language server, SCP003, SCP004 (slice 4)"
 short: "Micro Focus CASE：变量里的程序名与查找命令"
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 7.5
@@ -10,8 +10,8 @@ depends: [T1149, T1223]
 branch: t1236-names
 claims: []
 batch: 304
-progress: 40
-updated: 2026-12-30 19:17
+progress: 65
+updated: 2026-12-30 20:43
 ---
 
 ## Brief
@@ -21,7 +21,7 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 ## Time
 
 - 2026-12-30 18:12 → 2026-12-30 18:32 task-investigator (20 min, both studies T1223 and T1236 together)
-- 2026-12-30 19:17 → (open) semantics-engineer (code)
+- 2026-12-30 19:17 → 2026-12-30 20:43 semantics-engineer (code, 86 min, of which most of the last hour beside a waiting check)
 
 ## Log
 
@@ -35,6 +35,13 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 
 - 2026-12-30 19:28 semantics-engineer: slice 0 written in calls.rs (`Held`, `names_from`, `entries_of`; item_values, leaf_values, table_values gone), first cargo check runs; no test of it has run.
 - 2026-12-30 19:48 semantics-engineer: slice 0: code, tests (60 forms in semantics, 53 in run/check/lint, graph, index), guide en/zh/ja, page and rows written; the pure rule checked in scratch, 0 false, 0 lost; the run column of 53 programs checked with the binary of main. Not compiled yet: the queue of local-run.sh is long.
+- 2026-12-30 20:43 semantics-engineer: slices 0 and 1 submitted for reading: refs/review/T1236-slice0, refs/review/T1236-slice1; nothing committed on the branch. Not compiled: the one check that ran (before the last corrections of slice 0) ended with a lifetime error, which is corrected; the next waits for a place since 19:29, with about 25 others.
+
+## Result (code, before compile)
+
+Both slices are written with a test for each row. Proved so far: the rule `names_from` in scratch (200000 cases, 0 false, 0 lost), the run column of 53 and 30 programs with the binary of main. Not proved: that it compiles, and every result of check, lint, graph and index.
+
+Corrections of the design's words, no rule changed: CALLS-1620 (`partly`, not `no`), the condition of the letters in "it can name", two pairs for a file of another dialect.
 
 ## Design (2026-12-30; worktree koopa-rs-t1236-names)
 
