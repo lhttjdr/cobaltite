@@ -38,6 +38,13 @@ studies/found-2026-12-30.md section 2, No. 4. Pages on REPLACE first (G5, sectio
 - B4 and B5 are not in the page or the guide yet: they stay with the code.
 - No pool commands are written: there are no tests yet to name.
 
+## For the page (author of the design)
+
+- The border is `800 <= release < 1201`, not 805: `release_of` (rules/src/oracle.rs) has major and minor only, so 8.0.5 is 800 and 8.1.5 to 8.1.7 are all 801. With 805 the release 8.0.5 would go on.
+- The third number for the message comes from a new field `OracleOptions::third_number`, set by `of_version`.
+- `AT :db` and `FOR :n` stand before the first word of the statement and are passed over for "in INSERT".
+- Host table (B4): the lines with SQLERRD(3) stand inside `IF SQLCODE = 0 OR 1403`, not before it as in q-fetch-table: after an error SQLERRD(3) is not known and the COMPUTE would stop the program (USQ118).
+
 ## Notes for others
 
 Files which T1190 will change and koopa-rs-t1194-sql changes too: design/procobol-host-variables.md, docs/evidence/sql.md, and in en, zh and ja docs/using/input/sqlca.md and docs/dialects/compatibility/README.md. No product source is shared: T1190 is in semantics/src/pro_cobol.rs and lib.rs, which that worktree does not change.

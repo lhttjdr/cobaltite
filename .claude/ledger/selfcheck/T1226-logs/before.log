@@ -21,3 +21,39 @@
       56
 ## before (main 12-30 12:41): aftersort MF
       56
+## sides GC (main 12-30 12:41)
+== run
+    1234.
+      12.
+-- status 0
+== java
+    1234.
+      12.
+-- status 0
+== compiled
+    1234.
+      12.
+-- status 0
+## left ISO:1985 (main 12-30 12:41)
+== run
+1234    .
+12      .
+-- status 0
+== java
+1234    .
+12      .
+-- status 0
+== compiled
+1234    .
+12      .
+-- status 0
+## aftersort ISO:1985 (main 12-30 12:41)
+== run
+      56
+-- status 0
+== java
+      56
+-- status 0
+== compiled
+      56
+-- status 0

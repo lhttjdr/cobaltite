@@ -372,5 +372,23 @@ CALL: filled, no indicator: left as it is	GC	11.2	0: nothing told	0: [ZZZZZ] +00
 CALL: filled, no indicator: NULL	MF	11.2	0: nothing told	0: [ZZZZZ] -000001405	0: translated	not tried	not tried	not tried	as run	PHV-435
 CALL: filled, no indicator: NULL	IBM	11.2	0: nothing told	0: [ZZZZZ] 00000140N	not tried	not tried	not tried	not tried	as run	PHV-435
 CALL: filled, no indicator: NULL	GC	11.2	0: nothing told	0: [ZZZZZ] -000001405	not tried	not tried	not tried	not tried	as run	PHV-435
+the query of DECLARE C CURSOR, A only there	MF	11.2	0: nothing told	0: X+000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+the query of DECLARE C CURSOR, A only there	IBM	11.2	0: nothing told	0: X000000000	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-424
+EXEC SQL ARRAYLEN A alone	MF	11.2	0: nothing told	0: X	not tried	not tried	not tried	not tried	as today	PHV-432
+EXEC SQL ARRAYLEN A alone	IBM	11.2	0: nothing told	0: X	not tried	not tried	not tried	not tried	as today	PHV-432
+INTO :G, G with EXEC SQL VAR, A in it	MF	11.2	0: nothing told	0: [ABCDEFGH]+000000000	not tried	not tried	not tried	not tried	as today	PHV-440
+INTO :G, G with EXEC SQL VAR, A in it	IBM	11.2	0: nothing told	0: [ABCDEFGH]000000000	not tried	not tried	not tried	not tried	as today	PHV-440
+WHERE E = :G, G with EXEC SQL VAR, A in it	MF	11.2	0: nothing told	0: +000000000	not tried	not tried	not tried	not tried	as today	PHV-440
+WHERE E = :G, G with EXEC SQL VAR, A in it	IBM	11.2	0: nothing told	0: 000000000	not tried	not tried	not tried	not tried	as today	PHV-440
+INTO :G, G of a type with A in it	MF	11.2	0: nothing told	0: [ABCDEFGH]+000000000	not tried	not tried	not tried	not tried	as today	PHV-426
+INTO :G, G of a type with A in it	IBM	11.2	0: nothing told	0: [ABCDEFGH]000000000	not tried	not tried	not tried	not tried	as today	PHV-426
+INTO :G.A, G of a type	MF	11.2	0: nothing told	0: [ABCDEFGH]+000000000	not tried	not tried	not tried	not tried	as today	PHV-426
+INTO :G.A, G of a type	IBM	11.2	0: nothing told	0: [ABCDEFGH]000000000	not tried	not tried	not tried	not tried	as today	PHV-426
+INTO :G, G SAME AS H with A in it	MF	11.2	0: nothing told	0: [ABCDEFGH]+000000000	not tried	not tried	not tried	not tried	as today	PHV-426
+INTO :G, G SAME AS H with A in it	IBM	11.2	0: nothing told	0: [ABCDEFGH]000000000	not tried	not tried	not tried	not tried	as today	PHV-426
+INTO :A, level 49 without VARCHAR=YES, JUST at the text	MF	11.2	0: nothing told	0: [AB   ]+0002	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-429
+INTO :A, level 49 without VARCHAR=YES, JUST at the text	IBM	11.2	0: nothing told	0: [AB   ]0002	not tried	not tried	not tried	not tried	refused, PCB-00214	PHV-429
+:G in a contained program, EXEC SQL VAR G around it	MF	11.2	0: nothing told	0: [ABCDEFGH]	not tried	not tried	not tried	not tried	as today	PHV-440
+:G in a contained program, EXEC SQL VAR G around it	IBM	11.2	0: nothing told	0: [ABCDEFGH]	not tried	not tried	not tried	not tried	as today	PHV-440
 VALUES (:A) with OpenESQL, Db2, HiRDB	MF	none	0: nothing told (design-today.log)	not tried	not tried	not tried	not tried	not tried	as today	PHV-427
 REPLACE writes, overwrites or takes away in the entry of :P	MF, IBM, GC	all	not run: refused as USR013 by reading	not tried	not tried	not tried	not tried	not tried	done	PHC-075 to 083, 087

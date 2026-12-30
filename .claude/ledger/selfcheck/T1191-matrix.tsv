@@ -35,3 +35,18 @@ a name in no file, as the end of a chain	all	find path	outside of the project	MA
 A/B as an argument	all	find	-	no row	IDX-017, IDX-018
 a project with many calls	all	time	-	not measured	IDX-030
 two separate programs of one name	all	find path	either	through both	IDX-021
+MAIN -> ENTRY E1 in the INNER of OUTER	MF; IBM; GC	calls.csv, find callers, external.csv	none: run refuses the source (HRLHLHPDF902)	found OUTER.cbl, not in external.csv	IDX-045
+OUTER -> the same E1	MF; IBM; GC	calls.csv, find callers, external.csv	as above; Linker::find reaches it	found OUTER.cbl	IDX-046
+OUTER, MAIN -> the same E1	MF; IBM; GC	find path	as above	a chain for both	IDX-047
+OUTER, MAIN -> the same E1	all	language server, definition	as above	leads there from both, by reading	IDX-048
+OUTER -> the same E1	all	desktop, definition and callers	as above	by name, by reading	IDX-049
+MAIN, OUTER -> E1, contained ENTRY and separate program	all	calls.csv, desktop, called_from	not run	found has both files for both calls	IDX-050
+MAIN, INNER -> ENTRY of OUTER itself	MF; IBM; GC	calls.csv, definition	separate	found OUTER.cbl	IDX-051
+MAIN -> ENTRY in a method	MF	calls.csv, external.csv	none: refused (HRLHLHPDF902)	found CLS.cbl	IDX-052
+PROGRAM-ID with a space at the end of its literal, contained and separate	MF; IBM; GC	calls.csv, find path, definition, check	found	found empty, a chain to a name; no CAL002; no CALLS edge in the graph	IDX-053
+program around with AS	MF; IBM	find A/B	found by INNER	caller XX; no A/B	IDX-054
+program two levels down	all	find A/B, copybooks	-	no A/B	IDX-055
+methods of one name in FACTORY and OBJECT	MF	find callees A/B	-	find callees M1 has both	IDX-056
+MAIN -> class or prototype of the name	MF	calls.csv, external.csv	there is no program	found has its file	IDX-057
+MAIN -> function of the name	MF; GC	calls.csv	refused (UCA079; not a program)	found has its file	none: as IDX-057, a line in Known limits; no page settles the CALL for MF
+MAIN -> name of REPOSITORY FUNCTION FA AS (alias)	GC	calls.csv	none	found empty, in external.csv	none: it is no member of either list, right today, tried

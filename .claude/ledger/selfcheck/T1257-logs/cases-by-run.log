@@ -1,0 +1,7 @@
+# run of the binary of main (2026-12-30 12:41) with the cases as they stand in the test files; no compiled programs, no Java
+117 cases
+('shs-150-mf', 'MF', 0, b'zeros\nabcd        \n', b'What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names\n')
+('HIT-204', 'IBM', 0, b'00000{\n00001B\n00000{\n00001K\n', b'')
+files table True []
+hitachi True []
+shared True set()

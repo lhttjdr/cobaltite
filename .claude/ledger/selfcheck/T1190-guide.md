@@ -27,7 +27,7 @@ ja: - `JUSTIFIED` の付いた項目は、リリース 12.1 からホスト変�
 ```
 
 ```
-A cannot be a host variable of Pro*COBOL 11.2, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
+A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
 ```
 
 Keep the indicators as they are: use yours with the new item, and add none where there was none.
@@ -92,7 +92,7 @@ Keep the indicators as they are: use yours with the new item, and add none where
 ```
 
 ```
-A cannot be a host variable of Pro*COBOL 11.2, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
+A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
 ```
 
 指示变量保持原样：新数据项用程序原有的指示变量；原来没有的，不要添加。
@@ -157,7 +157,7 @@ A cannot be a host variable of Pro*COBOL 11.2, as it is described with JUSTIFIED
 ```
 
 ```
-A cannot be a host variable of Pro*COBOL 11.2, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
+A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with JUSTIFIED (PCB-00214, Database Error Messages 11.2; allowed from 12.1 on): use an item of its own without the clause in the SQL statement; MOVE A to it before a statement which reads it, and after one which fills it MOVE its text to A, if there is a row and no NULL (docs/using/input/sqlca.md#justified-host-variables)
 ```
 
 標識変数はそのままにします。新しい項目には元の標識変数を使い、なかったところには付け加えないでください。

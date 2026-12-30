@@ -2,7 +2,7 @@
 id: T1187
 title: "Data flow graph: slices 4, 5, 6 and 9 of T1123, actual length of IBM groups"
 short: "数据流图：表移动、RETURNING、SORT 等漏读写"
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 1.5
@@ -10,9 +10,9 @@ depends: []
 claims: []
 batch: 304
 branch: t1187-graph
-actual_min: 5
-progress: 30
-updated: 2026-12-30 19:27
+actual_min: 69
+progress: 70
+updated: 2026-12-30 20:31
 ---
 
 ## Brief
@@ -27,7 +27,7 @@ studies/found-2026-12-30.md section 2, No. 1; slices in studies/T1123.md. Lines 
 - 2026-12-30 18:54 → 2026-12-30 19:08 design, return 1 (T1187 and T1191 in one session)
 - 2026-12-30 19:11 → 2026-12-30 19:19 design, return 2 (with T1268)
 - 2026-12-30 19:21 → 2026-12-30 19:26 semantics-engineer (code, stopped: the design is wrong; 5 min)
-- 2026-12-30 19:27 → (open) semantics-engineer (code of slice 1)
+- 2026-12-30 19:27 → 2026-12-30 20:31 semantics-engineer (code of slice 1, 64 min, about 35 of them waiting for a place of local-run.sh)
 
 ## Log
 
@@ -40,8 +40,15 @@ studies/found-2026-12-30.md section 2, No. 1; slices in studies/T1123.md. Lines 
 - 2026-12-30 19:27 semantics-engineer: slice 1 goes on alone (PM): E6 as a test over DIALECTS, slice 3 is T1271, FORMAT 28 for the batch.
 - 2026-12-30 20:01 semantics-engineer: slice 3 is out of the branch (8c6076c5e): design/dataflow.md, flow-trace.md and cases/dataflow.tsv are those of the batch (5c24400ea). A merge with t1268-places (0adbc7ae0, built on d630cc8a7) conflicts in these three files: take those of t1268-places whole. Tried with git merge-tree.
 - 2026-12-30 20:01 semantics-engineer: code, 12 new tests, rows, guide in en, zh, ja written, not committed; the type check waits for a place of local-run.sh since 19:42.
+- 2026-12-30 20:31 semantics-engineer: slice 1 handed to the code review: refs/review/T1187-code (4d74773f4), to be read as `git diff 6fe2a84c4 refs/review/T1187-code`. Type check: rules, semantics, graph and lint passed as libraries; it then stopped at the Java runtime of the base (6fa19ec44, taken as 6fe2a84c4). The tests of all crates and the CLI wait for a place. No test has run, precheck neither. progress 70: code, rows and guide of 100 %, no run.
 
 ## Result
+
+**Slice 1 (RIF-053 to 078)**: `ResultOfCall` in cobaltite-rules says how the item after RETURNING comes back; `Header::gives` and `Entry::gives` have the name in every dialect; `joins` in cobaltite-graph makes PASSES or tells `parameter`; FORMAT 28. GIVING alone in a header is no parameter in any dialect (RIF-066, for RM, IBM, GC, Fujitsu, Hitachi and Micro Focus each). 12 new tests, 2 adapted. Changed against the design: E6 as a test over DIALECTS (RIF-055); the convention of an entry without RETURNING is in the summary (`first`); an item of WORKING-STORAGE after RETURNING of a header is `parameter`, as it is no record of the linkage section.
+
+Open: a header which is a COPY of a missing copybook: for Micro Focus and RM/COBOL nothing is told of the item of the CALL, as it is not known that the phrase is there. Told only as the missing copybook. No row.
+
+### Before slice 3 was cut out
 
 No code. What the design (design/dataflow.md, "An item which the count moves") has to settle; E1 stops slice 3, the others were found while its rules were compared with the code:
 

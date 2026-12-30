@@ -1044,3 +1044,39 @@ j/q-c-fill-error-oracle:11.2-MF java-run [ZZZZZ] -000000001 +0000/
 j/q-c-old-null-null-oracle:11.2-MF java-run [ZZZZZ] +000000000 -0001/
 j/q-c-old-null-stay-oracle:11.2-MF java-run [ZZZZZ] +000000000 -0001/
 j/q-c-noind-text-oracle:11.2-MF java-run [   AB] +000000000/
+l-var-group oracle:11.2 MF check -> 0 
+l-var-group oracle:11.2 MF run -> 0 [ABCDEFGH]+000000000
+l-var-group oracle:11.2 IBM check -> 0 
+l-var-group oracle:11.2 IBM run -> 0 [ABCDEFGH]000000000
+l-var-where oracle:11.2 MF check -> 0 
+l-var-where oracle:11.2 MF run -> 0 +000000000
+l-var-where oracle:11.2 IBM check -> 0 
+l-var-where oracle:11.2 IBM run -> 0 000000000
+l-arraylen oracle:11.2 MF check -> 0 
+l-arraylen oracle:11.2 MF run -> 0 X
+l-arraylen oracle:11.2 IBM check -> 0 
+l-arraylen oracle:11.2 IBM run -> 0 X
+l-type-group oracle:11.2 MF check -> 0 
+l-type-group oracle:11.2 MF run -> 0 [ABCDEFGH]+000000000
+l-type-group oracle:11.2 IBM check -> 0 
+l-type-group oracle:11.2 IBM run -> 0 [ABCDEFGH]000000000
+l-same-as oracle:11.2 MF check -> 0 
+l-same-as oracle:11.2 MF run -> 0 [ABCDEFGH]+000000000
+l-same-as oracle:11.2 IBM check -> 0 
+l-same-as oracle:11.2 IBM run -> 0 [ABCDEFGH]000000000
+l-type-item oracle:11.2 MF check -> 0 
+l-type-item oracle:11.2 MF run -> 0 [ABCDEFGH]+000000000
+l-type-item oracle:11.2 IBM check -> 0 
+l-type-item oracle:11.2 IBM run -> 0 [ABCDEFGH]000000000
+l-v49-no-option oracle:11.2 MF check -> 0 
+l-v49-no-option oracle:11.2 MF run -> 0 [AB   ]+0002
+l-v49-no-option oracle:11.2 IBM check -> 0 
+l-v49-no-option oracle:11.2 IBM run -> 0 [AB   ]0002
+l-var-contained oracle:11.2 MF check -> 0 
+l-var-contained oracle:11.2 MF run -> 0 [ABCDEFGH]
+l-var-contained oracle:11.2 IBM check -> 0 
+l-var-contained oracle:11.2 IBM run -> 0 [ABCDEFGH]
+l-cursor oracle:11.2 MF check -> 0 
+l-cursor oracle:11.2 MF run -> 0 X+000000000
+l-cursor oracle:11.2 IBM check -> 0 
+l-cursor oracle:11.2 IBM run -> 0 X000000000

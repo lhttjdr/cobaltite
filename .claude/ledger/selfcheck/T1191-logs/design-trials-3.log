@@ -1,0 +1,655 @@
+Trials with target/debug/cobaltite of the main checkout (TODAY), 2026-12-30
+=== entry/src/MAIN.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. MAIN.
+PROCEDURE DIVISION.
+CALL 'OUTER'.
+CALL 'E1'.
+STOP RUN.
+=== entry/src/OUTER.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. OUTER.
+PROCEDURE DIVISION.
+CALL 'E1'.
+GOBACK.
+IDENTIFICATION DIVISION. PROGRAM-ID. INNER.
+PROCEDURE DIVISION.
+GOBACK.
+ENTRY 'E1'.
+CALL 'SEPA'.
+GOBACK.
+END PROGRAM INNER.
+END PROGRAM OUTER.
+=== entry/src/SEPA.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. SEPA.
+PROCEDURE DIVISION.
+GOBACK.
+=== entry1/src/MAIN.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. MAIN.
+PROCEDURE DIVISION.
+CALL 'E1'.
+STOP RUN.
+=== entry1/src/OUTER.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. OUTER.
+PROCEDURE DIVISION.
+CALL 'E1'.
+GOBACK.
+IDENTIFICATION DIVISION. PROGRAM-ID. INNER.
+PROCEDURE DIVISION.
+GOBACK.
+ENTRY 'E1'.
+CALL 'SEPA'.
+GOBACK.
+END PROGRAM INNER.
+END PROGRAM OUTER.
+=== entry1/src/SEPA.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. SEPA.
+PROCEDURE DIVISION.
+GOBACK.
+=== entry2/src/MAIN.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. MAIN.
+PROCEDURE DIVISION.
+CALL 'E2'.
+STOP RUN.
+=== entry2/src/OUTER.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. OUTER.
+PROCEDURE DIVISION.
+CALL 'INNER'.
+GOBACK.
+ENTRY 'E2'.
+GOBACK.
+IDENTIFICATION DIVISION. PROGRAM-ID. INNER.
+PROCEDURE DIVISION.
+CALL 'E2'.
+GOBACK.
+END PROGRAM INNER.
+END PROGRAM OUTER.
+=== entry3/src/E1.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. E1.
+PROCEDURE DIVISION.
+GOBACK.
+=== entry3/src/MAIN.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. MAIN.
+PROCEDURE DIVISION.
+CALL 'E1'.
+STOP RUN.
+=== entry3/src/OUTER.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. OUTER.
+PROCEDURE DIVISION.
+CALL 'E1'.
+GOBACK.
+IDENTIFICATION DIVISION. PROGRAM-ID. INNER.
+PROCEDURE DIVISION.
+GOBACK.
+ENTRY 'E1'.
+CALL 'SEPA'.
+GOBACK.
+END PROGRAM INNER.
+END PROGRAM OUTER.
+=== entry3/src/SEPA.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. SEPA.
+PROCEDURE DIVISION.
+GOBACK.
+=== space/src/O.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. OUTER.
+PROCEDURE DIVISION.
+CALL "INNER".
+GOBACK.
+IDENTIFICATION DIVISION. PROGRAM-ID. "Inner ".
+PROCEDURE DIVISION.
+DISPLAY 'IN'.
+CALL 'GONE' ON EXCEPTION DISPLAY 'NONE'.
+GOBACK.
+END PROGRAM "Inner ".
+END PROGRAM OUTER.
+=== space1/src/I.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. "INNER ".
+PROCEDURE DIVISION.
+DISPLAY 'IN'.
+GOBACK.
+=== space1/src/M.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. MAIN.
+PROCEDURE DIVISION.
+CALL "INNER".
+GOBACK.
+=== sp2-gc/src/O.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. OUTER.
+PROCEDURE DIVISION.
+CALL "INNER".
+GOBACK.
+IDENTIFICATION DIVISION. PROGRAM-ID. "INNER ".
+PROCEDURE DIVISION.
+DISPLAY 'IN'.
+GOBACK.
+END PROGRAM "INNER ".
+END PROGRAM OUTER.
+=== as/src/O.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. OUTER AS "XX".
+PROCEDURE DIVISION.
+CALL "INNER".
+GOBACK.
+IDENTIFICATION DIVISION. PROGRAM-ID. INNER.
+PROCEDURE DIVISION.
+DISPLAY 'IN'.
+CALL 'GONE'.
+GOBACK.
+END PROGRAM INNER.
+END PROGRAM OUTER.
+=== levels/src/O.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. OUTER.
+PROCEDURE DIVISION.
+CALL 'MID'.
+GOBACK.
+IDENTIFICATION DIVISION. PROGRAM-ID. MID.
+PROCEDURE DIVISION.
+CALL 'INNER'.
+GOBACK.
+IDENTIFICATION DIVISION. PROGRAM-ID. INNER.
+PROCEDURE DIVISION.
+GOBACK.
+END PROGRAM INNER.
+END PROGRAM MID.
+END PROGRAM OUTER.
+=== cls/src/CLS.cbl
+CLASS-ID. CLS.
+FACTORY.
+PROCEDURE DIVISION.
+METHOD-ID. M1.
+PROCEDURE DIVISION.
+CALL 'SUB'.
+GOBACK.
+END METHOD M1.
+END FACTORY.
+OBJECT.
+PROCEDURE DIVISION.
+METHOD-ID. M1.
+PROCEDURE DIVISION.
+CALL 'SUB2'.
+GOBACK.
+END METHOD M1.
+END OBJECT.
+END CLASS CLS.
+=== cls/src/MAIN.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. MAIN.
+PROCEDURE DIVISION.
+CALL 'CLS'.
+STOP RUN.
+=== cls2/src/CLS.cbl
+CLASS-ID. CLS.
+OBJECT.
+METHOD-ID. M1.
+PROCEDURE DIVISION.
+ENTRY 'EM'.
+GOBACK.
+END METHOD M1.
+END OBJECT.
+END CLASS CLS.
+=== cls2/src/MAIN.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. MAIN.
+PROCEDURE DIVISION.
+CALL 'CLS'.
+CALL 'EM'.
+STOP RUN.
+=== proto/src/MAIN.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. SUBP IS EXTERNAL.
+PROCEDURE DIVISION.
+END PROGRAM SUBP.
+IDENTIFICATION DIVISION. PROGRAM-ID. MAIN.
+PROCEDURE DIVISION.
+CALL 'SUBP'.
+STOP RUN.
+END PROGRAM MAIN.
+=== proto2/src/MAIN.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. SUBP IS EXTERNAL.
+PROCEDURE DIVISION.
+END PROGRAM SUBP.
+IDENTIFICATION DIVISION. PROGRAM-ID. MAIN.
+PROCEDURE DIVISION.
+CALL 'SUBP'.
+STOP RUN.
+END PROGRAM MAIN.
+=== proto2/src/SUBP.cbl
+IDENTIFICATION DIVISION. PROGRAM-ID. SUBP.
+PROCEDURE DIVISION.
+DISPLAY 'REAL'.
+GOBACK.
+=== func-mf/src/MAIN.cbl
+IDENTIFICATION DIVISION. FUNCTION-ID. FUN1.
+DATA DIVISION. LINKAGE SECTION. 01 R PIC X.
+PROCEDURE DIVISION RETURNING R.
+MOVE 'A' TO R.
+CALL 'SEPX'.
+GOBACK.
+END FUNCTION FUN1.
+IDENTIFICATION DIVISION. PROGRAM-ID. MAIN.
+PROCEDURE DIVISION.
+CALL 'FUN1'.
+STOP RUN.
+END PROGRAM MAIN.
+=== func-gc/src/MAIN.cbl
+IDENTIFICATION DIVISION. FUNCTION-ID. FUN1.
+DATA DIVISION. LINKAGE SECTION. 01 R PIC X.
+PROCEDURE DIVISION RETURNING R.
+MOVE 'A' TO R.
+CALL 'SEPX'.
+GOBACK.
+END FUNCTION FUN1.
+IDENTIFICATION DIVISION. PROGRAM-ID. MAIN.
+PROCEDURE DIVISION.
+CALL 'FUN1'.
+STOP RUN.
+END PROGRAM MAIN.
+
+== ENTRY
+$ [entry] cobaltite find callers E1 --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,4,MAIN,E1,static,'E1',src/OUTER.cbl,,yes
+src/OUTER.cbl,3,OUTER,E1,static,'E1',src/OUTER.cbl,,yes
+status 0
+$ [entry] cobaltite find callers E2 --project .
+file,line,caller,callee,kind,name,found,unknown,known
+status 0
+$ [entry] cobaltite find path OUTER E1 --project .
+step,program,file,line
+1,OUTER,src/OUTER.cbl,3
+2,E1,,
+status 0
+$ [entry] cobaltite find path MAIN E1 --project .
+step,program,file,line
+1,MAIN,src/MAIN.cbl,4
+2,E1,,
+status 0
+$ [entry] cobaltite export --project . -o ex
+status 0
+external
+program,caller,file,line
+$ [entry] cobaltite check src/OUTER.cbl
+src/OUTER.cbl: error: 1:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:16.
+Could not parse src/OUTER.cbl
+status 1
+$ [entry] cobaltite run src/OUTER.cbl
+src/OUTER.cbl: error: 1:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:16.
+Could not parse src/OUTER.cbl
+status 1
+$ [entry1] cobaltite find callers E1 --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,3,MAIN,E1,static,'E1',src/OUTER.cbl,,yes
+src/OUTER.cbl,3,OUTER,E1,static,'E1',src/OUTER.cbl,,yes
+status 0
+$ [entry1] cobaltite find callers E2 --project .
+file,line,caller,callee,kind,name,found,unknown,known
+status 0
+$ [entry1] cobaltite find path OUTER E1 --project .
+step,program,file,line
+1,OUTER,src/OUTER.cbl,3
+2,E1,,
+status 0
+$ [entry1] cobaltite find path MAIN E1 --project .
+step,program,file,line
+1,MAIN,src/MAIN.cbl,3
+2,E1,,
+status 0
+$ [entry1] cobaltite export --project . -o ex
+status 0
+external
+program,caller,file,line
+$ [entry1] cobaltite check src/OUTER.cbl
+src/OUTER.cbl: error: 1:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:16.
+Could not parse src/OUTER.cbl
+status 1
+$ [entry1] cobaltite run src/OUTER.cbl
+src/OUTER.cbl: error: 1:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:16.
+Could not parse src/OUTER.cbl
+status 1
+$ [entry2] cobaltite find callers E1 --project .
+file,line,caller,callee,kind,name,found,unknown,known
+status 0
+$ [entry2] cobaltite find callers E2 --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,3,MAIN,E2,static,'E2',src/OUTER.cbl,,yes
+src/OUTER.cbl,9,INNER,E2,static,'E2',src/OUTER.cbl,,yes
+status 0
+$ [entry2] cobaltite find path OUTER E1 --project .
+No calls which are known lead from OUTER to E1.
+status 1
+$ [entry2] cobaltite find path MAIN E1 --project .
+No calls which are known lead from MAIN to E1.
+status 1
+$ [entry2] cobaltite export --project . -o ex
+status 0
+external
+program,caller,file,line
+INNER,OUTER,src/OUTER.cbl,3
+$ [entry2] cobaltite check src/OUTER.cbl
+src/OUTER.cbl: error: 1:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:16.
+Could not parse src/OUTER.cbl
+status 1
+$ [entry2] cobaltite run src/OUTER.cbl
+src/OUTER.cbl: error: 1:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:16.
+Could not parse src/OUTER.cbl
+status 1
+== SPACE
+$ [space] cobaltite find callers INNER --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/O.cbl,3,OUTER,INNER,static,"""INNER""",,,yes
+status 0
+$ [space] cobaltite find path OUTER INNER --project .
+step,program,file,line
+1,OUTER,src/O.cbl,3
+2,INNER,,
+status 0
+$ [space] cobaltite find path MAIN INNER --project .
+No calls which are known lead from MAIN to INNER.
+status 1
+$ [space] cobaltite find callees INNER --project .
+file,line,caller,callee,kind,name,found,unknown,known
+status 0
+$ [space] cobaltite find callees INNER  --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/O.cbl,8,INNER ,GONE,static,'GONE',,,yes
+status 0
+$ [space] cobaltite run src/[OM].cbl
+No such file or folder: src/[OM].cbl
+status 3
+$ [space1] cobaltite find callers INNER --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/M.cbl,3,MAIN,INNER,static,"""INNER""",,,yes
+status 0
+$ [space1] cobaltite find path OUTER INNER --project .
+No calls which are known lead from OUTER to INNER.
+status 1
+$ [space1] cobaltite find path MAIN INNER --project .
+step,program,file,line
+1,MAIN,src/M.cbl,3
+2,INNER,,
+status 0
+$ [space1] cobaltite find callees INNER --project .
+file,line,caller,callee,kind,name,found,unknown,known
+status 0
+$ [space1] cobaltite find callees INNER  --project .
+file,line,caller,callee,kind,name,found,unknown,known
+status 0
+$ [space1] cobaltite run src/[OM].cbl
+No such file or folder: src/[OM].cbl
+status 3
+== AS
+$ [as] cobaltite find callees XX --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/O.cbl,3,XX,INNER,static,"""INNER""",,,yes
+status 0
+$ [as] cobaltite find callees OUTER --project .
+file,line,caller,callee,kind,name,found,unknown,known
+status 0
+$ [as] cobaltite find callees INNER --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/O.cbl,8,INNER,GONE,static,'GONE',,,yes
+status 0
+$ [as] cobaltite find path XX GONE --project .
+step,program,file,line
+1,XX,src/O.cbl,3
+2,INNER,src/O.cbl,8
+3,GONE,,
+status 0
+== LEVELS
+$ [levels] cobaltite find callers INNER --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/O.cbl,7,MID,INNER,static,'INNER',,,yes
+status 0
+$ [levels] cobaltite find copybooks INNER --project .
+copybook,path,file,programs,copied in,line
+status 0
+$ [levels] cobaltite find path OUTER INNER --project .
+step,program,file,line
+1,OUTER,src/O.cbl,3
+2,MID,src/O.cbl,7
+3,INNER,,
+status 0
+== CLS
+$ [cls] cobaltite find callers CLS --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,3,MAIN,CLS,static,'CLS',src/CLS.cbl,,yes
+status 0
+$ [cls] cobaltite find callers M1 --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,4,MAIN,M1,static,'M1',,,yes
+status 0
+$ [cls] cobaltite find callees M1 --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/CLS.cbl,6,M1,SUB,static,'SUB',,,yes
+src/CLS.cbl,14,M1,SUB2,static,'SUB2',,,yes
+status 0
+$ [cls] cobaltite run src/MAIN.cbl
+src/MAIN.cbl: error: 1:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:16.
+Could not parse src/MAIN.cbl
+status 1
+== PROTO
+$ [proto] cobaltite find callers SUBP --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,6,MAIN,SUBP,static,'SUBP',src/MAIN.cbl,,yes
+status 0
+$ [proto] cobaltite run src/MAIN.cbl
+src/MAIN.cbl: error: 1:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:16.
+Could not parse src/MAIN.cbl
+status 1
+== FUNC
+$ [func-mf] cobaltite find callers FUN1 --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,10,MAIN,FUN1,static,'FUN1',src/MAIN.cbl,,yes
+status 0
+$ [func-mf] cobaltite find callees FUN1 --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,5,FUN1,SEPX,static,'SEPX',,,yes
+status 0
+$ [func-mf] cobaltite run src/MAIN.cbl
+src/MAIN.cbl: error: 1:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:16.
+Could not parse src/MAIN.cbl
+status 1
+$ [func-gc] cobaltite find callers FUN1 --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,10,MAIN,FUN1,static,'FUN1',src/MAIN.cbl,,yes
+status 0
+$ [func-gc] cobaltite find callees FUN1 --project .
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,5,FUN1,SEPX,static,'SEPX',,,yes
+status 0
+$ [func-gc] cobaltite run src/MAIN.cbl
+src/MAIN.cbl: error: 1:8: Incomplete parse. Last successful match: sourceUnit < compilationGroup. The text which could not be parsed starts at 1:16.
+Could not parse src/MAIN.cbl
+status 1
+--- entry OUTER.cbl
+src/OUTER.cbl:8:1: ENTRY in a program which is in another program, which the ENTRY statement does not allow (HRLHLHPDF902)
+calls
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,3,MAIN,OUTER,static,'OUTER',src/OUTER.cbl,,yes
+src/MAIN.cbl,4,MAIN,E1,static,'E1',src/OUTER.cbl,,yes
+src/OUTER.cbl,3,OUTER,E1,static,'E1',src/OUTER.cbl,,yes
+src/OUTER.cbl,9,INNER,SEPA,static,'SEPA',src/SEPA.cbl,,yes
+ext
+program,caller,file,line
+entry MAIN False
+entry OUTER False
+entry INNER True
+entry E1 False
+entry SEPA False
+--- entry1 MAIN.cbl
+src/OUTER.cbl:8:1: ENTRY in a program which is in another program, which the ENTRY statement does not allow (HRLHLHPDF902)
+calls
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,3,MAIN,E1,static,'E1',src/OUTER.cbl,,yes
+src/OUTER.cbl,3,OUTER,E1,static,'E1',src/OUTER.cbl,,yes
+src/OUTER.cbl,9,INNER,SEPA,static,'SEPA',src/SEPA.cbl,,yes
+ext
+program,caller,file,line
+entry MAIN False
+entry OUTER False
+entry INNER True
+entry E1 False
+entry SEPA False
+--- cls MAIN.cbl
+src/CLS.cbl:1:11: CLS is not a class in the CLASS-CONTROL paragraph
+src/CLS.cbl:4:1: a method has to be in the CLASS-OBJECT or OBJECT paragraph of a class
+calls
+file,line,caller,callee,kind,name,found,unknown,known
+src/CLS.cbl,6,M1,SUB,static,'SUB',,,yes
+src/CLS.cbl,14,M1,SUB2,static,'SUB2',,,yes
+src/MAIN.cbl,3,MAIN,CLS,static,'CLS',src/CLS.cbl,,yes
+ext
+program,caller,file,line
+SUB,M1,src/CLS.cbl,6
+SUB2,M1,src/CLS.cbl,14
+entry CLS False
+entry M1 True
+entry M1 True
+entry MAIN False
+--- proto MAIN.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+src/MAIN.cbl:6:1: there is no program "SUBP"
+calls
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,6,MAIN,SUBP,static,'SUBP',src/MAIN.cbl,,yes
+ext
+program,caller,file,line
+entry SUBP False
+entry MAIN False
+--- proto2 MAIN.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+REAL
+calls
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,6,MAIN,SUBP,static,'SUBP',src/MAIN.cbl src/SUBP.cbl,,yes
+ext
+program,caller,file,line
+entry SUBP False
+entry MAIN False
+entry SUBP False
+--- func-mf MAIN.cbl
+/tmp/claude-1000/s/880630107846/scratchpad/T1191-design/func-mf/src/MAIN.cbl:5:1: uncertain: not supported yet: the function FUN1 has CALL; do it in the program
+/tmp/claude-1000/s/880630107846/scratchpad/T1191-design/func-mf/src/MAIN.cbl:10:6: not supported: CALL 'FUN1', which is a function of this source; refer to it as in MOVE F (X) TO Y (UCA079 unspecified.calls.call-of-a-user-function-mf, unknown: a CALL or CANCEL of the name of a user function is not s
+src/MAIN.cbl:5:1: not supported yet: the function FUN1 has CALL; do it in the program
+src/MAIN.cbl:10:6: not supported: CALL 'FUN1', which is a function of this source; refer to it as in MOVE F (X) TO Y (UCA079 unspecified.calls.call-of-a-user-function-mf, unknown: a CALL or CANCEL of the name of a user function is not settled by the manuals (searched: docs/evidence/micro-focus.md#mf
+calls
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,5,FUN1,SEPX,static,'SEPX',,,yes
+src/MAIN.cbl,10,MAIN,FUN1,static,'FUN1',src/MAIN.cbl,,yes
+ext
+program,caller,file,line
+SEPX,FUN1,src/MAIN.cbl,5
+entry FUN1 False
+entry MAIN False
+--- func-gc MAIN.cbl
+src/MAIN.cbl:1:1: not supported: FUN1 is not a program
+calls
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,5,FUN1,SEPX,static,'SEPX',,,yes
+src/MAIN.cbl,10,MAIN,FUN1,static,'FUN1',src/MAIN.cbl,,yes
+ext
+program,caller,file,line
+SEPX,FUN1,src/MAIN.cbl,5
+entry FUN1 False
+entry MAIN False
+--- repo MAIN.cbl
+NO
+calls
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,4,MAIN,FA,static,'FA',,,yes
+ext
+program,caller,file,line
+FA,MAIN,src/MAIN.cbl,4
+entry MAIN False
+--- space1 M.cbl
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+calls
+file,line,caller,callee,kind,name,found,unknown,known
+src/M.cbl,3,MAIN,INNER,static,"""INNER""",,,yes
+ext
+program,caller,file,line
+INNER,MAIN,src/M.cbl,3
+entry INNER  False
+entry MAIN False
+IN
+---
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+src/MAIN.cbl:3:1: there is no program "CLS"
+---
+src/CLS.cbl:1:11: CLS is not a class in the CLASS-CONTROL paragraph
+src/CLS.cbl:5:1: ENTRY in a program which is in another program, which the ENTRY statement does not allow (HRLHLHPDF902)
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,3,MAIN,CLS,static,'CLS',src/CLS.cbl,,yes
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,4,MAIN,EM,static,'EM',src/CLS.cbl,,yes
+file,line,caller,callee,kind,name,found,unknown,known
+src/MAIN.cbl,3,MAIN,E1,static,'E1',src/E1.cbl src/OUTER.cbl,,yes
+src/OUTER.cbl,3,OUTER,E1,static,'E1',src/E1.cbl src/OUTER.cbl,,yes
+step,program,file,line
+1,MAIN,src/MAIN.cbl,3
+2,E1,,
+file,line,caller,callee,kind,name,found,unknown,known
+No calls which are known lead from OUTER to OUTER/MID/INNER.
+file,line,caller,callee,kind,name,found,unknown,known
+No calls which are known lead from OUTER to OUTER/INNER.
+file,line,caller,callee,kind,name,found,unknown,known
+No calls which are known lead from OUTER to MID/INNER.
+file,line,caller,callee,kind,name,found,unknown,known
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+src/O.cbl:8:1: there is no program "GONE"
+== a space in the literal, contained: check and analyze
+--- plain-mf
+IDENTIFICATION DIVISION. PROGRAM-ID. OUTER.
+DATA DIVISION. WORKING-STORAGE SECTION. 01 W PIC X.
+PROCEDURE DIVISION.
+CALL "INNER" USING W W W.
+GOBACK.
+IDENTIFICATION DIVISION. PROGRAM-ID. INNER.
+DATA DIVISION. LINKAGE SECTION. 01 L PIC X.
+PROCEDURE DIVISION USING L.
+DISPLAY 'IN'.
+GOBACK.
+END PROGRAM INNER.
+END PROGRAM OUTER.
+/tmp/claude-1000/s/880630107846/scratchpad/T1191-design/plain-mf/src/O.cbl:4:6: remark: INNER has only 1 parameter, but gets 3 arguments [CAL002]
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+1
+--- sp-in-mf
+IDENTIFICATION DIVISION. PROGRAM-ID. OUTER.
+DATA DIVISION. WORKING-STORAGE SECTION. 01 W PIC X.
+PROCEDURE DIVISION.
+CALL "INNER" USING W W W.
+GOBACK.
+IDENTIFICATION DIVISION. PROGRAM-ID. "Inner ".
+DATA DIVISION. LINKAGE SECTION. 01 L PIC X.
+PROCEDURE DIVISION USING L.
+DISPLAY 'IN'.
+GOBACK.
+END PROGRAM "Inner ".
+END PROGRAM OUTER.
+What the program does may depend on rules which are only assumed: run.byte-order, run.display-comp-5, run.display-numbers, run.files.assigned-name, run.files.status, run.pointers, run.program-names
+IN
+0
+--- sp-in-ibm
+IDENTIFICATION DIVISION. PROGRAM-ID. OUTER.
+DATA DIVISION. WORKING-STORAGE SECTION. 01 W PIC X.
+PROCEDURE DIVISION.
+CALL "INNER" USING W W W.
+GOBACK.
+IDENTIFICATION DIVISION. PROGRAM-ID. "Inner ".
+DATA DIVISION. LINKAGE SECTION. 01 L PIC X.
+PROCEDURE DIVISION USING L.
+DISPLAY 'IN'.
+GOBACK.
+END PROGRAM "Inner ".
+END PROGRAM OUTER.
+IN
+0
+== ids of the graph
+"id":"program:CLS"
+"id":"program:CLS/FACTORY"
+"id":"program:CLS/FACTORY/M1()"
+"id":"program:CLS/OBJECT"
+"id":"program:CLS/OBJECT/M1()"
+"id":"program:MAIN"
+"id":"program:SUB"
+"id":"program:SUB2"
+"id":"program:GONE"
+"id":"program:OUTER"
+"id":"program:OUTER/INNER"
