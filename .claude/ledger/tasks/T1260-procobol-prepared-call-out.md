@@ -11,9 +11,9 @@ claims: []
 branch: t1194-sql
 batch: 304
 progress: 100
-actual_min: 317
+actual_min: 392
 commits: [46136c306, 8132114d8, c77d9bfe9, 92056d31f]
-updated: 2026-12-31 04:08
+updated: 2026-12-31 05:23
 ---
 
 ## Brief
@@ -30,7 +30,7 @@ Found by the study of T1194: tried with the interpreter; database and Java by re
 - 2026-12-31 01:32 → 2026-12-31 01:55 procobol-engineer (23 min; after the session restart: precheck re-run, gate submissions)
 - 2026-12-31 01:55 → 2026-12-31 03:42 procobol-engineer (101 min; T1260 round 2 fixes, commits 8132114d8 and c77d9bfe9; T1194 unit loop)
 - 2026-12-31 03:42 → 2026-12-31 04:08 procobol-engineer (26 min; T1260 unit return: OPEN USING in check/lint/graph, commit 92056d31f, resubmitted T1260 code)
-- 2026-12-31 04:08 → (open) procobol-engineer (T1260 unit loop on 92056d31f)
+- 2026-12-31 04:08 → 2026-12-31 05:23 procobol-engineer (75 min; T1260 unit loop on 92056d31f)
 
 ## Log
 - 2026-12-30 18:50 feasibility-checker: Study written and handed to its check (studies/T1260.md): without connect the CALL is not executed at all. Design PCN-001 to 026 is written (9c0e8bb87), but gate.py takes it only after another agent passes the study. Est. 3 h. Code before T1194, same functions.
@@ -103,6 +103,7 @@ What to look at first when red:
 - 2026-12-31 03:42 procobol-engineer: T1260 code round 3 PASSED at the gate. Full test list on 8132114d8: steps 1-13 as for T1194 (description 112, Oracle 10 tests green, plsql 145 green); precheck 8132114d8 vs 46136c306 red only results (331 base), interp tests (4 base reds) and text (zh/ja without en); commit c77d9bfe9 adds the English sql.md sentence with the interpreter clause so zh/ja match, precheck c77d9bfe9 vs 8132114d8 ok (83 s). Logs in selfcheck/T1260-logs; submitting T1260 unit.
 - 2026-12-31 04:00 procobol-engineer: T1260 unit returned to code: flow_trace the_graph_has_what_the_runs_show failed at sql-oracle-prepared-call.cbl line 111 OPEN C1 USING :V:I of a prepared CALL: check/lint/graph took OPEN USING as read only. Fixed in embedded.rs (opened_using, declared_prepared_cursor) and uses.rs (cursor_statements, executed statement by OPEN cursor; ancestor executeUsing or inputUsing gives Any/in_out only for Pro*COBOL/OpenESQL prepared block or CALL which gives); tests/uses.rs row host_variables_of_a_prepared_call_opened_by_open_using; matrix check/graph rows; proof reader/valid/control lines; design sentence precise. Running uses + flow_trace and precheck in the pool.
 - 2026-12-31 04:08 procobol-engineer: commit 92056d31f; pool uses 54/54 and flow_trace 48/48 green; precheck 92056d31f vs c77d9bfe9: commit/text/check/clippy/rules/tests ok, results red only 331 trial-base programs; logs selfcheck/T1260-logs (unit-return-tests.log, precheck-open-using.log). Resubmitted T1260 code at the gate.
+- 2026-12-31 05:23 procobol-engineer: T1260 code round 4 PASSED. Full unit loop on 92056d31f: STEP0 semantics uses 54; STEP1 description 112/plsql 14+24+2+15+7+33+4; STEP2 interp sql 502 passed, 4 trial-base reds; STEP3 java sql 544 passed, 5 trial-base reds; STEP4 compile 1; STEP5 format 1; STEP6 guide_sqlerrd 8, flow_trace 48, procobol_statements 4; STEP7 rules 411; Oracle steps 8-13 all green (steps 8-11a on 92056d31f before the Spot machine went away; 11b-13 rerun green on the next machine; plsql 145); precheck 92056d31f vs c77d9bfe9 commit/text/check/clippy/rules/tests ok, results red only 331 trial-base. Logs distinct: selfcheck/T1260-logs tests.log (92056d31f), unit.log, suites.log, precheck.log, unit-92056d31f-raw.log. Submitting T1260 unit.
 
 ## Result
 

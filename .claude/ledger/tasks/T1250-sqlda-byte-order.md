@@ -2,16 +2,18 @@
 id: T1250
 title: "OpenESQL SQLDA: an entry of SQLTYPE 500 (496, 492 by reading) is read and written big-endian"
 short: "OpenESQL：SQLDA 整数项字节序错误"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 5
+actual_min: 394
 depends: [T1212]
 claims: []
 branch: t1250-sqlda
+commits: [c2dba2c58, e0ad02798, 976a77943, de5f6ecc6]
 batch: 304
-progress: 90
-updated: 2026-12-31 03:38
+progress: 100
+updated: 2026-12-31 05:31
 ---
 
 ## Brief
@@ -32,7 +34,8 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-31 01:30 → 2026-12-31 01:43 feasibility-checker (design return 3, 6 findings; 13 min)
 - 2026-12-31 01:50 → 2026-12-31 01:54 feasibility-checker (design return 4, 6 findings; 4 min)
 - 2026-12-31 02:00 → 03:01 procobol engineer (P31 code, tests, docs; 61 min)
-- 2026-12-31 03:10 → (open) procobol engineer (continued after session restart)
+- 2026-12-31 03:10 → 05:31 procobol engineer (continued after session restart; 141 min)
+- 2026-12-31 05:45 → (open) procobol engineer (code return 3: P27 and self-check)
 
 ## Log
 
@@ -62,6 +65,8 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-31 03:41 procobol engineer: Rules::sqlda_length_of_release in cobaltite-rules (IR asks it; dialect_questions green, rules all green locally). Precheck red at dialect_questions of the first commit fixed by the amend c2dba2c58; precheck rerun.
 - 2026-12-31 03:38 procobol engineer: committed c2dba2c58 on t1250-sqlda (amended from c9cbe493f to move the release question into Rules::sqlda_length_of_release, as dialect_questions requires) (58 files; tests and docs with the code). Tests: openesql_sqlda 400 programs three ways and 8 tests green (full2-p31.log); runtime pointer 6, rules 79, semantics ids 1, docs 11; interp sql 37; java unspecified 2; java sql 539/544 with T1221 lock fix applied temporarily and reverted (5 red are base T1192/trial: GI/R ambiguous, password masking; java-full-p31.log), without it red at Cobol.java:307 javac -Werror (base T1221, as T1188 log; java-base-red.log). Precheck ec4e3d472 started. Test fixes to previous coder's cases: described() answer rows=[]; check/lint/graph analyze via project; osd-004-double 1.50; osd-033 missing rules text; USQ142 length text; 034-comp COMP value 512 and warning reached 2 times.
 
+- 2026-12-31 05:48 procobol engineer: return 3 fixed in de5f6ecc6: guide row USQ142 length remedy in en/zh/ja now names db2 and the release-dependent OpenESQL (USQ143 before SX-2.0 and with 8192); T1250-code.tsv lines 10, 12, 21, 27, 28, 30 corrected (length message names both, 400 programs run three ways evidence tests.log, Options maker in interp cases.rs:81, P27, needs is new here, HiRDB words decided) and third cause line added. docs 11/11; precheck 976a77943 base started.
+
 ## Pool
 
 After the code review, on one machine (after midnight, UTC+9). R = /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh, W = /home/demo/Workspaces/koopa-rs-t1250-sqlda. In this order; each output into a file.
@@ -77,7 +82,7 @@ If 4 says that Unspecified.java differs: its rows of USQ142 and USQ143 were made
 
 ## Result
 
-Committed on t1250-sqlda: c2dba2c58 (code, tests, docs; amended from c9cbe493f to move the release question into `Rules::sqlda_length_of_release`, as dialect_questions requires), e0ad02798 (the ODBC type test through an overloaded call). Design b999eb63a as passed.
+Committed on t1250-sqlda: c2dba2c58 (code, tests, docs; amended from c9cbe493f to move the release question into `Rules::sqlda_length_of_release`, as dialect_questions requires), e0ad02798, 976a77943 (the ODBC type test through an overloaded call: 492 at COMP-5 sends BIGINT and 8684 at COMP sends numeric). Design b999eb63a as passed.
 
 What the code does (P31 code of the design):
 - Descriptor.settled_length and fixed_length_code from Rules::sqlda_length_of_release (is_micro_focus, versions() after meant): length of 448/449/456/457 is COMP-5 for Db2 and for OpenESQL with Micro Focus rules from Server Express 2.0 on; USQ143 before SX-2.0, without a release of Micro Focus (GC) and with 8192 in every release; fixed_length_code 454 in SX-2.2, NE-4.0, SX-4.0-SP1/SP2, NE-5.0, SX-5.0 (LEVEL-11 via meant), 452 elsewhere.
@@ -87,10 +92,10 @@ What the code does (P31 code of the design):
 Tests (logs in selfcheck/T1250-logs):
 - openesql_sqlda: 400 programs run, compiled and Java, 8 tests green (tests.log); includes OSD-052..062, 454/455, release groups, parity, USQ142/143 messages and remedies; check/lint/graph green; the guide example runs.
 - runtime pointer 6, rules 79 (incl. unspecified_sql 47, dialect_questions), semantics ids 1, docs 11; interp sql 37 targeted and 498/502 full (4 base T1192/trial reds: GI/R ambiguous, dynamic_statements); java unspecified 2 and java sql 539/544 with T1221 lock fix temporarily applied and reverted (5 base T1192/trial reds), without it base red Cobol.java:307 javac -Werror (T1221; T1188 log).
-- ODBC: order_of_bytes_behind_an_sqlda_through_odbc... (OSD-006/014) pending final rerun; earlier runs: 96 passed, 3 failed (2 base T1192/trial, ours fixed in e0ad02798); description lib odbc 37 passed.
-- Precheck c2dba2c58 against ec4e3d472: commit, text, check, clippy, rules ok; results FAILED (331 programs, all base trial work T1125/T1192/T1143/T1213, none EXEC SQL), tests FAILED (base reds: T1192 4 interp + 1 ir T1125 + java base Cobol.java:307 and T1192 5); T1250 tests in precheck: openesql_sqlda 16 passed, description 109, runtime 302, rules 225, semantics 47, cli lib 0?; log precheck-base-reds.log.
+- ODBC (bash tools/odbc-test.sh): description lib 37 passed; interp sql 97 passed, 2 failed (base T1192/trial: a_group_in_every_statement..., one_item_for_two_uses...); order_of_bytes_behind_an_sqlda_through_odbc_cck1742952470485_ocn1742952539566 passes (OSD-006/014: values and types of 492/8684 through SQLDA) (odbc.log).
+- Precheck 976a77943 against c2dba2c58 (test-only commits): commit, text, check, clippy, rules ok; tests FAILED only base T1192/trial (interp sql 498 passed, 4 failed: GI/R ambiguous, dynamic_statements password masking; precheck-tests-only.log). Precheck c2dba2c58 against ec4e3d472: commit, text, check, clippy, rules ok; results FAILED (331 programs, all base trial work T1125/T1192/T1143/T1213, none EXEC SQL), tests FAILED (base reds: T1192 4 interp + 1 ir T1125 + java base Cobol.java:307 and T1192 5); T1250 tests in precheck: openesql_sqlda 16 passed, description 109, runtime 302, rules 225, semantics 47, cli lib 0?; log precheck-base-reds.log.
 
-Open: ODBC final run on the pool; precheck base c2dba2c58 for e0ad02798.
+Open: none. Base reds of the trial branch remain (T1125/T1192/T1143/T1213 and T1221 Cobol.java:307), none T1250.
 
 ## Notes for others
 

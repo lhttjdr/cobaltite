@@ -1,0 +1,26 @@
+pool-run: took i-0e0a139cdb83655ae (1 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.18s
+     Running tests/graph_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/5d726684759e58e5/out/graph_cases-5d726684759e58e5)
+
+running 1 test
+test rows_and_lines_agree ... FAILED
+
+failures:
+
+---- rows_and_lines_agree stdout ----
+
+thread 'rows_and_lines_agree' (1000814) panicked at apps/cobaltite-cli/tests/graph_cases.rs:319:5:
+DFL-970: ok, 0 programs, lines []
+DFL-971: ok, 0 programs, lines []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    rows_and_lines_agree
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 61 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p cobaltite-cli --test graph_cases`
+error: 1 target failed:
+    `-p cobaltite-cli --test graph_cases`
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
