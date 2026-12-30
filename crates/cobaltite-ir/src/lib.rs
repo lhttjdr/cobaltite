@@ -1583,6 +1583,14 @@ pub struct Statement {
     /// ([`cobaltite_semantics::Flow::statements_in_text`]); the lowering can come to them in another order.
     /// Only with [`Options::coverage`](crate::Options::coverage).
     pub number: Option<usize>,
+    /// A PERFORM WITH TEST AFTER: what is in it is executed before its condition is looked at.
+    pub tests_after: bool,
+    /// Behind which edge of the statement around it: that statement, and the case as [`Probe::Branch`] has it. None where the phrase has no
+    /// edge which is counted, as WHEN of SEARCH.
+    pub behind: Option<(usize, String)>,
+    /// The section or paragraph to whose start it brings control whenever it is executed: a PERFORM without TIMES, UNTIL and VARYING, and a
+    /// GO TO without DEPENDING ON which no ALTER changes.
+    pub enters: Option<ProcedureId>,
 }
 
 /// Coverage: a place in a program which is counted each time control gets there.

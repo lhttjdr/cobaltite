@@ -461,10 +461,11 @@ impl Lowerer<'_> {
             Some(&i) => i,
             None => {
                 let number = self.numbers.get(&Rc::as_ptr(node)).copied();
+                let behind = if self.coverage { self.within.last().copied().zip(edge_to(node)) } else { None };
                 if self.coverage && number.is_none() {
                     return crate::syntax::internal(&s, "a statement without its number in the flow of control");
                 }
-                self.statements.push(crate::Statement { kind: s.name().unwrap_or_default().to_string(), position, end, procedure: context.procedure, number });
+                self.statements.push(crate::Statement { kind: s.name().unwrap_or_default().to_string(), position, end, procedure: context.procedure, number, tests_after: is_loop_tested_after(&s), behind, enters: None });
                 self.statement_at.insert(key, self.statements.len() - 1);
                 self.statements.len() - 1
             }
@@ -2606,6 +2607,9 @@ impl Lowerer<'_> {
         if let Some(arguments) = arguments {
             return self.perform_with_arguments(&names, &arguments, s, context.procedure);
         }
+        if phrase.is_none() {
+            self.enters(names.first().copied());
+        }
         let mut frame = None;
         if let (Some(&first), Some(&last)) = (names.first(), names.last()) {
             let program = self.program;
@@ -2622,8 +2626,7 @@ impl Lowerer<'_> {
                 frame = Some(self.frame(first, last));
             }
         }
-        let test_after =
-            phrase.as_ref().and_then(|p| p.child_named("testPosition")).is_some_and(|t| upper(&t).ends_with("AFTER"));
+        let test_after = phrase.as_ref().is_some_and(is_tested_after);
         let after = self.block();
         let again = self.block();
         let context = Context { inline: Some((after, again)), ..context };
@@ -2820,6 +2823,13 @@ impl Lowerer<'_> {
         Ok(())
     }
 
+    /// See [`crate::Statement::enters`].
+    fn enters(&mut self, procedure: Option<ProcedureId>) {
+        if let Some(&s) = self.within.last() {
+            self.statements[s].enters = procedure;
+        }
+    }
+
     fn go_to(&mut self, s: &Rc<Tree>, context: Context) -> Result<()> {
         let names = s.children_named("procedureName");
         for n in names.iter() {
@@ -2852,8 +2862,9 @@ impl Lowerer<'_> {
                 self.end(End::Switch { on, targets, otherwise }, s, otherwise);
             }
             (None, &[target]) => {
-                if let Some(paragraph) = altered {
-                    self.may_be_altered(paragraph, s);
+                match altered {
+                    Some(paragraph) => self.may_be_altered(paragraph, s),
+                    None => self.enters(Some(self.procedure(&names[0])?)),
                 }
                 self.because("", s);
                 self.leave(End::Jump(target), s);
@@ -3580,6 +3591,33 @@ pub(crate) fn check_move(from: &Operand, name: &str, kind: &Kind, node: &Tree) -
 /// not in the statements of ON SIZE ERROR.
 fn has_floating_literal(n: &Rc<Tree>) -> bool {
     !n.is_node_named("nestedStatements") && (n.is_node_named("floatingPoint") || n.children().iter().any(has_floating_literal))
+}
+
+/// The case of the edge which a statement in another one is behind, as coverage names it.
+fn edge_to(node: &Rc<Tree>) -> Option<String> {
+    let phrase = node.parent().filter(|p| p.is_node_named("nestedStatements"))?.parent()?;
+    Some(match phrase.name()? {
+        "performStatement" => "loop".into(),
+        "thenBranch" => "true".into(),
+        "elseBranch" => "false".into(),
+        "whenOther" => "when:other".into(),
+        "when" => {
+            let around = phrase.parent().filter(|p| p.is_node_named("evaluateStatement"))?;
+            let whens = around.children_named("when");
+            format!("when:{}", 1 + whens.iter().position(|w| Rc::ptr_eq(w, &phrase))?)
+        }
+        "continuationOfStatement" => return None,
+        name => case_of(name),
+    })
+}
+
+/// Whether this phrase of a PERFORM has WITH TEST AFTER.
+fn is_tested_after(phrase: &Rc<Tree>) -> bool {
+    phrase.child_named("testPosition").is_some_and(|t| upper(&t).ends_with("AFTER"))
+}
+
+fn is_loop_tested_after(s: &Rc<Tree>) -> bool {
+    s.is_node_named("performStatement") && ["until", "varying"].iter().filter_map(|n| s.child_named(n)).any(|p| is_tested_after(&p))
 }
 
 /// Whether two places can have bytes in common, with all occurrences of their tables. [MF] A part which can go beyond its item can be all

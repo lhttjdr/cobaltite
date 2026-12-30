@@ -31,8 +31,306 @@ final class Cobol {
     private Cobol() {
     }
 
+    // -- what an exception leaves, for coverage -------------------------------
+
+    /** An exception without a stack trace of its own, which notes the lines on the stack where it is made ({@link Left#here}). */
+    interface Noted {
+    }
+
+    /**
+     * The lines of the translated classes which an exception left, for `cobaltite coverage jacoco` (design/coverage.md, "The record"): JaCoCo does not
+     * tell them from lines which were not executed. Only in a run with the property cobaltite.record, the file to which they are appended.
+     */
+    static final class Left {
+        /** The first line of the file. */
+        private static final String HEADER = "cobaltite record 1";
+        private static final String FILE = System.getProperty("cobaltite.record");
+        private static final long START = System.currentTimeMillis();
+        /** Whether each class was made from COBOL, and those which were loaded or on the stack. */
+        private static final java.util.Map<Class<?>, Boolean> TRANSLATED = new java.util.HashMap<>();
+        private static final java.util.Set<Class<?>> CLASSES = new java.util.LinkedHashSet<>();
+        private static final java.util.Set<String> LINES = new java.util.LinkedHashSet<>();
+        /** Why the record is not whole, the first reason. */
+        private static String why;
+        /** The run came to its end: what follows is only its exit. */
+        private static volatile boolean isEnded;
+
+        private Left() {
+        }
+
+        /**
+         * When the runtime is loaded: by the first statement of `main`, or by a static block of the class with it, which is made before.
+         */
+        private static void start() {
+            if (FILE == null) {
+                return;
+            }
+            StackWalker.StackFrame[] first = new StackWalker.StackFrame[1];
+            walker().forEach(f -> first[0] = f);
+            if (first[0] == null || !isStart(first[0].getDeclaringClass(), first[0].getMethodName())) {
+                why = "other-main";
+            } else if (isTranslated(first[0].getDeclaringClass())) {
+                CLASSES.add(first[0].getDeclaringClass());
+            }
+            if (Thread.getDefaultUncaughtExceptionHandler() == null) {
+                // As the JVM tells it.
+                Thread.setDefaultUncaughtExceptionHandler((thread, e) -> {
+                    of(e);
+                    System.err.print("Exception in thread \"" + thread.getName() + "\" ");
+                    e.printStackTrace();
+                });
+            }
+            Runtime.getRuntime().addShutdownHook(new Thread(Left::write));
+        }
+
+        /** Whether this method at the bottom of the stack starts a program as cobaltite writes it, or a test case of a suite. */
+        private static boolean isStart(Class<?> c, String method) {
+            if (c.getName().equals("CobaltiteUnitTest")) {
+                return method.equals("main");
+            }
+            if (!isTranslated(c) || !method.equals("main") && !(method.equals("<clinit>") && isStarted(c))) {
+                return false;
+            }
+            try {
+                c.getDeclaredMethod("main", String[].class);
+                return true;
+            } catch (NoSuchMethodException e) {
+                return false;
+            }
+        }
+
+        /**
+         * Whether the command line of the JVM names this class. Its static block at the bottom of the stack does not tell it: the JVM makes a class
+         * also before the `main` of one which extends it, and that `main` can take an exception.
+         */
+        private static boolean isStarted(Class<?> c) {
+            return System.getProperty("sun.java.command", "").split(" ", 2)[0].equals(c.getName());
+        }
+
+        private static StackWalker walker() {
+            return StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+        }
+
+        /** The object of the program of this class is made. */
+        static void loaded(String program) {
+            if (FILE != null) {
+                synchronized (Left.class) {
+                    named(program);
+                }
+            }
+        }
+
+        /** The run comes to its end. */
+        static void ends() {
+            isEnded = true;
+        }
+
+        /** The lines on the stack are executed, and an exception leaves some of them. */
+        static void here() {
+            if (FILE != null) {
+                noteHere();
+            }
+        }
+
+        private static synchronized void noteHere() {
+            walker().forEach(f -> executed(f.getDeclaringClass(), f.getLineNumber()));
+        }
+
+        /** The lines on the stack when this error was made. */
+        static void of(Throwable error) {
+            if (FILE != null) {
+                note(error);
+            }
+        }
+
+        private static synchronized void note(Throwable error) {
+            for (Throwable e = error; e != null; e = e.getCause()) {
+                // The stack or the memory is full: the JVM gives such an error 32 frames at most or none, whatever is set, and there may be no
+                // memory to note more.
+                if (e instanceof java.lang.VirtualMachineError) {
+                    because("full");
+                    return;
+                }
+            }
+            long depth = depth();
+            for (Throwable e = error; e != null; e = e.getCause()) {
+                StackTraceElement[] trace = e.getStackTrace();
+                // One which is checked stays within the runtime.
+                boolean isUnchecked = e instanceof RuntimeException || e instanceof java.lang.Error;
+                if (trace.length == 0 && isUnchecked && !(e instanceof Noted)) {
+                    because("no-trace");
+                } else if (depth < 0 || depth > 0 && trace.length >= depth) {
+                    because("cut");
+                }
+                for (StackTraceElement f : trace) {
+                    Class<?> c = named(f.getClassName());
+                    if (c != null) {
+                        executed(c, f.getLineNumber());
+                    }
+                }
+            }
+        }
+
+        private static void because(String reason) {
+            why = why == null ? reason : why;
+        }
+
+        /** The class of this name if it was made from COBOL, which is then noted. */
+        private static Class<?> named(String name) {
+            try {
+                Class<?> c = Class.forName(name, false, Cobol.class.getClassLoader());
+                if (isTranslated(c)) {
+                    CLASSES.add(c);
+                    return c;
+                }
+            } catch (ClassNotFoundException | LinkageError e) {
+                // One of another loader is none of these.
+            }
+            return null;
+        }
+
+        private static void executed(Class<?> c, int line) {
+            if (line > 0 && isTranslated(c)) {
+                CLASSES.add(c);
+                LINES.add(c.getName() + " " + line);
+            }
+        }
+
+        /** Whether it, or the class around it, has the lines of COBOL. */
+        private static boolean isTranslated(Class<?> c) {
+            Boolean known = TRANSLATED.get(c);
+            if (known == null) {
+                Class<?> outer = c;
+                while (outer.getEnclosingClass() != null) {
+                    outer = outer.getEnclosingClass();
+                }
+                try {
+                    outer.getDeclaredField("COBOL_LINES");
+                    known = true;
+                } catch (NoSuchFieldException e) {
+                    known = false;
+                }
+                TRANSLATED.put(c, known);
+            }
+            return known;
+        }
+
+        /** The most frames of a stack trace; 0 for all, less if it is not told. */
+        private static long depth() {
+            try {
+                return Long.parseLong(java.lang.management.ManagementFactory.getPlatformMXBean(com.sun.management.HotSpotDiagnosticMXBean.class)
+                        .getVMOption("MaxJavaStackTraceDepth").getValue());
+            } catch (RuntimeException | LinkageError e) {
+                return -1;
+            }
+        }
+
+        /** The id of the session in which JaCoCo counts, or null without its agent. */
+        private static String session() {
+            try {
+                Object agent = Class.forName("org.jacoco.agent.rt.RT").getMethod("getAgent").invoke(null);
+                return (String) Class.forName("org.jacoco.agent.rt.IAgent").getMethod("getSessionId").invoke(agent);
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                return null;
+            }
+        }
+
+        /** Whether the agent writes its counts once, as the JVM ends. */
+        private static boolean isWrittenAtTheEnd() {
+            try {
+                for (String argument : java.lang.management.ManagementFactory.getRuntimeMXBean().getInputArguments()) {
+                    String jar = argument.split("=", 2)[0];
+                    if (argument.startsWith("-javaagent:") && jar.substring(jar.lastIndexOf('/') + 1).contains("jacoco")) {
+                        List<String> options = List.of((argument + "=").split("=", 2)[1].replaceAll("=$", "").split(","));
+                        return options.stream().noneMatch(o -> o.startsWith("output=") && !o.equals("output=file") || o.equals("jmx=true"));
+                    }
+                }
+            } catch (RuntimeException | LinkageError e) {
+                // It is not known.
+            }
+            return false;
+        }
+
+        /** Whether a program still runs: the JVM is ended from outside. */
+        private static boolean isRunning() {
+            for (var one : Thread.getAllStackTraces().entrySet()) {
+                if (one.getKey() != Thread.currentThread()) {
+                    for (StackTraceElement f : one.getValue()) {
+                        if (named(f.getClassName()) != null) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        private static synchronized void write() {
+            if (!isEnded && isRunning()) {
+                because("running");
+            }
+            String session = session();
+            if (session != null && !isWrittenAtTheEnd()) {
+                because("dumped");
+            }
+            StringBuilder out = new StringBuilder("run " + (session == null ? "-" : session.replaceAll("\\s", "_")) + " " + (why == null ? "whole" : why) + " " + START + " " + System.currentTimeMillis() + "\n");
+            for (Class<?> c : CLASSES.toArray(new Class<?>[0])) {
+                tell(c, out);
+            }
+            LINES.forEach(l -> out.append("at ").append(l).append('\n'));
+            append(out.toString());
+        }
+
+        /** A class, and those in it, which have a program each or its data. */
+        private static void tell(Class<?> c, StringBuilder out) {
+            String hash = "-";
+            boolean isMeasured = false;
+            try (java.io.InputStream in = c.getResourceAsStream(c.getName().substring(c.getName().lastIndexOf('.') + 1) + ".class")) {
+                if (in != null) {
+                    hash = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(in.readAllBytes()));
+                }
+                isMeasured = Arrays.stream(c.getDeclaredMethods()).anyMatch(m -> m.getName().equals("$jacocoInit"));
+            } catch (IOException | java.security.NoSuchAlgorithmException | LinkageError e) {
+                hash = "-";
+            }
+            String line = "loaded " + c.getName() + " " + hash + (isMeasured ? " measured\n" : " left-out\n");
+            if (out.indexOf(line) < 0) {
+                out.append(line);
+            }
+            for (Class<?> inner : c.getDeclaredClasses()) {
+                tell(inner, out);
+            }
+        }
+
+        private static void append(String text) {
+            var options = java.util.EnumSet.of(java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.READ, java.nio.file.StandardOpenOption.WRITE);
+            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+                byte[] header = (HEADER + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                java.nio.ByteBuffer first = java.nio.ByteBuffer.allocate(header.length);
+                while (first.hasRemaining() && channel.read(first, first.position()) >= 0) {
+                    // Until it is full.
+                }
+                if (first.position() > 0 && !Arrays.equals(first.array(), header)) {
+                    System.err.println(FILE + ": not a record of cobaltite, so it was left as it is, and what exceptions left was not written");
+                    return;
+                }
+                java.nio.ByteBuffer all = java.nio.ByteBuffer.wrap(((first.position() == 0 ? HEADER + "\n" : "") + text).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                long at = channel.size();
+                while (all.hasRemaining()) {
+                    at += channel.write(all, at);
+                }
+            } catch (IOException | RuntimeException e) {
+                System.err.println(FILE + ": " + e);
+            }
+        }
+    }
+
+    static {
+        Left.start();
+    }
+
     /** Ends the run from anywhere in it. */
-    static final class StopRun extends RuntimeException {
+    static final class StopRun extends RuntimeException implements Noted {
         private static final long serialVersionUID = 1L;
 
         /**
@@ -54,6 +352,7 @@ final class Cobol {
 
         private StopRun(int code, boolean isOfLibrary) {
             super("STOP RUN", null, false, false);
+            Left.here();
             this.code = code;
             this.isOfLibrary = isOfLibrary;
         }
@@ -73,6 +372,7 @@ final class Cobol {
 
     /** The end of a run: the system gets this code. */
     static void ends(int code) {
+        Left.ends();
         ended = code;
         if (exits && code != 0) {
             System.exit(code);
@@ -80,11 +380,12 @@ final class Cobol {
     }
 
     /** Goes back to the program which called this one. */
-    static final class GoBack extends RuntimeException {
+    static final class GoBack extends RuntimeException implements Noted {
         private static final long serialVersionUID = 1L;
 
         GoBack() {
             super("GOBACK", null, false, false);
+            Left.here();
         }
     }
 
@@ -109,13 +410,14 @@ final class Cobol {
         }
 
         /** Control goes back to a PERFORM which others are within. */
-        static final class ComesBack extends RuntimeException {
+        static final class ComesBack extends RuntimeException implements Noted {
             private static final long serialVersionUID = 1L;
 
             final transient Active to;
 
             private ComesBack(Active to) {
                 super("PERFORM", null, false, false);
+                Left.here();
                 this.to = to;
             }
         }
@@ -263,13 +565,14 @@ final class Cobol {
     }
 
     /** Control came to where the PERFORM with this number ends, which comes back: those which were executed after it are ended. */
-    static final class CameBack extends RuntimeException {
+    static final class CameBack extends RuntimeException implements Noted {
         private static final long serialVersionUID = 1L;
 
         final int at;
 
         CameBack(int at) {
             super("the end of another PERFORM", null, false, false);
+            Left.here();
             this.at = at;
         }
     }
@@ -314,11 +617,12 @@ final class Cobol {
     static boolean exits = true;
 
     /** A run-time error, told as `cobaltite run` tells it, when the JVM goes on. */
-    static final class Failed extends RuntimeException {
+    static final class Failed extends RuntimeException implements Noted {
         private static final long serialVersionUID = 1L;
 
         Failed(String text) {
             super(text, null, false, false);
+            Left.here();
         }
 
         @Override
@@ -491,6 +795,8 @@ final class Cobol {
 
     /** Ends the run after a run-time error, as `cobaltite run` does: it is told, and the exit code is 3. */
     static void failed(RuntimeException e) {
+        Left.of(e);
+        Left.ends();
         String text = (e instanceof NotClosed ? "" : where(e)) + told(e);
         if (!exits) {
             throw new Failed(text);
@@ -535,6 +841,7 @@ final class Cobol {
                 program.run();
             } catch (Throwable e) {
                 end[0] = e;
+                Left.of(e);
             }
         }, "main", 512L << 20);
         thread.start();
@@ -545,11 +852,13 @@ final class Cobol {
         }
         String called = end[0] instanceof java.lang.VirtualMachineError ? calledAgain(end[0].getStackTrace(), recursive) : null;
         if (called != null) {
+            Left.ends();
             System.out.flush();
             System.err.println(called + " is called again before it came back, and there is no room for one more call: too many of them have not come back");
             System.exit(3);
         }
         if (end[0] instanceof java.lang.StackOverflowError) {
+            Left.ends();
             System.out.flush();
             System.err.println("PERFORM or CALL nested too deeply: the stack of the Java machine is full; a GO TO out of the range of a PERFORM leaves it active (error 154)");
             System.exit(3);
@@ -737,6 +1046,7 @@ final class Cobol {
     /** The object of the program of this class is made. */
     static void loaded(String program) {
         LOADED.add(program);
+        Left.loaded(program);
     }
 
     /**
@@ -3194,6 +3504,7 @@ final class Cobol {
         if (file != null && !file.isEmpty()) {
             System.err.println("not supported: COBCONFIGJVM names " + file + ", the Java properties file of the run-time tuners of JVM COBOL"
                     + " (HRRTRHRTCF01), and no page tells the names of its properties");
+            Left.ends();
             System.exit(3);
         }
     }

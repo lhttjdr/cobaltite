@@ -31,6 +31,7 @@ final class HexFloat implements Comparable<HexFloat> {
 
         SizeError(String text) {
             super(text);
+            Cobol.Left.here();
         }
     }
 
