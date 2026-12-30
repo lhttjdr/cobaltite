@@ -73,7 +73,7 @@ fn shared(programs: &[Program], files: &[String]) -> HashSet<String> {
 
 /// What each probe of a program counted, as far as the places in the classes tell. `file` is the source of the program, as the Java
 /// translation names it. `shared`: the places which another program has too.
-fn probes(p: &Program, file: &str, places: &HashMap<String, Vec<State>>, shared: &HashSet<String>) -> Vec<State> {
+fn probes(p: &Program, file: &str, places: &HashMap<String, Vec<State>>, shared: &HashSet<String>, bad_text: Option<&str>) -> Vec<State> {
     let name = |at: &Position| place_in(file, at);
     // A statement of a copybook which is copied several times is there once, as the first copy has it, and is counted in each.
     let mut counted: HashMap<usize, usize> = HashMap::new();
@@ -86,7 +86,16 @@ fn probes(p: &Program, file: &str, places: &HashMap<String, Vec<State>>, shared:
     }
     let is_copied = |s: usize| counted.get(&s).is_some_and(|n| *n > 1);
     let of_copies = |s: usize| is_copied(s) || shared.contains(&name(&p.statements[s].position));
-    let statements = jacoco_lines::statements(&p.statements, &name, places, shared, &is_copied);
+    let mut statements = jacoco_lines::statements(&p.statements, &name, places, shared, &is_copied);
+    if let Some(class) = bad_text {
+        // The text of this class is not there, or is of another translation: a statement without a place in the classes is not known for that too.
+        let why = State::Unknown(Why::NoText(class.to_string()));
+        for s in &mut statements {
+            if *s == State::Unknown(Why::NoCode) {
+                *s = why.clone();
+            }
+        }
+    }
     let edges = jacoco_lines::edges(p, &statements, &of_copies);
     let procedures = jacoco_lines::procedures(p, &statements, &of_copies);
     if !p.statements.iter().any(|s| places.contains_key(&name(&s.position))) && statements.iter().all(|s| *s == State::Unknown(Why::NoCode)) {
@@ -108,10 +117,33 @@ pub type NotKnown = BTreeMap<Why, [usize; 3]>;
 
 /// The file of coverage for these programs, from the state of each place: as [`crate::coverage::counted`]
 /// writes it, without the probes of which nothing is known, and without decisions; and what is not known of each program.
-pub fn mapped(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], program_ids: &[String], places: &HashMap<String, Vec<State>>) -> (Value, Vec<NotKnown>) {
+pub fn mapped(programs: &[Program], files: &[std::path::PathBuf], texts: &[String], program_ids: &[String], places: &jacoco_lines::Places) -> (Value, Vec<NotKnown>) {
     let names: Vec<String> = files.iter().map(|f| f.display().to_string()).collect();
     let shared = shared(programs, &names);
-    let states: Vec<Vec<State>> = programs.iter().zip(&names).map(|(p, file)| probes(p, file, places, &shared)).collect();
+    // The class name of a program's outermost program, as the Java translation names its class (before a suffix for a name already taken).
+    let expected_class = |i: usize| {
+        let mut outer = i;
+        while let Some(parent) = programs[outer].parent {
+            outer = parent;
+        }
+        let p = &programs[outer];
+        cobaltite_java::class_name(if p.name_without_as.is_some() { &p.name } else { &p.written_name })
+    };
+    let bad_text = |i: usize, file: &str| -> Option<String> {
+        let want = expected_class(i);
+        let all: Vec<&(String, HashSet<String>)> = places
+            .without_text
+            .iter()
+            .filter(|(class, _)| class == &want || class.strip_prefix(&want).is_some_and(|rest| !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit())))
+            .collect();
+        let by_file: Vec<&String> = all.iter().filter(|(_, files)| files.contains(file)).map(|(class, _)| class).collect();
+        match by_file.as_slice() {
+            [one] => Some((*one).clone()),
+            [] => (all.len() == 1).then(|| all[0].0.clone()),
+            _ => None,
+        }
+    };
+    let states: Vec<Vec<State>> = programs.iter().enumerate().zip(&names).map(|((i, p), file)| probes(p, file, &places.states, &shared, bad_text(i, file).as_deref())).collect();
     let coverage = cobaltite_interp::Coverage { counts: states.iter().map(|all| all.iter().map(|s| u64::from(*s == State::Executed)).collect()).collect(), vectors: Vec::new() };
     let mut all = crate::coverage::counted(programs, files, texts, program_ids, &coverage, None);
     for (i, program) in all["programs"].as_array_mut().into_iter().flatten().enumerate() {

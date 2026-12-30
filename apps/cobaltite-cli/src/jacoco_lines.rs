@@ -258,8 +258,16 @@ fn unescaped(text: &str) -> Option<String> {
 pub type Lines = Vec<(u32, u64, u64)>;
 
 /// The state of each place, as the SMAP names it, of the classes in `folder`: by the file of Java too, as several can have one.
-pub fn places(lines: &HashMap<String, Lines>, folder: &Path, runs: &Result<Vec<&Run>, Why>) -> std::io::Result<HashMap<String, Vec<State>>> {
+pub struct Places {
+    pub states: HashMap<String, Vec<State>>,
+    /// The classes whose `.java` is not beside them or is the text of another translation, by class name, with the COBOL files their SMAP names.
+    pub without_text: Vec<(String, HashSet<String>)>,
+}
+
+/// The state of each place, as the SMAP names it, of the classes in `folder`; and the classes without their text.
+pub fn places(lines: &HashMap<String, Lines>, folder: &Path, runs: &Result<Vec<&Run>, Why>) -> std::io::Result<Places> {
     let mut out: HashMap<String, Vec<State>> = HashMap::new();
+    let mut without_text: Vec<(String, HashSet<String>)> = Vec::new();
     let mut files: Vec<(String, std::path::PathBuf)> = Vec::new();
     let mut pending = vec![folder.to_path_buf()];
     let mut hashes: HashMap<String, String> = HashMap::new();
@@ -288,12 +296,17 @@ pub fn places(lines: &HashMap<String, Lines>, folder: &Path, runs: &Result<Vec<&
     }
     let texts: HashMap<String, Text> = files.into_iter().filter(|(java, _)| tables.contains_key(java)).map(|(java, path)| Ok((java, Text::of(&std::fs::read_to_string(path)?)))).collect::<std::io::Result<_>>()?;
     for (java, table) in &tables {
+        let text = texts.get(java).filter(|t| t.is_of(table));
+        if text.is_none() {
+            let files: HashSet<String> = table.iter().filter(|(_, place)| place != "-").filter_map(|(_, place)| parsed(place).map(|(file, _)| file)).collect();
+            without_text.push((java.trim_end_matches(".java").to_string(), files));
+        }
         let Some(lines) = lines.get(java) else {
             let why = State::Unknown(Why::NoReport(java.trim_end_matches(".java").to_string()));
             table.iter().filter(|e| e.1 != "-").for_each(|(_, place)| out.entry(place.clone()).or_default().push(why.clone()));
             continue;
         };
-        for (line, state) in states(java, lines, texts.get(java).filter(|t| t.is_of(table)), &hashes, runs) {
+        for (line, state) in states(java, lines, text, &hashes, runs) {
             // The last entry at or before the line.
             let at = table.partition_point(|e| e.0 <= line);
             if let Some((_, place)) = at.checked_sub(1).map(|i| &table[i]).filter(|e| e.1 != "-") {
@@ -301,7 +314,7 @@ pub fn places(lines: &HashMap<String, Lines>, folder: &Path, runs: &Result<Vec<&
             }
         }
     }
-    Ok(out)
+    Ok(Places { states: out, without_text })
 }
 
 /// The state of each line of a file of Java which has instructions.
@@ -387,7 +400,25 @@ pub fn statements(all: &[Statement], name: &dyn Fn(&Position) -> String, places:
         .map(|s| {
             let copy = all[s].position.copied_at.as_deref();
             // One which is copied several times is there once, for the first copy: it does not tell that the copy here was executed.
-            let is_inner = |i: usize| i != s && extents[s].as_ref().is_some_and(|e| starts[i].iter().any(|(at, of)| *of == copy && at.as_ref().is_some_and(|at| e.has(at))));
+            let is_inner = |i: usize| {
+                if i == s {
+                    return false;
+                }
+                // A statement nested in a phrase of this one: the parent which its `behind` names, followed up. The text of a statement can
+                // reach over the next statement of a phrase (an ON EXCEPTION of a JSON GENERATE), which is no statement in it.
+                let mut at = i;
+                while let Some((parent, _)) = &all[at].behind {
+                    if *parent == s {
+                        return true;
+                    }
+                    if *parent == at {
+                        break;
+                    }
+                    at = *parent;
+                }
+                // A phrase which has no edge counted (WHEN of SEARCH) leaves no `behind` to follow: by its text then.
+                all[i].behind.is_none() && extents[s].as_ref().is_some_and(|e| starts[i].iter().any(|(at, of)| *of == copy && at.as_ref().is_some_and(|at| e.has(at))))
+            };
             let inner: Vec<(&State, bool)> = (0..own.len()).filter(|&i| is_inner(i)).map(|i| (&alone[i], is_copied(i))).collect();
             let of_phrases = State::of_all(phrases.get(&s).into_iter().flatten().copied());
             if of_phrases == State::Executed || inner.contains(&(&State::Executed, false)) {

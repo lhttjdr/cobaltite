@@ -80,7 +80,7 @@ impl Kit {
 
     /// The report of what ran so far.
     fn report(&self) {
-        let report = Command::new("java").current_dir(&self.folder).arg("-jar").arg(self.lib.join("jacococli.jar")).args(["report", "j.exec", "--classfiles", "classes", "--xml", "j.xml"]).output().unwrap();
+        let report = Command::new("java").arg("-XX:-UsePerfData").current_dir(&self.folder).arg("-jar").arg(self.lib.join("jacococli.jar")).args(["report", "j.exec", "--classfiles", "classes", "--xml", "j.xml"]).output().unwrap();
         assert!(report.status.success(), "{}", String::from_utf8_lossy(&report.stderr));
     }
 
@@ -447,7 +447,7 @@ fn classes_which_a_run_did_not_measure() {
     for e in std::fs::read_dir(kit.folder.join("classes")).unwrap().map(|e| e.unwrap()).filter(|e| !e.file_name().to_string_lossy().starts_with("Never")) {
         std::fs::copy(e.path(), kit.folder.join("less").join(e.file_name())).unwrap();
     }
-    let report = Command::new("java").current_dir(&kit.folder).arg("-jar").arg(kit.lib.join("jacococli.jar")).args(["report", "j.exec", "--classfiles", "less", "--xml", "less.xml"]).output().unwrap();
+    let report = Command::new("java").arg("-XX:-UsePerfData").current_dir(&kit.folder).arg("-jar").arg(kit.lib.join("jacococli.jar")).args(["report", "j.exec", "--classfiles", "less", "--xml", "less.xml"]).output().unwrap();
     assert!(report.status.success());
     let out = kit.command(&["coverage", "jacoco", "less.xml", "classes", "-o", "less.json", "--record", "r.txt"], &kit.sources);
     let said = String::from_utf8_lossy(&out.stderr).into_owned();
@@ -467,20 +467,20 @@ fn records_which_are_not_whole() {
     };
     // Its own main; then its own class.
     std::fs::write(kit.folder.join("classes/Mine.java"), "public class Mine { public static void main(String[] a) { try { new Ends().run(); } catch (RuntimeException e) { } } }\n").unwrap();
-    assert!(Command::new("javac").args(["-cp", "classes", "-d", "classes", "classes/Mine.java"]).current_dir(&kit.folder).status().unwrap().success());
+    assert!(Command::new("javac").args(["-J-XX:-UsePerfData", "-cp", "classes", "-d", "classes", "classes/Mine.java"]).current_dir(&kit.folder).status().unwrap().success());
     kit.java("Mine", "", &[RECORD]);
     assert_eq!(parts(&told(&kit, "was started by another main than that of a translated program: start it by its own class.")), NOT_KNOWN);
     // In a thread, as test frameworks do.
     anew(&kit);
     std::fs::write(kit.folder.join("classes/Threaded.java"), "public class Threaded { public static void main(String[] a) throws Exception { Thread t = new Thread(() -> Ends.main(a)); t.start(); t.join(); } }\n").unwrap();
-    assert!(Command::new("javac").args(["-cp", "classes", "-d", "classes", "classes/Threaded.java"]).current_dir(&kit.folder).status().unwrap().success());
+    assert!(Command::new("javac").args(["-J-XX:-UsePerfData", "-cp", "classes", "-d", "classes", "classes/Threaded.java"]).current_dir(&kit.folder).status().unwrap().success());
     kit.java("Threaded", "", &[RECORD]);
     assert_eq!(parts(&told(&kit, "was started by another main than that of a translated program: start it by its own class.")), NOT_KNOWN);
     // By a class which extends that of the program: the JVM makes that one first, whose static block loads the runtime. Its `main` takes the error.
     let library = "$set ooctrl(+p)\nIDENTIFICATION DIVISION.\nPROGRAM-ID. ends.\nCLASS-CONTROL.\n    ORDEREDCOLLECTION IS CLASS \"ordrdcll\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9 VALUE 1.\n01 L USAGE OBJECT REFERENCE.\n01 N PIC S9(9) COMP-5 VALUE 3.\n01 T.\n  05 X PIC 9 OCCURS 3.\nPROCEDURE DIVISION.\nMAIN-P.\n    INVOKE ORDEREDCOLLECTION \"ofReferences\" USING N RETURNING L.\n    PERFORM LEAVES.\nLEAVES.\n    MOVE X(K + 8) TO K.\nUNUSED.\n    DISPLAY 'unused'.\nEND PROGRAM ends.\n";
     let Some(extended) = Kit::of("MF", "extended", &[("ends.cbl", library)], &[]) else { return };
     std::fs::write(extended.folder.join("classes/Mine.java"), "public class Mine extends Ends { public static void main(String[] a) { try { new Ends().run(); } catch (RuntimeException e) { } } }\n").unwrap();
-    assert!(Command::new("javac").args(["-cp", "classes", "-d", "classes", "classes/Mine.java"]).current_dir(&extended.folder).status().unwrap().success());
+    assert!(Command::new("javac").args(["-J-XX:-UsePerfData", "-cp", "classes", "-d", "classes", "classes/Mine.java"]).current_dir(&extended.folder).status().unwrap().success());
     extended.java("Mine", "", &[RECORD]);
     let t = told(&extended, "was started by another main than that of a translated program: start it by its own class.");
     assert_ne!(t.get("statement:ENDS//MAIN-P#2"), Some(false));
@@ -500,9 +500,9 @@ fn records_which_are_not_whole() {
     // Classes instrumented before the run, whose agent is a library.
     anew(&kit);
     let cli = kit.lib.join("jacococli.jar");
-    assert!(Command::new("java").current_dir(&kit.folder).arg("-jar").arg(&cli).args(["instrument", "classes", "--dest", "instrumented"]).output().unwrap().status.success());
+    assert!(Command::new("java").arg("-XX:-UsePerfData").current_dir(&kit.folder).arg("-jar").arg(&cli).args(["instrument", "classes", "--dest", "instrumented"]).output().unwrap().status.success());
     let path = std::env::join_paths([PathBuf::from("instrumented"), kit.lib.join("jacocoagent.jar")]).unwrap();
-    Command::new("java").current_dir(&kit.folder).args(["-Djacoco-agent.destfile=j.exec", RECORD, "-cp"]).arg(path).arg("Ends").output().unwrap();
+    Command::new("java").arg("-XX:-UsePerfData").current_dir(&kit.folder).args(["-Djacoco-agent.destfile=j.exec", RECORD, "-cp"]).arg(path).arg("Ends").output().unwrap();
     assert_eq!(parts(&told(&kit, dumped)), NOT_KNOWN);
     anew(&kit);
     kit.java("Ends", ",output=file", &[RECORD]);
@@ -549,7 +549,7 @@ fn counts_dumped_while_the_program_runs() {
     while !line.contains("bye") {
         assert!(std::io::BufRead::read_line(&mut out, &mut line).unwrap() > 0, "{line}");
     }
-    let dump = Command::new("java").current_dir(&kit.folder).arg("-jar").arg(kit.lib.join("jacococli.jar")).args(["dump", "--address", "127.0.0.1", "--port", &port.to_string(), "--destfile", "j.exec"]).output().unwrap();
+    let dump = Command::new("java").arg("-XX:-UsePerfData").current_dir(&kit.folder).arg("-jar").arg(kit.lib.join("jacococli.jar")).args(["dump", "--address", "127.0.0.1", "--port", &port.to_string(), "--destfile", "j.exec"]).output().unwrap();
     assert!(dump.status.success(), "{}", String::from_utf8_lossy(&dump.stderr));
     std::io::Write::write_all(&mut child.stdin.take().unwrap(), b"1\n").unwrap();
     child.wait().unwrap();

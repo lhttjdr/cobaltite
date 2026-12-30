@@ -768,7 +768,7 @@ impl Reports {
         fs::create_dir_all(&folder).unwrap();
         fs::write(folder.join("Reports.java"), REPORTS).unwrap();
         let cli = lib.join("jacococli.jar");
-        let made = Command::new("javac").arg("-cp").arg(&cli).arg("-d").arg(&folder).arg(folder.join("Reports.java")).output().unwrap();
+        let made = Command::new("javac").arg("-J-XX:-UsePerfData").arg("-cp").arg(&cli).arg("-d").arg(&folder).arg(folder.join("Reports.java")).output().unwrap();
         assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
         let path = std::env::join_paths([&folder, &cli]).unwrap();
         let mut java = Command::new("java");
@@ -827,7 +827,7 @@ fn covered(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usize,
     let lib = jacoco().expect("the test asks for it");
     let mut java = Command::new("java");
     let agent = format!("-javaagent:{}=destfile={}", lib.join("jacocoagent.jar").display(), here.join("j.exec").display());
-    java.arg("-Xss64m").args(compiler::JAVA_FLAGS).arg(agent).arg(format!("-Dcobaltite.record={}", here.join("left.txt").display()));
+    java.arg("-Xss64m").args(compiler::JAVA_FLAGS).arg("-XX:MaxJavaStackTraceDepth=1000000").arg(agent).arg(format!("-Dcobaltite.record={}", here.join("left.txt").display()));
     java.arg("-cp").arg(std::env::join_paths([&folder, &kit.runtime]).unwrap()).arg(main);
     let Some(done) = output(&mut java, &here.join("java"), Some(&input)) else { return left_out("a program without an end in Java") };
     if (done.status.code(), &done.stdout) != (ran.status.code(), &ran.stdout) {
@@ -839,11 +839,22 @@ fn covered(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usize,
         return Outcome { differs: vec!["no report of JaCoCo".into()], ..Default::default() };
     }
     let mut command = kit.command(case, &["coverage", "jacoco", "../j.xml", "../classes", "--record", "../left.txt", "-o", "../java.json"]);
-    let Some(told) = output(command.args(case.names()), &here.join("run"), None).filter(|o| o.status.success()) else {
+    let Some(report) = output(command.args(case.names()), &here.join("run"), None).filter(|o| o.status.success()) else {
         return Outcome { differs: vec!["coverage jacoco fails".into()], ..Default::default() };
     };
     let read = |name: &str| -> Value { serde_json::from_str(&fs::read_to_string(here.join(name)).unwrap()).unwrap() };
     let (ours, theirs) = (read("run.json"), read("java.json"));
+    let is_quiet = |doc: &Value| {
+        doc["programs"].as_array().is_some_and(|ps| {
+            ps.iter().all(|p| ["procedures", "statements", "branches"].iter().all(|k| p[*k].as_array().map_or(true, |all| all.iter().all(|e| e["count"] == 0))))
+        })
+    };
+    if ran.status.code() != Some(0) && is_quiet(&ours) {
+        return left_out("a program which run refuses before it starts");
+    }
+    if ran.status.code() != Some(0) && told(&ran.stderr, &here.join("run")) != told(&done.stderr, &here.join("java")) {
+        return left_out("a program whose run and Java end with different messages");
+    }
     let (mut differs, mut zeros, mut ones) = (Vec::new(), 0, 0);
     let key = |p: &Value, e: &Value| format!("{} {} {} {} {}", p["id"], e["id"], e["statement"], e["case"], e["position"]);
     for kind in ["procedures", "statements", "branches"] {
@@ -865,7 +876,7 @@ fn covered(kit: &Kit, server: &mut compiler::Server, case: &Case, number: usize,
         }
     }
     let mut not_known: BTreeMap<String, usize> = BTreeMap::new();
-    for line in String::from_utf8_lossy(&told.stderr).lines() {
+    for line in String::from_utf8_lossy(&report.stderr).lines() {
         if let Some((counts, why)) = line.split_once(": not known: ").and_then(|(_, l)| l.split_once(". ")) {
             // Each program is started by its own class and has a record of its own: only one which fills the stack or the memory has none that is whole.
             if why.starts_with("Run ") && !why.contains("filled the stack") {

@@ -45,7 +45,7 @@ fn left(what: &str, sources: &[&str], dialect: Dialect, options: &[&str]) -> (St
     let classes = translated_together(&sources, dialect).unwrap();
     let files: Vec<PathBuf> = classes.iter().map(|c| folder.join(format!("{}.java", c.name))).collect();
     classes.iter().zip(&files).for_each(|(c, f)| fs::write(f, &c.source).unwrap());
-    let made = Command::new("javac").args(["-nowarn", "-encoding", "UTF-8", "-cp"]).arg(runtime_classes()).arg("-d").arg(&folder).args(&files).output().unwrap();
+    let made = Command::new("javac").args(["-J-XX:-UsePerfData", "-nowarn", "-encoding", "UTF-8", "-cp"]).arg(runtime_classes()).arg("-d").arg(&folder).args(&files).output().unwrap();
     assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));
     let record = folder.join("left.txt");
     run(&folder, &record, &classes[0].name, options);
@@ -66,7 +66,7 @@ fn left(what: &str, sources: &[&str], dialect: Dialect, options: &[&str]) -> (St
 
 fn run(folder: &Path, record: &Path, class: &str, options: &[&str]) -> std::process::Output {
     let path = std::env::join_paths([folder, runtime_classes()]).unwrap();
-    Command::new("java").arg(format!("-Dcobaltite.record={}", record.display())).args(options).arg("-cp").arg(path).arg(class).output().unwrap()
+    Command::new("java").arg("-XX:-UsePerfData").arg(format!("-Dcobaltite.record={}", record.display())).args(options).arg("-cp").arg(path).arg(class).output().unwrap()
 }
 
 fn program(name: &str, data: &str, procedure: &str) -> String {
@@ -121,12 +121,12 @@ fn the_file_and_a_run_without_the_property() {
     let classes = translated_together(&[source], Dialect::Ibm).unwrap();
     let file = folder.join(format!("{}.java", classes[0].name));
     fs::write(&file, &classes[0].source).unwrap();
-    assert!(Command::new("javac").args(["-nowarn", "-encoding", "UTF-8", "-cp"]).arg(runtime_classes()).arg("-d").arg(&folder).arg(&file).status().unwrap().success());
+    assert!(Command::new("javac").args(["-J-XX:-UsePerfData", "-nowarn", "-encoding", "UTF-8", "-cp"]).arg(runtime_classes()).arg("-d").arg(&folder).arg(&file).status().unwrap().success());
     let record = folder.join("left.txt");
     fs::write(&record, "mine\n").unwrap();
     let out = run(&folder, &record, &classes[0].name, &[]);
     let path = std::env::join_paths([folder.as_path(), runtime_classes()]).unwrap();
-    let without = Command::new("java").arg("-cp").arg(path).arg(&classes[0].name).current_dir(&folder).output().unwrap();
+    let without = Command::new("java").arg("-XX:-UsePerfData").arg("-cp").arg(path).arg(&classes[0].name).current_dir(&folder).output().unwrap();
     assert_eq!((out.status.code(), &out.stdout), (without.status.code(), &without.stdout));
     assert!(String::from_utf8_lossy(&out.stderr).contains("not a record of cobaltite"), "{}", String::from_utf8_lossy(&out.stderr));
     assert_eq!((without.stderr, fs::read_to_string(&record).unwrap().as_str()), (Vec::new(), "mine\n"));

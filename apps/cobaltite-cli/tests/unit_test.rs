@@ -599,7 +599,7 @@ fn records_of_test_cases_in_java() {
     // javac is a JVM with these options too, but does not load the runtime.
     assert_eq!(runs.len(), 3, "{record}");
     assert!(runs.iter().all(|r| r.split(' ').nth(2) == Some("whole")), "{record}");
-    let report = Command::new("java").arg("-jar").arg(lib.join("jacococli.jar")).args(["report", "j.exec", "--classfiles", "dumped", "--xml", "j.xml"]).current_dir(&p.0).output().unwrap();
+    let report = Command::new("java").arg("-XX:-UsePerfData").arg("-jar").arg(lib.join("jacococli.jar")).args(["report", "j.exec", "--classfiles", "dumped", "--xml", "j.xml"]).current_dir(&p.0).output().unwrap();
     assert!(report.status.success(), "{}", String::from_utf8_lossy(&report.stderr));
     let told = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["coverage", "jacoco", "j.xml", "dumped", "--record", "r.txt", "-o", "java.json", "--dialect", "MF", "--preprocess", "suite.cbl"]).current_dir(&p.0).output().unwrap();
     let said = String::from_utf8_lossy(&told.stderr);

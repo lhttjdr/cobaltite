@@ -241,7 +241,12 @@ pub(crate) fn table(lines: Vec<String>) -> (Vec<String>, String, String) {
 pub(crate) fn fields(table: &str, subscripts: &str) -> Vec<String> {
     let lines = "Where its lines come from in COBOL, for the messages of errors (see Cobol.where): a line of Java and the statement from there on, or - for none.";
     let items = "The subscripts in the statements of COBOL_LINES, for the message of one outside its table: the line of Java there, how many occurrences there are, and the item; with ( before the number, those of reference modification and the characters of the item.";
-    let mut out = field("COBOL_LINES", lines, table);
+    let mut out = if table.is_empty() {
+        // A program without a statement has the field too: the runtime knows its classes by it.
+        vec![String::new(), format!("    /** {lines} */"), "    static final String[] COBOL_LINES = {};".to_string()]
+    } else {
+        field("COBOL_LINES", lines, table)
+    };
     out.extend(field("COBOL_SUBSCRIPTS", items, subscripts));
     out
 }

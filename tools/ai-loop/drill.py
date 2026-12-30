@@ -895,8 +895,9 @@ def step_layout(rn, project, phase, analyze_full):
 
 
 def drop_files_section(text):
-    """A description of the input without [files]: what a program translated to Java takes (it finds the
-    files by environment variables, DD_<name> of Micro Focus), with the answers of SQL."""
+    """A description of the input without [files] and with other-files = "environment": what a program
+    translated to Java takes (it finds the files by environment variables, DD_<name> of Micro Focus),
+    with the answers of SQL."""
     out, skip = [], False
     for line in text.splitlines(True):
         s = line.strip()
@@ -909,6 +910,8 @@ def drop_files_section(text):
             else:
                 continue
         out.append(line)
+    if not any(l.strip().startswith("other-files") for l in out):
+        out.insert(0, 'other-files = "environment"\n')
     return "".join(out)
 
 

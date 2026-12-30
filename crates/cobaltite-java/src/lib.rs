@@ -235,6 +235,11 @@ pub const DATABASE: &str = include_str!("CobolDatabase.java");
 /// `tests/unspecified.rs`, which keeps them equal to those of Rust.
 pub const UNSPECIFIED: &str = include_str!("Unspecified.java");
 
+/// The name of the Java class which the translation gives a program called `name`, before a suffix for a name already taken.
+pub fn class_name(name: &str) -> String {
+    names::class_name(name)
+}
+
 /// The names and sources of the classes which these ones need.
 pub fn runtime(classes: &[Class]) -> Vec<(&'static str, &'static str)> {
     let uses = |f: fn(&Class) -> bool| classes.iter().any(f);
