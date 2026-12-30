@@ -1,19 +1,16 @@
-# T1221, design 35cfc9c2f
-reader	P1: who derives something from a place: groups, own, Phrases, the propagation of 0 and the procedures, all in probes and Phrases::of of coverage_java.rs; the design replaces them by steps 3 to 8	apps/cobaltite-cli/src/coverage_java.rs ; design/coverage.md
-reader	P1: what leaves a line of Java: searched "throw new" and "extends RuntimeException" in cobaltite-java: StopRun, GoBack, CameBack, ComesBack, and errors; the table of the design has each	crates/cobaltite-java/src/Cobol.java ; crates/cobaltite-java/src/statements.rs:2137 ; crates/cobaltite-java/src/procedures.rs:1105
-reader	P2: who reads the list of statements: coverage, coverage_java and the recorder of the flow (memory.rs, which compares the COPY already)	crates/cobaltite-interp/src/memory.rs:259 ; crates/cobaltite-ir/src/statements.rs
-reader	P3: a contained program is a class in the same file of Java, and only the outer class gets the SMAP: so the program is told by the line, not by the class file	selfcheck/T1221-logs/raw-lines.log ; crates/cobaltite-java/src/smap.rs:219
-reader	P4: who shows the counts: report text, lcov, jacoco, cobertura, html, merge, and native when it adds	apps/cobaltite-cli/src/coverage_report.rs ; crates/cobaltite-native/src/coverage.rs
-valid	P1: what stays 0: a PERFORM not covered whose paragraph ends nothing or was not executed (COV-034, 035), the other edge, what is behind it; tried on raw lines: n.cbl 8:28, c.cbl 8:29, s.cbl 28:23	selfcheck/T1221-logs/raw-lines.log
-valid	P6: a parameterized section performed twice is one method of Java and one statement, count 2 (p.cbl)	selfcheck/T1221-logs/raw-lines.log
-refusal	classes of another text or version: exit 2, the words and the remedy are in the design (COV-053, 054); not tried, as there is no code yet	design/coverage.md
-claim	not covered does not mean not executed, also for the condition before a PERFORM which is left (s.cbl 28:16) and for a PERFORM which came back (27:5)	selfcheck/T1221-logs/raw-lines.log
-claim	after a run-time error the statements before the failed one have no probe either (e.cbl 15:5, 16:5)	selfcheck/T1221-logs/raw-lines.log
-claim	CALL has a line before that of the call, so it is covered though the program does not come back (n.cbl 11:31)	selfcheck/T1221-logs/raw-lines.log
-claim	an outer PERFORM which comes back leaves the inner one uncovered (o.cbl 10:5)	selfcheck/T1221-logs/raw-lines.log
-claim	Java refuses EXEC CICS and XML PARSE, so an ABEND is no case	selfcheck/T1221-logs/raw-lines.log ; crates/cobaltite-java/src/lib.rs:526
-when	every dialect; only coverage jacoco but for P2, which holds for run and compiled too; PERFORM-TYPE of Micro Focus has its row	design/cases/coverage.tsv
-told	P5: the guide gets the rule, the example before and after and who is affected (percentages are of the known lines) in en, zh, ja: COV-063; now it still tells the old rules (Java, 3 points), and COV-023 says a copy is not told	docs/execution/coverage.md ; design/cases/coverage.tsv
+# T1221, design 8731ca708, round 2
+reader	P1, P10: every way by which a line is left, by kind: each "throw" of StopRun, GoBack, ComesBack, CameBack and ofLibrary, each System.exit (ends, failed, nesting twice, configurationOfJvm), halt (none), each catch in generated code (rs) and each catch of RuntimeException in the runtime: those of CobolFile and asCOMP5Object have no translated line between throw and catch; the table of the design has the kinds	crates/cobaltite-java/src/Cobol.java:3197 ; crates/cobaltite-java/src/Cobol.java:15025 ; crates/cobaltite-java/src/CobolFile.java:6337 ; crates/cobaltite-java/src/hexadecimal.rs:445
+reader	P10: exceptions without a stack trace of their own: 12 classes with (…, false, false) in Cobol, CobolDescription, CobolDatabase, CobolSql, CobolMarkup; each notes the stack where it is made, COV-083	crates/cobaltite-java/src/CobolDescription.java:899 ; crates/cobaltite-java/src/CobolSql.java:46
+reader	P1: what is derived from a place: groups, own, Phrases, procedures in coverage_java.rs: replaced by steps 1 to 6	apps/cobaltite-cli/src/coverage_java.rs ; design/coverage.md
+valid	P1, P8: recorded for STOP RUN, GOBACK in a called program, USE procedure in SORT in EVALUATE, CALL in ELSE, GO TO out of a range: the PERFORMs around are executed as run counts them, and what is behind them is not. k.cbl of the review: PERFORM A. PERFORM B. exact	selfcheck/T1221-logs/trial.log
+valid	P11: a run-time error: PERFORM and failed statement recorded; the MOVE and ADD before it, without a call of Java, come by step 2. So all statements are known, where round 1 knew 1 of 10	selfcheck/T1221-logs/trial-errors.log
+claim	step 2 is needed: in the trial, which has steps 1 and 3 only, the places marked <<<< (27:5 in s.cbl, 15:5 and 16:5 in e.cbl) are the only wrong ones, and each is in front of a recorded one with no other way in	selfcheck/T1221-logs/trial.log ; selfcheck/T1221-logs/trial-errors.log
+claim	P9: the session id is had from the agent in the JVM and is the sessioninfo id of the report; with SIGTERM the record says running, with SIGKILL neither file has anything, two runs give two sessioninfo (tried by hand; COV-069 to 072 will hold it)	selfcheck/T1221-logs/trial.sh ; selfcheck/T1221-logs/patch.py
+claim	the trial calls the 3000 calls deep run "running", as its thread waits in nesting: the design notes the own end first	selfcheck/T1221-logs/trial-errors.log ; crates/cobaltite-java/src/Cobol.java
+refusal	none: without a whole record nothing is refused; the message says what to set, its options were tried by hand (-Dcobaltite.left in the trial) but for the depth of the trace	design/coverage.md
+when	only a run with the property; every dialect; without it the runtime does nothing (COV-084)	design/cases/coverage.tsv
+told	P4, P5: here the message with number and reason, and the guide with the example (COV-063); the file and the reports are T1249. Where the guide still tells the old rules is corrected with the code	design/cases/coverage.tsv ; docs/execution/coverage.md
+told	P2, P3, P6: copies, classes and parameterized sections are T1248 by the decision of the PM; COV-066 says that a shared copybook is still wrong	studies/T1221.md ; design/cases/coverage.tsv
 control	none: no rule changed: a design	none
-question	P7: the log of the code will be with --nocapture and a count of Skipped, as for T1189 and T1211	selfcheck/T1211-logs/tests.log
-question	a proof (allow-list): where nothing is known of how a run ended, all is handled as after an error (COV-043), not as good	design/cases/coverage.tsv
+question	P7: the log of the code with --nocapture and the count of Skipped	selfcheck/T1211-logs/tests.log
+question	an allow-list which proves: a record counts only if it says whole and its session is in the report as often as in the record; all else falls to the safe rule	design/coverage.md

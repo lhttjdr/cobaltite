@@ -51,3 +51,41 @@ S.java:67
    36:5 performStatement run 1 recorded 
    39:5 displayStatement run 0 missed 
 #### noex
+exit 0
+<sessioninfo id="dev-718c7807" start="1798610699479" dump="1798610699904"/>
+run dev-718c7807 whole
+Stops.java:19
+Stops.java:15
+N.java:25
+N.java:8
+N.java:43
+   8:14 continueStatement run 1 no-code 
+   8:28 performStatement run 0 missed 
+   11:14 moveStatement run 0 missed 
+   12:5 moveStatement run 0 missed 
+   22:5 moveStatement run 0 missed 
+#### oo
+exit 0
+<sessioninfo id="dev-5994c76" start="1798610714612" dump="1798610715043"/>
+run dev-5994c76 whole
+Ends.java:23
+Ends.java:18
+Ends.java:13
+C.java:22
+C.java:14
+C.java:7
+C.java:36
+   8:14 performStatement run 1 recorded 
+   8:29 displayStatement run 0 missed 
+   12:5 displayStatement run 0 missed 
+   18:5 performStatement run 1 recorded 
+   19:5 displayStatement run 0 missed 
+   23:5 displayStatement run 0 missed 
+#### last
+exit 0
+<sessioninfo id="dev-1e45e614" start="1798610733581" dump="1798610734102"/>
+run dev-1e45e614 whole
+L.java:61
+L.java:7
+L.java:95
+   9:5 displayStatement run 0 missed 
