@@ -1,0 +1,258 @@
+kind of use	result	parameter	same item twice	scalar or table	sent or given back	place in the code	result or test
+static CALL	no	IN	no	scalar	sent	params (places_of, results = s.into)	ODY-001 of the static tests: calls_through_odbc_iaq1742951816041
+static CALL	no	IN	no	scalar	given back	given_back -> Answer::back -> set_by_call; the result in answer.rows -> s.into	nothing comes back: its indicator stays (seen in the same tests)
+static CALL	no	IN	no	table	sent	params (places_of, results = s.into)	ODY-010
+static CALL	no	IN	no	table	given back	given_back -> Answer::back -> set_by_call; the result in answer.rows -> s.into	nothing comes back: its indicator stays (seen in the same tests)
+static CALL	no	IN	yes	scalar	sent	params (places_of, results = s.into)	ODY-070
+static CALL	no	IN	yes	scalar	given back	given_back -> Answer::back -> set_by_call; the result in answer.rows -> s.into	nothing comes back: its indicator stays (seen in the same tests)
+static CALL	no	IN	yes	table	sent	params (places_of, results = s.into)	ODY-074
+static CALL	no	IN	yes	table	given back	given_back -> Answer::back -> set_by_call; the result in answer.rows -> s.into	nothing comes back: its indicator stays (seen in the same tests)
+static CALL	no	OUT	no	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+static CALL	no	OUT	no	scalar	given back	given_back -> Answer::back -> set_by_call; the result in answer.rows -> s.into	ODY-001 of the static tests: calls_through_odbc_iaq1742951816041
+static CALL	no	OUT	no	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+static CALL	no	OUT	no	table	given back	given_back -> Answer::back -> set_by_call; the result in answer.rows -> s.into	ODY-010
+static CALL	no	OUT	yes	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+static CALL	no	OUT	yes	scalar	given back	given_back -> Answer::back -> set_by_call; the result in answer.rows -> s.into	ODY-070
+static CALL	no	OUT	yes	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+static CALL	no	OUT	yes	table	given back	given_back -> Answer::back -> set_by_call; the result in answer.rows -> s.into	ODY-074
+static CALL	no	INOUT	no	scalar	sent	params (places_of, results = s.into)	ODY-001 of the static tests: calls_through_odbc_iaq1742951816041
+static CALL	no	INOUT	no	scalar	given back	given_back -> Answer::back -> set_by_call; the result in answer.rows -> s.into	ODY-001 of the static tests: calls_through_odbc_iaq1742951816041
+static CALL	no	INOUT	no	table	sent	params (places_of, results = s.into)	ODY-010
+static CALL	no	INOUT	no	table	given back	given_back -> Answer::back -> set_by_call; the result in answer.rows -> s.into	ODY-010
+static CALL	no	INOUT	yes	scalar	sent	params (places_of, results = s.into)	ODY-070
+static CALL	no	INOUT	yes	scalar	given back	given_back -> Answer::back -> set_by_call; the result in answer.rows -> s.into	ODY-070
+static CALL	no	INOUT	yes	table	sent	params (places_of, results = s.into)	ODY-074
+static CALL	no	INOUT	yes	table	given back	given_back -> Answer::back -> set_by_call; the result in answer.rows -> s.into	ODY-074
+static CALL	yes	IN	no	scalar	sent	params (places_of, results = s.into)	ODY-004
+static CALL	yes	IN	no	scalar	given back	given_back -> Answer::back -> set_by_call; the result in answer.rows -> s.into	ODY-004
+static CALL	yes	IN	no	table	sent	cobaltite-ir sql_rows	tables with a result: refused before the run
+static CALL	yes	IN	no	table	given back	cobaltite-ir sql_rows	tables with a result: refused before the run
+static CALL	yes	IN	yes	scalar	sent	params (places_of, results = s.into)	ODY-073
+static CALL	yes	IN	yes	scalar	given back	given_back -> Answer::back -> set_by_call; the result in answer.rows -> s.into	ODY-073
+static CALL	yes	IN	yes	table	sent	cobaltite-ir sql_rows	tables with a result: refused before the run
+static CALL	yes	IN	yes	table	given back	cobaltite-ir sql_rows	tables with a result: refused before the run
+static CALL	yes	OUT	no	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+static CALL	yes	OUT	no	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+static CALL	yes	OUT	no	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+static CALL	yes	OUT	no	table	given back	cobaltite-ir sql_rows	tables with a result: refused before the run
+static CALL	yes	OUT	yes	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+static CALL	yes	OUT	yes	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+static CALL	yes	OUT	yes	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+static CALL	yes	OUT	yes	table	given back	cobaltite-ir sql_rows	tables with a result: refused before the run
+static CALL	yes	INOUT	no	scalar	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+static CALL	yes	INOUT	no	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+static CALL	yes	INOUT	no	table	sent	cobaltite-ir sql_rows	tables with a result: refused before the run
+static CALL	yes	INOUT	no	table	given back	cobaltite-ir sql_rows	tables with a result: refused before the run
+static CALL	yes	INOUT	yes	scalar	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+static CALL	yes	INOUT	yes	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+static CALL	yes	INOUT	yes	table	sent	cobaltite-ir sql_rows	tables with a result: refused before the run
+static CALL	yes	INOUT	yes	table	given back	cobaltite-ir sql_rows	tables with a result: refused before the run
+cursor of a static call	no	IN	no	scalar	sent	params (places_of, results = 0, uses in the order of the text: declared_cursor)	result_sets_through_odbc, calls_of_postgresql_through_odbc
+cursor of a static call	no	IN	no	scalar	given back	closed_call -> given_back -> back; the result among uses	nothing comes back: its indicator stays (seen in the same tests)
+cursor of a static call	no	IN	no	table	sent	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	no	IN	no	table	given back	closed_call -> given_back -> back; the result among uses	nothing comes back: its indicator stays (seen in the same tests)
+cursor of a static call	no	IN	yes	scalar	sent	params (places_of, results = 0, uses in the order of the text: declared_cursor)	ODY-071
+cursor of a static call	no	IN	yes	scalar	given back	closed_call -> given_back -> back; the result among uses	nothing comes back: its indicator stays (seen in the same tests)
+cursor of a static call	no	IN	yes	table	sent	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	no	IN	yes	table	given back	closed_call -> given_back -> back; the result among uses	nothing comes back: its indicator stays (seen in the same tests)
+cursor of a static call	no	OUT	no	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+cursor of a static call	no	OUT	no	scalar	given back	closed_call -> given_back -> back; the result among uses	result_sets_through_odbc, calls_of_postgresql_through_odbc
+cursor of a static call	no	OUT	no	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+cursor of a static call	no	OUT	no	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	no	OUT	yes	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+cursor of a static call	no	OUT	yes	scalar	given back	closed_call -> given_back -> back; the result among uses	ODY-071
+cursor of a static call	no	OUT	yes	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+cursor of a static call	no	OUT	yes	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	no	INOUT	no	scalar	sent	params (places_of, results = 0, uses in the order of the text: declared_cursor)	result_sets_through_odbc, calls_of_postgresql_through_odbc
+cursor of a static call	no	INOUT	no	scalar	given back	closed_call -> given_back -> back; the result among uses	result_sets_through_odbc, calls_of_postgresql_through_odbc
+cursor of a static call	no	INOUT	no	table	sent	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	no	INOUT	no	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	no	INOUT	yes	scalar	sent	params (places_of, results = 0, uses in the order of the text: declared_cursor)	ODY-071
+cursor of a static call	no	INOUT	yes	scalar	given back	closed_call -> given_back -> back; the result among uses	ODY-071
+cursor of a static call	no	INOUT	yes	table	sent	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	no	INOUT	yes	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	yes	IN	no	scalar	sent	params (places_of, results = 0, uses in the order of the text: declared_cursor)	ODY-004
+cursor of a static call	yes	IN	no	scalar	given back	closed_call -> given_back -> back; the result among uses	ODY-004
+cursor of a static call	yes	IN	no	table	sent	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	yes	IN	no	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	yes	IN	yes	scalar	sent	params (places_of, results = 0, uses in the order of the text: declared_cursor)	ODY-073
+cursor of a static call	yes	IN	yes	scalar	given back	closed_call -> given_back -> back; the result among uses	ODY-073
+cursor of a static call	yes	IN	yes	table	sent	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	yes	IN	yes	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	yes	OUT	no	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+cursor of a static call	yes	OUT	no	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+cursor of a static call	yes	OUT	no	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+cursor of a static call	yes	OUT	no	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	yes	OUT	yes	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+cursor of a static call	yes	OUT	yes	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+cursor of a static call	yes	OUT	yes	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+cursor of a static call	yes	OUT	yes	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	yes	INOUT	no	scalar	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+cursor of a static call	yes	INOUT	no	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+cursor of a static call	yes	INOUT	no	table	sent	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	yes	INOUT	no	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	yes	INOUT	yes	scalar	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+cursor of a static call	yes	INOUT	yes	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+cursor of a static call	yes	INOUT	yes	table	sent	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a static call	yes	INOUT	yes	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+prepared call	no	IN	no	scalar	sent	using_params, by position	ODY-001 to 006
+prepared call	no	IN	no	scalar	given back	called_procedure with of = 0..n -> back	nothing comes back: its indicator stays (seen in the same tests)
+prepared call	no	IN	no	table	sent	using_params, by position	ODY-010
+prepared call	no	IN	no	table	given back	called_procedure with of = 0..n -> back	nothing comes back: its indicator stays (seen in the same tests)
+prepared call	no	IN	yes	scalar	sent	using_params, by position	ODY-072
+prepared call	no	IN	yes	scalar	given back	called_procedure with of = 0..n -> back	nothing comes back: its indicator stays (seen in the same tests)
+prepared call	no	IN	yes	table	sent	using_params, by position	ODY-074
+prepared call	no	IN	yes	table	given back	called_procedure with of = 0..n -> back	nothing comes back: its indicator stays (seen in the same tests)
+prepared call	no	OUT	no	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+prepared call	no	OUT	no	scalar	given back	called_procedure with of = 0..n -> back	ODY-001 to 006
+prepared call	no	OUT	no	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+prepared call	no	OUT	no	table	given back	called_procedure with of = 0..n -> back	ODY-010
+prepared call	no	OUT	yes	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+prepared call	no	OUT	yes	scalar	given back	called_procedure with of = 0..n -> back	ODY-072
+prepared call	no	OUT	yes	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+prepared call	no	OUT	yes	table	given back	called_procedure with of = 0..n -> back	ODY-074
+prepared call	no	INOUT	no	scalar	sent	using_params, by position	ODY-001 to 006
+prepared call	no	INOUT	no	scalar	given back	called_procedure with of = 0..n -> back	ODY-001 to 006
+prepared call	no	INOUT	no	table	sent	using_params, by position	ODY-010
+prepared call	no	INOUT	no	table	given back	called_procedure with of = 0..n -> back	ODY-010
+prepared call	no	INOUT	yes	scalar	sent	using_params, by position	ODY-072
+prepared call	no	INOUT	yes	scalar	given back	called_procedure with of = 0..n -> back	ODY-072
+prepared call	no	INOUT	yes	table	sent	using_params, by position	ODY-074
+prepared call	no	INOUT	yes	table	given back	called_procedure with of = 0..n -> back	ODY-074
+prepared call	yes	IN	no	scalar	sent	using_params, by position	ODY-004
+prepared call	yes	IN	no	scalar	given back	called_procedure with of = 0..n -> back	ODY-004
+prepared call	yes	IN	no	table	sent	using_params, by position	ODY-010
+prepared call	yes	IN	no	table	given back	called_procedure with of = 0..n -> back	ODY-010
+prepared call	yes	IN	yes	scalar	sent	using_params, by position	ODY-073
+prepared call	yes	IN	yes	scalar	given back	called_procedure with of = 0..n -> back	ODY-073
+prepared call	yes	IN	yes	table	sent	using_params, by position	ODY-074
+prepared call	yes	IN	yes	table	given back	called_procedure with of = 0..n -> back	ODY-074
+prepared call	yes	OUT	no	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+prepared call	yes	OUT	no	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+prepared call	yes	OUT	no	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+prepared call	yes	OUT	no	table	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+prepared call	yes	OUT	yes	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+prepared call	yes	OUT	yes	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+prepared call	yes	OUT	yes	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+prepared call	yes	OUT	yes	table	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+prepared call	yes	INOUT	no	scalar	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+prepared call	yes	INOUT	no	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+prepared call	yes	INOUT	no	table	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+prepared call	yes	INOUT	no	table	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+prepared call	yes	INOUT	yes	scalar	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+prepared call	yes	INOUT	yes	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+prepared call	yes	INOUT	yes	table	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+prepared call	yes	INOUT	yes	table	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+cursor of a prepared call	no	IN	no	scalar	sent	using_params, by position; called_cursors keeps the hosts	ODY-020 to 022
+cursor of a prepared call	no	IN	no	scalar	given back	closed_call with of = 0..n -> back	nothing comes back: its indicator stays (seen in the same tests)
+cursor of a prepared call	no	IN	no	table	sent	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	no	IN	no	table	given back	closed_call with of = 0..n -> back	nothing comes back: its indicator stays (seen in the same tests)
+cursor of a prepared call	no	IN	yes	scalar	sent	using_params, by position; called_cursors keeps the hosts	ODY-072
+cursor of a prepared call	no	IN	yes	scalar	given back	closed_call with of = 0..n -> back	nothing comes back: its indicator stays (seen in the same tests)
+cursor of a prepared call	no	IN	yes	table	sent	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	no	IN	yes	table	given back	closed_call with of = 0..n -> back	nothing comes back: its indicator stays (seen in the same tests)
+cursor of a prepared call	no	OUT	no	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+cursor of a prepared call	no	OUT	no	scalar	given back	closed_call with of = 0..n -> back	ODY-020 to 022
+cursor of a prepared call	no	OUT	no	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+cursor of a prepared call	no	OUT	no	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	no	OUT	yes	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+cursor of a prepared call	no	OUT	yes	scalar	given back	closed_call with of = 0..n -> back	ODY-072
+cursor of a prepared call	no	OUT	yes	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+cursor of a prepared call	no	OUT	yes	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	no	INOUT	no	scalar	sent	using_params, by position; called_cursors keeps the hosts	ODY-020 to 022
+cursor of a prepared call	no	INOUT	no	scalar	given back	closed_call with of = 0..n -> back	ODY-020 to 022
+cursor of a prepared call	no	INOUT	no	table	sent	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	no	INOUT	no	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	no	INOUT	yes	scalar	sent	using_params, by position; called_cursors keeps the hosts	ODY-072
+cursor of a prepared call	no	INOUT	yes	scalar	given back	closed_call with of = 0..n -> back	ODY-072
+cursor of a prepared call	no	INOUT	yes	table	sent	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	no	INOUT	yes	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	yes	IN	no	scalar	sent	using_params, by position; called_cursors keeps the hosts	ODY-004
+cursor of a prepared call	yes	IN	no	scalar	given back	closed_call with of = 0..n -> back	ODY-004
+cursor of a prepared call	yes	IN	no	table	sent	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	yes	IN	no	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	yes	IN	yes	scalar	sent	using_params, by position; called_cursors keeps the hosts	ODY-073
+cursor of a prepared call	yes	IN	yes	scalar	given back	closed_call with of = 0..n -> back	ODY-073
+cursor of a prepared call	yes	IN	yes	table	sent	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	yes	IN	yes	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	yes	OUT	no	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+cursor of a prepared call	yes	OUT	no	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+cursor of a prepared call	yes	OUT	no	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+cursor of a prepared call	yes	OUT	no	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	yes	OUT	yes	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+cursor of a prepared call	yes	OUT	yes	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+cursor of a prepared call	yes	OUT	yes	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+cursor of a prepared call	yes	OUT	yes	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	yes	INOUT	no	scalar	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+cursor of a prepared call	yes	INOUT	no	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+cursor of a prepared call	yes	INOUT	no	table	sent	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	yes	INOUT	no	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	yes	INOUT	yes	scalar	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+cursor of a prepared call	yes	INOUT	yes	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+cursor of a prepared call	yes	INOUT	yes	table	sent	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+cursor of a prepared call	yes	INOUT	yes	table	given back	cobaltite-ir declared_cursor; tables_not_done	a cursor takes no tables: refused before
+SQLDA (prepared, and its cursor)	no	IN	no	scalar	sent	in_sqlda -> using_params, by position	ODY-012
+SQLDA (prepared, and its cursor)	no	IN	no	scalar	given back	back, by position	nothing comes back: its indicator stays (seen in the same tests)
+SQLDA (prepared, and its cursor)	no	IN	no	table	sent	in_sqlda -> using_params, by position	ODY-010
+SQLDA (prepared, and its cursor)	no	IN	no	table	given back	back, by position	nothing comes back: its indicator stays (seen in the same tests)
+SQLDA (prepared, and its cursor)	no	IN	yes	scalar	sent	in_sqlda -> using_params, by position	ODY-077
+SQLDA (prepared, and its cursor)	no	IN	yes	scalar	given back	back, by position	nothing comes back: its indicator stays (seen in the same tests)
+SQLDA (prepared, and its cursor)	no	IN	yes	table	sent	in_sqlda -> using_params, by position	ODY-077 (no result, scalar); the same code by position as ODY-073, ODY-074: not run with an SQLDA
+SQLDA (prepared, and its cursor)	no	IN	yes	table	given back	back, by position	nothing comes back: its indicator stays (seen in the same tests)
+SQLDA (prepared, and its cursor)	no	OUT	no	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+SQLDA (prepared, and its cursor)	no	OUT	no	scalar	given back	back, by position	ODY-012
+SQLDA (prepared, and its cursor)	no	OUT	no	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+SQLDA (prepared, and its cursor)	no	OUT	no	table	given back	back, by position	ODY-010
+SQLDA (prepared, and its cursor)	no	OUT	yes	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+SQLDA (prepared, and its cursor)	no	OUT	yes	scalar	given back	back, by position	ODY-077
+SQLDA (prepared, and its cursor)	no	OUT	yes	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+SQLDA (prepared, and its cursor)	no	OUT	yes	table	given back	back, by position	ODY-077 (no result, scalar); the same code by position as ODY-073, ODY-074: not run with an SQLDA
+SQLDA (prepared, and its cursor)	no	INOUT	no	scalar	sent	in_sqlda -> using_params, by position	ODY-012
+SQLDA (prepared, and its cursor)	no	INOUT	no	scalar	given back	back, by position	ODY-012
+SQLDA (prepared, and its cursor)	no	INOUT	no	table	sent	in_sqlda -> using_params, by position	ODY-010
+SQLDA (prepared, and its cursor)	no	INOUT	no	table	given back	back, by position	ODY-010
+SQLDA (prepared, and its cursor)	no	INOUT	yes	scalar	sent	in_sqlda -> using_params, by position	ODY-077
+SQLDA (prepared, and its cursor)	no	INOUT	yes	scalar	given back	back, by position	ODY-077
+SQLDA (prepared, and its cursor)	no	INOUT	yes	table	sent	in_sqlda -> using_params, by position	ODY-077 (no result, scalar); the same code by position as ODY-073, ODY-074: not run with an SQLDA
+SQLDA (prepared, and its cursor)	no	INOUT	yes	table	given back	back, by position	ODY-077 (no result, scalar); the same code by position as ODY-073, ODY-074: not run with an SQLDA
+SQLDA (prepared, and its cursor)	yes	IN	no	scalar	sent	in_sqlda -> using_params, by position	ODY-004
+SQLDA (prepared, and its cursor)	yes	IN	no	scalar	given back	back, by position	ODY-004
+SQLDA (prepared, and its cursor)	yes	IN	no	table	sent	in_sqlda -> using_params, by position	ODY-010
+SQLDA (prepared, and its cursor)	yes	IN	no	table	given back	back, by position	ODY-010
+SQLDA (prepared, and its cursor)	yes	IN	yes	scalar	sent	in_sqlda -> using_params, by position	ODY-077 (no result, scalar); the same code by position as ODY-073, ODY-074: not run with an SQLDA
+SQLDA (prepared, and its cursor)	yes	IN	yes	scalar	given back	back, by position	ODY-077 (no result, scalar); the same code by position as ODY-073, ODY-074: not run with an SQLDA
+SQLDA (prepared, and its cursor)	yes	IN	yes	table	sent	in_sqlda -> using_params, by position	ODY-077 (no result, scalar); the same code by position as ODY-073, ODY-074: not run with an SQLDA
+SQLDA (prepared, and its cursor)	yes	IN	yes	table	given back	back, by position	ODY-077 (no result, scalar); the same code by position as ODY-073, ODY-074: not run with an SQLDA
+SQLDA (prepared, and its cursor)	yes	OUT	no	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+SQLDA (prepared, and its cursor)	yes	OUT	no	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+SQLDA (prepared, and its cursor)	yes	OUT	no	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+SQLDA (prepared, and its cursor)	yes	OUT	no	table	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+SQLDA (prepared, and its cursor)	yes	OUT	yes	scalar	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+SQLDA (prepared, and its cursor)	yes	OUT	yes	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+SQLDA (prepared, and its cursor)	yes	OUT	yes	table	sent	call_values_in / dynamic_call_values: NULL, not read	not read: ODY-005, ODY-070 M3, M6
+SQLDA (prepared, and its cursor)	yes	OUT	yes	table	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+SQLDA (prepared, and its cursor)	yes	INOUT	no	scalar	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+SQLDA (prepared, and its cursor)	yes	INOUT	no	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+SQLDA (prepared, and its cursor)	yes	INOUT	no	table	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+SQLDA (prepared, and its cursor)	yes	INOUT	no	table	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+SQLDA (prepared, and its cursor)	yes	INOUT	yes	scalar	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+SQLDA (prepared, and its cursor)	yes	INOUT	yes	scalar	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+SQLDA (prepared, and its cursor)	yes	INOUT	yes	table	sent	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+SQLDA (prepared, and its cursor)	yes	INOUT	yes	table	given back	odbc.rs call_of	PostgreSQL: refused, no function has a result and OUT; other servers not checked
+SELECT INTO	-	-	yes	scalar	sent	params (places_of; INTO is not in the text of the driver)	ODY-075
+SELECT INTO	-	-	yes	scalar	given back	cells, by the column -> s.into	ODY-075
+SELECT INTO	-	-	yes	table	sent	cobaltite-ir sql_rows	tables are not sent there: refused
+SELECT INTO	-	-	yes	table	given back	cells, by the column -> s.into	ODY-075
+query of a static cursor, FETCH	-	-	yes	scalar	sent	params with the hosts of the DECLARE	ODY-075
+query of a static cursor, FETCH	-	-	yes	scalar	given back	cells -> s.into	ODY-075
+query of a static cursor, FETCH	-	-	yes	table	sent	cobaltite-ir sql_rows	tables are not sent there: refused
+query of a static cursor, FETCH	-	-	yes	table	given back	cells -> s.into	ODY-075
+query of a prepared cursor, FETCH	-	-	yes	scalar	sent	using_params	ODY-075
+query of a prepared cursor, FETCH	-	-	yes	scalar	given back	cells -> s.into	ODY-075
+query of a prepared cursor, FETCH	-	-	yes	table	sent	cobaltite-ir sql_rows	tables are not sent there: refused
+query of a prepared cursor, FETCH	-	-	yes	table	given back	cells -> s.into	ODY-075
+INSERT, UPDATE, DELETE, static	-	-	yes	scalar	sent	params	ODY-064, ODY-076
+INSERT, UPDATE, DELETE, static	-	-	yes	table	sent	params	ODY-064, ODY-076
+INSERT, UPDATE, DELETE, prepared	-	-	yes	scalar	sent	using_params	ODY-076
+INSERT, UPDATE, DELETE, prepared	-	-	yes	table	sent	using_params	by position as ODY-076; tables once: execute_with_host_tables; twice by the same using_params (ODY-074)
+static CALL and its cursor, prepared call and its cursor, with the answers of a description	both	OUT, INOUT	yes	both	given back	sql.rs answered_uses, static_gives_back; CobolSql.java alike	OES-074, 076 to 078 (T1212)

@@ -117,6 +117,7 @@
 | GRF | 116 to 124 | T1149 |
 | COV | 001 to 019, 024 | T1189, T1211, T1221 |
 | COV | 020 to 023, 025 to 029 | T1211 |
+| COV | 030 to 069 | T1221 |
 | PWD | 001 to 060 | T1192 |
 | TLK | 043 to 049 | T1196 |
 | FML | 124 to 131 | T1196 |
@@ -147,13 +148,15 @@
 | OES | 060 to 079 | T1212 |
 | CALLS | 1445 to 1469 | T1215 |
 | HIT | 001 to 179 (new table hitachi) | T0614 |
-| CHK | 029 to 140 | T1125 |
-| TWC | 046 to 055 | T1125 |
+| CHK | 029 to 098, 118 to 140 | T1125 |
+| CHK | 099 to 117 | T1246 |
+| TWC | 046 to 049 | T1125 |
+| TWC | 050 to 055 | T1246 |
 | DFL | 968, 969, 988, 989 | T1212 |
 | PHC | 120 to 127 | B301 it |
 | DAT | 900, 901 | B301 it |
 | DFL | 960 to 967 | B301 it |
-| STR | 280 to 285 | B301 it |
+| STR | 280 to 286 | B301 it |
 | CALLS | 1440 to 1444 | B301 it |
 | FML | 140, 141 | B301 it |
 | DFL | 970 to 987 | T1245 (from T1196) |

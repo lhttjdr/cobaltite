@@ -1,204 +1,109 @@
-statement and operand	what an earlier operand moves	bytes of the old and the new place	dialect rule	cause of the marks	ways	rows
-ADD	subscript	old not found, new unknown	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-032, 081
-ADD	subscript	old known, new unknown	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-031, 033, 082
-ADD	subscript	old unknown, new known	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-034, 083 (SUBTRACT, same operation), TWC-048 turn-add-new
-ADD	subscript	old not found, new known	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-030, 081
-ADD	subscript	not come to	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-051 to 058, 061, 062, 086
-ADD	part	any	every dialect	any	run, compiled, Java	none: a receiver of arithmetic is numeric and has no reference modification (LR 6.4 p. 298; HRLHLHPDF60RU032), CHK-054 for an operand of the value
-ADD	count	any	every dialect	any	run, compiled, Java	none: a numeric receiver has no length by OCCURS DEPENDING ON; an operand of the value: CHK-055
-ADD	address of the record	any	every dialect	any	run, compiled, Java	none: no arithmetic statement or MOVE stores an address of a record; SET does
-ADD	its own value	old unknown, new known	every dialect	MF new memory	run, compiled, Java	CHK-046; none for the number of the receiver itself: it is read where it is first stored
-SUBTRACT	subscript	old not found, new unknown	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	TWC-048 with CHK-032 (one operation Compute)
-SUBTRACT	subscript	old known, new unknown	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-035, 082
-SUBTRACT	subscript	old unknown, new known	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-034, 083
-SUBTRACT	subscript	old not found, new known	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-030 (one operation Compute)
-SUBTRACT	subscript	not come to	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-051 to 058, 061, 062, 086
-SUBTRACT	part	any	every dialect	any	run, compiled, Java	none: a receiver of arithmetic is numeric and has no reference modification (LR 6.4 p. 298; HRLHLHPDF60RU032), CHK-054 for an operand of the value
-SUBTRACT	count	any	every dialect	any	run, compiled, Java	none: a numeric receiver has no length by OCCURS DEPENDING ON; an operand of the value: CHK-055
-SUBTRACT	address of the record	any	every dialect	any	run, compiled, Java	none: no arithmetic statement or MOVE stores an address of a record; SET does
-SUBTRACT	its own value	old unknown, new known	every dialect	MF new memory	run, compiled, Java	CHK-046; none for the number of the receiver itself: it is read where it is first stored
-MULTIPLY	subscript	old not found, new unknown	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-032 (one operation Compute)
-MULTIPLY	subscript	old known, new unknown	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-037, 082
-MULTIPLY	subscript	old unknown, new known	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-036, 083
-MULTIPLY	subscript	old not found, new known	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-030 (one operation Compute)
-MULTIPLY	subscript	not come to	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-051 to 058, 061, 062, 086
-MULTIPLY	part	any	every dialect	any	run, compiled, Java	none: a receiver of arithmetic is numeric and has no reference modification (LR 6.4 p. 298; HRLHLHPDF60RU032), CHK-054 for an operand of the value
-MULTIPLY	count	any	every dialect	any	run, compiled, Java	none: a numeric receiver has no length by OCCURS DEPENDING ON; an operand of the value: CHK-055
-MULTIPLY	address of the record	any	every dialect	any	run, compiled, Java	none: no arithmetic statement or MOVE stores an address of a record; SET does
-MULTIPLY	its own value	old unknown, new known	every dialect	MF new memory	run, compiled, Java	CHK-046; none for the number of the receiver itself: it is read where it is first stored
-DIVIDE INTO	subscript	old not found, new unknown	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-032 (one operation Compute)
-DIVIDE INTO	subscript	old known, new unknown	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-039, 082
-DIVIDE INTO	subscript	old unknown, new known	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-038, 083
-DIVIDE INTO	subscript	old not found, new known	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-030 (one operation Compute)
-DIVIDE INTO	subscript	not come to	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-051 to 058, 061, 062, 086
-DIVIDE INTO	part	any	every dialect	any	run, compiled, Java	none: a receiver of arithmetic is numeric and has no reference modification (LR 6.4 p. 298; HRLHLHPDF60RU032), CHK-054 for an operand of the value
-DIVIDE INTO	count	any	every dialect	any	run, compiled, Java	none: a numeric receiver has no length by OCCURS DEPENDING ON; an operand of the value: CHK-055
-DIVIDE INTO	address of the record	any	every dialect	any	run, compiled, Java	none: no arithmetic statement or MOVE stores an address of a record; SET does
-DIVIDE INTO	its own value	old unknown, new known	every dialect	MF new memory	run, compiled, Java	CHK-046; none for the number of the receiver itself: it is read where it is first stored
-DIVIDE REMAINDER	subscript	old not found, new unknown	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-032, 041 (Divide)
-DIVIDE REMAINDER	subscript	old known, new unknown	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-041, 084
-DIVIDE REMAINDER	subscript	old unknown, new known	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-040, 085
-DIVIDE REMAINDER	subscript	old not found, new known	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-029, 048
-DIVIDE REMAINDER	subscript	not come to	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-051 to 058, 061, 062, 086
-DIVIDE REMAINDER	part	any	every dialect	any	run, compiled, Java	none: a receiver of arithmetic is numeric and has no reference modification (LR 6.4 p. 298; HRLHLHPDF60RU032), CHK-054 for an operand of the value
-DIVIDE REMAINDER	count	any	every dialect	any	run, compiled, Java	none: a numeric receiver has no length by OCCURS DEPENDING ON; an operand of the value: CHK-055
-DIVIDE REMAINDER	address of the record	any	every dialect	any	run, compiled, Java	none: no arithmetic statement or MOVE stores an address of a record; SET does
-DIVIDE REMAINDER	its own value	old unknown, new known	every dialect	MF new memory	run, compiled, Java	CHK-046; none for the number of the receiver itself: it is read where it is first stored
-COMPUTE	subscript	old not found, new unknown	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-043, CALLS-1364
-COMPUTE	subscript	old known, new unknown	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-043, 084
-COMPUTE	subscript	old unknown, new known	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-042, 085
-COMPUTE	subscript	old not found, new known	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-029, 048
-COMPUTE	subscript	not come to	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-051 to 058, 061, 062, 086
-COMPUTE	part	any	every dialect	any	run, compiled, Java	none: a receiver of arithmetic is numeric and has no reference modification (LR 6.4 p. 298; HRLHLHPDF60RU032), CHK-054 for an operand of the value
-COMPUTE	count	any	every dialect	any	run, compiled, Java	none: a numeric receiver has no length by OCCURS DEPENDING ON; an operand of the value: CHK-055
-COMPUTE	address of the record	any	every dialect	any	run, compiled, Java	none: no arithmetic statement or MOVE stores an address of a record; SET does
-COMPUTE	its own value	old unknown, new known	every dialect	MF new memory	run, compiled, Java	CHK-046
-MOVE	subscript	old not found, new unknown	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-045, 111
-MOVE	subscript	old known, new unknown	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-045, 084, 111
-MOVE	subscript	old unknown, new known	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-044, 085, 111
-MOVE	subscript	old not found, new known	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	CHK-048
-MOVE	subscript	not come to	each receiver in turn, every dialect	MF new memory; IBM short record; SQL and rest=unknown all	run, compiled, Java	none: MOVE comes to every receiver (HRLHLHPDFA02)
-MOVE	part	old not found, new unknown	every dialect	rest=unknown, MF new memory	run, compiled, Java	CHK-111, TWC-048 turn-part
-MOVE	part	old known, new unknown	every dialect	rest=unknown, MF new memory	run, compiled, Java	CHK-111, TWC-048 turn-part
-MOVE	part	old unknown, new known	every dialect	rest=unknown, MF new memory	run, compiled, Java	CHK-111, TWC-048 turn-part
-MOVE	part	old not found, new known	every dialect	rest=unknown	run, compiled, Java	CHK-111 (third part), CHK-048
-MOVE	count	old unknown, new known	every dialect	rest=unknown	run, compiled, Java	CHK-112
-MOVE	count	new unknown	every dialect	any	run, compiled, Java	none: the count is the first receiver itself, so it is known when it was stored
-MOVE	address of the record	any	every dialect	any	run, compiled, Java	none: no arithmetic statement or MOVE stores an address of a record; SET does
-MOVE	its own value	old unknown, new known	every dialect	MF new memory	run, compiled, Java	CHK-046
-INSPECT TALLYING, counter	subscript	old not found, new unknown	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-099, 101, 116
-INSPECT TALLYING, counter	subscript	old not found, new unknown	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-INSPECT TALLYING, counter	subscript	old known, new unknown	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-099, 101, 116
-INSPECT TALLYING, counter	subscript	old known, new unknown	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-INSPECT TALLYING, counter	subscript	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-100, 101
-INSPECT TALLYING, counter	subscript	old unknown, new known	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-INSPECT TALLYING, counter	subscript	old not found, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-113
-INSPECT TALLYING, counter	subscript	old not found, new known	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-INSPECT TALLYING, counter	subscript	not come to	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	none: INSPECT comes to every counter
-INSPECT TALLYING, counter	subscript	not come to	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-063 to 067, 079, 080, CALLS-1221, 1222, CHK-013
-INSPECT TALLYING, counter	part	any	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-111 and CHK-099 to 109: a part is among what tells where a place is, one question for both (tells_where)
-INSPECT TALLYING, counter	part	any	once (MF, IBM, ISO 1985)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-115: held as a subscript is (moves_with asks tells_where)
-INSPECT TALLYING, counter	count	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	none: a counter is numeric, so it has no length of its own; a count before it moves it as a subscript does: CHK-099
-INSPECT TALLYING, counter	address of the record	any	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	none: STRING, UNSTRING and INSPECT store no address; the pointer of a record is no item which they could name
-INSPECT TALLYING, counter	its own value	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-102 (not given); given by an earlier counter: that one reads it first, so it stops there
-INSPECT TALLYING, counter	its own value	old unknown, new known	once (MF, IBM, ISO 1985)	any	run, compiled, Java	CHK-115
-INSPECT TALLYING REPLACING, second statement	subscript	old not found, new unknown	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-117
-INSPECT TALLYING REPLACING, second statement	subscript	old not found, new unknown	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-INSPECT TALLYING REPLACING, second statement	subscript	old known, new unknown	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-117
-INSPECT TALLYING REPLACING, second statement	subscript	old known, new unknown	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-INSPECT TALLYING REPLACING, second statement	subscript	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-117
-INSPECT TALLYING REPLACING, second statement	subscript	old unknown, new known	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-INSPECT TALLYING REPLACING, second statement	subscript	old not found, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-117 (first and third)
-INSPECT TALLYING REPLACING, second statement	subscript	old not found, new known	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-INSPECT TALLYING REPLACING, second statement	subscript	not come to	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	none: both are done
-INSPECT TALLYING REPLACING, second statement	subscript	not come to	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-063 to 067, 079, 080, CALLS-1221, 1222, CHK-013
-INSPECT TALLYING REPLACING, second statement	part	any	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-111 and CHK-099 to 109: a part is among what tells where a place is, one question for both (tells_where)
-INSPECT TALLYING REPLACING, second statement	part	any	once (MF, IBM, ISO 1985)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-115: held as a subscript is (moves_with asks tells_where)
-INSPECT TALLYING REPLACING, second statement	count	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	none: a counter is numeric, so it has no length of its own; a count before it moves it as a subscript does: CHK-099
-INSPECT TALLYING REPLACING, second statement	address of the record	any	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	none: STRING, UNSTRING and INSPECT store no address; the pointer of a record is no item which they could name
-INSPECT TALLYING REPLACING, second statement	its own value	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	none: it is only written
-INSPECT TALLYING REPLACING, second statement	its own value	old unknown, new known	once (MF, IBM, ISO 1985)	any	run, compiled, Java	CHK-115
-UNSTRING, item of INTO	subscript	old not found, new unknown	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-105, 108
-UNSTRING, item of INTO	subscript	old not found, new unknown	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-UNSTRING, item of INTO	subscript	old known, new unknown	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-105, 108, 116
-UNSTRING, item of INTO	subscript	old known, new unknown	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-UNSTRING, item of INTO	subscript	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-106, 108, 116
-UNSTRING, item of INTO	subscript	old unknown, new known	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-UNSTRING, item of INTO	subscript	old not found, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-113
-UNSTRING, item of INTO	subscript	old not found, new known	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-UNSTRING, item of INTO	subscript	not come to	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-114
-UNSTRING, item of INTO	subscript	not come to	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-063 to 067, 079, 080, CALLS-1221, 1222, CHK-013
-UNSTRING, item of INTO	part	any	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-111 and CHK-099 to 109: a part is among what tells where a place is, one question for both (tells_where)
-UNSTRING, item of INTO	part	any	once (MF, IBM, ISO 1985)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-115: held as a subscript is (moves_with asks tells_where)
-UNSTRING, item of INTO	count	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-112
-UNSTRING, item of INTO	address of the record	any	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	none: STRING, UNSTRING and INSPECT store no address; the pointer of a record is no item which they could name
-UNSTRING, item of INTO	its own value	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	none: it is only written
-UNSTRING, item of INTO	its own value	old unknown, new known	once (MF, IBM, ISO 1985)	any	run, compiled, Java	CHK-115
-UNSTRING, DELIMITER IN and COUNT IN	subscript	old not found, new unknown	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-107
-UNSTRING, DELIMITER IN and COUNT IN	subscript	old not found, new unknown	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-UNSTRING, DELIMITER IN and COUNT IN	subscript	old known, new unknown	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-107
-UNSTRING, DELIMITER IN and COUNT IN	subscript	old known, new unknown	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-UNSTRING, DELIMITER IN and COUNT IN	subscript	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-107
-UNSTRING, DELIMITER IN and COUNT IN	subscript	old unknown, new known	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-UNSTRING, DELIMITER IN and COUNT IN	subscript	old not found, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-113 (same step as the item)
-UNSTRING, DELIMITER IN and COUNT IN	subscript	old not found, new known	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-UNSTRING, DELIMITER IN and COUNT IN	subscript	not come to	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-114 (same step)
-UNSTRING, DELIMITER IN and COUNT IN	subscript	not come to	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-063 to 067, 079, 080, CALLS-1221, 1222, CHK-013
-UNSTRING, DELIMITER IN and COUNT IN	part	any	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-111 and CHK-099 to 109: a part is among what tells where a place is, one question for both (tells_where)
-UNSTRING, DELIMITER IN and COUNT IN	part	any	once (MF, IBM, ISO 1985)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-115: held as a subscript is (moves_with asks tells_where)
-UNSTRING, DELIMITER IN and COUNT IN	count	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	none: a counter is numeric, so it has no length of its own; a count before it moves it as a subscript does: CHK-099
-UNSTRING, DELIMITER IN and COUNT IN	address of the record	any	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	none: STRING, UNSTRING and INSPECT store no address; the pointer of a record is no item which they could name
-UNSTRING, DELIMITER IN and COUNT IN	its own value	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	none: it is only written
-UNSTRING, DELIMITER IN and COUNT IN	its own value	old unknown, new known	once (MF, IBM, ISO 1985)	any	run, compiled, Java	CHK-115
-UNSTRING, TALLYING	subscript	old not found, new unknown	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-103, 116
-UNSTRING, TALLYING	subscript	old not found, new unknown	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-UNSTRING, TALLYING	subscript	old known, new unknown	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-103, 116
-UNSTRING, TALLYING	subscript	old known, new unknown	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-UNSTRING, TALLYING	subscript	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-104
-UNSTRING, TALLYING	subscript	old unknown, new known	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-UNSTRING, TALLYING	subscript	old not found, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-113
-UNSTRING, TALLYING	subscript	old not found, new known	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-UNSTRING, TALLYING	subscript	not come to	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	none: TALLYING is always stored
-UNSTRING, TALLYING	subscript	not come to	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-063 to 067, 079, 080, CALLS-1221, 1222, CHK-013
-UNSTRING, TALLYING	part	any	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-111 and CHK-099 to 109: a part is among what tells where a place is, one question for both (tells_where)
-UNSTRING, TALLYING	part	any	once (MF, IBM, ISO 1985)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-115: held as a subscript is (moves_with asks tells_where)
-UNSTRING, TALLYING	count	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	none: a counter is numeric, so it has no length of its own; a count before it moves it as a subscript does: CHK-099
-UNSTRING, TALLYING	address of the record	any	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	none: STRING, UNSTRING and INSPECT store no address; the pointer of a record is no item which they could name
-UNSTRING, TALLYING	its own value	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-110
-UNSTRING, TALLYING	its own value	old unknown, new known	once (MF, IBM, ISO 1985)	any	run, compiled, Java	none: URR061, the two share storage (HRLHLHPDFC0B; not supported: UNSTRING with TN and TN, which share storage)
-STRING, item and delimiter	subscript	old not found, new unknown	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java (Java refuses)	CHK-109
-STRING, item and delimiter	subscript	old not found, new unknown	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-STRING, item and delimiter	subscript	old known, new unknown	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java (Java refuses)	CHK-109, 116
-STRING, item and delimiter	subscript	old known, new unknown	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-STRING, item and delimiter	subscript	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java (Java refuses)	CHK-109, 116
-STRING, item and delimiter	subscript	old unknown, new known	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-STRING, item and delimiter	subscript	old not found, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java (Java refuses)	CHK-113
-STRING, item and delimiter	subscript	old not found, new known	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-115
-STRING, item and delimiter	subscript	not come to	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java (Java refuses)	CHK-114
-STRING, item and delimiter	subscript	not come to	once (MF, IBM, ISO 1985)	rest=unknown; IBM short record	run, compiled, Java	CHK-063 to 067, 079, 080, CALLS-1221, 1222, CHK-013
-STRING, item and delimiter	part	any	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-111 and CHK-099 to 109: a part is among what tells where a place is, one question for both (tells_where)
-STRING, item and delimiter	part	any	once (MF, IBM, ISO 1985)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-115: held as a subscript is (moves_with asks tells_where)
-STRING, item and delimiter	count	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-112
-STRING, item and delimiter	address of the record	any	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	none: STRING, UNSTRING and INSPECT store no address; the pointer of a record is no item which they could name
-STRING, item and delimiter	its own value	old unknown, new known	in-turn (GnuCOBOL)	rest=unknown (run, Java); copy of the SQLCA (compiled)	run, compiled, Java	CHK-110
-STRING, item and delimiter	its own value	old unknown, new known	once (MF, IBM, ISO 1985)	any	run, compiled, Java	none: URR061, the two share storage (HRLHLHPDFC0B; not supported: UNSTRING with TN and TN, which share storage)
-INSPECT REPLACING	any	any	all	any	run, compiled, Java	CHK-074, 117; none: one receiver, so no earlier one
-INSPECT CONVERTING	any	any	all	any	run, compiled, Java	CHK-074; none: one receiver, so no earlier one
-SET ADDRESS OF with a later receiver	address of the record	old not found (no address), new unknown	every dialect	MF new memory	run, compiled, Java	CHK-118
-SET ADDRESS OF with a later receiver	address of the record	old known, new unknown	every dialect	MF new memory	run, compiled, Java	CHK-119, 124
-SET ADDRESS OF with a later receiver	address of the record	old unknown, new known	every dialect	MF new memory	run, compiled, Java	CHK-120
-SET ADDRESS OF with a later receiver	address of the record	old not found, new known	every dialect	MF new memory	run, compiled, Java	CHK-121
-SET ADDRESS OF with a later receiver	address of the record	another record moved	every dialect	MF new memory	run, compiled, Java	CHK-123
-SET ADDRESS OF with a later receiver	address of the record	new known by a value given before	every dialect	MF new memory	run, compiled, Java	CHK-125
-SET ADDRESS OF with a later receiver	address of the record	two records	every dialect	MF new memory	run, compiled, Java	CHK-124
-SET of pointers	subscript	old unknown, new known	every dialect	MF new memory	run, compiled, Java	CHK-077
-SET of pointers	subscript	new unknown	every dialect	MF new memory	run, compiled, Java	CHK-077 and CALLS-1367: the pointer which is the subscript is stored, so known; one inside it as CHK-118
-SET of pointers	not come to	any	every dialect	any	run, compiled, Java	none: SET has no size error, it comes to each
-SET of indexes and numbers (TO, UP BY)	subscript	any	every dialect	any	run, compiled, Java	CHK-049, CALLS-1247, 1360: an operation for each item
-SET UP BY of pointers, SET of objects	any	any	every dialect	any	run, compiled, Java	none: one receiver in each operation (pointers.rs)
-ALLOCATE RETURNING	address of the record	old not found; old unknown	every dialect	MF new memory	run, compiled, Java	CHK-122
-ALLOCATE RETURNING	address of the record	new unknown	every dialect	any	run, compiled, Java	none: ALLOCATE leaves no mark (new_storage), so nothing there is unknown to us
-INITIALIZE, CORRESPONDING	subscript	any	once: held; GnuCOBOL: an operation for each	any	run, compiled, Java	CHK-074, CALLS-1243 to 1245, 1363, 1366: one receiver in each operation
-XML, JSON GENERATE COUNT IN	subscript	any	all	rest=unknown, MF new memory	run, compiled, Java	CHK-127
-XML, JSON PARSE	subscript	any	all	any	run, compiled; Java refuses XML PARSE	CHK-127: look of today kept
-INVOKE RETURNING	subscript	any	MF	any	run, compiled	CHK-126
-EXEC CICS, EXEC DLI	subscript	any	IBM, MF	any	run, compiled; Java refuses	CHK-126: the same list (passes_over false), look of today kept
-EXEC SQL INTO	subscript	any	all	any	run, compiled, Java	none: no look stands before it (checks.rs, Sql), so nothing changes; CALLS-1229
-CALL USING	subscript	not found	all	MF new memory; IBM short record	run, compiled, Java	CHK-070, 071, 073, 075, 098; none moves another
-CALL RETURNING, GIVING	subscript	any	all	any	run, compiled, Java	none here: not in the list, CHK-027
-READ, WRITE, REWRITE, DELETE, START, RETURN, RELEASE, OPEN	any	any	all	any	run, compiled, Java	none: record, key and length are used before anything is stored; INTO and FROM are a MOVE of their own
-ACCEPT, RECEIVE, ENVIRONMENT	any	any	all	any	run, compiled, Java	CHK-074, 090; none: one receiver
-DISPLAY, CANCEL, IF, EVALUATE, PERFORM, GO TO DEPENDING	any	not found; not come to	all	any	run, compiled, Java	CHK-072, 074, 088; none: they store nothing
-SEARCH, PERFORM VARYING	subscript	any	all	any	run, compiled, Java	none: an operation for each item (lowered), CALLS-1204 to 1208
-ADD 1 TO K E(K), an unrelated table	-	not found	all	CBL_ALLOC_MEM	run, compiled, Java	CHK-029 to 077, 118 to 125
-ADD 1 TO K E(K), an unrelated table	-	not found	all	status not 0 of it	run, compiled, Java	none: a size of 0 is refused (UCA069); its pointer is an item without subscript
-ADD 1 TO K E(K), an unrelated table	-	not found	all	short record	run, compiled, Java	CHK-078 to 088, 098, 115
-ADD 1 TO K E(K), an unrelated table	-	not found	all	HOSTFD	run, compiled, Java	CHK-089
-ADD 1 TO K E(K), an unrelated table	-	not found	all	ACCEPT FROM ENVIRONMENT	run, compiled, Java	CHK-090
-ADD 1 TO K E(K), an unrelated table	-	not found	all	SQLCA copy	run, compiled, Java	CHK-091, 116
-ADD 1 TO K E(K), an unrelated table	-	not found	all	PL/SQL INTO	run, compiled, Java	CHK-092
-ADD 1 TO K E(K), an unrelated table	-	not found	all	UNSAFE_NULL	run, compiled, Java	CHK-093
-ADD 1 TO K E(K), an unrelated table	-	not found	all	rest=unknown	run, compiled, Java	CHK-094, 099 to 114, 117
-ADD 1 TO K E(K), an unrelated table	-	not found	all	OpenTP1 answer area	run, compiled, Java	CHK-095
-ADD 1 TO K E(K), an unrelated table	-	not found	all	none any more, accepted	run, compiled, Java	CHK-096, 097
-any	any	any	any	any	check, lint, graph, formatter	none: they read no look (CALLS-1242)
+statement	what of the later operand is moved	which earlier operand moves it, in the order of the code	bytes of the old and the new place	dialect	cause of the marks	ways	rows
+ADD	subscript	the receiver before it	old not found, new unknown	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-032, 081
+ADD	subscript	the receiver before it	old known, new unknown	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-031, 033, 082
+ADD	subscript	the receiver before it	old unknown, new known	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-034, 083
+ADD	subscript	the receiver before it	old not found, new known	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-030, 081
+ADD	subscript	none, or one which is not stored after a size error	receiver not come to	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-051 to 058, 061, 062, 086
+ADD	subscript	the one before the last of three	any	MF	new memory	run, compiled, Java	CHK-047
+ADD	its own number	an earlier receiver with the same bytes	old unknown, new known	MF	new memory	run, compiled, Java	none: that one was itself read first and stops
+ADD	part or count	the receiver before it	any	any	any	run, compiled, Java	none: a receiver of arithmetic is numeric (HRLHLHDPF60RU032; LR 6.4 p. 298); in an operand of the value: CHK-054, 055
+ADD	address of the record	the receiver before it	any	any	any	run, compiled, Java	none: the pointer of a record is no item, only SET names it
+SUBTRACT	subscript	the receiver before it	old not found, new unknown	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-032 (same operation, Compute)
+SUBTRACT	subscript	the receiver before it	old known, new unknown	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-035, 082
+SUBTRACT	subscript	the receiver before it	old unknown, new known	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-034, 083
+SUBTRACT	subscript	the receiver before it	old not found, new known	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-030 (same operation)
+SUBTRACT	subscript	none, or one which is not stored after a size error	receiver not come to	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-051 to 058, 061, 062, 086
+SUBTRACT	subscript	the one before the last of three	any	MF	new memory	run, compiled, Java	CHK-047 (each receiver behind waits: one rule)
+SUBTRACT	its own number	an earlier receiver with the same bytes	old unknown, new known	MF	new memory	run, compiled, Java	none: that one was itself read first and stops
+SUBTRACT	part or count	the receiver before it	any	any	any	run, compiled, Java	none: a receiver of arithmetic is numeric (HRLHLHDPF60RU032; LR 6.4 p. 298); in an operand of the value: CHK-054, 055
+SUBTRACT	address of the record	the receiver before it	any	any	any	run, compiled, Java	none: the pointer of a record is no item, only SET names it
+MULTIPLY	subscript	the receiver before it	old not found, new unknown	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-032 (same operation)
+MULTIPLY	subscript	the receiver before it	old known, new unknown	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-037, 082
+MULTIPLY	subscript	the receiver before it	old unknown, new known	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-036, 083
+MULTIPLY	subscript	the receiver before it	old not found, new known	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-030 (same operation)
+MULTIPLY	subscript	none, or one which is not stored after a size error	receiver not come to	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-051 to 058, 061, 062, 086
+MULTIPLY	subscript	the one before the last of three	any	MF	new memory	run, compiled, Java	CHK-047 (each receiver behind waits: one rule)
+MULTIPLY	its own number	an earlier receiver with the same bytes	old unknown, new known	MF	new memory	run, compiled, Java	none: that one was itself read first and stops
+MULTIPLY	part or count	the receiver before it	any	any	any	run, compiled, Java	none: a receiver of arithmetic is numeric (HRLHLHDPF60RU032; LR 6.4 p. 298); in an operand of the value: CHK-054, 055
+MULTIPLY	address of the record	the receiver before it	any	any	any	run, compiled, Java	none: the pointer of a record is no item, only SET names it
+DIVIDE INTO	subscript	the receiver before it	old not found, new unknown	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-032 (same operation)
+DIVIDE INTO	subscript	the receiver before it	old known, new unknown	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-039, 082
+DIVIDE INTO	subscript	the receiver before it	old unknown, new known	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-038, 083
+DIVIDE INTO	subscript	the receiver before it	old not found, new known	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-030 (same operation)
+DIVIDE INTO	subscript	none, or one which is not stored after a size error	receiver not come to	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-051 to 058, 061, 062, 086
+DIVIDE INTO	subscript	the one before the last of three	any	MF	new memory	run, compiled, Java	CHK-047 (each receiver behind waits: one rule)
+DIVIDE INTO	its own number	an earlier receiver with the same bytes	old unknown, new known	MF	new memory	run, compiled, Java	none: that one was itself read first and stops
+DIVIDE INTO	part or count	the receiver before it	any	any	any	run, compiled, Java	none: a receiver of arithmetic is numeric (HRLHLHDPF60RU032; LR 6.4 p. 298); in an operand of the value: CHK-054, 055
+DIVIDE INTO	address of the record	the receiver before it	any	any	any	run, compiled, Java	none: the pointer of a record is no item, only SET names it
+DIVIDE GIVING REMAINDER	subscript	the quotient (stored first, then the remainder)	old not found, new unknown	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-041 (Divide)
+DIVIDE GIVING REMAINDER	subscript	the quotient (stored first, then the remainder)	old known, new unknown	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-041, 084
+DIVIDE GIVING REMAINDER	subscript	the quotient (stored first, then the remainder)	old unknown, new known	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-040, 085
+DIVIDE GIVING REMAINDER	subscript	the quotient (stored first, then the remainder)	old not found, new known	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-048
+DIVIDE GIVING REMAINDER	subscript	none, or one which is not stored after a size error	receiver not come to	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-051 to 058, 061, 062, 086
+DIVIDE GIVING REMAINDER	part or count	the quotient (stored first, then the remainder)	any	any	any	run, compiled, Java	none: a receiver of arithmetic is numeric (HRLHLHDPF60RU032; LR 6.4 p. 298); in an operand of the value: CHK-054, 055
+DIVIDE GIVING REMAINDER	address of the record	the quotient (stored first, then the remainder)	any	any	any	run, compiled, Java	none: the pointer of a record is no item, only SET names it
+COMPUTE	subscript	the receiver before it	old not found, new unknown	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-043
+COMPUTE	subscript	the receiver before it	old known, new unknown	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-043, 084
+COMPUTE	subscript	the receiver before it	old unknown, new known	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-042, 085
+COMPUTE	subscript	the receiver before it	old not found, new known	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-048
+COMPUTE	subscript	none, or one which is not stored after a size error	receiver not come to	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-051 to 058, 061, 062, 086
+COMPUTE	subscript	the one before the last of three	any	MF	new memory	run, compiled, Java	CHK-047 (each receiver behind waits: one rule)
+COMPUTE	its own number	an earlier receiver with the same bytes	old unknown, new known	MF	new memory	run, compiled, Java	CHK-046
+COMPUTE	part or count	the receiver before it	any	any	any	run, compiled, Java	none: a receiver of arithmetic is numeric (HRLHLHDPF60RU032; LR 6.4 p. 298); in an operand of the value: CHK-054, 055
+COMPUTE	address of the record	the receiver before it	any	any	any	run, compiled, Java	none: the pointer of a record is no item, only SET names it
+MOVE	subscript	the receiver before it	old not found, new unknown	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-045, 129
+MOVE	subscript	the receiver before it	old known, new unknown	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-045, 084, 129
+MOVE	subscript	the receiver before it	old unknown, new known	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-044, 085, 129
+MOVE	subscript	the receiver before it	old not found, new known	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-048
+MOVE	subscript	none, or one which is not stored after a size error	receiver not come to	MF, IBM, GC	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	none: MOVE comes to every receiver
+MOVE	subscript	the one before the last of three	any	MF	new memory	run, compiled, Java	CHK-047 (each receiver behind waits: one rule)
+MOVE	its own number	an earlier receiver with the same bytes	old unknown, new known	MF	new memory	run, compiled, Java	CHK-046
+MOVE	part	the receiver before it	old not found, new unknown	MF, IBM, GC	rest=unknown	run, compiled, Java	CHK-129
+MOVE	part	the receiver before it	old known, new unknown	MF, IBM, GC	rest=unknown	run, compiled, Java	CHK-129
+MOVE	part	the receiver before it	old unknown, new known	MF, IBM, GC	rest=unknown	run, compiled, Java	CHK-129
+MOVE	count	the receiver before it	old unknown, new known	MF, GC	rest=unknown	run, compiled, Java	CHK-130
+MOVE	count	the receiver before it	new unknown	any	any	run, compiled, Java	none: the count is that receiver, so it is known when it was stored
+MOVE	subscript	the sender, whose sign GnuCOBOL makes valid in its place	any	GC	any	run, compiled, Java	none: a zoned sender is asked before the statement
+MOVE	address of the record	the receiver before it	any	any	any	run, compiled, Java	none: the pointer of a record is no item, only SET names it
+SET ADDRESS OF, SET of pointers	address of the record	ADDRESS OF its own record	old not found (no address), new unknown	MF	new memory	run, compiled, Java	CHK-118
+SET ADDRESS OF, SET of pointers	address of the record	ADDRESS OF its own record	old known, new unknown	MF	new memory	run, compiled, Java	CHK-119
+SET ADDRESS OF, SET of pointers	address of the record	ADDRESS OF its own record	old unknown, new known	MF	new memory	run, compiled, Java	CHK-120
+SET ADDRESS OF, SET of pointers	address of the record	ADDRESS OF its own record	old not found, new known	MF	new memory	run, compiled, Java	CHK-121
+SET ADDRESS OF, SET of pointers	address of the record	ADDRESS OF its own record	new known by a value given before	MF	new memory	run, compiled, Java	CHK-125
+SET ADDRESS OF, SET of pointers	address of the record	ADDRESS OF another record	unknown, does not move	MF	new memory	run, compiled, Java	CHK-123
+SET ADDRESS OF, SET of pointers	address of the record	a pointer item, then ADDRESS OF	unknown, does not move	MF	new memory	run, compiled, Java	CHK-123
+SET ADDRESS OF, SET of pointers	address of the record	ADDRESS OF two records, the first is its own	old known, new unknown	MF	new memory	run, compiled, Java	CHK-124
+SET ADDRESS OF, SET of pointers	subscript	a pointer which a number redefines	old unknown, new known	MF	new memory	run, compiled, Java	CHK-077
+SET ADDRESS OF, SET of pointers	subscript, address	any	not come to	any	any	run, compiled, Java	none: SET comes to each receiver
+SET of numbers and indexes, UP BY	subscript	the item before it	any	any	any	run, compiled, Java	CHK-049, CALLS-1360: an operation for each item
+STRING, UNSTRING, INSPECT	subscript, part	INTO, DELIMITER, COUNT, POINTER, TALLYING, counters: held before	any	MF, IBM (once)	rest=unknown, short record	run, compiled, Java	CHK-131
+STRING, UNSTRING, INSPECT	-	none	not come to, not found	MF, IBM (once)	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-063 to 067, 079, 080, 128, CHK-013
+STRING, UNSTRING, INSPECT	any	any	any	GC (in-turn)	any	run, compiled, Java	none here: the look of today is kept (passes_over false), section 9; a task of its own
+INITIALIZE, CORRESPONDING	subscript	the item before it	any	any	any	run, compiled, Java	CHK-074, CALLS-1243 to 1245, 1363, 1366: one receiver in each operation
+ALLOCATE	address of the record	its record, then RETURNING	any	MF	new memory	run, compiled, Java	look of today kept; CHK-122
+XML, JSON GENERATE	subscript	the text, then COUNT IN	any	MF, IBM	rest=unknown, new memory	run, compiled, Java	look of today kept; CHK-127
+XML, JSON PARSE	subscript	an item of the group before it	any	MF, IBM	any	run, compiled	look of today kept; CHK-127 (one arm of passes_over)
+INVOKE	subscript	the method, then RETURNING	any	MF	any	run, compiled	look of today kept; CHK-126, held
+INVOKE	subscript	an argument of a method of the class library	any	MF	any	run, compiled	look of today kept; CHK-126; no such method puts two arguments with a subscript of each other in a row of ours
+EXEC CICS	subscript	INTO, then LENGTH and the other options, RESP	old known, new unknown	MF, IBM	new memory	run, compiled; Java refuses	CHK-132
+EXEC CICS	subscript	INTO	old not found	MF, IBM	new memory	run, compiled	CHK-132 (K = 0)
+EXEC DLI	subscript	INTO, then KEYFEEDBACK	any	MF, IBM	any	run, compiled	CHK-133
+CALL of the MQI	subscript	MsgDesc, options, buffer, then the length	old known, new unknown	MF, IBM	any	run (compiled finds all first)	CHK-134
+CALL of the MQI, OpenTP1	subscript	none	old not found	any	any	run, compiled	CHK-134, 135: all arguments are asked for first, ends the run
+CALL of OpenTP1	subscript	an argument before it	any	MF	any	run	CHK-135
+CALL of a program, a routine of the library, a described one, CBLTDLI	subscript	none: all arguments are found before anything is stored (library.rs:117, dli.rs:90, described.rs:390, entries.rs)	old not found	all	MF new memory; IBM short record; SQL, rest=unknown	run, compiled, Java	CHK-070, 071, 073, 075, 098
+CALL RETURNING, GIVING	any	any	any	any	any	run, compiled, Java	none here: not in the list, CHK-027
+EXEC SQL, screen	any	any	any	any	any	run, compiled, Java	none: no look stands before them
+READ, WRITE, REWRITE, DELETE, START, RETURN, RELEASE, OPEN, ACCEPT, RECEIVE, REPLACE, CONVERT	any	none: one place, or found before anything is stored	not found	any	any	run, compiled, Java	CHK-074, 090
+DISPLAY, CANCEL, IF, EVALUATE, PERFORM, GO TO DEPENDING	any	none: they store nothing	not found, not come to	any	any	run, compiled, Java	CHK-072, 074, 088
+ADD 1 TO K E(K), an unrelated table	subscript	the receiver before it	old not found, new known	all	CBL_ALLOC_MEM	run, compiled, Java	CHK-029
+ADD 1 TO K E(K), an unrelated table	subscript	the receiver before it	old not found, new known	all	short record	run, compiled, Java	CHK-078, 088
+ADD 1 TO K E(K), an unrelated table	subscript	the receiver before it	old not found, new known	all	HOSTFD	run, compiled, Java	CHK-089
+ADD 1 TO K E(K), an unrelated table	subscript	the receiver before it	old not found, new known	all	ACCEPT FROM ENVIRONMENT	run, compiled, Java	CHK-090
+ADD 1 TO K E(K), an unrelated table	subscript	the receiver before it	old not found, new known	all	SQLCA copy	run, compiled, Java	CHK-091
+ADD 1 TO K E(K), an unrelated table	subscript	the receiver before it	old not found, new known	all	PL/SQL INTO	run, compiled, Java	CHK-092
+ADD 1 TO K E(K), an unrelated table	subscript	the receiver before it	old not found, new known	all	UNSAFE_NULL	run, compiled, Java	CHK-093
+ADD 1 TO K E(K), an unrelated table	subscript	the receiver before it	old not found, new known	all	rest=unknown	run, compiled, Java	CHK-094
+ADD 1 TO K E(K), an unrelated table	subscript	the receiver before it	old not found, new known	all	OpenTP1 answer area	run, compiled, Java	CHK-095
+ADD 1 TO K E(K), an unrelated table	subscript	the receiver before it	old not found, new known	all	none any more, or accepted	run, compiled, Java	CHK-096, 097
+any	any	any	any	any	any	check, lint, graph, formatter	none: they read no look (CALLS-1242)

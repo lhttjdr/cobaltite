@@ -933,3 +933,5 @@ time	task	verb	gate	who	what	back to
 2026-12-30 14:39	T1141	submit	unit	a7998909f79a85377	7a784c4ea, logs of the commit	
 2026-12-30 14:39	T1141	pass	unit	a42e334645407276d	round 2	
 2026-12-30 14:39	T1125	return	design	design-reviewer	Round 2 (977fceced). (1) UNSTRING ... POINTER K TALLYING IN TN(K), GnuCOBOL: POINTER is stored before TN(K) is found and is no mover in the table, so unknown bytes are still used without a word (UPT); cobc takes the old K (UP), run and Java the new one; missed before. (2) 'loud, never a wrong result' for statements which keep the look is false: EXEC CICS RECEIVE LENGTH(L(TN(K) + 1)) goes on (CX), told nowhere; matrix cells CICS/DLI and CALL (MQI, OpenTP1). (3) CHK-126: reason wrong for Micro Focus, the subscripts are held (objects.rs:353, GIV-102). Six points of round 1 answered but for (1)	
+2026-12-30 14:45	T1221	pass	study	a9b6a2b0450c9b59f	tried on raw JaCoCo lines, T1221-matrix.tsv	
+2026-12-30 14:45	T1221	submit	design	a9b6a2b0450c9b59f	35cfc9c2f in t1221-jacoco	

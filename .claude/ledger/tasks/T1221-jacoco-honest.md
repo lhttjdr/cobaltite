@@ -2,17 +2,19 @@
 id: T1221
 title: "coverage jacoco tells branches, paragraphs and copies wrongly"
 short: "JaCoCo 覆盖率：已执行的分支、段落被报成未执行"
-state: running
+state: blocked
 priority: high
 size: S
-estimate_h: 2.5
+estimate_h: 5
 depends: [T1189]
 claims: []
 branch: t1221-jacoco
 worktree: /home/demo/Workspaces/koopa-rs-t1221-jacoco
-progress: 5
+commits: [35cfc9c2f]
+actual_min: 17
+progress: 30
 batch: 303
-updated: 2026-12-30 13:48
+updated: 2026-12-30 14:44
 ---
 
 ## Brief
@@ -22,6 +24,10 @@ Split off T1189 (review 1, points 1 to 4). (1) A PERFORM not covered although it
 
 ## Time
 
-- 2026-12-30 14:27 → (open) T1189 author (design)
+- 2026-12-30 14:27 → 14:44 T1189 author (design; 17 min, with the return of T1211)
 
 ## Log
+- 2026-12-30 14:44 design 35cfc9c2f: design/coverage.md, COV-030 to 065; matrix (1064 lines) and proof whole. gate.py takes the design only after the study (submitted 14:27) has passed.
+- Tried on raw lines of JaCoCo (selfcheck/T1221-logs/raw-lines.log): when an exception leaves a line, the condition before it and a PERFORM which came back before it are uncovered too, so the false 0 is wider than review 1 says. After a run-time error more is not known.
+- Size: new estimate 5 hours (SMAP with program, COPY and hash; a new derivation; the reports; the statement of each copy in run and compiled).
+- 2026-12-30 pm: size 5 h agreed; classes of an older cobaltite are refused with exit 2 and the remedy in the message: agreed.
