@@ -3430,3 +3430,19 @@ Do the manuals show a program with `VALUE` in a redefinition, in a group with a 
 - Level 77 with `EXTERNAL`: no example, unlike `TYPEDEF` ([level 77](README.md#mf-typedef-level-77)).
 - `01 name IS MFU-DD-VALUE EXTERNAL` of MFUnit (`GUID-66F1776E` of Enterprise Developer 10.0) is at level 01, and `MFU-DD-VALUE` is a type.
 - `VALUE` in a record of an `EXTERNAL` file: the rule speaks of entries "subordinate to an entry that includes" the clause, and HRLHLHPDF40D calls records "data description entries subordinate to an FD or SD entry".
+
+<a id="mf-write-without-advancing"></a>
+## Micro Focus: WRITE without ADVANCING in a record sequential file which has WRITE with it
+
+What does a `WRITE` without the phrase put into a file on disk, beside others with `BEFORE` or `AFTER`? In fixed format the record area alone. The bytes of the phrase, those at `CLOSE` and those in variable format are not told.
+
+- **Pages:** HRLHLHPDFC0E of Enterprise Developer 2.1, 7.0 and 11.0, `eor1742953045181` of Visual COBOL 12.0, lrpdfc of Object COBOL 4.1, Server Express and Net Express: as `AFTER ADVANCING 1 LINE` only "when output is directed to a list device"; with fixed-length records "the entire record area is written to the file".
+- **system-reference-2-54 of COBOL for UNIX 5.0**, Fixed Format Sequential Structure: "No additional control characters are written to the file unless you use WRITE BEFORE or WRITE AFTER ADVANCING statements. In this case, carriage return and line feed characters are added as required". The section on variable format has the headers of the records and nothing on `ADVANCING`.
+- **What makes variable format:** file.1 of COBOL 3.2; HRCDRHCDIR5H for `RECMODE`.
+- **Published results**, in words only: no bytes and no version of the Micro Focus product. Both statements are by one author, R. Norman, in one ticket, https://sourceforge.net/p/gnucobol/patches/52:
+  - 2021-10-27, after a test with "Microfocus COBOL": "records written using no BEFORE/AFTER look like RECORD SEQUENTIAL format but then the records written using BEFORE/AFTER look like LINE SEQUENTIAL format". The file "is NOT read back correctly by Microfocus COBOL".
+  - 2021-10-28: "the data on disk ends up as part fixed size SEQUENTIAL records with no separator and part LINE SEQUENTIAL records with CR/LF".
+- **`OPEN EXTEND`:** in the same ticket S. Westdijk, who moves from Net Express, writes on 2021-10-25 that "MF clears the last <CR> in the file". Neither the program nor the bytes are shown, so nothing follows from it.
+- **0 lines:** https://sourceforge.net/p/gnucobol/bugs/604, R. Norman, 2021-11-10: "Microfocus works exactly the same as GnuCOBOL". That is a line sequential file, and what is shown is the text read back, not the bytes.
+- **Searched without result:** the bytes at `CLOSE` and those of 0 lines in a record sequential file; prdevc, fhcnfg, fhexfh and fhorgs in all editions here.
+- **Not to be read:** a thread of comp.lang.cobol on groups.google.com (Sj2hjqP5hfk, captcha) and one of community.hpe.com (3521988, 403).

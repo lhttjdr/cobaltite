@@ -146,7 +146,12 @@ What no page tells, and is kept as it was:
 
 **Two SELECTs of one path** are two files: what each writes goes by its own statements. The one without any phrase is a plain file, before and now (`FILES-1223`, `FILES-1224`).
 
-A run of Micro Focus which somebody published says the same in words only, without the bytes and without the version (SourceForge, GnuCOBOL patches/52, R. Norman, 2021-10-27): "records written using no BEFORE/AFTER look like RECORD SEQUENTIAL format but then the records written using BEFORE/AFTER look like LINE SEQUENTIAL format". The rule rests on the pages.
+Published results agree, in words only, without the bytes and without the version. Both statements are by one author in one ticket (SourceForge, GnuCOBOL patches/52, R. Norman), so they count as one source:
+
+- 2021-10-27: "records written using no BEFORE/AFTER look like RECORD SEQUENTIAL format but then the records written using BEFORE/AFTER look like LINE SEQUENTIAL format";
+- 2021-10-28: "the data on disk ends up as part fixed size SEQUENTIAL records with no separator and part LINE SEQUENTIAL records with CR/LF".
+
+The rule rests on the pages. The search is in [the search records](../docs/evidence/micro-focus.md#mf-write-without-advancing).
 
 ### What changes for a program with a plain record sequential file
 
