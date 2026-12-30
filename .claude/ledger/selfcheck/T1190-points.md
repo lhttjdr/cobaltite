@@ -14,3 +14,15 @@ P9 PHV-137 and tests/oracle/hostjust stay: from 12.1 on the text is at the left;
 P10 If PCB-00216 and 00218 come in: examples of the guides looked at first, as for INDEXED (docs/evidence/sql.md); no program of the vendor's samples stops.
 P11 told: sqlca.md 196 and 219 in en, zh, ja, evidence/sql.md (English only), the Pro*COBOL version table with the border at 12.1.
 P12 (check) An item in :G which redefines another is not substituted and not refused; an implicit VARCHAR (VARCHAR=YES) is one value; 1.8 stays accepted, with its source.
+
+## Review of the design, round 1 (2026-12-30, design-reviewer): RETURN. Log: selfcheck/T1190-logs/review1.log
+
+R1 (refusal; P7) The remedy stops for NULL, an empty text and no row: `A-SQL-ARR(1:0)` or `(1:8224) is not within its 5 characters`. In a FETCH loop a NULL after "AB" moves the old AB. Test SQLCODE, the indicator and LEN > 0 before the MOVE.
+R2 (refusal; P4) The message gives the MOVE of a receiver for items which are sent (VALUES, WHERE, USING, CONNECT, PREPARE, IN) too. Say what to do for a sender, for an element of a table and for an item of :G, each tried.
+R3 (claim; P12) PHV-429: the VARCHAR of level 49 with JUST at its text does not run today with VARCHAR=YES: `not supported: A`; without JUST it runs. check says nothing.
+R4 (claim) Matrix, lines with "+": "taken" for all six ways, but the log has only run or check with MF. WHERE, USING, CALL, VARYING, level 49 and REPLACE or COPY are not in it; the block did not parse; the table ended with status 3.
+R5 (when) 10.1 and 11.1 have no row, and the message would cite a book of theirs which does not have PCB-00214. Name the book for each release; rows also for 8.1.6, 8.1.7 and 9.0.
+R6 (reader) Graph: the matrix has today's "whole" where the row says refused; page and PHV-420 do not say what the graph gives.
+R7 (claim) A type with JUST (PHV-426) is accepted on the page of PCB-00214, which does not tell it: "ours", or a point.
+R8 (told) docs/using/other-results.md, table of Pro*COBOL programs which stop, is not in the guide text (en, zh, ja).
+R9 (question) `EXEC SQL VAR A IS ...` alone, with A JUST: is that a use? No row. Also a GLOBAL item used in a nested program.

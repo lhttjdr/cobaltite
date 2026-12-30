@@ -572,3 +572,8 @@ Every line comes from a review return. Go through the common part and the part o
 - An expected length in a row: which table of bytes does that rule file have? The same picture has 1 byte with one and 2 with another. (T1261, 2026-12-30)
 - 2026-12-30 T1269, evidence: a published result: does the same program give the other result when only the point in question changes? A buffer which stays blank in both proves nothing.
 - "The sender is read first": subscripts and reference modifiers of the second receiver are read after the first got its value (MOVE 2 TO N X(I)); and an operand of WRITE FROM which is not behind FROM. (T1187, 2026-12-30)
+- 2026-12-30 T1226, claim: rows which pin an old result are found by its words in all tables ("does not justify"), not by the dialects of the row which was reported: a fourth row had another dialect name and another organization.
+- 2026-12-30 T1254, reader: a guard of Java looks at the item, the check of the IR at the kind: where a statement moves a number as a group (NOIOCONV) the two differ. Try the two directives together.
+- A new stop for a value which nobody can trust: does it also stop the program which never reads that value and runs right today? (T1227, 2026-12-30)
+- A condition by a value of a rule (`ByValue::Integers`): which rule files take it by `extends`? Each such dialect is a row. (T1227, T1188, 2026-12-30)
+- 2026-12-30 T1190, refusal: a remedy which moves the text of a VARYING item by its length: try it with NULL, an empty text, no row, and a NULL after a row with text; and is it also the remedy of an item which is SENT?

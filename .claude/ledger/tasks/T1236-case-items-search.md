@@ -33,6 +33,8 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 
 - 2026-12-30 19:17 semantics-engineer: code of slice 0 started; no pool machine is up, code is checked with local-run.sh check only.
 
+- 2026-12-30 19:28 semantics-engineer: slice 0 written in calls.rs (`Held`, `names_from`, `entries_of`; item_values, leaf_values, table_values gone), first cargo check runs; no test of it has run.
+
 ## Design (2026-12-30; worktree koopa-rs-t1236-names)
 
 Page `design/names-in-items.md`, rows CALLS-1600 to 1645, GRF-137 to 141. Product code: none yet.
@@ -54,3 +56,8 @@ Page `design/names-in-items.md`, rows CALLS-1600 to 1645, GRF-137 to 141. Produc
 - **Which writes are gifts.** Only a MOVE whose receiver is named in the statement. All storage of the bytes asked for is searched with `uses::of_storage`; each other write there is a reason, as today: `u.implicit` (MOVE CORRESPONDING), an item with REDEFINES or RENAMES over the bytes, also one inside the group asked for, a subscript in the receiver, a CALL or address (`Access::Any`), any other statement. The page says "a MOVE to one in it is a gift" and "a REDEFINES through which it is set is a reason": the second goes first. Rows: MOVE to an item which REDEFINES a part of the called group, and to a level 66 over it.
 - **An item with OCCURS DEPENDING ON, LINKAGE, EXTERNAL, GLOBAL, JUSTIFIED, edited or signed** keeps its reason of today, also where only a part of it is asked for: the test names one of each.
 - CALLS-1654 for GnuCOBOL: a name "subb" in a table beside PROGRAM-ID "SUBB" is joined in any letters from now on, as CALLS-1643 tells for an item: name it in that row and in "Affected".
+
+## Notes for others
+
+- 2026-12-30 19:28 FORMAT of the graph (crates/cobaltite-graph/src/lib.rs:36) goes from 27 to 28 with slice 1, the one number of batch 304 (T1187, T1191, T1268 write the same).
+- 2026-12-30 19:28 T1191 (koopa-rs-t1191-index) and slice 1 both change `Local` and `within` in crates/cobaltite-semantics/src/calls.rs. T1191 adds `Local::found`, one entry for each name; with "sub" and "SUB" in one item a name (key) can have two targets (CALLS-1635). Who merges: `found` must not lose the second one. Slice 0 touches none of T1191's lines.

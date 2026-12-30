@@ -1,0 +1,15 @@
+# T1191 code, worktree koopa-rs-t1191-index (staged, not run). Not compiled to the end where a line says so.
+reader	P1 P2 P9: who reads CallEntry.programs, is_nested or called_from: grep over crates and apps; tables, find, external and path all ask target(); called_from, LSP and desktop ask CallEntry::around or contained	apps/cobaltite-cli/src/project.rs crates/cobaltite-project/src/workspace.rs apps/cobaltite-lsp/src/analysis.rs apps/cobaltite-lsp/src/projects.rs apps/cobaltite-gui/src/project.ts apps/cobaltite-gui/src/inspector.ts
+reader	P2: within gives found for each name in order; only index.rs reads it; graph and return_code go on with to, which is the same list as before	crates/cobaltite-semantics/src/calls.rs crates/cobaltite-graph/src/lib.rs crates/cobaltite-semantics/src/return_code.rs
+reader	T1236 changes calls.rs too: here only Call::step (now public), struct Local (field found) and fn within; not item_values, leaf_values or leaves_of. FORMAT of the graph and FORM of the index stay	crates/cobaltite-semantics/src/calls.rs apps/cobaltite-cli/src/index_cache.rs
+valid	P5 P8 P19: what run does with INNER calling itself (3 dialects, RECURSIVE, LOCAL-STORAGE), letters, AS, CASE, A/B: tried with the executable of main; the tests have these results as controls	apps/cobaltite-cli/tests/contained_calls.rs
+valid	P3 P4 P6 P7: a separate one beside it, two files, an item with two values, LINK and XCTL: rows IDX-003, 006, 009, 010, 011, 033, 043, 044; not run yet	apps/cobaltite-cli/tests/contained_calls.rs
+refusal	P14 P16: a table with other first rows is refused as before, words unchanged; its remedy (another folder) is that of today; IDX-022, 023; not run yet	apps/cobaltite-cli/tests/written_files.rs
+claim	an earlier version refuses the folder of this one: tried, exit status 2, the message quoted in the guide	docs/using/contained-calls.md
+claim	P10: the desktop: tsc without errors, and scripts/programs.mjs over three hand-written entries gave the lines IDX-028 expects	apps/cobaltite-gui/scripts/programs.mjs
+claim	IDX-030, time of export: not measured; the script is in the pool command	design/cases/index.tsv
+when	all dialects with contained programs; CICS never (IDX-011); GnuCOBOL letters and CASE are limits (IDX-032, 040)	apps/cobaltite-cli/tests/contained_calls.rs
+told	P10 P18: new guide page with the limits of IDX-032, 033, 034; compatibility tables, written-files, contents, help text; en, zh, ja	docs/using/contained-calls.md docs/zh/using/contained-calls.md docs/ja/using/contained-calls.md
+control	parent of the program found: IDX-043; around not empty in Asked: IDX-018; file in Node: IDX-044; no answer for a call that reaches none: IDX-035; is_nested in called_from: IDX-025; line end of the first row: IDX-023; old rows: IDX-022. Named by reading, no control build	apps/cobaltite-cli/tests/contained_calls.rs
+question	P11 IDX-025, 026; P12 IDX-027; P13 IDX-024; P15 IDX-014, 016, 017; P17 IDX-035 to 037	design/cases/index.tsv
+question	--index and -o over files of the user: unchanged, WRF-030 to 034 go on	apps/cobaltite-cli/tests/written_files.rs

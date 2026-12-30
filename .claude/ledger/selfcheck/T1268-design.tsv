@@ -24,7 +24,7 @@ claim	P3, P10: counted again: 611 places of a statement, 359 with an answer toda
 claim	P12: 60 statements at places which the study did not show, and the differences of the 311 of the study, given to the real program: changed are SET LENGTH OF (TO, UP, DOWN), SET SIZE OF ... TO, ON EXCEPTION of ACCEPT in RM/COBOL. BEFORE TIME of RECEIVE is no change: it has no answer today. Not every one of the 359 was run; answers.tsv compares all of them with the real by_place	selfcheck/T1268-logs/real.log design/reads.md
 control	P10: answers.tsv is written by the real by_place before an arm changes: RDS-025; a condition on the statement left out of the walk: RDS-028	the rows named
 question	P2: what is meant is Some(Any) and has no form: DFL-1051, one of each kind; ACCEPT FROM WINDOW has no page and becomes open	design/reads.md, What is decided
-question	P14: form raises the format: 28 only in one release with the PASSES of RETURNING, else 29; RDS-027	design/reads.md, form
+question	P14: format 28 for the whole batch (PM); holds only while T1187 and T1268 are both in 304: else one more; RDS-027	design/reads.md, form
 question	P13: a place with its first Write or Update brings the refusal of an item with CONSTANT: DFL-1053; the readers of access take the same answer as today for the others	design/data-descriptions.md
 reader	P13: access is asked by uses.rs for check, lint and the graph, by texts.rs through the uses, by cobaltite-java for loop variables, by forbidden.rs for items with CONSTANT	crates/cobaltite-semantics/src/uses.rs:1232 crates/cobaltite-semantics/src/forbidden.rs
 question	P15: may keep: DFL-1052 for WAIT and CATCH, DFL-1021 for SORT, with the write before and the read behind	design/cases/dataflow.tsv
