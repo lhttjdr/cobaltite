@@ -90,7 +90,7 @@ A MOVE carries `Marks` only in a program in which every statement tells what it 
 `area_while_open` is true for a file of a program with HOSTFD, but not for EXTERNAL files, SORT files and files of SAME RECORD AREA (HRCDRHCDIR8S).
 
 - READ, WRITE and the other statements for a closed file keep their status 47, 48 or 49; they are not UFI039. The implicit MOVE of WRITE ... FROM and the implicit fill of FDCLEAR stand at the position of the statement, and are left out by it (`operation_files`).
-- A READ takes the marks off the whole area. After a shorter record the rest gets spaces and the mark `Rest`, as READ calls it undefined (HRLHLHPDFB02 of Enterprise Developer 2.1 en, HRLHLHPDFB03 of Visual COBOL 2.3 Update 2 ja, rule 3): UFI041. READ INTO moves only the record then (`length_read`).
+- A READ takes the marks off the whole area. After a shorter record the rest gets spaces and the mark `Rest`, as READ calls it undefined (HRLHLHPDFB02 of Enterprise Developer 2.1 en, HRLHLHPDFB03 of Visual COBOL 2.3 Update 2 ja, rule 3): UFI041. READ INTO of characters, of a group, or into a group moves only the record then (`length_read`); of a number it uses the whole item, so it asks UFI041 ([files](files.md#decisions)).
 - Without HOSTFD nothing is marked and nothing refused: the rest is spaces without a message, though READ calls it undefined there too (`run.files.rest-of-area`, evidence `open`). The user documents say so.
 - INITIALIZE does not fill FILLER, so FILLER stays marked.
 - With `NOHOSTFD`, or the three points `unguaranteed`, the area is the storage of the program at all times.
