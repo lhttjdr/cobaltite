@@ -221,7 +221,7 @@ Question: is a `COPY` statement between `EXEC SQL` and `END-EXEC` carried out?
 
 - **Db2: no.** "Use the 'EXEC SQL' and 'END-EXEC' keyword pair to include SQL statements only. COBOL statements, such as COPY or REPLACE, are not allowed" (Db2 12 Application Programming and SQL Guide, SC27-8845-02, p. 289, "Including code"). "If you use the Db2 coprocessor, you can use COBOL COPY" (p. 288) is about declarations of host variables.
 - **OpenESQL: no page speaks of it.** A `COPY` statement "can occur in the compilation group anywhere a character-string or a separator can occur" (HRLHLHCOMP02 of Enterprise Developer 2.1), so it is carried out. `EXEC SQL INCLUDE` is "equivalent to the COBOL COPY facility" (HRDBRHESQL0J of Visual COBOL 5.0), which tells nothing of a `COPY` in a statement.
-- Searched: "COPY" in the pages `HRDB*` of Visual COBOL and Enterprise Developer in `reference/micro-focus`, in SC27-8845-02 and in the Programming Guides of Enterprise COBOL 4.2 and 6.2. Not the web.
+- Searched: "COPY" in the pages `HRDB*` of Visual COBOL and Enterprise Developer in `reference/micro-focus`, in SC27-8845-02 and in the Programming Guides of Enterprise COBOL 4.2 and 6.2. The web, for OpenESQL, in English and Japanese: no page tells whether COPY may stand between EXEC SQL and END-EXEC. Near it: Server Express on its DB2 module ("exec sql include filename end-exec are permitted and are processed in exactly the same way as the statement: copy filename", `sx10/books/dbedb2.htm`), and the guide of COBOL-IT CitOESQL (its preprocessor expands copybooks, or the compiler with `-preprocess` does).
 
 <a id="procobol-areas-tabs-host-whenever"></a>
 
