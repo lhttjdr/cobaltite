@@ -122,7 +122,7 @@ columns = [
 - 消息为 `not allowed: EXECUTE S1 USING :QTY(2), as the host variable :QTY(2) has a subscript or is a part of an item, and in OpenESQL "subscripting is not allowed in SQL statements" …; MOVE it to or from an item without OCCURS, and use that`。
 - 不带下标的表是它的全部元素，组可以有指示变量的表，如 `:G:QTY-IND`。`CALL :NAME (:N)` 没有下标。
 - `CALL` 或 `EXECSP` 中的组依次代表它的各个数据项，每项带有指示变量表中对应的元素，以及组的 `OUT` 或 `INOUT`（iwu1742952492283）。用于带名称的参数（`K = :G`）或结果（`:G = CALL F(:N)`）时，有多个数据项的组在程序运行之前被拒绝：请分别写出各数据项。
-- `CALL` 和 `EXECSP` 的参数可以写在括号内，也可以不写括号（Net Express 5.1 的 dbesql.htm）：`EXECSP P (:A, :B OUT)` 和 `CALL P :A, :B OUT`。动态 SQL 中的调用 `{CALL P (?)}` 需要括号（cdz1742952471651）；在 Db2、HiRDB 和 Pro\*COBOL 中，带宿主变量而不写括号的 `CALL` 也需要括号；不含宿主变量的 `CALL`（如 `CALL P 5` 或 `CALL P CURSOR`）按原样发送给数据库（OES-101）。
+- `CALL` 和 `EXECSP` 的参数可以写在括号内，也可以不写括号（Net Express 5.1 的 dbesql.htm）：`EXECSP P (:A, :B OUT)` 和 `CALL P :A, :B OUT`。动态 SQL 中的调用 `{CALL P (?)}` 需要括号（cdz1742952471651）；在 Db2、HiRDB、Pro\*COBOL 以及没有预编译器时，带宿主变量而不写括号的 `CALL` 也需要括号；不含宿主变量的 `CALL`（如 `CALL P 5` 或 `CALL P CURSOR`）按原样发送给数据库（OES-101）。
 - `CALL` 和 `EXECSP` 的参数后面可以写 `IN`、`INPUT`、`INOUT`、`OUT` 或 `OUTPUT`；不写时只发送（iaq1742951816041；Net Express 5.1 的 dbesql.htm 对两种语句都列出这些词；`EXECSP` 的页面 gmc1742952483983 只有 `OUT` 和 `OUTPUT`）。`CALL` 和预备的调用还可以写用于 Oracle 的 `CURSOR`（cdz1742952471651）。其他词或第二个词被拒绝：静态调用在程序运行之前，预备的调用在 `EXECUTE` 或 `OPEN` 处，通过 ODBC 时在 `PREPARE` 处。
 
 ```cobol

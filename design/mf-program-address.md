@@ -143,7 +143,7 @@ The warning of a literal has the same kind and ID, with its position, and comes 
 
 ## EVALUATE and INITIALIZE
 
-**Only the grammar keeps the form out of `EVALUATE`; `INITIALIZE` also needs one arm of a match.** No other place changes: the value, its warnings, the level and the types are those of `SET` and `IF`.
+**The grammar takes `ADDRESS OF PROGRAM` as `programAddress` in the subject and objects of `EVALUATE` and after `BY` of `INITIALIZE`; the lowering and the readers use the same `Address::Outermost` arm as `SET`.** No other place changes: the value, its warnings, the level and the types are those of `SET` and `IF`.
 
 - **`programAddress`** in `Cobol.kg`, private: `%at (ADDRESS [OF] 'PROGRAM' (literal | identifier)) addressOf`. The look keeps `ADDRESS OF item` where it is parsed today, as an identifier: a node which is `addressOf` there would change what each reader of a subject gets.
   - `subject`: before the alternative `identifier (%not moreArithmeticOp)`.

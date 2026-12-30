@@ -788,10 +788,18 @@ fn guide_on_data_descriptions() {
     assert!(pages.iter().all(|p| p.contains(&format!("`{directive}`")) && p.contains("`--dialect MF:VC-2.3`")));
     shows(&format!("      {directive}\n{named}"), "OPEN");
     shows(&named.replace("01 CONSTANT", "01 STATE-NAME").replace("DISPLAY CONSTANT", "DISPLAY STATE-NAME"), "OPEN");
+    // Below level 21 the guide's program runs as it is (--dialect MF:VC-2.3).
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("m.cbl"), named).unwrap();
+    let older = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["run", "--dialect", "MF:VC-2.3", "m.cbl"]).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+    assert!(older.status.success() && String::from_utf8_lossy(&older.stdout).trim_end() == "OPEN", "{}", shown(&older));
     tells(constant, "RATE cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move RATE to another item and change that");
-    // INITIALIZE of a group with an item which shares the storage of a constant (DAT-914).
-    let shared = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. SHARED.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 T TYPEDEF CONSTANT PIC X.\n       01 G.\n           05 V0 PIC X.\n           05 V1 REDEFINES V0 USAGE T.\n       PROCEDURE DIVISION.\n           INITIALIZE G\n           STOP RUN.\n";
+    // INITIALIZE of a group with an item which shares the storage of a constant (DAT-914), and both remedies of the guide.
+    let shared = "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. SHARED.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 T TYPEDEF CONSTANT PIC X.\n       01 G.\n           05 V0 PIC X.\n           05 V1 REDEFINES V0 USAGE T.\n           05 V2 PIC X.\n       PROCEDURE DIVISION.\n           INITIALIZE G\n           DISPLAY \"RAN\"\n           STOP RUN.\n";
     tells(shared, "V0 cannot be given a value, as V1, which shares its storage and whose type T is described with CONSTANT, would change");
+    shows(&shared.replace(" CONSTANT", ""), "RAN");
+    shows(&shared.replace("INITIALIZE G", "INITIALIZE V2"), "RAN");
     shows(&constant.replace(" CONSTANT PIC", " PIC"), "020");
     shows(&constant.replace("ADD 1 TO RATE", "MOVE RATE TO NEW-RATE\n           ADD 1 TO NEW-RATE").replace("DISPLAY RATE", "DISPLAY RATE NEW-RATE"), "019020");
     tells(length, "CUST-LEN has LENGTH OF CUSTOMER, a group which is not complete there (HRLHLHPDF40R): put the level 78 behind the next item of the same or a lower level number, or describe such an item between the two");

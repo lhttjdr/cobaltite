@@ -897,8 +897,11 @@ fn read_call(text: &str, server: crate::Server, is_dynamic: bool) -> Result<Call
                 return Err("CALL with something after its parameters (iaq1742951816041 of Visual COBOL 12.0)".into());
             }
         }
-        if is_dynamic && !list.is_empty() && !list.starts_with('(') {
+        if is_dynamic && !list.is_empty() && enclosed(list).is_none() {
             return Err("parameters without parentheses, which the syntax of ODBC for a call in braces has (cdz1742952471651 of Visual COBOL 12.0)".into());
+        }
+        if after_word(list, "WITH").is_some() {
+            return Err("CALL with something after its parameters (iaq1742951816041 of Visual COBOL 12.0)".into());
         }
         (name, parameters(list))
     } else if let Some(mut rest) = after_word(t, "EXECSP") {
@@ -2127,10 +2130,12 @@ mod tests {
         // In dynamic SQL a call has the syntax of ODBC, with parentheses (cdz1742952471651). Row OES-104.
         assert_eq!(call_of_dynamic("call P(?)", Server::PostgreSql).map(|c| c.escape()), Ok("{call P(?)}".to_string()));
         assert_eq!(call_of_dynamic("call P", Server::PostgreSql).map(|c| c.escape()), Ok("{call P()}".to_string()));
-        for text in ["call P ?", "call P 5", "? = call P ?, ?"] {
+        for text in ["call P ?", "call P 5", "? = call P ?, ?", "CALL P (?), ?", "CALL P (1 + 2) * 3, ?", "CALL P (?), ? OUT"] {
             let failed = call_of_dynamic(text, Server::PostgreSql).unwrap_err();
             assert!(failed.starts_with("parameters without parentheses, which the syntax of ODBC for a call in braces has (cdz1742952471651"), "{text}: {failed}");
         }
+        assert_eq!(call_of_dynamic("CALL P (?)", Server::PostgreSql).map(|c| c.escape()), Ok("{call P(?)}".to_string()));
+        assert_eq!(call_of_dynamic("CALL P", Server::PostgreSql).map(|c| c.escape()), Ok("{call P()}".to_string()));
         for (text, why) in [
             ("CALL P(?, , ?)", "a parameter which is left out"),
             ("CALL P(4 OUT)", "the parameter 4 with a direction, as only a host variable has one"),
@@ -2138,6 +2143,7 @@ mod tests {
             ("CALL P(DECLARE C1 CURSOR)", "a DECLARE CURSOR as a parameter, which is \"only with Oracle 8 or later\""),
             ("CALL ?(4)", "a stored procedure whose name is not written"),
             ("CALL P(?) WITH X", "CALL with something after its parameters"),
+            ("CALL P WITH FOO", "CALL with something after its parameters"),
             // Row OES-102.
             ("CALL P (1) FOO", "CALL with something after its parameters"),
             ("BEGIN P(?); END;", "a block of statements"),

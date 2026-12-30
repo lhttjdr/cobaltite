@@ -20684,6 +20684,7 @@ fn calls_through_odbc_iaq1742951816041() {
         ("postgresql", "CALL CBL_ODBC_P3(DECLARE C1 CURSOR)", "a DECLARE CURSOR as a parameter"),
         ("postgresql", "CALL :NAME(:N)", "a stored procedure whose name is not written"),
         ("postgresql", "CALL CBL_ODBC_F1(:N) WITH X", "CALL with something after its parameters"),
+        ("postgresql", "CALL CBL_ODBC_F1 WITH FOO", "CALL with something after its parameters"),
         ("db2", "CALL CBL_ODBC_F1(A = :N)", "the parameter A by its name, which is only checked with kind = \"postgresql\" yet"),
     ] {
         let toml = format!("[database]\nkind = \"{kind}\"\nconnect = \"{c}\"");
@@ -21640,6 +21641,8 @@ fn refused_calls_in_dynamic_sql_through_odbc_cdz1742952471651() {
         (prepare("<<CALL CBL_ODBC_Y1(?, , ?)>>", ""), format!("{yet}a parameter which is left out")),
         // Row OES-104.
         (prepare("<<CALL CBL_ODBC_Y3 ? OUT>>", ""), format!("{yet}parameters without parentheses, which the syntax of ODBC for a call in braces has (cdz1742952471651")),
+        (prepare("<<CALL CBL_ODBC_Y3(? OUT), ?>>", ""), format!("{yet}parameters without parentheses, which the syntax of ODBC for a call in braces has (cdz1742952471651")),
+        (prepare("<<CALL CBL_ODBC_Y3(1 + 2) * 3, ?>>", ""), format!("{yet}parameters without parentheses, which the syntax of ODBC for a call in braces has (cdz1742952471651")),
         (immediate("<<CALL CBL_ODBC_Y4 5>>"), format!("{yet}parameters without parentheses, which the syntax of ODBC for a call in braces has (cdz1742952471651")),
         (prepare("<<EXECSP CBL_ODBC_Y3 ? OUT>>", ""), format!("{yet}PREPARE of a statement which begins with {{")),
         (prepare("<<CALL CBL_ODBC_Y3(? OUT)>>", "SQL{EXECUTE S1}"), "not supported: EXECUTE with 0 host variables in USING for a call of a stored procedure with 1 parameter markers".into()),

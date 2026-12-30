@@ -164,6 +164,8 @@ fn an_item_with_the_name_constant_hrlhlhares01u005() {
     for data in ["01 CONSTANT PIC X.", "01 CONSTANT PIC X VALUE \"A\".", "01 G.\n 05 CONSTANT PIC X.", "77 CONSTANT PIC X.", "01 A PIC X.\n01 CONSTANT REDEFINES A PIC X."] {
         nothing(&working(data, "MOVE \"B\" TO CONSTANT\nDISPLAY CONSTANT"));
     }
+    // At level 21 on, 05 CONSTANT has no name in the parse, yet is no constant and INITIALIZE WITH FILLER treats it as FILLER.
+    nothing(&working("01 G.\n 05 CONSTANT PIC X VALUE \"Q\".", "INITIALIZE G WITH FILLER"));
 }
 
 /// "An elementary item with the same attributes as the programmer-defined usage", and for a group type "an identical structure"
