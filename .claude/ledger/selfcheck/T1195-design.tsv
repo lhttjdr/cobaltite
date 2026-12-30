@@ -1,0 +1,21 @@
+# T1195, branch t1193-forms. Logs: selfcheck/T1195-logs
+reader	P1: each line of the matrix has a row or a reason; 1,669 lines	selfcheck/T1195-matrix.tsv
+reader	P3: grep remainder_of_stored_quotient and .remainder in crates: ir 2, interp 2, native 2, java 2, each in the table of the page; every match on Operation::Divide is in the grep; those which list the fields are named	crates/cobaltite-native/src/lib.rs:1009 crates/cobaltite-java/src/statements.rs:1716
+reader	P6, P7: grep retries: files.rs 1, keyed.rs 3, CobolFile.java 2, KeyedFile.java 3, and the list of files which share a record area (CobolFile.java 1630), which copies the record	crates/cobaltite-runtime/src/keyed.rs:1276 crates/cobaltite-java/src/KeyedFile.java:2154
+reader	P9: Operation::Switch and Condition::Switch are each made in one place	crates/cobaltite-ir/src/statements.rs:1604 crates/cobaltite-ir/src/environment.rs:412
+reader	P15: all 351 directives with a page of their own against MF.toml by a script: 68 without set whose page says Initial or No; no other entry differs from its page	selfcheck/T1195-logs/design-late.log
+valid	P2, P4: the programs of the study: before, between divisions and one-sided run today; those behind a statement are refused today. The values 3 -13 and 3 -01 are those of MDR-254 and 255	selfcheck/T1195-matrix.tsv
+valid	P5: IBM, GC and RM have no directive in a program (turned is empty), so the field is the rule of the program; the text of the IR changes only where the two differ: MDR-597	crates/cobaltite-semantics/src/lib.rs:933
+valid	P8: START, REWRITE, DELETE, SORT and RETURN: with_phrase takes both back after the READ; MDR-606	crates/cobaltite-runtime/src/connection.rs:398
+valid	P16: which late directives run today: 58 forms at the top and behind a statement	selfcheck/T1195-logs/design-late.log
+refusal	P9, P10: SWITCH-TYPE on both sides: not yet, and no point, as HHBUCHCOMP08 gives each statement its kind. What to do: $SET before the first use or behind the last: run today for before (MDR-486); behind the last is new (MDR-610)	design/mf-directives.md
+refusal	P15: late first-line directive: the line at the top; never: --directives, each tried but for NOLNKALIGN, whose other form is refused by itself	selfcheck/T1195-logs/design-remedies.log
+claim	P11: check tells a refusal of the lowering with --for; what the options refuse, always. The mixed RETRYLOCK is no refusal any more	design/mf-directives.md
+claim	PRT003: check has a remark, status 0, lint a warning, status 1; run says nothing, as for INTLEVEL	selfcheck/T1195-logs/design-remedies.log
+claim	P12: cyadir of Server Express 1.0, 2.0, 2.0.11, 2.2, 4.0 SP2, 5.0 and 5.1: Initial, "2"; REUZE 6.0d: Any. No page in the books of Net Express 3.0 to 5.1 here, Object COBOL 4.1 has no such directive	selfcheck/T1195-logs/design-server-express.log
+when	The three directives: MF alone. REMAINDER by release: the line of SX-2.0; a rule file with run.remainder wins (is_built_in): MDR-626. Late and never: every release which has the directive	design/mf-directives.md
+told	P14: directives.md 56 and 720, option-effects.md 865 and 866, the compatibility README, MDR-487, 490, 502; texts in three languages	selfcheck/T1195-guide.md
+told	P13: COUNTS_BY_PLACE gets two names and loses none: MDR-480 to 506 stay but for 487, 490 and 502	design/cases/mf-directives.tsv
+control	of_stored from settings_at: MDR-590; from the program: MDR-590 red in three ways. retries at the READ: MDR-601, 602; lets_retry: MDR-605; taken back: MDR-606. switch_kind with the pair and not the text: MDR-614. never and does_same: a form which changes something is ARITHMETIC (RAD rows)	design/cases/mf-directives.tsv
+question	A statement in a copybook, in an IF, in a paragraph run earlier than it stands: the place in the source counts: MDR-592	design/cases/mf-directives.tsv
+question	A warning told once for each place: MDR-622; what a DIALECT sets does not count: MDR-624	design/cases/mf-directives.tsv

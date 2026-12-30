@@ -877,3 +877,6 @@ batch	task	first review	cause of each return
 304	T1223	return	design round 1: readers of the name not named; CANCEL
 304	T1191	pass	design round 2
 304	T1187	return	design round 2: a catch-all removed without asking what it answered rightly; slice 4 is T1268
+304	T1194	pass	design round 2
+304	T1260	return	design round 2: a failed question taken for a failed CALL
+304	T1250	return	design round 2: indicators other than 0 and -1
