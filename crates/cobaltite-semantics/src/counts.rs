@@ -203,7 +203,7 @@ pub fn moved(model: &Model) -> Vec<HashMap<ItemId, Moved>> {
             all.sort_unstable();
             all.dedup();
             if !all.is_empty() {
-                out[program].insert(item, Moved { counts: all, room: room(p, item, tables), counted: outside.get(&(program, item)).cloned().unwrap_or_default() });
+                out[program].insert(item, Moved { counts: all, room: room(p, item, tables, &tables_of), counted: outside.get(&(program, item)).cloned().unwrap_or_default() });
             }
         }
     }
@@ -246,21 +246,60 @@ fn outermost(p: &Program, item: ItemId) -> Option<ItemId> {
     std::iter::successors(Some(item), |&i| p.items[i].parent).filter(|&i| p.items[i].occurs.is_some()).last()
 }
 
-/// See [`Moved::room`]. `tables`: those which tell the place of the item.
-fn room(p: &Program, item: ItemId, tables: &[ItemId]) -> (u64, u64) {
-    let layout = |i: ItemId| p.items[i].layout.filter(|l| !l.assumed && l.bits.is_none());
-    let lowest = |&table: &ItemId| {
-        let outer = outermost(p, table)?;
-        let l = layout(outer)?;
-        // The elements of one in another table are not at one distance, so it can be anywhere from there on.
-        Some(if outer == table { l.offset + p.items[table].occurs?.min.unwrap_or(0).saturating_mul(l.size) } else { l.offset })
-    };
-    let from: Option<Vec<u64>> = tables.iter().map(lowest).collect();
-    let to = layout(outermost(p, item).unwrap_or(item)).map(|l| l.offset + l.total());
-    match (from.and_then(|all| all.into_iter().min()), to) {
-        (Some(from), Some(to)) => (from, to),
-        _ => ANYWHERE,
+/// How far a table moves what is behind it when it has its least number of occurrences instead of its greatest: the bytes of
+/// its elements which go, for each occurrence of every table around it. `None` where a count or a size is not known.
+fn shift(p: &Program, table: ItemId) -> Option<u64> {
+    let occ = p.items[table].occurs?;
+    let (min, max) = (occ.min?, occ.max?);
+    if min == max {
+        return Some(0);
     }
+    let one = p.items[table].layout?.size;
+    let mut factor = 1u64;
+    let mut up = p.items[table].parent;
+    while let Some(par) = up {
+        if let Some(o) = p.items[par].occurs {
+            factor = factor.checked_mul(o.max?)?;
+        }
+        up = p.items[par].parent;
+    }
+    (max - min).checked_mul(one)?.checked_mul(factor)
+}
+
+/// See [`Moved::room`]. `tables`: those which tell the place of the item; `tables_of`: for each item those which tell its place.
+/// The room goes from the item's place with every count at its least to its end with every count at its greatest. An item in a
+/// table has that of the whole outermost table, one occurrence with literal subscripts that from its lowest to its highest place.
+fn room(p: &Program, item: ItemId, tables: &[ItemId], tables_of: &[Vec<ItemId>]) -> (u64, u64) {
+    let layout = |i: ItemId| p.items[i].layout.filter(|l| !l.assumed && l.bits.is_none());
+    let shifted = |outer: ItemId, before: &[ItemId]| -> Option<(u64, u64)> {
+        let l = layout(outer)?;
+        let mut from = l.offset;
+        let mut seen = HashSet::new();
+        for &t in before {
+            if t == outer || is_in(p, t, outer) || !seen.insert(t) {
+                continue;
+            }
+            from = from.checked_sub(shift(p, t)?)?;
+        }
+        Some((from, l.offset.checked_add(l.total())?))
+    };
+    let in_table = std::iter::successors(Some(item), |&i| p.items[i].parent).any(|i| p.items[i].occurs.is_some());
+    let result = if in_table {
+        outermost(p, item).and_then(|outer| shifted(outer, &tables_of[outer]))
+    } else {
+        layout(item).and_then(|l| {
+            let mut from = l.offset;
+            let mut seen = HashSet::new();
+            for &t in tables {
+                if is_in(p, t, item) || !seen.insert(t) {
+                    continue;
+                }
+                from = from.checked_sub(shift(p, t)?)?;
+            }
+            Some((from, l.offset.checked_add(l.total())?))
+        })
+    };
+    result.unwrap_or(ANYWHERE)
 }
 
 /// How many bytes one occurrence of an item has at least: with the least number of occurrences of each table in it.
