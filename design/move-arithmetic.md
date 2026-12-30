@@ -58,6 +58,7 @@ A rule changed in `cobaltite-runtime` therefore has to be changed in `Cobol.java
 2. For each receiving item its subscripts are evaluated just before its own move, then the value is converted by the category of the item.
 3. A group on either side makes it a move of bytes.
 4. A text literal, or `ALL` with one, to a number or an edited item becomes a number in the lowering (`number_of_literal`), so the three ways share it. What it is decides `text_as_number` of `cobaltite-semantics` (`texts_as_numbers.rs`), which `check` asks too for `MOVE` and `INITIALIZE … REPLACING`, and `Settings::texts_are_integers` whether the rule holds (not with RM). A literal which is no integer becomes zero, and the error of the page goes into `Program::reported`, which `run`, `compile` and `java` tell as a warning.
+5. With `TRUNC"ACU"` a `COMP-5` receiver gets its number through a packed temporary, which cuts it to the picture (`cut_numbers`). **The receiver behind the temporary is the one that `URR061` asks for**: `cut_numbers` keeps which place each temporary stands for, and `check_shared` of `ir/src/shared.rs` puts that place into the operation before it makes the pairs, so the sender is held against it as without the directive (`MOVE S2 TO S` with S2 REDEFINES S is refused, FILES-1267). The move from the temporary to the item has no pair. An item moved to itself stays allowed, as the two are one item of one kind. `MOVE`, `MOVE CORRESPONDING`, `INTO` and `FROM` have the one function, so all four are asked.
 
 ### A comparison of a number with characters
 
