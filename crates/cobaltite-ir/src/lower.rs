@@ -1779,7 +1779,7 @@ impl<'a> Lowerer<'a> {
             }
             let Some(layout) = item.layout else {
                 if let Some(copy) = self.copy_left_in_record(i) {
-                    self.fail(Error { position: position(&copy), text: crate::syntax::missing(&copy) });
+                    self.fail(crate::syntax::missing(&copy));
                     continue;
                 }
                 let string = item.node.descendant(&["pictureClause", "pictureString"]);
@@ -2651,7 +2651,7 @@ impl<'a> Lowerer<'a> {
     /// The error of the COPY which was left in the record of the item, if there is one, else `other`.
     fn unless_copy_left<T>(&self, id: ItemId, other: impl FnOnce() -> Result<T>) -> Result<T> {
         match self.copy_left_in_record(id) {
-            Some(copy) => error(&copy, crate::syntax::missing(&copy)),
+            Some(copy) => Err(crate::syntax::missing(&copy)),
             None => other(),
         }
     }

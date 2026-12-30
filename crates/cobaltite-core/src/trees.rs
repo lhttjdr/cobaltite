@@ -623,9 +623,11 @@ pub fn is_left(node: &Tree) -> bool {
 const BLOCKS: [&str; 5] = ["execSQLStatement", "execCICSStatement", "execDLIStatement", "execHTMLStatement", "execTextDataStatement"];
 
 /// The COPY statement in the text of a block: a word COPY, the name of a copybook, and a period with a space or the end of the line behind
-/// it, at once or after a phrase of COPY. COPY is a word of the block else, as in LOB COPY or for a table of this name.
-pub fn copy_left_in_block(block: &Tree) -> Option<String> {
+/// it, at once or after a phrase of COPY. COPY is a word of the block else, as in LOB COPY or for a table of this name. With the place of
+/// its word COPY, as the block can begin lines before it.
+pub fn copy_left_in_block(block: &Tree) -> Option<(String, Position)> {
     let mut words: Vec<String> = Vec::new();
+    let mut starts: Vec<Position> = Vec::new();
     let (mut is_open, mut line) = (false, 0);
     for t in block.tokens_after_preprocessing() {
         if t.has_tag(Tag::COMMENT) || !t.has_tag(Tag::PROGRAM_TEXT_AREA) || t.text().trim().is_empty() || t.start().linenumber != line {
@@ -637,7 +639,10 @@ pub fn copy_left_in_block(block: &Tree) -> Option<String> {
         }
         match words.last_mut().filter(|_| is_open) {
             Some(word) => word.push_str(t.text()),
-            None => words.push(t.text().to_string()),
+            None => {
+                words.push(t.text().to_string());
+                starts.push(t.start().clone());
+            }
         }
         is_open = true;
     }
@@ -654,7 +659,7 @@ pub fn copy_left_in_block(block: &Tree) -> Option<String> {
             Some(w) if PHRASES.iter().any(|p| w.eq_ignore_ascii_case(p)) => (i + 3..words.len()).find(|&k| ends(&words[k]))?,
             _ => return None,
         };
-        Some(words[i..=end].join(" "))
+        Some((words[i..=end].join(" "), starts[i].clone()))
     })
     .next()
 }

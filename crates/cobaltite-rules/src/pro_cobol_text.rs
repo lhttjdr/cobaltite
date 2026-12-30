@@ -350,7 +350,7 @@ pub fn blocks_not_read(tree: &Rc<Tree>, told: &[(Option<&str>, i32)]) -> Option<
         let at = || block.start_position().map(|p| line_of(&p)).unwrap_or_default();
         let Some(unread) = statements.unread(&block).or_else(by_copybook) else {
             // One which was not done: without preprocessing, or its copybook is missing.
-            found.extend(copy_left_in_block(&block).map(|copy| (format!("EXEC SQL at {} with {copy} in it", at()), false)));
+            found.extend(copy_left_in_block(&block).map(|(copy, _)| (format!("EXEC SQL at {} with {copy} in it", at()), false)));
             continue;
         };
         let words = words(&block);
@@ -394,7 +394,7 @@ pub fn said_of_block(what: &str, by_copybook: bool) -> String {
 /// Why a program for Db2 is refused which has a COPY statement between EXEC SQL and END-EXEC, done or not: the first one, and in how many
 /// more blocks. A block which REPLACING of a COPY around it writes whole has none.
 pub fn copy_in_blocks_of_db2(tree: &Rc<Tree>) -> Option<String> {
-    let copy_in = |block: &Rc<Tree>| all_below(block, "copyStatement").first().map(|c| c.program_text().split_whitespace().collect::<Vec<_>>().join(" ")).or_else(|| copy_left_in_block(block));
+    let copy_in = |block: &Rc<Tree>| all_below(block, "copyStatement").first().map(|c| c.program_text().split_whitespace().collect::<Vec<_>>().join(" ")).or_else(|| copy_left_in_block(block).map(|(copy, _)| copy));
     let found: Vec<(String, String)> = all_below(tree, "execSQLStatement").iter().filter_map(|b| Some((copy_in(b)?, b.start_position().map(|p| line_of(&p)).unwrap_or_default()))).collect();
     let (copy, at) = found.first()?;
     let more = match found.len() {

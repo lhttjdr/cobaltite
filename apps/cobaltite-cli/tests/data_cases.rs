@@ -1203,9 +1203,12 @@ fn a_shared_item_in_a_copybook_after_each_call_hrlhlhdpf60ru031_hrlhlhpdf804_hrl
 fn storage_of_a_copybook_given_by_do_call_8_13_hrlhlhdpf60ru031() {
     let first = "EXEC SQL WHENEVER SQLERROR DO CALL \"AGAIN\" USING KEPT\nEND-EXEC\nEXEC SQL COMMIT END-EXEC\nEXEC SQL WHENEVER SQLERROR CONTINUE END-EXEC\nDISPLAY KEPT\n";
     let source = again("EXEC SQL INCLUDE SQLCA END-EXEC.\nCOPY KEPT.\n", 8, first, "MOVE GIVEN(3:6) TO KEPT(1:6)\n", "");
-    let files = [("M.cbl", source.as_str()), ("KEPT.cpy", "01 KEPT PIC X(8) VALUE \"ABCDEFGH\".\n"), ("in.toml", "format = 1\n[[sql]]\nstatement = \"COMMIT\"\nsqlcode = -1\n")];
+    // Pro*COBOL has no free format (GUID-B054DAC4): the headers and the entries of level 01 begin in area A, the rest in area B.
+    let is_in_area_a = |l: &str| l.starts_with("01 ") || l.starts_with("END PROGRAM") || l.starts_with("PROGRAM-ID") || l.contains(" DIVISION") || l.contains(" SECTION");
+    let source: String = source.lines().map(|l| format!("{}{l}\n", " ".repeat(if is_in_area_a(l) { 7 } else { 11 }))).collect();
+    let files = [("M.cbl", source.as_str()), ("KEPT.cpy", "       01 KEPT PIC X(8) VALUE \"ABCDEFGH\".\n"), ("in.toml", "format = 1\n[[sql]]\nstatement = \"COMMIT\"\nsqlcode = -1\n")];
     for level in [None, Some("URR061=unguaranteed")] {
-        let options = [&["--dialect", "MF", "--sql", "oracle", "--preprocess"][..], &level.map_or(vec![], |l| vec!["--unspecified", l])].concat();
+        let options = [&["--format", "FIXED", "--dialect", "MF", "--sql", "oracle", "--preprocess"][..], &level.map_or(vec![], |l| vec!["--unspecified", l])].concat();
         for way in in_each_way(&format!("do-call-copied-{}", level.is_some()), &files, &options) {
             let holds = match level {
                 None => way.status != Some(0) && way.out.is_empty() && way.told.contains("MOVE with GIVEN and KEPT, which share storage") && way.told.contains("URR061"),

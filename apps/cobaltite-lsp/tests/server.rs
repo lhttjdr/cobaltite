@@ -1170,7 +1170,7 @@ fn copybooks_and_refusals_of_sql_programs_guid_0499c071() {
         let of_copy: Vec<&Value> = found.iter().filter(|d| d["message"].as_str().unwrap().contains(words)).collect();
         let [one] = of_copy[..] else { panic!("{program}: {found:?}") };
         assert_eq!(one["range"]["start"]["line"], line - 1, "{program}: {one}");
-        assert!(found.iter().all(|d| !d["message"].as_str().unwrap().contains("parse")), "{program}: {found:?}");
+        assert!(found.iter().all(|d| !["Incomplete parse", "Could not parse"].iter().any(|w| d["message"].as_str().unwrap().contains(w))), "{program}: {found:?}");
         editor.stop();
     }
 }

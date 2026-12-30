@@ -515,6 +515,48 @@ fn copy_in_a_block_without_preprocessing_guid_0499c071() {
     let _ = fs::remove_dir_all(&work);
 }
 
+/// PHC-127 (ours: a message tells the place of what it names; HRLHLHCOMP02): a COPY in a block which begins lines before it is told at its own line and column, by
+/// check, lint, analyze, run, compile and java, without --preprocess and with a copybook which is missing.
+#[test]
+fn a_copy_in_a_block_is_told_at_its_own_line_hrlhlhcomp02() {
+    let work = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("line-in-block-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&work);
+    for (name, begins) in [("sql", "EXEC SQL SELECT N INTO :P"), ("cics", "EXEC CICS RETURN"), ("dli", "EXEC DLI TERM")] {
+        let source = format!(
+            "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. A.\n       DATA DIVISION.\n       WORKING-STORAGE SECTION.\n       01 P PIC X(5).\n       PROCEDURE DIVISION.\n           {begins}\n{}\n             COPY TAB.\n           \
+             END-EXEC.\n           GOBACK.\n",
+            if name == "sql" { "             FROM" } else { "" }
+        );
+        for preprocess in [&[][..], &["--preprocess"]] {
+            let folder = work.join(format!("{name}-{}", preprocess.len()));
+            fs::create_dir_all(folder.join("java")).unwrap();
+            fs::write(folder.join("a.cbl"), &source).unwrap();
+            let ask = |command: &[&str]| {
+                let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(command).args(["--dialect", "MF", "--sql", "openesql"]).args(preprocess).arg("a.cbl").current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+                (o.status.code(), String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr))
+            };
+            for command in [&["run"][..], &["compile", "-o", "made"], &["java", "-o", "java"]] {
+                let (status, told) = ask(command);
+                assert!(status == Some(1) && told.contains("a.cbl:9:14: something is missing here: COPY TAB. (") && !told.contains("a.cbl:7:"), "{name} {preprocess:?} {command:?}: {status:?} {told}");
+            }
+            assert!(!folder.join("made").exists() && fs::read_dir(folder.join("java")).unwrap().next().is_none(), "{name}: something was written");
+            // The column of the warning is told by analyze.
+            if preprocess.is_empty() {
+                fs::write(folder.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\".\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\nsql = \"openesql\"\n\n[copybooks]\nexpand = false\n").unwrap();
+                let o = Command::new(env!("CARGO_BIN_EXE_cobaltite")).args(["analyze", "--project", ".", "-o", "graph"]).current_dir(&folder).output().unwrap();
+                let told = String::from_utf8_lossy(&o.stdout).into_owned() + &String::from_utf8_lossy(&o.stderr);
+                assert!(o.status.success() && told.contains("a.cbl:9:14: warning: COPY TAB. in line 9 was not read"), "{name} analyze: {:?} {told}", o.status);
+            }
+            for command in ["check", "lint"].iter().filter(|_| preprocess.is_empty()) {
+                let (status, told) = ask(&[command]);
+                // lint ends with 1 for its own warnings, as SQL005 (docs/using/lint.md, "Exit code").
+                assert!((command == &"lint" || status == Some(0)) && told.contains("COPY TAB. in line 9 was not read"), "{name} {command}: {status:?} {told}");
+            }
+        }
+    }
+    let _ = fs::remove_dir_all(&work);
+}
+
 /// docs/using/input/procobol-options.md, "A host variable whose entry is only partly in a copybook", in each language: its program is
 /// refused with the words of the page (GUID-0499C071), by each command which it names, and nothing is written; with the entry in the
 /// program, and with the member in its place, it runs in each way.

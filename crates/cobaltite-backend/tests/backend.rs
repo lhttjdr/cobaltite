@@ -495,6 +495,12 @@ fn unreadable_files_are_errors() {
     assert!(!b.info().mock);
 }
 
+/// The copybooks of the suite which cannot be read alone: clauses, an entry without its beginning or end, an IF without its statements, a word or a
+/// literal; KP004 has a sentence which is no COBOL and which REPLACING of its program replaces.
+const PARTS: [&str; 13] = [
+    "K101A.CPY", "K1FDA.CPY", "K1P01.CPY", "K1PRC.CPY", "K1W01.CPY", "K1W02.CPY", "K1W03.CPY", "K3SML.CPY", "K5SDA.CPY", "K5SDB.CPY", "KP004.CPY", "KP009.CPY", "KP010.CPY",
+];
+
 /// The files of the COBOL 85 test suite against the expected results: all with
 /// `COBALTITE_GOLDEN=full`, and otherwise some, as debug builds are slow.
 #[test]
@@ -505,8 +511,14 @@ fn whole_cobol85_suite() {
     // own); the failures are taken in the order of the names, as before.
     let failures: Vec<String> = parallel::each(&cases, CobaltiteBackend::new, |b, (name, (valid, tokens, coverage, errors))| {
         let r = parse(b, &cobol85(name), &ParserSettings::default());
-        let got_errors = r.messages.iter().filter(|m| m.severity == Severity::Error).count();
+        // What Java counts as an error in a copybook which cannot be read alone is information (STR-271, HRLHLHCOMP02).
+        let of = |severity| r.messages.iter().filter(|m| m.severity == severity).count();
+        let is_part = PARTS.contains(&name.as_str());
+        let got_errors = of(if is_part { Severity::Info } else { Severity::Error });
         let mut failures = Vec::new();
+        if r.is_only_part != is_part || is_part && of(Severity::Error) != 0 {
+            failures.push(format!("{name}: only a part {}, errors {}", r.is_only_part, of(Severity::Error)));
+        }
         if r.valid_input != *valid
             || r.metrics.tokens != *tokens
             || (r.metrics.coverage - *coverage).abs() > 0.01
