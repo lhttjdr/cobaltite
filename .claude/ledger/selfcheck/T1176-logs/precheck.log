@@ -1,3 +1,6 @@
 commit 683d0c44a09dc20468b30570eb5ba06634427527
 pool-run: took i-00bc7fc535ae9c7a5 (3 other runs there)
 commit   ok        1 s
+text     ok       11 s
+check    ok       40 s
+clippy   ok       30 s
