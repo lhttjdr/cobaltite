@@ -20,8 +20,10 @@ batch: 301
 One rule: a copybook which cannot be read alone is no fault of the project. `check` of a folder with NAMEPIC.cpy (only `PIC X(20).`) ends with 1, "Could not parse NAMEPIC.cpy", also with -I and as a project; the program with it is right (case 57 of it/B298.md). source-units.md says that nothing is told of a .cpy.
 
 ## Log
+- 2026-12-30 12:26 grammar-engineer: started; the worktree of the brief was not there, made from main 2d1f92f42
 
 ## Time
+- 2026-12-30 12:26 → (open) grammar-engineer
 
 ## Result
 
