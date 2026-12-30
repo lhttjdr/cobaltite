@@ -85,7 +85,7 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | 同じ誤りが `COPY` の後にある | 不確か |
 | 集団項目の `PICTURE` や長さのない項目が、DATA DIVISION の `COPY` の前または後にある | 不確か |
 | 一度も使われない項目（`DAT010`）など、プログラム全体が必要なもの | 報告しない |
-| `COPY` の背後にあり、`IDENTIFICATION DIVISION` のないプログラムの `PROGRAM-ID` | 報告しない：`analyze` や `export` でもそのままプログラム名になる |
+| `COPY` の直後にあり、`IDENTIFICATION DIVISION` のないプログラムの `PROGRAM-ID` | 報告しない：`analyze` や `export` でもそのままプログラム名になる。ほかの部（手前の `ENVIRONMENT DIVISION` など）の後にある場合や、原型（`IS EXTERNAL`、`IS PROTOTYPE`）の場合は異なり、コピーブックを読むまで問題が残る |
 
 ## 大文字と小文字のどちらで探すか
 

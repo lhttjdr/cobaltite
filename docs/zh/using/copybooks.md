@@ -85,7 +85,7 @@ cobaltite run --dialect MF --preprocess STATE.cbl
 | 同样的错误，位于 `COPY` 之后 | 不确定 |
 | 组项带有 `PICTURE`，或者数据项没有长度，位于 DATA DIVISION 的 `COPY` 之前或之后 | 不确定 |
 | 从未使用的数据项（`DAT010`），以及其他需要整个程序才能判断的结果 | 不报告 |
-| 位于 `COPY` 之后、没有 `IDENTIFICATION DIVISION` 的程序的 `PROGRAM-ID` | 不报告：它是程序的名字，`analyze` 和 `export` 也按此名称 |
+| 紧跟在 `COPY` 之后、没有 `IDENTIFICATION DIVISION` 的程序的 `PROGRAM-ID` | 不报告：它是程序的名字，`analyze` 和 `export` 也按此名称。写在另一个部（如它前面的 `ENVIRONMENT DIVISION`）之后，或属于原型（`IS EXTERNAL`、`IS PROTOTYPE`）时不是这样：在副本被读取前仍报告问题 |
 
 ## 按什么大小写查找
 
