@@ -1,0 +1,54 @@
+reader	what a browse gives is answered in one place, for run and compiled: grep browses, first_from, READPREV over crates and apps	crates/cobaltite-description/src/cics/exec/store.rs:535 crates/cobaltite-description/src/cics/exec/store.rs:560 crates/cobaltite-description/src/cics/exec/store.rs:838 ; only the names of the commands elsewhere (semantics/dataflow.rs:839, ir/cics.rs:186)
+reader	P1: put_text and eib_text: callers begins (EIBRSRCE, EIBDS), tasks.rs EIBREQID, EIBTRNID, EIBTRMID, terminal.rs EIBAID, eib.rs first. Only begins cuts, and only for READQ, WRITEQ, DELETEQ TS; the refusal stays for the others. DBCS: cut by bytes, half a character stays (CDL-004). CHARSET"EBCDIC": commands of queues are refused before (tried)	crates/cobaltite-description/src/cics/exec/commands.rs:90 crates/cobaltite-description/src/cics/exec/eib.rs:29 ; design/cases/cics-dli.tsv CDL-001 to 004
+reader	EIBRCODE is set in one place, by one table; compared by hand with APR pp. 895-898, 16 conditions of 04 and 5 of 18 missing, EOC of 04 wrong	crates/cobaltite-description/src/cics/exec/commands.rs:15
+reader	held is read by get, insert, delete, replace, held() and dli_call REPL; both ways (calls and commands) come through dli_call and dli_database	crates/cobaltite-description/src/dli/exec.rs:293 crates/cobaltite-description/src/dli/exec.rs:408 crates/cobaltite-description/src/dli/exec.rs:481 crates/cobaltite-description/src/dli/exec.rs:521 crates/cobaltite-description/src/dli/exec/call.rs:203 crates/cobaltite-description/src/dli/exec/command.rs:213
+reader	T1141 comes first and moves the reads in call.rs: call_dli, ssas and the signatures of Executes are not touched here; met in two places only, AH for ISRT without SSA and the second REPL, which reads its area by held (CDL-043)	crates/cobaltite-description/src/dli/exec/call.rs:170 crates/cobaltite-description/src/dli/exec/call.rs:212 ; studies/T1141.md section 5 ; design/dli.md "Purpose and limits"
+reader	RULES is read in Tree::place only; Tree::new gives none (the order of the records)	crates/cobaltite-description/src/dli/exec/store.rs:236 crates/cobaltite-description/src/dli/exec/store.rs:117
+reader	parentage is read by get only; position.path was read as the path of the parent too, which panics after an ISRT elsewhere	crates/cobaltite-description/src/dli/exec.rs:336 ; selfcheck/T1182-logs/today.log p6, p12
+valid	P2: START with QUEUE gives the transaction; START alone, WRITEQ TS QUEUE and RETRIEVE as they are (CDL-005 to 007)	selfcheck/T1182-logs/today.log s1, s2, q2
+valid	P12: STARTBR KEYLENGTH(0) GENERIC GTEQ and READNEXT to the end stays, also with another item as RIDFLD (CDL-116)	selfcheck/T1182-logs/today.log b5, b21
+valid	P13: RBA and XRBA at 0, at a record and at X'FF', and 0 where the first record is at 5; RRDS keeps GTEQ (CDL-131 to 133, 137)	selfcheck/T1182-logs/today.log e0, e5, x0, e_0, eff, r1
+valid	P14: X'FF' then READPREV; the end of a browse is ENDFILE; a record with key X'FF'; READ RRN GTEQ of a number which is there (CDL-139, 141, 143, 144)	selfcheck/T1182-logs/today.log b11, b5, b27, r1
+valid	P7: F and L at the parent of the new segment choose the parent today and stay (CDL-060)	selfcheck/T1182-logs/today.log f1, f2
+valid	F with insert last, the default, goes on with the same place (CDL-052, 066)	selfcheck/T1182-logs/today.log r_last_F_nokey, r_last_F_nonu, xi_FIRST_last
+valid	P9: ISRT below the parent at each level, II, GE, another PCB, P and SETPARENT keep parentage (CDL-071, 073, 074, 077, 079)	selfcheck/T1182-logs/today.log p0, p9, p2, p3, p4, p13, xp2
+valid	dialects which execute EXEC CICS: IBM, MF, GC, ISO:1985, RM give the same today; Fujitsu, Hitachi, ILE, ACU do not run at all (CDL-150)	selfcheck/T1182-logs/today.log t6.py
+refusal	UCI053, new: read_on, before any write; remedy RESETBR with the new key tried	APR pp. 459-460 against APG pp. 595-597, CICS/MVS silent ; selfcheck/T1182-logs/today.log rem1
+refusal	UCI054, new: read_on and start_of_browse; remedies GTEQ (b5) and RESETBR with LOW-VALUES (rem3) tried	APR pp. 459, 533, 694, 697 ; selfcheck/T1182-logs/today.log rem3, b5
+refusal	UCI055, new: start_of_browse; remedy without GTEQ at a record and at 0 tried	APR pp. 533, 694; CICS/MVS p. 81 ; selfcheck/T1182-logs/today.log rem4, e0
+refusal	UDL005, new: F and L in one search argument of an inserted segment; remedy, one of them: L with here is new, F with last runs; EXEC DLI refuses both words when lowered	IMS13 pp. 218-220 silent ; selfcheck/T1182-logs/today.log fl, r_last_F_nokey, xfl_FI
+refusal	the web search for the four points is NOT done: Bing by headless browser gave unrelated pages, DuckDuckGo a captcha, Google and Yahoo! JAPAN refused, ibm.com/docs its block page. Local books searched: APR and APG 5.2 and 5.3, CICS/MVS 2.1.2, IMS 9, 10, 13, IMS/ESA 6, HRRHCAPIAS2G of ED. To be done with the shared browser before the code	task file, "Notes for others"
+claim	every "Before" of the two tables was tried, 22 programs also compiled: the same (a panic too). By reading only: CDL-002 for READQ and DELETEQ, CDL-011 to 013 for the conditions not named in the log, CDL-043	selfcheck/T1182-logs/today.log
+claim	CDL-043 (REPL and undefined bytes) was not tried with REPL: T1141 tried the refusal at the CALL	studies/T1141.md section 1 ; selfcheck/T1182-logs/today.log
+claim	P3: EOC of 04 is X'C2' today, of 18 byte 2 X'08'; the missing ones have EIBRESP in byte 3	selfcheck/T1182-logs/today.log c_EOC, m_EOC, c_WRBRK, m_PARTNFAIL
+claim	P4: replace is shared; a command calls release after it, a call does not. GHU REPL REPL DLET gives blanks by the design, a second DLET DJ, EXEC DLI DJ as today (CDL-030, 031, 042)	selfcheck/T1182-logs/today.log w1, w1x, w1y ; design/dli.md "Hold"
+claim	P5: DA, V1, AJ and AC of REPL keep the hold (IMS13 pp. 8-9, IMS10 p. 89); GN, ISRT, a rejected call end it; another PCB does not; path with D and N (CDL-032 to 038)	selfcheck/T1182-logs/today.log w1a, w1v, w1b, w1c, w1d, w1e, w1f, w1g, w1h, w1l
+claim	P6: F with RULES=LAST is no point: IMS13 p. 28 lists what F overrides, p. 232 and IMS10 p. 343 name what overrides LAST. The table is crossed with no key, equal keys, unique key, calls and commands	design/dli.md "The place of a new segment" ; design/cases/cics-dli.tsv CDL-050 to 066
+claim	P8: here without a code is unchanged for dependents; design, table and rows call it undecided (CDL-057 unsettled)	crates/cobaltite-description/src/dli/exec/store.rs:271 ; selfcheck/T1182-logs/today.log r_here__nokey
+claim	P10: key holds the whole identifier after each read; before the first one what counts; unchanged after ENDFILE and NOTFND; RESETBR makes a new browse; SET and a remote file go the same way (CDL-102 to 107)	design/cics-files-queues.md "Data and states" ; selfcheck/T1182-logs/today.log b15, b17, b28, set, sys, b14
+claim	P11: the table of KEYLENGTH and RIDFLD is steps 5 to 8; READPREV of a generic browse is 24 always (CDL-110 to 123)	design/cics-files-queues.md "Steps" ; selfcheck/T1182-logs/today.log b3, b4, b10, b10b, k3a, k3b
+claim	HDAM roots are sorted by their keys when the records are read, though dli.md says they keep the order of records: not of this task, to report	selfcheck/T1182-logs/today.log hd1 ; docs/execution/dli.md:131
+when	no rule asks for the dialect; the hold rule asks call or command; RULES for F; key unique or not; random roots; GENERIC, EQUAL, kind of file	design/cics-files-queues.md ; design/dli.md ; design/cases/cics-dli.tsv CDL-150, 151
+told	P15: both design pages have "What changes" with old, new, what to do, and "To tell with the code" with each place in en, zh, ja; the wrong sentence on entry-sequenced files and the tests relative_records and entry_sequenced_files are named there; the rows run compiled too	design/cics-files-queues.md ; design/dli.md ; docs/execution/cics.md:1044 crates/cobaltite-interp/tests/cics.rs:252 crates/cobaltite-interp/tests/cics.rs:1088
+control	cut only for TS queues	design/cases/cics-dli.tsv CDL-001 red without; just outside CDL-003
+control	TRANSID first only for START	design/cases/cics-dli.tsv CDL-005; outside CDL-007
+control	compare with key, not go on from RIDFLD	design/cases/cics-dli.tsv CDL-100; outside CDL-101
+control	length changed repositions; full length does not	design/cases/cics-dli.tsv CDL-112; outside CDL-110, 111
+control	KEYLENGTH(0) always repositions	design/cases/cics-dli.tsv CDL-115
+control	two readings after 0 only where the results differ	design/cases/cics-dli.tsv CDL-117, 119; outside CDL-116, 118, 120
+control	is_equal for an address	design/cases/cics-dli.tsv CDL-130; outside CDL-137; zeros CDL-132
+control	End repositions for READNEXT only	design/cases/cics-dli.tsv CDL-140; outside CDL-141, 143
+control	GTEQ of READ not for relative files	design/cases/cics-dli.tsv CDL-138; outside CDL-139
+control	41 only for READPREV	design/cases/cics-dli.tsv CDL-124
+control	release for all but REPL and DLET, behind forced statuses	design/cases/cics-dli.tsv CDL-037; outside CDL-034, 038
+control	release after replace for commands only	design/cases/cics-dli.tsv CDL-042; outside CDL-030
+control	F only over here, L over both	design/cases/cics-dli.tsv CDL-053 to 055; outside CDL-052, 058
+control	equal roots of HDAM only	design/cases/cics-dli.tsv CDL-062; outside CDL-064
+control	parentage: inserted, not under the parent, not by code	design/cases/cics-dli.tsv CDL-070, 072; outside CDL-071, 073, 074
+control	segments above GNP from the tree	design/cases/cics-dli.tsv CDL-075, 076
+question	valid programs which look like the refused ones; each reading must differ before a point refuses	CDL-116, 118, 120, 131, 139
+question	a loop or crash an older refusal hid: GNP after P and ISRT elsewhere panics today	CDL-076
+question	undefined bytes: RIDFLD behind the generic part is not asked for any more; the second REPL asks for its area	CDL-107, 043
+question	several PCBs, two browses by REQID, SYSID, SET	CDL-038, 039, 077, 103, 124
+question	a new endless loop: READNEXT KEYLENGTH(0) in each turn, by the page; told in the table of changes	CDL-115
+question	kinds of data: names as literal and item (CDL-001, 002); RIDFLD and areas are ranges of bytes, so tables, groups and LINKAGE reach no other code: does not apply	crates/cobaltite-description/src/cics/exec/store.rs:577

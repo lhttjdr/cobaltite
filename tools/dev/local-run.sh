@@ -13,7 +13,7 @@ usage() { sed -n '2,9p' "$0" | cut -c3-; exit 2; }
 cd "$1"; what=$2; shift 2
 exec 9>/tmp/cobaltite-local-run.lock
 flock -n 9 || { echo "local-run: another run is under way; waiting" >&2; flock 9; }
-export CARGO_TARGET_DIR=$HOME/.cobaltite/local-target
+export CARGO_TARGET_DIR=$HOME/.cobaltite/local-target-v2
 # cargo gives the crates of each worktree the same names here and compares times only: after another worktree, build our own crates
 # again, or the library of the other one is linked
 last=$CARGO_TARGET_DIR/worktree

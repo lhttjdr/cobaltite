@@ -725,3 +725,4 @@ batch	task	first review	cause of each return
 303	T0702	pass	study: first review
 301	T1127	return	unit round 2: a row without a test at a place 1b reaches; the old result not told; rows wider than their programs
 301	T1127	return	code round 2: "asks" written as "stops" without a run; wrong page number copied into 26 titles
+302	T0614	return	study round 2: sign of a zero after a cut, not asked in the first round

@@ -125,3 +125,9 @@
 | NUM | 710 to 719 | T1070 |
 | SRL | 010 to 029 | T1089 |
 | RAD | 070 to 073 | T0377 |
+| FILES | 1042 to 1099 | T0948 |
+| CDL | 001 to 199 (cics-dli.tsv; T1183 from 200) | T1182 |
+| UKC | 070 to 127 | T0048 |
+| MUF | 330 to 369 | T1142 |
+| MUF | 370 to 409 | T1143 |
+| NUM | 720 to 724 | T1143 |

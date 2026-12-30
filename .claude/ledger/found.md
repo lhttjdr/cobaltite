@@ -115,3 +115,6 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 | B | 2026-12-30 | GnuCOBOL, rows CALLS-863 and 890 | the expectation is the wrong way round: cobc 3.2 goes on, as compiled does | measured | T1125 | 1 | GnuCOBOL |
 | B | 2026-12-30 | Pro*COBOL, `WHENEVER … DO CALL "X" USING KEPT` acting on SQL of a later program unit | refused "KEPT is not defined", though it is defined there; GO TO and PERFORM look in the unit of the statement | crates/cobaltite-ir/src/sql.rs:1222 | T1127 | 1 | refused, told; the fix must make `reachable` count the item |
 | C | 2026-12-30 | coverage jacoco | `PERFORM P` is told as not executed when P does STOP RUN: JaCoCo does not cover a line left by an exception | - | T1189 | 1 | told in the guide would do |
+| B | 2026-12-30 | MF, VALUE of a record of a file | takes effect at the start; the page gives it one only with INITIALIZE | HRLHLHPDF40R | T1158 | 1 | later slice of T1158 |
+| B | 2026-12-30 | MF, unnamed record of an EXTERNAL or GLOBAL file | runs, against the page | HRLHLHPDF402 | T1158 | 1 | later slice of T1158 |
+| B | 2026-12-30 | IBM, VALUE in or under REDEFINES | IBM has the rule too, unchanged | - | T1158 | 1 | T0904 family |

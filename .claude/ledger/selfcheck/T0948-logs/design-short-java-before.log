@@ -17,3 +17,32 @@ F2.cbl:27:12: '56  ' is not a number
 F4.cbl:27:12: '56  ' is not a number
 -- status 3
 ## F7
+== run
+000000123400.
+000000005600.
+-- status 0
+== java
+000000123400.
+F7.cbl:27:12: '56  ' is not a number
+-- status 3
+## K1
+== run
+00001200.
+-- status 0
+== java
+K1.cbl:21:12: '12    ' is not a number
+-- status 3
+## G1
+== run
+G1.cbl:17:46: F does not have a valid number in it, but X"30313233000000000000"
+-- status 3
+== java
+G1.cbl:17:46: '0123^@^@^@^@^@^@' is not a number
+-- status 3
+## G8
+== run
+  123.00.
+-- status 0
+== java
+  123.00.
+-- status 0

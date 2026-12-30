@@ -2,7 +2,7 @@
 id: T1171
 title: check of a folder is red for a copybook that is only a part of an entry
 short: check：只有半条描述的 COPY 文件报错
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1
@@ -11,13 +11,13 @@ worktree: ../koopa-rs-t1171-copybook-alone
 branch: t1171-copybook-alone
 depends: []
 claims: []
-progress: 60
+progress: 100
 batch: 301
-actual_min: 28
+actual_min: 65
 started: 2026-12-30 12:26
-finished: 2026-12-30 12:54
-commits: [707dea593]
-updated: 2026-12-30 12:54
+finished: 2026-12-30 13:32
+commits: [707dea593, 3c5ccdae4]
+updated: 2026-12-30 13:32
 ---
 
 ## Brief
@@ -42,12 +42,27 @@ Forms: P = NAMEPIC.cpy; F = NAMEPIC.cbl in a folder of copybooks; O = NAMEPIC.cb
 - 2026-12-30 12:54 grammar-engineer: rows STR-270 to 279 red with the change switched off (all but 273 and 277, which hold what stays), green with it; controls by switches in one build
 - 2026-12-30 12:54 grammar-engineer: study 6(b) no longer holds: check without --preprocess warns of CUST.cbl, status 0 (selfcheck/T1171-logs/guide-without-preprocess.log); its line in found.md can be closed
 - 2026-12-30 12:54 grammar-engineer: commit 707dea593; suites 145 of 145 results ok, golden full 0 differ, precheck ok
+- 2026-12-30 13:32 grammar-engineer: second commit 3c5ccdae4 with the points of the first review. Its first form dbf067fef (local) was red: wrong edition in STR-272; amended, precheck ok
 
 ## Time
 - 2026-12-30 12:26 → 2026-12-30 12:54 grammar-engineer (28 min)
-- 2026-12-30 12:55 → (open) grammar-engineer
+- 2026-12-30 12:55 → 2026-12-30 13:32 grammar-engineer (37 min)
 
 ## Result
+
+Reply to studies/T1171-points-1.md (commit 3c5ccdae4):
+
+1. STR-273: every division header begins a unit; check and lint with -I, --cobcpy, a project, a .cpy; analyze alone and with --base; behind TITLE, EJECT, CBL, PROCESS, *CONTROL. A program of Micro Focus of sections or sentences alone, without any heading, is still taken for a copybook in such a folder: said in the design.
+2. STR-273: one list with the eleven names, compared with `sourceUnit` of the grammar by a test; UNITS of long_words.rs is not changed.
+3. STR-279 and the test of the guide: statement = error, entry = uncertain with status 0, run refuses it in the copybook; guide (three languages), design and message corrected.
+4. STR-272: the folders are those of Dialect::copy_later (COBOPT, COPYPATH, COPYDIR); an empty one is the current folder, as for COPY. So --cobcpy no longer makes a copybook with IBM, which does not read COBCPY. COPYDIR has no row: by reading.
+5. STR-278: `incomplete` stays true.
+6. Sentence in the design and in units.md; STR-278.
+7. STR-273, 274: behind an EXEC without END-EXEC a division header and a name with its period count; free format read as fixed keeps its error.
+
+Second commit, other readers: table under Cases; STR-270, 272, 273. Controls of the new conditions by reading, none by a build. Golden and interp ran on the first commit only.
+
+### First commit
 
 Commit 707dea593 in t1171-copybook-alone (28 files, one of them new).
 
@@ -64,5 +79,5 @@ A mistake in a copybook of entries or statements (`MVOE 2 TO A.`) was red alone 
 Not run: NIST, three_ways, Java and compiled suites beyond STR-277 (batch).
 
 ## Notes for others
-- The editor (cobaltite-lsp) and the desktop application still show the errors of the parser in such a copybook (read, not tried).
-- `format --check`, `detect`, `unknown` still end with 1 for such a folder (study 6a).
+- `parse`, `query`, `dialects` and `scan` still refuse such a copybook (status 1): each is asked for the tree of the file.
+- tools/dev/local-run.sh: all worktrees share ~/.cobaltite/local-target, and a test binary has the path of its worktree in it. `docs` passed here on a table with a fault which the pool found; the binary has the path of koopa-rs-t1196-false-findings.

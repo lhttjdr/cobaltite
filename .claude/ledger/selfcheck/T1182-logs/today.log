@@ -1257,3 +1257,29 @@ ah same
 hd_L same
 hd_F same
 xp same
+##### t8.py
+=== xfl_FI [IBM] exit 1
+xfl_FI.cbl:14:107: not supported: the option FIRST of EXEC DLI ISRT
+=== xfl_LA [IBM] exit 1
+xfl_LA.cbl:14:107: not supported: the option LAST of EXEC DLI ISRT
+=== cxr [IBM] exit 3
+cxr.cbl:14:1: EXEC DLI SCHD is only for CICS: IMS schedules the PSB of a batch program
+=== u1 [IBM] exit 0
+GHU [  ]001ALICE  
+GNP [  ]0001AAAA  
+REPL [DJ]0001AAAA
+=== forced [IBM] exit 0
+GHU [  ]001ALICE  
+GN [AO]001ALICE  
+REPL [  ]001ALICE
+=== noi [IBM] exit 0
+GHU [  ]001ALICE  
+DLET [  ]001ALICE  
+GN [  ]002BOB
+##### undefined bytes in RIDFLD
+=== undef [IBM] exit 3
+undef.cbl:15:1: VR is used, but READ left it undefined, as the record of V was shorter ("READ statement notes" in the Language Reference of 6.4; no IB
+=== undef0 [IBM] exit 3
+undef0.cbl:15:1: VR is used, but READ left it undefined, as the record of V was shorter ("READ statement notes" in the Language Reference of 6.4; no I
+ 1259  4519 32694 /home/demo/Workspaces/koopa-rs/.claude/ledger/selfcheck/T1182-logs/today.log
+ah same

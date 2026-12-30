@@ -15,3 +15,15 @@
 155|GnuCOBOL: the programs with BackTab, Home, End, Up and Down|unchanged: its fields and keys are other code|measured: tools/screens/cases.txt|yes,yes,no|ok|apps/cobaltite-cli/tests/compile.rs::compiled_programs_do_what_run_does[screens-section-gc.cbl]
 156|check, lint and analyze of the programs of this table|nothing about the keys: they are known only when the program runs|ours: no page of a source is about it|read,n/a,n/a|no-test
 157|Java: the programs of this table|refused as before: `not supported in Java: ACCEPT on the screen`|ours: Java has no screen|n/a,n/a,no|no-test
+158|a terminal of Windows: Ctrl+Home and Ctrl+End (Adis keys 22 and 21)|not Home and End: passed over, as other keys which are not there yet|BKCICIADISS042 (ED 7.0 en): Clear screen, Clear to end of screen|yes,read,n/a|defect
+159|a terminal of UNIX: Insert, KEY_IC (Adis key 16)|function 16, a space at the cursor and the rest moved along; not yet: it changes the mode, as on Windows|uiadis (SE 4.0 SP2) against BKCICIADISS042 (ED 7.0 en), where Insert is key 23|yes,read,n/a|defect
+160|Adis key 1, Terminate program: Ctrl+K|function 1, a question and the end of the program; not yet, the key is passed over|BKCICIADISS042, BKCICIADISS043 (ED 7.0 en)|yes,read,n/a|defect
+161|Adis key 0, Terminate ACCEPT: none on Windows, Ctrl+J or KEY_ENTER on UNIX|function 0, as Enter|BKCICIADISS042 (ED 7.0 en), uiadis (SE 4.0 SP2)|read,read,n/a|no-test
+162|Adis keys 11 and 12, Next field and Previous field: none on Windows, Ctrl+N and Ctrl+P on UNIX|functions 11 and 12, as Tab and BackTab; not yet, the keys are passed over|BKCICIADISS042 (ED 7.0 en), uiadis (SE 4.0 SP2)|yes,read,n/a|defect
+163|Adis key 13, Change case: Ctrl+F|function 13; not yet, the key is passed over|BKCICIADISS042, BKCICIADISS043 (ED 7.0 en)|yes,read,n/a|defect
+164|Adis key 15, Retype character: Ctrl+Y on Windows, Ctrl+R on UNIX|function 15; not yet, the key is passed over|BKCICIADISS042, BKCICIADISS043 (ED 7.0 en), uiadis (SE 4.0 SP2)|yes,read,n/a|defect
+165|Adis key 16, Insert character: Ctrl+O on Windows, Ctrl+V on UNIX|function 16; not yet, the key is passed over|BKCICIADISS042, BKCICIADISS043 (ED 7.0 en), uiadis (SE 4.0 SP2)|yes,read,n/a|defect
+166|Adis key 18, Restore character: Ctrl+R on Windows, Ctrl+U on UNIX|function 18; not yet, the key is passed over|BKCICIADISS042, BKCICIADISS043 (ED 7.0 en), uiadis (SE 4.0 SP2)|yes,read,n/a|defect
+167|Adis keys 24 and 27, Set Replace mode and Move to mouse position|no key has them by default|BKCICIADISS042 (ED 7.0 en), uiadis (SE 4.0 SP2)|n/a,n/a,n/a|no-test
+168|Adis key 26, Start of field: none on Windows, Ctrl+W on UNIX|function 26: start of the line, of the field, of the screen; not yet, the key is passed over|BKCICIADISS042, BKCICIADISS043 (ED 7.0 en), uiadis (SE 4.0 SP2)|yes,read,n/a|defect
+169|other keystrokes of UNIX for keys which are here: Ctrl+L BackTab, Ctrl+O End, Ctrl+T Insert mode|functions 12, 10 and 58; not yet, the keys are passed over|uiadis (SE 4.0 SP2)|yes,read,n/a|defect

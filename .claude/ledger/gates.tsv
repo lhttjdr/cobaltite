@@ -747,3 +747,7 @@ time	task	verb	gate	who	what	back to
 2026-12-30 13:24	T1127	submit	code	aaa8f7169513172cf	28fa02412: 1a after its return b7ad01d3f, 1b cfc25d30f, WHENEVER	
 2026-12-30 13:26	T0614	submit	study	task-investigator-r2	studies/T0614.md second version: 8 points answered, the other values of the 40 tried with programs; slices 1, 2a, 2b (7.5 h); arithmetic to T1181; points P1 to P18	
 2026-12-30 13:28	T1127	return	code	code-reviewer-1b	28fa02412: no wrong code found; guide, design and SHS-067 say a program stops when LINK or XCTL gives it its own COMMAREA back, but each link level has new WORKING-STORAGE: run goes on, compiled refuses LINK; SHS-069 cannot happen; 26 IBM cases of 1b name PDF p. 487 for p. 327; SHS-131 wider than its tests	
+2026-12-30 13:31	T1158	submit	study	pm	studies/T1158.md	
+2026-12-30 13:31	T0614	return	study	feasibility-checker	the eight points are answered rightly; one new: a negative number cut to zero keeps its sign (H 837, 838, MOVE -10000 to S9(4)), the run writes +0 without a word (feas/mz.cbl); a decision for COMPUTE is needed. Assumption 4: one place in run and compiled, two in Java (java/files.rs:968). P15 corrected (S 504), P19 added. studies/T0614.md, Feasibility, second check	
+2026-12-30 13:32	T0614	submit	study	pm	study with P19 and the decision (MOVE by H 837, 838; COMPUTE a registered point)	
+2026-12-30 13:32	T0614	pass	study	feasibility-checker	slices 1, 2a, 2b: eight points and P19 settled (decision of the PM at the end of the task file); points P1 to P19	
