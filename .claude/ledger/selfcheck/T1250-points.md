@@ -19,3 +19,7 @@ P14 Tests which run with COMP items in an SQLDA stay as they are; if one is chan
 P15 Guide, compatibility row and evidence say the same in en, zh and ja; openesql.md on USING DESCRIPTOR tells the flags.
 P16 `--sql hirdb` and no `--sql`: the same point as Db2, with the remedy to name OpenESQL.
 P17 The warning: never for an item which is not certain (REDEFINES, computed address), and the guide says where it cannot come.
+P18 Db2 (only Db2) in the order of the machine, by the type table of IBM (r0006152 of 11.5) and dbedb2.htm: 500, 496, 492 and the indicator; the pages kept in reference/. A COMP item is right today and swapped afterwards: warning, who is affected, and a remedy WITHOUT 8192 or 4096, which Db2 does not have.
+P19 (missed before) The warning where another program of the run filled the SQLDA (caller fills, called program fetches, and the reverse), and where the pointer is computed within the record of a named item (SET P UP BY): the run knows these items. Else a program changes its data without a word.
+P20 (missed before) Dialect as a dimension: GC with --sql db2, openesql, hirdb and none (little-endian, tried: 117440512 for 7); rules whose `run.byte-order` is unknown or missing (GCOS, COBOL85, RM): `needs` before the order is taken.
+P21 (missed before) DESCRIBE of a VARCHAR column writes 448, then FETCH: USQ143 and its remedy (the program sets 452).

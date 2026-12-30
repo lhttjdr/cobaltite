@@ -20,3 +20,6 @@ P15 Guide sqlca.md (NULL in host variables) and design line 69 no longer say tha
 P16 The prepared CALL which gives nothing back is not hidden by this change: its own task, or its own rows.
 P17 With an indicator of 0 an empty text to a parameter IN leaves it 0 (page 6-2 can be read otherwise): is it told as ours?
 P18 An inner block of EXECUTE IMMEDIATE does not overwrite the answer of the outer one.
+P19 (missed before) The question of the interpreter: which `Sql` does it get? The check of a block parses and describes its SQL (`run.rs:6276, 6489, 6535, 6612`). With `NoSql` a block `P_IN(:V:I); FOR R IN (SELECT ...)` is refused at the question, counts as returned, and V is blank again without a word (T1260/rev/loop.cbl).
+P20 (missed before) Which host variables are BindKind::Text: VAR IS STRING of no characters to a parameter IN is -1405 today with PICX=CHARF too (T1260/rev/st.cbl); VAR IS VARCHAR, LONG VARCHAR. Each has its row, old and new.
+P21 (missed before) Java: CALL with a value or an empty text for a parameter IN is refused by `calledBack`, after it ran; a block asks the parameter a second time in `keepEmpty`/`readsEmpty`. Which rows hold for a block only?

@@ -14,3 +14,8 @@ P9 One host variable for two place-holders: USQ125 as for a block.
 P10 Every place which asks `is_plsql_block` in Rust and Java: changed, or named with why not.
 P11 Db2 and OpenESQL (`dynamic_call`, `sets`) are unchanged.
 P12 Java: a parameter IN with a value is refused by `calledBack` today too; no program stops newly.
+P13 (missed before) Java with a database, each row by itself: a PIC X with PICX=CHARF (the default) for OUT is refused by `refuseCharfGiven`, a parameter IN with a value and an OUT set to NULL over a value by `calledBack`. No row says "runs" or -1405 for these.
+P14 (missed before) A descriptor and a CALL which does not compile (`CALL NOSUCH(:A)`, a wrong number of arguments, no EXECUTE right): SQLCODE of the database as today, and not the refusal "gives a value".
+P15 (missed before) OPEN with a descriptor or an SQLDA is an EXECUTE too (11-25): every row of EXECUTE USING DESCRIPTOR has it.
+P16 (missed before) Answers and a host table: `CALL P(:A)` USING :T:TI runs today with `other-sql`; what does it do afterwards, with an answer, with `sets` of `T(1)`, and without?
+P17 (missed before) Kinds of the item: PICX=CHARF with a longer value (USQ051), VARYING, VAR RAW and VARRAW, DATE, LOB locator, PIC N, COMP-3, each as with the static CALL, or the reason.

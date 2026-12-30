@@ -13,3 +13,4 @@ P8 With REPLACE or COPY which writes JUSTIFIED into the entry: one message, by U
 P9 PHV-137 and tests/oracle/hostjust stay: from 12.1 on the text is at the left; "inferred" is said of the place of the text only.
 P10 If PCB-00216 and 00218 come in: examples of the guides looked at first, as for INDEXED (docs/evidence/sql.md); no program of the vendor's samples stops.
 P11 told: sqlca.md 196 and 219 in en, zh, ja, evidence/sql.md (English only), the Pro*COBOL version table with the border at 12.1.
+P12 (check) An item in :G which redefines another is not substituted and not refused; an implicit VARCHAR (VARCHAR=YES) is one value; 1.8 stays accepted, with its source.

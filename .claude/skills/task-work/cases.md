@@ -556,3 +556,6 @@ Every line comes from a review return. Go through the common part and the part o
 - An order between two events ("changed between x and y"): both events in ONE statement, in each order, with a CALL by reference too; and a second counter of the same record which has nothing to do with the item. (T1187, 2026-12-30)
 - A clause of a file and SORT or MERGE: USING, GIVING, INPUT PROCEDURE and OUTPUT PROCEDURE each alone, and RELATIVE KEY beside RECORD VARYING and LINAGE. (T1187, 2026-12-30)
 - A file is known by its first row: the same row with one more column is of somebody else. (T1191, 2026-12-30)
+- A row which says "Java: the same": try it for the DEFAULT options (PICX=CHARF) and for IN, OUT and NULL each; the driver refuses some of them (`refuseCharfGiven`, `calledBack`). (T1260, 2026-12-30)
+- A question asked before a statement runs: what is its answer where the statement does not compile at all, and which source of SQL does the question itself get. (T1194, T1260, 2026-12-30)
+- A warning which knows an item by its address: the address taken in another program of the run, and a pointer moved on within the same record. (T1250, 2026-12-30)

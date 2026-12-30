@@ -17,3 +17,5 @@ P12 Slice 4: `01 T CONSTANT TYPEDEF.`, EXTERNAL, GLOBAL, each order of the claus
 P13 Slice 4: the words for `01 CONSTANT` name the table and REMOVE"CONSTANT", tried as written; below level 21 the name runs; no change for GC, whose list has the word.
 P14 Slice 5: on the state after T1212: IN, INPUT, INOUT, OUT, OUTPUT, keyword parameters, a result, FOR, a cursor, WITH RECOMPILE, no parameter, an expression in its own parentheses `(1 + 2)`, `P (:A), :B`. The text sent through ODBC is the same with and without; dataflow in and out.
 P15 told: design/mf-program-address.md, mf-names-of-programs.md, data-descriptions.md (guide and design), compatibility tables, "not yet" in DAT-637, 638, CALLS-1054, PGA-052, 134; en, zh, ja.
+P16 (check) Slice 1: a name which goes on with `_` too: ADDRESS OF PROGRAM_X; and `'BINARY' ++ '_'`, `1.5E3`, `X"41"`, `B#101` still match.
+P17 (check) Slice 5: `call_of` takes the parentheses off: `P(?)` without a space, `(?, ?)`, `(?), ?`, `(1 + 2)`, `() WITH RECOMPILE`.

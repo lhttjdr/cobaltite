@@ -27,3 +27,4 @@ studies/found-2026-12-30.md section 2, No. 5, with G7 (section 4).
 
 - 2026-12-30 18:25: study in studies/T1191.md; `known` is right as documented, `found`, external.csv and find path are wrong; semantics already has the answer (calls::within); 2 slices, 2.5 h against 2; draft of the points.
 - 2026-12-30 18:48: study checked (section 9) and passed; design in 9ba84f44b (t1187-graph): index.md, cases/index.tsv, 30 rows; found: a new column makes export refuse the folder of an earlier version (Made::Shape).
+- 2026-12-30 18:56: return answered in 216a11914: P16 (two whole first rows), P17 (IDX-035 to 037), P18 (IDX-033, 034 and a limit), P19 (values; GnuCOBOL does not find a contained program in other letters: IDX-032). Submitted again.

@@ -16,3 +16,5 @@ P11 check and lint tell what run refuses (today the mixed RETRYLOCK is told by n
 P12 Server Express: REMAINDER by release, `set` and `default` with `since` in directives/MF.toml: SX 2.0 to 5.1, NE and OC of the same levels only by their own books (which is not known is said); DIALECT lists which set it.
 P13 No directive of COUNTS_BY_PLACE changes: rows MDR-480 to 506 stay green.
 P14 told: directives.md 56 and 720, option-effects.md 866, design/mf-directives.md 24, 56, 57, 68, MDR-487, 490, 502; en, zh, ja.
+P15 (check) Late directives: each of the 49 first-line and 19 never entries has its page; a never directive which changes nothing is a warning in every place of the source, also before the program; none which changes something is taken; the message tells the place, the page and what to do.
+P16 (check) A late first-line directive which changes nothing ran without a word and stops now: told in the guide with an example.

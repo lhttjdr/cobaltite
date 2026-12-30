@@ -870,3 +870,6 @@ batch	task	first review	cause of each return
 302	T1192	pass	design round 6, code round 2 by reading
 304	T1187	return	design round 1: the closing test does not close; write and count in one statement
 304	T1191	return	design round 1: a foreign table taken for ours; rows without a value
+304	T1260	return	design round 1: Java with a database, kinds of item (not in gates: same reviewer as the study)
+304	T1194	return	design round 1: which Sql is asked; STRING, VARCHAR
+304	T1250	return	design round 1: items known by address only in one program; dialects
