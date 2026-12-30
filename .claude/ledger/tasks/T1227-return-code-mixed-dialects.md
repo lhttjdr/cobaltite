@@ -19,6 +19,23 @@ updated: 2026-12-30 19:24
 
 Found by T0702. Table: each pair of dialects, run, compiled, Java; and Java's null error when a GC program opens a relative file that an MF program of the run has open.
 
+## Affected
+
+What the guide has to tell (calls.md, other-results.md; en, zh, ja).
+
+| Programs | Way | Old | New | What to do |
+| --- | --- | --- | --- | --- |
+| IBM calls GnuCOBOL or ISO 1985, and back; GnuCOBOL or ISO 1985 calls RM/COBOL | run | crash when the called program comes back, also if nobody names RETURN-CODE | goes on, RETURN-CODE has the number | nothing |
+| the same pairs of IBM (with DYNAM) | compiled | 1792 for 7, 102N for -5; an IBM caller also had two bytes of WORKING-STORAGE overwritten | the number, nothing overwritten | compile all programs of the run again; look at data which such a run wrote |
+| two programs with another `byte-order` by a rule file | run, compiled | 117440512 for 7 | 7 | compile again |
+| IBM calls a program that gives more than 9999 or less than -9999 | Java | 70007, no value of S9(4) | 7, the first digits are lost, as with `run` | translate again; give numbers of up to four digits |
+| Micro Focus calls GnuCOBOL or ISO 1985 | Java | ran, 7 | stops at the CALL: the size of the system area of B is not known, as `run` and compiled programs do | no way executes this pair: compile both with one dialect |
+| Micro Focus calls IBM | Java | stopped, RTNCODE-SIZE | stops with the words of `run` | as above |
+| GnuCOBOL or ISO 1985 calls, without RETURNING, a program whose header has RETURNING with an item of another size than 4 bytes | run | crash | stops when the program comes back: B has RETURNING in its header, and is called without it | RETURNING in the CALL, with a numeric item described as that of the header, or PIC 9 of its length for digits as characters |
+| the same with 4 bytes, and all of them compiled | run, compiled | runs | as before (the values are the second part) | nothing |
+
+Not affected: programs of one dialect; GnuCOBOL and ISO 1985 with each other; a called program of Micro Focus but for the line on Java.
+
 ## Time
 
 - 2026-12-30 18:12 → 18:39 task-investigator (T1257, T1258, T1227, T1188 in one session)

@@ -355,6 +355,57 @@ goback.
 000000-
 000000-
 000000-
+=== HIT-201B-MF by MOVE CORRESPONDING and INITIALIZE REPLACING (HRLHLHDPF60RS005 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes
+--- dialects MF
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value '000p'. 05 a pic s9(4).
+01 k. 05 a pic s9(6).
+01 b pic s9(6).
+01 e pic -(4)9.
+procedure division.
+move corresponding g to k display a of k move 1 to a of k initialize k replacing numeric by a of g display a of k
+goback.
+--- out
+000000-
+000000-
+=== HIT-203B-MF given by content and by value (HRLHLHDPF60RS005 (ED 2.1 en))
+--- status 0 run yes compiled yes java yes
+--- dialects MF
+--- source
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value '000p'. 05 a pic s9(4).
+01 b pic s9(6).
+01 e pic -(4)9.
+procedure division.
+call 'S1' using by content a call 'S2' using by value a goback.
+end program M.
+identification division.
+program-id. S1.
+data division.
+linkage section.
+01 x pic s9(4).
+procedure division using x.
+display x goback.
+end program S1.
+identification division.
+program-id. S2.
+data division.
+linkage section.
+01 x pic s9(4).
+procedure division using by value x.
+display x
+goback.
+--- out
+0000-
+0000-
 === HIT-202-MF a value given later, in a loop; COMPUTE makes a positive zero (HRLHLHDPF60RS005 (ED 2.1 en))
 --- status 0 run yes compiled yes java yes
 --- dialects MF
@@ -408,3 +459,456 @@ goback.
 --- out
 zero
     0
+=== shs-143n-mf no VALUE at all (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1. 05 a1 pic 9(4). 05 r1 redefines a1 pic x(4).
+01 g3. 05 a3 pic s9(7) comp-3. 05 r3 redefines a3 pic x(4).
+01 t pic x(4).
+procedure division.
+move g1 to t if t = spaces display 'spaces' end-if if t = low-values display 'zeros' end-if
+move g3 to t if t = spaces display 'spaces' end-if if t = low-values display 'zeros' end-if
+goback.
+--- out
+spaces
+spaces
+=== shs-143n-ibm no VALUE at all (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g1. 05 a1 pic 9(4). 05 r1 redefines a1 pic x(4).
+01 g3. 05 a3 pic s9(7) comp-3. 05 r3 redefines a3 pic x(4).
+01 t pic x(4).
+procedure division.
+move g1 to t if t = spaces display 'spaces' end-if if t = low-values display 'zeros' end-if
+move g3 to t if t = spaces display 'spaces' end-if if t = low-values display 'zeros' end-if
+goback.
+--- out
+zeros
+zeros
+=== shs-146a-mf a redefinition longer than the first description, which alone is named (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic s9(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move r to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+=== shs-146a-ibm a redefinition longer than the first description, which alone is named (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic s9(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move r to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+=== shs-146b-mf a redefinition longer than the first description, which alone is named (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic s9(9) comp. 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move r to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+=== shs-146b-ibm a redefinition longer than the first description, which alone is named (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic s9(9) comp. 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move r to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+=== shs-146c-mf a redefinition longer than the first description, which alone is named (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic s9(7) comp-3. 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move r to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+=== shs-146c-ibm a redefinition longer than the first description, which alone is named (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic s9(7) comp-3. 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move r to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+=== shs-146d-mf the same, both are named, the first one has characters (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic x(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move r to t display t move a to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+abcd        
+=== shs-146d-ibm the same, both are named, the first one has characters (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic x(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move r to t display t move a to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+abcd        
+=== shs-146e-mf the same, the redefinition is a number, the first one a group (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value '123456zz'. 05 a. 10 a1 pic x(2). 10 a2 pic x(2). 05 r redefines a pic 9(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t display r
+goback.
+--- out
+123456zz    
+123456
+=== shs-146e-ibm the same, the redefinition is a number, the first one a group (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value '123456zz'. 05 a. 10 a1 pic x(2). 10 a2 pic x(2). 05 r redefines a pic 9(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t display r
+goback.
+--- out
+123456zz    
+123456
+=== shs-146f-mf the same in a table (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzzghijklyy'. 03 o occurs 2. 05 a pic 9(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(16).
+procedure division.
+move g to t display t move r(2) to t display t
+goback.
+--- out
+abcdefzzghijklyy
+ghijkl          
+=== shs-146f-ibm the same in a table (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzzghijklyy'. 03 o occurs 2. 05 a pic 9(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(16).
+procedure division.
+move g to t display t move r(2) to t display t
+goback.
+--- out
+abcdefzzghijklyy
+ghijkl          
+=== shs-147a-mf three descriptions, the last one is the longest (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefghzz'. 05 a pic 9(4). 05 r redefines a pic x(6). 05 q redefines a pic x(8). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+move q to t display t
+goback.
+--- out
+abcdefghzz  
+abcdefgh    
+=== shs-147a-ibm three descriptions, the last one is the longest (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefghzz'. 05 a pic 9(4). 05 r redefines a pic x(6). 05 q redefines a pic x(8). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+move q to t display t
+goback.
+--- out
+abcdefghzz  
+abcdefgh    
+=== shs-147b-mf three descriptions, the last one is the longest (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefghzz'. 05 a pic 9(4). 05 r redefines a pic x(6). 05 q redefines a pic x(8). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+move r to t display t move q to t display t
+goback.
+--- out
+abcdefghzz  
+abcdef      
+abcdefgh    
+=== shs-147b-ibm three descriptions, the last one is the longest (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefghzz'. 05 a pic 9(4). 05 r redefines a pic x(6). 05 q redefines a pic x(8). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+move r to t display t move q to t display t
+goback.
+--- out
+abcdefghzz  
+abcdef      
+abcdefgh    
+=== shs-147c-mf three descriptions, the last one is the longest (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefghzz'. 05 a pic 9(4). 05 r redefines a pic x(6). 05 q redefines a pic x(8). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+move q to t display t if t = 'q' display a end-if
+goback.
+--- out
+abcdefghzz  
+abcdefgh    
+=== shs-147c-ibm three descriptions, the last one is the longest (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefghzz'. 05 a pic 9(4). 05 r redefines a pic x(6). 05 q redefines a pic x(8). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+move q to t display t if t = 'q' display a end-if
+goback.
+--- out
+abcdefghzz  
+abcdefgh    
+=== shs-147d-mf three descriptions, the longest one is not named (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic 9(4). 05 r redefines a pic x(6). 05 q redefines a pic x(4). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+move r to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+=== shs-147d-ibm three descriptions, the longest one is not named (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic 9(4). 05 r redefines a pic x(6). 05 q redefines a pic x(4). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+move r to t display t
+goback.
+--- out
+abcdefzz    
+abcdef      
+=== shs-148-mf the VALUE is that of the first description (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g. 05 a pic x(4) value 'abcd'. 05 r redefines a pic x(6). 05 z pic x(2) value 'zz'.
+01 t pic x(12).
+procedure division.
+move g to t display t if r = 'abcd' display 'spaces' else display 'zeros' end-if move a to t display t
+goback.
+--- out
+abcd  zz    
+spaces
+abcd        
+=== shs-148-ibm the VALUE is that of the first description (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g. 05 a pic x(4) value 'abcd'. 05 r redefines a pic x(6). 05 z pic x(2) value 'zz'.
+01 t pic x(12).
+procedure division.
+move g to t display t if r = 'abcd' display 'spaces' else display 'zeros' end-if move a to t display t
+goback.
+--- out
+abcd  zz    
+zeros
+abcd        
+=== shs-149a-mf neither is named, or the first one alone: Java refuses (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic s9(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+goback.
+--- out
+abcdefzz    
+=== shs-149a-ibm neither is named, or the first one alone: Java refuses (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic s9(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t
+goback.
+--- out
+abcdefzz    
+=== shs-149b-mf neither is named, or the first one alone: Java refuses (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic x(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move a to t display t
+goback.
+--- out
+abcdefzz    
+abcd        
+=== shs-149b-ibm neither is named, or the first one alone: Java refuses (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 g value 'abcdefzz'. 05 a pic x(4). 05 r redefines a pic x(6). 05 z pic x(2).
+01 t pic x(12).
+procedure division.
+move g to t display t move a to t display t
+goback.
+--- out
+abcdefzz    
+abcd        
+=== shs-150-mf level 01, without REDEFINES longer in the storage of a VALUE (HRLHLHPDF40R (ED 2.1 en))
+--- status 0 dialect MF compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+01 t pic x(12).
+procedure division.
+if r = 'abcd' display 'spaces' else display 'zeros' end-if move a to t display t
+goback.
+--- out
+spaces
+abcd        
+=== shs-150-ibm level 01, without REDEFINES longer in the storage of a VALUE (Enterprise COBOL 6.4 Language Reference, p. 246)
+--- status 0 dialect IBM compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+01 t pic x(12).
+procedure division.
+if r = 'abcd' display 'spaces' else display 'zeros' end-if move a to t display t
+goback.
+--- out
+zeros
+abcd        
+=== shs-150-gc level 01, without REDEFINES longer in the storage of a VALUE (cobc 3.2)
+--- status 0 dialect GC compiled yes java yes
+identification division.
+program-id. M.
+data division.
+working-storage section.
+01 a pic x(4) value 'abcd'.
+01 r redefines a pic x(6).
+01 t pic x(12).
+procedure division.
+if r = 'abcd' display 'spaces' else display 'zeros' end-if move a to t display t
+goback.
+--- out
+zeros
+abcd        

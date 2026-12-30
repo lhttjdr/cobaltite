@@ -131,6 +131,7 @@ Four loops for each task, in this order, and then two for its batch. The PM owns
 - Loop 0 is not for small tasks (`small:`) and not for tasks whose design had begun by 2026-12-29 23:36.
 - The roles are separate people (user, 2026-12-29): the designer does not write the code, the reviewer of the design does not review the code, nobody reviews the own work. `gate.py` refuses it. What the implementer has to ask is a gap of the design: the answer goes into the design, not into a message.
 - Only a small task (tests, a line without a change of behaviour) may keep one author: `small:` at the start of the text of `gate.py submit`; the reviewers still differ.
+- Two reviewers of one kind on one task are two people: the second one signs with a letter (`design-reviewer-b`), and says in the text which agent it is. Never to pass one's own work or both study and design.
 - A row added by the task never says `not looked at`: it says how check, lint and graph go there. For a group of rows one tested statement in the design is enough ("the graph does not depend on the length"), and the rows point to it.
 - "Go with changes" is a return: the changed work is read again. The next round reads the points and all that changed.
 - The PM passes none of them.

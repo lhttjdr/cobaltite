@@ -211,9 +211,9 @@
 | MDR | 590 to 627 | T1195 |
 | PHV | 420 to 431 | T1190 |
 | CALLS | 1720 to 1732 | T1188 |
-| CALLS | 1740 to 1749 | T1227 |
-| FILES | 1300 to 1313 | T1258 |
-| SHS | 141 to 145 | T1257 |
+| CALLS | 1740 to 1756 | T1227 (1753 to 1755: its second part) |
+| FILES | 1300 to 1321 | T1258 |
+| SHS | 141 to 150 | T1257 |
 | HIT | 200 to 204 | T1257 |
 | FILES | 1266 to 1269, 1280 to 1289, 1296 | T1254 |
 | FILES | 1278, 1279 | T1226 |

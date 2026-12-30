@@ -585,3 +585,5 @@ Every line comes from a review return. Go through the common part and the part o
 - REDEFINES: the redefinition shorter, equal, LONGER than the first description, by the kind of the first one. (T1257, 2026-12-30)
 - What a record area holds behind a short record can be of an earlier record: does the guide say so, and is the remedy tried with two records? (T1258, 2026-12-30)
 - A step which one way (Java) cannot do is now asked in one more statement: which programs of that statement run right there today, and can the way do the step (search its helpers for hidden items) before it is refused? (T1254, 2026-12-30)
+- "Has an answer or is open": is there a third kind, left out on purpose (NAME OF of JSON GENERATE, a mnemonic name, the name of a paragraph)? Each rule of the design is applied to one of these. (T1268, 2026-12-30)
+- "Right today, so it stays": read against the page, for phrases of the screen too: an item which gives a position or a limit often gets the final one back (CURSOR). (T1268, 2026-12-30)

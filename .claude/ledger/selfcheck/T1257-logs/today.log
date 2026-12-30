@@ -34,8 +34,15 @@ hit-200-mf	MF	run yes	java wrong
    java '000000+\n000012+\n000000+\n000012-\n' '' {}
 hit-201-mf	MF	run yes	java wrong
    java '000000+\n000000+\n000000+\n000000+\n000000+\n000000+\n000000+\n000000+\n000000+\n000000+\n' '' {}
+hit-201b-mf	MF	run yes	java wrong
+   java '000000+\n000000+\n' '' {}
+hit-203b-mf	MF	run yes	java yes
 hit-202-mf	MF	run yes	java wrong
    java '000000+\n000005+\n000000+\n' '' {}
 hit-203-ibm	IBM	run yes	java yes
 hit-203-gc	GC	run yes	java yes
    cobc same
+shs-143n-mf	MF	run yes	java wrong
+   java '' '' {}
+shs-143n-ibm	IBM	run yes	java wrong
+   java '' '' {}

@@ -1,4 +1,5 @@
 The programs of CALLS-1740 to 1748: a project with [source] dialect = that of the caller and [[override]] files = "sub/**" dialect = that of the called program.
+CALLS-1753 to 1755 are of the second part (studies/T1227.md, section 10); of 1755 the first part has n1, n2, n4 with run and all compiled, n3 and n5 stop with run as 1749.
 For the compiled program `cbl dynam` is the first line of each program of IBM: without it both are refused together.
 
 === CALLS-1740a RETURN-CODE of 7 and of -5
@@ -656,98 +657,6 @@ goback.
 in A
 --- told
 the size of the system area of B is not known
-=== X-rm-callsa RM calls
---- caller rm called gc status stops
-*>file A.cbl
-identification division.
-program-id. A.
-data division.
-working-storage section.
-01 before-it pic x(4) value 'abcd'.
-01 after-it pic x(4) value 'efgh'.
-01 v pic -(6)9.
-procedure division.
-call 'B'
-move return-code to v display v before-it after-it
-
-goback.
-*>file sub/B.cbl
-identification division.
-program-id. B.
-procedure division.
-move 7 to return-code
-goback.
---- out
-
-=== X-rm-callsb RM calls
---- caller rm called ibm status stops
-*>file A.cbl
-identification division.
-program-id. A.
-data division.
-working-storage section.
-01 before-it pic x(4) value 'abcd'.
-01 after-it pic x(4) value 'efgh'.
-01 v pic -(6)9.
-procedure division.
-call 'B'
-move return-code to v display v before-it after-it
-
-goback.
-*>file sub/B.cbl
-identification division.
-program-id. B.
-procedure division.
-move 7 to return-code
-goback.
---- out
-
-=== X-rm-callsc RM calls
---- caller rm called mf status stops
-*>file A.cbl
-identification division.
-program-id. A.
-data division.
-working-storage section.
-01 before-it pic x(4) value 'abcd'.
-01 after-it pic x(4) value 'efgh'.
-01 v pic -(6)9.
-procedure division.
-call 'B'
-move return-code to v display v before-it after-it
-
-goback.
-*>file sub/B.cbl
-identification division.
-program-id. B.
-procedure division.
-move 7 to return-code
-goback.
---- out
-
-=== X-rm-callsd RM calls
---- caller rm called iso:1985 status stops
-*>file A.cbl
-identification division.
-program-id. A.
-data division.
-working-storage section.
-01 before-it pic x(4) value 'abcd'.
-01 after-it pic x(4) value 'efgh'.
-01 v pic -(6)9.
-procedure division.
-call 'B'
-move return-code to v display v before-it after-it
-
-goback.
-*>file sub/B.cbl
-identification division.
-program-id. B.
-procedure division.
-move 7 to return-code
-goback.
---- out
-
 === CALLS-1750a the program called by a name in an item
 --- caller gc called ibm status 7 compiled too
 *>file A.cbl
@@ -1309,54 +1218,6 @@ move '0042' to r
 goback.
 --- out
       0
-=== X-ret-by-item header with RETURNING, by by-item
---- caller gc called mf status 0
-*>file A.cbl
-identification division.
-program-id. A.
-data division.
-working-storage section.
-01 before-it pic x(4) value 'abcd'.
-01 after-it pic x(4) value 'efgh'.
-01 nm pic x(8) value 'B'. 01 pp usage procedure-pointer. 01 v pic -(6)9.
-procedure division.
-display 'in A' call nm move return-code to v display v before-it after-it
-goback.
-*>file sub/B.cbl
-identification division.
-program-id. B.
-data division.
-linkage section.
-01 r pic s9(4) comp.
-procedure division returning r.
-move 7 to r
-goback.
---- out
-
-=== X-ret-by-pointer header with RETURNING, by by-pointer
---- caller gc called mf status 0
-*>file A.cbl
-identification division.
-program-id. A.
-data division.
-working-storage section.
-01 before-it pic x(4) value 'abcd'.
-01 after-it pic x(4) value 'efgh'.
-01 nm pic x(8) value 'B'. 01 pp usage procedure-pointer. 01 v pic -(6)9.
-procedure division.
-display 'in A' set pp to entry 'B' call pp move return-code to v display v before-it after-it
-goback.
-*>file sub/B.cbl
-identification division.
-program-id. B.
-data division.
-linkage section.
-01 r pic s9(4) comp.
-procedure division returning r.
-move 7 to r
-goback.
---- out
-
 === CALLS-1747a a relative and an indexed file which the caller has open
 --- caller ibm called gc status 0
 *>file A.cbl
