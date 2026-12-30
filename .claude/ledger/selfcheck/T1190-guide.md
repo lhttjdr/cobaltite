@@ -18,7 +18,7 @@ ja: - `JUSTIFIED` の付いた項目は、リリース 12.1 からホスト変�
 
 ### Host variables with JUSTIFIED
 
-**With `--sql oracle:8.0.5` to `oracle:11.2`, or that version of `pro-cobol` in the project, a program whose SQL uses an item with `JUSTIFIED` stops before it runs.** It ran before. Without a version, with 1.8, and from 12.1 on, nothing changes. If the program is precompiled with 12.1 or later, give that version: `--sql oracle:12.1`. An item in a group counts too, if the SQL names the group and the group is not one value (a `VARCHAR`, or a group with a type of `EXEC SQL VAR`), except one which redefines another.
+**With `--sql oracle:8.0.5` to `oracle:11.2`, or that version of `pro-cobol` in the project, a program whose SQL uses an item with `JUSTIFIED` stops before it runs.** It ran before. Without a version, with 1.8, and from 12.1 on, nothing changes. If the program is precompiled with 12.1 or later, give that version: `--sql oracle:12.1`. An item in a group counts too, if the SQL names the group, unless the group is one value (a `VARCHAR`, or a group with a type of `EXEC SQL VAR`), the item is not described with `JUSTIFIED` in its own entry (an item or group of a type, or one with `SAME AS`), or it redefines another.
 
 ```cobol
        01 A PIC X(5) JUSTIFIED RIGHT.
@@ -83,7 +83,7 @@ Keep the indicators as they are: use yours with the new item, and add none where
 
 ### 带 JUSTIFIED 的宿主变量
 
-**使用 `--sql oracle:8.0.5` 至 `oracle:11.2`，或在项目里把 `pro-cobol` 设为这些版本时，如果 SQL 用到带 `JUSTIFIED` 的数据项，程序在运行前停止。** 以前可以运行。不写版本、版本为 1.8，或版本为 12.1 及以后时，没有变化。如果程序实际用 12.1 或更新的版本预编译，请写明该版本：`--sql oracle:12.1`。SQL 使用整个组时，组里的数据项同样算在内，除非该组是一个值（`VARCHAR`，或带 `EXEC SQL VAR` 类型的组），或该数据项重定义其他数据项。
+**使用 `--sql oracle:8.0.5` 至 `oracle:11.2`，或在项目里把 `pro-cobol` 设为这些版本时，如果 SQL 用到带 `JUSTIFIED` 的数据项，程序在运行前停止。** 以前可以运行。不写版本、版本为 1.8，或版本为 12.1 及以后时，没有变化。如果程序实际用 12.1 或更新的版本预编译，请写明该版本：`--sql oracle:12.1`。SQL 使用整个组时，组里的数据项同样算在内，除非该组是一个值（`VARCHAR`，或带 `EXEC SQL VAR` 类型的组），该数据项自己的条目没有 `JUSTIFIED`（类型的项或组，或带 `SAME AS` 的项），或该数据项重定义其他数据项。
 
 ```cobol
        01 A PIC X(5) JUSTIFIED RIGHT.
@@ -148,7 +148,7 @@ A cannot be a host variable of Pro*COBOL 11.2 in SELECT, as it is described with
 
 ### JUSTIFIED の付いたホスト変数
 
-**`--sql oracle:8.0.5` ～ `oracle:11.2`、またはプロジェクトの `pro-cobol` でその版を指定した場合、SQL が `JUSTIFIED` の付いた項目を使うプログラムは実行前に止まります。** 以前は動いていました。版を指定しない場合、1.8 の場合、12.1 以降の場合は変わりません。実際に 12.1 以降でプリコンパイルしているなら、その版を指定してください：`--sql oracle:12.1`。SQL が集団項目を使うときは、その中の項目も対象です。ただし、集団項目が一つの値（`VARCHAR`、または `EXEC SQL VAR` で型を付けた集団項目）のとき、または項目が別の項目を再定義するときは対象外です。
+**`--sql oracle:8.0.5` ～ `oracle:11.2`、またはプロジェクトの `pro-cobol` でその版を指定した場合、SQL が `JUSTIFIED` の付いた項目を使うプログラムは実行前に止まります。** 以前は動いていました。版を指定しない場合、1.8 の場合、12.1 以降の場合は変わりません。実際に 12.1 以降でプリコンパイルしているなら、その版を指定してください：`--sql oracle:12.1`。SQL が集団項目を使うときは、その中の項目も対象です。ただし、集団項目が一つの値（`VARCHAR`、または `EXEC SQL VAR` で型を付けた集団項目）のとき、項目自身の記述項に `JUSTIFIED` がないとき（型の項目または集団項目、`SAME AS` の項目）、または項目が別の項目を再定義するときは対象外です。
 
 ```cobol
        01 A PIC X(5) JUSTIFIED RIGHT.

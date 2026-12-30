@@ -7,7 +7,7 @@ reader	T1188 (koopa-rs-t1188-java) changes no source file of this task; both tou
 valid	P1 P2 P4 P5 the cases as they stand in the test files with run: right but for the two which have to differ: shs-150-mf (run is wrong, marked so), HIT-204 (the key is not in that binary)	selfcheck/T1257-logs/cases-by-run.log
 valid	P7 P11 only what has such bytes gets an area: text of Java for PIC X first, a number as VALUE, a positive zero, IBM and GC with a negative one	crates/cobaltite-java/tests/starting_values.rs
 valid	P12 beyond the rows: a file whose first record is the shorter one (IBM: run X"00", Java of main spaces), DEFAULTBYTE"0", level 77	selfcheck/T1257-logs/guide-and-more.log
-valid	P15 P16 beyond the rows: DEFAULTBYTE"64" (X"4040") and "65" (X"4141"), GC+MF with Rules::load(["GC","GC+MF"]) (spaces in Java; run has X"00", not yet), a VALUE behind in MF and GC+MF (as run: zz), a VALUE of another record (no effect)	crates/cobaltite-java/tests/starting_values.rs selfcheck/T1257-logs/tests.log
+valid	P15 P16 beyond the rows: DEFAULTBYTE"64" (X"4040") and "65" (X"4141"), GC+MF with Rules::load(["GC","GC+MF"]) (spaces in Java; run has X"00", not yet), a VALUE behind in GC+MF (as run: zz; Micro Focus refuses a VALUE in a redefinition), a VALUE of another record (no effect)	crates/cobaltite-java/tests/starting_values.rs selfcheck/T1257-logs/tests.log
 valid	the reasons why the rows are right in Java after the change: the trials of the design	selfcheck/T1257-logs/as-view-mf.tsv selfcheck/T1257-logs/longer-by-hand.log
 refusal	P13 none new; SHS-149 stays refused with its words, in the case as `--- not yet`	selfcheck/T1257-logs/today-longer.log apps/cobaltite-cli/tests/shared_storage_cases.txt
 refusal	"the storage of … ends before its area": an invariant, no program reaches it, as before with other words; it is said in the comment	crates/cobaltite-java/src/areas.rs
@@ -25,7 +25,7 @@ control	the default byte dropped whole (MUT=4): SHS-150-mf, behind-spaces, behin
 control	the byte of the rule replaced by a space (MUT=5): behind-byte (DEFAULTBYTE 64, 65), behind-low-values (DEFAULTBYTE 0)	crates/cobaltite-java/tests/starting_values.rs
 control	only level 01, not every record (MUT=6): SPACESSEVEN	crates/cobaltite-java/tests/starting_values.rs
 control	the sign condition dropped (MUT=7): HIT-199 to 202; the rule not asked (MUT=8): a_zero_with_a_minus_sign_needs_an_area (IBM, GC); "first" for "any" occurrence (MUT=9): the same test	crates/cobaltite-java/tests/starting_values.rs apps/cobaltite-cli/tests/hitachi_cases.txt
-control	the exclusion of bytes behind a VALUE of the same storage dropped (MUT=15): behind-valued-mf and behind-valued-gc-mf	crates/cobaltite-java/tests/starting_values.rs
+control	the exclusion of bytes behind a VALUE of the same storage dropped (MUT=15): behind-valued-gc-mf	crates/cobaltite-java/tests/starting_values.rs
 control	the match by first_of dropped (MUT=16): behind-other-value	crates/cobaltite-java/tests/starting_values.rs
 control	the record of a file: no test tells, as the storage of a file has the byte of DEFAULTBYTE in all of the area (HRCDHLHCPRO01U052); the condition stays with the page	crates/cobaltite-java/src/areas.rs
 question	P14 a, b: MOVE CORRESPONDING, INITIALIZE REPLACING, BY CONTENT, BY VALUE: HIT-201b, HIT-203c	apps/cobaltite-cli/tests/hitachi_cases.txt

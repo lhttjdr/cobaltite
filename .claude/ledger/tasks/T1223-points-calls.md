@@ -2,7 +2,7 @@
 id: T1223
 title: "Points settled by the search: UCA082 (CASE, unquoted PROGRAM-ID as written), UCA052 (CBL_READ_FILE flags 128), UCA021 message"
 short: "Micro Focus CASE：不加引号的程序名按原样保留；库例程读文件"
-state: running
+state: review
 priority: high
 size: L
 estimate_h: 7
@@ -11,8 +11,10 @@ worktree: /home/demo/Workspaces/koopa-rs-t1223-files
 branch: t1223-files
 claims: []
 batch: 304
-progress: 60
-updated: 2026-12-30 23:26
+progress: 85
+updated: 2026-12-31 00:06
+commits: [553e3c47c, ed2888b66]
+actual_min: 83
 ---
 
 ## Brief
@@ -24,7 +26,7 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 - 2026-12-30 18:12 → 2026-12-30 18:32 task-investigator (20 min, both studies T1223 and T1236 together)
 - 2026-12-30 20:44 → 2026-12-30 20:49 semantics-engineer (code of 2a, begun)
 - 2026-12-30 21:03 → 2026-12-30 21:20 semantics-engineer (code of 2a and 2b)
-- 2026-12-30 23:24 → (open) semantics-engineer
+- 2026-12-30 23:24 → 2026-12-31 00:05 semantics-engineer (41 min)
 
 ## Log
 
@@ -46,6 +48,21 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 - Next: read 3.log, take the two files, correct, then file_names, guide_program_names, semantics calls, rules, unspecified. CALLS-1658 has no test; the "active" part of 1586 is in the row and Known limits without a test.
 
 - 2026-12-30 23:24 semantics-engineer: resumed. t1223-files reset onto T1236's commit 43329fd9d and the WIP applied (one conflict in design/cases/calls.tsv resolved: T1223 rows 1659-1662 + T1236 rows 1764-1765). Taken from 3.log: hashes.tsv and Unspecified.java. Fixed for the 7 red cases: Java `called_by_literal` no longer counts a file-name CALL to the program which starts the run (UCA083 at run time; CALLS-1581); lambda parameters of `files_called_back` get fresh names (duplicate `found`, CALLS-1586); file_names.rs graph() writes `sources = ["."]` (a file in sources is walked as a folder); cases 1594 (literal, item) and 1583 are `java no` with `--- not yet` (MAPNAME is native COBOL only in Java; a shorter argument than the parameter is refused in Java, as lkp-191) and their calls.tsv java column `no`; case 1662 is dropped and row CALLS-1662 back to `no-test` with Known limits: all ways refuse Q in a phrase which is never done, as the lowering does not leave out such a phrase. First pool run of T1223 started: ~/.cobaltite/scratch-moved/T1223/pool/4.log. Local `cargo check` of cobaltite-cli and java runtime: clean, 38 s.
+- 2026-12-30 23:54 semantics-engineer: second and third fixes: Java `has_program_object` also for an outermost program with a file name that starts the run (so CALL "m" of CALLS-1581 compiles; the call throws UCA083 at run time by LoadedAs.callsFile); Java item CALL with a file branch: `open_files` tells whether a branch calls a program, and an `if (true)` throw keeps following statements reachable only when the switch can complete (calls-343, 344, 779, 785: unreachable statement); file_names tests fixed: CICS description `[cics]` with a described missing FOO (PGMIDERR), SQL description with a COMMIT statement, WHENEVER test in format VARIABLE with `--preprocess` and SQLCA before PROCEDURE DIVISION, expected message "but a has only 2 bytes"; `options.rs` test `micro_focus_rest_of_the_list` no longer lists PROGID-INT-NAME as without effect and checks PROGID-INT-NAME, GNT, INT, OBJ effects. Pool runs: file_names 12/12, file_name_cases 59/59, table_and_cases, guide_program_names 11, rules lib 178 + docs 5/3/3/26, semantics all tests, runtime 301, description 110, interp micro_focus ... 242/31/44/115/100, check_for 38, graph 104 (1 base red skipped), call_cases main 958 cases, args ... ; red only base reds: call_cases contained_cases (CALLS-1537, T1215), own_part_cases (OWP-036, T1242), ir when::tests (302), cli package own_part_checks/parameters... (base), all cobaltite-java tests that compile Cobol.java with -Werror (base Cobol.java:307), passwords graph (302).
+- 2026-12-30 23:57 semantics-engineer: committed slices on t1223-files on top of 43329fd9d: 553e3c47c (2a: run, compiled, check, lint, data flow, rules/options, docs, guide test, semantics test) and ed2888b66 (2b: Java, graph, cases, tables, file_name_cases and file_names tests). Precheck `precheck.sh 43329fd9d` under way in the pool (pool/14-precheck.log).
+- 2026-12-31 00:06 semantics-engineer: precheck of ed2888b66 against 43329fd9d: commit/text/check/clippy/rules ok; results FAILED only by the 331 trial-base programs; tests FAILED only by base reds (call_cases contained_cases CALLS-1537 T1215, own_part_cases OWP-036 T1242, cobaltite-ir when::test, cobaltite-java names test and Cobol.java:307 -Werror; log selfcheck/T1223-logs/precheck-base-reds.log). selfcheck/T1223-code.tsv written and gate proof whole (P1 to P25, all kinds, paths exist). t1223-files clean at ed2888b66. Submitted at the gate: `gate.py submit T1223 code runtime-engineer` (returns of code: 0). Stopped here: slices 2c (T1265), 3 and 4 not begun.
+
+## Result
+
+Slices 2a and 2b on t1223-files, on top of T1236's commit 43329fd9d: 553e3c47c (2a: run, compiled (IR, interpreter, LLVM, native), check, lint, data flow, CANCEL, UCA083, PROGID-INT-NAME/INT/GNT/OBJ, rules/options, guide en/zh/ja, semantics and guide tests) and ed2888b66 (2b: Java, graph, 59 cases of file_name_cases.txt, 12 tests of file_names.rs, calls.tsv and GRF-142). Slices 2c, 3 and 4 are not designed and not in this work (2c is T1265; Known limits and rows CALLS-1564, 1586, 1591, 1598, 1572, 1573, 1575 as in the design).
+
+Tests green in the pool (pool/13.log = selfcheck/T1223-logs/unit.log; broader runs in suites-with-base-reds.log and call-cases-with-base-reds.log): file_names 12, file_name_cases 59, call_cases main 958 cases, table_and_cases, guide_program_names 11, semantics calls 44 (+ all semantics tests), rules lib 178 + docs 5/3/3/26, runtime 301, description 110, interp 242/31/44/115/100, llvm, native, check_for 38, graph 104 (+2 base ignored), local rules (all 59 binaries) green.
+
+Precheck of ed2888b66 against 43329fd9d (selfcheck/T1223-logs/precheck-base-reds.log): commit ok, text ok, check ok, clippy ok, rules ok (46/46); results FAILED only by the 331 untold programs of the trial base (same count and list as selfcheck/T1236-logs/base-results.log on 28234d40b; T1223 changes no run result); tests FAILED only by base reds: call_cases contained_cases (CALLS-1537, T1215) and own_part_cases (OWP-036, T1242), cobaltite-ir --lib when::tests::the_first_receiver_with_a_turn (302), cobaltite-java --lib names::tests::the_runtime_uses_these_of_java_lang, and every cobaltite-java test that compiles Cobol.java with -Werror (Cobol.java:307, T1221). Precheck note: file_names.rs:263 path "a/FOO.cbl" is an argument, not a message.
+
+Design corrections with their page: CALLS-1594 (literal and item) and CALLS-1583 are `java no` with `--- not yet` in file_name_cases.txt (MAPNAME is native COBOL only in Java, HRCDRHCDIR8X; a reselected shorter argument than the parameter is refused in Java as lkp-191) and their calls.tsv java column is `no`. CALLS-1662 is `no-test` with Known limits in design/mf-file-names-of-programs.md: all ways refuse Q in a phrase which is never done, as the lowering does not leave out such a phrase; case removed.
+
+Not submitted: code loop at the gate (no selfcheck/T1223-code.tsv yet). Open: CALLS-1658 has no test; "active" of entryCallback stays by own name (row 1586, Known limits, no test).
 
 ## Design (2026-12-30; worktree koopa-rs-t1236-names)
 

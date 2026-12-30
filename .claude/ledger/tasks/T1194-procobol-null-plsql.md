@@ -2,7 +2,7 @@
 id: T1194
 title: "Pro*COBOL: a NULL host variable that a block only reads keeps its value"
 short: "Pro*COBOL：块只读的 NULL 变量被填空格"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 2
@@ -10,8 +10,9 @@ depends: []
 claims: []
 branch: t1194-sql
 batch: 304
-progress: 70
-updated: 2026-12-30 22:47
+progress: 95
+commits: [46136c306]
+updated: 2026-12-31 01:42
 ---
 
 ## Brief
@@ -41,6 +42,15 @@ studies/found-2026-12-30.md section 2, No. 8. Prove it first with Oracle Databas
 - 2026-12-30 22:47 procobol-engineer: resumed after the pause; 32-core pool machine i-0092a60435f5f4496 (seed c0ba18f03) up. Checking compile with tests and the docs tests in the pool, then the test list, commit, precheck, submit.
 - 2026-12-30 23:14 procobol-engineer: compile check (cli with oracle) and docs tests (5+3+3) green in the pool; local-run docs and check description/java/cli green. Tests 1-7 running in the pool; after they are green commit and precheck, then submit T1194.
 - 2026-12-30 23:39 procobol-engineer: first pool run green for cobaltite-plsql + cobaltite-description (111) and compile/format/rules; interp sql 3 of our failures fixed in tests: PCN-068 expected +00002 for PIC S9(4); PCN-018/034 repeated answer; guide RATE VALUE 0 in three languages; our SQLDA test needed OCCURS 1 TIMES. After that the targeted interp and Java tests pass (tests2/tests3 logs). Java sql needed the base fix of Cobol.java:307 from 32829f0ba (T1221); 5 base reds of the trial tree remain (T1192 dynamic_statements, T1212 GI x2 + with_for_one_item, flow_trace the_graph). Oracle suites running.
+- 2026-12-31 00:12 procobol-engineer: commit 46136c306 in t1194-sql (both tasks). Oracle green: 9 oracle.rs tests (prepared CALL including PCN-072 to PCN-074 after the line-length/rounding test fixes, not-told, java prepare, answers, Java db, T0526, T0662, usq051, statements, samples) and the plsql suite 144 passed (both databases). Logs in selfcheck/T1194-logs (tests, unit, suites; raw oracle logs). precheck 24a158179: commit/text/check/clippy/rules ok; results red only on trial-base changes (331 programs); tests step red only on trial-base reds (T1192 dynamic_statements, T1212 GI x2 and with_for_one_item); own rows green. Submitted T1194 code at the gate.
+- 2026-12-31 01:42 procobol-engineer: full precheck re-run on the new machine after the session restart; log /tmp/T1260/precheck2.log.
+
+## Result
+
+- Commit 46136c306 in `t1194-sql` (with T1260): a host variable which a block only reads, or gives only to a parameter IN, keeps its value with the interpreter too; `read_binds` after its one compilation, `joined` and `raw_kept` leave it as sent. A short VARRAW to a parameter IN and one item for IN and OUT of a block behave as with a database (PST-271).
+- Tests: compile check with oracle, docs tests 5+3+3; cobaltite-plsql + cobaltite-description 111; targeted interp and Java sql tests; compile/format; guide_sqlerrd and procobol_statements; rules; Oracle 9 tests and plsql suite 144. Logs in `selfcheck/T1194-logs/` (`tests.log`, `unit.log`, `suites.log`, raw Oracle runs).
+- Docs: sqlca.md, sql.md, interpreters.md, java.md and compatibility in en, zh, ja; design/procobol-calls-and-nulls.md, design/procobol-host-variables.md, design/cases/procobol-calls-and-nulls.tsv.
+- Open: precheck `results` and `tests` are red only on base faults of the trial tree (331 results, T1192 dynamic_statements, T1212 GI x2 and with_for_one_item); log `selfcheck/T1194-logs/precheck-base-reds.log`. Note for others: the trial base fails `javac -Xlint:all -Werror` at `Cobol.java:307`; the fix of 32829f0ba (T1221) was taken in this commit.
 
 ## Run after midnight (T1194 and T1260 together)
 

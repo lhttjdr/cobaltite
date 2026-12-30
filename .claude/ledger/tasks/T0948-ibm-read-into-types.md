@@ -2,7 +2,7 @@
 id: T0948
 title: IBM - READ INTO of a record without VARYING follows the MOVE rules of the record's type
 short: IBM READ INTO 的类型转换
-state: running
+state: review
 priority: high
 owner: runtime-engineer
 worktree: /home/demo/Workspaces/koopa-rs-t0948-into
@@ -11,9 +11,9 @@ depends: [T0920]
 claims: [crates/cobaltite-ir/src/files.rs, crates/cobaltite-java/src, design/files.md, design/cases/files.tsv, docs]
 size: S
 estimate_h: 3
-progress: 85
-actual_min: 178
-updated: 2026-12-30 22:58
+progress: 95
+actual_min: 350
+updated: 2026-12-31 01:50
 batch: 302
 ---
 
@@ -37,6 +37,7 @@ Done: rows and programs for run, compiled and Java, old and new result told in d
 - 2026-12-30 16:34 runtime-engineer: code review 1 corrected: the whole record goes through check_moved and move_to_all as a written MOVE, in Java through `operation`; into_moves.rs holds INTO against MOVE (record x receiver x 13 settings); rows 1153 to 1168; guide. main (batch 301) merged, 40389c849. Nothing of it has run.
 - 2026-12-30 17:12 runtime-engineer: code review 2 corrected: characters and groups into a DBCS item never stop for their length; a part of a national item in Java; into_moves.rs crosses short records, one Java runtime, folders deleted at once; rows 1169 to 1172. FILES-1048, 1154, 1157, 1169 to 1171 (Java `no`): T1255. Checked: cobaltite-ir, cobaltite-java, cobaltite-cli with their tests, docs tests 11 of 11. No program has run.
 - 2026-12-30 22:58 runtime-engineer: resumed after the pause. Trial run of batch 302 (6fa19ec44) reds in the area: (1) Java compile codeMarks for RETURN-CODE in IBM; (2) HOSTFD java INTO RETURN-CODE told UFI040 on R0 before the READ; (3) START: FILES-1160/1161 order of the record and the subscript, FILES-1161 MF header 39 (w1 had X(6)), FILES-1165 setup MOVE part of number refused in Java, FILES-1242 national record into part of national item `other`; (4) into_moves.rs javac without -J-XX:-UsePerfData. Fixed: skip the MOVE of READ/RETURN INTO in undefined_before (slow and fast paths), into_checks checks every use of the item of INTO, javac flag, FILES-1161 w1 records X(2) and X(4), FILES-1165 writes R1 through a redefine. cobaltite-java check green (runtime compiles). Queued targeted tests on the pool; FILES-1242 cause not yet found.
+- 2026-12-31 01:50 runtime-engineer: finished the reds and the never-run into_moves test; commit 9a5b89196 on t0948-into (43 files, no stray). Fixed: Java declares RETURN-CODE marks with the RETURN-CODE size whenever uses_return_code; Java INTO checks uses after the read and continues into after a record put error; MOVE ALL of a national literal repeats; MOVE of national characters to a number narrows in Java; IR INTO takes the MOVE statement's handling of bit data items, pointers and indexes, and for a short record goes through move_into; OCOB/ODO description keeps its length; RM treats JUSTIFIED RIGHT characters as characters; into_moves rm setting adds SEQUENTIAL"RECORD", DISPLAY UPON SYSOUT, javac -J-XX:-UsePerfData, compiled chunks omit bit items (docs say compiled does not execute them). Fixed FILES-1160, 1161, 1165, 1242 test programs. Verified on pool i-0bdd70cc7698a390e (log target11.out): into_moves.rs 2/2 passed (all 14 settings, run/compiled/Java), 4 file_cases cases passed, unit_test every_jvm passed; target9: 12/14 settings had only the 2 Java diffs since fixed. NOT RUN after the last changes: full file_cases (1253), call_cases, cobaltite-java/interp/semantics suites, precheck.
 
 ## To run when a machine is up
 
@@ -61,8 +62,12 @@ design/cases/files.tsv FILES-1042 to 1172 in branch t0948-into; design: design/f
 - 2026-12-30 15:59 → 2026-12-30 16:07 (8 min) runtime-engineer, code of slice 1, without a machine
 - 2026-12-30 16:15 → 2026-12-30 17:03 (48 min, about 30 of them waiting for a place of local-run) runtime-engineer, correction after code review 1
 - 2026-12-30 17:06 → 2026-12-30 17:12 (6 min) runtime-engineer, correction after code review 2
-- 2026-12-30 22:58 → (open) runtime-engineer, reds of the batch 302 trial run
+- 2026-12-30 22:58 → 2026-12-31 01:50 (172 min) runtime-engineer, reds of the batch 302 trial run and into_moves
 
 ## Result
+
+- Commit: 9a5b89196 on t0948-into (on 40389c849), 43 files.
+- Verified on pool i-0bdd70cc7698a390e: into_moves.rs 2/2 (14 settings, run/compiled/Java), FILES-1160/1161/1165/1242 file_cases, unit_test every_jvm_is_started_without_a_performance_file.
+- NOT RUN after final changes: full file_cases, call_cases, cobaltite-java/interp/semantics suites, precheck; the batch merge test covers them.
 
 ## Notes for others

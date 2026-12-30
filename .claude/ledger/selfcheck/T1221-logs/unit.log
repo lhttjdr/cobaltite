@@ -1,0 +1,76 @@
+pool-run: another run of t1221-jacoco is under way; waiting
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 29.81s
+  Executable tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67f4ceb67f0b751f/out/jacoco-67f4ceb67f0b751f)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/jacoco.rs (/home/ubuntu/t/debug/build/cobaltite-cli/67f4ceb67f0b751f/out/jacoco-67f4ceb67f0b751f)
+
+running 15 tests
+test a_record_which_is_none ... ok
+test a_run_which_comes_to_its_end ... ok
+test copybooks_which_are_copied_several_times ... ok
+test a_size_error_which_the_statement_takes ... ok
+test counts_dumped_while_the_program_runs ... ok
+test edges_by_their_statement ... ok
+test runs_which_are_ended_from_outside ... ok
+test sections_and_paragraphs ... ok
+test the_example_of_the_guide ... ok
+test a_class_with_a_static_block_starts_itself ... ok
+test the_paragraph_which_was_left ... ok
+test several_runs_in_one_report ... ok
+test what_leaves_a_paragraph ... ok
+test classes_which_a_run_did_not_measure ... ok
+test records_which_are_not_whole ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.12s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 1.31s
+  Executable tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/unit_test.rs (/home/ubuntu/t/debug/build/cobaltite-cli/534238ce8f5d3863/out/unit_test-534238ce8f5d3863)
+
+running 21 tests
+test every_jvm_is_started_without_a_performance_file ... ok
+test what_is_told_of_a_patch_in_json ... ok
+    Finished `dev` profile [optimized] target(s) in 0.09s
+test junit_reports ... ok
+test test_cases_which_fail ... ok
+test test_cases_which_pass ... ok
+test test_suites_which_are_refused ... ok
+test test_cases_count_coverage ... ok
+test length_of_a_message_comp_unpacked_not_valid_udi016_guid_7412461d ... ok
+test a_suite_which_the_class_library_enters_again_hrlhlhpdf804_guid_e6b7ebe0 ... ok
+test a_suite_in_java_has_no_performance_file ... ok
+test a_suite_with_another_value_of_writethru_is_refused_hrflrhexfh26 ... ok
+test external_record_longer_in_a_called_program_in_java_hrlhlhpdf409 ... ok
+test test_suites_do_the_same_compiled_and_in_java ... ok
+test records_of_test_cases_in_java ... ok
+test a_suite_with_an_indexed_file_is_refused_by_the_handler_file_hrflrhexfh15_hrflrhexfh1c ... ok
+test files_left_open_at_an_error_are_saved_guid_4f11d926 ... ok
+test warning_uca040_of_two_kinds_of_routines_is_told_once_guid_655b7e7e_a_2 ... ok
+test a_test_case_gives_back_to_the_runner_as_to_a_caller_hrlhlhpdf804_guid_338ffb06 ... ok
+test messages_in_memory_which_is_not_filled_hrclrhcall1b_guid_4f11d926 ... ok
+test returning_of_a_unit_test_routine_uca040_hrlhlhpdf804_guid_4f11d926_guid_e42a30e9_guid_7412461d_guid_655b7e7e ... ok
+test files_left_open_which_cannot_be_written_guid_e3d17bf8 ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.04s
+
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 24.31s
+  Executable tests/record.rs (/home/ubuntu/t/debug/build/cobaltite-java/faa426230864ebc7/out/record-faa426230864ebc7)
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running tests/record.rs (/home/ubuntu/t/debug/build/cobaltite-java/faa426230864ebc7/out/record-faa426230864ebc7)
+
+running 5 tests
+test every_exception_without_a_trace_notes_the_stack ... ok
+test nothing_is_left_in_a_run_which_comes_back ... ok
+test the_file_and_a_run_without_the_property ... ok
+test a_trace_which_is_cut_is_told ... ok
+test lines_which_an_exception_leaves ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.33s
+
+pool-run: sccache: Compile requests 7 Cache hits 0 Cache misses 3 Non-cacheable calls 4 
+EXIT:0

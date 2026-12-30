@@ -302,8 +302,8 @@ DLL"1"	before	no page found by name	refused: the option DLL"1", which none of th
 DLL"1"	statements	no page found by name	refused: the option DLL"1", which none of the 430 pages of the directives of Visual COBOL 11.0 has (HRCDRHCDIR01), nor its contents	the form is refused in every place	none: not a question of the place
 DOSVS	before	最初の行	taken	taken	none: right today
 DOSVS	statements	最初の行	refused by page	refused by its page	none: right today
-DOTNET"1"	before	no page found by name	refused: the option DOTNET"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
-DOTNET"1"	statements	no page found by name	refused: the option DOTNET"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+DOTNET"1"	before	No / 不可 (comment: not allowed in $SET, HRCDRHCDIRCR)	refused: the option DOTNET"1", as it is for programs compiled to .NET or JVM code, which this is not	refused: as it is for programs compiled to .NET or JVM code, which this is not (MDR-616 covers NO)	none: refused by its form in every place; MDR-616
+DOTNET"1"	statements	No / 不可 (comment: not allowed in $SET, HRCDRHCDIRCR)	refused: the option DOTNET"1", as it is for programs compiled to .NET or JVM code, which this is not	refused: as it is for programs compiled to .NET or JVM code, which this is not (MDR-616 covers NO)	none: refused by its form in every place; MDR-616
 DPC-IN-DATA"XML"	before	最初の行	taken	taken	none: right today
 DPC-IN-DATA"XML"	statements	最初の行	taken	refused: its page has it first	MDR-620
 DPC-IN-SUBSCRIPT	before	最初の行	taken	taken	none: right today
@@ -523,8 +523,8 @@ ILARRAYPROPERTY"1"	before	no page found by name	refused: the option ILARRAYPROPE
 ILARRAYPROPERTY"1"	statements	no page found by name	refused: the option ILARRAYPROPERTY"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
 ILASSEMBLY"1"	before	no page found by name	refused: the option ILASSEMBLY"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
 ILASSEMBLY"1"	statements	no page found by name	refused: the option ILASSEMBLY"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
-ILCLR"1"	before	no page found by name	refused: the option ILCLR"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
-ILCLR"1"	statements	no page found by name	refused: the option ILCLR"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILCLR"1"	before	INITIAL (2.1 to 2.3) / 最初の行 (11.0), GUID-31B345A6	refused: the option ILCLR"1", as it is for programs compiled to .NET or JVM code, which this is not	refused: as it is for programs compiled to .NET or JVM code, which this is not (MDR-620 covers NOILCLR)	none: refused by its form in every place; MDR-620
+ILCLR"1"	statements	INITIAL (2.1 to 2.3) / 最初の行 (11.0), GUID-31B345A6	refused: the option ILCLR"1", as it is for programs compiled to .NET or JVM code, which this is not	refused: as it is for programs compiled to .NET or JVM code, which this is not (MDR-620 covers NOILCLR)	none: refused by its form in every place; MDR-620
 ILCOMPANY"1"	before	no page found by name	refused: the option ILCOMPANY"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
 ILCOMPANY"1"	statements	no page found by name	refused: the option ILCOMPANY"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
 ILCONDITIONPARAM"1"	before	no page found by name	refused: the option ILCONDITIONPARAM"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
@@ -551,8 +551,8 @@ ILEXPOSEGROUP"1"	before	no page found by name	refused: the option ILEXPOSEGROUP"
 ILEXPOSEGROUP"1"	statements	no page found by name	refused: the option ILEXPOSEGROUP"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
 ILFILEVERSION"1"	before	no page found by name	refused: the option ILFILEVERSION"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
 ILFILEVERSION"1"	statements	no page found by name	refused: the option ILFILEVERSION"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
-ILGEN"1"	before	no page found by name	refused: the option ILGEN"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
-ILGEN"1"	statements	no page found by name	refused: the option ILGEN"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+ILGEN"1"	before	No / 不可 (comment: not allowed in $SET, HRCDRHCDIRBL)	refused: the option ILGEN"1", as it is for programs compiled to .NET or JVM code, which this is not	refused: as it is for programs compiled to .NET or JVM code, which this is not (MDR-616 covers NO)	none: refused by its form in every place; MDR-616
+ILGEN"1"	statements	No / 不可 (comment: not allowed in $SET, HRCDRHCDIRBL)	refused: the option ILGEN"1", as it is for programs compiled to .NET or JVM code, which this is not	refused: as it is for programs compiled to .NET or JVM code, which this is not (MDR-616 covers NO)	none: refused by its form in every place; MDR-616
 ILICON"1"	before	no page found by name	refused: the option ILICON"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
 ILICON"1"	statements	no page found by name	refused: the option ILICON"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
 ILINCREMENTALBUILD"1"	before	なし	refused: the option ILINCREMENTALBUILD"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
@@ -681,8 +681,8 @@ JAVAPACKAGENAME	before	最初の行	refused: the option JAVAPACKAGENAME	the form
 JAVAPACKAGENAME	statements	最初の行	refused: the option JAVAPACKAGENAME	the form is refused in every place	none: not a question of the place
 JVMDECIMAL"1"	before	no page found by name	refused: the option JVMDECIMAL"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
 JVMDECIMAL"1"	statements	no page found by name	refused: the option JVMDECIMAL"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
-JVMGEN"1"	before	no page found by name	refused: the option JVMGEN"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
-JVMGEN"1"	statements	no page found by name	refused: the option JVMGEN"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
+JVMGEN"1"	before	No / 不可 (comment: not allowed in $SET, GUID-A042F670)	refused: the option JVMGEN"1", as it is for programs compiled to .NET or JVM code, which this is not	refused: as it is for programs compiled to .NET or JVM code, which this is not (MDR-616 covers NO)	none: refused by its form in every place; MDR-616
+JVMGEN"1"	statements	No / 不可 (comment: not allowed in $SET, GUID-A042F670)	refused: the option JVMGEN"1", as it is for programs compiled to .NET or JVM code, which this is not	refused: as it is for programs compiled to .NET or JVM code, which this is not (MDR-616 covers NO)	none: refused by its form in every place; MDR-616
 JVMSOURCEBASE	before	no page found by name	refused: the option JVMSOURCEBASE	the form is refused in every place	none: not a question of the place
 JVMSOURCEBASE	statements	no page found by name	refused: the option JVMSOURCEBASE	the form is refused in every place	none: not a question of the place
 JVMTARGET"1"	before	最初の行	refused: the option JVMTARGET"1", as it is for programs compiled to .NET or JVM code, which this is not	the form is refused in every place	none: not a question of the place
@@ -1493,8 +1493,8 @@ OOCTRL"1"	copybook	どこでも可	refused: the option OOCTRL"1", as its options
 OOCTRL"1"	contained	どこでも可	refused: the option OOCTRL"1", as its options are each + or - and a letter	the form is refused in every place	none: not a question of the place
 OSEXT	before	任意	refused: the option OSEXT	the form is refused in every place	none: not a question of the place
 OSEXT	statements	任意	refused: the option OSEXT	the form is refused in every place	none: not a question of the place
-NLSCURRENCYLENGTH	before	no page found by name	refused: the option NLSCURRENCYLENGTH	the form is refused in every place	none: not a question of the place
-NLSCURRENCYLENGTH	statements	no page found by name	refused: the option NLSCURRENCYLENGTH	the form is refused in every place	none: not a question of the place
+NLSCURRENCYLENGTH	before	初期 / Initial (GUID-6508FD4C; 2.3 to 12.0)	refused: the option NLSCURRENCYLENGTH	refused without a value, as other-than=[] matches only a value	none: no value form in MF.toml; MDR-619
+NLSCURRENCYLENGTH	statements	初期 / Initial (GUID-6508FD4C; 2.3 to 12.0)	refused: the option NLSCURRENCYLENGTH	refused without a value, as other-than=[] matches only a value	none: no value form in MF.toml; MDR-619
 CANCELLBR	before	任意	taken	taken	none: right today
 CANCELLBR	statements	任意	taken	taken	none: right today
 FCD3	before	なし	taken	taken, told by check and lint with its page	MDR-622
@@ -1597,10 +1597,10 @@ program r-no-divide.cbl	no-divide	任意	1: r-no-divide.cbl:11:8: not supported:
 program r-back.cbl	back	任意	1: r-back.cbl:12:8: not supported: the option REMAINDER behi / 1: r-back.cbl:12:8: not supported: the option REMAINDER behi / 1: r-back.cbl:12:8: not supported: the optio	3 -13, 3 -01, 3 -13	MDR-590
 program r-end.cbl	end	任意	1: r-end.cbl:12:8: not supported: the option REMAINDER behin / 1: r-end.cbl:12:8: not supported: the option REMAINDER behin / 1: r-end.cbl:12:8: not supported: the option	3 -13	MDR-591
 program r-contained.cbl	contained	任意	1: r-contained.cbl:25:8: not supported: the option REMAINDER / 1: r-contained.cbl:25:8: not supported: the option REMAINDER / 1: r-contained.cbl:25:8: not supported: the 	3 -13, then in C 3 -13 and 3 -01	MDR-593
-program s-mixed.cbl	mixed	任意	1: s-mixed.cbl:8:8: not supported: the option SWITCH-TYPE be / 1: s-mixed.cbl:8:8: not supported: the option SWITCH-TYPE be / 1: s-mixed.cbl:8:8: not supported: the optio	OFF or ON: decision 1	MDR-487, 612
+program s-mixed.cbl	mixed	任意	1: s-mixed.cbl:8:8: not supported: the option SWITCH-TYPE be / 1: s-mixed.cbl:8:8: not supported: the option SWITCH-TYPE be / 1: s-mixed.cbl:8:8: not supported: the optio	refused: a program has one kind of switches here (page: runs, each statement its kind, so defect)	MDR-487, 612, 613
 program s-no-switch.cbl	no-switch	任意	1: s-no-switch.cbl:7:8: not supported: the option SWITCH-TYP / 1: s-no-switch.cbl:7:8: not supported: the option SWITCH-TYP / 1: s-no-switch.cbl:7:8: not supported: the o	A	MDR-610
 program s-div.cbl	div	任意	0: A / ON / runs 0: A / ON / 0: translated / 0: / 0: / 0: whole	right today	MDR-486
-program l-mixed.cbl	mixed	任意	1: l-mixed.cbl:15:12: not supported: READ statements for F b / 1: l-mixed.cbl:15:12: not supported: READ statements for F b / 1: l-mixed.cbl:15:12: not supported: READ st	abc; with a locked record the first READ gets 9/068, the second waits	MDR-490, 600
+program l-mixed.cbl	mixed	任意	1: l-mixed.cbl:15:12: not supported: READ statements for F b / 1: l-mixed.cbl:15:12: not supported: READ statements for F b / 1: l-mixed.cbl:15:12: not supported: READ st	abc; with a locked record the first READ gets 9/068, the second waits	MDR-490 (RETRYLOCK is T1282)
 program l-before.cbl	before	任意	0: abc / runs 0: abc / 0: translated / 0: / 0: / 0: whole	right today	none: right today
 program l-none.cbl	none	任意	0: abc / runs 0: abc / 0: translated / 0: / 0: / 0: whole	right today	none: right today
 program l-div.cbl	div	任意	0: abc / runs 0: abc / 0: translated / 0: / 0: / 0: whole	right today	none: right today
@@ -1663,8 +1663,8 @@ DEFAULTCALLS"0"	contained	任意	taken	taken	none: right today
 + VERBOSE	statements	No	taken	taken, told by check and lint with its page	MDR-622
 + IDYSRCPATH"x"	before	No	taken	taken, told by check and lint with its page	MDR-622
 + IDYSRCPATH"x"	statements	No	taken	taken, told by check and lint with its page	MDR-622
-+ first-line and initial, 49 directives	before, behind comments and other $SET	Initial	taken	taken	MDR-621
-+ all 68	--directives, cobol.dir, DIALECT	-	taken	taken	MDR-623, 624
++ first-line and initial, 52 directives (35 first-line, 17 initial)	before, behind comments and other $SET	Initial	taken	taken	MDR-621
++ all 75	--directives, cobol.dir, DIALECT	-; also the four LIST/PRINT forms and JVMCLASSPATH never before 11.0	taken	taken	MDR-623, 624
 + REMAINDER with P, COMP-5, ROUNDED, SIZE ERROR, CHECKDIV; the text of the IR	statements	Any	not yet	by statement	MDR-594 to 597
 + RETRYLOCK: the first or the second READ meets the lock; one run, two runs; RM with FILE STATUS and USE; START, REWRITE, DELETE	statements	Any	not yet	by READ	none: RETRYLOCK is cut out as T1282, refused as on main (MDR-490)
 + SWITCH-TYPE: a called program; EVALUATE, PERFORM, a contained program; the same value again	statements	Any	not yet	see the rows	MDR-611, 613, 614
@@ -1729,8 +1729,8 @@ NOJVMCLASSPATH	before, MF:VC-10.0	no page here; treated never	taken silently tod
 NOJVMCLASSPATH	statements, MF:VC-10.0	no page here; treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
 NOJVMCLASSPATH	before, MF:VC-11.0	$SET: 最初の行 (GUID-1DEEB8CC)	taken	taken, no warning	MDR-615
 NOJVMCLASSPATH	statements, MF:VC-11.0	$SET: 最初の行 (GUID-1DEEB8CC)	taken silently today	refused: which is not before the first line of COBOL code (GUID-1DEEB8CC: "$SET: 最初の行", Initial, HRCDRHCDIR0X)	MDR-615
-NOJVMCLASSPATH	before, MF:VC-12.0	no page here; follows 11.0	taken	taken, no warning	MDR-615
-NOJVMCLASSPATH	statements, MF:VC-12.0	no page here; follows 11.0	taken silently today	refused: which is not before the first line of COBOL code (GUID-1DEEB8CC: "$SET: 最初の行", Initial, HRCDRHCDIR0X)	MDR-615
+NOJVMCLASSPATH	before, MF:VC-12.0	ours: no page content; follows 11.0	taken	taken, no warning	MDR-615
+NOJVMCLASSPATH	statements, MF:VC-12.0	ours: no page content; follows 11.0	taken silently today	refused: which is not before the first line of COBOL code (GUID-1DEEB8CC: "$SET: 最初の行", Initial, HRCDRHCDIR0X)	MDR-615
 NODOTNET	before, MF:VC-2.1	HRCDRHCDIRCR says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
 NODOTNET	statements, MF:VC-2.1	HRCDRHCDIRCR says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
 NODOTNET	before, MF:VC-2.3	HRCDRHCDIRCR says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
@@ -1763,8 +1763,8 @@ NOJVMGEN	before, MF:VC-2.3-U2	GUID-A042F670 says not allowed in $SET	taken silen
 NOJVMGEN	statements, MF:VC-2.3-U2	GUID-A042F670 says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
 NOJVMGEN	before, MF:VC-11.0	GUID-A042F670 says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
 NOJVMGEN	statements, MF:VC-11.0	GUID-A042F670 says not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
-NOJVMGEN	before, MF:VC-12.0	no page here for 12.0; GUID-A042F670 (11.0) says not allowed in $SET; treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
-NOJVMGEN	statements, MF:VC-12.0	no page here for 12.0; GUID-A042F670 (11.0) says not allowed in $SET; treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	before, MF:VC-12.0	ours: no page content for 12.0 (toc names it); GUID-A042F670 (11.0) says not allowed in $SET; treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	statements, MF:VC-12.0	ours: no page content for 12.0 (toc names it); GUID-A042F670 (11.0) says not allowed in $SET; treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
 JVMGEN	before, MF	GUID-A042F670: not allowed in $SET; the form is refused by itself	refused: as it is for programs compiled to .NET or JVM code, which this is not	refused: the form is refused in every place	none: refused by its form in every place
 JVMGEN	statements, MF	GUID-A042F670: not allowed in $SET; the form is refused by itself	refused: as it is for programs compiled to .NET or JVM code, which this is not	refused: the form is refused in every place	none: refused by its form in every place
 LIST	before	任意 (LIST および NOLIST) / 不可 (LIST"filename" および LIST())	taken	taken, no warning	MDR-617
@@ -1784,3 +1784,82 @@ PRINT"a.lst"	statements	任意; comment: destination or () is not allowed in $SE
 PRINT()	before	任意; comment: destination or () is not allowed in $SET	taken silently today	taken with the PRT003 warning (form-level never, no change here)	MDR-618
 PRINT()	statements	任意; comment: destination or () is not allowed in $SET	taken silently today	taken with the PRT003 warning (form-level never, no change here)	MDR-618
 LIST"a.lst", LIST(), PRINT"a.lst", PRINT(), NOJVMCLASSPATH	--directives and outside the source, MF:VC-2.3	HRCDRHCDIR43, HRCDRHCDIR57, GUID-1DEEB8CC	taken without a word	taken without a word	MDR-623, MDR-615
+NOJVMCLASSPATH	between programs, MF:VC-2.1	ours: no page content here, treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	before, MF:VC-2.2	ours: no page content here, treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	statements, MF:VC-2.2	ours: no page content here, treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	between programs, MF:VC-2.2	ours: no page content here, treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	between programs, MF:VC-2.3	$set 不可 (GUID-1DEEB8CC)	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	between programs, MF:VC-2.3-U1	$set 不可 (GUID-1DEEB8CC)	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	between programs, MF:VC-2.3-U2	$set 不可 (GUID-1DEEB8CC)	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	between programs, MF:VC-5.0	ours: no page content here, treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	between programs, MF:VC-10.0	ours: no page content here, treated never	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-615
+NOJVMCLASSPATH	between programs, MF:VC-11.0	$SET: 最初の行 (GUID-1DEEB8CC)	taken silently today	refused: which is not before the first line of COBOL code (GUID-1DEEB8CC: "$SET: 最初の行", Initial, HRCDRHCDIR0X)	MDR-615
+NOJVMCLASSPATH	between programs, MF:VC-12.0	ours: no page content; follows 11.0	taken silently today	refused: which is not before the first line of COBOL code (GUID-1DEEB8CC: "$SET: 最初の行", Initial, HRCDRHCDIR0X)	MDR-615
+NOILCLR	before, MF:VC-2.1	INITIAL (GUID-31B345A6)	taken	taken, no warning	MDR-620
+NOILCLR	statements, MF:VC-2.1	INITIAL (GUID-31B345A6)	refused (first-line in the tree)	refused by its page	MDR-620
+NOILCLR	between programs, MF:VC-2.1	INITIAL (GUID-31B345A6)	refused (first-line in the tree)	refused: which is not before the first line of COBOL code (GUID-31B345A6: "$SET: 最初の行", Initial, HRCDRHCDIR0X)	MDR-620
+NOILCLR	before, MF:VC-2.2	INITIAL (GUID-31B345A6)	taken	taken, no warning	MDR-620
+NOILCLR	statements, MF:VC-2.2	INITIAL (GUID-31B345A6)	refused (first-line in the tree)	refused by its page	MDR-620
+NOILCLR	between programs, MF:VC-2.2	INITIAL (GUID-31B345A6)	refused (first-line in the tree)	refused: which is not before the first line of COBOL code (GUID-31B345A6: "$SET: 最初の行", Initial, HRCDRHCDIR0X)	MDR-620
+NOILCLR	before, MF:VC-2.3	INITIAL (GUID-31B345A6)	taken	taken, no warning	MDR-620
+NOILCLR	statements, MF:VC-2.3	INITIAL (GUID-31B345A6)	refused (first-line in the tree)	refused by its page	MDR-620
+NOILCLR	between programs, MF:VC-2.3	INITIAL (GUID-31B345A6)	refused (first-line in the tree)	refused: which is not before the first line of COBOL code (GUID-31B345A6: "$SET: 最初の行", Initial, HRCDRHCDIR0X)	MDR-620
+NOILCLR	before, MF:VC-11.0	$SET: 最初の行 (GUID-31B345A6)	taken	taken, no warning	MDR-620
+NOILCLR	statements, MF:VC-11.0	$SET: 最初の行 (GUID-31B345A6)	refused (first-line in the tree)	refused by its page	MDR-620
+NOILCLR	between programs, MF:VC-11.0	$SET: 最初の行 (GUID-31B345A6)	refused (first-line in the tree)	refused: which is not before the first line of COBOL code (GUID-31B345A6: "$SET: 最初の行", Initial, HRCDRHCDIR0X)	MDR-620
+NOILCLR	before, MF:VC-12.0	$SET: 最初の行 (GUID-31B345A6)	taken	taken, no warning	MDR-620
+NOILCLR	statements, MF:VC-12.0	$SET: 最初の行 (GUID-31B345A6)	refused (first-line in the tree)	refused by its page	MDR-620
+NOILCLR	between programs, MF:VC-12.0	$SET: 最初の行 (GUID-31B345A6)	refused (first-line in the tree)	refused: which is not before the first line of COBOL code (GUID-31B345A6: "$SET: 最初の行", Initial, HRCDRHCDIR0X)	MDR-620
+NODOTNET	between programs, MF:VC-2.1	HRCDRHCDIRCR: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NODOTNET	before, MF:VC-2.2	HRCDRHCDIRCR: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NODOTNET	statements, MF:VC-2.2	HRCDRHCDIRCR: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NODOTNET	between programs, MF:VC-2.2	HRCDRHCDIRCR: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NODOTNET	between programs, MF:VC-2.3	HRCDRHCDIRCR: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NODOTNET	between programs, MF:VC-2.3-U2	HRCDRHCDIRCR: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NODOTNET	between programs, MF:VC-11.0	HRCDRHCDIRCR: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NODOTNET	between programs, MF:VC-12.0	HRCDRHCDIRCR: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	between programs, MF:VC-2.1	HRCDRHCDIRBL: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	before, MF:VC-2.2	HRCDRHCDIRBL: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	statements, MF:VC-2.2	HRCDRHCDIRBL: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	between programs, MF:VC-2.2	HRCDRHCDIRBL: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	between programs, MF:VC-2.3	HRCDRHCDIRBL: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	between programs, MF:VC-2.3-U2	HRCDRHCDIRBL: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	between programs, MF:VC-11.0	HRCDRHCDIRBL: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOILGEN	between programs, MF:VC-12.0	HRCDRHCDIRBL: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	between programs, MF:VC-2.1	GUID-A042F670: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	before, MF:VC-2.2	GUID-A042F670: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	statements, MF:VC-2.2	GUID-A042F670: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	between programs, MF:VC-2.2	GUID-A042F670: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	between programs, MF:VC-2.3	GUID-A042F670: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	between programs, MF:VC-2.3-U2	GUID-A042F670: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	between programs, MF:VC-11.0	GUID-A042F670: not allowed in $SET	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NOJVMGEN	between programs, MF:VC-12.0	ours: no page content for 12.0 (toc names it); GUID-A042F670 (11.0) says not allowed	taken silently today	taken with the PRT003 warning (check remark, lint warning, status 1)	MDR-616
+NLS-CURRENCY-LENGTH"3"	before, MF:VC-2.3	初期 (GUID-6508FD4C)	taken	taken, no warning	MDR-619
+NLS-CURRENCY-LENGTH"3"	statements, MF:VC-2.3	初期 (GUID-6508FD4C)	taken silently today	refused: which is not before the first line of COBOL code (GUID-6508FD4C: "$SET: 初期", Initial, HRCDRHCDIR0X)	MDR-619
+NLS-CURRENCY-LENGTH"3"	between programs, MF:VC-2.3	初期 (GUID-6508FD4C)	taken silently today	refused: which is not before the first line of COBOL code (GUID-6508FD4C: "$SET: 初期", Initial, HRCDRHCDIR0X)	MDR-619
+NLS-CURRENCY-LENGTH"3"	before, MF:VC-2.3-U1	初期 (GUID-6508FD4C)	taken	taken, no warning	MDR-619
+NLS-CURRENCY-LENGTH"3"	statements, MF:VC-2.3-U1	初期 (GUID-6508FD4C)	taken silently today	refused: which is not before the first line of COBOL code (GUID-6508FD4C: "$SET: 初期", Initial, HRCDRHCDIR0X)	MDR-619
+NLS-CURRENCY-LENGTH"3"	between programs, MF:VC-2.3-U1	初期 (GUID-6508FD4C)	taken silently today	refused: which is not before the first line of COBOL code (GUID-6508FD4C: "$SET: 初期", Initial, HRCDRHCDIR0X)	MDR-619
+NLS-CURRENCY-LENGTH"3"	before, MF:VC-2.3-U2	初期 (GUID-6508FD4C)	taken	taken, no warning	MDR-619
+NLS-CURRENCY-LENGTH"3"	statements, MF:VC-2.3-U2	初期 (GUID-6508FD4C)	taken silently today	refused: which is not before the first line of COBOL code (GUID-6508FD4C: "$SET: 初期", Initial, HRCDRHCDIR0X)	MDR-619
+NLS-CURRENCY-LENGTH"3"	between programs, MF:VC-2.3-U2	初期 (GUID-6508FD4C)	taken silently today	refused: which is not before the first line of COBOL code (GUID-6508FD4C: "$SET: 初期", Initial, HRCDRHCDIR0X)	MDR-619
+NLS-CURRENCY-LENGTH"3"	before, MF:VC-11.0	初期 (GUID-6508FD4C)	taken	taken, no warning	MDR-619
+NLS-CURRENCY-LENGTH"3"	statements, MF:VC-11.0	初期 (GUID-6508FD4C)	taken silently today	refused: which is not before the first line of COBOL code (GUID-6508FD4C: "$SET: 初期", Initial, HRCDRHCDIR0X)	MDR-619
+NLS-CURRENCY-LENGTH"3"	between programs, MF:VC-11.0	初期 (GUID-6508FD4C)	taken silently today	refused: which is not before the first line of COBOL code (GUID-6508FD4C: "$SET: 初期", Initial, HRCDRHCDIR0X)	MDR-619
+NLS-CURRENCY-LENGTH"3"	before, MF:VC-12.0	Initial (fpk1742953132486)	taken	taken, no warning	MDR-619
+NLS-CURRENCY-LENGTH"3"	statements, MF:VC-12.0	Initial (fpk1742953132486)	taken silently today	refused: which is not before the first line of COBOL code (GUID-6508FD4C: "$SET: 初期", Initial, HRCDRHCDIR0X)	MDR-619
+NLS-CURRENCY-LENGTH"3"	between programs, MF:VC-12.0	Initial (fpk1742953132486)	taken silently today	refused: which is not before the first line of COBOL code (GUID-6508FD4C: "$SET: 初期", Initial, HRCDRHCDIR0X)	MDR-619
+LIST	between programs	任意 (LIST および NOLIST) / 不可 (LIST"filename" および LIST())	taken silently today	taken, no warning	MDR-617
+NOLIST	between programs	任意 (LIST および NOLIST) / 不可 (LIST"filename" および LIST())	taken silently today	taken, no warning	MDR-617
+LIST"a.lst"	between programs	任意 (LIST および NOLIST) / 不可 (LIST"filename" および LIST())	taken silently today	taken with the PRT003 warning (form-level never, no change here)	MDR-618
+LIST()	between programs	任意 (LIST および NOLIST) / 不可 (LIST"filename" および LIST())	taken silently today	taken with the PRT003 warning (form-level never, no change here)	MDR-618
+PRINT	between programs	任意; the comment: destination or () is not allowed in $SET	taken silently today	taken, no warning	MDR-617
+NOPRINT	between programs	任意; the comment: destination or () is not allowed in $SET	taken silently today	taken, no warning	MDR-617
+PRINT"a.lst"	between programs	任意; the comment: destination or () is not allowed in $SET	taken silently today	taken with the PRT003 warning (form-level never, no change here)	MDR-618
+PRINT()	between programs	任意; the comment: destination or () is not allowed in $SET	taken silently today	taken with the PRT003 warning (form-level never, no change here)	MDR-618
+NLS-CURRENCY-LENGTH"3"	before, MF:VC-2.1	ours: no page content before 2.3; page starts 2.3 (GUID-6508FD4C)	taken silently today	taken silently, as today (no entry before 2.3)	MDR-619
+NLS-CURRENCY-LENGTH"3"	statements, MF:VC-2.1	ours: no page content before 2.3; page starts 2.3 (GUID-6508FD4C)	taken silently today	taken silently, as today (no entry before 2.3)	MDR-619
+NLS-CURRENCY-LENGTH"3"	between programs, MF:VC-2.1	ours: no page content before 2.3; page starts 2.3 (GUID-6508FD4C)	taken silently today	taken silently, as today (no entry before 2.3)	MDR-619
+NLS-CURRENCY-LENGTH"3"	before, MF:VC-2.2	ours: no page content before 2.3; page starts 2.3 (GUID-6508FD4C)	taken silently today	taken silently, as today (no entry before 2.3)	MDR-619
+NLS-CURRENCY-LENGTH"3"	statements, MF:VC-2.2	ours: no page content before 2.3; page starts 2.3 (GUID-6508FD4C)	taken silently today	taken silently, as today (no entry before 2.3)	MDR-619
+NLS-CURRENCY-LENGTH"3"	between programs, MF:VC-2.2	ours: no page content before 2.3; page starts 2.3 (GUID-6508FD4C)	taken silently today	taken silently, as today (no entry before 2.3)	MDR-619

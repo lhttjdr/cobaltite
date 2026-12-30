@@ -1,0 +1,77 @@
+pool-run: no place for a run on i-0bdd70cc7698a390e; waiting
+pool-run: running now
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 2.62s
+  Executable tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c756a0138621f9c1/out/hitachi_cases-c756a0138621f9c1)
+    Finished `test` profile [optimized] target(s) in 0.21s
+     Running tests/hitachi_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/c756a0138621f9c1/out/hitachi_cases-c756a0138621f9c1)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.19s
+9 of 181 cases (COBALTITE_CASES)
+test hitachi_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 9.96s
+
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 6.43s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+    Finished `test` profile [optimized] target(s) in 0.19s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 38 tests
+Skipped: a read-only file system: this process may not mount one with unshare (COBALTITE_TEST_SUDO=1 lets sudo do it).
+test a_read_only_file_system_hrlhlpdf613u907_hrlhlhpdfa07 ... ok
+test not_yet::what_is_shown_before_a_stop_is_the_beginning_of_the_output ... ok
+test selection::selection_of_cases ... ok
+test the_page_of_other_results_has_the_message_of_files_1030 ... ok
+test rows_of_checks_have_their_programs ... ok
+test rows_of_one_path_have_their_programs ... ok
+test rows_of_indexed_files_have_their_programs ... ok
+test every_row_has_its_program ... ok
+    Finished `dev` profile [optimized] target(s) in 0.34s
+65 of 1507 cases (COBALTITE_CASES)
+test changed_names_of_copy_hrlhlhcomp02 ... ok
+test go_to_out_of_phrases_as_the_guide_tells_hrlhlhpdfc01_hrlhlhpdf804 ... ok
+test suppressed_keys_as_the_guide_tells_fhmisc_hrlhlhpdf209_hrlhlpdf613u903 ... ok
+test read_into_of_gnucobol_as_the_guide_tells ... ok
+test dev_stdout_is_a_device_however_it_is_redirected ... ok
+test file_statuses_as_the_guide_tells ... ok
+test record_zero_not_optional_and_refused_statements_as_the_guide_tells_emrunt_hrlhlhpdf209 ... ok
+test a_report_with_both_kinds_of_write_as_the_guide_tells_hrlhlhpdfc0e ... ok
+test read_into_as_the_guide_tells ... ok
+test read_into_of_one_description_as_the_guide_tells ... ok
+test characters_to_numbers_of_gnucobol_as_the_guide_tells ... ok
+test groups_with_something_behind_as_the_guide_tells_hrlhlhpdf40f ... ok
+test record_delimiter_as_the_guide_tells_ufi053_hrlhlhpdf209_guid_de0af376 ... ok
+test the_new_file_of_the_guide_on_indexed_files_hrlhlhpdfc0e ... ok
+test numbers_in_a_table_as_the_guide_tells_hrlhlhpdf40f ... ok
+test file_cases has been running for over 60 seconds
+test files_as_the_guide_tells has been running for over 60 seconds
+test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 has been running for over 60 seconds
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 has been running for over 60 seconds
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test older_indexed_files_of_java has been running for over 60 seconds
+test rm_files_as_the_guide_tells_bkcgcgrmscs003_guid_d5474b13 has been running for over 60 seconds
+test sort_after_a_procedure_left_by_go_to_as_the_guide_tells_hrlhlhpdfc04 has been running for over 60 seconds
+test sort_in_a_procedure_of_sort_as_the_guide_tells_hrlhlhpdfc04 has been running for over 60 seconds
+test subscripts_outside_as_the_guide_tells_hrcdrhcdir1i has been running for over 60 seconds
+test the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e has been running for over 60 seconds
+test totals_of_a_report_as_the_guide_tells_hrlhlhrwri11 has been running for over 60 seconds
+test unbounded_tables_as_the_guide_tells_hrlhlhpdf40f has been running for over 60 seconds
+test value_of_file_id_as_the_guide_tells_hrlhlhpdf40s has been running for over 60 seconds
+test file_cases ... ok
+test subscripts_outside_as_the_guide_tells_hrcdrhcdir1i ... ok
+test older_indexed_files_of_java ... ok
+test sort_after_a_procedure_left_by_go_to_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test value_of_file_id_as_the_guide_tells_hrlhlhpdf40s ... ok
+test sort_in_a_procedure_of_sort_as_the_guide_tells_hrlhlhpdfc04 ... ok
+test the_guide_on_the_end_of_a_short_record_hrlhlhpdfc0e ... ok
+test totals_of_a_report_as_the_guide_tells_hrlhlhrwri11 ... ok
+test unbounded_tables_as_the_guide_tells_hrlhlhpdf40f ... ok
+test files_as_the_guide_tells ... ok
+test groups_which_a_statement_fills_as_the_guide_tells_hrlhlhpdf40f ... ok
+test initialize_of_a_variable_group_as_the_guide_tells_hrlhlhpdf90b_lrpdf9 ... ok
+test names_of_two_reports_as_the_guide_tells_hrlhlhrwri17 ... ok
+test numbers_of_occurrences_as_the_guide_tells_hrlhlhpdf40f ... ok

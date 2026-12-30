@@ -2,7 +2,7 @@
 id: T1260
 title: "Pro*COBOL: a prepared CALL P(:A) with OUT gives nothing back, SQLCODE 0"
 short: "Pro*COBOL：预编译的 CALL 取不回 OUT 参数"
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 4
@@ -10,9 +10,10 @@ depends: []
 claims: []
 branch: t1194-sql
 batch: 304
-progress: 70
+progress: 95
 actual_min: 81
-updated: 2026-12-30 22:47
+commits: [46136c306]
+updated: 2026-12-31 01:42
 ---
 
 ## Brief
@@ -92,3 +93,14 @@ What to look at first when red:
 - 2026-12-30 20:37 PM: PCN-012 as PST-271 has it: one host variable at an IN and an OUT parameter gets the OUT value, SQLCODE 0; USQ125 only for two OUT parameters. The row is corrected by the coder with a test.
 - 2026-12-30 23:14 procobol-engineer: compile check (cli with oracle) and docs tests (5+3+3) green in the pool (log /tmp/T1260/check-docs.log); local-run docs and check description/java/cli green with Java runtime. P22 measured (design/probes/procobol-calls/call-parse.txt): parsing the SQL CALL itself does not tell the modes: DBMS_SQL.PARSE accepts a literal at OUT, a wrong name and a wrong number of arguments, and expressions at OUT give ORA-06577, not PLS-00363. So per the PM decision PLS-00204 is Unknown/UnknownSqlOnly, refused before the CALL runs with CASE as the remedy: descriptor (CASE + USING host variables), raw_reads for a NULL text or short VARRAW (CASE), Java value (CASE) and Java CHARF (CASE + block). PCN-072 to PCN-074; design, case table, guide en/zh/ja, compatibility, java.md; tests 1-7 running in the pool.
 - 2026-12-30 23:39 procobol-engineer: first pool test run: cobaltite-plsql + cobaltite-description 111 passed (unit tests of mode_of, raw_reads with DECODE green); compile and format tests green; cobaltite-rules green; interp sql 498 passed, 8 failed: 3 ours (PCN-018/034 answer consumed also by DESCRIBE INPUT: test needs repeat=true; PCN-068 expectation had one zero less; guide example RATE without VALUE 0 invalid before the CALL) and 5 base reds of the trial tree (T1192 dynamic_statements, T1212 GI ambiguous x2 + with_for_one_item, and our SQLDA test missing OCCURS 1 TIMES). Java sql failed on base Cobol.java:307 (javac -Xlint:try unused lock, fixed in 32829f0ba of T1221), applied that fix here; after fixing the tests, the 3 cases tests and the Java probe pass (targeted pool run). Base reds remaining on the trial base: dynamic_statements, GI ambiguous x2, with_for_one_item, flow_trace the_graph_has_what_the_runs_show. Oracle suites running.
+- 2026-12-31 00:12 procobol-engineer: commit 46136c306 in t1194-sql (both tasks). Test fixes after the first Oracle run: pcn-072-charf-case line had text past column 72 (split); pcn-037 expected 1.55 for the DISPLAY item where a DISPLAY without SIGN LEADING SEPARATE rounds 1.555 to 1.56 (the COMP-3 item cuts to 1.55), row corrected. Oracle green: a_prepared_call_with_the_database_6_16_9_22 (with PCN-072 to PCN-074), parameters_of_a_call_which_the_database_does_not_tell_9_23, prepare_in_java_needs_dbms_sql_9_14, with_the_database_and_with_the_answers, in_java_with_the_database, a_raw_in_a_block_or_call_t0526, an_empty_text_which_a_block_only_reads_t0662, usq051, statements_of_pro_cobol, samples_of_the_guide, and the plsql suite 144 passed. Logs in selfcheck/T1260-logs. precheck 24a158179: commit/text/check/clippy/rules ok; results red only on trial-base changes (331); tests step red only on trial-base reds; own rows green. Submitted T1260 code at the gate.
+- 2026-12-31 01:42 procobol-engineer: full precheck re-run on the new machine after the session restart; log /tmp/T1260/precheck2.log.
+
+## Result
+
+- Commit 46136c306 in `t1194-sql` (with T1194): a prepared CALL gives its values back by EXECUTE USING, OPEN USING, DESCRIBE BIND and answers, with a database, the interpreter and Java. The parameter of each bind is asked before a descriptor or in Java; a literal at OUT gives NotCompiled and the database SQLCODE; a user without DBMS_SQL is told once per connection; a CALL which succeeds after NotCompiled is refused saying it ran.
+- P21: a strong cursor variable is SYS_REFCURSOR in the question (measured: design/probes/procobol-calls/questions.txt).
+- P22: parsing the SQL CALL itself tells no modes (design/probes/procobol-calls/call-parse.txt: DBMS_SQL.PARSE accepts a literal at OUT, a wrong name and a wrong number of arguments); PLS-00204 is Unknown/UnknownSqlOnly, refused before the CALL runs, with CASE as the remedy: descriptor (CASE and USING host variables), raw_reads (CASE), Java value (CASE) and Java CHARF (CASE and block). PCN-072 to PCN-074.
+- Tests: description 111 (mode_of, raw_reads with DECODE); targeted interp and Java sql tests including the Java probe; compile/format; guide_sqlerrd and procobol_statements; rules; Oracle `a_prepared_call_with_the_database_6_16_9_22` (with PCN-072 to PCN-074), `parameters_of_a_call_which_the_database_does_not_tell_9_23`, `prepare_in_java_needs_dbms_sql_9_14`, `with_the_database_and_with_the_answers`, `in_java_with_the_database`, `a_raw_in_a_block_or_call_t0526`, `an_empty_text_which_a_block_only_reads_t0662`, `usq051`, `statements_of_pro_cobol`, `samples_of_the_guide`, and plsql suite 144. Logs in `selfcheck/T1260-logs/`.
+- Docs: databases.md, sql.md, compatibility, translation/java.md in en, zh, ja; design/procobol-calls-and-nulls.md, design/procobol-host-variables.md, design/cases/procobol-calls-and-nulls.tsv.
+- Open: precheck `results` and `tests` red only on base faults of the trial tree; log `selfcheck/T1260-logs/precheck-base-reds.log`. The trial base needs the Cobol.java lock fix of 32829f0ba (taken here).

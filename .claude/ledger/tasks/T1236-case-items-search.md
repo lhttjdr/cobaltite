@@ -11,8 +11,9 @@ branch: t1236-names
 claims: []
 batch: 304
 progress: 95
-updated: 2026-12-30 23:44
+updated: 2026-12-31 00:06
 commits: [43329fd9d]
+actual_min: 195
 ---
 
 ## Brief
@@ -24,7 +25,7 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 - 2026-12-30 18:12 → 2026-12-30 18:32 task-investigator (20 min, both studies T1223 and T1236 together)
 - 2026-12-30 19:17 → 2026-12-30 20:43 semantics-engineer (code, 86 min, of which most of the last hour beside a waiting check)
 - 2026-12-30 20:49 → 2026-12-30 21:02 semantics-engineer (return of round 1, 13 min)
-- 2026-12-30 22:49 → (open) semantics-engineer
+- 2026-12-30 22:49 → 2026-12-31 00:05 semantics-engineer (76 min)
 
 ## Log
 
@@ -46,6 +47,7 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 - 2026-12-30 23:10 semantics-engineer: cause of the reds found: (1) names_in_items graph() and index test wrote `sources = ["p.cbl"]`, and the project walks sources as folders -> empty project; corrected to `"."`. (2) the guide example MOVE "S" TO OTHER (1:1) changes nothing in the start SUBA, so by design a part which changes nothing goes and OTHER is known SUBA/SUBB, no remark; the example now uses the overlapping parts MOVE "X" TO OTHER (1:1). MOVE "SUBB" TO OTHER (1:4) (the message stays: OTHER is given values in parts; it can name SUBA), en/zh/ja. (3) GRF-111 case-item already corrected in the unit tests to MAIN>SUBP (as run). (4) graph_cases rows_and_lines_agree (DFL-970, 971), lint own_part_checks and parameters_which_are_items_of_another_program, name_letters qualified_argument_with_case are red on HEAD 28234d40b too (run in the pool, pool/6-base.log), not from T1236.
 - 2026-12-30 23:16 semantics-engineer: unit tests green in the pool (pool/5.log): semantics calls 43, given_away 31, graph 44, names_in_items 3 (CALLS-1621 with the two largest numbers included, B3), lint 22 (+2 base red skipped), name_letters 19 (+1 base red skipped), graph_cases 58 (+1 base red skipped), library_routines 20, check_for 38, project 14, guide_program_names 10, graph old_base_format_is_refused 1. Docs tests green locally (design_cases, docs_contents, manual_pages).
 - 2026-12-30 23:17 semantics-engineer: committed 43329fd9d on t1236-names (round 2, B1 rows CALLS-1764/1765, B2 VALUE texts worked out once, the test and guide corrections). Precheck with default base main compares against 944 files of the trial base (pool/7-precheck.log: 331 results, clippy of cobaltite-core, UDT078 line): not ours. Started `tools/dev/precheck.sh 5c24400ea` (the trial commit the branch was cut from), pool/8-precheck.log.
+- 2026-12-31 00:00 semantics-engineer: precheck of 43329fd9d against 5c24400ea: commit/text/check/clippy/rules ok, results FAILED (331 programs, same list on base 28234d40b in base-results.log), tests FAILED only by base reds on 28234d40b (own_part_checks, parameters_which_are_items_of_another_program, qualified_argument_with_case, rows_and_lines_agree, names::tests::the_runtime_uses_these_of_java_lang, passwords_of_statements_of_sql_server_and_db2_are_not_in_the_graph; base-28234d40b.log and base-28234d40b-2.log). Proof in selfcheck/T1236-code.tsv whole; unit submitted at the gate (`T1236 unit`, 00:00). Logs in selfcheck/T1236-logs (unit.log, precheck-43329fd9d-base-reds.log, base-*.log).
 
 ### Paused 2026-12-30 21:20 (the user's wish), semantics-engineer
 

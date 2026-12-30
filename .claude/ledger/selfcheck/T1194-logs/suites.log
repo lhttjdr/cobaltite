@@ -1,0 +1,393 @@
+==ORACLE (run 1; tests after the prepared CALL test, the raw log is oracle1-raw.log)
+==ORACLE-NOT-TOLD
+    Finished `dev` profile [optimized] target(s) in 0.11s
+suite oracle: //localhost:1521/CBL_R5B0F4_46837_ORACLE, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test parameters_of_a_call_which_the_database_does_not_tell_9_23 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 38.60s
+
+listener of cobaltite-oracle: 0 refusals during the run
+most cobaltite-oracle: processes 92 of        400
+most cobaltite-oracle: sessions 116 of        622
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 98 of        200
+most cobaltite-oracle-ja16sjis: sessions 125 of        322
+==ORACLE-JAVA-PREPARE
+    Finished `dev` profile [optimized] target(s) in 0.12s
+suite oracle: //localhost:1521/CBL_R5BC5F_47CC3_ORACLE, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test prepare_in_java_needs_dbms_sql_9_14 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 2.07s
+
+listener of cobaltite-oracle: 0 refusals during the run
+most cobaltite-oracle: processes 92 of        400
+most cobaltite-oracle: sessions 116 of        622
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 98 of        200
+most cobaltite-oracle-ja16sjis: sessions 125 of        322
+==ORACLE-ANSWERS
+    Finished `dev` profile [optimized] target(s) in 0.11s
+suite oracle: //localhost:1521/CBL_R5C0C1_48278_ORACLE, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test with_the_database_and_with_the_answers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 22.65s
+
+listener of cobaltite-oracle: 0 refusals during the run
+most cobaltite-oracle: processes 95 of        400
+most cobaltite-oracle: sessions 123 of        622
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 98 of        200
+most cobaltite-oracle-ja16sjis: sessions 125 of        322
+==ORACLE-JAVA-DB
+    Finished `dev` profile [optimized] target(s) in 0.11s
+suite oracle: //localhost:1521/CBL_R5D0B6_4905C_ORACLE, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+
+running 1 test
+test in_java_with_the_database has been running for over 60 seconds
+test in_java_with_the_database ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 73.08s
+
+listener of cobaltite-oracle: 0 refusals during the run
+most cobaltite-oracle: processes 95 of        400
+most cobaltite-oracle: sessions 124 of        622
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 98 of        200
+most cobaltite-oracle-ja16sjis: sessions 125 of        322
+==ORACLE-T0526
+    Finished `dev` profile [optimized] target(s) in 0.12s
+suite oracle: //localhost:1521/CBL_R61429_4B204_ORACLE, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+
+running 1 test
+test a_raw_in_a_block_or_call_t0526 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 39.29s
+
+listener of cobaltite-oracle: 0 refusals during the run
+most cobaltite-oracle: processes 95 of        400
+most cobaltite-oracle: sessions 124 of        622
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 98 of        200
+most cobaltite-oracle-ja16sjis: sessions 125 of        322
+==ORACLE-T0662
+    Finished `dev` profile [optimized] target(s) in 0.12s
+suite oracle: //localhost:1521/CBL_R63718_4C65B_ORACLE, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+
+running 1 test
+test an_empty_text_which_a_block_only_reads_t0662 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 53.01s
+
+listener of cobaltite-oracle: 0 refusals during the run
+most cobaltite-oracle: processes 95 of        400
+most cobaltite-oracle: sessions 124 of        622
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 98 of        200
+most cobaltite-oracle-ja16sjis: sessions 125 of        322
+==ORACLE-USQ051
+    Finished `dev` profile [optimized] target(s) in 0.11s
+suite oracle: //localhost:1521/CBL_R645F3_4E03C_ORACLE, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.12s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+
+running 6 tests
+test a_longer_value_at_a_database_in_ja16sjis_usq051 ... ok
+test a_longer_value_by_call_usq051 ... ok
+test a_longer_value_for_a_charf_table_in_a_block_usq051 ... ok
+test a_longer_value_by_dynamic_sql_once_for_each_element_usq051 ... ok
+test a_longer_value_by_dynamic_sql_with_arraylen_usq051 ... ok
+test a_longer_value_by_dynamic_sql_usq051 ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 90 filtered out; finished in 8.31s
+
+listener of cobaltite-oracle: 0 refusals during the run
+most cobaltite-oracle: processes 95 of        400
+most cobaltite-oracle: sessions 124 of        622
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 98 of        200
+most cobaltite-oracle-ja16sjis: sessions 125 of        322
+==ORACLE-STATEMENTS
+    Finished `dev` profile [optimized] target(s) in 0.11s
+suite oracle: //localhost:1521/CBL_R64FCA_4E89F_ORACLE, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test statements_of_pro_cobol has been running for over 60 seconds
+test statements_of_pro_cobol ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 132.99s
+
+listener of cobaltite-oracle: 0 refusals during the run
+most cobaltite-oracle: processes 104 of	400
+most cobaltite-oracle: sessions 131 of        622
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 98 of        200
+most cobaltite-oracle-ja16sjis: sessions 125 of        322
+==ORACLE-SAMPLES
+    Finished `dev` profile [optimized] target(s) in 0.12s
+suite oracle: //localhost:1521/CBL_R6BC72_521B9_ORACLE, no database in JA16SJIS
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test samples_of_the_guide ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 29.42s
+
+listener of cobaltite-oracle: 0 refusals during the run
+most cobaltite-oracle: processes 104 of	400
+most cobaltite-oracle: sessions 131 of        622
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 98 of        200
+most cobaltite-oracle-ja16sjis: sessions 125 of        322
+
+==ORACLE prepared CALL and PL/SQL suite (run 2)
+pool-run: took i-0289543a77e35582e (1 other runs there)
+==ORACLE-PREPARED
+    Finished `dev` profile [optimized] target(s) in 0.11s
+suite oracle: //localhost:1521/CBL_R6C847_5393B_ORACLE, no database in JA16SJIS
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 11.10s
+  Executable tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+    Finished `test` profile [optimized] target(s) in 0.13s
+     Running tests/oracle.rs (/home/ubuntu/t/debug/build/cobaltite-cli/7ef5c3ad3240c898/out/oracle-7ef5c3ad3240c898)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.12s
+test a_prepared_call_with_the_database_6_16_9_22 has been running for over 60 seconds
+test a_prepared_call_with_the_database_6_16_9_22 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 95 filtered out; finished in 148.50s
+
+listener of cobaltite-oracle: 0 refusals during the run
+most cobaltite-oracle: processes 104 of	400
+most cobaltite-oracle: sessions 131 of        622
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 98 of        200
+most cobaltite-oracle-ja16sjis: sessions 125 of        322
+==PLSQL-SUITE
+PROCESSES of cobaltite-oracle-ja16sjis is 200: set to 400, and the instance starts again
+    Finished `dev` profile [optimized] target(s) in 0.11s
+suite plsql: //localhost:1521/CBL_R6E864_57CB2_PLSQL, //localhost:1522/CBL_R6E864_57CB2_PLSQL
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling serde v1.0.230
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
+   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
+   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
+    Finished `test` profile [optimized] target(s) in 34.82s
+  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/701c90d44517ef57/out/cobaltite_description-701c90d44517ef57)
+  Executable tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-description/7912afc31adb2cd1/out/mq-7912afc31adb2cd1)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-description/701c90d44517ef57/out/cobaltite_description-701c90d44517ef57)
+
+running 144 tests
+test cics::bms::tests::attribute_bytes ... ok
+test cics::bms::tests::macros ... ok
+test cics::bms::tests::placement_on_a_page_of_accum ... ok
+test cics::bms::tests::screen_shown_character_across_lines_dfhp3cf ... ok
+test cics::bms::tests::what_is_wrong ... ok
+test cics::bms::tests::what_micro_focus_also_takes ... ok
+test given::tests::numbers_for_comp_5_of_micro_focus_go_by_the_bytes_hrlhlhclanu943 ... ok
+test given::tests::texts_of_a_database_with_charset_ebcdic_hrcdrhcdir1t ... ok
+test given::tests::what_answers_a_name_hrcdrhcdir1r ... ok
+test screens::tests::insert_and_control_t_bkciciadiss042_uiadis ... ok
+test screens::tests::keys ... ok
+test services::tests::list_of_the_run_time_system_hrlhlhclanu045f012 ... ok
+test sql::database::tests::a_description_with_a_database ... ok
+test sql::database::tests::a_description_with_a_database_through_odbc_bcj1764777205979 ... ok
+test sql::database::tests::a_unit_through_odbc_goes_as_it_is ... ok
+test sql::database::tests::national_texts_are_al16utf16_4_32 ... ok
+test sql::database::tests::host_variables_are_bind_variables ... ok
+test sql::database::tests::numbers_of_oracle_as_texts ... ok
+test sql::database::tests::numbers_of_oracle_of_20_pairs_of_digits_2_10 ... ok
+test sql::database::tests::place_holders_of_a_dynamic_block_9_22 ... ok
+test sql::database::tests::session_language_and_territory_from_nls_lang_guid_86a29834 ... ok
+test sql::database::tests::sqlstate_by_table_8_4 ... ok
+test sql::database::tests::session_values_of_the_description ... ok
+test sql::database::tests::texts_are_bytes_of_the_connection_guid_372a5104 ... ok
+test sql::database::tests::the_connection_is_in_the_character_set_of_nls_lang_guid_372a5104 ... ok
+test sql::date_options::tests::set_option_over_the_directives_erg1742952523196 ... ok
+test sql::database::tests::the_end_of_a_unit_of_plsql_6_15 ... ok
+test sql::date_options::tests::options_of_dates_and_times_zao1742952516965 ... ok
+test sql::interpreted::tests::a_database_in_ja16sjis_counts_the_bytes_of_its_set_t0455 ... ok
+test cics::bms::tests::screen_shown_in_iso_2022_jp_whatwg_12_2_1 ... ok
+test cics::bms::tests::initial_in_iso_2022_jp_for_a_program_in_shift_jis_dfhp3cf ... ok
+test opentp1::data::tests::files_beside_a_table_have_its_mode ... ok
+test sql::interpreted::tests::the_interpreter_takes_the_bytes_of_nls_lang_guid_372a5104 ... ok
+test sql::nls::tests::a_first_byte_without_its_second_t0335 ... ok
+test sql::nls::tests::bytes_as_they_are_guid_372a5104 ... ok
+test sql::interpreted::tests::a_value_which_goes_as_a_long_is_refused_guid_2a4c92cd ... ok
+test cics::bms::tests::macros_in_shift_jis_and_euc_jp_dfhp3cf ... ok
+test cics::bms::tests::kanji_bytes_of_ascii_in_iso_2022_jp_dfhp473_whatwg_12_2_1 ... ok
+test sql::nls::tests::messages_without_the_white_space_at_their_end ... ok
+test cics::bms::tests::what_the_bytes_of_macros_cannot_be_dfhp3cf_bmsch1083w ... ok
+test cics::bms::tests::column_72_in_iso_2022_jp_dfhp3cf_whatwg_12_2_1 ... ok
+test sql::nls::tests::the_bytes_of_the_characters_which_are_sent_13_17 ... ok
+test sql::nls::tests::the_bytes_of_the_first_characters_13_17 ... ok
+test opentp1::data::tests::a_commit_which_fails_is_taken_back ... ok
+test sql::odbc::tests::application_and_host_of_set_option_zao1742952516965 ... ok
+test cics::bms::tests::initial_in_iso_2022_jp_cut_by_length_bmsch1083w_whatwg_12_2_1 ... ok
+test sql::odbc::tests::calls_and_routines_of_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::calls_for_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::calls_of_dynamic_sql_odbc_cdz1742952471651 ... ok
+test sql::odbc::tests::calls_of_stored_procedures_iaq1742951816041_gmc1742952483983 ... ok
+test sql::odbc::tests::errors_of_a_statement_which_is_described_hqm1742952528237 ... ok
+test sql::odbc::tests::first_error_message_of_sqlerror_hqm1742952528237 ... ok
+test sql::odbc::tests::forms_of_connect_bcj1764777205979 ... ok
+test sql::odbc::tests::forms_of_disconnect_iij1742952484981 ... ok
+test sql::odbc::tests::markers_for_the_driver ... ok
+test sql::odbc::tests::markers_which_give_back_cdz1742952471651 ... ok
+test sql::odbc::tests::names_of_connections_as_written_dvh1742952516867 ... ok
+test sql::odbc::tests::names_of_set_connection_yfj1742952516683 ... ok
+test sql::odbc::tests::precision_of_a_numeric_through_odbc_bkdbdbdatas022 ... ok
+test sql::odbc::tests::row_of_a_record_of_host_tables_ykl1742952515265 ... ok
+test sql::odbc::tests::sqlcode_of_sqlstate_fne1742952527671 ... ok
+test sql::odbc::tests::sqlvars_of_odbc_types_hrdbrhesql18 ... ok
+test sql::odbc::tests::routines_which_postgresql_chooses_iaq1742951816041_uie1742952528511 ... ok
+test sql::odbc::tests::texts_of_dynamic_sql_jmt1742952515913_ezh1742952515167 ... ok
+test sql::nls::tests::character_sets_of_the_client ... ok
+test sql::odbc::tests::types_of_dates_xcz1742952523748 ... ok
+test sql::nls::tests::extensions_and_characters_of_users_as_oracle_free_maps_them ... ok
+test sql::nls::tests::wave_dash_and_the_others_as_oracle_free_maps_them ... ok
+test sql::nls::tests::what_the_japanese_sets_do_not_have ... ok
+test sql::odbc::tests::types_of_parameters_in_a_call_of_postgresql_iaq1742951816041 ... ok
+test sql::odbc::tests::uncommitted_of_the_connections_odbc_usq055 ... ok
+test sql::interpreted::tests::the_database_character_sets_of_the_interpreter_t0455 ... ok
+test sql::odbc::tests::user_and_password_in_braces_bcj1764777205979 ... ok
+test sql::odbc::tests::warning_of_success_with_info_fne1742952527671 ... ok
+test sql::odbc::tests::words_behind_markers_cdz1742952471651 ... ok
+test sql::nls::tests::codes_which_do_not_come_back_as_they_are_guid_372a5104 ... ok
+test sql::oracle::in_the_character_set_of_nls_lang::a_user_name_or_password_which_is_not_ascii_dpi_common_create_params ... ok
+test sql::interpreted::tests::each_bind_has_its_own_size_4_8 ... ok
+test sql::nls::tests::statement_texts_with_their_codes_guid_372a5104 ... ok
+test sql::oracle::in_the_character_set_of_nls_lang::raw_columns_into_raw_host_variables_are_bytes_table_4_9 ... ok
+test sql::oracle::in_the_character_set_of_nls_lang::pic_n_goes_as_nvarchar2_14_8_5 ... ok
+test sql::oracle::in_the_character_set_of_nls_lang::pic_n_is_fetched_in_the_national_character_set_14_8_5 ... ok
+test sql::oracle::in_the_character_set_of_nls_lang::texts_go_as_bytes_guid_372a5104 ... ok
+test sql::oracle::in_the_character_set_of_nls_lang::a_char_bind_in_a_block_and_in_sql_t0352 ... ok
+test sql::oracle::in_the_character_set_of_nls_lang::clobs_and_the_statement_cache ... ok
+test sql::oracle::in_the_character_set_of_nls_lang::characters_which_ja16sjis_does_not_have_are_x8148_guid_372a5104 ... ok
+test sql::oracle::in_the_character_set_of_nls_lang::a_raw_bind_of_a_block_t0526 ... ok
+test sql::interpreted::tests::cases_in_ja16sjis ... ok
+test sql::oracle::plsql_cases::a_text_which_grows_over_32767_bytes_in_the_set_of_the_database_t0570 ... ok
+test sql::oracle::in_the_character_set_of_nls_lang::a_charf_table_in_a_block_is_bound_by_its_bytes_guid_f737a34f ... ok
+test sql::oracle::plsql_cases::lpad_and_rpad_count_the_display_length_sql_lr_23_ch_7_t0497 ... ok
+test sql::oracle::plsql_cases::each_connection_has_its_own_formats_as_in_the_database ... ok
+test sql::oracle::plsql_cases::cases_of_plsql_in_ja16sjis_by_oracle ... ok
+test sql::oracle::plsql_cases::a_host_variable_in_using_in_out_upl005 ... ok
+test sql::oracle::plsql_cases::the_territories_of_nls_lang_upl004 ... ok
+test sql::oracle::plsql_cases::the_time_of_the_interpreter_is_that_of_the_database ... ok
+test sql::oracle::plsql_cases::a_long_is_refused_from_the_length_at_which_oracle_has_one_t0570 ... ok
+test sql::oracle::plsql_cases::the_length_of_a_char_parameter_out_upl001 ... ok
+test sql::oracle::sized_binds::a_text_bind_is_sized_to_its_value_guid_2a4c92cd ... ok
+test sql::oracle::sized_binds::a_text_bind_of_a_block_has_the_declared_length_4_8 ... ok
+test sql::oracle::sized_binds::an_element_of_a_host_table_is_sized_to_the_longest_t0569 ... ok
+test sql::oracle::sized_binds::an_element_of_a_raw_host_table_t0656 ... ok
+test sql::records::tests::records_of_dates_rkz1742952528124_iht1742952544101_obn1742952541195 ... ok
+test sql::sizes::tests::an_element_of_a_table_of_char_whose_length_comes_short_6_11 ... ok
+test sql::tests::dates_of_oracle ... ok
+test sql::tests::messages_in_the_bytes_of_nls_lang_8_9 ... ok
+test sql::tests::numbers_as_characters ... ok
+test sql::tests::numbers_of_oracle ... ok
+test sql::tests::numbers_without_decimals ... ok
+test sql::tests::pic_n_with_the_bytes_of_nls_lang_4_33 ... ok
+test sql::tests::question_marks_which_are_no_placeholders ... ok
+test sql::tests::texts_into_numbers_4_31 ... ok
+test sql::tests::unknown_level_of_a_statement_is_a_defect ... ok
+test sql::to_database::tests::a_block_compiled_and_not_executed_guid_9723d6ea ... ok
+test sql::to_database::tests::a_call_with_a_function_which_only_sql_has_table_8_2 ... ok
+test sql::to_database::tests::a_place_holder_which_appears_twice_9_22 ... ok
+test sql::to_database::tests::asked_for_each_type_table_8_2 ... ok
+test sql::to_database::tests::asked_with_host_tables_table_8_2 ... ok
+test sql::to_database::tests::at_of_connect ... ok
+test sql::to_database::tests::binds_a_block_may_give_values_guid_edb24807 ... ok
+test sql::to_database::tests::binds_beside_literals_with_quotes_text_literals ... ok
+test sql::to_database::tests::for_of_host_tables ... ok
+test sql::to_database::tests::host_tables_which_a_block_only_gives_values_6_10 ... ok
+test sql::to_database::tests::one_host_variable_for_two_place_holders_usq125_9_22 ... ok
+test sql::to_database::tests::only_a_compile_error_tells_of_a_parameter_table_8_2 ... ok
+test sql::to_database::tests::ora_06502_of_a_buffer_too_small_guid_edb24807 ... ok
+test sql::to_database::tests::the_parameters_of_a_call_9_23_table_8_2 ... ok
+test sql::to_database::tests::the_row_of_current_of_is_the_last_of_a_fetch_7_13 ... ok
+test sql::to_odbc::tests::cells_of_the_driver_hrdbrhesql13 ... ok
+test sql::to_odbc::tests::scroll_and_optimistic_options_through_odbc_vrs1742952484075 ... ok
+test sql::to_odbc::tests::sqlcode_of_a_diagnostic_record_ykl1742952515265 ... ok
+test sql::to_odbc::tests::the_calls_among_the_queries_of_cursors_vrs1742952484075 ... ok
+test sql::to_odbc::tests::whenever_after_get_diagnostics_hrdbrhesql12 ... ok
+test sql::oracle::plsql_cases::the_version_of_kind_is_that_of_the_server ... ok
+test sql::oracle::plsql_cases::units_which_only_the_database_has_are_refused_by_name ... ok
+test sql::oracle::plsql_cases::host_tables_and_national_binds_in_each_character_set_t0535 ... ok
+test sql::interpreted::tests::the_bytes_of_a_text_bind_guid_2a4c92cd ... ok
+test sql::oracle::plsql_cases::a_block_which_fails_leaves_nothing_as_in_the_database ... ok
+test sql::oracle::plsql_cases::the_binds_of_a_block_of_execute_immediate_have_the_length_of_their_variables_t0570 ... ok
+test sql::oracle::plsql_cases::conversions_by_the_formats_of_the_session_as_in_the_database ... ok
+test sql::oracle::plsql_cases::create_and_drop_of_units_commit_as_in_the_database ... ok
+test sql::oracle::plsql_cases::cases_of_plsql_by_oracle ... ok
+test sql::oracle::plsql_cases::the_size_of_a_text_bind_in_each_character_set_t0455 has been running for over 60 seconds
+test sql::oracle::plsql_cases::the_sizes_of_binds_by_the_interpreter_as_by_the_database_t0570 has been running for over 60 seconds
+test sql::oracle::plsql_cases::the_sizes_of_binds_by_the_interpreter_as_by_the_database_t0570 ... ok
+test sql::oracle::plsql_cases::the_size_of_a_text_bind_in_each_character_set_t0455 ... ok
+
+test result: ok. 144 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 385.67s
+
+     Running tests/mq.rs (/home/ubuntu/t/debug/build/cobaltite-description/7912afc31adb2cd1/out/mq-7912afc31adb2cd1)
+
+running 14 tests
+test ccsid_of_the_client_is_refused_q097390_ ... ok
+test calls_q101640_and_their_pages ... ok
+test comp5_arrays_and_fields_q101840_q101900_q097390_ ... ok
+test encoding_q091390_q103990_ ... ok
+test ibm_mq_needs_the_feature ... ok
+test mq_mode_ibm_mq ... ok
+test mqcb_refusal_names_q101730_ ... ok
+test negative_data_length_is_an_error_q101830_ ... ok
+test mqmd_offsets_q097390_ ... ok
+test put1_units_and_attributes_q101890_q101750_q101690_q101840_q101900_ ... ok
+test put_and_get_q101760_q101870_q101880_q101830_q101740_q101800_ ... ok
+test refusals_q095410_q095610_q095615_q100010_q096715_ ... ok
+test structure_versions_q098650_q096710_q096715_q098100_ ... ok
+test returning_of_a_call_of_the_mqi_uca040_hrlhlhpdf804_p201 ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests cobaltite_description
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+listener of cobaltite-oracle: 0 refusals during the run
+most cobaltite-oracle: processes 107 of	400
+most cobaltite-oracle: sessions 137 of        622
+listener of cobaltite-oracle-ja16sjis: 0 refusals during the run
+most cobaltite-oracle-ja16sjis: processes 112 of	400
+most cobaltite-oracle-ja16sjis: sessions 137 of        622
+==ALLDONE
+pool-run: sccache: Compile requests 10 Cache hits 2 Cache misses 4 Non-cacheable calls 4 
+exit 0

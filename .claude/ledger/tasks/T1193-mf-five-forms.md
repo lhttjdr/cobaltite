@@ -2,7 +2,7 @@
 id: T1193
 title: "Micro Focus: five valid forms refused"
 short: "Micro Focus：5 种合法写法被拒绝"
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 6.5
@@ -12,7 +12,7 @@ branch: t1193-code
 worktree: ../koopa-rs-t1193-code
 batch: 304
 progress: 90
-updated: 2026-12-30 23:42
+updated: 2026-12-31 00:11
 ---
 
 ## Brief
@@ -43,6 +43,8 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 - 2026-12-30 23:36 PM ruling: (1) DAT-914 and forbidden.rs: code and design/data-descriptions.md B3 right, V0; correct row/case/unit-test text; (2) PGA-180: Java runs it, row java yes, drop note, test expects output; (3) GI2/GJ2 accepted. Applied; running the three corrected tests (runD.log) then commit, precheck in pool, gate submit.
 - 2026-12-30 23:42 parser-engineer: runD.log green: DAT-914 ok (1/1), forbidden items_which_are_constant_by_their_type ok (1/1), program_address items_whose_names_begin_with_program ok (1/1). Docs/design_cases local 11/11 ok after row edits. Committed 901ce4570 in t1193-code. Precheck (base fb16ea9b9) started in the pool.
 - 2026-12-30 23:50 parser-engineer: first precheck: commit, text, check, clippy ok; rules FAILED: dialect_questions asks mf_level in forbidden.rs (make it a rule). Added Rules::mf_constant_is_reserved in cobaltite-rules/src/lib.rs (surroundings MF and level >= 21, fac1742952204520) and forbidden.rs uses it; local check of rules and semantics no warning, cobaltite-rules tests green. Amended commit 009788990; precheck run again (base fb16ea9b9).
+- 2026-12-31 00:11 parser-engineer: precheck 009788990 vs fb16ea9b9 (975 s, selfcheck/T1193-logs/precheck.log): commit, text, check, clippy, rules ok (rules 46/46). results FAILED only on the 331 base-trial results (same base fault as T1191, none of T1193). tests FAILED only on base reds: graph passwords (T1192), interp sql 4 (T0739/T1212 x3, T1192 dynamic), ir when, java names runtime list; all own tests pass: data_cases+graph+program_address 174 passed 1 base failed, core quoted_words 85/85, description 109/109, interp sql 500 passed 4 base failed, parser dialects/openesql 207/207, rules lib 178/178, semantics 64/64. Submitting code at the gate.
+- 2026-12-31 00:12 parser-engineer: precheck log named selfcheck/T1193-logs/precheck-base-reds.log (base reds only), unit.log = runD green; `gate.py submit T1193 code grammar-engineer ...` accepted (T1193 code=submitted). Base comparison worktree koopa-rs-t1193-base and its corpus removed; pool folder t1193-base cleaned; t1193-code pool folder kept for the unit loop. State review.
 
 ## Points for the design (code, 2026-12-30 19:51)
 
@@ -94,3 +96,4 @@ None that runs today stops. Programs refused today run: names with a digit or `_
 - 2026-12-30 19:51 → 2026-12-30 21:20 parser-engineer (89 min, waiting for the local line included)
 - 2026-12-30 19:33 → 2026-12-30 20:06 feasibility-checker (corrections of the designs, T1190, T1193 and T1195 together)
 - 2026-12-30 22:51 → 2026-12-30 23:36 parser-engineer (45 min; blocked on two design rows)
+- 2026-12-30 23:36 → 2026-12-31 00:11 parser-engineer (35 min; PM ruling applied, commit 009788990, precheck, gate submit)

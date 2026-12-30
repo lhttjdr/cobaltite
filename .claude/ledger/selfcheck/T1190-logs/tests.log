@@ -1,4 +1,4 @@
-    Finished `test` profile [optimized] target(s) in 0.11s
+    Finished `test` profile [optimized] target(s) in 0.12s
      Running tests/host_variable_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/030e2f0d4174edca/out/host_variable_cases-030e2f0d4174edca)
 
 running 6 tests
@@ -6,10 +6,10 @@ test selection::selection_of_cases ... ok
 test the_guide_in_three_languages_pcb_00214 ... ok
 test every_row_has_its_case ... ok
     Finished `dev` profile [optimized] target(s) in 0.10s
-test the_graph_is_that_of_12_1_pcb_00214 ... ok
 test the_version_of_a_project_pcb_00214 ... ok
-130 cases, 528 runs
+test the_graph_is_that_of_12_1_pcb_00214 ... ok
+131 cases, 531 runs
 test host_variable_cases ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.36s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.32s
 

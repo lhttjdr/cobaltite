@@ -1,10 +1,9 @@
-pool-run: took i-027d94ad73c766d36 (1 other runs there)
-commit   ok        1 s
-text     ok        4 s
+commit   ok        0 s
+text     ok        5 s
 check    ok        1 s
 clippy   ok       22 s
 rules    ok       10 s
-results  FAILED  129 s
+results  FAILED  138 s
     generated::MF unstring display-signed Local from packed Linkage (MF)
     generated::MF unstring double Alone from comp-x Element (MF)
     generated::MF unstring edited-text LinkageElement from comp-x External (MF)
@@ -67,10 +66,10 @@ results  FAILED  129 s
   run gives another result for 331 programs. If it is meant, tell in the guide who is affected, and in a commit message in one line: Changed-results: <dialect, file or file::test>, ...: <why, or the page of the guide>
 tests    ok       29 s
 
-precheck of f8501f036 against 4d14a1055: FAILED: results (197 s)
+precheck of 35af99222 against 4d14a1055: FAILED: results (205 s)
   commit ok, text ok, check ok, clippy ok, rules ok, results FAILED, tests ok
   cargo test -p cobaltite-rules --test dialect_questions --test docs_contents --test manual_pages --test unspecified --test old_names --test design_cases --test every_form: 46 passed, 0 failed, 0 ignored (7 binaries)
-  run results: 55511 programs, 49483 of them in the list, 1111 changed, 1 vary by the list, in 116 s
+  run results: 55511 programs, 49483 of them in the list, 1111 changed, 1 vary by the list, in 125 s
   run results: left out, EXEC SQL, CICS or DL/I, which needs a description of the input: 57 GC, 3 HITACHI, 1 HITACHI64, 3802 IBM, 1100 MF, 2 MF:LEVEL-18, 1 MF:VC-12.0, 3 MF:VC-2.1, 2 MF:VC-2.3-U1, 5 MF:VC-2.3-U2, 5 RM
   run results: left out, a dialect which is not known: 1 IBM:6.5, 7 MF:, 1 MF:2.4, 3 MF:COBOL-3.2 on Windows, 8 MF:LEVEL-, 3 MF:NE-3.1 on Windows, 28 MF:VC-2., 2 MF:VC-2.1, MF:VC-2.2, 1 MF:VC-2.3 --rules MF, 1 MF:VC-2.3-U2-HF07, 2 MF:VC-2.3-U2-HF07 is a patch which is not listed: it is taken as MF:VC-2.3-U2, the release before it., 1 MF:VC-4.0 --rules MF, 1 MF:VC-5.0 --rules MF
   run results: left out, a dialect without rules: 165 ISO, 114 ISO:2002, 62 ISO:2014, 4 ISO:2023

@@ -99,3 +99,45 @@
                          self.check_counts(&record.name, cut)?;
                      }
                      text = self.area_text(file)?;
+--- a/crates/cobaltite-java/src/Cobol.java
++++ b/crates/cobaltite-java/src/Cobol.java
+@@ -304,20 +304,25 @@
+ 
+         private static void append(String text) {
+             var options = java.util.EnumSet.of(java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.READ, java.nio.file.StandardOpenOption.WRITE);
+-            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options); var lock = channel.lock()) {
+-                byte[] header = (HEADER + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+-                java.nio.ByteBuffer first = java.nio.ByteBuffer.allocate(header.length);
+-                while (first.hasRemaining() && channel.read(first, first.position()) >= 0) {
+-                    // Until it is full.
+-                }
+-                if (first.position() > 0 && !Arrays.equals(first.array(), header)) {
+-                    System.err.println(FILE + ": not a record of cobaltite, so it was left as it is, and what exceptions left was not written");
+-                    return;
+-                }
+-                java.nio.ByteBuffer all = java.nio.ByteBuffer.wrap(((first.position() == 0 ? HEADER + "\n" : "") + text).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+-                long at = channel.size();
+-                while (all.hasRemaining()) {
+-                    at += channel.write(all, at);
++            try (var channel = java.nio.channels.FileChannel.open(java.nio.file.Path.of(FILE), options)) {
++                var lock = channel.lock();
++                try {
++                    byte[] header = (HEADER + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8);
++                    java.nio.ByteBuffer first = java.nio.ByteBuffer.allocate(header.length);
++                    while (first.hasRemaining() && channel.read(first, first.position()) >= 0) {
++                        // Until it is full.
++                    }
++                    if (first.position() > 0 && !Arrays.equals(first.array(), header)) {
++                        System.err.println(FILE + ": not a record of cobaltite, so it was left as it is, and what exceptions left was not written");
++                        return;
++                    }
++                    java.nio.ByteBuffer all = java.nio.ByteBuffer.wrap(((first.position() == 0 ? HEADER + "\n" : "") + text).getBytes(java.nio.charset.StandardCharsets.UTF_8));
++                    long at = channel.size();
++                    while (all.hasRemaining()) {
++                        at += channel.write(all, at);
++                    }
++                } finally {
++                    lock.release();
+                 }
+             } catch (IOException | RuntimeException e) {
+                 System.err.println(FILE + ": " + e);

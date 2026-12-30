@@ -1,0 +1,74 @@
+pool-run: took i-0cf817116765b1558 (2 other runs there)
+=== check
+    Checking cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+    Checking cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+    Checking cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+    Checking cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+    Checking cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+    Checking cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+    Checking cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+    Checking cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+    Checking cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+    Checking cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Checking cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Checking cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `dev` profile [optimized] target(s) in 19.92s
+=== rows
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
+   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
+   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
+   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
+   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
+   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `test` profile [optimized] target(s) in 50.68s
+  Executable tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.09s
+8 of 1580 cases (COBALTITE_CASES)
+test file_cases ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 3.22s
+
+=== every_row
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 1 test
+test every_row_has_its_program ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 0.01s
+
+=== guide
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/file_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4d8b4b340dde8509/out/file_cases-4d8b4b340dde8509)
+
+running 1 test
+    Finished `dev` profile [optimized] target(s) in 0.08s
+test from_as_the_guide_tells_hrlhlhpdfc0e_hrcdrhcdir8u_guid_04c1cff2 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 39 filtered out; finished in 2.24s
+
+=== diagrams
+   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
+   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
+    Finished `test` profile [optimized] target(s) in 6.64s
+  Executable tests/diagrams.rs (/home/ubuntu/t/debug/build/cobaltite-parser/c73c256a7944b1be/out/diagrams-c73c256a7944b1be)
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running tests/diagrams.rs (/home/ubuntu/t/debug/build/cobaltite-parser/c73c256a7944b1be/out/diagrams-c73c256a7944b1be)
+
+running 1 test
+test syntax_diagram_overview_is_current ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 13 filtered out; finished in 0.12s
+
+pool-run: sccache: Compile requests 134 Cache hits 0 Cache misses 26 Non-cacheable calls 108 
+exit 0

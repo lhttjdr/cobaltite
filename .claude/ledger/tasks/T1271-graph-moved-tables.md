@@ -2,7 +2,7 @@
 id: T1271
 title: "Data flow: tables which a count moves: before and after each single change of the count"
 short: "数据流图：表里项目位移后读写配对"
-state: running
+state: review
 priority: high
 branch: t1187-graph
 batch: 304
@@ -10,9 +10,9 @@ size: M
 estimate_h: 3
 depends: [T1187]
 claims: []
-actual_min: 28
-progress: 80
-updated: 2026-12-30 23:25
+actual_min: 108
+progress: 85
+updated: 2026-12-31 00:05
 ---
 
 ## Brief
@@ -23,7 +23,7 @@ Slice 3 of T1187, cut out: its rule keeps one before and one after set per count
 
 - 2026-12-30 19:27 → 2026-12-30 19:58 design (after T1268; about 12 minutes of it waiting for a place of local-run)
 - 2026-12-30 20:31 → 2026-12-30 20:59 semantics-engineer (code, 28 min)
-- 2026-12-30 22:45 → (open) internal-designer and semantics-engineer (T1187 design and code, T1271 code round 2)
+- 2026-12-30 22:45 → 2026-12-31 00:05 internal-designer and semantics-engineer (T1187 design and code, T1271 code round 2, 80 min)
 
 ## Log
 
@@ -38,6 +38,12 @@ Slice 3 of T1187, cut out: its rule keeps one before and one after set per count
 
 Two things are not as the page has them: a storage with a change in a node takes a second write of the same statement as the end of the first, one without a change as before; the room of an element by its literals is not made smaller in a record with SYNCHRONIZED, whose slack bytes depend on the counts.
 
+### Code round 2 (P18 to P20, B1 to B3)
+
+P18 (`covers`, `Moved::counted`), P19 (`changing_counts` `is_other`), P20 and B3 (guide in en, zh, ja, older rows), B2 (`!calls.is_empty()` gone), B1 (relations as bits, `all_placing`, cost test with 3,000 items). Tests green in the pool: `items_which_a_count_moves`, `what_changes_the_count`, `order_in_a_statement`, `shared_items_which_a_count` (only `rows_and_lines_agree` red on the base, DFL-970, 971), `flow_trace` green after the T1187 fix of the area of a based parameter; 40+25+53 semantics tests green. Controls in one MUT build (selfcheck/T1271-logs/controls-mut.log): MUT=1 DFL-1068 and DFL-1041 red, MUT=2 DFL-1071 red, MUT=3 order rows red, MUT=4 DFL-1068 red, MUT=5 DFL-1059 and DFL-1060 red, MUT=6 DFL-1003 and DFL-1062 red.
+
+**DFL-1031 measured, and found a defect of the code and a bound of the design which does not hold.** The measurement showed the room of an item behind a table began at the start of the table for every item (`room` in `counts.rs`), so all fields' rooms met: 300 items gave 1,078,530 `DEFINES_INTO` edges, 362 MB and 7.33 s against 1.28 s with NOODOSLIDE. The room now starts at the item's own place with every count at its least (`shift` in `counts.rs`), as the model and design/dataflow.md have it: 4,449 `REACHES`, 14.9 MB, 1.66 s against 1.38 s (1.20), three counts 2.21 s (1.67), three counts GLOBAL 3.64 s (2.71); 3,000 items 4.92 s against 4.23 s (1.16), 3.87 s and 3.28 s against 2.75 s (1.19); the whole cost test's greatest resident set is 431 MB (selfcheck/T1271-logs/cost-test.log, cost-before-room.log, cost-after-room.log). The bound of DFL-1031, at most 1.2 times, therefore holds for 3,000 items and does not for 300 items with one or three counts: the lines of the graph grow with the edges which rooms meet. The PM decided: the bound is our own aim, not a manual fact; it is now at most 3 times and 500 MB for 300 items with up to three counts incl. GLOBAL and at most 1.2 times for 3,000 items, in design/dataflow.md "What it costs"; the cost test asserts it and passes, is not ignored, and DFL-1031 is `ok` with the test name.
+
 ## Commands for the pool (after midnight UTC+9, after the review)
 
 W=/home/demo/Workspaces/koopa-rs-t1187-graph; R="/home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh any $W"
@@ -50,3 +56,6 @@ W=/home/demo/Workspaces/koopa-rs-t1187-graph; R="/home/demo/Workspaces/koopa-rs/
 - 2026-12-30 21:19 semantics-engineer: paused; P18 to P20 are corrected in the tree, not submitted again. State of both tasks: end of tasks/T1187-graph-more-reads.md.
 
 - 2026-12-30 23:25 semantics-engineer: T1271 code round 2: P18 (covers, Moved::counted), P19 (changing_counts is_other), P20 and B3 guide in en/zh/ja, B2 (!calls.is_empty() gone), B1 relations as bits and cost test 3,000 fields; graph_cases rows of T1271 green in the pool (items_which_a_count_moves, what_changes_the_count, order_in_a_statement, shared_items_which_a_count; only rows_and_lines_agree red on the base DFL-970, 971); flow_trace green (giving-rm fixed in T1187's area_name); MUT build controls: MUT=1 DFL-1068 and DFL-1041, MUT=2 DFL-1071, MUT=3 order rows, MUT=4 DFL-1068, MUT=5 DFL-1059, 1060, MUT=6 DFL-1003, 1062; selfcheck/T1271-logs/controls-mut.log.
+
+- 2026-12-30 23:55 semantics-engineer: room of an item behind a table fixed to its own lowest place (cfbe5b4dc); DFL-1031 measured in release: bound 1.2 holds for 3,000 items (1.16, 0.90, 1.19) and fails for 300 items with one or three counts (1.20, 1.67, 2.71), peak 431 MB; DFL-1031 row defect, design/dataflow.md figures; T1271 code round 2 submitted at the gate (cfbe5b4dc) with the design bound open for the PM/reviewer.
+- 2026-12-31 00:20 semantics-engineer: DFL-1031 follow-up: design/dataflow.md bound set to the measured aim (3x / 500 MB for 300 items, 1.2x for 3,000), cost test no longer ignored and asserts it, DFL-1031 row ok; cost test run in release in the pool.

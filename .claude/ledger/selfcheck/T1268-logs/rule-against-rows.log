@@ -1,144 +1,475 @@
-Each row whose answer changes, against the rule: the statement is replaced by one which today has just the uses which the rule gives, and the program says what check and the graph then tell. main checkout target/debug/cobaltite
-## DFL-1073: ACCEPT A FROM B as MOVE B TO A (w:A r:B): DAT003 for B, not in GnuCOBOL
-   mf : MOVE B TO A. DISPLAY A.
-   check 9:6: remark: B is used, but never given a value [DAT003]
-   graph 9 MOVE USES write=A read=B |  | 
-   graph 10 DISPLAY USES read=A | A<9 | 
-## DFL-1073: with a MOVE before: no remark, B<8
-   mf : MOVE "x" TO B. MOVE B TO A. DISPLAY A.
-   graph 9 MOVE USES write=B |  | 
-   graph 10 MOVE USES write=A read=B | B<9 | 
-   graph 11 DISPLAY USES read=A | A<10 | 
-## DFL-1074: DISPLAY A UPON B as DISPLAY A B (r:A r:B)
-   mf : DISPLAY A B.
-   check 9:11: remark: B is used, but never given a value [DAT003]
-   graph 9 DISPLAY USES read=A read=B |  | 
-## DFL-1074: with a MOVE before
-   mf : MOVE "x" TO B. DISPLAY A B.
-   graph 9 MOVE USES write=B |  | 
-   graph 10 DISPLAY USES read=A read=B | B<9 | 
-## DFL-1073: ACCEPT A FROM B as MOVE B TO A (w:A r:B): DAT003 for B, not in GnuCOBOL
-   ibm : MOVE B TO A. DISPLAY A.
-   check 9:6: remark: B is used, but never given a value [DAT003]
-   graph 9 MOVE USES write=A read=B |  | 
-   graph 10 DISPLAY USES read=A | A<9 | 
-## DFL-1073: with a MOVE before: no remark, B<8
-   ibm : MOVE "x" TO B. MOVE B TO A. DISPLAY A.
-   graph 9 MOVE USES write=B |  | 
-   graph 10 MOVE USES write=A read=B | B<9 | 
-   graph 11 DISPLAY USES read=A | A<10 | 
-## DFL-1074: DISPLAY A UPON B as DISPLAY A B (r:A r:B)
-   ibm : DISPLAY A B.
-   check 9:11: remark: B is used, but never given a value [DAT003]
-   graph 9 DISPLAY USES read=A read=B |  | 
-## DFL-1074: with a MOVE before
-   ibm : MOVE "x" TO B. DISPLAY A B.
-   graph 9 MOVE USES write=B |  | 
-   graph 10 DISPLAY USES read=A read=B | B<9 | 
-## DFL-1073: ACCEPT A FROM B as MOVE B TO A (w:A r:B): DAT003 for B, not in GnuCOBOL
-   gc : MOVE B TO A. DISPLAY A.
-   graph 9 MOVE USES write=A read=B |  | 
-   graph 10 DISPLAY USES read=A | A<9 | 
-## DFL-1073: with a MOVE before: no remark, B<8
-   gc : MOVE "x" TO B. MOVE B TO A. DISPLAY A.
-   graph 9 MOVE USES write=B |  | 
-   graph 10 MOVE USES write=A read=B | B<9 | 
-   graph 11 DISPLAY USES read=A | A<10 | 
-## DFL-1074: DISPLAY A UPON B as DISPLAY A B (r:A r:B)
-   gc : DISPLAY A B.
-   graph 9 DISPLAY USES read=A read=B |  | 
-## DFL-1074: with a MOVE before
-   gc : MOVE "x" TO B. DISPLAY A B.
-   graph 9 MOVE USES write=B |  | 
-   graph 10 DISPLAY USES read=A read=B | B<9 | 
-## DFL-1073: ACCEPT A FROM B as MOVE B TO A (w:A r:B): DAT003 for B, not in GnuCOBOL
-   rm : MOVE B TO A. DISPLAY A.
-   check 9:6: remark: B is used, but never given a value [DAT003]
-   graph 9 MOVE USES write=A read=B |  | 
-   graph 10 DISPLAY USES read=A | A<9 | 
-## DFL-1073: with a MOVE before: no remark, B<8
-   rm : MOVE "x" TO B. MOVE B TO A. DISPLAY A.
-   graph 9 MOVE USES write=B |  | 
-   graph 10 MOVE USES write=A read=B | B<9 | 
-   graph 11 DISPLAY USES read=A | A<10 | 
-## DFL-1074: DISPLAY A UPON B as DISPLAY A B (r:A r:B)
-   rm : DISPLAY A B.
-   check 9:11: remark: B is used, but never given a value [DAT003]
-   graph 9 DISPLAY USES read=A read=B |  | 
-## DFL-1074: with a MOVE before
-   rm : MOVE "x" TO B. DISPLAY A B.
-   graph 9 MOVE USES write=B |  | 
-   graph 10 DISPLAY USES read=A read=B | B<9 | 
-## DFL-1073: ACCEPT A FROM B as MOVE B TO A (w:A r:B): DAT003 for B, not in GnuCOBOL
-   fujitsu : MOVE B TO A. DISPLAY A.
-   check 9:6: remark: B is used, but never given a value [DAT003]
-   graph 9 MOVE USES write=A read=B |  | 
-   graph 10 DISPLAY USES read=A | A<9 | 
-## DFL-1073: with a MOVE before: no remark, B<8
-   fujitsu : MOVE "x" TO B. MOVE B TO A. DISPLAY A.
-   graph 9 MOVE USES write=B |  | 
-   graph 10 MOVE USES write=A read=B | B<9 | 
-   graph 11 DISPLAY USES read=A | A<10 | 
-## DFL-1074: DISPLAY A UPON B as DISPLAY A B (r:A r:B)
-   fujitsu : DISPLAY A B.
-   check 9:11: remark: B is used, but never given a value [DAT003]
-   graph 9 DISPLAY USES read=A read=B |  | 
-## DFL-1074: with a MOVE before
-   fujitsu : MOVE "x" TO B. DISPLAY A B.
-   graph 9 MOVE USES write=B |  | 
-   graph 10 DISPLAY USES read=A read=B | B<9 | 
-## DFL-1073: ACCEPT A FROM B as MOVE B TO A (w:A r:B): DAT003 for B, not in GnuCOBOL
-   hitachi : MOVE B TO A. DISPLAY A.
-   check 9:6: remark: B is used, but never given a value [DAT003]
-   graph 9 MOVE USES write=A read=B |  | 
-   graph 10 DISPLAY USES read=A | A<9 | 
-## DFL-1073: with a MOVE before: no remark, B<8
-   hitachi : MOVE "x" TO B. MOVE B TO A. DISPLAY A.
-   graph 9 MOVE USES write=B |  | 
-   graph 10 MOVE USES write=A read=B | B<9 | 
-   graph 11 DISPLAY USES read=A | A<10 | 
-## DFL-1074: DISPLAY A UPON B as DISPLAY A B (r:A r:B)
-   hitachi : DISPLAY A B.
-   check 9:11: remark: B is used, but never given a value [DAT003]
-   graph 9 DISPLAY USES read=A read=B |  | 
-## DFL-1074: with a MOVE before
-   hitachi : MOVE "x" TO B. DISPLAY A B.
-   graph 9 MOVE USES write=B |  | 
-   graph 10 DISPLAY USES read=A read=B | B<9 | 
-## DFL-1075: ENTER without OF B
-   mf syntax="TANDEM": MOVE "w" TO B. ENTER C "f" USING A. DISPLAY B.
-   graph 9 MOVE USES write=B |  | 
-   graph 10 ENTER USES any=A |  | 
-   graph 11 DISPLAY USES read=B | B<9 | 
-## DFL-1077: LENGTH OF (A) as LENGTH OF A
-   mf : CALL "S" USING BY VALUE LENGTH OF C.
-   graph 9 CALL USES length=C |  | ['not-found']
-## DFL-1067: CALL N "S" without the name: DAT001 for the MOVE
-   mf : MOVE 3 TO N. CALL "S".
-   check 9:11: remark: N is given a value, but it is never used [DAT001]
-   graph 9 MOVE USES write=N |  | 
-   graph 10 CALL USES  |  | ['not-found']
-## DFL-1065: JSON PARSE without SUPPRESS: the MOVE and the parse reach the DISPLAY
-   ibm : MOVE "a" TO X OF G. JSON PARSE D INTO G. DISPLAY X OF G.
-   graph 9 MOVE USES write=G.X |  | 
-   graph 10 JSON USES read=D write=G |  | 
-   graph 11 DISPLAY USES read=G.X | G.X<10 G.X<9 | 
-## DFL-1064: CURSOR M as POINTER M (read and written): M<8,9 behind
-   rm : MOVE 1 TO M. STRING A DELIMITED BY SIZE INTO B WITH POINTER M. DISPLAY M B.
-   graph 9 MOVE USES write=M |  | 
-   graph 10 STRING USES read=A write=B update=M | M<9 | 
-   graph 11 DISPLAY USES read=B read=M | B<10 M<10 M<9 | 
-## DFL-1027: ON EXCEPTION M as INTO M: a write
-   rm : MOVE 1 TO M. ACCEPT M LINE N. DISPLAY M.
-   check 10:15: remark: N is used, but never given a value [DAT003]
-   graph 9 MOVE USES write=M |  | 
-   graph 10 ACCEPT USES write=M read=N |  | 
-   graph 11 DISPLAY USES read=M | M<10 M<9 | 
-## DFL-1020: SET LENGTH OF and SET SIZE OF ... TO as SET SIZE OF ... UP BY (update today)
-   mf : MOVE "abcdef" TO L. SET SIZE OF L UP BY 3. DISPLAY L.
-   check 6:1: uncertain: the length of L is not known: it has DYNAMIC LENGTH, so its length varies at run time
-   graph   UNK data:P/L ['layout']
-   graph 9 MOVE USES write=L |  | 
-   graph 10 SET USES update=L | L<9 | 
-   graph 11 DISPLAY USES read=L | L<10 | 
-## DFL-1076, DFL-1019 and the other rows of new answers: no statement of today has any with form or stands for them; the rule is the arm alone, one place each. The reach of WAIT, SORT and CATCH: not run, as no program can show a use which the graph does not have
+T1268 rule against rows: each row whose answer changes or is new, one by one. Today = /home/demo/Workspaces/koopa-rs/target/debug/cobaltite (main checkout, 2026-12-30 12:41).
+A row with a use or an answer today is replaced by a statement of today which has the uses the rule gives (same items where possible); the lines are the graph and check of that run (check +/- against CONTINUE at the same place).
+A row which becomes open (any and form), or whose rule is an implicit use or a reach of may keep, cannot be run in today's code: the entry says why. No placeholder is a run output.
+
+## DFL-1012
+   Read of N: today RETRY gives any (open); a read gives read:N and DAT003 if N gets no value (not in GC); with a value DAT001 is lost (the read uses it).
+   1012-retry-today (MF): stmt: READ F2 RETRY N TIMES.
+      graph: READ [('FS2', 'write', True), ('N', 'any', None), ('R2', 'write', True), ('R2.A2', 'any', True), ('R2.K2', 'read', True)]
+   1012-read-eq (MF): stmt: DISPLAY N.
+      graph: DISPLAY [('N', 'read', None)]
+      check + remark: N is used, but never given a value [DAT003]
+   1012-read-eq-value (MF): before: MOVE 3 TO N. stmt: DISPLAY N.
+      graph: MOVE [('N', 'write', None)]
+      graph: DISPLAY [('N', 'read', None)]
+      check - remark: N is given a value, but it is never used [DAT001]
+
+## DFL-1013
+   The words of the rule are read: CHAIN USING B C D and ON N M O; today any; a read gives read and DAT003 if no value.
+   1013-chain-today (MF): stmt: CHAIN A USING B BY CONTENT C BY VALUE D.
+      graph: CHAIN [('A', 'read', None), ('B', 'any', None), ('C', 'any', None), ('D', 'any', None)]
+      check + remark: A is used, but never given a value [DAT003]
+   1013-on-today (MF): stmt: ON N AND EVERY M UNTIL O CONTINUE.
+      graph: ON [('M', 'any', None), ('N', 'any', None), ('O', 'any', None)]
+   1013-read-eq (MF): stmt: DISPLAY N.
+      graph: DISPLAY [('N', 'read', None)]
+      check + remark: N is used, but never given a value [DAT003]
+
+## DFL-1014
+   WAIT pointer read (SET P2 TO P1 is a read); RETURNING and STATUS write (MOVE 1 TO N: DAT001 if not read, none with DISPLAY; RETURNING may keep: MOVE then ACCEPT then DISPLAY share the Definitions set of MOVE and ACCEPT, so a later read still sees the MOVE).
+   1014-wait-today (MF): stmt: WAIT FOR P1 RETURNING A STATUS N. after: DISPLAY A N.
+      graph: WAIT [('A', 'any', None), ('N', 'any', None)]
+      graph: DISPLAY [('A', 'read', None), ('N', 'read', None)]
+      check - remark: A is used, but never given a value [DAT003]
+      check - remark: N is used, but never given a value [DAT003]
+   1014-pointer-read-eq (MF): stmt: SET P2 TO P1.
+      graph: SET [('P1', 'read', None), ('P2', 'write', None)]
+   1014-write-eq (MF): stmt: MOVE 1 TO N. after: DISPLAY N.
+      graph: MOVE [('N', 'write', None)]
+      graph: DISPLAY [('N', 'read', None)]
+      check - remark: N is used, but never given a value [DAT003]
+   1014-write-noread (MF): stmt: MOVE 1 TO N.
+      graph: MOVE [('N', 'write', None)]
+      check + remark: N is given a value, but it is never used [DAT001]
+   1014-maykeep-eq (MF): before: MOVE "a" TO A. stmt: ACCEPT A. after: DISPLAY A.
+      graph: MOVE [('A', 'write', None)]
+      graph: ACCEPT [('A', 'write', None)]
+      graph: DISPLAY [('A', 'read', None)]
+   REACHES of 1014-maykeep-eq: MOVE "a" TO A and ACCEPT A define one Definitions set, and that set REACHES DISPLAY A (a later read still sees the MOVE); parsed from work_rule graph.ndjson
+
+## DFL-1015
+   WAIT FOR NOPE: the threadPointer of the grammar is justAName today, so it is not looked up: graph gives no USES and check says nothing; the rule makes it a qualifiedDataName and check will tell NOPE not defined (DFL-1015), tested at code.
+   1015-wait-nope (MF): stmt: WAIT FOR NOPE.
+      graph: WAIT []
+   1015-wait-nope-def (MF): stmt: WAIT FOR NOPE.
+      graph: WAIT []
+
+## DFL-1016
+   OPEN MX is any today; a write gives write and DAT001 if the item is not read (and a refusal if CONSTANT, DFL-1053).
+   1016-open-today (MF): stmt: OPEN MX. after: DISPLAY MX.
+      graph: OPEN [('MX', 'any', None)]
+      graph: DISPLAY [('MX', 'read', None)]
+   1016-write-eq (MF): stmt: MOVE 1 TO N. after: DISPLAY N.
+      graph: MOVE [('N', 'write', None)]
+      graph: DISPLAY [('N', 'read', None)]
+      check - remark: N is used, but never given a value [DAT003]
+
+## DFL-1017
+   CATCH any today -> write may keep; RAISE and SYNC any today -> read.
+   1017-try-today (MF): stmt: TRY MOVE A TO B CATCH OB END-TRY. after: DISPLAY OB.
+      graph: TRY [('OB', 'any', None)]
+      graph: MOVE [('A', 'read', None), ('B', 'write', None)]
+      graph: DISPLAY [('OB', 'read', None)]
+      check + remark: A is used, but never given a value [DAT003]
+      check + remark: B is given a value, but it is never used [DAT001]
+   1017-raise-today (MF): stmt: RAISE OB. after: DISPLAY OB.
+      graph: RAISE [('OB', 'any', None)]
+      graph: DISPLAY [('OB', 'read', None)]
+   1017-sync-today (MF): stmt: SYNC ON OB. after: DISPLAY OB.
+      graph: SYNC [('OB', 'any', None), ('OB~2', 'any', None)]
+      graph: DISPLAY [('OB', 'any', None), ('OB~2', 'any', None)]
+
+## DFL-1018
+   CREATE and RESET are any today; write/update as the equivalent update.
+   1018-create-today (MF): stmt: CREATE LI. after: DISPLAY LI.
+      graph: CREATE [('LI', 'any', None)]
+      graph: DISPLAY [('LI', 'read', None)]
+   1018-reset-today (MF): stmt: RESET LI. after: DISPLAY LI.
+      graph: RESET [('LI', 'any', None)]
+      graph: DISPLAY [('LI', 'read', None)]
+   1018-update-eq (MF): stmt: SET SIZE OF A UP BY N. after: DISPLAY A.
+      graph: SET [('A', 'update', None), ('N', 'read', None)]
+      graph: DISPLAY [('A', 'read', None)]
+      check + remark: N is used, but never given a value [DAT003]
+
+## DFL-1019
+   KEY IS is any today; a read gives read and DAT003 if no value (the DISPLAY A statement with no value).
+   1019-writekey-today (MF): stmt: WRITE R1 KEY IS A. after: DISPLAY A.
+      graph: WRITE [('A', 'any', None), ('FS1', 'write', True), ('R1', 'read', None)]
+      graph: DISPLAY [('A', 'read', None)]
+      check - remark: A is used, but never given a value [DAT003]
+   1019-rewritekey-today (MF): stmt: REWRITE R1 KEY IS A. after: DISPLAY A.
+      graph: REWRITE [('A', 'any', None), ('FS1', 'write', True), ('R1', 'read', None)]
+      graph: DISPLAY [('A', 'read', None)]
+      check - remark: A is used, but never given a value [DAT003]
+   1019-read-eq (MF): stmt: DISPLAY A.
+      graph: DISPLAY [('A', 'read', None)]
+      check + remark: A is used, but never given a value [DAT003]
+
+## DFL-1020
+   SET LENGTH is read today, SET SIZE ... TO write; SET SIZE ... UP BY is update today: update gives the same graph and check as the new answer; constant L refused with DFL-1080.
+   1020-setlen-today (MF): stmt: SET LENGTH OF LC TO N. after: DISPLAY LC.
+      graph: SET [('LC', 'read', None), ('N', 'read', None)]
+      graph: DISPLAY [('LC', 'read', None)]
+      check + remark: N is used, but never given a value [DAT003]
+   1020-setsize-today (MF): stmt: SET SIZE OF LC TO N. after: DISPLAY LC.
+      graph: SET [('LC', 'write', None), ('N', 'read', None)]
+      graph: DISPLAY [('LC', 'read', None)]
+      check + remark: N is used, but never given a value [DAT003]
+   1020-update-eq (MF): stmt: SET SIZE OF LC UP BY N. after: DISPLAY LC.
+      graph: SET [('LC', 'update', None), ('N', 'read', None)]
+      graph: DISPLAY [('LC', 'read', None)]
+      check + remark: N is used, but never given a value [DAT003]
+
+## DFL-1021
+   Not run as an equivalent statement: SORT/MERGE with RECORD VARYING gives any today (matrix rows 120-124, 196, 303-371); the rule gives implicit write (may keep) of L1/L2 and none of L3; the reach of a may-keep write cannot be shown in today's code. Tested at code by DFL-1021, 1022, 1023, 1032-1034.
+
+## DFL-1022
+   Not run as an equivalent statement: LINAGE of a GIVING file is any today (matrix rows 141, 274, 333-338, 366-371); the rule gives implicit read; tested at code.
+
+## DFL-1023
+   Not run as an equivalent statement: IBM/GC GIVING gives read of the RECORD VARYING item (L3); matrix rows 318-320, 351-353 show the rule; tested at code.
+
+## DFL-1024
+   ENCODING is any today; a read gives read:N and DAT003 if N gets no value (same for XML GENERATE/PARSE and JSON PARSE).
+   1024-jsonenc-today (IBM): stmt: JSON GENERATE DOCU FROM G1 ENCODING N. after: DISPLAY N.
+      graph: JSON [('DOCU', 'write', None), ('G1', 'read', None), ('N', 'any', None)]
+      graph: DISPLAY [('N', 'read', None)]
+      check + remark: DOCU is given a value, but it is never used [DAT001]
+      check + remark: G1 is used, but never given a value [DAT003]
+      check - remark: N is used, but never given a value [DAT003]
+   1024-read-eq (IBM): stmt: DISPLAY N.
+      graph: DISPLAY [('N', 'read', None)]
+      check + remark: N is used, but never given a value [DAT003]
+
+## DFL-1025
+   Open places: today any by the model/open arm; `form` does not exist in today's code, so it cannot be run: RDS-021 and RDS-025 test form at code.
+   1025-service-today (IBM): stmt: SERVICE RELOAD L1.
+      graph: SERVICE [('L1', 'any', None)]
+   1025-message-today (MF): stmt: DISPLAY MESSAGE BOX A.
+      graph: DISPLAY [('A', 'any', None)]
+   1025-sorttable-today (MF): stmt: SORT T DESCENDING USING U.
+      graph: SORT [('T', 'update', None), ('T.U', 'any', None)]
+
+## DFL-1026
+   WAIT/RETRY remarks: today open/any gives no remark; a read gives DAT003 if no value; a write gives DAT001 if not read.
+   1026-wait-check (MF): stmt: WAIT FOR P1 RETURNING A STATUS N. after: DISPLAY A N.
+      graph: WAIT [('A', 'any', None), ('N', 'any', None)]
+      graph: DISPLAY [('A', 'read', None), ('N', 'read', None)]
+      check - remark: A is used, but never given a value [DAT003]
+      check - remark: N is used, but never given a value [DAT003]
+   1026-read-eq (MF): stmt: DISPLAY N.
+      graph: DISPLAY [('N', 'read', None)]
+      check + remark: N is used, but never given a value [DAT003]
+
+## DFL-1027
+   ON EXCEPTION M is read today (DAT003 if no value); a write gives DAT001 if M is not read after.
+   1027-rm-today (RM): stmt: ACCEPT A LINE 1 ON EXCEPTION M CONTINUE. after: DISPLAY A M.
+      graph: ACCEPT [('A', 'write', None), ('M', 'read', None)]
+      graph: DISPLAY [('A', 'read', None), ('M', 'read', None)]
+      check - remark: A is used, but never given a value [DAT003]
+   1027-write-eq (RM): before: MOVE 1 TO M. stmt: ACCEPT M LINE N. after: DISPLAY M.
+      graph: MOVE [('M', 'write', None)]
+      graph: ACCEPT [('M', 'write', None), ('N', 'read', None)]
+      graph: DISPLAY [('M', 'read', None)]
+      check + remark: N is used, but never given a value [DAT003]
+
+## DFL-1032
+   Not run as an equivalent statement: INPUT/OUTPUT PROCEDURE of SORT/MERGE; the rule gives no use of the SD record from the SORT and RELEASE/RETURN edges; tested at code.
+
+## DFL-1033
+   Not run as an equivalent statement: RELATIVE KEY of USING/GIVING files with SORT/MERGE; today any; the rule gives implicit write probably keeping; tested at code.
+
+## DFL-1034
+   Not run as an equivalent statement: indexed RECORD KEY/ALTERNATE KEY of SORT/MERGE; rule reads them in GIVING and none in USING; tested at code.
+
+## DFL-1050
+   V1 program: run in selfcheck/T1268-logs/V1.log, right today; no answer of it changes (DFL-1050).
+
+## DFL-1051
+   An any which is meant stays any in the graph: ADDRESS OF item/ADDRESS IN (round3-check.log addr-*), CALL/INVOKE by reference, CORRESPONDING, ALLOCATE; ADDRESS OF PROGRAM is Read (round3-check.log addr-gc-program), not any.
+   1077-const (MF): stmt: CALL "S" USING BY VALUE LENGTH OF (C).
+      graph: CALL [('C', 'read', None)] unknown=not-found
+      check + remark: C is used, but never given a value [DAT003]
+
+## DFL-1052
+   WAIT RETURNING and CATCH may keep: MOVE before, write, DISPLAY after; ACCEPT (may keep) is the equivalent today statement; its MOVE and ACCEPT both define the one Definitions set which reaches DISPLAY (see work_rule graph REACHES).
+   1014-wait-today (MF): stmt: WAIT FOR P1 RETURNING A STATUS N. after: DISPLAY A N.
+      graph: WAIT [('A', 'any', None), ('N', 'any', None)]
+      graph: DISPLAY [('A', 'read', None), ('N', 'read', None)]
+      check - remark: A is used, but never given a value [DAT003]
+      check - remark: N is used, but never given a value [DAT003]
+   1052-wait-maykeep (MF): before: MOVE "a" TO A. MOVE 9 TO N. stmt: WAIT FOR P1 RETURNING A STATUS N. after: DISPLAY A N.
+      graph: MOVE [('A', 'write', None)]
+      graph: MOVE [('N', 'write', None)]
+      graph: WAIT [('A', 'any', None), ('N', 'any', None)]
+      graph: DISPLAY [('A', 'read', None), ('N', 'read', None)]
+   1014-maykeep-eq (MF): before: MOVE "a" TO A. stmt: ACCEPT A. after: DISPLAY A.
+      graph: MOVE [('A', 'write', None)]
+      graph: ACCEPT [('A', 'write', None)]
+      graph: DISPLAY [('A', 'read', None)]
+
+## DFL-1053
+   New write arms with a CONSTANT item: today open gives any and no refusal; a write of CONSTANT gives the refusal (MOVE 1 TO KN); SET SIZE UP BY is the Update equivalent of SET LENGTH (DFL-1080).
+   1053-open-const (MF): stmt: OPEN MX. after: DISPLAY MX.
+      graph: OPEN [('MX', 'any', None)]
+      graph: DISPLAY [('MX', 'read', None)]
+   1053-open-const-eq (MF): stmt: MOVE 1 TO KN.
+      graph: MOVE [('KN', 'write', None)]
+      check + problem: KN cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move KN to another item and change that
+      check + remark: KN is given a value, but it is never used [DAT001]
+   1053-wait-const (MF): stmt: WAIT FOR P1 STATUS KN. after: DISPLAY KN.
+      graph: WAIT [('KN', 'any', None)]
+      graph: DISPLAY [('KN', 'read', None)]
+
+## DFL-1054
+   RECEIVE BEFORE TIME N is any today under syntax ACU; a read gives read N.
+   1054-acu-today (MF syntax=ACU): stmt: RECEIVE A FROM THREAD H BEFORE TIME N. after: DISPLAY A N.
+      graph: RECEIVE [('A', 'any', None), ('H', 'any', None), ('N', 'any', None)]
+      graph: DISPLAY [('A', 'read', None), ('N', 'read', None)]
+      check - remark: A is used, but never given a value [DAT003]
+      check - remark: N is used, but never given a value [DAT003]
+   1054-read-eq (MF): stmt: DISPLAY N.
+      graph: DISPLAY [('N', 'read', None)]
+      check + remark: N is used, but never given a value [DAT003]
+
+## DFL-1064
+   ACCEPT CURSOR M is read today; STRING POINTER M is readwrite today (update): same M DAT003, and a CONSTANT M is refused (DFL-1080).
+   1064-cursor-today (RM): stmt: ACCEPT A LINE 1 CURSOR M. after: DISPLAY A M.
+      graph: ACCEPT [('A', 'write', None), ('M', 'read', None)]
+      graph: DISPLAY [('A', 'read', None), ('M', 'read', None)]
+      check - remark: A is used, but never given a value [DAT003]
+   1064-readwrite-eq (MF): stmt: STRING A DELIMITED BY SIZE INTO B WITH POINTER M. after: DISPLAY M.
+      graph: STRING [('A', 'read', None), ('B', 'write', None), ('M', 'update', None)]
+      graph: DISPLAY [('M', 'read', None)]
+      check + remark: A is used, but never given a value [DAT003]
+      check + remark: B is given a value, but it is never used [DAT001]
+
+## DFL-1065
+   JSON PARSE SUPPRESS X: today write of X and no use after; without SUPPRESS the graph has G only; the MOVE to X reaches the DISPLAY through the parse in both (P25).
+   1065-supp-today (IBM): stmt: JSON PARSE DOCU INTO GJ SUPPRESS XJ OF GJ. after: DISPLAY YJ.
+      graph: JSON [('DOCU', 'read', None), ('GJ', 'write', None), ('GJ.XJ', 'write', None)]
+      graph: DISPLAY [('GJ.YJ', 'read', None)]
+      check + remark: DOCU is used, but never given a value [DAT003]
+      check + remark: XJ is given a value, but it is never used [DAT001]
+      check - remark: YJ is used, but never given a value [DAT003]
+   1065-nosupp-eq (IBM): stmt: JSON PARSE DOCU INTO GJ. after: DISPLAY YJ.
+      graph: JSON [('DOCU', 'read', None), ('GJ', 'write', None)]
+      graph: DISPLAY [('GJ.YJ', 'read', None)]
+      check + remark: DOCU is used, but never given a value [DAT003]
+      check - remark: YJ is used, but never given a value [DAT003]
+   1065-supp-move-read (IBM): before: MOVE "a" TO XJ. stmt: JSON PARSE DOCU INTO GJ SUPPRESS XJ OF GJ. after: DISPLAY XJ.
+      graph: MOVE [('GJ.XJ', 'write', None)]
+      graph: JSON [('DOCU', 'read', None), ('GJ', 'write', None), ('GJ.XJ', 'write', None)]
+      graph: DISPLAY [('GJ.XJ', 'read', None)]
+      check + remark: DOCU is used, but never given a value [DAT003]
+   1065-nosupp-move-read (IBM): before: MOVE "a" TO XJ. stmt: JSON PARSE DOCU INTO GJ. after: DISPLAY XJ.
+      graph: MOVE [('GJ.XJ', 'write', None)]
+      graph: JSON [('DOCU', 'read', None), ('GJ', 'write', None)]
+      graph: DISPLAY [('GJ.XJ', 'read', None)]
+      check + remark: DOCU is used, but never given a value [DAT003]
+
+## DFL-1066
+   No use of the named item today and no use after (NAME OF, TYPE OF, SUPPRESS of GENERATE, IGNORING): the group has the use.
+   1066-json-today (IBM): stmt: JSON GENERATE DOCU FROM GJ NAME OF XJ OF GJ IS "x" SUPPRESS YJ OF GJ WHEN SPACES.
+      graph: JSON [('DOCU', 'write', None), ('GJ', 'read', None)]
+      check + remark: DOCU is given a value, but it is never used [DAT001]
+      check + remark: GJ is used, but never given a value [DAT003]
+   1066-jsonparse-ignoring (IBM): stmt: JSON PARSE DOCU INTO GJ IGNORING JSON NULL FOR XJ OF GJ.
+      graph: JSON [('DOCU', 'read', None), ('GJ', 'write', None)]
+      check + remark: DOCU is used, but never given a value [DAT003]
+      check + remark: GJ is given a value, but it is never used [DAT001]
+   1066-xml-today (IBM): stmt: XML GENERATE DOCU FROM GJ NAME OF XJ OF GJ IS "x" TYPE OF YJ OF GJ IS ATTRIBUTE SUPPRESS XJ OF GJ WHEN SPACES.
+      graph: XML [('DOCU', 'write', None), ('GJ', 'read', None)]
+      check + remark: DOCU is given a value, but it is never used [DAT001]
+      check + remark: GJ is used, but never given a value [DAT003]
+
+## DFL-1067
+   MF no-use: GENERATE, CALL N, ENTRY N today any -> none; check DAT001/DAT003 as DFL-1078; DISPLAY UPON CRT no use today and after.
+   1067-display-crt (MF): stmt: DISPLAY A UPON CRT.
+      graph: DISPLAY [('A', 'read', None)]
+      check + remark: A is used, but never given a value [DAT003]
+   1067-generate (MF): stmt: GENERATE N. after: DISPLAY N.
+      graph: GENERATE [('N', 'any', None)] unknown=file
+      graph: DISPLAY [('N', 'read', None)]
+      check - remark: N is used, but never given a value [DAT003]
+   1067-callconv (MF): stmt: CALL N "S". after: DISPLAY N.
+      graph: CALL [('N', 'any', None)] unknown=not-found
+      graph: DISPLAY [('N', 'read', None)]
+      check - remark: N is used, but never given a value [DAT003]
+   1067-entryconv (MF): stmt: ENTRY N "E1". after: DISPLAY N.
+      graph: ENTRY [('N', 'any', None)]
+      graph: DISPLAY [('N', 'read', None)]
+      check - remark: N is used, but never given a value [DAT003]
+
+## DFL-1073
+   ACCEPT FROM B as MOVE B TO A (read B): DAT003 for B if no value, none with MOVE; constant B refused today (write) and not after (read).
+   1073-nowrite (MF): stmt: MOVE B TO A. after: DISPLAY A.
+      graph: MOVE [('A', 'write', None), ('B', 'read', None)]
+      graph: DISPLAY [('A', 'read', None)]
+      check + remark: B is used, but never given a value [DAT003]
+      check - remark: A is used, but never given a value [DAT003]
+   1073-write (MF): stmt: MOVE "x" TO B. after: MOVE B TO A. DISPLAY A.
+      graph: MOVE [('B', 'write', None)]
+      graph: MOVE [('A', 'write', None), ('B', 'read', None)]
+      graph: DISPLAY [('A', 'read', None)]
+      check - remark: B is used, but never given a value [DAT003]
+   1080-acceptfrom-const (MF): stmt: ACCEPT A FROM BC.
+      graph: ACCEPT [('A', 'write', None), ('BC', 'write', None)]
+      check + problem: BC cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move BC to another item and change that
+      check + remark: A is given a value, but it is never used [DAT001]
+      check + remark: BC is given a value, but it is never used [DAT001]
+
+## DFL-1074
+   DISPLAY A UPON B as DISPLAY A B (read B): DAT003 for B if no value, none with MOVE.
+   1074-nowrite (MF): stmt: DISPLAY A B.
+      graph: DISPLAY [('A', 'read', None), ('B', 'read', None)]
+      check + remark: A is used, but never given a value [DAT003]
+      check + remark: B is used, but never given a value [DAT003]
+   1074-write (MF): stmt: MOVE "x" TO B. DISPLAY A B.
+      graph: MOVE [('B', 'write', None)]
+      graph: DISPLAY [('A', 'read', None), ('B', 'read', None)]
+      check + remark: A is used, but never given a value [DAT003]
+
+## DFL-1075
+   ENTER OF B as no use: today write B (DAT001 if not read; constant refused; with MOVE before and no read DAT001 stays for the MOVE); after no use, DAT003 if B is read without a value.
+   1075-none (TANDEM): stmt: ENTER C "f" OF B USING A.
+      graph: ENTER [('A', 'any', None), ('B', 'write', None)]
+      check + remark: B is given a value, but it is never used [DAT001]
+   1075-read (TANDEM): stmt: ENTER C "f" OF B USING A. after: DISPLAY B.
+      graph: ENTER [('A', 'any', None), ('B', 'write', None)]
+      graph: DISPLAY [('B', 'read', None)]
+      check - remark: B is used, but never given a value [DAT003]
+   1075-write (TANDEM): stmt: MOVE "w" TO B. ENTER C "f" OF B USING A. DISPLAY B.
+      graph: MOVE [('B', 'write', None)]
+      graph: ENTER [('A', 'any', None), ('B', 'write', None)]
+      graph: DISPLAY [('B', 'read', None)]
+   1075-write-noread (TANDEM): stmt: MOVE "w" TO B. ENTER C "f" OF B USING A.
+      graph: MOVE [('B', 'write', None)]
+      graph: ENTER [('A', 'any', None), ('B', 'write', None)]
+      check + remark: B is given a value, but it is never used [DAT001]
+   1080-enter-const (TANDEM): stmt: ENTER C "f" OF BC USING A.
+      graph: ENTER [('A', 'any', None), ('BC', 'write', None)]
+      check + problem: BC cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move BC to another item and change that
+      check + remark: BC is given a value, but it is never used [DAT001]
+
+## DFL-1076
+   Not runnable for `form`: form does not exist in today's code. Today: START INDICATORS/INVOKE ON EXCEPTION/START ON EXCEPTION read or write (round3-check.log no-use-indicators, no-use-invoke-exc, no-use-start-exc-*); acceptFromWindow and Hitachi SET give any by an arm (round3-check.log hitachi-*); PIC has no USES and DAT001 for a MOVE to N (round3-check.log pic-*). After: any and form (and the PIC name looked up, DAT001 gone, undefined N told); NAMED of INVOKE is open too, its B is the direct USING identifier (unchanged); RDS-021, RDS-022, RDS-025 test it at code.
+
+## DFL-1077
+   LENGTH OF (C) with parentheses is read today (DAT003 if no value); CALL BY VALUE LENGTH OF C without parentheses is length today and gives no remark, which is the rule.
+   1077-const (MF): stmt: CALL "S" USING BY VALUE LENGTH OF (C).
+      graph: CALL [('C', 'read', None)] unknown=not-found
+      check + remark: C is used, but never given a value [DAT003]
+   1077-read-eq (MF): stmt: CALL "S" USING BY VALUE A.
+      graph: CALL [('A', 'read', None)] unknown=not-found
+      check + remark: A is used, but never given a value [DAT003]
+   1077-length-eq (MF): stmt: CALL "S" USING BY VALUE LENGTH OF C.
+      graph: CALL [('C', 'length', None)] unknown=not-found
+
+## DFL-1078
+   NoUse any-today places: today any and no remark; after no use, DAT001 for a write not read (check -) and DAT003 for a read not given a value (check -).
+   1078-exhibit-write (MF+MS): before: MOVE "x" TO B. stmt: EXHIBIT A UPON B.
+      graph: MOVE [('B', 'write', None)]
+      graph: EXHIBIT [('A', 'read', None), ('B', 'any', None)]
+      check + remark: A is used, but never given a value [DAT003]
+      check - remark: B is given a value, but it is never used [DAT001]
+   1078-exhibit-read (MF+MS): stmt: EXHIBIT A UPON B. after: DISPLAY B.
+      graph: EXHIBIT [('A', 'read', None), ('B', 'any', None)]
+      graph: DISPLAY [('B', 'read', None)]
+      check + remark: A is used, but never given a value [DAT003]
+      check - remark: B is used, but never given a value [DAT003]
+   1078-reply-write (HITACHI): before: MOVE "x" TO B. stmt: REPLY A UPON B.
+      graph: MOVE [('B', 'write', None)]
+      graph: REPLY [('A', 'any', None), ('B', 'any', None)]
+      check - remark: B is given a value, but it is never used [DAT001]
+   1078-reply-read (HITACHI): stmt: REPLY A UPON B. after: DISPLAY B.
+      graph: REPLY [('A', 'any', None), ('B', 'any', None)]
+      graph: DISPLAY [('B', 'read', None)]
+      check - remark: B is used, but never given a value [DAT003]
+   1078-callof-write (TANDEM): before: MOVE "x" TO B. stmt: CALL "S" OF B USING A.
+      graph: MOVE [('B', 'write', None)]
+      graph: CALL [('A', 'update', None), ('B', 'any', None)] unknown=not-found
+      check - remark: B is given a value, but it is never used [DAT001]
+   1078-callof-read (TANDEM): stmt: CALL "S" OF B USING A. after: DISPLAY B.
+      graph: CALL [('A', 'update', None), ('B', 'any', None)] unknown=not-found
+      graph: DISPLAY [('B', 'read', None)]
+      check - remark: B is used, but never given a value [DAT003]
+   1078-generate-write (MF): before: MOVE 1 TO N. stmt: GENERATE N.
+      graph: MOVE [('N', 'write', None)]
+      graph: GENERATE [('N', 'any', None)] unknown=file
+      check - remark: N is given a value, but it is never used [DAT001]
+   1078-generate-read (MF): stmt: GENERATE N. after: DISPLAY N.
+      graph: GENERATE [('N', 'any', None)] unknown=file
+      graph: DISPLAY [('N', 'read', None)]
+      check - remark: N is used, but never given a value [DAT003]
+   1078-callconv-write (MF): before: MOVE 1 TO N. stmt: CALL N "S".
+      graph: MOVE [('N', 'write', None)]
+      graph: CALL [('N', 'any', None)] unknown=not-found
+      check - remark: N is given a value, but it is never used [DAT001]
+   1078-callconv-read (MF): stmt: CALL N "S". after: DISPLAY N.
+      graph: CALL [('N', 'any', None)] unknown=not-found
+      graph: DISPLAY [('N', 'read', None)]
+      check - remark: N is used, but never given a value [DAT003]
+   1078-entryconv-write (MF): before: MOVE 1 TO N. stmt: ENTRY N "E1".
+      graph: MOVE [('N', 'write', None)]
+      graph: ENTRY [('N', 'any', None)]
+      check - remark: N is given a value, but it is never used [DAT001]
+   1078-entryconv-read (MF): stmt: ENTRY N "E1". after: DISPLAY N.
+      graph: ENTRY [('N', 'any', None)]
+      graph: DISPLAY [('N', 'read', None)]
+      check - remark: N is used, but never given a value [DAT003]
+
+## DFL-1080
+   Constant refusals: SET LENGTH (read today) gets the refusal of Update; ACCEPT FROM/ENTER/SUPPRESS/START ON EXCEPTION lose it; ACCEPT CURSOR and ON EXCEPTION get it (equivalent readwrite/write refusals shown). For SUPPRESS the group raise is from X in G, which forbidden skips after the change (the no-suppress control still raises G).
+   1080-setlen-const (MF): stmt: SET LENGTH OF L TO 3. after: DISPLAY L.
+      graph: SET [('L', 'read', None)]
+      graph: DISPLAY [('L', 'read', None)]
+   1080-setlen-eq (MF): stmt: SET SIZE OF L UP BY 2. after: DISPLAY L.
+      graph: SET [('L', 'update', None)]
+      graph: DISPLAY [('L', 'read', None)]
+      check + problem: L cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move L to another item and change that
+   1080-acceptfrom-const (MF): stmt: ACCEPT A FROM BC.
+      graph: ACCEPT [('A', 'write', None), ('BC', 'write', None)]
+      check + problem: BC cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move BC to another item and change that
+      check + remark: A is given a value, but it is never used [DAT001]
+      check + remark: BC is given a value, but it is never used [DAT001]
+   1080-enter-const (TANDEM): stmt: ENTER C "f" OF BC USING A.
+      graph: ENTER [('A', 'any', None), ('BC', 'write', None)]
+      check + problem: BC cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move BC to another item and change that
+      check + remark: BC is given a value, but it is never used [DAT001]
+   1080-supp-const (MF): stmt: JSON PARSE DOCU INTO GJ SUPPRESS XJ OF GJ.
+      graph: JSON [('DOCU', 'read', None), ('GJ', 'write', None), ('GJ.XJ', 'write', None)]
+      check + problem: GJ cannot be given a value, as XJ in it, whose type T1 is described with CONSTANT, would change (HRLHLHPDF40Q): leave CONSTANT out of the type, or change the other items of GJ
+      check + problem: XJ cannot be given a value, as its type T1 is described with CONSTANT (HRLHLHPDF40Q): leave CONSTANT out of the type, or move XJ to another item and change that
+      check + remark: DOCU is used, but never given a value [DAT003]
+      check + remark: GJ is given a value, but it is never used [DAT001]
+   1080-nosupp-const (MF): stmt: JSON PARSE DOCU INTO GJ.
+      graph: JSON [('DOCU', 'read', None), ('GJ', 'write', None)]
+      check + problem: GJ cannot be given a value, as XJ in it, whose type T1 is described with CONSTANT, would change (HRLHLHPDF40Q): leave CONSTANT out of the type, or change the other items of GJ
+      check + remark: DOCU is used, but never given a value [DAT003]
+      check + remark: GJ is given a value, but it is never used [DAT001]
+   1080-start-const-ret (MF): stmt: START "S" USING B2 RETURNING M ON EXCEPTION KN CONTINUE.
+      graph: START [('B2', 'read', None), ('KN', 'write', None), ('M', 'write', None)]
+      check + problem: KN cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move KN to another item and change that
+      check + remark: B2 is used, but never given a value [DAT003]
+      check + remark: KN is given a value, but it is never used [DAT001]
+      check + remark: M is given a value, but it is never used [DAT001]
+   1080-start-const-noret (MF): stmt: START "S" USING B2 ON EXCEPTION KN CONTINUE.
+      graph: START [('B2', 'read', None), ('KN', 'read', None)]
+      check + remark: B2 is used, but never given a value [DAT003]
+   1080-cursor-const-today (RM): stmt: ACCEPT A LINE 1 CURSOR MC.
+      graph: ACCEPT [('A', 'write', None), ('MC', 'read', None)]
+      check + remark: A is given a value, but it is never used [DAT001]
+   1080-cursor-const-eq (MF): stmt: STRING A DELIMITED BY SIZE INTO B WITH POINTER MC.
+      graph: STRING [('A', 'read', None), ('B', 'write', None), ('MC', 'update', None)]
+      check + problem: MC cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move MC to another item and change that
+      check + remark: A is used, but never given a value [DAT003]
+      check + remark: B is given a value, but it is never used [DAT001]
+   1080-onexc-const-today (RM): stmt: ACCEPT A LINE 1 ON EXCEPTION MC CONTINUE.
+      graph: ACCEPT [('A', 'write', None), ('MC', 'read', None)]
+      check + remark: A is given a value, but it is never used [DAT001]
+   1080-onexc-const-eq (MF): stmt: MOVE 1 TO MC.
+      graph: MOVE [('MC', 'write', None)]
+      check + problem: MC cannot be given a value, as it is described with CONSTANT (GUID-7F6B6B3B): leave CONSTANT out, or move MC to another item and change that
+      check + remark: MC is given a value, but it is never used [DAT001]

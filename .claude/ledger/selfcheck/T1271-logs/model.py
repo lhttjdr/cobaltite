@@ -207,6 +207,7 @@ def run(rec,prog,succ,rng,length=40):
 flat=lambda tail,t2=False,full=():Rec(('G',0,None,[('A',1,None,[]),('T',1,(2,5,'N'),[]),('TAIL',tail,None,[]),*([('T2',1,(1,3,'M'),[])] if t2 else []),('TAIL2',2,None,[])]),full)
 group=Rec(('G',0,None,[('T',1,(2,5,'N'),[]),('TG',0,None,[('B',1,None,[]),('T2',1,(1,3,'M'),[])])])); T2=lambda k:('T2',(k,)); TG=('TG',()); B=('B',())
 nest=Rec(('H',0,None,[('E',0,(3,3,None),[('C',1,(1,5,'M'),[]),('K',2,None,[])])]))
+nested=Rec(('G',0,None,[('A',1,None,[]),('U',0,(2,5,'N'),[('T',1,(1,3,'M'),[])]),('TAIL',1,None,[])])); T11=('T',(1,1))
 A,TL,TL2,G=('A',()),('TAIL',()),('TAIL2',()),('G',()); T=lambda k:('T',(k,)); line=lambda n:[[i+1] for i in range(n-1)]+[[]]
 w=lambda r:[('w',r)]; r=lambda x:[('r',x)]; N=[('chg','N')]; M=[('chg','M')]; o=[]
 # rows, which program of the row, record, statements, ways (None: one after the other). What is expected is only in the table
@@ -253,6 +254,8 @@ ROWS=[
 ('1068',2,group,[w(T2(3)),M,w(TG),M,r(T2(3)),r(B)],None),
 ('1069',0,nest,[w(('C',(2,1))),r(('=',3,4,'P2'))],None),
 ('1072',0,nest,[w(('=',7,8,'P7')),w(('C',(2,1))),r(('=',7,8,'P7'))],None),
+('1073',0,nested,[w(A),N,r(TL)],None),
+('1074',0,nested,[w(T11),N,r(TL)],None),
 ]
 SHARED=[ # GLOBAL and EXTERNAL
 ('1071',1,flat(2),[o,w(T(3)),N,r(TL)],None),
@@ -272,7 +275,7 @@ def cells(path):
         if not re.match(r'DFL-\d+$',c[0]): continue
         out[c[0]]=[[(int(a),b,{int(x) for x in w.split(',') if x}) for a,b,w in re.findall(r'reach (\d+):([\w.]+)<([\d,]*)',part)] for part in c[2].split('second: ')]
     return out
-SECTION={*range(993,1012),*range(1028,1032),*range(1035,1050),*range(1055,1064),*range(1068,1073)}
+SECTION={*range(993,1012),*range(1028,1032),*range(1035,1050),*range(1055,1064),*range(1068,1075)}
 def rows(path):
     bad=n=0; want=cells(path)
     for ids,part,rec,prog,succ,sh in [(*x,False) for x in ROWS]+[(*x,True) for x in SHARED]:
@@ -319,7 +322,9 @@ if __name__=='__main__':
         ('a group which moves, with a counted table in it',group,[T(1),T(3),('T',(None,)),TG,B,T2(1),T2(3),('T2',(None,)),G]+red,['N','M'],False),
         ('the same, no order in some statements',group,[T(1),T(3),TG,B,T2(1),T2(3),G]+red,['N','M'],True),
         ('a table in the elements of a table',nest,[('C',(1,1)),('C',(1,4)),('C',(2,1)),('C',(3,5)),('K',(1,)),('K',(2,)),('E',(1,)),('E',(2,)),('H',())]+red,['M'],False),
-        ('the same, no order in some statements',nest,[('C',(1,1)),('C',(1,4)),('C',(2,1)),('K',(1,)),('K',(2,)),('E',(2,)),('H',())]+red,['M'],True)]:
+        ('the same, no order in some statements',nest,[('C',(1,1)),('C',(1,4)),('C',(2,1)),('K',(1,)),('K',(2,)),('E',(2,)),('H',())]+red,['M'],True),
+        ('nested ODO tables, statements in order',nested,[A,TL,T11,('T',(1,3)),('U',(1,)),('U',(3,))]+red,['N','M'],False),
+        ('the same, no order in some statements',nested,[A,TL,T11,('T',(1,3)),('U',(1,)),('U',(3,))]+red,['N','M'],True)]:
         t0=time.time(); wr,lo,mo,ed,xt,ex=flows(n,rec,refs,counts,free,1)
         print(f'{what}: {n} flows, seed 1: a run shows an edge which is missing, in own storage or as GLOBAL: {wr}'+('' if free else f'; against each way on its own ({ed} edges): lost in {lo}, too much in {mo} flows ({xt} edges)'),f'[{time.time()-t0:.0f} s]')
         if ex: print('   first:',ex)

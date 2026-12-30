@@ -26,3 +26,7 @@ control	show.rs only where the rule differs: the first two of the_text_of_the_ir
 question	P2: a statement in a copybook, in an IF, in a loop, in a paragraph run earlier: the place in the source counts: MDR-592a, b, c	apps/cobaltite-cli/tests/directive_cases.txt
 question	P6, P7, P8: RETRYLOCK: refused as on main, T1282	apps/cobaltite-cli/tests/directive_cases.txt
 claim	the workspace compiles with its tests, no warning, on the tree handed over; the Java runtime has no change	selfcheck/T1195-logs/code-check.log
+claim	R9 (binding): Setting::parenthesized is false in every parser push, true in the '(' branch and kept by struct-updated copies; the quote branch stays false	crates/cobaltite-rules/src/options/reading.rs
+claim	R9 (binding): empty-parens is part of the duplicate-form check twice, and Which::matches/outcome/place_of take parenthesized	crates/cobaltite-rules/src/directive_files.rs
+claim	R9 (binding): outcome callers in options/mf.rs and directive_files tests pass parenthesized; options.rs count assertions (128 first-line, 11 initial on main) become 163 first-line, 28 initial and 23 never at the default MF; NLS-CURRENCY-LENGTH gets page GUID-6508FD4C and set initial	crates/cobaltite-rules/src/options/mf.rs
+claim	R9 (binding): rows MDR-615, 616, 619 and 625 are defect, MDR-617 no-test; tests, set-words.py case/comment sentences and MF.toml entries are not written yet	design/cases/mf-directives.tsv

@@ -2,16 +2,18 @@
 id: T1261
 title: "RM/COBOL and Micro Focus DIALECT"RM": the size of a group's USAGE also goes to items with a USAGE of their own: wrong layout"
 short: "RM 与 DIALECT"RM"：组的 USAGE 长度误用到有自己 USAGE 的项目"
-state: running
+state: review
 priority: high
 size: S
 estimate_h: 1
 depends: []
 branch: t1261-rm
+actual_min: 90
+commits: [4e14341ce61ae91fff1f4dfb8ae4717e5e15ce17]
 claims: []
 batch: 304
-progress: 70
-updated: 2026-12-30 20:00
+progress: 95
+updated: 2026-12-31 00:10
 ---
 
 ## Brief
@@ -22,7 +24,7 @@ build.rs:2338; LRM 12 p. 141, HRLHLHDRMF01U909. Slice E of studies/T1256.md.
 - 2026-12-30 19:18 → 2026-12-30 20:00 feasibility-checker (0 min, counted in T1270)
 - 2026-12-30 18:44 → 2026-12-30 19:09 feasibility-checker (0 min, counted in T1256; study check and designs of T1261, T1256, T1253)
 - 2026-12-30 19:26 → 2026-12-30 21:20 semantics engineer (code; with the start of T1256)
-- 2026-12-30 22:42 → (open) semantics engineer
+- 2026-12-30 22:42 → 2026-12-31 00:10 semantics engineer (88 min)
 
 ## Log
 - 2026-12-30 18:54 feasibility-checker: study passed with corrections (studies/T1256.md section 11); points written; design begun in koopa-rs-t1256-usage
@@ -58,3 +60,11 @@ build.rs:2338; LRM 12 p. 141, HRLHLHDRMF01U909. Slice E of studies/T1256.md.
 2. `$P any $W 'cargo test --locked --no-fail-fast -p cobaltite-semantics --lib rm_dialect && cargo test --locked --no-fail-fast -p cobaltite-semantics --test model && cargo test --locked --no-fail-fast -p cobaltite-interp --test micro_focus_dialects dialect_rm && cargo test --locked --no-fail-fast -p cobaltite-java --test micro_focus rm && cargo test --locked --no-fail-fast -p cobaltite-cli --test graph layout_of_dialect_rm'`
 3. Commit, then `$P any $W 'tools/dev/precheck.sh f926dbb54'` (whole, once: with the rules tests and the results of run)
 - 2026-12-30 21:00 PM: P13 as the reviewer proposes: without the key group-bytes a binary item with a USAGE and no number, in a group with a number, has no known length, and the message names storage.binary.group-bytes; also for 'unknown'; rows and a guide row "add the key"; the sentence "keeps its own bytes" of the design is corrected by the coder. P14: BINARY in a group with COMP-1 stays as coded and is marked "ours": p. 141 says an item cannot contradict its group, and main takes such a pair already.
+
+## Result
+
+- Commit 4e14341ce61ae91fff1f4dfb8ae4717e5e15ce17 on t1261-rm (base f926dbb54): the key storage.binary.group-bytes, RM and DIALECT"RM" items-without-usage, MF binary-items; P13 refusal naming the key and guide row; P14 ours; P15 hashes and script; P16 rule file extends ["MF-run", "RM"]; model expectation G 4+2 C 4+2.
+- Tests on pool: data_cases usage_bytes_cases, rows_and_programs, dialect_rm_and_the_number_of_a_group, a_rule_file_with_groups/without, guide_on_the_number_of_a_group; semantics rm_dialect 16 and model 50; interp micro_focus_dialects dialect_rm 4; graph layout_of_dialect_rm; rules files bytes_of_a_group; options dump COBALTITE_GOLDEN=full new and old dumps; docs 11/11 local. Logs: selfcheck/T1261-logs/tests.log, p15.txt.
+- P15: 4266 differing blocks; every changed line that changes a rule value is in a block with DIALECT"RM" (or DIALECT"rm") in its label; outside only rules.known...group-bytes.file provenance in after DIALECT"ACU", as in the base dump for the older without-dialect keys.
+- Precheck of ed662c579 against f926dbb54 (selfcheck/T1261-logs/precheck-base-reds.log): commit, text, check, clippy, rules ok; results FAILED only by 408 untold base reds of the trial tree; tests FAILED only by base reds (compile undefined-call-dli-ibm T0048/T1141; cobaltite-ir when::tests::the_first_receiver_with_a_turn; cobaltite-java names::tests::the_runtime_uses_these_of_java_lang). Java micro_focus rm also fails on this image's javac -Werror try-with-resources warning (Cobol.java:307), not from this change.
+- Docs: docs/using/other-results.md en, zh, ja; docs/execution/semantic-rules.md en, zh, ja; docs/dialects/compatibility/README.md and option-effects.md en, zh, ja; design/usage-bytes.md and design/cases/usage-bytes.tsv.

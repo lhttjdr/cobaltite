@@ -1,16 +1,24 @@
-pool-run: took i-0cf817116765b1558 (2 other runs there)
-   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 32.94s
-  Executable tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
-    Finished `test` profile [optimized] target(s) in 0.14s
+pool-run: took i-0cf817116765b1558 (1 other runs there)
+    Finished `test` profile [optimized] target(s) in 0.11s
      Running tests/call_cases.rs (/home/ubuntu/t/debug/build/cobaltite-cli/1c60ec1b02eda486/out/call_cases-1c60ec1b02eda486)
 
 running 2 tests
-    Finished `dev` profile [optimized] target(s) in 0.13s
+    Finished `dev` profile [optimized] target(s) in 0.09s
 test the_guide_on_return_code_of_another_dialect ... ok
 test mixed_dialects_cases ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 12.48s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 12 filtered out; finished in 7.93s
 
-pool-run: sccache: Compile requests 4 Cache hits 0 Cache misses 2 Non-cacheable calls 2 
+    Finished `test` profile [optimized] target(s) in 0.08s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.62s
+
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 

@@ -6,15 +6,15 @@ state: running
 priority: high
 size: S
 estimate_h: 2.5
-actual_min: 108
+actual_min: 110
 depends: []
 claims: []
 batch: 304
 branch: t1227-calls
 worktree: /home/demo/Workspaces/koopa-rs-t1227-calls
-commits: [eaf94b798, 259f40149, f7ef776ae]
-progress: 88
-updated: 2026-12-30 23:43
+commits: [eaf94b798, 259f40149, f7ef776ae, 781988f27]
+progress: 90
+updated: 2026-12-30 23:54
 ---
 
 ## Brief
@@ -49,6 +49,7 @@ Not affected: programs of one dialect; GnuCOBOL and ISO 1985 with each other; a 
 - 2026-12-30 22:46 → 22:57 runtime-engineer (11 min, round 2 resumed after the pause)
 - 2026-12-30 23:10 → 23:18 runtime-engineer (8 min, round 3 after the return of code round 2)
 - 2026-12-30 23:19 → 23:43 runtime-engineer (24 min, unit loop)
+- 2026-12-30 23:52 → 23:54 runtime-engineer (2 min, unit return: ISO 1985 case)
 
 ## Log
 
@@ -72,6 +73,8 @@ Not affected: programs of one dialect; GnuCOBOL and ISO 1985 with each other; a 
 - 2026-12-30 23:17 runtime-engineer: return of code round 2 (P21, P22, P23). P21 corrected in T1227-code.tsv and tried by a trial with item.size (T1227-logs/control-p19.log: CALLS-1749-odo panic in copy_from_slice 2 into 4; CALLS-1755-odo stop with "R has 8 bytes"). P22 cases calls-1766-rem-gc and -rem-ibm for MOVE 7 TO RETURN-CODE and GOBACK with 7 in all three ways. P23 the RETURNING form: cases calls-1766-ret and -ret-iso, row CALLS-1766, matrix lines, calls.md, java.md, design/calls.md (en, zh, ja). f7ef776ae in t1227-calls; local-run.sh docs 11 of 11; precheck f7ef776ae against 259f40149 commit ok, text ok; pool call_cases (mixed_dialects_cases 62 cases and the guide test): 2 passed, 0 failed, 0 skipped (T1227-logs/tests.log). Progress 82: code and cases done; "Pool commands" 2 to 4 wait for the code review pass.
 - 2026-12-30 23:19 runtime-engineer: code round 3 passed by the reviewer (by reading: P21, P22, P23 answered). Unit loop: "Pool commands" 2 and 3 in one run, then precheck.sh 88eeb9a61.
 - 2026-12-30 23:43 runtime-engineer: precheck f7ef776ae against 88eeb9a61 (T1227-logs/precheck-base-reds.log, 384 s): commit, text, check, clippy, rules (46 of 46) ok; results FAILED only by the 331 untold programs of the batch 302 trial base (2 told before this branch, none new from T1227); tests FAILED only on base reds: call_cases 44 passed 2 failed (contained_cases CALLS-1537, own_part_cases OWP-036), cobaltite-ir --lib when::tests::the_first_receiver_with_a_turn (base T1125), cobaltite-java --lib names::tests::the_runtime_uses_these_of_java_lang (Cobol.java Runtime, base). Our mixed_dialects_cases (62 cases), the guide test and policy_of_file passed in the precheck; tests.log has them green with no Skipped. Same base reds as T1188, T1190 and T1269 reported; nothing red belongs to T1227, so no commit. Unit handed over.
+- 2026-12-30 23:54 runtime-engineer: unit return (fault code): row CALLS-1766 and Affected said ISO 1985 calls without RETURNING, but the case was missing. Added calls-1766-iso (ISO:1985 calls MF, GOBACK GIVING 7; run and compiled 7, java wrong) and its matrix line; 781988f27 in t1227-calls. Pool: call_cases mixed_dialects_cases (63 cases in three ways) and the guide test 2 passed, 0 failed, no Skipped; design_cases 5 passed, 0 failed (T1227-logs/tests.log). Code submitted at the gate (proof whole); the gate refused `submit T1227 unit` while code is returned: unit can be submitted after the code pass.
+- 2026-12-30 23:56 runtime-engineer: code pass on 781988f27 recorded by rules-reviewer; unit submitted at the gate (unit=submitted, 1 return of unit: the ISO 1985 case, corrected).
 
 ## Pool commands
 
@@ -96,6 +99,7 @@ One case alone: `COBALTITE_CASES=CALLS-1740 cargo test --locked -p cobaltite-cli
 - For T1275: the cases of CALLS-1749, 1753, 1755 have the marks `wrong` for what is not yet right; they turn red when it is done.
 - Round 2 (259f40149): P19 `refused_returning_item` compares and prints `given.len()`; CALLS-1749 and CALLS-1755 with a group of OCCURS DEPENDING ON (2 and 4 bytes now, IBM and MF). P20 "Not yet in Java" for GOBACK GIVING and EXIT PROGRAM GIVING of Micro Focus with the remedy, in calls.md, compatibility README and java.md (en, zh, ja), design/calls.md and defect row CALLS-1766 with three cases. 58 cases in all; check 0 warnings; docs 11 of 11; precheck commit and text ok; tests wait for the code review.
 - Round 3 (f7ef776ae): P21, P22, P23. P21 control tested by a trial (T1227-logs/control-p19.log): with item.size, CALLS-1749-odo panic in copy_from_slice (2 into 4) and CALLS-1755-odo stop with "R has 8 bytes". P22 cases calls-1766-rem-gc and -rem-ibm for the remedy MOVE 7 TO RETURN-CODE and GOBACK with 7 in all three ways. P23 the RETURNING form of the Java gap: cases calls-1766-ret and -ret-iso, row CALLS-1766, matrix, calls.md en zh ja, java.md and design/calls.md. 62 cases in all; docs 11 of 11; precheck f7ef776ae against 259f40149 commit ok, text ok.
+- Round 4 (781988f27): unit return fault: calls-1766-iso (ISO 1985 calls MF without RETURNING, GOBACK GIVING 7; run/compiled 7, java wrong) and its matrix line; 63 cases in all. Pool: call_cases mixed_dialects_cases (63 cases) and the guide test 2 passed, 0 failed; design_cases 5 passed, 0 failed (T1227-logs/tests.log).
 - Unit (f7ef776ae): pool call_cases `mixed_dialects_cases` (62 cases in three ways: run, compiled, Java) and `the_guide_on_return_code_of_another_dialect`: 2 passed, 0 failed, no Skipped (T1227-logs/tests.log); they also pass inside the whole call_cases binary in precheck. Pool commands 2 and 3 (T1227-logs/suites-base-reds.log): policy_of_file 1/1, library_routines programs_of_two_dialects 1/1, arithmetic_cases the_guide_on_other_results 1/1, address_beside_parameters 7/7 green; call_cases 12/14, two_runs 49/51, mixed_sources 4/9, three_ways selection 3/4, hitachi_cases 7/8 red only on base reds of 88eeb9a61 (list under Notes for others, same as T1188/T1190/T1269). precheck f7ef776ae against 88eeb9a61 (T1227-logs/precheck-base-reds.log): commit, text, check, clippy, rules 46/46 ok; results (331 untold base programs) and tests red only on base reds; nothing red from T1227; no commit.
 
 ## Notes for others

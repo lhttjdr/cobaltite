@@ -2,17 +2,18 @@
 id: T1256
 title: "Micro Focus: USAGE with a size, COMP (4), BINARY (4), COMP-5 (4): valid programs refused or treated otherwise"
 short: "Micro Focus：COMP (4)、BINARY (4) 等带长度写法漏处理"
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 6
 depends: [T1205]
 branch: t1261-rm
+commits: [ed662c579]
 claims: []
 batch: 304
-actual_min: 56
-progress: 30
-updated: 2026-12-30 20:44
+actual_min: 144
+progress: 95
+updated: 2026-12-31 00:10
 ---
 
 ## Brief
@@ -24,7 +25,7 @@ Root: lower.rs keeps them as Usage::Other, so every match on Usage misses them. 
 - 2026-12-30 19:18 → 2026-12-30 20:00 feasibility-checker (0 min, counted in T1270)
 - 2026-12-30 18:44 → 2026-12-30 19:09 feasibility-checker (25 min; study check and designs of T1261, T1256, T1253)
 - 2026-12-30 18:12 → 2026-12-30 18:43 task-investigator (31 min)
-- 2026-12-30 22:42 → (open) semantics engineer
+- 2026-12-30 22:42 → 2026-12-31 00:10 semantics engineer (88 min)
 
 ## Log
 - 2026-12-30 18:12 task-investigator: study begun (T1256 and T1253 in one page, studies/T1256.md)
@@ -40,3 +41,10 @@ Root: lower.rs keeps them as Usage::Other, so every match on Usage misses them. 
 - 2026-12-30 21:20 first compile (~/.cobaltite/scratch-moved/T1256-code/check1.log): one error, crates/cobaltite-graph/src/mq.rs:588, size_of needs one more None; other crates not reached
 - 2026-12-30 21:20 open: programs of usage_bytes_cases.txt for UBY-021 to 026, 033, 036, 055, 090 to 096; marks and tests in usage-bytes.tsv; UBY-031 (a result of COMP is not done yet) and the UDT079 lines of design/usage-bytes.md; guide, option-effects, execution, graph-export and compatibility in three languages; T1256-code.tsv. Helper: ~/.cobaltite/scratch-moved/T1256-code/go.sh <tree> <log> <command>
 - 2026-12-30 23:43 semantics engineer: resumed on t1261-rm after the T1261 commit. mq.rs:588 one more None; check of the workspace clean with no warnings (check2.log). Cases UBY-021 to 026, 033, 036, 055, 090 to 096 written; table marks and tests; UDT079 replaced by COBCH1804 in design/decision and rows 074/076; options.md en/zh/ja, execution.md, graph-export en/zh/ja, guide other-results en/zh/ja (rows and sections with the three examples and messages); T1256-code.tsv whole; docs and design_cases green locally (docs-local.log). Tests on pool (tests1): 15 of 19 usage_bytes pass; fixed from the log: XX/XX MOVE takes 1234; COBSQL template gets own SQLCA and lines within 72; release test 2.2/3.0 parse and --strict refuses with came-with warning (row 097 and design corrected); prototypes message now names both usages as written (called_as.rs); UBY-091 java refuses with the same words (mark yes, no not yet line); rows 055/091 test column exact path. Rerunning: tests3.log. Progress 75 % = code compiles, UDT079 and docs done, tests and marks on the pool
+
+## Result
+
+- Commit ed662c579 on t1261-rm (on T1261 4e14341ce, base f926dbb54): usage_bytes beside Usage and binary_repr; level 78 and CONSTANT numbers, COBCH1804/COBCH1803, UDT046; USQ144/145; texts in a group DISPLAY; prototype conformance by word and bytes with messages naming both usages; --strict refuses the form at 2.2/3.0 with the came-with warning; graph and Java; cases UBY-021 to 026, 033, 036, 055, 090 to 096; table marks and tests; UDT079 replaced by COBCH1804; guide, options, execution, graph-export, compatibility, evidence, reference README/SHA256SUMS/editions.
+- Changed message: a refused GnuCOBOL COMP-X item says "has USAGE COMP-X" not the Rust word CompX; 631 generated programs, told by Changed-results: GC in the commit; guide row in en, zh, ja.
+- Tests on pool: usage_bytes 19/19, data_cases usage_bytes_cases, rows_and_programs, guide_on_the_number_of_a_group, a_rule_file_without_group_bytes; design_cases 5; unspecified_sql 47; model 50; interp ibmcomp_sync; docs 11/11 local. Logs: selfcheck/T1256-logs/tests.log.
+- Precheck of ed662c579 against f926dbb54 (selfcheck/T1256-logs/precheck-base-reds.log): commit, text, check, clippy, rules ok; results FAILED only by the 408 untold base reds of the trial tree; tests FAILED only by base reds (compile undefined-call-dli-ibm T0048/T1141; cobaltite-ir when::tests::the_first_receiver_with_a_turn; cobaltite-java names::tests::the_runtime_uses_these_of_java_lang).

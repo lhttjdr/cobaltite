@@ -1,0 +1,144 @@
+==check description/java/cli==
+    Checking cobaltite-description v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-description)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 8.14s
+    Checking cobaltite-grammars v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-grammars)
+    Checking cobaltite-parser v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-parser)
+    Checking cobaltite-semantics v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-semantics)
+    Checking cobaltite-ir v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-ir)
+    Checking cobaltite-interp v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-interp)
+    Checking cobaltite-java v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-java)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 28.07s
+java runtime: compiles
+warning: odpic-sys@0.1.1: In file included from odpi/embed/dpi.c:51:
+warning: odpic-sys@0.1.1: odpi/embed/../src/dpiOci.c: In function 'dpiOci__loadLibInModuleDir':
+warning: odpic-sys@0.1.1: odpi/embed/../src/dpiOci.c:1904:17: warning: assignment discards 'const' qualifier from pointer target type [-Wdiscarded-qualifiers]
+warning: odpic-sys@0.1.1:  1904 |         dirName = strrchr(info.dli_fname, '/');
+warning: odpic-sys@0.1.1:       |                 ^
+    Checking cobaltite-java v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/crates/cobaltite-java)
+    Checking cobaltite-cli v0.1.0 (/home/demo/Workspaces/koopa-rs-t1194-sql/apps/cobaltite-cli)
+    Finished `dev` profile [optimized + debuginfo] target(s) in 15.43s
+java runtime: compiles
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.10s
+     Running tests/design_cases.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1194-sql/debug/build/cobaltite-rules/628a659b3371cf31/out/design_cases-628a659b3371cf31)
+
+running 5 tests
+test faults_of_a_case_table_are_found ... ok
+test faults_of_a_design_page_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.32s
+
+     Running tests/docs_contents.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1194-sql/debug/build/cobaltite-rules/fdd3501dd85fb07e/out/docs_contents-fdd3501dd85fb07e)
+
+running 3 tests
+test every_doc_opens_with_a_related_line ... ok
+test parts_count_through_their_index ... ok
+test every_doc_is_in_the_contents_and_every_entry_exists ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/manual_pages.rs (/home/demo/.cobaltite/local-targets/koopa-rs-t1194-sql/debug/build/cobaltite-rules/4e42fc8873ac1618/out/manual_pages-4e42fc8873ac1618)
+
+running 3 tests
+test ids_of_pages ... ok
+test ids_of_pages_in_other_forms ... ok
+test cited_pages_are_tested ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.61s
+
+
+==TARGETED INTERP and JAVA==
+pool-run: took i-0289543a77e35582e (1 other runs there)
+==INTERP
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 28.12s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/3595169f5dafb01f/out/sql-3595169f5dafb01f)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/3595169f5dafb01f/out/sql-3595169f5dafb01f)
+
+running 1 test
+test a_host_variable_which_a_block_only_reads_by_the_interpreter_4_8_6_2 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 505 filtered out; finished in 1.28s
+
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/3595169f5dafb01f/out/sql-3595169f5dafb01f)
+
+running 1 test
+test the_guide_of_a_prepared_call ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 505 filtered out; finished in 0.06s
+
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/3595169f5dafb01f/out/sql-3595169f5dafb01f)
+
+running 1 test
+test a_prepared_call_with_answers_6_16_9_22 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 505 filtered out; finished in 0.52s
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/86a5f35295004aa9/out/sql-86a5f35295004aa9)
+
+running 1 test
+test the_guide_of_a_prepared_call ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 548 filtered out; finished in 3.97s
+
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/86a5f35295004aa9/out/sql-86a5f35295004aa9)
+
+running 1 test
+test a_host_variable_which_a_block_only_reads_by_the_interpreter_4_8_6_2 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 548 filtered out; finished in 1.28s
+
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/86a5f35295004aa9/out/sql-86a5f35295004aa9)
+
+running 1 test
+test a_prepared_call_with_answers_6_16_9_22 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 548 filtered out; finished in 14.33s
+
+==ALLDONE
+pool-run: sccache: Compile requests 3 Cache hits 0 Cache misses 1 Non-cacheable calls 2 
+exit 0
+pool-run: took i-0289543a77e35582e (1 other runs there)
+==JAVA-PARAMS
+   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
+    Finished `test` profile [optimized] target(s) in 29.87s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/86a5f35295004aa9/out/sql-86a5f35295004aa9)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/86a5f35295004aa9/out/sql-86a5f35295004aa9)
+
+running 1 test
+test the_parameters_of_a_call_in_java_9_23_table_8_2 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 548 filtered out; finished in 3.75s
+
+==INTERP-SQLDA
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 28.61s
+  Executable tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/3595169f5dafb01f/out/sql-3595169f5dafb01f)
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-interp/3595169f5dafb01f/out/sql-3595169f5dafb01f)
+
+running 1 test
+test a_prepared_call_with_an_sqlda_by_the_interpreter_11_25 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 505 filtered out; finished in 0.12s
+
+==JAVA-SQLDA
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/sql.rs (/home/ubuntu/t/debug/build/cobaltite-java/86a5f35295004aa9/out/sql-86a5f35295004aa9)
+
+running 1 test
+test a_prepared_call_with_an_sqlda_by_the_interpreter_11_25 ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 548 filtered out; finished in 0.12s
+
+==ALLDONE
+pool-run: sccache: Compile requests 2 Cache hits 0 Cache misses 0 Non-cacheable calls 2 
+exit 0

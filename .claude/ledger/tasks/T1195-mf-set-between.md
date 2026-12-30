@@ -12,7 +12,7 @@ branch: t1195-set
 worktree: ../koopa-rs-t1195-set
 batch: 304
 progress: 80
-updated: 2026-12-30 23:41
+updated: 2026-12-31 01:33
 ---
 
 ## Brief
@@ -32,13 +32,15 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-30 20:44 engineer: rows, tests and docs of the three rules written; 42 programs for 25 rows. ILCLR, JVMCLASSPATH (first line) and ILINCREMENTALBUILD (never) added to the table: their pages say so and the 68 of the design do not have them. In the local queue: check of 9 crates, rules, docs. Progress 75: written and proof whole, not compiled yet.
 - 2026-12-30 21:13 engineer: code handed in, uncommitted in t1195-set (patch: selfcheck/T1195-logs/code.patch). Pool: cargo check of the workspace with tests green, 0 warnings. precheck text clean. Of the docs tests design_cases (5) and docs_contents (3) green; manual_pages 2 of 3, an exemption (GUID-1A961A27) was no longer needed and is taken out, not run again. No other test has run.
 - 2026-12-30 23:41 feasibility-checker: design corrected for P23/P24, 5ed77a945: JVMCLASSPATH never at 2.3 to 2.3 U2 (GUID-1DEEB8CC), treated never for 2.1 to 2.2 and 5.0 to 10.0, first-line from 11.0; DOTNET, ILGEN, JVMGEN never (HRCDRHCDIRCR, HRCDRHCDIRBL, GUID-A042F670); LIST/PRINT by form (plain any, destination or () never by form, PRT003 warning), 74 entries, rows MDR-615 to 618, MDR-625; docs corrections in design. Dimension added to matrix: release of page, form of directive. docs tests green (design_cases 5, docs_contents 3, manual_pages 3). No product code.
+- 2026-12-31 00:08 feasibility-checker: design review round 3 RETURN R1-R9 addressed, 040e0d0fd: NLS-CURRENCY-LENGTH added (75 entries: 35 first-line, 17 initial, 23 never; exception list for SOURCE-ENCODING/CICSECM/COBOLDIR/COPYPATH/REWRITELS and six unknown pages); JVMCLASSPATH and JVMGEN 12.0 marked ours; exact PRT003 payload and WB2/WB3; MDR-487/612/613 defect with page result and columns fixed; rows MDR-615 to 619, MDR-620/624/625 counts; matrix release/form cells, NOILCLR, NLS, between-program and 2.2 cells, summary counts; guide rewritten en/zh/ja (52/23, no RETRYLOCK promise, NOJVMCLASSPATH both places, NLS, corrected releases, quoted message/example); design.tsv rewritten and cause line; R9 binding appended to T1195-code.tsv. docs tests green (design_cases 5, docs_contents 3, manual_pages 3), log design-round3-docs.log. No product code.
+- 2026-12-31 01:33 feasibility-checker: design review round 4 RETURN R10-R12 addressed, b7ef26d10: default MF labelled VC-12.0 (27 initial at VC-11.0; design line 74, design.tsv lines 7/32); NLS-CURRENCY-LENGTH entry since.VC-2.3 initial (before 2.3 as today, taken silently), 2.1/2.2 cells added to matrix and MDR-619, MDR-620 release scope (JVMCLASSPATH 11.0, NLS 2.3); matrix VC-12.0 rows for NOJVMCLASSPATH and NOJVMGEN say ours (rows 1732/1733/1766/1767/1797). docs tests green 11/11, log design-round4-docs.log. Two cause lines in design.tsv. No product code.
 
 ## Affected
 
-- A late directive which has to stand first and changes nothing ran without a word and stops now (list and message in `selfcheck/T1195-guide.md`). What to do: move the line before IDENTIFICATION DIVISION, or take it out.
-- One of 19 directives which cannot be in `$SET`: `check` has a remark, `lint` a warning, so its status is 1. What to do: take it out, or `--directives`.
+- A late directive which has to stand first and changes nothing ran without a word and stops now (list and message in `selfcheck/T1195-guide.md`): the 52 first-line/initial directives, including `NOILCLR` and `NLS-CURRENCY-LENGTH"…"`, `NOJVMCLASSPATH` from 11.0 and 12.0 behind the first line (a program which runs on main today stops), `NOCALLMCS` and `COMS85` up to 4.0, `COMP5-BYTE-ORDER"NATIVE"` up to 2.2 Update 2. What to do: move the line before IDENTIFICATION DIVISION, or take it out.
+- One of 23 directives which cannot be in `$SET`, `NOJVMCLASSPATH` at 2.1 to 10.0, and the forms `LIST"filename"`, `LIST()`, `PRINT"filename"`, `PRINT()`: `check` has a remark, `lint` a warning, so its status is 1. This is new for `NODOTNET`, `NOILGEN`, `NOJVMGEN`, `NOILINCREMENTALBUILD`, `NOJVMCLASSPATH` at 2.1 to 10.0 (main was silent there) and the four forms. What to do: take it out, or `--directives`.
 - `--dialect MF:SX-2.0` to `MF:SX-5.0` and `MF:LEVEL-11` (stands for SX-2.2): REMAINDER behind the first line stops there, also `REMAINDER"1"`, which changes nothing and ran. What to do: take it out or put it first. No result of a DIVIDE changes.
-- REMAINDER and SWITCH-TYPE behind a statement, refused today, run. RETRYLOCK stays as on main (T1282).
+- REMAINDER and SWITCH-TYPE behind a statement, refused today, run. SWITCH-TYPE with statements using a switch before and behind a directive of another value is still refused (defect, not yet). RETRYLOCK stays as on main (T1282).
 
 ## Time
 - 2026-12-30 18:13 → 2026-12-30 18:41 task-investigator (T1190, T1193 and T1195 together)
@@ -47,6 +49,8 @@ studies/found-2026-12-30.md section 2, No. 9.
 - 2026-12-30 20:12 → 2026-12-30 20:26 engineer (code) (14 min)
 - 2026-12-30 20:27 → 2026-12-30 21:13 engineer (code) (46 min, waiting for the local queue and a usage limit among them)
 - 2026-12-30 23:25 → 2026-12-30 23:41 feasibility-checker (design correction) (16 min)
+- 2026-12-30 23:42 → 2026-12-31 00:08 feasibility-checker (design review round 3, R1-R9) (26 min)
+- 2026-12-31 01:25 → 2026-12-31 01:33 feasibility-checker (design review round 4, R10-R12) (8 min)
 
 ## Notes for others
 

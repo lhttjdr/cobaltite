@@ -1,0 +1,16 @@
+   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
+   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
+    Finished `release` profile [optimized + debuginfo] target(s) in 1m 52s
+--- 1 counts, 300 fields, own
+without: 1.65 s, Maximum resident set size (kbytes): 385428, graph 3.0 MB, REACHES 0
+with: 2.17 s, Maximum resident set size (kbytes): 385572, graph 14.9 MB, REACHES 4449
+--- 1 counts, 3000 fields, own
+without: 3.55 s, Maximum resident set size (kbytes): 385352, graph 4.4 MB, REACHES 0
+with: 4.09 s, Maximum resident set size (kbytes): 384940, graph 7.8 MB, REACHES 4245
+--- 3 counts, 300 fields, own
+without: 1.87 s, Maximum resident set size (kbytes): 385524, graph 3.0 MB, REACHES 0
+with: 2.67 s, Maximum resident set size (kbytes): 385648, graph 32.2 MB, REACHES 10150
+--- 1 counts, 300 fields,  GLOBAL
+without: 1.75 s, Maximum resident set size (kbytes): 385588, graph 3.0 MB, REACHES 0
+with: 2.38 s, Maximum resident set size (kbytes): 385888, graph 15.2 MB, REACHES 4478
+pool-run: sccache: Compile requests 10 Cache hits 0 Cache misses 9 Non-cacheable calls 1 

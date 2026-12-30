@@ -2,7 +2,7 @@
 id: T1187
 title: "Data flow graph: slices 4, 5, 6 and 9 of T1123, actual length of IBM groups"
 short: "数据流图：表移动、RETURNING、SORT 等漏读写"
-state: running
+state: review
 priority: high
 size: M
 estimate_h: 1.5
@@ -10,9 +10,9 @@ depends: []
 claims: []
 batch: 304
 branch: t1187-graph
-actual_min: 88
-progress: 70
-updated: 2026-12-30 22:49
+actual_min: 168
+progress: 85
+updated: 2026-12-31 00:05
 ---
 
 ## Brief
@@ -29,7 +29,7 @@ studies/found-2026-12-30.md section 2, No. 1; slices in studies/T1123.md. Lines 
 - 2026-12-30 19:21 → 2026-12-30 19:26 semantics-engineer (code, stopped: the design is wrong; 5 min)
 - 2026-12-30 19:27 → 2026-12-30 20:31 semantics-engineer (code of slice 1, 64 min, about 35 of them waiting for a place of local-run.sh)
 - 2026-12-30 21:00 → 2026-12-30 21:19 semantics-engineer (return 1 of T1187 and T1271, 19 min for both; paused)
-- 2026-12-30 22:45 → (open) internal-designer and semantics-engineer (design correction, then code of T1187 and T1271)
+- 2026-12-30 22:45 → 2026-12-31 00:05 internal-designer and semantics-engineer (design correction, then code of T1187 and T1271, 80 min)
 
 ## Log
 
@@ -70,6 +70,13 @@ No code. What the design (design/dataflow.md, "An item which the count moves") h
 
 Slice 1 holds in what was compared: `check` says CAL002 for a header with RETURNING alone and the false "uses 4 bytes of Q" for GIVING alone, in RM, IBM, GC, FUJITSU and HITACHI, as RIF-066 has it (tried with the build of main). But for E6 it can be coded without waiting for slice 3.
 
+### Round 2: design correction and code
+
+The design correction (0ce5357b6) answered P30 to P35 and B1 to B3: rows RIF-066 and RIF-079 to 099, "A missing header comes first", RETURN-CODE at the end of a program by dialect, and "Older and now"; docs tests 11 passed; submitted at the gate as internal-designer.
+
+The code (4d12cbcc0, refs/review/T1187-code) applies P30 to P35 and B1 to B3: `Header::is_missing` / `Entry::is_missing` and `header_missing` in the summary, `links` tells `parameter` first for a missing header (for CALL, LINK and XCTL; not for none or a literal only), an applied header copybook gives its using and returning (only a left copy is missing), `returns_elsewhere` for no level 01 or 77 record of the LINKAGE SECTION, `gives_item` only for `storage` and `back` (RETURN-CODE is read at GOBACK and EXIT PROGRAM for argument and unknown ways; STOP RUN always reads it), and `flow_trace` records the area of a based parameter which is a parameter as that of the parameter (giving-rm green). Tests: 24 graph.rs tests in the pool (the new RIF-079 to 099 tests and the older RETURNING ones) 24 passed; semantics calls/uses/dataflow/prototypes 40+25+53+11 passed; flow_trace 48 passed; graph_cases 60 passed with only the base red rows_and_lines_agree. `result_of_call_of_each_dialect` passes; `result_in_working_storage_is_elsewhere_sc27_8713_03_p_263` added. Controls in one MUT build (selfcheck/T1187-logs/controls.log): MUT=11 (no item guard on header_missing) red, MUT=12 (old is_elsewhere) red on the new semantics test, MUT=13 (old gives_item) red, MUT=14 (old area) red on flow_trace giving-rm, MUT=15 (no is_missing) red. The guide in en, zh, ja (docs/ai/graph-export/README.md, docs/using/other-results.md) and design/flow-trace.md are updated. Code submission waits for the design pass.
+
+
 ## Notes for others
 
 - FORMAT: 25 on main, 27 in all the worktrees of the batch. T1187 (slice 1) and T1236 (design/names-in-items.md) both raise it: once, to 28, for both. The guide pages which name it: docs/ai/graph-export/README.md, arcadedb.md, speed.md, units.md, in en, zh, ja.
@@ -99,3 +106,4 @@ DFL-1031 is not in this branch: it is measured with T1271.
 - Next: settle giving-rm; T1187 P30 to P35 and B1 to B3 when the design commit (RIF-079 ff.) is named here, none yet at 21:20; measure DFL-1031 (time and memory); correct both self-checks; new refs, submit both.
 - Clean up at the end: worktree koopa-rs-t1187-base (detached, only for comparing, nothing in it).
 - 2026-12-30 22:49 internal-designer: design correction committed on t1187-graph (0ce5357b6): design/returning-item-flow.md and cases RIF-066, RIF-079 to 099 (the head copy of the pause, on top of 6fe2a84c4); docs tests 11 passed (selfcheck/T1187-logs/design-docs.log); self-check T1187-design.tsv whole; submitted again.
+- 2026-12-30 23:55 internal-designer and semantics-engineer: T1187 design correction submitted at the gate (0ce5357b6); T1187 code corrections in 4d12cbcc0 (refs/review/T1187-code), tests and MUT controls green; code submission waits for the design pass; limits RIF-096, 097 still open; RIF-098, 099 tested.

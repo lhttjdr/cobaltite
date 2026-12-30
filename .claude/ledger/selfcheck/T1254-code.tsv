@@ -19,3 +19,6 @@ told	P10, P18: write-from.md, other-results.md (4 lines), option-effects.md, jav
 told	P19: other implicit moves are lines of found.md	.claude/ledger/found.md
 control	from_phrase by the word: 1243; GnuCOBOL exempt: 1260; NOIOCONV: 1251a; group not cut: 1340; storage(n): 9(3)PP and SVPP99 of 1341; guard only with the Fail of the IR: 1266; declared before sends: 1344c, d; receiver behind: 1267a	apps/cobaltite-cli/tests/file_cases.txt
 question	P15, P23: from_moves.rs beside into_moves.rs, both by implicit_moves/mod.rs; DAT006 in check and lint: 1268	apps/cobaltite-cli/tests/from_moves.rs apps/cobaltite-cli/tests/implicit_moves/mod.rs
+valid	P11: Java MOVE and FROM of an index-name to a group write the bytes of its number (ISO:1985 pairs); national characters moved to a number are narrowed (IBM pairs): from_moves.rs from_is_the_written_move 4 tests green on 912bb4904	selfcheck/T1254-logs/from-moves.log
+claim	P1, P11: check of cobaltite-cli and cobaltite-java without warnings; rows (57 rows), every_row, guide, evaluate_when and directive green on 912bb4904	selfcheck/T1254-logs/rows.log
+claim	P11, P16: the rows of T1254 in file_cases.txt use uppercase names as their --- told words; FILES-1262b expects READ with H and Q; from_moves skips BIT for compiled and USAGE POINTER as a record, which WRITE refuses by itself	selfcheck/T1254-logs/from-moves.log

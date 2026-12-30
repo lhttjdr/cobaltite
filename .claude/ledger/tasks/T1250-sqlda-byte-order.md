@@ -11,7 +11,7 @@ claims: []
 branch: t1250-sqlda
 batch: 304
 progress: 75
-updated: 2026-12-30 21:22
+updated: 2026-12-31 01:43
 ---
 
 ## Brief
@@ -28,6 +28,8 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-30 20:17 → 2026-12-30 20:53 procobol engineer (36 min, code, return 1; about 25 of them in the queue of local-run)
 - 2026-12-30 20:54 → 2026-12-30 21:01 procobol engineer (words on HiRDB)
 - 2026-12-30 21:03 → 2026-12-30 21:22 procobol engineer (code, return 2, paused by the user; mostly waiting for the design)
+- 2026-12-30 23:44 → 2026-12-30 23:55 feasibility-checker (design after the code return, P31 and P32; PM decision for 3.0 and later; 11 min)
+- 2026-12-31 01:30 → 2026-12-31 01:43 feasibility-checker (design return 3, 6 findings; 13 min)
 
 ## Log
 
@@ -47,6 +49,8 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
   - Uncommitted: everything, design/ too, in koopa-rs-t1250-sqlda on ec4e3d472; copy: t1250.patch in that folder.
   - Checks: docs 11 of 11 before the last words on HiRDB (guide, points, evidence). The check of cobaltite-java and cobaltite-description was under way on this machine: check2.log in that folder. No pool run of this task is under way; no program has run with the new code.
   - Next: 1. P31 waits for the commit of the design author (length of 448 and 456 by release), none yet; 2. code it, Rust and Java, cases, guide in three languages, evidence; OSD-038 and the page still have the old remedies for HiRDB; 3. docs, rules and check by local-run; 4. submit at the gate; 5. "Pool" below after the review.
+
+- 2026-12-31 01:43 feasibility-checker: design return 3 corrected in 1540e0cab (t1250-sqlda, only design/openesql-sqlda.md and design/cases/openesql-sqlda.tsv). 1: SX 2.2 SP1 dbdata.htm and classic/dbdata.htm of SX 4.0 SP2 give 454/455 for fixed-length character, no 452, no 492 (bigint 484); the remedy of USQ143 is by release group: 454 in SX 2.2 and in NE 4.0/5.0, SX 4.0 SP1/SP2, SX 5.0 (table of SX 4.0 SP2); 452 in the other settled releases and (ours, Table 33 of Db2 guide) before SX 2.0; new row OSD-059 and rows OSD-055/056; matrix has a cell for every release of releases/MF.toml (53) and GC. 2: design.tsv line 22 corrected. 3: edges run on main built binary for all 53 releases and MF alone: 768 for 3 in each, log ~/.cobaltite/scratch-moved/T1250/design2/edges.log. 4: OC 4.1 fhsqld.htm (no table), NE 3.0/3.1 dbdtyp.htm. 5: Who is affected rows split HiRDB/no precompiler; Words: HiRDB replaces the whole tail (no 484, 452, MOVE 0); OSD-038/042. 6: COBOL-3.2 (level 10) in the releases before SX 2.0. docs 11/11 (design2/docs-r3c.log). Not compiled or run with the new code.
 
 ## Pool
 
@@ -87,4 +91,5 @@ What the design did not say, and the code has; the page tells it now, and it nee
   - For the commit, my changes alone on HEAD: h1.md, h1.tsv there, or trial commit 40e1ddcf5 (worktree ~/.cobaltite/scratch-moved/T1250/koopa-rs-t1250-check, to be removed).
   - Tests: local-run docs of the trial commit 11/11 (docs1.log there); that of the worktree still waits in the queue (docs2.log). Left: read it; commit design/ only; gate.py submit T1250 design; then the coder.
   - For the PM: evidence.md lets older books count where the later are silent; by that COMP-5 could hold from 3.0 on too, and USQ143 be left for 8192 only.
+- 2026-12-30 23:55 feasibility-checker: design resubmitted in 993a98dfc (t1250-sqlda, only design/openesql-sqlda.md and design/cases/openesql-sqlda.tsv, with the coder's edits of them kept). PM decision applied: from 3.0 on the length is COMP-5 too, with the warning for a COMP length, as the SQLDA pages from 3.0 on list only names and values and the older books count (evidence.md); USQ143 is left for 8192 (every release), for the releases before Server Express 2.0 (OC-4.1, NE-3.0, NE-3.1 and earlier levels) and for rules without a release of Micro Focus (GC). `settled_length` by `is_micro_focus` and the place of the release in the order of releases/MF.toml (`versions()`, after `meant`), because `release_of_micro_focus` gives `VC-12.0` for GC too. Rows OSD-017, 018, 034, 035, 047, 048, 050, 055, 056; words for the three USQ143 messages (865/8192), for the USQ142 length message and for the length warning without and with 8192 at `unguaranteed`; Who is affected; matrix and design.tsv. docs 11/11 with local-run (design2/docs.log). Not compiled or run with the new code; P31 is coded by the coder after the design review.
   - Slip: for some minutes I had put these two design files into koopa-rs-t1194-sql, and restored them to its HEAD; I had not looked first whether they were changed there. No script or patch of its coder names them.
