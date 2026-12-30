@@ -794,3 +794,31 @@ END PROGRAM OUTER.
     assert_eq!(out.lines().collect::<Vec<_>>(), ["CONN   0 0000"], "{messages}");
     assert!(messages.contains("OD of CALL 'MQOPEN': no binary item of 4 bytes is declared at byte 4 of OD (IBM MQ 9.4 q098100_)"), "{messages}");
 }
+
+/// CHK-149: MQGET tells of an argument which is not there itself, with its name and its page. While some bytes of new memory are not known
+/// each argument is looked for before the call, as one which it fills can move another one. No queue manager is asked in either.
+#[cfg(all(feature = "mq", target_os = "linux"))]
+#[test]
+#[ignore = "needs the C client of IBM MQ: set COBALTITE_MQ, see tools/mq-test.sh"]
+fn arguments_are_looked_for_only_while_some_bytes_are_not_known_q101830_() {
+    let (server, _, lib) = queue_manager();
+    let p = Place::new("arguments");
+    p.write("in.toml", MQ);
+    for (before, is_of_the_call) in [("", true), ("    CALL 'CBL_ALLOC_MEM' USING PT BY VALUE 100 0 RETURNING S4\n", false)] {
+        p.write(
+            "get.cbl",
+            &fixed(&format!(
+                "IDENTIFICATION DIVISION.\nPROGRAM-ID. G.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9 VALUE 0.\n01 PT POINTER.\n01 S4 PIC 9(9) COMP-5.\n01 H PIC S9(9) BINARY VALUE 0.\n\
+                 01 L PIC S9(9) BINARY VALUE 4.\n01 B PIC X(400).\n01 CC PIC S9(9) BINARY.\n01 RCG.\n    05 RCS PIC S9(9) BINARY OCCURS 3.\nPROCEDURE DIVISION.\n    DISPLAY 'BEFORE'\n{before}\
+                 \u{20}   CALL 'MQGET' USING H H B B L B L CC RCS(K)\n    DISPLAY 'AFTER'\n    STOP RUN.\n"
+            )),
+        );
+        let mut c = p.command(&[&RUN[..], &["in.toml", "get.cbl"]].concat());
+        qm_env(&server, &lib).iter().for_each(|(name, value)| {
+            c.env(name, value);
+        });
+        let (code, out, messages) = shown(c.output().unwrap());
+        assert!(code != 0 && out == "BEFORE\n" && messages.contains("a subscript of RCS is 0"), "{code} {out} {messages}");
+        assert_eq!(messages.contains("CALL 'MQGET': a subscript"), is_of_the_call, "{messages}");
+    }
+}

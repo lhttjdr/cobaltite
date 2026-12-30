@@ -105,8 +105,10 @@ pub struct Ctx {
     fault: Option<Fault>,
     /// The statement computes something, and faults are not the end yet.
     in_arithmetic: bool,
-    /// A pair of operands is asked about (`cbl_ask`): one which is not there is a fault too, and not the end.
+    /// A place is asked about (`cbl_ask`): one which is not there is a fault too, and not the end.
     asks: bool,
+    /// The random number and `zero_power` as they were before that.
+    before_asking: (u64, bool),
     is_checked: bool,
     zero_power: bool,
     outcome: Outcome,
@@ -320,6 +322,7 @@ pub unsafe extern "C" fn cbl_start(meta: *const u8, length: usize) -> *mut Ctx {
         fault: None,
         in_arithmetic: false,
         asks: false,
+        before_asking: (0, false),
         is_checked: false,
         zero_power: false,
         outcome: Outcome::Succeeded,
@@ -875,23 +878,27 @@ pub unsafe extern "C" fn cbl_arithmetic(ctx: *mut Ctx, checked: bool) {
     ctx.fault = None;
 }
 
-/// The places of a pair of operands are looked for, until `cbl_asked`. No fault of the statement is pending then, which this would forget: a
-/// pair is asked before the statement computes, and one which is asked at the turn of a receiver behind `cbl_computed`, which took the fault.
+/// Places are looked for, those of a pair of operands or one whose bytes are looked at, until `cbl_asked`. No fault of the statement is pending
+/// then, which this would forget: that is before the statement computes, or at the turn of a receiver behind `cbl_computed`, which took the fault.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_ask(ctx: *mut Ctx) {
     let ctx = &mut *ctx;
     ctx.asks = true;
+    ctx.before_asking = (ctx.random.get(), ctx.zero_power);
     ctx.in_arithmetic = true;
     ctx.fault = None;
 }
 
-/// They were looked for. Gives whether each of them is there.
+/// They were looked for. Gives whether each of them is there. Nothing else stays of it: the statement gets the random numbers which it gets
+/// without a look.
 #[no_mangle]
 pub unsafe extern "C" fn cbl_asked(ctx: *mut Ctx) -> bool {
     let ctx = &mut *ctx;
     ctx.asks = false;
     ctx.in_arithmetic = false;
-    ctx.zero_power = false;
+    let (random, zero_power) = ctx.before_asking;
+    ctx.random.set(random);
+    ctx.zero_power = zero_power;
     ctx.fault.take().is_none()
 }
 
@@ -1701,7 +1708,7 @@ pub unsafe extern "C" fn cbl_accept(ctx: *mut Ctx, program: u32, kind: u32, ptr:
         }
     };
     let kind = ctx.kind(kind).clone();
-    ctx.undefined.knows(ptr, len);
+    ctx.undefined.defines(ptr, len);
     match statements::accept_line(&kind, bytes_mut(ptr, len), &line, converts, ctx.text(name)) {
         Ok(()) => {}
         Err(NotAccepted::Fault(fault)) => ctx.fault(fault),
@@ -2352,7 +2359,7 @@ pub unsafe extern "C" fn cbl_accept_file(ctx: *mut Ctx, program: u32, file: u32,
         Ok(true)
     });
     let Ok(given) = given;
-    ctx.undefined.knows(ptr, given as u64);
+    ctx.undefined.defines(ptr, given as u64);
     if (given as u64) < len {
         let ended = statements::accept_at_end(ctx.text(name), &ctx.meta.files[file as usize].name, &ctx.meta.programs[program as usize].unspecified);
         if let Err(text) = ended {
@@ -3253,7 +3260,7 @@ pub unsafe extern "C" fn cbl_accept_clock(ctx: *mut Ctx, what: u32, kind: u32, p
     let clock = [Clock::Date, Clock::LongDate, Clock::Day, Clock::LongDay, Clock::DayOfWeek, Clock::Time][what as usize];
     let now = ctx.time().unwrap_or_else(|text| ctx.fail(&text));
     let (number, digits) = clock.of(&now);
-    ctx.undefined.knows(ptr, len);
+    ctx.undefined.defines(ptr, len);
     if let Err(fault) = move_to(ctx.kind(kind), bytes_mut(ptr, len), Source::Literal(Decimal::new(number, 0), digits)) {
         ctx.fault(fault);
     }

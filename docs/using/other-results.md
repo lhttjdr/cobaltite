@@ -92,6 +92,9 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | All dialects: [a contained program whose header has an item of the program around it](#a-parameter-which-is-an-item-of-the-program-around-it) after `USING`, `RETURNING` or `GIVING` | Cobaltite ended with an internal error, or compared the argument with another item | `run`, `compile` and `java` refuse it; `check`, `lint` and the graph tell that it is not known what is done with the argument | Describe the item in the `LINKAGE SECTION` of the contained program |
 | Micro Focus: [`RETURNING` in the header of a contained program](#a-parameter-which-is-an-item-of-the-program-around-it) | Refused before the run | Runs, as in a separate program (HRLHLHDPF602) | Nothing |
 | Micro Focus: [a record sequential file on disk which has `WRITE` with and without `ADVANCING`](files.md#a-report-which-has-write-with-and-without-advancing), as a report with a heading `AFTER ADVANCING PAGE` | A record without the phrase was on a new line | It follows what is there, as long as the record area | Write `AFTER ADVANCING 1 LINE` in every `WRITE`, or assign the file to `LINE ADVANCING FILE` |
+| `run` and compiled programs while [some bytes are not known](#receivers-and-subscripts-while-bytes-are-not-known): a subscript which is not valid, or an item without a value, to which the statement does not come, or which an earlier receiver replaces | The run stopped | It goes on, as in Java | Nothing |
+| The same: [a binary receiver behind the item in its subscript](#receivers-and-subscripts-while-bytes-are-not-known), as `ADD 1 TO K TN(K)`; Micro Focus also `SET ADDRESS OF NM E(TN(1)) TO PT`, there in Java too | The run went on with what was in the bytes | It stops: `TN is used, but what is in it is not known`, or `READ left it undefined` | Give the item a value before the statement; for `SET ADDRESS OF` write three statements |
+| Dialects of the IBM mainframe after a shorter record, and Micro Focus after `ACCEPT ... FROM ENVIRONMENT` without the variable: [`SET` of pointers one of which moves another, or a `CALL` whose item of `RETURNING` is not there](#receivers-and-subscripts-while-bytes-are-not-known), and later a use of such bytes | The run went on with what was in the bytes | It stops at the later use | Give the bytes a value before they are used |
 
 ## More than 30 digits on the way
 
@@ -1387,3 +1390,121 @@ LINKAGE SECTION.
 ```
 
 **With Micro Focus a contained program can have `RETURNING` in its header**, as a separate one (HRLHLHDPF602, HRLHLHPDF403). IBM forbids it there (Enterprise COBOL 6.4 Language Reference, p. 264), and the message says what to do: give the item back as a parameter after `USING`.
+
+## Receivers and subscripts while bytes are not known
+
+**A statement does what it does without such bytes, until it uses one of them.** Some bytes of the storage can be without a known value:
+
+- new memory of `CBL_ALLOC_MEM` (Micro Focus), until all of it has a value or is given back;
+- the rest of a record area after a shorter record (dialects of the IBM mainframe, and Micro Focus with `HOSTFD`);
+- the item of `ACCEPT ... FROM ENVIRONMENT` where the variable is not there (Micro Focus);
+- a parameter with `rest = "unknown"` in the [description of the input](input/README.md);
+- a copy of the SQLCA, the targets of a block of PL/SQL which ended with an exception, and a NULL with `UNSAFE_NULL=YES`.
+
+In such a run `run` and compiled programs looked for each item of a statement before it began, with the subscripts of before. Now an item which cannot be found is told only where the statement comes to it, and a receiver whose place an earlier one changes is looked at when its turn comes. Java did so already, but for `SET ADDRESS OF`.
+
+`K` is 0 where nothing else is said, `E` is a table with values, and `TN` a table in such bytes:
+
+| Statement | An earlier Cobaltite | Now |
+| --- | --- | --- |
+| `ADD 1 TO K E(K)`, also `SUBTRACT`, `MULTIPLY` and `DIVIDE ... INTO` | `a subscript of E is 0, and has to be from 1 to 3` | Goes on with `E(1)` |
+| `COMPUTE C = 1 / K + E(K) ON SIZE ERROR ...` | `a subscript of E is 0, and has to be from 1 to 3` | The statements of `ON SIZE ERROR` |
+| The same without `ON SIZE ERROR` | `a subscript of E is 0, and has to be from 1 to 3` | `division by zero` |
+| `CALL "NOSUCH" USING E(K) ON EXCEPTION ...` | `a subscript of E is 0, and has to be from 1 to 3` | The statements of `ON EXCEPTION` |
+| `STRING "abcdef" E(K) DELIMITED BY SIZE INTO A`, `A` has 3 characters; not GnuCOBOL | `a subscript of E is 0, and has to be from 1 to 3` | Overflow, goes on; Java still stops |
+| `SUBTRACT 1 FROM K TN(K)`, `K` is 2, only `TN(1)` has a value | `TN is used, but what is in it is not known` | Goes on with `TN(1)` |
+| `MOVE 2 TO TN(1) E(TN(1))` | `TN is used, but what is in it is not known` | Goes on: `TN(1)` is 2 when `E` is found |
+| **`ADD 1 TO K TN(K)`, `K` is 1, `TN(2)` has no value, binary** | Went on with what was in the bytes | `TN is used, but what is in it is not known` |
+| **After a shorter record, or after `ACCEPT ... FROM ENVIRONMENT` without the variable: `CALL "NOSUCH" RETURNING E(K) ON EXCEPTION ...`, or `SET Q1 TP(N + 1) TO NULL` with `N` in the storage of `Q1`, and later a use of other bytes without a value** | Went on with what was in the bytes | `... is used, but READ left it undefined`, or `but ACCEPT ... FROM ENVIRONMENT left it undefined`, at the later use |
+| **Micro Focus: `SET ADDRESS OF NM E(TN(1) + 1) TO PT`, `TN` is in `NM`, `PT` is at new memory** | Went on, if `NM` had an address before | `TN is used, but what is in it is not known` |
+
+After a shorter record the message is `TN is used, but READ left it undefined`.
+
+**Only the statements in bold stop programs which went on.** `ADD` and `SET ADDRESS OF` give the message at that statement, `CALL` and `SET Q1` where the bytes are used later. This program, with `cobaltite run --dialect MF --format FREE TURN.cbl`, showed `2 00001` and now stops at the `ADD`:
+
+```cobol
+identification division.
+program-id. TURN.
+data division.
+working-storage section.
+01 p pointer.
+01 rc pic 9(9) comp-5.
+01 k pic 9 value 1.
+linkage section.
+01 t.
+   02 tn pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using p by value 6 0 returning rc
+set address of t to p
+move 5 to tn(1)
+add 1 to k tn(k)
+display k " " tn(2)
+goback.
+```
+
+- **What to do:** give the item a value before the statement: with `move 0 to tn(2)` in front of the `add` it shows `2 00001`.
+- **For `SET ADDRESS OF NM E(TN(1) + 1) TO PT` a value before the statement does not help**: it goes to the storage where `NM` was. This program stops at its last `SET`:
+
+```cobol
+identification division.
+program-id. MOVED.
+data division.
+working-storage section.
+01 pt pointer.
+01 rc pic 9(9) comp-5.
+01 old.
+   02 ot pic 9(4) comp-5 occurs 3 value 0.
+01 pg.
+   02 e pointer occurs 3.
+linkage section.
+01 nm.
+   02 tn pic 9(4) comp-5 occurs 3.
+procedure division.
+call "CBL_ALLOC_MEM" using pt by value 6 0 returning rc
+set address of nm to address of old
+set address of nm e(tn(1) + 1) to pt
+display "after"
+goback.
+```
+
+  Write three statements in its place:
+
+```cobol
+set address of nm to pt
+move 0 to tn(1)
+set e(tn(1) + 1) to pt
+```
+- For memory of `CBL_ALLOC_MEM`, `--unspecified UCA072=unguaranteed` takes the bytes as x"00", with a warning.
+
+**This program goes on now**, with `cobaltite run --dialect MF --format FREE --input input.toml LOOKS.cbl`. It shows `size error` and `after`, as its translation does:
+
+```cobol
+identification division.
+program-id. LOOKS.
+data division.
+working-storage section.
+01 k pic 9 value 0.
+01 c pic 9(3) value 0.
+01 e-table value "123".
+   02 e pic 9 occurs 3.
+linkage section.
+01 t.
+   02 tn pic 9 occurs 3.
+procedure division using t.
+compute c = 1 / k + e(k)
+  on size error display "size error"
+end-compute
+display "after"
+goback.
+```
+
+```toml
+format = 1
+[[parameters]]
+name = "T"
+rest = "unknown"
+[parameters.values]
+"TN(1)" = 1
+```
+
+**Not yet so:** Java still stops for an operand of `STRING` or `UNSTRING` with a subscript which is not valid, also if the statement does not come to it. Test the subscript with `IF` before the statement. And two kinds still go on with undefined bytes, without a message. In Java, and with Micro Focus after `ACCEPT ... FROM ENVIRONMENT`, `CALL ... RETURNING E(1)` takes `E(1)` as given, also if no program gives it a value. And after `SORT`, `MERGE`, `RETURN`, `XML PARSE`, `CANCEL`, `FREE`, a report, a statement for messages or the screen, or `PERFORM` of a section with parameters, all bytes of the program are taken as given. Do not use the rest of a shorter record after these, or give it a value first.

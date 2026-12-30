@@ -440,7 +440,7 @@ A receiver whose place an earlier receiver of the same operation changes, and ea
   - A turn belongs to an operation and the number of a receiver in it. Whoever writes an operation notes which one it is (`moving`) and writes its looks first: `operation`, and also `arithmetic` and `divide_of_acos`, for `Compute` and `Divide`, with ON SIZE ERROR and without. `look_late(n)` takes only a turn of that operation.
   - `all_shares_asked` proves it: an operation or a turn whose looks were not written is an internal error, and no Java is written. No statement is left out.
 - Where GnuCOBOL reads the sender again for each receiver (`Operand::is_read_again`), the sender is asked about with `Receiver(n)`. If the answer is a turn, its looks stand at that turn, before those of the receiver (WHN-175).
-- `ADD 1 TO K TN(K)` looks at the TN(K) of the new K (CALLS-1230, 1231). `run` does not yet: it asks in the first phase, with the old K, and not again.
+- `ADD 1 TO K TN(K)` looks at the TN(K) of the new K, as `run` and compiled programs (CALLS-1230, 1231; [checks-of-operations.md](checks-of-operations.md), "When an operand is asked").
 - What a statement changes is no longer undefined: `defines` is written by the same module, behind the looks at bytes, and for a receiver with a turn at that turn (CALLS-1234).
 - Where control does not come to a receiver, as after a division by zero, its looks at a turn are not done either: they stand in the same branch as the storing.
 
@@ -467,7 +467,7 @@ A lambda reads only variables which are never set again. Hence:
 
 - Java evaluates a subscript of an item in WORKING-STORAGE before `STRING` and `UNSTRING`, also where its turn does not come (CALLS-1221, 1222).
 - The items of `INTO` in EXEC SQL are looked at before the statement, also where no row is found (CALLS-1229).
-- `run` looks for a place in the first phase, while bytes are not known: CALLS-1220, 1223, 1225, 1227, 1230, 1231, 1236, 1364 and 1365. It asks within one operation, with the old subscript; from one operation to the next it is right. Java is right there. The guide tells both messages (CALLS-1249). Compiled programs refuse `rest = "unknown"` at their start (CALLS-1369); new memory in them is not looked at.
+- Compiled programs refuse `rest = "unknown"` at their start (CALLS-1369).
 
 ### Ruled out
 

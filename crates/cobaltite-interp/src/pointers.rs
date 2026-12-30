@@ -9,7 +9,7 @@ use cobaltite_runtime::letters::Wanted;
 use cobaltite_runtime::programs::By;
 use cobaltite_runtime::{move_to, Decimal, Kind};
 
-use crate::{constant, Machine, Problem, Result1};
+use crate::{constant, Machine, Problem, Result1, Turns};
 
 /// Instead of the range of a parameter: its storage is gone.
 pub(crate) const GONE: Range<usize> = usize::MAX..usize::MAX;
@@ -187,7 +187,7 @@ impl<'a> Machine<'a> {
     /// The same where the pointer `to` was found before.
     pub(crate) fn put_address_at(&mut self, to: &Place, range: Range<usize>, address: u64) -> Result1<()> {
         let Kind::Pointer(p) = &*to.kind else { unreachable!("it is a pointer") };
-        self.unknown.knows(range.clone());
+        self.defines(&range);
         match p.put(&mut self.memory[range], address) {
             true => Ok(()),
             false => wrong(addresses::no_more_addresses(&to.name)),
@@ -196,9 +196,13 @@ impl<'a> Machine<'a> {
 
     // -- operations ----------------------------------------------------------
 
-    pub(crate) fn point(&mut self, to: &[Place], at: &Address) -> Result1<()> {
+    pub(crate) fn point(&mut self, turns: Turns, to: &[Place], at: &Address) -> Result1<()> {
         let address = self.address(at)?;
-        to.iter().try_for_each(|p| self.put_address(p, address))
+        for (n, p) in to.iter().enumerate() {
+            self.look_at_turn(turns, n)?;
+            self.put_address(p, address)?;
+        }
+        Ok(())
     }
 
     pub(crate) fn point_by(&mut self, pointer: &Place, by: &Expression) -> Result1<()> {

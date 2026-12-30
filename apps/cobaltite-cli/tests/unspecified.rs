@@ -846,7 +846,7 @@ fn settings_and_commands_of_the_guide_on_calls_hrcdrhcdir7k_hrlhlhdpf602() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// CALLS-1369: the example of docs/using/calls.md, "Where run stops and Java goes on", as a compiled program: it does not take a description
+/// CALLS-1369: the example of docs/using/other-results.md, "Receivers and subscripts while bytes are not known", as a compiled program: it does not take a description
 /// with bytes which are not known, and does the same as `run` with all of them.
 #[test]
 fn a_compiled_program_refuses_bytes_which_are_not_known() {
@@ -858,11 +858,12 @@ fn a_compiled_program_refuses_bytes_which_are_not_known() {
         }
     };
     for of in ["docs", "docs/zh", "docs/ja"] {
-        let page = std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("../../{of}/using/calls.md"))).unwrap().replace('\r', "");
-        let part = &page[page.find("program-id. LOOKS.").unwrap()..];
+        let page = |name: &str| std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("../../{of}/using/{name}"))).unwrap().replace('\r', "");
+        let results = page("other-results.md");
+        let part = &results[results.find("program-id. LOOKS.").unwrap()..];
         let source = format!("identification division.\n{}", part.split("```").next().unwrap());
         let toml = part.split("```toml\n").nth(1).unwrap().split("```").next().unwrap();
-        assert!(page.contains("not supported in compiled programs: "), "{of}");
+        assert!(page("calls.md").contains("not supported in compiled programs: "), "{of}");
         let dir = folder(&format!("guide-looks-{}", of.replace('/', "-")), None);
         std::fs::write(dir.join("LOOKS.cbl"), &source).unwrap();
         let mut args = vec!["compile", "--dialect", "MF", "--format", "FREE", "-o", "looks", "LOOKS.cbl"];
