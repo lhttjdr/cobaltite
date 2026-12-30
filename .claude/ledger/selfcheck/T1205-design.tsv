@@ -1,0 +1,27 @@
+# T1205 design, points P1 to P6
+reader	P2: who asks run.display-numbers (search display_as, displayed_item, style(, rules.shown, follows_micro_focus in crates and apps): can_show for run, compiled, Java and check	crates/cobaltite-ir/src/statements.rs:1735 ; MDN-001 to 060
+reader	P2: display_as: interpreter, compiled programs, EXHIBIT (length for CHANGED), both lists of SEND MAP	crates/cobaltite-runtime/src/moves.rs:775 crates/cobaltite-interp/src/lib.rs:2541 crates/cobaltite-native/src/lib.rs:1507 crates/cobaltite-ir/src/exhibit.rs:269 crates/cobaltite-interp/src/cics/terminal.rs:56 crates/cobaltite-native/src/cics.rs:894 ; MDN-030 to 032
+reader	P2: Java: shown_by_micro_focus and Cobol.displayDigits	crates/cobaltite-java/src/texts.rs:1156 crates/cobaltite-java/src/Cobol.java:2508
+reader	P2: do not ask it: EXEC SQL (Style::Readable), CHARACTER functions (AsStored), MOVE, STRING, JSON and XML GENERATE; DISPLAY on a screen and UPON ENVIRONMENT-NAME return before can_show	crates/cobaltite-description/src/sql.rs:5423 crates/cobaltite-interp/src/functions.rs:154 crates/cobaltite-ir/src/screens.rs:168 crates/cobaltite-ir/src/outside.rs:146
+reader	P2: flow and uses run on a program with COMP-3 shown, and tell the item as used	selfcheck/T1205-logs/design-java-check.log
+valid	P1: SIGN LEADING, COMP-3 and COMP-X in each form of the table, alone, in a table, a group, LINKAGE, REDEFINES: all refused today	selfcheck/T1205-logs/design-today.log
+valid	P1: what runs today and stays: zoned trailing and separate, 9(n) COMP-3, COMP, COMP-5, in run, compiled and Java	selfcheck/T1205-logs/design-today.log selfcheck/T1205-logs/design-java-check.log
+valid	P1: COMPAT and SEP from 4.0 on show SIGN LEADING and COMP-3 today (}05 00N 005; -005 -005) and are not touched	selfcheck/T1205-logs/design-today.log
+refusal	P3: UDT078, COMP-3 with a sign, ENTCOBOL at 2.2: a program reaches its place (m045 at MF:VC-2.2, refused today by the old words); remedy tried: MOVE to S9(3)V99 and to an edited item, 00150- and -1.50 (m046)	selfcheck/T1205-logs/design-today.log
+refusal	COMP-X with a sign (m024): bhx1742953021833 "must not be signed"; remedy: leave the S out, which is m020 of the table	selfcheck/T1205-logs/design-today.log
+refusal	DISPSIGN"ROCKET" before 11.0: remedy: without it the sign is by the data definition before 4.0 (m047 at 2.2), and SEP is there from 4.0 on (m041)	selfcheck/T1205-logs/design-today.log
+claim	P1: page or published result of each cell is in the column source of its row; the 11.0 release notes were opened (pdftotext, lines 412 and 1146)	design/cases/mf-display-numbers.tsv reference/micro-focus/visual-cobol-11.0-en/enterprise-developer-eclipse-110-release-notes.pdf
+claim	P4: a positive COMP-3 has +: HRLHLHPDF40M has "+" and "-" for a separate sign; the vendor prints + for COMP-5; no positive COMP-3 was found printed. The blank of KB 2487 is a lost +: the same page has "either plus ( ) or minus (-)"	reference/micro-focus/enterprise-developer-2.1-en/HRLHLHPDF40M.html ~/.cobaltite/scratch-moved/T1205/web/mainframe-express-and-mainframe-display-statement-output-differences-21853.html
+claim	Thread 6381 has "with comp-3 gives the same result" and does not say of which variable	~/.cobaltite/scratch-moved/T1205/web/display-wrong-format-in-micro-focus-visual-cobol-6381.html
+claim	COMP with NOTRUNC has ten digits for S9(9), as KB 2487 (m053)	selfcheck/T1205-logs/design-today.log
+claim	COMP-5 has the digits which the table gives COMP-X (m020c5 to m023c5)	selfcheck/T1205-logs/design-today.log
+claim	P5: run and compile print the note on assumed rules with run.display-numbers in it for each program of MF, java prints none; the evidence stays assumed, so the note stays	apps/cobaltite-cli/src/run.rs:293 crates/cobaltite-rules/rules/MF-run.toml:501
+when	P1, P3: UDT078 needs all of: Shown::MicroFocus, a dialect of the mainframe, no DISPSIGN at the level, COMP-3, S. Without each: DISPSIGN, MF, 4.0, SIGN LEADING, 9(3) COMP-3	MDN-010, 040, 042, 045, 047
+when	P1: ROCKET: a dialect of the mainframe and 11.0; without the first nothing changes, before the second refused	MDN-040 to 042
+told	To correct with the code (searched DISPSIGN, display-numbers, COMP-X, "not known what is shown" in docs, design, crates): list in the task file, points 7 to 10	tasks/T1205-mf-display-signs.md
+told	design/mf-mainframe-dialects.md: display_sign and ROCKET corrected; MFD-17, 18 and NUM-198 are still true	design/mf-mainframe-dialects.md
+control	The conditions of UDT078, each dropped alone: dialect: MDN-010 red; release: MDN-040 or the COMPAT test of signs_with_dispsign_guid_d16c5a95; COMP-3: MDN-047; S: MDN-047 (9(3) COMP-3)	by reading; build with the code
+control	Packed behind only for MicroFocus: without the style the SEP line of signs_with_dispsign_guid_d16c5a95 (-045) turns red; COMP-X only with S refused: MDN-020 and MDN-024	by reading; build with the code
+question	P6: affected programs: none stops; one list of CICS changes; what is refused now and runs then	MDN-032; "Affected" in the task file
+question	Rule for zoned items: also binary and packed ones? A rule for one dialect in shared code? A second dialect with a page of its own?	the table "What micro-focus shows"; display_as changes for Style::MicroFocus alone; UDT078 has its own source
+question	A page ID of one edition: do the older ones have it?	HRLHLHCLANU943 and lrclan of Object COBOL 4.1 for COMP-X; HRLHLHPDF80D since 4.1 for the separate sign

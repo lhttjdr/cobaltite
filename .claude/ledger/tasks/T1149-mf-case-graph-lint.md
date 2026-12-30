@@ -45,3 +45,4 @@ commits: 98e117821 54f78c964 69d7bab47 in t1149-case-linker. Slices 1 and 2 of t
 
 ## Decision of the PM, 2026-12-30 12:45
 D1: GnuCOBOL and LONGMIXED get rows, no code, in slice 1. Order: slices 1 and 2 before T1150.
+- 2026-12-30 13:50 pm: a CALL "sub" goes to `sub` alone, as run does: confirmed (the brief was wrong).

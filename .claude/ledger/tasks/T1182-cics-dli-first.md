@@ -7,8 +7,10 @@ priority: medium
 size: M
 estimate_h: 4.5
 depends: []
-claims: []
-progress: 0
+worktree: /home/demo/Workspaces/koopa-rs-t1182-cics-dli
+branch: t1182-cics-dli
+claims: [design/dli.md, design/cics-files-queues.md, design/cases/cics-dli.tsv, crates/cobaltite-description/src/cics/exec/store.rs, crates/cobaltite-description/src/cics/exec/commands.rs, crates/cobaltite-description/src/dli/exec.rs, crates/cobaltite-description/src/dli/exec/store.rs]
+progress: 25
 batch: 303
 updated: 2026-12-30 13:02
 ---
@@ -16,3 +18,36 @@ updated: 2026-12-30 13:02
 ## Brief
 
 Slices 1, 2 and 4 of studies/T0902.md, with pages and places there. The study is done; W3 (HERE) needs a second source first. Affected: section 5 of the study; tests of today pin wrong results (section 2 D).
+
+## Log
+
+- 2026-12-30 13:35 internal-designer: design/cics-files-queues.md, design/dli.md, design/cases/cics-dli.tsv (101 rows: 51 defect, 40 right today, 10 unsettled). All trials: selfcheck/T1182-logs/today.log; the programs: ~/.cobaltite/scratch-moved/T1182 (today.py makes them, t1.py to t8.py, folder d).
+- New against the study: any other call on the PCB ends the hold, a rejected one too (IMS13 p. 9); GNP with search arguments after P and an ISRT elsewhere panics or gives a wrong key; an address of zeros is the start of an ESDS (APG p. 595); CICS/MVS 1991 p. 81 confirms READ RRN GTEQ and GTEQ of an ESDS.
+
+## The six open points, as decided
+
+| Point | Decision |
+| --- | --- |
+| F with RULES=LAST | no point, no stop: LAST counts, as today (IMS13 pp. 28, 232; IMS10 p. 343) |
+| Root of HDAM with an equal key | no point: RULES, F and L hold among the equal keys (IMS13 pp. 27-28) |
+| Parentage set with P | no point: stays (IMS13 p. 222) |
+| Key length after KEYLENGTH(0) | UCI053, refused only where the two pages give another record |
+| KEYLENGTH(0) with EQUAL | UCI054, also for STARTBR and RESETBR (one function) |
+| GTEQ of an ESDS browse | UCI055, always |
+| new: F and L in one SSA of ISRT | UDL005 |
+
+No level accepts them, as for all points of CICS and DL/I.
+
+## Order of the code
+
+Three commits: 1. EIB (CDL-001 to 016). 2. DL/I (CDL-030 to 081), after slice A of T1141 is in the tree. 3. Browse and READ (CDL-100 to 151). Table test: a new `apps/cobaltite-cli/tests/cics_dli_cases.rs`, function `cics_dli_cases`, after `library_cases` of library_routines.rs: each row a program with its description and expected output, run and compiled, `COBALTITE_CASES` by `selection`. Rows then get `yes`, the test and `ok` or `refused`. No row is green before its rule: 40 rows are right today and hold what must not change.
+
+## Notes for others
+
+- **Web search for UCI053, UCI055 and UDL005 is not done**, before the code: Bing by a headless browser answered with unrelated pages, DuckDuckGo with a captcha (not bypassed), Google and Yahoo! JAPAN with nothing, ibm.com/docs with its block page. Queries: READNEXT KEYLENGTH(0) current key length; STARTBR RBA GTEQ ESDS not valid; STARTBR KEYLENGTH(0) EQUAL; ISRT command codes F and L, in English, Japanese, Chinese. Local books: CICS TS 5.2 and 5.3 APR and APG, CICS/MVS 2.1.2 (its scan writes KEYLENGTH(O), so a search for (0) misses it), IMS 9, 10, 13, IMS/ESA 6, HRRHCAPIAS2G of Enterprise Developer 11.0.
+- T1183: READ and DELETE with KEYLENGTH(0) and EQUAL (U1) belong to UCI054; the notes 2 to 7 of EIBRCODE; QUERY and RETRIEVE between Get and REPL; RIDFLD changed to X'FF' before READPREV.
+- New finding, docs or code: roots of HDAM are sorted by key when the description is read (Tree::new), while docs/execution/dli.md:131 says they are in the order of `records` (log, hd1).
+
+## Time
+
+- 2026-12-30 13:08 → 13:50 internal-designer (design)

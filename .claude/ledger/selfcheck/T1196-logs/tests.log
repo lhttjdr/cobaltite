@@ -1,0 +1,42 @@
+pool-run: took i-052f33a4405c40331 (2 other runs there)
+   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
+    Finished `test` profile [optimized] target(s) in 0.92s
+  Executable tests/micro_focus_p64.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c838665b50fc4d5e/out/micro_focus_p64-c838665b50fc4d5e)
+    Finished `test` profile [optimized] target(s) in 0.09s
+     Running tests/micro_focus_p64.rs (/home/ubuntu/t/debug/build/cobaltite-interp/c838665b50fc4d5e/out/micro_focus_p64-c838665b50fc4d5e)
+
+running 12 tests
+test group_with_a_pointer_wxl1742952461947 ... ok
+test without_a_platform_runs_where_the_size_does_not_show ... ok
+test by_value_of_eight_bytes_hrlhlhpdf804 ... ok
+test example_of_a_handle_hhclchcall12 ... ok
+test return_code_by_reference_hrcdrhcdir5s ... ok
+test long_binaries_hrcdrhcdir3t ... ok
+test return_code_beyond_four_bytes_hrcdrhcdir5s ... ok
+test return_code_to_a_qualified_item_hrcdrhcdir5s ... ok
+test without_a_platform_refused_where_the_size_shows_wxl1742952461947 ... ok
+test sizes_by_platform_hrcdrhcdir92 ... ok
+test the_advice_without_a_platform_works_hrcdrhcdir92_hrcdrhcdir5s ... ok
+test return_code_beyond_four_bytes_by_other_senders_hrcdrhcdir5s_hrlhlhdrmf01u922 ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
+    Finished `test` profile [optimized] target(s) in 1.14s
+  Executable tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+    Finished `test` profile [optimized] target(s) in 0.10s
+     Running tests/design_cases.rs (/home/ubuntu/t/debug/build/cobaltite-rules/717b02df795f241d/out/design_cases-717b02df795f241d)
+
+running 5 tests
+test faults_of_a_design_page_are_found ... ok
+test faults_of_a_case_table_are_found ... ok
+test defects_of_host_variables_have_their_programs ... ok
+test design_pages_name_what_is_there_and_no_tasks ... ok
+test case_tables_name_tests_which_are_there ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.54s
+
+-rwxr-xr-x 2 ubuntu ubuntu 68666720 Dec 30 04:20 /home/ubuntu/t/debug/cobaltite
+pool-run: sccache: Compile requests 2 Cache hits 0 Cache misses 0 Non-cacheable calls 2 

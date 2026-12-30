@@ -751,3 +751,10 @@ time	task	verb	gate	who	what	back to
 2026-12-30 13:31	T0614	return	study	feasibility-checker	the eight points are answered rightly; one new: a negative number cut to zero keeps its sign (H 837, 838, MOVE -10000 to S9(4)), the run writes +0 without a word (feas/mz.cbl); a decision for COMPUTE is needed. Assumption 4: one place in run and compiled, two in Java (java/files.rs:968). P15 corrected (S 504), P19 added. studies/T0614.md, Feasibility, second check	
 2026-12-30 13:32	T0614	submit	study	pm	study with P19 and the decision (MOVE by H 837, 838; COMPUTE a registered point)	
 2026-12-30 13:32	T0614	pass	study	feasibility-checker	slices 1, 2a, 2b: eight points and P19 settled (decision of the PM at the end of the task file); points P1 to P19	
+2026-12-30 13:34	T1171	submit	design	a06499b3a705be814	3c5ccdae4 (707dea593 and the second commit), T1171-code.tsv	
+2026-12-30 13:34	B301	submit	itdesign	integration-designer	it/B301.md, 19 cases, the seven points of B301-review-1.md corrected	
+2026-12-30 13:36	T1177	submit	design	runtime-engineer	small: design/README.md and design/three-ways.md in t1177-fix 78ff66fb0, 9e9d19dde; five points of T1177-review.md and stops for each way	
+2026-12-30 13:36	T1149	submit	study	pm	studies/T1149.md	
+2026-12-30 13:36	T1160	submit	study	pm	studies/T1160.md	
+2026-12-30 13:36	T0739	submit	code	ab75db6a48a1b1bdd	small: slices B 7e03a98e8 and A bab999b94, branch t0739-abe	
+2026-12-30 13:36	T1171	return	design	a39a8d5ba02dff43f	3c5ccdae4: all points of T1171-points-1 and the second commit in order; 3 points of words: a program without any division header in a folder of copybooks (status 1 before, 0 now) is told in the design only, not in the guide (en, zh, ja) nor in the info, and has no row; graph-export README en:1100, zh/ja:684 still say 'has the error'; T1171-code.tsv line 2 (P6: format, editor not changed, Known limit) is no longer true	
