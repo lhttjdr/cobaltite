@@ -137,3 +137,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2026-12-30 T1242: IBM: the format of a subscript has integer, data-name, index-name and ALL (6.4 Language Reference, PDF p. 102), no function; Cobaltite runs `T (FUNCTION NUMVAL (Q))`. To be read by itself.
 - 2026-12-30 T1217: GnuCOBOL: a file with records of 4 and 8 bytes and ADVANCING has a length before each record with cobc 3.2, ours has none (selfcheck/T1217-logs/gc-lengths.cbl). Wrong bytes in a GC dialect: medium.
 - 2026-12-30 T1213: GnuCOBOL: `>>D` in column 7 of fixed format is not parsed (DBL-084); free format: `D ` in column 1 is text for cobc (DBL-083).
+- 2026-12-30 T0377: the note on `run.byte-order`: LINAGE-COUNTER, PAGE-COUNTER and LINE-COUNTER are in the order of the machine too and tell nothing as an argument of CALL or moved to a group; characters BY VALUE (`PIC X`) are told though they have no order. Only the note, no result.
