@@ -3248,7 +3248,7 @@ goback.
 --- out
 0000-
 0000-
-=== HIT-204 the same with IBM and a rule file which keeps the sign in a MOVE (3021-3-602-50, p. 837)
+=== HIT-204 the same with IBM and a rule file which keeps the sign in a MOVE (3021-3-602-50, p. 837; Enterprise COBOL 6.4 Language Reference, p. 240; Programming Guide, p. 53)
 --- status 0 run yes compiled yes java yes
 --- dialects IBM
 --- rule sign-of-zero = 'kept-by-move'

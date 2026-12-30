@@ -27,7 +27,7 @@
 | Java，IBM、ISO 1985、Micro Focus 和 GnuCOBOL：[`STRING` 或 `UNSTRING` 执行不到某个不存在的操作数](string-subscripts.md#不存在的操作数)，例如 `K` 为 0 时溢出之后的 `E(K)` | 运行停止：`a subscript of E is 0, and has to be from 1 to 3` | 继续运行，与 `run` 相同 | 重新翻译 |
 | Java：商的 `PICTURE` 中有 `P` 的 [`DIVIDE … REMAINDER`](#商中有-p-时的余数) | 余数不同 | 按商中实际保存的值求余数 | 重新翻译 |
 | Java：作为整体使用的组，其中[一个数字项被另一个项重新定义](#java-中组的初值)，而程序没有使用这两个项的名称 | 组中的这个位置是零 | 是组的 `VALUE` 的字符；没有 `VALUE` 时是没有 `VALUE` 的数据的字节，与 `run` 相同 | 重新翻译 |
-| Java：[重新定义较短的项的项](#java-中组的初值)，而程序使用了两者或整个组；以及第一个记录比另一个记录短的文件的记录区 | 较长的项中，第一个项末尾之后的部分开始时是空格 | 是组的 `VALUE` 的末尾；没有 `VALUE` 时是没有 `VALUE` 的数据的字节，例如 IBM 的 X"00"，与 `run` 相同 | 重新翻译 |
+| Java：[重新定义较短的项的项](#java-中组的初值)，而程序使用了两者或整个组；以及第一个记录比另一个记录短的文件的记录区 | 较长的项中，第一个项末尾之后的部分开始时是空格 | 是组的 `VALUE` 的末尾；没有 `VALUE` 时是 `run.data-without-value` 的字节（空格或 `DEFAULTBYTE` 的字节；IBM 为 X"00"） | 重新翻译 |
 | Java，Micro Focus：[数字项从组的 `VALUE` 得到的带负号的零](#java-中组的初值)，例如 `VALUE "000p"`，组中有 `PIC S9(4)` | 负号丢失，没有消息 | `MOVE` 到另一个数字项时负号一起传送；`MOVE` 到显示符号的编辑项时运行停止（`UAR022`），与 `run` 相同 | 重新翻译。不需要符号时，先对该项执行 `ADD 0` |
 | `run`、编译后的程序和 Java，使用 IBM 大型机方言，或使用 Micro Focus 和 `ARITHMETIC"OSVS"`、`"VSC2"`、`"ENTCOBOL"` 或 `"OS390"`：[同一语句](#商中有-p-时的余数) | 按整个商求余数 | 按商中实际保存的值求余数 | 重新编译和翻译。需要整个商时，把商放入没有 `P` 的项 |
 | IBM 大型机方言：带 `ROUNDED` 或商为数字编辑项的[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR026`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |
@@ -481,7 +481,11 @@ bc
 
 ## Java 中组的初值
 
-**在 Java 中，组的初始字节与 `run` 相同，与组中有哪些项无关。** 组的 `VALUE` 填充整个组，"without consideration for the individual elementary or group items"（HRLHLHPDF40R；Enterprise COBOL 6.4 Language Reference，第 246 页）。只有翻译成 Java 的程序曾有不同的字节：请重新翻译。如果程序把含有 `REDEFINES` 的组作为整体传送、比较、写入文件或传给 `CALL`，就受影响。
+**在 Java 中，组的初始字节与 `run` 相同，与组中有哪些项无关。** 组的 `VALUE` 填充整个组，"without consideration for the individual elementary or group items"（HRLHLHPDF40R；Enterprise COBOL 6.4 Language Reference，第 246 页）。只有翻译成 Java 的程序曾有不同的字节：请重新翻译。以下程序受影响：
+
+- 把组作为整体使用，组中一个数字项被另一个项重新定义，而程序没有使用这两个项的名称（下面第一个例子）；
+- 使用重新定义较短的项的数据项，或包含它的组，或第一个记录比另一个记录短的文件的记录区（下面第二个例子）；
+- 使用 Micro Focus，并且组的 `VALUE` 使某个数字项成为带负号的零（下面第三个例子）。
 
 数字项被另一个项重新定义，而程序没有使用这两个项的名称时，这个位置曾是零：
 
@@ -533,7 +537,7 @@ AB12XY99
 ```
 
 - 没有 `VALUE` 时，这些字节是没有 `VALUE` 的数据的字节，例如 IBM 的 X"00"。它们可能写入文件：第一个记录 4 字节、第二个记录 8 字节，而程序只设置前 4 字节时，`WRITE` 第二个记录以前在后面写空格，现在写 X"00"，与 `run` 相同。需要空格时，请先把空格传送到较长的记录。
-- 对 Micro Focus，重新定义较短记录的 01 层记录在 Java 中此处是空格，与 `DEFAULTBYTE` 的说明一致（HRCDRHCDIR2L）。`run` 和编译的程序在此处是 X"00"，尚未更正。
+- 对于没有 `VALUE` 的数据记录，除带有 `VALUE` 的数据项的字节外，Java 在后面放入 `run.data-without-value` 的字节：Micro Focus、RM/COBOL 以及使用 `GC+MF`、`GC+ACU` 或 `GC+RM` 的 GnuCOBOL 为空格；给出 `DEFAULTBYTE` 时为该字节（HRCDRHCDIR2L，例如 `DEFAULTBYTE"64"` 为 X"4040"）；IBM 和 GnuCOBOL 为 X"00"。`run` 和编译的程序在此处是 X"00"，尚未更正；页面要求其他字节时，Java 按页面处理。
 - 程序把组作为整体使用，而没有使用较长的项的名称时，Java 会拒绝，尚未实现：`a part of it only by the item which REDEFINES it, or not at all`。
 
 对 Micro Focus，带负号的零保留负号（[数字](numbers.md#带负号的零)）。`000p` 在 `PIC S9(4)` 中就是这样的零：

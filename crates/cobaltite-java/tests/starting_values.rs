@@ -4,7 +4,7 @@
 
 mod common;
 
-use common::{check_groups, check_groups_by, java_shown, source, translated_together, with_files};
+use common::{check_groups, check_groups_by, java_shown, source, translated_together, with_files, with_rules};
 use cobaltite_semantics::Dialect;
 
 const DATA: &str = "01 EARLY PIC 9(3).
@@ -84,8 +84,10 @@ fn only_a_value_which_is_no_number_needs_an_area_hrlhlhpdf40r() {
 }
 
 /// Behind the first description of a storage are the bytes of the interpreter: in the record area of a file whose first record is the
-/// shorter one, which a WRITE gives to the file, and there not after spaces were moved to it; and with DEFAULTBYTE"0" behind a record of
-/// level 01. [MF] Behind a record without that directive are the spaces of the page (HRCDRHCDIR2L), which the interpreter does not have yet.
+/// shorter one, which a WRITE gives to the file, and there not after spaces were moved to it. Behind a record of data, apart from the
+/// bytes of a VALUE, is the byte of `run.data-without-value`: spaces for Micro Focus, RM/COBOL and GnuCOBOL with GC+MF, GC+ACU or
+/// GC+RM, the byte of DEFAULTBYTE (HRCDRHCDIR2L: 64 is the space of EBCDIC), and X"00" for IBM and GnuCOBOL. `run` and compiled
+/// programs have X"00" there for Micro Focus, not yet corrected (SHS-150).
 #[test]
 fn behind_the_first_description_hrcdrhcdir2l() {
     let file = |name: &str, first: &str| {
@@ -97,11 +99,36 @@ fn behind_the_first_description_hrcdrhcdir2l() {
     check_groups_by("behind-in-files-mf", &files, &[], Dialect::MicroFocus);
     let record = |name: &str, level: &str| {
         let data = format!("{level} A PIC X(4) VALUE 'abcd'.\n{level} R REDEFINES A PIC X(6).");
-        source(name, &data, "IF R = 'abcd' DISPLAY 'SPACES' ELSE DISPLAY 'OTHER' END-IF. DISPLAY A. STOP RUN.")
+        let procedure = "IF R = 'abcd' DISPLAY 'SPACES' \
+            ELSE IF R(5:2) = X\"4040\" DISPLAY '4040' \
+            ELSE IF R(5:2) = X\"4141\" DISPLAY '4141' \
+            ELSE DISPLAY 'OTHER' END-IF END-IF END-IF. DISPLAY A. STOP RUN.";
+        source(name, &data, procedure)
     };
     check_groups_by("behind-low-values", &[vec![format!("$SET DEFAULTBYTE\"0\"\n{}", record("LOWBEHIND", "01"))]], &[], Dialect::MicroFocus);
+    let byte64 = format!("$SET DEFAULTBYTE\"64\"\n{}", record("BYTE64", "01"));
+    let byte65 = format!("$SET DEFAULTBYTE\"65\"\n{}", record("BYTE65", "01"));
+    assert_eq!(java_shown("behind-byte", &[vec![byte64], vec![byte65]], Dialect::MicroFocus), ["4040\nabcd\n", "4141\nabcd\n"]);
     let groups = [vec![record("SPACESONE", "01")], vec![record("SPACESSEVEN", "77")]];
     assert_eq!(java_shown("behind-spaces", &groups, Dialect::MicroFocus), ["SPACES\nabcd\n", "SPACES\nabcd\n"]);
+    // GC+MF has spaces for data without a VALUE, as RM/COBOL, GC+ACU and GC+RM do.
+    let gc_mf = || cobaltite_semantics::Rules::load(&["GC".to_string(), "GC+MF".to_string()], std::path::Path::new("")).unwrap();
+    assert_eq!(with_rules(gc_mf(), || java_shown("behind-gc-mf", &[vec![record("GCSPACES", "01")]], Dialect::GnuCobol)), ["SPACES\nabcd\n"]);
+    // The bytes which another description has from its VALUE stay.
+    let valued = source(
+        "VALUEDBEHIND",
+        "01 A PIC X(4) VALUE 'abcd'.\n01 R REDEFINES A.\n 05 R1 PIC X(4).\n 05 R2 PIC X(2) VALUE 'zz'.",
+        "IF R2 = 'zz' DISPLAY 'zz' END-IF. IF R2 = SPACES DISPLAY 'spaces' END-IF. IF R2 = LOW-VALUES DISPLAY 'low' END-IF. DISPLAY A. STOP RUN.",
+    );
+    check_groups_by("behind-valued-mf", &[vec![valued.clone()]], &[], Dialect::MicroFocus);
+    with_rules(gc_mf(), || check_groups_by("behind-valued-gc-mf", &[vec![valued]], &[], Dialect::GnuCobol));
+    // A VALUE of another record stops no byte here.
+    let other = source(
+        "OTHERVALUE",
+        "01 A PIC X(4) VALUE 'abcd'.\n01 R REDEFINES A PIC X(6).\n01 OTHER PIC X(6) VALUE 'zzzzzz'.",
+        "IF R = 'abcd' DISPLAY 'SPACES' ELSE DISPLAY 'OTHER' END-IF. DISPLAY A. STOP RUN.",
+    );
+    assert_eq!(java_shown("behind-other-value", &[vec![other]], Dialect::MicroFocus), ["SPACES\nabcd\n"]);
 }
 
 /// A number which has a zero with a minus sign from the `VALUE` of its group is in an area where the rules keep that sign, for Micro Focus
