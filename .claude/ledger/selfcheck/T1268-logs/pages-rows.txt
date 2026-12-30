@@ -22,5 +22,5 @@ DFL-1067 | IMG 822IMG (UPON CRT) ;; MF:B01~procedure-name ;; MF:804~Mnemonic-nam
 DFL-1073 | MF:801~mnemonic-name in Format 1 must be associated with a function-name ;; RM:251~nemonic-name ;; ACU:6-69~FROM mnemonic-name
 DFL-1074 | ACU:6-56~HANDLE or PIC X\(10\) data item that contains a valid ;; ACU:6-137~UPON new-window ;; ACU:6-139~New-window is a USAGE HANDLE
 DFL-1075 | HPE:340~Establish the association between file-mnemonic and the operating system file name in the SPECIAL
-DFL-1076 | ILE:440~INDICATORS phrase ;; ILE:519~which indicators are to be used when a data record is written ;; IMG C45IMG, 922IMG
+DFL-1076 | ILE:439~which indicators are to be read when a data record is read ;; ILE:519~which indicators are to be used when a data record is written ;; IMG C45IMG, 922IMG
 DFL-1077 | IMG SOLARHRLHLHPDF810IMG

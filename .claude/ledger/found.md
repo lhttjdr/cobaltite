@@ -166,3 +166,4 @@ One line each: class (A now, B next batch, C later; README "Convergence"), date,
 - 2026-12-30 T1188: Java, IBM: FUNCTION REVERSE of a national item gives a wrong result (functions.rs, TextFunction::Reverse; nrev.cbl in selfcheck/T1188-logs/found-while-coding.log). With the next Java task on functions.
 - 2026-12-30 T1188: Java stops where run goes on for characters not known in an item which is there (FUNCTION TRIM(B) with POINTER 0); proposal in the task file, point 4.
 - 2026-12-30 T1269: semantics/src/calls.rs:2424: check, lint and graph count the buffer of CBL_READ_FILE as written with flags X"80" too; no false message found. With the next task on library routines in the graph.
+- 2026-12-30 T1236: sccache once gave "dep-info written by rustc is empty": an error of the tool under load; run again.

@@ -7,11 +7,11 @@ priority: high
 size: L
 estimate_h: 7
 depends: [T1149]
-branch: t1236-names
+branch: t1223-files
 claims: []
 batch: 304
-progress: 0
-updated: 2026-12-30 20:44
+progress: 15
+updated: 2026-12-30 21:02
 ---
 
 ## Brief
@@ -21,7 +21,7 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 ## Time
 
 - 2026-12-30 18:12 → 2026-12-30 18:32 task-investigator (20 min, both studies T1223 and T1236 together)
-- 2026-12-30 20:44 → (open) semantics-engineer (code of 2a and 2b)
+- 2026-12-30 20:44 → 2026-12-30 20:49 semantics-engineer (code of 2a, begun)
 
 ## Log
 
@@ -32,6 +32,7 @@ studies/points-web/calls-source.md. UCA082 before T1150: with CASE the default o
 
 - 2026-12-30 feasibility-checker: round 2 after P15 to P25: how a program came in, per link level; the place before the arguments; all readers in a table; evidence of UCA052 corrected.
 - 2026-12-30 20:44 semantics-engineer: code of slices 2a and 2b started on top of T1236 slices 0 and 1 (uncommitted, refs/review/T1236-slice1); 6fa19ec44 picked.
+- 2026-12-30 21:02 semantics-engineer: 2a set aside for the return of T1236: refs/review/T1223-wip (rules, semantics, runtime, IR, interpreter CALL, CANCEL and link levels; never compiled, no tests). Next steps as scripts in ~/.cobaltite/scratch-moved/T1223/code: b.py (checks before the run, entryCallback) is written and not applied. Left: compiled programs, check, lint, data flow with the platform, then 2b, all rows, guide, UCA083 in the inventory. Finding: "active" of an entryCallback asks for a program by its name alone (letters.rs is_executing), no row names it.
 
 ## Design (2026-12-30; worktree koopa-rs-t1236-names)
 
@@ -69,3 +70,4 @@ Slice 1a: a program which looked at the buffer after flags 128 stopped with UCA0
 - **An item with one letter in EBCDIC data:** `number_for_letter` is asked in `named_callable`, before the file (interp pointers.rs:352). It stays first; one row with A.cbl, PROGRAM-ID bar.
 - **Guide:** the row of "Affected" on two names also names a program entered by a pointer, or as the main program, before the CALL by the file name (CALLS-1587).
 - Compiled is `read` in every row: CALLS-1656, 1592 and 1599 are run compiled first.
+- 2026-12-30 21:02 PM: 'active' of an entryCallback stays with the own name alone, as today: a row with a file name there, and Known limits.

@@ -401,6 +401,133 @@ WAIT RETURNING, STATUS; CATCH	a write before, a read behind	MF	REACHES	new	any, 
 WAIT, OPEN, CATCH, CREATE	an item with CONSTANT	MF	check	new	nothing	DFL-1053
 the format	a base without form	all	analyze --base	--base	-	RDS-027
 RECEIVE, ADD, WRITE	with and without what an arm asks	all	test	new	-	RDS-028
+ACCEPT A FROM B	item behind FROM; B without a value	MF	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	MF	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	MF	run	new	refused (item-names.log)	none: run, compiled programs and Java are not changed; run refuses it: not supported
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	MF	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	MF	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	MF	run	new	refused (item-names.log)	none: run, compiled programs and Java are not changed; run refuses it: not supported
+ACCEPT A FROM B	item behind FROM; B without a value	IBM	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	IBM	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	IBM	run	new	refused (item-names.log)	none: run, compiled programs and Java are not changed; run refuses it: not supported
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	IBM	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	IBM	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	IBM	run	new	refused (item-names.log)	none: run, compiled programs and Java are not changed; run refuses it: not supported
+ACCEPT A FROM B	item behind FROM; B without a value	GC	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	GC	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	GC	run	new	refused (item-names.log)	none: run, compiled programs and Java are not changed; run refuses it: not supported
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	GC	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	GC	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	GC	run	new	refused (item-names.log)	none: run, compiled programs and Java are not changed; run refuses it: not supported
+ACCEPT A FROM B	item behind FROM; B without a value	RM	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	RM	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	RM	run	new	refused (item-names.log)	none: run, compiled programs and Java are not changed; run refuses it: not supported
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	RM	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	RM	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	RM	run	new	refused (item-names.log)	none: run, compiled programs and Java are not changed; run refuses it: not supported
+ACCEPT A FROM B	item behind FROM; B without a value	FUJITSU	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	FUJITSU	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	FUJITSU	run	new	no rules to execute it	none: this dialect is not executed
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	FUJITSU	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	FUJITSU	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	FUJITSU	run	new	no rules to execute it	none: this dialect is not executed
+ACCEPT A FROM B	item behind FROM; B without a value	HITACHI	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	HITACHI	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	HITACHI	run	new	no rules to execute it	none: this dialect is not executed
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	HITACHI	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	HITACHI	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	HITACHI	run	new	no rules to execute it	none: this dialect is not executed
+ACCEPT A FROM B	item behind FROM; B without a value	ACU	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	ACU	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	ACU	run	new	no rules to execute it	none: this dialect is not executed
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	ACU	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	ACU	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	ACU	run	new	no rules to execute it	none: this dialect is not executed
+ACCEPT A FROM B	item behind FROM; B without a value	ILE	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	ILE	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	ILE	run	new	no rules to execute it	none: this dialect is not executed
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	ILE	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	ILE	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	ILE	run	new	no rules to execute it	none: this dialect is not executed
+ACCEPT A FROM B	item behind FROM; B without a value	TANDEM	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	TANDEM	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	TANDEM	run	new	no rules to execute it	none: this dialect is not executed
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	TANDEM	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	TANDEM	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	TANDEM	run	new	no rules to execute it	none: this dialect is not executed
+ACCEPT A FROM B	item behind FROM; B without a value	ISO	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	ISO	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; B without a value	ISO	run	new	no rules to execute it	none: this dialect is not executed
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	ISO	graph	new	w:A w:B	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	ISO	check, lint	new	DAT001 for B, false	DFL-1073
+ACCEPT A FROM B	item behind FROM; MOVE "x" TO B before	ISO	run	new	no rules to execute it	none: this dialect is not executed
+DISPLAY A UPON B	item behind UPON; B without a value	MF	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	MF	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	MF	run	new	refused (item-names.log)	none: run, compiled programs and Java are not changed; run refuses it: not supported
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	MF	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	MF	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	MF	run	new	refused (item-names.log)	none: run, compiled programs and Java are not changed; run refuses it: not supported
+DISPLAY A UPON B	item behind UPON; B without a value	IBM	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	IBM	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	IBM	run	new	refused (item-names.log)	none: run, compiled programs and Java are not changed; run refuses it: not supported
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	IBM	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	IBM	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	IBM	run	new	refused (item-names.log)	none: run, compiled programs and Java are not changed; run refuses it: not supported
+DISPLAY A UPON B	item behind UPON; B without a value	GC	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	GC	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	GC	run	new	refused (item-names.log)	none: run, compiled programs and Java are not changed; run refuses it: not supported
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	GC	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	GC	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	GC	run	new	refused (item-names.log)	none: run, compiled programs and Java are not changed; run refuses it: not supported
+DISPLAY A UPON B	item behind UPON; B without a value	RM	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	RM	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	RM	run	new	refused (item-names.log)	none: run, compiled programs and Java are not changed; run refuses it: not supported
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	RM	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	RM	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	RM	run	new	refused (item-names.log)	none: run, compiled programs and Java are not changed; run refuses it: not supported
+DISPLAY A UPON B	item behind UPON; B without a value	FUJITSU	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	FUJITSU	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	FUJITSU	run	new	no rules to execute it	none: this dialect is not executed
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	FUJITSU	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	FUJITSU	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	FUJITSU	run	new	no rules to execute it	none: this dialect is not executed
+DISPLAY A UPON B	item behind UPON; B without a value	HITACHI	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	HITACHI	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	HITACHI	run	new	no rules to execute it	none: this dialect is not executed
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	HITACHI	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	HITACHI	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	HITACHI	run	new	no rules to execute it	none: this dialect is not executed
+DISPLAY A UPON B	item behind UPON; B without a value	ACU	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	ACU	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	ACU	run	new	no rules to execute it	none: this dialect is not executed
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	ACU	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	ACU	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	ACU	run	new	no rules to execute it	none: this dialect is not executed
+DISPLAY A UPON B	item behind UPON; B without a value	ILE	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	ILE	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	ILE	run	new	no rules to execute it	none: this dialect is not executed
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	ILE	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	ILE	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	ILE	run	new	no rules to execute it	none: this dialect is not executed
+DISPLAY A UPON B	item behind UPON; B without a value	TANDEM	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	TANDEM	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	TANDEM	run	new	no rules to execute it	none: this dialect is not executed
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	TANDEM	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	TANDEM	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	TANDEM	run	new	no rules to execute it	none: this dialect is not executed
+DISPLAY A UPON B	item behind UPON; B without a value	ISO	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	ISO	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; B without a value	ISO	run	new	no rules to execute it	none: this dialect is not executed
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	ISO	graph	new	r:A any:B	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	ISO	check, lint	new	nothing	DFL-1074
+DISPLAY A UPON B	item behind UPON; MOVE "x" TO B before	ISO	run	new	no rules to execute it	none: this dialect is not executed
+CALL N "S", ENTRY N "E1"	N an item, a MOVE before	MF	graph, check	new	any:N; no remark (today-check.log, js.log)	DFL-1067
+ENTER "f" OF B	B an item, a MOVE before	TANDEM, GC	graph, check	new	w:B; DAT001 for B	DFL-1075
+CALL BY VALUE LENGTH OF (A)	A without a value	MF, IBM, GC	graph, check	new	r:A; DAT003 for A	DFL-1077
+JSON PARSE SUPPRESS X	a MOVE to X before, a read behind	IBM, MF	graph	new	w:X; reach X<1,2 (js.log)	DFL-1065
+SET SIZE OF L TO, SET LENGTH OF L TO	a MOVE before, a read behind	MF, IBM	graph	new	w:L, L<2; r:L, L<1 (set-today.log)	DFL-1020
+ACCEPT ON ESCAPE M	a name	RM, ACU	parse	new	not parsed (item-names.log)	none: the grammar has no name there; Known limits of reads.md
+START INDICATORS	an item	ILE	graph	new	r:B	DFL-1076
 acceptStatement	acceptScreenFormat/screenEntryPhrase/pictureClause/qualifiedDataName [PIC DEPENDING ON]	each dialect whose grammar has it	USES, unknown	new	GC: ACCEPT A WITH PIC X(5) DEPENDING ON N -> w:A; shown by nowhere	DFL-1076, RDS-022, RDS-025 (becomes open: none: any and form; no USES of N today: the name in the picture is asked by nobody; no page read)
 acceptStatement	acceptScreenFormat/screenEntryPhrase/pictureClause/pictureLocaleClause/integer [LOCALE IS SIZE]	each dialect whose grammar has it	USES, unknown	new	GC: ACCEPT A WITH PIC X(5) LOCALE SIZE IS N -> w:A; shown by nowhere	DFL-1076, RDS-022, RDS-025 (becomes open: none: any and form; as DEPENDING ON)
 acceptStatement	acceptFromWindow/identifier [FROM FIRST FIELD]	each dialect whose grammar has it	USES, unknown	new	any by the model: None has no other access; shown by nowhere	RDS-021, RDS-022: open, or an arm which is new (DFL-1012 to 1024, 1054) (open: none: any and form, or an arm which is new; no page read, or the table of new arms)
@@ -886,7 +1013,7 @@ startStatement	timeLimit/identifier [TIME LIMIT]	each dialect whose grammar has 
 startStatement	formatPhrase/identifier [FORMAT IS]	each dialect whose grammar has it	USES, unknown	new	ILE: START F2 FORMAT IS A STARTING AT LINE N TERMINAL IS B INDICATORS ARE C NULL-MAP IS D -> r:A r:B r:C r:D w(i):FS2 r:N a(i):R2.A2 r(i):R2.K2; shown by nowhere	RDS-025, RDS-030: a line (as today: as today; ILE COBOL Reference 6.1, p. 481)
 startStatement	startingPhrase/identifier [STARTING AT LINE]	each dialect whose grammar has it	USES, unknown	new	ILE: START F2 FORMAT IS A STARTING AT LINE N TERMINAL IS B INDICATORS ARE C NULL-MAP IS D -> r:A r:B r:C r:D w(i):FS2 r:N a(i):R2.A2 r(i):R2.K2 ;; ILE: START F2 KEY = K2 STARTING AT LINE N -> w(i):FS2 r:N a(i):R2.A2 r:R2.K2; shown by nowhere	RDS-025, RDS-030: a line (as today: as today; ours: no such phrase in START on its page (ILE COBOL Reference 6.1, p. 481, 482); the value as in WRITE, ILE COBOL Reference 6.1, p. 518)
 startStatement	terminalPhrase/identifier [TERMINAL]	each dialect whose grammar has it	USES, unknown	new	ILE: START F2 FORMAT IS A STARTING AT LINE N TERMINAL IS B INDICATORS ARE C NULL-MAP IS D -> r:A r:B r:C r:D w(i):FS2 r:N a(i):R2.A2 r(i):R2.K2 ;; ILE: START F2 KEY = K2 TERMINAL B -> r:B w(i):FS2 a(i):R2.A2 r:R2.K2; shown by nowhere	RDS-025, RDS-030: a line (as today: as today; ours: no such phrase in START on its page (ILE COBOL Reference 6.1, p. 481, 482); the value as in READ, ILE COBOL Reference 6.1, p. 438)
-startStatement	indicatorsPhrase/identifier [INDIC]	each dialect whose grammar has it	USES, unknown	new	ILE: START F2 FORMAT IS A STARTING AT LINE N TERMINAL IS B INDICATORS ARE C NULL-MAP IS D -> r:A r:B r:C r:D w(i):FS2 r:N a(i):R2.A2 r(i):R2.K2 ;; ILE: START F2 INDICATORS ARE B -> r:B w(i):FS2 a(i):R2.A2 r(i):R2.K2; shown by nowhere	DFL-1076, RDS-022, RDS-025 (becomes open: none: any and form; ours: READ and WRITE of ILE (p. 440, 519) give an item with the indicators, no page tells it for START)
+startStatement	indicatorsPhrase/identifier [INDIC]	each dialect whose grammar has it	USES, unknown	new	ILE: START F2 FORMAT IS A STARTING AT LINE N TERMINAL IS B INDICATORS ARE C NULL-MAP IS D -> r:A r:B r:C r:D w(i):FS2 r:N a(i):R2.A2 r(i):R2.K2 ;; ILE: START F2 INDICATORS ARE B -> r:B w(i):FS2 a(i):R2.A2 r(i):R2.K2; shown by nowhere	DFL-1076, RDS-022, RDS-025 (becomes open: none: any and form; ours: READ (p. 439) and WRITE (p. 519) of ILE have an item for the indicators, no page tells it for START)
 startStatement	nullMapPhrase/identifier [NULL-MAP IS]	each dialect whose grammar has it	USES, unknown	new	ILE: START F2 FORMAT IS A STARTING AT LINE N TERMINAL IS B INDICATORS ARE C NULL-MAP IS D -> r:A r:B r:C r:D w(i):FS2 r:N a(i):R2.A2 r(i):R2.K2; shown by nowhere	RDS-025, RDS-030: a line (as today: as today; ILE COBOL Reference 6.1, p. 481)
 startStatement	rollingPhrase/identifier [ROLLING LINES]	each dialect whose grammar has it	USES, unknown	new	ILE: START F2 KEY = K2 ROLLING LINES N THRU M UP O LINES -> w(i):FS2 r:M r:N r:O a(i):R2.A2 r:R2.K2; shown by nowhere	RDS-025, RDS-030: a line (as today: as today; ours: no such phrase in START on its page (ILE COBOL Reference 6.1, p. 481, 482); the value as in WRITE, ILE COBOL Reference 6.1, p. 519)
 startStatement	rollingPhrase/identifier [ROLLING THRU]	each dialect whose grammar has it	USES, unknown	new	ILE: START F2 KEY = K2 ROLLING LINES N THRU M UP O LINES -> w(i):FS2 r:M r:N r:O a(i):R2.A2 r:R2.K2; shown by nowhere	RDS-025, RDS-030: a line (as today: as today; ours: no such phrase in START on its page (ILE COBOL Reference 6.1, p. 481, 482); the value as in WRITE, ILE COBOL Reference 6.1, p. 519)

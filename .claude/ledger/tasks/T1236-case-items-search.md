@@ -11,7 +11,7 @@ branch: t1236-names
 claims: []
 batch: 304
 progress: 65
-updated: 2026-12-30 20:43
+updated: 2026-12-30 21:02
 ---
 
 ## Brief
@@ -22,6 +22,7 @@ Slices 3 and 4 of studies/T1149.md; the note at the end of tasks T1149.
 
 - 2026-12-30 18:12 → 2026-12-30 18:32 task-investigator (20 min, both studies T1223 and T1236 together)
 - 2026-12-30 19:17 → 2026-12-30 20:43 semantics-engineer (code, 86 min, of which most of the last hour beside a waiting check)
+- 2026-12-30 20:49 → 2026-12-30 21:02 semantics-engineer (return of round 1, 13 min)
 
 ## Log
 

@@ -190,6 +190,6 @@ found DFL-1074 ACU:6-56 | HANDLE or PIC X\(10\) data item that contains a valid
 found DFL-1074 ACU:6-137 | UPON new-window
 found DFL-1074 ACU:6-139 | New-window is a USAGE HANDLE
 found DFL-1075 HPE:340 | Establish the association between file-mnemonic and the operating system file name in the SPECIAL
-found DFL-1076 ILE:440 | INDICATORS phrase
+found DFL-1076 ILE:439 | which indicators are to be read when a data record is read
 found DFL-1076 ILE:519 | which indicators are to be used when a data record is written
 61 phrases found in the text of their page, 0 not, 8 read in a picture, 0 ours

@@ -205,6 +205,7 @@
 | UDT | 079 (point) | T1256 |
 | KGFILE | 019 to 024 | T1193 |
 | CALLS | 1760 to 1763 (were 1650 to 1653, taken by T1236) | T1193 |
+| CALLS | 1764, 1765 | T1236 (defect rows of P22, P23) |
 | PGA | 180 to 196 | T1193 |
 | DAT | 910 to 927 | T1193 |
 | OES | 095 to 105 | T1193 |
