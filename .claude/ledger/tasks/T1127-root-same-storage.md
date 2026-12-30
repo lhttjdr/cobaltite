@@ -2,7 +2,7 @@
 id: T1127
 title: Root 6: the question whether two items share storage is answered in one place (ir shared.rs of T1045)
 short: 根源：重叠判断分散在 8 处
-state: review
+state: running
 priority: high
 size: S
 estimate_h: 3
@@ -12,7 +12,7 @@ branch: t1127-shared-storage
 depends: [T1045, T1126, T1017]
 claims: [design/shared-storage.md, design/cases/shared-storage.tsv, design/probes/shared-storage]
 progress: 30
-batch: 299
+batch: 300
 ---
 
 ## Brief
