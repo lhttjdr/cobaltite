@@ -69,6 +69,20 @@ const PERFORMING: &str = "PERFORM SHOW. MOVE 1 TO AFTER-SHOW. MOVE 2 TO READ-IN-
 SHOW.
     DISPLAY 'SHOWN ' READ-IN-SHOW.";
 
+/// A `VALUE` of a group which is a number, or whose first item has characters, needs no area, whatever redefines it. Another one does, also
+/// where the program names neither description (HRLHLHPDF40R; Enterprise COBOL 6.4 Language Reference, p. 246).
+#[test]
+fn only_a_value_which_is_no_number_needs_an_area_hrlhlhpdf40r() {
+    let data = "01 G1 VALUE 'abcd'.\n 05 TEXT-ONE PIC X(4).\n 05 R1 REDEFINES TEXT-ONE PIC 9(4).
+01 G2 VALUE '0012'.\n 05 NUMBER-ONE PIC S9(4).\n 05 R2 REDEFINES NUMBER-ONE PIC X(4).
+01 G3 VALUE 'abcd'.\n 05 LETTERS PIC S9(4).\n 05 R3 REDEFINES LETTERS PIC X(4).";
+    let program = source("GROUPVALUES", data, "INITIALIZE G1. DISPLAY G1 G2 G3. STOP RUN.");
+    for dialect in [Dialect::Ibm, Dialect::MicroFocus, Dialect::GnuCobol] {
+        let java = &translated_together(&[program.clone()], dialect).unwrap()[0].source;
+        assert!(java.contains("lettersArea") && !java.contains("textOneArea") && !java.contains("numberOneArea"), "{dialect:?}\n{java}");
+    }
+}
+
 #[test]
 fn after_a_perform_only_what_may_be_unset_before_it() {
     check_groups("performed", &[vec![source("PERFORMED", PERFORMED, PERFORMING)]], &[]);

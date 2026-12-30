@@ -107,6 +107,12 @@ pub(crate) fn first_of(p: &Program, item: ItemId) -> ItemId {
     std::iter::successors(Some(item), |&i| p.items[i].redefines).last().expect("at least itself")
 }
 
+/// The descriptions of the storage at `first` which its area has: those which the program uses. Where it names none of them, or the
+/// storage has only one, that is `own`, the item for which it is asked.
+fn members_of(in_use: &HashMap<ItemId, Vec<ItemId>>, first: ItemId, own: ItemId) -> Vec<ItemId> {
+    in_use.get(&first).filter(|m| !m.is_empty()).cloned().unwrap_or_else(|| vec![own])
+}
+
 /// The places which get characters, and not a number, from an operation. The interpreter keeps the characters which are put there, and
 /// looks at them only when a number is used. Only digits are the same as the numbers which they stand for: those which DISPLAY numbers
 /// without a separate sign show for themselves.
@@ -219,7 +225,7 @@ impl Translator<'_> {
         let mut externals: Vec<ItemId> = self.fields.externals.keys().copied().filter(|r| !is_record_of_file(p, *r)).collect();
         externals.sort_unstable();
         for first in externals {
-            let members = in_use.get(&first).cloned().unwrap_or(vec![first]);
+            let members = members_of(in_use, first, first);
             // They start with bytes which are no number, as those without a value below, and other programs put there what they like.
             let mut numbers = HashSet::new();
             members.iter().for_each(|&m| self.with_characters(m, &mut numbers));
@@ -261,11 +267,11 @@ impl Translator<'_> {
         self.fields.areas.tested.extend(&halves);
         for item in others.into_iter().chain(self.items_with_any_characters()).chain(wide) {
             let first = first_of(p, item);
-            self.add_views(first, in_use.get(&first).filter(|m| !m.is_empty()).cloned().unwrap_or(vec![item]));
+            self.add_views(first, members_of(in_use, first, item));
         }
         for item in halves {
             let first = first_of(p, item);
-            self.add_own_views(first, in_use.get(&first).filter(|m| !m.is_empty()).cloned().unwrap_or(vec![item]));
+            self.add_own_views(first, members_of(in_use, first, item));
         }
         // Characters which a program called puts there stay as they are, and are looked at only where a number is used.
         for record in p.own_items.clone().filter(|r| p.items[*r].parent.is_none() && used.contains(r)) {
@@ -275,7 +281,7 @@ impl Translator<'_> {
             numbers.retain(|&i| self.world.gets_characters(self.id, record, &self.all_occurrences(i, base)));
             if !numbers.is_empty() {
                 let first = first_of(p, record);
-                self.add_views(first, in_use.get(&first).filter(|m| !m.is_empty()).cloned().unwrap_or(vec![record]));
+                self.add_views(first, members_of(in_use, first, record));
                 self.fields.areas.tested.extend(numbers);
             }
         }
@@ -298,7 +304,11 @@ impl Translator<'_> {
                 continue;
             }
             let first = first_of(p, item);
-            self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![item]));
+            // Of descriptions which the program does not name only the first one is there.
+            if first != item && in_use.get(&first).is_some_and(Vec::is_empty) {
+                continue;
+            }
+            self.add_views(first, members_of(in_use, first, item));
             // Its characters are copied as they are, as by a CALL, also those of a packed
             // number, which are spaces without a VALUE for Micro Focus (run.data-without-value).
             if number_of_item(p, item).is_some_and(|n| matches!(n.repr, Repr::Zoned(_) | Repr::Packed | Repr::UnsignedPacked)) {
@@ -328,7 +338,7 @@ impl Translator<'_> {
             let has_packed = self.has_packed(item) && !self.sets_parameter_first(n);
             let has_zoned = !zoned.is_empty() && (n < self.ir.parameters.len() || !self.sets_parameter_first(n));
             if used.contains(&item) && !is_value && (has_zoned || has_packed) {
-                self.add_views(item, in_use.get(&item).cloned().unwrap_or(vec![item]));
+                self.add_views(item, members_of(in_use, item, item));
                 self.fields.areas.tested.extend(zoned);
             }
         }
@@ -345,7 +355,7 @@ impl Translator<'_> {
                 let Operation::Fill { to: Place { item: Some(group), part: None, cut: None, .. }, .. } = o else { continue };
                 if replacing.contains(&crate::key(at)) && p.items[*group].is_group() && !self.elementary_in(*group, &mut Vec::new()) {
                     let first = first_of(p, self.fields.chain(p, *group)[0]);
-                    self.add_own_views(first, in_use.get(&first).cloned().unwrap_or(vec![first]));
+                    self.add_own_views(first, members_of(in_use, first, first));
                 }
             }
         }
@@ -384,20 +394,19 @@ impl Translator<'_> {
         carried.sort_unstable();
         carried.dedup();
         for r in carried {
-            let own = || numbers.iter().find(|(first, _)| *first == r).map_or(r, |&(_, item)| self.fields.chain(p, item)[0]);
-            let members = in_use.get(&r).filter(|m| !m.is_empty()).cloned().unwrap_or_else(|| vec![own()]);
-            self.add_views(r, members);
+            let own = numbers.iter().find(|(first, _)| *first == r).map_or(r, |&(_, item)| self.fields.chain(p, item)[0]);
+            self.add_views(r, members_of(in_use, r, own));
         }
         // What a pointer can point into, or where one says, has the bytes of an area.
         let mut pointed: Vec<ItemId> = self.pointed_records().into_iter().collect();
         pointed.sort_unstable();
         for r in pointed.into_iter().filter(|r| !without_area.contains(r)) {
-            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+            self.add_views(r, members_of(in_use, r, r));
         }
         // A record with OCCURS UNBOUNDED has no storage of its own.
         let unbounded: Vec<ItemId> = p.own_items.clone().filter(|&r| p.items[r].parent.is_none() && p.is_unbounded_group(r)).collect();
         for r in unbounded {
-            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+            self.add_views(r, members_of(in_use, r, r));
         }
         // EXEC SQL reads and sets the bytes of its host variables (`sql.rs`), also those of the
         // programs in this one which are its data (GLOBAL).
@@ -406,27 +415,27 @@ impl Translator<'_> {
         sql_items.dedup();
         // What it stores into them is a number of their PICTURE, but for the point USQ097 (`fill_binaries`).
         for r in sql_items {
-            self.add_own_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+            self.add_own_views(r, members_of(in_use, r, r));
         }
         // [MF] What the routines of the library read and change by its bytes, which need not be those of a number (`library.rs`).
         let mut library_items: Vec<ItemId> = self.programs_below().into_iter().flat_map(|(_, l)| crate::library::records(self.program, l)).filter(|&i| self.program.has(i)).collect();
         library_items.sort_unstable();
         library_items.dedup();
         for r in library_items {
-            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+            self.add_views(r, members_of(in_use, r, r));
         }
         // The same for JSON and XML (`markup.rs`). COUNT and JSON PARSE can store more than a PICTURE has.
         let mut markup_items: Vec<(ItemId, bool)> = self.programs_below().into_iter().flat_map(|(_, l)| crate::markup::records(self.program, l)).filter(|r| self.program.has(r.0)).collect();
         markup_items.sort_unstable_by_key(|(i, is_set)| (*i, !is_set));
         markup_items.dedup_by_key(|r| r.0);
         for (r, is_set) in markup_items {
-            let members = in_use.get(&r).cloned().unwrap_or(vec![r]);
+            let members = members_of(in_use, r, r);
             if is_set { self.add_views(r, members) } else { self.add_own_views(r, members) }
         }
         // A parameter BY REFERENCE of a parameterized section is the storage of its argument
         // (`sections.rs`).
         for r in self.shared_by_sections() {
-            self.add_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+            self.add_views(r, members_of(in_use, r, r));
         }
         // FASTINIT copies the bytes of FILLER items in the first element of a table to the others.
         let mut fast: Vec<ItemId> = Vec::new();
@@ -439,7 +448,7 @@ impl Translator<'_> {
         fast.sort_unstable();
         fast.dedup();
         for r in fast {
-            self.add_own_views(r, in_use.get(&r).cloned().unwrap_or(vec![r]));
+            self.add_own_views(r, members_of(in_use, r, r));
         }
         // [MF] What INVOKE passes, and the item after its RETURNING, which a method of the class
         // library reads, or puts characters into (`objects.rs`): also of the programs in it, as
@@ -459,14 +468,14 @@ impl Translator<'_> {
         invoked.dedup();
         for item in invoked {
             let first = first_of(p, item);
-            self.add_views(first, in_use.get(&first).cloned().unwrap_or(vec![item]));
+            self.add_views(first, members_of(in_use, first, item));
         }
         // The parameters of the first program are filled from the description of the input
         // (`CobolSql.parameters`), which can leave part of them not known. The last one is that of RETURNING.
         if self.id == 0 {
             for n in 0..=self.ir.parameters.len() {
                 let Some(item) = crate::sharing::parameter_of(p, self.ir, n) else { continue };
-                self.add_views(item, in_use.get(&item).cloned().unwrap_or(vec![item]));
+                self.add_views(item, members_of(in_use, item, item));
             }
         }
         // All which is in a view is one as well.
@@ -545,7 +554,7 @@ impl Translator<'_> {
         }
         for (record, end) in found {
             let first = first_of(p, record);
-            self.add_views(first, in_use.get(&first).filter(|m| !m.is_empty()).cloned().unwrap_or(vec![record]));
+            self.add_views(first, members_of(in_use, first, record));
             // A description which is not used can be longer.
             if p.items[record].file.is_none() {
                 if let Some(&a) = self.fields.areas.by_member.get(&record) {

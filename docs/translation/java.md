@@ -1143,7 +1143,8 @@ Where the interpreter gives an address (`crates/cobaltite-interp/src`), and wher
   one item is used, `RENAMES`, and numbers which may be none, as with
   `IS NUMERIC` or after `MOVE HIGH-VALUES` to their group. Each description is a
   class with methods to get and set its items. All other data stay fields, and
-  also a `REDEFINES` of which only one side is used.
+  also a `REDEFINES` of which only one side is used. Where the program names neither side, a number whose
+  bytes at the start are none is an area all the same, as its group has them.
 - **Data without a `VALUE`** starts with the bytes which the interpreter gives it: for IBM
   `LOW-VALUES`, for GnuCOBOL what the rule `initialized` puts there. Text is those
   characters, such as `"\000".repeat(8)`.

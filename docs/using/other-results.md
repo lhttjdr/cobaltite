@@ -23,6 +23,7 @@ Related: [semantic rules](../execution/semantic-rules.md) · [Java translation](
 | Java: [`PIC N` items](#national-characters-in-java) compared with `ZERO` or `SPACE`, in class conditions, reference modification, `STRING`, `UNSTRING` and `INSPECT` | Bytes were taken for characters | Each national character is one position, as with `run` | Translate again |
 | Java with IBM, ISO 1985, Micro Focus and GnuCOBOL: [`STRING` or `UNSTRING` which does not come to an operand that is not there](string-subscripts.md#an-operand-which-is-not-there), as `E(K)` with 0 in `K` behind an overflow | The run stopped: `a subscript of E is 0, and has to be from 1 to 3` | Goes on, as with `run` | Translate again |
 | Java: [`DIVIDE … REMAINDER` with `P` in the `PICTURE` of the quotient](#a-remainder-after-a-quotient-with-p) | Another remainder | That of what the quotient has | Translate again |
+| Java: a group used as a whole, in which [a number is redefined by another item](#the-first-value-of-a-group-in-java) and the program names neither of the two | The group had zeros in their place | It has the characters of its `VALUE`, or without one the bytes of data without a `VALUE`, as with `run` | Translate again |
 | `run`, compiled programs and Java, with IBM mainframe dialects, and with Micro Focus and `ARITHMETIC"OSVS"`, `"VSC2"`, `"ENTCOBOL"` or `"OS390"`: [the same statement](#a-remainder-after-a-quotient-with-p) | The remainder of the whole quotient | That of what the quotient has | Compile and translate again. For the whole quotient, divide into an item without `P` |
 | IBM mainframe dialects: [the same statement](#a-remainder-after-a-quotient-with-p) with `ROUNDED`, or with a numeric-edited quotient | Ran | Refused before the run (`UAR026`) | Divide into an item without `P`, or accept the remainder of what the quotient has |
 | Micro Focus with `REMAINDER"2"`: [the same statement](#a-remainder-after-a-quotient-with-p) | Ran | Refused before the run (`UAR025`) | Divide into an item without `P`, or accept the remainder of what the quotient has |
@@ -381,6 +382,33 @@ With `--dialect GC` it shows this; Java showed `00100 002`. With `--dialect MF` 
 
 ```text
 00100 534
+```
+
+## The first value of a group in Java
+
+**In Java a group begins with the bytes which it has with `run`, whatever its items are.** A `VALUE` of a group fills it "without consideration for the individual elementary or group items" (HRLHLHPDF40R; Language Reference of Enterprise COBOL 6.4, p. 246). Only translated programs had other bytes: translate them again. Your program is affected if a group with `REDEFINES` in it is moved, compared, written or given to a `CALL` as a whole.
+
+A number which another item redefines had zeros where the program names neither of the two:
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CODES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PRODUCT VALUE 'AB12'.
+          05 PRODUCT-NUMBER PIC S9(4).
+          05 PRODUCT-CODE REDEFINES PRODUCT-NUMBER PIC X(4).
+       01 SHOWN PIC X(4).
+       PROCEDURE DIVISION.
+           MOVE PRODUCT TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+With `--dialect MF`, `IBM` and `GC` it shows this; Java showed `0000`:
+
+```text
+AB12
 ```
 
 ## The first value of an index-name

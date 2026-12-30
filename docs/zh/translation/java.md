@@ -465,7 +465,7 @@ DECLARE Q1 NUMBER := :i1; Q2 VARCHAR2(8191 CHAR) := :i2; BEGIN <块，:k 换成 
 
 ### 数据和存储
 
-- **以多种方式查看的存储**是 `Cobol.Area`，它保存字符（`areas.rs`）：文件的多个记录、使用了多于一个数据项的 `REDEFINES`、`RENAMES`，以及可能不是数字的数字项，例如有 `IS NUMERIC` 时，或对其组项 `MOVE HIGH-VALUES` 之后。每个描述是一个类，带有获取和设置其数据项的方法。所有其他数据仍是字段，只使用一边的 `REDEFINES` 也是如此。
+- **以多种方式查看的存储**是 `Cobol.Area`，它保存字符（`areas.rs`）：文件的多个记录、使用了多于一个数据项的 `REDEFINES`、`RENAMES`，以及可能不是数字的数字项，例如有 `IS NUMERIC` 时，或对其组项 `MOVE HIGH-VALUES` 之后。每个描述是一个类，带有获取和设置其数据项的方法。所有其他数据仍是字段，只使用一边的 `REDEFINES` 也是如此。两边的名称都没有使用时，初始字节不是数字的数字项仍是一个区域，因为它的组具有这些字节。
 - **没有 `VALUE` 的数据**的初值是解释器给它的字节：IBM 为 `LOW-VALUES`，GnuCOBOL 为规则 `initialized` 放入的内容。文本就是这些字符，例如 `"\000".repeat(8)`。
   - 字节不是数字的 `DISPLAY` 或 `COMP-3` 数字项，如果程序在使用前总会先设置它，仍是字段，判断方法与 Java 判断变量是否已明确赋值相同（`assigned.rs`）。`PERFORM` 之后，只有在 `PERFORM` 之前和过程结尾处都可能未设的数才算可能未设，所以程序开头执行过一次的段落不影响后面的 `PERFORM`。
   - 只按值使用的数（只出现在算术、数字比较和 `MOVE` 到数字中，见 `only_by_value`）总是字段，初值是解释器用 `Number::get` 从这些字节读出的值，程序重新开始时也一样。

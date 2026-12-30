@@ -25,6 +25,7 @@
 | Java：[`PIC N` 项](#java-中的国家字符)与 `ZERO` 或 `SPACE` 的比较、类别条件、引用修改、`STRING`、`UNSTRING` 和 `INSPECT` | 把字节当作字符 | 每个国家字符是一个位置，与 `run` 相同 | 重新翻译 |
 | Java，IBM、ISO 1985、Micro Focus 和 GnuCOBOL：[`STRING` 或 `UNSTRING` 执行不到某个不存在的操作数](string-subscripts.md#不存在的操作数)，例如 `K` 为 0 时溢出之后的 `E(K)` | 运行停止：`a subscript of E is 0, and has to be from 1 to 3` | 继续运行，与 `run` 相同 | 重新翻译 |
 | Java：商的 `PICTURE` 中有 `P` 的 [`DIVIDE … REMAINDER`](#商中有-p-时的余数) | 余数不同 | 按商中实际保存的值求余数 | 重新翻译 |
+| Java：作为整体使用的组，其中[一个数字项被另一个项重新定义](#java-中组的初值)，而程序没有使用这两个项的名称 | 组中的这个位置是零 | 是组的 `VALUE` 的字符；没有 `VALUE` 时是没有 `VALUE` 的数据的字节，与 `run` 相同 | 重新翻译 |
 | `run`、编译后的程序和 Java，使用 IBM 大型机方言，或使用 Micro Focus 和 `ARITHMETIC"OSVS"`、`"VSC2"`、`"ENTCOBOL"` 或 `"OS390"`：[同一语句](#商中有-p-时的余数) | 按整个商求余数 | 按商中实际保存的值求余数 | 重新编译和翻译。需要整个商时，把商放入没有 `P` 的项 |
 | IBM 大型机方言：带 `ROUNDED` 或商为数字编辑项的[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR026`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |
 | 使用 `REMAINDER"2"` 的 Micro Focus：[同一语句](#商中有-p-时的余数) | 可以运行 | 运行前拒绝（`UAR025`） | 把商放入没有 `P` 的项，或接受按商中实际保存的值求出的余数 |
@@ -383,6 +384,33 @@ bc
 
 ```text
 00100 534
+```
+
+## Java 中组的初值
+
+**在 Java 中，组的初始字节与 `run` 相同，与组中有哪些项无关。** 组的 `VALUE` 填充整个组，"without consideration for the individual elementary or group items"（HRLHLHPDF40R；Enterprise COBOL 6.4 Language Reference，第 246 页）。只有翻译成 Java 的程序曾有不同的字节：请重新翻译。如果程序把含有 `REDEFINES` 的组作为整体传送、比较、写入文件或传给 `CALL`，就受影响。
+
+数字项被另一个项重新定义，而程序没有使用这两个项的名称时，这个位置曾是零：
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CODES.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 PRODUCT VALUE 'AB12'.
+          05 PRODUCT-NUMBER PIC S9(4).
+          05 PRODUCT-CODE REDEFINES PRODUCT-NUMBER PIC X(4).
+       01 SHOWN PIC X(4).
+       PROCEDURE DIVISION.
+           MOVE PRODUCT TO SHOWN
+           DISPLAY SHOWN
+           GOBACK.
+```
+
+用 `--dialect MF`、`IBM` 和 `GC` 时显示如下；早期 Java 显示 `0000`：
+
+```text
+AB12
 ```
 
 ## 索引名的初始值

@@ -512,6 +512,50 @@ fn the_guide_on_reports_in_copybooks_hrlhlhrwri10() {
     }
 }
 
+/// The programs of docs/using/other-results.md on the first value of a group in Java, the same in the three languages, show what the page
+/// has with `run`, compiled and in Java (HRLHLHPDF40R; Enterprise COBOL 6.4 Language Reference, p. 246).
+#[test]
+fn the_guide_on_first_values_in_java_hrlhlhpdf40r() {
+    let pages = [include_str!("../../../docs/using/other-results.md"), include_str!("../../../docs/zh/using/other-results.md"), include_str!("../../../docs/ja/using/other-results.md")];
+    shows_as_the_page(pages, "CODES", &["MF", "IBM", "GC"]);
+}
+
+/// A program of a page of the guide, which is the same in the three languages, shows the `text` block behind it, with `run`, compiled and in
+/// Java.
+fn shows_as_the_page(pages: [&str; 3], name: &str, dialects: &[&str]) {
+    let head = format!("PROGRAM-ID. {name}.");
+    let [english, chinese, japanese] = pages.map(|p| {
+        let page = p.replace('\r', "");
+        let (before, after) = page.split_once(&head).unwrap_or_else(|| panic!("no {name}"));
+        let start = before.rsplit_once("```cobol\n").unwrap().1;
+        let (rest, after) = after.split_once("```").unwrap();
+        let text = after.split_once("```text\n").unwrap().1.split_once("```").unwrap().0;
+        (format!("{start}PROGRAM-ID. M.{rest}"), text.to_string())
+    });
+    assert!(english == chinese && english == japanese, "{name}");
+    let (source, text) = english;
+    for &dialect in dialects {
+        let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("guide-{name}-{dialect}-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("m.cbl"), &source).unwrap();
+        let cobaltite = |command: &str, more: &[&str]| Command::new(env!("CARGO_BIN_EXE_cobaltite")).args([command, "--dialect", dialect, "m.cbl"]).args(more).current_dir(&folder).stdin(Stdio::null()).output().unwrap();
+        let mut all = vec![cobaltite("run", &[]), in_java(&folder, &cobaltite("java", &["-o", "j"]), None)];
+        match native::options() {
+            Err(why) => eprintln!("Skipped: compiled programs: {why}."),
+            Ok(options) => {
+                let options: Vec<&str> = options.iter().map(|o| &**o).chain(["-o", "program"]).collect();
+                let made = cobaltite("compile", &options);
+                assert!(made.status.success(), "{}", shown(&made));
+                all.push(Command::new(folder.join("program")).current_dir(&folder).stdin(Stdio::null()).output().unwrap());
+            }
+        }
+        for o in all {
+            assert!(o.status.success() && String::from_utf8_lossy(&o.stdout).replace("\r\n", "\n") == text, "{name} {dialect}: {}", shown(&o));
+        }
+        fs::remove_dir_all(&folder).unwrap();
+    }
+}
+
 /// A program of sentences alone (HRLHLHPDF601) is refused, with its own message and nothing on the output: it is not taken for one
 /// without a Procedure Division, which does nothing. STR-003 is the same program.
 #[test]
