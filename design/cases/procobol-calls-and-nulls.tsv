@@ -1,0 +1,45 @@
+id	situation	expected	source	run	compiled	java	test	state
+PCN-001	PREPARE of 'CALL P(:A)', OUT, EXECUTE USING :V:I; interpreter of PL/SQL without `connect`	the procedure runs; V has its value, I is 0	Pro*COBOL Programmer's Guide 10.2, 6-16, 9-22	yes	read	no		defect
+PCN-002	The same with a database and with the interpreter beside it	the same	Pro*COBOL Programmer's Guide 10.2, 6-16, 9-22	read	read	yes		defect
+PCN-003	The same with an answer `CALL P(:A)` which has `sets = { V = "new" }`, or `sets = { A = "new" }` by the place-holder	V has the value	Pro*COBOL Programmer's Guide 10.2, 6-16, 9-22	yes	read	yes		defect
+PCN-004	IN OUT: V has 'zz', the procedure adds 'x'; PICX=VARCHAR2	V has 'zzx'; interpreter, database, answers	Pro*COBOL Programmer's Guide 10.2, 6-16, 9-22	yes	read	read		defect
+PCN-005	OUT which the procedure sets to NULL: USING :V:I, and USING :V	I is -1; without an indicator SQLCODE -1405, as for the static CALL	Pro*COBOL Programmer's Guide 10.2, 6-2, 14-30	yes	read	read		defect
+PCN-006	Numbers: 'CALL P_N(:A,:B)' USING :N, :NN, B is OUT; also a literal for A	NN has the value, N stays	Pro*COBOL Programmer's Guide 10.2, 6-16, 9-22	yes	read	yes		defect
+PCN-007	'CALL F(:A) INTO :B' USING :N, :NN; interpreter, database, answers	two place-holders, as DESCRIBE counts them; NN has the value of the function	Pro*COBOL Programmer's Guide 10.2, 6-16, 9-11	yes	read	yes		defect
+PCN-008	The same with USING :N alone	refused, USQ123: two place-holders and one host variable	Pro*COBOL Programmer's Guide 10.2, 9-11	read	read	read		defect
+PCN-009	PREPARE of a CALL, OPEN of its cursor USING :V:I; then CLOSE	as EXECUTE: V has the value; CLOSE is SQLCODE 0	Pro*COBOL Programmer's Guide 10.2, 11-22, 9-22	yes	read	read		defect
+PCN-010	EXECUTE IMMEDIATE 'CALL P_ERR()', PREPARE and EXECUTE of it, and OPEN; the procedure raises -20001; interpreter without `connect`	SQLCODE -20001, as EXEC SQL CALL P_ERR()	Pro*COBOL Programmer's Guide 10.2, 6-16, 9-21	yes	read	no		defect
+PCN-011	EXECUTE IMMEDIATE 'CALL NOSUCH(1)'; interpreter without `connect`	SQLCODE -6576, as EXEC SQL CALL NOSUCH(1)	Pro*COBOL Programmer's Guide 10.2, 6-16, 9-21	yes	read	no		defect
+PCN-012	The same item for two place-holders: 'CALL P_N(:A,:B)' USING :N, :N	USQ125, as for EXEC SQL CALL P_N(:N, :N) and for the block	Pro*COBOL Programmer's Guide 10.2, 9-22	yes	read	read		defect
+PCN-013	A host table: 'CALL P(:A)' USING :T:TI, interpreter without `connect`	refused before anything runs, as with a database: write 'BEGIN P(:A); END;'	ours: 6-13 tells of host tables for blocks only (Pro*COBOL Programmer's Guide 10.2, 6-13)	yes	read	no		defect
+PCN-014	The remedy of PCN-013: 'BEGIN P(:A); END;' USING :T:TI	each element has the value	Pro*COBOL Programmer's Guide 10.2, 6-13	read	read	no		no-test
+PCN-015	A descriptor: 'CALL P(:A)' with OUT, EXECUTE USING DESCRIPTOR, ANSI and SQLDA of Method 4; database and interpreter	refused before the CALL runs, with the place-holder: name the host variables in USING	ours: what comes back into a bind descriptor is not done yet (Pro*COBOL Programmer's Guide 10.2, 9-23)	yes	read	read		defect
+PCN-016	The same with a parameter IN, and a CALL without place-holders, with a database	runs	Pro*COBOL Programmer's Guide 10.2, 9-23	read	read	read		no-test
+PCN-017	The same with a parameter IN and the interpreter without `connect`	runs: the interpreter tells the parameter	Pro*COBOL Programmer's Guide 10.2, 9-23	yes	read	no		defect
+PCN-018	Answers: a prepared CALL with USING or a descriptor, and only `other-sql`	the run stops: the description has no answer for it, as for EXEC SQL CALL and a block	ours: an answer tells what comes back	yes	read	read		defect
+PCN-019	Answers: a prepared CALL without place-holders, and only `other-sql`	what `other-sql` says	ours: as EXEC SQL CALL without host variables	read	read	read		no-test
+PCN-020	`plsql = "mock"` with `connect`: a prepared CALL	goes to the database, as before, and gives its values back	ours: only blocks and stored units are of the answers there	read	read	read		no-test
+PCN-021	SQLERRD(3) after a prepared CALL	USQ119, as after EXEC SQL CALL	Pro*COBOL Programmer's Guide 10.2, 8-9	read	read	read		no-test
+PCN-022	FETCH after OPEN of a CALL	refused, as after OPEN of any statement which is no query	Pro*COBOL Programmer's Guide 10.2, 11-22, 11-27	read	read	read		no-test
+PCN-023	'call p(:A)' in lower case; a comment before CALL; the text in a literal of PREPARE	as PCN-001	Pro*COBOL Programmer's Guide 10.2, 9-22	yes	read	read		defect
+PCN-024	Db2 and OpenESQL: a prepared CALL	unchanged	ours: the rule is of Pro*COBOL	read	read	read		no-test
+PCN-025	The prepared statement executed twice with another item: USING :V, then USING :W	each has the value of its CALL	Pro*COBOL Programmer's Guide 10.2, 9-22	read	read	read		no-test
+PCN-026	Java with a database: a parameter IN whose item has a value	refused, as for EXEC SQL CALL: the driver gives NULL for it	ours: JDBC does not tell NULL from not set	n/a	n/a	read		no-test
+PCN-040	PICX=VARCHAR2, V 'zz' with I = -1, to a parameter IN: block, CALL, twice, EXECUTE of a block and of a CALL; interpreter	V keeps 'zz', I is -1	Pro*COBOL Programmer's Guide 10.2, 4-8, 6-2	yes	read	no		defect
+PCN-041	The same for an element of a host table: P_IN(:T:TI(2)), and USING :T:TI	T(2) keeps its text	Pro*COBOL Programmer's Guide 10.2, 4-8, 6-2	yes	read	no		defect
+PCN-042	The same with DBMS_OUTPUT.PUT_LINE(:V:I), P_IN(A => :V:I) and P_IN(:V:I || 'x')	V keeps 'zz'	Pro*COBOL Programmer's Guide 10.2, 4-8, 6-2	yes	read	no		defect
+PCN-043	P_IN(:V:I) in a branch which is not taken, and in a block whose exception a handler takes	V keeps 'zz'	Pro*COBOL Programmer's Guide 10.2, 4-8, 6-2	yes	read	no		defect
+PCN-044	P_IO(:V:I), P_OUT(:V:I), :V:I := NULL, P_IN and P_IO of the same item; P_IO in a branch which is not taken	blanks, I is -1: the text of the block decides, as with a database	Pro*COBOL Programmer's Guide 10.2, 4-8, 6-2	read	read	no		no-test
+PCN-045	PICX=VARCHAR2, V all blanks without an indicator, to a parameter IN: block, CALL; interpreter	SQLCODE 0, V stays	ours: nothing is returned; 14-30 is of what comes back (Pro*COBOL Programmer's Guide 10.2, 14-30, 4-7)	yes	read	no		defect
+PCN-046	The same with a database, run and Java	the same	ours: as PCN-045 (Pro*COBOL Programmer's Guide 10.2, 14-30, 4-7)	read	read	read		defect
+PCN-047	A VARYING of length 0 without an indicator to a parameter IN, PICX=CHARF and VARCHAR2; interpreter and database	SQLCODE 0, the length stays 0	ours: as PCN-045 (Pro*COBOL Programmer's Guide 10.2, 14-30, 6-8)	yes	read	read		defect
+PCN-048	V all blanks, or a VARYING of length 0, with the indicator 0, to a parameter IN	the indicator stays 0, as where the block only reads it with IF :V:I IS NULL	ours: as PCN-045 (Pro*COBOL Programmer's Guide 10.2, 6-2)	yes	read	read		defect
+PCN-049	P_IN(:V) with V all blanks, and :N := 5 in the same block	N is 5	ours: as PCN-045; no NULL comes back, so not USQ034	yes	read	read		defect
+PCN-050	P_IO(:V), P_OUT(:V), :V := NULL with V all blanks, no indicator	SQLCODE -1405	Pro*COBOL Programmer's Guide 10.2, 14-30	read	read	read		no-test
+PCN-051	A host table of VARCHAR2 with an empty element and no indicators, T given to a parameter IN beside another item; database	SQLCODE 0, the elements stay	ours: as PCN-045 (Pro*COBOL Programmer's Guide 10.2, 14-30)	read	read	read		defect
+PCN-052	P_IN(:T:TI(2)); P_IO(:T:TI(1)) with a database	T(2) gets blanks: a table which one place writes counts as written	ours: told in the guide	read	read	read		no-test
+PCN-053	PICX=CHARF with a PIC X; numbers; PIC N; a CHARF, STRING or VARRAW of VAR	unchanged	Pro*COBOL Programmer's Guide 10.2, 4-4, 4-8	read	read	read		no-test
+PCN-054	A block refused by the interpreter, or one whose text does not compile, with an item which would be asked	its own message or -6550, once	ours: the question tells nothing then	read	read	no		no-test
+PCN-055	The interpreter beside a database (`connect` and `plsql = "interpreter"`): PCN-040, PCN-045 and PCN-047	the same	Pro*COBOL Programmer's Guide 10.2, 4-8, 6-2	read	read	no		no-test
+PCN-056	EXECUTE IMMEDIATE in the block, with another block in its text, beside P_IN(:V:I)	V keeps 'zz': the inner block does not answer for the outer one	Pro*COBOL Programmer's Guide 10.2, 4-8, 6-2	read	read	no		no-test
+PCN-057	'CALL F(:A) INTO :B' where the item of :A is NULL and B gets a value; interpreter	A keeps its text, B has the value: the answers are by the bind variables of the CALL	Pro*COBOL Programmer's Guide 10.2, 4-8, 6-16	read	read	no		no-test
