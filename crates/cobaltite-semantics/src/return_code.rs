@@ -57,7 +57,7 @@ enum Sets {
 }
 
 /// The functions of SQLLIB, which leave something unpredictable in RETURN-CODE (Pro*COBOL Programmer's Guide 10.2, A-2).
-const SQLLIB: [&str; 7] = ["SQLADR", "SQLROWIDGET", "SQLPRC", "SQLPR2", "SQLNUL", "SQLGLM", "SQLGLS"];
+pub(crate) const SQLLIB: [&str; 7] = ["SQLADR", "SQLROWIDGET", "SQLPRC", "SQLPR2", "SQLNUL", "SQLGLM", "SQLGLS"];
 
 /// The calls of DL/I and of IBM MQ, whose status is in the PCB, the AIB or a parameter (IMS 10 Application Programming Guide,
 /// SC18-9698-01, pp. 45-48; IBM MQ 9.4 Developing Applications Reference, p. 201): what is then in RETURN-CODE is not told.

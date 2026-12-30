@@ -2204,7 +2204,8 @@ fn units_plain_and_gzip_graph() {
 /// came from the HANDLE, without `abend` (SC34-7401-00, p. 372), and which did not have the routines of the compiler's
 /// library and what they do with their arguments (HRCLRHCALL5R, HRCLRHCALL53, format 23); and format 23, whose `text` of the other
 /// statements of SQL had their passwords and whose index-names were not there (`index-name` in `usage`, HRLHLHPDF40F, format 24); and format
-/// 24, which did not tell `linkage-memory` (HRLHLHEXAM04, format 25).
+/// 24, which did not tell `linkage-memory` (HRLHLHEXAM04, format 25); and format 25, whose summaries did not have the letters of each ENTRY, so that an
+/// incomplete source kept from it had ENTRY "e" as E (HRCDRHCDIR1R, format 26; GRF-124).
 #[test]
 fn old_base_format_is_refused() {
     let root = copy_of("incremental", "old-base");
@@ -2212,14 +2213,14 @@ fn old_base_format_is_refused() {
     analyze(&root, &base);
     let path = base.join("manifest.json");
     let upper = outside(&root, "upper");
-    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24] {
+    for old in [1, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25] {
         let mut m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         m["format"] = serde_json::json!(old);
         std::fs::write(&path, serde_json::to_string(&m).unwrap()).unwrap();
         let run = cobaltite().arg("analyze").arg("--project").arg(&root).arg("--base").arg(&path).arg("-o").arg(&upper).output().unwrap();
         assert_ne!(run.status.code(), Some(0));
         let err = String::from_utf8_lossy(&run.stderr);
-        assert!(err.contains(&format!("format {old},")) && err.contains("format 25") && err.contains("write a new base layer"), "{err}");
+        assert!(err.contains(&format!("format {old},")) && err.contains("format 26") && err.contains("write a new base layer"), "{err}");
     }
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(&base);
@@ -4685,6 +4686,38 @@ fn incremental_parts_in_a_folder_of_copybooks_hrlhlhcomp02() {
         assert_eq!((units(&whole), is_part(&whole), length(&folders[n + 1])), (units(&first), part, serde_json::json!(bytes)), "{n}");
     }
     for folder in folders.iter().chain([&root]) {
+        let _ = std::fs::remove_dir_all(folder);
+    }
+}
+
+/// GRF-121 (HRCDRHCDIR1R): with CASE only the letters of the PROGRAM-ID of S change, so that the CALL of M, whose source is the same, finds it no more, and
+/// finds it again: with `--base` as without.
+#[test]
+fn incremental_letters_of_a_program_hrcdrhcdir1r() {
+    let root: PathBuf = std::env::temp_dir().join(format!("cobaltite-graph-letters-base-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("src")).unwrap();
+    std::fs::write(root.join("cobaltite.toml"), "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"free\"\ndialect = \"mf\"\n").unwrap();
+    std::fs::write(root.join("src/m.cbl"), "$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"M\".\nPROCEDURE DIVISION.\nCALL \"sub\" ON EXCEPTION DISPLAY \"none\" END-CALL\nGOBACK.\n").unwrap();
+    let sub = |name: &str| std::fs::write(root.join("src/s.cbl"), format!("$set case\nIDENTIFICATION DIVISION.\nPROGRAM-ID. \"{name}\".\nPROCEDURE DIVISION.\nGOBACK.\n")).unwrap();
+    let is_joined = |graph: &[serde_json::Value]| {
+        let joined = graph.iter().any(|v| v["label"] == "CALLS" && v["start"]["id"] == "statement:M//#1" && v["end"]["id"] == "program:SUB");
+        let call = graph.iter().find(|v| v["id"] == "statement:M//#1").unwrap();
+        let not_found = call["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found"));
+        assert_eq!((not_found, graph.iter().any(|v| v["id"] == "missing:SUB")), (!joined, !joined));
+        joined
+    };
+    let (base, second, third) = (outside(&root, "base"), outside(&root, "second"), outside(&root, "third"));
+    sub("sub");
+    analyze(&root, &base);
+    assert!(is_joined(&json_lines(&base.join("graph.ndjson"))));
+    for (name, from, whole, joined) in [("SUB", &base, &second, false), ("sub", &second, &third, true)] {
+        sub(name);
+        let (_, manifest) = upper_run(&root, from, whole, name);
+        assert_eq!(manifest["analyzed"], serde_json::json!(["src/s.cbl"]));
+        assert_eq!(is_joined(&json_lines(&whole.join("graph.ndjson"))), joined, "{name}");
+    }
+    for folder in [&root, &base, &second, &third] {
         let _ = std::fs::remove_dir_all(folder);
     }
 }

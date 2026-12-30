@@ -1061,3 +1061,29 @@ fn a_program_with_cics_has_unknown_parameters_sc34_7401() {
     let with_using = findings("MOVE 1 TO A. CALL 'SUB' USING A B.", P, " USING P", cics);
     assert!(with_using.iter().any(|t| t.contains("SUB has only 1 parameter, but gets 2 arguments")), "{with_using:?}");
 }
+
+/// CALLS-1430 (HRCDRHCDIR1R, HRLHLHCLANU005): with CASE two programs whose names differ only in their letters are two for the data flow too: what is passed
+/// to a CALL of one is what that one does with it, from another file ([`calls::passed`], the editor and the graph) and in the same file
+/// ([`calls::within`]). With NOCASE it is not known which of them it is.
+#[test]
+fn data_flow_of_a_call_by_its_letters_hrcdrhcdir1r_hrlhlhclanu005() {
+    let of = |directive: &str, name: &str| {
+        let options = || {
+            let directives = std::sync::Arc::new(Directives { outside: vec![directive.into()], ..Default::default() });
+            Options { directives, ..Options::of(Dialect::MicroFocus) }
+        };
+        let main = program("'MAIN'", "01 L PIC X.", "", &format!("CALL '{name}' USING A."));
+        let (small, capitals) = (program("'sub'", P, " USING P", "DISPLAY P."), program("'SUB'", P, " USING P", "MOVE 1 TO P."));
+        let units = |source: &str| summarize(&model_with(source, options())).iter().map(|u| u.at(&|_| ())).collect::<Vec<_>>();
+        let m = model_with(&main, options());
+        let settled = calls::link_all(&[units(&main), units(&small), units(&capitals)]).1;
+        let done = calls::passed(&m, &settled)[0][0].arguments[0];
+        let one = model_with(&format!("{main}END PROGRAM 'MAIN'.\n{small}END PROGRAM 'sub'.\n{capitals}END PROGRAM 'SUB'.\n"), options());
+        let to: Vec<usize> = calls::within(&one)[0][0].to.iter().map(|t| t.0).collect();
+        (done.map(|d| (d.reads, d.writes)), to)
+    };
+    assert_eq!(of("CASE", "sub"), (Some((true, false)), vec![1]));
+    assert_eq!(of("CASE", "SUB"), (Some((false, true)), vec![2]));
+    assert_eq!(of("CASE", "Sub"), (None, vec![]));
+    assert_eq!(of("NOCASE", "sub"), (None, vec![]));
+}

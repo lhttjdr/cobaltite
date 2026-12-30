@@ -8,6 +8,7 @@ use std::rc::Rc;
 use cobaltite_core::trees::Tree;
 use cobaltite_semantics::calls::Passing;
 use cobaltite_semantics::given;
+use cobaltite_semantics::letters::{found, Letters, Readings, Stored, Wanted};
 use cobaltite_semantics::{Definition, Outcome, Program, Section};
 use serde_json::{json, Map, Value};
 
@@ -128,6 +129,77 @@ fn passing(p: Passing) -> &'static str {
     }
 }
 
+/// A name with its letters in a summary: both where it is open (UCA082).
+fn shown_letters(letters: &Letters) -> Value {
+    match letters.as_written == letters.in_capitals {
+        true => json!(letters.as_written),
+        false => json!([letters.as_written, letters.in_capitals]),
+    }
+}
+
+fn read_letters(v: &Value) -> Option<Letters> {
+    let text = |v: &Value| v.as_str().map(str::to_string);
+    match v.as_array() {
+        Some(both) => Some(Letters::new(text(both.first()?)?, Some(text(both.get(1)?)?))),
+        None => Some(Letters::new(text(v)?, None)),
+    }
+}
+
+/// What the summary has of an entry beside its name in capitals, which is left out where it says no more than that: `entry` for an ENTRY, `case` where the
+/// letters count by the rules of its file, and `letters`, null where any letters do.
+fn tell_stored(entry: &mut Value, name: &str, stored: &Stored) {
+    if stored.is_entry {
+        entry["entry"] = json!(true);
+    }
+    if stored.has_case {
+        entry["case"] = json!(true);
+    }
+    if stored.letters != Some(Letters::new(name.to_string(), None)) {
+        entry["letters"] = stored.letters.as_ref().map_or(Value::Null, shown_letters);
+    }
+}
+
+fn read_stored(entry: &Value, is_micro_focus: bool) -> Stored {
+    let letters = entry.get("letters").unwrap_or(&entry["name"]);
+    Stored { is_micro_focus, is_entry: entry["entry"] == json!(true), has_case: entry["case"] == json!(true), letters: read_letters(letters) }
+}
+
+/// What the summary has of what a CALL looks for by a name in capitals, left out in the same way: null where the letters are not known.
+fn shown_wanted(name: &str, wanted: Option<&Wanted>) -> Option<Value> {
+    let Some(wanted) = wanted else { return Some(Value::Null) };
+    let mut out = Map::new();
+    if wanted.letters != [Letters::new(name.to_string(), None)] {
+        out.insert("letters".into(), wanted.letters.iter().map(shown_letters).collect());
+    }
+    // It counts only for a program of another dialect.
+    if !wanted.is_micro_focus && wanted.written.as_deref() != Some(name) {
+        out.insert("written".into(), json!(wanted.written));
+    }
+    match wanted.readings {
+        Readings::Either => {}
+        Readings::WrittenFirst => drop(out.insert("readings".into(), json!("written-first"))),
+        Readings::Written => drop(out.insert("readings".into(), json!("written"))),
+    }
+    (!out.is_empty()).then_some(Value::Object(out))
+}
+
+/// `None` for a command of CICS and where the letters are not known.
+fn read_wanted(call: &Value, name: &str, is_micro_focus: bool) -> Option<Wanted> {
+    let told = call["wanted"].get(name);
+    if call["via"] != json!("call") || told.is_some_and(Value::is_null) {
+        return None;
+    }
+    let of = |key: &str| told.and_then(|t| t.get(key));
+    let letters = of("letters").map_or_else(|| vec![Letters::new(name.to_string(), None)], |all| all.as_array().into_iter().flatten().filter_map(read_letters).collect());
+    let written = of("written").map_or_else(|| Some(name.to_string()), |w| w.as_str().map(str::to_string));
+    let readings = match of("readings").and_then(Value::as_str) {
+        Some("written") => Readings::Written,
+        Some("written-first") => Readings::WrittenFirst,
+        _ => Readings::Either,
+    };
+    Some(Wanted { is_micro_focus, letters, written, readings })
+}
+
 /// The interface summary of a program, which the links are made from.
 pub(crate) fn summary(
     programs: &[Program],
@@ -161,13 +233,15 @@ pub(crate) fn summary(
     let entries: Vec<Value> = p
         .entries
         .iter()
-        .filter(|e| seen.insert((e.name.to_uppercase(), e.by_cics)))
+        // With CASE an ENTRY can have the name of its program in other letters.
+        .filter(|e| seen.insert((e.name.to_uppercase(), e.by_cics, e.stored.letters.clone())))
         .map(|e| {
             let items = e.parameters.as_ref().map(|ps| ps.iter().map(|x| parameter(&x.name)).collect::<Vec<_>>());
             // Those which get a copy, so that nothing goes back to the argument.
             let copied: Vec<&String> = items.iter().flatten().flatten().filter(|x| x.1).map(|x| &x.0).collect();
             let using = items.as_ref().map(|all| all.iter().map(|x| x.as_ref().map_or(Value::Null, |x| json!(x.0))).collect::<Vec<_>>());
             let mut entry = json!({"name": e.name.to_uppercase(), "cics": e.by_cics, "using": using});
+            tell_stored(&mut entry, &e.name.to_uppercase(), &e.stored);
             if !copied.is_empty() {
                 entry["copied"] = json!(copied);
             }
@@ -179,15 +253,6 @@ pub(crate) fn summary(
             entry
         })
         .collect();
-    let mut entries = entries;
-    // [MF] Where letters count, `letters` is the name by which the program is stored or a CALL looks for it, if that is not `name`: null
-    // where the graph does not know it (a name in an item, or the point UCA082).
-    if let (true, Some(first), None) = (p.gives_storage_around_items(), entries.first_mut(), p.parent) {
-        let stored = cobaltite_semantics::calls::stored_letters(p);
-        if first["name"] != json!(stored) {
-            first["letters"] = json!(stored);
-        }
-    }
     let mut calls = Vec::new();
     for c in &p.calls {
         if c.is_transaction {
@@ -231,10 +296,10 @@ pub(crate) fn summary(
         if !of_library.is_empty() {
             call["library"] = Value::Object(of_library);
         }
-        let wanted = c.to.iter().filter(|_| p.gives_storage_around_items()).map(|name| (name.to_uppercase(), cobaltite_semantics::calls::wanted_letters(p, c, name)));
-        let letters: Map<String, Value> = wanted.filter(|(name, wanted)| wanted.as_ref() != Some(name)).map(|(name, wanted)| (name, json!(wanted))).collect();
-        if !letters.is_empty() {
-            call["letters"] = Value::Object(letters);
+        let looked_for = |name: &String| Some((name.to_uppercase(), shown_wanted(&name.to_uppercase(), c.wanted.iter().find(|(n, _)| n == name).map(|(_, w)| w))?));
+        let wanted: Map<String, Value> = c.to.iter().filter(|_| !c.by_cics).filter_map(looked_for).collect();
+        if !wanted.is_empty() {
+            call["wanted"] = Value::Object(wanted);
         }
         if let (Some(id), Some(first)) = (c.returned.as_ref().and_then(|n| item_in(n, &refs, data_ids)), c.returning_is_first) {
             call["returning"] = json!({"data": id, "first": first});
@@ -296,9 +361,8 @@ pub struct Links {
     pub linkage_memory: Vec<String>,
 }
 
-/// Where a CALL can enter a program: the id of the program, the entry of its summary, whether that is for CICS, and whether the name is
-/// that of the program and not of an ENTRY.
-type Entered<'a> = (String, &'a Value, bool, bool);
+/// Where a CALL can enter a program: the id of the program, the entry of its summary, whether that is for CICS, and its name for the system.
+type Entered<'a> = (String, &'a Value, bool, Stored);
 
 /// The scope of the names of programs (HRLHLHCLANU008): the programs of the project which are in another one, by their ids, from
 /// `within` of their summaries, with that one, whether they have COMMON, and whether they are found by themselves and by what is in them;
@@ -320,18 +384,24 @@ impl<'a> Scopes<'a> {
     /// Which of the programs with a name, `named`, a CALL in the program `from` gets to: those in `from` itself, else in the next
     /// program around it which has one that can be named there, else those which are in no other one (HRLHLHPDF804). More than one only
     /// where the same program has them, or none has. [MF] An ENTRY is found only if no program there has the name, as `run` does it: the pages give no order;
-    /// with `wanted`, the letters which the CALL looks for, if they are known. Is no program certain to have them, both are told;
     /// for the other dialects `run` has no ENTRY, and both are told. A contained program has no entry for CICS, which knows none of them. As
     /// `programs_named` and `find_entry` of `cobaltite_runtime::programs`.
-    fn reached<'e>(&self, from: &str, named: Option<&'e Vec<Entered<'a>>>, by_cics: bool, wanted: Option<&str>) -> Vec<&'e Entered<'a>> {
+    ///
+    /// `wanted`: what the CALL looks for among the programs which are in no other one ([`found`]): what either reading of UCA082 finds is told. A
+    /// contained program has its name in any letters (HRLHLHPDFX02).
+    fn reached<'e>(&self, from: &str, named: Option<&'e Vec<Entered<'a>>>, by_cics: bool, wanted: Option<&Wanted>) -> Vec<&'e Entered<'a>> {
         let around = std::iter::successors(Some(from), |at| self.around(at));
         let all_in = |scope: Option<&str>| -> Vec<&'e Entered<'a>> {
-            let mut found: Vec<&'e Entered<'a>> = named.into_iter().flatten().filter(|t| t.2 == by_cics && self.around(&t.0) == scope && self.can_name(from, &t.0)).collect();
-            let has_letters = |t: &Entered| t.3 && wanted.is_some() && t.1.get("letters").unwrap_or(&t.1["name"]).as_str() == wanted;
-            if self.1.contains(from) && found.iter().any(|t| has_letters(t)) {
-                found.retain(|t| t.3);
+            let mut all: Vec<&'e Entered<'a>> = named.into_iter().flatten().filter(|t| t.2 == by_cics && self.around(&t.0) == scope && self.can_name(from, &t.0)).collect();
+            if scope.is_none() {
+                let [written, in_capitals] = found(wanted, &all.iter().map(|t| &t.3).collect::<Vec<_>>());
+                let is_found = |i: usize| written.contains(&i) || in_capitals.contains(&i);
+                return all.into_iter().enumerate().filter(|(i, _)| is_found(*i)).map(|(_, t)| t).collect();
             }
-            found
+            if !by_cics && self.1.contains(from) && all.iter().any(|t| !t.3.is_entry) {
+                all.retain(|t| !t.3.is_entry);
+            }
+            all
         };
         around.map(Some).chain([None]).map(all_in).find(|found| !found.is_empty()).unwrap_or_default()
     }
@@ -345,15 +415,14 @@ impl<'a> Scopes<'a> {
     }
 }
 
-/// See [`Links::linkage_memory`]. `is_there`: whether a CALL in a program, by its id, gets to a program of the project by a name.
-fn linkage_memory(summaries: &[Value], is_there: &dyn Fn(&str, &str) -> bool) -> Vec<String> {
+/// See [`Links::linkage_memory`]. `is_there`: whether a statement of a program, by the summary, gets to a program of the project by a name.
+fn linkage_memory(summaries: &[Value], is_there: &dyn Fn(&Value, &str, &str) -> bool) -> Vec<String> {
     let mut out: BTreeSet<&str> = BTreeSet::new();
     for s in summaries {
-        let program = s["program"].as_str().unwrap_or_default();
         let mut items: BTreeSet<&str> = BTreeSet::new();
         for g in s["gives"].as_array().into_iter().flatten() {
             let (Some(statement), Some(item)) = (g[0].as_str(), g[1].as_str()) else { continue };
-            if g[2].as_str().is_some_and(|routine| !is_there(program, routine)) {
+            if g[2].as_str().is_some_and(|routine| !is_there(s, statement, routine)) {
                 continue;
             }
             out.insert(statement);
@@ -471,9 +540,8 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
         }
         for e in s["entries"].as_array().into_iter().flatten() {
             let name = e["name"].as_str().unwrap_or_default().to_string();
-            // The first entry is the program itself, by its name; those of ENTRY follow (`headers` of `cobaltite_semantics::calls`).
-            let is_program = e["name"] == s["entries"][0]["name"];
-            by_name.entry(name).or_default().push((program.to_string(), e, e["cics"].as_bool().unwrap_or(false), is_program));
+            let stored = read_stored(e, s["micro_focus"] == json!(true));
+            by_name.entry(name).or_default().push((program.to_string(), e, e["cics"].as_bool().unwrap_or(false), stored));
             copied.extend(e["copied"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string));
         }
     }
@@ -502,7 +570,7 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
                 let of_library = &c["library"][name];
                 let is_own = of_library["own"] == json!(true);
                 let caller = s["program"].as_str().unwrap_or_default();
-                let targets = scopes.reached(caller, by_name.get(name).filter(|_| !is_own), via_s != "call", c["letters"].get(name).map_or(Some(name), Value::as_str));
+                let targets = scopes.reached(caller, by_name.get(name).filter(|_| !is_own), via_s != "call", read_wanted(c, name, s["micro_focus"] == json!(true)).as_ref());
                 // The storage goes to a program which is not in the project, or to none of it that this one can name.
                 can_leave |= goes_out && targets.is_empty();
                 if targets.is_empty() {
@@ -642,7 +710,12 @@ pub fn links(summaries: &[Value], transactions: &std::collections::BTreeMap<Stri
             g.edge("RUNS", ("Transaction", &format!("transaction:{t}")), ("Program", end), props);
         }
     }
-    let is_there = |from: &str, name: &str| !scopes.reached(from, by_name.get(name), false, None).is_empty();
+    let is_there = |s: &Value, statement: &str, name: &str| {
+        let of_statement = |c: &&Value| c["statement"] == json!(statement) && c["to"].as_array().is_some_and(|to| to.iter().any(|n| n == name));
+        let call = s["calls"].as_array().into_iter().flatten().find(of_statement);
+        let wanted = call.and_then(|c| read_wanted(c, name, s["micro_focus"] == json!(true)));
+        !scopes.reached(s["program"].as_str().unwrap_or_default(), by_name.get(name), false, wanted.as_ref()).is_empty()
+    };
     let linkage_memory = if can_leave { linkage_memory(summaries, &is_there) } else { Vec::new() };
     Links { lines: g.lines().collect(), not_found: not_found.into_iter().collect(), linkage_memory }
 }

@@ -1,10 +1,10 @@
-# Graph export: control flow and data flow as JSON lines (format 25)
+# Graph export: control flow and data flow as JSON lines (format 26)
 
 The JSON lines that `cobaltite analyze` writes: control flow and data flow of each program, for a graph database.
 
 Related: [ai-loop](../ai-loop.md) · [json](../../using/json.md) · [performance](../../execution/performance.md) · [all docs](../../README.md)
 
-Status: format 25. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
+Status: format 26. A base layer of an older format is refused: write a new one with `analyze -o`. Size and speed:
 [Compression and speed](speed.md#compression-and-speed). Each part is fixed by a test which pins its output (see
 [Tests](speed.md#tests)).
 
@@ -762,7 +762,7 @@ program (see [Units](units.md#units-keys-and-the-manifest)).
     has it in brackets: `PASSES[<statement id>#<order>]`; where a program passes its own parameter to itself, the return edge
     has `<` after the order: `PASSES[<statement id>#<order><]`;
   - which program a name stands for follows the scope of names, as in `cobaltite run` (HRLHLHCLANU008, HRLHLHPDF804; Enterprise COBOL 6.4 Language Reference, pp. 86, 87): first a program
-    contained in the caller, then one in each program around it from the inside out, then the separate programs and the ENTRY names; for Micro Focus an ENTRY counts only if no program has the name, as in `cobaltite run`: the manuals allow both names in a CALL (HRLHLHPDF804) and give no order. Where the letters of names count (`CASE`, HRCDRHCDIR1R), the ENTRY stays beside the program, `ambiguous`, unless the program certainly has the name as the CALL writes it. One further
+    contained in the caller, then one in each program around it from the inside out, then the separate programs and the ENTRY names; for Micro Focus an ENTRY counts only if no program has the name, as in `cobaltite run`: the manuals allow both names in a CALL (HRLHLHPDF804) and give no order. With `CASE` of Micro Focus (HRCDRHCDIR1R) a separate program or an ENTRY is joined only if it has the letters of the CALL, as in `cobaltite run`; the ids stay in capitals. A PROGRAM-ID without quotation marks has its name as written or in capitals (`UCA082`), and what either finds is joined; with that point at `unguaranteed` the name is as it is written. Between Micro Focus and another dialect each name goes by the rules of its own file. The letters of a name in an item are not known: all of the name are joined, an ENTRY beside a program too, `ambiguous`. One further
     out counts only with COMMON, or if it is the caller itself; a contained program and what is in it find that program
     only if it is recursive for Micro Focus, always for GnuCOBOL (cobc 3.2); Enterprise COBOL allows no recursive contained program (p. 102). A program contained in another file is therefore never called from outside its container, and a
     separate program of the same name is not `ambiguous` with it. CICS LINK and XCTL reach separate programs only;
@@ -1067,14 +1067,17 @@ What the analysis cannot know is said so, never guessed.
 
 **A base layer of an older format is refused, so write a new one with `analyze -o` and load it anew.** The same sources give another graph where they have what this table names (tested by the cases of `apps/cobaltite-cli/tests/graph/cases` and `apps/cobaltite-cli/tests/graph_warnings.rs`).
 
-| In the source | Graph of format 24 | Graph of format 25 |
+The last row is new with format 26, the others with format 25.
+
+| In the source | Older graph | Graph of format 26 |
 | --- | --- | --- |
 | `L(1:N)` of a LINKAGE item which can go beyond it (Micro Focus) | nothing told | `linkage-memory` in `unknown` of the statement |
 | an item given to a `CALL`, a method, a section by reference or a user function, or its `ADDRESS OF`, with other items in its storage, if something in the project can leave an item (Micro Focus) | nothing told | `linkage-memory` in `unknown` of the statement and of the other items |
 | a reference to a function of the user, `FUNCTION-ID` (Micro Focus) | nothing told | `user-function` in `unknown` of the statement, and its arguments by reference are `update` |
 | `INVOKE A AS C "m"`, A no object reference (Micro Focus) | `read` | `update`; `alias` in `unknown` if A is an argument or the item of RETURNING too |
+| `CASE`, or files of two dialects, and a `CALL` of a program or an `ENTRY` in other letters (Micro Focus) | `CALLS` and `PASSES` to it | none, and `not-found`; of `"sub"` and `"SUB"` only the one which the run calls |
 
-The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 25 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
+The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 26 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
 
 | In the source | Older version of Cobaltite | Now |
 | --- | --- | --- |

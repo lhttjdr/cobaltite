@@ -91,6 +91,10 @@ pub(crate) fn analyze(model: &mut Model, options: &Options) {
                 }
             }
         }
+        let of_items: Vec<_> = p.calls.iter().map(|c| calls::wanted_by_items(p, if c.to.is_empty() { &c.candidates } else { &c.to })).collect();
+        for (c, wanted) in p.calls.iter_mut().zip(of_items).filter(|(c, _)| !c.by_cics && c.wanted.is_empty()) {
+            c.wanted = wanted;
+        }
         for (node, text) in unknown {
             p.issue(Certainty::Remark, crate::remarks::UNKNOWN_PROGRAM, &node, text);
         }

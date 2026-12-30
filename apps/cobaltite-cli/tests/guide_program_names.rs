@@ -244,7 +244,7 @@ fn a_rule_file_without_the_rule_hrlhlhpdfx02() {
 #[test]
 fn small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
     let f = Folder::new("letters");
-    let (small, run, message) = (example("$SET CASE"), example("MF SMALL.cbl"), example("CALL of sub, which finds"));
+    let (small, run, message) = (example("PROGRAM-ID. sub.\n"), example("MF SMALL.cbl"), example("CALL of sub, which finds"));
     f.tells(&run, &small, "", &message);
     let quoted = changed(&changed(&small, "PROGRAM-ID. sub.", "PROGRAM-ID. \"sub\"."), "END PROGRAM sub.", "END PROGRAM \"sub\".");
     f.shows(&run, &quoted, "sub\nnone\n");
@@ -261,6 +261,41 @@ fn small_letters_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
     assert!(accepted, "{errors}");
     assert_eq!(document.matches("\"run.program.letters\"").count(), 2, "{document}");
     // The capital letters of a SET ... TO ENTRY with FOLD-CALL-NAME"LOWER" are in `call_cases` (CALLS-1335, 1336).
+}
+
+/// The arguments of a CALL in check and lint with CASE (HRCDRHCDIR1R, HRLHLHCLANU005): the example of the guide, and its CALL in the letters of the program.
+#[test]
+fn arguments_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
+    let f = Folder::new("arguments");
+    let (source, check, message) = (example("CALL \"SUB\" USING A"), example("MF LETTERS.cbl"), example("SUB uses 5 bytes of L"));
+    f.shows("cobaltite run --dialect MF LETTERS.cbl", &source, "none\n");
+    for (name, passes) in [("\"SUB\"", true), ("\"sub\"", false)] {
+        f.write("LETTERS.cbl", &changed(&source, "CALL \"SUB\"", &format!("CALL {name}")));
+        for command in [check.trim().to_string(), check.trim().replace("check", "lint")] {
+            let (ended, out, errors) = f.command(&command);
+            assert_eq!((ended, (out + &errors).contains(message.trim())), (passes, !passes), "{command} {name}: {errors}");
+        }
+    }
+}
+
+/// The graph of the same example (HRCDRHCDIR1R, HRLHLHCLANU005), and with the CALL in the letters of the program.
+#[test]
+fn graph_with_case_hrcdrhcdir1r_hrlhlhclanu005() {
+    let f = Folder::new("graph");
+    let source = example("CALL \"SUB\" USING A");
+    f.write("cobaltite.toml", "[project]\nname = \"p\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n");
+    std::fs::create_dir_all(f.0.join("src")).unwrap();
+    for (name, is_called) in [("\"SUB\"", false), ("\"sub\"", true)] {
+        f.write("src/LETTERS.cbl", &changed(&source, "CALL \"SUB\"", &format!("CALL {name}")));
+        let out = format!("out-{is_called}");
+        let (ended, _, errors) = f.command(&format!("cobaltite analyze --compress none --project . -o {out}"));
+        assert!(ended, "{errors}");
+        let graph: Vec<serde_json::Value> = std::fs::read_to_string(f.0.join(out).join("graph.ndjson")).unwrap().lines().map(|l| serde_json::from_str(l).unwrap()).collect();
+        let called: Vec<&serde_json::Value> = graph.iter().filter(|v| v["label"] == "CALLS").map(|v| &v["end"]["id"]).collect();
+        assert_eq!(called, if is_called { vec!["program:SUB"] } else { vec![] });
+        let is_told = graph.iter().any(|v| v["properties"]["unknown"].as_array().is_some_and(|u| u.iter().any(|r| r == "not-found")));
+        assert_eq!((is_told, graph.iter().any(|v| v["id"] == "missing:SUB")), (!is_called, !is_called), "{name}");
+    }
 }
 
 /// ADDRESS OF PROGRAM (HRLHLHCLANU045F012): the example of the guide with its warning, and with the program given.

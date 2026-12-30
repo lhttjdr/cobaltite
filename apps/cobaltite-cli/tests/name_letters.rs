@@ -325,3 +325,182 @@ end program "SUB".
         }
     }
 }
+
+/// A file with a directive line, if any, and this text in fixed format.
+fn file_of(directives: &str, text: &str) -> String {
+    let set = if directives.is_empty() { String::new() } else { format!("      $set {directives}\n") };
+    set + &text.lines().map(|l| format!("       {l}\n")).collect::<String>()
+}
+
+/// M: an item of 2 bytes, passed to what `name` finds.
+fn passes(name: &str) -> String {
+    format!("program-id. \"M\".\ndata division.\nworking-storage section.\n01 A pic x(2) value \"ab\".\n01 n pic x(8) value \"SUB\".\n01 x pic x(5).\nprocedure division.\n    call {name} using A on exception display \"none\" end-call\n    stop run.\nend program \"M\".\n")
+}
+
+/// A program with this heading and a parameter of `size` bytes, all of which it uses after it has shown its text.
+fn takes(heading: &str, size: usize, shown: &str) -> String {
+    format!("program-id. {heading}.\ndata division.\nworking-storage section.\n01 x pic x(5).\nlinkage section.\n01 l pic x({size}).\nprocedure division using l.\n    display \"{shown}\"\n    move l to x\n    goback.\n")
+}
+
+/// What `check` or `lint` gives for these files: whether it fails, and the texts with an ID.
+fn told_by(f: &Folder, command: &str, dialect: &str, id: &str, files: &[&str]) -> (bool, Vec<String>) {
+    let o = f.cobaltite(&[&[command, "--json", "--dialect", dialect], files].concat());
+    let document: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap_or_else(|e| panic!("{e}: {}", String::from_utf8_lossy(&o.stderr)));
+    let of_id = document["diagnostics"].as_array().unwrap().iter().filter(|d| d["id"] == id);
+    (!o.status.success(), of_id.map(|d| d["text"].as_str().unwrap().to_string()).collect())
+}
+
+const FIVE_OF_TWO: &str = "uses 5 bytes of L, but A has only 2 bytes";
+
+/// CALLS-1410 to 1426 (HRCDRHCDIR1R, HRLHLHCLANU005, HRCDRHCDIR3F, HRLHLHPDFX01, HRLHLHPDFX02, HRLHLHPDF902): `check` compares the arguments of
+/// a CALL with the program which `run` calls, and with no other. Each line: the directives of the caller, the name in the CALL, the file sub.cbl,
+/// what `run` shows first (`UCA082` for the point), and the name of the program whose size `check` tells, or "".
+#[test]
+fn check_joins_what_the_run_calls_hrcdrhcdir1r_hrlhlhclanu005_hrcdrhcdir3f() {
+    let quoted = |directives: &str| file_of(directives, &takes("\"sub\"", 5, "sub"));
+    let word = |name: &str| file_of("case", &takes(name, 5, name));
+    let both = file_of("case", &format!("{}end program \"sub\".\n{}end program \"SUB\".\n", takes("\"sub\"", 5, "sub"), takes("\"SUB\"", 2, "SUB")));
+    let open_and_capitals = file_of("case", &format!("{}end program sub.\n{}end program \"SUB\".\n", takes("sub", 5, "sub"), takes("\"SUB\"", 5, "SUB")));
+    let entry = file_of("case", "program-id. \"other\".\ndata division.\nworking-storage section.\n01 x pic x(5).\nlinkage section.\n01 l pic x(5).\nprocedure division.\n    goback.\n    entry \"e\" using l.\n    display \"e\"\n    move l to x\n    goback.\n");
+    let by_file = quoted("case").replace("       program-id. \"sub\".\n", "");
+    let lines: Vec<(&str, &str, &str, String, &str, &str)> = vec![
+        ("1410", "case", "\"SUB\"", quoted("case"), "none", ""),
+        ("1410", "case", "\"sub\"", quoted("case"), "sub", "SUB"),
+        ("1411", "case", "\"sub\"", both.clone(), "sub", "sub"),
+        ("1411", "case", "\"SUB\"", both, "SUB", ""),
+        ("1412", "case", "\"sub\"", word("sub"), "UCA082", "SUB"),
+        ("1412", "case", "\"SUB\"", word("sub"), "UCA082", "SUB"),
+        ("1412", "case", "\"sUb\"", word("Sub"), "none", ""),
+        ("1413", "case", "\"SUB\"", open_and_capitals.clone(), "UCA082", ""),
+        ("1413", "case", "\"sub\"", open_and_capitals, "UCA082", "sub"),
+        ("1414", "case", "\"E\"", entry.clone(), "none", ""),
+        ("1414", "case", "\"e\"", entry, "e", "E"),
+        ("1415", "nocase", "\"sub\"", quoted("case"), "none", ""),
+        ("1415", "case", "\"sub\"", quoted("nocase"), "none", ""),
+        ("1415", "case", "\"SUB\"", quoted("nocase"), "sub", "SUB"),
+        ("1416", "case foldcallname\"upper\"", "\"SUB\"", quoted("case foldcallname\"upper\""), "sub", "SUB"),
+        ("1416", "case foldcallname\"lower\"", "\"SUB\"", quoted("case foldcallname\"lower\""), "sub", "SUB"),
+        ("1416", "foldcallname\"lower\"", "\"SUB\"", quoted("foldcallname\"lower\""), "sub", "SUB"),
+        ("1416", "foldcallname\"upper\"", "\"sub\"", quoted("nocase"), "sub", "SUB"),
+        ("1416", "foldcallname\"lower\"", "\"SUB\"", quoted("nocase"), "none", ""),
+        ("1417", "case", "\"SUB\"", file_of("case", &takes("other as \"sub\"", 5, "sub")), "none", ""),
+        ("1417", "case", "\"sub\"", file_of("case", &takes("other as \"sub\"", 5, "sub")), "sub", "SUB"),
+        ("1418", "case", "\"SUB\"", by_file.clone(), "none", ""),
+        ("1418", "case", "\"sub\"", by_file, "sub", "SUB"),
+        ("1419", "case", "z\"SUB\"", quoted("case"), "none", ""),
+        ("1419", "case", "x\"535542\"", quoted("case"), "none", ""),
+        ("1419", "case", "z\"sub\"", quoted("case"), "sub", "SUB"),
+        ("1419", "case", "x\"737562\"", quoted("case"), "sub", "SUB"),
+        ("1421", "nocase", "\"SUB\"", quoted("nocase"), "sub", "SUB"),
+        ("1421", "", "\"Sub\"", quoted(""), "sub", "SUB"),
+        ("1421", "nocase", "n", quoted("case"), "none", ""),
+        // Its letters are not known to check: it is joined in any letters.
+        ("1422", "case", "n", quoted("case"), "none", "SUB"),
+    ];
+    let mut wrong = Vec::new();
+    for (k, (row, directives, name, sub, shown, told)) in lines.into_iter().enumerate() {
+        let f = Folder::with(&format!("joined-{k}"), &[]);
+        // An ENTRY is only there after its program was called (HRPGRHPROG03).
+        let first = if row == "1414" { "    call \"other\"\n    call" } else { "    call" };
+        let main = file_of(directives, &passes(name).replace("    call", first));
+        std::fs::write(f.0.join("m.cbl"), &main).unwrap();
+        std::fs::write(f.0.join("sub.cbl"), &sub).unwrap();
+        let o = f.cobaltite(&["run", "--dialect", "MF", "m.cbl", "sub.cbl"]);
+        let (out, errors) = (String::from_utf8_lossy(&o.stdout).to_string(), String::from_utf8_lossy(&o.stderr).to_string());
+        let runs = if shown == "UCA082" { out.is_empty() && errors.contains("UCA082") } else { out.lines().next() == Some(shown) };
+        let expected: Vec<String> = Some(format!("{told} {FIVE_OF_TWO}")).filter(|_| !told.is_empty()).into_iter().collect();
+        let in_two = told_by(&f, "check", "MF", "check.calls.size", &["m.cbl", "sub.cbl"]);
+        // Lint gives the errors of check too.
+        let in_lint = told_by(&f, "lint", "MF", "check.calls.size", &["m.cbl", "sub.cbl"]).1;
+        // In one file, where both have the same directives and both a heading.
+        let end = if sub.contains("end program") { "" } else { "\n" };
+        let in_one = (sub.starts_with(&format!("      $set {directives}\n")) && sub.contains("program-id")).then(|| {
+            std::fs::write(f.0.join("one.cbl"), format!("{main}{}{end}", sub.split_once('\n').unwrap().1)).unwrap();
+            told_by(&f, "check", "MF", "check.calls.size", &["one.cbl"])
+        });
+        let is_right = |(fails, texts): &(bool, Vec<String>)| *fails != told.is_empty() && *texts == expected;
+        if !runs || !is_right(&in_two) || in_lint != expected || in_one.as_ref().is_some_and(|x| !is_right(x)) {
+            wrong.push(format!("CALLS-{row} {directives} {name}: run {out:?} {errors:?}, check {in_two:?}, lint {in_lint:?}, one file {in_one:?}, not {expected:?}"));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// CALLS-1420, 1424 to 1426: what stays joined in any letters. A contained program (HRLHLHPDFX02 of Enterprise Developer 2.1) and one of CICS LINK, as
+/// `run` finds them; IBM with PGMNAME(COMPAT) (Enterprise COBOL 6.4 Programming Guide, "PGMNAME"). With GnuCOBOL and PGMNAME(LONGMIXED) the letters
+/// count for `run` and not yet for `check`.
+#[test]
+fn check_joins_other_programs_in_any_letters_hrlhlhpdfx02() {
+    let f = Folder::with("any-letters", &[]);
+    let inner = takes("In1", 5, "inner") + "end program In1.\n";
+    let around = file_of("case", &passes("\"in1\"").replace("end program", &format!("{inner}end program")));
+    std::fs::write(f.0.join("contained.cbl"), around).unwrap();
+    assert_eq!(told_by(&f, "check", "MF", "check.calls.size", &["contained.cbl"]), (true, vec![format!("IN1 {FIVE_OF_TWO}")]));
+    let o = f.cobaltite(&["run", "--dialect", "MF", "contained.cbl"]);
+    assert_eq!(String::from_utf8_lossy(&o.stdout).lines().next(), Some("inner"), "{}", String::from_utf8_lossy(&o.stderr));
+
+    let link = passes("\"SUB\"").replace("call \"SUB\" using A on exception display \"none\" end-call", "exec cics link program('SUB') commarea(A) end-exec").replace("stop run", "exec cics return end-exec");
+    let linked = takes("\"sub\"", 5, "sub").replace(" using l", "").replace("01 l ", "01 dfhcommarea ").replace("move l", "move dfhcommarea").replace("goback", "exec cics return end-exec");
+    std::fs::write(f.0.join("link.cbl"), file_of("case", &link)).unwrap();
+    std::fs::write(f.0.join("linked.cbl"), file_of("case", &linked)).unwrap();
+    let (fails, texts) = told_by(&f, "check", "MF", "check.cics.commarea-size", &["link.cbl", "linked.cbl"]);
+    assert!(fails && texts.len() == 1 && texts[0].starts_with("SUB uses 5 bytes of DFHCOMMAREA"), "{texts:?}");
+
+    for (dialect, directives, name, shown) in [("IBM", "", "sub", Some("sub")), ("GC", "", "\"sub\"", Some("none")), ("IBM", "       CBL PGMNAME(LONGMIXED)\n", "\"sub\"", None)] {
+        std::fs::write(f.0.join("m.cbl"), format!("{directives}{}", file_of("", &passes("\"SUB\"").replace("\"M\"", "M")))).unwrap();
+        std::fs::write(f.0.join("s.cbl"), format!("{directives}{}", file_of("", &takes(name, 5, "sub")))).unwrap();
+        assert_eq!(told_by(&f, "check", dialect, "check.calls.size", &["m.cbl", "s.cbl"]), (true, vec![format!("SUB {FIVE_OF_TWO}")]), "{dialect} {directives}");
+        if let Some(shown) = shown {
+            let o = f.cobaltite(&["run", "--dialect", dialect, "m.cbl", "s.cbl"]);
+            assert_eq!(String::from_utf8_lossy(&o.stdout).lines().next(), Some(shown), "{dialect}: {}", String::from_utf8_lossy(&o.stderr));
+        }
+    }
+}
+
+/// CALLS-1423 (HRLHLHPDFX02, HRLHLHPDF804): CALL of a program prototype whose AS has the letters. `run` calls no program, or `sub`.
+#[test]
+fn check_joins_a_program_prototype_by_its_letters_hrlhlhpdf804_hrlhlhpdfx02() {
+    let f = Folder::with("prototype-letters", &[]);
+    for (name, shown, told) in [("SUB", "none", 0), ("sub", "sub", 1)] {
+        let prototype = format!("program-id. pp as \"{name}\" is prototype.\nprocedure division.\nend program pp.\n");
+        let main = passes("pp").replace("data division.", "environment division.\nconfiguration section.\nrepository.\n    program pp.\ndata division.").replace(" using A", "");
+        std::fs::write(f.0.join("m.cbl"), file_of("case", &(prototype + &main))).unwrap();
+        std::fs::write(f.0.join("sub.cbl"), file_of("case", &takes("\"sub\"", 5, "sub").replace("    move l to x\n", "").replace("    display", "    if address of l not = null move l to x end-if\n    display"))).unwrap();
+        let o = f.cobaltite(&["run", "--dialect", "MF", "m.cbl", "sub.cbl"]);
+        assert_eq!(String::from_utf8_lossy(&o.stdout).lines().next(), Some(shown), "{name}: {}", String::from_utf8_lossy(&o.stderr));
+        std::fs::write(f.0.join("sub.cbl"), file_of("case", &takes("\"sub\"", 5, "sub"))).unwrap();
+        let (_, texts) = told_by(&f, "check", "MF", "check.calls.missing", &["m.cbl", "sub.cbl"]);
+        assert_eq!(texts.len(), told, "{name}: {texts:?}");
+    }
+}
+
+/// CALLS-1427 and 1428 (HRCDRHCDIR1R, HRLHLHCLANU005): of a CALL which finds no program nothing is said of its arguments: what the program that has the
+/// name in other letters does with them does not count (DAT001, DAT003), and a routine of the library which Cobaltite does not have is told (CAL003),
+/// also at a SET ... TO ENTRY.
+#[test]
+fn lint_of_a_call_which_finds_no_program_hrcdrhcdir1r() {
+    let f = Folder::with("lint-letters", &[]);
+    let file = |name: &str, text: String| std::fs::write(f.0.join(name), file_of("case", &text)).unwrap();
+    let texts = |id: &str| told_by(&f, "lint", "MF", id, &["m.cbl", "sub.cbl"]).1;
+    for (name, count) in [("\"SUB\"", 0), ("\"sub\"", 1)] {
+        file("m.cbl", passes(name).replace(" value \"ab\"", ""));
+        file("sub.cbl", takes("\"sub\"", 2, "sub"));
+        let found: Vec<String> = texts("DAT003").into_iter().chain(texts("DAT002")).filter(|t| t.starts_with("A ")).collect();
+        assert_eq!(found.len(), count, "{name}: {found:?}");
+        file("m.cbl", passes(name).replace(" value \"ab\"", "").replace("    call", "    move \"ab\" to A\n    call"));
+        file("sub.cbl", takes("\"sub\"", 2, "sub").replace("    move l to x\n", ""));
+        let found: Vec<String> = texts("DAT001").into_iter().filter(|t| t.starts_with("A ")).collect();
+        assert_eq!(found.len(), count, "{name}: {found:?}");
+    }
+    for (statement, name, count) in [
+        ("call \"CBL_THREAD_CREATE\"", "\"cbl_thread_create\"", 1),
+        ("call \"CBL_THREAD_CREATE\"", "\"CBL_THREAD_CREATE\"", 0),
+        ("call \"CBL_THREAD_CREATE\"", "cbl_thread_create", 0),
+        ("set p to entry \"CBL_THREAD_CREATE\"", "\"cbl_thread_create\"", 1),
+        ("set p to entry \"cbl_thread_create\"", "\"cbl_thread_create\"", 0),
+    ] {
+        file("m.cbl", format!("program-id. \"M\".\ndata division.\nworking-storage section.\n01 p procedure-pointer.\nprocedure division.\n    {statement}\n    stop run.\n"));
+        file("sub.cbl", format!("program-id. {name}.\nprocedure division.\n    goback.\n"));
+        assert_eq!(texts("CAL003").len(), count, "{statement} {name}");
+    }
+}
