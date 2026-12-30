@@ -70,6 +70,8 @@ studies/found-2026-12-30.md section 2, No. 7; five commits. Lines 45, 61, 87, 90
 
 - 2026-12-31 06:50 parser-engineer: code review round 3 fixed in 0cd6efb8d on t1193-code: EXECSP gets closing-parenthesis check in call_of (EXECSP P (:N) FOO refused through ODBC, tests description+ODBC, OES-102 row); guide data-descriptions qualifies CONSTANT below level 01 with a name and run bullet 05 CONSTANT at level 21 on (no constant, FILLER, en/zh/ja); guide openesql ODBC Refused + Who is affected tell CALL P WITH FOO/EXECSP P (:N) FOO stop, messages, remedy, answer still text (en/zh/ja); design/opentp1 sentence; tests OTHER undefined name plain message; selfcheck controls 33/35/39/16 corrected and added EXECSP/WITH controls and cause line 2; Changed-results line for CALL P WITH FOO/EXECSP FOO. runS green except base ODBC group test (description 109, interp 4, guide 3, ODBC calls_through + refused_calls ok). runT full unit+precheck vs 10b94ad35 started.
 
+- 2026-12-31 07:04 parser-engineer: runT on 0cd6efb8d: unit tests all green until the machine i-0e0a139cdb83655ae went away during guide+rows (AWS took it back); pool has no machine now. RunS already green: description 109/109, interp sql 4/4, guide/rows/a_mixed 3/3, ODBC calls_through and refused_calls ok (base GI group test red). Waiting for a machine to finish precheck/logs.
+
 ## Points for the design (code, 2026-12-30 19:51)
 
 1. **OES-099, to be decided.** (a) Correct the row: such text is sent, as today; the refusal is for `CALL P :N` with the other precompilers alone. (b) Refuse it with OpenESQL: programs which run today stop, with words, a page and the guide. Recommended: (a); what the worktree does.

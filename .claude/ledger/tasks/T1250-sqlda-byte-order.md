@@ -6,14 +6,14 @@ state: review
 priority: high
 size: S
 estimate_h: 5
-actual_min: 461
+actual_min: 482
 depends: [T1212]
 claims: []
 branch: t1250-sqlda
 commits: [c2dba2c58, e0ad02798, 976a77943, de5f6ecc6, 49fdfefd3]
 batch: 304
 progress: 100
-updated: 2026-12-31 07:01
+updated: 2026-12-31 07:08
 ---
 
 ## Brief
@@ -37,7 +37,7 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 - 2026-12-31 03:10 → 05:31 procobol engineer (continued after session restart; 141 min)
 - 2026-12-31 05:45 → 05:54 procobol engineer (code return 3: P27 and self-check; 9 min)
 - 2026-12-31 05:56 → 06:40 procobol engineer (unit loop on de5f6ecc6; 44 min)
-- 2026-12-31 06:47 → 07:01 procobol engineer (unit return to code: P14 ODBC test and OSD-058; 14 min)
+- 2026-12-31 06:47 → 07:08 procobol engineer (unit return to code: P14 ODBC test and OSD-058; 21 min)
 
 ## Log
 
@@ -73,6 +73,8 @@ A COMP-5 item described by an SQLDA got 256 for 1 through ODBC, though the guide
 
 - 2026-12-31 07:01 procobol engineer: unit return to code fixed in 49fdfefd3: existing ODBC test one_item_for_two_uses_in_every_statement_through_odbc uses MOVE 8693 (501 + 8192) for its COMP item N (guide Who is affected, P14); selfcheck valid line P14 updated. OSD-058 now has big_endian_rules_with_mf_vc_2_3_u2 (own rule file syntax MF:VC-2.3-U2, run.byte-order big-endian): 448 with COMP and COMP-5 length gives text, no warning/point, run/compiled/Java; row OSD-058 yes/yes/yes ok; selfcheck valid+cause lines added. Rerun: openesql 9 passed, interp sql 498/4 base T1192, ODBC 98 passed/1 base T1192 (one_item and our order test pass), docs 11/11; precheck 49fdfefd3 vs de5f6ecc6 commit/text/check/clippy/rules ok, tests red only 4 base T1192 (precheck-return4.log).
 
+- 2026-12-31 07:08 procobol engineer: unit loop rerun on 49fdfefd3: tests.log (openesql_sqlda 9 tests/400 programs three ways including big_endian_rules_with_mf_vc_2_3_u2; rules 3+26+47, runtime 6, semantics 1; interp targeted 37 and java unspecified 2 on unchanged cases); docs 11/11; interp-base-red.log 498 passed/4 failed base T1192; odbc.log description 37 passed, interp 98 passed/1 failed base T1192 (one_item and OSD-006/014 pass); precheck-return4.log 49fdfefd3 vs de5f6ecc6 commit/text/check/clippy/rules ok, openesql 9 passed, interp 498/4 base. Java sql full unchanged since de5f6ecc6 (java-with-fix.log 539/544 base T1192; changed cases.rs test is through_odbc, skipped without COBALTITE_ODBC); pool machines later none running.
+
 ## Pool
 
 After the code review, on one machine (after midnight, UTC+9). R = /home/demo/Workspaces/koopa-rs/tools/dev/pool-run.sh, W = /home/demo/Workspaces/koopa-rs-t1250-sqlda. In this order; each output into a file.
@@ -88,7 +90,7 @@ If 4 says that Unspecified.java differs: its rows of USQ142 and USQ143 were made
 
 ## Result
 
-Committed on t1250-sqlda: c2dba2c58 (code, tests, docs; amended from c9cbe493f to move the release question into `Rules::sqlda_length_of_release`, as dialect_questions requires), e0ad02798, 976a77943 (the ODBC type test through an overloaded call: 492 at COMP-5 sends BIGINT and 8684 at COMP sends numeric), de5f6ecc6 (P27 guide row en/zh/ja: USQ142 length remedy names Db2 and the release-dependent OpenESQL). Design b999eb63a as passed.
+Committed on t1250-sqlda: c2dba2c58 (code, tests, docs; amended from c9cbe493f to move the release question into `Rules::sqlda_length_of_release`, as dialect_questions requires), e0ad02798, 976a77943 (the ODBC type test through an overloaded call: 492 at COMP-5 sends BIGINT and 8684 at COMP sends numeric), de5f6ecc6 (P27 guide row en/zh/ja: USQ142 length remedy names Db2 and the release-dependent OpenESQL), 49fdfefd3 (P14 ODBC test uses 8693 for its COMP item N; OSD-058 big_endian_rules_with_mf_vc_2_3_u2 test and row). Design b999eb63a as passed.
 
 What the code does (P31 code of the design):
 - Descriptor.settled_length and fixed_length_code from Rules::sqlda_length_of_release (is_micro_focus, versions() after meant): length of 448/449/456/457 is COMP-5 for Db2 and for OpenESQL with Micro Focus rules from Server Express 2.0 on; USQ143 before SX-2.0, without a release of Micro Focus (GC) and with 8192 in every release; fixed_length_code 454 in SX-2.2, NE-4.0, SX-4.0-SP1/SP2, NE-5.0, SX-5.0 (LEVEL-11 via meant), 452 elsewhere.

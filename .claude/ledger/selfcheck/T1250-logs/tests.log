@@ -1,23 +1,129 @@
-=== runtime, rules, semantics, openesql_sqlda (de5f6ecc6)
-pool-run: no place for a run on any machine; waiting
-pool-run: running now
+=== openesql_sqlda 9 tests/400 programs, rules, runtime, semantics (49fdfefd3)
 pool-run: took i-0e0a139cdb83655ae (2 other runs there)
-pool-run: 1 build(s) running (t0739-describe ); waiting
-pool-run: building now
-   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
-    Finished `test` profile [optimized] target(s) in 30.72s
-  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/e18dc67d9ac414b8/out/cobaltite_runtime-e18dc67d9ac414b8)
-  Executable tests/library_reads.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/c26272c133d187e4/out/library_reads-c26272c133d187e4)
-  Executable tests/xml.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/9d985766267a7998/out/xml-9d985766267a7998)
-    Finished `test` profile [optimized] target(s) in 0.16s
+    Finished `test` profile [optimized] target(s) in 0.11s
+     Running tests/openesql_sqlda.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4de0e804b86867cb/out/openesql_sqlda-4de0e804b86867cb)
+
+running 9 tests
+test selection::selection_of_cases ... ok
+test rows_and_programs ... ok
+    Finished `dev` profile [optimized] target(s) in 0.11s
+test warning_in_the_document_cck1742952470485 ... ok
+test rule_file_without_the_order_of_the_bytes ... ok
+test example_of_the_guide ... ok
+test precompiler_of_the_project_file_db2a0180 ... ok
+test check_lint_and_graph_do_not_read_sqltype ... ok
+test big_endian_rules_with_mf_vc_2_3_u2 ... ok
+test order_of_bytes_behind_an_sqlda has been running for over 60 seconds
+test order_of_bytes_behind_an_sqlda ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 98.15s
+
+===RULES
+    Finished `test` profile [optimized] target(s) in 0.15s
+     Running tests/dialect_questions.rs (/home/ubuntu/t/debug/build/cobaltite-rules/109c60f7670477c7/out/dialect_questions-109c60f7670477c7)
+
+running 3 tests
+test matches_on_names_are_found ... ok
+test questions_are_found_in_code_alone ... ok
+test no_new_questions_for_the_dialect ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.09s
+
+     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-rules/ded171cd1bee888e/out/unspecified-ded171cd1bee888e)
+
+running 26 tests
+test areas_have_codes_of_their_own ... ok
+test mistakes_in_a_file_are_found ... ok
+test codes_of_the_files_of_directives_count_outside_comments ... ok
+test measured_takes_the_value_of_an_allowed_source ... ok
+test points_of_run_rules_are_registered ... ok
+test a_point_whose_default_goes_on_is_refused_when_refuse_is_chosen ... ok
+test command_line_wins_over_the_project ... ok
+test measured_without_a_recorded_value_is_refused ... ok
+test old_names_of_retired_points_are_told ... ok
+test notices_count_each_point_once ... ok
+test policy_refuses_what_is_not_one ... ok
+test a_point_of_two_dialects_hrlhlhdpf60ru031 ... ok
+test policy_takes_the_most_specific_level ... ok
+test points_without_values_are_refused_at_every_level ... ok
+test sources_are_only_the_allowed_ones ... ok
+test the_scan_counts_only_literal_decides_of_product_code ... ok
+test unguaranteed_takes_the_recorded_choice_hrlhlhclanu944 ... ok
+test undefined_point_without_a_choice_is_always_refused_hrcdrhcdir2j ... ok
+test registry_is_well_formed ... ok
+test docs_list_the_points_of_the_registry ... ok
+test docs_name_the_measured_points_of_the_registry ... ok
+test run_rules_no_manual_settles_are_refused_by_default_hrlhlhclanu020 ... ok
+test run_rules_no_manual_settles_take_the_recorded_choice_hrlhlhclanu020 ... ok
+test run_rules_of_rm_no_level_accepts_lrm_p201_ug_p240 ... ok
+test accept_of_gnucobol_acu_and_rm_is_a_point_until_measured ... ok
+test every_point_is_asked_for_and_every_code_asked_is_registered ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/unspecified_sql.rs (/home/ubuntu/t/debug/build/cobaltite-rules/310485113abf2c00/out/unspecified_sql-310485113abf2c00)
+
+running 47 tests
+test connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237 ... ok
+test a_tab_in_a_line_of_exec_sql_guid_776f3add ... ok
+test close_of_a_call_of_openesql_hrdbrhesql0l ... ok
+test a_data_definition_statement_executed_again_9_4 ... ok
+test dynamic_sql_of_openesql_xhp1742952515067_jmt1742952515913 ... ok
+test a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd ... ok
+test ansi14_close_on_commit_lnpcb_guid_f6d78ec6 ... ok
+test a_call_which_no_data_found_ends_upl003 ... ok
+test closed_cursor_statement_5_11_e_10 ... ok
+test a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065 ... ok
+test a_longer_value_for_a_charf_table_in_a_block_guid_edb24807 ... ok
+test descriptor_above_max_10_11_and_host_variable_for_two_place_holders_9_22 ... ok
+test a_national_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd ... ok
+test a_prepared_statement_elsewhere_after_commit_or_released_3_6_9_4_9_10 ... ok
+test a_host_variable_in_using_in_out_upl005 ... ok
+test a_decimal_of_an_sqlda_with_fewer_decimals_11_14_4_5 ... ok
+test option_of_the_driver_of_openesql_vrs1742952484075 ... ok
+test message_of_get_diagnostics_after_success_ykl1742952515265 ... ok
+test method_4_indicators_which_are_not_2_bytes_11_18 ... ok
+test fraction_and_offset_of_a_record_rkz1742952528124_iht1742952544101 ... ok
+test level_49_group_of_openesql_tvg1742952540748 ... ok
+test lob_points_measured_on_oracle_free_13_14_13_16 ... ok
+test order_of_bytes_behind_an_sqlda_cck1742952470485_xmk1742952487196 ... ok
+test init_and_result_sets_of_openesql_ibk1742952485065_yiw1742952217328 ... ok
+test options_diagnostics_and_for_of_openesql_zao1742952516965_bkdbdbhostu002 ... ok
+test integer_beyond_the_picture_of_comp_4_5_4_31_9_2_hrcdrhcdir73 ... ok
+test flags_of_sqlwarn_in_doubt_8_9_5_8 ... ok
+test groups_and_for_of_pro_cobol_4_17_7_13_7_16 ... ok
+test parse_error_offset_8_3_3_4_usq076 ... ok
+test level_49_text_of_unknown_type_of_openesql_xmk1742952487196 ... ok
+test openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t ... ok
+test set_connection_to_no_connection_of_openesql_yfj1742952516683 ... ok
+test sql_points_and_their_scopes ... ok
+test statement_after_release_3_1_3_11_3_12 ... ok
+test var_group_of_another_shape_guid_98db158d ... ok
+test the_formats_of_a_territory_upl004 ... ok
+test the_length_of_a_char_parameter_out ... ok
+test the_warning_of_the_compilation_at_other_statements_8_9 ... ok
+test sqlerrd_reserved_for_future_use_guid_fc85e714 ... ok
+test set_option_and_get_diagnostics_of_openesql_dvh1742952516867_ykl1742952515265 ... ok
+test sql_points_are_refused_at_every_level ... ok
+test variables_of_into_undefined_7_2_upl002 ... ok
+test sqlerrd3_not_known_usq118_usq119 ... ok
+test the_error_of_a_row_fetched_ahead_5_13_14_26 ... ok
+test varchar_of_a_block_with_a_short_length_field_guid_9f511045 ... ok
+test the_inventory_names_the_functions_of_opentp1 ... ok
+test every_point_has_a_row_in_the_inventory ... ok
+
+test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+===RUNTIME
+    Finished `test` profile [optimized] target(s) in 0.15s
      Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-runtime/e18dc67d9ac414b8/out/cobaltite_runtime-e18dc67d9ac414b8)
 
 running 6 tests
 test pointer::tests::bytes ... ok
 test pointer::tests::held_storage ... ok
 test pointer::tests::bytes_asked_for_count ... ok
-test pointer::tests::numbers_of_records ... ok
 test pointer::tests::free_addresses_are_joined ... ok
+test pointer::tests::numbers_of_records ... ok
 test pointer::tests::addresses_are_given_again ... ok
 
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 296 filtered out; finished in 0.01s
@@ -34,137 +140,14 @@ running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.00s
 
-===RULES
-   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
-    Finished `test` profile [optimized] target(s) in 2.19s
-  Executable tests/dialect_questions.rs (/home/ubuntu/t/debug/build/cobaltite-rules/109c60f7670477c7/out/dialect_questions-109c60f7670477c7)
-  Executable tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-rules/ded171cd1bee888e/out/unspecified-ded171cd1bee888e)
-  Executable tests/unspecified_sql.rs (/home/ubuntu/t/debug/build/cobaltite-rules/310485113abf2c00/out/unspecified_sql-310485113abf2c00)
-    Finished `test` profile [optimized] target(s) in 0.16s
-     Running tests/dialect_questions.rs (/home/ubuntu/t/debug/build/cobaltite-rules/109c60f7670477c7/out/dialect_questions-109c60f7670477c7)
-
-running 3 tests
-test matches_on_names_are_found ... ok
-test questions_are_found_in_code_alone ... ok
-test no_new_questions_for_the_dialect ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.44s
-
-     Running tests/unspecified.rs (/home/ubuntu/t/debug/build/cobaltite-rules/ded171cd1bee888e/out/unspecified-ded171cd1bee888e)
-
-running 26 tests
-test areas_have_codes_of_their_own ... ok
-test codes_of_the_files_of_directives_count_outside_comments ... ok
-test measured_takes_the_value_of_an_allowed_source ... ok
-test mistakes_in_a_file_are_found ... ok
-test points_of_run_rules_are_registered ... ok
-test a_point_whose_default_goes_on_is_refused_when_refuse_is_chosen ... ok
-test measured_without_a_recorded_value_is_refused ... ok
-test command_line_wins_over_the_project ... ok
-test a_point_of_two_dialects_hrlhlhdpf60ru031 ... ok
-test sources_are_only_the_allowed_ones ... ok
-test policy_refuses_what_is_not_one ... ok
-test unguaranteed_takes_the_recorded_choice_hrlhlhclanu944 ... ok
-test undefined_point_without_a_choice_is_always_refused_hrcdrhcdir2j ... ok
-test notices_count_each_point_once ... ok
-test policy_takes_the_most_specific_level ... ok
-test old_names_of_retired_points_are_told ... ok
-test the_scan_counts_only_literal_decides_of_product_code ... ok
-test registry_is_well_formed ... ok
-test points_without_values_are_refused_at_every_level ... ok
-test docs_name_the_measured_points_of_the_registry ... ok
-test docs_list_the_points_of_the_registry ... ok
-test run_rules_no_manual_settles_take_the_recorded_choice_hrlhlhclanu020 ... ok
-test run_rules_of_rm_no_level_accepts_lrm_p201_ug_p240 ... ok
-test run_rules_no_manual_settles_are_refused_by_default_hrlhlhclanu020 ... ok
-test accept_of_gnucobol_acu_and_rm_is_a_point_until_measured ... ok
-test every_point_is_asked_for_and_every_code_asked_is_registered ... ok
-
-test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
-
-     Running tests/unspecified_sql.rs (/home/ubuntu/t/debug/build/cobaltite-rules/310485113abf2c00/out/unspecified_sql-310485113abf2c00)
-
-running 47 tests
-test ansi14_close_on_commit_lnpcb_guid_f6d78ec6 ... ok
-test a_text_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd ... ok
-test a_data_definition_statement_executed_again_9_4 ... ok
-test a_host_variable_in_using_in_out_upl005 ... ok
-test descriptor_above_max_10_11_and_host_variable_for_two_place_holders_9_22 ... ok
-test a_tab_in_a_line_of_exec_sql_guid_776f3add ... ok
-test a_call_which_no_data_found_ends_upl003 ... ok
-test a_run_of_openesql_which_ends_in_a_transaction_ibk1742952485065 ... ok
-test connect_reset_and_connection_texts_of_openesql_bcj1764777205979_hqm1742952528237 ... ok
-test dynamic_sql_of_openesql_xhp1742952515067_jmt1742952515913 ... ok
-test closed_cursor_statement_5_11_e_10 ... ok
-test a_national_bind_cut_to_the_bind_of_the_client_guid_2a4c92cd ... ok
-test a_prepared_statement_elsewhere_after_commit_or_released_3_6_9_4_9_10 ... ok
-test fraction_and_offset_of_a_record_rkz1742952528124_iht1742952544101 ... ok
-test init_and_result_sets_of_openesql_ibk1742952485065_yiw1742952217328 ... ok
-test groups_and_for_of_pro_cobol_4_17_7_13_7_16 ... ok
-test flags_of_sqlwarn_in_doubt_8_9_5_8 ... ok
-test a_decimal_of_an_sqlda_with_fewer_decimals_11_14_4_5 ... ok
-test a_longer_value_for_a_charf_table_in_a_block_guid_edb24807 ... ok
-test close_of_a_call_of_openesql_hrdbrhesql0l ... ok
-test level_49_group_of_openesql_tvg1742952540748 ... ok
-test integer_beyond_the_picture_of_comp_4_5_4_31_9_2_hrcdrhcdir73 ... ok
-test level_49_text_of_unknown_type_of_openesql_xmk1742952487196 ... ok
-test openesql_cuts_and_host_tables_through_odbc_iaf1742952518103_hrdbrhesql0t ... ok
-test lob_points_measured_on_oracle_free_13_14_13_16 ... ok
-test option_of_the_driver_of_openesql_vrs1742952484075 ... ok
-test set_option_and_get_diagnostics_of_openesql_dvh1742952516867_ykl1742952515265 ... ok
-test method_4_indicators_which_are_not_2_bytes_11_18 ... ok
-test statement_after_release_3_1_3_11_3_12 ... ok
-test sqlerrd_reserved_for_future_use_guid_fc85e714 ... ok
-test message_of_get_diagnostics_after_success_ykl1742952515265 ... ok
-test set_connection_to_no_connection_of_openesql_yfj1742952516683 ... ok
-test the_error_of_a_row_fetched_ahead_5_13_14_26 ... ok
-test sql_points_are_refused_at_every_level ... ok
-test sqlerrd3_not_known_usq118_usq119 ... ok
-test order_of_bytes_behind_an_sqlda_cck1742952470485_xmk1742952487196 ... ok
-test sql_points_and_their_scopes ... ok
-test parse_error_offset_8_3_3_4_usq076 ... ok
-test the_formats_of_a_territory_upl004 ... ok
-test options_diagnostics_and_for_of_openesql_zao1742952516965_bkdbdbhostu002 ... ok
-test var_group_of_another_shape_guid_98db158d ... ok
-test variables_of_into_undefined_7_2_upl002 ... ok
-test the_warning_of_the_compilation_at_other_statements_8_9 ... ok
-test varchar_of_a_block_with_a_short_length_field_guid_9f511045 ... ok
-test the_length_of_a_char_parameter_out ... ok
-test the_inventory_names_the_functions_of_opentp1 ... ok
-test every_point_has_a_row_in_the_inventory ... ok
-
-test result: ok. 47 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
-
 ===SEM
-   Compiling num-traits v0.2.19
-   Compiling chrono v0.4.46
-   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
-    Finished `test` profile [optimized] target(s) in 52.01s
-  Executable unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/8d623a55c956b1ed/out/cobaltite_semantics-8d623a55c956b1ed)
-  Executable tests/calls.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/4f63a81e20820e19/out/calls-4f63a81e20820e19)
-  Executable tests/dataflow.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/0ad84deed7b9170f/out/dataflow-0ad84deed7b9170f)
-  Executable tests/file_encodings.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/c4530aacc6b4b5ed/out/file_encodings-c4530aacc6b4b5ed)
-  Executable tests/flow.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/c27cc368b83d37b0/out/flow-c27cc368b83d37b0)
-  Executable tests/forbidden.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/9bcedb48254d6285/out/forbidden-9bcedb48254d6285)
-  Executable tests/given_away.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/7d69f6d822c99d50/out/given_away-7d69f6d822c99d50)
-  Executable tests/invoked.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/84db6068652ff484/out/invoked-84db6068652ff484)
-  Executable tests/model.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/3ca58092156c291c/out/model-3ca58092156c291c)
-  Executable tests/names.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/0a41e3039c55e8f3/out/names-0a41e3039c55e8f3)
-  Executable tests/options.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/665cdd4304fb3f76/out/options-665cdd4304fb3f76)
-  Executable tests/prototypes.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/c9067bf16f436d98/out/prototypes-c9067bf16f436d98)
-  Executable tests/typedef.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/b9c85df4908a178c/out/typedef-b9c85df4908a178c)
-  Executable tests/types.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/ddc475a5f73d343e/out/types-ddc475a5f73d343e)
-  Executable tests/understood.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/4ee05c3c2338f1cb/out/understood-4ee05c3c2338f1cb)
-  Executable tests/uses.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/3f51a0d727ba5bef/out/uses-3f51a0d727ba5bef)
-  Executable tests/water.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/acfdc227692e9d6f/out/water-acfdc227692e9d6f)
-  Executable tests/with_data.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/a36149bd6597d3f1/out/with_data-a36149bd6597d3f1)
-    Finished `test` profile [optimized] target(s) in 0.17s
+    Finished `test` profile [optimized] target(s) in 0.14s
      Running unittests src/lib.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/8d623a55c956b1ed/out/cobaltite_semantics-8d623a55c956b1ed)
 
 running 1 test
 test ids::tests::ids_are_unique_well_formed_and_used ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 46 filtered out; finished in 0.03s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 46 filtered out; finished in 0.39s
 
      Running tests/calls.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/4f63a81e20820e19/out/calls-4f63a81e20820e19)
 
@@ -214,12 +197,12 @@ running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 50 filtered out; finished in 0.00s
 
+     Running tests/names.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/0a41e3039c55e8f3/out/names-0a41e3039c55e8f3)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 25 filtered out; finished in 0.00s
 
-     Running tests/names.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/0a41e3039c55e8f3/out/names-0a41e3039c55e8f3)
      Running tests/options.rs (/home/ubuntu/t/debug/build/cobaltite-semantics/665cdd4304fb3f76/out/options-665cdd4304fb3f76)
 
 running 0 tests
@@ -268,120 +251,9 @@ running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
 
-===OPENESQL
-   Compiling proc-macro2 v1.0.107
-   Compiling aho-corasick v1.1.5
-   Compiling log v0.4.35
-   Compiling serde_core v1.0.230
-   Compiling serde_json v1.0.157
-   Compiling thiserror v2.0.21
-   Compiling errno v0.3.15
-   Compiling zmij v1.0.23
-   Compiling rustix v1.1.6
-   Compiling itoa v1.0.19
-   Compiling smallvec v1.16.6
-   Compiling lock_api v0.4.14
-   Compiling typenum v1.20.1
-   Compiling bitflags v2.13.2
-   Compiling linux-raw-sys v0.12.1
-   Compiling bstr v1.14.0
-   Compiling mio v1.2.6
-   Compiling utf8parse v0.2.2
-   Compiling parking_lot_core v0.9.12
-   Compiling adler2 v2.0.1
-   Compiling simd-adler32 v0.3.10
-   Compiling crc32fast v1.5.6
-   Compiling cobaltite-xpath v0.1.0 (/home/ubuntu/src/crates/cobaltite-xpath)
-   Compiling quote v1.0.47
-   Compiling anstyle-parse v1.0.1
-   Compiling unicode-ident v1.0.27
-   Compiling cpufeatures v0.2.17
-   Compiling miniz_oxide v0.9.1
-   Compiling colorchoice v1.0.6
-   Compiling is_terminal_polyfill v1.70.2
-   Compiling anstyle-query v1.1.6
-   Compiling anstyle v1.0.15
-   Compiling regex-automata v0.4.19
-   Compiling parking_lot v0.12.5
-   Compiling same-file v1.0.6
-   Compiling syn v3.0.10
-   Compiling signal-hook-registry v1.4.9
-   Compiling syn v2.0.119
-   Compiling cobaltite-terminal v0.1.0 (/home/ubuntu/src/crates/cobaltite-terminal)
-   Compiling anstream v1.0.1
-   Compiling signal-hook v0.3.18
-   Compiling flate2 v1.1.11
-   Compiling signal-hook-mio v0.2.5
-   Compiling generic-array v0.14.7
-   Compiling toml_datetime v1.1.3+spec-1.1.0
-   Compiling serde_spanned v1.1.3
-   Compiling serde_derive v1.0.230
-   Compiling thiserror-impl v2.0.21
-   Compiling block-buffer v0.10.4
-   Compiling crypto-common v0.1.7
-   Compiling toml_edit v0.25.21+spec-1.1.0
-   Compiling digest v0.10.7
-   Compiling sha2 v0.10.9
-   Compiling derive_more-impl v2.1.1
-   Compiling regex v1.13.2
-   Compiling globset v0.4.22
-   Compiling cobaltite-plsql v0.1.0 (/home/ubuntu/src/crates/cobaltite-plsql)
-   Compiling cobs v0.3.0
-   Compiling derive_more v2.1.1
-   Compiling crossterm v0.29.0
-   Compiling serde v1.0.230
-   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
-   Compiling cobaltite-api v0.1.0 (/home/ubuntu/src/crates/cobaltite-api)
-   Compiling postcard v1.2.0
-   Compiling cobaltite-grammars v0.1.0 (/home/ubuntu/src/crates/cobaltite-grammars)
-   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
-   Compiling cobaltite-parser v0.1.0 (/home/ubuntu/src/crates/cobaltite-parser)
-   Compiling cobaltite-project v0.1.0 (/home/ubuntu/src/crates/cobaltite-project)
-   Compiling cobaltite-semantics v0.1.0 (/home/ubuntu/src/crates/cobaltite-semantics)
-   Compiling cobaltite-graph v0.1.0 (/home/ubuntu/src/crates/cobaltite-graph)
-   Compiling cobaltite-lint v0.1.0 (/home/ubuntu/src/crates/cobaltite-lint)
-   Compiling cobaltite-backend v0.1.0 (/home/ubuntu/src/crates/cobaltite-backend)
-   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
-   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
-   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
-   Compiling cobaltite-ir v0.1.0 (/home/ubuntu/src/crates/cobaltite-ir)
-   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
-   Compiling cobaltite-java v0.1.0 (/home/ubuntu/src/crates/cobaltite-java)
-   Compiling cobaltite-interp v0.1.0 (/home/ubuntu/src/crates/cobaltite-interp)
-   Compiling cobaltite-llvm v0.1.0 (/home/ubuntu/src/crates/cobaltite-llvm)
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 28.50s
-  Executable tests/openesql_sqlda.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4de0e804b86867cb/out/openesql_sqlda-4de0e804b86867cb)
-    Finished `test` profile [optimized] target(s) in 0.22s
-     Running tests/openesql_sqlda.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4de0e804b86867cb/out/openesql_sqlda-4de0e804b86867cb)
+pool-run: sccache: Compile requests 0 Cache hits 0 Cache misses 0 Non-cacheable calls 0 
 
-running 8 tests
-test selection::selection_of_cases ... ok
-test rows_and_programs ... ok
-test rule_file_without_the_order_of_the_bytes ... ok
-   Compiling serde_core v1.0.230
-test warning_in_the_document_cck1742952470485 ... ok
-   Compiling serde v1.0.230
-   Compiling serde_json v1.0.157
-   Compiling cobaltite-rules v0.1.0 (/home/ubuntu/src/crates/cobaltite-rules)
-   Compiling postcard v1.2.0
-test example_of_the_guide ... ok
-   Compiling cobaltite-runtime v0.1.0 (/home/ubuntu/src/crates/cobaltite-runtime)
-test check_lint_and_graph_do_not_read_sqltype ... ok
-   Compiling cobaltite-mcs v0.1.0 (/home/ubuntu/src/crates/cobaltite-mcs)
-   Compiling cobaltite-console v0.1.0 (/home/ubuntu/src/crates/cobaltite-console)
-   Compiling cobaltite-description v0.1.0 (/home/ubuntu/src/crates/cobaltite-description)
-   Compiling cobaltite-native v0.1.0 (/home/ubuntu/src/crates/cobaltite-native)
-    Finished `dev` profile [optimized] target(s) in 6.40s
-test precompiler_of_the_project_file_db2a0180 ... ok
-test order_of_bytes_behind_an_sqlda has been running for over 60 seconds
-test order_of_bytes_behind_an_sqlda ... ok
-
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 186.21s
-
-pool-run: sccache: Compile requests 135 Cache hits 95 Cache misses 1 Non-cacheable calls 36 
-
-=== interp sql targeted and java unspecified (de5f6ecc6)
+=== interp sql targeted and java unspecified (cases unchanged for these; de5f6ecc6)
 pool-run: no place for a run on any machine; waiting
 pool-run: running now
 pool-run: took i-0e0a139cdb83655ae (2 other runs there)
@@ -448,23 +320,3 @@ test java_decides_as_rust_does ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s
 
-
-=== OSD-058 big endian (49fdfefd3)
-pool-run: no place for a run on any machine; waiting
-pool-run: running now
-pool-run: took i-0e0a139cdb83655ae (2 other runs there)
-pool-run: 1 build(s) running (t1256-usage ); waiting
-pool-run: building now
-   Compiling cobaltite-cli v0.1.0 (/home/ubuntu/src/apps/cobaltite-cli)
-    Finished `test` profile [optimized] target(s) in 1.35s
-  Executable tests/openesql_sqlda.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4de0e804b86867cb/out/openesql_sqlda-4de0e804b86867cb)
-    Finished `test` profile [optimized] target(s) in 0.11s
-     Running tests/openesql_sqlda.rs (/home/ubuntu/t/debug/build/cobaltite-cli/4de0e804b86867cb/out/openesql_sqlda-4de0e804b86867cb)
-
-running 1 test
-    Finished `dev` profile [optimized] target(s) in 0.10s
-test big_endian_rules_with_mf_vc_2_3_u2 ... ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 2.72s
-
-pool-run: sccache: Compile requests 1 Cache hits 0 Cache misses 0 Non-cacheable calls 1 
