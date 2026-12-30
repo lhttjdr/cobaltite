@@ -19,8 +19,9 @@ Micro Focus 的程序以前以状态 0 结束却没有任何输出，现在被�
 | 只有环境部或数据部，或者它带有自己的 `END PROGRAM` | Micro Focus | 状态 0，什么都没有执行 | 同上，并有警告：`a program without PROGRAM-ID and PROCEDURE DIVISION, which does nothing (HRLHLHPDF601)` | 如果是 copybook，无需修改；否则给程序写上 `PROGRAM-ID` 和 `PROCEDURE DIVISION` |
 | 最后一个 `END PROGRAM` 之后还有语句，或者另一个程序的文本没有 `PROGRAM-ID` | 全部 | `run` 拒绝；`check` 和 `lint` 什么都不说 | `check`、`lint` 和 `analyze` 也会报告 | 给程序写上 `PROGRAM-ID`，或删除这段文本 |
 | 没有程序：空文件、只有注释、只有数据项 | 全部 | `run` 拒绝；`check`、`lint` 和 `analyze` 什么都不说 | `check`、`lint` 和 `analyze` 给出警告：`there is no program; if this is a copybook, …`；状态仍为 0 | copybook 无需修改：使用 copybook 的扩展名（`.cpy`），或用 `-I` 或 `[copybooks]` 的 `paths` 给出它的文件夹，就不会报告。扩展名为 `.cob` 的 `EXEC SQL INCLUDE` 成员也是如此 |
+| 只是某个描述项或语句的一部分的 copybook，如 `PIC X(20).`，单独检查或随文件夹一起检查 | 全部 | `check` 和 `lint` 拒绝：`Could not parse NAMEPIC.cpy`，状态 1 | 不报告，状态 0；`--json` 中为 `info` | [连同 copybook 一起检查程序](#a-copybook-which-is-a-part-of-an-entry) |
 
-运行第一行那种源程序的脚本，以前得到状态 0，现在得到 1；用 `check` 或 `lint` 检查程序之前有文本的源程序的脚本也是如此。如果另一个源程序中有这样的文本，运行可能停在以前什么都不做的 `CALL` 上。除此之外状态不变。
+运行第一行那种源程序的脚本，以前得到状态 0，现在得到 1；用 `check` 或 `lint` 检查程序之前有文本的源程序的脚本也是如此。如果另一个源程序中有这样的文本，运行可能停在以前什么都不做的 `CALL` 上。如果文件夹中有只是描述项一部分的 copybook，而没有其他错误，`check` 和 `lint` 的状态以前是 1，现在是 0。除此之外状态不变。
 
 <a id="text-before-the-program"></a>
 ## 写在程序之前的文本
@@ -62,6 +63,40 @@ SHOW.cbl:1:8: the text before PROGRAM-ID SHOW is a program of its own without PR
 - 在标识部之后也可以不写 `ENVIRONMENT DIVISION` 头，厂商的例子就是这样。
 - 注释、指令（`$SET`、`$IF`）和 `REPLACE` 可以写在程序之前。
 - 如果文本在 copybook 中，消息给出的是 copybook 的行。
+
+<a id="a-copybook-which-is-a-part-of-an-entry"></a>
+## 只是描述项一部分的 copybook
+
+**无法单独读取的 copybook 不是 `check` 和 `lint` 的错误。** 凡是可以写一个词的地方都可以写 `COPY`，仅凭库文本无法判断它是否正确（HRLHLHCOMP02）。`src/NAMEPIC.cpy` 和 `src/CUST.cbl`：
+
+```cobol
+           PIC X(20).
+```
+
+```cobol
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CUST.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 CUSTNAME
+           COPY NAMEPIC.
+       PROCEDURE DIVISION.
+           MOVE "Smith" TO CUSTNAME
+           DISPLAY CUSTNAME
+           GOBACK.
+```
+
+```sh
+cobaltite check --dialect MF --preprocess src
+```
+
+这条命令什么都不报告，状态为 0。`--json` 中有一条诊断，严重程度为 `info`，ID 为 `check.syntax.copybook-part`，位置是解析器停下的地方。
+
+- **这种 copybook 中的错误只有在复制它的程序中才是错误**，因此请用 `--preprocess` 检查程序，或者用 `--project`，它会读取 copybook，除非 `expand = false`。copybook 中确有错误时也有这条 `info`，例如语句 copybook 中的 `MVOE 2 TO A.`。
+- **不加 `--preprocess`** 时不读取 copybook，因此其中的错误不会在任何地方作为错误报告。状态为 0，`CUST.cbl` 有一条警告：`COPY NAMEPIC. in line 6 was not read, so what it brings in is not known here`。
+- **什么是 copybook：** 扩展名为 copybook 扩展名（`.cpy`）的文件，或者位于 `-I`、`--cobcpy` 或 `[copybooks]` 所给文件夹中且没有 `PROGRAM-ID` 的文件。其他无法解析的文件都是错误。
+- **仍然是错误的：** copybook 中有程序、类、函数、接口或方法的开头（`IDENTIFICATION DIVISION` 或 `PROGRAM-ID` 等），并且无法解析。
+- **`run`、`compile`、`java` 和 `check --for` 仍然拒绝**作为源程序给出的这种 copybook；`layout`、`flow` 和 `uses` 也是如此。
 
 ## 哪些仍然是程序
 

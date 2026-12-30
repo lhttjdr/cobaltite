@@ -80,6 +80,8 @@ pub struct ParseOutcome {
     pub accepted: bool,
     /// The syntax tree, if the parse was accepted.
     pub tree: Option<Rc<Tree>>,
+    /// See [`cobaltite_parser::ParseResults::is_only_part`]. Only of [`PreprocessingParser`], which reads as check does.
+    pub is_only_part: bool,
     /// Every token which came out of the token pipeline, in stream order
     /// (Java `TokenTracker`, including the tokens after the end of the parse).
     /// Tree leaves share these tokens (same `Rc`).
@@ -387,7 +389,7 @@ impl Parser for GrammarParser {
         let preprocessing: Vec<cobaltite_parser::Problem> = not_read.into_iter().collect();
         let mut warnings = warnings;
         warnings.extend(preprocessing.iter().map(|p| (None, p.text.clone())));
-        ParseOutcome { accepted, tree, tokens, token_trees, errors, warnings, preprocessing, told, loc, source_bytes }
+        ParseOutcome { accepted, tree, is_only_part: false, tokens, token_trees, errors, warnings, preprocessing, told, loc, source_bytes }
     }
 }
 
@@ -465,6 +467,7 @@ impl Parser for PreprocessingParser {
         ParseOutcome {
             accepted: r.valid,
             tree: r.tree,
+            is_only_part: r.is_only_part,
             tokens: r.tokens.unwrap_or_default(),
             token_trees: r.token_trees,
             errors: r.errors.into_iter().map(|m| (m.token, m.text)).collect(),

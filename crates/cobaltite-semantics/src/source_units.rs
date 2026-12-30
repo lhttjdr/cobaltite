@@ -19,6 +19,12 @@ pub const NO_PROGRAM: &str = "there is no program";
 /// What `check`, `lint`, `analyze` and the editor tell of it, which can be a copybook with the extension of a program.
 pub const NO_PROGRAM_CHECKED: &str = "there is no program; if this is a copybook, give its folder with -I, or in paths of [copybooks] in cobaltite.toml";
 
+/// What `check --json`, `lint --json` and the manifest of `analyze` tell of a copybook which cannot be read alone, with the message of
+/// the parser. It is no fault: "The syntactic correctness of the library text cannot be independently determined" (HRLHLHCOMP02).
+pub fn copybook_part(parser: &str) -> String {
+    format!("this copybook cannot be read alone: it is only a part of an entry or a statement, or has a mistake, which check of a program that copies it shows with --preprocess or --project. {parser}")
+}
+
 /// The IDs of what is told here of a unit, which `analyze` tells beside its graph too.
 pub const TOLD: [&str; 3] = [ids::PROGRAM_LOST_TEXT, ids::PROGRAM_NOT_EXECUTED, ids::PROGRAM_DOES_NOTHING];
 

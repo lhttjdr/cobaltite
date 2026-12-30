@@ -1809,7 +1809,7 @@ fn semantic_on_threads(o: &Options, shared: &reading::Shared, config: &ParserCon
 /// the `number` of the file.
 fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading, file: &Path, show: Show, classes: &mut with_data::Classes, number: usize) -> Semantic {
     let mut found = Semantic::default();
-    let read = match reading.read(o, file) {
+    let mut read = match reading.read(o, file) {
         Ok(r) => r,
         Err(reading::Failed(e, code)) => {
             found.errors = format!("{e}\n");
@@ -1851,6 +1851,10 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
             false => endings_text.push_str(&format!("{}: warning: {}\n", place(&w.position), w.text)),
         }
     }
+    // A copybook which cannot be read alone is no fault (HRLHLHCOMP02), so the one error, that of the parser, is information. With
+    // --for the files are the sources of the commands, which refuse it.
+    let is_part = read.results.is_only_part && read.is_copybook && matches!(show, Show::Problems | Show::Lint) && o.asked.is_empty();
+    let part = if is_part { std::mem::take(&mut read.results.errors) } else { Vec::new() };
     let results = &read.results;
     // What --strict finds, which check and lint count as problems.
     let strict = match &results.tree {
@@ -1877,6 +1881,15 @@ fn semantic_of(o: &Options, paths: &json::Paths, reading: &mut reading::Reading,
     };
     let tree = match &results.tree {
         Some(t) if results.valid => t,
+        _ if is_part => {
+            // The text output tells what is to be corrected.
+            for m in part.iter().filter(|_| o.json) {
+                let at = m.token.as_ref().map_or_else(|| paths.file(file), |t| paths.token(file, t));
+                found.diagnostics.push(json::diagnostic("info", "syntax", ids::SYNTAX_COPYBOOK_PART, &cobaltite_semantics::source_units::copybook_part(&m.full_text()), at));
+            }
+            tell_noticed(&mut found);
+            return found;
+        }
         _ => {
             if o.json {
                 found.diagnostics.push(json::diagnostic("error", "syntax", ids::SYNTAX_UNPARSABLE, &format!("Could not parse {}", file.display()), paths.file(file)));

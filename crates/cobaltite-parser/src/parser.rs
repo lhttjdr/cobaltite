@@ -173,6 +173,9 @@ pub struct ParseResults {
     /// The syntax tree, if trees were built. Also set for invalid input
     /// (holding whatever was matched).
     pub tree: Option<Rc<Tree>>,
+    /// Not valid, but only as the text was not read to its end, and no source unit begins in it: if it is a copybook, it can be
+    /// a part of an entry or a statement, which only the program that copies it completes (HRLHLHCOMP02).
+    pub is_only_part: bool,
     /// All tokens, if they were kept. Tokens which were parsed are tagged
     /// `LAND` or `WATER`.
     pub tokens: Option<Vec<TokenRef>>,
@@ -476,6 +479,8 @@ impl CobolParser {
             let copybook = self.do_parse(file, text, ParserKind::Copybook, kept, read);
             if copybook.valid {
                 results = copybook;
+            } else {
+                results.is_only_part = copybook.is_only_part;
             }
         }
         results.time = start.elapsed();
@@ -553,7 +558,11 @@ impl CobolParser {
         }
         let is_copybook = matches!(kind, ParserKind::Copybook);
         let is_replaced = self.project.is_preprocessing(file);
-        parse = parse.with_placeholders(|source| is_copybook || !is_replaced && cobaltite_grammars::base::may_have_placeholders(source));
+        let mut begins_unit = true;
+        parse = parse.with_placeholders(|source| {
+            begins_unit = !is_copybook || cobaltite_grammars::source_units::begins_unit(source);
+            is_copybook || !is_replaced && cobaltite_grammars::base::may_have_placeholders(source)
+        });
         parse = parse.with_picture_end(cobaltite_grammars::decimal_comma::picture_end_of(self.dialect.or(self.strict)));
         // A copybook by itself does not tell whether the program which copies it has
         // DECIMAL-POINT IS COMMA, so its parse does not know the decimal point.
@@ -655,6 +664,8 @@ impl CobolParser {
         // [MF] Why the BASIS mechanism left nothing to compile (crate::preprocessing::basis): the program is the edit,
         // which is not there, so these are the errors, and no "Failed to parse" after them.
         let basis_errors = parse.source_mut().find_source::<BasisFindings>().map(|b| b.errors().to_vec()).unwrap_or_default();
+        // The error for the text which was not read is there already, or comes below if there is no other.
+        let is_not_read = !accepts;
         accepts &= basis_errors.is_empty();
         for (token, text) in basis_errors {
             parse.messages().error(token, text);
@@ -897,6 +908,8 @@ impl CobolParser {
             (to_messages(&mut m.errors), to_messages(&mut m.warnings))
         };
         let mut errors = errors;
+        // Any other error is one of its own, whatever copies the text.
+        let is_only_part = is_not_read && errors.len() == 1 && !begins_unit;
         if let Some((i, unparsed)) = incomplete {
             if let Some(e) = errors.get_mut(i) {
                 e.unparsed = unparsed;
@@ -907,6 +920,7 @@ impl CobolParser {
             file: file.map(Path::to_path_buf),
             valid: accepts,
             tree,
+            is_only_part,
             tokens,
             token_trees,
             errors,

@@ -139,6 +139,8 @@ pub struct Unit {
 pub struct Warning {
     /// `error` rather than `warning`, as `check --json` has it.
     pub is_error: bool,
+    /// `info`, which `analyze` does not tell on standard error.
+    pub is_info: bool,
     pub file: String,
     pub line: Option<u32>,
     pub column: Option<u32>,

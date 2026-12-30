@@ -48,7 +48,7 @@ impl Folder {
 #[test]
 fn the_example_and_its_remedy() {
     let blocks = same(|page| page.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect());
-    let [lost, command, message, right] = &blocks[..] else { panic!("{blocks:?}") };
+    let [lost, command, message, right, ..] = &blocks[..] else { panic!("{blocks:?}") };
     let args: Vec<&str> = command.split_whitespace().skip(1).collect();
     let f = Folder::new("example");
     let (status, out, err) = f.command(&args, lost);
@@ -64,6 +64,35 @@ fn the_example_and_its_remedy() {
         assert_eq!(status, Some(0), "{err}");
         assert_eq!(Command::new(f.0.join("show")).output().unwrap().stdout, b"shown\n");
     }
+}
+
+/// The copybook of the guide which is a part of an entry: its folder is right with --preprocess, and as a project; without it the program
+/// has the warning which the page quotes; the program runs. The mistake it names is told in the program (HRLHLHCOMP02).
+#[test]
+fn the_copybook_of_the_guide_which_is_a_part_hrlhlhcomp02() {
+    let blocks = same(|page| page.split("```").skip(1).step_by(2).map(|b| b.split_once('\n').unwrap().1.to_string()).collect());
+    let [_, _, _, _, copybook, program, command] = &blocks[..] else { panic!("{blocks:?}") };
+    let quoted = same(|page| page.lines().filter(|l| l.contains("was not read")).map(|l| l.split('`').find(|t| t.contains("was not read")).unwrap().to_string()).collect());
+    let [without] = &quoted[..] else { panic!("{quoted:?}") };
+    assert!(PAGES.iter().all(|p| p.contains("`check.syntax.copybook-part`") && p.contains("`MVOE 2 TO A.`")));
+    let f = Folder::new("part");
+    std::fs::create_dir_all(f.0.join("src")).unwrap();
+    std::fs::write(f.0.join("src/NAMEPIC.cpy"), copybook).unwrap();
+    std::fs::write(f.0.join("src/CUST.cbl"), program).unwrap();
+    let args: Vec<&str> = command.split_whitespace().skip(1).collect();
+    let none = (Some(0), String::new(), String::new());
+    for check in ["check", "lint"] {
+        let args = [&[check], &args[1..]].concat();
+        assert_eq!(f.command(&args, ""), none);
+        let (status, out, err) = f.command(&args.iter().filter(|a| **a != "--preprocess").copied().collect::<Vec<_>>(), "");
+        assert!((status, &*out) == (Some(0), "") && err.starts_with(&format!("src/CUST.cbl: preprocessing: {without}")) && err.lines().count() == 1, "{out}{err}");
+    }
+    let (status, out, _) = f.command(&[&args[..], &["--json"]].concat(), "");
+    assert!(status == Some(0) && out.contains("\"check.syntax.copybook-part\"") && out.contains("\"infos\":1"), "{out}");
+    std::fs::write(f.0.join("cobaltite.toml"), "[project]\nname = \"t\"\nsources = [\"src\"]\n\n[source]\nformat = \"fixed\"\ndialect = \"mf\"\n").unwrap();
+    assert_eq!(f.command(&["check", "--project", ".", "src"], ""), none);
+    let (status, out, err) = f.command(&["run", "--dialect", "MF", "--preprocess", "src/CUST.cbl"], "");
+    assert_eq!((status, out.trim_end()), (Some(0), "Smith"), "{err}");
 }
 
 /// The rows of the table: the status and the words, before and after what the last column says (HRLHLHPDF102, HRLHLHPDF601).

@@ -63,6 +63,22 @@ pub struct Parsed {
     pub endings: Vec<EndingsWarning>,
     /// The messages of the parser as `check --json` names them ([`ParseOutcome::told`]), for the graph too.
     pub told: Vec<Told>,
+    /// See [`cobaltite_parser::ParseResults::is_only_part`].
+    pub is_only_part: bool,
+}
+
+/// Whether a file is a copybook as the parser and the list of the files of a project have it (`Project::files`): by its extension,
+/// or in one of `folders`, those of copybooks, without a PROGRAM-ID. Asked for after the file was read, with its extensions of copybooks.
+pub fn is_copybook<'a>(file: &Path, folders: impl IntoIterator<Item = &'a Path>) -> bool {
+    let whole = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+    let folder = || file.parent().map(|f| whole(if f.as_os_str().is_empty() { Path::new(".") } else { f }));
+    cobaltite_cobol::CobolFiles::with_current(|f| f.is_copybook_file(file))
+        || folder().is_some_and(|here| folders.into_iter().any(|f| whole(f) == here)) && !cobaltite_core::util::is_program(file)
+}
+
+/// [`is_copybook`] with the folders of the settings of a project.
+pub fn is_copybook_of(file: &Path, settings: &ParserSettings) -> bool {
+    is_copybook(file, settings.copybook_paths.iter().chain(&settings.cobcpy).map(Path::new))
 }
 
 /// A warning of the line endings of a file read ([`cobaltite_semantics::line_endings::decide`]): the point USR001
@@ -422,6 +438,7 @@ impl Session {
         let mut outcome = parser.parse(&text, path, &opts, kept);
         let accepted = outcome.accepted;
         let told = std::mem::take(&mut outcome.told);
+        let is_only_part = outcome.is_only_part;
         let mode = if settings.java_xpath { Mode::Java } else { Mode::Standard };
         let mut c = convert::convert(outcome, path, mode, settings, encoding, outside, oracle, is_shown);
         index::place_missing_copybooks(&c.retained, settings, &mut c.messages)?;
@@ -442,7 +459,7 @@ impl Session {
             metrics: c.metrics,
             elapsed_ms: started.elapsed().as_millis() as u64,
         };
-        Ok(Parsed { result, retained: c.retained, endings: Vec::new(), told })
+        Ok(Parsed { result, retained: c.retained, endings: Vec::new(), told, is_only_part })
     }
 
     /// Parses a file which is to be executed, without preparing anything to show it.

@@ -326,11 +326,15 @@ impl CobaltiteBackend {
                 take_reached();
                 let mut parsed = w.session.parse_file_as_check(&job.file, &job.settings)?;
                 w.inherit(&mut parsed, &job.settings)?;
-                let session::Parsed { result, retained, endings, told } = parsed;
+                let session::Parsed { result, retained, endings, told, is_only_part } = parsed;
+                // As for check: a copybook which cannot be read alone is no fault, and no program is missing with it.
+                let is_copybook = session::is_copybook_of(Path::new(&job.file), &job.settings);
+                let is_part = is_only_part && is_copybook;
                 // A file which could not be parsed has the programs before the place of the error, as far as the parser
                 // matched them. As for check, only what reading reached counts for it, not what its model reaches.
-                let failed = (!result.valid_input).then(|| format!("{}: could not be parsed", job.file));
-                let read_until_error = failed.is_some().then(take_reached);
+                let is_broken = !result.valid_input;
+                let failed = (is_broken && !is_part).then(|| format!("{}: could not be parsed", job.file));
+                let read_until_error = is_broken.then(take_reached);
                 let mut model = semantics::model(&retained, session::rules(&job.settings)?);
                 let reached = read_until_error.unwrap_or_else(take_reached);
                 cobaltite_semantics::return_code::add_return_code(&mut model);
@@ -340,7 +344,7 @@ impl CobaltiteBackend {
                 // Where the storage rules of the version are not known, the graph tells no offsets, lengths or sizes
                 // either, and says why (T0436), as names and semantics_with do ([`withhold_storage`]).
                 let storage = cobaltite_project::storage_unknown(&job.settings);
-                let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql, shared_names: &shared_names, storage_unknown: storage.as_deref(), is_broken: failed.is_some() };
+                let source = cobaltite_graph::Source { unit: &unit, root: &root, file: Path::new(&job.file), parse_sql: &parse_sql, shared_names: &shared_names, storage_unknown: storage.as_deref(), is_broken };
                 let mut graph = match &retained.tree {
                     Some(tree) => cobaltite_graph::unit_with(tree, &model, &source, with_reaches),
                     None => cobaltite_graph::Unit { lines: Vec::new(), interface: Vec::new(), bad_bytes: Vec::new(), warnings: Vec::new(), failed: None },
@@ -361,7 +365,13 @@ impl CobaltiteBackend {
                     })
                     .collect();
                 // The errors and warnings of the parser, such as a line which is not supported.
-                graph.warnings.extend(told.iter().map(|m| told_warning(m, &retained.file, &job.file)));
+                graph.warnings.extend(told.iter().map(|m| {
+                    let warning = told_warning(m, &retained.file, &job.file);
+                    match is_part && warning.is_error {
+                        true => cobaltite_graph::Warning { is_error: false, is_info: true, id: cobaltite_semantics::ids::SYNTAX_COPYBOOK_PART.to_string(), text: cobaltite_semantics::source_units::copybook_part(&m.text), ..warning },
+                        false => warning,
+                    }
+                }));
                 // The warnings of its line endings, a point accepted as `check --json` names it (T0429).
                 graph.warnings.extend(endings.into_iter().map(|e| {
                     let warning = match &e.notice {
@@ -384,7 +394,7 @@ impl CobaltiteBackend {
                     }
                 }));
                 // Which of its units are no program, or do nothing though another one is meant.
-                graph.warnings.extend(semantics::told_of_programs(&retained, &model, &job.file));
+                graph.warnings.extend(semantics::told_of_programs(&retained, &model, &job.file, is_copybook));
                 // The problems of preprocessing, such as a missing or refused copybook, at the place of the
                 // statement they are about, as `check --json` names them (`check.preprocessing.problem`).
                 graph.warnings.extend(retained.preprocessing.iter().map(|p| {
