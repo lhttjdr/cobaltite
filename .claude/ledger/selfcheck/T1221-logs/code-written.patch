@@ -1295,10 +1295,10 @@ index 3c15847b7..dcfc3653f 100644
      let _ = std::fs::remove_dir_all(&folder);
 diff --git a/apps/cobaltite-cli/tests/jacoco.rs b/apps/cobaltite-cli/tests/jacoco.rs
 new file mode 100644
-index 000000000..34d078a1f
+index 000000000..9e4aaea70
 --- /dev/null
 +++ b/apps/cobaltite-cli/tests/jacoco.rs
-@@ -0,0 +1,632 @@
+@@ -0,0 +1,650 @@
 +//! `cobaltite coverage jacoco --record`: what the report of JaCoCo tells of a run in Java together with the record of the Java runtime
 +//! (design/coverage.md). The programs of all tests are compared with `run --coverage` in tests/three_ways.rs
 +//! (`coverage_of_java_is_that_of_run`); here are the kinds of run, of classes and of messages. They need `jacocoagent.jar` and `jacococli.jar` in
@@ -1539,18 +1539,23 @@ index 000000000..34d078a1f
 +    assert_eq!((told.get("statement:ENDS//A#1"), told.get("statement:ENDS//D#1")), (Some(true), Some(false)), "{said}");
 +}
 +
-+/// COV-137: an exception which the statement takes itself, for its ON SIZE ERROR, leaves the lines before it too.
++/// COV-137: an exception which the statement takes itself, for its ON SIZE ERROR, leaves the lines before it too. JaCoCo covers other lines of the
++/// COMPUTE, so what is told is right without the record; that the line is noted is seen in the record alone.
 +#[test]
 +fn a_size_error_which_the_statement_takes() {
-+    let text = program("ends", "", "MAIN-P.\n    IF K = 5 DISPLAY 'five' ELSE COMPUTE K = 0 ** 0 ON SIZE ERROR DISPLAY 'power' END-COMPUTE END-IF.\n    GOBACK.\nUNUSED.\n    DISPLAY 'unused'.\n");
++    let text = program("ends", "", "MAIN-P.\n    IF K = 5 DISPLAY 'five' ELSE COMPUTE K = 0 ** 0 ON SIZE ERROR CONTINUE END-COMPUTE END-IF.\n    GOBACK.\nUNUSED.\n    DISPLAY 'unused'.\n");
 +    let Some(kit) = Kit::of("MF", "power", &[("ends.cbl", &text)], &[]) else { return };
 +    let (told, said, _) = kit.once("Ends");
 +    assert_eq!((told.get("statement:ENDS//MAIN-P#3"), told.get("paragraph:ENDS//UNUSED")), (Some(true), Some(false)), "{said}");
 +    assert_ne!(told.get("statement:ENDS//MAIN-P#1"), Some(false), "{said}");
++    let java = std::fs::read_to_string(kit.folder.join("classes/Ends.java")).unwrap();
++    let line = java.lines().position(|l| l.contains("Functions.fortyPower(")).unwrap() + 1;
++    let record = std::fs::read_to_string(kit.folder.join("r.txt")).unwrap();
++    assert!(record.lines().any(|l| l == format!("at Ends {line}")), "{line}: {record}");
 +}
 +
-+/// COV-138: a class whose static block loads the runtime before its `main`: that for pointers of 4 bytes, and that of a program
-+/// which the class library can call.
++/// COV-138: a class with a static block, which is made before its `main`: that for pointers of 4 bytes, and that of a program which the
++/// class library can call, which loads the runtime.
 +#[test]
 +fn a_class_with_a_static_block_starts_itself() {
 +    let pointers = "IDENTIFICATION DIVISION.\nPROGRAM-ID. ends.\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 P USAGE POINTER.\n01 R PIC X(3) VALUE 'abc'.\nLINKAGE SECTION.\n01 L PIC X(3).\nPROCEDURE DIVISION.\nMAIN-P.\n    SET P TO ADDRESS OF R.\n    SET ADDRESS OF L TO P.\n    PERFORM LEAVES.\nLEAVES.\n    DISPLAY L.\n    STOP RUN.\nUNUSED.\n    DISPLAY 'unused'.\nEND PROGRAM ends.\n";
@@ -1772,6 +1777,19 @@ index 000000000..34d078a1f
 +    assert!(Command::new("javac").args(["-cp", "classes", "-d", "classes", "classes/Threaded.java"]).current_dir(&kit.folder).status().unwrap().success());
 +    kit.java("Threaded", "", &[RECORD]);
 +    assert_eq!(parts(&told(&kit, "was started by another main than that of a translated program: start it by its own class.")), NOT_KNOWN);
++    // By a class which extends that of the program: the JVM makes that one first, whose static block loads the runtime. Its `main` takes the error.
++    let library = "$set ooctrl(+p)\nIDENTIFICATION DIVISION.\nPROGRAM-ID. ends.\nCLASS-CONTROL.\n    ORDEREDCOLLECTION IS CLASS \"ordrdcll\".\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n01 K PIC 9 VALUE 1.\n01 L USAGE OBJECT REFERENCE.\n01 N PIC S9(9) COMP-5 VALUE 3.\n01 T.\n  05 X PIC 9 OCCURS 3.\nPROCEDURE DIVISION.\nMAIN-P.\n    INVOKE ORDEREDCOLLECTION \"ofReferences\" USING N RETURNING L.\n    PERFORM LEAVES.\nLEAVES.\n    MOVE X(K + 8) TO K.\nUNUSED.\n    DISPLAY 'unused'.\nEND PROGRAM ends.\n";
++    let Some(extended) = Kit::of("MF", "extended", &[("ends.cbl", library)], &[]) else { return };
++    std::fs::write(extended.folder.join("classes/Mine.java"), "public class Mine extends Ends { public static void main(String[] a) { try { new Ends().run(); } catch (RuntimeException e) { } } }\n").unwrap();
++    assert!(Command::new("javac").args(["-cp", "classes", "-d", "classes", "classes/Mine.java"]).current_dir(&extended.folder).status().unwrap().success());
++    extended.java("Mine", "", &[RECORD]);
++    let t = told(&extended, "was started by another main than that of a translated program: start it by its own class.");
++    assert_ne!(t.get("statement:ENDS//MAIN-P#2"), Some(false));
++    assert_eq!(t.get("paragraph:ENDS//UNUSED"), None);
++    anew(&extended);
++    extended.java("Ends", "", &[RECORD]);
++    let t = told(&extended, "");
++    assert_eq!((t.get("statement:ENDS//MAIN-P#2"), t.get("paragraph:ENDS//UNUSED")), (Some(true), Some(false)));
 +    anew(&kit);
 +    kit.java("Ends", "", &[RECORD]);
 +    assert_eq!(parts(&told(&kit, "")), WHOLE);
@@ -2462,10 +2480,10 @@ index f4b346e84..de7ce1b88 100644
  /// from there on.
  fn overlaps(a: &Place, b: &Place) -> bool {
 diff --git a/crates/cobaltite-java/src/Cobol.java b/crates/cobaltite-java/src/Cobol.java
-index d6178ad67..aa561e693 100644
+index d6178ad67..ca48e50fd 100644
 --- a/crates/cobaltite-java/src/Cobol.java
 +++ b/crates/cobaltite-java/src/Cobol.java
-@@ -31,8 +31,299 @@ final class Cobol {
+@@ -31,8 +31,306 @@ final class Cobol {
      private Cobol() {
      }
  
@@ -2497,8 +2515,7 @@ index d6178ad67..aa561e693 100644
 +        }
 +
 +        /**
-+         * When the runtime is loaded: by the first statement of `main`, or by a static block of the class with it, which is made before. Then the
-+         * JVM starts that class itself: were it another one which uses it, that one's `main` or thread would be at the bottom.
++         * When the runtime is loaded: by the first statement of `main`, or by a static block of the class with it, which is made before.
 +         */
 +        private static void start() {
 +            if (FILE == null) {
@@ -2527,7 +2544,7 @@ index d6178ad67..aa561e693 100644
 +            if (c.getName().equals("CobaltiteUnitTest")) {
 +                return method.equals("main");
 +            }
-+            if (!isTranslated(c) || !method.equals("main") && !method.equals("<clinit>")) {
++            if (!isTranslated(c) || !method.equals("main") && !(method.equals("<clinit>") && isStarted(c))) {
 +                return false;
 +            }
 +            try {
@@ -2536,6 +2553,14 @@ index d6178ad67..aa561e693 100644
 +            } catch (NoSuchMethodException e) {
 +                return false;
 +            }
++        }
++
++        /**
++         * Whether the command line of the JVM names this class. Its static block at the bottom of the stack does not tell it: the JVM makes a class
++         * also before the `main` of one which extends it, and that `main` can take an exception.
++         */
++        private static boolean isStarted(Class<?> c) {
++            return System.getProperty("sun.java.command", "").split(" ", 2)[0].equals(c.getName());
 +        }
 +
 +        private static StackWalker walker() {
@@ -2766,7 +2791,7 @@ index d6178ad67..aa561e693 100644
          private static final long serialVersionUID = 1L;
  
          /**
-@@ -54,6 +345,7 @@ final class Cobol {
+@@ -54,6 +352,7 @@ final class Cobol {
  
          private StopRun(int code, boolean isOfLibrary) {
              super("STOP RUN", null, false, false);
@@ -2774,7 +2799,7 @@ index d6178ad67..aa561e693 100644
              this.code = code;
              this.isOfLibrary = isOfLibrary;
          }
-@@ -73,6 +365,7 @@ final class Cobol {
+@@ -73,6 +372,7 @@ final class Cobol {
  
      /** The end of a run: the system gets this code. */
      static void ends(int code) {
@@ -2782,7 +2807,7 @@ index d6178ad67..aa561e693 100644
          ended = code;
          if (exits && code != 0) {
              System.exit(code);
-@@ -80,11 +373,12 @@ final class Cobol {
+@@ -80,11 +380,12 @@ final class Cobol {
      }
  
      /** Goes back to the program which called this one. */
@@ -2796,7 +2821,7 @@ index d6178ad67..aa561e693 100644
          }
      }
  
-@@ -109,13 +403,14 @@ final class Cobol {
+@@ -109,13 +410,14 @@ final class Cobol {
          }
  
          /** Control goes back to a PERFORM which others are within. */
@@ -2812,7 +2837,7 @@ index d6178ad67..aa561e693 100644
                  this.to = to;
              }
          }
-@@ -263,13 +558,14 @@ final class Cobol {
+@@ -263,13 +565,14 @@ final class Cobol {
      }
  
      /** Control came to where the PERFORM with this number ends, which comes back: those which were executed after it are ended. */
@@ -2828,7 +2853,7 @@ index d6178ad67..aa561e693 100644
              this.at = at;
          }
      }
-@@ -314,11 +610,12 @@ final class Cobol {
+@@ -314,11 +617,12 @@ final class Cobol {
      static boolean exits = true;
  
      /** A run-time error, told as `cobaltite run` tells it, when the JVM goes on. */
@@ -2842,7 +2867,7 @@ index d6178ad67..aa561e693 100644
          }
  
          @Override
-@@ -491,6 +788,8 @@ final class Cobol {
+@@ -491,6 +795,8 @@ final class Cobol {
  
      /** Ends the run after a run-time error, as `cobaltite run` does: it is told, and the exit code is 3. */
      static void failed(RuntimeException e) {
@@ -2851,7 +2876,7 @@ index d6178ad67..aa561e693 100644
          String text = (e instanceof NotClosed ? "" : where(e)) + told(e);
          if (!exits) {
              throw new Failed(text);
-@@ -535,6 +834,7 @@ final class Cobol {
+@@ -535,6 +841,7 @@ final class Cobol {
                  program.run();
              } catch (Throwable e) {
                  end[0] = e;
@@ -2859,7 +2884,7 @@ index d6178ad67..aa561e693 100644
              }
          }, "main", 512L << 20);
          thread.start();
-@@ -545,11 +845,13 @@ final class Cobol {
+@@ -545,11 +852,13 @@ final class Cobol {
          }
          String called = end[0] instanceof java.lang.VirtualMachineError ? calledAgain(end[0].getStackTrace(), recursive) : null;
          if (called != null) {
@@ -2873,7 +2898,7 @@ index d6178ad67..aa561e693 100644
              System.out.flush();
              System.err.println("PERFORM or CALL nested too deeply: the stack of the Java machine is full; a GO TO out of the range of a PERFORM leaves it active (error 154)");
              System.exit(3);
-@@ -737,6 +1039,7 @@ final class Cobol {
+@@ -737,6 +1046,7 @@ final class Cobol {
      /** The object of the program of this class is made. */
      static void loaded(String program) {
          LOADED.add(program);
@@ -2881,7 +2906,7 @@ index d6178ad67..aa561e693 100644
      }
  
      /**
-@@ -3194,6 +3497,7 @@ final class Cobol {
+@@ -3194,6 +3504,7 @@ final class Cobol {
          if (file != null && !file.isEmpty()) {
              System.err.println("not supported: COBCONFIGJVM names " + file + ", the Java properties file of the run-time tuners of JVM COBOL"
                      + " (HRRTRHRTCF01), and no page tells the names of its properties");
@@ -3164,7 +3189,7 @@ index 000000000..870985733
 +    let _ = fs::remove_dir_all(&folder);
 +}
 diff --git a/design/cases/coverage.tsv b/design/cases/coverage.tsv
-index dac097f94..367d8e624 100644
+index dac097f94..7cf02a796 100644
 --- a/design/cases/coverage.tsv
 +++ b/design/cases/coverage.tsv
 @@ -15,58 +15,62 @@ COV-022	Counts added to a file with other ids for the same places, as of an olde
@@ -3239,7 +3264,7 @@ index dac097f94..367d8e624 100644
 +COV-040	A CALL of an entry point in the middle of a paragraph	the paragraph is not known	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::sections_and_paragraphs	ok
 +COV-041	The program changed, translated and run again, jacoco.exec and the record both appended to	covered lines 1, all else of the class not known; no line of the first text is taken for one of the second	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::classes_which_a_run_did_not_measure	ok
 +COV-042	What is behind the statement which was left, in its paragraph	not known	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::what_leaves_a_paragraph	ok
-+COV-043	A program started by a class of the user, or in a thread of a test framework	other-main: what is not covered is not known	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::records_which_are_not_whole	ok
++COV-043	A program started by a class of the user, also one which extends that of the program, or in a thread of a test framework	other-main: what is not covered is not known	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::records_which_are_not_whole	ok
 +COV-044	A test suite of cobaltite test --java, with test cases which pass, end by STOP RUN and fail	each run whole, that of the failed test case too; the suite leaves no text of its classes, so what is not covered is not known	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/unit_test.rs::records_of_test_cases_in_java	ok
 +COV-045	A program whose first section has only paragraphs, the first of which begins with a PERFORM in which the run ends	the paragraph is executed, the section is not known	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::the_paragraph_which_was_left	ok
 +COV-062	IF with CONTINUE in THEN and a statement in ELSE, THEN taken	the CONTINUE is not known; the edge false 0, the edge true 1	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::a_run_which_comes_to_its_end	ok
@@ -3281,12 +3306,12 @@ index dac097f94..367d8e624 100644
 +COV-134	GO TO of a section in a paragraph which ALTER sends to another section	the section which the GO TO names is not known; run counts it 0	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::sections_and_paragraphs	ok
 +COV-135	A section without paragraphs and statements, into which control falls; an empty paragraph	not known; run counts them 1	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::sections_and_paragraphs	ok
 +COV-136	The text of the class written anew by cobaltite java without --classes, the class of the text before	as without the text of the class	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::classes_which_a_run_did_not_measure	ok
-+COV-137	COMPUTE K = 0 ** 0 ON SIZE ERROR in ELSE: the statement takes the exception itself	the COMPUTE is executed, and nothing false is told of the IF before it	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::a_size_error_which_the_statement_takes	ok
-+COV-138	A program whose class has a static block, which loads the runtime before main: SET ADDRESS OF, IBM and MF; a program which uses OrderedCollection of the class library, MF	whole	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::a_class_with_a_static_block_starts_itself	ok
++COV-137	COMPUTE K = 0 ** 0 ON SIZE ERROR CONTINUE in ELSE: the statement takes the exception itself	the record has its line; the COMPUTE is executed, and nothing false is told of the IF before it	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::a_size_error_which_the_statement_takes	ok
++COV-138	A program whose class has a static block, which is made before main: SET ADDRESS OF, IBM and MF; a program which uses OrderedCollection of the class library, MF	whole	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::a_class_with_a_static_block_starts_itself	ok
 +COV-139	The memory is full, more than 32 calls deep	full: the PERFORM at the outside is not told as not executed; the message says run --coverage	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::records_which_are_not_whole	ok
 +COV-140	A program whose class is not in the folder; one whose class is not in the report	not known, each with its reason	ours: docs/execution/coverage.md, what a report tells is as run --coverage counts it, or it says that it is not known	n/a	n/a	yes	apps/cobaltite-cli/tests/jacoco.rs::classes_which_a_run_did_not_measure	ok
 diff --git a/design/coverage.md b/design/coverage.md
-index 41328aa66..a77546907 100644
+index 41328aa66..3f712eb0e 100644
 --- a/design/coverage.md
 +++ b/design/coverage.md
 @@ -16,7 +16,8 @@ Counts which statements, procedures and branches a run executed, and what the si
@@ -3304,9 +3329,10 @@ index 41328aa66..a77546907 100644
  With the property, and only then, the runtime
  
 -1. at its start notes whether the `main` at the bottom of the stack is that of a translated class (it has `COBOL_LINES`) or the driver of a test suite, and adds a hook for the end of the JVM and a handler for exceptions which nothing takes;
-+1. when it is loaded notes whether a translated class (it has `COBOL_LINES`) or the driver of a test suite (`CobaltiteUnitTest`) started it: its `main` is at the bottom of the stack; or the static block of a translated class which has a `main` is, as such a block (`Cobol.Addresses.pointers`, `Cobol.loaded`) loads the runtime before `main`. It and adds a hook for the end of the JVM and a handler for exceptions which nothing takes;
- 2. notes `file:line` of each frame on the stack when one of the exceptions above is made (`StackWalker`), and for a run-time error those of its stack trace and of its causes where it arrives. **A line on the stack is a line being executed**, so also the lines above the program which a GoBack comes back to are rightly there;
+-2. notes `file:line` of each frame on the stack when one of the exceptions above is made (`StackWalker`), and for a run-time error those of its stack trace and of its causes where it arrives. **A line on the stack is a line being executed**, so also the lines above the program which a GoBack comes back to are rightly there;
 -3. at the end of the JVM appends to the file, in one write: `run <session> <how> <start> <end>`, then for each translated class which was loaded, the contained ones too, `loaded <class> <hash> <measured or not>`, then `<file>:<line>` for each line.
++1. when it is loaded notes whether a translated class (it has `COBOL_LINES`) or the driver of a test suite (`CobaltiteUnitTest`) started it: its `main` is at the bottom of the stack; or the static block of a translated class which has a `main` is, as `Cobol.loaded` in such a block loads the runtime before `main`, and the command line of the JVM (`sun.java.command`) begins with the name of that class. Without the name it is `other-main`: the JVM makes a class also before the `main` of a class of the user which extends it. It also adds a hook for the end of the JVM and a handler for exceptions which nothing takes;
++2. notes the class and the line of each frame on the stack when one of the exceptions above is made (`StackWalker`), and for a run-time error those of its stack trace and of its causes where it arrives. **A line on the stack is a line being executed**, so also the lines above the program which a GoBack comes back to are rightly there;
 +3. at the end of the JVM appends to the file, in one write: `run <session> <how> <start> <end>`, then for each translated class which was loaded, the contained ones too, `loaded <class> <hash> <measured or not>`, then `at <class> <line>` for each line.
     - `<session>` is the id which the agent of JaCoCo has in the same JVM (`org.jacoco.agent.rt.RT.getAgent().getSessionId()`), which is in the report too as `sessioninfo id`. The times are when the runtime was loaded and when the JVM ended, in milliseconds, as in `sessioninfo`.
     - Loaded are the class whose `main` it is and those which call `Cobol.loaded`. `<hash>` is the SHA-256 of the class file as the class loader has it, before the agent changes it. Measured is a class with the method `$jacocoInit`, which the agent adds.
