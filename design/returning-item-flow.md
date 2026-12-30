@@ -104,28 +104,55 @@ The summaries of format 28 have these fields, and a base of an older format, whi
 
 ## Older and now
 
-"Older" is a graph of format 27 and the `check` which goes with it; each line was tried for each dialect which it names. The guide tells the same lines, in en, zh and ja: those of the graph in [the graph export](../docs/ai/graph-export/README.md), "Older graph", those of `check` in [other results](../docs/using/other-results.md).
+"Older" is the graph and the `check` of the executable of main, which writes format 25 (a base built at 6fe2a84c4 writes format 27). Each line was tried on it for each source dialect and each set of rules standing in which it names; the trials are in the log of the task (`older-round4.log`, `newer-round4.log`). The guide tells the same lines, in en, zh and ja: those of the graph in [the graph export](../docs/ai/graph-export/README.md), "Older graph", those of `check` in [other results](../docs/using/other-results.md).
+
+The first table is the source with the rules of its own dialect. ISO:2002, ISO:2014 and ISO:2023 have no rules of their own here: they are tried with the rules of IBM, which is what the standard says for a call result (RIF-055), and the table says so.
 
 | In the source | Dialects | Older | Now | Rows |
 | --- | --- | --- | --- | --- |
-| RETURNING or GIVING on both sides | IBM, Fujitsu, Hitachi | no `PASSES` of the item, nothing told | from the program to the CALL | RIF-053, 054 |
+| RETURNING or GIVING on both sides | IBM, Fujitsu, Hitachi; ISO:2002, ISO:2014, ISO:2023 with the rules of IBM | no `PASSES` of the item, nothing told | from the program to the CALL | RIF-053, 054, 055 |
 | the same | RM | the same | both ways | RIF-056 |
 | the same | GC, ISO:1985 | the same | no `PASSES`, `parameter` | RIF-061, 093 |
-| the same | ILE, with the rules of Micro Focus | both ways | from the program to the CALL only | RIF-055, 091 |
+| the same | ILE, and ISO:2002, ISO:2014, ISO:2023, with the rules of Micro Focus | both ways | from the program to the CALL only | RIF-055, 091 |
 | the same | ACU, TANDEM, with the rules of Micro Focus | both ways | none, `parameter` | RIF-062, 091 |
-| a CALL with the phrase, a header without it | IBM, Fujitsu, Hitachi, GC, and ILE, ACU, TANDEM with the rules of Micro Focus | no `PASSES` of the item, nothing told | the same, and `parameter` | RIF-059, 061 |
+| a CALL with the phrase, a header without it | IBM, Fujitsu, Hitachi, GC, ISO:1985; ISO:2002, ISO:2014, ISO:2023 with the rules of IBM | no `PASSES` of the item, nothing told | the same, and `parameter` | RIF-059, 061 |
 | the same | MF, RM | the same | the same | RIF-057, 065 |
 | a CALL with RETURNING of an ENTRY with RETURNING | MF | the same | the same, and `parameter` | RIF-064 |
-| an item of WORKING-STORAGE after RETURNING of the header, a CALL with RETURNING | all | no `PASSES` of it, nothing told | the same, and `parameter` | RIF-064, 095 |
-| a header which is a COPY of a missing copybook, a CALL with an item | all | no `PASSES`, nothing told | the same, and `parameter` | RIF-079 to 081 |
-| header `GIVING Q` alone, `CALL "SUB" USING A` | RM, IBM, GC, Fujitsu, Hitachi, ISO:1985 | `PASSES` between Q and A; `check`: "SUB uses 4 bytes of Q, but A has only 1 byte", status 1 | none; CAL002, a remark, status 0 | RIF-066, 067 |
-| header `GIVING Q` alone, `CALL "SUB" GIVING R` or `CALL "SUB"` | the same | `check`: "SUB uses its parameter Q, which is not given", status 1 | nothing told, status 0 | RIF-093, 094 |
-| header with RETURNING alone, an item of WORKING-STORAGE kept from call to call | RM, IBM, GC, Fujitsu, Hitachi, ISO:1985 | `next-call` | the edges from one call to the next | RIF-075, 092 |
-| header with GIVING alone, the same | all | the edges | the edges | RIF-092 |
+| an item of WORKING-STORAGE after RETURNING of the header, a CALL with RETURNING | all dialects and rules | no `PASSES` of it, nothing told | the same, and `parameter` | RIF-064, 095 |
+| a header which is a COPY of a missing copybook, a CALL with an item | all dialects and rules | no `PASSES`, nothing told | the same, and `parameter` | RIF-079 to 081 |
+| header `GIVING Q` alone, `CALL "SUB" USING A` | RM, IBM, GC, Fujitsu, Hitachi, ISO:1985; ISO:2002, ISO:2014, ISO:2023 with the rules of IBM | `PASSES` between Q and A; `check`: "SUB uses 4 bytes of Q, but A has only 1 byte", status 1 | none; CAL002, a remark, status 0 | RIF-066, 067 |
+| header `GIVING Q` alone, `CALL "SUB" USING A` | MF, and any source with the rules of Micro Focus | CAL002, a remark, status 0 | the same | RIF-066 |
+| header `GIVING Q` alone, `CALL "SUB" GIVING R` | RM, IBM, Fujitsu, Hitachi, ISO:2002, ISO:2014, ISO:2023 with the rules of IBM | `check`: "SUB uses its parameter Q, which is not given", status 1; PASSES both ways for RM, Q to R for IBM, Fujitsu, Hitachi and ISO:2002+ | nothing told, status 0; RM both ways, IBM, Fujitsu, Hitachi and ISO:2002+ Q to R | RIF-093, 094 |
+| header `GIVING Q` alone, `CALL "SUB" GIVING R` | GC, ISO:1985; ACU, TANDEM with the rules of IBM | `check`: not given, status 1; no PASSES | status 0; no PASSES, `parameter` | RIF-093, 094 |
+| header `GIVING Q` alone, `CALL "SUB"` | RM, IBM, GC, Fujitsu, Hitachi, ISO:1985; ISO:2002, ISO:2014, ISO:2023 with the rules of IBM | `check`: "SUB uses its parameter Q, which is not given", status 1 | nothing told, status 0 | RIF-093, 094 |
+| header with RETURNING alone, an item of WORKING-STORAGE kept from call to call | RM, IBM, GC, Fujitsu, Hitachi, ISO:1985; ISO:2002, ISO:2014, ISO:2023 with the rules of IBM | `next-call` | the edges from one call to the next | RIF-075, 092 |
+| header with GIVING alone, the same | all dialects and rules | the edges | the edges | RIF-092 |
 | a header with RETURNING, or with USING and GIVING; GOBACK, EXIT PROGRAM | RM, GC, ISO:1985 | no read of RETURN-CODE | a read, and `REACHES` to it | RIF-086, 089 |
-| a header with RETURNING or GIVING; the same | ACU, TANDEM, with the rules of Micro Focus | no read | a read | RIF-089 |
-| header `GIVING Q` alone; the same | IBM, Fujitsu, Hitachi | a read, and `REACHES` to it | none | RIF-087 |
-| header `GIVING Q` alone; the same | RM, GC, ISO:1985 | a read | a read | RIF-086, 089 |
+| the same | RM, GC, ISO:1985, with the rules of Micro Focus or of IBM | no read | a read | RIF-086, 089 |
+| the same | ACU, TANDEM, with the rules of Micro Focus or of IBM | no read | a read | RIF-089 |
+| header `GIVING Q` alone; the same | IBM, Fujitsu, Hitachi; ILE and ISO:2002, ISO:2014, ISO:2023 with the rules of IBM | a read, and `REACHES` to it | none | RIF-087 |
+| header `GIVING Q` alone; the same | RM, GC | a read | a read | RIF-086 |
+| header `GIVING Q` alone; the same | ISO:1985, and RM, GC, ACU, TANDEM with the rules of Micro Focus | no read | a read | RIF-086, 089 |
+| STOP RUN | all dialects and rules | a read of RETURN-CODE | the same | RIF-088 |
+| a program which names no RETURN-CODE, a CALL which may set it, GOBACK or the end | RM, GC, ISO:1985, and ACU, TANDEM with rules IBM, with a header with RETURNING Q | `hands_on_return_code` false | true | RIF-090 |
+| the same | IBM, Fujitsu, Hitachi, ISO:2002+ and ILE with rules IBM, with a header with GIVING Q | `hands_on_return_code` true | false | RIF-090 |
+| the same | RM, GC, ISO:1985 with a header with GIVING Q; ACU, TANDEM with rules IBM with a header with GIVING Q | `hands_on_return_code` true | true | RIF-090 |
+
+Rules standing in change the older lines, because main read the values of the rules that stand in. This table gives the source dialect and the rules, and the two versions. "Older as MF" means the older values of the MF row above; "older as IBM" those of the IBM row.
+
+| Source dialect | Rules | Older | Now | Rows |
+| --- | --- | --- | --- | --- |
+| any | MF, with no syntax | as MF | as MF | RIF-055, 066, 092, 093 |
+| any | IBM, with no syntax | as IBM | as IBM | RIF-053, 059, 066, 087, 092, 093 |
+| IBM | MF | as MF | Back: one `PASSES` from the program to the CALL; a CALL with the phrase and a header without it tells `parameter`; GIVING alone: CAL002 status 0; CALL GIVING R: Q to R; header RETURNING: no `next-call`; GOBACK: no read | RIF-053, 055, 059, 066, 092, 093 |
+| ILE, Fujitsu, Hitachi, ISO:2002, ISO:2014, ISO:2023 | MF | as MF | Back: as the IBM row above, and a result at GOBACK is not read | RIF-055, 059, 066, 091, 092, 093 |
+| ACU, TANDEM | MF | as MF | Unknown: no `PASSES`, `parameter`; GIVING alone: CAL002 status 0; CALL GIVING R: `parameter`; GOBACK reads RETURN-CODE with every header | RIF-062, 089, 091, 093, 126 |
+| ACU, TANDEM | IBM | as IBM | Unknown: no `PASSES`, `parameter`; GIVING alone: CAL002 status 0; CALL GIVING R: nothing, status 0; header RETURNING: no `next-call`; GOBACK reads RETURN-CODE with every header | RIF-062, 087, 089, 091, 093, 126 |
+| ILE | IBM | as IBM | Back: one `PASSES`; CALL with the phrase and header without it: `parameter`; GIVING alone: CAL002 status 0; header RETURNING: no `next-call`; header GIVING alone at GOBACK: no read | RIF-053, 055, 059, 066, 087, 092, 093 |
+| ISO:2002, ISO:2014, ISO:2023 | IBM | as IBM | Back: as the ILE row above | RIF-053, 055, 059, 066, 079 to 095, 087, 092, 093, 094 |
+| ISO:2002, ISO:2014, ISO:2023 | MF | as MF | Back: one `PASSES`; CALL GIVING R: Q to R; GIVING alone: CAL002 status 0; header RETURNING: no `next-call`; GOBACK: no read | RIF-055, 066, 091, 093 |
+| RM | MF, IBM | as the rules | Argument: both ways for both sides and CALL GIVING R; GIVING alone: CAL002 status 0; CALL with the phrase and header without it: nothing told; GOBACK reads RETURN-CODE with every header | RIF-056, 066, 086, 093 |
+| GC, ISO:1985 | MF, IBM | as the rules | Unknown: no `PASSES`, `parameter`; GIVING alone: CAL002 status 0; CALL GIVING R: `parameter`; header RETURNING: no `next-call`; GOBACK reads RETURN-CODE with every header | RIF-061, 066, 089, 092, 093, 094 |
 
 NonStop COBOL and the standard of 1985 have no GOBACK: for TANDEM and ISO:1985 the lines on it hold for EXIT PROGRAM. GnuCOBOL takes RETURNING in a header, but no GIVING ("syntax error, unexpected GIVING", cobc 3.2): Cobaltite reads it, and the lines for GC with a header with GIVING are of a source which cobc refuses.
 

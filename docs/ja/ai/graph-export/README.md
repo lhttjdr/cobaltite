@@ -439,6 +439,9 @@ ID の中のプログラムの名前は、その PROGRAM-ID、CLASS-ID などを
     - 文を 1 つ追加または削除すると、同じ段落のそれより後の文の番号が変わるので、その中に書き込みを持つ集合はすべて新しい ID になる。書き込みがすべてそれより前にある集合は ID が変わらない（どちらもテストあり。`--jobs 1` と `--jobs 4`）。
   - 読み取りに届く書き込みの問い合わせ、Cypher と ArcadeDB の SQL で：
 
+旧いグラフは代用した規則の値を読んでいた。`dialect = "ibm"` と `rules = ["MF"]` では源は Micro Focus（`syntax` を設けなければ規則が構文も与える）。`syntax = "IBM"` と `rules = ["MF"]` では源は IBM で Micro Focus の規則が代用され、旧いグラフは Micro Focus の行を取り、形式 28 のグラフはプログラムから CALL への 1 つの `PASSES`、句のある CALL と句のない見出しで `parameter`、`CALL "SUB" GIVING R` で Q から R、`GIVING Q` だけの CAL002 状態 0、`next-call` なし、GOBACK で RETURN-CODE を読まないことを示す。IBM の規則が ACUCOBOL-GT か NonStop COBOL に代用されると旧いグラフは IBM の行を取り、形式 28 のグラフは `PASSES` なしで `parameter`、CAL002 状態 0、`CALL "SUB" GIVING R` では何も示さず、`next-call` なし、すべての見出しの GOBACK で RETURN-CODE を読む。ISO:2002、ISO:2014、ISO:2023 は IBM の規則で読む（1 つの `PASSES`、CAL002 状態 0、`GIVING Q` だけの GOBACK では読まない、next-call なし）。GnuCOBOL と 1985 年の規格は旧いグラフで `GIVING Q` だけの GOBACK を読まなかった（ISO:1985）か読んだ。
+
+
     ```cypher
     MATCH (w:Statement)-[:DEFINES_INTO]->(d:Definitions)-[:REACHES]->(r:Statement {id: 'statement:PAYROLL//MAIN#5'})
     RETURN w.id, d.item
@@ -672,26 +675,27 @@ MQI の CALL は MQI の呼び出しとして示す：その文は `mqi` を持�
 | ユーザー関数、すなわち `FUNCTION-ID` の参照（Micro Focus） | 何も示さない | 文の `unknown` に `user-function`、参照渡しの引数は `update` |
 | `INVOKE A AS C "m"`、A はオブジェクト参照でない（Micro Focus） | `read` | `update`。A が引数か RETURNING の項目でもあれば `unknown` に `alias` |
 | `CASE` または二つの方言のファイルがあり、`CALL` の名前がプログラムや `ENTRY` と大文字と小文字で違う（Micro Focus） | そこへの `CALLS` と `PASSES` | なし。文に `not-found`。`"sub"` と `"SUB"` では実行時に呼び出す方だけ |
-| 両側に RETURNING か GIVING がある | IBM、Fujitsu、Hitachi | 項目の `PASSES` がなく、何も示さない | プログラムから CALL へ |
+| 両側に RETURNING か GIVING がある | IBM、Fujitsu、Hitachi；IBM の規則で代用した ISO:2002、ISO:2014、ISO:2023 | 項目の `PASSES` がなく、何も示さない | プログラムから CALL へ |
 | 同じ | RM/COBOL | 同じ | 双方向 |
 | 同じ | GnuCOBOL、1985 年の規格 | 同じ | `PASSES` がなく、`parameter` |
-| 同じ | Micro Focus の規則で代用した ILE COBOL | 双方向 | プログラムから CALL へだけ |
+| 同じ | Micro Focus の規則で代用した ILE COBOL、および ISO:2002、ISO:2014、ISO:2023 | 双方向 | プログラムから CALL へだけ |
 | 同じ | Micro Focus の規則で代用した ACUCOBOL-GT、NonStop COBOL | 双方向 | なく、`parameter` |
-| CALL に句があり、見出しにない | IBM、Fujitsu、Hitachi、GnuCOBOL、および Micro Focus の規則で代用した ILE、ACUCOBOL-GT、NonStop COBOL | 項目の `PASSES` がなく、何も示さない | 同じで、`parameter` がある |
+| CALL に句があり、見出しにない | IBM、Fujitsu、Hitachi、GnuCOBOL、1985 年の規格、Micro Focus の規則で代用した ILE、ACUCOBOL-GT、NonStop COBOL、および IBM の規則で代用した ISO:2002、ISO:2014、ISO:2023 | 項目の `PASSES` がなく、何も示さない | 同じで、`parameter` がある |
 | 同じ | Micro Focus、RM/COBOL | 同じ | 同じ |
 | RETURNING のある ENTRY を CALL の RETURNING で呼ぶ | Micro Focus | 同じ | 同じで、`parameter` がある |
 | 見出しの RETURNING の後に作業記憶節の項目、RETURNING のある CALL | すべての方言 | その項目の `PASSES` がなく、何も示さない | 同じで、`parameter` がある |
 | 見出しが欠落した COPY 文で、項目のある CALL | すべての方言 | `PASSES` がなく、何も示さない | 同じで、`parameter` がある |
 | パラメーター、または見出しの RETURNING か GIVING の後の項目が、呼ばれるプログラムの連絡節のレコードでない | `PASSES` がなく、何も示さない | CALL の `unknown` に `parameter` |
 | 扱いの異なる方言の 2 つのプログラムの間の `CALL ... RETURNING` または `GIVING`、および Micro Focus で両側が合わないとき | 項目の `PASSES` がなく、何も示さない | CALL の `unknown` に `parameter`（「プログラム間の辺」を参照） |
-| `GIVING Q` だけの見出し、`CALL "SUB" USING A` | RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi、1985 年の規格 | Q と A の間に `PASSES`；`check`：「SUB uses 4 bytes of Q, but A has only 1 byte」、状態 1 | なく、CAL002、注記、状態 0 |
+| `GIVING Q` だけの見出し、`CALL "SUB" USING A` | RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi、1985 年の規格、および IBM の規則で代用した ISO:2002、ISO:2014、ISO:2023 | Q と A の間に `PASSES`；`check`：「SUB uses 4 bytes of Q, but A has only 1 byte」、状態 1 | なく、CAL002、注記、状態 0 |
 | `GIVING Q` だけの見出し、`CALL "SUB" GIVING R` または `CALL "SUB"` | 同じ | `check`：「SUB uses its parameter Q, which is not given」、状態 1 | 何も示さず、状態 0 |
-| RETURNING だけの見出しで、作業記憶節の項目が呼び出しを越えて残る | RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi、1985 年の規格 | `next-call` | ある呼び出しから次の呼び出しへの辺 |
+| RETURNING だけの見出しで、作業記憶節の項目が呼び出しを越えて残る | RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi、1985 年の規格、および IBM の規則で代用した ISO:2002、ISO:2014、ISO:2023 | `next-call` | ある呼び出しから次の呼び出しへの辺 |
 | GIVING だけの見出しで、同じ | すべての方言 | その辺がある | その辺がある |
-| RETURNING、または USING と GIVING のある見出し；GOBACK、EXIT PROGRAM | RM/COBOL、GnuCOBOL、1985 年の規格 | RETURN-CODE を読まない | 読み、その `REACHES` がある |
+| RETURNING、または USING と GIVING のある見出し；GOBACK、EXIT PROGRAM | RM/COBOL、GnuCOBOL、1985 年の規格、および Micro Focus か IBM の規則で代用した同上 | RETURN-CODE を読まない | 読み、その `REACHES` がある |
 | RETURNING か GIVING のある見出し；同じ | Micro Focus の規則で代用した ACUCOBOL-GT、NonStop COBOL | 読まない | 読む |
-| `GIVING Q` だけの見出し；同じ | IBM、Fujitsu、Hitachi | 読み、その `REACHES` がある | ない |
-| `GIVING Q` だけの見出し；同じ | RM/COBOL、GnuCOBOL、1985 年の規格 | 読む | 読む |
+| `GIVING Q` だけの見出し；同じ | IBM、Fujitsu、Hitachi、IBM の規則で代用した ILE と ISO:2002、ISO:2014、ISO:2023 | 読み、その `REACHES` がある | ない |
+| `GIVING Q` だけの見出し；同じ | RM/COBOL、GnuCOBOL | 読む | 読む |
+| `GIVING Q` だけの見出し；同じ | 1985 年の規格、および Micro Focus の規則で代用した RM/COBOL、GnuCOBOL、ACUCOBOL-GT、NonStop COBOL | 読まない | 読む |
 
 NonStop COBOL と 1985 年の規格には GOBACK がない：それらでは GOBACK についての行は EXIT PROGRAM に当てはまる。GnuCOBOL は見出しの RETURNING を取るが GIVING を取らない（cobc 3.2：「syntax error, unexpected GIVING」）：Cobaltite は読むので、GnuCOBOL で GIVING のある見出しの行は、cobc が拒否するソースのものである。
 

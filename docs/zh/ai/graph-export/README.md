@@ -439,6 +439,9 @@ ID 写作 `<kind>:<name>`。kind 把不同类型的 ID 分开，例如嵌套程�
     - 增删一条语句会给同一段落里其后的语句重新编号，所以含其中某个写的集合都得到新 ID；写全在它之前的集合保留原 ID（两种情况都有测试，`--jobs 1` 和 `--jobs 4`）。
   - 查询到达一次读的写，Cypher 和 ArcadeDB 的 SQL：
 
+旧图中的值取自代替的规则，而不是源方言。`dialect = "ibm"`、`rules = ["MF"]` 时源是 Micro Focus（未设 `syntax` 时语法也由规则给出）；`syntax = "IBM"`、`rules = ["MF"]` 时源是 IBM 而由 Micro Focus 的规则代替：旧图取 Micro Focus 的行，格式 28 的图给出从程序到 CALL 的一个 `PASSES`、带该短语的 CALL 与不带的首部给出 `parameter`、`CALL "SUB" GIVING R` 为 Q 到 R、`GIVING Q` 单独为 CAL002 状态 0、没有 `next-call`、GOBACK 不读 RETURN-CODE。以 IBM 规则代替 ACUCOBOL-GT 或 NonStop COBOL 时旧图取 IBM 的行，格式 28 的图给出没有 `PASSES` 而有 `parameter`、CAL002 状态 0、`CALL "SUB" GIVING R` 什么都不说明、没有 `next-call`、任何首部的 GOBACK 都读 RETURN-CODE。ISO:2002、ISO:2014、ISO:2023 以 IBM 的规则读取（一个 `PASSES`、CAL002 状态 0、`GIVING Q` 单独的 GOBACK 不读、没有 next-call）；GnuCOBOL 与 1985 年的标准在旧图中对 `GIVING Q` 单独不读（ISO:1985）或不读。
+
+
     ```cypher
     MATCH (w:Statement)-[:DEFINES_INTO]->(d:Definitions)-[:REACHES]->(r:Statement {id: 'statement:PAYROLL//MAIN#5'})
     RETURN w.id, d.item
@@ -672,26 +675,27 @@ MQI 的 CALL 按 MQI 调用显示：它的语句带 `mqi`，并 `CALLS` 一个 k
 | 引用用户函数，即 `FUNCTION-ID`（Micro Focus） | 不说明 | 语句的 `unknown` 中有 `user-function`，按引用传递的实参为 `update` |
 | `INVOKE A AS C "m"`，A 不是对象引用（Micro Focus） | `read` | `update`；A 同时是实参或 RETURNING 的项时，`unknown` 中有 `alias` |
 | 有 `CASE` 或两种方言的文件，而 `CALL` 的名字与程序或 `ENTRY` 的大小写不同（Micro Focus） | 有指向它的 `CALLS` 和 `PASSES` | 没有，语句带 `not-found`；`"sub"` 和 `"SUB"` 中只连接运行时调用的那个 |
-| 双方都有 RETURNING 或 GIVING | IBM、Fujitsu、Hitachi | 该项没有 `PASSES`，也不说明 | 从程序指向 CALL |
+| 双方都有 RETURNING 或 GIVING | IBM、Fujitsu、Hitachi；以 IBM 规则代替的 ISO:2002、ISO:2014、ISO:2023 | 该项没有 `PASSES`，也不说明 | 从程序指向 CALL |
 | 同上 | RM/COBOL | 同上 | 双向 |
 | 同上 | GnuCOBOL、1985 年的标准 | 同上 | 没有 `PASSES`，有 `parameter` |
-| 同上 | 以 Micro Focus 规则代替的 ILE COBOL | 双向 | 只从程序指向 CALL |
+| 同上 | 以 Micro Focus 规则代替的 ILE COBOL，以及 ISO:2002、ISO:2014、ISO:2023 | 双向 | 只从程序指向 CALL |
 | 同上 | 以 Micro Focus 规则代替的 ACUCOBOL-GT、NonStop COBOL | 双向 | 没有，有 `parameter` |
-| CALL 有该短语而首部没有 | IBM、Fujitsu、Hitachi、GnuCOBOL，以及以 Micro Focus 规则代替的 ILE、ACUCOBOL-GT、NonStop COBOL | 该项没有 `PASSES`，也不说明 | 相同，并有 `parameter` |
+| CALL 有该短语而首部没有 | IBM、Fujitsu、Hitachi、GnuCOBOL、1985 年的标准，以 Micro Focus 规则代替的 ILE、ACUCOBOL-GT、NonStop COBOL，以及以 IBM 规则代替的 ISO:2002、ISO:2014、ISO:2023 | 该项没有 `PASSES`，也不说明 | 相同，并有 `parameter` |
 | 同上 | Micro Focus、RM/COBOL | 同上 | 同上 |
 | 带 RETURNING 的 ENTRY 被带 RETURNING 的 CALL 调用 | Micro Focus | 同上 | 同上，并有 `parameter` |
 | 首部 RETURNING 之后是工作存储节的项，CALL 带 RETURNING | 所有方言 | 该项没有 `PASSES`，也不说明 | 相同，并有 `parameter` |
 | 首部是缺失副本的 COPY，CALL 带数据项 | 所有方言 | 没有 `PASSES`，也不说明 | 相同，并有 `parameter` |
 | 形参，或首部 RETURNING、GIVING 之后的项，不是被调程序连接节的记录 | 没有 `PASSES`，也不说明 | CALL 的 `unknown` 中有 `parameter` |
 | 两个程序的方言做法不同的 `CALL ... RETURNING` 或 `GIVING`，以及 Micro Focus 中双方不一致时 | 该项没有 `PASSES`，也不说明 | CALL 的 `unknown` 中有 `parameter`（见“程序之间的边”） |
-| 首部只有 `GIVING Q`，`CALL "SUB" USING A` | RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi、1985 年的标准 | Q 与 A 之间有 `PASSES`；`check`：“SUB uses 4 bytes of Q, but A has only 1 byte”，状态 1 | 没有；CAL002，备注，状态 0 |
+| 首部只有 `GIVING Q`，`CALL "SUB" USING A` | RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi、1985 年的标准，以及以 IBM 规则代替的 ISO:2002、ISO:2014、ISO:2023 | Q 与 A 之间有 `PASSES`；`check`：“SUB uses 4 bytes of Q, but A has only 1 byte”，状态 1 | 没有；CAL002，备注，状态 0 |
 | 首部只有 `GIVING Q`，`CALL "SUB" GIVING R` 或 `CALL "SUB"` | 同上 | `check`：“SUB uses its parameter Q, which is not given”，状态 1 | 什么都不说明，状态 0 |
-| 首部只有 RETURNING，工作存储节的项在两次调用之间保留 | RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi、1985 年的标准 | `next-call` | 从一次调用到下一次调用的边 |
+| 首部只有 RETURNING，工作存储节的项在两次调用之间保留 | RM/COBOL、IBM、GnuCOBOL、Fujitsu、Hitachi、1985 年的标准，以及以 IBM 规则代替的 ISO:2002、ISO:2014、ISO:2023 | `next-call` | 从一次调用到下一次调用的边 |
 | 首部只有 GIVING，同上 | 所有方言 | 有这些边 | 有这些边 |
-| 首部有 RETURNING，或有 USING 和 GIVING；GOBACK、EXIT PROGRAM | RM/COBOL、GnuCOBOL、1985 年的标准 | 不读 RETURN-CODE | 读取，并有到它的 `REACHES` |
+| 首部有 RETURNING，或有 USING 和 GIVING；GOBACK、EXIT PROGRAM | RM/COBOL、GnuCOBOL、1985 年的标准，以及以 Micro Focus 或 IBM 规则代替的同上 | 不读 RETURN-CODE | 读取，并有到它的 `REACHES` |
 | 首部有 RETURNING 或 GIVING；同上 | 以 Micro Focus 规则代替的 ACUCOBOL-GT、NonStop COBOL | 不读 | 读取 |
-| 首部只有 `GIVING Q`；同上 | IBM、Fujitsu、Hitachi | 读取，并有到它的 `REACHES` | 没有 |
-| 首部只有 `GIVING Q`；同上 | RM/COBOL、GnuCOBOL、1985 年的标准 | 读取 | 读取 |
+| 首部只有 `GIVING Q`；同上 | IBM、Fujitsu、Hitachi、以 IBM 规则代替的 ILE 和 ISO:2002、ISO:2014、ISO:2023 | 读取，并有到它的 `REACHES` | 没有 |
+| 首部只有 `GIVING Q`；同上 | RM/COBOL、GnuCOBOL | 读取 | 读取 |
+| 首部只有 `GIVING Q`；同上 | 1985 年的标准，以及以 Micro Focus 规则代替的 RM/COBOL、GnuCOBOL、ACUCOBOL-GT、NonStop COBOL | 不读 | 读取 |
 
 NonStop COBOL 和 1985 年的标准没有 GOBACK：对它们，关于 GOBACK 的行适用于 EXIT PROGRAM。GnuCOBOL 接受首部的 RETURNING，但不接受 GIVING（cobc 3.2：“syntax error, unexpected GIVING”）：Cobaltite 会读取，所以 GnuCOBOL 的首部带 GIVING 的行所对应的是 cobc 拒绝的源程序。
 

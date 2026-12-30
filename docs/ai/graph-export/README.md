@@ -1102,28 +1102,32 @@ The three rows on what a program gives back are new with format 28, the one on `
 | a reference to a function of the user, `FUNCTION-ID` (Micro Focus) | nothing told | `user-function` in `unknown` of the statement, and its arguments by reference are `update` |
 | `INVOKE A AS C "m"`, A no object reference (Micro Focus) | `read` | `update`; `alias` in `unknown` if A is an argument or the item of RETURNING too |
 | `CASE`, or files of two dialects, and a `CALL` of a program or an `ENTRY` in other letters (Micro Focus) | `CALLS` and `PASSES` to it | none, and `not-found`; of `"sub"` and `"SUB"` only the one which the run calls |
-| RETURNING or GIVING on both sides | IBM, Fujitsu, Hitachi | no `PASSES` of the item, nothing told | from the program to the CALL |
+| RETURNING or GIVING on both sides | IBM, Fujitsu, Hitachi; ISO:2002, ISO:2014, ISO:2023 with the rules of IBM | no `PASSES` of the item, nothing told | from the program to the CALL |
 | the same | RM/COBOL | the same | both ways |
 | the same | GnuCOBOL, the standard of 1985 | the same | no `PASSES`, `parameter` |
-| the same | ILE COBOL, with the rules of Micro Focus | both ways | from the program to the CALL only |
+| the same | ILE COBOL, and ISO:2002, ISO:2014, ISO:2023, with the rules of Micro Focus | both ways | from the program to the CALL only |
 | the same | ACUCOBOL-GT, NonStop COBOL, with the rules of Micro Focus | both ways | none, `parameter` |
-| a CALL with the phrase, a header without it | IBM, Fujitsu, Hitachi, GnuCOBOL, and ILE, ACUCOBOL-GT, NonStop COBOL with the rules of Micro Focus | no `PASSES` of the item, nothing told | the same, and `parameter` |
+| a CALL with the phrase, a header without it | IBM, Fujitsu, Hitachi, GnuCOBOL, the standard of 1985, and ILE, ACUCOBOL-GT, NonStop COBOL with the rules of Micro Focus, and ISO:2002, ISO:2014, ISO:2023 with the rules of IBM | no `PASSES` of the item, nothing told | the same, and `parameter` |
 | the same | Micro Focus, RM/COBOL | the same | the same |
 | a CALL with RETURNING of an ENTRY with RETURNING | Micro Focus | the same | the same, and `parameter` |
 | an item of WORKING-STORAGE after RETURNING of the header, a CALL with RETURNING | all | no `PASSES` of it, nothing told | the same, and `parameter` |
 | a header which is a COPY of a missing copybook, a CALL with an item | all | no `PASSES`, nothing told | the same, and `parameter` |
 | a parameter, or an item after RETURNING or GIVING of a header, which is no record of the LINKAGE SECTION of the program called | no `PASSES`, and nothing told | `parameter` in `unknown` of the CALL |
 | `CALL ... RETURNING` or `GIVING`, between two programs of dialects which do it in different ways, and Micro Focus where the two sides do not agree | no `PASSES` of the item, and nothing told | `parameter` in `unknown` of the CALL ([Between programs](#between-programs)) |
-| a header with `GIVING Q` alone, `CALL "SUB" USING A` | RM/COBOL, IBM, GnuCOBOL, Fujitsu, Hitachi, the standard of 1985 | `PASSES` between Q and A; `check`: "SUB uses 4 bytes of Q, but A has only 1 byte", status 1 | none; CAL002, a remark, status 0 |
+| a header with `GIVING Q` alone, `CALL "SUB" USING A` | RM/COBOL, IBM, GnuCOBOL, Fujitsu, Hitachi, the standard of 1985, and ISO:2002, ISO:2014, ISO:2023 with the rules of IBM | `PASSES` between Q and A; `check`: "SUB uses 4 bytes of Q, but A has only 1 byte", status 1 | none; CAL002, a remark, status 0 |
 | a header with `GIVING Q` alone, `CALL "SUB" GIVING R` or `CALL "SUB"` | the same | `check`: "SUB uses its parameter Q, which is not given", status 1 | nothing told, status 0 |
-| a header with RETURNING alone, an item of WORKING-STORAGE kept from call to call | RM/COBOL, IBM, GnuCOBOL, Fujitsu, Hitachi, the standard of 1985 | `next-call` | the edges from one call to the next |
+| a header with RETURNING alone, an item of WORKING-STORAGE kept from call to call | RM/COBOL, IBM, GnuCOBOL, Fujitsu, Hitachi, the standard of 1985, and ISO:2002, ISO:2014, ISO:2023 with the rules of IBM | `next-call` | the edges from one call to the next |
 | a header with GIVING alone, the same | all | the edges | the edges |
-| a header with RETURNING, or with USING and GIVING; GOBACK, EXIT PROGRAM | RM/COBOL, GnuCOBOL, the standard of 1985 | no read of RETURN-CODE | a read, and `REACHES` to it |
+| a header with RETURNING, or with USING and GIVING; GOBACK, EXIT PROGRAM | RM/COBOL, GnuCOBOL, the standard of 1985, and those with the rules of Micro Focus or of IBM | no read of RETURN-CODE | a read, and `REACHES` to it |
 | a header with RETURNING or GIVING; the same | ACUCOBOL-GT, NonStop COBOL, with the rules of Micro Focus | no read | a read |
-| a header with `GIVING Q` alone; the same | IBM, Fujitsu, Hitachi | a read, and `REACHES` to it | none |
-| a header with `GIVING Q` alone; the same | RM/COBOL, GnuCOBOL, the standard of 1985 | a read | a read |
+| a header with `GIVING Q` alone; the same | IBM, Fujitsu, Hitachi, ILE and ISO:2002, ISO:2014, ISO:2023 with the rules of IBM | a read, and `REACHES` to it | none |
+| a header with `GIVING Q` alone; the same | RM/COBOL, GnuCOBOL | a read | a read |
+| a header with `GIVING Q` alone; the same | the standard of 1985, and RM/COBOL, GnuCOBOL, ACUCOBOL-GT, NonStop COBOL with the rules of Micro Focus | no read | a read |
 
 NonStop COBOL and the standard of 1985 have no GOBACK: for them the lines on it hold for EXIT PROGRAM. GnuCOBOL takes RETURNING in a header, but no GIVING ("syntax error, unexpected GIVING", cobc 3.2): Cobaltite reads it, and the lines for GnuCOBOL with a header with GIVING are of a source which cobc refuses.
+
+The older graph read the values of the rules standing in, not those of the source. With `dialect = "ibm"` and `rules = ["MF"]` the source is Micro Focus (the rules give the syntax when `syntax` is not set); with `syntax = "IBM"` and `rules = ["MF"]` the source is IBM and the rules of Micro Focus stand in, so the older graph took the MF line and the graph of format 28 gives one `PASSES` from the program to the CALL, `parameter` for a CALL with the phrase and a header without it, Q to R for `CALL "SUB" GIVING R`, CAL002 status 0 for `GIVING Q` alone, no `next-call`, and no read of RETURN-CODE at GOBACK. With the rules of IBM standing in for ACUCOBOL-GT or NonStop COBOL the older graph took the IBM line and the graph of format 28 gives none with `parameter` for both sides, CAL002 status 0, nothing for `CALL "SUB" GIVING R`, no `next-call`, and a read of RETURN-CODE at GOBACK with every header. ISO:2002, ISO:2014 and ISO:2023 are read with the rules of IBM (one `PASSES`, CAL002 status 0, no read at GOBACK for `GIVING Q` alone, no next-call); for GnuCOBOL and the standard of 1985 `GIVING Q` alone was read at GOBACK in the older graph (`ISO:1985`), or not.
+
 
 The number of the format does not rise when a result is corrected ([Units](units.md#units-keys-and-the-manifest)). So two graphs of format 28 can differ too, by the version of Cobaltite which wrote them; the key of each unit has that version, so an upper layer has the changed units.
 
