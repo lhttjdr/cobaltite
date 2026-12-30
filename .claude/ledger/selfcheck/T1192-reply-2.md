@@ -8,7 +8,7 @@ Common cause taken away: in doubt a value is hidden. `begins` and its states are
 - P13: all values given with a dynamic text, if a password in it is a parameter or the text is not known (PWD-040): sp_executesql, sp_prepexec, sp_execute, EXEC (...) AT, EXECUTE IMMEDIATE ... USING.
 - Matrix: 912 lines; what stands before, parameters by place and name, other meanings of the words.
 - Trial texts: 52661 through e01cda0fa, b3038e6fc and the new reader, selfcheck/T1192-logs/disappeared.log. No value disappeared from the hidden ones but in the query of a cursor. The reviewer's about 210 texts are in no file I found: only those named in the review and the points are among them.
-- The code did not get smaller: the states went, the parameters of dynamic texts came (rows.rs 720 to about 840 lines).
+- The code did not get smaller: the states went, the parameters of dynamic texts came (rows.rs 702 to 837 lines).
 
 Changed against main, by the rule: a literal of INSERT or a query, and any host variable, whose value looks like a statement is hidden (`INSERT INTO T VALUES ('IDENTIFIED BY x')`); two expectations of the older tests for Oracle were changed for it.
 
